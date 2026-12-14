@@ -39,7 +39,8 @@
     "./herramientas/valores-fijos/vf-05.grit",
     "./herramientas/valores-fijos/vf-06-css.grit",
     "./herramientas/valores-fijos/vf-06.grit",
-    "./herramientas/valores-fijos/vf-07.grit"
+    "./herramientas/valores-fijos/vf-07.grit",
+    "./herramientas/valores-fijos/vf-08.grit"
   ],
   "css": {
     "parser": {
@@ -61,6 +62,108 @@
                   "select": "Use Selector del catálogo (paquetes/ui-web). Skill sistema-de-diseno.",
                   "textarea": "Use un campo del catálogo (paquetes/ui-web). Skill sistema-de-diseno.",
                   "table": "Use una lista del catálogo (paquetes/ui-web). Skill sistema-de-diseno."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "aplicaciones/**",
+        "paquetes/**",
+        "modulos/**",
+        "herramientas/**",
+        ".claude/hooks/*.ts",
+        "!aplicaciones/movil/**",
+        "!paquetes/ui-movil/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "react-native",
+                      "react-native/**",
+                      "react-native-*",
+                      "react-native-*/**",
+                      "@react-native/**",
+                      "@react-native-*/**",
+                      "expo",
+                      "expo/**",
+                      "expo-*",
+                      "expo-*/**",
+                      "@expo/**"
+                    ],
+                    "message": "Lo propio del teléfono (react-native, expo) solo lo usan aplicaciones/movil y paquetes/ui-movil (EX-08; skill sistema-de-diseno)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["aplicaciones/movil/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@coddvisor/textos": "La app no importa la entrada de la web de @coddvisor/textos, que trae los textos de Talento: use @coddvisor/textos/movil («La app arranca», decisión 12)."
+                },
+                "patterns": [
+                  {
+                    "group": ["react-native"],
+                    "importNamePattern": "(Text|TextInput|Pressable|Switch|Modal|Button|Touchable[A-Za-z]*|default|\\*)",
+                    "message": "Una pantalla de la app no arma sus controles con react-native: los toma del catálogo, paquetes/ui-movil (EX-08; skill sistema-de-diseno). Tampoco de una vez («import * as») ni lo que da por defecto."
+                  },
+                  {
+                    "group": ["react-native/**"],
+                    "message": "La app no entra por dentro de react-native: los controles salen del catálogo, paquetes/ui-movil (EX-08)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["paquetes/ui-movil/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@coddvisor/textos": "Ni la app ni ui-movil importan la entrada de la web de @coddvisor/textos, que trae los textos de Talento: use @coddvisor/textos/movil («La app arranca», decisión 12)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["aplicaciones/movil/src/muestra/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@coddvisor/textos": "La app no importa la entrada de la web de @coddvisor/textos, que trae los textos de Talento: use @coddvisor/textos/movil («La app arranca», decisión 12). Excepción declarada: la muestra usa los controles de react-native hasta que exista paquetes/ui-movil; la quita «Tema y componentes de la app»."
                 }
               }
             }

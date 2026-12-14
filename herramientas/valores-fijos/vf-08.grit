@@ -1,0 +1,30 @@
+// VF-08: un número de decimales escrito a mano: «total.toFixed(2)», o
+// «maximumFractionDigits: 2» y «minimumFractionDigits: 2» en un formato o asignados
+// después («opciones.maximumFractionDigits = 2»), también con un comentario, un
+// decimal («2.0») o «as const». Los
+// decimales de una moneda son un dato (PL-04, nucleo.moneda): un importe se
+// muestra con el formateador de importes. Lo que no es dinero (un tiempo, un
+// porcentaje) va exento con su motivo. Solo en el monorepo nuevo (desde el 12-dic-2026). Las pruebas no se
+// revisan, tampoco las carpetas «pruebas» y «pruebas-e2e» de un paquete (dentro de
+// aplicaciones/, paquetes/ o modulos/: así no se apaga si el repositorio vive en
+// una carpeta que se llama «pruebas», ni en una que termina así). Qué no alcanza a ver:
+// un número guardado antes en una constante («toFixed(DECIMALES)»), que mira
+// quien revisa el cambio. Detalle: arquitectura/bases/03-nada-fijo-en-el-codigo.md.
+language js
+
+or {
+  JsCallExpression(callee=$llamada, arguments=$argumentos) as $aviso where {
+    $llamada <: r"(?s).*(?:\.\s*toFixed|\[\s*['`\x22]toFixed['`\x22]\s*\])\s*",
+    $argumentos <: r"(?s)\s*\((?:\s|/\*.*?\*/)*\d[\d_.]*(?:\s|/\*.*?\*/)*,?\s*\)\s*"
+  },
+  or {
+    JsPropertyObjectMember(name=$nombre, value=$valor),
+    JsAssignmentExpression(left=$nombre, right=$valor)
+  } as $aviso where {
+    $nombre <: r"(?s).*(?:^|[.\s'\x22\[])(?:maximum|minimum)FractionDigits['\x22\]]?\s*",
+    $valor <: r"(?s)\s*\d[\d_.]*\s*(?:as\s+const\s*)?"
+  }
+} where {
+  not $filename <: r".*\.test\.[cm]?[jt]sx?|.*/(?:aplicaciones|paquetes|modulos)/(?:[^/]+/)+?pruebas(?:-e2e)?/.*",
+  register_diagnostic(span=$aviso, message="VF-08: un número de decimales escrito a mano. Los decimales de una moneda son un dato (PL-04): muestre el importe con el formateador de importes. Si no es dinero (un tiempo, un porcentaje), exente la línea con su motivo. Detalle en arquitectura/bases/03-nada-fijo-en-el-codigo.md. Si de verdad hace falta, exente la línea con // biome-ignore lint/plugin/vf-08: motivo", severity="error")
+}

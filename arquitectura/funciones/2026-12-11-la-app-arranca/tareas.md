@@ -12,32 +12,32 @@ ola.
 
 ## S1, el taller
 
-- [ ] T1 El reporter de jest-expo deja `.resultados/<carpeta>.json` con el mismo contrato que `herramientas/pruebas-corridas.ts`: borra su archivo al empezar y falla si otro lo escribió. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «el reporter de jest deja el mismo archivo que el de Vitest» pasa, con una prueba que pasa, una saltada y una que falla.
-- [ ] T2 El conversor lee el informe JUnit de Maestro y deja los resultados de los flujos donde el informe por ola los busca. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «el conversor de Maestro lee una salida real» pasa, con un flujo que pasa y uno que falla.
-- [ ] T3 El informe por ola espera los resultados de los flujos solo cuando GitHub los corrió. `arquitectura/requerimientos/LEEME.md` nombra a los cuatro que escriben resultados y reescribe «Solo valen los resultados de esta verificación» para los flujos. Necesita: T1, T2. Cumple: RNF-PRO-08.
-  Hecho cuando: las pruebas «sin flujos no los espera» y «con flujos y sin su archivo, frena» pasan.
-- [ ] T4 La decisión pura de si el trabajo de Android corre los flujos: la huella de la tarea `flujos` y los resultados guardados por `main`. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «sin cambios en la app ni en lo que usa, no corre los flujos» pasa, y su contraria también.
-- [ ] T5 El archivo de la pausa de los flujos, con su fecha y su motivo, que se lee de `main`; con la pausa, el informe muestra los flujos saltados y su fecha. Necesita: T3. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «con la pausa, los flujos salen saltados y el informe lo dice» pasa.
-- [ ] T6 En `herramientas/equipo.json`, Maestro deja de ser obligatorio, y Java y Android entran como recomendados para quien trabaja en la app; `herramientas/LEEME.md` lo explica. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba «nada de la app es obligatorio» pasa.
-- [ ] T7 En `turbo.json`, la tarea `flujos`, fuera de `pnpm verificar`, con sus variables de entorno y los archivos nuevos que escriben resultados. Necesita: T1, T2. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba de la configuración de Turbo comprueba que `pnpm verificar` no corre ninguna tarea `flujos`.
-- [ ] T8 La regla de valores fijos frena un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`) fuera de las pruebas; `03-nada-fijo-en-el-codigo.md` y la constitución dicen que el monorepo ya tiene ese control. Cumple: PL-04.
-  Hecho cuando: la prueba «toFixed(2) falla y los decimales de la moneda pasan» pasa.
-- [ ] T9 Las reglas de dependency-cruiser: una aplicación no importa un país, el formateador no importa un país, nadie fuera de su ruta usa la muestra, y la regla de las pantallas se extiende a `aplicaciones/movil/`. Cumple: FR-01.
-  Hecho cuando: la prueba de fronteras rechaza sus dos casos de control en una carpeta temporal, y el repositorio real pasa.
-- [ ] T10 Las reglas de Biome de lo propio del teléfono: fuera de la app y de `ui-movil` nadie importa `react-native` ni `expo`; dentro de la app ninguna pantalla importa sus controles sueltos, salvo la excepción declarada de la muestra; y la app no importa la entrada de la web de `textos`. Cumple: FR-01, EX-08.
-  Hecho cuando: la prueba «lo del teléfono queda en su lugar» rechaza los casos de control de las tres reglas.
+- [x] T1 El reporter de jest-expo deja `.resultados/<carpeta>.json` con el mismo contrato que `herramientas/pruebas-corridas.ts`: borra su archivo al empezar y falla si otro lo escribió. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «el reporter de jest deja el mismo archivo que el de Vitest» pasa, con una prueba que pasa, una saltada y una que falla. (hecha por FA, 2026-12-12)
+- [x] T2 El conversor lee el informe JUnit de Maestro y deja los resultados de los flujos donde el informe por ola los busca. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «el conversor de Maestro lee una salida real» pasa, con un flujo que pasa y uno que falla. (hecha por FA, 2026-12-12)
+- [x] T3 El informe por ola espera los resultados de los flujos solo cuando GitHub los corrió. `arquitectura/requerimientos/LEEME.md` nombra a los cuatro que escriben resultados y reescribe «Solo valen los resultados de esta verificación» para los flujos. Necesita: T1, T2. Cumple: RNF-PRO-08.
+  Hecho cuando: las pruebas «sin flujos no los espera» y «con flujos y sin su archivo, frena» pasan. (hecha por FA, 2026-12-12)
+- [x] T4 La decisión pura de si el trabajo de Android corre los flujos: la huella de la tarea `flujos` y los resultados guardados por `main`. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «sin cambios en la app ni en lo que usa, no corre los flujos» pasa, y su contraria también. (hecha por FA, 2026-12-12)
+- [x] T5 El archivo de la pausa de los flujos, con su fecha y su motivo, que se lee de `main`; con la pausa, el informe muestra los flujos saltados y su fecha. Necesita: T3. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «con la pausa, los flujos salen saltados y el informe lo dice» pasa. (hecha por FA, 2026-12-12)
+- [x] T6 En `herramientas/equipo.json`, Maestro deja de ser obligatorio, y Java y Android entran como recomendados para quien trabaja en la app; `herramientas/LEEME.md` lo explica. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba «nada de la app es obligatorio» pasa. (hecha por FA, 2026-12-12)
+- [x] T7 En `turbo.json`, la tarea `flujos`, fuera de `pnpm verificar`, con sus variables de entorno y los archivos nuevos que escriben resultados. Necesita: T1, T2. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba de la configuración de Turbo comprueba que `pnpm verificar` no corre ninguna tarea `flujos`. (hecha por FA, 2026-12-12)
+- [x] T8 La regla de valores fijos frena un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`) fuera de las pruebas; `03-nada-fijo-en-el-codigo.md` y la constitución dicen que el monorepo ya tiene ese control. Cumple: PL-04.
+  Hecho cuando: la prueba «toFixed(2) falla y los decimales de la moneda pasan» pasa. (hecha por FA, 2026-12-12)
+- [x] T9 Las reglas de dependency-cruiser: una aplicación no importa un país, el formateador no importa un país, nadie fuera de su ruta usa la muestra, y la regla de las pantallas se extiende a `aplicaciones/movil/`. Cumple: FR-01.
+  Hecho cuando: la prueba de fronteras rechaza sus dos casos de control en una carpeta temporal, y el repositorio real pasa. (hecha por FA, 2026-12-12)
+- [x] T10 Las reglas de Biome de lo propio del teléfono: fuera de la app y de `ui-movil` nadie importa `react-native` ni `expo`; dentro de la app ninguna pantalla importa sus controles sueltos, salvo la excepción declarada de la muestra; y la app no importa la entrada de la web de `textos`. Cumple: FR-01, EX-08.
+  Hecho cuando: la prueba «lo del teléfono queda en su lugar» rechaza los casos de control de las tres reglas. (hecha por FA, 2026-12-12)
 - [ ] T11 El trabajo «App en Android» en `cimientos.yml`, primera parte: límite de 40 minutos, el emulador de Android 10 (API 29), la compilación con lo nativo guardado por su huella desde `main`, y Maestro con su versión y su suma de comprobación. Mientras no exista la app, no hace nada. Necesita: T4, T7. Cumple: EX-19, PL-04, RNF-PRO-08.
   Hecho cuando: la prueba que lee el flujo comprueba el límite y el emulador, y en la solicitud S1 el trabajo termina bien diciendo que no hay app que probar.
-- [ ] T12 El trabajo «App en Android», segunda parte: las tres corridas (el Perú, Chile y el Perú en otra zona), un reintento si el emulador no arranca, la pausa leída de `main`, y el paso que llama a la tarea `revisar-tienda` de la app, que no hace nada mientras la app no exista. Necesita: T5, T11. Cumple: EX-19, PL-04, RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo comprueba las tres corridas, el reintento, la pausa y el paso de la tienda.
-- [ ] T13 La verificación espera al trabajo de Android, falla si no terminó bien, y baja sus resultados antes del informe. Necesita: T3, T12. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo comprueba que la verificación espera y falla si el trabajo de Android no terminó bien.
+- [x] T12 El trabajo «App en Android», segunda parte: las tres corridas (el Perú, Chile y el Perú en otra zona), un reintento si el emulador no arranca, la pausa leída de `main`, y el paso que llama a la tarea `revisar-tienda` de la app, que no hace nada mientras la app no exista. Necesita: T5, T11. Cumple: EX-19, PL-04, RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo comprueba las tres corridas, el reintento, la pausa y el paso de la tienda. (hecha por FA, 2026-12-12)
+- [x] T13 La verificación espera al trabajo de Android, falla si no terminó bien, y baja sus resultados antes del informe. Necesita: T3, T12. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo comprueba que la verificación espera y falla si el trabajo de Android no terminó bien. (hecha por FA, 2026-12-12)
 - [ ] T14 El flujo `app-iphone.yml` en macOS: se lanza a mano y en la solicitud que cambia `olas.json`, compila para el simulador y corre los mismos flujos. Necesita: T7. Cumple: EX-19, PL-04, RNF-PRO-08.
   Hecho cuando: la prueba que lee el flujo comprueba cuándo corre, y lanzado a mano en la rama de S1 dice que no hay app que probar.
 
