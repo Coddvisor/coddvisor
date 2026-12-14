@@ -986,7 +986,7 @@ AS $function$
   $function$
 ;
 
--- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en 24 horas, también con lo que solo se contó (CV082 con cuándo se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta y su hora en control.reporte_contado_de_cuenta. Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
+-- Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta y su hora en control.reporte_contado_de_cuenta. Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean)
  RETURNS text
@@ -999,9 +999,10 @@ declare
   v_hecho control.reporte_de_aviso;
   v_publicado empleo.aviso_publicado;
   v_negocio uuid;
-  v_hoy date := (pg_catalog.now() at time zone 'UTC')::date;
+  v_zona text;
+  v_inicio timestamptz;
+  v_hoy date;
   v_tope integer;
-  v_primero timestamptz;
   v_caso control.revision_del_equipo;
   v_version_del_caso integer;
   v_dias integer;
@@ -1033,22 +1034,28 @@ begin
   end if;
   select d.negocio_id into strict v_negocio from control.aviso_publicado_de d where d.aviso_publicado_id = p_aviso;
 
-  -- El tope de la cuenta: en las últimas 24 horas, lo guardado y lo que solo
-  -- se contó pasado el tope del aviso; el detalle dice cuándo se libera.
+  -- El día de los dos topes es el del local del aviso, como el de las lecturas
+  -- (R10, decisión 13): empieza a su medianoche. Si alguien reporta avisos de
+  -- dos zonas el mismo día, el tope de su cuenta se cuenta en la zona del aviso
+  -- que reporta ahora; con un solo país no pasa.
+  v_zona := empleo.zona_del_aviso(v_negocio, p_aviso, v_cuenta_previa, v_tenant_previo);
+  v_inicio := empleo.inicio_de_hoy(v_zona);
+  v_hoy := (pg_catalog.now() at time zone v_zona)::date;
+
+  -- El tope de la cuenta: en el día del local, lo guardado y lo que solo se
+  -- contó pasado el tope del aviso; el detalle dice la próxima medianoche del
+  -- local, cuando se libera.
   if p_cuenta is not null then
     v_tope := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.reportes_por_cuenta_al_dia');
-    select min(x.reportado_en) into v_primero from (
-      select y.reportado_en from (
-        select r.reportado_en from control.reporte_de_aviso r
-          where r.cuenta_id = p_cuenta and r.reportado_en > pg_catalog.now() - interval '1 day'
-        union all
-        select k.reportado_en from control.reporte_contado_de_cuenta k
-          where k.cuenta_id = p_cuenta and k.reportado_en > pg_catalog.now() - interval '1 day') y
-        order by y.reportado_en desc limit v_tope) x
-      having count(*) >= v_tope;
-    if v_primero is not null then
+    if (select count(*) from (
+          select 1 from control.reporte_de_aviso r
+            where r.cuenta_id = p_cuenta and r.reportado_en >= v_inicio
+          union all
+          select 1 from control.reporte_contado_de_cuenta k
+            where k.cuenta_id = p_cuenta and k.reportado_en >= v_inicio) y) >= v_tope then
       raise exception 'La cuenta llegó al tope de reportes del día' using errcode = 'CV082',
-        detail = pg_catalog.to_char((v_primero + interval '1 day') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
+        detail = pg_catalog.to_char(((v_hoy + 1)::timestamp at time zone v_zona) at time zone 'UTC',
+                                    'YYYY-MM-DD"T"HH24:MI:SS"Z"');
     end if;
   end if;
 
@@ -1097,7 +1104,7 @@ begin
   if not v_nuevo
      and (select count(*) from control.reporte_de_aviso r
           where r.aviso_publicado_id = p_aviso
-            and r.reportado_en >= (v_hoy::timestamp at time zone 'UTC')) >= v_tope then
+            and r.reportado_en >= v_inicio) >= v_tope then
     insert into control.reportes_del_dia (revision_id, fecha_local, aviso_publicado_id, motivo_codigo, de_mas)
       values (v_caso.id, v_hoy, p_aviso, p_motivo, 1)
       on conflict (revision_id, fecha_local, motivo_codigo) do update
@@ -4719,7 +4726,7 @@ end
 $function$
 ;
 
--- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
+-- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de dos días (el tope es del día del local, y un día puede durar 25 horas); y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
@@ -4895,11 +4902,12 @@ begin
         limit p_lote
         for update of x skip locked);
   get diagnostics v_reportes = row_count;
-  -- Lo que solo se contó con una cuenta: pasado el día, ya no cuenta para su tope.
+  -- Lo que solo se contó con una cuenta: pasados dos días ya no cuenta para su
+  -- tope, que es del día del local, y un día de calendario puede durar 25 horas.
   update control.reporte_contado_de_cuenta k set cuenta_id = null
     where k.id in (
       select x.id from control.reporte_contado_de_cuenta x
-        where x.cuenta_id is not null and x.reportado_en < v_ahora - interval '1 day'
+        where x.cuenta_id is not null and x.reportado_en < v_ahora - interval '2 days'
         order by x.reportado_en
         limit p_lote
         for update of x skip locked);
