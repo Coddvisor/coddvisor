@@ -430,7 +430,9 @@ parte F.)
   abre a la persona solo en el sistema de su llave: la llave filtrada de un
   servidor no abre al equipo en el otro sistema
   (`20261227100000_el_equipo_en_el_sistema_de_su_llave.sql`, decisión del
-  14-dic-2026).
+  14-dic-2026). Por lo mismo, el segundo paso se da solo en una sesión del
+  sistema de la llave (`identidad.dar_mi_segundo_paso`, CV052): la llave de un
+  sistema no lo marca en una sesión del otro.
 - **Una sesión es de un solo sistema.** `control.sesion.sistema_codigo` (las de
   antes, de Talento) y `ultimo_uso_en`. Cada aplicación dice su sistema en
   `EntradaDeLaAplicacion`, y su adaptador de Better Auth solo ve y cambia sus

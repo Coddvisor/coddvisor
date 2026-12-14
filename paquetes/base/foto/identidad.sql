@@ -1159,7 +1159,7 @@ end
 $function$
 ;
 
--- Anota que la cuenta abierta dio un código válido en su sesión (el servidor lo revisó): confirma la app si estaba pendiente y abre el segundo paso por las horas de su ajuste. Un paso igual o anterior al último usado es CV053.
+-- Anota que la cuenta abierta dio un código válido en su sesión (el servidor lo revisó): confirma la app si estaba pendiente y abre el segundo paso por las horas de su ajuste. Un paso igual o anterior al último usado es CV053. La sesión tiene que ser de la cuenta y del sistema de la llave con que abrió el portero (CV052): la llave de un sistema no da el segundo paso en una sesión del otro.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.dar_mi_segundo_paso(p_sesion uuid, p_paso bigint)
  RETURNS void
@@ -1184,8 +1184,9 @@ begin
   if not found then
     raise exception 'Ese código ya se usó, o no hay app de códigos anotada' using errcode = 'CV053';
   end if;
-  if not exists (select 1 from control.sesion s where s.id = p_sesion and s.cuenta_id = v_cuenta and s.estado = 'activo') then
-    raise exception 'La sesión no es de la cuenta' using errcode = 'CV052';
+  if not exists (select 1 from control.sesion s where s.id = p_sesion and s.cuenta_id = v_cuenta and s.estado = 'activo'
+                   and s.sistema_codigo = nucleo.sistema_firmado()) then
+    raise exception 'La sesión no es de la cuenta en el sistema de la llave' using errcode = 'CV052';
   end if;
   insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en)
     values (nucleo.uuid_nuevo(), v_cuenta, p_sesion,
