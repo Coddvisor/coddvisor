@@ -139,9 +139,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   cuando: su prueba pasa con el teclado, y Escape devuelve el foco al botón. (hecha por FE, 2026-12-14)
 - [x] T25 `Encabezado`: título, bajada, volver, acciones y la portada oscura.
   Cumple: EX-08, EX-10. Hecho cuando: su historia y su prueba pasan. (hecha por FE, 2026-12-14)
-- [ ] T26 `Pagina`: ancha, angosta, de entrar, y `columna` mientras dura la
+- [x] T26 `Pagina`: ancha, angosta, de entrar, y `columna` mientras dura la
   ronda, con los anchos de T10. Necesita: T10. Cumple: EX-08, EX-17. Hecho
-  cuando: su prueba mide cada ancho a 1280 px.
+  cuando: su prueba mide cada ancho a 1280 px. (hecha por FE, 2026-12-14)
 - [ ] T27 `Marco`, 1: la cabecera cobalto con la firma, la línea privada en
   su fila delgada, la franja y el pie oscuro. Necesita: T11, T12. Cumple:
   RF-TAL-19, EX-17. Hecho cuando: los casos de RF-TAL-19 de T22 pasan sin la

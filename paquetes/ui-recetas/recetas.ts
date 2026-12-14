@@ -696,3 +696,30 @@ export const encabezado = tv({
   defaultVariants: { portada: false },
 });
 export type PropsDeEncabezado = VariantProps<typeof encabezado>;
+
+/** Los márgenes y la separación de una página de la maqueta: 16 px en el teléfono, 24 en la tableta, 32 desde 1200. */
+const ESPACIO_DE_PAGINA = [
+  "px-4 pt-4 pb-6 gap-4",
+  "tablet:px-6 tablet:pt-6 tablet:pb-12 tablet:gap-6",
+  "wide:px-8 wide:pt-8 wide:pb-16",
+];
+
+/**
+ * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las
+ * listas con su detalle al lado; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
+ * centrada. La columna es la de hoy, solo mientras dura la ronda R12: la de cada página que todavía no
+ * tiene su par en la maqueta.
+ */
+export const pagina = tv({
+  base: "mx-auto w-full flex flex-col",
+  variants: {
+    ancho: {
+      ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
+      angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
+      entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
+      columna: "max-w-column px-4 py-6 gap-6",
+    },
+  },
+  defaultVariants: { ancho: "ancha" },
+});
+export type PropsDePagina = VariantProps<typeof pagina>;

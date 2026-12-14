@@ -50,5 +50,6 @@ export {
   type TextosDelMarcoDeEntrada,
 } from "./MarcoDeEntrada.tsx";
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
+export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";

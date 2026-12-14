@@ -28,6 +28,7 @@ import {
   ListaDeFilas,
   Marco,
   Menu,
+  Pagina,
   PanelLateral,
   Pastilla,
   type PropsDelMarco,
@@ -208,6 +209,16 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
     );
+  });
+
+  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {
+    const ancho = (a: "ancha" | "angosta" | "entrar" | "columna") =>
+      /max-w-([a-z-]+)/.exec(html(<Pagina ancho={a}>Texto</Pagina>))?.[1];
+    assert.strictEqual(ancho("ancha"), "content-wide");
+    assert.strictEqual(ancho("angosta"), "content-narrow");
+    assert.strictEqual(ancho("entrar"), "content-entry");
+    assert.strictEqual(ancho("columna"), "column");
+    assert.match(html(<Pagina ancho="ancha">Texto</Pagina>), /^<div[^>]*>Texto<\/div>$/);
   });
 
   it("RF-TAL-19: el campo asocia su etiqueta, su ayuda y su error, y marca lo inválido", () => {
