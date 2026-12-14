@@ -48,8 +48,8 @@ la prueba que falla.
   Hecho cuando: con Testcontainers pasan «dos Guardar a la vez dejan un pago» y «dos anulaciones a la vez dejan una».
 - [ ] T20 Las rutas de los pagos, montadas en el servidor de la web. Necesita: T9, T18. Cumple: RF-CAJ-08, RF-CAJ-10, RF-NEG-05.
   Hecho cuando: pasan 401, 400, 403, el 404 de otro negocio y el de fuera del alcance, y el 409 del op_id, y las respuestas cumplen el contrato.
-- [ ] T21 Las reglas puras de los pagos mensuales. Cumple: RF-CAJ-09.
-  Hecho cuando: pasan «el del 31 se recuerda el 30» (y en febrero), «el 2 de enero se confirma diciembre y enero no queda pagado», «dos meses pendientes salen los dos», «un cambio rige desde el mes que todavía no venció» y «quitarlo deja de recordar».
+- [x] T21 Las reglas puras de los pagos mensuales. Cumple: RF-CAJ-09.
+  Hecho cuando: pasan «el del 31 se recuerda el 30» (y en febrero), «el 2 de enero se confirma diciembre y enero no queda pagado», «dos meses pendientes salen los dos», «un cambio rige desde el mes que todavía no venció» y «quitarlo deja de recordar». (hecha por FE, 2026-12-14)
 - [ ] T22 Las pruebas y la migración de los pagos mensuales. Necesita: T12. Cumple: RF-CAJ-09.
   Hecho cuando: pasan «una versión no se edita», «no hay dos decisiones con el mismo número en un mes» y «un pago es de un solo mes».
 - [ ] T23 Las puertas de los pagos mensuales. Necesita: T16, T21, T22. Cumple: RF-CAJ-09, RF-NEG-05, RNF-DIS-02.

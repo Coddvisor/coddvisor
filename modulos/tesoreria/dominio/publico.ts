@@ -25,3 +25,10 @@ export {
   revisarFormulario,
   revisarOtros,
 } from "./pago.ts";
+export type { DecisionDeMes, Mes, Recordatorio, VersionDeRepetido } from "./repetidos.ts";
+export {
+  diaDelRecordatorio,
+  mesDelCambio,
+  recordatoriosPendientes,
+  siguienteMes,
+} from "./repetidos.ts";
