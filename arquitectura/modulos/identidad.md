@@ -426,7 +426,11 @@ parte F.)
   esa revisión (`20261223100000_el_sistema_en_la_firma.sql`).
   Con la de Talento, todo sigue igual. El servidor del sistema pregunta al
   arrancar de qué sistema es su llave (`portero.sistema_de_la_llave`): con la
-  de Talento no arranca.
+  de Talento no arranca. El portero del equipo (`portero.abrir_equipo_de`)
+  abre a la persona solo en el sistema de su llave: la llave filtrada de un
+  servidor no abre al equipo en el otro sistema
+  (`20261227100000_el_equipo_en_el_sistema_de_su_llave.sql`, decisión del
+  14-dic-2026).
 - **Una sesión es de un solo sistema.** `control.sesion.sistema_codigo` (las de
   antes, de Talento) y `ultimo_uso_en`. Cada aplicación dice su sistema en
   `EntradaDeLaAplicacion`, y su adaptador de Better Auth solo ve y cambia sus
