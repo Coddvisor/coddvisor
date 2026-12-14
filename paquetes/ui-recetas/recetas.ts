@@ -526,3 +526,45 @@ export const copiarEnlace = tv({
     noSePudo: "text-small text-foreground",
   },
 });
+
+/**
+ * Un gráfico de barras (RF-TAL-24): las cifras de un período, una barra por
+ * hora o por día. No escribe sus cifras (EX-21): muestra una sola, la de la
+ * barra elegida, que cambia al tocar otra o al recorrerlas con el teclado. El
+ * dibujo es un solo control, para que cada barra no tenga que medir 24 px.
+ * La destacada (hoy) va en su color y además con una raya debajo (EX-18); la
+ * elegida lleva un anillo.
+ */
+export const graficoDeBarras = tv({
+  slots: {
+    raiz: "flex flex-col gap-3",
+    cifra:
+      "cifra text-body font-medium tabular-nums text-foreground min-h-control flex items-center",
+    dibujo: [
+      "flex h-32 items-stretch gap-1 rounded-control cursor-pointer touch-manipulation select-none",
+      FOCO,
+    ],
+    columna: "flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1",
+    barra: [
+      "w-full min-h-1 rounded-t-control bg-chart",
+      "data-[destacada=true]:bg-chart-today",
+      "data-[elegida=true]:outline-solid data-[elegida=true]:outline-2 data-[elegida=true]:outline-offset-1 data-[elegida=true]:outline-foreground",
+    ],
+    marca: "h-1 w-full rounded-pill bg-foreground invisible data-[marca=true]:visible",
+  },
+});
+
+/**
+ * Una lista con barras (RF-TAL-24): lo más visto, de dónde llegan, desde qué
+ * equipo. Cada fila dice su texto y su cifra; detrás, una barra de adorno que
+ * mide lo suyo frente a la más grande.
+ */
+export const listaConBarras = tv({
+  slots: {
+    raiz: "flex flex-col gap-2 m-0 p-0 list-none",
+    fila: "relative flex items-center justify-between gap-3 overflow-hidden rounded-control px-3 py-2",
+    barra: "absolute inset-y-0 left-0 bg-secondary",
+    texto: "relative text-body text-foreground wrap-anywhere",
+    cifra: "relative shrink-0 text-body font-medium tabular-nums text-foreground",
+  },
+});

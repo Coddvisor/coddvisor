@@ -44,19 +44,23 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
 
 ## Solicitud 2: la cola en la base, y pg-boss se va
 
-- [ ] T9 Ordenar: el candado lee los bloques sellados de una lista histórica,
+- [x] T9 Ordenar: el candado lee los bloques sellados de una lista histórica,
   aparte de la lista de esquemas vivos. Cumple: RNF-PRO-05. Hecho cuando:
-  `guardias-de-proveedor.test.ts` pasa sin cambios.
-- [ ] T10 La prueba que falla: `paquetes/base/pruebas/cola.test.ts`. Cumple:
+  `guardias-de-proveedor.test.ts` pasa sin cambios. (hecha por FE, 2026-12-13)
+- [x] T10 La prueba que falla: `paquetes/base/pruebas/cola.test.ts`. Cumple:
   RF-TAL-04, RF-TAL-20. Hecho cuando: cubre la clave única, tomar,
-  terminar, reintentar, abandonar y los roles, y falla.
-- [ ] T11 La migración de pgmq: su SQL de la versión que trae la imagen de
-  la base real, como esquema de proveedor, y la cola `trabajos`. Necesita:
-  T9. Cumple: RNF-PRO-05. Hecho cuando: instala en PGlite, en Postgres 17.12
-  y en la imagen de Supabase, y `pgmq-sql.test.ts` pasa. Si no, se detiene y
-  vuelve al plan (decisión 4).
-- [ ] T12 La migración del esquema `cola` y sus permisos. Necesita: T10,
-  T11. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T10 pasa.
+  terminar, reintentar, abandonar y los roles, y falla. (hecha por FE, 2026-12-13)
+- [x] T11 La migración de pgmq: su SQL de la versión que trae la imagen de
+  la base real (pgmq 1.5.1), como esquema de proveedor, sin sus cinco
+  permisos a `pg_monitor`, y la cola `trabajos`. El candado no revisa el
+  cuerpo de las funciones de un proveedor cuyo bloque se compara entero con
+  su versión, y sí lo de primer nivel (decisión 4, cambio del 14-dic-2026),
+  con su prueba primero en `guardias-de-proveedor.test.ts`. Necesita: T9.
+  Cumple: RNF-PRO-05. Hecho cuando: instala en PGlite, en Postgres 17.12 y
+  en la imagen de Supabase, y `pgmq-sql.test.ts` y
+  `guardias-de-proveedor.test.ts` pasan. (hecha por FE, 2026-12-14)
+- [x] T12 La migración del esquema `cola` y sus permisos. Necesita: T10,
+  T11. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T10 pasa. (hecha por FE, 2026-12-14)
 - [ ] T13 La prueba que falla: cada caso de hoy de pg-boss, sobre la cola, en
   `carreras/trabajos-a-la-vez.test.ts`. Necesita: T12. Cumple: RF-TAL-04,
   RF-TAL-20. Hecho cuando: cada caso viejo tiene su par y falla.

@@ -291,3 +291,58 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
     );
   });
 });
+
+// Cambio del 14-dic-2026 (plan de R9, decisión 4): pgmq arma su SQL en el
+// momento dentro de sus funciones. Su bloque se compara entero con el SQL de
+// su versión (pgmq-sql.test.ts), así que el candado no revisa el cuerpo de
+// sus funciones. Lo de primer nivel, los bloques DO y la cabecera de cada
+// función se siguen revisando. En el bloque de pg-boss no cambia nada.
+const MIGRACION_DE_PGMQ = "20261226090000_pgmq.sql";
+const dePgmq = (...lineas: string[]) =>
+  revisar({
+    nombre: MIGRACION_DE_PGMQ,
+    sql: ["-- proveedor: pgmq, desde aquí", ...lineas, "-- proveedor: pgmq, hasta aquí", ""].join(
+      "\n",
+    ),
+  }).join("\n");
+
+describe("RNF-PRO-05: en el bloque de pgmq, el cuerpo de sus funciones lo fija su huella", () => {
+  it("RNF-PRO-05: el cuerpo de una función de pgmq no se revisa: ni su EXECUTE armado ni lo que borra de su cola", () => {
+    const faltas = dePgmq(
+      "create function pgmq.leer(q text) returns setof record language plpgsql as $$ declare sql text; begin sql := format('select * from pgmq.%I', 'q_' || q); delete from pgmq.meta where queue_name = q; return query execute sql; end $$;",
+    );
+    assert.deepStrictEqual(faltas, "");
+  });
+
+  it("RNF-PRO-05: lo de primer nivel del bloque de pgmq se sigue revisando", () => {
+    assert.match(dePgmq("delete from empleo.postulacion;"), /contiene DELETE/);
+    assert.match(
+      dePgmq("set local session_replication_role = replica;"),
+      /session_replication_role/,
+    );
+  });
+
+  it("RNF-PRO-05: un bloque DO del bloque de pgmq se sigue revisando, cuerpo incluido", () => {
+    assert.match(dePgmq("do $$ begin delete from control.olvido; end $$;"), /contiene DELETE/);
+    assert.match(
+      dePgmq("do $$ declare v text := 'x'; begin execute v; end $$;"),
+      /EXECUTE que arma su SQL en el momento/,
+    );
+  });
+
+  it("RNF-PRO-05: la cabecera de una función del bloque de pgmq se sigue revisando", () => {
+    assert.match(
+      dePgmq("create or replace function control.f() returns void language sql as $$ select 1 $$;"),
+      /create or replace|reemplaza/i,
+    );
+  });
+
+  it("RNF-PRO-05: en el bloque de pg-boss, un EXECUTE que arma su SQL sigue siendo una falta", () => {
+    assert.match(
+      delProveedor(
+        "create function trabajos.f(q text) returns void language plpgsql as $$ declare sql text := 'select 1'; begin execute sql; end $$;",
+      ),
+      /EXECUTE que arma su SQL en el momento/,
+    );
+  });
+});

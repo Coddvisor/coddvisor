@@ -10,6 +10,9 @@ El 10-dic-2026 la ronda dejó el entorno de prueba aparte y pasó a montar
 Talento en su propia base, con una apertura cerrada (decisiones 14 y 15, y
 `talento.md`, «la apertura cerrada (R9)»). Lo que cambió se marca con esa
 fecha.
+El 14-dic-2026 cambió la decisión 4: el SQL de pgmq no pasa el candado, y en
+vez de la cola propia se queda pgmq y el candado confía en el cuerpo de sus
+funciones, fijado por su huella (Aclaraciones de `especificacion.md`).
 Cada dato lleva cómo se sabe: **[código]**, leído en el repositorio;
 **[proveedor]**, de la documentación de Supabase, SUNAT, Google o GitHub, que
 se confirma al construir; **[estimado]**, una cuenta propia.
@@ -213,7 +216,29 @@ reloj que despierta la función `trabajos`.**
 - Se rompe si: el SQL de pgmq no se instala en PGlite o no pasa el candado.
   La salida es una cola propia de unas 80 líneas detrás de las mismas
   funciones `cola.*`, con el mismo contrato, y se vuelve al plan antes de
-  seguir (T11). O si pg_net deja de despertar y nadie se entera: la vigía de
+  seguir (T11).
+- Cambió el 14-dic-2026: se comprobó que pgmq 1.5.1, la versión que trae la
+  imagen de la base real (`supabase/postgres:17.12.0.005`), se instala en
+  PGlite, crea la cola, encola y lee, pero no pasa el candado: 43 `EXECUTE`
+  arman su SQL en el momento dentro de sus funciones, y cinco permisos de
+  primer nivel van a `pg_monitor` [código]. Se decidió quedarse con pgmq y
+  cambiar la regla del candado, no la cola propia:
+  - Para un proveedor cuyo bloque se compara entero con el SQL de su versión
+    (`pgmq-sql.test.ts`), el candado no revisa el cuerpo de sus funciones:
+    ese texto ya está fijado por su huella, y no lo puede cambiar nadie sin
+    que la prueba falle. Sigue revisando todo lo de primer nivel del bloque
+    (otros esquemas, permisos, roles, el camino de búsqueda) y todo lo de
+    fuera de las marcas. Para pg-boss nada cambia.
+  - Los cinco permisos a `pg_monitor` no entran al bloque: se quitan, como a
+    pg-boss se le quitaron su `begin` y su `commit`, y la migración lo dice.
+    Los permisos del esquema son los nuestros, después del bloque.
+  - Se descartó la cola propia: código nuevo nuestro con sus errores
+    posibles, para algo que pgmq ya resuelve en la versión que corre la base
+    real; y una tabla nuestra que borra sus mensajes chocaría con «nada se
+    borra» (BD-10).
+  - Se rompe si: una versión nueva de pgmq trae algo de primer nivel que el
+    candado niega, o su bloque deja de calzar con la imagen. Subir de versión
+    es una migración nueva, revisada otra vez. O si pg_net deja de despertar y nadie se entera: la vigía de
   cada día falla y GitHub avisa por correo.
 
 **5. Lo que un trabajo encola se anota al terminarlo, en la misma
@@ -419,6 +444,7 @@ como en el ensayo en Supabase: el de Amazon frena a quien baja sin cuenta.
 | RNF-PRO-05 | El bloque de pgmq tiene la huella de su versión y deja solo lo que lista el verificador | `paquetes/base/pruebas/pgmq-sql.test.ts` |
 | RNF-PRO-05 | Después de todas las migraciones no queda el esquema `trabajos`, y `coddvisor_trabajos` conserva solo sus permisos | `paquetes/base/pruebas/sin-pg-boss.test.ts` |
 | RNF-PRO-05 | El candado sigue revisando el bloque sellado de pg-boss | `paquetes/base/pruebas/guardias-de-proveedor.test.ts` |
+| RNF-PRO-05 | En el bloque de pgmq, el candado no revisa el cuerpo de sus funciones y sí lo de primer nivel; en el de pg-boss sigue revisando todo (cambio del 14-dic-2026) | `paquetes/base/pruebas/guardias-de-proveedor.test.ts` |
 | RNF-PRO-05 | Preparar la base de Talento se niega fuera de su proyecto; repetido, no duplica las invitaciones ni a quien atiende la cola | `pruebas/preparar-talento.test.ts` |
 | RNF-SEG-05 | Todo conector de Supabase lleva `--read-only` y la referencia del proyecto, y las herramientas que escriben están negadas | `herramientas/conector-solo-lectura.test.ts` |
 | RNF-PRI-04 | El despliegue se niega si el proyecto no está en sa-east-1 | `pruebas/region.test.ts` |
