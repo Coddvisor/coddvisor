@@ -216,7 +216,7 @@ const faltasCon = (sql: string, fn: (faltas: string[]) => void) =>
 describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddvisor_trabajos", () => {
   it("BD-05: una segunda firma de una función de pg-boss (mismo nombre) es una falta", async () => {
     await faltasCon(
-      `create function trabajos.job_now(p uuid) returns void language sql security definer set search_path = ''
+      `create function trabajos.job_now(p uuid) returns void language sql security definer set search_path = pg_catalog, pg_temp
          as $$ update control.reporte_de_aviso set cuenta_id = null where id = p $$;
        revoke all on function trabajos.job_now(uuid) from public;
        grant execute on function trabajos.job_now(uuid) to coddvisor_trabajos;`,

@@ -12,7 +12,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
+import { revisarBotonDeGoogle, revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -144,6 +144,18 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   await expect(page).toHaveURL(/\/entrar$/);
 });
 
+test("RF-TAL-01 y EX-18: se entra con el botón de Google del catálogo, con su logo oficial y sin ámbar", async ({
+  page,
+}) => {
+  await page.goto("/entrar");
+  await revisarBotonDeGoogle(
+    page.getByRole("button", { name: texto("talento.entrar.boton") }),
+    "entrar",
+  );
+  // Las reglas de Google no lo dejan en ámbar: la acción principal es él, y no hay otra (EX-10).
+  await expect(page.locator(".bg-primary")).toHaveCount(0);
+});
+
 test("RF-TAL-01: si Google no responde, la pantalla lo dice y deja reintentar", async ({
   page,
 }) => {
@@ -221,6 +233,8 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
 
   await entrarComo(page, perfilDe(PERSONAS.paginas));
   await expect(page).toHaveURL(/\/cuenta$/);
+  // Como las demás: se revisa cuando la página ya está, no apenas cambia la dirección.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.cuenta.titulo"));
   await revisar("cuenta");
 
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();

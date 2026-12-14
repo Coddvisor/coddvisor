@@ -790,9 +790,16 @@
         titulo: `Invitar a ${p.nombre} a una entrevista`,
         cuerpo: `<div class="rejilla-2"><div class="campo"><label for="iv-dia">Día</label><select class="entrada" id="iv-dia">${opcionesDias(1, 6)}</select></div>
             <div class="campo"><label for="iv-hora">Hora</label><select class="entrada" id="iv-hora">${['8:00', '9:00', '10:00', '11:00', '15:00', '16:00'].map((h) => `<option${h === '10:00' ? ' selected' : ''}>${h}</option>`).join('')}</select></div></div>
-          ${(() => { const s = C.lugar(C.aviso(p.aviso)); return `<div class="campo"><span class="rotulo-campo">Cómo</span><div class="fichas-casillas">
-              <label class="casilla"><input type="radio" name="iv-modo" value="local" checked> En el local: ${esc(s.nombre)}, ${esc(s.distrito)}</label>
-              <label class="casilla"><input type="radio" name="iv-modo" value="llamada"> Por llamada o videollamada a su celular</label></div>
+          ${(() => {
+            // La primera entrevista es por llamada (decisión del 12-dic-2026): en el
+            // local solo si Coddvisor revisó la dirección del local de una persona
+            // jurídica. Desde la segunda (ya hubo una realizada), como antes: el negocio
+            // elige libre. Así lo hace el sistema (RF-TAL-14).
+            const s = C.lugar(C.aviso(p.aviso)), primera = !(p.realizadas > 0), enLocal = !primera || !!s.direccionRevisada; return `<div class="campo"><span class="rotulo-campo">Cómo</span><div class="fichas-casillas">
+              <label class="casilla"><input type="radio" name="iv-modo" value="llamada" checked> Por llamada o videollamada a su celular</label>
+              ${enLocal ? `<label class="casilla"><input type="radio" name="iv-modo" value="local"> En el local: ${esc(s.nombre)}, ${esc(s.distrito)}</label>` : ''}</div>
+            ${primera ? '<p class="ayuda">Conviene conocerse primero por llamada o videollamada, antes de que la persona vaya a su local.</p>' : ''}
+            ${enLocal ? '' : '<p class="ayuda">Para invitar a su local en la primera entrevista, Coddvisor debe revisar antes su dirección. Mientras tanto, es por llamada.</p>'}
             <p class="ayuda">La persona ve cómo será antes de aceptar. La dirección exacta y su celular se ven recién cuando acepta.</p></div>`; })()}
           <div class="campo"><label for="iv-msg">Mensaje</label><textarea class="entrada" id="iv-msg" rows="3">${esc(D.plantillas[0].m.replace('{nombre}', nom))}</textarea></div>`,
         pie: `<button class="btn btn-3" data-accion="cerrar">Cancelar</button><button class="btn btn-1" data-accion="invitar-si" data-id="${p.id}">Enviar invitación</button>`,

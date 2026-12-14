@@ -523,6 +523,104 @@ describe("la guía de marca usa las mismas medidas de movimiento que el sistema 
   });
 });
 
+describe("la guía de marca enseña la calma que pide: fondos que alternan, títulos de un color y nada que brille (marca/LEEME.md, reglas 5 a 7; EX-18)", () => {
+  const guia = leer(SISTEMA, "../marca/identidad-de-marca.html");
+  const hojaDeLaGuia = (html: string): string =>
+    [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? "").join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+  const cuerpo = (html: string): string => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
+  type Declaracion = { selector: string; propiedad: string; valor: string };
+  /** Cada declaración de una hoja, con su selector. */
+  const reglasDe = (css: string): Declaracion[] =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) =>
+      [...(m[2] ?? "").matchAll(/([a-z-]+)\s*:\s*([^;]+)/g)].map((d) => ({ selector: (m[1] ?? "").trim().replace(/^@media[^{]*$/, ""), propiedad: d[1] ?? "", valor: (d[2] ?? "").trim() })));
+  /** Las declaraciones de cada atributo style; el selector lleva las clases del elemento, para reconocer el ejemplo «así no». */
+  const enLinea = (html: string): Declaracion[] =>
+    [...cuerpo(html).matchAll(/<[a-z0-9]+\b([^>]*)>/g)].flatMap((m) => {
+      const atributos = m[1] ?? "";
+      const estilo = /\sstyle="([^"]*)"/.exec(atributos)?.[1];
+      if (estilo === undefined) return [];
+      const clases = (/\sclass="([^"]*)"/.exec(atributos)?.[1] ?? "").split(/\s+/).filter(Boolean).map((c) => `.${c}`).join("");
+      return reglasDe(`[style]${clases}{${estilo}}`);
+    });
+  const todas = (html: string): Declaracion[] => [...reglasDe(hojaDeLaGuia(html)), ...enLinea(html)];
+
+  /** Los títulos con una parte marcada o en otro color: em, strong, b, i, mark o span dentro de un h1, h2 o h3, o un enlace con su propio estilo. */
+  const titulosEnDosColores = (html: string): string[] =>
+    [...cuerpo(html).matchAll(/<(h[1-3])\b[^>]*>([\s\S]*?)<\/\1>/g)].filter((m) => /<(em|strong|b|i|mark|span)\b|<a\b[^>]*\b(style|class)=/.test(m[2] ?? "")).map((m) => m[0]);
+  /** Las sombras que no se permiten: solo una línea hacia adentro, la del menú que flota o el ejemplo «así no». También la de filter. */
+  const sombrasDeMas = (html: string): string[] =>
+    todas(html).filter((d) => !/\.asi-no\b/.test(d.selector) && ((/^(box-shadow|text-shadow)$/.test(d.propiedad) && !/^(none|inset\b.*|var\(--sombra-menu\))$/.test(d.valor)) || (d.propiedad === "filter" && /drop-shadow\(/.test(d.valor)))).map((d) => `${d.selector} { ${d.propiedad}: ${d.valor} }`);
+  /** Los radios fuera de la escala: 8, 12, 20 y la píldora; el círculo y la forma del ícono de la app. */
+  const radiosDeMas = (html: string): string[] =>
+    todas(html).filter((d) => d.propiedad === "border-radius" && !d.valor.split(/\s+/).every((v) => /^(0|8px|12px|20px|999px|50%|22%|var\(--radio-[a-z-]+\))$/.test(v))).map((d) => `${d.selector} { border-radius: ${d.valor} }`);
+  /** El peso de cada título: todo selector que termina en h1, h2 o h3. */
+  const pesosDeTitulos = (html: string): string[] =>
+    reglasDe(hojaDeLaGuia(html)).filter((d) => d.propiedad === "font-weight" || d.propiedad === "font").flatMap((d) =>
+      d.selector.split(",").map((x) => x.trim()).filter((x) => /(^|[\s>+~])h[1-3]$/.test(x)).map((x) => `${x}: ${d.propiedad === "font" ? (/^(\d{3})\b/.exec(d.valor)?.[1] ?? d.valor) : d.valor}`));
+
+  it("ningún título va en dos colores, y la etiqueta de estado va junto al título, no dentro", () => {
+    assert.deepEqual(
+      titulosEnDosColores('<h2>Pocas medidas, <em>siempre las mismas.</em></h2><h3>Bien</h3><h3>Uno <span class="etq">dos</span></h3><h3><a href="#x">Bien</a></h3><h3><b>Mal</b></h3>'),
+      ['<h2>Pocas medidas, <em>siempre las mismas.</em></h2>', '<h3>Uno <span class="etq">dos</span></h3>', "<h3><b>Mal</b></h3>"],
+    );
+    assert.deepEqual(titulosEnDosColores(guia), []);
+  });
+
+  it("los títulos van a peso 500; solo el de la tarjeta de lectura, que es chico, va a 600", () => {
+    assert.deepEqual(pesosDeTitulos("<style>h1{font-weight:500}.caja h3,.x{font-weight:700}.y h2{font:600 20px/1 a}</style>"), ["h1: 500", ".caja h3: 700", ".y h2: 600"]);
+    const pesos = pesosDeTitulos(guia);
+    assert.deepEqual(pesos.filter((x) => !/: 500$/.test(x)), [".lectura h3: 600"]);
+    for (const t of ["h1", "h2", "h3"]) assert.ok(pesos.includes(`${t}: 500`), `${t} no dice su peso`);
+  });
+
+  it("nada lleva sombra en reposo, vidrio ni desenfoque, tampoco escritos en la página", () => {
+    assert.deepEqual(
+      sombrasDeMas('<style>.a{box-shadow:0 14px 30px -16px rgba(11,24,65,.5)}.b{box-shadow:inset 0 -4px 0 var(--ambar-tostado)}</style><img style="filter:drop-shadow(1px 1px 1px #000)"><img class="asi-no" style="filter:drop-shadow(1px 1px 1px #000)">'),
+      [".a { box-shadow: 0 14px 30px -16px rgba(11,24,65,.5) }", "[style] { filter: drop-shadow(1px 1px 1px #000) }"],
+    );
+    assert.deepEqual(sombrasDeMas(guia), []);
+    const borrosas = todas(guia).filter((d) => /^(backdrop-filter|-webkit-backdrop-filter)$/.test(d.propiedad) || /blur\(/.test(d.valor));
+    assert.deepEqual(borrosas, []);
+    assert.equal(todas('<p style="filter:blur(4px)"></p>').filter((d) => /blur\(/.test(d.valor)).length, 1);
+  });
+
+  it("los radios son los de la escala: 8, 12, 20 y la píldora", () => {
+    assert.deepEqual(radiosDeMas('<p style="border-radius:9px"></p>'), ["[style] { border-radius: 9px }"]);
+    assert.deepEqual(radiosDeMas(guia), []);
+  });
+
+  it("el único degradado es la franja de siete tonos, escrita una sola vez", () => {
+    const degradados = todas(guia).filter((d) => /gradient\(/.test(d.valor));
+    assert.deepEqual(degradados.map((d) => d.propiedad), ["--franja"]);
+  });
+
+  it("las secciones respiran con la misma medida y alternan su fondo, con un solo bloque cobalto, cuyo contenido toma el tema oscuro", () => {
+    const relleno = reglasDe(hojaDeLaGuia(guia)).filter((d) => d.selector === "section" && d.propiedad === "padding").map((d) => d.valor);
+    assert.deepEqual(relleno, ["var(--espacio-seccion) 0"]);
+    const secciones = [...cuerpo(guia).matchAll(/<section\b([^>]*)>/g)].map((m) => /class="[^"]*\bseccion--alterna\b/.test(m[1] ?? ""));
+    assert.ok(secciones.length > 4, "la guía tiene pocas secciones");
+    for (let i = 1; i < secciones.length; i++) assert.notEqual(secciones[i], secciones[i - 1], `las secciones ${String(i)} y ${String(i + 1)} tienen el mismo fondo`);
+    const bloques = [...cuerpo(guia).matchAll(/<([a-z]+)\b[^>]*class="[^"]*\bbloque-fuerte\b[^"]*"[^>]*>\s*<([a-z]+)\b([^>]*)>/g)];
+    assert.equal(bloques.length, 1);
+    assert.match(bloques[0]?.[3] ?? "", /data-tema="oscuro"/, "lo que va dentro del bloque fuerte no toma el tema oscuro");
+  });
+
+  it("la tarjeta de lectura no lleva caja: un solo enlace, en su título, la cubre entera y se subraya al pasar el puntero y al recibir el foco (EX-18)", () => {
+    const tarjetas = [...cuerpo(guia).matchAll(/<div class="lectura">([\s\S]*?)<\/div>/g)].map((m) => m[1] ?? "");
+    assert.ok(tarjetas.length >= 3, "la guía muestra pocas tarjetas de lectura");
+    for (const t of tarjetas) {
+      assert.equal((t.match(/<a\b/g) ?? []).length, 1, `una tarjeta tiene más de un enlace o ninguno: ${t.slice(0, 80)}`);
+      assert.match(t, /<h3><a\b[^>]*>[^<]+<\/a><\/h3>/, `el enlace de la tarjeta no es su título: ${t.slice(0, 80)}`);
+    }
+    const hoja = reglasDe(hojaDeLaGuia(guia));
+    const de = (selector: string): Declaracion[] => hoja.filter((d) => d.selector.split(",").map((x) => x.trim()).includes(selector));
+    assert.ok(de(".lectura").every((d) => !/^(border|box-shadow|background)$/.test(d.propiedad)), "la tarjeta de lectura lleva caja");
+    assert.ok(de(".lectura h3 a::after").some((d) => d.propiedad === "position" && d.valor === "absolute"), "el enlace no cubre la tarjeta");
+    for (const s of [".lectura:hover h3 a", ".lectura h3 a:focus-visible"]) assert.ok(de(s).some((d) => d.propiedad === "text-decoration" && /underline/.test(d.valor)), `${s} no subraya el título`);
+    assert.ok(de(".lectura:has(a:focus-visible)").some((d) => d.propiedad === "outline" && /\b3px\b/.test(d.valor)), "la tarjeta no muestra el foco");
+  });
+});
+
 describe("una tarjeta, un tema, una cifra (EX-21)", () => {
   it("toda barra de avance la nombra un texto que va antes: la barra acompaña, nunca va sola", () => {
     for (const { archivo, html } of paginas) {

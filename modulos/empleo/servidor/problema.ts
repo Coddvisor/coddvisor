@@ -24,8 +24,22 @@ export function respuesta(f: Fallo): Response {
 
 const DATOS_INVALIDOS = new Set(["23503", "23514", "22P02", "22023", "22004", "23502", "22003"]);
 
+/**
+ * Un fallo que el servidor decide dentro de una transacción: al lanzarlo, la
+ * transacción se deshace (nada de lo que escribió queda) y la ruta responde
+ * con él.
+ */
+export class FalloEnLaTransaccion extends Error {
+  readonly fallo: Fallo;
+  constructor(fallo: Fallo) {
+    super(fallo.clave);
+    this.fallo = fallo;
+  }
+}
+
 /** El fallo de un error de la base, o null si es del servidor (500). */
 export function falloDeLaBase(e: unknown): Fallo | null {
+  if (e instanceof FalloEnLaTransaccion) return e.fallo;
   const error = e as {
     code?: unknown;
     detail?: unknown;
@@ -56,7 +70,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV051":
       return { status: 409, clave: "talento.errores.operacion_repetida" };
     case "CV052":
-      return { status: 403, clave: "talento.errores.segundo_paso" };
+      // Solo lo levantan las puertas del equipo: lo que el rol no ve responde
+      // que no existe, igual que a quien no es del equipo (R13, decisión 6).
+      return NO_ESTA_EN_EL_PANEL;
     case "CV054":
       return { status: 409, clave: "talento.errores.caso_resuelto" };
     case "CV057":
@@ -121,6 +137,18 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV082":
       // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
       return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
+    case "CV170":
+      // La primera entrevista es por llamada: el negocio no es persona jurídica.
+      return { status: 422, clave: "talento.errores.primera_entrevista_por_llamada" };
+    case "CV171":
+      // La primera entrevista es por llamada hasta que el equipo verifique la dirección del local.
+      return { status: 422, clave: "talento.errores.direccion_sin_verificar" };
+    case "CV172":
+      // El equipo no verifica la dirección de una persona natural.
+      return { status: 422, clave: "talento.errores.direccion_de_persona_natural" };
+    case "CV173":
+      // La dirección cambió desde que el equipo leyó el caso: se vuelve a leer.
+      return { status: 409, clave: "talento.errores.direccion_cambio" };
     case "CV093":
       // Quien postuló y después se sumó al negocio no revisa su propia postulación.
       return { status: 403, clave: "talento.errores.postulacion_propia" };
@@ -149,6 +177,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
 }
 
 export const NO_ENCONTRADO: Fallo = { status: 404, clave: "talento.errores.no_encontrado" };
+
+/** Lo que el panel del equipo no muestra: no existe, o no es del equipo, o su rol no lo ve (R13, decisión 6). */
+export const NO_ESTA_EN_EL_PANEL: Fallo = {
+  status: 404,
+  clave: "talento.errores.panel_no_encontrado",
+};
 
 /** El mismo fallo con otra clave, cuando la de la base habla de otra cosa (un aviso, publicar). */
 export function conOtraClave(f: Fallo, cambios: Readonly<Record<string, string>>): Fallo {

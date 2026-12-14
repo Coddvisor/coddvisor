@@ -63,6 +63,25 @@ export const Caso = z
       .nullable(),
     /** Desde R5, un caso de reporte: cuántos por motivo y cuándo, nunca quién. null en otro caso. */
     reportes: ReportesDelCaso.nullable().optional(),
+    /**
+     * Desde el 12-dic-2026, el caso del primer aviso de una persona jurídica: la
+     * dirección de su local y si la marca del equipo sigue valiendo, para
+     * verificarla (RF-TAL-14). null en otro caso, y siempre en una persona natural.
+     */
+    direccionDelLocal: z
+      .object({
+        /** El id del negocio y el del local: los pide la ruta que verifica. */
+        negocio: z.uuid(),
+        local: z.uuid(),
+        nombre: z.string(),
+        direccion: z.string(),
+        /** La huella de esta dirección: la ruta que verifica la pide, para marcar la que se vio. */
+        huella: z.string().regex(/^[0-9a-f]{64}$/),
+        verificada: z.boolean(),
+        verificadaEn: z.string().nullable(),
+      })
+      .nullable()
+      .optional(),
     opciones: z.array(
       z.object({
         orden: z.number().int(),
@@ -97,3 +116,156 @@ export type Resolver = z.infer<typeof Resolver>;
 export const Resuelto = z
   .object({ id: z.uuid(), situacion: z.enum(["aprobada", "rechazada"]) })
   .openapi("CasoResuelto");
+
+/** El negocio y el local cuya dirección verifica o revoca el equipo. */
+export const ConLocalDelNegocio = z.object({ negocio: z.uuid(), local: z.uuid() });
+
+/**
+ * El equipo verifica (true) o revoca (false) la dirección de un local, tal como
+ * está hoy (RF-TAL-14, decisión del 12-dic-2026). Verificar lleva la huella de
+ * la dirección que el equipo vio en el caso: si cambió, no se marca. Repetir
+ * lo mismo no cambia nada.
+ */
+export const VerificarDireccion = z
+  .object({
+    verificada: z.boolean(),
+    huella: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullable()
+      .optional(),
+  })
+  .openapi("VerificarDireccionDelLocal");
+export type VerificarDireccion = z.infer<typeof VerificarDireccion>;
+
+/** Cómo quedó la marca: cuándo se verificó o se revocó (null si nunca hubo una). */
+export const DireccionMarcada = z
+  .object({
+    local: z.uuid(),
+    verificada: z.boolean(),
+    verificadaEn: z.string().nullable(),
+  })
+  .openapi("DireccionDelLocalMarcada");
+export type DireccionMarcada = z.infer<typeof DireccionMarcada>;
+
+// ---------------------------------------------------------------------------
+// El panel del equipo (R13): las cifras, los negocios, quién lo ve y lo anotado.
+// ---------------------------------------------------------------------------
+
+/**
+ * Cómo se miran las cifras (RF-TAL-24): dia es hoy, hora por hora; semana y
+ * mes, los últimos 7 y 30 días hasta hoy, día por día. Hoy es el del país
+ * donde opera Talento.
+ */
+export const Periodo = z.enum(["dia", "semana", "mes"]);
+export type Periodo = z.infer<typeof Periodo>;
+export const PedirCifras = z.object({ periodo: Periodo });
+
+const Suma = z.object({ codigo: z.string(), visitas: z.number().int().min(0) });
+
+/** Solo sumas: ninguna cifra nombra a una persona ni a un negocio. */
+export const CifrasDeTalento = z
+  .object({
+    periodo: Periodo,
+    serie: z.array(
+      z.object({
+        /** El día (AAAA-MM-DD) o la hora (AAAA-MM-DDTHH:00) del país. */
+        inicio: z.string(),
+        visitas: z.number().int().min(0),
+        postulaciones: z.number().int().min(0),
+        respondidasATiempo: z.number().int().min(0),
+      }),
+    ),
+    /** Lo más visto, por tipo de página. */
+    paginas: z.array(Suma),
+    /** De dónde llegan. */
+    origenes: z.array(Suma),
+    /** Desde qué equipo. */
+    equipos: z.array(Suma),
+    negociosVerificados: z.number().int().min(0),
+    avisosAbiertos: z.number().int().min(0),
+    avisosPausados: z.number().int().min(0),
+  })
+  .openapi("CifrasDeTalento");
+export type CifrasDeTalento = z.infer<typeof CifrasDeTalento>;
+
+/**
+ * Lo que llega en la dirección, tal cual. La ruta revisa primero que el rol vea
+ * la parte y después el pedido, con PedirCifras, PedirNegocios o PedirAnotado:
+ * a quien no la ve, un pedido mal hecho también responde 404 (R13, decisión 6).
+ */
+export const PedirCifrasSinRevisar = z.object({ periodo: z.string().optional() });
+export const PaginaSinRevisar = z.object({
+  cursor: z.string().optional(),
+  limite: z.string().optional(),
+});
+
+/** Una página de una lista del panel: el cursor que devolvió la anterior y cuántas filas. */
+const Limite = z.coerce.number().int().min(1).max(100).optional();
+export const PedirNegocios = z.object({
+  cursor: z
+    .string()
+    .regex(/^[01]\|[0-9a-f-]{36}$/)
+    .optional(),
+  limite: Limite,
+});
+export const PedirAnotado = z.object({ cursor: z.uuid().optional(), limite: Limite });
+
+/** Cada negocio y lo que se sabe de su RUC (RF-TAL-04). Nunca el RUC, la razón social ni la dirección. */
+export const NegociosDelEquipo = z
+  .object({
+    negocios: z.array(
+      z.object({
+        id: z.uuid(),
+        nombre: z.string().nullable(),
+        /** Cómo figura según la consulta más reciente: activo_y_habido, no_habido, de_baja o no_existe. */
+        situacionDelRuc: z.string().nullable(),
+        /** Desde qué día del país figura así (AAAA-MM-DD). */
+        desde: z.string().nullable(),
+        esperaRevision: z.boolean(),
+      }),
+    ),
+    /** Para pedir la página siguiente; vacío al final. */
+    cursor: z.string().nullable(),
+  })
+  .openapi("NegociosDelEquipo");
+export type NegociosDelEquipo = z.infer<typeof NegociosDelEquipo>;
+
+/** Quién tiene un rol vigente en Talento (RF-TAL-25). */
+export const QuienesVenElPanel = z
+  .object({
+    personas: z.array(
+      z.object({
+        cuentaId: z.uuid(),
+        /** Vacío si la persona se olvidó. */
+        nombre: z.string().nullable(),
+        /** El código del rol, del catálogo del equipo. */
+        rol: z.string(),
+        desde: z.string(),
+        /** Su último segundo paso; vacío si nunca lo dio. */
+        ultimaVez: z.string().nullable(),
+      }),
+    ),
+  })
+  .openapi("QuienesVenElPanel");
+export type QuienesVenElPanel = z.infer<typeof QuienesVenElPanel>;
+
+/** Lo que leyó y decidió el equipo, de lo más nuevo a lo más viejo (RF-TAL-25). */
+export const LoAnotado = z
+  .object({
+    filas: z.array(
+      z.object({
+        id: z.uuid(),
+        /** Quién, mientras la fila lo guarde (los años de talento.anios_con_nombre_en_lo_anotado); después, vacío. */
+        cuentaId: z.uuid().nullable(),
+        nombre: z.string().nullable(),
+        /** cola, caso, negocios o decision. */
+        puerta: z.string(),
+        revisionId: z.uuid().nullable(),
+        cuando: z.string(),
+      }),
+    ),
+    cursor: z.uuid().nullable(),
+  })
+  .openapi("LoAnotado");
+export type LoAnotado = z.infer<typeof LoAnotado>;

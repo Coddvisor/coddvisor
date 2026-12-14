@@ -1,0 +1,148 @@
+/* La noche de la entrada y la escena de la bienvenida (EX-17, EX-18): el dibujo del cielo, del vidrio y
+   del gato. Los colores, los tiempos, la curva y el tamaño del gato salen de los tokens (color.scene-*,
+   scene.* e illustration.cat.*). Aquí va solo el dibujo: dónde está cada luz y cuánto se corre (en
+   vmax, que los tokens no tienen), los degradados y el recorrido de cada movimiento. Las recetas de
+   ui-recetas usan estas clases por su nombre. Nada se desenfoca y solo se mueven la posición, el giro,
+   la escala y la opacidad. */
+
+@theme {
+  /* Lo que se repite en el fondo: lento, de ida y de vuelta, sin destellos. */
+  --animate-cielo-a: cielo-a var(--scene-cycle-sky-a) var(--scene-ease-drift) infinite alternate;
+  --animate-cielo-b: cielo-b var(--scene-cycle-sky-b) var(--scene-ease-drift) infinite alternate;
+  --animate-cielo-c: cielo-c var(--scene-cycle-sky-c) var(--scene-ease-drift) infinite alternate;
+  --animate-gato-flota: gato-flota var(--scene-cycle-float) var(--scene-ease-drift) infinite
+    alternate;
+  /* Lo que responde a la persona, o la recibe: hasta 500 ms. */
+  --animate-gato-entra: gato-entra var(--scene-reply-appear) var(--ease-ui) both;
+  --animate-gato-parpadea: gato-parpadea var(--scene-reply-blink) var(--ease-ui);
+
+  @keyframes cielo-a {
+    to {
+      translate: 9vmax 7vmax;
+      scale: 1.08;
+    }
+  }
+  @keyframes cielo-b {
+    to {
+      translate: -8vmax 9vmax;
+      scale: 0.94;
+    }
+  }
+  @keyframes cielo-c {
+    to {
+      translate: 6vmax -7vmax;
+      scale: 1.1;
+    }
+  }
+  @keyframes gato-flota {
+    to {
+      translate: 0 -4%;
+    }
+  }
+  @keyframes gato-entra {
+    from {
+      opacity: 0;
+      translate: 0 12%;
+      scale: 0.92;
+    }
+  }
+  @keyframes gato-parpadea {
+    50% {
+      scale: 1 1;
+    }
+  }
+}
+
+/* Las tres luces del cielo: círculos grandes con un degradado que se apaga hacia el borde. Están
+   lejos entre sí: las tres juntas solo caen detrás de la tarjeta (lo mide paquetes/tokens). */
+@utility cielo-luz {
+  position: absolute;
+  inline-size: 95vmax;
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+}
+@utility cielo-luz-a {
+  inset-block-start: -45vmax;
+  inset-inline-start: -40vmax;
+  background: radial-gradient(closest-side, var(--scene-sky-a), transparent);
+}
+@utility cielo-luz-b {
+  inset-block-start: -35vmax;
+  inset-inline-end: -45vmax;
+  background: radial-gradient(closest-side, var(--scene-sky-b), transparent);
+}
+@utility cielo-luz-c {
+  inset-block-end: -60vmax;
+  inset-inline-start: -10vmax;
+  background: radial-gradient(closest-side, var(--scene-sky-c), transparent);
+}
+
+/* La trama de puntos, que se apaga hacia los bordes. */
+@utility cielo-puntos {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--scene-dots) 1px, transparent 1.6px);
+  background-size: var(--space-6) var(--space-6);
+  mask-image: radial-gradient(ellipse 75% 55% at 50% 30%, var(--foreground) 15%, transparent 75%);
+}
+
+/* El lugar del gato y de la tarjeta. El gato mide lo suyo en el teléfono, un poco más en la
+   computadora, y se achica en el teléfono cuando el paso pide escribir. Detrás de la tarjeta, el
+   resplandor celeste. */
+@utility escenario-de-entrada {
+  --tamano-del-gato: var(--scene-size-cat);
+  position: relative;
+  isolation: isolate;
+  @variant desktop {
+    --tamano-del-gato: var(--scene-size-cat-wide);
+  }
+  &:has([data-compacta]) {
+    @variant max-desktop {
+      --tamano-del-gato: var(--scene-size-cat-compact);
+    }
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-inline: -20%;
+    inset-block-start: calc(var(--tamano-del-gato) * 0.2);
+    block-size: 70%;
+    background: radial-gradient(closest-side, var(--scene-glow), transparent);
+    pointer-events: none;
+  }
+}
+
+/* El gato asoma sobre la tarjeta: se apoya en ella lo que dice scene.peek. */
+@utility escena-asoma {
+  margin-block-end: calc(var(--tamano-del-gato) * var(--scene-peek) * -1);
+}
+@utility tarjeta-bajo-la-escena {
+  padding-block-start: calc(var(--tamano-del-gato) * var(--scene-peek) + var(--space-4));
+}
+
+/* La tarjeta de vidrio: la tarjeta con el cielo apenas detrás, y un borde de luz que va del celeste
+   al ámbar. Es una línea, no una sombra. */
+@utility vidrio {
+  border: var(--line-width) solid transparent;
+  background:
+    linear-gradient(var(--scene-glass), var(--scene-glass)) padding-box,
+    linear-gradient(
+      150deg,
+      var(--scene-glass-edge-start),
+      var(--scene-glass-edge) 40%,
+      var(--scene-glass-edge) 65%,
+      var(--scene-glass-edge-end)
+    )
+    border-box;
+}
+
+/* El halo detrás del gato. Va detrás de la tarjeta, nunca sobre su texto. */
+@utility escena-halo {
+  position: absolute;
+  z-index: -1;
+  inset: -35%;
+  border-radius: var(--radius-pill);
+  background: radial-gradient(closest-side, var(--scene-halo), transparent 70%);
+  pointer-events: none;
+}

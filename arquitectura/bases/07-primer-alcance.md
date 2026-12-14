@@ -95,14 +95,45 @@ ola 0.)
 | Ola | Estimación | Calculada el |
 |---|---|---|
 | Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
-| 0. Cimientos | Sin estimar. La del 31-dic-2026 era anterior a las respuestas del 3-dic. El 12-dic-2026 entra RF-NEG-13, cuánto dura la sesión, con sus tiempos como datos: se recalcula al planear «Dar acceso por invitación» y «Correo y contraseña» | 12-dic-2026 |
+| 0. Cimientos | Entre el jueves 31-dic-2026 y el lunes 18-ene-2027, sin contar lo que espera afuera. El cálculo está abajo, en «La ola 0, al 12-dic-2026» | 12-dic-2026 |
 | 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula. El 11-dic-2026 sale RF-TAL-26, la Ficha RUC obligatoria, y entra RNF-SEG-07, que no obliga a nada todavía: la ola sigue sin estimar | 11-dic-2026 |
 | Habilitadores de la ola 1 | Sin fecha propia: la ola 1 no se abre sin ellos | No aplica |
-| 1. Vender sin complicarse | Sin estimar. El alcance cambió el 10-dic-2026, y la estimación del 3-dic-2026 era de lo que hoy son las olas 1 y 6 juntas, con la web como segunda pantalla. Se estima requerimiento por requerimiento antes de abrirla. La ola 5 va antes y la mueve. También la mueven sus habilitadores: HAB-02 espera la compra del aparato de referencia y de un iPhone de prueba | 10-dic-2026 |
+| 1. Vender sin complicarse | Sin estimar. El alcance cambió el 10-dic-2026, y la estimación del 3-dic-2026 era de lo que hoy son las olas 1 y 6 juntas, con la web como segunda pantalla. Se estima requerimiento por requerimiento antes de abrirla. La ola 5 va antes y la mueve. También la mueven sus habilitadores: HAB-02 espera la compra del aparato de referencia y de un iPhone de prueba. El 12-dic-2026 entra RF-NEG-14, de dónde llega cada negocio: se estima con lo demás | 12-dic-2026 |
 | 6. Vender todo el día | Sin estimar. Se estima junto con la ola 1 | 10-dic-2026 |
 | 2. Emitir | La primera boleta real el 15-mar-2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 3. Tienda de ropa completa | Abril y mayo de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
 | 4. Canales y abastecimiento | Junio a setiembre de 2027. Es anterior al recálculo de la ola 1 y falta recalcularla | 23-nov-2026 |
+
+**La ola 0, al 12-dic-2026.** Se estima por tareas, porque cada plan ya está
+partido en tareas de unos 30 minutos. Para cerrarla falta esto:
+
+| Qué falta | Tareas | Cómo se contó |
+|---|---|---|
+| Lo planeado de la ola 0: «Entrar con Google» (32), «Dar acceso por invitación» (42), «Correo y contraseña» (37), «La web se publica sola» (15) y «Medios de cobro» (6: su T17 a su T22; su T16 la trae la T5 de «Dar acceso») | 132 | Sus tareas sin marcar en `main` |
+| Lo de la ola 0 en planes de otras olas: R9 (20), el asiento básico en «Gastos y compras» (4: T4, T5, T15 y T17) y la caja con que nace la sede en «Abrir y cerrar la caja» (2: T8 y T9) | 26 | En R9, sus tareas sin marcar que nombran un código de la ola 0 (HAB-01, HAB-06, la base real y la copia). En los otros dos, las que nombran RF-CON-01 y RF-NEG-03 |
+| Lo que todavía no tiene tareas: el catálogo y su carga por hoja de cálculo (2 funciones), «La web arranca» (1), la clave de caja y los aparatos (1), el acceso de soporte (1), el RUC y su régimen (1), y media función para cada uno de estos: el stock, HAB-03 y las reglas del taller que no tienen prueba | 218 | 7,5 funciones a 29 tareas, el promedio de las 9 funciones que tenían tareas antes de estas dos: «Acceso entre sistemas» (21), «Semana del negocio» (32), «Gastos y compras» (35), «La app arranca» (31), «Medios de cobro» (22), «Primeros pasos y avisos» (33), «Abrir y cerrar la caja» (40), «Entrar con Google» (32) y «La web se publica sola» (15), 261 en total |
+| **Total** | **376** | |
+
+Los supuestos son los del cálculo de la ola 1, que siguen abajo: 4 personas de lunes
+a sábado, libres solo el 25-dic y el 1-ene, y 4 jornadas por día hábil. El ritmo se
+midió: del 8 al 12-dic-2026, el equipo marcó 130 tareas hechas en `main`, 26 por día
+hábil, unas 6,5 por jornada. Con ese ritmo, 376 tareas son unas 58 jornadas, y los
+días se cuentan desde el lunes 14-dic:
+
+- si todo el equipo trabajara solo en la ola 0, son 15 días hábiles, y queda
+  completa el jueves 31-dic-2026;
+- si la ola 0 recibe la mitad, porque el mismo equipo sigue con Talento (ola 5)
+  y con los habilitadores de la ola 1, y siete funciones todavía pasan por sus
+  fases antes del código, son 29 días hábiles: el lunes 18-ene-2027.
+
+No cuenta lo que espera afuera y depende de un administrador: la base real y sus
+llaves (R9 y R10), contratar Resend para el sistema, la revisión legal del aviso
+de privacidad y las cuatro constancias. Tampoco el ensayo con el catálogo real
+de una tienda, que pide la prueba de salida. El ritmo es de cinco días, y dos
+tercios de lo medido fue de Talento: se recalcula cuando la ola 0 tenga una semana
+de ritmo propio, o cuando las funciones sin tareas tengan las suyas. (Cambio del
+12-dic-2026, aprobado por DR al planear «Dar acceso por invitación» y «Correo y
+contraseña»: antes, la ola 0 estaba sin estimar.)
 
 Las tiendas de la tanda A, 1 o 2 acompañadas por el equipo, entran cuando la
 ola 1 está completa: si termina antes de lo estimado, entran antes. Después

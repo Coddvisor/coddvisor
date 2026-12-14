@@ -86,6 +86,7 @@ Del plano de control:
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
 | `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso |
+| `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
@@ -122,11 +123,12 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
 | `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
-| `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path` vacío. En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
+| `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda |
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
-| `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección |
+| `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
+| `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con el segundo paso | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
 | `empleo.olvidar_persona` | La persona, o el equipo al descubrir a un menor | Vacía todo lo suyo en las tablas de la persona y en las operaciones guardadas, y el navegador de sus sesiones; deja el identificador resumido en `control.olvido` y no toca los libros. Se puede repetir. Ver «Olvidarme: integrantes y equipo», abajo |
 | `empleo.reportar_aviso` | Cualquiera | Deja el caso en la cola del equipo |
 | `empleo.resolver_revision` | Una persona de `control.equipo_coddvisor`, con segundo paso | Aprueba o rechaza, con su motivo. Cada lectura queda anotada. No ve postulaciones salvo las de un aviso reportado |
@@ -208,8 +210,10 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
-Equipo: `GET /api/equipo/talento/revisiones` y
-`POST /api/equipo/talento/revisiones/{id}/resolver`.
+Equipo: `GET /api/equipo/talento/revisiones`,
+`POST /api/equipo/talento/revisiones/{id}/resolver` y
+`POST /api/equipo/talento/negocios/{negocio}/locales/{local}/direccion`
+(marca o revoca la dirección del local, `{verificada}`).
 
 ## La puerta de Cloudflare: el diseño escrito
 
@@ -303,6 +307,23 @@ servidor de Fly en São Paulo.
   veces, y el segundo paso dado por sesión, que vence según la fila del
   equipo. La cola y cada caso se leen por funciones que abren el negocio solo
   dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
+- **El panel del equipo lee por tres puertas (R13, 12-dic-2026).**
+  `empleo.negocios_del_equipo` da cada negocio que consultó su RUC, con su
+  nombre, cómo figura su RUC y desde cuándo, y lo que espera una revisión
+  arriba; se pagina por cursor, pide la parte «cola» y anota la puerta
+  `negocios`. `empleo.quienes_ven_el_panel` (quién tiene un rol vigente en
+  Talento, su rol y su última vez) y `empleo.lo_anotado` (lo leído y lo
+  decidido, de lo más nuevo a lo más viejo) piden la parte «quienes» y no
+  anotan nada. Las puertas de empleo siguen sin leer el nombre de una cuenta:
+  lo pide la puerta a `identidad.nombres_del_equipo`, que solo da el de quien
+  es o fue del equipo del sistema abierto, y quién ve el panel lo da
+  `identidad.vigentes_del_equipo()`, que cuenta el rol del catálogo y sus
+  partes vigentes. Las dos piden, como las puertas, una persona del equipo
+  abierta con la parte «quienes». Un negocio eliminado no sale en la lista, y
+  los dos grupos de una página salen de una misma foto. El servidor llama a
+  `empleo.equipo_ve(parte)` antes de revisar el pedido: a quien no ve la parte,
+  un pedido mal hecho también responde que no existe (decisión 6). Sin el país
+  o su zona horaria, las cifras y la lista responden que el panel no está listo.
 
 - **Lo que dejó la revisión de base de R2.** El revisor encontró que otro
   negocio podía cerrar o reescribir un aviso público ajeno con su id, y que la

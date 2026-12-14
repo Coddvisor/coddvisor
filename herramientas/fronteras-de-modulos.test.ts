@@ -149,10 +149,15 @@ async function faltasDeFrontera(db: Base, usa: Map<string, Set<string>>): Promis
 
 let db: Base;
 let usa: Map<string, Set<string>>;
+// Sin copia de hoy (la primera corrida del día UTC o con migraciones nuevas),
+// baseMigrada() migra de cero, y esta es la primera prueba de pnpm verificar
+// que la pide. Sin carga tarda unos 3 s; con varias sesiones verificando a la
+// vez (carga 143 en 10 núcleos) tardó 38 s. Los 10 s de vitest
+// no alcanzan: espera hasta 120 s.
 beforeAll(async () => {
   db = await baseMigrada();
   usa = await tablaDe05();
-});
+}, 120_000);
 afterAll(async () => {
   await db.close();
 });

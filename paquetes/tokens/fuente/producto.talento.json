@@ -10,6 +10,10 @@
       "mono": {
         "$value": "{font.family.space-mono}",
         "$description": "La letra de las cifras de Talento."
+      },
+      "google": {
+        "$value": ["Google Sans", "Roboto", "Space Grotesk", "system-ui", "sans-serif"],
+        "$description": "El texto del botón para entrar con Google en Talento: la de sus reglas de marca y, si el equipo no la tiene, la de Talento, que su web carga. Geist no: Talento no la carga."
       }
     }
   }

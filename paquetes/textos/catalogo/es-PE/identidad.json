@@ -2,8 +2,11 @@
   "identidad.entrar.errores.cuenta_ya_existe": "Ese correo ya tiene una cuenta en Coddvisor, con otra cuenta de Google. Por su seguridad no podemos entrar así. Escríbanos a soporte y le ayudamos.",
   "identidad.entrar.errores.sin_alta": "Por ahora solo pueden entrar los negocios invitados. Si recibió una invitación, escríbanos a soporte con este correo.",
   "identidad.entrar.errores.google_no_responde": "Google no respondió. Inténtelo otra vez en un momento.",
+  "identidad.entrar.errores.sin_acceso": "Ese correo todavía no tiene acceso a Coddvisor. Pídalo y le enviaremos una invitación.",
+  "identidad.entrar.errores.sin_negocio": "Su cuenta ya no trabaja en ningún negocio de Coddvisor. Si es un error, hable con el dueño de su negocio.",
   "identidad.errores.sin_sesion": "Para seguir, entre con su cuenta de Google.",
   "identidad.errores.otro_origen": "Este cambio no se puede hacer desde aquí. Vuelva a Coddvisor Talento e inténtelo otra vez.",
+  "identidad.errores.otro_origen_del_sistema": "Este cambio no se puede hacer desde aquí. Vuelva a Coddvisor e inténtelo otra vez.",
   "identidad.errores.sin_repartidor": "No pudimos atender su pedido por una falla de nuestro lado. Inténtelo otra vez en unos minutos.",
   "identidad.errores.no_encontrado": "No encontramos lo que busca.",
   "identidad.errores.datos_invalidos": "Revise los datos e inténtelo otra vez.",
@@ -29,6 +32,7 @@
   "identidad.permisos.identidad_administrar": "Administrar a su equipo",
   "identidad.permisos.tesoreria_medios_de_cobro": "Cambiar los medios de cobro",
   "identidad.permisos.configuracion_modulos": "Encender y apagar módulos",
+  "identidad.permisos.identidad_tiempos_de_sesion": "Elegir cuándo se cierra la sesión sin uso",
   "identidad.errores.sin_permiso": "Su rol no le permite hacer esto. Pídaselo al dueño del negocio.",
   "identidad.errores.tope_de_integrantes": "Su plan ya tiene a todas las personas que incluye. Para sumar a alguien más, cambie de plan.",
   "identidad.errores.invitacion_no_vale": "Esta invitación ya no vale: venció, la cancelaron o ya se usó. Pida una nueva a quien le invitó.",
@@ -55,5 +59,7 @@
   "identidad.invitacion.ya_aceptada": "Ya aceptó esta invitación. Ya es parte de este equipo.",
   "identidad.invitacion.ir_a_avisos": "Ir a los avisos",
   "identidad.invitacion.sin_codigo": "Este enlace está incompleto. Pida a quien le invitó que se lo mande otra vez.",
-  "identidad.errores.otro_negocio_activo": "Ahora tiene abierto otro negocio, quizás en otra pestaña. No cambiamos nada. Vuelva a elegir el negocio e inténtelo otra vez."
+  "identidad.errores.otro_negocio_activo": "Ahora tiene abierto otro negocio, quizás en otra pestaña. No cambiamos nada. Vuelva a elegir el negocio e inténtelo otra vez.",
+  "identidad.errores.otra_persona": "En esta computadora entró otra persona, quizás en otra pestaña. No cambiamos nada. Vuelva a entrar con su cuenta.",
+  "identidad.errores.pestana_sin_datos": "No sabemos en qué negocio está esta pestaña. Vuelva a cargar la página e inténtelo otra vez."
 }

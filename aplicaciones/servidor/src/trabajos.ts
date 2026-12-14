@@ -20,6 +20,7 @@ import {
   SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "@coddvisor/empleo/servidor";
+import { CAMINO_DE_BUSQUEDA } from "@coddvisor/identidad/servidor";
 import { PgBoss } from "pg-boss";
 import postgres from "postgres";
 import { z } from "zod";
@@ -70,6 +71,7 @@ export function baseDeTrabajos(sql: postgres.Sql): BaseDeEmpleo {
     async enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>) {
       const r = await sql.begin(async (tx) => {
         await tx.unsafe("set local role coddvisor_trabajos");
+        await tx.unsafe(`set local search_path = ${CAMINO_DE_BUSQUEDA}`);
         // Un trabajo no espera mucho a la aplicación: si falla, pg-boss lo reintenta.
         await tx.unsafe("set local lock_timeout = '5s'");
         // Ninguna transacción pasa de este tope: con él se calcula cuánto

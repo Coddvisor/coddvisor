@@ -6,12 +6,22 @@ export type {
   OpcionesDeAutenticacion,
 } from "./autenticacion.ts";
 export { crearAutenticacion } from "./autenticacion.ts";
+export type { ReglasDeLaPestana, Ruta } from "./pestana.ts";
+export {
+  DE_LA_PERSONA_EN_IDENTIDAD,
+  ENCABEZADO_DE_LA_CUENTA,
+  ENCABEZADO_DEL_NEGOCIO,
+  exigirLaPestana,
+  LIBRES_DE_IDENTIDAD,
+} from "./pestana.ts";
 export type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
-export { crearPortero, ESPERA_POR_UN_CANDADO } from "./portero.ts";
+export { CAMINO_DE_BUSQUEDA, crearPortero, ESPERA_POR_UN_CANDADO } from "./portero.ts";
 export { respuestaDeProblema } from "./problema.ts";
 export { resumenDelFallo } from "./registro.ts";
 export type { AlEntrarAlNegocio, DependenciasDeIdentidad } from "./rutas.ts";
 export { lectorDeSesion, rutasDeIdentidad } from "./rutas.ts";
+export type { DependenciasDeLaSesion } from "./rutas-de-la-sesion.ts";
+export { DIAS_DE_UN_BORRADOR, llaveDeBorradores, rutasDeLaSesion } from "./rutas-de-la-sesion.ts";
 export type { DependenciasDeModulos } from "./rutas-de-modulos.ts";
 export { rutasDeModulos } from "./rutas-de-modulos.ts";
 export { codigoDelPaso, deBase32, pasoDe } from "./segundo-paso.ts";

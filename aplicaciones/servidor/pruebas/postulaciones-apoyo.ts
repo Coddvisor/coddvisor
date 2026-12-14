@@ -31,7 +31,13 @@ export interface Escenario {
 /** La app sobre PGlite, con la consulta falsa del RUC, como escenario. */
 export async function escenarioEnPGlite(
   google: GoogleFalso,
-  extra: Pick<DependenciasDelServidor, "frenoDeReportes" | "gestion"> = {},
+  extra: Pick<DependenciasDelServidor, "frenoDeReportes"> & {
+    entorno?: Parameters<typeof servidorEnPGlite>[0] extends infer P
+      ? P extends { entorno?: infer E }
+        ? E
+        : never
+      : never;
+  } = {},
 ): Promise<Escenario & { s: Servidor & { pg: PGlite } }> {
   const s = await servidorEnPGlite({ consultas: { PE: consultaFalsaDelRuc() }, ...extra });
   const dueno = async <T>(sql: string, params: unknown[] = []): Promise<T[]> => {
@@ -71,10 +77,13 @@ export async function entrar(e: Escenario): Promise<Persona> {
 }
 
 /** Una persona entra, registra su negocio del Perú y queda con él activo. */
-export async function negocio(e: Escenario): Promise<Negocio> {
+export async function negocio(
+  e: Escenario,
+  familia: Parameters<typeof rucDePrueba>[0] = "activo",
+): Promise<Negocio> {
   const persona = await entrar(e);
   // Un RUC, un negocio (R10): cada negocio de prueba con el suyo.
-  const ruc = rucDePrueba();
+  const ruc = rucDePrueba(familia);
   const r = await persona.n.pedir("/api/negocios", {
     method: "POST",
     body: JSON.stringify(negocioEnPeru(ruc)),

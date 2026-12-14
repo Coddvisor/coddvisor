@@ -8,7 +8,7 @@ import { existe, texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
-  IconoEntrar,
+  BotonDeGoogle,
   ListaDeDatos,
   Parrafo,
   Tarjeta,
@@ -16,10 +16,9 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { pedir } from "../api.ts";
+import { entrarConGoogle, pedir } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { momento } from "../formato.ts";
-import { entrarConGoogle } from "../google.ts";
 import { raiz } from "./raiz.tsx";
 
 type Vista = (typeof InvitacionVista)["_output"];
@@ -60,27 +59,21 @@ async function cargar(): Promise<Estado> {
   return { paso: "fallo", clave: r.clave };
 }
 
+/** Entrar desde la invitación: el botón de Google del catálogo, el mismo de «Entrar» (EX-18). */
 function Entrar() {
-  const [yendo, setYendo] = useState(false);
   const [clave, setClave] = useState<string | null>(null);
   return (
     <Tarjeta titulo={texto("identidad.invitacion.entrar_titulo")}>
       <Parrafo>{texto("identidad.invitacion.entrar_texto")}</Parrafo>
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
-      <Boton
-        intent="principal"
-        ancho="completo"
-        icono={<IconoEntrar />}
-        cargando={yendo}
-        onClick={async () => {
-          setYendo(true);
+      <BotonDeGoogle
+        alTocar={async () => {
           setClave(null);
           setClave(await entrarConGoogle("/invitacion"));
-          setYendo(false);
         }}
       >
-        {texto(yendo ? "talento.entrar.boton_cargando" : "talento.entrar.boton")}
-      </Boton>
+        {texto("talento.entrar.boton")}
+      </BotonDeGoogle>
     </Tarjeta>
   );
 }

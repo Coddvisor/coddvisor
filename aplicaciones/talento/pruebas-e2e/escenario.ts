@@ -235,8 +235,27 @@ export async function sembrarEscenario(browser: Browser, duenaPage: Page): Promi
     codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
   });
   expect(paso.estado).toBe(204);
-  const cola = await api<{ casos: { id: string }[] }>(equipo, "/api/equipo/talento/revisiones");
+  const cola = await api<{ casos: { id: string; puesto: string }[] }>(
+    equipo,
+    "/api/equipo/talento/revisiones",
+  );
   for (const caso of cola.datos.casos) {
+    // La primera entrevista en el local pide la dirección revisada por el equipo
+    // (RF-TAL-14, decisión del 12-dic-2026): se revisa desde el caso del primer aviso.
+    const leido = await api<{
+      direccionDelLocal: { negocio: string; local: string; huella: string } | null;
+    }>(equipo, `/api/equipo/talento/revisiones/${caso.id}`);
+    // Solo la de este negocio: la cola puede traer casos de otras pruebas.
+    const lugar = caso.puesto === PUESTO_LARGO ? leido.datos.direccionDelLocal : null;
+    if (lugar) {
+      const marca = await api(
+        equipo,
+        `/api/equipo/talento/negocios/${lugar.negocio}/locales/${lugar.local}/direccion`,
+        "POST",
+        { verificada: true, huella: lugar.huella },
+      );
+      expect(marca.estado, JSON.stringify(marca.datos)).toBe(200);
+    }
     const r = await api(equipo, `/api/equipo/talento/revisiones/${caso.id}/resolver`, "POST", {
       decision: "aprobar",
     });

@@ -5,6 +5,7 @@ import { expect } from "vitest";
 import {
   avisoVisible,
   type Escenario,
+  equipo,
   leer,
   type Negocio,
   negocio,
@@ -55,13 +56,18 @@ export const proponer = (
   fecha = enDias(1),
   hora = "10:00",
   opId: string = crypto.randomUUID(),
-  modalidad: "en_local" | "por_llamada" = "en_local",
+  // Por llamada de fábrica: la primera en el local pide la dirección verificada (12-dic-2026).
+  modalidad: "en_local" | "por_llamada" = "por_llamada",
 ) =>
   post(g, `/api/talento/negocio/postulaciones/${id}/entrevistas`, { opId, fecha, hora, modalidad });
 
 /** Propone y devuelve el id de la entrevista. */
-export async function propuesta(g: Persona, id: string): Promise<string> {
-  const r = await proponer(g, id);
+export async function propuesta(
+  g: Persona,
+  id: string,
+  modalidad: "en_local" | "por_llamada" = "por_llamada",
+): Promise<string> {
+  const r = await proponer(g, id, undefined, undefined, undefined, modalidad);
   expect(r.status, await r.clone().text()).toBe(201);
   return ((await r.json()) as { id: string }).id;
 }
@@ -98,6 +104,7 @@ export interface MiEntrevistaVista {
   situacion: string;
   version: number;
   direccion: string | null;
+  direccionPorRevisar: boolean;
   local: string | null;
   canceladaPor: string | null;
 }
@@ -110,8 +117,13 @@ export async function miEntrevista(p: Persona, id: string): Promise<MiEntrevista
 }
 
 /** La entrevista aceptada por la persona, con la versión que ella ve. */
-export async function aceptada(g: Persona, p: Persona, id: string): Promise<string> {
-  const e = await propuesta(g, id);
+export async function aceptada(
+  g: Persona,
+  p: Persona,
+  id: string,
+  modalidad: "en_local" | "por_llamada" = "por_llamada",
+): Promise<string> {
+  const e = await propuesta(g, id, modalidad);
   const vista = await miEntrevista(p, id);
   const r = await aceptar(p, e, vista?.version ?? 0);
   expect(r.status, await r.clone().text()).toBe(200);
@@ -133,3 +145,43 @@ export const escribir = (
 
 export const mensajes = (quien: Persona, lado: "persona" | "negocio", id: string, query = "") =>
   quien.n.pedir(`${rutaDeMensajes(lado, id)}${query}`);
+
+/**
+ * La huella de la dirección que el equipo ve en el caso del primer aviso del
+ * negocio, leída por su ruta; sin dirección en el caso (persona natural), una cualquiera.
+ */
+export async function huellaDelCaso(e: Escenario, g: Negocio): Promise<string> {
+  const [caso] = await e.dueno<{ id: string }>(
+    "select id from control.revision_del_equipo where negocio_id = $1 and motivo_de_entrada = 'primer_aviso'",
+    [g.negocioId],
+  );
+  if (!caso) return "0".repeat(64);
+  const r = await (await equipo(e)).pedir(`/api/equipo/talento/revisiones/${caso.id}`);
+  const leido = (await r.json()) as { direccionDelLocal?: { huella: string } | null };
+  return leido.direccionDelLocal?.huella ?? "0".repeat(64);
+}
+
+/** El equipo de Coddvisor verifica (o revoca) la dirección del local del negocio, por su ruta. */
+export const verificarDireccion = async (
+  e: Escenario,
+  g: Negocio,
+  verificada = true,
+  local: string = g.localId,
+  huella?: string,
+) =>
+  (await equipo(e)).pedir(
+    `/api/equipo/talento/negocios/${g.negocioId}/locales/${local}/direccion`,
+    {
+      method: "POST",
+      body: JSON.stringify({ verificada, huella: huella ?? (await huellaDelCaso(e, g)) }),
+    },
+  );
+
+/**
+ * La dirección del local, verificada por el equipo: desde el 12-dic-2026, la
+ * primera entrevista en el local la pide (RF-TAL-14).
+ */
+export async function direccionVerificada(e: Escenario, g: Negocio): Promise<void> {
+  const r = await verificarDireccion(e, g);
+  expect(r.status, await r.clone().text()).toBe(200);
+}

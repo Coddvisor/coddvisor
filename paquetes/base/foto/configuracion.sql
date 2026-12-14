@@ -166,7 +166,7 @@ CREATE OR REPLACE FUNCTION configuracion.anotar_modulo(p_modulo text, p_encendid
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := configuracion.trabar_modulos();
@@ -219,7 +219,7 @@ CREATE OR REPLACE FUNCTION configuracion.derecho_del_negocio(p_clave text)
  RETURNS integer
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -253,7 +253,7 @@ CREATE OR REPLACE FUNCTION configuracion.modulos_del_negocio(p_en timestamp with
  RETURNS TABLE(codigo text, clave text, se_puede_apagar boolean, encendido boolean, version integer)
  LANGUAGE plpgsql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
@@ -312,7 +312,7 @@ CREATE OR REPLACE FUNCTION configuracion.modulos_del_plan(p_plan text, p_de_fabr
  RETURNS TABLE(codigo text, encendido boolean)
  LANGUAGE sql
  STABLE
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     with vigente as (
       -- Primero la última fila de cada módulo y después su estado: una fila
@@ -336,7 +336,7 @@ CREATE OR REPLACE FUNCTION configuracion.plan_vigente(p_en timestamp with time z
  RETURNS TABLE(codigo text, desde timestamp with time zone, de_fabrica text)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -366,7 +366,7 @@ CREATE OR REPLACE FUNCTION configuracion.sembrar_modulos()
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();
@@ -396,7 +396,7 @@ $function$
 CREATE OR REPLACE FUNCTION configuracion.trabar_modulos()
  RETURNS uuid
  LANGUAGE plpgsql
- SET search_path TO ''
+ SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 declare
   v_tenant uuid := nucleo.tenant_actual();

@@ -1,5 +1,7 @@
 // Talento R4 de punta a punta, en Chromium a 375 px: el negocio invita a una
-// entrevista en el local desde «Me interesa» (RF-TAL-14), la persona ve la
+// entrevista desde «Me interesa» (RF-TAL-14). La primera se propone por
+// llamada; en el local solo después de que el equipo revisa la dirección del
+// local en su página (decisión del 12-dic-2026). La persona ve la
 // modalidad antes de aceptar y la dirección exacta solo después (RF-TAL-11),
 // el negocio ve su celular y queda anotado, y los dos se escriben en la
 // conversación, con el aviso fijo arriba (RF-TAL-13). Cada página nueva, sin
@@ -93,6 +95,7 @@ async function otraPagina(browser: Browser): Promise<Page> {
  * Un negocio del Perú con un aviso visible: la dueña registra su negocio y
  * publica; su primer aviso entra en revisión y una persona del equipo, en su
  * propio navegador, lo aprueba. La dueña queda adentro, con su negocio activo.
+ * La página del equipo queda abierta, con su caso, para revisar la dirección.
  */
 async function avisoVisible(
   browser: Browser,
@@ -100,7 +103,7 @@ async function avisoVisible(
   duena: Perfil,
   equipoPerfil: Perfil,
   puesto: string,
-): Promise<string> {
+): Promise<{ id: string; equipo: Page; caso: string }> {
   await entrarComo(page, duena);
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
   await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
@@ -147,15 +150,23 @@ async function avisoVisible(
     codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
   });
   expect(paso.estado).toBe(204);
-  const cola = await api<{ casos: { id: string }[] }>(equipo, "/api/equipo/talento/revisiones");
-  for (const caso of cola.datos.casos) {
-    const r = await api(equipo, `/api/equipo/talento/revisiones/${caso.id}/resolver`, "POST", {
+  const cola = await api<{ casos: { id: string; motivoDeEntrada: string; puesto: string }[] }>(
+    equipo,
+    "/api/equipo/talento/revisiones",
+  );
+  // El caso del primer aviso de este negocio, por su puesto: la cola puede traer
+  // casos de otros negocios que dejaron las pruebas de antes en la misma base.
+  const caso =
+    cola.datos.casos.find((c) => c.motivoDeEntrada === "primer_aviso" && c.puesto === puesto)?.id ??
+    "";
+  expect(caso).not.toBe("");
+  for (const c of cola.datos.casos) {
+    const r = await api(equipo, `/api/equipo/talento/revisiones/${c.id}/resolver`, "POST", {
       decision: "aprobar",
     });
     expect(r.estado).toBe(200);
   }
-  await equipo.context().close();
-  return id;
+  return { id, equipo, caso };
 }
 
 const PERFIL = {
@@ -218,7 +229,11 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   page,
 }) => {
   test.setTimeout(180_000);
-  const aviso = await avisoVisible(
+  const {
+    id: aviso,
+    equipo,
+    caso,
+  } = await avisoVisible(
     browser,
     page,
     perfilDe(PERSONAS.duenaEntrevista),
@@ -244,10 +259,50 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     conversacionDelNegocio.getByText(texto("talento.conversacion.vacio_negocio")),
   ).toBeVisible();
 
-  // 2. Invita: sin elegir nada, marca lo que falta y lleva el foco al primero.
+  // 2. Invita. La primera es por llamada: viene elegida y primero, con la línea
+  // que dice por qué; sin la dirección revisada no se ofrece en el local, y se
+  // dice por qué (RF-TAL-14, decisión del 12-dic-2026).
   await invitar.click();
   const hoja = page.getByRole("heading", { name: texto("talento.entrevista_negocio.invitar") });
   await expect(hoja).toBeFocused();
+  const porLlamada = page.getByLabel(texto("talento.entrevista_negocio.modalidad.por_llamada"));
+  await expect(porLlamada).toBeChecked();
+  await expect(page.getByRole("radio")).toHaveCount(1);
+  await expect(page.getByLabel(texto("talento.entrevista_negocio.modalidad.en_local"))).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(texto("talento.entrevista_negocio.conocerse_primero"))).toBeVisible();
+  await expect(
+    page.getByText(texto("talento.entrevista_negocio.en_local_sin_verificar")),
+  ).toBeVisible();
+  await revisar(page, "invitar-primera-por-llamada");
+
+  // El equipo revisa la dirección del local desde el caso del primer aviso.
+  await equipo.goto(`/equipo/${caso}`);
+  const direccion = equipo.getByRole("region", { name: texto("talento.equipo.direccion.titulo") });
+  await expect(direccion.getByText("Calle de Prueba 123")).toBeVisible();
+  await expect(direccion.getByText(texto("talento.equipo.direccion.sin_revisar"))).toBeVisible();
+  await revisar(equipo, "equipo-direccion-sin-revisar");
+  await direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }).click();
+  await expect(
+    direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }),
+  ).toBeVisible();
+  await equipo.context().close();
+
+  // Con la dirección revisada, la primera ya se puede proponer en el local; por
+  // llamada sigue elegida y primero.
+  await page.reload();
+  await page.getByRole("button", { name: texto("talento.entrevista_negocio.invitar") }).click();
+  await expect(hoja).toBeFocused();
+  const opciones = page.getByRole("radio");
+  await expect(opciones).toHaveCount(2);
+  await expect(opciones.first()).toHaveAccessibleName(
+    texto("talento.entrevista_negocio.modalidad.por_llamada"),
+  );
+  await expect(porLlamada).toBeChecked();
+  await expect(
+    page.getByText(texto("talento.entrevista_negocio.en_local_sin_verificar")),
+  ).toHaveCount(0);
   await revisar(page, "invitar");
   await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
   await expect(page.getByText(texto("talento.entrevista_negocio.falta_fecha"))).toBeVisible();

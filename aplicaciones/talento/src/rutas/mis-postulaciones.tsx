@@ -34,8 +34,8 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { operar, pedir } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
   type PrimeraPagina,
@@ -44,7 +44,6 @@ import {
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista, momento, numero } from "../formato.ts";
-import { operar } from "../operacion.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
@@ -307,12 +306,15 @@ function Detalle() {
               { etiqueta: texto("talento.publico.distrito"), valor: e.distrito },
               { etiqueta: texto("talento.entrevista.local"), valor: e.local },
               ...((e.situacion === "aceptada" || e.situacion === "realizada") &&
-              e.modalidad === "en_local"
+              e.modalidad === "en_local" &&
+              !e.direccionPorRevisar
                 ? [{ etiqueta: texto("talento.entrevista.direccion"), valor: e.direccion }]
                 : []),
             ]}
           />
-          {vigente ? (
+          {e.direccionPorRevisar ? (
+            <Parrafo tono="suave">{texto("talento.entrevista.direccion_por_revisar")}</Parrafo>
+          ) : vigente ? (
             <Parrafo tono="suave">
               {texto(
                 vigente.modalidad === "por_llamada"
@@ -329,7 +331,7 @@ function Detalle() {
             </Parrafo>
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
-          {vigente?.situacion === "propuesta" ? (
+          {vigente?.situacion === "propuesta" && !vigente.direccionPorRevisar ? (
             <Boton
               intent="principal"
               ancho="completo"

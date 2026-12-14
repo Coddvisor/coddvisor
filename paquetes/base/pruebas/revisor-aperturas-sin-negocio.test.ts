@@ -43,7 +43,7 @@ describe("BD-14: el revisor ve toda apertura sin negocio, también con el cuerpo
     await enTransaccion(db, async () => {
       await db.exec(`
         create function empleo.cuarta_atomica() returns setof uuid language sql security definer
-        set search_path = ''
+        set search_path = pg_catalog, pg_temp
         begin atomic
           select nucleo.abrir_puerta_sin_negocio('empleo.cuarta_atomica');
           select p.id from empleo.postulacion p;
