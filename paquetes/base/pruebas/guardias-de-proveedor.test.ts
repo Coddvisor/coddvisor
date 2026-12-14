@@ -380,3 +380,60 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
     );
   });
 });
+
+// La revisión de la base del 14-dic-2026 (R9 de Talento) encontró que el
+// lector de SQL solo trataba como cuerpo lo que va entre $…$: un cuerpo de
+// función escrito entre comillas simples (as '…', as E'…') o un bloque
+// do '…' no lo leía nadie, y lo que borraba ahí pasaba sin aviso, en lo
+// nuestro y en un bloque de proveedor.
+const nuestra = (...lineas: string[]) =>
+  revisar({ nombre: "20261231000000_cualquiera.sql", sql: `${lineas.join("\n")}\n` }).join("\n");
+
+describe("BD-15: un cuerpo entre comillas simples se lee como uno entre $$", () => {
+  it("BD-15: una función con cuerpo '…' no esconde un DELETE en lo nuestro", () => {
+    assert.match(
+      nuestra(
+        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido';",
+      ),
+      /contiene DELETE/,
+    );
+  });
+
+  it("BD-15: con comillas dobladas o con E'…', el cuerpo se lee resuelto", () => {
+    assert.match(
+      nuestra(
+        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido where nombre = ''x''';",
+      ),
+      /contiene DELETE/,
+    );
+    assert.match(
+      nuestra(
+        "create function nucleo.g() returns void language sql set search_path = pg_catalog, pg_temp as E'delete from control.olvido where nombre = \\'x\\'';",
+      ),
+      /contiene DELETE/,
+    );
+  });
+
+  it("BD-15: un bloque do '…' no esconde un DROP", () => {
+    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), /contiene DROP/);
+  });
+
+  it("BD-15: en un bloque de proveedor, un cuerpo '…' que toca otro esquema se sigue revisando", () => {
+    assert.match(
+      delProveedor(
+        "create function trabajos.f() returns void language sql as 'delete from control.olvido';",
+      ),
+      /contiene DELETE/,
+    );
+  });
+
+  it("BD-15: un texto que no es un cuerpo sigue siendo un texto", () => {
+    assert.deepStrictEqual(
+      nuestra(
+        "comment on table nucleo.empresa is 'delete from control.olvido: solo un texto';",
+        "select 'drop table x' as texto;",
+      ),
+      "",
+    );
+  });
+});

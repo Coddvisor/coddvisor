@@ -17,7 +17,8 @@
     "arrancar-trabajos": "node src/arranque-trabajos.ts",
     "arrancar-sistema": "node src/arranque-del-sistema.ts",
     "sembrar-ensayo": "node src/sembrar-ensayo.ts",
-    "empaquetar-motor": "vite build --config vite.edge.config.ts"
+    "programar-trabajos": "node src/programar-trabajos.ts",
+    "empaquetar-motor": "vite build --config vite.edge.config.ts && vite build --config vite.edge.config.ts --mode trabajos"
   },
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",

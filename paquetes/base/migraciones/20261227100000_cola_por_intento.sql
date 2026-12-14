@@ -17,7 +17,7 @@
 --     cuando abandona uno que ya se tomó 3 veces.
 --
 -- Las funciones de antes, sin el intento, se quitan en
--- 20261226120000_cola_sin_las_de_antes.sql. Nadie las llama todavía: el
+-- 20261227110000_cola_sin_las_de_antes.sql. Nadie las llama todavía: el
 -- proceso de los trabajos pasa a la cola en T13.
 --
 -- 20261226090000_pgmq.sql dice todavía que el candado no revisa el cuerpo de

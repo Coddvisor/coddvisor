@@ -73,3 +73,25 @@ describe("el paquete del servidor para el motor", () => {
     expect(size).toBeLessThan(TOPE_DEL_PAQUETE_EN_BYTES);
   });
 });
+
+describe("el paquete de la función trabajos para el motor (R9, T15)", () => {
+  let deTrabajos: Awaited<ReturnType<typeof empaquetar>> | undefined;
+  let suyo = "";
+  beforeAll(async () => {
+    deTrabajos = await empaquetar(
+      fileURLToPath(new URL("../src/edge/trabajos.ts", import.meta.url)),
+    );
+    suyo = await readFile(deTrabajos.archivo, "utf8");
+  }, 120_000);
+  afterAll(async () => {
+    await deTrabajos?.borrar();
+  });
+
+  it("RNF-SEG-01: solo deja afuera módulos node:, no lleva lo de las pruebas y pesa menos que el tope", async () => {
+    expect(importacionesDe(suyo).filter((i) => !i.startsWith("node:"))).toEqual([]);
+    expect(suyo).not.toContain("consultaFalsaDelRuc");
+    expect(suyo).not.toContain("new PGlite");
+    const { size } = await stat(deTrabajos?.archivo ?? "");
+    expect(size).toBeLessThan(TOPE_DEL_PAQUETE_EN_BYTES);
+  });
+});
