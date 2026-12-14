@@ -4,6 +4,14 @@
 // U&'…', identificadores "…" y cuerpos $etiqueta$…$etiqueta$. De las palabras,
 // solo sigue las que dicen si un texto es el cuerpo de una función o de un DO.
 
+/** Un texto entre comillas simples. */
+export interface Texto {
+  /** Lo de adentro. En un texto simple, con '' ya hecho '; en uno E'…' o U&'…', sin resolver sus escapes. */
+  readonly valor: string;
+  /** Es un '…' sin escapes: su valor es exactamente el texto. */
+  readonly simple: boolean;
+}
+
 export interface Lectura {
   /** El código sin comentarios, con cada texto como '' y cada cuerpo como $$. Los identificadores van sin comillas. */
   readonly codigo: string;
@@ -18,6 +26,11 @@ export interface Lectura {
    * tal cual y con sus comillas. No se lee: tiene demasiadas formas.
    */
   readonly cuerposEntreComillas: readonly string[];
+  /**
+   * Los textos '…', E'…' y U&'…' de cada sentencia de primer nivel, en el orden en que aparecen
+   * (cada uno es un '' en su sentencia), alineados con sentencias y con crudas.
+   */
+  readonly textos: readonly (readonly Texto[])[];
   /** Los comentarios de línea que empiezan una línea (salvo espacios), fuera de textos y cuerpos. */
   readonly comentariosDeLinea: readonly string[];
 }
@@ -35,6 +48,9 @@ export function leerSql(sql: string): Lectura {
   const comentariosDeLinea: string[] = [];
   const crudasTodas: string[] = [];
   const cuerposEntreComillas: string[] = [];
+  const cortes: number[] = [];
+  const textosPorSentencia: Texto[][] = [];
+  let textosDeAhora: Texto[] = [];
   let inicio = 0;
   // Qué vino antes, para saber si un texto es un cuerpo: después de «as», de
   // otro cuerpo-texto (PostgreSQL une dos textos separados por un salto de
@@ -94,15 +110,23 @@ export function leerSql(sql: string): Lectura {
       ((c === "E" || c === "e") && d === "'" && palabra === "") ||
       ((c === "U" || c === "u") && d === "&" && sql[i + 2] === "'" && palabra === "")
     ) {
+      cerrarPalabra();
       const desde = i;
       const conEscapes = c === "E" || c === "e";
-      i = sql.indexOf("'", i) + 1;
+      const abre = sql.indexOf("'", i) + 1;
+      i = abre;
       while (i < n) {
         if (conEscapes && sql[i] === "\\") i += 2;
         else if (sql[i] === "'" && sql[i + 1] === "'") i += 2;
         else if (sql[i] === "'") break;
         else i += 1;
       }
+      const adentro = sql.slice(abre, Math.min(i, n));
+      textosDeAhora.push(
+        c === "'"
+          ? { valor: adentro.replace(/''/g, "'"), simple: true }
+          : { valor: adentro, simple: false },
+      );
       i += 1;
       // TypeScript no ve que cerrarPalabra y otraCosa cambian «anterior».
       const antes = anterior as Anterior;
@@ -130,7 +154,8 @@ export function leerSql(sql: string): Lectura {
         }
       }
       i += 1;
-      codigo += nombre;
+      // Un ' dentro de un nombre no es un texto: así no se cuenta como uno en el código.
+      codigo += nombre.replace(/'/g, "_");
     } else if (c === "$" && !DE_IDENTIFICADOR.test(sql[i - 1] ?? " ")) {
       let j = i + 1;
       if (EMPIEZA_ETIQUETA.test(sql[j] ?? "")) {
@@ -159,6 +184,9 @@ export function leerSql(sql: string): Lectura {
         inicio = i + 1;
         empiezaSentencia = true;
         enDo = false;
+        cortes.push(codigo.length);
+        textosPorSentencia.push(textosDeAhora);
+        textosDeAhora = [];
       }
       codigo += c;
       i += 1;
@@ -166,15 +194,25 @@ export function leerSql(sql: string): Lectura {
   }
   cerrarPalabra();
   crudasTodas.push(sql.slice(inicio));
-  const todas = codigo.split(";").map((s) => s.trim());
+  textosPorSentencia.push(textosDeAhora);
+  // Se corta donde se cortó la lectura, no donde haya un ; en el código: un nombre entre comillas dobles puede llevarlo.
+  const todas: string[] = [];
+  let desdeCorte = 0;
+  for (const corte of cortes) {
+    todas.push(codigo.slice(desdeCorte, corte).trim());
+    desdeCorte = corte + 1;
+  }
+  todas.push(codigo.slice(desdeCorte).trim());
   const sentencias: string[] = [];
   const crudas: string[] = [];
+  const textos: (readonly Texto[])[] = [];
   todas.forEach((s, k) => {
     if (s === "") return;
     sentencias.push(s);
     crudas.push(crudasTodas[k] ?? "");
+    textos.push(textosPorSentencia[k] ?? []);
   });
-  return { codigo, sentencias, crudas, comentariosDeLinea, cuerpos, cuerposEntreComillas };
+  return { codigo, sentencias, crudas, textos, comentariosDeLinea, cuerpos, cuerposEntreComillas };
 }
 
 /** Los cuerpos entre comillas de un archivo, también los que hay dentro de sus cuerpos $…$. */

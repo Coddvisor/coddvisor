@@ -1230,13 +1230,19 @@ de línea se unen, `E'…'` admite escapes octales y `\u`, y el lenguaje de un
 entre las marcas de proveedor (`paquetes/base/sql.ts`). (Cambio del
 14-dic-2026: antes, lo que borraba un cuerpo entre comillas pasaba sin aviso.)
 
-El SQL de un `EXECUTE` también se revisa. Su texto va fijo: `'…'` o
-`format('…', …)`, con `%I` y `%s` para nombres y `%L` para valores. El candado
-lo lee como el resto del archivo, a cualquier profundidad. Un `EXECUTE` que
-arma su SQL en el momento (`execute v_sql`, `execute 'drop ' || …`) no se
-puede leer, y es una falta. Una política se crea solo en un `EXECUTE` de
-`nucleo.preparar_tabla`. (Cambio del 14-dic-2026: antes, en lo nuestro, el
-texto de un `EXECUTE` no lo leía nadie; entre las marcas de proveedor, sí.)
+El SQL de un `EXECUTE` también se revisa. Su texto va fijo y simple: un
+`'…'`, o `format('…', …)` con la plantilla como primer argumento, y nada más
+(ni `||`, ni `E'…'`, ni `U&'…'`, ni dos textos seguidos). Dentro de la
+plantilla, `%I` es un nombre y `%L` un valor. El candado lo lee como el resto
+del archivo, a cualquier profundidad. Lo demás, un `EXECUTE` que arma su SQL
+en el momento (`execute v_sql`, `execute 'drop ' || …`) o que lo mete con `%s`
+(en cualquiera de sus formas: `%1$s`, `%-5s`), no se puede leer, y es una
+falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
+`main`, que ya se revisó y no cambia; en una migración nueva se usa `%I` o
+`%L`. Una política se crea solo en un `EXECUTE` de `nucleo.preparar_tabla`,
+con su firma `(p_tabla regclass, p_clase text)`. (Cambio del 14-dic-2026:
+antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
+marcas de proveedor, sí.)
 
 Olvidar a personas tampoco es contraer el esquema. Una migración cuya primera
 línea es `-- olvidar: motivo` puede, y solo eso, y solo sobre las listas

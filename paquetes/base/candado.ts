@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
-import { cuerposEntreComillas, leerSql, todoElCodigo } from "./sql.ts";
+import { cuerposEntreComillas, leerSql, type Texto, todoElCodigo } from "./sql.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -64,7 +64,7 @@ export function sellar(
 // Crear o cambiar una política: solo lo hace nucleo.preparar_tabla, con un EXECUTE.
 const POLITICA = /\b(create|alter)\s+policy\b/i;
 const CREA_PREPARAR_TABLA =
-  /^\s*create\s+(?:or\s+replace\s+)?function\s+nucleo\s*\.\s*preparar_tabla\b/i;
+  /^\s*create\s+(?:or\s+replace\s+)?function\s+nucleo\s*\.\s*preparar_tabla\s*\(\s*p_tabla\s+regclass\s*,\s*p_clase\s+text\s*\)/i;
 
 const DESTRUCTIVAS: readonly [RegExp, string][] = [
   [/\bdrop\s+\w/i, "DROP"],
@@ -179,24 +179,22 @@ function esAjena(sentencia: string, esquema: string): boolean {
   return false;
 }
 
-/** Los textos '…' y E'…' de un trozo de SQL, con sus comillas dobladas ya simples. */
-function textos(sql: string): string[] {
-  const salida: string[] = [];
-  const re = /(?<![\w$])([Ee])?'((?:[^'\\]|''|\\.)*)'/g;
-  for (const m of sql.matchAll(re)) salida.push((m[2] ?? "").replace(/''/g, "'"));
-  return salida;
-}
-
 // Un EXECUTE (de PL/pgSQL), que no sea el de un disparador ni un permiso (grant execute on).
-const EJECUTA = /\bexecute\s+(?!(?:function|procedure|on)\b)/i;
+const EJECUTA = /\bexecute\b(?!\s*(?:function|procedure|on)\b)/i;
 
-// Después del SQL de un EXECUTE solo pueden ir USING o INTO.
-const COLA_DE_EXECUTE = /^(\s*$|\s*(using|into)\b)/i;
+// Después del SQL de un EXECUTE solo pueden ir USING, INTO o LOOP (un FOR … IN EXECUTE).
+const COLA_DE_EXECUTE = /^(\s*$|\s*(using|into|loop)\b)/i;
 
-/** Si el argumento de un EXECUTE es un texto fijo ('…') o format('…', …) y nada más. */
+/**
+ * Si el argumento de un EXECUTE es un texto fijo: un '…' suelto, un $$…$$ (que
+ * el candado ya lee como cuerpo) o format('…', …) con su plantilla como primer
+ * argumento, y nada más. Un texto partido (''  || '…', o dos textos separados
+ * por un salto de línea) no lo es.
+ */
 function esTextoFijo(argumento: string): boolean {
-  if (argumento.startsWith("''")) return COLA_DE_EXECUTE.test(argumento.slice(2));
-  const f = /^(?:pg_catalog\s*\.\s*)?format\s*\(\s*''/i.exec(argumento);
+  if (argumento.startsWith("''") || argumento.startsWith("$$"))
+    return COLA_DE_EXECUTE.test(argumento.slice(2));
+  const f = /^(?:pg_catalog\s*\.\s*)?format\s*\(\s*''\s*[,)]/i.exec(argumento);
   if (!f) return false;
   let nivel = 0;
   for (let k = argumento.indexOf("("); k < argumento.length; k++) {
@@ -209,35 +207,89 @@ function esTextoFijo(argumento: string): boolean {
   return false;
 }
 
+// Lo que format reemplaza: %I un nombre, %L un valor, %s lo que venga tal cual, %% un %.
+// También con su posición y su ancho (%1$s, %-5s).
+const DIRECTIVA = /%(?:\d+\$)?-?(?:\d+|\*)?([A-Za-z%])/g;
+
+/**
+ * La plantilla de un format como SQL: %I como un nombre y %L como un valor. %s
+ * mete en el SQL lo que se le pase, y solo vale donde ya se confía (aceptaS).
+ * Cualquier otra directiva, o un %s donde no vale, no se puede leer.
+ */
+function leerPlantilla(plantilla: string, aceptaS: boolean): string | undefined {
+  let legible = true;
+  const texto = plantilla.replace(DIRECTIVA, (_, c: string) => {
+    if (c === "%") return "%";
+    if (c === "I") return "x";
+    if (c === "L") return "''";
+    if (c === "s" && aceptaS) return "x";
+    legible = false;
+    return "";
+  });
+  return legible ? texto : undefined;
+}
+
+/** El primer texto que sigue a un EXECUTE, según el lector (no según una expresión sobre el SQL original). */
+function textoDeUnExecute(
+  sentencia: string,
+  desde: number,
+  deLaSentencia: readonly Texto[],
+): Texto | undefined {
+  const pos = sentencia.indexOf("''", desde);
+  if (pos === -1) return undefined;
+  return deLaSentencia[(sentencia.slice(0, pos).match(/''/g) ?? []).length];
+}
+
+interface Ejecutados {
+  readonly textos: string[];
+  readonly armados: string[];
+  readonly entreComillas: string[];
+}
+
 /**
  * El SQL que corren los EXECUTE de un trozo, a cualquier profundidad de
- * cuerpos y de textos de otro EXECUTE: el texto fijo ('…' o format('…', …)),
- * con %I y %s leídos como un nombre y %L como un valor. Lo que se arma en el
- * momento no se puede leer: va en armados.
+ * cuerpos y de textos de otro EXECUTE: un '…' simple o format('…', …) con
+ * %I y %L leídos como un nombre y un valor (y %s, solo donde aceptaS). Lo que
+ * se arma en el momento, o lleva escapes (E'…', U&'…'), no se puede leer: va
+ * en armados. Un texto que sea el cuerpo de una función o de un DO entre
+ * comillas simples va en entreComillas.
  */
-export function ejecutados(sql: string): { readonly textos: string[]; readonly armados: string[] } {
+export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
   const lectura = leerSql(sql);
-  const salida = { textos: [] as string[], armados: [] as string[] };
-  const sumar = (otro: { textos: string[]; armados: string[] }) => {
+  const salida: Ejecutados = { textos: [], armados: [], entreComillas: [] };
+  const sumar = (otro: Ejecutados) => {
     salida.textos.push(...otro.textos);
     salida.armados.push(...otro.armados);
+    salida.entreComillas.push(...otro.entreComillas);
   };
   lectura.sentencias.forEach((sentencia, k) => {
-    const i = sentencia.search(EJECUTA);
-    if (i === -1) return;
-    const argumento = sentencia.slice(i).replace(EJECUTA, "").trim();
-    const cruda = lectura.crudas[k] ?? "";
-    const j = cruda.search(EJECUTA);
-    const literal = j === -1 ? undefined : textos(cruda.slice(j))[0];
-    if (!esTextoFijo(argumento) || literal === undefined) {
-      salida.armados.push(sentencia.slice(i, i + 80));
+    const m = EJECUTA.exec(sentencia);
+    if (!m) return;
+    const armado = () => salida.armados.push(sentencia.slice(m.index, m.index + 80));
+    const argumento = sentencia.slice(m.index + m[0].length).trim();
+    if (!esTextoFijo(argumento)) {
+      armado();
       return;
     }
-    const texto = literal.replace(/%%/g, "%").replace(/%[Is]/g, "x").replace(/%L/g, "''");
-    salida.textos.push(texto);
-    sumar(ejecutados(texto));
+    // Un $$…$$ ya se lee como cuerpo: no hace falta leerlo aquí otra vez.
+    if (argumento.startsWith("$$")) return;
+    const literal = textoDeUnExecute(sentencia, m.index, lectura.textos[k] ?? []);
+    if (literal === undefined || !literal.simple) {
+      armado();
+      return;
+    }
+    const plantilla = argumento.startsWith("''")
+      ? literal.valor
+      : leerPlantilla(literal.valor, aceptaS);
+    if (plantilla === undefined) {
+      armado();
+      return;
+    }
+    salida.textos.push(plantilla);
+    salida.entreComillas.push(...cuerposEntreComillas(plantilla));
+    sumar(ejecutados(plantilla, aceptaS));
   });
-  for (const c of lectura.cuerpos) sumar(ejecutados(c));
+  for (const c of lectura.cuerpos) sumar(ejecutados(c, aceptaS));
   return salida;
 }
 
@@ -281,24 +333,27 @@ function revisarBloque(bloque: string, esquema: string): Bloque {
   const faltas: string[] = [];
   lectura.sentencias.forEach((sentencia, k) => {
     if (esAjena(sentencia, esquema)) ajenasDelBloque.push(sentencia);
-    const i = sentencia.search(EJECUTA);
-    if (i === -1) return;
-    const argumento = sentencia.slice(i).replace(EJECUTA, "").trim();
+    const m = EJECUTA.exec(sentencia);
+    if (!m) return;
+    const i = m.index;
+    const argumento = sentencia.slice(i + m[0].length).trim();
     const delProveedor = new RegExp(`^${esquema}\\s*\\.\\s*\\w+\\s*\\(`, "i");
     if (delProveedor.test(argumento)) return;
-    const fijo = esTextoFijo(argumento);
-    const cruda = lectura.crudas[k] ?? "";
-    const j = cruda.search(EJECUTA);
-    const literales = j === -1 ? [] : textos(cruda.slice(j));
-    const conTexto = literales[0];
-    if (!fijo || conTexto === undefined || /%s/i.test(conTexto)) {
+    const fijo = esTextoFijo(argumento) && !argumento.startsWith("$$");
+    const literal = fijo ? textoDeUnExecute(sentencia, i, lectura.textos[k] ?? []) : undefined;
+    // Lo que format pone en %I y %L es un nombre o un valor: se lee como uno cualquiera.
+    const sql =
+      literal?.simple === true
+        ? argumento.startsWith("''")
+          ? literal.valor
+          : leerPlantilla(literal.valor, false)
+        : undefined;
+    if (sql === undefined) {
       faltas.push(
         `entre las marcas de proveedor, contiene un EXECUTE que arma su SQL en el momento: «${sentencia.slice(i, i + 80)}»`,
       );
       return;
     }
-    // Lo que format pone en %I y %L es un nombre o un valor: se lee como uno cualquiera.
-    const sql = conTexto.replace(/%%/g, "%").replace(/%I/g, "x").replace(/%L/g, "''");
     // Dentro del texto vale lo mismo que en el bloque.
     const dentro = revisarBloque(sql, esquema);
     ajenasDelBloque.push(...dentro.ajenas);
@@ -400,14 +455,23 @@ export function revisarCandado(r: Revision): string[] {
     const deArriba = leerSql(propio);
     const ejecutadosAfuera: string[] = [];
     const ejecutadosEnPreparar: string[] = [];
+    // %s mete en el SQL lo que se le pase: solo vale en nucleo.preparar_tabla y
+    // en lo ya unido a main (que ya se revisó y no cambia). En una migración
+    // nueva se usa %I para un nombre y %L para un valor.
+    const yaEnMain = r.candadoDeMain[m.nombre] !== undefined;
     deArriba.crudas.forEach((cruda, k) => {
-      const e = ejecutados(cruda);
+      const deLaFuncion = CREA_PREPARAR_TABLA.test(deArriba.sentencias[k] ?? "");
+      const e = ejecutados(cruda, yaEnMain || deLaFuncion);
       for (const armado of e.armados) {
         faltas.push(
-          `${m.nombre}: contiene un EXECUTE que arma su SQL en el momento («${armado}»); escríbalo como texto fijo ('…' o format('…', …)), que el candado lee`,
+          `${m.nombre}: contiene un EXECUTE que arma su SQL en el momento («${armado}»); escríbalo como un texto '…' o format('…', …) simples, con %I para un nombre y %L para un valor, que el candado lee`,
         );
       }
-      const deLaFuncion = CREA_PREPARAR_TABLA.test(deArriba.sentencias[k] ?? "");
+      for (const cuerpo of e.entreComillas) {
+        faltas.push(
+          `${m.nombre}: un EXECUTE crea un cuerpo de función o de DO entre comillas simples («${cuerpo.slice(0, 60)}»); escríbalo entre $$, que el candado sí lee`,
+        );
+      }
       (deLaFuncion ? ejecutadosEnPreparar : ejecutadosAfuera).push(...e.textos);
     });
     const codigos = [...todoElCodigo(propio), ...ejecutadosAfuera.flatMap(todoElCodigo)];

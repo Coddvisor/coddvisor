@@ -449,7 +449,9 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
       /contiene DROP/,
     );
     assert.match(
-      nuestra("do $$ begin execute pg_catalog.format('delete from %s', 'empleo.aviso'); end $$;"),
+      nuestra(
+        "do $$ begin execute pg_catalog.format('delete from %I.%I', 'empleo', 'aviso'); end $$;",
+      ),
       /contiene DELETE/,
     );
   });
@@ -486,7 +488,7 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
   it("BD-15: una política en un EXECUTE vale solo dentro de nucleo.preparar_tabla", () => {
     assert.match(
       nuestra(
-        "do $$ begin execute format('create policy p on %s for all using (true)', 'nucleo.x'); end $$;",
+        "do $$ begin execute format('create policy p on %I.%I for all using (true)', 'nucleo', 'x'); end $$;",
       ),
       /una política fuera de nucleo.preparar_tabla/,
     );
@@ -495,13 +497,66 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
   it("BD-15: lo que no borra sigue pasando, y GRANT EXECUTE no es un EXECUTE", () => {
     assert.deepStrictEqual(
       nuestra(
-        "-- reemplaza: un ejemplo, para la prueba",
-        "do $$ begin execute pg_catalog.format('alter table %s enable always trigger t', 'nucleo.x'); end $$;",
-        "create or replace function nucleo.preparar_tabla() returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %s for all using (%s)', 'nucleo.x', 'true'); end $$;",
+        "do $$ begin execute pg_catalog.format('alter table %I.%I enable always trigger t', 'nucleo', 'x'); end $$;",
+        "do $$ begin execute format('comment on table nucleo.x is %L', 'una tabla'); end $$;",
         "grant execute on function nucleo.f() to coddvisor_app;",
         "revoke execute on function nucleo.f() from public;",
       ),
       "",
     );
+  });
+
+  // %s mete en el SQL lo que se le pase: eso no se puede leer. Solo vale donde
+  // ya se confía: nucleo.preparar_tabla y lo unido a main.
+  it("BD-15: %s en una migración nueva es una falta, en cualquiera de sus formas", () => {
+    for (const plantilla of [
+      "%s",
+      "%1$s table nucleo.x",
+      "%-5s",
+      "%*s",
+      "alter table %s add x int",
+    ]) {
+      assert.match(
+        nuestra(`do $$ begin execute format('${plantilla}', 'drop'); end $$;`),
+        /arma su SQL en el momento/,
+        plantilla,
+      );
+    }
+  });
+
+  it("BD-15: %s vale dentro de nucleo.preparar_tabla, y su política también", () => {
+    assert.deepStrictEqual(
+      nuestra(
+        "-- reemplaza: un ejemplo, para la prueba",
+        "create or replace function nucleo.preparar_tabla(p_tabla regclass, p_clase text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %s for all using (%s)', p_tabla, 'true'); end $$;",
+      ),
+      "",
+    );
+  });
+
+  it("BD-15: otra función con ese nombre no recibe la excepción", () => {
+    assert.match(
+      nuestra(
+        "-- reemplaza: un ejemplo, para la prueba",
+        "create or replace function nucleo.preparar_tabla(p int) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %I.%I for all using (true)', 'nucleo', 'x'); end $$;",
+      ),
+      /una política fuera de nucleo.preparar_tabla/,
+    );
+  });
+
+  it("BD-15: lo ya unido a main conserva su %s: ya se revisó y no cambia", () => {
+    const m = {
+      nombre: "20261207120000_cimientos.sql",
+      sql: "do $$ begin execute format('grant select on table %s to coddvisor_app', 'nucleo.x'); end $$;\n",
+    };
+    const candado = { [m.nombre]: huella(m.sql) };
+    const faltas = revisarCandado({
+      migraciones: [m],
+      candado,
+      candadoDeMain: candado,
+      correcciones: [],
+      textoDelArchivo: textoDelCandado(candado),
+    });
+    assert.deepStrictEqual(faltas, []);
   });
 });
