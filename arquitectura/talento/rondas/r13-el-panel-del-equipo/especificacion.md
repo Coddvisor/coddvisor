@@ -176,3 +176,10 @@ Ninguna: se aclararon el 10-dic-2026.
   RF-TAL-10 no deja que `control.equipo_coddvisor` les apunte. Lo que hace
   la ronda no cambia; cambian el plan (decisión 3) y la tarea T2. FE,
   2026-12-11 (al implementar, en modo cambio).
+- ¿Las pantallas esperan al marco de R12? Sí, pero lo que no es pantalla no:
+  la solicitud 4 se parte en 4a (el contador del navegador, `GraficoDeBarras`
+  y `ListaConBarras`, y los textos del panel, T21 a T24), que solo necesita
+  las rutas ya unidas, y 4b (las pantallas, T25 a T29), que sigue esperando
+  el marco y `equipo.tsx` de R12 (sus solicitudes 3 y 6b). Lo que hace la
+  ronda no cambia; cambian el plan («Las solicitudes») y las tareas. FE,
+  2026-12-14 (al implementar, en modo cambio).
