@@ -157,7 +157,7 @@ async function venceEn(sesion: string): Promise<number> {
   return f?.s as number;
 }
 
-/** Espera a que la promesa termine o a que una conexión de ese usuario espere un candado. */
+/** Espera a que la promesa termine o a que una conexión de ese usuario espere un candado consultivo. */
 async function terminaOEspera(p: Promise<unknown>, usuario: string): Promise<void> {
   let termino = false;
   void p.then(
@@ -171,7 +171,8 @@ async function terminaOEspera(p: Promise<unknown>, usuario: string): Promise<voi
   for (let i = 0; i < 400; i++) {
     if (termino) return;
     const [f] = await b.dueno<{ n: number }[]>`
-      select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and usename = ${usuario}`;
+      select count(*)::int as n from pg_stat_activity
+       where wait_event_type = 'Lock' and wait_event = 'advisory' and usename = ${usuario}`;
     if ((f?.n ?? 0) >= 1) return;
     await new Promise((r) => setTimeout(r, 25));
   }
@@ -237,6 +238,30 @@ describe("RF-NEG-13: acortar justo mientras alguien entra", () => {
     await entrando.p;
     await cambiando;
     expect(await venceEn(id)).toBeLessThanOrEqual(12 * 60 * 60 + 5);
+  }, 120_000);
+
+  it("RF-NEG-13: quien ya tiene una sesión y entra en otro aparato mientras la dueña acorta: entran las dos cosas y las dos sesiones quedan con el tiempo nuevo", async () => {
+    // Al entrar se traban los negocios y después la cuenta, en el orden de
+    // quien acorta. Al revés, la entrada toma la cuenta y espera al negocio,
+    // y quien acorta, que ya tiene el negocio, espera esa cuenta por la sesión
+    // que estaba abierta: Postgres corta a uno (40P01).
+    const n = await negocio("vendedor");
+    const primera = await entrar(n.otra);
+    const acortando = transaccionDetenida(app, (t) => acortarEn(t, n, "vendedor", 60));
+    let entrando: Promise<string> = Promise.resolve("");
+    try {
+      await acortando.llego;
+      entrando = entrar(n.otra);
+      await terminaOEspera(entrando, "prueba_autenticacion");
+    } finally {
+      acortando.seguir();
+    }
+    expect({ acortar: await codigoDe(acortando.p), entrar: await codigoDe(entrando) }).toEqual({
+      acortar: null,
+      entrar: null,
+    });
+    expect(await venceEn(primera)).toBeLessThanOrEqual(60 * 60 + 5);
+    expect(await venceEn(await entrando)).toBeLessThanOrEqual(60 * 60 + 5);
   }, 120_000);
 });
 

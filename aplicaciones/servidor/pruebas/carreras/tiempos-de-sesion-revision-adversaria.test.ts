@@ -33,7 +33,7 @@ let uno: postgres.Sql;
 let dos: postgres.Sql;
 let auth: postgres.Sql;
 
-/** Una conexión con su nombre, para ver en pg_stat_activity si espera un candado. */
+/** Una conexión con su nombre, para reconocerla en pg_stat_activity. */
 async function conexion(usuario: string, nombre: string): Promise<postgres.Sql> {
   const sql = postgres(`postgres://${usuario}:prueba@${b.base}`, {
     prepare: false,
