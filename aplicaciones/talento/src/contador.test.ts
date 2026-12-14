@@ -4,8 +4,14 @@
 // volver atrás o adelante, un navegador manejado por un programa y el panel
 // del equipo no mandan nada. Nunca dice quién visita ni qué aviso: la página
 // va por tipo. Y si mandar falla, la página sigue igual.
-import { describe, expect, it } from "vitest";
-import { type Apertura, contarVisita, visitaDe } from "./contador.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  type Apertura,
+  contarVisita,
+  type EnrutadorQueSeCuenta,
+  seguirLasVisitas,
+  visitaDe,
+} from "./contador.ts";
 
 /** Una apertura de página común: la portada, abierta desde un enlace de Google. */
 const apertura = (cambios: Partial<Apertura> = {}): Apertura => ({
@@ -89,5 +95,70 @@ describe("RF-TAL-24: si contar falla, la página no cambia", () => {
       enviadas.push(v);
     });
     expect(enviadas).toEqual([]);
+  });
+});
+
+describe("RF-TAL-24: la app de donde llega", () => {
+  it("RF-TAL-24: la app de WhatsApp de Android (android-app://com.whatsapp/) no se pierde", () => {
+    // El servidor la reconoce por su nombre (empleo.origen_de_visita, dominio
+    // com.whatsapp; aplicaciones/servidor/pruebas/visitas.test.ts:102), pero
+    // new URL(...).origin de android-app:// es "null" y el contador la manda
+    // como null: el servidor la cuenta como «directo».
+    const v = visitaDe(apertura({ referente: "android-app://com.whatsapp/" }));
+    expect(v?.referente).not.toBeNull();
+    expect(new URL(v?.referente ?? "x:").hostname).toBe("com.whatsapp");
+  });
+});
+
+describe("RF-TAL-24: una redirección (REPLACE) no es otra apertura", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("RF-TAL-24: navigate({ replace: true }) no cuenta la página otra vez", async () => {
+    vi.stubGlobal("performance", { getEntriesByType: () => [{ type: "navigate" }] });
+    vi.stubGlobal("document", { referrer: "" });
+    vi.stubGlobal("location", { href: "https://talento.example/avisos/nuevo" });
+    vi.stubGlobal("navigator", { webdriver: false });
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => cb());
+
+    const deHistoria: ((a: { action: { type: string } }) => void)[] = [];
+    const resueltas: ((e: { toLocation: never }) => void)[] = [];
+    const primera = {
+      pathname: "/avisos/nuevo",
+      searchStr: "",
+      href: "/avisos/nuevo",
+      state: { __TSR_key: "k1" },
+    };
+    const router = {
+      state: { resolvedLocation: primera },
+      history: {
+        subscribe: (cb: (typeof deHistoria)[number]) => {
+          deHistoria.push(cb);
+          return () => {};
+        },
+      },
+      subscribe: (_: "onResolved", cb: (typeof resueltas)[number]) => {
+        resueltas.push(cb);
+        return () => {};
+      },
+    } as unknown as EnrutadorQueSeCuenta;
+
+    const enviadas: unknown[] = [];
+    seguirLasVisitas(router, (v) => enviadas.push(v));
+    // Guardar un aviso nuevo (editar-aviso.tsx:269): navigate con replace.
+    // @tanstack/history le da una __TSR_key nueva a cada REPLACE.
+    for (const cb of deHistoria) cb({ action: { type: "REPLACE" } });
+    for (const cb of resueltas)
+      cb({
+        toLocation: {
+          pathname: "/avisos/0193f7a2-0000-7000-8000-000000000001",
+          searchStr: "?guardado=true",
+          href: "/avisos/0193f7a2-0000-7000-8000-000000000001?guardado=true",
+          state: { __TSR_key: "k2" },
+        } as never,
+      });
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Una redirección es la misma apertura que la redirigió: se manda una.
+    expect(enviadas).toHaveLength(1);
   });
 });

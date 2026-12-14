@@ -50,8 +50,11 @@ const TIPOS: readonly (readonly [RegExp, string])[] = [
  */
 function sitioDe(referente: string): string | null {
   try {
-    const origen = new URL(referente).origin;
-    return origen === "null" ? null : origen;
+    const u = new URL(referente);
+    if (u.origin !== "null") return u.origin;
+    // Una app de Android (android-app://com.whatsapp/) no tiene origen: va su
+    // esquema y su nombre, que el catálogo reconoce, sin nada más.
+    return u.hostname ? `${u.protocol}//${u.hostname}` : null;
   } catch {
     return null;
   }
@@ -155,10 +158,13 @@ export function seguirLasVisitas(
 ): () => void {
   let navegacion: Navegacion = navegacionAlCargar();
   let referente = document.referrer;
+  // Si la apertura de ahora ya se contó: una redirección (REPLACE) no la vuelve a contar.
+  let aperturaContada = false;
   const contar = (u: Ubicacion) => {
     const clave = u.state.__TSR_key ?? u.href;
-    if (clave === ultimaContada) return;
+    if (clave === ultimaContada || aperturaContada) return;
     ultimaContada = clave;
+    aperturaContada = true;
     const a: Apertura = {
       ruta: u.pathname,
       busqueda: u.searchStr,
@@ -171,8 +177,9 @@ export function seguirLasVisitas(
     referente = location.href;
   };
   const quitarHistoria = router.history.subscribe(({ action }) => {
-    if (action.type === "PUSH") navegacion = "nueva";
-    else if (action.type !== "REPLACE") navegacion = "atras_o_adelante";
+    if (action.type === "REPLACE") return;
+    navegacion = action.type === "PUSH" ? "nueva" : "atras_o_adelante";
+    aperturaContada = false;
   });
   const quitarResueltas = router.subscribe("onResolved", ({ toLocation }) => contar(toLocation));
   if (router.state.resolvedLocation) contar(router.state.resolvedLocation);
