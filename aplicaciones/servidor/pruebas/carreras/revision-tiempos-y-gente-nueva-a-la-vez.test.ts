@@ -143,22 +143,37 @@ async function escenario(enCarrera: boolean): Promise<number> {
     const suelta = new Promise<void>((r) => {
       soltar = r;
     });
+    let tomo: () => void = () => {};
+    const tomada = new Promise<void>((r) => {
+      tomo = r;
+    });
     const ocupada = x.begin(async (q) => {
       await q.unsafe(
         "select pg_advisory_xact_lock(hashtextextended('identidad.sesion|' || $1, 0))",
         [contadora],
       );
+      tomo();
       await suelta;
     });
-    const recibe = a.begin(darElSistema);
-    await esperanCandados("supabase_admin", 1);
-    const suma = otra.begin((q) => sumar(q, t.negocio, vendedora, "encargado"));
-    // La integrante nueva espera a que el negocio termine de acortar.
-    await esperanCandados("supabase_admin", 2);
-    soltar();
-    await ocupada;
-    await recibe;
-    await suma;
+    // La contadora ya está ocupada antes de que el negocio reciba el sistema.
+    // Sin esta espera, en una máquina lenta el negocio tomaba el candado
+    // primero, nadie quedaba esperando y no había carrera que probar.
+    await Promise.race([tomada, ocupada]);
+    try {
+      const recibe = a.begin(darElSistema);
+      await esperanCandados("supabase_admin", 1);
+      const suma = otra.begin((q) => sumar(q, t.negocio, vendedora, "encargado"));
+      // La integrante nueva espera a que el negocio termine de acortar.
+      await esperanCandados("supabase_admin", 2);
+      soltar();
+      await ocupada;
+      await recibe;
+      await suma;
+    } finally {
+      // Si algo falla, se suelta igual: si no, cerrar las conexiones se
+      // quedaba esperando y el error verdadero salía tres minutos después.
+      soltar();
+    }
   } else {
     await a.begin(darElSistema);
     await otra.begin((q) => sumar(q, t.negocio, vendedora, "encargado"));
