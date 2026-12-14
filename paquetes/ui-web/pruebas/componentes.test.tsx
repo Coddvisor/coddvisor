@@ -31,6 +31,8 @@ import {
   Pagina,
   PanelLateral,
   Pastilla,
+  type PestanaDelMarco,
+  type PropsDelMarco,
   Selector,
   Tarjeta,
   Titulo,
@@ -216,6 +218,100 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.strictEqual(ancho("entrar"), "content-entry");
     assert.strictEqual(ancho("columna"), "column");
     assert.match(html(<Pagina ancho="ancha">Texto</Pagina>), /^<div[^>]*>Texto<\/div>$/);
+  });
+
+  // El marco con su menú (R12, T28): el menú del lado, la cuenta y la barra de abajo del teléfono.
+  const conMenu = (extra: Partial<PropsDelMarco>) =>
+    html(
+      <Marco
+        nombre="Coddvisor Talento"
+        lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+        textoSaltar="Ir al contenido"
+        hrefInicio="/"
+        enlacesDelPie={[]}
+        nombreDelMenu="Menú"
+        {...extra}
+      >
+        <Titulo>Inicio</Titulo>
+      </Marco>,
+    );
+  const navs = (h: string) => [...h.matchAll(/<nav[^>]*>.*?<\/nav>/gs)].map((m) => m[0]);
+  const marcadas = (nav: string) =>
+    [...nav.matchAll(/<(?:a|button)[^>]*aria-current="page"[^>]*>/g)].map((m) => m[0]);
+  const cuenta = {
+    nombre: "Rosa Quispe",
+    etiqueta: "Su cuenta",
+    pestana: "Cuenta",
+    grupos: [[{ texto: "Mi cuenta", href: "/cuenta" }]],
+  };
+  const pestanas = [
+    { texto: "Mis avisos", href: "/avisos" },
+    { texto: "Su equipo", href: "/negocio/equipo" },
+  ];
+
+  it("EX-26: el menú del lado va en la cabecera y en la barra de abajo, y cada uno marca una sola pestaña: la de la página", () => {
+    const h = conMenu({
+      pestanas: [
+        pestanas[0] as PestanaDelMarco,
+        { ...pestanas[1], marcada: true } as PestanaDelMarco,
+      ],
+      cuenta,
+    });
+    const [arriba, abajo] = navs(h);
+    assert.match(arriba ?? "", /^<nav[^>]*aria-label="Menú"/);
+    assert.match(abajo ?? "", /^<nav[^>]*aria-label="Menú"/);
+    assert.match(/<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "", /<nav/);
+    for (const nav of [arriba, abajo]) {
+      const m = marcadas(nav ?? "");
+      assert.lengthOf(m, 1);
+      assert.include(m[0], 'href="/negocio/equipo"');
+    }
+  });
+
+  it("EX-26: si la página no tiene su pestaña, la barra de abajo marca la última, la cuenta; la cabecera, ninguna", () => {
+    const h = conMenu({ pestanas, cuenta });
+    const [arriba, abajo] = navs(h);
+    assert.lengthOf(marcadas(arriba ?? ""), 0);
+    const m = marcadas(abajo ?? "");
+    assert.lengthOf(m, 1);
+    assert.match(m[0] ?? "", /^<button/);
+    // La cuenta es la última de la barra, con su nombre visible.
+    assert.match(
+      abajo ?? "",
+      /<button[^>]*aria-current="page"[^>]*>.*Cuenta<\/span><\/button>(?:(?!<button).)*<\/nav>$/s,
+    );
+  });
+
+  it("EX-26: sin cuenta, la acción de la cabecera es la última pestaña del teléfono", () => {
+    const h = conMenu({
+      pestanas: [{ texto: "Avisos", href: "/", marcada: true }],
+      accion: { texto: "Entrar", href: "/entrar" },
+    });
+    const abajo = navs(h)[1] ?? "";
+    assert.match(abajo, /<a[^>]*href="\/entrar"[^>]*>.*Entrar.*<\/a><\/nav>$/s);
+    const enEntrar = conMenu({
+      pestanas: [{ texto: "Avisos", href: "/" }],
+      accion: { texto: "Entrar", href: "/entrar" },
+    });
+    assert.include(marcadas(navs(enEntrar)[1] ?? "")[0], 'href="/entrar"');
+  });
+
+  it("EX-10, EX-18: la acción de la cabecera es secundaria, y la cuenta abre su menú desde sus iniciales", () => {
+    const h = conMenu({ pestanas, cuenta, accion: { texto: "Publicar", href: "/avisos/nuevo" } });
+    const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    assert.match(
+      cabecera,
+      /<a(?=[^>]*href="\/avisos\/nuevo")(?=[^>]*class="[^"]*bg-secondary)[^>]*>/,
+    );
+    assert.notInclude(h, "bg-primary");
+    assert.match(
+      cabecera,
+      /<button[^>]*aria-expanded="false"[^>]*><span[^>]*sr-only[^>]*>Su cuenta<\/span><span aria-hidden="true"[^>]*>RQ<\/span><\/button>/,
+    );
+  });
+
+  it("EX-26: sin menú, la página no lleva ninguno, ni la barra de abajo", () => {
+    assert.lengthOf(navs(conMenu({})), 0);
   });
 
   it("RF-TAL-19: el campo asocia su etiqueta, su ayuda y su error, y marca lo inválido", () => {

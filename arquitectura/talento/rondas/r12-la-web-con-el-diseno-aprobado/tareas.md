@@ -146,10 +146,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   su fila delgada, la franja y el pie oscuro. Necesita: T11, T12. Cumple:
   RF-TAL-19, EX-17. Hecho cuando: los casos de RF-TAL-19 de T22 pasan sin la
   marca. (hecha por FE, 2026-12-14)
-- [ ] T28 `Marco`, 2: el menú del lado, el menú de la cuenta con las
+- [x] T28 `Marco`, 2: el menú del lado, el menú de la cuenta con las
   iniciales, y la barra de abajo en el celular, con la cuenta como última
   pestaña. Necesita: T23, T24, T27. Cumple: EX-10, EX-18, EX-26. Hecho
-  cuando: su historia muestra los tres lados en claro y en oscuro.
+  cuando: su historia muestra los tres lados en claro y en oscuro. (hecha por FE, 2026-12-14)
 - [ ] T29 `aplicaciones/talento/src/menu.ts` y el `staticData` de cada ruta:
   su lado, su pestaña y su ancho. Una prueba recorre todas las rutas y frena
   la que no los declara. Necesita: T28. Cumple: EX-26. Hecho cuando: los

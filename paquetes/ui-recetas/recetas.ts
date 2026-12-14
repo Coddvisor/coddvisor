@@ -88,6 +88,21 @@ export const botonDeGoogle = tv({
 });
 
 /**
+ * Una pestaña de la barra de abajo del teléfono (EX-26): su ícono sobre su nombre, a todo lo alto de la
+ * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). La
+ * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
+ */
+const PESTANA = [
+  "relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-control px-1",
+  "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
+  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:truncate",
+  "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
+  "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
+  "aria-[current=page]:text-foreground aria-[current=page]:before:block",
+  FOCO,
+];
+
+/**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
  * papel de la tarjeta, que en oscuro es el cobalto) que abre con la línea privada en su fila delgada y
  * sigue con la firma; bajo ella, la franja de siete papeles; en medio, la página, que pone su propio ancho
@@ -131,6 +146,26 @@ export const marco = tv({
     papel5: "flex-1 bg-brand-stripe-5",
     papel6: "flex-1 bg-brand-stripe-6",
     papel7: "flex-1 bg-brand-stripe-7",
+    // El menú del lado en la cabecera, desde la computadora; en el teléfono va en la barra de abajo.
+    menu: "max-desktop:hidden flex items-center gap-1",
+    enlaceDelMenu: [
+      "inline-flex items-center min-h-control px-3 rounded-control whitespace-nowrap",
+      "text-body font-medium text-subtle-foreground no-underline",
+      "transition-[background-color,color] duration-(--duration-hover-out) ease-ui",
+      "hover:bg-secondary hover:text-foreground hover:duration-(--duration-hover-in)",
+      "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground",
+      FOCO,
+    ],
+    fin: "ms-auto flex items-center gap-2",
+    // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
+    accion: "",
+    // El texto de la acción: en el teléfono queda el ícono, y el nombre para el lector de pantalla.
+    textoDeLaAccion: "max-tablet:sr-only",
+    barra: [
+      "desktop:hidden fixed inset-x-0 bottom-0 z-10 flex h-tabbar",
+      "border-t border-border bg-background text-foreground",
+    ],
+    pestana: PESTANA,
     contenido: "flex-1 flex flex-col",
     pie: "mt-12 bg-card text-foreground",
     pieDentro: [
@@ -150,8 +185,18 @@ export const marco = tv({
       true: { isotipo: "tablet:hidden", nombre: "tablet:hidden" },
       false: {},
     },
+    // Con la barra de abajo, la página deja su alto al final para que la barra no tape lo último.
+    conBarra: {
+      true: { raiz: "max-desktop:pb-tabbar" },
+      false: {},
+    },
+    // Sin cuenta, la acción es la última pestaña del teléfono: en la cabecera, solo desde la computadora.
+    accionEnLaBarra: {
+      true: { accion: "max-desktop:hidden" },
+      false: { accion: "" },
+    },
   },
-  defaultVariants: { conLogotipo: false },
+  defaultVariants: { conLogotipo: false, conBarra: false, accionEnLaBarra: false },
 });
 
 /**
@@ -620,21 +665,6 @@ export const iniciales = tv({
   defaultVariants: { tamano: "normal" },
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
-
-/**
- * Una pestaña de la barra de abajo del teléfono (EX-26): su ícono sobre su nombre, a todo lo alto de la
- * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). La
- * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
- */
-const PESTANA = [
-  "relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-control px-1",
-  "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
-  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:truncate",
-  "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
-  "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
-  "aria-[current=page]:text-foreground aria-[current=page]:before:block",
-  FOCO,
-];
 
 /**
  * Un menú (EX-08): un botón que dice si está abierto y una lista de enlaces o botones, con el patrón de

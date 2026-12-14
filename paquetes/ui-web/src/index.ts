@@ -35,7 +35,18 @@ export {
   GraficoDeBarras,
   ListaConBarras,
 } from "./Graficos.tsx";
-export { IconoEntrar, IconoLibro } from "./Iconos.tsx";
+export {
+  IconoBuscar,
+  IconoEntrar,
+  IconoEnviar,
+  IconoLibro,
+  IconoMaletin,
+  IconoMas,
+  IconoSalir,
+  IconoTienda,
+  IconoUsuario,
+  IconoUsuarios,
+} from "./Iconos.tsx";
 export { Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export {
@@ -43,7 +54,14 @@ export {
   type OpcionParaElegir,
   type PropsDeListaParaElegir,
 } from "./ListaParaElegir.tsx";
-export { type EnlaceDelPie, Marco, type PropsDelMarco } from "./Marco.tsx";
+export {
+  type AccionDelMarco,
+  type CuentaDelMarco,
+  type EnlaceDelPie,
+  Marco,
+  type PestanaDelMarco,
+  type PropsDelMarco,
+} from "./Marco.tsx";
 export {
   MarcoDeEntrada,
   type PropsDelMarcoDeEntrada,

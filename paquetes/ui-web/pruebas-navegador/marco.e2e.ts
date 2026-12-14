@@ -77,3 +77,111 @@ test("EX-18: a 320 px nada se sale de la pantalla", async ({ page }) => {
   await abrir(page, TITULO, "ConContenido");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+// Los tres lados, con su menú (T28; EX-10, EX-18, EX-26).
+const LADOS = ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"] as const;
+
+test("EX-26: cada lado, en claro y en oscuro, a 375 y a 1280: un solo menú a la vista, una sola pestaña marcada en el teléfono, lo que se toca mide 48 y sin faltas de axe", async ({
+  page,
+}) => {
+  for (const lado of LADOS)
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize(ancho);
+      for (const modo of ["claro", "oscuro"]) {
+        const donde = `${lado}, en ${modo}, a ${ancho.width}`;
+        await abrir(page, TITULO, lado, { modo });
+        const menu = page.getByRole("navigation", { name: "Menú" });
+        await expect(menu, donde).toHaveCount(1);
+        const marcadas = await menu.locator('[aria-current="page"]').count();
+        if (ancho.width < 980) expect(marcadas, donde).toBe(1);
+        else expect(marcadas, donde).toBeLessThanOrEqual(1);
+        expect(await bajos(page), donde).toEqual([]);
+        await sinFaltasDeAxe(page, donde);
+      }
+    }
+});
+
+test("EX-26: en el teléfono, la cuenta es la última pestaña y va marcada si la página no tiene la suya; sin cuenta, la última es la acción", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "QuienBuscaTrabajo");
+  const barra = page.getByRole("navigation", { name: "Menú" });
+  const ultima = barra.locator(":scope > a, :scope > div > button").last();
+  await expect(ultima).toHaveText("Cuenta");
+  await expect(ultima).toHaveAttribute("aria-current", "page");
+  await abrir(page, TITULO, "LaVisita");
+  const deLaVisita = page.getByRole("navigation", { name: "Menú" }).locator(":scope > a").last();
+  await expect(deLaVisita).toHaveText("Entrar");
+  // «Entrar» va en la barra; en la cabecera, solo desde la computadora.
+  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeVisible();
+});
+
+test("EX-10: «Publicar» es secundario y cabe, con la firma y las iniciales, en una fila a 360 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await abrir(page, TITULO, "ElNegocio");
+  const banner = page.getByRole("banner");
+  const publicar = banner.getByRole("link", { name: "Publicar" });
+  await expect(publicar).toHaveClass(/\bbg-secondary\b/);
+  await expect(publicar).not.toHaveClass(/\bbg-primary\b/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const centro = async (l: ReturnType<typeof banner.getByRole>) => {
+    const c = await l.boundingBox();
+    return Math.round((c?.y ?? 0) + (c?.height ?? 0) / 2);
+  };
+  const firma = await centro(banner.getByRole("link", { name: "Coddvisor Talento" }));
+  expect(await centro(publicar)).toBe(firma);
+  expect(await centro(banner.getByRole("button", { name: "Su cuenta" }))).toBe(firma);
+});
+
+test("EX-18: la barra de abajo no tapa lo último de la página", async ({ page }) => {
+  await abrir(page, TITULO, "ElNegocio");
+  const libro = page.getByRole("link", { name: "Libro de reclamaciones" });
+  await libro.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const caja = await libro.boundingBox();
+  const barra = await page.getByRole("navigation", { name: "Menú" }).boundingBox();
+  expect((caja?.y ?? 0) + (caja?.height ?? 0)).toBeLessThanOrEqual(barra?.y ?? 0);
+  await libro.focus();
+  const conFoco = await libro.boundingBox();
+  expect((conFoco?.y ?? 0) + (conFoco?.height ?? 0)).toBeLessThanOrEqual(barra?.y ?? 0);
+});
+
+test("EX-26: las pestañas cambian de página con lo que da la web, sin recargar", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await abrir(page, TITULO, "ElNegocio");
+    const antes = page.url();
+    await page
+      .getByRole("navigation", { name: "Menú" })
+      .getByRole("link", { name: "Su equipo" })
+      .click();
+    await expect(page.getByText("Fue a #equipo")).toBeVisible();
+    expect(page.url()).toBe(antes);
+  }
+});
+
+test("EX-18: la cuenta de la barra abre su menú hacia arriba, y Escape devuelve el foco", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "QuienBuscaTrabajo");
+  const cuenta = page
+    .getByRole("navigation", { name: "Menú" })
+    .getByRole("button", { name: "Cuenta" });
+  await cuenta.click();
+  await expect(cuenta).toHaveAttribute("aria-expanded", "true");
+  const lista = page.locator(`[id="${await cuenta.getAttribute("aria-controls")}"]`);
+  await expect(lista.getByRole("link", { name: "Mi perfil" })).toBeVisible();
+  const deLaLista = await lista.boundingBox();
+  const delBoton = await cuenta.boundingBox();
+  expect((deLaLista?.y ?? 0) + (deLaLista?.height ?? 0)).toBeLessThanOrEqual(delBoton?.y ?? 0);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(cuenta).toBeFocused();
+  await expect(cuenta).toHaveAttribute("aria-expanded", "false");
+});
