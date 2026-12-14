@@ -351,7 +351,7 @@ describe("RF-TAL-14: las cancelaciones llevan al negocio a la cola del equipo (d
           ])
         ).rows[0]?.s,
     );
-    assert.strictEqual(s, "aprobada");
+    assert.strictEqual(s, "revisada");
     const aviso = await db.query<{ situacion: string }>(
       "select situacion from empleo.aviso where id = $1",
       [c.aviso],
@@ -359,7 +359,7 @@ describe("RF-TAL-14: las cancelaciones llevan al negocio a la cola del equipo (d
     assert.strictEqual(aviso.rows[0]?.situacion, "cerrado");
     assert.deepStrictEqual(
       (await casosDeCancelaciones(c.g.negocio)).map((x) => x.situacion),
-      ["aprobada"],
+      ["revisada"],
     );
   });
 
@@ -591,7 +591,7 @@ describe("RF-TAL-06: un caso de cancelaciones aprobado no aprueba al negocio (re
     });
     // Un estado que hoy no se alcanza: se deja a mano para la prueba.
     await db.query(
-      "insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada, situacion, resuelto_por, resuelto_en) values (gen_random_uuid(), $1, $2, 'cancelaciones', 'aprobada', $3, now())",
+      "insert into control.revision_del_equipo (id, negocio_id, aviso_id, motivo_de_entrada, situacion, resuelto_por, resuelto_en) values (gen_random_uuid(), $1, $2, 'cancelaciones', 'revisada', $3, now())",
       [g.negocio, aviso, t.cuenta],
     );
     const s = await enNegocio(

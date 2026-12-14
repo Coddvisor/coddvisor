@@ -264,7 +264,7 @@ describe("RF-TAL-06, RF-TAL-14 y RF-TAL-17: un caso de cada tipo se decide desde
       body: JSON.stringify({ decision: "aprobar" }),
     });
     expect(r.status, await r.clone().text()).toBe(200);
-    expect(await r.json()).toEqual({ id: caso?.id, situacion: "aprobada" });
+    expect(await r.json()).toEqual({ id: caso?.id, situacion: "revisada" });
   });
 
   it("RF-TAL-17: un aviso reportado se retira con su motivo desde el panel", async () => {

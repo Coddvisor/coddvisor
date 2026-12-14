@@ -399,7 +399,7 @@ async function retirarElAvisoDeB(sinNegocio = false) {
 describe("RNF-SEG-01: resolver_revision es una puerta del negocio reportado", () => {
   it("RNF-SEG-01: retirar el aviso reportado cancela solo las entrevistas del negocio reportado, con la puerta de ese negocio, aunque otras postulantes tengan entrevistas con otro negocio", async () => {
     const { resolucion, puertas, antes, despues } = await retirarElAvisoDeB();
-    assert.strictEqual(resolucion, "rechazada");
+    assert.strictEqual(resolucion, "retirada_por_el_equipo");
     const vigentes = antes.filter(
       (e) => e.negocio === r.b.negocio && ["propuesta", "aceptada"].includes(e.situacion),
     );

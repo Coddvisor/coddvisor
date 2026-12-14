@@ -899,7 +899,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     const pedido = c.req.valid("json");
     const aprobar = pedido.decision === "aprobar";
     const r = await conEquipo(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ situacion: "aprobada" | "rechazada" }>(
+      const [f] = await tx.consultar<{ situacion: Resuelto["situacion"] }>(
         "select empleo.resolver_revision($1, $2, $3) as situacion",
         [id, aprobar, pedido.decision === "rechazar" ? pedido.motivo : null],
       );

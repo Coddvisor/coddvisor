@@ -1067,13 +1067,13 @@ begin
   if not found then
     select * into v_caso from control.revision_del_equipo r
       where r.negocio_id = v_negocio and r.aviso_id = p_aviso and r.motivo_de_entrada = 'reporte'
-        and r.situacion in ('aprobada', 'rechazada') and r.estado = 'activo'
+        and r.situacion in ('desestimada', 'retirada_por_el_equipo') and r.estado = 'activo'
       order by r.resuelto_en desc, r.id desc limit 1;
     if found then
       select max(r.numero_de_version) into v_version_del_caso from control.reporte_de_aviso r where r.revision_id = v_caso.id;
       v_dias := empleo.politica_de_hoy(v_publicado.pais_codigo, 'talento.dias_tras_desestimar');
       if v_version_del_caso is distinct from v_publicado.numero_de_version
-         or (v_caso.situacion = 'aprobada'
+         or (v_caso.situacion = 'desestimada'
              and (v_caso.resuelto_en <= pg_catalog.now() - pg_catalog.make_interval(days => v_dias)
                   or v_gravedad > v_caso.gravedad)) then
         v_caso := null;
@@ -1489,7 +1489,7 @@ begin
   update empleo.aviso set situacion = 'cerrado' where tenant_id = v_tenant and id = p_aviso_id;
   -- Si esperaba al equipo, su caso se retira: lo que el equipo lea después no aprueba nada.
   update control.revision_del_equipo r
-    set situacion = 'retirada', resuelto_por = nucleo.cuenta_actual(), resuelto_en = pg_catalog.now()
+    set situacion = 'cerrada_por_el_negocio', resuelto_por = nucleo.cuenta_actual(), resuelto_en = pg_catalog.now()
     where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada in ('primer_aviso', 'aviso_retirado')
       and r.situacion = 'pendiente' and r.estado = 'activo';
   update empleo.aviso_publicado set situacion = 'cerrado'
@@ -3809,7 +3809,7 @@ begin
   -- adversaria de R5).
   v_retirado := (select count(*) from control.revision_del_equipo r
                   where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'reporte'
-                    and r.situacion = 'rechazada' and r.estado = 'activo')
+                    and r.situacion = 'retirada_por_el_equipo' and r.estado = 'activo')
                 > (select count(*) from control.revision_del_equipo r
                     where r.negocio_id = v_tenant and r.aviso_id = p_aviso_id and r.motivo_de_entrada = 'aviso_retirado'
                       and r.situacion = 'aprobada' and r.estado = 'activo');
@@ -3977,13 +3977,15 @@ CREATE OR REPLACE FUNCTION empleo.resolver_dice_quien()
 AS $function$
 begin
   if tg_op = 'INSERT' then
-    if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null then
+    if new.situacion in ('aprobada', 'rechazada', 'desestimada', 'retirada_por_el_equipo', 'revisada')
+       and new.resuelto_por is null then
       raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
     end if;
     return new;
   end if;
   -- Resolver, o cambiar lo resuelto, dice quién.
-  if new.situacion in ('aprobada', 'rechazada') and new.resuelto_por is null
+  if new.situacion in ('aprobada', 'rechazada', 'desestimada', 'retirada_por_el_equipo', 'revisada')
+     and new.resuelto_por is null
      and old.situacion is distinct from new.situacion then
     raise exception 'Resolver un caso dice quién lo resolvió' using errcode = '23514';
   end if;
@@ -4017,7 +4019,7 @@ AS $function$
 declare
   v_cuenta uuid := empleo.revisar_equipo();
   v_caso control.revision_del_equipo;
-  v_decision text := case when p_aprobar then 'aprobada' else 'rechazada' end;
+  v_decision text;
   v_negocio uuid;
   v_motivo_de_entrada text;
   v_ids uuid[];
@@ -4030,6 +4032,16 @@ begin
   if not found then
     raise exception 'El caso no existe' using errcode = 'CV043';
   end if;
+  -- Cada motivo de entrada termina con sus palabras (R10, decisión 12): un
+  -- reporte se desestima o el equipo retira el aviso; un caso de cancelaciones
+  -- solo se revisa; un aviso que espera se aprueba o se rechaza.
+  v_decision := case
+    when v_motivo_de_entrada = 'reporte' then
+      case when p_aprobar then 'desestimada' else 'retirada_por_el_equipo' end
+    when v_motivo_de_entrada = 'cancelaciones' then
+      case when p_aprobar then 'revisada' end
+    else case when p_aprobar then 'aprobada' else 'rechazada' end
+  end;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_negocio::text, 0));
   -- Un caso de cancelaciones, además, con el candado que cuenta las
   -- cancelaciones: una a la vez no cuenta las que este caso ya revisó.

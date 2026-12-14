@@ -551,7 +551,7 @@ describe("RF-TAL-17: reportar un aviso", () => {
       "select situacion from control.revision_del_equipo where id = $1",
       [vuelta.rows[0]?.id],
     );
-    assert.strictEqual(r.rows[0]?.situacion, "retirada");
+    assert.strictEqual(r.rows[0]?.situacion, "cerrada_por_el_negocio");
     // Publicado otra vez y aprobado por el equipo, vuelve a lo público.
     assert.strictEqual(await publicar(), "en_revision");
     const [otra] = (
@@ -562,5 +562,142 @@ describe("RF-TAL-17: reportar un aviso", () => {
     ).rows;
     assert.isNull(await resolver(otra?.id as string, true));
     assert.strictEqual(await visible(), "visible");
+  });
+});
+
+describe("RF-TAL-17: cada caso de la cola dice cómo terminó (R10, decisión 12)", () => {
+  const situacion = async (id: string) =>
+    (
+      await db.query<{ s: string }>(
+        "select situacion as s from control.revision_del_equipo where id = $1",
+        [id],
+      )
+    ).rows[0]?.s;
+  const decidir = (id: string, aprobar: boolean, motivo: string | null = null) =>
+    enEquipo(
+      db,
+      t,
+      async () =>
+        (
+          await db.query<{ s: string }>("select empleo.resolver_revision($1, $2, $3) as s", [
+            id,
+            aprobar,
+            motivo,
+          ])
+        ).rows[0]?.s,
+    );
+  /** Un primer aviso que espera al equipo, sin que el equipo lo lea. */
+  async function avisoQueEspera() {
+    const g = await negocioNuevo(db);
+    const aviso = crypto.randomUUID();
+    const opciones = JSON.stringify([
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ]);
+    const s = await enNegocio(db, g, async () => {
+      await db.query(
+        "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())",
+      );
+      await db.query(
+        "select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Ayudante de cocina', 'Tareas', false, $4::jsonb, null)",
+        [crypto.randomUUID(), aviso, g.local, opciones],
+      );
+      return (
+        await db.query<{ s: string }>(
+          "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+          [crypto.randomUUID(), aviso],
+        )
+      ).rows[0]?.s;
+    });
+    assert.strictEqual(s, "en_revision");
+    return { g, aviso };
+  }
+  const casosDe = async (aviso: string) =>
+    (
+      await db.query<{ motivo_de_entrada: string; situacion: string }>(
+        "select motivo_de_entrada, situacion from control.revision_del_equipo where aviso_id = $1 order by creado_en, id",
+        [aviso],
+      )
+    ).rows.map((r) => `${r.motivo_de_entrada} ${r.situacion}`);
+
+  it("RF-TAL-17: desestimar un reporte lo deja desestimada; retirar el aviso, retirada_por_el_equipo", async () => {
+    const a = await avisoNuevo();
+    await reportarSinCuenta(a, "no_es_un_trabajo");
+    const [desestimado] = await casoDeReporte(a);
+    assert.strictEqual(await decidir(desestimado as string, true), "desestimada");
+    assert.strictEqual(await situacion(desestimado as string), "desestimada");
+    // Repetir la misma decisión responde la misma palabra.
+    assert.strictEqual(await decidir(desestimado as string, true), "desestimada");
+
+    const b = await avisoNuevo();
+    await reportarSinCuenta(b, "no_es_un_trabajo");
+    const [retirado] = await casoDeReporte(b);
+    assert.strictEqual(
+      await decidir(retirado as string, false, "cobra_a_quien_postula"),
+      "retirada_por_el_equipo",
+    );
+    assert.strictEqual(await situacion(retirado as string), "retirada_por_el_equipo");
+  });
+
+  it("RF-TAL-17: un caso que se cerró porque el negocio cerró su aviso queda cerrada_por_el_negocio y no cuenta como retirado por el equipo", async () => {
+    const { g, aviso } = await avisoQueEspera();
+    await enNegocio(db, g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), aviso]),
+    );
+    assert.deepStrictEqual(await casosDe(aviso), ["primer_aviso cerrada_por_el_negocio"]);
+    // Publicarlo otra vez es otro primer aviso: nadie del equipo lo retiró.
+    const s = await enNegocio(
+      db,
+      g,
+      async () =>
+        (
+          await db.query<{ s: string }>(
+            "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+            [crypto.randomUUID(), aviso],
+          )
+        ).rows[0]?.s,
+    );
+    assert.strictEqual(s, "en_revision");
+    assert.deepStrictEqual(await casosDe(aviso), [
+      "primer_aviso cerrada_por_el_negocio",
+      "primer_aviso pendiente",
+    ]);
+  });
+
+  it("RF-TAL-17: la base ata cada palabra a su motivo de entrada (23514)", async () => {
+    const a = await avisoNuevo();
+    await reportarSinCuenta(a, "no_es_un_trabajo");
+    const [reporte] = await casoDeReporte(a);
+    const { aviso } = await avisoQueEspera();
+    const [primero] = (
+      await db.query<{ id: string }>(
+        "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'primer_aviso'",
+        [aviso],
+      )
+    ).rows.map((r) => r.id);
+    // Una palabra de otro motivo de entrada, con lo demás en regla: solo la
+    // regla que ata la palabra a su motivo lo frena.
+    const poner = (id: string, palabra: string, motivo: string | null = null) =>
+      enTransaccion(db, () =>
+        codigoDeError(
+          db,
+          "update control.revision_del_equipo set situacion = $2, motivo_codigo = $3, resuelto_por = $4, resuelto_en = now() where id = $1",
+          [id, palabra, motivo, t.cuenta],
+        ),
+      );
+    assert.strictEqual(await poner(reporte as string, "aprobada"), "23514");
+    assert.strictEqual(
+      await poner(reporte as string, "rechazada", "cobra_a_quien_postula"),
+      "23514",
+    );
+    assert.strictEqual(await poner(reporte as string, "cerrada_por_el_negocio"), "23514");
+    assert.strictEqual(await poner(primero as string, "desestimada"), "23514");
+    assert.strictEqual(await poner(primero as string, "revisada"), "23514");
+    assert.strictEqual(
+      await poner(primero as string, "retirada_por_el_equipo", "cobra_a_quien_postula"),
+      "23514",
+    );
+    // Las suyas, sí.
+    assert.isNull(await poner(reporte as string, "desestimada"));
+    assert.isNull(await poner(primero as string, "cerrada_por_el_negocio"));
   });
 });
