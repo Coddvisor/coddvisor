@@ -4,10 +4,11 @@
 // de cada cuenta: ninguna sesión queda con el tiempo viejo y nadie corta a
 // nadie. Cada candado tiene su cruce con el orden forzado, que sin él falla
 // siempre; las cien vueltas de cada carrera dependen de la suerte. Además, dos
-// puertas de tiempos del mismo negocio van en fila, quien anota un uso traba la
-// fila de su sesión y quien acorta toma las cuentas siempre en el mismo orden;
-// cada cosa tiene también su cruce. En la imagen de Supabase (PostgreSQL 17, la
-// de la base real), con los roles de la aplicación y de Better Auth.
+// puertas de tiempos del mismo negocio van en fila y miran el permiso después de
+// esperar; quien anota un uso traba la fila de su sesión y mira el reloj después
+// de esperar; y quien acorta toma las cuentas siempre en el mismo orden. Cada
+// cosa tiene también su cruce. En la imagen de Supabase (PostgreSQL 17, la de la
+// base real), con los roles de la aplicación y de Better Auth.
 import { createHash } from "node:crypto";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -461,6 +462,44 @@ describe("RF-NEG-13: dos puertas de tiempos a la vez sobre el mismo negocio", ()
        where estado = 'activo' order by rol_codigo`;
     expect([...delNegocio]).toEqual([...deFabrica]);
   }, 120_000);
+
+  it("RF-NEG-13: a una segunda dueña que suspenden mientras espera su turno no se le acepta el cambio", async () => {
+    // La puerta mira el permiso después de esperar el candado: si lo mirara
+    // antes, entraría el cambio de quien ya no puede hacerlo.
+    const n = await negocio("dueno");
+    await app.begin(async (t) => {
+      await abrirComoDuena(t, n);
+      await t.unsafe("select identidad.sembrar_tiempos_de_sesion()");
+    });
+    const m = await membresiaDe(n);
+    const primero = transaccionDetenida(app, (t) => acortarEn(t, n, "vendedor", 60));
+    let suspendiendo: Promise<unknown> = Promise.resolve();
+    let suCambio: Promise<unknown> = Promise.resolve();
+    try {
+      await primero.llego;
+      suspendiendo = otraApp.begin(async (t) => {
+        await abrirComoDuena(t, n);
+        await t.unsafe("select identidad.cambiar_situacion($1, null, $2, $3, 'suspendida')", [
+          crypto.randomUUID(),
+          m.id,
+          m.version,
+        ]);
+      });
+      await quedaEsperando(suspendiendo, "prueba_servidor");
+      suCambio = app.begin(async (t) => {
+        await abrirComoDuena(t, { ...n, duena: n.otra });
+        await t.unsafe("select identidad.cambiar_tiempo_de_sesion($1, 'contador', 15)", [
+          crypto.randomUUID(),
+        ]);
+      });
+      await quedaEsperando(suCambio, "prueba_servidor", 2);
+    } finally {
+      primero.seguir();
+    }
+    await primero.p;
+    await suspendiendo;
+    expect(await codigoDe(suCambio)).toBe("CV090");
+  }, 120_000);
 });
 
 // Cerrar una sesión (Better Auth, al salir) no toma el candado de las sesiones
@@ -501,17 +540,51 @@ describe("RF-NEG-13: cerrar la sesión justo mientras se anota un uso", () => {
   }, 120_000);
 });
 
+// Un uso mira la hora después de esperar el candado (`clock_timestamp()`): con
+// la del comienzo de su transacción reviviría una sesión que venció mientras.
+describe("RF-NEG-13: una sesión que vence mientras su uso espera", () => {
+  it("RF-NEG-13: un uso que llegó a tiempo pero esperó hasta que la sesión venció no la revive", async () => {
+    const n = await negocio("vendedor");
+    const sesion = await entrar(n.otra);
+    await b.dueno.unsafe(
+      "update control.sesion set ultimo_uso_en = now() - interval '6 days', vence_en = now() + interval '5 seconds' where id = $1",
+      [sesion],
+    );
+    // Otra cosa de su cuenta, como alguien que acorta, la hace esperar.
+    const ocupada = transaccionDetenida(
+      b.dueno,
+      (t) => t`select identidad.trabar_sesiones_de(${n.otra})`,
+    );
+    let usando: Promise<unknown> = Promise.resolve();
+    try {
+      await ocupada.llego;
+      usando = anotarUso(n.otra, sesion);
+      await quedaEsperando(usando, "prueba_servidor");
+      // El cruce solo vale si el uso empezó antes de que venciera.
+      expect(await venceEn(sesion)).toBeGreaterThan(0);
+      await b.dueno`
+        select pg_sleep(greatest(extract(epoch from vence_en - clock_timestamp()), 0) + 0.2)
+          from control.sesion where id = ${sesion}`;
+    } finally {
+      ocupada.seguir();
+    }
+    await ocupada.p;
+    await usando;
+    expect(await venceEn(sesion)).toBeLessThanOrEqual(0);
+  }, 120_000);
+});
+
 // Dos negocios acortan a la vez y comparten gente: cada uno toma las cuentas de
-// la suya, siempre en el mismo orden (`order by m.cuenta_id`). Si la base lee
-// ordenado, sale así aunque no se pida; por eso aquí una conexión lee sin
-// ordenar (agrupando) y la otra ordenando, como la base puede decidir según el
-// tamaño de cada negocio. Sin el `order by`, una toma primero a quien la otra
-// toma después y Postgres corta a una (40P01). Cada vuelta, con otras dos
-// personas, lo nota una de cada dos veces.
+// la suya, siempre en el mismo orden (`order by m.cuenta_id`). Sin pedirlo, la
+// base no promete ningún orden, aunque en las pruebas, con sus ajustes de
+// siempre, lee ordenado; por eso aquí una conexión lee sin ordenar (agrupando) y
+// la otra ordenando. Sin el `order by`, una toma primero a quien la otra toma
+// después y Postgres corta a una (40P01). Cada vuelta, con otras dos personas,
+// lo nota una de cada dos veces.
 describe("RF-NEG-13: dos negocios con la misma gente acortan a la vez", () => {
   const PAREJAS = 20;
 
-  it("RF-NEG-13: dos dueñas acortan a la vez y entran los dos cambios, lea como lea la base a la gente que comparten", async () => {
+  it("RF-NEG-13: dos dueñas acortan a la vez y entran los dos cambios, en cualquier orden que la base lea a la gente que comparten", async () => {
     const agrupando = await conectar(`postgres://prueba_servidor:prueba@${b.base}`);
     const ordenando = await conectar(`postgres://prueba_servidor:prueba@${b.base}`);
     const cortadas: unknown[] = [];
