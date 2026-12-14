@@ -129,7 +129,9 @@ describe("RF-TAL-04, RF-TAL-20: el guion del reloj de los trabajos", () => {
     expect(recibidos).toEqual([]);
   });
 
-  it("RF-TAL-04, RF-TAL-20, RNF-PRI-04: con pendientes, despierta la función con su secreto y x-region", async () => {
+  // La cabecera x-region lleva la región de los datos. RNF-PRI-04 se acredita
+  // con su constancia, no con esta prueba (arquitectura/requerimientos/LEEME.md).
+  it("RF-TAL-04, RF-TAL-20: con pendientes, despierta la función con su secreto y x-region", async () => {
     recibidos.length = 0;
     await b.dueno.begin(async (tx) => {
       await tx.unsafe("set local role coddvisor_trabajos");
