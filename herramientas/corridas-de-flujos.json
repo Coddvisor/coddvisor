@@ -1,0 +1,5 @@
+[
+  { "nombre": "Perú en Lima", "pais": "PE", "zona": "America/Lima" },
+  { "nombre": "Chile", "pais": "CL", "zona": "America/Santiago" },
+  { "nombre": "Perú con el aparato en otra zona", "pais": "PE", "zona": "Asia/Tokyo" }
+]

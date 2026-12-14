@@ -183,3 +183,7 @@ Ninguna: se aclararon el 10-dic-2026.
   el marco y `equipo.tsx` de R12 (sus solicitudes 3 y 6b). Lo que hace la
   ronda no cambia; cambian el plan («Las solicitudes») y las tareas. FE,
   2026-12-14 (al implementar, en modo cambio).
+- ¿Los textos del panel van con el contador y las piezas? No: van con las
+  pantallas. El catálogo no deja una clave que el código no use, y esos
+  textos solo los usan las pantallas, así que T24 pasa de la 4a a la 4b.
+  FE, 2026-12-14 (al implementar, en modo cambio).

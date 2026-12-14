@@ -4,7 +4,9 @@ import {
   type Archivo,
   CARPETAS,
   type Constancia,
+  comoVanLosFlujos,
   esDeUnModulo,
+  flujosEsperados,
   informar,
   leerConstancias,
   leerOlas,
@@ -859,6 +861,96 @@ describe("leerResultados", () => {
       ["raiz"],
     );
     expect(leidas.map((p) => p.cuenta)).toEqual([true, false, false, false, false]);
+  });
+});
+
+describe("RNF-PRO-08: los flujos de la app", () => {
+  const app = { carpeta: "aplicaciones/movil", scripts: { pruebas: "jest", flujos: "maestro" } };
+  const web = {
+    carpeta: "aplicaciones/talento",
+    scripts: { pruebas: "vitest", e2e: "playwright" },
+  };
+  const archivo = (ruta: string): Archivo => ({ ruta, texto: JSON.stringify({ pruebas: [] }) });
+  const deLasPruebas = [
+    archivo(".resultados/raiz.json"),
+    archivo("aplicaciones/movil/.resultados/aplicaciones-movil.json"),
+  ];
+  const esperados = ["raiz", "aplicaciones-movil"];
+
+  it("RNF-PRO-08: sin flujos no los espera", () => {
+    expect(flujosEsperados([app, web], false)).toEqual([]);
+    expect(() => leerResultados(deLasPruebas, esperados)).not.toThrow();
+    // Un archivo de flujos sin que GitHub los corriera lo dejó otro: frena.
+    const suelto = archivo("aplicaciones/movil/.resultados/aplicaciones-movil-flujos.json");
+    expect(() => leerResultados([...deLasPruebas, suelto], esperados)).toThrow(
+      /aplicaciones-movil-flujos\.json/,
+    );
+  });
+
+  it("RNF-PRO-08: el mismo archivo dos veces frena, aunque venga de dos carpetas", () => {
+    const flujos = "aplicaciones-movil-flujos.json";
+    expect(() =>
+      leerResultados(
+        [
+          ...deLasPruebas,
+          archivo(`aplicaciones/movil/.resultados/${flujos}`),
+          archivo(`.turbo/flujos/${flujos}`),
+        ],
+        [...esperados, "aplicaciones-movil-flujos"],
+      ),
+    ).toThrow(/dos veces/);
+  });
+
+  it("RNF-PRO-08: un resultado que no es JSON frena sin copiar lo que trae", () => {
+    const roto = { ruta: ".resultados/raiz.json", texto: "TOKEN=ghp_SECRETO1" };
+    expect(() => leerResultados([roto], ["raiz"])).toThrow(/raiz\.json: no es JSON/);
+    expect(() => leerResultados([roto], ["raiz"])).not.toThrow(/SECRETO/);
+  });
+
+  it("RNF-PRO-08: con flujos y sin su archivo, frena", () => {
+    const conFlujos = [...esperados, ...flujosEsperados([app, web], true)];
+    expect(conFlujos).toEqual(["raiz", "aplicaciones-movil", "aplicaciones-movil-flujos"]);
+    expect(() => leerResultados(deLasPruebas, conFlujos)).toThrow(
+      /Faltan los resultados de aplicaciones-movil-flujos\.json[\s\S]*App en Android/,
+    );
+    const flujos = archivo(".turbo/flujos/aplicaciones-movil-flujos.json");
+    expect(() => leerResultados([...deLasPruebas, flujos], conFlujos)).not.toThrow();
+  });
+
+  it("RNF-PRO-08: con la pausa, los flujos salen saltados y el informe lo dice", () => {
+    const pausa = { desde: "2026-12-12", motivo: "El emulador de GitHub no arranca" };
+    // Aunque la verificación diga dónde bajó resultados, con la pausa no los espera.
+    const enPausa = comoVanLosFlujos([app, web], {
+      resultados: ".turbo/flujos",
+      pausa,
+      enGitHub: true,
+    });
+    expect(enPausa.esperados).toEqual([]);
+    expect(enPausa.aviso).toMatch(/en pausa desde el 2026-12-12/);
+    expect(enPausa.aviso).toMatch(/El emulador de GitHub no arranca/);
+    expect(enPausa.aviso).toMatch(/saltados/);
+    expect(
+      comoVanLosFlujos([app, web], { resultados: ".turbo/flujos", pausa: null, enGitHub: true }),
+    ).toEqual({
+      esperados: ["aplicaciones-movil-flujos"],
+      aviso: null,
+    });
+    expect(
+      comoVanLosFlujos([app, web], { resultados: undefined, pausa: null, enGitHub: false }).aviso,
+    ).toMatch(/no corrieron en esta verificación/);
+    // Fuera de GitHub Actions, la variable no se cree: alguien puso a mano los resultados.
+    expect(() =>
+      comoVanLosFlujos([app, web], { resultados: ".turbo/flujos", pausa: null, enGitHub: false }),
+    ).toThrow(/RESULTADOS_DE_FLUJOS[\s\S]*GitHub/);
+    // En GitHub, con la app y sin pausa, los flujos tienen que llegar.
+    expect(() =>
+      comoVanLosFlujos([app, web], { resultados: undefined, pausa: null, enGitHub: true }),
+    ).toThrow(/tienen que llegar/);
+    // Sin app, no hay nada que decir.
+    expect(comoVanLosFlujos([web], { resultados: undefined, pausa, enGitHub: false })).toEqual({
+      esperados: [],
+      aviso: null,
+    });
   });
 });
 

@@ -289,7 +289,7 @@ describe("el flujo reparte y la revisión obligatoria responde por todas las par
   it("la revisión obligatoria conserva su nombre y corre siempre: saltada, GitHub la daría por buena", () => {
     const final = trabajo("verificar");
     assert.include(final, "\n    name: Herramientas, formato, tipos y pruebas\n");
-    assert.include(final, "\n    needs: [antes, partes]\n");
+    assert.include(final, "\n    needs: [antes, partes, app-en-android]\n");
     assert.match(final, /\n {4}if: \$\{\{ always\(\) \}\}\n/);
     assert.strictEqual(flujo.match(/name: Herramientas, formato, tipos y pruebas\n/g)?.length, 1);
   });
