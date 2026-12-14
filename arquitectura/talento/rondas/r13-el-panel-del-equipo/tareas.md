@@ -120,7 +120,7 @@ ordena o cambia lo que hace, nunca los dos.
   `/anotado`, con la skill `ruta-de-api`. Necesita: T15, T19. Cumple:
   RF-TAL-24, RF-TAL-25, RF-TAL-04. Hecho cuando: las pruebas de T18 pasan. (hecha por FE, 2026-12-12)
 
-## Solicitud 4a: el contador del navegador, las piezas y los textos
+## Solicitud 4a: el contador del navegador y las piezas
 
 Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
 (T20), no el marco de R12.
@@ -137,15 +137,15 @@ Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
   `ListaConBarras`, en `paquetes/ui-web/src/`, con sus historias en claro y
   en oscuro (skill `sistema-de-diseno`). Necesita: T20. Cumple: RF-TAL-24.
   Hecho cuando: sus historias y su revisión de accesibilidad pasan. (hecha por FE, 2026-12-14)
-- [ ] T24 Los textos del panel en `paquetes/textos/catalogo/es-PE/talento.json`
-  (skill `textos`). Necesita: T20. Cumple: RF-TAL-24, RF-TAL-25. Hecho
-  cuando: la prueba de palabras de Talento pasa con ellos.
 
-## Solicitud 4b: las pantallas
+## Solicitud 4b: los textos y las pantallas
 
 Empieza cuando están en `main` la solicitud 4a y el marco y `equipo.tsx` de
 R12 (sus solicitudes 3 y 6b).
 
+- [ ] T24 Los textos del panel en `paquetes/textos/catalogo/es-PE/talento.json`
+  (skill `textos`). Necesita: T20. Cumple: RF-TAL-24, RF-TAL-25. Hecho
+  cuando: la prueba de palabras de Talento pasa con ellos.
 - [ ] T25 La prueba de punta a punta, que falla, en
   `aplicaciones/talento/pruebas-e2e/panel-del-equipo.e2e.ts`: el menú según
   el rol, a 375 y a 1280 px, en claro y en oscuro. Necesita: T23, T24.

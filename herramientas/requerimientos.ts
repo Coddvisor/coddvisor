@@ -12,6 +12,8 @@
 // Asume: recibe el texto ya leído. Es código puro, como requisitos.ts:
 // requerimientos.mjs lee los archivos y le pasa lo que encontró.
 
+import type { PausaDeFlujos } from "./flujos-en-pausa.ts";
+
 /** Un archivo leído: su ruta, para los mensajes, y su texto. */
 export interface Archivo {
   readonly ruta: string;
@@ -653,6 +655,83 @@ export function leerConstancias(texto: string, hoy: string): Constancia[] {
   });
 }
 
+/** Un paquete del monorepo, con su carpeta y sus tareas de package.json. */
+export interface Paquete {
+  readonly carpeta: string;
+  readonly scripts?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Los archivos de flujos de la app que el informe espera: «<carpeta>-flujos»
+ * por cada paquete con la tarea «flujos». Solo cuando GitHub los corrió: los
+ * corre el trabajo «App en Android», no «pnpm verificar», y la verificación de
+ * GitHub baja sus resultados (herramientas/flujos-corridos.ts) antes del
+ * informe. Sin eso no se esperan, y un archivo de flujos que llegue igual frena.
+ */
+export function flujosEsperados(paquetes: readonly Paquete[], corrieron: boolean): string[] {
+  if (!corrieron) return [];
+  return paquetes
+    .filter(({ scripts }) => scripts?.flujos !== undefined)
+    .map(({ carpeta }) => `${carpeta.split("/").join("-")}-flujos`);
+}
+
+/** Lo que el informe espera de los flujos de la app, y lo que dice de ellos. */
+export interface ComoVanLosFlujos {
+  /** Los archivos de flujos que tiene que haber, como en flujosEsperados. */
+  readonly esperados: string[];
+  /** Lo que el informe dice de los flujos, o null si no hay nada que decir. */
+  readonly aviso: string | null;
+}
+
+/**
+ * Si el informe espera los flujos de la app: solo cuando GitHub los corrió
+ * («resultados» es la carpeta donde la verificación los bajó) y no están en
+ * pausa. Fuera de GitHub Actions la variable frena: ahí nadie bajó nada, y un
+ * archivo puesto a mano contaría. La pausa (herramientas/flujos-en-pausa.json, leída de main) los deja
+ * saltados a la vista: no se esperan, sus requerimientos no cuentan, y el aviso
+ * dice desde cuándo y por qué. Sin ningún paquete con la tarea «flujos», no
+ * hay nada que decir.
+ */
+export function comoVanLosFlujos(
+  paquetes: readonly Paquete[],
+  {
+    resultados,
+    pausa,
+    enGitHub,
+  }: {
+    readonly resultados: string | undefined;
+    readonly pausa: PausaDeFlujos | null;
+    /** Si corre en GitHub Actions: solo ahí la verificación baja los flujos. */
+    readonly enGitHub: boolean;
+  },
+): ComoVanLosFlujos {
+  if (resultados !== undefined && !enGitHub) {
+    throw new Error(
+      "RESULTADOS_DE_FLUJOS solo vale en GitHub Actions, donde la verificación baja los resultados del trabajo «App en Android». Fuera de GitHub, los flujos no se cuentan: quite la variable.",
+    );
+  }
+  if (flujosEsperados(paquetes, true).length === 0) return { esperados: [], aviso: null };
+  if (pausa !== null) {
+    return {
+      esperados: [],
+      aviso: `Los flujos de la app están en pausa desde el ${pausa.desde}: ${pausa.motivo}. Salen saltados: los requerimientos que solo prueban ellos no cuentan. La pausa está en herramientas/flujos-en-pausa.json, en main.`,
+    };
+  }
+  if (resultados === undefined && enGitHub) {
+    throw new Error(
+      "En GitHub, con la app y sin pausa, los flujos tienen que llegar: falta RESULTADOS_DE_FLUJOS. El trabajo «App en Android» no dejó lo que decidió; revise su paso «decidir».",
+    );
+  }
+  if (resultados === undefined) {
+    return {
+      esperados: [],
+      aviso:
+        "Los flujos de la app no cuentan aquí: no corrieron en esta verificación. Los corre el trabajo «App en Android» de GitHub.",
+    };
+  }
+  return { esperados: flujosEsperados(paquetes, true), aviso: null };
+}
+
 /**
  * Lee lo que dejó herramientas/pruebas-corridas.ts en .resultados/. `esperados`
  * son los nombres de los archivos que tiene que haber («raiz» y uno por paquete
@@ -664,20 +743,42 @@ export function leerResultados(
   esperados: readonly string[],
 ): NombreDePrueba[] {
   const nombres = archivos.map((a) => (a.ruta.split("/").pop() ?? "").replace(/\.json$/, ""));
+  // Dos archivos con el mismo nombre (uno en .resultados/ y otro en la carpeta de
+  // los flujos) contarían dos veces lo mismo, y uno no lo dejó ninguna corrida.
+  const repetidos = nombres.filter((n, i) => nombres.indexOf(n) !== i);
+  if (repetidos.length > 0) {
+    throw new Error(
+      `Llegaron dos veces los resultados de ${[...new Set(repetidos)].map((n) => `${n}.json`).join(", ")}: ${archivos
+        .filter((a) => repetidos.some((n) => a.ruta.endsWith(`/${n}.json`)))
+        .map((a) => a.ruta)
+        .join(", ")}. Cada uno sale de un solo lugar.`,
+    );
+  }
   const demas = nombres.filter((n) => !esperados.includes(n));
   if (demas.length > 0) {
     throw new Error(
-      `.resultados/ tiene ${demas.map((n) => `${n}.json`).join(", ")}, que no dejó ninguna corrida de las pruebas. Ahí solo escriben herramientas/pruebas-corridas.ts y reporter-playwright.ts, o la memoria de Turbo: «pnpm verificar» vacía esas carpetas antes de empezar.`,
+      `.resultados/ tiene ${demas.map((n) => `${n}.json`).join(", ")}, que no dejó ninguna corrida de las pruebas. Ahí solo escriben herramientas/pruebas-corridas.ts, reporter-playwright.ts, reporter-jest.ts y flujos-corridos.ts, o la memoria de Turbo: «pnpm verificar» vacía esas carpetas antes de empezar, y los flujos de la app solo se esperan cuando GitHub los corrió.`,
     );
   }
   const faltan = esperados.filter((e) => !nombres.includes(e));
   if (faltan.length > 0) {
+    const deFlujos = faltan.some((n) => n.endsWith("-flujos"))
+      ? " Los de «-flujos» los deja el trabajo «App en Android» de GitHub, con herramientas/flujos-corridos.ts, y la verificación los baja antes del informe: revise que ese trabajo terminó bien y subió sus resultados."
+      : "";
     throw new Error(
-      `Faltan los resultados de ${faltan.map((n) => `${n}.json`).join(", ")} en el .resultados/ de su carpeta. Los deja Vitest al correr, con herramientas/pruebas-corridas.ts (Playwright, con reporter-playwright.ts), o la memoria de Turbo cuando repite esas pruebas: corra «pnpm verificar», y revise que la configuración de esa carpeta lo tenga entre sus reporters y que turbo.json guarde .resultados/ en las «outputs» de su tarea.`,
+      `Faltan los resultados de ${faltan.map((n) => `${n}.json`).join(", ")} en el .resultados/ de su carpeta. Los deja Vitest al correr, con herramientas/pruebas-corridas.ts (Playwright, con reporter-playwright.ts; jest-expo, con reporter-jest.ts), o la memoria de Turbo cuando repite esas pruebas: corra «pnpm verificar», y revise que la configuración de esa carpeta lo tenga entre sus reporters y que turbo.json guarde .resultados/ en las «outputs» de su tarea.${deFlujos}`,
     );
   }
   return archivos.flatMap((archivo) => {
-    const datos: unknown = JSON.parse(archivo.texto);
+    // El error de JSON.parse copia un trozo del texto: no se muestra, por si trae algo privado.
+    let datos: unknown;
+    try {
+      datos = JSON.parse(archivo.texto);
+    } catch {
+      throw new Error(
+        `${archivo.ruta}: no es JSON. Ahí solo escriben los cuatro que escriben resultados.`,
+      );
+    }
     const pruebas =
       typeof datos === "object" && datos !== null && "pruebas" in datos ? datos.pruebas : undefined;
     if (!Array.isArray(pruebas)) throw new Error(`${archivo.ruta}: le falta la lista «pruebas».`);

@@ -241,3 +241,14 @@ Ninguna: se aclararon el 9-dic-2026.
   `control.direccion_verificada.verificada`, que llegó con la primera
   entrevista por llamada después del cambio anterior. Por la misma razón; lo
   confirma quien une la solicitud que lo trae.
+- El 2026-12-14, en modo cambio, el plan recoge lo que se supo al construir
+  la solicitud 5 (#442):
+  - la decisión 8 decía que bajar los días de un plan solo rompía la lista
+    si se editaba su fila en vez de agregar otra con fecha, pero
+    `configuracion.derecho` no tiene fecha: bajarlos es siempre cambiar la
+    fila. Ahora dice que es un cambio planeado, con su prueba. Lo
+    encontró `revisor-de-base`;
+  - sin el derecho, la lista responde CV041 en vez de vaciarse en silencio;
+  - `aviso_publicado_vence` no pasa a parcial, porque lo lee el panel del
+    equipo, y el vaciado tiene su propio índice.
+  Lo confirma quien une la solicitud que lo trae.

@@ -22,7 +22,7 @@ export type Consultar = <T>(sql: string) => Promise<T[]>;
 export const ESQUEMAS_DE_PROVEEDOR: readonly string[] = [
   // pgmq, la cola de los trabajos en la base (20261226090000_pgmq.sql; plan
   // de R9 de Talento, decisión 4). Reemplazó a trabajos, el esquema de
-  // pg-boss, que se quitó en 20261227090000_sin_pg_boss.sql (R9, T18 y T19).
+  // pg-boss, que se quitó en 20261228090000_sin_pg_boss.sql (R9, T18 y T19).
   "pgmq",
 ];
 const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");

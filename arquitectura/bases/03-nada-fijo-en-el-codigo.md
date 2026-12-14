@@ -58,7 +58,7 @@ la lógica.
   y sus transiciones, los tipos de movimiento de un libro.
 - Las constantes de la matemática y de los formatos: mil milisegundos, sesenta
   minutos, el largo de un código de barras. Los decimales de una moneda no: son un
-  dato de `nucleo.moneda`.
+  dato de `nucleo.moneda`, y en el monorepo nuevo lo frena VF-08.
 - Los límites técnicos del sistema (tiempos de espera, tamaños de página). Van
   con nombre, en un solo archivo de configuración por módulo, no regados.
 
@@ -90,6 +90,7 @@ atrapa la revisión del cambio.
 | VF-05  | El símbolo de una moneda escrito a mano                              |
 | VF-06  | El tiempo o la curva de un movimiento escritos a mano (`90ms`, `ease-out`, `cubic-bezier(...)`, `steps(4, end)`) en una transición, una animación o una propiedad propia (`--rapido: 150ms`), fuera de un archivo `medidas.css` o de una carpeta `tokens/` (desde el 6-dic-2026) |
 | VF-07  | Una decisión por el nombre de un medio de cobro o de un módulo, comparando contra un texto. Solo en el monorepo nuevo (desde el 12-dic-2026) |
+| VF-08  | Un número de decimales escrito a mano (`toFixed(2)`, `maximumFractionDigits: 2`). Solo en el monorepo nuevo (desde el 12-dic-2026) |
 
 Una línea puede quedar exenta con el comentario `valor-fijo-permitido: motivo`.
 Se usa poco y quien revisa el cambio lee el motivo.
@@ -185,6 +186,25 @@ atrapa algo más:
   - una condición escrita en SQL, dentro de una migración o de una consulta.
 
   (Cambio del 12-dic-2026.)
+
+- VF-08 existe solo aquí. Atrapa un número de decimales escrito a mano:
+  `total.toFixed(2)` (también `total["toFixed"](2)`, con un comentario dentro
+  o con `2.0`), y `maximumFractionDigits: 2` o `minimumFractionDigits: 2` en
+  un formato, también asignados después (`opciones.maximumFractionDigits = 2`)
+  o con `as const`. Los decimales de una moneda son un dato de
+  `nucleo.moneda` (PL-04, en `05-modulos.md`): un importe se muestra con el
+  formateador de importes, que redondea con enteros y nunca pasa por un número
+  de coma flotante (skill `dinero-y-leyes`), y así el peso chileno, sin
+  decimales, sale bien sin cambiar el código. La regla frena todo número de
+  decimales, no solo el de un importe: lo que no es dinero (un tiempo, un
+  porcentaje) va exento con su motivo, para que quien revisa lo lea. No
+  revisa las carpetas `pruebas/` y `pruebas-e2e/` de un paquete. Lo que no
+  alcanza a ver, y mira quien revisa el cambio: un número guardado antes en
+  una constante (`toFixed(DECIMALES)`), un redondeo hecho a mano
+  (`Math.round(x * 100) / 100`), las cifras significativas (`toPrecision(4)`,
+  `maximumSignificantDigits`) y una clave calculada
+  (`{ ["maximumFractionDigits"]: 2 }`). (Cambio del 12-dic-2026, «La app
+  arranca».)
 
 Las pruebas (`*.test.*`) no se revisan. Una línea queda exenta con el
 comentario de Biome justo encima, con el nombre del complemento y el motivo:

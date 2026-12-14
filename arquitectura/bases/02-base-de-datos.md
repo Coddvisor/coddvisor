@@ -766,7 +766,7 @@ trae sus propias tablas vive en un esquema suyo, de una lista cerrada: hoy
 solo `pgmq`, la cola de la base para los trabajos de fondo, encima de la cual
 el esquema `cola`, que es nuestro, pone sus funciones. Hasta el 14-dic-2026
 la lista era `trabajos`, el esquema de pg-boss; lo quitó
-`20261227090000_sin_pg_boss.sql`. Sus tablas no pasan por
+`20261228090000_sin_pg_boss.sql`. Sus tablas no pasan por
 `nucleo.preparar_tabla`: no llevan `tenant_id`, sellos ni `estado`, y la
 herramienta borra sus mensajes terminados. A cambio:
 

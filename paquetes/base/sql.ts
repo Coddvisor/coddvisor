@@ -19,6 +19,14 @@ export interface Lectura {
 const EMPIEZA_ETIQUETA = /[A-Za-z_\u0080-￿]/;
 const SIGUE_ETIQUETA = /[A-Za-z0-9_\u0080-￿]/;
 const DE_IDENTIFICADOR = /[A-Za-z0-9_$\u0080-￿]/;
+// Lo que va antes de un cuerpo escrito como texto: as '…' o do '…' (también do language x '…').
+const ANTES_DE_UN_CUERPO = /\b(?:as|do(?:\s+language\s+\w+)?)\s*$/i;
+
+/** El texto de un '…' o un E'…' como lo ve PostgreSQL: '' es una comilla, y en E'…' la barra escapa. */
+function textoResuelto(texto: string, conEscapes: boolean): string {
+  const sinDobladas = texto.replace(/''/g, "'");
+  return conEscapes ? sinDobladas.replace(/\\(.)/g, "$1") : sinDobladas;
+}
 
 export function leerSql(sql: string): Lectura {
   let codigo = "";
@@ -57,12 +65,17 @@ export function leerSql(sql: string): Lectura {
     ) {
       const conEscapes = c !== "'";
       i += conEscapes ? 2 : 1;
+      const desde = i;
       while (i < n) {
         if (conEscapes && sql[i] === "\\") i += 2;
         else if (sql[i] === "'" && sql[i + 1] === "'") i += 2;
         else if (sql[i] === "'") break;
         else i += 1;
       }
+      // Un texto justo después de «as» (el cuerpo de una función) o de «do»
+      // (un bloque anónimo) es un cuerpo, como uno entre $…$: se lee resuelto.
+      if (ANTES_DE_UN_CUERPO.test(codigo))
+        cuerpos.push(textoResuelto(sql.slice(desde, i), conEscapes));
       i += 1;
       codigo += "''";
     } else if (c === '"') {
