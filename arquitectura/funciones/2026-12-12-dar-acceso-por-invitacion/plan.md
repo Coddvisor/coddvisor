@@ -111,7 +111,7 @@ tramos que no se pisan.
 
 | Pantalla | Patrón | Acción principal | Del catálogo |
 |---|---|---|---|
-| `/acceso` | La entrada (`MarcoDeEntrada`) | «Crear mi acceso con Google» (`BotonDeGoogle`) | Los dos los trae «Entrar con Google» |
+| `/acceso` | La entrada (`MarcoDeEntrada`) | «Continuar con Google» (`BotonDeGoogle`) | Los dos los trae «Entrar con Google» |
 | `/acceso/negocio` | Ficha corta, un solo campo | «Abrir mi negocio» | `Campos`, `Boton`, `Estados` |
 | La pestaña del equipo | Lista (una tabla) con un panel lateral para invitar | «Invitar», con `Confirmacion` antes de enviar (EX-11) | La tabla, las píldoras y `TarjetaDeCifra` de R12; `PanelLateral` |
 

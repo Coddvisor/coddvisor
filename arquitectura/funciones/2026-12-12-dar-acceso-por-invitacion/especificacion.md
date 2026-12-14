@@ -91,7 +91,7 @@ correo. Alguien del equipo habló con ella y decide darle acceso.
      pedir otra. Nunca dice a qué correo era.
    - Si Rosa ya tiene cuenta, por ejemplo de Coddvisor Talento, entra con esa
      misma. No se le crea otra.
-   - Si no encuentra el correo y toca «Entrar con Google» en la entrada, con el
+   - Si no encuentra el correo y toca «Continuar con Google» en la entrada, con el
      correo invitado, llega a esta misma pantalla. No lee que no tiene acceso.
    - Al crear su acceso queda anotado qué versión del aviso de privacidad del
      sistema vio. También si su cuenta venía de Talento, que tiene otro aviso.

@@ -5,7 +5,7 @@
     {
       "empresa": "Google",
       "encargado": false,
-      "para": "El botón «Entrar con Google»: la persona entra con su cuenta de Google.",
+      "para": "El botón «Continuar con Google»: la persona entra con su cuenta de Google.",
       "que_recibe": "Que la persona entró a Coddvisor Talento. A Coddvisor le entrega su identificador de Google, su correo y su nombre (permisos openid, email y profile). Coddvisor no guarda ningún token de Google.",
       "pais": "Estados Unidos",
       "desde": "R1 de la ola 5"

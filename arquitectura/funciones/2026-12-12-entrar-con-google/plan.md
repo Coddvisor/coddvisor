@@ -191,10 +191,16 @@ sin acceso no se entra.
     permite EX-17. La prueba de 200 ms sigue para todo lo demás.
   - Los colores del botón de Google entran a la lista de excepciones de la marca,
     con su porqué.
+  - El botón de Google dice «Continuar con Google» en las dos webs, en `/entrar` y
+    en `/acceso` (14-dic-2026). Es una de las tres frases que permiten las reglas de
+    marca de Google, y le sirve igual a quien entra por primera vez. La maqueta
+    `prototipos/entrar/` todavía dice «Entrar con Google»: es guía, no molde.
   - La letra Outfit vive en `aplicaciones/web`, con su licencia.
   - El fondo se detiene con un botón a la vista (WCAG 2.2.2).
 - Se descartó: subir el límite de 200 ms para todo, y poner Outfit en
-  `marca/fuentes`, que obliga a copiarla en `sistema/`.
+  `marca/fuentes`, que obliga a copiarla en `sistema/`. También «Entrar con
+  Google», que no es una de esas tres frases, e «Iniciar sesión con Google», que
+  no le habla a quien todavía no tiene cuenta.
 - Se rompe si: las reglas de marca de Google piden otra letra u otra forma. Se leen
   al construir el botón.
 

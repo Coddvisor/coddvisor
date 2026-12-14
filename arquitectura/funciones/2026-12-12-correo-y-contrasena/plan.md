@@ -415,7 +415,7 @@ correo probado.**
 
 **13. La pantalla: todo en `/entrar`, en pasos que no pierden nada.**
 - Se decidió:
-  - **El orden:** «Entrar con Google», una línea con «o», y el correo, la contraseña y
+  - **El orden:** «Continuar con Google», una línea con «o», y el correo, la contraseña y
     «Entrar», el único botón ámbar. Debajo, «¿Olvidó su contraseña o todavía no tiene
     una?» y «Pida su acceso».
   - **Los pasos** son direcciones de la misma ruta (`?paso=codigo`, `recuperar`,
@@ -502,7 +502,7 @@ correo probado.**
 
 **18. Crear el acceso con contraseña desde la invitación, con su nombre** (DR,
 12-dic-2026, el nombre).
-- Se decidió: en `/acceso`, debajo de «Crear mi acceso con Google», la dueña puede
+- Se decidió: en `/acceso`, debajo de «Continuar con Google», la dueña puede
   elegir una contraseña. Escribe «¿Cómo se llama?» y su contraseña. El enlace vigente de
   su invitación prueba que el correo es suyo, así que no se le pide otro código: la
   puerta `identidad.crear_cuenta_desde_invitacion` crea la cuenta con ese nombre y el
