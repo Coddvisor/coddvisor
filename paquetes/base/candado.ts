@@ -61,6 +61,11 @@ export function sellar(
 // Lo que quita, cambia o apaga algo que ya existe. Se busca en el código sin
 // comentarios ni textos, y también dentro de cada cuerpo $…$ (un bloque DO o
 // una función). Solo vale en una migración que lo declara con «-- contraer: motivo».
+// Crear o cambiar una política: solo lo hace nucleo.preparar_tabla, con un EXECUTE.
+const POLITICA = /\b(create|alter)\s+policy\b/i;
+const CREA_PREPARAR_TABLA =
+  /^\s*create\s+(?:or\s+replace\s+)?function\s+nucleo\s*\.\s*preparar_tabla\b/i;
+
 const DESTRUCTIVAS: readonly [RegExp, string][] = [
   [/\bdrop\s+\w/i, "DROP"],
   [/\balter\s+[^;]*\brename\b/i, "ALTER ... RENAME"],
@@ -79,7 +84,7 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
     "ENABLE sin ALWAYS, que deja apagar un disparador con session_replication_role",
   ],
   [/\bno\s+force\s+row\s+level\s+security\b/i, "NO FORCE ROW LEVEL SECURITY"],
-  [/\b(create|alter)\s+policy\b/i, "una política fuera de nucleo.preparar_tabla"],
+  [POLITICA, "una política fuera de nucleo.preparar_tabla"],
   [
     /\bupdate\s+(only\s+)?(nucleo\s*\.\s*)?tabla_registrada\b/i,
     "UPDATE de nucleo.tabla_registrada",
@@ -182,8 +187,8 @@ function textos(sql: string): string[] {
   return salida;
 }
 
-// Un EXECUTE (de PL/pgSQL), que no sea el de un disparador.
-const EJECUTA = /\bexecute\s+(?!(?:function|procedure)\b)/i;
+// Un EXECUTE (de PL/pgSQL), que no sea el de un disparador ni un permiso (grant execute on).
+const EJECUTA = /\bexecute\s+(?!(?:function|procedure|on)\b)/i;
 
 // Después del SQL de un EXECUTE solo pueden ir USING o INTO.
 const COLA_DE_EXECUTE = /^(\s*$|\s*(using|into)\b)/i;
@@ -191,7 +196,7 @@ const COLA_DE_EXECUTE = /^(\s*$|\s*(using|into)\b)/i;
 /** Si el argumento de un EXECUTE es un texto fijo ('…') o format('…', …) y nada más. */
 function esTextoFijo(argumento: string): boolean {
   if (argumento.startsWith("''")) return COLA_DE_EXECUTE.test(argumento.slice(2));
-  const f = /^format\s*\(\s*''/i.exec(argumento);
+  const f = /^(?:pg_catalog\s*\.\s*)?format\s*\(\s*''/i.exec(argumento);
   if (!f) return false;
   let nivel = 0;
   for (let k = argumento.indexOf("("); k < argumento.length; k++) {
@@ -202,6 +207,38 @@ function esTextoFijo(argumento: string): boolean {
     }
   }
   return false;
+}
+
+/**
+ * El SQL que corren los EXECUTE de un trozo, a cualquier profundidad de
+ * cuerpos y de textos de otro EXECUTE: el texto fijo ('…' o format('…', …)),
+ * con %I y %s leídos como un nombre y %L como un valor. Lo que se arma en el
+ * momento no se puede leer: va en armados.
+ */
+export function ejecutados(sql: string): { readonly textos: string[]; readonly armados: string[] } {
+  const lectura = leerSql(sql);
+  const salida = { textos: [] as string[], armados: [] as string[] };
+  const sumar = (otro: { textos: string[]; armados: string[] }) => {
+    salida.textos.push(...otro.textos);
+    salida.armados.push(...otro.armados);
+  };
+  lectura.sentencias.forEach((sentencia, k) => {
+    const i = sentencia.search(EJECUTA);
+    if (i === -1) return;
+    const argumento = sentencia.slice(i).replace(EJECUTA, "").trim();
+    const cruda = lectura.crudas[k] ?? "";
+    const j = cruda.search(EJECUTA);
+    const literal = j === -1 ? undefined : textos(cruda.slice(j))[0];
+    if (!esTextoFijo(argumento) || literal === undefined) {
+      salida.armados.push(sentencia.slice(i, i + 80));
+      return;
+    }
+    const texto = literal.replace(/%%/g, "%").replace(/%[Is]/g, "x").replace(/%L/g, "''");
+    salida.textos.push(texto);
+    sumar(ejecutados(texto));
+  });
+  for (const c of lectura.cuerpos) sumar(ejecutados(c));
+  return salida;
 }
 
 interface Bloque {
@@ -358,11 +395,28 @@ export function revisarCandado(r: Revision): string[] {
         `${m.nombre}: tiene un cuerpo de función o de DO entre comillas simples («${cuerpo.slice(0, 60)}»); escríbalo entre $$, que el candado sí lee`,
       );
     }
-    const codigos = todoElCodigo(propio);
+    // Lo que corre un EXECUTE se revisa como el resto (02, BD-15). Lo de
+    // nucleo.preparar_tabla, aparte: allí sí se crean las políticas.
+    const deArriba = leerSql(propio);
+    const ejecutadosAfuera: string[] = [];
+    const ejecutadosEnPreparar: string[] = [];
+    deArriba.crudas.forEach((cruda, k) => {
+      const e = ejecutados(cruda);
+      for (const armado of e.armados) {
+        faltas.push(
+          `${m.nombre}: contiene un EXECUTE que arma su SQL en el momento («${armado}»); escríbalo como texto fijo ('…' o format('…', …)), que el candado lee`,
+        );
+      }
+      const deLaFuncion = CREA_PREPARAR_TABLA.test(deArriba.sentencias[k] ?? "");
+      (deLaFuncion ? ejecutadosEnPreparar : ejecutadosAfuera).push(...e.textos);
+    });
+    const codigos = [...todoElCodigo(propio), ...ejecutadosAfuera.flatMap(todoElCodigo)];
+    const codigosEnPreparar = ejecutadosEnPreparar.flatMap(todoElCodigo);
     const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
       for (const [patron, nombre] of DESTRUCTIVAS) {
-        if (codigos.some((c) => patron.test(c))) {
+        const dondeMirar = patron === POLITICA ? codigos : [...codigos, ...codigosEnPreparar];
+        if (dondeMirar.some((c) => patron.test(c))) {
           faltas.push(
             `${m.nombre}: contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva «-- contraer: motivo»`,
           );
@@ -370,7 +424,7 @@ export function revisarCandado(r: Revision): string[] {
       }
     }
     if (
-      codigos.some((c) => REEMPLAZO.test(c)) &&
+      [...codigos, ...codigosEnPreparar].some((c) => REEMPLAZO.test(c)) &&
       !comentarios.some((c) => MARCA_DE_REEMPLAZO.test(c))
     ) {
       faltas.push(

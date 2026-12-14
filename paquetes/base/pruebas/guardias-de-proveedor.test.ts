@@ -434,3 +434,74 @@ describe("BD-15: un cuerpo de función o de DO entre comillas simples es una fal
     assert.isBelow(performance.now() - desde, 1000);
   });
 });
+
+// La misma revisión encontró que, en lo nuestro, el texto de un EXECUTE no lo
+// leía nadie: execute 'drop table …' dentro de un do $$ … $$ pasaba sin aviso.
+// Entre las marcas de proveedor ya se leía.
+describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () => {
+  it("BD-15: un EXECUTE con texto fijo no esconde un DROP, un DELETE ni un TRUNCATE", () => {
+    assert.match(
+      nuestra("do $$ begin execute 'drop table empleo.aviso'; end $$;"),
+      /contiene DROP/,
+    );
+    assert.match(
+      nuestra("do $$ begin execute format('drop table %I.%I', 'empleo', 'aviso'); end $$;"),
+      /contiene DROP/,
+    );
+    assert.match(
+      nuestra("do $$ begin execute pg_catalog.format('delete from %s', 'empleo.aviso'); end $$;"),
+      /contiene DELETE/,
+    );
+  });
+
+  it("BD-15: a cualquier profundidad: un EXECUTE dentro de una función creada por un EXECUTE", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute 'create function nucleo.f() returns void language plpgsql set search_path = pg_catalog, pg_temp as $f$ begin execute ''truncate empleo.aviso''; end $f$'; end $$;",
+      ),
+      /contiene TRUNCATE/,
+    );
+  });
+
+  it("BD-15: un CREATE OR REPLACE dentro de un EXECUTE pide su «-- reemplaza:»", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute 'create or replace function nucleo.f() returns int language sql as $f$ select 1 $f$'; end $$;",
+      ),
+      /CREATE OR REPLACE/,
+    );
+  });
+
+  it("BD-15: un EXECUTE que arma su SQL en el momento es una falta", () => {
+    assert.match(
+      nuestra("do $$ declare v text := 'drop table empleo.aviso'; begin execute v; end $$;"),
+      /arma su SQL en el momento/,
+    );
+    assert.match(
+      nuestra("do $$ begin execute 'drop ' || 'table empleo.aviso'; end $$;"),
+      /arma su SQL en el momento/,
+    );
+  });
+
+  it("BD-15: una política en un EXECUTE vale solo dentro de nucleo.preparar_tabla", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute format('create policy p on %s for all using (true)', 'nucleo.x'); end $$;",
+      ),
+      /una política fuera de nucleo.preparar_tabla/,
+    );
+  });
+
+  it("BD-15: lo que no borra sigue pasando, y GRANT EXECUTE no es un EXECUTE", () => {
+    assert.deepStrictEqual(
+      nuestra(
+        "-- reemplaza: un ejemplo, para la prueba",
+        "do $$ begin execute pg_catalog.format('alter table %s enable always trigger t', 'nucleo.x'); end $$;",
+        "create or replace function nucleo.preparar_tabla() returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %s for all using (%s)', 'nucleo.x', 'true'); end $$;",
+        "grant execute on function nucleo.f() to coddvisor_app;",
+        "revoke execute on function nucleo.f() from public;",
+      ),
+      "",
+    );
+  });
+});
