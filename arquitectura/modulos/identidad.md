@@ -464,7 +464,10 @@ parte F.)
   acortar. Antes va el candado de la gente de cada negocio
   (`identidad.trabar_gente_del_negocio`): lo que acorta a todo un negocio lo
   toma sin compartir antes de leer su gente; quien entra, se suma o cambia de
-  rol, compartido. Solo se traba a quien tiene una sesión abierta. Dos cambios
+  rol, compartido. Quien acorta un negocio solo traba a quien tiene una sesión
+  abierta; por eso entrar y anotar un uso vuelven a leer los negocios de la
+  cuenta cuando ya tienen su candado y, si apareció uno, sueltan todo y
+  empiezan de nuevo (`identidad.trabar_gente_y_sesiones_de`). Dos cambios
   que acortan a la misma gente en orden distinto pueden esperarse en círculo:
   uno se deshace y la ruta responde 503, que se repite con el mismo `op_id`.
 - **Las rutas de la sesión** (`servidor/rutas-de-la-sesion.ts`):
