@@ -6,18 +6,18 @@
 -- pgmq es un esquema de proveedor (02-base-de-datos.md, «Esquemas de
 -- proveedor»): sus tablas no pasan por nucleo.preparar_tabla, no llevan
 -- tenant_id, sellos ni estado, y pgmq borra sus mensajes terminados. Nada de
--- un negocio ni de una persona vive aquí: un trabajo lleva solo ids. Nadie lo
--- usa por su cuenta: el proceso de los trabajos entra solo por las funciones
--- del esquema cola (T12).
+-- un negocio ni de una persona vive aquí: un trabajo lleva solo ids. Lo usa
+-- el proceso de los trabajos, por las funciones del esquema cola, con los
+-- permisos que le da 20261226100000_cola.sql (T12).
 --
 -- Lo que va entre «-- proveedor: pgmq, desde aquí» y «-- proveedor: pgmq,
 -- hasta aquí» es, tal cual, pgmq--1.5.1.sql, el SQL de pgmq que trae la imagen
 -- de la base real (ghcr.io/supabase/postgres:17.12.0.005), salvo sus permisos
 -- a pg_monitor: aquí nadie que no sea su dueño ve pgmq.
 -- paquetes/base/pruebas/pgmq-sql.test.ts lo compara con la huella del
--- original. Por eso el candado no revisa el cuerpo de sus funciones, que arman
--- su SQL en el momento, y sí todo lo demás (paquetes/base/candado.ts,
--- CUERPOS_FIJADOS). Se instala como SQL y no como extensión: así corre igual
+-- original. Por eso el candado le perdona los EXECUTE de sus funciones, que
+-- arman su SQL en el momento, y revisa todo lo demás (paquetes/base/candado.ts,
+-- EXECUTE_ARMADO_PERDONADO). Se instala como SQL y no como extensión: así corre igual
 -- en PGlite, en Postgres 17.12 y en la base real. Subir de versión es una
 -- migración nueva.
 -- Corre en una sola transacción, la del aplicador.
@@ -1169,13 +1169,13 @@ END;
 $$ LANGUAGE plpgsql;
 -- proveedor: pgmq, hasta aquí
 
-comment on schema pgmq is 'La cola de los trabajos de fondo (pgmq 1.5.1, el de la imagen de la base real). Esquema de proveedor: no pasa por nucleo.preparar_tabla (02-base-de-datos.md, «Esquemas de proveedor»). Un trabajo lleva solo ids, nunca datos de un negocio o de una persona. Solo lo toca su dueño: el proceso de los trabajos entra por el esquema cola.';
+comment on schema pgmq is 'La cola de los trabajos de fondo (pgmq 1.5.1, el de la imagen de la base real). Esquema de proveedor: no pasa por nucleo.preparar_tabla (02-base-de-datos.md, «Esquemas de proveedor»). Un trabajo lleva solo ids, nunca datos de un negocio o de una persona. Lo usa solo coddvisor_trabajos, por las funciones del esquema cola.';
 
 -- La única cola: la de los trabajos de Talento.
 select pgmq.create('trabajos');
 
--- Nadie más que su dueño: ni PUBLIC, ni los roles de la aplicación, ni el de
--- los trabajos, que entra por cola.*.
+-- Nadie, salvo su dueño: ni PUBLIC ni los roles de la aplicación. Lo que usa
+-- el rol de los trabajos se lo da 20261226100000_cola.sql.
 revoke all on schema pgmq from public;
 revoke all on all tables in schema pgmq from public;
 revoke all on all sequences in schema pgmq from public;

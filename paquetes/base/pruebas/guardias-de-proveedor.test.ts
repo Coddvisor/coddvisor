@@ -2,6 +2,7 @@
 // encontró flojas la revisión adversaria de R5: las marcas de proveedor solo
 // valen en la migración del proveedor y nunca esconden lo nuestro, y el
 // verificador no acepta en trabajos lo que pg-boss no crea ni lo da a otro rol.
+import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
@@ -292,11 +293,12 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
   });
 });
 
-// Cambio del 14-dic-2026 (plan de R9, decisión 4): pgmq arma su SQL en el
-// momento dentro de sus funciones. Su bloque se compara entero con el SQL de
-// su versión (pgmq-sql.test.ts), así que el candado no revisa el cuerpo de
-// sus funciones. Lo de primer nivel, los bloques DO y la cabecera de cada
-// función se siguen revisando. En el bloque de pg-boss no cambia nada.
+// Cambio del 14-dic-2026 (plan de R9, decisión 4), con lo que encontró la
+// revisión de la base: pgmq arma su SQL en el momento dentro de sus funciones
+// (43 EXECUTE). Su bloque se compara entero con el SQL de su versión
+// (pgmq-sql.test.ts), así que el candado le perdona solo esos EXECUTE y sigue
+// leyendo todo lo demás, también el cuerpo de sus funciones. En el bloque de
+// pg-boss no cambia nada.
 const MIGRACION_DE_PGMQ = "20261226090000_pgmq.sql";
 const dePgmq = (...lineas: string[]) =>
   revisar({
@@ -306,12 +308,34 @@ const dePgmq = (...lineas: string[]) =>
     ),
   }).join("\n");
 
-describe("RNF-PRO-05: en el bloque de pgmq, el cuerpo de sus funciones lo fija su huella", () => {
-  it("RNF-PRO-05: el cuerpo de una función de pgmq no se revisa: ni su EXECUTE armado ni lo que borra de su cola", () => {
+describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE armados", () => {
+  it("RNF-PRO-05: un EXECUTE armado dentro de una función de pgmq no es una falta, ni lo que toca su propio esquema", () => {
     const faltas = dePgmq(
       "create function pgmq.leer(q text) returns setof record language plpgsql as $$ declare sql text; begin sql := format('select * from pgmq.%I', 'q_' || q); delete from pgmq.meta where queue_name = q; return query execute sql; end $$;",
     );
     assert.deepStrictEqual(faltas, "");
+  });
+
+  it("RNF-PRO-05: el cuerpo de una función de pgmq que toca otro esquema sigue siendo una falta", () => {
+    assert.match(
+      dePgmq(
+        "create function pgmq.f() returns void language plpgsql as $$ begin delete from control.olvido; end $$;",
+        "select pgmq.f();",
+      ),
+      /contiene DELETE/,
+    );
+    assert.match(
+      dePgmq(
+        "create function pgmq.g() returns void language plpgsql as $$ begin alter table empleo.postulacion disable row level security; end $$;",
+      ),
+      /contiene DISABLE/,
+    );
+  });
+
+  it("RNF-PRO-05: una función de otro esquema creada dentro del bloque de pgmq no esconde su DELETE", () => {
+    const crear =
+      "create function control.vaciar() returns void language sql set search_path = pg_catalog, pg_temp as $$ delete from control.olvido $$;";
+    assert.match(dePgmq(crear, "select control.vaciar();"), /contiene DELETE/);
   });
 
   it("RNF-PRO-05: lo de primer nivel del bloque de pgmq se sigue revisando", () => {
@@ -322,18 +346,28 @@ describe("RNF-PRO-05: en el bloque de pgmq, el cuerpo de sus funciones lo fija s
     );
   });
 
-  it("RNF-PRO-05: un bloque DO del bloque de pgmq se sigue revisando, cuerpo incluido", () => {
+  it("RNF-PRO-05: un bloque DO del bloque de pgmq se sigue revisando", () => {
     assert.match(dePgmq("do $$ begin delete from control.olvido; end $$;"), /contiene DELETE/);
-    assert.match(
-      dePgmq("do $$ declare v text := 'x'; begin execute v; end $$;"),
-      /EXECUTE que arma su SQL en el momento/,
-    );
   });
 
-  it("RNF-PRO-05: la cabecera de una función del bloque de pgmq se sigue revisando", () => {
-    assert.match(
-      dePgmq("create or replace function control.f() returns void language sql as $$ select 1 $$;"),
-      /create or replace|reemplaza/i,
+  it("RNF-PRO-05: el SQL real de pgmq, leído entero, solo tropieza en sus EXECUTE armados", async () => {
+    const sql = await readFile(
+      new URL("../migraciones/20261226090000_pgmq.sql", import.meta.url),
+      "utf8",
+    );
+    const desde = "-- proveedor: pgmq, desde aquí\n";
+    const hasta = "-- proveedor: pgmq, hasta aquí\n";
+    const bloque = sql.slice(sql.indexOf(desde) + desde.length, sql.indexOf(hasta));
+    assert.deepStrictEqual(dePgmq(bloque), "");
+    // Revisado como el de pg-boss, que no perdona nada, solo faltan sus EXECUTE armados.
+    const comoPgBoss = revisar({
+      nombre: "20261211100000_trabajos.sql",
+      sql: `-- proveedor: trabajos, desde aquí\n${bloque.replace(/\bpgmq\b/g, "trabajos")}-- proveedor: trabajos, hasta aquí\n`,
+    });
+    assert.isNotEmpty(comoPgBoss);
+    assert.deepStrictEqual(
+      comoPgBoss.filter((f) => !f.includes("EXECUTE que arma su SQL en el momento")),
+      [],
     );
   });
 
