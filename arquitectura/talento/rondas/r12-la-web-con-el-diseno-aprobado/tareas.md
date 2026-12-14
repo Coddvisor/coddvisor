@@ -131,9 +131,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   equipo: una sola pestaña marcada y del lado correcto, la cuenta con los dos
   lados, y «Publicar» secundario. Cumple: RF-TAL-19, EX-10, EX-26. Hecho
   cuando: fallan porque el marco no tiene menú. (hecha por FE, 2026-12-14)
-- [ ] T23 `Iniciales`, con su historia. Cumple: EX-08, EX-18. Hecho cuando:
+- [x] T23 `Iniciales`, con su historia. Cumple: EX-08, EX-18. Hecho cuando:
   su historia y su prueba de componentes pasan, con un nombre de una letra y
-  uno sin nombre.
+  uno sin nombre. (hecha por FE, 2026-12-14)
 - [ ] T24 `Menu`, con el atributo `popover` y el patrón de divulgación. Sin
   `popover`, se abre dentro de la página. Cumple: EX-08, EX-18. Hecho
   cuando: su prueba pasa con el teclado, y Escape devuelve el foco al botón.

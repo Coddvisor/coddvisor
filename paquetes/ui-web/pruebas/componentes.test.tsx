@@ -21,6 +21,7 @@ import {
   Eleccion,
   GrupoDeCasillas,
   IconoEntrar,
+  Iniciales,
   LineaDeTiempo,
   ListaDeDatos,
   ListaDeFilas,
@@ -113,6 +114,24 @@ describe("ui-web: los componentes del catálogo", () => {
     const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
     const papeles = [...cabecera.matchAll(/bg-brand-stripe-(\d)/g)].map((m) => m[1]);
     assert.deepEqual(papeles, ["1", "2", "3", "4", "5", "6", "7"]);
+  });
+
+  it("EX-08, EX-18: las iniciales van en un círculo decorativo: dos letras del nombre, una si el nombre tiene una, y el ícono si no hay nombre", () => {
+    const letras = (nombre: string) => {
+      const h = html(<Iniciales nombre={nombre} />);
+      assert.match(h, /^<span[^>]*aria-hidden="true"/);
+      return h.replace(/<[^>]+>/g, "");
+    };
+    assert.strictEqual(letras("Rosa Quispe"), "RQ");
+    assert.strictEqual(letras("Rosa María Quispe Huamán"), "RM");
+    // Las palabras que unen («de», «los») no cuentan si hay nombres con mayúscula.
+    assert.strictEqual(letras("María de los Ángeles"), "MÁ");
+    assert.strictEqual(letras("rosa quispe"), "RQ");
+    assert.strictEqual(letras("A"), "A");
+    assert.strictEqual(letras("  Lucía  "), "L");
+    const sinNombre = html(<Iniciales nombre="   " />);
+    assert.include(sinNombre, 'data-icono="usuario"');
+    assert.strictEqual(sinNombre.replace(/<[^>]+>/g, ""), "");
   });
 
   it("RF-TAL-19: el campo asocia su etiqueta, su ayuda y su error, y marca lo inválido", () => {

@@ -568,3 +568,23 @@ export const listaConBarras = tv({
     cifra: "relative shrink-0 text-body font-medium tabular-nums text-foreground",
   },
 });
+
+/**
+ * Las iniciales de una persona en un círculo (EX-08): en la cabecera, junto al menú de su cuenta, y en
+ * las listas de personas. Son un adorno: el nombre ya está escrito al lado o en el botón que las lleva.
+ * Van en tinta, con su texto en el fondo, en claro y en oscuro.
+ */
+export const iniciales = tv({
+  base: [
+    "inline-grid place-items-center shrink-0 rounded-pill bg-foreground text-background",
+    "font-sans font-medium select-none [&>svg]:shrink-0",
+  ],
+  variants: {
+    tamano: {
+      normal: "size-control-sm text-label [&>svg]:size-icon-sm",
+      grande: "size-control text-lead [&>svg]:size-icon-md",
+    },
+  },
+  defaultVariants: { tamano: "normal" },
+});
+export type PropsDeIniciales = VariantProps<typeof iniciales>;
