@@ -58,8 +58,8 @@ la prueba que falla.
   Hecho cuando: con Testcontainers pasa «la dueña y el encargado tocan Registrar pago a la vez: un gasto», y las rutas dan sus 403.
 - [x] T25 El componente Tabla del catálogo. Cumple: EX-29.
   Hecho cuando: sus historias y pruebas cubren los encabezados, la primera columna y el monto fijos a 375 px, las páginas, la fila apagada, la fila marcada y el teclado. (hecha por FE, 2026-12-14)
-- [ ] T26 Los cuadros de categorías, las pestañas de un formulario, las píldoras, el campo de monto, el de fecha y el de sugerencias. Cumple: EX-13, RNF-POR-03.
-  Hecho cuando: sus historias pasan en claro y en oscuro, a 375 px y en computadora, y el cuadro elegido no se mueve ni crece.
+- [x] T26 Los cuadros de categorías, las pestañas de un formulario, las píldoras, el campo de monto, el de fecha y el de sugerencias. Cumple: EX-13, RNF-POR-03.
+  Hecho cuando: sus historias pasan en claro y en oscuro, a 375 px y en computadora, y el cuadro elegido no se mueve ni crece. (hecha por FE, 2026-12-14)
 - [ ] T27 La cifra, el mosaico, el aviso flotante, la ventana, la tarjeta del consejero, el pago pendiente y la pantalla vacía. Cumple: EX-14, RF-CAJ-09.
   Hecho cuando: sus historias pasan, la cifra vacía muestra «—» y el pago pendiente trae sus tres acciones.
 - [ ] T28 Los textos de tesorería y de contabilidad en es-PE, formales y de usted, con «(opcional)». Cumple: RNF-CFG-01, EX-14.

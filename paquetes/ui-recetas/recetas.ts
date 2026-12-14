@@ -491,6 +491,93 @@ export const listaDeFilas = tv({
 });
 
 /**
+ * Opciones en píldoras: radios de verdad, y la elegida se rellena en tinta
+ * (EX-08). «fila» es el período de una lista: las opciones se reparten el
+ * renglón y pasan al siguiente si no caben. «selector» es el de un formulario,
+ * «Gasto» y «Compra»: a todo el ancho, más alto, con el ícono delante. Elegir
+ * una cambia el color, nunca la medida.
+ */
+export const pildoras = tv({
+  slots: {
+    raiz: "flex gap-2",
+    opcion: [
+      "relative inline-flex flex-1 items-center justify-center gap-2 rounded-pill border border-border bg-card px-4",
+      "min-h-control cursor-pointer text-body font-medium text-foreground select-none",
+      "has-checked:border-foreground has-checked:bg-foreground has-checked:text-background",
+      "has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+      "[&>svg]:size-icon-md [&>svg]:shrink-0",
+    ],
+    entrada: "sr-only",
+  },
+  variants: {
+    forma: {
+      fila: { raiz: "flex-wrap", opcion: "flex-auto" },
+      selector: {
+        raiz: "w-full",
+        opcion: "min-h-amount-field text-card-title [&>svg]:size-icon-lg",
+      },
+    },
+  },
+  defaultVariants: { forma: "fila" },
+});
+export type PropsDePildoras = VariantProps<typeof pildoras>;
+
+/**
+ * Los cuadros de categorías de un pago: radios grandes con su ícono. El
+ * elegido se rellena en tinta sin cambiar de lugar ni de tamaño: el borde es
+ * el mismo elegido o no, y el cuadro de «Añadir categoría» mide lo mismo, con
+ * el borde de rayas.
+ */
+export const cuadrosDeCategorias = tv({
+  slots: {
+    raiz: "grid grid-cols-2 gap-3 tablet:grid-cols-3 desktop:grid-cols-4",
+    cuadro: [
+      "relative flex min-h-action-tile flex-col items-center justify-center gap-2 rounded-card border border-border bg-card p-3",
+      "cursor-pointer text-center text-body font-medium text-foreground select-none",
+      "hover:bg-muted has-checked:border-foreground has-checked:bg-foreground has-checked:text-background",
+      "has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+    ],
+    anadir: [
+      "relative flex min-h-action-tile w-full flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border-strong bg-card p-3",
+      "cursor-pointer text-center text-body font-medium text-foreground hover:bg-muted",
+      "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring",
+    ],
+    icono: "inline-flex size-action-tile-icon items-center justify-center [&>svg]:size-icon-lg",
+    nombre: "wrap-anywhere",
+    entrada: "sr-only",
+  },
+});
+
+/** El campo de un monto: grande, con el símbolo de la moneda delante y las cifras alineadas. */
+export const campoDeMonto = tv({
+  slots: {
+    caja: [
+      "flex items-center rounded-control border border-border-control bg-card",
+      "focus-within:border-ring has-aria-invalid:border-error",
+      "has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+    ],
+    simbolo: "pl-4 text-card-title font-medium text-muted-foreground",
+    control:
+      "h-amount-field w-full min-w-0 bg-transparent px-2 text-card-title tabular-nums text-foreground outline-none",
+  },
+});
+
+/** La lista de sugerencias de un campo: flota debajo, con borde, y la opción activa se pinta. */
+export const sugerencias = tv({
+  slots: {
+    raiz: "relative flex flex-col gap-2",
+    lista: [
+      "absolute top-full z-20 mt-1 m-0 max-h-72 w-full list-none overflow-auto p-0",
+      "rounded-control border border-border bg-popover text-popover-foreground shadow-menu",
+    ],
+    opcion: [
+      "flex min-h-control cursor-pointer items-center px-3 text-body text-foreground",
+      "aria-selected:bg-muted aria-selected:font-medium",
+    ],
+  },
+});
+
+/**
  * Una tabla de registros (EX-29): lo del período, del más nuevo al más viejo.
  * Si no cabe, la primera columna (la que dice qué es cada fila) y el monto
  * quedan fijos y lo demás corre de lado. Cada celda fija toma el fondo de su

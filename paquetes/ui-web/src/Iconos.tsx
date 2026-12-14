@@ -171,3 +171,150 @@ export function IconoIr({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Un gasto: lo que se paga para atender el negocio. Lucide: receipt. */
+export function IconoRecibo({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="recibo" clase={clase}>
+      <path d="M12 17V7" />
+      <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" />
+      <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" />
+    </Icono>
+  );
+}
+
+/** Una compra: lo que se compra para vender. Lucide: shopping-bag. */
+export function IconoBolsa({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="bolsa" clase={clase}>
+      <path d="M16 10a4 4 0 0 1-8 0" />
+      <path d="M3.103 6.034h17.794" />
+      <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />
+    </Icono>
+  );
+}
+
+/** El alquiler del local. Lucide: house. */
+export function IconoCasa({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="casa" clase={clase}>
+      <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+      <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    </Icono>
+  );
+}
+
+/** La luz y el agua. Lucide: lightbulb. */
+export function IconoBombilla({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="bombilla" clase={clase}>
+      <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+      <path d="M9 18h6" />
+      <path d="M10 22h4" />
+    </Icono>
+  );
+}
+
+/** Internet y teléfono. Lucide: wifi. */
+export function IconoWifi({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="wifi" clase={clase}>
+      <path d="M12 20h.01" />
+      <path d="M2 8.82a15 15 0 0 1 20 0" />
+      <path d="M5 12.859a10 10 0 0 1 14 0" />
+      <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+    </Icono>
+  );
+}
+
+/** Los pasajes. Lucide: bus. */
+export function IconoBus({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="bus" clase={clase}>
+      <path d="M8 6v6" />
+      <path d="M15 6v6" />
+      <path d="M2 12h19.6" />
+      <path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3" />
+      <circle cx="7" cy="18" r="2" />
+      <path d="M9 18h5" />
+      <circle cx="16" cy="18" r="2" />
+    </Icono>
+  );
+}
+
+/** Bolsas y empaques. Lucide: package. */
+export function IconoPaquete({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="paquete" clase={clase}>
+      <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+      <path d="M12 22V12" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <path d="m7.5 4.27 9 5.15" />
+    </Icono>
+  );
+}
+
+/** Sueldos y gente. Lucide: users. */
+export function IconoPersonas({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="personas" clase={clase}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <circle cx="9" cy="7" r="4" />
+    </Icono>
+  );
+}
+
+/** Otros: lo que no está en la lista. Lucide: ellipsis. */
+export function IconoPuntos({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="puntos" clase={clase}>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </Icono>
+  );
+}
+
+/** Añadir. Lucide: plus. */
+export function IconoMas({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="mas" clase={clase}>
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </Icono>
+  );
+}
+
+/** Ropa. Lucide: shirt. */
+export function IconoCamisa({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="camisa" clase={clase}>
+      <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+    </Icono>
+  );
+}
+
+/** Calzado. Lucide: footprints. */
+export function IconoPies({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="pies" clase={clase}>
+      <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z" />
+      <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z" />
+      <path d="M16 17h4" />
+      <path d="M4 13h4" />
+    </Icono>
+  );
+}
+
+/** Accesorios. Lucide: gem. */
+export function IconoJoya({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="joya" clase={clase}>
+      <path d="M10.5 3 8 9l4 13 4-13-2.5-6" />
+      <path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z" />
+      <path d="M2 9h20" />
+    </Icono>
+  );
+}

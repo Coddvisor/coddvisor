@@ -6,6 +6,9 @@ export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
 export {
   AreaDeTexto,
+  CampoConSugerencias,
+  CampoDeFecha,
+  CampoDeMonto,
   CampoDeTexto,
   Casilla,
   Eleccion,
@@ -23,6 +26,11 @@ export {
 } from "./Conversacion.tsx";
 export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
 export {
+  type CategoriaParaElegir,
+  CuadrosDeCategorias,
+  type PropsDeCuadrosDeCategorias,
+} from "./CuadrosDeCategorias.tsx";
+export {
   type AnimoDelGato,
   EscenaDeEntrada,
   type PropsDeLaEscenaDeEntrada,
@@ -34,7 +42,22 @@ export {
   GraficoDeBarras,
   ListaConBarras,
 } from "./Graficos.tsx";
-export { IconoEntrar } from "./Iconos.tsx";
+export {
+  IconoBolsa,
+  IconoBombilla,
+  IconoBus,
+  IconoCamisa,
+  IconoCasa,
+  IconoEntrar,
+  IconoJoya,
+  IconoMas,
+  IconoPaquete,
+  IconoPersonas,
+  IconoPies,
+  IconoPuntos,
+  IconoRecibo,
+  IconoWifi,
+} from "./Iconos.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export {
   ListaParaElegir,
@@ -48,5 +71,6 @@ export {
   type TextosDelMarcoDeEntrada,
 } from "./MarcoDeEntrada.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
+export { type OpcionDePildora, Pildoras, type PropsDePildorasDelCatalogo } from "./Pildoras.tsx";
 export { type ColumnaDeTabla, type PaginasDeTabla, type PropsDeTabla, Tabla } from "./Tabla.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";

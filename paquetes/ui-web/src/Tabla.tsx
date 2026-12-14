@@ -90,7 +90,6 @@ export function Tabla<F>({
               const id = idDeFila(f);
               return (
                 // Tocar cualquier celda abre la ficha; con teclado, el botón de la primera.
-                // biome-ignore lint/a11y/useKeyWithClickEvents: el teclado entra por el botón de la primera columna.
                 <tr
                   key={id}
                   data-apagada={apagada?.(f) === true ? "true" : undefined}
