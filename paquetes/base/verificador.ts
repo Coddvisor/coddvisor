@@ -547,6 +547,32 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "es un importe sin su moneda: llame a nucleo.poner_moneda o pase la tabla por nucleo.preparar_tabla",
   );
 
+  // BD-08: el nombre de una columna dice qué guarda. Un sí o no empieza con su
+  // prefijo; una fecha, con fecha_, o abre o cierra un periodo (_desde, _hasta);
+  // un instante termina en _en, o abre o cierra un periodo; un uuid es id, o
+  // termina en _id, o en _por si es quien lo hizo; y lo que termina en _id o
+  // _por es un uuid. El tipo se mira por debajo de un dominio.
+  const tipoDe = `coalesce(nullif(t.typbasetype, 0), t.oid)`;
+  await regla(
+    `select ${NOMBRE} || '.' || a.attname || ' (' || case
+         when ${tipoDe} = 'boolean'::regtype then 'un sí o no empieza con es_, esta_, tiene_, permite_, requiere_, usa_ o incluye_'
+         when ${tipoDe} = 'date'::regtype then 'una fecha empieza con fecha_ o termina en _desde o _hasta'
+         when ${tipoDe} = 'timestamptz'::regtype then 'un instante termina en _en, _desde o _hasta'
+         when ${tipoDe} = 'uuid'::regtype then 'un uuid es id o termina en _id o _por'
+         else 'lo que termina en _id o _por es un uuid' end || ')' as donde
+     from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+       join pg_type t on t.oid = a.atttypid
+     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")}
+       and case
+         when ${tipoDe} = 'boolean'::regtype then a.attname !~ '^(es|esta|tiene|permite|requiere|usa|incluye)_'
+         when ${tipoDe} = 'date'::regtype then a.attname !~ '^fecha_' and a.attname !~ '_(desde|hasta)$'
+         when ${tipoDe} = 'timestamptz'::regtype then a.attname !~ '_(en|desde|hasta)$'
+         when ${tipoDe} = 'uuid'::regtype then a.attname <> 'id' and a.attname !~ '_(id|por)$'
+         else a.attname ~ '_(id|por)$' end
+     order by 1`,
+    "no dice qué guarda (BD-08)",
+  );
+
   // BD-13: todo tiene comentario.
   await regla(
     `select 'esquema ' || n.nspname as donde from pg_namespace n

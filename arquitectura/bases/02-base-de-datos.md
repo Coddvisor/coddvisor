@@ -6,7 +6,7 @@ que impide unir a `main` un cambio que la incumpla. La revisión vive en
 
 En el monorepo nuevo, el núcleo de la base vive en `paquetes/base` (desde el
 6-dic-2026). Su verificador (`paquetes/base/verificador.ts`) recorre el catálogo
-de PostgreSQL y hoy revisa BD-01, BD-05, BD-07 y BD-13; crece con cada regla que
+de PostgreSQL y hoy revisa BD-01, BD-05, BD-07, BD-08 y BD-13; crece con cada regla que
 una tabla nueva pueda romper. Sus migraciones van selladas por
 `paquetes/base/candado.ts` (BD-15), que además compara con el candado de `main`.
 
@@ -1088,11 +1088,17 @@ En el monorepo nuevo (cambio del 6-dic-2026, RNF-INT-03):
 
 | Lo que guarda          | Tipo          | Cómo se llama                              |
 |------------------------|---------------|--------------------------------------------|
-| Un instante            | `timestamptz` | termina en `_en`: `ocurrido_en`            |
+| Un instante            | `timestamptz` | termina en `_en`: `ocurrido_en`; o en `_desde`, `_hasta` si abre o cierra un periodo: `vigente_desde` |
 | Una fecha de negocio   | `date`        | `fecha_algo`, o termina en `_desde`, `_hasta` |
 | Un identificador       | `uuid`        | `id`, o termina en `_id`; `_por` si es quien lo hizo |
 | Un código de catálogo  | `text`        | termina en `_codigo`: `moneda_codigo`      |
 | Un sí o no             | `boolean`     | empieza con `es_`, `esta_`, `tiene_`, `permite_`, `requiere_`, `usa_`, `incluye_` |
+
+Lo que termina en `_id` o en `_por` es siempre un `uuid`. El verificador de
+`paquetes/base` lo revisa en cada columna, mirando el tipo por debajo de un
+dominio, y una columna que no cumple es una falta. (Cambio del 14-dic-2026,
+R10 de Talento: antes la regla no la revisaba ninguna máquina, y un instante
+que abría o cerraba un periodo no tenía nombre válido.)
 
 ### Historia
 
