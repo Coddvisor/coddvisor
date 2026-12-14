@@ -28,6 +28,12 @@ export {
   type PropsDeLaEscenaDeEntrada,
 } from "./EscenaDeEntrada.tsx";
 export { LineaDeTiempo, type PasoDelTiempo, Pastilla } from "./Estados.tsx";
+export {
+  type BarraDelGrafico,
+  type FilaConBarra,
+  GraficoDeBarras,
+  ListaConBarras,
+} from "./Graficos.tsx";
 export { IconoEntrar } from "./Iconos.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export {

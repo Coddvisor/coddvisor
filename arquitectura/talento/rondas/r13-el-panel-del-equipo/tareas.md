@@ -125,18 +125,18 @@ ordena o cambia lo que hace, nunca los dos.
 Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
 (T20), no el marco de R12.
 
-- [ ] T21 Las pruebas del contador del navegador, que fallan, en
+- [x] T21 Las pruebas del contador del navegador, que fallan, en
   `aplicaciones/talento/src/contador.test.ts`: una recarga, volver atrás, un
   navegador manejado por un programa y `/equipo` no mandan nada; si mandar
   falla, la página no cambia. Necesita: T20. Cumple: RF-TAL-24. Hecho
-  cuando: fallan porque no hay contador.
-- [ ] T22 `aplicaciones/talento/src/contador.ts`, que manda la visita después
+  cuando: fallan porque no hay contador. (hecha por FE, 2026-12-14)
+- [x] T22 `aplicaciones/talento/src/contador.ts`, que manda la visita después
   de pintar, y su llamada en `rutas/raiz.tsx`. Necesita: T21. Cumple:
-  RF-TAL-24. Hecho cuando: las pruebas de T21 pasan.
-- [ ] T23 `GraficoDeBarras`, con su texto para quien no ve, y
+  RF-TAL-24. Hecho cuando: las pruebas de T21 pasan. (hecha por FE, 2026-12-14)
+- [x] T23 `GraficoDeBarras`, con su texto para quien no ve, y
   `ListaConBarras`, en `paquetes/ui-web/src/`, con sus historias en claro y
   en oscuro (skill `sistema-de-diseno`). Necesita: T20. Cumple: RF-TAL-24.
-  Hecho cuando: sus historias y su revisión de accesibilidad pasan.
+  Hecho cuando: sus historias y su revisión de accesibilidad pasan. (hecha por FE, 2026-12-14)
 - [ ] T24 Los textos del panel en `paquetes/textos/catalogo/es-PE/talento.json`
   (skill `textos`). Necesita: T20. Cumple: RF-TAL-24, RF-TAL-25. Hecho
   cuando: la prueba de palabras de Talento pasa con ellos.
