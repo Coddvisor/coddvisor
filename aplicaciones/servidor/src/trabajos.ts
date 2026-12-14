@@ -203,6 +203,40 @@ export const VISIBILIDAD_EN_SEGUNDOS = 180;
 /** Cuántos segundos dura una corrida (la función trabajos dura 150 como máximo en el plan gratis). */
 export const SEGUNDOS_POR_CORRIDA = 100;
 
+/**
+ * El encabezado con que el reloj de la base despierta la función trabajos
+ * (pg_net, con el secreto que guarda Vault; T17). No es el del repartidor:
+ * la función trabajos tiene su propio secreto.
+ */
+export const ENCABEZADO_DE_TRABAJOS = "x-coddvisor-trabajos";
+
+/**
+ * El entorno de la función trabajos en el motor: la conexión de los
+ * trabajos, su secreto (solo letras visibles de ASCII, porque viaja en un
+ * encabezado) y los lotes. anonimizar hace una sola vuelta por mensaje: más
+ * no cabe en la visibilidad.
+ */
+const EsquemaDelMotor = z.object({
+  BASE_DE_DATOS_URL_TRABAJOS: z.string().regex(/^postgres(ql)?:\/\//),
+  TRABAJOS_SECRETO: z
+    .string()
+    .min(32)
+    .regex(/^[!-~]+$/),
+  TRABAJOS_NEGOCIOS_POR_REVISAR: entero(LOTES_POR_DEFECTO.negociosPorRevisar, 1000),
+  TRABAJOS_ANONIMIZAR_POR_VUELTA: entero(LOTES_POR_DEFECTO.anonimizarPorVuelta, 1000),
+});
+
+export type EntornoDeTrabajosEnElMotor = z.infer<typeof EsquemaDelMotor>;
+
+export function leerEntornoDeTrabajosEnElMotor(
+  env: Readonly<Record<string, string | undefined>>,
+): EntornoDeTrabajosEnElMotor {
+  const r = EsquemaDelMotor.safeParse(env);
+  if (r.success) return r.data;
+  const llaves = [...new Set(r.error.issues.map((i) => String(i.path[0])))].sort();
+  throw new Error(`La función trabajos no arranca: falta o está mal ${llaves.join(", ")}`);
+}
+
 /** Cuántas veces se toma un mensaje antes de abandonarlo: la cola no lo entrega una cuarta (cola.tomar). */
 export const INTENTOS_POR_MENSAJE = 3;
 

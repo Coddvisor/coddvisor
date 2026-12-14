@@ -68,9 +68,9 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
   corrida, la visibilidad, los reintentos y lo encolado al terminar.
   Necesita: T13. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T13 y
   `trabajos.test.ts` pasan. (hecha por FE, 2026-12-14)
-- [ ] T15 El arranque `src/edge/trabajos.ts`, con su secreto. Necesita: T3,
+- [x] T15 El arranque `src/edge/trabajos.ts`, con su secreto. Necesita: T3,
   T14. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando:
-  `motor/trabajos-en-el-motor.test.ts` pasa.
+  `motor/trabajos-en-el-motor.test.ts` pasa. (hecha por FE, 2026-12-14)
 - [ ] T16 La prueba que falla del guion de plataforma. Cumple: RF-TAL-04,
   RF-TAL-20, RNF-PRI-04. Hecho cuando: `carreras/programar-trabajos.test.ts`
   falla.
