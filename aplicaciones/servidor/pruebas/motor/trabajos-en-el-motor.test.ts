@@ -3,6 +3,7 @@
 // la base de Supabase. La despierta el reloj de la base con su propio
 // secreto: sin él, o con otro, 403 sin abrir la base; con él, toma lo
 // pendiente de la cola, lo corre y termina dentro de su corrida.
+import { fileURLToPath } from "node:url";
 import { Network, type StartedNetwork } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ENCABEZADO_DE_TRABAJOS, SEGUNDOS_POR_CORRIDA } from "../../src/trabajos.ts";
@@ -11,7 +12,7 @@ import { type BaseDeSupabase, baseDeSupabase } from "../carreras/supabase.ts";
 import { levantarMotor, type Motor } from "./motor.ts";
 
 const SECRETO = `secreto-de-trabajos-de-prueba-${crypto.randomUUID()}`;
-const aqui = (archivo: string) => new URL(archivo, import.meta.url).pathname;
+const aqui = (archivo: string) => fileURLToPath(new URL(archivo, import.meta.url));
 
 let red: StartedNetwork;
 let b: BaseDeSupabase;
