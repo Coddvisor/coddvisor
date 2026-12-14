@@ -9,6 +9,9 @@
 // - RF-TAL-04: el mismo revisar_ruc dos veces a la vez anota una sola consulta.
 // - pg-boss de punta a punta: encola, corre, reintenta y no deja dos iguales
 //   por clave (política exclusive), sin tocar el esquema.
+// - La cola de punta a punta (R9, T13): cada caso de pg-boss tiene su par
+//   sobre cola.*, con el trabajador que corre por corridas. El bloque de
+//   pg-boss se borra, a la vista, cuando pg-boss se va (T18).
 import {
   CLAVE_DE_ANONIMIZAR,
   LOTES_POR_DEFECTO,
@@ -18,7 +21,13 @@ import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/prueb
 import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { iniciarTrabajos, type Trabajos } from "../../src/trabajos.ts";
+import {
+  iniciarTrabajador,
+  iniciarTrabajos,
+  type Trabajador,
+  type Trabajos,
+  VISIBILIDAD_EN_SEGUNDOS,
+} from "../../src/trabajos.ts";
 import {
   avisoVisible,
   type Negocio,
@@ -396,6 +405,175 @@ describe("RNF-PRO-05: pg-boss de punta a punta, sin tocar el esquema", () => {
     const j = await terminado("anonimizar_vencidos", clave);
     expect(j.state).toBe("completed");
     expect(JSON.stringify(j.output)).toMatch(/1 postulaciones/);
+    expect((await situacion(id))?.situacion).toBe("olvidada");
+  });
+});
+
+describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
+  let trabajador: Trabajador;
+  const consulta = consultaFalsaDelRuc();
+  let fallas = 0;
+  let demora = 0;
+
+  /** Cuántos objetos hay en los esquemas de la cola: el trabajador no crea ni quita ninguno. */
+  const objetosDeLaCola = async () =>
+    (
+      await t.dueno<{ n: number }>(
+        "select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('pgmq', 'cola')",
+      )
+    )[0]?.n;
+
+  /** Los mensajes de la cola con esa clave, esperando o corriendo. */
+  const conClave = async (clave: string) =>
+    (
+      await t.dueno<{ n: number }>(
+        "select count(*)::int as n from pgmq.q_trabajos where message ->> 'clave' = $1",
+        [clave],
+      )
+    )[0]?.n;
+
+  let antes: number | undefined;
+  beforeAll(async () => {
+    antes = await objetosDeLaCola();
+    trabajador = await iniciarTrabajador({
+      url,
+      consultas: {
+        PE: {
+          async consultar(ruc) {
+            if (demora) await new Promise((r) => setTimeout(r, demora));
+            // Una respuesta que la base rechaza hace fallar el trabajo: el trabajador lo reintenta.
+            if (fallas > 0) {
+              fallas -= 1;
+              return { situacion: "rara" as never, personaNatural: false };
+            }
+            return consulta.consultar(ruc);
+          },
+        },
+      },
+      esperaEntreReintentos: 0,
+    });
+  });
+  afterAll(async () => {
+    await trabajador?.cerrar();
+  });
+
+  it("RNF-PRO-05: arranca y corre sin DDL, y dice qué trabajos llevan hora", async () => {
+    await trabajador.correr();
+    expect(await objetosDeLaCola()).toBe(antes);
+    expect(trabajador.programados()).toEqual([
+      { nombre: "anonimizar_vencidos", cada: "30 * * * *" },
+      { nombre: "planear_revision_de_ruc", cada: "0 * * * *" },
+    ]);
+  });
+
+  it("RF-TAL-20: anonimizar_vencidos corre uno a la vez con su clave, y la cola no lo da por perdido antes de su peor corrida", async () => {
+    for (const d of trabajador.definiciones)
+      expect(d.segundosMaximos ?? 0, d.nombre).toBeLessThan(VISIBILIDAD_EN_SEGUNDOS);
+    await trabajador.cola.encolar("anonimizar_vencidos", {}, { unoPorClave: CLAVE_DE_ANONIMIZAR });
+    // Lo toma otro trabajador: mientras corre, no se encola otro con la misma clave.
+    const [tomado] = await sql.begin(async (tx) => {
+      await tx.unsafe("set local role coddvisor_trabajos");
+      return tx.unsafe<{ id: string }[]>(
+        `select id::text as id from cola.tomar(1, ${VISIBILIDAD_EN_SEGUNDOS})`,
+      );
+    });
+    expect(tomado).toBeDefined();
+    await trabajador.cola.encolar("anonimizar_vencidos", {}, { unoPorClave: CLAVE_DE_ANONIMIZAR });
+    expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(1);
+    await sql.begin(async (tx) => {
+      await tx.unsafe("set local role coddvisor_trabajos");
+      await tx.unsafe("select cola.terminar($1::bigint)", [tomado?.id]);
+    });
+    expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(0);
+  });
+
+  it("RF-TAL-04: revisar_ruc encolado corre y pausa los avisos de un RUC que dejó de estar activo", async () => {
+    const g = await negocio(t);
+    const aviso = await avisoVisible(t, g);
+    consulta.poner(g.ruc ?? "", "no_habido");
+    try {
+      await trabajador.cola.encolar(
+        "revisar_ruc",
+        { negocio: g.negocioId },
+        { unoPorClave: g.negocioId },
+      );
+      const r = await trabajador.correr();
+      expect(r).toMatchObject({ terminados: 1, reintentados: 0, abandonados: 0 });
+      expect(await conClave(g.negocioId)).toBe(0);
+      const [a] = await t.dueno<{ s: string }>(
+        "select situacion as s from empleo.aviso_publicado where id = $1",
+        [aviso],
+      );
+      expect(a?.s).toBe("pausado");
+    } finally {
+      consulta.poner(g.ruc ?? "", "activo_y_habido");
+    }
+  });
+
+  it("RF-TAL-04: si falla, la cola lo reintenta con el mismo id y anota una sola vez", async () => {
+    const g = await negocio(t);
+    fallas = 2;
+    await trabajador.cola.encolar(
+      "revisar_ruc",
+      { negocio: g.negocioId },
+      { unoPorClave: g.negocioId },
+    );
+    const r = await trabajador.correr();
+    expect(r).toMatchObject({ terminados: 1, reintentados: 2, abandonados: 0 });
+    const [n] = await t.dueno<{ n: number }>(
+      "select count(*)::int as n from control.verificacion_negocio where negocio_id = $1 and trabajo_id is not null",
+      [g.negocioId],
+    );
+    expect(n?.n).toBe(1);
+  });
+
+  it("RF-TAL-04: si falla las 3 veces, se abandona y su clave queda libre", async () => {
+    const g = await negocio(t);
+    fallas = 3;
+    try {
+      await trabajador.cola.encolar(
+        "revisar_ruc",
+        { negocio: g.negocioId },
+        { unoPorClave: g.negocioId },
+      );
+      const r = await trabajador.correr();
+      expect(r).toMatchObject({ terminados: 0, reintentados: 2, abandonados: 1 });
+      expect(await conClave(g.negocioId)).toBe(0);
+    } finally {
+      fallas = 0;
+    }
+  });
+
+  it("RF-TAL-04: con uno esperando o corriendo, el mismo negocio no se encola dos veces", async () => {
+    const g = await negocio(t);
+    const encolar = () =>
+      trabajador.cola.encolar(
+        "revisar_ruc",
+        { negocio: g.negocioId },
+        { unoPorClave: g.negocioId },
+      );
+    demora = 1500;
+    try {
+      await Promise.all([1, 2, 3].map(encolar));
+      expect(await conClave(g.negocioId)).toBe(1);
+      const corrida = trabajador.correr();
+      await new Promise((r) => setTimeout(r, 700));
+      await encolar();
+      expect(await conClave(g.negocioId)).toBe(1);
+      expect(await corrida).toMatchObject({ terminados: 1 });
+      expect(await conClave(g.negocioId)).toBe(0);
+    } finally {
+      demora = 0;
+    }
+  });
+
+  it("RF-TAL-20: anonimizar_vencidos encolado corre como coddvisor_trabajos y vacía lo vencido", async () => {
+    const g = await negocio(t);
+    const { id } = await conPostulacionVencida(g);
+    await trabajador.cola.encolar("anonimizar_vencidos", {}, { unoPorClave: CLAVE_DE_ANONIMIZAR });
+    const r = await trabajador.correr();
+    expect(r.terminados).toBeGreaterThanOrEqual(1);
+    expect(r.abandonados).toBe(0);
     expect((await situacion(id))?.situacion).toBe("olvidada");
   });
 });

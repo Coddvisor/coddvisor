@@ -61,9 +61,9 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
   `guardias-de-proveedor.test.ts` pasan. (hecha por FE, 2026-12-14)
 - [x] T12 La migración del esquema `cola` y sus permisos. Necesita: T10,
   T11. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T10 pasa. (hecha por FE, 2026-12-14)
-- [ ] T13 La prueba que falla: cada caso de hoy de pg-boss, sobre la cola, en
+- [x] T13 La prueba que falla: cada caso de hoy de pg-boss, sobre la cola, en
   `carreras/trabajos-a-la-vez.test.ts`. Necesita: T12. Cumple: RF-TAL-04,
-  RF-TAL-20. Hecho cuando: cada caso viejo tiene su par y falla.
+  RF-TAL-20. Hecho cuando: cada caso viejo tiene su par y falla. (hecha por FE, 2026-12-14)
 - [ ] T14 El trabajador `src/trabajos.ts` sobre `cola.*`: el tiempo de la
   corrida, la visibilidad, los reintentos y lo encolado al terminar.
   Necesita: T13. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T13 y
