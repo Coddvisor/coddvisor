@@ -27,7 +27,7 @@ function visitas(page: Page): Request[] {
 
 test("RF-TAL-24: la visita sale sin la cookie de la sesión", async ({ page }) => {
   await comoPersona(page);
-  await entrarComo(page, perfilDe(PERSONAS.paginas));
+  await entrarComo(page, perfilDe(PERSONAS.visitaConSesion));
   const vistas = visitas(page);
   await page.goto(`/trabajos/${AVISO}?de=cartel`);
   await expect.poll(() => vistas.length).toBeGreaterThan(0);
@@ -54,7 +54,7 @@ test("RF-TAL-24: el panel del equipo no se cuenta aunque su dirección venga con
   page,
 }) => {
   await comoPersona(page);
-  const perfil = perfilDe(PERSONAS.soporte);
+  const perfil = perfilDe(PERSONAS.equipoContador);
   await entrarComo(page, perfil);
   await fetch(`${ORIGEN}/__prueba/equipo`, {
     method: "POST",
