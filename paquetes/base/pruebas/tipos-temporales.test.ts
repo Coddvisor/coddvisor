@@ -23,6 +23,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, listarMigraciones, revisarCatalogo } from "../publico.ts";
+import { ESQUEMAS_DE_PROVEEDOR } from "../verificador.ts";
 import {
   baseMigrada,
   baseVacia,
@@ -130,10 +131,14 @@ describe("RNF-SEG-01: un tipo de pg_temp no reemplaza al de una puerta", () => {
     const r = await db.query<{ donde: string }>(
       `select n.nspname || '.' || p.proname as donde
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname not in ('pg_catalog', 'information_schema', 'extensions', 'trabajos')
+        where n.nspname not in ('pg_catalog', 'information_schema', 'extensions')
+          and n.nspname <> all ($1::text[])
           and n.nspname not like 'pg\\_%'
           and not ('search_path=pg_catalog, pg_temp' = any (coalesce(p.proconfig, '{}')))
         order by 1`,
+      // Lo de un proveedor (pg-boss, pgmq) no es nuestro: el verificador le
+      // exige search_path solo a sus funciones security definer.
+      [ESQUEMAS_DE_PROVEEDOR],
     );
     assert.deepEqual(r.rows, []);
   });

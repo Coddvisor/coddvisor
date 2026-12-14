@@ -21,8 +21,8 @@ afterAll(async () => {
 const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
 
 describe("BD-01 y BD-05: los esquemas de proveedor", () => {
-  it("BD-01: trabajos es el único esquema de proveedor y vive en la base migrada sin faltas", async () => {
-    assert.deepStrictEqual(ESQUEMAS_DE_PROVEEDOR, ["trabajos"]);
+  it("BD-01: trabajos y pgmq son los esquemas de proveedor (pgmq reemplaza a trabajos en R9) y viven en la base migrada sin faltas", async () => {
+    assert.deepStrictEqual(ESQUEMAS_DE_PROVEEDOR, ["trabajos", "pgmq"]);
     const r = await db.query<{ n: number }>(
       "select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'trabajos' and c.relkind in ('r', 'p')",
     );
