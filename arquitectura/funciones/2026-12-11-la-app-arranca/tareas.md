@@ -49,8 +49,8 @@ ola.
   Hecho cuando: la prueba de la forma del formato del Perú pasa, y VF-05 sigue frenando un símbolo escrito en código. (hecha por FA, 2026-12-14)
 - [x] T17 La herramienta junta el formato de cada país en el archivo generado de `textos`, sin nombrar ningún país. Su prueba vive en la raíz. Necesita: T16. Cumple: FR-01, PL-04.
   Hecho cuando: la prueba «lo generado es igual a su fuente, y Chile no está en el producto» pasa, y corre cuando solo cambia un país. (hecha por FA, 2026-12-14)
-- [ ] T18 Ordenar: el catálogo de `textos` se arma por espacios con una función pura, sin cambiar lo que hace. Va en su propio commit. Cumple: EX-19.
-  Hecho cuando: todas las pruebas de `textos`, del servidor y de Talento pasan sin cambiarlas.
+- [x] T18 Ordenar: el catálogo de `textos` se arma por espacios con una función pura, sin cambiar lo que hace. Va en su propio commit. Cumple: EX-19.
+  Hecho cuando: todas las pruebas de `textos`, del servidor y de Talento pasan sin cambiarlas. (hecha por FA, 2026-12-14)
 - [ ] T19 El formateador de `textos` escribe el importe, el número y la raya con el formato del país y la moneda, y Chile vive solo en la entrada de pruebas. Necesita: T15, T17. Cumple: EX-19, PL-04.
   Hecho cuando: la prueba de formatos pasa para el Perú («S/ 1,234.50», «S/ 1,234,567.89», «—», -S/ 1.01, y S/ 0.00 para -S/ 0.0049) y para Chile («$1.234.567», un importe en dólares con coma decimal, y un negativo).
 - [ ] T20 Mil importes al azar, comparados letra por letra con lo que la web muestra hoy, para el Perú y para Chile, sin los negativos que redondean a cero. Necesita: T19. Cumple: EX-19.
