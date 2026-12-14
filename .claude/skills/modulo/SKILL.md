@@ -64,7 +64,8 @@ En `registro.ts`, y nada de esto vive regado:
 - **Una llamada:** por la puerta pública, dentro de la misma transacción si
   hace falta.
 - **Un aviso:** el módulo anota el evento en su bandeja de salida en la misma
-  transacción de la operación. pg-boss lo entrega después. Quien lo recibe
+  transacción de la operación. La cola de la base (`cola.*`, encima de
+  pgmq) lo entrega después. Quien lo recibe
   puede recibirlo dos veces: aplicarlo debe dar lo mismo.
 - **La contabilidad** no llama a nadie: recibe el hecho y decide el asiento con
   reglas que son datos.
