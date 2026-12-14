@@ -133,10 +133,10 @@ Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
 - [x] T22 `aplicaciones/talento/src/contador.ts`, que manda la visita después
   de pintar, y su llamada en `rutas/raiz.tsx`. Necesita: T21. Cumple:
   RF-TAL-24. Hecho cuando: las pruebas de T21 pasan. (hecha por FE, 2026-12-14)
-- [ ] T23 `GraficoDeBarras`, con su texto para quien no ve, y
+- [x] T23 `GraficoDeBarras`, con su texto para quien no ve, y
   `ListaConBarras`, en `paquetes/ui-web/src/`, con sus historias en claro y
   en oscuro (skill `sistema-de-diseno`). Necesita: T20. Cumple: RF-TAL-24.
-  Hecho cuando: sus historias y su revisión de accesibilidad pasan.
+  Hecho cuando: sus historias y su revisión de accesibilidad pasan. (hecha por FE, 2026-12-14)
 - [ ] T24 Los textos del panel en `paquetes/textos/catalogo/es-PE/talento.json`
   (skill `textos`). Necesita: T20. Cumple: RF-TAL-24, RF-TAL-25. Hecho
   cuando: la prueba de palabras de Talento pasa con ellos.

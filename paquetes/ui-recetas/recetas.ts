@@ -526,3 +526,32 @@ export const copiarEnlace = tv({
     noSePudo: "text-small text-foreground",
   },
 });
+
+/**
+ * Un gráfico de barras (RF-TAL-24): las cifras de un período, una barra por
+ * hora o por día. La barra destacada (hoy) va en el color de hoy. El dibujo es
+ * una imagen con su nombre, y su texto, barra por barra, lo lee quien no ve.
+ */
+export const graficoDeBarras = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    dibujo: "block w-full h-auto",
+    barra: "fill-chart data-[destacada=true]:fill-chart-today",
+    texto: "sr-only",
+  },
+});
+
+/**
+ * Una lista con barras (RF-TAL-24): lo más visto, de dónde llegan, desde qué
+ * equipo. Cada fila dice su texto y su cifra; detrás, una barra de adorno que
+ * mide lo suyo frente a la más grande.
+ */
+export const listaConBarras = tv({
+  slots: {
+    raiz: "flex flex-col gap-2 m-0 p-0 list-none",
+    fila: "relative flex items-center justify-between gap-3 overflow-hidden rounded-control px-3 py-2",
+    barra: "absolute inset-y-0 left-0 bg-secondary",
+    texto: "relative text-body text-foreground wrap-anywhere",
+    cifra: "relative shrink-0 text-body font-medium tabular-nums text-foreground",
+  },
+});
