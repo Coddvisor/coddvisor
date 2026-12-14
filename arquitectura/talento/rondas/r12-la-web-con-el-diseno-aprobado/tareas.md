@@ -124,13 +124,13 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 
 ## Solicitud 3: el marco
 
-- [ ] T22 Las pruebas del marco, como falla esperada. En
+- [x] T22 Las pruebas del marco, como falla esperada. En
   `componentes.test.tsx`: el nombre completo y la línea privada en la
   cabecera, el libro en el pie y la firma «Coddvisor Talento». En
   `marco.e2e.ts`, a 375 y a 1280 px, con visita, persona, dueña, encargada y
   equipo: una sola pestaña marcada y del lado correcto, la cuenta con los dos
   lados, y «Publicar» secundario. Cumple: RF-TAL-19, EX-10, EX-26. Hecho
-  cuando: fallan porque el marco no tiene menú.
+  cuando: fallan porque el marco no tiene menú. (hecha por FE, 2026-12-14)
 - [ ] T23 `Iniciales`, con su historia. Cumple: EX-08, EX-18. Hecho cuando:
   su historia y su prueba de componentes pasan, con un nombre de una letra y
   uno sin nombre.

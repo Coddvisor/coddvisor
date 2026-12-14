@@ -27,6 +27,7 @@ import {
   Marco,
   PanelLateral,
   Pastilla,
+  type PropsDelMarco,
   Selector,
   Tarjeta,
   Titulo,
@@ -50,6 +51,68 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<header[^>]*>.*Coddvisor Talento.*Servicio privado de Coddvisor/s);
     assert.match(h, /<main[^>]*id="contenido"[^>]*>.*<h1[^>]*>Inicio<\/h1>/s);
     assert.match(h, /<footer[^>]*>.*href="https:\/\/libro.example\/"[^>]*>Libro de reclamaciones/s);
+  });
+
+  // El marco nuevo (R12, T22): nacen como falla esperada; T27 les quita la marca. Llevan las propiedades
+  // de la firma (producto y logotipo), que el marco de hoy todavía no tiene.
+  const marcoNuevo = (hijos: React.ReactNode) =>
+    html(
+      <Marco
+        {...({
+          nombre: "Coddvisor Talento",
+          producto: "Talento",
+          logotipo: "/logotipo.svg",
+          logo: "/gato.svg",
+          lineaPrivada: "Servicio privado de Coddvisor. No es del Estado.",
+          textoSaltar: "Ir al contenido",
+          hrefInicio: "/",
+          enlacesDelPie: [{ texto: "Libro de reclamaciones", href: "https://libro.example/" }],
+        } as Omit<PropsDelMarco, "children">)}
+      >
+        {hijos}
+      </Marco>,
+    );
+
+  it.fails("RF-TAL-19: la cabecera es un bloque oscuro que abre con la línea privada en su fila, antes de la firma", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    assert.match(cabecera, /^<header[^>]*data-tema="oscuro"/);
+    const linea = cabecera.indexOf("Servicio privado de Coddvisor");
+    const firma = cabecera.search(/<a[^>]*href="\/"/);
+    assert.isAbove(linea, -1);
+    assert.isAbove(firma, linea, "la línea privada va antes de la firma");
+  });
+
+  it.fails("RF-TAL-19: la firma dice «Coddvisor Talento» completo: en el celular en texto junto al gato, y en la computadora el logotipo y el producto", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    const firma = /<a[^>]*href="\/"[^>]*>.*?<\/a>/s.exec(h)?.[0] ?? "";
+    assert.match(firma, /aria-label="Coddvisor Talento"/);
+    assert.match(firma, />Coddvisor Talento</);
+    assert.match(firma, />Talento</);
+    // Los dos logos son decorativos: el nombre ya lo dice.
+    assert.match(
+      firma,
+      /<img[^>]*src="\/logotipo.svg"[^>]*alt=""|<img[^>]*alt=""[^>]*src="\/logotipo.svg"/,
+    );
+    assert.match(
+      firma,
+      /<img[^>]*src="\/gato.svg"[^>]*alt=""|<img[^>]*alt=""[^>]*src="\/gato.svg"/,
+    );
+  });
+
+  it.fails("RF-TAL-19: el libro de reclamaciones va en el pie, también oscuro", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    assert.match(
+      h,
+      /<footer[^>]*data-tema="oscuro"[^>]*>.*href="https:\/\/libro.example\/"[^>]*>.*Libro de reclamaciones/s,
+    );
+  });
+
+  it.fails("EX-17: bajo la cabecera va la franja, con sus siete papeles de color en orden", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    const papeles = [...cabecera.matchAll(/bg-brand-stripe-(\d)/g)].map((m) => m[1]);
+    assert.deepEqual(papeles, ["1", "2", "3", "4", "5", "6", "7"]);
   });
 
   it("RF-TAL-19: el campo asocia su etiqueta, su ayuda y su error, y marca lo inválido", () => {
