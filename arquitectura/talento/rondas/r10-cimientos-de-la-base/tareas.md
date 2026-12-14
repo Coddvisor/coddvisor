@@ -106,23 +106,23 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 5: lo vencido no pesa (migración 4)
 
-- [ ] T20 La lista pública se acota por los días más largos, con
+- [x] T20 La lista pública se acota por los días más largos, con
   `empleo.dias_de_publicacion_mas_largos()` y la consulta exportada.
   Pruebas primero: las dos de RF-TAL-07. Necesita: T3. Cumple: RF-TAL-07.
-  Hecho cuando: pasan.
-- [ ] T21 `vaciado_en`: los dos índices del vaciado pasan a parciales
+  Hecho cuando: pasan. (hecha por FE, 2026-12-13)
+- [x] T21 `vaciado_en`: los dos índices del vaciado pasan a parciales
   (`-- contraer:` y su creación), y se reemplazan la fase 1 y el upsert de
   `publicar_aviso` (`-- reemplaza:`). Pruebas primero: las tres de
   RF-TAL-20. Necesita: T20. Cumple: RF-TAL-20. Hecho cuando: pasan, también
-  la de carreras.
+  la de carreras. (hecha por FE, 2026-12-14)
 
 ## Solicitud 6: nombres, palabras, el día y el olvido (migración 5)
 
 - [ ] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
   el instante que abre o cierra un periodo. Necesita: T19. Cumple: BD-08.
-  Hecho cuando: la prueba pasa y la base lista exactamente las 31 columnas
-  (las 18 de la decisión 11 y las 13 de su cambio del 12-dic-2026).
-- [ ] T23 Los 31 nombres cambian (`-- contraer:`), y cada función que los usa
+  Hecho cuando: la prueba pasa y la base lista exactamente las 32 columnas
+  (las 18 de la decisión 11 y las 14 de sus cambios del 12 y el 14-dic-2026).
+- [ ] T23 Los 32 nombres cambian (`-- contraer:`), y cada función que los usa
   se reemplaza en la misma migración; cambian también el código y las
   pruebas que los nombran (ordenar). Necesita: T22. Cumple: BD-08. Hecho
   cuando: el revisor no da faltas y la suite pasa.
