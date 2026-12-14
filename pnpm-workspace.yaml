@@ -52,7 +52,7 @@ catalog:
   "@tailwindcss/vite": 4.3.5
   tailwind-variants: 4.1.0
   storybook: 10.6.9
-  "@storybook/react-vite": 10.6.9
+  "@storybook/react-vite": 11.0.2
   # La prueba de punta a punta en un navegador de verdad, con axe.
   "@playwright/test": 1.65.1
   "@axe-core/playwright": 4.14.1
