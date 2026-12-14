@@ -239,7 +239,11 @@ const PERMISOS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 // permiso (el correo de una invitación, el resumen de su token, la huella de
 // lo pedido). Para agregar una se cambia la lista con su porqué en
 // 02-base-de-datos.md («Lo que sale solo por una puerta»).
-const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identidad.operacion"];
+const CUSTODIA_SIN_LECTURA: readonly string[] = [
+  "identidad.invitacion",
+  "identidad.operacion",
+  "terceros.tercero",
+];
 // BD-16: la lista cerrada del plano de control. Una tabla de clase control que
 // no figura aquí es una falta; para agregar una se cambia la lista con su
 // porqué en 02-base-de-datos.md, y lo aprueba un administrador.

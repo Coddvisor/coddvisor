@@ -43,7 +43,11 @@ Olvidar a una persona es vaciar su nombre y dejar la fila `eliminado` (regla
 | `terceros.nombres(ids)` | El nombre de cada id, solo del negocio abierto. Uno olvidado no da nombre | Solo el rol de puertas de `tesoreria` |
 
 Corren a nombre de `coddvisor_puertas_terceros`. La aplicación no las
-ejecuta: pasa por las puertas de la tesorería, que revisan el permiso.
+ejecuta: pasa por las puertas de la tesorería, que revisan el permiso. Tampoco
+lee la tabla, ni el rol de los libros: los nombres salen solo por las puertas
+(`CUSTODIA_SIN_LECTURA`, 02). El nombre se limpia con rangos escritos, sin
+depender del idioma de la base: todo espacio cuenta como uno y lo que no se ve
+se quita. Lo olvidado queda `eliminado` y ya no cambia.
 
 ## Lo que registra
 

@@ -14,22 +14,22 @@ la prueba que falla.
   Hecho cuando: `fronteras-de-modulos.test.ts` frena un permiso o una clave foránea que 05 no deja, con un caso que lo demuestra. (hecha por FE, 2026-12-12)
 - [x] T3 Las pruebas del libro contable, que fallan: «un asiento descuadrado no se confirma», «una línea no se edita ni se borra», «un hecho, un asiento», «un solo reverso» y «la aplicación no ejecuta contabilizar». Cumple: RF-CON-01, RNF-INT-01.
   Hecho cuando: las cinco fallan por lo que falta, no por un error de la prueba. (hecha por FE, 2026-12-12)
-- [ ] T4 La migración de la contabilidad básica: los dos libros, los tres catálogos por país con vigencia, el disparador que exige el cuadre y el reemplazo de `nucleo.rol_de_puertas`. Necesita: T3. Cumple: RF-CON-01, RNF-INT-03.
-  Hecho cuando: T3 pasa, el verificador no tiene faltas, y el candado y la foto están rehechos.
-- [ ] T5 Las puertas `contabilizar` y `revertir`. Necesita: T4. Cumple: RF-CON-01, RNF-DIS-02.
-  Hecho cuando: pasan «S/ 6.00 en efectivo deja dos líneas que cuadran», «el inverso queda enlazado», «una regla nueva con fecha no cambia lo anterior» y «sin regla del país no queda nada».
+- [x] T4 La migración de la contabilidad básica: los dos libros, los tres catálogos por país con vigencia, el disparador que exige el cuadre y el reemplazo de `nucleo.rol_de_puertas`. Necesita: T3. Cumple: RF-CON-01, RNF-INT-03.
+  Hecho cuando: T3 pasa, el verificador no tiene faltas, y el candado y la foto están rehechos. (hecha por FE, 2026-12-12)
+- [x] T5 Las puertas `contabilizar` y `revertir`. Necesita: T4. Cumple: RF-CON-01, RNF-DIS-02.
+  Hecho cuando: pasan «S/ 6.00 en efectivo deja dos líneas que cuadran», «el inverso queda enlazado», «una regla nueva con fecha no cambia lo anterior» y «sin regla del país no queda nada». (hecha por FE, 2026-12-12)
 - [ ] T6 Las semillas del Perú: las cuentas mínimas, la regla de asiento de un pago y de su anulación, la moneda de curso legal y el primer día de la semana. Necesita: T4. Cumple: RNF-CFG-01, RNF-INT-03.
   Hecho cuando: sembrar dos veces no cambia nada, cada clave de la regla tiene su cuenta, y está la constancia del contador asesor.
-- [ ] T7 `terceros` mínimo: las pruebas, la migración y sus puertas (anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id). Cumple: RNF-PRI-01.
-  Hecho cuando: pasan «el nombre es `[personal]` con estadísticas 0», «el mismo nombre con otras tildes o mayúsculas da el mismo proveedor» y «hasta 10 sugerencias, solo del negocio».
-- [ ] T8 Leer el monto escrito, con los separadores del idioma. Cumple: EX-13, RNF-INT-03.
-  Hecho cuando: se aceptan «35», «35.50», «S/ 35.50», «35,50» y «1,234.50», y se rechazan «35.505», «0» y «abc».
-- [ ] T9 Los contratos de Gastos y compras, con el importe como texto. Cumple: RF-CAJ-08, RF-CAJ-10, RNF-INT-03.
-  Hecho cuando: Zod rechaza un pago sin monto, sin categoría, con el importe como número o sin op_id.
-- [ ] T10 Las reglas puras del formulario y del período: los errores en su orden y con sus textos, la categoría que se quita al cambiar de pestaña, «Otros» con lo especificado, el medio de fábrica y los cinco períodos. Cumple: RF-CAJ-08, EX-13.
-  Hecho cuando: pasan «un error a la vez, en orden», «la fecha de pago no puede ser posterior a hoy», «cambiar de pestaña quita la categoría del otro tipo y conserva el monto», «el medio de fábrica cae en la caja» y los cinco períodos, con el primer día de la semana como dato.
-- [ ] T11 Las pruebas del esquema de tesorería, que fallan: «un pago no se edita ni se borra», «una anulación por pago», «S/ 35.555 se rechaza», «ningún libro con `[personal]`» y «otro negocio no lo ve». Necesita: T4, T7. Cumple: RF-CAJ-08, RNF-PRI-01, RNF-INT-03.
-  Hecho cuando: las cinco fallan por lo que falta.
+- [x] T7 `terceros` mínimo: las pruebas, la migración y sus puertas (anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id). Cumple: RNF-PRI-01.
+  Hecho cuando: pasan «el nombre es `[personal]` con estadísticas 0», «el mismo nombre con otras tildes o mayúsculas da el mismo proveedor» y «hasta 10 sugerencias, solo del negocio». (hecha por FE, 2026-12-12)
+- [x] T8 Leer el monto escrito, con los separadores del idioma. Cumple: EX-13, RNF-INT-03.
+  Hecho cuando: se aceptan «35», «35.50», «S/ 35.50», «35,50» y «1,234.50», y se rechazan «35.505», «0» y «abc». (hecha por FE, 2026-12-12)
+- [x] T9 Los contratos de Gastos y compras, con el importe como texto. Cumple: RF-CAJ-08, RF-CAJ-10, RNF-INT-03.
+  Hecho cuando: Zod rechaza un pago sin monto, sin categoría, con el importe como número o sin op_id. (hecha por FE, 2026-12-12)
+- [x] T10 Las reglas puras del formulario y del período: los errores en su orden y con sus textos, la categoría que se quita al cambiar de pestaña, «Otros» con lo especificado, el medio de fábrica y los cinco períodos. Cumple: RF-CAJ-08, EX-13.
+  Hecho cuando: pasan «un error a la vez, en orden», «la fecha de pago no puede ser posterior a hoy», «cambiar de pestaña quita la categoría del otro tipo y conserva el monto», «el medio de fábrica cae en la caja» y los cinco períodos, con el primer día de la semana como dato. (hecha por FE, 2026-12-12)
+- [x] T11 Las pruebas del esquema de tesorería, que fallan: «un pago no se edita ni se borra», «una anulación por pago», «S/ 35.555 se rechaza», «ningún libro con `[personal]`» y «otro negocio no lo ve». Necesita: T4, T7. Cumple: RF-CAJ-08, RNF-PRI-01, RNF-INT-03.
+  Hecho cuando: las cinco fallan por lo que falta. (hecha por FE, 2026-12-12)
 - [ ] T12 La migración de los pagos: `operacion`, `nota`, las categorías, el libro `pago`, el libro `anulacion_de_pago`, y sus índices; los seis permisos van como filas en una migración de identidad. Necesita: T11. Cumple: RF-CAJ-08, RF-CAJ-10, RF-NEG-05.
   Hecho cuando: T11 pasa, los seis permisos son filas, y el candado y la foto están rehechos.
 - [ ] T13 Las categorías como datos. Necesita: T6, T12. Cumple: RNF-CFG-01, RF-CAJ-08.

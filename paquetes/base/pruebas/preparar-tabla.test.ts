@@ -30,7 +30,7 @@ const registradas = async () =>
   ).rows.map((f) => f.t);
 
 describe("HAB-05 (BD-01): el registro de tablas", () => {
-  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R6 de Talento) y las de tesorería, ni una más", async () => {
+  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R6 de Talento) las de tesorería, contabilidad y terceros, ni una más", async () => {
     assert.deepStrictEqual(await registradas(), [
       "configuracion.derecho",
       "configuracion.modulo",
@@ -38,6 +38,11 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "configuracion.modulo_del_negocio",
       "configuracion.plan",
       "configuracion.plan_del_negocio",
+      "contabilidad.asiento",
+      "contabilidad.cuenta",
+      "contabilidad.cuenta_por_clave",
+      "contabilidad.linea_de_asiento",
+      "contabilidad.regla_de_asiento",
       "control.alta_de_negocio",
       "control.alta_permitida",
       "control.anotacion_del_equipo",
@@ -117,6 +122,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "nucleo.parametro_legal",
       "nucleo.tabla_registrada",
       "nucleo.tenant",
+      "terceros.tercero",
       "tesoreria.cambio_de_medios",
       "tesoreria.medio_de_cobro",
       "tesoreria.medio_de_fabrica",

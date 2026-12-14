@@ -3,4 +3,6 @@
 // «Ayer». Una pantalla o un error nunca escriben la frase: piden su clave.
 export type { ClavesDeFecha, Dia, Instante } from "./fechas.ts";
 export { conFecha, cualDia, diaEn, fechaCompleta, hora, hoyEn } from "./fechas.ts";
+export type { ErrorDeMonto, MonedaParaLeer, MontoLeido } from "./montos.ts";
+export { leerMonto } from "./montos.ts";
 export { existe, IDIOMA, texto, todas } from "./textos.ts";

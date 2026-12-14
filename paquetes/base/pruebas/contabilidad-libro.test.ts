@@ -13,6 +13,11 @@ beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
   a = await negocioNuevo(db);
+  // Una línea solo asienta una cuenta que rige en el país del negocio.
+  await db.exec(`
+    insert into contabilidad.cuenta (pais_codigo, codigo, vigente_desde, nombre, naturaleza, constancia) values
+      ('XA', 'GASTO', '2000-01-01', 'Gastos', 'deudora', 'prueba'),
+      ('XA', 'CAJA', '2000-01-01', 'Caja', 'deudora', 'prueba');`);
 });
 afterAll(async () => {
   await db.close();
@@ -55,15 +60,18 @@ async function asientoSuelto(
   return id;
 }
 
-/** Corre ahora las revisiones diferidas, como al confirmar, y devuelve su código o null. */
-const alConfirmar = () => codigoDeError(db, "set constraints all immediate");
+/**
+ * Corre ahora las revisiones diferidas, como al confirmar, y devuelve su código
+ * o null. Después las deja diferidas otra vez, como al empezar otra transacción.
+ */
+async function alConfirmar(): Promise<string | null> {
+  const codigo = await codigoDeError(db, "set constraints all immediate");
+  await db.exec("set constraints all deferred");
+  return codigo;
+}
 
 describe("RF-CON-01: el libro contable", () => {
-  // Pruebas primero (Gastos y compras, T3): fallan porque el esquema
-  // `contabilidad` todavía no existe. Marcadas «fails» para que main siga en
-  // verde; la migración de T4 y las puertas de T5 las hacen pasar, y entonces
-  // vitest avisa que pasaron y se les quita la marca.
-  it.fails("RF-CON-01: un asiento descuadrado no se confirma", () =>
+  it("RF-CON-01: un asiento descuadrado no se confirma", () =>
     enTransaccion(db, async () => {
       await asientoSuelto(CUADRA);
       assert.isNull(await alConfirmar(), "uno que cuadra se confirma");
@@ -74,7 +82,7 @@ describe("RF-CON-01: el libro contable", () => {
       assert.equal(await alConfirmar(), "CV150");
     }));
 
-  it.fails("RF-CON-01: una línea no se edita ni se borra", () =>
+  it("RF-CON-01: una línea no se edita ni se borra", () =>
     enTransaccion(db, async () => {
       const id = await asientoSuelto(CUADRA);
       assert.equal(
@@ -99,7 +107,7 @@ describe("RF-CON-01: el libro contable", () => {
       );
     }));
 
-  it.fails("RF-CON-01, RNF-INT-01: un hecho, un asiento", () =>
+  it("RF-CON-01, RNF-INT-01: un hecho, un asiento", () =>
     enTransaccion(db, async () => {
       const hecho = crypto.randomUUID();
       await asientoSuelto(CUADRA, { hecho });
@@ -113,7 +121,7 @@ describe("RF-CON-01: el libro contable", () => {
       }
     }));
 
-  it.fails("RF-CON-01: un asiento se revierte una sola vez", () =>
+  it("RF-CON-01: un asiento se revierte una sola vez", () =>
     enTransaccion(db, async () => {
       const primero = await asientoSuelto(CUADRA);
       const inverso: readonly Linea[] = [
@@ -131,7 +139,7 @@ describe("RF-CON-01: el libro contable", () => {
       }
     }));
 
-  it.fails("RF-CON-01: la aplicación no ejecuta contabilizar ni revertir, ni escribe los libros", async () => {
+  it("RF-CON-01: la aplicación no ejecuta contabilizar ni revertir, ni escribe los libros", async () => {
     const puertas = await db.query<{ nombre: string; app: boolean }>(
       `select p.proname as nombre, has_function_privilege('coddvisor_app', p.oid, 'execute') as app
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace

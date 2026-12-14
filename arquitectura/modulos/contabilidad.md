@@ -46,14 +46,17 @@ Ningún libro guarda un dato de una persona (RNF-PRI-01): el asiento nombra el
 hecho por su id, y lo personal vive en `terceros` y en la nota de la tesorería.
 
 Un disparador diferido revisa, al confirmar la transacción, que cada asiento
-cuadre. Así una línea suelta no puede quedar, aunque una puerta se equivoque.
+cuadre (CV150). Así una línea suelta no puede quedar, aunque una puerta se
+equivoque. Otro revisa que la cuenta de cada línea rija en el país del negocio
+el día del asiento (CV152): la clase libro deja anotar al rol de los libros, y
+así tampoco él asienta una cuenta inventada o dada de baja.
 
 ## La puerta
 
 | Puerta | Qué hace | Quién |
 |---|---|---|
-| `contabilidad.contabilizar(tipo, hecho_id, fecha, moneda, claves e importes)` | Busca la regla vigente del país del negocio a esa fecha, arma las líneas y guarda el asiento. Repetirla con el mismo hecho devuelve el mismo asiento. Sin regla del país, rechaza y no deja nada | Solo el rol de puertas de `tesoreria`. La aplicación no la ejecuta |
-| `contabilidad.revertir(asiento_id, fecha)` | Guarda el asiento inverso, enlazado al primero, con la fecha de la anulación. Repetirla devuelve el mismo reverso | Solo el rol de puertas de `tesoreria` |
+| `contabilidad.contabilizar(tipo, hecho_id, fecha, moneda, importe, partes, categoria_id)` | Busca la regla vigente del país del negocio a esa fecha, arma las líneas con la cuenta de cada clave (`partes`: `{"concepto": "gasto", "destino": "caja"}`) y guarda el asiento. Repetirla con el mismo hecho, la misma moneda y el mismo importe devuelve el mismo asiento; con otros, CV154. Sin regla del país, CV151; una clave sin una cuenta que rija, CV152; una moneda que no existe, CV155. Nada queda | Solo el rol de puertas de `tesoreria`. La aplicación no la ejecuta |
+| `contabilidad.revertir(asiento_id, tipo, hecho_id, fecha)` | Guarda el asiento inverso, enlazado al primero, con la fecha de la anulación (no antes que el asiento: CV156). Repetirla devuelve el mismo reverso. Un asiento de otro negocio o que no existe, CV153 | Solo el rol de puertas de `tesoreria` |
 
 Las dos corren dentro de la transacción de quien las llama, y a su nombre
 (`coddvisor_puertas_contabilidad`). `nucleo.rol_de_puertas` conoce este

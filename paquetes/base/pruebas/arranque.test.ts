@@ -44,6 +44,12 @@ describe("HAB-05: la base de las pruebas", () => {
         rolcanlogin: false,
       },
       {
+        rolname: "coddvisor_puertas_contabilidad",
+        rolsuper: false,
+        rolbypassrls: false,
+        rolcanlogin: false,
+      },
+      {
         rolname: "coddvisor_puertas_empleo",
         rolsuper: false,
         rolbypassrls: false,
@@ -57,6 +63,12 @@ describe("HAB-05: la base de las pruebas", () => {
       },
       {
         rolname: "coddvisor_puertas_nucleo",
+        rolsuper: false,
+        rolbypassrls: false,
+        rolcanlogin: false,
+      },
+      {
+        rolname: "coddvisor_puertas_terceros",
         rolsuper: false,
         rolbypassrls: false,
         rolcanlogin: false,
