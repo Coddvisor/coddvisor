@@ -13,7 +13,8 @@
 // - cola.abandonar(id) lo saca de la cola sin terminarlo.
 // - Un mensaje que ya se tomó 3 veces no se entrega una cuarta: se abandona.
 // - cola.hay_pendientes() dice si hay algo listo para tomar ahora.
-// - Solo coddvisor_trabajos llama a cola.*, y nadie lee pgmq por su cuenta.
+// - Solo coddvisor_trabajos llama a cola.*. Toca pgmq como hoy toca pg-boss
+//   (cambio del 14-dic-2026); la aplicación no llega a ninguno de los dos.
 //
 // Corre con PGlite. Cada prueba se deshace al terminar.
 import type { PGlite } from "@electric-sql/pglite";
@@ -253,15 +254,18 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
     });
   });
 
-  it("RF-TAL-04, RF-TAL-20: nadie lee ni escribe pgmq por su cuenta: solo por cola.*", async () => {
-    await comoTrabajos(async () => {
-      await encolar("revisar_ruc", { empresa: "e-1" });
+  // Cambio del 14-dic-2026 (T12): el rol de los trabajos toca pgmq, como hoy
+  // toca el esquema de pg-boss; las funciones cola.* corren con sus permisos.
+  // La aplicación sigue sin llegar a pgmq.
+  it("RF-TAL-04, RF-TAL-20: la aplicación no lee ni escribe pgmq", async () => {
+    await enTransaccion(db, async () => {
+      await comoRol(db, "coddvisor_app");
       for (const sql of [
         "select * from pgmq.q_trabajos",
         "select pgmq.send('trabajos', '{}'::jsonb)",
         "select * from pgmq.read('trabajos', 180, 1)",
       ]) {
-        assert.equal(await codigoDeError(db, sql), "42501", `coddvisor_trabajos pudo: ${sql}`);
+        assert.equal(await codigoDeError(db, sql), "42501", `coddvisor_app pudo: ${sql}`);
       }
     });
   });

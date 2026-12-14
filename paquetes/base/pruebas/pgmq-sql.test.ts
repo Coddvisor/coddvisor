@@ -78,8 +78,8 @@ describe("RNF-PRO-05: pgmq queda solo para su dueño", () => {
     );
   });
 
-  it("RNF-PRO-05: ni PUBLIC, ni la aplicación, ni el rol de los trabajos, ni pg_monitor tocan pgmq por su cuenta", async () => {
-    for (const rol of ["public", "coddvisor_app", "coddvisor_trabajos", "pg_monitor"]) {
+  it("RNF-PRO-05: ni PUBLIC, ni la aplicación, ni pg_monitor tocan pgmq", async () => {
+    for (const rol of ["public", "coddvisor_app", "pg_monitor"]) {
       const r = await db.query<{ esquema: boolean; tablas: number; funciones: number }>(
         `select
            has_schema_privilege($1, 'pgmq', 'usage') as esquema,
@@ -92,5 +92,20 @@ describe("RNF-PRO-05: pgmq queda solo para su dueño", () => {
       );
       assert.deepEqual(r.rows[0], { esquema: false, tablas: 0, funciones: 0 }, rol);
     }
+  });
+
+  // Cambio del 14-dic-2026 (T12): como con pg-boss, el rol de los trabajos usa
+  // su esquema de proveedor; las funciones cola.* corren con sus permisos.
+  it("RNF-PRO-05: el rol de los trabajos usa pgmq: su esquema, sus tablas y sus funciones", async () => {
+    const r = await db.query<{ esquema: boolean; sin_tabla: number; sin_funcion: number }>(
+      `select
+         has_schema_privilege('coddvisor_trabajos', 'pgmq', 'usage') as esquema,
+         (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+           where n.nspname = 'pgmq' and c.relkind in ('r', 'p')
+             and not has_table_privilege('coddvisor_trabajos', c.oid, 'select, insert, update, delete')) as sin_tabla,
+         (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'pgmq' and not has_function_privilege('coddvisor_trabajos', p.oid, 'execute')) as sin_funcion`,
+    );
+    assert.deepEqual(r.rows[0], { esquema: true, sin_tabla: 0, sin_funcion: 0 });
   });
 });
