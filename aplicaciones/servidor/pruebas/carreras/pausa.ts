@@ -48,11 +48,23 @@ async function esperarLaPausa(dueno: postgres.Sql, pid: number | null = null) {
 }
 
 /**
+ * Pone la pausa en una postulación: quien la vacíe (o la cambie) se detiene
+ * ahí, con la fila ya trabada. Devuelve cómo esperar a que llegue y cómo soltarlo.
+ */
+export function pausarAlVaciarLaPostulacion(dueno: postgres.Sql, postulacion: string) {
+  return pausarEn(dueno, "empleo.postulacion", "id", postulacion);
+}
+
+/**
  * Pone la pausa en el perfil de la cuenta: quien lo vacíe se detiene ahí.
  * Devuelve cómo esperar a que llegue y cómo soltarlo.
  */
-export async function pausarAlOlvidarElPerfil(dueno: postgres.Sql, cuenta: string) {
-  if (!/^[0-9a-f-]{36}$/.test(cuenta)) throw new Error(`Cuenta inválida: ${cuenta}`);
+export function pausarAlOlvidarElPerfil(dueno: postgres.Sql, cuenta: string) {
+  return pausarEn(dueno, "empleo.perfil_postulante", "cuenta_id", cuenta);
+}
+
+async function pausarEn(dueno: postgres.Sql, tabla: string, columna: string, valor: string) {
+  if (!/^[0-9a-f-]{36}$/.test(valor)) throw new Error(`Id inválido: ${valor}`);
   const nombre = `pausa_${crypto.randomUUID().replaceAll("-", "")}`;
   await dueno.unsafe(`
     create table if not exists public.pausa_de_prueba (nombre text primary key);
@@ -67,8 +79,8 @@ export async function pausarAlOlvidarElPerfil(dueno: postgres.Sql, cuenta: strin
     $f$;`);
   await dueno.unsafe("insert into public.pausa_de_prueba (nombre) values ($1)", [nombre]);
   await dueno.unsafe(
-    `create trigger ${nombre} before update on empleo.perfil_postulante for each row
-       when (old.cuenta_id = '${cuenta}'::uuid) execute function public.pausa_de_prueba('${nombre}')`,
+    `create trigger ${nombre} before update on ${tabla} for each row
+       when (old.${columna} = '${valor}'::uuid) execute function public.pausa_de_prueba('${nombre}')`,
   );
   return {
     llego: () => esperarLaPausa(dueno),

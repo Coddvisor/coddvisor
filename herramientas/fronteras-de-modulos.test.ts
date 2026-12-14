@@ -31,6 +31,8 @@ const FUERA_DE_LOS_MODULOS: Readonly<Record<string, string>> = {
   public: "el de PostgreSQL; no guarda nada de Coddvisor",
   extensions: "las extensiones, como en Supabase",
   trabajos: "la cola de trabajos del servidor, de ningún módulo",
+  pgmq: "la cola de trabajos en la base (pgmq), de ningún módulo; reemplaza a trabajos (R9 de Talento)",
+  cola: "las funciones de la cola de trabajos, encima de pgmq, de ningún módulo (R9 de Talento)",
 };
 
 /**

@@ -75,9 +75,9 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
    - toda relación con una persona tiene su índice, y la prueba de índices
      también revisa lo de las personas (BD-11);
    - la cuenta de quien reporta lleva la marca de dato personal (BD-13);
-   - los nombres que no dicen qué guardan se corrigen (BD-08), los 31 de los
-     dos productos (18 al especificar y 13 que llegaron después; cambio del
-     12-dic-2026): los sí o no con su prefijo, las fechas con `fecha_`, y
+   - los nombres que no dicen qué guardan se corrigen (BD-08), los 32 de los
+     dos productos (18 al especificar y 14 que llegaron después; cambios del
+     12 y del 14-dic-2026): los sí o no con su prefijo, las fechas con `fecha_`, y
      quién canceló una entrevista con un nombre que no se confunda con una
      cuenta. BD-08 acepta además `_desde` y `_hasta` en el instante que abre
      o cierra una vigencia. Hoy es cambiar un nombre; con datos, cada cambio
@@ -237,3 +237,7 @@ Ninguna: se aclararon el 9-dic-2026.
   suman a la misma migración, por la misma razón de la decisión 11 del plan:
   con datos, cada nombre cuesta después dos migraciones, y una lista de
   excepciones es lo que esa decisión descartó.
+- El 2026-12-14, otra vez en modo cambio, se suma la columna 32:
+  `control.direccion_verificada.verificada`, que llegó con la primera
+  entrevista por llamada después del cambio anterior. Por la misma razón; lo
+  confirma quien une la solicitud que lo trae.

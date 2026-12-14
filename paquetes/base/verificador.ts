@@ -22,6 +22,9 @@ export type Consultar = <T>(sql: string) => Promise<T[]>;
 export const ESQUEMAS_DE_PROVEEDOR: readonly string[] = [
   // pg-boss, la cola de los trabajos de fondo (20261211100000_trabajos.sql).
   "trabajos",
+  // pgmq, la cola de los trabajos en la base, que reemplaza a pg-boss
+  // (20261226090000_pgmq.sql; plan de R9 de Talento, decisión 4).
+  "pgmq",
 ];
 const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");
 
@@ -86,6 +89,63 @@ export const OBJETOS_DE_PROVEEDOR: Readonly<Record<string, ObjetosDeProveedor>> 
       "job_table_format(command text, table_name text)",
       "job_table_run(command text, tbl_name text, queue_name text)",
       "job_table_run_async(command_name text, version integer, command text, tbl_name text, queue_name text)",
+    ],
+    disparadores: [],
+  },
+  // paquetes/base/pruebas/pgmq-sql.test.ts fija el SQL de pgmq 1.5.1 por su
+  // huella. q_trabajos, su secuencia y a_trabajos los crea pgmq.create
+  // ('trabajos'), en la misma migración: la cola y su archivo.
+  pgmq: {
+    relaciones: [
+      "a_trabajos",
+      "message_record",
+      "meta",
+      "metrics_result",
+      "q_trabajos",
+      "q_trabajos_msg_id_seq",
+      "queue_record",
+    ],
+    funciones: [
+      "_belongs_to_pgmq(table_name text)",
+      "_ensure_pg_partman_installed()",
+      "_extension_exists(extension_name text)",
+      "_get_partition_col(partition_interval text)",
+      "_get_pg_partman_major_version()",
+      "_get_pg_partman_schema()",
+      "archive(queue_name text, msg_id bigint)",
+      "archive(queue_name text, msg_ids bigint[])",
+      "convert_archive_partitioned(table_name text, partition_interval text, retention_interval text, leading_partition integer)",
+      "create(queue_name text)",
+      "create_non_partitioned(queue_name text)",
+      "create_partitioned(queue_name text, partition_interval text, retention_interval text)",
+      "create_unlogged(queue_name text)",
+      "delete(queue_name text, msg_id bigint)",
+      "delete(queue_name text, msg_ids bigint[])",
+      "detach_archive(queue_name text)",
+      "drop_queue(queue_name text)",
+      "drop_queue(queue_name text, partitioned boolean)",
+      "format_table_name(queue_name text, prefix text)",
+      "list_queues()",
+      "metrics(queue_name text)",
+      "metrics_all()",
+      "pop(queue_name text)",
+      "purge_queue(queue_name text)",
+      "read(queue_name text, vt integer, qty integer, conditional jsonb)",
+      "read_with_poll(queue_name text, vt integer, qty integer, max_poll_seconds integer, poll_interval_ms integer, conditional jsonb)",
+      "send(queue_name text, msg jsonb)",
+      "send(queue_name text, msg jsonb, delay integer)",
+      "send(queue_name text, msg jsonb, delay timestamp with time zone)",
+      "send(queue_name text, msg jsonb, headers jsonb)",
+      "send(queue_name text, msg jsonb, headers jsonb, delay integer)",
+      "send(queue_name text, msg jsonb, headers jsonb, delay timestamp with time zone)",
+      "send_batch(queue_name text, msgs jsonb[])",
+      "send_batch(queue_name text, msgs jsonb[], delay integer)",
+      "send_batch(queue_name text, msgs jsonb[], delay timestamp with time zone)",
+      "send_batch(queue_name text, msgs jsonb[], headers jsonb[])",
+      "send_batch(queue_name text, msgs jsonb[], headers jsonb[], delay integer)",
+      "send_batch(queue_name text, msgs jsonb[], headers jsonb[], delay timestamp with time zone)",
+      "set_vt(queue_name text, msg_id bigint, vt integer)",
+      "validate_queue_name(queue_name text)",
     ],
     disparadores: [],
   },

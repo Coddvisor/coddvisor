@@ -116,7 +116,8 @@ create table empleo.aviso_publicado (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  vaciado_en timestamp with time zone  -- Cuándo el trabajo anonimizar_vencidos terminó de vaciar sus postulaciones (RF-TAL-20). Vacío mientras quede algo por vaciar; volver a publicar lo deja vacío otra vez.
 );
 -- regla aviso_publicado_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla aviso_publicado_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -125,10 +126,11 @@ create table empleo.aviso_publicado (
 -- regla aviso_publicado_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
 -- regla aviso_publicado_pkey: PRIMARY KEY (id)
 -- regla aviso_publicado_situacion_valida: CHECK ((situacion = ANY (ARRAY['visible'::text, 'pausado'::text, 'cerrado'::text])))
-CREATE INDEX aviso_publicado_cerrado ON empleo.aviso_publicado USING btree (actualizado_en) WHERE (situacion = 'cerrado'::text);
+CREATE INDEX aviso_publicado_cerrado ON empleo.aviso_publicado USING btree (actualizado_en) WHERE ((situacion = 'cerrado'::text) AND (vaciado_en IS NULL));
 CREATE INDEX aviso_publicado_lista ON empleo.aviso_publicado USING btree (publicado_en DESC, id DESC) WHERE ((situacion = 'visible'::text) AND (estado = 'activo'::text));
 CREATE INDEX aviso_publicado_oficio ON empleo.aviso_publicado USING btree (oficio_codigo);
 CREATE UNIQUE INDEX aviso_publicado_pkey ON empleo.aviso_publicado USING btree (id);
+CREATE INDEX aviso_publicado_por_vaciar ON empleo.aviso_publicado USING btree (vence_en) WHERE (vaciado_en IS NULL);
 CREATE INDEX aviso_publicado_vence ON empleo.aviso_publicado USING btree (vence_en);
 CREATE TRIGGER identidad BEFORE UPDATE OF id ON empleo.aviso_publicado FOR EACH ROW WHEN ((old.id IS DISTINCT FROM new.id)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
@@ -1764,6 +1766,30 @@ AS $function$
   $function$
 ;
 
+-- Los días de publicación más largos de cualquier plan: el mayor talento.dias_publicado de configuracion.derecho, en cualquier estado (CV041 si ningún plan lo tiene), para no sacar de la lista un aviso que se publicó con un plan que después cambió. Acota la lista pública (RF-TAL-07): nada a la vista se publicó hace más días. Bajar los días de un plan saca de la lista, antes de vencer, los avisos ya publicados con más días: se planea junto con lo que ya está a la vista.
+-- dueño: migrador; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.dias_de_publicacion_mas_largos()
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_dias integer;
+begin
+  select pg_catalog.max(d.valor) into v_dias
+    from configuracion.derecho d
+   where d.clave = 'talento.dias_publicado';
+  -- Sin el derecho, la lista no se vacía en silencio: CV041, como en
+  -- configuracion.derecho_del_negocio.
+  if v_dias is null then
+    raise exception 'Ningún plan tiene el derecho talento.dias_publicado' using errcode = 'CV041';
+  end if;
+  return v_dias;
+end;
+$function$
+;
+
 -- La marca de la dirección nace con quién, y frena todo cambio de control.direccion_verificada que no sea vaciar quién la puso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.direccion_solo_vacia_quien()
@@ -2014,7 +2040,7 @@ begin
       pide_experiencia = excluded.pide_experiencia, nombre_publico = excluded.nombre_publico,
       ruc_activo_y_habido = excluded.ruc_activo_y_habido, numero_de_version = excluded.numero_de_version,
       situacion = excluded.situacion, publicado_en = excluded.publicado_en, vence_en = excluded.vence_en,
-      estado = 'activo';
+      estado = 'activo', vaciado_en = null;
 
   update empleo.opcion_publicada p set estado = 'eliminado'
     where p.aviso_publicado_id = p_aviso_id and p.estado = 'activo'
@@ -4681,7 +4707,7 @@ end
 $function$
 ;
 
--- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
+-- Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION empleo.trabajo_anonimizar_vencidos(p_lote integer, p_cursor uuid, p_perfiles boolean DEFAULT true)
  RETURNS jsonb
@@ -4716,14 +4742,22 @@ begin
   perform nucleo.abrir_puerta_sin_negocio('empleo.anonimizar_vencidos');
 
   -- 1. Las postulaciones de avisos que terminaron (vencieron, o se cerraron
-  -- antes) hace más que el plazo de su país vigente hoy.
+  -- antes) hace más que el plazo de su país vigente hoy, solo de los avisos
+  -- que todavía no se vaciaron (vaciado_en vacío, R10 decisión 9).
   -- El plazo más corto de hoy da el rango que sirve con los índices
-  -- (aviso_publicado_vence y aviso_publicado_cerrado); después rige el de cada país.
+  -- (aviso_publicado_por_vaciar y aviso_publicado_cerrado, los dos solo con
+  -- lo pendiente); después rige el de cada país. Cada rama busca con su
+  -- índice: con un «o», PostgreSQL puede recorrer entero el de lo pendiente,
+  -- que también tiene todo aviso a la vista.
   v_hasta := v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_para_anonimizar_postulacion'));
   for v_fila in
     select p.id, p.cuenta_id from empleo.aviso_publicado a
       join empleo.postulacion p on p.aviso_publicado_id = a.id and p.situacion <> 'olvidada'
-      where (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
+      where a.id in (select v.id from empleo.aviso_publicado v
+                      where v.vaciado_en is null and v.vence_en < v_hasta
+                     union
+                     select c.id from empleo.aviso_publicado c
+                      where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < v_hasta)
         and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
             < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
       order by p.id
@@ -4742,6 +4776,36 @@ begin
     perform empleo.vaciar_postulacion(v_fila.id);
     v_postulaciones := v_postulaciones + 1;
   end loop;
+
+  -- 1b. El aviso terminado que ya no tiene nada por vaciar queda marcado, y
+  -- las vueltas siguientes no lo vuelven a leer. El plazo de su país y si
+  -- le queda algo se miran antes de cortar el lote: lo que todavía no se
+  -- puede marcar no lo llena. La condición se mira otra vez en la fila que se
+  -- marca: si se volvió a publicar mientras corría la vuelta, ya no está
+  -- terminado y no se marca. Lo que otro tiene trabado queda para la próxima
+  -- vuelta. El candado es el más débil que deja cambiar la fila (como en la
+  -- fase 6): no frena a quien inserta algo que apunta al aviso.
+  update empleo.aviso_publicado a set vaciado_en = v_ahora
+    where a.id in (
+      select x.id from empleo.aviso_publicado x
+        where x.id in (select v.id from empleo.aviso_publicado v
+                        where v.vaciado_en is null and v.vence_en < v_hasta
+                       union
+                       select c.id from empleo.aviso_publicado c
+                        where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < v_hasta)
+          and least(x.vence_en, case when x.situacion = 'cerrado' then x.actualizado_en end)
+              < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(x.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
+          and not exists (select 1 from empleo.postulacion p
+                           where p.aviso_publicado_id = x.id and p.situacion <> 'olvidada')
+        order by x.id
+        limit p_lote
+        for no key update of x skip locked)
+      and a.vaciado_en is null
+      and (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
+      and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
+          < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(a.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
+      and not exists (select 1 from empleo.postulacion p
+                       where p.aviso_publicado_id = a.id and p.situacion <> 'olvidada');
 
   -- 2. Las vistas más viejas que el plazo pierden su postulación: la lectura sigue contada.
   update control.postulacion_vista v set postulacion_id = null

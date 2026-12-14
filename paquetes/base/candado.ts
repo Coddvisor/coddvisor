@@ -8,7 +8,6 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
 import { leerSql, todoElCodigo } from "./sql.ts";
-import { ESQUEMAS_DE_PROVEEDOR } from "./verificador.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -97,10 +96,28 @@ const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
  * (02, «Esquemas de proveedor»). Solo en ella valen sus marcas: en cualquier
  * otra, lo que va entre ellas se revisa como lo nuestro. Subir la versión de
  * la herramienta es una migración nueva, que se agrega aquí.
+ *
+ * Es una lista histórica, aparte de la de los esquemas vivos
+ * (ESQUEMAS_DE_PROVEEDOR, en verificador.ts): una migración sellada no se
+ * edita, así que su bloque se sigue reconociendo aunque su esquema deje de
+ * vivir en la base.
  */
 export const MIGRACIONES_DE_PROVEEDOR: Readonly<Record<string, readonly string[]>> = {
   trabajos: ["20261211100000_trabajos.sql"],
+  pgmq: ["20261226090000_pgmq.sql"],
 };
+
+/**
+ * Los proveedores cuyo bloque se compara entero con el SQL de su versión
+ * (pgmq: paquetes/base/pruebas/pgmq-sql.test.ts). En su bloque, el candado no
+ * revisa el cuerpo de sus funciones, que ya fija esa huella: pgmq arma su SQL
+ * en el momento y nadie podría leerlo. Lo de primer nivel, los bloques DO y la
+ * cabecera de cada función se siguen revisando (plan de R9, decisión 4,
+ * cambio del 14-dic-2026).
+ */
+const CUERPOS_FIJADOS: ReadonlySet<string> = new Set(["pgmq"]);
+// Una sentencia que crea una función o un procedimiento: su cuerpo es el texto fijado.
+const CREA_FUNCION = /^\s*create\s+(?:or\s+replace\s+)?(?:function|procedure)\b/i;
 
 // Lo que cambia permisos, roles o el camino de búsqueda, o apaga disparadores:
 // entre las marcas también se sigue revisando, aunque no nombre otro esquema.
@@ -200,6 +217,27 @@ interface Bloque {
  * proveedor; su texto se lee como SQL y se revisa igual. Cualquier otro
  * EXECUTE es una falta: lo que arma en el momento nadie lo puede revisar.
  */
+/**
+ * Revisa el bloque de un proveedor de CUERPOS_FIJADOS: cada sentencia de
+ * primer nivel como siempre, salvo el cuerpo de las funciones, de las que se
+ * revisa solo la cabecera.
+ */
+function revisarBloqueFijado(bloque: string, esquema: string): Bloque {
+  const lectura = leerSql(bloque);
+  const ajenas: string[] = [];
+  const faltas: string[] = [];
+  lectura.sentencias.forEach((sentencia, k) => {
+    if (CREA_FUNCION.test(sentencia)) {
+      if (esAjena(sentencia, esquema)) ajenas.push(sentencia);
+      return;
+    }
+    const r = revisarBloque(lectura.crudas[k] ?? "", esquema);
+    ajenas.push(...r.ajenas);
+    faltas.push(...r.faltas);
+  });
+  return { ajenas, faltas };
+}
+
 function revisarBloque(bloque: string, esquema: string): Bloque {
   const lectura = leerSql(bloque);
   const ajenasDelBloque: string[] = [];
@@ -240,9 +278,8 @@ function revisarBloque(bloque: string, esquema: string): Bloque {
 /**
  * Separa el SQL de un proveedor, tal cual lo da su herramienta, de lo que se
  * revisa (02, «Esquemas de proveedor»): va entre las líneas «-- proveedor:
- * esquema, desde aquí» y «-- proveedor: esquema, hasta aquí», el esquema está
- * en ESQUEMAS_DE_PROVEEDOR y la migración es la suya
- * (MIGRACIONES_DE_PROVEEDOR). Vale un solo bloque por esquema, el que
+ * esquema, desde aquí» y «-- proveedor: esquema, hasta aquí», y la migración
+ * es la de ese esquema en la lista histórica (MIGRACIONES_DE_PROVEEDOR). Vale un solo bloque por esquema, el que
  * aplicaciones/servidor/pruebas/trabajos-sql.test.ts compara con la
  * herramienta: un segundo bloque se revisa como lo nuestro y es una falta.
  * Sus cuerpos borran sus propios trabajos y particiones. Dentro del bloque se
@@ -258,8 +295,8 @@ export function separarProveedor(
 ): { readonly propio: string; readonly faltas: readonly string[] } {
   let propio = sql;
   const faltas: string[] = [];
-  for (const esquema of ESQUEMAS_DE_PROVEEDOR) {
-    if (!(MIGRACIONES_DE_PROVEEDOR[esquema] ?? []).includes(nombre)) continue;
+  for (const [esquema, suyas] of Object.entries(MIGRACIONES_DE_PROVEEDOR)) {
+    if (!suyas.includes(nombre)) continue;
     const marcaDesde = `-- proveedor: ${esquema}, desde aquí\n`;
     const marcaHasta = `-- proveedor: ${esquema}, hasta aquí\n`;
     const desde = new RegExp(`^${marcaDesde}`, "m");
@@ -271,7 +308,9 @@ export function separarProveedor(
     if (j === -1) continue;
     const bloque = propio.slice(inicio, inicio + j);
     const fin = inicio + j + marcaHasta.length;
-    const r = revisarBloque(bloque, esquema);
+    const r = CUERPOS_FIJADOS.has(esquema)
+      ? revisarBloqueFijado(bloque, esquema)
+      : revisarBloque(bloque, esquema);
     faltas.push(...r.faltas);
     const revisado = r.ajenas.map((s) => `${s};\n`).join("");
     propio = propio.slice(0, i) + revisado + propio.slice(fin);
