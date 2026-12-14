@@ -451,6 +451,8 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
         },
       },
       esperaEntreReintentos: 0,
+      // Las fallas que esta prueba provoca no se imprimen.
+      alFallar: () => {},
     });
   });
   afterAll(async () => {
@@ -482,7 +484,7 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
     expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(1);
     await sql.begin(async (tx) => {
       await tx.unsafe("set local role coddvisor_trabajos");
-      await tx.unsafe("select cola.terminar($1::bigint)", [tomado?.id]);
+      await tx.unsafe("select cola.terminar($1::bigint)", [tomado?.id ?? ""]);
     });
     expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(0);
   });

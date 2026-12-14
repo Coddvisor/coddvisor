@@ -64,10 +64,10 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
 - [x] T13 La prueba que falla: cada caso de hoy de pg-boss, sobre la cola, en
   `carreras/trabajos-a-la-vez.test.ts`. Necesita: T12. Cumple: RF-TAL-04,
   RF-TAL-20. Hecho cuando: cada caso viejo tiene su par y falla. (hecha por FE, 2026-12-14)
-- [ ] T14 El trabajador `src/trabajos.ts` sobre `cola.*`: el tiempo de la
+- [x] T14 El trabajador `src/trabajos.ts` sobre `cola.*`: el tiempo de la
   corrida, la visibilidad, los reintentos y lo encolado al terminar.
   Necesita: T13. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T13 y
-  `trabajos.test.ts` pasan.
+  `trabajos.test.ts` pasan. (hecha por FE, 2026-12-14)
 - [ ] T15 El arranque `src/edge/trabajos.ts`, con su secreto. Necesita: T3,
   T14. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando:
   `motor/trabajos-en-el-motor.test.ts` pasa.
