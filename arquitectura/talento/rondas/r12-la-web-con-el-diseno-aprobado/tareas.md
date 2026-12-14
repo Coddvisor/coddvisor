@@ -142,10 +142,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [x] T26 `Pagina`: ancha, angosta, de entrar, y `columna` mientras dura la
   ronda, con los anchos de T10. Necesita: T10. Cumple: EX-08, EX-17. Hecho
   cuando: su prueba mide cada ancho a 1280 px. (hecha por FE, 2026-12-14)
-- [ ] T27 `Marco`, 1: la cabecera cobalto con la firma, la línea privada en
+- [x] T27 `Marco`, 1: la cabecera cobalto con la firma, la línea privada en
   su fila delgada, la franja y el pie oscuro. Necesita: T11, T12. Cumple:
   RF-TAL-19, EX-17. Hecho cuando: los casos de RF-TAL-19 de T22 pasan sin la
-  marca.
+  marca. (hecha por FE, 2026-12-14)
 - [ ] T28 `Marco`, 2: el menú del lado, el menú de la cuenta con las
   iniciales, y la barra de abajo en el celular, con la cuenta como última
   pestaña. Necesita: T23, T24, T27. Cumple: EX-10, EX-18, EX-26. Hecho

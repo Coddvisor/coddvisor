@@ -4,7 +4,7 @@
 // aplicaciones/talento.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { confirmacion, marco, panelLateral } from "@coddvisor/ui-recetas";
+import { confirmacion, marco, pagina, panelLateral } from "@coddvisor/ui-recetas";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
@@ -31,7 +31,6 @@ import {
   Pagina,
   PanelLateral,
   Pastilla,
-  type PropsDelMarco,
   Selector,
   Tarjeta,
   Titulo,
@@ -52,32 +51,30 @@ describe("ui-web: los componentes del catálogo", () => {
         <Titulo>Inicio</Titulo>
       </Marco>,
     );
-    assert.match(h, /<header[^>]*>.*Coddvisor Talento.*Servicio privado de Coddvisor/s);
+    // Los dos en la cabecera; desde R12, la línea privada va primero, en su fila delgada (decisión 14).
+    assert.match(h, /<header[^>]*>.*Servicio privado de Coddvisor.*Coddvisor Talento.*<\/header>/s);
     assert.match(h, /<main[^>]*id="contenido"[^>]*>.*<h1[^>]*>Inicio<\/h1>/s);
     assert.match(h, /<footer[^>]*>.*href="https:\/\/libro.example\/"[^>]*>Libro de reclamaciones/s);
   });
 
-  // El marco nuevo (R12, T22): nacen como falla esperada; T27 les quita la marca. Llevan las propiedades
-  // de la firma (producto y logotipo), que el marco de hoy todavía no tiene.
+  // El marco nuevo (R12): nacieron como falla esperada en T22, y T27 les quitó la marca.
   const marcoNuevo = (hijos: React.ReactNode) =>
     html(
       <Marco
-        {...({
-          nombre: "Coddvisor Talento",
-          producto: "Talento",
-          logotipo: "/logotipo.svg",
-          logo: "/gato.svg",
-          lineaPrivada: "Servicio privado de Coddvisor. No es del Estado.",
-          textoSaltar: "Ir al contenido",
-          hrefInicio: "/",
-          enlacesDelPie: [{ texto: "Libro de reclamaciones", href: "https://libro.example/" }],
-        } as Omit<PropsDelMarco, "children">)}
+        nombre="Coddvisor Talento"
+        producto="Talento"
+        logotipo="/logotipo.svg"
+        logo="/gato.svg"
+        lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+        textoSaltar="Ir al contenido"
+        hrefInicio="/"
+        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "https://libro.example/" }]}
       >
         {hijos}
       </Marco>,
     );
 
-  it.fails("RF-TAL-19: la cabecera es un bloque oscuro que abre con la línea privada en su fila, antes de la firma", () => {
+  it("RF-TAL-19: la cabecera es un bloque oscuro que abre con la línea privada en su fila, antes de la firma", () => {
     const h = marcoNuevo(<Titulo>Inicio</Titulo>);
     const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
     assert.match(cabecera, /^<header[^>]*data-tema="oscuro"/);
@@ -87,7 +84,7 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.isAbove(firma, linea, "la línea privada va antes de la firma");
   });
 
-  it.fails("RF-TAL-19: la firma dice «Coddvisor Talento» completo: en el celular en texto junto al gato, y en la computadora el logotipo y el producto", () => {
+  it("RF-TAL-19: la firma dice «Coddvisor Talento» completo: en el celular en texto junto al gato, y en la computadora el logotipo y el producto", () => {
     const h = marcoNuevo(<Titulo>Inicio</Titulo>);
     const firma = /<a[^>]*href="\/"[^>]*>.*?<\/a>/s.exec(h)?.[0] ?? "";
     assert.match(firma, /aria-label="Coddvisor Talento"/);
@@ -104,7 +101,7 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
-  it.fails("RF-TAL-19: el libro de reclamaciones va en el pie, también oscuro", () => {
+  it("RF-TAL-19: el libro de reclamaciones va en el pie, también oscuro", () => {
     const h = marcoNuevo(<Titulo>Inicio</Titulo>);
     assert.match(
       h,
@@ -112,7 +109,7 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
-  it.fails("EX-17: bajo la cabecera va la franja, con sus siete papeles de color en orden", () => {
+  it("EX-17: bajo la cabecera va la franja, con sus siete papeles de color en orden", () => {
     const h = marcoNuevo(<Titulo>Inicio</Titulo>);
     const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
     const papeles = [...cabecera.matchAll(/bg-brand-stripe-(\d)/g)].map((m) => m[1]);
@@ -309,14 +306,15 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.deepEqual(usan, ["BotonDeGoogle.tsx"]);
   });
 
-  it("RF-TAL-19: el logo de cada modo sigue al data-tema de la página", () => {
+  it("RF-TAL-19: la cabecera y el pie son oscuros en los dos modos: sus logos son los del fondo oscuro y no dependen del equipo", () => {
     const h = html(
       <Marco
         nombre="Coddvisor Talento"
+        producto="Talento"
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
         textoSaltar="Ir al contenido"
-        logo="/claro.svg"
-        logoOscuro="/oscuro.svg"
+        logo="/gato-fondo-oscuro.svg"
+        logotipo="/logotipo-fondo-oscuro.svg"
         hrefInicio="/"
         enlacesDelPie={[]}
       >
@@ -324,8 +322,15 @@ describe("ui-web: los componentes del catálogo", () => {
       </Marco>,
     );
     assert.notInclude(h, "prefers-color-scheme");
-    assert.match(h, /<img[^>]*src="\/claro.svg"[^>]*class="[^"]*dark:hidden/);
-    assert.match(h, /<img[^>]*src="\/oscuro.svg"[^>]*class="[^"]*hidden dark:block/);
+    assert.notInclude(h, "dark:");
+    assert.match(h, /<header[^>]*data-tema="oscuro"/);
+    assert.match(h, /<footer[^>]*data-tema="oscuro"/);
+    // El gato en el teléfono y el logotipo desde la tableta: uno se esconde donde va el otro.
+    assert.match(h, /<img[^>]*src="\/gato-fondo-oscuro.svg"[^>]*class="[^"]*tablet:hidden/);
+    assert.match(
+      h,
+      /<img[^>]*src="\/logotipo-fondo-oscuro.svg"[^>]*class="[^"]*hidden tablet:block/,
+    );
   });
 
   it("RF-TAL-19: el marco empieza con un enlace para ir al contenido", () => {
@@ -468,9 +473,15 @@ describe("ui-web: los componentes del catálogo", () => {
       ].map((m) => m[1]),
     );
     const s = marco();
-    const clases = [confirmacion().raiz(), s.cabeceraDentro(), s.contenido(), s.pieDentro()].join(
-      " ",
-    );
+    const clases = [
+      confirmacion().raiz(),
+      s.cabeceraDentro(),
+      s.contenido(),
+      s.pieDentro(),
+      s.franja(),
+      pagina({ ancho: "columna" }),
+      pagina({ ancho: "ancha" }),
+    ].join(" ");
     const leidas = [...clases.matchAll(/(?:\(|var\()(--[a-z0-9-]+)/g)].map((m) => m[1]);
     assert.deepStrictEqual(
       leidas.filter((v) => !variables.has(v)),
@@ -478,7 +489,8 @@ describe("ui-web: los componentes del catálogo", () => {
     );
     // Un ancho tope y el velo de atrás, sin color-mix con un número como porcentaje.
     assert.include(confirmacion().raiz(), "max-w-column");
-    assert.include(s.contenido(), "max-w-column");
+    // El ancho lo pone la página (Pagina), no el marco: la columna de hoy, mientras dura la ronda R12.
+    assert.include(pagina({ ancho: "columna" }), "max-w-column");
     assert.match(confirmacion().raiz(), /backdrop:bg-\S+/);
     assert.notMatch(clases, /\/\(--opacity/);
   });

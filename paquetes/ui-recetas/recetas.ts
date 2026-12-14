@@ -87,21 +87,16 @@ export const botonDeGoogle = tv({
   },
 });
 
-/** El marco de cada página: la cabecera con el nombre completo, la línea fija y el pie. */
+/**
+ * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
+ * papel de la tarjeta, que en oscuro es el cobalto) que abre con la línea privada en su fila delgada y
+ * sigue con la firma; bajo ella, la franja de siete papeles; en medio, la página, que pone su propio ancho
+ * (Pagina); y el pie, también oscuro. La firma es el logotipo y el nombre del producto desde la tableta,
+ * y en el teléfono el gato y el nombre completo en texto.
+ */
 export const marco = tv({
   slots: {
     raiz: "min-h-dvh flex flex-col bg-background text-foreground font-sans text-body leading-body",
-    cabecera: "bg-card border-b border-border",
-    cabeceraDentro: "mx-auto w-full max-w-column px-4 py-2 flex flex-col gap-1",
-    marca: [
-      "inline-flex items-center gap-2 min-h-control self-start rounded-control",
-      "text-lead font-medium tracking-title text-foreground no-underline",
-      FOCO,
-    ],
-    // El logo de cada modo: sigue al data-tema de la página, no solo al del equipo.
-    logo: "size-control shrink-0",
-    logoClaro: "size-control shrink-0 dark:hidden",
-    logoOscuro: "size-control shrink-0 hidden dark:block",
     // «Ir al contenido»: oculto hasta que llega el foco del teclado.
     saltar: [
       "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10",
@@ -109,17 +104,54 @@ export const marco = tv({
       "focus-visible:rounded-control focus-visible:bg-card text-link underline underline-offset-4",
       FOCO,
     ],
-    lineaPrivada: "text-small text-muted-foreground",
-    contenido: "mx-auto w-full max-w-column px-4 py-6 flex-1 flex flex-col gap-6",
-    pie: "bg-muted border-t border-border",
-    pieDentro:
-      "mx-auto w-full max-w-column px-4 py-6 flex flex-col gap-2 text-small text-muted-foreground",
+    cabecera: "bg-card text-foreground",
+    privada: "mx-auto w-full max-w-content-wide px-4 pt-2 tablet:px-6 wide:px-8",
+    lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
+    cabeceraDentro: [
+      "mx-auto w-full max-w-content-wide flex items-center gap-2 tablet:gap-4",
+      "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
+    ],
+    firma: [
+      "inline-flex items-center gap-2 shrink-0 min-h-control rounded-control",
+      "text-foreground no-underline",
+      FOCO,
+    ],
+    // Los logos del fondo oscuro, decorativos: el nombre de la firma ya lo dice.
+    logotipo: "hidden tablet:block h-icon-lg w-auto shrink-0",
+    isotipo: "size-icon-lg shrink-0",
+    divisor: "hidden tablet:block self-center h-icon-md border-l border-muted-foreground",
+    nombre: "text-body font-medium whitespace-nowrap",
+    producto:
+      "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
+    franja: "flex h-(--line-brand-stripe)",
+    papel1: "flex-1 bg-brand-stripe-1",
+    papel2: "flex-1 bg-brand-stripe-2",
+    papel3: "flex-1 bg-brand-stripe-3",
+    papel4: "flex-1 bg-brand-stripe-4",
+    papel5: "flex-1 bg-brand-stripe-5",
+    papel6: "flex-1 bg-brand-stripe-6",
+    papel7: "flex-1 bg-brand-stripe-7",
+    contenido: "flex-1 flex flex-col",
+    pie: "mt-12 bg-card text-foreground",
+    pieDentro: [
+      "mx-auto w-full max-w-content-wide px-4 py-6 tablet:px-6 wide:px-8",
+      "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
+      "text-small text-subtle-foreground",
+    ],
     enlacePie: [
-      "inline-flex items-center self-start min-h-control rounded-control",
-      "text-link underline underline-offset-4",
+      "inline-flex items-center gap-2 self-start min-h-control rounded-control",
+      "text-link underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
       FOCO,
     ],
   },
+  variants: {
+    // Con el logotipo, el teléfono muestra el gato y el nombre, y la tableta el logotipo y el producto.
+    conLogotipo: {
+      true: { isotipo: "tablet:hidden", nombre: "tablet:hidden" },
+      false: {},
+    },
+  },
+  defaultVariants: { conLogotipo: false },
 });
 
 /**
