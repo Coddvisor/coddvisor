@@ -7,6 +7,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
 import { huella, revisarCandado, textoDelCandado } from "../candado.ts";
 import { revisarCatalogo } from "../publico.ts";
+import { leerSql } from "../sql.ts";
 import { baseMigrada, enTransaccion } from "./apoyo.ts";
 
 let db: PGlite;
@@ -351,45 +352,62 @@ describe("RNF-PRO-05: en el bloque de pgmq, el cuerpo de sus funciones lo fija s
 // lector de SQL solo trataba como cuerpo lo que va entre $…$: un cuerpo de
 // función escrito entre comillas simples (as '…', as E'…') o un bloque
 // do '…' no lo leía nadie, y lo que borraba ahí pasaba sin aviso, en lo
-// nuestro y en un bloque de proveedor.
+// nuestro y en un bloque de proveedor. Su revisión encontró cinco formas más
+// que tampoco se leían; desde entonces un cuerpo entre comillas se niega.
 const nuestra = (...lineas: string[]) =>
   revisar({ nombre: "20261231000000_cualquiera.sql", sql: `${lineas.join("\n")}\n` }).join("\n");
 
-describe("BD-15: un cuerpo entre comillas simples se lee como uno entre $$", () => {
-  it("BD-15: una función con cuerpo '…' no esconde un DELETE en lo nuestro", () => {
+const CABECERA =
+  "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp";
+const ENTRE_COMILLAS = /entre comillas simples/;
+
+// Un cuerpo entre comillas simples tiene demasiadas formas (textos unidos por
+// un salto de línea, E'…' con escapes octales o \u, U&'…', el lenguaje como
+// texto) para leerlo bien. El candado no lo descifra: lo niega, y el cuerpo se
+// escribe entre $$, que sí lee.
+describe("BD-15: un cuerpo de función o de DO entre comillas simples es una falta", () => {
+  it("BD-15: una función con cuerpo '…', E'…' o U&'…'", () => {
+    assert.match(nuestra(`${CABECERA} as 'delete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA} as E'\\144elete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA} as U&'\\0064elete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA.toUpperCase()} AS 'select 1';`), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: un bloque DO '…', con el lenguaje antes, después o como texto", () => {
+    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do language plpgsql 'begin null; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do language 'plpgsql' 'begin null; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do 'begin null; end' language plpgsql;"), ENTRE_COMILLAS);
+    assert.match(nuestra("do E'begin \\x64rop table empleo.aviso; end';"), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: un cuerpo partido en dos textos, con un comentario o un salto de línea en medio", () => {
+    assert.match(
+      nuestra("do $$ begin null; end $$;", "do /* nada */ 'begin '", "'drop table x; end';"),
+      ENTRE_COMILLAS,
+    );
+    assert.match(nuestra(`${CABECERA} as -- el cuerpo`, "'select 1';"), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: «as» pegado a un identificador entre comillas dobles", () => {
     assert.match(
       nuestra(
-        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido';",
+        "create function nucleo.f() returns void set search_path = pg_catalog, pg_temp language \"sql\"as 'select 1';",
       ),
-      /contiene DELETE/,
+      ENTRE_COMILLAS,
     );
   });
 
-  it("BD-15: con comillas dobladas o con E'…', el cuerpo se lee resuelto", () => {
+  it("BD-15: dentro de un cuerpo $$ y entre las marcas de proveedor, también", () => {
     assert.match(
       nuestra(
-        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido where nombre = ''x''';",
+        `${CABECERA} as $$ create function nucleo.g() returns int language sql as 'select 1' $$;`,
       ),
-      /contiene DELETE/,
+      ENTRE_COMILLAS,
     );
     assert.match(
-      nuestra(
-        "create function nucleo.g() returns void language sql set search_path = pg_catalog, pg_temp as E'delete from control.olvido where nombre = \\'x\\'';",
-      ),
-      /contiene DELETE/,
-    );
-  });
-
-  it("BD-15: un bloque do '…' no esconde un DROP", () => {
-    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), /contiene DROP/);
-  });
-
-  it("BD-15: en un bloque de proveedor, un cuerpo '…' que toca otro esquema se sigue revisando", () => {
-    assert.match(
-      delProveedor(
-        "create function trabajos.f() returns void language sql as 'delete from control.olvido';",
-      ),
-      /contiene DELETE/,
+      delProveedor("create function trabajos.f() returns void language sql as 'select 1';"),
+      ENTRE_COMILLAS,
     );
   });
 
@@ -397,9 +415,22 @@ describe("BD-15: un cuerpo entre comillas simples se lee como uno entre $$", () 
     assert.deepStrictEqual(
       nuestra(
         "comment on table nucleo.empresa is 'delete from control.olvido: solo un texto';",
-        "select 'drop table x' as texto;",
+        "select 'drop table x' as texto, cast('1' as int);",
+        "insert into nucleo.t values ('a') on conflict do nothing;",
+        "do $$ begin perform 'x'; end $$ language plpgsql;",
+        `${CABECERA} as $$ select 'as' $$;`,
       ),
       "",
     );
+  });
+
+  it("BD-15: el lector no se vuelve más lento con muchos textos", () => {
+    const sql = Array.from(
+      { length: 20_000 },
+      (_, k) => `comment on column nucleo.t.c${k} is 'Una columna que dice algo útil';`,
+    ).join("\n");
+    const desde = performance.now();
+    leerSql(sql);
+    assert.isBelow(performance.now() - desde, 1000);
   });
 });

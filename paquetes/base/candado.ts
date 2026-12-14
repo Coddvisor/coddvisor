@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
-import { leerSql, todoElCodigo } from "./sql.ts";
+import { cuerposEntreComillas, leerSql, todoElCodigo } from "./sql.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -352,6 +352,12 @@ export function revisarCandado(r: Revision): string[] {
     const separado = separarProveedor(m.sql, m.nombre);
     const propio = separado.propio;
     for (const f of separado.faltas) faltas.push(`${m.nombre}: ${f}`);
+    // Un cuerpo entre comillas simples no se lee (02, BD-15): se niega en todo el archivo, también entre las marcas de proveedor.
+    for (const cuerpo of cuerposEntreComillas(m.sql)) {
+      faltas.push(
+        `${m.nombre}: tiene un cuerpo de función o de DO entre comillas simples («${cuerpo.slice(0, 60)}»); escríbalo entre $$, que el candado sí lee`,
+      );
+    }
     const codigos = todoElCodigo(propio);
     const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
