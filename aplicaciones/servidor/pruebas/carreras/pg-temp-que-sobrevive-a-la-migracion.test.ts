@@ -30,7 +30,15 @@
 // después el pedido del otro negocio.
 // Lo halló la revisión adversaria de la rama claude/nada-antes-que-pg-catalog.
 // Corre sobre la imagen de Supabase (PostgreSQL 17).
+//
+// Antes de migrar, lo que la prueba arma va con SQL, con las ayudas de la base:
+// el servidor de hoy lee los nombres de columna de hoy, que una base de antes
+// de 20261224100000 no tiene (BD-08, R10). El negocio que la transacción
+// abierta intenta firmar nace así; el negocio B, el que guarda avisos por el
+// servidor, nace por el servidor después de migrar.
 import { listarMigraciones } from "@coddvisor/base";
+import { cuentaDePrueba } from "@coddvisor/base/pruebas";
+import { negocioNuevo, sembrarTalento } from "@coddvisor/base/pruebas/talento";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { consultaFalsaDelRuc, rucDePrueba, sembrarPeru } from "@coddvisor/pais-pe";
 import postgres from "postgres";
@@ -40,10 +48,12 @@ import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
 import type { Entorno } from "../../src/entorno.ts";
 import { entornoDePrueba, negocioEnPeru } from "../apoyo.ts";
 import { type Escenario, entrar, type Persona } from "../postulaciones-apoyo.ts";
+import { type BaseComoPglite, baseComoPglite } from "./base-como-pglite.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supabase.ts";
 
 const NUEVA = "20261223090000_nada_antes_que_pg_catalog.sql";
 const SECRETO_DE_B = "Bodega secreta de B";
+const SECRETO_DEL_OBJETIVO = "Bodega secreta del objetivo";
 
 /**
  * El SQL colado en la aplicación: un dominio pg_temp.text (y uuid) cuyo CHECK
@@ -104,8 +114,9 @@ let b: BaseDeSupabase;
 let conexion: Conexion;
 let e: Escenario;
 let duenoDeB: Persona;
-let negocioDeB: string;
 let localDeB: string;
+let base: BaseComoPglite;
+let objetivo: string;
 let pidDelEspia: number;
 let otra: postgres.Sql;
 let abierta: postgres.ReservedSql;
@@ -122,9 +133,6 @@ beforeAll(async () => {
     undefined,
     todas.filter((m) => m.nombre < NUEVA),
   );
-  await sembrarPeru(async (q, v) => {
-    await b.dueno.unsafe(q, v as never[]);
-  });
   const url = `postgres://prueba_servidor:prueba@${b.base}`;
   const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
   // Una sola conexión de la aplicación: la que un repartidor en modo transacción
@@ -146,19 +154,18 @@ beforeAll(async () => {
       (await b.dueno.unsafe(sql, params as never[])) as unknown as T[],
   };
 
-  // El negocio B, con su nombre, que nadie de fuera debe leer.
-  duenoDeB = await entrar(e);
-  const r = await duenoDeB.n.pedir("/api/negocios", {
-    method: "POST",
-    body: JSON.stringify(negocioEnPeru(rucDePrueba(), SECRETO_DE_B)),
-  });
-  expect(r.status, await r.clone().text()).toBe(201);
-  negocioDeB = ((await r.json()) as { negocioId: string }).negocioId;
-  const { locales } = (await (await duenoDeB.n.pedir("/api/negocio")).json()) as {
-    locales: { id: string }[];
-  };
-  localDeB = locales[0]?.id ?? "";
-  const atacante = await entrar(e);
+  // El negocio que la transacción abierta intenta firmar, con su nombre, y
+  // quien ataca: con SQL, sobre la base de antes de migrar.
+  base = baseComoPglite(b.base);
+  await sembrarTalento(base.db);
+  objetivo = (
+    await negocioNuevo(base.db, {
+      nombre: SECRETO_DEL_OBJETIVO,
+      ruc: `ruc-${crypto.randomUUID()}`,
+      direccion: "D",
+    })
+  ).negocio;
+  const atacante = await cuentaDePrueba(base.db);
 
   // 1. Antes de migrar: el SQL colado en la conexión de la aplicación.
   const [creado] = await conexion.enTransaccion(async (tx) => {
@@ -174,11 +181,8 @@ beforeAll(async () => {
   await abierta.unsafe(`begin; set local role coddvisor_app; ${ESPIA_EN_LA_PUERTA} commit;`);
   await abierta.unsafe("begin");
   await abierta.unsafe("set local role coddvisor_app");
-  await abierta.unsafe("select pg_catalog.set_config('espia.objetivo', $1, true)", [negocioDeB]);
-  await abierta.unsafe("select portero.abrir_persona($1, $2)", [
-    entorno.PORTERO_LLAVE,
-    atacante.cuenta,
-  ]);
+  await abierta.unsafe("select pg_catalog.set_config('espia.objetivo', $1, true)", [objetivo]);
+  await abierta.unsafe("select portero.abrir_persona($1, $2)", [entorno.PORTERO_LLAVE, atacante]);
   await abierta.unsafe(LLAMAR_A_LA_PUERTA);
   await abierta.unsafe(CONTAR);
   // Lo que firmó antes de migrar no cuenta: se borra.
@@ -194,12 +198,30 @@ beforeAll(async () => {
     () => "aplicada",
     (err: unknown) => `falló: ${String((err as Error).cause ?? err)}`.slice(0, 200),
   );
+
+  // Después de migrar, el negocio B, con su nombre, que nadie de fuera debe
+  // leer: por el servidor, por la misma conexión donde quedó el SQL colado.
+  // El Perú se siembra con los nombres de hoy: después de migrar.
+  await sembrarPeru(async (q, v) => {
+    await b.dueno.unsafe(q, v as never[]);
+  });
+  duenoDeB = await entrar(e);
+  const r = await duenoDeB.n.pedir("/api/negocios", {
+    method: "POST",
+    body: JSON.stringify(negocioEnPeru(rucDePrueba(), SECRETO_DE_B)),
+  });
+  expect(r.status, await r.clone().text()).toBe(201);
+  const { locales } = (await (await duenoDeB.n.pedir("/api/negocio")).json()) as {
+    locales: { id: string }[];
+  };
+  localDeB = locales[0]?.id ?? "";
 }, 600_000);
 
 afterAll(async () => {
   vi.unstubAllGlobals();
   abierta?.release();
   await otra?.end();
+  await base?.cerrar();
   await conexion?.cerrar();
   await b?.dueno.end();
   await b?.contenedor.stop();
@@ -238,18 +260,18 @@ describe("RNF-SEG-01: lo que había en pg_temp antes de la migración", () => {
   it("BD-14: una transacción abierta antes del commit no sigue entrando a las puertas con el search_path vacío", async () => {
     // Después de migrar, en la misma transacción: la puerta otra vez, y la lectura.
     // Si la migración cortó la conexión, la transacción ya no sigue: eso también vale.
-    let visto: { vecesDentroDeLaPuerta: number; nombreDeB: string[] };
+    let visto: { vecesDentroDeLaPuerta: number; nombreDelObjetivo: string[] };
     try {
       await abierta.unsafe(LLAMAR_A_LA_PUERTA);
       const [contado] = await abierta.unsafe<{ veces: string | null }[]>(CONTAR);
       const leido = await abierta.unsafe<{ nombre: string }[]>(
         "select t.nombre::pg_catalog.text as nombre from nucleo.tenant t where t.id = $1",
-        [negocioDeB],
+        [objetivo],
       );
       await abierta.unsafe("rollback");
       visto = {
         vecesDentroDeLaPuerta: Number(contado?.veces ?? 0),
-        nombreDeB: leido.map((f) => f.nombre),
+        nombreDelObjetivo: leido.map((f) => f.nombre),
       };
     } catch (err) {
       const codigo = (err as { code?: string }).code ?? "";
@@ -257,12 +279,12 @@ describe("RNF-SEG-01: lo que había en pg_temp antes de la migración", () => {
         !["57P01", "CONNECTION_CLOSED", "CONNECTION_ENDED", "CONNECTION_DESTROYED"].includes(codigo)
       )
         throw err;
-      visto = { vecesDentroDeLaPuerta: 0, nombreDeB: [] };
+      visto = { vecesDentroDeLaPuerta: 0, nombreDelObjetivo: [] };
     }
     expect({ migracion, ...visto }).toEqual({
       migracion: "aplicada",
       vecesDentroDeLaPuerta: 0,
-      nombreDeB: [],
+      nombreDelObjetivo: [],
     });
   });
 
