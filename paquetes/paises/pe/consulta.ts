@@ -11,7 +11,7 @@ export type SituacionDelRuc = "activo_y_habido" | "no_habido" | "de_baja" | "no_
 
 export interface ResultadoDelRuc {
   readonly situacion: SituacionDelRuc;
-  /** Verdadero en un RUC 10: no se muestra su número ni su nombre en lo público. */
+  /** Verdadero en todo RUC que CLASES_DEL_RUC no marca como persona jurídica: no se muestra su número ni su nombre en lo público. */
   readonly personaNatural: boolean;
 }
 
@@ -87,7 +87,10 @@ export function consultaFalsaDelRuc(): ConsultaDelRuc & {
   return {
     async consultar(ruc) {
       if (sinRespuesta) return null;
-      if (!esRucValido(ruc)) return { situacion: "no_existe", personaNatural: false };
+      // Cerrado por defecto: lo que CLASES_DEL_RUC no marca como persona
+      // jurídica cuenta como persona natural, también un RUC que no existe.
+      if (!esRucValido(ruc))
+        return { situacion: "no_existe", personaNatural: esDePersonaNatural(ruc) };
       return {
         situacion:
           situaciones.get(ruc) ?? ESTADO_DE_LA_FAMILIA[ruc.slice(0, 4)] ?? "activo_y_habido",

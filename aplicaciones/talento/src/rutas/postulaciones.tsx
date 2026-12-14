@@ -367,6 +367,8 @@ function Detalle() {
         <EntrevistaDeLaPostulacion
           postulacion={p.id}
           entrevista={seguimiento.entrevista}
+          primeraEntrevista={seguimiento.primeraEntrevista}
+          enLocal={seguimiento.enLocal}
           sePuedeInvitar={
             enMeInteresa &&
             (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
