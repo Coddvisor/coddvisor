@@ -41,6 +41,11 @@ grant execute on function empleo.dias_de_publicacion_mas_largos() to coddvisor_a
 -- y buscaba sus postulaciones sin vaciar: en el año 10, unos 9,6 millones de
 -- avisos por vuelta. Ahora marca el aviso cuando ya no le queda nada, y cada
 -- vuelta lee solo lo que falta.
+-- La tabla queda trabada mientras dura la migración: el add column lo pide, y
+-- los dos índices se crean dentro de la transacción. Vale mientras
+-- aviso_publicado no esté en una base con datos de verdad; con datos, los
+-- índices van en un paso aparte con create index concurrently (skill
+-- base-de-datos).
 lock table empleo.aviso_publicado in access exclusive mode;
 
 alter table empleo.aviso_publicado add column vaciado_en timestamptz;
@@ -201,10 +206,13 @@ begin
   end loop;
 
   -- 1b. El aviso terminado que ya no tiene nada por vaciar queda marcado, y
-  -- las vueltas siguientes no lo vuelven a leer. La condición se mira otra
-  -- vez en la fila que se marca: si se volvió a publicar mientras corría la
-  -- vuelta, ya no está terminado y no se marca. Lo que otro tiene trabado
-  -- queda para la próxima vuelta.
+  -- las vueltas siguientes no lo vuelven a leer. El plazo de su país y si
+  -- le queda algo se miran antes de cortar el lote: lo que todavía no se
+  -- puede marcar no lo llena. La condición se mira otra vez en la fila que se
+  -- marca: si se volvió a publicar mientras corría la vuelta, ya no está
+  -- terminado y no se marca. Lo que otro tiene trabado queda para la próxima
+  -- vuelta. El candado es el más débil que deja cambiar la fila (como en la
+  -- fase 6): no frena a quien inserta algo que apunta al aviso.
   update empleo.aviso_publicado a set vaciado_en = v_ahora
     where a.id in (
       select x.id from empleo.aviso_publicado x
@@ -213,9 +221,13 @@ begin
                        union
                        select c.id from empleo.aviso_publicado c
                         where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < v_hasta)
+          and least(x.vence_en, case when x.situacion = 'cerrado' then x.actualizado_en end)
+              < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(x.pais_codigo, 'talento.dias_para_anonimizar_postulacion'))
+          and not exists (select 1 from empleo.postulacion p
+                           where p.aviso_publicado_id = x.id and p.situacion <> 'olvidada')
         order by x.id
         limit p_lote
-        for update of x skip locked)
+        for no key update of x skip locked)
       and a.vaciado_en is null
       and (a.vence_en < v_hasta or (a.situacion = 'cerrado' and a.actualizado_en < v_hasta))
       and least(a.vence_en, case when a.situacion = 'cerrado' then a.actualizado_en end)
@@ -362,3 +374,4 @@ begin
 end
 $function$
 ;
+comment on function empleo.trabajo_anonimizar_vencidos(integer, uuid, boolean) is 'Una vuelta del trabajo anonimizar_vencidos (RF-TAL-20), en este orden y hasta el lote (de 1 a 1000) en cada fase: vacía las postulaciones de avisos que terminaron (vencieron, o se cerraron antes) hace más de talento.dias_para_anonimizar_postulacion (empleo.vaciar_postulacion), leyendo solo los avisos sin vaciado_en, y marca vaciado_en en el aviso terminado que ya no tiene nada por vaciar, mirando otra vez su fila (R10); quita la postulación de las vistas más viejas que talento.dias_de_vistas (la lectura sigue contada); si p_perfiles, olvida por completo el perfil sin uso por talento.dias_perfil_sin_uso (empleo.olvidar_persona_de, sin anotar control.olvido), recorriendo los perfiles desde el cursor y saltando al integrante activo de un negocio, a quien es del equipo de Coddvisor y a quien volvió a entrar; y vacía la cuenta de los reportes cuyo caso se resolvió hace más de talento.dias_de_reportes y la de lo que solo se contó hace más de un día; y vacía el correo de las invitaciones a un negocio que vencieron sin aceptarse y el de su alta permitida (identidad.vaciar_invitaciones_vencidas); y vacía quién leyó o decidió en lo anotado por el equipo, quién resolvió cada caso y quién marcó la dirección de un local (control.direccion_verificada) pasados los años de talento.anios_con_nombre_en_lo_anotado (R13). Rige la política vigente hoy del país del aviso (sin una, CV070). Primero prueba el candado de la persona y después la fila, sin esperar; el perfil sin uso, con el candado de la persona tomado, vuelve a mirar si es integrante y su última entrada, y se olvida en un punto de guardado con un lock_timeout de 50 ms: si otra operación tiene algo suyo, la salta enseguida sin deshacer la vuelta. Sella como el sistema. De los libros, solo vacía la cuenta de lo anotado por el equipo, de las marcas de la dirección y de los reportes, que es lo único que cambia en ellos. Devuelve cuántas filas vació por fase (invitaciones, las de la quinta; equipo, las de la sexta) y el cursor de los perfiles (vacío si no quedan). Solo coddvisor_trabajos sin contexto (CV083).';

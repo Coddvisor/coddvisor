@@ -686,6 +686,38 @@ describe("RF-TAL-20: el vaciado lee solo lo pendiente (R10, decisión 9)", () =>
     assert.strictEqual((await postulacion(otra))?.situacion, "olvidada");
     assert.isNotNull(await vaciadoEn(c.aviso));
   });
+  it("RF-TAL-20: un aviso de un país con plazo más largo no impide marcar los demás", async () => {
+    const g = await negocioNuevo(db);
+    const uno = await avisoVisible(db, g, t);
+    const dos = await avisoVisible(db, g, t);
+    const [primero, segundo] = [uno, dos].sort() as [string, string];
+    await enTransaccion(db, async () => {
+      // Un segundo país con un plazo más largo que el de todo país.
+      await db.query(
+        `insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente)
+         values (nucleo.uuid_nuevo(), 'XX', 'talento.dias_para_anonimizar_postulacion', '2026-01-01', 5000, 'prueba')`,
+      );
+      const menor = (
+        await db.query<{ n: number }>(
+          "select empleo.plazo_menor_de_hoy('talento.dias_para_anonimizar_postulacion') as n",
+        )
+      ).rows[0]?.n as number;
+      // Los dos vencieron hace más que el plazo menor, sin postulaciones.
+      await db.query(
+        `update empleo.aviso_publicado set publicado_en = now() - make_interval(days => $2 + 30),
+           vence_en = now() - make_interval(days => $2) where id = any($1)`,
+        [[primero, segundo], menor + 10],
+      );
+      // El de id menor es del país de plazo largo: todavía no se puede vaciar.
+      await db.query("update empleo.aviso_publicado set pais_codigo = 'XX' where id = $1", [
+        primero,
+      ]);
+      // Vueltas con un lote de 1: lo que todavía no se puede marcar no lo llena.
+      for (let i = 0; i < 5; i++) await anonimizar(1);
+      assert.isNull(await vaciadoEn(primero), "el del plazo largo sigue pendiente");
+      assert.isNotNull(await vaciadoEn(segundo), "el que ya se puede marcar quedó sin marcar");
+    });
+  });
 });
 
 describe("RF-TAL-20: las funciones de los trabajos son solo de su rol", () => {
