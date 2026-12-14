@@ -180,8 +180,8 @@ teléfono no baja nada.
 | 1 | La base de los roles, lo anotado y el vaciado de los 2 años, con su revisión adversaria | La 0 en `main` |
 | 2 | El contador y las cifras: su migración, sus catálogos, la zona del país y la ruta pública, con su revisión adversaria | La 1 |
 | 3 | Las rutas del equipo | La 2 |
-| 4a | El contador del navegador, las dos piezas del catálogo y los textos del panel (T21 a T24) | La 3 |
-| 4b | Las pantallas (T25 a T29) | La 4a, y el marco y `equipo.tsx` de R12 (sus solicitudes 3 y 6b) |
+| 4a | El contador del navegador y las dos piezas del catálogo (T21 a T23) | La 3 |
+| 4b | Los textos del panel y las pantallas (T24 a T29) | La 4a, y el marco y `equipo.tsx` de R12 (sus solicitudes 3 y 6b) |
 
 «Visitas reales» espera además la solicitud 4 de R9, Talento alojado. Si la
 tarea T40 de R9 se une antes, la solicitud 1 suma el rol en
