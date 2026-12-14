@@ -9,7 +9,7 @@ export type {
   Transaccion,
 } from "./puertas.ts";
 export type { DependenciasDeEmpleo } from "./rutas.ts";
-export { rutasDeEmpleo } from "./rutas.ts";
+export { CONSULTA_DE_LA_LISTA_PUBLICA, rutasDeEmpleo } from "./rutas.ts";
 export type {
   DefinicionDeTrabajo,
   DependenciasDeTrabajos,

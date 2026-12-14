@@ -106,15 +106,15 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 5: lo vencido no pesa (migración 4)
 
-- [ ] T20 La lista pública se acota por los días más largos, con
+- [x] T20 La lista pública se acota por los días más largos, con
   `empleo.dias_de_publicacion_mas_largos()` y la consulta exportada.
   Pruebas primero: las dos de RF-TAL-07. Necesita: T3. Cumple: RF-TAL-07.
-  Hecho cuando: pasan.
-- [ ] T21 `vaciado_en`: los dos índices del vaciado pasan a parciales
+  Hecho cuando: pasan. (hecha por FE, 2026-12-13)
+- [x] T21 `vaciado_en`: los dos índices del vaciado pasan a parciales
   (`-- contraer:` y su creación), y se reemplazan la fase 1 y el upsert de
   `publicar_aviso` (`-- reemplaza:`). Pruebas primero: las tres de
   RF-TAL-20. Necesita: T20. Cumple: RF-TAL-20. Hecho cuando: pasan, también
-  la de carreras.
+  la de carreras. (hecha por FE, 2026-12-14)
 
 ## Solicitud 6: nombres, palabras, el día y el olvido (migración 5)
 
