@@ -26,6 +26,7 @@ import {
   ListaDeDatos,
   ListaDeFilas,
   Marco,
+  Menu,
   PanelLateral,
   Pastilla,
   type PropsDelMarco,
@@ -132,6 +133,46 @@ describe("ui-web: los componentes del catálogo", () => {
     const sinNombre = html(<Iniciales nombre="   " />);
     assert.include(sinNombre, 'data-icono="usuario"');
     assert.strictEqual(sinNombre.replace(/<[^>]+>/g, ""), "");
+  });
+
+  it("EX-08, EX-18: el menú es un botón que dice si está abierto y qué controla, y una lista de enlaces y botones que nace cerrada", () => {
+    const h = html(
+      <Menu
+        etiqueta="Su cuenta"
+        boton={<Iniciales nombre="Rosa Quispe" />}
+        titulo="Rosa Quispe"
+        grupos={[
+          [
+            { texto: "Mi perfil", href: "/perfil" },
+            { texto: "Mi cuenta", href: "/cuenta" },
+          ],
+          [{ texto: "Salir", alElegir: () => {} }],
+        ]}
+      />,
+    );
+    const boton = /<button[^>]*>/.exec(h)?.[0] ?? "";
+    assert.match(boton, /type="button"/);
+    // Su nombre va como texto oculto: las iniciales del botón no se anuncian.
+    assert.match(
+      h,
+      /<button[^>]*><span[^>]*sr-only[^>]*>Su cuenta<\/span><span aria-hidden="true"/,
+    );
+    assert.match(boton, /aria-expanded="false"/);
+    const id = /aria-controls="([^"]+)"/.exec(boton)?.[1];
+    assert.isString(id);
+    // React lo escribe como popoverTarget; en HTML, el nombre de un atributo no distingue mayúsculas.
+    assert.match(boton, new RegExp(`popovertarget="${id}"`, "i"));
+    const panel = new RegExp(`<div[^>]*id="${id}"[^>]*>.*</div>`, "s").exec(h)?.[0] ?? "";
+    assert.match(panel, /popover="auto"/);
+    assert.match(panel, /<p[^>]*>Rosa Quispe<\/p>/);
+    assert.lengthOf([...panel.matchAll(/<ul/g)], 2);
+    assert.match(panel, /<li[^>]*><a[^>]*href="\/perfil"[^>]*>Mi perfil<\/a><\/li>/);
+    assert.match(panel, /<li[^>]*><button[^>]*type="button"[^>]*>Salir<\/button><\/li>/);
+    // Un menú no es un botón ámbar, y no lleva sombra en reposo (EX-10, EX-17).
+    assert.notInclude(h, "bg-primary");
+    assert.notMatch(h, /\bshadow-(?!\[inset)/);
+    // El patrón de divulgación: ni role="menu" ni role="menuitem", que piden flechas y no Tab.
+    assert.notInclude(h, 'role="menu');
   });
 
   it("RF-TAL-19: el campo asocia su etiqueta, su ayuda y su error, y marca lo inválido", () => {

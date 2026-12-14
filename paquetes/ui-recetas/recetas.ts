@@ -588,3 +588,73 @@ export const iniciales = tv({
   defaultVariants: { tamano: "normal" },
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
+
+/**
+ * Una pestaña de la barra de abajo del teléfono (EX-26): su ícono sobre su nombre, a todo lo alto de la
+ * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). La
+ * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
+ */
+const PESTANA = [
+  "relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-control px-1",
+  "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
+  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:truncate",
+  "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
+  "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
+  "aria-[current=page]:text-foreground aria-[current=page]:before:block",
+  FOCO,
+];
+
+/**
+ * Un menú (EX-08): un botón que dice si está abierto y una lista de enlaces o botones, con el patrón de
+ * divulgación: se recorre con Tab y se cierra con Escape. Con el atributo popover del navegador, va
+ * encima de la página, en la capa de arriba, debajo de su botón o encima si el botón está abajo; sin
+ * popover, se abre dentro de la página, junto a su botón. Sin sombra (EX-17): lo separa su borde. Entra
+ * bajando lo que dice el token, en el tiempo de abrir un panel; con «reducir movimiento», solo aparece.
+ */
+export const menu = tv({
+  slots: {
+    raiz: "relative inline-flex",
+    boton: [
+      "inline-flex items-center justify-center gap-2 min-h-control min-w-control rounded-control",
+      "border-0 bg-transparent text-muted-foreground cursor-pointer select-none [&>svg]:size-icon-md",
+      "transition-[background-color,color] duration-(--duration-hover-out) ease-ui",
+      "hover:bg-muted hover:text-foreground hover:duration-(--duration-hover-in) aria-expanded:text-foreground",
+      FOCO,
+    ],
+    panel: [
+      "m-0 w-max max-w-aside-narrow p-2 rounded-panel border border-border bg-popover text-popover-foreground",
+      "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
+      "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
+    ],
+    oculto: "sr-only",
+    titulo: "px-3 py-2 text-label font-medium text-muted-foreground wrap-anywhere",
+    lista: "m-0 p-0 list-none flex flex-col gap-1",
+    separador: "my-1 border-0 border-t border-border",
+    elemento: [
+      "flex w-full items-center gap-3 min-h-control px-3 rounded-control",
+      "border-0 bg-transparent text-body text-left text-foreground no-underline cursor-pointer",
+      "[&>svg]:size-icon-md [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
+      "transition-[background-color] duration-(--duration-hover-out) ease-ui hover:bg-muted hover:duration-(--duration-hover-in)",
+      FOCO,
+    ],
+  },
+  variants: {
+    // El botón: un ícono o unas iniciales en la cabecera o en una fila, o la última pestaña de la barra.
+    forma: {
+      icono: {},
+      pestana: { raiz: "flex flex-1 min-w-0", boton: PESTANA },
+    },
+    // Con popover, en la capa de arriba: lo ubica el programa al abrir. Sin popover, dentro de la página.
+    encima: {
+      true: { panel: "fixed inset-auto" },
+      false: { panel: "absolute z-10 end-0 hidden data-abierto:block" },
+    },
+  },
+  // Sin popover, debajo de su botón; el de la última pestaña, encima, porque la barra está abajo.
+  compoundVariants: [
+    { forma: "icono", encima: false, class: { panel: "top-full mt-2" } },
+    { forma: "pestana", encima: false, class: { panel: "bottom-full mb-2" } },
+  ],
+  defaultVariants: { forma: "icono", encima: true },
+});
+export type PropsDeMenu = VariantProps<typeof menu>;
