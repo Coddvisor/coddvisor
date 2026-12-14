@@ -116,7 +116,7 @@ describe("Hallazgo 1 (medio): los disparadores diferidos toman un candado por cu
       await db.query(
         `insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo)
            select m.tenant_id, gen_random_uuid(), m.id, 'vendedor' from identidad.membresia m
-            where m.tenant_id = $1 and not m.principal`,
+            where m.tenant_id = $1 and not m.es_principal`,
         [g.negocio],
       );
       await db.exec("commit");
@@ -226,7 +226,7 @@ describe("Hallazgo 3 (menor): anotar un uso no mira el sistema ni el acceso", ()
 
 describe("Hallazgo 4 (menor): BD-08 en las columnas nuevas", () => {
   // La regla que R10 suma al revisor (decisión 11 de su plan, y el cambio del
-  // 12-dic-2026 que renombra control.visita_por_hora.fecha_local a fecha_local): una
+  // 12-dic-2026 que renombra control.visita_por_hora.dia a fecha_local): una
   // fecha empieza con fecha_ o termina en _desde o _hasta; un instante
   // termina en _en, _desde o _hasta; un sí o no lleva su prefijo; un uuid es
   // id o termina en _id o _por.
@@ -242,7 +242,7 @@ describe("Hallazgo 4 (menor): BD-08 en las columnas nuevas", () => {
             or (c.data_type = 'uuid' and c.column_name <> 'id' and c.column_name !~ '_(id|por)$'))
         order by 1`,
     );
-    // Hoy: control.entrada_por_dia.fecha_local, el mismo nombre que R10 cambia en control.visita_por_hora.
+    // Hoy: control.entrada_por_dia.dia, el mismo nombre que R10 cambia en control.visita_por_hora.
     assert.deepEqual(
       r.rows.map((f) => f.c),
       [],
