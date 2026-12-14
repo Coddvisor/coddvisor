@@ -68,11 +68,11 @@ describe("RNF-SEG-01: la sesión y el negocio activo", () => {
     await comoDueno(async () => {
       await s.pg.exec("begin");
       await s.pg.query(
-        "update identidad.membresia set principal = false, situacion = 'de_baja' where tenant_id = $1 and cuenta_id = $2",
+        "update identidad.membresia set es_principal = false, situacion = 'de_baja' where tenant_id = $1 and cuenta_id = $2",
         [negocioId, ana.cuenta],
       );
       await s.pg.query(
-        "insert into identidad.membresia (tenant_id, id, cuenta_id, principal) values ($1, nucleo.uuid_nuevo(), $2, true)",
+        "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal) values ($1, nucleo.uuid_nuevo(), $2, true)",
         [negocioId, beto.cuenta],
       );
       // El dueño principal es la membresía principal con su rol dueno en todo el negocio (RF-NEG-04).
@@ -82,7 +82,7 @@ describe("RNF-SEG-01: la sesión y el negocio activo", () => {
          where tenant_id = $1 and cuenta_id = $2`,
         [negocioId, beto.cuenta],
       );
-      await s.pg.query("update control.sesion set negocio_activo = null where cuenta_id = $1", [
+      await s.pg.query("update control.sesion set negocio_activo_id = null where cuenta_id = $1", [
         ana.cuenta,
       ]);
       await s.pg.exec("commit");

@@ -88,7 +88,7 @@ describe("RF-TAL-16: olvidarme", () => {
     expect(lista.postulaciones).toEqual([]);
     expect((await leer(g, id)).status).toBe(404);
     const [gastadas] = await e.dueno<{ n: number }>(
-      "select count(*)::int as n from control.postulacion_vista where gasta_cupo",
+      "select count(*)::int as n from control.postulacion_vista where usa_cupo",
     );
     expect(gastadas?.n).toBe(1);
     const texto = JSON.stringify(await e.dueno("select * from empleo.postulacion_evento"));

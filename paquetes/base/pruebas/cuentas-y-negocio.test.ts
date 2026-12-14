@@ -104,7 +104,7 @@ describe("RF-NEG-04: varios dueños y un solo principal", () => {
   async function membresia(tenant: string, cuenta: string, principal: boolean): Promise<void> {
     const id = crypto.randomUUID();
     await db.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal) values ($1, $2, $3, $4)",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal) values ($1, $2, $3, $4)",
       [tenant, id, cuenta, principal],
     );
     await db.query(
@@ -126,7 +126,7 @@ describe("RF-NEG-04: varios dueños y un solo principal", () => {
       assert.strictEqual(
         await codigoDeError(
           db,
-          "insert into identidad.membresia (tenant_id, id, cuenta_id, principal) values ($1, $2, $3, true)",
+          "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal) values ($1, $2, $3, true)",
           [tenant, crypto.randomUUID(), await cuentaNueva()],
         ),
         "23505",
@@ -140,7 +140,7 @@ describe("RF-NEG-04: varios dueños y un solo principal", () => {
       assert.strictEqual(await codigoDeError(db, "set constraints all immediate"), null);
       await db.exec("set constraints all deferred");
       // Quitarle el principal sin ceder: vuelve a cero.
-      await db.query("update identidad.membresia set principal = false where tenant_id = $1", [
+      await db.query("update identidad.membresia set es_principal = false where tenant_id = $1", [
         tenant,
       ]);
       assert.strictEqual(await codigoDeError(db, "set constraints all immediate"), "CV034");
@@ -212,7 +212,7 @@ describe("RF-TAL-02: abrir el negocio", () => {
     );
     assert.strictEqual(
       await contar(
-        "from identidad.membresia where tenant_id = $1 and cuenta_id = $2 and principal and situacion = 'activa'",
+        "from identidad.membresia where tenant_id = $1 and cuenta_id = $2 and es_principal and situacion = 'activa'",
         [primero, cuenta],
       ),
       1,

@@ -258,7 +258,7 @@ describe("RF-TAL-25: el equipo verifica la dirección del local", () => {
     assert.strictEqual(await marcas(c.g), 2);
     const ultima = (
       await db.query<{ verificada: boolean; verificada_por: string; fuente: string }>(
-        "select verificada, verificada_por, fuente from control.direccion_verificada where negocio_id = $1 order by verificada_en desc limit 1",
+        "select esta_verificada, verificada_por, fuente from control.direccion_verificada where negocio_id = $1 order by verificada_en desc limit 1",
         [c.g.negocio],
       )
     ).rows[0];
@@ -267,7 +267,7 @@ describe("RF-TAL-25: el equipo verifica la dirección del local", () => {
     await db.exec("begin");
     const cambiar = await codigoDeError(
       db,
-      "update control.direccion_verificada set verificada = true where negocio_id = $1",
+      "update control.direccion_verificada set esta_verificada = true where negocio_id = $1",
       [c.g.negocio],
     );
     const borrar = await codigoDeError(

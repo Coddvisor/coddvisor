@@ -12,7 +12,7 @@ create table empleo.aviso (
   oficio_codigo text not null,  -- El oficio, del catálogo.
   puesto text not null,  -- El nombre del puesto, como lo escribe el negocio.
   tareas text not null default ''::text,  -- Qué se hace en el puesto.
-  pide_experiencia boolean not null default false,  -- Si el aviso pide experiencia. Sin eso, «le faltó experiencia» no es un motivo válido (RF-TAL-12).
+  requiere_experiencia boolean not null default false,  -- Si el aviso pide experiencia. Sin eso, «le faltó experiencia» no es un motivo válido (RF-TAL-12).
   situacion text not null default 'borrador'::text,  -- borrador, en_revision (espera al equipo de Coddvisor), publicado, pausado (el RUC dejó de estar activo y habido), rechazado (por el equipo) o cerrado. Su ciclo de vida, aparte de estado.
   motivo_del_equipo text,  -- El motivo con que el equipo lo rechazó, de la lista cerrada. Vacío si no lo rechazó.
   publicado_en timestamp with time zone,  -- Cuándo se publicó o renovó por última vez.
@@ -104,9 +104,9 @@ create table empleo.aviso_publicado (
   oficio_codigo text not null,  -- El oficio.
   puesto text not null,  -- El nombre del puesto.
   tareas text not null,  -- Qué se hace en el puesto.
-  pide_experiencia boolean not null,  -- Si el aviso pide experiencia.
+  requiere_experiencia boolean not null,  -- Si el aviso pide experiencia.
   nombre_publico text (estadísticas 0),  -- [personal] El nombre del negocio, copia de nucleo.tenant, solo para la ficha. Vacío si el RUC es de una persona natural: no se muestra su nombre (RF-TAL-04).
-  ruc_activo_y_habido boolean not null,  -- La insignia «RUC activo y habido», sin el número.
+  tiene_ruc_activo_y_habido boolean not null,  -- La insignia «RUC activo y habido», sin el número.
   numero_de_version integer not null,  -- La versión publicada del aviso (empleo.aviso_version.numero): la que acepta quien postula.
   situacion text not null,  -- visible, pausado (el RUC dejó de estar activo y habido) o cerrado. Solo lo visible y no vencido se muestra.
   publicado_en timestamp with time zone not null,  -- Cuándo se publicó o renovó por última vez.
@@ -262,7 +262,7 @@ create table empleo.entrevista (
   cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien la propuso): así la persona la ve. Vacía al olvidarla.
   inicia_en timestamp with time zone not null,  -- El día y la hora de la entrevista, en el huso del local del aviso.
   situacion text not null default 'propuesta'::text,  -- propuesta, aceptada, realizada (aceptada y su hora ya pasó: se anota al proponer la siguiente), cancelada u olvidada. Su ciclo de vida, aparte de estado.
-  cancelada_por text,  -- Quién la canceló: persona, negocio o coddvisor (el equipo retiró el aviso, RF-TAL-17). Vacío mientras está vigente.
+  lado_que_cancelo text,  -- Quién la canceló: persona, negocio o coddvisor (el equipo retiró el aviso, RF-TAL-17). Vacío mientras está vigente.
   propuesta_en timestamp with time zone not null,  -- Cuándo la propuso el negocio.
   aceptada_en timestamp with time zone,  -- Cuándo la aceptó la persona.
   cancelada_en timestamp with time zone,  -- Cuándo se canceló.
@@ -275,8 +275,8 @@ create table empleo.entrevista (
   negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
 );
 -- regla entrevista_aceptada: CHECK (((situacion <> 'aceptada'::text) OR (aceptada_en IS NOT NULL)))
--- regla entrevista_cancelada: CHECK (((situacion <> 'cancelada'::text) OR ((cancelada_por IS NOT NULL) AND (cancelada_en IS NOT NULL))))
--- regla entrevista_cancelada_por_valida: CHECK ((cancelada_por = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text])))
+-- regla entrevista_cancelada: CHECK (((situacion <> 'cancelada'::text) OR ((lado_que_cancelo IS NOT NULL) AND (cancelada_en IS NOT NULL))))
+-- regla entrevista_cancelada_por_valida: CHECK ((lado_que_cancelo = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text])))
 -- regla entrevista_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla entrevista_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
 -- regla entrevista_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
@@ -285,9 +285,9 @@ create table empleo.entrevista (
 -- regla entrevista_olvido: CHECK ((((situacion = 'olvidada'::text) = (olvidado_en IS NOT NULL)) AND ((olvidado_en IS NULL) OR (cuenta_id IS NULL))))
 -- regla entrevista_pkey: PRIMARY KEY (id)
 -- regla entrevista_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
--- regla entrevista_realizada: CHECK (((situacion <> 'realizada'::text) OR ((aceptada_en IS NOT NULL) AND (cancelada_por IS NULL) AND (cancelada_en IS NULL))))
+-- regla entrevista_realizada: CHECK (((situacion <> 'realizada'::text) OR ((aceptada_en IS NOT NULL) AND (lado_que_cancelo IS NULL) AND (cancelada_en IS NULL))))
 -- regla entrevista_situacion_valida: CHECK ((situacion = ANY (ARRAY['propuesta'::text, 'aceptada'::text, 'realizada'::text, 'cancelada'::text, 'olvidada'::text])))
--- regla entrevista_vigente_sin_cancelar: CHECK (((situacion <> ALL (ARRAY['propuesta'::text, 'aceptada'::text])) OR ((cancelada_por IS NULL) AND (cancelada_en IS NULL))))
+-- regla entrevista_vigente_sin_cancelar: CHECK (((situacion <> ALL (ARRAY['propuesta'::text, 'aceptada'::text])) OR ((lado_que_cancelo IS NULL) AND (cancelada_en IS NULL))))
 -- regla entrevista_y_su_postulacion: UNIQUE (id, postulacion_id)
 CREATE INDEX entrevista_cuenta ON empleo.entrevista USING btree (cuenta_id, situacion);
 CREATE INDEX entrevista_de_la_postulacion ON empleo.entrevista USING btree (postulacion_id, propuesta_en DESC);
@@ -551,7 +551,7 @@ create table empleo.origen_de_visita (
   codigo text not null,  -- El código estable del origen: cartel, whatsapp, facebook, buscadores, directo u otro_sitio.
   clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos: lo lee el equipo en sus cifras.
   orden smallint not null,  -- En qué orden se muestran cuando empatan. No decide cuál reconoce: un dominio es de un solo origen a la vez.
-  se_reconoce_por text not null default 'dominio'::text,  -- Cómo se reconoce: marca (la que trae el enlace), dominio (de la página de donde viene), sin_enlace (no viene de ninguna) o el_resto (viene de un dominio que no es de otro origen). Así el código no nombra cuál es directo ni cuál otro sitio.
+  forma_de_reconocer text not null default 'dominio'::text,  -- Cómo se reconoce: marca (la que trae el enlace), dominio (de la página de donde viene), sin_enlace (no viene de ninguna) o el_resto (viene de un dominio que no es de otro origen). Así el código no nombra cuál es directo ni cuál otro sitio.
   dominios text[] not null default '{}'::text[],  -- Los dominios de donde llega, en minúsculas y sin «www.»; también cuentan sus subdominios. Incluye el nombre de la app cuando el celular lo da como referente (com.whatsapp). Vacío si no se reconoce por dominio.
   marca text,  -- La marca que trae el enlace (como ?de=cartel), en minúsculas. Vacía si no se reconoce por marca.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo rige, como instante.
@@ -565,8 +565,8 @@ create table empleo.origen_de_visita (
 -- regla origen_de_visita_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla origen_de_visita_marca_valida: CHECK ((marca ~ '^[a-z][a-z0-9_]*$'::text))
 -- regla origen_de_visita_pkey: PRIMARY KEY (codigo, vigente_desde)
--- regla origen_de_visita_reconocible: CHECK ((((se_reconoce_por = 'marca'::text) = (marca IS NOT NULL)) AND ((se_reconoce_por = 'dominio'::text) = (cardinality(dominios) > 0))))
--- regla origen_de_visita_se_reconoce_por_valido: CHECK ((se_reconoce_por = ANY (ARRAY['marca'::text, 'dominio'::text, 'sin_enlace'::text, 'el_resto'::text])))
+-- regla origen_de_visita_reconocible: CHECK ((((forma_de_reconocer = 'marca'::text) = (marca IS NOT NULL)) AND ((forma_de_reconocer = 'dominio'::text) = (cardinality(dominios) > 0))))
+-- regla origen_de_visita_se_reconoce_por_valido: CHECK ((forma_de_reconocer = ANY (ARRAY['marca'::text, 'dominio'::text, 'sin_enlace'::text, 'el_resto'::text])))
 -- regla origen_de_visita_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX origen_de_visita_pkey ON empleo.origen_de_visita USING btree (codigo, vigente_desde);
 CREATE CONSTRAINT TRIGGER completos AFTER INSERT OR UPDATE ON empleo.origen_de_visita DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION empleo.catalogos_de_visita_completos();
@@ -676,7 +676,7 @@ create table empleo.postulacion (
   consentimiento_version integer not null,  -- La versión del texto de consentimiento que aceptó.
   copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla.
   celular_enviado text (estadísticas 0),  -- [personal] El celular que envió. Ninguna puerta lo entrega antes de una entrevista aceptada (RF-TAL-11). Se vacía al retirarse o al olvidarla.
-  cumple_la_edad boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
+  tiene_la_edad_minima boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
   situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada u olvidada. Cambia solo por empleo.transicion. Su ciclo de vida, aparte de estado.
   motivo_codigo text,  -- El motivo de Esta vez no, de la lista cerrada. Lo ven solo la persona y ese negocio.
   vista_primera_en timestamp with time zone,  -- Cuándo la leyó el negocio por primera vez.
@@ -775,7 +775,7 @@ create table empleo.publicacion_usada (
   id uuid not null,  -- UUIDv7.
   aviso_id uuid not null,  -- El aviso publicado o renovado.
   tipo text not null,  -- publicacion o renovacion.
-  mes date not null,  -- El primer día del mes en que se gastó, en la fecha del local.
+  fecha_del_mes date not null,  -- El primer día del mes en que se gastó, en la fecha del local.
   creado_en timestamp with time zone not null,  -- Cuándo se gastó. Lo pone la base.
   creado_por uuid,  -- Quién la gastó. Lo pone la base.
   estado text not null default 'activo'::text  -- Siempre activo: un libro solo se anexa. Un error se corrige con un movimiento inverso.
@@ -783,11 +783,11 @@ create table empleo.publicacion_usada (
 -- regla publicacion_usada_aviso_fkey: FOREIGN KEY (tenant_id, aviso_id) REFERENCES empleo.aviso(tenant_id, id) ON DELETE RESTRICT
 -- regla publicacion_usada_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla publicacion_usada_estado_valido: CHECK ((estado = 'activo'::text))
--- regla publicacion_usada_mes_es_primer_dia: CHECK ((date_part('day'::text, mes) = (1)::double precision))
+-- regla publicacion_usada_mes_es_primer_dia: CHECK ((date_part('day'::text, fecha_del_mes) = (1)::double precision))
 -- regla publicacion_usada_pkey: PRIMARY KEY (tenant_id, id)
 -- regla publicacion_usada_tipo_valido: CHECK ((tipo = ANY (ARRAY['publicacion'::text, 'renovacion'::text])))
 CREATE INDEX publicacion_usada_aviso ON empleo.publicacion_usada USING btree (tenant_id, aviso_id);
-CREATE INDEX publicacion_usada_mes ON empleo.publicacion_usada USING btree (tenant_id, mes);
+CREATE INDEX publicacion_usada_mes ON empleo.publicacion_usada USING btree (tenant_id, fecha_del_mes);
 CREATE UNIQUE INDEX publicacion_usada_pkey ON empleo.publicacion_usada USING btree (tenant_id, id);
 CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON empleo.publicacion_usada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON empleo.publicacion_usada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
@@ -802,7 +802,7 @@ create table empleo.silencio (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación de la conversación.
   cuenta_id uuid,  -- La cuenta de quien postuló. Vacía al olvidarla.
-  silenciada boolean not null,  -- Si la conversación está silenciada.
+  esta_silenciada boolean not null,  -- Si la conversación está silenciada.
   olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
@@ -1098,9 +1098,9 @@ begin
      and (select count(*) from control.reporte_de_aviso r
           where r.aviso_publicado_id = p_aviso
             and r.reportado_en >= (v_hoy::timestamp at time zone 'UTC')) >= v_tope then
-    insert into control.reportes_del_dia (revision_id, dia, aviso_publicado_id, motivo_codigo, de_mas)
+    insert into control.reportes_del_dia (revision_id, fecha_local, aviso_publicado_id, motivo_codigo, de_mas)
       values (v_caso.id, v_hoy, p_aviso, p_motivo, 1)
-      on conflict (revision_id, dia, motivo_codigo) do update
+      on conflict (revision_id, fecha_local, motivo_codigo) do update
         set de_mas = control.reportes_del_dia.de_mas + 1;
     -- Con cuenta, su cuenta y su hora quedan para su tope del día.
     if p_cuenta is not null then
@@ -1159,7 +1159,7 @@ declare
   v_consultado_en timestamptz := least(p_consultado_en, pg_catalog.now());
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || p_negocio::text, 0));
-  insert into control.verificacion_negocio (id, negocio_id, situacion, persona_natural, fuente, consultado_en, trabajo_id)
+  insert into control.verificacion_negocio (id, negocio_id, situacion, es_persona_natural, fuente, consultado_en, trabajo_id)
     values (nucleo.uuid_nuevo(), p_negocio, p_situacion, p_persona_natural, p_fuente, v_consultado_en, p_trabajo_id)
     on conflict (trabajo_id) do nothing;
   -- El mismo trabajo, reintentado: ya está anotada y ya pausó lo que debía.
@@ -1225,9 +1225,9 @@ begin
   v_zona := (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (v_ahora at time zone 'UTC')::date)).valor;
   v_zona := (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (v_ahora at time zone v_zona)::date)).valor;
   v_local := v_ahora at time zone v_zona;
-  insert into control.visita_por_hora as v (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
+  insert into control.visita_por_hora as v (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
     values (p_pais, v_local::date, pg_catalog.date_part('hour', v_local)::smallint, v_tipo, p_origen, p_equipo, 1)
-    on conflict (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
+    on conflict (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
     do update set entradas = v.entradas + 1;
   return true;
 end
@@ -1241,7 +1241,7 @@ CREATE OR REPLACE FUNCTION empleo.anotar_vista_sin_cupo(p_tenant uuid, p_postula
  LANGUAGE sql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, gasta_cupo, puerta)
+    insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, usa_cupo, puerta)
       select nucleo.uuid_nuevo(), p_tenant, p_postulacion, m.id, pg_catalog.now(),
              (pg_catalog.now() at time zone p_zona)::date, false, p_puerta
       from identidad.membresia m
@@ -1319,7 +1319,7 @@ begin
   -- La entrevista vigente con ese negocio se cancela por ella: el negocio lo
   -- ve como una cancelación de la persona y deja de recibir su celular.
   for v_entrevista in
-    update empleo.entrevista e set situacion = 'cancelada', cancelada_por = 'persona', cancelada_en = pg_catalog.now()
+    update empleo.entrevista e set situacion = 'cancelada', lado_que_cancelo = 'persona', cancelada_en = pg_catalog.now()
       where e.postulacion_id = any(v_ids) and e.cuenta_id = v_cuenta and e.situacion in ('propuesta', 'aceptada')
       returning e.id, e.postulacion_id
   loop
@@ -1381,7 +1381,7 @@ begin
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_tenant::text, 0));
     perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
   end if;
-  update empleo.entrevista set situacion = 'cancelada', cancelada_por = 'negocio', cancelada_en = pg_catalog.now()
+  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'negocio', cancelada_en = pg_catalog.now()
     where id = p_entrevista;
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
     values (nucleo.uuid_nuevo(), v_postulacion.id, v_postulacion.cuenta_id, 'entrevista_cancelada', 'negocio',
@@ -1423,7 +1423,7 @@ begin
   if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.now() then
     raise exception 'La entrevista ya pasó' using errcode = 'CV077', detail = 'ya_paso';
   end if;
-  update empleo.entrevista set situacion = 'cancelada', cancelada_por = 'persona', cancelada_en = pg_catalog.now()
+  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'persona', cancelada_en = pg_catalog.now()
     where id = p_entrevista and cuenta_id = v_cuenta;
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
     values (nucleo.uuid_nuevo(), v_entrevista.postulacion_id, v_cuenta, 'entrevista_cancelada', 'persona',
@@ -1446,10 +1446,10 @@ declare
   v_ahora timestamptz := pg_catalog.now();
 begin
   if not exists (select 1 from empleo.origen_de_visita o
-                  where o.se_reconoce_por = 'sin_enlace' and o.estado = 'activo' and o.vigente_desde <= v_ahora
+                  where o.forma_de_reconocer = 'sin_enlace' and o.estado = 'activo' and o.vigente_desde <= v_ahora
                     and (o.vigente_hasta is null or v_ahora < o.vigente_hasta))
      or not exists (select 1 from empleo.origen_de_visita o
-                     where o.se_reconoce_por = 'el_resto' and o.estado = 'activo' and o.vigente_desde <= v_ahora
+                     where o.forma_de_reconocer = 'el_resto' and o.estado = 'activo' and o.vigente_desde <= v_ahora
                        and (o.vigente_hasta is null or v_ahora < o.vigente_hasta))
      or not exists (select 1 from empleo.tipo_de_pagina t
                      where t.es_el_resto and t.estado = 'activo' and t.vigente_desde <= v_ahora
@@ -1540,7 +1540,7 @@ begin
   perform nucleo.abrir_puerta_sin_negocio('empleo.cifras_de_talento');
   with dias as (
     -- Cada día del país con su zona de ese día, y sus bordes en instantes.
-    select d::date as dia, z.valor as zona,
+    select d::date as fecha_local, z.valor as zona,
            d::timestamp at time zone z.valor as desde, (d::date + 1)::timestamp at time zone z.valor as hasta
       from pg_catalog.generate_series(p_desde::timestamp, p_hasta::timestamp, interval '1 day') d
       cross join lateral nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', d::date) z),
@@ -1549,17 +1549,17 @@ begin
   tramos as (
     select t.zona, pg_catalog.min(t.desde) as desde, pg_catalog.max(t.hasta) as hasta
       from (select x.zona, x.desde, x.hasta,
-                   x.dia - (pg_catalog.row_number() over (partition by x.zona order by x.dia))::integer as grupo
+                   x.fecha_local - (pg_catalog.row_number() over (partition by x.zona order by x.fecha_local))::integer as grupo
               from dias x) t
      group by t.zona, t.grupo),
   periodos as (
     select g as inicio
       from pg_catalog.generate_series(p_desde::timestamp, (p_hasta + 1)::timestamp - v_paso, v_paso) g),
   visitas as (
-    select case p_unidad when 'dia' then v.dia::timestamp else v.dia + pg_catalog.make_interval(hours => v.hora) end as inicio,
+    select case p_unidad when 'dia' then v.fecha_local::timestamp else v.fecha_local + pg_catalog.make_interval(hours => v.hora) end as inicio,
            v.tipo_de_pagina_codigo, v.origen_codigo, v.equipo, v.entradas
       from control.visita_por_hora v
-     where v.pais_codigo = p_pais and v.dia between p_desde and p_hasta and v.estado = 'activo'),
+     where v.pais_codigo = p_pais and v.fecha_local between p_desde and p_hasta and v.estado = 'activo'),
   -- Cada suma por período, de una sola pasada; la serie solo las junta.
   visitas_por_periodo as (
     select v.inicio, sum(v.entradas)::integer as n from visitas v group by v.inicio),
@@ -1805,9 +1805,9 @@ begin
     return new;
   end if;
   if new.verificada_por is null and old.verificada_por is not null
-     and (new.id, new.negocio_id, new.establecimiento_id, new.huella_de_la_direccion, new.verificada, new.fuente,
+     and (new.id, new.negocio_id, new.establecimiento_id, new.huella_de_la_direccion, new.esta_verificada, new.fuente,
           new.verificada_en, new.estado)
-         is not distinct from (old.id, old.negocio_id, old.establecimiento_id, old.huella_de_la_direccion, old.verificada,
+         is not distinct from (old.id, old.negocio_id, old.establecimiento_id, old.huella_de_la_direccion, old.esta_verificada,
           old.fuente, old.verificada_en, old.estado)
      and old.verificada_en < pg_catalog.now() - pg_catalog.make_interval(
            years => empleo.politica_de_hoy(null, 'talento.anios_con_nombre_en_lo_anotado')) then
@@ -1858,7 +1858,7 @@ CREATE OR REPLACE FUNCTION empleo.es_persona_juridica(p_negocio uuid)
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
     select coalesce((
-      select v.situacion = 'activo_y_habido' and v.persona_natural = false
+      select v.situacion = 'activo_y_habido' and v.es_persona_natural = false
       from control.verificacion_negocio v
       where v.negocio_id = p_negocio and v.estado = 'activo'
       order by v.consultado_en desc, v.id desc
@@ -2010,7 +2010,7 @@ begin
     raise exception 'El aviso no existe para esta cuenta' using errcode = 'CV043';
   end if;
   -- RF-TAL-04: sin el RUC activo y habido según su última consulta, queda pausado, nunca visible.
-  select v.situacion, v.persona_natural into strict v_ver from control.verificacion_negocio v
+  select v.situacion, v.es_persona_natural into strict v_ver from control.verificacion_negocio v
     where v.negocio_id = v_tenant and v.estado = 'activo'
     order by v.consultado_en desc, v.id desc limit 1;
   v_visible := v_ver.situacion = 'activo_y_habido';
@@ -2029,16 +2029,16 @@ begin
   select max(x.numero) into strict v_numero from empleo.aviso_version x
     where x.tenant_id = v_tenant and x.aviso_id = p_aviso_id;
 
-  insert into empleo.aviso_publicado (id, pais_codigo, distrito, oficio_codigo, puesto, tareas, pide_experiencia,
-      nombre_publico, ruc_activo_y_habido, numero_de_version, situacion, publicado_en, vence_en)
+  insert into empleo.aviso_publicado (id, pais_codigo, distrito, oficio_codigo, puesto, tareas, requiere_experiencia,
+      nombre_publico, tiene_ruc_activo_y_habido, numero_de_version, situacion, publicado_en, vence_en)
     values (v_aviso.id, v_lugar.pais_codigo, v_lugar.distrito, v_aviso.oficio_codigo, v_aviso.puesto, v_aviso.tareas,
-            v_aviso.pide_experiencia, case when v_ver.persona_natural then null else v_lugar.nombre end,
+            v_aviso.requiere_experiencia, case when v_ver.es_persona_natural then null else v_lugar.nombre end,
             v_visible, v_numero, case when v_visible then 'visible' else 'pausado' end,
             v_aviso.publicado_en, v_aviso.vence_en)
     on conflict (id) do update set pais_codigo = excluded.pais_codigo, distrito = excluded.distrito,
       oficio_codigo = excluded.oficio_codigo, puesto = excluded.puesto, tareas = excluded.tareas,
-      pide_experiencia = excluded.pide_experiencia, nombre_publico = excluded.nombre_publico,
-      ruc_activo_y_habido = excluded.ruc_activo_y_habido, numero_de_version = excluded.numero_de_version,
+      requiere_experiencia = excluded.requiere_experiencia, nombre_publico = excluded.nombre_publico,
+      tiene_ruc_activo_y_habido = excluded.tiene_ruc_activo_y_habido, numero_de_version = excluded.numero_de_version,
       situacion = excluded.situacion, publicado_en = excluded.publicado_en, vence_en = excluded.vence_en,
       estado = 'activo', vaciado_en = null;
 
@@ -2124,14 +2124,14 @@ begin
       raise exception 'El aviso cambió desde que se abrió' using errcode = 'CV057';
     end if;
     update empleo.aviso set establecimiento_id = p_establecimiento, oficio_codigo = p_oficio,
-        puesto = p_puesto, tareas = coalesce(p_tareas, ''), pide_experiencia = coalesce(p_pide_experiencia, false),
+        puesto = p_puesto, tareas = coalesce(p_tareas, ''), requiere_experiencia = coalesce(p_pide_experiencia, false),
         situacion = case when situacion in ('rechazado', 'cerrado') then 'borrador' else situacion end,
         motivo_del_equipo = null
       where tenant_id = v_tenant and id = p_aviso_id;
     update empleo.aviso_opcion set estado = 'eliminado'
       where tenant_id = v_tenant and aviso_id = p_aviso_id and estado = 'activo';
   else
-    insert into empleo.aviso (tenant_id, id, establecimiento_id, oficio_codigo, puesto, tareas, pide_experiencia)
+    insert into empleo.aviso (tenant_id, id, establecimiento_id, oficio_codigo, puesto, tareas, requiere_experiencia)
       values (v_tenant, p_aviso_id, p_establecimiento, p_oficio, p_puesto, coalesce(p_tareas, ''),
               coalesce(p_pide_experiencia, false));
   end if;
@@ -2386,7 +2386,7 @@ begin
       'id', v_caso.id, 'situacion', v_caso.situacion, 'motivoDeEntrada', v_caso.motivo_de_entrada,
       'motivo', v_caso.motivo_codigo, 'entroEn', v_caso.creado_en,
       'negocio', t.nombre, 'distrito', coalesce(l.distrito, l.division_territorial),
-      'puesto', a.puesto, 'tareas', a.tareas, 'oficio', a.oficio_codigo, 'pideExperiencia', a.pide_experiencia,
+      'puesto', a.puesto, 'tareas', a.tareas, 'oficio', a.oficio_codigo, 'pideExperiencia', a.requiere_experiencia,
       'opciones', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
           'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo,
           'horasPorSemana', o.horas_por_semana, 'diasPorSemana', o.dias_por_semana,
@@ -2472,11 +2472,11 @@ begin
       select x.fecha, count(*) as nuevas from empleo.dia_de_cada_postulacion(v_tenant, v_ids) x
       where not exists (select 1 from control.postulacion_vista v
                         where v.negocio_id = v_tenant and v.postulacion_id = x.postulacion_id
-                          and v.fecha_local = x.fecha and v.gasta_cupo)
+                          and v.fecha_local = x.fecha and v.usa_cupo)
       group by x.fecha
     loop
       if (select count(*) from control.postulacion_vista v
-          where v.negocio_id = v_tenant and v.fecha_local = v_dia.fecha and v.gasta_cupo) + v_dia.nuevas > v_tope then
+          where v.negocio_id = v_tenant and v.fecha_local = v_dia.fecha and v.usa_cupo) + v_dia.nuevas > v_tope then
         raise exception 'El negocio no tiene lecturas del día para todas' using errcode = 'CV068', detail = v_tope::text;
       end if;
     end loop;
@@ -2485,11 +2485,11 @@ begin
     -- La membresía es la vigente de quien lee (sin clave foránea hacia
     -- identidad: otro módulo).
     v_membresia := identidad.membresia_vigente();
-    insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, gasta_cupo, puerta)
+    insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, usa_cupo, puerta)
       select nucleo.uuid_nuevo(), v_tenant, x.postulacion_id, v_membresia, pg_catalog.now(), x.fecha,
              not exists (select 1 from control.postulacion_vista v
                          where v.negocio_id = v_tenant and v.postulacion_id = x.postulacion_id
-                           and v.fecha_local = x.fecha and v.gasta_cupo),
+                           and v.fecha_local = x.fecha and v.usa_cupo),
              'leer_postulaciones'
       from empleo.dia_de_cada_postulacion(v_tenant, v_ids) x;
     update empleo.postulacion p set vista_primera_en = pg_catalog.now()
@@ -2502,7 +2502,7 @@ begin
   -- nacimiento. Con los toques que puede dar y los motivos que respalda la
   -- versión del aviso que aceptó la persona.
   return query
-    select p.id, p.aviso_publicado_id, p.opcion_publicada_id, p.situacion, p.motivo_codigo, p.copia, p.cumple_la_edad,
+    select p.id, p.aviso_publicado_id, p.opcion_publicada_id, p.situacion, p.motivo_codigo, p.copia, p.tiene_la_edad_minima,
            p.enviada_en, p.respondida_en, p.version,
            empleo.pasos_del_negocio(p.situacion),
            empleo.motivos_respaldados(v_tenant, p.aviso_publicado_id, p.numero_de_version_del_aviso)
@@ -2716,7 +2716,7 @@ begin
     'iniciaEn', v_entrevista.inicia_en, 'zonaHoraria', v_lugar.zona_horaria,
     'distrito', (select a.distrito from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id),
     'local', v_lugar.nombre, 'direccion', v_lugar.direccion, 'direccionPorRevisar', v_por_revisar,
-    'canceladaPor', v_entrevista.cancelada_por, 'propuestaEn', v_entrevista.propuesta_en,
+    'canceladaPor', v_entrevista.lado_que_cancelo, 'propuestaEn', v_entrevista.propuesta_en,
     'aceptadaEn', v_entrevista.aceptada_en, 'canceladaEn', v_entrevista.cancelada_en,
     'horasCelularDespues', v_horas);
 end
@@ -2772,7 +2772,7 @@ begin
                                  '[]'::jsonb),
       'celularVistoVeces', (select count(*) from empleo.celular_visto v
                             where v.postulacion_id = p.id and v.cuenta_id = v_cuenta and v.estado = 'activo'),
-      'silenciada', coalesce((select s.silenciada from empleo.silencio s
+      'silenciada', coalesce((select s.esta_silenciada from empleo.silencio s
                               where s.postulacion_id = p.id and s.cuenta_id = v_cuenta and s.estado = 'activo'), false),
       'negocioBloqueado', empleo.negocio_bloqueado(v_cuenta, d.negocio_id),
       'eventos', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
@@ -2886,10 +2886,10 @@ begin
   if not found then
     return 'direccion_sin_verificar';
   end if;
-  select d.verificada, d.huella_de_la_direccion, d.verificada_en into v_marca from control.direccion_verificada d
+  select d.esta_verificada, d.huella_de_la_direccion, d.verificada_en into v_marca from control.direccion_verificada d
     where d.negocio_id = p_tenant and d.establecimiento_id = p_local and d.estado = 'activo'
     order by d.verificada_en desc, d.id desc limit 1;
-  if not found or not v_marca.verificada
+  if not found or not v_marca.esta_verificada
      or v_marca.huella_de_la_direccion is distinct from
         empleo.huella_de_la_direccion(v_lugar.direccion, v_lugar.distrito, v_lugar.division_territorial) then
     return 'direccion_sin_verificar';
@@ -2898,7 +2898,7 @@ begin
   -- situación válida) no vuelve a valer: se verifica de nuevo.
   if exists (select 1 from control.verificacion_negocio v
              where v.negocio_id = p_tenant and v.estado = 'activo'
-               and (v.persona_natural or v.situacion <> 'activo_y_habido')
+               and (v.es_persona_natural or v.situacion <> 'activo_y_habido')
                and v.consultado_en >= v_marca.verificada_en) then
     return 'direccion_sin_verificar';
   end if;
@@ -3262,7 +3262,7 @@ begin
               or exists (select 1 from pg_catalog.unnest(o.dominios) a(d), pg_catalog.unnest(new.dominios) b(d)
                           where a.d = b.d or a.d like '%.' || b.d or b.d like '%.' || a.d)
               or o.marca = new.marca
-              or (new.se_reconoce_por in ('sin_enlace', 'el_resto') and o.se_reconoce_por = new.se_reconoce_por))) then
+              or (new.forma_de_reconocer in ('sin_enlace', 'el_resto') and o.forma_de_reconocer = new.forma_de_reconocer))) then
     raise exception 'El origen % se cruza con otra vigencia: el mismo código, un dominio o una marca de otro, o una segunda forma sin enlace o del resto', new.codigo
       using errcode = '23P01';
   end if;
@@ -3521,7 +3521,7 @@ begin
 
   v_id := nucleo.uuid_nuevo();
   insert into empleo.postulacion (id, cuenta_id, aviso_publicado_id, opcion_publicada_id, numero_de_version_del_aviso,
-      consentimiento_version, copia, celular_enviado, cumple_la_edad, situacion, enviada_en, vence_en)
+      consentimiento_version, copia, celular_enviado, tiene_la_edad_minima, situacion, enviada_en, vence_en)
     values (v_id, v_cuenta, v_aviso.id, p_opcion, p_numero_de_version, p_consentimiento,
             pg_catalog.jsonb_build_object('nombre', v_perfil.nombre, 'distrito', v_perfil.distrito,
               'oficios', pg_catalog.to_jsonb(coalesce(v_perfil.oficios, '{}'::text[])),
@@ -3691,7 +3691,7 @@ begin
   end if;
 
   -- RF-TAL-04: solo con el RUC activo y habido, según su última consulta.
-  select v.situacion, v.persona_natural into v_ruc, v_persona_natural from control.verificacion_negocio v
+  select v.situacion, v.es_persona_natural into v_ruc, v_persona_natural from control.verificacion_negocio v
     where v.negocio_id = v_tenant and v.estado = 'activo'
     order by v.consultado_en desc, v.id desc limit 1;
   if v_ruc is distinct from 'activo_y_habido' then
@@ -3709,7 +3709,7 @@ begin
   -- público es lo publicado; vuelve con la insignia y el nombre de la última consulta.
   if v_aviso.situacion = 'pausado' and v_aviso.vence_en > pg_catalog.now() then
     update empleo.aviso set situacion = 'publicado' where tenant_id = v_tenant and id = p_aviso_id;
-    update empleo.aviso_publicado p set situacion = 'visible', ruc_activo_y_habido = true,
+    update empleo.aviso_publicado p set situacion = 'visible', tiene_ruc_activo_y_habido = true,
         nombre_publico = case when v_persona_natural then null
                               else (select t.nombre from nucleo.tenant t where t.id = v_tenant) end
       where p.id = p_aviso_id
@@ -3779,11 +3779,11 @@ begin
 
   -- RF-TAL-05: una publicación del mes, contada con el negocio trabado desde el principio.
   v_mes := pg_catalog.date_trunc('month', v_fecha)::date;
-  if (select count(*) from empleo.publicacion_usada p where p.tenant_id = v_tenant and p.mes = v_mes)
+  if (select count(*) from empleo.publicacion_usada p where p.tenant_id = v_tenant and p.fecha_del_mes = v_mes)
      >= configuracion.derecho_del_negocio('talento.publicaciones_al_mes') then
     raise exception 'El negocio ya usó las publicaciones de su plan en el mes' using errcode = 'CV050';
   end if;
-  insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, mes)
+  insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, fecha_del_mes)
     values (v_tenant, nucleo.uuid_nuevo(), p_aviso_id,
             case when v_aviso.publicado_en is null then 'publicacion' else 'renovacion' end, v_mes);
 
@@ -3792,7 +3792,7 @@ begin
   insert into empleo.aviso_version (tenant_id, id, aviso_id, numero, contenido)
     select v_tenant, nucleo.uuid_nuevo(), p_aviso_id, v_numero,
       pg_catalog.jsonb_build_object('puesto', v_aviso.puesto, 'tareas', v_aviso.tareas,
-        'oficio', v_aviso.oficio_codigo, 'pideExperiencia', v_aviso.pide_experiencia,
+        'oficio', v_aviso.oficio_codigo, 'pideExperiencia', v_aviso.requiere_experiencia,
         'opciones', pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', o.id, 'orden', o.orden,
           'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo,
           'horasPorSemana', o.horas_por_semana, 'diasPorSemana', o.dias_por_semana,
@@ -4111,7 +4111,7 @@ begin
     v_ids := array(select p.id from empleo.postulacion p
                     where p.aviso_publicado_id = v_caso.aviso_id order by p.id for update);
     for v_entrevista in
-      update empleo.entrevista e set situacion = 'cancelada', cancelada_por = 'coddvisor', cancelada_en = pg_catalog.now()
+      update empleo.entrevista e set situacion = 'cancelada', lado_que_cancelo = 'coddvisor', cancelada_en = pg_catalog.now()
         where e.postulacion_id = any(v_ids) and e.estado = 'activo'
           and (e.situacion = 'propuesta' or (e.situacion = 'aceptada' and e.inicia_en > pg_catalog.now()))
         returning e.id, e.postulacion_id, e.cuenta_id
@@ -4256,7 +4256,7 @@ begin
       values (nucleo.uuid_nuevo(), p_id, v_cuenta, 'entrevista_realizada', 'persona', v_pasada.inicia_en, v_pasada.id);
   end loop;
   -- La entrevista vigente se cancela por la persona: el negocio lo ve y deja de recibir su celular.
-  update empleo.entrevista set situacion = 'cancelada', cancelada_por = 'persona', cancelada_en = pg_catalog.now()
+  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'persona', cancelada_en = pg_catalog.now()
     where postulacion_id = p_id and cuenta_id = v_cuenta and situacion in ('propuesta', 'aceptada')
     returning id into v_entrevista;
   if v_entrevista is not null then
@@ -4643,9 +4643,9 @@ begin
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
-  insert into empleo.silencio (id, postulacion_id, cuenta_id, silenciada)
+  insert into empleo.silencio (id, postulacion_id, cuenta_id, esta_silenciada)
     values (nucleo.uuid_nuevo(), p_postulacion, v_cuenta, p_silenciada)
-    on conflict (postulacion_id) do update set silenciada = excluded.silenciada
+    on conflict (postulacion_id) do update set esta_silenciada = excluded.esta_silenciada
       where empleo.silencio.cuenta_id = v_cuenta;
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'silenciar_conversacion', p_postulacion, v_huella,
     pg_catalog.jsonb_build_object('silenciada', p_silenciada));
@@ -5236,14 +5236,14 @@ begin
   -- Repetir lo mismo no anexa; revocar lo que nunca se verificó, tampoco. Una
   -- marca que una consulta posterior dejó sin valor (persona natural o sin
   -- situación válida) no es «lo mismo»: verificar de nuevo anexa otra.
-  select d.verificada, d.huella_de_la_direccion, d.verificada_en into v_ultima from control.direccion_verificada d
+  select d.esta_verificada, d.huella_de_la_direccion, d.verificada_en into v_ultima from control.direccion_verificada d
     where d.negocio_id = p_negocio and d.establecimiento_id = p_local and d.estado = 'activo'
     order by d.verificada_en desc, d.id desc limit 1;
-  if found and v_ultima.verificada = p_verificada and v_ultima.huella_de_la_direccion = v_huella
+  if found and v_ultima.esta_verificada = p_verificada and v_ultima.huella_de_la_direccion = v_huella
      and not (p_verificada and exists (
        select 1 from control.verificacion_negocio v
        where v.negocio_id = p_negocio and v.estado = 'activo'
-         and (v.persona_natural or v.situacion <> 'activo_y_habido')
+         and (v.es_persona_natural or v.situacion <> 'activo_y_habido')
          and v.consultado_en >= v_ultima.verificada_en)) then
     return v_ultima.verificada_en;
   end if;
@@ -5251,7 +5251,7 @@ begin
     return null;
   end if;
   v_en := pg_catalog.clock_timestamp();
-  insert into control.direccion_verificada (id, negocio_id, establecimiento_id, huella_de_la_direccion, verificada,
+  insert into control.direccion_verificada (id, negocio_id, establecimiento_id, huella_de_la_direccion, esta_verificada,
                                             fuente, verificada_por, verificada_en)
     values (nucleo.uuid_nuevo(), p_negocio, p_local, v_huella, p_verificada, 'equipo', v_cuenta, v_en);
   return v_en;

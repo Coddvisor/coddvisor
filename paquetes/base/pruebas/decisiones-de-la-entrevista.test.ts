@@ -490,7 +490,7 @@ describe("RF-TAL-13: mensajes sin tope visible, silenciar y bloquear (decisión 
     assert.strictEqual(n.rows[0]?.n, 1);
 
     const x = await entrevista(db, e);
-    assert.deepStrictEqual([x.situacion, x.cancelada_por], ["cancelada", "persona"]);
+    assert.deepStrictEqual([x.situacion, x.lado_que_cancelo], ["cancelada", "persona"]);
     assert.strictEqual(await contacto(c), "CV079", "el celular se oculta");
     assert.strictEqual(await escribeNegocio(c), "CV080");
     assert.strictEqual(await intentarProponer(c), "CV080");
