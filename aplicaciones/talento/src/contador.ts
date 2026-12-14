@@ -28,8 +28,11 @@ export interface Apertura {
   readonly automatizado: boolean;
 }
 
-/** Las páginas que no se cuentan: el panel del equipo no es una visita a Talento. */
-const SIN_CONTAR = [/^\/equipo(\/|$)/];
+/**
+ * Las páginas que no se cuentan: el panel del equipo no es una visita a
+ * Talento. Sin distinguir mayúsculas, como el enrutador: /Equipo es el panel.
+ */
+const SIN_CONTAR = [/^\/equipo(\/|$)/i];
 
 /**
  * El tipo de página, de empleo.tipo_de_pagina, por su ruta. Lo que no está
@@ -90,11 +93,17 @@ export function contarVisita(
   }
 }
 
-/** Manda una visita al servidor, sin esperar respuesta. */
+/**
+ * Manda una visita al servidor, sin esperar respuesta. Sin la cookie de la
+ * sesión (diría quién visita) ni el Referer (diría qué aviso y qué búsqueda):
+ * el cuerpo ya dice todo lo que se cuenta.
+ */
 export function enviarAlServidor(v: AnotarVisita): Promise<unknown> {
   return fetch("/api/talento/visitas", {
     method: "POST",
     keepalive: true,
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(v),
   });

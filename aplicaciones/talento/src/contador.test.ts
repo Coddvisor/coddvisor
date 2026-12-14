@@ -59,6 +59,8 @@ describe("RF-TAL-24: qué apertura se cuenta", () => {
   it("RF-TAL-24: el panel del equipo no se cuenta", () => {
     expect(visitaDe(apertura({ ruta: "/equipo" }))).toBeNull();
     expect(visitaDe(apertura({ ruta: "/equipo/0193f7a2-0000-7000-8000-000000000001" }))).toBeNull();
+    // El enrutador no distingue mayúsculas: /Equipo también es el panel.
+    expect(visitaDe(apertura({ ruta: "/Equipo" }))).toBeNull();
   });
 });
 
