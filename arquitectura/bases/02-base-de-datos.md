@@ -1222,6 +1222,14 @@ el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
 
+El cuerpo de una función o de un `DO` va entre `$$` (o `$etiqueta$`), nunca
+entre comillas simples (`as '…'`, `E'…'`, `U&'…'`, `do '…'`). Entre comillas
+tiene demasiadas formas para leerlo bien: dos textos separados por un salto
+de línea se unen, `E'…'` admite escapes octales y `\u`, y el lenguaje de un
+`DO` puede ir como texto. El candado no lo descifra, lo niega, en lo nuestro y
+entre las marcas de proveedor (`paquetes/base/sql.ts`). (Cambio del
+14-dic-2026: antes, lo que borraba un cuerpo entre comillas pasaba sin aviso.)
+
 Olvidar a personas tampoco es contraer el esquema. Una migración cuya primera
 línea es `-- olvidar: motivo` puede, y solo eso, y solo sobre las listas
 cerradas de `configuracion.olvidar` del verificador de `sistema/`:

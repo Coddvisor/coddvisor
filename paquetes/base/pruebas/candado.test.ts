@@ -102,7 +102,7 @@ describe("RNF-PRO-05: la revisión de las migraciones", () => {
   it("frena un CREATE OR REPLACE sin su motivo", () => {
     const m = {
       nombre: A.nombre,
-      sql: "create or replace function x.f() returns int language sql as 'select 1';",
+      sql: "create or replace function x.f() returns int language sql as $$ select 1 $$;",
     };
     assert.isNotEmpty(revisar([m], sellado(m)));
     const declarada = { nombre: A.nombre, sql: `-- reemplaza: x.f, ahora devuelve 1\n${m.sql}` };
