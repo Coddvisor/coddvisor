@@ -181,3 +181,12 @@ export function IconoUsuario({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Volver a la página de antes. Lucide: chevron-left. */
+export function IconoVolver({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="volver" clase={clase}>
+      <path d="m15 18-6-6 6-6" />
+    </Icono>
+  );
+}

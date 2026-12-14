@@ -19,6 +19,7 @@ import {
   Conversacion,
   CopiarEnlace,
   Eleccion,
+  Encabezado,
   GrupoDeCasillas,
   IconoEntrar,
   Iniciales,
@@ -173,6 +174,40 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notMatch(h, /\bshadow-(?!\[inset)/);
     // El patrón de divulgación: ni role="menu" ni role="menuitem", que piden flechas y no Tab.
     assert.notInclude(h, 'role="menu');
+  });
+
+  it("EX-08, EX-10: el encabezado lleva «Volver» antes del título, el título, su bajada y sus acciones", () => {
+    const h = html(
+      <Encabezado
+        titulo="Mis avisos"
+        bajada="Lo que publicó su negocio."
+        volver={{ texto: "Volver a su cuenta", href: "/cuenta" }}
+        acciones={<Boton>Invitar</Boton>}
+      />,
+    );
+    assert.match(
+      h,
+      /<a[^>]*href="\/cuenta"[^>]*>.*Volver a su cuenta<\/a>.*<h1[^>]*>Mis avisos<\/h1>.*<p[^>]*>Lo que publicó su negocio.<\/p>/s,
+    );
+    // «Volver» es un enlace: va subrayado (EX-18), con su ícono decorativo.
+    assert.match(h, /<a[^>]*class="[^"]*underline[^"]*"[^>]*><svg[^>]*aria-hidden="true"/);
+    assert.include(h, "Invitar");
+    assert.notInclude(h, "data-tema");
+    // Sin volver ni bajada, solo el título.
+    const solo = html(<Encabezado titulo="Su cuenta" />);
+    assert.notInclude(solo, "<a");
+    assert.notInclude(solo, "<p");
+  });
+
+  it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada", () => {
+    const h = html(
+      <Encabezado portada titulo="Trabajos cerca de usted" bajada="Sin pagar nada." />,
+    );
+    assert.match(h, /^<div[^>]*data-tema="oscuro"[^>]*class="[^"]*bg-card/);
+    assert.match(
+      h,
+      /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
+    );
   });
 
   it("RF-TAL-19: el campo asocia su etiqueta, su ayuda y su error, y marca lo inválido", () => {

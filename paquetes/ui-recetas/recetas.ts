@@ -658,3 +658,41 @@ export const menu = tv({
   defaultVariants: { forma: "icono", encima: true },
 });
 export type PropsDeMenu = VariantProps<typeof menu>;
+
+/**
+ * El encabezado de una página (EX-08): «Volver» arriba, si lo hay; el título y, a su lado, las acciones;
+ * debajo, la bajada. En el teléfono, una columna, y las acciones a todo el ancho. La portada es un bloque
+ * oscuro a todo el ancho, con el título grande, que sigue a la cabecera.
+ */
+export const encabezado = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    dentro: "flex flex-col gap-2",
+    volver: [
+      "inline-flex items-center gap-1 self-start min-h-control -my-2 rounded-control",
+      "text-small font-medium text-muted-foreground underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
+      "transition-[color] duration-(--duration-hover-out) ease-ui hover:text-foreground hover:duration-(--duration-hover-in)",
+      FOCO,
+    ],
+    fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
+    titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
+    acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
+    bajada: "m-0 text-pretty text-muted-foreground",
+  },
+  variants: {
+    portada: {
+      false: { titulo: "text-h1", bajada: "text-body leading-body" },
+      true: {
+        raiz: "bg-card text-foreground",
+        dentro: [
+          "mx-auto w-full max-w-content-wide gap-4",
+          "px-4 pt-6 pb-4 tablet:px-6 tablet:pt-8 tablet:pb-6 wide:px-8 wide:pt-12 wide:pb-8",
+        ],
+        titulo: "text-h1 desktop:text-h1-wide",
+        bajada: "text-lead desktop:text-lead-wide",
+      },
+    },
+  },
+  defaultVariants: { portada: false },
+});
+export type PropsDeEncabezado = VariantProps<typeof encabezado>;
