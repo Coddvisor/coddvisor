@@ -50,7 +50,7 @@ try {
   }
   const plan = planearVerificar(entrada, ambiente);
   if (plan.accion === 'correr') {
-    const resultado = correrConTope(
+    const resultado = await correrConTope(
       'pnpm',
       ['verificar'],
       {
