@@ -136,3 +136,9 @@ Ninguna.
   acredita con una constancia, y una prueba que lo nombre hace fallar el informe
   por ola. Lo escribió la sesión, 2026-12-12, por la revisión de las reglas del
   proyecto.
+- ¿El servidor espera a la web de «Entrar con Google»? No. La solicitud 2 se parte
+  en 2a (la función `gestion`, sus rutas, su publicación y el cambio del secreto, T4
+  a T9), que solo necesita la solicitud 1 de «Entrar con Google», ya en `main`, y 2b
+  (el flujo de la web, la comprobación desde afuera y el aviso al equipo, T10 a T12),
+  que sigue esperando la web. Lo que hace la función no cambia; cambian el plan y las
+  tareas. DR, 2026-12-14 (al implementar, en modo cambio).

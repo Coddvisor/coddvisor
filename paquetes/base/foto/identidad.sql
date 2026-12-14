@@ -793,8 +793,10 @@ begin
   if v_cuenta is null then
     raise exception 'Un uso se anota con la persona abierta por el portero' using errcode = 'CV090';
   end if;
-  -- En fila con entrar y con acortar los tiempos de esta cuenta.
-  perform identidad.trabar_sesiones_de(v_cuenta);
+  -- En fila con entrar y con acortar los tiempos de esta cuenta. También con
+  -- sus negocios: quien acorta uno mira si hay sesiones antes de pedir el
+  -- candado de cada cuenta, y la que se alarga justo al vencer no se ve.
+  perform identidad.trabar_gente_y_sesiones_de(v_cuenta);
   select s.cuenta_id, s.sistema_codigo, s.creado_en, s.ultimo_uso_en, s.vence_en, s.estado into v_sesion
     from control.sesion s where s.id = p_sesion
     for update;
@@ -2431,11 +2433,8 @@ begin
     new.ultimo_uso_en := null;
     return new;
   end if;
-  -- Entrar va en fila con acortar los tiempos y con anotar un uso. Primero
-  -- los negocios de la cuenta, después la cuenta: el mismo orden de lo que
-  -- acorta a todo un negocio.
-  perform identidad.trabar_negocios_de(new.cuenta_id);
-  perform identidad.trabar_sesiones_de(new.cuenta_id);
+  -- Entrar va en fila con acortar los tiempos y con anotar un uso.
+  perform identidad.trabar_gente_y_sesiones_de(new.cuenta_id);
   if not identidad.trabaja_con_el_sistema(new.cuenta_id, new.sistema_codigo) then
     raise exception 'Esa cuenta no trabaja en ningún negocio con el sistema %', new.sistema_codigo using errcode = 'CV142';
   end if;
@@ -2790,6 +2789,38 @@ AS $function$
   $function$
 ;
 
+-- Toma el candado de la gente de cada negocio de la cuenta y después el de sus sesiones, y vuelve a leer sus negocios: si se sumó a otro mientras esperaba, suelta todo y empieza de nuevo. Con esto, lo que acorta a cualquiera de sus negocios espera a quien entra o anota un uso, o es esperado.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
+CREATE OR REPLACE FUNCTION identidad.trabar_gente_y_sesiones_de(p_cuenta uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocios uuid[];
+begin
+  loop
+    begin
+      v_negocios := array(select m.negocio_id from control.membresia_de_cuenta m where m.cuenta_id = p_cuenta);
+      perform identidad.trabar_negocios_de(p_cuenta);
+      perform identidad.trabar_sesiones_de(p_cuenta);
+      -- Con la cuenta en la mano ya no se suma a otro (sumarse pide ese
+      -- candado al confirmar). Si mientras esperaba se sumó a uno, falta su
+      -- candado: se sale con error, que suelta todo lo de este bloque, y se
+      -- empieza de nuevo. Pedirlo aquí invertiría el orden.
+      if exists (select 1 from control.membresia_de_cuenta m
+                  where m.cuenta_id = p_cuenta and m.negocio_id <> all (v_negocios)) then
+        raise exception using errcode = 'P0001';
+      end if;
+      return;
+    exception when raise_exception then
+      null;
+    end;
+  end loop;
+end
+$function$
+;
+
 -- El primer candado de toda puerta que suma, quita o cambia integrantes de un negocio: invitar, aceptar, cancelar, cambiar el rol y la situación van en fila.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
@@ -2799,7 +2830,7 @@ CREATE OR REPLACE FUNCTION identidad.trabar_integrantes(p_tenant uuid)
 AS $function$ select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.integrantes|' || p_tenant::text, 0)) $function$
 ;
 
--- Toma, compartido y en orden, el candado de la gente de cada negocio de la cuenta. Lo toma quien abre una sesión, antes que el candado de su cuenta: lo que acorta a todo un negocio a la vez la espera, y después ve la sesión nueva.
+-- Toma, compartido y en orden, el candado de la gente de cada negocio que la cuenta tiene al llamarla. No ve el que se sume mientras espera: quien crea o alarga una sesión usa identidad.trabar_gente_y_sesiones_de, que vuelve a leerlos.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION identidad.trabar_negocios_de(p_cuenta uuid)
  RETURNS void

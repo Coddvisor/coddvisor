@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-12
-Aprobó: DR, 2026-12-12
+Aprobó: DR, 2026-12-14
 
 Lo arma la misma sesión que planeó «Entrar con Google», con el código de `main` del
 12-dic-2026 (`7400be2a`) y la documentación de Cloudflare y de Supabase leída ese
@@ -25,8 +25,8 @@ carpeta y lo que aquí se enlaza.
 **Qué espera a qué.**
 
 - T1 a T3 no esperan a nadie.
-- Desde T4 hace falta «Entrar con Google» en `main`: la solicitud 1 para el servidor
-  y la 2 para la web.
+- T4 a T9, el servidor, piden la solicitud 1 de «Entrar con Google» en `main`.
+- T10 a T12, la web en los flujos, piden además su solicitud 2 entera.
 - Encender (T14 y T15) espera además a la ronda R10 (solicitudes 1, 2, 3, 4 y 6), a
   los pasos A1 y A2 de R9, a sus tareas T33 a T35 y T41, a la dirección
   app.coddvisor.com en el acceso de Google y a la revisión legal del aviso.
@@ -187,14 +187,19 @@ armada con el Worker, en el navegador; E, encendida, en la dirección de verdad.
 | Solicitud | Qué trae | Espera a |
 |---|---|---|
 | 1. El camino, apagado | El ensayo de la publicación en dos pasos, el interruptor y el Worker | Este plan en `main` |
-| 2. El servidor y los flujos | La función `gestion`, sus llaves, los dos flujos y el aviso al equipo | La 1 y «Entrar con Google» entera |
-| 3. Encender | La comprobación de verdad, la guía y lo que deja de hacer falta | La 2, R10 y R9, y los pasos de un administrador |
+| 2a. El servidor | La función `gestion`, sus llaves, su publicación, la vuelta atrás y el cambio del secreto (T4 a T9) | La 1, y la solicitud 1 de «Entrar con Google» |
+| 2b. La web en los flujos | El flujo de la web, la comprobación desde afuera y el aviso al equipo (T10 a T12) | La 2a, y «Entrar con Google» entera |
+| 3. Encender | La comprobación de verdad, la guía y lo que deja de hacer falta | La 2b, R10 y R9, y los pasos de un administrador |
+
+Entre la 2a y la 2b, «Desplegar la gestión» comprueba solo que la función arranca y
+que, llamada directo, responde 403. Que llega a la base se comprueba con la 2b (T11),
+que trae también el aviso al equipo. Nadie lo ve, porque la web sigue apagada.
 
 ## Skills y revisores
 
 - `ruta-de-api` y `textos` para lo del servidor; las reglas de `sistema/` para el
   Worker.
-- `/revision-adversaria` en las solicitudes 1 y 2: tocan quién puede llamar al
+- `/revision-adversaria` en las solicitudes 1, 2a y 2b: tocan quién puede llamar al
   servidor y dónde quedan las llaves.
 - `pnpm verificar` en la raíz y `npm run verificar` en `sistema/`.
 - Las solicitudes que cambian `aplicaciones/` llevan la línea
