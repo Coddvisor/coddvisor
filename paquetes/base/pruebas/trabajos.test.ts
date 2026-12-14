@@ -8,6 +8,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba, enTransaccion } from "./apoyo.ts";
 import {
   avisoVisible,
+  type Caso,
   type Equipo,
   enEquipo,
   enNegocio,
@@ -596,6 +597,97 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
   });
 });
 
+describe("RF-TAL-20: el vaciado lee solo lo pendiente (R10, decisión 9)", () => {
+  /** Cuándo se vació el aviso, o null si sigue pendiente. */
+  const vaciadoEn = async (aviso: string) =>
+    (
+      await db.query<{ v: string | null }>(
+        "select vaciado_en::text as v from empleo.aviso_publicado where id = $1",
+        [aviso],
+      )
+    ).rows[0]?.v ?? null;
+
+  /**
+   * Cierra el aviso y deja su cierre hace tantos días, sin los sellos. Cada
+   * paso confirma: las puertas abren y confirman su propia transacción.
+   */
+  async function cerradoHace(c: Caso, dias: number) {
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+    );
+    await db.exec("alter table empleo.aviso_publicado disable trigger sello");
+    await db.query(
+      "update empleo.aviso_publicado set publicado_en = now() - make_interval(days => $2 + 30), actualizado_en = now() - make_interval(days => $2) where id = $1",
+      [c.aviso, dias],
+    );
+    await db.exec("alter table empleo.aviso_publicado enable always trigger sello");
+  }
+
+  /** Vueltas hasta que no quede nada, confirmadas, como el proceso de los trabajos. */
+  async function anonimizarYConfirmar(): Promise<void> {
+    await db.exec("begin");
+    try {
+      await anonimizarTodo();
+      await db.exec("commit");
+    } catch (e) {
+      await db.exec("rollback");
+      throw e;
+    }
+  }
+
+  it("RF-TAL-20: una vuelta no vuelve a leer un aviso ya vaciado", async () => {
+    const c = await postulacionCon(db, t);
+    await enTransaccion(db, async () => {
+      await avisoTerminoHace(c.aviso, 731);
+      assert.isNull(await vaciadoEn(c.aviso));
+      await anonimizarTodo();
+      assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
+      // Vaciado: queda marcado, y la vuelta siguiente no lo toca.
+      const marcado = await vaciadoEn(c.aviso);
+      assert.isNotNull(marcado);
+      await anonimizarTodo();
+      assert.strictEqual(await vaciadoEn(c.aviso), marcado);
+      // Lo que la fase 1 busca ya no lo trae: los índices del vaciado no lo tienen.
+      const pendientes = await db.query<{ n: number }>(
+        `select count(*)::int as n from empleo.aviso_publicado a
+          where a.vaciado_en is null and a.id = $1`,
+        [c.aviso],
+      );
+      assert.strictEqual(pendientes.rows[0]?.n, 0);
+    });
+  });
+
+  it("RF-TAL-20: un aviso vaciado que se vuelve a publicar se vacía otra vez cuando termina", async () => {
+    const c = await postulacionCon(db, t);
+    await cerradoHace(c, 731);
+    await anonimizarYConfirmar();
+    assert.strictEqual((await postulacion(c.id))?.situacion, "olvidada");
+    assert.isNotNull(await vaciadoEn(c.aviso));
+
+    // Se vuelve a publicar: queda pendiente otra vez.
+    const s = await enNegocio(
+      db,
+      c.g,
+      async () =>
+        (
+          await db.query<{ s: string }>("select empleo.publicar_aviso($1, $2, 'cerrado') as s", [
+            crypto.randomUUID(),
+            c.aviso,
+          ])
+        ).rows[0]?.s,
+    );
+    assert.strictEqual(s, "publicado");
+    assert.isNull(await vaciadoEn(c.aviso));
+
+    // Alguien postula, el aviso termina otra vez y pasa el plazo: se vacía.
+    const otra = await postularComo(db, await personaConPerfil(db), c.aviso);
+    await cerradoHace(c, 731);
+    await anonimizarYConfirmar();
+    assert.strictEqual((await postulacion(otra))?.situacion, "olvidada");
+    assert.isNotNull(await vaciadoEn(c.aviso));
+  });
+});
+
 describe("RF-TAL-20: las funciones de los trabajos son solo de su rol", () => {
   const llamadas = [
     "select empleo.trabajo_anonimizar_vencidos(10, null)",
@@ -648,16 +740,22 @@ describe("RF-TAL-20: anonimizar busca por índice (BD-11)", () => {
     });
   });
 
-  it("RF-TAL-20: los avisos terminados se buscan por su fin con índice, no recorriendo todos", async () => {
+  it("RF-TAL-20: los avisos terminados que falta vaciar se buscan por su fin con índice, no recorriendo todos", async () => {
     await enTransaccion(db, async () => {
       await db.exec("set local enable_seqscan = off");
       const p = await plan(
-        `select a.id from empleo.aviso_publicado a
-          where a.vence_en < $1 or (a.situacion = 'cerrado' and a.actualizado_en < $1)`,
+        `select v.id from empleo.aviso_publicado v where v.vaciado_en is null and v.vence_en < $1
+         union
+         select c.id from empleo.aviso_publicado c
+          where c.vaciado_en is null and c.situacion = 'cerrado' and c.actualizado_en < $1`,
         [new Date()],
       );
-      assert.match(p, /aviso_publicado_vence/, p);
+      // Los dos índices del vaciado tienen solo lo pendiente (R10, decisión 9),
+      // y cada rama los busca por su fin, no los recorre enteros.
+      assert.match(p, /aviso_publicado_por_vaciar/, p);
       assert.match(p, /aviso_publicado_cerrado/, p);
+      assert.match(p, /Index Cond: \(vence_en < /, p);
+      assert.match(p, /Index Cond: \(actualizado_en < /, p);
     });
   });
 
