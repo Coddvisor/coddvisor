@@ -15,16 +15,12 @@ import type postgres from "postgres";
 import { Network, type StartedNetwork, TestContainers } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { programarTrabajos, TAREAS_DEL_RELOJ } from "../../src/programar-trabajos.ts";
-import { ENCABEZADO_DE_TRABAJOS } from "../../src/trabajos.ts";
+import { ENCABEZADO_DE_TRABAJOS, programadosDeEmpleo } from "../../src/trabajos.ts";
 import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase, conectar } from "./supabase.ts";
 
 const SECRETO = `secreto-de-trabajos-de-prueba-${crypto.randomUUID()}`;
 const REGION = "sa-east-1";
-const PROGRAMADOS = [
-  { nombre: "anonimizar_vencidos", cada: "30 * * * *", clave: CLAVE_DE_ANONIMIZAR },
-  { nombre: "planear_revision_de_ruc", cada: "0 * * * *", clave: "planear_revision_de_ruc" },
-] as const;
 
 let red: StartedNetwork;
 let b: BaseDeSupabase;
@@ -61,7 +57,7 @@ const programar = (secreto = SECRETO) =>
     funcion: funcionUrl,
     secreto,
     region: REGION,
-    programados: PROGRAMADOS,
+    programados: programadosDeEmpleo(),
   });
 
 const tareas = () =>

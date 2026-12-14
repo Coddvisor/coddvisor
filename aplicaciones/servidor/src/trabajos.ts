@@ -261,8 +261,8 @@ export interface Trabajador {
   /** Encola fuera de un trabajo. Dentro de uno, lo encolado espera a que termine (decisión 5). */
   readonly cola: ColaDeTrabajos;
   readonly definiciones: readonly DefinicionDeTrabajo[];
-  /** Los trabajos que llevan hora, con su cron en UTC: los programa el guion de plataforma (T17). */
-  programados(): { readonly nombre: NombreDeTrabajo; readonly cada: string }[];
+  /** Los trabajos que llevan hora, con su cron en UTC y su clave: los programa el guion de plataforma (T17). */
+  programados(): Programado[];
   /** Toma y corre lo pendiente hasta que no quede nada o se acabe el tiempo de la corrida. */
   correr(): Promise<ResumenDeCorrida>;
   cerrar(): Promise<void>;
@@ -277,6 +277,40 @@ export interface OpcionesDelTrabajador {
   readonly segundosPorCorrida?: number;
   /** Dónde avisa que un trabajo falló. */
   readonly alFallar?: (e: unknown) => void;
+}
+
+/** Un trabajo que lleva hora: cuándo se encola (cron en UTC) y con qué clave, para no apilarse. */
+export interface Programado {
+  readonly nombre: NombreDeTrabajo;
+  readonly cada: string;
+  readonly clave: string;
+}
+
+/** Los programados de unas definiciones, en orden por nombre. La clave es la fija o el nombre. */
+export function programadosDe(definiciones: readonly DefinicionDeTrabajo[]): Programado[] {
+  return definiciones
+    .flatMap((d) =>
+      d.cada ? [{ nombre: d.nombre, cada: d.cada, clave: d.claveFija ?? d.nombre }] : [],
+    )
+    .sort((a, b) => (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0));
+}
+
+/**
+ * Los programados de empleo, sin base ni consultas: solo se leen sus horas y
+ * sus claves, nunca se corre un trabajo.
+ */
+export function programadosDeEmpleo(): Programado[] {
+  const sinUsar = new Proxy(
+    {},
+    {
+      get() {
+        throw new Error("Solo se leen las horas de los trabajos");
+      },
+    },
+  );
+  return programadosDe(
+    trabajosDeEmpleo({ base: sinUsar as never, consultas: {}, cola: sinUsar as never }),
+  );
 }
 
 interface Siguiente {
@@ -358,9 +392,7 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
     cola,
     definiciones,
     programados() {
-      return definiciones
-        .flatMap((d) => (d.cada ? [{ nombre: d.nombre, cada: d.cada }] : []))
-        .sort((a, b) => (a.nombre < b.nombre ? -1 : a.nombre > b.nombre ? 1 : 0));
+      return programadosDe(definiciones);
     },
     async correr() {
       const inicio = Date.now();

@@ -463,8 +463,8 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
     await trabajador.correr();
     expect(await objetosDeLaCola()).toBe(antes);
     expect(trabajador.programados()).toEqual([
-      { nombre: "anonimizar_vencidos", cada: "30 * * * *" },
-      { nombre: "planear_revision_de_ruc", cada: "0 * * * *" },
+      { nombre: "anonimizar_vencidos", cada: "30 * * * *", clave: CLAVE_DE_ANONIMIZAR },
+      { nombre: "planear_revision_de_ruc", cada: "0 * * * *", clave: "planear_revision_de_ruc" },
     ]);
   });
 

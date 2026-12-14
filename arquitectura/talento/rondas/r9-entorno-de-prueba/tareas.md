@@ -74,9 +74,9 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
 - [x] T16 La prueba que falla del guion de plataforma. Cumple: RF-TAL-04,
   RF-TAL-20, RNF-PRI-04. Hecho cuando: `carreras/programar-trabajos.test.ts`
   falla. (hecha por FE, 2026-12-14)
-- [ ] T17 El guion `programar-trabajos.ts`: las extensiones, Vault, las horas
+- [x] T17 El guion `programar-trabajos.ts`: las extensiones, Vault, las horas
   de `trabajosDeEmpleo().cada`, el despertar y la limpieza. Necesita: T16.
-  Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T16 pasa.
+  Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T16 pasa. (hecha por FE, 2026-12-14)
 - [ ] T18 La migración `-- contraer:` que quita el esquema `trabajos`; pg-boss
   sale del catálogo y del servidor; se borran `arranque-trabajos.ts` y
   `trabajos-sql.test.ts`, a la vista. Necesita: T14. Cumple: RNF-PRO-05.
