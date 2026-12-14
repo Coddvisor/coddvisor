@@ -1,10 +1,13 @@
 // Acceso entre sistemas, T7 (RF-NEG-12, RF-TAL-06): el portero del equipo con
 // sistema. portero.abrir_equipo_de(llave, cuenta, sesion, sistema) abre a la
 // persona del equipo en un sistema y firma ese sistema junto con la persona;
-// la de tres parámetros sigue y vale para Talento. Corre con PGlite.
+// la de tres parámetros sigue y vale para Talento. Solo abre en el sistema de
+// su llave: la llave filtrada de un servidor no sirve para otro sistema. Corre
+// con PGlite.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol } from "./apoyo.ts";
+import { LLAVE_DEL_SISTEMA, llaveDe, sembrarElSistema } from "./sistema.ts";
 import { equipo, LLAVE, sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: el portero del equipo abre a la persona en un sistema y lo firma", () => {
@@ -12,6 +15,7 @@ describe("RF-NEG-12: el portero del equipo abre a la persona en un sistema y lo 
   beforeAll(async () => {
     db = await baseMigrada();
     await sembrarTalento(db);
+    await sembrarElSistema(db);
     // Un rol de ensayo del sistema «sistema», solo con la parte «cifras».
     await db.exec(`
       insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)
@@ -34,10 +38,11 @@ describe("RF-NEG-12: el portero del equipo abre a la persona en un sistema y lo 
     }
   }
 
-  const abrir = async (cuenta: string, sesion: string, sistema: string) =>
+  /** Abre con la llave del servidor de ese sistema, salvo que la prueba diga otra. */
+  const abrir = async (cuenta: string, sesion: string, sistema: string, llave = llaveDe(sistema)) =>
     (
       await db.query<{ ok: boolean }>("select portero.abrir_equipo_de($1, $2, $3, $4) as ok", [
-        LLAVE,
+        llave,
         cuenta,
         sesion,
         sistema,
@@ -61,6 +66,30 @@ describe("RF-NEG-12: el portero del equipo abre a la persona en un sistema y lo 
       assert.isTrue(await abrir(e.cuenta, e.sesion, "sistema"));
       assert.equal(await personaActual(), e.cuenta);
       assert.equal(await sistemaActual(), "sistema");
+    });
+  });
+
+  it("RF-NEG-12: con la llave de Talento, el equipo no se abre en «sistema», y no deja nada abierto", async () => {
+    const e = await equipo(db, "de_ensayo_sistema", true, "sistema");
+    await comoAplicacion(async () => {
+      assert.isFalse(await abrir(e.cuenta, e.sesion, "sistema", LLAVE));
+      assert.isNull(await personaActual());
+      assert.isNull(await sistemaActual());
+    });
+  });
+
+  it("RF-NEG-12: con la llave del sistema, el equipo no se abre en Talento, tampoco con el portero de tres parámetros", async () => {
+    const e = await equipo(db, "revisor", true, "talento");
+    await comoAplicacion(async () => {
+      assert.isFalse(await abrir(e.cuenta, e.sesion, "talento", LLAVE_DEL_SISTEMA));
+      assert.isNull(await personaActual());
+      assert.isNull(await sistemaActual());
+      const tres = await db.query<{ ok: boolean }>(
+        "select portero.abrir_equipo($1, $2, $3) as ok",
+        [LLAVE_DEL_SISTEMA, e.cuenta, e.sesion],
+      );
+      assert.isFalse(tres.rows[0]?.ok);
+      assert.isNull(await personaActual());
     });
   });
 

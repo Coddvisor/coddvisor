@@ -12,7 +12,9 @@
 // fin: portero.abrir_equipo_de revisaba la llave pero no firmaba su sistema.
 // Con la llave del sistema, la persona del equipo quedaba abierta sin sistema
 // firmado, y CV148 no corría. Ahora firma el sistema de la llave, como las
-// otras dos aperturas del portero.
+// otras dos aperturas del portero, y abre a la persona solo en ese sistema
+// (20261227100000_el_equipo_en_el_sistema_de_su_llave.sql): con la llave del
+// sistema, el panel de Talento ni se abre.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
@@ -87,25 +89,38 @@ describe("CV148: con la llave del sistema no queda abierto un negocio sin el sis
 });
 
 describe("CV148: con la llave del sistema, la persona del equipo tampoco abre un negocio sin el sistema", () => {
-  /** La persona del equipo, abierta en Talento con la llave del sistema, y fn como la aplicación. */
-  async function conElEquipo<T>(fn: () => Promise<T>): Promise<T> {
-    const t = await equipo(db, "revisor");
+  beforeAll(async () => {
+    // Un rol del sistema «sistema»: con la llave del sistema, el equipo se abre solo allí.
+    await db.exec(`
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)
+        values ('de_ensayo_sistema', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', 'sistema');
+      insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde)
+        values ('de_ensayo_sistema', 'cifras', timestamptz '2026-12-01 00:00:00+00');`);
+  });
+
+  /** Abre a la persona del equipo con la llave del sistema y corre fn como la aplicación; dice si abrió. */
+  async function conElEquipo<T>(
+    t: { cuenta: string; sesion: string },
+    sistema: string,
+    fn: (abrio: boolean) => Promise<T>,
+  ): Promise<T> {
     await db.exec("begin");
     try {
       await db.exec("set local role coddvisor_app");
       const abre = await db.query<{ ok: boolean }>(
-        "select portero.abrir_equipo_de($1, $2, $3, 'talento') as ok",
-        [LLAVE_DEL_SISTEMA, t.cuenta, t.sesion],
+        "select portero.abrir_equipo_de($1, $2, $3, $4) as ok",
+        [LLAVE_DEL_SISTEMA, t.cuenta, t.sesion, sistema],
       );
-      assert.isTrue(abre.rows[0]?.ok, "el portero no abrió a la persona del equipo");
-      return await fn();
+      return await fn(abre.rows[0]?.ok === true);
     } finally {
       await db.exec("rollback");
     }
   }
 
-  it("CV148: abrir un negocio sin el sistema falla", async () => {
-    const r = await conElEquipo(async () => {
+  it("CV148: abierta en el sistema, abrir un negocio sin el sistema falla", async () => {
+    const t = await equipo(db, "de_ensayo_sistema", true, "sistema");
+    const r = await conElEquipo(t, "sistema", async (abrio) => {
+      assert.isTrue(abrio, "el portero no abrió a la persona del equipo en el sistema");
       const codigo = await codigoDeError(db, ABRIR, [
         crypto.randomUUID(),
         `ruc-${crypto.randomUUID()}`,
@@ -121,7 +136,7 @@ describe("CV148: con la llave del sistema, la persona del equipo tampoco abre un
     );
   });
 
-  it("CV148: la lista de negocios del equipo no lee el nombre de uno sin el sistema", async () => {
+  it("CV148: el panel de Talento no se abre con la llave del sistema, ni lee el nombre de un negocio sin el sistema", async () => {
     const nombre = `Negocio sin el sistema ${crypto.randomUUID()}`;
     const g = await negocioNuevo(db, { nombre, ruc: `ruc-${crypto.randomUUID()}`, direccion: "D" });
     await enNegocio(db, g, async () => {
@@ -129,7 +144,8 @@ describe("CV148: con la llave del sistema, la persona del equipo tampoco abre un
         "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())",
       );
     });
-    const r = await conElEquipo(async () => {
+    const t = await equipo(db, "revisor");
+    const r = await conElEquipo(t, "talento", async (abrio) => {
       const codigo = await codigoDeError(db, "select empleo.negocios_del_equipo(null, 100)");
       const filas =
         codigo === null
@@ -139,11 +155,11 @@ describe("CV148: con la llave del sistema, la persona del equipo tampoco abre un
               )
             ).rows[0]?.j.filas ?? [])
           : [];
-      return { codigo, leido: filas.find((f) => f.id === g.negocio)?.nombre ?? null };
+      return { abrio, codigo, leido: filas.find((f) => f.id === g.negocio)?.nombre ?? null };
     });
     assert.deepEqual(
       r,
-      { codigo: "CV148", leido: null },
+      { abrio: false, codigo: "CV052", leido: null },
       "con la llave del sistema se leyó el nombre de un negocio que no tiene el sistema",
     );
   });
