@@ -28,6 +28,7 @@ export {
   parrafo,
   pastilla,
   pila,
+  tabla,
   tarjeta,
   titulo,
 } from "./recetas.ts";

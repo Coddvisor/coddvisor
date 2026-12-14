@@ -491,6 +491,43 @@ export const listaDeFilas = tv({
 });
 
 /**
+ * Una tabla de registros (EX-29): lo del período, del más nuevo al más viejo.
+ * Si no cabe, la primera columna (la que dice qué es cada fila) y el monto
+ * quedan fijos y lo demás corre de lado. Cada celda fija toma el fondo de su
+ * fila (`bg-inherit`) para que lo que corre no se vea por debajo. Lo apagado
+ * (un pago anulado) pierde el color del texto, no su lugar; lo marcado, el
+ * pago recién guardado, se pinta un momento. Las medidas son las de la tabla
+ * (`size.table-header` y `size.table-row`).
+ */
+export const tabla = tv({
+  slots: {
+    raiz: "flex flex-col rounded-card border border-border bg-card",
+    desplazable: "w-full overflow-x-auto",
+    tabla: "w-full border-separate border-spacing-0 text-body",
+    encabezado: [
+      "h-table-header px-4 whitespace-nowrap bg-muted text-left text-small font-medium text-muted-foreground",
+      "data-[fija=inicio]:sticky data-[fija=inicio]:left-0 data-[fija=inicio]:z-10",
+      "data-[fija=fin]:sticky data-[fija=fin]:right-0 data-[fija=fin]:z-10",
+      "data-[alineada=derecha]:text-right",
+    ],
+    fila: [
+      "bg-card text-foreground",
+      "data-[apagada=true]:text-muted-foreground",
+      "data-[marcada=true]:bg-success-surface",
+    ],
+    celda: [
+      "h-table-row px-4 border-t border-border whitespace-nowrap bg-inherit text-left font-regular",
+      "data-[fija=inicio]:sticky data-[fija=inicio]:left-0 data-[fija=inicio]:z-10",
+      "data-[fija=fin]:sticky data-[fija=fin]:right-0 data-[fija=fin]:z-10",
+      "data-[alineada=derecha]:text-right",
+    ],
+    pie: "flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3",
+    texto: "text-small text-muted-foreground",
+    paginas: "flex items-center gap-2",
+  },
+});
+
+/**
  * Un panel lateral (EX-08): se abre sobre la página para ver o cambiar una
  * cosa sin salir de la lista. En el teléfono ocupa la pantalla; en la web
  * ancha, el costado derecho con el ancho de la columna. Sin sombra (EX-17): lo

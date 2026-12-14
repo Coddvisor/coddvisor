@@ -48,4 +48,5 @@ export {
   type TextosDelMarcoDeEntrada,
 } from "./MarcoDeEntrada.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
+export { type ColumnaDeTabla, type PaginasDeTabla, type PropsDeTabla, Tabla } from "./Tabla.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";
