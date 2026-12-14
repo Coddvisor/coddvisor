@@ -7,6 +7,7 @@
     "dev": "vite",
     "construir": "vite build",
     "tipos": "tsc",
+    "pruebas": "vitest run",
     "e2e": "playwright test",
     "comparar": "node herramientas/comparar.ts"
   },
@@ -36,6 +37,7 @@
     "hono": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

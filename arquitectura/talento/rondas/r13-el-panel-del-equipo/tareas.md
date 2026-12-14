@@ -125,11 +125,11 @@ ordena o cambia lo que hace, nunca los dos.
 Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
 (T20), no el marco de R12.
 
-- [ ] T21 Las pruebas del contador del navegador, que fallan, en
+- [x] T21 Las pruebas del contador del navegador, que fallan, en
   `aplicaciones/talento/src/contador.test.ts`: una recarga, volver atrás, un
   navegador manejado por un programa y `/equipo` no mandan nada; si mandar
   falla, la página no cambia. Necesita: T20. Cumple: RF-TAL-24. Hecho
-  cuando: fallan porque no hay contador.
+  cuando: fallan porque no hay contador. (hecha por FE, 2026-12-14)
 - [ ] T22 `aplicaciones/talento/src/contador.ts`, que manda la visita después
   de pintar, y su llamada en `rutas/raiz.tsx`. Necesita: T21. Cumple:
   RF-TAL-24. Hecho cuando: las pruebas de T21 pasan.
