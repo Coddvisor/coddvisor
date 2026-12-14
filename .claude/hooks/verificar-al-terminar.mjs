@@ -5,9 +5,10 @@
 // Si algo falla aquí adentro, no frena: deja terminar el turno. La solicitud de
 // revisión corre pnpm verificar igual, y main no la deja unir si falla.
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { correrConTope } from './correr-con-tope.ts';
 import { planearVerificar, responderVerificar, TIEMPO_MAXIMO_MS } from './verificar-reglas.ts';
 
 function git(dir, args) {
@@ -49,17 +50,17 @@ try {
   }
   const plan = planearVerificar(entrada, ambiente);
   if (plan.accion === 'correr') {
-    const r = spawnSync('pnpm', ['verificar'], {
-      cwd: plan.raiz,
-      encoding: 'utf8',
-      timeout: TIEMPO_MAXIMO_MS,
-      maxBuffer: 32 * 1024 * 1024,
-      env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
-      shell: process.platform === 'win32',
-    });
-    const agotado = r.error?.code === 'ETIMEDOUT' || r.signal === 'SIGTERM';
-    const salida = `${r.stdout ?? ''}${r.stderr ?? ''}${r.error && !agotado ? r.error.message : ''}`;
-    const respuesta = responderVerificar({ codigo: r.error ? null : r.status, salida, agotado }, entrada);
+    const resultado = correrConTope(
+      'pnpm',
+      ['verificar'],
+      {
+        cwd: plan.raiz,
+        env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+        shell: process.platform === 'win32',
+      },
+      TIEMPO_MAXIMO_MS,
+    );
+    const respuesta = responderVerificar(resultado, entrada);
     if (respuesta) process.stdout.write(`${respuesta}\n`);
   }
 } catch {
