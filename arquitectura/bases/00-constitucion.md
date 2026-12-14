@@ -38,7 +38,7 @@ una y qué la hace cumplir. Talento suma la suya, al inicio de
    fecha o marca es un dato.
    Sale de: 03; 01, principio 2.
    La hace cumplir: la guardia de valores fijos (VF-01 a VF-06), en los dos lugares;
-   VF-07, en el monorepo nuevo.
+   VF-07 y VF-08 (los decimales de una moneda, PL-04), en el monorepo nuevo.
 8. **Módulos con fronteras.** Cada módulo toca solo sus tablas y habla con
    los demás por su puerta.
    Sale de: 05.

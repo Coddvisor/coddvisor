@@ -3,10 +3,17 @@
 // - sin círculos;
 // - un módulo no entra a la base ni al servidor de otro: usa su puerta
 //   (publico.ts, contratos, dominio);
-// - una pantalla usa los contratos y el dominio de un módulo, nunca su base ni
-//   su servidor, ni el servidor de la aplicación (skill pantalla);
+// - una pantalla, de la web o de la app, usa los contratos y el dominio de un
+//   módulo, nunca su base ni su servidor, ni el servidor de la aplicación
+//   (skill pantalla);
 // - un paquete compartido no depende de un módulo ni de una aplicación;
-// - empleo no importa un paquete de país: lo conecta el servidor (plan de la ola 5).
+// - empleo no importa un paquete de país: lo conecta el servidor (plan de la ola 5);
+// - una aplicación no importa un país, y el formateador (paquetes/textos)
+//   tampoco: el país llega como dato (FR-01). Las pruebas de una aplicación sí,
+//   porque ahí se arman las piezas;
+// - la pantalla de muestra de la app (aplicaciones/movil/src/muestra/) solo la
+//   usa su ruta, aplicaciones/movil/app/muestra.tsx: así no se cuela en una
+//   pantalla de producto («La app arranca», decisiones 10 y 11).
 /** @type {import("dependency-cruiser").IConfiguration} */
 module.exports = {
   forbidden: [
@@ -28,7 +35,7 @@ module.exports = {
       name: "pantalla-entra-a-base-o-servidor",
       comment: "Una pantalla usa los contratos y el dominio de un módulo (skill pantalla).",
       severity: "error",
-      from: { path: "^aplicaciones/talento/src/" },
+      from: { path: ["^aplicaciones/talento/src/", "^aplicaciones/movil/(app|src)/"] },
       to: { path: ["^modulos/[^/]+/(base|servidor)/", "^aplicaciones/servidor/", "^paquetes/base/"] },
     },
     {
@@ -37,6 +44,48 @@ module.exports = {
       severity: "error",
       from: { path: "^paquetes/" },
       to: { path: "^(modulos|aplicaciones)/" },
+    },
+    {
+      name: "aplicacion-importa-un-pais",
+      comment: "Una aplicación no importa un país por su nombre (FR-01): lo elige por su código.",
+      severity: "error",
+      from: {
+        path: "^aplicaciones/",
+        pathNot: ["^aplicaciones/[^/]+/(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"],
+      },
+      to: { path: "^paquetes/paises/" },
+    },
+    {
+      name: "formateador-importa-un-pais",
+      comment: "El formateador lee el formato del país como dato, del archivo generado (FR-01).",
+      severity: "error",
+      from: { path: "^paquetes/textos/" },
+      to: { path: "^paquetes/paises/" },
+    },
+    {
+      name: "solo-su-ruta-usa-la-muestra",
+      comment: "La pantalla de muestra no se usa fuera de su ruta: nunca llega a una dueña.",
+      severity: "error",
+      from: { pathNot: ["^aplicaciones/movil/app/muestra\\.tsx$", "^aplicaciones/movil/src/muestra/"] },
+      to: { path: ["^aplicaciones/movil/src/muestra/", "^aplicaciones/movil/app/muestra\\.tsx$"] },
+    },
+    {
+      name: "app-entra-a-los-textos-de-la-web",
+      comment: "La app no usa la entrada de la web de textos, que trae Talento (decisión 12).",
+      severity: "error",
+      from: { path: "^aplicaciones/movil/" },
+      to: { path: "^paquetes/textos/publico\\.ts$" },
+    },
+    {
+      name: "nadie-importa-pruebas",
+      comment:
+        "El código de producto de una aplicación no importa pruebas (FR-03): no sirven de puente a un país.",
+      severity: "error",
+      from: {
+        path: "^aplicaciones/[^/]+/(app|src)/",
+        pathNot: ["(^|/)(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"],
+      },
+      to: { path: ["(^|/)(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"] },
     },
     {
       name: "empleo-importa-un-pais",

@@ -1,12 +1,17 @@
 // La raíz: cada página va dentro del Marco, con el nombre completo, la línea
-// de servicio privado y el libro de reclamaciones (RF-TAL-19).
+// de servicio privado y el libro de reclamaciones (RF-TAL-19). Aquí también
+// se cuenta cada página que se abre (RF-TAL-24, contador.ts).
 import { texto } from "@coddvisor/textos";
 import { Marco } from "@coddvisor/ui-web";
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo.svg";
 import logoOscuro from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
+import { seguirLasVisitas } from "../contador.ts";
 
 function Disposicion() {
+  const router = useRouter();
+  useEffect(() => seguirLasVisitas(router), [router]);
   return (
     <Marco
       nombre={texto("talento.marco.nombre")}
