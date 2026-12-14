@@ -47,8 +47,8 @@ ola.
   Hecho cuando: la prueba «1.0050 da 1.01, 1.0049 da 1.00 y -1.0050 da -1.01» pasa con 0, 2, 3 y 4 decimales y con los tres modos. (hecha por FA, 2026-12-14)
 - [x] T16 El Perú escribe su formato como dato, en JSON: separadores, plantillas del importe, el símbolo de cada moneda que usa, orden de la fecha y modo de redondeo. Cumple: EX-19, PL-04, FR-01.
   Hecho cuando: la prueba de la forma del formato del Perú pasa, y VF-05 sigue frenando un símbolo escrito en código. (hecha por FA, 2026-12-14)
-- [ ] T17 La herramienta junta el formato de cada país en el archivo generado de `textos`, sin nombrar ningún país. Su prueba vive en la raíz. Necesita: T16. Cumple: FR-01, PL-04.
-  Hecho cuando: la prueba «lo generado es igual a su fuente, y Chile no está en el producto» pasa, y corre cuando solo cambia un país.
+- [x] T17 La herramienta junta el formato de cada país en el archivo generado de `textos`, sin nombrar ningún país. Su prueba vive en la raíz. Necesita: T16. Cumple: FR-01, PL-04.
+  Hecho cuando: la prueba «lo generado es igual a su fuente, y Chile no está en el producto» pasa, y corre cuando solo cambia un país. (hecha por FA, 2026-12-14)
 - [ ] T18 Ordenar: el catálogo de `textos` se arma por espacios con una función pura, sin cambiar lo que hace. Va en su propio commit. Cumple: EX-19.
   Hecho cuando: todas las pruebas de `textos`, del servidor y de Talento pasan sin cambiarlas.
 - [ ] T19 El formateador de `textos` escribe el importe, el número y la raya con el formato del país y la moneda, y Chile vive solo en la entrada de pruebas. Necesita: T15, T17. Cumple: EX-19, PL-04.

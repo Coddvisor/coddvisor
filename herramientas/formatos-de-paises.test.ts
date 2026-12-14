@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 import { leerFormatoDePais } from "../paquetes/textos/formato-de-pais.ts";
+import { ARCHIVO_GENERADO, formatosDeLosPaises, juntarFormatos } from "./formatos-de-paises.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const leer = (ruta: string) => JSON.parse(readFileSync(join(raiz, ruta), "utf8")) as unknown;
@@ -49,6 +50,37 @@ describe("EX-19: el formato del Perú, como dato", () => {
     assert.throws(
       () => leerFormatoDePais({ ...bueno, separadorDecimal: "," }, "pe"),
       /formato del país «pe»/,
+    );
+  });
+});
+
+describe("FR-01: lo generado de los países", () => {
+  it("FR-01: lo generado es igual a su fuente, y Chile no está en el producto", () => {
+    const fuente = juntarFormatos(formatosDeLosPaises(raiz));
+    const enDisco = readFileSync(join(raiz, ARCHIVO_GENERADO), "utf8");
+    assert.strictEqual(
+      enDisco,
+      fuente,
+      `${ARCHIVO_GENERADO} no está al día: corra «node herramientas/formatos-de-paises.mjs»`,
+    );
+    const { paises } = JSON.parse(enDisco) as { paises: Record<string, unknown> };
+    assert.include(Object.keys(paises), "PE");
+    // Chile vive solo en las pruebas de textos: nunca en lo que llega a una dueña.
+    assert.notInclude(Object.keys(paises), "CL");
+  });
+
+  it("PL-04: junta cada país por su código, en orden, y revisa cada formato", () => {
+    const peru = readFileSync(join(raiz, "paquetes/paises/pe/formato.json"), "utf8");
+    const junto = JSON.parse(
+      juntarFormatos([
+        { pais: "zz", texto: peru },
+        { pais: "pe", texto: peru },
+      ]),
+    ) as { paises: Record<string, unknown> };
+    assert.deepStrictEqual(Object.keys(junto.paises), ["PE", "ZZ"]);
+    assert.throws(
+      () => juntarFormatos([{ pais: "xx", texto: '{"redondeo":"truncar"}' }]),
+      /formato del país «xx»/,
     );
   });
 });
