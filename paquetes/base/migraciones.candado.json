@@ -44,5 +44,6 @@
   "20261222110000_entrada_por_dia.sql": "844382c8d4ec57576aa4b9a64c025c9e61d9326ab0a05885e4201ea81b28c1b2",
   "20261223090000_nada_antes_que_pg_catalog.sql": "e2b3eb82ee4787cdddd65f577430bf7bb593b01169d0ae2cdc7bc760c4aa797f",
   "20261223100000_el_sistema_en_la_firma.sql": "20382bcddc8fb22e9cd1250fa0e8ed423663dbfad2d4b17798ca0779bd0ad232",
-  "20261224090000_primera_entrevista_por_llamada.sql": "25a2f9f0d8a6702257e14bd2cc8b873d4479f43f8a6e636613248c13c0fe4f10"
+  "20261224090000_primera_entrevista_por_llamada.sql": "25a2f9f0d8a6702257e14bd2cc8b873d4479f43f8a6e636613248c13c0fe4f10",
+  "20261224100000_nombres_que_dicen_que_guardan.sql": "74be88cb5ee1c5f8d0a29f9040ab88cded01b58479c2ec82b130e8b864b275e9"
 }

@@ -47,12 +47,12 @@ beforeAll(async () => {
       ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'prueba'),
       ('XA', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', null, 'prueba') on conflict do nothing;
     insert into tesoreria.medio_de_fabrica
-      (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, siempre_esta, da_vuelto, moneda_codigo, moneda_decimales)
+      (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, esta_siempre, permite_vuelto, moneda_codigo, moneda_decimales)
       values ('XA','gratis','Efectivo','2000-01-01',1,'caja',true,true,'XAA',2),
              ('XA','gratis','Yape','2000-01-01',2,'cuenta',false,false,'XAA',2),
              ('XA','gratis','Plin','2000-01-01',3,'cuenta',false,false,'XAA',2);
-    insert into configuracion.modulo (codigo, clave_de_texto, se_puede_apagar) values ('prueba_otro','x',true);
-    insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido)
+    insert into configuracion.modulo (codigo, clave_de_texto, permite_apagarse) values ('prueba_otro','x',true);
+    insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, esta_encendido)
       values ('gratis','prueba_otro','2026-01-01',true);
     -- Una puerta que cobra, como las que traerán vender y los gastos.
     create function tesoreria.cobro_de_prueba(p_id uuid) returns table (nombre text, destino text)
@@ -74,7 +74,7 @@ async function cuenta() {
     [correo],
   );
   await b.dueno.unsafe(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
+    "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
     [id, correo],
   );
   return id;
@@ -176,7 +176,7 @@ async function negocio(sembrar = true): Promise<Negocio> {
   const m = uuid(),
     id = r.v?.n as string;
   await b.dueno.unsafe(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
     [id, m, otra],
   );
   await b.dueno.unsafe(
@@ -442,7 +442,7 @@ describe("los medios de cobro", () => {
 describe("los módulos", () => {
   const tramos = (n: Negocio) =>
     b.dueno.unsafe(
-      "select modulo_codigo, numero, encendido, vigente_hasta is null as abierto from configuracion.modulo_del_negocio where tenant_id = $1 order by 1, 2",
+      "select modulo_codigo, numero, esta_encendido, vigente_hasta is null as abierto from configuracion.modulo_del_negocio where tenant_id = $1 order by 1, 2",
       [n.id],
     );
 
@@ -523,7 +523,7 @@ describe("los módulos", () => {
     expect(r1.v?.v).toBe(2);
     expect(r2.e).toBeUndefined();
     expect(
-      (await tramos(n)).filter((t) => t.abierto).map((t) => [t.modulo_codigo, t.encendido]),
+      (await tramos(n)).filter((t) => t.abierto).map((t) => [t.modulo_codigo, t.esta_encendido]),
     ).toEqual([
       ["prueba_otro", true],
       ["tesoreria", false],

@@ -53,7 +53,7 @@ create table identidad.invitacion (
   vence_en timestamp with time zone not null,  -- Hasta cuándo se puede aceptar (identidad.dias_de_la_invitacion). El alta permitida del correo vence a la misma hora.
   situacion text not null default 'pendiente'::text,  -- pendiente, aceptada, cancelada o vencida.
   invito_membresia_id uuid not null,  -- La membresía que invitó.
-  cuenta_que_acepto uuid,  -- La cuenta que aceptó. Vacía si no se aceptó.
+  aceptada_por uuid,  -- La cuenta que aceptó. Vacía si no se aceptó.
   membresia_id uuid,  -- La membresía que nació o volvió al aceptar. Vacía si no se aceptó.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   creado_por uuid,  -- Quién la creó. Lo pone la base.
@@ -62,11 +62,11 @@ create table identidad.invitacion (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
--- regla invitacion_aceptada_con_membresia: CHECK (((situacion = 'aceptada'::text) = ((membresia_id IS NOT NULL) AND (cuenta_que_acepto IS NOT NULL))))
+-- regla invitacion_aceptada_con_membresia: CHECK (((situacion = 'aceptada'::text) = ((membresia_id IS NOT NULL) AND (aceptada_por IS NOT NULL))))
 -- regla invitacion_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla invitacion_correo_solo_pendiente: CHECK (((situacion = 'pendiente'::text) = (correo IS NOT NULL)))
 -- regla invitacion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
--- regla invitacion_cuenta_fkey: FOREIGN KEY (cuenta_que_acepto) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla invitacion_cuenta_fkey: FOREIGN KEY (aceptada_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla invitacion_establecimiento_fkey: FOREIGN KEY (tenant_id, establecimiento_id) REFERENCES nucleo.establecimiento(tenant_id, id) ON DELETE RESTRICT
 -- regla invitacion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla invitacion_invito_fkey: FOREIGN KEY (tenant_id, invito_membresia_id) REFERENCES identidad.membresia(tenant_id, id) ON DELETE RESTRICT
@@ -76,7 +76,7 @@ create table identidad.invitacion (
 -- regla invitacion_situacion_valida: CHECK ((situacion = ANY (ARRAY['pendiente'::text, 'aceptada'::text, 'cancelada'::text, 'vencida'::text])))
 -- regla invitacion_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla invitacion_token_es_resumen: CHECK ((token_resumen ~ '^[0-9a-f]{64}$'::text))
-CREATE INDEX invitacion_cuenta ON identidad.invitacion USING btree (tenant_id, cuenta_que_acepto);
+CREATE INDEX invitacion_cuenta ON identidad.invitacion USING btree (tenant_id, aceptada_por);
 CREATE INDEX invitacion_establecimiento ON identidad.invitacion USING btree (tenant_id, establecimiento_id);
 CREATE INDEX invitacion_invito ON identidad.invitacion USING btree (tenant_id, invito_membresia_id);
 CREATE INDEX invitacion_membresia ON identidad.invitacion USING btree (tenant_id, membresia_id);
@@ -96,7 +96,7 @@ create table identidad.membresia (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta.
-  principal boolean not null default false,  -- Verdadero en el dueño principal: uno solo, activo, por negocio.
+  es_principal boolean not null default false,  -- Verdadero en el dueño principal: uno solo, activo, por negocio.
   situacion text not null default 'activa'::text,  -- invitada, activa, suspendida o de_baja. El portero abre el negocio solo a una membresía activa, en cada pedido.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   creado_por uuid,  -- Quién la creó. Lo pone la base.
@@ -117,7 +117,7 @@ create table identidad.membresia (
 CREATE INDEX membresia_cuenta ON identidad.membresia USING btree (cuenta_id) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX membresia_cuenta_unica ON identidad.membresia USING btree (tenant_id, cuenta_id) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX membresia_pkey ON identidad.membresia USING btree (tenant_id, id);
-CREATE UNIQUE INDEX membresia_un_principal ON identidad.membresia USING btree (tenant_id) WHERE (principal AND (situacion = 'activa'::text) AND (estado = 'activo'::text));
+CREATE UNIQUE INDEX membresia_un_principal ON identidad.membresia USING btree (tenant_id) WHERE (es_principal AND (situacion = 'activa'::text) AND (estado = 'activo'::text));
 CREATE CONSTRAINT TRIGGER acortar_sesiones AFTER INSERT OR UPDATE OF situacion, estado ON identidad.membresia DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION identidad.acortar_por_membresia();
 CREATE TRIGGER copia_en_el_indice AFTER INSERT OR UPDATE ON identidad.membresia FOR EACH ROW EXECUTE FUNCTION identidad.copiar_membresia();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON identidad.membresia FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
@@ -184,7 +184,7 @@ CREATE UNIQUE INDEX permiso_pkey ON identidad.permiso USING btree (codigo);
 create table identidad.permiso_de_rol (
   rol_codigo text not null,  -- El rol.
   permiso_codigo text not null,  -- El permiso.
-  solo_su_local boolean not null default false,  -- Verdadero: el permiso vale solo en el local de la asignación (el encargado).
+  es_solo_de_su_local boolean not null default false,  -- Verdadero: el permiso vale solo en el local de la asignación (el encargado).
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
@@ -223,7 +223,7 @@ create table identidad.rol (
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   alcance text not null default 'negocio'::text,  -- negocio: el rol vale en todo el negocio y se da sin local. local: se da en un local, que es obligatorio.
-  lo_maneja_solo_el_principal boolean not null default false  -- Verdadero si dar, quitar, suspender o dar de baja a alguien con este rol lo hace solo el dueño principal (RF-NEG-04).
+  es_solo_del_principal boolean not null default false  -- Verdadero si dar, quitar, suspender o dar de baja a alguien con este rol lo hace solo el dueño principal (RF-NEG-04).
 );
 -- regla rol_alcance_valido: CHECK ((alcance = ANY (ARRAY['negocio'::text, 'local'::text])))
 -- regla rol_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
@@ -396,7 +396,7 @@ begin
   end;
   insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
     values (v_tenant, v_local, v_empresa, p_local_nombre, p_local_direccion, p_distrito, p_division_territorial, p_zona_horaria);
-  insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion)
+  insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
     values (v_tenant, v_membresia, v_cuenta, true, 'activa');
   insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id)
     values (v_tenant, nucleo.uuid_nuevo(), v_membresia, 'dueno', null);
@@ -444,7 +444,7 @@ begin
   end if;
   -- Repetida por la misma cuenta: la misma membresía, si sigue activa. Si ya no
   -- (suspendida o de baja), el enlace ya no vale y el negocio no queda abierto.
-  if v_invitacion.situacion = 'aceptada' and v_invitacion.cuenta_que_acepto = v_cuenta then
+  if v_invitacion.situacion = 'aceptada' and v_invitacion.aceptada_por = v_cuenta then
     if exists (select 1 from identidad.membresia m
                where m.tenant_id = p_negocio and m.id = v_invitacion.membresia_id
                  and m.situacion = 'activa' and m.estado = 'activo') then
@@ -481,12 +481,12 @@ begin
     update identidad.membresia set situacion = 'activa' where tenant_id = p_negocio and id = v_id;
   else
     v_id := nucleo.uuid_nuevo();
-    insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion)
+    insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
       values (p_negocio, v_id, v_cuenta, false, 'activa');
   end if;
   insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id)
     values (p_negocio, nucleo.uuid_nuevo(), v_id, v_invitacion.rol_codigo, v_invitacion.establecimiento_id);
-  update identidad.invitacion set situacion = 'aceptada', correo = null, cuenta_que_acepto = v_cuenta, membresia_id = v_id
+  update identidad.invitacion set situacion = 'aceptada', correo = null, aceptada_por = v_cuenta, membresia_id = v_id
     where tenant_id = p_negocio and id = v_invitacion.id;
   perform identidad.olvidar_correo_de_invitacion(v_invitacion.id, 'aceptada');
   return v_id;
@@ -1069,7 +1069,7 @@ begin
   v_actor := identidad.exigir_permiso('identidad.invitar', v_invitacion.establecimiento_id,
                                       v_invitacion.establecimiento_id is null, null, false);
   -- La invitación con un rol que maneja solo el principal la cancela solo él (RF-NEG-04).
-  if exists (select 1 from identidad.rol r where r.codigo = v_invitacion.rol_codigo and r.lo_maneja_solo_el_principal)
+  if exists (select 1 from identidad.rol r where r.codigo = v_invitacion.rol_codigo and r.es_solo_del_principal)
      and not identidad.es_principal(v_actor) then
     raise exception 'Solo el dueño principal cancela una invitación con el rol %', v_invitacion.rol_codigo using errcode = 'CV089';
   end if;
@@ -1278,13 +1278,13 @@ begin
     if p_rol is not null then
       perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended('identidad.equipo.rol|' || p_rol, 0));
     end if;
-    select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
+    select r.estado, r.sistema, r.es_ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
            exists (select 1 from control.parte_del_rol_del_equipo t
                    where t.rol_codigo = r.codigo and t.estado = 'activo'
                      and t.vigente_desde <= pg_catalog.clock_timestamp()
                      and (t.vigente_hasta is null or pg_catalog.clock_timestamp() < t.vigente_hasta)) as con_partes
       into v_rol from control.rol_del_equipo r where r.codigo = p_rol;
-    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.ofrecible_por_pedido
+    if p_rol is null or not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_sistema or not v_rol.es_ofrecible_por_pedido
        or v_rol.vigente_desde > pg_catalog.clock_timestamp()
        or (v_rol.vigente_hasta is not null and pg_catalog.clock_timestamp() >= v_rol.vigente_hasta)
        or not v_rol.con_partes then
@@ -1450,7 +1450,7 @@ CREATE OR REPLACE FUNCTION identidad.es_principal(p_membresia uuid)
 AS $function$
     select exists (select 1 from identidad.membresia m
                    where m.tenant_id = nucleo.tenant_actual() and m.id = p_membresia
-                     and m.principal and m.situacion = 'activa' and m.estado = 'activo')
+                     and m.es_principal and m.situacion = 'activa' and m.estado = 'activo')
   $function$
 ;
 
@@ -1519,7 +1519,7 @@ begin
     raise exception 'Se leen de 1 a 50 integrantes por vez' using errcode = '22023';
   end if;
   return query
-    select m.id, m.cuenta_id, c.nombre, c.correo, m.situacion, m.principal, m.id = v_actor, m.version,
+    select m.id, m.cuenta_id, c.nombre, c.correo, m.situacion, m.es_principal, m.id = v_actor, m.version,
            coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
                        'codigo', a.rol_codigo, 'clave', r.clave_de_texto, 'localId', a.establecimiento_id)
                        order by r.orden, a.establecimiento_id)
@@ -1724,7 +1724,7 @@ begin
   end if;
   return query
     select pr.permiso_codigo,
-           case when pg_catalog.bool_or(not pr.solo_su_local or a.establecimiento_id is null) then null
+           case when pg_catalog.bool_or(not pr.es_solo_de_su_local or a.establecimiento_id is null) then null
                 else pg_catalog.array_agg(distinct a.establecimiento_id order by a.establecimiento_id) end
     from identidad.membresia m
     join identidad.asignacion a on a.tenant_id = m.tenant_id and a.membresia_id = m.id and a.estado = 'activo'
@@ -1774,7 +1774,7 @@ begin
                         where a.tenant_id = t.id and a.membresia_id = mb.id and a.estado = 'activo'),
                       '{}'::text[]),
              (select pg_catalog.max(s.actualizado_en) from control.sesion s
-               where s.cuenta_id = v_cuenta and s.sistema_codigo = v_sistema and s.negocio_activo = t.id)
+               where s.cuenta_id = v_cuenta and s.sistema_codigo = v_sistema and s.negocio_activo_id = t.id)
         from nucleo.tenant t
         join identidad.membresia mb
           on mb.tenant_id = t.id and mb.cuenta_id = v_cuenta and mb.situacion = 'activa' and mb.estado = 'activo'
@@ -2045,7 +2045,7 @@ begin
   end if;
 
   v_pedido := nucleo.uuid_nuevo();
-  insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, rol_de_origen, vence_en)
+  insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, rol_de_origen, vence_en)
     values (v_pedido, p_cuenta, v_origen, p_destino, v_actor, v_acceso.rol_del_equipo,
             pg_catalog.now() + pg_catalog.make_interval(days => identidad.regla_de('identidad.dias_de_vencimiento_del_pedido')));
   insert into control.anotacion_del_equipo (id, tipo, actor_id, cuenta_id, sistema, pedido_id)
@@ -2103,13 +2103,13 @@ AS $function$
                    join identidad.permiso_de_rol pr on pr.rol_codigo = a.rol_codigo
                      and pr.permiso_codigo = 'identidad.invitar' and pr.estado = 'activo'
                    where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = p_actor and a.estado = 'activo'
-                     and (not pr.solo_su_local or a.establecimiento_id is null
+                     and (not pr.es_solo_de_su_local or a.establecimiento_id is null
                           or (p_local is not null and a.establecimiento_id = p_local)))
        and exists (select 1 from identidad.asignacion a
                    join identidad.rol_que_se_da q on q.rol_codigo = a.rol_codigo and q.rol_dado = p_rol and q.estado = 'activo'
                    where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = p_actor and a.estado = 'activo')
        and (identidad.es_principal(p_actor)
-            or not exists (select 1 from identidad.rol r where r.codigo = p_rol and r.lo_maneja_solo_el_principal))
+            or not exists (select 1 from identidad.rol r where r.codigo = p_rol and r.es_solo_del_principal))
   $function$
 ;
 
@@ -2123,7 +2123,7 @@ CREATE OR REPLACE FUNCTION identidad.quedan_duenos(p_tenant uuid)
 AS $function$
     select exists (select 1 from identidad.membresia m
                    join identidad.asignacion a on a.tenant_id = m.tenant_id and a.membresia_id = m.id
-                   where m.tenant_id = p_tenant and m.principal and m.situacion = 'activa' and m.estado = 'activo'
+                   where m.tenant_id = p_tenant and m.es_principal and m.situacion = 'activa' and m.estado = 'activo'
                      and a.rol_codigo = 'dueno' and a.establecimiento_id is null and a.estado = 'activo')
   $function$
 ;
@@ -2249,13 +2249,13 @@ begin
       perform identidad.anotar_mi_segundo_paso(p_secreto_cifrado);
     end if;
     -- El rol que eligió el destino tiene que regir todavía (su candado de aviso ya se tomó arriba).
-    select r.estado, r.sistema, r.ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
+    select r.estado, r.sistema, r.es_ofrecible_por_pedido, r.vigente_desde, r.vigente_hasta,
            exists (select 1 from control.parte_del_rol_del_equipo t
                    where t.rol_codigo = r.codigo and t.estado = 'activo'
                      and t.vigente_desde <= pg_catalog.clock_timestamp()
                      and (t.vigente_hasta is null or pg_catalog.clock_timestamp() < t.vigente_hasta)) as con_partes
       into v_rol from control.rol_del_equipo r where r.codigo = v_pedido.rol_dado;
-    if not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_pedido.sistema_destino or not v_rol.ofrecible_por_pedido
+    if not found or v_rol.estado <> 'activo' or v_rol.sistema <> v_pedido.sistema_destino or not v_rol.es_ofrecible_por_pedido
        or v_rol.vigente_desde > pg_catalog.clock_timestamp()
        or (v_rol.vigente_hasta is not null and pg_catalog.clock_timestamp() >= v_rol.vigente_hasta)
        or not v_rol.con_partes then
@@ -2389,7 +2389,7 @@ begin
                  where a.tenant_id = nucleo.tenant_actual() and a.membresia_id = p_actor and a.estado = 'activo') then
     raise exception 'Quien actúa no da el rol %', p_rol using errcode = 'CV087';
   end if;
-  if v_rol.lo_maneja_solo_el_principal and not identidad.es_principal(p_actor) then
+  if v_rol.es_solo_del_principal and not identidad.es_principal(p_actor) then
     raise exception 'Solo el dueño principal da el rol %', p_rol using errcode = 'CV089';
   end if;
 end
@@ -2480,15 +2480,15 @@ begin
     raise exception 'Nadie cambia su propia membresía por esta puerta' using errcode = 'CV092';
   end if;
   -- El principal se cede, no se suspende ni se le quita el rol (RF-NEG-04).
-  if p_membresia.principal then
+  if p_membresia.es_principal then
     raise exception 'Al dueño principal no se le toca por esta puerta' using errcode = 'CV089';
   end if;
   for v_asignacion in
-    select a.establecimiento_id, r.lo_maneja_solo_el_principal from identidad.asignacion a
+    select a.establecimiento_id, r.es_solo_del_principal from identidad.asignacion a
     join identidad.rol r on r.codigo = a.rol_codigo
     where a.tenant_id = p_membresia.tenant_id and a.membresia_id = p_membresia.id and a.estado = 'activo'
   loop
-    if v_asignacion.lo_maneja_solo_el_principal and not identidad.es_principal(p_actor) then
+    if v_asignacion.es_solo_del_principal and not identidad.es_principal(p_actor) then
       raise exception 'Solo el dueño principal toca a otro dueño' using errcode = 'CV089';
     end if;
     if v_asignacion.establecimiento_id is null then
@@ -2547,7 +2547,7 @@ begin
     select r.codigo, r.clave_de_texto, r.alcance
     from identidad.rol r
     where r.estado = 'activo'
-      and (not r.lo_maneja_solo_el_principal or identidad.es_principal(v_actor))
+      and (not r.es_solo_del_principal or identidad.es_principal(v_actor))
       and exists (select 1 from identidad.asignacion a
                   join identidad.rol_que_se_da q on q.rol_codigo = a.rol_codigo and q.rol_dado = r.codigo
                     and q.estado = 'activo'
@@ -2721,7 +2721,7 @@ AS $function$
         and pr.estado = 'activo'
       where m.tenant_id = nucleo.tenant_actual() and m.cuenta_id = nucleo.cuenta_actual()
         and m.situacion = 'activa' and m.estado = 'activo'
-        and (p_establecimiento is null or not pr.solo_su_local or a.establecimiento_id is null
+        and (p_establecimiento is null or not pr.es_solo_de_su_local or a.establecimiento_id is null
              or a.establecimiento_id = p_establecimiento))
   $function$
 ;
@@ -2741,7 +2741,7 @@ AS $function$
         and pr.estado = 'activo'
       where m.tenant_id = nucleo.tenant_actual() and m.cuenta_id = nucleo.cuenta_actual()
         and m.situacion = 'activa' and m.estado = 'activo'
-        and (not pr.solo_su_local or a.establecimiento_id is null))
+        and (not pr.es_solo_de_su_local or a.establecimiento_id is null))
   $function$
 ;
 
@@ -2999,7 +2999,7 @@ begin
   if not found then
     raise exception 'La invitación no existe' using errcode = 'CV090';
   end if;
-  if v_invitacion.situacion = 'aceptada' and v_invitacion.cuenta_que_acepto = v_cuenta then
+  if v_invitacion.situacion = 'aceptada' and v_invitacion.aceptada_por = v_cuenta then
     v_situacion := 'aceptada';
   elsif v_invitacion.situacion <> 'pendiente' or v_invitacion.vence_en <= pg_catalog.now() then
     raise exception 'La invitación ya no vale' using errcode = 'CV085';

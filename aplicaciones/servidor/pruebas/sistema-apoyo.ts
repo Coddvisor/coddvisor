@@ -193,7 +193,7 @@ export async function integranteDelSistema(
   const persona = await personaConCuenta(e);
   const membresia = crypto.randomUUID();
   await e.dueno(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
     [g.negocioId, membresia, persona.cuenta],
   );
   await e.dueno(

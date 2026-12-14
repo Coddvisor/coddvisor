@@ -21,7 +21,7 @@ export const cuenta = control.table("cuenta", {
   id: uuid("id").primaryKey(),
   nombre: text("nombre").notNull(),
   correo: text("correo").notNull(),
-  correoVerificado: boolean("correo_verificado").notNull(),
+  correoVerificado: boolean("tiene_correo_verificado").notNull(),
   imagen: text("imagen"),
   situacion: text("situacion").notNull().default("activa"),
   estado,
@@ -47,7 +47,7 @@ export const sesion = control.table("sesion", {
     .references(() => cuenta.id, { onDelete: "restrict" }),
   tokenResumido: text("token_resumido").notNull().unique(),
   venceEn: timestamp("vence_en", { withTimezone: true }).notNull(),
-  negocioActivo: uuid("negocio_activo"),
+  negocioActivo: uuid("negocio_activo_id"),
   direccionIp: text("direccion_ip"),
   agente: text("agente"),
   // De qué sistema es la sesión: cada aplicación ve solo las suyas (servidor/adaptador.ts).

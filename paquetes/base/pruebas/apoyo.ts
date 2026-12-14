@@ -176,9 +176,37 @@ export async function cuentaDePrueba(db: PGlite, correo?: string): Promise<strin
     "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
     [c],
   );
+  const verificado = await columnaVigente(
+    db,
+    "control.cuenta",
+    "tiene_correo_verificado",
+    "correo_verificado",
+  );
   await db.query(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
+    `insert into control.cuenta (id, nombre, correo, ${verificado}) values ($1, 'Persona de Prueba', $2, true)`,
     [id, c],
   );
   return id;
+}
+
+/**
+ * El nombre que tiene hoy una columna en la base que se le pasa: el nuevo o el
+ * de antes de 20261224100000 (BD-08, R10). Las pruebas de una migración usan
+ * las ayudas compartidas sobre una base que todavía no llegó a esa migración.
+ */
+export async function columnaVigente(
+  db: PGlite,
+  tabla: string,
+  nueva: string,
+  anterior: string,
+): Promise<string> {
+  const [c] = (
+    await db.query<{ nombre: string }>(
+      `select attname as nombre from pg_attribute
+        where attrelid = $1::regclass and attname in ($2, $3) and not attisdropped`,
+      [tabla, nueva, anterior],
+    )
+  ).rows;
+  if (!c) throw new Error(`${tabla} no tiene ${nueva} ni ${anterior}`);
+  return c.nombre;
 }

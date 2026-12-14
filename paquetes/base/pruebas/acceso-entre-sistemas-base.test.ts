@@ -45,13 +45,13 @@ describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () =>
   });
 
   it("RF-NEG-12: solo cifras y revisor se ofrecen por pedido; administrador no", async () => {
-    const r = await db.query<{ codigo: string; sistema: string; ofrecible_por_pedido: boolean }>(
-      "select codigo, sistema, ofrecible_por_pedido from control.rol_del_equipo order by codigo",
+    const r = await db.query<{ codigo: string; sistema: string; es_ofrecible_por_pedido: boolean }>(
+      "select codigo, sistema, es_ofrecible_por_pedido from control.rol_del_equipo order by codigo",
     );
     assert.deepEqual(r.rows, [
-      { codigo: "administrador", sistema: "talento", ofrecible_por_pedido: false },
-      { codigo: "revisor", sistema: "talento", ofrecible_por_pedido: true },
-      { codigo: "solo_cifras", sistema: "talento", ofrecible_por_pedido: true },
+      { codigo: "administrador", sistema: "talento", es_ofrecible_por_pedido: false },
+      { codigo: "revisor", sistema: "talento", es_ofrecible_por_pedido: true },
+      { codigo: "solo_cifras", sistema: "talento", es_ofrecible_por_pedido: true },
     ]);
   });
 
@@ -278,7 +278,7 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
       assert.equal(
         await codigoDeError(
           db,
-          "update control.rol_del_equipo set ofrecible_por_pedido = true where codigo = 'administrador'",
+          "update control.rol_del_equipo set es_ofrecible_por_pedido = true where codigo = 'administrador'",
         ),
         "23514",
       );

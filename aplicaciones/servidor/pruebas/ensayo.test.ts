@@ -51,7 +51,7 @@ async function aprobarComoEquipo(): Promise<void> {
     [correo],
   );
   await db.query(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Equipo', $2, true)",
+    "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'Equipo', $2, true)",
     [cuenta, correo],
   );
   await db.query(
@@ -138,7 +138,7 @@ describe("el guion siembra los cinco negocios y las cinco personas por sus puert
     assert.strictEqual(await contar("select count(*) as n from nucleo.tenant"), 5);
     assert.strictEqual(
       await contar(
-        "select count(*) as n from identidad.membresia where principal and situacion = 'activa'",
+        "select count(*) as n from identidad.membresia where es_principal and situacion = 'activa'",
       ),
       5,
     );
