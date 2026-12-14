@@ -87,8 +87,8 @@ Lo que encontró el recorrido del código antes de planear:
 | J | La marca de dato personal y sin estadísticas en `control.reporte_de_aviso.cuenta_id` y `control.reporte_contado_de_cuenta.cuenta_id` | Migración 2; `paquetes/base/pruebas/datos-personales.test.ts` | BD-13 |
 | K | Un RUC de prueba distinto por negocio (ordenar, antes de L) | `paquetes/paises/pe/consulta.ts`, `paquetes/base/pruebas/talento.ts`, `aplicaciones/servidor/pruebas/apoyo.ts` y los 20 archivos | RF-TAL-02 |
 | L | Un RUC, un negocio: índice único por país entre negocios activos; `identidad.abrir_negocio` responde CV095; la ruta, 409 con `identidad.errores.identificador_con_otro_negocio`; la excepción en BD-11 | Migración 3; `modulos/identidad/servidor/rutas.ts`; el catálogo de textos | RF-TAL-02, RF-NEG-03, BD-11 |
-| M | La lista pública acotada por los días de publicación más largos de cualquier plan | `empleo.dias_de_publicacion_mas_largos()` en la migración 4; el tope en la consulta de `modulos/empleo/servidor/rutas.ts` | RF-TAL-07 |
-| N | El vaciado lee solo lo pendiente: `empleo.aviso_publicado.vaciado_en`; los índices del vaciado pasan a parciales; la fase 1 se reescribe; volver a publicar deja `vaciado_en` vacío | Migración 4 | RF-TAL-20 |
+| M | La lista pública acotada por los días de publicación más largos de cualquier plan; sin el derecho, CV041 | `empleo.dias_de_publicacion_mas_largos()` en la migración 4; el tope en la consulta de `modulos/empleo/servidor/rutas.ts` | RF-TAL-07 |
+| N | El vaciado lee solo lo pendiente: `empleo.aviso_publicado.vaciado_en`; `aviso_publicado_cerrado` pasa a parcial y el vaciado tiene su propio índice parcial, `aviso_publicado_por_vaciar`; la fase 1 se reescribe; volver a publicar deja `vaciado_en` vacío | Migración 4 | RF-TAL-20 |
 | O | La regla BD-08 en el revisor; BD-08 acepta `_desde` y `_hasta` en el instante que abre o cierra un periodo | `verificador.ts`; `02-base-de-datos.md` | BD-08 |
 | P | Los 32 nombres cambian, y cada función que los usa se reemplaza en la misma migración (ordenar) | Migración 5; `modulos/empleo/servidor/rutas.ts`, `rutas-de-postulaciones.ts`, `modulos/identidad/base/esquema.ts`, el código de `configuracion`, `tesoreria` y del contador de visitas que los nombra, y las pruebas | BD-08 |
 | Q | Las palabras de la cola, con una regla que ata cada palabra a su motivo de entrada, en el contrato, la ruta y la pantalla | Migración 5; `modulos/empleo/contratos/equipo.ts`; `modulos/empleo/servidor/rutas.ts`; `aplicaciones/talento/src/rutas/equipo.tsx` | RF-TAL-17 |
@@ -215,10 +215,14 @@ Los 20 códigos de «Cumple» tienen fila.
   oficio de R8.
 - Se descartó: que el trabajo pase lo vencido a una situación `vencido`. Es
   otra palabra que leen R8 y la persona, y otra fase del trabajo.
-- Se rompe si: una migración baja los días de un plan editando su fila en
-  vez de agregar otra con fecha. Los avisos ya publicados con más días se
-  saldrían de la lista antes de vencer. La prueba de la lista y la foto lo
-  hacen visible.
+- Se rompe si: se bajan los días de un plan. `configuracion.derecho` no
+  tiene fecha y guarda una sola fila por plan y derecho, así que bajarlos es
+  cambiar esa fila, y los avisos ya publicados con más días salen de la
+  lista antes de vencer. Ninguna prueba lo frena. Bajarlos es un cambio
+  planeado, en su propia solicitud, con una prueba de lo que ya está a la
+  vista. Si ningún plan tiene el derecho, la función responde CV041, como
+  `configuracion.derecho_del_negocio`, y no una lista vacía. (Cambio del
+  14-dic-2026: antes decía que bastaba agregar otra fila con fecha.)
 
 **9. El vaciado marca lo que ya vació.**
 - Se decidió: `aviso_publicado.vaciado_en`. El trabajo lo pone solo si el
@@ -231,6 +235,15 @@ Los 20 códigos de «Cumple» tienen fila.
 - Se descartó: una ventana con piso (`vence_en > v_hasta - K`). Si el trabajo
   para más de K días, esas postulaciones no se vacían nunca, y RF-TAL-20 es
   un plazo legal.
+- Los índices: `aviso_publicado_cerrado` pasa a parcial, solo con lo que
+  falta vaciar. `aviso_publicado_vence` se queda entero, porque también lo
+  lee la cifra de avisos vigentes del panel del equipo (R13), y el vaciado
+  usa uno propio, `aviso_publicado_por_vaciar`. Cada rama de «venció o se
+  cerró» busca con su índice, en dos subconsultas unidas: con un solo «o»,
+  PostgreSQL puede recorrer entero el índice de lo pendiente, que también
+  tiene todo aviso a la vista. La marca filtra por el plazo del país y por
+  lo que falta vaciar antes de cortar el lote, y traba con `for no key
+  update`. (Lo que se supo al construir la solicitud 5, 14-dic-2026.)
 - Se rompe si: aparece otro camino que reabre la cara pública sin pasar por
   el upsert de `publicar_aviso`. El cierre de R8 tiene que respetarlo.
 
