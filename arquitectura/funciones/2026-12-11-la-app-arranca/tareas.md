@@ -53,8 +53,8 @@ ola.
   Hecho cuando: todas las pruebas de `textos`, del servidor y de Talento pasan sin cambiarlas. (hecha por FA, 2026-12-14)
 - [x] T19 El formateador de `textos` escribe el importe, el número y la raya con el formato del país y la moneda, y Chile vive solo en la entrada de pruebas. Necesita: T15, T17. Cumple: EX-19, PL-04.
   Hecho cuando: la prueba de formatos pasa para el Perú («S/ 1,234.50», «S/ 1,234,567.89», «—», -S/ 1.01, y S/ 0.00 para -S/ 0.0049) y para Chile («$1.234.567», un importe en dólares con coma decimal, y un negativo). (hecha por FA, 2026-12-14)
-- [ ] T20 Mil importes al azar, comparados letra por letra con lo que la web muestra hoy, para el Perú y para Chile, sin los negativos que redondean a cero. Necesita: T19. Cumple: EX-19.
-  Hecho cuando: la prueba «el formateador muestra lo mismo que la web de hoy» pasa.
+- [x] T20 Mil importes al azar, comparados letra por letra con lo que la web muestra hoy, para el Perú y para Chile, sin los negativos que redondean a cero. Necesita: T19. Cumple: EX-19.
+  Hecho cuando: la prueba «el formateador muestra lo mismo que la web de hoy» pasa. (hecha por FA, 2026-12-14)
 - [ ] T21 Las fechas salen con el patrón del país; `Intl` solo da la hora del local, y «ahora» llega como dato. Necesita: T17, T18. Cumple: EX-19.
   Hecho cuando: la prueba de fechas pasa: «Hoy» y «Ayer» al cruzar la medianoche de Lima, el aparato en otra zona, y Chile en enero y en julio.
 - [ ] T22 Las tres entradas de `textos` (la web, la app y las pruebas) y los espacios `movil` y `formato` del catálogo. Necesita: T18. Cumple: EX-19, FR-01.
