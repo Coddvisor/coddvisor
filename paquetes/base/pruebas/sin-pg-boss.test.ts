@@ -150,4 +150,29 @@ describe("RNF-PRO-05: quitar trabajos no se lleva nada de fuera", () => {
       await base.close();
     }
   }, 300_000);
+
+  // Lo encontró el revisor de la base en T18, segunda vuelta: la guardia
+  // dejaba pasar las dependencias que vienen de pg_type, y un dominio de
+  // fuera sobre un tipo de trabajos se iba con el cascade, y su columna con él.
+  it("RNF-PRO-05: si un dominio de fuera se apoya en un tipo de trabajos, la migración se niega y no se lo lleva", async () => {
+    const base = await antesDeQuitarlo();
+    try {
+      await base.exec(`
+        create domain public.estado_ajeno as trabajos.job_state;
+        create table public.deriva_dominio (id uuid primary key, e public.estado_ajeno)`);
+      let codigo: unknown = null;
+      try {
+        await aplicarMigraciones((s) => base.exec(s), [await laUltima()], MIGRADOR);
+      } catch (e) {
+        codigo = ((e as { cause?: { code?: unknown } }).cause ?? {}).code;
+      }
+      assert.strictEqual(codigo, "2BP01");
+      const quedan = await base.query<{ n: number }>(
+        "select (select count(*) from pg_type where typname = 'estado_ajeno')::int + (select count(*) from pg_attribute where attrelid = 'public.deriva_dominio'::regclass and attname = 'e' and not attisdropped)::int as n",
+      );
+      assert.strictEqual(quedan.rows[0]?.n, 2);
+    } finally {
+      await base.close();
+    }
+  }, 300_000);
 });

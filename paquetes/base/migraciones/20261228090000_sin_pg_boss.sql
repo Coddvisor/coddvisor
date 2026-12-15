@@ -19,7 +19,10 @@ set local statement_timeout = '30s';
 
 -- Antes de quitarlo: si algo de fuera de trabajos depende de algo suyo (una
 -- base que se apartó de la cadena), cascade se lo llevaría en silencio. Se
--- niega y dice qué (lo encontró el revisor de la base en T18).
+-- niega y dice qué (lo encontró el revisor de la base en T18). Cuenta también
+-- lo que depende desde pg_type: un dominio de fuera sobre trabajos.job_state se
+-- iría con el cascade, y su columna con él. Los tipos propios de trabajos (sus
+-- arreglos y los de sus tablas) ya están en «dentro» y no cuentan.
 do $$
 declare
   v_ajenas text;
@@ -34,7 +37,6 @@ begin
     into v_ajenas
     from pg_catalog.pg_depend d join dentro on dentro.cl = d.refclassid and dentro.oid = d.refobjid
    where not exists (select 1 from dentro x where x.cl = d.classid and x.oid = d.objid)
-     and d.classid <> 'pg_catalog.pg_type'::pg_catalog.regclass
      and not (d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass and exists (
            select 1 from pg_catalog.pg_class c, t
             where c.oid = d.objid and (c.relnamespace = t.oid or c.relnamespace = 'pg_toast'::pg_catalog.regnamespace)))
