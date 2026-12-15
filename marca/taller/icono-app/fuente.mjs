@@ -3,7 +3,7 @@
 // Escribe los SVG de esta carpeta. Los PNG salen de ellos (LEEME.md). Lienzo de 100.
 // Los colores salen de marca/colores.css y de paleta.json. El blanco y el negro de las máscaras y de la capa de un
 // solo color no son colores: dicen qué se ve y qué es hueco.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
@@ -30,6 +30,8 @@ const RENGLONES = [[71.5, 23], [82, 15], [92.5, 23]];
 
 export const luz = (id, tonos) => `<linearGradient id="${id}" x1=".15" y1="0" x2=".8" y2="1">${tonos.map((c, i) => `<stop offset="${i / (tonos.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 export const circulo = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+// Los dos ojos, en el lienzo de la cabeza. Con «luz», llevan su punto de luz; sin ella, son solo el círculo (las máscaras).
+export const ojos = (color, luz) => OJOS.map((x) => circulo(x, 54, 9, color) + (luz ? circulo(x + 2.88, 50.94, 2.3, luz) : '')).join('');
 const renglon = ([y, ancho], c) => `<rect x="61.5" y="${y}" width="${ancho}" height="6" rx="3" fill="${c}"/>`;
 
 const MODOS = {
@@ -40,7 +42,7 @@ const MODOS = {
 
 const gato = (modo) => {
   const m = MODOS[modo];
-  return `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="url(#gato)"/>${OJOS.map((x) => circulo(x, 54, 9, m.ojo) + circulo(x + 2.88, 50.94, 2.3, BLANCO)).join('')}</g>` +
+  return `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="url(#gato)"/>${ojos(m.ojo, BLANCO)}</g>` +
     `<g transform="${EN_PAPEL}"><path d="${PAPEL}" fill="none" stroke="${m.filo}" stroke-width="6" stroke-linejoin="round"/><path d="${PAPEL}" fill="${m.papel}"/>${RENGLONES.map((r, i) => renglon(r, m.tintas[i])).join('')}</g>`;
 };
 const svg = (lado, cuerpo, titulo) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="1024" height="1024"><title>${titulo}</title>${cuerpo}</svg>\n`;
@@ -55,12 +57,12 @@ export const android = {
   delante: () => svg(108, `<defs>${luz('gato', p.gato.claro)}</defs>${enAndroid(gato('claro'))}`, 'Ícono de Coddvisor para Android, capa de delante'),
   fondo: () => svg(108, `<defs>${luz('fondo', FONDOS.claro)}</defs><rect width="108" height="108" fill="url(#fondo)"/>`, 'Ícono de Coddvisor para Android, capa de fondo'),
   // Un solo color: los ojos y los renglones son huecos. El teléfono le pone el color.
-  unColor: () => svg(108, `<defs><mask id="cara" maskUnits="userSpaceOnUse" x="-50" y="-50" width="250" height="250"><rect x="-50" y="-50" width="250" height="250" fill="white"/><g transform="${EN_CABEZA}">${OJOS.map((x) => circulo(x, 54, 9, 'black')).join('')}</g><path transform="${EN_PAPEL}" d="${PAPEL}" fill="black" stroke="black" stroke-width="6" stroke-linejoin="round"/></mask><mask id="papel" maskUnits="userSpaceOnUse" x="-50" y="-50" width="250" height="250"><rect x="-50" y="-50" width="250" height="250" fill="white"/>${RENGLONES.map((r) => renglon(r, 'black')).join('')}</mask></defs>` +
+  unColor: () => svg(108, `<defs><mask id="cara" maskUnits="userSpaceOnUse" x="-50" y="-50" width="250" height="250"><rect x="-50" y="-50" width="250" height="250" fill="white"/><g transform="${EN_CABEZA}">${ojos('black')}</g><path transform="${EN_PAPEL}" d="${PAPEL}" fill="black" stroke="black" stroke-width="6" stroke-linejoin="round"/></mask><mask id="papel" maskUnits="userSpaceOnUse" x="-50" y="-50" width="250" height="250"><rect x="-50" y="-50" width="250" height="250" fill="white"/>${RENGLONES.map((r) => renglon(r, 'black')).join('')}</mask></defs>` +
     enAndroid(`<g mask="url(#cara)"><path transform="${EN_CABEZA}" d="${CABEZA}" fill="white"/></g><g transform="${EN_PAPEL}"><path d="${PAPEL}" fill="white" mask="url(#papel)"/></g>`), 'Ícono de Coddvisor para Android, un solo color'),
 };
 
 // Escribe solo si se corre este archivo, no si otro lo importa (icono-talento/ toma de aquí el gato).
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const guardar = (nombre, texto) => writeFileSync(new URL(`./${nombre}.svg`, import.meta.url), texto);
   for (const modo of Object.keys(MODOS)) guardar(`iphone-${modo}`, iphone(modo));
   guardar('android-delante', android.delante());
