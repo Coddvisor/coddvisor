@@ -211,6 +211,66 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
     });
   });
 
+  // El tercer intento que sigue corriendo cuando otra lectura lo toma como
+  // cuarta (15-dic-2026): la cola lo abandona, pero el tercero, que no murió,
+  // termina bien y su continuación no se puede perder. Vale una sola vez y
+  // solo para ese caso: el mensaje abandonado por la cuarta lectura.
+  const SIGUIENTE = JSON.stringify([
+    { nombre: "revisar_ruc", datos: { empresa: "e-1" }, clave: "revisar_ruc:e-1" },
+  ]);
+
+  async function tresTomasYUnaCuarta(): Promise<string> {
+    const id = (await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1")) as string;
+    for (const _ of [1, 2, 3]) await tomar(10, 0);
+    assert.lengthOf(await tomar(10, 180), 0, "la cuarta lectura entregó el mensaje");
+    return id;
+  }
+
+  it("RF-TAL-04, RF-TAL-20: el tercer intento que sigue vivo termina aunque la cuarta lectura ya abandonó su mensaje: su continuación entra, una sola vez", async () => {
+    await comoTrabajos(async () => {
+      const id = await tresTomasYUnaCuarta();
+      assert.isFalse(await hayPendientes());
+      await db.query("select cola.terminar($1::bigint, 3, $2::jsonb)", [id, SIGUIENTE]);
+      assert.isTrue(await hayPendientes(), "la continuación del tercer intento no entró");
+      assert.isNull(
+        await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1"),
+        "la continuación quedó con su clave",
+      );
+      // Repetir el cierre no duplica nada.
+      assert.equal(
+        await codigoDeError(db, "select cola.terminar($1::bigint, 3, $2::jsonb)", [id, SIGUIENTE]),
+        "P0002",
+      );
+    });
+  });
+
+  it("RF-TAL-04, RF-TAL-20: lo abandonado por la cuarta lectura solo lo cierra el tercer intento, y solo terminando", async () => {
+    await comoTrabajos(async () => {
+      const id = await tresTomasYUnaCuarta();
+      for (const sql of [
+        "select cola.terminar($1::bigint, 2)",
+        "select cola.terminar($1::bigint, 4)",
+        "select cola.reintentar($1::bigint, 3, 0)",
+        "select cola.abandonar($1::bigint, 3)",
+      ]) {
+        assert.equal(await codigoDeError(db, sql, [id]), "P0002", sql);
+      }
+      assert.isFalse(await hayPendientes());
+    });
+  });
+
+  it("RF-TAL-04, RF-TAL-20: lo abandonado por quien lo corría no lo cierra nadie después", async () => {
+    await comoTrabajos(async () => {
+      const id = (await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1")) as string;
+      for (const _ of [1, 2, 3]) await tomar(10, 0);
+      await db.query("select cola.abandonar($1::bigint, 3)", [id]);
+      assert.equal(
+        await codigoDeError(db, "select cola.terminar($1::bigint, 3, $2::jsonb)", [id, SIGUIENTE]),
+        "P0002",
+      );
+    });
+  });
+
   // La revisión de concurrencia del 14-dic-2026: quien perdió su mensaje (su
   // visibilidad venció y otro lo tomó) no lo termina, ni lo reintenta, ni lo
   // abandona: lo corre otro.
