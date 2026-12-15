@@ -76,8 +76,9 @@ async function huella(migraciones: readonly { nombre: string; sql: string }[]): 
   h.update(await readFile(new URL("../aplicar.ts", import.meta.url)));
   h.update(await readFile(new URL(import.meta.url)));
   for (const { nombre, sql } of migraciones) h.update(`${nombre}\0${sql}\0`);
-  // La base crea objetos con la fecha UTC en el nombre (las particiones diarias
-  // de trabajos.queue_stats): una copia de otro día ya no es la de migrar hoy.
+  // Una migración puede guardar la fecha del día en lo que siembra (los sellos
+  // de cada fila): una copia de otro día no es la de migrar hoy. Hasta R9
+  // (T18), además, pg-boss creaba particiones con la fecha UTC en el nombre.
   h.update(new Date().toISOString().slice(0, 10));
   return h.digest("hex").slice(0, 24);
 }

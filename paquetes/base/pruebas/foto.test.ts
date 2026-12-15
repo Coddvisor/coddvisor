@@ -2,9 +2,11 @@
 // después de todas las migraciones, cada tabla con sus reglas y cada función
 // en su versión vigente. La escribe `pnpm foto`. Esta prueba falla si alguien
 // la edita a mano o si una migración cambia la base y nadie la rehízo.
+
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { diferencias, type Foto, fotografiar, leerFoto } from "../foto.ts";
+import { ESQUEMAS_DE_PROVEEDOR } from "../verificador.ts";
 import { baseMigrada, MIGRADOR } from "./apoyo.ts";
 
 describe("BD-15: la foto del esquema", () => {
@@ -43,6 +45,6 @@ describe("BD-15: la foto del esquema", () => {
   it("BD-15: la foto no nombra al rol que migra en las pruebas, ni lleva esquemas de proveedor", () => {
     const todo = [...actual.values()].join("\n");
     expect(todo).not.toContain(MIGRADOR);
-    expect([...actual.keys()]).not.toContain("trabajos");
+    for (const esquema of ESQUEMAS_DE_PROVEEDOR) expect([...actual.keys()]).not.toContain(esquema);
   });
 });

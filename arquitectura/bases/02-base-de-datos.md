@@ -760,27 +760,34 @@ BD-15. Si una tabla tuviera que cambiar de clase, se crea otra y se mueven sus
 datos. (Cambio del 26-nov-2026, auditoría de seguridad de la identidad.)
 
 **Esquemas de proveedor.** (Pendiente de la aprobación de un administrador del
-repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026.) Una herramienta
-de terceros que trae sus propias tablas vive en un esquema suyo, de una lista
-cerrada: hoy `trabajos`, la cola de pg-boss para los trabajos de fondo, y
-`pgmq`, la cola en la base que la reemplaza (R9 de Talento, desde el
-14-dic-2026; cuando se quite pg-boss, queda solo `pgmq`).
-Sus tablas no pasan por `nucleo.preparar_tabla`: no llevan `tenant_id`, sellos
-ni `estado`, usan su propio `enum` y la herramienta borra sus trabajos
-terminados. A cambio:
+repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026; desde el
+14-dic-2026, plan de R9, decisiones 4 y 6.) Una herramienta de terceros que
+trae sus propias tablas vive en un esquema suyo, de una lista cerrada: hoy
+solo `pgmq`, la cola de la base para los trabajos de fondo, encima de la cual
+el esquema `cola`, que es nuestro, pone sus funciones. Hasta el 14-dic-2026
+la lista era `trabajos`, el esquema de pg-boss; lo quitó
+`20261228090000_sin_pg_boss.sql`. Sus tablas no pasan por
+`nucleo.preparar_tabla`: no llevan `tenant_id`, sellos ni `estado`, y la
+herramienta borra sus mensajes terminados. A cambio:
 
 - Su SQL entra tal cual en una migración nuestra con fecha, con la versión de
-  la herramienta fija (pg-boss, en el catálogo de `pnpm-workspace.yaml`; pgmq,
-  la de la imagen de la base real), entre las líneas «-- proveedor: esquema,
-  desde aquí» y «-- proveedor: esquema, hasta aquí». Una prueba lo compara con
-  lo que da esa versión (`trabajos-sql.test.ts`, `pgmq-sql.test.ts`). De pgmq
-  se quitan solo sus permisos a `pg_monitor`, y la migración lo dice. La
-  herramienta corre sin migrar nada por su cuenta (`migrate: false`) y sin DDL
-  en marcha: subir de versión es una migración nueva.
+  la herramienta fija, entre las líneas «-- proveedor: esquema, desde aquí» y
+  «-- proveedor: esquema, hasta aquí». Una prueba fija ese texto por la huella
+  del archivo original (`paquetes/base/pruebas/pgmq-sql.test.ts`, pgmq 1.5.1
+  de la imagen de la base real, sin sus permisos a `pg_monitor`). Subir de
+  versión es una migración nueva. La herramienta no crea nada en marcha: una
+  cola nueva va en una migración.
+- pgmq vive como SQL nuestro y no como la extensión de Supabase, porque la
+  base de las pruebas (PGlite y `postgres:17.12`) no la tiene. Por eso, en un
+  proyecto de Supabase, la extensión `pgmq` no se prende (las «Queues» del
+  panel): con nuestra copia instalada, `create extension pgmq` falla
+  («relation meta already exists»). Se comprobó en la imagen de la base real
+  el 13-dic-2026.
 - El candado de las migraciones (`paquetes/base/candado.ts`) deja de revisar
   lo que va entre las marcas solo en la migración de ese proveedor
-  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql` y
-  `20261226090000_pgmq.sql`), y solo en
+  (`MIGRACIONES_DE_PROVEEDOR`, una lista histórica: hoy
+  `20261226090000_pgmq.sql`, y `20261211100000_trabajos.sql`, de pg-boss, que
+  sigue sellada y se sigue revisando aunque su esquema ya no exista), y solo en
   su primer bloque: un segundo bloque es una falta y se revisa como lo
   nuestro. En cualquier otra migración, las marcas no valen y todo se
   revisa. Dentro del bloque, a cualquier profundidad de cuerpos, se sigue
@@ -815,9 +822,8 @@ terminados. A cambio:
     vistas, secuencias, tipos compuestos; sin los índices, que van con su
     tabla, ni las particiones de una relación suya), cada función por su
     firma completa (nombre y argumentos) y cada disparador. Una prueba
-    (`aplicaciones/servidor/pruebas/trabajos-sql.test.ts`) aplica el SQL de
-    construcción de la versión instalada en una base vacía y compara lo que
-    queda con la lista;
+    (`paquetes/base/pruebas/pgmq-sql.test.ts`) compara lo que deja la
+    migración con la lista, ni más ni menos;
   - que toda función `security definer` del esquema fije
     `search_path = pg_catalog, pg_temp` (BD-14; hasta el 12-dic-2026, el
     vacío);
@@ -848,6 +854,19 @@ puertas, ni PUBLIC puedan crear ahí. Los roles de la aplicación no necesitan
 permiso sobre `extensions`: la exclusión se revisa al escribir, y la tabla de
 los tramos la escribe solo quien cobra. Agregar una extensión es cambiar la
 lista y esta página en la misma solicitud, con su porqué.
+
+**Extensiones de la plataforma.** (14-dic-2026, plan de R9 de Talento,
+decisión 12.) Lo que solo existe en Supabase (pg_cron, pg_net y Vault) no va
+en una migración: lo probado en PGlite no sería lo que corre, y una migración
+con «si existe la extensión» haría dos bases distintas. Va en un guion de
+plataforma, con su prueba en la imagen de la base real, que corre con el
+`postgres` del proyecto y deja lo mismo cada vez que se repite. Hoy hay uno:
+`aplicaciones/servidor/src/programar-trabajos.ts`, el reloj de los trabajos.
+Prende pg_cron y pg_net, guarda en Vault la dirección y el secreto de la
+función `trabajos` y deja sus tareas con su hora. Lo que el reloj registra
+(`cron.job_run_details`) es de pg_cron, no de Coddvisor, y el mismo guion lo
+limpia cada semana. Ninguna tabla nuestra depende de una extensión de la
+plataforma, y la base de las pruebas no la necesita.
 
 **BD-02. Toda tabla de un cliente lleva `tenant_id` e `id`, y su clave es `(tenant_id, id)`.**
 Con el cliente dentro de la clave, la tabla se puede repartir entre varias
@@ -1230,6 +1249,38 @@ transacción (`pg_temp`) no borra datos y no cuenta como quitar algo: así cierr
 el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
+
+El cuerpo de una función o de un `DO` va entre `$$` (o `$etiqueta$`), nunca
+entre comillas simples (`as '…'`, `E'…'`, `U&'…'`, `do '…'`). Entre comillas
+tiene demasiadas formas para leerlo bien: dos textos separados por un salto
+de línea se unen, `E'…'` admite escapes octales y `\u`, y el lenguaje de un
+`DO` puede ir como texto. El candado no lo descifra, lo niega, en lo nuestro y
+entre las marcas de proveedor (`paquetes/base/sql.ts`). (Cambio del
+14-dic-2026: antes, lo que borraba un cuerpo entre comillas pasaba sin aviso.)
+
+El SQL de un `EXECUTE` también se revisa. Su texto va fijo y simple: un
+`'…'`, o `format('…', …)` con la plantilla como primer argumento, y nada más
+(ni `||`, ni `E'…'`, ni `U&'…'`, ni dos textos seguidos). Dentro de la
+plantilla, `%I` es un nombre y `%L` un valor, y solo valen donde va uno: `%I`
+va después de un punto, un paréntesis, una coma, un `=` o una palabra que pide
+un nombre (`table`, `on`, `from`…), nunca como el verbo (`format('%I table t',
+'drop')` borra la tabla), ni pegado a una palabra, ni dentro de un comentario,
+un texto, un nombre entre comillas dobles o un `$tag$`. Una sentencia puede traer
+más de un `EXECUTE` (`for … in execute … loop execute …`): se leen todos. El
+candado lo lee como el resto del archivo, a cualquier profundidad. Lo demás, un `EXECUTE` que arma su SQL
+en el momento (`execute v_sql`, `execute 'drop ' || …`) o que lo mete con `%s`
+(en cualquiera de sus formas: `%1$s`, `%-5s`), no se puede leer, y es una
+falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
+`main`, que ya se revisó y no cambia; en una migración nueva se usa `%I` o
+`%L`. Una política se crea solo en un `EXECUTE` de `nucleo.preparar_tabla`,
+con su firma `(p_tabla regclass, p_clase text)`. (Cambio del 14-dic-2026:
+antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
+marcas de proveedor, sí. Cambio del 15-dic-2026, con la tercera
+vuelta de la revisión de la base: lo de arriba sobre el lugar de `%I` y `%L`, los
+varios `EXECUTE` por sentencia, y tres cosas más que ahora son falta: un
+texto que sea solo `session_replication_role` o `standard_conforming_strings`
+(se cambia con `set_config`), `standard_conforming_strings` y un `MERGE …
+when matched then delete`.)
 
 Olvidar a personas tampoco es contraer el esquema. Una migración cuya primera
 línea es `-- olvidar: motivo` puede, y solo eso, y solo sobre las listas

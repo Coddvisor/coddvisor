@@ -895,6 +895,46 @@ Queda abierto, para la fundadora:
   sigue propuesta hasta que el negocio la cambie.
 - Cómo pide un negocio que se revise un local que no salió en su primer aviso.
 
+## Lo que se propone el 15 de diciembre de 2026: la app del teléfono, nativa y aparte
+
+Lo propone DR, quien lleva la app, el 15-dic-2026. **Todavía no está
+decidido:** cambia lo que se decidió el 30-nov-2026 (punto 17, «Cómo se
+construye»), y lo decide la fundadora al aprobar la especificación de R16.
+Hasta entonces, rige el punto 17. La primera ronda es
+`rondas/r16-entrar-en-la-app/`; su regla, RF-TAL-28.
+
+1. **Talento tiene su propia app para el teléfono**, nativa, que se baja de la
+   tienda de Android y de la de iPhone. Hace lo mismo que la web, ronda por
+   ronda, salvo vender: los planes y los avisos extra se contratan solo en la
+   web. Es aparte de la app del ERP: dos fichas en las tiendas, como ya
+   decía el punto 17, y la app del ERP no lleva nada de Talento («La app
+   arranca», tarea T29).
+2. **Reemplaza la web envuelta.** El 30-nov se eligió meter las mismas páginas
+   en una app, con Capacitor, en parte porque «la misma forma sirve después
+   para la caja». El 11-dic la app del ERP se decidió nativa, con Expo
+   (`../../consultas/stack.json`), y esa razón cayó. La app de Talento usa los
+   mismos cimientos que la del ERP: el tema, los componentes, las pruebas
+   en el teléfono y el formato de cada país.
+3. **Lo que se paga:** cada pantalla de Talento se hace dos veces, en la web y
+   en la app. La web no se va: Google para empleos lee páginas, y quien recibe
+   un aviso por WhatsApp lo ve sin instalar nada.
+4. **Lo que no cambia del punto 17:** ver un aviso y postular nunca exigen
+   instalar, ni entrar antes de ver el sueldo; la app no vende nada; en el iPhone se ofrece «Iniciar
+   sesión con Apple», también en la web; las cuentas de las tiendas son de la
+   empresa inscrita, y la app llega a las tiendas después de la web.
+5. **Sigue abierto el punto 18:** una persona, una sola cuenta, aunque entre
+   con Google y con Apple. Entrar con Apple va en una ronda propia, después de
+   decidirlo y antes de llevar la app a la tienda de iPhone. Android puede ir
+   antes.
+6. **Una ola propia, la 7, «Talento en el teléfono».** Corre al lado de las
+   demás: la web de Talento cierra la ola 5 sin esperar la app, y la ola 1 del
+   ERP no la espera (`../../bases/07-primer-alcance.md`).
+7. **Primero, los cimientos compartidos.** Se terminan «La app arranca» y «Tema
+   y componentes de la app», y la app de Talento va encima: nada se hace dos
+   veces, y la app del ERP los hereda.
+8. **El nombre:** «Coddvisor Talento» en las tiendas y «Talento» bajo el ícono,
+   donde caben unas 12 letras.
+
 ## Lo que encontró la investigación
 
 Se revisaron las bolsas de trabajo del Perú y de otros países, sus precios, sus
@@ -2352,6 +2392,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
       páginas, y quien recibe un aviso compartido por WhatsApp tiene que
       poder verlo sin instalar nada. La aplicación y las páginas usan el
       mismo servicio y la misma base.
+    - **Cómo se construye: propuesto cambiar el 15-dic-2026** por una app
+      nativa y aparte, no la web envuelta («Lo que se propone el 15 de
+      diciembre de 2026: la app del teléfono, nativa y aparte»). Si la
+      fundadora lo aprueba, el párrafo que sigue queda solo como constancia;
+      lo demás de este punto sigue vigente.
     - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
       a fondo: **las mismas páginas web, envueltas en una aplicación de
       Android y otra de iPhone** (con Capacitor, una herramienta que pone
@@ -2395,7 +2440,8 @@ En este orden. Lo que puede cambiar la estructura va primero.
       días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
       nombre, y en Google la dirección, de una persona como vendedora. Son
       dos fichas, una de Talento y otra de la caja, hechas con la misma
-      envoltura: si Apple rechaza una, la otra sigue. Como las cuentas
+      envoltura (propuesto el 15-dic-2026: dos apps nativas con los mismos
+      cimientos): si Apple rechaza una, la otra sigue. Como las cuentas
       llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
       primero en la web, y las aplicaciones llegan cuando estén aprobadas.
     - **Lo que muestra una notificación con el celular bloqueado** no junta

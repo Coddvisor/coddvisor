@@ -21,8 +21,10 @@ Lea el diff. Para cada operación que escribe, pruebe:
    mismo `op_id`: debe quedar un solo registro y la misma respuesta.
 3. **El teléfono que vuelve:** tres días de ventas sin red que suben juntas
    mientras la oficina cambia precios o la configuración.
-4. **Candados:** una migración o un trabajo de pg-boss que traba una tabla
-   mientras la caja vende.
+4. **Candados:** una migración o un trabajo de la cola de la base que traba
+   una tabla mientras la caja vende. Y la cola misma: dos trabajadores que
+   toman el mismo mensaje, dos encolados de la misma clave a la vez, o un
+   trabajo que dura más que la visibilidad de su mensaje.
 5. **El repartidor en modo transacción:** algo que dependa de la sesión
    (`set`, candados consultivos de sesión, sentencias preparadas).
 
