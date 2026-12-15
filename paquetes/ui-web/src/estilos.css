@@ -18,4 +18,10 @@
     background-color: var(--background);
     color: var(--foreground);
   }
+  /* Con la barra de abajo del teléfono (el Marco), lo que recibe el foco nunca queda debajo de ella. */
+  html:has([data-barra-de-abajo]) {
+    @variant max-desktop {
+      scroll-padding-block-end: var(--size-tabbar);
+    }
+  }
 }

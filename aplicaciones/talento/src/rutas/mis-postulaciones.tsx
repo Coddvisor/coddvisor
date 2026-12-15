@@ -159,6 +159,7 @@ function Lista() {
 export const misPostulaciones = createRoute({
   getParentRoute: () => raiz,
   path: "/mis-postulaciones",
+  staticData: { lado: "persona", pestana: "mis_postulaciones", ancho: "columna" },
   loader: primeraPagina,
   component: Lista,
 });
@@ -502,6 +503,7 @@ function Detalle() {
 export const miPostulacion = createRoute({
   getParentRoute: () => raiz,
   path: "/mis-postulaciones/$id",
+  staticData: { lado: "persona", pestana: "mis_postulaciones", ancho: "columna" },
   loader: async ({
     params,
   }): Promise<{ postulacion: MiPostulacion; cat: Catalogos; mensajes: PrimeraPagina }> => {

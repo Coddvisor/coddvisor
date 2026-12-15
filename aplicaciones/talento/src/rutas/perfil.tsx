@@ -253,6 +253,7 @@ function PaginaDelPerfil() {
 const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
+  staticData: { lado: "persona", pestana: null, ancho: "columna" },
   validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
     typeof s.aviso === "string" && /^[0-9a-f-]{36}$/i.test(s.aviso) ? { aviso: s.aviso } : {},
   loader: async (): Promise<{ perfil: Perfil | null; cat: Catalogos }> => {

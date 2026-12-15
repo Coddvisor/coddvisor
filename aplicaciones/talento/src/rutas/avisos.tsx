@@ -1,7 +1,7 @@
 // Mis avisos (RF-TAL-03 a 06): los avisos del negocio activo, con su estado y,
 // si el equipo no lo publicó o el RUC lo pausó, qué hacer. Sin sesión, a entrar.
 // Solo los de los locales donde la cuenta publica o revisa (RF-TAL-18): publicar
-// y su equipo se ofrecen si su rol lo deja; si ya no es parte del negocio, se dice.
+// se ofrece si su rol lo deja, y su equipo está en el menú del negocio (menu.ts); si ya no es parte del negocio, se dice.
 import type { Aviso, MisAvisos } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
@@ -9,7 +9,7 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { dia } from "../formato.ts";
-import { misPermisos, puede, sinNegocio, veSuEquipo } from "../negocio.ts";
+import { misPermisos, PUBLICAR_AVISOS, puede, sinNegocio } from "../negocio.ts";
 import { raiz } from "./raiz.tsx";
 
 /** El nombre de cada situación del aviso, en el catálogo. */
@@ -46,13 +46,10 @@ function Avisos() {
   return (
     <>
       <Titulo>{texto("talento.avisos.titulo")}</Titulo>
-      {puede(permisos, "talento.publicar_avisos") ? (
+      {puede(permisos, PUBLICAR_AVISOS) ? (
         <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
           {texto("talento.avisos.nuevo")}
         </BotonALaPagina>
-      ) : null}
-      {veSuEquipo(permisos) ? (
-        <EnlaceALaPagina to="/negocio/equipo">{texto("talento.avisos.equipo")}</EnlaceALaPagina>
       ) : null}
       {avisos.length === 0 ? (
         <Tarjeta>
@@ -60,7 +57,7 @@ function Avisos() {
           <Parrafo>
             {texto(
               // Quien no publica no puede «contar qué puesto busca»: ve los de su local.
-              puede(permisos, "talento.publicar_avisos")
+              puede(permisos, PUBLICAR_AVISOS)
                 ? "talento.avisos.vacio_texto"
                 : "talento.avisos.vacio_sin_publicar",
             )}
@@ -97,6 +94,7 @@ function Avisos() {
 const avisos_ = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos",
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
   loader: async () => {
     const avisos = await misAvisos();
     return { avisos, permisos: await misPermisos() };

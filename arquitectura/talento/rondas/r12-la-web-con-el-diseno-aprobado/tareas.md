@@ -124,55 +124,55 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 
 ## Solicitud 3: el marco
 
-- [ ] T22 Las pruebas del marco, como falla esperada. En
+- [x] T22 Las pruebas del marco, como falla esperada. En
   `componentes.test.tsx`: el nombre completo y la línea privada en la
   cabecera, el libro en el pie y la firma «Coddvisor Talento». En
   `marco.e2e.ts`, a 375 y a 1280 px, con visita, persona, dueña, encargada y
   equipo: una sola pestaña marcada y del lado correcto, la cuenta con los dos
   lados, y «Publicar» secundario. Cumple: RF-TAL-19, EX-10, EX-26. Hecho
-  cuando: fallan porque el marco no tiene menú.
-- [ ] T23 `Iniciales`, con su historia. Cumple: EX-08, EX-18. Hecho cuando:
+  cuando: fallan porque el marco no tiene menú. (hecha por FE, 2026-12-14)
+- [x] T23 `Iniciales`, con su historia. Cumple: EX-08, EX-18. Hecho cuando:
   su historia y su prueba de componentes pasan, con un nombre de una letra y
-  uno sin nombre.
-- [ ] T24 `Menu`, con el atributo `popover` y el patrón de divulgación. Sin
+  uno sin nombre. (hecha por FE, 2026-12-14)
+- [x] T24 `Menu`, con el atributo `popover` y el patrón de divulgación. Sin
   `popover`, se abre dentro de la página. Cumple: EX-08, EX-18. Hecho
-  cuando: su prueba pasa con el teclado, y Escape devuelve el foco al botón.
-- [ ] T25 `Encabezado`: título, bajada, volver, acciones y la portada oscura.
-  Cumple: EX-08, EX-10. Hecho cuando: su historia y su prueba pasan.
-- [ ] T26 `Pagina`: ancha, angosta, de entrar, y `columna` mientras dura la
+  cuando: su prueba pasa con el teclado, y Escape devuelve el foco al botón. (hecha por FE, 2026-12-14)
+- [x] T25 `Encabezado`: título, bajada, volver, acciones y la portada oscura.
+  Cumple: EX-08, EX-10. Hecho cuando: su historia y su prueba pasan. (hecha por FE, 2026-12-14)
+- [x] T26 `Pagina`: ancha, angosta, de entrar, y `columna` mientras dura la
   ronda, con los anchos de T10. Necesita: T10. Cumple: EX-08, EX-17. Hecho
-  cuando: su prueba mide cada ancho a 1280 px.
-- [ ] T27 `Marco`, 1: la cabecera cobalto con la firma, la línea privada en
+  cuando: su prueba mide cada ancho a 1280 px. (hecha por FE, 2026-12-14)
+- [x] T27 `Marco`, 1: la cabecera cobalto con la firma, la línea privada en
   su fila delgada, la franja y el pie oscuro. Necesita: T11, T12. Cumple:
   RF-TAL-19, EX-17. Hecho cuando: los casos de RF-TAL-19 de T22 pasan sin la
-  marca.
-- [ ] T28 `Marco`, 2: el menú del lado, el menú de la cuenta con las
+  marca. (hecha por FE, 2026-12-14)
+- [x] T28 `Marco`, 2: el menú del lado, el menú de la cuenta con las
   iniciales, y la barra de abajo en el celular, con la cuenta como última
   pestaña. Necesita: T23, T24, T27. Cumple: EX-10, EX-18, EX-26. Hecho
-  cuando: su historia muestra los tres lados en claro y en oscuro.
-- [ ] T29 `aplicaciones/talento/src/menu.ts` y el `staticData` de cada ruta:
+  cuando: su historia muestra los tres lados en claro y en oscuro. (hecha por FE, 2026-12-14)
+- [x] T29 `aplicaciones/talento/src/menu.ts` y el `staticData` de cada ruta:
   su lado, su pestaña y su ancho. Una prueba recorre todas las rutas y frena
   la que no los declara. Necesita: T28. Cumple: EX-26. Hecho cuando: los
-  casos de T22 de una sola pestaña pasan sin la marca.
-- [ ] T30 La cuenta con los dos lados ve el menú del lado donde está, y el
+  casos de T22 de una sola pestaña pasan sin la marca. (hecha por FE, 2026-12-14)
+- [x] T30 La cuenta con los dos lados ve el menú del lado donde está, y el
   menú de la cuenta lleva al otro con «Ir a mi negocio» o «Buscar trabajo».
   Si `/api/cuenta` no responde, se ve el menú de la visita. Necesita: T29.
   Cumple: EX-26. Hecho cuando: los casos de T22 de la cuenta con dos lados
-  pasan sin la marca.
-- [ ] T31 `MensajePasajero`, con su proveedor en el marco: se anuncia como
+  pasan sin la marca. (hecha por FE, 2026-12-14)
+- [x] T31 `MensajePasajero`, con su proveedor en el marco: se anuncia como
   estado, no se va mientras tiene el foco, y «Deshacer» es optativo. Cumple:
-  EX-08, EX-11. Hecho cuando: su prueba pasa con y sin «Deshacer».
-- [ ] T32 `Vacio`, y la carga, el error con «Reintentar», «no existe» y «ya
+  EX-08, EX-11. Hecho cuando: su prueba pasa con y sin «Deshacer». (hecha por FE, 2026-12-15)
+- [x] T32 `Vacio`, y la carga, el error con «Reintentar», «no existe» y «ya
   no tiene acceso» dentro del marco nuevo. Necesita: T27. Cumple: RF-TAL-19,
   EX-08. Hecho cuando: la prueba «si una página falla, el error sale dentro
-  del Marco y deja reintentar» pasa.
-- [ ] T33 Las rutas de hoy van dentro de `Pagina` con `columna`, para que
+  del Marco y deja reintentar» pasa. (hecha por FE, 2026-12-15)
+- [x] T33 Las rutas de hoy van dentro de `Pagina` con `columna`, para que
   ninguna se vea rota mientras llegan sus pantallas. Necesita: T26, T29.
   Cumple: EX-08. Hecho cuando: todas las pruebas de punta a punta de hoy
-  pasan con el marco nuevo, con el mismo número de `expect`.
-- [ ] T34 La revisión adversaria y la de pantallas de esta solicitud.
+  pasan con el marco nuevo, con el mismo número de `expect`. (hecha por FE, 2026-12-15)
+- [x] T34 La revisión adversaria y la de pantallas de esta solicitud.
   Necesita: T30, T31, T32, T33. Cumple: RF-TAL-19, EX-18. Hecho cuando: cada
-  hallazgo está corregido o anotado con su motivo, y `pnpm verificar` pasa.
+  hallazgo está corregido o anotado con su motivo, y `pnpm verificar` pasa. (hecha por FE, 2026-12-15)
 
 ## Solicitud 4: quien busca trabajo, 1
 

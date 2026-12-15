@@ -1,0 +1,34 @@
+// Las iniciales de una persona en un círculo (EX-08): junto al menú de su cuenta y en las listas de
+// personas. Son un adorno y no se anuncian: el nombre ya está escrito al lado, o lo dice el botón que
+// las lleva (EX-18). Sin nombre, el círculo lleva el ícono de una persona.
+import { iniciales, type PropsDeIniciales } from "@coddvisor/ui-recetas";
+import { IconoUsuario } from "./Iconos.tsx";
+
+export interface PropsDeLasIniciales extends PropsDeIniciales {
+  /** El nombre de la persona, tal como lo escribió. */
+  readonly nombre: string;
+}
+
+/**
+ * Las dos primeras letras del nombre. Cuentan las palabras que empiezan con mayúscula, para que «de» o
+ * «los» no se vuelvan una inicial; si ninguna empieza así, cuentan todas. Una letra con tilde se queda
+ * como está.
+ */
+export function letrasDe(nombre: string): string {
+  const palabras = nombre.trim().split(/\s+/u).filter(Boolean);
+  const conMayuscula = palabras.filter((p) => /^\p{Lu}/u.test(p));
+  return (conMayuscula.length > 0 ? conMayuscula : palabras)
+    .slice(0, 2)
+    .map((p) => Array.from(p)[0] ?? "")
+    .join("")
+    .toLocaleUpperCase();
+}
+
+export function Iniciales({ nombre, tamano }: PropsDeLasIniciales) {
+  const letras = letrasDe(nombre);
+  return (
+    <span aria-hidden="true" className={iniciales({ tamano })}>
+      {letras || <IconoUsuario />}
+    </span>
+  );
+}
