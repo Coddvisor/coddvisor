@@ -70,7 +70,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("EX-26: las pestañas de un negocio del que la cuenta ya no es parte", () => {
+describe("RF-TAL-19, EX-26: las pestañas de un negocio del que la cuenta ya no es parte", () => {
   it("con el negocio activo pero sin acceso (permisos 404) no ve «Mis avisos» ni «Ir a mi negocio»", async () => {
     tabla = {
       "/api/cuenta": cuenta("Ex Integrante", NEGOCIO),
