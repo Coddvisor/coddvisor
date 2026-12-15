@@ -154,6 +154,214 @@
         "alpha": 0
       },
       "$description": "La luz de 1 px arriba de la tarjeta: en claro no se ve."
+    },
+    "brand-stripe-1": {
+      "$value": "{palette.cobalt}",
+      "$description": "La franja de la marca, tono 1 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-2": {
+      "$value": "{palette.royal-blue}",
+      "$description": "La franja de la marca, tono 2 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-3": {
+      "$value": "{palette.sky}",
+      "$description": "La franja de la marca, tono 3 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-4": {
+      "$value": "{palette.sky-light}",
+      "$description": "La franja de la marca, tono 4 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-5": {
+      "$value": "{palette.amber-light}",
+      "$description": "La franja de la marca, tono 5 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-6": {
+      "$value": "{palette.amber}",
+      "$description": "La franja de la marca, tono 6 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "brand-stripe-7": {
+      "$value": "{palette.amber-toasted}",
+      "$description": "La franja de la marca, tono 7 de 7 de izquierda a derecha. Sin texto encima."
+    },
+    "scene-sky-a": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.749, 0.9098, 0.9882],
+        "hex": "#BFE8FC",
+        "alpha": 0.85
+      },
+      "$description": "La luz del cielo de arriba a la izquierda, de día: celeste claro.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.sky-light"
+        }
+      }
+    },
+    "scene-sky-b": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8902, 0.9608, 0.9961],
+        "hex": "#E3F5FE",
+        "alpha": 0.95
+      },
+      "$description": "La luz del cielo de arriba a la derecha, de día: hielo.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.ice"
+        }
+      }
+    },
+    "scene-sky-c": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.8275, 0.6314],
+        "hex": "#FFD3A1",
+        "alpha": 0.6
+      },
+      "$description": "La luz del cielo de abajo, de día: ámbar claro.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.amber-light"
+        }
+      }
+    },
+    "scene-dots": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0431, 0.0941, 0.2549],
+        "hex": "#0B1841",
+        "alpha": 0.14
+      },
+      "$description": "La trama de puntos del cielo: la tinta, muy suave.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "color.foreground"
+        }
+      }
+    },
+    "scene-glow": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1725, 0.7176, 0.9608],
+        "hex": "#2CB7F5",
+        "alpha": 0.16
+      },
+      "$description": "El resplandor celeste detrás de la tarjeta.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.sky"
+        }
+      }
+    },
+    "scene-halo": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.8275, 0.6314],
+        "hex": "#FFD3A1",
+        "alpha": 0.7
+      },
+      "$description": "El halo detrás del gato, de día: ámbar claro. Va detrás de la tarjeta, nunca sobre su texto.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.amber-light"
+        }
+      }
+    },
+    "scene-glass": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#FFFFFF",
+        "alpha": 0.86
+      },
+      "$description": "La tarjeta de vidrio: la tarjeta, con el cielo apenas detrás. Con cualquier luz detrás, su texto llega a 4.5 a 1.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "color.card"
+        }
+      }
+    },
+    "scene-glass-edge-start": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1725, 0.7176, 0.9608],
+        "hex": "#2CB7F5",
+        "alpha": 0.55
+      },
+      "$description": "El borde de luz de la tarjeta, arriba a la izquierda: celeste.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.sky"
+        }
+      }
+    },
+    "scene-glass-edge": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0431, 0.0941, 0.2549],
+        "hex": "#0B1841",
+        "alpha": 0.08
+      },
+      "$description": "El borde de luz de la tarjeta, a los lados: la tinta, muy suave.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "color.foreground"
+        }
+      }
+    },
+    "scene-glass-edge-end": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 0.5608, 0.1216],
+        "hex": "#FF8F1F",
+        "alpha": 0.5
+      },
+      "$description": "El borde de luz de la tarjeta, abajo a la derecha: ámbar.",
+      "$extensions": {
+        "coddvisor": {
+          "de": "palette.amber"
+        }
+      }
+    },
+    "google": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#FFFFFF"
+      },
+      "$description": "El fondo del botón de Google, el de su tema claro, de noche y de día: así se ve primero. Lo fijan sus reglas de marca, no la paleta."
+    },
+    "google-foreground": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1216, 0.1216, 0.1216],
+        "hex": "#1F1F1F"
+      },
+      "$description": "El texto del botón de Google, de sus reglas de marca."
+    },
+    "google-border": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4549, 0.4667, 0.4588],
+        "hex": "#747775"
+      },
+      "$description": "El borde de 1 px del botón de Google, de sus reglas de marca. De día es lo que lo separa de la tarjeta."
+    },
+    "google-hover": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.949, 0.949, 0.949],
+        "hex": "#F2F2F2"
+      },
+      "$description": "El botón de Google bajo el puntero: el fondo de su tema neutro. Sus reglas no dicen este estado."
+    },
+    "google-pressed": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8902, 0.8902, 0.8902],
+        "hex": "#E3E3E3"
+      },
+      "$description": "El botón de Google presionado con «reducir movimiento»: el gris de su tema oscuro. Sus reglas no dicen este estado."
     }
   },
   "shadow": {

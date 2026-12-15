@@ -21,7 +21,7 @@ import {
 } from "@coddvisor/identidad/pruebas/google-falso";
 import {
   consultaFalsaDelRuc,
-  RUC_DE_PRUEBA,
+  esRucDePrueba,
   type SituacionDelRuc,
   sembrarPeru,
 } from "@coddvisor/pais-pe";
@@ -64,6 +64,7 @@ const entorno = {
   BASE_DE_DATOS_URL_AUTENTICACION: "postgres://no-se-usa",
   PUERTO,
   REPORTES_POR_IP_POR_HORA: 30,
+  VISITAS_POR_IP_POR_HORA: 300,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
   BASE_DE_DATOS_CONEXIONES: 2,
 };
@@ -96,7 +97,7 @@ app.post("/__prueba/equipo", async (c) => {
   await pg.exec("reset role");
   try {
     await pg.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) select nucleo.uuid_nuevo(), id, 'revisor', now() - interval '1 minute' from control.cuenta where correo = $1",
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), id, 'revisor', now() - interval '1 minute', 'talento', 'piso' from control.cuenta where correo = $1",
       [correo],
     );
   } finally {
@@ -122,7 +123,7 @@ app.post("/__prueba/plan", async (c) => {
 app.post("/__prueba/ruc", async (c) => {
   const { ruc, situacion } = (await c.req.json()) as { ruc: string; situacion: SituacionDelRuc };
   // Solo los RUC inventados de la prueba.
-  if (!(Object.values(RUC_DE_PRUEBA) as string[]).includes(ruc)) return c.json({}, 400);
+  if (!esRucDePrueba(ruc)) return c.json({}, 400);
   consultaDelRuc.poner(ruc, situacion);
   return c.json({ ruc, situacion });
 });

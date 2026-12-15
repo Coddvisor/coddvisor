@@ -23,7 +23,7 @@ export const boton = tv({
     // El relleno de los lados va en cada variante: sin fusión de clases, uno en
     // la base y otro en la variante quedarían los dos, y ganaría el que el CSS
     // escriba después.
-    "inline-flex items-center justify-center gap-2 min-h-control rounded-control",
+    "inline-flex items-center justify-center gap-2 min-h-control rounded-button",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
@@ -60,6 +60,33 @@ export const boton = tv({
 });
 export type PropsDeBoton = VariantProps<typeof boton>;
 
+/**
+ * El botón para entrar con la cuenta de Google (EX-10, EX-18). Su fondo, su borde, su texto y su letra
+ * los fijan las reglas de marca de Google (los tokens color.google-* y font.family.google), no la
+ * paleta: nunca va en ámbar. Su forma sigue la escala de radios, como el botón de al lado: rectangular
+ * o píldora, las dos que sus reglas permiten. Se mueve como el secundario; con «reducir movimiento», al
+ * presionarlo toma el gris de Google.
+ */
+export const botonDeGoogle = tv({
+  slots: {
+    raiz: [
+      "relative inline-flex w-full items-center justify-center gap-3 min-h-control px-3 rounded-button",
+      "border border-google-border bg-google text-google-foreground",
+      "font-google text-body leading-body font-medium no-underline cursor-pointer select-none",
+      "transition-[translate,scale,background-color] duration-(--duration-press) ease-ui",
+      // Trabajando va con aria-disabled, para no soltar el foco: ni se mueve ni cambia de fondo.
+      "enabled:not-aria-disabled:hover:bg-google-hover hover:duration-(--duration-hover-in)",
+      "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+      "motion-reduce:enabled:not-aria-disabled:active:bg-google-pressed",
+      "disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) aria-busy:cursor-progress",
+      FOCO,
+    ],
+    logo: "size-icon-md shrink-0",
+    // Trabajando, el reloj va al final, aparte: el logo y el texto no se mueven ni cambian.
+    espera: "absolute end-4 size-icon-md shrink-0",
+  },
+});
+
 /** El marco de cada página: la cabecera con el nombre completo, la línea fija y el pie. */
 export const marco = tv({
   slots: {
@@ -92,6 +119,146 @@ export const marco = tv({
       "text-link underline underline-offset-4",
       FOCO,
     ],
+  },
+});
+
+/**
+ * El marco de las pantallas de entrada (EX-17, EX-18): una noche con la luz de la marca, una tarjeta de
+ * vidrio de una columna, igual en el teléfono y en la computadora, y el gato que se asoma sobre ella.
+ * Abre de noche y usa la escala de radios redonda. Sobre el cielo solo va la tinta (el lema); lo que
+ * se toca va en la tarjeta o en un botón con su propio fondo. Las luces se mueven solo con
+ * «movimiento» permitido y se detienen con el botón de la cabecera (WCAG 2.2.2). El dibujo está en
+ * ui-web/src/escena.css.
+ */
+export const marcoDeEntrada = tv({
+  slots: {
+    raiz: [
+      "group/entrada relative isolate min-h-dvh flex flex-col overflow-x-clip",
+      "text-foreground font-sans text-body leading-body",
+    ],
+    cielo: "fixed inset-0 -z-10 overflow-hidden bg-background pointer-events-none",
+    luzA: "cielo-luz cielo-luz-a motion-safe:animate-cielo-a group-data-[fondo=quieto]/entrada:[animation-play-state:paused]",
+    luzB: "cielo-luz cielo-luz-b motion-safe:animate-cielo-b group-data-[fondo=quieto]/entrada:[animation-play-state:paused]",
+    luzC: "cielo-luz cielo-luz-c motion-safe:animate-cielo-c group-data-[fondo=quieto]/entrada:[animation-play-state:paused]",
+    puntos: "cielo-puntos",
+    cabecera: [
+      "mx-auto w-full max-w-content-wide flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
+      "px-4 py-3 desktop:px-8 desktop:py-4",
+    ],
+    acciones: "flex items-center gap-2",
+    lugarDeLaPausa: "contents motion-reduce:hidden",
+    // En el teléfono, los dos botones de la cabecera van con su ícono: el nombre sigue ahí para el
+    // lector de pantalla, y la marca y los dos caben en una fila.
+    textoDeUnBoton: "max-tablet:sr-only",
+    // El logo de cada modo: sigue al data-tema del marco.
+    logoDia: "h-icon-md w-auto dark:hidden",
+    logoNoche: "h-icon-md w-auto hidden dark:block",
+    principal: [
+      "flex-1 flex flex-col items-center px-4 pt-2 pb-4",
+      "desktop:justify-center desktop:px-8",
+    ],
+    escenario: "escenario-de-entrada w-full max-w-content-entry flex flex-col items-center",
+    // Sin z-index: así el gato queda sobre la tarjeta y su halo, detrás.
+    lugarDeLaEscena: "escena-asoma relative flex justify-center",
+    // Un enlace o un botón suelto mide lo suyo y va con el texto; el que pide todo el ancho lo dice.
+    tarjeta: [
+      "vidrio relative w-full rounded-card px-6 pb-8 desktop:px-8 flex flex-col gap-4",
+      "[&>a]:self-start [&>button]:self-start",
+    ],
+    pieDeLaTarjeta: "flex flex-wrap justify-center gap-x-6 border-t border-border pt-2",
+    enlace: [
+      "inline-flex items-center min-h-control px-1 rounded-control",
+      "text-small text-link underline underline-offset-4",
+      FOCO,
+    ],
+    lema: "mt-6 desktop:mt-4 max-w-content-entry text-center text-lead text-foreground text-balance",
+  },
+  variants: {
+    conEscena: {
+      true: { tarjeta: "tarjeta-bajo-la-escena" },
+      false: { tarjeta: "pt-8" },
+    },
+  },
+  defaultVariants: { conEscena: false },
+});
+
+/**
+ * La escena de la bienvenida (EX-17, su segunda excepción): el gato de la marca que asoma sobre la
+ * tarjeta. Mira lo que tiene el foco, parpadea, cierra los ojos ante una contraseña, duda ante un error
+ * y se contenta al entrar. Lo que responde a la persona dura scene.reply.*; flotar se repite en el
+ * fondo (scene.cycle.float) y se detiene con data-quieta. Con «reducir movimiento» nada se mueve y el
+ * ánimo cambia de una vez. Sus tonos son illustration.cat.*, que nunca pintan un control.
+ */
+export const escenaDeEntrada = tv({
+  slots: {
+    raiz: "group/gato relative grid place-items-center w-[var(--tamano-del-gato,var(--scene-size-cat))] aspect-square",
+    halo: "escena-halo",
+    // Sobre la tarjeta: su halo queda detrás de ella.
+    dibujo: "relative z-10 size-full overflow-visible motion-safe:animate-gato-entra",
+    cuerpo: [
+      "[transform-box:fill-box] origin-bottom motion-safe:animate-gato-flota",
+      "group-data-[quieta]/gato:[animation-play-state:paused]",
+    ],
+    cabeza: [
+      "[transform-box:fill-box] origin-bottom",
+      "motion-safe:transition-[rotate] motion-safe:duration-(--scene-reply-tilt) ease-ui",
+      "group-data-[animo=duda]/gato:-rotate-7",
+    ],
+    tonoArriba: "[stop-color:var(--illustration-cat-face-top)]",
+    tono: "[stop-color:var(--illustration-cat-face)]",
+    tonoAbajo: "[stop-color:var(--illustration-cat-face-bottom)]",
+    brillo: "[stop-color:var(--illustration-cat-shine)]",
+    brilloFin: "[stop-color:var(--illustration-cat-shine-end)]",
+    cuenca: "[stop-color:var(--illustration-cat-socket)]",
+    cuencaHonda: "[stop-color:var(--illustration-cat-socket-deep)]",
+    pupilaLuz: "[stop-color:var(--illustration-cat-pupil-light)]",
+    pupila: "[stop-color:var(--illustration-cat-pupil)]",
+    mirada: "motion-safe:transition-[translate] motion-safe:duration-(--scene-reply-look) ease-ui",
+    chispa: "fill-(--illustration-cat-spark)",
+    parpado: [
+      "fill-(--illustration-cat-lid) [transform-box:fill-box] origin-top scale-y-0",
+      "motion-safe:transition-[scale] motion-safe:duration-(--scene-reply-lid) ease-ui",
+      "group-data-[tapa]/gato:[scale:1_1] group-data-[animo=contento]/gato:[scale:1_1]",
+      "motion-safe:group-data-[parpadea]/gato:animate-gato-parpadea",
+    ],
+    lineaCerrada: [
+      "fill-none stroke-(--illustration-cat-line) opacity-0",
+      "motion-safe:transition-[opacity] motion-safe:duration-(--scene-reply-lid) ease-ui",
+      "group-data-[tapa]/gato:opacity-[1]",
+    ],
+    lineaContenta: [
+      "fill-none stroke-(--illustration-cat-line) opacity-0",
+      "motion-safe:transition-[opacity] motion-safe:duration-(--scene-reply-lid) ease-ui",
+      "group-data-[animo=contento]/gato:opacity-[1]",
+    ],
+  },
+});
+
+/**
+ * Una lista para elegir una cosa de pocas (EX-18): los negocios donde trabaja la persona. Cada opción
+ * es un botón entero, con su nombre, su detalle y una nota, y se toca en todo su ancho. Su borde es
+ * el de un control (3 a 1). Mientras abre una, esa trabaja y las demás no se tocan.
+ */
+export const listaParaElegir = tv({
+  slots: {
+    raiz: "flex flex-col gap-2 m-0 p-0 list-none w-full self-stretch",
+    fila: "flex",
+    opcion: [
+      "flex w-full items-center gap-3 min-h-control px-4 py-3 rounded-control text-left",
+      "border border-border-control bg-transparent text-foreground cursor-pointer select-none",
+      "transition-[translate,scale,background-color] duration-(--duration-press) ease-ui",
+      // La que abre va con aria-disabled, para no soltar el foco: ni se mueve ni cambia de fondo.
+      "enabled:not-aria-disabled:hover:bg-muted hover:duration-(--duration-hover-in)",
+      "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+      "disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-busy:cursor-progress",
+      FOCO,
+    ],
+    cuerpo: "flex flex-col gap-1 min-w-0 flex-1",
+    titulo: "text-body font-medium text-foreground wrap-anywhere",
+    // El rol se lee antes que la nota: va en el texto de al lado del título, y la nota, más apagada.
+    detalle: "text-small leading-small text-subtle-foreground wrap-anywhere",
+    nota: "text-small leading-small text-muted-foreground",
+    icono: "size-icon-md shrink-0 text-link",
   },
 });
 
@@ -357,5 +524,47 @@ export const copiarEnlace = tv({
     acciones: "flex flex-col gap-2",
     hecho: "flex items-center gap-2 text-small text-success [&>svg]:size-icon-sm [&>svg]:shrink-0",
     noSePudo: "text-small text-foreground",
+  },
+});
+
+/**
+ * Un gráfico de barras (RF-TAL-24): las cifras de un período, una barra por
+ * hora o por día. No escribe sus cifras (EX-21): muestra una sola, la de la
+ * barra elegida, que cambia al tocar otra o al recorrerlas con el teclado. El
+ * dibujo es un solo control, para que cada barra no tenga que medir 24 px.
+ * La destacada (hoy) va en su color y además con una raya debajo (EX-18); la
+ * elegida lleva un anillo.
+ */
+export const graficoDeBarras = tv({
+  slots: {
+    raiz: "flex flex-col gap-3",
+    cifra:
+      "cifra text-body font-medium tabular-nums text-foreground min-h-control flex items-center",
+    dibujo: [
+      "flex h-32 items-stretch gap-1 rounded-control cursor-pointer touch-manipulation select-none",
+      FOCO,
+    ],
+    columna: "flex h-full min-w-0 flex-1 flex-col items-stretch justify-end gap-1",
+    barra: [
+      "w-full min-h-1 rounded-t-control bg-chart",
+      "data-[destacada=true]:bg-chart-today",
+      "data-[elegida=true]:outline-solid data-[elegida=true]:outline-2 data-[elegida=true]:outline-offset-1 data-[elegida=true]:outline-foreground",
+    ],
+    marca: "h-1 w-full rounded-pill bg-foreground invisible data-[marca=true]:visible",
+  },
+});
+
+/**
+ * Una lista con barras (RF-TAL-24): lo más visto, de dónde llegan, desde qué
+ * equipo. Cada fila dice su texto y su cifra; detrás, una barra de adorno que
+ * mide lo suyo frente a la más grande.
+ */
+export const listaConBarras = tv({
+  slots: {
+    raiz: "flex flex-col gap-2 m-0 p-0 list-none",
+    fila: "relative flex items-center justify-between gap-3 overflow-hidden rounded-control px-3 py-2",
+    barra: "absolute inset-y-0 left-0 bg-secondary",
+    texto: "relative text-body text-foreground wrap-anywhere",
+    cifra: "relative shrink-0 text-body font-medium tabular-nums text-foreground",
   },
 });

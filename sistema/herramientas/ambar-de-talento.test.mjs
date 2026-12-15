@@ -41,6 +41,7 @@ const ETAPAS = ['3', '4'];
 
 const BOTON = 'el botón principal y su filete';
 const FRANJA = 'la franja de la marca, que mezcla ámbar y celeste';
+const GATO = 'el gato de la marca, que sobre fondo oscuro va en ámbar: la página que no existe';
 const BARRA_DE_PRUEBA = 'la barra del modo de prueba, que no es de la marca: avisa que el prototipo usa datos de ejemplo';
 
 /**
@@ -53,7 +54,6 @@ export const PERMITIDO = {
     '.boton': BOTON,
     '.boton:hover:not([disabled])': BOTON,
     '.boton:active:not([disabled])': BOTON,
-    '.gesto.contratar': `${BOTON}: «Contratar» es la acción principal del tablero`,
     '.modo-prueba strong': BARRA_DE_PRUEBA,
   },
   'prototipos/talento/ritmo.css': {
@@ -65,6 +65,7 @@ export const PERMITIDO = {
     '.vitrina [data-tema] { --franja }': FRANJA,
     '.vitrina .btn-1': BOTON,
     '.vitrina .accion.principal': BOTON,
+    '.vitrina .gato-error__gato': GATO,
   },
   'prototipos/talento-rediseno/estilo.css': {
     ':root { --franja }': FRANJA,
@@ -72,6 +73,7 @@ export const PERMITIDO = {
     '.btn-1': BOTON,
     '.cartel__franja': FRANJA,
     '.accion.principal': BOTON,
+    '.gato-error__gato': GATO,
   },
 };
 
@@ -95,7 +97,6 @@ export const FALTA_QUITAR = {
     '.pasos li.hecho': { etapa: '3', donde: 'los pasos de Publicar un aviso' },
     '.col-interesa { --color-columna }': { etapa: '3', donde: 'la columna «Me interesa» del tablero' },
     '.col-reserva { --color-columna }': { etapa: '3', donde: 'la columna «Para la próxima» del tablero' },
-    '.gesto.estrella': { etapa: '3', donde: 'el gesto «Para la próxima» del tablero' },
     '.estado-plan::before': { etapa: '3', donde: 'la luz de «Su plan hoy» en Planes' },
     '.estado-plan .medidor.agotado span': { etapa: '3', donde: 'el medidor de «Su plan hoy» en Planes' },
     '.estado-plan-datos .icono': { etapa: '3', donde: 'los íconos de «Su plan hoy» en Planes' },

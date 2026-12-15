@@ -10,6 +10,7 @@ import { comoRol, cuentaDePrueba } from "./apoyo.ts";
 import {
   aceptar,
   avisoVisible,
+  direccionVerificada,
   type Equipo,
   enDias,
   enNegocio,
@@ -26,7 +27,9 @@ import {
   proponer,
   responder,
   resumen,
+  rucConsultado,
 } from "./talento.ts";
+import { elMedio, medioDeFabrica, medios, sembrar } from "./tesoreria.ts";
 
 /** Una cadena que no aparece en ningún otro dato de la base. */
 export const marca = (que: string) => `${que} ${crypto.randomUUID().slice(0, 8)}`;
@@ -128,12 +131,13 @@ export async function hastaLaEntrevista(
   g: Negocio,
   aviso: string,
   p: Postulante,
+  modalidad: "en_local" | "por_llamada" = "por_llamada",
 ): Promise<{ id: string; entrevista: string; mensaje: string }> {
   const id = await postularComo(db, p.cuenta, aviso);
   const entrevista = await enNegocio(db, g, async () => {
     await leer(db, [id]);
     await responder(db, id, "me_interesa");
-    return proponer(db, id, enDias(1));
+    return proponer(db, id, enDias(1), "10:00", crypto.randomUUID(), modalidad);
   });
   const mensaje = marca("Mensaje");
   await enPersona(db, p.cuenta, async () => {
@@ -151,7 +155,7 @@ export interface DosNegocios {
   avisoB: string;
   /** Postuló a A y nadie la leyó. */
   sinLeer: { p: Postulante; id: string };
-  /** Postuló a A, la leyeron, la entrevista está aceptada y escribió un mensaje. */
+  /** Postuló a A, la leyeron, la primera entrevista es en el local verificado de A, está aceptada y escribió un mensaje. */
   conEntrevista: { p: Postulante; id: string; entrevista: string; mensaje: string };
   /** Postuló solo a B, con todo lo que B puede ver de ella. */
   deB: { p: Postulante; id: string; entrevista: string; mensaje: string };
@@ -169,7 +173,72 @@ export interface DosNegocios {
   marcasDeB: string[];
   /** Lo de B que está a la vista de todos en el aviso público. */
   publicasDeB: string[];
+  /**
+   * La dirección del local de B, que es persona natural (R15): ni el equipo ni
+   * nadie fuera de B la recibe, tampoco en el caso de su primer aviso.
+   */
+  direccionDeB: string;
 }
+
+/**
+ * Los dos negocios con sus medios de cobro, y B con uno de un nombre suyo. Una
+ * base detenida antes de tesorería (puerta-del-negocio-migracion) no los tiene;
+ * en la de hoy, la prueba de las tablas falla si a B le faltan sus filas.
+ */
+async function conMediosDeCobro(
+  db: PGlite,
+  a: Negocio,
+  b: Negocio,
+): Promise<{ idsDeA: string[]; idsDeB: string[]; marcasDeB: string[] }> {
+  const hay = await db.query<{ hay: boolean }>(
+    "select to_regclass('tesoreria.medio_de_cobro') is not null as hay",
+  );
+  if (!hay.rows[0]?.hay) return { idsDeA: [], idsDeB: [], marcasDeB: [] };
+  await medioDeFabrica(db);
+  const idsDeA = await enNegocio(db, a, async () => {
+    await sembrar(db);
+    return (await medios(db)).map((m) => m.id);
+  });
+  const nombre = marca("Medio de B");
+  const deB = await enNegocio(db, b, async () => {
+    const version = await sembrar(db);
+    await db.query("select * from tesoreria.agregar_medio(gen_random_uuid(), $1, $2, 'caja')", [
+      version,
+      nombre,
+    ]);
+    return (await elMedio(db, nombre)).id;
+  });
+  // Ya se usó: la puerta que cobra llega con las ventas y los gastos.
+  await db.query(
+    "insert into tesoreria.uso_de_medio (tenant_id, id, medio_id) values ($1, gen_random_uuid(), $2)",
+    [b.negocio, deB],
+  );
+  return { idsDeA, idsDeB: [deB], marcasDeB: [deB, nombre] };
+}
+
+/** Si la base ya tiene los módulos: una prueba corre el recorrido sobre una base migrada solo hasta antes de R11. */
+const conModulos = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regclass('configuracion.modulo_del_negocio') is not null as si",
+    )
+  ).rows[0]?.si === true;
+
+/** Si la base ya tiene la primera entrevista por llamada (R15): una base de antes, para probar una migración, no. */
+const conPrimeraEntrevista = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regprocedure('empleo.verificar_direccion_del_local(uuid, uuid, boolean, text)') is not null as si",
+    )
+  ).rows[0]?.si === true;
+
+/** Si la base ya tiene los tiempos de la sesión de cada negocio (RF-NEG-13). */
+const conTiemposDeSesion = async (db: PGlite) =>
+  (
+    await db.query<{ si: boolean }>(
+      "select to_regclass('identidad.sesion_del_negocio') is not null as si",
+    )
+  ).rows[0]?.si === true;
 
 export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const datosDeA = { nombre: marca("Negocio A"), ruc: marca("RUC A"), direccion: marca("Calle A") };
@@ -179,8 +248,41 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   // A tiene lugar en su equipo para un integrante, una invitación y una más.
   await conPlan(db, a, "varias_sedes");
   await conPlan(db, b);
+  // Los dos tienen sus módulos, y A apagó el que se puede apagar: encenderlo
+  // en el barrido escribe de verdad.
+  if (await conModulos(db)) {
+    for (const g of [a, b])
+      await enNegocio(db, g, () => db.query("select configuracion.sembrar_modulos()"));
+    await enNegocio(db, a, () =>
+      db.query(
+        "select identidad.encender_modulo(gen_random_uuid(), m.codigo, false, m.version) from configuracion.modulos_del_negocio() m where m.se_puede_apagar",
+      ),
+    );
+  }
+  // Los dos tienen los tiempos de la sesión de cada rol.
+  if (await conTiemposDeSesion(db))
+    for (const g of [a, b])
+      await enNegocio(db, g, () => db.query("select identidad.sembrar_tiempos_de_sesion()"));
   const avisoA = await avisoVisible(db, a, t);
   const avisoB = await avisoVisible(db, b, t);
+  const r15 = await conPrimeraEntrevista(db);
+  const primerosAvisos: string[] = [];
+  if (r15) {
+    // A es persona jurídica (lo anotó avisoVisible) y el equipo verificó la
+    // dirección de su local: su primera entrevista puede ser en el local (R15).
+    await direccionVerificada(db, a, t);
+    // Los casos del primer aviso de cada uno: el de A trae la dirección de su
+    // local (leer_caso, direccionDelLocal); el de B, persona natural, nunca.
+    primerosAvisos.push(
+      ...(
+        await db.query<{ id: string }>(
+          "select id from control.revision_del_equipo where motivo_de_entrada = 'primer_aviso' and negocio_id = any($1::uuid[]) order by negocio_id = $2 desc",
+          [[a.negocio, b.negocio], a.negocio],
+        )
+      ).rows.map((f) => f.id),
+    );
+    assert.lengthOf(primerosAvisos, 2, "falta el caso del primer aviso de A o de B");
+  }
   const revisorDeB = await integrante(db, b, "encargado");
   // El equipo de B se reconoce por su nombre, no solo por sus ids.
   const duenaDeB = marca("Duena de B");
@@ -193,7 +295,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const pConEntrevista = await postulante(db);
   const conEntrevista = {
     p: pConEntrevista,
-    ...(await hastaLaEntrevista(db, a, avisoA, pConEntrevista)),
+    ...(await hastaLaEntrevista(db, a, avisoA, pConEntrevista, "en_local")),
   };
   // A tiene una postulación en cada paso: leída sin responder, con Me
   // interesa sin entrevista y con una entrevista propuesta sin aceptar.
@@ -267,6 +369,10 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
   const opcionDeA = (await opcionDe(db, avisoA)).opcion;
   const opcionDeB = (await opcionDe(db, avisoB)).opcion;
 
+  const cobro = await conMediosDeCobro(db, a, b);
+  // B pasa a persona natural: la última consulta de su RUC lo dice.
+  if (r15) await rucConsultado(db, b, true);
+
   const marcasDeB = [
     b.negocio,
     b.cuenta,
@@ -282,6 +388,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deB.id,
     deB.entrevista,
     mensajeDeB,
+    ...cobro.marcasDeB,
     ...marcasDe(pDeB, deB.mensaje),
     ...marcasDe(sinPostular),
     deQuienBloquea,
@@ -304,6 +411,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     enlaceDeA.id,
     sesionDeA,
     t.sesion,
+    ...cobro.idsDeA.slice(-1),
     pSinLeer.cuenta,
     pConEntrevista.cuenta,
     b.negocio,
@@ -320,6 +428,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     deQuienBloquea,
     bloquea.cuenta,
     caso,
+    ...primerosAvisos,
+    ...cobro.idsDeB,
     crypto.randomUUID(),
   ];
   return {
@@ -336,6 +446,7 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
     marcasDeB,
     // El nombre del negocio sale en su aviso público: lo ve todo el mundo.
     publicasDeB: [datosDeB.nombre],
+    direccionDeB: datosDeB.direccion,
     cuentasDeB: [b.cuenta, revisorDeB, pDeB.cuenta, sinPostular.cuenta, bloquea.cuenta],
     camino: {
       ids,
@@ -345,6 +456,8 @@ export async function dosNegocios(db: PGlite, t: Equipo): Promise<DosNegocios> {
         "empleo.anotar_verificacion.p_identificador": datosDeA.ruc,
       }),
       fijos: { p_sesion: [sesionDeA], p_local: [a.local], p_establecimiento: [a.local] },
+      // Ordenar los medios pide nombrarlos todos, no uno solo.
+      listas: { "tesoreria.ordenar_medios.p_ids": cobro.idsDeA },
       jsonb: {
         p_datos: JSON.stringify(PERFIL_COMPLETO),
         p_opciones: JSON.stringify([
@@ -382,6 +495,7 @@ async function textosDelCamino(
   );
   return {
     p_pais_codigo: local.pais,
+    p_pais: local.pais,
     p_zona_horaria: local.zona,
     p_division_territorial: local.division,
     p_distrito: local.distrito,
@@ -394,19 +508,36 @@ async function textosDelCamino(
       "select clave as v from configuracion.derecho where plan_codigo = $1 order by clave limit 1",
       [plan],
     ),
+    "identidad.encender_modulo.p_modulo": (await conModulos(db))
+      ? await uno(
+          "select codigo as v from configuracion.modulo where se_puede_apagar order by codigo limit 1",
+        )
+      : null,
     "nucleo.parametro_vigente.p_clave": await uno(
       "select clave as v from nucleo.parametro_legal where pais_codigo = $1 order by clave limit 1",
       [local.pais],
     ),
     "empleo.anotar_verificacion.p_situacion": "activo_y_habido",
+    // El equipo verifica la dirección del local de A que vio en su caso.
+    "empleo.verificar_direccion_del_local.p_huella": (await conPrimeraEntrevista(db))
+      ? await uno(
+          "select empleo.huella_de_la_direccion(l.direccion, l.distrito, l.division_territorial) as v from nucleo.establecimiento l where l.tenant_id = $1 and l.id = $2",
+          [a.negocio, a.local],
+        )
+      : null,
+    // Las cifras del equipo, por día (R13).
+    "empleo.cifras_de_talento.p_unidad": "dia",
+    // La lista de negocios del panel, desde su primera página (R13).
+    "empleo.negocios_del_equipo.p_cursor": null,
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
     p_toque: "me_interesa",
-    p_modalidad: "en_local",
+    p_modalidad: "por_llamada",
     p_permiso: "talento.revisar_postulantes",
     p_hacia: "suspendida",
     p_rol: "vendedor",
     p_texto: "Hola",
+    p_destino: "caja",
     p_nombre: "Nombre de prueba",
     p_local_nombre: "Local de prueba",
     p_direccion: "Calle de prueba",
@@ -494,7 +625,20 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * cada una con su motivo. Una función nueva que no responde no pasa hasta que
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
-export const NO_RESPONDEN: Readonly<Record<string, string>> = {};
+export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "empleo.equipo_ve":
+    "RF-TAL-25 y la decisión 6 de R13: responde nada solo a la persona del equipo abierta en Talento con un rol que ve la parte que se le pasa; el barrido no le pasa una parte. Su camino feliz y su rechazo los prueban panel-del-equipo-fugas.test.ts y panel-del-equipo.test.ts del servidor. No lee ni escribe nada: es del plano de control.",
+  "empleo.lo_anotado":
+    "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz, su rechazo y su cursor los prueba panel-del-equipo.test.ts. No lee nada de un negocio: lo anotado es del plano de control y solo dice el id del caso.",
+  "empleo.quienes_ven_el_panel":
+    "RF-TAL-25: la lee quien administra el equipo de Talento (la parte «quienes»); el barrido abre al equipo con un revisor, que no la ve. Su camino feliz y su rechazo los prueban panel-del-equipo.test.ts y roles-del-equipo.test.ts. No lee nada de un negocio: es del plano de control.",
+  "identidad.responder_pedido":
+    "RF-NEG-12: la responde la persona del equipo a quien se le pidió el acceso, con un pedido que el destino ya aceptó y, si ya usa su app de códigos, su código en la sesión; el barrido no arma ese pedido. Su camino feliz, su rechazo por contexto y su idempotencia los prueba responder-pedido.test.ts. Escribe el acceso de esa persona y su pedido, ambos del plano de control: no toca nada de un negocio.",
+  "identidad.decidir_pedido":
+    "RF-NEG-12: la decide quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) y sobre un pedido de ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz, su rechazo por contexto y su idempotencia los prueba decidir-pedido.test.ts. No lee nada de un negocio: es del plano de control.",
+  "identidad.pedir_acceso":
+    "RF-NEG-12: la pide quien administra el equipo con un sistema abierto (portero.abrir_equipo_de) y una persona del equipo con su acceso en ese sistema; el barrido abre al equipo en Talento con un revisor, que no administra accesos. Su camino feliz y su aislamiento los prueba pedir-acceso.test.ts. No lee nada de un negocio: es del plano de control.",
+};
 
 /** Lo que llama a cada puerta por su camino feliz, sacado del recorrido y de los catálogos. */
 export interface Camino {
@@ -504,6 +648,8 @@ export interface Camino {
   textos: Readonly<Record<string, string | null>>;
   /** Lo que lleva un parámetro uuid cuando el id del barrido va en otro (la sesión, el local). */
   fijos: Readonly<Record<string, readonly string[]>>;
+  /** Una lista de ids que se prueba además de cada id solo, por «esquema.funcion.parametro». */
+  listas: Readonly<Record<string, readonly string[]>>;
   /** Los valores jsonb, por nombre del parámetro. */
   jsonb: Readonly<Record<string, string>>;
 }
@@ -531,6 +677,8 @@ function valor(
   }
   if (tipo === "uuid[]") return [uuid];
   if (tipo === "bigint" && /paso/.test(nombre)) return pasoDeAhora();
+  // Los minutos sin uso de la sesión: uno de la lista corta del rol del barrido (RF-NEG-13).
+  if (f.funcion === "identidad.cambiar_tiempo_de_sesion" && nombre === "p_minutos") return 60;
   if (["integer", "bigint", "smallint"].includes(tipo))
     return /version/.test(nombre) ? version : /limite/.test(nombre) ? 50 : 1;
   if (tipo === "boolean") return true;
@@ -590,7 +738,9 @@ export function llamadas(firmas: readonly Firma[], c: Camino): Llamada[] {
                 const fijos = c.fijos[p.nombre];
                 if (fijos) return [...fijos];
               }
-              return [valor(f, p, id, cursor, version, c)];
+              const lista = p.tipo === "uuid[]" && c.listas[`${f.funcion}.${p.nombre}`];
+              const uno = valor(f, p, id, cursor, version, c);
+              return lista ? [uno, [...lista]] : [uno];
             });
             for (const params of combinar(opciones)) {
               // El op_id es nuevo en cada una: no cuenta para repetir.
@@ -818,6 +968,8 @@ export const GUARDAN_LA_CUENTA: Readonly<Record<string, string>> = {
   "control.sesion.cuenta_id": "sus sesiones quedan cerradas y sin el navegador",
   "control.cuenta.correo":
     "el correo no admite vacío y es único: queda «olvidado:<id>», con el id de la propia fila, que ya queda",
+  "control.direccion_verificada.verificada_por":
+    "quien fue del equipo de Coddvisor y marcó la dirección de un local sigue en la marca, como en lo anotado por el equipo (control.lectura_del_equipo.cuenta_id y control.revision_del_equipo.resuelto_por), hasta que el trabajo anonimizar_vencidos la vacía pasados los años de talento.anios_con_nombre_en_lo_anotado; antes de ese plazo la base no deja vaciarla (R13, RF-TAL-25)",
 };
 
 /** Quita lo que una columna de GUARDAN_LA_CUENTA guarda de la cuenta: eso tiene su motivo. */

@@ -34,8 +34,8 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { operar, pedir } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
   type PrimeraPagina,
@@ -43,12 +43,27 @@ import {
 } from "../conversacion.tsx";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
-import { diaYHora, fecha, lista, momento, numero } from "../formato.ts";
-import { operar } from "../operacion.ts";
+import { dia, frase, lista, momento, numero } from "../formato.ts";
 import { paisDelCatalogo } from "../pais.ts";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { raiz } from "./raiz.tsx";
+
+// Las frases con fecha junto a una postulación: una clave para cada caso (EX-19).
+// El plazo para responder no puede ser ayer: va con su fecha completa.
+const ENVIADA = {
+  hoy: "talento.mis_postulaciones.enviada_hoy",
+  ayer: "talento.mis_postulaciones.enviada_ayer",
+  otro: "talento.mis_postulaciones.enviada",
+} as const;
+const CUPO_LLENO = {
+  hoy: "talento.mis_postulaciones.cupo_lleno_hoy",
+  otro: "talento.mis_postulaciones.cupo_lleno",
+} as const;
+const RESPONDE_HASTA = {
+  hoy: "talento.mis_postulaciones.responde_hasta_hoy",
+  otro: "talento.mis_postulaciones.responde_hasta",
+} as const;
 
 const ruta = (cursor?: string) =>
   `/api/talento/mis-postulaciones?pais=${encodeURIComponent(paisDelCatalogo())}${
@@ -98,9 +113,7 @@ function Lista() {
           })}
         </Parrafo>
         {cupo.ocupadas >= cupo.cupo && cupo.seLiberaEn ? (
-          <Pastilla tono="aviso">
-            {texto("talento.mis_postulaciones.cupo_lleno", { fecha: fecha(cupo.seLiberaEn) })}
-          </Pastilla>
+          <Pastilla tono="aviso">{frase(CUPO_LLENO, cupo.seLiberaEn)}</Pastilla>
         ) : null}
         <Parrafo tono="suave">{texto("talento.mis_postulaciones.cupo_ayuda")}</Parrafo>
       </Tarjeta>
@@ -120,11 +133,9 @@ function Lista() {
               datos={[
                 { etiqueta: texto("talento.publico.distrito"), valor: p.distrito },
                 {
-                  etiqueta: texto("talento.mis_postulaciones.enviada", {
-                    fecha: fecha(p.enviadaEn),
-                  }),
+                  etiqueta: frase(ENVIADA, p.enviadaEn),
                   valor: p.ocupaCupo
-                    ? texto("talento.mis_postulaciones.responde_hasta", { fecha: fecha(p.venceEn) })
+                    ? frase(RESPONDE_HASTA, p.venceEn)
                     : texto(PARA_LA_PERSONA[p.situacion]),
                 },
               ]}
@@ -281,11 +292,7 @@ function Detalle() {
     <>
       <Titulo>{p.puesto}</Titulo>
       <Pastilla tono={TONO[p.situacion]}>{texto(PARA_LA_PERSONA[p.situacion])}</Pastilla>
-      {p.ocupaCupo ? (
-        <Parrafo>
-          {texto("talento.mis_postulaciones.responde_hasta", { fecha: fecha(p.venceEn) })}
-        </Parrafo>
-      ) : null}
+      {p.ocupaCupo ? <Parrafo>{frase(RESPONDE_HASTA, p.venceEn)}</Parrafo> : null}
       {e ? (
         <Tarjeta titulo={texto("talento.entrevista.titulo")} refDelTitulo={tituloDeLaEntrevista}>
           {situacion ? <Pastilla tono={situacion.tono}>{texto(situacion.clave)}</Pastilla> : null}
@@ -293,18 +300,21 @@ function Detalle() {
             datos={[
               {
                 etiqueta: texto("talento.entrevista.cuando"),
-                valor: diaYHora(e.iniciaEn, e.zonaHoraria),
+                valor: momento(e.iniciaEn, e.zonaHoraria),
               },
               { etiqueta: texto("talento.entrevista.como"), valor: texto(MODALIDAD[e.modalidad]) },
               { etiqueta: texto("talento.publico.distrito"), valor: e.distrito },
               { etiqueta: texto("talento.entrevista.local"), valor: e.local },
               ...((e.situacion === "aceptada" || e.situacion === "realizada") &&
-              e.modalidad === "en_local"
+              e.modalidad === "en_local" &&
+              !e.direccionPorRevisar
                 ? [{ etiqueta: texto("talento.entrevista.direccion"), valor: e.direccion }]
                 : []),
             ]}
           />
-          {vigente ? (
+          {e.direccionPorRevisar ? (
+            <Parrafo tono="suave">{texto("talento.entrevista.direccion_por_revisar")}</Parrafo>
+          ) : vigente ? (
             <Parrafo tono="suave">
               {texto(
                 vigente.modalidad === "por_llamada"
@@ -321,7 +331,7 @@ function Detalle() {
             </Parrafo>
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
-          {vigente?.situacion === "propuesta" ? (
+          {vigente?.situacion === "propuesta" && !vigente.direccionPorRevisar ? (
             <Boton
               intent="principal"
               ancho="completo"
@@ -411,7 +421,7 @@ function Detalle() {
           nombre={texto("talento.mis_postulaciones.que_paso")}
           pasos={p.eventos.map((ev) => ({
             titulo: texto(pasoDeLaLinea(ev, "persona")),
-            detalle: fecha(ev.ocurridoEn),
+            detalle: dia(ev.ocurridoEn),
           }))}
         />
       </Tarjeta>

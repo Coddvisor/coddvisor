@@ -5,6 +5,9 @@
 // celular de la persona: cada vez se pide al servidor, que lo anota, y el
 // número no se guarda en la pantalla entre visitas. Pasada la hora de una
 // aceptada, se ve realizada: ya no se cancela y puede invitar a otra.
+// La primera entrevista se propone por llamada o videollamada (decisión de la
+// fundadora del 12-dic-2026); en el local solo si el servidor lo permite, y si
+// no, se dice por qué.
 import {
   type Contacto,
   type EntrevistaCambiada,
@@ -12,6 +15,7 @@ import {
   type EntrevistaPropuesta,
   HORA_DE_ENTREVISTA,
   ModalidadDeEntrevista,
+  type Seguimiento,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -29,10 +33,15 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { operar } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
-import { diaYHora, hoy } from "./formato.ts";
-import { operar } from "./operacion.ts";
-import { MODALIDAD, MODALIDAD_AL_ELEGIR } from "./postulaciones.ts";
+import { hoy, momento } from "./formato.ts";
+import {
+  MODALIDAD,
+  MODALIDAD_AL_ELEGIR,
+  MODALIDADES_EN_ORDEN,
+  SIN_EN_LOCAL,
+} from "./postulaciones.ts";
 
 type Faltan = { fecha: boolean; hora: boolean; modalidad: boolean };
 const NADA_FALTA: Faltan = { fecha: false, hora: false, modalidad: false };
@@ -41,13 +50,21 @@ export function EntrevistaDeLaPostulacion({
   postulacion,
   entrevista,
   sePuedeInvitar,
+  primeraEntrevista,
+  enLocal,
 }: {
   readonly postulacion: string;
   /** La vigente (propuesta, aceptada o realizada: aceptada y su hora ya pasó), o null. */
   readonly entrevista: EntrevistaDelNegocio | null;
   /** Desde «Me interesa» y sin otra vigente (o con la vigente realizada): lo dice el servidor. */
   readonly sePuedeInvitar: boolean;
+  /** Si la que se propondría es la primera: se propone por llamada. Lo dice el servidor. */
+  readonly primeraEntrevista: Seguimiento["primeraEntrevista"];
+  /** Si puede ser en el local, y por qué no. Lo dice el servidor. */
+  readonly enLocal: Seguimiento["enLocal"];
 }) {
+  // En la primera, «En el local» solo se ofrece si el servidor lo permite.
+  const modalidades = MODALIDADES_EN_ORDEN.filter((m) => m !== "en_local" || enLocal.permitido);
   const router = useRouter();
   const [invitando, setInvitando] = useState(false);
   const [faltan, setFaltan] = useState<Faltan>(NADA_FALTA);
@@ -151,7 +168,7 @@ export function EntrevistaDeLaPostulacion({
         datos={[
           {
             etiqueta: texto("talento.entrevista.cuando"),
-            valor: diaYHora(entrevista.iniciaEn, entrevista.zonaHoraria),
+            valor: momento(entrevista.iniciaEn, entrevista.zonaHoraria),
           },
           {
             etiqueta: texto("talento.entrevista.como"),
@@ -163,6 +180,9 @@ export function EntrevistaDeLaPostulacion({
         ]}
       />
       {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {entrevista.direccionPorRevisar ? (
+        <Parrafo tono="suave">{texto("talento.entrevista_negocio.direccion_por_revisar")}</Parrafo>
+      ) : null}
       {entrevista.situacion === "realizada" ? (
         <Parrafo tono="suave">{texto("talento.entrevista_negocio.realizada_texto")}</Parrafo>
       ) : null}
@@ -249,7 +269,11 @@ export function EntrevistaDeLaPostulacion({
           <Eleccion
             leyenda={texto("talento.entrevista_negocio.modalidad")}
             name="modalidad"
-            opciones={ModalidadDeEntrevista.options.map((m) => ({
+            elegida="por_llamada"
+            ayuda={
+              primeraEntrevista ? texto("talento.entrevista_negocio.conocerse_primero") : undefined
+            }
+            opciones={modalidades.map((m) => ({
               valor: m,
               texto: texto(MODALIDAD_AL_ELEGIR[m]),
             }))}
@@ -257,6 +281,9 @@ export function EntrevistaDeLaPostulacion({
               faltan.modalidad ? texto("talento.entrevista_negocio.falta_modalidad") : undefined
             }
           />
+          {enLocal.motivo ? (
+            <Parrafo tono="suave">{texto(SIN_EN_LOCAL[enLocal.motivo])}</Parrafo>
+          ) : null}
           {error ? <AvisoDeError>{error}</AvisoDeError> : null}
           <Boton
             type="submit"

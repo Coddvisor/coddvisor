@@ -2,10 +2,13 @@
 
 Lo que el sistema debe hacer (requerimientos funcionales, RF) y cómo debe
 comportarse siempre (requerimientos no funcionales, RNF), con la ola en que
-entra cada uno. Hoy están completos los de las olas 0, 5 y 1, en ese orden. Los
-de las olas 2 a 4 se pasan aquí al empezar cada una. El orden de las olas está
-en `../bases/07-primer-alcance.md`. (Cambio del 6-dic-2026: antes, solo las
-olas 0 y 1 estaban completas, y no había ola 5.)
+entra cada uno. Hoy están completos los de las olas 0, 5, 1 y 6, en ese orden.
+Los de las olas 2 a 4 se pasan aquí al empezar cada una, y los de la ola 7,
+Talento en el teléfono, ronda por ronda. El orden de las olas
+está en `../bases/07-primer-alcance.md`. (Cambio del 15-dic-2026, propuesto
+con R16: nace la ola 7. Cambio del 10-dic-2026: la ola 6 sale
+de la ola 1. Cambio del 6-dic-2026: antes, solo las olas 0 y 1 estaban
+completas, y no había ola 5.)
 
 ## Esta carpeta manda
 
@@ -38,9 +41,13 @@ pasar uno de una ola a otra.
 ## Cómo se lee
 
 Hay un archivo por módulo: `RF-NEG.md` (negocio, personas y acceso),
-`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Los de
-Talento no están aquí: viven en `../talento/RF-TAL.md`, con lo demás de
-Talento (`../talento/CLAUDE.md`). El informe los lee igual, con las mismas
+`RF-VEN.md` (vender y cobrar), `RNF-SEG.md` (seguridad), y así. Los
+funcionales de Talento no están aquí: viven en `../talento/RF-TAL.md`, con lo
+demás de Talento (`../talento/CLAUDE.md`). Sus no funcionales sí: van en el
+archivo de su categoría, como todo no funcional, y su nombre dice que son de
+Talento (RNF-SEG-07). Una prueba de `aplicaciones/talento/` o
+`modulos/empleo/` igual nombra un RF-TAL, además del no funcional que cumpla.
+(Cambio del 11-dic-2026: antes no había no funcionales solo de Talento.) El informe los lee igual, con las mismas
 olas y las mismas constancias. Cada requerimiento empieza con su código y su
 nombre, y dice cuatro cosas:
 
@@ -70,6 +77,9 @@ Ola: 1
   ordena los números de menor a mayor, y «1 y 5» se leería al revés del orden
   real, en el que la ola 5 va antes que la 1. Lo de Talento que usa una pieza
   de la ola 0 lo dice en su regla, y esa pieza se cumple en la ola 0.
+- **La ola 6 se reparte solo con la 0 o la 1.** Va después de la 1 y antes de
+  la 2, y «2 y 6» se leería al revés del orden real. «Ola: 1 y 6» sí va.
+  (Cambio del 10-dic-2026.)
 - **De fábrica.** Lo que el dueño cambia está en el panel de reglas de la
   tienda (`RF-REG.md`), con su valor de fábrica. «Nada» quiere decir que
   ninguna tienda lo cambia: se cambia cambiando el requerimiento.
@@ -79,8 +89,8 @@ Ola: 1
   autoridad, un ensayo, la configuración de GitHub) cambia su tercera parte:
   en vez de «Casos que cubre su prueba», dice «**Qué acredita su
   constancia:**». Se cumple con una constancia, no con una prueba (abajo, «La
-  constancia»). Hoy son seis: RNF-PRI-02, RNF-PRI-04, RNF-PRO-01, RNF-PRO-03,
-  RNF-PRO-04 y RNF-USA-02. Pasar un requerimiento a constancia es cambiarlo:
+  constancia»). Hoy son siete: RNF-PRI-02, RNF-PRI-04, RNF-PRO-01, RNF-PRO-03,
+  RNF-PRO-04, RNF-USA-02 y RF-CST-09. Pasar un requerimiento a constancia es cambiarlo:
   lo aprueba un administrador, y solo vale si de verdad no hay prueba que lo
   compruebe.
 
@@ -103,14 +113,18 @@ it("RF-VEN-01: la venta, el stock y la caja se guardan juntos o no se guarda nad
 `pnpm verificar` muestra, al final y para cada ola, cuántos requerimientos
 tienen una prueba que corrió y pasó, cuántos de los que piden constancia la
 tienen, y cuáles faltan. Lo arma
-`herramientas/requerimientos.mjs` con lo que dejaron Vitest y Playwright en
-el `.resultados/` de cada carpeta (`herramientas/pruebas-corridas.ts` y
-`herramientas/reporter-playwright.ts`).
+`herramientas/requerimientos.mjs` con lo que dejaron en el `.resultados/` de
+cada carpeta los cuatro que escriben resultados: Vitest
+(`herramientas/pruebas-corridas.ts`), Playwright
+(`herramientas/reporter-playwright.ts`), jest-expo, las pruebas de la app
+(`herramientas/reporter-jest.ts`), y Maestro, los flujos de la app
+(`herramientas/flujos-corridos.ts`).
 
 - **Solo cuenta una prueba que corrió y pasó** en esa misma verificación, o
   con exactamente el mismo código en una verificación anterior cuyo resultado
-  devuelve la memoria de Turbo (ver «Solo valen los resultados de esta
-  verificación», abajo). No
+  devuelve la memoria de Turbo; un flujo de la app, en el trabajo «App en
+  Android» de la misma corrida de GitHub, o en una de `main` con la misma
+  huella (ver «Solo valen los resultados de esta verificación», abajo). No
   cuenta una comentada, saltada (`skip`, `skipIf`, `runIf`, `ctx.skip()`),
   pendiente (`todo`), que falló, que se espera que falle (`fails`), ni una que
   está en un archivo o una carpeta que Vitest no corre.
@@ -138,7 +152,7 @@ el `.resultados/` de cada carpeta (`herramientas/pruebas-corridas.ts` y
   paquete con la tarea «pruebas» o «e2e» (`pnpm-workspace.yaml`). Si falta
   uno, o si hay uno que ninguna corrida dejó (escrito a mano o de otra vez),
   frena. Si una prueba escribe el archivo mientras corre, Vitest lo borra y
-  la corrida falla. La única excepción es la memoria de Turbo (`turbo.json`):
+  la corrida falla. Hay dos excepciones. La primera es la memoria de Turbo (`turbo.json`):
   si un paquete tiene exactamente el mismo código, los mismos paquetes de los
   que depende y los mismos archivos compartidos (`globalDependencies`) que en
   una corrida que pasó, Turbo no vuelve a correr sus pruebas y devuelve el
@@ -149,6 +163,26 @@ el `.resultados/` de cada carpeta (`herramientas/pruebas-corridas.ts` y
   `paquetes/textos` corren siempre, sin memoria: leen todo el repositorio. En su computadora, `TURBO_FORCE=true pnpm
   verificar` corre todo sin memoria. (Cambio del 8-dic-2026: antes, todo
   corría en cada verificación.)
+  La segunda son los flujos de la app: no corren en `pnpm verificar`,
+  porque piden un emulador, sino en el trabajo «App en Android» de GitHub, de
+  la misma corrida. La verificación de GitHub baja sus resultados (un
+  `<carpeta>-flujos.json` por cada paquete con la tarea «flujos») a la carpeta
+  que dice la variable `RESULTADOS_DE_FLUJOS`, fuera de los `.resultados/` que
+  vacía, y solo entonces el informe los espera: si falta uno, frena. La
+  variable solo vale en GitHub Actions: fuera de ahí, frena. Esos
+  resultados vienen de esa corrida, o de una corrida de `main` con la misma
+  huella de la tarea «flujos» cuando la app y lo que usa no cambiaron. Sin la
+  variable (en su computadora, o si GitHub no los corrió), el informe no los
+  espera y lo dice, y un archivo de flujos que aparezca igual frena: nadie los
+  escribe a mano. Si el emulador de GitHub falla seguido sin que cambie el
+  código, un administrador del repositorio pone la pausa en
+  `herramientas/flujos-en-pausa.json`, con su fecha y su motivo, por una
+  solicitud. Se lee de `main`, como el candado: una solicitud no se pausa a sí
+  misma. En GitHub, la verificación usa la pausa que vio el trabajo
+  «App en Android» de la misma corrida (`PAUSA_DE_FLUJOS`), no la de `main` de
+  ese momento, que pudo cambiar entretanto. Con la pausa, los flujos no corren ni se esperan, el informe dice
+  desde cuándo y por qué, y los requerimientos que solo prueban los flujos no
+  cuentan. (Cambio del 12-dic-2026, «La app arranca».)
 
 Un nombre de prueba no lleva «RF» o «RNF» seguido de una o dos palabras y un
 número si no es un código («RF de venta 2»): el informe lo toma por un código
@@ -174,12 +208,15 @@ Lo que el informe no sabe:
   se pierda cuando Turbo la salta. Playwright (la web)
   deja los suyos desde el 6-dic-2026 con `herramientas/reporter-playwright.ts`:
   un paquete con la tarea «e2e» deja `<carpeta>-e2e.json`, y el informe lo
-  espera igual. Maestro (la app) tendrá que dejar los suyos de la misma forma.
+  espera igual. La app deja los de jest-expo con `herramientas/reporter-jest.ts`
+  (`<carpeta>.json`, como Vitest) y los de Maestro con
+  `herramientas/flujos-corridos.ts` (`<carpeta>-flujos.json`), desde el
+  12-dic-2026.
 - **Una prueba hecha para engañarlo.** El código de una prueba corre con los
   mismos permisos que el informe: puede, por ejemplo, dejar un proceso que
   escriba en `.resultados/` cuando Vitest ya terminó. Eso no lo frena ninguna
-  regla. Lo ve quien revisa la solicitud: nada fuera de
-  `herramientas/pruebas-corridas.ts` escribe en `.resultados/`.
+  regla. Lo ve quien revisa la solicitud: nada fuera de los cuatro que escriben
+  resultados escribe en `.resultados/` ni en `RESULTADOS_DE_FLUJOS`.
 
 ## La constancia
 

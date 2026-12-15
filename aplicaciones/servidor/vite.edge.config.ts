@@ -84,6 +84,10 @@ export function configuracionDelMotor(entrada: string, carpeta: string): InlineC
   };
 }
 
-export default defineConfig(
-  configuracionDelMotor("src/edge/talento.ts", "supabase/functions/talento"),
+// Una función por modo: sin modo, talento; con --mode trabajos, la función
+// trabajos (R9, T15). `pnpm empaquetar-motor` arma las dos.
+export default defineConfig(({ mode }) =>
+  mode === "trabajos"
+    ? configuracionDelMotor("src/edge/trabajos.ts", "supabase/functions/trabajos")
+    : configuracionDelMotor("src/edge/talento.ts", "supabase/functions/talento"),
 );

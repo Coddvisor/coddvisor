@@ -25,7 +25,6 @@
     "contratos:sellar": "node herramientas/candados/contratos.mjs sellar",
     "contratos:publicar": "node herramientas/candados/contratos.mjs publicar",
     "revisor-ia": "node herramientas/revisor-ia.mjs",
-    "probar:entrar": "node herramientas/probar-entrar/arrancar.ts --solo-en-esta-computadora",
     "probar:comunidad": "node herramientas/probar-comunidad/arrancar.ts --solo-en-esta-computadora",
     "traer-sitio": "node herramientas/traer-sitio.mjs",
     "rea:al-dia": "node herramientas/rea/al-dia.mjs"

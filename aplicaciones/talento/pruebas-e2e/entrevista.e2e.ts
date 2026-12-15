@@ -1,5 +1,7 @@
 // Talento R4 de punta a punta, en Chromium a 375 px: el negocio invita a una
-// entrevista en el local desde «Me interesa» (RF-TAL-14), la persona ve la
+// entrevista desde «Me interesa» (RF-TAL-14). La primera se propone por
+// llamada; en el local solo después de que el equipo revisa la dirección del
+// local en su página (decisión del 12-dic-2026). La persona ve la
 // modalidad antes de aceptar y la dirección exacta solo después (RF-TAL-11),
 // el negocio ve su celular y queda anotado, y los dos se escriben en la
 // conversación, con el aviso fijo arriba (RF-TAL-13). Cada página nueva, sin
@@ -8,13 +10,13 @@
 // Lo que no es de la pantalla que se prueba se prepara como en
 // postular.e2e.ts, de donde vienen estas ayudas: el aviso aprobado por el
 // equipo (con /__prueba/equipo) y la postulación, por las rutas del servidor.
-import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
-import { texto } from "@coddvisor/textos";
+import { rucDePrueba } from "@coddvisor/pais-pe";
+import { fechaCompleta, formatoDe, texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisar } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -93,6 +95,7 @@ async function otraPagina(browser: Browser): Promise<Page> {
  * Un negocio del Perú con un aviso visible: la dueña registra su negocio y
  * publica; su primer aviso entra en revisión y una persona del equipo, en su
  * propio navegador, lo aprueba. La dueña queda adentro, con su negocio activo.
+ * La página del equipo queda abierta, con su caso, para revisar la dirección.
  */
 async function avisoVisible(
   browser: Browser,
@@ -100,10 +103,10 @@ async function avisoVisible(
   duena: Perfil,
   equipoPerfil: Perfil,
   puesto: string,
-): Promise<string> {
+): Promise<{ id: string; equipo: Page; caso: string }> {
   await entrarComo(page, duena);
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
-  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
   await page.getByLabel(texto("talento.abrir.razon_social")).fill("Pollería de Prueba S.A.C.");
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
@@ -147,15 +150,23 @@ async function avisoVisible(
     codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
   });
   expect(paso.estado).toBe(204);
-  const cola = await api<{ casos: { id: string }[] }>(equipo, "/api/equipo/talento/revisiones");
-  for (const caso of cola.datos.casos) {
-    const r = await api(equipo, `/api/equipo/talento/revisiones/${caso.id}/resolver`, "POST", {
+  const cola = await api<{ casos: { id: string; motivoDeEntrada: string; puesto: string }[] }>(
+    equipo,
+    "/api/equipo/talento/revisiones",
+  );
+  // El caso del primer aviso de este negocio, por su puesto: la cola puede traer
+  // casos de otros negocios que dejaron las pruebas de antes en la misma base.
+  const caso =
+    cola.datos.casos.find((c) => c.motivoDeEntrada === "primer_aviso" && c.puesto === puesto)?.id ??
+    "";
+  expect(caso).not.toBe("");
+  for (const c of cola.datos.casos) {
+    const r = await api(equipo, `/api/equipo/talento/revisiones/${c.id}/resolver`, "POST", {
       decision: "aprobar",
     });
     expect(r.estado).toBe(200);
   }
-  await equipo.context().close();
-  return id;
+  return { id, equipo, caso };
 }
 
 const PERFIL = {
@@ -201,60 +212,6 @@ async function postulaPorLasRutas(
   return r.datos.id;
 }
 
-/**
- * Lo que 04 pide revisar solo (EX-10, EX-17, EX-18), como en recorrido.e2e.ts:
- * un solo botón ámbar, lo que se toca de 48 de alto y nada con sombra en
- * reposo. Una casilla o una opción se toca en toda su fila, que mide 48.
- */
-async function revisarReglasVisuales(page: Page, donde: string) {
-  const faltas = await page.evaluate(() => {
-    const salida: string[] = [];
-    const nombre = (e: Element) =>
-      `${e.tagName.toLowerCase()} «${(e.textContent ?? "").trim().slice(0, 30)}»`;
-    const ambar = [...document.querySelectorAll("[class]")].filter((e) =>
-      e.classList.contains("bg-primary"),
-    );
-    if (ambar.length > 1) salida.push(`${ambar.length} botones ámbar`);
-    const tocables = document.querySelectorAll(
-      "button, a, input:not([type=checkbox]):not([type=radio]), select, label:has(input)",
-    );
-    for (const e of tocables) {
-      const caja = e.getBoundingClientRect();
-      if (caja.width <= 1 || caja.height <= 1) continue;
-      if (caja.height < 48) salida.push(`${nombre(e)} mide ${caja.height} de alto`);
-    }
-    for (const e of document.querySelectorAll("body *")) {
-      const sombra = getComputedStyle(e).boxShadow;
-      if (sombra !== "none" && !sombra.includes("inset"))
-        salida.push(`${nombre(e)} tiene sombra: ${sombra}`);
-    }
-    return salida;
-  });
-  expect(faltas, donde).toEqual([]);
-}
-
-/** axe sin faltas, en claro y en oscuro, y las reglas visuales. */
-async function revisar(page: Page, nombre: string) {
-  await revisarReglasVisuales(page, nombre);
-  for (const modo of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: modo });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-      .analyze();
-    expect(
-      violations.map(
-        (v) =>
-          `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary}`).join(", ")}`,
-      ),
-      `${nombre}, ${modo}`,
-    ).toEqual([]);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
-}
-
 /** Un día que todavía no pasó y queda dentro del plazo, como AAAA-MM-DD en la hora del local. */
 function enDias(dias: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(
@@ -262,12 +219,21 @@ function enDias(dias: number): string {
   );
 }
 
+/** Un día AAAA-MM-DD como lo escribe la pantalla (EX-19): el mediodía en UTC cae ese mismo día. */
+function escrito(dia: string): string {
+  return fechaCompleta(`${dia}T12:00:00Z`, "UTC", formatoDe("PE"));
+}
+
 test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y ve la dirección, el negocio ve su celular y conversan", async ({
   browser,
   page,
 }) => {
   test.setTimeout(180_000);
-  const aviso = await avisoVisible(
+  const {
+    id: aviso,
+    equipo,
+    caso,
+  } = await avisoVisible(
     browser,
     page,
     perfilDe(PERSONAS.duenaEntrevista),
@@ -293,10 +259,50 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     conversacionDelNegocio.getByText(texto("talento.conversacion.vacio_negocio")),
   ).toBeVisible();
 
-  // 2. Invita: sin elegir nada, marca lo que falta y lleva el foco al primero.
+  // 2. Invita. La primera es por llamada: viene elegida y primero, con la línea
+  // que dice por qué; sin la dirección revisada no se ofrece en el local, y se
+  // dice por qué (RF-TAL-14, decisión del 12-dic-2026).
   await invitar.click();
   const hoja = page.getByRole("heading", { name: texto("talento.entrevista_negocio.invitar") });
   await expect(hoja).toBeFocused();
+  const porLlamada = page.getByLabel(texto("talento.entrevista_negocio.modalidad.por_llamada"));
+  await expect(porLlamada).toBeChecked();
+  await expect(page.getByRole("radio")).toHaveCount(1);
+  await expect(page.getByLabel(texto("talento.entrevista_negocio.modalidad.en_local"))).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(texto("talento.entrevista_negocio.conocerse_primero"))).toBeVisible();
+  await expect(
+    page.getByText(texto("talento.entrevista_negocio.en_local_sin_verificar")),
+  ).toBeVisible();
+  await revisar(page, "invitar-primera-por-llamada");
+
+  // El equipo revisa la dirección del local desde el caso del primer aviso.
+  await equipo.goto(`/equipo/${caso}`);
+  const direccion = equipo.getByRole("region", { name: texto("talento.equipo.direccion.titulo") });
+  await expect(direccion.getByText("Calle de Prueba 123")).toBeVisible();
+  await expect(direccion.getByText(texto("talento.equipo.direccion.sin_revisar"))).toBeVisible();
+  await revisar(equipo, "equipo-direccion-sin-revisar");
+  await direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }).click();
+  await expect(
+    direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }),
+  ).toBeVisible();
+  await equipo.context().close();
+
+  // Con la dirección revisada, la primera ya se puede proponer en el local; por
+  // llamada sigue elegida y primero.
+  await page.reload();
+  await page.getByRole("button", { name: texto("talento.entrevista_negocio.invitar") }).click();
+  await expect(hoja).toBeFocused();
+  const opciones = page.getByRole("radio");
+  await expect(opciones).toHaveCount(2);
+  await expect(opciones.first()).toHaveAccessibleName(
+    texto("talento.entrevista_negocio.modalidad.por_llamada"),
+  );
+  await expect(porLlamada).toBeChecked();
+  await expect(
+    page.getByText(texto("talento.entrevista_negocio.en_local_sin_verificar")),
+  ).toHaveCount(0);
   await revisar(page, "invitar");
   await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
   await expect(page.getByText(texto("talento.entrevista_negocio.falta_fecha"))).toBeVisible();
@@ -325,6 +331,10 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     suEntrevista.getByText(texto("talento.entrevista.direccion_al_aceptar")),
   ).toBeVisible();
   await expect(suEntrevista.getByText("Calle de Prueba 123")).toHaveCount(0);
+  // EX-19: el día con su año en cuatro cifras y la hora del local, nunca «12 de diciembre».
+  await expect(suEntrevista).toContainText(
+    texto("talento.momento.otro", { fecha: escrito(enDias(2)), hora: "10:30" }),
+  );
   await expect(
     ella.getByRole("listitem").filter({ hasText: texto("talento.eventos.entrevista_propuesta") }),
   ).toBeVisible();
@@ -417,14 +427,20 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(registroDelNegocio.getByText(deElla)).toBeVisible();
   await expect(registroDelNegocio.getByRole("listitem")).toHaveCount(2);
   await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(deElla);
+  // EX-19: el pie de un mensaje de hoy dice «hoy» y la hora, con su frase entera.
+  const pieDeHoy = texto("talento.conversacion.pie_hoy", {
+    quien: texto("talento.conversacion.pie_persona"),
+    hora: "HORA",
+  })
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace("HORA", "\\d{2}:\\d{2}");
+  await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(new RegExp(pieDeHoy));
   await ella.context().close();
 
   // 9. La lista de quienes postulan dice la entrevista de la fila.
   await page.goto(`/avisos/${aviso}/postulaciones`);
   await expect(
-    page.getByText(texto("talento.postulantes.entrevista_aceptada", { fecha: "" }).trim(), {
-      exact: false,
-    }),
+    page.getByText(texto("talento.postulantes.entrevista_aceptada", { fecha: escrito(enDias(2)) })),
   ).toBeVisible();
   await revisar(page, "lista-con-entrevista");
 });

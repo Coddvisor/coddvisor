@@ -37,8 +37,9 @@ aquí, que son los principios 2, 8 y 9.)
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
    comprueba: RF-TAL-22, con su prueba todavía por escribir.
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
-   número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16.
-   El borrador que se guarda sin red todavía no se comprueba.
+   número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
+   y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
+   todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
    llega con el primer día, en R12.
 9. La valoración y los motivos los ven solo la persona y ese negocio. Se
@@ -98,7 +99,9 @@ ocurre entero o no ocurre, y el mismo número de operación no abre dos
 negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
 RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
 que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
-podía abrir varios negocios.)
+podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
+mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
+empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -187,10 +190,10 @@ y no había nada de fábrica.)
 En el Perú, la consulta lee el padrón de SUNAT, que se trae solo una vez al
 día. Si el padrón de un día no llega, se usa el último que llegó mientras
 no pase el plazo del país; pasado el plazo, la consulta cuenta como
-que no responde. Un RUC que empieza con 99, que ningún RUC del Perú usa,
-vale como activo y habido solo en una base marcada de prueba: así publican
-los dueños del ensayo con datos inventados. (Cambio del 8-dic-2026, R9:
-antes no había consulta real ni plazo.)
+que no responde. Ningún RUC publica sin pasar por el padrón. (Cambio del
+8-dic-2026, R9: antes no había consulta real ni plazo. Cambio del
+10-dic-2026, R9: salió la regla que daba por activo un RUC que empieza con
+99 en una base marcada de prueba, porque ya no hay base de prueba.)
 
 **De fábrica.** Con fecha, en la política de empleo: las horas entre una
 consulta del RUC y la siguiente (24). Con fecha, como dato del país que
@@ -222,9 +225,8 @@ consulta cuente como que no responde (3 en el Perú).
   publica, entonces la consulta cuenta como que no responde: no publica, la
   pantalla dice que no está disponible y la revisión de fondo no pausa nada.
   Con un padrón dentro del plazo, la consulta responde con ese padrón.
-- Dado un RUC que empieza con 99, cuando se publica en una base que no está
-  marcada de prueba, entonces se rechaza como cualquier RUC que no existe; en
-  una base marcada de prueba, publica.
+- Dado un RUC que no está en el padrón, empiece con lo que empiece, cuando
+  se publica, entonces se rechaza como un RUC que no existe.
 
 ## RF-TAL-05 Las publicaciones salen del plan
 
@@ -267,9 +269,15 @@ paso obligatorio. Cada lectura del equipo queda anotada, con quién, cuándo y
 por qué puerta. El equipo no ve postulaciones, salvo las de un aviso
 reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
+(Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
+un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
-administrador del repositorio, no un negocio.
+administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
+fundadora y un administrador del repositorio): ningún pedido de acceso entre
+sistemas la quita. Además entran quienes tienen un pedido aceptado por las dos
+partes (RF-NEG-12). (Cambio del 10-dic-2026: antes, la lista era la única forma
+de entrar al equipo.)
 
 **Casos que cubre su prueba:**
 
@@ -514,8 +522,29 @@ modalidad antes de aceptar. Si un negocio cancela 3 entrevistas aceptadas en
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisiones 1 y 2 de
 R4, pero la regla no lo decía.)
 
+La primera entrevista de una postulación se propone por llamada o
+videollamada, con una línea que dice que conviene conocerse así antes de ir.
+Es en el local solo si el negocio es persona jurídica (la última consulta de su
+RUC lo dice: persona jurídica, activo y habido) y el equipo de Coddvisor
+verificó la dirección de ese local, activo, tal como está hoy. La marca deja de
+valer si la dirección cambia o si una consulta del RUC posterior ya no dice
+persona jurídica activa y habida. Una persona natural, o un negocio sin una
+consulta válida del RUC, hace la primera solo por llamada: cerrado por defecto,
+lo que no es persona jurídica cuenta como persona natural. La base lo mira al
+proponer, otra vez al aceptar y al mostrar la entrevista: si la dirección dejó
+de estar verificada, la persona no recibe la dirección ni puede aceptarla.
+
+Lo que la base hace cumplir es solo eso: la primera entrevista nunca es en el
+local de una persona natural ni en una dirección sin revisar. Desde la segunda
+entrevista (ya hubo una realizada; una cancelada no cuenta), rigen las reglas
+de antes, también en el local de una persona natural. Qué RUC es de persona
+jurídica es un dato del paquete del país, cerrado por defecto: solo el prefijo
+que el catálogo marca así (hoy el 20) cuenta como persona jurídica. (Cambio del
+12-dic-2026, decidido por la fundadora.)
+
 **De fábrica.** Con fecha, en la política de empleo: las cancelaciones que
-llevan a la cola (3) y los días en que se cuentan (30).
+llevan a la cola (3) y los días en que se cuentan (30). En el paquete del Perú,
+la clase de cada prefijo del RUC, con su fuente.
 
 **Casos que cubre su prueba:**
 
@@ -527,6 +556,29 @@ llevan a la cola (3) y los días en que se cuentan (30).
   modalidad antes de aceptar; en el local, el lugar es el local del aviso.
 - Dado un negocio que canceló 2 entrevistas aceptadas en 30 días, cuando
   cancela la tercera, entonces entra en la cola del equipo.
+- Dado un negocio con RUC de persona natural, cuando propone la primera
+  entrevista en el local, entonces no se acepta; por llamada, sí.
+- Dado un negocio con RUC de persona jurídica, cuando propone la primera en el
+  local sin la dirección verificada, entonces no se acepta; con la dirección
+  verificada por el equipo, sí.
+- Dada una marca de otro local o de otro negocio, revocada, de un local
+  inactivo, de una dirección que después cambió o anterior a una consulta del
+  RUC que ya no dice persona jurídica activa y habida, entonces no sirve.
+- Dado un RUC que no pasa su dígito verificador, de baja o no habido, entonces
+  cuenta como persona natural.
+- Dada una primera entrevista en el local ya propuesta, cuando la dirección
+  cambia antes de que la persona acepte, entonces la persona no ve la
+  dirección ni puede aceptar, y el negocio lo ve.
+- Dado una postulación con una entrevista realizada, cuando el negocio propone
+  la siguiente en el local, entonces se acepta como antes; una cancelada no
+  cuenta como realizada.
+- Dado un negocio que mira la postulación, entonces ve si la que propondría es
+  la primera y si puede ser en el local, sin la dirección.
+- Dado una persona del equipo sin el segundo paso, o un negocio que es persona
+  natural, cuando intenta verificar la dirección, entonces no se acepta;
+  repetir lo mismo no anota otra vez.
+- Dada una dirección que cambió entre que el equipo leyó el caso y la
+  verificó, entonces no se verifica (RF-TAL-25).
 
 ## RF-TAL-15 El cupo de la persona y los 10 días
 
@@ -901,3 +953,188 @@ cambia un administrador del repositorio.
 - Dado una persona que se retira en el mismo instante en que el negocio
   cierra, entonces su postulación queda en una sola de las dos, la que llegó
   primero.
+
+## RF-TAL-24 El equipo ve las cifras de Talento, nunca a una persona
+
+Ola: 5
+
+**La regla.** El equipo de Coddvisor ve en su panel cuánta gente visita
+Talento y cómo se usa, por día, semana o mes: las visitas, las postulaciones,
+cuántas recibieron respuesta dentro de los 10 días de RF-TAL-15, los negocios
+verificados, los avisos abiertos y pausados, lo más visto, de dónde llegan y
+desde qué equipo. Todo son cifras sumadas: ninguna nombra a una persona ni a
+un negocio, ni deja llegar a ellos. Lo más visto se cuenta por tipo de
+página, nunca por cada aviso. Las visitas las cuenta el mismo Talento, en su
+propia base, por hora y por tipo de página: sin cookies, sin la dirección de
+quien visita y sin un servicio de afuera. Cuenta solo la web real, no el
+prototipo. No se cuentan los robots, las recargas ni las páginas del panel.
+El día es el del país donde opera Talento. Contar una visita nunca frena ni
+rompe la página que se visita: una visita que no se pudo anotar se pierde. (Decidido por la fundadora el
+10-dic-2026: `propuestas/talento.md`, «Lo que se decidió el 10 de diciembre
+de 2026: el panel del equipo (R13)».)
+
+**De fábrica.** Qué cuenta como robot es una lista que cambia un
+administrador del repositorio. La zona horaria del día es la del país, un
+dato.
+
+**Casos que cubre su prueba:**
+
+- Dado tres visitas a la lista de avisos en un día, cuando el equipo abre sus
+  cifras, entonces ve tres en ese día y en esa página, y ningún dato de quien
+  visitó.
+- Dado una visita de un robot, una recarga o una página del panel, entonces
+  no se cuenta.
+- Dado visitas a dos avisos de dos negocios, cuando el equipo mira lo más
+  visto, entonces ve «Un aviso» con dos visitas y el nombre de ningún
+  negocio.
+- Dado un día sin visitas en la semana que se mira, entonces ese día muestra
+  cero.
+- Dado que contar la visita falla, entonces la página se ve igual.
+- Dado una persona del equipo con el rol de solo cifras, cuando pide la cola
+  o la lista de negocios, entonces no la recibe.
+- Dado una cuenta que no es del equipo, o una del equipo sin el segundo paso
+  de esta sesión, cuando pide las cifras, entonces no las recibe.
+
+## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
+
+Ola: 5
+
+**La regla.** Cada persona del equipo de Coddvisor tiene un rol, y su rol
+dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
+negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
+panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
+con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
+qué rol lo cambia un administrador del repositorio, por un flujo revisado,
+nunca a mano en la base. Desde el panel solo se puede sumar a quien ya es del
+equipo de Coddvisor en otro sistema, por un pedido que aceptan las dos partes
+con el segundo paso (RF-NEG-12), y solo con los roles de solo cifras o de
+revisar: el rol de administrar y el piso fijo solo cambian por el flujo
+revisado. (Cambio del 11-dic-2026, a aprobar por la fundadora: antes, nunca
+desde el panel.) Aparte de esas tres, el panel tiene una parte de accesos: dar
+acceso al sistema a un negocio nuevo, con su lista de invitaciones y sus cifras
+(RF-NEG-01). De fábrica la tiene solo el rol de administrar; dársela a otro rol
+es un dato con fecha, y nunca a un rol que se suma desde el panel. (Cambio del
+12-dic-2026, a aprobar por la fundadora: antes, el panel no daba acceso al
+sistema.) El panel lo muestra: cada
+persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
+persona (abrir un caso, la lista de negocios) y cada decisión quedan
+anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
+anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién, y
+tampoco dice quién resolvió el caso.
+(Decidido por la fundadora el 10-dic-2026.)
+
+**De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
+cambia un administrador del repositorio. Los 2 años del nombre en lo
+anotado también son un dato.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona del equipo con el rol de solo cifras, cuando abre el
+  panel, entonces su menú y sus pedidos solo llegan a las cifras.
+- Dado una persona del equipo que revisa, cuando pide quién ve el panel,
+  entonces no lo recibe; un administrador del equipo, sí.
+- Dado una persona del equipo que aprueba un caso de la cola, entonces queda
+  anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
+  quitar esa anotación.
+- Dado una persona del equipo que mira las cifras, entonces no queda nada
+  anotado.
+- Dado una anotación de hace más de 2 años, cuando quien administra mira lo
+  anotado, entonces dice qué se decidió y cuándo, pero no quién.
+- Dado un intento de agregar al equipo, desde el panel, a alguien que no es
+  del equipo de Coddvisor en otro sistema, entonces no existe la forma de
+  hacerlo.
+- Dado un pedido aceptado por las dos partes, cuando se elige el rol de
+  administrar, entonces no se acepta: solo se da por el flujo revisado.
+
+## RF-TAL-27 Cada página baja poco JavaScript
+
+Ola: 5
+
+**La regla.** Talento se abre en el celular de quien busca trabajo, que suele
+ser uno de gama baja con una red lenta (EX-20). Ninguna página que se abre sin
+cuenta baja más JavaScript que el techo, contado sin comprimir y sin caché,
+como en la primera visita: el teléfono lee todos los bytes aunque la red
+lleve menos. Si una página pasa el techo, la prueba dice cuánto pesa y de qué
+archivo. El techo solo baja: hoy es el peso de `main` el 10-dic-2026 más 60
+KiB para las piezas de R12 (902 KiB), y bajar a los 300 KiB de EX-20 es la
+ronda que saca Zod de la web, antes de abrir. Es lo que comprueba el
+principio 7, «Rápido». (Escrito el 12-dic-2026, a aprobar por la fundadora:
+la prueba del peso de R12 no nombraba ningún requerimiento de Talento. Se escribió
+como RF-TAL-26 y pasó a RF-TAL-27 el mismo día: RF-TAL-26 fue la Ficha RUC,
+descartada el 11-dic-2026, y no se vuelve a usar.)
+
+**De fábrica.** El techo, con la fecha de su medición, escrito junto a su
+prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
+
+**Casos que cubre su prueba:**
+
+- Dado cada página que se abre sin cuenta, cuando se abre sin caché,
+  entonces el JavaScript que baja, sin comprimir, no pasa el techo.
+- Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
+  cuando se mide la página, entonces pasa el techo y la prueba falla.
+
+## RF-TAL-28 Entrar en la app del teléfono
+
+Ola: 7
+
+**La regla.** Talento tiene su propia app para el teléfono, aparte de la del
+ERP, que se baja de la tienda de Android (10 o superior) y de la de
+iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web. De
+RF-TAL-01 valen las reglas de la cuenta: a la persona se la reconoce por el
+identificador que le da Google, nunca por su correo; la cuenta nace solo con
+un alta permitida vigente y el correo verificado; entrar nunca crea un
+negocio; no se guardan los tokens de Google, y la sesión se guarda resumida.
+La cookie y el origen de RF-TAL-01 son de la web; en la app los reemplaza
+esto: la sesión de la app se guarda en el lugar protegido del teléfono, donde
+otra app no la lee, y cada pedido la lleva. Es solo de Talento: no abre el
+ERP, y una sesión de la web no abre la app ni al revés. La persona escribe
+su contraseña de Google solo en la pantalla de Google del teléfono, nunca en
+una pantalla de la app. Salir cierra la sesión en el servidor y la borra del
+teléfono. Cada teléfono tiene su propia sesión: salir en uno no saca del
+otro. Olvidarme (RF-TAL-16), pedido desde la web o desde la app, cierra todas
+las sesiones de la app. Sin red, la app lo dice y deja reintentar. Una app
+más vieja que la versión mínima que el servidor acepta no muestra errores: pide
+actualizarla, con un botón a su tienda. La app usa los cimientos
+de la app del ERP («La app arranca» y «Tema y componentes de la app»), que
+son habilitadores de la ola 1 (HAB-07). (Escrito el 15-dic-2026 con R16, a
+aprobar por la fundadora: `propuestas/talento.md`, «Lo que se propone el 15 de
+diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
+
+**De fábrica.** Datos de Coddvisor, iguales para toda persona:
+
+- la sesión de la app dura 90 días y se renueva con el uso;
+- la versión mínima de la app que el servidor acepta, que sube cuando un
+  cambio deja de servirle a una app más vieja.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin cuenta, cuando entra con Google en la app, entonces
+  nace solo su cuenta, la misma que vería en la web, y no nace ningún negocio.
+- Dado una cuenta que nació en la web, cuando la persona entra en la app con
+  el mismo Google, entonces es la misma cuenta.
+- Dado una cuenta que ya existe, cuando llega a la app el mismo correo con
+  otro identificador de Google, entonces no se une a ella.
+- Dado que no hay un alta permitida vigente a la fecha, o que el correo no
+  viene verificado, cuando la persona entra en la app, entonces no nace la
+  cuenta y la pantalla lo dice en palabras del dueño.
+- Dado una prueba de Google ya usada, vencida o hecha para otra app, cuando
+  llega al servidor, entonces no abre la sesión.
+- Dado una sesión de la app, cuando se presenta al ERP o a la web,
+  entonces no los abre; y una sesión de la web no abre la app.
+- Dado una entrada que terminó bien, entonces la sesión queda solo en el lugar
+  protegido del teléfono, y no en un archivo que otra app pueda leer.
+- Dado una persona que entró en dos teléfonos, cuando sale en uno, entonces
+  sigue dentro en el otro.
+- Dado una persona con la app abierta, cuando pide Olvidarme desde la web,
+  entonces su sesión de la app ya no abre nada y la app vuelve a la entrada.
+- Dado una sesión que no se usó en 90 días, cuando la app la presenta,
+  entonces no abre nada; y una que se usó ayer sigue abriendo.
+- Dado una app más vieja que la versión mínima, cuando pide algo al
+  servidor, entonces la pantalla pide actualizarla, con un botón a su tienda, y
+  lo que la persona escribió no se pierde.
+- Dado una persona que tocó Salir, cuando se vuelve a usar esa sesión,
+  entonces el servidor responde 401 y el teléfono ya no la guarda.
+- Dado que Google no responde o no hay red, cuando la persona intenta entrar,
+  entonces la pantalla se lo dice en palabras del dueño y le deja reintentar.
+- Dado una entrada que terminó bien, entonces la base no guarda ningún token
+  de Google y la sesión está guardada resumida.

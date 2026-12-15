@@ -157,7 +157,7 @@ describe("HAB-05 (BD-01, BD-04, BD-05): el verificador mira el resultado, no el 
       await db.exec(`
         create schema prueba authorization coddvisor_app;
         comment on schema prueba is 'x';
-        create function nucleo.ajena() returns int language sql set search_path = '' as 'select 1';
+        create function nucleo.ajena() returns int language sql set search_path = pg_catalog, pg_temp as 'select 1';
         comment on function nucleo.ajena() is 'x';
         revoke execute on function nucleo.ajena() from public;
         alter function nucleo.ajena() owner to coddvisor_libros;
@@ -284,7 +284,7 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
     });
   });
 
-  it("una columna [personal] con estadísticas y una función security definer sin search_path vacío", async () => {
+  it("una columna [personal] con estadísticas y una función security definer con otro search_path", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
         create schema prueba;
@@ -294,7 +294,7 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
       `);
       const f = await faltas();
       assert.include(f, "prueba.persona.correo: es [personal] y guarda estadísticas");
-      assert.include(f, "prueba.f: es security definer y su search_path no está vacío");
+      assert.include(f, "prueba.f: no fija search_path = pg_catalog, pg_temp");
     });
   });
 
@@ -302,8 +302,8 @@ describe("HAB-05 (BD-03, BD-04, BD-14, BD-17): lo demás que el verificador revi
     await enTransaccion(db, async () => {
       await db.exec(`
         create schema prueba;
-        create function prueba.doble(a int) returns int language sql set search_path = '' as 'select a';
-        create function prueba.doble(a int, b int) returns int language sql set search_path = '' as 'select a + b';
+        create function prueba.doble(a int) returns int language sql set search_path = pg_catalog, pg_temp as 'select a';
+        create function prueba.doble(a int, b int) returns int language sql set search_path = pg_catalog, pg_temp as 'select a + b';
       `);
       assert.include(
         await faltas(),
@@ -327,16 +327,16 @@ describe("BD-14: el verificador revisa los roles de puertas", () => {
   it("BD-14: una puerta cuyo dueño no es el rol de puertas de su esquema se señala, también si es el de otra área", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
-        create function empleo.sin_dueno() returns int language sql security definer set search_path = '' as 'select 1';
+        create function empleo.sin_dueno() returns int language sql security definer set search_path = pg_catalog, pg_temp as 'select 1';
         comment on function empleo.sin_dueno() is 'x';
         revoke execute on function empleo.sin_dueno() from public;
-        create function empleo.de_otra_area() returns int language sql security definer set search_path = '' as 'select 1';
+        create function empleo.de_otra_area() returns int language sql security definer set search_path = pg_catalog, pg_temp as 'select 1';
         comment on function empleo.de_otra_area() is 'x';
         revoke execute on function empleo.de_otra_area() from public;
         alter function empleo.de_otra_area() owner to coddvisor_puertas_identidad;
-        create function configuracion.sin_area() returns int language sql security definer set search_path = '' as 'select 1';
-        comment on function configuracion.sin_area() is 'x';
-        revoke execute on function configuracion.sin_area() from public;
+        create function control.sin_area() returns int language sql security definer set search_path = pg_catalog, pg_temp as 'select 1';
+        comment on function control.sin_area() is 'x';
+        revoke execute on function control.sin_area() from public;
       `);
       const f = await faltas();
       assert.include(
@@ -347,7 +347,7 @@ describe("BD-14: el verificador revisa los roles de puertas", () => {
         f,
         "empleo.de_otra_area: es una puerta y su dueño, coddvisor_puertas_identidad, no es coddvisor_puertas_empleo",
       );
-      assert.include(f, "configuracion.sin_area: es una puerta en un esquema sin rol de puertas");
+      assert.include(f, "control.sin_area: es una puerta en un esquema sin rol de puertas");
     });
   });
 
@@ -443,7 +443,7 @@ describe("BD-14: el verificador revisa la puerta del negocio (R11 de Talento)", 
     await enTransaccion(db, async () => {
       await db.exec(`
         create function empleo.cuarta_sin_negocio() returns void language plpgsql security definer
-        set search_path = '' as $$
+        set search_path = pg_catalog, pg_temp as $$
         begin
           perform nucleo.abrir_puerta_sin_negocio('empleo.cuarta_sin_negocio');
           perform nucleo.cerrar_puerta();

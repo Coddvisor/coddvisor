@@ -32,12 +32,11 @@ afterAll(async () => {
 
 const intentarProponer = (c: Caso, fecha = enDias(1), hora = "10:00") =>
   enNegocio(db, c.g, () =>
-    codigoDeError(db, "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, 'en_local')", [
-      crypto.randomUUID(),
-      c.id,
-      fecha,
-      hora,
-    ]),
+    codigoDeError(
+      db,
+      "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, 'por_llamada')",
+      [crypto.randomUUID(), c.id, fecha, hora],
+    ),
   );
 
 const seguimiento = (c: Caso) =>

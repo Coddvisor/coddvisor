@@ -1,15 +1,20 @@
 // El repartidor (donde-corre-el-sistema.md, decisiones 1 y 7): las páginas salen
-// de los archivos fijos con sus encabezados de seguridad, todo /api llega a la
-// función con la región, el secreto y la IP de la persona, el freno por IP corta
-// antes de reenviar, y sin su configuración completa no reenvía nada. Atiende el
-// panel solo en su dirección (CODDVISOR_PANEL_DIRECCION): todo esto es lo de
-// app.coddvisor.com, que sigue igual con la comunidad.
+// de los archivos fijos con sus encabezados de seguridad, lo que se reenvía llega
+// a la función con la región, el secreto y la IP de la persona, el freno por IP
+// corta antes de reenviar, y sin su configuración completa no reenvía nada.
+// Atiende el panel solo en su dirección (CODDVISOR_PANEL_DIRECCION).
+//
+// Desde el 11-dic-2026, /api del panel ya no llega a la función: se retiró con
+// la entrada vieja (arquitectura/propuestas/retirar-la-entrada-vieja.md). Lo
+// que se reenvía es lo de la comunidad, así que las pruebas del reenvío y del
+// freno piden por su dirección; las demás de la comunidad están en
+// comunidad.test.ts.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
 import Worker, {
-  claveDelFreno, ENCABEZADOS, ERRORES, esDeEntrar, FRENOS, LIMITES_DEL_REPARTIDOR, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
+  API_RETIRADA, claveDelFreno, PAGINAS_RETIRADAS, ENCABEZADOS, ERRORES, FRENOS, LIMITES_DEL_REPARTIDOR, PORTADA_DEL_PANEL, PREFIJO_DE_LA_COMUNIDAD, repartir, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES,
   type EntornoDelRepartidor, type Freno,
 } from "../publico.ts";
 
@@ -17,6 +22,12 @@ const FUNCION = "https://abcdefghijklmnopqrst.supabase.co/functions/v1/servicio"
 const SECRETO = "s".repeat(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto);
 const PANEL = "app.coddvisor.test";
 const APP = `https://${PANEL}`;
+/** La comunidad: lo único que el Worker reenvía a la función desde que se retiró /api del panel. */
+const COMUNIDAD = "comunidad.coddvisor.test";
+const CO = `https://${COMUNIDAD}`;
+const CON_LA_COMUNIDAD = { [VARIABLES.comunidad]: COMUNIDAD };
+/** Una navegación del navegador: pide una página. */
+const NAVEGACION = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 /** Los únicos periodos que acepta el enlace de límite de velocidad de Workers, en segundos. */
 const PERIODOS_DE_CLOUDFLARE: readonly number[] = [10, 60];
 
@@ -41,12 +52,11 @@ interface Montaje {
   readonly paginas: Request[];
   readonly anotado: string[];
   readonly frenoDeLaApi: FrenoDePrueba;
-  readonly frenoDeEntrar: FrenoDePrueba;
   readonly pedir: (pedido: Request) => Promise<Response>;
   readonly opciones: { anotar: (m: string) => void; pedirALaFuncion: (p: Request) => Promise<Response> };
 }
 
-function montar({ respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno(), frenoDeEntrar = freno() } = {}): Montaje {
+function montar({ respuesta = (): Response => Response.json({ ok: true }), cambios = {} as Record<string, unknown>, frenoDeLaApi = freno() } = {}): Montaje {
   const pedidos: Request[] = [];
   const paginas: Request[] = [];
   const anotado: string[] = [];
@@ -58,12 +68,12 @@ function montar({ respuesta = (): Response => Response.json({ ok: true }), cambi
       },
     },
     [VARIABLES.frenoDeLaApi]: frenoDeLaApi,
-    [VARIABLES.frenoDeEntrar]: frenoDeEntrar,
     [VARIABLES.frenoDeBuscar]: freno(),
     [VARIABLES.funcion]: FUNCION,
     [VARIABLES.region]: "sa-east-1",
     [VARIABLES.secreto]: SECRETO,
     [VARIABLES.panel]: PANEL,
+    ...CON_LA_COMUNIDAD,
     ...cambios,
   };
   const opciones = {
@@ -73,36 +83,38 @@ function montar({ respuesta = (): Response => Response.json({ ok: true }), cambi
       return Promise.resolve(respuesta());
     },
   };
-  return { env, pedidos, paginas, anotado, frenoDeLaApi, frenoDeEntrar, opciones, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
+  return { env, pedidos, paginas, anotado, frenoDeLaApi, opciones, pedir: (p) => repartir(p, env as EntornoDelRepartidor, opciones) };
 }
 
-describe("el repartidor reenvía /api a la función", () => {
+describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, solo lo de la comunidad)", () => {
+  const enLaFuncion = (camino: string): string => `${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}${camino}`;
+
   it("con la región, el secreto y la IP de la persona, y el resto del pedido tal cual", async () => {
     const m = montar();
-    const r = await m.pedir(new Request(`${APP}/api/entrar/correo?desde=inicio`, {
+    const r = await m.pedir(new Request(`${CO}/hilo/abc`, {
       method: "POST",
-      headers: { "cf-connecting-ip": "203.0.113.7", "content-type": "application/json", origin: APP, cookie: "__Host-sesion=abc" },
-      body: JSON.stringify({ correo: "duena@ejemplo.test" }),
+      headers: { "cf-connecting-ip": "203.0.113.7", "content-type": "application/json", origin: CO, cookie: "__Host-coddvisor-comunidad=abc" },
+      body: JSON.stringify({ texto: "Me sirvió" }),
     }));
     assert.equal(r.status, 200);
     assert.equal(m.pedidos.length, 1);
     const p = m.pedidos[0];
     assert.ok(p);
-    assert.equal(p.url, `${FUNCION}/api/entrar/correo?desde=inicio`);
+    assert.equal(p.url, enLaFuncion("/hilo/abc"));
     assert.equal(p.method, "POST");
     assert.equal(p.redirect, "manual");
     assert.equal(p.headers.get(ENCABEZADOS.region), "sa-east-1");
     assert.equal(p.headers.get(ENCABEZADOS.secreto), SECRETO);
     assert.equal(p.headers.get(ENCABEZADOS.ip), "203.0.113.7");
-    assert.equal(p.headers.get("origin"), APP);
-    assert.equal(p.headers.get("cookie"), "__Host-sesion=abc");
-    assert.deepEqual(await p.json(), { correo: "duena@ejemplo.test" });
+    assert.equal(p.headers.get("origin"), CO);
+    assert.equal(p.headers.get("cookie"), "__Host-coddvisor-comunidad=abc");
+    assert.deepEqual(await p.json(), { texto: "Me sirvió" });
   });
 
-  it("todo pedido a /api lleva la región, sea cual sea su camino o su método", async () => {
+  it("todo pedido que se reenvía lleva la región, sea cual sea su camino o su método", async () => {
     const m = montar();
-    for (const [metodo, camino] of [["GET", "/api/negocios"], ["POST", "/api/abrir"], ["GET", "/api/entrar/google/vuelta?code=x"], ["HEAD", "/api/salir"], ["PUT", "/api/lo-que-venga"]] as const) {
-      await m.pedir(new Request(`${APP}${camino}`, { method: metodo, ...(metodo === "POST" || metodo === "PUT" ? { body: "{}" } : {}) }));
+    for (const [metodo, camino] of [["GET", "/espacios"], ["POST", "/hilo/abc"], ["GET", "/buscar?q=caja"], ["HEAD", "/espacios"], ["PUT", "/lo-que-venga"]] as const) {
+      await m.pedir(new Request(`${CO}${camino}`, { method: metodo, ...(metodo === "POST" || metodo === "PUT" ? { body: "{}" } : {}) }));
     }
     assert.equal(m.pedidos.length, 5);
     for (const p of m.pedidos) assert.equal(p.headers.get(ENCABEZADOS.region), "sa-east-1", p.url);
@@ -110,7 +122,7 @@ describe("el repartidor reenvía /api a la función", () => {
 
   it("lo que la persona manda en los encabezados del contrato se descarta y lo pone el repartidor", async () => {
     const m = montar();
-    await m.pedir(new Request(`${APP}/api/negocios`, {
+    await m.pedir(new Request(`${CO}/espacios`, {
       headers: { [ENCABEZADOS.secreto]: "inventado", [ENCABEZADOS.ip]: "198.51.100.1", [ENCABEZADOS.region]: "us-east-1", "cf-connecting-ip": "203.0.113.9" },
     }));
     const p = m.pedidos[0];
@@ -120,45 +132,24 @@ describe("el repartidor reenvía /api a la función", () => {
     assert.equal(p.headers.get(ENCABEZADOS.region), "sa-east-1");
   });
 
-  it("la respuesta vuelve igual: estado, redirección y todas las cookies", async () => {
+  it("la respuesta vuelve con su estado, su redirección y todas sus cookies", async () => {
     const m = montar({
       respuesta: () => {
-        const h = new Headers({ location: "https://accounts.example.test/o/oauth2" });
-        h.append("set-cookie", "__Host-vuelta=1; Path=/; Secure; HttpOnly");
-        h.append("set-cookie", "__Host-verificador=2; Path=/; Secure; HttpOnly");
+        const h = new Headers({ location: "/hilo/abc" });
+        h.append("set-cookie", "__Host-coddvisor-uno=1; Path=/; Secure; HttpOnly");
+        h.append("set-cookie", "__Host-coddvisor-dos=2; Path=/; Secure; HttpOnly");
         return new Response(null, { status: 303, headers: h });
       },
     });
-    const r = await m.pedir(new Request(`${APP}/api/entrar/google`));
+    const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: "{}" }));
     assert.equal(r.status, 303);
-    assert.equal(r.headers.get("location"), "https://accounts.example.test/o/oauth2");
-    assert.deepEqual(r.headers.getSetCookie(), ["__Host-vuelta=1; Path=/; Secure; HttpOnly", "__Host-verificador=2; Path=/; Secure; HttpOnly"]);
-  });
-
-  it("en el panel también se quita la cookie que el navegador rechazaría por su Domain, y las del panel pasan", async () => {
-    const m = montar({
-      respuesta: () => {
-        const h = new Headers({ "content-type": "application/json" });
-        h.append("set-cookie", "__cf_bm=x; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co");
-        h.append("set-cookie", "__Host-coddvisor-sesion=1; Path=/; Secure; HttpOnly");
-        return new Response("{}", { headers: h });
-      },
-    });
-    const r = await m.pedir(new Request(`${APP}/api/negocios`));
-    assert.deepEqual(r.headers.getSetCookie(), ["__Host-coddvisor-sesion=1; Path=/; Secure; HttpOnly"]);
-  });
-
-  it("si la función no responde, dice «interno» y no cuenta nada más", async () => {
-    const m = montar();
-    const r = await repartir(new Request(`${APP}/api/negocios`), m.env as EntornoDelRepartidor, { anotar: m.opciones.anotar, pedirALaFuncion: () => Promise.reject(new TypeError("red caída")) });
-    assert.equal(r.status, 502);
-    assert.deepEqual(await r.json(), { error: ERRORES.interno });
-    assert.deepEqual(m.anotado, ["La función no respondió: TypeError"]);
+    assert.equal(r.headers.get("location"), "/hilo/abc");
+    assert.deepEqual(r.headers.getSetCookie(), ["__Host-coddvisor-uno=1; Path=/; Secure; HttpOnly", "__Host-coddvisor-dos=2; Path=/; Secure; HttpOnly"]);
   });
 
   it("un cuerpo más largo que el tope no se reenvía", async () => {
     const m = montar();
-    const r = await m.pedir(new Request(`${APP}/api/abrir`, { method: "POST", body: new Uint8Array(LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido + 1) }));
+    const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: new Uint8Array(LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido + 1) }));
     assert.equal(r.status, 413);
     assert.equal(m.pedidos.length, 0);
   });
@@ -179,7 +170,7 @@ describe("el repartidor reenvía /api a la función", () => {
         },
       }, { highWaterMark: 0 });
       const m = montar();
-      const r = await m.pedir(new Request(`${APP}/api/negocios`, { method: "POST", body: cuerpo, headers: encabezados, duplex: "half" } as RequestInit));
+      const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: cuerpo, headers: encabezados, duplex: "half" } as RequestInit));
       assert.equal(r.status, 413);
       assert.equal(m.pedidos.length, 0);
       assert.ok(entregados * trozo <= LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido + 4 * trozo, `leyó ${String(entregados)} trozos`);
@@ -196,32 +187,95 @@ describe("el repartidor reenvía /api a la función", () => {
         else control.enqueue(new TextEncoder().encode(p));
       },
     });
-    const r = await m.pedir(new Request(`${APP}/api/negocios`, { method: "POST", body: cuerpo, duplex: "half" } as RequestInit));
+    const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: cuerpo, duplex: "half" } as RequestInit));
     assert.equal(r.status, 200);
     assert.deepEqual(await m.pedidos[0]?.json(), { a: 1 });
   });
 
   it("un POST sin cuerpo se reenvía con el cuerpo vacío", async () => {
     const m = montar();
-    const r = await m.pedir(new Request(`${APP}/api/salir`, { method: "POST" }));
+    const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST" }));
     assert.equal(r.status, 200);
     assert.equal(await m.pedidos[0]?.text(), "");
   });
 });
 
-describe("solo con cifrado", () => {
-  it("un pedido a /api por http no se reenvía ni pasa por el freno: 403 «origen»", async () => {
+describe("/api del panel, retirada con la entrada vieja", () => {
+  const CAMINOS = ["/api/entrar/correo", "/api/abrir/permiso", "/api/abrir/cuenta", "/api/abrir", "/api/negocios", "/api/salir", "/api/lo-que-venga"];
+
+  it("responde 410 «no_disponible» en JSON a todo camino y método, sin la función ni el freno", async () => {
     const m = montar();
-    const r = await m.pedir(new Request("http://app.coddvisor.test/api/entrar/correo", { method: "POST", body: "{\"contrasena\":\"x\"}", headers: { "cf-connecting-ip": "203.0.113.7" } }));
-    assert.equal(r.status, 403);
-    assert.deepEqual(await r.json(), { error: ERRORES.sinCifrar });
+    for (const camino of CAMINOS) {
+      for (const metodo of ["GET", "POST", "PUT", "DELETE"]) {
+        const r = await m.pedir(new Request(`${APP}${camino}`, { method: metodo, headers: { "cf-connecting-ip": "203.0.113.7", accept: "application/json" }, ...(metodo === "GET" ? {} : { body: "{}" }) }));
+        assert.equal(r.status, API_RETIRADA.estado, `${metodo} ${camino}`);
+        assert.equal(r.status, 410);
+        assert.deepEqual(await r.json(), { error: ERRORES.noDisponible });
+        assert.equal(r.headers.get("cache-control"), "no-store");
+        for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) assert.equal(r.headers.get(nombre), valor);
+      }
+    }
+    assert.equal(ERRORES.noDisponible, "no_disponible");
+    assert.equal(m.pedidos.length + m.paginas.length, 0);
+    assert.deepEqual(m.frenoDeLaApi.claves, []);
+    assert.deepEqual(m.anotado, []);
+  });
+
+  it("una navegación, como la vuelta de Google, va a la página de espera: una persona no ve un JSON", async () => {
+    const m = montar();
+    for (const camino of ["/api/entrar/google/vuelta?code=x&state=y", "/api/abrir/cuenta/vuelta?code=x", "/api/negocios"]) {
+      for (const metodo of ["GET", "HEAD"]) {
+        const r = await m.pedir(new Request(`${APP}${camino}`, { method: metodo, headers: { accept: NAVEGACION } }));
+        assert.equal(r.status, 303, `${metodo} ${camino}`);
+        assert.equal(r.headers.get("location"), PORTADA_DEL_PANEL);
+        assert.equal(r.headers.get("cache-control"), "no-store");
+      }
+    }
+    // Lo que pide un programa (fetch, sin pedir una página) y lo que cambia algo reciben el 410.
+    const programa = await m.pedir(new Request(`${APP}/api/negocios`, { headers: { accept: "*/*" } }));
+    const formulario = await m.pedir(new Request(`${APP}/api/entrar/correo`, { method: "POST", headers: { accept: NAVEGACION }, body: "{}" }));
+    assert.equal(programa.status, 410);
+    assert.equal(formulario.status, 410);
+    assert.equal(m.pedidos.length, 0);
+  });
+
+  it("no lee el cuerpo de lo que llega", async () => {
+    let leidos = 0;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(control) {
+        leidos += 1;
+        control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+    const m = montar();
+    const r = await m.pedir(new Request(`${APP}/api/abrir/permiso`, { method: "POST", body: cuerpo, duplex: "half" } as RequestInit));
+    assert.equal(r.status, 410);
+    assert.equal(leidos, 0);
+  });
+
+  it("sin cifrar tampoco llega: el mismo 410, sin la función ni el freno", async () => {
+    const m = montar();
+    const r = await m.pedir(new Request(`http://${PANEL}/api/entrar/correo`, { method: "POST", body: "{\"contrasena\":\"x\"}", headers: { "cf-connecting-ip": "203.0.113.7" } }));
+    assert.equal(r.status, 410);
+    assert.deepEqual(await r.json(), { error: ERRORES.noDisponible });
     assert.equal(m.pedidos.length, 0);
     assert.deepEqual(m.frenoDeLaApi.claves, []);
   });
 
+  it("la comunidad, en el mismo Worker, sigue llegando a la función", async () => {
+    const m = montar();
+    const panel = await m.pedir(new Request(`${APP}/api/negocios`));
+    const comunidad = await m.pedir(new Request(`${CO}/espacios`));
+    assert.equal(panel.status, 410);
+    assert.equal(comunidad.status, 200);
+    assert.deepEqual(m.pedidos.map((p) => p.url), [`${FUNCION}${PREFIJO_DE_LA_COMUNIDAD}/espacios`]);
+  });
+});
+
+describe("solo con cifrado", () => {
   it("las páginas y las respuestas de /api piden al navegador quedarse en https, sin tocar otros subdominios", async () => {
     const m = montar();
-    const pagina = await m.pedir(new Request(`${APP}/entrar/`));
+    const pagina = await m.pedir(new Request(`${APP}/pronto/`));
     const api = await m.pedir(new Request(`${APP}/api/negocios`));
     for (const r of [pagina, api]) {
       for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) assert.equal(r.headers.get(nombre), valor);
@@ -233,7 +287,7 @@ describe("solo con cifrado", () => {
 describe("las páginas", () => {
   it("si una página llega al Worker, sale de los archivos fijos con los encabezados de seguridad", async () => {
     const m = montar();
-    const r = await m.pedir(new Request(`${APP}/entrar/`));
+    const r = await m.pedir(new Request(`${APP}/pronto/`));
     assert.equal(m.paginas.length, 1);
     assert.equal(m.pedidos.length, 0);
     for (const [nombre, valor] of Object.entries(SEGURIDAD_DE_LAS_PAGINAS)) assert.equal(r.headers.get(nombre), valor);
@@ -247,21 +301,35 @@ describe("las páginas", () => {
     assert.equal(m.paginas.length, 2);
   });
 
-  it("la raíz lleva a entrar, también sin cifrar (Always Use HTTPS la lleva antes a https)", async () => {
+  it("la raíz lleva a la página de espera, también sin cifrar (Always Use HTTPS la lleva antes a https)", async () => {
     const m = montar();
     for (const base of [APP, `http://${PANEL}`]) {
       const r = await m.pedir(new Request(`${base}/`));
       assert.equal(r.status, 303);
-      assert.equal(r.headers.get("location"), "/entrar/");
+      assert.equal(r.headers.get("location"), "/pronto/");
+      assert.equal(r.headers.get("location"), PORTADA_DEL_PANEL);
     }
     assert.equal(m.pedidos.length + m.paginas.length, 0);
   });
 
-  it("los encabezados de seguridad son los mismos del modo de prueba local", () => {
-    const local = readFileSync(new URL("../../../herramientas/probar-entrar/arrancar.ts", import.meta.url), "utf8");
-    for (const [nombre, valor] of Object.entries(SEGURIDAD_DE_LAS_PAGINAS)) {
-      assert.ok(local.includes(`"${nombre}": "${valor}"`), `El modo local no dice lo mismo en ${nombre}. Cambie los dos juntos.`);
+  it("un enlace guardado a una página retirada (entrar, el inicio, o lo que cuelga de ellas) lleva a la espera, no a una página en blanco", async () => {
+    const m = montar();
+    assert.deepEqual([...PAGINAS_RETIRADAS], ["/entrar", "/inicio"]);
+    for (const camino of ["/entrar", "/entrar/", "/entrar/segundo-paso?desde=x", "/entrar/abrir-con-google", "/inicio/", "/inicio"]) {
+      const r = await m.pedir(new Request(`${APP}${camino}`));
+      assert.equal(r.status, 303, camino);
+      assert.equal(r.headers.get("location"), PORTADA_DEL_PANEL, camino);
     }
+    assert.equal(m.paginas.length + m.pedidos.length, 0);
+    // Un nombre que solo empieza igual sale de los archivos fijos, como cualquier otro.
+    await m.pedir(new Request(`${APP}/entrarlo`));
+    assert.equal(m.paginas.length, 1);
+  });
+
+  it("la portada es una página de la oficina que existe, y las pantallas de entrar ya no están", () => {
+    const oficina = new URL("../../oficina/", import.meta.url);
+    assert.ok(existsSync(new URL(`.${PORTADA_DEL_PANEL}index.html`, oficina)), PORTADA_DEL_PANEL);
+    for (const retirada of ["entrar/", "inicio/"]) assert.equal(existsSync(new URL(retirada, oficina)), false, retirada);
   });
 });
 
@@ -269,7 +337,7 @@ describe("solo en la dirección del panel", () => {
   it("una dirección que no es la del panel responde que no existe, sin la función, los archivos ni el freno", async () => {
     const m = montar();
     for (const base of ["https://otro.coddvisor.test", `https://${PANEL}.`, "https://abcdefghijklmnopqrst.supabase.co", `http://www.${PANEL}`]) {
-      for (const camino of ["/", "/api/negocios", "/entrar/", "/inicio/"]) {
+      for (const camino of ["/", "/api/negocios", "/pronto/", "/privacidad/", "/entrar/"]) {
         const r = await m.pedir(new Request(`${base}${camino}`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
         assert.equal(r.status, 404, `${base}${camino}`);
         assert.deepEqual(await r.json(), { error: ERRORES.noExiste });
@@ -279,63 +347,31 @@ describe("solo en la dirección del panel", () => {
     assert.equal(m.pedidos.length + m.paginas.length + m.frenoDeLaApi.claves.length, 0);
   });
 
-  it("con la misma configuración de siempre más su dirección, app sigue igual: las páginas, /api, la raíz y el freno", async () => {
+  it("en su dirección, el panel sirve sus páginas, lleva la raíz a la espera y responde /api retirada, sin la función ni el freno", async () => {
     const m = montar();
-    const pagina = await m.pedir(new Request(`${APP}/entrar/`));
+    const pagina = await m.pedir(new Request(`${APP}/pronto/`));
     const api = await m.pedir(new Request(`${APP}/api/negocios`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
     const raiz = await m.pedir(new Request(`${APP}/`));
     assert.equal(pagina.status, 200);
-    assert.equal(api.status, 200);
+    assert.equal(api.status, 410);
     assert.equal(raiz.status, 303);
-    assert.equal(m.pedidos[0]?.url, `${FUNCION}/api/negocios`);
-    assert.deepEqual(m.frenoDeLaApi.claves, ["203.0.113.7"]);
+    assert.equal(m.pedidos.length, 0);
+    assert.deepEqual(m.frenoDeLaApi.claves, []);
     assert.deepEqual(m.anotado, []);
   });
 });
 
 describe("el freno por IP", () => {
-  it("corta antes de reenviar, con 429 «demasiados_intentos» y cuánto esperar", async () => {
-    const m = montar({ frenoDeLaApi: freno(0) });
-    const r = await m.pedir(new Request(`${APP}/api/negocios`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
-    assert.equal(r.status, 429);
-    assert.deepEqual(await r.json(), { error: ERRORES.demasiados });
-    assert.equal(r.headers.get("retry-after"), String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS));
-    assert.equal(m.pedidos.length, 0);
-    assert.deepEqual(m.frenoDeLaApi.claves, ["203.0.113.7"]);
-  });
+  // Desde el 11-dic-2026 el freno cuenta solo lo de la comunidad: /api del panel
+  // responde retirada sin pasar por él. Que el freno ancho corte con el aviso
+  // «demasiados» y que su falla muestre el aviso «interno» lo prueba comunidad.test.ts.
 
-  it("entrar y abrir un negocio pasan además por el freno corto; lo demás no", async () => {
-    const m = montar({ frenoDeEntrar: freno(1) });
-    await m.pedir(new Request(`${APP}/api/negocios`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
-    assert.deepEqual(m.frenoDeEntrar.claves, []);
-    const primera = await m.pedir(new Request(`${APP}/api/entrar/correo`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "203.0.113.7" } }));
-    const segunda = await m.pedir(new Request(`${APP}/api/abrir/permiso`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "203.0.113.7" } }));
-    assert.equal(primera.status, 200);
-    assert.equal(segunda.status, 429);
-    assert.deepEqual(m.frenoDeEntrar.claves, ["203.0.113.7", "203.0.113.7"]);
-    assert.equal(m.pedidos.length, 2);
-  });
-
-  it("/api/abrir y /api/entrar, solos o con lo que cuelga, pasan por el freno corto; un nombre parecido no", () => {
-    for (const c of ["/api/abrir", "/api/abrir/permiso", "/api/entrar", "/api/entrar/correo"]) assert.ok(esDeEntrar(c), c);
-    for (const c of ["/api/abrirx", "/api/entrarlo", "/api/negocios", "/api/abri"]) assert.ok(!esDeEntrar(c), c);
-  });
-
-  it("el POST que abre el negocio (/api/abrir) cuenta en el freno corto", async () => {
-    const m = montar({ frenoDeEntrar: freno(0) });
-    const r = await m.pedir(new Request(`${APP}/api/abrir`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "203.0.113.7" } }));
-    assert.equal(r.status, 429);
-    assert.deepEqual(m.frenoDeEntrar.claves, ["203.0.113.7"]);
-    assert.equal(m.pedidos.length, 0);
-  });
-
-  it("si un freno falla, responde 503 «interno» en JSON y anota solo el nombre del error", async () => {
+  it("si un freno falla, no llega a la función y anota una sola línea, con solo el nombre del error y sin la IP", async () => {
     const roto: Freno = { limit: () => Promise.reject(new RangeError("sin enlace 203.0.113.7")) };
-    for (const cambios of [{ [VARIABLES.frenoDeLaApi]: roto }, { [VARIABLES.frenoDeEntrar]: roto }]) {
+    for (const cambios of [{ [VARIABLES.frenoDeLaApi]: roto }, { [VARIABLES.frenoDeBuscar]: roto }]) {
       const m = montar({ cambios });
-      const r = await m.pedir(new Request(`${APP}/api/entrar/correo`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "203.0.113.7" } }));
+      const r = await m.pedir(new Request(`${CO}/buscar?q=caja`, { headers: { "cf-connecting-ip": "203.0.113.7" } }));
       assert.equal(r.status, 503);
-      assert.deepEqual(await r.json(), { error: ERRORES.interno });
       assert.equal(m.pedidos.length, 0);
       assert.equal(m.anotado.length, 1);
       assert.match(m.anotado[0] ?? "", /RangeError$/);
@@ -344,12 +380,12 @@ describe("el freno por IP", () => {
   });
 
   it("con IPv6 cuenta por la red /64: dos direcciones de la misma red comparten cupo, y la función recibe la IP entera", async () => {
-    const m = montar({ frenoDeEntrar: freno(1) });
-    const primera = await m.pedir(new Request(`${APP}/api/entrar/correo`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "2001:db8:1:2::1" } }));
-    const segunda = await m.pedir(new Request(`${APP}/api/entrar/correo`, { method: "POST", body: "{}", headers: { "cf-connecting-ip": "2001:db8:1:2:ffff:abcd:1234:5678" } }));
+    const m = montar({ frenoDeLaApi: freno(1) });
+    const primera = await m.pedir(new Request(`${CO}/espacios`, { headers: { "cf-connecting-ip": "2001:db8:1:2::1" } }));
+    const segunda = await m.pedir(new Request(`${CO}/espacios`, { headers: { "cf-connecting-ip": "2001:db8:1:2:ffff:abcd:1234:5678" } }));
     assert.equal(primera.status, 200);
     assert.equal(segunda.status, 429);
-    assert.deepEqual(m.frenoDeEntrar.claves, ["2001:0db8:0001:0002::/64", "2001:0db8:0001:0002::/64"]);
+    assert.deepEqual(m.frenoDeLaApi.claves, ["2001:0db8:0001:0002::/64", "2001:0db8:0001:0002::/64"]);
     assert.equal(m.pedidos[0]?.headers.get(ENCABEZADOS.ip), "2001:db8:1:2::1");
   });
 
@@ -377,7 +413,7 @@ describe("el freno por IP", () => {
 
   it("sin IP de Cloudflare todos comparten una clave, y la función recibe esa misma", async () => {
     const m = montar();
-    await m.pedir(new Request(`${APP}/api/negocios`));
+    await m.pedir(new Request(`${CO}/espacios`));
     assert.deepEqual(m.frenoDeLaApi.claves, ["sin-ip"]);
     assert.equal(m.pedidos[0]?.headers.get(ENCABEZADOS.ip), "sin-ip");
   });
@@ -404,7 +440,6 @@ describe("sin su configuración completa, no reenvía nada", () => {
     ["sin región", { [VARIABLES.region]: undefined }],
     ["con una región mal escrita", { [VARIABLES.region]: "sao paulo" }],
     ["sin el freno de /api", { [VARIABLES.frenoDeLaApi]: undefined }],
-    ["sin el freno de entrar", { [VARIABLES.frenoDeEntrar]: undefined }],
     ["sin el freno de buscar en la comunidad", { [VARIABLES.frenoDeBuscar]: undefined }],
     ["sin los archivos fijos", { [VARIABLES.paginas]: undefined }],
     ["sin la dirección del panel", { [VARIABLES.panel]: undefined }],
@@ -428,11 +463,11 @@ describe("el archivo de entrada", () => {
   it("exporta el fetch que llama Cloudflare, con el entorno y el contexto del pedido", async () => {
     const m = montar();
     const tareas: Promise<unknown>[] = [];
-    const r = await Worker.fetch(new Request(`${APP}/entrar/`), m.env as EntornoDelRepartidor, { waitUntil: (t: Promise<unknown>) => { tareas.push(t); } });
+    const r = await Worker.fetch(new Request(`${APP}/pronto/`), m.env as EntornoDelRepartidor, { waitUntil: (t: Promise<unknown>) => { tareas.push(t); } });
     assert.equal(r.headers.get("x-content-type-options"), "nosniff");
     // Sin el contexto (o con otro que no sirve) también responde.
     for (const contexto of [undefined, null, {}, { waitUntil: "no" }]) {
-      const otra = await Worker.fetch(new Request(`${APP}/entrar/`), m.env as EntornoDelRepartidor, contexto);
+      const otra = await Worker.fetch(new Request(`${APP}/pronto/`), m.env as EntornoDelRepartidor, contexto);
       assert.equal(otra.status, 200);
     }
     assert.deepEqual(tareas, []);

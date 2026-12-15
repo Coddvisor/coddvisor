@@ -2,7 +2,7 @@
 // en GritQL (herramientas/valores-fijos/*.grit). Corren en «biome ci», dentro de
 // «pnpm verificar», y en el gancho de formato de cada edición. Las reglas y su
 // porqué están en arquitectura/bases/03-nada-fijo-en-el-codigo.md, con el mismo
-// código (VF-01 a VF-06). Cumplen RNF-CFG-01: la verificación busca valores
+// código (VF-01 a VF-08). Cumplen RNF-CFG-01: la verificación busca valores
 // fijos en el código y frena el cambio que tenga uno. Frenar quiere decir que
 // cada aviso es un error, porque «biome ci» deja pasar las advertencias.
 //
@@ -230,6 +230,109 @@ const ATRAPA: Record<string, readonly Caso[]> = {
       "ventas/panel.tsx",
     ],
   ],
+  "VF-07": [
+    ["decidir por el nombre de un medio", 'if (medio.nombre === "Yape") cobrar();'],
+    ["decidir por el nombre en minúscula", 'if (medio.nombre.toLowerCase() === "yape") cobrar();'],
+    ["decidir por el nombre en mayúscula", 'if (pago.medio !== "PLIN") cobrar();'],
+    ["decidir por un medio que todavía no existe", 'if (medio.nombre === "Bizum") cobrar();'],
+    ["decidir por el código de un medio", 'const enCaja = cobro.medio?.codigo == "efectivo";'],
+    [
+      "decidir por el nombre ya comparable",
+      'if (nombreComparable(medio.nombre) === "yape") cobrar();',
+    ],
+    ["decidir por un medio con nombre compuesto", 'if (medioElegido === "Yape") cobrar();'],
+    ["decidir por el nombre del medio en una variable", 'if (nombreDelMedio === "Plin") cobrar();'],
+    ["decidir por el primer medio de una lista", 'if (medios[0].nombre === "Efectivo") cobrar();'],
+    ["decidir por un módulo", 'if (modulo === "tesoreria") mostrar();'],
+    ["decidir por un módulo, con el texto primero", 'if ("tesoreria" === fila.modulo) mostrar();'],
+    ["decidir por un módulo leído con corchetes", 'if (fila["modulo"] === "empleo") mostrar();'],
+    ["decidir por un módulo con una plantilla sin datos", "if (modulo === `tesoreria`) mostrar();"],
+    ["decidir por un módulo en un ternario", 'const ruta = modulo.codigo === "caja" ? a : b;'],
+    [
+      "repartir por medio en un switch",
+      'switch (medio.nombre) {\n  case "Yape":\n    cobrar();\n}',
+    ],
+    [
+      "repartir por módulo en un switch",
+      'switch (modulo) {\n  case "tesoreria":\n    mostrar();\n}',
+    ],
+    [
+      "buscar el medio en una lista escrita",
+      'if (["yape", "plin"].includes(medio.nombre)) cobrar();',
+    ],
+    [
+      "buscar el medio en un conjunto escrito",
+      'if (new Set(["yape"]).has(medio.nombre)) cobrar();',
+    ],
+    ["preguntar si un módulo está en la lista", 'if (modulos.includes("tesoreria")) mostrar();'],
+    ["preguntar si un módulo está encendido", 'if (modulosEncendidos.has("tesoreria")) mostrar();'],
+    ["buscar un trozo del nombre del medio", 'if (medio.nombre.startsWith("Ya")) cobrar();'],
+    [
+      "buscar un medio en la lista por su nombre",
+      'const y = medios.find((m) => m.nombre === "Yape");',
+    ],
+    ["buscar un medio sacando su nombre", 'medios.find(({ nombre }) => nombre === "Yape");'],
+    ["decidir por el nombre que da una función", 'if (nombreDe(medio) === "Yape") cobrar();'],
+    [
+      "buscar un módulo en la lista, con la variable entera",
+      'const hay = negocio.modulos.some((modulo) => modulo.codigo === "tesoreria");',
+    ],
+    [
+      "dibujar distinto un medio al recorrer la lista",
+      'const filas = medios.map((m) => (m.nombre === "Yape" ? uno : otro));',
+    ],
+    [
+      "sumar un medio por su nombre al recorrer",
+      'medios.forEach((m) => {\n  if (m.nombre === "Yape") sumar();\n});',
+    ],
+    [
+      "buscar un medio por su nombre ya comparable",
+      'const y = medios.find((m) => nombreComparable(m.nombre) === "yape");',
+    ],
+    [
+      "buscar un medio en una lista escrita, desde dentro",
+      'const y = medios.filter((m) => ["yape", "plin"].includes(m.nombre));',
+    ],
+    [
+      "buscar un medio por cómo empieza, desde dentro",
+      'const y = medios.find((m) => m.nombre.startsWith("Ya"));',
+    ],
+    ["leer un módulo por su clave", 'if (modulos["tesoreria"]) mostrar();'],
+  ],
+  "VF-08": [
+    ["los decimales de un importe con toFixed", "const texto = total.toFixed(2);"],
+    ["toFixed sin decimales", "const entero = monto.toFixed(0);"],
+    ["toFixed con el importe opcional", "const texto = total?.toFixed(2);"],
+    ["toFixed llamado como opcional", "const texto = total.toFixed?.(2);"],
+    ["toFixed con un comentario dentro", "const texto = total.toFixed(2 /* soles */);"],
+    ["toFixed con un decimal", "const texto = total.toFixed(2.0);"],
+    ["los decimales como constante", "const opciones = { minimumFractionDigits: 2 as const };"],
+    ["los decimales asignados después", "opciones.maximumFractionDigits = 2;"],
+    ["toFixed leído con corchetes", 'const texto = total["toFixed"](2);'],
+    [
+      "los decimales en una carpeta que termina en «pruebas»",
+      "const texto = total.toFixed(2);",
+      "paquetes/mispruebas/total.ts",
+    ],
+    [
+      "los decimales con el repositorio dentro de una carpeta «pruebas»",
+      "const texto = total.toFixed(2);",
+      "pruebas/coddvisor/paquetes/ventas/total.ts",
+    ],
+    [
+      "el máximo de decimales de un formato",
+      'const f = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });',
+    ],
+    [
+      "el mínimo de decimales de un formato",
+      'const opciones = { minimumFractionDigits: 2, style: "decimal" };',
+    ],
+    [
+      "los decimales al dibujar un importe",
+      "export const A = () => <span>{x.toFixed(2)}</span>;",
+      "ventas/total.tsx",
+    ],
+  ],
 };
 
 const DEJA_PASAR: readonly Caso[] = [
@@ -343,6 +446,84 @@ const DEJA_PASAR: readonly Caso[] = [
     ".franja {\n  --fondo: linear-gradient(var(--primary), var(--border));\n  --ancho: 12px;\n  --mi-tiempo: var(--duration-press);\n}",
     "ventas/franja.css",
   ],
+  ["decidir por dónde cae el dinero de un medio", 'if (medio.destino === "caja") sumar();'],
+  ["decidir por un destino suelto", 'if (destino === "caja") sumar();'],
+  ["decidir por el destino que nombra al medio", 'if (destinoDelMedio === "caja") sumar();'],
+  ["decidir por el destino que da una función", 'if (destinoDe(medio) === "caja") sumar();'],
+  ["repartir por el destino", 'switch (medio.destino) {\n  case "caja":\n    sumar();\n}'],
+  ["buscar el destino en una lista", 'if (["caja", "cuenta"].includes(medio.destino)) sumar();'],
+  [
+    "decidir por el estado de un medio o un módulo",
+    'const a = medio.estado === "activo" || estadoDelModulo === "activo";',
+  ],
+  ["decidir por el estado de cada medio", 'const a = medios.filter((m) => m.estado === "activo");'],
+  ["decidir por el tipo de un módulo", 'if (modulo.tipo === "opcional") mostrar();'],
+  ["decidir por lo que calcula una función", 'if (dondeCae(medio) === "caja") sumar();'],
+  ["decidir por la acción que se pidió", 'if (accionDelMedio === "apagar") pedir();'],
+  [
+    "decidir por el error que respondió el servidor",
+    'if (errorDelMedio.clave === "tesoreria.errores.medio_usado") ofrecerApagar();',
+  ],
+  [
+    "decidir por el resultado de guardar un medio",
+    'if (resultadoDelMedio === "guardado") cerrar();',
+  ],
+  ["decidir por el destino, dicho al revés", 'if (medio_destino === "caja") sumar();'],
+  [
+    "el código de un error dentro de una búsqueda",
+    'const x = medios.some((m) => {\n  try {\n    return leer(m);\n  } catch (e) {\n    return e.code === "CV043";\n  }\n});',
+  ],
+  ["leer el primer medio de la lista", "const primero = medios[0];"],
+  ["comparar dos medios entre sí", "const mismo = medio.nombre === otro.nombre;"],
+  ["revisar que el medio tenga nombre", 'if (medio.nombre === "") avisar();'],
+  ["revisar que un módulo sea un texto", 'if (typeof modulo === "string") leer(modulo);'],
+  [
+    "el nombre de un módulo en su registro",
+    'export const registro = { modulo: "tesoreria", textos: "tesoreria" };',
+  ],
+  ["importar un módulo", 'import { medios } from "@coddvisor/tesoreria";\nexport { medios };'],
+  [
+    "los medios con que nace un país",
+    'export const medios = [{ nombre: "Yape", destino: "cuenta" }];',
+  ],
+  [
+    "un texto del catálogo",
+    'export const textos = { "tesoreria.medios.titulo": "Medios de cobro" };',
+  ],
+  [
+    "palabras que contienen «medio» o «módulo»",
+    'const a = promedio === "alto" || remedio === "x" || submodulo === "y";',
+  ],
+  [
+    "un tamaño que se llama medio",
+    'const b = tamano === "medio" || ["chico", "medio"].includes(tamano);',
+  ],
+  [
+    "la ruta de un archivo del programa",
+    'const propio = modulo.startsWith("@coddvisor/") || modulo.includes("/");',
+  ],
+  [
+    "un medio por su nombre dentro de una prueba",
+    'if (medio.nombre === "Yape") revisar();',
+    "tesoreria/pruebas/medio.test.ts",
+  ],
+  [
+    "un medio por su nombre en el apoyo de las pruebas",
+    'if (medio.nombre === "Yape") revisar();',
+    "tesoreria/pruebas/apoyo.ts",
+  ],
+  ["los decimales de la moneda con toFixed", "const texto = total.toFixed(moneda.decimales);"],
+  [
+    "los decimales de la moneda en un formato",
+    "const opciones = { maximumFractionDigits: moneda.decimales, minimumFractionDigits: moneda.decimales };",
+  ],
+  ["un número que se llama toFixed sin ser decimales", 'const ayuda = { toFixed: "redondear" };'],
+  ["los decimales dentro de una prueba", "const texto = total.toFixed(2);", "ventas/total.test.ts"],
+  [
+    "los decimales en el apoyo de las pruebas",
+    "const texto = total.toFixed(2);",
+    "paquetes/ventas/pruebas/apoyo.ts",
+  ],
   ["un ejemplo dentro de una prueba", "const IGV = 0.18;", "ventas/calculo.test.ts"],
   [
     "una excepción declarada con su motivo",
@@ -403,6 +584,17 @@ const codigosDe = (caso: Caso) => avisos.get(carpetaDe(todos.indexOf(caso))) ?? 
 function esConfiguracionDeBiome(archivo: string): boolean {
   return /(^|\/)\.?biome\.jsonc?$/.test(archivo);
 }
+
+describe("PL-04: los decimales de una moneda son un dato", () => {
+  it("PL-04: toFixed(2) falla y los decimales de la moneda pasan", () => {
+    const caso = (nombre: string) => todos.find(([c]) => c === nombre) as Caso;
+    expect(codigosDe(caso("los decimales de un importe con toFixed"))).toEqual(["VF-08"]);
+    expect(codigosDe(caso("el máximo de decimales de un formato"))).toEqual(["VF-08"]);
+    expect(codigosDe(caso("los decimales de la moneda con toFixed"))).toEqual([]);
+    expect(codigosDe(caso("los decimales de la moneda en un formato"))).toEqual([]);
+    expect(codigosDe(caso("los decimales dentro de una prueba"))).toEqual([]);
+  });
+});
 
 describe("RNF-CFG-01: nadie apaga la guardia en una carpeta", () => {
   it("el único biome.json del monorepo es el de la raíz", () => {

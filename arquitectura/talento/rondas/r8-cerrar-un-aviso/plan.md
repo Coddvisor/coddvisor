@@ -369,9 +369,9 @@ lectura.**
   cada cambio de R8 unido antes la atrasaría.
 - Se rompe si: R10 se traba antes de su solicitud 6, y R8 queda parado con
   ella. La salida es lo que se descartó, y se decide en ese momento. Con
-  este orden, además, la solicitud 4 de R9 puede migrar la base de prueba
+  este orden, además, la solicitud 4 de R9 puede migrar la base de Talento
   antes que R8. Entonces el hallazgo de arriba («no llegaron a ninguna base
-  real») deja de valer: las migraciones de R8 corren sobre datos del ensayo
+  real») deja de valer: las migraciones de R8 corren sobre datos reales
   y, una vez aplicadas, ya no se corrigen (BD-15).
 
 ## Pruebas

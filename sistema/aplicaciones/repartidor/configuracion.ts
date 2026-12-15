@@ -16,8 +16,6 @@ export const VARIABLES = {
   paginas: "ASSETS",
   /** El freno por IP de todo /api (enlace de límite de velocidad de Workers). */
   frenoDeLaApi: "FRENO_DE_LA_API",
-  /** El freno por IP, más corto, de entrar y abrir un negocio. */
-  frenoDeEntrar: "FRENO_DE_ENTRAR",
   /** El freno por IP de la búsqueda de la comunidad, la página que más le cuesta a la base. */
   frenoDeBuscar: "FRENO_DE_BUSCAR",
   /** La dirección de la función «servicio»: https://<ref>.supabase.co/functions/v1/servicio. */
@@ -41,6 +39,29 @@ export const VARIABLES = {
    * que no existe.
    */
   comunidad: "CODDVISOR_COMUNIDAD_DIRECCION",
+  /**
+   * El interruptor de la web nueva (arquitectura/funciones/2026-12-12-la-web-se-publica-sola):
+   * la dirección de la función «gestion» (https://<proyecto>.supabase.co/functions/v1/gestion)
+   * y su región. Van las dos o ninguna. Sin las dos, el panel responde como hoy:
+   * la página de espera y /api retirada. Las pone el armado desde las variables
+   * de base-real del mismo nombre (herramientas/repartidor/despliegue.ts,
+   * revisarGestion), que se niega con una sola.
+   */
+  gestion: "CODDVISOR_GESTION_DIRECCION",
+  regionDeGestion: "CODDVISOR_GESTION_REGION",
+  /**
+   * El secreto que la función «gestion» exige (GESTION_REPARTIDOR_SECRETO en
+   * Supabase): uno propio, no el de la comunidad, para que quien tenga uno no
+   * abra las dos. Lo pone el flujo «Desplegar la gestión» con «nuevo».
+   */
+  secretoDeGestion: "CODDVISOR_GESTION_SECRETO",
+  /**
+   * Los metadatos de la versión que corre (version metadata binding: su número
+   * en «id»), para decir qué versión respondió (ENCABEZADOS.version). Los pone
+   * Cloudflare con la configuración que arma el despliegue
+   * (developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/).
+   */
+  version: "CF_VERSION_METADATA",
 } as const;
 
 /**
@@ -78,6 +99,28 @@ export const ENCABEZADOS = {
    * curl que la memoria guarda (herramientas/repartidor/LEEME.md, paso 8).
    */
   guardada: "x-coddvisor-guardada",
+  /**
+   * El encabezado de Cloudflare que pide una versión del Worker que está en
+   * línea, también con el 0 % de las visitas: «coddvisor-app="<versión>"»
+   * (developers.cloudflare.com/workers/versions-and-deployments/version-overrides/,
+   * leída el 12-dic-2026). Lo usa la publicación en dos pasos para probar la
+   * versión nueva antes de que la vea nadie (herramientas/repartidor/despliegue.ts).
+   */
+  pedirVersion: "cloudflare-workers-version-overrides",
+  /**
+   * El número de la versión que respondió (VARIABLES.version). Va solo en lo que
+   * se pidió con ENCABEZADOS.pedirVersion, y solo si ese encabezado pide esta
+   * misma versión: así la publicación sabe si respondió la que quería, y a nadie
+   * le dice un número que no conocía.
+   */
+  version: "x-coddvisor-version",
+  /**
+   * Pregunta qué versión responde, sin elegirla: con él, el Worker dice su número
+   * (ENCABEZADOS.version) aunque el pedido no pida ninguna. Lo usa la publicación
+   * después del 100 %, para saber que ya responde la nueva a quien no pide nada.
+   * Solo revela la versión que recibe cualquiera.
+   */
+  preguntarVersion: "x-coddvisor-que-version",
 } as const;
 
 /**
@@ -157,15 +200,110 @@ export const CAMINO_DE_LA_COPIA = "/copia-de-las-guias";
 /** Lo que lleva ENCABEZADOS.reloj en el pedido de la copia: el mismo valor del servicio. */
 export const RELOJ_DE_LA_COPIA = "copia-de-las-guias";
 
-/** Adonde lleva la raíz de app.coddvisor.com: a entrar, como en el modo de prueba local. */
-export const PORTADA_DEL_PANEL = "/entrar/";
+/**
+ * Adonde lleva la raíz de app.coddvisor.com: a la página de espera, mientras se
+ * prepara la nueva entrada. Hasta el 11-dic-2026 llevaba a entrar
+ * (arquitectura/propuestas/retirar-la-entrada-vieja.md).
+ */
+export const PORTADA_DEL_PANEL = "/pronto/";
+
+/**
+ * Las páginas del panel que se retiraron el 11-dic-2026 con la entrada vieja
+ * (arquitectura/propuestas/retirar-la-entrada-vieja.md). Ya no son carpetas de
+ * archivos fijos, así que pasan por el Worker: un enlace guardado a una de ellas,
+ * o a lo que cuelga de ella (/entrar/segundo-paso), lleva a la portada en vez de
+ * a una página en blanco. Un nombre que solo empieza igual (/entrarlo) no.
+ */
+export const PAGINAS_RETIRADAS: readonly string[] = ["/entrar", "/inicio"];
 
 /**
  * Con qué estado lleva la raíz a la portada: 303, «véase otra» (RFC 9110,
  * sección 15.4.4), que el navegador sigue siempre con GET. La comprobación de
  * después de publicar exige este mismo estado (herramientas/repartidor/despliegue.ts).
+ * Con el mismo lleva a la portada una navegación a /api del panel (API_RETIRADA).
  */
 export const ESTADO_HACIA_LA_PORTADA = 303;
+
+/**
+ * Lo que responde /api en la dirección del panel desde el 11-dic-2026, con la web
+ * nueva apagada: la entrada vieja se retiró, y nada de /api llega por ahí a la función ni pasa por el
+ * freno (arquitectura/propuestas/retirar-la-entrada-vieja.md). Así nadie abre
+ * una cuenta vieja, ni entra a una, sin aviso. La comunidad sigue llegando a la
+ * función por su dirección.
+ *
+ * - estado: 410, «ya no está» (RFC 9110, sección 15.5.11), y no 503, que dice
+ *   «falla por un rato»: estas rutas no vuelven, la entrada nueva tendrá las
+ *   suyas. La comprobación de «Desplegar el repartidor» exige este estado y este
+ *   error (herramientas/repartidor/despliegue.ts); la de «Desplegar el
+ *   servicio» los mira y solo avisa, porque el repartidor la espera para
+ *   publicar (herramientas/desplegar/configuracion.mjs).
+ * - navegacion: a un GET o HEAD que pide una página (como la vuelta de Google),
+ *   la portada con ESTADO_HACIA_LA_PORTADA en vez del JSON: una persona nunca ve
+ *   un código.
+ */
+export const API_RETIRADA = {
+  estado: 410,
+  navegacion: "text/html",
+} as const;
+
+/**
+ * Con la web nueva encendida (VARIABLES.gestion), dónde están sus archivos
+ * entre lo publicado: su index.html es el de esta carpeta, y lo recibe toda
+ * página del panel que no es de otro (no es /api, ni un archivo fijo que existe,
+ * ni una de HACIA_LA_ENTRADA). Sus archivos cuelgan de aquí y los sirve
+ * Cloudflare sin correr el Worker, con los encabezados de _headers.
+ */
+export const CARPETA_DE_LA_WEB = "/web/";
+
+/** La entrada de la web nueva: adonde llevan HACIA_LA_ENTRADA y una navegación a /api que no se pudo atender. */
+export const ENTRADA_DE_LA_WEB = "/entrar";
+
+/**
+ * Con la web nueva encendida, las páginas que llevan a la entrada, con lo que
+ * cuelga de ellas: la de espera, que hoy es la portada, y el inicio de la
+ * entrada vieja. Un nombre que solo empieza igual (/prontos) no. El armado hace
+ * que la carpeta de la espera corra el Worker, para que pueda llevar
+ * (herramientas/repartidor/despliegue.ts).
+ */
+export const HACIA_LA_ENTRADA: readonly string[] = ["/pronto", "/inicio"];
+
+/**
+ * Los errores que pone el Worker en /api del panel con la web encendida. Van como
+ * los del servidor (problem+json, TIPO_DEL_PROBLEMA), con la clave de su texto:
+ * la web arma la frase desde su catálogo (paquetes/textos; las suma la tarea T10
+ * de la-web-se-publica-sola, con su frase de usted).
+ */
+export const ERRORES_DE_LA_WEB = {
+  /** La función gestion no respondió, respondió Supabase en su lugar, o el freno mismo falló. */
+  sinServidor: "oficina.errores.sin_servidor",
+  /** El freno por IP cortó. */
+  demasiados: "oficina.errores.demasiados_pedidos",
+} as const;
+
+/**
+ * El parámetro de la consulta con que Supabase deja elegir la región de una
+ * función, además de x-region (supabase.com/docs/guides/functions/regional-invocation,
+ * leída el 12-dic-2026). Lo que va a gestion nunca lo lleva, escrito como sea:
+ * la región la pone el Worker.
+ */
+export const PARAMETRO_DE_LA_REGION = "forceFunctionRegion";
+
+/**
+ * Lo que le dice a una caché de Cloudflare o de otro intermediario cuánto guardar,
+ * por encima de cache-control (developers.cloudflare.com/cache/concepts/cdn-cache-control/).
+ * Lo que responde gestion sale sin ellos: nada de /api se guarda en el camino.
+ */
+export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"];
+
+/** El tipo de un error como los del servidor (RFC 9457): lo que lee la web para buscar su clave. */
+export const TIPO_DEL_PROBLEMA = "application/problem+json";
+
+/**
+ * Cómo sale todo lo que responde /api del panel con la web encendida, venga de
+ * gestion o del Worker: ningún intermediario lo guarda, porque es de un negocio
+ * o de una persona (RNF-SEG-01).
+ */
+export const SIN_GUARDAR_EN_EL_CAMINO = "private, no-store";
 
 /**
  * Cómo empiezan las cookies de Coddvisor: las del panel
@@ -203,25 +341,14 @@ export const AVISOS_DE_LA_COMUNIDAD = {
 export const PRIMER_ESTADO_DE_FALLA = 500;
 
 /**
- * Los caminos del freno corto: entrar (contraseña, Google, segundo paso) y
- * abrir un negocio (el permiso de alta, la cuenta). Son los que un programa
- * prueba a la fuerza. Cada uno vale solo (`/api/abrir`, la ruta que abre el
- * negocio) y con todo lo que cuelga de él (`/api/abrir/...`), nunca con otro
- * nombre que empiece igual (`/api/abrirx`).
- */
-export const CAMINOS_DE_ENTRAR: readonly string[] = ["/api/entrar", "/api/abrir"];
-
-/**
- * Nada de afuera ni en línea, salvo Cloudflare Turnstile, la prueba de que es una
- * persona en /entrar/ y en «Abra su negocio con Google»: su script y su marco
- * piden script-src y frame-src https://challenges.cloudflare.com
- * (developers.cloudflare.com/turnstile/reference/content-security-policy, leída
- * el 27-nov-2026). Lo leen el Worker y el archivo _headers de las páginas. El
- * modo local de la computadora pide lo mismo, y una prueba del repartidor exige
- * que los dos digan igual: se cambian juntos.
+ * Nada de afuera ni en línea. Lo leen el Worker y el archivo _headers de las
+ * páginas. Hasta el 11-dic-2026 dejaba pasar Cloudflare Turnstile (script-src y
+ * frame-src https://challenges.cloudflare.com), la prueba de que es una persona
+ * en /entrar/ y en «Abra su negocio con Google»: se fue con esas pantallas
+ * (arquitectura/propuestas/retirar-la-entrada-vieja.md).
  */
 export const SEGURIDAD_DE_LAS_PAGINAS: Readonly<Record<string, string>> = {
-  "content-security-policy": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "same-origin",
   "cache-control": "no-cache",
@@ -274,6 +401,8 @@ export const ERRORES = {
   sinCifrar: "origen",
   /** Una dirección que este Worker no atiende. Es el mismo que da la función a lo que no es una ruta. */
   noExiste: "no_existe",
+  /** /api en la dirección del panel, desde que se retiró la entrada vieja (API_RETIRADA). */
+  noDisponible: "no_disponible",
 } as const;
 
 /** El único protocolo por el que /api se reenvía. */
@@ -310,7 +439,8 @@ export const LIMITES_DEL_REPARTIDOR = {
  */
 export const FRENOS = {
   api: { binding: VARIABLES.frenoDeLaApi, espacio: "1001", pedidos: 600, periodoS: 60 },
-  entrar: { binding: VARIABLES.frenoDeEntrar, espacio: "1002", pedidos: 30, periodoS: 60 },
+  // El espacio 1002 era el del freno de entrar y abrir un negocio, que se fue con
+  // /api del panel el 11-dic-2026 (arquitectura/propuestas/retirar-la-entrada-vieja.md).
   // Una búsqueda que no está guardada cuesta una consulta entera a la base: 60
   // por minuto deja buscar a una persona sin apuro, y aun detrás de la IP
   // compartida de una operadora de celular.

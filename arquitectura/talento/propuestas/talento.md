@@ -27,7 +27,7 @@ queda esperando una respuesta que no llega.
 | **Un aviso, varias opciones** | El mismo puesto se ofrece de varias formas (tiempo completo, medio tiempo, por horas, prácticas), cada una con su tipo de persona, horario, pago y vacantes. Quien postula elige una |
 | **Tres publicaciones gratis al mes; los planes, después** | Publicar o renovar un aviso usa una publicación. Vuelven el día 1. Ver y hablar con los postulantes no cuenta ni se cobra. Los planes de pago se definen después, y son datos («Los planes», abajo) |
 | **La empresa se califica en público; la persona, en privado** | Quien postuló o trabajó opina de la empresa con preguntas cerradas, y el sistema suma cifras propias. La empresa anota hechos de la persona que no se publican |
-| **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. En el celular también se desliza |
+| **Tarjetas en el celular, columnas en la computadora** | Tres gestos: ✕ No esta vez, ♥ Me interesa y ✓ Contratar. (Cambio del 11-dic-2026, R12: en el celular es una lista y ya no se desliza) |
 | **Chat interno, sin WhatsApp** | El chat se abre cuando la empresa marca ♥. La conversación queda dentro de Talento. Cambió el 30-nov-2026: antes, WhatsApp si la persona lo autorizaba |
 | **Se mira sin cuenta y se postula con un perfil rápido** | Se entra al postular, con Google. El CV es un añadido opcional. (Cambio del 30-nov-2026: decía «con Google o con el celular y un código». El código por celular queda para después, ver «Las cuentas», abajo. Cambio del 1-dic-2026: la persona puede subir su CV desde que Talento abra, y si no tiene uno, Coddvisor lo arma en PDF desde lo que envió; ver «Una sola versión», abajo) |
 | **Sueldo obligatorio** | Ningún aviso se publica sin un monto o un rango y su unidad: por hora, por día, por semana o al mes. (Cambio del 30-nov-2026: se sumó la semana) |
@@ -153,7 +153,9 @@ La fundadora decidió cuatro cosas:
   cuentas solo si para entonces el abogado entregó el aviso de privacidad y el
   consentimiento, y el banco de datos de postulantes está inscrito. Si no, se
   hace con cuentas de prueba creadas por el equipo, en un entorno de prueba
-  alojado por el mismo camino que producción.
+  alojado por el mismo camino que producción. (Cambio del 10-dic-2026: no hay
+  cuentas ni entorno de prueba. El ensayo espera a lo legal y corre en la
+  base de Talento, con una apertura cerrada, abajo.)
 - **D2, la conversación.** Entra al final de la ola, con un aviso para no
   escribir datos sensibles y sin búsqueda sobre los mensajes (RF-TAL-13).
 - **D3, el abogado.** Se contrata ahora, en paralelo con los papeles y el
@@ -166,9 +168,13 @@ La fundadora decidió cuatro cosas:
   lectura anotada. No ven postulaciones, salvo las de un aviso reportado
   (RF-TAL-06).
 
-**Construir no es abrir.** talento.coddvisor.com sigue mostrando el prototipo,
-y `desplegar-talento.yml` publica solo el prototipo, hasta que se cumpla toda
-esta lista. Cumplir la prueba de la ola 5 no la reemplaza.
+**Construir no es abrir.** Hasta que se cumpla toda esta lista, nadie fuera de
+la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
+no la reemplaza. (Cambio del 14-dic-2026: antes decía que talento.coddvisor.com
+seguía mostrando el prototipo y que `desplegar-talento.yml` publicaba solo el
+prototipo. Desde la primera publicación real de R9 (A10), la dirección mostrará la web
+real, con la entrada cerrada y sin buscadores si la fundadora lo confirma, y la maqueta ya no se publica;
+ver «Lo que se decidió el 14 de diciembre de 2026».)
 
 ### La lista para abrir
 
@@ -213,10 +219,11 @@ Lo técnico:
 
 - El ensayo de salida de la ola 5 hecho y pasado, como dice
   [talento-ensayo-de-salida.md](talento-ensayo-de-salida.md): quién
-  participa, las dos formas, el entorno de prueba, las tareas, cómo se mide y
-  qué se anota. Sus cuatro pruebas automáticas ya corren con cada cambio, en
-  PGlite; la parte de RNF-SEG-01 en un proyecto real va en la línea de abajo.
-  Su entorno de prueba es la ronda R9 (decidido el 8-dic-2026, arriba).
+  participa, cuándo se hace, la base, el otro lado, las tareas, cómo se mide
+  y qué se anota. Sus cuatro pruebas automáticas ya corren con cada cambio,
+  en PGlite; la parte de RNF-SEG-01 en un proyecto real va en la línea de
+  abajo. Corre en la base de Talento, con la apertura cerrada de R9
+  (decidido el 10-dic-2026, abajo).
 - HAB-01 y HAB-06.
 - RNF-SEG-04: la restauración ensayada, y olvidar de nuevo después de
   restaurar.
@@ -242,20 +249,24 @@ Lo técnico:
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
   maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
   público abriría otro diseño que el del prototipo.
-- Cambiar `desplegar-talento.yml` para publicar el producto en lugar del
-  prototipo.
+- Sacar Zod de la web real, para que su JavaScript baje a los 300 KiB sin
+  comprimir de EX-20. Hoy pesa unos 840 KiB, y casi 330 son de Zod, que la
+  web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
+  abajo, en R12).
+- Quitar la lista de invitados de la apertura cerrada (R9, decidido el
+  10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
+  (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
 - Nada que contratar para el servidor ni los trabajos: corren en el plan Pro
-  que ya se paga (R9, decidido el 8-dic-2026). El proyecto gratis del
-  entorno de prueba lo crea un administrador.
-- Dónde vive la base de producción de Talento. No puede entrar a la base
-  del sistema mientras convivan las dos historias de migraciones, porque
-  crean los mismos esquemas (`nucleo`, `control`, `identidad`, `portero`).
-  Se elige entre un segundo proyecto en el plan Pro (unos USD 10 al mes, por
-  confirmar en la factura) y esperar a que el monorepo reemplace al sistema
-  en su base (plan de R9, «Riesgos»).
+  que ya se paga (R9, decidido el 8-dic-2026).
+- La base de Talento: un proyecto propio en el plan Pro, de unos USD 10 al
+  mes, por confirmar en la factura, desde el ensayo (R9, decidido el
+  10-dic-2026, abajo). No puede entrar a la base del sistema mientras
+  convivan las dos historias de migraciones, porque crean los mismos
+  esquemas (`nucleo`, `control`, `identidad`, `portero`). Lo crea un
+  administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
 - El proveedor de WhatsApp o SMS para confirmar el celular.
@@ -285,7 +296,10 @@ La fundadora decidió cinco puntos de la rebanada R4:
    llamada» (una llamada o videollamada al celular de la persona, a la hora
    acordada). Nadie escribe enlaces ni direcciones a mano. La persona ve la
    modalidad antes de aceptar. El motivo: ahorrarle el pasaje en un primer
-   filtro.
+   filtro. (Cambio del 12-dic-2026, decidido por la fundadora: la primera
+   entrevista es por llamada salvo un local verificado de una persona
+   jurídica; vea «Lo que se decidió el 12 de diciembre de 2026: la primera
+   entrevista».)
 2. **El celular, con ventana y rastro.** El negocio ve el celular desde que la
    persona acepta hasta 24 horas después de la hora de la entrevista
    (`talento.horas_celular_despues`, un dato con fecha). Si la entrevista se
@@ -340,6 +354,12 @@ fundadora puede cambiarlos:
    el rol de alguien de baja responde que hay que invitarlo
    (`identidad.errores.de_baja_se_invita`, 409). Al aceptar la invitación
    nueva vuelve con la misma membresía y el rol nuevo.
+
+**Recuperar la app de códigos** (decidido por la fundadora el 12-dic-2026).
+Quien pierde el teléfono con su app de códigos la recupera con «entrar con
+correo y clave», cuando se construya. Hasta entonces, la recupera el equipo
+de Coddvisor revisando la identidad de la persona; nunca por un pedido que
+llega sin esa revisión.
 
 ## Lo que se decidió el 8 de diciembre de 2026: cerrar un aviso (R8)
 
@@ -411,7 +431,8 @@ seis puntos (la ronda que los construye:
    aparte ni se registra una tarjeta nueva. Así hay una sola forma de correr
    un servidor en Coddvisor. El código se sigue escribiendo y probando en
    Node. La base de producción de Talento es otra pregunta, que sigue
-   abierta en la lista para abrir.
+   abierta en la lista para abrir. (Se decidió el 10-dic-2026, abajo: un
+   proyecto propio en el plan Pro.)
    - Se descartó un proyecto de base pagado aparte (unos USD 10 al mes) con el
      servidor alquilado (gratis hasta USD 5 al mes, pero con tarjeta y sin
      tope: al pasarse, cobra solo). Cobra desde el primer mes y deja dos
@@ -432,7 +453,8 @@ seis puntos (la ronda que los construye:
    organización aparte y en São Paulo. Cuesta USD 0: tiene un tope de
    500 MB, se pausa tras 7 días sin uso y no hace copias solo, así que usa la
    copia cifrada de cada noche. Lo crea un administrador. Sirve también para
-   las pruebas pendientes del sistema en un proyecto real.
+   las pruebas pendientes del sistema en un proyecto real. (Reemplazado el
+   10-dic-2026, abajo: no hay entorno de prueba aparte.)
 4. **La consulta del RUC es real**, contra el padrón de SUNAT, que se trae
    solo una vez al día. Del padrón se guarda solo si el RUC existe, si está
    activo y si está habido: ni nombres ni direcciones. Un RUC que empieza con
@@ -441,10 +463,12 @@ seis puntos (la ronda que los construye:
    (RF-TAL-04).
 5. **La base de prueba cuenta como real.** Nadie escribe en ella a mano: la
    marca de prueba y las altas van por un flujo revisado. Un asistente de IA
-   solo la lee.
+   solo la lee. (Desde el 10-dic-2026 no hay base de prueba: la de Talento es
+   real desde el primer día, con las mismas reglas.)
 6. **Los RUC que empiezan con 99 valen solo en una base marcada de prueba.**
    Ningún RUC del Perú empieza así. Con ellos publican los dueños del ensayo
    que usan datos inventados; la base real los rechaza siempre (RF-TAL-04).
+   (Quitado el 10-dic-2026, abajo: no hay datos inventados ni RUC 99.)
 
 ## Lo que se decidió el 9 de diciembre de 2026: R8 después de revisar la base
 
@@ -476,7 +500,8 @@ La revisión de la base
 ([talento-revision-de-la-base.md](talento-revision-de-la-base.md)) encontró
 seis arreglos que conviene hacer antes de que una base real reciba datos. La
 fundadora decidió el orden: **una ronda de cimientos se une a `main` antes
-de la solicitud 4 de R9**, la que migra la base del entorno de prueba.
+de la solicitud 4 de R9**, la que migra la base de Talento (hasta el
+10-dic-2026, la del entorno de prueba).
 
 - **Qué lleva.** Los arreglos 1 a 6 de la revisión, la foto del esquema, los
   nombres de la cola y los casos que faltan en `../RF-TAL.md`. Su número y
@@ -618,8 +643,8 @@ ninguna ronda la llevaba al diseño aprobado. La fundadora decidió:
    primeros negocios aprenderían una pantalla y la verían cambiar. **Se rompe
    si** la ronda se alarga tanto que retrasa la apertura más que lo legal.
 2. **Cuando la maqueta contradice un requerimiento aprobado, manda el
-   requerimiento**, y la maqueta se corrige para decir lo mismo. Son cinco
-   puntos:
+   requerimiento**, y la maqueta se corrige para decir lo mismo. Eran cinco
+   puntos, y al planear se sumó un sexto (punto 4, abajo):
    - el nombre del negocio en la lista pública (RF-TAL-07);
    - abrir sola una ficha, que gasta una lectura del día (RF-TAL-10);
    - ordenar o contar requisitos en postulantes (RF-TAL-21);
@@ -635,6 +660,31 @@ ninguna ronda la llevaba al diseño aprobado. La fundadora decidió:
    retrasarían la apertura varias semanas. **Se rompe si** una pantalla queda
    tan simple que el negocio no la reconoce del prototipo. Entonces esa pieza
    pasa adelante en la lista de abajo.
+
+Al planear R12, el 10-dic-2026, la fundadora decidió cuatro puntos más:
+
+4. **Cuando la maqueta contradice una regla de las bases, también manda la
+   base.** Lo que se toca mide 48 px, nada lleva sombra en reposo, un enlace
+   va subrayado, y las letras, los radios y los movimientos son los comunes.
+   Retirar una postulación tampoco ofrece «Deshacer» (RF-TAL-09). Se
+   descartó cambiar las bases para que la web sea idéntica: botones más
+   chicos en un celular barato, y otra vez dos formas de cada cosa. **Se
+   rompe si** la web se ve tan holgada que deja de parecerse a la maqueta.
+   Entonces se corrige la maqueta, no la regla.
+5. **El peso del JavaScript se cuenta sin comprimir**, como en `sistema/`,
+   porque el celular lee todo aunque baje comprimido. Sacar Zod es su propia
+   ronda, antes de abrir. Se descartó contar en gzip: la web ya cumpliría,
+   pero el teléfono seguiría leyendo 840 KiB. **Se rompe si** sacar Zod
+   obliga a duplicar las reglas de los contratos en la web.
+6. **Los cortes comunes de pantalla son 760, 980 y 1200 px**, los de las dos
+   maquetas. Se descartó sumar estos y dejar 1024: dos cortes a 44 px, y uno
+   que ningún diseño usa. **Se rompe si** la web del sistema necesita 1024:
+   será un cuarto corte con nombre.
+7. **La letra de Talento es una variante con nombre de las medidas
+   comunes**, que solo cambia la letra, y una prueba lo vigila. Se descartó
+   dejarla en una hoja de la web: podría crecer hasta ser un segundo diseño.
+   **Se rompe si** alguien mete colores o radios en esa variante «porque la
+   maqueta los tiene»: la prueba lo frena.
 
 Las piezas que quedan fuera, cada una candidata a su propia ronda, con su
 requerimiento:
@@ -657,6 +707,298 @@ requerimiento:
   - Mi negocio;
   - los campos nuevos de Publicar;
   - contratar, el primer día y valorar.
+
+## Lo que se decidió el 10 de diciembre de 2026: la apertura cerrada (R9)
+
+La fundadora no quiere montar y cuidar un entorno de prueba aparte ni datos
+inventados. Pidió hacer las pruebas de mejor forma dentro de la propia base
+de Talento, y decidió los dos primeros puntos. Los puntos 3 y 4 los trae la
+solicitud que cambia R9, y quedan decididos al unirla (la ronda que los
+construye: `../rondas/r9-entorno-de-prueba/especificacion.md`):
+
+1. **Talento se monta una sola vez, en su propia base, con una apertura
+   cerrada.** Un proyecto propio de Supabase, en el plan Pro y en São Paulo,
+   nunca en el proyecto de otro sistema. Hasta abrir, se sirve en una
+   dirección provisional y solo entran las cuentas que invita un
+   administrador. El ensayo de salida es el primer uso real. Abrir al público
+   es quitar la lista de invitados y llevar talento.coddvisor.com al
+   producto, sin pasar nada de una base a otra. Reemplaza el punto 3 del
+   8-dic-2026. (Cambio del 14-dic-2026: no hay dirección provisional; la web
+   real va directo a talento.coddvisor.com y abrir es solo quitar la lista.)
+   - Se descartó el entorno de prueba gratis del 8-dic-2026: un segundo
+     entorno con sus llaves, su marca y sus datos inventados, que había que
+     montar y cuidar. También probar con datos inventados en la base de
+     Talento y limpiarlos después: nada se borra, y quedarían para siempre
+     junto a los reales.
+   - Se rompe si el abogado demora meses: nadie de fuera del equipo entra
+     antes de lo legal, y el ensayo no tiene cuándo empezar. La salida sería
+     volver a una base de prueba con datos inventados.
+2. **La base de Talento cuesta unos USD 10 al mes desde el ensayo**, por
+   confirmar en la factura. El servidor y los trabajos siguen dentro del plan
+   Pro que ya se paga. Resuelve la pregunta abierta de dónde vive la base de
+   producción de Talento.
+   - Se descartó esperar a que el monorepo reemplace al sistema en su base:
+     el ensayo esperaría a ese reemplazo, que no tiene fecha.
+   - Se rompe si la factura trae más que el proyecto de Talento. La revisa un
+     administrador el mes siguiente.
+3. **Ninguna prueba deja datos inventados en la base de Talento.** Lo que
+   una prueba escribe ahí, lo escribe en una transacción que se deshace. Lo
+   que solo se ve de una transacción a otra se prueba leyendo, sobre los
+   primeros negocios reales, que son del equipo. El guion de los datos
+   inventados del ensayo se borra, y con él la regla de los RUC que empiezan
+   con 99. Reemplaza el punto 6 del 8-dic-2026.
+   - Se descartó sembrar dos negocios inventados para probar: quedarían para
+     siempre.
+   - Se rompe si el equipo no tiene dos negocios con RUC activo y habido:
+     entonces el aislamiento entre transacciones espera al primer dueño
+     invitado.
+4. **El otro lado del ensayo es el equipo, con sus propias cuentas y
+   negocios reales.** Un negocio del equipo publica un aviso que dice que es
+   del ensayo, e integrantes del equipo postulan a los avisos de los dueños.
+   Al cerrar, cada uno pide que lo olviden: así se comprueba también olvidar
+   en la base real.
+   - Se descartó el «otro lado» sembrado, de cinco negocios y cinco personas
+     inventados.
+   - Se rompe si el equipo no alcanza para las sesiones de varios días.
+     Entonces las sesiones se juntan en menos días.
+
+Lo que se paga: el ensayo espera a las tres cosas legales de D1, porque los
+datos son reales desde el primer día. Conviene escribirle al abogado cuanto
+antes.
+
+## Lo que se decidió el 10 de diciembre de 2026: el panel del equipo (R13)
+
+La fundadora pidió ver el tráfico y las estadísticas de Talento como las ve
+el equipo en el panel del sitio, quién puede verlas, y revisar desde el
+navegador la Ficha RUC de cada negocio. Decidió cuatro cosas, entre opciones
+con su recomendación (la ronda que lo construye:
+`../rondas/r13-el-panel-del-equipo/especificacion.md`):
+
+1. **Primero se prueba en la maqueta y en el prototipo, y se construye como
+   ronda nueva.** La maqueta (`prototipos/talento-rediseno/equipo.js`) y el
+   prototipo de talento.coddvisor.com tienen el panel: las cifras y el
+   tráfico, los negocios con el plazo de su Ficha RUC (sin plazo desde el
+   11-dic-2026: la Ficha es opcional), la cola y quién ve el panel. En el prototipo, el equipo hace ahí lo que antes eran botones
+   «Prototipo: el equipo...» en las pantallas del negocio.
+   - Se descartó construirlo directo, sin probarlo antes, y esperar a que
+     termine R9: el panel real necesita a Talento alojado, pero la
+     experiencia se puede probar ya.
+   - Se rompe si lo que se prueba en el prototipo no se puede construir igual.
+     Entonces la maqueta cambia, para que no haya dos diseños.
+2. **El tráfico lo cuenta Talento, en su base.** Por día y por página, sin
+   cookies, sin la dirección de quien visita y sin un servicio de afuera, como
+   el contador del sitio. No suma un costo. Hasta tener a Talento alojado, el
+   prototipo muestra cifras de ejemplo.
+   - Se descartó contar talento.coddvisor.com en el panel del sitio: es otro
+     proyecto, y R9 dice que Talento no vive en el de otro sistema. También un
+     servicio de afuera, aunque sea gratis: lo decide un administrador.
+   - Se rompe si contar en la base pesa en las páginas con más visitas.
+     Entonces se cuenta aparte y se suma de noche.
+3. **La lista de quién ve el panel la sigue cambiando un administrador del
+   repositorio**, por un flujo revisado, como pide RF-TAL-06. El panel solo
+   la muestra, con el rol de cada uno y lo que leyó y decidió. Los roles son
+   tres: solo cifras, revisa y administra (RF-TAL-25).
+   - Se descartó administrarla desde el panel, como en el sitio: el equipo
+     puede ver datos de personas, y cambiar quién entra pide una revisión.
+   - Se rompe si el equipo crece tanto que cada cambio por solicitud frena el
+     trabajo. Entonces se cambia RF-TAL-06, a la vista.
+4. **El plazo de la Ficha RUC no se alarga.** (Sin efecto desde el
+   11-dic-2026: la Ficha es opcional y no hay plazo.) Es parejo para todos: el
+   negocio sigue el aviso del plazo y sus avisos vuelven apenas llega la
+   Ficha. La Ficha que no se pudo revisar sola espera al equipo, y mientras
+   espera el plazo no corre: llegó a tiempo. El equipo la acepta, o no la
+   acepta con un motivo de una lista cerrada, que el negocio lee tal cual.
+   - Se descartó que el equipo pudiera dar unos días más con un motivo: un
+     plazo que se alarga a pedido deja de ser parejo.
+   - Se rompe si SUNAT se cae varios días y nadie puede bajar su Ficha.
+     Entonces el plazo de todos se corre, como dato, y no a un negocio.
+
+Recibir de verdad la Ficha RUC (la dirección de un solo uso, el correo y la
+revisión de la firma) va en su propia ronda, también decidido el 10-dic-2026.
+R13 deja el lugar para su plazo y su caso en la cola.
+
+## Lo que se decidió el 12 de diciembre de 2026: lanzar ya, en un proyecto gratis
+
+Se pidió lanzar Talento ya, con lo básico (entrar como negocio o como
+persona, publicar, ver avisos y postular, en el plan más bajo), y arreglar
+los detalles en la marcha. Lo legal de D1 está listo. No se quiere sumar un
+proyecto de Supabase que se cobre. Se decidieron dos cosas, que quedan
+firmes al unir la solicitud que las trae:
+
+1. **El camino corto de [talento-primer-lanzamiento.md](talento-primer-lanzamiento.md).**
+   Antes del primer uso real van solo R10, solicitud 6, y R9, solicitudes 2
+   a 5. R12 (el diseño aprobado), R10 5 y 7, R8 y la ronda de apertura llegan
+   después, como actualizaciones. Cambia el punto 1 de la decisión del
+   9-dic-2026 sobre R12: los primeros negocios ven un diseño que después
+   cambia.
+   - Se descartó esperar a R12: con lo legal listo, el diseño pasó a ser lo
+     que más atrasa.
+   - Se rompe si un negocio o una persona no entiende la web de hoy en el
+     flujo básico. Entonces R12 sube de lugar.
+2. **La base de Talento es un proyecto gratis, `coddvisor-talento`, en una
+   organización de Supabase aparte, «CODDVISOR Talento», en el plan
+   gratuito y en sa-east-1.** Supabase no mezcla proyectos gratis y pagados
+   en una organización. Cuando Talento lo necesite, el proyecto se transfiere
+   a la organización Pro sin mudar datos [proveedor]. Cambia, solo en el
+   plan de Supabase, el punto 1 de la decisión del 10-dic-2026.
+   - Se descartó `coddvisor-sistema`: el sistema y Talento crean las mismas
+     tablas (`control.cuenta`, `control.alta_permitida`, entre otras) y la
+     primera migración de Talento chocaría con la base en línea. Se descartó
+     `coddvisor-web`, el proyecto del sitio: comparte instancia, llaves,
+     copia y restauración con el sitio, su conector de IA escribe, y la
+     revisión de la base encontró que migrar Talento ahí toca permisos del
+     sitio. Se descartó una segunda base de datos dentro de un proyecto:
+     Supabase no la documenta y pg_net trabaja con una sola base.
+   - Lo que se paga: el proyecto gratis se pausa si una semana tiene poca
+     actividad, la base pasa a solo lectura sobre 500 MB, y Supabase no hace
+     copias solas [proveedor]. La copia de cada noche de R9 (T44) ya es
+     propia.
+   - Se rompe si Supabase avisa que va a pausar el proyecto, la base pasa de
+     350 MB, o las llamadas a funciones pasan de 350 000 en un mes (umbrales
+     propuestos, el 70 % de cada tope). Entonces el proyecto se transfiere a
+     la organización Pro, que suma unos USD 10 al mes.
+
+## Lo que se decidió el 12 de diciembre de 2026: la primera entrevista
+
+La fundadora decidió que la primera entrevista de cada postulación se propone
+primero por llamada o videollamada. La ronda que lo construye es
+`rondas/r15-primera-entrevista/`; la regla y sus casos, RF-TAL-14.
+
+1. **Por llamada, primero.** El negocio ve por llamada elegida y primero, con
+   la línea «Conviene conocerse primero por llamada o videollamada, antes de
+   que la persona vaya a su local.». El motivo: quien busca trabajo no va a un
+   lugar que nadie revisó.
+2. **En el local, solo un local verificado de una persona jurídica.** La
+   última consulta del RUC dice si es persona jurídica, activa y habida, y el
+   equipo de Coddvisor marca la dirección del local, activo, como revisada
+   desde el caso del primer aviso: revisa que sea un local del negocio y no
+   una casa. La marca vale para esa dirección tal como el equipo la vio: si
+   cambia, o si una consulta del RUC posterior ya no dice persona jurídica, ya
+   no vale. La base lo mira al proponer, al aceptar y al mostrar la entrevista.
+   Revocar la marca se anexa, como todo lo que anota el equipo; quién la marcó
+   se vacía con el plazo de lo anotado (R13).
+3. **Desde la segunda, como antes.** Con una entrevista realizada, el negocio
+   elige libre. Una cancelada no cuenta.
+4. **El RUC, cerrado por defecto.** Qué prefijo es de persona jurídica es un
+   dato del paquete del Perú, con su fuente. Hoy solo el 20; los 15, 16 y 17
+   quedan como «otro» hasta que el contador confirme su clase.
+5. **Lo que la base hace cumplir.** La primera entrevista nunca es en el
+   local de una persona natural ni en una dirección sin revisar. Desde la
+   segunda, rigen las reglas de antes: la base no impide que la segunda de una
+   persona natural sea en su local.
+
+### Lo abierto
+
+Queda abierto, para la fundadora:
+
+- Una primera por llamada aceptada y no hecha se ve «realizada» al pasar su
+  hora y abre la segunda en el local.
+- La segunda entrevista de una persona natural puede ser en su local, que
+  puede ser su casa: ¿se pide algo más, o se queda así?
+- Revocar la marca no cancela las entrevistas en el local ya propuestas: la
+  persona deja de ver la dirección y no puede aceptarla, pero la entrevista
+  sigue propuesta hasta que el negocio la cambie.
+- Cómo pide un negocio que se revise un local que no salió en su primer aviso.
+
+## Lo que se decidió el 14 de diciembre de 2026: la web real directo en talento.coddvisor.com (R9)
+
+La fundadora decidió cuatro cosas en otra sesión del 14-dic-2026, y el punto 3
+queda por confirmar por la fundadora en esta. La ronda que las construye:
+`../rondas/r9-entorno-de-prueba/especificacion.md`, «Aclaraciones», y su plan,
+decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otros dos pendientes (`noindex` y el mismo Worker) y se una la solicitud que las trae.
+
+1. **La web real se publica directo en talento.coddvisor.com.** La web real
+   (`aplicaciones/talento` con su servidor) va ahí desde el principio, sin una
+   dirección provisional. El paso A3 de R9 (la dirección provisional en
+   Cloudflare) deja de hacer falta, y el cliente de Google (A4) se arma con
+   talento.coddvisor.com desde el principio. Cambia el punto 1 de la decisión
+   del 10-dic-2026, que decía «una dirección provisional».
+   - Se descartó la dirección provisional: un subdominio más, un cliente de
+     Google con otro origen y un cambio de dirección al abrir.
+   - Se rompe si la web real, aunque cerrada, no está lista para verse en la
+     dirección definitiva. La salida es promover la versión anterior en el
+     panel de Cloudflare.
+2. **La maqueta sale de esa dirección en el mismo cambio.** La maqueta
+   (`prototipos/talento`, que publicaba `.github/workflows/desplegar-talento.yml`)
+   deja de publicarse en la solicitud que trae la web real, para que la
+   dirección nunca quede vacía. Para comparar el avance, la fundadora usa un
+   artefacto aparte con las pantallas reales junto a la maqueta. La maqueta
+   sigue en el repositorio como diseño de referencia. Cambia la regla
+   «Construir no es abrir» de arriba y la de `07-primer-alcance.md`.
+   - Se descartó dejar la maqueta publicada hasta abrir: dos cosas distintas
+     en una misma dirección.
+   - Se rompe si quien compara necesita ver la maqueta publicada. Entonces
+     se le busca otra dirección, a la vista y por su cuenta.
+3. **Al principio solo entra el equipo, con su cuenta de Google** (propuesta,
+   por confirmar por la fundadora). Por el
+   permiso de alta que ya existe (`control.alta_permitida`, RF-TAL-01), sin
+   abrir el alta a cualquiera: RF-TAL-01 no cambia. Los correos los pone un
+   administrador y no entran al repositorio. Se recomendó esto; la fundadora
+   había respondido «cualquiera, ya que solo seremos nosotros» y, al
+   confirmarlo, que entra el equipo con sus cuentas y que se generen correos
+   de prueba. Se leyó como equipo con sus cuentas, y los correos de prueba
+   quedan en las pruebas, dentro de transacciones que se deshacen (R9,
+   decisión 15): en la base real no se siembran cuentas inventadas.
+   - Se descartó abrir el alta a cualquiera: cambia RF-TAL-01 y pide su propia
+     especificación, y con la web ya en la dirección definitiva entraría gente
+     de fuera del equipo sin lo legal de D1.
+   - Se rompe si el equipo quiere sumar a alguien de fuera: cada cuenta nueva
+     pide una solicitud, por el flujo revisado.
+4. **El proyecto de Supabase ya existe, y el 15-dic-2026 la fundadora decidió
+   pasarlo a la organización Pro «Coddvisor» (unos USD 10 al mes; lo relató
+   otra sesión; la transferencia terminó, confirmada por la fundadora el
+   15-dic-2026; decisión 16 del
+   plan de R9).** Antes de eso esperaba a la primera cuenta de fuera del equipo. Existen la organización
+   «CODDVISOR Talento» (gratuita) y el proyecto `coddvisor-talento` en
+   sa-east-1: el paso A1 está hecho. `../../propuestas/bases-por-producto.md`
+   (unida el 14-dic-2026) recomienda pasarlo a la organización Pro antes de
+   recibir datos de alguien que no es del equipo. Esta decisión no la
+   aprueba: queda como condición antes de invitar a nadie de fuera, que de
+   todos modos espera a lo legal de D1. La fundadora dijo que hoy son datos de
+   prueba y que no importan mucho; el plan sigue tratando la base como real
+   (nada se borra).
+   - Se descartó pasarlo a Pro hoy: suma unos USD 10 al mes sin recibir datos
+     de nadie de fuera.
+   - Se rompe si entra una cuenta de fuera del equipo antes del paso.
+## Lo que se propone el 15 de diciembre de 2026: la app del teléfono, nativa y aparte
+
+Lo propone DR, quien lleva la app, el 15-dic-2026. **Todavía no está
+decidido:** cambia lo que se decidió el 30-nov-2026 (punto 17, «Cómo se
+construye»), y lo decide la fundadora al aprobar la especificación de R16.
+Hasta entonces, rige el punto 17. La primera ronda es
+`rondas/r16-entrar-en-la-app/`; su regla, RF-TAL-28.
+
+1. **Talento tiene su propia app para el teléfono**, nativa, que se baja de la
+   tienda de Android y de la de iPhone. Hace lo mismo que la web, ronda por
+   ronda, salvo vender: los planes y los avisos extra se contratan solo en la
+   web. Es aparte de la app del ERP: dos fichas en las tiendas, como ya
+   decía el punto 17, y la app del ERP no lleva nada de Talento («La app
+   arranca», tarea T29).
+2. **Reemplaza la web envuelta.** El 30-nov se eligió meter las mismas páginas
+   en una app, con Capacitor, en parte porque «la misma forma sirve después
+   para la caja». El 11-dic la app del ERP se decidió nativa, con Expo
+   (`../../consultas/stack.json`), y esa razón cayó. La app de Talento usa los
+   mismos cimientos que la del ERP: el tema, los componentes, las pruebas
+   en el teléfono y el formato de cada país.
+3. **Lo que se paga:** cada pantalla de Talento se hace dos veces, en la web y
+   en la app. La web no se va: Google para empleos lee páginas, y quien recibe
+   un aviso por WhatsApp lo ve sin instalar nada.
+4. **Lo que no cambia del punto 17:** ver un aviso y postular nunca exigen
+   instalar, ni entrar antes de ver el sueldo; la app no vende nada; en el iPhone se ofrece «Iniciar
+   sesión con Apple», también en la web; las cuentas de las tiendas son de la
+   empresa inscrita, y la app llega a las tiendas después de la web.
+5. **Sigue abierto el punto 18:** una persona, una sola cuenta, aunque entre
+   con Google y con Apple. Entrar con Apple va en una ronda propia, después de
+   decidirlo y antes de llevar la app a la tienda de iPhone. Android puede ir
+   antes.
+6. **Una ola propia, la 7, «Talento en el teléfono».** Corre al lado de las
+   demás: la web de Talento cierra la ola 5 sin esperar la app, y la ola 1 del
+   ERP no la espera (`../../bases/07-primer-alcance.md`).
+7. **Primero, los cimientos compartidos.** Se terminan «La app arranca» y «Tema
+   y componentes de la app», y la app de Talento va encima: nada se hace dos
+   veces, y la app del ERP los hereda.
+8. **El nombre:** «Coddvisor Talento» en las tiendas y «Talento» bajo el ícono,
+   donde caben unas 12 letras.
 
 ## Lo que encontró la investigación
 
@@ -1109,6 +1451,24 @@ Productos del Reino Unido, 2023).
   fundador lo pide.
 - Revisar de nuevo el RUC cada día contra el padrón: si pasa a baja o no
   habido, sus avisos se pausan.
+- **Pruebas gratuitas que suben de nivel, propuesta del 10-dic-2026**
+  ([talento-verificacion-gratuita.md](talento-verificacion-gratuita.md)).
+  Los cuatro filtros prueban que los datos cuadran, no que quien escribe
+  maneje el negocio. Con RUC suma la Ficha RUC que SUNAT firma, enviada por
+  el dueño con su propia clave, y la firma opcional con DNI electrónico, que
+  no guarda el DNI. Sin RUC, el equipo aprueba con dos señales. Ninguna pide
+  la Clave SOL, foto del DNI ni selfie. **Decidido el 10-dic-2026: la Ficha
+  RUC es obligatoria, con un mes de plazo; si vence, los avisos del negocio se
+  pausan hasta que la envíe.** El mismo día: la firma con DNI electrónico entra
+  como nivel opcional (se lee del certificado para comparar y no se guarda),
+  y sin RUC se aprueba con dos señales, al menos una del equipo. El Nuevo RUS
+  entra por el camino con RUC, como todo régimen. Y lo que habilita cada
+  nivel: la Ficha deja seguir publicando y verifica sin llamada a un cargo de
+  apoyo; la firma da solo su insignia; ningún nivel cambia el orden ni los
+  cupos. **Cambio del 11-dic-2026: la Ficha RUC vuelve a ser opcional**, sin
+  plazo ni avisos pausados, porque no hubo una Ficha real para comprobar su
+  firma. Lo que pide de seguridad queda como no funcional, en RNF-SEG-07, y la
+  ronda R14 queda en pausa.
 
 ## El lugar y las opciones del aviso
 
@@ -2097,6 +2457,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
       páginas, y quien recibe un aviso compartido por WhatsApp tiene que
       poder verlo sin instalar nada. La aplicación y las páginas usan el
       mismo servicio y la misma base.
+    - **Cómo se construye: propuesto cambiar el 15-dic-2026** por una app
+      nativa y aparte, no la web envuelta («Lo que se propone el 15 de
+      diciembre de 2026: la app del teléfono, nativa y aparte»). Si la
+      fundadora lo aprueba, el párrafo que sigue queda solo como constancia;
+      lo demás de este punto sigue vigente.
     - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
       a fondo: **las mismas páginas web, envueltas en una aplicación de
       Android y otra de iPhone** (con Capacitor, una herramienta que pone
@@ -2140,7 +2505,8 @@ En este orden. Lo que puede cambiar la estructura va primero.
       días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
       nombre, y en Google la dirección, de una persona como vendedora. Son
       dos fichas, una de Talento y otra de la caja, hechas con la misma
-      envoltura: si Apple rechaza una, la otra sigue. Como las cuentas
+      envoltura (propuesto el 15-dic-2026: dos apps nativas con los mismos
+      cimientos): si Apple rechaza una, la otra sigue. Como las cuentas
       llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
       primero en la web, y las aplicaciones llegan cuando estén aprobadas.
     - **Lo que muestra una notificación con el celular bloqueado** no junta

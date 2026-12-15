@@ -9,23 +9,29 @@ Ola: 1
 **La regla.** Al cliente se le registra solo cuando hace falta: saldo por
 cobrar, separación o envío de comprobante. Nunca se le exige en una venta
 simple. Sus datos se guardan aparte, y la venta solo lo referencia (RNF-PRI-01).
+Para un saldo por cobrar basta su nombre; el celular es opcional. (Cambio del
+12-dic-2026, propuesto en
+`../funciones/2026-12-12-entro-y-salio/especificacion.md`: antes, el celular era
+obligatorio, y fiarle a un vecino trababa la venta.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 
 **Casos que cubre su prueba:**
 
 - Dado una venta simple, entonces no se pide ningún dato del cliente.
-- Dado una venta con saldo por cobrar, entonces se piden su nombre y su celular.
+- Dado una venta con saldo por cobrar, entonces se pide su nombre, y el celular
+  se puede dejar en blanco.
 - Dado un cliente registrado, entonces sus datos están en un registro aparte y
   la venta solo lo referencia (RNF-PRI-01).
 
 ## RF-DAT-02 Permiso para recibir mensajes
 
-Ola: 1
+Ola: 6
 
 **La regla.** Se guarda el permiso de quien compra para recibir mensajes, con su
 origen, su fecha y su retiro. Enviarle su propio comprobante no necesita este
-permiso. Está propuesto: falta aprobarlo.
+permiso. Está propuesto: falta aprobarlo. (Cambio del 10-dic-2026, decisión
+de la fundadora: antes era de la ola 1, que no envía mensajes.)
 
 **De fábrica.** Nada: es igual en toda tienda.
 

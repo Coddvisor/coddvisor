@@ -20,7 +20,7 @@ export interface Equipo {
   sesion: string;
 }
 
-/** La llave del portero y un país de prueba, XA, con su moneda, su mínimo y su edad para postular. */
+/** La llave del portero y un país de prueba, XA, con su moneda, su mínimo, su edad para postular y su zona horaria. */
 export async function sembrarTalento(db: PGlite): Promise<void> {
   await db.query("select portero.poner_llave($1)", [resumen(LLAVE)]);
   await db.exec(`
@@ -28,7 +28,8 @@ export async function sembrarTalento(db: PGlite): Promise<void> {
     insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente) values
       ('XA', 'laboral.sueldo_minimo.mensual', '2000-01-01', 'importe', '1000', 'XAA', 'norma de prueba'),
       ('XA', 'laboral.sueldo_minimo.por_unidad.mes', '2000-01-01', 'fraccion', '1/1', null, 'norma de prueba'),
-      ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'norma de prueba')
+      ('XA', 'laboral.edad_minima_para_postular', '2000-01-01', 'entero', '18', null, 'norma de prueba'),
+      ('XA', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', null, 'zona de prueba')
       on conflict do nothing;
   `);
 }
@@ -43,7 +44,8 @@ export interface DatosDelNegocio {
 /** Un negocio de XA con su dueño principal y su local. */
 export async function negocioNuevo(
   db: PGlite,
-  datos: DatosDelNegocio = { nombre: "N", ruc: "1", direccion: "D" },
+  // Cada negocio, su propio identificador: un RUC, un negocio (R10, T18).
+  datos: DatosDelNegocio = { nombre: "N", ruc: `ruc-${crypto.randomUUID()}`, direccion: "D" },
 ): Promise<Negocio> {
   const cuenta = await cuentaDePrueba(db);
   await db.exec("begin");
@@ -140,22 +142,42 @@ export function enEquipo<T>(db: PGlite, t: Equipo, fn: () => Promise<T>): Promis
   );
 }
 
-/** Una persona del equipo de Coddvisor con su segundo paso dado. */
-export async function equipo(db: PGlite): Promise<Equipo> {
+/** Una persona del equipo de Coddvisor con su rol (por defecto, revisor) y, si se pide, su segundo paso dado. */
+export async function equipo(
+  db: PGlite,
+  rol = "revisor",
+  conSegundoPaso = true,
+  sistema = "talento",
+): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
   const sesion = crypto.randomUUID();
-  await db.query(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour')",
-    [cuenta],
-  );
+  // Algunas pruebas corren sobre una base migrada solo hasta una migración vieja, antes de que existan sistema y origen.
+  const conSistema = (
+    await db.query<{ n: number }>(
+      "select count(*)::int as n from information_schema.columns where table_schema = 'control' and table_name = 'equipo_coddvisor' and column_name = 'sistema'",
+    )
+  ).rows[0]?.n;
+  if (conSistema) {
+    await db.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', $3, 'piso')",
+      [cuenta, rol, sistema],
+    );
+  } else {
+    await db.query(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, $2, now() - interval '1 hour')",
+      [cuenta, rol],
+    );
+  }
   await db.query(
     "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",
     [sesion, cuenta, resumen(sesion)],
   );
-  await db.query(
-    "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
-    [cuenta, sesion],
-  );
+  if (conSegundoPaso) {
+    await db.query(
+      "insert into control.segundo_paso_dado (id, cuenta_id, sesion_id, vence_en) values (gen_random_uuid(), $1, $2, now() + interval '1 hour')",
+      [cuenta, sesion],
+    );
+  }
   return { cuenta, sesion };
 }
 
@@ -358,14 +380,18 @@ export async function postulacionCon(
   return { g, aviso, cuenta, id };
 }
 
-/** El negocio propone una entrevista, con el negocio abierto. Devuelve su id. */
+/**
+ * El negocio propone una entrevista, con el negocio abierto. Devuelve su id.
+ * Por llamada de fábrica: la primera entrevista en el local pide la dirección
+ * verificada (direccionVerificada), desde la decisión del 12-dic-2026.
+ */
 export async function proponer(
   db: PGlite,
   id: string,
   fecha = enDias(1),
   hora = "10:00",
   op: string = crypto.randomUUID(),
-  modalidad: "en_local" | "por_llamada" = "en_local",
+  modalidad: "en_local" | "por_llamada" = "por_llamada",
 ): Promise<string> {
   const r = await db.query<{ e: string }>(
     "select empleo.proponer_entrevista($1, $2, $3::date, $4::time, $5) as e",
@@ -405,4 +431,62 @@ async function entrevistaVisible(db: PGlite, e: string): Promise<number> {
     [e],
   );
   return r.rows[0]?.v as number;
+}
+
+/**
+ * El equipo de Coddvisor verifica la dirección del local del negocio (RF-TAL-14,
+ * decisión del 12-dic-2026): sin esa marca, la primera entrevista de un negocio
+ * no es en el local. Devuelve cuándo quedó verificada.
+ */
+export async function direccionVerificada(
+  db: PGlite,
+  g: Negocio,
+  t?: Equipo,
+  local: string = g.local,
+  verificada = true,
+): Promise<string | null> {
+  const quien = t ?? (await equipo(db));
+  // La huella de la dirección como el equipo la vería hoy en el caso.
+  const huella = await huellaDeHoy(db, g, local);
+  return enEquipo(
+    db,
+    quien,
+    async () =>
+      (
+        await db.query<{ en: string | null }>(
+          "select empleo.verificar_direccion_del_local($1, $2, $3, $4) as en",
+          [g.negocio, local, verificada, huella],
+        )
+      ).rows[0]?.en ?? null,
+  );
+}
+
+/**
+ * La huella de la dirección de un local tal como está hoy: la que el caso del
+ * equipo entrega y verificar_direccion_del_local pide. Leída sin puertas.
+ */
+export async function huellaDeHoy(
+  db: PGlite,
+  g: Negocio,
+  local: string = g.local,
+): Promise<string> {
+  const r = await db.query<{ h: string }>(
+    "select empleo.huella_de_la_direccion(l.direccion, l.distrito, l.division_territorial) as h from nucleo.establecimiento l where l.tenant_id = $1 and l.id = $2",
+    [g.negocio, local],
+  );
+  return r.rows[0]?.h ?? "0".repeat(64);
+}
+
+/** La consulta del RUC del negocio, anotada como la más reciente: de persona natural o no. */
+export async function rucConsultado(
+  db: PGlite,
+  g: Negocio,
+  personaNatural: boolean,
+): Promise<void> {
+  await enNegocio(db, g, () =>
+    db.query(
+      "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', $1, 'prueba', clock_timestamp())",
+      [personaNatural],
+    ),
+  );
 }

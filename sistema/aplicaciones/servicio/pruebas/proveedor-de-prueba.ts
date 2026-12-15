@@ -5,7 +5,8 @@
 //
 // Vive en las pruebas a propósito: el producto no lo puede importar (FR-03), así
 // que ningún programa desplegado lo puede encender. Lo usan las pruebas de las
-// rutas y el modo de prueba local (herramientas/probar-entrar).
+// rutas (el modo de prueba local de entrar, herramientas/probar-entrar, lo usó
+// hasta el 11-dic-2026).
 
 import { err, ok } from "#nucleo";
 import { aBase64url, crearLlavero, deTexto, igualesSinPrisa, verificarPase, type EsperadoDelPase, type Llavero, type Nivel } from "#modulos/identidad";

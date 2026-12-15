@@ -1,7 +1,7 @@
 /* Talento, maqueta del rediseño: el armazón.
    Estado guardado en este navegador, rutas con «#nombre», el armazón del sitio para los dos lados,
    la franja de la maqueta y las capas: menús, paneles, diálogos y mensajes.
-   persona.js y negocio.js agregan sus pantallas a C.V y sus acciones a C.A. */
+   persona.js, negocio.js y equipo.js agregan sus pantallas a C.V y sus acciones a C.A. */
 (() => {
   'use strict';
   const D = window.D;
@@ -9,8 +9,10 @@
   const MARCA = (C.MARCA = '../../marca/');
   // v2 (7-dic-2026): el aviso trae resumen, lo que hará y lo que ofrece; el perfil, documentos y trabajos anteriores.
   // Cambiar la clave empieza de cero a quien ya había probado la maqueta, en vez de mezclar datos de dos versiones.
-  // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso): así lo guardado por una versión anterior no rompe esta.
-  const CLAVE = 'talento-maqueta-5';
+  // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
+  // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
+  // La 7 marca la dirección revisada de cada sede y las entrevistas que ya tuvo cada persona.
+  const CLAVE = 'talento-maqueta-7';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -35,13 +37,35 @@
   // El monto y su periodo por separado: el cartel los pone en dos líneas para que «al mes» no se corte.
   C.pagoPartes = (a) => ({ monto: a.pago.max ? `${C.soles(a.pago.min)} a ${C.soles(a.pago.max)}` : C.soles(a.pago.min), por: a.pago.subvencion ? 'de subvención al mes' : POR[a.pago.por] });
   C.pagoLargo = (a) => { const p = C.pagoPartes(a); return `${p.monto} ${p.por}`; };
+  // Las fechas, como pide EX-19 (arquitectura/bases/04-experiencia.md): en el Perú, 07/12/2026, con el día y el
+  // mes en dos cifras y el año en cuatro. El «hoy» es un dato de la maqueta (D.hoy), nunca la hora del aparato.
+  // Cada fecha es un número de días desde hoy: 0 es hoy, -1 es ayer, 3 es dentro de tres días.
   const HOY = new Date(D.hoy[0], D.hoy[1], D.hoy[2]);
-  const fmtFecha = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
-  C.fecha = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return fmtFecha.format(d).replace(',', ''); };
+  const fmtFecha = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const elDia = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return d; };
+  // Siempre con día, mes y año: dentro de una frase, en un campo y en lo que sale del sistema (una boleta, un mensaje).
+  C.fecha = (dias) => fmtFecha.format(elDia(dias));
+  // En una tabla o junto a un registro: «Hoy», «Ayer» o la fecha completa, pasada o futura.
+  C.dia = (dias) => (dias === 0 ? 'Hoy' : dias === -1 ? 'Ayer' : C.fecha(dias));
+  // Una frase con fecha se elige entera, nunca se pega un pedazo: { hoy, ayer, otro: (fecha) => … }. Sin «ayer», va «otro».
+  C.frase = (dias, f) => (dias === 0 ? f.hoy : dias === -1 && f.ayer ? f.ayer : f.otro(C.fecha(dias)));
+  // Un día con su hora, junto a un registro: «Hoy, 9:12», «Ayer, 17:40» o «05/12/2026, 9:12».
+  C.momento = (dias, hora) => C.frase(dias, { hoy: `Hoy, ${hora}`, ayer: `Ayer, ${hora}`, otro: (f) => `${f}, ${hora}` });
+  // Una entrevista: { dias, hora, modo }, con modo «local» o «llamada» si ya se eligió.
+  C.cita = (c) => `${C.momento(c.dias, c.hora)}${c.modo === 'llamada' ? ', por llamada' : c.modo === 'local' ? ', en el local' : ''}`;
+  // Quién escribió un mensaje y cuándo, como una sola frase: «Elena, hoy, 9:12» o «Usted, ahora».
+  C.pie = (quien, m) => (m.ahora ? `${quien}, ahora` : C.frase(m.dias, { hoy: `${quien}, hoy, ${m.hora}`, ayer: `${quien}, ayer, ${m.hora}`, otro: (f) => `${quien}, ${f}, ${m.hora}` }));
+  // El día de la semana (0 es domingo), para dejar fuera los domingos al elegir un día.
+  C.diaDeLaSemana = (dias) => elDia(dias).getDay();
+  // El primer día del mes que viene: cuando vuelven las publicaciones del plan gratis.
+  C.inicioDelMesQueViene = () => fmtFecha.format(new Date(HOY.getFullYear(), HOY.getMonth() + 1, 1));
   // Para los campos de fecha: «2026-12-07» de hoy más n días, y cuántos días faltan para una fecha así.
   C.fechaISO = (dias) => { const d = new Date(HOY); d.setDate(d.getDate() + dias); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   C.diasHasta = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - HOY) / 86400000); };
-  C.hace = (n) => (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`);
+  // El día de hace n días, junto a un registro: «Hoy», «Ayer» o la fecha (EX-19), nunca «Hace 4 días».
+  C.hace = (n) => C.dia(-n);
+  // La misma fecha dentro de una frase, con su caso: «hoy», «ayer» o «el 08/12/2026».
+  C.elDia = (dias) => C.frase(dias, { hoy: 'hoy', ayer: 'ayer', otro: (f) => `el ${f}` });
   C.vence = (n) => (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : `Vence en ${n} días`);
   // Lo que da un pago en un mes, con la cuenta de RF-TAL-03. Al mes, el pago. Por hora o por día,
   // lo de la semana (las horas o los días) llevado al mes con 30/7; si el promedio llega a 4 horas
@@ -148,13 +172,17 @@
       persona: copia(D.persona), alertas: copia(D.alertas), plan: D.planActual, usadas: D.publicacionesUsadas,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: 'q2', bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
+      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
       filtro: { tipo: '', atajos: [], orden: 'recientes', q: '', donde: '', jornada: '', dias: '', pagoMin: '' },
       borrador: C.borradorVacio(),
+      // El panel del equipo de Coddvisor: quién del equipo mira, si dio el código de su app y lo que decidió.
+      eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
     };
   }
   let E;
   try { E = Object.assign(inicial(), JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch { E = inicial(); }
+  // Nadie queda abierto de la vez pasada: abrir una ficha usa una lectura (RF-TAL-10).
+  E.selQ = null;
   Object.defineProperty(C, 'E', { get: () => E });
   C.guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(E)); } catch { /* sin almacenamiento: la maqueta sigue, sin recordar */ } };
 
@@ -178,8 +206,14 @@
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
     planes: { roles: ['negocio'], t: 'Planes y pagos' },
     equipo: { roles: ['negocio'], t: 'Equipo' },
+    // El panel del equipo de Coddvisor (equipo.js): cada pantalla pide además su parte del rol.
+    cifras: { roles: ['equipo'], t: 'Cifras' },
+    verificacion: { roles: ['equipo'], t: 'Negocios' },
+    cola: { roles: ['equipo'], t: 'La cola' },
+    quienes: { roles: ['equipo'], t: 'Quién lo ve' },
+    'no-existe': { roles: ['visita', 'persona', 'negocio', 'equipo'], t: 'Una página que no existe' },
   });
-  const INICIO = { visita: 'avisos', persona: 'avisos', negocio: 'panel' };
+  const INICIO = { visita: 'avisos', persona: 'avisos', negocio: 'panel', equipo: 'cifras' };
   const NOMBRES = Object.keys(R).sort((a, b) => b.length - a.length);
   C.leer = (hash = location.hash.slice(1)) => {
     const h = decodeURIComponent(hash);
@@ -189,6 +223,8 @@
   C.ir = (hash) => { if (location.hash.slice(1) === hash) C.render(); else location.hash = hash; };
 
   // ---------- Menús de cada lado ----------
+  // En el celular, la última pestaña es siempre la cuenta (EX-26): lleva a lo que no tiene pestaña propia
+  // y queda marcada ahí.
   const NAV = {
     visita: {
       menu: [['avisos', 'Avisos', 'buscar']],
@@ -198,63 +234,76 @@
     persona: {
       menu: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Mis postulaciones', 'enviar', 'abiertas'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon', 'guardados'], ['perfil', 'Mi perfil', 'usuario']],
       pie: [['cuenta', 'Mi cuenta', 'ajustes'], ['!salir', 'Salir', 'salir']],
-      // Cuatro como máximo: «Postulaciones» mide 82 px y un quinto de un celular de 360 px da 72. «Mi perfil»
-      // está en el menú de la cuenta (cambio del 7-dic-2026, el mismo de producción).
-      cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['camino', 'Mi camino', 'camino'], ['guardados', 'Guardados', 'corazon']],
+      // Cuatro como máximo: «Postulaciones» mide 82 px y un quinto de un celular de 360 px da 72. «Mi camino» y
+      // «Mi perfil» están en la cuenta.
+      cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['guardados', 'Guardados', 'corazon'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     negocio: {
       menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
       pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
-      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!mas', 'Más', 'menu']],
+      cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
+    },
+    // Solo lo que ve su rol: navEquipo() lo filtra.
+    equipo: {
+      menu: [['cifras', 'Cifras', 'grafico'], ['verificacion', 'Negocios', 'escudo'], ['cola', 'La cola', 'bandeja', 'casos'], ['quienes', 'Quién lo ve', 'usuarios']],
+      pie: [['!salir', 'Salir', 'salir']],
+      cel: [['cifras', 'Cifras', 'grafico'], ['verificacion', 'Negocios', 'escudo'], ['cola', 'La cola', 'bandeja'], ['quienes', 'Quién lo ve', 'usuarios'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
   };
-  const CUENTAS = {
-    abiertas: () => C.abiertas().length,
-    guardados: () => E.guardados.length,
-    avisos: () => E.avisos.filter((a) => a.negocio === D.negocioSesion && !a.estado).length,
-    nuevos: () => E.postulantes.filter((q) => q.etapa === 'nuevo').length,
-  };
-  const PADRE = { aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
+  const navEquipo = (items) => items.filter(([d]) => d.startsWith('!') || C.equipoPuede(d));
+  const PADRE = { publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
   function activo(item, ruta) {
-    const r = C.leer(item).ruta;
-    return r === ruta || (PADRE[ruta] && PADRE[ruta][E.rol] === r);
+    if (item.startsWith('!')) return false;
+    const d = C.leer(item);
+    // «Entrar» y «Para negocios» son la misma ruta: las distingue para quién es.
+    if (d.ruta === 'entrar' && ruta === 'entrar') return (d.param === 'negocio') === (C.leer().param === 'negocio');
+    return d.ruta === ruta || (PADRE[ruta] && PADRE[ruta][E.rol] === d.ruta);
   }
-  function enlaceNav(item, ruta, { cel = false } = {}) {
-    const [destino, texto, icono, cuenta] = item;
-    const n = cuenta ? CUENTAS[cuenta]() : 0;
-    if (destino.startsWith('!')) return `<button type="button" data-accion="${destino.slice(1)}">${C.ic(icono)}<span>${texto}</span></button>`;
-    return `<a href="#${destino}"${activo(destino, ruta) ? ' aria-current="page"' : ''}>${C.ic(icono)}<span>${texto}</span>${!cel && n ? `<b class="cuenta">${n}</b>` : ''}</a>`;
+  // Una sola marcada, siempre: la de la pantalla o, si no tiene pestaña, la última, que es la cuenta (EX-26).
+  function pestanasCel(items, ruta) {
+    const suya = items.findIndex(([destino]) => activo(destino, ruta));
+    const marcada = suya === -1 ? items.length - 1 : suya;
+    return items.map(([destino, texto, icono], i) => {
+      const aqui = i === marcada ? ' aria-current="page"' : '', dentro = `${C.ic(icono)}<span>${texto}</span>`;
+      return destino.startsWith('!') ? `<button type="button" data-accion="${destino.slice(1)}" aria-haspopup="menu"${aqui}>${dentro}</button>` : `<a href="#${destino}"${aqui}>${dentro}</a>`;
+    }).join('');
   }
   function novedadesSinLeer() {
     const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
-    if (!N || E.rol === 'visita') return 0;
+    if (!N || E.rol === 'visita' || E.rol === 'equipo') return 0;
     return N.hacer.length + (E.leidas[E.rol] ? 0 : N.nuevas.length);
   }
-  const campana = () => { const n = novedadesSinLeer(); return E.rol === 'visita' ? '' : `<button class="btn-ico" data-accion="novedades" aria-label="Novedades${n ? `, ${n} sin leer` : ''}">${C.ic('campana')}${n ? `<span class="punto">${n}</span>` : ''}</button>`; };
+  const campana = () => { const n = novedadesSinLeer(); return E.rol === 'visita' || E.rol === 'equipo' ? '' : `<button class="btn-ico" data-accion="novedades" aria-label="Novedades${n ? `, ${n} sin leer` : ''}">${C.ic('campana')}${n ? `<span class="punto">${n}</span>` : ''}</button>`; };
   const yo = () => (E.rol === 'persona'
     ? `<button class="btn-ico" data-accion="menu-cuenta" aria-label="Su cuenta" aria-haspopup="menu"><span class="avatar">${E.persona.inicial}</span></button>`
-    : E.rol === 'negocio' ? `<button class="btn-ico" data-accion="menu-cuenta" aria-label="Su cuenta" aria-haspopup="menu"><span class="avatar">RQ</span></button>` : '');
+    : E.rol === 'negocio' ? `<button class="btn-ico" data-accion="menu-cuenta" aria-label="Su cuenta" aria-haspopup="menu"><span class="avatar">RQ</span></button>`
+      : E.rol === 'equipo' ? `<button class="btn-ico" data-accion="menu-cuenta" aria-label="Su cuenta" aria-haspopup="menu"><span class="avatar">${C.iniciales(C.equipoYo().nombre)}</span></button>` : '');
 
   // La firma de Talento, elegida por la fundadora el 7-dic-2026 (propuesta A): el logotipo entero, una
   // línea fina y «Talento» con la letra del sitio, en el color del texto. Ya no va en ámbar: ese color es
-  // del gato y del botón principal, y sobre blanco no se lee. En celular van el gato y «Talento» (pedido
-  // de la fundadora el mismo día): con la palabra «coddvisor» el logo no cabía junto a los botones y el
-  // navegador lo aplastaba. Los dos logos salen de sus archivos; la hoja de estilos elige cuál se ve.
-  const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-producto">Talento</span>`;
+  // del gato y del botón principal, y sobre blanco no se lee. En celular el logotipo no cabe junto a los
+  // botones: van el gato y el nombre entero en texto, «Coddvisor Talento», porque cada página lo dice
+  // completo (RF-TAL-19, decidido el 10-dic-2026). Los dos logos salen de sus archivos; la hoja de
+  // estilos elige cuál se ve.
+  const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-nombre">Coddvisor</span><span class="marca-producto">Talento</span>`;
+  // La misma frase de la web (talento.marco.linea_privada, en el catálogo de textos).
+  const LINEA_PRIVADA = 'Servicio privado de Coddvisor. No es del Estado.';
   // ---------- El armazón: el del sitio, para los dos lados ----------
   function armazon(ruta, v) {
-    const nav = NAV[E.rol];
+    const nav = E.rol === 'equipo' ? { ...NAV.equipo, cel: navEquipo(NAV.equipo.cel) } : NAV[E.rol];
     const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
       : E.rol === 'persona' ? [['avisos', 'Avisos'], ['postulaciones', 'Mis postulaciones'], ['camino', 'Mi camino'], ['guardados', 'Guardados']]
-        : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente'], ['planes', 'Planes']]);
+        : E.rol === 'equipo' ? (C.E.eq.codigo ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
+          : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente'], ['planes', 'Planes']]);
     const inicio = INICIO[E.rol];
     const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar">${C.ic('usuario')}<span>Entrar</span></a>`
       : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
     return `<div class="shell-v">
       <div class="rollo" data-rollo>
         <header class="cab-v" data-tema="oscuro">
+          <p class="cab-v__privada">${LINEA_PRIVADA}</p>
           <div class="cab-v__dentro">
-            <a class="cab-v__marca" href="#${inicio}" aria-label="Talento de Coddvisor, inicio">${FIRMA_TALENTO}</a>
+            <a class="cab-v__marca" href="#${inicio}" aria-label="Coddvisor Talento, inicio">${FIRMA_TALENTO}</a>
             <nav class="cab-v__nav" aria-label="Menú principal">${enlaces.map(([h, t]) => `<a href="#${h}"${activo(h, ruta) ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
             <div class="cab-v__fin"><button class="btn-ico" data-accion="paleta" aria-label="Buscar">${C.ic('buscar')}</button>${fin}</div>
           </div>
@@ -264,10 +313,10 @@
         <main id="principal">${v.html}</main>
         <footer class="pie-v" data-tema="oscuro"><div class="pie-v__dentro">
           <span><b>Talento</b>, trabajo cerca de su casa. Una parte de Coddvisor.</span>
-          <span class="fin">${E.rol === 'negocio' ? '' : '<a href="#entrar-negocio">Para negocios</a>'}<button class="enlace" data-accion="escribanos">Escríbanos</button><button class="enlace" data-accion="no-maqueta">Términos</button><a href="${D.enlaces.privacidad}" target="_blank" rel="noopener">Privacidad</a><a class="libro" href="${D.enlaces.libro}" target="_blank" rel="noopener">${C.ic('libro')}Libro de reclamaciones</a></span>
+          <span class="fin">${E.rol === 'negocio' || E.rol === 'equipo' ? '' : '<a href="#entrar-negocio">Para negocios</a>'}<button class="enlace" data-accion="escribanos">Escríbanos</button><button class="enlace" data-accion="no-maqueta">Términos</button><a href="${D.enlaces.privacidad}" target="_blank" rel="noopener">Privacidad</a><a class="libro" href="${D.enlaces.libro}" target="_blank" rel="noopener">${C.ic('libro')}Libro de reclamaciones</a></span>
         </div></footer>
       </div>
-      <nav class="tabs-cel" aria-label="Menú">${nav.cel.map((i) => enlaceNav(i, ruta, { cel: true })).join('')}</nav>
+      ${E.rol === 'equipo' && !C.E.eq.codigo ? '' : `<nav class="tabs-cel" aria-label="Menú">${pestanasCel(nav.cel, ruta)}</nav>`}
     </div>`;
   }
 
@@ -276,7 +325,8 @@
   function pintarPrueba() {
     document.getElementById('prueba').innerHTML = `
       <div class="prueba__marca"><img src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span>Maqueta de Talento</span></div>
-      <div class="prueba__grupo"><span class="prueba__texto suave">Ver como</span>${seg('rol', [['visita', 'Visita'], ['persona', 'Carlos, busca trabajo'], ['negocio', 'Rosa, contrata']], E.rol, 'Ver como')}</div>
+      <div class="prueba__grupo"><span class="prueba__texto suave">Ver como</span>${seg('rol', [['visita', 'Visita'], ['persona', 'Carlos, busca trabajo'], ['negocio', 'Rosa, contrata'], ['equipo', 'Equipo de Coddvisor']], E.rol, 'Ver como')}</div>
+      ${E.rol === 'equipo' ? `<div class="prueba__grupo"><span class="prueba__texto suave">Quién</span>${seg('equipo-como', D.equipoCoddvisor.personas.map((p) => [p.id, p.nombre.split(' ')[0], D.equipoCoddvisor.roles[p.rol].nombre]), E.eq.como, 'Quién del equipo')}</div>` : ''}
       ${seg('vista', [['compu', 'Computadora'], ['cel', 'Celular']], E.vista, 'Pantalla')}
       <div class="prueba__fin">
         <button class="btn btn-3" data-accion="pantallas" aria-haspopup="menu">${C.ic('pantallas')}<span class="prueba__texto">Pantallas</span></button>
@@ -291,23 +341,6 @@
   }
 
   // ---------- Pintar ----------
-  // Las cifras enteras de la portada cuentan desde cero al llegar. Solo en computadora y si la persona
-  // no pidió menos movimiento; en el celular se ven quietas desde el primer momento.
-  C.contar = (raiz) => {
-    if (C.reducido() || C.ancho() < 1100) return;
-    raiz.querySelectorAll('.portada-v .cifras-v .cifra').forEach((el) => {
-      const fin = Number(el.textContent.trim());
-      if (!Number.isInteger(fin) || fin < 2) return;
-      const t0 = performance.now();
-      const paso = (t) => {
-        const k = Math.min(1, (t - t0) / 900);
-        el.textContent = String(Math.round(fin * (1 - (1 - k) ** 3)));
-        if (k < 1) requestAnimationFrame(paso);
-      };
-      el.textContent = '0';
-      requestAnimationFrame(paso);
-    });
-  };
   let rutaAnterior = '';
   const app = () => document.getElementById('app');
   const rollo = () => { const a = app(); const r = a.querySelector('[data-rollo]'); if (!r) return null; return r.scrollHeight > r.clientHeight + 1 || getComputedStyle(r).overflowY === 'auto' ? r : a.querySelector('.shell-v') || r; };
@@ -329,9 +362,8 @@
     const raiz = app();
     clearTimeout(C.finEntrada);
     if (misma) raiz.removeAttribute('data-entrada');
-    else { raiz.setAttribute('data-entrada', ''); C.finEntrada = setTimeout(() => raiz.removeAttribute('data-entrada'), 1400); }
+    else { raiz.setAttribute('data-entrada', ''); C.finEntrada = setTimeout(() => raiz.removeAttribute('data-entrada'), 400); }
     raiz.innerHTML = armazon(ruta, v);
-    if (!misma) C.contar(raiz);
     pintarPrueba();
     try { v.despues?.(app()); } catch (err) { console.error(err); }
     C.marcas(app());
@@ -459,6 +491,8 @@
     cerrar: () => C.cerrar(),
     prueba: (el) => {
       const { campo, valor } = el.dataset;
+      // Otra persona del equipo: entra con su cuenta y vuelve a pedir el código.
+      if (campo === 'equipo-como') { if (E.eq.como !== valor) { E.eq.como = valor; E.eq.codigo = false; C.cerrarTodo(); C.ir(INICIO.equipo); } return; }
       if (E[campo] === valor) return;
       E[campo] = valor;
       aplicar();
@@ -478,7 +512,7 @@
       C.cerrarTodo(); aplicar(); C.ir('avisos');
       C.toast('Volvió a los datos de ejemplo.');
     },
-    salir: () => { E.rol = 'visita'; C.cerrarTodo(); C.ir('avisos'); C.toast('Salió de su cuenta.'); },
+    salir: () => { E.rol = 'visita'; E.eq.codigo = false; C.cerrarTodo(); C.ir('avisos'); C.toast('Salió de su cuenta.'); },
     'no-maqueta': () => C.toast('Esta página no está en la maqueta.', { icono: 'info' }),
     escribanos: () => C.abrirDialogo({ titulo: 'Escríbanos', cuerpo: C.formContacto('dlg-contacto', 'btn-1') }),
     pantallas: (el) => {
@@ -495,13 +529,17 @@
         { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
+      ]) + '<hr>' + g('El equipo de Coddvisor', [
+        { t: 'Cifras', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios', ic: 'escudo', ir: 'verificacion' },
+        { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién lo ve', ic: 'usuarios', ir: 'quienes' },
       ]));
     },
     'ir-postular': () => { E.rol = 'persona'; C.ir('aviso-a2'); setTimeout(() => C.A.postular({ dataset: { id: 'a2' } }), 60); },
-    'menu-cuenta': (el) => C.abrirMenu(el, E.rol === 'persona'
-      ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
+    'menu-cuenta': (el) => C.abrirMenu(el, E.rol === 'equipo'
+      ? `<p class="menu__titulo">${C.esc(C.equipoYo().nombre)}, ${C.esc(D.equipoCoddvisor.roles[C.equipoYo().rol].nombre.toLowerCase())}</p>` + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
+      : E.rol === 'persona'
+      ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Mi camino', ic: 'camino', ir: 'camino' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
       : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
-    mas: (el) => C.abrirMenu(el, [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
     novedades: () => {
       const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
       const fila = (x) => `<a class="fila-p" href="#${x.ir}"><div><b>${C.esc(x.t)}</b><p class="chico medio">${C.esc(x.d)}</p></div>${x.h ? `<span class="chico suave nw">${x.h}</span>` : C.ic('der', 'suave')}</a>`;
@@ -531,14 +569,15 @@
 
   // ---------- Buscar (Ctrl K) ----------
   function itemsPaleta() {
-    const pant = Object.entries(R).filter(([, r]) => r.roles.includes(E.rol) && !r.p).map(([k, r]) => ({ t: r.t, d: 'Pantalla', ic: 'pantallas', ir: k }));
+    const pant = Object.entries(R).filter(([k, r]) => r.roles.includes(E.rol) && !r.p && (E.rol !== 'equipo' || k === 'no-existe' || C.equipoPuede(k))).map(([k, r]) => ({ t: r.t, d: 'Pantalla', ic: 'pantallas', ir: k }));
+    if (E.rol === 'equipo') return pant.filter((x) => x.ir !== 'no-existe');
     if (E.rol === 'negocio') {
       return [...pant,
         ...E.postulantes.map((q) => ({ t: q.nombre, d: `Postulante, ${q.distrito}`, ic: 'usuario', fn: () => { E.selQ = q.id; E.pestanaQ = 'todos'; C.ir('postulantes-a1'); } })),
         ...E.avisos.filter((a) => a.negocio === D.negocioSesion).map((a) => ({ t: a.puesto, d: 'Su aviso', ic: 'maletin', ir: 'postulantes-' + a.id }))];
     }
     return [...pant,
-      ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `${C.neg(a.negocio).nombre}, ${C.neg(a.negocio).distrito}`, ic: 'maletin', ir: 'aviso-' + a.id })),
+      ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `Aviso, ${C.lugar(a).distrito}`, ic: 'maletin', ir: 'aviso-' + a.id })),
       ...D.negocios.map((n) => ({ t: n.nombre, d: `Negocio, ${n.distrito}`, ic: 'tienda', ir: 'negocio-' + n.id }))];
   }
   function abrirPaleta() {
@@ -616,7 +655,8 @@
       if (!top.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     }
   });
-  window.addEventListener('hashchange', () => { C.cerrarTodo(); C.cerrarMenu(); C.render(); });
+  // Al salir de Postulantes se cierra la ficha: al volver, no se abre sola (RF-TAL-10).
+  window.addEventListener('hashchange', () => { if (C.leer().ruta !== 'postulantes') E.selQ = null; C.cerrarTodo(); C.cerrarMenu(); C.render(); });
 
   // ---------- Arranque ----------
   window.addEventListener('DOMContentLoaded', () => {
@@ -628,7 +668,7 @@
       C.abrirDialogo({
         titulo: 'Maqueta del rediseño de Talento', fuera: true,
         cuerpo: `<div class="notas-d"><ul>
-          <li><b>Ver como</b>: una visita, Carlos, que busca trabajo, o Rosa, la dueña de una panadería que contrata.</li>
+          <li><b>Ver como</b>: una visita, Carlos, que busca trabajo, Rosa, la dueña de una panadería que contrata, o el equipo de Coddvisor, con su panel.</li>
           <li>Las dos partes usan la estética del sitio: cabecera cobalto, la franja de siete tonos y las letras de la marca.</li>
           <li><b>Pantallas</b> lleva a cualquier pestaña. <b>Notas</b> dice qué mejora, qué es nuevo y qué falta decidir.</li>
           <li>Todo es de ejemplo. Nada se envía, se cobra ni se imprime, y lo que cambie se guarda solo en este navegador.</li>

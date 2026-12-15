@@ -1,0 +1,92 @@
+# La app del teléfono en un simulador de iPhone, en macOS («La app arranca»,
+# decisión 8). Corre los mismos flujos que el trabajo «App en Android» de
+# cimientos.yml, con las mismas tres corridas (herramientas/corridas-de-flujos.json).
+#
+# No es una revisión obligatoria: corre cuando alguien la lanza a mano, y en la
+# solicitud que cambia arquitectura/requerimientos/olas.json, que es como se
+# cierra una ola. Quien aprueba ese cierre revisa que pasó. Mientras no exista
+# aplicaciones/movil, no hace nada y lo dice.
+#
+# Lo que pide de la app (T26): la tarea «construir» con PLATAFORMA=ios deja
+# dist/ios/Coddvisor.app, compilada para el simulador, que no pide firma (por
+# confirmar en T31). Lo que queda por confirmar en T31: que el simulador tome la
+# zona de la Mac al arrancar (herramientas/flujos-en-el-aparato.mjs).
+name: App en iPhone
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - arquitectura/requerimientos/olas.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app-en-iphone:
+    name: App en iPhone
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: app
+        run: |
+          if [ -d aplicaciones/movil ]; then
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "No hay app que probar: aplicaciones/movil todavía no existe."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.app.outputs.hay == 'si'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - if: steps.app.outputs.hay == 'si'
+        run: |
+          npm install --global --ignore-scripts corepack@0.36.0
+          corepack enable
+      # Sin los scripts de instalación: herramientas/preparar.mjs pide Docker, y
+      # macOS en GitHub no lo trae. Aquí no hace falta: no hay base de datos.
+      - if: steps.app.outputs.hay == 'si'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      # La misma versión y la misma suma que en cimientos.yml: una prueba lo exige.
+      - if: steps.app.outputs.hay == 'si'
+        run: |
+          echo "VERSION_DE_MAESTRO=2.13.0" >> "$GITHUB_ENV"
+          echo "SUMA_DE_MAESTRO=ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff" >> "$GITHUB_ENV"
+          echo "MAESTRO_DISABLE_UPDATE_CHECK=true" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=${JAVA_HOME_17_arm64:-$JAVA_HOME_17_X64}" >> "$GITHUB_ENV"
+      - if: steps.app.outputs.hay == 'si'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$VERSION_DE_MAESTRO/maestro.zip"
+          echo "$SUMA_DE_MAESTRO  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - if: steps.app.outputs.hay == 'si'
+        run: pnpm --dir aplicaciones/movil run construir
+        env:
+          PLATAFORMA: ios
+      # El primer iPhone disponible del Xcode de la máquina.
+      - if: steps.app.outputs.hay == 'si'
+        run: |
+          simulador=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          echo "SIMULADOR=$simulador" >> "$GITHUB_ENV"
+          xcrun simctl boot "$simulador"
+          xcrun simctl bootstatus "$simulador" -b
+          xcrun simctl install "$simulador" aplicaciones/movil/dist/ios/Coddvisor.app
+      - if: steps.app.outputs.hay == 'si'
+        run: node herramientas/flujos-en-el-aparato.mjs ios
+      - if: always() && steps.app.outputs.hay == 'si'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultados-de-flujos-iphone
+          path: aplicaciones/movil/.resultados/*-flujos.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

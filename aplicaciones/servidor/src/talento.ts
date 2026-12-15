@@ -20,5 +20,7 @@ export function entradaDeTalento(
     cookie: { nombre: COOKIE_DE_TALENTO, prefijo: "coddvisor-talento" },
     urlDeError: `${origen}/entrar`,
     nombreParaLaAppDeCodigos: "Coddvisor Talento",
+    // Sus sesiones son de Talento: no ve las del sistema.
+    sistema: "talento",
   };
 }

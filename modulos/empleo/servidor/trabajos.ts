@@ -1,8 +1,8 @@
 // Los trabajos de fondo de empleo (R5): qué hace cada uno, con las funciones
 // empleo.trabajo_* de la base. Quién los programa, los reparte y los
 // reintenta no es asunto de empleo: lo pone el servidor
-// (aplicaciones/servidor/src/trabajos.ts, con pg-boss). empleo no importa
-// pg-boss: encola por el puerto ColaDeTrabajos.
+// (aplicaciones/servidor/src/trabajos.ts, sobre la cola de la base). empleo
+// no conoce la cola: encola por el puerto ColaDeTrabajos.
 //
 // Cada transacción es corta y corre con coddvisor_trabajos, sin portero: las
 // funciones de la base frenan con CV083 cualquier otra cosa. La consulta del
@@ -28,8 +28,8 @@ export interface LotesDeTrabajos {
 
 /**
  * Lo más que dura una transacción de un trabajo (su statement_timeout): con
- * ella se calcula cuánto puede durar una corrida antes de que pg-boss la dé
- * por perdida.
+ * ella se calcula cuánto puede durar una corrida dentro de la visibilidad de
+ * su mensaje en la cola.
  */
 export const SEGUNDOS_POR_TRANSACCION = 60;
 
@@ -61,8 +61,8 @@ export interface DefinicionDeTrabajo {
   readonly unoPorClave: boolean;
   /**
    * Una sola clave para todo el trabajo: la del cron y la de lo que el
-   * trabajo encola de sí mismo. Corre uno a la vez, y otro puede esperar
-   * mientras tanto (para que una corrida encole la siguiente).
+   * trabajo encola de sí mismo. Corre uno a la vez: lo que encola de sí mismo
+   * entra al terminar, en la misma transacción (plan de R9, decisión 5).
    */
   readonly claveFija?: string;
   /** Cuántos segundos puede durar una corrida antes de que se dé por perdida y se reintente. */
@@ -79,6 +79,8 @@ export interface VueltaDeAnonimizar {
   readonly reportes: number;
   /** Las invitaciones a un negocio que vencieron sin aceptarse y perdieron su correo. */
   readonly invitaciones: number;
+  /** Lo anotado por el equipo de Coddvisor y los casos resueltos que dejaron de decir quién (R13, RF-TAL-25). */
+  readonly equipo?: number;
   readonly cursor: string | null;
 }
 
@@ -157,7 +159,14 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
       // La peor corrida: cada vuelta hasta su statement_timeout, y un margen.
       segundosMaximos: lotes.vueltasDeAnonimizar * SEGUNDOS_POR_TRANSACCION + 60,
       async manejar(datos) {
-        const total = { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0 };
+        const total = {
+          postulaciones: 0,
+          vistas: 0,
+          perfiles: 0,
+          reportes: 0,
+          invitaciones: 0,
+          equipo: 0,
+        };
         // Una corrida que siguió a otra empieza donde aquella dejó las cuentas sin uso.
         let cursor: string | null =
           typeof datos.desde === "string" && UUID.test(datos.desde) ? datos.desde : null;
@@ -183,10 +192,12 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
           total.perfiles += v.perfiles;
           total.reportes += v.reportes;
           total.invitaciones += v.invitaciones;
+          const equipo = v.equipo ?? 0;
+          total.equipo += equipo;
           cursor = v.cursor;
           if (!cursor) perfiles = false;
           if (
-            v.postulaciones + v.vistas + v.perfiles + v.reportes + v.invitaciones === 0 &&
+            v.postulaciones + v.vistas + v.perfiles + v.reportes + v.invitaciones + equipo === 0 &&
             !cursor
           )
             break;
@@ -199,7 +210,7 @@ export function trabajosDeEmpleo(d: DependenciasDeTrabajos): DefinicionDeTrabajo
             { desde: cursor },
             { unoPorClave: CLAVE_DE_ANONIMIZAR },
           );
-        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones`;
+        return `vueltas ${vueltas}: ${total.postulaciones} postulaciones, ${total.vistas} vistas, ${total.perfiles} perfiles, ${total.reportes} reportes, ${total.invitaciones} invitaciones, ${total.equipo} del equipo`;
       },
     },
   ];

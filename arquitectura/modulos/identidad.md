@@ -31,7 +31,7 @@ Nace con la rebanada R1 de la ola 5. Lo que pide está en
 | Usa a | Para qué |
 |---|---|
 | `nucleo` | La cuenta (`control.cuenta`), el negocio (`nucleo.tenant`), la empresa y el local, y el contexto de la transacción (`nucleo.tenant_actual()`, `nucleo.actor_actual()` y `nucleo.cuenta_actual()`) |
-| `configuracion` | Anotar el rubro y el plan del negocio que abre |
+| `configuracion` | Anotar el rubro y el plan del negocio que abre, y encender o apagar sus módulos (`configuracion.anotar_modulo`) |
 
 Lo usan `empleo` y los módulos de negocio que vengan. `identidad` no sabe que
 `empleo` existe. Es la fila que ya tiene `../bases/05-modulos.md`.
@@ -75,7 +75,11 @@ De `identidad`:
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
 | `control.alta_de_negocio` | `control` | Cada alta de negocio ya hecha, por cuenta y `op_id`, con solo el negocio que abrió: repetirla devuelve lo mismo. Reemplaza a `identidad.operacion` para el alta: antes del alta no hay negocio al que la fila pueda pertenecer |
-| `control.llave_del_portero` | `control` | El resumen sha256 de la llave del servidor. La llave misma nunca entra a la base |
+| `control.llave_del_portero` | `control` | El resumen sha256 de la llave del servidor y de qué sistema es (talento o sistema). La llave misma nunca entra a la base |
+| `control.sistema_del_negocio` | `control` | Qué negocio tiene qué sistema, desde cuándo y quién se lo dio, sin períodos cruzados. El acceso al sistema es del negocio, no de la cuenta (RF-NEG-01) |
+| `control.entrada_por_dia` | `control` | Cuántas entradas a cada sistema terminaron en cada resultado, por día. Solo suma: no tiene dónde guardar de quién |
+| `identidad.sesion_de_rol`, `identidad.sin_uso_permitido` | `catalogo` | Cuánto dura la sesión del sistema de cada rol: el tiempo sin uso de fábrica (que es el máximo), el tope total y la lista corta de lo que la dueña puede elegir (RF-NEG-13) |
+| `identidad.sesion_del_negocio` | `custodia` | El tiempo sin uso que eligió cada negocio para cada rol, por tramos con fecha y con clave foránea a la lista corta |
 
 `identidad.entrada` y `identidad.entrada_red` no nacen todavía: llegan con la
 rebanada que las usa. `identidad.invitacion` nació en R6.
@@ -93,6 +97,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 | `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id` |
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
 | `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
+| `identidad.encender_modulo` | El servidor, con el negocio abierto. Revisa el permiso `configuracion.modulos` | Enciende o apaga un módulo del negocio (RF-REG-03). Ver «Encender y apagar módulos» |
 | `identidad.ver_invitacion`, `identidad.aceptar_invitacion` | El servidor, con la persona abierta, sin negocio | Mirar y aceptar la invitación del enlace (R6) |
 | `identidad.membresia_vigente`, `identidad.locales_con_permiso`, `identidad.mis_permisos`, `identidad.roles_que_doy`, `identidad.integrantes`, `identidad.invitaciones_pendientes` | El servidor y las puertas de otros módulos | Lo que se lee: la membresía activa de este momento, dónde vale un permiso, los permisos y roles que da la cuenta, y la lista del equipo (R6) |
 | `identidad.ceder_principal` | Todavía no existe | La cesión del principal (RF-NEG-04). Pendiente |
@@ -363,6 +368,127 @@ decidió el 8 de diciembre de 2026: integrantes (R6)».
   asignaciones, invitaciones y el segundo paso; no borra nada. Lee el plan del
   negocio (`configuracion`) y el equipo de Coddvisor. La lista exacta, tabla
   por tabla, está en la foto (`paquetes/base/foto/`).
+
+## Encender y apagar módulos (12-dic-2026)
+
+(RF-REG-03, RF-NEG-05. Plan: `../funciones/2026-12-11-medios-de-cobro/`,
+parte F.)
+
+- **Los módulos son de `configuracion`; el permiso, de identidad.**
+  `configuracion` guarda qué módulos existen, cuáles se pueden apagar, cuáles
+  trae cada plan y cuáles tiene encendidos cada negocio, con su fecha. Como no
+  puede usar a identidad (`../bases/05-modulos.md`), su puerta
+  `configuracion.anotar_modulo` no revisa el permiso: la ejecuta solo
+  `coddvisor_puertas_identidad`, detrás de `identidad.encender_modulo`. La
+  aplicación no la ejecuta.
+- **El permiso `configuracion.modulos`** lo tiene solo el rol dueño, en todo el
+  negocio. No es grave: encender un módulo no le da acceso a nadie.
+- **Encender o apagar** va sobre la versión que vio la pantalla (CV057) y con
+  su `op_id`. Un módulo que no existe, o que el plan no trae, es CV140; uno que
+  no se puede apagar, CV141. Si ya estaba así, no se escribe un tramo nuevo.
+- **Las rutas** son `GET /api/modulos`, para todo integrante, y
+  `POST /api/modulos/{codigo}`, para el dueño (`servidor/rutas-de-modulos.ts`).
+- **Al entrar a un negocio,** la aplicación puede sumar su propio paso
+  (`alEntrarAlNegocio`), en la misma transacción que lo abre, lo elige o acepta
+  la invitación. Identidad no sabe qué hace: lo conecta el servidor. Si el
+  portero ya no abre el negocio, la operación se deshace entera y responde 404.
+- **El negocio activo es de la sesión,** y dos pestañas la comparten: gana la
+  última respuesta, aunque se haya pedido antes. Por eso encender un módulo
+  manda el `negocioId` que vio el dueño; si ya no es el activo, 409.
+- **`identidad.exigir_permiso` pasó a ser una puerta** para que tesorería la
+  use sin leer las tablas de identidad. El cuerpo es el mismo y la aplicación
+  sigue sin ejecutarla.
+- **Leer y sembrar no pasan por identidad.** Todo integrante lee
+  `configuracion.modulos_del_negocio`: de ahí sale el menú. El servidor siembra
+  con `configuracion.sembrar_modulos` al abrir el negocio, al elegirlo y al
+  aceptar una invitación. Ver `configuracion.md`.
+- **Orden de los candados.** `configuracion.modulos|negocio`, después la
+  operación. El permiso se revisa después de la espera.
+
+## Entrar al sistema (12-dic-2026)
+
+(RF-NEG-01, RF-NEG-13, RNF-SEG-01. Plan:
+`../funciones/2026-12-12-entrar-con-google/`, solicitud 1.)
+
+- **El acceso es del negocio.** `control.sistema_del_negocio` dice qué negocio
+  tiene el sistema, desde cuándo y quién se lo dio. Los negocios de antes
+  quedan sin fila: sin acceso. Todavía nadie de la aplicación la escribe; esa
+  puerta la pone «Dar acceso por invitación».
+- **La llave del portero dice su sistema.** `control.llave_del_portero` anota
+  de qué sistema es cada llave (las de antes, de Talento;
+  `portero.poner_llave_de` anota la del sistema). El portero firma en la
+  transacción el sistema de su llave. Con la del sistema,
+  `portero.abrir_negocio` abre solo un negocio que lo tiene hoy
+  (`nucleo.negocio_con_el_sistema`), y `nucleo.firmar_contexto` no firma
+  después un negocio que no lo tiene (CV148): ninguna puerta lo deja abierto.
+  La firma del contexto cubre también el sistema firmado: quien lo vacía o lo
+  cambia después con `set_config` deja sin valor el contexto, en vez de apagar
+  esa revisión (`20261223100000_el_sistema_en_la_firma.sql`).
+  Con la de Talento, todo sigue igual. El servidor del sistema pregunta al
+  arrancar de qué sistema es su llave (`portero.sistema_de_la_llave`): con la
+  de Talento no arranca.
+- **Una sesión es de un solo sistema.** `control.sesion.sistema_codigo` (las de
+  antes, de Talento) y `ultimo_uso_en`. Cada aplicación dice su sistema en
+  `EntradaDeLaAplicacion`, y su adaptador de Better Auth solo ve y cambia sus
+  sesiones: la cookie de una, con el nombre de la otra y la misma llave, no
+  abre nada. La base rechaza una sesión del sistema para quien no trabaja en un
+  negocio que lo tiene (CV142), una sesión que cambia de sistema o de cuenta, y
+  una del sistema que se alarga sin un uso nuevo o vuelve a abrirse (CV143).
+  Better Auth no puede cambiar el sistema ni el último uso: su permiso va por
+  columnas.
+- **La entrada del sistema** (`pideAcceso`): ninguna cuenta nace al entrar, y la
+  sesión nace solo si `identidad.entrada_al_sistema` dice que entra; si no,
+  vuelve a la entrada con `?error=sin_acceso` o `?error=sin_negocio`. Better
+  Auth no renueva la sesión ni la guarda en la cookie (`renuevaLaSesion`), la
+  cookie dura 31 días (`diasDeLaCookie`), Google siempre pide elegir la cuenta
+  (`eligeLaCuenta`) y cancelar allá vuelve sin error (`cancelarSinError`).
+  Talento no pasa estos campos y queda igual. Cada entrada suma uno en
+  `control.entrada_por_dia` por su resultado, sin decir de quién
+  (`identidad.contar_entrada`).
+- **Cuánto dura la sesión** (RF-NEG-13, decisión 2). Vence en lo más temprano
+  de tres momentos: el último uso más el tiempo sin uso; el tope, o el último
+  uso más la pausa (15 minutos), lo que llegue después; y el tope más un día
+  (`identidad.vencimiento_de_sesion`). Los tiempos son los más cortos entre los
+  de sus roles en todos sus negocios con el sistema
+  (`identidad.tiempos_de_sesion`, que recorre cada negocio con su seguridad por
+  fila). Un rol sin tiempos usa los más cortos del catálogo. La sesión nace con
+  su vencimiento; cada uso lo mueve (`identidad.anotar_uso_de_sesion`), nunca
+  hacia atrás, y uno que llega tarde no revive una sesión vencida.
+- **Lo que acorta.** La dueña elige el tiempo sin uso de cada rol de la lista
+  corta (`identidad.cambiar_tiempo_de_sesion`, permiso
+  `identidad.tiempos_de_sesion`, solo del dueño; CV145). Al final de la
+  transacción, un cambio de tiempos, de rol, de situación o de acceso acorta
+  las sesiones abiertas a quien le toca uno más corto, contando ese momento
+  como un uso; nunca las alarga. Un candado por cuenta
+  (`identidad.trabar_sesiones_de`) pone en fila entrar, anotar un uso y
+  acortar. Antes va el candado de la gente de cada negocio
+  (`identidad.trabar_gente_del_negocio`): lo que acorta a todo un negocio lo
+  toma sin compartir antes de leer su gente; quien entra, se suma o cambia de
+  rol, compartido. Quien acorta un negocio solo traba a quien tiene una sesión
+  abierta; por eso entrar y anotar un uso vuelven a leer los negocios de la
+  cuenta cuando ya tienen su candado y, si apareció uno, sueltan todo y
+  empiezan de nuevo (`identidad.trabar_gente_y_sesiones_de`). Dos cambios
+  que acortan a la misma gente en orden distinto pueden esperarse en círculo:
+  uno se deshace y la ruta responde 503, que se repite con el mismo `op_id`.
+- **Las rutas de la sesión** (`servidor/rutas-de-la-sesion.ts`):
+  `GET /api/negocios` (los suyos con el sistema, el último usado primero),
+  `GET /api/sesion` (cuánto le queda y las llaves de sus borradores: HKDF por
+  cuenta, negocio y día, solo si el portero abre el negocio) y
+  `POST /api/sesion/uso`. Ningún otro pedido alarga la sesión.
+- **La pestaña** (`servidor/pestana.ts`, decisión 5). En el sistema, lo que es
+  de un negocio pide `x-coddvisor-cuenta` y `x-coddvisor-negocio`: si no son
+  los de la sesión, 409; si faltan, 400. Solo comprueban: la persona y el
+  negocio salen de la sesión. Todo lo que está bajo `/api` es de un negocio,
+  salvo lo anotado como libre o como de la persona. Talento no lo monta.
+- **Las llaves del servidor del sistema** llevan nombre propio, porque en
+  Supabase las llaves son de todo el proyecto: `GESTION_ORIGEN`,
+  `GESTION_ORIGENES_DE_CONFIANZA`, `GESTION_AUTENTICACION_SECRETO`,
+  `GESTION_PORTERO_LLAVE`, `GESTION_BORRADORES_SECRETO` y
+  `GESTION_PEDIR_ACCESO`. Comparte con Talento el cliente de Google, la llave
+  del segundo paso y las conexiones a la base. Sin una, no arranca y dice cuál.
+- **Lo que queda fuera:** abrir un negocio desde el sistema (nace con la
+  invitación) y crear el acceso con la invitación, que son de «Dar acceso por
+  invitación».
 
 ## Lo que no hace
 

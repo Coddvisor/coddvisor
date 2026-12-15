@@ -1,0 +1,22 @@
+{
+  "name": "@coddvisor/constancia",
+  "private": true,
+  "description": "El módulo constancia: el día completo de cada sede, la semana del negocio y lo que se reconoce por registrar. Lo explica arquitectura/modulos/constancia.md.",
+  "type": "module",
+  "exports": {
+    ".": "./publico.ts",
+    "./dominio": "./dominio/publico.ts"
+  },
+  "scripts": {
+    "tipos": "tsc",
+    "pruebas": "vitest run"
+  },
+  "dependencies": {
+    "@coddvisor/nucleo": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

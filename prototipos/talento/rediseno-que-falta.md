@@ -3,7 +3,7 @@
 Esta página es para quien retome el trabajo en otra sesión. Se borra cuando el rediseño esté
 publicado entero.
 
-## Dónde estamos (8-dic-2026)
+## Dónde estamos (8-dic-2026; lo de R12, 11-dic-2026)
 
 La fundadora aprobó el 7-dic-2026 llevar la maqueta del rediseño (`prototipos/talento-rediseno/`)
 a producción (`prototipos/talento/`). Producción conserva sus datos, sus reglas (`almacen.js`),
@@ -36,7 +36,7 @@ publicación es chica y fácil de revertir. La rama de integración quedó retir
 | 3b | Los postulantes de un aviso: la lista y la ficha lado a lado, y las columnas como segunda vista | Después de la 3a |
 | 3c | Una persona, del lado del negocio: la ficha, la cita, la conversación, el primer día, la oferta, el trabajo y su valoración | Después de la 3b |
 | 3d | Publicar un aviso: una pantalla con la vista previa al lado | Después de la 3c |
-| 3e | Mi negocio, Planes y pagos, y Equipo, con un solo local | Después de la 3d |
+| 3e | Mi negocio, Planes y pagos, y Equipo, con un solo local. Mi negocio lleva también las pruebas que suben de nivel (la Ficha RUC, la firma con DNI electrónico y las señales sin RUC), si se aprueba `talento-verificacion-gratuita.md`: la maqueta aún no las tiene | Después de la 3d |
 | R8, solicitud 1 | Cerrar un aviso: el motivo, corregir sin gastar, publicar otra vez, lo que lee la persona y la salida de Me interesa | En revisión: su solicitud a `main` |
 | 4 | Lo nuevo de producto: varias sedes con revisión, la página pública del negocio, el cartel con QR, Mi gente como pantalla, notas y etiquetas, responder a varias personas a la vez | Cada uno con su propia decisión |
 
@@ -280,6 +280,28 @@ El plan está en `arquitectura/talento/rondas/r8-cerrar-un-aviso/`. En el protot
   que la red pueda publicarlo otra vez desde la pantalla.
 - **La clave del almacén no cambió.** Un navegador que ya abrió el prototipo ve los ejemplos de R8
   después de «Empezar de cero».
+
+## Lo que se decidió en R12 (solicitud 1) y sigue valiendo
+
+El plan está en `arquitectura/talento/rondas/r12-la-web-con-el-diseno-aprobado/`. La maqueta y el
+prototipo contradecían a los requerimientos en seis puntos, y los dos se corrigieron el 11-dic-2026:
+
+- **La tarjeta no dice qué negocio está detrás** (RF-TAL-07), y buscar su nombre no trae sus avisos.
+  El nombre sale al abrir el aviso. El ejemplo de la portada tampoco lo dice.
+- **Ninguna ficha se abre sola** (RF-TAL-10): abrir usa una lectura del día y la pantalla lo dice
+  antes. Mirar la lista tampoco anota que la vieron. En el celular ya no hay tarjeta grande que se desliza: hay una lista.
+- **Las postulaciones más recientes van primero, sin orden que elegir ni puntaje** (RF-TAL-21). La persona ve
+  cuántos requisitos completó; el negocio, no.
+- **«Deshacer» va solo donde a nadie le llegó nada** (RF-TAL-09 y 12): guardar un aviso o quitar
+  algo propio. Responder, invitar, contratar, confirmar o retirar no se deshace.
+- **Quien retira desaparece para el negocio**: del tablero, de la cuenta y de su ficha (RF-TAL-09).
+- **En el celular la firma dice «Coddvisor Talento»**, y encima va la línea de servicio privado
+  (RF-TAL-19). Cambió también la guía de marca, regla 4.
+- **Las medidas de la maqueta son las del sistema de diseño** (EX-08, 17, 18 y 26).
+  `vitrina.css` se copió otra vez.
+
+Lo revisa `sistema/herramientas/maqueta-y-requerimientos.test.mjs`. Una etapa que copia una pantalla
+de la maqueta la corre también.
 
 ## Para empezar en otra sesión
 

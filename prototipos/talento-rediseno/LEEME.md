@@ -13,8 +13,10 @@ La cabecera lleva la firma de Talento que eligió la fundadora el 7-dic-2026,
 entre tres propuestas: el logotipo entero, una línea fina y «Talento» con la
 letra del sitio, en el color del texto. Antes, «talento» iba dibujado en ámbar
 al lado del logo; competía con el gato y con el botón principal, y en celular
-el navegador aplastaba el logo para que entrara. En celular van el gato y
-«Talento», a pedido de la fundadora el mismo día.
+el navegador aplastaba el logo para que entrara. En celular van el gato y el
+nombre entero en texto, «Coddvisor Talento» (RF-TAL-19): desde el 11-dic-2026,
+antes decía solo «Talento». Encima de la cabecera va la línea de servicio
+privado, que se va al bajar.
 
 En la portada, las palabras resaltadas del título, la luz de fondo y la sombra
 de la tarjeta que flota van en celeste, aprobado por la fundadora el 7-dic-2026.
@@ -26,6 +28,14 @@ próximo que cambie en Talento sigue este diseño, que une la estética del siti
 con lo que se conservó de producción. Una pantalla nueva o un cambio en
 `prototipos/talento/` se mira primero aquí. Si algo se resuelve distinto en
 producción, se cambia también aquí, para que no haya dos diseños de Talento.
+
+**Las medidas son las del sistema de diseño** desde el 11-dic-2026 (EX-08,
+EX-17, EX-18 y EX-26, la ronda R12): todo lo que se toca mide 48 px, los títulos
+van en 48, 30, 24 y 20, las tarjetas no llevan sombra, los enlaces van
+subrayados y siempre hay una pestaña marcada. Lo que se mueve responde a un
+toque: la portada no se anima sola. Lo revisa
+`sistema/herramientas/maqueta-y-requerimientos.test.mjs`, que abre cada
+pantalla y la compara con lo que pide cada requerimiento.
 
 **No es el sistema ni se publica.** Vive aparte de `prototipos/talento/`, que es
 lo que se despliega en `talento.coddvisor.com`, para no tocarlo. Los negocios,
@@ -44,7 +54,9 @@ Y en el navegador: <http://localhost:8080/prototipos/talento-rediseno/>
 
 Arriba está la barra de la maqueta:
 
-- **Ver como**: una visita, Carlos (busca trabajo) o Rosa (contrata).
+- **Ver como**: una visita, Carlos (busca trabajo), Rosa (contrata) o el equipo
+  de Coddvisor. Con el equipo aparece **Quién**: Lucía (administradora), Diego
+  (revisor) o Marta (solo cifras), para probar qué ve cada rol.
 - **Computadora o Celular**: el celular se ve en un marco de 390 por 844.
 - **Pantallas**: salta a cualquier pestaña.
 - **Notas**: qué mejora en esa pantalla, qué es nuevo y qué falta decidir.
@@ -60,10 +72,23 @@ Arriba está la barra de la maqueta:
 | Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio con sus sedes, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
 
+## El panel del equipo de Coddvisor
+
+Decidido por la fundadora el 10-dic-2026, para probar la experiencia antes de
+construirlo (la ronda R13, en `arquitectura/talento/rondas/`). Primero pide el
+código de la app de códigos, como en producción. Después, según el rol:
+
+| Pantalla | Qué tiene | Quién la ve |
+|---|---|---|
+| Cifras | Visitas por día, lo más visto, de dónde llegan y desde qué equipo; negocios verificados, avisos abiertos y pausados, postulaciones y quién responde a tiempo. Todo sumado, nunca una persona | Los tres roles |
+| Negocios | Cada negocio con su Ficha RUC: si llegó, si espera revisión o si no la envió. Desde el 11-dic-2026 la Ficha es opcional y no hay plazo (RNF-SEG-07); con `obligatoria: true` en `datos.js` vuelven el plazo, lo que vence primero arriba y lo vencido con sus avisos pausados | Revisor y administrador |
+| La cola | Primeros avisos, reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
+| Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
+
 ## Lo que viene de producción
 
 Lo que la fundadora pidió conservar de `prototipos/talento/` está aquí con la
-estética del sitio: la luz y la tarjeta flotante de la portada (solo en
+estética del sitio: la luz y la tarjeta de la portada (solo en
 computadora), sus documentos y su CV, «Su local» con la zona del mapa (ahora
 una vez por sede), la tarjeta de Coddvisor ERP y los planes con su
 calculadora. La zona del mapa, la revisión cuando un local con avisos
@@ -82,6 +107,8 @@ revisión antes de usarse en un aviso.
 | `nucleo.js` | El estado, las rutas, el armazón, las capas y la barra de la maqueta |
 | `persona.js` | Las pantallas de quien visita y de quien busca trabajo |
 | `negocio.js` | Las pantallas de quien contrata y el cartel |
+| `equipo.js` | El panel del equipo de Coddvisor |
+| `../talento/gato-error.js` | El gato de «Una página que no existe» (`#no-existe`). Es de producción: la maqueta lo carga de allí para que haya un solo gato |
 
 Las letras vienen de `marca/fuentes/`. Lo único que se carga de afuera es la
 librería `qrcode-generator`, de cdnjs, que dibuja el código del cartel. Sin

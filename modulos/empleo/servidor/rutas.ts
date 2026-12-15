@@ -20,12 +20,38 @@ import {
   PedidoDePublicar,
   ResultadoDePublicar,
 } from "../contratos/aviso.ts";
-import { Caso, Cola, Resolver, Resuelto } from "../contratos/equipo.ts";
+import {
+  Caso,
+  CifrasDeTalento,
+  Cola,
+  ConLocalDelNegocio,
+  DireccionMarcada,
+  LoAnotado,
+  NegociosDelEquipo,
+  PaginaSinRevisar,
+  PedirAnotado,
+  PedirCifras,
+  PedirCifrasSinRevisar,
+  PedirNegocios,
+  type Periodo,
+  QuienesVenElPanel,
+  Resolver,
+  Resuelto,
+  VerificarDireccion,
+} from "../contratos/equipo.ts";
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
+import { AnotarVisita } from "../contratos/visita.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
 import type { FrenoPorIp } from "./freno.ts";
-import { falloDeLaBase, NO_ENCONTRADO, respuesta } from "./problema.ts";
+import {
+  conOtraClave,
+  type Fallo,
+  FalloEnLaTransaccion,
+  falloDeLaBase,
+  NO_ENCONTRADO,
+  respuesta,
+} from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 
@@ -41,6 +67,14 @@ export interface DependenciasDeEmpleo {
   readonly frenoDeReportes: FrenoPorIp;
   /** El encabezado de confianza del que sale la IP de quien reporta (lo da el entorno). */
   readonly cabeceraDeLaIp: string;
+  /** El freno por IP de las visitas, con el tope que da el entorno. */
+  readonly frenoDeVisitas?: FrenoPorIp;
+  /**
+   * La web real cuyas visitas se cuentan (RF-TAL-24): su origen y el país
+   * donde opera Talento, los dos del entorno. Sin ellos, o sin freno, no se
+   * cuenta nada.
+   */
+  readonly visitas?: { readonly origen: string; readonly pais?: string | undefined };
 }
 
 const LIMITE_PUBLICO = 20;
@@ -54,6 +88,26 @@ const rutaCatalogos = createRoute({
   path: "/api/talento/publico/catalogos",
   responses: { 200: json(Catalogos, "Las unidades, los oficios y los motivos del equipo") },
 });
+/**
+ * La página de la lista pública (RF-TAL-07): lo visible y no vencido, del más
+ * nuevo al más viejo, desde el cursor ($1 publicado_en, $2 id) y con $3
+ * filas. Lee solo lo publicado dentro de los días más largos de cualquier
+ * plan (R10, decisión 8): lo vencido no pesa aunque siga visible en la tabla.
+ * Se exporta para su prueba.
+ */
+export const CONSULTA_DE_LA_LISTA_PUBLICA = `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.publicado_en,
+                to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
+                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
+                    'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
+                    'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
+                  from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
+           from empleo.aviso_publicado p
+          where p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()
+            and p.publicado_en > now() - make_interval(days => empleo.dias_de_publicacion_mas_largos())
+            and ($1::timestamptz is null or (p.publicado_en, p.id) < ($1::timestamptz, $2::uuid))
+          order by p.publicado_en desc, p.id desc
+          limit $3`;
+
 const rutaLista = createRoute({
   method: "get",
   path: "/api/talento/publico/avisos",
@@ -86,6 +140,18 @@ const rutaReportar = createRoute({
     409: problema("El op_id se usó con otros datos"),
     429: problema("Demasiados reportes de esta cuenta o de esta conexión"),
     503: problema("La política de los reportes no tiene un valor vigente"),
+  },
+});
+const rutaVisitas = createRoute({
+  method: "post",
+  path: "/api/talento/visitas",
+  request: cuerpo(AnotarVisita),
+  responses: {
+    204: {
+      description:
+        "Recibida. No dice si se contó: un robot, una ráfaga o la base caída no se cuentan",
+    },
+    400: problema("Datos inválidos"),
   },
 });
 const rutaMisAvisos = createRoute({
@@ -156,7 +222,10 @@ const rutaCerrar = createRoute({
 const rutaCola = createRoute({
   method: "get",
   path: "/api/equipo/talento/revisiones",
-  responses: { 200: json(Cola, "Los casos pendientes"), 403: problema("Sin segundo paso") },
+  responses: {
+    200: json(Cola, "Los casos pendientes"),
+    404: problema("No es del equipo, sin segundo paso o no es de su rol"),
+  },
 });
 const rutaCaso = createRoute({
   method: "get",
@@ -164,8 +233,7 @@ const rutaCaso = createRoute({
   request: { params: ConId },
   responses: {
     200: json(Caso, "Un caso"),
-    403: problema("Sin segundo paso"),
-    404: problema("No existe"),
+    404: problema("No existe, o no es del equipo, sin segundo paso o no es de su rol"),
   },
 });
 const rutaResolver = createRoute({
@@ -175,11 +243,107 @@ const rutaResolver = createRoute({
   responses: {
     200: json(Resuelto, "El caso resuelto"),
     400: problema("Motivo inválido, o no publicar un caso de cancelaciones"),
-    403: problema("Sin segundo paso"),
-    404: problema("No existe"),
+    404: problema("No existe, o no es del equipo, sin segundo paso o no es de su rol"),
     409: problema("Ya se resolvió de otro modo"),
   },
 });
+
+const rutaVerificarDireccion = createRoute({
+  method: "post",
+  path: "/api/equipo/talento/negocios/{negocio}/locales/{local}/direccion",
+  request: { params: ConLocalDelNegocio, ...cuerpo(VerificarDireccion) },
+  responses: {
+    200: json(
+      DireccionMarcada,
+      "La dirección del local, verificada o revocada (repetir lo mismo no cambia nada)",
+    ),
+    400: problema("Verificar sin la huella de la dirección que se vio"),
+    404: problema(
+      "No es del equipo, sin segundo paso o no es de su rol, o el local no es de ese negocio",
+    ),
+    409: problema("La dirección del local cambió desde que se leyó el caso"),
+    422: problema("El negocio es persona natural o su RUC no está consultado"),
+  },
+});
+
+// El panel del equipo (R13). Lo que el rol no ve responde 404, igual que a
+// quien no es del equipo (decisión 6). Lo que llega en la dirección se revisa
+// después del rol: a quien no ve la parte, un pedido mal hecho también responde
+// 404. Por eso el contrato declara la dirección sin revisar, y la ruta la revisa
+// con PedirCifras, PedirNegocios y PedirAnotado.
+const NO_ES_DE_SU_ROL = "No es del equipo, sin segundo paso o no es de su rol";
+const SIN_PAIS = "Falta el país donde opera Talento, o su zona horaria";
+const rutaCifras = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/cifras",
+  request: { query: PedirCifrasSinRevisar },
+  responses: {
+    200: json(CifrasDeTalento, "Las cifras de Talento, sumadas"),
+    400: problema("Un período que no es día, semana ni mes"),
+    404: problema(NO_ES_DE_SU_ROL),
+    503: problema(SIN_PAIS),
+  },
+});
+const rutaNegocios = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/negocios",
+  request: { query: PaginaSinRevisar },
+  responses: {
+    200: json(NegociosDelEquipo, "Los negocios y su RUC"),
+    400: problema("Un cursor o un límite inválido"),
+    404: problema(NO_ES_DE_SU_ROL),
+    503: problema(SIN_PAIS),
+  },
+});
+const rutaQuienes = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/quienes",
+  responses: {
+    200: json(QuienesVenElPanel, "Quién ve el panel"),
+    404: problema(NO_ES_DE_SU_ROL),
+  },
+});
+const rutaAnotado = createRoute({
+  method: "get",
+  path: "/api/equipo/talento/anotado",
+  request: { query: PaginaSinRevisar },
+  responses: {
+    200: json(LoAnotado, "Lo que leyó y decidió el equipo"),
+    400: problema("Un cursor o un límite inválido"),
+    404: problema(NO_ES_DE_SU_ROL),
+  },
+});
+
+/** Cuántos días antes de hoy empieza cada período; dia va por hora. */
+const DIAS_ANTES: Readonly<Record<Periodo, number>> = { dia: 0, semana: 6, mes: 29 };
+const PANEL_SIN_PAIS: Fallo = { status: 503, clave: "talento.errores.panel_sin_pais" };
+const PEDIDO_INVALIDO: Fallo = { status: 400, clave: "talento.errores.datos_invalidos" };
+/** Sin el dato con fecha del país (CV040), el panel no habla de publicar: dice que falta el país. */
+const CLAVES_DEL_PANEL = {
+  "talento.errores.publicar_no_disponible": "talento.errores.panel_sin_pais",
+};
+
+/** Si el motor conoce esa zona horaria. Un dato mal puesto no llega a la persona como un 500. */
+const zonaConocida = (zona: string): boolean => {
+  try {
+    new Intl.DateTimeFormat("es", { timeZone: zona });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** El día (AAAA-MM-DD) de un instante en una zona horaria. */
+const diaEn = (zona: string, instante: string): string => {
+  const partes = new Intl.DateTimeFormat("es", {
+    timeZone: zona,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(instante));
+  const de = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((x) => x.type === tipo)?.value;
+  return `${de("year")}-${de("month")}-${de("day")}`;
+};
 
 // ---------------------------------------------------------------------------
 // Las filas, a sus contratos.
@@ -342,20 +506,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           diasPorSemana: number | null;
           personas: number;
         }[];
-      }>(
-        `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.publicado_en,
-                to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
-                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
-                    'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
-                    'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
-                  from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
-           from empleo.aviso_publicado p
-          where p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()
-            and ($1::timestamptz is null or (p.publicado_en, p.id) < ($1::timestamptz, $2::uuid))
-          order by p.publicado_en desc, p.id desc
-          limit $3`,
-        [desde?.publicadoEn ?? null, desde?.id ?? null, limite + 1],
-      ),
+      }>(CONSULTA_DE_LA_LISTA_PUBLICA, [desde?.publicadoEn ?? null, desde?.id ?? null, limite + 1]),
     );
     const pagina = filas.slice(0, limite);
     const ultima = pagina.at(-1);
@@ -474,6 +625,49 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       return sinCache(respuesta(fallo)) as never;
     }
     return c.json({ recibido: true as const }, 202, { "cache-control": "private, no-store" });
+  });
+
+  // RF-TAL-24: contar una visita nunca frena ni rompe la página. Responde 204
+  // siempre: lo que no se cuenta (otro origen, un robot, una ráfaga, la base
+  // caída) se pierde en silencio.
+  app.openapi(rutaVisitas, async (c) => {
+    const { pagina, referente, marca } = c.req.valid("json");
+    const recibida = () =>
+      new Response(null, {
+        status: 204,
+        headers: { "cache-control": "private, no-store" },
+      }) as never;
+    const web = d.visitas;
+    const freno = d.frenoDeVisitas;
+    if (!web?.pais || !freno || c.req.header("origin") !== web.origen) return recibida();
+    const pais = web.pais;
+    // La IP solo se usa aquí, en memoria: nunca se guarda ni se anota.
+    if (!freno.permitir(c.req.header(d.cabeceraDeLaIp) ?? null)) return recibida();
+    const navegador = c.req.header("user-agent") ?? "";
+    try {
+      await d.base.enTransaccion(async (tx) => {
+        // Contar espera un candado a lo sumo 200 ms (decisión 1), también al
+        // leer el catálogo: si no, una migración que lo traba dejaría a la
+        // visita con la espera de toda transacción y sin conexión al resto.
+        await tx.consultar("select pg_catalog.set_config('lock_timeout', '200ms', true)");
+        const origenes = await tx.consultar<OrigenDeVisita>(
+          `select codigo, se_reconoce_por as forma, dominios, marca from empleo.origen_de_visita
+            where estado = 'activo' and vigente_desde <= now() and (vigente_hasta is null or now() < vigente_hasta)`,
+        );
+        const origen = origenDeLaVisita(origenes, referente ?? null, marca ?? null, web.origen);
+        if (!origen) return;
+        await tx.consultar("select empleo.anotar_visita($1, $2, $3, $4, $5)", [
+          pais,
+          pagina,
+          origen,
+          equipoDelNavegador(navegador),
+          navegador,
+        ]);
+      });
+    } catch {
+      // Una visita que no se pudo anotar se pierde (RF-TAL-24).
+    }
+    return recibida();
   });
 
   app.openapi(rutaMisAvisos, async (c) => {
@@ -676,11 +870,15 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
-    const { cancelaciones = null, reportes = null } = r.ok;
+    const { cancelaciones = null, reportes = null, direccionDelLocal = null } = r.ok;
     const iso = (v: string | null) => (v === null ? null : new Date(v).toISOString());
     return c.json(
       {
         ...r.ok,
+        direccionDelLocal: direccionDelLocal && {
+          ...direccionDelLocal,
+          verificadaEn: iso(direccionDelLocal.verificadaEn),
+        },
         entroEn: new Date(r.ok.entroEn).toISOString(),
         cancelaciones: cancelaciones && {
           veces: cancelaciones.veces,
@@ -712,8 +910,203 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     return c.json({ id, situacion: r.ok }, 200);
   });
 
+  app.openapi(rutaVerificarDireccion, async (c) => {
+    const { negocio, local } = c.req.valid("param");
+    const { verificada, huella = null } = c.req.valid("json");
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ en: Date | string | null }>(
+        "select empleo.verificar_direccion_del_local($1, $2, $3, $4) as en",
+        [negocio, local, verificada, huella],
+      );
+      return { en: f?.en ?? null };
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    c.header("cache-control", "private, no-store");
+    return c.json({ local, verificada, verificadaEn: fecha(r.ok.en) }, 200);
+  });
+
+  /**
+   * Revisa que el rol vea esa parte del panel y, después, lo que llegó en la
+   * dirección (decisión 6). Un pedido mal hecho deshace la transacción y
+   * responde 400.
+   */
+  async function revisarPedido<T extends z.ZodType>(
+    tx: Transaccion,
+    parte: "cifras" | "cola" | "quienes",
+    esquema: T,
+    pedido: unknown,
+  ): Promise<z.infer<T>> {
+    await tx.consultar("select empleo.equipo_ve($1)", [parte]);
+    const p = esquema.safeParse(pedido);
+    if (!p.success) throw new FalloEnLaTransaccion(PEDIDO_INVALIDO);
+    return p.data;
+  }
+
+  /** La zona horaria del país que regía ese día; sin ella, o si no se conoce, el panel no está listo. */
+  async function zonaDelPais(tx: Transaccion, pais: string, dia: string | null) {
+    const [z] = await tx.consultar<{ zona: string | null }>(
+      "select (nucleo.parametro_vigente($1, 'pais.zona_horaria', coalesce($2::date, (pg_catalog.now() at time zone 'UTC')::date))).valor as zona",
+      [pais, dia],
+    );
+    if (!z?.zona || !zonaConocida(z.zona)) throw new FalloEnLaTransaccion(PANEL_SIN_PAIS);
+    return z.zona;
+  }
+
+  app.openapi(rutaCifras, async (c) => {
+    const pais = d.visitas?.pais;
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const { periodo } = await revisarPedido(tx, "cifras", PedirCifras, c.req.valid("query"));
+      if (!pais) throw new FalloEnLaTransaccion(PANEL_SIN_PAIS);
+      // Hoy es el del país, con la zona horaria que rige hoy (un dato con fecha).
+      const zona = await zonaDelPais(tx, pais, null);
+      const [f] = await tx.consultar<{ cifras: Omit<CifrasDeTalento, "periodo"> }>(
+        `select empleo.cifras_de_talento($1, h.hoy - $2::integer, h.hoy, $3) as cifras
+           from (select (pg_catalog.now() at time zone $4)::date as hoy) h`,
+        [pais, DIAS_ANTES[periodo], periodo === "dia" ? "hora" : "dia", zona],
+      );
+      if (!f?.cifras) throw new FalloEnLaTransaccion(PANEL_SIN_PAIS);
+      return { periodo, cifras: f.cifras };
+    });
+    if ("fallo" in r) return respuesta(conOtraClave(r.fallo, CLAVES_DEL_PANEL)) as never;
+    return c.json({ periodo: r.ok.periodo, ...r.ok.cifras }, 200);
+  });
+
+  app.openapi(rutaNegocios, async (c) => {
+    const pais = d.visitas?.pais;
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const { cursor, limite } = await revisarPedido(
+        tx,
+        "cola",
+        PedirNegocios,
+        c.req.valid("query"),
+      );
+      // «Desde» es un día del país donde opera Talento: sin país o sin su zona
+      // de hoy, el panel no está listo, haya o no negocios en la página.
+      if (!pais) throw new FalloEnLaTransaccion(PANEL_SIN_PAIS);
+      await zonaDelPais(tx, pais, null);
+      const [f] = await tx.consultar<{
+        p: {
+          filas: (Omit<NegociosDelEquipo["negocios"][number], "desde"> & {
+            desde: string | null;
+          })[];
+          cursor: string | null;
+        };
+      }>("select empleo.negocios_del_equipo($1, $2) as p", [cursor ?? null, limite ?? null]);
+      const p = f?.p ?? { filas: [], cursor: null };
+      // Cada «desde» en el día del país con la zona que regía ese día, no la de
+      // hoy (03: la fecha del hecho). La zona se busca con el día del reloj
+      // universal: un cambio de zona entra a medianoche y basta.
+      const negocios: NegociosDelEquipo["negocios"] = [];
+      for (const n of p.filas) {
+        const desde =
+          n.desde === null
+            ? null
+            : diaEn(await zonaDelPais(tx, pais, n.desde.slice(0, 10)), n.desde);
+        negocios.push({ ...n, desde });
+      }
+      return { negocios, cursor: p.cursor };
+    });
+    if ("fallo" in r) return respuesta(conOtraClave(r.fallo, CLAVES_DEL_PANEL)) as never;
+    return c.json(r.ok, 200);
+  });
+
+  app.openapi(rutaQuienes, async (c) => {
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const [f] = await tx.consultar<{ p: QuienesVenElPanel["personas"] }>(
+        "select empleo.quienes_ven_el_panel() as p",
+      );
+      return f?.p ?? [];
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json(
+      {
+        personas: r.ok.map((x) => ({
+          ...x,
+          desde: new Date(x.desde).toISOString(),
+          ultimaVez: fecha(x.ultimaVez),
+        })),
+      },
+      200,
+    );
+  });
+
+  app.openapi(rutaAnotado, async (c) => {
+    const r = await conEquipo(c.req.raw.headers, async (tx) => {
+      const { cursor, limite } = await revisarPedido(
+        tx,
+        "quienes",
+        PedirAnotado,
+        c.req.valid("query"),
+      );
+      const [f] = await tx.consultar<{ p: LoAnotado }>("select empleo.lo_anotado($1, $2) as p", [
+        cursor ?? null,
+        limite ?? null,
+      ]);
+      return f?.p ?? { filas: [], cursor: null };
+    });
+    if ("fallo" in r) return respuesta(r.fallo) as never;
+    return c.json(
+      {
+        filas: r.ok.filas.map((x) => ({ ...x, cuando: new Date(x.cuando).toISOString() })),
+        cursor: r.ok.cursor,
+      },
+      200,
+    );
+  });
+
   app.route("/", rutasDePostulaciones(d));
   return app;
 }
 
 type ResultadoDePublicarSituacion = z.infer<typeof ResultadoDePublicar>["situacion"];
+
+/** Un origen del catálogo, como lo lee la ruta de visitas. */
+interface OrigenDeVisita {
+  codigo: string;
+  forma: "marca" | "dominio" | "sin_enlace" | "el_resto";
+  dominios: string[];
+  marca: string | null;
+}
+
+/**
+ * De dónde llega una visita, con el catálogo (empleo.origen_de_visita): la
+ * marca del enlace primero; si no, el dominio de la página de donde viene (o
+ * el nombre de la app que el celular da como referente); sin una, o desde la
+ * misma web, el origen sin enlace; y cualquier otro dominio, el del resto.
+ */
+export function origenDeLaVisita(
+  origenes: readonly OrigenDeVisita[],
+  referente: string | null,
+  marca: string | null,
+  origenDeLaWeb: string,
+): string | undefined {
+  const de = (forma: OrigenDeVisita["forma"]) => origenes.find((o) => o.forma === forma)?.codigo;
+  if (marca) {
+    const conMarca = origenes.find((o) => o.forma === "marca" && o.marca === marca);
+    if (conMarca) return conMarca.codigo;
+  }
+  let dominio = "";
+  try {
+    dominio = referente ? new URL(referente).hostname.toLowerCase().replace(/^www\./, "") : "";
+  } catch {
+    dominio = "";
+  }
+  const web = new URL(origenDeLaWeb).hostname.toLowerCase().replace(/^www\./, "");
+  if (!dominio || dominio === web) return de("sin_enlace");
+  const porDominio = origenes.find(
+    (o) =>
+      o.forma === "dominio" && o.dominios.some((x) => dominio === x || dominio.endsWith(`.${x}`)),
+  );
+  return porDominio?.codigo ?? de("el_resto");
+}
+
+/**
+ * Desde qué equipo, por lo que dice el navegador: una tableta (iPad, o
+ * Android sin «Mobile»), un celular o una computadora. Es cómo se lee un
+ * navegador, no una regla del negocio: no varía por cliente ni por país.
+ */
+export function equipoDelNavegador(navegador: string): "celular" | "computadora" | "tableta" {
+  if (/ipad|tablet|kindle|silk|android(?!.*mobile)/i.test(navegador)) return "tableta";
+  if (/mobi|android|iphone|ipod|opera mini|kaios/i.test(navegador)) return "celular";
+  return "computadora";
+}

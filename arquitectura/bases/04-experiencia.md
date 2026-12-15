@@ -18,7 +18,7 @@ apuntes, y que trabaja desde un teléfono Android modesto con una red lenta.
 Lo que ella entiende, lo entiende todo el mundo. Escribir para el lector
 menos hábil también mejora los resultados del más hábil.
 
-## Veintiocho reglas
+## Treinta y dos reglas
 
 ### Cómo habla
 
@@ -80,29 +80,127 @@ cuánto debe. Debajo, lo que hay que hacer hoy, ordenado por cuánto importa en
 soles. Los gráficos quedan un nivel adentro. Esto vale para el inicio del
 negocio. Quien atiende una caja abierta ve otra pantalla, el inicio de la caja
 (RF-CAJ-06), con lo cobrado hoy y «Vender»; si no atiende ninguna caja, ve
-este inicio. (Cambio del 6-dic-2026, decisión de la fundadora: antes no se
-distinguían las dos pantallas.)
+este inicio. En un negocio que no usa caja (RF-REG-02), el ayudante ve
+siempre esa pantalla, y el dueño ve este inicio y llega a ella con «Vender».
+(Cambio del 6-dic-2026, decisión de la fundadora: antes no se distinguían las
+dos pantallas. Cambio del 10-dic-2026: se suma el negocio sin caja.)
 
 **EX-08. Una sola forma de cada cosa.** Una lista, un documento, una ficha y
 un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
 
-- **Lista:** filtros guardados con nombre, estado con ícono y texto, acciones
-  sobre varias filas a la vez y exportación siempre disponible. En el celular,
-  una tabla ancha deja fija su primera columna y las demás corren hacia el
-  lado: el nombre de la fila no se pierde. (Cambio del 4-dic-2026.)
+- **Lista:** una tabla (EX-29), con filtros guardados con nombre, estado con
+  ícono y texto, acciones sobre varias filas a la vez y exportación siempre
+  disponible. En el celular es la misma tabla: deja fija su primera columna y
+  las demás corren hacia el lado, así el nombre de la fila no se pierde. Si
+  lleva la casilla para elegir filas, la casilla queda fija junto a la primera
+  columna. (Cambio del 4-dic-2026. Cambio del 10-dic-2026: antes, solo una
+  tabla ancha era tabla en el celular.)
 - **Documento:** un solo formulario. Los valores salen del cliente, luego del
   producto, luego de la empresa. Se guarda solo como borrador.
 - **Estado:** una sola frase por documento («Por cobrar, vence en 3 días»). Por
   dentro se guardan lo fiscal y el cobro por separado; a la persona no se le
   muestran como columnas sueltas que se contradicen.
-- **Dos densidades, un solo sistema:** en el celular, para el dueño, una
-  columna y una decisión por pantalla. En el escritorio, para el contador o el
-  administrador, listas densas con filtros y acciones sobre varias filas.
+- **Dos densidades, un solo sistema:** en el celular, para el dueño, la página
+  va en una sola columna, sin paneles al lado, y con una decisión por
+  pantalla; sus tablas tienen las mismas columnas que en el escritorio
+  (EX-29). En el escritorio, para el contador o el administrador, listas
+  densas con filtros y acciones sobre varias filas. (Cambio del 10-dic-2026:
+  antes, decía «una columna», sin aclarar que es la de la página.)
 - **Elegir entre pocas opciones** (Hoy, Semana o Mes; la sede; la caja):
   píldoras de 48 px de alto, que son radios con forma de píldora. Se elige
   una sola, la elegida va rellena en tinta, nunca en ámbar, y se elige también
   con el teclado. Su marca viaja como pide EX-17. (Cambio del 6-dic-2026,
   decisión de la fundadora.)
+
+**EX-29. Una lista de registros es una tabla.** Un registro es lo que el
+negocio anota y se cuenta por cientos: ventas, gastos, compras, movimientos de
+dinero, productos, clientes, comprobantes. Toda lista de registros se muestra
+en una tabla: una fila por registro y una columna por dato, con su encabezado
+arriba. Así se lee de un vistazo y se compara fila con fila. El detalle de un
+documento ya guardado, como las líneas de una venta, también es una tabla.
+
+La fecha va en su columna, escrita como pide EX-19, nunca como título de un
+grupo de filas. Los importes van alineados a la derecha, en su columna, y el
+total, si lo hay, al pie: una tabla no es una tarjeta, y sus totales no
+cuentan como cifras de EX-21. Tocar una fila abre su registro, si tiene uno.
+
+En el celular es la misma tabla, con las mismas columnas, no una lista de
+tarjetas. Deja fija su primera columna y, a la derecha, la del importe
+principal, si la hay; las demás corren hacia el lado (EX-08). Así se ve qué
+fue y cuánto sin correr nada. La primera columna mide como mucho el 40 % del
+ancho, y su texto baja a un segundo renglón en vez de cortarse.
+
+Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
+distingue sin leer. Su estado va en la columna Estado, antes del importe: la
+palabra en su pastilla roja, con su ícono (EX-18). Los demás dicen su estado
+en la misma columna, con su ícono y sin fondo, para no recargar la tabla. Su
+importe va tachado, y el total no lo cuenta. Como el importe queda fijo en el
+celular, el tachado se ve sin correr la tabla. Junto al monto, el lector de
+pantalla oye «anulada», porque el tachado no se anuncia. En una tabla que solo
+tiene anulados, la pastilla va junto a su número. Su ficha lo dice una sola
+vez, en un aviso rojo con su ícono. El gris solo no alcanza: el gris de una
+fila también dice inactivo o apagado. (Cambio del 11-dic-2026, pedido al
+revisar la maqueta del Básico. Lo anulado iba en gris, sin columna de estado,
+y no se distinguía de lo apagado.)
+
+Una tabla larga va por páginas, con la barra de la base al pie de la tabla,
+dentro de su caja. A la izquierda dice cuáles se ven de cuántos: «51 a 100 de
+1,480 ventas». A la derecha van «Anterior» y «Siguiente», de 48 px, que en los
+extremos quedan desactivados, no escondidos. Cuántas filas lleva una página es
+un dato, el mismo en todas las tablas. Con todo en una página, no hay barra.
+Una tabla con páginas no lleva fila de total: el total va arriba, en su cifra,
+y la barra dice cuántos son. La página sigue al abrir un registro y volver, y
+vuelve a la primera al cambiar el período, lo buscado o un filtro. Al cambiar
+de página, la vista sube a la tabla, el foco va a ella y el lector de pantalla
+oye la página. Una tabla corta y completa, como «Cómo le pagaron» o la cuenta
+de una caja, sigue con su total al pie. (Cambio del 11-dic-2026, pedido al
+revisar la maqueta del Básico: «hay que hacer paginados en las tablas». Antes,
+cada lista crecía de a 50 con «Ver más», y su pie repetía la cifra de arriba.)
+
+No son tabla: las tareas del inicio (EX-07), una tarjeta con su cifra
+(EX-21), los productos que se tocan para vender, el carrito mientras se
+vende, y una lista corta de cosas que se ajustan una por una con su botón,
+como el equipo, los locales o los medios de cobro, que es una lista de filas.
+(Regla nueva del 10-dic-2026, pedida al revisar la maqueta del Básico: el
+historial de ventas y los gastos salían como filas sueltas, agrupadas por día
+y sin columnas. Lleva el número 29 aunque vive aquí, porque los códigos no se
+renumeran.)
+
+**EX-32. Un período se elige igual en todas las pantallas, también entre dos
+fechas.** Donde se elige un período, las píldoras son las mismas, con el mismo
+nombre y en el mismo orden. Los períodos, sus nombres y los textos del
+calendario son datos, no código: cada pantalla dice cuáles usa. La última
+píldora es «Fechas», y con ella sale un solo campo con los dos días,
+«01/12/2026 - 11/12/2026». Con cinco píldoras en el celular no hay sitio para
+que la marca viaje (EX-08): la elegida se rellena en su lugar.
+
+- **El campo** mide 48 px de alto o más (EX-18). En la computadora va a la
+  derecha de las píldoras; en la tableta y el celular, debajo. Dice los dos
+  días en cifras, también hoy, como todo campo de fecha (EX-19). Al elegir
+  Fechas trae los días del período que se veía, para no empezar de cero.
+- **Los calendarios**, Desde y Hasta, se abren a la vez al tocar el campo, lado
+  a lado. Flotan sobre la pantalla, sin mover lo de abajo, con días de 36 px.
+  En la tableta y el celular va uno solo, con las píldoras Desde y Hasta
+  arriba; después de elegir Desde pasa solo a Hasta. Se cierran con «Listo»,
+  con Escape, al tocar fuera o al salir con Tab, y se manejan también con el
+  teclado. Un doble toque cuenta como uno.
+- **El rango nunca queda mal.** Los días después de hoy van apagados. Si Desde
+  queda después de Hasta, Hasta pasa a ese día, y al revés: no hace falta un
+  error. Cuentan días enteros en la hora del país, desde las 00:00 de Desde
+  hasta el final de Hasta.
+- **La pantalla cambia con cada día que se toca.** La frase que nombra el
+  período sale de esas fechas, como pide EX-19: «del 01/12/2026 al
+  05/12/2026», «el 05/12/2026», «hoy». Lo elegido sigue al abrir un registro y
+  volver.
+
+En la maqueta del Básico, el Historial, Gastos y compras y Reportes tenían cada
+uno su lista: Hoy, Semana, Mes y, en dos de ellas, Todo. No se podía mirar del
+1 al 5 de diciembre. Se pidió «uno personalizado donde aparecen 2 calendarios,
+uno desde y otro hasta». Después, que fuera un solo campo que abre los dos a la
+vez. Al verlos abiertos dentro de la página, se pidió que flotaran, más
+pequeños, con menos espacio en el celular y con el campo a la derecha. (Regla
+nueva del 11-dic-2026, pedida al revisar la maqueta del Básico. Lleva el número
+32 aunque vive aquí, porque los códigos no se renumeran.)
 
 **EX-21. Una tarjeta, un tema, una cifra.** Cada tarjeta habla de una sola
 cosa y muestra, como mucho, una cifra que se lee de un vistazo. Si una tarjeta
@@ -123,6 +221,27 @@ gráfico no escribe sus cifras: la cifra de cada parte aparece al tocarla, o al
 llegar a ella con el teclado, y se ve una sola a la vez. (Cambio del
 6-dic-2026, decisión de la fundadora: antes, no decía si la comparación
 contaba como otra cifra ni dónde iba un gráfico.)
+
+**EX-30. Las cifras de arriba se leen de un vistazo.** Cuántas cifras van
+arriba lo decide la pantalla, nunca lo que el negocio configura. Lo que se
+reparte entre medios de cobro, categorías, sedes o cajas va debajo, en una
+tabla con una fila por cada uno (EX-29). Así las cifras miden lo mismo con un
+medio de cobro que con doce. En el celular, la tabla se empieza a ver sin
+bajar. Cada cifra dice su etiqueta, su número y, si hace falta, una nota o su
+comparación (EX-21). La nota cabe en un renglón, también en el celular. El
+detalle va donde se toca: un enlace corto lleva a donde se ve, como «Faltan 2
+costos». Lo que precisa una comparación, como «hasta la misma hora», lo oye el
+lector de pantalla. La cifra no lleva ícono: su etiqueta dice qué es. La flecha
+de la comparación y la insignia de un estado sí van, porque dicen algo (EX-18).
+
+En la maqueta del Básico, el Historial y la Caja llevaban una tarjeta por medio
+de cobro. Los medios los configura el dueño: con seis prendidos salían siete
+tarjetas. Cada cifra llevaba su ícono en un cuadro de color, y en Reportes las
+notas ocupaban dos o tres renglones. Se preguntó «Y si son necesarios los
+iconos en los kpis?» y se dijo «En reportes en los kpis de ventas los veo
+cargados». (Regla nueva del 11-dic-2026, pedida al revisar la maqueta del
+Básico. Lleva el número 30 aunque vive aquí, porque los códigos no se
+renumeran.)
 
 **EX-22. Un lugar, un camino y un nombre.** Cada pantalla tiene una sola fila
 en el menú y un solo nombre. El título de la pantalla, la pestaña del
@@ -185,9 +304,13 @@ fundadora. Lleva el número 26 aunque vive aquí, porque los códigos no se
 renumeran.)
 
 **EX-23. El dinero dice cómo entró.** Donde se resumen las ventas de un turno
-o de un día, van por medio de pago: efectivo, Yape, Plin, tarjeta,
-transferencia o vale. Cada medio dice cuántas ventas lo usaron y cuánto
-suman. Lo que entró o salió sin ser venta va aparte, con su motivo. Quien
+o de un día, van por medio de cobro: uno por cada medio con que se cobró,
+aunque hoy esté apagado (RF-CAJ-01). Cada medio dice cuántas ventas lo usaron
+y cuánto suman. Van en una tabla, una fila por medio, nunca una tarjeta por
+medio (EX-30). (Cambio del 10-dic-2026: antes, decía «medio de pago» y una
+lista fija: efectivo, Yape, Plin, tarjeta, transferencia o vale. Cambio del
+11-dic-2026: la tabla.) Lo que entró o salió sin ser venta va aparte, con
+su motivo. Quien
 cuenta la caja a ciegas ve sus propias ventas, como en «Su turno», pero no lo
 que debería haber en la caja.
 
@@ -196,6 +319,28 @@ las ventas. La fundadora preguntó si ahí se veían las ventas, porque no salí
 el medio de pago. «El día, caja por caja» ya las separaba por medio. (Regla
 nueva del 8-dic-2026, a partir de esa pregunta. Lleva el número 23 aunque
 vive aquí, porque los códigos no se renumeran.)
+
+**EX-31. Cada cosa se dice una vez, y lo de otros días tiene su pantalla.** Una
+pantalla muestra cada dato una sola vez. Si dos bloques dicen lo mismo, como el
+fondo de la caja o una salida, se juntan en uno. Un bloque sin nada que decir
+no sale; si la pantalla entera queda vacía, enseña (EX-14). Lo que se mira a
+veces, como lo cobrado por cada medio, va plegado bajo su título. En una
+pantalla del trabajo del día, lo de otros días va a su propia pantalla, con un
+enlace que la nombra. Así, en el celular, lo de hoy se ve sin bajar. Dentro de
+una tabla vale igual. Una columna que se saca de otra de la misma fila, como el
+porcentaje de un importe, va solo si se lee de un vistazo. Si no, repite la
+fila y confunde.
+
+En la maqueta del Básico, la Caja abierta tenía siete bloques. Lo que debía
+haber y lo que entró y salió repetían el fondo, las entradas y las salidas, con
+filas en cero. Debajo iban las últimas treinta cajas cerradas. Se preguntó «En
+caja no te parece mucha la información que muestra y totalmente necesaria?».
+Ahora son cuatro, y las cajas cerradas tienen su pantalla. En Lo más vendido,
+la columna «Parte» daba lo cobrado de cada producto como porcentaje: la tabla
+iba por unidades, y con 40 productos las partes iban del 0 % al 6 %. Se quitó.
+En Por categoría se queda: son pocas filas, y «Mercadería, 70 %» se lee. (Regla
+nueva del 11-dic-2026, pedida al revisar la maqueta del Básico. Lleva el número
+31 aunque vive aquí, porque los códigos no se renumeran.)
 
 ### Cómo se comporta
 
@@ -340,28 +485,107 @@ nada sube, baja ni se encoge: el principal presionado toma un tono más hondo.
 (Cambio del 6-dic-2026: antes, la regla no hablaba del movimiento y los
 tiempos vivían solo en la skill de diseño.)
 
+Una excepción, para el adorno de una página pública: una escena que no pide
+nada a la persona (por ejemplo, el gato de la página de error de Talento) puede
+moverse sola y durar más de 200 ms, con tres condiciones. Se detiene cuando
+sale de la vista o la persona cambia de pestaña, para no gastar batería. Con
+«reducir movimiento» queda quieta, en una pose que se entiende sin moverse. Y si
+su archivo no carga, la página sale igual, sin ella. Solo mueve la posición y la
+opacidad, nunca el ancho, el alto ni los márgenes, y ningún botón, enlace o
+campo se mueve por ella. Las pantallas del sistema, donde la persona trabaja,
+siguen con la regla de arriba, salvo la escena de la bienvenida, abajo.
+(Cambio del 10-dic-2026, decisión de la fundadora: antes, nada se movía sin que
+la persona lo pidiera.)
+
+Una segunda excepción, para la escena de la bienvenida: las pantallas de entrada
+(entrar, crear la cuenta y recuperar la clave) pueden llevar una escena de
+vitrina: el gato de la marca que mira el campo donde se escribe, parpadea y
+cierra los ojos mientras se escribe la clave, y un cielo con la luz de la marca
+detrás. Cumple las tres condiciones de la excepción de arriba y siete más. El
+formulario se usa desde el primer cuadro y la escena carga después. Nada que se
+toca se mueve por ella ni espera a que termine: los botones, los campos, los
+avisos y el cambio de paso siguen con los tiempos de arriba. Lo que responde a
+la persona (mirar, parpadear, cerrar los ojos, dudar) no pasa de 500 ms. Lo
+único que se repite es de fondo y lento: el gato que flota unos píxeles y la luz
+del cielo que se corre, con ciclos de segundos, sin destellos. Solo mueve con
+transformación (posición, giro y escala) y opacidad, sin desenfoques. Con
+«reducir movimiento», todo queda quieto y los cambios de ánimo se ven de una
+vez, de forma y no de lugar. Y su JavaScript cuenta dentro del peso de EX-20, y
+su costo se mide en el teléfono de referencia antes de publicar. Las demás
+pantallas del sistema siguen con la regla de arriba. (Cambio del 11-dic-2026,
+decisión de la fundadora: la entrada con el gato vivo y la noche con luz de
+marca, aprobadas al planear el login y al rehacer su maqueta; es parte de la
+vitrina que propone la brújula en C19.)
+
+En el sitio público, en las lecturas largas, la cabecera se aparta al bajar y
+vuelve al subir, y la barra «En esta página» ocupa su lugar: es lo único que
+responde al desplazamiento, solo con posición y opacidad, con los tiempos de
+esta regla. Con «reducir movimiento» la cabecera no se aparta. En el sistema no
+se usa. (Cambio del 12-dic-2026, decisión de la fundadora al refinar la marca:
+el sitio gana calma. La guía de marca, versión 6, muestra la barra «En esta
+página»; la cabecera que se aparta vive en el sitio, con su prueba en
+`Coddvisor/web`.)
+
 **EX-18. Se lee y se toca sin esfuerzo.** Contraste según WCAG 2.2 nivel AA.
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
 estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
 un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
 enlace suelto o dentro de una frase va subrayado; un botón o una tarjeta se
-reconocen por su forma. Si el borde es lo único que dice dónde está un campo,
+reconocen por su forma. La tarjeta de lectura del sitio y de la marca (imagen,
+etiqueta, título y fecha) no lleva caja: se reconoce por su imagen y su título,
+un solo enlace la cubre entera, y su título se subraya al pasar el puntero y al
+recibir el foco. (Cambio del 12-dic-2026, decisión de la fundadora al refinar
+la marca: una caja alrededor de cada tarjeta suma ruido, y la imagen y el título
+ya dicen dónde empieza y dónde termina.) Si el borde es lo único que dice dónde está un campo,
 una casilla o un control, ese borde llega a 3 a 1: es el borde de control, más
 fuerte que el que separa. Ningún objetivo táctil mide menos de 24 por 24
 píxeles; las acciones principales, 48. Modo claro por defecto y modo oscuro
-disponible, los dos desde las mismas medidas. (Cambio del 4-dic-2026: los
+disponible, los dos desde las mismas medidas. Las pantallas de entrada son la
+excepción: abren de noche, con la luz de la marca, y el día queda a un toque y
+se recuerda en el equipo. (Cambio del 11-dic-2026, decisión de la fundadora.) (Cambio del 4-dic-2026: los
 colores de estado y los enlaces. Cambio del 7-dic-2026, decisión de la
 fundadora: el borde de control.)
+
+Una excepción, para el dinero: el ícono de un registro, un medio de cobro o un
+movimiento lleva el tono de lo que cuenta. Verde, lo que entra; amarillo, lo
+que sale; rojo, lo anulado; azul, lo demás. Índigo, lo cobrado que cae en una
+cuenta o un aplicativo, y no en la caja. Cada tono dice lo mismo en todas las
+pantallas. Va en el ícono y en el cuadro suave que lo lleva, o en la flecha de
+una entrada o una salida. Nunca pinta la cifra, un botón ni un título. Las
+cifras de arriba no llevan ícono (EX-30). Lo anulado lleva además su palabra,
+«Anulada» o «Anulado», en una pastilla roja con su fondo, para que se note sin
+leer. Así, el rojo dice error o anulado, y la palabra de al lado dice cuál. El
+tono nunca va solo: la etiqueta, la palabra o la flecha dicen lo mismo. El
+ícono llega a 4.5 a 1 sobre su cuadro, y cada tono se distingue de los demás en
+claro y en oscuro. (Cambio del 11-dic-2026, pedido al revisar la maqueta del
+Básico. Los íconos iban todos en azul, y lo anulado, en gris, no se distinguía.
+Antes, los colores de estado solo marcaban un estado. El índigo se aprobó ese
+día para la maqueta; en `paquetes/tokens` está pendiente.)
 
 **EX-19. Los textos, los números y las fechas no se arman a mano.** Todo texto
 vive en el catálogo de textos, con su clave. Los importes, las fechas y las
 horas los escribe el formateador del idioma y el país: en el Perú, «S/
-1,234.50» y «19/11/26». El mismo idioma se escribe distinto en Colombia,
-Chile o España, así que nunca se pegan pedazos de frase ni símbolos.
+1,234.50» y «19/11/2026», con el día y el mes en dos cifras y el año en
+cuatro. El mismo idioma se escribe distinto en Colombia, Chile o España, así
+que nunca se pegan pedazos de frase ni símbolos.
+
+En una tabla o junto a un registro, la fecha de hoy se escribe «Hoy» y la de
+ayer, «Ayer»; cualquier otra, pasada o futura, con día, mes y año. Hoy y ayer
+se cuentan con el día del local, en su zona horaria, nunca con la hora del
+aparato. Lo que sale del sistema o se guarda fuera (un comprobante, lo que se
+imprime o se exporta, un mensaje) y el campo donde se escribe una fecha llevan
+siempre día, mes y año, porque se leen otro día. Una frase con fecha («Se
+anuló hoy», «Se anuló el 08/12/2026») tiene una clave para cada caso, nunca un
+pedazo pegado. No son una fecha y siguen como están: el plazo de un estado
+(«vence en 3 días», EX-08), la comparación con otro período («frente al martes
+pasado») y el eje de un gráfico. Nunca «mar 8-dic», «8 de diciembre» ni
+«08/12/26».
+
 Un dato que falta también lo escribe el formateador: una raya «—» en el color
 del texto apagado. Nunca un cero, que es un dato; nunca un espacio en blanco,
 que parece que no cargó; nunca en rojo, que pide atención. (Cambio del
-4-dic-2026.)
+4-dic-2026. Cambio del 10-dic-2026: antes, el año iba en dos cifras,
+«19/11/26», y la regla no decía nada de hoy ni de ayer.)
 
 ### Qué tan rápido
 
@@ -469,6 +693,30 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   «Cerrar la caja» aunque la caja esté a nombre de otra persona, y que solo la
   cierre quien puede: toca su nombre, o pone su PIN si la tienda lo pide
   (EX-24 y EX-27).
+- Desde el 10-dic-2026, el plan de la maqueta del Básico
+  (`prototipos/basico/PLAN.md`) pide que su corrida de pruebas abra cada
+  pantalla con lista de registros, en computadora y en celular, y falle si no
+  muestra una tabla con sus encabezados o su pantalla vacía (EX-29), o si una
+  fecha de una tabla no dice «Hoy», «Ayer» o día/mes/año según el día del
+  local (EX-19). Que una lista nueva entre en esa revisión lo ve el revisor.
+- Desde el 11-dic-2026, la escena de la bienvenida (EX-17) la revisan las pruebas
+  de su maqueta (`prototipos/entrar/pruebas/`): que el formulario funcione sin
+  ella, que se detenga fuera de la vista, que quede quieta con «reducir
+  movimiento», que el cambio de paso no pase de 200 ms ni cambie el ancho o el
+  alto, y que axe no encuentre fallas de WCAG 2.2 AA. Al construir la entrada,
+  esas revisiones pasan a sus pruebas de Playwright, y la de tiempos de
+  `paquetes/tokens` nombra la excepción.
+- Desde el 11-dic-2026, la corrida de la maqueta del Básico
+  (`prototipos/basico/pruebas/`) revisa lo pedido ese día. En el Historial, la
+  anulada dice «Anulada» en su pastilla, en la columna Estado, y su total va
+  tachado; las tablas largas van por páginas, sin fila de total (EX-29). Con
+  seis medios de cobro prendidos, el Historial y la Caja muestran las mismas
+  cifras de arriba que con tres; ninguna lleva ícono, y en Reportes ninguna
+  nota pasa de un renglón a 375 px (EX-30). La Caja abierta dice cada cosa una
+  vez, y las cajas cerradas tienen su pantalla (EX-31). El período se elige con
+  la pieza de la base: el campo único, los calendarios que flotan y el
+  calendario único del celular (EX-32). Que una pantalla nueva entre en estas
+  revisiones lo ve el revisor.
 - El catálogo de textos vive en `sistema/diseno/textos/`, un archivo por idioma
   y país, con claves. Una frase con datos lleva sus huecos con nombre
   («{negocio} en Coddvisor»): nunca se arma pegando pedazos.

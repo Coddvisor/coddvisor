@@ -5,11 +5,15 @@
 // se marca como revisado. Un caso de reportes (RF-TAL-17) dice cuántos por
 // motivo y cuándo, nunca quién: se desestima, y el aviso sigue a la vista, o
 // se retira con un motivo de la lista. Quien no es del equipo no ve nada.
+// En el primer aviso de una persona jurídica, el equipo ve la dirección del
+// local y la marca como revisada o le quita la marca: sin ella, la primera
+// entrevista del negocio es por llamada (decisión del 12-dic-2026).
 import {
   type Caso,
   type Catalogos,
   CLAVE_DEL_MOTIVO_DE_ENTRADA,
   type Cola,
+  type DireccionMarcada,
   type MotivoDeEntrada,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
@@ -27,12 +31,19 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { pedir } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { fecha, momento, numero } from "../formato.ts";
+import { frase, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { raiz } from "./raiz.tsx";
+
+/** Cuándo llegó un caso a la cola, junto a él: una clave para cada caso (EX-19). */
+const ENTRO = {
+  hoy: "talento.equipo.entro_hoy",
+  ayer: "talento.equipo.entro_ayer",
+  otro: "talento.equipo.entro",
+} as const;
 
 /** El motivo de entrada, si la pantalla lo conoce; uno nuevo no se confunde con otro. */
 const conocido = (m: string): MotivoDeEntrada | null =>
@@ -53,7 +64,10 @@ type Estado =
 async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
   if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
-  if (cola.estado !== 403) throw new Error(cola.clave);
+  // Sin el segundo paso, sin ser del equipo o con un rol que no ve la cola, la
+  // cola responde que no existe (R13, decisión 6). El segundo paso dice si falta
+  // el código; el menú según el rol llega con las pantallas del panel (R13, T25).
+  if (cola.estado !== 404) throw new Error(cola.clave);
   const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
     "/api/equipo/segundo-paso",
   );
@@ -195,7 +209,7 @@ function Equipo() {
                   { etiqueta: texto("talento.publico.distrito"), valor: c.distrito },
                   {
                     etiqueta: motivoDeEntrada(c.motivoDeEntrada),
-                    valor: texto("talento.equipo.entro", { fecha: fecha(c.entroEn) }),
+                    valor: frase(ENTRO, c.entroEn),
                   },
                   ...(c.reportes
                     ? [
@@ -219,6 +233,73 @@ function Equipo() {
         )
       ) : null}
     </>
+  );
+}
+
+/**
+ * La dirección del local de un primer aviso, para revisarla: el equipo la marca
+ * como revisada o le quita la marca. Repetir lo mismo no cambia nada.
+ */
+function DireccionDelLocal({
+  direccion,
+}: {
+  readonly direccion: NonNullable<Caso["direccionDelLocal"]>;
+}) {
+  const router = useRouter();
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function marcar(verificada: boolean) {
+    setOcupado(true);
+    setError(null);
+    // Se marca la dirección que se ve en pantalla: si cambió desde que se leyó
+    // el caso, el servidor no la marca y el caso se vuelve a leer.
+    const r = await pedir<DireccionMarcada>(
+      `/api/equipo/talento/negocios/${direccion.negocio}/locales/${direccion.local}/direccion`,
+      { metodo: "POST", cuerpo: { verificada, huella: direccion.huella } },
+    );
+    setOcupado(false);
+    if (!r.ok) {
+      setError(texto(r.clave));
+      if (r.clave === "talento.errores.direccion_cambio") await router.invalidate();
+      return;
+    }
+    await router.invalidate();
+  }
+
+  return (
+    <Tarjeta titulo={texto("talento.equipo.direccion.titulo")}>
+      <ListaDeDatos
+        datos={[
+          { etiqueta: texto("talento.equipo.direccion.local"), valor: direccion.nombre },
+          { etiqueta: texto("talento.equipo.direccion.direccion"), valor: direccion.direccion },
+          {
+            etiqueta: texto("talento.equipo.direccion.situacion"),
+            valor: direccion.verificadaEn
+              ? texto("talento.equipo.direccion.revisada_el", {
+                  fecha: momento(direccion.verificadaEn),
+                })
+              : texto("talento.equipo.direccion.sin_revisar"),
+          },
+        ]}
+      />
+      <Parrafo tono="suave">{texto("talento.equipo.direccion.texto")}</Parrafo>
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {direccion.verificada ? (
+        <Boton intent="enlace" cargando={ocupado} onClick={() => void marcar(false)}>
+          {texto("talento.equipo.direccion.quitar")}
+        </Boton>
+      ) : (
+        <Boton
+          intent="secundario"
+          ancho="completo"
+          cargando={ocupado}
+          onClick={() => void marcar(true)}
+        >
+          {texto("talento.equipo.direccion.marcar")}
+        </Boton>
+      )}
+    </Tarjeta>
   );
 }
 
@@ -246,6 +327,9 @@ function CasoDelEquipo() {
       { metodo: "POST", cuerpo },
     );
     setOcupado(false);
+    // Sin el segundo paso vigente, el caso responde que no existe (R13,
+    // decisión 6): el panel vuelve a preguntar por el código.
+    if (!r.ok && r.estado === 404) return router.navigate({ to: "/equipo" });
     if (!r.ok) return setError(texto(r.clave));
     setResultado(texto(RESULTADO[tipo ?? "primer_aviso"][r.datos.situacion]));
     await router.invalidate();
@@ -336,6 +420,7 @@ function CasoDelEquipo() {
           <Parrafo tono="suave">{texto("talento.equipo.reportes_texto")}</Parrafo>
         </Tarjeta>
       ) : null}
+      {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {resultado ? (
         <Parrafo>{resultado}</Parrafo>
@@ -407,7 +492,9 @@ export const casoDelEquipo = createRoute({
       catalogos(),
     ]);
     if (!r.ok) {
-      if (r.estado === 403) throw redirect({ to: "/equipo" });
+      // Sin el segundo paso vigente, o un caso que no existe, responde 404 (R13,
+      // decisión 6): el panel dice cuál es, y si falta el código lo pide.
+      if (r.estado === 404) throw redirect({ to: "/equipo" });
       throw new Error(r.clave);
     }
     return { caso: r.datos, cat };

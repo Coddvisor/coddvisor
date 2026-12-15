@@ -1,7 +1,7 @@
 {
   "name": "@coddvisor/servidor",
   "private": true,
-  "description": "El servidor de Coddvisor (Hono y @hono/zod-openapi): monta las rutas de cada módulo con el origen revisado, sin caché en lo privado y los errores como problem+json con su clave de texto. Hoy sirve a Coddvisor Talento (ola 5).",
+  "description": "El servidor de Coddvisor (Hono y @hono/zod-openapi): monta las rutas de cada módulo con el origen revisado, sin caché en lo privado y los errores como problem+json con su clave de texto. Sirve a Coddvisor Talento (ola 5) y, con su propia entrada y sus llaves, al sistema (src/sistema.ts).",
   "type": "module",
   "exports": {
     ".": "./src/app.ts",
@@ -14,18 +14,19 @@
     "tipos": "tsc",
     "pruebas": "vitest run",
     "arrancar": "node src/arranque.ts",
-    "arrancar-trabajos": "node src/arranque-trabajos.ts",
+    "arrancar-sistema": "node src/arranque-del-sistema.ts",
     "sembrar-ensayo": "node src/sembrar-ensayo.ts",
-    "empaquetar-motor": "vite build --config vite.edge.config.ts"
+    "programar-trabajos": "node src/programar-trabajos.ts",
+    "empaquetar-motor": "vite build --config vite.edge.config.ts && vite build --config vite.edge.config.ts --mode trabajos"
   },
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/tesoreria": "workspace:*",
     "@hono/node-server": "catalog:",
     "@hono/zod-openapi": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
-    "pg-boss": "catalog:",
     "postgres": "catalog:",
     "zod": "catalog:"
   },

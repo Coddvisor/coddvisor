@@ -37,6 +37,12 @@ D3). **Vale solo para el monorepo nuevo:** `aplicaciones/`, `paquetes/` y
 descripción de cada pieza, para que una sesión que trabaja en `sistema/` no lo
 cargue.
 
+Desde el 10-dic-2026, usarlo es obligatorio (CLAUDE.md, regla 8): antes de
+escribir o cambiar algo, cada sesión lee la skill o el subagente que le toca,
+aunque no aparezca en su lista. Sus skills guían también en `arquitectura/` y
+en las maquetas de `prototipos/`. La solicitud dice cuáles usó y qué
+encontraron.
+
 Antes de usarlo, la computadora tiene que pasar `pnpm preparar`
 (`herramientas/LEEME.md`). La versión con todo el detalle, en tarjetas y con lo
 que se superpone, la arma «Consultar Skills» (`arquitectura/consultas/skills.html`).
@@ -108,7 +114,7 @@ corren con `pnpm verificar`.
 | Gancho | Cuándo corre | Qué hace |
 |---|---|---|
 | Formato al editar (`hooks/formato.mjs`) | Después de cada Edit, Write o MultiEdit de Claude | Corre el Biome de esa copia sobre el archivo, con `biome.json`. Biome deja como están los archivos que no son suyos, como los de `sistema/`. Si quedan avisos que no arregla solo, se los muestra a Claude, que sigue trabajando. Tarda unos 0.03 s (medido). Si Biome cambió el archivo, Claude lo vuelve a leer antes de editarlo otra vez. Si Biome no está instalado, no hace nada |
-| Verificar al terminar (`hooks/verificar-al-terminar.mjs`) | Al final de cada turno | Si la copia tiene cambios en el monorepo nuevo (sin guardar, o en la rama y todavía no en `main`), corre `pnpm verificar`. Si falla, Claude sigue trabajando con el error a la vista. El tope es una vuelta: si vuelve a fallar, el turno termina y la persona ve el aviso de que el cambio no está terminado. Hoy tarda 1.1 s (medido); crece con cada paquete. Espera hasta 280 s |
+| Verificar al terminar (`hooks/verificar-al-terminar.mjs`) | Al final de cada turno | Si la copia tiene cambios en el monorepo nuevo (sin guardar, o en la rama y todavía no en `main`), corre `pnpm verificar`. Si falla, Claude sigue trabajando con el error a la vista. El tope es una vuelta: si vuelve a fallar, el turno termina y la persona ve el aviso de que el cambio no está terminado. Hoy tarda 1.1 s (medido); crece con cada paquete. Espera hasta 280 s; si no alcanza, corta lo que arrancó y no solo `pnpm` (`hooks/correr-con-tope.ts`), también lo que abre su propio grupo de procesos, como el navegador de las pruebas. No corta nada que no haya arrancado él. Se le escapa lo que un paso anidado dejó corriendo antes de terminar |
 | Plan antes del código (`hooks/plan.mjs` y `plan-reglas.ts`, desde el 8-dic-2026) | Antes de cada Edit, Write, MultiEdit o NotebookEdit de Claude | Niega escribir en `aplicaciones/`, `paquetes/` o `modulos/` si la copia no tiene un plan en curso (una función o una ronda de Talento) completo en `origin/main` y con tareas en curso pendientes, o una salida declarada en la rama actual (las deja `/implementar` en `.funcion-en-curso.json`; `/validar` la borra). Dice el camino: `/especificar` o `/implementar`. Los subagentes de la revisión adversaria pueden escribir pruebas, no código. Si falla adentro o no puede leer `main`, niega. Sus pruebas están en `../herramientas/plan-gancho.test.ts`. Lo que se escribe con la terminal lo frena GitHub, con la revisión del mismo nombre (`../arquitectura/funciones/LEEME.md`) |
 
 **Lo que se dejó fuera:** negar los cambios a una migración ya sellada. Lo sigue
@@ -157,9 +163,22 @@ Las notas de investigación que citan las skills están en
 - Publicar en Cloudflare o Vercel desde la terminal, y escribir por internet en
   GitHub, Cloudflare, Vercel o lo publicado de Coddvisor.
 - De los conectores, todo lo que no sea leer (`list_`, `get_`, `search_`,
-  `find_`, `read_`). Aplicar una migración o subir una función pide
+  `find_`, `read_`) o seguir una solicitud de GitHub desde la sesión
+  (`subscribe_pr_activity` y `unsubscribe_pr_activity` de claude-code-remote,
+  desde el 12-dic-2026). Aplicar una migración o subir una función pide
   confirmación, hasta que la base del sitio tenga su camino por GitHub
   (decisión 2).
+- Por `gh api`, toda escritura salvo comentar, responder, revisar sin aprobar,
+  reaccionar, pedir revisión y la solicitud propia: abrirla solo en borrador
+  (`-F draft=true`) desde una rama `claude/…`, con `head`, `base`, `title` y
+  `body`, y cambiarle solo el título y la descripción (`-X PATCH` con `title`
+  y `body`). Cada campo va escrito en la orden, sin variables; el texto largo,
+  de un archivo de la copia de trabajo que el repositorio no ignore
+  (`-F body=@cuerpo.md`), para que una llave de `.env` o de `*.local.md` no
+  termine en una solicitud pública. Cerrarla, reabrirla o cambiar su base, no.
+  Es el camino de las sesiones en la nube, donde `gh pr` no anda porque usa
+  GraphQL (desde el 12-dic-2026, con
+  `arquitectura/propuestas/sesiones-abren-solicitudes.md`).
 - Abrir otra sesión de Claude Code sin la pared o con más permisos
   (`--dangerously-skip-permissions`, `--permission-mode bypassPermissions` o
   `auto`, `--settings`, `--allowedTools`, `--setting-sources` sin `project`,
@@ -167,13 +186,29 @@ Las notas de investigación que citan las skills están en
   `CLAUDE_CONFIG_DIR`). También con su nombre de archivo (`claude.exe`), desde
   `node` o detrás de `screen`, `script` o los atajos de zsh.
 
+Antes de revisar una orden, expande las llaves sin comillas como la terminal
+(`{-XPUT,ruta}` son dos palabras; `{gh,pr,merge}` es una orden). Unas llaves
+con algo citado adentro quedan como una palabra que no conoce. Mira adentro de
+los programas que corren otra orden: `sudo`, `env`, `nice`, `timeout`,
+`nohup`, `time`, `xargs` (con las opciones de GNU que llevan su valor pegado o
+ninguno: `-e`, `-l`, `-i`, `--replace`), `setsid`, `taskset`, `chrt`,
+`ionice`, `flock` y `unbuffer`, entre otros, con sus banderas cortas juntas
+separadas como getopt. Niega `strace` y la familia de `parallel` (`sem`,
+`niceload`, `env_parallel`) delante de una orden: tienen demasiadas opciones
+para leerlas. Y niega un subcomando de git que no ve (desde el 12-dic-2026).
+
 Un script de `package.json` se revisa por lo que corre, en el paquete donde
 corre: con `--filter` (`-F`), `-r` o `-w` de pnpm, en los paquetes del espacio
 de trabajo que elige. Un filtro con patrón los revisa todos.
 
 Lo que no puede saber, lo niega cuando podría ser algo de lo de arriba: una
 orden, una rama o una dirección que sale de una variable o de lo que imprime
-otra orden. Lo que no sabe leer, también. Si el gancho falla o no arranca,
+otra orden. Lo que no sabe leer, también. En `gh api` separa las banderas
+cortas juntas como gh (`-iXPUT` es `-i -X PUT`), y niega una palabra que sale
+de una variable, de otra orden o de `xargs`, una segunda dirección y una
+cabecera que cambia el método: por ahí se podía unir sin que la viera (desde
+el 12-dic-2026). Por eso la dirección se escribe entera, también al leer
+(`pulls/101`, no `pulls/$N`). Si el gancho falla o no arranca,
 niega.
 
 ## Lo que la pared pregunta
@@ -203,6 +238,12 @@ le pregunta a la persona.
   de la carpeta donde corre, y una sesión puede cambiarla en su copia de
   trabajo sin solicitud. Lo mismo una sesión de la app fuera de la carpeta del
   proyecto, y crear o correr una tarea programada.
+- En la nube, crear una sesión hija (`create_session`) que podría no traer la
+  pared: sin este repositorio, desde otra rama que no sea `main`, con una copia
+  recortada (`sparse_checkout_paths`), en otro entorno o subiendo a `main`. La
+  que sale entera de `main` de este repositorio pasa sin preguntar, y también
+  escribirle a otra sesión (`send_message`); un mensaje que sale a un canal de
+  Slack o lleva archivos se pregunta (desde el 12-dic-2026).
 - Arrancar con `preview_start` algo que la pared no encuentra en
   `.claude/launch.json`. Lo que sí encuentra lo revisa como cualquier orden.
 

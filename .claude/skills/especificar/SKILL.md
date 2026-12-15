@@ -92,3 +92,14 @@ Si una función ya unida tiene que cambiar (apareció algo al implementar),
 cambie su especificación o su plan en una rama nueva desde `main`, anote en
 Aclaraciones qué cambió y por qué, y siga las fases que el cambio toque. El
 cambio se une antes de seguir con el código.
+
+**Pausar o retomar un plan** también es modo cambio, en su propia solicitud
+(`arquitectura/funciones/LEEME.md`, «La cabecera»):
+
+- **Para pausarlo:** la especificación lleva `En pausa: AAAA-MM-DD` en su
+  cabecera, y un párrafo arriba de sus tres archivos dice por qué y qué hace
+  falta para retomarlo. Se anota en Aclaraciones.
+- **Para retomarlo:** se quitan la línea y los párrafos, Aclaraciones dice
+  por qué se retoma, y se cambia lo que haga falta. La especificación se
+  vuelve a aprobar («Aprobó:» con el día nuevo), y el plan también si
+  cambió.

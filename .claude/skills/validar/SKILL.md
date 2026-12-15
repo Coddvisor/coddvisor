@@ -55,7 +55,28 @@ cambio, si la especificación estaba mal).
 
 Con la especificación cumplida y la verificación en verde, abra la solicitud
 con la plantilla de `.github/pull_request_template.md`, llena, con `gh pr
-create --body-file`:
+create --body-file`.
+
+En la nube `gh pr` no anda (usa GraphQL, y el entorno solo deja REST). Ahí se
+abre por REST, en borrador, con la plantilla llena en un archivo:
+
+```bash
+gh api repos/{owner}/{repo}/pulls -f head=<su-rama> -f base=main -f title="…" -F body=@cuerpo.md -F draft=true
+```
+
+Para corregir después el título o la descripción:
+
+```bash
+gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f title="…" -F body=@cuerpo.md
+```
+
+La pared deja abrirla solo en borrador y desde su rama `claude/…`, y
+cambiarle solo `title` y `body`. El archivo del texto va en su copia de
+trabajo, y no puede ser de los que el repositorio ignora (`.env`,
+`*.local.md`): el repositorio es público. Bórrelo después de abrirla, sin
+subirlo.
+
+La plantilla lleva:
 
 - en la sección «Plan», una línea propia con la carpeta del plan
   (`Plan: arquitectura/funciones/<carpeta>` o

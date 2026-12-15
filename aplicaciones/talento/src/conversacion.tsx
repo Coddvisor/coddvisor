@@ -4,7 +4,7 @@
 // que siguen, y los mensajes nuevos, se piden con el cursor (el id del último
 // que se ve). Sin tiempo real: «Ver si hay mensajes nuevos» y, al enviar, se
 // traen los que siguen. Un mensaje lleva su op_id: reenviarlo tras una falla de
-// red no lo escribe dos veces (operacion.ts).
+// red no lo escribe dos veces (operar, en paquetes/cliente-web).
 import {
   type Conversacion as ConversacionLeida,
   LARGO_DEL_MENSAJE,
@@ -14,10 +14,9 @@ import {
 import { texto } from "@coddvisor/textos";
 import { AvisoDeError, Boton, Conversacion } from "@coddvisor/ui-web";
 import { useState } from "react";
-import { pedir } from "./api.ts";
+import { operar, pedir } from "./cliente.ts";
 import { type Fallo, textoDelFallo } from "./fallo.ts";
-import { momento, numero } from "./formato.ts";
-import { operar } from "./operacion.ts";
+import { frase, numero } from "./formato.ts";
 
 /** Lo que trae la página al abrirse: la primera página de mensajes, o por qué no llegó. */
 export type PrimeraPagina =
@@ -43,6 +42,13 @@ const DEL_LADO = {
     propio: "talento.conversacion.pie_su_negocio",
     ajeno: "talento.conversacion.pie_persona",
   },
+} as const;
+
+/** El pie de cada mensaje: quién y cuándo, con una frase para hoy, otra para ayer y otra para los demás días (EX-19). */
+const PIE = {
+  hoy: "talento.conversacion.pie_hoy",
+  ayer: "talento.conversacion.pie_ayer",
+  otro: "talento.conversacion.pie_otro",
 } as const;
 
 export function ConversacionDeLaPostulacion({
@@ -122,7 +128,7 @@ export function ConversacionDeLaPostulacion({
         id: m.id,
         propio: m.quien === lado,
         texto: m.texto,
-        pie: texto(m.quien === lado ? t.propio : t.ajeno, { momento: momento(m.escritoEn) }),
+        pie: frase(PIE, m.escritoEn, { quien: texto(m.quien === lado ? t.propio : t.ajeno) }),
       }))}
       despues={
         <>

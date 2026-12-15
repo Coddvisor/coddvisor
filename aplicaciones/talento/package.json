@@ -7,11 +7,15 @@
     "dev": "vite",
     "construir": "vite build",
     "tipos": "tsc",
-    "e2e": "playwright test"
+    "pruebas": "vitest run",
+    "e2e": "playwright test",
+    "comparar": "node herramientas/comparar.ts"
   },
   "dependencies": {
+    "@coddvisor/cliente-web": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/nucleo": "workspace:*",
     "@coddvisor/textos": "workspace:*",
     "@coddvisor/ui-web": "workspace:*",
     "@tanstack/react-router": "catalog:",
@@ -34,6 +38,7 @@
     "hono": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -8,6 +8,9 @@
   "name": "coddvisor-talento",
   "compatibility_date": "2026-11-01",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    // Una dirección que no existe responde 404 con dist/404.html, la página de error
+    // que arma empaquetar.py. Sin esto, Cloudflare responde 404 con la página en blanco.
+    "not_found_handling": "404-page"
   }
 }

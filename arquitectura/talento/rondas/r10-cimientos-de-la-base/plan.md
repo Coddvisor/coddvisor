@@ -52,7 +52,9 @@ Lo que encontró el recorrido del código antes de planear:
 8. **Nada impide que dos negocios usen el mismo RUC** (`nucleo.empresa`,
    `20261207130000_cuentas_y_negocio.sql:155`) [código].
 9. **BD-08 marca 18 columnas y 10 instantes** [medido], en la tabla de la
-   decisión 11.
+   decisión 11. Medido de nuevo sobre `main` el 12-dic-2026: 31 columnas;
+   el 14-dic-2026: 32. Las 14 que llegaron después del plan están en la
+   segunda tabla de la decisión 11 [medido].
 10. **Las reglas de RF-TAL-11, 13 y 14 ya tienen pruebas** en
     `contacto.test.ts`, `entrevista.test.ts`, `conversacion.test.ts`,
     `decisiones-de-la-entrevista.test.ts` y `revision-adversaria-r4.test.ts`
@@ -85,10 +87,10 @@ Lo que encontró el recorrido del código antes de planear:
 | J | La marca de dato personal y sin estadísticas en `control.reporte_de_aviso.cuenta_id` y `control.reporte_contado_de_cuenta.cuenta_id` | Migración 2; `paquetes/base/pruebas/datos-personales.test.ts` | BD-13 |
 | K | Un RUC de prueba distinto por negocio (ordenar, antes de L) | `paquetes/paises/pe/consulta.ts`, `paquetes/base/pruebas/talento.ts`, `aplicaciones/servidor/pruebas/apoyo.ts` y los 20 archivos | RF-TAL-02 |
 | L | Un RUC, un negocio: índice único por país entre negocios activos; `identidad.abrir_negocio` responde CV095; la ruta, 409 con `identidad.errores.identificador_con_otro_negocio`; la excepción en BD-11 | Migración 3; `modulos/identidad/servidor/rutas.ts`; el catálogo de textos | RF-TAL-02, RF-NEG-03, BD-11 |
-| M | La lista pública acotada por los días de publicación más largos de cualquier plan | `empleo.dias_de_publicacion_mas_largos()` en la migración 4; el tope en la consulta de `modulos/empleo/servidor/rutas.ts` | RF-TAL-07 |
-| N | El vaciado lee solo lo pendiente: `empleo.aviso_publicado.vaciado_en`; los índices del vaciado pasan a parciales; la fase 1 se reescribe; volver a publicar deja `vaciado_en` vacío | Migración 4 | RF-TAL-20 |
+| M | La lista pública acotada por los días de publicación más largos de cualquier plan; sin el derecho, CV041 | `empleo.dias_de_publicacion_mas_largos()` en la migración 4; el tope en la consulta de `modulos/empleo/servidor/rutas.ts` | RF-TAL-07 |
+| N | El vaciado lee solo lo pendiente: `empleo.aviso_publicado.vaciado_en`; `aviso_publicado_cerrado` pasa a parcial y el vaciado tiene su propio índice parcial, `aviso_publicado_por_vaciar`; la fase 1 se reescribe; volver a publicar deja `vaciado_en` vacío | Migración 4 | RF-TAL-20 |
 | O | La regla BD-08 en el revisor; BD-08 acepta `_desde` y `_hasta` en el instante que abre o cierra un periodo | `verificador.ts`; `02-base-de-datos.md` | BD-08 |
-| P | Los 18 nombres cambian, y cada función que los usa se reemplaza en la misma migración (ordenar) | Migración 5; `modulos/empleo/servidor/rutas.ts`, `rutas-de-postulaciones.ts`, `modulos/identidad/base/esquema.ts` y las pruebas | BD-08 |
+| P | Los 32 nombres cambian, y cada función que los usa se reemplaza en la misma migración (ordenar) | Migración 5; `modulos/empleo/servidor/rutas.ts`, `rutas-de-postulaciones.ts`, `modulos/identidad/base/esquema.ts`, el código de `configuracion`, `tesoreria` y del contador de visitas que los nombra, y las pruebas | BD-08 |
 | Q | Las palabras de la cola, con una regla que ata cada palabra a su motivo de entrada, en el contrato, la ruta y la pantalla | Migración 5; `modulos/empleo/contratos/equipo.ts`; `modulos/empleo/servidor/rutas.ts`; `aplicaciones/talento/src/rutas/equipo.tsx` | RF-TAL-17 |
 | R | El «día» de los dos topes de reportes es el del local del aviso, y CV082 dice la próxima medianoche local | Migración 5: `empleo.anotar_reporte`, `control.reportes_del_dia` | RF-TAL-17 |
 | S | Lo vaciado y lo olvidado quedan `eliminado`, y el aviso deja de contarlos | Migración 5: `empleo.vaciar_postulacion` y los conteos del aviso | RF-TAL-16, RF-TAL-20 |
@@ -213,10 +215,14 @@ Los 20 códigos de «Cumple» tienen fila.
   oficio de R8.
 - Se descartó: que el trabajo pase lo vencido a una situación `vencido`. Es
   otra palabra que leen R8 y la persona, y otra fase del trabajo.
-- Se rompe si: una migración baja los días de un plan editando su fila en
-  vez de agregar otra con fecha. Los avisos ya publicados con más días se
-  saldrían de la lista antes de vencer. La prueba de la lista y la foto lo
-  hacen visible.
+- Se rompe si: se bajan los días de un plan. `configuracion.derecho` no
+  tiene fecha y guarda una sola fila por plan y derecho, así que bajarlos es
+  cambiar esa fila, y los avisos ya publicados con más días salen de la
+  lista antes de vencer. Ninguna prueba lo frena. Bajarlos es un cambio
+  planeado, en su propia solicitud, con una prueba de lo que ya está a la
+  vista. Si ningún plan tiene el derecho, la función responde CV041, como
+  `configuracion.derecho_del_negocio`, y no una lista vacía. (Cambio del
+  14-dic-2026: antes decía que bastaba agregar otra fila con fecha.)
 
 **9. El vaciado marca lo que ya vació.**
 - Se decidió: `aviso_publicado.vaciado_en`. El trabajo lo pone solo si el
@@ -229,6 +235,15 @@ Los 20 códigos de «Cumple» tienen fila.
 - Se descartó: una ventana con piso (`vence_en > v_hasta - K`). Si el trabajo
   para más de K días, esas postulaciones no se vacían nunca, y RF-TAL-20 es
   un plazo legal.
+- Los índices: `aviso_publicado_cerrado` pasa a parcial, solo con lo que
+  falta vaciar. `aviso_publicado_vence` se queda entero, porque también lo
+  lee la cifra de avisos vigentes del panel del equipo (R13), y el vaciado
+  usa uno propio, `aviso_publicado_por_vaciar`. Cada rama de «venció o se
+  cerró» busca con su índice, en dos subconsultas unidas: con un solo «o»,
+  PostgreSQL puede recorrer entero el índice de lo pendiente, que también
+  tiene todo aviso a la vista. La marca filtra por el plazo del país y por
+  lo que falta vaciar antes de cortar el lote, y traba con `for no key
+  update`. (Lo que se supo al construir la solicitud 5, 14-dic-2026.)
 - Se rompe si: aparece otro camino que reabre la cara pública sin pasar por
   el upsert de `publicar_aviso`. El cierre de R8 tiene que respetarlo.
 
@@ -251,7 +266,8 @@ Los 20 códigos de «Cumple» tienen fila.
   guardarlo, y el mismo RUC escrito distinto abre dos negocios. Hoy el RUC
   son 11 dígitos; con otro país, su paquete lo normaliza.
 
-**11. Los 18 nombres, completos y ahora** (decidió FE, 2026-12-09).
+**11. Los 18 nombres, completos y ahora** (decidió FE, 2026-12-09; desde el
+12-dic-2026, 31, y desde el 14-dic-2026, 32).
 - Se decidió: cambiar los 18 antes de la primera base real, con una sola
   migración, y que BD-08 acepte `_desde` y `_hasta` en el instante que abre
   o cierra un periodo (los 10 instantes que hoy no terminan en `_en`). Los
@@ -276,6 +292,28 @@ Los 20 códigos de «Cumple» tienen fila.
   | `empleo.entrevista.cancelada_por` (texto) | `lado_que_cancelo` |
   | `control.sesion.negocio_activo` | `negocio_activo_id` |
   | `identidad.invitacion.cuenta_que_acepto` | `aceptada_por` |
+
+  Cambio del 12-dic-2026: la regla, medida otra vez sobre `main`, marca
+  también estas 13, que llegaron con migraciones unidas después de este
+  plan. Cambian en la misma migración:
+
+  | Hoy | Pasa a |
+  |---|---|
+  | `configuracion.modulo.se_puede_apagar` | `permite_apagarse` |
+  | `configuracion.modulo_de_fabrica.encendido` y `configuracion.modulo_del_negocio.encendido` | `esta_encendido` |
+  | `control.rol_del_equipo.ofrecible_por_pedido` | `es_ofrecible_por_pedido` |
+  | `tesoreria.medio_de_fabrica.da_vuelto` y `tesoreria.medio_de_cobro.da_vuelto` | `permite_vuelto` |
+  | `tesoreria.medio_de_fabrica.pide_numero_de_operacion` y `tesoreria.medio_de_cobro.pide_numero_de_operacion` | `requiere_numero_de_operacion` |
+  | `tesoreria.medio_de_fabrica.siempre_esta` y `tesoreria.medio_de_cobro.siempre_esta` | `esta_siempre` |
+  | `control.visita_por_hora.dia` | `fecha_local` |
+  | `control.pedido_de_acceso.pidio_cuenta` (quién envió el pedido) | `pedido_por` |
+  | `empleo.origen_de_visita.se_reconoce_por` (texto: marca, dominio…) | `forma_de_reconocer` |
+  | `control.direccion_verificada.verificada` (14-dic-2026) | `esta_verificada` |
+
+  La regla del revisor marca: un sí o no sin uno de sus prefijos; una fecha
+  sin `fecha_` ni `_desde` o `_hasta`; un instante que no termina en `_en`,
+  `_desde` ni `_hasta`; un `uuid` que no es `id` ni termina en `_id` o
+  `_por`; y una columna que termina en `_id` o `_por` y no es `uuid`.
 
   Los campos de los contratos JSON (`silenciada` y otros) no cambian.
 - Se descartó: cambiar solo los 9 de Talento con una lista de excepciones.

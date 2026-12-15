@@ -11,13 +11,13 @@
 // prueba: sumar a alguien al equipo lo hace el equipo fuera del servidor.
 // Cada recorrido publica un puesto distinto: la lista pública del inicio, que
 // revisa recorrido.e2e.ts, nombra cada tarjeta por su puesto.
-import AxeBuilder from "@axe-core/playwright";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisar } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -112,7 +112,7 @@ async function avisoVisible(
 ): Promise<string> {
   await entrarComo(page, duena);
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
-  await page.getByLabel(texto("talento.abrir.ruc")).fill(RUC_DE_PRUEBA.activo);
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
   await page.getByLabel(texto("talento.abrir.razon_social")).fill("Pollería de Prueba S.A.C.");
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
@@ -210,60 +210,6 @@ async function postulaPorLasRutas(
   return r.datos.id;
 }
 
-/**
- * Lo que 04 pide revisar solo (EX-10, EX-17, EX-18), como en recorrido.e2e.ts:
- * un solo botón ámbar, lo que se toca de 48 de alto y nada con sombra en
- * reposo. Una casilla o una opción se toca en toda su fila, que mide 48.
- */
-async function revisarReglasVisuales(page: Page, donde: string) {
-  const faltas = await page.evaluate(() => {
-    const salida: string[] = [];
-    const nombre = (e: Element) =>
-      `${e.tagName.toLowerCase()} «${(e.textContent ?? "").trim().slice(0, 30)}»`;
-    const ambar = [...document.querySelectorAll("[class]")].filter((e) =>
-      e.classList.contains("bg-primary"),
-    );
-    if (ambar.length > 1) salida.push(`${ambar.length} botones ámbar`);
-    const tocables = document.querySelectorAll(
-      "button, a, input:not([type=checkbox]):not([type=radio]), select, label:has(input)",
-    );
-    for (const e of tocables) {
-      const caja = e.getBoundingClientRect();
-      if (caja.width <= 1 || caja.height <= 1) continue;
-      if (caja.height < 48) salida.push(`${nombre(e)} mide ${caja.height} de alto`);
-    }
-    for (const e of document.querySelectorAll("body *")) {
-      const sombra = getComputedStyle(e).boxShadow;
-      if (sombra !== "none" && !sombra.includes("inset"))
-        salida.push(`${nombre(e)} tiene sombra: ${sombra}`);
-    }
-    return salida;
-  });
-  expect(faltas, donde).toEqual([]);
-}
-
-/** axe sin faltas, en claro y en oscuro, y las reglas visuales. */
-async function revisar(page: Page, nombre: string) {
-  await revisarReglasVisuales(page, nombre);
-  for (const modo of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: modo });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-      .analyze();
-    expect(
-      violations.map(
-        (v) =>
-          `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary}`).join(", ")}`,
-      ),
-      `${nombre}, ${modo}`,
-    ).toEqual([]);
-  }
-  await page.emulateMedia({ colorScheme: "light" });
-}
-
 test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   browser,
   page,
@@ -280,6 +226,10 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
 
   // 1. Sin cuenta, «Postular» lleva a entrar.
   await page.goto(`/trabajos/${aviso}`);
+  // EX-19: el aviso que se publicó hoy lo dice con su frase, sin fecha.
+  await expect(
+    page.getByText(texto("talento.publico.publicado_hoy"), { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 

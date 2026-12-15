@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240" role="img" aria-label="Coddvisor, ícono de la app, propuesta">
+  <title>Coddvisor, ícono de la app, propuesta</title>
+  <!-- Propuesta del ícono de la app y de la pestaña (11-dic-2026): la cabeza del isotipo, con
+       volumen, sobre la noche de la marca y su luz celeste. No reemplaza a
+       marca/logo/coddvisor-icono.svg hasta que se apruebe. -->
+  <defs>
+    <linearGradient id="i-fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14245E"/>
+      <stop offset="1" stop-color="#060B22"/>
+    </linearGradient>
+    <radialGradient id="i-luz" cx="0.5" cy="0.95" r="0.6">
+      <stop offset="0" stop-color="#2CB7F5" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2CB7F5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="i-cara" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFB869"/>
+      <stop offset="0.5" stop-color="#FF8F1F"/>
+      <stop offset="1" stop-color="#D96A0A"/>
+    </linearGradient>
+    <radialGradient id="i-brillo" cx="0.3" cy="0.22" r="0.55">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="i-cuenca" cx="0.5" cy="0.38" r="0.6">
+      <stop offset="0" stop-color="#14245E"/>
+      <stop offset="1" stop-color="#060B22"/>
+    </radialGradient>
+    <radialGradient id="i-pupila" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FFD3A1"/>
+      <stop offset="1" stop-color="#FF8F1F"/>
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#i-fondo)"/>
+  <rect width="120" height="120" rx="28" fill="url(#i-luz)"/>
+  <g transform="translate(18.5 21) scale(1.3)">
+    <g transform="translate(-11.52 -13.9) scale(1.36)">
+      <path fill="url(#i-cara)" fill-rule="evenodd" stroke="url(#i-cara)" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14L26 26.17H38L52.5 14V40A13.5 13.5 0 0 1 39 53.5H25A13.5 13.5 0 0 1 11.5 40ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z"/>
+      <path fill="url(#i-brillo)" fill-rule="evenodd" d="M11.5 14L26 26.17H38L52.5 14V40A13.5 13.5 0 0 1 39 53.5H25A13.5 13.5 0 0 1 11.5 40ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z"/>
+      <circle cx="22.6" cy="39.2" r="5.95" fill="url(#i-cuenca)"/>
+      <circle cx="41.4" cy="39.2" r="5.95" fill="url(#i-cuenca)"/>
+      <circle cx="22.6" cy="39.2" r="2.6" fill="url(#i-pupila)"/>
+      <circle cx="41.4" cy="39.2" r="2.6" fill="url(#i-pupila)"/>
+      <circle cx="21.7" cy="38.3" r="0.8" fill="#FFFFFF"/>
+      <circle cx="40.5" cy="38.3" r="0.8" fill="#FFFFFF"/>
+    </g>
+  </g>
+</svg>

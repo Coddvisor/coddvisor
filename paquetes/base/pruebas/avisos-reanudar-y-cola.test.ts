@@ -41,7 +41,7 @@ async function negocioNuevo(db: PGlite): Promise<Negocio> {
   await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
   const negocio = (
     await db.query<{ n: string }>(
-      "select identidad.abrir_negocio($1, 'N', '1', 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
+      "select identidad.abrir_negocio($1, 'N', 'ruc-' || gen_random_uuid(), 'XA', 'L', 'D', 'Distrito', 'XA-01', 'UTC') as n",
       [crypto.randomUUID()],
     )
   ).rows[0]?.n as string;
@@ -97,7 +97,7 @@ async function equipo(db: PGlite): Promise<Equipo> {
   const cuenta = await cuentaDePrueba(db);
   const sesion = crypto.randomUUID();
   await db.query(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour')",
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'piso')",
     [cuenta],
   );
   await db.query(

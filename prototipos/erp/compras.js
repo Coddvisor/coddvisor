@@ -764,6 +764,8 @@
         return;
       }
       var E = C.E, fecha = deISO(b.fecha), total = totalB(b), quien = E.sesion.persona, ahora = C.ahora();
+      // Lo que ya se avisaba del régimen, para decir solo lo que esta compra suma (RF-TRI-05)
+      var avisados = C.avisosRegimen().map(function (a) { return a.id; });
       var c = {
         id: 'c' + E.siguienteCompra++, prov: b.prov, comp: b.comp, serie: b.comp === 'Sin comprobante' ? '' : b.serie.trim().toUpperCase(), fecha: fecha,
         vence: b.pago === 'credito' ? fecha + b.plazo * DIA : fecha, credito: b.pago === 'credito' ? b.plazo : 0,
@@ -785,8 +787,12 @@
       E.borradores.compra = null;
       C.guardar();
       C.ir('compra-' + c.id);
+      // La compra se guarda igual; si con ella las compras llegan o pasan un tope del régimen, quien
+      // recibe ese aviso lo ve también aquí. Nada se bloquea (RF-TRI-05)
+      var tope = C.meLlegaRegimen() ? C.avisosRegimen().filter(function (a) { return avisados.indexOf(a.id) < 0 && a.id.indexOf('compras-') === 0; })[0] : null;
       setTimeout(function () {
-        C.aviso(n ? 'Compra guardada. Sumó ' + C.prendas(n) + ' al stock de ' + C.sede(c.sede).nombre + '.' : 'Compra guardada. Confírmela cuando llegue la mercadería.',
+        C.aviso((n ? 'Compra guardada. Sumó ' + C.prendas(n) + ' al stock de ' + C.sede(c.sede).nombre + '.' : 'Compra guardada. Confírmela cuando llegue la mercadería.') +
+          (tope ? ' ' + tope.titulo + ': le dejamos el aviso en Inicio.' : ''),
           { boton: 'Registrar otra', fn: function () { C.ir('compra-nueva'); }, ms: 9000 });
       }, 30);
     }

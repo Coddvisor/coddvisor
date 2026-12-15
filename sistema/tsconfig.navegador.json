@@ -13,6 +13,6 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["aplicaciones/oficina/**/*.js", "herramientas/probar-entrar/navegador/**/*.js"],
+  "include": ["aplicaciones/oficina/**/*.js"],
   "exclude": ["node_modules", "**/pruebas/**"]
 }

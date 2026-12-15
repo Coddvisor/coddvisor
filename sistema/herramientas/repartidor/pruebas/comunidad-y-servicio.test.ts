@@ -174,7 +174,6 @@ const sinFreno = { limit: (): Promise<{ success: boolean }> => Promise.resolve({
 const ENTORNO: EntornoDelRepartidor = {
   [VARIABLES.paginas]: { fetch: (): Promise<Response> => Promise.resolve(new Response("archivo fijo", { headers: { "content-type": "text/css" } })) },
   [VARIABLES.frenoDeLaApi]: sinFreno,
-  [VARIABLES.frenoDeEntrar]: sinFreno,
   [VARIABLES.frenoDeBuscar]: sinFreno,
   [VARIABLES.funcion]: FUNCION,
   [VARIABLES.region]: "sa-east-1",

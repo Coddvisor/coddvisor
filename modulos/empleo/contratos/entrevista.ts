@@ -75,6 +75,12 @@ export const MiEntrevista = z
     local: z.string().nullable(),
     /** La dirección exacta, solo con la entrevista aceptada y en el local (RF-TAL-11). */
     direccion: z.string().nullable(),
+    /**
+     * Desde el 12-dic-2026 (RF-TAL-14): una primera entrevista en el local cuyo
+     * local de hoy ya no la permite (la dirección cambió o ya no está
+     * verificada). No se acepta y la dirección no se entrega.
+     */
+    direccionPorRevisar: z.boolean(),
     /** coddvisor desde R5: el equipo retiró el aviso (RF-TAL-17). */
     canceladaPor: z.enum(["persona", "negocio", "coddvisor"]).nullable(),
     propuestaEn: Fecha,
@@ -100,6 +106,11 @@ export const EntrevistaDelNegocio = z
     version: z.number().int(),
     propuestaEn: Fecha,
     aceptadaEn: Fecha.nullable(),
+    /**
+     * Desde el 12-dic-2026 (RF-TAL-14): una primera entrevista en el local cuyo
+     * local de hoy ya no la permite. La persona no la acepta ni recibe la dirección.
+     */
+    direccionPorRevisar: z.boolean(),
   })
   .openapi("EntrevistaDelNegocio");
 export type EntrevistaDelNegocio = z.infer<typeof EntrevistaDelNegocio>;

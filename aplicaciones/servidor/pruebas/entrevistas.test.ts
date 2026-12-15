@@ -12,17 +12,22 @@ import {
   cancelarDelNegocio,
   cancelarMia,
   contacto,
+  direccionVerificada,
   enDias,
+  huellaDelCaso,
   miEntrevista,
   postulacionCon,
   proponer,
   propuesta,
   seguimiento,
+  verificarDireccion,
 } from "./entrevistas-apoyo.ts";
 import {
   type Escenario,
+  equipo,
   escenarioEnPGlite,
   integrante,
+  negocio,
   PERFIL_COMPLETO,
   problema,
 } from "./postulaciones-apoyo.ts";
@@ -223,7 +228,9 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
 
   it("RF-TAL-11: aceptada, el negocio recibe el celular y la persona la dirección; cancelada, ya no", async () => {
     const { g, p, id } = await postulacionCon(e);
-    const entrevista = await aceptada(g, p, id);
+    // En el local, la primera pide la dirección verificada (decisión del 12-dic-2026).
+    await direccionVerificada(e, g);
+    const entrevista = await aceptada(g, p, id, "en_local");
     const r = await contacto(g, id);
     expect(r.status, await r.clone().text()).toBe(200);
     expect(r.headers.get("cache-control")).toBe("private, no-store");
@@ -247,5 +254,117 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
       [id],
     );
     expect(f).toEqual({ n: 1, gasta: false });
+  });
+});
+
+describe("RF-TAL-14: la primera entrevista es por llamada (decisión del 12-dic-2026)", () => {
+  it("RF-TAL-14: con un RUC de persona natural, la primera en el local es 422 y por llamada se propone", async () => {
+    const g = await negocio(e, "personaNatural");
+    const { id } = await postulacionCon(e, "me_interesa", g);
+    const r = await proponer(g, id, enDias(1), "10:00", crypto.randomUUID(), "en_local");
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.primera_entrevista_por_llamada",
+    });
+    const llamada = await proponer(g, id, enDias(1), "10:00", crypto.randomUUID(), "por_llamada");
+    expect(llamada.status, await llamada.clone().text()).toBe(201);
+  });
+
+  it("RF-TAL-14: si la dirección cambia después de proponer la primera en el local, la persona no la acepta y no recibe la dirección", async () => {
+    const { g, p, id } = await postulacionCon(e);
+    await direccionVerificada(e, g);
+    const entrevista = await propuesta(g, id, "en_local");
+    await e.dueno(
+      "update nucleo.establecimiento set direccion = 'Casa sin revisar 9' where id = $1",
+      [g.localId],
+    );
+    const vista = await miEntrevista(p, id);
+    expect(vista).toMatchObject({ direccion: null, direccionPorRevisar: true });
+    const r = await aceptar(p, entrevista, vista?.version ?? 0);
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.entrevista_direccion_por_revisar",
+    });
+    const s = (await (await seguimiento(g, id)).json()) as {
+      entrevista: { direccionPorRevisar: boolean };
+    };
+    expect(s.entrevista.direccionPorRevisar).toBe(true);
+  });
+
+  it("RF-TAL-14: persona jurídica sin la dirección verificada es 422; verificada por el equipo, se propone", async () => {
+    const { g, id } = await postulacionCon(e);
+    const sin = await proponer(g, id, enDias(1), "10:00", crypto.randomUUID(), "en_local");
+    expect(sin.status).toBe(422);
+    expect(await problema(sin)).toMatchObject({ clave: "talento.errores.direccion_sin_verificar" });
+    await direccionVerificada(e, g);
+    const con = await proponer(g, id, enDias(1), "10:00", crypto.randomUUID(), "en_local");
+    expect(con.status, await con.clone().text()).toBe(201);
+  });
+
+  it("RF-TAL-14: el seguimiento dice si es la primera y si puede ser en el local, sin la dirección", async () => {
+    const { g, id } = await postulacionCon(e);
+    const antes = await seguimiento(g, id);
+    expect(antes.status).toBe(200);
+    const cuerpo = await antes.text();
+    expect(cuerpo).not.toContain(DIRECCION);
+    expect(JSON.parse(cuerpo)).toMatchObject({
+      primeraEntrevista: true,
+      enLocal: { permitido: false, motivo: "direccion_sin_verificar" },
+    });
+    await direccionVerificada(e, g);
+    expect(await (await seguimiento(g, id)).json()).toMatchObject({
+      primeraEntrevista: true,
+      enLocal: { permitido: true, motivo: null },
+    });
+  });
+});
+
+describe("RF-TAL-25: el equipo verifica la dirección del local, por su ruta", () => {
+  it("RF-TAL-25: sin ser del equipo es 404, como la cola (R13); una persona natural es 422; verificar y repetir dan la misma hora", async () => {
+    const { g } = await postulacionCon(e);
+    const ajeno = await g.n.pedir(
+      `/api/equipo/talento/negocios/${g.negocioId}/locales/${g.localId}/direccion`,
+      { method: "POST", body: JSON.stringify({ verificada: true }) },
+    );
+    expect(ajeno.status).toBe(404);
+
+    const natural = await negocio(e, "personaNatural");
+    await postulacionCon(e, "me_interesa", natural);
+    const r = await verificarDireccion(e, natural);
+    expect(r.status).toBe(422);
+    expect(await problema(r)).toMatchObject({
+      clave: "talento.errores.direccion_de_persona_natural",
+    });
+
+    const primera = await verificarDireccion(e, g);
+    expect(primera.status, await primera.clone().text()).toBe(200);
+    expect(primera.headers.get("cache-control")).toBe("private, no-store");
+    const { verificadaEn } = (await primera.json()) as { verificadaEn: string };
+    const otra = (await (await verificarDireccion(e, g)).json()) as { verificadaEn: string };
+    expect(otra.verificadaEn).toBe(verificadaEn);
+    const revocada = (await (await verificarDireccion(e, g, false)).json()) as {
+      verificada: boolean;
+    };
+    expect(revocada.verificada).toBe(false);
+    const deOtro = await verificarDireccion(e, g, true, natural.localId);
+    expect(deOtro.status).toBe(404);
+  });
+
+  it("RF-TAL-25: si la dirección cambió desde que el equipo leyó el caso, es 409 y no se marca", async () => {
+    const { g } = await postulacionCon(e);
+    const vista = await huellaDelCaso(e, g);
+    await e.dueno("update nucleo.establecimiento set direccion = 'Otra casa 7' where id = $1", [
+      g.localId,
+    ]);
+    const r = await verificarDireccion(e, g, true, g.localId, vista);
+    expect(r.status).toBe(409);
+    expect(await problema(r)).toMatchObject({ clave: "talento.errores.direccion_cambio" });
+    const sinHuella = await (await equipo(e)).pedir(
+      `/api/equipo/talento/negocios/${g.negocioId}/locales/${g.localId}/direccion`,
+      { method: "POST", body: JSON.stringify({ verificada: true }) },
+    );
+    expect(sinHuella.status).toBe(400);
+    const nueva = await verificarDireccion(e, g);
+    expect(nueva.status, await nueva.clone().text()).toBe(200);
   });
 });

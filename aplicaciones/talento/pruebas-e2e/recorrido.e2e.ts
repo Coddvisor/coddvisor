@@ -8,10 +8,11 @@
 // un código de un solo uso, como lo haría Google.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import AxeBuilder from "@axe-core/playwright";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisarBotonDeGoogle, revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -56,41 +57,14 @@ async function entrarComo(page: Page, perfil: Perfil) {
 }
 
 /** Llena el formulario de registrar el negocio, con el distrito por nombre. */
-async function llenarNegocio(page: Page, razonSocial: string) {
-  await page.getByLabel(texto("talento.abrir.ruc")).fill("20123456789");
+async function llenarNegocio(page: Page, razonSocial: string): Promise<string> {
+  // Un RUC, un negocio (R10): cada negocio de prueba con el suyo.
+  const ruc = rucDePrueba();
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(ruc);
   await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
-}
-
-/**
- * Lo que 04 pide revisar solo (EX-10, EX-17, EX-18): un solo botón ámbar,
- * botones, enlaces y campos de 48 de alto, y nada con sombra en reposo salvo
- * la que va hacia adentro.
- */
-async function revisarReglasVisuales(page: Page, donde: string) {
-  const faltas = await page.evaluate(() => {
-    const salida: string[] = [];
-    const nombre = (e: Element) =>
-      `${e.tagName.toLowerCase()} «${(e.textContent ?? "").trim().slice(0, 30)}»`;
-    const ambar = [...document.querySelectorAll("[class]")].filter((e) =>
-      e.classList.contains("bg-primary"),
-    );
-    if (ambar.length > 1) salida.push(`${ambar.length} botones ámbar`);
-    for (const e of document.querySelectorAll("button, a, input, select")) {
-      const caja = e.getBoundingClientRect();
-      // Lo oculto hasta el foco («Ir al contenido») mide 1 px: no se toca así.
-      if (caja.width <= 1 || caja.height <= 1) continue;
-      if (caja.height < 48) salida.push(`${nombre(e)} mide ${caja.height} de alto`);
-    }
-    for (const e of document.querySelectorAll("body *")) {
-      const sombra = getComputedStyle(e).boxShadow;
-      if (sombra !== "none" && !sombra.includes("inset"))
-        salida.push(`${nombre(e)} tiene sombra: ${sombra}`);
-    }
-    return salida;
-  });
-  expect(faltas, donde).toEqual([]);
+  return ruc;
 }
 
 /** Lo que toda página dice (RF-TAL-19). */
@@ -142,14 +116,14 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   await expect(page.getByLabel(texto("talento.abrir.local_nombre"))).toHaveValue(
     texto("talento.abrir.local_nombre_sugerido"),
   );
-  await llenarNegocio(page, "Bodega de Prueba S.A.C.");
+  const ruc = await llenarNegocio(page, "Bodega de Prueba S.A.C.");
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
 
   // 5. Vuelve a su cuenta y ve su negocio, también al volver desde el inicio.
   const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(negocio).toContainText("Bodega de Prueba S.A.C.");
-  await expect(negocio).toContainText("20123456789");
+  await expect(negocio).toContainText(ruc);
   await expect(negocio).toContainText(
     texto("talento.cuenta.local_valor", {
       nombre: texto("talento.abrir.local_nombre_sugerido"),
@@ -168,6 +142,18 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   await expect(page.getByRole("link", { name: texto("talento.inicio.entrar") })).toBeVisible();
   await page.goto("/cuenta");
   await expect(page).toHaveURL(/\/entrar$/);
+});
+
+test("RF-TAL-01 y EX-18: se entra con el botón de Google del catálogo, con su logo oficial y sin ámbar", async ({
+  page,
+}) => {
+  await page.goto("/entrar");
+  await revisarBotonDeGoogle(
+    page.getByRole("button", { name: texto("talento.entrar.boton") }),
+    "entrar",
+  );
+  // Las reglas de Google no lo dejan en ámbar: la acción principal es él, y no hay otra (EX-10).
+  await expect(page.locator(".bg-primary")).toHaveCount(0);
 });
 
 test("RF-TAL-01: si Google no responde, la pantalla lo dice y deja reintentar", async ({
@@ -217,23 +203,14 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
 
   const revisar = async (nombre: string) => {
     await revisarReglasVisuales(page, nombre);
+    // Axe en claro y en oscuro, a 375 y a 1280 px. Las capturas, en cada modo, a 375.
+    await revisarConAxe(page, nombre);
     for (const modo of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: modo });
-      // Los colores cambian con su transición: axe mira cuando ya llegaron.
       await page.waitForFunction(() =>
         document.getAnimations().every((a) => a.playState !== "running"),
       );
       await revisarMarco(page);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-        .analyze();
-      expect(
-        violations.map(
-          (v) =>
-            `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary}`).join(", ")}`,
-        ),
-        `${nombre}, ${modo}`,
-      ).toEqual([]);
       await capturar(`${nombre}-${modo === "light" ? "claro" : "oscuro"}`);
     }
     // En la web también a 1280 (skill pantalla), en claro.
@@ -256,6 +233,8 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
 
   await entrarComo(page, perfilDe(PERSONAS.paginas));
   await expect(page).toHaveURL(/\/cuenta$/);
+  // Como las demás: se revisa cuando la página ya está, no apenas cambia la dirección.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.cuenta.titulo"));
   await revisar("cuenta");
 
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();

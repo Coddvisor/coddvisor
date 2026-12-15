@@ -27,8 +27,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
-  PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  PREFIJO_DE_LA_API, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
 // para que lleven su mismo marco; y los orígenes del panel, de la comunidad y del
@@ -39,7 +39,7 @@ import { IDIOMA, TEXTOS, type Textos } from '../../aplicaciones/servicio/comunid
 import { normalizarOrigen, VARIABLES as DEL_SERVICIO, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 // La dirección de la función y la forma del proyecto y de la región salen del
 // mismo lugar que usa «Desplegar el servicio» para comprobarla.
-import { DEL_ENTORNO, direccionDeLaFuncion, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO } from '../desplegar/supabase.ts';
+import { DEL_ENTORNO, direccionDeLaFuncion, direccionDelProyecto, FORMA_DE_LA_REGION, FORMA_DEL_PROYECTO, SUPABASE } from '../desplegar/supabase.ts';
 
 export const SISTEMA = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -74,7 +74,27 @@ export const VARIABLES = {
    * reclamaciones, la privacidad y las guías). Sin ella, ni se lee.
    */
   origenDelSitio: VARIABLES_DE_LA_COMUNIDAD.sitio,
+  /**
+   * El interruptor de la web nueva (arquitectura/funciones/2026-12-12-la-web-se-publica-sola):
+   * la dirección de la función «gestion» y su región, las dos juntas o ninguna
+   * (revisarGestion). No son secretos. Se llaman igual que las variables que
+   * recibe el Worker.
+   */
+  direccionDeGestion: DEL_WORKER.gestion,
+  regionDeGestion: DEL_WORKER.regionDeGestion,
 } as const;
+
+/** El nombre de la función del servidor del sistema nuevo en Supabase (aplicaciones/servidor/supabase/config.toml). */
+export const FUNCION_DE_GESTION = 'gestion';
+
+/**
+ * El archivo de Coddvisor/web que dice la dirección de la base del sitio
+ * (SUPABASE_URL): de ahí sale el proyecto del sitio, al que la web nueva nunca
+ * llama (RNF-SEG-06). Lo lee construir.ts de la copia del sitio
+ * (herramientas/sitio.mjs), solo con la web encendida. Un acuerdo con el sitio
+ * prueba que sigue ahí (pruebas/proyecto-del-sitio.test.ts).
+ */
+export const ARCHIVO_DEL_PROYECTO_DEL_SITIO = 'servidor/supabase.js';
 
 /** El catálogo de textos del que salen los avisos de la comunidad, y su idioma. */
 export const CATALOGO = { archivo: `diseno/textos/${IDIOMA}.json`, prefijo: 'repartidor.' } as const;
@@ -120,6 +140,8 @@ export const DESPLIEGUE = {
    * dejen de estarlo podría: por eso se apagan por su nombre.
    */
   registro: { enabled: true, head_sampling_rate: 1, logs: { enabled: true, invocation_logs: false }, traces: { enabled: false } },
+  /** Lo que dice cada versión y cada reparto de visitas en la lista de Cloudflare (Deployments). */
+  mensaje: 'Desplegar el repartidor',
 } as const;
 
 /** Lo que entra en las páginas: qué carpeta del repositorio va a qué camino. */
@@ -204,6 +226,96 @@ export function revisarSitio(origen: string | null): string {
   return normal;
 }
 
+/** La dirección de la función «gestion» de un proyecto. */
+const direccionDeGestion = (proyecto: string): string => `${direccionDelProyecto(proyecto)}${SUPABASE.caminoDeLasFunciones}/${FUNCION_DE_GESTION}`;
+
+/** El proyecto de una dirección que es exactamente la de la función «gestion» de un proyecto de Supabase, o null. */
+function proyectoDeGestion(direccion: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(direccion);
+  } catch {
+    return null;
+  }
+  const sufijo = `.${SUPABASE.dominio}`;
+  const proyecto = url.hostname.endsWith(sufijo) ? url.hostname.slice(0, -sufijo.length) : '';
+  return FORMA_DEL_PROYECTO.test(proyecto) && direccion === direccionDeGestion(proyecto) ? proyecto : null;
+}
+
+const escaparParaUnaExpresion = (texto: string): string => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SUPABASE_URL_DEL_SITIO = new RegExp(`\\bSUPABASE_URL\\s*=\\s*(['"])https://([a-z0-9]+)\\.${escaparParaUnaExpresion(SUPABASE.dominio)}/?\\1`, 'g');
+
+/**
+ * El proyecto de la base del sitio, de lo que dice su servidor/supabase.js
+ * (ARCHIVO_DEL_PROYECTO_DEL_SITIO). Si no lo encuentra, o encuentra dos, lo dice
+ * en vez de adivinar.
+ */
+export function proyectoDelSitio(texto: string): string {
+  const encontrados = [...texto.matchAll(SUPABASE_URL_DEL_SITIO)].map((m) => m[2] ?? '');
+  const [proyecto] = encontrados;
+  if (encontrados.length !== 1 || proyecto === undefined || !FORMA_DEL_PROYECTO.test(proyecto)) {
+    throw new Error(`No se encontró una sola dirección de la base del sitio en ${ARCHIVO_DEL_PROYECTO_DEL_SITIO} de Coddvisor/web (SUPABASE_URL = 'https://<proyecto>.${SUPABASE.dominio}'). Sin ella no se sabe si ${VARIABLES.direccionDeGestion} es del sitio, y la web nueva no se enciende.`);
+  }
+  return proyecto;
+}
+
+/** Las dos variables del interruptor, como llegan de base-real: vacías o sin poner, apagada. */
+export interface VariablesDeGestion {
+  readonly direccion: string | null;
+  readonly region: string | null;
+}
+
+/** Con qué se comparan: el proyecto y la región de la base (base-real), y el proyecto del sitio, que se lee solo si hace falta. */
+export interface LoQueNoEsDeGestion {
+  readonly proyecto: string;
+  readonly region: string;
+  readonly proyectoDelSitio: () => string;
+}
+
+/**
+ * El interruptor de la web nueva: null si está apagada (ninguna de las dos
+ * variables). Con una sola, se detiene y dice cuál falta. Se niega si la
+ * dirección no es la de la función «gestion» de un proyecto de Supabase, si ese
+ * proyecto es el de la base vieja (SUPABASE_PROYECTO_REF) o el del sitio
+ * (proyectoDelSitio), o si la región no es la de la base (SUPABASE_REGION, D30).
+ * Todo sale de la configuración: ningún proyecto ni región está escrito aquí.
+ * Los mensajes nombran las variables, nunca sus valores.
+ */
+export function revisarGestion({ direccion, region }: VariablesDeGestion, base: LoQueNoEsDeGestion): { readonly direccion: string; readonly region: string } | null {
+  const escrita = (direccion ?? '').trim();
+  const suRegion = (region ?? '').trim();
+  if (escrita === '' && suRegion === '') return null;
+  const juntas = `la web nueva se enciende con las dos juntas, ${VARIABLES.direccionDeGestion} y ${VARIABLES.regionDeGestion} (LEEME.md, «La web nueva»)`;
+  if (escrita === '') throw new Error(`Falta ${VARIABLES.direccionDeGestion}: ${juntas}. Para dejarla apagada, quite también ${VARIABLES.regionDeGestion}.`);
+  if (suRegion === '') throw new Error(`Falta ${VARIABLES.regionDeGestion}: ${juntas}. Para dejarla apagada, quite también ${VARIABLES.direccionDeGestion}.`);
+  const proyecto = proyectoDeGestion(escrita);
+  if (proyecto === null) {
+    throw new Error(`${VARIABLES.direccionDeGestion} no es la dirección de la función «${FUNCION_DE_GESTION}» de un proyecto de Supabase (https://<proyecto>.${SUPABASE.dominio}${SUPABASE.caminoDeLasFunciones}/${FUNCION_DE_GESTION}), sin barra al final ni nada más.`);
+  }
+  if (proyecto === revisarProyecto(base.proyecto)) {
+    throw new Error(`${VARIABLES.direccionDeGestion} es del mismo proyecto que ${VARIABLES.proyectoDeSupabase}, el de la base vieja: la web nueva va con la base del sistema nuevo, en su propio proyecto.`);
+  }
+  if (proyecto === base.proyectoDelSitio()) {
+    throw new Error(`${VARIABLES.direccionDeGestion} es del proyecto de la base del sitio (${ARCHIVO_DEL_PROYECTO_DEL_SITIO} de Coddvisor/web): la base del sistema no es la del sitio.`);
+  }
+  if (suRegion !== revisarRegion(base.region)) {
+    throw new Error(`${VARIABLES.regionDeGestion} no es la región de la base (${VARIABLES.regionDeSupabase}): la función corre junto a la base.`);
+  }
+  return { direccion: escrita, region: suRegion };
+}
+
+/** Lo que el armado recibe del interruptor de la web nueva. Sin nada, apagada. */
+export interface ElInterruptor {
+  /** Las dos variables de base-real (VARIABLES.direccionDeGestion y VARIABLES.regionDeGestion). */
+  readonly gestion?: VariablesDeGestion;
+  /** Cómo se lee el proyecto de la base del sitio: solo se llama con la web encendida. */
+  readonly proyectoDelSitio?: () => string;
+}
+
+const sinElSitio = (): string => {
+  throw new Error(`Para encender la web nueva hace falta la copia del sitio, de donde se lee su proyecto (${ARCHIVO_DEL_PROYECTO_DEL_SITIO}).`);
+};
+
 /** Lo que el armado sabe de la comunidad cuando se abre: su dirección, su origen y el del sitio, siempre juntos. */
 export interface LaComunidad {
   /** El nombre de su dirección (comunidad.coddvisor.com): el Worker la atiende solo ahí. */
@@ -250,7 +362,8 @@ export function avisosDeLaComunidad({ catalogo, origen, sitio }: { catalogo: Rea
     if (valor === undefined) throw new Error(`Falta el texto ${clave} en ${CATALOGO.archivo}.`);
     return valor;
   };
-  const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, origen, sitio });
+  // La página de «algo falló» no muestra fechas: no lleva la zona del país.
+  const contexto = (textos: Textos) => ({ textos, idioma: IDIOMA, ahoraMs: 0, zona: null, origen, sitio });
   const demasiados: Textos = {
     ...TEXTOS,
     'comunidad.error.titulo-de-la-pagina': texto(`${CATALOGO.prefijo}demasiados.titulo-de-la-pagina`),
@@ -307,8 +420,9 @@ export function textoDeLosEncabezados(comunidad: string | null = null, carpetas:
  * reglas de Cloudflare miran solo el camino, nunca la dirección: lo que es de
  * cada dirección lo decide el Worker.
  */
-export function configuracionDeWrangler({ sistema, paginas, proyecto, region, carpetasFijas = [], ...direcciones }: { sistema: string; paginas: string; proyecto: string; region: string; carpetasFijas?: readonly string[] } & DireccionesDelDespliegue): Record<string, unknown> {
+export function configuracionDeWrangler({ sistema, paginas, proyecto, region, carpetasFijas = [], gestion: variables = { direccion: null, region: null }, proyectoDelSitio: delSitio = sinElSitio, ...direcciones }: { sistema: string; paginas: string; proyecto: string; region: string; carpetasFijas?: readonly string[] } & DireccionesDelDespliegue & ElInterruptor): Record<string, unknown> {
   const { panel, comunidad } = revisarDirecciones(direcciones);
+  const gestion = revisarGestion(variables, { proyecto, region, proyectoDelSitio: delSitio });
   return {
     name: DESPLIEGUE.nombre,
     main: path.join(sistema, 'aplicaciones/repartidor/publico.ts'),
@@ -322,7 +436,9 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
       directory: paginas,
       binding: DEL_WORKER.paginas,
       // Las carpetas de archivos fijos no corren el Worker: son gratis y no cuentan para el tope diario.
-      run_worker_first: ['/*', ...[...carpetasFijas].sort().map((c) => `!/${c}/*`)],
+      // Con la web nueva encendida, las que llevan a la entrada (la de espera) sí
+      // lo corren: si no, Cloudflare las serviría sin preguntarle.
+      run_worker_first: ['/*', ...[...carpetasFijas].filter((c) => gestion === null || !HACIA_LA_ENTRADA.includes(`/${c}`)).sort().map((c) => `!/${c}/*`)],
       html_handling: 'auto-trailing-slash',
       not_found_handling: 'none',
     },
@@ -332,6 +448,9 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
     triggers: { crons: comunidad === null ? [] : [DESPLIEGUE.relojDeLaCopia] },
     // Lo que el Worker anota queda guardado para mirarlo después (DESPLIEGUE.registro).
     observability: DESPLIEGUE.registro,
+    // El número de cada versión, para que diga cuál respondió a la publicación en
+    // dos pasos (publicarEnDosPasos), solo cuando se lo piden con el encabezado.
+    version_metadata: { binding: DEL_WORKER.version },
     ratelimits: Object.values(FRENOS).map((f) => ({
       name: f.binding,
       namespace_id: f.espacio,
@@ -342,6 +461,8 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
       [DEL_WORKER.region]: revisarRegion(region),
       [DEL_WORKER.panel]: panel,
       ...(comunidad === null ? {} : { [DEL_WORKER.comunidad]: comunidad.nombre }),
+      // La web nueva, solo con el interruptor encendido: sin estas dos, el panel es el de hoy.
+      ...(gestion === null ? {} : { [DEL_WORKER.gestion]: gestion.direccion, [DEL_WORKER.regionDeGestion]: gestion.region }),
     },
   };
 }
@@ -351,8 +472,10 @@ export function configuracionDeWrangler({ sistema, paginas, proyecto, region, ca
  * (salida/wrangler.json). Con la comunidad, también sus avisos fijos, entre sus
  * archivos (AVISOS_DE_LA_COMUNIDAD): ninguno pisa un archivo del repositorio.
  */
-export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, region, ...entrada }: { sistema?: string; salida: string; proyecto: string; region: string } & DireccionesDelDespliegue): Promise<{ configuracion: string; paginas: string; archivos: string[] }> {
+export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, region, ...entrada }: { sistema?: string; salida: string; proyecto: string; region: string } & DireccionesDelDespliegue & ElInterruptor): Promise<{ configuracion: string; paginas: string; archivos: string[] }> {
   const { comunidad } = revisarDirecciones(entrada);
+  // El interruptor se revisa antes de tocar nada: con una sola variable, no se arma.
+  revisarGestion(entrada.gestion ?? { direccion: null, region: null }, { proyecto, region, proyectoDelSitio: entrada.proyectoDelSitio ?? sinElSitio });
   const paginas = path.join(salida, 'paginas');
   await rm(paginas, { recursive: true, force: true });
   const archivos: string[] = [];
@@ -383,8 +506,12 @@ export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, r
 export type Modo = 'conservar' | 'nuevo';
 
 export interface Programa {
-  /** Corre un programa y devuelve su código de salida y lo que dijo por el error. Nunca recibe un secreto en los argumentos. */
-  (programa: string, argumentos: readonly string[], entorno: Readonly<Record<string, string>>): { status: number | null; stderr: string };
+  /**
+   * Corre un programa y devuelve su código de salida y lo que dijo por el error;
+   * con «conSalida», también lo que escribió (si no, va al registro de la
+   * corrida). Nunca recibe un secreto en los argumentos.
+   */
+  (programa: string, argumentos: readonly string[], entorno: Readonly<Record<string, string>>, opciones?: { readonly conSalida?: boolean }): { status: number | null; stderr: string; stdout?: string };
 }
 
 export interface OpcionesDePublicar {
@@ -414,10 +541,11 @@ export function enmascararEnGitHub(valor: string): void {
   process.stdout.write(`::add-mask::${valor}\n`);
 }
 
-export const correrDeVerdad: Programa = (programa, argumentos, entorno) => {
-  const r = spawnSync(programa, argumentos, { env: entorno, encoding: 'utf8', stdio: ['ignore', 'inherit', 'pipe'], timeout: DESPLIEGUE.esperaPorUnProgramaMs });
+export const correrDeVerdad: Programa = (programa, argumentos, entorno, opciones = {}) => {
+  const conSalida = opciones.conSalida === true;
+  const r = spawnSync(programa, argumentos, { env: entorno, encoding: 'utf8', stdio: ['ignore', conSalida ? 'pipe' : 'inherit', 'pipe'], timeout: DESPLIEGUE.esperaPorUnProgramaMs });
   if (r.error) return { status: null, stderr: r.error.message };
-  return { status: r.status, stderr: r.stderr };
+  return { status: r.status, stderr: r.stderr, ...(conSalida ? { stdout: r.stdout } : {}) };
 };
 
 /** El entorno para un programa: sin los tokens que no son suyos. */
@@ -440,18 +568,10 @@ function exigir(entorno: Readonly<Record<string, string | undefined>>, nombre: s
  * despliegues.
  */
 export async function publicar(opciones: OpcionesDePublicar): Promise<void> {
-  const { modo, configuracion, wrangler, entorno } = opciones;
+  const { modo, configuracion, wrangler } = opciones;
   const correr = opciones.correr ?? correrDeVerdad;
   const informar = opciones.informar ?? ((m: string): void => { console.log(m); });
-  const proyecto = revisarProyecto(opciones.proyecto);
-  if (modo !== 'conservar' && modo !== 'nuevo') throw new Error('El secreto se «conserva» o se pide «nuevo».');
-  exigir(entorno, VARIABLES.tokenDeCloudflare, 'el token de Cloudflare (LEEME.md, paso 2)');
-  exigir(entorno, VARIABLES.cuentaDeCloudflare, 'la cuenta de Cloudflare (LEEME.md, paso 3)');
-  if (modo === 'nuevo') exigir(entorno, VARIABLES.tokenDeSupabase, 'el token de Supabase que queda guardado en base-real (LEEME.md, paso 4; cómo se renueva: herramientas/desplegar/LEEME.md, «Los tokens que quedan guardados»)');
-
-  // Wrangler no ve el token de Supabase, ni la CLI de Supabase el de Cloudflare.
-  const paraWrangler = { ...entornoSin(entorno, [VARIABLES.tokenDeSupabase]), WRANGLER_SEND_METRICS: 'false' };
-  const paraSupabase = entornoSin(entorno, [VARIABLES.tokenDeCloudflare]);
+  const { proyecto, paraWrangler, paraSupabase } = loQueNecesitaPublicar(opciones);
   const desplegar = ['deploy', '--config', configuracion];
 
   if (modo === 'conservar') {
@@ -488,22 +608,310 @@ export async function publicar(opciones: OpcionesDePublicar): Promise<void> {
   }
 }
 
+/**
+ * Revisa lo que hace falta para publicar, antes de correr nada: el proyecto, el
+ * modo y los tokens. Devuelve el entorno de cada programa: Wrangler no ve el
+ * token de Supabase, ni la CLI de Supabase el de Cloudflare.
+ */
+function loQueNecesitaPublicar({ modo, entorno, proyecto }: Pick<OpcionesDePublicar, 'modo' | 'entorno' | 'proyecto'>): { proyecto: string; paraWrangler: Record<string, string>; paraSupabase: Record<string, string> } {
+  const revisado = revisarProyecto(proyecto);
+  if (modo !== 'conservar' && modo !== 'nuevo') throw new Error('El secreto se «conserva» o se pide «nuevo».');
+  exigir(entorno, VARIABLES.tokenDeCloudflare, 'el token de Cloudflare (LEEME.md, paso 2)');
+  exigir(entorno, VARIABLES.cuentaDeCloudflare, 'la cuenta de Cloudflare (LEEME.md, paso 3)');
+  if (modo === 'nuevo') exigir(entorno, VARIABLES.tokenDeSupabase, 'el token de Supabase que queda guardado en base-real (LEEME.md, paso 4; cómo se renueva: herramientas/desplegar/LEEME.md, «Los tokens que quedan guardados»)');
+  return {
+    proyecto: revisado,
+    paraWrangler: { ...entornoSin(entorno, [VARIABLES.tokenDeSupabase]), WRANGLER_SEND_METRICS: 'false' },
+    paraSupabase: entornoSin(entorno, [VARIABLES.tokenDeCloudflare]),
+  };
+}
+
+// ---------- Publicar en dos pasos ----------
+
+/** Dónde deja Wrangler lo que hizo, una línea JSON por orden: de ahí sale el número de la versión subida. */
+const SALIDA_DE_WRANGLER = 'WRANGLER_OUTPUT_FILE_PATH';
+/** El número de una versión de un Worker. */
+const FORMA_DE_LA_VERSION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** La versión con más visitas del reparto en línea, de lo que dice «deployments status --json»; null si no lo dice. */
+export function versionEnLinea(salida: string | undefined): string | null {
+  const texto = salida ?? '';
+  let reparto: unknown;
+  try {
+    reparto = JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1));
+  } catch {
+    return null;
+  }
+  const versiones = typeof reparto === 'object' && reparto !== null ? (reparto as { readonly versions?: unknown }).versions : undefined;
+  if (!Array.isArray(versiones)) return null;
+  const leidas = versiones
+    .map((v: unknown) => (typeof v === 'object' && v !== null ? v as { readonly version_id?: unknown; readonly percentage?: unknown } : {}))
+    .filter((v): v is { version_id: string; percentage: number } => typeof v.version_id === 'string' && FORMA_DE_LA_VERSION.test(v.version_id) && typeof v.percentage === 'number')
+    .sort((a, b) => b.percentage - a.percentage);
+  return leidas[0]?.version_id ?? null;
+}
+
+/** Lo que tiene un archivo, o nada si no está: Wrangler lo crea solo si llegó a escribir. */
+async function leerSiEsta(archivo: string): Promise<string> {
+  try {
+    return await readFile(archivo, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** El número de la versión que subió «versions upload», de lo que dejó en SALIDA_DE_WRANGLER; null si no lo dice. */
+export function versionSubida(salida: string): string | null {
+  for (const linea of salida.split('\n')) {
+    try {
+      const registro = JSON.parse(linea) as { readonly type?: unknown; readonly version_id?: unknown };
+      if (registro.type === 'version-upload' && typeof registro.version_id === 'string' && FORMA_DE_LA_VERSION.test(registro.version_id)) return registro.version_id;
+    } catch {
+      // Una línea que no es JSON: la que sigue.
+    }
+  }
+  return null;
+}
+
+export interface OpcionesDePublicarEnDosPasos extends OpcionesDePublicar {
+  /** Cómo se comprueba lo publicado. En el flujo, el fetch de Node y esperas de verdad. */
+  readonly comprobacion?: Pick<OpcionesDeComprobar, 'pedir' | 'dormir' | 'informar'>;
+}
+
+/**
+ * Publica el Worker en dos pasos (arquitectura/funciones/2026-12-12-la-web-se-publica-sola,
+ * decisión 2), también con un secreto nuevo. La guía, «Publicar en dos pasos»,
+ * dice lo mismo en palabras:
+ *   1. lee qué versión está en línea («deployments status»), y mira si con ella
+ *      andaban el panel y la comunidad, para decirlo en los errores y para
+ *      comparar la comunidad;
+ *   2. sube la versión nueva sin ponerla en línea («versions upload»); con
+ *      «nuevo», con el secreto nuevo, que todavía no tiene Supabase;
+ *   3. la pone en línea con el 0 % de las visitas y la prueba pidiéndola con el
+ *      encabezado de Cloudflare (comprobarLaVersion). Si no responde bien, se
+ *      retira y nadie la vio;
+ *   4. con «nuevo», recién cuando respondió bien guarda el secreto en Supabase;
+ *   5. la pasa al 100 %, pone el reloj y los dominios («triggers deploy») y la
+ *      comprueba otra vez, pidiéndola por su número, con la comunidad si andaba.
+ *      Si falla, vuelve sola a la anterior («rollback»).
+ * Antes de cada cambio en Cloudflare confirma que nadie cambió las versiones en
+ * línea mientras corría. Si responde otra versión que la pedida (Cloudflare no
+ * respetó el encabezado, o el reparto todavía no llegó), prueba otra vez; si
+ * sigue así, publica y comprueba con todas las visitas, con la misma vuelta atrás.
+ * Si Wrangler no sube la versión o no la pone con el 0 %, publica directo y
+ * comprueba, con la misma vuelta atrás. Si Wrangler no dice qué versión está en
+ * línea, publica directo, como antes, y lo dice: no hay a qué volver.
+ */
+export async function publicarEnDosPasos(opciones: OpcionesDePublicarEnDosPasos): Promise<void> {
+  const { modo, configuracion, wrangler } = opciones;
+  const correr = opciones.correr ?? correrDeVerdad;
+  const informar = opciones.informar ?? ((m: string): void => { console.log(m); });
+  const { proyecto, paraWrangler, paraSupabase } = loQueNecesitaPublicar(opciones);
+  const publicada: unknown = JSON.parse(await readFile(configuracion, 'utf8'));
+  const nombre = nombreDelWorker(publicada);
+  const comprobacion = opciones.comprobacion ?? {};
+  const conConfig = ['--config', configuracion];
+  const mensaje = ['--message', DESPLIEGUE.mensaje];
+  const conWrangler = (argumentos: readonly string[], extra: Readonly<Record<string, string>> = {}, conSalida = false): ReturnType<Programa> =>
+    correr(wrangler, argumentos, { ...paraWrangler, ...extra }, { conSalida });
+  const leerLaVersionEnLinea = (): string | null => {
+    const r = conWrangler(['deployments', 'status', '--json', ...conConfig], {}, true);
+    return r.status === 0 ? versionEnLinea(r.stdout) : null;
+  };
+
+  const anterior = leerLaVersionEnLinea();
+  if (anterior === null) {
+    informar('Wrangler no dijo qué versión está en línea, y sin ella no hay a qué volver. Se publica directo, como antes de los dos pasos (LEEME.md, «Publicar en dos pasos»), sin vuelta atrás.');
+    await publicar(opciones);
+    return;
+  }
+  informar(`La versión en línea es ${anterior}. Se mira cómo andan con ella el panel y la comunidad: si andan, se vuelve a ella si algo sale mal.`);
+  const comoEstabaElPanel = await elPanelAnda({ configuracion: publicada, ...comprobacion });
+  const andaban = { panel: comoEstabaElPanel === null, comunidad: await laComunidadAnda({ configuracion: publicada, ...comprobacion }) };
+  if (comoEstabaElPanel !== null) informar(`Con la versión en línea, el panel ya no responde como el panel (${comoEstabaElPanel}).${pistaDelDesafio(comoEstabaElPanel)}`);
+
+  /** Lo que se sabe del secreto nuevo («nuevo»): si ya lo tiene Supabase. */
+  const estado = { supabaseLoTiene: false };
+  /** Qué pasa con la comunidad, según qué versión quedó en línea: si el Worker y Supabase no tienen el mismo secreto, responde 403. */
+  const notaDelSecreto = (enLineaLaNueva: boolean): string => {
+    if (modo !== 'nuevo' || enLineaLaNueva === estado.supabaseLoTiene) return '';
+    return enLineaLaNueva
+      ? ' La versión en línea tiene el secreto nuevo y Supabase todavía el viejo: la comunidad responde 403 hasta correr otra vez el flujo con «nuevo».'
+      : ' Supabase ya tiene el secreto nuevo y la versión en línea el viejo: la comunidad responde 403 hasta correr otra vez el flujo con «nuevo».';
+  };
+  /** Se detiene si alguien cambió las versiones en línea mientras corría (por ejemplo, una vuelta atrás a mano en Cloudflare). */
+  const exigirQueSigue = (esperada: string, enLineaLaNueva: boolean): void => {
+    const ahora = leerLaVersionEnLinea();
+    if (ahora === esperada) return;
+    throw new Error(
+      `Las versiones en línea cambiaron mientras corría esta publicación: tiene el 100 % ${ahora ?? 'una versión que Wrangler no dijo'}, y esta corrida esperaba ${esperada}. ` +
+      `No se toca nada más. Revise en Cloudflare, Workers & Pages → ${nombre} → Deployments, y corra el flujo otra vez.${notaDelSecreto(enLineaLaNueva)}`);
+  };
+  /** Vuelve a la anterior y arma el error que dice dónde quedó todo, también si con ella el panel tampoco andaba. */
+  const volver = (por: string, enLinea: string | null): Error => {
+    const cual = enLinea ?? 'la versión nueva';
+    if (enLinea !== null) exigirQueSigue(enLinea, true);
+    const vuelta = conWrangler(['rollback', anterior, '-y', ...mensaje, ...conConfig]);
+    if (vuelta.status !== 0) {
+      return new Error(`${por}, y no se pudo volver sola a la anterior (${anterior}): ${vuelta.stderr.trim()}. Sigue en línea ${cual}. Vuelva a mano: LEEME.md, «Si el paso Comprobar termina en rojo».${pistaDelDesafio(por)}${notaDelSecreto(true)}`);
+    }
+    const confirmada = leerLaVersionEnLinea() === anterior ? '' : ` (Wrangler no pudo confirmarlo: mírelo en Cloudflare, Workers & Pages → ${nombre} → Deployments)`;
+    if (!andaban.panel) {
+      return new Error(`${por}. Se volvió a la anterior (${anterior})${confirmada}, pero con ella el panel tampoco respondía como el panel al empezar: el panel sigue sin andar. Revise qué pasa antes de publicar otra vez.${pistaDelDesafio(por)}${notaDelSecreto(false)}`);
+    }
+    return new Error(`${por}, y volvió sola a la anterior (${anterior})${confirmada}.${pistaDelDesafio(por)}${notaDelSecreto(false)}`);
+  };
+  /** Comprueba con todas las visitas la versión en línea (el panel y, si andaba y se pide, la comunidad), y vuelve si falla. */
+  const comprobarConTodas = async (version: string | null, conLaComunidad = true): Promise<void> => {
+    const enLinea = version;
+    try {
+      await comprobarElPanel({ configuracion: publicada, ...(version === null ? {} : { version }), ...comprobacion });
+    } catch (error) {
+      throw volver(`La versión nueva no anduvo con todas las visitas (${motivo(error)})`, enLinea);
+    }
+    if (conLaComunidad && andaban.comunidad === true && !(await laComunidadAnda({ configuracion: publicada, ...(version === null ? {} : { version }), intentos: COMPROBACION.intentos, ...comprobacion }))) {
+      throw volver('La comunidad respondía como debe con la versión anterior y no con la nueva', enLinea);
+    }
+  };
+  /** Publica directo (wrangler deploy) y comprueba, con la vuelta atrás. */
+  const directo = async (por: string): Promise<void> => {
+    informar(`${por} Se publica directo y se comprueba con todas las visitas, con la vuelta atrás a ${anterior} (LEEME.md, «Publicar en dos pasos»).`);
+    exigirQueSigue(anterior, false);
+    await publicar(opciones);
+    // publicar, con «nuevo», ya guardó en Supabase el secreto de esa versión.
+    estado.supabaseLoTiene = modo === 'nuevo';
+    const enLinea = leerLaVersionEnLinea();
+    await comprobarConTodas(enLinea);
+    informar(`Listo: la versión ${enLinea ?? 'nueva'} del repartidor está publicada, directo.`);
+  };
+
+  const carpeta = await mkdtemp(path.join(tmpdir(), 'coddvisor-repartidor-'));
+  try {
+    let secreto: string | null = null;
+    const paraLaVersion: string[] = [];
+    if (modo === 'nuevo') {
+      secreto = (opciones.generar ?? secretoNuevo)();
+      (opciones.enmascarar ?? enmascararEnGitHub)(secreto);
+      const archivo = path.join(carpeta, 'worker.json');
+      await writeFile(archivo, JSON.stringify({ [DEL_WORKER.secreto]: secreto }), { mode: 0o600 });
+      paraLaVersion.push('--secrets-file', archivo);
+    }
+    const guardarElSecreto = async (): Promise<boolean> => {
+      if (secreto === null || estado.supabaseLoTiene) return true;
+      const archivo = path.join(carpeta, 'supabase.env');
+      await writeFile(archivo, `${DEL_WORKER.secreto}="${secreto}"\n`, { mode: 0o600 });
+      informar(`Se guarda el secreto nuevo en Supabase (${DEL_WORKER.secreto}).`);
+      const s = correr('supabase', ['secrets', 'set', '--project-ref', proyecto, '--env-file', archivo], paraSupabase);
+      if (s.status !== 0) {
+        informar(`Supabase no guardó el secreto nuevo: ${s.stderr.trim()}`);
+        return false;
+      }
+      estado.supabaseLoTiene = true;
+      return true;
+    };
+
+    const salida = path.join(carpeta, 'wrangler-salida.json');
+    informar(modo === 'nuevo' ? `Se sube la versión nueva, con un secreto nuevo (${DEL_WORKER.secreto}), sin ponerla en línea.` : 'Se sube la versión nueva, sin ponerla en línea.');
+    const subida = conWrangler(['versions', 'upload', ...conConfig, ...mensaje, ...paraLaVersion], { [SALIDA_DE_WRANGLER]: salida });
+    const nueva = subida.status === 0 ? versionSubida(await leerSiEsta(salida)) : null;
+    if (nueva === null) return await directo(`Wrangler no subió la versión nueva sin publicarla${subida.status === 0 ? ', o no dijo su número' : `: ${subida.stderr.trim()}`}.`);
+
+    /** Saca a la versión nueva del reparto: «» si salió bien; si no, por qué. */
+    const retirar = (): string => {
+      exigirQueSigue(anterior, false);
+      const r = conWrangler(['versions', 'deploy', `${anterior}@100%`, '-y', ...mensaje, ...conConfig]);
+      return r.status === 0 ? '' : r.stderr.trim();
+    };
+    const alRetirarla = (por: string): Error => {
+      const noSalio = retirar();
+      return noSalio === ''
+        ? new Error(`${por}, y se retiró: nadie la vio sin pedirla.${notaDelSecreto(false)}`)
+        : new Error(`${por}, y no se pudo retirar (${noSalio}): sigue con el 0 %, y la ve solo quien pide su número. Quítela en Cloudflare, Workers & Pages → ${nombre} → Deployments.${notaDelSecreto(false)}`);
+    };
+
+    exigirQueSigue(anterior, false);
+    informar(`Se pone la versión ${nueva} con el 0 % de las visitas, junto a la anterior con el 100 %.`);
+    const alCero = conWrangler(['versions', 'deploy', `${anterior}@100%`, `${nueva}@0%`, '-y', ...mensaje, ...conConfig]);
+    if (alCero.status !== 0) return await directo(`Wrangler no puso la versión nueva con el 0 % de las visitas: ${alCero.stderr.trim()}.`);
+
+    // Con «nuevo», la comunidad no se prueba con el 0 %: Supabase todavía no tiene el secreto.
+    const probar = (): Promise<void> => comprobarLaVersion({
+      configuracion: publicada, version: nueva, panelAndaba: andaban.panel, comunidadAndaba: secreto === null ? andaban.comunidad : null, ...comprobacion,
+    });
+    let resultado: 'bien' | 'otra' = 'bien';
+    try {
+      await probar();
+    } catch (error) {
+      if (!(error instanceof OtraVersion)) throw alRetirarla(`La versión nueva no respondió bien con el 0 % de las visitas (${motivo(error)})${pistaDelDesafio(motivo(error))}`);
+      informar(`Respondió otra versión que la pedida (${error.message}). Puede que el reparto todavía no llegue a todo Cloudflare: se prueba otra vez.`);
+      try {
+        await probar();
+      } catch (otraVez) {
+        if (!(otraVez instanceof OtraVersion)) throw alRetirarla(`La versión nueva no respondió bien con el 0 % de las visitas (${motivo(otraVez)})${pistaDelDesafio(motivo(otraVez))}`);
+        informar(`Sigue respondiendo otra versión que la pedida: Cloudflare no respeta el encabezado. Se pasa al 100 % y se comprueba con todas las visitas, con la vuelta atrás.`);
+        resultado = 'otra';
+      }
+    }
+    if (resultado === 'bien') informar(`La versión ${nueva} respondió bien con el 0 % de las visitas.`);
+
+    // Supabase recibe el secreto solo si la versión respondió bien con el 0 %. Si
+    // no se la pudo probar, después del 100 % y de comprobarla.
+    if (resultado === 'bien' && !(await guardarElSecreto())) throw alRetirarla('Supabase no guardó el secreto nuevo, así que nada cambió: la versión nueva no pasa al 100 %');
+
+    exigirQueSigue(anterior, false);
+    informar(`Se pasa la versión ${nueva} al 100 % de las visitas.`);
+    const alCien = conWrangler(['versions', 'deploy', `${nueva}@100%`, '-y', ...mensaje, ...conConfig]);
+    if (alCien.status !== 0) throw alRetirarla(`Wrangler no pasó la versión nueva al 100 % (${alCien.stderr.trim()})`);
+
+    // La que se comprueba: la nueva, o la que dejó en línea el despliegue directo.
+    let laQueSeComprueba = nueva;
+    const disparadores = conWrangler(['triggers', 'deploy', ...conConfig]);
+    if (disparadores.status !== 0) {
+      informar(`Wrangler no puso el reloj y los dominios con «triggers deploy» (${disparadores.stderr.trim()}). Se publica directo, que los pone, y se comprueba.`);
+      const d = conWrangler(['deploy', ...conConfig]);
+      if (d.status !== 0) throw volver(`Wrangler no puso el reloj y los dominios de la versión nueva, ni con «triggers deploy» ni publicando directo (${d.stderr.trim()})`, nueva);
+      laQueSeComprueba = leerLaVersionEnLinea() ?? nueva;
+    }
+
+    // Pidiéndola por su número: el Worker dice cuál respondió solo si es esa, así la
+    // comprobación no da por buena a la anterior mientras el reparto llega a todo
+    // Cloudflare. Si al final responde otra, falla. Con un secreto nuevo que Supabase
+    // todavía no tiene, la comunidad se mira después de guardarlo.
+    const conElSecretoAlDia = secreto === null || estado.supabaseLoTiene;
+    await comprobarConTodas(laQueSeComprueba, conElSecretoAlDia);
+    if (!(await guardarElSecreto())) throw volver('Supabase no guardó el secreto nuevo', laQueSeComprueba);
+    if (!conElSecretoAlDia && andaban.comunidad === true && !(await laComunidadAnda({ configuracion: publicada, version: laQueSeComprueba, intentos: COMPROBACION.intentos, ...comprobacion }))) {
+      throw volver('La comunidad respondía como debe con la versión anterior y no con la nueva', laQueSeComprueba);
+    }
+    informar(secreto === null
+      ? `Listo: la versión ${laQueSeComprueba} del repartidor está publicada.`
+      : `Listo: la versión ${laQueSeComprueba} del repartidor está publicada, y el Worker y la función comparten un secreto nuevo (${DEL_WORKER.secreto}).`);
+  } finally {
+    await rm(carpeta, { recursive: true, force: true });
+  }
+}
+
 // ---------- Comprobar ----------
 
 /**
  * Lo que mira «Comprobar», el paso del flujo después de «Publicar», y cuánto
  * espera. Del panel, solo lo que garantiza este código: la raíz la responde el
  * Worker, que lleva con ESTADO_HACIA_LA_PORTADA a PORTADA_DEL_PANEL (con la
- * dirección del panel equivocada, da su 404), y entrar lo sirven los archivos
- * fijos, como página. Con la comunidad, además, las comprobaciones del paso 8.6
- * de la guía que no piden un navegador (comprobarLaComunidad), con un veredicto
+ * dirección del panel equivocada, da su 404), la portada (la página de espera
+ * desde el 11-dic-2026; antes, entrar) la sirven los archivos fijos, como
+ * página, y /api del panel responde que se retiró (API_RETIRADA), sin llegar a
+ * la función. «Desplegar el servicio» no puede exigir eso último: este flujo
+ * espera a que aquel termine, y lo vería con el Worker de antes. Con la comunidad, además, las comprobaciones del paso 8.6 de la guía
+ * que no piden un navegador (comprobarLaComunidad), con un veredicto
  * en palabras simples. Eso es solo un aviso, nunca un rojo: su dirección se
  * conecta aparte, en Cloudflare (LEEME.md, paso 8.5). La guía dice estos mismos
  * tiempos, con su cuenta: una prueba exige que digan igual.
  */
 export const COMPROBACION = {
-  /** Con qué estado responde entrar cuando está: la página, sin redirección. */
-  estadoDeEntrar: 200,
+  /** Con qué estado responde la portada del panel cuando está: la página, sin redirección. */
+  estadoDeLaPortada: 200,
+  /** Un camino de /api del panel, que tiene que responder que se retiró: cualquiera sirve, porque ninguno llega a la función. */
+  apiDelPanel: `${PREFIJO_DE_LA_API}comprobar-el-corte`,
   /** La página de la comunidad que se pide, la misma del paso 8.6 de la guía. */
   paginaDeLaComunidad: CAMINOS.espacios,
   /** Con qué estado puede responder esa página: 404 con la comunidad cerrada («La comunidad abre pronto»), 200 abierta. */
@@ -542,6 +950,29 @@ export const COMPROBACION = {
   esperaPorRespuestaMs: 10_000,
 } as const;
 
+/** Cuántos pedidos hace cada intento con el panel: la raíz, la portada y /api. */
+const PEDIDOS_POR_INTENTO_DEL_PANEL = 3;
+
+/**
+ * Lo más que tardan, si todo falla y se reintenta, las comprobaciones de un
+ * trabajo «Desplegar el repartidor», en milisegundos: las de «Publicar» en dos
+ * pasos (cómo andaba la versión en línea, dos rondas con el 0 % si responde otra
+ * versión, con su comunidad, y la del 100 % con la suya) y la del paso
+ * «Comprobar», con la comunidad. No cuenta lo que tardan Wrangler y la CLI de
+ * Supabase: por eso el tope del trabajo es por lo menos el doble (una prueba lo exige).
+ */
+export function peorDeLasComprobacionesMs(): number {
+  const { esperaAntesDeEmpezarMs, intentos, intentosDeLoGuardado, esperaEntreIntentosMs, esperaPorRespuestaMs } = COMPROBACION;
+  const conSusEsperas = (veces: number, pedidos: number): number => (veces - 1) * esperaEntreIntentosMs + veces * pedidos * esperaPorRespuestaMs;
+  const elPanel = esperaAntesDeEmpezarMs + conSusEsperas(intentos, PEDIDOS_POR_INTENTO_DEL_PANEL);
+  const laComunidad = conSusEsperas(intentos, 1);
+  const comoAndaban = conSusEsperas(intentosDeLoGuardado, PEDIDOS_POR_INTENTO_DEL_PANEL) + conSusEsperas(intentosDeLoGuardado, 1);
+  const conElCero = 2 * elPanel + laComunidad;
+  const conElCien = elPanel + laComunidad;
+  const elPasoComprobar = elPanel + laComunidad + conSusEsperas(intentosDeLoGuardado, 1) + 4 * esperaPorRespuestaMs;
+  return comoAndaban + conElCero + conElCien + elPasoComprobar;
+}
+
 /** Lo que se mira de una respuesta: su estado, sus encabezados y, solo si se pidió, su cuerpo. */
 export interface LoQueRespondio {
   readonly status: number;
@@ -571,20 +1002,35 @@ function direccionEntera(direccion: string, base: string): string | null {
 const origenDe = (nombre: string): string => `https://${nombre}`;
 
 /**
- * La raíz del panel: tiene que llevar a entrar con ESTADO_HACIA_LA_PORTADA, como
- * la responde el Worker. null si está bien; si no, lo que respondió, en palabras.
+ * La raíz del panel: tiene que llevar a la portada con ESTADO_HACIA_LA_PORTADA,
+ * como la responde el Worker. null si está bien; si no, lo que respondió, en palabras.
  */
 export function revisarLaRaiz(r: LoQueRespondio, origen: string): string | null {
   const hacia = r.headers.get('location');
-  const aEntrar = hacia !== null && direccionEntera(hacia, origen) === direccionEntera(PORTADA_DEL_PANEL, origen);
-  if (r.status === ESTADO_HACIA_LA_PORTADA && aEntrar) return null;
+  const aLaPortada = hacia !== null && direccionEntera(hacia, origen) === direccionEntera(PORTADA_DEL_PANEL, origen);
+  if (r.status === ESTADO_HACIA_LA_PORTADA && aLaPortada) return null;
   return `${origen}/ respondió ${String(r.status)}${hacia === null ? '' : ` hacia ${hacia}`}, y tenía que llevar con ${String(ESTADO_HACIA_LA_PORTADA)} a ${PORTADA_DEL_PANEL}`;
 }
 
-/** Entrar: tiene que responder la página, sin redirección. null si está bien; si no, lo que respondió. */
-export function revisarEntrar(r: LoQueRespondio, origen: string): string | null {
-  if (r.status === COMPROBACION.estadoDeEntrar && esPagina(r)) return null;
-  return `${origen}${PORTADA_DEL_PANEL} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDeEntrar)} con una página (html)`;
+/** La portada (PORTADA_DEL_PANEL): tiene que responder la página, sin redirección. null si está bien; si no, lo que respondió. */
+export function revisarLaPortada(r: LoQueRespondio, origen: string): string | null {
+  if (r.status === COMPROBACION.estadoDeLaPortada && esPagina(r)) return null;
+  return `${origen}${PORTADA_DEL_PANEL} respondió ${String(r.status)} con ${tipoQueTrae(r)}, y tenía que responder ${String(COMPROBACION.estadoDeLaPortada)} con una página (html)`;
+}
+
+/**
+ * /api del panel: tiene que responder API_RETIRADA.estado con «no_disponible»,
+ * en JSON y sin llegar a la función. null si está bien; si no, lo que respondió.
+ */
+export function revisarLaApiDelPanel(r: LoQueRespondio, origen: string): string | null {
+  let error: unknown = null;
+  try {
+    error = (JSON.parse(r.cuerpo ?? '') as { readonly error?: unknown }).error ?? null;
+  } catch {
+    error = null;
+  }
+  if (r.status === API_RETIRADA.estado && error === ERRORES.noDisponible) return null;
+  return `${origen}${COMPROBACION.apiDelPanel} respondió ${String(r.status)}${typeof error === 'string' ? ` «${error}»` : ''}, y tenía que responder ${String(API_RETIRADA.estado)} «${ERRORES.noDisponible}»: /api del panel no puede llegar a la función`;
 }
 
 // ---------- Comprobar la comunidad (paso 8.6) ----------
@@ -669,7 +1115,8 @@ export function revisarLaPaginaDeLaComunidad(r: LoQueRespondio, direccion: strin
 }
 
 /**
- * Entrar, pedida por la dirección de la comunidad: la sirven los archivos fijos,
+ * La portada del panel (PORTADA_DEL_PANEL), pedida por la dirección de la
+ * comunidad: la sirven los archivos fijos,
  * y tiene que salir aislada (OFICINA_FUERA_DE_SU_DIRECCION, que pone _headers):
  * «sandbox» en su política, después de la del panel, y «noindex».
  */
@@ -889,7 +1336,7 @@ export interface VeredictoDeLaComunidad {
 /**
  * Las comprobaciones del paso 8.6 de la guía que no piden un navegador, en su
  * orden, como cualquiera desde afuera: la página (hasta que responda bien,
- * porque la versión nueva tarda en llegar), entrar aislada, un HEAD a una
+ * porque la versión nueva tarda en llegar), la portada del panel aislada, un HEAD a una
  * dirección nueva, la misma página otra vez (que salga de lo guardado),
  * robots.txt y el aviso del freno. Escribe en el registro qué salió bien (✔) y
  * qué no (✘), y termina con un solo veredicto: o está lista, o qué hacer con lo
@@ -968,7 +1415,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
 /**
  * Comprueba lo publicado como cualquiera desde afuera, sin ningún secreto:
  * espera a que la versión nueva llegue, y prueba el panel hasta que responde
- * como el panel. Si se acaban los intentos, lanza un error que dice qué vio y
+ * como el panel (la raíz, la portada y /api retirada). Si se acaban los intentos, lanza un error que dice qué vio y
  * qué hacer (LEEME.md, «Si el paso Comprobar termina en rojo»). Con la
  * comunidad, después la comprueba (comprobarLaComunidad) y devuelve su
  * veredicto, sin lanzar: su dirección se conecta aparte.
@@ -976,16 +1423,7 @@ export async function comprobarLaComunidad({ comunidad, pedir = fetch, dormir = 
 export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad, ahora = Date.now }: OpcionesDeComprobar): Promise<{ readonly comunidad: VeredictoDeLaComunidad | null }> {
   const { panel, comunidad } = direccionesPublicadas(configuracion);
   const origen = origenDe(panel);
-  informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}.`);
-  await dormir(COMPROBACION.esperaAntesDeEmpezarMs);
-  const delPanel = await hastaQuePase('El panel', async () => {
-    const raiz = await pedirSinSeguir(pedir, `${origen}/`);
-    if (typeof raiz === 'string') return raiz;
-    const mal = revisarLaRaiz(raiz, origen);
-    if (mal !== null) return mal;
-    const entrar = await pedirSinSeguir(pedir, `${origen}${PORTADA_DEL_PANEL}`);
-    return typeof entrar === 'string' ? entrar : revisarEntrar(entrar, origen);
-  }, dormir, informar);
+  const { visto: delPanel } = await esperarYProbarElPanel({ origen, pedir, dormir, informar });
   if (delPanel !== null) {
     throw new Error(
       `Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel: ${delPanel}. El Worker nuevo ya está publicado. ` +
@@ -993,9 +1431,183 @@ export async function comprobarLoPublicado({ configuracion, pedir = fetch, dormi
       `Si no, vuelva a la versión anterior en Cloudflare, revise ${VARIABLES.origenDelPanel} en base-real y publique otra vez (LEEME.md, «Si el paso Comprobar termina en rojo»). ` +
       'Si respondió 403, mire antes en Cloudflare, Security → Events, si le pidió a la máquina de GitHub que pruebe que es una persona: entonces el panel puede estar bien.');
   }
-  informar(`El panel responde como el panel: ${origen}/ lleva a ${PORTADA_DEL_PANEL}, y ${PORTADA_DEL_PANEL} sale como página.`);
+  informar(`El panel responde como el panel: ${origen}/ lleva a ${PORTADA_DEL_PANEL}, ${PORTADA_DEL_PANEL} sale como página, y ${COMPROBACION.apiDelPanel} responde ${String(API_RETIRADA.estado)} «${ERRORES.noDisponible}», sin llegar a la función.`);
   if (comunidad === null) return { comunidad: null };
   return { comunidad: await comprobarLaComunidad({ comunidad, pedir, dormir, informar, ahora }) };
+}
+
+/**
+ * La versión que respondió no es la que se pidió con el encabezado: Cloudflare
+ * no lo respetó (por ejemplo, en un dominio propio o en los archivos fijos, que
+ * su documentación no nombra). Entonces la publicación no pasa al 100 % por lo
+ * que vio: publica directo y comprueba (publicarEnDosPasos).
+ */
+export class OtraVersion extends Error {}
+
+/** Lo que lleva el encabezado que pide una versión: «<Worker>="<versión>"», un diccionario de los encabezados estructurados. */
+export const pedidoDeVersion = (worker: string, version: string): string => `${worker}="${version}"`;
+
+/** El nombre del Worker publicado, de su configuración. */
+function nombreDelWorker(configuracion: unknown): string {
+  const nombre = typeof configuracion === 'object' && configuracion !== null ? (configuracion as { readonly name?: unknown }).name : undefined;
+  return typeof nombre === 'string' && nombre !== '' ? nombre : DESPLIEGUE.nombre;
+}
+
+type Pedir = NonNullable<OpcionesDeComprobar['pedir']>;
+
+/** Pide como `pedir`, con el encabezado que pide una versión. */
+const pidiendoLaVersion = (pedir: Pedir, encabezado: string): Pedir => (direccion, opciones) => {
+  const encabezados = new Headers(opciones.headers);
+  encabezados.set(ENCABEZADOS.pedirVersion, encabezado);
+  return pedir(direccion, { ...opciones, headers: encabezados });
+};
+
+/**
+ * Espera a que lo publicado llegue a Cloudflare, y prueba el panel hasta que
+ * responde como el panel (la raíz, la portada y /api retirada), como cualquiera
+ * desde afuera. Con `version`, además la raíz, que la responde el Worker, tiene
+ * que decir que respondió esa versión: se mira después de ver que responde bien,
+ * así una versión rota nunca pasa por «otra versión». Devuelve lo último que vio
+ * (null si respondió bien) y si eso fue otra versión.
+ */
+async function esperarYProbarElPanel({ origen, pedir, dormir, informar, version, sinEsperar = false, intentos = COMPROBACION.intentos }: {
+  readonly origen: string; readonly pedir: Pedir; readonly dormir: (ms: number) => Promise<void>; readonly informar: (mensaje: string) => void; readonly version?: string;
+  /** Sin la espera de antes: para la versión que ya estaba en línea. */
+  readonly sinEsperar?: boolean;
+  readonly intentos?: number;
+}): Promise<{ readonly visto: string | null; readonly otraVersion: boolean }> {
+  if (!sinEsperar) {
+    informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}${version === undefined ? '' : `, pidiendo la versión ${version} con el encabezado ${ENCABEZADOS.pedirVersion}`}.`);
+    await dormir(COMPROBACION.esperaAntesDeEmpezarMs);
+  }
+  // «Otra versión» solo si la pedida nunca respondió mal: una versión que en algún
+  // intento respondió y anduvo mal no pasa por «otra versión» porque el último
+  // intento lo haya respondido otra.
+  let otraVersion = false;
+  let laPedidaRespondioMal = false;
+  const visto = await hastaQuePase(version === undefined ? 'El panel' : `El panel con la versión ${version}`, async () => {
+    otraVersion = false;
+    const raiz = await pedirSinSeguir(pedir, `${origen}/`);
+    if (typeof raiz === 'string') return raiz;
+    const respondio = raiz.headers.get(ENCABEZADOS.version);
+    const esLaPedida = version !== undefined && respondio === version;
+    const mal = revisarLaRaiz(raiz, origen);
+    if (mal !== null) {
+      if (esLaPedida) laPedidaRespondioMal = true;
+      return mal;
+    }
+    if (version !== undefined && !esLaPedida) {
+      otraVersion = true;
+      return `${origen}/ respondió ${respondio === null ? 'sin decir qué versión es' : `con la versión ${respondio}`}, y se pidió la ${version}`;
+    }
+    const portada = await pedirSinSeguir(pedir, `${origen}${PORTADA_DEL_PANEL}`);
+    const malPortada = typeof portada === 'string' ? portada : revisarLaPortada(portada, origen);
+    const api = malPortada === null ? await pedirSinSeguir(pedir, `${origen}${COMPROBACION.apiDelPanel}`, { conCuerpo: true }) : null;
+    const malApi = api === null ? malPortada : typeof api === 'string' ? api : revisarLaApiDelPanel(api, origen);
+    if (malApi !== null && esLaPedida) laPedidaRespondioMal = true;
+    return malApi;
+  }, dormir, informar, intentos);
+  return { visto, otraVersion: visto !== null && otraVersion && !laPedidaRespondioMal };
+}
+
+/** Si respondió 403, la pista de siempre: Cloudflare puede haberle pedido a la máquina de GitHub que pruebe que es una persona. */
+export function pistaDelDesafio(visto: string): string {
+  return /\b403\b/.test(visto) ? ' Si respondió 403, mire en Cloudflare, Security → Events, si le pidió a la máquina de GitHub que pruebe que es una persona: entonces el panel puede estar bien.' : '';
+}
+
+/**
+ * Cómo anda el panel con la versión en línea, sin el encabezado y sin la espera
+ * de antes: null si responde como el panel; si no, lo que vio. Lo mira la
+ * publicación antes de tocar nada: si ya no andaba, no se vuelve a esa versión.
+ */
+export async function elPanelAnda({ configuracion, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'>): Promise<string | null> {
+  const { visto } = await esperarYProbarElPanel({ origen: origenDe(direccionesPublicadas(configuracion).panel), pedir, dormir, informar, sinEsperar: true, intentos: COMPROBACION.intentosDeLoGuardado });
+  return visto;
+}
+
+/**
+ * Si la página de la comunidad sale como debe (revisarLaPaginaDeLaComunidad): con
+ * `version`, exigiendo que responda esa, eligiéndola con el encabezado de
+ * Cloudflare (con el 0 %) o solo preguntando cuál responde (con el 100 %). null
+ * si no hay comunidad.
+ */
+export async function laComunidadAnda({ configuracion, version, eligiendola = false, intentos = COMPROBACION.intentosDeLoGuardado, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & {
+  readonly version?: string; readonly eligiendola?: boolean; readonly intentos?: number;
+}): Promise<boolean | null> {
+  const { comunidad } = direccionesPublicadas(configuracion);
+  if (comunidad === null) return null;
+  const pagina = `${origenDe(comunidad)}${COMPROBACION.paginaDeLaComunidad}`;
+  const conEsa = version === undefined ? pedir : eligiendola ? pidiendoLaVersion(pedir, pedidoDeVersion(nombreDelWorker(configuracion), version)) : preguntandoLaVersion(pedir);
+  const visto = await hastaQuePase(version === undefined ? 'La comunidad con la versión en línea' : `La comunidad con la versión ${version}`, async () => {
+    const r = await pedirSinSeguir(conEsa, pagina);
+    if (typeof r === 'string') return r;
+    const falla = revisarLaPaginaDeLaComunidad(r, pagina);
+    if (falla !== null) return falla.visto;
+    return version === undefined || r.headers.get(ENCABEZADOS.version) === version ? null : `${pagina} respondió bien, pero no la versión ${version}`;
+  }, dormir, informar, intentos);
+  return visto === null;
+}
+
+/** Pide como `pedir`, preguntándole al Worker qué versión responde, sin elegirla (ENCABEZADOS.preguntarVersion). */
+const preguntandoLaVersion = (pedir: Pedir): Pedir => (direccion, opciones) => {
+  const encabezados = new Headers(opciones.headers);
+  encabezados.set(ENCABEZADOS.preguntarVersion, 'si');
+  return pedir(direccion, { ...opciones, headers: encabezados });
+};
+
+/**
+ * Comprueba el panel publicado, sin ningún secreto y sin la comunidad: lanza si
+ * no responde como el panel. Con `version`, sin elegirla: le pregunta al Worker
+ * cuál responde, y exige que responda ella, como a cualquiera que no pide nada.
+ * Mientras el reparto llega a todo Cloudflare puede responder la anterior; si al
+ * final sigue respondiendo otra, falla. Lo usa la publicación en dos pasos
+ * después del 100 %, para volver sola a la anterior si falla.
+ */
+export async function comprobarElPanel({ configuracion, version, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & { readonly version?: string }): Promise<void> {
+  const conLaVersion = version === undefined ? pedir : preguntandoLaVersion(pedir);
+  const { visto } = await esperarYProbarElPanel({ origen: origenDe(direccionesPublicadas(configuracion).panel), pedir: conLaVersion, dormir, informar, ...(version === undefined ? {} : { version }) });
+  if (visto !== null) throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel: ${visto}.`);
+}
+
+/**
+ * La prueba de una versión que está en línea con el 0 % de las visitas, pidiéndola
+ * con el encabezado de Cloudflare (ENCABEZADOS.pedirVersion), sin ningún secreto:
+ *   - el panel tiene que responder como el panel, y la raíz decir que respondió
+ *     esa versión. Si responde bien pero otra versión, lanza OtraVersion. Si
+ *     responde mal, lanza; si con la versión en línea tampoco andaba
+ *     (panelAndaba), lo dice: puede que no sea culpa de la nueva, pero no pasa
+ *     (decisión 2 del plan: si no responde bien, se retira);
+ *   - con la comunidad, su página no puede andar peor que con la versión en línea
+ *     (comunidadAndaba; sin decirlo, se mira ahora). Si con la en línea tampoco
+ *     anda (la función no arranca, la dirección no está conectada), no se compara.
+ *     Con comunidadAndaba null no se prueba: con un secreto nuevo que Supabase
+ *     todavía no tiene, la función rechaza a la versión nueva.
+ */
+export async function comprobarLaVersion({ configuracion, version, panelAndaba = true, comunidadAndaba, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & {
+  readonly version: string; readonly panelAndaba?: boolean; readonly comunidadAndaba?: boolean | null;
+}): Promise<void> {
+  const { panel, comunidad } = direccionesPublicadas(configuracion);
+  const conLaNueva = pidiendoLaVersion(pedir, pedidoDeVersion(nombreDelWorker(configuracion), version));
+  const { visto, otraVersion } = await esperarYProbarElPanel({ origen: origenDe(panel), pedir: conLaNueva, dormir, informar, version });
+  if (otraVersion) throw new OtraVersion(visto ?? '');
+  if (visto !== null) {
+    const tampoco = panelAndaba ? '' : ' Con la versión en línea el panel tampoco andaba al empezar: puede que no sea culpa de la nueva.';
+    throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel con la versión nueva: ${visto}.${tampoco}`);
+  }
+  if (comunidad === null) return;
+  const andaba = comunidadAndaba === undefined ? await laComunidadAnda({ configuracion, pedir, dormir, informar }) : comunidadAndaba;
+  if (andaba === null) {
+    informar('La comunidad no se prueba con el 0 %: con un secreto nuevo que Supabase todavía no tiene, la función rechaza a la versión nueva hasta el paso siguiente.');
+    return;
+  }
+  if (!andaba) {
+    informar('La comunidad tampoco respondía como debe con la versión en línea: no es culpa de la nueva, y no se la compara.');
+    return;
+  }
+  if (!(await laComunidadAnda({ configuracion, version, eligiendola: true, intentos: COMPROBACION.intentos, pedir, dormir, informar }))) {
+    throw new Error('La comunidad responde como debe con la versión en línea y no con la nueva.');
+  }
+  informar(`La comunidad responde como debe con la versión ${version}.`);
 }
 
 /**

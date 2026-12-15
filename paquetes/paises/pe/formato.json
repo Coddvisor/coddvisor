@@ -1,0 +1,9 @@
+{
+  "comentario": "Cómo escribe el Perú un importe y una fecha, como lo muestra hoy la web: S/ 1,234.50, -S/ 1.01 y 11/12/2026, con un espacio de no cortar (U+00A0) entre el símbolo y la cifra. Lo lee el formateador de paquetes/textos, que no importa este paquete: herramientas/formatos-de-paises.mjs lo copia a un archivo generado de textos. El símbolo es del par país y moneda.",
+  "separadorDeMiles": ",",
+  "separadorDecimal": ".",
+  "importe": { "positivo": "{simbolo}\u00a0{numero}", "negativo": "-{simbolo}\u00a0{numero}" },
+  "simbolos": { "PEN": "S/", "USD": "USD" },
+  "fecha": { "orden": ["dia", "mes", "anio"], "separador": "/" },
+  "redondeo": "mitad-lejos-del-cero"
+}

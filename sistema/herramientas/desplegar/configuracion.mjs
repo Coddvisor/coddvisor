@@ -5,6 +5,8 @@
 //
 // La guía para el fundador está en LEEME.md, en esta misma carpeta.
 
+import { API_RETIRADA, ERRORES as DEL_WORKER, PREFIJO_DE_LAS_COOKIES } from '../../aplicaciones/repartidor/publico.ts';
+import { CAMINOS as DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/comunidad/paginas.ts';
 import { VARIABLES, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 import { RUTAS } from '../../aplicaciones/servicio/rutas/rutas.ts';
 
@@ -64,7 +66,7 @@ export const NUNCA_LOS_CARGA_EL_FLUJO = [
 // La primera comprobación del final: una ruta cualquiera del servicio, llamada
 // directo, sin el secreto del Worker. Tiene que responder 403 (la puerta está
 // puesta) y decir la región pedida. Ese 403 sale antes de mirar la ruta: no
-// prueba la base ni Supabase Auth. Eso lo prueba la segunda.
+// prueba la base. Eso lo prueba la segunda.
 export const COMPROBACION = {
   ruta: RUTAS.entrarConGoogle,
   estadoEsperado: 403,
@@ -75,22 +77,33 @@ export const COMPROBACION = {
   esperaPorRespuestaMs: 20_000,
 };
 
-// La segunda: entrar con contraseña por app.coddvisor.com, como una persona,
-// con un correo que no es de nadie (example.com está reservado para ejemplos,
-// RFC 2606) y una prueba de Turnstile inventada. Así pasa por el Worker, por la
-// puerta, por los cupos de la base (se gastan y se devuelven) y por Supabase
-// Auth. Si llegó a todo, responde una de las dos de abajo y nunca 500: un 500 es
-// la base que no responde, una migración que falta o el certificado.
+// La segunda, por el Worker, como cualquiera desde afuera y sin ningún secreto.
+// Hasta el 11-dic-2026 entraba con contraseña por app.coddvisor.com/api, y así
+// pasaba por el Worker, la puerta, los cupos de la base y Supabase Auth. Desde
+// que se retiró la entrada vieja, /api del panel ya no llega a la función
+// (arquitectura/propuestas/retirar-la-entrada-vieja.md), y:
+//   - comunidad: lo que prueba que la función llega a la base por el Worker es
+//     una página de la comunidad que la lee. Abierta responde 200 y cerrada 404
+//     («abre pronto»): las dos leen la base. Va con una cookie de Coddvisor,
+//     para que el Worker no la sirva de lo guardado y llegue a la función. Un 500
+//     o más es la base que no responde, una migración que falta o el certificado.
+//   - panel: /api tiene que responder que se retiró. Si llega a la función, es
+//     el Worker de antes del corte: «Desplegar el repartidor» espera a este flujo
+//     para publicar, y exige el corte en su propia comprobación. Aquí es un
+//     aviso: si fuera rojo, el repartidor no publicaría nunca el corte.
+//   - Supabase Auth ya no se prueba por el Worker: ninguna ruta pública llega a él.
 export const COMPROBACION_POR_EL_REPARTIDOR = {
-  ruta: RUTAS.entrarConCorreo,
-  correo: 'comprobacion-del-despliegue@example.com',
-  contrasena: 'esta no es la contrasena de nadie',
-  captcha: 'comprobacion-del-despliegue',
-  // Supabase Auth miró la prueba inventada y la negó: su protección CAPTCHA está encendida.
-  conLaProteccion: { estado: 400, error: 'captcha' },
-  // Supabase Auth no miró la prueba y negó la contraseña: la base y Auth responden,
-  // pero falta encender su protección (sistema/supabase/turnstile.md, paso 2).
-  sinLaProteccion: { estado: 401, error: 'credenciales' },
+  comunidad: {
+    ruta: DE_LA_COMUNIDAD.espacios,
+    estados: [200, 404],
+    tipo: 'text/html',
+    cookie: `${PREFIJO_DE_LAS_COOKIES}comprobacion-del-despliegue=1`,
+  },
+  panel: {
+    ruta: RUTAS.negocios,
+    estado: API_RETIRADA.estado,
+    error: DEL_WORKER.noDisponible,
+  },
   // Solo se vuelve a intentar si no respondió o respondió 502, 503 o 504.
   intentos: 3,
   esperaEntreIntentosMs: 10_000,

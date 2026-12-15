@@ -78,6 +78,13 @@ describe('el flujo que publica Talento', () => {
     assert.match(configuracion, /"directory": "\.\/dist"/);
   });
 
+  test('a una dirección que no existe le responde con la página de error', () => {
+    // Sin esto, Cloudflare responde 404 con la página en blanco. La página la arma
+    // empaquetar.py; cómo se ve, lo prueba pagina-de-error-de-talento.test.mjs.
+    const configuracion = leer('../../../../prototipos/talento/wrangler.jsonc');
+    assert.match(configuracion, /"not_found_handling": "404-page"/);
+  });
+
   test('toda acción va fijada por su huella', () => {
     for (const [, accion] of texto.matchAll(/uses: (\S+)/g)) assert.match(accion, /@[0-9a-f]{40}$/, accion);
   });

@@ -80,9 +80,11 @@ Cada tabla de la persona tiene sus políticas, cada una para quien la usa:
   firmado el contexto con que se abrió. Sin negocio firmado no abre (CV098).
 - `puerta_sin_negocio`, solo para ese rol: las filas de todas las personas,
   mientras está abierta la puerta sin negocio
-  (`nucleo.abrir_puerta_sin_negocio`). La abren solo tres puertas, las de la
-  lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
-  olvidar a una persona y anonimizar lo vencido.
+  (`nucleo.abrir_puerta_sin_negocio`). La abren solo cuatro puertas, las de
+  la lista `APERTURAS_SIN_NEGOCIO` del verificador: retirar una postulación,
+  olvidar a una persona, anonimizar lo vencido y las cifras del equipo de
+  Coddvisor, que solo suman las postulaciones de todos los negocios y nunca
+  devuelven una fila, un nombre ni un id (R13, RF-TAL-24).
 
 Una puerta de la persona empieza sin nada escrito en la puerta (CV099): con
 una puerta abierta y no cerrada, olvidar o retirar no vería lo de la persona y
@@ -758,22 +760,34 @@ BD-15. Si una tabla tuviera que cambiar de clase, se crea otra y se mueven sus
 datos. (Cambio del 26-nov-2026, auditoría de seguridad de la identidad.)
 
 **Esquemas de proveedor.** (Pendiente de la aprobación de un administrador del
-repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026.) Una herramienta
-de terceros que trae sus propias tablas vive en un esquema suyo, de una lista
-cerrada: hoy solo `trabajos`, la cola de pg-boss para los trabajos de fondo.
-Sus tablas no pasan por `nucleo.preparar_tabla`: no llevan `tenant_id`, sellos
-ni `estado`, usan su propio `enum` y la herramienta borra sus trabajos
-terminados. A cambio:
+repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026; desde el
+14-dic-2026, plan de R9, decisiones 4 y 6.) Una herramienta de terceros que
+trae sus propias tablas vive en un esquema suyo, de una lista cerrada: hoy
+solo `pgmq`, la cola de la base para los trabajos de fondo, encima de la cual
+el esquema `cola`, que es nuestro, pone sus funciones. Hasta el 14-dic-2026
+la lista era `trabajos`, el esquema de pg-boss; lo quitó
+`20261228090000_sin_pg_boss.sql`. Sus tablas no pasan por
+`nucleo.preparar_tabla`: no llevan `tenant_id`, sellos ni `estado`, y la
+herramienta borra sus mensajes terminados. A cambio:
 
 - Su SQL entra tal cual en una migración nuestra con fecha, con la versión de
-  la herramienta fija en el catálogo de `pnpm-workspace.yaml`, entre las
-  líneas «-- proveedor: esquema, desde aquí» y «-- proveedor: esquema, hasta
-  aquí». Una prueba lo compara con lo que da la versión instalada. La
-  herramienta corre sin migrar nada por su cuenta (`migrate: false`) y sin DDL
-  en marcha: subir de versión es una migración nueva.
+  la herramienta fija, entre las líneas «-- proveedor: esquema, desde aquí» y
+  «-- proveedor: esquema, hasta aquí». Una prueba fija ese texto por la huella
+  del archivo original (`paquetes/base/pruebas/pgmq-sql.test.ts`, pgmq 1.5.1
+  de la imagen de la base real, sin sus permisos a `pg_monitor`). Subir de
+  versión es una migración nueva. La herramienta no crea nada en marcha: una
+  cola nueva va en una migración.
+- pgmq vive como SQL nuestro y no como la extensión de Supabase, porque la
+  base de las pruebas (PGlite y `postgres:17.12`) no la tiene. Por eso, en un
+  proyecto de Supabase, la extensión `pgmq` no se prende (las «Queues» del
+  panel): con nuestra copia instalada, `create extension pgmq` falla
+  («relation meta already exists»). Se comprobó en la imagen de la base real
+  el 13-dic-2026.
 - El candado de las migraciones (`paquetes/base/candado.ts`) deja de revisar
   lo que va entre las marcas solo en la migración de ese proveedor
-  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql`), y solo en
+  (`MIGRACIONES_DE_PROVEEDOR`, una lista histórica: hoy
+  `20261226090000_pgmq.sql`, y `20261211100000_trabajos.sql`, de pg-boss, que
+  sigue sellada y se sigue revisando aunque su esquema ya no exista), y solo en
   su primer bloque: un segundo bloque es una falta y se revisa como lo
   nuestro. En cualquier otra migración, las marcas no valen y todo se
   revisa. Dentro del bloque, a cualquier profundidad de cuerpos, se sigue
@@ -789,7 +803,11 @@ terminados. A cambio:
   Un `EXECUTE` solo vale con un texto fijo (`'…'` o `format('…', …)` sin
   `%s`), cuyo SQL se revisa igual, o con una función del propio esquema del
   proveedor; cualquier otro `EXECUTE` arma su SQL en el momento y es una
-  falta.
+  falta. La única excepción es `pgmq` (`EXECUTE_ARMADO_PERDONADO` en el
+  candado): sus funciones arman su SQL para nombrar sus tablas, y como su
+  bloque se compara entero con el SQL de su versión, ese `EXECUTE` no es una
+  falta. Todo lo demás de su bloque, cuerpos incluidos, se revisa igual (plan
+  de R9 de Talento, decisión 4, 14-dic-2026).
 - Nada de un negocio ni de una persona vive ahí: un trabajo lleva solo ids.
 - El verificador (`paquetes/base/verificador.ts`) no le pide nuestras reglas
   (`ESQUEMAS_DE_PROVEEDOR`) y a cambio revisa:
@@ -804,11 +822,11 @@ terminados. A cambio:
     vistas, secuencias, tipos compuestos; sin los índices, que van con su
     tabla, ni las particiones de una relación suya), cada función por su
     firma completa (nombre y argumentos) y cada disparador. Una prueba
-    (`aplicaciones/servidor/pruebas/trabajos-sql.test.ts`) aplica el SQL de
-    construcción de la versión instalada en una base vacía y compara lo que
-    queda con la lista;
-  - que toda función `security definer` del esquema deje vacío su
-    `search_path`;
+    (`paquetes/base/pruebas/pgmq-sql.test.ts`) compara lo que deja la
+    migración con la lista, ni más ni menos;
+  - que toda función `security definer` del esquema fije
+    `search_path = pg_catalog, pg_temp` (BD-14; hasta el 12-dic-2026, el
+    vacío);
   - y que ninguna columna del esquema diga guardar datos de una persona
     (`[personal]` o `[sensible]` en su comentario).
 
@@ -816,6 +834,39 @@ terminados. A cambio:
 
 Agregar un esquema a la lista es cambiar la lista y esta página en la misma
 solicitud, con su porqué, y lo aprueba un administrador.
+
+**Extensiones de la base.** (R10 de Talento, T14, decisión 7 de su plan,
+9-dic-2026.) Una extensión de PostgreSQL vive en el esquema `extensions`, como
+en Supabase, y solo una de la lista cerrada `EXTENSIONES_DE_LA_BASE` del
+verificador: hoy `btree_gist`, para las exclusiones de vigencias (los tramos
+del plan de un negocio). Supabase tiene el esquema y la extensión disponible,
+pero no instalada: la migración la crea con
+`create extension if not exists ... with schema extensions`, y antes se
+detiene si ya estaba instalada en otro esquema, porque entonces quedaría ahí
+sin aviso. Lo que trae la extensión no es nuestro: no lleva comentarios ni
+nuestras reglas, y la foto muestra el esquema pero no lo que trae. A cambio,
+el verificador revisa que en `extensions` no haya nada nuestro (de un rol que
+no es superusuario, como el que migra) que no traiga una extensión de la
+lista: ni relación, ni función, ni tipo, ni operador, ni clase de operadores,
+ni colación. Lo que puso un superusuario, como las funciones propias de
+Supabase, no es nuestro. También revisa que ni la aplicación, ni un rol de
+puertas, ni PUBLIC puedan crear ahí. Los roles de la aplicación no necesitan
+permiso sobre `extensions`: la exclusión se revisa al escribir, y la tabla de
+los tramos la escribe solo quien cobra. Agregar una extensión es cambiar la
+lista y esta página en la misma solicitud, con su porqué.
+
+**Extensiones de la plataforma.** (14-dic-2026, plan de R9 de Talento,
+decisión 12.) Lo que solo existe en Supabase (pg_cron, pg_net y Vault) no va
+en una migración: lo probado en PGlite no sería lo que corre, y una migración
+con «si existe la extensión» haría dos bases distintas. Va en un guion de
+plataforma, con su prueba en la imagen de la base real, que corre con el
+`postgres` del proyecto y deja lo mismo cada vez que se repite. Hoy hay uno:
+`aplicaciones/servidor/src/programar-trabajos.ts`, el reloj de los trabajos.
+Prende pg_cron y pg_net, guarda en Vault la dirección y el secreto de la
+función `trabajos` y deja sus tareas con su hora. Lo que el reloj registra
+(`cron.job_run_details`) es de pg_cron, no de Coddvisor, y el mismo guion lo
+limpia cada semana. Ninguna tabla nuestra depende de una extensión de la
+plataforma, y la base de las pruebas no la necesita.
 
 **BD-02. Toda tabla de un cliente lleva `tenant_id` e `id`, y su clave es `(tenant_id, id)`.**
 Con el cliente dentro de la clave, la tabla se puede repartir entre varias
@@ -843,15 +894,30 @@ comunidad. Una tabla común puede apuntar a los catálogos y, del plano de
 control, solo a `control.cuenta` (`controlQueCitaLoComun` en la configuración
 del verificador). (Cambio del 27-nov-2026, etapa 1 de la comunidad.)
 
-Una tabla de control no apunta a una tabla común ni a un catálogo. Una clave
-foránea traba la fila a la que apunta cada vez que se escribe, y Postgres anota
-en esa fila qué transacción la trabó. La aplicación lee lo común y los
-catálogos: con una clave así vería cuándo escribió el plano de control, por
-ejemplo cuándo alguien publicó sin firma. Lo que la tabla de control necesita de
-lo común o de un catálogo lo comprueba la puerta que escribe. Del plano de
-control a sí mismo, sí: `control.acceso` apunta a `control.cuenta`. (Cambio del
-28-nov-2026, etapa 2 de la comunidad,
-[comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.)
+Una tabla de control no apunta a una tabla común, a un catálogo, a una tabla de
+custodia ni a una de persona. Una clave foránea traba la fila a la que apunta
+cada vez que se escribe, y Postgres anota en esa fila qué transacción la trabó.
+La aplicación lee lo común, los catálogos, la custodia y lo de la persona: con
+una clave así vería cuándo escribió el plano de control, por ejemplo cuándo
+alguien publicó sin firma o cuándo reportó un aviso. Lo que la tabla de control
+necesita de allí lo comprueba la puerta que escribe. Del plano de control a sí
+mismo, sí: `control.acceso` apunta a `control.cuenta`. Hacia la raíz
+(`nucleo.tenant`) también puede apuntar. Hay una lista cerrada de tres
+excepciones, cada una con su razón (`CONTROL_QUE_APUNTA_FUERA` en
+`paquetes/base/verificador.ts`):
+
+- `control.aviso_publicado_de` hacia `empleo.aviso`: la escribe el mismo
+  negocio al publicar, que ya traba su propio aviso;
+- `control.cancelacion_del_negocio` hacia `empleo.entrevista`: la misma
+  transacción que cancela ya traba la entrevista;
+- `control.postulacion_vista` hacia `empleo.postulacion`: la primera vista ya se
+  muestra como `vista_primera_en`, así que la marca no dice nada nuevo.
+
+Una excepción cuya clave ya no existe se quita de la lista, y el verificador
+la señala. (Cambio del 28-nov-2026, etapa 2 de la comunidad,
+[comunidad-etapa-2.md](../propuestas/comunidad-etapa-2.md), sección 17.
+Ampliado el 10-dic-2026, R10 de Talento: custodia y persona, y la lista
+cerrada.)
 
 En el monorepo nuevo, `control.cuenta` es parte del núcleo (`05-modulos.md`,
 regla 2): toda tabla, de un cliente o de una persona, puede apuntarle con
@@ -955,7 +1021,23 @@ no pueden saltarse la seguridad por fila. Además:
   etapa 3, #143 y #180; lo vuelve a ver la fundadora en esta solicitud.)
 - Los permisos se dan por tabla, nunca por columna.
 - Ningún rol de la aplicación es dueño de una tabla ni crea objetos.
-- La aplicación no crea tablas temporales.
+- La aplicación no crea tablas temporales ni ningún otro objeto en su esquema
+  temporal. En el monorepo nuevo, la migración
+  `20261223090000_nada_antes_que_pg_catalog.sql` le quita TEMPORARY a PUBLIC y
+  se lo devuelve, por nombre, a los servicios de la plataforma que lo tenían.
+  Al final corta las conexiones abiertas de la aplicación: lo que ya habían
+  creado en su esquema temporal no se borra con el permiso, y el SQL que el
+  servidor manda fuera de las funciones buscaba ahí los tipos. Por eso el
+  servidor también fija `search_path = pg_catalog, pg_temp` en cada
+  transacción de la aplicación y de los trabajos (`CAMINO_DE_BUSQUEDA`).
+  Quitarlo lo puede solo el dueño de la base; en Supabase es `postgres`, el
+  mismo que migra. Si quien migra no es el dueño, la migración frena (CV149)
+  en vez de dejar el permiso. El verificador falla si lo vuelve a tener un rol
+  de Coddvisor o quien lo hereda, como el rol con que entra el servicio. Un
+  rol de la plataforma que se cree después y lo necesite lo recibe por nombre,
+  en una migración. El rol con que entra el servicio se crea sin él. Restaurar una copia en una base nueva no copia los
+  permisos de la base: la restauración se lo vuelve a quitar a PUBLIC.
+  (Cambio del 12-dic-2026; ver BD-14.)
 - Una función que corre con los permisos de su dueño es una puerta: quién puede
   ejecutarla figura, con nombre, en la lista de puertas.
 - El permiso de quien actúa se pregunta solo por `identidad.exigir_permiso`:
@@ -1057,15 +1139,28 @@ costo y eventos fiscales son libros. Un libro también lleva su `estado`, y
 solo acepta `activo` (BD-18): como sus filas no cambian, nunca se desactivan
 ni se eliminan.
 
+Una sola excepción: vaciar una columna `[personal]` cuando la ley pide olvidar
+a la persona. Lo hace una migración de olvido (BD-15), que apaga el candado
+del libro (`inmutable`), vacía la columna y lo vuelve a encender, en la misma
+transacción. La fila queda, `activo`, con sus números. Lo nuevo no pone en un
+libro un dato personal que se pueda tener que olvidar: va en una tabla que se
+vacía, como la clase `persona`. (Cambio del 11-dic-2026: el texto de «¿A qué
+se dedica?», en `configuracion.detalle_del_rubro`, al olvidar las cuentas de
+la entrada vieja, `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
+
 ### Velocidad
 
 **BD-11. Todo índice empieza por `tenant_id` y toda relación entre datos de un cliente tiene su índice.**
 El filtro de aislamiento usa ese índice en cada consulta. Una relación sin
 índice obliga a recorrer la tabla entera, y eso se nota recién con muchos datos.
-Una sola excepción, en una lista cerrada que revisa la prueba
-`paquetes/base/pruebas/indices.test.ts`: `identidad.membresia_cuenta`, por
-`cuenta_id`, porque una cuenta lista sus negocios, que son de varios clientes.
-(Cambio del 6-dic-2026, revisión de R1.)
+Las excepciones van en una lista cerrada que revisa la prueba
+`paquetes/base/pruebas/indices.test.ts`:
+
+- `identidad.membresia_cuenta`, por `cuenta_id`, porque una cuenta lista sus
+  negocios, que son de varios clientes. (Cambio del 6-dic-2026, revisión de R1.)
+- `nucleo.empresa_un_negocio_por_identificador`, por país e identificador
+  tributario, porque compara entre negocios a propósito: un RUC, un negocio.
+  (Cambio del 12-dic-2026, R10 de Talento, decisión 10.)
 
 ### Claridad
 
@@ -1083,19 +1178,40 @@ personales que pide la ley sale de una consulta.
 **BD-14. Toda función fija su `search_path`, tiene una sola firma y no corre con permisos de más.**
 Al cambiar la firma de una función, la anterior se elimina en la misma
 migración. Una función que corre con los permisos de su dueño pertenece a un
-rol que no puede saltarse la seguridad por fila, y fija
-`search_path = pg_catalog, pg_temp`: con el esquema temporal nombrado al final,
-ninguna tabla temporal se usa antes que la de verdad.
+rol que no puede saltarse la seguridad por fila y fija
+`search_path = pg_catalog, pg_temp`. En el monorepo nuevo, desde el
+12-dic-2026, toda función, corra o no con los permisos de su dueño, lo fija
+(en `sistema/`, que ya le quitó TEMPORARY a PUBLIC el 25-nov-2026, su
+verificador lo pide a las puertas): con el
+esquema temporal nombrado al final, ningún tipo ni tabla temporal se usa antes
+que el de verdad. Se escribe así, sin comillas: `'pg_catalog, pg_temp'` entre
+comillas es un solo esquema con ese nombre, que no existe, y el temporal
+volvería a ir primero.
 
 En el monorepo nuevo (cambio del 9-dic-2026, R10 de Talento), nadie ejecuta
 una función sin un permiso con nombre: PUBLIC no. Una puerta es una función
-que corre con los permisos de su dueño (`security definer`). Deja el
-`search_path` vacío y nombra cada tabla y cada función con su esquema, con el
-mismo fin; así lo revisa el verificador de `paquetes/base` desde el principio.
+que corre con los permisos de su dueño (`security definer`). Nombra cada
+tabla, cada función y cada tipo que no sea de PostgreSQL con su esquema.
+
+Hasta el 12-dic-2026 el monorepo dejaba el `search_path` vacío, y no
+alcanzaba: con el vacío, PostgreSQL busca los tipos y las tablas primero en el
+esquema temporal. La aplicación podía crear ahí un dominio `pg_temp.uuid` cuyo
+CHECK corría dentro de toda función que nombrara `uuid` sin esquema, también en
+medio de una puerta que había firmado el contexto de otro negocio, y anotar ese
+contexto para usarlo después. Lo halló la revisión adversaria de «Entrar con
+Google» (`paquetes/base/pruebas/tipos-temporales.test.ts`). Vale para toda
+función, no solo para las puertas: la que no es puerta corre dentro de una, con
+el contexto que ella firmó. La migración
+`20261223090000_nada_antes_que_pg_catalog.sql` cambió todas,
+`nucleo.preparar_puerta` exige el valor (CV096) y el verificador de
+`paquetes/base` lo revisa en cada función. La segunda barrera es de BD-05: la
+aplicación no crea nada en su esquema temporal. (Cambio del 12-dic-2026.)
 
 El dueño de una puerta es el rol de puertas de su área:
 `coddvisor_puertas_nucleo` (el núcleo y el portero),
-`coddvisor_puertas_identidad` o `coddvisor_puertas_empleo`. El área de cada
+`coddvisor_puertas_identidad`, `coddvisor_puertas_empleo`,
+`coddvisor_puertas_configuracion` o `coddvisor_puertas_tesoreria` (los dos
+últimos, desde el 12-dic-2026). El área de cada
 esquema la dice `nucleo.rol_de_puertas`, en un solo lugar. La migración que
 crea la puerta llama a `nucleo.preparar_puerta('esquema.funcion(argumentos)')`,
 que le pone ese dueño y le quita el permiso a PUBLIC; un `create or replace`
@@ -1133,6 +1249,61 @@ transacción (`pg_temp`) no borra datos y no cuenta como quitar algo: así cierr
 el portero el negocio que abrió una puerta de identidad. (Cambio del
 26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
 huella de cada archivo. Nadie ejecuta SQL a mano en producción.
+
+El cuerpo de una función o de un `DO` va entre `$$` (o `$etiqueta$`), nunca
+entre comillas simples (`as '…'`, `E'…'`, `U&'…'`, `do '…'`). Entre comillas
+tiene demasiadas formas para leerlo bien: dos textos separados por un salto
+de línea se unen, `E'…'` admite escapes octales y `\u`, y el lenguaje de un
+`DO` puede ir como texto. El candado no lo descifra, lo niega, en lo nuestro y
+entre las marcas de proveedor (`paquetes/base/sql.ts`). (Cambio del
+14-dic-2026: antes, lo que borraba un cuerpo entre comillas pasaba sin aviso.)
+
+El SQL de un `EXECUTE` también se revisa. Su texto va fijo y simple: un
+`'…'`, o `format('…', …)` con la plantilla como primer argumento, y nada más
+(ni `||`, ni `E'…'`, ni `U&'…'`, ni dos textos seguidos). Dentro de la
+plantilla, `%I` es un nombre y `%L` un valor, y solo valen donde va uno: `%I`
+va después de un punto, un paréntesis, una coma, un `=` o una palabra que pide
+un nombre (`table`, `on`, `from`…), nunca como el verbo (`format('%I table t',
+'drop')` borra la tabla), ni pegado a una palabra, ni dentro de un comentario,
+un texto, un nombre entre comillas dobles o un `$tag$`. Una sentencia puede traer
+más de un `EXECUTE` (`for … in execute … loop execute …`): se leen todos. El
+candado lo lee como el resto del archivo, a cualquier profundidad. Lo demás, un `EXECUTE` que arma su SQL
+en el momento (`execute v_sql`, `execute 'drop ' || …`) o que lo mete con `%s`
+(en cualquiera de sus formas: `%1$s`, `%-5s`), no se puede leer, y es una
+falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
+`main`, que ya se revisó y no cambia; en una migración nueva se usa `%I` o
+`%L`. Una política se crea solo en un `EXECUTE` de `nucleo.preparar_tabla`,
+con su firma `(p_tabla regclass, p_clase text)`. (Cambio del 14-dic-2026:
+antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
+marcas de proveedor, sí. Cambio del 15-dic-2026, con la tercera
+vuelta de la revisión de la base: lo de arriba sobre el lugar de `%I` y `%L`, los
+varios `EXECUTE` por sentencia, y tres cosas más que ahora son falta: un
+texto que sea solo `session_replication_role` o `standard_conforming_strings`
+(se cambia con `set_config`), `standard_conforming_strings` y un `MERGE …
+when matched then delete`.)
+
+Olvidar a personas tampoco es contraer el esquema. Una migración cuya primera
+línea es `-- olvidar: motivo` puede, y solo eso, y solo sobre las listas
+cerradas de `configuracion.olvidar` del verificador de `sistema/`:
+- quitarle el `not null` a una columna de las que se vacían al olvidar
+  (`columnasQueSeVacian`, todas `[personal]`: una prueba lo exige);
+- apagar el candado de un libro de los que se vacían (`librosQueSeVacian`,
+  hoy solo `configuracion.detalle_del_rubro`) y volver a encenderlo después en
+  la misma migración. Nunca el del registro de clases ni el de migraciones;
+- borrar las huellas vencidas (`tablasDeHuellas`, siempre con su condición) y
+  las cuentas del proveedor (`tablasDeCuentasDelProveedor`: `auth.users` y lo
+  que Supabase Auth guarda de ellas sin una clave que borre en cascada).
+
+Cada una va en su propia sentencia, suelta: dentro de otra no cuenta. Todo lo
+demás sigue siendo destructivo. Lo que el archivo no deja ver lo revisa una
+persona (que la condición diga «vencidas», que el `update` del libro solo
+vacíe), y que el libro quede con su candado lo revisa además BD-10 sobre la
+base migrada. Sumar algo a una lista es cambiar esta regla, con su porqué. El
+verificador de `paquetes/base` todavía no reconoce la marca, así que allí se
+rechaza todo eso; si la suma, el candado del libro vuelve con
+`enable always trigger`, como allí se pone. (Cambio del 11-dic-2026,
+`../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`: antes solo existía
+`-- contraer:`, que deja hacer cualquier cosa.)
 
 Las migraciones son la historia; la foto del esquema es su resultado.
 `paquetes/base/foto/` tiene un archivo por esquema que dice cómo queda la base
@@ -1256,6 +1427,58 @@ el equipo leyó de cada negocio) y `control.aviso_publicado_de`, que dice de qu�
 negocio es cada aviso público sin ponerlo en su fila. Su porqué está en
 `../modulos/empleo.md`. Pendiente de la aprobación de un administrador.
 
+Con R13 de Talento (11-dic-2026) entran a la lista de control
+`control.rol_del_equipo` y `control.parte_del_rol_del_equipo`: los roles del
+equipo de Coddvisor y qué parte del panel ve cada uno, con fecha. Son del plano
+de control porque no son de ningún negocio, y porque `control.equipo_coddvisor`
+apunta a ellos con una clave foránea y la regla de fronteras (RF-TAL-10) no deja
+que una tabla de `control` apunte a una de `identidad`. La aplicación no lee
+nada de ellas: solo las puertas. Su porqué está en
+`../talento/rondas/r13-el-panel-del-equipo/plan.md`. Pendiente de la aprobación
+de un administrador.
+
+Con el acceso entre sistemas del equipo (11-dic-2026) entra a la lista de
+control `control.sistema_del_equipo`: los sistemas de Coddvisor donde una
+persona del equipo puede tener un rol (Talento y el sistema). Es del plano de
+control porque no es de ningún negocio, y porque `control.equipo_coddvisor` y
+`control.rol_del_equipo` apuntan a ella con una clave foránea, y la regla de
+fronteras (RF-TAL-10) no deja que una tabla de `control` apunte a una de
+`identidad`. La aplicación no lee nada de ella: solo las puertas. Su porqué está
+en `../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
+aprobación de un administrador.
+
+Con el pedido de acceso entre sistemas (T4 a T6, 11-dic-2026) entran a la lista de
+control `control.pedido_de_acceso` (cada pedido y su ciclo de vida),
+`control.anotacion_del_equipo` (un libro: quién pidió, decidió, respondió o
+suspendió, solo con identificadores) y `control.operacion_del_equipo` (el número
+de operación de cada pedido, para que repetirlo dé lo mismo). Son del plano de
+control porque no son de ningún negocio. La aplicación no lee nada de ellas:
+solo las puertas. Las dos que solo se anexan cambian en una sola cosa:
+pasados los años de `identidad.anos_de_retencion_del_equipo` se vacía la
+persona (`actor_id` y `cuenta_id`), nada más. El ciclo del pedido lo cierra la
+base y no solo cada puerta: un solo camino de `situacion`, el rol dado entre los
+que se ofrecen por pedido, y un acceso por pedido que es de la misma persona,
+del sistema destino y del rol dado. Su porqué está en
+`../funciones/2026-12-10-acceso-entre-sistemas/plan.md`. Pendiente de la
+aprobación de un administrador.
+
+Con «Entrar con Google» (12-dic-2026) entra a la lista de control
+`control.sistema_del_negocio`: qué negocio tiene qué sistema, desde cuándo y
+quién se lo dio, sin períodos cruzados. El acceso al sistema es del negocio y no
+de la cuenta (RF-NEG-01), y lo da el equipo de Coddvisor: no es de ningún
+negocio. El portero la lee en cada pedido, porque la llave con que abre dice de
+qué sistema es. La aplicación no la lee ni la escribe: solo el portero y las
+puertas de identidad. Su porqué está en
+`../funciones/2026-12-12-entrar-con-google/plan.md`, decisión 1. Pendiente de la
+aprobación de un administrador. Con la misma función entra
+`control.entrada_por_dia`: cuántas entradas a cada sistema terminaron en cada
+resultado, por día. No es de un negocio ni de una persona: solo suma, y sus
+sellos de quién quedan siempre vacíos, como los de `control.visita_por_hora`.
+Excepción a BD-09: sus sellos de cuándo guardan solo el día, sin la hora, para
+que no digan cuándo entró alguien.
+La escribe `identidad.contar_entrada`, con el rol de Better Auth; la aplicación
+no la lee. Pendiente de la aprobación de un administrador.
+
 Con R3 de Talento (7-dic-2026) entran a la lista de control
 `control.postulacion_vista` (cada lectura de una postulación por un negocio,
 que solo se anexa y cuenta las lecturas del día), `control.olvido` (el resumen
@@ -1288,6 +1511,43 @@ planeó por última vez consultar el RUC de cada negocio, para que uno que no
 se puede consultar no tape a los demás). Pendiente de la aprobación de un
 administrador.
 
+Con R13 de Talento (11-dic-2026), además, `control.lectura_del_equipo` anota también la lista de negocios y cada
+decisión del equipo, sigue solo anexándose y su cuenta, como la de
+`control.reporte_de_aviso`, solo se vacía: pasados los años de
+`talento.anios_con_nombre_en_lo_anotado` (2 de fábrica), la fila sigue sin
+quién (el plan de R13, decisión 4). La base lo hace cumplir: lo anotado
+nace con quién y su cuenta no se vacía antes de ese plazo, y lo mismo vale
+para quién resolvió cada caso de `control.revision_del_equipo`. Excepción a
+BD-09: los sellos de `control.lectura_del_equipo` no repiten a la persona
+(`creado_por` y `actualizado_por` quedan vacíos), porque si la repitieran el
+nombre seguiría ahí al vaciar la cuenta. Por lo mismo, lo que el equipo
+escribe en las tablas del negocio al resolver un caso se firma sin cuenta,
+como el sistema. (Revisión adversaria de R13, 11-dic-2026.)
+
+Con la solicitud 2 de R13 (11-dic-2026) entra a la lista de control
+`control.visita_por_hora`: cuántas visitas tuvo Talento en cada hora del día
+del país, por tipo de página, origen y equipo. No es de un negocio ni de una
+persona, solo suma y no guarda a quién ni qué aviso; la escribe la puerta que
+anota cada visita y la leen las cifras del equipo. Su porqué está en el plan de
+R13, decisión 1. Pendiente de la aprobación de un administrador. Excepción a
+BD-09: sus sellos guardan solo la hora, sin minutos ni quién, porque con una
+sola visita en la hora el instante del sello sería el de esa visita y se
+podría cruzar con los registros del servidor. (Revisión adversaria de la
+solicitud 2 de R13, 11-dic-2026.)
+
+Con la primera entrevista por llamada (decisión de la fundadora del
+12-dic-2026, R15 de Talento) entra a la lista de control
+`control.direccion_verificada`: cada marca del equipo de Coddvisor sobre la
+dirección de un local, con la huella de la dirección y no la dirección, que
+solo se anexa y en la que manda la última. La huella va firmada con el secreto
+de la base y es `[personal]` (BD-17): sin el secreto, una lista de direcciones
+no la confirma. Lo único que cambia es quién marcó, que se vacía pasados los
+años de lo anotado por el equipo, como en `control.lectura_del_equipo`. No es
+de un negocio: el negocio no la escribe ni la lee, y sin una marca vigente su
+primera entrevista no es en el local. Su porqué está en `../talento/propuestas/talento.md`, «Lo que se decidió
+el 12 de diciembre de 2026: la primera entrevista». Pendiente de la aprobación
+de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los
@@ -1302,6 +1562,14 @@ resúmenes del correo sin que la revisión lo viera. Ahora la revisión no inten
 saber qué expresión usa qué columna. (Cambio del 26-nov-2026, auditoría de
 seguridad de la identidad.) Lo que esto no cierra, y se acepta: la base igual
 deja estimar cuántas filas tiene otro negocio.
+
+`SET STATISTICS 0` no borra el resumen que ya existe: solo deja de rehacerlo.
+Una columna que se marca personal después de nacer, y que la base quizá ya
+resumió, se vacía o se rehace su resumen antes de apagarlo; si sus valores
+quedan, el resumen viejo queda con ellos hasta PostgreSQL 18
+(`pg_clear_attribute_stats`), o hasta que lo borre un superusuario. Por eso la
+marca va desde que la columna nace. (Cambio del 11-dic-2026: lo encontró la
+revisión de `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
 
 ### Estado de cada fila
 
@@ -1334,6 +1602,27 @@ todavía no pasa a `eliminado`, y las lecturas todavía miran `archivado_en`;
 las dos cosas quedan para una solicitud aparte. (Cambio del 2-dic-2026,
 decisión de la fundadora en la revisión de las reglas. Pendiente de
 aprobación.)
+
+**Olvidar a una persona es vaciar.** Cuando su dato ya no tiene finalidad (la
+Ley 29733 pide guardarlo solo ese tiempo), sus columnas `[personal]` quedan
+vacías y la fila queda `eliminado`. Una regla de la tabla ata lo vacío a
+`eliminado`, para que nada quede vacío a medias, y un disparador
+(`olvidado_no_cambia`, CV004) no deja que una fila olvidada vuelva a tener
+datos ni a estar activa: solo admite vaciarse más. Lo que queda
+(identificadores, fechas, códigos) no dice quién era, y lo que nombra la fila
+no falla. Es lo que ya hacían `comunidad.olvidar_perfil` y la clase `persona`.
+En un libro se vacía la columna y la fila sigue `activo` (BD-10); otro
+disparador (CV005) impide anexar una fila que nazca vacía.
+
+**Las huellas vencidas se borran.** En `control.cupo_usado` y
+`control.alta_permitida` cada fila es entera la huella de una persona (una IP,
+un correo), y la huella es su clave: no se puede vaciar. Pasada su ventana no
+cuenta para nada ni explica ningún número, así que se borra. Es la única
+excepción a esta regla en las tablas de Coddvisor, y solo en esas dos tablas.
+Hoy las borra una migración de olvido (BD-15); cuando las borre un trabajo de
+fondo, esta regla cambia con él para decirlo. Las cuentas de Supabase Auth no
+son tablas de Coddvisor: al olvidar a la persona se borran enteras. (Cambio del
+11-dic-2026, `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
 
 ## Reglas que revisa una persona
 
@@ -1383,8 +1672,8 @@ Los cimientos no cierran estas piezas. Cada una llega con su documento:
 | Abrir un negocio con una cuenta real. Ya existen el proveedor real, el gancho que deja pasar solo las altas con Google cuyo correo pasó por «Abra su negocio» o, desde la etapa 1 de la comunidad, por «Entrar a la comunidad» (`ganchos.antes_de_crear_cuenta` y `control.alta_permitida`, que dice de qué botón vino cada permiso) y las rutas y las pantallas para pedir el correo de Google antes de ir a Google y para inscribir la app de códigos (`aplicaciones/oficina/entrar/abrir-con-google.html` y `app-de-codigos.html`). Falta: el alta con correo y su enlace de un solo uso (el programa aparte con la llave de administrador, que usa `POST /admin/users` y nunca `/invite`: según el código de GoTrue, las invitaciones pasan por el gancho y las altas del administrador no; se confirma en el proyecto de pruebas), y que el programa de administrador revise él mismo la prueba de que no es un robot (Supabase no la pide a `POST /admin/users`). La prueba (Cloudflare Turnstile) y los cupos compartidos de permisos y de altas por día ya existen (`sistema/supabase/turnstile.md`); el de negocios abiertos por cuenta lo pone `abrir_negocio`. La pantalla que pide el correo dice que use exactamente el de su cuenta de Google: el permiso se compara con la huella exacta, y Google devuelve el correo principal (sin los puntos o el googlemail.com que la persona pueda escribir). La primera cuenta, la del fundador, nace por una excepción única: la crea él en el panel sin confirmar y Google la confirma al unirse por «Abra su negocio» (decisión 10 de identidad, nota del 28-nov-2026; `sistema/supabase/LEEME.md`, «La primera cuenta, la del fundador») | Pantallas de «Abra su negocio» y programa de administrador (decisiones 8 bis y 10) |
 | Aceptar una invitación entrando con Google, para alguien que todavía no tiene cuenta: el gancho la niega porque su correo no tiene un permiso de «Abra su negocio». La invitación tendrá que anotar su propio permiso (la huella del correo en `control.alta_permitida` o en una tabla hermana). La decisión 8 bis lo pone como condición: la barrera no está completa sin esto | Invitaciones (decisión 8 bis) |
 | Cómo pasar a Supabase la IP de la persona sin la llave secreta (decisión 10). Y el camino directo a Supabase Auth con la clave pública, que no pasa por los cupos del servicio: su segundo paso admite 15 códigos por minuto por IP, sin poder cambiarlo (`sistema/supabase/LEEME.md`, «Lo que los cupos del servicio no cubren»). Que la función acepte solo pedidos del Worker ya existe (`aplicaciones/servicio/rutas/puerta.ts`) | Fundador, antes de abrir al público (`sistema/supabase/LEEME.md`) |
-| Archivar los permisos de alta vencidos (`control.alta_permitida`): solo importan diez minutos | Primer trabajo de fondo (decisión 7) |
-| Archivar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, y la tabla crece con cada clave y cada ventana | Primer trabajo de fondo (decisión 7) |
+| Borrar los permisos de alta vencidos (`control.alta_permitida`): solo importan diez minutos, y son la huella de un correo (BD-18, «Las huellas vencidas se borran»). Los vencidos cuando corre `20261212010000_olvidar_las_cuentas_de_la_entrada_vieja.sql` los borra esa migración; desde el corte de `/api` del panel nadie anota otros | Primer trabajo de fondo (decisión 7), si alguien vuelve a anotarlos, y con él el cambio de BD-18 que lo deje borrar |
+| Borrar las filas de `control.cupo_usado` cuya ventana ya venció: solo importan cinco minutos o un día, son la huella de una IP o de un correo, y la tabla crece con cada clave y cada ventana (BD-18). Las vencidas cuando corre esa misma migración las borra ella; las que todavía corrían ese día quedan por borrar | La migración de olvido que acompaña el retiro del aviso de privacidad (`../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`, sección 4), para las que quedaron. Si alguien vuelve a gastar cupos, el primer trabajo de fondo (decisión 7), y con él el cambio de BD-18 |
 | Que cada rubro proponga sus plantillas (la tabla que une `configuracion.rubro` con `plantilla`) | La primera plantilla publicada (`molde-de-rubro.md`) |
 | Las pantallas para escribir en la comunidad (preguntar, responder, «Me sirvió», elegir, retirar, lo sin firma y su enlace) y el código que firma esas puertas. Las páginas para leer, lo que leen y los textos de sus catálogos ya existen (`modulos/comunidad/`, `aplicaciones/servicio/comunidad/`). La tercera solicitud pasa siempre el perfil de la propia cuenta (de `comunidad.perfil_de_la_cuenta`), nunca uno que venga del pedido: dejar la comunidad y olvidar responden distinto con el perfil de otra cuenta, y eso diría quién pidió que la olviden | Tercera solicitud de la etapa 2 de la comunidad, con «Entrar a la comunidad» |
 | Que comunidad.coddvisor.com llegue a las páginas. El repartidor ya la atiende en dos direcciones: guarda 60 segundos lo que es igual para todos, con la llave por ruta (`vista` y `desde` en el inicio y en cada espacio, `q` en `/buscar`, nada en lo demás), pone el tipo de cada página desde `x-coddvisor-tipo` (Supabase cambia el HTML a texto) y frena aparte `/buscar` (`sistema/herramientas/repartidor/LEEME.md`). Falta que la fundadora contrate el plan de Workers (lo decidió el 29-nov-2026), ponga en el entorno `base-real` de GitHub `CODDVISOR_COMUNIDAD_PAIS`, `CODDVISOR_COMUNIDAD_ORIGEN` (de ahí sacan la dirección de la comunidad el repartidor y el servicio) y `CODDVISOR_SITIO_ORIGEN`, y agregue el dominio al Worker. Sin el país, el servicio no atiende la comunidad; con algo mal escrito, tampoco, y lo deja en el registro, pero el `/api` de los negocios arranca igual | Los pasos de la fundadora antes de abrir para leer (comunidad-etapa-2.md, sección 20, y el paso 8 de la guía del repartidor) |

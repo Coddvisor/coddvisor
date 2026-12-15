@@ -82,6 +82,34 @@ export function planearVerificar(entrada: unknown, ambiente: AmbienteVerificar):
   return tocaElMonorepo(ambiente.cambiados(raiz)) ? { accion: "correr", raiz } : NADA;
 }
 
+export interface Proceso {
+  readonly pid: number;
+  readonly ppid: number;
+  readonly pgid: number;
+}
+
+/**
+ * Los procesos que arrancó `raiz`, contándola: lo que el gancho corta si se pasa
+ * de tiempo. Es suyo el hijo de uno suyo y el que está en un grupo que encabeza
+ * uno suyo, y así aparece también el huérfano, que ya no tiene padre. Turbo y el
+ * navegador de las pruebas abren sus propios grupos: cortar uno solo no alcanza.
+ *
+ * No ve al que quedó sin padre y además en un grupo cuyo líder ya terminó (lo
+ * que un paso anidado dejó corriendo antes de acabar): macOS no dice de dónde
+ * salió, y cortarlo por suposición podría cortar algo ajeno.
+ */
+export function arrancadosPor(tabla: readonly Proceso[], raiz: number): number[] {
+  const suyos = new Set([raiz]);
+  let antes = 0;
+  while (suyos.size > antes) {
+    antes = suyos.size;
+    for (const { pid, ppid, pgid } of tabla) {
+      if (suyos.has(ppid) || suyos.has(pgid)) suyos.add(pid);
+    }
+  }
+  return tabla.filter(({ pid }) => suyos.has(pid)).map(({ pid }) => pid);
+}
+
 /**
  * Lo que el gancho escribe para Claude Code: nada si pasó; si falló, la orden
  * de seguir trabajando o, en la segunda vuelta, el aviso para la persona.

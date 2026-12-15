@@ -8,10 +8,13 @@ import { drizzle } from "drizzle-orm/pglite";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { esquema } from "../base/esquema.ts";
 import { crearAutenticacion, type EntradaDeLaAplicacion } from "../servidor/autenticacion.ts";
-import { baseDeEntrada, perfil, permitirAlta } from "./apoyo.ts";
+import { baseDeEntrada, comoAdmin, perfil, permitirAlta } from "./apoyo.ts";
 import { CLIENTE, type GoogleFalso, iniciarGoogleFalso } from "./google-falso.ts";
 
-/** Otra aplicación, que no es Talento, con su propia entrada. */
+/**
+ * Otra aplicación, que no es Talento, con su propia entrada y su propio
+ * sistema, que no pide el acceso del negocio (se anota en beforeAll).
+ */
 const OTRA = "https://gestion.coddvisor.test";
 const OTRA_APLICACION: EntradaDeLaAplicacion = {
   origen: OTRA,
@@ -19,6 +22,7 @@ const OTRA_APLICACION: EntradaDeLaAplicacion = {
   cookie: { nombre: "__Host-coddvisor-gestion", prefijo: "coddvisor-gestion" },
   urlDeError: `${OTRA}/ingresar`,
   nombreParaLaAppDeCodigos: "Aplicación de prueba",
+  sistema: "otra_aplicacion",
 };
 
 let google: GoogleFalso;
@@ -27,6 +31,11 @@ beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
   pg = await baseDeEntrada();
+  await comoAdmin(pg, () =>
+    pg.query(
+      "insert into control.sistema_del_equipo (codigo, clave_de_texto, orden, requiere_acceso) values ('otra_aplicacion', 'x', 99, false)",
+    ),
+  );
 });
 afterAll(async () => {
   vi.unstubAllGlobals();

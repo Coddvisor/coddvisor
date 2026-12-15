@@ -65,63 +65,64 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 3: la base rechaza lo imposible y no deja marcas (migración 2)
 
-- [ ] T12 Las dos reglas del aviso, con sus pruebas primero. Necesita: T11.
+- [x] T12 Las dos reglas del aviso, con sus pruebas primero. Necesita: T11.
   Cumple: RF-TAL-06, RF-TAL-07. Hecho cuando: pasan y ninguna prueba de una
-  puerta se rompe.
-- [ ] T13 Se quitan las seis claves que delatan un reporte
+  puerta se rompe. (hecha por FE, 2026-12-10)
+- [x] T13 Se quitan las seis claves que delatan un reporte
   (`-- contraer:`), y BD-03 suma su regla y su lista cerrada, con la prueba
   de la marca de escritura y la del revisor primero. Necesita: T11. Cumple:
   RF-TAL-17, BD-03. Hecho cuando: pasan, y siguen pasando las de
-  `anotar_reporte` (22023 y CV043).
-- [ ] T14 La exclusión de tramos del plan: btree_gist en `extensions`, su
+  `anotar_reporte` (22023 y CV043). (hecha por FE, 2026-12-10)
+- [x] T14 La exclusión de tramos del plan: btree_gist en `extensions`, su
   lista en el revisor, y se quita `plan_del_negocio_uno_abierto`
   (`-- contraer:`). Pruebas primero: las tres de RF-TAL-05 y la de carreras.
   Necesita: T11. Cumple: RF-TAL-05. Hecho cuando: pasan en PGlite y en la
   imagen de Supabase, y la solicitud dice si `coddvisor_app` necesita
-  permiso sobre `extensions`.
-- [ ] T15 El índice de `empleo.mensaje.cuenta_id`, y la prueba de índices
+  permiso sobre `extensions`. (hecha por FE, 2026-12-11)
+- [x] T15 El índice de `empleo.mensaje.cuenta_id`, y la prueba de índices
   alcanza a las tablas de persona. Necesita: T11. Cumple: BD-11. Hecho
   cuando: la prueba falla con `empleo.mensaje.cuenta_id` y pasa con el
-  índice.
-- [ ] T16 La marca de dato personal y sin estadísticas en las dos cuentas de
+  índice. (hecha por FE, 2026-12-10)
+- [x] T16 La marca de dato personal y sin estadísticas en las dos cuentas de
   quien reporta. Necesita: T11. Cumple: BD-13. Hecho cuando: la prueba de
   datos personales pasa, y la solicitud dice si pide la marca en otras
-  columnas `cuenta_id`.
+  columnas `cuenta_id`. (hecha por FE, 2026-12-10)
 
 ## Solicitud 4: un RUC, un negocio (migración 3)
 
-- [ ] T17 Un RUC de prueba distinto por negocio: un generador de RUC válido
+- [x] T17 Un RUC de prueba distinto por negocio: un generador de RUC válido
   por llamada, y la consulta falsa reconoce los estados especiales por
   familia (ordenar). Necesita: T16. Cumple: RF-TAL-02. Hecho cuando: `pnpm
-  verificar` pasa igual.
-- [ ] T18 La regla en la base: el índice único por país, CV095 en
+  verificar` pasa igual. (hecha por FE, 2026-12-12)
+- [x] T18 La regla en la base: el índice único por país, CV095 en
   `identidad.abrir_negocio` (`-- reemplaza:`) y la excepción en BD-11, con
   sus pruebas primero. Necesita: T17. Cumple: RF-TAL-02, RF-NEG-03, BD-11.
-  Hecho cuando: pasan las de la base y la de carreras.
-- [ ] T19 La ruta responde 409 con
+  Hecho cuando: pasan las de la base y la de carreras. (hecha por FE, 2026-12-12)
+- [x] T19 La ruta responde 409 con
   `identidad.errores.identificador_con_otro_negocio`, con su respuesta en
   OpenAPI y su texto revisado con `textos`. Necesita: T18. Cumple:
   RF-TAL-02. Hecho cuando: la prueba de la ruta pasa, y la solicitud pide a un
-  administrador aprobar RF-NEG-03.
+  administrador aprobar RF-NEG-03. (hecha por FE, 2026-12-12)
 
 ## Solicitud 5: lo vencido no pesa (migración 4)
 
-- [ ] T20 La lista pública se acota por los días más largos, con
+- [x] T20 La lista pública se acota por los días más largos, con
   `empleo.dias_de_publicacion_mas_largos()` y la consulta exportada.
   Pruebas primero: las dos de RF-TAL-07. Necesita: T3. Cumple: RF-TAL-07.
-  Hecho cuando: pasan.
-- [ ] T21 `vaciado_en`: los dos índices del vaciado pasan a parciales
+  Hecho cuando: pasan. (hecha por FE, 2026-12-13)
+- [x] T21 `vaciado_en`: los dos índices del vaciado pasan a parciales
   (`-- contraer:` y su creación), y se reemplazan la fase 1 y el upsert de
   `publicar_aviso` (`-- reemplaza:`). Pruebas primero: las tres de
   RF-TAL-20. Necesita: T20. Cumple: RF-TAL-20. Hecho cuando: pasan, también
-  la de carreras.
+  la de carreras. (hecha por FE, 2026-12-14)
 
 ## Solicitud 6: nombres, palabras, el día y el olvido (migración 5)
 
 - [ ] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
   el instante que abre o cierra un periodo. Necesita: T19. Cumple: BD-08.
-  Hecho cuando: la prueba pasa y la base lista exactamente las 18 columnas.
-- [ ] T23 Los 18 nombres cambian (`-- contraer:`), y cada función que los usa
+  Hecho cuando: la prueba pasa y la base lista exactamente las 32 columnas
+  (las 18 de la decisión 11 y las 14 de sus cambios del 12 y el 14-dic-2026).
+- [ ] T23 Los 32 nombres cambian (`-- contraer:`), y cada función que los usa
   se reemplaza en la misma migración; cambian también el código y las
   pruebas que los nombran (ordenar). Necesita: T22. Cumple: BD-08. Hecho
   cuando: el revisor no da faltas y la suite pasa.
@@ -141,12 +142,12 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 7: lo que RF-TAL ya dice, con su prueba (sin migración)
 
-- [ ] T27 Las pruebas de RF-TAL-21: el orden, la que no responde como el
-  negocio querría y la retirada. Cumple: RF-TAL-21. Hecho cuando: pasan.
-- [ ] T28 Las pruebas de RF-TAL-22: postular, conversar y aceptar sin plan ni
-  pago, y el 409 del cupo lleno. Cumple: RF-TAL-22. Hecho cuando: pasan.
-- [ ] T29 La cobertura de RF-TAL-11, 13 y 14 en el informe por ola, y la guía
+- [x] T27 Las pruebas de RF-TAL-21: el orden, la que no responde como el
+  negocio querría y la retirada. Cumple: RF-TAL-21. Hecho cuando: pasan. (hecha por FE, 2026-12-12)
+- [x] T28 Las pruebas de RF-TAL-22: postular, conversar y aceptar sin plan ni
+  pago, y el 409 del cupo lleno. Cumple: RF-TAL-22. Hecho cuando: pasan. (hecha por FE, 2026-12-12)
+- [x] T29 La cobertura de RF-TAL-11, 13 y 14 en el informe por ola, y la guía
   del ensayo deja de decir «22 de 22». Necesita: T27, T28. Cumple:
   RF-TAL-11, RF-TAL-13, RF-TAL-14, RF-TAL-21, RF-TAL-22. Hecho cuando: el
   informe por ola dice que los cinco tienen prueba; si muestra un caso sin
-  prueba, se escribe.
+  prueba, se escribe. (hecha por FE, 2026-12-14)

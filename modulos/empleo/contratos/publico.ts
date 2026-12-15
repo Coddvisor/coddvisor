@@ -7,3 +7,4 @@ export * from "./postulacion.ts";
 export * from "./problema.ts";
 export type * from "./puertos.ts";
 export * from "./reporte.ts";
+export * from "./visita.ts";

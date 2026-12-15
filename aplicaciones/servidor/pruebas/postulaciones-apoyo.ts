@@ -6,7 +6,7 @@
 // equipo fuera del servidor: el alta permitida y quién es del equipo.
 import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { expect } from "vitest";
 import type { DependenciasDelServidor } from "../src/app.ts";
@@ -31,7 +31,13 @@ export interface Escenario {
 /** La app sobre PGlite, con la consulta falsa del RUC, como escenario. */
 export async function escenarioEnPGlite(
   google: GoogleFalso,
-  extra: Pick<DependenciasDelServidor, "frenoDeReportes"> = {},
+  extra: Pick<DependenciasDelServidor, "frenoDeReportes"> & {
+    entorno?: Parameters<typeof servidorEnPGlite>[0] extends infer P
+      ? P extends { entorno?: infer E }
+        ? E
+        : never
+      : never;
+  } = {},
 ): Promise<Escenario & { s: Servidor & { pg: PGlite } }> {
   const s = await servidorEnPGlite({ consultas: { PE: consultaFalsaDelRuc() }, ...extra });
   const dueno = async <T>(sql: string, params: unknown[] = []): Promise<T[]> => {
@@ -53,6 +59,8 @@ export interface Persona {
 export interface Negocio extends Persona {
   readonly negocioId: string;
   readonly localId: string;
+  /** El RUC de prueba con que se abrió, propio de este negocio. */
+  readonly ruc?: string;
 }
 
 export const problema = async (r: Response) =>
@@ -69,18 +77,23 @@ export async function entrar(e: Escenario): Promise<Persona> {
 }
 
 /** Una persona entra, registra su negocio del Perú y queda con él activo. */
-export async function negocio(e: Escenario): Promise<Negocio> {
+export async function negocio(
+  e: Escenario,
+  familia: Parameters<typeof rucDePrueba>[0] = "activo",
+): Promise<Negocio> {
   const persona = await entrar(e);
+  // Un RUC, un negocio (R10): cada negocio de prueba con el suyo.
+  const ruc = rucDePrueba(familia);
   const r = await persona.n.pedir("/api/negocios", {
     method: "POST",
-    body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+    body: JSON.stringify(negocioEnPeru(ruc)),
   });
   expect(r.status, await r.clone().text()).toBe(201);
   const { negocioId } = (await r.json()) as { negocioId: string };
   const { locales } = (await (await persona.n.pedir("/api/negocio")).json()) as {
     locales: { id: string }[];
   };
-  return { ...persona, negocioId, localId: locales[0]?.id ?? "" };
+  return { ...persona, negocioId, localId: locales[0]?.id ?? "", ruc };
 }
 
 /** Suma a la cuenta como integrante del negocio, con un rol de fábrica, y lo deja activo en su sesión. */
@@ -110,8 +123,14 @@ export async function equipo(e: Escenario): Promise<Navegador> {
   const hecho = equipos.get(e);
   if (hecho) return hecho;
   const { n, cuenta } = await entrar(e);
+  // Algunas pruebas corren sobre una base migrada solo hasta una migración vieja (R11), antes de que existan sistema y origen.
+  const [{ n: conSistema = 0 } = { n: 0 }] = await e.dueno<{ n: number }>(
+    "select count(*)::int as n from information_schema.columns where table_schema = 'control' and table_name = 'equipo_coddvisor' and column_name = 'sistema'",
+  );
   await e.dueno(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+    conSistema
+      ? "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')"
+      : "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
     [cuenta],
   );
   const anotada = await n.pedir("/api/equipo/segundo-paso/app", { method: "POST" });

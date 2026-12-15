@@ -31,8 +31,8 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import { pedir, type Respuesta } from "../api.ts";
 import { catalogos, nombre } from "../catalogos.ts";
+import { operar, pedir, type Respuesta } from "../cliente.ts";
 import {
   ConversacionDeLaPostulacion,
   type PrimeraPagina,
@@ -41,9 +41,8 @@ import {
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { EntrevistaDeLaPostulacion } from "../entrevista-del-negocio.tsx";
 import { type Fallo, textoDelFallo } from "../fallo.ts";
-import { fecha, lista } from "../formato.ts";
+import { dia, frase, lista } from "../formato.ts";
 import { misPermisos } from "../negocio.ts";
-import { operar } from "../operacion.ts";
 import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
@@ -61,26 +60,42 @@ async function aOtraPagina(r: Respuesta<unknown> & { ok: false }): Promise<void>
   }
 }
 
+// Las frases con fecha junto a una postulación: una clave para cada caso (EX-19).
+// Una propuesta sin respuesta sigue propuesta cuando su hora pasa: puede ser de
+// ayer. Una aceptada pasa a realizada, así que no.
+const PROPUESTA = {
+  hoy: "talento.postulantes.entrevista_propuesta_hoy",
+  ayer: "talento.postulantes.entrevista_propuesta_ayer",
+  otro: "talento.postulantes.entrevista_propuesta",
+} as const;
+const ACEPTADA = {
+  hoy: "talento.postulantes.entrevista_aceptada_hoy",
+  otro: "talento.postulantes.entrevista_aceptada",
+} as const;
+const REALIZADA = {
+  hoy: "talento.postulantes.entrevista_realizada_hoy",
+  ayer: "talento.postulantes.entrevista_realizada_ayer",
+  otro: "talento.postulantes.entrevista_realizada",
+} as const;
+const TARJETA = {
+  hoy: "talento.postulantes.tarjeta_hoy",
+  ayer: "talento.postulantes.tarjeta_ayer",
+  otro: "talento.postulantes.tarjeta",
+} as const;
+const ABIERTA = {
+  hoy: "talento.postulantes.abierta_hoy",
+  ayer: "talento.postulantes.abierta_ayer",
+  otro: "talento.postulantes.abierta",
+} as const;
+
 /** La entrevista de una fila, si tiene: en qué va y cuándo. */
 function EntrevistaDeLaFila({ p }: { p: PostulacionEnLista }) {
   if (p.entrevistaSituacion === "propuesta" && p.entrevistaEn)
-    return (
-      <Pastilla tono="espera">
-        {texto("talento.postulantes.entrevista_propuesta", { fecha: fecha(p.entrevistaEn) })}
-      </Pastilla>
-    );
+    return <Pastilla tono="espera">{frase(PROPUESTA, p.entrevistaEn)}</Pastilla>;
   if (p.entrevistaSituacion === "aceptada" && p.entrevistaEn)
-    return (
-      <Pastilla tono="correcto">
-        {texto("talento.postulantes.entrevista_aceptada", { fecha: fecha(p.entrevistaEn) })}
-      </Pastilla>
-    );
+    return <Pastilla tono="correcto">{frase(ACEPTADA, p.entrevistaEn)}</Pastilla>;
   if (p.entrevistaSituacion === "realizada" && p.entrevistaEn)
-    return (
-      <Pastilla tono="cerrado">
-        {texto("talento.postulantes.entrevista_realizada", { fecha: fecha(p.entrevistaEn) })}
-      </Pastilla>
-    );
+    return <Pastilla tono="cerrado">{frase(REALIZADA, p.entrevistaEn)}</Pastilla>;
   if (p.entrevistaSituacion === "cancelada")
     return <Pastilla tono="cerrado">{texto("talento.postulantes.entrevista_cancelada")}</Pastilla>;
   return null;
@@ -130,10 +145,7 @@ function Lista() {
         <>
           <Parrafo>{texto("talento.postulantes.texto")}</Parrafo>
           {filas.map((p) => (
-            <Tarjeta
-              key={p.id}
-              titulo={texto("talento.postulantes.tarjeta", { fecha: fecha(p.enviadaEn) })}
-            >
+            <Tarjeta key={p.id} titulo={frase(TARJETA, p.enviadaEn)}>
               <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
               <EntrevistaDeLaFila p={p} />
               {p.esSuya ? (
@@ -146,7 +158,7 @@ function Lista() {
                 <>
                   <Parrafo tono="suave">
                     {p.vistaPrimeraEn
-                      ? texto("talento.postulantes.abierta", { fecha: fecha(p.vistaPrimeraEn) })
+                      ? frase(ABIERTA, p.vistaPrimeraEn)
                       : texto("talento.postulantes.gasta")}
                   </Parrafo>
                   <EnlaceALaPagina to="/postulaciones/$id" params={{ id: p.id }}>
@@ -268,9 +280,7 @@ function Detalle() {
   return (
     <>
       <Titulo>{puesto ?? texto("talento.postulantes.titulo")}</Titulo>
-      <Parrafo tono="suave">
-        {texto("talento.postulantes.tarjeta", { fecha: fecha(p.enviadaEn) })}
-      </Parrafo>
+      <Parrafo tono="suave">{frase(TARJETA, p.enviadaEn)}</Parrafo>
       <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
       <Tarjeta>
         {copia ? (
@@ -357,6 +367,8 @@ function Detalle() {
         <EntrevistaDeLaPostulacion
           postulacion={p.id}
           entrevista={seguimiento.entrevista}
+          primeraEntrevista={seguimiento.primeraEntrevista}
+          enLocal={seguimiento.enLocal}
           sePuedeInvitar={
             enMeInteresa &&
             (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
@@ -380,7 +392,7 @@ function Detalle() {
             nombre={texto("talento.mis_postulaciones.que_paso")}
             pasos={seguimiento.eventos.map((ev) => ({
               titulo: texto(pasoDeLaLinea(ev, "negocio")),
-              detalle: fecha(ev.ocurridoEn),
+              detalle: dia(ev.ocurridoEn),
             }))}
           />
         </Tarjeta>
@@ -411,7 +423,7 @@ export const postulacion = createRoute({
     | { leida: null; fallo: Fallo }
   > => {
     // Abrirla gasta una lectura del día: la lista lo dijo antes de llegar aquí.
-    // El op_id se reusa si la red falló, para no gastar dos (operacion.ts).
+    // El op_id se reusa si la red falló, para no gastar dos (operar, en paquetes/cliente-web).
     const [r, cat] = await Promise.all([
       operar<PostulacionLeida>(
         `leer:${params.id}`,

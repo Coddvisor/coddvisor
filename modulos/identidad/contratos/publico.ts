@@ -15,5 +15,14 @@ export {
   MisPermisos,
   SumarLocal,
 } from "./integrantes.ts";
+export { EncenderModulo, ModuloCambiado, ModuloDelNegocio, Modulos } from "./modulos.ts";
 export { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "./negocio.ts";
 export { Problema } from "./problema.ts";
+export {
+  DiaDeLaLlave,
+  NegocioDeLaCuenta,
+  NegociosDeLaCuenta,
+  PlazoDeLaSesion,
+  SesionActual,
+  UsoDeLaSesion,
+} from "./sesion.ts";

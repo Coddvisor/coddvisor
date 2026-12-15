@@ -1,8 +1,8 @@
 // Los trabajos de fondo de empleo (R5) con sus manejadores de verdad sobre
 // PGlite: revisar_ruc (RF-TAL-04) y anonimizar_vencidos (RF-TAL-20), cada
-// transacción con el rol coddvisor_trabajos y sin contexto. pg-boss no entra
-// aquí: la cola es una lista. pg-boss de punta a punta corre en
-// carreras/trabajos-en-pg-boss.test.ts, sobre la imagen de Supabase.
+// transacción con el rol coddvisor_trabajos y sin contexto. la cola de la base
+// no entra aquí: es una lista. La cola de punta a punta corre en
+// carreras/trabajos-a-la-vez.test.ts, sobre la imagen de Supabase.
 import type { ColaDeTrabajos, NombreDeTrabajo } from "@coddvisor/empleo/contratos";
 import type {
   BaseDeEmpleo,
@@ -11,10 +11,10 @@ import type {
 } from "@coddvisor/empleo/servidor";
 import { trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { leerEntornoDeTrabajos, lotesDelEntorno } from "../src/trabajos.ts";
+import { LOTES_DEL_TRABAJADOR, leerEntornoDeTrabajosEnElMotor } from "../src/trabajos.ts";
 import {
   avisoVisible,
   type Escenario,
@@ -97,7 +97,7 @@ describe("RF-TAL-04: revisar_ruc vuelve a consultar el RUC", () => {
     const g = await negocio(e);
     const aviso = await avisoVisible(e, g);
     const consulta = consultaFalsaDelRuc();
-    consulta.poner(RUC_DE_PRUEBA.activo, "no_habido");
+    consulta.poner(g.ruc ?? "", "no_habido");
     const { de } = trabajos({ PE: consulta });
     const antes = await verificaciones(g.negocioId);
     const id = crypto.randomUUID();
@@ -192,7 +192,7 @@ describe("RF-TAL-20: anonimizar_vencidos", () => {
     expect(de(reciente)?.situacion).not.toBe("olvidada");
     // La segunda corrida no encuentra nada.
     expect(await trabajos().de("anonimizar_vencidos").manejar({}, "x")).toBe(
-      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones",
+      "vueltas 1: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo",
     );
   });
 });
@@ -278,36 +278,47 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
   });
 });
 
-describe("RNF-SEG-02: el proceso de los trabajos lee su entorno", () => {
+describe("RNF-SEG-02: la función trabajos lee su entorno", () => {
+  // Hasta T18 (R9), estos casos eran del proceso de pg-boss.
   const url = "postgres://trabajos@base/postgres";
+  const secreto = "un-secreto-de-trabajos-de-mas-de-32-letras";
+  const leer = (env: Record<string, string>) => leerEntornoDeTrabajosEnElMotor(env);
 
   it("RNF-SEG-02: sin BASE_DE_DATOS_URL_TRABAJOS no arranca, y el error no dice el valor", () => {
-    expect(() => leerEntornoDeTrabajos({})).toThrow("BASE_DE_DATOS_URL_TRABAJOS");
-    const secreto = "mysql://usuario:clave-que-no-se-dice@base";
-    expect(() => leerEntornoDeTrabajos({ BASE_DE_DATOS_URL_TRABAJOS: secreto })).toThrow(
+    expect(() => leer({ TRABAJOS_SECRETO: secreto })).toThrow("BASE_DE_DATOS_URL_TRABAJOS");
+    const mala = "mysql://usuario:clave-que-no-se-dice@base";
+    expect(() => leer({ BASE_DE_DATOS_URL_TRABAJOS: mala, TRABAJOS_SECRETO: secreto })).toThrow(
       /^(?!.*clave-que-no-se-dice).*BASE_DE_DATOS_URL_TRABAJOS/,
     );
   });
 
-  it("RNF-SEG-02: los lotes tienen su valor por defecto y su tope", () => {
-    expect(lotesDelEntorno(leerEntornoDeTrabajos({ BASE_DE_DATOS_URL_TRABAJOS: url }))).toEqual({
-      negociosPorRevisar: 200,
-      anonimizarPorVuelta: 500,
-      vueltasDeAnonimizar: 50,
-    });
+  it("RNF-SEG-02: sin TRABAJOS_SECRETO, o con uno que no cabe en un encabezado, no arranca y no dice el valor", () => {
+    expect(() => leer({ BASE_DE_DATOS_URL_TRABAJOS: url })).toThrow("TRABAJOS_SECRETO");
+    expect(() =>
+      leer({ BASE_DE_DATOS_URL_TRABAJOS: url, TRABAJOS_SECRETO: `${secreto}\n` }),
+    ).toThrow(/^(?!.*un-secreto-de-trabajos).*TRABAJOS_SECRETO/);
+    expect(() => leer({ BASE_DE_DATOS_URL_TRABAJOS: url, TRABAJOS_SECRETO: "corto" })).toThrow(
+      "TRABAJOS_SECRETO",
+    );
+  });
+
+  it("RNF-SEG-02: los lotes tienen su valor por defecto y su tope, y anonimizar hace una vuelta por mensaje", () => {
+    const e = leer({ BASE_DE_DATOS_URL_TRABAJOS: url, TRABAJOS_SECRETO: secreto });
+    expect([e.TRABAJOS_NEGOCIOS_POR_REVISAR, e.TRABAJOS_ANONIMIZAR_POR_VUELTA]).toEqual([200, 500]);
     expect(
-      lotesDelEntorno(
-        leerEntornoDeTrabajos({
-          BASE_DE_DATOS_URL_TRABAJOS: url,
-          TRABAJOS_ANONIMIZAR_POR_VUELTA: "100",
-        }),
-      ).anonimizarPorVuelta,
+      leer({
+        BASE_DE_DATOS_URL_TRABAJOS: url,
+        TRABAJOS_SECRETO: secreto,
+        TRABAJOS_ANONIMIZAR_POR_VUELTA: "100",
+      }).TRABAJOS_ANONIMIZAR_POR_VUELTA,
     ).toBe(100);
     expect(() =>
-      leerEntornoDeTrabajos({
+      leer({
         BASE_DE_DATOS_URL_TRABAJOS: url,
+        TRABAJOS_SECRETO: secreto,
         TRABAJOS_NEGOCIOS_POR_REVISAR: "0",
       }),
     ).toThrow("TRABAJOS_NEGOCIOS_POR_REVISAR");
+    expect(LOTES_DEL_TRABAJADOR.vueltasDeAnonimizar).toBe(1);
   });
 });

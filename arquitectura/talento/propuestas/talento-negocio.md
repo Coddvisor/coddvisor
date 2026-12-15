@@ -130,9 +130,13 @@ Es común en una micro y pequeña empresa y es el caso más delicado para quien 
 Reglas:
 
 - La zona es más amplia (600 m).
-- El sistema **no deja citar en el domicilio**: la primera entrevista es en un
-  lugar público cercano o por videollamada. El prototipo lo impide al enviar la
-  invitación.
+- La primera entrevista es por llamada o videollamada. Desde el 12-dic-2026,
+  por decisión de la fundadora, la base hace cumplir esto y solo esto: la
+  primera entrevista nunca es en el local de una persona natural ni en una
+  dirección que el equipo no revisó; en el local, solo en el local verificado
+  de una persona jurídica (RF-TAL-14). Desde la segunda entrevista rigen las
+  reglas de antes, y la base no impide que sea en el local de una persona
+  natural: queda abierto para la fundadora (`talento.md`, «Lo abierto»).
 - Sin RUC, el equipo además confirma la dirección por teléfono.
 - El aviso lo dice a quien mira: «este negocio funciona en una casa».
 
@@ -218,9 +222,17 @@ dudosas.** Lo demás es ajuste.
    el enlace a Google Maps alcanzan para probar con cinco dueños; se contrata
    cuando el uso lo pida y lo apruebe el fundador.
 3. **Un negocio en una casa solo cita en un lugar público o por videollamada**
-   la primera vez.
+   la primera vez. (Cambio del 12-dic-2026, decidido por la fundadora: toda
+   primera entrevista es por llamada o videollamada, salvo el local verificado
+   de una persona jurídica. La base hace cumplir que la primera nunca sea en el
+   local de una persona natural ni en una dirección sin revisar; desde la
+   segunda, rigen las reglas de antes. `talento.md`, «Lo que se decidió el 12
+   de diciembre de 2026: la primera entrevista».)
 4. **El cargo de apoyo siempre pasa por el equipo** al inicio; se afloja con
-   datos.
+   datos. (Cambio del 10-dic-2026: si envía la Ficha RUC de SUNAT, queda
+   verificado sin esa llamada; ver
+   [talento-verificacion-gratuita.md](talento-verificacion-gratuita.md), «Qué
+   habilita cada nivel».)
 
 Todo esto es una hipótesis hasta probarla con cinco dueños, como pide
 [04-experiencia.md](../../bases/04-experiencia.md).

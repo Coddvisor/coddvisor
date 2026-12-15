@@ -33,9 +33,9 @@ importan más que el resto:
 - **Las pruebas corren la base distinto de como correrá en la base real.**
   Una consulta que olvida su filtro pasa la prueba y en la base real muestra
   filas ajenas. Es el hallazgo más grave fuera de R8.
-- **Ninguna migración llegó todavía a una base real.** La primera será la del
-  entorno de prueba de R9: su solicitud 4 la migra, y en la forma 1 del
-  ensayo guarda datos de personas reales
+- **Ninguna migración llegó todavía a una base real.** La primera será la base
+  de Talento, en R9 (hasta el 10-dic-2026, la del entorno de prueba): su
+  solicitud 4 la migra, y guarda datos de personas reales
   (`../rondas/r9-entorno-de-prueba/`). Lo que se arregla antes cuesta una
   migración nueva. Después, una reparación con esos datos adentro.
 
@@ -91,7 +91,7 @@ corrigieron, sin cambiar ninguna decisión:
 
 Ordenado por consecuencia. Ninguno es de R8. Se propone juntarlos en una
 ronda de cimientos que se una antes de la solicitud 4 de R9, la que migra la
-base del entorno de prueba (decisión 3, abajo). Las solicitudes 1 a 3 de R9
+base de Talento (decisión 3, abajo). Las solicitudes 1 a 3 de R9
 no migran ninguna base real y pueden seguir.
 
 ### 1. Las puertas se saltan la seguridad por fila en la base real
@@ -289,7 +289,7 @@ La foto del esquema sería un archivo generado en `paquetes/base/`:
   la foto del esquema.
 - **Se descarta:** C, juntar las migraciones, porque rompe la regla que
   protege lo ya unido, y la foto da la misma lectura sin tocar la historia.
-- **Se rompe si:** la solicitud 4 de R9 migra la base de prueba antes de esa
+- **Se rompe si:** la solicitud 4 de R9 migra la base de Talento antes de esa
   ronda. Desde ese día, los arreglos 1 y 3 piden reparar una base con datos
   de personas, y el 1 deja a las pruebas sin ver una fuga.
 

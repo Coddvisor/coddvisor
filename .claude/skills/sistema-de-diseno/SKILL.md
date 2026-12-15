@@ -16,7 +16,12 @@ toda la web y en toda la app, porque hay un solo campo de texto.
 2. Si existe, se usa. Si casi sirve, se agrega una **variante**, no un
    componente nuevo.
 3. Un componente nuevo nace solo si lo usarán dos pantallas o más, o si es uno
-   de los cuatro patrones de 04 (lista, documento, ficha, panel).
+   de los cuatro patrones de 04 (lista, documento, ficha, panel). La lista de
+   registros es la `Tabla` del catálogo (EX-29): encabezado `th scope`,
+   nombre de la tabla, primera columna fija y, en el teléfono, también la del
+   importe principal, con las medidas `--size-table-header` y
+   `--size-table-row`. Si el catálogo todavía no la tiene, nace aquí, para la
+   web y la app a la vez.
 
 ## Dónde vive cada pieza
 

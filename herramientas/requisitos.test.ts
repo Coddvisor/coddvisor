@@ -194,6 +194,26 @@ describe("la lista de verdad: equipo.json y package.json", () => {
     expect(frenan).toEqual([]);
   });
 
+  // Quien trabaja solo en la web o en Talento no instala nada de la app: lo de
+  // la app se recomienda, y GitHub corre sus flujos igual.
+  it("RNF-PRO-08: nada de la app es obligatorio", () => {
+    const deLaApp = herramientas.filter((h) => h.carpeta === "aplicaciones/movil");
+    expect(deLaApp.map((h) => h.id).sort()).toEqual(["android", "java", "maestro"]);
+    expect(deLaApp.filter((h) => h.obligatoria).map((h) => h.id)).toEqual([]);
+    const sinLoDeLaApp = conNode(`v${minimo}`);
+    for (const h of deLaApp) sinLoDeLaApp.set(h.id, null);
+    const resultados = revisar(
+      herramientas,
+      paqueteReal,
+      sinLoDeLaApp,
+      new Set(["aplicaciones/movil"]),
+    );
+    expect(resultados.filter((r) => r.frena)).toEqual([]);
+    expect(
+      resultados.filter((r) => r.herramienta.carpeta === "aplicaciones/movil").map((r) => r.estado),
+    ).toEqual(["falta", "falta", "falta"]);
+  });
+
   it("frena con el Node 24 de sistema/", () => {
     const node = revisar(herramientas, paqueteReal, conNode("v24.21.0"), new Set()).find(
       (r) => r.herramienta.id === "node",

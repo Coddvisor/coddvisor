@@ -17,6 +17,16 @@ export interface Transaccion {
  */
 export const ESPERA_POR_UN_CANDADO = "3s";
 
+/**
+ * El search_path de cada transacción de la aplicación y de los trabajos: el
+ * mismo que fija toda función de la base (BD-14). Con el de la conexión,
+ * PostgreSQL busca los tipos primero en pg_temp, y un tipo que un SQL colado
+ * dejara ahí correría dentro del pedido siguiente, de otro negocio, que la
+ * conexión atiende después. La base ya no deja crear en pg_temp (BD-05); esto
+ * cubre el SQL del servidor aunque ese permiso volviera.
+ */
+export const CAMINO_DE_BUSQUEDA = "pg_catalog, pg_temp";
+
 /** Lo que el servidor sabe hacer con la base: todo en una transacción. */
 export interface BaseDeLaApp {
   enTransaccion<T>(fn: (tx: Transaccion) => Promise<T>): Promise<T>;

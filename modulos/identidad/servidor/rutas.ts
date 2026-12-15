@@ -9,7 +9,13 @@ import { Problema } from "../contratos/problema.ts";
 import type { Autenticacion } from "./autenticacion.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
-import { rutasDeIntegrantes } from "./rutas-de-integrantes.ts";
+import {
+  type Fallo,
+  falloDeIdentidad,
+  NO_ENCONTRADO,
+  rutasDeIntegrantes,
+  SinMembresia,
+} from "./rutas-de-integrantes.ts";
 import {
   cifrar,
   descifrar,
@@ -18,10 +24,25 @@ import {
   secretoNuevo,
 } from "./segundo-paso.ts";
 
+/**
+ * Lo que la aplicación hace cuando una cuenta abre, elige o acepta entrar a un
+ * negocio: en la misma transacción y con el negocio ya abierto. Se repite cada
+ * vez que se elige, así que repetirlo no cambia nada. Nunca llama a un servicio
+ * de fuera: la transacción quedaría abierta esperándolo. Si falla, no queda nada.
+ */
+export type AlEntrarAlNegocio = (tx: Transaccion) => Promise<void>;
+
 export interface DependenciasDeIdentidad {
   readonly auth: Autenticacion;
   readonly base: BaseDeLaApp;
   readonly portero: Portero;
+  /** Si falta, entrar a un negocio no hace nada más. */
+  readonly alEntrarAlNegocio?: AlEntrarAlNegocio;
+  /**
+   * Falso donde un negocio no se abre desde la aplicación (el sistema: nace con
+   * la invitación, RF-NEG-01): POST /api/negocios no existe. Si falta, verdadero.
+   */
+  readonly abreNegocios?: boolean;
   /** El origen de la aplicación: el enlace de una invitación lleva a su pantalla. */
   readonly origen: string;
   /** El segundo paso del equipo de Coddvisor: la llave que cifra los secretos y el nombre que ve la app de códigos. */
@@ -84,6 +105,8 @@ const rutaAbrirNegocio = createRoute({
     400: problema("Datos inválidos"),
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
+    409: problema("Ese identificador tributario ya tiene un negocio activo en su país"),
+    503: problema("Se cruzó con otra operación: se puede repetir con el mismo op_id"),
   },
 });
 const rutaElegirNegocio = createRoute({
@@ -94,6 +117,7 @@ const rutaElegirNegocio = createRoute({
     200: json(ElegirNegocio, "El negocio activo de la sesión"),
     401: problema("Sin sesión"),
     404: problema("No es un negocio de la cuenta"),
+    503: problema("Se cruzó con otra operación: se puede repetir"),
   },
 });
 const rutaMiNegocio = createRoute({
@@ -190,6 +214,12 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     const s = await leer(headers);
     return s ? { ...s, cuenta: s.usuario } : null;
   };
+  /** Abre el negocio y corre lo de la aplicación. Falso si la cuenta no es integrante. */
+  const entrar = async (tx: Transaccion, cuenta: string, negocio: string): Promise<boolean> => {
+    if (!(await d.portero.abrirNegocio(tx, cuenta, negocio))) return false;
+    await d.alEntrarAlNegocio?.(tx);
+    return true;
+  };
   const anotarNegocioActivo = async (token: string, negocioActivo: string) => {
     const contexto = await d.auth.$context;
     await contexto.internalAdapter.updateSession(token, { negocioActivo });
@@ -214,58 +244,102 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     );
   });
 
-  app.openapi(rutaAbrirNegocio, async (c) => {
-    const s = await sesion(c.req.raw.headers);
-    if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
-    const pedido = c.req.valid("json");
-    type Resultado = { negocioId: string } | { estado: 400 | 404 };
-    const resultado: Resultado = await d.base
-      .enTransaccion(async (tx): Promise<Resultado> => {
-        if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
-        const [fila] = await tx.consultar<{ negocio: string }>(
-          "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8, $9) as negocio",
-          [
-            pedido.opId,
-            pedido.nombre,
-            pedido.empresa.identificadorTributario,
-            pedido.empresa.paisCodigo,
-            pedido.local.nombre,
-            pedido.local.direccion,
-            pedido.local.distrito,
-            pedido.local.divisionTerritorial ?? null,
-            pedido.local.zonaHoraria,
-          ],
-        );
-        return fila ? { negocioId: fila.negocio } : { estado: 404 };
-      })
-      .catch((e: unknown): Resultado => {
-        // CV037: el op_id es de un negocio donde la cuenta ya no es integrante
-        // activa: 404, como lo ajeno. CV038: la zona horaria no existe: 400.
-        // CV073: la cuenta se olvidó mientras se abría el negocio: 404, como
-        // una cuenta que el portero ya no abre.
-        const codigo = (e as { code?: unknown }).code;
-        if (codigo === "CV037" || codigo === "CV073") return { estado: 404 };
-        if (codigo === "CV038") return { estado: 400 };
-        throw e;
-      });
-    if ("estado" in resultado)
-      return resultado.estado === 400
-        ? c.json(cuerpoDeProblema(400, "identidad.errores.datos_invalidos"), 400, PROBLEM_JSON)
-        : c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
-    const { negocioId } = resultado;
-    await anotarNegocioActivo(s.token, negocioId);
-    return c.json({ negocioId }, 201);
-  });
+  if (d.abreNegocios !== false)
+    app.openapi(rutaAbrirNegocio, async (c) => {
+      const s = await sesion(c.req.raw.headers);
+      if (!s)
+        return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
+      const pedido = c.req.valid("json");
+      type Resultado = { negocioId: string } | { estado: 400 | 404 | 409 | 503 };
+      const resultado: Resultado = await d.base
+        .enTransaccion(async (tx): Promise<Resultado> => {
+          if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
+          const [fila] = await tx.consultar<{ negocio: string }>(
+            "select identidad.abrir_negocio($1, $2, $3, $4, $5, $6, $7, $8, $9) as negocio",
+            [
+              pedido.opId,
+              pedido.nombre,
+              pedido.empresa.identificadorTributario,
+              pedido.empresa.paisCodigo,
+              pedido.local.nombre,
+              pedido.local.direccion,
+              pedido.local.distrito,
+              pedido.local.divisionTerritorial ?? null,
+              pedido.local.zonaHoraria,
+            ],
+          );
+          if (!fila) return { estado: 404 };
+          // Se lanza, y no se responde, para que no quede un negocio sin lo suyo.
+          if (!(await entrar(tx, s.cuenta.id, fila.negocio))) throw new SinMembresia();
+          return { negocioId: fila.negocio };
+        })
+        .catch((e: unknown): Resultado => {
+          // CV037: el op_id es de un negocio donde la cuenta ya no es integrante
+          // activa: 404, como lo ajeno. CV038: la zona horaria no existe: 400.
+          // CV073: la cuenta se olvidó mientras se abría el negocio: 404, como
+          // una cuenta que el portero ya no abre.
+          const codigo = (e as { code?: unknown }).code;
+          // CV090: dejó de ser integrante mientras se abría: 404. Un candado que no
+          // se soltó a tiempo es 503 y se repite con el mismo op_id.
+          if (codigo === "CV037" || codigo === "CV073" || codigo === "CV090")
+            return { estado: 404 };
+          if (codigo === "CV038") return { estado: 400 };
+          // CV095: un RUC, un negocio. Otra cuenta ya tiene un negocio activo con
+          // ese identificador en el país: 409, sin decir de quién es.
+          if (codigo === "CV095") return { estado: 409 };
+          // Mientras se aplica la migración que trae el índice, una apertura que
+          // ya había entrado a la versión anterior de la puerta choca con el
+          // índice sin pasar por CV095: es lo mismo, 409.
+          if (
+            codigo === "23505" &&
+            (e as { constraint_name?: unknown }).constraint_name ===
+              "empresa_un_negocio_por_identificador"
+          )
+            return { estado: 409 };
+          if (falloDeIdentidad(e)?.status === 503) return { estado: 503 };
+          throw e;
+        });
+      if ("estado" in resultado) {
+        if (resultado.estado === 503)
+          return c.json(
+            cuerpoDeProblema(503, "identidad.errores.intente_de_nuevo"),
+            503,
+            PROBLEM_JSON,
+          );
+        if (resultado.estado === 400)
+          return c.json(
+            cuerpoDeProblema(400, "identidad.errores.datos_invalidos"),
+            400,
+            PROBLEM_JSON,
+          );
+        if (resultado.estado === 409)
+          return c.json(
+            cuerpoDeProblema(409, "identidad.errores.identificador_con_otro_negocio"),
+            409,
+            PROBLEM_JSON,
+          );
+        return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+      }
+      const { negocioId } = resultado;
+      await anotarNegocioActivo(s.token, negocioId);
+      return c.json({ negocioId }, 201);
+    });
 
   app.openapi(rutaElegirNegocio, async (c) => {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const { negocioId } = c.req.valid("json");
-    const puede = await d.base.enTransaccion((tx) =>
-      d.portero.abrirNegocio(tx, s.cuenta.id, negocioId),
-    );
-    if (!puede)
-      return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
+    const fallo = await d.base
+      .enTransaccion(
+        async (tx): Promise<Fallo | null> =>
+          (await entrar(tx, s.cuenta.id, negocioId)) ? null : NO_ENCONTRADO,
+      )
+      .catch((e: unknown): Fallo => {
+        const conocido = falloDeIdentidad(e);
+        if (conocido) return conocido;
+        throw e;
+      });
+    if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
     await anotarNegocioActivo(s.token, negocioId);
     return c.json({ negocioId }, 200);
   });
@@ -424,6 +498,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       origen: d.origen,
       sesion: leer,
       anotarNegocioActivo,
+      entrar,
     }),
   );
 

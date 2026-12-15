@@ -4,7 +4,7 @@
 // toma la prueba y suelta cuando las dos esperan: no depende de la suerte.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
-import { consultaFalsaDelRuc, RUC_DE_PRUEBA, sembrarPeru } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba, sembrarPeru } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
@@ -85,7 +85,7 @@ async function negocioQuePublica(): Promise<Negocio> {
   const n = await personaQueEntro();
   const r = await n.pedir("/api/negocios", {
     method: "POST",
-    body: JSON.stringify(negocioEnPeru(RUC_DE_PRUEBA.activo)),
+    body: JSON.stringify(negocioEnPeru(rucDePrueba())),
   });
   expect(r.status, await r.clone().text()).toBe(201);
   const { negocioId } = (await r.json()) as { negocioId: string };
@@ -129,7 +129,7 @@ async function delEquipoConApp(): Promise<{ n: Navegador; secreto: Uint8Array; c
   const n = await personaQueEntro();
   const { id: cuenta } = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
   await b.dueno.unsafe(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute')",
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
     [cuenta],
   );
   const anotada = await n.pedir("/api/equipo/segundo-paso/app", { method: "POST" });

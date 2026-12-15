@@ -16,7 +16,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { Autor, Espacio, FuenteLeida, HiloEnLista, HiloLeido, PrimeraRespuesta, Presentacion, RespuestaLeida } from "#modulos/comunidad";
-import { describir, firmaDe } from "../frases.ts";
+import { cuando, delDia, describir, diaEn, fecha, firmaDe, type Reloj } from "../frases.ts";
 import { escapar } from "../html.ts";
 import {
   DEL_SITIO, paginaCerrada, paginaDeBuscar, paginaDeEspacios, paginaDeError, paginaDeInicio, paginaDelEspacio, paginaDelHilo, paginaDeNoExiste,
@@ -36,8 +36,11 @@ const colores = leer(SISTEMA, "../marca/colores.css");
 // Datos de muestra, con lo peor que puede escribir una persona
 // ---------------------------------------------------------------------------
 
+// Las 10 de la mañana del 28 de noviembre en Lima: las 15:00 en UTC.
 const AHORA = Date.UTC(2026, 10, 28, 15, 0, 0);
 const HORA = 3_600_000;
+/** La zona horaria del país de la comunidad de prueba (nucleo.pais.zona_horaria del Perú). */
+const ZONA = "America/Lima";
 const PELIGROSO = `<script>alert("hola")</script> & 'comillas' <b>negrita</b>`;
 const id = (n: number): string => `0190f0f0-0000-7000-8000-${String(n).padStart(12, "0")}`;
 
@@ -131,7 +134,7 @@ const hiloQuitado: HiloLeido = {
 };
 const deUnaGuia: Autor = hiloLeido.publicacion.autor;
 
-const contexto = (textos: Textos): Contexto => ({ textos, idioma: IDIOMA, ahoraMs: AHORA, ...ORIGENES_DE_PRUEBA });
+const contexto = (textos: Textos): Contexto => ({ textos, idioma: IDIOMA, ahoraMs: AHORA, zona: ZONA, ...ORIGENES_DE_PRUEBA });
 
 /** Las páginas, armadas con un catálogo dado. */
 function paginas(textos: Textos): ReadonlyArray<{ readonly nombre: string; readonly html: string }> {
@@ -188,8 +191,10 @@ function sinCatalogoNiDatos(texto: string): string {
   let resto = desescapar(texto);
   for (let i = 0; i < 10 && resto.includes("⟦"); i += 1) resto = resto.replace(/⟦[^⟦⟧]*⟧/g, " ");
   for (const dato of DATOS) resto = resto.split(dato).join(" ");
-  return resto;
+  // Una fecha la escribe el formateador del idioma, no el catálogo (EX-19): «19/10/2026».
+  return resto.replace(FECHA_ESCRITA, " ");
 }
+const FECHA_ESCRITA = /\b[0-9]{2}\/[0-9]{2}\/[0-9]{4}\b/g;
 
 // Lo que dicen los atributos técnicos, que no son texto para leer.
 const TECNICOS = new Set(["utf-8", "width=device-width, initial-scale=1", "light dark", "noindex", "(prefers-color-scheme: dark)", "", "off", "image/svg+xml", "stylesheet", "icon", "search", "get"]);
@@ -229,6 +234,80 @@ describe("el catálogo de textos (EX-19)", () => {
     assert.equal(describir(c.textos, { rol: "trabaja", rubro: null, rubroAmplio: null, region: null, tamano: null }), "Trabaja en un negocio");
     assert.equal(describir(c.textos, { rol: null, rubro: null, rubroAmplio: null, region: null, tamano: "2-5" }), null);
     assert.deepEqual(firmaDe(c.textos, perfil(103), sePeFue, undefined), { nombre: "Alguien que dejó la comunidad", detalle: null });
+  });
+});
+
+describe("las fechas (EX-19)", () => {
+  const reloj = (ahoraMs: number): Reloj => ({ idioma: IDIOMA, zona: ZONA, ahoraMs });
+  /** Un instante en la hora de Lima (UTC-5, sin horario de verano). */
+  const enLima = (mes: number, dia: number, hora: number, minuto = 0): number => Date.UTC(2026, mes - 1, dia, hora + 5, minuto);
+  const VERIFICADA = { hoy: "comunidad.hilo.verificada-hoy", ayer: "comunidad.hilo.verificada-ayer", otro: "comunidad.hilo.verificada-el" } as const;
+
+  it("EX-19: junto a lo publicado, «Hoy», «Ayer» o el día con su mes y su año en cuatro cifras", () => {
+    const r = reloj(enLima(11, 28, 10));
+    assert.equal(cuando(TEXTOS, r, enLima(11, 28, 7)), "Hoy");
+    assert.equal(cuando(TEXTOS, r, enLima(11, 28, 0, 1)), "Hoy");
+    assert.equal(cuando(TEXTOS, r, enLima(11, 27, 9)), "Ayer");
+    assert.equal(cuando(TEXTOS, r, enLima(11, 26, 23, 59)), "26/11/2026");
+    assert.equal(cuando(TEXTOS, r, enLima(10, 19, 10)), "19/10/2026");
+    assert.equal(cuando(TEXTOS, r, Date.UTC(2025, 11, 31, 12)), "31/12/2025");
+  });
+
+  it("EX-19: hoy y ayer se cuentan con el día del país, en su zona horaria, nunca con el de UTC", () => {
+    // Las 23:30 del 27 en Lima ya son el 28 en UTC: para Lima fue ayer.
+    assert.equal(cuando(TEXTOS, reloj(enLima(11, 28, 10)), enLima(11, 27, 23, 30)), "Ayer");
+    // Las 23:30 del 27 en Lima, mirado a las 23:50: sigue siendo hoy, aunque en UTC ya sea el 28.
+    assert.equal(cuando(TEXTOS, reloj(enLima(11, 27, 23, 50)), enLima(11, 27, 9)), "Hoy");
+    // Diez minutos después de la medianoche de Lima, lo de las 23:50 fue ayer.
+    assert.equal(cuando(TEXTOS, reloj(enLima(11, 28, 0, 10)), enLima(11, 27, 23, 50)), "Ayer");
+    assert.equal(diaEn(IDIOMA, ZONA, enLima(11, 27, 23, 30)), "2026-11-27");
+    assert.equal(diaEn(IDIOMA, "UTC", enLima(11, 27, 23, 30)), "2026-11-28");
+    // El primero del mes y del año: ayer es el último día del anterior.
+    assert.equal(cuando(TEXTOS, reloj(enLima(1, 1, 8)), Date.UTC(2025, 11, 31, 20)), "Ayer");
+  });
+
+  it("EX-19: un día AAAA-MM-DD se escribe con el formateador del idioma, sin correrse, y uno sin forma no se muestra", () => {
+    assert.equal(fecha(IDIOMA, "2026-11-25"), "25/11/2026");
+    assert.equal(fecha(IDIOMA, "2026-01-01"), "01/01/2026");
+    assert.equal(fecha(IDIOMA, "2026-12-31"), "31/12/2026");
+    for (const malo of ["25/11/2026", "2026-11-25T10:00:00Z", "2026-02-30", "2026-13-01", ""]) assert.equal(fecha(IDIOMA, malo), null, malo);
+  });
+
+  it("EX-19: una frase con fecha tiene una clave para hoy, otra para ayer y otra para los demás días, nunca un pedazo pegado", () => {
+    const r = reloj(enLima(11, 28, 0, 30));
+    assert.deepEqual(delDia(r, "2026-11-28", VERIFICADA), { clave: VERIFICADA.hoy, fecha: "28/11/2026" });
+    assert.deepEqual(delDia(r, "2026-11-27", VERIFICADA), { clave: VERIFICADA.ayer, fecha: "27/11/2026" });
+    assert.deepEqual(delDia(r, "2026-11-21", VERIFICADA), { clave: VERIFICADA.otro, fecha: "21/11/2026" });
+    assert.equal(delDia(r, "no es un día", VERIFICADA), null);
+    assert.equal(TEXTOS[VERIFICADA.hoy], "Verificada hoy");
+    assert.equal(TEXTOS[VERIFICADA.ayer], "Verificada ayer");
+  });
+
+  it("EX-19: en la lista y en el hilo, lo verificado hoy o ayer lo dice con su clave", () => {
+    const c = { ...contexto(TEXTOS), ahoraMs: enLima(11, 21, 18) };
+    const conVerificada = (verificadaEl: string): string => paginaDeInicio(c, {
+      vista: "sirvio", desde: null, siguiente: null, firmas,
+      hilos: [hilo(2, { primeraRespuesta: { ...delEquipo, procedencia: { ...delEquipo.procedencia, fuentes: [{ ...horasExtra, verificadaEl }] } } })],
+    }).seguro;
+    assert.ok(conVerificada("2026-11-21").includes("Verificada hoy"));
+    assert.ok(conVerificada("2026-11-20").includes("Verificada ayer"));
+    assert.ok(conVerificada("2026-11-19").includes("Verificada el 19/11/2026"));
+    const deLaGuia = (verificadaEl: string): string => paginaDelHilo(c, {
+      ...hiloLeido,
+      respuestas: hiloLeido.respuestas.map((r) => (r.procedencia.origen === "guia" ? { ...r, procedencia: { ...r.procedencia, verificadaEl } } : r)),
+    }, firmas).seguro;
+    assert.ok(deLaGuia("2026-11-21").includes("Verificada contra la norma hoy."));
+    assert.ok(deLaGuia("2026-11-20").includes("Verificada contra la norma ayer."));
+  });
+
+  it("EX-19: ninguna página escribe un mes con letras, un año en dos cifras ni «Hace»", () => {
+    const MES = /\b(de|del) (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i;
+    for (const { nombre, html } of reales) {
+      assert.doesNotMatch(html, MES, nombre);
+      assert.doesNotMatch(html, /\bHace (un|[0-9])/, nombre);
+      assert.doesNotMatch(html, /\b[0-9]{2}\/[0-9]{2}\/[0-9]{2}\b(?!\d)/, nombre);
+    }
+    for (const [clave, valor] of Object.entries(TEXTOS)) assert.doesNotMatch(valor, /^Hace\b/, clave);
   });
 });
 
@@ -639,7 +718,8 @@ describe("lo que se dice", () => {
     assert.ok(inicio.includes(decirClave("comunidad.firma.dejo")));
     assert.ok(inicio.includes("Dueña de una tienda de ropa o calzado en Lima, 1 persona"));
     assert.ok(inicio.includes("A 14 dueños les sirvió") && inicio.includes("A 1 dueño le sirvió"));
-    assert.ok(inicio.includes("Hace 3 horas") && inicio.includes("Hace 1 mes"));
+    // Junto a lo publicado, «Hoy», «Ayer» o el día (EX-19): hace 3 horas fue hoy, y hace 40 días, el 19/10/2026.
+    assert.ok(inicio.includes('<span class="cuando">Hoy</span>') && inicio.includes('<span class="cuando">19/10/2026</span>'));
     assert.ok(inicio.includes("Caja, cobros y reclamos, y bodega"));
     assert.ok(inicio.includes(decirClave("comunidad.hilo.respondida-por-el-equipo")));
     assert.ok(inicio.includes(decirClave("comunidad.hilo.ejemplo")));
@@ -651,7 +731,7 @@ describe("lo que se dice", () => {
     const retirada = h.indexOf(decirClave("comunidad.hilo.retirada"));
     assert.ok(elegida > 0 && retirada > elegida);
     assert.ok(h.includes(escapar("Gracias, me sirvió.")));
-    assert.ok(h.includes("Verificada contra la norma el 25 de noviembre de 2026."));
+    assert.ok(h.includes("Verificada contra la norma el 25/11/2026."));
     assert.ok(h.includes(decirClave("comunidad.firma.quien-pregunto")));
     assert.ok(h.includes("A mí también me pasa: 4, desde la guía"));
     assert.ok(h.includes(decirClave("comunidad.hilo.hay-mas")));
@@ -860,11 +940,11 @@ describe("la apariencia: «cobalto arriba, papel claro abajo»", () => {
     const deLa = (n: number): string => tarjetas.find((t) => t.includes(`href="/hilo/${id(n)}"`)) ?? "";
     const SELLO = decirClave("comunidad.hilo.sello");
     const EQUIPO = decirClave("comunidad.firma.equipo");
-    // La del equipo, de una guía verificada: sello, filete del equipo, el gato con el nombre del equipo, y el día en vez de la hora.
+    // La del equipo, de una guía verificada: sello, filete del equipo, el gato con el nombre del equipo, y el día en que se verificó en vez del de la publicación.
     assert.ok(deLa(2).includes(SELLO) && deLa(2).includes('class="hilo-respuesta del-equipo"') && deLa(2).includes(`alt="${EQUIPO}"`));
-    assert.ok(deLa(2).includes("Verificada el 21 de noviembre de 2026") && !deLa(2).includes("Hace "));
-    // Para revisar (la guía se verificó después) y lo de una persona: sin sello y con su hora.
-    for (const n of [4, 1]) assert.ok(!deLa(n).includes(SELLO) && deLa(n).includes("Hace 3 horas") && !deLa(n).includes("Verificada el"), String(n));
+    assert.ok(deLa(2).includes('<span class="cuando">Verificada el 21/11/2026</span>'));
+    // Para revisar (la guía se verificó después) y lo de una persona: sin sello y con el día en que se publicó.
+    for (const n of [4, 1]) assert.ok(!deLa(n).includes(SELLO) && deLa(n).includes('<span class="cuando">Hoy</span>') && !deLa(n).includes("Verificada el"), String(n));
     assert.ok(deLa(1).includes('class="hilo-respuesta"') && !deLa(1).includes("del-equipo") && !deLa(1).includes('class="avatar"'));
     // Sin respuesta en circulación, la tarjeta no inventa un adelanto.
     assert.ok(!deLa(3).includes("hilo-respuesta"));

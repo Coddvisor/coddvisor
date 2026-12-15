@@ -20,18 +20,38 @@ export type Consultar = <T>(sql: string) => Promise<T[]>;
  * todas las reglas.
  */
 export const ESQUEMAS_DE_PROVEEDOR: readonly string[] = [
-  // pg-boss, la cola de los trabajos de fondo (20261211100000_trabajos.sql).
-  "trabajos",
+  // pgmq, la cola de los trabajos en la base (20261226090000_pgmq.sql; plan
+  // de R9 de Talento, decisión 4). Reemplazó a trabajos, el esquema de
+  // pg-boss, que se quitó en 20261228090000_sin_pg_boss.sql (R9, T18 y T19).
+  "pgmq",
 ];
 const DE_PROVEEDOR = ESQUEMAS_DE_PROVEEDOR.map((e) => `'${e}'`).join(", ");
+
+/**
+ * Las extensiones de la base (02-base-de-datos.md, «Extensiones de la base»):
+ * viven en el esquema extensions, como en Supabase, y lo que traen no es
+ * nuestro, así que no lleva nuestras reglas. Una relación, función, tipo,
+ * operador, clase de operadores o colación nuestra en ese esquema, que no
+ * traiga una extensión de la lista, es una falta. Agregar una es cambiar esta lista y 02 en la misma
+ * solicitud, con su porqué.
+ */
+export const EXTENSIONES_DE_LA_BASE: readonly string[] = [
+  // Las exclusiones de vigencias: los tramos del plan de un negocio
+  // (20261220090000_reglas_del_aviso_y_del_reporte.sql).
+  "btree_gist",
+];
+const ESQUEMA_DE_EXTENSIONES = "extensions";
+const DE_EXTENSION = EXTENSIONES_DE_LA_BASE.map((e) => `'${e}'`).join(", ") || "''";
 
 /** Lo que hay en un esquema de proveedor, como lo lee el catálogo. */
 export interface ObjetosDeProveedor {
   /**
    * Sus relaciones de toda clase (tablas, tablas particionadas, vistas,
    * vistas materializadas, tablas foráneas, secuencias y tipos compuestos),
-   * por nombre. Sin los índices, que van con su tabla, ni las particiones de
-   * una relación del mismo esquema (pg-boss crea una por cola).
+   * por nombre. Sin los índices, que van con su tabla. Una tabla que hereda
+   * de otra del esquema cuenta como cualquiera: pgmq no crea ninguna (hasta
+   * R9, las particiones de pg-boss se saltaban, y la excepción dejaba pasar
+   * toda herencia).
    */
   readonly relaciones: readonly string[];
   /** Sus funciones y procedimientos por firma: nombre(argumentos), como pg_get_function_identity_arguments. */
@@ -44,32 +64,65 @@ export interface ObjetosDeProveedor {
  * Lo que crea, tal cual, la herramienta de cada esquema de proveedor.
  * Cualquier otra relación, otra firma de función o un disparador en ese
  * esquema es una falta: no pasa por nuestras reglas y nadie la revisa.
- * aplicaciones/servidor/pruebas/trabajos-sql.test.ts aplica el SQL de
- * construcción de la versión instalada de pg-boss en una base vacía y compara
- * lo que queda (leerEsquemaDeProveedor) con esta lista.
+ * paquetes/base/pruebas/pgmq-sql.test.ts aplica el SQL de pgmq de su
+ * versión fija y compara lo que queda (leerEsquemaDeProveedor) con esta
+ * lista.
  */
 export const OBJETOS_DE_PROVEEDOR: Readonly<Record<string, ObjetosDeProveedor>> = {
-  trabajos: {
+  // paquetes/base/pruebas/pgmq-sql.test.ts fija el SQL de pgmq 1.5.1 por su
+  // huella. q_trabajos, su secuencia y a_trabajos los crea pgmq.create
+  // ('trabajos'), en la misma migración: la cola y su archivo.
+  pgmq: {
     relaciones: [
-      "bam",
-      "instance",
-      // job_common es una partición de job: va con ella, como la de cada cola.
-      "job",
-      "job_dependency",
-      "queue",
-      "queue_stats",
-      "schedule",
-      "subscription",
-      "version",
-      "warning",
+      "a_trabajos",
+      "message_record",
+      "meta",
+      "metrics_result",
+      "q_trabajos",
+      "q_trabajos_msg_id_seq",
+      "queue_record",
     ],
     funciones: [
-      "create_queue(queue_name text, options jsonb)",
-      "delete_queue(queue_name text)",
-      "job_now()",
-      "job_table_format(command text, table_name text)",
-      "job_table_run(command text, tbl_name text, queue_name text)",
-      "job_table_run_async(command_name text, version integer, command text, tbl_name text, queue_name text)",
+      "_belongs_to_pgmq(table_name text)",
+      "_ensure_pg_partman_installed()",
+      "_extension_exists(extension_name text)",
+      "_get_partition_col(partition_interval text)",
+      "_get_pg_partman_major_version()",
+      "_get_pg_partman_schema()",
+      "archive(queue_name text, msg_id bigint)",
+      "archive(queue_name text, msg_ids bigint[])",
+      "convert_archive_partitioned(table_name text, partition_interval text, retention_interval text, leading_partition integer)",
+      "create(queue_name text)",
+      "create_non_partitioned(queue_name text)",
+      "create_partitioned(queue_name text, partition_interval text, retention_interval text)",
+      "create_unlogged(queue_name text)",
+      "delete(queue_name text, msg_id bigint)",
+      "delete(queue_name text, msg_ids bigint[])",
+      "detach_archive(queue_name text)",
+      "drop_queue(queue_name text)",
+      "drop_queue(queue_name text, partitioned boolean)",
+      "format_table_name(queue_name text, prefix text)",
+      "list_queues()",
+      "metrics(queue_name text)",
+      "metrics_all()",
+      "pop(queue_name text)",
+      "purge_queue(queue_name text)",
+      "read(queue_name text, vt integer, qty integer, conditional jsonb)",
+      "read_with_poll(queue_name text, vt integer, qty integer, max_poll_seconds integer, poll_interval_ms integer, conditional jsonb)",
+      "send(queue_name text, msg jsonb)",
+      "send(queue_name text, msg jsonb, delay integer)",
+      "send(queue_name text, msg jsonb, delay timestamp with time zone)",
+      "send(queue_name text, msg jsonb, headers jsonb)",
+      "send(queue_name text, msg jsonb, headers jsonb, delay integer)",
+      "send(queue_name text, msg jsonb, headers jsonb, delay timestamp with time zone)",
+      "send_batch(queue_name text, msgs jsonb[])",
+      "send_batch(queue_name text, msgs jsonb[], delay integer)",
+      "send_batch(queue_name text, msgs jsonb[], delay timestamp with time zone)",
+      "send_batch(queue_name text, msgs jsonb[], headers jsonb[])",
+      "send_batch(queue_name text, msgs jsonb[], headers jsonb[], delay integer)",
+      "send_batch(queue_name text, msgs jsonb[], headers jsonb[], delay timestamp with time zone)",
+      "set_vt(queue_name text, msg_id bigint, vt integer)",
+      "validate_queue_name(queue_name text)",
     ],
     disparadores: [],
   },
@@ -86,9 +139,7 @@ export async function leerEsquemaDeProveedor(
   return {
     relaciones: await nombres(
       `select c.relname as nombre from pg_class c join pg_namespace n on n.oid = c.relnamespace
-         where n.nspname = '${esquema}' and c.relkind not in ('i', 'I')
-           and not exists (select 1 from pg_inherits h join pg_class p on p.oid = h.inhparent
-                           where h.inhrelid = c.oid and p.relnamespace = c.relnamespace)`,
+         where n.nspname = '${esquema}' and c.relkind not in ('i', 'I')`,
     ),
     funciones: await nombres(
       `select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as nombre
@@ -116,14 +167,35 @@ export const APERTURAS_SIN_NEGOCIO: Readonly<Record<string, string>> = {
     "olvidar a una persona vacía lo suyo en todos los negocios a los que postuló",
   "empleo.trabajo_anonimizar_vencidos":
     "el trabajo de cada noche vacía las postulaciones vencidas de todos los negocios",
+  "empleo.cifras_de_talento":
+    "las cifras del equipo de Coddvisor cuentan las postulaciones de todos los negocios (RF-TAL-24, R13); solo devuelve sumas, nunca una fila, un nombre ni un id",
+};
+
+/**
+ * BD-03: una tabla de control no apunta a una común, a un catálogo, a una tabla
+ * de custodia ni a una de persona. Una clave foránea traba la fila apuntada y
+ * le deja una marca (su xmax) que la aplicación puede leer; lo que la tabla de
+ * control necesita de allí lo comprueba la puerta que escribe. Cada excepción
+ * dice por qué no delata nada. Una más se agrega aquí con su porqué, en la
+ * misma solicitud; una clave que ya no existe se quita.
+ */
+export const CONTROL_QUE_APUNTA_FUERA: Readonly<Record<string, string>> = {
+  "control.aviso_publicado_de.aviso_publicado_de_aviso_fkey":
+    "la escribe el mismo negocio al publicar, que ya traba su propio aviso",
+  "control.cancelacion_del_negocio.cancelacion_del_negocio_entrevista_fkey":
+    "la misma transacción que cancela ya traba la entrevista",
+  "control.postulacion_vista.postulacion_vista_postulacion_fkey":
+    "la primera vista ya se muestra como vista_primera_en: la marca no dice nada nuevo",
 };
 
 // Los esquemas del propio PostgreSQL y los de proveedor. Los de Supabase
 // (auth, storage y los demás) se suman aquí cuando las pruebas corran contra
 // su imagen.
 const PROPIO = (n: string) =>
-  `${n}.nspname not in ('pg_catalog', 'information_schema', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
+  `${n}.nspname not in ('pg_catalog', 'information_schema', '${ESQUEMA_DE_EXTENSIONES}', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
 const NOMBRE = `n.nspname || '.' || c.relname`;
+/** El search_path de toda función nuestra, como lo guarda pg_proc.proconfig (BD-14). */
+const SEARCH_PATH = "'search_path=pg_catalog, pg_temp'";
 
 // Lo que cada clase da a cada rol (02, «Las siete clases»). Lo mismo que hace
 // preparar_tabla, escrito aparte para no confiar en ella.
@@ -149,27 +221,37 @@ const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identi
 const TABLAS_DE_CONTROL: readonly string[] = [
   "control.alta_de_negocio",
   "control.alta_permitida",
+  "control.anotacion_del_equipo",
   "control.aviso_publicado_de",
   "control.cancelacion_del_negocio",
   "control.cuenta",
+  "control.direccion_verificada",
+  "control.entrada_por_dia",
   "control.equipo_coddvisor",
   "control.intento_de_revisar_ruc",
   "control.lectura_del_equipo",
   "control.llave_del_portero",
   "control.membresia_de_cuenta",
   "control.olvido",
+  "control.operacion_del_equipo",
+  "control.parte_del_rol_del_equipo",
+  "control.pedido_de_acceso",
   "control.postulacion_vista",
   "control.proveedor_cuenta",
   "control.reporte_contado_de_cuenta",
   "control.reporte_de_aviso",
   "control.reportes_del_dia",
   "control.revision_del_equipo",
+  "control.rol_del_equipo",
   "control.secreto_del_portero",
   "control.segundo_paso",
   "control.segundo_paso_dado",
   "control.sesion",
+  "control.sistema_del_equipo",
+  "control.sistema_del_negocio",
   "control.verificacion",
   "control.verificacion_negocio",
+  "control.visita_por_hora",
   // El registro de tablas del núcleo: tampoco es de un negocio.
   "nucleo.tabla_registrada",
 ];
@@ -356,6 +438,44 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     faltas.push(`${f.donde}: una clave hacia ${f.hacia} no empieza por tenant_id`);
   }
 
+  // BD-03: una tabla de control no apunta a lo que lee la aplicación, salvo la lista cerrada.
+  const SE_LEE = {
+    comun: "una tabla común",
+    catalogo: "un catálogo",
+    custodia: "una tabla de custodia",
+    persona: "una tabla de persona",
+  } as const;
+  const clavesDeControl = await consultar<{
+    clave: string;
+    donde: string;
+    hacia: string;
+    clase: string;
+  }>(
+    `select n.nspname || '.' || c.relname || '.' || k.conname as clave, ${NOMBRE} as donde,
+            fn.nspname || '.' || fc.relname as hacia, ft.clase
+     from pg_constraint k
+     join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+     join pg_class fc on fc.oid = k.confrelid join pg_namespace fn on fn.oid = fc.relnamespace
+     join nucleo.tabla_registrada t on t.esquema = n.nspname and t.tabla = c.relname
+     join nucleo.tabla_registrada ft on ft.esquema = fn.nspname and ft.tabla = fc.relname
+     where k.contype = 'f' and t.clase = 'control' and ft.clase in ('comun', 'catalogo', 'custodia', 'persona')`,
+  );
+  for (const f of clavesDeControl) {
+    if (f.clave in CONTROL_QUE_APUNTA_FUERA) continue;
+    faltas.push(
+      `${f.donde}: es de control y apunta a ${f.hacia}, ${SE_LEE[f.clase as keyof typeof SE_LEE]}; lo que necesita de allí lo comprueba su puerta (BD-03)`,
+    );
+  }
+  const vivas = new Set(clavesDeControl.map((f) => f.clave));
+  for (const clave of Object.keys(CONTROL_QUE_APUNTA_FUERA)) {
+    if (!vivas.has(clave)) {
+      const [esquema = "", tabla = "", nombre = ""] = clave.split(".");
+      faltas.push(
+        `${esquema}.${tabla}.${nombre}: está en CONTROL_QUE_APUNTA_FUERA del verificador y la clave ya no existe; se quita de la lista`,
+      );
+    }
+  }
+
   // BD-04: una vista no salta la seguridad por fila.
   await regla(
     `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -433,17 +553,49 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     "es [personal] y guarda estadísticas; lleva set statistics 0",
   );
 
-  // BD-05 y BD-14: toda función fija su search_path, una security definer lo deja vacío,
-  // y nadie la ejecuta sin permiso con nombre.
+  // BD-05 y BD-14: toda función, sea puerta o no, fija search_path = pg_catalog,
+  // pg_temp, y nadie la ejecuta sin permiso con nombre. Con el search_path vacío,
+  // PostgreSQL buscaba los tipos primero en pg_temp: un tipo de la aplicación
+  // reemplazaba al de una función que corría dentro de una puerta, con el
+  // contexto que ella firmó (pruebas/tipos-temporales.test.ts). Se compara el
+  // valor exacto: 'pg_catalog, pg_temp' entre comillas es un solo esquema con
+  // ese nombre, que no existe, y pg_temp volvería a ir primero.
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where ${PROPIO("n")} and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) x where x like 'search\\_path=%')`,
-    "no fija su search_path",
+     where ${PROPIO("n")} and not (${SEARCH_PATH} = any (coalesce(p.proconfig, '{}')))`,
+    "no fija search_path = pg_catalog, pg_temp",
   );
+  // BD-14: el search_path lo fija la declaración de la función, no su cuerpo:
+  // un set_config('search_path', …) o un SET dentro de una puerta volvería a
+  // buscar en pg_temp, y ni preparar_puerta ni la regla de arriba lo ven. Se
+  // lee el cuerpo, también el de begin atomic; no ve un nombre armado en SQL
+  // dinámico.
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where ${PROPIO("n")} and p.prosecdef and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))`,
-    "es security definer y su search_path no está vacío",
+     where ${PROPIO("n")}
+       and (coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), ''))
+           ~* '(set_config\\s*\\(\\s*''search_path''|\\mset\\s+(local\\s+|session\\s+)?search_path\\M)'
+     order by 1`,
+    "cambia el search_path en su cuerpo; lo fija solo su declaración",
+  );
+  // BD-05: la aplicación no crea nada en pg_temp. La migración
+  // 20261223090000_nada_antes_que_pg_catalog.sql le quita TEMPORARY a PUBLIC.
+  // Cuenta todo rol que actúa como uno de Coddvisor (él mismo o quien lo
+  // hereda, como el rol con que entra el servicio, que no se llama así) y todo
+  // rol que alguno de ellos puede tomar con SET ROLE. Solo el dueño de la base,
+  // que migra, y un superusuario lo conservan.
+  await regla(
+    `with dueno as (select d.datdba as oid from pg_database d where d.datname = current_database())
+     select t.rolname as donde from pg_roles t
+     where not t.rolsuper and t.oid <> (select oid from dueno)
+       and has_database_privilege(t.oid, current_database(), 'TEMPORARY')
+       and exists (select 1 from pg_roles a
+                   where not a.rolsuper and a.oid <> (select oid from dueno)
+                     and (a.oid = t.oid or pg_has_role(a.oid, t.oid, 'SET'))
+                     and exists (select 1 from pg_roles c
+                                 where c.rolname like 'coddvisor\\_%' and pg_has_role(a.oid, c.oid, 'MEMBER')))
+     order by 1`,
+    "puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
   );
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -682,13 +834,13 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      order by 1`,
     "el rol de los trabajos no se junta con otro rol de la aplicación",
   );
-  // Aun así, una función security definer fija su search_path (BD-05, BD-14)
+  // Aun así, una función security definer fija search_path = pg_catalog, pg_temp (BD-05, BD-14)
   // y ninguna columna dice guardar datos de una persona.
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in (${DE_PROVEEDOR}) and p.prosecdef
-       and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))`,
-    "es de un esquema de proveedor, es security definer y su search_path no está vacío",
+       and not (${SEARCH_PATH} = any (coalesce(p.proconfig, '{}')))`,
+    "es de un esquema de proveedor, es security definer y no fija search_path = pg_catalog, pg_temp",
   );
   await regla(
     `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a
@@ -696,6 +848,51 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      where a.attnum > 0 and not a.attisdropped and n.nspname in (${DE_PROVEEDOR})
        and col_description(c.oid, a.attnum) ~ '^\\[(personal|sensible)\\]'`,
     "es de un esquema de proveedor y dice guardar datos de una persona; ahí un trabajo lleva solo ids",
+  );
+
+  // El esquema extensions: nada nuestro que no traiga una extensión de la
+  // lista, y ningún rol de la aplicación ni PUBLIC crea ahí. «Nuestro» es lo
+  // que no es de un superusuario: en Supabase el esquema y sus funciones
+  // propias (grant_pg_cron_access y las demás) son de supabase_admin, y
+  // también trae uuid-ossp y pgcrypto; nada de eso es nuestro. Quien migra
+  // (postgres en Supabase) no es superusuario, así que lo que cree aquí cuenta.
+  const deLaLista = (catalogo: string, oid: string) =>
+    `exists (select 1 from pg_depend d join pg_extension e on e.oid = d.refobjid
+               where d.classid = '${catalogo}'::regclass and d.objid = ${oid} and d.deptype = 'e'
+                 and e.extname in (${DE_EXTENSION}))`;
+  const nuestro = (dueño: string) =>
+    `not exists (select 1 from pg_roles r where r.oid = ${dueño} and r.rolsuper)`;
+  const enExtensions = (
+    catalogo: string,
+    alias: string,
+    esquema: string,
+    nombre: string,
+    dueño: string,
+  ) =>
+    `select n.nspname || '.' || ${alias}.${nombre} as donde from ${catalogo} ${alias}
+       join pg_namespace n on n.oid = ${alias}.${esquema}
+      where n.nspname = '${ESQUEMA_DE_EXTENSIONES}' and ${nuestro(`${alias}.${dueño}`)}
+        and not ${deLaLista(catalogo, `${alias}.oid`)}`;
+  await regla(
+    `${enExtensions("pg_class", "c", "relnamespace", "relname", "relowner")} and c.relkind not in ('i', 'I', 't')
+     union all ${enExtensions("pg_proc", "p", "pronamespace", "proname", "proowner")}
+     union all ${enExtensions("pg_type", "t", "typnamespace", "typname", "typowner")}
+       and t.typrelid = 0 and not (t.typcategory = 'A' and t.typelem <> 0)
+     union all ${enExtensions("pg_operator", "o", "oprnamespace", "oprname", "oprowner")}
+     union all ${enExtensions("pg_opclass", "oc", "opcnamespace", "opcname", "opcowner")}
+     union all ${enExtensions("pg_opfamily", "of", "opfnamespace", "opfname", "opfowner")}
+     union all ${enExtensions("pg_collation", "co", "collnamespace", "collname", "collowner")}
+     order by 1`,
+    "vive en extensions y no la trae una extensión de la lista",
+  );
+  await regla(
+    `select 'esquema ' || n.nspname as donde from pg_namespace n
+       where n.nspname = '${ESQUEMA_DE_EXTENSIONES}'
+         and exists (select 1 from aclexplode(n.nspacl) x
+                       where x.privilege_type = 'CREATE'
+                         and (x.grantee = 0 or exists (select 1 from pg_roles r
+                               where r.oid = x.grantee and r.rolname like 'coddvisor\\_%')))`,
+    "deja crear a la aplicación, a un rol de puertas o a PUBLIC",
   );
 
   return faltas;

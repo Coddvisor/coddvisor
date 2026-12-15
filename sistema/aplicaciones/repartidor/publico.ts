@@ -9,13 +9,14 @@
 import { pedirLaCopia, repartir, type ContextoDelWorker, type EntornoDelRepartidor, type Guardado, type OpcionesDelRepartidor } from "./repartidor.ts";
 
 export {
-  claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esCookieAjena, esDeEntrar, esNombreDeDireccion, leerEntorno, parametrosDe, pedirLaCopia, repartir, type ArchivosFijos,
-  type Configuracion, type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Guardado, type LecturaDelEntorno, type OpcionesDelRepartidor,
+  claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esCookieAjena, esNombreDeDireccion, leerEntorno, parametrosDe, pedirLaCopia, repartir, type ArchivosFijos,
+  type Configuracion, type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Gestion, type Guardado, type LecturaDelEntorno, type OpcionesDelRepartidor,
 } from "./repartidor.ts";
 export {
-  ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, RELOJ_DE_LA_COPIA, CAMINOS_DE_ENTRAR, ENCABEZADOS, ERRORES, ESTADO_HACIA_LA_PORTADA, FRENOS,
-  LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETROS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD,
-  PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS, ENTRADA_DE_LA_WEB, ERRORES,
+  ERRORES_DE_LA_WEB, ESTADO_HACIA_LA_PORTADA, FRENOS, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PAGINAS_RETIRADAS, PARAMETROS_DE_LA_COMUNIDAD, PORTADA_DEL_PANEL,
+  PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO,
+  SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
 /**
