@@ -15,6 +15,7 @@
     "@coddvisor/cliente-web": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/nucleo": "workspace:*",
     "@coddvisor/textos": "workspace:*",
     "@coddvisor/ui-web": "workspace:*",
     "@tanstack/react-router": "catalog:",

@@ -18,7 +18,7 @@ describe("el catálogo de textos", () => {
       // del consentimiento que siembra la base (20261209100000_empleo_postulaciones.sql).
       assert.match(
         clave,
-        /^(configuracion|identidad|talento|tesoreria)\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/,
+        /^(configuracion|identidad|talento|tesoreria|formato|movil)\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/,
         clave,
       );
     }

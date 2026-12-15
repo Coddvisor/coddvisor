@@ -1,0 +1,9 @@
+{
+  "comentario": "Chile como dato de PRUEBAS, nunca del producto («La app arranca», decisión 2): su peso no lleva decimales, escribe los miles con punto, los decimales con coma y el negativo con el signo después del símbolo, como lo escribe Intl en es-CL. Sirve para probar que el formateador no tiene nada fijo en el Perú. No lo junta ninguna herramienta y no está en paquetes/paises/.",
+  "separadorDeMiles": ".",
+  "separadorDecimal": ",",
+  "importe": { "positivo": "{simbolo}{numero}", "negativo": "{simbolo}-{numero}" },
+  "simbolos": { "CLP": "$", "USD": "US$" },
+  "fecha": { "orden": ["dia", "mes", "anio"], "separador": "-" },
+  "redondeo": "mitad-lejos-del-cero"
+}
