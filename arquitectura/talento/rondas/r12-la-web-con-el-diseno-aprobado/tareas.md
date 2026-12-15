@@ -154,11 +154,11 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   su lado, su pestaña y su ancho. Una prueba recorre todas las rutas y frena
   la que no los declara. Necesita: T28. Cumple: EX-26. Hecho cuando: los
   casos de T22 de una sola pestaña pasan sin la marca. (hecha por FE, 2026-12-14)
-- [ ] T30 La cuenta con los dos lados ve el menú del lado donde está, y el
+- [x] T30 La cuenta con los dos lados ve el menú del lado donde está, y el
   menú de la cuenta lleva al otro con «Ir a mi negocio» o «Buscar trabajo».
   Si `/api/cuenta` no responde, se ve el menú de la visita. Necesita: T29.
   Cumple: EX-26. Hecho cuando: los casos de T22 de la cuenta con dos lados
-  pasan sin la marca.
+  pasan sin la marca. (hecha por FE, 2026-12-14)
 - [ ] T31 `MensajePasajero`, con su proveedor en el marco: se anuncia como
   estado, no se va mientras tiene el foco, y «Deshacer» es optativo. Cumple:
   EX-08, EX-11. Hecho cuando: su prueba pasa con y sin «Deshacer».

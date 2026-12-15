@@ -12,7 +12,7 @@
 // pestañas llegan con el menú de cada ruta (T29).
 //
 // Nacieron como falla esperada (`test.fail`, T22): el marco de hoy no tenía menú. T29 les quitó la marca a
-// las de una sola pestaña, y T30 se la quita a la de la cuenta con los dos lados. Las pestañas son los
+// las de una sola pestaña, y T30 a la de la cuenta con los dos lados. Las pestañas son los
 // enlaces del menú y el botón de la cuenta del celular; lo que abre el menú de la cuenta se mira aparte.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
@@ -240,35 +240,53 @@ test("EX-26: quien es del equipo de Coddvisor ve el menú del equipo", async ({ 
   );
 });
 
-test.fail(
-  "EX-26: una cuenta con los dos lados ve el menú del lado donde está, y la cuenta lleva al otro",
-  async ({ page }) => {
-    test.setTimeout(120_000);
-    // La dueña también busca trabajo.
-    await abrirSuNegocio(page, perfilDe(PERSONAS.duenaDosLados), "Panadería del Marco S.A.C.");
-    const quien = "la dueña que busca trabajo";
-    await revisarElMenu(
-      page,
-      { ruta: "/mis-postulaciones", lado: "persona", marcada: "/mis-postulaciones" },
-      quien,
-    );
-    await revisarElMenu(page, { ruta: "/avisos", lado: "negocio", marcada: "/avisos" }, quien);
+test("EX-26: una cuenta con los dos lados ve el menú del lado donde está, y la cuenta lleva al otro", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  // La dueña también busca trabajo.
+  await abrirSuNegocio(page, perfilDe(PERSONAS.duenaDosLados), "Panadería del Marco S.A.C.");
+  const quien = "la dueña que busca trabajo";
+  await revisarElMenu(
+    page,
+    { ruta: "/mis-postulaciones", lado: "persona", marcada: "/mis-postulaciones" },
+    quien,
+  );
+  await revisarElMenu(page, { ruta: "/avisos", lado: "negocio", marcada: "/avisos" }, quien);
 
-    for (const ancho of ANCHOS) {
-      await page.setViewportSize(ancho);
-      await page.goto("/mis-postulaciones");
-      expect(await abrirElMenuDeLaCuenta(page), `al negocio, a ${ancho.width}`).toContain(
-        "/avisos",
-      );
-      await page.goto("/avisos");
-      const alOtroLado = await abrirElMenuDeLaCuenta(page);
-      expect(
-        alOtroLado.some((r) => r === "/" || r === "/mis-postulaciones"),
-        `a buscar trabajo, a ${ancho.width}: ${alOtroLado.join(", ")}`,
-      ).toBe(true);
-    }
-  },
-);
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/mis-postulaciones");
+    expect(await abrirElMenuDeLaCuenta(page), `al negocio, a ${ancho.width}`).toContain("/avisos");
+    await page.goto("/avisos");
+    const alOtroLado = await abrirElMenuDeLaCuenta(page);
+    expect(
+      alOtroLado.some((r) => r === "/" || r === "/mis-postulaciones"),
+      `a buscar trabajo, a ${ancho.width}: ${alOtroLado.join(", ")}`,
+    ).toBe(true);
+  }
+});
+
+test("EX-26: si la cuenta no responde, se ve el menú de la visita, con «Entrar»", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.personaSinCuenta));
+  await page.route("**/api/cuenta", (ruta) => ruta.fulfill({ status: 500, body: "" }));
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const donde = `sin cuenta, a ${ancho.width}`;
+    const lleva = await destinos(await elMenu(page, donde));
+    expect(lleva, `${donde}: el menú de la visita`).toContain("/");
+    expect(lleva, `${donde}: sin Mis postulaciones`).not.toContain("/mis-postulaciones");
+    expect(await botonDeLaCuenta(page).count(), `${donde}: sin menú de la cuenta`).toBe(0);
+    // La acción de la cabecera es «Entrar», secundaria (EX-10).
+    const entrar = page.getByRole("banner").locator('a[href="/entrar"]');
+    await expect(entrar, `${donde}: «Entrar»`).toHaveText(texto("talento.menu.entrar"));
+    await expect(entrar, `${donde}: «Entrar»`).toHaveClass(/\bbg-secondary\b/);
+  }
+});
 
 test("EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({
   page,

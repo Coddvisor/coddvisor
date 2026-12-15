@@ -101,6 +101,24 @@ const ACCIONES = {
   entrar: { href: "/entrar", texto: "talento.menu.entrar" },
 } as const satisfies Readonly<Record<string, AccionDelMenu>>;
 
+/** Una vuelta al otro lado, en el menú de la cuenta: «Ir a mi negocio» o «Buscar trabajo». */
+export interface OtroLado {
+  readonly href: string;
+  /** La clave de su texto. */
+  readonly texto: string;
+}
+
+const BUSCAR_TRABAJO: OtroLado = { href: "/", texto: "talento.menu.buscar_trabajo" };
+const IR_A_MI_NEGOCIO: OtroLado = { href: "/avisos", texto: "talento.menu.ir_a_mi_negocio" };
+
+/** A dónde más lleva el menú de la cuenta, según el lado donde está. */
+function otrosLadosDe(lado: LadoConMenu, quien: Quien): readonly OtroLado[] {
+  if (!quien.entro) return [];
+  if (lado === "negocio") return [BUSCAR_TRABAJO];
+  const alNegocio = quien.tieneNegocio ? [IR_A_MI_NEGOCIO] : [];
+  return lado === "equipo" ? [BUSCAR_TRABAJO, ...alNegocio] : alNegocio;
+}
+
 export interface PestanaDelMenu extends Pestana {
   readonly clave: ClaveDePestana;
   readonly marcada: boolean;
@@ -111,6 +129,8 @@ export interface MenuDeLaPagina {
   readonly lado: LadoConMenu;
   readonly pestanas: readonly PestanaDelMenu[];
   readonly accion: AccionDelMenu | null;
+  /** Lo que el menú de la cuenta ofrece para pasar al otro lado. */
+  readonly otrosLados: readonly OtroLado[];
 }
 
 /** El lado cuyo menú ve esta persona en una página de este lado. */
@@ -126,6 +146,11 @@ function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
   return quien.entro ? ["avisos", "mis_postulaciones"] : ["avisos"];
 }
 
+function accionDe(lado: LadoConMenu, quien: Quien): AccionDelMenu | null {
+  if (lado === "persona") return quien.entro ? null : ACCIONES.entrar;
+  return lado === "negocio" && quien.publica ? ACCIONES.publicar : null;
+}
+
 /** El menú de una página, con su pestaña marcada: una sola, o ninguna si la página no tiene fila. */
 export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien): MenuDeLaPagina {
   const lado = ladoDelMenu(datos.lado, quien);
@@ -136,13 +161,7 @@ export function menuDeLaRuta(datos: DatosDeLaRuta, quien: Quien): MenuDeLaPagina
       clave,
       marcada: clave === datos.pestana,
     })),
-    accion:
-      lado === "persona"
-        ? quien.entro
-          ? null
-          : ACCIONES.entrar
-        : lado === "negocio" && quien.publica
-          ? ACCIONES.publicar
-          : null,
+    accion: accionDe(lado, quien),
+    otrosLados: otrosLadosDe(lado, quien),
   };
 }

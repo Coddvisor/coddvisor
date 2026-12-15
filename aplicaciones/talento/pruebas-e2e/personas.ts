@@ -62,6 +62,10 @@ export const PERSONAS = {
   // R12: el marco, con cada lado: quien busca trabajo, la dueña (que también puede buscar trabajo), la
   // encargada de un local y quien es del equipo de Coddvisor (marco.e2e.ts).
   personaMarco: { correo: "persona-del-marco@example.com", nombre: "Persona del Marco" },
+  personaSinCuenta: {
+    correo: "persona-sin-cuenta-del-marco@example.com",
+    nombre: "Persona del Marco",
+  },
   personaTeclado: { correo: "persona-del-teclado@example.com", nombre: "Persona del Marco" },
   duenaMarco: { correo: "duena-del-marco@example.com", nombre: "Dueña del Marco" },
   duenaQueInvita: { correo: "duena-que-invita-en-el-marco@example.com", nombre: "Dueña del Marco" },

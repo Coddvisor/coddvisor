@@ -164,4 +164,32 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
     // Su equipo no se ve sin el papel: la ruta no marca nada.
     expect(marcadas(menuDeLaRuta(ruta("negocio", "su_equipo"), encargada))).toEqual([]);
   });
+
+  it("EX-26: el menú de la cuenta lleva al otro lado: «Ir a mi negocio» o «Buscar trabajo»", () => {
+    const otros = (lado: Lado, quien: Quien) =>
+      menuDeLaRuta(ruta(lado), quien).otrosLados.map((o) => [o.texto, o.href]);
+    // Quien tiene negocio, en las páginas de quien busca trabajo y en las que no son de nadie, va al negocio.
+    for (const lado of ["persona", "ninguno"] as const)
+      expect(otros(lado, duena)).toEqual([["talento.menu.ir_a_mi_negocio", "/avisos"]]);
+    // En las del negocio, va a buscar trabajo.
+    expect(otros("negocio", duena)).toEqual([["talento.menu.buscar_trabajo", "/"]]);
+    expect(otros("negocio", encargada)).toEqual([["talento.menu.buscar_trabajo", "/"]]);
+    // Sin negocio, o sin haber entrado, no hay otro lado.
+    expect(otros("persona", persona)).toEqual([]);
+    expect(otros("negocio", persona)).toEqual([]);
+    expect(otros("persona", VISITA)).toEqual([]);
+    // El equipo de Coddvisor también puede ir a buscar trabajo, y a su negocio si lo tiene.
+    expect(otros("equipo", persona)).toEqual([["talento.menu.buscar_trabajo", "/"]]);
+    expect(otros("equipo", duena)).toEqual([
+      ["talento.menu.buscar_trabajo", "/"],
+      ["talento.menu.ir_a_mi_negocio", "/avisos"],
+    ]);
+  });
+
+  it("EX-26: si la cuenta no responde, el menú es el de la visita, con «Entrar» y sin otro lado", () => {
+    const m = menuDeLaRuta(ruta("negocio", "mis_avisos"), VISITA);
+    expect(m.lado).toBe("persona");
+    expect(m.accion).toEqual({ href: "/entrar", texto: "talento.menu.entrar" });
+    expect(m.otrosLados).toEqual([]);
+  });
 });

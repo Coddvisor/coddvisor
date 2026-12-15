@@ -17,6 +17,7 @@ import {
   IconoMaletin,
   IconoMas,
   IconoSalir,
+  IconoTienda,
   IconoUsuario,
   IconoUsuarios,
   Marco,
@@ -145,6 +146,15 @@ function Disposicion() {
                     icono: <IconoUsuario />,
                   },
                 ],
+                ...(menu.otrosLados.length > 0
+                  ? [
+                      menu.otrosLados.map((o) => ({
+                        texto: texto(o.texto),
+                        href: o.href,
+                        icono: o.href === "/avisos" ? <IconoTienda /> : <IconoBuscar />,
+                      })),
+                    ]
+                  : []),
                 [
                   {
                     texto: texto("talento.menu.salir"),
