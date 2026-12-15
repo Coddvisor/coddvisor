@@ -6,7 +6,7 @@
 // también se abre la ficha. Lo apagado y lo marcado se dicen con atributos que
 // la receta pinta; la pantalla nunca escribe un color.
 import { tabla } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Boton } from "./Boton.tsx";
 
 export interface ColumnaDeTabla<F> {
@@ -38,8 +38,13 @@ export interface PropsDeTabla<F> {
   readonly filas: readonly F[];
   /** Lo que distingue a la fila: no se repite. */
   readonly idDeFila: (fila: F) => string;
-  /** Una fila apagada conserva su lugar (un pago anulado). */
+  /** Una fila apagada conserva su lugar (un pago anulado): su importe va tachado. */
   readonly apagada?: (fila: F) => boolean;
+  /**
+   * Lo que oye quien usa un lector de pantalla junto al importe de una fila
+   * apagada («anulada»): el tachado no se anuncia (EX-29).
+   */
+  readonly textoApagada?: string;
   /** La fila que se marca un momento: el pago recién guardado. */
   readonly marcada?: string | null;
   /** Tocar la fila abre su ficha. Con teclado, el botón de la primera columna. */
@@ -53,16 +58,26 @@ export function Tabla<F>({
   filas,
   idDeFila,
   apagada,
+  textoApagada,
   marcada,
   alAbrir,
   paginas,
 }: PropsDeTabla<F>) {
   const s = tabla();
   const [primera, ...otras] = columnas;
+  // Al cambiar de página, la vista sube a la tabla y el foco va a ella (EX-29).
+  const raiz = useRef<HTMLDivElement>(null);
   if (primera === undefined) return null;
+  const alPagina = (cambiar: () => void) => () => {
+    cambiar();
+    raiz.current?.focus();
+    raiz.current?.scrollIntoView?.({ block: "start" });
+  };
+  // El importe principal es la columna fija del final.
+  const delImporte = columnas.find((c) => c.fija === true)?.id;
   const fijaDe = (c: ColumnaDeTabla<F>) => (c.fija === true ? "fin" : undefined);
   return (
-    <div className={s.raiz()}>
+    <div ref={raiz} tabIndex={-1} className={s.raiz()}>
       {/* Corre de lado cuando no cabe: con el teclado se enfoca para poder correrla (WCAG 2.1.1). */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: una región que se desplaza tiene que poder enfocarse. */}
       <div className={s.desplazable()} tabIndex={0}>
@@ -108,6 +123,9 @@ export function Tabla<F>({
                       className={s.celda()}
                     >
                       {c.celda(f)}
+                      {c.id === delImporte && textoApagada && apagada?.(f) === true ? (
+                        <span className="sr-only">{textoApagada}</span>
+                      ) : null}
                     </td>
                   ))}
                 </tr>
@@ -118,15 +136,21 @@ export function Tabla<F>({
       </div>
       {paginas ? (
         <div className={s.pie()}>
-          <span className={s.texto()}>{paginas.texto}</span>
+          <span aria-live="polite" className={s.texto()}>
+            {paginas.texto}
+          </span>
           <div className={s.paginas()}>
-            <Boton intent="secundario" disabled={!paginas.hayAnterior} onClick={paginas.alAnterior}>
+            <Boton
+              intent="secundario"
+              disabled={!paginas.hayAnterior}
+              onClick={alPagina(paginas.alAnterior)}
+            >
               {paginas.anterior}
             </Boton>
             <Boton
               intent="secundario"
               disabled={!paginas.haySiguiente}
-              onClick={paginas.alSiguiente}
+              onClick={alPagina(paginas.alSiguiente)}
             >
               {paginas.siguiente}
             </Boton>

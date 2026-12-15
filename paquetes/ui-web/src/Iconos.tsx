@@ -328,3 +328,13 @@ export function IconoCerrar({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Un pago anulado: ya no cuenta, pero queda a la vista. Lucide: ban. */
+export function IconoAnulado({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="anulado" clase={clase}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M4.929 4.929 19.07 19.071" />
+    </Icono>
+  );
+}

@@ -2,7 +2,7 @@
 // que es, su valor y una nota; sin valor muestra una raya, nunca un cero (EX-19).
 // El mosaico es el cuadro con el ícono del tipo de un registro: decorativo, el
 // nombre lo dice el texto de al lado.
-import { cifra, mosaico, type PropsDeMosaico } from "@coddvisor/ui-recetas";
+import { cifra, mosaico, type PropsDeCifra, type PropsDeMosaico } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";
 
 export function Cifra({
@@ -10,7 +10,8 @@ export function Cifra({
   valor,
   nota,
   sinValor,
-}: {
+  forma,
+}: PropsDeCifra & {
   readonly etiqueta: ReactNode;
   /** El valor ya escrito («S/ 650.00»), o null si todavía no hay de dónde sacarlo. */
   readonly valor: ReactNode | null;
@@ -18,7 +19,7 @@ export function Cifra({
   /** Lo que oye quien usa un lector de pantalla cuando no hay valor: la raya sola no dice nada. */
   readonly sinValor?: string;
 }) {
-  const s = cifra();
+  const s = cifra({ forma });
   return (
     <div className={s.raiz()}>
       <dt className={s.termino()}>{etiqueta}</dt>

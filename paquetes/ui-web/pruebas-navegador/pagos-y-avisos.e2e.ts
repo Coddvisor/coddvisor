@@ -174,3 +174,67 @@ test("EX-18: axe no encuentra faltas, en claro y en oscuro, a 375 y a 1280 píxe
     }
   }
 });
+
+test("EX-17: la pantalla vacía tiene aire arriba y abajo, y su título no toca el borde", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await abrir(page, TITULO, "PantallaVaciaSinPagos");
+    const tarjeta = page.locator("#storybook-root section");
+    const [alto, titulo, boton] = await Promise.all([
+      tarjeta.boundingBox(),
+      page.getByRole("heading", { name: "Aún no hay pagos registrados" }).boundingBox(),
+      page.getByRole("button", { name: "Registrar compra" }).boundingBox(),
+    ]);
+    expect((titulo?.y ?? 0) - (alto?.y ?? 0), `arriba a ${ancho.width}`).toBeGreaterThanOrEqual(24);
+    expect(
+      (alto?.y ?? 0) + (alto?.height ?? 0) - ((boton?.y ?? 0) + (boton?.height ?? 0)),
+      `abajo a ${ancho.width}`,
+    ).toBeGreaterThanOrEqual(24);
+  }
+});
+
+test("EX-21: dentro de la tarjeta del consejero, las cifras son líneas, no cajas dentro de la caja", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "TarjetaDelConsejero");
+  const cajas = await page
+    .getByRole("status")
+    .locator("dl > div")
+    .evaluateAll((es) =>
+      es.map((e) => {
+        const c = getComputedStyle(e);
+        return `${c.borderTopWidth}|${c.backgroundColor}`;
+      }),
+    );
+  expect(cajas).toHaveLength(3);
+  for (const c of cajas) expect(c.startsWith("0px|"), c).toBe(true);
+});
+
+test("EX-18: con dos pagos pendientes, cada botón dice de cuál es", async ({ page }) => {
+  await abrir(page, TITULO, "PagosPendientesDelMes");
+  const botones = page.locator("#storybook-root li").nth(1).getByRole("button");
+  for (let i = 0; i < 3; i++) {
+    const descripcion = await botones.nth(i).evaluate((e) => {
+      const id = e.getAttribute("aria-describedby");
+      return id ? document.getElementById(id)?.textContent : null;
+    });
+    expect(descripcion).toContain("Internet, S/ 90.00");
+  }
+});
+
+test("WCAG 2.2.1: el aviso flotante no se va mientras el puntero o el foco están encima", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await abrir(page, TITULO, "AvisoDeCortaDuracion");
+  const aviso = page.getByRole("status");
+  await expect(aviso).toBeVisible();
+  await aviso.hover();
+  await page.clock.runFor(30_000);
+  await expect(aviso).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(30_000);
+  await expect(page.getByRole("status")).toHaveCount(0);
+});

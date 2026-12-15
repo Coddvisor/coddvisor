@@ -23,7 +23,7 @@ export const boton = tv({
     // El relleno de los lados va en cada variante: sin fusión de clases, uno en
     // la base y otro en la variante quedarían los dos, y ganaría el que el CSS
     // escriba después.
-    "inline-flex items-center justify-center gap-2 min-h-control rounded-button",
+    "inline-flex items-center justify-center gap-2 min-h-control min-w-control rounded-button",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
@@ -386,6 +386,7 @@ export const pastilla = tv({
       correcto: "bg-success-surface text-success",
       aviso: "bg-warning-surface text-warning",
       cerrado: "bg-muted text-muted-foreground",
+      anulado: "bg-error-surface text-error",
     },
   },
   defaultVariants: { tono: "espera" },
@@ -585,14 +586,23 @@ export const sugerencias = tv({
  */
 export const cifra = tv({
   slots: {
-    raiz: "flex flex-col gap-1 rounded-card border border-border bg-card p-4",
+    raiz: "flex flex-col gap-1",
     termino: "text-small font-medium text-muted-foreground",
     valor: "m-0 text-card-title font-medium tabular-nums text-foreground",
     nota: "m-0 text-small text-muted-foreground",
     solo: "sr-only",
     grupo: "m-0 grid gap-3 tablet:grid-cols-3",
   },
+  variants: {
+    // En su propia caja, o plana cuando ya va dentro de otra tarjeta: nunca una caja dentro de otra (EX-21).
+    forma: {
+      caja: { raiz: "rounded-card border border-border bg-card p-4" },
+      plana: {},
+    },
+  },
+  defaultVariants: { forma: "caja" },
 });
+export type PropsDeCifra = VariantProps<typeof cifra>;
 
 /** El cuadro con el ícono del tipo de un registro, al lado de su nombre: decorativo. */
 export const mosaico = tv({
@@ -662,7 +672,7 @@ export const pagosPendientes = tv({
 /** Lo vacío enseña (EX-14): qué es esto, para qué sirve y qué hacer ahora. */
 export const pantallaVacia = tv({
   slots: {
-    raiz: "flex flex-col items-center gap-3 rounded-card border border-border bg-card px-6 py-10 text-center",
+    raiz: "flex flex-col items-center gap-3 rounded-card border border-border bg-card px-6 py-8 text-center",
     titulo: "m-0 text-card-title font-medium text-foreground",
     texto: "m-0 max-w-column text-body text-muted-foreground",
     acciones: "flex flex-col items-stretch gap-2 tablet:flex-row tablet:items-center",
@@ -680,23 +690,30 @@ export const pantallaVacia = tv({
  */
 export const tabla = tv({
   slots: {
-    raiz: "flex flex-col rounded-card border border-border bg-card",
-    desplazable: "w-full overflow-x-auto",
+    raiz: "flex flex-col overflow-hidden rounded-card border border-border bg-card",
+    desplazable: [
+      "w-full overflow-x-auto",
+      "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-width) focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    ],
     tabla: "w-full border-separate border-spacing-0 text-body",
     encabezado: [
       "h-table-header px-4 whitespace-nowrap bg-muted text-left text-small font-medium text-muted-foreground",
+      "data-[fija=inicio]:max-w-2/5 data-[fija=inicio]:whitespace-normal",
       "data-[fija=inicio]:sticky data-[fija=inicio]:left-0 data-[fija=inicio]:z-10",
       "data-[fija=fin]:sticky data-[fija=fin]:right-0 data-[fija=fin]:z-10",
       "data-[alineada=derecha]:text-right",
     ],
     fila: [
-      "bg-card text-foreground",
+      "group bg-card text-foreground",
       "data-[apagada=true]:text-muted-foreground",
       "data-[marcada=true]:bg-success-surface",
     ],
     celda: [
       "h-table-row px-4 border-t border-border whitespace-nowrap bg-inherit text-left font-regular",
       "data-[fija=inicio]:sticky data-[fija=inicio]:left-0 data-[fija=inicio]:z-10",
+      "data-[fija=inicio]:max-w-2/5 data-[fija=inicio]:min-w-0 data-[fija=inicio]:whitespace-normal",
+      // Un anulado se distingue sin leer: su importe va tachado, y queda fijo a la vista (EX-29).
+      "group-data-[apagada=true]:data-[fija=fin]:line-through",
       "data-[fija=fin]:sticky data-[fija=fin]:right-0 data-[fija=fin]:z-10",
       "data-[alineada=derecha]:text-right",
     ],

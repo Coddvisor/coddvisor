@@ -26,6 +26,7 @@ export {
   marcoDeEntrada,
   mosaico,
   type PropsDeBoton,
+  type PropsDeCifra,
   type PropsDeMosaico,
   type PropsDeParrafo,
   type PropsDePastilla,

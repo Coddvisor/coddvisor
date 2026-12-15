@@ -74,6 +74,21 @@ export const AvisoFlotanteAbierto: Historia = {
   },
 };
 
+/** El mismo aviso, pero se va en 4 segundos: para ver que no se va con el puntero encima. */
+export const AvisoDeCortaDuracion: Historia = {
+  render: function Corto() {
+    const [texto, setTexto] = useState<string | null>("Se omitió Alquiler este mes.");
+    return (
+      <AvisoFlotante
+        texto={texto}
+        cerrar="Cerrar aviso"
+        alCerrar={() => setTexto(null)}
+        duracion={4000}
+      />
+    );
+  },
+};
+
 export const TarjetaDelConsejero: Historia = {
   render: function Tarjeta() {
     const [abierta, setAbierta] = useState(true);
@@ -84,9 +99,9 @@ export const TarjetaDelConsejero: Historia = {
         alCerrar={() => setAbierta(false)}
       >
         <Cifras nombre="Su mes">
-          <Cifra etiqueta="Ventas del mes" valor="S/ 3,100.00" />
-          <Cifra etiqueta="Gastos del mes" valor="S/ 590.00" />
-          <Cifra etiqueta="Le queda en el mes" valor="S/ 2,510.00" />
+          <Cifra forma="plana" etiqueta="Ventas del mes" valor="S/ 3,100.00" />
+          <Cifra forma="plana" etiqueta="Gastos del mes" valor="S/ 590.00" />
+          <Cifra forma="plana" etiqueta="Le queda en el mes" valor="S/ 2,510.00" />
         </Cifras>
         <p>
           Este cálculo aún no descuenta el costo de la mercadería vendida. Para conocer su ganancia,

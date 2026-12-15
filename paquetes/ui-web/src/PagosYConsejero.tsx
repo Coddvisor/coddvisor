@@ -3,7 +3,7 @@
 // cada mes (RF-CAJ-09), cada uno con sus tres acciones; y la pantalla vacía, que
 // enseña qué hacer (EX-14).
 import { consejero, pagosPendientes, pantallaVacia } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Boton } from "./Boton.tsx";
 import { IconoCerrar } from "./Iconos.tsx";
 
@@ -58,15 +58,20 @@ export interface PropsDePagoPendiente {
 
 export function PagoPendiente({ titulo, detalle, acciones }: PropsDePagoPendiente) {
   const s = pagosPendientes();
+  // Con varios pendientes, los botones se repiten: cada uno dice de cuál es.
+  const idTitulo = useId();
   return (
     <li className={s.pago()}>
       <div className={s.cuerpo()}>
-        <p className={s.nombre()}>{titulo}</p>
+        <p id={idTitulo} className={s.nombre()}>
+          {titulo}
+        </p>
         <p className={s.detalle()}>{detalle}</p>
       </div>
       <div className={s.acciones()}>
         <Boton
           intent="secundario"
+          aria-describedby={idTitulo}
           cargando={acciones.registrar.cargando}
           onClick={acciones.registrar.alTocar}
         >
@@ -74,6 +79,7 @@ export function PagoPendiente({ titulo, detalle, acciones }: PropsDePagoPendient
         </Boton>
         <Boton
           intent="secundario"
+          aria-describedby={idTitulo}
           disabled={acciones.registrar.cargando}
           onClick={acciones.otroMonto.alTocar}
         >
@@ -81,6 +87,7 @@ export function PagoPendiente({ titulo, detalle, acciones }: PropsDePagoPendient
         </Boton>
         <Boton
           intent="enlace"
+          aria-describedby={idTitulo}
           disabled={acciones.registrar.cargando}
           onClick={acciones.omitir.alTocar}
         >

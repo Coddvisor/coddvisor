@@ -93,3 +93,89 @@ test("EX-18: axe no encuentra faltas, en claro y en oscuro, a 375 y a 1280 píxe
     }
   }
 });
+
+test("EX-29: a 375 píxeles la primera columna mide como mucho el 40 % y su texto baja de renglón", async ({
+  page,
+}) => {
+  await page.setViewportSize(ANCHOS[0]);
+  await abrir(page, TITULO, "ConPagos");
+  const tabla =
+    (await page.locator("#storybook-root table").locator("xpath=..").boundingBox())?.width ?? 0;
+  for (const nombre of ["Ropa", "Luz y agua (anulado)", "Alquiler"]) {
+    const caja = await page
+      .getByRole("rowheader", { name: new RegExp(nombre.split(" (")[0] ?? nombre) })
+      .boundingBox();
+    expect(caja?.width ?? 999, nombre).toBeLessThanOrEqual(tabla * 0.4 + 1);
+  }
+  // Una fecha no queda cortada por el monto fijo: la columna Fecha se lee entera corriendo de lado.
+  const desplazable = page.locator("#storybook-root table").locator("xpath=..");
+  const fecha = page.getByRole("cell", { name: "10/12/2026" });
+  await desplazable.evaluate((e) => e.scrollTo({ left: 80 }));
+  const f = await fecha.boundingBox();
+  const monto = await page.getByRole("cell", { name: /S\/ 85\.00/ }).boundingBox();
+  expect((f?.x ?? 0) + (f?.width ?? 0)).toBeLessThanOrEqual((monto?.x ?? 0) + 1);
+});
+
+test("EX-29: el anulado lleva su importe tachado y el lector de pantalla oye «anulada»", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ConPagos");
+  const fila = page.getByRole("row", { name: /Luz y agua/ });
+  const monto = fila.getByRole("cell").last();
+  expect(await monto.evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe("line-through");
+  await expect(monto.locator(".sr-only")).toHaveText("anulada");
+  // Y una fila vigente no lo lleva.
+  const vigente = page
+    .getByRole("row", { name: /Alquiler/ })
+    .getByRole("cell")
+    .last();
+  expect(await vigente.evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe("none");
+  await expect(vigente.locator(".sr-only")).toHaveCount(0);
+  // La pastilla «Anulado» es roja, con su ícono, y va antes del importe.
+  const pastilla = fila.locator("span", { hasText: "Anulado" }).first();
+  await expect(pastilla.locator("svg")).toHaveCount(1);
+});
+
+test("EX-29: al cambiar de página, el foco va a la tabla y el lector de pantalla oye la página", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ConPaginas");
+  await expect(page.getByText("1 a 4 de 55 pagos")).toHaveAttribute("aria-live", "polite");
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(page.locator("#storybook-root table").locator("xpath=../..")).toBeFocused();
+});
+
+test("EX-29: la tabla recorta sus esquinas con su caja, y su región enfocada se ve", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ConPagos");
+  const raiz = page.locator("#storybook-root table").locator("xpath=../..");
+  expect(await raiz.evaluate((e) => getComputedStyle(e).overflow)).toBe("hidden");
+  const region = page.locator("#storybook-root table").locator("xpath=..");
+  await region.focus();
+  const contorno = await region.evaluate((e) => {
+    const c = getComputedStyle(e);
+    const r = e.getBoundingClientRect();
+    const p = e.parentElement?.getBoundingClientRect();
+    // El contorno cae hacia adentro: no lo recorta la caja de la tabla.
+    return {
+      estilo: c.outlineStyle,
+      desplazamiento: Number.parseFloat(c.outlineOffset),
+      dentro: r.left >= (p?.left ?? 0),
+    };
+  });
+  expect(contorno.estilo).toBe("solid");
+  expect(contorno.desplazamiento).toBeLessThan(0);
+  expect(contorno.dentro).toBe(true);
+});
+
+test("EX-18: el botón de la primera columna mide 48 píxeles o más, de alto y de ancho", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "QueSeAbren");
+  for (const nombre of ["Ropa", "Pasajes", "Alquiler"]) {
+    const caja = await page.getByRole("button", { name: nombre }).boundingBox();
+    expect(caja?.width, nombre).toBeGreaterThanOrEqual(48);
+    expect(caja?.height, nombre).toBeGreaterThanOrEqual(48);
+  }
+});

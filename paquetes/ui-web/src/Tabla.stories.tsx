@@ -57,15 +57,15 @@ const COLUMNAS: readonly ColumnaDeTabla<Pago>[] = [
   {
     id: "concepto",
     encabezado: "Concepto",
-    celda: (p) => (p.anulado ? `${p.concepto} (anulado)` : p.concepto),
+    celda: (p) => p.concepto,
   },
   { id: "fecha", encabezado: "Fecha", celda: (p) => p.fecha },
   { id: "proveedor", encabezado: "Proveedor", celda: (p) => p.proveedor || "—" },
   { id: "medio", encabezado: "Medio de pago", celda: (p) => p.medio },
   {
     id: "estado",
-    encabezado: "Situación",
-    celda: (p) => (p.anulado ? <Pastilla tono="cerrado">Anulado</Pastilla> : null),
+    encabezado: "Estado",
+    celda: (p) => (p.anulado ? <Pastilla tono="anulado">Anulado</Pastilla> : null),
   },
   { id: "monto", encabezado: "Monto", celda: (p) => p.monto, alineada: "derecha", fija: true },
 ];
@@ -79,6 +79,7 @@ const meta: Meta<typeof Tabla<Pago>> = {
     filas: PAGOS,
     idDeFila: (p) => p.id,
     apagada: (p) => p.anulado === true,
+    textoApagada: "anulada",
   },
 };
 export default meta;
