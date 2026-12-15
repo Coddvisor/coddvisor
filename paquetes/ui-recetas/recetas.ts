@@ -87,21 +87,31 @@ export const botonDeGoogle = tv({
   },
 });
 
-/** El marco de cada página: la cabecera con el nombre completo, la línea fija y el pie. */
+/**
+ * Una pestaña de la barra de abajo del teléfono (EX-26): su ícono sobre su nombre, a todo lo alto de la
+ * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). La
+ * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
+ */
+const PESTANA = [
+  "relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-control px-1",
+  "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
+  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:truncate",
+  "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
+  "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
+  "aria-[current=page]:text-foreground aria-[current=page]:before:block",
+  FOCO,
+];
+
+/**
+ * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
+ * papel de la tarjeta, que en oscuro es el cobalto) que abre con la línea privada en su fila delgada y
+ * sigue con la firma; bajo ella, la franja de siete papeles; en medio, la página, que pone su propio ancho
+ * (Pagina); y el pie, también oscuro. La firma es el logotipo y el nombre del producto desde la tableta,
+ * y en el teléfono el gato y el nombre completo en texto.
+ */
 export const marco = tv({
   slots: {
     raiz: "min-h-dvh flex flex-col bg-background text-foreground font-sans text-body leading-body",
-    cabecera: "bg-card border-b border-border",
-    cabeceraDentro: "mx-auto w-full max-w-column px-4 py-2 flex flex-col gap-1",
-    marca: [
-      "inline-flex items-center gap-2 min-h-control self-start rounded-control",
-      "text-lead font-medium tracking-title text-foreground no-underline",
-      FOCO,
-    ],
-    // El logo de cada modo: sigue al data-tema de la página, no solo al del equipo.
-    logo: "size-control shrink-0",
-    logoClaro: "size-control shrink-0 dark:hidden",
-    logoOscuro: "size-control shrink-0 hidden dark:block",
     // «Ir al contenido»: oculto hasta que llega el foco del teclado.
     saltar: [
       "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10",
@@ -109,17 +119,84 @@ export const marco = tv({
       "focus-visible:rounded-control focus-visible:bg-card text-link underline underline-offset-4",
       FOCO,
     ],
-    lineaPrivada: "text-small text-muted-foreground",
-    contenido: "mx-auto w-full max-w-column px-4 py-6 flex-1 flex flex-col gap-6",
-    pie: "bg-muted border-t border-border",
-    pieDentro:
-      "mx-auto w-full max-w-column px-4 py-6 flex flex-col gap-2 text-small text-muted-foreground",
+    cabecera: "bg-card text-foreground",
+    privada: "mx-auto w-full max-w-content-wide px-4 pt-2 tablet:px-6 wide:px-8",
+    lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
+    cabeceraDentro: [
+      "mx-auto w-full max-w-content-wide flex items-center gap-2 tablet:gap-4",
+      "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
+    ],
+    firma: [
+      "inline-flex items-center gap-2 shrink-0 min-h-control rounded-control",
+      "text-foreground no-underline",
+      FOCO,
+    ],
+    // Los logos del fondo oscuro, decorativos: el nombre de la firma ya lo dice.
+    logotipo: "hidden tablet:block h-icon-lg w-auto shrink-0",
+    isotipo: "size-icon-lg shrink-0",
+    divisor: "hidden tablet:block self-center h-icon-md border-l border-muted-foreground",
+    nombre: "text-body font-medium whitespace-nowrap",
+    producto:
+      "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
+    franja: "flex h-(--line-brand-stripe)",
+    papel1: "flex-1 bg-brand-stripe-1",
+    papel2: "flex-1 bg-brand-stripe-2",
+    papel3: "flex-1 bg-brand-stripe-3",
+    papel4: "flex-1 bg-brand-stripe-4",
+    papel5: "flex-1 bg-brand-stripe-5",
+    papel6: "flex-1 bg-brand-stripe-6",
+    papel7: "flex-1 bg-brand-stripe-7",
+    // El menú del lado en la cabecera, desde la computadora; en el teléfono va en la barra de abajo.
+    menu: "max-desktop:hidden flex items-center gap-1",
+    enlaceDelMenu: [
+      "inline-flex items-center min-h-control px-3 rounded-control whitespace-nowrap",
+      "text-body font-medium text-subtle-foreground no-underline",
+      "transition-[background-color,color] duration-(--duration-hover-out) ease-ui",
+      "hover:bg-secondary hover:text-foreground hover:duration-(--duration-hover-in)",
+      "aria-[current=page]:bg-secondary aria-[current=page]:text-foreground",
+      FOCO,
+    ],
+    fin: "ms-auto flex items-center gap-2",
+    // La acción de la cabecera: un enlace con la forma del botón secundario (EX-10), que suma esto.
+    accion: "",
+    // El texto de la acción: en el teléfono queda el ícono, y el nombre para el lector de pantalla.
+    textoDeLaAccion: "max-tablet:sr-only",
+    barra: [
+      "desktop:hidden fixed inset-x-0 bottom-0 z-10 flex h-tabbar",
+      "border-t border-border bg-background text-foreground",
+    ],
+    pestana: PESTANA,
+    contenido: "flex-1 flex flex-col",
+    pie: "mt-12 bg-card text-foreground",
+    pieDentro: [
+      "mx-auto w-full max-w-content-wide px-4 py-6 tablet:px-6 wide:px-8",
+      "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
+      "text-small text-subtle-foreground",
+    ],
     enlacePie: [
-      "inline-flex items-center self-start min-h-control rounded-control",
-      "text-link underline underline-offset-4",
+      "inline-flex items-center gap-2 self-start min-h-control rounded-control",
+      "text-link underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
       FOCO,
     ],
   },
+  variants: {
+    // Con el logotipo, el teléfono muestra el gato y el nombre, y la tableta el logotipo y el producto.
+    conLogotipo: {
+      true: { isotipo: "tablet:hidden", nombre: "tablet:hidden" },
+      false: {},
+    },
+    // Con la barra de abajo, la página deja su alto al final para que la barra no tape lo último.
+    conBarra: {
+      true: { raiz: "max-desktop:pb-tabbar" },
+      false: {},
+    },
+    // Sin cuenta, la acción es la última pestaña del teléfono: en la cabecera, solo desde la computadora.
+    accionEnLaBarra: {
+      true: { accion: "max-desktop:hidden" },
+      false: { accion: "" },
+    },
+  },
+  defaultVariants: { conLogotipo: false, conBarra: false, accionEnLaBarra: false },
 });
 
 /**
@@ -568,3 +645,197 @@ export const listaConBarras = tv({
     cifra: "relative shrink-0 text-body font-medium tabular-nums text-foreground",
   },
 });
+
+/**
+ * Las iniciales de una persona en un círculo (EX-08): en la cabecera, junto al menú de su cuenta, y en
+ * las listas de personas. Son un adorno: el nombre ya está escrito al lado o en el botón que las lleva.
+ * Van en tinta, con su texto en el fondo, en claro y en oscuro.
+ */
+export const iniciales = tv({
+  base: [
+    "inline-grid place-items-center shrink-0 rounded-pill bg-foreground text-background",
+    "font-sans font-medium select-none [&>svg]:shrink-0",
+  ],
+  variants: {
+    tamano: {
+      normal: "size-control-sm text-label [&>svg]:size-icon-sm",
+      grande: "size-control text-lead [&>svg]:size-icon-md",
+    },
+  },
+  defaultVariants: { tamano: "normal" },
+});
+export type PropsDeIniciales = VariantProps<typeof iniciales>;
+
+/**
+ * Un menú (EX-08): un botón que dice si está abierto y una lista de enlaces o botones, con el patrón de
+ * divulgación: se recorre con Tab y se cierra con Escape. Con el atributo popover del navegador, va
+ * encima de la página, en la capa de arriba, debajo de su botón o encima si el botón está abajo; sin
+ * popover, se abre dentro de la página, junto a su botón. Sin sombra (EX-17): lo separa su borde. Entra
+ * bajando lo que dice el token, en el tiempo de abrir un panel; con «reducir movimiento», solo aparece.
+ */
+export const menu = tv({
+  slots: {
+    raiz: "relative inline-flex",
+    boton: [
+      "inline-flex items-center justify-center gap-2 min-h-control min-w-control rounded-control",
+      "border-0 bg-transparent text-muted-foreground cursor-pointer select-none [&>svg]:size-icon-md",
+      "transition-[background-color,color] duration-(--duration-hover-out) ease-ui",
+      "hover:bg-muted hover:text-foreground hover:duration-(--duration-hover-in) aria-expanded:text-foreground",
+      FOCO,
+    ],
+    panel: [
+      "m-0 w-max max-w-aside-narrow p-2 rounded-panel border border-border bg-popover text-popover-foreground",
+      "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
+      "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
+    ],
+    oculto: "sr-only",
+    titulo: "px-3 py-2 text-label font-medium text-muted-foreground wrap-anywhere",
+    lista: "m-0 p-0 list-none flex flex-col gap-1",
+    separador: "my-1 border-0 border-t border-border",
+    elemento: [
+      "flex w-full items-center gap-3 min-h-control px-3 rounded-control",
+      "border-0 bg-transparent text-body text-left text-foreground no-underline cursor-pointer",
+      "[&>svg]:size-icon-md [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
+      "transition-[background-color] duration-(--duration-hover-out) ease-ui hover:bg-muted hover:duration-(--duration-hover-in)",
+      FOCO,
+    ],
+  },
+  variants: {
+    // El botón: un ícono o unas iniciales en la cabecera o en una fila, o la última pestaña de la barra.
+    forma: {
+      icono: {},
+      pestana: { raiz: "flex flex-1 min-w-0", boton: PESTANA },
+    },
+    // Con popover, en la capa de arriba: lo ubica el programa al abrir. Sin popover, dentro de la página.
+    encima: {
+      true: { panel: "fixed inset-auto" },
+      false: { panel: "absolute z-10 end-0 hidden data-abierto:block" },
+    },
+  },
+  // Sin popover, debajo de su botón; el de la última pestaña, encima, porque la barra está abajo.
+  compoundVariants: [
+    { forma: "icono", encima: false, class: { panel: "top-full mt-2" } },
+    { forma: "pestana", encima: false, class: { panel: "bottom-full mb-2" } },
+  ],
+  defaultVariants: { forma: "icono", encima: true },
+});
+export type PropsDeMenu = VariantProps<typeof menu>;
+
+/**
+ * El mensaje pasajero (EX-08, EX-11): lo que el sistema dice después de una acción («Su aviso ya está
+ * publicado») y se va solo. La región está siempre en la página, para que el lector de pantalla anuncie lo
+ * que entra; el mensaje flota abajo, centrado, sobre la barra de abajo del teléfono. Es del papel inverso
+ * (tinta sobre el fondo de la página, en claro y en oscuro) y lo separa su borde, sin sombra (EX-17). Entra
+ * subiendo lo que dice el token; con «reducir movimiento», solo aparece. «Deshacer» es un botón de la
+ * misma altura que los demás controles.
+ */
+export const mensajePasajero = tv({
+  slots: {
+    region: [
+      "pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4",
+      "max-desktop:bottom-[calc(var(--size-tabbar)+var(--space-4))]",
+    ],
+    mensaje: [
+      "pointer-events-auto flex max-w-full items-center gap-3 min-h-control rounded-panel border border-border",
+      "bg-foreground text-background ps-4 pe-2 py-2 text-body",
+      "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
+      "starting:opacity-0 motion-safe:starting:translate-y-(--motion-panel-drop)",
+    ],
+    icono: "size-icon-md shrink-0",
+    texto: "min-w-0 wrap-anywhere",
+    deshacer: [
+      "inline-flex items-center justify-center min-h-control px-3 rounded-control border-0 whitespace-nowrap",
+      "bg-background/15 text-background font-medium cursor-pointer select-none",
+      "transition-[background-color] duration-(--duration-hover-out) ease-ui hover:bg-background/25 hover:duration-(--duration-hover-in)",
+      FOCO,
+    ],
+  },
+});
+
+/**
+ * Una pantalla vacía (EX-14): cuando no hay nada que mostrar, lo dice con un ícono, una frase y, si lo hay, el
+ * siguiente paso a la vista. Centrada y apagada: no es un error ni una alerta.
+ */
+export const vacio = tv({
+  slots: {
+    raiz: "flex flex-col items-center gap-3 px-4 py-12 text-center text-muted-foreground",
+    icono: "size-icon-xl shrink-0 [&>svg]:size-full",
+    titulo: "m-0 text-card-title font-medium text-foreground wrap-anywhere",
+    detalle: "m-0 max-w-content-narrow text-body wrap-anywhere",
+    // El paso no hereda el centrado: un aviso de varios renglones se lee desde el inicio.
+    paso: "mt-1 flex flex-col items-stretch gap-2 w-full max-w-aside-narrow text-start",
+  },
+  variants: {
+    // Si es la página entera (un error, algo que no existe), su título tiene la jerarquía de un h1.
+    nivel: {
+      1: { titulo: "text-h1" },
+      2: {},
+    },
+  },
+  defaultVariants: { nivel: 2 },
+});
+
+/**
+ * El encabezado de una página (EX-08): «Volver» arriba, si lo hay; el título y, a su lado, las acciones;
+ * debajo, la bajada. En el teléfono, una columna, y las acciones a todo el ancho. La portada es un bloque
+ * oscuro a todo el ancho, con el título grande, que sigue a la cabecera.
+ */
+export const encabezado = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    dentro: "flex flex-col gap-2",
+    volver: [
+      "inline-flex items-center gap-1 self-start min-h-control -my-2 rounded-control",
+      "text-small font-medium text-muted-foreground underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
+      "transition-[color] duration-(--duration-hover-out) ease-ui hover:text-foreground hover:duration-(--duration-hover-in)",
+      FOCO,
+    ],
+    fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
+    titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
+    acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
+    bajada: "m-0 text-pretty text-muted-foreground",
+  },
+  variants: {
+    portada: {
+      false: { titulo: "text-h1", bajada: "text-body leading-body" },
+      true: {
+        raiz: "bg-card text-foreground",
+        dentro: [
+          "mx-auto w-full max-w-content-wide gap-4",
+          "px-4 pt-6 pb-4 tablet:px-6 tablet:pt-8 tablet:pb-6 wide:px-8 wide:pt-12 wide:pb-8",
+        ],
+        titulo: "text-h1 desktop:text-h1-wide",
+        bajada: "text-lead desktop:text-lead-wide",
+      },
+    },
+  },
+  defaultVariants: { portada: false },
+});
+export type PropsDeEncabezado = VariantProps<typeof encabezado>;
+
+/** Los márgenes y la separación de una página de la maqueta: 16 px en el teléfono, 24 en la tableta, 32 desde 1200. */
+const ESPACIO_DE_PAGINA = [
+  "px-4 pt-4 pb-6 gap-4",
+  "tablet:px-6 tablet:pt-6 tablet:pb-12 tablet:gap-6",
+  "wide:px-8 wide:pt-8 wide:pb-16",
+];
+
+/**
+ * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las
+ * listas con su detalle al lado; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta
+ * centrada. La columna es la de hoy, solo mientras dura la ronda R12: la de cada página que todavía no
+ * tiene su par en la maqueta.
+ */
+export const pagina = tv({
+  base: "mx-auto w-full flex flex-col",
+  variants: {
+    ancho: {
+      ancha: ["max-w-content-wide", ...ESPACIO_DE_PAGINA],
+      angosta: ["max-w-content-narrow", ...ESPACIO_DE_PAGINA],
+      entrar: ["max-w-content-entry", ...ESPACIO_DE_PAGINA],
+      columna: "max-w-column px-4 py-6 gap-6",
+    },
+  },
+  defaultVariants: { ancho: "ancha" },
+});
+export type PropsDePagina = VariantProps<typeof pagina>;

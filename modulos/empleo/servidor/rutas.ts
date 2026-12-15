@@ -354,7 +354,7 @@ interface FilaDeAviso {
   oficio_codigo: string;
   puesto: string;
   tareas: string;
-  pide_experiencia: boolean;
+  requiere_experiencia: boolean;
   situacion: Aviso["situacion"];
   version: number;
   motivo_del_equipo: string | null;
@@ -375,7 +375,7 @@ export function conDecimales(monto: string | null, decimales: number): string | 
 // Solo los avisos de los locales donde la cuenta publica o revisa hoy: un
 // vendedor no ve ninguno, y un encargado, los de su local (RF-TAL-18).
 const SELECT_AVISO = `
-  select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.pide_experiencia,
+  select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.requiere_experiencia,
          a.situacion, a.version, a.motivo_del_equipo, a.publicado_en, a.vence_en,
          (select json_agg(json_build_object(
              'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo,
@@ -395,7 +395,7 @@ function aAviso(f: FilaDeAviso): Aviso {
     oficio: f.oficio_codigo,
     puesto: f.puesto,
     tareas: f.tareas,
-    pideExperiencia: f.pide_experiencia,
+    pideExperiencia: f.requiere_experiencia,
     situacion: f.situacion,
     version: f.version,
     motivoDelEquipo: f.motivo_del_equipo,
@@ -539,9 +539,9 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         oficio_codigo: string;
         distrito: string;
         tareas: string;
-        pide_experiencia: boolean;
+        requiere_experiencia: boolean;
         nombre_publico: string | null;
-        ruc_activo_y_habido: boolean;
+        tiene_ruc_activo_y_habido: boolean;
         numero_de_version: number;
         publicado_en: Date | string;
         vence_en: Date | string;
@@ -556,8 +556,8 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           personas: number;
         }[];
       }>(
-        `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.pide_experiencia, p.nombre_publico,
-                p.ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
+        `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico,
+                p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
                 coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
                     'diasPorSemana', o.dias_por_semana, 'personas', o.personas) order by o.orden)
@@ -575,9 +575,9 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         oficio: f.oficio_codigo,
         distrito: f.distrito,
         tareas: f.tareas,
-        pideExperiencia: f.pide_experiencia,
+        pideExperiencia: f.requiere_experiencia,
         nombrePublico: f.nombre_publico,
-        rucActivoYHabido: f.ruc_activo_y_habido,
+        rucActivoYHabido: f.tiene_ruc_activo_y_habido,
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
         venceEn: new Date(f.vence_en).toISOString(),
@@ -651,7 +651,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         // visita con la espera de toda transacción y sin conexión al resto.
         await tx.consultar("select pg_catalog.set_config('lock_timeout', '200ms', true)");
         const origenes = await tx.consultar<OrigenDeVisita>(
-          `select codigo, se_reconoce_por as forma, dominios, marca from empleo.origen_de_visita
+          `select codigo, forma_de_reconocer as forma, dominios, marca from empleo.origen_de_visita
             where estado = 'activo' and vigente_desde <= now() and (vigente_hasta is null or now() < vigente_hasta)`,
         );
         const origen = origenDeLaVisita(origenes, referente ?? null, marca ?? null, web.origen);
@@ -899,7 +899,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     const pedido = c.req.valid("json");
     const aprobar = pedido.decision === "aprobar";
     const r = await conEquipo(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ situacion: "aprobada" | "rechazada" }>(
+      const [f] = await tx.consultar<{ situacion: Resuelto["situacion"] }>(
         "select empleo.resolver_revision($1, $2, $3) as situacion",
         [id, aprobar, pedido.decision === "rechazar" ? pedido.motivo : null],
       );

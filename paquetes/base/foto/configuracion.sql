@@ -29,7 +29,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.derecho FOR EACH STAT
 create table configuracion.modulo (
   codigo text not null,  -- El código estable del módulo, el de su esquema.
   clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos.
-  se_puede_apagar boolean not null,  -- Falso en un módulo que siempre está encendido: Ajustes no ofrece apagarlo y la base no lo deja.
+  permite_apagarse boolean not null,  -- Falso en un módulo que siempre está encendido: Ajustes no ofrece apagarlo y la base no lo deja.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
@@ -48,7 +48,7 @@ create table configuracion.modulo_de_fabrica (
   plan_codigo text not null,  -- El plan.
   modulo_codigo text not null,  -- El módulo que trae.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo rige, hasta la fila siguiente del mismo plan y módulo.
-  encendido boolean not null,  -- Verdadero si el negocio nace con el módulo encendido. Falso: lo trae apagado, y el dueño lo puede encender.
+  esta_encendido boolean not null,  -- Verdadero si el negocio nace con el módulo encendido. Falso: lo trae apagado, y el dueño lo puede encender.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
@@ -70,7 +70,7 @@ create table configuracion.modulo_del_negocio (
   id uuid not null,  -- UUIDv7.
   modulo_codigo text not null,  -- El módulo.
   numero integer not null,  -- El número del tramo en ese módulo: 1 al nacer y uno más en cada cambio. Es la versión que ve la pantalla; version, en cambio, cuenta los cambios de la fila.
-  encendido boolean not null,  -- Verdadero si el módulo está encendido en ese tramo.
+  esta_encendido boolean not null,  -- Verdadero si el módulo está encendido en ese tramo.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: es como está hoy.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
@@ -106,7 +106,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.modulo_del_negocio FO
 create table configuracion.plan (
   codigo text not null,  -- El código estable del plan.
   clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos.
-  de_fabrica boolean not null default false,  -- Verdadero en el plan que tiene todo negocio sin otro: uno solo.
+  es_de_fabrica boolean not null default false,  -- Verdadero en el plan que tiene todo negocio sin otro: uno solo.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
@@ -114,7 +114,7 @@ create table configuracion.plan (
 -- regla plan_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla plan_pkey: PRIMARY KEY (codigo)
 CREATE UNIQUE INDEX plan_pkey ON configuracion.plan USING btree (codigo);
-CREATE UNIQUE INDEX plan_uno_de_fabrica ON configuracion.plan USING btree ((true)) WHERE (de_fabrica AND (estado = 'activo'::text));
+CREATE UNIQUE INDEX plan_uno_de_fabrica ON configuracion.plan USING btree ((true)) WHERE (es_de_fabrica AND (estado = 'activo'::text));
 CREATE TRIGGER sin_borrar BEFORE DELETE ON configuracion.plan FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON configuracion.plan FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_app: SELECT
@@ -206,7 +206,7 @@ begin
     from configuracion.modulo_del_negocio n where n.tenant_id = v_tenant and n.modulo_codigo = p_modulo;
   update configuracion.modulo_del_negocio set vigente_hasta = v_momento
     where tenant_id = v_tenant and modulo_codigo = p_modulo and estado = 'activo' and vigente_hasta is null;
-  insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, encendido, vigente_desde)
+  insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, esta_encendido, vigente_desde)
     values (v_tenant, nucleo.uuid_nuevo(), p_modulo, v_numero, p_encendido, v_momento);
   return v_numero;
 end
@@ -235,7 +235,7 @@ begin
     order by p.vigente_desde desc
     limit 1;
   if v_plan is null then
-    select p.codigo into v_plan from configuracion.plan p where p.de_fabrica and p.estado = 'activo';
+    select p.codigo into v_plan from configuracion.plan p where p.es_de_fabrica and p.estado = 'activo';
   end if;
   select d.valor into v_valor from configuracion.derecho d
     where d.plan_codigo = v_plan and d.clave = p_clave and d.estado = 'activo';
@@ -289,9 +289,9 @@ begin
        where not exists (select 1 from configuracion.modulos_del_plan(v_plan.codigo, v_plan.de_fabrica, v_en) h
                           where h.codigo = a.codigo)
     )
-    select m.codigo, m.clave_de_texto, m.se_puede_apagar,
+    select m.codigo, m.clave_de_texto, m.permite_apagarse,
            -- Sin sembrar, como nacerá; sembrado y sin su fila, apagado.
-           not m.se_puede_apagar or coalesce(n.encendido, v_sembrado is null and t.encendido),
+           not m.permite_apagarse or coalesce(n.esta_encendido, v_sembrado is null and t.encendido),
            coalesce(n.numero, 0)
       from trae t
       join configuracion.modulo m on m.codigo = t.codigo and m.estado = 'activo'
@@ -317,14 +317,14 @@ AS $function$
     with vigente as (
       -- Primero la última fila de cada módulo y después su estado: una fila
       -- inactiva quita el módulo, no deja valer a la anterior.
-      select u.plan_codigo, u.modulo_codigo, u.encendido from (
-        select distinct on (f.plan_codigo, f.modulo_codigo) f.plan_codigo, f.modulo_codigo, f.encendido, f.estado
+      select u.plan_codigo, u.modulo_codigo, u.esta_encendido from (
+        select distinct on (f.plan_codigo, f.modulo_codigo) f.plan_codigo, f.modulo_codigo, f.esta_encendido, f.estado
           from configuracion.modulo_de_fabrica f
          where f.plan_codigo in (p_plan, p_de_fabrica) and f.vigente_desde <= p_en
          order by f.plan_codigo, f.modulo_codigo, f.vigente_desde desc) u
        where u.estado = 'activo'
     )
-    select v.modulo_codigo, v.encendido from vigente v
+    select v.modulo_codigo, v.esta_encendido from vigente v
      where v.plan_codigo = case when exists (select 1 from vigente p where p.plan_codigo = p_plan)
                                 then p_plan else p_de_fabrica end
   $function$
@@ -345,7 +345,7 @@ begin
   if v_tenant is null then
     raise exception 'El plan se lee con un negocio abierto por el portero' using errcode = 'CV090';
   end if;
-  select p.codigo into de_fabrica from configuracion.plan p where p.de_fabrica and p.estado = 'activo';
+  select p.codigo into de_fabrica from configuracion.plan p where p.es_de_fabrica and p.estado = 'activo';
   select p.plan_codigo, p.vigente_desde into codigo, desde from configuracion.plan_del_negocio p
     where p.tenant_id = v_tenant and p.estado = 'activo'
       and p.vigente_desde <= v_en and (p.vigente_hasta is null or v_en < p.vigente_hasta)
@@ -382,7 +382,7 @@ begin
   if exists (select 1 from configuracion.modulo_del_negocio n where n.tenant_id = v_tenant) then
     return false;
   end if;
-  insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, encendido, vigente_desde)
+  insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, esta_encendido, vigente_desde)
     select v_tenant, nucleo.uuid_nuevo(), p.codigo, 1, p.encendido, pg_catalog.now()
       from configuracion.plan_vigente() v,
            lateral configuracion.modulos_del_plan(v.codigo, v.de_fabrica, pg_catalog.now()) p;

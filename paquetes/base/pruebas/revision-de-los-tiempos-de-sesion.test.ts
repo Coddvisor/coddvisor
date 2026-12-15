@@ -93,7 +93,7 @@ describe("Hallazgo 1 (medio): los disparadores diferidos toman un candado por cu
       [corrida, CUENTAS],
     );
     await db.query(
-      `insert into control.cuenta (id, nombre, correo, correo_verificado)
+      `insert into control.cuenta (id, nombre, correo, tiene_correo_verificado)
          select gen_random_uuid(), 'Persona', 'masiva-' || i || '-' || $1 || '@example.com', true
            from generate_series(1, $2::int) i`,
       [corrida, CUENTAS],
@@ -106,7 +106,7 @@ describe("Hallazgo 1 (medio): los disparadores diferidos toman un candado por cu
       // Cada negocio suma su gente en su propia transacción: así ninguna pasa de 700 cuentas.
       await db.exec("begin");
       await db.query(
-        `insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion)
+        `insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion)
            select $1, gen_random_uuid(), c.id, false, 'activa'
              from (select id, row_number() over (order by id) as n from control.cuenta
                     where correo like 'masiva-%-' || $2 || '@example.com') c
@@ -116,7 +116,7 @@ describe("Hallazgo 1 (medio): los disparadores diferidos toman un candado por cu
       await db.query(
         `insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo)
            select m.tenant_id, gen_random_uuid(), m.id, 'vendedor' from identidad.membresia m
-            where m.tenant_id = $1 and not m.principal`,
+            where m.tenant_id = $1 and not m.es_principal`,
         [g.negocio],
       );
       await db.exec("commit");

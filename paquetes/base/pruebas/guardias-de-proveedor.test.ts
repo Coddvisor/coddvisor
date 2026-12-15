@@ -495,21 +495,28 @@ describe("BD-15: un cuerpo de función o de DO entre comillas simples es una fal
   it("BD-15: el lector no se vuelve más lento con muchos textos", () => {
     // Se mide cuánto crece el tiempo al cuadruplicar los textos, no cuánto tarda:
     // un límite en segundos falla en una máquina cargada. Lineal da cerca de 4
-    // veces; uno cuadrático, cerca de 16.
+    // veces; uno cuadrático, cerca de 16. Cada tamaño se mide tres veces y vale la
+    // mejor, para que un tirón del recolector de basura no cuente como lentitud.
     const con = (n: number) =>
       Array.from(
         { length: n },
         (_, k) => `comment on column nucleo.t.c${k} is 'Una columna que dice algo útil';`,
       ).join("\n");
-    const tarda = (sql: string) => {
-      const desde = performance.now();
-      leerSql(sql);
-      return performance.now() - desde;
+    const chicoSql = con(10_000);
+    const grandeSql = con(40_000);
+    const mejorDeTres = (sql: string) => {
+      let mejor = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 3; i++) {
+        const desde = performance.now();
+        leerSql(sql);
+        mejor = Math.min(mejor, performance.now() - desde);
+      }
+      return mejor;
     };
     leerSql(con(2_000)); // calienta
-    const chico = Math.min(tarda(con(5_000)), tarda(con(5_000)));
-    const grande = tarda(con(20_000));
-    assert.isBelow(grande, Math.max(chico, 20) * 10);
+    const chico = mejorDeTres(chicoSql);
+    const grande = mejorDeTres(grandeSql);
+    assert.isBelow(grande, Math.max(chico, 5) * 10);
   });
 });
 

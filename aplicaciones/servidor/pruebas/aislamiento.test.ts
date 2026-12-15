@@ -5,6 +5,15 @@
 import { createHash } from "node:crypto";
 import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
 import { MIGRADOR, sqlDelMigrador } from "@coddvisor/base/pruebas";
+import {
+  avisoVisible,
+  equipo,
+  LLAVE,
+  negocioNuevo,
+  personaConPerfil,
+  postularComo,
+  sembrarTalento,
+} from "@coddvisor/base/pruebas/talento";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import postgres from "postgres";
@@ -12,9 +21,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../src/app.ts";
 import { type Conexion, conexionPostgres } from "../src/conexion.ts";
 import { entornoDePrueba, Navegador, negocioDePrueba, perfil, permitirAlta } from "./apoyo.ts";
-import { migrarComoPostgres } from "./carreras/supabase.ts";
-import { type TalentoEnSupabase, talentoEnSupabase } from "./carreras/talento-en-supabase.ts";
-import { avisoVisible, negocio, personaConPerfil, postulada } from "./postulaciones-apoyo.ts";
+import { type BaseComoPglite, baseComoPglite } from "./carreras/base-como-pglite.ts";
+import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./carreras/supabase.ts";
 
 const IMAGEN = "postgres:17.12";
 
@@ -127,43 +135,71 @@ describe("RNF-SEG-01: un negocio nunca ve datos de otro", () => {
 // R11 de Talento, en la imagen de Supabase (la de la base real), migrada por
 // su «postgres», que se salta la seguridad por fila como allá. La base nace
 // sin la migración de R11 para ver el hueco que cierra; después se aplica.
+// Los datos se arman solo con SQL, con las ayudas de la base: el servidor de
+// hoy lee los nombres de columna de hoy, que una base de antes de R11 no tiene
+// (BD-08, R10). Las lecturas de después son las mismas puertas que llaman las
+// rutas, con el rol y el portero del servidor.
 const R11 = "20261216090000_puerta_del_negocio.sql";
 
 describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Talento)", () => {
-  let t: TalentoEnSupabase;
+  let b: BaseDeSupabase;
+  let base: BaseComoPglite;
   let todas: Awaited<ReturnType<typeof listarMigraciones>>;
   beforeAll(async () => {
     todas = await listarMigraciones();
     expect(todas.some((m) => m.nombre === R11)).toBe(true);
-    t = await talentoEnSupabase(
-      google,
+    b = await baseDeSupabase(
+      entornoDePrueba(),
+      undefined,
       todas.filter((m) => m.nombre < R11),
     );
+    base = baseComoPglite(b.base);
+    await sembrarTalento(base.db);
   }, 300_000);
   afterAll(async () => {
-    await t?.cerrar();
+    await base?.cerrar();
+    await b?.dueno.end();
+    await b?.contenedor.stop();
   });
 
-  it("RNF-SEG-01: la puerta sin filtro de A no entrega lo de B (antes de R11 sí), y la aplicación no recibe 42501 en su lectura de siempre", async () => {
-    // El servidor de hoy lee de la sesión dos columnas que la base de antes de
-    // R11 no tiene (las de 20261222090000_acceso_al_sistema.sql). Se ponen solo
-    // mientras ese servidor prepara los datos, con lo que la migración les da a
-    // las sesiones de antes, y se quitan antes de migrar: la migración las trae.
-    await t.dueno(
-      "alter table control.sesion add column sistema_codigo text not null default 'talento', add column ultimo_uso_en timestamptz",
-    );
-    const a = await negocio(t);
-    const avisoA = await avisoVisible(t, a);
-    const b = await negocio(t);
-    const avisoB = await avisoVisible(t, b);
-    const deA = await postulada(t, await personaConPerfil(t), avisoA);
-    const quienPostulaAB = await personaConPerfil(t);
-    const deB = await postulada(t, quienPostulaAB, avisoB);
+  /** Lo que hace una ruta: el rol de la aplicación, el portero abre y llama a la puerta. */
+  const comoLaApp = async <T>(
+    abrir: string,
+    deQuien: unknown[],
+    puerta: string,
+    datos: unknown[] = [],
+  ): Promise<T[]> => {
+    const sql = postgres(`postgres://prueba_servidor:prueba@${b.base}`, {
+      prepare: false,
+      max: 1,
+      onnotice: () => {},
+    });
+    try {
+      return (await sql.begin(async (tx) => {
+        await tx.unsafe("set local role coddvisor_app");
+        await tx.unsafe(abrir, deQuien as never[]);
+        return [...(await tx.unsafe(puerta, datos as never[]))];
+      })) as T[];
+    } finally {
+      await sql.end();
+    }
+  };
+
+  it("RNF-SEG-01: la puerta sin filtro de A no entrega lo de B (antes de R11 sí), y las lecturas de siempre no reciben 42501", async () => {
+    const { db } = base;
+    const revisor = await equipo(db);
+    const a = await negocioNuevo(db);
+    const avisoA = await avisoVisible(db, a, revisor);
+    const otro = await negocioNuevo(db);
+    const avisoB = await avisoVisible(db, otro, revisor);
+    const deA = await postularComo(db, await personaConPerfil(db), avisoA);
+    const quienPostulaAB = await personaConPerfil(db);
+    const deB = await postularComo(db, quienPostulaAB, avisoB);
     // Una puerta como las de verdad, de coddvisor_puertas_empleo, que abre la
     // puerta firmada y no filtra por negocio. Con el search_path vacío, el que
     // pedía preparar_puerta en esta base, migrada solo hasta antes de R11; la
     // migración 20261223090000 la pasa después a pg_catalog, pg_temp.
-    await t.dueno(`
+    await b.dueno.unsafe(`
       create function empleo.prueba_sin_filtro() returns setof uuid language plpgsql security definer
       set search_path = '' as $$
       begin
@@ -171,55 +207,45 @@ describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Ta
         return query select p.id from empleo.postulacion p;
         perform nucleo.cerrar_puerta();
       end $$`);
-    await t.dueno("select nucleo.preparar_puerta('empleo.prueba_sin_filtro()')");
-    await t.dueno("grant execute on function empleo.prueba_sin_filtro() to coddvisor_app");
+    await b.dueno.unsafe("select nucleo.preparar_puerta('empleo.prueba_sin_filtro()')");
+    await b.dueno.unsafe("grant execute on function empleo.prueba_sin_filtro() to coddvisor_app");
     // La llama la aplicación con A abierto por el portero, como el servidor.
-    const veA = async () => {
-      const sql = postgres(`postgres://prueba_servidor:prueba@${t.b.base}`, {
-        prepare: false,
-        max: 1,
-        onnotice: () => {},
-      });
-      try {
-        return (await sql.begin(async (tx) => {
-          await tx.unsafe("set local role coddvisor_app");
-          await tx.unsafe("select portero.abrir_negocio($1, $2, $3)", [
-            t.entorno.PORTERO_LLAVE,
-            a.cuenta,
-            a.negocioId,
-          ]);
-          return (
-            await tx.unsafe<{ id: string }[]>("select x as id from empleo.prueba_sin_filtro() x")
-          ).map((f) => f.id);
-        })) as string[];
-      } finally {
-        await sql.end();
-      }
-    };
+    const veA = async () =>
+      (
+        await comoLaApp<{ id: string }>(
+          "select portero.abrir_negocio($1, $2, $3)",
+          [LLAVE, a.cuenta, a.negocio],
+          "select x as id from empleo.prueba_sin_filtro() x",
+        )
+      ).map((f) => f.id);
     // Control de la prueba: antes de R11, la puerta de A entregaba lo de B.
     expect(await veA()).toEqual(expect.arrayContaining([deA, deB]));
-    await t.dueno(
-      "alter table control.sesion drop column sistema_codigo, drop column ultimo_uso_en",
-    );
 
     await migrarComoPostgres(
-      t.b.base,
+      b.base,
       todas.filter((m) => m.nombre >= R11),
     );
     const despues = await veA();
     expect(despues).toContain(deA);
     expect(despues).not.toContain(deB);
 
-    // Las lecturas de siempre, por el servidor: la persona ve lo suyo y el
-    // negocio, lo de su aviso. Ninguna recibe 42501 por las políticas nuevas.
-    const mias = await quienPostulaAB.n.pedir("/api/talento/mis-postulaciones?pais=PE");
-    const textoMias = await mias.text();
-    expect(mias.status, textoMias).toBe(200);
-    expect(textoMias).toContain(deB);
-    const delAviso = await a.n.pedir(`/api/talento/negocio/avisos/${avisoA}/postulaciones`);
-    const textoDelAviso = await delAviso.text();
-    expect(delAviso.status, textoDelAviso).toBe(200);
-    expect(textoDelAviso).toContain(deA);
-    expect(textoDelAviso).not.toContain(deB);
+    // Las lecturas de siempre, con las puertas de las rutas: la persona ve lo
+    // suyo y el negocio, lo de su aviso. Ninguna recibe 42501 por las políticas nuevas.
+    const mias = await comoLaApp<{ id: string }>(
+      "select portero.abrir_persona($1, $2)",
+      [LLAVE, quienPostulaAB],
+      "select * from empleo.mis_postulaciones(null, 50)",
+    );
+    expect(mias.map((f) => f.id)).toContain(deB);
+    const delAviso = (
+      await comoLaApp<{ id: string }>(
+        "select portero.abrir_negocio($1, $2, $3)",
+        [LLAVE, a.cuenta, a.negocio],
+        "select * from empleo.postulaciones_del_aviso($1, null, 50)",
+        [avisoA],
+      )
+    ).map((f) => f.id);
+    expect(delAviso).toContain(deA);
+    expect(delAviso).not.toContain(deB);
   });
 });

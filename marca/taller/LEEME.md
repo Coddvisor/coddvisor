@@ -21,6 +21,7 @@ qué falta decidir y qué ya se descartó.
 | `gato/` | Los bocetos del gato ilustrado: tres caminos con seis expresiones, para elegir y calcar |
 | `icono-app/` | La propuesta del ícono de la app, para iPhone y Android, con su fuente, sus tonos y lo que dijeron diez personas |
 | `icono-talento/` | La propuesta del ícono de la app de Talento: el mismo gato con un maletín, para iPhone y Android, con la hoja de los cuatro caminos que se compararon |
+| `arranque-talento/` | La pantalla de arranque de Talento: la imagen quieta, la animación de Rive y la vista previa de los tres movimientos que se compararon |
 
 ## Cómo se llevan a Figma
 

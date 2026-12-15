@@ -1,0 +1,5 @@
+{
+  "descripcion": "Lo que la pantalla de arranque de Talento no toma de marca/colores.css ni de los íconos. nombre.ancho es lo que mide «Coddvisor Talento» en Space Grotesk 500, en veces su tamaño de letra (medido con Chrome): con él se comprueba que entra en el círculo de Android. vista son los colores de la mesa de la vista previa, que no es la app.",
+  "nombre": { "ancho": 8.5 },
+  "vista": { "mesa": "#E7EAF1", "marco": "#1B1D24" }
+}

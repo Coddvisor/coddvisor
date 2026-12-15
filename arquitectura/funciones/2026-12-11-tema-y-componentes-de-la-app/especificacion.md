@@ -3,7 +3,7 @@
 Autor: DR
 Fecha: 2026-12-11
 Cumple: EX-17, EX-18, EX-26, EX-29
-Aprobó: DR, 2026-12-11
+Aprobó: DR, 2026-12-15
 
 ## Para qué
 
@@ -53,6 +53,9 @@ un aviso de «sin internet».
 3. **Los primeros componentes, a la vez en la web y en la app:**
    - el botón, con 48 por 48 como mínimo en lo principal (EX-18);
    - el campo de texto, con su etiqueta y su error;
+   - el título y el párrafo con que se escribe: en el teléfono, una pantalla
+     no puede mostrar un texto sin un componente, y el catálogo es el único
+     que lo dibuja;
    - el Marco, con la barra de abajo que siempre marca una pestaña, o «Más», y
      solo una; lo que ocupa toda la pantalla, como la caja del punto de venta,
      va sin la barra (EX-26);
@@ -104,8 +107,9 @@ un aviso de «sin internet».
   cerrarla.
 - Talento pasa todas sus pruebas, y sus pantallas principales se ven igual que
   antes de separar las recetas, comparando sus capturas.
-- Los cinco componentes existen en la web y en la app, con el mismo nombre y
-  las mismas opciones, y la prueba de la misma lista pasa.
+- Los cinco componentes, con el título y el párrafo, existen en la web y en
+  la app, con el mismo nombre y las mismas opciones, y la prueba de la misma
+  lista pasa.
 - Cada componente se ve en claro y en oscuro a 375 píxeles en el teléfono,
   pasa el contraste AA y funciona con la letra al máximo.
 - Una tabla con 5,000 filas trae solo una parte y dibuja solo las que se ven.
@@ -130,3 +134,4 @@ Ninguna.
 - ¿Qué pasa con lo que ocupa toda la pantalla, como la caja? El Marco tiene una forma sin barra (EX-26). DR, 2026-12-11.
 - ¿Cómo es la tabla en el celular? Como dice EX-29: las mismas columnas, la primera y la del importe fijas, los importes a la derecha, el total al pie y tocar una fila abre su registro. DR, 2026-12-11.
 - Al revisar las tareas de «La app arranca»: ¿qué ve la dueña cuando las filas redondeadas de una tabla no suman su total? Las filas se muestran repartidas para que sumen el total que se ve; lo guardado no cambia. Lo hace esta tabla. DR, 2026-12-11.
+- Al planear: ¿con qué escribe un texto una pantalla del teléfono, si la regla del teléfono le prohíbe el `Text` de React Native? Con el título y el párrafo del catálogo, que se suman a esta función en la web y en la app. Las piezas de la entrada de Talento que pide R16 (el botón de Google, el marco de la entrada, el aviso de error, la tarjeta y la lista de datos) no entran aquí: quedan en su tarea T27. DR, 2026-12-15.

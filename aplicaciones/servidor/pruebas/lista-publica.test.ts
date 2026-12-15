@@ -25,7 +25,7 @@ beforeEach(async () => {
 });
 
 const COLUMNAS =
-  "pais_codigo, distrito, oficio_codigo, puesto, tareas, pide_experiencia, nombre_publico, ruc_activo_y_habido, numero_de_version, situacion, estado";
+  "pais_codigo, distrito, oficio_codigo, puesto, tareas, requiere_experiencia, nombre_publico, tiene_ruc_activo_y_habido, numero_de_version, situacion, estado";
 
 /**
  * Copia el aviso publicado `modelo` tantas veces como pide, con su fecha de

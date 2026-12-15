@@ -1,34 +1,219 @@
 // La raíz: cada página va dentro del Marco, con el nombre completo, la línea
 // de servicio privado y el libro de reclamaciones (RF-TAL-19). Aquí también
 // se cuenta cada página que se abre (RF-TAL-24, contador.ts).
+//
+// El menú sale de la ruta activa (EX-26): cada ruta dice su lado, su pestaña y
+// su ancho en su `staticData` (menu.ts), y de quién mira (la cuenta y, con un
+// negocio, lo que su papel le deja). La raíz lee la cuenta una vez y otra vez
+// cada vez que una página invalida lo leído: al abrir un negocio, aceptar una
+// invitación o salir. Si la cuenta no responde, se ve el menú de la visita.
+import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
-import { Marco } from "@coddvisor/ui-web";
-import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
-import logo from "../../../../marca/logo/coddvisor-isotipo.svg";
-import logoOscuro from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
+import {
+  IconoBuscar,
+  IconoEntrar,
+  IconoEnviar,
+  IconoLibro,
+  IconoMaletin,
+  IconoMas,
+  IconoSalir,
+  IconoTienda,
+  IconoUsuario,
+  IconoUsuarios,
+  Marco,
+  Pagina,
+} from "@coddvisor/ui-web";
+import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
+import { type ReactNode, useEffect } from "react";
+import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
+import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
+import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
+import {
+  type AccionDelMenu,
+  type ClaveDePestana,
+  type DatosDeLaRuta,
+  menuDeLaRuta,
+  type OtroLado,
+  type Quien,
+  VISITA,
+} from "../menu.ts";
+import { PUBLICAR_AVISOS, puede, veSuEquipo } from "../negocio.ts";
+
+const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
+  avisos: <IconoBuscar />,
+  mis_postulaciones: <IconoEnviar />,
+  mis_avisos: <IconoMaletin />,
+  su_equipo: <IconoUsuarios />,
+  revision: <IconoMaletin />,
+};
+
+const ICONOS_DE_ACCION: Readonly<Record<AccionDelMenu["icono"], ReactNode>> = {
+  mas: <IconoMas />,
+  entrar: <IconoEntrar />,
+};
+
+const ICONOS_DE_LADO: Readonly<Record<OtroLado["icono"], ReactNode>> = {
+  buscar: <IconoBuscar />,
+  tienda: <IconoTienda />,
+};
+
+/** Lo que el Marco necesita saber de quien mira. */
+export interface DelMarco {
+  /** El nombre de quien entró, o null si no entró. */
+  readonly nombre: string | null;
+  readonly quien: Quien;
+}
+
+const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA };
+
+/**
+ * Quién mira. Nunca falla: si la cuenta no responde (o responde algo que no es suyo), es la visita, y el menú es el de la visita. Con un
+ * negocio, también lee lo que su papel le deja; si eso no responde, el menú queda sin Su equipo ni «Publicar».
+ */
+async function leerQuienMira(): Promise<DelMarco> {
+  try {
+    const c = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+    // Una respuesta que no es lo que se esperaba (un portal cautivo que contesta 200 con HTML) es «no respondió».
+    if (!c.ok || !c.datos) return SIN_CUENTA;
+    const permisos =
+      c.datos.negocioActivo !== null
+        ? await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true })
+        : null;
+    const permisosLeidos = permisos?.ok && permisos.datos ? permisos.datos : null;
+    return {
+      nombre: c.datos.nombre,
+      quien: {
+        entro: true,
+        // Con el negocio elegido pero un 404 (suspendida, dada de baja), no hay lado del negocio que ofrecer.
+        // Una caída pasajera no se lo quita: el menú queda sin Su equipo ni «Publicar», pero con su negocio.
+        tieneNegocio:
+          c.datos.negocioActivo !== null && !(permisos && !permisos.ok && permisos.estado === 404),
+        veSuEquipo: permisosLeidos ? veSuEquipo(permisosLeidos) : false,
+        publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
+      },
+    };
+  } catch {
+    return SIN_CUENTA;
+  }
+}
+
+const SIN_DATOS: DatosDeLaRuta = { lado: "ninguno", pestana: null, ancho: "columna" };
 
 function Disposicion() {
   const router = useRouter();
+  const { nombre, quien } = raiz.useLoaderData();
+  const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
   useEffect(() => seguirLasVisitas(router), [router]);
+  // Quien vuelve a esta pestaña puede haber cambiado de cuenta en otra: se lee quién mira otra vez, para que
+  // el marco no siga diciendo el nombre de la primera.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void router.invalidate();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", alVolver);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", alVolver);
+    };
+  }, [router]);
+
+  const menu = menuDeLaRuta(datos, quien);
+  const alNavegar = (href: string) => void router.navigate({ to: href });
+  // Salir cierra la sesión y vuelve al inicio con la web nueva: no queda nada de la cuenta en la memoria.
+  const salir = async () => {
+    await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
+    window.location.assign("/");
+  };
+
   return (
     <Marco
       nombre={texto("talento.marco.nombre")}
+      producto={texto("talento.marco.producto")}
       lineaPrivada={texto("talento.marco.linea_privada")}
       textoSaltar={texto("talento.marco.saltar")}
       logo={logo}
-      logoOscuro={logoOscuro}
+      logotipo={logotipo}
       hrefInicio="/"
       enlacesDelPie={[
-        { texto: texto("talento.marco.libro"), href: texto("talento.marco.libro_direccion") },
+        {
+          texto: texto("talento.marco.libro"),
+          href: texto("talento.marco.libro_direccion"),
+          icono: <IconoLibro />,
+        },
       ]}
+      nombreDelMenu={texto("talento.menu.nombre")}
+      pestanas={menu.pestanas.map((p) => ({
+        texto: texto(p.texto),
+        href: p.href,
+        icono: ICONOS_DE_PESTANA[p.clave],
+        marcada: p.marcada,
+      }))}
+      accion={
+        menu.accion
+          ? {
+              texto: texto(menu.accion.texto),
+              href: menu.accion.href,
+              icono: ICONOS_DE_ACCION[menu.accion.icono],
+            }
+          : undefined
+      }
+      cuenta={
+        nombre === null
+          ? undefined
+          : {
+              nombre,
+              etiqueta: texto("talento.menu.su_cuenta"),
+              pestana: texto("talento.menu.cuenta"),
+              icono: <IconoUsuario />,
+              grupos: [
+                [
+                  {
+                    texto: texto("talento.menu.mi_perfil"),
+                    href: "/perfil",
+                    icono: <IconoUsuario />,
+                  },
+                  {
+                    texto: texto("talento.menu.mi_cuenta"),
+                    href: "/cuenta",
+                    icono: <IconoUsuario />,
+                  },
+                ],
+                ...(menu.otrosLados.length > 0
+                  ? [
+                      menu.otrosLados.map((o) => ({
+                        texto: texto(o.texto),
+                        href: o.href,
+                        icono: ICONOS_DE_LADO[o.icono],
+                      })),
+                    ]
+                  : []),
+                [
+                  {
+                    texto: texto("talento.menu.salir"),
+                    alElegir: () => void salir(),
+                    icono: <IconoSalir />,
+                  },
+                ],
+              ],
+            }
+      }
+      alNavegar={alNavegar}
     >
-      <Outlet />
+      <Pagina ancho={datos.ancho}>
+        <Outlet />
+      </Pagina>
     </Marco>
   );
 }
 
-// La carga, el error y lo que no existe van en el enrutador (main.tsx), no
+// La carga, el error y lo que no existe van en el enrutador (enrutador.ts), no
 // aquí: el de la raíz reemplazaría al Marco y la página quedaría sin él.
-export const raiz = createRootRoute({ component: Disposicion });
+export const raiz = createRootRoute({
+  // Se lee una vez; una página que cambia la cuenta invalida (router.invalidate).
+  loader: leerQuienMira,
+  staleTime: Number.POSITIVE_INFINITY,
+  staticData: SIN_DATOS,
+  component: Disposicion,
+});

@@ -171,3 +171,106 @@ export function IconoIr({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Una persona, cuando no se sabe su nombre. Lucide: user. */
+export function IconoUsuario({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="usuario" clase={clase}>
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </Icono>
+  );
+}
+
+/** Volver a la página de antes. Lucide: chevron-left. */
+export function IconoVolver({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="volver" clase={clase}>
+      <path d="m15 18-6-6 6-6" />
+    </Icono>
+  );
+}
+
+/** El libro de reclamaciones. Lucide: book-open. */
+export function IconoLibro({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="libro" clase={clase}>
+      <path d="M12 5v16" />
+      <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
+    </Icono>
+  );
+}
+
+/** Buscar trabajo, los avisos. Lucide: search. */
+export function IconoBuscar({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="buscar" clase={clase}>
+      <path d="m21 21-4.34-4.34" />
+      <circle cx="11" cy="11" r="8" />
+    </Icono>
+  );
+}
+
+/** Lo que se envió, las postulaciones. Lucide: send. */
+export function IconoEnviar({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="enviar" clase={clase}>
+      <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+      <path d="m21.854 2.147-10.94 10.939" />
+    </Icono>
+  );
+}
+
+/** Un negocio. Lucide: store. */
+export function IconoTienda({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="tienda" clase={clase}>
+      <path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" />
+      <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" />
+      <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" />
+    </Icono>
+  );
+}
+
+/** Lo que publica un negocio, sus avisos. Lucide: briefcase. */
+export function IconoMaletin({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="maletin" clase={clase}>
+      <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+      <rect width="20" height="14" x="2" y="6" rx="2" />
+    </Icono>
+  );
+}
+
+/** Un equipo de personas. Lucide: users. */
+export function IconoUsuarios({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="usuarios" clase={clase}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <circle cx="9" cy="7" r="4" />
+    </Icono>
+  );
+}
+
+/** Sumar algo nuevo, como publicar. Lucide: plus. */
+export function IconoMas({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="mas" clase={clase}>
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </Icono>
+  );
+}
+
+/** Salir de la cuenta. Lucide: log-out. */
+export function IconoSalir({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="salir" clase={clase}>
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    </Icono>
+  );
+}

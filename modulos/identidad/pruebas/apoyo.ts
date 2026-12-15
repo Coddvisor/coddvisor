@@ -195,7 +195,7 @@ export async function negocioDePrueba(
       await pg.query("insert into nucleo.tenant (id, nombre) values ($1, $2)", [negocio, nombre]);
       const duena = rol === "dueno" ? cuenta : await cuentaSuelta(pg);
       await pg.query(
-        "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, true, 'activa')",
+        "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, true, 'activa')",
         [negocio, membresia, duena],
       );
       await pg.query(
@@ -205,7 +205,7 @@ export async function negocioDePrueba(
       if (duena !== cuenta) {
         const otra = crypto.randomUUID();
         await pg.query(
-          "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+          "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
           [negocio, otra, cuenta],
         );
         await pg.query(
@@ -236,7 +236,7 @@ async function cuentaSuelta(pg: PGlite): Promise<string> {
     [correo],
   );
   await pg.query(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
+    "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
     [id, correo],
   );
   return id;

@@ -355,10 +355,10 @@ describe("RF-REG-03: encender y apagar módulos", () => {
 
   it("RF-REG-03: un módulo que no existe es 404, y uno que no se puede apagar, 409", async () => {
     await e.dueno(
-      "insert into configuracion.modulo (codigo, clave_de_texto, se_puede_apagar) values ('prueba_fijo', 'x', false)",
+      "insert into configuracion.modulo (codigo, clave_de_texto, permite_apagarse) values ('prueba_fijo', 'x', false)",
     );
     await e.dueno(
-      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido) values ('gratis', 'prueba_fijo', '2026-01-01', true)",
+      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, esta_encendido) values ('gratis', 'prueba_fijo', '2026-01-01', true)",
     );
     const g = await negocio(e);
     const apagar = (codigo: string) =>
@@ -437,7 +437,7 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
     const n = await alSistema(e, persona);
     // Activo sin haberlo elegido aquí, como una sesión de antes de la siembra.
     await e.dueno(
-      "update control.sesion set negocio_activo = $1 where cuenta_id = $2 and sistema_codigo = 'sistema'",
+      "update control.sesion set negocio_activo_id = $1 where cuenta_id = $2 and sistema_codigo = 'sistema'",
       [negocioId, persona.cuenta],
     );
     n.negocio = negocioId;
