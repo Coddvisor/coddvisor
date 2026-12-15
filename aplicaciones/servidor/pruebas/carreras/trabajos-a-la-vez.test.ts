@@ -619,7 +619,7 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
         expect(delOtro).toEqual([{ intento: 2 }]);
         // En el registro, solo el nombre y el código del error.
         expect(registro.mock.calls).toEqual([
-          ["un mensaje ya va en otro intento: PostgresError P0002"],
+          ["un mensaje ya no está en su intento: PostgresError P0002"],
         ]);
       } finally {
         registro.mockRestore();
@@ -631,6 +631,49 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
       }
     },
   );
+
+  it("RF-TAL-04: si en su último intento la cola ya lo archivó y el trabajo falla, la corrida sigue", async () => {
+    const [archivado, siguiente] = [await negocio(t), await negocio(t)];
+    for (const g of [archivado, siguiente])
+      await trabajador.cola.encolar(
+        "revisar_ruc",
+        { negocio: g.negocioId },
+        { unoPorClave: g.negocioId },
+      );
+    await t.dueno("update pgmq.q_trabajos set read_ct = 2 where message ->> 'clave' = $1", [
+      archivado.negocioId,
+    ]);
+    // En su tercer intento la visibilidad vence, y otra toma lo manda al archivo.
+    mientrasConsulta = async () => {
+      await t.dueno(
+        "update pgmq.q_trabajos set vt = clock_timestamp() where message ->> 'clave' = $1",
+        [archivado.negocioId],
+      );
+      await sql.begin(async (tx) => {
+        await tx.unsafe("set local role coddvisor_trabajos");
+        await tx.unsafe(`select id from cola.tomar(1, ${VISIBILIDAD_EN_SEGUNDOS})`);
+      });
+    };
+    fallas = 1;
+    const registro = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await trabajador.correr()).toEqual({
+        tomados: 2,
+        terminados: 1,
+        reintentados: 0,
+        abandonados: 0,
+      });
+      expect(await conClave(siguiente.negocioId)).toBe(0);
+      expect(await conClave(archivado.negocioId)).toBe(0);
+    } finally {
+      registro.mockRestore();
+      fallas = 0;
+      await t.dueno("delete from pgmq.q_trabajos where message ->> 'clave' in ($1, $2)", [
+        archivado.negocioId,
+        siguiente.negocioId,
+      ]);
+    }
+  });
 
   it("RF-TAL-20: anonimizar_vencidos encolado corre como coddvisor_trabajos y vacía lo vencido", async () => {
     const g = await negocio(t);
