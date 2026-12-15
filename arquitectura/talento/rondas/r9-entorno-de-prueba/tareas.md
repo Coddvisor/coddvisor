@@ -189,9 +189,9 @@ plan.
   el 15-dic-2026 (decisión 17).
   Esa publicación (A10) exige además T35 y T43: la comprobación de arriba es un
   paso del flujo que corre en A10, no condición para cerrar T42.
-- [ ] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
+- [x] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
   y el guion de T17. Necesita: T17, T41. Cumple: RNF-PRO-05. Hecho cuando:
-  en modo ensayo corre en verde contra la imagen.
+  en modo ensayo corre en verde contra la imagen. (hecha por FE, 2026-12-15)
 - [ ] T44 La copia de cada noche de la base de Talento, sin los datos del
   padrón ni de su carga, con su ensayo en las solicitudes. Con la organización
   Pro (decisión 16, 15-dic-2026) ya hay copia diaria de Supabase por 7 días:

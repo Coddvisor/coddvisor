@@ -51,6 +51,12 @@ export interface EntradaDePreparar {
   readonly cola: string | undefined;
   readonly claves: ModoDeClaves;
   readonly cifrado: Cifrado;
+  /**
+   * El secreto que comparten la función trabajos y el reloj de la base
+   * (TRABAJOS_SECRETO). Lo elige un administrador una sola vez; aquí solo se
+   * guarda en las funciones de Supabase, y el guion del reloj lo pone en Vault.
+   */
+  readonly secretoDeTrabajos: string | undefined;
 }
 
 const OPCIONES = ["--ensayo", "--rotar-claves"];
@@ -94,6 +100,13 @@ export function leerEntornoDePreparar(
   if (!CIFRADOS.includes(cifrado))
     throw new Error(`TALENTO_CIFRADO es uno de estos: ${CIFRADOS.join(", ")}. No se tocó la base.`);
 
+  // Viaja en un encabezado: solo letras visibles de ASCII, y bastante largo (trabajos.ts).
+  const secretoDeTrabajos = entorno.TALENTO_TRABAJOS_SECRETO?.trim() || undefined;
+  if (secretoDeTrabajos !== undefined && !/^[!-~]{32,}$/.test(secretoDeTrabajos))
+    throw new Error(
+      "TALENTO_TRABAJOS_SECRETO no sirve: lleva 32 letras, números o signos visibles como mínimo, sin espacios. No se tocó la base.",
+    );
+
   const cola = leerCorreos(entorno.TALENTO_CORREO_COLA, "TALENTO_CORREO_COLA");
   if (cola.length > 1)
     throw new Error("TALENTO_CORREO_COLA lleva un solo correo: el de quien atiende la cola.");
@@ -105,6 +118,7 @@ export function leerEntornoDePreparar(
     cola: cola[0],
     claves: argumentos.includes("--rotar-claves") ? "rotar" : "crear",
     cifrado,
+    secretoDeTrabajos,
   };
 }
 
@@ -497,7 +511,11 @@ export async function prepararClaves(
     );
   }
   const guardados = Object.keys(secretos);
-  informar(`Guardados en las funciones de Supabase: ${guardados.join(", ")}.`);
+  informar(
+    o.proyecto === undefined
+      ? "Ensayo: las claves no se guardan en ninguna parte."
+      : `Guardados en las funciones de Supabase: ${guardados.join(", ")}.`,
+  );
   return { creados, conClaveNueva, sinCambios, llave: llaveNueva ? "nueva" : "ya", guardados };
 }
 
@@ -546,6 +564,8 @@ export async function prepararTalento(
   try {
     const ejecutor = ejecutorDe(sql);
     await prepararCuentas(ejecutor, { invitadas: entrada.invitadas, cola: entrada.cola }, informar);
+    const guardar =
+      entrada.proyecto === undefined ? async () => {} : guardarConLaCli(entrada.proyecto);
     await prepararClaves(
       ejecutor,
       {
@@ -553,14 +573,16 @@ export async function prepararTalento(
         conexion: entrada.conexion,
         proyecto: entrada.proyecto,
         cifrado: entrada.cifrado,
-        // En ensayo no hay funciones de Supabase donde guardar nada.
-        guardarSecretos:
-          entrada.proyecto === undefined
-            ? async () => informar("Ensayo: las claves no se guardan en ninguna parte.")
-            : guardarConLaCli(entrada.proyecto),
+        guardarSecretos: guardar,
       },
       informar,
     );
+    if (entrada.secretoDeTrabajos) {
+      enmascarar(entrada.secretoDeTrabajos);
+      await guardar({ TRABAJOS_SECRETO: entrada.secretoDeTrabajos });
+      if (entrada.proyecto !== undefined)
+        informar("Guardado en las funciones de Supabase: TRABAJOS_SECRETO.");
+    }
   } finally {
     await sql.end();
   }

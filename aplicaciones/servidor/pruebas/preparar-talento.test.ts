@@ -106,6 +106,19 @@ describe("RNF-PRO-05: la entrada de preparar se niega fuera del proyecto de Tale
     assert.match(falla({ ...BUEN_ENTORNO, TALENTO_CIFRADO: "disable" }), /TALENTO_CIFRADO/);
   });
 
+  it("RNF-PRO-05: el secreto de los trabajos se lee, y uno corto se detiene sin repetirlo", () => {
+    const bueno = "un-secreto-de-trabajos-de-mas-de-32-signos!";
+    assert.strictEqual(
+      leerEntornoDePreparar({ ...BUEN_ENTORNO, TALENTO_TRABAJOS_SECRETO: bueno }, [])
+        .secretoDeTrabajos,
+      bueno,
+    );
+    assert.isUndefined(leerEntornoDePreparar(BUEN_ENTORNO, []).secretoDeTrabajos);
+    const m = falla({ ...BUEN_ENTORNO, TALENTO_TRABAJOS_SECRETO: "corto y con espacios" });
+    assert.match(m, /TALENTO_TRABAJOS_SECRETO/);
+    assert.notInclude(m, "corto y con espacios");
+  });
+
   it("RNF-PRO-05: ningún mensaje repite la conexión ni su clave", () => {
     const mensajes = [
       falla({ TALENTO_MIGRAR_CONEXION: DE_OTRO, TALENTO_SUPABASE_PROYECTO: REF }),
