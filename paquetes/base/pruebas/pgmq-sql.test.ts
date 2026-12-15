@@ -96,18 +96,27 @@ describe("RNF-PRO-05: pgmq queda solo para su dueño", () => {
   });
 
   // Cambio del 14-dic-2026 (T12): como con pg-boss, el rol de los trabajos usa
-  // su esquema de proveedor; las funciones cola.* corren con sus permisos.
-  it("RNF-PRO-05: el rol de los trabajos usa pgmq: su esquema, sus tablas y sus funciones", async () => {
-    const r = await db.query<{ esquema: boolean; sin_tabla: number; sin_funcion: number }>(
+  // su esquema de proveedor, pero solo en lo que usan las funciones cola.*: su
+  // cola entera y, del archivo de los abandonados, leer y anotar. La lista de
+  // las colas (meta) y lo ya archivado no los cambia (revisión de la base).
+  it("RNF-PRO-05: el rol de los trabajos usa la cola trabajos, y no reescribe meta ni el archivo", async () => {
+    const r = await db.query<Record<string, boolean>>(
       `select
          has_schema_privilege('coddvisor_trabajos', 'pgmq', 'usage') as esquema,
-         (select count(*)::int from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-           where n.nspname = 'pgmq' and c.relkind in ('r', 'p')
-             and not has_table_privilege('coddvisor_trabajos', c.oid, 'select, insert, update, delete')) as sin_tabla,
-         (select count(*)::int from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'pgmq' and not has_function_privilege('coddvisor_trabajos', p.oid, 'execute')) as sin_funcion`,
+         has_table_privilege('coddvisor_trabajos', 'pgmq.q_trabajos', 'select, insert, update, delete') as cola,
+         has_table_privilege('coddvisor_trabajos', 'pgmq.a_trabajos', 'select') as archivo_leer,
+         has_table_privilege('coddvisor_trabajos', 'pgmq.a_trabajos', 'insert') as archivo_anotar,
+         has_table_privilege('coddvisor_trabajos', 'pgmq.a_trabajos', 'update, delete, truncate') as archivo_cambiar,
+         has_table_privilege('coddvisor_trabajos', 'pgmq.meta', 'insert, update, delete, truncate') as meta_cambiar`,
     );
-    assert.deepEqual(r.rows[0], { esquema: true, sin_tabla: 0, sin_funcion: 0 });
+    assert.deepEqual(r.rows[0], {
+      esquema: true,
+      cola: true,
+      archivo_leer: true,
+      archivo_anotar: true,
+      archivo_cambiar: false,
+      meta_cambiar: false,
+    });
   });
 
   // Lo que hacía trabajos-sql.test.ts para pg-boss (borrada con él en T18):

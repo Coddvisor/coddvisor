@@ -803,11 +803,11 @@ herramienta borra sus mensajes terminados. A cambio:
   Un `EXECUTE` solo vale con un texto fijo (`'…'` o `format('…', …)` sin
   `%s`), cuyo SQL se revisa igual, o con una función del propio esquema del
   proveedor; cualquier otro `EXECUTE` arma su SQL en el momento y es una
-  falta. Excepción (14-dic-2026, plan de R9, decisión 4): en un proveedor
-  cuyo bloque fija entero la huella de su versión (`CUERPOS_FIJADOS`; hoy
-  solo `pgmq`), el candado no revisa el cuerpo de sus funciones, porque pgmq
-  arma su SQL en el momento y ese texto ya no puede cambiar sin que la prueba
-  de la huella falle. Lo de primer nivel del bloque se sigue revisando.
+  falta. La única excepción es `pgmq` (`EXECUTE_ARMADO_PERDONADO` en el
+  candado): sus funciones arman su SQL para nombrar sus tablas, y como su
+  bloque se compara entero con el SQL de su versión, ese `EXECUTE` no es una
+  falta. Todo lo demás de su bloque, cuerpos incluidos, se revisa igual (plan
+  de R9 de Talento, decisión 4, 14-dic-2026).
 - Nada de un negocio ni de una persona vive ahí: un trabajo lleva solo ids.
 - El verificador (`paquetes/base/verificador.ts`) no le pide nuestras reglas
   (`ESQUEMAS_DE_PROVEEDOR`) y a cambio revisa:

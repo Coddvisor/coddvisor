@@ -319,8 +319,8 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
     // Lo toma otro trabajador: mientras corre, no se encola otro con la misma clave.
     const [tomado] = await sql.begin(async (tx) => {
       await tx.unsafe("set local role coddvisor_trabajos");
-      return tx.unsafe<{ id: string }[]>(
-        `select id::text as id from cola.tomar(1, ${VISIBILIDAD_EN_SEGUNDOS})`,
+      return tx.unsafe<{ id: string; intento: number }[]>(
+        `select id::text as id, intento from cola.tomar(1, ${VISIBILIDAD_EN_SEGUNDOS})`,
       );
     });
     expect(tomado).toBeDefined();
@@ -328,7 +328,10 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
     expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(1);
     await sql.begin(async (tx) => {
       await tx.unsafe("set local role coddvisor_trabajos");
-      await tx.unsafe("select cola.terminar($1::bigint)", [tomado?.id ?? ""]);
+      await tx.unsafe("select cola.terminar($1::bigint, $2)", [
+        tomado?.id ?? "",
+        tomado?.intento ?? 0,
+      ]);
     });
     expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(0);
   });
