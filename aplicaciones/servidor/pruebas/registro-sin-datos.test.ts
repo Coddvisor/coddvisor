@@ -116,52 +116,54 @@ describe("con la base caída, en el arranque del motor", () => {
   });
 });
 
+/** El cliente de PGlite de Better Auth, que corta la conexión en las consultas que calzan. */
+function queCortaEn<C extends object>(cliente: C, patron: RegExp): C {
+  return new Proxy(cliente, {
+    get(t, k) {
+      const v = Reflect.get(t, k, t) as unknown;
+      if (typeof v !== "function") return v;
+      if (k === "query")
+        return async (sql: string, ...resto: unknown[]) => {
+          if (patron.test(sql))
+            throw Object.assign(new Error("terminating connection due to administrator command"), {
+              code: "57P01",
+            });
+          return await (v as (...a: unknown[]) => Promise<unknown>).call(t, sql, ...resto);
+        };
+      if (k === "transaction")
+        return (fn: (tx: object) => unknown) =>
+          (v as (f: (tx: object) => unknown) => unknown).call(t, (tx: object) =>
+            fn(queCortaEn(tx, patron)),
+          );
+      return (v as (...a: unknown[]) => unknown).bind(t);
+    },
+  });
+}
+
+/** La app sobre una base migrada cuya conexión de Better Auth se corta en las consultas que calzan. */
+async function appQueCortaEn(patron: RegExp) {
+  const entorno = entornoDePrueba();
+  const pg = await baseMigrada();
+  await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
+  const conexion = await conexionPGlite(pg);
+  const app = crearApp({
+    entorno,
+    conexion: {
+      ...conexion,
+      autenticacion: drizzlePGlite({ client: queCortaEn(pg, patron), schema: esquema }),
+    },
+  });
+  return { pg, app };
+}
+
 describe("con la conexión cortada al crear la cuenta", () => {
   // La base corta la conexión (57P01, como al reiniciarse) justo en la
   // consulta que crea la cuenta: el resto anda.
   let pg: PGlite;
   let app: ReturnType<typeof crearApp>;
 
-  /** El cliente de PGlite de Better Auth, que corta la conexión en las consultas que calzan. */
-  function queCortaEn<C extends object>(cliente: C, patron: RegExp): C {
-    return new Proxy(cliente, {
-      get(t, k) {
-        const v = Reflect.get(t, k, t) as unknown;
-        if (typeof v !== "function") return v;
-        if (k === "query")
-          return async (sql: string, ...resto: unknown[]) => {
-            if (patron.test(sql))
-              throw Object.assign(
-                new Error("terminating connection due to administrator command"),
-                { code: "57P01" },
-              );
-            return await (v as (...a: unknown[]) => Promise<unknown>).call(t, sql, ...resto);
-          };
-        if (k === "transaction")
-          return (fn: (tx: object) => unknown) =>
-            (v as (f: (tx: object) => unknown) => unknown).call(t, (tx: object) =>
-              fn(queCortaEn(tx, patron)),
-            );
-        return (v as (...a: unknown[]) => unknown).bind(t);
-      },
-    });
-  }
-
   beforeAll(async () => {
-    const entorno = entornoDePrueba();
-    pg = await baseMigrada();
-    await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
-    const conexion = await conexionPGlite(pg);
-    app = crearApp({
-      entorno,
-      conexion: {
-        ...conexion,
-        autenticacion: drizzlePGlite({
-          client: queCortaEn(pg, /^insert into "control"\."cuenta"/),
-          schema: esquema,
-        }),
-      },
-    });
+    ({ pg, app } = await appQueCortaEn(/^insert into "control"\."cuenta"/));
   });
 
   it("RF-TAL-16: entrar no deja en el registro el correo, el nombre ni la foto de la persona", async () => {
