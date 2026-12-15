@@ -7,10 +7,12 @@
 //   la clave ya espera o corre (unoPorClave, que pgmq no trae).
 // - cola.tomar(cantidad, segundos) entrega hasta `cantidad` mensajes listos y
 //   los oculta `segundos`. Cada uno dice en qué intento va.
-// - cola.terminar(id, siguientes) borra el mensaje y encola lo que pidió el
+// - cola.terminar(id, intento, siguientes) borra el mensaje y encola lo que pidió el
 //   trabajo, en la misma transacción: todo o nada.
-// - cola.reintentar(id, segundos) lo devuelve a la cola, con el mismo id.
-// - cola.abandonar(id) lo saca de la cola sin terminarlo.
+// - cola.reintentar(id, intento, segundos) lo devuelve a la cola, con el mismo id.
+// - cola.abandonar(id, intento) lo saca de la cola sin terminarlo.
+// - terminar, reintentar y abandonar llevan el intento que entregó tomar: si el
+//   mensaje ya va en otro, quien llama lo perdió y fallan con P0002.
 // - Un mensaje que ya se tomó 3 veces no se entrega una cuarta: se abandona.
 // - cola.hay_pendientes() dice si hay algo listo para tomar ahora.
 // - Solo coddvisor_trabajos llama a cola.*. Toca pgmq como hoy toca pg-boss
@@ -126,7 +128,7 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
       const siguientes = [
         { nombre: "anonimizar_vencidos", datos: { vuelta: "2" }, clave: "anonimizar_vencidos" },
       ];
-      await db.query("select cola.terminar($1::bigint, $2::jsonb)", [
+      await db.query("select cola.terminar($1::bigint, 1, $2::jsonb)", [
         id,
         JSON.stringify(siguientes),
       ]);
@@ -141,7 +143,7 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
     await comoTrabajos(async () => {
       const id = await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1");
       await tomar(10, 180);
-      await db.query("select cola.terminar($1::bigint)", [id]);
+      await db.query("select cola.terminar($1::bigint, 1)", [id]);
       assert.isFalse(await hayPendientes());
       assert.isNotNull(await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1"));
     });
@@ -154,7 +156,7 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
       // Un siguiente sin nombre no se puede encolar.
       const malo = [{ datos: { vuelta: "2" } }];
       assert.isNotNull(
-        await codigoDeError(db, "select cola.terminar($1::bigint, $2::jsonb)", [
+        await codigoDeError(db, "select cola.terminar($1::bigint, 1, $2::jsonb)", [
           id,
           JSON.stringify(malo),
         ]),
@@ -172,7 +174,7 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
     await comoTrabajos(async () => {
       const id = await encolar("revisar_ruc", { empresa: "e-1" });
       await tomar(10, 180);
-      await db.query("select cola.reintentar($1::bigint, 0)", [id]);
+      await db.query("select cola.reintentar($1::bigint, 1, 0)", [id]);
       const tomados = await tomar(10, 180);
       assert.deepEqual(
         tomados.map((t) => [t.id, t.intento]),
@@ -185,7 +187,7 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
     await comoTrabajos(async () => {
       const id = await encolar("revisar_ruc", { empresa: "e-1" });
       await tomar(10, 180);
-      await db.query("select cola.reintentar($1::bigint, 600)", [id]);
+      await db.query("select cola.reintentar($1::bigint, 1, 600)", [id]);
       assert.lengthOf(await tomar(10, 180), 0, "el reintento volvió antes de su espera");
       assert.isFalse(await hayPendientes());
     });
@@ -209,11 +211,36 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
     });
   });
 
+  // La revisión de concurrencia del 14-dic-2026: quien perdió su mensaje (su
+  // visibilidad venció y otro lo tomó) no lo termina, ni lo reintenta, ni lo
+  // abandona: lo corre otro.
+  it("RF-TAL-04, RF-TAL-20: quien ya no tiene el mensaje no lo termina, ni lo reintenta, ni lo abandona", async () => {
+    await comoTrabajos(async () => {
+      const id = await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1");
+      await tomar(10, 0);
+      assert.deepEqual(
+        (await tomar(10, 180)).map((t) => [t.id, t.intento]),
+        [[id as string, 2]],
+      );
+      for (const sql of [
+        "select cola.terminar($1::bigint, 1)",
+        "select cola.reintentar($1::bigint, 1, 0)",
+        "select cola.abandonar($1::bigint, 1)",
+      ]) {
+        assert.equal(await codigoDeError(db, sql, [id]), "P0002", sql);
+      }
+      // Quien lo tiene, sí.
+      assert.isNull(await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1"));
+      await db.query("select cola.terminar($1::bigint, 2)", [id]);
+      assert.isNotNull(await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1"));
+    });
+  });
+
   it("RF-TAL-04: abandonar saca el mensaje de la cola y libera su clave", async () => {
     await comoTrabajos(async () => {
       const id = await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1");
       await tomar(10, 180);
-      await db.query("select cola.abandonar($1::bigint)", [id]);
+      await db.query("select cola.abandonar($1::bigint, 1)", [id]);
       assert.isFalse(await hayPendientes());
       assert.lengthOf(await tomar(10, 0), 0);
       assert.isNotNull(await encolar("revisar_ruc", { empresa: "e-1" }, "revisar_ruc:e-1"));
@@ -244,13 +271,26 @@ describe("RF-TAL-04, RF-TAL-20: la cola de los trabajos, en la base", () => {
       for (const sql of [
         "select cola.encolar('revisar_ruc', '{}'::jsonb, null)",
         "select * from cola.tomar(1, 180)",
-        "select cola.terminar(1)",
-        "select cola.reintentar(1, 0)",
-        "select cola.abandonar(1)",
+        "select cola.terminar(1, 1)",
+        "select cola.reintentar(1, 1, 0)",
+        "select cola.abandonar(1, 1)",
         "select cola.hay_pendientes()",
       ]) {
         assert.equal(await codigoDeError(db, sql), "42501", `coddvisor_app pudo: ${sql}`);
       }
+    });
+  });
+
+  // La revisión de la base del 14-dic-2026: planear encola un revisar_ruc por
+  // negocio dentro de un terminar; sin índice, cada clave recorre la cola entera.
+  it("RF-TAL-04: buscar la clave de cola.encolar usa un índice, no recorre la cola entera", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("set local enable_seqscan = off");
+      const r = await db.query<{ "QUERY PLAN": string }>(
+        "explain select 1 from pgmq.q_trabajos q where q.message ->> 'clave' = 'negocio-1'",
+      );
+      const plan = r.rows.map((f) => f["QUERY PLAN"]).join("\n");
+      assert.notMatch(plan, /Seq Scan/, plan);
     });
   });
 

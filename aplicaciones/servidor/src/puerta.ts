@@ -34,10 +34,12 @@ const huella = (texto: string) => createHash("sha256").update(texto, "utf8").dig
 export function conPuerta(
   secreto: string,
   atender: (pedido: Request) => Promise<Response>,
+  /** El encabezado que trae el secreto: el del repartidor, o el del reloj en la función trabajos. */
+  encabezado: string = ENCABEZADOS_DEL_REPARTIDOR.secreto,
 ): (pedido: Request) => Promise<Response> {
   const esperada = huella(secreto);
   return async (pedido) => {
-    const recibido = pedido.headers.get(ENCABEZADOS_DEL_REPARTIDOR.secreto);
+    const recibido = pedido.headers.get(encabezado);
     const iguales = timingSafeEqual(esperada, huella(recibido ?? ""));
     if (recibido === null || !iguales)
       return respuestaDeProblema(403, "identidad.errores.sin_repartidor");

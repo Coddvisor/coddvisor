@@ -13,7 +13,7 @@
 // Con la llave del sistema, la persona del equipo quedaba abierta sin sistema
 // firmado, y CV148 no corría. Ahora firma el sistema de la llave, como las
 // otras dos aperturas del portero, y abre a la persona solo en ese sistema
-// (20261227100000_el_equipo_en_el_sistema_de_su_llave.sql): con la llave del
+// (20261227120000_el_equipo_en_el_sistema_de_su_llave.sql): con la llave del
 // sistema, el panel de Talento ni se abre.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
