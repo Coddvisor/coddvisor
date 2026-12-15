@@ -414,6 +414,8 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
   const consulta = consultaFalsaDelRuc();
   let fallas = 0;
   let demora = 0;
+  /** Lo que pasa, una sola vez, mientras un trabajo consulta el RUC. */
+  let mientrasConsulta: (() => Promise<void>) | undefined;
 
   /** Cuántos objetos hay en los esquemas de la cola: el trabajador no crea ni quita ninguno. */
   const objetosDeLaCola = async () =>
@@ -441,6 +443,9 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
         PE: {
           async consultar(ruc) {
             if (demora) await new Promise((r) => setTimeout(r, demora));
+            const antesDeResponder = mientrasConsulta;
+            mientrasConsulta = undefined;
+            await antesDeResponder?.();
             // Una respuesta que la base rechaza hace fallar el trabajo: el trabajador lo reintenta.
             if (fallas > 0) {
               fallas -= 1;
@@ -569,6 +574,104 @@ describe("RNF-PRO-05: la cola de punta a punta, sin tocar el esquema", () => {
       expect(await conClave(g.negocioId)).toBe(0);
     } finally {
       demora = 0;
+    }
+  });
+
+  it.each([
+    { caso: "termina bien", fallasDelPrimero: 0 },
+    { caso: "falla", fallasDelPrimero: 1 },
+  ])(
+    "RF-TAL-04: si otro trabajador retomó el mensaje y este $caso, la corrida lo anota y sigue con los demás",
+    async ({ fallasDelPrimero }) => {
+      const [retomado, siguiente] = [await negocio(t), await negocio(t)];
+      for (const g of [retomado, siguiente])
+        await trabajador.cola.encolar(
+          "revisar_ruc",
+          { negocio: g.negocioId },
+          { unoPorClave: g.negocioId },
+        );
+      // Mientras corre el primero, su visibilidad vence y otro trabajador lo toma.
+      mientrasConsulta = async () => {
+        await t.dueno(
+          "update pgmq.q_trabajos set vt = clock_timestamp() where message ->> 'clave' = $1",
+          [retomado.negocioId],
+        );
+        await sql.begin(async (tx) => {
+          await tx.unsafe("set local role coddvisor_trabajos");
+          await tx.unsafe(`select id from cola.tomar(1, ${VISIBILIDAD_EN_SEGUNDOS})`);
+        });
+      };
+      fallas = fallasDelPrimero;
+      const registro = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        expect(await trabajador.correr()).toEqual({
+          tomados: 2,
+          terminados: 1,
+          reintentados: 0,
+          abandonados: 0,
+        });
+        expect(await conClave(siguiente.negocioId)).toBe(0);
+        // El retomado sigue siendo del otro trabajador.
+        const delOtro = await t.dueno<{ intento: number }>(
+          "select read_ct as intento from pgmq.q_trabajos where message ->> 'clave' = $1",
+          [retomado.negocioId],
+        );
+        expect(delOtro).toEqual([{ intento: 2 }]);
+        // En el registro, solo el nombre y el código del error.
+        expect(registro.mock.calls).toEqual([
+          ["un mensaje ya no está en su intento: PostgresError P0002"],
+        ]);
+      } finally {
+        registro.mockRestore();
+        fallas = 0;
+        await t.dueno("delete from pgmq.q_trabajos where message ->> 'clave' in ($1, $2)", [
+          retomado.negocioId,
+          siguiente.negocioId,
+        ]);
+      }
+    },
+  );
+
+  it("RF-TAL-04: si en su último intento la cola ya lo archivó y el trabajo falla, la corrida sigue", async () => {
+    const [archivado, siguiente] = [await negocio(t), await negocio(t)];
+    for (const g of [archivado, siguiente])
+      await trabajador.cola.encolar(
+        "revisar_ruc",
+        { negocio: g.negocioId },
+        { unoPorClave: g.negocioId },
+      );
+    await t.dueno("update pgmq.q_trabajos set read_ct = 2 where message ->> 'clave' = $1", [
+      archivado.negocioId,
+    ]);
+    // En su tercer intento la visibilidad vence, y otra toma lo manda al archivo.
+    mientrasConsulta = async () => {
+      await t.dueno(
+        "update pgmq.q_trabajos set vt = clock_timestamp() where message ->> 'clave' = $1",
+        [archivado.negocioId],
+      );
+      await sql.begin(async (tx) => {
+        await tx.unsafe("set local role coddvisor_trabajos");
+        await tx.unsafe(`select id from cola.tomar(1, ${VISIBILIDAD_EN_SEGUNDOS})`);
+      });
+    };
+    fallas = 1;
+    const registro = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await trabajador.correr()).toEqual({
+        tomados: 2,
+        terminados: 1,
+        reintentados: 0,
+        abandonados: 0,
+      });
+      expect(await conClave(siguiente.negocioId)).toBe(0);
+      expect(await conClave(archivado.negocioId)).toBe(0);
+    } finally {
+      registro.mockRestore();
+      fallas = 0;
+      await t.dueno("delete from pgmq.q_trabajos where message ->> 'clave' in ($1, $2)", [
+        archivado.negocioId,
+        siguiente.negocioId,
+      ]);
     }
   });
 
