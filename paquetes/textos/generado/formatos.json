@@ -1,0 +1,26 @@
+{
+  "comentario": "Generado por herramientas/formatos-de-paises.mjs desde paquetes/paises/*/formato.json. No se edita a mano.",
+  "paises": {
+    "PE": {
+      "separadorDeMiles": ",",
+      "separadorDecimal": ".",
+      "importe": {
+        "positivo": "{simbolo} {numero}",
+        "negativo": "-{simbolo} {numero}"
+      },
+      "simbolos": {
+        "PEN": "S/",
+        "USD": "USD"
+      },
+      "fecha": {
+        "orden": [
+          "dia",
+          "mes",
+          "anio"
+        ],
+        "separador": "/"
+      },
+      "redondeo": "mitad-lejos-del-cero"
+    }
+  }
+}
