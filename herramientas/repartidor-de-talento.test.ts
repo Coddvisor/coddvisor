@@ -4,7 +4,7 @@
 // Talento. Si una clave no está, la persona vería la clave y no una frase.
 // Se lee la configuración como texto: el Worker vive en sistema/, que usa npm,
 // y esta prueba corre en la raíz.
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
@@ -19,7 +19,8 @@ const catalogo: Record<string, string> = {};
 for (const archivo of readdirSync(carpeta).filter((a) => a.endsWith(".json")))
   Object.assign(catalogo, JSON.parse(readFileSync(join(carpeta, archivo), "utf8")));
 
-const bloque = /export const ERRORES_DE_TALENTO = \{([\s\S]*?)\} as const;/.exec(configuracion)?.[1] ?? "";
+const bloque =
+  /export const ERRORES_DE_TALENTO = \{([\s\S]*?)\} as const;/.exec(configuracion)?.[1] ?? "";
 const claves = [...bloque.matchAll(/:\s*"([a-z_.]+)"/g)].map((m) => m[1] ?? "");
 
 describe("RNF-SEG-01: los textos del Worker de Talento", () => {

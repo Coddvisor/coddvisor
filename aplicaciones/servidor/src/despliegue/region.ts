@@ -65,7 +65,9 @@ export async function regionDelProyecto({
     );
   if (token === "") throw new Error(`Falta el secreto SUPABASE_ACCESS_TOKEN. ${NO_SE_PUBLICA}`);
   const noSePudo = (motivo: string) =>
-    new Error(`No se pudo confirmar la región del proyecto en Supabase (${motivo}). ${NO_SE_PUBLICA}`);
+    new Error(
+      `No se pudo confirmar la región del proyecto en Supabase (${motivo}). ${NO_SE_PUBLICA}`,
+    );
   let respuesta: Awaited<ReturnType<Pedir>>;
   try {
     respuesta = await pedir(`https://api.supabase.com/v1/projects/${proyecto}`, {
