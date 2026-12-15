@@ -48,7 +48,8 @@ export function formatearImporte(
     TERMINA_EN_LETRA.test(simbolo) && plantilla.includes("{simbolo}{numero}")
       ? plantilla.replace("{simbolo}{numero}", "{simbolo} {numero}")
       : plantilla;
-  return pegado.replace("{simbolo}", simbolo).replace("{numero}", numero);
+  // Con funciones: un símbolo con «$&» no se mezcla con la plantilla.
+  return pegado.replace("{simbolo}", () => simbolo).replace("{numero}", () => numero);
 }
 
 /**

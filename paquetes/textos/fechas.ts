@@ -85,7 +85,10 @@ export function diaEn(instante: Instante, zona: string): string {
 /** El día anterior a un AAAA-MM-DD, contado en el calendario: cruza meses y años. */
 function diaAnterior(dia: string): string {
   const [ano = 0, mes = 1, d = 1] = dia.split("-").map(Number);
-  return new Date(Date.UTC(ano, mes - 1, d - 1)).toISOString().slice(0, 10);
+  // Date.UTC trata los años 0 a 99 como 1900 a 1999: el año se pone aparte.
+  const fecha = new Date(0);
+  fecha.setUTCFullYear(ano, mes - 1, d - 1);
+  return fecha.toISOString().slice(0, 10);
 }
 
 /** Si el instante cae hoy, ayer u otro día, en la zona del local. `ahora` llega como dato. */

@@ -56,3 +56,16 @@ describe("RF-TAL-03: lo que muestra Talento no cambia", () => {
     assert.strictEqual(lista(["Cocina", "Caja", "Reparto"]), "Cocina, Caja y Reparto");
   });
 });
+
+describe("RF-TAL-03: un error de formato no lleva el sueldo de la persona", () => {
+  it("RF-TAL-03: un monto que no es válido falla sin escribir su valor", () => {
+    let mensaje = "";
+    try {
+      monto("7345.5x", "PEN");
+    } catch (e) {
+      mensaje = (e as Error).message;
+    }
+    assert.notEqual(mensaje, "", "debía fallar");
+    assert.notInclude(mensaje, "7345");
+  });
+});

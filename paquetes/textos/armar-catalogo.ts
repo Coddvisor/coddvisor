@@ -19,7 +19,9 @@ export interface Catalogo {
 
 /** El catálogo de unos espacios: si dos tienen la misma clave, queda la del último. */
 export function crearCatalogo(espacios: readonly Readonly<Record<string, string>>[]): Catalogo {
-  const catalogo: Readonly<Record<string, string>> = Object.assign({}, ...espacios);
+  // Congelado: `todas()` lo entrega a cualquier pantalla, y una que lo cambiara
+  // cambiaría lo que ven todas las demás del mismo proceso.
+  const catalogo: Readonly<Record<string, string>> = Object.freeze(Object.assign({}, ...espacios));
   return {
     existe: (clave) => Object.hasOwn(catalogo, clave),
     texto: (clave, datos = {}) => {

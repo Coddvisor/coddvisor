@@ -30,7 +30,8 @@ export function monto(valor: string, moneda: string): string {
   const laMoneda = monedaDesdeCatalogo(moneda, decimales);
   const elMonto = dineroDesdeBase(moneda, valor);
   if (!laMoneda.ok || !elMonto.ok) {
-    throw new TypeError(`«${valor}» en «${moneda}» no es un monto que el servidor mande.`);
+    // Sin el valor: es el sueldo de una persona y un error va a los registros.
+    throw new TypeError(`Un monto en «${moneda}» no es uno que el servidor mande.`);
   }
   return importe(elMonto.value, laMoneda.value, formatoDelPais());
 }
