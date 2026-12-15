@@ -40,9 +40,10 @@ const enLaCola = <T>(q: string, p: unknown[] = [], con: postgres.Sql = sql) =>
 
 const tomar = async () =>
   (
-    await enLaCola<{ id: string }>("select id::text as id from cola.tomar(1, $1)", [
-      VISIBILIDAD_EN_SEGUNDOS,
-    ])
+    await enLaCola<{ id: string; intento: number }>(
+      "select id::text as id, intento from cola.tomar(1, $1)",
+      [VISIBILIDAD_EN_SEGUNDOS],
+    )
   )[0];
 
 const conClave = async (clave: string) =>
@@ -81,8 +82,9 @@ describe("RNF-PRO-05: lo que la cola aguanta", () => {
     ]);
     const m = await tomar();
     const tx = await abierta();
-    await tx.c.unsafe("select cola.terminar($1::bigint, $2::jsonb)", [
+    await tx.c.unsafe("select cola.terminar($1::bigint, $2::int, $3::jsonb)", [
       m?.id ?? "",
+      m?.intento ?? 0,
       tx.c.json(continuacion),
     ]);
     const reloj = enLaCola<{ r: string | null }>(
@@ -105,7 +107,11 @@ describe("RNF-PRO-05: lo que la cola aguanta", () => {
     await tx.c.unsafe("select cola.encolar('anonimizar_vencidos', '{}'::jsonb, $1)", [
       CLAVE_DE_ANONIMIZAR,
     ]);
-    const terminar = enLaCola("select cola.terminar($1::bigint, $2::jsonb)", [m?.id, continuacion]);
+    const terminar = enLaCola("select cola.terminar($1::bigint, $2::int, $3::jsonb)", [
+      m?.id,
+      m?.intento,
+      continuacion,
+    ]);
     await t.esperarEsperas(1);
     await tx.commit();
     await terminar;
@@ -173,7 +179,7 @@ describe("RNF-PRO-05: lo que la cola aguanta", () => {
     expect((await reloj())[0]?.r).not.toBeNull();
     const m = await tomar();
     expect((await reloj())[0]?.r).toBeNull();
-    await enLaCola("select cola.terminar($1::bigint)", [m?.id]);
+    await enLaCola("select cola.terminar($1::bigint, $2::int)", [m?.id, m?.intento]);
     expect(await conClave(clave)).toBe(0);
   });
 });

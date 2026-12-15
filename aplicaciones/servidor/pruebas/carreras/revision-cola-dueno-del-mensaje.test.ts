@@ -100,7 +100,7 @@ describe("RNF-PRO-05: el que perdió su mensaje por la visibilidad no decide por
     expect(b?.id).toBe(a?.id);
     expect(b?.intento).toBe(2);
     // A falla y lo devuelve a la cola, sin espera (su primer reintento).
-    await enLaCola("select cola.reintentar($1::bigint, 0)", [a?.id]);
+    await enLaCola("select cola.reintentar($1::bigint, $2::int, 0)", [a?.id, a?.intento]);
     // Mientras B corre, nadie más debería poder tomarlo.
     expect(await tomar()).toBeUndefined();
   });
@@ -115,8 +115,9 @@ describe("RNF-PRO-05: el que perdió su mensaje por la visibilidad no decide por
     const b = await tomar();
     expect(b?.id).toBe(a?.id);
     // A termina y encola su continuación con la misma clave.
-    await enLaCola("select cola.terminar($1::bigint, $2::jsonb)", [
+    await enLaCola("select cola.terminar($1::bigint, $2::int, $3::jsonb)", [
       a?.id,
+      a?.intento,
       [
         {
           nombre: "anonimizar_vencidos",
@@ -150,7 +151,11 @@ describe("RNF-PRO-05: el que perdió su mensaje por la visibilidad no decide por
       clave: CLAVE_DE_ANONIMIZAR,
     };
     await expect(
-      enLaCola("select cola.terminar($1::bigint, $2::jsonb)", [m?.id, [siguiente]]),
+      enLaCola("select cola.terminar($1::bigint, $2::int, $3::jsonb)", [
+        m?.id,
+        m?.intento,
+        [siguiente],
+      ]),
     ).resolves.toBeDefined();
     expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(1);
   });
