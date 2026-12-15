@@ -76,7 +76,7 @@ ola.
   Hecho cuando: en la solicitud S3, el trabajo «App en Android» corre los tres flujos y el informe los muestra.
 - [ ] T29 La tarea `revisar-tienda` revisa que la versión para las tiendas no lleve la muestra, ni Chile, ni textos de Talento. No toca el flujo de GitHub: el paso que la llama lo dejó T12. Necesita: T12, T27. Cumple: EX-19.
   Hecho cuando: la prueba de `revisar-tienda` frena una versión con la muestra, y en la solicitud S3 el trabajo de Android la corre y pasa.
-- [ ] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
-  Hecho cuando: las dos LEEME dicen lo que propone la propuesta, y la revisión de reglas del proyecto no encuentra nada.
+- [x] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
+  Hecho cuando: las dos LEEME dicen lo que propone la propuesta, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-15)
 - [ ] T31 El trabajo de iPhone corre una vez con la muestra. Necesita: T14, T28. Cumple: EX-19, PL-04.
   Hecho cuando: lanzado a mano en la rama de S3, corre los tres flujos en el simulador de iPhone y terminan bien.
