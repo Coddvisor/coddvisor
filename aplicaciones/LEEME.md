@@ -29,16 +29,22 @@ lugares:
   emulador. GitHub los corre en Android en cada solicitud que cambia la app o
   algo que usa, tres veces (el Perú en Lima, Chile, y el Perú con el aparato
   en otra zona), y en un simulador de iPhone a pedido y al cerrar una ola. No
-  están en `pnpm verificar`. En su computadora: `pnpm --filter @coddvisor/movil
-  flujos`, con un emulador abierto y Maestro, Java y Android, que son
-  recomendados, no obligatorios (`../herramientas/LEEME.md`).
-- **`revisar-tienda`**: arma la versión para las tiendas y frena si lleva la
-  muestra, un país de pruebas o los textos de Talento. La corre GitHub.
+  están en `pnpm verificar`. En su computadora, con Maestro, Java y Android,
+  que son recomendados y no obligatorios (`../herramientas/LEEME.md`), y un
+  emulador abierto:
+  1. `pnpm --filter @coddvisor/movil construir`, que arma la variante de
+     pruebas para la arquitectura de su máquina;
+  2. `adb install -r aplicaciones/movil/dist/android/app.apk`;
+  3. `pnpm --filter @coddvisor/movil flujos`.
+- **`revisar-tienda`**: arma el JavaScript de la versión para las tiendas, de
+  Android y de iPhone, y frena si lleva la muestra, un país de pruebas o los
+  textos de Talento. La corre GitHub, en el trabajo de Android.
 
 La variante se fija al compilar, con `EXPO_PUBLIC_VARIANTE`: `pruebas` trae la
 muestra; sin variante es la de las tiendas. `pnpm --filter @coddvisor/movil
 inicio` la abre en la variante de pruebas, y `construir` la arma para un
 emulador (`PLATAFORMA=android`) o un simulador (`PLATAFORMA=ios`).
+
 Las herramientas de cada una y para qué sirven están en «Consultar stack»
 (`arquitectura/consultas/stack.html`). Cómo se arma una pantalla lo dice la
 skill `pantalla`, y una ruta, la skill `ruta-de-api`.

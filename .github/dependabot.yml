@@ -56,6 +56,11 @@ updates:
           - "@react-native/*"
           - "@types/react"
           - "@types/react-dom"
+          # jest-expo pide su versión mayor de Jest y la de su biblioteca de pruebas.
+          - jest
+          - "@jest/*"
+          - "@testing-library/react-native"
+          - test-renderer
       menores-y-parches:
         update-types:
           - minor

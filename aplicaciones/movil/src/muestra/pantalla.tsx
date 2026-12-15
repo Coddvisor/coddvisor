@@ -45,14 +45,19 @@ function exigir<T>(r: { ok: true; value: T } | { ok: false; error: unknown }): T
   return r.value;
 }
 
-/** Las filas de la muestra, ya escritas con el formato del país. */
+/**
+ * Las filas de la muestra, ya escritas con el formato del país. Sin país, el
+ * primero de sus datos; un país que la muestra no tiene es un error, para que
+ * un flujo con otro país no vea al Perú sin darse cuenta.
+ */
 export function filasDeLaMuestra(pais: string | undefined) {
-  const codigo =
-    pais !== undefined && pais.toUpperCase() in PAISES
-      ? pais.toUpperCase()
-      : Object.keys(PAISES)[0];
+  const codigo = pais === undefined ? Object.keys(PAISES)[0] : pais.toUpperCase();
   const d = PAISES[codigo ?? ""];
-  if (d === undefined) throw new Error("La muestra no tiene datos de ningún país.");
+  if (d === undefined) {
+    throw new Error(
+      `La muestra no tiene datos del país «${codigo ?? ""}» (src/muestra/datos.json).`,
+    );
+  }
   const formato = formatoDe(codigo ?? "");
   const moneda = exigir(monedaDesdeCatalogo(d.moneda.codigo, d.moneda.decimales));
   const dinero = (valor: string) => exigir(dineroDesdeTexto(d.moneda.codigo, valor));

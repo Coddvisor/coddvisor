@@ -4,9 +4,9 @@
 //
 //   pnpm run revisar-tienda
 //
-// Arma el JavaScript dos veces, como lo armaría quien publica, sin bytecode de
-// Hermes para leer su texto: la versión para las tiendas, sin variante, y la de
-// pruebas. La de las tiendas no puede llevar ninguna marca de lo prohibido
+// Arma el JavaScript como lo armaría quien publica, sin bytecode de
+// Hermes para leer su texto: la versión para las tiendas, sin variante, en
+// Android y en iPhone, y la de pruebas. La de las tiendas no puede llevar ninguna marca de lo prohibido
 // (herramientas/revisar-tienda.ts, en la raíz). La de pruebas, al revés, tiene
 // que llevar una marca de cada cosa: si no, la búsqueda no sirve y la revisión
 // no vale. Termina con error si algo falta o sobra, o si no se pudo armar.
@@ -47,8 +47,11 @@ export function armar(plataforma: "android" | "ios", variante: "pruebas" | null)
 
 if (import.meta.main) {
   const prohibido = loQueNoVaEnLaTienda({ muestra: MARCAS_DE_LA_MUESTRA });
+  // Las dos plataformas: un archivo «.ios.tsx» o «.android.tsx» puede traer
+  // a una lo que la otra no trae. El control basta en una.
   const faltas = [
-    ...faltasDeLaTienda(armar("android", null), prohibido),
+    ...faltasDeLaTienda(armar("android", null), prohibido).map((f) => `Android: ${f}`),
+    ...faltasDeLaTienda(armar("ios", null), prohibido).map((f) => `iPhone: ${f}`),
     ...faltasDeLaTienda(armar("android", "pruebas"), prohibido, { control: true }),
   ];
   if (faltas.length > 0) {

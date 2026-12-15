@@ -5,7 +5,7 @@
 // como dato: las 00:30 del 13-dic en la zona del local.
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { renderRouter, screen } from "expo-router/testing-library";
-import { Muestra } from "../src/muestra/pantalla.tsx";
+import { filasDeLaMuestra, Muestra } from "../src/muestra/pantalla.tsx";
 
 const NBSP = "\u00a0";
 
@@ -50,6 +50,11 @@ describe("EX-19 y PL-04: la pantalla de muestra", () => {
   it("EX-19: sin país, la muestra usa el primero de sus datos", async () => {
     await renderRouter({ muestra: Muestra }, { initialUrl: "/muestra" });
     expect(filas().millones).toBe(`S/${NBSP}1,234,567.89`);
+  });
+
+  it("EX-19: un país que la muestra no tiene es un error, no el Perú", () => {
+    expect(() => filasDeLaMuestra("XX")).toThrow(/no tiene datos del país «XX»/);
+    expect(filasDeLaMuestra("cl")[1].valor).toBe("$1.234.567");
   });
 
   it("EX-19: sus títulos salen del catálogo de la app", async () => {

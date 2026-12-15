@@ -46,8 +46,34 @@ function codigoDeProducto(carpeta = app): string[] {
   });
 }
 
-/** Un país nombrado: su código de dos letras entre comillas, su nombre o su zona horaria. */
-const UN_PAIS = /["'`](PE|CL)["'`]|Per[uú]|Chile|America\/(Lima|Santiago)|pais-pe/;
+/**
+ * Lo que nombra un país, armado con los datos del repositorio para que no se
+ * quede viejo: el código de cada país del producto y de pruebas entre comillas,
+ * cualquier zona horaria que exista (Intl la conoce), un idioma con su país
+ * («es-PE») y el nombre del paquete de un país. Los nombres de los países que
+ * hoy existen van aparte: no hay un dato de dónde leerlos.
+ */
+function unPais(): RegExp {
+  const delProducto = Object.keys(
+    (
+      JSON.parse(readFileSync(join(raiz, "paquetes/textos/generado/formatos.json"), "utf8")) as {
+        paises: Record<string, unknown>;
+      }
+    ).paises,
+  );
+  const dePruebas = readdirSync(join(raiz, "paquetes/textos/pruebas/formatos"))
+    .filter((a) => a.endsWith(".json"))
+    .map((a) => a.replace(/\.json$/, "").toUpperCase());
+  const codigos = [...delProducto, ...dePruebas].join("|");
+  const zonas = Intl.supportedValuesOf("timeZone")
+    .filter((z) => z.includes("/"))
+    .map((z) => z.replaceAll("/", "\\/").replaceAll("+", "\\+"))
+    .join("|");
+  return new RegExp(
+    `["'\`](${codigos})["'\`]|["'\`](${zonas})["'\`]|["'\`][a-z]{2}-[A-Z]{2}["'\`]|Per[uú]|Chile|@coddvisor/pais-`,
+  );
+}
+const UN_PAIS = unPais();
 
 describe("FR-01: la app no nombra ningún país", () => {
   const paquete = JSON.parse(leer("package.json")) as Paquete;
@@ -66,9 +92,12 @@ describe("FR-01: la app no nombra ningún país", () => {
     for (const archivo of archivos) assert.notMatch(leer(archivo), UN_PAIS, archivo);
   });
 
-  it("FR-01: el caso de control: un país escrito en la configuración se ve", () => {
+  it("FR-01: el caso de control: un país, una zona o un idioma con país escritos en el código se ven", () => {
     assert.match('const pais = "PE";', UN_PAIS);
     assert.match("zona: 'America/Lima'", UN_PAIS);
+    assert.match('new Intl.DateTimeFormat("es-PE", { timeZone: "America/Bogota" })', UN_PAIS);
+    assert.match('const zona = "America/Bogota";', UN_PAIS);
+    assert.match('const pais = "CL";', UN_PAIS);
     assert.notMatch('const pais = datos.pais; // "PEN" es una moneda', UN_PAIS);
   });
 

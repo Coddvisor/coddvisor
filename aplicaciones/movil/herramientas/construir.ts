@@ -71,6 +71,11 @@ function huella(): string {
   return hash;
 }
 
+/** La arquitectura del emulador: ARQUITECTURA_DE_ANDROID, o la de la máquina que lo corre. */
+function arquitecturaDelEmulador(): string {
+  return process.env.ARQUITECTURA_DE_ANDROID ?? (process.arch === "arm64" ? "arm64-v8a" : "x86_64");
+}
+
 /** Las herramientas de compilación de Android más nuevas del SDK, para firmar al rearmar. */
 function herramientasDeAndroid(): string | null {
   const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
@@ -129,10 +134,11 @@ function compilarAndroid(laHuella: string): void {
     "--clean",
     "--no-install",
   ]);
-  // Solo la arquitectura del emulador (x86_64): las demás triplican el tiempo.
+  // Solo la arquitectura del emulador de esta máquina: las demás triplican el
+  // tiempo. En GitHub (x64) es x86_64; en una Mac con Apple Silicon, arm64-v8a.
   correrOFallar(
     "./gradlew",
-    ["assembleRelease", "-PreactNativeArchitectures=x86_64", "--no-daemon"],
+    ["assembleRelease", `-PreactNativeArchitectures=${arquitecturaDelEmulador()}`, "--no-daemon"],
     join(app, "android"),
   );
   mkdirSync(join(app, "dist/android"), { recursive: true });

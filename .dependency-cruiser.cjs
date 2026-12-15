@@ -74,7 +74,7 @@ module.exports = {
           "^aplicaciones/movil/app/muestra\\.tsx$",
           "^aplicaciones/movil/src/muestra/",
           "^aplicaciones/movil/pruebas/",
-          "\\.test\\.[cm]?[jt]sx?$",
+          "^aplicaciones/movil/.*\\.test\\.[cm]?[jt]sx?$",
         ],
       },
       to: { path: ["^aplicaciones/movil/src/muestra/", "^aplicaciones/movil/app/muestra\\.tsx$"] },

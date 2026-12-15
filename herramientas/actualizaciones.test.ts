@@ -157,6 +157,10 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
       "@react-native/*",
       "@types/react",
       "@types/react-dom",
+      "jest",
+      "@jest/*",
+      "@testing-library/react-native",
+      "test-renderer",
     ]) {
       expect(patrones, p).toContain(p);
     }
