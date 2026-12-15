@@ -12,7 +12,7 @@
 // Si la base no responde, el flujo falla y no queda nada a medias: cada paso es
 // una transacción entera (paquetes/base/migrar.ts). El registro de la corrida es
 // público: ningún mensaje de aquí repite la conexión ni su clave.
-import { type Ejecutor, leerCandado, listarMigraciones, migrar } from "@coddvisor/base";
+import { leerCandado, listarMigraciones, migrar } from "@coddvisor/base";
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import { abrirConexion, conexionDeTalento, ejecutorDe } from "./conexion-de-talento.ts";
 

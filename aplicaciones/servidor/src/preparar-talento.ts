@@ -18,8 +18,19 @@
 // repite sin daño. Si es Supabase quien no responde al guardar los secretos
 // de las funciones, la base ya tiene las claves nuevas y nadie las conoce: el
 // mensaje dice cómo seguir (--rotar-claves), sin ningún valor.
-import type { Ejecutor, Sembrar } from "@coddvisor/base";
-import { conexionDeTalento, type Entorno } from "./conexion-de-talento.ts";
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import type { Ejecutor } from "@coddvisor/base";
+import {
+  abrirConexion,
+  conexionDeTalento,
+  type Entorno,
+  ejecutorDe,
+} from "./conexion-de-talento.ts";
+import { claveAlAzar, FORMA_SCRAM, verificadorScram } from "./scram.ts";
 
 export type { Ejecutor };
 
@@ -256,7 +267,277 @@ export async function prepararCuentas(
   return { nuevas, yaEstaban, cola };
 }
 
-/** Prepara la base de Talento: lo que hoy hace es las cuentas (T40); las claves se suman en T41. */
+// ---------------------------------------------------------------------------
+// T41: las claves de los roles de entrada y la llave del portero.
+// ---------------------------------------------------------------------------
+
+/** El nombre del secreto de las funciones donde va la llave del portero (entorno.ts). */
+export const SECRETO_DE_LA_LLAVE = "PORTERO_LLAVE";
+/** El sistema de la llave: el servidor de Talento. */
+const SISTEMA_DE_LA_LLAVE = "talento";
+/** El puerto del repartidor de Supabase en modo transacción: por ahí entran las funciones. */
+const PUERTO_DEL_MODO_TRANSACCION = "6543";
+const SERVIDOR_DEL_REPARTIDOR = /^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$/;
+
+export interface OpcionesDeClaves {
+  readonly modo: ModoDeClaves;
+  /** La conexión de quien migra. De ella sale el servidor de las direcciones. */
+  readonly conexion: string;
+  /** Vacío en ensayo: la dirección es la de la base de esta computadora. */
+  readonly proyecto: string | undefined;
+  readonly cifrado: Cifrado;
+  /** Deja los secretos en las funciones de Supabase. Recibe { NOMBRE: valor } y no los repite. */
+  readonly guardarSecretos: (secretos: Record<string, string>) => Promise<void>;
+  /** Cómo nacen una clave y una llave. Solo las pruebas lo cambian. */
+  readonly generar?: { readonly clave: () => string; readonly llave: () => string };
+  /** Le pide al registro que tape un texto desde ahí en adelante. */
+  readonly enmascarar?: (texto: string) => void;
+}
+
+/** En GitHub Actions, «::add-mask::» tapa ese texto en el registro; la línea misma no se muestra. */
+export function enmascarar(texto: string, entorno: Entorno = process.env): void {
+  if (entorno.GITHUB_ACTIONS === "true" && texto) console.log(`::add-mask::${texto}`);
+}
+
+/**
+ * La dirección con que entra un rol de entrada. En el proyecto de Talento: el
+ * mismo repartidor con que migra la conexión, en modo transacción y con el
+ * usuario <rol>.<proyecto>. En ensayo: la misma base de esta computadora.
+ */
+export function direccionDeLaEntrada(o: {
+  readonly conexion: string;
+  readonly proyecto: string | undefined;
+  readonly rol: string;
+  readonly clave: string;
+  readonly cifrado: Cifrado;
+}): string {
+  const url = new URL(o.conexion);
+  if (o.proyecto === undefined) {
+    url.username = o.rol;
+    url.password = o.clave;
+    url.search = "?sslmode=disable";
+    return url.href;
+  }
+  if (!SERVIDOR_DEL_REPARTIDOR.test(url.hostname))
+    throw new Error(
+      "La conexión para migrar no va por el repartidor compartido de Supabase (aws-…pooler.supabase.com): de su servidor sale la dirección de las funciones. Use la del «Session pooler». No se tocó la base.",
+    );
+  url.username = `${o.rol}.${o.proyecto}`;
+  url.password = o.clave;
+  url.port = PUERTO_DEL_MODO_TRANSACCION;
+  url.search = `?sslmode=${o.cifrado}`;
+  return url.href;
+}
+
+const lista = (nombres: readonly string[]) => nombres.map(literal).join(", ");
+
+/** Revisa los roles que ya existen: ninguno puede tener más de lo que esta preparación da. Devuelve cuáles existen. */
+async function revisarLosRoles(ejecutor: Ejecutor): Promise<Set<string>> {
+  const tomados = ROLES_DE_ENTRADA.map((r) => r.toma);
+  const [{ length: hay } = []] = [
+    await ejecutor.consultar(
+      `select rolname from pg_catalog.pg_roles where rolname in (${lista(tomados)})`,
+    ),
+  ];
+  if (hay !== new Set(tomados).size)
+    throw new Error(
+      "Falta alguno de los roles que toman los roles de entrada: primero se migra la base (migraciones-talento.yml). No se tocó la base.",
+    );
+  const filas = await ejecutor.consultar(
+    `select r.rolname, r.rolcanlogin::text, r.rolsuper::text, r.rolbypassrls::text, r.rolcreatedb::text,
+            r.rolcreaterole::text, r.rolreplication::text,
+            (select coalesce(string_agg(g.rolname, ',' order by g.rolname), '')
+               from pg_catalog.pg_auth_members m join pg_catalog.pg_roles g on g.oid = m.roleid
+              where m.member = r.oid)
+       from pg_catalog.pg_roles r where r.rolname in (${lista(ROLES_DE_ENTRADA.map((r) => r.rol))})`,
+  );
+  const existen = new Set<string>();
+  for (const [
+    nombre,
+    entra,
+    superusuario,
+    salta,
+    creaBases,
+    creaRoles,
+    replica,
+    miembro,
+  ] of filas) {
+    const rol = ROLES_DE_ENTRADA.find((r) => r.rol === nombre);
+    if (!rol) continue;
+    existen.add(rol.rol);
+    const comoSeDeja =
+      entra === "true" &&
+      [superusuario, salta, creaBases, creaRoles, replica].every((v) => v === "false") &&
+      miembro === rol.toma;
+    if (!comoSeDeja)
+      throw new Error(
+        `El rol ${rol.rol} ya existe con permisos de más o de menos: debe iniciar sesión, sin superusuario, sin saltarse la seguridad por fila, sin crear roles ni bases, sin replicar, y solo tomar ${rol.toma}. Alguien lo tocó por otro camino: no se cambió ninguna clave hasta entender qué pasó.`,
+      );
+  }
+  return existen;
+}
+
+export interface ResultadoDeClaves {
+  readonly creados: readonly string[];
+  readonly conClaveNueva: readonly string[];
+  readonly sinCambios: readonly string[];
+  readonly llave: "nueva" | "ya";
+  /** Los nombres (nunca los valores) de lo que se guardó en las funciones de Supabase. */
+  readonly guardados: readonly string[];
+}
+
+export async function prepararClaves(
+  ejecutor: Ejecutor,
+  o: OpcionesDeClaves,
+  informar: (linea: string) => void = console.log,
+): Promise<ResultadoDeClaves> {
+  const tapar = o.enmascarar ?? ((t: string) => enmascarar(t));
+  const generar = o.generar ?? { clave: claveAlAzar, llave: () => randomBytes(32).toString("hex") };
+
+  // 1. Lo que se puede revisar sin tocar la base, antes de generar nada.
+  const existen = await revisarLosRoles(ejecutor);
+  const [llaves] = await ejecutor.consultar(
+    `select count(*)::text from control.llave_del_portero
+      where estado = 'activo' and sistema_codigo = ${literal(SISTEMA_DE_LA_LLAVE)}
+        and vigente_desde <= pg_catalog.now() and (vigente_hasta is null or vigente_hasta > pg_catalog.now())`,
+  );
+  const hayLlave = Number(llaves?.[0] ?? 0) > 0;
+
+  // 2. Qué se hace con cada cosa. Lo que ya está y no se pidió cambiar, no se toca.
+  const secretos: Record<string, string> = {};
+  const todos: string[] = [];
+  const guion = ["begin;"];
+  const creados: string[] = [];
+  const conClaveNueva: string[] = [];
+  const sinCambios: string[] = [];
+  for (const { rol, toma, secreto } of ROLES_DE_ENTRADA) {
+    const existe = existen.has(rol);
+    if (existe && o.modo === "crear") {
+      sinCambios.push(rol);
+      continue;
+    }
+    // La clave se tapa antes de cualquier cosa que pueda escribir.
+    const clave = generar.clave();
+    tapar(clave);
+    todos.push(clave);
+    const verificador = verificadorScram(clave);
+    tapar(verificador);
+    if (!FORMA_SCRAM.test(verificador))
+      throw new Error("La forma SCRAM de la clave no salió bien.");
+    // La dirección se arma antes de tocar la base: si la conexión no sirve para
+    // armarla, no se cambia nada.
+    const direccion = direccionDeLaEntrada({
+      conexion: o.conexion,
+      proyecto: o.proyecto,
+      rol,
+      clave,
+      cifrado: o.cifrado,
+    });
+    tapar(direccion);
+    todos.push(direccion);
+    secretos[secreto] = direccion;
+    // El rol y lo que toma salen de la lista de arriba y la forma SCRAM se revisó:
+    // no llevan comillas.
+    if (existe) {
+      guion.push(`alter role ${rol} with password ${literal(verificador)};`);
+      conClaveNueva.push(rol);
+    } else {
+      guion.push(
+        `create role ${rol} login nosuperuser nobypassrls nocreatedb nocreaterole noreplication inherit password ${literal(verificador)};`,
+        `grant ${toma} to ${rol};`,
+      );
+      creados.push(rol);
+    }
+  }
+  const llaveNueva = o.modo === "rotar" || !hayLlave;
+  if (llaveNueva) {
+    const llave = generar.llave();
+    tapar(llave);
+    todos.push(llave);
+    secretos[SECRETO_DE_LA_LLAVE] = llave;
+    // El portero guarda solo el resumen; la llave vive en las funciones.
+    const resumen = createHash("sha256").update(llave).digest("hex");
+    guion.push(`select portero.poner_llave(${literal(resumen)});`);
+  }
+  guion.push("commit;", "");
+
+  // 3. La base primero, entera o nada. Si Supabase fallara después, la base ya
+  // tiene las claves nuevas y nadie las conoce: eso se dice abajo.
+  const sinNada = Object.keys(secretos).length === 0;
+  if (!sinNada) {
+    try {
+      await ejecutor.aplicar(guion.join("\n"));
+    } catch (error) {
+      const primera = (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "";
+      throw new Error(
+        `No se pudieron poner las claves y su transacción se deshizo entera. Lo que dijo la base: ${taparValores(primera, todos)}`,
+        { cause: error },
+      );
+    }
+  }
+  informar(
+    `Roles de entrada: ${creados.length} creados, ${conClaveNueva.length} con clave nueva y ${sinCambios.length} sin cambios.`,
+  );
+  informar(
+    llaveNueva
+      ? `Llave del portero: ${hayLlave ? "se sumó una nueva; la que servía sigue valiendo hasta que se retire" : "puesta por primera vez"}.`
+      : "Llave del portero: ya había una vigente, no cambió.",
+  );
+  if (sinNada) return { creados, conClaveNueva, sinCambios, llave: "ya", guardados: [] };
+
+  // 4. Supabase. Los nombres sí se dicen; los valores nunca.
+  try {
+    await o.guardarSecretos(secretos);
+  } catch (error) {
+    const primera = (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "";
+    throw new Error(
+      `La base ya tiene las claves nuevas, pero no se pudieron guardar en las funciones de Supabase (${Object.keys(secretos).join(", ")}): ${taparValores(primera, todos)}\n` +
+        "Nadie conoce esas claves. Revise el acceso a Supabase y corra otra vez la preparación con --rotar-claves una sola vez: pone otras y las guarda.",
+      { cause: error },
+    );
+  }
+  const guardados = Object.keys(secretos);
+  informar(`Guardados en las funciones de Supabase: ${guardados.join(", ")}.`);
+  return { creados, conClaveNueva, sinCambios, llave: llaveNueva ? "nueva" : "ya", guardados };
+}
+
+/** Cambia por «…» cualquier valor secreto que se haya colado en un texto. */
+function taparValores(texto: string, valores: readonly string[]): string {
+  return valores.reduce((t, v) => (v ? t.replaceAll(v, "…") : t), texto);
+}
+
+/**
+ * Guarda los secretos con la CLI de Supabase, por un archivo temporal que solo
+ * este programa puede leer: el valor nunca va en la línea de órdenes ni en la
+ * salida.
+ */
+export function guardarConLaCli(proyecto: string, heredado: Entorno = process.env) {
+  return async (secretos: Record<string, string>): Promise<void> => {
+    const carpeta = await mkdtemp(path.join(tmpdir(), "coddvisor-talento-"));
+    const archivo = path.join(carpeta, "secretos.env");
+    try {
+      const lineas = Object.entries(secretos).map(([nombre, valor]) => `${nombre}="${valor}"`);
+      await writeFile(archivo, `${lineas.join("\n")}\n`, { mode: 0o600 });
+      // La CLI no necesita la conexión de quien migra.
+      const entorno = Object.fromEntries(
+        Object.entries(heredado).filter(([k]) => k !== "TALENTO_MIGRAR_CONEXION"),
+      ) as Record<string, string>;
+      const r = spawnSync(
+        "supabase",
+        ["secrets", "set", "--project-ref", proyecto, "--env-file", archivo],
+        { env: entorno, encoding: "utf8" },
+      );
+      if ((r.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT")
+        throw new Error("No se encontró la CLI de Supabase (supabase).");
+      if (r.error) throw r.error;
+      if (r.status !== 0) throw new Error(`supabase terminó con el código ${String(r.status)}`);
+    } finally {
+      await rm(carpeta, { recursive: true, force: true });
+    }
+  };
+}
+
+/** Prepara la base de Talento: las cuentas (T40) y las claves (T41). */
 export async function prepararTalento(
   entrada: EntradaDePreparar,
   informar: (linea: string) => void = console.log,
@@ -265,6 +546,21 @@ export async function prepararTalento(
   try {
     const ejecutor = ejecutorDe(sql);
     await prepararCuentas(ejecutor, { invitadas: entrada.invitadas, cola: entrada.cola }, informar);
+    await prepararClaves(
+      ejecutor,
+      {
+        modo: entrada.claves,
+        conexion: entrada.conexion,
+        proyecto: entrada.proyecto,
+        cifrado: entrada.cifrado,
+        // En ensayo no hay funciones de Supabase donde guardar nada.
+        guardarSecretos:
+          entrada.proyecto === undefined
+            ? async () => informar("Ensayo: las claves no se guardan en ninguna parte.")
+            : guardarConLaCli(entrada.proyecto),
+      },
+      informar,
+    );
   } finally {
     await sql.end();
   }

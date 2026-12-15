@@ -173,10 +173,10 @@ plan.
 - [x] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
   cola, y se niega fuera del proyecto de Talento. Necesita: T39. Cumple: RNF-PRO-05.
   Hecho cuando: T39 pasa y repetirlo no duplica nada. (hecha por FE, 2026-12-15)
-- [ ] T41 Preparar, segunda parte: las claves de los roles de entrada y la
+- [x] T41 Preparar, segunda parte: las claves de los roles de entrada y la
   llave del portero, con las ceremonias del sistema adaptadas. Necesita:
   T40. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando: su prueba pasa en la
-  imagen y ninguna clave sale en el registro.
+  imagen y ninguna clave sale en el registro. (hecha por FE, 2026-12-15)
 - [ ] T42 El flujo `desplegar-talento-real.yml`, con `region.test.ts`, que
   publica la web real en el Worker `coddvisor-talento` y corre solo a mano
   hasta la comprobación (T49). Necesita: T3, T15, T38. Cumple: RNF-PRI-04,
