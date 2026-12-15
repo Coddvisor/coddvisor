@@ -153,6 +153,22 @@ export const CAMINOS = {
 };
 export const ELEGIDO = 'listo';
 
+// ---------- El movimiento como dato ----------
+// Lo que la app lee para animar el arranque con Reanimated, sin escribir ningún valor a mano: el mismo movimiento que
+// la vista previa y que el archivo de Rive. Tiempos en milisegundos; medidas en el lienzo de 100 del ícono, salvo el
+// cierre, que va en el dibujo del maletín. «encoge» es la escala vertical; «escala», la de los dos ejes.
+export const movimiento = () => ({
+  descripcion: 'El movimiento del arranque de Coddvisor Talento, «Listo para salir». Sale de fuente.mjs; no se edita a mano.',
+  curva: CURVA,
+  lienzo: { lado: LADO, icono: { x: (LADO - BALDOSA) / 2, y: num(Y0), lado: BALDOSA, unidades: 100 }, nombre: { base: num(BASE), tam: NOMBRE.tam } },
+  puntosDeGiro: Object.fromEntries(Object.entries(PUNTOS).filter(([k]) => ['gato', 'maletin', 'ojos'].includes(k)).map(([k, v]) => [k, v.map(num)])),
+  etapas: { entrada: CAMINOS[ELEGIDO].entrada, espera: ESPERA, salida: SALIDA },
+  reglas: {
+    salidaAparte: 'La salida corre aparte de la entrada y la espera: si la app está lista antes, el gesto sigue mientras todo se desvanece.',
+    reducirMovimiento: 'Con «reducir movimiento» no se anima nada: queda la imagen quieta y la salida se desvanece.',
+  },
+});
+
 // ---------- La vista previa ----------
 // La misma imagen, movida con CSS según cada camino. Sirve para elegir y revisar los tiempos antes de Rive. No es la app.
 const curva = `cubic-bezier(${CURVA.join(', ')})`;
@@ -222,5 +238,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const guardar = (nombre, texto) => writeFileSync(new URL(`./${nombre}`, import.meta.url), texto);
   guardar('vista-previa.html', vistaPrevia());
   for (const modo of ['claro', 'oscuro']) guardar(`arranque-${modo}.svg`, arranque(modo));
+  guardar('movimiento.json', `${JSON.stringify(movimiento(), null, 2)}\n`);
   guardar('fondos.json', `${JSON.stringify({ descripcion: 'El color de fondo de la pantalla de arranque de Talento, en cada modo. Sale de marca/colores.css.', ...FONDO }, null, 2)}\n`);
 }

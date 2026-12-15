@@ -91,11 +91,12 @@ la bienvenida (EX-17):
 |---|---|
 | `arranque-claro.svg` y `.png`, `arranque-oscuro.svg` y `.png` | La imagen del arranque, de 1024 con fondo transparente. Es también el primer cuadro de la animación, y el SVG trae las piezas con nombre para importarlo en Rive |
 | `fondos.json` | El color de fondo de la pantalla en cada modo: el fondo de la marca, de `marca/colores.css` |
-| `coddvisor-talento-arranque.riv` | La animación exportada de Rive para la app: 21 KB |
+| `movimiento.json` | El movimiento como dato, para la app con Reanimated: tiempos, medidas, puntos de giro, curva y etapas. Sale de `fuente.mjs` |
+| `coddvisor-talento-arranque.riv` | La animación exportada de Rive: 21 KB. Queda como registro; en el plan gratis muestra la pantalla de presentación de Rive |
 | `vista-previa.html` | Los tres movimientos hechos con CSS, para comparar y revisar los tiempos sin Rive. No es la app. Lleva Space Grotesk dentro, para verse igual desde cualquier carpeta |
 | `tira-de-cuadros.png` | Los tres movimientos cuadro por cuadro, de 0 a 1000 ms |
 | `paleta.json` | Lo que no sale de la marca: el ancho de «Coddvisor Talento» (medido con Chrome) y los colores de la mesa de la vista previa. `fuente.mjs` lo lee |
-| `fuente.mjs` | Escribe los SVG, `fondos.json` y la vista previa. Toma el gato, los ojos y la luz de `../icono-app/fuente.mjs`, y el maletín de `../icono-talento/fuente.mjs` |
+| `fuente.mjs` | Escribe los SVG, `fondos.json`, `movimiento.json` y la vista previa. Toma el gato, los ojos y la luz de `../icono-app/fuente.mjs`, y el maletín de `../icono-talento/fuente.mjs` |
 
 Para cambiarla se corrige `fuente.mjs` y se corre, desde la raíz del repositorio:
 
@@ -164,27 +165,45 @@ app está lista».
   y los planes de pago no. El arranque de la app del negocio tiene el mismo
   problema.
 
-Hay dos salidas, y la decide un administrador:
+## Cómo se anima en la app: Reanimated
 
-1. **Hacer el movimiento sin Rive** (se recomienda). Es un segundo de giros,
-   desplazamientos y escalas sobre piezas que ya existen en SVG: lo hace
-   Reanimated, que la app ya va a usar para el movimiento de la interfaz
-   (`../RELEVO.md`, etapa 9), con las mismas piezas y la misma tabla de
-   `CAMINOS.listo`. No suma el motor de Rive a la app, no tiene pantalla de
-   presentación y corre en Expo Go. Rive queda para el gato ilustrado y las
-   escenas, donde sí hace falta.
-2. **Pagar el plan de Rive** que exporta sin la pantalla de presentación. Lo
-   aprueba un administrador del repositorio (`CLAUDE.md`, «El repositorio es
-   público»).
+**Decidido el 15-dic-2026 por quien lleva la app:** el arranque se anima con
+Reanimated, siempre que la calidad no baje. El archivo de Rive queda en esta
+carpeta como registro y por si la prueba de calidad falla.
 
-El movimiento se puede ver en un teléfono con la vista previa: es el mismo, con
-los mismos tiempos.
+Por qué alcanza Reanimated: es un segundo de giros, desplazamientos y escalas
+sobre piezas que ya existen en SVG. Reanimated lo corre en el hilo de la
+interfaz, sin esperar a JavaScript; la app ya lo va a usar para el movimiento de
+la interfaz (`../RELEVO.md`, etapa 9). No suma el motor de Rive, no tiene
+pantalla de presentación y corre en Expo Go. Rive queda para el gato ilustrado y
+las escenas, donde sí hace falta.
+
+**El movimiento es un dato.** La app lee `movimiento.json`, que sale de
+`fuente.mjs`: los tiempos, las medidas, los puntos de giro, la curva y las
+etapas. No escribe ningún valor a mano, y la vista previa, la app y la tira salen
+de la misma fuente.
+
+**Qué tiene que cumplir para que la calidad no baje.** Se comprueba en el
+teléfono de referencia antes de publicarla. Si algo no se cumple, se vuelve a
+Rive con su plan de pago:
+
+1. **El primer cuadro es la imagen quieta,** píxel por píxel: se compara una
+   captura del primer cuadro con `arranque-claro.png` y `arranque-oscuro.png`.
+2. **Las mismas claves y la misma curva:** cada propiedad pasa por los valores
+   de `movimiento.json` en sus tiempos, con `Easing.bezier(0.2, 0.8, 0.2, 1)`.
+3. **Los mismos puntos de giro:** el gato, el maletín y los ojos giran o se
+   aplastan alrededor de los puntos de `puntosDeGiro`.
+4. **Sin cuadros perdidos:** el segundo corre a 60 cuadros por segundo en el
+   Android de referencia, medido con el monitor de rendimiento.
+5. **La salida aparte:** si la app está lista a mitad del gesto, el gesto sigue
+   mientras todo se desvanece.
+6. **Reducir movimiento:** queda la imagen quieta y la salida se desvanece.
 
 ## Qué falta
 
 1. Que la fundadora apruebe C27 (y C26) y la excepción de EX-17 para esta
    pantalla.
-2. Decidir entre hacer el movimiento sin Rive o pagar su plan (arriba).
-3. Si se queda en Rive: probar de nuevo el `.riv` exportado con un plan de pago,
-   y que el paso desde la imagen quieta no salte.
-4. Medir su costo en el teléfono de referencia antes de publicarla.
+2. Construirla con Reanimated en la app, en su propia función, y pasar las seis
+   comprobaciones de calidad de arriba en el teléfono de referencia.
+3. Si alguna no pasa: volver a Rive con su plan de pago, que aprueba un
+   administrador, y probar de nuevo el `.riv` sin la pantalla de presentación.
