@@ -22,9 +22,9 @@ describe("adversaria R9-S4: la configuración del Worker de Talento", () => {
   it("no declara routes, dominio, workers_dev ni vista previa; y las variables no llevan nada del panel ni el secreto", () => {
     const c = configuracionDeWranglerDeTalento(base);
     for (const clave of ["routes", "route", "custom_domains", "zone_id", "triggers", "kv_namespaces", "services"]) assert.equal(clave in c, false, clave);
-    assert.equal(c.workers_dev, false);
-    assert.equal(c.preview_urls, false);
-    const vars = Object.keys(c.vars as object);
+    assert.equal(c["workers_dev"], false);
+    assert.equal(c["preview_urls"], false);
+    const vars = Object.keys(c["vars"] as object);
     assert.deepEqual(vars.sort(), ["CODDVISOR_TALENTO_DIRECCION", "CODDVISOR_TALENTO_FUNCION_DIRECCION", "CODDVISOR_TALENTO_REGION"]);
     assert.ok(!JSON.stringify(c).includes("SECRETO"));
   });
