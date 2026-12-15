@@ -1,5 +1,6 @@
 // El servicio principal del motor, solo para las pruebas: hace lo que hace
-// Supabase delante de cada función. Crea la copia de la función con los topes
+// Supabase delante de cada función. Crea la copia de la función que nombra el
+// camino, con los topes
 // del plan gratis y le pasa el pedido. Se copia a la imagen como
 // main/index.ts tal cual; no lo empaqueta nadie.
 
@@ -28,8 +29,11 @@ export const TOPES_DEL_PLAN_GRATIS = {
 
 Deno.serve(async (pedido) => {
   try {
+    // Como Supabase: la función es la primera parte del camino.
+    const funcion = new URL(pedido.url).pathname.split("/")[1] ?? "";
+    if (!/^[a-z]+$/.test(funcion)) return new Response("sin función", { status: 404 });
     const copia = await EdgeRuntime.userWorkers.create({
-      servicePath: "/home/deno/functions/talento",
+      servicePath: `/home/deno/functions/${funcion}`,
       ...TOPES_DEL_PLAN_GRATIS,
       noModuleCache: false,
       importMapPath: null,
