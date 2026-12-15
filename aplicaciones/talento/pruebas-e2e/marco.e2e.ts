@@ -138,12 +138,16 @@ async function segundoPaso(page: Page, prefijo: "/api/cuenta" | "/api/equipo") {
   expect(paso.estado).toBe(204);
 }
 
-test("EX-26: la visita ve el menú de la visita, con una sola pestaña marcada", async ({ page }) => {
+test("RF-TAL-19, EX-26: la visita ve el menú de la visita, con una sola pestaña marcada", async ({
+  page,
+}) => {
   await revisarElMenu(page, { ruta: "/", lado: "visita", marcada: "/" }, "la visita");
   await revisarElMenu(page, { ruta: "/entrar", lado: "visita", marcada: "ninguna" }, "la visita");
 });
 
-test("EX-26: quien busca trabajo ve su menú, con una sola pestaña marcada", async ({ page }) => {
+test("RF-TAL-19, EX-26: quien busca trabajo ve su menú, con una sola pestaña marcada", async ({
+  page,
+}) => {
   await entrarComo(page, perfilDe(PERSONAS.personaMarco));
   const quien = "quien busca trabajo";
   await revisarElMenu(page, { ruta: "/", lado: "persona", marcada: "/" }, quien);
@@ -157,7 +161,7 @@ test("EX-26: quien busca trabajo ve su menú, con una sola pestaña marcada", as
   await revisarElMenu(page, { ruta: "/cuenta", lado: "persona", marcada: "ninguna" }, quien);
 });
 
-test("EX-26, EX-10: la dueña ve el menú del negocio, y «Publicar» es secundario", async ({
+test("RF-TAL-19, EX-26, EX-10: la dueña ve el menú del negocio, y «Publicar» es secundario", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -185,7 +189,7 @@ test("EX-26, EX-10: la dueña ve el menú del negocio, y «Publicar» es secunda
   }
 });
 
-test("EX-26: la encargada de un local ve el menú del negocio sin su equipo", async ({
+test("RF-TAL-19, EX-26: la encargada de un local ve el menú del negocio sin su equipo", async ({
   browser,
   page,
 }) => {
@@ -228,7 +232,9 @@ test("EX-26: la encargada de un local ve el menú del negocio sin su equipo", as
   await suya.context().close();
 });
 
-test("EX-26: quien es del equipo de Coddvisor ve el menú del equipo", async ({ page }) => {
+test("RF-TAL-19, EX-26: quien es del equipo de Coddvisor ve el menú del equipo", async ({
+  page,
+}) => {
   const equipo = perfilDe(PERSONAS.equipoMarco);
   await entrarComo(page, equipo);
   await alServidor("/__prueba/equipo", { correo: equipo.email });
@@ -240,7 +246,7 @@ test("EX-26: quien es del equipo de Coddvisor ve el menú del equipo", async ({ 
   );
 });
 
-test("EX-26: una cuenta con los dos lados ve el menú del lado donde está, y la cuenta lleva al otro", async ({
+test("RF-TAL-19, EX-26: una cuenta con los dos lados ve el menú del lado donde está, y la cuenta lleva al otro", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -267,7 +273,7 @@ test("EX-26: una cuenta con los dos lados ve el menú del lado donde está, y la
   }
 });
 
-test("EX-26: si la cuenta no responde, se ve el menú de la visita, con «Entrar»", async ({
+test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, con «Entrar»", async ({
   page,
 }) => {
   await entrarComo(page, perfilDe(PERSONAS.personaSinCuenta));
@@ -288,7 +294,7 @@ test("EX-26: si la cuenta no responde, se ve el menú de la visita, con «Entrar
   }
 });
 
-test("EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({
+test("RF-TAL-19, EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({
   page,
 }) => {
   await entrarComo(page, perfilDe(PERSONAS.personaTeclado));

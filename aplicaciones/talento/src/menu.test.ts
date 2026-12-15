@@ -25,22 +25,22 @@ const rutas = Object.values(router.routesById);
 /** Lo que una ruta declara en su `staticData`. */
 const declarado = (ruta: (typeof rutas)[number]) => ruta.options.staticData;
 
-describe("EX-26: cada ruta declara su lado, su pestaña y su ancho", () => {
-  it("EX-26: el enrutador tiene las rutas de la web, con la raíz", () => {
+describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", () => {
+  it("RF-TAL-19, EX-26: el enrutador tiene las rutas de la web, con la raíz", () => {
     const caminos = rutas.map((r) => r.fullPath);
     for (const camino of ["/", "/entrar", "/cuenta", "/avisos", "/mis-postulaciones", "/equipo"])
       expect(caminos).toContain(camino);
     expect(rutas.length).toBeGreaterThanOrEqual(18);
   });
 
-  it("EX-26: todas las rutas declaran los tres, y ninguna está de más", () => {
+  it("RF-TAL-19, EX-26: todas las rutas declaran los tres, y ninguna está de más", () => {
     const faltas = rutas.flatMap((r) =>
       faltasDeLaRuta(declarado(r)).map((falta) => `${r.id}: ${falta}`),
     );
     expect(faltas).toEqual([]);
   });
 
-  it("EX-26, control: una ruta que no declara los tres se frena, y dice cuál falta", () => {
+  it("RF-TAL-19, EX-26, control: una ruta que no declara los tres se frena, y dice cuál falta", () => {
     expect(faltasDeLaRuta(undefined)).toHaveLength(3);
     expect(faltasDeLaRuta({ lado: "persona" })).toEqual([
       expect.stringContaining("pestana"),
@@ -52,7 +52,7 @@ describe("EX-26: cada ruta declara su lado, su pestaña y su ancho", () => {
     expect(faltasDeLaRuta({ lado: "persona", pestana: null, ancho: "enorme" })).toHaveLength(1);
   });
 
-  it("EX-26: la pestaña de una ruta es de su lado, y lo que no es de ningún lado no la tiene", () => {
+  it("RF-TAL-19, EX-26: la pestaña de una ruta es de su lado, y lo que no es de ningún lado no la tiene", () => {
     const mal = rutas.flatMap((r) => {
       const d = declarado(r);
       if (!d?.pestana) return [];
@@ -64,12 +64,12 @@ describe("EX-26: cada ruta declara su lado, su pestaña y su ancho", () => {
     expect(sinLado.map((r) => r.id)).toEqual([]);
   });
 
-  it("EX-26: los anchos y los lados que se declaran son los de la lista cerrada", () => {
+  it("RF-TAL-19, EX-26: los anchos y los lados que se declaran son los de la lista cerrada", () => {
     expect([...ANCHOS].sort()).toEqual(["ancha", "angosta", "columna", "entrar"]);
     expect([...LADOS].sort()).toEqual(["equipo", "negocio", "ninguno", "persona"]);
   });
 
-  it("EX-26: las páginas de cada lado llevan a su pestaña, y las que no tienen fila no marcan ninguna", () => {
+  it("RF-TAL-19, EX-26: las páginas de cada lado llevan a su pestaña, y las que no tienen fila no marcan ninguna", () => {
     const de = (camino: string) => {
       const r = rutas.find((x) => x.id !== "__root__" && x.fullPath === camino);
       if (!r) throw new Error(`No hay ruta ${camino}`);
@@ -101,7 +101,7 @@ describe("EX-26: cada ruta declara su lado, su pestaña y su ancho", () => {
   });
 });
 
-describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
+describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró", () => {
   const ruta = (lado: Lado, pestana: ClaveDePestana | null = null): DatosDeLaRuta => ({
     lado,
     pestana,
@@ -109,7 +109,7 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
   });
   const hrefs = (m: ReturnType<typeof menuDeLaRuta>) => m.pestanas.map((p) => p.href);
 
-  it("EX-26: la visita ve Avisos y la acción «Entrar», también en las páginas del negocio", () => {
+  it("RF-TAL-19, EX-26: la visita ve Avisos y la acción «Entrar», también en las páginas del negocio", () => {
     for (const lado of ["persona", "ninguno", "negocio", "equipo"] as const) {
       const m = menuDeLaRuta(ruta(lado), VISITA);
       expect(m.lado, lado).toBe("persona");
@@ -118,7 +118,7 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
     }
   });
 
-  it("EX-26: quien busca trabajo ve Avisos y Mis postulaciones, sin acción", () => {
+  it("RF-TAL-19, EX-26: quien busca trabajo ve Avisos y Mis postulaciones, sin acción", () => {
     const m = menuDeLaRuta(ruta("persona"), persona);
     expect(hrefs(m)).toEqual(["/", "/mis-postulaciones"]);
     expect(m.accion).toBeNull();
@@ -126,7 +126,7 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
     expect(hrefs(menuDeLaRuta(ruta("ninguno"), persona))).toEqual(["/", "/mis-postulaciones"]);
   });
 
-  it("EX-26: el negocio ve Mis avisos y, si su papel lo deja, Su equipo y «Publicar»", () => {
+  it("RF-TAL-19, EX-26: el negocio ve Mis avisos y, si su papel lo deja, Su equipo y «Publicar»", () => {
     const d = menuDeLaRuta(ruta("negocio"), duena);
     expect(d.lado).toBe("negocio");
     expect(hrefs(d)).toEqual(["/avisos", "/negocio/equipo"]);
@@ -136,19 +136,19 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
     expect(e.accion).toBeNull();
   });
 
-  it("EX-26: una cuenta con negocio ve el menú del lado donde está", () => {
+  it("RF-TAL-19, EX-26: una cuenta con negocio ve el menú del lado donde está", () => {
     expect(hrefs(menuDeLaRuta(ruta("persona"), duena))).toEqual(["/", "/mis-postulaciones"]);
     expect(hrefs(menuDeLaRuta(ruta("ninguno"), duena))).toEqual(["/", "/mis-postulaciones"]);
     expect(hrefs(menuDeLaRuta(ruta("negocio"), duena))).toEqual(["/avisos", "/negocio/equipo"]);
   });
 
-  it("EX-26: quien no tiene negocio no ve el menú del negocio, y quien no entró no ve el del equipo", () => {
+  it("RF-TAL-19, EX-26: quien no tiene negocio no ve el menú del negocio, y quien no entró no ve el del equipo", () => {
     expect(menuDeLaRuta(ruta("negocio"), persona).lado).toBe("persona");
     expect(menuDeLaRuta(ruta("equipo"), VISITA).lado).toBe("persona");
     expect(hrefs(menuDeLaRuta(ruta("equipo"), persona))).toEqual(["/equipo"]);
   });
 
-  it("EX-26: marca una sola pestaña, la de la ruta, y ninguna si la página no tiene fila", () => {
+  it("RF-TAL-19, EX-26: marca una sola pestaña, la de la ruta, y ninguna si la página no tiene fila", () => {
     const marcadas = (m: ReturnType<typeof menuDeLaRuta>) =>
       m.pestanas.filter((p) => p.marcada).map((p) => p.href);
     expect(marcadas(menuDeLaRuta(ruta("persona", "avisos"), persona))).toEqual(["/"]);
@@ -165,7 +165,7 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
     expect(marcadas(menuDeLaRuta(ruta("negocio", "su_equipo"), encargada))).toEqual([]);
   });
 
-  it("EX-26: el menú de la cuenta lleva al otro lado: «Ir a mi negocio» o «Buscar trabajo»", () => {
+  it("RF-TAL-19, EX-26: el menú de la cuenta lleva al otro lado: «Ir a mi negocio» o «Buscar trabajo»", () => {
     const otros = (lado: Lado, quien: Quien) =>
       menuDeLaRuta(ruta(lado), quien).otrosLados.map((o) => [o.texto, o.href]);
     // Quien tiene negocio, en las páginas de quien busca trabajo y en las que no son de nadie, va al negocio.
@@ -186,7 +186,7 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
     ]);
   });
 
-  it("EX-26: si la cuenta no responde, el menú es el de la visita, con «Entrar» y sin otro lado", () => {
+  it("RF-TAL-19, EX-26: si la cuenta no responde, el menú es el de la visita, con «Entrar» y sin otro lado", () => {
     const m = menuDeLaRuta(ruta("negocio", "mis_avisos"), VISITA);
     expect(m.lado).toBe("persona");
     expect(m.accion).toEqual({ href: "/entrar", texto: "talento.menu.entrar", icono: "entrar" });
