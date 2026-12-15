@@ -12,16 +12,11 @@ Es hermana del arranque de la app del negocio, que otra sesión armó en Rive el
 su sistema: el mismo lienzo, la misma curva, la misma espera, la misma salida y
 la misma señal. Así las dos pantallas parecen hechas por la misma mano.
 
-Depende de tres decisiones de la fundadora:
-
-- **El ícono de Talento (C27).** La pantalla repite el de `../icono-talento/`.
-  Si cambia, esta pantalla cambia con él.
-- **El ícono de la app (C26).** El gato sale de `../icono-app/`. En la rama del
-  arranque de la app del negocio ese ícono cambió («la boleta entera»): si se
-  une así, este gato se rehace desde el mismo archivo.
-- **La animación.** EX-17 no deja que esta pantalla se mueva sola. Necesita la
-  misma excepción que pidió el arranque de la app del negocio, con las mismas
-  condiciones (abajo). La imagen quieta no necesita nada.
+**Aprobada** por la fundadora el 15-dic-2026, con los dos íconos (C26 y C27) y
+el permiso para que el arranque se mueva: la tercera excepción de EX-17 (C28 de
+la brújula). Si el ícono de Talento o el de la app cambian, esta pantalla cambia
+con ellos. En la rama del arranque de la app del negocio, su ícono cambió («la
+boleta entera»): si se une así, este gato se rehace desde el mismo archivo.
 
 ## Por qué así
 
@@ -201,9 +196,7 @@ Rive con su plan de pago:
 
 ## Qué falta
 
-1. Que la fundadora apruebe C27 (y C26) y la excepción de EX-17 para esta
-   pantalla.
-2. Construirla con Reanimated en la app, en su propia función, y pasar las seis
+1. Construirla con Reanimated en la app, en su propia función, y pasar las seis
    comprobaciones de calidad de arriba en el teléfono de referencia.
-3. Si alguna no pasa: volver a Rive con su plan de pago, que aprueba un
+2. Si alguna no pasa: volver a Rive con su plan de pago, que aprueba un
    administrador, y probar de nuevo el `.riv` sin la pantalla de presentación.
