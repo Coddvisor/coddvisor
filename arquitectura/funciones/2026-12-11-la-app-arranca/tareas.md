@@ -59,8 +59,8 @@ ola.
   Hecho cuando: la prueba de fechas pasa: «Hoy» y «Ayer» al cruzar la medianoche de Lima, el aparato en otra zona, y Chile en enero y en julio. (hecha por FA, 2026-12-15)
 - [x] T22 Las tres entradas de `textos` (la web, la app y las pruebas) y los espacios `movil` y `formato` del catálogo. Necesita: T18. Cumple: EX-19, FR-01.
   Hecho cuando: la prueba «la entrada de la app no tiene textos de Talento, y la raya existe» pasa. (hecha por FA, 2026-12-15)
-- [ ] T23 Talento usa el formateador compartido, sin cambiar el nombre de sus funciones; `lista` se queda en la web. Necesita: T19, T20, T21, T22. Cumple: EX-19, FR-01.
-  Hecho cuando: las pruebas de Talento, también las de punta a punta, pasan sin tocarlas.
+- [x] T23 Talento usa el formateador compartido, sin cambiar el nombre de sus funciones; `lista` se queda en la web. Necesita: T19, T20, T21, T22. Cumple: EX-19, FR-01.
+  Hecho cuando: las pruebas de Talento, también las de punta a punta, pasan sin tocarlas. (hecha por FA, 2026-12-15)
 
 ## S3, la app abre
 

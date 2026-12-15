@@ -425,6 +425,9 @@ importers:
       '@coddvisor/identidad':
         specifier: workspace:*
         version: link:../../modulos/identidad
+      '@coddvisor/nucleo':
+        specifier: workspace:*
+        version: link:../../paquetes/nucleo
       '@coddvisor/textos':
         specifier: workspace:*
         version: link:../../paquetes/textos
