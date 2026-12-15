@@ -30,13 +30,15 @@ import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
 import {
+  type AccionDelMenu,
   type ClaveDePestana,
   type DatosDeLaRuta,
   menuDeLaRuta,
+  type OtroLado,
   type Quien,
   VISITA,
 } from "../menu.ts";
-import { puede, veSuEquipo } from "../negocio.ts";
+import { PUBLICAR_AVISOS, puede, veSuEquipo } from "../negocio.ts";
 
 const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   avisos: <IconoBuscar />,
@@ -44,6 +46,16 @@ const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   mis_avisos: <IconoMaletin />,
   su_equipo: <IconoUsuarios />,
   revision: <IconoMaletin />,
+};
+
+const ICONOS_DE_ACCION: Readonly<Record<AccionDelMenu["icono"], ReactNode>> = {
+  mas: <IconoMas />,
+  entrar: <IconoEntrar />,
+};
+
+const ICONOS_DE_LADO: Readonly<Record<OtroLado["icono"], ReactNode>> = {
+  buscar: <IconoBuscar />,
+  tienda: <IconoTienda />,
 };
 
 /** Lo que el Marco necesita saber de quien mira. */
@@ -72,7 +84,7 @@ async function leerQuienMira(): Promise<DelMarco> {
       entro: true,
       tieneNegocio,
       veSuEquipo: permisos?.ok ? veSuEquipo(permisos.datos) : false,
-      publica: permisos?.ok ? puede(permisos.datos, "talento.publicar_avisos") : false,
+      publica: permisos?.ok ? puede(permisos.datos, PUBLICAR_AVISOS) : false,
     },
   };
 }
@@ -121,7 +133,7 @@ function Disposicion() {
           ? {
               texto: texto(menu.accion.texto),
               href: menu.accion.href,
-              icono: menu.accion.href === "/entrar" ? <IconoEntrar /> : <IconoMas />,
+              icono: ICONOS_DE_ACCION[menu.accion.icono],
             }
           : undefined
       }
@@ -151,7 +163,7 @@ function Disposicion() {
                       menu.otrosLados.map((o) => ({
                         texto: texto(o.texto),
                         href: o.href,
-                        icono: o.href === "/avisos" ? <IconoTienda /> : <IconoBuscar />,
+                        icono: ICONOS_DE_LADO[o.icono],
                       })),
                     ]
                   : []),

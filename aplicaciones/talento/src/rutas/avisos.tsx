@@ -9,7 +9,7 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { dia } from "../formato.ts";
-import { misPermisos, puede, sinNegocio } from "../negocio.ts";
+import { misPermisos, PUBLICAR_AVISOS, puede, sinNegocio } from "../negocio.ts";
 import { raiz } from "./raiz.tsx";
 
 /** El nombre de cada situación del aviso, en el catálogo. */
@@ -46,7 +46,7 @@ function Avisos() {
   return (
     <>
       <Titulo>{texto("talento.avisos.titulo")}</Titulo>
-      {puede(permisos, "talento.publicar_avisos") ? (
+      {puede(permisos, PUBLICAR_AVISOS) ? (
         <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
           {texto("talento.avisos.nuevo")}
         </BotonALaPagina>
@@ -57,7 +57,7 @@ function Avisos() {
           <Parrafo>
             {texto(
               // Quien no publica no puede «contar qué puesto busca»: ve los de su local.
-              puede(permisos, "talento.publicar_avisos")
+              puede(permisos, PUBLICAR_AVISOS)
                 ? "talento.avisos.vacio_texto"
                 : "talento.avisos.vacio_sin_publicar",
             )}

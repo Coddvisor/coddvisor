@@ -46,6 +46,9 @@ export function puedeEnTodo(p: MisPermisos, codigo: string): boolean {
   return p.permisos.some((x) => x.codigo === codigo && x.locales === null);
 }
 
+/** El permiso de publicar avisos: lo piden las pantallas y el menú (el botón «Publicar»). */
+export const PUBLICAR_AVISOS = "talento.publicar_avisos";
+
 /** Los permisos que abren la pantalla de su equipo. */
 export const VE_SU_EQUIPO = ["identidad.invitar", "identidad.administrar"] as const;
 

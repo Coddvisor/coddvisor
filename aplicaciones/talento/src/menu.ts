@@ -94,11 +94,13 @@ export interface AccionDelMenu {
   readonly href: string;
   /** La clave de su texto. */
   readonly texto: string;
+  /** Su ícono, por nombre: quien lo dibuja no adivina por la ruta. */
+  readonly icono: "mas" | "entrar";
 }
 
 const ACCIONES = {
-  publicar: { href: "/avisos/nuevo", texto: "talento.menu.publicar" },
-  entrar: { href: "/entrar", texto: "talento.menu.entrar" },
+  publicar: { href: "/avisos/nuevo", texto: "talento.menu.publicar", icono: "mas" },
+  entrar: { href: "/entrar", texto: "talento.menu.entrar", icono: "entrar" },
 } as const satisfies Readonly<Record<string, AccionDelMenu>>;
 
 /** Una vuelta al otro lado, en el menú de la cuenta: «Ir a mi negocio» o «Buscar trabajo». */
@@ -106,10 +108,20 @@ export interface OtroLado {
   readonly href: string;
   /** La clave de su texto. */
   readonly texto: string;
+  /** Su ícono, por nombre. */
+  readonly icono: "buscar" | "tienda";
 }
 
-const BUSCAR_TRABAJO: OtroLado = { href: "/", texto: "talento.menu.buscar_trabajo" };
-const IR_A_MI_NEGOCIO: OtroLado = { href: "/avisos", texto: "talento.menu.ir_a_mi_negocio" };
+const BUSCAR_TRABAJO: OtroLado = {
+  href: "/",
+  texto: "talento.menu.buscar_trabajo",
+  icono: "buscar",
+};
+const IR_A_MI_NEGOCIO: OtroLado = {
+  href: "/avisos",
+  texto: "talento.menu.ir_a_mi_negocio",
+  icono: "tienda",
+};
 
 /** A dónde más lleva el menú de la cuenta, según el lado donde está. */
 function otrosLadosDe(lado: LadoConMenu, quien: Quien): readonly OtroLado[] {

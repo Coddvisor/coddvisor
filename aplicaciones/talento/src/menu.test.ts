@@ -189,7 +189,7 @@ describe("EX-26: el menú sale del lado de la ruta y de quien entró", () => {
   it("EX-26: si la cuenta no responde, el menú es el de la visita, con «Entrar» y sin otro lado", () => {
     const m = menuDeLaRuta(ruta("negocio", "mis_avisos"), VISITA);
     expect(m.lado).toBe("persona");
-    expect(m.accion).toEqual({ href: "/entrar", texto: "talento.menu.entrar" });
+    expect(m.accion).toEqual({ href: "/entrar", texto: "talento.menu.entrar", icono: "entrar" });
     expect(m.otrosLados).toEqual([]);
   });
 });
