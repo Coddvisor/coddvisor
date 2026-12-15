@@ -4,7 +4,9 @@
   "description": "El catálogo de textos de Coddvisor por claves (es-PE): lo que lee la persona nunca se escribe en el código. Lo usan el servidor para sus errores y las pantallas.",
   "type": "module",
   "exports": {
-    ".": "./publico.ts"
+    ".": "./publico.ts",
+    "./movil": "./movil.ts",
+    "./pruebas": "./pruebas.ts"
   },
   "scripts": {
     "tipos": "tsc",

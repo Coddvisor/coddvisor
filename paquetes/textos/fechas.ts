@@ -3,7 +3,8 @@
 // del local en su zona horaria, nunca con la hora del aparato. Una frase con
 // fecha tiene una clave para cada caso: aquí se elige la clave entera, nunca se
 // pega un pedazo. La zona llega como dato: quien llama sabe de qué local es.
-import { IDIOMA, texto } from "./textos.ts";
+import { IDIOMA } from "./idioma.ts";
+import { texto } from "./textos.ts";
 
 /** Un instante: el texto ISO que manda el servidor, o una fecha ya leída. */
 export type Instante = string | Date;
