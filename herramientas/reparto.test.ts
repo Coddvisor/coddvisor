@@ -181,7 +181,8 @@ describe("partes", () => {
       const esperadas = tarea.endsWith("#pruebas") ? (TROZOS[paquete] ?? 1) : 1;
       assert.strictEqual(donde.length, esperadas, `${tarea} corre en ${donde.join(", ")}`);
     }
-  });
+    // Corre «turbo run --dry» una vez por parte: pasa de los 5 s de Vitest en una máquina cargada.
+  }, 60_000);
 });
 
 describe("juntar", () => {
