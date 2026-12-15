@@ -8,9 +8,8 @@
 // revisor-concurrencia (14-dic-2026) estaba abierto y estas pruebas iban con
 // «fails»; hoy afirman el comportamiento nuevo.
 //
-// Queda una sola con «fails»: la que dice que el tercer intento, que sigue
-// corriendo, debería poder terminar aunque otra lectura lo haya abandonado.
-// Su explicación y la decisión de la fundadora están en su comentario.
+// La última (el tercer intento que sigue corriendo cuando otra lectura lo toma
+// como cuarta) se cerró después, con cola.terminar: ver su comentario.
 //
 // Pasar 180 s se simula moviendo vt del mensaje a ahora (como superusuario):
 // es lo único que la cola mira para volver a entregarlo. Todo lo demás corre
@@ -138,17 +137,10 @@ describe("RNF-PRO-05: el que perdió su mensaje por la visibilidad no decide por
     expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(1);
   });
 
-  // SIGUE ABIERTA (decide la fundadora). Es el único hueco que queda: el tercer
-  // intento corre más de 180 s y otra lectura lo toma como cuarta, que cola.tomar
-  // abandona (archiva). Su terminar llega con el intento 3 y el mensaje ya está
-  // archivado: P0002, y la continuación que traía no se encola (el reloj la
-  // vuelve a encolar en su siguiente tic). Arreglarlo cambia el contrato de
-  // cola.tomar (no abandonar un mensaje cuyo intento anterior sigue vivo) y
-  // necesita decidir cómo sabe la cola que sigue vivo. Hoy no pasa en
-  // producción: el motor del plan gratis corta una corrida a los 150 s y haría
-  // falta que tres corridas seguidas se pasaran de 180 s. Cuando se decida, esta
-  // prueba pasa y se le quita la marca.
-  it.fails("RNF-PRO-05: la cuarta lectura no abandona el tercer intento que sigue corriendo; su terminar entra", async () => {
+  // Lo cerró 20261228100000_terminar_tarde.sql (decisión de la fundadora, 15-dic-2026):
+  // el tercer intento, que corre más de 180 s y al que otra lectura abandona como
+  // cuarta, termina una sola vez y su continuación entra.
+  it("RNF-PRO-05: la cuarta lectura no abandona el tercer intento que sigue corriendo; su terminar entra", async () => {
     await limpiarLaCola();
     await enLaCola("select cola.encolar('anonimizar_vencidos', '{}'::jsonb, $1)", [
       CLAVE_DE_ANONIMIZAR,
