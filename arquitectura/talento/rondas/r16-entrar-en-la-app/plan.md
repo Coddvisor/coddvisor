@@ -4,6 +4,19 @@ Autor: DR
 Fecha: 2026-12-15
 Aprobó: DR, 2026-12-15
 
+**En pausa desde el 15-dic-2026.** Se pausó para que las sesiones terminen primero
+R9, la base real y la primera publicación de la web de Talento: faltan 29
+tareas, y de ellas depende el ensayo cerrado. R16 no acerca ese ensayo, y la
+propuesta del 11-dic-2026 pedía no abrir planes nuevos de Talento hasta abrir
+(`../../propuestas/talento-primer-lanzamiento.md`). Lo que sigue es lo que se
+aprobó antes de la pausa, sin cambios. Para retomarla hace falta que R9 haya
+hecho la primera publicación real (su paso A10) y que el ensayo cerrado haya
+empezado; entonces se vuelve a `/especificar` en modo cambio y se revisa que
+los cimientos de la app del ERP («La app arranca» y «Tema y componentes de la
+app») sigan como el plan los espera. Mientras esté en pausa, el gancho y la
+revisión «Plan antes del código» no dejan construirla con este plan
+(`../LEEME.md`).
+
 El plan sale de la especificación aprobada (`especificacion.md`) y de la
 revisión del subagente `arquitecto` sobre el código de hoy. Las decisiones A,
 B, D y F las eligió DR el 15-dic-2026; las demás las decide el plan, y quien

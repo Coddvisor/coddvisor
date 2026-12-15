@@ -4,6 +4,20 @@ Autor: DR
 Fecha: 2026-12-15
 Cumple: RF-TAL-28, EX-04, EX-10, EX-17, EX-18, EX-20
 Aprobó: DR, 2026-12-15
+En pausa: 2026-12-15
+
+**En pausa desde el 15-dic-2026.** Se pausó para que las sesiones terminen primero
+R9, la base real y la primera publicación de la web de Talento: faltan 29
+tareas, y de ellas depende el ensayo cerrado. R16 no acerca ese ensayo, y la
+propuesta del 11-dic-2026 pedía no abrir planes nuevos de Talento hasta abrir
+(`../../propuestas/talento-primer-lanzamiento.md`). Lo que sigue es lo que se
+aprobó antes de la pausa, sin cambios. Para retomarla hace falta que R9 haya
+hecho la primera publicación real (su paso A10) y que el ensayo cerrado haya
+empezado; entonces se vuelve a `/especificar` en modo cambio y se revisa que
+los cimientos de la app del ERP («La app arranca» y «Tema y componentes de la
+app») sigan como el plan los espera. Mientras esté en pausa, el gancho y la
+revisión «Plan antes del código» no dejan construirla con este plan
+(`../LEEME.md`).
 
 ## Para qué
 
@@ -140,3 +154,6 @@ Ninguna abierta. Las cinco de la especificación se respondieron en
 - Casos que faltaban, resueltos por las reglas: cada teléfono tiene su propia
   sesión y Salir cierra solo la de ese teléfono; Olvidarme desde la web cierra
   también la sesión de la app (RF-TAL-16). DR, 2026-12-15.
+- ¿Sigue la ronda en pie? Se pausó el 15-dic-2026, a pedido de quien lleva
+  Talento, para concentrar las sesiones en terminar R9. El porqué y qué hace
+  falta para retomarla están arriba.
