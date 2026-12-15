@@ -142,14 +142,16 @@ test("EX-29: al cambiar de página, el foco va a la tabla y el lector de pantall
   await abrir(page, TITULO, "ConPaginas");
   await expect(page.getByText("1 a 4 de 55 pagos")).toHaveAttribute("aria-live", "polite");
   await page.getByRole("button", { name: "Siguiente" }).click();
-  await expect(page.locator("#storybook-root table").locator("xpath=../..")).toBeFocused();
+  await expect(
+    page.locator("#storybook-root table").locator("xpath=..").locator("xpath=.."),
+  ).toBeFocused();
 });
 
 test("EX-29: la tabla recorta sus esquinas con su caja, y su región enfocada se ve", async ({
   page,
 }) => {
   await abrir(page, TITULO, "ConPagos");
-  const raiz = page.locator("#storybook-root table").locator("xpath=../..");
+  const raiz = page.locator("#storybook-root table").locator("xpath=..").locator("xpath=..");
   expect(await raiz.evaluate((e) => getComputedStyle(e).overflow)).toBe("hidden");
   const region = page.locator("#storybook-root table").locator("xpath=..");
   await region.focus();
