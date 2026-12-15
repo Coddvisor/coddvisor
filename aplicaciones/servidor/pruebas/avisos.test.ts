@@ -461,7 +461,7 @@ describe("RF-TAL-04: solo publica un negocio con RUC activo y habido", () => {
     const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
     const membresia = crypto.randomUUID();
     await consultar(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
       [g.negocioId, membresia, cuenta.id],
     );
     await consultar(
@@ -594,7 +594,7 @@ describe("RF-TAL-05: las publicaciones salen del plan", () => {
     const id = await guardar(g);
     // Las tres del plan gratis se gastaron el mes pasado: este mes se cuentan de cero.
     await consultar(
-      `insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, mes)
+      `insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, fecha_del_mes)
        select $1, nucleo.uuid_nuevo(), $2, 'publicacion',
               (date_trunc('month', now() at time zone 'America/Lima') - interval '1 month')::date
        from generate_series(1, 3)`,

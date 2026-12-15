@@ -250,7 +250,7 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
     expect((await contacto(g, id)).status).toBe(200);
     expect((await contacto(g, id)).status).toBe(200);
     const [f] = await e.dueno<{ n: number; gasta: boolean }>(
-      "select count(*)::int as n, bool_or(gasta_cupo) as gasta from control.postulacion_vista where postulacion_id = $1 and puerta = 'contacto'",
+      "select count(*)::int as n, bool_or(usa_cupo) as gasta from control.postulacion_vista where postulacion_id = $1 and puerta = 'contacto'",
       [id],
     );
     expect(f).toEqual({ n: 1, gasta: false });

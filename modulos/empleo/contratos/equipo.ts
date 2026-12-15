@@ -43,8 +43,21 @@ export type Cola = z.infer<typeof Cola>;
 export const Caso = z
   .object({
     id: z.uuid(),
-    /** retirada: el negocio cerró el aviso mientras esperaba. */
-    situacion: z.enum(["pendiente", "aprobada", "rechazada", "retirada"]),
+    /**
+     * pendiente, o cómo terminó, con la palabra de su motivo de entrada (R10,
+     * decisión 12): un aviso que espera, aprobada, rechazada o
+     * cerrada_por_el_negocio (el negocio lo cerró mientras esperaba); un
+     * reporte, desestimada o retirada_por_el_equipo; cancelaciones, revisada.
+     */
+    situacion: z.enum([
+      "pendiente",
+      "aprobada",
+      "rechazada",
+      "cerrada_por_el_negocio",
+      "desestimada",
+      "retirada_por_el_equipo",
+      "revisada",
+    ]),
     motivoDeEntrada: z.string(),
     motivo: z.string().nullable(),
     entroEn: z.string(),
@@ -113,9 +126,20 @@ export const Resolver = z
   .openapi("ResolverCaso");
 export type Resolver = z.infer<typeof Resolver>;
 
+/** Cómo terminó el caso que se acaba de resolver, con la palabra de su motivo de entrada. */
 export const Resuelto = z
-  .object({ id: z.uuid(), situacion: z.enum(["aprobada", "rechazada"]) })
+  .object({
+    id: z.uuid(),
+    situacion: z.enum([
+      "aprobada",
+      "rechazada",
+      "desestimada",
+      "retirada_por_el_equipo",
+      "revisada",
+    ]),
+  })
   .openapi("CasoResuelto");
+export type Resuelto = z.infer<typeof Resuelto>;
 
 /** El negocio y el local cuya dirección verifica o revoca el equipo. */
 export const ConLocalDelNegocio = z.object({ negocio: z.uuid(), local: z.uuid() });

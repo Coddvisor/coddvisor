@@ -213,6 +213,6 @@ describe("RF-TAL-14: las cancelaciones, en la cola del equipo", () => {
       body: JSON.stringify({ decision: "aprobar" }),
     });
     expect(r.status, await r.clone().text()).toBe(200);
-    expect(await r.json()).toEqual({ id: casos[0]?.id, situacion: "aprobada" });
+    expect(await r.json()).toEqual({ id: casos[0]?.id, situacion: "revisada" });
   });
 });

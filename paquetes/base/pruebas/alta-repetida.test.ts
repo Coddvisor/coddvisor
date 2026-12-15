@@ -63,12 +63,12 @@ describe("RNF-SEG-01: repetir el op_id del alta no se salta al portero", () => {
     // Cede el principal y queda de baja (como lo harían las puertas de ceder y quitar).
     await db.exec("begin");
     await db.query(
-      "update identidad.membresia set principal = false, situacion = 'de_baja' where tenant_id = $1 and cuenta_id = $2",
+      "update identidad.membresia set es_principal = false, situacion = 'de_baja' where tenant_id = $1 and cuenta_id = $2",
       [negocio, antigua],
     );
     const principalNueva = crypto.randomUUID();
     await db.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal) values ($1, $2, $3, true)",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal) values ($1, $2, $3, true)",
       [negocio, principalNueva, nueva],
     );
     await db.query(

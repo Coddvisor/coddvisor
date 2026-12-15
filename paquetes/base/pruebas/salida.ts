@@ -510,7 +510,7 @@ async function textosDelCamino(
     ),
     "identidad.encender_modulo.p_modulo": (await conModulos(db))
       ? await uno(
-          "select codigo as v from configuracion.modulo where se_puede_apagar order by codigo limit 1",
+          "select codigo as v from configuracion.modulo where permite_apagarse order by codigo limit 1",
         )
       : null,
     "nucleo.parametro_vigente.p_clave": await uno(

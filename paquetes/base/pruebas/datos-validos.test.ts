@@ -72,7 +72,7 @@ describe("RF-TAL-01: el correo se guarda en minúsculas", () => {
       );
       const codigo = await codigoDeError(
         db,
-        "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'P', 'Beto@Example.com', true)",
+        "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'P', 'Beto@Example.com', true)",
         [crypto.randomUUID()],
       );
       // La frena el alta (CV039) o el check de minúsculas (23514): las dos dicen que no.
@@ -94,7 +94,7 @@ describe("RF-TAL-01: sin un alta vigente y el correo verificado no nace la cuent
       assert.isNotNull(
         await codigoDeError(
           db,
-          "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'P', $2, false)",
+          "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'P', $2, false)",
           [id, correo],
         ),
         "nació una cuenta con el correo sin verificar",
@@ -118,7 +118,7 @@ describe("RF-TAL-01: sin un alta vigente y el correo verificado no nace la cuent
       assert.strictEqual(
         await codigoDeError(
           db,
-          "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'P', $2, true)",
+          "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'P', $2, true)",
           [id, `sin-alta-${id}@example.com`],
         ),
         "CV039",
