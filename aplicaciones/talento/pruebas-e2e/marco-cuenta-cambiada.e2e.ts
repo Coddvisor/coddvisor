@@ -10,8 +10,8 @@ test("RF-TAL-19: tras entrar otra persona en otra pestaña, esta pestaña no sig
   const contexto = await browser.newContext();
   const a = await contexto.newPage();
   const b = await contexto.newPage();
-  const ana = perfilDe(PERSONAS.personaMarco);
-  const beto = perfilDe(PERSONAS.duenaMarco);
+  const ana = perfilDe(PERSONAS.personaQueCambia);
+  const beto = perfilDe(PERSONAS.duenaQueRelee);
 
   await entrarComo(a, ana);
   await a.goto("/");
