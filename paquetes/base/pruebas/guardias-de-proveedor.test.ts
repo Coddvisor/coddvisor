@@ -232,6 +232,17 @@ describe("BD-01 y BD-05: en pgmq, solo lo que crea pgmq y solo para coddvisor_tr
     );
   });
 
+  // Lo encontró el revisor de la base en T18: la excepción de las particiones
+  // de pg-boss dejaba pasar toda tabla que heredara de otra del esquema.
+  it("BD-01: una tabla en pgmq que hereda de pgmq.meta es una falta", async () => {
+    await faltasCon("create table pgmq.persona_suelta (dni text) inherits (pgmq.meta)", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("pgmq.persona_suelta")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
   it("BD-01: una secuencia en pgmq que pgmq no crea es una falta", async () => {
     await faltasCon("create sequence pgmq.contador", (faltas) =>
       assert.isTrue(

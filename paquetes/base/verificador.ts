@@ -48,8 +48,10 @@ export interface ObjetosDeProveedor {
   /**
    * Sus relaciones de toda clase (tablas, tablas particionadas, vistas,
    * vistas materializadas, tablas foráneas, secuencias y tipos compuestos),
-   * por nombre. Sin los índices, que van con su tabla, ni las particiones de
-   * una relación del mismo esquema.
+   * por nombre. Sin los índices, que van con su tabla. Una tabla que hereda
+   * de otra del esquema cuenta como cualquiera: pgmq no crea ninguna (hasta
+   * R9, las particiones de pg-boss se saltaban, y la excepción dejaba pasar
+   * toda herencia).
    */
   readonly relaciones: readonly string[];
   /** Sus funciones y procedimientos por firma: nombre(argumentos), como pg_get_function_identity_arguments. */
@@ -137,9 +139,7 @@ export async function leerEsquemaDeProveedor(
   return {
     relaciones: await nombres(
       `select c.relname as nombre from pg_class c join pg_namespace n on n.oid = c.relnamespace
-         where n.nspname = '${esquema}' and c.relkind not in ('i', 'I')
-           and not exists (select 1 from pg_inherits h join pg_class p on p.oid = h.inhparent
-                           where h.inhrelid = c.oid and p.relnamespace = c.relnamespace)`,
+         where n.nspname = '${esquema}' and c.relkind not in ('i', 'I')`,
     ),
     funciones: await nombres(
       `select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as nombre

@@ -12,9 +12,41 @@
 -- Ninguna base real tiene trabajos de pg-boss: el monorepo todavía no migró
 -- ninguna (plan de R9, decisión 6).
 --
--- contraer: se quita el esquema trabajos de pg-boss, con todo lo suyo (sus tablas, su tipo, sus funciones y sus permisos); nada fuera de él depende de él (sin-pg-boss.test.ts y la foto del esquema).
+-- contraer: se quita el esquema trabajos de pg-boss, con todo lo suyo (sus tablas, su tipo, sus funciones y sus permisos); nada fuera de él depende de él, y si algo dependiera, la migración se niega antes de quitarlo (sin-pg-boss.test.ts).
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
+
+-- Antes de quitarlo: si algo de fuera de trabajos depende de algo suyo (una
+-- base que se apartó de la cadena), cascade se lo llevaría en silencio. Se
+-- niega y dice qué (lo encontró el revisor de la base en T18).
+do $$
+declare
+  v_ajenas text;
+begin
+  with t as (select oid from pg_catalog.pg_namespace where nspname = 'trabajos'),
+  dentro as (
+    select 'pg_catalog.pg_class'::pg_catalog.regclass as cl, c.oid from pg_catalog.pg_class c, t where c.relnamespace = t.oid
+    union all select 'pg_catalog.pg_type'::pg_catalog.regclass, y.oid from pg_catalog.pg_type y, t where y.typnamespace = t.oid
+    union all select 'pg_catalog.pg_proc'::pg_catalog.regclass, p.oid from pg_catalog.pg_proc p, t where p.pronamespace = t.oid
+    union all select 'pg_catalog.pg_namespace'::pg_catalog.regclass, t.oid from t)
+  select pg_catalog.string_agg(pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid), ', ')
+    into v_ajenas
+    from pg_catalog.pg_depend d join dentro on dentro.cl = d.refclassid and dentro.oid = d.refobjid
+   where not exists (select 1 from dentro x where x.cl = d.classid and x.oid = d.objid)
+     and d.classid <> 'pg_catalog.pg_type'::pg_catalog.regclass
+     and not (d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass and exists (
+           select 1 from pg_catalog.pg_class c, t
+            where c.oid = d.objid and (c.relnamespace = t.oid or c.relnamespace = 'pg_toast'::pg_catalog.regnamespace)))
+     and not (d.classid in ('pg_catalog.pg_constraint'::pg_catalog.regclass, 'pg_catalog.pg_attrdef'::pg_catalog.regclass,
+                            'pg_catalog.pg_trigger'::pg_catalog.regclass, 'pg_catalog.pg_rewrite'::pg_catalog.regclass,
+                            'pg_catalog.pg_index'::pg_catalog.regclass)
+              and pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid) ~ ' trabajos\.');
+  if v_ajenas is not null then
+    raise exception 'No se quita el esquema trabajos: depende de él %', v_ajenas
+      using errcode = '2BP01';
+  end if;
+end
+$$;
 
 drop schema trabajos cascade;

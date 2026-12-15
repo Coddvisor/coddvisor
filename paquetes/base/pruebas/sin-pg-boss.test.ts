@@ -6,7 +6,8 @@
 // migración -- contraer: nueva.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada } from "./apoyo.ts";
+import { aplicarMigraciones, listarMigraciones } from "../aplicar.ts";
+import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
 let db: PGlite;
 beforeAll(async () => {
@@ -60,4 +61,93 @@ describe("RNF-PRO-05: sin pg-boss", () => {
       { sin_trabajo: 0, sin_cola: 0, pgmq: true },
     );
   });
+});
+
+// Lo encontró el revisor de la base en T18: «drop schema trabajos cascade»
+// tiene que dejar todo lo de fuera igual, y en una base que se apartó de la
+// cadena (algo de fuera que use trabajos) no se lo puede llevar en silencio.
+const ULTIMA = "20261228090000_sin_pg_boss.sql";
+
+/** Todo lo que vive fuera de trabajos, como texto ordenado. */
+const FOTO = `
+with fuera as (select oid, nspname from pg_namespace
+               where nspname not in ('trabajos', 'pg_toast', 'information_schema') and nspname not like 'pg_temp%' and nspname not like 'pg_toast_temp%')
+select x from (
+  select 'esquema ' || n.nspname || ' ' || coalesce(n.nspacl::text, '') || ' ' || n.nspowner::regrole::text as x from fuera f join pg_namespace n on n.oid = f.oid
+  union all select 'rel ' || f.nspname || '.' || c.relname || ' ' || c.relkind::text || ' ' || coalesce(c.relacl::text, '') || ' ' || c.relowner::regrole::text
+    from pg_class c join fuera f on f.oid = c.relnamespace
+  union all select 'col ' || f.nspname || '.' || c.relname || '.' || a.attname || ' ' || a.atttypid::regtype::text || ' ' || a.attisdropped::text || ' ' || coalesce(a.attacl::text, '')
+    from pg_attribute a join pg_class c on c.oid = a.attrelid join fuera f on f.oid = c.relnamespace where a.attnum > 0
+  union all select 'fun ' || p.oid::regprocedure::text || ' ' || coalesce(p.proacl::text, '') || ' ' || p.proowner::regrole::text || ' ' || p.prorettype::regtype::text
+    from pg_proc p join fuera f on f.oid = p.pronamespace
+  union all select 'tipo ' || f.nspname || '.' || t.typname from pg_type t join fuera f on f.oid = t.typnamespace
+  union all select 'regla ' || conrelid::regclass::text || ' ' || conname from pg_constraint k join fuera f on f.oid = k.connamespace
+  union all select 'disparador ' || tgrelid::regclass::text || ' ' || tgname || ' ' || tgenabled::text from pg_trigger g join pg_class c on c.oid = g.tgrelid join fuera f on f.oid = c.relnamespace
+  union all select 'politica ' || polrelid::regclass::text || ' ' || polname from pg_policy y join pg_class c on c.oid = y.polrelid join fuera f on f.oid = c.relnamespace
+  union all select 'acl_por_defecto ' || defaclrole::regrole::text || ' ' || defaclnamespace::text || ' ' || defaclobjtype::text || ' ' || defaclacl::text from pg_default_acl
+  union all select 'miembro ' || roleid::regrole::text || ' ' || member::regrole::text from pg_auth_members
+  union all select 'rol ' || rolname || ' ' || rolsuper::text || rolbypassrls::text || rolcanlogin::text || rolcreaterole::text || rolinherit::text from pg_roles
+  union all select 'evento ' || evtname || ' ' || evtenabled::text from pg_event_trigger
+) t order by x`;
+
+/** Una base con todas las migraciones menos la que quita pg-boss. */
+async function antesDeQuitarlo(): Promise<PGlite> {
+  const base = await baseVacia();
+  await crearMigrador(base);
+  const todas = await listarMigraciones();
+  await aplicarMigraciones(
+    (s) => base.exec(s),
+    todas.filter((m) => m.nombre !== ULTIMA),
+    MIGRADOR,
+  );
+  return base;
+}
+
+async function laUltima() {
+  const [ultima] = (await listarMigraciones()).filter((m) => m.nombre === ULTIMA);
+  if (!ultima) throw new Error(`Falta ${ULTIMA}`);
+  return ultima;
+}
+
+describe("RNF-PRO-05: quitar trabajos no se lleva nada de fuera", () => {
+  it("RNF-PRO-05: todo lo de fuera de trabajos queda igual después de quitarlo", async () => {
+    const base = await antesDeQuitarlo();
+    try {
+      const antes = (await base.query<{ x: string }>(FOTO)).rows.map((r) => r.x);
+      await aplicarMigraciones((s) => base.exec(s), [await laUltima()], MIGRADOR);
+      const despues = (await base.query<{ x: string }>(FOTO)).rows.map((r) => r.x);
+      assert.deepStrictEqual(
+        {
+          falta: antes.filter((x) => !despues.includes(x)),
+          sobra: despues.filter((x) => !antes.includes(x)),
+        },
+        { falta: [], sobra: [] },
+      );
+    } finally {
+      await base.close();
+    }
+  }, 300_000);
+
+  it("RNF-PRO-05: si algo de fuera usa trabajos, la migración se niega y no se lo lleva", async () => {
+    const base = await antesDeQuitarlo();
+    try {
+      await base.exec(
+        "create table public.deriva (id uuid primary key, estado_del_trabajo trabajos.job_state)",
+      );
+      let codigo: unknown = null;
+      try {
+        await aplicarMigraciones((s) => base.exec(s), [await laUltima()], MIGRADOR);
+      } catch (e) {
+        // El aplicador envuelve el error de la base: su código va en cause.
+        codigo = ((e as { cause?: { code?: unknown } }).cause ?? {}).code;
+      }
+      assert.strictEqual(codigo, "2BP01");
+      const columna = await base.query<{ n: number }>(
+        "select count(*)::int as n from pg_attribute where attrelid = 'public.deriva'::regclass and attname = 'estado_del_trabajo' and not attisdropped",
+      );
+      assert.strictEqual(columna.rows[0]?.n, 1);
+    } finally {
+      await base.close();
+    }
+  }, 300_000);
 });

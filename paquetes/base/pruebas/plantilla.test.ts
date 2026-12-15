@@ -68,9 +68,10 @@ describe("HAB-05: la base de las pruebas sale de una copia ya migrada", () => {
     }
   });
 
-  // La base crea objetos con la fecha UTC en el nombre (las particiones diarias
-  // de trabajos.queue_stats): una copia guardada antes de las 00 UTC deja de
-  // ser igual a migrar de cero pasada esa hora. PGlite lee el reloj de Node,
+  // Una migración puede guardar la fecha del día en lo que siembra (los sellos
+  // de cada fila; hasta R9, además, las particiones diarias de pg-boss): una
+  // copia guardada antes de las 00 UTC deja de ser la de migrar de cero
+  // pasada esa hora. PGlite lee el reloj de Node,
   // así que atrasar Date un día basta para guardar una copia de ayer. Migra dos
   // veces, en una carpeta propia: por eso espera hasta 60 s.
   it("una copia guardada otro día no se reusa: la base es la de migrar hoy", async () => {
