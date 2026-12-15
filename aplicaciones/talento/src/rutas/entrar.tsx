@@ -37,6 +37,7 @@ function Entrar() {
 export const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
+  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
   validateSearch: (s: Record<string, unknown>): { error?: string } =>
     typeof s.error === "string" ? { error: s.error } : {},
   component: Entrar,

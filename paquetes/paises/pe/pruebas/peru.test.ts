@@ -238,17 +238,17 @@ describe("RF-CAJ-01: los medios de cobro de fábrica del Perú", () => {
     await sembrarPeru(ejecutar);
     await sembrarPeru(ejecutar);
     const { rows } = await pg.query(
-      `select f.nombre, f.destino, f.siempre_esta, f.da_vuelto, f.pide_numero_de_operacion, f.por_confirmar_desde
+      `select f.nombre, f.destino, f.esta_siempre, f.permite_vuelto, f.requiere_numero_de_operacion, f.por_confirmar_desde
          from tesoreria.medio_de_fabrica f
-         join configuracion.plan p on p.codigo = f.plan_codigo and p.de_fabrica
+         join configuracion.plan p on p.codigo = f.plan_codigo and p.es_de_fabrica
         where f.pais_codigo = 'PE' and f.estado = 'activo' and f.vigente_desde <= now()
         order by f.orden`,
     );
-    const olaSeis = { pide_numero_de_operacion: false, por_confirmar_desde: null };
+    const olaSeis = { requiere_numero_de_operacion: false, por_confirmar_desde: null };
     expect(rows).toEqual([
-      { nombre: "Efectivo", destino: "caja", siempre_esta: true, da_vuelto: true, ...olaSeis },
-      { nombre: "Yape", destino: "cuenta", siempre_esta: false, da_vuelto: false, ...olaSeis },
-      { nombre: "Plin", destino: "cuenta", siempre_esta: false, da_vuelto: false, ...olaSeis },
+      { nombre: "Efectivo", destino: "caja", esta_siempre: true, permite_vuelto: true, ...olaSeis },
+      { nombre: "Yape", destino: "cuenta", esta_siempre: false, permite_vuelto: false, ...olaSeis },
+      { nombre: "Plin", destino: "cuenta", esta_siempre: false, permite_vuelto: false, ...olaSeis },
     ]);
   });
 });

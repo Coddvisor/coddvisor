@@ -141,7 +141,7 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
     await contacto(c);
     await contacto(c);
     const r = await db.query<{ n: number; gasta: boolean }>(
-      `select count(*)::int as n, bool_or(gasta_cupo) as gasta from control.postulacion_vista
+      `select count(*)::int as n, bool_or(usa_cupo) as gasta from control.postulacion_vista
         where negocio_id = $1 and postulacion_id = $2 and puerta = 'contacto'`,
       [c.g.negocio, c.id],
     );

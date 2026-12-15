@@ -329,7 +329,7 @@ describe("RF-TAL-10: el negocio ve la lista y lee", () => {
 
     expect((await leer(g, id)).status).toBe(200);
     const [gastadas] = await e.dueno<{ n: number }>(
-      "select count(*)::int as n from control.postulacion_vista where gasta_cupo",
+      "select count(*)::int as n from control.postulacion_vista where usa_cupo",
     );
     expect(gastadas?.n).toBe(1);
   });

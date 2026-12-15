@@ -42,7 +42,7 @@ const DEL_PRINCIPAL = `
   update identidad.asignacion a set %CAMBIO%
   from identidad.membresia m
   where m.tenant_id = a.tenant_id and m.id = a.membresia_id
-    and a.tenant_id = $1 and m.principal and a.rol_codigo = 'dueno'`;
+    and a.tenant_id = $1 and m.es_principal and a.rol_codigo = 'dueno'`;
 
 /**
  * Corre el cambio con quien sí puede escribir la asignación (aquí el
@@ -111,7 +111,7 @@ describe("RF-NEG-04: el dueño principal conserva su rol de dueño", () => {
     await db.query(
       `insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo)
        select m.tenant_id, nucleo.uuid_nuevo(), m.id, 'dueno' from identidad.membresia m
-       where m.tenant_id = $1 and m.principal`,
+       where m.tenant_id = $1 and m.es_principal`,
       [negocio],
     );
     await db.exec("commit");

@@ -1116,11 +1116,15 @@ En el monorepo nuevo (cambio del 6-dic-2026, RNF-INT-03):
 
 | Lo que guarda          | Tipo          | Cómo se llama                              |
 |------------------------|---------------|--------------------------------------------|
-| Un instante            | `timestamptz` | termina en `_en`: `ocurrido_en`            |
+| Un instante            | `timestamptz` | termina en `_en`: `ocurrido_en`; o en `_desde`, `_hasta` si abre o cierra un periodo: `vigente_desde` |
 | Una fecha de negocio   | `date`        | `fecha_algo`, o termina en `_desde`, `_hasta` |
 | Un identificador       | `uuid`        | `id`, o termina en `_id`; `_por` si es quien lo hizo |
 | Un código de catálogo  | `text`        | termina en `_codigo`: `moneda_codigo`      |
 | Un sí o no             | `boolean`     | empieza con `es_`, `esta_`, `tiene_`, `permite_`, `requiere_`, `usa_`, `incluye_` |
+
+Una columna que termina en `_id` o `_por` es un identificador (`uuid`). El
+revisor de la base mira el tipo de cada columna, también el de un dominio, y
+señala el nombre que no le corresponde (cambio del 12-dic-2026, R10).
 
 ### Historia
 

@@ -217,8 +217,11 @@ describe("RF-TAL-17: reportar un aviso", () => {
         }
       });
       assert.strictEqual(detalle?.code, "CV082");
+      // Se libera a la próxima medianoche del local del aviso (UTC en este negocio).
       const libre = Date.parse(detalle?.detail ?? "");
-      assert.isAbove(libre, Date.now() + 23 * 3_600_000, "no dice cuándo se libera");
+      const medianoche = new Date();
+      medianoche.setUTCHours(24, 0, 0, 0);
+      assert.strictEqual(libre, medianoche.getTime(), "no dice cuándo se libera");
       assert.lengthOf(await casoDeReporte(aviso), 0);
     });
   });
@@ -306,7 +309,7 @@ describe("RF-TAL-17: reportar un aviso", () => {
     });
     const x = await entrevista(db, e);
     assert.strictEqual(x.situacion, "cancelada");
-    assert.strictEqual(x.cancelada_por, "coddvisor");
+    assert.strictEqual(x.lado_que_cancelo, "coddvisor");
     const ev = await db.query<{ quien: string }>(
       "select quien from empleo.postulacion_evento where entrevista_id = $1 and hacia = 'entrevista_cancelada'",
       [e],
@@ -551,7 +554,7 @@ describe("RF-TAL-17: reportar un aviso", () => {
       "select situacion from control.revision_del_equipo where id = $1",
       [vuelta.rows[0]?.id],
     );
-    assert.strictEqual(r.rows[0]?.situacion, "retirada");
+    assert.strictEqual(r.rows[0]?.situacion, "cerrada_por_el_negocio");
     // Publicado otra vez y aprobado por el equipo, vuelve a lo público.
     assert.strictEqual(await publicar(), "en_revision");
     const [otra] = (
@@ -562,5 +565,260 @@ describe("RF-TAL-17: reportar un aviso", () => {
     ).rows;
     assert.isNull(await resolver(otra?.id as string, true));
     assert.strictEqual(await visible(), "visible");
+  });
+});
+
+describe("RF-TAL-17: cada caso de la cola dice cómo terminó (R10, decisión 12)", () => {
+  const situacion = async (id: string) =>
+    (
+      await db.query<{ s: string }>(
+        "select situacion as s from control.revision_del_equipo where id = $1",
+        [id],
+      )
+    ).rows[0]?.s;
+  const decidir = (id: string, aprobar: boolean, motivo: string | null = null) =>
+    enEquipo(
+      db,
+      t,
+      async () =>
+        (
+          await db.query<{ s: string }>("select empleo.resolver_revision($1, $2, $3) as s", [
+            id,
+            aprobar,
+            motivo,
+          ])
+        ).rows[0]?.s,
+    );
+  /** Un primer aviso que espera al equipo, sin que el equipo lo lea. */
+  async function avisoQueEspera() {
+    const g = await negocioNuevo(db);
+    const aviso = crypto.randomUUID();
+    const opciones = JSON.stringify([
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ]);
+    const s = await enNegocio(db, g, async () => {
+      await db.query(
+        "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), 'activo_y_habido', false, 'prueba', now())",
+      );
+      await db.query(
+        "select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Ayudante de cocina', 'Tareas', false, $4::jsonb, null)",
+        [crypto.randomUUID(), aviso, g.local, opciones],
+      );
+      return (
+        await db.query<{ s: string }>(
+          "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+          [crypto.randomUUID(), aviso],
+        )
+      ).rows[0]?.s;
+    });
+    assert.strictEqual(s, "en_revision");
+    return { g, aviso };
+  }
+  const casosDe = async (aviso: string) =>
+    (
+      await db.query<{ motivo_de_entrada: string; situacion: string }>(
+        "select motivo_de_entrada, situacion from control.revision_del_equipo where aviso_id = $1 order by creado_en, id",
+        [aviso],
+      )
+    ).rows.map((r) => `${r.motivo_de_entrada} ${r.situacion}`);
+
+  it("RF-TAL-17: desestimar un reporte lo deja desestimada; retirar el aviso, retirada_por_el_equipo", async () => {
+    const a = await avisoNuevo();
+    await reportarSinCuenta(a, "no_es_un_trabajo");
+    const [desestimado] = await casoDeReporte(a);
+    assert.strictEqual(await decidir(desestimado as string, true), "desestimada");
+    assert.strictEqual(await situacion(desestimado as string), "desestimada");
+    // Repetir la misma decisión responde la misma palabra.
+    assert.strictEqual(await decidir(desestimado as string, true), "desestimada");
+
+    const b = await avisoNuevo();
+    await reportarSinCuenta(b, "no_es_un_trabajo");
+    const [retirado] = await casoDeReporte(b);
+    assert.strictEqual(
+      await decidir(retirado as string, false, "cobra_a_quien_postula"),
+      "retirada_por_el_equipo",
+    );
+    assert.strictEqual(await situacion(retirado as string), "retirada_por_el_equipo");
+  });
+
+  it("RF-TAL-17: un caso que se cerró porque el negocio cerró su aviso queda cerrada_por_el_negocio y no cuenta como retirado por el equipo", async () => {
+    const { g, aviso } = await avisoQueEspera();
+    await enNegocio(db, g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), aviso]),
+    );
+    assert.deepStrictEqual(await casosDe(aviso), ["primer_aviso cerrada_por_el_negocio"]);
+    // Publicarlo otra vez es otro primer aviso: nadie del equipo lo retiró.
+    const s = await enNegocio(
+      db,
+      g,
+      async () =>
+        (
+          await db.query<{ s: string }>(
+            "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2)) as s",
+            [crypto.randomUUID(), aviso],
+          )
+        ).rows[0]?.s,
+    );
+    assert.strictEqual(s, "en_revision");
+    assert.deepStrictEqual(await casosDe(aviso), [
+      "primer_aviso cerrada_por_el_negocio",
+      "primer_aviso pendiente",
+    ]);
+  });
+
+  it("RF-TAL-17: la base ata cada palabra a su motivo de entrada (23514)", async () => {
+    const a = await avisoNuevo();
+    await reportarSinCuenta(a, "no_es_un_trabajo");
+    const [reporte] = await casoDeReporte(a);
+    const { aviso } = await avisoQueEspera();
+    const [primero] = (
+      await db.query<{ id: string }>(
+        "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'primer_aviso'",
+        [aviso],
+      )
+    ).rows.map((r) => r.id);
+    // Una palabra de otro motivo de entrada, con lo demás en regla: solo la
+    // regla que ata la palabra a su motivo lo frena.
+    const poner = (id: string, palabra: string, motivo: string | null = null) =>
+      enTransaccion(db, () =>
+        codigoDeError(
+          db,
+          "update control.revision_del_equipo set situacion = $2, motivo_codigo = $3, resuelto_por = $4, resuelto_en = now() where id = $1",
+          [id, palabra, motivo, t.cuenta],
+        ),
+      );
+    assert.strictEqual(await poner(reporte as string, "aprobada"), "23514");
+    assert.strictEqual(
+      await poner(reporte as string, "rechazada", "cobra_a_quien_postula"),
+      "23514",
+    );
+    assert.strictEqual(await poner(reporte as string, "cerrada_por_el_negocio"), "23514");
+    assert.strictEqual(await poner(primero as string, "desestimada"), "23514");
+    assert.strictEqual(await poner(primero as string, "revisada"), "23514");
+    assert.strictEqual(
+      await poner(primero as string, "retirada_por_el_equipo", "cobra_a_quien_postula"),
+      "23514",
+    );
+    // Las suyas, sí.
+    assert.isNull(await poner(reporte as string, "desestimada"));
+    assert.isNull(await poner(primero as string, "cerrada_por_el_negocio"));
+  });
+});
+
+describe("RF-TAL-17: el día de los topes es el del local del aviso (R10, decisión 13)", () => {
+  const LIMA = "America/Lima";
+  /** Un aviso a la vista de un negocio cuyo local está en Lima. */
+  async function avisoEnLima() {
+    const g = await negocioNuevo(db);
+    await db.query("update nucleo.establecimiento set zona_horaria = $1 where tenant_id = $2", [
+      LIMA,
+      g.negocio,
+    ]);
+    return avisoVisible(db, g, t);
+  }
+  /**
+   * Lleva esas filas a las 11 de la noche de ayer en Lima. Un reporte solo se
+   * anexa: su candado se apaga solo dentro de esta transacción y vuelve antes
+   * de confirmarla.
+   */
+  async function aAyerEnLima(sql: string, params: unknown[]) {
+    await db.exec("begin");
+    try {
+      await db.exec("alter table control.reporte_de_aviso disable trigger solo_vacia_la_cuenta");
+      await db.query(sql, params);
+      await db.exec("alter table control.reporte_de_aviso enable trigger solo_vacia_la_cuenta");
+      await db.exec("commit");
+    } catch (e) {
+      await db.exec("rollback");
+      throw e;
+    }
+  }
+  const AYER_EN_LIMA = `empleo.inicio_de_hoy('${LIMA}') - interval '1 hour'`;
+  /** El reporte de la cuenta: el código y el detalle del error, o null. */
+  const reportarYVer = (cuenta: string, aviso: string) =>
+    enPersona(db, cuenta, async () => {
+      await db.exec("savepoint s");
+      try {
+        await db.query("select empleo.reportar_aviso($1, $2, 'discrimina')", [
+          crypto.randomUUID(),
+          aviso,
+        ]);
+        return null;
+      } catch (e) {
+        await db.exec("rollback to savepoint s");
+        return e as { code?: string; detail?: string };
+      }
+    });
+
+  it("RF-TAL-17: el tope de la cuenta se libera a la medianoche de Lima, y CV082 dice esa medianoche", async () => {
+    const cuenta = await personaConPerfil(db);
+    await conPolitica("talento.reportes_por_cuenta_al_dia", 2, async () => {
+      assert.isNull(await reportarCon(cuenta, await avisoEnLima(), "discrimina"));
+      assert.isNull(await reportarCon(cuenta, await avisoEnLima(), "discrimina"));
+      const aviso = await avisoEnLima();
+      const e = await reportarYVer(cuenta, aviso);
+      assert.strictEqual(e?.code, "CV082");
+      const medianoche = (
+        await db.query<{ m: string }>(
+          `select to_char(((now() at time zone $1)::date + 1)::timestamp at time zone $1 at time zone 'UTC',
+                          'YYYY-MM-DD"T"HH24:MI:SS"Z"') as m`,
+          [LIMA],
+        )
+      ).rows[0]?.m;
+      assert.strictEqual(e?.detail, medianoche, "no dice la próxima medianoche de Lima");
+      // Los dos de antes, a las 11 de la noche de ayer en Lima: hoy ya no cuentan.
+      await aAyerEnLima(
+        `update control.reporte_de_aviso set reportado_en = ${AYER_EN_LIMA} where cuenta_id = $1`,
+        [cuenta],
+      );
+      assert.isNull(await reportarYVer(cuenta, aviso));
+    });
+  });
+
+  it("RF-TAL-17: el tope del aviso se libera a la medianoche de Lima, y lo que solo se contó queda en la fecha de Lima", async () => {
+    const aviso = await avisoEnLima();
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      assert.isNull(await reportarSinCuenta(aviso, "discrimina"));
+      assert.isNull(await reportarSinCuenta(aviso, "discrimina"));
+      const contado = await db.query<{ fecha: string; hoy: string }>(
+        `select d.fecha_local::text as fecha, ((now() at time zone $2)::date)::text as hoy
+           from control.reportes_del_dia d where d.aviso_publicado_id = $1`,
+        [aviso, LIMA],
+      );
+      assert.lengthOf(contado.rows, 1);
+      assert.strictEqual(contado.rows[0]?.fecha, contado.rows[0]?.hoy);
+      // El guardado, a las 11 de la noche de ayer en Lima: hoy el aviso vuelve a guardar uno.
+      await aAyerEnLima(
+        `update control.reporte_de_aviso set reportado_en = ${AYER_EN_LIMA} where aviso_publicado_id = $1`,
+        [aviso],
+      );
+      assert.isNull(await reportarSinCuenta(aviso, "discrimina"));
+      const filas = await db.query<{ n: number }>(
+        "select count(*)::int as n from control.reporte_de_aviso where aviso_publicado_id = $1",
+        [aviso],
+      );
+      assert.strictEqual(filas.rows[0]?.n, 2);
+    });
+  });
+
+  it("RF-TAL-17: lo que solo se contó con una cuenta se vacía a los dos días, porque un día puede durar 25 horas", async () => {
+    const cuenta = await personaConPerfil(db);
+    const [reciente, vieja] = [crypto.randomUUID(), crypto.randomUUID()];
+    await enTransaccion(db, async () => {
+      await db.query(
+        `insert into control.reporte_contado_de_cuenta (id, cuenta_id, reportado_en)
+           values ($1, $3, now() - interval '30 hours'), ($2, $3, now() - interval '50 hours')`,
+        [reciente, vieja, cuenta],
+      );
+      await db.exec("set local role coddvisor_trabajos");
+      await db.query("select empleo.trabajo_anonimizar_vencidos(500, null)");
+      await db.exec("reset role");
+      const r = await db.query<{ id: string; con_cuenta: boolean }>(
+        "select id, cuenta_id is not null as con_cuenta from control.reporte_contado_de_cuenta where id in ($1, $2)",
+        [reciente, vieja],
+      );
+      const conCuenta = Object.fromEntries(r.rows.map((f) => [f.id, f.con_cuenta]));
+      assert.deepStrictEqual(conCuenta, { [reciente]: true, [vieja]: false });
+    });
   });
 });

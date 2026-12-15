@@ -85,7 +85,7 @@ async function entrarAlSistema(p: ReturnType<typeof perfil>, negocio: string | n
   expect(cookie).not.toBe("");
   if (negocio)
     await filas(
-      "update control.sesion set negocio_activo = $1 where cuenta_id = (select id from control.cuenta where correo = $2) and sistema_codigo = 'sistema'",
+      "update control.sesion set negocio_activo_id = $1 where cuenta_id = (select id from control.cuenta where correo = $2) and sistema_codigo = 'sistema'",
       [negocio, p.email.toLowerCase()],
     );
   return cookie;

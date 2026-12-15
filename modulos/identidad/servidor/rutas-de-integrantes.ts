@@ -340,8 +340,8 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
       const permisos = await tx.consultar<{ permiso: string; locales: string[] | null }>(
         "select permiso, locales from identidad.mis_permisos()",
       );
-      const [m] = await tx.consultar<{ id: string; principal: boolean }>(
-        "select m.id, m.principal from identidad.membresia m where m.id = identidad.membresia_vigente()",
+      const [m] = await tx.consultar<{ id: string; es_principal: boolean }>(
+        "select m.id, m.es_principal from identidad.membresia m where m.id = identidad.membresia_vigente()",
       );
       const roles = await tx.consultar<{
         codigo: string;
@@ -357,7 +357,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
       );
       return {
         membresiaId: m?.id ?? "",
-        principal: m?.principal ?? false,
+        principal: m?.es_principal ?? false,
         permisos: permisos.map((f) => ({ codigo: f.permiso, locales: f.locales })),
         rolesQueDa: roles,
         segundoPaso: { situacion: p?.situacion ?? "sin_anotar", vigente: p?.vigente ?? false },

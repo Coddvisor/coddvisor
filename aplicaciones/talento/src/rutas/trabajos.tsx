@@ -322,6 +322,7 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
 export const ficha = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
+  staticData: { lado: "persona", pestana: "avisos", ancho: "columna" },
   loader: async ({ params }) => {
     const sinCache = pedirSinCache;
     pedirSinCache = false;

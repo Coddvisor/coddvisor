@@ -93,7 +93,7 @@ beforeAll(async () => {
   const pRosa = await postulante(db);
   const membresia = crypto.randomUUID();
   await db.query(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
     [r.a.negocio, membresia, pRosa.cuenta],
   );
   await db.query(
@@ -399,7 +399,7 @@ async function retirarElAvisoDeB(sinNegocio = false) {
 describe("RNF-SEG-01: resolver_revision es una puerta del negocio reportado", () => {
   it("RNF-SEG-01: retirar el aviso reportado cancela solo las entrevistas del negocio reportado, con la puerta de ese negocio, aunque otras postulantes tengan entrevistas con otro negocio", async () => {
     const { resolucion, puertas, antes, despues } = await retirarElAvisoDeB();
-    assert.strictEqual(resolucion, "rechazada");
+    assert.strictEqual(resolucion, "retirada_por_el_equipo");
     const vigentes = antes.filter(
       (e) => e.negocio === r.b.negocio && ["propuesta", "aceptada"].includes(e.situacion),
     );
@@ -535,7 +535,7 @@ const HIJAS = ["mensaje", "entrevista", "postulacion_evento", "celular_visto"] a
 const PARA_COPIAR: Readonly<Record<string, Record<string, string>>> = {
   entrevista: {
     situacion: "'cancelada'",
-    cancelada_por: "'negocio'",
+    lado_que_cancelo: "'negocio'",
     cancelada_en: "pg_catalog.now()",
   },
 };
