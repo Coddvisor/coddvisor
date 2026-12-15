@@ -1,0 +1,39 @@
+{
+  "name": "@coddvisor/movil",
+  "private": true,
+  "description": "La app del teléfono de Coddvisor (la caja y el dueño): Expo con Expo Router. Hoy solo abre la pantalla de muestra de los formatos, que nunca llega a una tienda («La app arranca»). Sus pruebas corren con jest-expo, y sus flujos con Maestro en un emulador (tarea «flujos», fuera de «pnpm verificar»).",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@coddvisor/nucleo": "workspace:*",
+    "@coddvisor/textos": "workspace:*",
+    "@expo/metro-runtime": "catalog:",
+    "expo": "catalog:",
+    "expo-constants": "catalog:",
+    "expo-linking": "catalog:",
+    "expo-router": "catalog:",
+    "expo-status-bar": "catalog:",
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-screens": "catalog:"
+  },
+  "devDependencies": {
+    "@expo/fingerprint": "catalog:",
+    "@jest/globals": "catalog:",
+    "@react-native/jest-preset": "catalog:",
+    "@testing-library/react-native": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "jest": "catalog:",
+    "jest-expo": "catalog:",
+    "test-renderer": "catalog:",
+    "typescript": "catalog:"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "react"
+      ]
+    }
+  }
+}

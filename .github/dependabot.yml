@@ -37,6 +37,25 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # Expo, React Native y React suben juntos, en su propia solicitud, también
+      # de versión mayor: cada Expo pide su React Native, y React Native trae su
+      # propio motor de React. Si React subiera solo de versión menor, la app se
+      # rompería al abrir aunque la web pase («La app arranca», decisión 5; lo
+      # revisa herramientas/version-de-react.test.ts). Va antes que el grupo de
+      # menores y parches: Dependabot pone cada paquete en el primero que lo nombra.
+      expo-y-react:
+        patterns:
+          - expo
+          - expo-*
+          - "@expo/*"
+          - jest-expo
+          - react
+          - react-dom
+          - react-native
+          - react-native-*
+          - "@react-native/*"
+          - "@types/react"
+          - "@types/react-dom"
       menores-y-parches:
         update-types:
           - minor
