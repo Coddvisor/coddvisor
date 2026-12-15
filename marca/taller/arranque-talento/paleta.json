@@ -1,0 +1,5 @@
+{
+  "descripcion": "Lo que la pantalla de arranque de Talento no toma de marca/colores.css ni de los ícono. anchoTalento es el ancho de la palabra «Talento» en Space Grotesk 500, en veces su tamaño: con él se centra la firma. vista son los colores de la mesa de la vista previa, que no es la app.",
+  "firma": { "anchoTalento": 3.5 },
+  "vista": { "mesa": "#E7EAF1", "borde": "#798096", "marco": "#1B1D24" }
+}
