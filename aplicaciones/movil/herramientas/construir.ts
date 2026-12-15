@@ -36,7 +36,11 @@ const ANDROID_APK = join(app, "dist/android/app.apk");
 const IOS_APP = join(app, "dist/ios/Coddvisor.app");
 
 /** La variante de pruebas, con la muestra; Expo la escribe en el código al compilar. */
-const entorno = { ...process.env, EXPO_PUBLIC_VARIANTE: "pruebas", NODE_ENV: "production" as const };
+const entorno = {
+  ...process.env,
+  EXPO_PUBLIC_VARIANTE: "pruebas",
+  NODE_ENV: "production" as const,
+};
 
 function correr(programa: string, argumentos: readonly string[], carpeta = app): boolean {
   console.log(`$ ${[programa, ...argumentos].join(" ")}`);

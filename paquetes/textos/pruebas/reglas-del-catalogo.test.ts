@@ -5,7 +5,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { assert, describe, it } from "vitest";
-import { existe, todas } from "../publico.ts";
+// La entrada de pruebas junta todos los espacios del catálogo: también el de la
+// app (movil), que la entrada de la web no trae.
+import { existe, todas } from "../pruebas.ts";
 
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
 // Además de los módulos y las aplicaciones, lo usa el propio paquete: la raya de

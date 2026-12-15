@@ -13,7 +13,9 @@
 //   porque ahí se arman las piezas;
 // - la pantalla de muestra de la app (aplicaciones/movil/src/muestra/) solo la
 //   usa su ruta, aplicaciones/movil/app/muestra.tsx: así no se cuela en una
-//   pantalla de producto («La app arranca», decisiones 10 y 11).
+//   pantalla de producto («La app arranca», decisiones 10 y 11);
+// - la entrada de pruebas de textos, que trae a Chile, solo la usan las
+//   pruebas y la muestra, que es de pruebas.
 /** @type {import("dependency-cruiser").IConfiguration} */
 module.exports = {
   forbidden: [
@@ -64,9 +66,17 @@ module.exports = {
     },
     {
       name: "solo-su-ruta-usa-la-muestra",
-      comment: "La pantalla de muestra no se usa fuera de su ruta: nunca llega a una dueña.",
+      comment:
+        "La pantalla de muestra no se usa fuera de su ruta, salvo en sus pruebas: nunca llega a una dueña.",
       severity: "error",
-      from: { pathNot: ["^aplicaciones/movil/app/muestra\\.tsx$", "^aplicaciones/movil/src/muestra/"] },
+      from: {
+        pathNot: [
+          "^aplicaciones/movil/app/muestra\\.tsx$",
+          "^aplicaciones/movil/src/muestra/",
+          "^aplicaciones/movil/pruebas/",
+          "\\.test\\.[cm]?[jt]sx?$",
+        ],
+      },
       to: { path: ["^aplicaciones/movil/src/muestra/", "^aplicaciones/movil/app/muestra\\.tsx$"] },
     },
     {
@@ -90,13 +100,14 @@ module.exports = {
     {
       name: "nadie-importa-la-entrada-de-pruebas-de-textos",
       comment:
-        "La entrada de pruebas de textos trae a Chile (FR-01): solo la importan pruebas. Ni una aplicación ni otro paquete la usan.",
+        "La entrada de pruebas de textos trae a Chile (FR-01): solo la importan pruebas y la pantalla de muestra de la app, que es de pruebas: solo existe en la variante de pruebas, y revisar-tienda frena una versión para las tiendas con ella o con Chile. Ni una aplicación ni otro paquete la usan.",
       severity: "error",
       from: {
         pathNot: [
           "(^|/)(pruebas|pruebas-e2e)/",
           "\\.test\\.[cm]?[jt]sx?$",
           "^paquetes/textos/pruebas\\.ts$",
+          "^aplicaciones/movil/src/muestra/",
         ],
       },
       to: { path: "^paquetes/textos/pruebas\\.ts$" },

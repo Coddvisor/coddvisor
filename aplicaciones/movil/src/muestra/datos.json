@@ -1,0 +1,25 @@
+{
+  "comentario": "Los datos de la pantalla de muestra, por país («La app arranca», T27). Son de pruebas: la muestra solo existe en la variante de pruebas, y Chile vive aquí y en paquetes/textos/pruebas, nunca en el producto. «ahora» es las 00:30 del 13-dic en la zona del local: así «hoy» (00:01 del 13) y «ayer» (23:59 del 12) cruzan la medianoche. Los textos que se esperan son los de la prueba de formatos de paquetes/textos. El primer país es el que se abre sin «pais».",
+  "paises": {
+    "PE": {
+      "zona": "America/Lima",
+      "moneda": { "codigo": "PEN", "decimales": 2 },
+      "importe": "1234.5000",
+      "millones": "1234567.8900",
+      "ahora": "2026-12-13T00:30:00-05:00",
+      "fecha": "2026-12-11T10:00:00-05:00",
+      "hoy": "2026-12-13T00:01:00-05:00",
+      "ayer": "2026-12-12T23:59:00-05:00"
+    },
+    "CL": {
+      "zona": "America/Santiago",
+      "moneda": { "codigo": "CLP", "decimales": 0 },
+      "importe": "-1234.0000",
+      "millones": "1234567.0000",
+      "ahora": "2026-12-13T00:30:00-03:00",
+      "fecha": "2026-12-11T10:00:00-03:00",
+      "hoy": "2026-12-13T00:01:00-03:00",
+      "ayer": "2026-12-12T23:59:00-03:00"
+    }
+  }
+}
