@@ -56,5 +56,6 @@
   "20261228110000_nombres_que_dicen_que_guardan.sql": "b0bc38c6322063596fba7d447bf6f6010790c0b3a50561332c93b5b63a412c24",
   "20261228120000_palabras_de_la_cola.sql": "cdcd249236f6cb3e50542bcb3f14289fe9fefd65bae8e9d35437705d76b60ff1",
   "20261228130000_el_dia_de_los_topes.sql": "45ac4b931935a9737eeb5aa23103b788ed5cea4a11a2eed3b2ed9b085eec7302",
-  "20261228140000_lo_vaciado_queda_eliminado.sql": "380d6aeb0c8e124805deefbf45de55b1337285ecdfe425de2c3aac8f3e32b558"
+  "20261228140000_lo_vaciado_queda_eliminado.sql": "380d6aeb0c8e124805deefbf45de55b1337285ecdfe425de2c3aac8f3e32b558",
+  "20261231090000_registro_de_migraciones.sql": "5ccabd0171c7f9e33df2acec859b1373a5a154d2c44f9a7de82263319368e104"
 }

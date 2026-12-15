@@ -1552,6 +1552,16 @@ primera entrevista no es en el local. Su porqué está en `../talento/propuestas
 el 12 de diciembre de 2026: la primera entrevista». Pendiente de la aprobación
 de un administrador.
 
+Con la solicitud 4 de R9 (T33, 15-dic-2026) entra a la lista de control
+`control.migracion_aplicada` en el monorepo nuevo: el registro de las
+migraciones que `paquetes/base/migrar.ts` aplicó a una base real, con su
+huella. Ya figuraba en la lista del sistema; aquí se vuelve a pedir porque la
+lista del monorepo nuevo es otra (`TABLAS_DE_CONTROL` del verificador). No es
+de un negocio ni de una persona, solo la escribe quien migra y nadie más la
+lee. Solo se anexa, como un libro: ni quien migra edita, borra ni vacía una
+fila. Su porqué está en el plan de R9, decisión 11. Pendiente de la
+aprobación de un administrador.
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los

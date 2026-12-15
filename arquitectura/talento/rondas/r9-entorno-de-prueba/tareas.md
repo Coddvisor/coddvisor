@@ -146,9 +146,9 @@ ronda de cimientos (R10), porque esta solicitud migra la primera base real
 no hace falta esperarlas: la 5 solo agrega y la 7 no toca la base. Antes de desplegar, un administrador hace los pasos A1 a A7 del
 plan.
 
-- [ ] T33 La prueba que falla, y la migración del registro de migraciones
+- [x] T33 La prueba que falla, y la migración del registro de migraciones
   aplicadas. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` falla solo
-  por el migrador.
+  por el migrador. (hecha por FE, 2026-12-15)
 - [ ] T34 `paquetes/base/migrar.ts`, con «solo mirar», la marca de la base y
   la siembra del Perú. Necesita: T33. Cumple: RNF-PRO-05. Hecho cuando:
   `migrar.test.ts` pasa.

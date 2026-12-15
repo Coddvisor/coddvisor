@@ -232,6 +232,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.lectura_del_equipo",
   "control.llave_del_portero",
   "control.membresia_de_cuenta",
+  "control.migracion_aplicada",
   "control.olvido",
   "control.operacion_del_equipo",
   "control.parte_del_rol_del_equipo",
