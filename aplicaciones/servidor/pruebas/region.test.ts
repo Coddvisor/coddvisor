@@ -1,4 +1,4 @@
-// RNF-PRI-04, RNF-SEG-01, R9 T42: el despliegue de Talento se niega si el
+// RNF-SEG-01, R9 T42: el despliegue de Talento se niega si el
 // proyecto de Supabase no está en São Paulo (sa-east-1). Los datos de las
 // personas viven en una sola región, y esa región no se elige al publicar:
 // la dice el proyecto real, que se le pregunta a Supabase, y tiene que
@@ -43,16 +43,16 @@ const entorno = (cambios: Record<string, string | undefined> = {}) => ({
   ...cambios,
 });
 
-describe("RNF-PRI-04: las regiones donde pueden vivir los datos", () => {
-  it("RNF-PRI-04: la lista es São Paulo y nada más", () => {
+describe("RNF-SEG-01: las regiones donde pueden vivir los datos", () => {
+  it("RNF-SEG-01: la lista es São Paulo y nada más", () => {
     expect([...REGIONES_DE_LOS_DATOS]).toEqual(["sa-east-1"]);
   });
 
-  it("RNF-PRI-04: la región declarada y la real tienen que ser la misma, y de la lista", () => {
+  it("RNF-SEG-01: la región declarada y la real tienen que ser la misma, y de la lista", () => {
     expect(revisarLaRegion({ declarada: "sa-east-1", real: "sa-east-1" })).toBe("sa-east-1");
   });
 
-  it("RNF-PRI-04: un proyecto en otra región se niega, y el mensaje dice cuál es y que no se publicó", () => {
+  it("RNF-SEG-01: un proyecto en otra región se niega, y el mensaje dice cuál es y que no se publicó", () => {
     expect(() => revisarLaRegion({ declarada: "sa-east-1", real: "us-east-1" })).toThrow(
       /us-east-1[\s\S]*sa-east-1|sa-east-1[\s\S]*us-east-1/,
     );
@@ -61,24 +61,24 @@ describe("RNF-PRI-04: las regiones donde pueden vivir los datos", () => {
     );
   });
 
-  it("RNF-PRI-04: si las dos coinciden pero no están en la lista, también se niega", () => {
+  it("RNF-SEG-01: si las dos coinciden pero no están en la lista, también se niega", () => {
     expect(() => revisarLaRegion({ declarada: "us-east-1", real: "us-east-1" })).toThrow(
       /sa-east-1/,
     );
   });
 
-  it("RNF-PRI-04: la región es exacta: ni mayúsculas ni espacios la arreglan", () => {
+  it("RNF-SEG-01: la región es exacta: ni mayúsculas ni espacios la arreglan", () => {
     expect(() => revisarLaRegion({ declarada: "SA-EAST-1", real: "sa-east-1" })).toThrow();
     expect(() => revisarLaRegion({ declarada: "sa-east-1 ", real: "sa-east-1" })).toThrow();
   });
 
-  it("RNF-PRI-04: sin región declarada se niega y dice qué variable falta", () => {
+  it("RNF-SEG-01: sin región declarada se niega y dice qué variable falta", () => {
     expect(() => revisarLaRegion({ declarada: "", real: "sa-east-1" })).toThrow(/TALENTO_REGION/);
   });
 });
 
-describe("RNF-PRI-04: preguntarle a Supabase en qué región está el proyecto", () => {
-  it("RNF-PRI-04: pregunta por el proyecto de Talento, con el token, y devuelve su región", async () => {
+describe("RNF-SEG-01: preguntarle a Supabase en qué región está el proyecto", () => {
+  it("RNF-SEG-01: pregunta por el proyecto de Talento, con el token, y devuelve su región", async () => {
     const { llamadas, pedir } = doble(conRegion("sa-east-1"));
     expect(await regionDelProyecto({ proyecto: PROYECTO, token: TOKEN, pedir })).toBe("sa-east-1");
     expect(llamadas).toEqual([
@@ -86,7 +86,7 @@ describe("RNF-PRI-04: preguntarle a Supabase en qué región está el proyecto",
     ]);
   });
 
-  it("RNF-PRI-04: un proyecto que no es una referencia de Supabase no sale a la red", async () => {
+  it("RNF-SEG-01: un proyecto que no es una referencia de Supabase no sale a la red", async () => {
     const { llamadas, pedir } = doble(conRegion("sa-east-1"));
     for (const proyecto of [
       "",
@@ -111,7 +111,7 @@ describe("RNF-PRI-04: preguntarle a Supabase en qué región está el proyecto",
     expect(llamadas).toEqual([]);
   });
 
-  it("RNF-PRI-04: si Supabase no responde bien, no se puede confirmar y no se publica", async () => {
+  it("RNF-SEG-01: si Supabase no responde bien, no se puede confirmar y no se publica", async () => {
     const casos: Array<[string, Respuesta | Error]> = [
       ["401", { ok: false, status: 401, json: async () => ({}) }],
       ["404", { ok: false, status: 404, json: async () => ({}) }],
@@ -137,20 +137,20 @@ describe("RNF-PRI-04: preguntarle a Supabase en qué región está el proyecto",
   });
 });
 
-describe("RNF-PRI-04: la comprobación entera, como la corre el flujo", () => {
-  it("RNF-PRI-04: proyecto en São Paulo y declarado en São Paulo: pasa", async () => {
+describe("RNF-SEG-01: la comprobación entera, como la corre el flujo", () => {
+  it("RNF-SEG-01: proyecto en São Paulo y declarado en São Paulo: pasa", async () => {
     const { pedir } = doble(conRegion("sa-east-1"));
     expect(await comprobarLaRegion({ entorno: entorno(), pedir })).toBe("sa-east-1");
   });
 
-  it("RNF-PRI-04: proyecto en Estados Unidos: se niega aunque la variable diga São Paulo", async () => {
+  it("RNF-SEG-01: proyecto en Estados Unidos: se niega aunque la variable diga São Paulo", async () => {
     const { pedir } = doble(conRegion("us-east-1"));
     await expect(comprobarLaRegion({ entorno: entorno(), pedir })).rejects.toThrow(
       /no se publica/i,
     );
   });
 
-  it("RNF-PRI-04: la variable en otra región se niega antes de preguntar nada", async () => {
+  it("RNF-SEG-01: la variable en otra región se niega antes de preguntar nada", async () => {
     const { llamadas, pedir } = doble(conRegion("sa-east-1"));
     await expect(
       comprobarLaRegion({ entorno: entorno({ TALENTO_REGION: "us-east-1" }), pedir }),
@@ -158,7 +158,7 @@ describe("RNF-PRI-04: la comprobación entera, como la corre el flujo", () => {
     expect(llamadas).toEqual([]);
   });
 
-  it("RNF-PRI-04: si falta una variable, dice cuál y no pregunta", async () => {
+  it("RNF-SEG-01: si falta una variable, dice cuál y no pregunta", async () => {
     for (const nombre of ["TALENTO_SUPABASE_PROYECTO", "TALENTO_REGION", "SUPABASE_ACCESS_TOKEN"]) {
       const { llamadas, pedir } = doble(conRegion("sa-east-1"));
       await expect(

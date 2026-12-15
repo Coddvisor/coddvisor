@@ -73,8 +73,8 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
   });
 });
 
-describe("RNF-PRI-04: se niega fuera de sa-east-1", () => {
-  it("RNF-PRI-04: la región se comprueba primero, antes de guardar un secreto o publicar algo", () => {
+describe("RNF-SEG-01: se niega fuera de sa-east-1", () => {
+  it("RNF-SEG-01: la región se comprueba primero, antes de guardar un secreto o publicar algo", () => {
     const region = indice(/aplicaciones\/servidor\/src\/despliegue\/comprobar-region\.ts/);
     assert.isAtLeast(region, 0, "falta el paso que comprueba la región");
     const primerEfecto = indice(
@@ -92,7 +92,7 @@ describe("RNF-PRI-04: se niega fuera de sa-east-1", () => {
       );
   });
 
-  it("RNF-PRI-04: el paso de la región no ve el token de Cloudflare", () => {
+  it("RNF-SEG-01: el paso de la región no ve el token de Cloudflare", () => {
     const region = indice(/comprobar-region\.ts/);
     assert.notMatch(pasos[region] ?? "", /CLOUDFLARE_API_TOKEN/);
   });
@@ -206,7 +206,7 @@ describe("RNF-SEG-01: lo que se publica", () => {
   });
 });
 
-describe("RNF-SEG-01, RNF-PRI-04: la comprobación al terminar", () => {
+describe("RNF-SEG-01: la comprobación al terminar", () => {
   const paso = pasos[indice(/\/api\/salud/)] ?? "";
 
   it("RNF-SEG-01: existe, es el último paso y no ve ningún secreto ni variable que no sea la dirección", () => {
@@ -225,7 +225,7 @@ describe("RNF-SEG-01, RNF-PRI-04: la comprobación al terminar", () => {
     assert.match(paso, /403/);
   });
 
-  it("RNF-PRI-04: la dirección responde la web real, con noindex, y no la maqueta", () => {
+  it("RNF-SEG-01: la dirección responde la web real, con noindex, y no la maqueta", () => {
     assert.match(paso, /x-robots-tag: noindex/i);
     assert.match(paso, /data-producto="talento"/);
     assert.match(paso, /prototipo/);
