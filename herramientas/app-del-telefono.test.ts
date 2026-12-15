@@ -33,12 +33,13 @@ function paquetesDePais(): string[] {
     );
 }
 
-/** El código de la app que llega al producto: sin pruebas, sin flujos y sin la muestra. */
+/** El código de la app que llega al producto: sin pruebas, sin flujos, sin sus herramientas y sin la muestra. */
 function codigoDeProducto(carpeta = app): string[] {
   return readdirSync(carpeta).flatMap((nombre) => {
     const ruta = join(carpeta, nombre);
     const enLaApp = relative(app, ruta);
-    if (/^(node_modules|pruebas|flujos|dist|android|ios|\..*)$/.test(enLaApp)) return [];
+    if (/^(node_modules|pruebas|flujos|herramientas|dist|android|ios|\..*)$/.test(enLaApp))
+      return [];
     if (enLaApp === "src/muestra" || enLaApp === "app/muestra.tsx") return [];
     if (statSync(ruta).isDirectory()) return codigoDeProducto(ruta);
     return /\.(ts|tsx|json)$/.test(nombre) ? [enLaApp] : [];
@@ -159,5 +160,16 @@ describe("EX-19: los flujos de Maestro de la app", () => {
     for (const esperado of ['text: "Hoy"', 'text: "Ayer"', 'text: "—"']) {
       assert.include(comun, esperado);
     }
+  });
+});
+
+describe("EX-19: revisar-tienda en la app", () => {
+  it("EX-19: la marca de la muestra que busca revisar-tienda es la de su pantalla", () => {
+    const revisar = leer("herramientas/revisar-tienda.ts");
+    const marcas = /MARCAS_DE_LA_MUESTRA = \[([^\]]+)\]/.exec(revisar)?.[1] ?? "";
+    const ids = [...marcas.matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? "");
+    assert.isNotEmpty(ids);
+    const pantalla = leer("src/muestra/pantalla.tsx");
+    for (const id of ids) assert.include(pantalla, `testID="${id}"`);
   });
 });
