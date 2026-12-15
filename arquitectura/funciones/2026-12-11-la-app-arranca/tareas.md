@@ -66,8 +66,8 @@ ola.
 
 - [x] T24 El catálogo de `pnpm-workspace.yaml` suma Expo, React Native y jest-expo, con la espera de 7 días y `allowBuilds`; React sigue en 19.3.1; Dependabot sube Expo, React Native y React juntos. Necesita: T6. Cumple: EX-19.
   Hecho cuando: `pnpm install` pasa, y las pruebas «la versión de React es la del motor de React Native» y la de Dependabot pasan. (hecha por DR, 2026-12-15)
-- [ ] T25 El esqueleto de `aplicaciones/movil`: Expo Router, la variante al compilar, y una configuración que TypeScript 7 acepta. Necesita: T9, T10, T22, T24. Cumple: FR-01.
-  Hecho cuando: la prueba «la app no nombra ningún país» pasa, y `pnpm verificar` revisa los tipos de la app.
+- [x] T25 El esqueleto de `aplicaciones/movil`: Expo Router, la variante al compilar, y una configuración que TypeScript 7 acepta. Necesita: T9, T10, T22, T24. Cumple: FR-01.
+  Hecho cuando: la prueba «la app no nombra ningún país» pasa, y `pnpm verificar` revisa los tipos de la app. (hecha por DR, 2026-12-15)
 - [ ] T26 Las tareas de la app (`tipos`, `pruebas` con su reporter, `construir`, `flujos` y `revisar-tienda`) y lo que genera, en `.gitignore`. Necesita: T1, T25. Cumple: FR-01, RNF-PRO-08.
   Hecho cuando: `pnpm verificar` corre las pruebas de la app y su archivo de resultados llega al informe.
 - [ ] T27 La pantalla de muestra: un importe, uno de millones, una fecha, «Hoy», «Ayer» y un dato que falta, con sus textos del catálogo de la app. Necesita: T19, T21, T26. Cumple: EX-19, PL-04.

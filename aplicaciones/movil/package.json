@@ -3,6 +3,10 @@
   "private": true,
   "description": "La app del teléfono de Coddvisor (la caja y el dueño): Expo con Expo Router. Hoy solo abre la pantalla de muestra de los formatos, que nunca llega a una tienda («La app arranca»). Sus pruebas corren con jest-expo, y sus flujos con Maestro en un emulador (tarea «flujos», fuera de «pnpm verificar»).",
   "main": "expo-router/entry",
+  "scripts": {
+    "inicio": "EXPO_PUBLIC_VARIANTE=pruebas expo start",
+    "tipos": "tsc"
+  },
   "dependencies": {
     "@coddvisor/nucleo": "workspace:*",
     "@coddvisor/textos": "workspace:*",
