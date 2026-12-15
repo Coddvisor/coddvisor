@@ -173,3 +173,21 @@ describe("EX-19: revisar-tienda en la app", () => {
     for (const id of ids) assert.include(pantalla, `testID="${id}"`);
   });
 });
+
+describe("RNF-PRO-08: pnpm verificar no compila la app", () => {
+  it("RNF-PRO-08: «turbo run tipos pruebas e2e» corre los tipos y las pruebas de la app, pero no «construir»", () => {
+    // «e2e» depende de «construir» en cada paquete: sin la excepción de la app
+    // en turbo.json, pnpm verificar compilaría Android en cualquier computadora.
+    const corrida = spawnSync(
+      "pnpm",
+      ["exec", "turbo", "run", "tipos", "pruebas", "e2e", "--dry=json"],
+      { cwd: raiz, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+    );
+    const tareas = (JSON.parse(corrida.stdout) as { tasks: { taskId: string }[] }).tasks.map(
+      (t) => t.taskId,
+    );
+    assert.include(tareas, "@coddvisor/movil#tipos");
+    assert.include(tareas, "@coddvisor/movil#pruebas");
+    assert.notInclude(tareas, "@coddvisor/movil#construir");
+  }, 60_000);
+});

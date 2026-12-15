@@ -12,6 +12,7 @@
     "herramientas/flujos-en-el-aparato.mjs",
     "herramientas/corridas-de-flujos.json",
     "herramientas/puerto-libre.ts",
+    "herramientas/revisar-tienda.ts",
     "marca/**"
   ],
   "globalEnv": ["VERSION_DE_NODE", "ImageOS", "ImageVersion"],
@@ -44,6 +45,9 @@
     "e2e": {
       "dependsOn": ["construir", "^pruebas"],
       "outputs": [".resultados/*-e2e.json"]
+    },
+    "@coddvisor/movil#e2e": {
+      "dependsOn": []
     },
     "flujos": {
       "dependsOn": ["construir", "^pruebas"],
