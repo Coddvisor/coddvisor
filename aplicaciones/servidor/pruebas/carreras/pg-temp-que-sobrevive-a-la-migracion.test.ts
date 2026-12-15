@@ -33,7 +33,7 @@
 //
 // Antes de migrar, lo que la prueba arma va con SQL, con las ayudas de la base:
 // el servidor de hoy lee los nombres de columna de hoy, que una base de antes
-// de 20261227100000 no tiene (BD-08, R10). El negocio que la transacción
+// de 20261227140000 no tiene (BD-08, R10). El negocio que la transacción
 // abierta intenta firmar nace así; el negocio B, el que guarda avisos por el
 // servidor, nace por el servidor después de migrar.
 import { listarMigraciones } from "@coddvisor/base";

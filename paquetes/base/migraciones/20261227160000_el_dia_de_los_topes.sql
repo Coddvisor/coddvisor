@@ -13,7 +13,7 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
-comment on column control.reportes_del_dia.fecha_local is 'El día, en la zona del local del aviso, en que llegaron. Antes de 20261227120000, el día UTC.';
+comment on column control.reportes_del_dia.fecha_local is 'El día, en la zona del local del aviso, en que llegaron. Antes de 20261227160000, el día UTC.';
 
 -- reemplaza: empleo.anotar_reporte(uuid, uuid, text, uuid, text, boolean). Misma firma y mismos errores; los dos topes cuentan desde la medianoche del local del aviso y CV082 dice la próxima.
 create or replace function empleo.anotar_reporte(p_op_id uuid, p_aviso uuid, p_motivo text, p_cuenta uuid, p_origen text, p_solo_visible boolean)

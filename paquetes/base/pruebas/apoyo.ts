@@ -191,7 +191,7 @@ export async function cuentaDePrueba(db: PGlite, correo?: string): Promise<strin
 
 /**
  * El nombre que tiene hoy una columna en la base que se le pasa: el nuevo o el
- * de antes de 20261227100000 (BD-08, R10). Las pruebas de una migración usan
+ * de antes de 20261227140000 (BD-08, R10). Las pruebas de una migración usan
  * las ayudas compartidas sobre una base que todavía no llegó a esa migración.
  */
 export async function columnaVigente(

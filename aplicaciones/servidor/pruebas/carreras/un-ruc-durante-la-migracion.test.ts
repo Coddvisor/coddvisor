@@ -36,7 +36,7 @@ async function cuenta(): Promise<string> {
     "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
     [correo],
   );
-  // La base de esta prueba es de antes de 20261227100000, cuando la columna se
+  // La base de esta prueba es de antes de 20261227140000, cuando la columna se
   // llamaba correo_verificado (BD-08).
   const [c] = await b.dueno<{ nombre: string }[]>`select attname as nombre from pg_attribute
     where attrelid = 'control.cuenta'::regclass and not attisdropped

@@ -2,7 +2,7 @@
 // su PGlite: query y exec sobre una sola conexión de su dueño. Así las carreras
 // de una migración vieja (R11) arman sus datos con las ayudas de la base, solo
 // con SQL, y no con el servidor de hoy: el servidor lee los nombres de columna
-// de hoy, y una base de antes de 20261227100000 todavía tiene los de antes
+// de hoy, y una base de antes de 20261227140000 todavía tiene los de antes
 // (BD-08, R10).
 import type { PGlite } from "@electric-sql/pglite";
 import postgres from "postgres";
