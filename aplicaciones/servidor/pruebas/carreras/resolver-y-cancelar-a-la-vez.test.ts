@@ -73,7 +73,7 @@ describe("RF-TAL-14: resolver el caso y cancelar a la vez", () => {
     const r = await t.b.dueno.reserve();
     await r`begin`;
     await r`select pg_advisory_xact_lock(hashtextextended(${`empleo.cancelaciones|${negocio?.n ?? ""}`}, 0))`;
-    await r`update control.revision_del_equipo set situacion = 'aprobada', resuelto_por = ${equipo?.c ?? ""}, resuelto_en = now() where id = ${caso?.id ?? ""}`;
+    await r`update control.revision_del_equipo set situacion = 'revisada', resuelto_por = ${equipo?.c ?? ""}, resuelto_en = now() where id = ${caso?.id ?? ""}`;
     const cuarta = cancelarDelNegocio(c.g, acept[3]?.e ?? "", acept[3]?.v ?? 0);
     await t.esperarEsperas(1);
     await r`commit`;

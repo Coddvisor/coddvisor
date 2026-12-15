@@ -122,7 +122,7 @@ describe("RF-TAL-04: la lista de negocios y la zona del país", () => {
          from (select (date_trunc('day', now() at time zone 'UTC') - interval '30 days' + interval '3 hours') at time zone 'UTC' as t) x`,
     );
     await e.dueno(
-      "insert into control.verificacion_negocio (id, negocio_id, situacion, persona_natural, fuente, consultado_en) values (nucleo.uuid_nuevo(), $1, 'activo_y_habido', false, 'prueba', $2::timestamptz)",
+      "insert into control.verificacion_negocio (id, negocio_id, situacion, es_persona_natural, fuente, consultado_en) values (nucleo.uuid_nuevo(), $1, 'activo_y_habido', false, 'prueba', $2::timestamptz)",
       [g.negocioId, instante],
     );
     // La zona del país cambia hoy. Lo de hace 30 días sigue en su zona de entonces (03).

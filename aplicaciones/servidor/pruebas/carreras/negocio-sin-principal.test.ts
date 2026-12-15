@@ -60,7 +60,7 @@ describe("RF-NEG-04: nunca un negocio sin dueño principal, también a la vez", 
     const negocio = await negocioNuevo();
     await b.dueno`update nucleo.tenant set estado = 'inactivo' where id = ${negocio}`;
     await b.dueno`update identidad.membresia set situacion = 'suspendida'
-                  where tenant_id = ${negocio} and principal`;
+                  where tenant_id = ${negocio} and es_principal`;
     let codigo: string | null = null;
     try {
       await b.dueno`update nucleo.tenant set estado = 'activo' where id = ${negocio}`;
@@ -83,7 +83,7 @@ describe("RF-NEG-04: nunca un negocio sin dueño principal, también a la vez", 
       // negocio sigue inactivo, así que pasa.
       await t2`begin`;
       await t2`update identidad.membresia set situacion = 'suspendida'
-               where tenant_id = ${negocio} and principal`;
+               where tenant_id = ${negocio} and es_principal`;
       await t2`set constraints all immediate`;
       // T1 vuelve a activar el negocio y confirma. Debe esperar a T2.
       const [{ pid } = { pid: 0 }] = await t1<{ pid: number }[]>`select pg_backend_pid() as pid`;

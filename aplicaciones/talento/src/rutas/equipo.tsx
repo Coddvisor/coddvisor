@@ -15,6 +15,7 @@ import {
   type Cola,
   type DireccionMarcada,
   type MotivoDeEntrada,
+  type Resuelto,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -78,39 +79,24 @@ async function estadoDelEquipo(): Promise<Estado> {
     : { paso: "codigo", clave: null };
 }
 
-// Lo que dice un caso ya resuelto, según cómo terminó.
-const RESUELTO: Readonly<Record<string, string>> = {
+// Lo que dice un caso ya resuelto, según la palabra con que terminó, que ya
+// dice de qué tipo de caso es (R10, decisión 12).
+const RESUELTO: Readonly<Record<Exclude<Caso["situacion"], "pendiente">, string>> = {
   aprobada: "talento.equipo.resuelto_aprobada",
   rechazada: "talento.equipo.resuelto_rechazada",
-  retirada: "talento.equipo.resuelto_retirada",
+  cerrada_por_el_negocio: "talento.equipo.resuelto_retirada",
+  desestimada: "talento.equipo.reporte_desestimado",
+  retirada_por_el_equipo: "talento.equipo.reporte_retirado",
+  revisada: "talento.equipo.resuelto_revisada",
 };
 
-// Lo que dice un caso de reportes ya resuelto: se desestimó o se retiró el aviso.
-const RESUELTO_EL_REPORTE: Readonly<Record<string, string>> = {
-  aprobada: "talento.equipo.reporte_desestimado",
-  rechazada: "talento.equipo.reporte_retirado",
-};
-
-// Lo que se dice al resolver, según el tipo de caso y cómo terminó.
-const RESULTADO: Readonly<
-  Record<MotivoDeEntrada, Readonly<Record<"aprobada" | "rechazada", string>>>
-> = {
-  primer_aviso: {
-    aprobada: "talento.equipo.resuelto_aprobado",
-    rechazada: "talento.equipo.resuelto_rechazado",
-  },
-  cancelaciones: {
-    aprobada: "talento.equipo.resuelto_revisado",
-    rechazada: "talento.equipo.resuelto_revisado",
-  },
-  reporte: {
-    aprobada: "talento.equipo.resuelto_desestimado",
-    rechazada: "talento.equipo.resuelto_retirado",
-  },
-  aviso_retirado: {
-    aprobada: "talento.equipo.resuelto_aprobado",
-    rechazada: "talento.equipo.resuelto_rechazado",
-  },
+// Lo que se dice al resolver, según cómo terminó el caso.
+const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
+  aprobada: "talento.equipo.resuelto_aprobado",
+  rechazada: "talento.equipo.resuelto_rechazado",
+  desestimada: "talento.equipo.resuelto_desestimado",
+  retirada_por_el_equipo: "talento.equipo.resuelto_retirado",
+  revisada: "talento.equipo.resuelto_revisado",
 };
 
 function SegundoPaso({
@@ -322,16 +308,16 @@ function CasoDelEquipo() {
     cuerpo: { decision: "aprobar" } | { decision: "rechazar"; motivo: string },
   ) {
     setOcupado(true);
-    const r = await pedir<{ situacion: "aprobada" | "rechazada" }>(
-      `/api/equipo/talento/revisiones/${caso.id}/resolver`,
-      { metodo: "POST", cuerpo },
-    );
+    const r = await pedir<Resuelto>(`/api/equipo/talento/revisiones/${caso.id}/resolver`, {
+      metodo: "POST",
+      cuerpo,
+    });
     setOcupado(false);
     // Sin el segundo paso vigente, el caso responde que no existe (R13,
     // decisión 6): el panel vuelve a preguntar por el código.
     if (!r.ok && r.estado === 404) return router.navigate({ to: "/equipo" });
     if (!r.ok) return setError(texto(r.clave));
-    setResultado(texto(RESULTADO[tipo ?? "primer_aviso"][r.datos.situacion]));
+    setResultado(texto(RESULTADO[r.datos.situacion]));
     await router.invalidate();
   }
 
@@ -469,14 +455,7 @@ function CasoDelEquipo() {
           </Formulario>
         </>
       ) : (
-        <Parrafo>
-          {texto(
-            tipo === "cancelaciones"
-              ? "talento.equipo.resuelto_revisada"
-              : ((tipo === "reporte" ? RESUELTO_EL_REPORTE : RESUELTO)[caso.situacion] ??
-                  "talento.equipo.resuelto_retirada"),
-          )}
-        </Parrafo>
+        <Parrafo>{texto(RESUELTO[caso.situacion])}</Parrafo>
       )}
       <EnlaceALaPagina to="/equipo">{texto("talento.equipo.volver")}</EnlaceALaPagina>
     </>

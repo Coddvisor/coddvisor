@@ -119,10 +119,10 @@ describe("RF-TAL-24: revisión de T12, las vigencias", () => {
 describe("RF-TAL-24: revisión de T12, lo que el código tendría que nombrar", () => {
   it("directo y otro sitio se distinguen por cómo se reconocen, y hay uno de cada uno", async () => {
     const r = await db.query<{ se: string; n: number }>(
-      `select se_reconoce_por as se, count(*)::int as n from empleo.origen_de_visita
+      `select forma_de_reconocer as se, count(*)::int as n from empleo.origen_de_visita
         where estado = 'activo' and cardinality(dominios) = 0 and marca is null
           and vigente_desde <= now() and (vigente_hasta is null or now() < vigente_hasta)
-        group by se_reconoce_por order by se_reconoce_por`,
+        group by forma_de_reconocer order by forma_de_reconocer`,
     );
     assert.deepEqual(r.rows, [
       { se: "el_resto", n: 1 },
@@ -130,7 +130,7 @@ describe("RF-TAL-24: revisión de T12, lo que el código tendría que nombrar", 
     ]);
     assert.isNotNull(
       await comoMigracion(
-        `insert into empleo.origen_de_visita (codigo, clave_de_texto, orden, se_reconoce_por, vigente_desde)
+        `insert into empleo.origen_de_visita (codigo, clave_de_texto, orden, forma_de_reconocer, vigente_desde)
            values ('prueba', 'x.y', 9, 'sin_enlace', now())`,
       ),
       "entró un segundo origen sin enlace",

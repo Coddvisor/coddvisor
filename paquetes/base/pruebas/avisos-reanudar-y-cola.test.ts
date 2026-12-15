@@ -129,7 +129,7 @@ async function aprobar(db: PGlite, t: Equipo, aviso: string): Promise<void> {
 const publico = async (db: PGlite, id: string) =>
   (
     await db.query<{ situacion: string; puesto: string; ruc: boolean }>(
-      "select situacion, puesto, ruc_activo_y_habido as ruc from empleo.aviso_publicado where id = $1",
+      "select situacion, puesto, tiene_ruc_activo_y_habido as ruc from empleo.aviso_publicado where id = $1",
       [id],
     )
   ).rows[0];
@@ -201,7 +201,7 @@ describe("empleo: reanudar un aviso pausado y la cola del equipo", () => {
       await publicar(db, x);
       await ruc(db, "no_habido");
     });
-    await aprobar(db, t, x); // queda pausado, con ruc_activo_y_habido = false
+    await aprobar(db, t, x); // queda pausado, con tiene_ruc_activo_y_habido = false
     assert.strictEqual((await publico(db, x))?.situacion, "pausado");
 
     await enNegocio(db, b, async () => {
