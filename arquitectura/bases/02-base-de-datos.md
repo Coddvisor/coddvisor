@@ -762,20 +762,25 @@ datos. (Cambio del 26-nov-2026, auditoría de seguridad de la identidad.)
 **Esquemas de proveedor.** (Pendiente de la aprobación de un administrador del
 repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026.) Una herramienta
 de terceros que trae sus propias tablas vive en un esquema suyo, de una lista
-cerrada: hoy solo `trabajos`, la cola de pg-boss para los trabajos de fondo.
+cerrada: hoy `trabajos`, la cola de pg-boss para los trabajos de fondo, y
+`pgmq`, la cola en la base que la reemplaza (R9 de Talento, desde el
+14-dic-2026; cuando se quite pg-boss, queda solo `pgmq`).
 Sus tablas no pasan por `nucleo.preparar_tabla`: no llevan `tenant_id`, sellos
 ni `estado`, usan su propio `enum` y la herramienta borra sus trabajos
 terminados. A cambio:
 
 - Su SQL entra tal cual en una migración nuestra con fecha, con la versión de
-  la herramienta fija en el catálogo de `pnpm-workspace.yaml`, entre las
-  líneas «-- proveedor: esquema, desde aquí» y «-- proveedor: esquema, hasta
-  aquí». Una prueba lo compara con lo que da la versión instalada. La
+  la herramienta fija (pg-boss, en el catálogo de `pnpm-workspace.yaml`; pgmq,
+  la de la imagen de la base real), entre las líneas «-- proveedor: esquema,
+  desde aquí» y «-- proveedor: esquema, hasta aquí». Una prueba lo compara con
+  lo que da esa versión (`trabajos-sql.test.ts`, `pgmq-sql.test.ts`). De pgmq
+  se quitan solo sus permisos a `pg_monitor`, y la migración lo dice. La
   herramienta corre sin migrar nada por su cuenta (`migrate: false`) y sin DDL
   en marcha: subir de versión es una migración nueva.
 - El candado de las migraciones (`paquetes/base/candado.ts`) deja de revisar
   lo que va entre las marcas solo en la migración de ese proveedor
-  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql`), y solo en
+  (`MIGRACIONES_DE_PROVEEDOR`; hoy `20261211100000_trabajos.sql` y
+  `20261226090000_pgmq.sql`), y solo en
   su primer bloque: un segundo bloque es una falta y se revisa como lo
   nuestro. En cualquier otra migración, las marcas no valen y todo se
   revisa. Dentro del bloque, a cualquier profundidad de cuerpos, se sigue
@@ -791,7 +796,11 @@ terminados. A cambio:
   Un `EXECUTE` solo vale con un texto fijo (`'…'` o `format('…', …)` sin
   `%s`), cuyo SQL se revisa igual, o con una función del propio esquema del
   proveedor; cualquier otro `EXECUTE` arma su SQL en el momento y es una
-  falta.
+  falta. La única excepción es `pgmq` (`EXECUTE_ARMADO_PERDONADO` en el
+  candado): sus funciones arman su SQL para nombrar sus tablas, y como su
+  bloque se compara entero con el SQL de su versión, ese `EXECUTE` no es una
+  falta. Todo lo demás de su bloque, cuerpos incluidos, se revisa igual (plan
+  de R9 de Talento, decisión 4, 14-dic-2026).
 - Nada de un negocio ni de una persona vive ahí: un trabajo lleva solo ids.
 - El verificador (`paquetes/base/verificador.ts`) no le pide nuestras reglas
   (`ESQUEMAS_DE_PROVEEDOR`) y a cambio revisa:

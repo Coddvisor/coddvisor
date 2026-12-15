@@ -419,8 +419,9 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
             definicion.manejar(m.datos ?? {}, idDelTrabajo(m.id)),
           );
           await enLaCola((tx) =>
-            tx.unsafe("select cola.terminar($1::bigint, $2::jsonb)", [
+            tx.unsafe("select cola.terminar($1::bigint, $2, $3::jsonb)", [
               m.id,
+              m.intento,
               tx.json(siguientes as unknown as postgres.JSONValue),
             ]),
           );
@@ -428,12 +429,15 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
         } catch (e) {
           (o.alFallar ?? console.error)(e);
           if (!definicion || m.intento >= INTENTOS_POR_MENSAJE) {
-            await enLaCola((tx) => tx.unsafe("select cola.abandonar($1::bigint)", [m.id]));
+            await enLaCola((tx) =>
+              tx.unsafe("select cola.abandonar($1::bigint, $2)", [m.id, m.intento]),
+            );
             abandonados += 1;
           } else {
             await enLaCola((tx) =>
-              tx.unsafe("select cola.reintentar($1::bigint, $2)", [
+              tx.unsafe("select cola.reintentar($1::bigint, $2, $3)", [
                 m.id,
+                m.intento,
                 espera * 2 ** (m.intento - 1),
               ]),
             );
