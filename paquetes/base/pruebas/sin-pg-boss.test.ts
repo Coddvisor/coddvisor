@@ -139,7 +139,7 @@ describe("RNF-PRO-05: quitar trabajos no se lleva nada de fuera", () => {
         await aplicarMigraciones((s) => base.exec(s), [await laUltima()], MIGRADOR);
       } catch (e) {
         // El aplicador envuelve el error de la base: su código va en cause.
-        codigo = ((e as { cause?: { code?: unknown } }).cause ?? {}).code;
+        codigo = (e as { cause?: { code?: unknown } }).cause?.code;
       }
       assert.strictEqual(codigo, "2BP01");
       const columna = await base.query<{ n: number }>(
@@ -164,13 +164,49 @@ describe("RNF-PRO-05: quitar trabajos no se lleva nada de fuera", () => {
       try {
         await aplicarMigraciones((s) => base.exec(s), [await laUltima()], MIGRADOR);
       } catch (e) {
-        codigo = ((e as { cause?: { code?: unknown } }).cause ?? {}).code;
+        codigo = (e as { cause?: { code?: unknown } }).cause?.code;
       }
       assert.strictEqual(codigo, "2BP01");
       const quedan = await base.query<{ n: number }>(
         "select (select count(*) from pg_type where typname = 'estado_ajeno')::int + (select count(*) from pg_attribute where attrelid = 'public.deriva_dominio'::regclass and attname = 'e' and not attisdropped)::int as n",
       );
       assert.strictEqual(quedan.rows[0]?.n, 2);
+    } finally {
+      await base.close();
+    }
+  }, 300_000);
+
+  // Lo encontró el revisor de estados imposibles: la guardia dejaba pasar lo
+  // que depende de trabajos si su nombre contenía « trabajos.».
+  it("RNF-PRO-05: un objeto de fuera con « trabajos.» en su nombre no esconde su dependencia", async () => {
+    const base = await antesDeQuitarlo();
+    try {
+      await base.exec(
+        'create table public."x trabajos.y" (q text references trabajos.queue(name))',
+      );
+      let codigo: unknown = null;
+      try {
+        await aplicarMigraciones((s) => base.exec(s), [await laUltima()], MIGRADOR);
+      } catch (e) {
+        codigo = (e as { cause?: { code?: unknown } }).cause?.code;
+      }
+      assert.strictEqual(codigo, "2BP01");
+    } finally {
+      await base.close();
+    }
+  }, 300_000);
+
+  // También del revisor de estados imposibles: en una base que ya perdió
+  // trabajos, la migración pasa en vez de atascar la cadena (3F000).
+  it("RNF-PRO-05: en una base donde trabajos ya no existe, la migración pasa", async () => {
+    const base = await antesDeQuitarlo();
+    try {
+      await base.exec("drop schema trabajos cascade");
+      await aplicarMigraciones((s) => base.exec(s), [await laUltima()], MIGRADOR);
+      const r = await base.query<{ n: number }>(
+        "select count(*)::int as n from pg_namespace where nspname = 'trabajos'",
+      );
+      assert.strictEqual(r.rows[0]?.n, 0);
     } finally {
       await base.close();
     }

@@ -40,10 +40,20 @@ begin
      and not (d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass and exists (
            select 1 from pg_catalog.pg_class c, t
             where c.oid = d.objid and (c.relnamespace = t.oid or c.relnamespace = 'pg_toast'::pg_catalog.regnamespace)))
-     and not (d.classid in ('pg_catalog.pg_constraint'::pg_catalog.regclass, 'pg_catalog.pg_attrdef'::pg_catalog.regclass,
-                            'pg_catalog.pg_trigger'::pg_catalog.regclass, 'pg_catalog.pg_rewrite'::pg_catalog.regclass,
-                            'pg_catalog.pg_index'::pg_catalog.regclass)
-              and pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid) ~ ' trabajos\.');
+     -- Lo que cuelga de una tabla de trabajos (su llave, su valor por defecto,
+     -- su disparador, su regla) se va con la tabla y no cuenta. Se decide por la
+     -- tabla de la que cuelga, nunca por el texto de su nombre.
+     and not exists (
+           select 1 from pg_catalog.pg_class c, t
+            where c.relnamespace = t.oid
+              and ((d.classid = 'pg_catalog.pg_constraint'::pg_catalog.regclass
+                    and c.oid = (select k.conrelid from pg_catalog.pg_constraint k where k.oid = d.objid))
+                or (d.classid = 'pg_catalog.pg_attrdef'::pg_catalog.regclass
+                    and c.oid = (select a.adrelid from pg_catalog.pg_attrdef a where a.oid = d.objid))
+                or (d.classid = 'pg_catalog.pg_trigger'::pg_catalog.regclass
+                    and c.oid = (select g.tgrelid from pg_catalog.pg_trigger g where g.oid = d.objid))
+                or (d.classid = 'pg_catalog.pg_rewrite'::pg_catalog.regclass
+                    and c.oid = (select r.ev_class from pg_catalog.pg_rewrite r where r.oid = d.objid))));
   if v_ajenas is not null then
     raise exception 'No se quita el esquema trabajos: depende de él %', v_ajenas
       using errcode = '2BP01';
@@ -51,4 +61,4 @@ begin
 end
 $$;
 
-drop schema trabajos cascade;
+drop schema if exists trabajos cascade;

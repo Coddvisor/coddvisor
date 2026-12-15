@@ -364,7 +364,7 @@ servidor de Fly en São Paulo.
   área», abajo. También queda la lista pública por país
   (hoy hay uno). No hay un trabajo que cierre los avisos vencidos: se ocultan
   al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). En R5
-  llegan, con pg-boss (desde R9, con la cola de la base), dos trabajos: `revisar_ruc` (RF-TAL-04) y
+  llegan, con la cola de la base (hasta el 14-dic-2026, con pg-boss), dos trabajos: `revisar_ruc` (RF-TAL-04) y
   `anonimizar_vencidos` (RF-TAL-20). Desde R6, `anonimizar_vencidos` tiene
   una quinta fase: el correo de las invitaciones vencidas, por la puerta de
   identidad `identidad.vaciar_invitaciones_vencidas` (empleo no escribe las
