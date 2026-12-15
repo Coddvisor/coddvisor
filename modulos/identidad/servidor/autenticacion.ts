@@ -272,6 +272,12 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         clientId: o.google.clienteId,
         clientSecret: o.google.clienteSecreto,
         includeGrantedScopes: false,
+        // Solo el flujo con código y PKCE, cuyo state se gasta al volver
+        // (RF-TAL-01: la verificación de entrada se usa una vez). Encendida,
+        // POST /sign-in/social aceptaría un pase de Google suelto (idToken)
+        // tantas veces como se mande mientras no venza, sin PKCE y sin nonce
+        // que se gaste. Ninguna entrada web lo usa.
+        disableIdTokenSignIn: true,
         ...(a.eligeLaCuenta ? { prompt: "select_account" as const } : {}),
       },
     },

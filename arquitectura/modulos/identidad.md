@@ -157,6 +157,15 @@ resumida. Lo decide el equipo.
   `disableCSRFCheck: false`), para que las pruebas prueben lo que corre en
   producción. El servidor, además, rechaza con 403 todo lo que cambia algo
   sin el origen de Talento.
+- **El pase de Google suelto está apagado (15-dic-2026).** Better Auth acepta
+  en `POST /sign-in/social` (y en `/link-social`) un `idToken` de Google
+  mandado por el cliente: un pase válido sirve hasta que vence, tantas veces
+  como se mande, sin PKCE ni un nonce que se gaste. Eso va contra RF-TAL-01
+  («la verificación de entrada se usa una vez»). `crearAutenticacion` pone
+  `disableIdTokenSignIn: true`, y toda entrada web que monta identidad (Talento
+  y el sistema) entra solo por el flujo con código y PKCE: un pase suelto
+  vuelve con 404 `ID_TOKEN_NOT_SUPPORTED`. La app de Talento tendrá su propia
+  entrada, con un nonce que el servidor da y gasta (R16).
 - **El portero firma el contexto.** `portero.abrir_negocio` y
   `abrir_persona` revisan la llave del servidor contra su resumen en
   `control.llave_del_portero` y escriben el contexto con una firma atada a la
