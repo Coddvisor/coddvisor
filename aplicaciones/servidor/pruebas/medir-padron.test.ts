@@ -132,41 +132,51 @@ describe("medirPadron (RF-TAL-04)", () => {
 });
 
 describe("textoDeLaMedicion (RF-TAL-04, RNF-PRI-04)", () => {
-  it("anota solo números y las etiquetas de estado, sin un solo RUC ni nombre", async () => {
+  const respuesta = {
+    estado: 200,
+    https: true,
+    bytes: 123,
+    modificado: "Tue, 15 Dec 2026 07:39:29 GMT",
+    milisegundos: 4200,
+  };
+
+  it("anota solo números y las etiquetas de estado frecuentes, sin un solo RUC ni nombre", async () => {
     const m = await medirPadron(enTrozos(zipDe(MUESTRA), 100));
-    const texto = textoDeLaMedicion(m, {
-      estado: 200,
-      https: true,
-      bytes: 123,
-      modificado: "Tue, 15 Dec 2026 07:39:29 GMT",
-      milisegundos: 4200,
-    });
+    const texto = textoDeLaMedicion(m, respuesta, 4);
     expect(texto).toContain("Respuesta de SUNAT: 200");
     expect(texto).toContain("https: sí");
     expect(texto).toContain("Filas: 6");
-    expect(texto).toContain("ACTIVO");
+    expect(texto).toContain("  ACTIVO: 4");
     expect(texto).toContain("Prefijo 20: 3");
     expect(texto).not.toMatch(/\d{11}/);
     expect(texto).not.toContain("INVENTAD");
     expect(texto).not.toContain("AV.");
   });
 
-  it("si los estados son demasiados, anota cuántos son y no sus etiquetas: podrían ser nombres", async () => {
+  it("una etiqueta rara solo se cuenta, nunca se escribe: podría ser el nombre de un negocio que desplazó las columnas", async () => {
+    // Un «|» dentro del nombre corre las columnas y deja el nombre donde iba el estado.
+    const corrida = `20123456786|ESTUDIO PEREZ | ASOCIADOS SAC|ESTUDIO DE UN NOMBRE|HABIDO|150101|AV.|X|-|-|1|-|-|-|-|`;
+    const filas = [ENCABEZADO, corrida, linea("20600000013", "ACTIVO", "HABIDO")].join("\r\n");
+    const m = await medirPadron(enTrozos(zipDe(filas), 4096));
+    const texto = textoDeLaMedicion(m, respuesta, 2);
+    expect(m.estadosDistintos).toBe(2);
+    expect(texto).toContain("Estados distintos: 2");
+    expect(texto).toContain("otras 2, de menos de 2 filas cada una, sin su texto: 2 filas");
+    expect(texto).not.toContain("ASOCIADOS");
+    expect(texto).not.toContain("UN NOMBRE");
+    expect(texto).not.toContain("ACTIVO");
+  });
+
+  it("con el mínimo de fábrica, una columna de nombres no deja escrito ninguno", async () => {
     const filas = Array.from({ length: 80 }, (_, i) => {
       const diez = `20${String(100_000 + i * 7).padStart(8, "0")}`;
       return linea(`${diez}0`, `NOMBRE DE PERSONA ${i}`, "HABIDO");
     });
     const m = await medirPadron(enTrozos(zipDe([ENCABEZADO, ...filas].join("\r\n")), 4096));
     expect(m.estadosDistintos).toBe(80);
-    const texto = textoDeLaMedicion(m, {
-      estado: 200,
-      https: true,
-      bytes: 1,
-      modificado: "",
-      milisegundos: 1,
-    });
+    const texto = textoDeLaMedicion(m, respuesta);
     expect(texto).toContain("Estados distintos: 80");
-    expect(texto).toContain("demasiados");
+    expect(texto).toContain("otras 80, de menos de 1000 filas cada una, sin su texto: 80 filas");
     expect(texto).not.toContain("NOMBRE DE PERSONA");
   });
 });

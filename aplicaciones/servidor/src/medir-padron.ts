@@ -11,10 +11,10 @@
 //
 // Contrato: el registro de una corrida es público, porque el repositorio lo es.
 // Esta medición nunca anota un RUC, un nombre ni una dirección: solo cuentas.
-// Las etiquetas de estado y de condición se anotan únicamente cuando son pocas
-// (un estado tiene unas diez; una columna de nombres tendría millones: si el
-// formato cambiara y la columna fuera otra, se anotaría «demasiados», no los
-// nombres). Si algo no calza (no es un ZIP, viene cortado, la suma de control
+// Las etiquetas de estado y de condición se anotan por su texto solo cuando
+// tienen muchas filas (un estado se repite miles de veces; un nombre, casi
+// nunca: si el formato cambiara y la columna fuera otra, o una línea trajera
+// un «|» dentro del nombre, se anotaría cuántas son, no su texto). Si algo no calza (no es un ZIP, viene cortado, la suma de control
 // no coincide), falla en voz alta: una medición que se equivoca en silencio no
 // sirve para decidir.
 import { Readable } from "node:stream";
@@ -33,8 +33,14 @@ const NUMEROS_POR_PREFIJO = 100_000_000;
 const PREFIJOS_SEGUIDOS = 12;
 /** Cuántas etiquetas distintas se cuentan antes de dejar de seguirlas: sobran para estados y condiciones. */
 const ETIQUETAS_SEGUIDAS = 1000;
-/** Hasta cuántas etiquetas distintas se anotan con su nombre. */
-export const ETIQUETAS_QUE_SE_ANOTAN = 30;
+/**
+ * Cuántas filas debe tener una etiqueta para anotarla por su nombre. Un estado
+ * o una condición se repite miles de veces; una línea con un «|» dentro del
+ * nombre desplaza las columnas y deja un nombre de negocio donde iba el estado
+ * (la primera medición, 15-dic-2026, encontró tres así). Esas etiquetas raras
+ * se anotan solo como cuenta, nunca por su texto.
+ */
+export const FILAS_PARA_NOMBRAR_UNA_ETIQUETA = 1000;
 
 export interface Medicion {
   /** El nombre del archivo dentro del ZIP. */
@@ -284,17 +290,20 @@ function etiquetas(
   nombre: string,
   cuentas: Readonly<Record<string, number>>,
   distintas: number,
+  minimo: number,
 ): string[] {
-  if (distintas > ETIQUETAS_QUE_SE_ANOTAN)
-    return [
-      `${nombre} distintos: ${distintas}${distintas >= ETIQUETAS_SEGUIDAS ? " o más" : ""}`,
-      `${nombre}: demasiados para anotarlos por su nombre (podrían ser datos de una persona)`,
-    ];
+  const frecuentes = Object.entries(cuentas)
+    .filter(([, n]) => n >= minimo)
+    .sort(([, a], [, b]) => b - a);
+  const raras = Object.values(cuentas).filter((n) => n < minimo);
   return [
-    `${nombre} distintos: ${distintas}`,
-    ...Object.entries(cuentas)
-      .sort(([, a], [, b]) => b - a)
-      .map(([etiqueta, n]) => `  ${etiqueta}: ${n}`),
+    `${nombre} distintos: ${distintas}${distintas >= ETIQUETAS_SEGUIDAS ? " o más" : ""}`,
+    ...frecuentes.map(([etiqueta, n]) => `  ${etiqueta}: ${n}`),
+    ...(raras.length
+      ? [
+          `  otras ${raras.length}, de menos de ${minimo} filas cada una, sin su texto: ${raras.reduce((a, n) => a + n, 0)} filas`,
+        ]
+      : []),
   ];
 }
 
@@ -305,7 +314,11 @@ const enMegas = (bytes: number) => Math.round((bytes / MB) * 10) / 10;
 const enSegundos = (milisegundos: number) => Math.round(milisegundos / 100) / 10;
 
 /** El texto que se anota en el registro y en el resumen de la corrida: solo números y etiquetas de estado. */
-export function textoDeLaMedicion(m: Medicion, r: RespuestaDeSunat): string {
+export function textoDeLaMedicion(
+  m: Medicion,
+  r: RespuestaDeSunat,
+  minimoParaNombrar = FILAS_PARA_NOMBRAR_UNA_ETIQUETA,
+): string {
   return [
     `Respuesta de SUNAT: ${r.estado}`,
     `https: ${r.https ? "sí" : "no"}`,
@@ -320,8 +333,8 @@ export function textoDeLaMedicion(m: Medicion, r: RespuestaDeSunat): string {
     `Líneas mal formadas: ${m.mal}`,
     `RUC distintos: ${m.rucDistintos}, repetidos: ${m.repetidos}`,
     `Ordenado por RUC: ${m.ordenado ? "sí" : "no"}`,
-    ...etiquetas("Estados", m.estados, m.estadosDistintos),
-    ...etiquetas("Condiciones", m.condiciones, m.condicionesDistintas),
+    ...etiquetas("Estados", m.estados, m.estadosDistintos, minimoParaNombrar),
+    ...etiquetas("Condiciones", m.condiciones, m.condicionesDistintas, minimoParaNombrar),
     ...Object.entries(m.rucPorPrefijo).map(([prefijo, n]) => `Prefijo ${prefijo}: ${n}`),
     `Bloques de ${NUMEROS_POR_BLOQUE} números con algún RUC: ${m.bloquesConAlgunRuc}`,
     `Peso del mapa de 2 bits por RUC: ${m.bytesDelMapa} bytes (${enMegas(m.bytesDelMapa)} MB)`,
