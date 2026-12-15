@@ -76,8 +76,9 @@ async function huella(migraciones: readonly { nombre: string; sql: string }[]): 
   h.update(await readFile(new URL("../aplicar.ts", import.meta.url)));
   h.update(await readFile(new URL(import.meta.url)));
   for (const { nombre, sql } of migraciones) h.update(`${nombre}\0${sql}\0`);
-  // La base crea objetos con la fecha UTC en el nombre (las particiones diarias
-  // de trabajos.queue_stats): una copia de otro día ya no es la de migrar hoy.
+  // Una migración puede guardar la fecha del día en lo que siembra (los sellos
+  // de cada fila): una copia de otro día no es la de migrar hoy. Hasta R9
+  // (T18), además, pg-boss creaba particiones con la fecha UTC en el nombre.
   h.update(new Date().toISOString().slice(0, 10));
   return h.digest("hex").slice(0, 24);
 }
@@ -191,7 +192,7 @@ export async function cuentaDePrueba(db: PGlite, correo?: string): Promise<strin
 
 /**
  * El nombre que tiene hoy una columna en la base que se le pasa: el nuevo o el
- * de antes de 20261227140000 (BD-08, R10). Las pruebas de una migración usan
+ * de antes de 20261228100000 (BD-08, R10). Las pruebas de una migración usan
  * las ayudas compartidas sobre una base que todavía no llegó a esa migración.
  */
 export async function columnaVigente(

@@ -1,13 +1,16 @@
 // Las guardias del esquema de proveedor (02, «Esquemas de proveedor»), que
 // encontró flojas la revisión adversaria de R5: las marcas de proveedor solo
 // valen en la migración del proveedor y nunca esconden lo nuestro, y el
-// verificador no acepta en trabajos lo que pg-boss no crea ni lo da a otro rol.
+// verificador no acepta en un esquema de proveedor lo que su herramienta no
+// crea ni lo da a otro rol. Desde R9 (T19), sobre pgmq: trabajos, el esquema
+// de pg-boss, ya no existe; su bloque sellado se sigue revisando.
 import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
 import { huella, revisarCandado, textoDelCandado } from "../candado.ts";
 import { revisarCatalogo } from "../publico.ts";
+import { leerSql } from "../sql.ts";
 import { baseMigrada, enTransaccion } from "./apoyo.ts";
 
 let db: PGlite;
@@ -154,51 +157,53 @@ describe("RNF-PRO-05: entre las marcas, nada de otro esquema se esconde", () => 
 });
 
 describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
-  it("BD-05: dar trabajos a un rol que no es coddvisor_trabajos (coddvisor_autenticacion) es una falta", async () => {
+  it("BD-05: dar pgmq a un rol que no es coddvisor_trabajos (coddvisor_autenticacion) es una falta", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
-        grant usage on schema trabajos to coddvisor_autenticacion;
-        grant select on trabajos.job to coddvisor_autenticacion;
+        grant usage on schema pgmq to coddvisor_autenticacion;
+        grant select on pgmq.q_trabajos to coddvisor_autenticacion;
       `);
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
-        faltas.some((f) => f.startsWith("esquema trabajos:") && f.includes("esquema de proveedor")),
+        faltas.some((f) => f.startsWith("esquema pgmq:") && f.includes("esquema de proveedor")),
         JSON.stringify(faltas),
       );
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.job:")),
+        faltas.some((f) => f.startsWith("pgmq.q_trabajos:")),
         JSON.stringify(faltas),
       );
     });
   });
 
-  it("BD-01: una tabla en trabajos que pg-boss no crea es una falta, aunque no diga qué guarda", async () => {
+  it("BD-01: una tabla en pgmq que pgmq no crea es una falta, aunque no diga qué guarda", async () => {
     await enTransaccion(db, async () => {
-      await db.exec("create table trabajos.persona_suelta (dni text, celular text)");
+      await db.exec("create table pgmq.persona_suelta (dni text, celular text)");
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.persona_suelta")),
-        "el verificador acepta cualquier tabla en trabajos",
+        faltas.some((f) => f.startsWith("pgmq.persona_suelta")),
+        "el verificador acepta cualquier tabla en pgmq",
       );
     });
   });
 
-  it("BD-05 y BD-14: una función en trabajos que pg-boss no crea, security definer y sin search_path, es una falta", async () => {
+  it("BD-05 y BD-14: una función en pgmq que pgmq no crea, security definer y sin search_path, es una falta", async () => {
     await enTransaccion(db, async () => {
       await db.exec(
-        "create function trabajos.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function trabajos.puerta_trasera() from public;",
+        "create function pgmq.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function pgmq.puerta_trasera() from public;",
       );
       const faltas = await revisarCatalogo(consultar);
-      assert.isTrue(faltas.some((f) => f.startsWith("trabajos.puerta_trasera")));
+      assert.isTrue(faltas.some((f) => f.startsWith("pgmq.puerta_trasera")));
     });
   });
 
-  it("BD-17: una columna de trabajos marcada con datos de una persona es una falta", async () => {
+  it("BD-17: una columna de pgmq marcada con datos de una persona es una falta", async () => {
     await enTransaccion(db, async () => {
-      await db.exec("comment on column trabajos.job.data is '[personal] lo que lleva el trabajo'");
+      await db.exec(
+        "comment on column pgmq.q_trabajos.message is '[personal] lo que lleva el trabajo'",
+      );
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.job.data")),
+        faltas.some((f) => f.startsWith("pgmq.q_trabajos.message")),
         JSON.stringify(faltas),
       );
     });
@@ -214,31 +219,42 @@ const faltasCon = (sql: string, fn: (faltas: string[]) => void) =>
     fn(await revisarCatalogo(consultar));
   });
 
-describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddvisor_trabajos", () => {
-  it("BD-05: una segunda firma de una función de pg-boss (mismo nombre) es una falta", async () => {
+describe("BD-01 y BD-05: en pgmq, solo lo que crea pgmq y solo para coddvisor_trabajos", () => {
+  it("BD-05: una segunda firma de una función de pgmq (mismo nombre) es una falta", async () => {
     await faltasCon(
-      `create function trabajos.job_now(p uuid) returns void language sql security definer set search_path = pg_catalog, pg_temp
+      `create function pgmq.format_table_name(p uuid) returns void language sql security definer set search_path = pg_catalog, pg_temp
          as $$ update control.reporte_de_aviso set cuenta_id = null where id = p $$;
-       revoke all on function trabajos.job_now(uuid) from public;
-       grant execute on function trabajos.job_now(uuid) to coddvisor_trabajos;`,
+       revoke all on function pgmq.format_table_name(uuid) from public;
+       grant execute on function pgmq.format_table_name(uuid) to coddvisor_trabajos;`,
       (faltas) =>
         assert.isTrue(
-          faltas.some((f) => f.startsWith("trabajos.job_now")),
-          `una función que pg-boss no crea pasa por llevar el nombre de una suya: ${JSON.stringify(faltas)}`,
+          faltas.some((f) => f.startsWith("pgmq.format_table_name")),
+          `una función que pgmq no crea pasa por llevar el nombre de una suya: ${JSON.stringify(faltas)}`,
         ),
     );
   });
 
-  it("BD-01: una secuencia en trabajos que pg-boss no crea es una falta", async () => {
-    await faltasCon("create sequence trabajos.contador", (faltas) =>
+  // Lo encontró el revisor de la base en T18: la excepción de las particiones
+  // de pg-boss dejaba pasar toda tabla que heredara de otra del esquema.
+  it("BD-01: una tabla en pgmq que hereda de pgmq.meta es una falta", async () => {
+    await faltasCon("create table pgmq.persona_suelta (dni text) inherits (pgmq.meta)", (faltas) =>
       assert.isTrue(
-        faltas.some((f) => f.startsWith("trabajos.contador")),
+        faltas.some((f) => f.startsWith("pgmq.persona_suelta")),
         JSON.stringify(faltas),
       ),
     );
   });
 
-  it("BD-05: la aplicación no hereda de coddvisor_trabajos (y con eso, el esquema trabajos)", async () => {
+  it("BD-01: una secuencia en pgmq que pgmq no crea es una falta", async () => {
+    await faltasCon("create sequence pgmq.contador", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("pgmq.contador")),
+        JSON.stringify(faltas),
+      ),
+    );
+  });
+
+  it("BD-05: la aplicación no hereda de coddvisor_trabajos (y con eso, la cola de la base)", async () => {
     await faltasCon("grant coddvisor_trabajos to coddvisor_app", (faltas) =>
       assert.isTrue(
         faltas.some((f) => f.includes("coddvisor_app") && f.includes("coddvisor_trabajos")),
@@ -274,21 +290,26 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
     );
   });
 
-  it("BD-05: un disparador en una tabla de trabajos que pg-boss no crea es una falta", async () => {
+  it("BD-05: un disparador en una tabla de pgmq que pgmq no crea es una falta", async () => {
     await faltasCon(
-      `create trigger puerta after insert on trabajos.queue for each row execute function nucleo.sellar_fila_de_control()`,
+      `create trigger puerta after insert on pgmq.meta for each row execute function nucleo.sellar_fila_de_control()`,
       (faltas) =>
         assert.isTrue(
-          faltas.some((f) => f.includes("trabajos.queue") && f.includes("puerta")),
+          faltas.some((f) => f.includes("pgmq.meta") && f.includes("puerta")),
           JSON.stringify(faltas),
         ),
     );
   });
 
-  it("BD-01: la partición de una cola que crea pg-boss (create_queue) no es una falta", async () => {
-    await faltasCon(
-      `select trabajos.create_queue('prueba-del-verificador', '{"policy": "standard", "partition": true}'::jsonb)`,
-      (faltas) => assert.deepStrictEqual(faltas, []),
+  // Hasta T19 se probaba lo contrario en pg-boss: la partición que crea
+  // create_queue no era una falta. En pgmq, una cola nueva crea sus tablas,
+  // y una cola nueva va en una migración, nunca en marcha.
+  it("BD-01: una cola nueva de pgmq, fuera de una migración, es una falta", async () => {
+    await faltasCon("select pgmq.create('prueba_del_verificador')", (faltas) =>
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("pgmq.q_prueba_del_verificador")),
+        JSON.stringify(faltas),
+      ),
     );
   });
 });
@@ -371,6 +392,20 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
     );
   });
 
+  it("RNF-PRO-05: un EXECUTE armado fuera de las marcas de pgmq sigue siendo una falta", () => {
+    const faltas = revisar({
+      nombre: MIGRACION_DE_PGMQ,
+      sql: [
+        "-- proveedor: pgmq, desde aquí",
+        "select 1;",
+        "-- proveedor: pgmq, hasta aquí",
+        "do $$ declare q text := 'select 1'; begin execute q; end $$;",
+        "",
+      ].join("\n"),
+    }).join("\n");
+    assert.match(faltas, /EXECUTE que arma su SQL en el momento/);
+  });
+
   it("RNF-PRO-05: en el bloque de pg-boss, un EXECUTE que arma su SQL sigue siendo una falta", () => {
     assert.match(
       delProveedor(
@@ -385,45 +420,62 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
 // lector de SQL solo trataba como cuerpo lo que va entre $…$: un cuerpo de
 // función escrito entre comillas simples (as '…', as E'…') o un bloque
 // do '…' no lo leía nadie, y lo que borraba ahí pasaba sin aviso, en lo
-// nuestro y en un bloque de proveedor.
+// nuestro y en un bloque de proveedor. Su revisión encontró cinco formas más
+// que tampoco se leían; desde entonces un cuerpo entre comillas se niega.
 const nuestra = (...lineas: string[]) =>
   revisar({ nombre: "20261231000000_cualquiera.sql", sql: `${lineas.join("\n")}\n` }).join("\n");
 
-describe("BD-15: un cuerpo entre comillas simples se lee como uno entre $$", () => {
-  it("BD-15: una función con cuerpo '…' no esconde un DELETE en lo nuestro", () => {
+const CABECERA =
+  "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp";
+const ENTRE_COMILLAS = /entre comillas simples/;
+
+// Un cuerpo entre comillas simples tiene demasiadas formas (textos unidos por
+// un salto de línea, E'…' con escapes octales o \u, U&'…', el lenguaje como
+// texto) para leerlo bien. El candado no lo descifra: lo niega, y el cuerpo se
+// escribe entre $$, que sí lee.
+describe("BD-15: un cuerpo de función o de DO entre comillas simples es una falta", () => {
+  it("BD-15: una función con cuerpo '…', E'…' o U&'…'", () => {
+    assert.match(nuestra(`${CABECERA} as 'delete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA} as E'\\144elete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA} as U&'\\0064elete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA.toUpperCase()} AS 'select 1';`), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: un bloque DO '…', con el lenguaje antes, después o como texto", () => {
+    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do language plpgsql 'begin null; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do language 'plpgsql' 'begin null; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do 'begin null; end' language plpgsql;"), ENTRE_COMILLAS);
+    assert.match(nuestra("do E'begin \\x64rop table empleo.aviso; end';"), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: un cuerpo partido en dos textos, con un comentario o un salto de línea en medio", () => {
+    assert.match(
+      nuestra("do $$ begin null; end $$;", "do /* nada */ 'begin '", "'drop table x; end';"),
+      ENTRE_COMILLAS,
+    );
+    assert.match(nuestra(`${CABECERA} as -- el cuerpo`, "'select 1';"), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: «as» pegado a un identificador entre comillas dobles", () => {
     assert.match(
       nuestra(
-        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido';",
+        "create function nucleo.f() returns void set search_path = pg_catalog, pg_temp language \"sql\"as 'select 1';",
       ),
-      /contiene DELETE/,
+      ENTRE_COMILLAS,
     );
   });
 
-  it("BD-15: con comillas dobladas o con E'…', el cuerpo se lee resuelto", () => {
+  it("BD-15: dentro de un cuerpo $$ y entre las marcas de proveedor, también", () => {
     assert.match(
       nuestra(
-        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido where nombre = ''x''';",
+        `${CABECERA} as $$ create function nucleo.g() returns int language sql as 'select 1' $$;`,
       ),
-      /contiene DELETE/,
+      ENTRE_COMILLAS,
     );
     assert.match(
-      nuestra(
-        "create function nucleo.g() returns void language sql set search_path = pg_catalog, pg_temp as E'delete from control.olvido where nombre = \\'x\\'';",
-      ),
-      /contiene DELETE/,
-    );
-  });
-
-  it("BD-15: un bloque do '…' no esconde un DROP", () => {
-    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), /contiene DROP/);
-  });
-
-  it("BD-15: en un bloque de proveedor, un cuerpo '…' que toca otro esquema se sigue revisando", () => {
-    assert.match(
-      delProveedor(
-        "create function trabajos.f() returns void language sql as 'delete from control.olvido';",
-      ),
-      /contiene DELETE/,
+      delProveedor("create function trabajos.f() returns void language sql as 'select 1';"),
+      ENTRE_COMILLAS,
     );
   });
 
@@ -431,9 +483,158 @@ describe("BD-15: un cuerpo entre comillas simples se lee como uno entre $$", () 
     assert.deepStrictEqual(
       nuestra(
         "comment on table nucleo.empresa is 'delete from control.olvido: solo un texto';",
-        "select 'drop table x' as texto;",
+        "select 'drop table x' as texto, cast('1' as int);",
+        "insert into nucleo.t values ('a') on conflict do nothing;",
+        "do $$ begin perform 'x'; end $$ language plpgsql;",
+        `${CABECERA} as $$ select 'as' $$;`,
       ),
       "",
     );
+  });
+
+  it("BD-15: el lector no se vuelve más lento con muchos textos", () => {
+    // Se mide cuánto crece el tiempo al cuadruplicar los textos, no cuánto tarda:
+    // un límite en segundos falla en una máquina cargada. Lineal da cerca de 4
+    // veces; uno cuadrático, cerca de 16.
+    const con = (n: number) =>
+      Array.from(
+        { length: n },
+        (_, k) => `comment on column nucleo.t.c${k} is 'Una columna que dice algo útil';`,
+      ).join("\n");
+    const tarda = (sql: string) => {
+      const desde = performance.now();
+      leerSql(sql);
+      return performance.now() - desde;
+    };
+    leerSql(con(2_000)); // calienta
+    const chico = Math.min(tarda(con(5_000)), tarda(con(5_000)));
+    const grande = tarda(con(20_000));
+    assert.isBelow(grande, Math.max(chico, 20) * 10);
+  });
+});
+
+// La misma revisión encontró que, en lo nuestro, el texto de un EXECUTE no lo
+// leía nadie: execute 'drop table …' dentro de un do $$ … $$ pasaba sin aviso.
+// Entre las marcas de proveedor ya se leía.
+describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () => {
+  it("BD-15: un EXECUTE con texto fijo no esconde un DROP, un DELETE ni un TRUNCATE", () => {
+    assert.match(
+      nuestra("do $$ begin execute 'drop table empleo.aviso'; end $$;"),
+      /contiene DROP/,
+    );
+    assert.match(
+      nuestra("do $$ begin execute format('drop table %I.%I', 'empleo', 'aviso'); end $$;"),
+      /contiene DROP/,
+    );
+    assert.match(
+      nuestra(
+        "do $$ begin execute pg_catalog.format('delete from %I.%I', 'empleo', 'aviso'); end $$;",
+      ),
+      /contiene DELETE/,
+    );
+  });
+
+  it("BD-15: a cualquier profundidad: un EXECUTE dentro de una función creada por un EXECUTE", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute 'create function nucleo.f() returns void language plpgsql set search_path = pg_catalog, pg_temp as $f$ begin execute ''truncate empleo.aviso''; end $f$'; end $$;",
+      ),
+      /contiene TRUNCATE/,
+    );
+  });
+
+  it("BD-15: un CREATE OR REPLACE dentro de un EXECUTE pide su «-- reemplaza:»", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute 'create or replace function nucleo.f() returns int language sql as $f$ select 1 $f$'; end $$;",
+      ),
+      /CREATE OR REPLACE/,
+    );
+  });
+
+  it("BD-15: un EXECUTE que arma su SQL en el momento es una falta", () => {
+    assert.match(
+      nuestra("do $$ declare v text := 'drop table empleo.aviso'; begin execute v; end $$;"),
+      /arma su SQL en el momento/,
+    );
+    assert.match(
+      nuestra("do $$ begin execute 'drop ' || 'table empleo.aviso'; end $$;"),
+      /arma su SQL en el momento/,
+    );
+  });
+
+  it("BD-15: una política en un EXECUTE vale solo dentro de nucleo.preparar_tabla", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute format('create policy p on %I.%I for all using (true)', 'nucleo', 'x'); end $$;",
+      ),
+      /una política fuera de nucleo.preparar_tabla/,
+    );
+  });
+
+  it("BD-15: lo que no borra sigue pasando, y GRANT EXECUTE no es un EXECUTE", () => {
+    assert.deepStrictEqual(
+      nuestra(
+        "do $$ begin execute pg_catalog.format('alter table %I.%I enable always trigger t', 'nucleo', 'x'); end $$;",
+        "do $$ begin execute format('comment on table nucleo.x is %L', 'una tabla'); end $$;",
+        "grant execute on function nucleo.f() to coddvisor_app;",
+        "revoke execute on function nucleo.f() from public;",
+      ),
+      "",
+    );
+  });
+
+  // %s mete en el SQL lo que se le pase: eso no se puede leer. Solo vale donde
+  // ya se confía: nucleo.preparar_tabla y lo unido a main.
+  it("BD-15: %s en una migración nueva es una falta, en cualquiera de sus formas", () => {
+    for (const plantilla of [
+      "%s",
+      "%1$s table nucleo.x",
+      "%-5s",
+      "%*s",
+      "alter table %s add x int",
+    ]) {
+      assert.match(
+        nuestra(`do $$ begin execute format('${plantilla}', 'drop'); end $$;`),
+        /arma su SQL en el momento/,
+        plantilla,
+      );
+    }
+  });
+
+  it("BD-15: %s vale dentro de nucleo.preparar_tabla, y su política también", () => {
+    assert.deepStrictEqual(
+      nuestra(
+        "-- reemplaza: un ejemplo, para la prueba",
+        "create or replace function nucleo.preparar_tabla(p_tabla regclass, p_clase text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %s for all using (%s)', p_tabla, 'true'); end $$;",
+      ),
+      "",
+    );
+  });
+
+  it("BD-15: otra función con ese nombre no recibe la excepción", () => {
+    assert.match(
+      nuestra(
+        "-- reemplaza: un ejemplo, para la prueba",
+        "create or replace function nucleo.preparar_tabla(p int) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %I.%I for all using (true)', 'nucleo', 'x'); end $$;",
+      ),
+      /una política fuera de nucleo.preparar_tabla/,
+    );
+  });
+
+  it("BD-15: lo ya unido a main conserva su %s: ya se revisó y no cambia", () => {
+    const m = {
+      nombre: "20261207120000_cimientos.sql",
+      sql: "do $$ begin execute format('grant select on table %s to coddvisor_app', 'nucleo.x'); end $$;\n",
+    };
+    const candado = { [m.nombre]: huella(m.sql) };
+    const faltas = revisarCandado({
+      migraciones: [m],
+      candado,
+      candadoDeMain: candado,
+      correcciones: [],
+      textoDelArchivo: textoDelCandado(candado),
+    });
+    assert.deepStrictEqual(faltas, []);
   });
 });

@@ -88,6 +88,20 @@ module.exports = {
       to: { path: ["(^|/)(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"] },
     },
     {
+      name: "nadie-importa-la-entrada-de-pruebas-de-textos",
+      comment:
+        "La entrada de pruebas de textos trae a Chile (FR-01): solo la importan pruebas. Ni una aplicación ni otro paquete la usan.",
+      severity: "error",
+      from: {
+        pathNot: [
+          "(^|/)(pruebas|pruebas-e2e)/",
+          "\\.test\\.[cm]?[jt]sx?$",
+          "^paquetes/textos/pruebas\\.ts$",
+        ],
+      },
+      to: { path: "^paquetes/textos/pruebas\\.ts$" },
+    },
+    {
       name: "empleo-importa-un-pais",
       comment: "empleo no importa paquetes/paises: el servidor le pasa el puerto del país.",
       severity: "error",

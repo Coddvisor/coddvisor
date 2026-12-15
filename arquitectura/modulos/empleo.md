@@ -164,8 +164,24 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
   `empleo.leer_postulaciones` traban las postulaciones en orden de id antes de
   tocarlas: una vista nunca queda apuntando a una persona ya olvidada.
 
-pg-boss queda solo para `revisar_ruc` y `anonimizar_vencidos`, con argumentos
-que son solo identificadores.
+La cola de la base (el esquema `cola`, encima de pgmq) queda solo para
+`revisar_ruc` y `anonimizar_vencidos`, con argumentos que son solo
+identificadores. Hasta el 14-dic-2026 los llevaba pg-boss (R9, T18).
+
+**Los trabajos, en la base (R9, 14-dic-2026).** El reloj de la base (pg_cron,
+`aplicaciones/servidor/src/programar-trabajos.ts`) encola cada hora
+`planear_revision_de_ruc` y `anonimizar_vencidos`, y cada 5 minutos, solo si
+hay pendientes, despierta la función `trabajos` (pg_net), con su propio
+secreto. La función corre una corrida de 100 s: toma un mensaje a la vez,
+oculto 180 s, lo corre y lo termina. Lo que un trabajo encola mientras corre
+entra al terminarlo, en la misma transacción que borra su mensaje. Un trabajo
+con clave fija corre uno a la vez: mientras corre no se encola otro, y lo que
+falta lo encola él mismo al terminar (`anonimizar_vencidos` sigue así desde
+su cursor, una vuelta por mensaje). Si un trabajo falla, se reintenta; al
+tercer intento, se abandona y su clave queda libre. El id que recibe cada
+trabajo sale del número de su mensaje: es el mismo en cada reintento, así
+`revisar_ruc` no anota dos veces. Nada de esto cambia el puerto
+`ColaDeTrabajos`.
 
 ## Las rutas
 
@@ -347,8 +363,8 @@ servidor de Fly en São Paulo.
   ya no se salta la seguridad por fila: ver «Las puertas, con dueño de su
   área», abajo. También queda la lista pública por país
   (hoy hay uno). No hay un trabajo que cierre los avisos vencidos: se ocultan
-  al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). Con
-  pg-boss llegan en R5 dos trabajos: `revisar_ruc` (RF-TAL-04) y
+  al leer, sin un trabajo que pueda fallar (decisión D9 del plan de R5). En R5
+  llegan, con la cola de la base (hasta el 14-dic-2026, con pg-boss), dos trabajos: `revisar_ruc` (RF-TAL-04) y
   `anonimizar_vencidos` (RF-TAL-20). Desde R6, `anonimizar_vencidos` tiene
   una quinta fase: el correo de las invitaciones vencidas, por la puerta de
   identidad `identidad.vaciar_invitaciones_vencidas` (empleo no escribe las

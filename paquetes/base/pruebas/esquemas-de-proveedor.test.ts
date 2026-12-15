@@ -1,7 +1,8 @@
 // BD-01 y los esquemas de proveedor (02-base-de-datos.md, «Esquemas de
-// proveedor»): el esquema trabajos de pg-boss no pasa por preparar_tabla y el
-// verificador lo salta por nombre; un esquema que no está en la lista sigue
-// cumpliendo todas las reglas, y uno de proveedor nunca se da a la aplicación.
+// proveedor»): el esquema pgmq no pasa por preparar_tabla y el verificador lo
+// salta por nombre; un esquema que no está en la lista sigue cumpliendo todas
+// las reglas, y uno de proveedor nunca se da a la aplicación. Hasta R9 (T19)
+// estos casos eran sobre trabajos, el esquema de pg-boss, que ya no existe.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
@@ -21,12 +22,12 @@ afterAll(async () => {
 const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
 
 describe("BD-01 y BD-05: los esquemas de proveedor", () => {
-  it("BD-01: trabajos y pgmq son los esquemas de proveedor (pgmq reemplaza a trabajos en R9) y viven en la base migrada sin faltas", async () => {
-    assert.deepStrictEqual(ESQUEMAS_DE_PROVEEDOR, ["trabajos", "pgmq"]);
+  it("BD-01: pgmq es el único esquema de proveedor (reemplazó a trabajos en R9) y vive en la base migrada sin faltas", async () => {
+    assert.deepStrictEqual(ESQUEMAS_DE_PROVEEDOR, ["pgmq"]);
     const r = await db.query<{ n: number }>(
-      "select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'trabajos' and c.relkind in ('r', 'p')",
+      "select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'pgmq' and c.relkind in ('r', 'p')",
     );
-    assert.isAbove(r.rows[0]?.n ?? 0, 5);
+    assert.strictEqual(r.rows[0]?.n, 3, "meta, q_trabajos y a_trabajos");
     assert.deepStrictEqual(await revisarCatalogo(consultar), []);
   });
 
@@ -35,7 +36,7 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
       await db.exec(`
         create schema otro;
         create table otro.cola (id uuid primary key);
-        create table trabajos.cola_de_prueba (id uuid primary key);
+        create table pgmq.cola_de_prueba (id uuid primary key);
       `);
       const faltas = await revisarCatalogo(consultar);
       assert.include(
@@ -43,10 +44,10 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
         "otro.cola: no está registrada: toda tabla pasa por nucleo.preparar_tabla",
       );
       assert.include(faltas, "esquema otro: no tiene comentario");
-      // En trabajos no se le piden nuestras reglas: solo que la cree pg-boss.
+      // En pgmq no se le piden nuestras reglas: solo que la cree pgmq.
       assert.deepStrictEqual(
-        faltas.filter((f) => f.startsWith("trabajos.")),
-        ["trabajos.cola_de_prueba: es de un esquema de proveedor y no la crea su herramienta"],
+        faltas.filter((f) => f.startsWith("pgmq.")),
+        ["pgmq.cola_de_prueba: es de un esquema de proveedor y no la crea su herramienta"],
       );
     });
   });
@@ -54,23 +55,23 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
   it("BD-05: un esquema de proveedor que se da a la aplicación o a PUBLIC es una falta", async () => {
     await enTransaccion(db, async () => {
       await db.exec(`
-        grant usage on schema trabajos to coddvisor_app;
-        grant select on trabajos.job to coddvisor_libros;
-        grant execute on function trabajos.job_now() to public;
+        grant usage on schema pgmq to coddvisor_app;
+        grant select on pgmq.q_trabajos to coddvisor_libros;
+        grant execute on function pgmq.format_table_name(text, text) to public;
       `);
       const faltas = await revisarCatalogo(consultar);
       const texto =
         "es de un esquema de proveedor y se le da a un rol que no es coddvisor_trabajos";
-      assert.include(faltas, `esquema trabajos: ${texto}`);
-      assert.include(faltas, `trabajos.job: ${texto}`);
-      assert.include(faltas, `trabajos.job_now: ${texto}`);
+      assert.include(faltas, `esquema pgmq: ${texto}`);
+      assert.include(faltas, `pgmq.q_trabajos: ${texto}`);
+      assert.include(faltas, `pgmq.format_table_name: ${texto}`);
     });
   });
 
   it("BD-05: la aplicación no lee ni escribe la cola de los trabajos", async () => {
     await enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");
-      assert.strictEqual(await codigoDeError(db, "select 1 from trabajos.job limit 1"), "42501");
+      assert.strictEqual(await codigoDeError(db, "select 1 from pgmq.q_trabajos limit 1"), "42501");
     });
   });
 

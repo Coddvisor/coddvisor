@@ -1,7 +1,7 @@
 // La puerta del núcleo: lo que el resto del monorepo puede usar. Lo que no
 // sale de aquí es del núcleo y de nadie más.
 
-export type { Dinero, ErrorDinero } from "./dinero.ts";
+export type { Dinero, ErrorDinero, ModoDeRedondeo, PartesParaMostrar } from "./dinero.ts";
 export {
   cero,
   comparar,
@@ -14,6 +14,8 @@ export {
   ESCALA_DE_LA_BASE,
   esIgual,
   esNegativo,
+  MODOS_DE_REDONDEO,
+  partesParaMostrar,
   repartir,
   restar,
   sumar,

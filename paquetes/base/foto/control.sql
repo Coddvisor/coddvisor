@@ -677,7 +677,7 @@ CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.reporte_de_aviso FO
 -- tabla control.reportes_del_dia (clase control; seguridad por fila: no): Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. El op_id de lo que solo se cuenta no se guarda: repetirlo suma otra vez (desvío anotado en RF-TAL-17).
 create table control.reportes_del_dia (
   revision_id uuid not null,  -- El caso al que se sumaron.
-  fecha_local date not null,  -- El día, en la zona del local del aviso, en que llegaron. Antes de 20261227160000, el día UTC.
+  fecha_local date not null,  -- El día, en la zona del local del aviso, en que llegaron. Antes de 20261228120000, el día UTC.
   aviso_publicado_id uuid not null,  -- El aviso reportado.
   motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
   de_mas integer not null,  -- Cuántos llegaron pasado el tope ese día.

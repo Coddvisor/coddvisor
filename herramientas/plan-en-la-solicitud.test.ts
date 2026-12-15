@@ -18,8 +18,8 @@ import {
 } from "./plan-en-la-solicitud.ts";
 
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
-const FUNCIONES =
-  LUGARES_DE_PLAN.find((l) => l.raiz === "arquitectura/funciones/") ?? LUGARES_DE_PLAN[0]!;
+const FUNCIONES = LUGARES_DE_PLAN.find((l) => l.raiz === "arquitectura/funciones/");
+if (FUNCIONES === undefined) throw new Error("falta el lugar de plan arquitectura/funciones/");
 const FUNCION = "arquitectura/funciones/2026-12-09-cobro-parcial";
 const RONDA = "arquitectura/talento/rondas/r8";
 const CANDADO: Candado = { encendido: "2026-12-08", transicionHasta: "2026-12-22" };

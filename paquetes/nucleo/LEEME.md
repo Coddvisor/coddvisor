@@ -10,6 +10,13 @@ decisión, en el comentario de `dinero.ts`.
 - **Un monto es exacto.** Un entero en diezmilésimas, el espejo de la columna
   `nucleo.importe`, con el código de su moneda. Nunca un `number`, nunca un
   redondeo escondido.
+- **Mostrar redondea; cobrar no.** `partesParaMostrar` lleva un monto a los
+  decimales de su moneda para escribirlo en pantalla, con enteros y con un modo
+  de la lista cerrada `MODOS_DE_REDONDEO` que dice el país: «mitad, lejos del
+  cero» (el del Perú: S/ 1.0050 se ve S/ 1.01 y -S/ 1.0050, -S/ 1.01), «mitad,
+  hacia arriba» o «mitad, al par». Un negativo que redondea a cero se ve sin
+  signo. Lo que se cobra o se guarda sigue exacto (`dineroEnSuMoneda`,
+  `dineroATexto`): lo que no se puede decir exacto es un error con nombre.
 - **Las monedas no se mezclan.** Sumar, restar o comparar soles con dólares
   devuelve `monedas_distintas`.
 - **Repartir no pierde céntimos.** `repartir` trabaja en la unidad de la moneda:

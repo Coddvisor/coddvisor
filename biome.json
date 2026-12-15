@@ -10,6 +10,7 @@
       "aplicaciones/**",
       "paquetes/**",
       "!paquetes/tokens/generado",
+      "!paquetes/textos/generado",
       "modulos/**",
       "herramientas/**",
       ".claude/hooks/*.ts",

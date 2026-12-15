@@ -41,7 +41,8 @@ describe("RF-TAL-02: un local siempre dice dónde está", () => {
     await db.exec("begin");
     await comoRol(db, "coddvisor_app");
     await db.query("select portero.abrir_persona($1, $2)", [LLAVE, cuenta]);
-    const negocio = (await db.query<{ n: string }>(NUEVE, [op, "Distrito", null])).rows[0]!.n;
+    const negocio = (await db.query<{ n: string }>(NUEVE, [op, "Distrito", null])).rows[0]?.n;
+    if (negocio === undefined) throw new Error("abrir el negocio no devolvió su id");
     await db.exec("commit");
     const codigo = await enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");
