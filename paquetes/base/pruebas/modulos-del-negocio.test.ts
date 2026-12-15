@@ -25,9 +25,9 @@ beforeAll(async () => {
     insert into configuracion.plan (codigo, clave_de_texto) values
       ('prueba_propio', 'x'), ('prueba_cambia', 'x'), ('prueba_futuro', 'x'), ('prueba_sin_modulos', 'x'),
       ('prueba_dos', 'x'), ('prueba_hereda', 'x'), ('prueba_quita', 'x');
-    insert into configuracion.modulo (codigo, clave_de_texto, permite_apagarse) values
+    insert into configuracion.modulo (codigo, clave_de_texto, se_puede_apagar) values
       ('prueba_fijo', 'x', false), ('prueba_opcional', 'x', true), ('prueba_ajeno', 'x', true);
-    insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, esta_encendido) values
+    insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido) values
       ('prueba_propio', 'prueba_fijo', '2026-01-01', true),
       ('prueba_propio', 'prueba_opcional', '2026-01-01', false),
       ('prueba_cambia', 'prueba_opcional', '2026-01-01', true),
@@ -126,7 +126,7 @@ const tramos = async (g: Negocio, modulo: string) =>
       abierto: boolean;
       creado_por: string;
     }>(
-      `select numero, esta_encendido as encendido, vigente_desde::text as desde, vigente_hasta is null as abierto, creado_por
+      `select numero, encendido, vigente_desde::text as desde, vigente_hasta is null as abierto, creado_por
          from configuracion.modulo_del_negocio where tenant_id = $1 and modulo_codigo = $2 order by numero`,
       [g.negocio, modulo],
     )
@@ -174,7 +174,7 @@ describe("RF-REG-03: los módulos con que nace un negocio", () => {
   it("RF-REG-03: cambiar lo de fábrica de un plan cambia los negocios nuevos y no los de antes", async () => {
     const antes = await negocioCon("prueba_cambia");
     await db.query(
-      `insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, esta_encendido) values
+      `insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido) values
          ('prueba_cambia', 'prueba_opcional', now() - interval '1 second', false),
          ('prueba_cambia', 'prueba_fijo', now() - interval '1 second', true)`,
     );
@@ -210,7 +210,7 @@ describe("RF-REG-03: los módulos con que nace un negocio", () => {
   it("RF-REG-03: darle a un plan su primer módulo propio no les quita a los de antes los que heredaron", async () => {
     const antes = await negocioCon("prueba_hereda");
     await db.query(
-      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, esta_encendido) values ('prueba_hereda', 'prueba_opcional', now() - interval '1 second', true)",
+      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido) values ('prueba_hereda', 'prueba_opcional', now() - interval '1 second', true)",
     );
     assert.deepEqual(await comoEstan(antes), { prueba_opcional: false, tesoreria: true });
     assert.equal(await cambiar(antes, TESORERIA, false, 1), 2);
@@ -220,7 +220,7 @@ describe("RF-REG-03: los módulos con que nace un negocio", () => {
   it("RF-REG-03: una fila inactiva quita el módulo a los negocios nuevos del plan, y no a los de antes", async () => {
     const antes = await negocioCon("prueba_quita");
     await db.query(
-      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, esta_encendido, estado) values ('prueba_quita', 'prueba_opcional', now() - interval '1 second', true, 'inactivo')",
+      "insert into configuracion.modulo_de_fabrica (plan_codigo, modulo_codigo, vigente_desde, encendido, estado) values ('prueba_quita', 'prueba_opcional', now() - interval '1 second', true, 'inactivo')",
     );
     assert.deepEqual(await comoEstan(antes), { prueba_ajeno: true, prueba_opcional: true });
     assert.deepEqual(await comoEstan(await negocioCon("prueba_quita")), { prueba_ajeno: true });
@@ -309,13 +309,13 @@ describe("RF-REG-03: encender y apagar", () => {
     const g = await negocioCon();
     await cambiar(g, TESORERIA, false, 1);
     await db.exec(
-      "update configuracion.modulo set permite_apagarse = false where codigo = 'tesoreria'",
+      "update configuracion.modulo set se_puede_apagar = false where codigo = 'tesoreria'",
     );
     try {
       assert.isTrue((await modulos(g))[0]?.encendido);
     } finally {
       await db.exec(
-        "update configuracion.modulo set permite_apagarse = true where codigo = 'tesoreria'",
+        "update configuracion.modulo set se_puede_apagar = true where codigo = 'tesoreria'",
       );
     }
   });
@@ -361,9 +361,9 @@ describe("RF-REG-03: encender y apagar", () => {
 describe("RF-NEG-05: solo el dueño enciende y apaga módulos", () => {
   it("RF-NEG-05: el permiso configuracion.modulos lo lleva solo el rol dueño", async () => {
     const r = await db.query(
-      "select rol_codigo, es_solo_de_su_local from identidad.permiso_de_rol where permiso_codigo = 'configuracion.modulos' and estado = 'activo'",
+      "select rol_codigo, solo_su_local from identidad.permiso_de_rol where permiso_codigo = 'configuracion.modulos' and estado = 'activo'",
     );
-    assert.deepEqual(r.rows, [{ rol_codigo: "dueno", es_solo_de_su_local: false }]);
+    assert.deepEqual(r.rows, [{ rol_codigo: "dueno", solo_su_local: false }]);
   });
 
   for (const rol of ["encargado", "vendedor", "contador"])
@@ -399,10 +399,10 @@ describe("RF-NEG-05: solo el dueño enciende y apaga módulos", () => {
     const g = await negocioCon();
     await enNegocio(db, g, async () => {
       for (const sql of [
-        "update configuracion.modulo_del_negocio set esta_encendido = false",
-        "insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, esta_encendido, vigente_desde) values (nucleo.tenant_actual(), gen_random_uuid(), 'tesoreria', 9, true, now())",
-        "update configuracion.modulo set permite_apagarse = false",
-        "update configuracion.modulo_de_fabrica set esta_encendido = false",
+        "update configuracion.modulo_del_negocio set encendido = false",
+        "insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, encendido, vigente_desde) values (nucleo.tenant_actual(), gen_random_uuid(), 'tesoreria', 9, true, now())",
+        "update configuracion.modulo set se_puede_apagar = false",
+        "update configuracion.modulo_de_fabrica set encendido = false",
       ])
         assert.equal(await codigoDeError(db, sql), "42501", sql);
     });
@@ -442,7 +442,7 @@ describe("RNF-CFG-02: cada cambio de un módulo tiene su fecha", () => {
       assert.equal(
         await codigoDeError(
           db,
-          "insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, esta_encendido, vigente_desde) values ($1, gen_random_uuid(), 'tesoreria', 2, false, now())",
+          "insert into configuracion.modulo_del_negocio (tenant_id, id, modulo_codigo, numero, encendido, vigente_desde) values ($1, gen_random_uuid(), 'tesoreria', 2, false, now())",
           [g.negocio],
         ),
         "23P01",

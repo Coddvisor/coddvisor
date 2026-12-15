@@ -104,7 +104,7 @@ const leerCaso = async (g: Negocio) => {
 };
 
 describe("Revisión de R15: cerrado por defecto en la base (RF-TAL-14)", () => {
-  it("RF-TAL-14: un RUC que no existe (es_persona_natural = false) cuenta como persona natural", async () => {
+  it("RF-TAL-14: un RUC que no existe (persona_natural = false) cuenta como persona natural", async () => {
     const c = await postulacionCon(db, t);
     // consultaFalsaDelRuc respondía así a un RUC 10 con un número mal escrito.
     await anotar(c.g, "no_existe", false);
@@ -384,7 +384,7 @@ describe("Revisión de R15: quién marcó la dirección deja de decirse (RF-TAL-
     );
     const sinQuien = await codigoDeError(
       db,
-      "insert into control.direccion_verificada (id, negocio_id, establecimiento_id, huella_de_la_direccion, esta_verificada, fuente, verificada_por, verificada_en) values (gen_random_uuid(), $1, $2, repeat('a', 64), true, 'equipo', null, now())",
+      "insert into control.direccion_verificada (id, negocio_id, establecimiento_id, huella_de_la_direccion, verificada, fuente, verificada_por, verificada_en) values (gen_random_uuid(), $1, $2, repeat('a', 64), true, 'equipo', null, now())",
       [c.g.negocio, c.g.local],
     );
     await db.exec("rollback");

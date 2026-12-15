@@ -65,7 +65,7 @@ async function entradasDeAhora(tipo: string): Promise<number> {
     `select coalesce(sum(v.entradas), 0)::int as n
        from control.visita_por_hora v
       where v.pais_codigo = $1 and v.tipo_de_pagina_codigo = $2
-        and v.fecha_local = (pg_catalog.now() at time zone $3)::date
+        and v.dia = (pg_catalog.now() at time zone $3)::date
         and v.hora = extract(hour from pg_catalog.now() at time zone $3)::int`,
     [PAIS, tipo, ZONA],
   );
@@ -88,7 +88,7 @@ describe("RF-TAL-24: el contador de visitas", () => {
     );
     const columnas = r.rows.map((f) => f.c);
     assert.includeMembers(columnas, [
-      "fecha_local",
+      "dia",
       "hora",
       "pais_codigo",
       "tipo_de_pagina_codigo",

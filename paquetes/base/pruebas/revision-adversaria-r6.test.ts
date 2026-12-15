@@ -462,7 +462,7 @@ describe("RF-NEG-05: aceptar revisa que quien invitó todavía pueda invitar en 
     );
     if (invitaSoloEnSuLocal !== null) {
       await db.query(
-        "insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo, es_solo_de_su_local) values ($1, 'identidad.invitar', $2) on conflict do nothing",
+        "insert into identidad.permiso_de_rol (rol_codigo, permiso_codigo, solo_su_local) values ($1, 'identidad.invitar', $2) on conflict do nothing",
         [codigo, invitaSoloEnSuLocal],
       );
     }

@@ -177,7 +177,7 @@ export async function cuentaDePrueba(db: PGlite, correo?: string): Promise<strin
     [c],
   );
   await db.query(
-    "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
+    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de Prueba', $2, true)",
     [id, c],
   );
   return id;

@@ -50,7 +50,7 @@ describe("RF-CAJ-01: lo que cuidan las tablas de los medios de cobro", () => {
       await medioSuelto(db, a.negocio, { nombre: "Yape", orden: 1 });
       await medioSuelto(db, b.negocio, { nombre: "Yape", orden: 1 });
       const repetir = `insert into tesoreria.medio_de_cobro
-        (tenant_id, id, nombre, orden, destino, esta_siempre, permite_vuelto, moneda_codigo, moneda_decimales)
+        (tenant_id, id, nombre, orden, destino, siempre_esta, da_vuelto, moneda_codigo, moneda_decimales)
         values ($1, gen_random_uuid(), $2, 2, 'cuenta', false, false, 'XAA', 2)`;
       assert.equal(await codigoDeError(db, repetir, [a.negocio, "Y ÁPE"]), "23505");
       assert.isNull(await codigoDeError(db, repetir, [a.negocio, "Plin"]));
@@ -64,7 +64,7 @@ describe("RF-CAJ-01: lo que cuidan las tablas de los medios de cobro", () => {
       assert.equal(await cambiar("estado = 'inactivo'"), "23514");
       assert.equal(await cambiar("estado = 'eliminado'"), "23514");
       assert.equal(await cambiar("destino = 'cuenta'"), "23514");
-      assert.equal(await cambiar("esta_siempre = false, permite_vuelto = false"), "CV001");
+      assert.equal(await cambiar("siempre_esta = false, da_vuelto = false"), "CV001");
       assert.isNull(await cambiar("nombre = 'Efectivo'"));
     }));
 

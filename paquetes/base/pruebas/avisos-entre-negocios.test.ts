@@ -153,7 +153,7 @@ async function avisoVisible(
 const publico = async (db: PGlite, id: string) =>
   (
     await db.query<{ situacion: string; puesto: string; ruc: boolean }>(
-      "select situacion, puesto, tiene_ruc_activo_y_habido as ruc from empleo.aviso_publicado where id = $1",
+      "select situacion, puesto, ruc_activo_y_habido as ruc from empleo.aviso_publicado where id = $1",
       [id],
     )
   ).rows[0];
@@ -257,7 +257,7 @@ describe("empleo entre negocios, con el dueño de las funciones sin BYPASSRLS", 
     const vendedor = await cuentaDePrueba(db);
     const m = crypto.randomUUID();
     await db.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
       [b.negocio, m, vendedor],
     );
     await db.query(

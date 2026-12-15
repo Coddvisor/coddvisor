@@ -37,7 +37,7 @@ async function entradasDeAhora(tipo: string): Promise<number> {
   const r = await db.query<{ n: number }>(
     `select coalesce(sum(v.entradas), 0)::int as n from control.visita_por_hora v
       where v.pais_codigo = $1 and v.tipo_de_pagina_codigo = $2
-        and v.fecha_local = (pg_catalog.now() at time zone $3)::date
+        and v.dia = (pg_catalog.now() at time zone $3)::date
         and v.hora = extract(hour from pg_catalog.now() at time zone $3)::int`,
     [PAIS, tipo, ZONA],
   );
@@ -50,7 +50,7 @@ describe("BD-14: de una tabla de control, el rol de puertas recibe solo las colu
     const deMas: string[] = [];
     for (const c of [
       "pais_codigo",
-      "fecha_local",
+      "dia",
       "hora",
       "tipo_de_pagina_codigo",
       "origen_codigo",
@@ -84,9 +84,9 @@ describe("BD-14: de una tabla de control, el rol de puertas recibe solo las colu
       await comoSuperusuario(db);
       await db.exec(`
         revoke select, insert, update on ${TABLA} from ${PUERTAS};
-        grant select (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas, estado)
+        grant select (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas, estado)
           on ${TABLA} to ${PUERTAS};
-        grant insert (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
+        grant insert (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
           on ${TABLA} to ${PUERTAS};
         grant update (entradas) on ${TABLA} to ${PUERTAS};
       `);
@@ -107,7 +107,7 @@ describe("BD-14: de una tabla de control, el rol de puertas recibe solo las colu
       await comoSuperusuario(db);
       await db.exec(`
         revoke select, insert, update on ${TABLA} from ${PUERTAS};
-        grant select (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas, estado)
+        grant select (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas, estado)
           on ${TABLA} to ${PUERTAS};
       `);
       await comoRol(db, "coddvisor_app");

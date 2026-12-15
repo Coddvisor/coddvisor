@@ -44,7 +44,7 @@ async function conPostulaciones(n: number): Promise<{ g: Negocio; aviso: string;
 const vistas = async (g: Negocio) =>
   (
     await db.query<{ total: number; gastan: number }>(
-      "select count(*)::int as total, (count(*) filter (where usa_cupo))::int as gastan from control.postulacion_vista where negocio_id = $1",
+      "select count(*)::int as total, (count(*) filter (where gasta_cupo))::int as gastan from control.postulacion_vista where negocio_id = $1",
       [g.negocio],
     )
   ).rows[0];

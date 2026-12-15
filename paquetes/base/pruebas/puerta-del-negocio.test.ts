@@ -93,7 +93,7 @@ beforeAll(async () => {
   const pRosa = await postulante(db);
   const membresia = crypto.randomUUID();
   await db.query(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
     [r.a.negocio, membresia, pRosa.cuenta],
   );
   await db.query(
@@ -535,7 +535,7 @@ const HIJAS = ["mensaje", "entrevista", "postulacion_evento", "celular_visto"] a
 const PARA_COPIAR: Readonly<Record<string, Record<string, string>>> = {
   entrevista: {
     situacion: "'cancelada'",
-    lado_que_cancelo: "'negocio'",
+    cancelada_por: "'negocio'",
     cancelada_en: "pg_catalog.now()",
   },
 };

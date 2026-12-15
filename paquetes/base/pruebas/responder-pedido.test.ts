@@ -16,7 +16,7 @@ describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
     await sembrarTalento(db);
     // Roles del sistema «sistema»: uno que se ofrece por pedido, que es el que tiene la persona en el origen.
     await db.exec(`
-      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema, es_ofrecible_por_pedido) values
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema, ofrecible_por_pedido) values
         ('cifras_de_sistema', 'identidad.roles_del_equipo.solo_cifras', 21, timestamptz '2026-12-01 00:00:00+00', 'sistema', true);
       insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) values
         ('cifras_de_sistema', 'cifras', timestamptz '2026-12-01 00:00:00+00');`);
@@ -422,7 +422,7 @@ describe("RF-NEG-12: la persona responde a un pedido de acceso", () => {
       // El catálogo cambia sin pasar por el disparador que cierra los pedidos.
       await db.exec("alter table control.rol_del_equipo disable trigger espera_decisiones");
       await db.exec(
-        "update control.rol_del_equipo set es_ofrecible_por_pedido = false where codigo = 'revisor'",
+        "update control.rol_del_equipo set ofrecible_por_pedido = false where codigo = 'revisor'",
       );
       await db.exec("alter table control.rol_del_equipo enable always trigger espera_decisiones");
       await abrirPersona(persona.cuenta);

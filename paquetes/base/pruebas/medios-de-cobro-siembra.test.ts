@@ -46,9 +46,9 @@ describe("RF-CAJ-01: con qué medios nace un negocio", () => {
     assert.equal(await enNegocio(db, g, () => sembrar(db)), 1);
     assert.deepEqual(await guardados(db, g.negocio), TRES);
     const r = await db.query<{ n: number; efectivo: string }>(
-      `select count(*)::int as n, min(nombre) filter (where esta_siempre and permite_vuelto) as efectivo
+      `select count(*)::int as n, min(nombre) filter (where siempre_esta and da_vuelto) as efectivo
          from tesoreria.medio_de_cobro
-        where tenant_id = $1 and not requiere_numero_de_operacion and por_confirmar_desde is null`,
+        where tenant_id = $1 and not pide_numero_de_operacion and por_confirmar_desde is null`,
       [g.negocio],
     );
     assert.deepEqual(r.rows, [{ n: 3, efectivo: "Efectivo" }]);

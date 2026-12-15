@@ -48,7 +48,7 @@ describe("RF-TAL-16: olvidar a quien es o fue integrante, o es del equipo", () =
     const aviso = await avisoVisible(db, g, t);
     const cuenta = await personaConPerfil(db);
     await db.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, gen_random_uuid(), $2, false, 'de_baja')",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, gen_random_uuid(), $2, false, 'de_baja')",
       [g.negocio, cuenta],
     );
     const id = await enPersona(db, cuenta, () => postular(db, aviso));
@@ -60,7 +60,7 @@ describe("RF-TAL-16: olvidar a quien es o fue integrante, o es del equipo", () =
     const aviso = await avisoVisible(db, g, t);
     const cuenta = await personaConPerfil(db);
     await db.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, gen_random_uuid(), $2, false, 'de_baja')",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, gen_random_uuid(), $2, false, 'de_baja')",
       [g.negocio, cuenta],
     );
     const id = await enPersona(db, cuenta, () => postular(db, aviso));

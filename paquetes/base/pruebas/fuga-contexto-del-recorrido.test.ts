@@ -40,7 +40,7 @@ afterEach(async () => {
 async function sumar(base: PGlite, g: Negocio, cuenta: string, rol: string) {
   const m = crypto.randomUUID();
   await base.query(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
     [g.negocio, m, cuenta],
   );
   await base.query(
@@ -164,7 +164,7 @@ describe("RNF-SEG-01: recorrer los negocios de otra cuenta no deja firmar uno aj
         [c],
       );
       await db.query(
-        "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'V', $2, true)",
+        "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'V', $2, true)",
         [id, c],
       );
       await sumar(db, t, id, "vendedor");

@@ -118,10 +118,10 @@ solicitud, como hizo R9 con su solicitud 1.
 
 ## Solicitud 6: nombres, palabras, el día y el olvido (migración 5)
 
-- [x] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
+- [ ] T22 La regla BD-08 en el revisor, y BD-08 acepta `_desde` y `_hasta` en
   el instante que abre o cierra un periodo. Necesita: T19. Cumple: BD-08.
   Hecho cuando: la prueba pasa y la base lista exactamente las 32 columnas
-  (las 18 de la decisión 11 y las 14 de sus cambios del 12 y el 14-dic-2026). (hecha por FE, 2026-12-14)
+  (las 18 de la decisión 11 y las 14 de sus cambios del 12 y el 14-dic-2026).
 - [ ] T23 Los 32 nombres cambian (`-- contraer:`), y cada función que los usa
   se reemplaza en la misma migración; cambian también el código y las
   pruebas que los nombran (ordenar). Necesita: T22. Cumple: BD-08. Hecho

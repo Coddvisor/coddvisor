@@ -196,7 +196,7 @@ describe("RF-TAL-16: olvidarme", () => {
     const gastadas = async () =>
       (
         await db.query<{ n: number }>(
-          "select count(*)::int as n from control.postulacion_vista where negocio_id = $1 and usa_cupo",
+          "select count(*)::int as n from control.postulacion_vista where negocio_id = $1 and gasta_cupo",
           [g.negocio],
         )
       ).rows[0]?.n;

@@ -52,7 +52,7 @@ async function conElSistema(): Promise<Negocio> {
 async function sumar(g: Negocio, cuenta: string, rol: string): Promise<void> {
   const m = crypto.randomUUID();
   await db.query(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
     [g.negocio, m, cuenta],
   );
   await db.query(

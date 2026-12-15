@@ -45,9 +45,9 @@ create table tesoreria.medio_de_cobro (
   nombre text not null,  -- Cómo lo llama el negocio.
   orden integer not null,  -- Su lugar al cobrar: primero el menor. Uno apagado conserva el suyo.
   destino text not null,  -- Dónde cae su dinero: caja, cuenta o aplicativo. Solo lo que cae en la caja suma a su efectivo.
-  esta_siempre boolean not null default false,  -- Verdadero en el medio que no se apaga, no se elimina y cae siempre en la caja. Uno por negocio; no cambia.
-  permite_vuelto boolean not null default false,  -- Verdadero en el medio que da vuelto: solo el que siempre está.
-  requiere_numero_de_operacion boolean not null default false,  -- Si al cobrar pide el número de operación (RF-VEN-06, ola 6). Hasta entonces, no.
+  siempre_esta boolean not null default false,  -- Verdadero en el medio que no se apaga, no se elimina y cae siempre en la caja. Uno por negocio; no cambia.
+  da_vuelto boolean not null default false,  -- Verdadero en el medio que da vuelto: solo el que siempre está.
+  pide_numero_de_operacion boolean not null default false,  -- Si al cobrar pide el número de operación (RF-VEN-06, ola 6). Hasta entonces, no.
   por_confirmar_desde nucleo.importe,  -- Desde qué monto el cobro queda por confirmar (RF-VEN-06, ola 6). Vacío: nunca.
   moneda_codigo text not null,  -- La moneda de por_confirmar_desde.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda (BD-07).
@@ -67,15 +67,15 @@ create table tesoreria.medio_de_cobro (
 -- regla medio_de_cobro_orden_positivo: CHECK ((orden > 0))
 -- regla medio_de_cobro_pkey: PRIMARY KEY (tenant_id, id)
 -- regla medio_de_cobro_por_confirmar_desde_en_su_moneda: CHECK (((por_confirmar_desde)::numeric = round((por_confirmar_desde)::numeric, (moneda_decimales)::integer)))
--- regla medio_de_cobro_siempre_esta: CHECK (((permite_vuelto = esta_siempre) AND ((NOT esta_siempre) OR ((destino = 'caja'::text) AND (estado = 'activo'::text)))))
+-- regla medio_de_cobro_siempre_esta: CHECK (((da_vuelto = siempre_esta) AND ((NOT siempre_esta) OR ((destino = 'caja'::text) AND (estado = 'activo'::text)))))
 -- regla medio_de_cobro_tenant_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla medio_de_cobro_un_lugar: EXCLUDE USING btree (tenant_id WITH =, orden WITH =) WHERE ((estado <> 'eliminado'::text)) DEFERRABLE
 CREATE UNIQUE INDEX medio_de_cobro_nombre_unico ON tesoreria.medio_de_cobro USING btree (tenant_id, tesoreria.nombre_comparable(nombre)) WHERE (estado <> 'eliminado'::text);
 CREATE UNIQUE INDEX medio_de_cobro_pkey ON tesoreria.medio_de_cobro USING btree (tenant_id, id);
 CREATE INDEX medio_de_cobro_un_lugar ON tesoreria.medio_de_cobro USING btree (tenant_id, orden) WHERE (estado <> 'eliminado'::text);
-CREATE UNIQUE INDEX medio_de_cobro_uno_siempre_esta ON tesoreria.medio_de_cobro USING btree (tenant_id) WHERE esta_siempre;
+CREATE UNIQUE INDEX medio_de_cobro_uno_siempre_esta ON tesoreria.medio_de_cobro USING btree (tenant_id) WHERE siempre_esta;
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON tesoreria.medio_de_cobro FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
-CREATE TRIGGER lo_que_no_vuelve BEFORE UPDATE ON tesoreria.medio_de_cobro FOR EACH ROW WHEN (((old.esta_siempre IS DISTINCT FROM new.esta_siempre) OR ((old.estado = 'eliminado'::text) AND (new.estado <> 'eliminado'::text)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER lo_que_no_vuelve BEFORE UPDATE ON tesoreria.medio_de_cobro FOR EACH ROW WHEN (((old.siempre_esta IS DISTINCT FROM new.siempre_esta) OR ((old.estado = 'eliminado'::text) AND (new.estado <> 'eliminado'::text)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON tesoreria.medio_de_cobro FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON tesoreria.medio_de_cobro FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON tesoreria.medio_de_cobro FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -93,9 +93,9 @@ create table tesoreria.medio_de_fabrica (
   vigente_desde timestamp with time zone not null,  -- Desde cuándo rige esta fila.
   orden integer not null,  -- Su lugar al cobrar: primero el menor.
   destino text not null,  -- Dónde cae su dinero: caja, cuenta o aplicativo.
-  esta_siempre boolean not null default false,  -- Verdadero en el medio que no se apaga, no se elimina y cae siempre en la caja. Cada plan trae uno.
-  permite_vuelto boolean not null default false,  -- Verdadero en el medio que da vuelto: solo el que siempre está.
-  requiere_numero_de_operacion boolean not null default false,  -- Si al cobrar pide el número de operación (RF-VEN-06, ola 6). Hasta entonces, no.
+  siempre_esta boolean not null default false,  -- Verdadero en el medio que no se apaga, no se elimina y cae siempre en la caja. Cada plan trae uno.
+  da_vuelto boolean not null default false,  -- Verdadero en el medio que da vuelto: solo el que siempre está.
+  pide_numero_de_operacion boolean not null default false,  -- Si al cobrar pide el número de operación (RF-VEN-06, ola 6). Hasta entonces, no.
   por_confirmar_desde nucleo.importe,  -- Desde qué monto el cobro queda por confirmar (RF-VEN-06, ola 6). Vacío: nunca.
   moneda_codigo text not null,  -- La moneda de por_confirmar_desde.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda (BD-07).
@@ -110,7 +110,7 @@ create table tesoreria.medio_de_fabrica (
 -- regla medio_de_fabrica_orden_positivo: CHECK ((orden > 0))
 -- regla medio_de_fabrica_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
 -- regla medio_de_fabrica_por_confirmar_desde_en_su_moneda: CHECK (((por_confirmar_desde)::numeric = round((por_confirmar_desde)::numeric, (moneda_decimales)::integer)))
--- regla medio_de_fabrica_vuelto_de_la_caja: CHECK (((permite_vuelto = esta_siempre) AND ((NOT esta_siempre) OR (destino = 'caja'::text))))
+-- regla medio_de_fabrica_vuelto_de_la_caja: CHECK (((da_vuelto = siempre_esta) AND ((NOT siempre_esta) OR (destino = 'caja'::text))))
 CREATE UNIQUE INDEX medio_de_fabrica_unico ON tesoreria.medio_de_fabrica USING btree (pais_codigo, plan_codigo, tesoreria.nombre_comparable(nombre), vigente_desde);
 CREATE CONSTRAINT TRIGGER con_que_cobrar AFTER INSERT OR UPDATE ON tesoreria.medio_de_fabrica DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tesoreria.revisar_medios_de_fabrica();
 CREATE TRIGGER identidad BEFORE UPDATE OF pais_codigo, plan_codigo, vigente_desde ON tesoreria.medio_de_fabrica FOR EACH ROW WHEN (((old.pais_codigo IS DISTINCT FROM new.pais_codigo) OR (old.plan_codigo IS DISTINCT FROM new.plan_codigo) OR (old.vigente_desde IS DISTINCT FROM new.vigente_desde))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
@@ -235,7 +235,7 @@ begin
              where o.tenant_id = m.tenant_id and o.estado <> 'eliminado'),
            p_destino, m.moneda_codigo, m.moneda_decimales
       from tesoreria.medio_de_cobro m
-     where m.tenant_id = nucleo.tenant_actual() and m.esta_siempre;
+     where m.tenant_id = nucleo.tenant_actual() and m.siempre_esta;
   return query select v_id, tesoreria.terminar_cambio(p_op_id, 'agregar', v_pedido, array[v_id]);
 end
 $function$
@@ -279,7 +279,7 @@ begin
     return (v_hecha ->> 'version')::integer;
   end if;
   v_medio := tesoreria.trabar_medio(p_id);
-  if v_medio.esta_siempre then
+  if v_medio.siempre_esta then
     raise exception 'Este medio de cobro siempre está: no se apaga' using errcode = 'CV122';
   end if;
   if v_medio.estado = 'inactivo' then
@@ -308,7 +308,7 @@ begin
     return (v_hecha ->> 'version')::integer;
   end if;
   v_medio := tesoreria.trabar_medio(p_id);
-  if v_medio.esta_siempre then
+  if v_medio.siempre_esta then
     raise exception 'Este medio de cobro siempre está: no se elimina' using errcode = 'CV122';
   end if;
   -- Si alguien lo está estrenando, aquí se espera a que termine; y quien llegue
@@ -485,7 +485,7 @@ begin
     raise exception 'Sin una membresía vigente en el negocio' using errcode = 'CV090';
   end if;
   return query
-    select m.id, m.nombre, m.destino, m.orden, m.estado = 'activo', m.esta_siempre, m.permite_vuelto, v.version
+    select m.id, m.nombre, m.destino, m.orden, m.estado = 'activo', m.siempre_esta, m.da_vuelto, v.version
       from tesoreria.medio_de_cobro m
       join tesoreria.version_de_medios v on v.tenant_id = m.tenant_id
      where m.tenant_id = nucleo.tenant_actual() and m.estado <> 'eliminado'
@@ -532,7 +532,7 @@ begin
   if v_medio.destino = p_destino then
     return tesoreria.terminar_cambio(p_op_id, 'mover', v_pedido, '{}');
   end if;
-  if v_medio.esta_siempre then
+  if v_medio.siempre_esta then
     raise exception 'El dinero de este medio de cobro cae siempre en la caja' using errcode = 'CV122';
   end if;
   update tesoreria.medio_de_cobro m set destino = p_destino where m.tenant_id = v_medio.tenant_id and m.id = p_id;
@@ -708,7 +708,7 @@ begin
      where f.pais_codigo = new.pais_codigo and f.plan_codigo = new.plan_codigo
   loop
     if (select count(*) from tesoreria.medios_de_fabrica_de(new.pais_codigo, new.plan_codigo, v_desde) m
-         where m.esta_siempre) <> 1 then
+         where m.siempre_esta) <> 1 then
       raise exception 'Desde %, el plan % de % no trae exactamente un medio que dé vuelto y caiga en la caja',
         v_desde, new.plan_codigo, new.pais_codigo using errcode = 'CV124';
     end if;
@@ -791,10 +791,10 @@ begin
 
   with nacidos as (
     insert into tesoreria.medio_de_cobro
-      (tenant_id, id, nombre, orden, destino, esta_siempre, permite_vuelto, requiere_numero_de_operacion,
+      (tenant_id, id, nombre, orden, destino, siempre_esta, da_vuelto, pide_numero_de_operacion,
        por_confirmar_desde, moneda_codigo, moneda_decimales)
     select v_tenant, nucleo.uuid_nuevo(), f.nombre, pg_catalog.row_number() over (order by f.orden, f.nombre),
-           f.destino, f.esta_siempre, f.permite_vuelto, f.requiere_numero_de_operacion, f.por_confirmar_desde,
+           f.destino, f.siempre_esta, f.da_vuelto, f.pide_numero_de_operacion, f.por_confirmar_desde,
            f.moneda_codigo, f.moneda_decimales
       from tesoreria.medios_de_fabrica_de(v_pais, v_plan, pg_catalog.now()) f
     returning id

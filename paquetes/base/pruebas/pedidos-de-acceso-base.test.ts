@@ -23,7 +23,7 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
       const p = await pedidoDePrueba(db);
       const otro = await codigoDeError(
         db,
-        `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, vence_en)
+        `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, vence_en)
          values (gen_random_uuid(), $1, 'sistema', 'talento', $2, now() + interval '7 days')`,
         [p.cuenta, p.pidio],
       );
@@ -37,7 +37,7 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
       assert.isNull(
         await codigoDeError(
           db,
-          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, vence_en)
+          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, vence_en)
            values (gen_random_uuid(), $1, 'sistema', 'talento', $2, now() + interval '7 days')`,
           [p.cuenta, p.pidio],
         ),
@@ -50,7 +50,7 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
       const cuenta = await cuentaDePrueba(db);
       const codigo = await codigoDeError(
         db,
-        `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, vence_en)
+        `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, vence_en)
          values (gen_random_uuid(), $1, 'talento', 'talento', $1, now() + interval '7 days')`,
         [cuenta],
       );
@@ -63,7 +63,7 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
       const cuenta = await cuentaDePrueba(db);
       const codigo = await codigoDeError(
         db,
-        `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, situacion, vence_en)
+        `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, situacion, vence_en)
          values (gen_random_uuid(), $1, 'sistema', 'talento', $1, 'otra', now() + interval '7 days')`,
         [cuenta],
       );
@@ -77,7 +77,7 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
       assert.equal(
         await codigoDeError(
           db,
-          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, situacion, vence_en)
+          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, situacion, vence_en)
            values (gen_random_uuid(), $1, 'sistema', 'talento', $1, 'aceptado', now() + interval '7 days')`,
           [cuenta],
         ),
@@ -87,7 +87,7 @@ describe("RF-NEG-12: el pedido de acceso entre sistemas", () => {
       assert.equal(
         await codigoDeError(
           db,
-          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, situacion, rol_dado, vence_en)
+          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, situacion, rol_dado, vence_en)
            values (gen_random_uuid(), $1, 'sistema', 'talento', $1, 'pendiente_destino', 'revisor', now() + interval '7 days')`,
           [cuenta],
         ),
@@ -179,7 +179,7 @@ describe("RF-NEG-12: el ciclo del pedido y su vínculo con el acceso, cerrados e
       assert.equal(
         await codigoDeError(
           db,
-          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, situacion, vence_en)
+          `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, situacion, vence_en)
            values (gen_random_uuid(), $1, 'sistema', 'talento', $1, 'rechazado_persona', now() + interval '7 days')`,
           [cuenta],
         ),

@@ -516,39 +516,3 @@ describe("BD-14: el verificador revisa la puerta del negocio (R11 de Talento)", 
     });
   });
 });
-
-describe("BD-08: el verificador lee el nombre de cada columna", () => {
-  it("BD-08: un sí o no sin su prefijo, una fecha sin fecha_ y un instante que no termina en _en ni abre o cierra un periodo son faltas", async () => {
-    await enTransaccion(db, async () => {
-      await db.exec(`
-        create schema prueba;
-        create domain prueba.dia as date;
-        create table prueba.nombres (
-          id uuid primary key,
-          activo boolean, es_activo boolean, requiere_firma boolean,
-          dia date, fecha_cierre date, vigente_desde date, vigente_hasta date, otro_dia prueba.dia,
-          cerrado timestamptz, cerrado_en timestamptz, abierto_desde timestamptz, abierto_hasta timestamptz,
-          cuenta uuid, cuenta_id uuid, aprobado_por uuid,
-          lado_id text, cancelada_por text
-        );
-      `);
-      const f = (await faltas())
-        .split("\n")
-        .filter((l) => l.startsWith("prueba.nombres.") && l.endsWith("(BD-08)"));
-      assert.deepEqual(f, [
-        "prueba.nombres.activo (un sí o no empieza con es_, esta_, tiene_, permite_, requiere_, usa_ o incluye_): no dice qué guarda (BD-08)",
-        "prueba.nombres.cancelada_por (lo que termina en _id o _por es un uuid): no dice qué guarda (BD-08)",
-        "prueba.nombres.cerrado (un instante termina en _en, _desde o _hasta): no dice qué guarda (BD-08)",
-        "prueba.nombres.cuenta (un uuid es id o termina en _id o _por): no dice qué guarda (BD-08)",
-        "prueba.nombres.dia (una fecha empieza con fecha_ o termina en _desde o _hasta): no dice qué guarda (BD-08)",
-        "prueba.nombres.lado_id (lo que termina en _id o _por es un uuid): no dice qué guarda (BD-08)",
-        "prueba.nombres.otro_dia (una fecha empieza con fecha_ o termina en _desde o _hasta): no dice qué guarda (BD-08)",
-      ]);
-    });
-  });
-
-  it("BD-08: ninguna columna de la base deja de decir qué guarda", async () => {
-    const f = (await faltas()).split("\n").filter((l) => l.endsWith("(BD-08)"));
-    assert.deepEqual(f, []);
-  });
-});
