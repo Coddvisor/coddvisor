@@ -130,7 +130,7 @@ create table control.cuenta (
   id uuid not null,  -- UUIDv7 que crea el servidor.
   nombre text not null (estadísticas 0),  -- [personal] El nombre que da el proveedor.
   correo text not null (estadísticas 0),  -- [personal] El correo que da el proveedor, en minúsculas. No identifica a la persona: la identifica control.proveedor_cuenta.
-  correo_verificado boolean not null,  -- Si el proveedor dice que el correo está verificado. Sin eso no nace la cuenta: lo exige la base.
+  tiene_correo_verificado boolean not null,  -- Si el proveedor dice que el correo está verificado. Sin eso no nace la cuenta: lo exige la base.
   imagen text (estadísticas 0),  -- [personal] La dirección de la foto que da el proveedor.
   situacion text not null default 'activa'::text,  -- activa: puede entrar. suspendida: el portero no le abre nada. Su ciclo de vida, aparte de estado.
   creado_en timestamp with time zone not null default now(),  -- Cuándo nació. Lo pone la base.
@@ -142,7 +142,7 @@ create table control.cuenta (
 );
 -- regla cuenta_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla cuenta_correo_en_minusculas: CHECK ((correo = lower(correo)))
--- regla cuenta_correo_verificado: CHECK (correo_verificado)
+-- regla cuenta_correo_verificado: CHECK (tiene_correo_verificado)
 -- regla cuenta_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla cuenta_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla cuenta_pkey: PRIMARY KEY (id)
@@ -167,7 +167,7 @@ create table control.direccion_verificada (
   negocio_id uuid not null,  -- El negocio del local. No se llama tenant_id: esta tabla es del plano de control.
   establecimiento_id uuid not null,  -- El local cuya dirección se verificó o se revocó.
   huella_de_la_direccion text not null (estadísticas 0),  -- [personal] La huella de la dirección, el distrito y la división territorial del local al marcar, sin mayúsculas ni espacios de más, firmada con el secreto de la base (empleo.huella_de_la_direccion): sin el secreto, una lista de direcciones no la confirma. Sale de un dato personal (la dirección puede ser la de una casa), por eso es [personal] y sin resúmenes (BD-17). Si la dirección cambia, la huella ya no coincide y la marca deja de valer.
-  verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó.
+  esta_verificada boolean not null,  -- Verdadero si el equipo la verificó; falso si la revocó.
   fuente text not null,  -- Quién la revisó: equipo (el equipo de Coddvisor). Otra fuente llega con su lista.
   verificada_por uuid,  -- La cuenta del equipo que marcó. Vacía pasados los años de talento.anios_con_nombre_en_lo_anotado: la marca sigue, sin quién (R13, RF-TAL-25).
   verificada_en timestamp with time zone not null,  -- Cuándo se marcó (la hora del reloj): manda la más reciente.
@@ -226,7 +226,7 @@ create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
   rol_del_equipo text not null,  -- Qué hace en el equipo: un rol de control.rol_del_equipo (solo_cifras, revisor o administrador), que dice qué parte del panel ve.
-  exige_segundo_paso boolean not null default true,  -- Siempre verdadero: nadie del equipo entra sin segundo paso.
+  requiere_segundo_paso boolean not null default true,  -- Siempre verdadero: nadie del equipo entra sin segundo paso.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
@@ -238,7 +238,7 @@ create table control.equipo_coddvisor (
   origen text not null,  -- De dónde viene el acceso: piso (la fundadora y un administrador del repositorio, que solo cambian por migración) o pedido (un pedido de acceso entre sistemas aceptado por las dos partes). No cambia nunca. Sin valor por omisión: cada alta lo dice.
   pedido_id uuid  -- El pedido de acceso que dio esta fila. Vacío en el piso, y solo en el piso. Un pedido da un solo acceso.
 );
--- regla equipo_coddvisor_con_segundo_paso: CHECK (exige_segundo_paso)
+-- regla equipo_coddvisor_con_segundo_paso: CHECK (requiere_segundo_paso)
 -- regla equipo_coddvisor_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla equipo_coddvisor_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla equipo_coddvisor_horas_validas: CHECK (((horas_del_segundo_paso >= 1) AND (horas_del_segundo_paso <= 24)))
@@ -267,24 +267,24 @@ CREATE TRIGGER un_rol_vigente_del_equipo BEFORE INSERT OR UPDATE OF cuenta_id, s
 -- permisos de coddvisor_puertas_empleo sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_empleo sobre cuenta_id: SELECT
 -- permisos de coddvisor_puertas_empleo sobre estado: SELECT
--- permisos de coddvisor_puertas_empleo sobre exige_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_empleo sobre horas_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_empleo sobre id: SELECT
 -- permisos de coddvisor_puertas_empleo sobre intentos_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_empleo sobre minutos_de_bloqueo: SELECT
+-- permisos de coddvisor_puertas_empleo sobre requiere_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_empleo sobre rol_del_equipo: SELECT
 -- permisos de coddvisor_puertas_empleo sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_empleo sobre vigente_hasta: SELECT
 -- permisos de coddvisor_puertas_identidad sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
--- permisos de coddvisor_puertas_identidad sobre exige_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre horas_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre intentos_del_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre minutos_de_bloqueo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre origen: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre pedido_id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre requiere_segundo_paso: SELECT
 -- permisos de coddvisor_puertas_identidad sobre rol_del_equipo: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema: INSERT, SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: INSERT, SELECT
@@ -475,7 +475,7 @@ create table control.pedido_de_acceso (
   cuenta_id uuid not null,  -- La persona del equipo a quien se le pide el acceso.
   sistema_origen text not null,  -- El sistema desde donde se pide, que pone el servidor y nadie escribe.
   sistema_destino text not null,  -- El sistema al que se pide entrar. Distinto del origen.
-  pidio_cuenta uuid not null,  -- Quién envió el pedido.
+  pedido_por uuid not null,  -- Quién envió el pedido.
   rol_de_origen text,  -- El rol que la persona tiene hoy en el sistema de origen. Solo informa: no viaja.
   rol_dado text,  -- El rol que eligió el destino al aceptar, entre los que se ofrecen por pedido. Vacío mientras el destino no decide.
   situacion text not null default 'pendiente_destino'::text,  -- En qué va el pedido: pendiente_destino, pendiente_persona, aceptado, rechazado_destino, rechazado_persona, vencido o cerrado.
@@ -508,7 +508,7 @@ create table control.pedido_de_acceso (
 -- regla pedido_de_acceso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla pedido_de_acceso_origen_distinto: CHECK ((sistema_origen <> sistema_destino))
 -- regla pedido_de_acceso_origen_fkey: FOREIGN KEY (sistema_origen) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
--- regla pedido_de_acceso_pidio_fkey: FOREIGN KEY (pidio_cuenta) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla pedido_de_acceso_pidio_fkey: FOREIGN KEY (pedido_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla pedido_de_acceso_pkey: PRIMARY KEY (id)
 -- regla pedido_de_acceso_rol_dado_fkey: FOREIGN KEY (rol_dado) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
 -- regla pedido_de_acceso_rol_de_origen_fkey: FOREIGN KEY (rol_de_origen) REFERENCES control.rol_del_equipo(codigo) ON DELETE RESTRICT
@@ -518,7 +518,7 @@ create table control.pedido_de_acceso (
 CREATE INDEX pedido_de_acceso_decidio ON control.pedido_de_acceso USING btree (decidio_por) WHERE (decidio_por IS NOT NULL);
 CREATE INDEX pedido_de_acceso_destino ON control.pedido_de_acceso USING btree (sistema_destino);
 CREATE INDEX pedido_de_acceso_origen_creado ON control.pedido_de_acceso USING btree (sistema_origen, creado_en);
-CREATE INDEX pedido_de_acceso_pidio ON control.pedido_de_acceso USING btree (pidio_cuenta);
+CREATE INDEX pedido_de_acceso_pidio ON control.pedido_de_acceso USING btree (pedido_por);
 CREATE UNIQUE INDEX pedido_de_acceso_pkey ON control.pedido_de_acceso USING btree (id);
 CREATE INDEX pedido_de_acceso_rol_dado ON control.pedido_de_acceso USING btree (rol_dado) WHERE (rol_dado IS NOT NULL);
 CREATE INDEX pedido_de_acceso_rol_de_origen ON control.pedido_de_acceso USING btree (rol_de_origen) WHERE (rol_de_origen IS NOT NULL);
@@ -535,8 +535,8 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.pedido_de_acceso FOR EACH S
 -- permisos de coddvisor_puertas_identidad sobre decidio_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre decidio_por: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre id: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre pedido_por: INSERT
 -- permisos de coddvisor_puertas_identidad sobre persona_respondio_en: UPDATE
--- permisos de coddvisor_puertas_identidad sobre pidio_cuenta: INSERT
 -- permisos de coddvisor_puertas_identidad sobre rechazado_en: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_dado: SELECT, UPDATE
 -- permisos de coddvisor_puertas_identidad sobre rol_de_origen: INSERT
@@ -553,7 +553,7 @@ create table control.postulacion_vista (
   membresia_id uuid not null,  -- La membresía del integrante que leyó (identidad.membresia, del mismo negocio). Sin clave foránea: identidad es otro módulo (05, regla 2); la toma la puerta de la membresía activa de quien lee.
   leido_en timestamp with time zone not null,  -- Cuándo leyó.
   fecha_local date not null,  -- El día de la lectura en el huso horario del local del aviso: el de las lecturas del día.
-  gasta_cupo boolean not null,  -- Si gastó una lectura del día. Releer la misma postulación el mismo día no gasta otra.
+  usa_cupo boolean not null,  -- Si gastó una lectura del día. Releer la misma postulación el mismo día no gasta otra.
   puerta text not null,  -- Por qué puerta leyó: leer_postulaciones (la copia), contacto (el celular, con la entrevista aceptada) o conversacion (los mensajes). Solo leer_postulaciones gasta lecturas.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Quién la anotó: la cuenta abierta por el portero. Lo pone la base.
@@ -569,15 +569,15 @@ create table control.postulacion_vista (
 -- regla postulacion_vista_pkey: PRIMARY KEY (id)
 -- regla postulacion_vista_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
 -- regla postulacion_vista_puerta_valida: CHECK ((puerta = ANY (ARRAY['leer_postulaciones'::text, 'contacto'::text, 'conversacion'::text])))
--- regla postulacion_vista_sin_cupo_fuera_de_leer: CHECK (((puerta = 'leer_postulaciones'::text) OR (NOT gasta_cupo)))
-CREATE INDEX postulacion_vista_del_dia ON control.postulacion_vista USING btree (negocio_id, fecha_local) WHERE gasta_cupo;
+-- regla postulacion_vista_sin_cupo_fuera_de_leer: CHECK (((puerta = 'leer_postulaciones'::text) OR (NOT usa_cupo)))
+CREATE INDEX postulacion_vista_del_dia ON control.postulacion_vista USING btree (negocio_id, fecha_local) WHERE usa_cupo;
 CREATE INDEX postulacion_vista_leida ON control.postulacion_vista USING btree (leido_en) WHERE (postulacion_id IS NOT NULL);
 CREATE INDEX postulacion_vista_membresia ON control.postulacion_vista USING btree (negocio_id, membresia_id);
 CREATE UNIQUE INDEX postulacion_vista_pkey ON control.postulacion_vista USING btree (id);
 CREATE INDEX postulacion_vista_postulacion ON control.postulacion_vista USING btree (postulacion_id);
 CREATE UNIQUE INDEX postulacion_vista_una_por_dia ON control.postulacion_vista USING btree (negocio_id, postulacion_id, fecha_local, puerta) WHERE (puerta = ANY (ARRAY['contacto'::text, 'conversacion'::text]));
-CREATE UNIQUE INDEX postulacion_vista_una_que_gasta ON control.postulacion_vista USING btree (negocio_id, postulacion_id, fecha_local) WHERE gasta_cupo;
-CREATE TRIGGER inmutable BEFORE UPDATE ON control.postulacion_vista FOR EACH ROW WHEN (((new.postulacion_id IS NOT NULL) OR (((((((((new.id IS DISTINCT FROM old.id) OR (new.negocio_id IS DISTINCT FROM old.negocio_id)) OR (new.membresia_id IS DISTINCT FROM old.membresia_id)) OR (new.leido_en IS DISTINCT FROM old.leido_en)) OR (new.fecha_local IS DISTINCT FROM old.fecha_local)) OR (new.gasta_cupo IS DISTINCT FROM old.gasta_cupo)) OR (new.puerta IS DISTINCT FROM old.puerta)) OR (new.estado IS DISTINCT FROM old.estado)) OR (new.creado_en IS DISTINCT FROM old.creado_en)))) EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE UNIQUE INDEX postulacion_vista_una_que_gasta ON control.postulacion_vista USING btree (negocio_id, postulacion_id, fecha_local) WHERE usa_cupo;
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.postulacion_vista FOR EACH ROW WHEN (((new.postulacion_id IS NOT NULL) OR (((((((((new.id IS DISTINCT FROM old.id) OR (new.negocio_id IS DISTINCT FROM old.negocio_id)) OR (new.membresia_id IS DISTINCT FROM old.membresia_id)) OR (new.leido_en IS DISTINCT FROM old.leido_en)) OR (new.fecha_local IS DISTINCT FROM old.fecha_local)) OR (new.usa_cupo IS DISTINCT FROM old.usa_cupo)) OR (new.puerta IS DISTINCT FROM old.puerta)) OR (new.estado IS DISTINCT FROM old.estado)) OR (new.creado_en IS DISTINCT FROM old.creado_en)))) EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.postulacion_vista FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.postulacion_vista FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.postulacion_vista FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -677,7 +677,7 @@ CREATE TRIGGER solo_vacia_la_cuenta BEFORE UPDATE ON control.reporte_de_aviso FO
 -- tabla control.reportes_del_dia (clase control; seguridad por fila: no): Los reportes de un aviso que llegaron pasado el tope del día (talento.reportes_por_aviso_al_dia, decisión D3): solo se cuentan por motivo, sin cuenta y sin fila propia, para que una avalancha no llene la base. Su motivo sigue subiendo la gravedad del caso. El equipo ve cuántos fueron. El op_id de lo que solo se cuenta no se guarda: repetirlo suma otra vez (desvío anotado en RF-TAL-17).
 create table control.reportes_del_dia (
   revision_id uuid not null,  -- El caso al que se sumaron.
-  dia date not null,  -- El día (UTC) en que llegaron.
+  fecha_local date not null,  -- El día (UTC) en que llegaron.
   aviso_publicado_id uuid not null,  -- El aviso reportado.
   motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
   de_mas integer not null,  -- Cuántos llegaron pasado el tope ese día.
@@ -690,10 +690,10 @@ create table control.reportes_del_dia (
 );
 -- regla reportes_del_dia_de_mas_valido: CHECK ((de_mas >= 1))
 -- regla reportes_del_dia_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla reportes_del_dia_pkey: PRIMARY KEY (revision_id, dia, motivo_codigo)
+-- regla reportes_del_dia_pkey: PRIMARY KEY (revision_id, fecha_local, motivo_codigo)
 -- regla reportes_del_dia_revision_fkey: FOREIGN KEY (revision_id) REFERENCES control.revision_del_equipo(id) ON DELETE RESTRICT
-CREATE INDEX reportes_del_dia_aviso ON control.reportes_del_dia USING btree (aviso_publicado_id, dia);
-CREATE UNIQUE INDEX reportes_del_dia_pkey ON control.reportes_del_dia USING btree (revision_id, dia, motivo_codigo);
+CREATE INDEX reportes_del_dia_aviso ON control.reportes_del_dia USING btree (aviso_publicado_id, fecha_local);
+CREATE UNIQUE INDEX reportes_del_dia_pkey ON control.reportes_del_dia USING btree (revision_id, fecha_local, motivo_codigo);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.reportes_del_dia FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.reportes_del_dia FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.reportes_del_dia FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -749,7 +749,7 @@ create table control.rol_del_equipo (
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   sistema text not null,  -- El sistema donde rige el rol. Los tres de hoy son de Talento.
-  ofrecible_por_pedido boolean not null default false  -- Si un pedido de acceso entre sistemas puede dar este rol. Administrador no: solo lo da el flujo revisado de un administrador del repositorio (sin cadenas).
+  es_ofrecible_por_pedido boolean not null default false  -- Si un pedido de acceso entre sistemas puede dar este rol. Administrador no: solo lo da el flujo revisado de un administrador del repositorio (sin cadenas).
 );
 -- regla rol_con_partes: TRIGGER DEFERRABLE INITIALLY DEFERRED
 -- regla rol_del_equipo_codigo_valido: CHECK ((codigo ~ '^[a-z][a-z_]*$'::text))
@@ -759,15 +759,15 @@ create table control.rol_del_equipo (
 -- regla rol_del_equipo_vigencia: CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde)))
 CREATE UNIQUE INDEX rol_del_equipo_pkey ON control.rol_del_equipo USING btree (codigo);
 CREATE INDEX rol_del_equipo_sistema ON control.rol_del_equipo USING btree (sistema);
-CREATE TRIGGER espera_decisiones BEFORE UPDATE OF ofrecible_por_pedido, estado, sistema, vigente_desde, vigente_hasta ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_espera_decisiones();
+CREATE TRIGGER espera_decisiones BEFORE UPDATE OF es_ofrecible_por_pedido, estado, sistema, vigente_desde, vigente_hasta ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_espera_decisiones();
 CREATE CONSTRAINT TRIGGER rol_con_partes AFTER INSERT ON control.rol_del_equipo DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION control.rol_con_partes();
-CREATE TRIGGER rol_del_equipo_sin_cadenas BEFORE INSERT OR UPDATE OF ofrecible_por_pedido, sistema ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_sin_cadenas();
+CREATE TRIGGER rol_del_equipo_sin_cadenas BEFORE INSERT OR UPDATE OF es_ofrecible_por_pedido, sistema ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION control.rol_del_equipo_sin_cadenas();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.rol_del_equipo FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.rol_del_equipo FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos: solo su dueño
 -- permisos de coddvisor_puertas_identidad sobre codigo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre es_ofrecible_por_pedido: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
--- permisos de coddvisor_puertas_identidad sobre ofrecible_por_pedido: SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_desde: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vigente_hasta: SELECT
@@ -848,7 +848,7 @@ create table control.sesion (
   cuenta_id uuid not null,  -- La cuenta de la sesión.
   token_resumido text not null,  -- SHA-256 en hexadecimal del token de la cookie. Nunca el token en claro.
   vence_en timestamp with time zone not null,  -- Cuándo vence.
-  negocio_activo uuid,  -- El negocio que la persona eligió. El portero revisa en cada pedido que su membresía siga vigente; esto solo dice cuál pidió.
+  negocio_activo_id uuid,  -- El negocio que la persona eligió. El portero revisa en cada pedido que su membresía siga vigente; esto solo dice cuál pidió.
   direccion_ip text,  -- Siempre vacía: la IP va en identidad.entrada_red, con plazo y fuera de esta tabla.
   agente text (estadísticas 0),  -- [personal] El navegador que abrió la sesión: liga un equipo a una persona.
   creado_en timestamp with time zone not null default now(),  -- Cuándo nació. Lo pone la base.
@@ -864,7 +864,7 @@ create table control.sesion (
 -- regla sesion_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla sesion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla sesion_negocio_activo_fkey: FOREIGN KEY (negocio_activo) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla sesion_negocio_activo_fkey: FOREIGN KEY (negocio_activo_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
 -- regla sesion_pkey: PRIMARY KEY (id)
 -- regla sesion_sin_ip: CHECK ((direccion_ip IS NULL))
 -- regla sesion_sistema_fkey: FOREIGN KEY (sistema_codigo) REFERENCES control.sistema_del_equipo(codigo) ON DELETE RESTRICT
@@ -884,7 +884,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT E
 -- permisos de coddvisor_autenticacion sobre agente: UPDATE
 -- permisos de coddvisor_autenticacion sobre direccion_ip: UPDATE
 -- permisos de coddvisor_autenticacion sobre estado: UPDATE
--- permisos de coddvisor_autenticacion sobre negocio_activo: UPDATE
+-- permisos de coddvisor_autenticacion sobre negocio_activo_id: UPDATE
 -- permisos de coddvisor_autenticacion sobre vence_en: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre actualizado_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre agente: SELECT
@@ -892,7 +892,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.sesion FOR EACH STATEMENT E
 -- permisos de coddvisor_puertas_identidad sobre cuenta_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre estado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre id: SELECT
--- permisos de coddvisor_puertas_identidad sobre negocio_activo: SELECT
+-- permisos de coddvisor_puertas_identidad sobre negocio_activo_id: SELECT
 -- permisos de coddvisor_puertas_identidad sobre sistema_codigo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre ultimo_uso_en: SELECT
 -- permisos de coddvisor_puertas_identidad sobre vence_en: SELECT
@@ -995,7 +995,7 @@ create table control.verificacion_negocio (
   id uuid not null,  -- UUIDv7.
   negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
   situacion text not null,  -- activo_y_habido, no_habido, de_baja o no_existe, según la consulta del paquete del país.
-  persona_natural boolean not null,  -- Si el RUC es de una persona natural (RUC 10): lo público no muestra su nombre.
+  es_persona_natural boolean not null,  -- Si el RUC es de una persona natural (RUC 10): lo público no muestra su nombre.
   fuente text not null,  -- De dónde salió la respuesta (la consulta del padrón, o la de prueba).
   consultado_en timestamp with time zone not null default now(),  -- Cuándo se hizo la consulta (lo dice el servidor, nunca en el futuro). Manda la más reciente, no la que llegó última.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -1018,7 +1018,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.verificacion_negocio FOR EA
 -- tabla control.visita_por_hora (clase control; seguridad por fila: no): Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (RF-TAL-24, R13). Solo suma: no guarda a quién, ni qué aviso, ni la hora exacta de una visita. La escribe empleo.anotar_visita y la lee empleo.cifras_de_talento.
 create table control.visita_por_hora (
   pais_codigo text not null,  -- El país donde opera Talento, en ISO 3166-1 de dos letras. Su zona (pais.zona_horaria) dice el día y la hora.
-  dia date not null,  -- El día, en la zona del país.
+  fecha_local date not null,  -- El día, en la zona del país.
   hora smallint not null,  -- La hora del día, de 0 a 23, en la zona del país.
   tipo_de_pagina_codigo text not null,  -- El tipo de página, de empleo.tipo_de_pagina. Nunca qué aviso.
   origen_codigo text not null,  -- De dónde llegó, de empleo.origen_de_visita.
@@ -1037,17 +1037,17 @@ create table control.visita_por_hora (
 -- regla visita_por_hora_hora_valida: CHECK (((hora >= 0) AND (hora <= 23)))
 -- regla visita_por_hora_origen_valido: CHECK ((origen_codigo ~ '^[a-z][a-z_]*$'::text))
 -- regla visita_por_hora_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
--- regla visita_por_hora_pkey: PRIMARY KEY (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
+-- regla visita_por_hora_pkey: PRIMARY KEY (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo)
 -- regla visita_por_hora_tipo_valido: CHECK ((tipo_de_pagina_codigo ~ '^[a-z][a-z_]*$'::text))
-CREATE UNIQUE INDEX visita_por_hora_pkey ON control.visita_por_hora USING btree (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo);
+CREATE UNIQUE INDEX visita_por_hora_pkey ON control.visita_por_hora USING btree (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.visita_por_hora FOR EACH ROW EXECUTE FUNCTION empleo.sellar_visita();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.visita_por_hora FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.visita_por_hora FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos: solo su dueño
--- permisos de coddvisor_puertas_empleo sobre dia: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre entradas: INSERT, SELECT, UPDATE
 -- permisos de coddvisor_puertas_empleo sobre equipo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_empleo sobre fecha_local: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre hora: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre origen_codigo: INSERT, SELECT
 -- permisos de coddvisor_puertas_empleo sobre pais_codigo: INSERT, SELECT
@@ -1072,10 +1072,10 @@ begin
     -- El acceso por pedido lo escribe una puerta sin permiso de bloqueo sobre el catálogo: lee el rol sin
     -- candado de fila, y el candado de aviso por rol (compartido en la puerta, exclusivo en el catálogo)
     -- hace que el catálogo espere a esta transacción.
-    select r.estado, r.sistema, r.ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
+    select r.estado, r.sistema, r.es_ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
       from control.rol_del_equipo r where r.codigo = new.rol_del_equipo;
   else
-    select r.estado, r.sistema, r.ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
+    select r.estado, r.sistema, r.es_ofrecible_por_pedido into v_estado, v_sistema, v_ofrecible
       from control.rol_del_equipo r where r.codigo = new.rol_del_equipo for share;
   end if;
   if not found or v_estado <> 'activo' or v_sistema <> new.sistema then
@@ -1128,7 +1128,7 @@ CREATE OR REPLACE FUNCTION control.parte_accesos_sin_cadenas()
 AS $function$
 begin
   if new.parte = 'accesos' and new.estado = 'activo' and exists (
-       select 1 from control.rol_del_equipo r where r.codigo = new.rol_codigo and r.ofrecible_por_pedido for share) then
+       select 1 from control.rol_del_equipo r where r.codigo = new.rol_codigo and r.es_ofrecible_por_pedido for share) then
     raise exception 'El rol % se ofrece por pedido: no puede llevar la parte accesos', new.rol_codigo using errcode = '23514';
   end if;
   return new;
@@ -1197,8 +1197,8 @@ begin
       raise exception 'Un pedido de acceso nace pendiente del destino' using errcode = '23514';
     end if;
   else
-    if (new.cuenta_id, new.sistema_origen, new.sistema_destino, new.pidio_cuenta, new.vence_en)
-       is distinct from (old.cuenta_id, old.sistema_origen, old.sistema_destino, old.pidio_cuenta, old.vence_en) then
+    if (new.cuenta_id, new.sistema_origen, new.sistema_destino, new.pedido_por, new.vence_en)
+       is distinct from (old.cuenta_id, old.sistema_origen, old.sistema_destino, old.pedido_por, old.vence_en) then
       raise exception 'De un pedido de acceso no cambian quién, dónde ni cuándo vence' using errcode = '23514';
     end if;
     if (old.rol_dado is not null and new.rol_dado is distinct from old.rol_dado)
@@ -1219,9 +1219,9 @@ begin
 
   -- El rol que da el destino: de su sistema, activo y de los que se ofrecen por pedido.
   if new.rol_dado is not null and (tg_op = 'INSERT' or new.rol_dado is distinct from old.rol_dado) then
-    select r.estado, r.sistema, r.ofrecible_por_pedido into v_rol
+    select r.estado, r.sistema, r.es_ofrecible_por_pedido into v_rol
       from control.rol_del_equipo r where r.codigo = new.rol_dado;
-    if not found or v_rol.estado <> 'activo' or v_rol.sistema <> new.sistema_destino or not v_rol.ofrecible_por_pedido then
+    if not found or v_rol.estado <> 'activo' or v_rol.sistema <> new.sistema_destino or not v_rol.es_ofrecible_por_pedido then
       raise exception 'El rol % no se da por pedido en el sistema %', new.rol_dado, new.sistema_destino using errcode = '23514';
     end if;
   end if;
@@ -1299,7 +1299,7 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.equipo.rol|' || old.codigo, 0));
   -- Si el rol deja de regir, los pedidos que esperaban a la persona con ese rol se cierran: ya no se
   -- podrían cumplir, y quedarían sin salida hasta vencer (la persona aún puede rechazarlos).
-  if not (new.ofrecible_por_pedido and new.estado = 'activo' and new.sistema = old.sistema
+  if not (new.es_ofrecible_por_pedido and new.estado = 'activo' and new.sistema = old.sistema
           and new.vigente_desde <= pg_catalog.now()
           and (new.vigente_hasta is null or pg_catalog.now() < new.vigente_hasta)) then
     update control.pedido_de_acceso set situacion = 'cerrado'
@@ -1318,7 +1318,7 @@ CREATE OR REPLACE FUNCTION control.rol_del_equipo_sin_cadenas()
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 begin
-  if new.ofrecible_por_pedido and exists (
+  if new.es_ofrecible_por_pedido and exists (
        select 1 from control.parte_del_rol_del_equipo p
        where p.rol_codigo = new.codigo and p.parte = 'accesos' and p.estado = 'activo') then
     raise exception 'El rol % lleva la parte accesos: no se puede ofrecer por pedido', new.codigo using errcode = '23514';

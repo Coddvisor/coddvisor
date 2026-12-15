@@ -36,7 +36,7 @@ export async function pedidoDePrueba(
   const id = (await db.query<{ id: string }>("select gen_random_uuid() as id")).rows[0]
     ?.id as string;
   await db.query(
-    `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pidio_cuenta, vence_en)
+    `insert into control.pedido_de_acceso (id, cuenta_id, sistema_origen, sistema_destino, pedido_por, vence_en)
      values ($1, $2, $3, $4, $5, now() + interval '7 days')`,
     [id, cuenta, opciones.origen ?? "sistema", destino, pidio],
   );

@@ -55,7 +55,7 @@ describe("RF-TAL-24: el catálogo de orígenes", () => {
       );
       const quedan = await db.query<{ n: number }>(
         `select count(*)::int as n from empleo.origen_de_visita
-          where se_reconoce_por = 'sin_enlace' and estado = 'activo'
+          where forma_de_reconocer = 'sin_enlace' and estado = 'activo'
             and vigente_desde <= now() and (vigente_hasta is null or now() < vigente_hasta)`,
       );
       return { error, quedan: quedan.rows[0]?.n };
@@ -101,7 +101,7 @@ describe("RF-TAL-24: la zona del país se consulta con la fecha del país", () =
       await comoSuperusuario(db);
       const fila = (
         await db.query<{ dia: string; hora: number; dia_e: string; hora_e: number }>(
-          `select v.dia::text as dia, v.hora::int as hora,
+          `select v.fecha_local::text as dia, v.hora::int as hora,
                   (now() at time zone $1)::date::text as dia_e,
                   extract(hour from now() at time zone $1)::int as hora_e
              from control.visita_por_hora v where v.pais_codigo = 'XB'`,
@@ -140,7 +140,7 @@ describe("RF-TAL-24: la zona del país se consulta con la fecha del país", () =
     );
     // La visita del mismo instante, como la anotó la puerta con la zona de entonces.
     await db.query(
-      `insert into control.visita_por_hora (pais_codigo, dia, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
+      `insert into control.visita_por_hora (pais_codigo, fecha_local, hora, tipo_de_pagina_codigo, origen_codigo, equipo, entradas)
          values ('XA', $1::date, 22, 'avisos', 'directo', 'celular', 1)`,
       [d],
     );

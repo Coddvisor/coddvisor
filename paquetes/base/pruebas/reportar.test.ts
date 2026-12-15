@@ -306,7 +306,7 @@ describe("RF-TAL-17: reportar un aviso", () => {
     });
     const x = await entrevista(db, e);
     assert.strictEqual(x.situacion, "cancelada");
-    assert.strictEqual(x.cancelada_por, "coddvisor");
+    assert.strictEqual(x.lado_que_cancelo, "coddvisor");
     const ev = await db.query<{ quien: string }>(
       "select quien from empleo.postulacion_evento where entrevista_id = $1 and hacia = 'entrevista_cancelada'",
       [e],
