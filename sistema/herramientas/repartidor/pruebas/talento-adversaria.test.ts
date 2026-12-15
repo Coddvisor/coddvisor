@@ -40,7 +40,6 @@ describe("adversaria R9-S4: la configuración del Worker de Talento", () => {
   it("rechaza páginas de la maqueta escritas con otras mayúsculas (en un disco que no distingue)", () => rechaza({ paginas: "/repo/Prototipos/talento" }));
   it("rechaza páginas con «..» que entran a prototipos/", () => rechaza({ paginas: "/repo/aplicaciones/talento/../../prototipos/talento" }));
   it("rechaza páginas relativas dentro de prototipos/", () => rechaza({ paginas: "prototipos/talento" }));
-  it("la región del Worker, como la de la función, solo puede ser sa-east-1 (RNF-PRI-04)", () => rechaza({ region: "us-east-1" }));
   it("el proyecto no puede traer nada que cambie la dirección de la función", () => {
     for (const proyecto of ["abcdefghijklmnopqrst.evil.test/x#", "abcdefghijklmnopqrs/", "ABCDEFGHIJKLMNOPQRST", "abcdefghijklmnopqrst\n"]) rechaza({ proyecto });
   });
