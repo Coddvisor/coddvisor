@@ -23,15 +23,22 @@ const FONDOS = { ...p.fondo, oscuro: [marca('hielo', oscuro), marca('superficie'
 export const CABEZA = 'M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
 // El papel sigue bajo el borde, para que ningún recorte muestre dónde termina.
 const PAPEL = 'M55 150V65.500Q55 64.500 56 63.800L60.200 60.700Q61 60.100 61.800 60.700L66.200 64Q67 64.600 67.800 64L72.200 60.700Q73 60.100 73.800 60.700L78.200 64Q79 64.600 79.800 64L84.200 60.700Q85 60.100 85.800 60.700L90 63.800Q91 64.500 91 65.500V150Z';
+// La caja del dibujo de la cabeza (de oreja a mentón), en su propio lienzo: de ahí salen los puntos de su luz.
+export const CABEZA_CAJA = [15, 19.9, 85, 84.5];
 export const EN_CABEZA = 'translate(43.5 45.5) scale(.98) translate(-50 -51.5)';
 const EN_PAPEL = 'rotate(7 73 84)';
 export const OJOS = [36.2, 63.8];
+// Cada ojo, en el lienzo de la cabeza: su altura, su radio y el punto de luz (corrido arriba a la derecha).
+export const OJO = { y: 54, r: 9, luz: { dx: 2.88, dy: -3.06, r: 2.3 } };
+// Hacia dónde va la luz de los degradados, en fracciones de la caja de cada pieza: de arriba a la izquierda hacia abajo.
+export const LUZ = { x1: 0.15, y1: 0, x2: 0.8, y2: 1 };
 const RENGLONES = [[71.5, 23], [82, 15], [92.5, 23]];
 
-export const luz = (id, tonos) => `<linearGradient id="${id}" x1=".15" y1="0" x2=".8" y2="1">${tonos.map((c, i) => `<stop offset="${i / (tonos.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const fraccion = (n) => String(n).replace(/^0\./, '.');
+export const luz = (id, tonos) => `<linearGradient id="${id}" x1="${fraccion(LUZ.x1)}" y1="${LUZ.y1}" x2="${fraccion(LUZ.x2)}" y2="${LUZ.y2}">${tonos.map((c, i) => `<stop offset="${i / (tonos.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 export const circulo = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 // Los dos ojos, en el lienzo de la cabeza. Con «luz», llevan su punto de luz; sin ella, son solo el círculo (las máscaras).
-export const ojos = (color, luz) => OJOS.map((x) => circulo(x, 54, 9, color) + (luz ? circulo(x + 2.88, 50.94, 2.3, luz) : '')).join('');
+export const ojos = (color, luz) => OJOS.map((x) => circulo(x, OJO.y, OJO.r, color) + (luz ? circulo(x + OJO.luz.dx, OJO.y + OJO.luz.dy, OJO.luz.r, luz) : '')).join('');
 const renglon = ([y, ancho], c) => `<rect x="61.5" y="${y}" width="${ancho}" height="6" rx="3" fill="${c}"/>`;
 
 const MODOS = {

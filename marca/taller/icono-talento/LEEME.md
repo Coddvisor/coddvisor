@@ -51,14 +51,11 @@ porque el gato ámbar se pierde sobre el ámbar.
 Los mismos tamaños y recortes que `../icono-app/`, con los nombres de la
 configuración de Expo (`../RELEVO.md`, «Cómo entra el ícono a la app»).
 
-**Ojo con la herramienta.** La propuesta de Talento decidió el 30-nov-2026
-hacer su app con Capacitor, las mismas páginas web dentro de una app
-(`arquitectura/talento/propuestas/talento.md`, «Cómo se construye»), y la app
-del negocio va con Expo. Los archivos sirven para las dos, porque son las
-mismas seis imágenes que piden iPhone y Android. Lo que cambia es dónde se
-ponen: con Expo, en las claves de la tabla; con Capacitor, en el catálogo de
-íconos de Xcode (claro, oscuro y teñido) y en el ícono adaptable de Android
-(delante, fondo y un color). Lo decide el plan de la app de Talento.
+**La herramienta.** La app de Talento se construye sobre los mismos cimientos
+que la app del negocio, «La app arranca», con Expo: lo dice la ronda «Entrar
+en la app» (`arquitectura/talento/rondas/r16-entrar-en-la-app/`, 15-dic-2026).
+La propuesta de Talento decía Capacitor (30-nov-2026); con R16, las claves de
+la tabla son las que valen.
 
 | Archivo | Clave de Expo | Cómo es |
 |---|---|---|
