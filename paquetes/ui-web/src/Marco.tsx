@@ -12,6 +12,7 @@
 import { boton, marco } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";
 import { Iniciales } from "./Iniciales.tsx";
+import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
 import { type ElementoDelMenu, Menu } from "./Menu.tsx";
 import { EnlaceDeLaPagina, NavegacionDelCatalogo, type Navegar } from "./navegacion.tsx";
 
@@ -103,116 +104,118 @@ export function Marco({
   const ultimaMarcada = marcada === -1;
   return (
     <NavegacionDelCatalogo.Provider value={alNavegar}>
-      <div className={s.raiz()}>
-        <a href="#contenido" className={s.saltar()}>
-          {textoSaltar}
-        </a>
-        <header data-tema="oscuro" className={s.cabecera()}>
-          <div className={s.privada()}>
-            <p className={s.lineaPrivada()}>{lineaPrivada}</p>
-          </div>
-          <div className={s.cabeceraDentro()}>
-            <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
-              {conLogotipo ? <img src={logotipo} alt="" className={s.logotipo()} /> : null}
-              {logo ? <img src={logo} alt="" className={s.isotipo()} /> : null}
-              {conLogotipo ? <span aria-hidden="true" className={s.divisor()} /> : null}
-              <span className={s.nombre()}>{nombre}</span>
-              {conLogotipo ? <span className={s.producto()}>{producto}</span> : null}
-            </EnlaceDeLaPagina>
-            {pestanas.length > 0 ? (
-              <nav aria-label={nombreDelMenu} className={s.menu()}>
-                {pestanas.map((p, i) => (
-                  <EnlaceDeLaPagina
-                    key={p.href}
-                    href={p.href}
-                    aria-current={i === marcada ? "page" : undefined}
-                    className={s.enlaceDelMenu()}
-                  >
-                    {p.texto}
-                  </EnlaceDeLaPagina>
-                ))}
-              </nav>
-            ) : null}
-            {accion || cuenta ? (
-              <div className={s.fin()}>
-                {accion ? (
-                  <EnlaceDeLaPagina
-                    href={accion.href}
-                    className={`${boton({ intent: "secundario" })} ${s.accion()}`}
-                  >
-                    {accion.icono}
-                    <span className={s.textoDeLaAccion()}>{accion.texto}</span>
-                  </EnlaceDeLaPagina>
-                ) : null}
-                {cuenta ? (
-                  <Menu
-                    etiqueta={cuenta.etiqueta}
-                    titulo={cuenta.nombre}
-                    boton={<Iniciales nombre={cuenta.nombre} />}
-                    grupos={cuenta.grupos}
-                  />
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-          <div aria-hidden="true" className={s.franja()}>
-            {papeles.map((papel) => (
-              <span key={papel()} className={papel()} />
-            ))}
-          </div>
-        </header>
-        <main id="contenido" tabIndex={-1} className={s.contenido()}>
-          {children}
-        </main>
-        <footer data-tema="oscuro" className={s.pie()}>
-          <div className={s.pieDentro()}>
-            {enlacesDelPie.map((e) => (
-              <a key={e.href} href={e.href} className={s.enlacePie()}>
-                {e.icono}
-                {e.texto}
-              </a>
-            ))}
-          </div>
-        </footer>
-        {conBarra ? (
-          <nav aria-label={nombreDelMenu} data-barra-de-abajo="" className={s.barra()}>
-            {pestanas.map((p, i) => (
-              <EnlaceDeLaPagina
-                key={p.href}
-                href={p.href}
-                aria-current={i === marcada ? "page" : undefined}
-                className={s.pestana()}
-              >
-                {p.icono}
-                <span>{p.texto}</span>
+      <ProveedorDeMensajes>
+        <div className={s.raiz()}>
+          <a href="#contenido" className={s.saltar()}>
+            {textoSaltar}
+          </a>
+          <header data-tema="oscuro" className={s.cabecera()}>
+            <div className={s.privada()}>
+              <p className={s.lineaPrivada()}>{lineaPrivada}</p>
+            </div>
+            <div className={s.cabeceraDentro()}>
+              <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
+                {conLogotipo ? <img src={logotipo} alt="" className={s.logotipo()} /> : null}
+                {logo ? <img src={logo} alt="" className={s.isotipo()} /> : null}
+                {conLogotipo ? <span aria-hidden="true" className={s.divisor()} /> : null}
+                <span className={s.nombre()}>{nombre}</span>
+                {conLogotipo ? <span className={s.producto()}>{producto}</span> : null}
               </EnlaceDeLaPagina>
-            ))}
-            {cuenta ? (
-              <Menu
-                forma="pestana"
-                marcado={ultimaMarcada}
-                titulo={cuenta.nombre}
-                boton={
-                  <>
-                    {cuenta.icono}
-                    <span>{cuenta.pestana}</span>
-                  </>
-                }
-                grupos={cuenta.grupos}
-              />
-            ) : accion ? (
-              <EnlaceDeLaPagina
-                href={accion.href}
-                aria-current={ultimaMarcada ? "page" : undefined}
-                className={s.pestana()}
-              >
-                {accion.icono}
-                <span>{accion.texto}</span>
-              </EnlaceDeLaPagina>
-            ) : null}
-          </nav>
-        ) : null}
-      </div>
+              {pestanas.length > 0 ? (
+                <nav aria-label={nombreDelMenu} className={s.menu()}>
+                  {pestanas.map((p, i) => (
+                    <EnlaceDeLaPagina
+                      key={p.href}
+                      href={p.href}
+                      aria-current={i === marcada ? "page" : undefined}
+                      className={s.enlaceDelMenu()}
+                    >
+                      {p.texto}
+                    </EnlaceDeLaPagina>
+                  ))}
+                </nav>
+              ) : null}
+              {accion || cuenta ? (
+                <div className={s.fin()}>
+                  {accion ? (
+                    <EnlaceDeLaPagina
+                      href={accion.href}
+                      className={`${boton({ intent: "secundario" })} ${s.accion()}`}
+                    >
+                      {accion.icono}
+                      <span className={s.textoDeLaAccion()}>{accion.texto}</span>
+                    </EnlaceDeLaPagina>
+                  ) : null}
+                  {cuenta ? (
+                    <Menu
+                      etiqueta={cuenta.etiqueta}
+                      titulo={cuenta.nombre}
+                      boton={<Iniciales nombre={cuenta.nombre} />}
+                      grupos={cuenta.grupos}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+            <div aria-hidden="true" className={s.franja()}>
+              {papeles.map((papel) => (
+                <span key={papel()} className={papel()} />
+              ))}
+            </div>
+          </header>
+          <main id="contenido" tabIndex={-1} className={s.contenido()}>
+            {children}
+          </main>
+          <footer data-tema="oscuro" className={s.pie()}>
+            <div className={s.pieDentro()}>
+              {enlacesDelPie.map((e) => (
+                <a key={e.href} href={e.href} className={s.enlacePie()}>
+                  {e.icono}
+                  {e.texto}
+                </a>
+              ))}
+            </div>
+          </footer>
+          {conBarra ? (
+            <nav aria-label={nombreDelMenu} data-barra-de-abajo="" className={s.barra()}>
+              {pestanas.map((p, i) => (
+                <EnlaceDeLaPagina
+                  key={p.href}
+                  href={p.href}
+                  aria-current={i === marcada ? "page" : undefined}
+                  className={s.pestana()}
+                >
+                  {p.icono}
+                  <span>{p.texto}</span>
+                </EnlaceDeLaPagina>
+              ))}
+              {cuenta ? (
+                <Menu
+                  forma="pestana"
+                  marcado={ultimaMarcada}
+                  titulo={cuenta.nombre}
+                  boton={
+                    <>
+                      {cuenta.icono}
+                      <span>{cuenta.pestana}</span>
+                    </>
+                  }
+                  grupos={cuenta.grupos}
+                />
+              ) : accion ? (
+                <EnlaceDeLaPagina
+                  href={accion.href}
+                  aria-current={ultimaMarcada ? "page" : undefined}
+                  className={s.pestana()}
+                >
+                  {accion.icono}
+                  <span>{accion.texto}</span>
+                </EnlaceDeLaPagina>
+              ) : null}
+            </nav>
+          ) : null}
+        </div>
+      </ProveedorDeMensajes>
     </NavegacionDelCatalogo.Provider>
   );
 }

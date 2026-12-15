@@ -21,6 +21,7 @@ export {
   listaParaElegir,
   marco,
   marcoDeEntrada,
+  mensajePasajero,
   menu,
   type PropsDeBoton,
   type PropsDeEncabezado,
@@ -38,4 +39,5 @@ export {
   pila,
   tarjeta,
   titulo,
+  vacio,
 } from "./recetas.ts";

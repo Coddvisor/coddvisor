@@ -159,17 +159,17 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   Si `/api/cuenta` no responde, se ve el menú de la visita. Necesita: T29.
   Cumple: EX-26. Hecho cuando: los casos de T22 de la cuenta con dos lados
   pasan sin la marca. (hecha por FE, 2026-12-14)
-- [ ] T31 `MensajePasajero`, con su proveedor en el marco: se anuncia como
+- [x] T31 `MensajePasajero`, con su proveedor en el marco: se anuncia como
   estado, no se va mientras tiene el foco, y «Deshacer» es optativo. Cumple:
-  EX-08, EX-11. Hecho cuando: su prueba pasa con y sin «Deshacer».
-- [ ] T32 `Vacio`, y la carga, el error con «Reintentar», «no existe» y «ya
+  EX-08, EX-11. Hecho cuando: su prueba pasa con y sin «Deshacer». (hecha por FE, 2026-12-15)
+- [x] T32 `Vacio`, y la carga, el error con «Reintentar», «no existe» y «ya
   no tiene acceso» dentro del marco nuevo. Necesita: T27. Cumple: RF-TAL-19,
   EX-08. Hecho cuando: la prueba «si una página falla, el error sale dentro
-  del Marco y deja reintentar» pasa.
-- [ ] T33 Las rutas de hoy van dentro de `Pagina` con `columna`, para que
+  del Marco y deja reintentar» pasa. (hecha por FE, 2026-12-15)
+- [x] T33 Las rutas de hoy van dentro de `Pagina` con `columna`, para que
   ninguna se vea rota mientras llegan sus pantallas. Necesita: T26, T29.
   Cumple: EX-08. Hecho cuando: todas las pruebas de punta a punta de hoy
-  pasan con el marco nuevo, con el mismo número de `expect`.
+  pasan con el marco nuevo, con el mismo número de `expect`. (hecha por FE, 2026-12-15)
 - [ ] T34 La revisión adversaria y la de pantallas de esta solicitud.
   Necesita: T30, T31, T32, T33. Cumple: RF-TAL-19, EX-18. Hecho cuando: cada
   hallazgo está corregido o anotado con su motivo, y `pnpm verificar` pasa.

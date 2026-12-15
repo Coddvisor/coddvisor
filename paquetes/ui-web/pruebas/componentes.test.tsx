@@ -27,15 +27,18 @@ import {
   ListaDeDatos,
   ListaDeFilas,
   Marco,
+  MensajePasajero,
   Menu,
   Pagina,
   PanelLateral,
   Pastilla,
   type PestanaDelMarco,
   type PropsDelMarco,
+  ProveedorDeMensajes,
   Selector,
   Tarjeta,
   Titulo,
+  Vacio,
 } from "../src/index.ts";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
@@ -134,6 +137,70 @@ describe("ui-web: los componentes del catálogo", () => {
     const sinNombre = html(<Iniciales nombre="   " />);
     assert.include(sinNombre, 'data-icono="usuario"');
     assert.strictEqual(sinNombre.replace(/<[^>]+>/g, ""), "");
+  });
+
+  it("EX-08, EX-11: el mensaje pasajero se anuncia como estado y «Deshacer» es optativo", () => {
+    // Un estado se anuncia sin quitarle el foco a nadie: la región es status y polite, nunca alert.
+    const region = html(<ProveedorDeMensajes>{null}</ProveedorDeMensajes>);
+    assert.match(region, /role="status"/);
+    assert.match(region, /aria-live="polite"/);
+    assert.notInclude(region, "alert");
+    const solo = html(<MensajePasajero texto="Su aviso ya está publicado." />);
+    assert.include(solo, "Su aviso ya está publicado.");
+    assert.notInclude(solo, "<button");
+    const con = html(
+      <MensajePasajero
+        texto="Renovado por 30 días más."
+        deshacer={{ texto: "Deshacer", alElegir: () => {} }}
+      />,
+    );
+    assert.match(con, /<button[^>]*type="button"[^>]*>Deshacer<\/button>/);
+    // El ícono acompaña al texto: decorativo.
+    assert.match(
+      html(<MensajePasajero texto="Listo" icono={<IconoEntrar />} />),
+      /<svg[^>]*aria-hidden="true"/,
+    );
+  });
+
+  it("EX-08, EX-11: el Marco lleva la región donde se anuncian los mensajes, y nace vacía", () => {
+    const h = html(
+      <Marco
+        nombre="Coddvisor Talento"
+        lineaPrivada="Servicio privado de Coddvisor."
+        textoSaltar="Ir al contenido"
+        hrefInicio="/"
+        enlacesDelPie={[]}
+      >
+        <p>Página</p>
+      </Marco>,
+    );
+    const region = /<div[^>]*role="status"[^>]*>(.*?)<\/div>/s.exec(h);
+    assert.isNotNull(region);
+    assert.strictEqual(region?.[1], "");
+    assert.lengthOf([...h.matchAll(/role="status"/g)], 1);
+  });
+
+  it("EX-08, EX-14: la pantalla vacía dice qué pasa con un título, un ícono decorativo y, si lo hay, el siguiente paso", () => {
+    const h = html(
+      <Vacio
+        icono={<IconoEntrar />}
+        titulo="La cola está al día."
+        detalle="Cuando llegue algo, aparece aquí."
+      >
+        <a href="/avisos">Ver los avisos</a>
+      </Vacio>,
+    );
+    assert.match(h, /<h2[^>]*>La cola está al día\.<\/h2>/);
+    assert.include(h, "Cuando llegue algo, aparece aquí.");
+    assert.match(h, /<svg[^>]*aria-hidden="true"/);
+    assert.include(h, '<a href="/avisos">Ver los avisos</a>');
+    // No es una alerta ni se anuncia: es un lugar donde no hay nada.
+    assert.notMatch(h, /role="(?:alert|status)"/);
+    // Si es la página entera (un error), su título es el h1.
+    assert.match(html(<Vacio nivel={1} titulo="No existe." />), /<h1[^>]*>No existe\.<\/h1>/);
+    const sinPaso = html(<Vacio titulo="Nada aquí." />);
+    assert.notInclude(sinPaso, "<svg");
+    assert.notInclude(sinPaso, "<p");
   });
 
   it("EX-08, EX-18: el menú es un botón que dice si está abierto y qué controla, y una lista de enlaces y botones que nace cerrada", () => {

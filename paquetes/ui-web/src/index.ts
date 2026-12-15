@@ -36,9 +36,11 @@ export {
   ListaConBarras,
 } from "./Graficos.tsx";
 export {
+  IconoAlerta,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
+  IconoEscudo,
   IconoLibro,
   IconoMaletin,
   IconoMas,
@@ -67,7 +69,15 @@ export {
   type PropsDelMarcoDeEntrada,
   type TextosDelMarcoDeEntrada,
 } from "./MarcoDeEntrada.tsx";
+export {
+  type MensajeDeLaPantalla,
+  MensajePasajero,
+  type PropsDelMensajePasajero,
+  ProveedorDeMensajes,
+  useMensajePasajero,
+} from "./MensajePasajero.tsx";
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";
+export { type PropsDelVacio, Vacio } from "./Vacio.tsx";

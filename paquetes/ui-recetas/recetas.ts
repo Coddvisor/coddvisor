@@ -722,6 +722,51 @@ export const menu = tv({
 export type PropsDeMenu = VariantProps<typeof menu>;
 
 /**
+ * El mensaje pasajero (EX-08, EX-11): lo que el sistema dice después de una acción («Su aviso ya está
+ * publicado») y se va solo. La región está siempre en la página, para que el lector de pantalla anuncie lo
+ * que entra; el mensaje flota abajo, centrado, sobre la barra de abajo del teléfono. Es del papel inverso
+ * (tinta sobre el fondo de la página, en claro y en oscuro) y lo separa su borde, sin sombra (EX-17). Entra
+ * subiendo lo que dice el token; con «reducir movimiento», solo aparece. «Deshacer» es un botón de la
+ * misma altura que los demás controles.
+ */
+export const mensajePasajero = tv({
+  slots: {
+    region: [
+      "pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4",
+      "max-desktop:bottom-[calc(var(--size-tabbar)+--spacing(4))]",
+    ],
+    mensaje: [
+      "pointer-events-auto flex max-w-full items-center gap-3 min-h-control rounded-panel border border-border",
+      "bg-foreground text-background ps-4 pe-2 py-2 text-body",
+      "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
+      "starting:opacity-0 motion-safe:starting:translate-y-(--motion-panel-drop)",
+    ],
+    icono: "size-icon-md shrink-0",
+    texto: "min-w-0 wrap-anywhere",
+    deshacer: [
+      "inline-flex items-center justify-center min-h-control px-3 rounded-control border-0 whitespace-nowrap",
+      "bg-background/15 text-background font-medium cursor-pointer select-none",
+      "transition-[background-color] duration-(--duration-hover-out) ease-ui hover:bg-background/25 hover:duration-(--duration-hover-in)",
+      FOCO,
+    ],
+  },
+});
+
+/**
+ * Una pantalla vacía (EX-14): cuando no hay nada que mostrar, lo dice con un ícono, una frase y, si lo hay, el
+ * siguiente paso a la vista. Centrada y apagada: no es un error ni una alerta.
+ */
+export const vacio = tv({
+  slots: {
+    raiz: "flex flex-col items-center gap-3 px-4 py-12 text-center text-muted-foreground",
+    icono: "size-icon-xl shrink-0 [&>svg]:size-full",
+    titulo: "m-0 text-card-title font-medium text-foreground wrap-anywhere",
+    detalle: "m-0 max-w-content-narrow text-body wrap-anywhere",
+    paso: "mt-1 flex flex-col items-stretch gap-2 w-full max-w-aside-narrow",
+  },
+});
+
+/**
  * El encabezado de una página (EX-08): «Volver» arriba, si lo hay; el título y, a su lado, las acciones;
  * debajo, la bajada. En el teléfono, una columna, y las acciones a todo el ancho. La portada es un bloque
  * oscuro a todo el ancho, con el título grande, que sigue a la cabecera.

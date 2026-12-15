@@ -1,7 +1,16 @@
 // La carga, el error y lo que no existe: dentro del Marco, en palabras del
-// dueño y con un paso que la persona puede tocar (EX-04).
+// dueño y con un paso que la persona puede tocar (EX-04). Cada uno es una
+// pantalla vacía (Vacio) con su ícono, y el título es el h1 de la página.
 import { existe, texto } from "@coddvisor/textos";
-import { AvisoDeError, Boton, Parrafo, Pila, Titulo } from "@coddvisor/ui-web";
+import {
+  AvisoDeError,
+  Boton,
+  IconoAlerta,
+  IconoBuscar,
+  IconoEscudo,
+  Parrafo,
+  Vacio,
+} from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { BotonALaPagina } from "./enlaces.ts";
 import { YA_NO_TIENE_ACCESO } from "./negocio.ts";
@@ -20,30 +29,30 @@ export function ErrorDeLaPagina({ error }: { error: unknown }) {
   // La cuenta ya no es parte del negocio activo: no hay qué reintentar, se va a su cuenta.
   if (clave === YA_NO_TIENE_ACCESO)
     return (
-      <Pila>
-        <Titulo>{texto("talento.sin_acceso.titulo")}</Titulo>
+      <Vacio nivel={1} icono={<IconoEscudo />} titulo={texto("talento.sin_acceso.titulo")}>
         <AvisoDeError>{texto(clave)}</AvisoDeError>
         <BotonALaPagina to="/cuenta" intent="secundario" ancho="completo">
           {texto("talento.sin_acceso.elegir_otro")}
         </BotonALaPagina>
-      </Pila>
+      </Vacio>
     );
   return (
-    <Pila>
-      <Titulo>{texto("talento.error.titulo")}</Titulo>
+    <Vacio nivel={1} icono={<IconoAlerta />} titulo={texto("talento.error.titulo")}>
       <AvisoDeError>{texto(clave)}</AvisoDeError>
       <Boton intent="secundario" ancho="completo" onClick={() => router.invalidate()}>
         {texto("talento.error.reintentar")}
       </Boton>
-    </Pila>
+    </Vacio>
   );
 }
 
 export function NoExiste() {
   return (
-    <Pila>
-      <Titulo>{texto("talento.no_existe.titulo")}</Titulo>
+    <Vacio nivel={1} icono={<IconoBuscar />} titulo={texto("talento.no_existe.titulo")}>
       <AvisoDeError>{texto("identidad.errores.no_encontrado")}</AvisoDeError>
-    </Pila>
+      <BotonALaPagina to="/" intent="secundario" ancho="completo">
+        {texto("talento.no_existe.ir_a_los_avisos")}
+      </BotonALaPagina>
+    </Vacio>
   );
 }
