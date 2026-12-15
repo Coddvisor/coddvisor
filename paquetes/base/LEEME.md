@@ -89,8 +89,37 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
   llegan con su primer uso, con el mismo patrón que el importe.
 - drizzle-kit, Squawk y tbls: llegan con la primera tabla de un módulo y con
   PostgreSQL 17 en Docker (RNF-PRO-02).
-- Aplicar las migraciones a una base real (HAB-06). Nadie ejecuta SQL a mano en
-  una base real.
+- Poner la llave del portero y las claves de los roles de entrada en una base
+  real: lo hace la preparación de Talento (`aplicaciones/servidor/src/preparar-talento.ts`).
+
+## Cómo se aplican a una base real
+
+`migrar.ts` es el migrador (HAB-06, RNF-PRO-05). Nadie ejecuta SQL a mano en
+una base real: las migraciones llegan por él, desde `migraciones-talento.yml`.
+
+- **Qué hace.** Comprueba cada archivo contra `migraciones.candado.json`, lee
+  qué anotó `control.migracion_aplicada` y aplica solo lo nuevo, cada archivo en
+  su transacción junto con la fila que lo anota. Se detiene ante una huella
+  distinta, una migración nueva que va antes de la última aplicada, una
+  migración anotada que este repositorio no conoce (es de otra base: la del
+  sistema) o una base con tablas de Coddvisor y sin registro.
+- **La primera vez** (la base no tiene el registro, que crea una migración)
+  aplica en una sola transacción todo lo anterior al registro y el registro
+  mismo, y lo anota junto: si algo falla, la base queda vacía como estaba.
+  Entre un archivo y otro comprueba lo que las restricciones diferidas dejaron
+  pendiente, como lo haría el cierre de su transacción.
+- **«Solo mirar»** dice qué aplicaría y no toca nada.
+- **La marca de la base** (`confirmarProyecto`): la conexión tiene que ser del
+  proyecto de Talento (usuario `postgres.<referencia>` o servidor
+  `db.<referencia>.supabase.co`). Con otra, se niega sin tocar la base.
+- **La siembra del país** corre al terminar, también cuando no había nada
+  nuevo, y se puede repetir sin daño.
+- **El registro de la corrida es público.** Ningún mensaje lleva la conexión ni
+  un dato; de un error de la base solo se dice la primera línea.
+
+Lo corre `aplicaciones/servidor/src/migrar-talento.ts` (la conexión con
+postgres.js y la siembra del Perú); aquí vive la lógica, que no habla con una
+base: recibe un `Ejecutor`.
 
 ## Cómo se prueba
 

@@ -82,3 +82,35 @@ export async function hayEsquema(db: PGlite, nombre: string): Promise<boolean> {
   const r = await db.query("select 1 from pg_namespace where nspname = $1", [nombre]);
   return r.rows.length > 0;
 }
+
+/**
+ * Lo que dice cómo quedó una base: sus objetos y permisos, el texto de cada
+ * función, cada restricción con su modo, cada disparador y cada fila de los
+ * registros del núcleo. Dos bases con el mismo retrato son la misma base.
+ */
+export async function retrato(db: PGlite): Promise<string[]> {
+  const r = await db.query<{ linea: string }>(`
+    select 'objeto ' || n.nspname || '.' || c.relname || ':' || c.relkind::text || ' ' || coalesce(array_to_string(c.relacl, ','), '') as linea
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast')
+    union all
+    select 'funcion ' || n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') '
+           || md5(pg_get_functiondef(p.oid)) || coalesce(array_to_string(p.proacl, ','), '')
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname not in ('pg_catalog', 'information_schema') and p.prokind in ('f', 'p')
+    union all
+    select 'restriccion ' || n.nspname || '.' || c.conname || ' ' || pg_get_constraintdef(c.oid)
+           || ' diferible=' || c.condeferrable::text || ' diferida=' || c.condeferred::text
+      from pg_constraint c join pg_namespace n on n.oid = c.connamespace
+     where n.nspname not in ('pg_catalog', 'information_schema')
+    union all
+    select 'disparador ' || tgname || ' ' || tgenabled::text || ' ' || pg_get_triggerdef(oid)
+      from pg_trigger where not tgisinternal
+    union all
+    select 'politica ' || schemaname || '.' || tablename || '.' || policyname || ' ' || coalesce(qual, '') || coalesce(with_check, '')
+      from pg_policies
+    union all
+    select 'tabla_registrada ' || esquema || '.' || tabla || ':' || clase from nucleo.tabla_registrada
+    order by 1`);
+  return r.rows.map((f) => f.linea);
+}

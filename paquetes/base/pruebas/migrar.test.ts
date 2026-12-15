@@ -8,16 +8,18 @@
 // Corre con PGlite (PostgreSQL 17), con las migraciones de verdad y con un
 // conjunto pequeño que se les parece.
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { ARCHIVO_CANDADO, type Candado, leerJson } from "../candado.ts";
 import {
   confirmarProyecto,
   FaltaDelMigrador,
+  guionDeTransaccion,
   MIGRACION_DEL_REGISTRO,
   migrar,
   planear,
   SE_CERRO_LA_TRANSACCION,
 } from "../migrar.ts";
-import { ARCHIVO_CANDADO, type Candado, leerJson } from "../candado.ts";
 import { listarMigraciones } from "../publico.ts";
+import { baseMigrada } from "./apoyo.ts";
 import {
   anotadas,
   baseSinMigrar,
@@ -28,6 +30,7 @@ import {
   huellaDe,
   REGISTRO,
   ROL,
+  retrato,
 } from "./migrar-apoyo.ts";
 
 const callar = () => {};
@@ -63,12 +66,9 @@ describe("RNF-PRO-05: el migrador con las migraciones de verdad", () => {
     await db.close();
   });
 
-  it("la migración del registro está entre las de verdad, y es la última de las que ya había", () => {
+  it("la migración del registro está entre las de verdad y es una de las selladas", () => {
     assert.ok(migraciones.some((m) => m.nombre === MIGRACION_DEL_REGISTRO));
-    assert.ok(
-      migraciones.filter((m) => m.nombre > MIGRACION_DEL_REGISTRO).length >= 0,
-      "las que van después del registro se anotan una por una",
-    );
+    assert.ok(candado[MIGRACION_DEL_REGISTRO]);
   });
 
   it("la primera vez aplica todas, en orden, y las anota con su huella", async () => {
@@ -81,6 +81,15 @@ describe("RNF-PRO-05: el migrador con las migraciones de verdad", () => {
       "select nombre, encode(huella, 'hex') as huella from control.migracion_aplicada",
     );
     for (const f of r.rows) assert.strictEqual(f.huella, candado[f.nombre], f.nombre);
+  });
+
+  it("la primera vez, en una sola transacción, deja la misma base que archivo por archivo", async () => {
+    const porArchivo = await baseMigrada();
+    try {
+      assert.deepStrictEqual(await retrato(db), await retrato(porArchivo));
+    } finally {
+      await porArchivo.close();
+    }
   });
 
   it("la segunda vez no aplica nada", async () => {
@@ -97,7 +106,7 @@ describe("RNF-PRO-05: el migrador con las migraciones de verdad", () => {
   });
 
   it("el registro de la corrida no lleva ninguna conexión ni dato de la base", () => {
-    for (const linea of dichas) assert.doesNotMatch(linea, /postgres(ql)?:\/\/|password|contrase/i);
+    for (const linea of dichas) assert.notMatch(linea, /postgres(ql)?:\/\/|password|contrase/i);
   });
 });
 
@@ -116,7 +125,10 @@ describe("RNF-PRO-05: lo que el migrador no acepta", () => {
     const cambiada = m.map((x) =>
       x.nombre.endsWith("_a.sql") ? { ...x, sql: `${x.sql}\n-- cambió` } : x,
     );
-    const nueva = [...cambiada, { nombre: "20270101120000_c.sql", sql: "create table control.c (x integer);" }];
+    const nueva = [
+      ...cambiada,
+      { nombre: "20270101120000_c.sql", sql: "create table control.c (x integer);" },
+    ];
     const e = await intentar(() =>
       migrar({
         migraciones: nueva,
@@ -145,7 +157,10 @@ describe("RNF-PRO-05: lo que el migrador no acepta", () => {
       hayCimientos: false,
       migracionDelRegistro: REGISTRO,
     });
-    assert.ok(faltas.some((f) => /20270101100000_a\.sql.*candado/.test(f)), faltas.join("\n"));
+    assert.ok(
+      faltas.some((f) => /20270101100000_a\.sql.*candado/.test(f)),
+      faltas.join("\n"),
+    );
   });
 
   it("una migración fuera de orden: nueva, pero antes de la última aplicada", async () => {
@@ -173,7 +188,10 @@ describe("RNF-PRO-05: lo que el migrador no acepta", () => {
         informar: callar,
       }),
     );
-    assert.match(e.message, /20270101105000_colada\.sql es nueva pero va antes de 20270101110000_b\.sql/);
+    assert.match(
+      e.message,
+      /20270101105000_colada\.sql es nueva pero va antes de 20270101110000_b\.sql/,
+    );
     await db.close();
   });
 
@@ -201,7 +219,10 @@ describe("RNF-PRO-05: lo que el migrador no acepta", () => {
         informar: callar,
       }),
     );
-    assert.match(e.message, /20261126234000_registro_de_migraciones\.sql, que no está en el repositorio/);
+    assert.match(
+      e.message,
+      /20261126234000_registro_de_migraciones\.sql, que no está en el repositorio/,
+    );
     assert.match(e.message, /otra base/i);
     await db.close();
   });
@@ -248,30 +269,48 @@ describe("RNF-PRO-05: lo que el migrador no acepta", () => {
     await db.close();
   });
 
-  it("un commit escondido que la revisión del texto no vio: no se anota y se dice que pudo quedar algo", async () => {
-    const m = [
-      ...conjuntoPequeno(),
-      {
-        nombre: "20270101120000_escondido.sql",
-        sql: "do $x$ begin execute 'comm' || 'it'; end $x$;\nbegin;\ncreate table control.escondida (x integer);",
-      },
-    ];
+  it("un commit escondido que la revisión del texto no vio: el guion lo nota y no anota el archivo", async () => {
+    const m = conjuntoPequeno();
     const db = await baseSinMigrar();
+    await migrar({
+      migraciones: m,
+      candado: candadoDe(m),
+      ejecutor: ejecutorDePGlite(db),
+      rol: ROL,
+      migracionDelRegistro: REGISTRO,
+      informar: callar,
+    });
+    const nombre = "20270101120000_colado.sql";
+    const sql =
+      "create table control.colado (x integer);\ncommit;\ncreate table control.despues (x integer);";
+    // Saltándose la revisión del texto, como si un archivo la hubiera engañado.
+    const guion = guionDeTransaccion([{ nombre, sql, huella: huellaDe(sql) }], { rol: ROL });
+    const e = await intentar(() => ejecutorDePGlite(db).aplicar(guion));
+    assert.match(e.message, new RegExp(SE_CERRO_LA_TRANSACCION));
+    assert.ok(!(await anotadas(db)).includes(nombre));
+  });
+
+  it("y el migrador dice que lo hecho antes de cerrarla pudo quedar en la base", async () => {
+    const m = conjuntoPequeno();
+    const db = await baseSinMigrar();
+    const real = ejecutorDePGlite(db);
     const e = await intentar(() =>
       migrar({
         migraciones: m,
         candado: candadoDe(m),
-        ejecutor: ejecutorDePGlite(db),
+        ejecutor: {
+          consultar: real.consultar,
+          aplicar: async () => {
+            throw new Error(`ERROR:  ${SE_CERRO_LA_TRANSACCION}`);
+          },
+        },
         rol: ROL,
         migracionDelRegistro: REGISTRO,
         informar: callar,
       }),
     );
-    assert.ok(
-      e.message.includes(SE_CERRO_LA_TRANSACCION) || /cerró por su cuenta la transacción/.test(e.message),
-      e.message,
-    );
-    assert.ok(!(await anotadas(db)).includes("20270101120000_escondido.sql"));
+    assert.match(e.message, /cerró por su cuenta la transacción del migrador/);
+    assert.match(e.message, /pudo quedar en la base/);
     await db.close();
   });
 });
@@ -279,7 +318,7 @@ describe("RNF-PRO-05: lo que el migrador no acepta", () => {
 describe("RNF-PRO-05: la primera vez es todo o nada", () => {
   it("si falla algo antes del registro, la base queda como estaba (vacía)", async () => {
     const m = conjuntoPequeno();
-    m[0] = { ...m[0] as (typeof m)[number], sql: `${m[0]?.sql}\nselect 1/0;` };
+    m[0] = { ...(m[0] as (typeof m)[number]), sql: `${m[0]?.sql}\nselect 1/0;` };
     const db = await baseSinMigrar();
     const e = await intentar(() =>
       migrar({
@@ -361,7 +400,11 @@ describe("RNF-PRO-05: «solo mirar» y la siembra del Perú", () => {
       informar: (l) => dicho.push(l),
     });
     assert.deepStrictEqual(r, []);
-    for (const x of m) assert.ok(dicho.some((l) => l.includes(`se aplicaría: ${x.nombre}`)), x.nombre);
+    for (const x of m)
+      assert.ok(
+        dicho.some((l) => l.includes(`se aplicaría: ${x.nombre}`)),
+        x.nombre,
+      );
     assert.strictEqual(sembradas, 0, "mirar no siembra");
     assert.strictEqual(await hayEsquema(db, "nucleo"), false);
     assert.strictEqual(await hayEsquema(db, "control"), false);
@@ -418,7 +461,10 @@ describe("RNF-PRO-05: «solo mirar» y la siembra del Perú", () => {
 describe("RNF-PRO-05: la marca de la base: solo migra la de Talento", () => {
   const REF = "abcdefghijklmnopqrst";
   it("acepta la conexión del proyecto de Talento, por el repartidor o directa", () => {
-    confirmarProyecto(`postgresql://postgres.${REF}:clave@aws-0-sa-east-1.pooler.supabase.com:5432/postgres`, REF);
+    confirmarProyecto(
+      `postgresql://postgres.${REF}:clave@aws-0-sa-east-1.pooler.supabase.com:5432/postgres`,
+      REF,
+    );
     confirmarProyecto(`postgresql://postgres:clave@db.${REF}.supabase.co:5432/postgres`, REF);
   });
 
@@ -434,19 +480,28 @@ describe("RNF-PRO-05: la marca de la base: solo migra la de Talento", () => {
   });
 
   it("la referencia tiene que ser la de un proyecto: 20 letras o números", () => {
-    assert.throws(() => confirmarProyecto("postgresql://postgres:c@db.x.supabase.co/postgres", ""), /referencia/);
-    assert.throws(() => confirmarProyecto("postgresql://postgres:c@db.x.supabase.co/postgres", "x"), /referencia/);
+    assert.throws(
+      () => confirmarProyecto("postgresql://postgres:c@db.x.supabase.co/postgres", ""),
+      /referencia/,
+    );
+    assert.throws(
+      () => confirmarProyecto("postgresql://postgres:c@db.x.supabase.co/postgres", "x"),
+      /referencia/,
+    );
   });
 
   it("el error no repite la contraseña de la conexión", () => {
     const e = (() => {
       try {
-        confirmarProyecto("postgresql://postgres:LaClaveSecreta@unservidor.example.com:5432/postgres", REF);
+        confirmarProyecto(
+          "postgresql://postgres:LaClaveSecreta@unservidor.example.com:5432/postgres",
+          REF,
+        );
       } catch (x) {
         return x as Error;
       }
       throw new Error("debió fallar");
     })();
-    assert.doesNotMatch(e.message, /LaClaveSecreta/);
+    assert.notMatch(e.message, /LaClaveSecreta/);
   });
 });

@@ -149,9 +149,9 @@ plan.
 - [x] T33 La prueba que falla, y la migración del registro de migraciones
   aplicadas. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` falla solo
   por el migrador. (hecha por FE, 2026-12-15)
-- [ ] T34 `paquetes/base/migrar.ts`, con «solo mirar», la marca de la base y
+- [x] T34 `paquetes/base/migrar.ts`, con «solo mirar», la marca de la base y
   la siembra del Perú. Necesita: T33. Cumple: RNF-PRO-05. Hecho cuando:
-  `migrar.test.ts` pasa.
+  `migrar.test.ts` pasa. (hecha por FE, 2026-12-15)
 - [ ] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
   RNF-PRO-05. Hecho cuando: en una solicitud corre su ensayo en la imagen, y
   en `main` corre en el entorno `talento`.

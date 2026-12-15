@@ -61,17 +61,21 @@ describe("RNF-PRO-05: el registro de migraciones aplicadas", () => {
         ),
         "CV002",
       );
-      assert.strictEqual(await codigoDeError(db, "delete from control.migracion_aplicada"), "CV002");
       assert.strictEqual(
-        await codigoDeError(db, "truncate control.migracion_aplicada"),
+        await codigoDeError(db, "delete from control.migracion_aplicada"),
         "CV002",
       );
+      assert.strictEqual(await codigoDeError(db, "truncate control.migracion_aplicada"), "CV002");
     }));
 
   it("el nombre tiene la forma de una migración y la huella son 32 bytes", () =>
     enTransaccion(db, async () => {
       await db.exec(`set local role prueba_migrador`);
-      for (const nombre of ["cimientos.sql", "20270101000000_Mayusculas.sql", "20270101_corta.sql"]) {
+      for (const nombre of [
+        "cimientos.sql",
+        "20270101000000_Mayusculas.sql",
+        "20270101_corta.sql",
+      ]) {
         const falla = await codigoDeError(
           db,
           `insert into control.migracion_aplicada (nombre, huella) values ('${nombre}', ${HUELLA})`,
