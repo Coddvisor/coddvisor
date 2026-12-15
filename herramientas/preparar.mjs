@@ -54,7 +54,11 @@ function correr([programa, ...argumentos]) {
       env: { ...process.env, COREPACK_ENABLE_NETWORK: "0", COREPACK_ENABLE_DOWNLOAD_PROMPT: "0" },
     });
   } catch (error) {
-    if (error.code === "ENOENT") return null;
+    // En Windows corre a través de la consola, que no dice ENOENT: cuando no
+    // reconoce la orden sale con 9009.
+    if (error.code === "ENOENT" || (process.platform === "win32" && error.status === 9009)) {
+      return null;
+    }
     const texto = `${error.stderr ?? ""}\n${error.stdout ?? ""}`;
     const primera = texto
       .split("\n")
