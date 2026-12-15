@@ -98,10 +98,7 @@ export function recordatoriosPendientes(
   if (versiones.length === 0) return [];
   const ultima = versionDelMes(versiones, "9999-12");
   if (ultima === null || !ultima.activo) return [];
-  const primero = versiones.reduce(
-    (p, v) => (v.desde < p ? v.desde : p),
-    versiones[0]?.desde ?? "",
-  );
+  const primero = versiones.map((v) => v.desde).sort()[0] ?? "";
   const pendientes: Recordatorio[] = [];
   for (let mes = primero; mes <= mesDelDia(hoy); mes = siguienteMes(mes)) {
     const version = versionDelMes(versiones, mes);

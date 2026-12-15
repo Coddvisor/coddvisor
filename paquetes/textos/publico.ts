@@ -5,4 +5,4 @@ export type { ClavesDeFecha, Dia, Instante } from "./fechas.ts";
 export { conFecha, cualDia, diaEn, fechaCompleta, hora, hoyEn } from "./fechas.ts";
 export type { ErrorDeMonto, MonedaParaLeer, MontoLeido } from "./montos.ts";
 export { leerMonto } from "./montos.ts";
-export { existe, IDIOMA, texto, todas } from "./textos.ts";
+export { existe, formaDeCantidad, IDIOMA, texto, todas } from "./textos.ts";

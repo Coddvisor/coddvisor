@@ -1,0 +1,7 @@
+{
+  "contabilidad.errores.no_cuadra": "No pudimos guardar el pago. No se registró nada. Inténtelo de nuevo en unos minutos.",
+  "contabilidad.errores.sin_regla": "Todavía no podemos registrar pagos en su país. Escríbanos y lo resolvemos.",
+  "contabilidad.errores.sin_cuenta": "No pudimos registrar el pago porque una cuenta ya no rige. No se guardó nada. Escríbanos y lo resolvemos.",
+  "contabilidad.errores.otro_monto": "Este pago ya se había registrado con otro monto. Vuelva a abrir la lista para verlo.",
+  "contabilidad.errores.anulacion_antes": "La fecha de la anulación no puede ser anterior a la fecha del pago."
+}

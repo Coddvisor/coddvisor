@@ -50,6 +50,25 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 409, clave: "tesoreria.errores.medio_siempre_esta" };
     case "CV123":
       return { status: 409, clave: "tesoreria.errores.medio_usado" };
+    // La contabilidad de cada pago (RF-CON-01). El pago y su asiento se guardan
+    // juntos: con cualquiera de estos, no quedó nada.
+    case "CV150":
+      return { status: 503, clave: "contabilidad.errores.no_cuadra" };
+    case "CV151":
+      return { status: 409, clave: "contabilidad.errores.sin_regla" };
+    case "CV152":
+      return { status: 409, clave: "contabilidad.errores.sin_cuenta" };
+    case "CV153":
+      return NO_ENCONTRADO;
+    case "CV154":
+      return { status: 409, clave: "contabilidad.errores.otro_monto" };
+    case "CV155":
+      return DATOS_INVALIDOS;
+    case "CV156":
+      return { status: 400, clave: "contabilidad.errores.anulacion_antes" };
+    // El nombre de un proveedor (terceros): su texto no lleva el nombre.
+    case "CV160":
+      return { status: 400, clave: "tesoreria.pago.errores.proveedor" };
     case "22003":
     case "22021":
     case "22023":

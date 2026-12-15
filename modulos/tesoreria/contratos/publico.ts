@@ -28,3 +28,4 @@ export {
   TipoDePago,
 } from "./pagos.ts";
 export { ProblemaDeTesoreria } from "./problema.ts";
+export { TEXTOS_DE_PAGOS } from "./textos.ts";

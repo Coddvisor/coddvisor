@@ -62,8 +62,8 @@ la prueba que falla.
   Hecho cuando: sus historias pasan en claro y en oscuro, a 375 px y en computadora, y el cuadro elegido no se mueve ni crece. (hecha por FE, 2026-12-14)
 - [x] T27 La cifra, el mosaico, el aviso flotante, la ventana, la tarjeta del consejero, el pago pendiente y la pantalla vacía. Cumple: EX-14, RF-CAJ-09.
   Hecho cuando: sus historias pasan, la cifra vacía muestra «—» y el pago pendiente trae sus tres acciones. (hecha por FE, 2026-12-15)
-- [ ] T28 Los textos de tesorería y de contabilidad en es-PE, formales y de usted, con «(opcional)». Cumple: RNF-CFG-01, EX-14.
-  Hecho cuando: cada texto de la especificación es una clave, y una prueba revisa que toda clave usada exista.
+- [x] T28 Los textos de tesorería y de contabilidad en es-PE, formales y de usted, con «(opcional)». Cumple: RNF-CFG-01, EX-14.
+  Hecho cuando: cada texto de la especificación es una clave, y una prueba revisa que toda clave usada exista. (hecha por FE, 2026-12-15)
 - [ ] T29 La lista `/gastos`: los dos botones con su línea, las tres cifras, el período, la tabla con «Concepto», «Proveedor» y «Medio de pago», lo anulado apagado y la pantalla vacía. Necesita: T20, T25, T27, T28. Cumple: RF-CAJ-08, RF-CAJ-10, EX-14, EX-29, RNF-POR-03.
   Hecho cuando: Playwright cubre Mes de fábrica, las tres cifras, «Registrar compra» que el ayudante no ve, las páginas, la pantalla vacía y que el ayudante ve solo lo suyo, a 375 y 1280 px.
 - [ ] T30 El formulario, con el selector «Gasto» y «Compra» en lugar del título y todo a la vista: los cuadros de categorías, «Especifique cuál (opcional)», monto, medio, fecha, proveedor, nota y pago mensual. Necesita: T26, T29. Cumple: RF-CAJ-08, RF-CAJ-10, EX-12, EX-13, RNF-DIS-02.
