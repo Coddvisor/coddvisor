@@ -3,7 +3,7 @@
 Autor: FE
 Fecha: 2026-12-08
 Cumple: RF-TAL-04, RF-TAL-20, RNF-SEG-01, RNF-SEG-05, RNF-PRO-05, RNF-PRI-04
-Aprobó: FE, 2026-12-14
+Aprobó: FE, 2026-12-08. Pendiente de la fundadora, en cuatro puntos: la entrada solo del equipo, `noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera publicación real a mano (A10).
 
 Hasta el 10-dic-2026 esta ronda montaba un entorno de prueba aparte. Ese día
 pasó a montar Talento en su propia base, con una apertura cerrada
@@ -68,14 +68,16 @@ de diciembre de 2026: la apertura cerrada (R9)».
    portero y la misma entrada con Google que tendrá Talento abierto. Vive en
    un proyecto propio de Supabase, nunca en el proyecto de otro sistema. Se
    sirve directo en talento.coddvisor.com: no hay una dirección provisional.
-   Hasta abrir, los buscadores no la muestran, como pasaba con la maqueta.
+   Hasta abrir, los buscadores no la muestran, como pasaba con la maqueta (propuesto; la fundadora lo confirma en la solicitud).
 2. **Lo único que suma al mes es la base.** El servidor y los trabajos de
    fondo corren en el mismo proyecto, dentro de lo que el plan Pro ya
    incluye, y no piden una tarjeta nueva. La base propia de Talento suma unos
-   USD 10 al mes, por confirmar en la factura. Así queda una sola forma de
+   USD 10 al mes, por confirmar en la factura (desde el 12-dic-2026 está en el plan
+   gratuito y no cobra; los USD 10 son solo si se pasa a la organización Pro:
+   decisión 16 del plan). Así queda una sola forma de
    correr un servidor en Coddvisor. Lo ya decidido para producción no
    cambia: la recuperación al minuto llega con la primera venta real.
-3. **Solo entran las cuentas invitadas, y al principio son las del equipo.**
+3. **Solo entran las cuentas invitadas, y al principio son las del equipo** (propuesto; la fundadora lo confirma en la solicitud).
    Una cuenta que no invitó un administrador no puede crearse ni publicar.
    Cada integrante del equipo entra con su propia cuenta de Google, por el
    permiso de alta que ya existe (RF-TAL-01), cargado por el flujo revisado.
@@ -186,7 +188,7 @@ de diciembre de 2026: la apertura cerrada (R9)».
 
 ## Dudas
 
-Ninguna: se aclararon el 8, el 10 y el 14-dic-2026.
+Una: que la fundadora confirme que al principio entra solo el equipo, con el permiso de alta que ya existe, que la web lleva `noindex` hasta abrir, que se usa el mismo Worker `coddvisor-talento` y que la primera publicación real es a mano (A10). Lo demás se aclaró el 8, el 10 y el 14-dic-2026.
 
 ## Aclaraciones
 

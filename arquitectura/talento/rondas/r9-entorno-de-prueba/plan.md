@@ -2,7 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-08
-Aprobó: FE, 2026-12-14
+Aprobó: FE, 2026-12-09. Pendiente de la fundadora, en cuatro puntos: la entrada solo del equipo, `noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera publicación real a mano (A10).
 
 La especificación: `especificacion.md`, en esta carpeta. La decisión de dónde
 corre Talento: `../../propuestas/talento.md`, «dónde corre Talento (R9)».
@@ -440,14 +440,15 @@ mismo cambio y al principio solo entra el equipo (14-dic-2026).**
   (`prototipos/talento`) sale de esa dirección **en el mismo cambio** en que
   entra la web real, para que nunca quede vacía. Para comparar el avance, la
   fundadora usa un artefacto aparte con las pantallas reales junto a la
-  maqueta. Al principio solo entra el equipo, con su cuenta de Google, por el
-  alta permitida que ya existe: RF-TAL-01 no cambia. El proyecto de Supabase
-  ya existe (A1 hecho). Pasarlo a la organización Pro no es condición hoy, solo
-  antes de la primera cuenta de fuera del equipo (Aclaraciones de la
-  especificación).
+  maqueta. El proyecto de Supabase ya existe (A1 hecho, según FE).
+- Lo que propone esta sesión y la fundadora aún no confirma: al principio solo
+  entra el equipo, con su cuenta de Google, por el alta permitida que ya
+  existe (RF-TAL-01 no cambia); y pasar el proyecto a la organización Pro no
+  es condición hoy, solo antes de la primera cuenta de fuera del equipo
+  (Aclaraciones de la especificación).
 - Cómo queda, para construirlo (lo propone esta sesión; lo aprueba la
   fundadora con el plan):
-  - **El mismo Worker.** La web real se publica en el Worker `coddvisor-talento`,
+  - **El mismo Worker (propuesto).** La web real se publica en el Worker `coddvisor-talento`,
     el que ya tiene conectado talento.coddvisor.com. El dominio no se mueve de
     un Worker a otro, y volver atrás es promover la versión anterior en el
     panel de Cloudflare, que es la maqueta. Una publicación de un Worker
@@ -466,7 +467,7 @@ mismo cambio y al principio solo entra el equipo (14-dic-2026).**
     (A10), y mientras tanto la dirección sigue mostrando la última versión de
     la maqueta. Retirar el flujo de la maqueta no deja la dirección vacía:
     deja de cambiarla.
-  - **Se mantiene `noindex`.** La web real lleva `X-Robots-Tag: noindex` hasta
+  - **Se mantiene `noindex` (propuesto).** La web real lleva `X-Robots-Tag: noindex` hasta
     abrir, como la maqueta, y la comprobación de T42 lo mira. La dirección
     ya no es una que no se anuncia: es la definitiva.
   - **Quién entra.** Solo las cuentas de la lista; la web real la puede ver

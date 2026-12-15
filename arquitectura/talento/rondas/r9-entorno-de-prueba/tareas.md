@@ -164,7 +164,8 @@ plan.
   T36 pasa, igual que todas las del repartidor, sin tocarlas.
 - [ ] T38 El despliegue del Worker de Talento, llamado `coddvisor-talento`
   como el de la maqueta, con el dominio talento.coddvisor.com y sin dirección
-  provisional. Necesita: T37. Cumple: RNF-SEG-01. Hecho cuando: sus pruebas
+  provisional. Necesita: T37 y la confirmación de la fundadora del mismo Worker
+  (decisión 17). Cumple: RNF-SEG-01. Hecho cuando: sus pruebas
   arman la configuración de ese Worker, con `noindex` hasta abrir, sin tocar la
   de app.coddvisor.com.
 - [ ] T39 La prueba que falla de preparar la base de Talento. Cumple:
@@ -178,7 +179,10 @@ plan.
   imagen y ninguna clave sale en el registro.
 - [ ] T42 El flujo `desplegar-talento-real.yml`, con `region.test.ts`, que
   publica la web real en el Worker `coddvisor-talento` y corre solo a mano
-  hasta la comprobación (T49). Necesita: T3, T15, T38. Cumple: RNF-PRI-04,
+  hasta la comprobación (T49). Necesita: T3, T15, T38 y la confirmación de la
+  fundadora de `noindex` y de la primera publicación a mano (decisión 17).
+  Esa publicación (A10) exige además T35 y T43: la comprobación de abajo es un
+  paso del flujo que corre en A10, no condición para cerrar T42. Cumple: RNF-PRI-04,
   RNF-SEG-01. Hecho cuando: se niega fuera de sa-east-1, y al terminar
   comprueba la salud por el Worker, el 403 al llamar la función directo, y que
   talento.coddvisor.com responde la web real con `noindex` y no la maqueta.

@@ -12,8 +12,8 @@ carpeta y lo que aquí se enlaza.
 Corregido el 14-dic-2026: el proyecto `coddvisor-talento` ya existe (paso A1 de
 R9, hecho), y ya no hay una dirección provisional de Talento: la web real de
 Talento irá directo a talento.coddvisor.com
-(`../../talento/rondas/r9-entorno-de-prueba/plan.md`, decisión 17). Nada de lo
-que aquí se construye cambia.
+(`../../talento/rondas/r9-entorno-de-prueba/plan.md`, decisión 17). Lo que
+aquí se construye no cambia; cambia una espera (A1 está hecho).
 
 ## Lo que hay que saber antes de empezar
 

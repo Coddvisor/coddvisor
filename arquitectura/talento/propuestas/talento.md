@@ -172,8 +172,8 @@ La fundadora decidió cuatro cosas:
 la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
 no la reemplaza. (Cambio del 14-dic-2026: antes decía que talento.coddvisor.com
 seguía mostrando el prototipo y que `desplegar-talento.yml` publicaba solo el
-prototipo. Desde la primera publicación real de R9, la dirección muestra la web
-real, con la entrada cerrada y sin buscadores, y la maqueta ya no se publica;
+prototipo. Desde la primera publicación real de R9 (A10), la dirección mostrará la web
+real, con la entrada cerrada y sin buscadores si la fundadora lo confirma, y la maqueta ya no se publica;
 ver «Lo que se decidió el 14 de diciembre de 2026».)
 
 ### La lista para abrir
@@ -254,8 +254,8 @@ Lo técnico:
   web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
   abajo, en R12).
 - Quitar la lista de invitados de la apertura cerrada (R9, decidido el
-  10-dic-2026, abajo). Desde el 14-dic-2026 la dirección ya es la del producto:
-  llevar talento.coddvisor.com al producto ya no es parte de abrir.
+  10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
+  (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
@@ -903,9 +903,9 @@ Queda abierto, para la fundadora:
 ## Lo que se decidió el 14 de diciembre de 2026: la web real directo en talento.coddvisor.com (R9)
 
 La fundadora decidió cuatro cosas en otra sesión del 14-dic-2026, y el punto 3
-lo confirmó en esta. La ronda que las construye:
+queda por confirmar por la fundadora en esta. La ronda que las construye:
 `../rondas/r9-entorno-de-prueba/especificacion.md`, «Aclaraciones», y su plan,
-decisión 17. Quedan decididas al unir la solicitud que las trae.
+decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otros dos pendientes (`noindex` y el mismo Worker) y se una la solicitud que las trae.
 
 1. **La web real se publica directo en talento.coddvisor.com.** La web real
    (`aplicaciones/talento` con su servidor) va ahí desde el principio, sin una
@@ -929,7 +929,8 @@ decisión 17. Quedan decididas al unir la solicitud que las trae.
      en una misma dirección.
    - Se rompe si quien compara necesita ver la maqueta publicada. Entonces
      se le busca otra dirección, a la vista y por su cuenta.
-3. **Al principio solo entra el equipo, con su cuenta de Google.** Por el
+3. **Al principio solo entra el equipo, con su cuenta de Google** (propuesta,
+   por confirmar por la fundadora). Por el
    permiso de alta que ya existe (`control.alta_permitida`, RF-TAL-01), sin
    abrir el alta a cualquiera: RF-TAL-01 no cambia. Los correos los pone un
    administrador y no entran al repositorio. Se recomendó esto; la fundadora
