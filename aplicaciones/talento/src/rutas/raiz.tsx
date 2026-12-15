@@ -68,25 +68,34 @@ export interface DelMarco {
 const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA };
 
 /**
- * Quién mira. Nunca falla: si la cuenta no responde, es la visita, y el menú es el de la visita. Con un
+ * Quién mira. Nunca falla: si la cuenta no responde (o responde algo que no es suyo), es la visita, y el menú es el de la visita. Con un
  * negocio, también lee lo que su papel le deja; si eso no responde, el menú queda sin Su equipo ni «Publicar».
  */
 async function leerQuienMira(): Promise<DelMarco> {
-  const c = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
-  if (!c.ok) return SIN_CUENTA;
-  const tieneNegocio = c.datos.negocioActivo !== null;
-  const permisos = tieneNegocio
-    ? await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true })
-    : null;
-  return {
-    nombre: c.datos.nombre,
-    quien: {
-      entro: true,
-      tieneNegocio,
-      veSuEquipo: permisos?.ok ? veSuEquipo(permisos.datos) : false,
-      publica: permisos?.ok ? puede(permisos.datos, PUBLICAR_AVISOS) : false,
-    },
-  };
+  try {
+    const c = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+    // Una respuesta que no es lo que se esperaba (un portal cautivo que contesta 200 con HTML) es «no respondió».
+    if (!c.ok || !c.datos) return SIN_CUENTA;
+    const permisos =
+      c.datos.negocioActivo !== null
+        ? await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true })
+        : null;
+    const permisosLeidos = permisos?.ok && permisos.datos ? permisos.datos : null;
+    return {
+      nombre: c.datos.nombre,
+      quien: {
+        entro: true,
+        // Con el negocio elegido pero un 404 (suspendida, dada de baja), no hay lado del negocio que ofrecer.
+        // Una caída pasajera no se lo quita: el menú queda sin Su equipo ni «Publicar», pero con su negocio.
+        tieneNegocio:
+          c.datos.negocioActivo !== null && !(permisos && !permisos.ok && permisos.estado === 404),
+        veSuEquipo: permisosLeidos ? veSuEquipo(permisosLeidos) : false,
+        publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
+      },
+    };
+  } catch {
+    return SIN_CUENTA;
+  }
 }
 
 const SIN_DATOS: DatosDeLaRuta = { lado: "ninguno", pestana: null, ancho: "columna" };
@@ -96,6 +105,19 @@ function Disposicion() {
   const { nombre, quien } = raiz.useLoaderData();
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
   useEffect(() => seguirLasVisitas(router), [router]);
+  // Quien vuelve a esta pestaña puede haber cambiado de cuenta en otra: se lee quién mira otra vez, para que
+  // el marco no siga diciendo el nombre de la primera.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void router.invalidate();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", alVolver);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", alVolver);
+    };
+  }, [router]);
 
   const menu = menuDeLaRuta(datos, quien);
   const alNavegar = (href: string) => void router.navigate({ to: href });
