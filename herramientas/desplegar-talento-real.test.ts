@@ -119,21 +119,31 @@ describe("RNF-SEG-01: los secretos", () => {
     const conToken = pasos.filter((p) => p.includes("secrets.CLOUDFLARE_API_TOKEN"));
     assert.strictEqual(conToken.length, 1);
     assert.match(conToken[0] ?? "", /wrangler"? deploy/);
-    assert.notMatch(conToken[0] ?? "", /supabase /);
   });
 
-  it("RNF-SEG-01: el secreto del repartidor nace en el flujo, se tapa en el registro y llega al Worker por archivo", () => {
-    const paso = pasos[indice(/--secrets-file/)] ?? "";
+  it("RNF-SEG-01: el secreto del repartidor nace en el flujo, se tapa en el registro y llega a la función con el token de Supabase y a nadie más", () => {
+    const paso = pasos[indice(/supabase secrets set/)] ?? "";
     assert.match(paso, /::add-mask::/);
-    assert.match(paso, /CODDVISOR_TALENTO_SECRETO/);
     assert.match(paso, /REPARTIDOR_SECRETO/);
-    // Primero la función (desde ahí rechaza al Worker viejo), después el Worker.
-    assert.isBelow(paso.indexOf("supabase secrets set"), paso.indexOf("--secrets-file"));
-    // Cada programa ve solo su token.
-    assert.match(paso, /env -u CLOUDFLARE_API_TOKEN[^\n]*supabase secrets set/);
-    assert.match(paso, /env -u SUPABASE_ACCESS_TOKEN[^\n]*wrangler/);
+    assert.match(paso, /CODDVISOR_TALENTO_SECRETO/);
+    assert.match(paso, /umask 077|chmod 600/);
+    assert.match(paso, /secrets\.SUPABASE_ACCESS_TOKEN/);
+    assert.notMatch(paso, /CLOUDFLARE_API_TOKEN/);
     // Nunca se escribe en el registro, ni en el entorno de los pasos siguientes.
     assert.notMatch(paso, /echo[^\n]*\$\{?SECRETO|GITHUB_ENV|GITHUB_OUTPUT|set -x/);
+  });
+
+  it("RNF-SEG-01: el Worker recibe el mismo secreto por archivo, después de la función, con el token de Cloudflare y a nadie más", () => {
+    const guardar = indice(/supabase secrets set/);
+    const publicar = indice(/--secrets-file/);
+    // Primero la función (desde ahí rechaza al Worker viejo), después el Worker.
+    assert.isAbove(guardar, -1);
+    assert.isAbove(publicar, guardar);
+    const paso = pasos[publicar] ?? "";
+    assert.match(paso, /secrets\.CLOUDFLARE_API_TOKEN/);
+    assert.notMatch(paso, /SUPABASE_ACCESS_TOKEN|supabase /);
+    assert.match(paso, /rm -f/);
+    assert.notMatch(paso, /GITHUB_ENV|set -x/);
   });
 
   it("RNF-SEG-01: antes de publicar revisa, solo por nombre, que las llaves que no son de este flujo ya estén en Supabase", () => {
@@ -159,7 +169,7 @@ describe("RNF-SEG-01: los secretos", () => {
 describe("RNF-SEG-01: lo que se publica", () => {
   it("RNF-SEG-01: arma la web real y las dos funciones, y no toca la maqueta ni el panel", () => {
     assert.isAbove(indice(/pnpm --filter @coddvisor\/talento construir/), -1);
-    assert.isAbove(indice(/pnpm empaquetar-motor/), -1);
+    assert.isAbove(indice(/empaquetar-motor/), -1);
     assert.notMatch(
       flujo,
       /prototipos\/talento|empaquetar\.py|app\.coddvisor\.com|CODDVISOR_ORIGEN/,
