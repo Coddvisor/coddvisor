@@ -102,7 +102,7 @@ su momento.
 ## Cómo entra a la app
 
 Con la misma configuración del arranque de la app del negocio, cuando exista la
-app de Talento y en su propia solicitud:
+app de Talento (R16 empieza con «La app abre») y en su propia solicitud:
 
 | Clave de `expo-splash-screen` | Valor |
 |---|---|
@@ -112,11 +112,11 @@ app de Talento y en su propia solicitud:
 | `dark.backgroundColor` | `oscuro` de `fondos.json` |
 | `imageWidth` | 288, el lienzo de Android 12 |
 
-**Ojo con la herramienta.** La propuesta de Talento decidió el 30-nov-2026 hacer
-su app con Capacitor (`arquitectura/talento/propuestas/talento.md`, «Cómo se
-construye»). Con Capacitor, las mismas imágenes y colores van en la pantalla de
-arranque de cada plataforma, y la animación de Rive corre con su motor para la
-web. Lo decide el plan de la app de Talento.
+La app de Talento se construye sobre los mismos cimientos que la app del
+negocio, «La app arranca», con Expo (`arquitectura/talento/rondas/r16-entrar-en-la-app/`,
+15-dic-2026). La propuesta de Talento decía Capacitor (30-nov-2026); con R16,
+esta tabla es la que vale. Rive necesita una versión de desarrollo de la app:
+no corre en Expo Go.
 
 ## En Rive
 
