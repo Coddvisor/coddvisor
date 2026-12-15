@@ -4,6 +4,7 @@
 // Los colores salen de marca/colores.css y de paleta.json. El blanco y el negro de las máscaras y de la capa de un
 // solo color no son colores: dicen qué se ve y qué es hueco.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const p = JSON.parse(leer('./paleta.json'));
@@ -19,16 +20,16 @@ const AZUL = marca('azul-real');
 const BLANCO = marca('blanco');
 const FONDOS = { ...p.fondo, oscuro: [marca('hielo', oscuro), marca('superficie', oscuro)] };
 
-const CABEZA = 'M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
+export const CABEZA = 'M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
 // El papel sigue bajo el borde, para que ningún recorte muestre dónde termina.
 const PAPEL = 'M55 150V65.500Q55 64.500 56 63.800L60.200 60.700Q61 60.100 61.800 60.700L66.200 64Q67 64.600 67.800 64L72.200 60.700Q73 60.100 73.800 60.700L78.200 64Q79 64.600 79.800 64L84.200 60.700Q85 60.100 85.800 60.700L90 63.800Q91 64.500 91 65.500V150Z';
-const EN_CABEZA = 'translate(43.5 45.5) scale(.98) translate(-50 -51.5)';
+export const EN_CABEZA = 'translate(43.5 45.5) scale(.98) translate(-50 -51.5)';
 const EN_PAPEL = 'rotate(7 73 84)';
-const OJOS = [36.2, 63.8];
+export const OJOS = [36.2, 63.8];
 const RENGLONES = [[71.5, 23], [82, 15], [92.5, 23]];
 
-const luz = (id, tonos) => `<linearGradient id="${id}" x1=".15" y1="0" x2=".8" y2="1">${tonos.map((c, i) => `<stop offset="${i / (tonos.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-const circulo = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+export const luz = (id, tonos) => `<linearGradient id="${id}" x1=".15" y1="0" x2=".8" y2="1">${tonos.map((c, i) => `<stop offset="${i / (tonos.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+export const circulo = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const renglon = ([y, ancho], c) => `<rect x="61.5" y="${y}" width="${ancho}" height="6" rx="3" fill="${c}"/>`;
 
 const MODOS = {
@@ -58,7 +59,8 @@ export const android = {
     enAndroid(`<g mask="url(#cara)"><path transform="${EN_CABEZA}" d="${CABEZA}" fill="white"/></g><g transform="${EN_PAPEL}"><path d="${PAPEL}" fill="white" mask="url(#papel)"/></g>`), 'Ícono de Coddvisor para Android, un solo color'),
 };
 
-if (process.argv[1] && import.meta.url.endsWith('/icono-app/fuente.mjs') && process.argv[1].endsWith('fuente.mjs')) {
+// Escribe solo si se corre este archivo, no si otro lo importa (icono-talento/ toma de aquí el gato).
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const guardar = (nombre, texto) => writeFileSync(new URL(`./${nombre}.svg`, import.meta.url), texto);
   for (const modo of Object.keys(MODOS)) guardar(`iphone-${modo}`, iphone(modo));
   guardar('android-delante', android.delante());
