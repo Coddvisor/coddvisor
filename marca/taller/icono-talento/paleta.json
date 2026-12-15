@@ -1,0 +1,10 @@
+{
+  "descripcion": "Tonos propios del ícono de Coddvisor Talento (propuesta; lo aprueba la fundadora, porque toca la identidad). El gato, el fondo y el tono teñido salen de icono-app/paleta.json, y el cobalto, el celeste y el blanco, de marca/colores.css. «invertido» es del camino D, que no se eligió: queda para que la hoja caminos.svg se pueda volver a generar.",
+  "maletin": { "cuerpo": ["#5CCBFA", "#2CB7F5", "#129BDC"], "filo": "#12226A", "filoOscuro": "#0B1435" },
+  "tenido": { "maletin": ["#E6E6E6", "#C2C2C2", "#9E9E9E"] },
+  "invertido": {
+    "fondo": { "claro": ["#FFB04A", "#FF931F", "#F07A0E"], "oscuro": ["#E87A12", "#B05008"] },
+    "gato": ["#2B45A6", "#1A2C7A", "#0E1D55"],
+    "ojo": "#FFB04A"
+  }
+}

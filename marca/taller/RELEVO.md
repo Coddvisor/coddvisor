@@ -37,6 +37,7 @@ la fundadora.
 |---|---|---|
 | Los 20 íconos de la barra y los 20 accesos del inicio | `iconos/`, con sus reglas en `iconos.md` | Dibujados. Ninguna pantalla los usa. Falta la prueba del vistazo y las otras cuatro de `iconos.md`, que la fundadora apruebe los tonos de los accesos, y C24 |
 | El ícono de la app | `icono-app/` | Elegido y probado con diez personas. Falta que lo apruebe la fundadora (C26) |
+| El ícono de Talento | `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta, elegido el 15-dic-2026 entre cuatro caminos. A 48 px se parece al de la app: falta probarlo con personas junto a él y que lo apruebe la fundadora, con C26 |
 | El gato ilustrado | `gato/`, con `bocetos.svg` | Tres caminos con seis expresiones. **Nadie eligió todavía** |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
 | Las animaciones | No existe nada | Sin empezar. Esperan al gato elegido y a la app |
