@@ -7,12 +7,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
-import {
-  cuerposEntreComillas,
-  leerSql,
-  type Texto,
-  todoElCodigo,
-} from "./sql.ts";
+import { cuerposEntreComillas, leerSql, type Texto, todoElCodigo } from "./sql.ts";
 
 export const ARCHIVO_CANDADO = fileURLToPath(
   new URL("./migraciones.candado.json", import.meta.url),
@@ -112,9 +107,7 @@ const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
  * edita, así que su bloque se sigue reconociendo aunque su esquema deje de
  * vivir en la base.
  */
-export const MIGRACIONES_DE_PROVEEDOR: Readonly<
-  Record<string, readonly string[]>
-> = {
+export const MIGRACIONES_DE_PROVEEDOR: Readonly<Record<string, readonly string[]>> = {
   trabajos: ["20261211100000_trabajos.sql"],
   pgmq: ["20261226090000_pgmq.sql"],
 };
@@ -172,12 +165,10 @@ function nombresDeLaLista(lista: string): string[] {
 function esAjena(sentencia: string, esquema: string): boolean {
   if (DELICADA.test(sentencia)) return true;
   const propios = new Set([esquema, "pg_catalog"]);
-  const propio = (x: string | undefined) =>
-    propios.has((x ?? "").toLowerCase());
+  const propio = (x: string | undefined) => propios.has((x ?? "").toLowerCase());
   for (const patron of [OBJETO, LLAMADA, EN, ESQUEMA])
     for (const m of sentencia.matchAll(patron)) if (!propio(m[1])) return true;
-  for (const m of sentencia.matchAll(DESTINO))
-    if (!m[2] || !propio(m[1])) return true;
+  for (const m of sentencia.matchAll(DESTINO)) if (!m[2] || !propio(m[1])) return true;
   for (const m of sentencia.matchAll(LISTA))
     for (const nombre of nombresDeLaLista(m[1] ?? "")) {
       const partes = nombre.split(/\s*\.\s*/);
@@ -223,10 +214,7 @@ const DIRECTIVA = /%(?:\d+\$)?-?(?:\d+|\*)?([A-Za-z%])/g;
  * mete en el SQL lo que se le pase, y solo vale donde ya se confía (aceptaS).
  * Cualquier otra directiva, o un %s donde no vale, no se puede leer.
  */
-function leerPlantilla(
-  plantilla: string,
-  aceptaS: boolean,
-): string | undefined {
+function leerPlantilla(plantilla: string, aceptaS: boolean): string | undefined {
   let legible = true;
   const texto = plantilla.replace(DIRECTIVA, (_, c: string) => {
     if (c === "%") return "%";
@@ -275,8 +263,7 @@ export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
   lectura.sentencias.forEach((sentencia, k) => {
     const m = EJECUTA.exec(sentencia);
     if (!m) return;
-    const armado = () =>
-      salida.armados.push(sentencia.slice(m.index, m.index + 80));
+    const armado = () => salida.armados.push(sentencia.slice(m.index, m.index + 80));
     const argumento = sentencia.slice(m.index + m[0].length).trim();
     if (!esTextoFijo(argumento)) {
       armado();
@@ -284,11 +271,7 @@ export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
     }
     // Un $$…$$ ya se lee como cuerpo: no hace falta leerlo aquí otra vez.
     if (argumento.startsWith("$$")) return;
-    const literal = textoDeUnExecute(
-      sentencia,
-      m.index,
-      lectura.textos[k] ?? [],
-    );
+    const literal = textoDeUnExecute(sentencia, m.index, lectura.textos[k] ?? []);
     if (literal === undefined || !literal.simple) {
       armado();
       return;
@@ -323,26 +306,26 @@ interface Bloque {
  * Salvo con perdonaArmado, el de EXECUTE_ARMADO_PERDONADO: ahí ese EXECUTE no
  * es una falta, y todo lo demás se revisa igual.
  */
-function revisarBloque(
-  bloque: string,
-  esquema: string,
-  perdonaArmado = false,
-): Bloque {
+function revisarBloque(bloque: string, esquema: string, perdonaArmado = false): Bloque {
   const lectura = leerSql(bloque);
   const ajenasDelBloque: string[] = [];
   const faltas: string[] = [];
   lectura.sentencias.forEach((sentencia, k) => {
-    if (esAjena(sentencia, esquema)) ajenasDelBloque.push(sentencia);
+    const ajena = esAjena(sentencia, esquema);
     const m = EJECUTA.exec(sentencia);
-    if (!m) return;
+    if (!m) {
+      if (ajena) ajenasDelBloque.push(sentencia);
+      return;
+    }
     const i = m.index;
     const argumento = sentencia.slice(i + m[0].length).trim();
     const delProveedor = new RegExp(`^${esquema}\\s*\\.\\s*\\w+\\s*\\(`, "i");
-    if (delProveedor.test(argumento)) return;
+    if (delProveedor.test(argumento)) {
+      if (ajena) ajenasDelBloque.push(sentencia);
+      return;
+    }
     const fijo = esTextoFijo(argumento) && !argumento.startsWith("$$");
-    const literal = fijo
-      ? textoDeUnExecute(sentencia, i, lectura.textos[k] ?? [])
-      : undefined;
+    const literal = fijo ? textoDeUnExecute(sentencia, i, lectura.textos[k] ?? []) : undefined;
     // Lo que format pone en %I y %L es un nombre o un valor: se lee como uno cualquiera.
     const sql =
       literal?.simple === true
@@ -351,12 +334,19 @@ function revisarBloque(
           : leerPlantilla(literal.valor, false)
         : undefined;
     if (sql === undefined) {
-      if (perdonaArmado) return;
+      if (perdonaArmado) {
+        // El EXECUTE armado se perdona; lo que lo antecede en la sentencia (un IF EXISTS sobre otro esquema) se sigue revisando.
+        const antes = sentencia.slice(0, i);
+        if (ajena && esAjena(antes, esquema)) ajenasDelBloque.push(antes);
+        return;
+      }
+      if (ajena) ajenasDelBloque.push(sentencia);
       faltas.push(
         `entre las marcas de proveedor, contiene un EXECUTE que arma su SQL en el momento: «${sentencia.slice(i, i + 80)}»`,
       );
       return;
     }
+    if (ajena) ajenasDelBloque.push(sentencia);
     // Dentro del texto vale lo mismo que en el bloque.
     const dentro = revisarBloque(sql, esquema, perdonaArmado);
     ajenasDelBloque.push(...dentro.ajenas);
@@ -387,17 +377,9 @@ function revisarBloque(
 export function separarProveedor(
   sql: string,
   nombre: string,
-): {
-  readonly propio: string;
-  readonly faltas: readonly string[];
-  readonly perdonadas: ReadonlySet<string>;
-} {
+): { readonly propio: string; readonly faltas: readonly string[] } {
   let propio = sql;
   const faltas: string[] = [];
-  // Las sentencias del bloque cuyo EXECUTE armado se perdonó: al volver a
-  // `propio` (porque nombran otro esquema), el EXECUTE armado no se vuelve a
-  // contar, y solo ellas; uno armado fuera de las marcas sigue siendo falta.
-  const perdonadas = new Set<string>();
   for (const [esquema, suyas] of Object.entries(MIGRACIONES_DE_PROVEEDOR)) {
     if (!suyas.includes(nombre)) continue;
     const marcaDesde = `-- proveedor: ${esquema}, desde aquí\n`;
@@ -411,22 +393,16 @@ export function separarProveedor(
     if (j === -1) continue;
     const bloque = propio.slice(inicio, inicio + j);
     const fin = inicio + j + marcaHasta.length;
-    const r = revisarBloque(
-      bloque,
-      esquema,
-      EXECUTE_ARMADO_PERDONADO.has(esquema),
-    );
+    const r = revisarBloque(bloque, esquema, EXECUTE_ARMADO_PERDONADO.has(esquema));
     faltas.push(...r.faltas);
     const revisado = r.ajenas.map((s) => `${s};\n`).join("");
-    if (EXECUTE_ARMADO_PERDONADO.has(esquema))
-      for (const s of leerSql(revisado).sentencias) perdonadas.add(s);
     propio = propio.slice(0, i) + revisado + propio.slice(fin);
     if (propio.slice(i + revisado.length).search(desde) !== -1)
       faltas.push(
         `lleva más de un bloque de proveedor de ${esquema}; vale solo el primero y lo demás se revisa como lo nuestro`,
       );
   }
-  return { propio, faltas, perdonadas };
+  return { propio, faltas };
 }
 
 /** El SQL de la migración sin el del proveedor (separarProveedor). */
@@ -475,12 +451,9 @@ export function revisarCandado(r: Revision): string[] {
     // nueva se usa %I para un nombre y %L para un valor.
     const yaEnMain = r.candadoDeMain[m.nombre] !== undefined;
     deArriba.crudas.forEach((cruda, k) => {
-      const deLaFuncion = CREA_PREPARAR_TABLA.test(
-        deArriba.sentencias[k] ?? "",
-      );
+      const deLaFuncion = CREA_PREPARAR_TABLA.test(deArriba.sentencias[k] ?? "");
       const e = ejecutados(cruda, yaEnMain || deLaFuncion);
-      const perdonada = separado.perdonadas.has(deArriba.sentencias[k] ?? "");
-      for (const armado of perdonada ? [] : e.armados) {
+      for (const armado of e.armados) {
         faltas.push(
           `${m.nombre}: contiene un EXECUTE que arma su SQL en el momento («${armado}»); escríbalo como un texto '…' o format('…', …) simples, con %I para un nombre y %L para un valor, que el candado lee`,
         );
@@ -492,16 +465,12 @@ export function revisarCandado(r: Revision): string[] {
       }
       (deLaFuncion ? ejecutadosEnPreparar : ejecutadosAfuera).push(...e.textos);
     });
-    const codigos = [
-      ...todoElCodigo(propio),
-      ...ejecutadosAfuera.flatMap(todoElCodigo),
-    ];
+    const codigos = [...todoElCodigo(propio), ...ejecutadosAfuera.flatMap(todoElCodigo)];
     const codigosEnPreparar = ejecutadosEnPreparar.flatMap(todoElCodigo);
     const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
       for (const [patron, nombre] of DESTRUCTIVAS) {
-        const dondeMirar =
-          patron === POLITICA ? codigos : [...codigos, ...codigosEnPreparar];
+        const dondeMirar = patron === POLITICA ? codigos : [...codigos, ...codigosEnPreparar];
         if (dondeMirar.some((c) => patron.test(c))) {
           faltas.push(
             `${m.nombre}: contiene ${nombre}. Las migraciones solo agregan; para quitar algo, el archivo lleva «-- contraer: motivo»`,
@@ -518,12 +487,9 @@ export function revisarCandado(r: Revision): string[] {
       );
     }
     const sellada = r.candado[m.nombre];
-    if (sellada === undefined)
-      faltas.push(`${m.nombre}: no está sellada; corra «pnpm candado»`);
+    if (sellada === undefined) faltas.push(`${m.nombre}: no está sellada; corra «pnpm candado»`);
     else if (sellada !== huella(m.sql))
-      faltas.push(
-        `${m.nombre}: cambió después de sellarse; se corrige con una migración nueva`,
-      );
+      faltas.push(`${m.nombre}: cambió después de sellarse; se corrige con una migración nueva`);
   }
 
   const presentes = new Set(r.migraciones.map((m) => m.nombre));
