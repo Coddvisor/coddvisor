@@ -31,9 +31,12 @@ const revisar = (m: Migracion) => {
   });
 };
 const entreMarcas = (...lineas: string[]) =>
-  ["-- proveedor: trabajos, desde aquí", ...lineas, "-- proveedor: trabajos, hasta aquí", ""].join(
-    "\n",
-  );
+  [
+    "-- proveedor: trabajos, desde aquí",
+    ...lineas,
+    "-- proveedor: trabajos, hasta aquí",
+    "",
+  ].join("\n");
 
 describe("RNF-PRO-05: las marcas de proveedor solo valen para el SQL del proveedor", () => {
   it("RNF-PRO-05: en otra migración, las marcas no esconden un DELETE, un DROP ni un disparador apagado", () => {
@@ -44,7 +47,10 @@ describe("RNF-PRO-05: las marcas de proveedor solo valen para el SQL del proveed
       "delete from empleo.postulacion;",
       "drop table empleo.aviso;",
     );
-    const faltas = revisar({ nombre: "20261212000000_cualquiera.sql", sql }).join("\n");
+    const faltas = revisar({
+      nombre: "20261212000000_cualquiera.sql",
+      sql,
+    }).join("\n");
     assert.match(faltas, /contiene DELETE/);
     assert.match(faltas, /contiene DROP/);
     assert.match(faltas, /contiene DISABLE/);
@@ -67,11 +73,15 @@ describe("RNF-PRO-05: las marcas de proveedor solo valen para el SQL del proveed
       "create function trabajos.f() returns void language plpgsql as $$ begin delete from control.olvido; end $$;",
     );
     assert.match(
-      revisar({ nombre: "20261211100000_trabajos.sql", sql: enUnCuerpo }).join("\n"),
+      revisar({ nombre: "20261211100000_trabajos.sql", sql: enUnCuerpo }).join(
+        "\n",
+      ),
       /contiene DELETE/,
     );
     // Solo lo de trabajos queda fuera.
-    const soloTrabajos = entreMarcas("delete from trabajos.queue where name = 'x';");
+    const soloTrabajos = entreMarcas(
+      "delete from trabajos.queue where name = 'x';",
+    );
     assert.deepStrictEqual(
       revisar({ nombre: "20261211100000_trabajos.sql", sql: soloTrabajos }),
       [],
@@ -88,20 +98,32 @@ describe("RNF-PRO-05: las marcas de proveedor solo valen para el SQL del proveed
 });
 
 const delProveedor = (...lineas: string[]) =>
-  revisar({ nombre: "20261211100000_trabajos.sql", sql: entreMarcas(...lineas) }).join("\n");
+  revisar({
+    nombre: "20261211100000_trabajos.sql",
+    sql: entreMarcas(...lineas),
+  }).join("\n");
 
 // La revisión de las correcciones de R5 encontró que, entre las marcas, lo que
 // toca otro esquema todavía se escondía si no lo nombraba como buscaban los
 // patrones del candado.
 describe("RNF-PRO-05: entre las marcas, nada de otro esquema se esconde", () => {
   it("RNF-PRO-05: un esquema entre comillas dobles se sigue revisando", () => {
-    assert.match(delProveedor('delete from "control".olvido;'), /contiene DELETE/);
+    assert.match(
+      delProveedor('delete from "control".olvido;'),
+      /contiene DELETE/,
+    );
   });
   it("RNF-PRO-05: la segunda tabla de una lista se sigue revisando (DROP)", () => {
-    assert.match(delProveedor("drop table trabajos.job, control.olvido;"), /contiene DROP/);
+    assert.match(
+      delProveedor("drop table trabajos.job, control.olvido;"),
+      /contiene DROP/,
+    );
   });
   it("RNF-PRO-05: la segunda tabla de una lista se sigue revisando (TRUNCATE)", () => {
-    assert.match(delProveedor("truncate trabajos.job, control.olvido;"), /contiene TRUNCATE/);
+    assert.match(
+      delProveedor("truncate trabajos.job, control.olvido;"),
+      /contiene TRUNCATE/,
+    );
   });
   it("RNF-PRO-05: un nombre sin esquema (lo resuelve el camino de búsqueda) se sigue revisando", () => {
     assert.match(delProveedor("delete from olvido;"), /contiene DELETE/);
@@ -148,7 +170,9 @@ describe("RNF-PRO-05: entre las marcas, nada de otro esquema se esconde", () => 
       entreMarcas("delete from trabajos.queue where name = 'x';"),
       entreMarcas("delete from trabajos.job where name = 'x';"),
     ].join("");
-    const faltas = revisar({ nombre: "20261211100000_trabajos.sql", sql }).join("\n");
+    const faltas = revisar({ nombre: "20261211100000_trabajos.sql", sql }).join(
+      "\n",
+    );
     assert.match(faltas, /más de un bloque de proveedor/);
     assert.match(faltas, /contiene DELETE/);
   });
@@ -163,7 +187,11 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
       `);
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
-        faltas.some((f) => f.startsWith("esquema trabajos:") && f.includes("esquema de proveedor")),
+        faltas.some(
+          (f) =>
+            f.startsWith("esquema trabajos:") &&
+            f.includes("esquema de proveedor"),
+        ),
         JSON.stringify(faltas),
       );
       assert.isTrue(
@@ -175,7 +203,9 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
 
   it("BD-01: una tabla en trabajos que pg-boss no crea es una falta, aunque no diga qué guarda", async () => {
     await enTransaccion(db, async () => {
-      await db.exec("create table trabajos.persona_suelta (dni text, celular text)");
+      await db.exec(
+        "create table trabajos.persona_suelta (dni text, celular text)",
+      );
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
         faltas.some((f) => f.startsWith("trabajos.persona_suelta")),
@@ -190,13 +220,17 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
         "create function trabajos.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function trabajos.puerta_trasera() from public;",
       );
       const faltas = await revisarCatalogo(consultar);
-      assert.isTrue(faltas.some((f) => f.startsWith("trabajos.puerta_trasera")));
+      assert.isTrue(
+        faltas.some((f) => f.startsWith("trabajos.puerta_trasera")),
+      );
     });
   });
 
   it("BD-17: una columna de trabajos marcada con datos de una persona es una falta", async () => {
     await enTransaccion(db, async () => {
-      await db.exec("comment on column trabajos.job.data is '[personal] lo que lleva el trabajo'");
+      await db.exec(
+        "comment on column trabajos.job.data is '[personal] lo que lleva el trabajo'",
+      );
       const faltas = await revisarCatalogo(consultar);
       assert.isTrue(
         faltas.some((f) => f.startsWith("trabajos.job.data")),
@@ -242,7 +276,10 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
   it("BD-05: la aplicación no hereda de coddvisor_trabajos (y con eso, el esquema trabajos)", async () => {
     await faltasCon("grant coddvisor_trabajos to coddvisor_app", (faltas) =>
       assert.isTrue(
-        faltas.some((f) => f.includes("coddvisor_app") && f.includes("coddvisor_trabajos")),
+        faltas.some(
+          (f) =>
+            f.includes("coddvisor_app") && f.includes("coddvisor_trabajos"),
+        ),
         JSON.stringify(faltas),
       ),
     );
@@ -251,7 +288,10 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
   it("BD-05: coddvisor_trabajos no hereda los permisos de la aplicación", async () => {
     await faltasCon("grant coddvisor_app to coddvisor_trabajos", (faltas) =>
       assert.isTrue(
-        faltas.some((f) => f.includes("coddvisor_trabajos") && f.includes("coddvisor_app")),
+        faltas.some(
+          (f) =>
+            f.includes("coddvisor_trabajos") && f.includes("coddvisor_app"),
+        ),
         JSON.stringify(faltas),
       ),
     );
@@ -262,7 +302,10 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
       "create role prueba_doble nologin; grant coddvisor_app to prueba_doble; grant coddvisor_trabajos to prueba_doble",
       (faltas) =>
         assert.isTrue(
-          faltas.some((f) => f.startsWith("prueba_doble") && f.includes("coddvisor_trabajos")),
+          faltas.some(
+            (f) =>
+              f.startsWith("prueba_doble") && f.includes("coddvisor_trabajos"),
+          ),
           JSON.stringify(faltas),
         ),
     );
@@ -280,7 +323,9 @@ describe("BD-01 y BD-05: en trabajos, solo lo que crea pg-boss y solo para coddv
       `create trigger puerta after insert on trabajos.queue for each row execute function nucleo.sellar_fila_de_control()`,
       (faltas) =>
         assert.isTrue(
-          faltas.some((f) => f.includes("trabajos.queue") && f.includes("puerta")),
+          faltas.some(
+            (f) => f.includes("trabajos.queue") && f.includes("puerta"),
+          ),
           JSON.stringify(faltas),
         ),
     );
@@ -304,9 +349,12 @@ const MIGRACION_DE_PGMQ = "20261226090000_pgmq.sql";
 const dePgmq = (...lineas: string[]) =>
   revisar({
     nombre: MIGRACION_DE_PGMQ,
-    sql: ["-- proveedor: pgmq, desde aquí", ...lineas, "-- proveedor: pgmq, hasta aquí", ""].join(
-      "\n",
-    ),
+    sql: [
+      "-- proveedor: pgmq, desde aquí",
+      ...lineas,
+      "-- proveedor: pgmq, hasta aquí",
+      "",
+    ].join("\n"),
   }).join("\n");
 
 describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE armados", () => {
@@ -348,7 +396,10 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
   });
 
   it("RNF-PRO-05: un bloque DO del bloque de pgmq se sigue revisando", () => {
-    assert.match(dePgmq("do $$ begin delete from control.olvido; end $$;"), /contiene DELETE/);
+    assert.match(
+      dePgmq("do $$ begin delete from control.olvido; end $$;"),
+      /contiene DELETE/,
+    );
   });
 
   it("RNF-PRO-05: el SQL real de pgmq, leído entero, solo tropieza en sus EXECUTE armados", async () => {
@@ -358,7 +409,10 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
     );
     const desde = "-- proveedor: pgmq, desde aquí\n";
     const hasta = "-- proveedor: pgmq, hasta aquí\n";
-    const bloque = sql.slice(sql.indexOf(desde) + desde.length, sql.indexOf(hasta));
+    const bloque = sql.slice(
+      sql.indexOf(desde) + desde.length,
+      sql.indexOf(hasta),
+    );
     assert.deepStrictEqual(dePgmq(bloque), "");
     // Revisado como el de pg-boss, que no perdona nada, solo faltan sus EXECUTE armados.
     const comoPgBoss = revisar({
@@ -367,9 +421,25 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
     });
     assert.isNotEmpty(comoPgBoss);
     assert.deepStrictEqual(
-      comoPgBoss.filter((f) => !f.includes("EXECUTE que arma su SQL en el momento")),
+      comoPgBoss.filter(
+        (f) => !f.includes("EXECUTE que arma su SQL en el momento"),
+      ),
       [],
     );
+  });
+
+  it("RNF-PRO-05: un EXECUTE armado fuera de las marcas de pgmq sigue siendo una falta", () => {
+    const faltas = revisar({
+      nombre: MIGRACION_DE_PGMQ,
+      sql: [
+        "-- proveedor: pgmq, desde aquí",
+        "select 1;",
+        "-- proveedor: pgmq, hasta aquí",
+        "do $$ declare q text := 'select 1'; begin execute q; end $$;",
+        "",
+      ].join("\n"),
+    }).join("\n");
+    assert.match(faltas, /EXECUTE que arma su SQL en el momento/);
   });
 
   it("RNF-PRO-05: en el bloque de pg-boss, un EXECUTE que arma su SQL sigue siendo una falta", () => {
@@ -389,7 +459,10 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
 // nuestro y en un bloque de proveedor. Su revisión encontró cinco formas más
 // que tampoco se leían; desde entonces un cuerpo entre comillas se niega.
 const nuestra = (...lineas: string[]) =>
-  revisar({ nombre: "20261231000000_cualquiera.sql", sql: `${lineas.join("\n")}\n` }).join("\n");
+  revisar({
+    nombre: "20261231000000_cualquiera.sql",
+    sql: `${lineas.join("\n")}\n`,
+  }).join("\n");
 
 const CABECERA =
   "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp";
@@ -401,26 +474,60 @@ const ENTRE_COMILLAS = /entre comillas simples/;
 // escribe entre $$, que sí lee.
 describe("BD-15: un cuerpo de función o de DO entre comillas simples es una falta", () => {
   it("BD-15: una función con cuerpo '…', E'…' o U&'…'", () => {
-    assert.match(nuestra(`${CABECERA} as 'delete from control.olvido';`), ENTRE_COMILLAS);
-    assert.match(nuestra(`${CABECERA} as E'\\144elete from control.olvido';`), ENTRE_COMILLAS);
-    assert.match(nuestra(`${CABECERA} as U&'\\0064elete from control.olvido';`), ENTRE_COMILLAS);
-    assert.match(nuestra(`${CABECERA.toUpperCase()} AS 'select 1';`), ENTRE_COMILLAS);
+    assert.match(
+      nuestra(`${CABECERA} as 'delete from control.olvido';`),
+      ENTRE_COMILLAS,
+    );
+    assert.match(
+      nuestra(`${CABECERA} as E'\\144elete from control.olvido';`),
+      ENTRE_COMILLAS,
+    );
+    assert.match(
+      nuestra(`${CABECERA} as U&'\\0064elete from control.olvido';`),
+      ENTRE_COMILLAS,
+    );
+    assert.match(
+      nuestra(`${CABECERA.toUpperCase()} AS 'select 1';`),
+      ENTRE_COMILLAS,
+    );
   });
 
   it("BD-15: un bloque DO '…', con el lenguaje antes, después o como texto", () => {
-    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), ENTRE_COMILLAS);
-    assert.match(nuestra("do language plpgsql 'begin null; end';"), ENTRE_COMILLAS);
-    assert.match(nuestra("do language 'plpgsql' 'begin null; end';"), ENTRE_COMILLAS);
-    assert.match(nuestra("do 'begin null; end' language plpgsql;"), ENTRE_COMILLAS);
-    assert.match(nuestra("do E'begin \\x64rop table empleo.aviso; end';"), ENTRE_COMILLAS);
+    assert.match(
+      nuestra("do 'begin drop table empleo.aviso; end';"),
+      ENTRE_COMILLAS,
+    );
+    assert.match(
+      nuestra("do language plpgsql 'begin null; end';"),
+      ENTRE_COMILLAS,
+    );
+    assert.match(
+      nuestra("do language 'plpgsql' 'begin null; end';"),
+      ENTRE_COMILLAS,
+    );
+    assert.match(
+      nuestra("do 'begin null; end' language plpgsql;"),
+      ENTRE_COMILLAS,
+    );
+    assert.match(
+      nuestra("do E'begin \\x64rop table empleo.aviso; end';"),
+      ENTRE_COMILLAS,
+    );
   });
 
   it("BD-15: un cuerpo partido en dos textos, con un comentario o un salto de línea en medio", () => {
     assert.match(
-      nuestra("do $$ begin null; end $$;", "do /* nada */ 'begin '", "'drop table x; end';"),
+      nuestra(
+        "do $$ begin null; end $$;",
+        "do /* nada */ 'begin '",
+        "'drop table x; end';",
+      ),
       ENTRE_COMILLAS,
     );
-    assert.match(nuestra(`${CABECERA} as -- el cuerpo`, "'select 1';"), ENTRE_COMILLAS);
+    assert.match(
+      nuestra(`${CABECERA} as -- el cuerpo`, "'select 1';"),
+      ENTRE_COMILLAS,
+    );
   });
 
   it("BD-15: «as» pegado a un identificador entre comillas dobles", () => {
@@ -440,7 +547,9 @@ describe("BD-15: un cuerpo de función o de DO entre comillas simples es una fal
       ENTRE_COMILLAS,
     );
     assert.match(
-      delProveedor("create function trabajos.f() returns void language sql as 'select 1';"),
+      delProveedor(
+        "create function trabajos.f() returns void language sql as 'select 1';",
+      ),
       ENTRE_COMILLAS,
     );
   });
@@ -461,7 +570,8 @@ describe("BD-15: un cuerpo de función o de DO entre comillas simples es una fal
   it("BD-15: el lector no se vuelve más lento con muchos textos", () => {
     const sql = Array.from(
       { length: 20_000 },
-      (_, k) => `comment on column nucleo.t.c${k} is 'Una columna que dice algo útil';`,
+      (_, k) =>
+        `comment on column nucleo.t.c${k} is 'Una columna que dice algo útil';`,
     ).join("\n");
     const desde = performance.now();
     leerSql(sql);
@@ -479,7 +589,9 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
       /contiene DROP/,
     );
     assert.match(
-      nuestra("do $$ begin execute format('drop table %I.%I', 'empleo', 'aviso'); end $$;"),
+      nuestra(
+        "do $$ begin execute format('drop table %I.%I', 'empleo', 'aviso'); end $$;",
+      ),
       /contiene DROP/,
     );
     assert.match(
@@ -510,7 +622,9 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
 
   it("BD-15: un EXECUTE que arma su SQL en el momento es una falta", () => {
     assert.match(
-      nuestra("do $$ declare v text := 'drop table empleo.aviso'; begin execute v; end $$;"),
+      nuestra(
+        "do $$ declare v text := 'drop table empleo.aviso'; begin execute v; end $$;",
+      ),
       /arma su SQL en el momento/,
     );
     assert.match(
