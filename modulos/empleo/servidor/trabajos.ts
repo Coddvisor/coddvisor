@@ -1,8 +1,8 @@
 // Los trabajos de fondo de empleo (R5): qué hace cada uno, con las funciones
 // empleo.trabajo_* de la base. Quién los programa, los reparte y los
 // reintenta no es asunto de empleo: lo pone el servidor
-// (aplicaciones/servidor/src/trabajos.ts, con pg-boss). empleo no importa
-// pg-boss: encola por el puerto ColaDeTrabajos.
+// (aplicaciones/servidor/src/trabajos.ts, sobre la cola de la base). empleo
+// no conoce la cola: encola por el puerto ColaDeTrabajos.
 //
 // Cada transacción es corta y corre con coddvisor_trabajos, sin portero: las
 // funciones de la base frenan con CV083 cualquier otra cosa. La consulta del
@@ -28,8 +28,8 @@ export interface LotesDeTrabajos {
 
 /**
  * Lo más que dura una transacción de un trabajo (su statement_timeout): con
- * ella se calcula cuánto puede durar una corrida antes de que pg-boss la dé
- * por perdida.
+ * ella se calcula cuánto puede durar una corrida dentro de la visibilidad de
+ * su mensaje en la cola.
  */
 export const SEGUNDOS_POR_TRANSACCION = 60;
 
@@ -61,8 +61,8 @@ export interface DefinicionDeTrabajo {
   readonly unoPorClave: boolean;
   /**
    * Una sola clave para todo el trabajo: la del cron y la de lo que el
-   * trabajo encola de sí mismo. Corre uno a la vez, y otro puede esperar
-   * mientras tanto (para que una corrida encole la siguiente).
+   * trabajo encola de sí mismo. Corre uno a la vez: lo que encola de sí mismo
+   * entra al terminar, en la misma transacción (plan de R9, decisión 5).
    */
   readonly claveFija?: string;
   /** Cuántos segundos puede durar una corrida antes de que se dé por perdida y se reintente. */

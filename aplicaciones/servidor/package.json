@@ -14,7 +14,6 @@
     "tipos": "tsc",
     "pruebas": "vitest run",
     "arrancar": "node src/arranque.ts",
-    "arrancar-trabajos": "node src/arranque-trabajos.ts",
     "arrancar-sistema": "node src/arranque-del-sistema.ts",
     "sembrar-ensayo": "node src/sembrar-ensayo.ts",
     "programar-trabajos": "node src/programar-trabajos.ts",
@@ -28,7 +27,6 @@
     "@hono/zod-openapi": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
-    "pg-boss": "catalog:",
     "postgres": "catalog:",
     "zod": "catalog:"
   },

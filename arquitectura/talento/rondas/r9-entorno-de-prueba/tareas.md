@@ -83,18 +83,18 @@ cambia.
 - [x] T17 El guion `programar-trabajos.ts`: las extensiones, Vault, las horas
   de `trabajosDeEmpleo().cada`, el despertar y la limpieza. Necesita: T16.
   Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T16 pasa. (hecha por FE, 2026-12-14)
-- [ ] T18 La migración `-- contraer:` que quita el esquema `trabajos`; pg-boss
+- [x] T18 La migración `-- contraer:` que quita el esquema `trabajos`; pg-boss
   sale del catálogo y del servidor; se borran `arranque-trabajos.ts` y
   `trabajos-sql.test.ts`, a la vista. Necesita: T14. Cumple: RNF-PRO-05.
   Hecho cuando: `sin-pg-boss.test.ts` pasa y `pnpm verificar` pasa sin
-  pg-boss.
-- [ ] T19 La lista de esquemas de proveedor pasa a `pgmq`, con su prueba al
+  pg-boss. (hecha por FE, 2026-12-15)
+- [x] T19 La lista de esquemas de proveedor pasa a `pgmq`, con su prueba al
   día. Necesita: T18. Cumple: RNF-PRO-05. Hecho cuando: el verificador pasa
-  con pgmq.
-- [ ] T20 Los documentos: 02, «Esquemas de proveedor», y un párrafo nuevo,
+  con pgmq. (hecha por FE, 2026-12-15)
+- [x] T20 Los documentos: 02, «Esquemas de proveedor», y un párrafo nuevo,
   «Extensiones de la plataforma»; `empleo.md`; la skill `modulo` y el
   subagente `revisor-concurrencia`. Necesita: T19. Cumple: RNF-PRO-05.
-  Hecho cuando: ningún documento dice pg-boss salvo como historia.
+  Hecho cuando: ningún documento dice pg-boss salvo como historia. (hecha por FE, 2026-12-15)
 
 ## Solicitud 3: el padrón de SUNAT
 
