@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, ERRORES, esCookieAjena, esNombreDeDireccion, ESTADO_HACIA_LA_PORTADA, FRENOS, FRENOS_DE_TALENTO, HACIA_LA_ENTRADA, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PORTADA_DEL_PANEL,
   PREFIJO_DE_LA_API, PRIMER_ESTADO_DE_FALLA, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES as DEL_WORKER,
 } from '../../aplicaciones/repartidor/publico.ts';
 // Los avisos de la comunidad se arman con la página de «algo falló» del servicio,
@@ -499,6 +499,135 @@ export async function armarElDespliegue({ sistema = SISTEMA, salida, proyecto, r
   const configuracion = path.join(salida, 'wrangler.json');
   await writeFile(configuracion, `${JSON.stringify(configuracionDeWrangler({ sistema, paginas, proyecto, region, carpetasFijas, ...entrada }), null, 2)}\n`);
   return { configuracion, paginas, archivos: archivos.map((a) => path.relative(paginas, a).split(path.sep).join('/')) };
+}
+
+// ---------- Talento ----------
+
+/**
+ * Los nombres de las variables y los secretos del entorno de GitHub «talento»
+ * (arquitectura/talento/rondas/r9-entorno-de-prueba/plan.md, A2). Ninguna lleva un
+ * valor aquí: el origen, el proyecto y la región no son secretos, pero tampoco se
+ * escriben en el código, porque cambian con el entorno.
+ */
+export const VARIABLES_DE_TALENTO = {
+  /** El origen de Talento (https://talento.coddvisor.com): de aquí sale la dirección que atiende el Worker. */
+  origen: 'TALENTO_ORIGEN',
+  /** El proyecto de Supabase de Talento (20 letras y números): de aquí sale la dirección de su función. */
+  proyecto: 'TALENTO_SUPABASE_PROYECTO',
+  /** La región de la base de Talento, la misma que pide el Worker (x-region). */
+  region: 'TALENTO_REGION',
+  /** El token de Cloudflare. Lo lee Wrangler con este nombre. */
+  tokenDeCloudflare: VARIABLES.tokenDeCloudflare,
+  /** La cuenta de Cloudflare (no es secreto). Lo lee Wrangler con este nombre. */
+  cuentaDeCloudflare: VARIABLES.cuentaDeCloudflare,
+} as const;
+
+/** El nombre de la función del servidor de Talento en Supabase (aplicaciones/servidor/supabase/config.toml). */
+export const FUNCION_DE_TALENTO = 'talento';
+
+/**
+ * Lo que distingue al Worker de Talento del del panel. El nombre es el mismo
+ * Worker de la maqueta, el que ya tiene conectado el dominio de Talento
+ * (decisión 17 del plan de R9, confirmada por la fundadora el 15-dic-2026): el
+ * dominio no se mueve de un Worker a otro.
+ */
+export const DESPLIEGUE_DE_TALENTO = {
+  nombre: 'coddvisor-talento',
+  /** Lo que dice cada versión en la lista de Cloudflare (Deployments). */
+  mensaje: 'Desplegar Talento',
+} as const;
+
+/** Los dominios provisionales de Cloudflare: Talento no tiene dirección provisional, va directo a la suya. */
+const DOMINIOS_PROVISIONALES: readonly string[] = ['workers.dev', 'pages.dev'];
+
+/** El nombre de la dirección de Talento, desde su origen (TALENTO_ORIGEN). Nunca una provisional de Cloudflare. */
+export function revisarOrigenDeTalento(origen: string): string {
+  const url = origenSeguro(origen.trim());
+  if (url === null) throw new Error(`Falta la variable ${VARIABLES_DE_TALENTO.origen}, o no es solo un origen https (https://talento.ejemplo.test), sin ruta ni barra final.`);
+  if (DOMINIOS_PROVISIONALES.some((dominio) => url.hostname === dominio || url.hostname.endsWith(`.${dominio}`))) {
+    throw new Error(`${VARIABLES_DE_TALENTO.origen} es una dirección provisional de Cloudflare: Talento se publica directo en su dirección, sin ninguna provisional.`);
+  }
+  return url.hostname;
+}
+
+function revisarProyectoDeTalento(proyecto: string): string {
+  if (!FORMA_DEL_PROYECTO.test(proyecto)) throw new Error(`Falta la variable ${VARIABLES_DE_TALENTO.proyecto}, o no tiene la forma de un proyecto de Supabase (20 letras y números).`);
+  return proyecto;
+}
+
+function revisarRegionDeTalento(region: string): string {
+  if (!FORMA_DE_LA_REGION.test(region)) throw new Error(`Falta la variable ${VARIABLES_DE_TALENTO.region}, o no tiene la forma de una región (xx-nombre-1).`);
+  return region;
+}
+
+/** La dirección de la función «talento» de un proyecto de Supabase. */
+const direccionDeTalento = (proyecto: string): string => `${direccionDelProyecto(proyecto)}${SUPABASE.caminoDeLasFunciones}/${FUNCION_DE_TALENTO}`;
+
+/**
+ * La configuración de Wrangler del Worker de Talento, con caminos absolutos. A
+ * diferencia de la del panel:
+ *   - sirve la web de `paginas` (la que construye aplicaciones/talento), que no
+ *     copia ni toca;
+ *   - corre el Worker primero en toda dirección, para que todo lleve noindex y la
+ *     política de seguridad (el Worker las pone); cuando se abra, se puede achicar a
+ *     /api y poner los encabezados en el archivo _headers;
+ *   - responde la página de entrada a toda dirección que no es un archivo (una web de
+ *     una sola página);
+ *   - no declara `routes`: el dominio ya está conectado a este Worker en el panel de
+ *     Cloudflare, y sin esa clave, y con workers_dev apagado, Wrangler no lo toca
+ *     (developers.cloudflare.com/workers/wrangler/configuration/, «Source of truth»);
+ *   - no lleva reloj ni el freno de la búsqueda de la comunidad.
+ * El secreto que comparte con la función no va aquí: lo guarda el flujo.
+ */
+export function configuracionDeWranglerDeTalento({ sistema, paginas, proyecto, region, origen }: { sistema: string; paginas: string; proyecto: string; region: string; origen: string }): Record<string, unknown> {
+  const direccion = revisarOrigenDeTalento(origen);
+  const revisado = revisarProyectoDeTalento(proyecto);
+  const suRegion = revisarRegionDeTalento(region);
+  // La maqueta tiene el mismo nombre de Worker: si se publicara por aquí, pisaría la web real.
+  if (path.resolve(paginas).split(path.sep).includes('prototipos')) {
+    throw new Error('La web de Talento no se arma desde prototipos/: esa es la maqueta, y se publicaría la maqueta en vez de la web real.');
+  }
+  return {
+    name: DESPLIEGUE_DE_TALENTO.nombre,
+    main: path.join(sistema, 'aplicaciones/repartidor/publico.ts'),
+    compatibility_date: DESPLIEGUE.fechaDeCompatibilidad,
+    workers_dev: false,
+    preview_urls: false,
+    assets: {
+      directory: paginas,
+      binding: DEL_WORKER.paginas,
+      run_worker_first: true,
+      html_handling: 'auto-trailing-slash',
+      not_found_handling: 'single-page-application',
+    },
+    observability: DESPLIEGUE.registro,
+    ratelimits: Object.values(FRENOS_DE_TALENTO).map((f) => ({
+      name: f.binding,
+      namespace_id: f.espacio,
+      simple: { limit: f.pedidos, period: f.periodoS },
+    })),
+    vars: {
+      [DEL_WORKER.talento]: direccion,
+      [DEL_WORKER.funcionDeTalento]: direccionDeTalento(revisado),
+      [DEL_WORKER.regionDeTalento]: suRegion,
+    },
+  };
+}
+
+/**
+ * Arma en `salida` la configuración del Worker de Talento (salida/wrangler.json).
+ * La web ya está construida en `paginas` (con su index.html): no se copia. Sin ella,
+ * no arma nada, y dice cómo construirla.
+ */
+export async function armarElDespliegueDeTalento({ sistema = SISTEMA, salida, paginas, ...entrada }: { sistema?: string; salida: string; paginas: string; proyecto: string; region: string; origen: string }): Promise<{ configuracion: string }> {
+  const configuracion = configuracionDeWranglerDeTalento({ sistema, paginas, ...entrada });
+  if (!existsSync(path.join(paginas, 'index.html'))) {
+    throw new Error(`No está la web de Talento construida (falta index.html en la carpeta de las páginas). Constrúyala antes: «pnpm --filter @coddvisor/talento construir», en la raíz del repositorio.`);
+  }
+  await mkdir(salida, { recursive: true });
+  const archivo = path.join(salida, 'wrangler.json');
+  await writeFile(archivo, `${JSON.stringify(configuracion, null, 2)}\n`);
+  return { configuracion: archivo };
 }
 
 // ---------- Publicar ----------

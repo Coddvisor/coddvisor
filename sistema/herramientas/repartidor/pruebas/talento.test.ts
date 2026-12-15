@@ -132,7 +132,7 @@ describe("RNF-SEG-01: lo que no se arma, y por qué", () => {
     ["con http", { origen: "http://talento.coddvisor.test" }, VARIABLES_DE_TALENTO.origen],
     ["con ruta", { origen: `${ORIGEN}/inicio` }, VARIABLES_DE_TALENTO.origen],
     ["con barra al final", { origen: `${ORIGEN}/` }, VARIABLES_DE_TALENTO.origen],
-    ["sin punto", { origen: "https://talento" }, VARIABLES_DE_TALENTO.origen],
+    ["sin punto", { origen: "https://solounnombre" }, VARIABLES_DE_TALENTO.origen],
     ["una dirección provisional de Cloudflare", { origen: "https://coddvisor-talento.ejemplo.workers.dev" }, VARIABLES_DE_TALENTO.origen],
     ["una dirección provisional de Pages", { origen: "https://talento.ejemplo.pages.dev" }, VARIABLES_DE_TALENTO.origen],
     ["sin proyecto", { proyecto: "" }, VARIABLES_DE_TALENTO.proyecto],
