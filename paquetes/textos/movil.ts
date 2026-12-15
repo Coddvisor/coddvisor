@@ -10,8 +10,10 @@ import movil from "./catalogo/es-PE/movil.json" with { type: "json" };
 import { crearEntrada } from "./entrada.ts";
 import { FORMATOS_DEL_PRODUCTO } from "./formatos.ts";
 
+export type { ClavesDeFecha, Dia, Instante } from "./fechas.ts";
+export { cualDia, diaEn, fechaCompleta, hora, hoyEn } from "./fechas.ts";
 export { IDIOMA } from "./idioma.ts";
-export const { existe, formatoDe, importe, numero, texto, todas } = crearEntrada(
+export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = crearEntrada(
   [identidad, movil, formato],
   FORMATOS_DEL_PRODUCTO,
 );

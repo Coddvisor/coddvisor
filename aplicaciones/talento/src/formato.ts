@@ -3,8 +3,18 @@
 // así se formatea, sin pasar por un número de coma flotante. Las fechas siguen
 // EX-19: «09/12/2026», y junto a un registro «Hoy» o «Ayer», contados en la
 // zona del local, nunca con la hora del aparato.
-import { type ClavesDeFecha, conFecha, fechaCompleta, hoyEn, IDIOMA } from "@coddvisor/textos";
-import { zonaDelDia } from "./pais.ts";
+import {
+  type ClavesDeFecha,
+  conFecha,
+  fechaCompleta,
+  formatoDe,
+  hoyEn,
+  IDIOMA,
+} from "@coddvisor/textos";
+import { paisDelCatalogo, zonaDelDia } from "./pais.ts";
+
+/** Cómo escribe su país las fechas: el formato del país del catálogo, como dato. */
+const formatoDelPais = () => formatoDe(paisDelCatalogo());
 
 export function monto(valor: string, moneda: string): string {
   return new Intl.NumberFormat(IDIOMA, { style: "currency", currency: moneda }).format(
@@ -17,7 +27,7 @@ export function monto(valor: string, moneda: string): string {
  * error, un enlace que se manda) y para lo que se lee otro día.
  */
 export function fecha(iso: string, zona = zonaDelDia()): string {
-  return fechaCompleta(iso, zona);
+  return fechaCompleta(iso, zona, formatoDelPais());
 }
 
 const DIA: ClavesDeFecha = {
@@ -28,7 +38,7 @@ const DIA: ClavesDeFecha = {
 
 /** En una tabla o junto a un registro: «Hoy», «Ayer» o «09/12/2026». */
 export function dia(iso: string, zona = zonaDelDia()): string {
-  return conFecha(DIA, iso, zona);
+  return conFecha(DIA, iso, zona, formatoDelPais(), new Date());
 }
 
 /** Una frase con fecha junto a un registro: la clave entera del caso, con {fecha} puesta. */
@@ -38,7 +48,7 @@ export function frase(
   datos: Readonly<Record<string, string>> = {},
   zona = zonaDelDia(),
 ): string {
-  return conFecha(claves, iso, zona, datos);
+  return conFecha(claves, iso, zona, formatoDelPais(), new Date(), datos);
 }
 
 /** Varios nombres en una frase («Cocina, Caja y Reparto»), con la conjunción del idioma. */
@@ -58,12 +68,12 @@ const MOMENTO: ClavesDeFecha = {
  * hora a la que la persona tiene que estar allá.
  */
 export function momento(iso: string, zona = zonaDelDia()): string {
-  return conFecha(MOMENTO, iso, zona);
+  return conFecha(MOMENTO, iso, zona, formatoDelPais(), new Date());
 }
 
 /** Hoy, como AAAA-MM-DD en la zona del local, para el primer día que se puede elegir en un campo de fecha. */
 export function hoy(zona = zonaDelDia()): string {
-  return hoyEn(zona);
+  return hoyEn(zona, new Date());
 }
 
 /** Un número para leer («1,000»), con el formateador del idioma. */

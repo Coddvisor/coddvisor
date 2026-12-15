@@ -3,6 +3,7 @@
 // las pruebas son tres entradas con distintos espacios y países; nada más cambia.
 import type { Dinero, Moneda } from "@coddvisor/nucleo";
 import { crearCatalogo } from "./armar-catalogo.ts";
+import { type ClavesDeFecha, conFecha, type Instante } from "./fechas.ts";
 import { formatearImporte, formatearNumero } from "./formato.ts";
 import type { FormatoDePais } from "./formato-de-pais.ts";
 
@@ -11,7 +12,7 @@ const CLAVE_DE_LO_QUE_FALTA = "formato.dato.falta";
 
 /**
  * Lo que una entrada ofrece: el catálogo, el formato del país por su código, y el
- * importe y el número con la raya del catálogo puesta.
+ * importe, el número y la frase con fecha, con el catálogo y la raya de la entrada puestos.
  */
 export function crearEntrada(
   espacios: readonly Readonly<Record<string, string>>[],
@@ -33,6 +34,20 @@ export function crearEntrada(
     /** Un importe con el formato del país; si falta, la raya del catálogo. */
     importe(importe: Dinero | null | undefined, moneda: Moneda, formato: FormatoDePais): string {
       return formatearImporte(importe, moneda, formato, catalogo.texto(CLAVE_DE_LO_QUE_FALTA));
+    },
+    /**
+     * La frase con fecha de una clave entera del caso que toca («Hoy», «Ayer» o la
+     * fecha), con el catálogo de esta entrada. La zona y «ahora» llegan como datos.
+     */
+    conFecha(
+      claves: ClavesDeFecha,
+      instante: Instante,
+      zona: string,
+      formato: FormatoDePais,
+      ahora: Instante,
+      datos: Readonly<Record<string, string>> = {},
+    ): string {
+      return conFecha(catalogo.texto, claves, instante, zona, formato, ahora, datos);
     },
     /** Un entero con el formato del país; si falta, la raya del catálogo. */
     numero(valor: number | bigint | null | undefined, formato: FormatoDePais): string {
