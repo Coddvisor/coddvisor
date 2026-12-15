@@ -115,3 +115,49 @@ describe("RNF-PRO-08: las tareas de la app", () => {
     assert.isFalse(ignorado("app/_layout.tsx"));
   });
 });
+
+describe("EX-19: los flujos de Maestro de la app", () => {
+  const flujo = (nombre: string) => leer(`flujos/${nombre}`);
+  const configuracion = leer("app.config.ts");
+  const paquete = /package: "([^"]+)"/.exec(configuracion)?.[1];
+  const esquema = /scheme: "([^"]+)"/.exec(configuracion)?.[1];
+  const corridas = JSON.parse(
+    readFileSync(join(raiz, "herramientas/corridas-de-flujos.json"), "utf8"),
+  ) as { pais: string }[];
+
+  it("EX-19: los dos flujos abren la app de app.config.ts y nombran su requerimiento", () => {
+    for (const nombre of ["muestra.yaml", "formatos.yaml"]) {
+      const texto = flujo(nombre);
+      assert.include(texto, `appId: ${paquete}`, nombre);
+      assert.match(texto, /^name: "EX-19[^"]*: [^"]+"$/m, nombre);
+      // Abre la muestra con el país de la corrida, que pasa flujos-en-el-aparato.ts.
+      assert.include(texto, `openLink: ${esquema}://muestra?pais=\${PAIS}`, nombre);
+    }
+  });
+
+  it("EX-19: el flujo de los formatos revisa cada país de las corridas, sin dejar uno sin revisar", () => {
+    const texto = flujo("formatos.yaml");
+    for (const { pais } of corridas) assert.include(texto, `true: \${PAIS == '${pais}'}`, pais);
+    // Un país que no tiene sus textos esperados hace fallar el flujo.
+    assert.match(texto, /assertTrue: \$\{\[[^\]]+\]\.includes\(PAIS\)\}/);
+  });
+
+  it("EX-19: el Perú ve en el teléfono lo mismo que pide la especificación", () => {
+    const texto = flujo("formatos.yaml");
+    const cuando = (pais: string) => texto.indexOf(`\${PAIS == '${pais}'}`);
+    const peru = texto.slice(cuando("PE"), cuando("CL"));
+    for (const esperado of [
+      String.raw`S/.1,234\\.50`,
+      String.raw`S/.1,234,567\\.89`,
+      "11/12/2026",
+    ]) {
+      assert.include(peru, esperado);
+    }
+    // «Hoy», «Ayer» y la raya se revisan igual en cada corrida.
+    const comun = texto.slice(texto.lastIndexOf("commands:"));
+    for (const id of ["hoy", "ayer", "falta"]) assert.include(comun, `id: muestra-${id}`);
+    for (const esperado of ['text: "Hoy"', 'text: "Ayer"', 'text: "—"']) {
+      assert.include(comun, esperado);
+    }
+  });
+});

@@ -1,0 +1,57 @@
+# Los formatos de la pantalla de muestra en el teléfono («La app arranca»,
+# prueba 14): el Perú en la zona de Lima, Chile, y el Perú con el aparato en
+# otra zona, que no cambia «Hoy» ni «Ayer» porque se cuentan con el día del
+# local. Lo que se espera es lo mismo que en la prueba de la muestra con
+# jest-expo y en la prueba de formatos de paquetes/textos.
+#
+# Maestro compara el texto entero como una expresión regular: el punto entre el
+# símbolo y la cifra es el espacio que no se corta, y los demás puntos llevan
+# «\\». Un país de las corridas sin sus textos esperados hace fallar el flujo.
+appId: com.coddvisor.app
+name: "EX-19 y PL-04: los formatos de la muestra, con el país y la zona de la corrida"
+env:
+  PAIS: PE
+---
+- assertTrue: ${['PE', 'CL'].includes(PAIS)}
+- launchApp:
+    clearState: true
+- openLink: coddvisor://muestra?pais=${PAIS}
+- extendedWaitUntil:
+    visible:
+      id: muestra-pantalla
+    timeout: 30000
+- runFlow:
+    when:
+      true: ${PAIS == 'PE'}
+    commands:
+      - assertVisible:
+          id: muestra-importe
+          text: "S/.1,234\\.50"
+      - assertVisible:
+          id: muestra-millones
+          text: "S/.1,234,567\\.89"
+      - assertVisible:
+          id: muestra-fecha
+          text: "11/12/2026"
+- runFlow:
+    when:
+      true: ${PAIS == 'CL'}
+    commands:
+      - assertVisible:
+          id: muestra-importe
+          text: "\\$-1\\.234"
+      - assertVisible:
+          id: muestra-millones
+          text: "\\$1\\.234\\.567"
+      - assertVisible:
+          id: muestra-fecha
+          text: "11-12-2026"
+- assertVisible:
+    id: muestra-hoy
+    text: "Hoy"
+- assertVisible:
+    id: muestra-ayer
+    text: "Ayer"
+- assertVisible:
+    id: muestra-falta
+    text: "—"
