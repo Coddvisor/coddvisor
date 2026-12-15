@@ -1072,3 +1072,69 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
   entonces el JavaScript que baja, sin comprimir, no pasa el techo.
 - Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
   cuando se mide la página, entonces pasa el techo y la prueba falla.
+
+## RF-TAL-28 Entrar en la app del teléfono
+
+Ola: 7
+
+**La regla.** Talento tiene su propia app para el teléfono, aparte de la del
+ERP, que se baja de la tienda de Android (10 o superior) y de la de
+iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web. De
+RF-TAL-01 valen las reglas de la cuenta: a la persona se la reconoce por el
+identificador que le da Google, nunca por su correo; la cuenta nace solo con
+un alta permitida vigente y el correo verificado; entrar nunca crea un
+negocio; no se guardan los tokens de Google, y la sesión se guarda resumida.
+La cookie y el origen de RF-TAL-01 son de la web; en la app los reemplaza
+esto: la sesión de la app se guarda en el lugar protegido del teléfono, donde
+otra app no la lee, y cada pedido la lleva. Es solo de Talento: no abre el
+ERP, y una sesión de la web no abre la app ni al revés. La persona escribe
+su contraseña de Google solo en la pantalla de Google del teléfono, nunca en
+una pantalla de la app. Salir cierra la sesión en el servidor y la borra del
+teléfono. Cada teléfono tiene su propia sesión: salir en uno no saca del
+otro. Olvidarme (RF-TAL-16), pedido desde la web o desde la app, cierra todas
+las sesiones de la app. Sin red, la app lo dice y deja reintentar. Una app
+más vieja que la versión mínima que el servidor acepta no muestra errores: pide
+actualizarla, con un botón a su tienda. La app usa los cimientos
+de la app del ERP («La app arranca» y «Tema y componentes de la app»), que
+son habilitadores de la ola 1 (HAB-07). (Escrito el 15-dic-2026 con R16, a
+aprobar por la fundadora: `propuestas/talento.md`, «Lo que se propone el 15 de
+diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
+
+**De fábrica.** Datos de Coddvisor, iguales para toda persona:
+
+- la sesión de la app dura 90 días y se renueva con el uso;
+- la versión mínima de la app que el servidor acepta, que sube cuando un
+  cambio deja de servirle a una app más vieja.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin cuenta, cuando entra con Google en la app, entonces
+  nace solo su cuenta, la misma que vería en la web, y no nace ningún negocio.
+- Dado una cuenta que nació en la web, cuando la persona entra en la app con
+  el mismo Google, entonces es la misma cuenta.
+- Dado una cuenta que ya existe, cuando llega a la app el mismo correo con
+  otro identificador de Google, entonces no se une a ella.
+- Dado que no hay un alta permitida vigente a la fecha, o que el correo no
+  viene verificado, cuando la persona entra en la app, entonces no nace la
+  cuenta y la pantalla lo dice en palabras del dueño.
+- Dado una prueba de Google ya usada, vencida o hecha para otra app, cuando
+  llega al servidor, entonces no abre la sesión.
+- Dado una sesión de la app, cuando se presenta al ERP o a la web,
+  entonces no los abre; y una sesión de la web no abre la app.
+- Dado una entrada que terminó bien, entonces la sesión queda solo en el lugar
+  protegido del teléfono, y no en un archivo que otra app pueda leer.
+- Dado una persona que entró en dos teléfonos, cuando sale en uno, entonces
+  sigue dentro en el otro.
+- Dado una persona con la app abierta, cuando pide Olvidarme desde la web,
+  entonces su sesión de la app ya no abre nada y la app vuelve a la entrada.
+- Dado una sesión que no se usó en 90 días, cuando la app la presenta,
+  entonces no abre nada; y una que se usó ayer sigue abriendo.
+- Dado una app más vieja que la versión mínima, cuando pide algo al
+  servidor, entonces la pantalla pide actualizarla, con un botón a su tienda, y
+  lo que la persona escribió no se pierde.
+- Dado una persona que tocó Salir, cuando se vuelve a usar esa sesión,
+  entonces el servidor responde 401 y el teléfono ya no la guarda.
+- Dado que Google no responde o no hay red, cuando la persona intenta entrar,
+  entonces la pantalla se lo dice en palabras del dueño y le deja reintentar.
+- Dado una entrada que terminó bien, entonces la base no guarda ningún token
+  de Google y la sesión está guardada resumida.
