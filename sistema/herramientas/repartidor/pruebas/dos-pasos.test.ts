@@ -88,6 +88,16 @@ describe("RNF-DIS-03: publicar en dos pasos", () => {
     assert.ok(!w.llamadas.some((l) => l.programa === "supabase"), "«conservar» no toca Supabase");
   });
 
+  it("RNF-DIS-03: el registro dice que pide la versión con el encabezado solo con el 0 %; después del 100 % no la elige", async () => {
+    const w = ensayo();
+    const { informado } = await publicarCon(w);
+    const [alCero, alCien, ...mas] = informado.filter((m) => m.includes("a que la versión nueva llegue a Cloudflare"));
+    assert.ok(alCero && alCien && mas.length === 0, informado.join("\n"));
+    assert.ok(alCero.includes(ENCABEZADOS.pedirVersion), alCero);
+    assert.ok(!alCien.includes(ENCABEZADOS.pedirVersion), alCien);
+    assert.ok(alCien.includes(`se espera que responda la versión ${String(w.subidasHastaAhora[0])}, sin elegirla`), alCien);
+  });
+
   it("RNF-DIS-03: una versión que falla con el 0 % no llega a nadie, y se retira", async () => {
     const w = ensayo({ comportamientos: ["rota"] });
     await assert.rejects(publicarCon(w), /nadie la vio/);

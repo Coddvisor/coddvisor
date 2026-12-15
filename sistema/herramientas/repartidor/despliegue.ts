@@ -1462,6 +1462,12 @@ const pidiendoLaVersion = (pedir: Pedir, encabezado: string): Pedir => (direccio
   return pedir(direccion, { ...opciones, headers: encabezados });
 };
 
+/** Lo que el registro dice de la versión que se prueba: pedida con el encabezado que la elige, o solo esperada. */
+const comoSeLaPide = (version: string | undefined, preguntando: boolean): string => {
+  if (version === undefined) return '';
+  return preguntando ? `, y se espera que responda la versión ${version}, sin elegirla` : `, pidiendo la versión ${version} con el encabezado ${ENCABEZADOS.pedirVersion}`;
+};
+
 /**
  * Espera a que lo publicado llegue a Cloudflare, y prueba el panel hasta que
  * responde como el panel (la raíz, la portada y /api retirada), como cualquiera
@@ -1470,14 +1476,16 @@ const pidiendoLaVersion = (pedir: Pedir, encabezado: string): Pedir => (direccio
  * así una versión rota nunca pasa por «otra versión». Devuelve lo último que vio
  * (null si respondió bien) y si eso fue otra versión.
  */
-async function esperarYProbarElPanel({ origen, pedir, dormir, informar, version, sinEsperar = false, intentos = COMPROBACION.intentos }: {
+async function esperarYProbarElPanel({ origen, pedir, dormir, informar, version, preguntando = false, sinEsperar = false, intentos = COMPROBACION.intentos }: {
   readonly origen: string; readonly pedir: Pedir; readonly dormir: (ms: number) => Promise<void>; readonly informar: (mensaje: string) => void; readonly version?: string;
+  /** Con `version`: `pedir` no la elige, solo pregunta cuál responde. Cambia lo que se dice en el registro. */
+  readonly preguntando?: boolean;
   /** Sin la espera de antes: para la versión que ya estaba en línea. */
   readonly sinEsperar?: boolean;
   readonly intentos?: number;
 }): Promise<{ readonly visto: string | null; readonly otraVersion: boolean }> {
   if (!sinEsperar) {
-    informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}${version === undefined ? '' : `, pidiendo la versión ${version} con el encabezado ${ENCABEZADOS.pedirVersion}`}.`);
+    informar(`Se esperan ${String(COMPROBACION.esperaAntesDeEmpezarMs / 1000)} segundos a que la versión nueva llegue a Cloudflare, y se prueba ${origen}${comoSeLaPide(version, preguntando)}.`);
     await dormir(COMPROBACION.esperaAntesDeEmpezarMs);
   }
   // «Otra versión» solo si la pedida nunca respondió mal: una versión que en algún
@@ -1565,7 +1573,7 @@ const preguntandoLaVersion = (pedir: Pedir): Pedir => (direccion, opciones) => {
  */
 export async function comprobarElPanel({ configuracion, version, pedir = fetch, dormir = dormirDeVerdad, informar = informarDeVerdad }: Omit<OpcionesDeComprobar, 'ahora'> & { readonly version?: string }): Promise<void> {
   const conLaVersion = version === undefined ? pedir : preguntandoLaVersion(pedir);
-  const { visto } = await esperarYProbarElPanel({ origen: origenDe(direccionesPublicadas(configuracion).panel), pedir: conLaVersion, dormir, informar, ...(version === undefined ? {} : { version }) });
+  const { visto } = await esperarYProbarElPanel({ origen: origenDe(direccionesPublicadas(configuracion).panel), pedir: conLaVersion, dormir, informar, ...(version === undefined ? {} : { version, preguntando: true }) });
   if (visto !== null) throw new Error(`Después de ${String(COMPROBACION.intentos)} intentos, el panel no responde como el panel: ${visto}.`);
 }
 
