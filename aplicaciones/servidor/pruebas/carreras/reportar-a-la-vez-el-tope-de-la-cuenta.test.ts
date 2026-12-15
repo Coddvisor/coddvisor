@@ -25,9 +25,11 @@ describe("RF-TAL-17: el tope de la cuenta con reportes a la vez", () => {
   it("RF-TAL-17: una cuenta que reporta tope+15 veces a la vez no deja más de tope reportes guardados", async () => {
     const g = await negocio(t);
     const aviso = await avisoVisible(t, g);
-    const [{ cuenta: tope }] = await t.dueno<{ cuenta: number }>(
+    const [filaDelTope] = await t.dueno<{ cuenta: number }>(
       `select empleo.politica_de_hoy('PE', 'talento.reportes_por_cuenta_al_dia') as cuenta`,
     );
+    if (!filaDelTope) throw new Error("La política del tope por cuenta no devolvió su fila");
+    const tope = filaDelTope.cuenta;
     const p = await personaConPerfil(t);
     const respuestas = await Promise.all(
       Array.from({ length: tope + 15 }, (_, i) =>
@@ -38,10 +40,12 @@ describe("RF-TAL-17: el tope de la cuenta con reportes a la vez", () => {
         }),
       ),
     );
-    const [{ n }] = await t.dueno<{ n: number }>(
+    const [guardados] = await t.dueno<{ n: number }>(
       `select count(*)::int as n from control.reporte_de_aviso where aviso_publicado_id = $1 and cuenta_id is not null`,
       [aviso],
     );
+    if (!guardados) throw new Error("El conteo de reportes no devolvió su fila");
+    const n = guardados.n;
     expect(n, `estados: ${respuestas.map((r) => r.status).join(",")}`).toBeLessThanOrEqual(tope);
   });
 });
