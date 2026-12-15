@@ -257,7 +257,7 @@ describe("RF-TAL-25: el equipo verifica la dirección del local", () => {
     await direccionVerificada(db, c.g, t, c.g.local, false);
     assert.strictEqual(await marcas(c.g), 2);
     const ultima = (
-      await db.query<{ verificada: boolean; verificada_por: string; fuente: string }>(
+      await db.query<{ esta_verificada: boolean; verificada_por: string; fuente: string }>(
         "select esta_verificada, verificada_por, fuente from control.direccion_verificada where negocio_id = $1 order by verificada_en desc limit 1",
         [c.g.negocio],
       )
