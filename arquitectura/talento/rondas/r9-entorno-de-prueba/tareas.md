@@ -170,9 +170,9 @@ plan.
   (decisión 17).
 - [x] T39 La prueba que falla de preparar la base de Talento. Cumple:
   RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla. (hecha por FE, 2026-12-15)
-- [ ] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
+- [x] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
   cola, y se niega fuera del proyecto de Talento. Necesita: T39. Cumple: RNF-PRO-05.
-  Hecho cuando: T39 pasa y repetirlo no duplica nada.
+  Hecho cuando: T39 pasa y repetirlo no duplica nada. (hecha por FE, 2026-12-15)
 - [ ] T41 Preparar, segunda parte: las claves de los roles de entrada y la
   llave del portero, con las ceremonias del sistema adaptadas. Necesita:
   T40. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando: su prueba pasa en la
