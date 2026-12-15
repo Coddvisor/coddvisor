@@ -8,7 +8,8 @@
 //
 // Los mensajes dicen qué variable falta, nunca su valor: el registro de la
 // corrida es público.
-import { confirmarProyecto } from "@coddvisor/base";
+import { confirmarProyecto, type Ejecutor } from "@coddvisor/base";
+import type postgres from "postgres";
 
 const DE_ESTA_COMPUTADORA = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -42,4 +43,38 @@ export function conexionDeTalento(entorno: Entorno, ensayo: boolean): string {
     );
   confirmarProyecto(conexion, proyecto);
   return conexion;
+}
+
+/** Una conexión de una sola sesión, sin sentencias preparadas (el repartidor en modo transacción no las admite). */
+export async function abrirConexion(corrida: {
+  readonly conexion: string;
+  readonly ensayo: boolean;
+}): Promise<postgres.Sql> {
+  const { default: conectar } = await import("postgres");
+  return conectar(corrida.conexion, {
+    prepare: false,
+    max: 1,
+    ssl: corrida.ensayo ? false : "require",
+    // Los avisos de la base (NOTICE) no van al registro público.
+    onnotice: () => {},
+  });
+}
+
+/** Lo que el migrador y el preparador necesitan de una base, sobre postgres.js. */
+export function ejecutorDe(sql: postgres.Sql): Ejecutor {
+  return {
+    async consultar(texto, params = []) {
+      const filas = await sql.unsafe(texto, params as postgres.ParameterOrJSON<never>[]).values();
+      return filas.map((fila) => fila.map((v: unknown) => (v === null ? null : String(v))));
+    },
+    async aplicar(guion) {
+      try {
+        await sql.unsafe(guion).simple();
+      } catch (e) {
+        // La conexión sigue abierta: sin esto, la transacción a medias seguiría viva.
+        await sql.unsafe("rollback").simple();
+        throw e;
+      }
+    },
+  };
 }

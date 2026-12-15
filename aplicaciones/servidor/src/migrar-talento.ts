@@ -14,8 +14,7 @@
 // público: ningún mensaje de aquí repite la conexión ni su clave.
 import { type Ejecutor, leerCandado, listarMigraciones, migrar } from "@coddvisor/base";
 import { sembrarPeru } from "@coddvisor/pais-pe";
-import type postgres from "postgres";
-import { conexionDeTalento } from "./conexion-de-talento.ts";
+import { abrirConexion, conexionDeTalento, ejecutorDe } from "./conexion-de-talento.ts";
 
 export interface Corrida {
   /** La conexión, de quien migra (el «postgres» del proyecto). Nunca se imprime. */
@@ -46,42 +45,12 @@ export function leerEntorno(
   return { conexion: conexionDeTalento(entorno, ensayo), ensayo, soloMirar };
 }
 
-/** Una conexión de una sola sesión, sin sentencias preparadas (el repartidor en modo transacción no las admite). */
-async function abrir(corrida: Corrida): Promise<postgres.Sql> {
-  const { default: conectar } = await import("postgres");
-  return conectar(corrida.conexion, {
-    prepare: false,
-    max: 1,
-    ssl: corrida.ensayo ? false : "require",
-    // Los avisos de la base (NOTICE) no van al registro público.
-    onnotice: () => {},
-  });
-}
-
-function ejecutorDe(sql: postgres.Sql): Ejecutor {
-  return {
-    async consultar(texto, params = []) {
-      const filas = await sql.unsafe(texto, params as postgres.ParameterOrJSON<never>[]).values();
-      return filas.map((fila) => fila.map((v: unknown) => (v === null ? null : String(v))));
-    },
-    async aplicar(guion) {
-      try {
-        await sql.unsafe(guion).simple();
-      } catch (e) {
-        // La conexión sigue abierta: sin esto, la transacción a medias seguiría viva.
-        await sql.unsafe("rollback").simple();
-        throw e;
-      }
-    },
-  };
-}
-
 /** Migra la base de Talento. Devuelve los nombres que aplicó. */
 export async function migrarTalento(
   corrida: Corrida,
   informar: (linea: string) => void = console.log,
 ): Promise<string[]> {
-  const sql = await abrir(corrida);
+  const sql = await abrirConexion(corrida);
   try {
     return await migrar({
       migraciones: await listarMigraciones(),
