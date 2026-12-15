@@ -166,7 +166,7 @@ plan.
   como el de la maqueta, con el dominio talento.coddvisor.com y sin dirección
   provisional. Necesita: T37. Cumple: RNF-SEG-01. Hecho cuando: sus pruebas
   arman la configuración de ese Worker, con `noindex` hasta abrir, sin tocar la
-  de app.coddvisor.com. Antes de empezar, la fundadora confirma el mismo Worker
+  de app.coddvisor.com. El mismo Worker lo confirmó la fundadora el 15-dic-2026
   (decisión 17).
 - [ ] T39 La prueba que falla de preparar la base de Talento. Cumple:
   RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla.
@@ -185,8 +185,8 @@ plan.
   talento.coddvisor.com responde la web real con `noindex` y no la maqueta.
   Antes de escribirlo, confirma [proveedor] que Cloudflare reemplaza el Worker
   con el dominio ya conectado, sin quitarlo; si no, se detiene y vuelve a la
-  fundadora (decisión 17). Antes de empezar, la fundadora confirma `noindex` y
-  la primera publicación a mano (decisión 17).
+  fundadora (decisión 17). La fundadora confirmó `noindex` y la primera publicación a mano
+  el 15-dic-2026 (decisión 17).
   Esa publicación (A10) exige además T35 y T43: la comprobación de arriba es un
   paso del flujo que corre en A10, no condición para cerrar T42.
 - [ ] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
