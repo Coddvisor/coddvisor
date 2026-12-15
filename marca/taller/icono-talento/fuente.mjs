@@ -29,6 +29,8 @@ const gato = (id, { tonos, ojo, sube = 0 }) =>
 
 // El maletín: la caja, el asa, la línea de la tapa y el cierre.
 export const CAJA = 'M57 68H85Q90 68 90 73V85Q90 90 85 90H57Q52 90 52 85V73Q52 68 57 68Z';
+// La caja del dibujo de la caja del maletín, sin el filo: de ahí salen los puntos de su luz.
+export const CAJA_BORDES = [52, 68, 90, 90];
 export const ASA = 'M63.5 69V63.5Q63.5 60 67 60H75Q78.5 60 78.5 63.5V69';
 export const TAPA = 'M52.5 77.5H89.5';
 export const CIERRE = 'x="67" y="74.5" width="8" height="6"';

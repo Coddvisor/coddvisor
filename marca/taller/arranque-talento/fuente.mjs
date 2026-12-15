@@ -1,5 +1,5 @@
-// La pantalla de arranque de Coddvisor Talento: el ícono de Talento (el gato con su maletín) y, debajo, la firma
-// del producto: «coddvisor», una línea fina y «Talento» (marca/LEEME.md, regla 4).
+// La pantalla de arranque de Coddvisor Talento: el ícono de Talento (el gato con su maletín) y, debajo, el nombre
+// entero en texto, «Coddvisor Talento».
 // Uso, desde la raíz del repositorio: node marca/taller/arranque-talento/fuente.mjs
 // Escribe la imagen quieta en claro y en oscuro (lo que el teléfono muestra mientras la app abre, y el primer cuadro
 // de la animación), los colores de fondo y la vista previa de los movimientos. Los PNG salen de los SVG (LEEME).
@@ -7,8 +7,8 @@
 // salida, para que las dos pantallas se sientan hechas por la misma mano.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, EN_CABEZA } from '../icono-app/fuente.mjs';
-import { ASA, BLANCO, CAJA, CIERRE, COBALTO, EN_MALETIN, FILO, FONDO_ERP, MALETIN, TAPA } from '../icono-talento/fuente.mjs';
+import { CABEZA, CABEZA_CAJA, EN_CABEZA, LUZ, OJO, OJOS } from '../icono-app/fuente.mjs';
+import { ASA, BLANCO, CAJA, CAJA_BORDES, CIERRE, COBALTO, EN_MALETIN, FILO, FONDO_ERP, MALETIN, TAPA } from '../icono-talento/fuente.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const erp = JSON.parse(leer('../icono-app/paleta.json'));
@@ -20,71 +20,59 @@ const marca = (nombre, desde = 0) => {
   if (!m) throw new Error(`Falta --${nombre} en marca/colores.css`);
   return m[1];
 };
-const num = (n) => +n.toFixed(2);
+const num = (n) => +n.toFixed(3);
 
-// El fondo de la pantalla y la firma, en cada modo. La baldosa del ícono va en claro también de noche, como en el
-// arranque de la app del negocio: la del ícono oscuro se pierde sobre el fondo oscuro.
+// El fondo de la pantalla y el color del nombre, en cada modo. La baldosa del ícono va en claro también de noche,
+// como en el arranque de la app del negocio: la del ícono oscuro se pierde sobre el fondo oscuro.
 export const FONDO = { claro: marca('fondo'), oscuro: marca('fondo', desdeOscuro) };
-const FIRMA = {
-  claro: { nombre: marca('tinta'), linea: marca('borde-fuerte'), palabra: 'coddvisor-palabra.svg' },
-  oscuro: { nombre: marca('tinta', desdeOscuro), linea: marca('texto-3', desdeOscuro), palabra: 'coddvisor-palabra-fondo-oscuro.svg' },
-};
+const TINTA = { claro: marca('tinta'), oscuro: marca('tinta', desdeOscuro) };
 
 // ---------- El dibujo ----------
-// Lienzo de 1024. Desde Android 12, el teléfono muestra la imagen dentro de un círculo de dos tercios del ancho: la
-// baldosa y la firma caben en él.
+// Lienzo de 1024. Android lo muestra a 288 dp, dentro de un círculo de dos tercios del ancho, y todo cabe en él.
+// Por qué el nombre en texto y no la firma con la palabra «coddvisor»: a 288 dp, la palabra entra en el círculo solo
+// si mide unos 13 dp de alto, y su mínimo es 24 px. Para eso la marca dice: el gato y el nombre entero en texto,
+// «Coddvisor Talento» (marca/LEEME.md, regla 4). El gato va en el ícono.
 export const LADO = 1024;
+const DP = 288 / LADO;
 const BALDOSA = 330;
-const ENTRE = 46;
-// La firma, con las medidas de la guía de marca («La firma de un producto»), en altos del logotipo (67).
-const ALTO = 48;
-const F = (u) => (ALTO * u) / 67;
-const PALABRA = { ancho: (375.61 * ALTO) / 67, alto: ALTO };
-const LINEA = { antes: F(22), despues: F(25), arriba: F(8), alto: F(56), grueso: 3 };
-const NOMBRE = { tam: F(57), sube: F(3), ancho: p.firma.anchoTalento * F(57) };
-const ANCHO_FIRMA = PALABRA.ancho + LINEA.antes + LINEA.grueso + LINEA.despues + NOMBRE.ancho;
+const ENTRE = 52;
+const NOMBRE = { texto: 'Coddvisor Talento', tam: 60, mayuscula: 0.7 };
+const ANCHO_NOMBRE = p.nombre.ancho * NOMBRE.tam;
+const ALTO_TODO = BALDOSA + ENTRE + NOMBRE.mayuscula * NOMBRE.tam;
+const Y0 = (LADO - ALTO_TODO) / 2;
+const BASE = Y0 + ALTO_TODO;
+// Que el nombre entre en el círculo de Android, con sus esquinas de abajo, y que se lea (EX-17: nada menor de 13).
+if (Math.hypot(ANCHO_NOMBRE / 2, BASE - LADO / 2) > LADO / 3) throw new Error('El nombre se sale del círculo de Android');
+if (NOMBRE.tam * DP < 13) throw new Error('El nombre queda bajo 13 dp en el teléfono');
 
-// La palabra oficial, sin tocar su dibujo: solo se ubica y se escala (marca/LEEME.md, reglas 2 y 3).
-const palabra = (modo, x, y) => {
-  const s = leer(`../../logo/${FIRMA[modo].palabra}`);
-  const ancho = Number(s.match(/viewBox="[^"]*?\s([\d.]+)\s[\d.]+"/)[1]);
-  const cuerpo = s.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>.*?<\/title>/, '');
-  return `<g id="palabra" transform="translate(${num(x)} ${num(y)}) scale(${num(PALABRA.ancho / ancho)})">${cuerpo}</g>`;
-};
-const firma = (modo, y) => {
-  const x = (LADO - ANCHO_FIRMA) / 2;
-  const xLinea = x + PALABRA.ancho + LINEA.antes;
-  const xNombre = xLinea + LINEA.grueso + LINEA.despues;
-  // La línea de base del nombre es la de la palabra: el pie de sus letras redondas, a 64 de 67.
-  const base = y + F(64) - NOMBRE.sube;
-  return `<g id="firma">${palabra(modo, x, y)}<rect id="linea" x="${num(xLinea)}" y="${num(y + LINEA.arriba)}" width="${LINEA.grueso}" height="${num(LINEA.alto)}" fill="${FIRMA[modo].linea}"/>` +
-    `<text id="talento" x="${num(xNombre)}" y="${num(base)}" font-family="Space Grotesk" font-weight="500" font-size="${num(NOMBRE.tam)}" letter-spacing="${num(-0.01 * NOMBRE.tam)}" fill="${FIRMA[modo].nombre}">Talento</text></g>`;
-};
+const nombre = (modo) => `<text id="nombre" x="${LADO / 2}" y="${num(BASE)}" text-anchor="middle" font-family="Space Grotesk" font-weight="500" font-size="${NOMBRE.tam}" letter-spacing="${num(-0.01 * NOMBRE.tam)}" fill="${TINTA[modo]}">${NOMBRE.texto}</text>`;
 
 // Cada pieza que se mueve va en dos grupos: el de afuera la pone en su punto de giro, y el de adentro, con nombre,
 // es el que se mueve. Rive pone el origen de cada grupo en el centro de su dibujo: donde el punto de giro es otro, el
 // LEEME dice cómo moverlo en Rive.
 const pivote = (id, [x, y], contenido) => `<g transform="translate(${num(x)} ${num(y)})"><g id="${id}"><g transform="translate(${num(-x)} ${num(-y)})">${contenido}</g></g></g>`;
-// Los puntos, en el lienzo de 100 del ícono.
+// Los puntos, en el lienzo de 100 del ícono. Los del gato y el maletín son los que Rive les puso al importar el SVG
+// (el centro de la caja de su dibujo), para que la vista previa gire igual que Rive.
 const PUNTOS = {
-  gato: [43.5, 46.2], // el centro de la cabeza
-  ojos: [43.5, 47.95], // entre los dos ojos
-  maletin: [71.1, 76.3], // el centro del dibujo del maletín, con su asa: donde Rive pone su origen
-  asa: [68.9, 58.8], // arriba del asa: de ahí cuelga cuando se mece
+  gato: [43.5, 45.26],
+  maletin: [70.64, 75.54],
+  asa: [68.9, 58.8], // arriba del asa: de ahí cuelga cuando se mece (camino C, solo en la vista previa)
   cierre: [71, 77.5], // el centro del cierre, en el dibujo del maletín
-  aviso: [71, 76], // el aviso que asoma, en el dibujo del maletín
+  aviso: [71, 76], // el aviso que asoma, en el dibujo del maletín (camino B)
 };
-// Los degradados, con sus puntos en el dibujo de cada pieza (de arriba a la izquierda hacia abajo a la derecha, como
-// la luz del ícono): Rive los importa así, sin depender del tamaño de la caja.
-const degradado = (id, [x1, y1, x2, y2], tonos) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${tonos.map((c, i) => `<stop offset="${num(i / (tonos.length - 1))}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-const OJO_X = 0.98 * 13.8;
-const OJO_R = 0.98 * 9;
+// Los ojos, del ícono de la app: su lugar y su tamaño pasan por la misma escala que la cabeza.
+const [cx, cy, k, ox, oy] = EN_CABEZA.match(/-?[\d.]+/g).map(Number);
+const enCabeza = (x, y) => [cx + k * (x + ox), cy + k * (y + oy)];
+PUNTOS.ojos = [cx, enCabeza(0, OJO.y)[1]];
+const OJO_X = OJOS.map((x) => enCabeza(x, 0)[0] - cx);
+// Los degradados, con sus puntos en el dibujo de cada pieza y la luz del ícono: Rive los importa así.
+const degradado = (id, [x0, y0, x1, y1], tonos) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${num(x0 + LUZ.x1 * (x1 - x0))}" y1="${num(y0 + LUZ.y1 * (y1 - y0))}" x2="${num(x0 + LUZ.x2 * (x1 - x0))}" y2="${num(y0 + LUZ.y2 * (y1 - y0))}">${tonos.map((c, i) => `<stop offset="${num(i / (tonos.length - 1))}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 
 const iconoPorPiezas = (id, camino) => {
   const m = MALETIN('claro');
   const filo = FILO('claro');
-  const ojos = [-OJO_X, OJO_X].map((x, i) => `<circle id="ojo-${i ? 'der' : 'izq'}" cx="${num(x)}" r="${num(OJO_R)}" fill="${COBALTO}"/>`).join('');
-  const brillos = [-OJO_X, OJO_X].map((x, i) => `<circle id="brillo-${i ? 'der' : 'izq'}" cx="${num(x + 0.98 * 2.88)}" cy="${num(-0.98 * 3.06)}" r="${num(0.98 * 2.3)}" fill="${BLANCO}"/>`).join('');
+  const ojos = OJO_X.map((x, i) => `<circle id="ojo-${i ? 'der' : 'izq'}" cx="${num(x)}" r="${num(k * OJO.r)}" fill="${COBALTO}"/>`).join('');
+  const brillos = OJO_X.map((x, i) => `<circle id="brillo-${i ? 'der' : 'izq'}" cx="${num(x + k * OJO.luz.dx)}" cy="${num(k * OJO.luz.dy)}" r="${num(k * OJO.luz.r)}" fill="${BLANCO}"/>`).join('');
   const mirada = `<g transform="translate(${PUNTOS.ojos.join(' ')})"><g id="parpado-espera"><g id="parpado"><g id="mira">${ojos}<g id="brillos-mira">${brillos}</g></g></g></g></g>`;
   const gato = `<path id="cabeza" transform="${EN_CABEZA}" d="${CABEZA}" fill="url(#${id}luz-gato)"/>${mirada}`;
   // El aviso va detrás del maletín, escondido entero: en el primer cuadro no se ve.
@@ -99,18 +87,14 @@ const iconoPorPiezas = (id, camino) => {
   // del camino C sí sale un poco: ese lleva recorte, porque solo vive en la vista previa.
   const dentro = `<rect id="baldosa" width="100" height="100" rx="22.4" fill="url(#${id}luz-fondo)"/>${pivote('gato', PUNTOS.gato, gato)}${pivote('maletin', giro, maletin)}`;
   const recorte = camino === 'camino';
-  return `<defs>${degradado(`${id}luz-fondo`, [15, 0, 80, 100], FONDO_ERP.claro)}${degradado(`${id}luz-gato`, [25.5, 19.9, 71, 84.5], erp.gato.claro)}${degradado(`${id}luz-maletin`, [57.7, 68, 82.4, 90], m.cuerpo)}` +
+  return `<defs>${degradado(`${id}luz-fondo`, [0, 0, 100, 100], FONDO_ERP.claro)}${degradado(`${id}luz-gato`, CABEZA_CAJA, erp.gato.claro)}${degradado(`${id}luz-maletin`, CAJA_BORDES, m.cuerpo)}` +
     `${recorte ? `<clipPath id="${id}recorte"><rect width="100" height="100" rx="22.4"/></clipPath>` : ''}</defs>` +
     (recorte ? `<g clip-path="url(#${id}recorte)">${dentro}</g>` : dentro);
 };
 
-export const arranque = (modo, camino = ELEGIDO, id = '') => {
-  const alto = BALDOSA + ENTRE + ALTO;
-  const y0 = (LADO - alto) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LADO} ${LADO}" width="${LADO}" height="${LADO}"><title>Pantalla de arranque de Coddvisor Talento, ${modo}</title>` +
-    `<style>@font-face { font-family: "Space Grotesk"; font-weight: 300 700; src: url("../../fuentes/space-grotesk-latin.woff2") format("woff2"); }</style>` +
-    `<g id="todo"><g id="icono" transform="translate(${num((LADO - BALDOSA) / 2)} ${num(y0)}) scale(${num(BALDOSA / 100)})">${iconoPorPiezas(id, camino)}</g>${firma(modo, y0 + BALDOSA + ENTRE)}</g></svg>\n`;
-};
+export const arranque = (modo, camino = ELEGIDO, id = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LADO} ${LADO}" width="${LADO}" height="${LADO}"><title>Pantalla de arranque de Coddvisor Talento, ${modo}</title>` +
+  `<style>@font-face { font-family: "Space Grotesk"; font-weight: 300 700; src: url("../../fuentes/space-grotesk-latin.woff2") format("woff2"); }</style>` +
+  `<g id="todo"><g id="icono" transform="translate(${num((LADO - BALDOSA) / 2)} ${num(Y0)}) scale(${num(BALDOSA / 100)})">${iconoPorPiezas(id, camino)}</g>${nombre(modo)}</g></svg>\n`;
 
 // ---------- El movimiento ----------
 // Tiempos en milisegundos; medidas en el lienzo de 100 del ícono (el aviso y el cierre, en el del maletín).
@@ -131,7 +115,8 @@ export const CAMINOS = {
         mira: { mueve: [[0, 0, 0], [120, 0, 0], [340, 2.2, 1.8], [620, 2.2, 1.8], [800, 0, 0]] },
         'brillos-mira': { mueve: [[0, 0, 0], [120, 0, 0], [340, 0.6, 0.5], [620, 0.6, 0.5], [800, 0, 0]] },
         // Toma impulso (baja un poco), sube, y al bajar se pasa apenas y se acomoda.
-        maletin: { mueve: [[0, 0, 0], [220, 0, 0], [300, 0, 0.8], [470, -0.5, -4], [560, -0.5, -4], [700, 0, 0.5], [800, 0, 0]], gira: [[0, 0], [220, 0], [300, 0], [470, -3], [560, -3], [720, 0.6], [800, 0]] },
+        // A 288 dp, una unidad del ícono es casi 1 dp: el impulso y el rebote miden 1,8 y 1 para que se vean.
+        maletin: { mueve: [[0, 0, 0], [220, 0, 0], [300, 0, 1.8], [470, -0.5, -4], [560, -0.5, -4], [700, 0, 1], [800, 0, 0]], gira: [[0, 0], [220, 0], [300, 0], [470, -3], [560, -3], [720, 1.5], [800, 0]] },
         cierre: { escala: [[0, 1], [560, 1], [610, 0.7], [700, 1]] },
         parpado: parpadeo(800),
       },
@@ -201,7 +186,7 @@ export const vistaPrevia = () => `<!DOCTYPE html>
   h1 { font-size: 24px; font-weight: 500; margin: 0; }
   p { margin: 6px 0 14px; max-width: 70ch; }
   .controles { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  button { font: inherit; padding: 8px 14px; border-radius: 10px; border: 1px solid ${p.vista.borde}; background: ${BLANCO}; color: ${COBALTO}; cursor: pointer; }
+  button { font: inherit; padding: 8px 14px; border-radius: 10px; border: 1px solid ${marca('borde-control')}; background: ${BLANCO}; color: ${COBALTO}; cursor: pointer; }
   .telefonos { display: flex; gap: 28px; margin-top: 22px; flex-wrap: wrap; }
   figure { margin: 0; width: 300px; }
   .telefono { width: 300px; height: 650px; border-radius: 46px; display: grid; place-items: center; box-shadow: 0 0 0 8px ${p.vista.marco}; }
@@ -213,7 +198,8 @@ export const vistaPrevia = () => `<!DOCTYPE html>
   .pantalla.claro { background: ${FONDO.claro}; } .pantalla.oscuro { background: ${FONDO.oscuro}; }
   .oscuro .pantalla.claro, .claro-solo .pantalla.oscuro { display: none; }
 ${Object.keys(CAMINOS).map(reglas).join('\n')}
-  @media (prefers-reduced-motion: reduce) { .anima * { animation: none !important; } }
+  /* Con «reducir movimiento» queda la imagen quieta, y la salida igual se desvanece. */
+  @media (prefers-reduced-motion: reduce) { .anima *:not(.todo) { animation: none !important; } }
 </style></head><body>
 <h1>La pantalla de arranque de Coddvisor Talento: tres movimientos</h1>
 <p>Los tres empiezan en la imagen quieta que muestra el teléfono mientras la app abre, duran un segundo y terminan donde empezaron. Si la app tarda, el gato espera y parpadea. Cuando está lista, todo se desvanece en 200 ms.</p>
