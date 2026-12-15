@@ -12,15 +12,10 @@
 // Si la base no responde, el flujo falla y no queda nada a medias: cada paso es
 // una transacción entera (paquetes/base/migrar.ts). El registro de la corrida es
 // público: ningún mensaje de aquí repite la conexión ni su clave.
-import {
-  confirmarProyecto,
-  type Ejecutor,
-  leerCandado,
-  listarMigraciones,
-  migrar,
-} from "@coddvisor/base";
+import { type Ejecutor, leerCandado, listarMigraciones, migrar } from "@coddvisor/base";
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import type postgres from "postgres";
+import { conexionDeTalento } from "./conexion-de-talento.ts";
 
 export interface Corrida {
   /** La conexión, de quien migra (el «postgres» del proyecto). Nunca se imprime. */
@@ -31,7 +26,6 @@ export interface Corrida {
 }
 
 const OPCIONES = ["--solo-mirar", "--ensayo"];
-const DE_ESTA_COMPUTADORA = new Set(["localhost", "127.0.0.1", "::1"]);
 
 /**
  * Lee el entorno y las opciones, y se niega ante lo que no cuadra. Los mensajes
@@ -49,32 +43,7 @@ export function leerEntorno(
   const ensayo = argumentos.includes("--ensayo");
   const soloMirar = argumentos.includes("--solo-mirar");
 
-  const conexion = entorno.TALENTO_MIGRAR_CONEXION?.trim();
-  if (!conexion) throw new Error("Falta TALENTO_MIGRAR_CONEXION (la conexión de quien migra).");
-
-  if (ensayo) {
-    let servidor = "";
-    try {
-      servidor = new URL(conexion).hostname.replace(/^\[(.*)\]$/, "$1");
-    } catch {
-      throw new Error(
-        "La conexión no es una cadena de conexión (postgresql://usuario:clave@servidor:puerto/base).",
-      );
-    }
-    if (!DE_ESTA_COMPUTADORA.has(servidor))
-      throw new Error(
-        "El ensayo solo se hace con una base de esta computadora (la imagen de prueba): la conexión apunta a otra. No se tocó la base.",
-      );
-    return { conexion, ensayo, soloMirar };
-  }
-
-  const proyecto = entorno.TALENTO_SUPABASE_PROYECTO?.trim();
-  if (!proyecto)
-    throw new Error(
-      "Falta TALENTO_SUPABASE_PROYECTO (la referencia del proyecto de Talento): sin ella no se sabe si la conexión es la de Talento.",
-    );
-  confirmarProyecto(conexion, proyecto);
-  return { conexion, ensayo, soloMirar };
+  return { conexion: conexionDeTalento(entorno, ensayo), ensayo, soloMirar };
 }
 
 /** Una conexión de una sola sesión, sin sentencias preparadas (el repartidor en modo transacción no las admite). */
