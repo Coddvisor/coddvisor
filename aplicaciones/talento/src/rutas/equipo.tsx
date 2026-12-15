@@ -455,13 +455,7 @@ function CasoDelEquipo() {
           </Formulario>
         </>
       ) : (
-        <Parrafo>
-          {texto(
-            caso.situacion === "pendiente"
-              ? "talento.equipo.resuelto_retirada"
-              : RESUELTO[caso.situacion],
-          )}
-        </Parrafo>
+        <Parrafo>{texto(RESUELTO[caso.situacion])}</Parrafo>
       )}
       <EnlaceALaPagina to="/equipo">{texto("talento.equipo.volver")}</EnlaceALaPagina>
     </>
