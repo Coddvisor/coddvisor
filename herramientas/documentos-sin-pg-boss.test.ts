@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { assert, describe, it } from "vitest";
 
-const RAIZ = resolve(import.meta.dirname, "../../..");
+const RAIZ = resolve(import.meta.dirname, "..");
 const VIVOS = ["arquitectura/modulos/empleo.md", "arquitectura/bases/02-base-de-datos.md"];
 const HISTORIA = /hasta|antes|reemplaz|se quit|quitó|descart|ya no|sellada|de pg-boss, que/i;
 
