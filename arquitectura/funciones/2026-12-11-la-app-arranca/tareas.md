@@ -43,24 +43,24 @@ ola.
 
 ## S2, un solo formateador
 
-- [ ] T15 El núcleo tiene la lista cerrada de modos de redondeo y las partes de un importe para mostrarlo, redondeadas a los decimales de su moneda con enteros. El comentario de `dinero.ts` y el LEEME del núcleo dicen que mostrar redondea y cobrar no. Cumple: PL-04, EX-19.
-  Hecho cuando: la prueba «1.0050 da 1.01, 1.0049 da 1.00 y -1.0050 da -1.01» pasa con 0, 2, 3 y 4 decimales y con los tres modos.
-- [ ] T16 El Perú escribe su formato como dato, en JSON: separadores, plantillas del importe, el símbolo de cada moneda que usa, orden de la fecha y modo de redondeo. Cumple: EX-19, PL-04, FR-01.
-  Hecho cuando: la prueba de la forma del formato del Perú pasa, y VF-05 sigue frenando un símbolo escrito en código.
-- [ ] T17 La herramienta junta el formato de cada país en el archivo generado de `textos`, sin nombrar ningún país. Su prueba vive en la raíz. Necesita: T16. Cumple: FR-01, PL-04.
-  Hecho cuando: la prueba «lo generado es igual a su fuente, y Chile no está en el producto» pasa, y corre cuando solo cambia un país.
-- [ ] T18 Ordenar: el catálogo de `textos` se arma por espacios con una función pura, sin cambiar lo que hace. Va en su propio commit. Cumple: EX-19.
-  Hecho cuando: todas las pruebas de `textos`, del servidor y de Talento pasan sin cambiarlas.
-- [ ] T19 El formateador de `textos` escribe el importe, el número y la raya con el formato del país y la moneda, y Chile vive solo en la entrada de pruebas. Necesita: T15, T17. Cumple: EX-19, PL-04.
-  Hecho cuando: la prueba de formatos pasa para el Perú («S/ 1,234.50», «S/ 1,234,567.89», «—», -S/ 1.01, y S/ 0.00 para -S/ 0.0049) y para Chile («$1.234.567», un importe en dólares con coma decimal, y un negativo).
-- [ ] T20 Mil importes al azar, comparados letra por letra con lo que la web muestra hoy, para el Perú y para Chile, sin los negativos que redondean a cero. Necesita: T19. Cumple: EX-19.
-  Hecho cuando: la prueba «el formateador muestra lo mismo que la web de hoy» pasa.
-- [ ] T21 Las fechas salen con el patrón del país; `Intl` solo da la hora del local, y «ahora» llega como dato. Necesita: T17, T18. Cumple: EX-19.
-  Hecho cuando: la prueba de fechas pasa: «Hoy» y «Ayer» al cruzar la medianoche de Lima, el aparato en otra zona, y Chile en enero y en julio.
-- [ ] T22 Las tres entradas de `textos` (la web, la app y las pruebas) y los espacios `movil` y `formato` del catálogo. Necesita: T18. Cumple: EX-19, FR-01.
-  Hecho cuando: la prueba «la entrada de la app no tiene textos de Talento, y la raya existe» pasa.
-- [ ] T23 Talento usa el formateador compartido, sin cambiar el nombre de sus funciones; `lista` se queda en la web. Necesita: T19, T20, T21, T22. Cumple: EX-19, FR-01.
-  Hecho cuando: las pruebas de Talento, también las de punta a punta, pasan sin tocarlas.
+- [x] T15 El núcleo tiene la lista cerrada de modos de redondeo y las partes de un importe para mostrarlo, redondeadas a los decimales de su moneda con enteros. El comentario de `dinero.ts` y el LEEME del núcleo dicen que mostrar redondea y cobrar no. Cumple: PL-04, EX-19.
+  Hecho cuando: la prueba «1.0050 da 1.01, 1.0049 da 1.00 y -1.0050 da -1.01» pasa con 0, 2, 3 y 4 decimales y con los tres modos. (hecha por FA, 2026-12-14)
+- [x] T16 El Perú escribe su formato como dato, en JSON: separadores, plantillas del importe, el símbolo de cada moneda que usa, orden de la fecha y modo de redondeo. Cumple: EX-19, PL-04, FR-01.
+  Hecho cuando: la prueba de la forma del formato del Perú pasa, y VF-05 sigue frenando un símbolo escrito en código. (hecha por FA, 2026-12-14)
+- [x] T17 La herramienta junta el formato de cada país en el archivo generado de `textos`, sin nombrar ningún país. Su prueba vive en la raíz. Necesita: T16. Cumple: FR-01, PL-04.
+  Hecho cuando: la prueba «lo generado es igual a su fuente, y Chile no está en el producto» pasa, y corre cuando solo cambia un país. (hecha por FA, 2026-12-14)
+- [x] T18 Ordenar: el catálogo de `textos` se arma por espacios con una función pura, sin cambiar lo que hace. Va en su propio commit. Cumple: EX-19.
+  Hecho cuando: todas las pruebas de `textos`, del servidor y de Talento pasan sin cambiarlas. (hecha por FA, 2026-12-14)
+- [x] T19 El formateador de `textos` escribe el importe, el número y la raya con el formato del país y la moneda, y Chile vive solo en la entrada de pruebas. Necesita: T15, T17. Cumple: EX-19, PL-04.
+  Hecho cuando: la prueba de formatos pasa para el Perú («S/ 1,234.50», «S/ 1,234,567.89», «—», -S/ 1.01, y S/ 0.00 para -S/ 0.0049) y para Chile («$1.234.567», un importe en dólares con coma decimal, y un negativo). (hecha por FA, 2026-12-14)
+- [x] T20 Mil importes al azar, comparados letra por letra con lo que la web muestra hoy, para el Perú y para Chile, sin los negativos que redondean a cero. Necesita: T19. Cumple: EX-19.
+  Hecho cuando: la prueba «el formateador muestra lo mismo que la web de hoy» pasa. (hecha por FA, 2026-12-14)
+- [x] T21 Las fechas salen con el patrón del país; `Intl` solo da la hora del local, y «ahora» llega como dato. Necesita: T17, T18. Cumple: EX-19.
+  Hecho cuando: la prueba de fechas pasa: «Hoy» y «Ayer» al cruzar la medianoche de Lima, el aparato en otra zona, y Chile en enero y en julio. (hecha por FA, 2026-12-15)
+- [x] T22 Las tres entradas de `textos` (la web, la app y las pruebas) y los espacios `movil` y `formato` del catálogo. Necesita: T18. Cumple: EX-19, FR-01.
+  Hecho cuando: la prueba «la entrada de la app no tiene textos de Talento, y la raya existe» pasa. (hecha por FA, 2026-12-15)
+- [x] T23 Talento usa el formateador compartido, sin cambiar el nombre de sus funciones; `lista` se queda en la web. Necesita: T19, T20, T21, T22. Cumple: EX-19, FR-01.
+  Hecho cuando: las pruebas de Talento, también las de punta a punta, pasan sin tocarlas. (hecha por FA, 2026-12-15)
 
 ## S3, la app abre
 

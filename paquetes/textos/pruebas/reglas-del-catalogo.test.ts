@@ -8,7 +8,9 @@ import { assert, describe, it } from "vitest";
 import { existe, todas } from "../publico.ts";
 
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
-const DONDE_SE_USAN = ["modulos", "aplicaciones", "paquetes/base/migraciones"];
+// Además de los módulos y las aplicaciones, lo usa el propio paquete: la raya de
+// lo que falta («formato.dato.falta») la pone el formateador de importes y de números.
+const DONDE_SE_USAN = ["modulos", "aplicaciones", "paquetes/base/migraciones", "paquetes/textos"];
 
 function archivos(dir: string): string[] {
   let salida: string[] = [];
@@ -27,7 +29,7 @@ const codigo = DONDE_SE_USAN.flatMap((d) => archivos(join(RAIZ, d)))
 
 /** Una clave escrita entera entre comillas: tres partes o más, desde un espacio de nombres del catálogo. */
 const CLAVE_USADA =
-  /["'`]((?:configuracion|identidad|talento|tesoreria)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
+  /["'`]((?:configuracion|identidad|talento|tesoreria|formato|movil)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
 
 describe("textos: las reglas del catálogo", () => {
   it("RF-TAL-19: ninguna frase pasa de 25 palabras ni lleva «·»", () => {

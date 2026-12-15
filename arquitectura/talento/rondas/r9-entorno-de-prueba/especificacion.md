@@ -5,10 +5,17 @@ Fecha: 2026-12-08
 Cumple: RF-TAL-04, RF-TAL-20, RNF-SEG-01, RNF-SEG-05, RNF-PRO-05, RNF-PRI-04
 Aprobó: FE, 2026-12-08
 
+Pendiente de la fundadora, en cuatro puntos: la entrada solo del equipo, `noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera publicación real a mano (A10).
+
 Hasta el 10-dic-2026 esta ronda montaba un entorno de prueba aparte. Ese día
 pasó a montar Talento en su propia base, con una apertura cerrada
 (Aclaraciones). La carpeta conserva su nombre para no romper los enlaces que
 la nombran.
+
+El 14-dic-2026 la fundadora decidió que la web real se publica directo en
+talento.coddvisor.com, sin una dirección provisional, y que la maqueta sale de
+esa dirección en el mismo cambio. Al principio solo entra el equipo. Lo que
+cambió lleva esa fecha y está en Aclaraciones.
 
 ## Para qué
 
@@ -16,25 +23,27 @@ Antes de abrir Talento, cinco dueños y cinco personas que buscan trabajo lo
 usan solos, en el ensayo de salida
 (`../../propuestas/talento-ensayo-de-salida.md`). El ensayo pide Talento de
 verdad, por el mismo camino que producción. Hoy no existe:
-talento.coddvisor.com muestra el prototipo, que guarda todo en el navegador,
-y lo que funciona de verdad solo corre en la computadora de quien construye.
+talento.coddvisor.com muestra la maqueta, que guarda todo en el navegador, y
+lo que funciona de verdad solo corre en la computadora de quien construye.
 
 Tampoco se puede probar en una computadora lo que más importa antes de abrir:
 que dos negocios no se vean por el camino real, que la revisión del RUC y el
 vaciado de lo vencido corran solos de noche, y que la copia de la base se
 pueda restaurar.
 
-Esta ronda monta Talento una sola vez, en su propia base, con una **apertura
-cerrada**: al principio solo entran las cuentas que invita un administrador.
-El ensayo es el primer uso real. Abrir al público es quitar la lista de
-invitados, sin pasar nada de una base a otra.
+Esta ronda monta Talento una sola vez, en su propia base y en su dirección
+definitiva, talento.coddvisor.com, con una **apertura cerrada**: al principio
+solo entra el equipo, con su cuenta de Google, y después las cuentas que invita
+un administrador. El ensayo es el primer uso real. Abrir al público es quitar
+la lista de invitados, sin pasar nada de una base a otra y sin cambiar de
+dirección.
 
 Ejemplo: Rosa, dueña de la Panadería Trigo Dorado, recibe la invitación al
-ensayo. Entra con su cuenta de Google a la dirección provisional, escribe el
-RUC de su panadería y publica «Se busca ayudante de panadería». Talento
-coteja ese RUC con el padrón de SUNAT del día. A la mañana siguiente, sin
-que nadie haga nada, lo vuelve a revisar. Lo que Rosa escribe son sus datos,
-y se cuidan como los de cualquier negocio de Talento.
+ensayo. Entra con su cuenta de Google a talento.coddvisor.com, escribe el RUC
+de su panadería y publica «Se busca ayudante de panadería». Talento coteja ese
+RUC con el padrón de SUNAT del día. A la mañana siguiente, sin que nadie haga
+nada, lo vuelve a revisar. Lo que Rosa escribe son sus datos, y se cuidan como
+los de cualquier negocio de Talento.
 
 La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió el
 8 de diciembre de 2026: dónde corre Talento (R9)» y «Lo que se decidió el 10
@@ -59,18 +68,25 @@ de diciembre de 2026: la apertura cerrada (R9)».
 1. **Una sola base, la de Talento, por el camino de producción.** La misma
    web, el mismo servidor, la misma base con sus migraciones, el mismo
    portero y la misma entrada con Google que tendrá Talento abierto. Vive en
-   un proyecto propio de Supabase, nunca en el proyecto de otro sistema.
-   Hasta abrir, se sirve en una dirección provisional, y talento.coddvisor.com
-   sigue mostrando el prototipo.
+   un proyecto propio de Supabase, nunca en el proyecto de otro sistema. Se
+   sirve directo en talento.coddvisor.com: no hay una dirección provisional.
+   Hasta abrir, los buscadores no la muestran, como pasaba con la maqueta (propuesto; la fundadora lo confirma en la solicitud).
 2. **Lo único que suma al mes es la base.** El servidor y los trabajos de
    fondo corren en el mismo proyecto, dentro de lo que el plan Pro ya
    incluye, y no piden una tarjeta nueva. La base propia de Talento suma unos
-   USD 10 al mes, por confirmar en la factura. Así queda una sola forma de
+   USD 10 al mes, por confirmar en la factura (la fundadora decidió el 15-dic-2026
+   pasarla a la organización Pro «Coddvisor» y aceptar ese costo: decisión 16 del
+   plan). Así queda una sola forma de
    correr un servidor en Coddvisor. Lo ya decidido para producción no
    cambia: la recuperación al minuto llega con la primera venta real.
-3. **Solo entran las cuentas invitadas.** Una cuenta que no invitó un
-   administrador no puede crearse ni publicar. Abrir al público es quitar
-   esa lista, en su propia solicitud.
+3. **Solo entran las cuentas invitadas, y al principio son las del equipo** (propuesto; la fundadora lo confirma en la solicitud).
+   Una cuenta que no invitó un administrador no puede crearse ni publicar.
+   Cada integrante del equipo entra con su propia cuenta de Google, por el
+   permiso de alta que ya existe (RF-TAL-01), cargado por el flujo revisado.
+   Como la web está en la dirección definitiva, cualquiera puede verla, pero
+   nadie fuera de la lista crea una cuenta. No se abre el alta a cualquiera:
+   eso cambiaría RF-TAL-01 y pide su propia especificación. Abrir al público
+   es quitar esa lista, en su propia solicitud.
 4. **El RUC se coteja con el padrón real de SUNAT** (RF-TAL-04). El padrón
    se trae solo, una vez al día. Un RUC activo y habido publica al momento;
    uno de baja o no habido no publica, y la pantalla dice qué hacer. Si el
@@ -103,6 +119,12 @@ de diciembre de 2026: la apertura cerrada (R9)».
 12. **El guion de los datos inventados del ensayo se borra**, y con él la
     regla de los RUC que empiezan con 99. Ya no tiene dónde correr, y ningún
     RUC publica sin pasar por el padrón.
+13. **La maqueta sale de talento.coddvisor.com en el mismo cambio en que entra
+    la web real.** La dirección nunca queda vacía: mientras la web real no se
+    publica por primera vez, sigue la última versión de la maqueta, y después
+    ya nada vuelve a publicar la maqueta ahí. La maqueta sigue en el
+    repositorio como diseño de referencia. Quien la compara con la web real
+    usa un artefacto aparte, con las pantallas reales junto a ella.
 
 ## Lo que cumple
 
@@ -120,9 +142,18 @@ de diciembre de 2026: la apertura cerrada (R9)».
 
 ## Fuera de alcance
 
-- **Abrir Talento al público**: quitar la lista de invitados y llevar
-  talento.coddvisor.com al producto. Espera toda «La lista para abrir» de
-  `../../propuestas/talento.md`, también lo legal.
+- **Abrir Talento al público**: quitar la lista de invitados. Espera toda «La
+  lista para abrir» de `../../propuestas/talento.md`, también lo legal. La
+  dirección ya es la definitiva desde esta ronda.
+- **Abrir el alta a cualquiera, aunque por ahora sean solo el equipo.** Cambia
+  RF-TAL-01 («la cuenta nace solo si hay un alta permitida vigente») y necesita
+  su propia especificación.
+- **El artefacto que junta las pantallas reales con la maqueta** para comparar
+  el avance. Lo arma la fundadora aparte; esta ronda no lo construye.
+- **Pasar `coddvisor-talento` a la organización Pro.** Lo trata
+  `../../../propuestas/bases-por-producto.md`, que recomienda hacerlo antes
+  del primer dato de alguien que no es del equipo. Esta ronda no lo hace: hasta
+  invitar a los participantes del ensayo (arriba), solo entra el equipo.
 - **Invitar a los participantes del ensayo.** Antes hace falta lo legal de
   D1: el aviso de privacidad, el texto de consentimiento y el banco de datos
   inscrito. Esta ronda deja todo listo, sin datos de nadie fuera del equipo.
@@ -150,14 +181,16 @@ de diciembre de 2026: la apertura cerrada (R9)».
 - La copia de una noche se restauró en una base desechable.
 - El cobro del mes siguiente a montarlo trae la base de Talento y nada más
   nuevo.
-- Una persona del equipo, sin ayuda, entra con su cuenta de Google en la
-  dirección provisional y postula al aviso del negocio del equipo. Después
+- Una persona del equipo, sin ayuda, entra con su cuenta de Google en
+  talento.coddvisor.com y postula al aviso del negocio del equipo. Después
   pide que la olviden, y queda olvidada.
 - Una cuenta que no está invitada no puede entrar.
+- talento.coddvisor.com responde con la web real, no con la maqueta, y ningún
+  flujo ni configuración del repositorio vuelve a publicar la maqueta ahí.
 
 ## Dudas
 
-Ninguna: se aclararon el 8-dic-2026 y el 10-dic-2026.
+Una: que la fundadora confirme que al principio entra solo el equipo, con el permiso de alta que ya existe, que la web lleva `noindex` hasta abrir, que se usa el mismo Worker `coddvisor-talento` y que la primera publicación real es a mano (A10). Lo demás se aclaró el 8, el 10 y el 14-dic-2026.
 
 ## Aclaraciones
 
@@ -202,3 +235,47 @@ Ninguna: se aclararon el 8-dic-2026 y el 10-dic-2026.
   ya resuelve en la versión de la base real, y una tabla que borra mensajes
   chocaría con «nada se borra». Se paga con que el candado confía en un
   texto fijo en vez de leer cada consulta. FA, 2026-12-14.
+- ¿La web real se publica en una dirección provisional hasta abrir? No: va
+  directo a talento.coddvisor.com. Deja de hacer falta el paso A3 (la
+  dirección provisional en Cloudflare), y el cliente de Google (A4) se arma
+  con talento.coddvisor.com desde el principio. Se descartó la dirección
+  provisional: sumaba un subdominio, un cliente de Google con otro origen y un
+  cambio de dirección al abrir. Se paga con que la web real, aunque cerrada,
+  ya está en la dirección que la gente conoce. Lo decidió la fundadora, FE,
+  2026-12-14 (en otra sesión).
+- ¿Qué pasa con la maqueta en esa dirección? Sale en el mismo cambio en que
+  entra la web real, para que la dirección nunca quede vacía. Para comparar
+  el avance, la fundadora usa un artefacto aparte con las pantallas reales
+  junto a la maqueta. Se paga con que la maqueta ya no se ve en ningún sitio
+  público. FE, 2026-12-14 (en otra sesión).
+- ¿Quién entra al principio, y cómo? Solo el equipo, con su propia cuenta de
+  Google. Se recomendó hacerlo con el permiso de alta que ya existe
+  (`control.alta_permitida`, RF-TAL-01), sin abrir el alta a cualquiera. En
+  la otra sesión la fundadora había respondido «cualquiera, ya que solo
+  seremos nosotros»; hoy, al confirmarlo, respondió que entra el equipo con
+  sus cuentas, y que se generen correos de prueba. Se leyó así: entra solo el
+  equipo, con las cuentas del equipo; no se abre el alta, así que RF-TAL-01 no
+  cambia. Los correos de prueba que piden las pruebas ya existen, inventados
+  y dentro de transacciones que se deshacen (decisión 15 del plan); en la
+  base real no se siembra ninguna cuenta inventada, porque nada se borra y
+  quedaría para siempre. Los correos del equipo los pone un administrador y
+  no entran al repositorio (A5). Pendiente: que la fundadora confirme esta
+  lectura en la solicitud. FE, 2026-12-14.
+- ¿Hay que pasar `coddvisor-talento` a la organización Pro antes de invitar?
+  Mientras solo entre el equipo, no. La fundadora dijo que hoy son datos de
+  prueba y que no importan mucho. Se anota que el plan los trata como reales
+  (decisión 14 del plan: nada se borra), y que el paso a la organización Pro
+  que recomienda `../../../propuestas/bases-por-producto.md` queda como
+  condición antes de la primera cuenta que no sea del equipo, que de todos
+  modos espera a lo legal de D1. Esta ronda no lo construye ni lo decide: lo
+  decide esa propuesta cuando se apruebe. FE, 2026-12-14.
+- ¿Ya existe el proyecto de Talento? Sí: `coddvisor-talento`, en sa-east-1,
+  creado en la organización «CODDVISOR Talento» (gratuita). El paso A1 está
+  hecho. FE, 2026-12-14. El 15-dic-2026 la fundadora decidió transferirlo a la
+  organización Pro «Coddvisor» (unos USD 10 al mes; decisión 16 del plan); la
+  la hizo ella a mano y terminó (confirmado por la fundadora el 15-dic-2026 («listo, transferido»; lo relató la sesión «Desplegar talento a producción», que no pudo verlo en la base)).
+- Qué cambió en los otros dos archivos de la ronda: el plan suma la decisión 17
+  y quita lo de la dirección provisional; las tareas T36 a T38, T42 y T47
+  cambian, y T48 es nueva (la maqueta sale), así que la comprobación pasa de
+  T48 a T49. Lo que no cambia: RF-TAL-01 y los requerimientos que la ronda
+  cumple.

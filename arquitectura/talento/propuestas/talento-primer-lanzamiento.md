@@ -18,20 +18,22 @@ Los números salen de las casillas de cada `tareas.md` en `main` el
 ## Los dos hitos
 
 1. **El ensayo cerrado.** Talento corre en su propia base, por el camino de
-   producción, en la dirección provisional, y solo entran las cuentas
-   invitadas. Ahí se hace el ensayo de salida con cinco dueños y cinco
+   producción, en talento.coddvisor.com (decidido el 14-dic-2026, sin dirección
+   provisional; la publicación real es A10), y solo entran las cuentas invitadas, al principio las del
+   equipo. Ahí se hace el ensayo de salida con cinco dueños y cinco
    personas ([talento-ensayo-de-salida.md](talento-ensayo-de-salida.md)).
 2. **Abrir al público.** Se cumple toda «La lista para abrir», se quita la
-   lista de invitados y talento.coddvisor.com deja de mostrar el prototipo.
+   lista de invitados. La maqueta sale de talento.coddvisor.com en R9 (decidido el
+   14-dic-2026; sigue publicada hasta la primera publicación real, A10).
 
 ## Hito 1: el ensayo cerrado
 
-### Lo que se construye (139 tareas planeadas, ninguna nueva)
+### Lo que se construye (140 tareas planeadas, una nueva: T48)
 
 | Ronda | Solicitudes | Tareas que faltan | Por qué es imprescindible |
 |---|---|---|---|
 | R10 Cimientos de la base | 3, 4 y 6 | 13 | La solicitud 4 de R9 migra la primera base real y espera estas tres |
-| R9 La base de Talento | 2, 3, 4 y 5 | 40 | La cola en la base, el padrón de SUNAT real, Talento alojado y la comprobación (T48). Cubre HAB-01 (T45) y HAB-06 salvo el inventario completo (T33 a T35 y T42) |
+| R9 La base de Talento | 2, 3, 4 y 5 | 41 | La cola en la base, el padrón de SUNAT real, Talento alojado y la comprobación (T49, antes T48). Cubre HAB-01 (T45) y HAB-06 salvo el inventario completo (T33 a T35 y T42) |
 | R12 La web con el diseño aprobado | 1 a 7 (ocho, con 6a y 6b) | 86 | El ensayo mide si las personas entienden lo que se va a abrir. Ensayar con otro diseño obliga a repetirlo |
 
 **Por decidir:** R12 antes del ensayo es una recomendación, no algo escrito.
@@ -49,9 +51,11 @@ ya, a la par del código:
   Registro Nacional de Protección de Datos Personales. Sin esto, el ensayo
   con personas reales no se hace.
 - **Los pasos A1 a A7 del plan de R9**: crear el proyecto de la base de
-  Talento (desde el 12-dic-2026, en una organización gratuita, en São
-  Paulo, sin cobro), la dirección
-  provisional, el cliente de Google y las llaves, fuera del repositorio.
+  Talento (creado el 14-dic-2026 en São Paulo; desde el 15-dic-2026 va a la
+  organización Pro «Coddvisor», unos USD 10 al mes, por decisión de la fundadora;
+  transferido el 15-dic-2026, según la fundadora), el cliente de Google, con
+  talento.coddvisor.com como origen, y las llaves, fuera del repositorio. La
+  dirección provisional ya no hace falta.
 - **Quién atiende la cola del equipo**, con su segundo paso (D4).
 - **Los participantes**: cinco dueños con RUC y cinco personas que buscan
   trabajo, y el aparato de referencia (RNF-POR-01).
@@ -83,12 +87,12 @@ ronda, la de apertura, con su especificación:
   por fila o cambian de clase.
 - El inventario completo de dónde quedan los datos de una persona.
 - RNF-SEG-04: volver a olvidar después de restaurar. La restauración ya la
-  ensaya R9 (T44 y T48).
+  ensaya R9 (T44 y T49).
 - La escala de la revisión del RUC: con cien mil negocios, una sola consulta
   por conjunto en vez de lotes de mil (plan de R9, «Riesgos»).
 - El freno por IP de los reportes, que hoy vive en cada copia del motor y no
   es global (plan de R9, «Riesgos»).
-- Quitar la lista de invitados y llevar talento.coddvisor.com al producto.
+- Quitar la lista de invitados.
 
 ### Lo que no es código
 
@@ -128,7 +132,7 @@ espera» no tomen sesiones.
 
 | | Tareas que faltan |
 |---|---|
-| Hito 1, el ensayo cerrado | 139 |
+| Hito 1, el ensayo cerrado | 140 |
 | Hito 2, abrir (lo planeado) | 38, más la ronda de apertura por planear |
 | **Total para abrir** | **177, más la ronda de apertura** |
 | Espera hasta después de abrir | 39 (y R14, en pausa, con 21) |
@@ -140,19 +144,19 @@ primeros pasos y avisos) son de otro producto y no entran en esta cuenta.
 ## Otra opción: el camino corto (cambio del 11-dic-2026)
 
 Se pidió tener Talento disponible lo antes posible, con lo básico, y sumar
-lo demás después. El camino corto lo logra con **53 tareas** en vez de 139
+lo demás después. El camino corto lo logra con **54 tareas** en vez de 140
 antes del ensayo:
 
 | Ronda | Solicitudes | Tareas que faltan |
 |---|---|---|
 | R10 Cimientos de la base | 3, 4 y 6 | 13 |
-| R9 La base de Talento | 2, 3, 4 y 5 | 40 |
+| R9 La base de Talento | 2, 3, 4 y 5 | 41 |
 
 Con eso, Talento corre de verdad en su base, con la web real de hoy:
 publicar, postular, responder, la entrevista y la conversación. Lo demás
 llega como actualizaciones, cada una publicada al unirse:
 
-1. **El ensayo cerrado** con la web de hoy, apenas estén las 53 tareas y lo
+1. **El ensayo cerrado** con la web de hoy, apenas estén las 54 tareas y lo
    que no es código del hito 1 (lo legal, los pasos A1 a A7, quién atiende
    la cola y los participantes).
 2. **Abrir de a poco con la lista de invitados de R9.** Pasado el ensayo
@@ -184,7 +188,7 @@ banco de postulantes inscrito.
 
 | | El camino de arriba | El camino corto |
 |---|---|---|
-| Tareas antes del ensayo | 139 | 53 |
+| Tareas antes del ensayo | 140 | 54 |
 | Con qué web se ensaya | La del diseño aprobado (R12) | La de hoy |
 | Lo que se gana | El ensayo mide lo que se va a abrir | Talento real semanas antes, y las mejoras llegan con gente ya usándolo |
 | Lo que se paga | Más tiempo antes de la primera persona real | Parte del ensayo puede repetirse cuando llegue R12, con otras personas (quien ya lo vio no cuenta dos veces), y los invitados ven un diseño que después cambia, que es lo que la fundadora quiso evitar el 9-dic-2026 |
@@ -199,7 +203,7 @@ ensayo lo espera o no.
       después, como actualización). Se pidió el camino corto. Elegirlo
       cambia el punto 1 de la decisión del 9-dic-2026 sobre R12, y conviene
       si R12 va a tardar más que lo legal. **Elegido el camino corto el
-      12-dic-2026**, con lo legal ya listo y la base en un proyecto gratis
+      12-dic-2026**, con lo legal ya listo y la base en un proyecto aparte (desde el 15-dic-2026, en la organización Pro)
       ([talento.md](talento.md), decisión del 12-dic-2026).
 - [ ] Si el camino corto: ampliar la lista de invitados por tandas después
       del ensayo, antes de abrir del todo.

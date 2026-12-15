@@ -3,6 +3,7 @@
 Autor: DR
 Fecha: 2026-12-15
 Cumple: RF-TAL-28, EX-04, EX-10, EX-17, EX-18, EX-20
+Aprobó: DR, 2026-12-15
 
 ## Para qué
 

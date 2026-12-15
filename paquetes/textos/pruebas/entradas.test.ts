@@ -1,0 +1,75 @@
+// Las tres entradas de @coddvisor/textos («La app arranca», decisión 12): la web
+// (con Talento), la app (sin Talento) y las pruebas (con Chile). Cada una junta
+// los espacios del catálogo que le tocan y el formato de los países que le tocan.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { dineroDesdeTexto, monedaDesdeCatalogo } from "@coddvisor/nucleo";
+import { assert, describe, it } from "vitest";
+import * as movil from "../movil.ts";
+import * as pruebas from "../pruebas.ts";
+import * as web from "../publico.ts";
+
+const aqui = import.meta.dirname;
+const paquete = JSON.parse(readFileSync(join(aqui, "..", "package.json"), "utf8")) as {
+  exports: Record<string, string>;
+};
+
+describe("EX-19: las tres entradas de textos", () => {
+  it("EX-19: la entrada de la app no tiene textos de Talento, y la raya existe", () => {
+    const claves = Object.keys(movil.todas());
+    assert.isEmpty(claves.filter((c) => c.startsWith("talento.")));
+    assert.isEmpty(claves.filter((c) => c.startsWith("tesoreria.")));
+    assert.isNotEmpty(claves.filter((c) => c.startsWith("identidad.")));
+    assert.strictEqual(movil.texto("formato.dato.falta"), "—");
+    assert.isFalse(movil.existe("talento.fecha.hoy"));
+    assert.throws(() => movil.texto("talento.fecha.hoy"), /no está en el catálogo/);
+  });
+
+  it("EX-19: la entrada de la web tiene Talento, y la misma raya", () => {
+    assert.isTrue(web.existe("talento.fecha.hoy"));
+    assert.strictEqual(web.texto("formato.dato.falta"), "—");
+    assert.strictEqual(pruebas.texto("formato.dato.falta"), "—");
+  });
+
+  it("EX-19: el importe de cada entrada usa su raya del catálogo cuando el dato falta", () => {
+    const soles = monedaDesdeCatalogo("PEN", 2);
+    if (!soles.ok) assert.fail(soles.error);
+    for (const entrada of [web, movil, pruebas]) {
+      assert.strictEqual(entrada.importe(null, soles.value, entrada.formatoDe("PE")), "—");
+      assert.strictEqual(entrada.numero(undefined, entrada.formatoDe("PE")), "—");
+    }
+  });
+
+  it("FR-01: el Perú está en la web y en la app, y Chile solo en las pruebas", () => {
+    for (const entrada of [web, movil]) {
+      assert.strictEqual(entrada.formatoDe("PE").separadorDeMiles, ",");
+      assert.strictEqual(entrada.formatoDe("pe").redondeo, "mitad-lejos-del-cero");
+      assert.throws(() => entrada.formatoDe("CL"), /formato del país «CL»/);
+    }
+    assert.strictEqual(pruebas.formatoDe("PE").separadorDeMiles, ",");
+    assert.strictEqual(pruebas.formatoDe("CL").separadorDeMiles, ".");
+  });
+
+  it("EX-19: el importe de una entrada sale igual que el del formateador, con el país que se le dé", () => {
+    const pesos = monedaDesdeCatalogo("CLP", 0);
+    const monto = dineroDesdeTexto("CLP", "1234567.0000");
+    if (!pesos.ok || !monto.ok) assert.fail("datos de la prueba");
+    assert.strictEqual(
+      pruebas.importe(monto.value, pesos.value, pruebas.formatoDe("CL")),
+      "$1.234.567",
+    );
+  });
+
+  it("FR-01: el paquete abre tres puertas: la web, la app y las pruebas", () => {
+    assert.deepStrictEqual(paquete.exports, {
+      ".": "./publico.ts",
+      "./movil": "./movil.ts",
+      "./pruebas": "./pruebas.ts",
+    });
+  });
+
+  it("EX-19: la entrada de la app no importa nada de Talento, ni la de la web", () => {
+    const fuente = readFileSync(join(aqui, "..", "movil.ts"), "utf8");
+    assert.notMatch(fuente, /talento|tesoreria|publico\.ts|textos\.ts/);
+  });
+});
