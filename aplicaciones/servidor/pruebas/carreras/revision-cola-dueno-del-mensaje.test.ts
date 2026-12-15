@@ -1,24 +1,19 @@
-// Hallazgo abierto (revisor-concurrencia, R9, 14-dic-2026): estos casos
-// fallan hoy y van marcados «fails», como pide el repositorio para una falla
-// conocida, para que main siga en verde. Hace falta que una corrida siga viva
-// más de 180 s después de su tomar; el motor del plan gratis la corta a los
-// 150 s, así que hoy no pasa en producción. El arreglo (que terminar,
-// reintentar y abandonar reciban también el intento que tomó quien llama, y
-// que el trabajador no tome un P0002 como falla) cambia el contrato de cola.*
-// y espera la decisión de la fundadora. Cuando se arregle, vitest avisa que
-// pasaron y se les quita la marca.
+// Revisión adversaria de la cola (R9, RNF-PRO-05): quién es dueño de un mensaje
+// tomado. Cuando una corrida pasa la visibilidad (180 s) y otro trabajador toma
+// el mismo mensaje, el primero, al volver, no puede terminarlo, reintentarlo ni
+// abandonarlo: cola.terminar, cola.reintentar y cola.abandonar reciben el
+// intento que entregó cola.tomar, y si el mensaje ya está en otro intento
+// lanzan P0002 y no cambian nada (#452). El trabajador lo trata como «ya no es
+// mío», no como falla, y sigue (#459). Antes de eso el hallazgo del
+// revisor-concurrencia (14-dic-2026) estaba abierto y estas pruebas iban con
+// «fails»; hoy afirman el comportamiento nuevo.
 //
-// Revisión adversaria de la cola (R9, RNF-PRO-05): quién es dueño de un
-// mensaje tomado. cola.terminar, cola.reintentar y cola.abandonar reciben
-// solo el número del mensaje: no saben si quien llama es el que lo tiene
-// ahora. Cuando una corrida pasa la visibilidad (180 s) y otro trabajador
-// toma el mismo mensaje, el primero, al volver, termina, reintenta o
-// abandona el mensaje que ya es del segundo.
+// La última (el tercer intento que sigue corriendo cuando otra lectura lo toma
+// como cuarta) se cerró después, con cola.terminar: ver su comentario.
 //
 // Pasar 180 s se simula moviendo vt del mensaje a ahora (como superusuario):
 // es lo único que la cola mira para volver a entregarlo. Todo lo demás corre
-// como en producción. Cada paso espera al anterior: el orden no depende de la
-// suerte.
+// como en producción. Cada paso espera al anterior: el orden no depende de la suerte.
 import { CLAVE_DE_ANONIMIZAR } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import type postgres from "postgres";
@@ -82,10 +77,14 @@ const conClave = async (clave: string) =>
     )
   )[0]?.n;
 
+/** La llamada tardía se rechaza con P0002 y no cambia nada. */
+const sinDueno = (llamada: Promise<unknown>) =>
+  expect(llamada).rejects.toMatchObject({ code: "P0002" });
+
 const limpiarLaCola = () => t.dueno("delete from pgmq.q_trabajos");
 
 describe("RNF-PRO-05: el que perdió su mensaje por la visibilidad no decide por el que lo tiene", () => {
-  it.fails("RNF-PRO-05: un reintentar tardío no deja a la vista el mensaje que otro está corriendo", async () => {
+  it("RNF-PRO-05: un reintentar tardío se rechaza y no deja a la vista el mensaje que otro está corriendo", async () => {
     await limpiarLaCola();
     const clave = crypto.randomUUID();
     await enLaCola("select cola.encolar('revisar_ruc', $1::jsonb, $2)", [
@@ -99,13 +98,18 @@ describe("RNF-PRO-05: el que perdió su mensaje por la visibilidad no decide por
     const b = await tomar();
     expect(b?.id).toBe(a?.id);
     expect(b?.intento).toBe(2);
-    // A falla y lo devuelve a la cola, sin espera (su primer reintento).
-    await enLaCola("select cola.reintentar($1::bigint, $2::int, 0)", [a?.id, a?.intento]);
-    // Mientras B corre, nadie más debería poder tomarlo.
+    // A falla y quiere devolverlo a la cola, sin espera: ya no es suyo.
+    await sinDueno(enLaCola("select cola.reintentar($1::bigint, $2::int, 0)", [a?.id, a?.intento]));
+    // Mientras B corre, nadie más puede tomarlo: sigue oculto, en el intento de B.
     expect(await tomar()).toBeUndefined();
+    const [fila] = await t.dueno<{ intento: number }>(
+      "select read_ct::int as intento from pgmq.q_trabajos where msg_id = $1::bigint",
+      [a?.id],
+    );
+    expect(fila?.intento).toBe(2);
   });
 
-  it.fails("RNF-PRO-05: un terminar tardío no borra el mensaje que otro corre ni deja correr otro de la misma clave", async () => {
+  it("RNF-PRO-05: un terminar tardío se rechaza: no borra el mensaje que otro corre ni deja correr otro de la misma clave", async () => {
     await limpiarLaCola();
     await enLaCola("select cola.encolar('anonimizar_vencidos', '{}'::jsonb, $1)", [
       CLAVE_DE_ANONIMIZAR,
@@ -114,23 +118,29 @@ describe("RNF-PRO-05: el que perdió su mensaje por la visibilidad no decide por
     await pasaLaVisibilidad(a?.id ?? "");
     const b = await tomar();
     expect(b?.id).toBe(a?.id);
-    // A termina y encola su continuación con la misma clave.
-    await enLaCola("select cola.terminar($1::bigint, $2::int, $3::jsonb)", [
-      a?.id,
-      a?.intento,
-      [
-        {
-          nombre: "anonimizar_vencidos",
-          datos: { desde: crypto.randomUUID() },
-          clave: CLAVE_DE_ANONIMIZAR,
-        },
-      ],
-    ]);
-    // B sigue corriendo anonimizar: con claveFija no debería entregarse otro.
+    // A termina y quiere encolar su continuación con la misma clave: ya no es suyo.
+    await sinDueno(
+      enLaCola("select cola.terminar($1::bigint, $2::int, $3::jsonb)", [
+        a?.id,
+        a?.intento,
+        [
+          {
+            nombre: "anonimizar_vencidos",
+            datos: { desde: crypto.randomUUID() },
+            clave: CLAVE_DE_ANONIMIZAR,
+          },
+        ],
+      ]),
+    );
+    // B sigue corriendo anonimizar: no se entrega otro, y el mensaje de B sigue ahí, uno solo.
     expect(await tomar()).toBeUndefined();
+    expect(await conClave(CLAVE_DE_ANONIMIZAR)).toBe(1);
   });
 
-  it.fails("RNF-PRO-05: la cuarta lectura no abandona el tercer intento que sigue corriendo; su terminar entra", async () => {
+  // Lo cerró 20261228100000_terminar_tarde.sql (decisión de la fundadora, 15-dic-2026):
+  // el tercer intento, que corre más de 180 s y al que otra lectura abandona como
+  // cuarta, termina una sola vez y su continuación entra.
+  it("RNF-PRO-05: la cuarta lectura no abandona el tercer intento que sigue corriendo; su terminar entra", async () => {
     await limpiarLaCola();
     await enLaCola("select cola.encolar('anonimizar_vencidos', '{}'::jsonb, $1)", [
       CLAVE_DE_ANONIMIZAR,
@@ -188,9 +198,15 @@ describe("RNF-PRO-05: el trabajador cuando su corrida pasa la visibilidad", () =
   };
   let a: Trabajador;
   let b: Trabajador;
+  const fallasDeA: unknown[] = [];
   const fallasDeB: unknown[] = [];
   beforeAll(async () => {
-    a = await iniciarTrabajador({ url, consultas, esperaEntreReintentos: 0, alFallar: () => {} });
+    a = await iniciarTrabajador({
+      url,
+      consultas,
+      esperaEntreReintentos: 0,
+      alFallar: (e) => fallasDeA.push(e),
+    });
     b = await iniciarTrabajador({
       url,
       consultas,
@@ -203,7 +219,7 @@ describe("RNF-PRO-05: el trabajador cuando su corrida pasa la visibilidad", () =
     await b?.cerrar();
   });
 
-  it.fails("RF-TAL-04: A pasa la visibilidad y B toma revisar_ruc; A termina primero: el mensaje de B sigue en la cola y B lo da por terminado", async () => {
+  it("RF-TAL-04: A pasa la visibilidad y B toma revisar_ruc; A termina primero: el mensaje de B sigue en la cola, A no lo cuenta como terminado ni como falla, y B lo termina", async () => {
     await limpiarLaCola();
     const g = await negocio(t);
     await a.cola.encolar("revisar_ruc", { negocio: g.negocioId }, { unoPorClave: g.negocioId });
@@ -221,16 +237,24 @@ describe("RNF-PRO-05: el trabajador cuando su corrida pasa la visibilidad", () =
     const corridaB: Promise<ResumenDeCorrida> = b.correr();
     await llego;
     expect(llamadas.length).toBe(2);
-    // A responde, anota y termina: borra el mensaje que ahora es de B.
+    // A responde y quiere terminar: el mensaje ya es de B (intento 2), se rechaza.
     llamadas[0]?.soltar();
-    expect(await corridaA).toMatchObject({ terminados: 1 });
+    expect(await corridaA).toEqual({ tomados: 1, terminados: 0, reintentados: 0, abandonados: 0 });
     const mientrasBCorre = await conClave(g.negocioId);
     // B responde y termina.
     llamadas[1]?.soltar();
     const rb = await corridaB;
-    expect({ mientrasBCorre, b: rb, fallasDeB: fallasDeB.length }).toEqual({
+    expect({
+      mientrasBCorre,
+      b: rb,
+      alFinal: await conClave(g.negocioId),
+      fallasDeA: fallasDeA.length,
+      fallasDeB: fallasDeB.length,
+    }).toEqual({
       mientrasBCorre: 1,
       b: { tomados: 1, terminados: 1, reintentados: 0, abandonados: 0 },
+      alFinal: 0,
+      fallasDeA: 0,
       fallasDeB: 0,
     });
   });
