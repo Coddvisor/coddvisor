@@ -17,22 +17,24 @@ const marca = (nombre, texto = css) => {
   if (!m) throw new Error(`Falta --${nombre} en marca/colores.css`);
   return m[1];
 };
-const COBALTO = marca('cobalto');
+export const COBALTO = marca('cobalto');
 const HOJA = { fondo: marca('fondo'), texto2: marca('texto-2'), texto3: marca('texto-3'), borde: marca('borde'), superficie: marca('superficie'), tintaOscuro: marca('tinta', oscuroCss) };
-const BLANCO = marca('blanco');
-const CELESTE = marca('celeste');
-const FONDO_ERP = { ...erp.fondo, oscuro: [marca('hielo', oscuroCss), marca('superficie', oscuroCss)] };
+export const BLANCO = marca('blanco');
+export const CELESTE = marca('celeste');
+export const FONDO_ERP = { ...erp.fondo, oscuro: [marca('hielo', oscuroCss), marca('superficie', oscuroCss)] };
 
 // El gato, con su luz y sus ojos. «sube» lo levanta cuando la señal va debajo de la cara.
 const gato = (id, { tonos, ojo, sube = 0 }) =>
   `<defs>${luz(`${id}gato`, tonos)}</defs><g transform="translate(0 ${-sube}) ${EN_CABEZA}"><path d="${CABEZA}" fill="url(#${id}gato)"/>${ojos(ojo, BLANCO)}</g>`;
 
 // El maletín: la caja, el asa, la línea de la tapa y el cierre.
-const CAJA = 'M57 68H85Q90 68 90 73V85Q90 90 85 90H57Q52 90 52 85V73Q52 68 57 68Z';
-const ASA = 'M63.5 69V63.5Q63.5 60 67 60H75Q78.5 60 78.5 63.5V69';
-const TAPA = 'M52.5 77.5H89.5';
-const CIERRE = 'x="67" y="74.5" width="8" height="6"';
-const EN_MALETIN = 'rotate(-6 71 79) translate(71 80) scale(1.12) translate(-71 -79)';
+export const CAJA = 'M57 68H85Q90 68 90 73V85Q90 90 85 90H57Q52 90 52 85V73Q52 68 57 68Z';
+// La caja del dibujo de la caja del maletín, sin el filo: de ahí salen los puntos de su luz.
+export const CAJA_BORDES = [52, 68, 90, 90];
+export const ASA = 'M63.5 69V63.5Q63.5 60 67 60H75Q78.5 60 78.5 63.5V69';
+export const TAPA = 'M52.5 77.5H89.5';
+export const CIERRE = 'x="67" y="74.5" width="8" height="6"';
+export const EN_MALETIN = 'rotate(-6 71 79) translate(71 80) scale(1.12) translate(-71 -79)';
 
 // Cada señal se dibuja con un filo oscuro debajo, como la boleta, para que se separe del gato y del fondo.
 const SENAL = {
@@ -61,8 +63,8 @@ const SENAL = {
 };
 
 // El filo es el mismo de la boleta del ícono de la app.
-const FILO = (modo) => (modo === 'oscuro' ? erp.boleta.filoOscuro : erp.boleta.filo);
-const MALETIN = (modo) => (modo === 'tenido'
+export const FILO = (modo) => (modo === 'oscuro' ? erp.boleta.filoOscuro : erp.boleta.filo);
+export const MALETIN = (modo) => (modo === 'tenido'
   ? { cuerpo: p.tenido.maletin, filo: erp.boleta.filoTenido, cierre: erp.boleta.tenidoPapel }
   : { cuerpo: [p.maletin.luz, CELESTE, p.maletin.base], filo: FILO(modo), cierre: BLANCO });
 

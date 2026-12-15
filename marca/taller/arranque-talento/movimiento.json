@@ -1,0 +1,285 @@
+{
+  "descripcion": "El movimiento del arranque de Coddvisor Talento, «Listo para salir». Sale de fuente.mjs; no se edita a mano.",
+  "curva": [
+    0.2,
+    0.8,
+    0.2,
+    1
+  ],
+  "lienzo": {
+    "lado": 1024,
+    "icono": {
+      "x": 347,
+      "y": 300,
+      "lado": 330,
+      "unidades": 100
+    },
+    "nombre": {
+      "base": 724,
+      "tam": 60
+    }
+  },
+  "puntosDeGiro": {
+    "gato": [
+      43.5,
+      45.26
+    ],
+    "maletin": [
+      70.64,
+      75.54
+    ],
+    "ojos": [
+      43.5,
+      47.95
+    ]
+  },
+  "etapas": {
+    "entrada": {
+      "duracion": 1000,
+      "claves": {
+        "gato": {
+          "gira": [
+            [
+              0,
+              0
+            ],
+            [
+              120,
+              0
+            ],
+            [
+              340,
+              2
+            ],
+            [
+              620,
+              2
+            ],
+            [
+              800,
+              0
+            ]
+          ]
+        },
+        "mira": {
+          "mueve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              120,
+              0,
+              0
+            ],
+            [
+              340,
+              2.2,
+              1.8
+            ],
+            [
+              620,
+              2.2,
+              1.8
+            ],
+            [
+              800,
+              0,
+              0
+            ]
+          ]
+        },
+        "brillos-mira": {
+          "mueve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              120,
+              0,
+              0
+            ],
+            [
+              340,
+              0.6,
+              0.5
+            ],
+            [
+              620,
+              0.6,
+              0.5
+            ],
+            [
+              800,
+              0,
+              0
+            ]
+          ]
+        },
+        "maletin": {
+          "mueve": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              220,
+              0,
+              0
+            ],
+            [
+              300,
+              0,
+              1.8
+            ],
+            [
+              470,
+              -0.5,
+              -4
+            ],
+            [
+              560,
+              -0.5,
+              -4
+            ],
+            [
+              700,
+              0,
+              1
+            ],
+            [
+              800,
+              0,
+              0
+            ]
+          ],
+          "gira": [
+            [
+              0,
+              0
+            ],
+            [
+              220,
+              0
+            ],
+            [
+              300,
+              0
+            ],
+            [
+              470,
+              -3
+            ],
+            [
+              560,
+              -3
+            ],
+            [
+              720,
+              1.5
+            ],
+            [
+              800,
+              0
+            ]
+          ]
+        },
+        "cierre": {
+          "escala": [
+            [
+              0,
+              1
+            ],
+            [
+              560,
+              1
+            ],
+            [
+              610,
+              0.7
+            ],
+            [
+              700,
+              1
+            ]
+          ]
+        },
+        "parpado": {
+          "encoge": [
+            [
+              0,
+              1
+            ],
+            [
+              800,
+              1
+            ],
+            [
+              880,
+              0.1
+            ],
+            [
+              1000,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "espera": {
+      "duracion": 3200,
+      "repite": true,
+      "claves": {
+        "parpado-espera": {
+          "encoge": [
+            [
+              0,
+              1
+            ],
+            [
+              2400,
+              1
+            ],
+            [
+              2480,
+              0.1
+            ],
+            [
+              2600,
+              1
+            ],
+            [
+              3200,
+              1
+            ]
+          ]
+        }
+      }
+    },
+    "salida": {
+      "duracion": 200,
+      "claves": {
+        "todo": {
+          "opacidad": [
+            [
+              0,
+              1
+            ],
+            [
+              200,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "reglas": {
+    "salidaAparte": "La salida corre aparte de la entrada y la espera: si la app está lista antes, el gesto sigue mientras todo se desvanece.",
+    "reducirMovimiento": "Con «reducir movimiento» no se anima nada: queda la imagen quieta y la salida se desvanece."
+  }
+}
