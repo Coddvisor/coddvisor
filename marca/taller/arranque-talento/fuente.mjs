@@ -7,7 +7,7 @@
 // salida, para que las dos pantallas se sientan hechas por la misma mano.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, EN_CABEZA, luz } from '../icono-app/fuente.mjs';
+import { CABEZA, EN_CABEZA } from '../icono-app/fuente.mjs';
 import { ASA, BLANCO, CAJA, CIERRE, COBALTO, EN_MALETIN, FILO, FONDO_ERP, MALETIN, TAPA } from '../icono-talento/fuente.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
@@ -69,11 +69,14 @@ const pivote = (id, [x, y], contenido) => `<g transform="translate(${num(x)} ${n
 const PUNTOS = {
   gato: [43.5, 46.2], // el centro de la cabeza
   ojos: [43.5, 47.95], // entre los dos ojos
-  maletin: [71.1, 80], // el centro del maletín
+  maletin: [71.1, 76.3], // el centro del dibujo del maletín, con su asa: donde Rive pone su origen
   asa: [68.9, 58.8], // arriba del asa: de ahí cuelga cuando se mece
   cierre: [71, 77.5], // el centro del cierre, en el dibujo del maletín
   aviso: [71, 76], // el aviso que asoma, en el dibujo del maletín
 };
+// Los degradados, con sus puntos en el dibujo de cada pieza (de arriba a la izquierda hacia abajo a la derecha, como
+// la luz del ícono): Rive los importa así, sin depender del tamaño de la caja.
+const degradado = (id, [x1, y1, x2, y2], tonos) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${tonos.map((c, i) => `<stop offset="${num(i / (tonos.length - 1))}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 const OJO_X = 0.98 * 13.8;
 const OJO_R = 0.98 * 9;
 
@@ -92,8 +95,13 @@ const iconoPorPiezas = (id, camino) => {
     `<path id="filo" d="${CAJA}" fill="none" stroke="${filo}" stroke-width="6" stroke-linejoin="round"/><path id="caja" d="${CAJA}" fill="url(#${id}luz-maletin)"/>` +
     `<path id="tapa" d="${TAPA}" stroke="${filo}" stroke-width="2.4"/>${pivote('cierre', PUNTOS.cierre, `<rect ${CIERRE} rx="1.8" fill="${m.cierre}" stroke="${filo}" stroke-width="2"/>`)}</g>`;
   const giro = camino === 'camino' ? PUNTOS.asa : PUNTOS.maletin;
-  return `<defs>${luz(`${id}luz-fondo`, FONDO_ERP.claro)}${luz(`${id}luz-gato`, erp.gato.claro)}${luz(`${id}luz-maletin`, m.cuerpo)}<clipPath id="${id}recorte"><rect width="100" height="100" rx="22.4"/></clipPath></defs>` +
-    `<g clip-path="url(#${id}recorte)"><rect id="baldosa" width="100" height="100" fill="url(#${id}luz-fondo)"/>${pivote('gato', PUNTOS.gato, gato)}${pivote('maletin', giro, maletin)}</g>`;
+  // Sin recorte: Rive no importa máscaras, y en «Listo para salir» nada sale de la baldosa. El maletín que se mece
+  // del camino C sí sale un poco: ese lleva recorte, porque solo vive en la vista previa.
+  const dentro = `<rect id="baldosa" width="100" height="100" rx="22.4" fill="url(#${id}luz-fondo)"/>${pivote('gato', PUNTOS.gato, gato)}${pivote('maletin', giro, maletin)}`;
+  const recorte = camino === 'camino';
+  return `<defs>${degradado(`${id}luz-fondo`, [15, 0, 80, 100], FONDO_ERP.claro)}${degradado(`${id}luz-gato`, [25.5, 19.9, 71, 84.5], erp.gato.claro)}${degradado(`${id}luz-maletin`, [57.7, 68, 82.4, 90], m.cuerpo)}` +
+    `${recorte ? `<clipPath id="${id}recorte"><rect width="100" height="100" rx="22.4"/></clipPath>` : ''}</defs>` +
+    (recorte ? `<g clip-path="url(#${id}recorte)">${dentro}</g>` : dentro);
 };
 
 export const arranque = (modo, camino = ELEGIDO, id = '') => {
