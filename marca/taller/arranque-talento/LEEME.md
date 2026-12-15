@@ -148,12 +148,43 @@ Después de exportar, conviene buscar en el `.riv` el nombre de cada tablero: un
 que no esté marcado como componente queda fuera sin aviso. En el plan gratis, el
 `.riv` trae además un tablero `Watermark` con el logo de Rive.
 
+## Lo que se probó con el motor de Rive
+
+El 15-dic-2026 se corrió `coddvisor-talento-arranque.riv` con el motor de Rive
+para la web (`@rive-app/canvas` 2), en una página de prueba que imita el
+arranque: la imagen quieta, después Rive encima y la señal `lista` cuando «la
+app está lista».
+
+- **Lo que funciona:** el archivo carga, trae los dos tableros, la máquina
+  `arranque` y la señal `lista` de `ViewModel1`. Al dispararla, la salida se
+  desvanece.
+- **Lo que no sirve para un arranque:** el motor muestra primero la pantalla de
+  presentación de Rive, un cuadro negro con su logo, en lugar del gato. Rive lo
+  dice en su documentación: en el plan gratis, cada `.riv` exportado la muestra,
+  y los planes de pago no. El arranque de la app del negocio tiene el mismo
+  problema.
+
+Hay dos salidas, y la decide un administrador:
+
+1. **Hacer el movimiento sin Rive** (se recomienda). Es un segundo de giros,
+   desplazamientos y escalas sobre piezas que ya existen en SVG: lo hace
+   Reanimated, que la app ya va a usar para el movimiento de la interfaz
+   (`../RELEVO.md`, etapa 9), con las mismas piezas y la misma tabla de
+   `CAMINOS.listo`. No suma el motor de Rive a la app, no tiene pantalla de
+   presentación y corre en Expo Go. Rive queda para el gato ilustrado y las
+   escenas, donde sí hace falta.
+2. **Pagar el plan de Rive** que exporta sin la pantalla de presentación. Lo
+   aprueba un administrador del repositorio (`CLAUDE.md`, «El repositorio es
+   público»).
+
+El movimiento se puede ver en un teléfono con la vista previa: es el mismo, con
+los mismos tiempos.
+
 ## Qué falta
 
 1. Que la fundadora apruebe C27 (y C26) y la excepción de EX-17 para esta
    pantalla.
-2. Probar `coddvisor-talento-arranque.riv` con el motor de Rive: que corra, que
-   la señal `lista` lo corte, que no muestre la pantalla de presentación de Rive
-   y que el paso desde la imagen quieta no salte. El repositorio todavía no tiene
-   el motor.
-3. Medir su costo en el teléfono de referencia antes de publicarla.
+2. Decidir entre hacer el movimiento sin Rive o pagar su plan (arriba).
+3. Si se queda en Rive: probar de nuevo el `.riv` exportado con un plan de pago,
+   y que el paso desde la imagen quieta no salte.
+4. Medir su costo en el teléfono de referencia antes de publicarla.
