@@ -55,6 +55,15 @@
  *   Desde afuera, ese camino responde que no existe sin llamar a la función, y el
  *   encabezado del reloj se descarta de todo pedido.
  *
+ * - Talento (talento.coddvisor.com, R9 decisión 17): el mismo código, en un Worker
+ *   aparte. Con las cuatro variables de Talento (VARIABLES.talento y las que le
+ *   siguen), el Worker es de Talento y no del panel: atiende solo la dirección que
+ *   dice su variable (ninguna está escrita aquí; cualquier otra no existe), manda
+ *   /api a la función «talento» con su región, su secreto y la IP de la persona, y
+ *   sirve lo demás de los archivos fijos de la web. Todo lleva noindex hasta abrir
+ *   (SIN_BUSCADORES_HASTA_ABRIR). Sin variables de Talento, nada de esto cambia el
+ *   panel; con las de los dos, no se atiende nada y lo dice (leerEntornoDeTalento).
+ *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
  * función sin el secreto ni manda pedidos a otra región. La dirección de la
@@ -69,9 +78,9 @@
  */
 import {
   API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
-  ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
-  SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
 /** Los archivos fijos del Worker (Workers static assets, el enlace ASSETS). */
@@ -189,6 +198,65 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
     return { ok: false, faltas };
   }
   return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeBuscar, funcion, region, secreto, panel, comunidad, gestion }, avisos, avisosDeLaWeb };
+}
+
+/** Lo que el Worker de Talento necesita, ya revisado. */
+export interface ConfiguracionDeTalento {
+  readonly paginas: ArchivosFijos;
+  readonly frenoDeLaApi: Freno;
+  /** El nombre de la dirección que atiende (talento.coddvisor.com): ninguna otra existe. */
+  readonly direccion: string;
+  readonly funcion: URL;
+  readonly region: string;
+  readonly secreto: string;
+}
+
+/** La lectura del entorno de Talento: lo que sirve, o lo que falta (solo nombres de variables). */
+export type LecturaDeTalento =
+  | { readonly ok: true; readonly valor: ConfiguracionDeTalento }
+  | { readonly ok: false; readonly faltas: readonly string[] };
+
+const VARIABLES_DE_TALENTO = [VARIABLES.talento, VARIABLES.funcionDeTalento, VARIABLES.regionDeTalento, VARIABLES.secretoDeTalento] as const;
+/** Lo que es solo del panel y su servicio: un Worker de Talento no lo trae. */
+const VARIABLES_DEL_PANEL = [
+  VARIABLES.funcion, VARIABLES.region, VARIABLES.secreto, VARIABLES.panel, VARIABLES.comunidad, VARIABLES.frenoDeBuscar,
+  VARIABLES.gestion, VARIABLES.regionDeGestion, VARIABLES.secretoDeGestion,
+] as const;
+
+const estaPuesta = (env: EntornoDelRepartidor, nombre: string): boolean => env[nombre] !== undefined && env[nombre] !== null && texto(env[nombre]) !== "";
+
+/**
+ * Revisa el entorno de un Worker de Talento. Es de Talento cuando trae alguna de
+ * sus cuatro variables: entonces devuelve su lectura, y si falta algo, qué falta
+ * (nunca su valor). Sin ninguna, null: es el Worker del panel. Con las de Talento
+ * y alguna del panel, no se atiende nada: serían dos productos con las llaves
+ * mezcladas en un solo Worker (decisión 3 del plan de R9).
+ */
+export function leerEntornoDeTalento(env: EntornoDelRepartidor): LecturaDeTalento | null {
+  if (!VARIABLES_DE_TALENTO.some((nombre) => estaPuesta(env, nombre))) return null;
+  const faltas: string[] = [];
+  const paginas = env[VARIABLES.paginas];
+  const frenoDeLaApi = env[VARIABLES.frenoDeLaApi];
+  if (!tieneFetch(paginas)) faltas.push(`${VARIABLES.paginas}: faltan los archivos fijos de la web`);
+  if (!tieneLimit(frenoDeLaApi)) faltas.push(`${VARIABLES.frenoDeLaApi}: falta el freno de /api`);
+
+  const direccion = texto(env[VARIABLES.talento]);
+  if (!NOMBRE_DE_DIRECCION.test(direccion)) faltas.push(`${VARIABLES.talento}: falta, o no es el nombre de una dirección (talento.ejemplo.test)`);
+  const funcion = direccionHttps(texto(env[VARIABLES.funcionDeTalento]));
+  if (funcion === null) faltas.push(`${VARIABLES.funcionDeTalento}: falta, o no es una dirección https sin consulta`);
+  const region = texto(env[VARIABLES.regionDeTalento]);
+  if (!REGION.test(region)) faltas.push(`${VARIABLES.regionDeTalento}: falta, o no tiene la forma de una región (sa-east-1)`);
+  const secreto = texto(env[VARIABLES.secretoDeTalento]);
+  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) {
+    faltas.push(`${VARIABLES.secretoDeTalento}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
+  }
+  const delPanel = VARIABLES_DEL_PANEL.filter((nombre) => estaPuesta(env, nombre));
+  if (delPanel.length > 0) {
+    faltas.push(`${VARIABLES.talento}: este Worker es de Talento y también trae variables del panel (${delPanel.join(", ")}): un Worker es de uno o del otro`);
+  }
+
+  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi)) return { ok: false, faltas };
+  return { ok: true, valor: { paginas, frenoDeLaApi, direccion, funcion, region, secreto } };
 }
 
 /** Una dirección https sin consulta, fragmento ni usuario, o null. */
@@ -701,6 +769,8 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
 export async function pedirLaCopia(env: EntornoDelRepartidor, opciones: Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion"> = {}): Promise<void> {
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
+  // El Worker de Talento no tiene comunidad ni reloj: no hay copia que pedir.
+  if (leerEntornoDeTalento(env) !== null) return;
   const lectura = leerEntorno(env);
   if (!lectura.ok) {
     anotar(`El repartidor no está bien configurado: no pidió la copia de las guías.\n  - ${lectura.faltas.join("\n  - ")}`);
@@ -753,6 +823,8 @@ function conLaVersion(pedido: Request, env: EntornoDelRepartidor, respuesta: Res
 async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: OpcionesDelRepartidor): Promise<Response> {
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
+  const deTalento = leerEntornoDeTalento(env);
+  if (deTalento !== null) return await atenderTalento(pedido, deTalento, anotar, pedirALaFuncion);
   const lectura = leerEntorno(env);
   if (!lectura.ok) {
     anotar(`El repartidor no está bien configurado:\n  - ${lectura.faltas.join("\n  - ")}`);
@@ -788,6 +860,41 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
   if (!esDeLaApi(camino)) return servirPagina(pedido, configuracion.paginas);
   if (lectura.avisosDeLaWeb.length > 0) anotar(["La web nueva sigue apagada: /api del panel respondió como hoy.", ...lectura.avisosDeLaWeb].join("\n  - "));
   return apiRetirada(pedido);
+}
+
+// ---------------------------------------------------------------------------
+// Talento (R9, decisión 17)
+// ---------------------------------------------------------------------------
+
+/**
+ * Un pedido al Worker de Talento: /api va a su función (apiDeUnaFuncion) y toda
+ * otra dirección es de la web, que sirve Cloudflare desde sus archivos fijos (una
+ * web de una sola página: la página de entrada para toda dirección que no es un
+ * archivo). Normalmente las páginas no corren este código (el armado deja el
+ * Worker primero solo en /api); si una llega, sale igual y con lo mismo. Solo la
+ * dirección que dice la variable existe.
+ */
+async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
+  if (!lectura.ok) {
+    anotar(`El Worker de Talento no está bien configurado:\n  - ${lectura.faltas.join("\n  - ")}`);
+    return fallo(503, ERRORES.interno);
+  }
+  const talento = lectura.valor;
+  const direccion = new URL(pedido.url);
+  if (direccion.hostname !== talento.direccion) {
+    anotar("Llegó un pedido a una dirección que este Worker no atiende: respondió que no existe.");
+    return fallo(404, ERRORES.noExiste);
+  }
+  if (esDeLaApi(direccion.pathname)) {
+    return await apiDeUnaFuncion(pedido, talento.frenoDeLaApi, {
+      nombre: "talento", lugar: "de Talento", variableDelSecreto: VARIABLES.secretoDeTalento,
+      funcion: talento.funcion, region: talento.region, secreto: talento.secreto, otroSecreto: null,
+      entrada: "/", errores: ERRORES_DE_TALENTO, encabezados: SIN_BUSCADORES_HASTA_ABRIR,
+    }, anotar, pedirALaFuncion);
+  }
+  const pagina = conSeguridad(await talento.paginas.fetch(pedido));
+  for (const [nombre, valor] of Object.entries(SIN_BUSCADORES_HASTA_ABRIR)) pagina.headers.set(nombre, valor);
+  return pagina;
 }
 
 /** Si el pedido es una navegación del navegador (un GET o HEAD que pide una página, como la vuelta de Google), y no un programa. */
