@@ -170,8 +170,13 @@ describe("RNF-SEG-01: lo que se publica", () => {
   it("RNF-SEG-01: arma la web real y las dos funciones, y no toca la maqueta ni el panel", () => {
     assert.isAbove(indice(/pnpm --filter @coddvisor\/talento construir/), -1);
     assert.isAbove(indice(/empaquetar-motor/), -1);
+    // La guarda que se niega mientras la maqueta exista nombra sus archivos: es lo único que puede.
+    const sinLaGuarda = flujo.replace(
+      /- name: La maqueta ya no se publica sola[\s\S]*?(?=\n {6}# Lo primero con efectos)/,
+      "",
+    );
     assert.notMatch(
-      flujo,
+      sinLaGuarda,
       /prototipos\/talento|empaquetar\.py|app\.coddvisor\.com|CODDVISOR_ORIGEN/,
     );
   });
