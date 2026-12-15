@@ -223,7 +223,8 @@ en `ui-web`.
   especificación diez piezas más grande y mete la entrada de Talento (el logo
   de Google, la noche con el gato) en los cimientos del ERP.
 - Se rompe si: R16 empieza antes de que S3 esté en `main`. Su plan ya lo
-  impide: espera a esta función.
+  impide: espera a esta función. Además, R16 está en pausa desde el
+  15-dic-2026, y al retomarse revisa que estos cimientos sigan como los espera.
 
 **12. «Reducir movimiento» en el teléfono.**
 - Se decidió: la capa del toque tiene la variante `movimiento` (`normal` o
