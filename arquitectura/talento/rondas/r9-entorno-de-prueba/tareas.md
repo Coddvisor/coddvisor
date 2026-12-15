@@ -168,8 +168,8 @@ plan.
   arman la configuración de ese Worker, con `noindex` hasta abrir, sin tocar la
   de app.coddvisor.com. El mismo Worker lo confirmó la fundadora el 15-dic-2026
   (decisión 17).
-- [ ] T39 La prueba que falla de preparar la base de Talento. Cumple:
-  RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla.
+- [x] T39 La prueba que falla de preparar la base de Talento. Cumple:
+  RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla. (hecha por FE, 2026-12-15)
 - [ ] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
   cola, y se niega fuera del proyecto de Talento. Necesita: T39. Cumple: RNF-PRO-05.
   Hecho cuando: T39 pasa y repetirlo no duplica nada.
