@@ -20,7 +20,7 @@ import {
   SEGUNDOS_POR_TRANSACCION,
   trabajosDeEmpleo,
 } from "@coddvisor/empleo/servidor";
-import { CAMINO_DE_BUSQUEDA } from "@coddvisor/identidad/servidor";
+import { CAMINO_DE_BUSQUEDA, resumenDelFallo } from "@coddvisor/identidad/servidor";
 import postgres from "postgres";
 import { z } from "zod";
 
@@ -248,6 +248,24 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
   const espera = o.esperaEntreReintentos ?? 30;
   const segundosPorCorrida = o.segundosPorCorrida ?? SEGUNDOS_POR_CORRIDA;
 
+  /**
+   * Cierra un mensaje: lo termina, lo reintenta o lo abandona. Falso si ya no
+   * está en la cola en ese intento (P0002), porque otro lo retomó o la cola lo
+   * archivó: se anota y la corrida sigue.
+   */
+  const cerrarMensaje = async (llamada: (tx: postgres.TransactionSql) => PromiseLike<unknown>) => {
+    try {
+      await enLaCola(async (tx) => {
+        await llamada(tx);
+      });
+      return true;
+    } catch (e) {
+      if ((e as { code?: unknown }).code !== "P0002") throw e;
+      console.warn(`un mensaje ya no está en su intento: ${resumenDelFallo(e)}`);
+      return false;
+    }
+  };
+
   return {
     cola,
     definiciones,
@@ -278,30 +296,30 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
           await enCurso.run(siguientes, () =>
             definicion.manejar(m.datos ?? {}, idDelTrabajo(m.id)),
           );
-          await enLaCola((tx) =>
+          const cerrado = await cerrarMensaje((tx) =>
             tx.unsafe("select cola.terminar($1::bigint, $2, $3::jsonb)", [
               m.id,
               m.intento,
               tx.json(siguientes as unknown as postgres.JSONValue),
             ]),
           );
-          terminados += 1;
+          if (cerrado) terminados += 1;
         } catch (e) {
           (o.alFallar ?? console.error)(e);
           if (!definicion || m.intento >= INTENTOS_POR_MENSAJE) {
-            await enLaCola((tx) =>
+            const cerrado = await cerrarMensaje((tx) =>
               tx.unsafe("select cola.abandonar($1::bigint, $2)", [m.id, m.intento]),
             );
-            abandonados += 1;
+            if (cerrado) abandonados += 1;
           } else {
-            await enLaCola((tx) =>
+            const cerrado = await cerrarMensaje((tx) =>
               tx.unsafe("select cola.reintentar($1::bigint, $2, $3)", [
                 m.id,
                 m.intento,
                 espera * 2 ** (m.intento - 1),
               ]),
             );
-            reintentados += 1;
+            if (cerrado) reintentados += 1;
           }
         }
       }

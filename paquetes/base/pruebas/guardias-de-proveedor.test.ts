@@ -10,6 +10,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
 import { huella, revisarCandado, textoDelCandado } from "../candado.ts";
 import { revisarCatalogo } from "../publico.ts";
+import { leerSql } from "../sql.ts";
 import { baseMigrada, enTransaccion } from "./apoyo.ts";
 
 let db: PGlite;
@@ -405,45 +406,62 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
 // lector de SQL solo trataba como cuerpo lo que va entre $…$: un cuerpo de
 // función escrito entre comillas simples (as '…', as E'…') o un bloque
 // do '…' no lo leía nadie, y lo que borraba ahí pasaba sin aviso, en lo
-// nuestro y en un bloque de proveedor.
+// nuestro y en un bloque de proveedor. Su revisión encontró cinco formas más
+// que tampoco se leían; desde entonces un cuerpo entre comillas se niega.
 const nuestra = (...lineas: string[]) =>
   revisar({ nombre: "20261231000000_cualquiera.sql", sql: `${lineas.join("\n")}\n` }).join("\n");
 
-describe("BD-15: un cuerpo entre comillas simples se lee como uno entre $$", () => {
-  it("BD-15: una función con cuerpo '…' no esconde un DELETE en lo nuestro", () => {
+const CABECERA =
+  "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp";
+const ENTRE_COMILLAS = /entre comillas simples/;
+
+// Un cuerpo entre comillas simples tiene demasiadas formas (textos unidos por
+// un salto de línea, E'…' con escapes octales o \u, U&'…', el lenguaje como
+// texto) para leerlo bien. El candado no lo descifra: lo niega, y el cuerpo se
+// escribe entre $$, que sí lee.
+describe("BD-15: un cuerpo de función o de DO entre comillas simples es una falta", () => {
+  it("BD-15: una función con cuerpo '…', E'…' o U&'…'", () => {
+    assert.match(nuestra(`${CABECERA} as 'delete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA} as E'\\144elete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA} as U&'\\0064elete from control.olvido';`), ENTRE_COMILLAS);
+    assert.match(nuestra(`${CABECERA.toUpperCase()} AS 'select 1';`), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: un bloque DO '…', con el lenguaje antes, después o como texto", () => {
+    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do language plpgsql 'begin null; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do language 'plpgsql' 'begin null; end';"), ENTRE_COMILLAS);
+    assert.match(nuestra("do 'begin null; end' language plpgsql;"), ENTRE_COMILLAS);
+    assert.match(nuestra("do E'begin \\x64rop table empleo.aviso; end';"), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: un cuerpo partido en dos textos, con un comentario o un salto de línea en medio", () => {
+    assert.match(
+      nuestra("do $$ begin null; end $$;", "do /* nada */ 'begin '", "'drop table x; end';"),
+      ENTRE_COMILLAS,
+    );
+    assert.match(nuestra(`${CABECERA} as -- el cuerpo`, "'select 1';"), ENTRE_COMILLAS);
+  });
+
+  it("BD-15: «as» pegado a un identificador entre comillas dobles", () => {
     assert.match(
       nuestra(
-        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido';",
+        "create function nucleo.f() returns void set search_path = pg_catalog, pg_temp language \"sql\"as 'select 1';",
       ),
-      /contiene DELETE/,
+      ENTRE_COMILLAS,
     );
   });
 
-  it("BD-15: con comillas dobladas o con E'…', el cuerpo se lee resuelto", () => {
+  it("BD-15: dentro de un cuerpo $$ y entre las marcas de proveedor, también", () => {
     assert.match(
       nuestra(
-        "create function nucleo.f() returns void language sql set search_path = pg_catalog, pg_temp as 'delete from control.olvido where nombre = ''x''';",
+        `${CABECERA} as $$ create function nucleo.g() returns int language sql as 'select 1' $$;`,
       ),
-      /contiene DELETE/,
+      ENTRE_COMILLAS,
     );
     assert.match(
-      nuestra(
-        "create function nucleo.g() returns void language sql set search_path = pg_catalog, pg_temp as E'delete from control.olvido where nombre = \\'x\\'';",
-      ),
-      /contiene DELETE/,
-    );
-  });
-
-  it("BD-15: un bloque do '…' no esconde un DROP", () => {
-    assert.match(nuestra("do 'begin drop table empleo.aviso; end';"), /contiene DROP/);
-  });
-
-  it("BD-15: en un bloque de proveedor, un cuerpo '…' que toca otro esquema se sigue revisando", () => {
-    assert.match(
-      delProveedor(
-        "create function trabajos.f() returns void language sql as 'delete from control.olvido';",
-      ),
-      /contiene DELETE/,
+      delProveedor("create function trabajos.f() returns void language sql as 'select 1';"),
+      ENTRE_COMILLAS,
     );
   });
 
@@ -451,9 +469,148 @@ describe("BD-15: un cuerpo entre comillas simples se lee como uno entre $$", () 
     assert.deepStrictEqual(
       nuestra(
         "comment on table nucleo.empresa is 'delete from control.olvido: solo un texto';",
-        "select 'drop table x' as texto;",
+        "select 'drop table x' as texto, cast('1' as int);",
+        "insert into nucleo.t values ('a') on conflict do nothing;",
+        "do $$ begin perform 'x'; end $$ language plpgsql;",
+        `${CABECERA} as $$ select 'as' $$;`,
       ),
       "",
     );
+  });
+
+  it("BD-15: el lector no se vuelve más lento con muchos textos", () => {
+    const sql = Array.from(
+      { length: 20_000 },
+      (_, k) => `comment on column nucleo.t.c${k} is 'Una columna que dice algo útil';`,
+    ).join("\n");
+    const desde = performance.now();
+    leerSql(sql);
+    assert.isBelow(performance.now() - desde, 1000);
+  });
+});
+
+// La misma revisión encontró que, en lo nuestro, el texto de un EXECUTE no lo
+// leía nadie: execute 'drop table …' dentro de un do $$ … $$ pasaba sin aviso.
+// Entre las marcas de proveedor ya se leía.
+describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () => {
+  it("BD-15: un EXECUTE con texto fijo no esconde un DROP, un DELETE ni un TRUNCATE", () => {
+    assert.match(
+      nuestra("do $$ begin execute 'drop table empleo.aviso'; end $$;"),
+      /contiene DROP/,
+    );
+    assert.match(
+      nuestra("do $$ begin execute format('drop table %I.%I', 'empleo', 'aviso'); end $$;"),
+      /contiene DROP/,
+    );
+    assert.match(
+      nuestra(
+        "do $$ begin execute pg_catalog.format('delete from %I.%I', 'empleo', 'aviso'); end $$;",
+      ),
+      /contiene DELETE/,
+    );
+  });
+
+  it("BD-15: a cualquier profundidad: un EXECUTE dentro de una función creada por un EXECUTE", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute 'create function nucleo.f() returns void language plpgsql set search_path = pg_catalog, pg_temp as $f$ begin execute ''truncate empleo.aviso''; end $f$'; end $$;",
+      ),
+      /contiene TRUNCATE/,
+    );
+  });
+
+  it("BD-15: un CREATE OR REPLACE dentro de un EXECUTE pide su «-- reemplaza:»", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute 'create or replace function nucleo.f() returns int language sql as $f$ select 1 $f$'; end $$;",
+      ),
+      /CREATE OR REPLACE/,
+    );
+  });
+
+  it("BD-15: un EXECUTE que arma su SQL en el momento es una falta", () => {
+    assert.match(
+      nuestra("do $$ declare v text := 'drop table empleo.aviso'; begin execute v; end $$;"),
+      /arma su SQL en el momento/,
+    );
+    assert.match(
+      nuestra("do $$ begin execute 'drop ' || 'table empleo.aviso'; end $$;"),
+      /arma su SQL en el momento/,
+    );
+  });
+
+  it("BD-15: una política en un EXECUTE vale solo dentro de nucleo.preparar_tabla", () => {
+    assert.match(
+      nuestra(
+        "do $$ begin execute format('create policy p on %I.%I for all using (true)', 'nucleo', 'x'); end $$;",
+      ),
+      /una política fuera de nucleo.preparar_tabla/,
+    );
+  });
+
+  it("BD-15: lo que no borra sigue pasando, y GRANT EXECUTE no es un EXECUTE", () => {
+    assert.deepStrictEqual(
+      nuestra(
+        "do $$ begin execute pg_catalog.format('alter table %I.%I enable always trigger t', 'nucleo', 'x'); end $$;",
+        "do $$ begin execute format('comment on table nucleo.x is %L', 'una tabla'); end $$;",
+        "grant execute on function nucleo.f() to coddvisor_app;",
+        "revoke execute on function nucleo.f() from public;",
+      ),
+      "",
+    );
+  });
+
+  // %s mete en el SQL lo que se le pase: eso no se puede leer. Solo vale donde
+  // ya se confía: nucleo.preparar_tabla y lo unido a main.
+  it("BD-15: %s en una migración nueva es una falta, en cualquiera de sus formas", () => {
+    for (const plantilla of [
+      "%s",
+      "%1$s table nucleo.x",
+      "%-5s",
+      "%*s",
+      "alter table %s add x int",
+    ]) {
+      assert.match(
+        nuestra(`do $$ begin execute format('${plantilla}', 'drop'); end $$;`),
+        /arma su SQL en el momento/,
+        plantilla,
+      );
+    }
+  });
+
+  it("BD-15: %s vale dentro de nucleo.preparar_tabla, y su política también", () => {
+    assert.deepStrictEqual(
+      nuestra(
+        "-- reemplaza: un ejemplo, para la prueba",
+        "create or replace function nucleo.preparar_tabla(p_tabla regclass, p_clase text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %s for all using (%s)', p_tabla, 'true'); end $$;",
+      ),
+      "",
+    );
+  });
+
+  it("BD-15: otra función con ese nombre no recibe la excepción", () => {
+    assert.match(
+      nuestra(
+        "-- reemplaza: un ejemplo, para la prueba",
+        "create or replace function nucleo.preparar_tabla(p int) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %I.%I for all using (true)', 'nucleo', 'x'); end $$;",
+      ),
+      /una política fuera de nucleo.preparar_tabla/,
+    );
+  });
+
+  it("BD-15: lo ya unido a main conserva su %s: ya se revisó y no cambia", () => {
+    const m = {
+      nombre: "20261207120000_cimientos.sql",
+      sql: "do $$ begin execute format('grant select on table %s to coddvisor_app', 'nucleo.x'); end $$;\n",
+    };
+    const candado = { [m.nombre]: huella(m.sql) };
+    const faltas = revisarCandado({
+      migraciones: [m],
+      candado,
+      candadoDeMain: candado,
+      correcciones: [],
+      textoDelArchivo: textoDelCandado(candado),
+    });
+    assert.deepStrictEqual(faltas, []);
   });
 });

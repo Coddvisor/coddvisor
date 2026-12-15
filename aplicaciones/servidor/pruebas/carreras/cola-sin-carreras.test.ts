@@ -91,6 +91,16 @@ function abierta(
   return { p, llego: Promise.race([aviso, p]), seguir };
 }
 
+/**
+ * El código con que falla una llamada, o null. El manejador se pone al
+ * lanzarla: si llega tarde, el error cuenta como uno sin atender.
+ */
+const codigoDe = (llamada: PromiseLike<unknown>) =>
+  llamada.then(
+    () => null,
+    (e: { code?: string }) => e.code ?? "sin código",
+  );
+
 /** Espera a que alguna conexión espere un candado. */
 async function alguienEspera() {
   for (let i = 0; i < 400; i++) {
@@ -186,17 +196,12 @@ describe("RF-TAL-04, RF-TAL-20: la cola aguanta lo que corre a la vez", () => {
     await tomar(uno, 1, 180);
     const t = abierta(uno, (tx) => terminar(tx, id));
     await t.llego;
-    const r = dos.unsafe("select cola.reintentar($1::bigint, 1, 0)", [id]).execute();
+    const r = codigoDe(dos.unsafe("select cola.reintentar($1::bigint, 1, 0)", [id]));
     await alguienEspera();
     t.seguir();
     await t.p;
     // El reintento esperó a que terminar soltara el mensaje, y ya no está.
-    expect(
-      await r.then(
-        () => null,
-        (e: { code?: string }) => e.code,
-      ),
-    ).toBe("P0002");
+    expect(await r).toBe("P0002");
     expect(await enLaCola()).toEqual([]);
     expect(await tomar(dos, 10, 180)).toEqual([]);
   });
@@ -208,17 +213,12 @@ describe("RF-TAL-04, RF-TAL-20: la cola aguanta lo que corre a la vez", () => {
       terminar(tx, id, [{ nombre: "revisar_ruc", datos: {}, clave: "k" }]),
     );
     await t.llego;
-    const a = dos.unsafe("select cola.abandonar($1::bigint, 1)", [id]).execute();
+    const a = codigoDe(dos.unsafe("select cola.abandonar($1::bigint, 1)", [id]));
     await alguienEspera();
     t.seguir();
     await t.p;
     // El abandono esperó a que terminar soltara el mensaje, y ya no está.
-    expect(
-      await a.then(
-        () => null,
-        (e: { code?: string }) => e.code,
-      ),
-    ).toBe("P0002");
+    expect(await a).toBe("P0002");
     expect(await archivados()).toEqual([]);
     expect(await enLaCola()).toEqual([["k", {}]]);
   });
