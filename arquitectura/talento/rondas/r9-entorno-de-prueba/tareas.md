@@ -152,9 +152,9 @@ plan.
 - [x] T34 `paquetes/base/migrar.ts`, con «solo mirar», la marca de la base y
   la siembra del Perú. Necesita: T33. Cumple: RNF-PRO-05. Hecho cuando:
   `migrar.test.ts` pasa. (hecha por FE, 2026-12-15)
-- [ ] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
+- [x] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
   RNF-PRO-05. Hecho cuando: en una solicitud corre su ensayo en la imagen, y
-  en `main` corre en el entorno `talento`.
+  en `main` corre en el entorno `talento`. (hecha por FE, 2026-12-15)
 - [ ] T36 La prueba que falla del repartidor con la dirección Talento, que es
   la del entorno y hoy es talento.coddvisor.com. Cumple: RNF-SEG-01,
   RNF-PRI-04. Hecho cuando: `repartidor/pruebas/talento.test.ts` falla, las

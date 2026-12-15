@@ -1,0 +1,146 @@
+# Migraciones de la base de Talento (R9, T35; plan de R9, decisión 11).
+#
+# - En una solicitud corre solo el ensayo: migra dos veces una base de prueba
+#   que es la imagen de Supabase de la base real (17.12), con el «postgres» de
+#   esa imagen, que no es superusuario, igual que en el proyecto de Talento. La
+#   segunda vez no debe aplicar nada. No ve ningún secreto ni ningún entorno: la
+#   base vive solo dentro del runner y su contraseña no protege nada.
+# - En main, o a mano desde main, además migra la base de Talento de verdad,
+#   cuando el ensayo pasó. Corre en el entorno «talento», que solo abre main, y
+#   el único secreto que lo alcanza es TALENTO_MIGRAR_CONEXION (la conexión de
+#   quien migra, la del repartidor de Supabase). El migrador se niega si esa
+#   conexión no es la del proyecto de TALENTO_SUPABASE_PROYECTO, una variable del
+#   entorno: un secreto copiado de otro lado no migra la base equivocada.
+# - «Solo mirar», a mano, dice qué se aplicaría y no toca la base.
+#
+# Si la base de Talento no responde, la corrida falla y se puede repetir: cada
+# paso del migrador es una transacción entera y repetirlo no cambia lo ya
+# aplicado (paquetes/base/migrar.ts). Lo que dice la corrida es público: ni el
+# migrador ni este flujo repiten la conexión.
+#
+# Corre, con la misma lógica, lo que prueba aplicaciones/servidor/pruebas/carreras/
+# migrar-talento.test.ts en una computadora con Docker.
+name: Migraciones de Talento
+
+on:
+  pull_request:
+    paths:
+      - 'paquetes/base/migraciones/**'
+      - 'paquetes/base/migraciones.candado.json'
+      - 'paquetes/base/migrar.ts'
+      - 'aplicaciones/servidor/src/migrar-talento.ts'
+      - '.github/workflows/migraciones-talento.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'paquetes/base/migraciones/**'
+      - 'paquetes/base/migraciones.candado.json'
+      - 'paquetes/base/migrar.ts'
+      - 'aplicaciones/servidor/src/migrar-talento.ts'
+      - '.github/workflows/migraciones-talento.yml'
+  workflow_dispatch:
+    inputs:
+      solo_mirar:
+        description: 'Solo mostrar qué se aplicaría, sin tocar la base'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  COREPACK: corepack@0.36.0
+
+jobs:
+  ensayar:
+    name: Ensayar en una base como la de Supabase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        # La misma imagen, por su huella, que ensayo-en-supabase.yml: la versión
+        # de la base real. Se baja del registro de GitHub.
+        image: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
+        env:
+          POSTGRES_PASSWORD: ensayo-dentro-del-runner
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGPASSWORD: ensayo-dentro-del-runner
+      # Una base de este runner: el migrador solo acepta --ensayo con una así.
+      TALENTO_MIGRAR_CONEXION: postgresql://postgres:ensayo-dentro-del-runner@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts "$COREPACK"
+      # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
+      - run: corepack enable
+      # Sin correr programas ajenos, y solo lo que el servidor necesita.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@coddvisor/servidor..."
+      # Si postgres fuera superusuario, el ensayo no se parecería a la base real.
+      - name: Quien migra no es superusuario, como en Supabase
+        run: |
+          es=$(psql --no-psqlrc -U postgres -d postgres -Atc "select rolsuper from pg_roles where rolname = current_user")
+          if [ "$es" != "f" ]; then
+            echo "::error::En esta imagen postgres es superusuario: el ensayo no se parece a Supabase."
+            exit 1
+          fi
+      # Dos veces: la segunda no debe aplicar nada.
+      - name: Migrar como postgres, dos veces
+        run: |
+          set -o pipefail
+          node aplicaciones/servidor/src/migrar-talento.ts --ensayo
+          node aplicaciones/servidor/src/migrar-talento.ts --ensayo | tee segunda.txt
+          grep -q "No hay migraciones nuevas" segunda.txt
+
+  migrar:
+    name: Migrar la base de Talento
+    needs: ensayar
+    # Solo desde main: una solicitud nunca llega a la base real, y a mano también
+    # se puede elegir otra rama, que aquí no pasa.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # El entorno «talento» solo abre main y guarda el secreto de quien migra.
+    environment: talento
+    # Una corrida a la vez sobre la base de Talento, y ninguna se cancela a la
+    # mitad. La comparte con el flujo de preparar la base (preparar-talento.yml).
+    # Con «queue: max» las que llegan esperan en fila: una corrida nueva no
+    # cancela a otra que espera su turno.
+    concurrency:
+      group: base-de-talento
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts "$COREPACK"
+      - run: corepack enable
+      # La instalación no ve el secreto: lo recibe solo el paso que migra.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@coddvisor/servidor..."
+      - name: Migrar la base de Talento
+        env:
+          TALENTO_MIGRAR_CONEXION: ${{ secrets.TALENTO_MIGRAR_CONEXION }}
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          SOLO_MIRAR: ${{ inputs.solo_mirar }}
+        run: |
+          if [ "$SOLO_MIRAR" = "true" ]; then
+            node aplicaciones/servidor/src/migrar-talento.ts --solo-mirar
+          else
+            node aplicaciones/servidor/src/migrar-talento.ts
+          fi
