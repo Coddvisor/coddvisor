@@ -1242,8 +1242,13 @@ entre las marcas de proveedor (`paquetes/base/sql.ts`). (Cambio del
 El SQL de un `EXECUTE` también se revisa. Su texto va fijo y simple: un
 `'…'`, o `format('…', …)` con la plantilla como primer argumento, y nada más
 (ni `||`, ni `E'…'`, ni `U&'…'`, ni dos textos seguidos). Dentro de la
-plantilla, `%I` es un nombre y `%L` un valor. El candado lo lee como el resto
-del archivo, a cualquier profundidad. Lo demás, un `EXECUTE` que arma su SQL
+plantilla, `%I` es un nombre y `%L` un valor, y solo valen donde va uno: `%I`
+va después de un punto, un paréntesis, una coma, un `=` o una palabra que pide
+un nombre (`table`, `on`, `from`…), nunca como el verbo (`format('%I table t',
+'drop')` borra la tabla), ni pegado a una palabra, ni dentro de un comentario,
+un texto, un nombre entre comillas dobles o un `$tag$`. Una sentencia puede traer
+más de un `EXECUTE` (`for … in execute … loop execute …`): se leen todos. El
+candado lo lee como el resto del archivo, a cualquier profundidad. Lo demás, un `EXECUTE` que arma su SQL
 en el momento (`execute v_sql`, `execute 'drop ' || …`) o que lo mete con `%s`
 (en cualquiera de sus formas: `%1$s`, `%-5s`), no se puede leer, y es una
 falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
@@ -1251,7 +1256,12 @@ falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
 `%L`. Una política se crea solo en un `EXECUTE` de `nucleo.preparar_tabla`,
 con su firma `(p_tabla regclass, p_clase text)`. (Cambio del 14-dic-2026:
 antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
-marcas de proveedor, sí.)
+marcas de proveedor, sí. Cambio del 15-dic-2026, con la tercera
+vuelta de la revisión de la base: lo de arriba sobre el lugar de `%I` y `%L`, los
+varios `EXECUTE` por sentencia, y tres cosas más que ahora son falta: un
+texto que sea solo `session_replication_role` o `standard_conforming_strings`
+(se cambia con `set_config`), `standard_conforming_strings` y un `MERGE …
+when matched then delete`.)
 
 Olvidar a personas tampoco es contraer el esquema. Una migración cuya primera
 línea es `-- olvidar: motivo` puede, y solo eso, y solo sobre las listas

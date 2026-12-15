@@ -372,6 +372,20 @@ describe("RNF-PRO-05: en el bloque de pgmq, el candado perdona solo sus EXECUTE 
     );
   });
 
+  it("RNF-PRO-05: un EXECUTE armado fuera de las marcas de pgmq sigue siendo una falta", () => {
+    const faltas = revisar({
+      nombre: MIGRACION_DE_PGMQ,
+      sql: [
+        "-- proveedor: pgmq, desde aquí",
+        "select 1;",
+        "-- proveedor: pgmq, hasta aquí",
+        "do $$ declare q text := 'select 1'; begin execute q; end $$;",
+        "",
+      ].join("\n"),
+    }).join("\n");
+    assert.match(faltas, /EXECUTE que arma su SQL en el momento/);
+  });
+
   it("RNF-PRO-05: en el bloque de pg-boss, un EXECUTE que arma su SQL sigue siendo una falta", () => {
     assert.match(
       delProveedor(
