@@ -3,9 +3,9 @@
 // Escribe la hoja para comparar los caminos (caminos.svg). Lienzo de 100, como icono-app/.
 // El gato sale de icono-app/fuente.mjs, para que haya uno solo. Los colores, de marca/colores.css, de
 // icono-app/paleta.json y de paleta.json.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, EN_CABEZA, OJOS, luz, circulo, iphone as iphoneErp } from '../icono-app/fuente.mjs';
+import { CABEZA, EN_CABEZA, ojos, luz, circulo, iphone as iphoneErp } from '../icono-app/fuente.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const p = JSON.parse(leer('./paleta.json'));
@@ -18,13 +18,14 @@ const marca = (nombre, texto = css) => {
   return m[1];
 };
 const COBALTO = marca('cobalto');
+const HOJA = { fondo: marca('fondo'), texto2: marca('texto-2'), texto3: marca('texto-3'), borde: marca('borde'), superficie: marca('superficie'), tintaOscuro: marca('tinta', oscuroCss) };
 const BLANCO = marca('blanco');
 const CELESTE = marca('celeste');
 const FONDO_ERP = { ...erp.fondo, oscuro: [marca('hielo', oscuroCss), marca('superficie', oscuroCss)] };
 
 // El gato, con su luz y sus ojos. «sube» lo levanta cuando la señal va debajo de la cara.
 const gato = (id, { tonos, ojo, sube = 0 }) =>
-  `<defs>${luz(`${id}gato`, tonos)}</defs><g transform="translate(0 ${-sube}) ${EN_CABEZA}"><path d="${CABEZA}" fill="url(#${id}gato)"/>${OJOS.map((x) => circulo(x, 54, 9, ojo) + circulo(x + 2.88, 50.94, 2.3, BLANCO)).join('')}</g>`;
+  `<defs>${luz(`${id}gato`, tonos)}</defs><g transform="translate(0 ${-sube}) ${EN_CABEZA}"><path d="${CABEZA}" fill="url(#${id}gato)"/>${ojos(ojo, BLANCO)}</g>`;
 
 // El maletín: la caja, el asa, la línea de la tapa y el cierre.
 const CAJA = 'M57 68H85Q90 68 90 73V85Q90 90 85 90H57Q52 90 52 85V73Q52 68 57 68Z';
@@ -59,10 +60,11 @@ const SENAL = {
   },
 };
 
+// El filo es el mismo de la boleta del ícono de la app.
+const FILO = (modo) => (modo === 'oscuro' ? erp.boleta.filoOscuro : erp.boleta.filo);
 const MALETIN = (modo) => (modo === 'tenido'
   ? { cuerpo: p.tenido.maletin, filo: erp.boleta.filoTenido, cierre: erp.boleta.tenidoPapel }
-  : { cuerpo: p.maletin.cuerpo, filo: modo === 'oscuro' ? p.maletin.filoOscuro : p.maletin.filo, cierre: BLANCO });
-const FILO = (modo) => (modo === 'oscuro' ? p.maletin.filoOscuro : p.maletin.filo);
+  : { cuerpo: [p.maletin.luz, CELESTE, p.maletin.base], filo: FILO(modo), cierre: BLANCO });
 
 // Los cuatro caminos. Cada uno devuelve el fondo y el dibujo para un modo (claro u oscuro).
 export const CAMINOS = {
@@ -107,7 +109,7 @@ const erpEn = (modo, id) => iphoneErp(modo).replace(/^<svg[^>]*>/, '').replace('
 
 // ---------- La hoja para comparar ----------
 // Cada ícono va recortado como lo recorta un iPhone (esquinas de 22.37 % del lado).
-// «A 48 px vistos a dos píxeles por punto» es dibujarlo a 96 píxeles de la hoja: así se ve en la pantalla del teléfono.
+// «A 48 puntos» es dibujarlo a 96 píxeles de la hoja: así se ve en la pantalla de un teléfono de dos píxeles por punto.
 const LETRA = 'Space Grotesk, Geist, system-ui, sans-serif';
 let n = 0;
 const colocar = (x, y, lado, dentro) => {
@@ -124,28 +126,28 @@ const hoja = () => {
   const ALTO = 1320;
   const cx = (i) => IZQ + i * COL + COL / 2;
   const dib = (c, modo) => (c === 'erp' ? erpEn(modo, `e${n}`) : icono(c, modo, `t${n}`));
-  let s = `<rect width="${ANCHO}" height="${ALTO}" fill="#F7F9FC"/>`;
+  let s = `<rect width="${ANCHO}" height="${ALTO}" fill="${HOJA.fondo}"/>`;
   s += texto(40, 56, 'El ícono de Coddvisor Talento: cuatro caminos', { tam: 32, peso: 600 });
-  s += texto(40, 92, 'El mismo gato del ícono de la app, con una señal de trabajo en lugar de la boleta. A la izquierda de cada fila, el de la app, para comparar.', { tam: 17, color: '#3A476B' });
+  s += texto(40, 92, 'El mismo gato del ícono de la app, con una señal de trabajo en lugar de la boleta. A la izquierda de cada fila, el de la app, para comparar.', { tam: 17, color: HOJA.texto2 });
   // Rótulos de las filas
-  const rotulo = (y, a, b) => texto(40, y, a, { tam: 15, peso: 600 }) + texto(40, y + 22, b, { tam: 14, color: '#5B6785' });
+  const rotulo = (y, a, b) => texto(40, y, a, { tam: 15, peso: 600 }) + texto(40, y + 22, b, { tam: 14, color: HOJA.texto3 });
   s += rotulo(filas.grande + 60, 'En grande', 'claro y oscuro');
-  s += rotulo(filas.chico + 30, 'A 48 px', 'dos píxeles por punto,');
-  s += texto(40, filas.chico + 74, 'como en el teléfono', { tam: 14, color: '#5B6785' });
+  s += rotulo(filas.chico + 30, 'A 48 puntos', 'o 96 píxeles, el tamaño');
+  s += texto(40, filas.chico + 74, 'real en el teléfono', { tam: 14, color: HOJA.texto3 });
   s += rotulo(filas.telefono + 60, 'Los dos juntos', 'en la pantalla de inicio,');
-  s += texto(40, filas.telefono + 104, 'de día y de noche', { tam: 14, color: '#5B6785' });
+  s += texto(40, filas.telefono + 104, 'de día y de noche', { tam: 14, color: HOJA.texto3 });
   cols.forEach((c, i) => {
     const x = cx(i);
-    if (i > 0) s += `<line x1="${IZQ + i * COL}" y1="${filas.grande - 20}" x2="${IZQ + i * COL}" y2="${ALTO - 40}" stroke="#D9DFEC"/>`;
+    if (i > 0) s += `<line x1="${IZQ + i * COL}" y1="${filas.grande - 20}" x2="${IZQ + i * COL}" y2="${ALTO - 40}" stroke="${HOJA.borde}"/>`;
     // En grande: claro arriba a la izquierda, oscuro un poco más abajo a la derecha
     s += colocar(x - 118, filas.grande, 150, dib(c, 'claro'));
     s += colocar(x - 2, filas.grande + 70, 120, dib(c, 'oscuro'));
-    const titulo = c === 'erp' ? 'El de la app (ERP)' : `${CAMINOS[c].letra}. ${CAMINOS[c].nombre}`;
+    const titulo = c === 'erp' ? 'El de la app del negocio' : `${CAMINOS[c].letra}. ${CAMINOS[c].nombre}`;
     s += texto(x, filas.nombre, titulo, { tam: 19, peso: 600, ancla: 'middle' });
     const dice = c === 'erp' ? ['El gato con la boleta,', 'para comparar.'] : CAMINOS[c].dice;
-    dice.forEach((l, k) => { s += texto(x, filas.nombre + 26 + k * 20, l, { tam: 14, color: '#3A476B', ancla: 'middle' }); });
+    dice.forEach((l, k) => { s += texto(x, filas.nombre + 26 + k * 20, l, { tam: 14, color: HOJA.texto2, ancla: 'middle' }); });
     // A 48 px (96 de la hoja), claro y oscuro
-    s += `<rect x="${x - 122}" y="${filas.chico}" width="118" height="150" rx="16" fill="#E3E8F2"/><rect x="${x + 4}" y="${filas.chico}" width="118" height="150" rx="16" fill="#101418"/>`;
+    s += `<rect x="${x - 122}" y="${filas.chico}" width="118" height="150" rx="16" fill="${HOJA.superficie}"/><rect x="${x + 4}" y="${filas.chico}" width="118" height="150" rx="16" fill="${p.hoja.pantallaNoche}"/>`;
     s += colocar(x - 111, filas.chico + 27, 96, dib(c, 'claro'));
     s += colocar(x + 15, filas.chico + 27, 96, dib(c, 'oscuro'));
     // Los dos juntos: el de la app y el camino, con su nombre debajo, sobre un fondo de pantalla
@@ -156,11 +158,11 @@ const hoja = () => {
         t += texto(x - 60, y + 148, 'Coddvisor', { tam: 15, color: tinta, ancla: 'middle' }) + texto(x + 60, y + 148, 'Talento', { tam: 15, color: tinta, ancla: 'middle' });
         return t;
       };
-      s += par(filas.telefono, 'claro', '#CFE3EE', '#0B1841');
-      s += par(filas.telefono + 210, 'oscuro', '#101418', '#EEF2FF');
+      s += par(filas.telefono, 'claro', p.hoja.pantallaDia, COBALTO);
+      s += par(filas.telefono + 210, 'oscuro', p.hoja.pantallaNoche, HOJA.tintaOscuro);
     }
   });
-  s += texto(40, ALTO - 20, 'Hoja de trabajo. Sale de marca/taller/icono-talento/fuente.mjs. La aprobación final es de la fundadora.', { tam: 13, color: '#5B6785' });
+  s += texto(40, ALTO - 20, 'Hoja de trabajo. Sale de marca/taller/icono-talento/fuente.mjs. La aprobación final es de la fundadora.', { tam: 13, color: HOJA.texto3 });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ANCHO} ${ALTO}" width="${ANCHO}" height="${ALTO}"><title>Ícono de Coddvisor Talento: cuatro caminos</title>${s}</svg>\n`;
 };
 
@@ -182,13 +184,13 @@ export const android = {
   delante: () => svg(108, enAndroid(gatoYMaletin('')), 'Ícono de Coddvisor Talento para Android, capa de delante'),
   fondo: () => svg(108, `<defs>${luz('fondo', FONDO_ERP.claro)}</defs><rect width="108" height="108" fill="url(#fondo)"/>`, 'Ícono de Coddvisor Talento para Android, capa de fondo'),
   // Un solo color: los ojos, la tapa, el cierre y el filo alrededor del maletín son huecos. El teléfono le pone el color.
-  unColor: () => svg(108, `<defs><mask id="cara" maskUnits="userSpaceOnUse" ${CUBRE}><rect ${CUBRE} fill="white"/><g transform="${EN_CABEZA}">${OJOS.map((x) => circulo(x, 54, 9, 'black')).join('')}</g>` +
+  unColor: () => svg(108, `<defs><mask id="cara" maskUnits="userSpaceOnUse" ${CUBRE}><rect ${CUBRE} fill="white"/><g transform="${EN_CABEZA}">${ojos('black')}</g>` +
     `<g transform="${EN_MALETIN}"><path d="${CAJA}" fill="black" stroke="black" stroke-width="6" stroke-linejoin="round"/><path d="${ASA}" fill="none" stroke="black" stroke-width="8.6" stroke-linecap="round"/></g></mask>` +
     `<mask id="caja" maskUnits="userSpaceOnUse" ${CUBRE}><rect ${CUBRE} fill="white"/><path d="${TAPA}" stroke="black" stroke-width="2.4"/><rect ${CIERRE} rx="1.8" fill="white" stroke="black" stroke-width="2"/></mask></defs>` +
     enAndroid(`<g mask="url(#cara)"><path d="${CABEZA}" transform="${EN_CABEZA}" fill="white"/></g><g transform="${EN_MALETIN}"><path d="${ASA}" fill="none" stroke="white" stroke-width="4.6" stroke-linecap="round"/><path d="${CAJA}" fill="white" mask="url(#caja)"/></g>`), 'Ícono de Coddvisor Talento para Android, un solo color'),
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const guardar = (nombre, texto) => writeFileSync(new URL(`./${nombre}.svg`, import.meta.url), texto);
   guardar('caminos', hoja());
   for (const modo of ['claro', 'oscuro', 'tenido']) guardar(`iphone-${modo}`, iphone(modo));
