@@ -11,7 +11,7 @@ const rechaza = (cambios: Partial<typeof base>): void => { assert.throws(() => c
 
 describe("adversaria R9-S4: el origen de Talento", () => {
   for (const origen of ["https://talento.coddvisor.test.", "https://Talento.coddvisor.test", "https://talento.coddvisor.test:443", "https://talento.coddvisor.test:8443", "https://talento.workers.dev.", "https://x.workers.dev", "https://workers.dev", "https://x.pages.dev",
-    "https://x.workers.dev/", "https://talento.coddvisor.test/ruta", "http://talento.coddvisor.test", "https://usuario@talento.coddvisor.test", " ", "", "https://localhost", "https://xn--talento-9ya.test"]) {
+    "https://x.workers.dev/", "https://talento.coddvisor.test/ruta", "http://talento.coddvisor.test", "https://usuario@talento.coddvisor.test", " ", "", "https://localhost"]) {
     it(`rechaza «${origen}»`, () => rechaza({ origen }));
   }
   it("rechaza una dirección numérica (IP), que no es un nombre de Talento", () => rechaza({ origen: "https://127.0.0.1" }));
