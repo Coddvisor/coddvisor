@@ -240,8 +240,12 @@ Desde el 10-dic-2026, por decisión de la fundadora:
 Cumplir la prueba de la ola 5 no abre Coddvisor Talento al público. Mientras
 no se cumpla la lista para abrir de `../talento/propuestas/talento.md`, «Lo que se
 decidió el 6 de diciembre de 2026: construir Talento de verdad»,
-talento.coddvisor.com sigue mostrando el prototipo, y `desplegar-talento.yml`
-publica solo el prototipo. (Cambio del 6-dic-2026.)
+nadie fuera de la lista de invitados crea una cuenta en Talento. (Cambio del
+6-dic-2026. Cambio del 14-dic-2026, decisión de la fundadora: antes decía que
+talento.coddvisor.com seguía mostrando el prototipo y que `desplegar-talento.yml`
+publicaba solo el prototipo. La web real se publica ahí desde R9, con la
+entrada cerrada, y la maqueta sale en el mismo cambio; ver `../talento/propuestas/talento.md`,
+«Lo que se decidió el 14 de diciembre de 2026».)
 
 ## Lo que la ola 5 toma de la ola 0
 

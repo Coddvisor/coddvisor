@@ -18,11 +18,13 @@ Los números salen de las casillas de cada `tareas.md` en `main` el
 ## Los dos hitos
 
 1. **El ensayo cerrado.** Talento corre en su propia base, por el camino de
-   producción, en la dirección provisional, y solo entran las cuentas
-   invitadas. Ahí se hace el ensayo de salida con cinco dueños y cinco
+   producción, en talento.coddvisor.com (desde el 14-dic-2026, sin dirección
+   provisional), y solo entran las cuentas invitadas, al principio las del
+   equipo. Ahí se hace el ensayo de salida con cinco dueños y cinco
    personas ([talento-ensayo-de-salida.md](talento-ensayo-de-salida.md)).
 2. **Abrir al público.** Se cumple toda «La lista para abrir», se quita la
-   lista de invitados y talento.coddvisor.com deja de mostrar el prototipo.
+   lista de invitados. La maqueta ya salió de talento.coddvisor.com en R9
+   (14-dic-2026).
 
 ## Hito 1: el ensayo cerrado
 
@@ -31,7 +33,7 @@ Los números salen de las casillas de cada `tareas.md` en `main` el
 | Ronda | Solicitudes | Tareas que faltan | Por qué es imprescindible |
 |---|---|---|---|
 | R10 Cimientos de la base | 3, 4 y 6 | 13 | La solicitud 4 de R9 migra la primera base real y espera estas tres |
-| R9 La base de Talento | 2, 3, 4 y 5 | 40 | La cola en la base, el padrón de SUNAT real, Talento alojado y la comprobación (T48). Cubre HAB-01 (T45) y HAB-06 salvo el inventario completo (T33 a T35 y T42) |
+| R9 La base de Talento | 2, 3, 4 y 5 | 40 | La cola en la base, el padrón de SUNAT real, Talento alojado y la comprobación (T49, antes T48). Cubre HAB-01 (T45) y HAB-06 salvo el inventario completo (T33 a T35 y T42) |
 | R12 La web con el diseño aprobado | 1 a 7 (ocho, con 6a y 6b) | 86 | El ensayo mide si las personas entienden lo que se va a abrir. Ensayar con otro diseño obliga a repetirlo |
 
 **Por decidir:** R12 antes del ensayo es una recomendación, no algo escrito.
@@ -50,8 +52,9 @@ ya, a la par del código:
   con personas reales no se hace.
 - **Los pasos A1 a A7 del plan de R9**: crear el proyecto de la base de
   Talento (desde el 12-dic-2026, en una organización gratuita, en São
-  Paulo, sin cobro), la dirección
-  provisional, el cliente de Google y las llaves, fuera del repositorio.
+  Paulo, sin cobro; creado el 14-dic-2026), el cliente de Google, con
+  talento.coddvisor.com como origen, y las llaves, fuera del repositorio. La
+  dirección provisional ya no hace falta.
 - **Quién atiende la cola del equipo**, con su segundo paso (D4).
 - **Los participantes**: cinco dueños con RUC y cinco personas que buscan
   trabajo, y el aparato de referencia (RNF-POR-01).
@@ -83,7 +86,7 @@ ronda, la de apertura, con su especificación:
   por fila o cambian de clase.
 - El inventario completo de dónde quedan los datos de una persona.
 - RNF-SEG-04: volver a olvidar después de restaurar. La restauración ya la
-  ensaya R9 (T44 y T48).
+  ensaya R9 (T44 y T49).
 - La escala de la revisión del RUC: con cien mil negocios, una sola consulta
   por conjunto en vez de lotes de mil (plan de R9, «Riesgos»).
 - El freno por IP de los reportes, que hoy vive en cada copia del motor y no
