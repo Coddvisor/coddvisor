@@ -5,7 +5,11 @@
   "main": "expo-router/entry",
   "scripts": {
     "inicio": "EXPO_PUBLIC_VARIANTE=pruebas expo start",
-    "tipos": "tsc"
+    "tipos": "tsc",
+    "pruebas": "jest",
+    "construir": "node herramientas/construir.ts",
+    "flujos": "node ../../herramientas/flujos-en-el-aparato.mjs ${PLATAFORMA:-android}",
+    "revisar-tienda": "node herramientas/revisar-tienda.ts"
   },
   "dependencies": {
     "@coddvisor/nucleo": "workspace:*",
@@ -23,6 +27,7 @@
   },
   "devDependencies": {
     "@expo/fingerprint": "catalog:",
+    "@expo/repack-app": "catalog:",
     "@jest/globals": "catalog:",
     "@react-native/jest-preset": "catalog:",
     "@testing-library/react-native": "catalog:",

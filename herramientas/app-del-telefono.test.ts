@@ -5,6 +5,7 @@
 // existe en la variante de pruebas, y la frena «revisar-tienda» en la de las
 // tiendas.
 
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -76,5 +77,41 @@ describe("FR-01: la app no nombra ningún país", () => {
     for (const carpeta of ["app/**/*.tsx", "src/**/*.ts", "src/**/*.tsx", "pruebas/**/*.tsx"]) {
       assert.include(tsconfig.include ?? [], carpeta);
     }
+  });
+});
+
+describe("RNF-PRO-08: las tareas de la app", () => {
+  const paquete = JSON.parse(leer("package.json")) as Paquete;
+
+  it("RNF-PRO-08: tiene sus tareas: tipos, pruebas, construir, flujos y revisar-tienda", () => {
+    for (const tarea of ["tipos", "pruebas", "construir", "flujos", "revisar-tienda"]) {
+      assert.isDefined(paquete.scripts?.[tarea], tarea);
+    }
+    assert.strictEqual(paquete.scripts?.pruebas, "jest");
+    assert.include(paquete.scripts?.flujos ?? "", "herramientas/flujos-en-el-aparato.mjs");
+  });
+
+  it("RNF-PRO-08: sus pruebas dejan sus resultados con el reporter de jest, para el informe por ola", () => {
+    const configuracion = leer("jest.config.js");
+    assert.match(configuracion, /preset: "jest-expo"/);
+    assert.include(configuracion, '"<rootDir>/../../herramientas/reporter-jest.ts"');
+  });
+
+  it("RNF-PRO-08: lo que genera la app no entra al repositorio", () => {
+    const ignorado = (ruta: string) =>
+      spawnSync("git", ["check-ignore", "-q", join("aplicaciones/movil", ruta)], { cwd: raiz })
+        .status === 0;
+    for (const ruta of [
+      "android/build.gradle",
+      "ios/Podfile",
+      ".nativo/app.apk",
+      ".expo/x",
+      "dist/android/app.apk",
+      ".resultados/x.json",
+      "expo-env.d.ts",
+    ]) {
+      assert.isTrue(ignorado(ruta), ruta);
+    }
+    assert.isFalse(ignorado("app/_layout.tsx"));
   });
 });

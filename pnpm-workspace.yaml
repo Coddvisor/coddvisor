@@ -64,6 +64,9 @@ catalog:
   expo-status-bar: 58.0.5
   "@expo/fingerprint": 0.22.0
   "@expo/metro-runtime": 58.0.18
+  # Arma la app con el JavaScript nuevo sobre lo nativo que ya compiló main, sin
+  # volver a compilar lo nativo (aplicaciones/movil/herramientas/construir.ts).
+  "@expo/repack-app": 0.10.4
   react-native: 0.88.1
   react-native-safe-area-context: 5.11.1
   react-native-screens: 4.30.1
