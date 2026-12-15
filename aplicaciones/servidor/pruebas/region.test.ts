@@ -18,11 +18,18 @@ import {
 const PROYECTO = "abcdefghijklmnopqrst";
 const TOKEN = "sbp_token-de-prueba-que-nunca-debe-salir-en-un-mensaje";
 
+/** Si cada pregunta a Supabase llevó un límite de tiempo. */
+const conLimite: boolean[] = [];
+
 type Respuesta = { ok: boolean; status: number; json: () => Promise<unknown> };
 
 function doble(respuesta: Respuesta | Error) {
   const llamadas: { url: string; autorizacion: string | undefined }[] = [];
-  const pedir = async (url: string, init: { headers: Record<string, string> }) => {
+  const pedir = async (
+    url: string,
+    init: { headers: Record<string, string>; signal?: AbortSignal },
+  ) => {
+    conLimite.push(init.signal instanceof AbortSignal);
     llamadas.push({ url, autorizacion: init.headers.Authorization });
     if (respuesta instanceof Error) throw respuesta;
     return respuesta;
@@ -84,6 +91,13 @@ describe("RNF-SEG-01: preguntarle a Supabase en qué región está el proyecto",
     expect(llamadas).toEqual([
       { url: `https://api.supabase.com/v1/projects/${PROYECTO}`, autorizacion: `Bearer ${TOKEN}` },
     ]);
+  });
+
+  it("RNF-SEG-01: la pregunta a Supabase lleva un límite de tiempo: si no responde, el flujo no se queda esperando", async () => {
+    conLimite.length = 0;
+    const { pedir } = doble(conRegion("sa-east-1"));
+    await regionDelProyecto({ proyecto: PROYECTO, token: TOKEN, pedir });
+    expect(conLimite).toEqual([true]);
   });
 
   it("RNF-SEG-01: un proyecto que no es una referencia de Supabase no sale a la red", async () => {
