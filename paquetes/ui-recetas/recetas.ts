@@ -578,6 +578,98 @@ export const sugerencias = tv({
 });
 
 /**
+ * Una cifra del período (EX-14): lo que es, su valor grande y una nota. Sin
+ * valor es una raya, nunca un cero (EX-19): un cero dice que se contó y no hubo
+ * nada, y la raya dice que todavía no hay de dónde sacarlo. Las cifras van en
+ * una fila que en el teléfono baja a una columna.
+ */
+export const cifra = tv({
+  slots: {
+    raiz: "flex flex-col gap-1 rounded-card border border-border bg-card p-4",
+    termino: "text-small font-medium text-muted-foreground",
+    valor: "m-0 text-card-title font-medium tabular-nums text-foreground",
+    nota: "m-0 text-small text-muted-foreground",
+    solo: "sr-only",
+    grupo: "m-0 grid gap-3 tablet:grid-cols-3",
+  },
+});
+
+/** El cuadro con el ícono del tipo de un registro, al lado de su nombre: decorativo. */
+export const mosaico = tv({
+  base: "inline-flex size-control-md shrink-0 items-center justify-center rounded-control [&>svg]:size-icon-md",
+  variants: {
+    tono: {
+      neutro: "bg-muted text-foreground",
+      destacado: "bg-secondary text-secondary-foreground",
+    },
+  },
+  defaultVariants: { tono: "neutro" },
+});
+export type PropsDeMosaico = VariantProps<typeof mosaico>;
+
+/**
+ * Un aviso que aparece abajo, dice lo que pasó y se va (EX-14): se anuncia sin
+ * quitarle el foco a nadie, y se cierra con su botón. Sin sombra en reposo
+ * (EX-17): lo separa su borde; flota, así que sí lleva la del menú.
+ */
+export const avisoFlotante = tv({
+  slots: {
+    raiz: [
+      "fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-column items-center justify-between gap-3",
+      "rounded-card border border-border bg-foreground px-4 py-3 text-body text-background shadow-menu",
+    ],
+    texto: "m-0 wrap-anywhere",
+    cerrar: [
+      "inline-flex size-control shrink-0 items-center justify-center rounded-pill text-background",
+      "hover:bg-background/20 focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-background",
+      "[&>svg]:size-icon-md",
+    ],
+  },
+});
+
+/** La tarjeta del consejero: dice qué cambió y lo que eso significa, arriba de la lista, y se cierra. */
+export const consejero = tv({
+  slots: {
+    raiz: [
+      "flex flex-col gap-3 rounded-card border border-border bg-card p-4",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+    ],
+    cabeza: "flex items-start justify-between gap-3",
+    titulo: "m-0 text-card-title font-medium text-foreground wrap-anywhere",
+    cerrar: [
+      "inline-flex size-control shrink-0 items-center justify-center rounded-pill text-muted-foreground",
+      "hover:bg-muted focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-width) focus-visible:outline-offset-(--focus-ring-offset) focus-visible:outline-ring",
+      "[&>svg]:size-icon-md",
+    ],
+    cuerpo: "flex flex-col gap-3 text-body text-foreground",
+  },
+});
+
+/** Los pagos que esperan una decisión (RF-CAJ-09): cada uno con su monto, su vencimiento y tres acciones. */
+export const pagosPendientes = tv({
+  slots: {
+    raiz: "flex flex-col gap-3 rounded-card border border-border bg-card p-4",
+    titulo: "m-0 text-card-title font-medium text-foreground",
+    lista: "m-0 flex list-none flex-col gap-3 p-0",
+    pago: "flex flex-col gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0",
+    cuerpo: "flex flex-col gap-1",
+    nombre: "m-0 text-body font-medium text-foreground wrap-anywhere",
+    detalle: "m-0 text-small text-muted-foreground",
+    acciones: "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center",
+  },
+});
+
+/** Lo vacío enseña (EX-14): qué es esto, para qué sirve y qué hacer ahora. */
+export const pantallaVacia = tv({
+  slots: {
+    raiz: "flex flex-col items-center gap-3 rounded-card border border-border bg-card px-6 py-10 text-center",
+    titulo: "m-0 text-card-title font-medium text-foreground",
+    texto: "m-0 max-w-column text-body text-muted-foreground",
+    acciones: "flex flex-col items-stretch gap-2 tablet:flex-row tablet:items-center",
+  },
+});
+
+/**
  * Una tabla de registros (EX-29): lo del período, del más nuevo al más viejo.
  * Si no cabe, la primera columna (la que dice qué es cada fila) y el monto
  * quedan fijos y lo demás corre de lado. Cada celda fija toma el fondo de su

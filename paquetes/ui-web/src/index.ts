@@ -2,6 +2,7 @@
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
+export { AvisoFlotante, type PropsDeAvisoFlotante } from "./AvisoFlotante.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
 export {
@@ -16,6 +17,7 @@ export {
   type Opcion,
   Selector,
 } from "./Campos.tsx";
+export { Cifra, Cifras, Mosaico } from "./Cifras.tsx";
 export { type Dato, Formulario, ListaDeDatos, Pila, Tarjeta } from "./Composicion.tsx";
 export { Confirmacion, type PropsDeConfirmacion } from "./Confirmacion.tsx";
 export {
@@ -48,6 +50,7 @@ export {
   IconoBus,
   IconoCamisa,
   IconoCasa,
+  IconoCerrar,
   IconoEntrar,
   IconoJoya,
   IconoMas,
@@ -70,6 +73,14 @@ export {
   type PropsDelMarcoDeEntrada,
   type TextosDelMarcoDeEntrada,
 } from "./MarcoDeEntrada.tsx";
+export {
+  type AccionDePago,
+  Consejero,
+  PagoPendiente,
+  PagosPendientes,
+  PantallaVacia,
+  type PropsDePagoPendiente,
+} from "./PagosYConsejero.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { type OpcionDePildora, Pildoras, type PropsDePildorasDelCatalogo } from "./Pildoras.tsx";
 export { type ColumnaDeTabla, type PaginasDeTabla, type PropsDeTabla, Tabla } from "./Tabla.tsx";

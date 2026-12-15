@@ -318,3 +318,13 @@ export function IconoJoya({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Cerrar un aviso o una tarjeta. Lucide: x. */
+export function IconoCerrar({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="cerrar" clase={clase}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </Icono>
+  );
+}
