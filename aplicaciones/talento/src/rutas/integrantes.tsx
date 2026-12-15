@@ -739,6 +739,7 @@ function SuEquipo() {
 export const integrantes = createRoute({
   getParentRoute: () => raiz,
   path: "/negocio/equipo",
+  staticData: { lado: "negocio", pestana: "su_equipo", ancho: "columna" },
   loader: cargar,
   component: SuEquipo,
 });

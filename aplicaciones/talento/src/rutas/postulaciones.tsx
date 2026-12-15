@@ -186,6 +186,7 @@ function Lista() {
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
   loader: async ({
     params,
   }): Promise<{ aviso: Aviso; pagina: PostulacionesDelAviso | null; fallo: Fallo | null }> => {
@@ -407,6 +408,7 @@ function Detalle() {
 export const postulacion = createRoute({
   getParentRoute: () => raiz,
   path: "/postulaciones/$id",
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
   loader: async ({
     params,
   }): Promise<

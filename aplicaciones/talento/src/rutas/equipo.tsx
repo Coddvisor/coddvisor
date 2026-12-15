@@ -292,6 +292,7 @@ function DireccionDelLocal({
 export const equipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo",
+  staticData: { lado: "equipo", pestana: "revision", ancho: "columna" },
   loader: estadoDelEquipo,
   component: Equipo,
 });
@@ -465,6 +466,7 @@ function CasoDelEquipo() {
 export const casoDelEquipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo/$id",
+  staticData: { lado: "equipo", pestana: "revision", ancho: "columna" },
   loader: async ({ params }): Promise<{ caso: Caso; cat: Catalogos }> => {
     const [r, cat] = await Promise.all([
       pedir<Caso>(`/api/equipo/talento/revisiones/${params.id}`),
