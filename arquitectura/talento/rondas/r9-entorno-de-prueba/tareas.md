@@ -177,7 +177,7 @@ plan.
   llave del portero, con las ceremonias del sistema adaptadas. Necesita:
   T40. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando: su prueba pasa en la
   imagen y ninguna clave sale en el registro.
-- [ ] T42 El flujo `desplegar-talento-real.yml`, con `region.test.ts`, que
+- [x] T42 El flujo `desplegar-talento-real.yml`, con `region.test.ts`, que
   publica la web real en el Worker `coddvisor-talento` y corre solo a mano
   hasta la comprobación (T49). Necesita: T3, T15, T38. Cumple: RNF-PRI-04,
   RNF-SEG-01. Hecho cuando: se niega fuera de sa-east-1, y al terminar
@@ -188,7 +188,7 @@ plan.
   fundadora (decisión 17). La fundadora confirmó `noindex` y la primera publicación a mano
   el 15-dic-2026 (decisión 17).
   Esa publicación (A10) exige además T35 y T43: la comprobación de arriba es un
-  paso del flujo que corre en A10, no condición para cerrar T42.
+  paso del flujo que corre en A10, no condición para cerrar T42. (hecha por FA, 2026-12-15)
 - [ ] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
   y el guion de T17. Necesita: T17, T41. Cumple: RNF-PRO-05. Hecho cuando:
   en modo ensayo corre en verde contra la imagen.
