@@ -268,7 +268,8 @@ describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () 
 
   it("RNF-SEG-01: un valor que rompería el archivo de variables se rechaza antes de escribirlo, sin decir su valor", () => {
     const paso = pasos[indice(/supabase secrets set/)] ?? "";
-    assert.match(paso, /case "\$GOOGLE_CLIENTE_SECRETO"/);
+    assert.match(paso, /for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN/);
+    assert.match(paso, /rompería el archivo de variables/);
     assert.match(paso, /GOOGLE_CLIENTE_ID/);
   });
 });

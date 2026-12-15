@@ -28,9 +28,12 @@ const REFERENCIA_DE_PROYECTO = /^[a-z]{20}$/;
 
 const NO_SE_PUBLICA = "No se publica nada.";
 
+/** Cuánto espera el flujo la respuesta de Supabase: si no llega, no se publica. */
+const ESPERA_A_SUPABASE_MS = 15_000;
+
 export type Pedir = (
   url: string,
-  init: { headers: Record<string, string> },
+  init: { headers: Record<string, string>; signal?: AbortSignal },
 ) => Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }>;
 
 /** La región declarada tiene que ser la real, y las dos de la lista de arriba. */
@@ -72,6 +75,7 @@ export async function regionDelProyecto({
   try {
     respuesta = await pedir(`https://api.supabase.com/v1/projects/${proyecto}`, {
       headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(ESPERA_A_SUPABASE_MS),
     });
   } catch {
     // El mensaje de la red puede traer el encabezado: no se copia.
