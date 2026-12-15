@@ -223,7 +223,14 @@ const VARIABLES_DEL_PANEL = [
   VARIABLES.gestion, VARIABLES.regionDeGestion, VARIABLES.secretoDeGestion,
 ] as const;
 
-const estaPuesta = (env: EntornoDelRepartidor, nombre: string): boolean => env[nombre] !== undefined && env[nombre] !== null && texto(env[nombre]) !== "";
+// Un enlace (el freno de la búsqueda) no es un texto: está puesto si existe. Un
+// valor que no es texto también cuenta como puesto, para que una variable mal
+// puesta no deje al Worker volver al modo del panel en silencio.
+const estaPuesta = (env: EntornoDelRepartidor, nombre: string): boolean => {
+  const valor = env[nombre];
+  if (valor === undefined || valor === null) return false;
+  return typeof valor === "string" ? texto(valor) !== "" : true;
+};
 
 /**
  * Revisa el entorno de un Worker de Talento. Es de Talento cuando trae alguna de
@@ -870,20 +877,20 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
  * Un pedido al Worker de Talento: /api va a su función (apiDeUnaFuncion) y toda
  * otra dirección es de la web, que sirve Cloudflare desde sus archivos fijos (una
  * web de una sola página: la página de entrada para toda dirección que no es un
- * archivo). Normalmente las páginas no corren este código (el armado deja el
- * Worker primero solo en /api); si una llega, sale igual y con lo mismo. Solo la
- * dirección que dice la variable existe.
+ * archivo). Toda página pasa por este código (el armado pone run_worker_first
+ * en verdadero, para que cada respuesta lleve «noindex» y los encabezados de
+ * seguridad sin un archivo aparte). Solo la dirección que dice la variable existe.
  */
 async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
   if (!lectura.ok) {
     anotar(`El Worker de Talento no está bien configurado:\n  - ${lectura.faltas.join("\n  - ")}`);
-    return fallo(503, ERRORES.interno);
+    return fallo(503, ERRORES.interno, SIN_BUSCADORES_HASTA_ABRIR);
   }
   const talento = lectura.valor;
   const direccion = new URL(pedido.url);
   if (direccion.hostname !== talento.direccion) {
     anotar("Llegó un pedido a una dirección que este Worker no atiende: respondió que no existe.");
-    return fallo(404, ERRORES.noExiste);
+    return fallo(404, ERRORES.noExiste, SIN_BUSCADORES_HASTA_ABRIR);
   }
   if (esDeLaApi(direccion.pathname)) {
     return await apiDeUnaFuncion(pedido, talento.frenoDeLaApi, {
@@ -953,7 +960,7 @@ const esHaciaLaEntrada = (camino: string): boolean => HACIA_LA_ENTRADA.some((bas
  */
 function errorDeLaWeb(pedido: Request, estado: number, clave: string, extra: Readonly<Record<string, string>> = {}, entrada: string = ENTRADA_DE_LA_WEB): Response {
   if (esNavegacion(pedido)) {
-    return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: entrada, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...SOLO_CON_CIFRADO } });
+    return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: entrada, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...SOLO_CON_CIFRADO, ...extra } });
   }
   return new Response(JSON.stringify({ type: "about:blank", title: clave, status: estado, clave }), {
     status: estado,
@@ -1021,7 +1028,7 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   if (direccion.protocol !== PROTOCOLO_DE_LA_API) {
     const segura = new URL(direccion.href);
     segura.protocol = PROTOCOLO_DE_LA_API;
-    return new Response(null, { status: 308, headers: { location: segura.href, "cache-control": SIN_GUARDAR_EN_EL_CAMINO } });
+    return new Response(null, { status: 308, headers: { location: segura.href, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...destino.encabezados } });
   }
   const secreto = destino.secreto;
   if (secreto === null) {
@@ -1072,6 +1079,9 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   if (esHead) await respuesta.body?.cancel();
   salida.headers.set("cache-control", SIN_GUARDAR_EN_EL_CAMINO);
   for (const nombre of ENCABEZADOS_DE_LAS_CACHES) salida.headers.delete(nombre);
+  // Lo que la función y el Worker se dicen no sale a la persona, ni aunque la función lo repita.
+  salida.headers.delete(ENCABEZADOS.secreto);
+  salida.headers.delete(ENCABEZADOS.ip);
   for (const [nombre, valor] of Object.entries({ ...SOLO_CON_CIFRADO, ...destino.encabezados })) salida.headers.set(nombre, valor);
   quitarLasCookiesAjenas(salida.headers, direccion.hostname);
   quitarLasCookiesDeLaZona(salida.headers, anotar, destino.nombre, destino.lugar);

@@ -488,7 +488,7 @@ export const FRENOS = {
  * el segundo. El espacio es propio de la cuenta de Cloudflare.
  */
 export const FRENOS_DE_TALENTO = {
-  api: { binding: VARIABLES.frenoDeLaApi, espacio: "1004", pedidos: 600, periodoS: 60 },
+  api: { ...FRENOS.api, espacio: "1004" },
 } as const;
 
 /** La clave del freno cuando Cloudflare no dijo la IP (no debería pasar detrás de Cloudflare). */

@@ -21,7 +21,7 @@
 //     (comprobarLaComunidad) y dice un veredicto, sin fallar.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -544,6 +544,10 @@ const DOMINIOS_PROVISIONALES: readonly string[] = ['workers.dev', 'pages.dev'];
 export function revisarOrigenDeTalento(origen: string): string {
   const url = origenSeguro(origen.trim());
   if (url === null) throw new Error(`Falta la variable ${VARIABLES_DE_TALENTO.origen}, o no es solo un origen https (https://talento.ejemplo.test), sin ruta ni barra final.`);
+  // Una IP no es un dominio conectado en Cloudflare: el Worker atendería una dirección que nadie le manda.
+  if (/^\d+(\.\d+){3}$/.test(url.hostname) || url.hostname.startsWith('[')) {
+    throw new Error(`${VARIABLES_DE_TALENTO.origen} es una dirección numérica (IP): tiene que ser el nombre de la dirección de Talento (https://talento.ejemplo.test).`);
+  }
   if (DOMINIOS_PROVISIONALES.some((dominio) => url.hostname === dominio || url.hostname.endsWith(`.${dominio}`))) {
     throw new Error(`${VARIABLES_DE_TALENTO.origen} es una dirección provisional de Cloudflare: Talento se publica directo en su dirección, sin ninguna provisional.`);
   }
@@ -562,6 +566,21 @@ function revisarRegionDeTalento(region: string): string {
 
 /** La dirección de la función «talento» de un proyecto de Supabase. */
 const direccionDeTalento = (proyecto: string): string => `${direccionDelProyecto(proyecto)}${SUPABASE.caminoDeLasFunciones}/${FUNCION_DE_TALENTO}`;
+
+/**
+ * Si la carpeta de páginas está dentro de prototipos/, por su camino o por el que
+ * resuelve un enlace simbólico, y sin distinguir mayúsculas (en macOS y Windows
+ * «Prototipos» es la misma carpeta).
+ */
+function esDeLaMaqueta(paginas: string): boolean {
+  const caminos = [path.resolve(paginas)];
+  try {
+    caminos.push(realpathSync(paginas));
+  } catch {
+    // Todavía no existe: se revisa solo el camino escrito.
+  }
+  return caminos.some((camino) => camino.split(path.sep).some((parte) => parte.toLowerCase() === 'prototipos'));
+}
 
 /**
  * La configuración de Wrangler del Worker de Talento, con caminos absolutos. A
@@ -584,7 +603,7 @@ export function configuracionDeWranglerDeTalento({ sistema, paginas, proyecto, r
   const revisado = revisarProyectoDeTalento(proyecto);
   const suRegion = revisarRegionDeTalento(region);
   // La maqueta tiene el mismo nombre de Worker: si se publicara por aquí, pisaría la web real.
-  if (path.resolve(paginas).split(path.sep).includes('prototipos')) {
+  if (esDeLaMaqueta(paginas)) {
     throw new Error('La web de Talento no se arma desde prototipos/: esa es la maqueta, y se publicaría la maqueta en vez de la web real.');
   }
   return {
