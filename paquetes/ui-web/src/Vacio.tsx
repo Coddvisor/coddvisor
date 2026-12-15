@@ -16,7 +16,7 @@ export interface PropsDelVacio {
 }
 
 export function Vacio({ titulo, nivel = 2, detalle, icono, children }: PropsDelVacio) {
-  const s = vacio();
+  const s = vacio({ nivel });
   const Nivel = nivel === 1 ? "h1" : "h2";
   return (
     <div className={s.raiz()}>

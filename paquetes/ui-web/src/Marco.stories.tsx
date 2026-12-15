@@ -6,6 +6,7 @@ import { useState } from "react";
 import gato from "../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
 import { AvisoDeError } from "./AvisoDeError.tsx";
+import { Boton } from "./Boton.tsx";
 import { ListaDeDatos, Tarjeta } from "./Composicion.tsx";
 import { Encabezado } from "./Encabezado.tsx";
 import {
@@ -21,6 +22,7 @@ import {
   IconoUsuarios,
 } from "./Iconos.tsx";
 import { Marco, type PropsDelMarco } from "./Marco.tsx";
+import { useMensajePasajero } from "./MensajePasajero.tsx";
 import { Pagina } from "./Pagina.tsx";
 import { Parrafo } from "./Texto.tsx";
 
@@ -136,5 +138,47 @@ export const ElNegocio: StoryObj<typeof Marco> = {
         ],
       }}
     />
+  ),
+};
+
+function PedirMensaje() {
+  const avisar = useMensajePasajero();
+  return (
+    <Boton
+      intent="secundario"
+      onClick={() =>
+        avisar({
+          texto: "Renovado por 30 días más.",
+          deshacer: { texto: "Deshacer", alElegir: () => {} },
+        })
+      }
+    >
+      Renovar
+    </Boton>
+  );
+}
+
+/** El mensaje pasajero dentro del marco: en el teléfono queda sobre la barra de abajo, sin tapar sus pestañas. */
+export const ConMensaje: StoryObj<typeof Marco> = {
+  render: () => (
+    <Marco
+      {...BASE}
+      pestanas={[
+        { texto: "Mis avisos", href: "#avisos", icono: <IconoMaletin />, marcada: true },
+        { texto: "Su equipo", href: "#equipo", icono: <IconoUsuarios /> },
+      ]}
+      cuenta={{
+        nombre: "Rosa Quispe",
+        etiqueta: "Su cuenta",
+        pestana: "Cuenta",
+        icono: <IconoUsuario />,
+        grupos: [[salir]],
+      }}
+    >
+      <Pagina ancho="angosta">
+        <Encabezado titulo="Mis avisos" />
+        <PedirMensaje />
+      </Pagina>
+    </Marco>
   ),
 };

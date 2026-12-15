@@ -733,7 +733,7 @@ export const mensajePasajero = tv({
   slots: {
     region: [
       "pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4",
-      "max-desktop:bottom-[calc(var(--size-tabbar)+--spacing(4))]",
+      "max-desktop:bottom-[calc(var(--size-tabbar)+var(--space-4))]",
     ],
     mensaje: [
       "pointer-events-auto flex max-w-full items-center gap-3 min-h-control rounded-panel border border-border",
@@ -762,8 +762,17 @@ export const vacio = tv({
     icono: "size-icon-xl shrink-0 [&>svg]:size-full",
     titulo: "m-0 text-card-title font-medium text-foreground wrap-anywhere",
     detalle: "m-0 max-w-content-narrow text-body wrap-anywhere",
-    paso: "mt-1 flex flex-col items-stretch gap-2 w-full max-w-aside-narrow",
+    // El paso no hereda el centrado: un aviso de varios renglones se lee desde el inicio.
+    paso: "mt-1 flex flex-col items-stretch gap-2 w-full max-w-aside-narrow text-start",
   },
+  variants: {
+    // Si es la página entera (un error, algo que no existe), su título tiene la jerarquía de un h1.
+    nivel: {
+      1: { titulo: "text-h1" },
+      2: {},
+    },
+  },
+  defaultVariants: { nivel: 2 },
 });
 
 /**

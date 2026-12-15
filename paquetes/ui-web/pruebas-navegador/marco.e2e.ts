@@ -185,3 +185,23 @@ test("EX-18: la cuenta de la barra abre su menú hacia arriba, y Escape devuelve
   await expect(cuenta).toBeFocused();
   await expect(cuenta).toHaveAttribute("aria-expanded", "false");
 });
+
+test("EX-18: el mensaje pasajero queda sobre la barra de abajo en el teléfono, sin tapar sus pestañas, y al pie en la computadora", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await abrir(page, TITULO, "ConMensaje");
+    await page.getByRole("button", { name: "Renovar" }).click();
+    const mensaje = page.getByRole("status").getByRole("button", { name: "Deshacer" });
+    await expect(mensaje).toBeVisible();
+    const caja = await page.getByRole("status").locator("div").first().boundingBox();
+    const barra = await page.getByRole("navigation", { name: "Menú" }).last().boundingBox();
+    if (!caja || !barra) throw new Error("No se pintó el mensaje o la barra");
+    if (ancho.width < 1024) {
+      expect(caja.y + caja.height, `a ${ancho.width}`).toBeLessThanOrEqual(barra.y);
+    } else {
+      expect(caja.y + caja.height, `a ${ancho.width}`).toBeLessThanOrEqual(ancho.height - 16);
+    }
+  }
+});
