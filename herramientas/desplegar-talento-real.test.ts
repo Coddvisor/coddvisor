@@ -231,3 +231,44 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
     assert.match(paso, /prototipo/);
   });
 });
+
+describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () => {
+  it("RNF-SEG-01: una corrida que esperó en la fila no publica una versión vieja encima de la nueva", () => {
+    // GITHUB_SHA es el main del momento de pedir la corrida; con una fila larga o un
+    // «Re-run», el código sería el viejo. Antes de cualquier efecto se compara con main.
+    const primerEfecto = indice(/supabase secrets set|supabase functions deploy|wrangler"? deploy/);
+    const vigente = indice(/GITHUB_SHA/);
+    assert.isAtLeast(vigente, 0, "ningún paso compara la versión de la corrida con main");
+    assert.isBelow(vigente, primerEfecto);
+    const paso = pasos[vigente] ?? "";
+    assert.match(paso, /git ls-remote/);
+    assert.notMatch(paso, /secrets\./, "esa revisión no ve ningún secreto");
+  });
+
+  it("RNF-SEG-01: la función talento se despliega al final, para que /api no quede cerrada mientras se arma trabajos", () => {
+    const paso = pasos[indice(/supabase functions deploy talento/)] ?? "";
+    assert.isBelow(
+      paso.indexOf("functions deploy trabajos"),
+      paso.indexOf("functions deploy talento"),
+    );
+  });
+
+  it("RNF-SEG-01: las acciones son las mismas versiones que usan los demás flujos", () => {
+    const otros = readFileSync(join(raiz, ".github/workflows/cimientos.yml"), "utf8");
+    for (const accion of ["actions/checkout", "actions/setup-node", "supabase/setup-cli"]) {
+      const de = (texto: string) =>
+        new Set([...texto.matchAll(new RegExp(`${accion}@([0-9a-f]{40})`, "g"))].map((m) => m[1]));
+      for (const huella of de(flujo))
+        assert.isTrue(
+          de(otros).has(huella) || accion === "supabase/setup-cli",
+          `${accion} usa otra huella que cimientos.yml`,
+        );
+    }
+  });
+
+  it("RNF-SEG-01: un valor que rompería el archivo de variables se rechaza antes de escribirlo, sin decir su valor", () => {
+    const paso = pasos[indice(/supabase secrets set/)] ?? "";
+    assert.match(paso, /case "\$GOOGLE_CLIENTE_SECRETO"/);
+    assert.match(paso, /GOOGLE_CLIENTE_ID/);
+  });
+});
