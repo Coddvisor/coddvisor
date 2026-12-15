@@ -170,9 +170,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   ninguna se vea rota mientras llegan sus pantallas. Necesita: T26, T29.
   Cumple: EX-08. Hecho cuando: todas las pruebas de punta a punta de hoy
   pasan con el marco nuevo, con el mismo número de `expect`. (hecha por FE, 2026-12-15)
-- [ ] T34 La revisión adversaria y la de pantallas de esta solicitud.
+- [x] T34 La revisión adversaria y la de pantallas de esta solicitud.
   Necesita: T30, T31, T32, T33. Cumple: RF-TAL-19, EX-18. Hecho cuando: cada
-  hallazgo está corregido o anotado con su motivo, y `pnpm verificar` pasa.
+  hallazgo está corregido o anotado con su motivo, y `pnpm verificar` pasa. (hecha por FE, 2026-12-15)
 
 ## Solicitud 4: quien busca trabajo, 1
 
