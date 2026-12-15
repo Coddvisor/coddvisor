@@ -15,10 +15,42 @@ const DE_ESTA_COMPUTADORA = new Set(["localhost", "127.0.0.1", "::1"]);
 
 export type Entorno = Readonly<Record<string, string | undefined>>;
 
+// El controlador toma estos valores de la dirección por encima de lo que se
+// lee del servidor: con «?host=otro» se conectaría a otro servidor aunque el
+// servidor escrito sea el correcto. No se aceptan.
+const PARAMETROS_QUE_CAMBIAN_EL_DESTINO = [
+  "host",
+  "hostaddr",
+  "port",
+  "user",
+  "password",
+  "dbname",
+  "database",
+  "service",
+  "options",
+];
+
+function sinCaminosAlternos(conexion: string): void {
+  let url: URL;
+  try {
+    url = new URL(conexion);
+  } catch {
+    throw new Error(
+      "La conexión no es una cadena de conexión (postgresql://usuario:clave@servidor:puerto/base).",
+    );
+  }
+  for (const nombre of url.searchParams.keys())
+    if (PARAMETROS_QUE_CAMBIAN_EL_DESTINO.includes(nombre.toLowerCase()))
+      throw new Error(
+        "La conexión trae un parámetro que cambia a dónde se conecta (por ejemplo host o port). Use solo usuario, clave, servidor, puerto y base. No se tocó la base.",
+      );
+}
+
 /** Devuelve la conexión si cuadra con el modo; si no, lanza sin repetirla. */
 export function conexionDeTalento(entorno: Entorno, ensayo: boolean): string {
   const conexion = entorno.TALENTO_MIGRAR_CONEXION?.trim();
   if (!conexion) throw new Error("Falta TALENTO_MIGRAR_CONEXION (la conexión de quien migra).");
+  sinCaminosAlternos(conexion);
 
   if (ensayo) {
     let servidor = "";

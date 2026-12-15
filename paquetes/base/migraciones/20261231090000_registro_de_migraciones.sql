@@ -23,6 +23,8 @@
 -- migrador no lo notaría. Nadie más la lee ni la escribe: ni la aplicación, ni
 -- los libros, ni las puertas.
 
+set local lock_timeout = '1s';
+
 create table control.migracion_aplicada (
   nombre text not null
     constraint migracion_aplicada_nombre_valido
@@ -37,10 +39,15 @@ create table control.migracion_aplicada (
 comment on table control.migracion_aplicada is 'Las migraciones que el migrador aplicó a esta base, con su huella. Solo se anexa: el migrador la lee para saber qué es nuevo y se detiene si una huella no coincide o si la base trae una migración que el repositorio no conoce.';
 comment on column control.migracion_aplicada.nombre is 'El nombre del archivo de la migración (AAAAMMDDHHMMSS_descripcion.sql). Único: una migración se aplica una vez.';
 comment on column control.migracion_aplicada.huella is 'SHA-256 del archivo tal como se aplicó. Es la misma que guarda migraciones.candado.json.';
-comment on column control.migracion_aplicada.aplicada_en is 'Cuándo se aplicó. Lo pone la base al anotarla.';
-comment on column control.migracion_aplicada.rol_que_aplico is 'El rol de la base con que se aplicó (el que migra). Lo pone la base al anotarla.';
+comment on column control.migracion_aplicada.aplicada_en is 'Cuándo se aplicó. Por defecto lo pone la base al anotarla: el migrador no lo escribe.';
+comment on column control.migracion_aplicada.rol_que_aplico is 'El rol de la base con que se aplicó (el que migra). Por defecto lo pone la base al anotarla: el migrador no lo escribe.';
 
 select nucleo.preparar_tabla('control.migracion_aplicada', 'control');
+
+-- Un libro es siempre «activo» (BD-18): una migración anotada no se desactiva
+-- ni se elimina, y el migrador no mira el estado al leerla.
+alter table control.migracion_aplicada
+  add constraint migracion_aplicada_siempre_activa check (estado = 'activo');
 
 create trigger inmutable before update or delete on control.migracion_aplicada
   for each row execute function nucleo.rechazar_cambio_en_libro();

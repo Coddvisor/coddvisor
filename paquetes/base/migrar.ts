@@ -57,7 +57,12 @@ export const TABLA_DEL_REGISTRO = "control.migracion_aplicada";
 export const TABLA_DE_LOS_CIMIENTOS = "nucleo.tabla_registrada";
 
 /** Cuánto espera una migración por un candado antes de rendirse, para no dejar encoladas las consultas de la aplicación detrás de ella. */
-export const ESPERA_POR_UN_CANDADO = "10s";
+export const ESPERA_POR_UN_CANDADO = "2s";
+/** Cuántas veces se intenta un paso cuando un candado no se suelta a tiempo, y cuánto se espera entre intentos. */
+export const INTENTOS_POR_UN_CANDADO = 3;
+const PAUSA_ENTRE_INTENTOS_MS = 5000;
+/** Una corrida del migrador a la vez: dos pasos sobre la misma base se esperan en vez de pisarse. */
+const CANDADO_DEL_MIGRADOR = "coddvisor:migrar";
 
 const ESPERA = /^[0-9]+(ms|s)$/;
 const ROL = /^[a-z_][a-z0-9_]*$/;
@@ -207,8 +212,18 @@ export interface Archivo {
 // y nacieron diferidas, y vuelven a quedar diferidas: «set constraints all»
 // dejaría inmediatas también las que el archivo siguiente va a crear, y ese
 // archivo cuenta con que nazcan diferidas (por ejemplo, un rol del equipo que
-// se inserta antes que sus partes). Un nombre que comparte con una restricción
-// que no nació diferida no se toca.
+// se inserta antes que sus partes).
+//
+// Lo que una sola transacción no puede imitar de un archivo por transacción, y
+// que el ensayo de cada solicitud (la primera corrida en la imagen de Supabase,
+// migraciones-talento.yml) hace saltar, en voz alta, antes de llegar a la base
+// real:
+//   - un nombre que una restricción diferida comparte, en el mismo esquema, con
+//     una que no lo es («set constraints» se niega si alguna del nombre no es
+//     diferible): ese nombre no se toca, y si el archivo siguiente altera la
+//     tabla, la base dice «pending trigger events»;
+//   - un archivo que cierra con now() una vigencia que otro abrió con now() (en
+//     una transacción now() no avanza).
 const ENTRE_ARCHIVOS = `do $migrador$
 declare lista text;
 begin
@@ -244,7 +259,11 @@ export function guionDeTransaccion(
     throw new Error("La espera por un candado no tiene la forma 10s o 500ms.");
   if (opciones.rol !== undefined && !ROL.test(opciones.rol))
     throw new Error("El rol que migra no tiene la forma de un nombre de rol.");
-  const partes = ["begin;", `set local lock_timeout = '${espera}';`];
+  const partes = [
+    "begin;",
+    `set local lock_timeout = '${espera}';`,
+    `select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('${CANDADO_DEL_MIGRADOR}'));`,
+  ];
   if (opciones.rol) partes.push(`set local role ${opciones.rol};`);
   partes.push(
     `select pg_catalog.set_config('${AJUSTE_DE_LA_TRANSACCION}', pg_catalog.txid_current()::text, true);`,
@@ -259,7 +278,13 @@ export function guionDeTransaccion(
     // en una (la primera vez), esa comprobación se hace entre archivo y
     // archivo: sin ella, el siguiente no puede alterar una tabla con
     // comprobaciones pendientes («pending trigger events»).
-    if (i > 0) partes.push(ENTRE_ARCHIVOS);
+    // Y lo que un archivo fija «solo para su transacción» no llega al siguiente:
+    // cada uno vuelve a las esperas del migrador y a los valores de fábrica.
+    if (i > 0)
+      partes.push(
+        ENTRE_ARCHIVOS,
+        `set local lock_timeout = '${espera}'; set local statement_timeout = default; set local search_path = default;`,
+      );
     partes.push(`-- ${a.nombre}`, a.sql, ";");
   }
   const filas = archivos.map((a) => `  ('${a.nombre}', pg_catalog.decode('${a.huella}', 'hex'))`);
@@ -289,6 +314,8 @@ export interface OpcionesDeMigrar {
   /** Solo las pruebas con un conjunto pequeño la cambian. */
   readonly migracionDelRegistro?: string;
   readonly informar?: (linea: string) => void;
+  /** Cuánto esperar entre intentos cuando un candado no se suelta (ms). Solo las pruebas lo cambian. */
+  readonly pausaEntreIntentos?: number;
 }
 
 const segundos = (inicio: number) => `${Math.round((Date.now() - inicio) / 100) / 10} s`;
@@ -343,41 +370,113 @@ export async function migrar(o: OpcionesDeMigrar): Promise<string[]> {
       ? `el primer paso, con ${archivos.length} migraciones juntas`
       : (archivos[0]?.nombre ?? "");
     const comienzo = Date.now();
-    try {
-      await o.ejecutor.aplicar(guionDeTransaccion(archivos.map(conHuella), opciones));
-    } catch (error) {
-      const mensaje = error instanceof Error ? error.message : String(error);
-      const antes =
-        aplicadas.length > 0
-          ? ` Quedaron aplicadas y anotadas ${aplicadas.length}: ${aplicadas.join(", ")}.`
-          : " No quedó ninguna aplicada en esta corrida.";
-      if (mensaje.includes(SE_CERRO_LA_TRANSACCION)) {
+    let laAplicoOtra = false;
+    for (let intento = 1; ; intento += 1) {
+      try {
+        await o.ejecutor.aplicar(guionDeTransaccion(archivos.map(conHuella), opciones));
+        break;
+      } catch (error) {
+        if (esEsperaPorUnCandado(error) && intento < INTENTOS_POR_UN_CANDADO) {
+          informar(
+            `  un candado no se soltó a tiempo (intento ${intento} de ${INTENTOS_POR_UN_CANDADO}): se espera y se vuelve a intentar`,
+          );
+          await new Promise((r) => setTimeout(r, o.pausaEntreIntentos ?? PAUSA_ENTRE_INTENTOS_MS));
+          continue;
+        }
+        // Otra corrida a la vez pudo aplicar esto primero: si lo anotó con la misma
+        // huella, no hay nada que repetir ni de qué quejarse.
+        if (await laAplicoOtraCorrida(o.ejecutor, archivos.map(conHuella))) {
+          laAplicoOtra = true;
+          break;
+        }
+        const mensaje = error instanceof Error ? error.message : String(error);
+        const antes =
+          aplicadas.length > 0
+            ? ` Quedaron aplicadas y anotadas ${aplicadas.length}: ${aplicadas.join(", ")}.`
+            : " No quedó ninguna aplicada en esta corrida.";
+        if (mensaje.includes(SE_CERRO_LA_TRANSACCION)) {
+          throw new Error(
+            `Falló ${nombre}: un archivo cerró por su cuenta la transacción del migrador (un commit o un rollback que la revisión no vio). No se anotó como aplicado, pero lo que hizo antes de cerrarla pudo quedar en la base. No corra otra vez hasta revisar la base y corregir el archivo.${antes}`,
+            { cause: error },
+          );
+        }
+        // Solo la primera línea de lo que dijo la base, sin ningún dato: el detalle
+        // de un error de Postgres puede traer el valor de una fila, y este registro
+        // es público.
+        const primera = primeraLineaSinDatos(error);
         throw new Error(
-          `Falló ${nombre}: un archivo cerró por su cuenta la transacción del migrador (un commit o un rollback que la revisión no vio). No se anotó como aplicado, pero lo que hizo antes de cerrarla pudo quedar en la base. No corra otra vez hasta revisar la base y corregir el archivo.${antes}`,
+          `Falló ${nombre} y su transacción se deshizo entera. Lo que seguía no se aplicó.${antes}\nLo que dijo la base: ${primera}`,
           { cause: error },
         );
       }
-      // Solo la primera línea de lo que dijo la base: el detalle de un error de
-      // Postgres puede traer el valor de una fila, y este registro es público.
-      const primera = mensaje.split("\n")[0] ?? "";
-      throw new Error(
-        `Falló ${nombre} y su transacción se deshizo entera. Lo que seguía no se aplicó.${antes}\nLo que dijo la base: ${primera}`,
-        { cause: error },
-      );
     }
     aplicadas.push(...archivos.map((m) => m.nombre));
-    informar(`✔ ${nombre} (${segundos(comienzo)})`);
+    informar(
+      laAplicoOtra
+        ? `✔ ${nombre}: ya la había aplicado otra corrida a la vez`
+        : `✔ ${nombre} (${segundos(comienzo)})`,
+    );
   }
   informar(`Listo: ${aplicadas.length} migraciones aplicadas y anotadas.`);
 
   if (o.sembrar) {
-    await o.sembrar((sql, params) => o.ejecutor.consultar(sql, params));
-    informar("Sembrado el país: lo que ya estaba, no cambió.");
+    // El país entero o nada: sin esto, una caída a la mitad deja la moneda sin sus medios de cobro.
+    await o.ejecutor.consultar("begin");
+    try {
+      await o.sembrar((sql, params) => o.ejecutor.consultar(sql, params));
+      await o.ejecutor.consultar("commit");
+    } catch (error) {
+      await o.ejecutor.consultar("rollback").catch(() => undefined);
+      throw error;
+    }
+    informar("Sembrado el país: se agregó lo que faltaba y lo que ya estaba no cambió.");
   }
   return aplicadas;
 }
 
+/** El error de «lock timeout»: un candado de otro no se soltó en el tiempo que el migrador espera. */
+function esEsperaPorUnCandado(error: unknown): boolean {
+  const codigo = (error as { code?: unknown } | null)?.code;
+  const mensaje = error instanceof Error ? error.message : "";
+  return codigo === "55P03" || /lock timeout/i.test(mensaje);
+}
+
+/** ¿Todos estos archivos ya están anotados, con la misma huella? Es lo que deja otra corrida que llegó antes. */
+async function laAplicoOtraCorrida(
+  ejecutor: Ejecutor,
+  archivos: readonly Archivo[],
+): Promise<boolean> {
+  try {
+    const { aplicadas } = await leerEstado(ejecutor);
+    return archivos.every((a) =>
+      aplicadas.some((x) => x.nombre === a.nombre && x.huella === a.huella),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * La primera línea del error de la base, sin los datos que pueda traer. Un error
+ * de datos (clase 22) o de integridad (clase 23) repite en esa línea el valor
+ * de una fila (por ejemplo, un correo que no cabe en una columna de números):
+ * de ese tipo solo se deja lo que va antes de la primera comilla. Un texto con
+ * forma de correo se tapa siempre.
+ */
+export function primeraLineaSinDatos(error: unknown): string {
+  const mensaje = error instanceof Error ? error.message : String(error);
+  let linea = mensaje.split("\n")[0] ?? "";
+  const codigo = (error as { code?: unknown } | null)?.code;
+  if (typeof codigo === "string" && /^2[23]/.test(codigo)) {
+    const corte = linea.search(/["'`]/);
+    if (corte >= 0) linea = `${linea.slice(0, corte)}…`;
+  }
+  return linea.replace(/[^\s@"'`]*@[^\s@"'`]*/g, "…");
+}
+
 const REFERENCIA = /^[a-z0-9]{20}$/;
+
+const SERVIDOR_DEL_REPARTIDOR = /^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$/;
 
 /**
  * La marca de la base: este migrador y la preparación de Talento solo hablan
@@ -404,10 +503,13 @@ export function confirmarProyecto(conexion: string, referencia: string): void {
   }
   const usuario = decodeURIComponent(url.username);
   const servidor = url.hostname.replace(/^\[(.*)\]$/, "$1");
-  const delRepartidor = usuario === `postgres.${referencia}`;
+  // El usuario «postgres.<referencia>» solo vale en el repartidor de Supabase:
+  // en otro servidor, la clave de quien migra se mandaría a un ajeno.
+  const delRepartidor =
+    usuario === `postgres.${referencia}` && SERVIDOR_DEL_REPARTIDOR.test(servidor);
   const directa = servidor === `db.${referencia}.supabase.co`;
   if (!delRepartidor && !directa)
     throw new Error(
-      "La conexión no es la del proyecto de Talento: ni su usuario es «postgres.<referencia>» ni su servidor es «db.<referencia>.supabase.co». No se tocó la base.",
+      "La conexión no es la del proyecto de Talento: ni es el usuario «postgres.<referencia>» en el repartidor de Supabase (aws-…pooler.supabase.com) ni el servidor «db.<referencia>.supabase.co». No se tocó la base.",
     );
 }

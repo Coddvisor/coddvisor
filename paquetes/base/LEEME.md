@@ -108,12 +108,21 @@ una base real: las migraciones llegan por él, desde `migraciones-talento.yml`.
   mismo, y lo anota junto: si algo falla, la base queda vacía como estaba.
   Entre un archivo y otro comprueba lo que las restricciones diferidas dejaron
   pendiente, como lo haría el cierre de su transacción.
+  Lo que un archivo fija solo para su transacción (esperas, ruta de búsqueda)
+  vuelve a lo de fábrica antes del siguiente. Lo que esa única transacción no
+  puede imitar es que `now()` no avanza y que una restricción diferida no puede compartir nombre, en su esquema, con una que no lo es: el ensayo de cada solicitud (la primera
+  corrida en la imagen de Supabase) lo hace saltar antes de llegar a la base real.
+- **Dos corridas a la vez** se esperan: cada paso toma un candado de la base y,
+  si otra corrida ya aplicó lo mismo, lo dice y sigue. Un candado ajeno que no
+  se suelta en 2 s cancela el paso y se reintenta hasta 3 veces, para no dejar
+  encoladas las consultas de la caja detrás de una migración.
 - **«Solo mirar»** dice qué aplicaría y no toca nada.
 - **La marca de la base** (`confirmarProyecto`): la conexión tiene que ser del
-  proyecto de Talento (usuario `postgres.<referencia>` o servidor
-  `db.<referencia>.supabase.co`). Con otra, se niega sin tocar la base.
+  proyecto de Talento (usuario `postgres.<referencia>` en el repartidor de
+  Supabase, o servidor `db.<referencia>.supabase.co`). Con otra, se niega sin
+  tocar la base.
 - **La siembra del país** corre al terminar, también cuando no había nada
-  nuevo, y se puede repetir sin daño.
+  nuevo, en una transacción (el país entero o nada), y se puede repetir sin daño.
 - **El registro de la corrida es público.** Ningún mensaje lleva la conexión ni
   un dato; de un error de la base solo se dice la primera línea.
 

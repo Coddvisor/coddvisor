@@ -186,6 +186,18 @@ reemplazar, y que se vacía sola al terminar la transacción.
 - El servicio entra a la base con `coddvisor_entrada`. Hereda los permisos de
   `coddvisor_app`, no puede cambiarse a ningún otro rol y no es dueño de nada.
   Nunca entra con el rol que aplica las migraciones.
+- En Talento el servidor entra con tres roles, cada uno con una sola cosa que
+  tomar: `coddvisor_entrada_servidor` toma `coddvisor_app`,
+  `coddvisor_entrada_autenticacion` toma `coddvisor_autenticacion` y
+  `coddvisor_entrada_trabajos` toma `coddvisor_trabajos`. Son tres y no uno
+  porque cada función de Supabase (el servidor, el inicio de sesión y los
+  trabajos) lleva su propio secreto: una se puede rotar o cerrar sin tocar a
+  las otras, y ninguna puede tomar lo de otra. Los crea el flujo «Preparar la
+  base de Talento» (`preparar-talento.yml`) con la misma forma que
+  `coddvisor_entrada`: con inicio de sesión, sin superusuario, sin saltarse la
+  seguridad por fila, sin ser dueño de nada y sin permisos propios; si uno ya
+  existe con algo de más, el flujo se detiene antes de cambiar ninguna clave.
+  (Cambio del 15-dic-2026.)
 - Para trabajar en un negocio se llama a una de las formas del portero (abajo).
   Una transacción trabaja en un solo negocio.
 - En el monorepo nuevo, `nucleo.tenant_actual()` y `nucleo.actor_actual()`

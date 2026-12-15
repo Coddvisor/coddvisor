@@ -11,7 +11,7 @@ export { leerCandado } from "./candado.ts";
 export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
 export type { Ejecutor, Sembrar } from "./migrar.ts";
-export { confirmarProyecto, FaltaDelMigrador, migrar } from "./migrar.ts";
+export { confirmarProyecto, FaltaDelMigrador, migrar, primeraLineaSinDatos } from "./migrar.ts";
 export type { Consultar, ObjetosDeProveedor } from "./verificador.ts";
 export {
   APERTURAS_SIN_NEGOCIO,

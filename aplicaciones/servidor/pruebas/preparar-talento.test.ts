@@ -107,7 +107,7 @@ describe("RNF-PRO-05: la entrada de preparar se niega fuera del proyecto de Tale
   });
 
   it("RNF-PRO-05: el secreto de los trabajos se lee, y uno corto se detiene sin repetirlo", () => {
-    const bueno = "un-secreto-de-trabajos-de-mas-de-32-signos!";
+    const bueno = "un-secreto-de-trabajos-de-mas-de-32-signos";
     assert.strictEqual(
       leerEntornoDePreparar({ ...BUEN_ENTORNO, TALENTO_TRABAJOS_SECRETO: bueno }, [])
         .secretoDeTrabajos,
