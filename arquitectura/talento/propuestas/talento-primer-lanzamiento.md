@@ -51,8 +51,9 @@ ya, a la par del código:
   Registro Nacional de Protección de Datos Personales. Sin esto, el ensayo
   con personas reales no se hace.
 - **Los pasos A1 a A7 del plan de R9**: crear el proyecto de la base de
-  Talento (desde el 12-dic-2026, en una organización gratuita, en São
-  Paulo, sin cobro; creado el 14-dic-2026), el cliente de Google, con
+  Talento (creado el 14-dic-2026 en São Paulo; desde el 15-dic-2026 va a la
+  organización Pro «Coddvisor», unos USD 10 al mes, por decisión de la fundadora;
+  falta confirmar la transferencia), el cliente de Google, con
   talento.coddvisor.com como origen, y las llaves, fuera del repositorio. La
   dirección provisional ya no hace falta.
 - **Quién atiende la cola del equipo**, con su segundo paso (D4).
@@ -202,7 +203,7 @@ ensayo lo espera o no.
       después, como actualización). Se pidió el camino corto. Elegirlo
       cambia el punto 1 de la decisión del 9-dic-2026 sobre R12, y conviene
       si R12 va a tardar más que lo legal. **Elegido el camino corto el
-      12-dic-2026**, con lo legal ya listo y la base en un proyecto gratis
+      12-dic-2026**, con lo legal ya listo y la base en un proyecto aparte (desde el 15-dic-2026, en la organización Pro)
       ([talento.md](talento.md), decisión del 12-dic-2026).
 - [ ] Si el camino corto: ampliar la lista de invitados por tandas después
       del ensayo, antes de abrir del todo.

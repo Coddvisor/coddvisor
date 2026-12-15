@@ -72,9 +72,9 @@ de diciembre de 2026: la apertura cerrada (R9)».
 2. **Lo único que suma al mes es la base.** El servidor y los trabajos de
    fondo corren en el mismo proyecto, dentro de lo que el plan Pro ya
    incluye, y no piden una tarjeta nueva. La base propia de Talento suma unos
-   USD 10 al mes, por confirmar en la factura (desde el 12-dic-2026 está en el plan
-   gratuito y no cobra; los USD 10 son solo si se pasa a la organización Pro:
-   decisión 16 del plan). Así queda una sola forma de
+   USD 10 al mes, por confirmar en la factura (la fundadora decidió el 15-dic-2026
+   pasarla a la organización Pro «Coddvisor» y aceptar ese costo: decisión 16 del
+   plan). Así queda una sola forma de
    correr un servidor en Coddvisor. Lo ya decidido para producción no
    cambia: la recuperación al minuto llega con la primera venta real.
 3. **Solo entran las cuentas invitadas, y al principio son las del equipo** (propuesto; la fundadora lo confirma en la solicitud).
@@ -267,9 +267,11 @@ Una: que la fundadora confirme que al principio entra solo el equipo, con el per
   condición antes de la primera cuenta que no sea del equipo, que de todos
   modos espera a lo legal de D1. Esta ronda no lo construye ni lo decide: lo
   decide esa propuesta cuando se apruebe. FE, 2026-12-14.
-- ¿Ya existe el proyecto de Talento? Sí: la organización «CODDVISOR Talento»
-  (gratuita) con el proyecto `coddvisor-talento` en sa-east-1. El paso A1 está
-  hecho. FE, 2026-12-14.
+- ¿Ya existe el proyecto de Talento? Sí: `coddvisor-talento`, en sa-east-1,
+  creado en la organización «CODDVISOR Talento» (gratuita). El paso A1 está
+  hecho. FE, 2026-12-14. El 15-dic-2026 la fundadora decidió transferirlo a la
+  organización Pro «Coddvisor» (unos USD 10 al mes; decisión 16 del plan); la
+  hace ella a mano y falta confirmar que terminó.
 - Qué cambió en los otros dos archivos de la ronda: el plan suma la decisión 17
   y quita lo de la dirección provisional; las tareas T36 a T38, T42 y T47
   cambian, y T48 es nueva (la maqueta sale), así que la comprobación pasa de

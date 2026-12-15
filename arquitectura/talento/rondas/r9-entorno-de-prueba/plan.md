@@ -93,9 +93,14 @@ va después. Cambiaron el 10-dic-2026: se hacen una sola vez, para la base de
 Talento, y no para un entorno de prueba. Cambiaron el 14-dic-2026: A1 está
 hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
 
-- A1. **Hecho el 14-dic-2026.** Crear el proyecto `coddvisor-talento` en
-  sa-east-1, en la organización gratuita «CODDVISOR Talento», aparte de la del
-  plan Pro (cambio del 12-dic-2026, decisión 16). No suma cobro. Sin la
+- A1. **Hecho el 14-dic-2026, y transferido a la organización Pro el
+  15-dic-2026.** El proyecto `coddvisor-talento` se creó en sa-east-1 en la
+  organización gratuita «CODDVISOR Talento» y, por decisión de la fundadora
+  del 15-dic-2026 (decisión 16), pasa a la organización Pro «Coddvisor» con
+  Project Settings, General, Transfer project: no se crea uno nuevo, y la
+  transferencia conserva la referencia, la dirección, las llaves y las
+  conexiones y no se puede deshacer [proveedor]. La hace ella a mano; falta
+  confirmar que terminó. Suma unos USD 10 al mes. Sin la
   integración de GitHub de Supabase: las migraciones solo entran por
   `migraciones-talento.yml`; un administrador confirma que el proyecto creado
   no la tiene. Nunca en el proyecto de otro sistema.
@@ -103,7 +108,13 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   variables (la referencia del proyecto, el origen, la región) y sus secretos
   (la llave de Supabase limitada a ese proyecto, la conexión para migrar en
   modo sesión, la llave de Cloudflare, el cliente de Google y el correo de la
-  cola).
+  cola). Los nombres, propuestos el 15-dic-2026 (T42 todavía no los fija; se
+  escriben aquí para que T42 use los mismos, y la fundadora los confirma).
+  Variables: `TALENTO_ORIGEN`, `TALENTO_REGION`, `TALENTO_SUPABASE_PROYECTO`,
+  `CLOUDFLARE_ACCOUNT_ID`. Secretos: `GOOGLE_CLIENTE_ID`,
+  `GOOGLE_CLIENTE_SECRETO`, `TALENTO_MIGRAR_CONEXION`, `SUPABASE_ACCESS_TOKEN`,
+  `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (este depende de A5). El
+  entorno `talento` ya lo creó la fundadora el 15-dic-2026; A2 está a medias.
 - A3. **Ya no hace falta (14-dic-2026).** No hay dirección provisional: la web
   real va directo a talento.coddvisor.com, que ya está conectado al Worker
   `coddvisor-talento` de la maqueta.
@@ -115,11 +126,14 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   el alta (RF-TAL-01 no cambia). Los participantes se eligen e invitan
   después, cuando está lo legal de D1. Nada de esto entra al repositorio.
 - A6. La llave del conector de IA, de solo lectura y limitada al proyecto de
-  Talento [proveedor]. Si la organización guarda otros proyectos, ninguna
-  llave de Talento los alcanza.
+  Talento [proveedor]. Pregunta abierta desde el 15-dic-2026: con las tres bases
+  en una sola organización, una llave de cuenta (`SUPABASE_ACCESS_TOKEN`)
+  alcanza también las de la web y del sistema. Si Supabase no deja limitarla a
+  un proyecto, la fundadora decide; no se decide aquí.
 - A7. La conexión de la copia en el entorno `copias`.
-- A8. Revisar el mes siguiente: la organización gratuita no trae cobro, y el
-  uso cabe en los topes del plan gratuito (decisión 16).
+- A8. Revisar el mes siguiente: que el Spend cap siga encendido, que el
+  cómputo del proyecto sea Micro y que el cobro sea el esperado, unos USD 10 al
+  mes (decisión 16, 15-dic-2026).
 - A9. Confirmar que el Worker `coddvisor-talento` ya no tiene conectado el
   armado automático de Cloudflare (Workers Builds).
   `prototipos/talento/LEEME.md` dice que se desconecta después de la primera
@@ -373,7 +387,7 @@ migraciones.**
 
 **14. Una sola base, la de Talento, con una apertura cerrada (10-dic-2026).**
 - Se decidió: Talento se monta una sola vez, en el proyecto `coddvisor-talento`
-  (desde el 12-dic-2026, en el plan gratuito; vea la decisión 16), por el
+  (desde el 15-dic-2026, en la organización Pro «Coddvisor»; vea la decisión 16), por el
   camino de producción, en talento.coddvisor.com (desde el 14-dic-2026; antes,
   en una dirección provisional: decisión 17).
   Solo entran las cuentas invitadas: la lista es el alta permitida que ya
@@ -403,33 +417,32 @@ ensayo es el equipo (10-dic-2026).**
   uno solo, el aislamiento entre transacciones espera al primer dueño
   invitado.
 
-**16. El proyecto de Talento empieza en el plan gratuito (12-dic-2026).**
-- Se decidió: `coddvisor-talento` vive en una organización de Supabase
-  aparte, «CODDVISOR Talento», en el plan gratuito y en sa-east-1. Lo que
-  pide R9 está en ese plan: las funciones, pg_cron, pg_net y Vault
-  [proveedor]. Topes del plan gratuito [proveedor]: 500 MB de base (el
-  padrón pesa unos 36 MB, 72 MB como máximo, decisión 7), 500 000 llamadas a
-  funciones al mes (se usan unas 1 500 de `trabajos` y menos de 50 000 del
-  ensayo, «Riesgos») y 5 GB de salida (treinta copias son unos 600 MB). Se
-  pasa a la organización Pro con una transferencia, sin mudar datos
-  [proveedor]. Se decidió para no sumar unos USD 10 al mes
-  (`../../propuestas/talento.md`, decisión del 12-dic-2026).
-- Cambia: A1 y A8. La copia de cada noche (O, T44) es la única copia: el plan
-  gratuito no hace copias solas [proveedor]. La vigía de K suma el tamaño
-  contra 500 MB y las llamadas del mes. Como cada organización es aparte,
-  ninguna llave de Talento alcanza los proyectos del plan Pro.
-- Se descartó: `coddvisor-sistema` (hallazgo 9); `coddvisor-web`, el del
-  sitio, que comparte instancia, llaves, copia y restauración, y cuyo
-  conector de IA escribe (revisión de la base del 12-dic-2026); una segunda
-  base de datos dentro de un proyecto, que Supabase no documenta y donde
-  pg_net trabaja con una sola; y un proyecto en el plan Pro, por su costo,
-  mientras el uso quepa.
-- Se rompe si: Supabase avisa que va a pausar el proyecto por poca
-  actividad, la base pasa de 350 MB o las llamadas pasan de 350 000 en un
-  mes [estimado: el 70 % de cada tope]. Entonces se transfiere a la
-  organización Pro en su propia solicitud. La pausa no debería llegar: la
-  carga del padrón consulta la base cada día, y Supabase dice que unas pocas
-  consultas al día bastan [proveedor].
+**16. El proyecto de Talento vive en la organización Pro «Coddvisor», Micro, unos USD 10 al mes (15-dic-2026).**
+- Se decidió (la fundadora, 15-dic-2026) 15-dic-2026: lo relató la sesión «Desplegar talento a producción»; las palabras de la fundadora en la sesión «Despliega todo lo realizado a producción» fueron «Aceptaría el pagar los 10 dólares» y, después, «Sí, pásala». La transferencia la hace ella a mano; no está confirmado que haya terminado.: el proyecto
+  `coddvisor-talento` se transfiere a la organización Pro «Coddvisor» para que
+  la base de Talento no quede fuera de ella, y se acepta pagar unos USD 10 al
+  mes (cómputo Micro, con el Spend cap encendido). La transferencia no crea otro
+  proyecto: conserva la referencia, la dirección, las llaves y las conexiones, y
+  no se puede deshacer [proveedor]. Lo que pide R9 (las funciones, pg_cron,
+  pg_net y Vault) está en ese plan [proveedor]. Antes, el 12-dic-2026, esta
+  decisión era empezar en una organización gratuita aparte, para no sumar ese
+  costo.
+- DECIDÍ: la base de Talento en la organización Pro «Coddvisor», Micro.
+- DESCARTÉ: seguir en la organización gratuita «CODDVISOR Talento» porque la
+  base quedaba fuera de la organización, sin copias de Supabase, con pausa por
+  poca actividad y con topes de 500 MB y 500 000 llamadas al mes; y crear un
+  proyecto nuevo, porque habría que mudar los datos y cambiar las llaves.
+- SE ROMPE SI: el cobro del mes pasa de lo esperado (el Spend cap se apagó o el
+  cómputo no es Micro: lo mira A8), o Supabase no deja limitar una llave de
+  cuenta a un solo proyecto y la fundadora no acepta que alcance las tres bases
+  (pregunta abierta de A6).
+- Cambia: A1, A6 y A8, y la copia de cada noche (O, T44): con el plan Pro hay
+  copia diaria de Supabase por 7 días, así que ya no es la única copia. Se
+  propone que T44 se quede, porque el Art. 51 pide comprobar que se puede
+  recuperar y la de Supabase no está comprobada por nosotros; la fundadora
+  decide si se achica (por ejemplo, menos copias guardadas). La vigía de K deja
+  de medir contra los 500 MB del plan gratuito y mide contra lo que incluye el
+  Pro.
 
 **17. La web real entra directo en talento.coddvisor.com, la maqueta sale en el
 mismo cambio y al principio solo entra el equipo (14-dic-2026).**
@@ -558,10 +571,10 @@ debilita.
   72 MB como máximo, registro del reloj unos 2,5 MB, datos del ensayo de
   pocos MB y lo propio de Supabase, que se mide [estimado]. La vigía falla al
   pasar 6 GB, tres cuartos de lo incluido.
-- **Los límites del plan.** Desde la decisión 16, el gratuito: 500 000
-  llamadas a funciones al mes [proveedor]; se usarían unas 1 500 de
-  `trabajos` y menos de 50 000 del ensayo. Antes, el Pro: 2 millones,
-  compartidas con los demás proyectos de la organización. Treinta
+- **Los límites del plan.** Desde la decisión 16 (15-dic-2026), el Pro: 2
+  millones de llamadas a funciones al mes [proveedor], compartidas con los demás
+  proyectos de la organización; se usarían unas 1 500 de `trabajos` y menos de
+  50 000 del ensayo. Entre el 12 y el 15-dic-2026 fue el gratuito, con 500 000. Treinta
   copias de menos de 20 MB son unos 600 MB de salida [estimado].
 - **Una persona sin ayuda.** Google en modo de prueba muestra una advertencia
   de app no verificada que asusta: el cliente se publica con lo básico, y la
@@ -577,9 +590,9 @@ debilita.
   del Worker. Si la comprobación falla, se promueve la versión anterior desde el
   panel y la dirección vuelve a mostrar la maqueta. Hasta la primera
   publicación real, nada cambia en la dirección (decisión 17, A9 y A10).
-- **La base de Talento.** Desde la decisión 16 no cuesta: plan gratuito, con
-  pausa por poca actividad, 500 MB y sin copias de Supabase. Al pasar a la
-  organización Pro, unos USD 10 al mes [proveedor]. Las dos historias de
+- **La base de Talento.** Desde la decisión 16 (15-dic-2026) cuesta unos USD 10
+  al mes: organización Pro «Coddvisor», Micro, con Spend cap, sin pausa por poca
+  actividad y con la copia diaria de Supabase por 7 días [proveedor]. Las dos historias de
   migraciones crean los mismos esquemas (hallazgo 9), así que Talento no
   puede vivir en la base del sistema mientras convivan. Decidido el
   10-dic-2026.
