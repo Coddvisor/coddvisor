@@ -150,7 +150,7 @@ export const ROLES_DE_ENTRADA = [
 export const ROL_DE_LA_COLA = "revisor";
 const PARTE_DE_LA_COLA = "cola";
 /** Una corrida a la vez sobre las cuentas: dos al mismo tiempo no duplican una invitación. */
-const CANDADO_DE_LAS_CUENTAS = "talento.preparar.cuentas";
+const CANDADO_DE_LAS_CUENTAS = "preparar-talento:cuentas";
 
 export interface ResultadoDeCuentas {
   readonly nuevas: number;

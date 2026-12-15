@@ -83,7 +83,7 @@ describe("RNF-PRO-05: la entrada del migrador de Talento", () => {
         "--ensayo",
       ]),
       falla({
-        TALENTO_MIGRAR_CONEXION: "esto no es una conexión con clave " + CLAVE,
+        TALENTO_MIGRAR_CONEXION: `esto no es una conexión con clave ${CLAVE}`,
         TALENTO_SUPABASE_PROYECTO: REF,
       }),
     ];
