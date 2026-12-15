@@ -1,0 +1,48 @@
+# La medición del padrón de SUNAT (R9, T21; plan de R9, decisión 7). Baja el
+# padrón reducido de SUNAT desde un servidor de GitHub, lo lee en flujo y anota,
+# solo en números, si SUNAT responde, cuánto pesa, de qué fecha es, si va por
+# https, cuánto tarda, cuántas filas trae, cuántos estados distintos tiene y
+# cuántos RUC hay por prefijo (aplicaciones/servidor/src/medir-padron.ts).
+#
+# Va antes de construir la carga: si SUNAT no deja bajar el padrón desde fuera
+# del Perú, o el archivo no cabe en las cotas, la solicitud se detiene y vuelve
+# a la fundadora (plan de R9, decisión 7, «Se rompe si»).
+#
+# Sin base, sin secretos y sin escribir nada: el registro de una corrida es
+# público y la medición nunca anota un RUC, un nombre ni una dirección. Corre a
+# mano desde la pestaña Actions y, mientras la solicitud que la trae está
+# abierta, en cada cambio de esta medición.
+name: Medir el padrón de SUNAT
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/medir-padron.yml'
+      - 'aplicaciones/servidor/src/medir-padron.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medir-padron-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  medir:
+    name: Medir el padrón de SUNAT
+    runs-on: ubuntu-24.04
+    # Bajar unos 400 MB y leer 1,6 GB tarda minutos; media hora es más del doble
+    # de lo que se espera y corta una espera sin fin.
+    timeout-minutes: 40
+    steps:
+      # Las acciones van fijadas a una versión exacta por su huella.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Solo usa módulos de Node: no hace falta instalar nada.
+      - name: Medir
+        run: node aplicaciones/servidor/src/medir-padron.ts
