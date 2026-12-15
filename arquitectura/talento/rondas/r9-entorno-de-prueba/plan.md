@@ -99,8 +99,7 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   del 15-dic-2026 (decisión 16), pasa a la organización Pro «Coddvisor» con
   Project Settings, General, Transfer project: no se crea uno nuevo, y la
   transferencia conserva la referencia, la dirección, las llaves y las
-  conexiones y no se puede deshacer [proveedor]. La hace ella a mano; falta
-  confirmar que terminó. Suma unos USD 10 al mes. Sin la
+  conexiones y no se puede deshacer [proveedor]. La hizo ella a mano: confirmado por la fundadora el 15-dic-2026 («listo, transferido»; lo relató la sesión «Desplegar talento a producción», que no pudo verlo en la base). Suma unos USD 10 al mes. Sin la
   integración de GitHub de Supabase: las migraciones solo entran por
   `migraciones-talento.yml`; un administrador confirma que el proyecto creado
   no la tiene. Nunca en el proyecto de otro sistema.
@@ -114,7 +113,12 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   `CLOUDFLARE_ACCOUNT_ID`. Secretos: `GOOGLE_CLIENTE_ID`,
   `GOOGLE_CLIENTE_SECRETO`, `TALENTO_MIGRAR_CONEXION`, `SUPABASE_ACCESS_TOKEN`,
   `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (este depende de A5). El
-  entorno `talento` ya lo creó la fundadora el 15-dic-2026; A2 está a medias.
+  entorno `talento` ya existe y solo lo abre `main`; tiene las cuatro variables
+  (la del proyecto de 20 caracteres y la de la cuenta de Cloudflare de 32; solo
+  se revisaron los nombres, no los valores) y ningún secreto todavía: faltan los
+  de Google (A4), `TALENTO_MIGRAR_CONEXION`, `SUPABASE_ACCESS_TOKEN` (abierta la
+  pregunta de A6), `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (depende de
+  A5). A2 sigue a medias (15-dic-2026).
 - A3. **Ya no hace falta (14-dic-2026).** No hay dirección provisional: la web
   real va directo a talento.coddvisor.com, que ya está conectado al Worker
   `coddvisor-talento` de la maqueta.
@@ -418,8 +422,8 @@ ensayo es el equipo (10-dic-2026).**
   invitado.
 
 **16. El proyecto de Talento vive en la organización Pro «Coddvisor», Micro, unos USD 10 al mes (15-dic-2026).**
-- Se decidió (la fundadora, 15-dic-2026) 15-dic-2026: lo relató la sesión «Desplegar talento a producción»; las palabras de la fundadora en la sesión «Despliega todo lo realizado a producción» fueron «Aceptaría el pagar los 10 dólares» y, después, «Sí, pásala». La transferencia la hace ella a mano; no está confirmado que haya terminado.: el proyecto
-  `coddvisor-talento` se transfiere a la organización Pro «Coddvisor» para que
+- Se decidió (la fundadora, 15-dic-2026; lo relató la sesión «Desplegar talento a producción»): en la sesión «Despliega todo lo realizado a producción» dijo «Aceptaría el pagar los 10 dólares» y, después, «Sí, pásala». La transferencia terminó, confirmado por la fundadora el 15-dic-2026 («listo, transferido»; lo relató la sesión «Desplegar talento a producción», que no pudo verlo en la base). El proyecto
+  `coddvisor-talento` se transfirió a la organización Pro «Coddvisor» para que
   la base de Talento no quede fuera de ella, y se acepta pagar unos USD 10 al
   mes (cómputo Micro, con el Spend cap encendido). La transferencia no crea otro
   proyecto: conserva la referencia, la dirección, las llaves y las conexiones, y

@@ -53,7 +53,7 @@ ya, a la par del código:
 - **Los pasos A1 a A7 del plan de R9**: crear el proyecto de la base de
   Talento (creado el 14-dic-2026 en São Paulo; desde el 15-dic-2026 va a la
   organización Pro «Coddvisor», unos USD 10 al mes, por decisión de la fundadora;
-  falta confirmar la transferencia), el cliente de Google, con
+  transferido el 15-dic-2026, según la fundadora), el cliente de Google, con
   talento.coddvisor.com como origen, y las llaves, fuera del repositorio. La
   dirección provisional ya no hace falta.
 - **Quién atiende la cola del equipo**, con su segundo paso (D4).

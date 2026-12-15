@@ -946,7 +946,8 @@ decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otr
      pide una solicitud, por el flujo revisado.
 4. **El proyecto de Supabase ya existe, y el 15-dic-2026 la fundadora decidió
    pasarlo a la organización Pro «Coddvisor» (unos USD 10 al mes; lo relató
-   otra sesión, falta confirmar que la transferencia terminó; decisión 16 del
+   otra sesión; la transferencia terminó, confirmada por la fundadora el
+   15-dic-2026; decisión 16 del
    plan de R9).** Antes de eso esperaba a la primera cuenta de fuera del equipo. Existen la organización
    «CODDVISOR Talento» (gratuita) y el proyecto `coddvisor-talento` en
    sa-east-1: el paso A1 está hecho. `../../propuestas/bases-por-producto.md`

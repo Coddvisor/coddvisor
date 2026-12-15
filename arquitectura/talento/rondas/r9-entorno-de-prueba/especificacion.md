@@ -271,7 +271,7 @@ Una: que la fundadora confirme que al principio entra solo el equipo, con el per
   creado en la organización «CODDVISOR Talento» (gratuita). El paso A1 está
   hecho. FE, 2026-12-14. El 15-dic-2026 la fundadora decidió transferirlo a la
   organización Pro «Coddvisor» (unos USD 10 al mes; decisión 16 del plan); la
-  hace ella a mano y falta confirmar que terminó.
+  la hizo ella a mano y terminó (confirmado por la fundadora el 15-dic-2026 («listo, transferido»; lo relató la sesión «Desplegar talento a producción», que no pudo verlo en la base)).
 - Qué cambió en los otros dos archivos de la ronda: el plan suma la decisión 17
   y quita lo de la dirección provisional; las tareas T36 a T38, T42 y T47
   cambian, y T48 es nueva (la maqueta sale), así que la comprobación pasa de
