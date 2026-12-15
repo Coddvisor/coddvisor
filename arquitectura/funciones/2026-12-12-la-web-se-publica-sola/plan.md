@@ -9,6 +9,12 @@ Lo arma la misma sesión que planeó «Entrar con Google», con el código de `m
 día. Está escrito para que otra sesión lo construya sin más contexto que esta
 carpeta y lo que aquí se enlaza.
 
+Corregido el 14-dic-2026: el proyecto `coddvisor-talento` ya existe (paso A1 de
+R9, hecho), y ya no hay una dirección provisional de Talento: la web real de
+Talento irá directo a talento.coddvisor.com
+(`../../talento/rondas/r9-entorno-de-prueba/plan.md`, decisión 17). Lo que
+aquí se construye no cambia; cambia una espera (A1 está hecho).
+
 ## Lo que hay que saber antes de empezar
 
 **Qué es qué.**
@@ -20,7 +26,7 @@ carpeta y lo que aquí se enlaza.
 | La página de espera | `/pronto/`. La raíz lleva ahí, y `/api` responde 410 (`arquitectura/propuestas/retirar-la-entrada-vieja.md`) |
 | `aplicaciones/web` | La web nueva. La crea «Entrar con Google» en su solicitud 2 |
 | `aplicaciones/servidor` | El servidor nuevo, en Hono. Ya corre en el motor de Supabase para Talento (`src/edge/`), con la puerta que solo deja pasar lo que reenvía el Worker (`src/puerta.ts`) |
-| La base real | El proyecto `coddvisor-talento`, en São Paulo. Todavía no existe. La prepara la ronda R9 (`arquitectura/talento/rondas/r9-entorno-de-prueba/`), con el entorno de GitHub `talento` |
+| La base real | El proyecto `coddvisor-talento`, en São Paulo, en la organización gratuita «CODDVISOR Talento». Existe desde el 14-dic-2026 (A1 de R9, hecho), todavía sin migrar. La prepara la ronda R9 (`arquitectura/talento/rondas/r9-entorno-de-prueba/`), con el entorno de GitHub `talento` |
 
 **Qué espera a qué.**
 
@@ -28,7 +34,7 @@ carpeta y lo que aquí se enlaza.
 - T4 a T9, el servidor, piden la solicitud 1 de «Entrar con Google» en `main`.
 - T10 a T12, la web en los flujos, piden además su solicitud 2 entera.
 - Encender (T14 y T15) espera además a la ronda R10 (solicitudes 1, 2, 3, 4 y 6), a
-  los pasos A1 y A2 de R9, a sus tareas T33 a T35 y T41, a la dirección
+  el paso A2 de R9 (A1 está hecho desde el 14-dic-2026), a sus tareas T33 a T35 y T41, a la dirección
   app.coddvisor.com en el acceso de Google y a la revisión legal del aviso.
 - R9 T36 a T38 tocan los mismos archivos del Worker. Quien llegue segundo trae
   `main` antes de empezar.

@@ -11,6 +11,12 @@ Las tareas pendientes cambiaron el 10-dic-2026: no hay entorno de prueba
 aparte, y Talento se monta en su propia base, con una apertura cerrada
 (decisiones 14 y 15 del plan). Las hechas no cambian.
 
+Cambiaron otra vez el 14-dic-2026 (decisión 17 del plan): la web real se
+publica directo en talento.coddvisor.com, sin dirección provisional, y la
+maqueta sale de esa dirección en el mismo cambio. Cambian T36 a T38, T42 y
+T47. T48 es nueva y la comprobación pasa de T48 a T49. Ninguna tarea hecha
+cambia.
+
 ## Solicitud 1: el servidor en el motor
 
 - [x] T1 La prueba que falla: el servidor empaquetado en la imagen del motor
@@ -77,18 +83,18 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
 - [x] T17 El guion `programar-trabajos.ts`: las extensiones, Vault, las horas
   de `trabajosDeEmpleo().cada`, el despertar y la limpieza. Necesita: T16.
   Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T16 pasa. (hecha por FE, 2026-12-14)
-- [ ] T18 La migración `-- contraer:` que quita el esquema `trabajos`; pg-boss
+- [x] T18 La migración `-- contraer:` que quita el esquema `trabajos`; pg-boss
   sale del catálogo y del servidor; se borran `arranque-trabajos.ts` y
   `trabajos-sql.test.ts`, a la vista. Necesita: T14. Cumple: RNF-PRO-05.
   Hecho cuando: `sin-pg-boss.test.ts` pasa y `pnpm verificar` pasa sin
-  pg-boss.
-- [ ] T19 La lista de esquemas de proveedor pasa a `pgmq`, con su prueba al
+  pg-boss. (hecha por FE, 2026-12-15)
+- [x] T19 La lista de esquemas de proveedor pasa a `pgmq`, con su prueba al
   día. Necesita: T18. Cumple: RNF-PRO-05. Hecho cuando: el verificador pasa
-  con pgmq.
-- [ ] T20 Los documentos: 02, «Esquemas de proveedor», y un párrafo nuevo,
+  con pgmq. (hecha por FE, 2026-12-15)
+- [x] T20 Los documentos: 02, «Esquemas de proveedor», y un párrafo nuevo,
   «Extensiones de la plataforma»; `empleo.md`; la skill `modulo` y el
   subagente `revisor-concurrencia`. Necesita: T19. Cumple: RNF-PRO-05.
-  Hecho cuando: ningún documento dice pg-boss salvo como historia.
+  Hecho cuando: ningún documento dice pg-boss salvo como historia. (hecha por FE, 2026-12-15)
 
 ## Solicitud 3: el padrón de SUNAT
 
@@ -149,15 +155,19 @@ plan.
 - [ ] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
   RNF-PRO-05. Hecho cuando: en una solicitud corre su ensayo en la imagen, y
   en `main` corre en el entorno `talento`.
-- [ ] T36 La prueba que falla del repartidor con la dirección Talento.
-  Cumple: RNF-SEG-01, RNF-PRI-04. Hecho cuando: `repartidor/pruebas/talento.test.ts`
-  falla y las pruebas de hoy pasan.
-- [ ] T37 El repartidor con la dirección Talento y el panel opcional.
-  Necesita: T36. Cumple: RNF-SEG-01, RNF-PRI-04. Hecho cuando: T36 pasa,
-  igual que todas las del repartidor, sin tocarlas.
-- [ ] T38 El despliegue del Worker aparte de Talento, en la dirección
-  provisional. Necesita: T37. Cumple: RNF-SEG-01. Hecho cuando: sus pruebas arman la configuración
-  de ese Worker sin tocar la de app.coddvisor.com.
+- [ ] T36 La prueba que falla del repartidor con la dirección Talento, que es
+  la del entorno y hoy es talento.coddvisor.com. Cumple: RNF-SEG-01,
+  RNF-PRI-04. Hecho cuando: `repartidor/pruebas/talento.test.ts` falla, las
+  pruebas de hoy pasan y ninguna prueba da por hecha una dirección provisional.
+- [ ] T37 El repartidor con la dirección Talento, que toma del entorno, y el
+  panel opcional. Necesita: T36. Cumple: RNF-SEG-01, RNF-PRI-04. Hecho cuando:
+  T36 pasa, igual que todas las del repartidor, sin tocarlas.
+- [ ] T38 El despliegue del Worker de Talento, llamado `coddvisor-talento`
+  como el de la maqueta, con el dominio talento.coddvisor.com y sin dirección
+  provisional. Necesita: T37. Cumple: RNF-SEG-01. Hecho cuando: sus pruebas
+  arman la configuración de ese Worker, con `noindex` hasta abrir, sin tocar la
+  de app.coddvisor.com. Antes de empezar, la fundadora confirma el mismo Worker
+  (decisión 17).
 - [ ] T39 La prueba que falla de preparar la base de Talento. Cumple:
   RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla.
 - [ ] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
@@ -167,15 +177,26 @@ plan.
   llave del portero, con las ceremonias del sistema adaptadas. Necesita:
   T40. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando: su prueba pasa en la
   imagen y ninguna clave sale en el registro.
-- [ ] T42 El flujo `desplegar-talento-real.yml`, con `region.test.ts`.
-  Necesita: T3, T15, T38. Cumple: RNF-PRI-04, RNF-SEG-01. Hecho cuando: se
-  niega fuera de sa-east-1, y al terminar comprueba la salud por el Worker y
-  el 403 al llamar la función directo.
+- [ ] T42 El flujo `desplegar-talento-real.yml`, con `region.test.ts`, que
+  publica la web real en el Worker `coddvisor-talento` y corre solo a mano
+  hasta la comprobación (T49). Necesita: T3, T15, T38. Cumple: RNF-PRI-04,
+  RNF-SEG-01. Hecho cuando: se niega fuera de sa-east-1, y al terminar
+  comprueba la salud por el Worker, el 403 al llamar la función directo, y que
+  talento.coddvisor.com responde la web real con `noindex` y no la maqueta.
+  Antes de escribirlo, confirma [proveedor] que Cloudflare reemplaza el Worker
+  con el dominio ya conectado, sin quitarlo; si no, se detiene y vuelve a la
+  fundadora (decisión 17). Antes de empezar, la fundadora confirma `noindex` y
+  la primera publicación a mano (decisión 17).
+  Esa publicación (A10) exige además T35 y T43: la comprobación de arriba es un
+  paso del flujo que corre en A10, no condición para cerrar T42.
 - [ ] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
   y el guion de T17. Necesita: T17, T41. Cumple: RNF-PRO-05. Hecho cuando:
   en modo ensayo corre en verde contra la imagen.
 - [ ] T44 La copia de cada noche de la base de Talento, sin los datos del
-  padrón ni de su carga, con su ensayo en las solicitudes. Necesita: T35.
+  padrón ni de su carga, con su ensayo en las solicitudes. Con la organización
+  Pro (decisión 16, 15-dic-2026) ya hay copia diaria de Supabase por 7 días:
+  se propone que T44 se quede por el Art. 51 (comprobar que se puede
+  recuperar) y la fundadora decide si se achica. Necesita: T35.
   Cumple: RNF-PRI-04. Hecho cuando: el ensayo copia, restaura, cifra y abre,
   y la base restaurada no responde en la consulta.
 - [ ] T45 El asistente de IA solo lee: la prueba que falla, y después
@@ -187,19 +208,36 @@ plan.
   RNF-SEG-01. Hecho cuando: en modo ensayo corre en verde contra la imagen,
   y al terminar la imagen no tiene ninguna fila nueva.
 - [ ] T47 Los documentos: «La base» del ensayo de salida trae los pasos de
-  verdad; la guía del administrador
-  (`aplicaciones/servidor/supabase/LEEME.md`), con las llaves limitadas al
-  proyecto de Talento; y, en `empleo.md`, que el servidor corre en Supabase (el 403 ya va
-  en T5). Necesita: T46. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando:
-  `pnpm verificar` pasa.
+  verdad, con talento.coddvisor.com y sin dirección provisional; la guía del
+  administrador (`aplicaciones/servidor/supabase/LEEME.md`), con las llaves
+  limitadas al proyecto de Talento y los pasos A9 y A10; y, en `empleo.md`, que
+  el servidor corre en Supabase (el 403 ya va en T5). Necesita: T46. Cumple:
+  RNF-PRO-05, RNF-SEG-05. Hecho cuando: `pnpm verificar` pasa.
+- [ ] T48 La maqueta sale de talento.coddvisor.com, a la vista, en esta misma
+  solicitud. Primero, la prueba que falla: `sistema/herramientas/desplegar/pruebas/talento.test.mjs`
+  se reescribe para vigilar el flujo real y conserva cada garantía de hoy
+  (solo main, entorno protegido, vigencia antes de publicar, un solo paso con
+  el token, acciones fijadas por huella, una publicación a la vez), y suma que
+  ningún flujo ni configuración publica `prototipos/talento`. Después se borran
+  `.github/workflows/desplegar-talento.yml` y `prototipos/talento/wrangler.jsonc`,
+  y se ponen al día `prototipos/talento/LEEME.md` («Publicarlo»: la maqueta ya
+  no se publica y queda como diseño de referencia), `arquitectura/talento/CLAUDE.md`
+  (su tabla de dónde vive la publicación) y la descripción de
+  `aplicaciones/talento/package.json`. Necesita: T42. Cumple: RNF-SEG-01.
+  Hecho cuando: la prueba reescrita pasa, ningún archivo de código, de
+  flujos ni de pruebas nombra `desplegar-talento.yml`, y `pnpm verificar`
+  pasa. Los planes de otras rondas que lo nombran (R8, R12 y R13) no se tocan
+  aquí: cada uno se pone al día en su propio cambio de plan.
 
 ## Solicitud 5: la comprobación
 
-- [ ] T48 Comprobarlo todo en la base de Talento, antes de invitar a nadie
+- [ ] T49 Comprobarlo todo en la base de Talento, antes de invitar a nadie
   (`/validar`). Necesita: T26, T31, T42,
-  T43, T44, T45, T46. Cumple: RF-TAL-04, RF-TAL-20, RNF-SEG-01, RNF-SEG-05,
+  T43, T44, T45, T46, T48. Cumple: RF-TAL-04, RF-TAL-20, RNF-SEG-01, RNF-SEG-05,
   RNF-PRO-05, RNF-PRI-04. Hecho cuando: «Cómo se comprobó» trae la prueba de
-  cada punto: un negocio del equipo con RUC activo y habido publica, y un
+  cada punto: talento.coddvisor.com responde con la web real (no con la
+  maqueta) y con `noindex`, tras la primera publicación a mano (A10); un
+  negocio del equipo con RUC activo y habido publica, y un
   RUC de baja sale «no publica» en la consulta; dos noches del registro del
   reloj y una corrida repetida que anota una vez; una copia restaurada; una
   persona del equipo que, sin ayuda, entra con Google, postula y después

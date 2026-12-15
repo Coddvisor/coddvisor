@@ -168,9 +168,13 @@ La fundadora decidió cuatro cosas:
   lectura anotada. No ven postulaciones, salvo las de un aviso reportado
   (RF-TAL-06).
 
-**Construir no es abrir.** talento.coddvisor.com sigue mostrando el prototipo,
-y `desplegar-talento.yml` publica solo el prototipo, hasta que se cumpla toda
-esta lista. Cumplir la prueba de la ola 5 no la reemplaza.
+**Construir no es abrir.** Hasta que se cumpla toda esta lista, nadie fuera de
+la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
+no la reemplaza. (Cambio del 14-dic-2026: antes decía que talento.coddvisor.com
+seguía mostrando el prototipo y que `desplegar-talento.yml` publicaba solo el
+prototipo. Desde la primera publicación real de R9 (A10), la dirección mostrará la web
+real, con la entrada cerrada y sin buscadores si la fundadora lo confirma, y la maqueta ya no se publica;
+ver «Lo que se decidió el 14 de diciembre de 2026».)
 
 ### La lista para abrir
 
@@ -249,9 +253,9 @@ Lo técnico:
   comprimir de EX-20. Hoy pesa unos 840 KiB, y casi 330 son de Zod, que la
   web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
   abajo, en R12).
-- Quitar la lista de invitados de la apertura cerrada y llevar
-  talento.coddvisor.com al producto: hoy `desplegar-talento.yml` publica el
-  prototipo (R9, decidido el 10-dic-2026, abajo).
+- Quitar la lista de invitados de la apertura cerrada (R9, decidido el
+  10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
+  (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
@@ -719,7 +723,8 @@ construye: `../rondas/r9-entorno-de-prueba/especificacion.md`):
    administrador. El ensayo de salida es el primer uso real. Abrir al público
    es quitar la lista de invitados y llevar talento.coddvisor.com al
    producto, sin pasar nada de una base a otra. Reemplaza el punto 3 del
-   8-dic-2026.
+   8-dic-2026. (Cambio del 14-dic-2026: no hay dirección provisional; la web
+   real va directo a talento.coddvisor.com y abrir es solo quitar la lista.)
    - Se descartó el entorno de prueba gratis del 8-dic-2026: un segundo
      entorno con sus llaves, su marca y sus datos inventados, que había que
      montar y cuidar. También probar con datos inventados en la base de
@@ -894,6 +899,106 @@ Queda abierto, para la fundadora:
   persona deja de ver la dirección y no puede aceptarla, pero la entrevista
   sigue propuesta hasta que el negocio la cambie.
 - Cómo pide un negocio que se revise un local que no salió en su primer aviso.
+
+## Lo que se decidió el 14 de diciembre de 2026: la web real directo en talento.coddvisor.com (R9)
+
+La fundadora decidió cuatro cosas en otra sesión del 14-dic-2026, y el punto 3
+queda por confirmar por la fundadora en esta. La ronda que las construye:
+`../rondas/r9-entorno-de-prueba/especificacion.md`, «Aclaraciones», y su plan,
+decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otros dos pendientes (`noindex` y el mismo Worker) y se una la solicitud que las trae.
+
+1. **La web real se publica directo en talento.coddvisor.com.** La web real
+   (`aplicaciones/talento` con su servidor) va ahí desde el principio, sin una
+   dirección provisional. El paso A3 de R9 (la dirección provisional en
+   Cloudflare) deja de hacer falta, y el cliente de Google (A4) se arma con
+   talento.coddvisor.com desde el principio. Cambia el punto 1 de la decisión
+   del 10-dic-2026, que decía «una dirección provisional».
+   - Se descartó la dirección provisional: un subdominio más, un cliente de
+     Google con otro origen y un cambio de dirección al abrir.
+   - Se rompe si la web real, aunque cerrada, no está lista para verse en la
+     dirección definitiva. La salida es promover la versión anterior en el
+     panel de Cloudflare.
+2. **La maqueta sale de esa dirección en el mismo cambio.** La maqueta
+   (`prototipos/talento`, que publicaba `.github/workflows/desplegar-talento.yml`)
+   deja de publicarse en la solicitud que trae la web real, para que la
+   dirección nunca quede vacía. Para comparar el avance, la fundadora usa un
+   artefacto aparte con las pantallas reales junto a la maqueta. La maqueta
+   sigue en el repositorio como diseño de referencia. Cambia la regla
+   «Construir no es abrir» de arriba y la de `07-primer-alcance.md`.
+   - Se descartó dejar la maqueta publicada hasta abrir: dos cosas distintas
+     en una misma dirección.
+   - Se rompe si quien compara necesita ver la maqueta publicada. Entonces
+     se le busca otra dirección, a la vista y por su cuenta.
+3. **Al principio solo entra el equipo, con su cuenta de Google** (propuesta,
+   por confirmar por la fundadora). Por el
+   permiso de alta que ya existe (`control.alta_permitida`, RF-TAL-01), sin
+   abrir el alta a cualquiera: RF-TAL-01 no cambia. Los correos los pone un
+   administrador y no entran al repositorio. Se recomendó esto; la fundadora
+   había respondido «cualquiera, ya que solo seremos nosotros» y, al
+   confirmarlo, que entra el equipo con sus cuentas y que se generen correos
+   de prueba. Se leyó como equipo con sus cuentas, y los correos de prueba
+   quedan en las pruebas, dentro de transacciones que se deshacen (R9,
+   decisión 15): en la base real no se siembran cuentas inventadas.
+   - Se descartó abrir el alta a cualquiera: cambia RF-TAL-01 y pide su propia
+     especificación, y con la web ya en la dirección definitiva entraría gente
+     de fuera del equipo sin lo legal de D1.
+   - Se rompe si el equipo quiere sumar a alguien de fuera: cada cuenta nueva
+     pide una solicitud, por el flujo revisado.
+4. **El proyecto de Supabase ya existe, y el 15-dic-2026 la fundadora decidió
+   pasarlo a la organización Pro «Coddvisor» (unos USD 10 al mes; lo relató
+   otra sesión; la transferencia terminó, confirmada por la fundadora el
+   15-dic-2026; decisión 16 del
+   plan de R9).** Antes de eso esperaba a la primera cuenta de fuera del equipo. Existen la organización
+   «CODDVISOR Talento» (gratuita) y el proyecto `coddvisor-talento` en
+   sa-east-1: el paso A1 está hecho. `../../propuestas/bases-por-producto.md`
+   (unida el 14-dic-2026) recomienda pasarlo a la organización Pro antes de
+   recibir datos de alguien que no es del equipo. Esta decisión no la
+   aprueba: queda como condición antes de invitar a nadie de fuera, que de
+   todos modos espera a lo legal de D1. La fundadora dijo que hoy son datos de
+   prueba y que no importan mucho; el plan sigue tratando la base como real
+   (nada se borra).
+   - Se descartó pasarlo a Pro hoy: suma unos USD 10 al mes sin recibir datos
+     de nadie de fuera.
+   - Se rompe si entra una cuenta de fuera del equipo antes del paso.
+## Lo que se propone el 15 de diciembre de 2026: la app del teléfono, nativa y aparte
+
+Lo propone DR, quien lleva la app, el 15-dic-2026. **Todavía no está
+decidido:** cambia lo que se decidió el 30-nov-2026 (punto 17, «Cómo se
+construye»), y lo decide la fundadora al aprobar la especificación de R16.
+Hasta entonces, rige el punto 17. La primera ronda es
+`rondas/r16-entrar-en-la-app/`; su regla, RF-TAL-28.
+
+1. **Talento tiene su propia app para el teléfono**, nativa, que se baja de la
+   tienda de Android y de la de iPhone. Hace lo mismo que la web, ronda por
+   ronda, salvo vender: los planes y los avisos extra se contratan solo en la
+   web. Es aparte de la app del ERP: dos fichas en las tiendas, como ya
+   decía el punto 17, y la app del ERP no lleva nada de Talento («La app
+   arranca», tarea T29).
+2. **Reemplaza la web envuelta.** El 30-nov se eligió meter las mismas páginas
+   en una app, con Capacitor, en parte porque «la misma forma sirve después
+   para la caja». El 11-dic la app del ERP se decidió nativa, con Expo
+   (`../../consultas/stack.json`), y esa razón cayó. La app de Talento usa los
+   mismos cimientos que la del ERP: el tema, los componentes, las pruebas
+   en el teléfono y el formato de cada país.
+3. **Lo que se paga:** cada pantalla de Talento se hace dos veces, en la web y
+   en la app. La web no se va: Google para empleos lee páginas, y quien recibe
+   un aviso por WhatsApp lo ve sin instalar nada.
+4. **Lo que no cambia del punto 17:** ver un aviso y postular nunca exigen
+   instalar, ni entrar antes de ver el sueldo; la app no vende nada; en el iPhone se ofrece «Iniciar
+   sesión con Apple», también en la web; las cuentas de las tiendas son de la
+   empresa inscrita, y la app llega a las tiendas después de la web.
+5. **Sigue abierto el punto 18:** una persona, una sola cuenta, aunque entre
+   con Google y con Apple. Entrar con Apple va en una ronda propia, después de
+   decidirlo y antes de llevar la app a la tienda de iPhone. Android puede ir
+   antes.
+6. **Una ola propia, la 7, «Talento en el teléfono».** Corre al lado de las
+   demás: la web de Talento cierra la ola 5 sin esperar la app, y la ola 1 del
+   ERP no la espera (`../../bases/07-primer-alcance.md`).
+7. **Primero, los cimientos compartidos.** Se terminan «La app arranca» y «Tema
+   y componentes de la app», y la app de Talento va encima: nada se hace dos
+   veces, y la app del ERP los hereda.
+8. **El nombre:** «Coddvisor Talento» en las tiendas y «Talento» bajo el ícono,
+   donde caben unas 12 letras.
 
 ## Lo que encontró la investigación
 
@@ -2352,6 +2457,11 @@ En este orden. Lo que puede cambiar la estructura va primero.
       páginas, y quien recibe un aviso compartido por WhatsApp tiene que
       poder verlo sin instalar nada. La aplicación y las páginas usan el
       mismo servicio y la misma base.
+    - **Cómo se construye: propuesto cambiar el 15-dic-2026** por una app
+      nativa y aparte, no la web envuelta («Lo que se propone el 15 de
+      diciembre de 2026: la app del teléfono, nativa y aparte»). Si la
+      fundadora lo aprueba, el párrafo que sigue queda solo como constancia;
+      lo demás de este punto sigue vigente.
     - **Cómo se construye**, decidido el 30-nov-2026 después de investigarlo
       a fondo: **las mismas páginas web, envueltas en una aplicación de
       Android y otra de iPhone** (con Capacitor, una herramienta que pone
@@ -2395,7 +2505,8 @@ En este orden. Lo que puede cambiar la estructura va primero.
       días hábiles y Google, hasta 30 días). Una cuenta personal pondría el
       nombre, y en Google la dirección, de una persona como vendedora. Son
       dos fichas, una de Talento y otra de la caja, hechas con la misma
-      envoltura: si Apple rechaza una, la otra sigue. Como las cuentas
+      envoltura (propuesto el 15-dic-2026: dos apps nativas con los mismos
+      cimientos): si Apple rechaza una, la otra sigue. Como las cuentas
       llegan de 2 a 6 semanas después de inscribir la empresa, Talento abre
       primero en la web, y las aplicaciones llegan cuando estén aprobadas.
     - **Lo que muestra una notificación con el celular bloqueado** no junta

@@ -181,4 +181,29 @@ describe("FR-01: ni la app ni el formateador importan un país", () => {
       "nadie-importa-pruebas: aplicaciones/movil/app/inicio.tsx → aplicaciones/movil/pruebas/apoyo.ts",
     ]);
   }, 60_000);
+
+  it("FR-01: ni la app ni otro paquete importan la entrada de pruebas de textos, con Chile", () => {
+    const entrada = { "paquetes/textos/pruebas.ts": 'export const CL = "Chile";\n' };
+    const desdeLaApp = enUnaCopia({
+      ...entrada,
+      "aplicaciones/movil/src/inicio.ts":
+        'import { CL } from "../../../paquetes/textos/pruebas.ts";\nexport const x = CL;\n',
+    });
+    assert.deepStrictEqual(desdeLaApp.violaciones, [
+      "nadie-importa-la-entrada-de-pruebas-de-textos: aplicaciones/movil/src/inicio.ts → paquetes/textos/pruebas.ts",
+    ]);
+    const desdeUnPaquete = enUnaCopia({
+      ...entrada,
+      "paquetes/otro/uso.ts": 'import { CL } from "../textos/pruebas.ts";\nexport const x = CL;\n',
+    });
+    assert.deepStrictEqual(desdeUnPaquete.violaciones, [
+      "nadie-importa-la-entrada-de-pruebas-de-textos: paquetes/otro/uso.ts → paquetes/textos/pruebas.ts",
+    ]);
+    const desdeUnaPrueba = enUnaCopia({
+      ...entrada,
+      "paquetes/otro/pruebas/uso.test.ts":
+        'import { CL } from "../../textos/pruebas.ts";\nexport const x = CL;\n',
+    });
+    assert.deepStrictEqual(desdeUnaPrueba.violaciones, []);
+  }, 90_000);
 });

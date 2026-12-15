@@ -12,7 +12,7 @@
 // equipo (con /__prueba/equipo) y la postulación, por las rutas del servidor.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
-import { fechaCompleta, texto } from "@coddvisor/textos";
+import { fechaCompleta, formatoDe, texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -221,7 +221,7 @@ function enDias(dias: number): string {
 
 /** Un día AAAA-MM-DD como lo escribe la pantalla (EX-19): el mediodía en UTC cae ese mismo día. */
 function escrito(dia: string): string {
-  return fechaCompleta(`${dia}T12:00:00Z`, "UTC");
+  return fechaCompleta(`${dia}T12:00:00Z`, "UTC", formatoDe("PE"));
 }
 
 test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y ve la dirección, el negocio ve su celular y conversan", async ({
