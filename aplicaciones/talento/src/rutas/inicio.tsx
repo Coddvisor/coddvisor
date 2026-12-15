@@ -37,6 +37,7 @@ function Inicio() {
 export const inicio = createRoute({
   getParentRoute: () => raiz,
   path: "/",
+  staticData: { lado: "persona", pestana: "avisos", ancho: "columna" },
   loader: async () => {
     // Si la lista no llega, el inicio igual se ve: entrar no depende de ella.
     const [cuenta, trabajos, cat] = await Promise.all([

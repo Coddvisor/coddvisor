@@ -585,6 +585,7 @@ function Editor({
 export const nuevoAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/nuevo",
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
   loader: () => cargar(null),
   component: function NuevoAviso() {
     return <Editor {...nuevoAviso.useLoaderData()} />;
@@ -594,6 +595,7 @@ export const nuevoAviso = createRoute({
 export const editarAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id",
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
   // Recién guardado desde «Publicar un aviso»: la página lo dice al abrir.
   validateSearch: (s: Record<string, unknown>): { guardado?: true } =>
     s.guardado === true ? { guardado: true } : {},

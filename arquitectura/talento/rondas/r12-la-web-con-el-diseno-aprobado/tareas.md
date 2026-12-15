@@ -150,10 +150,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   iniciales, y la barra de abajo en el celular, con la cuenta como última
   pestaña. Necesita: T23, T24, T27. Cumple: EX-10, EX-18, EX-26. Hecho
   cuando: su historia muestra los tres lados en claro y en oscuro. (hecha por FE, 2026-12-14)
-- [ ] T29 `aplicaciones/talento/src/menu.ts` y el `staticData` de cada ruta:
+- [x] T29 `aplicaciones/talento/src/menu.ts` y el `staticData` de cada ruta:
   su lado, su pestaña y su ancho. Una prueba recorre todas las rutas y frena
   la que no los declara. Necesita: T28. Cumple: EX-26. Hecho cuando: los
-  casos de T22 de una sola pestaña pasan sin la marca.
+  casos de T22 de una sola pestaña pasan sin la marca. (hecha por FE, 2026-12-14)
 - [ ] T30 La cuenta con los dos lados ve el menú del lado donde está, y el
   menú de la cuenta lleva al otro con «Ir a mi negocio» o «Buscar trabajo».
   Si `/api/cuenta` no responde, se ve el menú de la visita. Necesita: T29.

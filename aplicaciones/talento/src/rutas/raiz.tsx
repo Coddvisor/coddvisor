@@ -2,19 +2,96 @@
 // de servicio privado y el libro de reclamaciones (RF-TAL-19). Aquí también
 // se cuenta cada página que se abre (RF-TAL-24, contador.ts).
 //
-// Mientras llegan las pantallas de la maqueta (R12), cada página va en la
-// columna de hoy: el Marco ya no pone el ancho, lo pone la página.
+// El menú sale de la ruta activa (EX-26): cada ruta dice su lado, su pestaña y
+// su ancho en su `staticData` (menu.ts), y de quién mira (la cuenta y, con un
+// negocio, lo que su papel le deja). La raíz lee la cuenta una vez y otra vez
+// cada vez que una página invalida lo leído: al abrir un negocio, aceptar una
+// invitación o salir. Si la cuenta no responde, se ve el menú de la visita.
+import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
-import { IconoLibro, Marco, Pagina } from "@coddvisor/ui-web";
-import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import {
+  IconoBuscar,
+  IconoEntrar,
+  IconoEnviar,
+  IconoLibro,
+  IconoMaletin,
+  IconoMas,
+  IconoSalir,
+  IconoUsuario,
+  IconoUsuarios,
+  Marco,
+  Pagina,
+} from "@coddvisor/ui-web";
+import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
+import { type ReactNode, useEffect } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
+import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
+import {
+  type ClaveDePestana,
+  type DatosDeLaRuta,
+  menuDeLaRuta,
+  type Quien,
+  VISITA,
+} from "../menu.ts";
+import { puede, veSuEquipo } from "../negocio.ts";
+
+const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
+  avisos: <IconoBuscar />,
+  mis_postulaciones: <IconoEnviar />,
+  mis_avisos: <IconoMaletin />,
+  su_equipo: <IconoUsuarios />,
+  revision: <IconoMaletin />,
+};
+
+/** Lo que el Marco necesita saber de quien mira. */
+export interface DelMarco {
+  /** El nombre de quien entró, o null si no entró. */
+  readonly nombre: string | null;
+  readonly quien: Quien;
+}
+
+const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA };
+
+/**
+ * Quién mira. Nunca falla: si la cuenta no responde, es la visita, y el menú es el de la visita. Con un
+ * negocio, también lee lo que su papel le deja; si eso no responde, el menú queda sin Su equipo ni «Publicar».
+ */
+async function leerQuienMira(): Promise<DelMarco> {
+  const c = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+  if (!c.ok) return SIN_CUENTA;
+  const tieneNegocio = c.datos.negocioActivo !== null;
+  const permisos = tieneNegocio
+    ? await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true })
+    : null;
+  return {
+    nombre: c.datos.nombre,
+    quien: {
+      entro: true,
+      tieneNegocio,
+      veSuEquipo: permisos?.ok ? veSuEquipo(permisos.datos) : false,
+      publica: permisos?.ok ? puede(permisos.datos, "talento.publicar_avisos") : false,
+    },
+  };
+}
+
+const SIN_DATOS: DatosDeLaRuta = { lado: "ninguno", pestana: null, ancho: "columna" };
 
 function Disposicion() {
   const router = useRouter();
+  const { nombre, quien } = raiz.useLoaderData();
+  const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
   useEffect(() => seguirLasVisitas(router), [router]);
+
+  const menu = menuDeLaRuta(datos, quien);
+  const alNavegar = (href: string) => void router.navigate({ to: href });
+  // Salir cierra la sesión y vuelve al inicio con la web nueva: no queda nada de la cuenta en la memoria.
+  const salir = async () => {
+    await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
+    window.location.assign("/");
+  };
+
   return (
     <Marco
       nombre={texto("talento.marco.nombre")}
@@ -31,14 +108,68 @@ function Disposicion() {
           icono: <IconoLibro />,
         },
       ]}
+      nombreDelMenu={texto("talento.menu.nombre")}
+      pestanas={menu.pestanas.map((p) => ({
+        texto: texto(p.texto),
+        href: p.href,
+        icono: ICONOS_DE_PESTANA[p.clave],
+        marcada: p.marcada,
+      }))}
+      accion={
+        menu.accion
+          ? {
+              texto: texto(menu.accion.texto),
+              href: menu.accion.href,
+              icono: menu.accion.href === "/entrar" ? <IconoEntrar /> : <IconoMas />,
+            }
+          : undefined
+      }
+      cuenta={
+        nombre === null
+          ? undefined
+          : {
+              nombre,
+              etiqueta: texto("talento.menu.su_cuenta"),
+              pestana: texto("talento.menu.cuenta"),
+              icono: <IconoUsuario />,
+              grupos: [
+                [
+                  {
+                    texto: texto("talento.menu.mi_perfil"),
+                    href: "/perfil",
+                    icono: <IconoUsuario />,
+                  },
+                  {
+                    texto: texto("talento.menu.mi_cuenta"),
+                    href: "/cuenta",
+                    icono: <IconoUsuario />,
+                  },
+                ],
+                [
+                  {
+                    texto: texto("talento.menu.salir"),
+                    alElegir: () => void salir(),
+                    icono: <IconoSalir />,
+                  },
+                ],
+              ],
+            }
+      }
+      alNavegar={alNavegar}
     >
-      <Pagina ancho="columna">
+      <Pagina ancho={datos.ancho}>
         <Outlet />
       </Pagina>
     </Marco>
   );
 }
 
-// La carga, el error y lo que no existe van en el enrutador (main.tsx), no
+// La carga, el error y lo que no existe van en el enrutador (enrutador.ts), no
 // aquí: el de la raíz reemplazaría al Marco y la página quedaría sin él.
-export const raiz = createRootRoute({ component: Disposicion });
+export const raiz = createRootRoute({
+  // Se lee una vez; una página que cambia la cuenta invalida (router.invalidate).
+  loader: leerQuienMira,
+  staleTime: Number.POSITIVE_INFINITY,
+  staticData: SIN_DATOS,
+  component: Disposicion,
+});

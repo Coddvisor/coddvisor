@@ -11,8 +11,9 @@
 // El lado se reconoce por las páginas a las que lleva su menú, no por sus textos: los nombres de las
 // pestañas llegan con el menú de cada ruta (T29).
 //
-// Nacen como falla esperada (`test.fail`, T22): el marco de hoy no tiene menú. T29 les quita la marca a
-// las de una sola pestaña, y T30 a la de la cuenta con los dos lados.
+// Nacieron como falla esperada (`test.fail`, T22): el marco de hoy no tenía menú. T29 les quitó la marca a
+// las de una sola pestaña, y T30 se la quita a la de la cuenta con los dos lados. Las pestañas son los
+// enlaces del menú y el botón de la cuenta del celular; lo que abre el menú de la cuenta se mira aparte.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
@@ -58,9 +59,15 @@ async function elMenu(page: Page, donde: string): Promise<Locator> {
   return menus.first();
 }
 
-/** A qué páginas lleva el menú. */
+/**
+ * Las pestañas del menú: sus enlaces, y el botón de la cuenta que hay en el celular. Lo que abre el menú de
+ * la cuenta no es una pestaña: se mira aparte.
+ */
+const pestanas = (menu: Locator) => menu.locator(":scope > a, :scope > div > button");
+
+/** A qué páginas lleva el menú, por sus pestañas. */
 const destinos = (menu: Locator) =>
-  menu.locator("a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+  menu.locator(":scope > a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
 
 /** Revisa el menú de una página, a los dos anchos. */
 async function revisarElMenu(page: Page, caso: Caso, quien: string) {
@@ -84,7 +91,7 @@ async function revisarElMenu(page: Page, caso: Caso, quien: string) {
     } else if (ancho.width < 980) {
       // En el celular siempre hay una marcada: si la página no tiene la suya, la última (EX-26).
       await expect(marcadas, `${donde}: una sola pestaña marcada`).toHaveCount(1);
-      const ultima = menu.locator("a, button").last();
+      const ultima = pestanas(menu).last();
       await expect(ultima, `${donde}: la última`).toHaveAttribute("aria-current", "page");
     } else {
       await expect(marcadas, `${donde}: sin fila, ninguna marcada`).toHaveCount(0);
@@ -131,108 +138,97 @@ async function segundoPaso(page: Page, prefijo: "/api/cuenta" | "/api/equipo") {
   expect(paso.estado).toBe(204);
 }
 
-test.fail(
-  "EX-26: la visita ve el menú de la visita, con una sola pestaña marcada",
-  async ({ page }) => {
-    await revisarElMenu(page, { ruta: "/", lado: "visita", marcada: "/" }, "la visita");
-    await revisarElMenu(page, { ruta: "/entrar", lado: "visita", marcada: "ninguna" }, "la visita");
-  },
-);
+test("EX-26: la visita ve el menú de la visita, con una sola pestaña marcada", async ({ page }) => {
+  await revisarElMenu(page, { ruta: "/", lado: "visita", marcada: "/" }, "la visita");
+  await revisarElMenu(page, { ruta: "/entrar", lado: "visita", marcada: "ninguna" }, "la visita");
+});
 
-test.fail(
-  "EX-26: quien busca trabajo ve su menú, con una sola pestaña marcada",
-  async ({ page }) => {
-    await entrarComo(page, perfilDe(PERSONAS.personaMarco));
-    const quien = "quien busca trabajo";
-    await revisarElMenu(page, { ruta: "/", lado: "persona", marcada: "/" }, quien);
-    await revisarElMenu(
-      page,
-      { ruta: "/mis-postulaciones", lado: "persona", marcada: "/mis-postulaciones" },
-      quien,
+test("EX-26: quien busca trabajo ve su menú, con una sola pestaña marcada", async ({ page }) => {
+  await entrarComo(page, perfilDe(PERSONAS.personaMarco));
+  const quien = "quien busca trabajo";
+  await revisarElMenu(page, { ruta: "/", lado: "persona", marcada: "/" }, quien);
+  await revisarElMenu(
+    page,
+    { ruta: "/mis-postulaciones", lado: "persona", marcada: "/mis-postulaciones" },
+    quien,
+  );
+  // Mi perfil y Mi cuenta no tienen fila: en el celular se marca la cuenta, la última (EX-26).
+  await revisarElMenu(page, { ruta: "/perfil", lado: "persona", marcada: "ninguna" }, quien);
+  await revisarElMenu(page, { ruta: "/cuenta", lado: "persona", marcada: "ninguna" }, quien);
+});
+
+test("EX-26, EX-10: la dueña ve el menú del negocio, y «Publicar» es secundario", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await abrirSuNegocio(page, perfilDe(PERSONAS.duenaMarco), "Bodega del Marco S.A.C.");
+  const quien = "la dueña";
+  await revisarElMenu(page, { ruta: "/avisos", lado: "negocio", marcada: "/avisos" }, quien);
+  await revisarElMenu(
+    page,
+    { ruta: "/negocio/equipo", lado: "negocio", marcada: "/negocio/equipo" },
+    quien,
+  );
+  // Publicar es parte de sus avisos: se marca Mis avisos.
+  await revisarElMenu(page, { ruta: "/avisos/nuevo", lado: "negocio", marcada: "/avisos" }, quien);
+  // Mi cuenta no es de ningún lado: muestra el de quien busca trabajo.
+  await revisarElMenu(page, { ruta: "/cuenta", lado: "persona", marcada: "ninguna" }, quien);
+
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/avisos");
+    const publicar = page.getByRole("banner").locator('a[href="/avisos/nuevo"]');
+    await expect(publicar, `«Publicar» a ${ancho.width}`).toBeVisible();
+    await expect(publicar, `«Publicar» a ${ancho.width}`).not.toHaveClass(/\bbg-primary\b/);
+    await expect(publicar, `«Publicar» a ${ancho.width}`).toHaveClass(/\bbg-secondary\b/);
+    await revisarReglasVisuales(page, `Mis avisos con «Publicar», a ${ancho.width}`);
+  }
+});
+
+test("EX-26: la encargada de un local ve el menú del negocio sin su equipo", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180_000);
+  // La dueña invita a la encargada de su local, con el segundo paso dado.
+  const duena = perfilDe(PERSONAS.duenaQueInvita);
+  await abrirSuNegocio(page, duena, "Pollería del Marco S.A.C.");
+  await alServidor("/__prueba/plan", { correo: duena.email, plan: "varias_sedes" });
+  await segundoPaso(page, "/api/cuenta");
+  const negocio = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
+  const encargada = perfilDe(PERSONAS.encargadaMarco);
+  const invitacion = await api<{ enlace: string }>(page, "/api/negocio/invitaciones", "POST", {
+    opId: crypto.randomUUID(),
+    correo: encargada.email,
+    rol: "encargado",
+    localId: negocio.datos.locales[0]?.id ?? null,
+  });
+  expect(invitacion.estado, JSON.stringify(invitacion.datos)).toBe(201);
+
+  const suya = await otraPagina(browser);
+  await entrarComo(suya, encargada);
+  const aceptada = await api(suya, "/api/invitaciones/aceptar", "POST", {
+    codigo: invitacion.datos.enlace.split("#")[1],
+  });
+  expect(aceptada.estado, JSON.stringify(aceptada.datos)).toBe(200);
+
+  await revisarElMenu(
+    suya,
+    { ruta: "/avisos", lado: "negocio", marcada: "/avisos" },
+    "la encargada",
+  );
+  for (const ancho of ANCHOS) {
+    await suya.setViewportSize(ancho);
+    await suya.goto("/avisos");
+    const lleva = await destinos(await elMenu(suya, `la encargada, a ${ancho.width}`));
+    expect(lleva, `la encargada no ve Su equipo, a ${ancho.width}`).not.toContain(
+      "/negocio/equipo",
     );
-    // Mi perfil y Mi cuenta no tienen fila: en el celular se marca la cuenta, la última (EX-26).
-    await revisarElMenu(page, { ruta: "/perfil", lado: "persona", marcada: "ninguna" }, quien);
-    await revisarElMenu(page, { ruta: "/cuenta", lado: "persona", marcada: "ninguna" }, quien);
-  },
-);
+  }
+  await suya.context().close();
+});
 
-test.fail(
-  "EX-26, EX-10: la dueña ve el menú del negocio, y «Publicar» es secundario",
-  async ({ page }) => {
-    test.setTimeout(120_000);
-    await abrirSuNegocio(page, perfilDe(PERSONAS.duenaMarco), "Bodega del Marco S.A.C.");
-    const quien = "la dueña";
-    await revisarElMenu(page, { ruta: "/avisos", lado: "negocio", marcada: "/avisos" }, quien);
-    await revisarElMenu(
-      page,
-      { ruta: "/negocio/equipo", lado: "negocio", marcada: "/negocio/equipo" },
-      quien,
-    );
-    // Publicar es parte de sus avisos: se marca Mis avisos.
-    await revisarElMenu(
-      page,
-      { ruta: "/avisos/nuevo", lado: "negocio", marcada: "/avisos" },
-      quien,
-    );
-    // Mi cuenta no es de ningún lado: muestra el de quien busca trabajo.
-    await revisarElMenu(page, { ruta: "/cuenta", lado: "persona", marcada: "ninguna" }, quien);
-
-    for (const ancho of ANCHOS) {
-      await page.setViewportSize(ancho);
-      await page.goto("/avisos");
-      const publicar = page.getByRole("banner").locator('a[href="/avisos/nuevo"]');
-      await expect(publicar, `«Publicar» a ${ancho.width}`).toBeVisible();
-      await expect(publicar, `«Publicar» a ${ancho.width}`).not.toHaveClass(/\bbg-primary\b/);
-      await expect(publicar, `«Publicar» a ${ancho.width}`).toHaveClass(/\bbg-secondary\b/);
-      await revisarReglasVisuales(page, `Mis avisos con «Publicar», a ${ancho.width}`);
-    }
-  },
-);
-
-test.fail(
-  "EX-26: la encargada de un local ve el menú del negocio sin su equipo",
-  async ({ browser, page }) => {
-    test.setTimeout(180_000);
-    // La dueña invita a la encargada de su local, con el segundo paso dado.
-    const duena = perfilDe(PERSONAS.duenaQueInvita);
-    await abrirSuNegocio(page, duena, "Pollería del Marco S.A.C.");
-    await alServidor("/__prueba/plan", { correo: duena.email, plan: "varias_sedes" });
-    await segundoPaso(page, "/api/cuenta");
-    const negocio = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
-    const encargada = perfilDe(PERSONAS.encargadaMarco);
-    const invitacion = await api<{ enlace: string }>(page, "/api/negocio/invitaciones", "POST", {
-      opId: crypto.randomUUID(),
-      correo: encargada.email,
-      rol: "encargado",
-      localId: negocio.datos.locales[0]?.id ?? null,
-    });
-    expect(invitacion.estado, JSON.stringify(invitacion.datos)).toBe(201);
-
-    const suya = await otraPagina(browser);
-    await entrarComo(suya, encargada);
-    const aceptada = await api(suya, "/api/invitaciones/aceptar", "POST", {
-      codigo: invitacion.datos.enlace.split("#")[1],
-    });
-    expect(aceptada.estado, JSON.stringify(aceptada.datos)).toBe(200);
-
-    await revisarElMenu(
-      suya,
-      { ruta: "/avisos", lado: "negocio", marcada: "/avisos" },
-      "la encargada",
-    );
-    for (const ancho of ANCHOS) {
-      await suya.setViewportSize(ancho);
-      await suya.goto("/avisos");
-      const lleva = await destinos(await elMenu(suya, `la encargada, a ${ancho.width}`));
-      expect(lleva, `la encargada no ve Su equipo, a ${ancho.width}`).not.toContain(
-        "/negocio/equipo",
-      );
-    }
-    await suya.context().close();
-  },
-);
-
-test.fail("EX-26: quien es del equipo de Coddvisor ve el menú del equipo", async ({ page }) => {
+test("EX-26: quien es del equipo de Coddvisor ve el menú del equipo", async ({ page }) => {
   const equipo = perfilDe(PERSONAS.equipoMarco);
   await entrarComo(page, equipo);
   await alServidor("/__prueba/equipo", { correo: equipo.email });
@@ -274,27 +270,24 @@ test.fail(
   },
 );
 
-test.fail(
-  "EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco",
-  async ({ page }) => {
-    await entrarComo(page, perfilDe(PERSONAS.personaTeclado));
-    for (const ancho of ANCHOS) {
-      await page.setViewportSize(ancho);
-      await page.goto("/mis-postulaciones");
-      const boton = botonDeLaCuenta(page);
-      await expect(boton, `el botón de la cuenta, a ${ancho.width}`).toHaveCount(1);
-      await boton.focus();
-      await page.keyboard.press("Enter");
-      await expect(boton).toHaveAttribute("aria-expanded", "true");
-      const lista = page.locator(`#${await boton.getAttribute("aria-controls")}`);
-      await page.keyboard.press("Tab");
-      await expect(lista.locator(":focus"), `el foco entra al menú, a ${ancho.width}`).toHaveCount(
-        1,
-      );
-      await page.keyboard.press("Escape");
-      await expect(boton).toHaveAttribute("aria-expanded", "false");
-      await expect(boton, `Escape devuelve el foco, a ${ancho.width}`).toBeFocused();
-      await expect(lista).toBeHidden();
-    }
-  },
-);
+test("EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.personaTeclado));
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/mis-postulaciones");
+    const boton = botonDeLaCuenta(page);
+    await expect(boton, `el botón de la cuenta, a ${ancho.width}`).toHaveCount(1);
+    await boton.focus();
+    await page.keyboard.press("Enter");
+    await expect(boton).toHaveAttribute("aria-expanded", "true");
+    const lista = page.locator(`#${await boton.getAttribute("aria-controls")}`);
+    await page.keyboard.press("Tab");
+    await expect(lista.locator(":focus"), `el foco entra al menú, a ${ancho.width}`).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(boton).toHaveAttribute("aria-expanded", "false");
+    await expect(boton, `Escape devuelve el foco, a ${ancho.width}`).toBeFocused();
+    await expect(lista).toBeHidden();
+  }
+});
