@@ -18,13 +18,14 @@ export type NombreDeTrabajo = "planear_revision_de_ruc" | "revisar_ruc" | "anoni
 
 /**
  * La cola de los trabajos de fondo. empleo no sabe qué la implementa (hoy,
- * pg-boss en aplicaciones/servidor/src/trabajos.ts): solo encola.
+ * la cola de la base, en aplicaciones/servidor/src/trabajos.ts): solo encola.
  */
 export interface ColaDeTrabajos {
   /**
    * Encola un trabajo con sus ids. Con unoPorClave, no encola otro mientras
    * uno con la misma clave espera, se reintenta o corre; en un trabajo con
-   * claveFija, uno corre y, como mucho, otro espera.
+   * claveFija, también uno a la vez: lo que encola de sí mismo mientras corre
+   * entra al terminar.
    */
   encolar(
     nombre: NombreDeTrabajo,

@@ -476,9 +476,9 @@ function revisarBloque(bloque: string, esquema: string, perdonaArmado = false): 
  * revisa (02, «Esquemas de proveedor»): va entre las líneas «-- proveedor:
  * esquema, desde aquí» y «-- proveedor: esquema, hasta aquí», y la migración
  * es la de ese esquema en la lista histórica (MIGRACIONES_DE_PROVEEDOR). Vale un solo bloque por esquema, el que
- * aplicaciones/servidor/pruebas/trabajos-sql.test.ts compara con la
- * herramienta: un segundo bloque se revisa como lo nuestro y es una falta.
- * Sus cuerpos borran sus propios trabajos y particiones. Dentro del bloque se
+ * fija su prueba (pgmq: pruebas/pgmq-sql.test.ts; pg-boss, hasta R9:
+ * trabajos-sql.test.ts): un segundo bloque se revisa como lo nuestro y es una
+ * falta. Sus cuerpos borran sus propios mensajes. Dentro del bloque se
  * sigue revisando, a cualquier profundidad (también el texto de un EXECUTE),
  * toda sentencia que nombre otro esquema que el suyo (salvo pg_catalog),
  * escriba, cambie, borre o vacíe un objeto sin esquema o de otro esquema
