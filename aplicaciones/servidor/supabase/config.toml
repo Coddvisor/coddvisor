@@ -10,3 +10,10 @@ verify_jwt = false
 # El paquete que arma `pnpm empaquetar-motor` (vite.edge.config.ts). No se
 # versiona.
 entrypoint = "./functions/talento/index.js"
+
+[functions.trabajos]
+# La despierta el reloj de la base (pg_net), con su propio secreto en el
+# encabezado x-coddvisor-trabajos (R9, T15 y T17): no lleva un pase de
+# Supabase.
+verify_jwt = false
+entrypoint = "./functions/trabajos/index.js"

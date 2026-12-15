@@ -109,15 +109,13 @@ export const MIGRACIONES_DE_PROVEEDOR: Readonly<Record<string, readonly string[]
 
 /**
  * Los proveedores cuyo bloque se compara entero con el SQL de su versión
- * (pgmq: paquetes/base/pruebas/pgmq-sql.test.ts). En su bloque, el candado no
- * revisa el cuerpo de sus funciones, que ya fija esa huella: pgmq arma su SQL
- * en el momento y nadie podría leerlo. Lo de primer nivel, los bloques DO y la
- * cabecera de cada función se siguen revisando (plan de R9, decisión 4,
- * cambio del 14-dic-2026).
+ * (pgmq: paquetes/base/pruebas/pgmq-sql.test.ts). En su bloque, el candado
+ * les perdona solo los EXECUTE que arman su SQL en el momento: ese texto ya lo
+ * fija la huella, y pgmq lo usa para nombrar sus tablas. Todo lo demás, a
+ * cualquier profundidad de cuerpos, se sigue revisando (plan de R9, decisión
+ * 4, cambio del 14-dic-2026, con lo que encontró la revisión de la base).
  */
-const CUERPOS_FIJADOS: ReadonlySet<string> = new Set(["pgmq"]);
-// Una sentencia que crea una función o un procedimiento: su cuerpo es el texto fijado.
-const CREA_FUNCION = /^\s*create\s+(?:or\s+replace\s+)?(?:function|procedure)\b/i;
+const EXECUTE_ARMADO_PERDONADO: ReadonlySet<string> = new Set(["pgmq"]);
 
 // Lo que cambia permisos, roles o el camino de búsqueda, o apaga disparadores:
 // entre las marcas también se sigue revisando, aunque no nombre otro esquema.
@@ -216,29 +214,10 @@ interface Bloque {
  * ('…' o format('…', …), sin %s) o con una función del propio esquema del
  * proveedor; su texto se lee como SQL y se revisa igual. Cualquier otro
  * EXECUTE es una falta: lo que arma en el momento nadie lo puede revisar.
+ * Salvo con perdonaArmado, el de EXECUTE_ARMADO_PERDONADO: ahí ese EXECUTE no
+ * es una falta, y todo lo demás se revisa igual.
  */
-/**
- * Revisa el bloque de un proveedor de CUERPOS_FIJADOS: cada sentencia de
- * primer nivel como siempre, salvo el cuerpo de las funciones, de las que se
- * revisa solo la cabecera.
- */
-function revisarBloqueFijado(bloque: string, esquema: string): Bloque {
-  const lectura = leerSql(bloque);
-  const ajenas: string[] = [];
-  const faltas: string[] = [];
-  lectura.sentencias.forEach((sentencia, k) => {
-    if (CREA_FUNCION.test(sentencia)) {
-      if (esAjena(sentencia, esquema)) ajenas.push(sentencia);
-      return;
-    }
-    const r = revisarBloque(lectura.crudas[k] ?? "", esquema);
-    ajenas.push(...r.ajenas);
-    faltas.push(...r.faltas);
-  });
-  return { ajenas, faltas };
-}
-
-function revisarBloque(bloque: string, esquema: string): Bloque {
+function revisarBloque(bloque: string, esquema: string, perdonaArmado = false): Bloque {
   const lectura = leerSql(bloque);
   const ajenasDelBloque: string[] = [];
   const faltas: string[] = [];
@@ -255,6 +234,7 @@ function revisarBloque(bloque: string, esquema: string): Bloque {
     const literales = j === -1 ? [] : textos(cruda.slice(j));
     const conTexto = literales[0];
     if (!fijo || conTexto === undefined || /%s/i.test(conTexto)) {
+      if (perdonaArmado) return;
       faltas.push(
         `entre las marcas de proveedor, contiene un EXECUTE que arma su SQL en el momento: «${sentencia.slice(i, i + 80)}»`,
       );
@@ -263,12 +243,12 @@ function revisarBloque(bloque: string, esquema: string): Bloque {
     // Lo que format pone en %I y %L es un nombre o un valor: se lee como uno cualquiera.
     const sql = conTexto.replace(/%%/g, "%").replace(/%I/g, "x").replace(/%L/g, "''");
     // Dentro del texto vale lo mismo que en el bloque.
-    const dentro = revisarBloque(sql, esquema);
+    const dentro = revisarBloque(sql, esquema, perdonaArmado);
     ajenasDelBloque.push(...dentro.ajenas);
     faltas.push(...dentro.faltas);
   });
   for (const c of lectura.cuerpos) {
-    const r = revisarBloque(c, esquema);
+    const r = revisarBloque(c, esquema, perdonaArmado);
     ajenasDelBloque.push(...r.ajenas);
     faltas.push(...r.faltas);
   }
@@ -308,9 +288,7 @@ export function separarProveedor(
     if (j === -1) continue;
     const bloque = propio.slice(inicio, inicio + j);
     const fin = inicio + j + marcaHasta.length;
-    const r = CUERPOS_FIJADOS.has(esquema)
-      ? revisarBloqueFijado(bloque, esquema)
-      : revisarBloque(bloque, esquema);
+    const r = revisarBloque(bloque, esquema, EXECUTE_ARMADO_PERDONADO.has(esquema));
     faltas.push(...r.faltas);
     const revisado = r.ajenas.map((s) => `${s};\n`).join("");
     propio = propio.slice(0, i) + revisado + propio.slice(fin);

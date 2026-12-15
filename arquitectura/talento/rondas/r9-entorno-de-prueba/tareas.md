@@ -61,22 +61,22 @@ aparte, y Talento se monta en su propia base, con una apertura cerrada
   `guardias-de-proveedor.test.ts` pasan. (hecha por FE, 2026-12-14)
 - [x] T12 La migración del esquema `cola` y sus permisos. Necesita: T10,
   T11. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T10 pasa. (hecha por FE, 2026-12-14)
-- [ ] T13 La prueba que falla: cada caso de hoy de pg-boss, sobre la cola, en
+- [x] T13 La prueba que falla: cada caso de hoy de pg-boss, sobre la cola, en
   `carreras/trabajos-a-la-vez.test.ts`. Necesita: T12. Cumple: RF-TAL-04,
-  RF-TAL-20. Hecho cuando: cada caso viejo tiene su par y falla.
-- [ ] T14 El trabajador `src/trabajos.ts` sobre `cola.*`: el tiempo de la
+  RF-TAL-20. Hecho cuando: cada caso viejo tiene su par y falla. (hecha por FE, 2026-12-14)
+- [x] T14 El trabajador `src/trabajos.ts` sobre `cola.*`: el tiempo de la
   corrida, la visibilidad, los reintentos y lo encolado al terminar.
   Necesita: T13. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T13 y
-  `trabajos.test.ts` pasan.
-- [ ] T15 El arranque `src/edge/trabajos.ts`, con su secreto. Necesita: T3,
+  `trabajos.test.ts` pasan. (hecha por FE, 2026-12-14)
+- [x] T15 El arranque `src/edge/trabajos.ts`, con su secreto. Necesita: T3,
   T14. Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando:
-  `motor/trabajos-en-el-motor.test.ts` pasa.
-- [ ] T16 La prueba que falla del guion de plataforma. Cumple: RF-TAL-04,
+  `motor/trabajos-en-el-motor.test.ts` pasa. (hecha por FE, 2026-12-14)
+- [x] T16 La prueba que falla del guion de plataforma. Cumple: RF-TAL-04,
   RF-TAL-20, RNF-PRI-04. Hecho cuando: `carreras/programar-trabajos.test.ts`
-  falla.
-- [ ] T17 El guion `programar-trabajos.ts`: las extensiones, Vault, las horas
+  falla. (hecha por FE, 2026-12-14)
+- [x] T17 El guion `programar-trabajos.ts`: las extensiones, Vault, las horas
   de `trabajosDeEmpleo().cada`, el despertar y la limpieza. Necesita: T16.
-  Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T16 pasa.
+  Cumple: RF-TAL-04, RF-TAL-20. Hecho cuando: T16 pasa. (hecha por FE, 2026-12-14)
 - [ ] T18 La migración `-- contraer:` que quita el esquema `trabajos`; pg-boss
   sale del catálogo y del servidor; se borran `arranque-trabajos.ts` y
   `trabajos-sql.test.ts`, a la vista. Necesita: T14. Cumple: RNF-PRO-05.
