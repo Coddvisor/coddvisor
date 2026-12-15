@@ -2,7 +2,9 @@
 
 Autor: FE
 Fecha: 2026-12-08
-Aprobó: FE, 2026-12-09. Pendiente de la fundadora, en cuatro puntos: la entrada solo del equipo, `noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera publicación real a mano (A10).
+Aprobó: FE, 2026-12-09
+
+Pendiente de la fundadora, en cuatro puntos: la entrada solo del equipo, `noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera publicación real a mano (A10).
 
 La especificación: `especificacion.md`, en esta carpeta. La decisión de dónde
 corre Talento: `../../propuestas/talento.md`, «dónde corre Talento (R9)».
