@@ -507,6 +507,36 @@ export const tarjetaDeCifra = tv({
 });
 export type PropsDeTarjetaDeCifra = VariantProps<typeof tarjetaDeCifra>;
 
+/**
+ * Una lista y, a su lado, lo que se eligió de ella (EX-08), desde la computadora: la lista en su ancho con
+ * nombre (master, más angosta antes de 1200 px) y el detalle en el resto, en una tarjeta que queda a la
+ * vista al bajar por la lista y se lee por su cuenta. Nada va elegido de entrada: el lado del detalle dice
+ * qué hacer. En el teléfono no hay lado: va la lista o, si hay algo elegido, solo el detalle.
+ */
+export const listaYDetalle = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-1 items-start gap-4",
+      "desktop:grid-cols-[minmax(0,var(--size-master-narrow))_minmax(0,1fr)] desktop:gap-6",
+      "wide:grid-cols-[minmax(0,var(--size-master))_minmax(0,1fr)]",
+    ],
+    lista: "flex flex-col gap-3 min-w-0",
+    elementos: "flex flex-col gap-3 m-0 p-0 list-none",
+    detalle: [
+      "min-w-0 flex flex-col",
+      "desktop:sticky desktop:top-0 desktop:max-h-dvh desktop:overflow-y-auto",
+      "desktop:rounded-card desktop:border desktop:border-border desktop:bg-card desktop:px-6 desktop:pt-6",
+    ],
+  },
+  variants: {
+    elegido: {
+      true: { lista: "max-desktop:hidden" },
+      false: { detalle: "max-desktop:hidden desktop:pb-6" },
+    },
+  },
+  defaultVariants: { elegido: false },
+});
+
 /** Lo que pasó, en orden: cada paso con su fecha, sobre una línea fina. */
 export const lineaDeTiempo = tv({
   slots: {

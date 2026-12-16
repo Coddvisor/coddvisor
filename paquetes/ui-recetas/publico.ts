@@ -19,6 +19,7 @@ export {
   listaDeDatos,
   listaDeFilas,
   listaParaElegir,
+  listaYDetalle,
   marco,
   marcoDeEntrada,
   mensajePasajero,

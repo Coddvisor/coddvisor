@@ -57,6 +57,12 @@ export {
   type PropsDeListaParaElegir,
 } from "./ListaParaElegir.tsx";
 export {
+  type ElementoDeLaLista,
+  ListaYDetalle,
+  type PropsDeListaYDetalle,
+  useLadoALado,
+} from "./ListaYDetalle.tsx";
+export {
   type AccionDelMarco,
   type CuentaDelMarco,
   type EnlaceDelPie,

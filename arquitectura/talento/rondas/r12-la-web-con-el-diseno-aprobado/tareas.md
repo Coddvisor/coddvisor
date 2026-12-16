@@ -184,9 +184,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [x] T36 `TarjetaDeCifra` y la pieza `piezas/tarjeta-de-aviso.tsx`, que
   muestra tres opciones y «y N más». Cumple: RF-TAL-07, EX-08. Hecho cuando:
   su prueba pasa con una opción y con veinte. (hecha por FE, 2026-12-16)
-- [ ] T37 `ListaYDetalle`: sin un elegido de entrada, un texto cuando no hay
+- [x] T37 `ListaYDetalle`: sin un elegido de entrada, un texto cuando no hay
   nada elegido, y la lista como ruta madre. Cumple: EX-08. Hecho cuando: su
-  historia muestra la computadora y el celular.
+  historia muestra la computadora y el celular. (hecha por FE, 2026-12-16)
 - [ ] T38 Avisos: la portada oscura con su título y su bajada, la lista con
   la tarjeta y «Ver más». Necesita: T36, T37. Cumple: RF-TAL-07, EX-08,
   EX-10. Hecho cuando: los casos de la lista de T35 pasan sin la marca.

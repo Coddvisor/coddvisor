@@ -26,6 +26,7 @@ import {
   LineaDeTiempo,
   ListaDeDatos,
   ListaDeFilas,
+  ListaYDetalle,
   Marco,
   MensajePasajero,
   Menu,
@@ -194,7 +195,10 @@ describe("ui-web: los componentes del catálogo", () => {
       />,
     );
     // La cifra va antes del título; el título es un h2 con el enlace dentro.
-    assert.match(h, /^<article[^>]*><p[^>]*><span[^>]*>S\/ 1,300\.00<\/span><span[^>]*>al mes<\/span><\/p><h2[^>]*><a[^>]*href="\/trabajos\/1"[^>]*>Cajera<\/a><\/h2>/);
+    assert.match(
+      h,
+      /^<article[^>]*><p[^>]*><span[^>]*>S\/ 1,300\.00<\/span><span[^>]*>al mes<\/span><\/p><h2[^>]*><a[^>]*href="\/trabajos\/1"[^>]*>Cajera<\/a><\/h2>/,
+    );
     // Toda la tarjeta se toca: el enlace la cubre, y la tarjeta muestra el anillo del foco.
     assert.match(h, /<a[^>]*class="[^"]*after:absolute[^"]*after:inset-0/);
     assert.match(h, /<article[^>]*class="[^"]*relative[^"]*has-\[a:focus-visible\]:outline-solid/);
@@ -213,6 +217,59 @@ describe("ui-web: los componentes del catálogo", () => {
     const comun = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" nivel={3} />);
     assert.notMatch(comun, /aria-current/);
     assert.match(comun, /<h3[^>]*><a/);
+  });
+
+  it("EX-08: la lista y el detalle: la lista nombrada, un elemento por fila, y el lado del detalle nombrado; sin nada elegido, dice qué hacer", () => {
+    const sin = html(
+      <ListaYDetalle
+        nombreDeLaLista="Avisos"
+        elementos={[
+          { clave: "1", nodo: "Cajera" },
+          { clave: "2", nodo: "Mozo" },
+        ]}
+        nombreDelDetalle="El aviso elegido"
+        detalle={null}
+        sinElegir="Elija un aviso de la lista para verlo aquí."
+      />,
+    );
+    assert.match(sin, /<ul[^>]*aria-label="Avisos"[^>]*><li>Cajera<\/li><li>Mozo<\/li><\/ul>/);
+    assert.match(
+      sin,
+      /<aside[^>]*aria-label="El aviso elegido"[^>]*>.*<h2[^>]*>Elija un aviso de la lista para verlo aquí\.<\/h2>/s,
+    );
+    // Sin nada elegido, el teléfono no muestra el lado del detalle; la lista, sí.
+    assert.match(sin, /<aside[^>]*class="[^"]*max-desktop:hidden/);
+    assert.notMatch(sin, /<div class="[^"]*max-desktop:hidden[^"]*"><ul/);
+  });
+
+  it("EX-08: con algo elegido, el detalle reemplaza al texto, y en el teléfono se ve solo él", () => {
+    const con = html(
+      <ListaYDetalle
+        nombreDeLaLista="Avisos"
+        elementos={[{ clave: "1", nodo: "Cajera" }]}
+        nombreDelDetalle="El aviso elegido"
+        detalle={<Titulo nivel={2}>Cajera</Titulo>}
+        sinElegir="Elija un aviso de la lista para verlo aquí."
+      />,
+    );
+    assert.notInclude(con, "Elija un aviso");
+    assert.match(con, /<div class="[^"]*max-desktop:hidden[^"]*"><ul/);
+    assert.notMatch(con, /<aside[^>]*class="[^"]*max-desktop:hidden/);
+  });
+
+  it("EX-08: una lista vacía muestra su pantalla vacía en lugar de una lista sin filas", () => {
+    const vacia = html(
+      <ListaYDetalle
+        nombreDeLaLista="Avisos"
+        elementos={[]}
+        vacio={<Vacio titulo="Todavía no hay avisos." />}
+        nombreDelDetalle="El aviso elegido"
+        detalle={null}
+        sinElegir="Elija un aviso."
+      />,
+    );
+    assert.include(vacia, "Todavía no hay avisos.");
+    assert.notMatch(vacia, /<ul/);
   });
 
   it("EX-08, EX-14: la pantalla vacía dice qué pasa con un título, un ícono decorativo y, si lo hay, el siguiente paso", () => {
