@@ -112,7 +112,7 @@ app.post("/__prueba/plan", async (c) => {
   await pg.exec("reset role");
   try {
     await pg.query(
-      "insert into configuracion.plan_del_negocio (tenant_id, id, plan_codigo, vigente_desde) select m.tenant_id, nucleo.uuid_nuevo(), $2, now() - interval '1 minute' from identidad.membresia m join control.cuenta c on c.id = m.cuenta_id where c.correo = $1 and m.principal",
+      "insert into configuracion.plan_del_negocio (tenant_id, id, plan_codigo, vigente_desde) select m.tenant_id, nucleo.uuid_nuevo(), $2, now() - interval '1 minute' from identidad.membresia m join control.cuenta c on c.id = m.cuenta_id where c.correo = $1 and m.es_principal",
       [correo, plan],
     );
   } finally {

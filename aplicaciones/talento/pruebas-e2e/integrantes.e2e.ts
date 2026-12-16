@@ -156,7 +156,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await panelDelLocal
     .getByRole("button", { name: texto("talento.integrantes.guardar_local") })
     .click();
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.locator("#contenido").getByRole("status")).toHaveText(
     texto("talento.integrantes.local_sumado", { nombre: local }),
   );
   await expect(
@@ -249,7 +249,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await revisarReglasVisuales(page, "el detalle de una persona");
   await revisarConAxe(page, "el detalle de una persona");
   await detalle.getByRole("button", { name: texto("talento.integrantes.suspender") }).click();
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.locator("#contenido").getByRole("status")).toHaveText(
     texto("talento.integrantes.suspendido", { nombre: PERSONAS.encargadaEquipo.nombre }),
   );
   await expect(personas).toContainText(texto("talento.integrantes.situacion.suspendida"));

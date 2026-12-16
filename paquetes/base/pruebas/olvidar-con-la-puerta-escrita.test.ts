@@ -162,7 +162,7 @@ describe("RF-TAL-16: con algo escrito en la puerta, olvidar no empieza y nada ca
     const aB = await hastaLaEntrevista(db, b, avisoB, rosa);
     const membresia = crypto.randomUUID();
     await db.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
       [g.negocio, membresia, rosa.cuenta],
     );
     await db.query(

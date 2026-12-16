@@ -520,6 +520,16 @@ describe('las herramientas de los conectores', () => {
     }
   });
 
+  test('el conector de la base de Talento es de solo lectura: ahí no se confirma, se niega (RNF-SEG-05)', () => {
+    const TALENTO = 'mcp__base-de-talento';
+    for (const nombre of [`${TALENTO}__apply_migration`, `${TALENTO}__deploy_edge_function`, `${TALENTO}__execute_sql`]) {
+      assert.equal(herramienta(nombre, { name: 'x', query: 'select 1' }).decision, 'negar', nombre);
+    }
+    for (const nombre of [`${TALENTO}__list_tables`, `${TALENTO}__get_logs`, `${TALENTO}__search_docs`]) {
+      assert.equal(herramienta(nombre).decision, 'seguir', nombre);
+    }
+  });
+
   test('deja las que solo leen (list_, get_, search_, find_, read_, y whoami, guide y read)', () => {
     const SENTRY = 'mcp__7f052c81-db18-4036-8f7e-d61d2ab7fbb1';
     const DOCS = 'mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c';

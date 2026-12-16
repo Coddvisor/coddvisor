@@ -191,7 +191,7 @@ export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void
   // parámetro fuera jsonb, el conector de PostgreSQL lo convertiría otra vez.
   await ejecutar(
     `insert into tesoreria.medio_de_fabrica
-       (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, siempre_esta, da_vuelto, moneda_codigo, moneda_decimales)
+       (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, esta_siempre, permite_vuelto, moneda_codigo, moneda_decimales)
      select $1, m."planCodigo", m.nombre, m."vigenteDesde", m.orden, m.destino, m."siempreEsta", m."siempreEsta", $2, $3
        from jsonb_to_recordset($4::text::jsonb) as m("planCodigo" text, nombre text, "vigenteDesde" timestamptz,
                                                orden int, destino text, "siempreEsta" boolean)

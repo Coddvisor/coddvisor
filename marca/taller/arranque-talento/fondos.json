@@ -1,0 +1,5 @@
+{
+  "descripcion": "El color de fondo de la pantalla de arranque de Talento, en cada modo. Sale de marca/colores.css.",
+  "claro": "#F7F9FC",
+  "oscuro": "#080F2E"
+}

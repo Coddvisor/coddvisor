@@ -47,13 +47,13 @@ const fila = async (id: string) =>
       celular_enviado: string;
       numero_de_version_del_aviso: number;
       consentimiento_version: number;
-      cumple_la_edad: boolean;
+      tiene_la_edad_minima: boolean;
       situacion: string;
       ocupa: boolean;
       dias: number;
     }>(
       `select cuenta_id, copia, celular_enviado, numero_de_version_del_aviso, consentimiento_version,
-              cumple_la_edad, situacion, vence_en > now() as ocupa,
+              tiene_la_edad_minima, situacion, vence_en > now() as ocupa,
               extract(day from vence_en - enviada_en)::int as dias
          from empleo.postulacion where id = $1`,
       [id],
@@ -80,7 +80,7 @@ describe("RF-TAL-08: postular", () => {
     assert.strictEqual(f?.celular_enviado, PERFIL_COMPLETO.celular);
     assert.strictEqual(f?.numero_de_version_del_aviso, (await opcionDe(db, aviso(0))).version);
     assert.strictEqual(f?.consentimiento_version, await consentimiento(db));
-    assert.isTrue(f?.cumple_la_edad);
+    assert.isTrue(f?.tiene_la_edad_minima);
     assert.strictEqual(f?.situacion, "enviada");
     const eventos = await db.query<{ hacia: string; quien: string }>(
       "select hacia, quien from empleo.postulacion_evento where postulacion_id = $1",

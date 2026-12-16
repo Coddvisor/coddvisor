@@ -84,7 +84,7 @@ describe("RF-TAL-24: revisión de T15, el plan de la consulta", () => {
     await comoSuperusuario(db);
     await db.query(
       `insert into empleo.postulacion (id, cuenta_id, aviso_publicado_id, opcion_publicada_id, numero_de_version_del_aviso,
-         consentimiento_version, cumple_la_edad, situacion, enviada_en, vence_en)
+         consentimiento_version, tiene_la_edad_minima, situacion, enviada_en, vence_en)
        select gen_random_uuid(), null, p.aviso_publicado_id, p.opcion_publicada_id, p.numero_de_version_del_aviso,
               p.consentimiento_version, true, 'enviada', now() - g * interval '2 minutes',
               now() - g * interval '2 minutes' + interval '10 days'

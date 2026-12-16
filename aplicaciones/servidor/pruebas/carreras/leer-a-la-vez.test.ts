@@ -56,7 +56,7 @@ describe("RF-TAL-10: dos lecturas a la vez", () => {
     expect(texto).not.toContain(PERFIL_COMPLETO.nombre);
     expect(JSON.parse(texto)).toMatchObject({ clave: "talento.errores.sin_lecturas" });
     const [gastadas] = await t.dueno<{ n: number }>(
-      "select count(*)::int as n from control.postulacion_vista where negocio_id = $1 and gasta_cupo",
+      "select count(*)::int as n from control.postulacion_vista where negocio_id = $1 and usa_cupo",
       [duena.negocioId],
     );
     expect(gastadas?.n).toBe(1);
