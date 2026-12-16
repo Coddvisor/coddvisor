@@ -21,7 +21,8 @@ aprueba»).
 | `rules/` | Las tres reglas por carpeta del set de desarrollo (abajo). |
 
 Fuera de esta carpeta, `../.mcp.json` registra los servidores que arranca cada
-sesión. Hoy es uno: REA, con versión fija.
+sesión, los dos con versión fija: REA y el conector de la base de Talento
+(abajo, «El conector de la base de Talento»).
 
 Las pruebas de la pared están en `sistema/herramientas/pared.test.mjs` y
 `sistema/herramientas/pared-orden.test.mjs`, y corren con `npm run verificar`.
@@ -315,6 +316,34 @@ El primero toma la más nueva que ya esperó; el segundo, una versión dada, que
 también tiene que haber esperado. Los dos cambian `.mcp.json` y
 `hooks/rea.json` juntos, y van en una solicitud. La prueba de la pared falla si
 las dos versiones no coinciden.
+
+## El conector de la base de Talento
+
+`base-de-talento`, en `.mcp.json`, deja que un asistente mire la base de Talento sin
+poder cambiarla (RNF-SEG-05, R9). Lleva tres candados, y
+`herramientas/conector-solo-lectura.test.ts` falla si se quita alguno:
+
+- `--read-only`: el servidor de Supabase rechaza aplicar migraciones y subir
+  funciones, y corre toda consulta con un usuario que solo lee.
+- `--project-ref` y `--features`: queda en el proyecto de Talento, y sin las
+  herramientas de la cuenta, de ramas ni de almacenamiento.
+- `settings.json` y la pared niegan, además, las herramientas que escriben,
+  sin preguntar.
+
+No arranca solo: la primera vez, Claude Code pregunta si lo aprueba. Y no hace
+nada sin estas dos variables en su computadora (ninguna va al repositorio):
+
+| Variable | Qué es |
+|---|---|
+| `TALENTO_SUPABASE_PROYECTO` | La referencia del proyecto de Talento, la misma del entorno `talento` de GitHub. |
+| `SUPABASE_TOKEN_DE_LECTURA` | Una llave de Supabase creada solo para esto, limitada a ese proyecto y con permisos de lectura. No sirve la llave que publica ni la general de la cuenta. |
+
+Los candados son de este conector. El de Supabase que cada persona puede tener
+conectado a su cuenta de Claude no vive en el repositorio y no es de solo
+lectura: desconéctelo en las sesiones que trabajen en Coddvisor.
+
+Al subir la versión de `.mcp.json`, se revisa en el código de la versión nueva
+qué herramientas escriben y se ponen al día `settings.json` y la prueba.
 
 ## Dónde la lee cada sesión
 

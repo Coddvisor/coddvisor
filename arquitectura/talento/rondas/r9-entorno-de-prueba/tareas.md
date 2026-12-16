@@ -199,9 +199,9 @@ plan.
   recuperar) y la fundadora decide si se achica. Necesita: T35.
   Cumple: RNF-PRI-04. Hecho cuando: el ensayo copia, restaura, cifra y abre,
   y la base restaurada no responde en la consulta.
-- [ ] T45 El asistente de IA solo lee: la prueba que falla, y después
+- [x] T45 El asistente de IA solo lee: la prueba que falla, y después
   `.mcp.json` y `.claude/settings.json`. Cumple: RNF-SEG-05. Hecho cuando:
-  `conector-solo-lectura.test.ts` pasa, y falla si se quita `--read-only`.
+  `conector-solo-lectura.test.ts` pasa, y falla si se quita `--read-only`. (hecha por FE, 2026-12-16)
 - [ ] T46 El aislamiento contra la base de Talento, con un flujo manual:
   siembra y prueba dentro de transacciones que se deshacen, y lo que va de
   una transacción a otra, solo leyendo. Necesita: T35, T43. Cumple:
