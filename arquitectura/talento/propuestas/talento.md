@@ -173,7 +173,7 @@ la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
 no la reemplaza. (Cambio del 14-dic-2026: antes decía que talento.coddvisor.com
 seguía mostrando el prototipo y que `desplegar-talento.yml` publicaba solo el
 prototipo. Desde la primera publicación real de R9 (A10), la dirección mostrará la web
-real, con la entrada cerrada y sin buscadores si la fundadora lo confirma, y la maqueta ya no se publica;
+real, con la entrada cerrada y sin buscadores, y la maqueta ya no se publica;
 ver «Lo que se decidió el 14 de diciembre de 2026».)
 
 ### La lista para abrir
@@ -902,10 +902,12 @@ Queda abierto, para la fundadora:
 
 ## Lo que se decidió el 14 de diciembre de 2026: la web real directo en talento.coddvisor.com (R9)
 
-La fundadora decidió cuatro cosas en otra sesión del 14-dic-2026, y el punto 3
-queda por confirmar por la fundadora en esta. La ronda que las construye:
+La fundadora decidió cuatro cosas en otra sesión del 14-dic-2026. El
+15-dic-2026 confirmó en conversación la entrada solo del equipo (el punto 3),
+`noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera
+publicación real a mano (A10). La ronda que construye todo esto:
 `../rondas/r9-entorno-de-prueba/especificacion.md`, «Aclaraciones», y su plan,
-decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otros dos pendientes (`noindex` y el mismo Worker) y se una la solicitud que las trae.
+decisión 17.
 
 1. **La web real se publica directo en talento.coddvisor.com.** La web real
    (`aplicaciones/talento` con su servidor) va ahí desde el principio, sin una
@@ -929,8 +931,7 @@ decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otr
      en una misma dirección.
    - Se rompe si quien compara necesita ver la maqueta publicada. Entonces
      se le busca otra dirección, a la vista y por su cuenta.
-3. **Al principio solo entra el equipo, con su cuenta de Google** (propuesta,
-   por confirmar por la fundadora). Por el
+3. **Al principio solo entra el equipo, con su cuenta de Google.** Por el
    permiso de alta que ya existe (`control.alta_permitida`, RF-TAL-01), sin
    abrir el alta a cualquiera: RF-TAL-01 no cambia. Los correos los pone un
    administrador y no entran al repositorio. Se recomendó esto; la fundadora
@@ -944,22 +945,18 @@ decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otr
      de fuera del equipo sin lo legal de D1.
    - Se rompe si el equipo quiere sumar a alguien de fuera: cada cuenta nueva
      pide una solicitud, por el flujo revisado.
-4. **El proyecto de Supabase ya existe, y el 15-dic-2026 la fundadora decidió
-   pasarlo a la organización Pro «Coddvisor» (unos USD 10 al mes; lo relató
-   otra sesión; la transferencia terminó, confirmada por la fundadora el
-   15-dic-2026; decisión 16 del
-   plan de R9).** Antes de eso esperaba a la primera cuenta de fuera del equipo. Existen la organización
-   «CODDVISOR Talento» (gratuita) y el proyecto `coddvisor-talento` en
-   sa-east-1: el paso A1 está hecho. `../../propuestas/bases-por-producto.md`
-   (unida el 14-dic-2026) recomienda pasarlo a la organización Pro antes de
-   recibir datos de alguien que no es del equipo. Esta decisión no la
-   aprueba: queda como condición antes de invitar a nadie de fuera, que de
-   todos modos espera a lo legal de D1. La fundadora dijo que hoy son datos de
-   prueba y que no importan mucho; el plan sigue tratando la base como real
-   (nada se borra).
-   - Se descartó pasarlo a Pro hoy: suma unos USD 10 al mes sin recibir datos
-     de nadie de fuera.
-   - Se rompe si entra una cuenta de fuera del equipo antes del paso.
+4. **El proyecto de Supabase ya existe, y el 15-dic-2026 pasó a la
+   organización Pro «Coddvisor».** La fundadora lo decidió (unos USD 10 al mes;
+   lo relató otra sesión) y confirmó que la transferencia terminó: decisión 16
+   del plan de R9. El paso A1 está hecho: el proyecto `coddvisor-talento`, en
+   sa-east-1, se creó en la organización gratuita «CODDVISOR Talento». La
+   fundadora dijo que hoy son datos de prueba y que no importan mucho; el plan
+   sigue tratando la base como real (nada se borra). Invitar a alguien de fuera
+   del equipo todavía espera a lo legal de D1.
+   - El 14-dic-2026 se había descartado pasarlo a Pro ese día, para no sumar
+     unos USD 10 al mes sin datos de nadie de fuera. La decisión del 15 lo
+     cambia.
+
 ## Lo que se propone el 15 de diciembre de 2026: la app del teléfono, nativa y aparte
 
 Lo propone DR, quien lleva la app, el 15-dic-2026. **Todavía no está

@@ -4,6 +4,11 @@ Estado: **propuesta para aprobar**. Es una investigación con su
 recomendación. No es código, migración ni contratación. Lo que pide hacer en
 Supabase lo hace un administrador del repositorio, cuando se apruebe.
 
+**Cambio del 15-dic-2026:** `coddvisor-talento` ya está en la organización Pro
+«Coddvisor» (decisión de la fundadora, que confirmó la transferencia; R9,
+decisión 16). Donde abajo dice que está en un plan gratis, o pide pasarlo a
+Pro, describe el 14-dic-2026. El resto de la propuesta sigue por aprobar.
+
 Pregunta de la fundadora (14-dic-2026): cómo se organizan las bases de la
 comunidad, Talento, la app y la web. ¿Cada una debe tener su propia base?
 ¿Lo de hoy está bien? Hoy hay dos organizaciones de Supabase: «Coddvisor»,
@@ -227,9 +232,9 @@ antes.
 Para la fundadora:
 
 1. **Aprobar la opción C**, o elegir otra.
-2. **Pasar `coddvisor-talento` a la organización Coddvisor (Pro)** antes del
-   primer dato de alguien que no es del equipo. Conserva la URL, las llaves y
-   los datos. Lo hace la persona dueña de las dos organizaciones, desde el
+2. **Pasar `coddvisor-talento` a la organización Coddvisor (Pro): la
+   transferencia se hizo el 15-dic-2026.** Se pedía antes del primer dato de
+   alguien que no es del equipo. Conserva la URL, las llaves y los datos. Lo hace la persona dueña de las dos organizaciones, desde el
    panel de Supabase, con la conexión a GitHub desactivada mientras dura.
    Después se puede cerrar la organización «CODDVISOR Talento».
    Recomendación: cambiarle el nombre al proyecto a uno que no diga Talento,
