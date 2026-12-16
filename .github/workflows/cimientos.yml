@@ -453,6 +453,9 @@ jobs:
           echo "$SUMA_DE_MAESTRO  $RUNNER_TEMP/maestro.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          # El adb del SDK no está en el PATH de la máquina de GitHub. Entra aquí
+          # porque lo que se suma a GITHUB_PATH vale desde el paso siguiente.
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "MAESTRO_DISABLE_UPDATE_CHECK=true" >> "$GITHUB_ENV"
       # El emulador, con el SDK de Android que trae la máquina de GitHub. Si no
       # arranca, se apaga y se intenta una vez más.
@@ -478,8 +481,9 @@ jobs:
           node herramientas/flujos-en-el-aparato.mjs android
       # Que la versión para las tiendas no lleve la muestra, ni Chile, ni los
       # textos de Talento (decisión 11). La tarea es de la app (T29): sin app,
-      # no hay nada que revisar.
-      - if: steps.decidir.outputs.corre == 'true'
+      # no hay nada que revisar. No usa el emulador: la pausa de los flujos no
+      # la apaga.
+      - if: steps.decidir.outputs.corre == 'true' || steps.decidir.outputs.estado == 'en-pausa'
         run: |
           if [ -d aplicaciones/movil ]; then
             pnpm --dir aplicaciones/movil run revisar-tienda

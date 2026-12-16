@@ -105,6 +105,26 @@ describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
     assert.match(paso ?? "", /pnpm --dir aplicaciones\/movil run revisar-tienda/);
   });
 
+  it("RNF-PRO-08: revisar-tienda no usa el emulador, así que corre también con la pausa", () => {
+    const paso = android.split(/\n {6}- /).find((p) => p.includes("run revisar-tienda"));
+    assert.match(
+      paso ?? "",
+      /^if: steps\.decidir\.outputs\.corre == 'true' \|\| steps\.decidir\.outputs\.estado == 'en-pausa'$/m,
+    );
+  });
+
+  it("RNF-PRO-08: el adb del SDK entra al PATH antes del primer paso que lo llama", () => {
+    // La máquina de GitHub trae el SDK de Android, pero no su adb en el PATH, y
+    // lo que se suma a GITHUB_PATH vale desde el paso siguiente.
+    const pasos = android.split(/\n {6}- /);
+    const loSuma = pasos.findIndex((p) =>
+      /echo "\$ANDROID_HOME\/platform-tools" >> "\$GITHUB_PATH"/.test(p),
+    );
+    const loLlama = pasos.findIndex((p) => /\badb (wait-for-device|shell|install) /.test(p));
+    assert.isAtLeast(loSuma, 0, "ningún paso suma platform-tools al PATH");
+    assert.isBelow(loSuma, loLlama);
+  });
+
   it("RNF-PRO-08: sube los resultados de esta corrida, y main los guarda por su huella", () => {
     assert.match(android, /name: resultados-de-flujos$/m);
     const guardar = android.split(/\n {6}- /).find((p) => p.includes("name: flujos-"));
