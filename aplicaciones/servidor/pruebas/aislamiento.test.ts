@@ -2,6 +2,11 @@
 // (Testcontainers), con un rol que no es superusuario: la seguridad por fila
 // corre como en la base real. No cuenta como cumplido para abrir Talento hasta
 // correr en un proyecto real (plan de la ola 5, sección 2).
+//
+// R9, T46: la misma comprobación contra la base de Talento. Se ensaya siempre en
+// la imagen de Supabase; con BASE_REAL_DE_TALENTO=ensayo o =real (el flujo
+// aislamiento-talento.yml) corre solo ella, contra la base que diga
+// TALENTO_MIGRAR_CONEXION.
 import { createHash } from "node:crypto";
 import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
 import { MIGRADOR, sqlDelMigrador } from "@coddvisor/base/pruebas";
@@ -20,11 +25,15 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../src/app.ts";
 import { type Conexion, conexionPostgres } from "../src/conexion.ts";
+import { comprobarAislamiento, contraQueBase } from "./aislamiento-en-talento.ts";
 import { entornoDePrueba, Navegador, negocioDePrueba, perfil, permitirAlta } from "./apoyo.ts";
 import { type BaseComoPglite, baseComoPglite } from "./carreras/base-como-pglite.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./carreras/supabase.ts";
 
 const IMAGEN = "postgres:17.12";
+
+// Vacío: las pruebas de siempre. Con un modo, solo la de la base de Talento.
+const contra = contraQueBase(process.env);
 
 let contenedor: StartedPostgreSqlContainer;
 let dueno: postgres.Sql;
@@ -46,7 +55,7 @@ async function duenaDeUnNegocio(nombre: string) {
   return { n, negocioId };
 }
 
-describe("RNF-SEG-01: un negocio nunca ve datos de otro", () => {
+describe.skipIf(contra)("RNF-SEG-01: un negocio nunca ve datos de otro", () => {
   beforeAll(async () => {
     google = await iniciarGoogleFalso();
     vi.stubGlobal("fetch", google.fetch);
@@ -141,65 +150,67 @@ describe("RNF-SEG-01: un negocio nunca ve datos de otro", () => {
 // rutas, con el rol y el portero del servidor.
 const R11 = "20261216090000_puerta_del_negocio.sql";
 
-describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Talento)", () => {
-  let b: BaseDeSupabase;
-  let base: BaseComoPglite;
-  let todas: Awaited<ReturnType<typeof listarMigraciones>>;
-  beforeAll(async () => {
-    todas = await listarMigraciones();
-    expect(todas.some((m) => m.nombre === R11)).toBe(true);
-    b = await baseDeSupabase(
-      entornoDePrueba(),
-      undefined,
-      todas.filter((m) => m.nombre < R11),
-    );
-    base = baseComoPglite(b.base);
-    await sembrarTalento(base.db);
-  }, 300_000);
-  afterAll(async () => {
-    await base?.cerrar();
-    await b?.dueno.end();
-    await b?.contenedor.stop();
-  });
-
-  /** Lo que hace una ruta: el rol de la aplicación, el portero abre y llama a la puerta. */
-  const comoLaApp = async <T>(
-    abrir: string,
-    deQuien: unknown[],
-    puerta: string,
-    datos: unknown[] = [],
-  ): Promise<T[]> => {
-    const sql = postgres(`postgres://prueba_servidor:prueba@${b.base}`, {
-      prepare: false,
-      max: 1,
-      onnotice: () => {},
+describe.skipIf(contra)(
+  "RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Talento)",
+  () => {
+    let b: BaseDeSupabase;
+    let base: BaseComoPglite;
+    let todas: Awaited<ReturnType<typeof listarMigraciones>>;
+    beforeAll(async () => {
+      todas = await listarMigraciones();
+      expect(todas.some((m) => m.nombre === R11)).toBe(true);
+      b = await baseDeSupabase(
+        entornoDePrueba(),
+        undefined,
+        todas.filter((m) => m.nombre < R11),
+      );
+      base = baseComoPglite(b.base);
+      await sembrarTalento(base.db);
+    }, 300_000);
+    afterAll(async () => {
+      await base?.cerrar();
+      await b?.dueno.end();
+      await b?.contenedor.stop();
     });
-    try {
-      return (await sql.begin(async (tx) => {
-        await tx.unsafe("set local role coddvisor_app");
-        await tx.unsafe(abrir, deQuien as never[]);
-        return [...(await tx.unsafe(puerta, datos as never[]))];
-      })) as T[];
-    } finally {
-      await sql.end();
-    }
-  };
 
-  it("RNF-SEG-01: la puerta sin filtro de A no entrega lo de B (antes de R11 sí), y las lecturas de siempre no reciben 42501", async () => {
-    const { db } = base;
-    const revisor = await equipo(db);
-    const a = await negocioNuevo(db);
-    const avisoA = await avisoVisible(db, a, revisor);
-    const otro = await negocioNuevo(db);
-    const avisoB = await avisoVisible(db, otro, revisor);
-    const deA = await postularComo(db, await personaConPerfil(db), avisoA);
-    const quienPostulaAB = await personaConPerfil(db);
-    const deB = await postularComo(db, quienPostulaAB, avisoB);
-    // Una puerta como las de verdad, de coddvisor_puertas_empleo, que abre la
-    // puerta firmada y no filtra por negocio. Con el search_path vacío, el que
-    // pedía preparar_puerta en esta base, migrada solo hasta antes de R11; la
-    // migración 20261223090000 la pasa después a pg_catalog, pg_temp.
-    await b.dueno.unsafe(`
+    /** Lo que hace una ruta: el rol de la aplicación, el portero abre y llama a la puerta. */
+    const comoLaApp = async <T>(
+      abrir: string,
+      deQuien: unknown[],
+      puerta: string,
+      datos: unknown[] = [],
+    ): Promise<T[]> => {
+      const sql = postgres(`postgres://prueba_servidor:prueba@${b.base}`, {
+        prepare: false,
+        max: 1,
+        onnotice: () => {},
+      });
+      try {
+        return (await sql.begin(async (tx) => {
+          await tx.unsafe("set local role coddvisor_app");
+          await tx.unsafe(abrir, deQuien as never[]);
+          return [...(await tx.unsafe(puerta, datos as never[]))];
+        })) as T[];
+      } finally {
+        await sql.end();
+      }
+    };
+
+    it("RNF-SEG-01: la puerta sin filtro de A no entrega lo de B (antes de R11 sí), y las lecturas de siempre no reciben 42501", async () => {
+      const { db } = base;
+      const revisor = await equipo(db);
+      const a = await negocioNuevo(db);
+      const avisoA = await avisoVisible(db, a, revisor);
+      const otro = await negocioNuevo(db);
+      const avisoB = await avisoVisible(db, otro, revisor);
+      const deA = await postularComo(db, await personaConPerfil(db), avisoA);
+      const quienPostulaAB = await personaConPerfil(db);
+      const deB = await postularComo(db, quienPostulaAB, avisoB);
+      // Una puerta como las de verdad, de coddvisor_puertas_empleo, que abre la
+      // puerta firmada y no filtra por negocio. Con el search_path vacío, el que
+      // pedía preparar_puerta en esta base, migrada solo hasta antes de R11; la
+      // migración 20261223090000 la pasa después a pg_catalog, pg_temp.
+      await b.dueno.unsafe(`
       create function empleo.prueba_sin_filtro() returns setof uuid language plpgsql security definer
       set search_path = '' as $$
       begin
@@ -207,45 +218,155 @@ describe("RNF-SEG-01: la puerta del negocio, en la imagen de Supabase (R11 de Ta
         return query select p.id from empleo.postulacion p;
         perform nucleo.cerrar_puerta();
       end $$`);
-    await b.dueno.unsafe("select nucleo.preparar_puerta('empleo.prueba_sin_filtro()')");
-    await b.dueno.unsafe("grant execute on function empleo.prueba_sin_filtro() to coddvisor_app");
-    // La llama la aplicación con A abierto por el portero, como el servidor.
-    const veA = async () =>
-      (
+      await b.dueno.unsafe("select nucleo.preparar_puerta('empleo.prueba_sin_filtro()')");
+      await b.dueno.unsafe("grant execute on function empleo.prueba_sin_filtro() to coddvisor_app");
+      // La llama la aplicación con A abierto por el portero, como el servidor.
+      const veA = async () =>
+        (
+          await comoLaApp<{ id: string }>(
+            "select portero.abrir_negocio($1, $2, $3)",
+            [LLAVE, a.cuenta, a.negocio],
+            "select x as id from empleo.prueba_sin_filtro() x",
+          )
+        ).map((f) => f.id);
+      // Control de la prueba: antes de R11, la puerta de A entregaba lo de B.
+      expect(await veA()).toEqual(expect.arrayContaining([deA, deB]));
+
+      await migrarComoPostgres(
+        b.base,
+        todas.filter((m) => m.nombre >= R11),
+      );
+      const despues = await veA();
+      expect(despues).toContain(deA);
+      expect(despues).not.toContain(deB);
+
+      // Las lecturas de siempre, con las puertas de las rutas: la persona ve lo
+      // suyo y el negocio, lo de su aviso. Ninguna recibe 42501 por las políticas nuevas.
+      const mias = await comoLaApp<{ id: string }>(
+        "select portero.abrir_persona($1, $2)",
+        [LLAVE, quienPostulaAB],
+        "select * from empleo.mis_postulaciones(null, 50)",
+      );
+      expect(mias.map((f) => f.id)).toContain(deB);
+      const delAviso = (
         await comoLaApp<{ id: string }>(
           "select portero.abrir_negocio($1, $2, $3)",
           [LLAVE, a.cuenta, a.negocio],
-          "select x as id from empleo.prueba_sin_filtro() x",
+          "select * from empleo.postulaciones_del_aviso($1, null, 50)",
+          [avisoA],
         )
       ).map((f) => f.id);
-    // Control de la prueba: antes de R11, la puerta de A entregaba lo de B.
-    expect(await veA()).toEqual(expect.arrayContaining([deA, deB]));
+      expect(delAviso).toContain(deA);
+      expect(delAviso).not.toContain(deB);
+    });
+  },
+);
 
-    await migrarComoPostgres(
-      b.base,
-      todas.filter((m) => m.nombre >= R11),
-    );
-    const despues = await veA();
-    expect(despues).toContain(deA);
-    expect(despues).not.toContain(deB);
+/** Las filas de cada tabla de la base, mirando como su superusuario. */
+async function filasPorTabla(como: postgres.Sql): Promise<Record<string, number>> {
+  const tablas = await como.unsafe<{ t: string }[]>(
+    `select format('%I.%I', n.nspname, c.relname) as t
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind = 'r' and n.nspname not in ('pg_catalog', 'information_schema')
+      order by 1`,
+  );
+  const filas: Record<string, number> = {};
+  for (const { t } of tablas) {
+    const [r] = await como.unsafe<{ n: string }[]>(`select count(*) as n from ${t}`);
+    filas[t] = Number(r?.n);
+  }
+  return filas;
+}
 
-    // Las lecturas de siempre, con las puertas de las rutas: la persona ve lo
-    // suyo y el negocio, lo de su aviso. Ninguna recibe 42501 por las políticas nuevas.
-    const mias = await comoLaApp<{ id: string }>(
-      "select portero.abrir_persona($1, $2)",
-      [LLAVE, quienPostulaAB],
-      "select * from empleo.mis_postulaciones(null, 50)",
+/** Si quien prepara puede ponerse el papel de la aplicación: después de comprobar, no. */
+const puedeSerLaApp = async (como: postgres.Sql) =>
+  (
+    await como.unsafe<{ si: boolean }[]>(
+      "select pg_has_role('postgres', 'coddvisor_app', 'set') as si",
+    )
+  )[0]?.si;
+
+/** Dos negocios que sí quedan escritos, como los del equipo en la base real. */
+async function dosNegociosDeVerdad(base: string) {
+  const b = baseComoPglite(base);
+  try {
+    await sembrarTalento(b.db);
+    await negocioNuevo(b.db);
+    await negocioNuevo(b.db);
+    // La llave de las ayudas se retira: la comprobación pone la suya.
+    await b.db.exec("set session_replication_role = replica");
+    await b.db.query("delete from control.llave_del_portero where resumen = $1", [
+      createHash("sha256").update(LLAVE).digest("hex"),
+    ]);
+  } finally {
+    await b.cerrar();
+  }
+}
+
+describe.skipIf(contra)(
+  "RNF-SEG-01: el aislamiento contra la base de Talento, ensayado (R9, T46)",
+  () => {
+    let b: BaseDeSupabase;
+    let ensayo: { conexion: string; ensayo: true };
+    beforeAll(async () => {
+      b = await baseDeSupabase(entornoDePrueba());
+      ensayo = { conexion: `postgres://postgres:postgres@${b.base}?sslmode=disable`, ensayo: true };
+    }, 300_000);
+    afterAll(async () => {
+      await b?.dueno.end();
+      await b?.contenedor.stop();
+    });
+
+    it("RNF-SEG-01: sin negocios reales pasa, y no deja ninguna fila ni ningún permiso", async () => {
+      const antes = await filasPorTabla(b.dueno);
+      const r = await comprobarAislamiento(ensayo);
+      expect(r.negociosReales).toBe(0);
+      expect(r.tablas).toBeGreaterThanOrEqual(10);
+      expect(await filasPorTabla(b.dueno)).toEqual(antes);
+      expect(await puedeSerLaApp(b.dueno)).toBe(false);
+    }, 120_000);
+
+    it("RNF-SEG-01: con dos negocios reales, los mira solo leyendo y no escribe nada", async () => {
+      await dosNegociosDeVerdad(b.base);
+      const antes = await filasPorTabla(b.dueno);
+      const r = await comprobarAislamiento(ensayo);
+      expect(r.negociosReales).toBe(2);
+      expect(await filasPorTabla(b.dueno)).toEqual(antes);
+    }, 120_000);
+
+    it("RNF-SEG-01: con una fuga puesta a propósito, falla, nombra la tabla y no deja nada", async () => {
+      const antes = await filasPorTabla(b.dueno);
+      await b.dueno.unsafe("alter table empleo.aviso disable row level security");
+      try {
+        const falla = await comprobarAislamiento(ensayo).then(
+          () => undefined,
+          (e: Error) => e,
+        );
+        expect(falla?.message).toMatch(/empleo\.aviso/);
+        // El registro de la corrida es público: el error no arrastra consultas ni valores.
+        expect(Object.keys(falla ?? {})).toEqual([]);
+      } finally {
+        await b.dueno.unsafe("alter table empleo.aviso enable row level security");
+      }
+      expect(await filasPorTabla(b.dueno)).toEqual(antes);
+      expect(await puedeSerLaApp(b.dueno)).toBe(false);
+    }, 120_000);
+  },
+);
+
+describe.runIf(contra)("RNF-SEG-01: la base de Talento (R9, T46)", () => {
+  it("RNF-SEG-01: ningún negocio ve lo de otro, y no queda ninguna fila escrita", async () => {
+    const r = await comprobarAislamiento({
+      conexion: process.env.TALENTO_MIGRAR_CONEXION ?? "",
+      ensayo: contra === "ensayo",
+    });
+    // Solo cuentas: el registro de la corrida es público.
+    console.log(
+      `AISLAMIENTO COMPROBADO: ${r.tablas} tablas de un negocio y ${r.negociosReales} negocios reales.`,
     );
-    expect(mias.map((f) => f.id)).toContain(deB);
-    const delAviso = (
-      await comoLaApp<{ id: string }>(
-        "select portero.abrir_negocio($1, $2, $3)",
-        [LLAVE, a.cuenta, a.negocio],
-        "select * from empleo.postulaciones_del_aviso($1, null, 50)",
-        [avisoA],
-      )
-    ).map((f) => f.id);
-    expect(delAviso).toContain(deA);
-    expect(delAviso).not.toContain(deB);
-  });
+    if (r.negociosReales < 2)
+      console.log(
+        "AISLAMIENTO PENDIENTE: falta un segundo negocio real para la prueba entre transacciones.",
+      );
+  }, 300_000);
 });
