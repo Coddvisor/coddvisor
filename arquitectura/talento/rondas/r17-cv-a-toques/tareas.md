@@ -13,24 +13,24 @@ por su prueba, que nombra su requerimiento.
 - [ ] T2 Las palabras del CV en `talento-cv.json`, con su entrada `@coddvisor/textos/cv`, y las pruebas de los textos que la miran. Necesita: T1. Cumple: RF-TAL-29, EX-01, EX-04, EX-19.
   Hecho cuando: las pruebas «todo texto del CV trata de usted y tiene menos de 25 palabras» y «ninguna clave queda sin usar» pasan con la entrada nueva.
 - [ ] T3 `paises/pe/cv.json` y su generador: tarjetas de los nueve oficios y generales, las cuatro preguntas, tiempos, estudios, horarios y topes. Necesita: T2. Cumple: RF-TAL-29.
-  Hecho cuando: pasan «cada oficio de la base tiene sus tarjetas o usa las generales», «ninguna pregunta ni tarjeta dice un parentesco ni a quién cuidó» y «lo generado es igual a la fuente», y la fundadora revisó las frases.
+  Hecho cuando: pasan «cada oficio de la base, salvo otro, tiene sus tarjetas», «todo código de oficio de los datos existe en la base», «ninguna pregunta ni tarjeta dice un parentesco ni a quién cuidó» y «lo generado es igual a la fuente», y la fundadora revisó las frases.
 - [ ] T4 El modelo del CV y sus topes. Necesita: T3. Cumple: RF-TAL-29.
-  Hecho cuando: pasan las pruebas de 3 trabajos, 6 tareas, 2 propias de 120 letras, los cuatro «no» sin secciones vacías y que «Todavía no» no lleva estudios.
+  Hecho cuando: pasan las pruebas de 3 trabajos, 6 tareas, 2 propias de 120 letras, el largo de cada campo, los cuatro «no» sin secciones vacías y que «Todavía no» no lleva estudios.
 - [ ] T5 El PDF: la letra, los anchos, partir líneas y lo que la letra no tiene. Necesita: T4. Cumple: RF-TAL-29.
   Hecho cuando: con `pdfjs-dist`, el CV más largo es una hoja con tildes y eñe y sin ningún dato vetado, y sin celular no lleva ninguno.
 
 ## S2, las pantallas
 
-- [ ] T6 La ruta `/cv`, que baja lo suyo al entrar. Necesita: T3. Cumple: RF-TAL-29, RF-TAL-27, EX-20.
-  Hecho cuando: en `peso.e2e.ts`, `/`, `/entrar` y `/no-existe` no traen ninguna tarjeta, `/cv` sí, y todas quedan bajo el techo.
+- [ ] T6 La página `/cv`, con su entrada propia y su marco. Necesita: T3. Cumple: RF-TAL-29, RF-TAL-27, EX-20.
+  Hecho cuando: en `peso.e2e.ts`, `/`, `/entrar` y `/no-existe` no traen ninguna tarjeta; `/cv` sí, sin el resto de Talento y bajo el techo; y `/cv` abre también en la web armada como se publica.
 - [ ] T7 El camino de quien ya trabajó, una pregunta por pantalla, con el paso en el historial y contado una sola vez. Necesita: T4, T6. Cumple: RF-TAL-29, EX-10, EX-12.
-  Hecho cuando: pasan en pantalla «cocina sale sin ninguna marcada», «Otro ve las generales», «atrás no pierde lo escrito» y «cambiar de pregunta no cuenta otra visita».
+  Hecho cuando: pasan en pantalla «cocina sale sin ninguna marcada», «Otro ve las generales», «atrás no pierde lo escrito», «abrir un enlace y cambiar la primera respuesta no borran nada» y «cambiar de pregunta no cuenta otra visita».
 - [ ] T8 «Mi primer trabajo» y las preguntas de todos. Necesita: T7. Cumple: RF-TAL-29, EX-18.
   Hecho cuando: pasan en pantalla el camino de las cuatro preguntas sin estudios y el de los cuatro «no».
-- [ ] T9 Revisar, bajar y compartir, con la ayuda si no baja. Necesita: T5, T8. Cumple: RF-TAL-29, EX-04.
-  Hecho cuando: en pantalla, una persona sin cuenta baja el PDF, puede corregir desde la revisión y sin nombre la pantalla la lleva a esa pregunta.
+- [ ] T9 Revisar y bajar, con la ayuda si no baja. Necesita: T5, T8. Cumple: RF-TAL-29, EX-04.
+  Hecho cuando: en pantalla, una persona sin cuenta baja el PDF, puede corregir desde la revisión y sin nombre la pantalla la lleva a esa pregunta; un signo que la letra no tiene se avisa, y la ayuda queda a la vista tras bajar.
 - [ ] T10 Guardar, seguir, borrar y borrar al olvidar la cuenta. Necesita: T7. Cumple: RF-TAL-29, EX-12.
-  Hecho cuando: pasan «sin tocar Guardar no queda nada», «lo guardado se actualiza», «olvidar lo borra y salir no» y «sin espacio lo dice y el PDF se baja».
+  Hecho cuando: pasan «sin tocar Guardar no queda nada», «lo guardado se actualiza», «olvidar lo borra y salir no», «la confirmación de olvidar nombra el CV guardado», «al entrar con uno guardado deja seguir o borrar» y «sin espacio lo dice y el PDF se baja».
 
 ## S3, el cierre
 

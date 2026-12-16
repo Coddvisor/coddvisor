@@ -20,31 +20,31 @@ las pantallas, todavía sin entrada en el inicio; S3, el cierre.
 | S1 | `paquetes/textos/catalogo/es-PE/talento-cv.json` y la entrada `@coddvisor/textos/cv` | Las palabras del CV, fuera del archivo que baja toda página | RF-TAL-29, RF-TAL-27, EX-01, EX-04, EX-19 |
 | S1 | `aplicaciones/talento/src/cv/modelo.ts` | Lo escrito, sus topes y qué entra al PDF | RF-TAL-29 |
 | S1 | `aplicaciones/talento/src/cv/pdf.ts` | El PDF de una hoja, sin librería | RF-TAL-29 |
-| S2 | `src/rutas/cv.ts` y `src/enrutador.ts` | La ruta `/cv`, mínima; todo lo demás se baja al entrar | RF-TAL-29, RF-TAL-27, EX-20 |
-| S2 | `src/cv/` | Las pantallas, con los componentes de `paquetes/ui-web` | RF-TAL-29, RF-TAL-19, EX-10, EX-12, EX-18 |
-| S2 | `src/contador.ts` | Cambiar de pregunta no cuenta otra visita | RF-TAL-29 |
-| S2 | `src/cv-guardado.ts` y `src/rutas/cuenta.tsx` | Guardar, borrar y borrar al olvidar la cuenta | RF-TAL-29 |
-| S3 | `src/rutas/raiz.tsx` | En el CV no se vuelve a pedir nada al recuperar el foco | RF-TAL-29 |
+| S2 | `cv.html`, `src/cv/main.tsx` y `vite.config.ts` | `/cv` es una página aparte, con su entrada: no carga el resto de Talento | RF-TAL-29, RF-TAL-27, EX-20 |
+| S2 | `src/cv/` | Las pantallas y su marco (nombre, línea de servicio privado y libro), con los componentes de `paquetes/ui-web`; cuenta una visita con `src/contador.ts` | RF-TAL-29, RF-TAL-19, EX-10, EX-12, EX-18 |
+| S2 | `src/cv-guardado.ts`, `src/rutas/cuenta.tsx` y `talento.json` | Guardar, borrar y borrar al olvidar la cuenta, diciéndolo antes de confirmar | RF-TAL-29 |
 | S3 | `src/rutas/inicio.tsx` y `talento.json` | La puerta: «Arme su CV sin cuenta. No le cuesta nada.» | RF-TAL-29 |
 | S3 | Una migración que solo agrega, y la lista de tipos del contador | El tipo de página `cv` | RF-TAL-29 |
 
 ## Decisiones
 
-### 1. El CV se baja aparte
+### 1. El CV es una página aparte
 
-- **Se decidió:** la ruta `/cv` solo tiene su dirección; su carga importa
-  `src/cv/`, pide los oficios y carga las letras. No se precarga.
-- **Se descartó:** dejarlo en el archivo de toda la web (quedan unos 10 KB
-  bajo el techo), y la carga diferida del enrutador, que ante un fallo recarga
-  la página.
-- **Se rompe si:** algo de fuera de `src/cv/` importa algo de dentro. Lo frena
-  la prueba del peso.
+- **Se decidió:** `/cv` tiene su propia entrada (`cv.html`) con React, los
+  componentes y lo del CV; no carga el enrutador ni el resto de Talento. Sus
+  enlaces a otras páginas se abren en otra pestaña, para no perder lo escrito.
+- **Se descartó:** una ruta más de la web: ya baja 892 KiB de un techo de 902
+  (compilado el 16-dic-2026) y el techo solo baja. También esperar a sacar Zod
+  de toda la web, que dejaba el CV fuera de enero, y un techo propio.
+- **Se rompe si:** un componente arrastra el catálogo de textos entero u otra
+  pieza pesada, o la publicación no sirve `cv.html` en `/cv`. La prueba del
+  peso y una prueba en pantalla de `/cv` lo frenan.
 
 ### 2. Abierto el CV, no sale nada
 
-- **Se decidió:** la ruta declara que no hace pedidos y la raíz no vuelve a
-  pedir la cuenta ni los permisos al recuperar el foco.
-- **Se descartó:** quitar ese repaso en toda la web.
+- **Se decidió:** la página no trae la sesión, los permisos ni el enrutador:
+  carga lo suyo y las letras al entrar, y después solo sale el contador.
+- **Se descartó:** apagar esos pedidos dentro de la web de hoy.
 - **Se rompe si:** alguien suma un registro de errores o una precarga. Lo
   frena la prueba que falla ante cualquier pedido.
 
@@ -57,8 +57,9 @@ las pantallas, todavía sin entrada en el inicio; S3, el cierre.
 
 ### 4. Las tarjetas son datos del país, no de la base
 
-- **Se decidió:** `paises/pe/cv.json`, convertido a código por un generador,
-  como los formatos. Los oficios son los de la base (`empleo.oficio`); un
+- **Se decidió:** `paises/pe/cv.json`, con las tarjetas y el tamaño de la
+  hoja, convertido a código por un generador, como los formatos. Los topes,
+  iguales en todo país, van en un solo dato sin país. Los oficios son los de la base (`empleo.oficio`); un
   oficio sin tarjetas usa las generales.
 - **Se descartó:** una tabla (una migración para datos que solo cambian por
   solicitud) y una ruta del servidor (un pedido más, que además diría el
@@ -90,12 +91,12 @@ las pantallas, todavía sin entrada en el inicio; S3, el cierre.
 - **Se descartó:** quitarlo al armar el PDF, sin avisar.
 - **Se rompe si:** un nombre queda vacío: entonces cuenta como que falta.
 
-### 8. Bajar y compartir
+### 8. Bajar el PDF
 
-- **Se decidió:** descarga directa y, donde el teléfono lo permite, «Compartir
-  el PDF». Si no baja (el navegador dentro de otra app), una ayuda a la vista
-  dice que abra la página en su navegador.
-- **Se descartó:** abrir el PDF en otra pestaña, que en el teléfono se pierde.
+- **Se decidió:** descarga directa. Si no baja (el navegador dentro de otra
+  app), una ayuda a la vista dice que abra la página en su navegador.
+- **Se descartó:** abrir el PDF en otra pestaña, que en el teléfono se pierde,
+  y un botón para compartirlo, que nadie pidió.
 - **Se rompe si:** un iPhone no guarda el archivo. Se prueba a mano.
 
 ### 9. Guardado en el navegador, solo al tocar
@@ -130,7 +131,7 @@ Todas nombran RF-TAL-29 salvo donde se dice. En pantalla van en
 | Una pregunta por pantalla, atrás sin perder, baja sin entrar | En pantalla, con «Atrás» y con el atrás del navegador |
 | Cocina: ninguna marcada, solo las tocadas | En pantalla, y de la función que arma el documento |
 | «Otro» ve las generales | De los datos y en pantalla |
-| 6 tareas, 2 propias de 120 letras y 3 trabajos | De los topes y en pantalla |
+| 6 tareas, 2 propias de 120 letras, 3 trabajos y el largo de cada campo | De los topes y en pantalla |
 | Mi primer trabajo, sin parentesco ni estudios | De los textos y tarjetas, con una lista de palabras que no van; en pantalla |
 | Cuatro «no», sin secciones vacías | Del PDF y en pantalla |
 | El más largo cabe en una hoja, con tildes y eñe, sin datos vetados | Del PDF, leído con `pdfjs-dist` |
@@ -139,12 +140,13 @@ Todas nombran RF-TAL-29 salvo donde se dice. En pantalla van en
 | Sin red cambia de oficio y baja | En pantalla, sin red |
 | Guardar y borrar | En pantalla con recarga; sin espacio y dato dañado, del guardado |
 | Guardado se actualiza; olvidar lo borra, salir no | En pantalla |
-| Otras páginas no bajan el CV | `peso.e2e.ts`, que nombra RF-TAL-27: ninguna de las otras trae una tarjeta, y `/cv` sí |
+| Otras páginas no bajan el CV | `peso.e2e.ts`, que nombra RF-TAL-27: ninguna de las otras trae una tarjeta; `/cv` sí, sin el resto de Talento y bajo el techo |
 
 Además: `/cv` entra en `marco.e2e.ts` (RF-TAL-19) y en las páginas del peso
 (RF-TAL-27, EX-20); las pruebas de los textos cubren EX-01, EX-04 y EX-19; las
 pantallas pasan `revisar()` (EX-10, EX-18) y capturas a 360 px, en claro y en
-oscuro; volver de otra página no borra lo escrito (EX-12); y la migración
+oscuro; abrir un enlace o cambiar «¿Ha trabajado antes?» no borra lo escrito, y con
+un CV guardado la entrada ofrece seguir o borrar (EX-12); y la migración
 tiene su caso en la prueba de los catálogos del contador.
 
 ## Riesgos

@@ -90,8 +90,8 @@ Ningún negocio ve nada: el CV no se envía por Talento.
     vista y una línea: «Si el celular es prestado, no lo guarde.» Una vez
     guardado, cada cambio se guarda solo. Olvidar la cuenta en ese teléfono
     también lo borra; salir de la cuenta, no. Sin
-    guardarlo, al cerrar la página no queda nada. Mientras está abierta, ir a
-    otra página de Talento y volver no borra lo escrito, y cambiar la respuesta
+    guardarlo, al cerrar la página no queda nada. Los enlaces a otras
+    páginas se abren en otra pestaña, así que no borran lo escrito, y cambiar la respuesta
     de «¿Ha trabajado antes?» tampoco. Si hay uno guardado, al entrar lo dice y
     deja seguir con él o borrarlo.
 11. **Al final, una invitación:** «Postule con su CV en Coddvisor Talento».
@@ -109,7 +109,7 @@ esa pregunta.
 |---|---|
 | RF-TAL-29 | Todo lo de arriba |
 | RF-TAL-19 | Las páginas del CV dicen «Coddvisor Talento», la línea de servicio privado y el libro de reclamaciones, sin faltas de accesibilidad |
-| RF-TAL-27 | Entrar a otra página no baja nada del CV |
+| RF-TAL-27 | El CV es una página aparte, bajo el techo, y las demás no bajan nada suyo |
 | EX-01, EX-04, EX-19 | De usted, con textos del catálogo, y cada error dice qué pasó y qué hacer |
 | EX-10, EX-18 | Una acción principal por pantalla, y se lee y se toca sin esfuerzo |
 | EX-12, EX-20 | No se pierde lo escrito mientras la página está abierta, y es rápido en un teléfono de gama baja |
@@ -167,3 +167,5 @@ Ninguna.
   una sola vez por entrada y nunca por pregunta. (FA, 2026-12-16)
 - ¿Qué pasa con lo guardado al corregir o al olvidar la cuenta? Se actualiza
   solo y «Olvidarme» lo borra en ese teléfono; salir, no. (FA, 2026-12-16)
+- El CV no cabía bajo el techo de peso como una pantalla más de la web. ¿Qué
+  se hace? Es una página aparte. (FA, 2026-12-16)

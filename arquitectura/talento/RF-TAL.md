@@ -1163,8 +1163,10 @@ hace. No se guarda en el teléfono salvo que la persona toque «Guardar en este
 teléfono», y «Borrar» queda a la vista. Guardado, cada cambio se guarda solo;
 olvidar la cuenta en ese teléfono (RF-TAL-16) también lo borra, y salir de la
 cuenta no. Abierto, sigue funcionando sin red,
-también el PDF. Lo que el CV necesita se baja solo al entrar a él
-(RF-TAL-27). (Escrito el 16-dic-2026 con R17, a aprobar por la fundadora.)
+también el PDF. El CV es una
+página aparte: no baja el resto de Talento, y las demás páginas no bajan nada
+suyo (RF-TAL-27). El nombre y el distrito llevan hasta 120 letras, el nombre
+del lugar hasta 60 y el celular hasta 15 números. (Escrito el 16-dic-2026 con R17, a aprobar por la fundadora.)
 
 **De fábrica.** Datos de Coddvisor, iguales para toda persona, que cambia una
 solicitud revisada: las tarjetas de cada oficio de cada país (en el Perú, los
