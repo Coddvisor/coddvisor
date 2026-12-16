@@ -14,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assert, beforeAll, describe, it, vi } from "vitest";
+import { assert, beforeAll, describe, it } from "vitest";
 import {
   juntar,
   MEMORIA_DE_PARTE,
@@ -24,11 +24,6 @@ import {
   TROZOS,
   TURBO_DE_REPARTO,
 } from "./reparto.ts";
-
-// Varias pruebas corren «turbo run --dry» una vez por parte: pasan de los 5 s de
-// Vitest en una máquina cargada (hasta 12 s). Un límite para todo el archivo,
-// no uno por prueba: la próxima lenta no vuelve a romper «verificar».
-vi.setConfig({ testTimeout: 60_000 });
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const leer = (ruta: string) => readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8");
