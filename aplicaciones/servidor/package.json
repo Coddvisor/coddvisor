@@ -22,7 +22,6 @@
   "dependencies": {
     "@coddvisor/base": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
-    "@coddvisor/base": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
     "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/tesoreria": "workspace:*",
