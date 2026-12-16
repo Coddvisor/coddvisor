@@ -469,6 +469,44 @@ export const pastilla = tv({
 });
 export type PropsDePastilla = VariantProps<typeof pastilla>;
 
+/**
+ * Una tarjeta con su cifra (EX-08, EX-21): una cifra primero y grande, con su unidad al lado; el título, que
+ * es el enlace de la tarjeta entera; sus datos en una línea apagada; y, si la cosa trae varias partes, las
+ * primeras en una lista corta y cuántas más hay. Toda la tarjeta se toca: el enlace del título la cubre con
+ * su ::after, y el anillo del foco rodea la tarjeta. La elegida (la que se ve al lado de una lista) lleva el
+ * borde del enlace, hacia adentro: no es una sombra en reposo (EX-17).
+ */
+export const tarjetaDeCifra = tv({
+  slots: {
+    raiz: [
+      "relative flex flex-col gap-1 min-w-0 rounded-card border border-border bg-card p-4 tablet:px-5",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+      "transition-[border-color] duration-(--duration-hover-out) ease-ui",
+      "hover:border-border-strong hover:duration-(--duration-hover-in)",
+      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
+    ],
+    cifra: "flex flex-wrap items-baseline gap-x-2 min-w-0",
+    numero: "font-mono text-card-title-wide font-medium tabular-nums text-foreground wrap-anywhere",
+    unidad: "text-small text-muted-foreground",
+    titulo: "m-0 min-w-0 text-body leading-body font-medium text-foreground wrap-anywhere",
+    enlace: [
+      "flex items-center min-h-control text-foreground no-underline hover:underline underline-offset-4",
+      "after:absolute after:inset-0 after:rounded-card focus-visible:outline-none",
+    ],
+    datos: "flex flex-wrap gap-x-3 gap-y-1 m-0 text-small text-muted-foreground wrap-anywhere",
+    lista: "flex flex-col gap-1 m-0 mt-2 ps-5 list-disc text-small text-foreground wrap-anywhere",
+    resto: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    elegida: {
+      true: { raiz: "border-link shadow-[inset_0_0_0_var(--line-width)_var(--link)]" },
+      false: {},
+    },
+  },
+  defaultVariants: { elegida: false },
+});
+export type PropsDeTarjetaDeCifra = VariantProps<typeof tarjetaDeCifra>;
+
 /** Lo que pasó, en orden: cada paso con su fecha, sobre una línea fina. */
 export const lineaDeTiempo = tv({
   slots: {

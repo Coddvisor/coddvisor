@@ -181,9 +181,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   aviso lado a lado desde 980 px, sin ninguno elegido de entrada; y el
   puesto de 120 caracteres con 20 opciones no se sale de su caja. Cumple:
   RF-TAL-07, EX-08, EX-18. Hecho cuando: fallan por el armado de hoy. (hecha por FE, 2026-12-16)
-- [ ] T36 `TarjetaDeCifra` y la pieza `piezas/tarjeta-de-aviso.tsx`, que
+- [x] T36 `TarjetaDeCifra` y la pieza `piezas/tarjeta-de-aviso.tsx`, que
   muestra tres opciones y «y N más». Cumple: RF-TAL-07, EX-08. Hecho cuando:
-  su prueba pasa con una opción y con veinte.
+  su prueba pasa con una opción y con veinte. (hecha por FE, 2026-12-16)
 - [ ] T37 `ListaYDetalle`: sin un elegido de entrada, un texto cuando no hay
   nada elegido, y la lista como ruta madre. Cumple: EX-08. Hecho cuando: su
   historia muestra la computadora y el celular.

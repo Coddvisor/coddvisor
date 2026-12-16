@@ -79,5 +79,6 @@ export {
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
+export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";
 export { type PropsDelVacio, Vacio } from "./Vacio.tsx";

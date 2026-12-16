@@ -28,14 +28,23 @@ type DeOpcion = Pick<Opcion, "sueldo" | "moneda" | "unidad" | "horasPorSemana" |
 };
 const forma = (n: number) => (PLURAL.select(n) === "one" ? "una" : "varias");
 
-/** «S/ 1,300.00 al mes», o null si falta el sueldo o la unidad. */
-export function sueldoDeOpcion(o: DeOpcion): string | null {
+/**
+ * El sueldo de una opción en sus dos partes, para mostrarlas aparte, como la cifra grande de una tarjeta
+ * y su unidad al lado: «S/ 1,300.00» y «al mes». Null si falta el sueldo o la unidad.
+ */
+export function partesDelSueldo(o: DeOpcion): { monto: string; unidad: string } | null {
   if (o.sueldo === null || o.unidad === null) return null;
   const enFrase = EN_FRASE[o.unidad];
-  return texto("talento.publico.sueldo", {
+  return {
     monto: monto(o.sueldo, o.moneda),
     unidad: texto(enFrase && existe(enFrase) ? enFrase : `talento.unidades.${o.unidad}`),
-  });
+  };
+}
+
+/** «S/ 1,300.00 al mes», o null si falta el sueldo o la unidad. */
+export function sueldoDeOpcion(o: DeOpcion): string | null {
+  const partes = partesDelSueldo(o);
+  return partes ? texto("talento.publico.sueldo", partes) : null;
 }
 
 /** «48 horas por semana, en 6 días, para 2 personas», o null si faltan las horas. */

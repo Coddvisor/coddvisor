@@ -31,6 +31,7 @@ export {
   type PropsDeParrafo,
   type PropsDePastilla,
   type PropsDePila,
+  type PropsDeTarjetaDeCifra,
   type PropsDeTitulo,
   pagina,
   panelLateral,
@@ -38,6 +39,7 @@ export {
   pastilla,
   pila,
   tarjeta,
+  tarjetaDeCifra,
   titulo,
   vacio,
 } from "./recetas.ts";

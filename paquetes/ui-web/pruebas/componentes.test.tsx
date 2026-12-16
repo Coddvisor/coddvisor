@@ -37,6 +37,7 @@ import {
   ProveedorDeMensajes,
   Selector,
   Tarjeta,
+  TarjetaDeCifra,
   Titulo,
   Vacio,
 } from "../src/index.ts";
@@ -178,6 +179,40 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.isNotNull(region);
     assert.strictEqual(region?.[1], "");
     assert.lengthOf([...h.matchAll(/role="status"/g)], 1);
+  });
+
+  it("EX-08, EX-21: la tarjeta con su cifra lleva la cifra primero, el título como enlace de toda la tarjeta, sus datos y sus partes con cuántas más hay", () => {
+    const h = html(
+      <TarjetaDeCifra
+        cifra="S/ 1,300.00"
+        unidad="al mes"
+        titulo="Cajera"
+        href="/trabajos/1"
+        datos={["Comas", "Publicado hoy"]}
+        partes={["Una", "Dos", "Tres"]}
+        resto="y 17 opciones más"
+      />,
+    );
+    // La cifra va antes del título; el título es un h2 con el enlace dentro.
+    assert.match(h, /^<article[^>]*><p[^>]*><span[^>]*>S\/ 1,300\.00<\/span><span[^>]*>al mes<\/span><\/p><h2[^>]*><a[^>]*href="\/trabajos\/1"[^>]*>Cajera<\/a><\/h2>/);
+    // Toda la tarjeta se toca: el enlace la cubre, y la tarjeta muestra el anillo del foco.
+    assert.match(h, /<a[^>]*class="[^"]*after:absolute[^"]*after:inset-0/);
+    assert.match(h, /<article[^>]*class="[^"]*relative[^"]*has-\[a:focus-visible\]:outline-solid/);
+    // Los datos no son una lista: la lista es solo de las partes, y después cuántas más.
+    assert.equal(h.match(/<li>/g)?.length, 3);
+    assert.match(h, /<\/ul><p[^>]*>y 17 opciones más<\/p><\/article>$/);
+    // Ni una sombra en reposo: solo la luz hacia adentro.
+    assert.notMatch(h, /shadow-(sm|md|lg)\b/);
+  });
+
+  it("EX-08: la tarjeta elegida lo dice con aria-current y el borde del enlace; sin partes, no hay lista", () => {
+    const elegida = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" elegida />);
+    assert.match(elegida, /<a[^>]*aria-current="true"/);
+    assert.match(elegida, /<article[^>]*class="[^"]*border-link/);
+    assert.notMatch(elegida, /<ul|<li/);
+    const comun = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" nivel={3} />);
+    assert.notMatch(comun, /aria-current/);
+    assert.match(comun, /<h3[^>]*><a/);
   });
 
   it("EX-08, EX-14: la pantalla vacía dice qué pasa con un título, un ícono decorativo y, si lo hay, el siguiente paso", () => {
