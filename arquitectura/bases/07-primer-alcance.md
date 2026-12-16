@@ -251,7 +251,7 @@ nadie fuera de la lista de invitados crea una cuenta en Talento. (Cambio del
 6-dic-2026. Cambio del 14-dic-2026, decisión de la fundadora: antes decía que
 talento.coddvisor.com seguía mostrando el prototipo y que `desplegar-talento.yml`
 publicaba solo el prototipo. La web real se publicará ahí con R9, con la
-entrada cerrada si la fundadora lo confirma, y la maqueta sale en el mismo cambio; ver `../talento/propuestas/talento.md`,
+entrada cerrada, y la maqueta sale en el mismo cambio; ver `../talento/propuestas/talento.md`,
 «Lo que se decidió el 14 de diciembre de 2026».)
 
 ## Lo que la ola 5 toma de la ola 0
