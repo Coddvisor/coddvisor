@@ -102,6 +102,16 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
 ];
 const CONTRAER = /^\s*--\s*contraer:\s*\S+/;
 
+// Como lee el candado el nombre que pone un %I: uno cualquiera, pero distinguible de uno escrito.
+const NOMBRE_DE_I = "x__i";
+// El candado lee un EXECUTE format('…') contando con que format es el de PostgreSQL. Uno propio le gana
+// por los tipos de sus argumentos, sin tocar el camino de búsqueda. Ninguna migración crea ni renombra
+// una función a ese nombre, ni a uno que un %I ponga y no se pueda leer. No lo abre «-- contraer:».
+const FORMAT_PROPIO = new RegExp(
+  `\\b(?:create\\s+(?:or\\s+replace\\s+)?(?:function|procedure|aggregate)\\s+(?:[^;(]*\\.\\s*)?(?:format|${NOMBRE_DE_I})\\s*\\(|alter\\s+(?:function|procedure|aggregate|routine)\\b[^;]*\\brename\\s+to\\s+(?:format|${NOMBRE_DE_I})\\b)`,
+  "i",
+);
+
 // Los ajustes que apagan los disparadores o cambian cómo se lee un texto: si un texto es solo su nombre, se está cambiando con set_config.
 const AJUSTES_PELIGROSOS = new Set(["session_replication_role", "standard_conforming_strings"]);
 
@@ -322,7 +332,7 @@ function leerPlantilla(plantilla: string, aceptaS: boolean): string | undefined 
       }
       if (c === "%") return "%";
       if ((c === "I" || c === "L") && directivaEnSuLugar(plantilla, donde, c))
-        return c === "I" ? "x" : "''";
+        return c === "I" ? NOMBRE_DE_I : "''";
       if (c === "s" && aceptaS) return "x";
       legible = false;
       return todo;
@@ -578,6 +588,13 @@ export function revisarCandado(r: Revision): string[] {
     });
     const codigos = [...todoElCodigo(propio), ...ejecutadosAfuera.flatMap(todoElCodigo)];
     const codigosEnPreparar = ejecutadosEnPreparar.flatMap(todoElCodigo);
+    // Se mira el archivo entero, también entre las marcas de proveedor.
+    const conFormat = [...todoElCodigo(m.sql), ...ejecutadosAfuera.flatMap(todoElCodigo)];
+    if ([...conFormat, ...codigosEnPreparar].some((c) => FORMAT_PROPIO.test(c))) {
+      faltas.push(
+        `${m.nombre}: crea una función llamada format, o una cuyo nombre pone un %I y no se puede leer. El candado lee los EXECUTE contando con que format es el de PostgreSQL; póngale otro nombre, escrito tal cual`,
+      );
+    }
     const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
       // Un ajuste que se nombra en un texto (set_config('session_replication_role', …), también como argumento de un format) no se ve en el código.

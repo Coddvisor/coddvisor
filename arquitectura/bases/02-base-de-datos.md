@@ -1289,7 +1289,12 @@ en el momento (`execute v_sql`, `execute 'drop ' || …`) o que lo mete con `%s`
 falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
 `main`, que ya se revisó y no cambia; en una migración nueva se usa `%I` o
 `%L`. Una política se crea solo en un `EXECUTE` de `nucleo.preparar_tabla`,
-con su firma `(p_tabla regclass, p_clase text)`. (Cambio del 14-dic-2026:
+con su firma `(p_tabla regclass, p_clase text)`. Todo esto cuenta con que
+`format` es el de PostgreSQL, así que ninguna migración crea ni renombra una
+función llamada `format`: con dos textos, un `public.format(text, text)` le
+gana al de PostgreSQL sin tocar el camino de búsqueda. Tampoco crea una cuyo
+nombre pone un `%I`, porque no se puede leer. Aquí `-- contraer:` no abre nada.
+(Cambio del 16-dic-2026.) (Cambio del 14-dic-2026:
 antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
 marcas de proveedor, sí. Cambio del 15-dic-2026, con la tercera
 vuelta de la revisión de la base: lo de arriba sobre el lugar de `%I` y `%L`, los

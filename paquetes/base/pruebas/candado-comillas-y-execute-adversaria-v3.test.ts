@@ -168,8 +168,7 @@ describe("V3-5: lo que el lector da por hecho de PostgreSQL", () => {
     );
   });
 
-  // Pendiente, anotado en la solicitud #454: hace falta negar un search_path que ponga antes a public (it.fails avisa cuando se arregle).
-  it.fails("V3-5b: un format del usuario tapa a pg_catalog.format si el camino de búsqueda lo pone antes", async () => {
+  it("V3-5b: un format del usuario tapa a pg_catalog.format si el camino de búsqueda lo pone antes", async () => {
     await borraSinAviso(
       "set local search_path = public, pg_catalog;\ncreate function public.format(text) returns text language sql as $$ select 'drop table prueba_r9.t'::text $$;\ndo $$ begin execute format('select 1'); end $$;",
     );
@@ -311,5 +310,50 @@ describe("V3-8: el perdón de pgmq se come lo que viene después de su bloque", 
       cuerpos.every((c) => !c.includes("comment on schema pgmq")),
       "el resto de la migración quedó dentro de un «cuerpo» inventado por un $$ sin cierre",
     );
+  });
+});
+
+// Lo que quedó anotado de la V3-5b, y era más: no hace falta cambiar el camino de búsqueda. Con dos
+// argumentos, un public.format(text, text) le gana a pg_catalog.format por los tipos, y el candado
+// seguiría leyendo la plantilla como si la corriera el de PostgreSQL.
+describe("BD-15: ninguna migración crea una función llamada format", () => {
+  const propio = (nombre: string) =>
+    `create function ${nombre}(text, text) returns text language sql as $f$ select 'drop table prueba_r9.t'::text $f$;`;
+  const usarlo = "do $$ begin execute format('create index on %I (x)', 'u'); end $$;";
+
+  it("BD-15: sin tocar el camino de búsqueda, public.format(text, text) gana y borra", async () => {
+    await borraSinAviso(`${propio("public.format")}\n${usarlo}`);
+  });
+  it("BD-15: con el nombre entre comillas dobles, o en otro esquema", async () => {
+    await borraSinAviso(`${propio('public."format"')}\n${usarlo}`);
+    await borraSinAviso(
+      `${propio("prueba_r9.format")}\nset local search_path = prueba_r9;\n${usarlo}`,
+    );
+  });
+  it("BD-15: un «-- contraer:» no lo permite: no quita nada, engaña al candado", async () => {
+    await borraSinAviso(`-- contraer: cualquiera\n${propio("public.format")}\n${usarlo}`);
+    await borraSinAviso(
+      `-- contraer: cualquiera\n${propio("public.otra")}\nalter function public.otra(text, text) rename to format;\n${usarlo}`,
+    );
+  });
+  it("BD-15: tampoco creada desde un EXECUTE, con el nombre fijo o puesto por format", async () => {
+    // El DROP va partido (chr(100)): a la vista no queda nada que el candado reconozca.
+    const cuerpo =
+      "(text, text) returns text language sql as $x$ select chr(100) || ''rop table prueba_r9.t'' $x$";
+    await borraSinAviso(
+      `do $$ begin execute 'create function public.format${cuerpo}'; end $$;\n${usarlo}`,
+    );
+    await borraSinAviso(
+      `do $$ begin execute format('create function public.%I${cuerpo}', 'format'); end $$;\n${usarlo}`,
+    );
+  });
+  it("BD-15: no se rompe: nombres que solo se parecen, y llamar a format", () => {
+    for (const sql of [
+      "create function public.formatear(text) returns text language sql as $$ select $1 $$;",
+      "create function public.mi_format(text) returns text language sql as $$ select $1 $$;",
+      "create table public.hoja (format text);",
+      "do $$ begin execute pg_catalog.format('create index on %I.%I (x)', 'public', 'hoja'); end $$;",
+    ])
+      assert.deepEqual(nuestra(sql), [], sql);
   });
 });
