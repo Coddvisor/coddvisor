@@ -661,3 +661,6 @@ export async function leerJson<T>(archivo: string, siNoExiste: T): Promise<T> {
     throw e;
   }
 }
+
+/** El candado sellado de este repositorio; vacío si aún no hay. */
+export const leerCandado = (): Promise<Candado> => leerJson<Candado>(ARCHIVO_CANDADO, {});

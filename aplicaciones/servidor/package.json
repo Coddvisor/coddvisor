@@ -17,11 +17,14 @@
     "arrancar-sistema": "node src/arranque-del-sistema.ts",
     "sembrar-ensayo": "node src/sembrar-ensayo.ts",
     "programar-trabajos": "node src/programar-trabajos.ts",
-    "empaquetar-motor": "vite build --config vite.edge.config.ts && vite build --config vite.edge.config.ts --mode trabajos"
+    "empaquetar-motor": "vite build --config vite.edge.config.ts && vite build --config vite.edge.config.ts --mode trabajos",
+    "migrar-talento": "node src/migrar-talento.ts"
   },
   "dependencies": {
+    "@coddvisor/base": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/tesoreria": "workspace:*",
     "@hono/node-server": "catalog:",
     "@hono/zod-openapi": "catalog:",
@@ -31,8 +34,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@coddvisor/base": "workspace:*",
-    "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/textos": "workspace:*",
     "@electric-sql/pglite": "catalog:",
     "@testcontainers/postgresql": "catalog:",
