@@ -87,6 +87,17 @@ describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
     assert.match(android, /node herramientas\/flujos-en-el-aparato\.mjs android/);
   });
 
+  it("RNF-PRO-08: «adb» queda en el PATH antes del paso que arranca el emulador", () => {
+    // Lo que se suma a GITHUB_PATH vale desde el paso siguiente, no en el mismo.
+    const pasos = android.split(/\n {6}- /);
+    const suma = pasos.findIndex((p) =>
+      p.includes('echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"'),
+    );
+    const arranca = pasos.findIndex((p) => p.includes("adb wait-for-device"));
+    assert.isAbove(suma, -1, "ningún paso suma platform-tools al PATH");
+    assert.isBelow(suma, arranca);
+  });
+
   it("RNF-PRO-08: si el emulador no arranca, lo intenta una vez más", () => {
     assert.match(android, /arrancar \|\| \{[^}]*arrancar; \}/);
   });
