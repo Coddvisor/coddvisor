@@ -2216,6 +2216,26 @@ pública lo que se podía cerrar sin abogado ni sistema construido:
 - **El padrón de SUNAT**, el ubigeo y las ocupaciones: tamaños, fuentes y
   cómo cambian.
 
+## Lo que se decidió el 16 de diciembre de 2026: los requisitos del aviso
+
+Decidido por FA. Es la ronda R18 (`../rondas/r18-requisitos-del-aviso/`) y el
+requerimiento RF-TAL-30.
+
+1. **El aviso dice tres cosas: indispensable (3 como máximo), suma y se enseña
+   aquí.** Pedir de más deja fuera a gente que podía hacer el trabajo, y quien
+   busca tiene derecho a saber qué le piden antes de postular. **Se rompe si**
+   los negocios marcan 3 indispensables por costumbre.
+2. **Solo del catálogo de Coddvisor, por oficio y país.** Se descartó el texto
+   libre, que deja entrar lo que la Ley 26772 prohíbe. **Se rompe si** a muchos
+   negocios les falta su requisito.
+3. **Se responde sin exigir:** se marca algo o «No pido nada en especial». Se
+   descartó que fuera opcional y que vinieran marcados por oficio.
+4. **Nada nuevo sobre las personas.** El tope de 3 cuenta requisitos del aviso,
+   no de quien postula: «ordenar o contar requisitos en postulantes» sigue
+   contrario a RF-TAL-21.
+5. **Las preguntas al postular quedan para otra ronda.** Ahí se decide si
+   pueden ser propias; mientras, vale RF-TAL-08: de un catálogo.
+
 ## Lo que falta antes de construir
 
 En este orden. Lo que puede cambiar la estructura va primero.

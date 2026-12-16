@@ -1139,6 +1139,79 @@ diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 
+## RF-TAL-30 Indispensable, suma o se enseña aquí
+
+Ola: 5
+
+**La regla.** Al publicar, el negocio marca los requisitos del puesto en tres
+grupos: indispensables (3 como máximo), lo que suma y lo que se enseña en el
+local. Los elige de un catálogo que carga Coddvisor, por oficio y país; no
+escribe los suyos. El catálogo no admite criterios que discriminan (Ley
+26772): nada de sexo, edad, apariencia, estado civil, hijos, embarazo, salud,
+discapacidad, religión, origen, antecedentes ni dónde vive. Un permiso que
+la ley exige para el puesto, como el carné de sanidad, no es un criterio de
+salud. Un requisito va en
+un solo grupo, y el catálogo dice en cuáles puede ir (una licencia no se
+enseña en el local). Para publicar o renovar, el negocio marca al
+menos un requisito o dice «No pido nada en especial», y eso lo lee la
+persona: «No pide requisitos en especial». Lo de la experiencia se sigue
+diciendo aparte (RF-TAL-12). Lo publicado antes sigue igual hasta que se
+renueve, y un aviso pausado que sigue vigente vuelve a la vista como estaba. Cada requisito dice a quién deja fuera, y el negocio lo lee al
+marcarlo como indispensable. La persona ve los tres grupos en el aviso y antes
+de postular, y puede postular siempre. Lo que el aviso pide queda en su
+versión: lo que la persona aceptó no cambia después, y lo ve en el detalle de
+su postulación. Marcar requisitos no
+ordena, filtra, cuenta ni esconde a nadie (principio 2 y RF-TAL-21): la lista
+de postulantes y lo que el negocio ve de cada persona quedan igual. No hay
+preguntas al postular. Sin inteligencia artificial. (Escrito el 16-dic-2026
+con R18: `propuestas/talento.md`, «Lo que se decidió el 16 de diciembre de
+2026: los requisitos del aviso».)
+
+**De fábrica.** El catálogo, por oficio y país, es un dato que carga
+Coddvisor. El tope de indispensables (3) es un dato con fecha de la política de
+Talento. Ningún requisito viene marcado.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso de cocina, cuando el negocio abre los requisitos, entonces ve
+  solo los de su oficio y su país, más los que sirven para todo oficio.
+- Dado un aviso sin requisitos marcados ni «No pido nada en especial»,
+  cuando se publica, entonces se rechaza y la pantalla dice qué falta.
+- Dado un aviso con «No pido nada en especial», cuando se publica, entonces
+  la persona lee que no pide requisitos en especial.
+- Dado un aviso con «No pido nada en especial», cuando marca un requisito,
+  entonces esa respuesta se quita.
+- Dado un requisito que no puede ir en un grupo, cuando se marca en ese grupo,
+  entonces se rechaza.
+- Dado un aviso publicado antes de este cambio, entonces sigue a la vista sin
+  requisitos y sin decir que no pide ninguno.
+- Dado un aviso con 3 indispensables, cuando marca un cuarto, entonces la
+  pantalla dice que el máximo es 3, y la base lo rechaza aunque llegue sin
+  pasar por la pantalla.
+- Dado un requisito marcado indispensable, entonces la pantalla le dice al
+  negocio a quién deja fuera.
+- Dado un requisito que no está en el catálogo de ese oficio y país, cuando se
+  guarda, entonces se rechaza.
+- Dado un aviso que repite un requisito en dos grupos, cuando se guarda,
+  entonces se rechaza.
+- Dado un borrador con requisitos, cuando el negocio cambia su oficio,
+  entonces los que no son del oficio nuevo dejan de estar marcados y la
+  pantalla lo dice.
+- Dado un aviso publicado con requisitos, cuando una persona abre el aviso o va
+  a postular, entonces ve cada grupo con sus requisitos, y puede postular.
+- Dado un aviso publicado, cuando el negocio cambia sus requisitos, entonces
+  nace una versión nueva, y la persona que ya postuló sigue viendo en su
+  postulación lo que aceptó.
+- Dado un aviso pausado y vigente, publicado sin requisitos, cuando vuelve a
+  la vista, entonces no se le exige responder; renovado o vencido, sí.
+- Dado un requisito que Coddvisor retira del catálogo, entonces los avisos que
+  ya lo tenían lo siguen mostrando y ningún aviso nuevo lo puede marcar.
+- Dado un aviso con requisitos, cuando el negocio pide la lista de postulantes,
+  entonces ve a todas las personas, en el mismo orden que sin requisitos, sin
+  marcas ni conteos.
+- Dado el primer aviso de un negocio, cuando el equipo lo lee (RF-TAL-06),
+  entonces ve sus requisitos.
+
 ## RF-TAL-31 El aviso se comparte y se pega en la puerta
 
 Ola: 5
