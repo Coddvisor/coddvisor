@@ -14,6 +14,7 @@
 // verdad está en la cola y en las tablas (decisión 4).
 import type postgres from "postgres";
 import { z } from "zod";
+import { abrirConexion, type Entorno } from "./conexion-de-talento.ts";
 import { ENCABEZADO_DE_TRABAJOS, type Programado, programadosDeEmpleo } from "./trabajos.ts";
 
 /** El nombre de cada tarea del reloj en pg_cron. */
@@ -119,16 +120,17 @@ const EsquemaDelEntorno = z.object({
   TRABAJOS_REGION: z.string().regex(REGION),
 });
 
-/** Desde la línea de órdenes: `pnpm programar-trabajos`, con su entorno. */
-if (import.meta.main) {
-  const r = EsquemaDelEntorno.safeParse(process.env);
+/** Lee el entorno, abre la base comprobando con quién habla y deja el reloj programado. */
+export async function correrElReloj(entorno: Entorno, certificado?: string): Promise<void> {
+  const r = EsquemaDelEntorno.safeParse(entorno);
   if (!r.success) {
     const llaves = [...new Set(r.error.issues.map((i) => String(i.path[0])))].sort();
-    console.error(`El reloj no se programa: falta o está mal ${llaves.join(", ")}`);
-    process.exit(1);
+    throw new Error(`El reloj no se programa: falta o está mal ${llaves.join(", ")}`);
   }
-  const { default: postgres } = await import("postgres");
-  const sql = postgres(r.data.BASE_DE_DATOS_URL_PLATAFORMA, { prepare: false, max: 1 });
+  const sql = await abrirConexion(
+    { conexion: r.data.BASE_DE_DATOS_URL_PLATAFORMA, ensayo: false },
+    certificado,
+  );
   try {
     await programarTrabajos(sql, {
       funcion: r.data.TRABAJOS_FUNCION_URL,
@@ -136,8 +138,19 @@ if (import.meta.main) {
       region: r.data.TRABAJOS_REGION,
       programados: programadosDeEmpleo(),
     });
-    console.log("El reloj de los trabajos quedó programado.");
   } finally {
     await sql.end();
+  }
+}
+
+/** Desde la línea de órdenes: `pnpm programar-trabajos`, con su entorno. */
+if (import.meta.main) {
+  try {
+    await correrElReloj(process.env);
+    console.log("El reloj de los trabajos quedó programado.");
+  } catch (error) {
+    // Solo el mensaje: la traza de un error de conexión puede traer la dirección.
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
   }
 }
