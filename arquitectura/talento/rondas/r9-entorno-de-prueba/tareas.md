@@ -122,7 +122,7 @@ T21 puede ir a la par de la solicitud 1.
   días que vale como dato del país. Necesita: T23. Cumple: RF-TAL-04, RNF-PRI-04. Hecho cuando: T23 pasa.
 - [x] T25 `consulta-del-padron.ts`. Necesita: T22, T24. Cumple: RF-TAL-04.
   Hecho cuando: `consulta-del-padron.test.ts` pasa.
-- [ ] T26 Borrar, a la vista, el guion de los datos inventados del ensayo:
+- [x] T26 Borrar, a la vista, el guion de los datos inventados del ensayo:
   `ensayo.ts`, `sembrar-ensayo.ts`, `ensayo-datos.json`, `ensayo.test.ts`,
   `ensayo-revision.test.ts` y su atajo de `package.json`. Cumple: RF-TAL-04.
   Hecho cuando: ningún archivo los nombra y `pnpm verificar` pasa.
