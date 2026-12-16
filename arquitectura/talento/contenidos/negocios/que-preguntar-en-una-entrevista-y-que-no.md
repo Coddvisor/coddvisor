@@ -37,6 +37,8 @@ fuentes:
 
 # Qué preguntar en una entrevista de trabajo y qué no
 
+*Sin revisión externa todavía.*
+
 **La respuesta.** Pregunte solo por lo que la persona sabe hacer y por el horario del puesto. No pregunte por hijos, estado civil, origen, religión, edad, enfermedad, discapacidad ni embarazo.
 
 SUNAFIL (la Superintendencia Nacional de Fiscalización Laboral, la entidad del Estado que vigila el trabajo) recomienda no preguntar por las siete primeras cosas. Llama «infracción laboral» a discriminar al elegir personal. El embarazo no está en su lista: es consejo nuestro, con una razón legal que explicamos en la sección 2.
@@ -151,7 +153,7 @@ Una prueba no es un día de trabajo. Si la persona atiende clientes o cocina par
 - [Cómo fijar el sueldo de su aviso](/blog/sueldo-de-su-aviso/)
 - [Arme su aviso](/herramientas/arme-su-aviso/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra, podrá publicar su aviso con el horario y las tareas claras, y recibir a personas que ya saben lo que se pide. -->
 
 ## Para quien revisa

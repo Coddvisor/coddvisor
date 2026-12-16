@@ -68,6 +68,8 @@ fuentes:
 
 # Certijoven y Certiadulto: qué es el Certificado Único Laboral (CUL) y cómo sacarlo
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta.** El certijoven y el certiadulto hoy se llaman Certificado Único Laboral, o CUL. Es un documento del Ministerio de Trabajo. Sacarlo [no le cuesta nada]{dato=cul_costo}, se hace en línea y dura [3 meses]{dato=cul_vigencia}.
 
 > Coddvisor Talento es un servicio privado, no es del Estado. El CUL se saca solo en el portal oficial del Ministerio de Trabajo. Nunca le pediremos dinero para postular.
@@ -158,7 +160,7 @@ Tome una captura de esta lista y mándela por WhatsApp a quien la necesite.
 - [Su primer trabajo en planilla: cómo leer su boleta](../primer-trabajo-en-planilla-boleta-y-descuentos/)
 - [Certificado de trabajo: qué es y cómo pedirlo](../certificado-de-trabajo/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Con su CUL listo, arme su CV y vea los avisos de su zona en Coddvisor Talento. Postular no le cuesta nada y nunca le pediremos dinero. -->
 
 ## Para quien revisa

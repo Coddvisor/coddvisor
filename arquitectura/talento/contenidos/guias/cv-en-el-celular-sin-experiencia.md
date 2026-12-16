@@ -53,6 +53,8 @@ fuentes:
 
 # Su CV en el celular, paso a paso, sin experiencia
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta:** su CV (la hoja donde cuenta quién es y qué sabe hacer) cabe en una página. Lo escribe en el celular y lo envía por WhatsApp en PDF, un archivo que se ve igual en todos los celulares.
 Sin experiencia, lo llena con lo que ya sabe hacer: estudios, cursos, ayuda en la casa o en el negocio familiar, y los días y horas que puede trabajar.
 
@@ -178,7 +180,7 @@ Los menús cambian según la versión de WhatsApp. Si no encuentra «Documento»
 - [El Certificado Único Laboral, un trámite sin costo](../certificado-unico-laboral/)
 - [Qué le van a preguntar en la entrevista](../preguntas-de-entrevista-por-oficio/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra)
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados)
 Cuando tenga su CV listo, postule a avisos con sueldo en Coddvisor Talento: postular no le cuesta nada.
 -->
 

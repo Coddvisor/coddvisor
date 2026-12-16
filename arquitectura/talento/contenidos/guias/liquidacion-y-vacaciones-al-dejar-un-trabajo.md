@@ -148,9 +148,11 @@ fuentes:
     fecha_lectura: 2026-12-15
 ---
 
-> Borrador: no se publica sin revisión de abogado o contador.
+> Borrador: no se publica sin revisión de abogado y de contador.
 
 # Cuando deja un trabajo: liquidación y vacaciones truncas
+
+*Sin revisión externa todavía.*
 
 **La respuesta corta:** su empleador (el negocio o la persona que le pagaba) debe pagarle su liquidación en [48 horas desde el cese]{dato=plazo_liquidacion}. Cuentan desde que terminó su trabajo, sea por renuncia, despido o acuerdo. Si no le paga, pida ayuda al Ministerio de Trabajo o denuncie ante SUNAFIL. SUNAFIL es la entidad del Estado que vigila que se cumplan las normas del trabajo.
 
@@ -241,7 +243,7 @@ Después, según la misma ley, la regla es la de [retiros parciales de libre dis
 - [Si trabaja en micro o pequeña empresa: lo que le toca](/talento/guias/trabaja-en-una-microempresa-lo-que-le-toca/)
 - [Señales de una oferta falsa](/talento/guias/senales-de-una-oferta-falsa/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra)
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados)
 Cuando cierre este trabajo, busque el siguiente en Coddvisor Talento: postular no le cuesta nada.
 -->
 

@@ -528,7 +528,7 @@ Son 131 ideas: 125 del primer informe y 6 nuevas, marcadas «(nueva)» en el có
 **Cómo leer las tablas.**
 
 - **Puntaje total** es la suma de las siete columnas de la sección 1.2, sobre 35. Es criterio de quien redactó, no medición.
-- **Revisión.** «REV» quiere decir que la idea usa leyes, importes o plazos. No se publica como «revisada» hasta que la vea un abogado o un contador, y toda cifra entra como dato con fecha y norma, nunca escrita a mano. Hoy no hay revisor contratado: mientras tanto, cada una dice que no tiene revisión externa. «—» quiere decir que no usa leyes.
+- **Revisión.** «REV» quiere decir que la idea usa leyes, importes o plazos. No se publica como «revisada» hasta que la vea un abogado o un contador, y toda cifra entra como dato con fecha y norma, nunca escrita a mano. Hoy no hay revisor contratado: una herramienta (REV) de riesgo medio o alto no se publica sin él, y las calculadoras siguen la regla de la brújula (12.2). «—» quiere decir que no usa leyes.
 - **Las frases de búsqueda** son lo que se cree que escribe la gente. Se comprueban en Google Search Console antes de construir.
 - **Algunas ideas amplían** una herramienta que ya existe en la web de Coddvisor (cierre de caja, IGV, gratificación, vacaciones, CTS, costo real de un integrante, cuánto ganó este mes, precio y margen, hoja de fiado, inventario por talla y color) o una ya planeada para Talento (Arme su aviso, Calendario de su nuevo integrante, Cuánto recibe su trabajador, Lo mínimo por día y por hora, El CV sin cuenta, Revise una oferta antes de responder, Prepare su entrevista por oficio, Cuánto le llega a la mano, Mensaje para pedir trabajo y el cartel con QR del aviso). La fila lo dice. Ninguna repite lo que ya trae alguna de ellas.
 
@@ -851,7 +851,7 @@ Las guías y las herramientas salen desde enero de 2027. Esta tabla dice hasta c
 - [Señales de una oferta falsa: revise antes de responder](./guias/senales-de-una-oferta-falsa.md)
 - [Cómo escribir un aviso de trabajo que traiga a la persona correcta](./negocios/escribir-un-aviso-de-trabajo.md)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Este documento no lleva invitación: es del equipo. Cada herramienta lleva la suya al final del resultado. -->
 
 ## Para quien revisa

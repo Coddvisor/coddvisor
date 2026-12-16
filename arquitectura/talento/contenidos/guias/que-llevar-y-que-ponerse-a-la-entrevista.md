@@ -78,6 +78,8 @@ fuentes:
 
 # Qué llevar y qué ponerse para la entrevista de trabajo
 
+*Sin revisión externa todavía.*
+
 **La respuesta en dos líneas.** Lleve su DNI, una copia de su CV (su hoja de vida) y lo que pida el aviso.
 Póngase la ropa más limpia que ya tiene, llegue 10 a 15 minutos antes y avise a un familiar adónde va.
 
@@ -174,7 +176,7 @@ SUNAFIL es la entidad del Estado que vigila que se cumplan las normas del trabaj
 
 Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos dinero para postular.
 
-<!-- invitacion:talento (apagada hasta que Talento abra)
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados)
 Vea los avisos de su oficio en Coddvisor Talento: postular no le cuesta nada. https://talento.coddvisor.com/?de=articulo
 -->
 

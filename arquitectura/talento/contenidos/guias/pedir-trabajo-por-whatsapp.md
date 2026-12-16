@@ -61,6 +61,8 @@ fuentes:
 
 # Cómo pedir trabajo por WhatsApp: mensajes para copiar
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta:** escriba cuatro líneas: su nombre, el puesto que pide, su distrito y cuándo puede empezar. No mande su DNI ni la dirección de su casa.
 
 **Una regla para todo:** un negocio que ofrece trabajo de verdad no le cobra por postular. Si le piden dinero, no pague y deje de responder.
@@ -179,7 +181,7 @@ No. Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos 
 - [Mensaje para pedir trabajo: arme el suyo en el teléfono](/talento/herramientas/mensaje-para-pedir-trabajo/)
 - [Entrevista para su oficio: qué le van a preguntar](/talento/guias/preguntas-de-entrevista-por-oficio/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra: «Postule a avisos con sueldo y horario a la vista en Coddvisor Talento. Postular no le cuesta nada.» -->
 
 ## Para quien revisa

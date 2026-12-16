@@ -1,6 +1,6 @@
 ---
 titulo: "Lo que solo la fundadora puede decidir para que el contenido de Talento avance"
-estado: para decisión de la fundadora
+estado: "4 de 11 decididas el 16-dic-2026 (1, 2, 4 y 5); las otras 7 esperan respuesta"
 redactado: 2026-12-15
 cierto_hasta: "2027-01-31, o antes si sale el decreto del segundo tramo del sueldo mínimo, o si cambia lo que se decida en esta página"
 datos:
@@ -35,6 +35,31 @@ www.coddvisor.com siguen cerrando con una promesa sobre un sistema que el equipo
 dijo el 14-dic-2026 que no se desarrolla por ahora. Nada de esto se arregla con
 más texto: se arregla con las decisiones de abajo.
 
+## Lo decidido el 16-dic-2026
+
+Se respondió en la sesión de trabajo: tomar lo recomendado en las cuatro
+decisiones que destraban enero.
+
+| N.º | Lo que queda decidido | Lo que **no** autoriza |
+|---|---|---|
+| 1 | Las guías viven en www.coddvisor.com, en la sección `/talento/`, sin mudanza posterior. Talento conserva lo que cambia a diario | No publica ninguna guía. Falta construir la sección en el repositorio del sitio |
+| 2 | Se piden dos cotizaciones por perfil: abogado laboral y contador | No contrata a nadie: eso lo decide un administrador, con las cifras a la vista |
+| 4 | Cada guía y artículo lleva la línea «Sin revisión externa todavía». El sello con nombre se usa cuando alguien firme | La línea no permite publicar lo que pide revisor: hoy 15 de las 17 piezas siguen esperando. Las calculadoras siguen la regla de la brújula (12.2) |
+| 5 | La invitación a Talento queda apagada hasta que abra del todo, sin lista de invitados | El pie de www sigue sin enlace a Talento |
+
+**Respondido después, el mismo día.** No cierra ninguna otra decisión:
+
+- El contenido atrae **a los dos lados a la vez**: negocios y quien busca trabajo.
+- Se quieren hacer **pruebas de Talento antes de que termine 2026**.
+- Se construyen las cuatro cosas: ayuda para el dueño, práctica de entrevista,
+  armar el CV y más artículos y guías.
+- Hay **tres personas a tiempo completo** y una cuarta por confirmar. La
+  decisión 3 sigue abierta en quién escribe, quién revisa y quién publica.
+
+**Lo que sigue.** Escribir a quienes van a cotizar, preparar la sección
+`/talento/` del sitio y corregir, cada una en su solicitud, lo que la decisión 1
+contradice en `talento-contenidos.md` y `talento-alcance.md`.
+
 ## Cómo contestar
 
 Una línea basta. Por ejemplo: «1 A, 2 B, 3 A, el resto como usted recomienda».
@@ -46,11 +71,11 @@ nada: solo avanza lo que no cuesta y no se puede romper.
 
 | N.º | Decisión | Qué frena mientras no se decida |
 |---|---|---|
-| 1 | Dónde vive el contenido | Dónde se escribe cada pieza, qué se mueve y qué se corrige en tres documentos |
-| 2 | Revisor legal y contable | Toda guía de riesgo alto; todo sello de «revisado»; las calculadoras de ley antes del 15 de mayo de 2027 |
+| 1 | Dónde vive el contenido (decidida) | Dónde se escribe cada pieza, qué se mueve y qué se corrige en tres documentos |
+| 2 | Revisor legal y contable (decidida; sin revisor sigue frenando) | Toda guía de riesgo alto; todo sello de «revisado»; las calculadoras de ley antes del 15 de mayo de 2027 |
 | 3 | Quién escribe, quién revisa y quién publica | Todo canal: la regla de la casa dice que un canal sin responsable no existe |
-| 4 | El sello «Revisado por» | El molde de cada guía (con sello o con la línea «sin revisión externa») |
-| 5 | A dónde manda la invitación a Talento | El cierre de cada guía y de los artículos del dueño |
+| 4 | El sello «Revisado por» (decidida) | El molde de cada guía (con sello o con la línea «sin revisión externa») |
+| 5 | A dónde manda la invitación a Talento (decidida) | El cierre de cada guía y de los artículos del dueño |
 | 6 | El cierre de los 25 artículos | Toda edición de esos artículos |
 | 7 | La ciudad piloto de la oleada | Calendario, alianzas, páginas por ciudad y toda medición |
 | 8 | Las tres apuestas que van primero | Qué se produce en las primeras semanas de enero |
@@ -60,7 +85,7 @@ nada: solo avanza lo que no cuesta y no se puede romper.
 
 ---
 
-## 1. Dónde vive el contenido
+## 1. Dónde vive el contenido (decidida: A)
 
 **La pregunta, en simple.** Usted tiene una bodega y una cadena de bodegas hermana
 con otro nombre. Las recetas del pan pueden estar en el cuaderno de la bodega
@@ -83,7 +108,7 @@ en enero y Talento todavía no puede ser leído por Google.
 una razón de marca exige que la guía viva en Talento, se mueve con una sola regla
 de redirección porque las direcciones no llevan ni el sitio ni la fecha.
 
-**Si no responde,** se ejecuta A: se prepara en el repositorio del sitio la sección
+**Decidido el 16-dic-2026: A.** Se prepara en el repositorio del sitio la sección
 `/talento/` (estimación del informe 03: de 3 a 4 días de trabajo, [POR CONFIRMAR]
 con quien lo haga) y no se toca el código de Talento.
 
@@ -95,7 +120,7 @@ página.
 
 ---
 
-## 2. Revisor legal y contable
+## 2. Revisor legal y contable (decidida: pedir cotizaciones)
 
 **La pregunta, en simple.** En su tienda, antes de pegar el cartel de «Todo a
 mitad de precio» alguien revisa que la oferta sea legal. Con las guías pasa lo
@@ -124,10 +149,12 @@ en cualquier momento del primer semestre de 2027.
 y contador. Pedirlo es una decisión de un administrador: así lo dice la regla del
 repositorio sobre contrataciones.
 
-**Si no responde,** se piden dos cotizaciones por perfil (abogado laboral y
-contador) y mientras llegan solo se publican piezas de riesgo bajo con la línea
-«sin revisión externa todavía». **Ninguna guía de riesgo alto se publica sin
-revisor.**
+**Decidido el 16-dic-2026:** se piden dos cotizaciones por perfil (abogado laboral
+y contador), No se contrata a nadie ni queda elegida
+la opción A, B o C: eso se decide con las cifras a la vista. Mientras tanto solo
+puede salir lo de riesgo bajo que no pide revisor (hoy, TAL-G-01 y TAL-G-04, tras
+leer sus datos), con la línea «Sin revisión externa todavía». **Nada que pida
+abogado o contador, ni nada de riesgo medio o alto, se publica sin revisor.**
 
 **Lo que nadie decidió.** El abogado de Talento (decisión D3 de `talento.md`) revisa
 el producto y los contratos del servicio, no los textos de las guías. Pregunte si
@@ -157,7 +184,7 @@ demás esperan un nombre, porque un canal sin responsable no existe.
 
 ---
 
-## 4. El sello «Revisado por»
+## 4. El sello «Revisado por» (decidida: C hoy, A cuando alguien firme)
 
 **La pregunta, en simple.** Es como el sello de «inspeccionado» en la puerta de un
 horno: sirve si hay una persona real que lo firmó y si la fecha es de hoy. Un sello
@@ -178,12 +205,12 @@ persona que responda por la ley.
 «garantizado», «aprobado por el Estado» ni «asesoría legal»; dice quién revisó,
 qué revisó y cuándo.
 
-**Si no responde,** se ejecuta C en todas las guías y se prepara la plantilla de A,
-apagada.
+**Decidido el 16-dic-2026:** C en todas las piezas. La línea ya está en los 17
+borradores. La plantilla del sello de A se prepara apagada.
 
 ---
 
-## 5. A dónde manda la invitación a Talento mientras siga con `noindex`
+## 5. A dónde manda la invitación a Talento mientras siga con `noindex` (decidida: A)
 
 **La pregunta, en simple.** Usted pone un cartel en la vitrina que dice «Entre por
 la puerta de al lado», pero esa puerta sigue cerrada con llave. La persona toca,
@@ -207,7 +234,7 @@ tres momentos posibles y hay que elegir uno.
 **Recomiendo A.** Es lo que ya traen los borradores, y una vez construido el componente se prende con una bandera sin otra solicitud. El momento de prender es «cuando Talento abra del todo, sin lista de
 invitados».
 
-**Si no responde,** se ejecuta A: la invitación queda apagada y el pie de www se
+**Decidido el 16-dic-2026: A.** La invitación queda apagada y el pie de www se
 queda sin enlace.
 
 ---
@@ -444,9 +471,10 @@ páginas de herramientas, no 22 y 7.
 **El pico de enero llega antes que cualquier otra cosa de esta página.** Si ninguna
 guía sale en las dos primeras semanas de enero, se pierde la ventana de CV y primer
 empleo. La combinación más rápida y prudente es: decisión 1 A, decisión 5 A, decisión 4
-C y decisión 2 «cotizaciones». Con eso salen las piezas de riesgo bajo y las de
-riesgo medio con la línea «sin revisión externa todavía» si usted lo acepta, y
-quedan fuera las de riesgo alto.
+C y decisión 2 «cotizaciones», las cuatro tomadas el 16-dic-2026. Con eso pueden
+salir solo las que no piden revisor (hoy, TAL-G-01 y TAL-G-04). Las otras 15
+esperan la firma: la línea «Sin revisión externa todavía» no permite publicarlas.
+Por eso las cotizaciones son lo más urgente de esta página.
 
 **Una objeción.** El informe 06 propone 88 ideas y 10 apuestas. Esta página no
 las lee como una lista de tareas: son un depósito. Con cinco personas, tres a la vez.
@@ -469,7 +497,7 @@ debe confirmar un abogado o un contador antes de publicar cualquier guía:
    leída en resumen.
 5. **Sello con nombre y colegiatura** (decisión 4): si exponer a quien firma crea
    responsabilidad, y qué acuerdo escrito necesita con quien firma.
-6. **Lista de espera** (decisión 5, opción C): qué dice la ley de protección de datos
+6. **Lista de espera** (decisión 5, opción C, no elegida; solo si se reabre): qué dice la ley de protección de datos
    personales sobre guardar un correo o un teléfono para avisar después.
 7. **Informe de sueldos por oficio** (decisión 11.1, A5): la revisión de libre
    competencia de la brújula (17.5) y el DL 1044 sobre cifras sin método.
