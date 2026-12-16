@@ -1,0 +1,139 @@
+# El aislamiento contra la base de Talento (R9, T46; plan de R9, decisiones 13 y 15).
+#
+# Comprueba que ningún negocio ve lo de otro, sin dejar una fila escrita
+# (aplicaciones/servidor/pruebas/aislamiento-en-talento.ts):
+# - siembra dos negocios inventados dentro de una transacción que se deshace, y
+# - mira los dos primeros negocios reales solo leyendo.
+#
+# - A mano, desde main, en el entorno «talento»: corre contra la base de Talento.
+# - En una solicitud que toca esas piezas o una migración corre solo el ensayo:
+#   la imagen de Supabase de la base real, sin secretos ni entorno, migrada y
+#   preparada. Cuenta las filas de cada tabla antes y después: son las mismas.
+#
+# El registro de la corrida es público: la comprobación solo escribe nombres de
+# tablas y cantidades, nunca un dato de la base ni la conexión.
+#
+# Si la base de Talento no responde, la corrida falla y se repite sin daño: lo
+# que hubiera empezado a sembrar lo deshace la base al cortarse la conexión.
+name: Aislamiento en la base de Talento
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'aplicaciones/servidor/pruebas/aislamiento.test.ts'
+      - 'aplicaciones/servidor/pruebas/aislamiento-en-talento.ts'
+      - 'aplicaciones/servidor/src/conexion-de-talento.ts'
+      - 'paquetes/base/migraciones/**'
+      - '.github/workflows/aislamiento-talento.yml'
+
+permissions:
+  contents: read
+
+env:
+  COREPACK: corepack@0.36.0
+  # La misma imagen, por su huella, que ensayo-en-supabase.yml: la versión de la base real.
+  IMAGEN: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
+
+jobs:
+  ensayar:
+    name: Ensayar en una base como la de Supabase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGPASSWORD: ensayo-dentro-del-runner
+      # Una base de este runner: el ensayo solo acepta una así.
+      TALENTO_MIGRAR_CONEXION: postgresql://postgres:ensayo-dentro-del-runner@localhost:5432/postgres?sslmode=disable
+      # Personas inventadas del ensayo: nadie real.
+      TALENTO_CUENTAS_INVITADAS: ana-ensayo@example.com
+      TALENTO_CORREO_COLA: cola-ensayo@example.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts "$COREPACK"
+      # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@coddvisor/servidor..."
+      # Como en preparar-talento.yml: la imagen se levanta dos veces al empezar.
+      - name: Arrancar la imagen de Supabase
+        run: |
+          docker run -d --name base-de-ensayo -e POSTGRES_PASSWORD="$PGPASSWORD" -p 5432:5432 "$IMAGEN" postgres -c config_file=/etc/postgresql/postgresql.conf
+          for _ in $(seq 1 90); do
+            listas=$(docker logs base-de-ensayo 2>&1 | grep -c "database system is ready to accept connections" || true)
+            if [ "$listas" -ge 2 ]; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::La imagen de Supabase no terminó de arrancar."
+          exit 1
+      - name: Migrar y preparar la base de ensayo
+        run: |
+          node aplicaciones/servidor/src/migrar-talento.ts --ensayo
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo
+      # Una línea por tabla, con su número de filas, mirando como superusuario.
+      - name: Contar las filas antes
+        run: |
+          cat > contar-filas.sql <<'SQL'
+          select format('%I.%I', schemaname, tablename) || ' ' ||
+                 (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', schemaname, tablename), false, true, '')))[1]::text
+            from pg_tables
+           where schemaname not in ('pg_catalog', 'information_schema')
+           order by 1;
+          SQL
+          psql --no-psqlrc -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -At -f contar-filas.sql > antes.txt
+          test -s antes.txt
+      - name: Comprobar el aislamiento
+        env:
+          BASE_REAL_DE_TALENTO: ensayo
+        run: |
+          set -o pipefail
+          pnpm --filter @coddvisor/servidor exec vitest run pruebas/aislamiento.test.ts 2>&1 | tee salida.txt
+          grep -q "AISLAMIENTO COMPROBADO" salida.txt
+      - name: No quedó ninguna fila nueva
+        run: |
+          psql --no-psqlrc -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -At -f contar-filas.sql > despues.txt
+          diff antes.txt despues.txt
+
+  probar:
+    name: Comprobar el aislamiento en la base de Talento
+    needs: ensayar
+    # Solo a mano y desde main: una solicitud nunca llega a la base real.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # El entorno «talento» solo abre main y guarda la conexión.
+    environment: talento
+    # Nada toca Talento a la vez: la comparte con las migraciones, la
+    # preparación y la publicación real.
+    concurrency:
+      group: talento-real
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts "$COREPACK"
+      - run: corepack enable
+      # La instalación no ve el secreto: lo recibe solo el paso que comprueba.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@coddvisor/servidor..."
+      - name: Comprobar el aislamiento, sin dejar filas escritas
+        env:
+          BASE_REAL_DE_TALENTO: real
+          TALENTO_MIGRAR_CONEXION: ${{ secrets.TALENTO_MIGRAR_CONEXION }}
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+        run: |
+          set -o pipefail
+          pnpm --filter @coddvisor/servidor exec vitest run pruebas/aislamiento.test.ts 2>&1 | tee salida.txt
+          grep -q "AISLAMIENTO COMPROBADO" salida.txt
+          if grep -q "AISLAMIENTO PENDIENTE" salida.txt; then
+            echo "::warning::Falta un segundo negocio real: la prueba entre transacciones queda pendiente."
+          fi
