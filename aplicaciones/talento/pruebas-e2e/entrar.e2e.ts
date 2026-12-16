@@ -4,7 +4,8 @@
 // - si Google devuelve un error, se dice dentro de la tarjeta en palabras del dueño, antes del botón, y
 //   el mismo botón deja reintentar. El código del error nunca se muestra.
 //
-// Nacieron como falla esperada (`test.fail`, T43): la Entrar de hoy es la columna sin tarjeta.
+// Nacieron como falla esperada (`test.fail`): la Entrar de entonces era la columna sin tarjeta. T43 les
+// quitó la marca.
 import { texto } from "@coddvisor/textos";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { revisarReglasVisuales } from "./revisar.ts";
@@ -37,8 +38,6 @@ async function revisarQueEstaCentrada(page: Page, tarjeta: Locator, ancho: numbe
 for (const tamano of ANCHOS) {
   test.describe(`a ${tamano.width} px`, () => {
     test.use({ viewport: tamano });
-
-    test.fail();
 
     test("RF-TAL-19, EX-08: Entrar es la tarjeta centrada, solo con Google", async ({ page }) => {
       await page.goto("/entrar");

@@ -204,9 +204,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   ámbar, y la barra del aviso se esconde mientras está abierto. Necesita:
   T40, T41. Cumple: EX-08, EX-10. Hecho cuando: `postular.e2e.ts` pasa con
   el mismo número de `expect`.
-- [ ] T43 Entrar: la tarjeta centrada, solo con Google, con el error dicho en
+- [x] T43 Entrar: la tarjeta centrada, solo con Google, con el error dicho en
   palabras del dueño y el mismo botón para reintentar. Cumple: RF-TAL-19,
-  EX-08. Hecho cuando: las pruebas de entrar pasan.
+  EX-08. Hecho cuando: las pruebas de entrar pasan. (hecha por FE, 2026-12-16)
 - [ ] T44 «Para negocios»: la página de Entrar en su versión para negocios,
   con lo que hoy dice la portada al negocio, en `rutas/para-negocios.tsx` y
   en el menú de la visita. Necesita: T43. Cumple: EX-08, EX-26. Hecho

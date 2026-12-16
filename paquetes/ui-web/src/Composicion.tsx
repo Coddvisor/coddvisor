@@ -6,11 +6,17 @@ import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
 
 export function Tarjeta({
   titulo: tituloVisible,
+  nivel = 2,
   refDelTitulo,
   children,
 }: {
   /** El título de la tarjeta: se ve y nombra la región, el mismo para todos. */
   readonly titulo?: ReactNode;
+  /**
+   * 1 cuando la tarjeta es la página entera (Entrar, Abrir su negocio, la
+   * invitación): su título es el de la página. Si no, 2.
+   */
+  readonly nivel?: 1 | 2;
   /**
    * Para llevar el foco al título cuando la tarjeta se abre en la misma página
    * (una hoja): el título se puede enfocar y muestra su anillo.
@@ -20,16 +26,17 @@ export function Tarjeta({
 }) {
   const id = useId();
   const enfocable = refDelTitulo !== undefined;
+  const Encabezado = nivel === 1 ? "h1" : "h2";
   return tituloVisible ? (
     <section aria-labelledby={id} className={tarjeta()}>
-      <h2
+      <Encabezado
         ref={refDelTitulo}
         id={id}
         tabIndex={enfocable ? -1 : undefined}
-        className={titulo({ nivel: 2, enfocable })}
+        className={titulo({ nivel, enfocable })}
       >
         {tituloVisible}
-      </h2>
+      </Encabezado>
       {children}
     </section>
   ) : (

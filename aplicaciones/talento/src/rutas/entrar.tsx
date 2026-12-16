@@ -4,10 +4,12 @@
 // lo dejan: aquí la acción principal es él (EX-10). Mientras va a Google, el botón
 // trabaja solo. Si la entrada vuelve con un error, se dice en palabras del dueño y
 // el mismo botón deja reintentar. Nunca se muestra el código.
+// La página es la tarjeta centrada de la maqueta (R12, T43): su título es el de la página, y el error va
+// dentro de ella, antes del botón.
 // Sin el resto de los contratos: la web no carga Zod para decir un error.
 import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos";
-import { AvisoDeError, BotonDeGoogle, Parrafo, Titulo } from "@coddvisor/ui-web";
+import { AvisoDeError, BotonDeGoogle, Parrafo, Tarjeta } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { entrarConGoogle } from "../cliente.ts";
@@ -25,19 +27,18 @@ function Entrar() {
   }
 
   return (
-    <>
-      <Titulo>{texto("talento.entrar.titulo")}</Titulo>
+    <Tarjeta titulo={texto("talento.entrar.titulo")} nivel={1}>
       <Parrafo>{texto("talento.entrar.texto")}</Parrafo>
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
       <BotonDeGoogle alTocar={irAGoogle}>{texto("talento.entrar.boton")}</BotonDeGoogle>
-    </>
+    </Tarjeta>
   );
 }
 
 export const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
-  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   validateSearch: (s: Record<string, unknown>): { error?: string } =>
     typeof s.error === "string" ? { error: s.error } : {},
   component: Entrar,
