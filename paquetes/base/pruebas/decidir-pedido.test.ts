@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { pedidoDePrueba } from "./acceso.ts";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { llaveDe, sembrarElSistema } from "./sistema.ts";
 import { equipo, LLAVE, sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: decidir un pedido de acceso", () => {
@@ -14,6 +15,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
   beforeAll(async () => {
     db = await baseMigrada();
     await sembrarTalento(db);
+    await sembrarElSistema(db);
     // Roles del sistema «sistema»: uno que administra los accesos y uno que se ofrece por pedido.
     await db.exec(`
       insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema, es_ofrecible_por_pedido) values
@@ -51,7 +53,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
     await comoRol(db, "coddvisor_app");
     const r = await db.query<{ ok: boolean }>(
       "select portero.abrir_equipo_de($1, $2, $3, $4) as ok",
-      [LLAVE, t.cuenta, t.sesion, sistema],
+      [llaveDe(sistema), t.cuenta, t.sesion, sistema],
     );
     assert.isTrue(r.rows[0]?.ok, "el portero no abrió");
   }
