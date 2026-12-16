@@ -25,6 +25,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../src/app.ts";
 import { type Conexion, conexionPostgres } from "../src/conexion.ts";
+import { conexionDeTalento } from "../src/conexion-de-talento.ts";
 import { comprobarAislamiento, contraQueBase } from "./aislamiento-en-talento.ts";
 import { entornoDePrueba, Navegador, negocioDePrueba, perfil, permitirAlta } from "./apoyo.ts";
 import { type BaseComoPglite, baseComoPglite } from "./carreras/base-como-pglite.ts";
@@ -294,10 +295,11 @@ async function dosNegociosDeVerdad(base: string) {
     await negocioNuevo(b.db);
     await negocioNuevo(b.db);
     // La llave de las ayudas se retira: la comprobación pone la suya.
-    await b.db.exec("set session_replication_role = replica");
+    await b.db.exec("alter table control.llave_del_portero disable trigger all");
     await b.db.query("delete from control.llave_del_portero where resumen = $1", [
       createHash("sha256").update(LLAVE).digest("hex"),
     ]);
+    await b.db.exec("alter table control.llave_del_portero enable trigger all");
   } finally {
     await b.cerrar();
   }
@@ -356,9 +358,10 @@ describe.skipIf(contra)(
 
 describe.runIf(contra)("RNF-SEG-01: la base de Talento (R9, T46)", () => {
   it("RNF-SEG-01: ningún negocio ve lo de otro, y no queda ninguna fila escrita", async () => {
+    const ensayo = contra === "ensayo";
     const r = await comprobarAislamiento({
-      conexion: process.env.TALENTO_MIGRAR_CONEXION ?? "",
-      ensayo: contra === "ensayo",
+      conexion: conexionDeTalento(process.env, ensayo),
+      ensayo,
     });
     // Solo cuentas: el registro de la corrida es público.
     console.log(

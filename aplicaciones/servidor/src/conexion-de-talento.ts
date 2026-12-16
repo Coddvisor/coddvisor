@@ -119,6 +119,8 @@ function exigirCertificado(texto: string): string {
 export async function abrirConexion(
   corrida: { readonly conexion: string; readonly ensayo: boolean },
   certificado?: string,
+  // Cómo leer y escribir algún tipo de la base, distinto de como lo hace el controlador.
+  tipos?: Record<string, postgres.PostgresType>,
 ): Promise<postgres.Sql> {
   const { default: conectar } = await import("postgres");
   // Los servidores como los va a leer el controlador, que mira «?host=» antes
@@ -139,6 +141,7 @@ export async function abrirConexion(
         },
     // Los avisos de la base (NOTICE) no van al registro público.
     onnotice: () => {},
+    ...(tipos ? { types: tipos } : {}),
   });
 }
 
