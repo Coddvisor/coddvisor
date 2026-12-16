@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { pedidoDePrueba } from "./acceso.ts";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { llaveDe, sembrarElSistema } from "./sistema.ts";
 import { enNegocio, equipo, LLAVE, negocioNuevo, resumen, sembrarTalento } from "./talento.ts";
 
 describe("RF-TAL-06: la cola de Talento exige un acceso vigente a Talento", () => {
@@ -14,6 +15,7 @@ describe("RF-TAL-06: la cola de Talento exige un acceso vigente a Talento", () =
   beforeAll(async () => {
     db = await baseMigrada();
     await sembrarTalento(db);
+    await sembrarElSistema(db);
     // Un rol del sistema «sistema» que lleva la parte «cola», como el que daría una migración de piso.
     await db.exec(`
       insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema)
@@ -59,7 +61,7 @@ describe("RF-TAL-06: la cola de Talento exige un acceso vigente a Talento", () =
     return rev as string;
   }
 
-  /** Abre al equipo en el sistema dado con abrir_equipo_de y corre fn como coddvisor_app. */
+  /** Abre al equipo en el sistema dado, con la llave de ese sistema, y corre fn como coddvisor_app. */
   async function abiertoEn<T>(
     t: { cuenta: string; sesion: string },
     sistema: string,
@@ -70,7 +72,7 @@ describe("RF-TAL-06: la cola de Talento exige un acceso vigente a Talento", () =
       await comoRol(db, "coddvisor_app");
       const r = await db.query<{ ok: boolean }>(
         "select portero.abrir_equipo_de($1, $2, $3, $4) as ok",
-        [LLAVE, t.cuenta, t.sesion, sistema],
+        [llaveDe(sistema), t.cuenta, t.sesion, sistema],
       );
       assert.isTrue(r.rows[0]?.ok, "el portero no abrió");
       return await fn();

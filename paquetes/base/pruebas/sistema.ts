@@ -3,10 +3,18 @@
 // todavía nadie de la aplicación escribe («Dar acceso por invitación» pone esa
 // puerta). Aquí lo escribe la prueba como dueña de la base.
 import type { PGlite } from "@electric-sql/pglite";
-import { resumen } from "./talento.ts";
+import { LLAVE, resumen } from "./talento.ts";
 
 /** La llave del portero del servidor del sistema: distinta de la de Talento. */
 export const LLAVE_DEL_SISTEMA = `llave-del-sistema-${crypto.randomUUID()}`;
+
+/**
+ * La llave del servidor de un sistema: el portero del equipo abre a la persona
+ * solo en el sistema de su llave. La de Talento, para cualquier otro.
+ */
+export function llaveDe(sistema: string): string {
+  return sistema === "sistema" ? LLAVE_DEL_SISTEMA : LLAVE;
+}
 
 /** Anota la llave del servidor del sistema. */
 export async function sembrarElSistema(db: PGlite): Promise<void> {
