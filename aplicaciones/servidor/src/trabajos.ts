@@ -23,6 +23,7 @@ import {
 import { CAMINO_DE_BUSQUEDA, resumenDelFallo } from "@coddvisor/identidad/servidor";
 import postgres from "postgres";
 import { z } from "zod";
+import { consultasPorPais } from "./consultas.ts";
 
 const entero = (porDefecto: number, max: number) =>
   z.preprocess(
@@ -130,7 +131,8 @@ export interface Trabajador {
 
 export interface OpcionesDelTrabajador {
   readonly url: string;
-  readonly consultas: ConsultasPorPais;
+  /** Si falta, las de verdad (consultas.ts), con la conexión de los trabajos. */
+  readonly consultas?: ConsultasPorPais;
   readonly lotes?: LotesDeTrabajos;
   /** Segundos antes del primer reintento; se dobla en cada uno. Las pruebas lo bajan a 0. */
   readonly esperaEntreReintentos?: number;
@@ -231,9 +233,10 @@ export async function iniciarTrabajador(o: OpcionesDelTrabajador): Promise<Traba
     },
   };
 
+  const base = baseDeTrabajos(sql);
   const definiciones = trabajosDeEmpleo({
-    base: baseDeTrabajos(sql),
-    consultas: o.consultas,
+    base,
+    consultas: o.consultas ?? consultasPorPais(base),
     cola,
     lotes: o.lotes ?? LOTES_DEL_TRABAJADOR,
   });

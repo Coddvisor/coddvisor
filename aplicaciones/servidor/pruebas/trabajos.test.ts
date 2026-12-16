@@ -14,7 +14,9 @@ import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/prueb
 import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { consultasPorPais } from "../src/consultas.ts";
 import { LOTES_DEL_TRABAJADOR, leerEntornoDeTrabajosEnElMotor } from "../src/trabajos.ts";
+import { cargarEnPGlite } from "./padron-apoyo.ts";
 import {
   avisoVisible,
   type Escenario,
@@ -107,6 +109,36 @@ describe("RF-TAL-04: revisar_ruc vuelve a consultar el RUC", () => {
     // El reintento del mismo trabajo no anota dos veces.
     expect(await de("revisar_ruc").manejar({ negocio: g.negocioId }, id)).toBe("repetida");
     expect(await verificaciones(g.negocioId)).toBe(antes + 1);
+  });
+
+  it("RF-TAL-04: con el padrón, un RUC que pasó a baja pausa, y el reintento no anota otra vez", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    await pg.exec("reset role");
+    await cargarEnPGlite(pg, [[g.ruc ?? "", "BAJA DE OFICIO", "-"]]);
+    await pg.exec("set role coddvisor_autenticacion");
+    const { de } = trabajos(consultasPorPais(baseDeTrabajos()) as never);
+    const antes = await verificaciones(g.negocioId);
+    const id = crypto.randomUUID();
+    expect(await de("revisar_ruc").manejar({ negocio: g.negocioId }, id)).toBe("anotada");
+    expect(await de("revisar_ruc").manejar({ negocio: g.negocioId }, id)).toBe("repetida");
+    expect(await situacionDelAviso(aviso)).toBe("pausado");
+    expect(await verificaciones(g.negocioId)).toBe(antes + 1);
+  });
+
+  it("RF-TAL-04: con el padrón vencido, no anota ni pausa", async () => {
+    const g = await negocio(e);
+    const aviso = await avisoVisible(e, g);
+    await pg.exec("reset role");
+    await cargarEnPGlite(pg, [[g.ruc ?? "", "BAJA DE OFICIO", "-"]], { dias: 4 });
+    await pg.exec("set role coddvisor_autenticacion");
+    const { de } = trabajos(consultasPorPais(baseDeTrabajos()) as never);
+    const antes = await verificaciones(g.negocioId);
+    expect(await de("revisar_ruc").manejar({ negocio: g.negocioId }, crypto.randomUUID())).toBe(
+      "sin_consulta",
+    );
+    expect(await situacionDelAviso(aviso)).toBe("visible");
+    expect(await verificaciones(g.negocioId)).toBe(antes);
   });
 
   it("RF-TAL-04: activo y habido otra vez, el trabajo anota y no pausa nada", async () => {

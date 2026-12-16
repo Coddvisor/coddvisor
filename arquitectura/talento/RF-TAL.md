@@ -1207,3 +1207,50 @@ trabajos, de tareas y de letras.
   sale, sigue.
 - Dado cualquier página de Talento que no es el CV, cuando se abre, entonces
   no baja las tarjetas ni lo que arma el PDF.
+
+## RF-TAL-31 El aviso se comparte y se pega en la puerta
+
+Ola: 5
+
+**La regla.** Cada aviso publicado tiene una dirección que se lee y se puede
+escribir a mano, y que no cambia mientras el aviso exista. Al compartirla, el
+chat muestra el puesto, el sueldo con su unidad y el distrito, sin abrir la
+página y sin el nombre del negocio. Quien puede publicar saca de su aviso un
+cartel para su puerta, con un código para escanear, la dirección en letras y
+el nombre público del negocio. Lo que viaja fuera de Talento no se puede
+retirar: si el puesto trae un celular, un número de documento, un correo o un
+enlace, sale el nombre del oficio; el distrito que los traiga no sale. Un
+aviso que dejó de estar a la vista no muestra ningún dato suyo en su enlace,
+sea cual sea la razón (RF-TAL-17), en un minuto como mucho. Lo
+demás de lo público sigue como en RF-TAL-07. La imagen para el estado de
+WhatsApp y la búsqueda de empleos de Google no entran aquí. (Escrito el
+16-dic-2026 con R19, a aprobar por la fundadora.)
+
+**De fábrica.** La imagen de la marca, la forma de la dirección y los textos
+del cartel son de Coddvisor, iguales para todos. Los tamaños de papel, la
+moneda y la unidad del sueldo son datos del país.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso publicado, cuando algo que no ejecuta el programa de la página
+  pide su dirección, entonces recibe el puesto, el sueldo con su unidad, el
+  distrito y la imagen, y no el nombre del negocio ni las tareas.
+- Dado un puesto con un celular, un número de documento, un correo o un
+  enlace, entonces el enlace y el cartel muestran el oficio en su lugar.
+- Dado un puesto con las marcas de una página web, entonces llega como texto y
+  no cambia la página.
+- Dado un aviso cerrado, vencido, pausado, retirado o que no existe, cuando se
+  pide su dirección, entonces responde lo mismo en los cinco casos, sin
+  puesto, sueldo, distrito ni nombre.
+- Dado un aviso cerrado para corregir y publicado otra vez, entonces su
+  dirección es la misma y muestra lo que dice ahora.
+- Dado la dirección anterior de un aviso, entonces lleva a la nueva.
+- Dado un aviso publicado, cuando quien puede publicar abre su cartel,
+  entonces ve el código, la dirección en letras, el sueldo y que postular no
+  cuesta.
+- Dado un negocio con RUC de persona natural, entonces su cartel no lleva
+  ningún nombre.
+- Dado un aviso de otro negocio, o que no está a la vista, cuando se pide su
+  cartel, entonces no lo hay.
+- Dado alguien que escanea el código, entonces llega a ese aviso y la visita
+  se cuenta como del cartel.
