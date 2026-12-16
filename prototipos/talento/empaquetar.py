@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Arma una carpeta del prototipo de Talento que se puede subir sola a Cloudflare Pages.
+"""Arma una carpeta del prototipo de Talento que funciona sola.
+
+Desde la ronda R9 (T48) la maqueta NO se publica: talento.coddvisor.com es de la
+web real y usa el mismo Worker. No suba esta carpeta ni su zip a Cloudflare.
 
 El prototipo toma los colores (marca/colores.css), las medidas
 (sistema/diseno/medidas.css), las letras (marca/fuentes) y los logos
@@ -15,8 +18,7 @@ su versión (el commit y la fecha) en el título de la pestaña, en una etiqueta
 <meta> y en dist/version.txt, para ver qué está publicado.
 
 También arma dist/404.html, la página de error: Cloudflare la muestra, con
-estado 404, a quien entra a una dirección que no existe (wrangler.jsonc,
-"not_found_handling"). Es la misma página de Talento con dos cambios: una
+estado 404, a quien entra a una dirección que no existe. Es la misma página de Talento con dos cambios: una
 marca (data-no-existe) que le dice a app.js que muestre la vista de error, y
 <base href="/">, para que encuentre sus archivos desde cualquier dirección
 (/a/b/c pediría /a/b/estilo.css).
@@ -93,7 +95,7 @@ def por_que_no_hay_zip():
     if rama is None:
         return "no se pudo leer git"
     if rama != "main":
-        return f"está en «{rama}», no en main. Para subir a mano: git switch main y git pull"
+        return f"está en «{rama}», no en main: el zip se arma solo desde main"
     if git("status", "--porcelain", "--", *VIGILADOS):
         return "hay cambios sin guardar en lo que se publica. Únalos a main por una solicitud"
     if git("fetch", "--quiet", "origin", "main") is None:
@@ -146,7 +148,7 @@ def armar(salida):
 
 
 def main():
-    opciones = argparse.ArgumentParser(description="Arma Talento en una carpeta que se publica sola.")
+    opciones = argparse.ArgumentParser(description="Arma la maqueta de Talento en una carpeta que funciona sola. Ya no se publica.")
     opciones.add_argument("--salida", type=pathlib.Path, help="otra carpeta, sin zip (para las pruebas)")
     pedido = opciones.parse_args()
     if pedido.salida:
