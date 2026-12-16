@@ -442,6 +442,57 @@ CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.operacion
 -- permisos de coddvisor_puertas_identidad sobre resultado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre tipo: SELECT
 
+-- tabla control.padron_bloque (clase control; seguridad por fila: no): El padrón de identificadores tributarios de cada país, como un mapa: 2 bits por número, 32 768 números por fila. Solo se guardan los bloques que tienen algún número. Lo escribe la carga de cada día (nucleo.padron_subir) y lo lee nucleo.situacion_en_padron. La copia de cada noche no lleva sus datos.
+create table control.padron_bloque (
+  pais_codigo text not null,  -- El país del padrón, en ISO 3166-1 de dos letras.
+  tramo text not null,  -- La parte fija delante del número, que el país define: dos cifras.
+  bloque integer not null,  -- Cuál bloque del tramo: el número dividido entre 32 768. El más alto es 3051, por las ocho cifras.
+  bits bytea not null (estadísticas 0),  -- [personal] La situación de cada número del bloque, en 2 bits: el número 0 en los bits bajos del primer byte. 0 es «no está»; el resto lo define el país. Es de personas: en los tramos de personas naturales, cada número es el de una.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró el bloque. Lo pone la base.
+  creado_por uuid,  -- Siempre vacío: lo escribe la carga, sin cuenta. Lo pone la base.
+  actualizado_en timestamp with time zone not null default now(),  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Siempre vacío: lo escribe la carga, sin cuenta. Lo pone la base.
+  version integer not null default 1,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla padron_bloque_bits_completo: CHECK ((octet_length(bits) = 8192))
+-- regla padron_bloque_bloque_valido: CHECK (((bloque >= 0) AND (bloque <= 3051)))
+-- regla padron_bloque_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla padron_bloque_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla padron_bloque_pkey: PRIMARY KEY (pais_codigo, tramo, bloque)
+-- regla padron_bloque_sin_quien: CHECK (((creado_por IS NULL) AND (actualizado_por IS NULL)))
+-- regla padron_bloque_tramo_valido: CHECK ((tramo ~ '^[0-9]{2}$'::text))
+CREATE UNIQUE INDEX padron_bloque_pkey ON control.padron_bloque USING btree (pais_codigo, tramo, bloque);
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.padron_bloque FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_control();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.padron_bloque FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.padron_bloque FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_nucleo: INSERT, SELECT, UPDATE
+
+-- tabla control.padron_carga (clase control; seguridad por fila: no): Cada carga del padrón que terminó, por país: de qué fecha era, hasta cuándo vale y cuántos números trajo. Solo se anexa; manda la de fecha más nueva. La copia de cada noche no lleva sus datos: al restaurar, la consulta no responde hasta la carga siguiente.
+create table control.padron_carga (
+  id uuid not null,  -- UUIDv7, que pone quien carga: anotar dos veces la misma carga no la repite.
+  pais_codigo text not null,  -- El país del padrón, en ISO 3166-1 de dos letras.
+  fecha_del_padron date not null,  -- El día del padrón, en la fecha del país, según quien lo publica.
+  vigente_hasta date not null,  -- El último día en que la consulta responde con él: la fecha del padrón más los días del país (parámetro padron.dias_de_vigencia).
+  huella text not null,  -- La huella SHA-256 del archivo cargado: el mismo archivo dos veces no se carga.
+  filas integer not null,  -- Cuántos números trajo. La carga siguiente la usa para rechazar un archivo raro.
+  sin_reconocer integer not null,  -- Cuántos venían con un estado que el paquete del país no conoce. Ninguno de ellos se da por bueno.
+  creado_en timestamp with time zone not null default clock_timestamp(),  -- Cuándo terminó la carga. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla padron_carga_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla padron_carga_filas_validas: CHECK ((filas > 0))
+-- regla padron_carga_huella_valida: CHECK ((huella ~ '^[0-9a-f]{64}$'::text))
+-- regla padron_carga_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla padron_carga_pkey: PRIMARY KEY (id)
+-- regla padron_carga_sin_reconocer_valido: CHECK ((sin_reconocer >= 0))
+-- regla padron_carga_vigencia_valida: CHECK ((vigente_hasta >= fecha_del_padron))
+CREATE UNIQUE INDEX padron_carga_pkey ON control.padron_carga USING btree (id);
+CREATE INDEX padron_carga_ultima ON control.padron_carga USING btree (pais_codigo, fecha_del_padron, creado_en);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.padron_carga FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.padron_carga FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_nucleo: INSERT, SELECT
+
 -- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola o quienes. El código pregunta por la parte, nunca por el nombre del rol.
 create table control.parte_del_rol_del_equipo (
   rol_codigo text not null,  -- El rol del equipo.

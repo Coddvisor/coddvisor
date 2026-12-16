@@ -234,6 +234,8 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.membresia_de_cuenta",
   "control.olvido",
   "control.operacion_del_equipo",
+  "control.padron_bloque",
+  "control.padron_carga",
   "control.parte_del_rol_del_equipo",
   "control.pedido_de_acceso",
   "control.postulacion_vista",
@@ -650,13 +652,13 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   // solos, no heredan de quien sí puede y no son dueños de nada.
   await regla(
     `select rolname as donde from pg_roles
-     where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos') and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
+     where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_padron', 'coddvisor_trabajos') and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
     "es un rol de la aplicación con permisos de más",
   );
   for (const f of await consultar<{ donde: string; de: string }>(
     `with recursive h(rol, de) as (
        select m.member, m.roleid from pg_auth_members m
-       where m.member in (select oid from pg_roles where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos'))
+       where m.member in (select oid from pg_roles where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_padron', 'coddvisor_trabajos'))
        union select h.rol, m.roleid from h join pg_auth_members m on m.member = h.de)
      select r.rolname as donde, d.rolname as de from h
      join pg_roles r on r.oid = h.rol join pg_roles d on d.oid = h.de
@@ -670,7 +672,7 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
        union all select r.rolname, n.nspname from pg_namespace n join pg_roles r on r.oid = n.nspowner
        union all select r.rolname, n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_roles r on r.oid = p.proowner
        union all select r.rolname, n.nspname || '.' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace join pg_roles r on r.oid = t.typowner
-     ) x where dueño in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos') order by 1`,
+     ) x where dueño in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_padron', 'coddvisor_trabajos') order by 1`,
     "un rol de la aplicación no es dueño de nada",
   );
 

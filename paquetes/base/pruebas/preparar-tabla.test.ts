@@ -30,7 +30,7 @@ const registradas = async () =>
   ).rows.map((f) => f.t);
 
 describe("HAB-05 (BD-01): el registro de tablas", () => {
-  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R6 de Talento) y las de tesorería, ni una más", async () => {
+  it("nace con las tablas del núcleo, las de identidad, configuracion y empleo (ola 5, hasta R6 de Talento) las de tesorería y las del padrón, ni una más", async () => {
     assert.deepStrictEqual(await registradas(), [
       "configuracion.derecho",
       "configuracion.modulo",
@@ -53,6 +53,8 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.membresia_de_cuenta",
       "control.olvido",
       "control.operacion_del_equipo",
+      "control.padron_bloque",
+      "control.padron_carga",
       "control.parte_del_rol_del_equipo",
       "control.pedido_de_acceso",
       "control.postulacion_vista",
