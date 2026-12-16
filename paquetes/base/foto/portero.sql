@@ -4,7 +4,7 @@
 -- esquema portero: La única puerta que abre un negocio o una persona en una transacción, firmada por el servidor con su llave.
 -- permisos del esquema: coddvisor_app: USAGE, coddvisor_puertas_nucleo: USAGE
 
--- Abre a la persona del equipo de Coddvisor en Talento, el sistema que siempre abrió este portero. Para otro sistema, portero.abrir_equipo_de.
+-- Abre a la persona del equipo de Coddvisor en Talento, el sistema que siempre abrió este portero, con la llave del servidor de Talento. Con la llave de otro sistema no abre nada. Para otro sistema, portero.abrir_equipo_de.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_equipo(p_llave text, p_cuenta uuid, p_sesion uuid)
  RETURNS boolean
@@ -18,7 +18,7 @@ end
 $function$
 ;
 
--- Abre a la persona del equipo de Coddvisor en un sistema, sin abrir ningún negocio, si hoy tiene su acceso en ese sistema y dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona, y antes el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene (CV148). Si no, no abre nada y devuelve falso. El sistema lo pone la aplicación, nunca la solicitud.
+-- Abre a la persona del equipo de Coddvisor en el sistema de la llave, sin abrir ningún negocio, si el sistema pedido es ese, si hoy tiene su acceso en él y si dio su segundo paso en esta sesión y sigue vigente. Firma el sistema con la persona, y antes el sistema de la llave: con la de un sistema que pide acceso, ninguna puerta abre después un negocio que no lo tiene (CV148). Si no, no abre nada y devuelve falso: la llave de un servidor no abre al equipo en otro sistema. El sistema lo pone la aplicación, nunca la solicitud.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION portero.abrir_equipo_de(p_llave text, p_cuenta uuid, p_sesion uuid, p_sistema text)
  RETURNS boolean
@@ -26,12 +26,15 @@ CREATE OR REPLACE FUNCTION portero.abrir_equipo_de(p_llave text, p_cuenta uuid, 
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
+declare
+  v_sistema_de_la_llave text := portero.sistema_de_la_llave(p_llave);
 begin
-  perform nucleo.firmar_sistema(portero.sistema_de_la_llave(p_llave));
+  perform nucleo.firmar_sistema(v_sistema_de_la_llave);
   perform nucleo.firmar_contexto(null, null);
   perform nucleo.firmar_equipo(null);
   perform nucleo.firmar_equipo_de(null, null);
-  if not exists (select 1 from control.cuenta c where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
+  if p_sistema is distinct from v_sistema_de_la_llave
+     or not exists (select 1 from control.cuenta c where c.id = p_cuenta and c.estado = 'activo' and c.situacion = 'activa')
      or not identidad.es_del_equipo_en(p_cuenta, p_sistema)
      or not exists (select 1 from control.segundo_paso_dado d
                     join control.sesion s on s.id = d.sesion_id
