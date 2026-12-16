@@ -1,0 +1,292 @@
+// R9 T42: el flujo que publica la web real de Talento (.github/workflows/
+// desplegar-talento-real.yml). Se lee como texto: cada prueba busca una
+// garantía que el plan pide (arquitectura/talento/rondas/r9-entorno-de-prueba,
+// plan, «El mismo Worker», y decisión 17). Nada de esto corre contra
+// Cloudflare ni contra Supabase: el flujo solo corre a mano, en GitHub.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { assert, describe, it } from "vitest";
+
+const raiz = fileURLToPath(new URL("../", import.meta.url));
+const flujo = readFileSync(join(raiz, ".github/workflows/desplegar-talento-real.yml"), "utf8");
+
+/** El bloque de un trabajo: desde «  nombre:» hasta el trabajo siguiente. */
+function trabajo(texto: string, nombre: string): string {
+  const lineas = texto.split("\n");
+  const desde = lineas.indexOf(`  ${nombre}:`);
+  if (desde < 0) return "";
+  const hasta = lineas.findIndex((l, i) => i > desde && /^ {2}[\w-]+:\s*$/.test(l));
+  return lineas.slice(desde, hasta < 0 ? undefined : hasta).join("\n");
+}
+
+const desplegar = trabajo(flujo, "desplegar");
+const pasos = desplegar.split(/\n {6}- /).slice(1);
+const indice = (patron: RegExp) => pasos.findIndex((p) => patron.test(p));
+
+/** Los nombres que el plan fija para el entorno «talento» (A2). */
+const VARIABLES_DEL_ENTORNO = [
+  "TALENTO_ORIGEN",
+  "TALENTO_REGION",
+  "TALENTO_SUPABASE_PROYECTO",
+  "CLOUDFLARE_ACCOUNT_ID",
+];
+const SECRETOS_DEL_ENTORNO = [
+  "GOOGLE_CLIENTE_ID",
+  "GOOGLE_CLIENTE_SECRETO",
+  "TALENTO_MIGRAR_CONEXION",
+  "SUPABASE_ACCESS_TOKEN",
+  "CLOUDFLARE_API_TOKEN",
+  "TALENTO_CORREO_COLA",
+];
+
+describe("RNF-SEG-01: quién puede correr el flujo", () => {
+  it("RNF-SEG-01: corre solo a mano, desde la pestaña Actions, y por ningún otro disparador", () => {
+    const disparadores = flujo.slice(flujo.indexOf("\non:"), flujo.indexOf("\npermissions:"));
+    assert.deepEqual(
+      [...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]),
+      ["workflow_dispatch"],
+    );
+  });
+
+  it("RNF-SEG-01: el trabajo existe, solo corre desde main y en el entorno «talento»", () => {
+    assert.notStrictEqual(desplegar, "", "falta el trabajo «desplegar»");
+    assert.match(desplegar, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+    assert.match(desplegar, /^ {4}environment: talento$/m);
+    assert.match(desplegar, /^ {4}timeout-minutes: \d+$/m);
+  });
+
+  it("RNF-SEG-01: solo lee el repositorio, y una publicación a la vez sin cancelar a otra", () => {
+    const arriba = flujo.slice(0, flujo.indexOf("\njobs:"));
+    assert.match(arriba, /^permissions:\n {2}contents: read$/m);
+    assert.notMatch(flujo, /actions: write|contents: write|id-token/);
+    assert.match(arriba, /^concurrency:\n {2}group: talento-real\n {2}cancel-in-progress: false/m);
+  });
+
+  it("RNF-SEG-01: las acciones de afuera van fijadas por su huella", () => {
+    const usos = [...flujo.matchAll(/^\s+- uses: (\S+)|^\s+uses: (\S+)/gm)].map(
+      (m) => m[1] ?? m[2] ?? "",
+    );
+    assert.isAbove(usos.length, 0);
+    for (const uso of usos)
+      assert.match(uso, /@[0-9a-f]{40}$/, `${uso} no está fijada por su huella`);
+  });
+});
+
+describe("RNF-SEG-01: se niega fuera de sa-east-1", () => {
+  it("RNF-SEG-01: la región se comprueba primero, antes de guardar un secreto o publicar algo", () => {
+    const region = indice(/aplicaciones\/servidor\/src\/despliegue\/comprobar-region\.ts/);
+    assert.isAtLeast(region, 0, "falta el paso que comprueba la región");
+    const primerEfecto = indice(
+      /supabase secrets set|supabase functions deploy|wrangler"? deploy|--secrets-file/,
+    );
+    assert.isAbove(
+      primerEfecto,
+      region,
+      "algo se publica o se guarda antes de comprobar la región",
+    );
+    for (const nombre of ["TALENTO_SUPABASE_PROYECTO", "TALENTO_REGION", "SUPABASE_ACCESS_TOKEN"])
+      assert.match(
+        pasos[region] ?? "",
+        new RegExp(`${nombre}: \\$\\{\\{ (secrets|vars)\\.${nombre} \\}\\}`),
+      );
+  });
+
+  it("RNF-SEG-01: el paso de la región no ve el token de Cloudflare", () => {
+    const region = indice(/comprobar-region\.ts/);
+    assert.notMatch(pasos[region] ?? "", /CLOUDFLARE_API_TOKEN/);
+  });
+});
+
+describe("RNF-SEG-01: los secretos", () => {
+  it("RNF-SEG-01: solo se nombran las variables y los secretos del entorno «talento»", () => {
+    for (const m of flujo.matchAll(/\$\{\{ vars\.([A-Z_]+) \}\}/g))
+      assert.include(VARIABLES_DEL_ENTORNO, m[1], `la variable ${m[1]} no es del entorno talento`);
+    for (const m of flujo.matchAll(/\$\{\{ secrets\.([A-Z_]+) \}\}/g))
+      assert.include(SECRETOS_DEL_ENTORNO, m[1], `el secreto ${m[1]} no es del entorno talento`);
+  });
+
+  it("RNF-SEG-01: un secreto o una variable solo entra por «env», nunca dentro de una orden", () => {
+    for (const linea of flujo.split("\n").filter((l) => /\$\{\{ (secrets|vars)\./.test(l)))
+      assert.match(
+        linea,
+        /^\s+[A-Z_]+: \$\{\{ (secrets|vars)\.[A-Z_]+ \}\}$/,
+        `fuera de «env»: ${linea.trim()}`,
+      );
+  });
+
+  it("RNF-SEG-01: un solo paso ve el token de Cloudflare, y es el que publica el Worker", () => {
+    const conToken = pasos.filter((p) => p.includes("secrets.CLOUDFLARE_API_TOKEN"));
+    assert.strictEqual(conToken.length, 1);
+    assert.match(conToken[0] ?? "", /wrangler"? deploy/);
+  });
+
+  it("RNF-SEG-01: el secreto del repartidor nace en el flujo, se tapa en el registro y llega a la función con el token de Supabase y a nadie más", () => {
+    const paso = pasos[indice(/supabase secrets set/)] ?? "";
+    assert.match(paso, /::add-mask::/);
+    assert.match(paso, /REPARTIDOR_SECRETO/);
+    assert.match(paso, /CODDVISOR_TALENTO_SECRETO/);
+    assert.match(paso, /umask 077|chmod 600/);
+    assert.match(paso, /secrets\.SUPABASE_ACCESS_TOKEN/);
+    assert.notMatch(paso, /CLOUDFLARE_API_TOKEN/);
+    // Nunca se escribe en el registro, ni en el entorno de los pasos siguientes.
+    assert.notMatch(paso, /echo[^\n]*\$\{?SECRETO|GITHUB_ENV|GITHUB_OUTPUT|set -x/);
+  });
+
+  it("RNF-SEG-01: el Worker recibe el mismo secreto por archivo, después de la función, con el token de Cloudflare y a nadie más", () => {
+    const guardar = indice(/supabase secrets set/);
+    const publicar = indice(/--secrets-file/);
+    // Primero la función (desde ahí rechaza al Worker viejo), después el Worker.
+    assert.isAbove(guardar, -1);
+    assert.isAbove(publicar, guardar);
+    const paso = pasos[publicar] ?? "";
+    assert.match(paso, /secrets\.CLOUDFLARE_API_TOKEN/);
+    assert.notMatch(paso, /SUPABASE_ACCESS_TOKEN|supabase /);
+    assert.match(paso, /rm -f/);
+    assert.notMatch(paso, /GITHUB_ENV|set -x/);
+  });
+
+  it("RNF-SEG-01: antes de publicar revisa, solo por nombre, que las llaves que no son de este flujo ya estén en Supabase", () => {
+    const paso = pasos[indice(/supabase secrets list/)] ?? "";
+    assert.isAbove(
+      indice(/supabase secrets list/),
+      -1,
+      "falta la revisión de los secretos de la función",
+    );
+    for (const nombre of [
+      "AUTENTICACION_SECRETO",
+      "PORTERO_LLAVE",
+      "SEGUNDO_PASO_LLAVE",
+      "BASE_DE_DATOS_URL",
+      "BASE_DE_DATOS_URL_AUTENTICACION",
+      "TRABAJOS_SECRETO",
+    ])
+      assert.include(paso, nombre);
+    assert.isBelow(indice(/supabase secrets list/), indice(/supabase functions deploy/));
+  });
+});
+
+describe("RNF-SEG-01: lo que se publica", () => {
+  it("RNF-SEG-01: arma la web real y las dos funciones, y no toca la maqueta ni el panel", () => {
+    assert.isAbove(indice(/pnpm --filter @coddvisor\/talento construir/), -1);
+    assert.isAbove(indice(/empaquetar-motor/), -1);
+    // La guarda que se niega mientras la maqueta exista nombra sus archivos: es lo único que puede.
+    const sinLaGuarda = flujo.replace(
+      /- name: La maqueta ya no se publica sola[\s\S]*?(?=\n {6}# Lo primero con efectos)/,
+      "",
+    );
+    assert.notMatch(
+      sinLaGuarda,
+      /prototipos\/talento|empaquetar\.py|app\.coddvisor\.com|CODDVISOR_ORIGEN/,
+    );
+  });
+
+  it("RNF-SEG-01: despliega talento y trabajos sin pase de Supabase, con la puerta del repartidor", () => {
+    for (const funcion of ["talento", "trabajos"])
+      assert.match(
+        flujo,
+        new RegExp(`supabase functions deploy ${funcion}\\b[^\\n]*--no-verify-jwt`),
+      );
+  });
+
+  it("RNF-SEG-01: Wrangler sale del candado del repartidor, sin correr programas al instalarse", () => {
+    assert.match(
+      desplegar,
+      /cp sistema\/herramientas\/repartidor\/wrangler\/package\.json sistema\/herramientas\/repartidor\/wrangler\/package-lock\.json/,
+    );
+    assert.match(desplegar, /npm ci --ignore-scripts/);
+  });
+
+  it("RNF-SEG-01: arma la configuración del Worker con la herramienta de T38, la ensaya sin publicar y publica después", () => {
+    assert.match(desplegar, /sistema\/herramientas\/repartidor\/construir-talento\.ts/);
+    const ensayo = indice(/deploy --dry-run/);
+    const publicar = indice(/--secrets-file/);
+    assert.isAbove(ensayo, -1);
+    assert.isAbove(publicar, ensayo, "el ensayo sin publicar va antes de publicar");
+    assert.notMatch(pasos[ensayo] ?? "", /secrets\./, "el ensayo no ve ningún secreto");
+  });
+
+  it("RNF-SEG-01: no migra ni prepara la base, que son de otros flujos", () => {
+    assert.notMatch(flujo, /migrar|preparar-talento|TALENTO_MIGRAR_CONEXION|paquetes\/base/);
+  });
+});
+
+describe("RNF-SEG-01: la comprobación al terminar", () => {
+  const paso = pasos[indice(/\/api\/salud/)] ?? "";
+
+  it("RNF-SEG-01: existe, es el último paso y no ve ningún secreto ni variable que no sea la dirección", () => {
+    assert.notStrictEqual(paso, "");
+    assert.strictEqual(indice(/\/api\/salud/), pasos.length - 1);
+    assert.notMatch(paso, /secrets\./);
+    assert.match(paso, /TALENTO_ORIGEN: \$\{\{ vars\.TALENTO_ORIGEN \}\}/);
+  });
+
+  it("RNF-SEG-01: la salud responde por el Worker", () => {
+    assert.match(paso, /\$TALENTO_ORIGEN\/api\/salud/);
+  });
+
+  it("RNF-SEG-01: llamar la función directo, sin el secreto, da 403", () => {
+    assert.match(paso, /\.supabase\.co\/functions\/v1\/talento\/api\/salud/);
+    assert.match(paso, /403/);
+  });
+
+  it("RNF-SEG-01: la dirección responde la web real, con noindex, y no la maqueta", () => {
+    assert.match(paso, /x-robots-tag: noindex/i);
+    assert.match(paso, /data-producto="talento"/);
+    assert.match(paso, /prototipo/);
+  });
+});
+
+describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () => {
+  it("RNF-SEG-01: una corrida que esperó en la fila no publica una versión vieja encima de la nueva", () => {
+    // GITHUB_SHA es el main del momento de pedir la corrida; con una fila larga o un
+    // «Re-run», el código sería el viejo. Antes de cualquier efecto se compara con main.
+    const primerEfecto = indice(/supabase secrets set|supabase functions deploy|wrangler"? deploy/);
+    const vigente = indice(/GITHUB_SHA/);
+    assert.isAtLeast(vigente, 0, "ningún paso compara la versión de la corrida con main");
+    assert.isBelow(vigente, primerEfecto);
+    const paso = pasos[vigente] ?? "";
+    assert.match(paso, /git ls-remote/);
+    assert.notMatch(paso, /secrets\./, "esa revisión no ve ningún secreto");
+  });
+
+  it("RNF-SEG-01: la función talento se despliega al final, para que /api no quede cerrada mientras se arma trabajos", () => {
+    const paso = pasos[indice(/supabase functions deploy talento/)] ?? "";
+    assert.isBelow(
+      paso.indexOf("functions deploy trabajos"),
+      paso.indexOf("functions deploy talento"),
+    );
+  });
+
+  it("RNF-SEG-01: las acciones son las mismas versiones que usan los demás flujos", () => {
+    const otros = readFileSync(join(raiz, ".github/workflows/cimientos.yml"), "utf8");
+    for (const accion of ["actions/checkout", "actions/setup-node", "supabase/setup-cli"]) {
+      const de = (texto: string) =>
+        new Set([...texto.matchAll(new RegExp(`${accion}@([0-9a-f]{40})`, "g"))].map((m) => m[1]));
+      for (const huella of de(flujo))
+        assert.isTrue(
+          de(otros).has(huella) || accion === "supabase/setup-cli",
+          `${accion} usa otra huella que cimientos.yml`,
+        );
+    }
+  });
+
+  it("RNF-SEG-01: un valor que rompería el archivo de variables se rechaza antes de escribirlo, sin decir su valor", () => {
+    const paso = pasos[indice(/supabase secrets set/)] ?? "";
+    assert.match(paso, /for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN/);
+    assert.match(paso, /rompería el archivo de variables/);
+    assert.match(paso, /GOOGLE_CLIENTE_ID/);
+  });
+});
+
+describe("RNF-SEG-01: la maqueta no puede pisar la web real", () => {
+  it("RNF-SEG-01: el flujo se niega mientras exista el flujo o la configuración de la maqueta, que publican el mismo Worker sin sus variables", () => {
+    const primerEfecto = indice(/supabase secrets set|supabase functions deploy|wrangler"? deploy/);
+    const guarda = indice(/desplegar-talento\.yml/);
+    assert.isAtLeast(guarda, 0, "ningún paso revisa que la maqueta ya no se publique");
+    assert.isBelow(guarda, primerEfecto);
+    const paso = pasos[guarda] ?? "";
+    assert.match(paso, /prototipos\/talento\/wrangler\.jsonc/);
+    assert.notMatch(paso, /secrets\./);
+  });
+});
