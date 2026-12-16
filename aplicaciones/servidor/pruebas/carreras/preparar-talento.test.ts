@@ -177,4 +177,40 @@ describe("RNF-PRO-05: las cuentas invitadas, en la imagen de Supabase", () => {
       ["rosa@example.com", 1],
     ]);
   });
+
+  // Lo de arriba depende de cómo caigan las cuatro corridas. Aquí el orden va a la
+  // fuerza: la corrida abre su transacción (y con ella su now()), espera el
+  // candado, y la invitación se hace mientras espera.
+  it("RNF-PRO-05: una corrida que esperó el candado no repite la invitación hecha mientras esperaba", async () => {
+    const correo = "eva@example.com";
+    const candado = "pg_catalog.hashtext('preparar-talento:cuentas')";
+    const otra = await dueno.reserve();
+    try {
+      await otra.unsafe(`select pg_catalog.pg_advisory_lock(${candado})`);
+      const corrida = conElQueMigra((e) => prepararCuentas(e, { invitadas: [correo] }, () => {}));
+      await expect
+        .poll(
+          async () =>
+            (
+              await otra.unsafe<{ n: number }[]>(
+                "select count(*)::int as n from pg_catalog.pg_locks where locktype = 'advisory' and not granted",
+              )
+            )[0]?.n,
+          { timeout: 30_000 },
+        )
+        .toBe(1);
+      await otra.unsafe(
+        `insert into control.alta_permitida (id, correo, vigente_desde)
+         select nucleo.uuid_nuevo(), '${correo}', pg_catalog.clock_timestamp()`,
+      );
+      await otra.unsafe(`select pg_catalog.pg_advisory_unlock(${candado})`);
+      await corrida;
+    } finally {
+      otra.release();
+    }
+    const [fila] = await dueno.unsafe<{ n: number }[]>(
+      `select count(*)::int as n from control.alta_permitida where correo = '${correo}'`,
+    );
+    expect(fila?.n).toBe(1);
+  });
 });

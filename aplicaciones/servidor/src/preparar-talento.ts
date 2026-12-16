@@ -178,12 +178,17 @@ export interface ResultadoDeCuentas {
 
 const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 
-/** Una alta vigente de ese correo, de la invitación del equipo o de la de un negocio. */
+/**
+ * Una alta vigente de ese correo, de la invitación del equipo o de la de un negocio.
+ * Mira la hora real (clock_timestamp), no now(): now() es el comienzo de la
+ * transacción, y esta empieza antes de esperar el candado. Con now(), lo que otra
+ * corrida invitó durante la espera parecía no vigente todavía y se invitaba dos veces.
+ */
 const ALTA_VIGENTE = (correo: string) => `exists (
       select 1 from control.alta_permitida a
        where a.correo = ${literal(correo)} and a.estado = 'activo'
-         and a.vigente_desde <= pg_catalog.now()
-         and (a.vigente_hasta is null or a.vigente_hasta > pg_catalog.now()))`;
+         and a.vigente_desde <= pg_catalog.clock_timestamp()
+         and (a.vigente_hasta is null or a.vigente_hasta > pg_catalog.clock_timestamp()))`;
 
 // Un lugar que vale ahora o que valdrá después. Uno que vence mañana también
 // cuenta: la base no deja dos lugares de la misma cuenta en el mismo periodo, y
