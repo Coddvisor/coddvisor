@@ -47,11 +47,16 @@ module.exports = {
     },
     {
       name: "aplicacion-importa-un-pais",
-      comment: "Una aplicación no importa un país por su nombre (FR-01): lo elige por su código.",
+      comment:
+        "Una aplicación no importa un país por su nombre (FR-01): lo elige por su código. Única excepción, nombrada: la entrada que migra la base de Talento (R9, T35) siembra el Perú, porque hoy Talento nace en un solo país y esa entrada es quien lo conecta, como dice paquetes/paises/LEEME.md. Cuando haya un segundo país, esa entrada lo elige por su código y la excepción se va.",
       severity: "error",
       from: {
         path: "^aplicaciones/",
-        pathNot: ["^aplicaciones/[^/]+/(pruebas|pruebas-e2e)/", "\\.test\\.[cm]?[jt]sx?$"],
+        pathNot: [
+          "^aplicaciones/[^/]+/(pruebas|pruebas-e2e)/",
+          "\\.test\\.[cm]?[jt]sx?$",
+          "^aplicaciones/servidor/src/migrar-talento\\.ts$",
+        ],
       },
       to: { path: "^paquetes/paises/" },
     },

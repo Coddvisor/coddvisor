@@ -146,15 +146,15 @@ ronda de cimientos (R10), porque esta solicitud migra la primera base real
 no hace falta esperarlas: la 5 solo agrega y la 7 no toca la base. Antes de desplegar, un administrador hace los pasos A1 a A7 del
 plan.
 
-- [ ] T33 La prueba que falla, y la migración del registro de migraciones
+- [x] T33 La prueba que falla, y la migración del registro de migraciones
   aplicadas. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` falla solo
-  por el migrador.
-- [ ] T34 `paquetes/base/migrar.ts`, con «solo mirar», la marca de la base y
+  por el migrador. (hecha por FE, 2026-12-15)
+- [x] T34 `paquetes/base/migrar.ts`, con «solo mirar», la marca de la base y
   la siembra del Perú. Necesita: T33. Cumple: RNF-PRO-05. Hecho cuando:
-  `migrar.test.ts` pasa.
-- [ ] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
+  `migrar.test.ts` pasa. (hecha por FE, 2026-12-15)
+- [x] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
   RNF-PRO-05. Hecho cuando: en una solicitud corre su ensayo en la imagen, y
-  en `main` corre en el entorno `talento`.
+  en `main` corre en el entorno `talento`. (hecha por FE, 2026-12-15)
 - [x] T36 La prueba que falla del repartidor con la dirección Talento, que es
   la del entorno y hoy es talento.coddvisor.com. Cumple: RNF-SEG-01,
   RNF-PRI-04. Hecho cuando: `repartidor/pruebas/talento.test.ts` falla, las
@@ -168,15 +168,15 @@ plan.
   arman la configuración de ese Worker, con `noindex` hasta abrir, sin tocar la
   de app.coddvisor.com. El mismo Worker lo confirmó la fundadora el 15-dic-2026
   (decisión 17). (hecha por FA, 2026-12-15)
-- [ ] T39 La prueba que falla de preparar la base de Talento. Cumple:
-  RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla.
-- [ ] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
+- [x] T39 La prueba que falla de preparar la base de Talento. Cumple:
+  RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla. (hecha por FE, 2026-12-15)
+- [x] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
   cola, y se niega fuera del proyecto de Talento. Necesita: T39. Cumple: RNF-PRO-05.
-  Hecho cuando: T39 pasa y repetirlo no duplica nada.
-- [ ] T41 Preparar, segunda parte: las claves de los roles de entrada y la
+  Hecho cuando: T39 pasa y repetirlo no duplica nada. (hecha por FE, 2026-12-15)
+- [x] T41 Preparar, segunda parte: las claves de los roles de entrada y la
   llave del portero, con las ceremonias del sistema adaptadas. Necesita:
   T40. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando: su prueba pasa en la
-  imagen y ninguna clave sale en el registro.
+  imagen y ninguna clave sale en el registro. (hecha por FE, 2026-12-15)
 - [x] T42 El flujo `desplegar-talento-real.yml`, con `region.test.ts`, que
   publica la web real en el Worker `coddvisor-talento` y corre solo a mano
   hasta la comprobación (T49). Necesita: T3, T15, T38. Cumple: RNF-PRI-04,
@@ -189,9 +189,9 @@ plan.
   el 15-dic-2026 (decisión 17).
   Esa publicación (A10) exige además T35 y T43: la comprobación de arriba es un
   paso del flujo que corre en A10, no condición para cerrar T42. (hecha por FA, 2026-12-15)
-- [ ] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
+- [x] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
   y el guion de T17. Necesita: T17, T41. Cumple: RNF-PRO-05. Hecho cuando:
-  en modo ensayo corre en verde contra la imagen.
+  en modo ensayo corre en verde contra la imagen. (hecha por FE, 2026-12-15)
 - [ ] T44 La copia de cada noche de la base de Talento, sin los datos del
   padrón ni de su carga, con su ensayo en las solicitudes. Con la organización
   Pro (decisión 16, 15-dic-2026) ya hay copia diaria de Supabase por 7 días:
