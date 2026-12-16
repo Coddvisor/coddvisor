@@ -9,14 +9,28 @@ import postgres from "postgres";
 import type { StartedTestContainer } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { abrirConexion, ejecutorDe } from "../../src/conexion-de-talento.ts";
-import { arrancarSupabase, conPuertaAntesDeAplicar, puerta, sha } from "./a-la-vez-apoyo.ts";
+import {
+  arrancarSupabase,
+  conPuertaAntesDeAplicar,
+  nombreDespuesDe,
+  puerta,
+  sha,
+} from "./a-la-vez-apoyo.ts";
 import { conectar } from "./supabase.ts";
 
 let contenedor: StartedTestContainer;
 let conexion: string;
 let dueno: postgres.Sql;
+// Las migraciones inventadas: siempre después de la última real.
+let carreraA: string;
+let carreraB: string;
+let carreraC: string;
 
 beforeAll(async () => {
+  const reales = await listarMigraciones();
+  carreraA = nombreDespuesDe(reales, 1, "carrera_a");
+  carreraB = nombreDespuesDe(reales, 2, "carrera_b");
+  carreraC = nombreDespuesDe(reales, 3, "carrera_c");
   const { contenedor: c, base } = await arrancarSupabase();
   contenedor = c;
   conexion = `postgres://postgres:postgres@${base}?sslmode=disable`;
@@ -80,14 +94,11 @@ describe("R9 S4: dos migradores a la vez", () => {
 
   it("base al día con una migración nueva: las dos terminan bien y la migración se aplica una vez", async () => {
     const preparar = sintetica(
-      "20270101000000_carrera_a.sql",
+      carreraA,
       "create schema carrera_prueba; create table carrera_prueba.hecho (n int not null);",
     );
     await migrador([preparar], undefined);
-    const nueva = sintetica(
-      "20270101010000_carrera_b.sql",
-      "insert into carrera_prueba.hecho (n) values (1);",
-    );
+    const nueva = sintetica(carreraB, "insert into carrera_prueba.hecho (n) values (1);");
     const p = puerta(2);
     const r = await Promise.allSettled([
       migrador([preparar, nueva], p),
@@ -97,7 +108,8 @@ describe("R9 S4: dos migradores a la vez", () => {
       "select count(*)::int as n from carrera_prueba.hecho",
     );
     const [reg] = await dueno.unsafe<{ n: number }[]>(
-      "select count(*)::int as n from control.migracion_aplicada where nombre = '20270101010000_carrera_b.sql'",
+      "select count(*)::int as n from control.migracion_aplicada where nombre = $1",
+      [carreraB],
     );
     expect(filas?.n).toBe(1);
     expect(reg?.n).toBe(1);
@@ -109,15 +121,12 @@ describe("R9 S4: una migración que espera un candado mientras la aplicación co
   it("la consulta de la caja no espera detrás de la migración más de unos segundos", async () => {
     const base = [
       sintetica(
-        "20270101000000_carrera_a.sql",
+        carreraA,
         "create schema carrera_prueba; create table carrera_prueba.hecho (n int not null);",
       ),
-      sintetica("20270101010000_carrera_b.sql", "insert into carrera_prueba.hecho (n) values (1);"),
+      sintetica(carreraB, "insert into carrera_prueba.hecho (n) values (1);"),
     ];
-    const lenta = sintetica(
-      "20270101020000_carrera_c.sql",
-      "alter table carrera_prueba.hecho add column x int;",
-    );
+    const lenta = sintetica(carreraC, "alter table carrera_prueba.hecho add column x int;");
     // La aplicación: un informe largo que ya tiene la tabla abierta (ACCESS SHARE).
     const informe = postgres(
       `postgres://supabase_admin:postgres@${conexion.split("@")[1]?.split("?")[0]}`,

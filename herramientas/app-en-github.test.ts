@@ -109,6 +109,26 @@ describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
     assert.match(android, /pausa: \$\{\{ steps\.decidir\.outputs\.pausa \}\}/);
   });
 
+  it("RNF-PRO-08: adb, del platform-tools que se instala, está en el PATH del emulador y de los pasos que siguen", () => {
+    // La máquina de GitHub no trae adb en su PATH: sin esto, el paso del
+    // emulador se cae con «adb: command not found» (salida 127).
+    const paso = android.split(/\n {6}- /).find((p) => p.includes("emulator/emulator")) ?? "";
+    const antesDeAdb = paso.slice(0, paso.indexOf("adb wait-for-device"));
+    assert.match(antesDeAdb, /export PATH="\$ANDROID_HOME\/platform-tools:\$PATH"/);
+    assert.match(antesDeAdb, /echo "\$ANDROID_HOME\/platform-tools" >> "\$GITHUB_PATH"/);
+  });
+
+  it("RNF-PRO-08: revisar-tienda no espera al emulador: corre también con los flujos en pausa", () => {
+    // No usa el emulador: la pausa de los flujos no la apaga, y va antes del
+    // emulador para que una caída de este no la salte.
+    const pasos = android.split(/\n {6}- /);
+    const tienda = pasos.findIndex((p) => p.includes("run revisar-tienda"));
+    const emulador = pasos.findIndex((p) => p.includes("emulator/emulator"));
+    assert.isAbove(tienda, 0);
+    assert.isBelow(tienda, emulador);
+    assert.notMatch(pasos[tienda] ?? "", /^if:/);
+  });
+
   it("RNF-PRO-08: llama a la tarea revisar-tienda de la app, que sin app no hace nada", () => {
     const paso = android.split(/\n {6}- /).find((p) => p.includes("revisar-tienda"));
     assert.isDefined(paso);
