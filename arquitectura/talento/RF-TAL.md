@@ -1138,3 +1138,72 @@ diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
   entonces la pantalla se lo dice en palabras del dueño y le deja reintentar.
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
+
+## RF-TAL-29 Armar el CV a toques, sin cuenta
+
+Ola: 5
+
+**La regla.** Cualquiera arma su CV en Talento sin cuenta, una pregunta por
+pantalla, y lo baja en PDF. No le cuesta nada. Las tareas salen como tarjetas
+según el oficio y la persona toca solo las que hizo: nada entra al CV si ella
+no lo tocó o lo escribió. Puede poner hasta 3 trabajos, con hasta 6 tareas
+cada uno, y entre ellas hasta 2 escritas con sus palabras, de 120 letras como
+máximo. Quien todavía no ha trabajado tiene otra entrada, «Mi primer
+trabajo»: cuatro preguntas de sí o no sobre hechos (si ha vendido algo, si ha
+atendido a personas, si ha organizado, ordenado o llevado cuentas, y si ha
+preparado, limpiado, reparado o armado algo). Cada «sí» muestra sus tareas.
+Se guarda la tarea, nunca el parentesco, para quién la hizo ni a quién cuidó,
+y por ese camino no se preguntan estudios. El PDF es de una columna y una
+hoja, con texto que se puede seleccionar, y no lleva foto, edad, fecha de
+nacimiento, DNI, estado civil, sexo ni puntaje. El celular va solo si la
+persona lo escribe. Ninguna inteligencia artificial redacta, califica ni
+ordena. Lo escrito no sale del teléfono: abierto el CV, lo único que puede
+salir es el contador de visitas (RF-TAL-24), y contar un PDF bajado no se
+hace. No se guarda en el teléfono salvo que la persona toque «Guardar en este
+teléfono», y «Borrar» queda a la vista. Guardado, cada cambio se guarda solo;
+olvidar la cuenta en ese teléfono (RF-TAL-16) también lo borra, y salir de la
+cuenta no. Abierto, sigue funcionando sin red,
+también el PDF. Lo que el CV necesita se baja solo al entrar a él
+(RF-TAL-27). (Escrito el 16-dic-2026 con R17, a aprobar por la fundadora.)
+
+**De fábrica.** Datos de Coddvisor, iguales para toda persona, que cambia una
+solicitud revisada: las tarjetas de cada oficio de cada país (en el Perú, los
+nueve oficios de Talento y unas generales para «Otro»), las tareas de «Mi
+primer trabajo», las opciones de tiempo, estudios y horarios, y los topes de
+trabajos, de tareas y de letras.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin cuenta, cuando entra al CV, entonces responde una
+  pregunta por pantalla, puede volver atrás sin perder lo escrito y al final
+  baja el PDF sin entrar.
+- Dado una persona que trabajó en cocina, cuando elige ese oficio, entonces
+  ve las tarjetas de cocina, ninguna marcada, y el CV lleva solo las que
+  tocó.
+- Dado el oficio «Otro», cuando elige tareas, entonces ve las generales.
+- Dado un trabajo con 6 tareas, cuando intenta sumar otra, entonces la
+  pantalla le dice que quite una; dado 3 trabajos, no ofrece un cuarto.
+- Dado una persona que todavía no ha trabajado, cuando responde «sí» a haber
+  atendido a personas, entonces ve esas tareas, y ni las preguntas ni las
+  tarjetas dicen un parentesco, para quién fue ni a quién cuidó, y no se le
+  preguntan estudios.
+- Dado las cuatro preguntas respondidas con «no», cuando termina, entonces
+  igual baja un CV con su nombre, su distrito, los oficios que busca y sus
+  horarios, sin secciones vacías.
+- Dado el CV más largo que permiten los topes, cuando baja el PDF, entonces
+  es una hoja, de una columna, con las tildes y la eñe bien escritas, y sin
+  foto, edad, fecha de nacimiento, DNI, estado civil, sexo ni puntaje.
+- Dado que no escribió su celular, cuando baja el PDF, entonces no lleva
+  ninguno.
+- Dado el CV abierto, cuando lo llena entero, lo baja y falla algo de la
+  página, entonces no sale ningún pedido salvo el contador de visitas.
+- Dado el CV abierto y sin red, cuando cambia de oficio y baja el PDF,
+  entonces funciona.
+- Dado que no tocó «Guardar en este teléfono», cuando cierra y vuelve a
+  abrir, entonces no queda nada; si lo tocó, vuelve a estar lo escrito, y con
+  «Borrar» deja de estar.
+- Dado un CV guardado, cuando la persona cambia algo, entonces queda guardado
+  el cambio; si olvida su cuenta en ese teléfono, deja de estar, y si solo
+  sale, sigue.
+- Dado cualquier página de Talento que no es el CV, cuando se abre, entonces
+  no baja las tarjetas ni lo que arma el PDF.
