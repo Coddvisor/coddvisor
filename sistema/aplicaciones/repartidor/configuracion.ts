@@ -56,6 +56,19 @@ export const VARIABLES = {
    */
   secretoDeGestion: "CODDVISOR_GESTION_SECRETO",
   /**
+   * Talento (R9, decisión 17): este Worker es el de talento.coddvisor.com y no el
+   * del panel. Son cuatro variables que el armado saca del entorno «talento» de
+   * GitHub (herramientas/repartidor/despliegue.ts), sin ninguna dirección escrita
+   * en el código: el nombre de la dirección que atiende (talento.coddvisor.com),
+   * la función «talento» de Supabase con su región, y el secreto que esa función
+   * exige (REPARTIDOR_SECRETO en Supabase). Un Worker es del panel o de Talento,
+   * nunca los dos: con estas cuatro, las del panel no van.
+   */
+  talento: "CODDVISOR_TALENTO_DIRECCION",
+  funcionDeTalento: "CODDVISOR_TALENTO_FUNCION_DIRECCION",
+  regionDeTalento: "CODDVISOR_TALENTO_REGION",
+  secretoDeTalento: "CODDVISOR_TALENTO_SECRETO",
+  /**
    * Los metadatos de la versión que corre (version metadata binding: su número
    * en «id»), para decir qué versión respondió (ENCABEZADOS.version). Los pone
    * Cloudflare con la configuración que arma el despliegue
@@ -295,6 +308,27 @@ export const PARAMETRO_DE_LA_REGION = "forceFunctionRegion";
  */
 export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"];
 
+/**
+ * Las claves de texto de lo que dice el Worker de Talento cuando no reenvía. La
+ * primera es el texto de «falla de nuestro lado, inténtelo otra vez» que ya
+ * tiene la entrada de cuentas (identidad.json); la otra, el de «demasiados pedidos»
+ * (talento.json). Una prueba exige que las dos estén en el catálogo
+ * (herramientas/repartidor-de-talento.test.ts, en la raíz).
+ */
+export const ERRORES_DE_TALENTO = {
+  sinServidor: "identidad.errores.sin_repartidor",
+  demasiados: "talento.errores.demasiados_pedidos",
+} as const;
+
+/**
+ * Lo que lleva toda respuesta de Talento hasta que se abra a quien no es del
+ * equipo (decisión 17, confirmada por la fundadora el 15-dic-2026): que Google y
+ * los demás buscadores no la guarden. Abrir es quitar esto, en su propia solicitud.
+ */
+export const SIN_BUSCADORES_HASTA_ABRIR: Readonly<Record<string, string>> = {
+  "x-robots-tag": "noindex",
+};
+
 /** El tipo de un error como los del servidor (RFC 9457): lo que lee la web para buscar su clave. */
 export const TIPO_DEL_PROBLEMA = "application/problem+json";
 
@@ -445,6 +479,16 @@ export const FRENOS = {
   // por minuto deja buscar a una persona sin apuro, y aun detrás de la IP
   // compartida de una operadora de celular.
   buscar: { binding: VARIABLES.frenoDeBuscar, espacio: "1003", pedidos: 60, periodoS: 60 },
+} as const;
+
+/**
+ * El freno de /api de Talento. Lleva el mismo nombre de enlace que el del panel
+ * (el Worker lo lee de ahí), pero su propio espacio: son dos Workers y cada uno
+ * cuenta lo suyo. Talento no tiene la búsqueda de la comunidad, así que no lleva
+ * el segundo. El espacio es propio de la cuenta de Cloudflare.
+ */
+export const FRENOS_DE_TALENTO = {
+  api: { ...FRENOS.api, espacio: "1004" },
 } as const;
 
 /** La clave del freno cuando Cloudflare no dijo la IP (no debería pasar detrás de Cloudflare). */
