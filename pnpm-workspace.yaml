@@ -47,8 +47,8 @@ catalog:
   tailwindcss: 4.3.5
   "@tailwindcss/vite": 4.3.5
   tailwind-variants: 4.1.0
-  storybook: 10.6.9
-  "@storybook/react-vite": 10.6.9
+  storybook: 11.0.3
+  "@storybook/react-vite": 11.0.3
   # La app del teléfono (aplicaciones/movil): Expo 58 con Expo Router, y sus
   # pruebas con jest-expo («La app arranca», decisión 5). Cada número es el que
   # pide Expo 58.1.1 (su bundledNativeModules.json), la más nueva de la línea 58

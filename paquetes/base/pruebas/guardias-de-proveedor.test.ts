@@ -495,8 +495,10 @@ describe("BD-15: un cuerpo de función o de DO entre comillas simples es una fal
   it("BD-15: el lector no se vuelve más lento con muchos textos", () => {
     // Se mide cuánto crece el tiempo al cuadruplicar los textos, no cuánto tarda:
     // un límite en segundos falla en una máquina cargada. Lineal da cerca de 4
-    // veces; uno cuadrático, cerca de 16. Cada tamaño se mide tres veces y vale la
-    // mejor, para que un tirón del recolector de basura no cuente como lentitud.
+    // veces; uno cuadrático, cerca de 16. Se cuenta el tiempo de procesador de este
+    // hilo, no el del reloj (esperar turno no es lentitud), los dos tamaños se miden
+    // alternados y vale la mejor de siete, para que la carga de la máquina o un
+    // tirón del recolector de basura no le toquen a uno solo.
     const con = (n: number) =>
       Array.from(
         { length: n },
@@ -504,18 +506,19 @@ describe("BD-15: un cuerpo de función o de DO entre comillas simples es una fal
       ).join("\n");
     const chicoSql = con(10_000);
     const grandeSql = con(40_000);
-    const mejorDeTres = (sql: string) => {
-      let mejor = Number.POSITIVE_INFINITY;
-      for (let i = 0; i < 3; i++) {
-        const desde = performance.now();
-        leerSql(sql);
-        mejor = Math.min(mejor, performance.now() - desde);
-      }
-      return mejor;
+    const milisegundos = (sql: string) => {
+      const desde = process.threadCpuUsage();
+      leerSql(sql);
+      const { user, system } = process.threadCpuUsage(desde);
+      return (user + system) / 1000;
     };
     leerSql(con(2_000)); // calienta
-    const chico = mejorDeTres(chicoSql);
-    const grande = mejorDeTres(grandeSql);
+    let chico = Number.POSITIVE_INFINITY;
+    let grande = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < 7; i++) {
+      chico = Math.min(chico, milisegundos(chicoSql));
+      grande = Math.min(grande, milisegundos(grandeSql));
+    }
     assert.isBelow(grande, Math.max(chico, 5) * 10);
   });
 });
