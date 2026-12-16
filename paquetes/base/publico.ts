@@ -12,6 +12,15 @@ export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
 export type { Ejecutor, Sembrar } from "./migrar.ts";
 export { confirmarProyecto, FaltaDelMigrador, migrar, primeraLineaSinDatos } from "./migrar.ts";
+export type { EstadoDeBits } from "./padron.ts";
+export {
+  BYTES_POR_BLOQUE,
+  bloqueDe,
+  leerDeBloque,
+  NUMERO_MAXIMO_DEL_PADRON,
+  NUMEROS_POR_BLOQUE,
+  ponerEnBloque,
+} from "./padron.ts";
 export type { Consultar, ObjetosDeProveedor } from "./verificador.ts";
 export {
   APERTURAS_SIN_NEGOCIO,

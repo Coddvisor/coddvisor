@@ -28,7 +28,7 @@ export async function atenderTrabajosEnElMotor(
   const entorno = leerEntornoDeTrabajosEnElMotor(env);
   const trabajador = await iniciarTrabajador({
     url: entorno.BASE_DE_DATOS_URL_TRABAJOS,
-    consultas: deLasPruebas.consultas ?? {},
+    ...(deLasPruebas.consultas ? { consultas: deLasPruebas.consultas } : {}),
     lotes: {
       ...LOTES_DEL_TRABAJADOR,
       negociosPorRevisar: entorno.TRABAJOS_NEGOCIOS_POR_REVISAR,

@@ -15,6 +15,7 @@ import {
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import type { Conexion } from "./conexion.ts";
+import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
 import { entradaDeTalento } from "./talento.ts";
 
@@ -26,8 +27,8 @@ export interface DependenciasDelServidor {
   /**
    * La consulta del identificador tributario de cada país (el puerto de
    * paquetes/paises). Un país sin consulta no publica: responde que la
-   * consulta no está disponible. Hoy ningún país tiene una consulta real
-   * contratada; las pruebas pasan la falsa.
+   * consulta no está disponible. Si falta, las de verdad (consultas.ts): hoy
+   * la del Perú, con el padrón de la SUNAT. Las pruebas pasan la falsa.
    */
   readonly consultas?: ConsultasPorPais;
   /** El reloj del segundo paso, para las pruebas. */
@@ -46,7 +47,7 @@ export function crearApp({
   entorno,
   conexion,
   aplicacion = entradaDeTalento(entorno),
-  consultas = {},
+  consultas = consultasPorPais(conexion),
   ahora,
   frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
   frenoDeVisitas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),

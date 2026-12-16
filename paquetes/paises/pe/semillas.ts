@@ -5,6 +5,8 @@
 // migración (05, regla 5): las siembra este paquete, con quien migra, y se
 // puede repetir sin daño.
 
+import { DIAS_DE_VIGENCIA_DEL_PADRON } from "./padron.ts";
+
 export const PAIS = "PE";
 export const ZONA_HORARIA = "America/Lima";
 
@@ -124,6 +126,17 @@ export const PARAMETROS: readonly ParametroLegal[] = [
     tipo: "entero",
     valor: "18",
     normaFuente: "Código Civil, art. 42 (mayoría de edad); por confirmar con el abogado",
+  },
+  // RF-TAL-04: cuántos días puede tener el padrón de la SUNAT antes de que la
+  // consulta del RUC cuente como que no responde. No lo fija una norma: es la
+  // fecha en que se decidió y vale desde ahí (plan de R9, decisión 8).
+  {
+    clave: "padron.dias_de_vigencia",
+    vigenteDesde: "2026-12-08",
+    tipo: "entero",
+    valor: String(DIAS_DE_VIGENCIA_DEL_PADRON),
+    normaFuente:
+      "Decisión de la fundadora del 8-dic-2026 (RF-TAL-04, R9): no la fija una norma; el padrón de un día puede no llegar, y vale el anterior hasta este plazo",
   },
   // RF-TAL-24: el día de las cifras de Talento es el del país. La zona es un
   // nombre de la base de zonas horarias de IANA, que PostgreSQL entiende.
