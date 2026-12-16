@@ -14,8 +14,8 @@ Hoy existen `servidor/` y `talento/`, que nacieron con la ola 5; la carpeta de
 cada una de las demás nace con la primera ola que la necesita. `talento/` no
 tiene pruebas unitarias: su prueba es la de punta a punta
 (`pruebas-e2e/`, con Playwright en Chromium a 375 px, el Google falso de
-identidad y el servidor sobre PGlite), que corre en `pnpm verificar`. Lo que se
-publica en talento.coddvisor.com sigue siendo el prototipo.
+identidad y el servidor sobre PGlite), que corre en `pnpm verificar`. A
+talento.coddvisor.com la publica el flujo `desplegar-talento-real.yml`, a mano.
 Las herramientas de cada una y para qué sirven están en «Consultar stack»
 (`arquitectura/consultas/stack.html`). Cómo se arma una pantalla lo dice la
 skill `pantalla`, y una ruta, la skill `ruta-de-api`.
