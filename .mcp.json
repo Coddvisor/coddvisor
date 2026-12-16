@@ -11,7 +11,7 @@
         "@supabase/mcp-server-supabase@0.21.0",
         "--read-only",
         "--project-ref=${TALENTO_SUPABASE_PROYECTO:-sin-proyecto}",
-        "--features=database,debugging,development,functions,docs"
+        "--features=database,development,functions,docs"
       ],
       "env": { "SUPABASE_ACCESS_TOKEN": "${SUPABASE_TOKEN_DE_LECTURA:-}" }
     }
