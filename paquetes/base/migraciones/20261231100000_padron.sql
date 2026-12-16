@@ -55,7 +55,7 @@ create table control.padron_bloque (
   constraint padron_bloque_sin_quien check (creado_por is null and actualizado_por is null)
 );
 alter table control.padron_bloque alter column bits set statistics 0;
-comment on table control.padron_bloque is 'El padrón de identificadores tributarios de cada país, como un mapa: 2 bits por número, 32 768 números por fila. Solo se guardan los bloques que tienen algún número. Lo escribe la carga de cada día (nucleo.padron_subir) y lo lee nucleo.situacion_en_padron. La copia de cada noche no lleva sus datos.';
+comment on table control.padron_bloque is 'El padrón de identificadores tributarios de cada país, como un mapa: 2 bits por número, 32 768 números por fila. Solo se guardan los bloques que tienen algún número. Lo escribe la carga de cada día (nucleo.padron_subir) y lo lee nucleo.situacion_en_padron. La copia de cada noche (T44, por construir) no debe llevar sus datos.';
 comment on column control.padron_bloque.pais_codigo is 'El país del padrón, en ISO 3166-1 de dos letras.';
 comment on column control.padron_bloque.tramo is 'La parte fija delante del número, que el país define: dos cifras.';
 comment on column control.padron_bloque.bloque is 'Cuál bloque del tramo: el número dividido entre 32 768. El más alto es 3051, por las ocho cifras.';
@@ -79,12 +79,13 @@ create table control.padron_carga (
   huella text not null constraint padron_carga_huella_valida check (huella ~ '^[0-9a-f]{64}$'),
   filas integer not null constraint padron_carga_filas_validas check (filas > 0),
   sin_reconocer integer not null constraint padron_carga_sin_reconocer_valido check (sin_reconocer >= 0),
+  publicado_en timestamptz not null,
   creado_en timestamptz not null default pg_catalog.clock_timestamp(),
   constraint padron_carga_pkey primary key (id),
   constraint padron_carga_vigencia_valida check (vigente_hasta >= fecha_del_padron)
 );
-create index padron_carga_ultima on control.padron_carga (pais_codigo, fecha_del_padron, creado_en);
-comment on table control.padron_carga is 'Cada carga del padrón que terminó, por país: de qué fecha era, hasta cuándo vale y cuántos números trajo. Solo se anexa; manda la de fecha más nueva. La copia de cada noche no lleva sus datos: al restaurar, la consulta no responde hasta la carga siguiente.';
+create index padron_carga_ultima on control.padron_carga (pais_codigo, creado_en);
+comment on table control.padron_carga is 'Cada carga del padrón que terminó, por país: de qué fecha era, hasta cuándo vale y cuántos números trajo. Solo se anexa; manda la última anotada, que es la que escribió los bloques. Una carga mala se retira cambiando su estado, en una migración: la consulta deja de responder hasta la carga siguiente. La copia de cada noche (T44, por construir) no debe llevar sus datos.';
 comment on column control.padron_carga.id is 'UUIDv7, que pone quien carga: anotar dos veces la misma carga no la repite.';
 comment on column control.padron_carga.pais_codigo is 'El país del padrón, en ISO 3166-1 de dos letras.';
 comment on column control.padron_carga.fecha_del_padron is 'El día del padrón, en la fecha del país, según quien lo publica.';
@@ -92,9 +93,27 @@ comment on column control.padron_carga.vigente_hasta is 'El último día en que 
 comment on column control.padron_carga.huella is 'La huella SHA-256 del archivo cargado: el mismo archivo dos veces no se carga.';
 comment on column control.padron_carga.filas is 'Cuántos números trajo. La carga siguiente la usa para rechazar un archivo raro.';
 comment on column control.padron_carga.sin_reconocer is 'Cuántos venían con un estado que el paquete del país no conoce. Ninguno de ellos se da por bueno.';
+comment on column control.padron_carga.publicado_en is 'El momento en que se publicó el archivo, según quien lo publica: con dos del mismo día, el más viejo no entra.';
 comment on column control.padron_carga.creado_en is 'Cuándo terminó la carga. La pone la base.';
 select nucleo.preparar_tabla('control.padron_carga', 'control');
 select nucleo.prohibir_borrado('control.padron_carga');
+
+-- Solo se anexa: de una carga anotada solo cambia su estado, para retirarla.
+create function nucleo.padron_carga_solo_cambia_estado() returns trigger
+language plpgsql
+set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if (to_jsonb(new) - 'estado') is distinct from (to_jsonb(old) - 'estado') then
+    raise exception 'Una carga del padrón anotada no se edita: solo se retira' using errcode = 'CV183';
+  end if;
+  return new;
+end
+$$;
+comment on function nucleo.padron_carga_solo_cambia_estado() is 'CV183 si se intenta cambiar de una carga anotada algo que no sea su estado.';
+create trigger solo_cambia_estado before update on control.padron_carga
+  for each row execute function nucleo.padron_carga_solo_cambia_estado();
+alter table control.padron_carga enable always trigger solo_cambia_estado;
 
 -- ---------------------------------------------------------------------------
 -- Las funciones. Son puertas del núcleo: corren como coddvisor_puertas_nucleo,
@@ -124,14 +143,19 @@ as $$
 begin
   perform nucleo.padron_trabar(p_pais);
   return query
-    select c.fecha_del_padron, c.huella, c.filas
+    select c.fecha_del_padron,
+           -- Si la última se retiró, los bloques son suyos: ninguna huella vale
+           -- y el mismo archivo bueno de antes se vuelve a cargar.
+           case when c.creado_en = (select max(u.creado_en) from control.padron_carga u where u.pais_codigo = p_pais)
+                then c.huella else '' end,
+           c.filas
       from control.padron_carga c
-     where c.pais_codigo = p_pais
-     order by c.fecha_del_padron desc, c.creado_en desc
+     where c.pais_codigo = p_pais and c.estado = 'activo'
+     order by c.creado_en desc
      limit 1;
 end
 $$;
-comment on function nucleo.padron_tomar_la_carga(text) is 'Lo primero de una carga: toma el candado del país (si otra carga lo tiene, CV180) y dice la última que terminó, o nada.';
+comment on function nucleo.padron_tomar_la_carga(text) is 'Lo primero de una carga: toma el candado del país (si otra carga lo tiene, CV180) y dice la última activa que terminó, o nada; su huella viene vacía si después hubo una retirada.';
 
 create function nucleo.padron_huellas(p_pais text)
 returns table (tramo text, bloque integer, huella text)
@@ -173,7 +197,8 @@ $$;
 comment on function nucleo.padron_subir(text, text[], integer[], bytea) is 'Guarda bloques del padrón de un país: p_bits son los bloques seguidos, de 8192 bytes, en el orden de p_tramos y p_bloques. Devuelve cuántos cambiaron. CV182 si no cuadran.';
 
 create function nucleo.padron_anotar_carga(
-  p_id uuid, p_pais text, p_fecha_del_padron date, p_huella text, p_filas integer, p_sin_reconocer integer)
+  p_id uuid, p_pais text, p_fecha_del_padron date, p_huella text, p_filas integer, p_sin_reconocer integer,
+  p_publicado_en timestamptz)
 returns date
 language plpgsql
 security definer
@@ -182,6 +207,7 @@ as $$
 declare
   v_hoy date;
   v_ultima date;
+  v_publicado timestamptz;
   v_hasta date;
 begin
   perform nucleo.padron_trabar(p_pais);
@@ -190,21 +216,23 @@ begin
     return v_hasta;
   end if;
   v_hoy := (now() at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (now() at time zone 'UTC')::date)).valor)::date;
-  select max(c.fecha_del_padron) into v_ultima from control.padron_carga c where c.pais_codigo = p_pais;
+  select max(c.fecha_del_padron), max(c.publicado_en) into v_ultima, v_publicado
+    from control.padron_carga c where c.pais_codigo = p_pais and c.estado = 'activo';
   -- Ni hacia atrás ni del futuro: una fecha rara alargaría o acortaría lo que
   -- vale el padrón. Un día de margen, por la hora de quien lo publica.
-  if p_fecha_del_padron is null or p_fecha_del_padron > v_hoy + 1 or p_fecha_del_padron < v_ultima then
+  if p_fecha_del_padron is null or p_fecha_del_padron > v_hoy + 1 or p_fecha_del_padron < v_ultima
+     or p_publicado_en < v_publicado then
     raise exception 'El padrón de % con fecha % es más viejo que el cargado o de un día que no llegó', p_pais, p_fecha_del_padron
       using errcode = 'CV181';
   end if;
   v_hasta := p_fecha_del_padron
     + (nucleo.parametro_vigente(p_pais, 'padron.dias_de_vigencia', p_fecha_del_padron)).valor::integer;
-  insert into control.padron_carga (id, pais_codigo, fecha_del_padron, vigente_hasta, huella, filas, sin_reconocer)
-    values (p_id, p_pais, p_fecha_del_padron, v_hasta, p_huella, p_filas, p_sin_reconocer);
+  insert into control.padron_carga (id, pais_codigo, fecha_del_padron, vigente_hasta, huella, filas, sin_reconocer, publicado_en)
+    values (p_id, p_pais, p_fecha_del_padron, v_hasta, p_huella, p_filas, p_sin_reconocer, p_publicado_en);
   return v_hasta;
 end
 $$;
-comment on function nucleo.padron_anotar_carga(uuid, text, date, text, integer, integer) is 'Lo último de una carga: anota de qué fecha es el padrón y hasta cuándo vale. CV181 si es más viejo que el cargado o de un día que no llegó; CV040 si el país no tiene sus días. Repetida con el mismo id, no anota dos veces.';
+comment on function nucleo.padron_anotar_carga(uuid, text, date, text, integer, integer, timestamptz) is 'Lo último de una carga: anota de qué fecha es el padrón y hasta cuándo vale. CV181 si es más viejo que el cargado o de un día que no llegó; CV040 si el país no tiene sus días. Repetida con el mismo id, no anota dos veces.';
 
 create function nucleo.situacion_en_padron(p_pais text, p_tramo text, p_numero integer)
 returns smallint
@@ -215,6 +243,7 @@ set search_path = pg_catalog, pg_temp
 as $$
 declare
   v_hasta date;
+  v_estado text;
   v_bits bytea;
 begin
   if p_numero is null or p_numero < 0 or p_numero > 99999999 then
@@ -222,12 +251,13 @@ begin
   end if;
   -- Las dos lecturas ven lo mismo: una carga que termina entre ellas no se ve
   -- (la función es stable).
-  select c.vigente_hasta into v_hasta
+  select c.vigente_hasta, c.estado into v_hasta, v_estado
     from control.padron_carga c
    where c.pais_codigo = p_pais
-   order by c.fecha_del_padron desc, c.creado_en desc
+   order by c.creado_en desc
    limit 1;
-  if not found then
+  -- Retirada, sus bloques no valen: no responde hasta la carga siguiente.
+  if not found or v_estado <> 'activo' then
     return null;
   end if;
   if (now() at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (now() at time zone 'UTC')::date)).valor)::date > v_hasta then
@@ -247,6 +277,7 @@ comment on function nucleo.situacion_en_padron(text, text, integer) is 'La situa
 grant usage on schema nucleo to coddvisor_padron, coddvisor_trabajos;
 grant select, insert, update on control.padron_bloque to coddvisor_puertas_nucleo;
 grant select, insert on control.padron_carga to coddvisor_puertas_nucleo;
+revoke execute on function nucleo.padron_carga_solo_cambia_estado() from public;
 grant select on nucleo.parametro_legal to coddvisor_puertas_nucleo;
 grant execute on function nucleo.parametro_vigente(text, text, date) to coddvisor_puertas_nucleo;
 
@@ -256,14 +287,14 @@ grant execute on function nucleo.padron_trabar(text) to coddvisor_puertas_nucleo
 select nucleo.preparar_puerta('nucleo.padron_tomar_la_carga(text)');
 select nucleo.preparar_puerta('nucleo.padron_huellas(text)');
 select nucleo.preparar_puerta('nucleo.padron_subir(text, text[], integer[], bytea)');
-select nucleo.preparar_puerta('nucleo.padron_anotar_carga(uuid, text, date, text, integer, integer)');
+select nucleo.preparar_puerta('nucleo.padron_anotar_carga(uuid, text, date, text, integer, integer, timestamptz)');
 select nucleo.preparar_puerta('nucleo.situacion_en_padron(text, text, integer)');
 
 grant execute on function
   nucleo.padron_tomar_la_carga(text),
   nucleo.padron_huellas(text),
   nucleo.padron_subir(text, text[], integer[], bytea),
-  nucleo.padron_anotar_carga(uuid, text, date, text, integer, integer)
+  nucleo.padron_anotar_carga(uuid, text, date, text, integer, integer, timestamptz)
   to coddvisor_padron;
 grant execute on function nucleo.situacion_en_padron(text, text, integer)
   to coddvisor_app, coddvisor_trabajos;

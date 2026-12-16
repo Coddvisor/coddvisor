@@ -244,7 +244,7 @@ padrón es un dato personal (RNF-PRI-04).
 | La memoria de la corrida de GitHub que carga | El archivo público de la SUNAT, leído en flujo; no se escribe en disco | Armar el mapa | Lo que dura la corrida |
 | Los registros de la carga y de la vigía | Solo cuentas y fechas: ningún RUC ni nombre | Saber si cargó | Lo que GitHub guarda sus registros |
 | La copia diaria de Supabase (plan Pro) | Las dos tablas del padrón, con el resto de la base | Restaurar la base | 7 días |
-| La copia propia de cada noche (T44, por construir) | Nada: va sin los datos del padrón ni de su carga (R9, decisión 10) | | |
+| La copia propia de cada noche (T44, por construir) | Nada: debe ir sin los datos del padrón ni de su carga (R9, decisión 10), y su prueba lo tiene que fijar | | |
 
 ## La puerta de Cloudflare: el diseño escrito
 

@@ -9,18 +9,26 @@
 //   cortada no deja nada y la siguiente la hace completa.
 // - El mismo archivo dos veces no cambia nada. Dos cargas a la vez: la base
 //   niega la segunda.
-// - Un archivo raro no carga (PadronRaro). El registro es público: ni los
-//   mensajes ni lo que se anota llevan un RUC ni un nombre.
+// - Un archivo raro no carga (PadronRaro): además de su forma, frena que más de
+//   uno de cada mil venga con un estado desconocido o en una línea rota. El
+//   registro es público: ni los mensajes ni lo que se anota llevan un RUC ni un
+//   nombre.
 import { createHash, randomUUIDv7 } from "node:crypto";
 import { Readable } from "node:stream";
 import { BYTES_POR_BLOQUE, bloqueDe, leerDeBloque, ponerEnBloque } from "@coddvisor/base";
-import postgres from "postgres";
+import { baseDirecta, DireccionMalEscrita } from "./base-directa.ts";
 import { leerZipPorLineas } from "./leer-zip.ts";
 import { URL_DEL_PADRON } from "./medir-padron.ts";
 import { PADRON, type PreguntarALaBase } from "./paises.ts";
 
 /** Cuánto puede cambiar el número de filas de una carga a la siguiente. */
 const CAMBIO_MAXIMO_DE_FILAS = 0.05;
+/**
+ * Qué parte puede venir sin entenderse: un estado desconocido o una línea rota.
+ * El padrón de verdad trae menos de uno de cada diez mil (T21). Siempre se
+ * perdona una, para que un archivo chico no dependa de la división.
+ */
+const PARTE_SIN_ENTENDER = 0.001;
 /** Cuántos bloques van en cada envío a la base: 1,6 MB. */
 const BLOQUES_POR_ENVIO = 200;
 
@@ -38,6 +46,8 @@ export interface Carga {
   readonly zip: AsyncIterable<Buffer | Uint8Array>;
   /** El día del padrón en el Perú, AAAA-MM-DD. */
   readonly fechaDelPadron: string;
+  /** El momento exacto en que se publicó. Si falta, el comienzo de ese día. */
+  readonly publicadoEn?: string;
   readonly base: BaseDelPadron;
   /** Los RUC que todo padrón trae activos y habidos. Si falta, los del país. */
   readonly conocidos?: readonly string[];
@@ -49,6 +59,7 @@ export type ResultadoDeLaCarga =
       readonly resultado: "cargado";
       readonly filas: number;
       readonly sinReconocer: number;
+      readonly lineasRotas: number;
       /** Cuántos bloques cambiaron en la base. */
       readonly bloques: number;
       readonly vigenteHasta: string;
@@ -65,6 +76,7 @@ interface Mapa {
   /** RUC distintos. */
   readonly filas: number;
   readonly sinReconocer: number;
+  readonly lineasRotas: number;
   readonly huella: string;
 }
 
@@ -77,13 +89,15 @@ async function armarMapa(zip: AsyncIterable<Buffer | Uint8Array>): Promise<Mapa>
   const bloques = new Map<string, Bloque>();
   let filas = 0;
   let sinReconocer = 0;
+  let lineasRotas = 0;
   let encabezado: boolean | null = null;
 
-  const leido = await leerZipPorLineas(zip, (l) => {
+  const lineaNueva = (l: string) => {
     if (encabezado === null) {
       encabezado = PADRON.esEncabezado(l);
       return;
     }
+    if (PADRON.estaRota(l)) lineasRotas += 1;
     const uno = PADRON.leerLinea(l);
     if (!uno) return;
     if (!uno.conocido) sinReconocer += 1;
@@ -97,12 +111,22 @@ async function armarMapa(zip: AsyncIterable<Buffer | Uint8Array>): Promise<Mapa>
     if (antes === PADRON.estados.noExiste) filas += 1;
     // Un RUC repetido: manda lo que menos deja publicar.
     if (uno.estado > antes) ponerEnBloque(suyo.bits, uno.numero, uno.estado);
+  };
+
+  const leido = await leerZipPorLineas(zip, lineaNueva).catch((e: unknown) => {
+    // Los motivos del lector del ZIP no traen nada de lo leído.
+    throw new PadronRaro(`El archivo no se pudo leer: ${(e as Error).message}`);
   });
 
   if (!encabezado) throw new PadronRaro("El archivo no trae el encabezado del padrón reducido.");
   if (!leido.crcCalza || leido.bytesSinComprimir !== leido.bytesPrometidos)
     throw new PadronRaro("El contenido no calza con lo que promete el archivo.");
-  return { bloques, filas, sinReconocer, huella: leido.huella };
+  const tope = Math.max(1, filas * PARTE_SIN_ENTENDER);
+  if (sinReconocer > tope || lineasRotas > tope)
+    throw new PadronRaro(
+      `De ${filas} filas, ${sinReconocer} traen un estado desconocido y ${lineasRotas} líneas vienen rotas.`,
+    );
+  return { bloques, filas, sinReconocer, lineasRotas, huella: leido.huella };
 }
 
 /** Los RUC que siempre están tienen que venir activos y habidos. */
@@ -123,8 +147,10 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
   revisarConocidos(mapa, carga.conocidos ?? PADRON.conocidos);
 
   return carga.base.enTransaccion(async (preguntar) => {
-    // Sin tope, una carga con la conexión colgada se quedaría con el candado.
-    await preguntar("set local idle_in_transaction_session_timeout = '10min'", []);
+    // Sin tope, una carga con la conexión colgada se quedaría con el candado y
+    // las siguientes no entrarían. Entre dos sentencias solo se calcula.
+    await preguntar("set local idle_in_transaction_session_timeout = '60s'", []);
+    await preguntar("set local transaction_timeout = '15min'", []);
     const [anterior] = (await preguntar(
       "select huella, filas, fecha_del_padron::text as fecha from nucleo.padron_tomar_la_carga($1)",
       [PADRON.pais],
@@ -165,7 +191,7 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
       ]);
     }
     const [anotada] = (await preguntar(
-      "select nucleo.padron_anotar_carga($1, $2, $3, $4, $5, $6)::text as vigente_hasta",
+      "select nucleo.padron_anotar_carga($1, $2, $3, $4, $5, $6, $7)::text as vigente_hasta",
       [
         randomUUIDv7(),
         PADRON.pais,
@@ -173,12 +199,14 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
         mapa.huella,
         mapa.filas,
         mapa.sinReconocer,
+        carga.publicadoEn ?? `${carga.fechaDelPadron}T00:00:00Z`,
       ],
     )) as readonly { vigente_hasta: string }[];
     return {
       resultado: "cargado",
       filas: mapa.filas,
       sinReconocer: mapa.sinReconocer,
+      lineasRotas: mapa.lineasRotas,
       bloques: cambios.length,
       vigenteHasta: anotada?.vigente_hasta ?? "",
     } as const;
@@ -194,15 +222,11 @@ export function fechaDelPadronDe(modificado: string): string {
 }
 
 /** La base de verdad: un rol de entrada que solo puede tomar coddvisor_padron. */
-export function baseDelPadronEnPostgres(url: string): BaseDelPadron & { cerrar(): Promise<void> } {
-  // Fuera de esta computadora, siempre cifrado.
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
-  const sql = postgres(url, {
-    prepare: false,
-    max: 1,
-    ssl: local ? false : "require",
-    onnotice: () => {},
-  });
+export function baseDelPadronEnPostgres(
+  url: string,
+  certificado?: string,
+): BaseDelPadron & { cerrar(): Promise<void> } {
+  const sql = baseDirecta(url, certificado);
   return {
     async enTransaccion<T>(fn: (preguntar: PreguntarALaBase) => Promise<T>) {
       const r = await sql.begin(async (tx) => {
@@ -222,32 +246,37 @@ if (import.meta.main) {
     console.error("Falta BASE_DE_DATOS_URL_PADRON: la dirección del rol que carga el padrón.");
     process.exit(1);
   }
-  const base = baseDelPadronEnPostgres(url);
+  let base: ReturnType<typeof baseDelPadronEnPostgres> | undefined;
   try {
+    base = baseDelPadronEnPostgres(url);
     const r = await fetch(process.env.PADRON_URL || URL_DEL_PADRON, {
       headers: { "user-agent": "coddvisor-cargar-padron" },
       signal: AbortSignal.timeout(30 * 60_000),
     });
-    if (r.status !== 200 || !r.body) throw new Error(`SUNAT respondió ${r.status}.`);
+    if (r.status !== 200 || !r.body) throw new PadronRaro(`SUNAT respondió ${r.status}.`);
     // Una redirección a una dirección sin cifrar dejaría cambiar el archivo en el camino.
     if (new URL(r.url).protocol !== "https:")
       throw new PadronRaro("La descarga terminó en una dirección sin cifrar.");
+    const modificado = r.headers.get("last-modified") ?? "";
+    const fechaDelPadron = fechaDelPadronDe(modificado);
     const resultado = await cargarPadron({
+      publicadoEn: new Date(modificado).toISOString(),
       zip: Readable.fromWeb(r.body as never) as AsyncIterable<Buffer>,
-      fechaDelPadron: fechaDelPadronDe(r.headers.get("last-modified") ?? ""),
+      fechaDelPadron,
       base,
     });
     console.log(JSON.stringify(resultado));
   } catch (e) {
     // Solo el motivo: un error de la base puede traer los datos enviados.
-    const codigo = (e as { code?: unknown }).code;
+    const { code, cause } = e as { code?: unknown; cause?: { code?: unknown } };
+    const codigo = code ?? cause?.code;
     console.error(
-      e instanceof PadronRaro
+      e instanceof PadronRaro || e instanceof DireccionMalEscrita
         ? `${e.name}: ${e.message}`
         : `La carga falló${typeof codigo === "string" ? ` (${codigo})` : ""}. El padrón anterior sigue como estaba.`,
     );
     process.exitCode = 1;
   } finally {
-    await base.cerrar();
+    await base?.cerrar();
   }
 }

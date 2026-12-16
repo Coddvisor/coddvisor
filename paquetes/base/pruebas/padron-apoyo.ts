@@ -52,7 +52,8 @@ export interface Anotacion {
 export function anotar(a: Anotacion = {}): [string, unknown[]] {
   return [
     `select nucleo.padron_anotar_carga($1::uuid, $2,
-       (now() at time zone '${ZONA}')::date - $3::int, $4, $5, 0)`,
+       (now() at time zone '${ZONA}')::date - $3::int, $4, $5, 0,
+       ((now() at time zone '${ZONA}')::date - $3::int)::timestamptz)`,
     [
       a.id ?? randomUUID(),
       a.pais ?? "XA",

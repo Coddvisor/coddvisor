@@ -20,7 +20,7 @@ import { randomUUID } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { BYTES_POR_BLOQUE, bloqueDe, NUMEROS_POR_BLOQUE, ponerEnBloque } from "../publico.ts";
-import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, enTransaccion, MIGRADOR } from "./apoyo.ts";
 import { anotar, cargar, sembrarPaisDePrueba, situacion, subir } from "./padron-apoyo.ts";
 
 describe("RF-TAL-04: el padrón, en la base", () => {
@@ -175,5 +175,27 @@ describe("RF-TAL-04: el padrón, en la base", () => {
       for (const tabla of ["control.padron_bloque", "control.padron_carga"]) {
         assert.isNotNull(await codigoDeError(db, `delete from ${tabla}`), tabla);
       }
+    }));
+
+  it("una carga retirada deja de responder", () =>
+    enTransaccion(db, async () => {
+      await cargar(db, [["20", 7, 3]]);
+      await db.exec(`set local role ${MIGRADOR}`); // lo haría una migración de arreglo
+      await db.exec("update control.padron_carga set estado = 'eliminado'");
+      await db.exec("set local role coddvisor_app");
+      assert.isNull(await situacion(db, "20", 7));
+    }));
+
+  it("de una carga anotada solo cambia su estado, ni siquiera para quien migra", () =>
+    enTransaccion(db, async () => {
+      await cargar(db, [["20", 9, 1]]);
+      await db.exec(`set local role ${MIGRADOR}`);
+      assert.strictEqual(
+        await codigoDeError(
+          db,
+          "update control.padron_carga set vigente_hasta = '2999-12-31', filas = 1",
+        ),
+        "CV183",
+      );
     }));
 });

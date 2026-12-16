@@ -557,7 +557,7 @@ $function$
 
 -- Lo último de una carga: anota de qué fecha es el padrón y hasta cuándo vale. CV181 si es más viejo que el cargado o de un día que no llegó; CV040 si el país no tiene sus días. Repetida con el mismo id, no anota dos veces.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
-CREATE OR REPLACE FUNCTION nucleo.padron_anotar_carga(p_id uuid, p_pais text, p_fecha_del_padron date, p_huella text, p_filas integer, p_sin_reconocer integer)
+CREATE OR REPLACE FUNCTION nucleo.padron_anotar_carga(p_id uuid, p_pais text, p_fecha_del_padron date, p_huella text, p_filas integer, p_sin_reconocer integer, p_publicado_en timestamp with time zone)
  RETURNS date
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -566,6 +566,7 @@ AS $function$
 declare
   v_hoy date;
   v_ultima date;
+  v_publicado timestamptz;
   v_hasta date;
 begin
   perform nucleo.padron_trabar(p_pais);
@@ -574,18 +575,36 @@ begin
     return v_hasta;
   end if;
   v_hoy := (now() at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (now() at time zone 'UTC')::date)).valor)::date;
-  select max(c.fecha_del_padron) into v_ultima from control.padron_carga c where c.pais_codigo = p_pais;
+  select max(c.fecha_del_padron), max(c.publicado_en) into v_ultima, v_publicado
+    from control.padron_carga c where c.pais_codigo = p_pais and c.estado = 'activo';
   -- Ni hacia atrás ni del futuro: una fecha rara alargaría o acortaría lo que
   -- vale el padrón. Un día de margen, por la hora de quien lo publica.
-  if p_fecha_del_padron is null or p_fecha_del_padron > v_hoy + 1 or p_fecha_del_padron < v_ultima then
+  if p_fecha_del_padron is null or p_fecha_del_padron > v_hoy + 1 or p_fecha_del_padron < v_ultima
+     or p_publicado_en < v_publicado then
     raise exception 'El padrón de % con fecha % es más viejo que el cargado o de un día que no llegó', p_pais, p_fecha_del_padron
       using errcode = 'CV181';
   end if;
   v_hasta := p_fecha_del_padron
     + (nucleo.parametro_vigente(p_pais, 'padron.dias_de_vigencia', p_fecha_del_padron)).valor::integer;
-  insert into control.padron_carga (id, pais_codigo, fecha_del_padron, vigente_hasta, huella, filas, sin_reconocer)
-    values (p_id, p_pais, p_fecha_del_padron, v_hasta, p_huella, p_filas, p_sin_reconocer);
+  insert into control.padron_carga (id, pais_codigo, fecha_del_padron, vigente_hasta, huella, filas, sin_reconocer, publicado_en)
+    values (p_id, p_pais, p_fecha_del_padron, v_hasta, p_huella, p_filas, p_sin_reconocer, p_publicado_en);
   return v_hasta;
+end
+$function$
+;
+
+-- CV183 si se intenta cambiar de una carga anotada algo que no sea su estado.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.padron_carga_solo_cambia_estado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if (to_jsonb(new) - 'estado') is distinct from (to_jsonb(old) - 'estado') then
+    raise exception 'Una carga del padrón anotada no se edita: solo se retira' using errcode = 'CV183';
+  end if;
+  return new;
 end
 $function$
 ;
@@ -632,7 +651,7 @@ end
 $function$
 ;
 
--- Lo primero de una carga: toma el candado del país (si otra carga lo tiene, CV180) y dice la última que terminó, o nada.
+-- Lo primero de una carga: toma el candado del país (si otra carga lo tiene, CV180) y dice la última activa que terminó, o nada; su huella viene vacía si después hubo una retirada.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
 CREATE OR REPLACE FUNCTION nucleo.padron_tomar_la_carga(p_pais text)
  RETURNS TABLE(fecha_del_padron date, huella text, filas integer)
@@ -643,10 +662,15 @@ AS $function$
 begin
   perform nucleo.padron_trabar(p_pais);
   return query
-    select c.fecha_del_padron, c.huella, c.filas
+    select c.fecha_del_padron,
+           -- Si la última se retiró, los bloques son suyos: ninguna huella vale
+           -- y el mismo archivo bueno de antes se vuelve a cargar.
+           case when c.creado_en = (select max(u.creado_en) from control.padron_carga u where u.pais_codigo = p_pais)
+                then c.huella else '' end,
+           c.filas
       from control.padron_carga c
-     where c.pais_codigo = p_pais
-     order by c.fecha_del_padron desc, c.creado_en desc
+     where c.pais_codigo = p_pais and c.estado = 'activo'
+     order by c.creado_en desc
      limit 1;
 end
 $function$
@@ -1185,6 +1209,7 @@ CREATE OR REPLACE FUNCTION nucleo.situacion_en_padron(p_pais text, p_tramo text,
 AS $function$
 declare
   v_hasta date;
+  v_estado text;
   v_bits bytea;
 begin
   if p_numero is null or p_numero < 0 or p_numero > 99999999 then
@@ -1192,12 +1217,13 @@ begin
   end if;
   -- Las dos lecturas ven lo mismo: una carga que termina entre ellas no se ve
   -- (la función es stable).
-  select c.vigente_hasta into v_hasta
+  select c.vigente_hasta, c.estado into v_hasta, v_estado
     from control.padron_carga c
    where c.pais_codigo = p_pais
-   order by c.fecha_del_padron desc, c.creado_en desc
+   order by c.creado_en desc
    limit 1;
-  if not found then
+  -- Retirada, sus bloques no valen: no responde hasta la carga siguiente.
+  if not found or v_estado <> 'activo' then
     return null;
   end if;
   if (now() at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (now() at time zone 'UTC')::date)).valor)::date > v_hasta then

@@ -105,11 +105,6 @@ T21 puede ir a la par de la solicitud 1.
   respuesta de SUNAT desde GitHub, el tamaño, la fecha, si hay https, la
   duración, las filas, los estados distintos y cuántos RUC hay por prefijo.
   Si SUNAT no responde, se detiene la solicitud y se vuelve a la fundadora.
-  Medido el 15-dic-2026 desde GitHub (corrida 49661698930): 200 por https;
-  ZIP de 396 MB, 1,59 GB sin comprimir, en 19 s; 18 587 150 filas; 18
-  estados; prefijos 10: 15 632 265, 15: 471 200, 17: 93 795, 20: 2 389 863 y
-  00: 27; el mapa pesa 46,7 MB (5 703 bloques), bajo el máximo de 72 MB. El
-  flujo va en su propia solicitud: el candado no deja que viaje con código.
   (hecha por FE, 2026-12-15)
 - [x] T22 La prueba que falla, y después `paquetes/paises/pe/padron.ts`.
   Necesita: T21. Cumple: RF-TAL-04. Hecho cuando: `pe/pruebas/padron.test.ts`

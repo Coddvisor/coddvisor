@@ -20,8 +20,10 @@ import {
   CONOCIDO,
   type Fila,
   haceDias,
+  linea,
   rucInventado as ruc,
   zipDe,
+  zipDeLineas,
 } from "./padron-apoyo.ts";
 
 /** Cuarenta RUC activos, más el conocido: con ellos el 5 % son dos filas. */
@@ -166,6 +168,88 @@ describe("cargarPadron (RF-TAL-04)", () => {
     await expect(cargar(zip.subarray(0, zip.length - 20))).rejects.toThrow();
     await expect(cargar(zipDe(MUCHOS, "RUC|OTRA COSA"))).rejects.toThrow(PadronRaro);
     assert.deepStrictEqual(await guardado(), { cargas: 0, versiones: 0 });
+  });
+
+  it("un archivo con el estado ilegible en casi todas las filas no carga", async () => {
+    await cargar(MUCHOS);
+    const ilegible = MUCHOS.map(([r], i): Fila => (i === 0 ? [r] : [r, "00"]));
+    await expect(cargar(ilegible)).rejects.toThrow(PadronRaro);
+    assert.strictEqual(await situacion(ruc("20", 60000100)), 1);
+  });
+
+  it("un archivo con líneas dañadas no carga: un RUC no se pierde sin que nadie se entere", async () => {
+    await cargar(MUCHOS);
+    const uno = ruc("20", 60000100);
+    const sanas = MUCHOS.filter(([r]) => r !== uno).map(linea);
+    const partida = linea([uno]).replace("INVENTADA ", "INVENTADA\r\n");
+    await expect(cargar(zipDeLineas([...sanas, partida]))).rejects.toThrow(PadronRaro);
+    assert.strictEqual(await situacion(uno), 1);
+  });
+
+  it("una sola línea dañada no detiene la carga: el padrón de verdad trae alguna", async () => {
+    const r = await cargar(zipDeLineas([...MUCHOS.map(linea), "BASURA"]));
+    assert.deepInclude(r, { resultado: "cargado", lineasRotas: 1 });
+  });
+
+  it("el archivo de la mañana no pisa al de la noche del mismo día", async () => {
+    const uno = ruc("20", 60000100);
+    const con = (filas: readonly Fila[], hora: string) =>
+      cargarPadron({
+        zip: Readable.from([zipDe(filas)]),
+        fechaDelPadron: hoy,
+        publicadoEn: `${hoy}T${hora}-05:00`,
+        base: baseDelPadronEnPGlite(db),
+        conocidos: [CONOCIDO],
+      });
+    const conBaja = MUCHOS.map(([r]): Fila => (r === uno ? [r, "BAJA DE OFICIO", "-"] : [r]));
+    await con(conBaja, "20:00:00");
+    await expect(con(MUCHOS, "08:00:00")).rejects.toThrow();
+    assert.strictEqual(await situacion(uno), 3);
+  });
+
+  it("retirada una carga mala, volver a cargar el archivo bueno la repone", async () => {
+    const uno = ruc("20", 60000100);
+    await cargar(MUCHOS);
+    await cargar(MUCHOS.map(([r]): Fila => (r === uno ? [r, "BAJA DE OFICIO", "-"] : [r])));
+    await db.exec(
+      `update control.padron_carga set estado = 'eliminado'
+        where creado_en = (select max(creado_en) from control.padron_carga)`,
+    );
+    assert.isNull(await situacion(uno));
+    assert.deepInclude(await cargar(MUCHOS), { resultado: "cargado" });
+    assert.strictEqual(await situacion(uno), 1);
+  });
+
+  it("la carga que se calla la suelta la base sola, con un plazo corto", async () => {
+    const plazos: Record<string, string> = {};
+    const base = baseDelPadronEnPGlite(db);
+    await cargarPadron({
+      zip: Readable.from([zipDe(MUCHOS)]),
+      fechaDelPadron: hoy,
+      conocidos: [CONOCIDO],
+      base: {
+        enTransaccion: (fn) =>
+          base.enTransaccion((preguntar) =>
+            fn(async (sql, params) => {
+              if (sql.includes("padron_anotar_carga"))
+                for (const nombre of [
+                  "idle_in_transaction_session_timeout",
+                  "transaction_timeout",
+                ]) {
+                  const [r] = (await preguntar("select current_setting($1) as v", [nombre])) as {
+                    v: string;
+                  }[];
+                  plazos[nombre] = r?.v ?? "";
+                }
+              return preguntar(sql, params);
+            }),
+          ),
+      },
+    });
+    assert.deepStrictEqual(plazos, {
+      idle_in_transaction_session_timeout: "1min",
+      transaction_timeout: "15min",
+    });
   });
 
   it("el mensaje de un archivo raro no lleva ningún RUC", async () => {

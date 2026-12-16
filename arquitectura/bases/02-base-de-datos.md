@@ -1581,7 +1581,8 @@ sus cargas. No son de ningún negocio y la aplicación no los lee: pregunta por
 un número con `nucleo.situacion_en_padron`. Los escribe la carga de cada día
 con el rol `coddvisor_padron`, que solo ejecuta sus funciones. El mapa es
 `[personal]` (BD-17): en el tramo de las personas naturales cada número es el
-de una. La copia de cada noche no lleva sus datos. Su porqué está en el plan de
+de una. La copia propia de cada noche (por construir) no debe llevar sus datos; la
+copia diaria del proveedor sí los incluye. Su porqué está en el plan de
 R9, decisiones 7, 8 y 10. Pendiente de la aprobación de un administrador.
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**

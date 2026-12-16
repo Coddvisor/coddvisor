@@ -460,7 +460,7 @@ CREATE TRIGGER solo_vacia_la_cuenta BEFORE INSERT OR UPDATE ON control.operacion
 -- permisos de coddvisor_puertas_identidad sobre resultado: SELECT
 -- permisos de coddvisor_puertas_identidad sobre tipo: SELECT
 
--- tabla control.padron_bloque (clase control; seguridad por fila: no): El padrón de identificadores tributarios de cada país, como un mapa: 2 bits por número, 32 768 números por fila. Solo se guardan los bloques que tienen algún número. Lo escribe la carga de cada día (nucleo.padron_subir) y lo lee nucleo.situacion_en_padron. La copia de cada noche no lleva sus datos.
+-- tabla control.padron_bloque (clase control; seguridad por fila: no): El padrón de identificadores tributarios de cada país, como un mapa: 2 bits por número, 32 768 números por fila. Solo se guardan los bloques que tienen algún número. Lo escribe la carga de cada día (nucleo.padron_subir) y lo lee nucleo.situacion_en_padron. La copia de cada noche (T44, por construir) no debe llevar sus datos.
 create table control.padron_bloque (
   pais_codigo text not null,  -- El país del padrón, en ISO 3166-1 de dos letras.
   tramo text not null,  -- La parte fija delante del número, que el país define: dos cifras.
@@ -486,7 +486,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.padron_bloque FOR EACH ROW EX
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.padron_bloque FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_nucleo: INSERT, SELECT, UPDATE
 
--- tabla control.padron_carga (clase control; seguridad por fila: no): Cada carga del padrón que terminó, por país: de qué fecha era, hasta cuándo vale y cuántos números trajo. Solo se anexa; manda la de fecha más nueva. La copia de cada noche no lleva sus datos: al restaurar, la consulta no responde hasta la carga siguiente.
+-- tabla control.padron_carga (clase control; seguridad por fila: no): Cada carga del padrón que terminó, por país: de qué fecha era, hasta cuándo vale y cuántos números trajo. Solo se anexa; manda la última anotada, que es la que escribió los bloques. Una carga mala se retira cambiando su estado, en una migración: la consulta deja de responder hasta la carga siguiente. La copia de cada noche (T44, por construir) no debe llevar sus datos.
 create table control.padron_carga (
   id uuid not null,  -- UUIDv7, que pone quien carga: anotar dos veces la misma carga no la repite.
   pais_codigo text not null,  -- El país del padrón, en ISO 3166-1 de dos letras.
@@ -495,6 +495,7 @@ create table control.padron_carga (
   huella text not null,  -- La huella SHA-256 del archivo cargado: el mismo archivo dos veces no se carga.
   filas integer not null,  -- Cuántos números trajo. La carga siguiente la usa para rechazar un archivo raro.
   sin_reconocer integer not null,  -- Cuántos venían con un estado que el paquete del país no conoce. Ninguno de ellos se da por bueno.
+  publicado_en timestamp with time zone not null,  -- El momento en que se publicó el archivo, según quien lo publica: con dos del mismo día, el más viejo no entra.
   creado_en timestamp with time zone not null default clock_timestamp(),  -- Cuándo terminó la carga. La pone la base.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
@@ -506,9 +507,10 @@ create table control.padron_carga (
 -- regla padron_carga_sin_reconocer_valido: CHECK ((sin_reconocer >= 0))
 -- regla padron_carga_vigencia_valida: CHECK ((vigente_hasta >= fecha_del_padron))
 CREATE UNIQUE INDEX padron_carga_pkey ON control.padron_carga USING btree (id);
-CREATE INDEX padron_carga_ultima ON control.padron_carga USING btree (pais_codigo, fecha_del_padron, creado_en);
+CREATE INDEX padron_carga_ultima ON control.padron_carga USING btree (pais_codigo, creado_en);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON control.padron_carga FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.padron_carga FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER solo_cambia_estado BEFORE UPDATE ON control.padron_carga FOR EACH ROW EXECUTE FUNCTION nucleo.padron_carga_solo_cambia_estado();
 -- permisos de coddvisor_puertas_nucleo: INSERT, SELECT
 
 -- tabla control.parte_del_rol_del_equipo (clase control; seguridad por fila: no): Qué parte del panel del equipo ve cada rol, con fecha: cifras, cola o quienes. El código pregunta por la parte, nunca por el nombre del rol.

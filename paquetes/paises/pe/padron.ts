@@ -5,8 +5,11 @@
 //
 // Contrato:
 // - Una línea se lee como «RUC|nombre|estado|condición|…», con 16 columnas y la
-//   última vacía. Un «|» dentro del nombre corre las columnas: el estado y la
-//   condición se toman contando desde el final. El nombre nunca se guarda.
+//   última vacía. Un «|» de más corre las columnas: dentro del nombre, el estado
+//   se toma contando desde el final; dentro de la dirección, desde el principio.
+//   El nombre nunca se guarda.
+// - Una línea partida, cortada o pegada a la siguiente está rota: la carga las
+//   cuenta y, si son muchas, no entra.
 // - Cerrado por defecto: solo «ACTIVO» y «HABIDO» publican. Un estado que el
 //   paquete no conoce queda como de baja y marcado, para contarlo en la carga.
 // - El RUC que no está bien escrito (prefijo o dígito) no entra: la consulta
@@ -99,24 +102,47 @@ export function esEncabezadoDelPadron(linea: string): boolean {
   );
 }
 
+/** Lo que dice la línea si el estado empieza en esa columna. */
+function leerDesde(c: readonly string[], columna: number) {
+  const estado = c[columna] ?? "";
+  const conocido = ESTADOS_CONOCIDOS.has(estado);
+  return {
+    conocido,
+    estado:
+      estado !== ACTIVO
+        ? ESTADOS_EN_PADRON.deBaja
+        : c[columna + 1] === HABIDO
+          ? ESTADOS_EN_PADRON.activoYHabido
+          : ESTADOS_EN_PADRON.noHabido,
+  };
+}
+
+/** Dos líneas sin su salto suman 31 columnas o más. */
+const estanPegadas = (columnas: number) => columnas >= 2 * COLUMNAS - 1;
+
 /** Lee una línea del padrón. Null si no es la línea de un RUC bien escrito. */
 export function leerLineaDelPadron(linea: string): LineaDelPadron | null {
   const c = linea.split("|");
   if (c.length < COLUMNAS) return null;
   const donde = rucEnPadron(c[0] ?? "");
   if (!donde) return null;
-  // Contando desde el final: un «|» dentro del nombre agrega columnas antes.
-  const estado = c[c.length - (COLUMNAS - 2)] ?? "";
-  const condicion = c[c.length - (COLUMNAS - 3)] ?? "";
-  const conocido = ESTADOS_CONOCIDOS.has(estado);
-  return {
-    ...donde,
-    conocido,
-    estado:
-      estado !== ACTIVO
-        ? ESTADOS_EN_PADRON.deBaja
-        : condicion === HABIDO
-          ? ESTADOS_EN_PADRON.activoYHabido
-          : ESTADOS_EN_PADRON.noHabido,
-  };
+  const sobran = c.length - COLUMNAS;
+  // El estado está en su columna, o corrido por los «|» del nombre. En una
+  // línea pegada, contar desde el final leería el estado del RUC siguiente.
+  const lecturas = [leerDesde(c, 2)];
+  if (sobran > 0 && !estanPegadas(c.length)) lecturas.push(leerDesde(c, 2 + sobran));
+  // Si las dos se entienden, manda la que menos deja publicar.
+  const entendidas = lecturas.filter((l) => l.conocido);
+  const [primera] = (entendidas.length ? entendidas : lecturas).sort((a, b) => b.estado - a.estado);
+  return { ...donde, ...(primera ?? { conocido: false, estado: ESTADOS_EN_PADRON.deBaja }) };
+}
+
+/**
+ * Si la línea está dañada: no empieza con once cifras, le faltan columnas o
+ * trae pegada la siguiente. Un RUC con el dígito mal no la daña.
+ */
+export function esLineaRota(linea: string): boolean {
+  if (linea === "") return false;
+  const c = linea.split("|");
+  return c.length < COLUMNAS || estanPegadas(c.length) || !/^\d{11}$/.test(c[0] ?? "");
 }

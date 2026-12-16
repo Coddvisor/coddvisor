@@ -8,6 +8,7 @@ export {
   DIAS_DE_VIGENCIA_DEL_PADRON,
   ESTADOS_EN_PADRON,
   esEncabezadoDelPadron,
+  esLineaRota,
   leerLineaDelPadron,
   RUC_QUE_SIEMPRE_ESTAN,
   rucEnPadron,

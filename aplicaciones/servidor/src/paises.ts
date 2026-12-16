@@ -7,6 +7,7 @@ import {
   consultaDelPadron,
   ESTADOS_EN_PADRON,
   esEncabezadoDelPadron,
+  esLineaRota,
   leerLineaDelPadron,
   PAIS,
   RUC_QUE_SIEMPRE_ESTAN,
@@ -27,6 +28,7 @@ export const PADRON = {
   estados: ESTADOS_EN_PADRON,
   esEncabezado: esEncabezadoDelPadron,
   leerLinea: leerLineaDelPadron,
+  estaRota: esLineaRota,
   /** En qué tramo y número cae un identificador, o null si está mal escrito. */
   donde: rucEnPadron,
   consulta: consultaDelPadron,

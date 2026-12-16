@@ -7,7 +7,7 @@
 // tope. No puede comprobar que el vaciado corrió: nada guarda cuándo terminó.
 //
 // El registro de la corrida es público: solo palabras y cuentas.
-import postgres from "postgres";
+import { baseDirecta, DireccionMalEscrita } from "./base-directa.ts";
 import type { BaseQuePregunta } from "./consultas.ts";
 import { PADRON } from "./paises.ts";
 import { baseDeTrabajos } from "./trabajos.ts";
@@ -71,23 +71,22 @@ if (import.meta.main) {
     console.error("Falta BASE_DE_DATOS_URL_TRABAJOS: la conexión del rol de los trabajos.");
     process.exit(1);
   }
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
-  const sql = postgres(url, {
-    prepare: false,
-    max: 1,
-    ssl: local ? false : "require",
-    onnotice: () => {},
-  });
+  let sql: ReturnType<typeof baseDirecta> | undefined;
   try {
+    sql = baseDirecta(url);
     const mal = await revisarConLaVigia(baseDeTrabajos(sql));
     for (const uno of mal) console.error(`✘ ${uno}`);
     if (mal.length === 0) console.log("✔ Padrón vigente, cola al día y base dentro del tope.");
     else process.exitCode = 1;
   } catch (e) {
     const codigo = (e as { code?: unknown }).code;
-    console.error(`✘ La vigía no pudo revisar${typeof codigo === "string" ? ` (${codigo})` : ""}.`);
+    console.error(
+      e instanceof DireccionMalEscrita
+        ? `✘ ${e.message}`
+        : `✘ La vigía no pudo revisar${typeof codigo === "string" ? ` (${codigo})` : ""}.`,
+    );
     process.exitCode = 1;
   } finally {
-    await sql.end();
+    await sql?.end();
   }
 }

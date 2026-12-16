@@ -11,6 +11,7 @@ import {
   DIAS_DE_VIGENCIA_DEL_PADRON,
   ESTADOS_EN_PADRON,
   esEncabezadoDelPadron,
+  esLineaRota,
   leerLineaDelPadron,
   PARAMETROS,
   rucEnPadron,
@@ -89,6 +90,38 @@ describe("RF-TAL-04: el estado en el padrón (2 bits)", () => {
     expect(
       leerLineaDelPadron(linea(RUC_20, "ACTIVO", "HABIDO", "ESTUDIO PEREZ | ASOCIADOS SAC")),
     ).toMatchObject({ estado: ESTADOS_EN_PADRON.activoYHabido, conocido: true });
+  });
+
+  it("RF-TAL-04: un «|» en la dirección no convierte un RUC activo y habido en uno de baja", () => {
+    const conPalo = linea(RUC_20, "ACTIVO", "HABIDO").replace("LOS PINOS", "LOS|PINOS");
+    expect(leerLineaDelPadron(conPalo)).toMatchObject({
+      estado: ESTADOS_EN_PADRON.activoYHabido,
+      conocido: true,
+    });
+  });
+
+  it("RF-TAL-04: si las dos formas de leer se entienden, manda la que menos deja publicar", () => {
+    const rara = linea(RUC_20, "BAJA DE OFICIO", "-", "EMPRESA|ACTIVO|HABIDO");
+    expect(leerLineaDelPadron(rara)).toMatchObject({ estado: ESTADOS_EN_PADRON.deBaja });
+  });
+
+  it("RF-TAL-04: dos líneas pegadas no le dan a un RUC el estado del vecino", () => {
+    const pegadas = linea(RUC_20, "BAJA DE OFICIO", "-") + linea(RUC_10, "ACTIVO", "HABIDO");
+    expect(leerLineaDelPadron(pegadas)).toMatchObject({ estado: ESTADOS_EN_PADRON.deBaja });
+  });
+
+  it("RF-TAL-04: reconoce una línea dañada: partida, cortada o pegada a la siguiente", () => {
+    const sana = linea(RUC_20, "ACTIVO", "HABIDO");
+    for (const rota of [`${RUC_20}|EMPRESA `, "SAC|ACTIVO|HABIDO|150101|", sana + sana])
+      expect(esLineaRota(rota), rota.slice(0, 30)).toBe(true);
+    for (const entera of [
+      sana,
+      linea(RUC_20, "ACTIVO", "HABIDO", "A | B"),
+      // Once cifras mal de dígito: no entra, pero la línea está entera.
+      linea("20123456787", "ACTIVO", "HABIDO"),
+      "",
+    ])
+      expect(esLineaRota(entera), entera.slice(0, 30)).toBe(false);
   });
 
   it("RF-TAL-04: el número y el tramo salen del RUC: el prefijo y sus ocho cifras, sin el dígito", () => {

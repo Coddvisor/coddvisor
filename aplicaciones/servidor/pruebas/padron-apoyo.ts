@@ -21,13 +21,18 @@ export const CONOCIDO = rucInventado("20", 60000000);
 
 export type Fila = readonly [ruc: string, estado?: string, condicion?: string];
 
-function linea([uno, estado = "ACTIVO", condicion = "HABIDO"]: Fila): string {
+export function linea([uno, estado = "ACTIVO", condicion = "HABIDO"]: Fila): string {
   return `${uno}|EMPRESA INVENTADA SAC|${estado}|${condicion}|150101|AV.|LOS PINOS|-|-|123|-|-|-|-|-|`;
 }
 
 /** Un ZIP de un solo archivo, como el de la SUNAT. */
 export function zipDe(filas: readonly Fila[], encabezado = ENCABEZADO): Buffer {
-  const contenido = Buffer.from([encabezado, ...filas.map(linea)].join("\r\n"), "latin1");
+  return zipDeLineas(filas.map(linea), encabezado);
+}
+
+/** El mismo ZIP con las líneas escritas a mano, para probar archivos dañados. */
+export function zipDeLineas(lineas: readonly string[], encabezado = ENCABEZADO): Buffer {
+  const contenido = Buffer.from([encabezado, ...lineas].join("\r\n"), "latin1");
   const comprimido = deflateRawSync(contenido);
   const nombre = Buffer.from("padron_reducido_ruc.txt");
   const c = Buffer.alloc(30);

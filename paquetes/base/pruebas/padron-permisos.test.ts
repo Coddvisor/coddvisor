@@ -3,6 +3,7 @@
 // una función; y el rol de la carga, coddvisor_padron, solo carga.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { revisarCatalogo } from "../publico.ts";
 import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import { cargar, sembrarPaisDePrueba, situacion } from "./padron-apoyo.ts";
 
@@ -105,4 +106,19 @@ describe("RF-TAL-04: los permisos del padrón", () => {
       await db.exec("set local role coddvisor_app");
       assert.strictEqual(await situacion(db, "20", 7), 1);
     }));
+
+  it.each([
+    "grant coddvisor_padron to coddvisor_app",
+    "grant coddvisor_app to coddvisor_padron",
+    "grant coddvisor_padron to coddvisor_libros",
+    "grant coddvisor_padron to coddvisor_trabajos",
+    "grant select, update on control.padron_bloque to coddvisor_padron",
+  ])("el verificador señala «%s»", (sql) =>
+    enTransaccion(db, async () => {
+      const consultar = async <F>(q: string) => (await db.query<F>(q)).rows;
+      assert.deepStrictEqual(await revisarCatalogo(consultar), [], "antes del cambio");
+      await db.exec(sql);
+      assert.isNotEmpty(await revisarCatalogo(consultar));
+    }),
+  );
 });

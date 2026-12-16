@@ -671,6 +671,27 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      where rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_padron', 'coddvisor_trabajos') and (rolsuper or rolbypassrls or rolcanlogin or rolcreaterole or rolcreatedb)`,
     "es un rol de la aplicación con permisos de más",
   );
+  // El rol de la carga del padrón va solo y sin tablas: con él solo se
+  // ejecutan las funciones de la carga (R9 de Talento).
+  await regla(
+    `select r.rolname || ' recibe el rol ' || g.rolname as donde from pg_auth_members a
+       join pg_roles r on r.oid = a.member join pg_roles g on g.oid = a.roleid
+     where r.rolname = 'coddvisor_padron'
+        or (g.rolname = 'coddvisor_padron'
+            and r.rolname in ('coddvisor_app', 'coddvisor_libros', 'coddvisor_trabajos'))
+     order by 1`,
+    "el rol de la carga del padrón no se mezcla con los de la aplicación",
+  );
+  await regla(
+    `select 'coddvisor_padron sobre ' || ${NOMBRE} as donde
+     from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       join pg_roles r on r.rolname = 'coddvisor_padron'
+     where ${PROPIO("n")} and c.relkind in ('r', 'p', 'v', 'm', 'f')
+       and (has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+            or has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES'))
+     order by 1`,
+    "el rol de la carga del padrón no tiene permisos sobre ninguna tabla",
+  );
   for (const f of await consultar<{ donde: string; de: string }>(
     `with recursive h(rol, de) as (
        select m.member, m.roleid from pg_auth_members m
