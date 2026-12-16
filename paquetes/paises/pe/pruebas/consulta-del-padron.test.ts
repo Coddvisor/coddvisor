@@ -66,7 +66,8 @@ describe("RF-TAL-04: la consulta del RUC en el padrón", () => {
     }
     await db.query(
       `select nucleo.padron_anotar_carga($1, 'PE',
-         (now() at time zone 'America/Lima')::date - $2::int, $3, $4, 0)`,
+         (now() at time zone 'America/Lima')::date - $2::int, $3, $4, 0,
+         ((now() at time zone 'America/Lima')::date - $2::int)::timestamptz)`,
       [randomUUID(), haceDias, "a".repeat(64), casos.length],
     );
   }
