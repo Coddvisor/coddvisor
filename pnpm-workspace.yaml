@@ -20,8 +20,8 @@ catalog:
   "@terrazzo/plugin-css": 2.11.0
   # Better Auth solo para entrar (identidad.md, «Entrar»), con su núcleo a la
   # misma versión: el adaptador envuelto y el gancho del alta lo usan.
-  "@better-auth/core": 1.7.29
-  better-auth: 1.7.29
+  "@better-auth/core": 1.7.30
+  better-auth: 1.7.30
   # D5 (arquitectura/consultas/stack.json): menor que 1.0 por el adaptador de PowerSync.
   drizzle-orm: 0.45.4
   # El servidor: Hono con sus rutas definidas una vez con Zod.
