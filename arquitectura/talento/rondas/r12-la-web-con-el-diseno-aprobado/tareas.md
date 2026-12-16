@@ -176,11 +176,11 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 
 ## Solicitud 4: quien busca trabajo, 1
 
-- [ ] T35 Las pruebas de Avisos y de Un aviso, como falla esperada: la
+- [x] T35 Las pruebas de Avisos y de Un aviso, como falla esperada: la
   tarjeta no dice el negocio y el aviso sí, con su insignia; la lista y el
   aviso lado a lado desde 980 px, sin ninguno elegido de entrada; y el
   puesto de 120 caracteres con 20 opciones no se sale de su caja. Cumple:
-  RF-TAL-07, EX-08, EX-18. Hecho cuando: fallan por el armado de hoy.
+  RF-TAL-07, EX-08, EX-18. Hecho cuando: fallan por el armado de hoy. (hecha por FE, 2026-12-16)
 - [ ] T36 `TarjetaDeCifra` y la pieza `piezas/tarjeta-de-aviso.tsx`, que
   muestra tres opciones y «y N más». Cumple: RF-TAL-07, EX-08. Hecho cuando:
   su prueba pasa con una opción y con veinte.
