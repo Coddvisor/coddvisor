@@ -3,7 +3,7 @@
 // da, por código de país, la consulta de su paquete. Hoy solo el Perú, con el
 // padrón de la SUNAT.
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
-import { consultaDelPadron, PAIS } from "@coddvisor/pais-pe";
+import { PADRON } from "./paises.ts";
 
 /** Una base que corre una transacción con los permisos de quien llama. */
 export interface BaseQuePregunta {
@@ -17,7 +17,7 @@ export interface BaseQuePregunta {
 /** Cada consulta va en su propia transacción corta, fuera de la de quien publica. */
 export function consultasPorPais(base: BaseQuePregunta): ConsultasPorPais {
   return {
-    [PAIS]: consultaDelPadron((sql, params) =>
+    [PADRON.pais]: PADRON.consulta((sql, params) =>
       base.enTransaccion((tx) => tx.consultar(sql, params)),
     ),
   };

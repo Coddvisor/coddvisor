@@ -7,9 +7,9 @@
 // tope. No puede comprobar que el vaciado corrió: nada guarda cuándo terminó.
 //
 // El registro de la corrida es público: solo palabras y cuentas.
-import { PAIS, RUC_QUE_SIEMPRE_ESTAN, rucEnPadron } from "@coddvisor/pais-pe";
 import postgres from "postgres";
 import type { BaseQuePregunta } from "./consultas.ts";
+import { PADRON } from "./paises.ts";
 import { baseDeTrabajos } from "./trabajos.ts";
 
 /** Tres cuartos de los 8 GB que incluye el plan de la base (plan de R9). */
@@ -27,7 +27,7 @@ export async function revisarConLaVigia(
   tamanoMaximo = TAMANO_MAXIMO_DE_LA_BASE,
 ): Promise<string[]> {
   const mal: string[] = [];
-  const donde = rucEnPadron(RUC_QUE_SIEMPRE_ESTAN[0] ?? "");
+  const donde = PADRON.donde(PADRON.conocidos[0] ?? "");
   const [fila] = await base.enTransaccion((tx) =>
     tx.consultar<{ padron: number | null; atascados: number; abandonados: number; bytes: string }>(
       `select nucleo.situacion_en_padron($1, $2, $3) as padron,
@@ -38,7 +38,7 @@ export async function revisarConLaVigia(
                   and archived_at > now() - make_interval(days => $5)) as abandonados,
               pg_database_size(current_database())::text as bytes`,
       [
-        PAIS,
+        PADRON.pais,
         donde?.tramo,
         donde?.numero,
         HORAS_DE_UN_TRABAJO_ATASCADO,
