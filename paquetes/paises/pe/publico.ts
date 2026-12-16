@@ -1,12 +1,15 @@
 // La puerta del paquete del Perú. La conecta el servidor; ningún módulo la importa.
 export type { ConsultaDelRuc, FamiliaDeRuc, ResultadoDelRuc, SituacionDelRuc } from "./consulta.ts";
 export { consultaFalsaDelRuc, esRucDePrueba, RUC_DE_PRUEBA, rucDePrueba } from "./consulta.ts";
+export type { PreguntarALaBase } from "./consulta-del-padron.ts";
+export { consultaDelPadron } from "./consulta-del-padron.ts";
 export type { EstadoEnPadron, LineaDelPadron, RucEnPadron } from "./padron.ts";
 export {
   DIAS_DE_VIGENCIA_DEL_PADRON,
   ESTADOS_EN_PADRON,
   esEncabezadoDelPadron,
   leerLineaDelPadron,
+  RUC_QUE_SIEMPRE_ESTAN,
   rucEnPadron,
 } from "./padron.ts";
 export type { ClaseDelRuc, ClaseDePrefijo } from "./ruc.ts";

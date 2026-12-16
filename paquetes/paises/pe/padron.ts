@@ -33,6 +33,12 @@ export type EstadoEnPadron = (typeof ESTADOS_EN_PADRON)[Exclude<
  */
 export const DIAS_DE_VIGENCIA_DEL_PADRON = 3;
 
+/**
+ * Los RUC que todo padrón trae activos y habidos: el de la propia SUNAT. La
+ * carga se niega si no vienen así, porque el archivo no es el que se espera.
+ */
+export const RUC_QUE_SIEMPRE_ESTAN: readonly string[] = ["20131312955"];
+
 /** El estado del contribuyente que puede publicar (si además está habido). */
 const ACTIVO = "ACTIVO";
 const HABIDO = "HABIDO";
