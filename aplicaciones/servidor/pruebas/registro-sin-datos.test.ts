@@ -48,15 +48,6 @@ afterEach(() => {
   vi.mocked(console.debug).mockRestore();
 });
 
-/** El pase de Google (id_token) de una persona, como lo firma el Google falso. */
-async function paseDeGoogle(p: ReturnType<typeof perfil>): Promise<string> {
-  const r = await google.fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body: new URLSearchParams({ code: google.codigoPara(p) }),
-  });
-  return ((await r.json()) as { id_token: string }).id_token;
-}
-
 describe("con la base caída, en el arranque del motor", () => {
   // La base no responde: corta cada conexión, como un proyecto que se
   // reinicia, un repartidor de conexiones lleno o una caída de red.
@@ -101,20 +92,53 @@ describe("con la base caída, en el arranque del motor", () => {
     expect(elRegistro()).not.toMatch(/codeVerifier/);
     expect(elRegistro()).not.toMatch(/oauthState/);
   });
-
-  it("RF-TAL-16: entrar con el pase de Google no deja en el registro el identificador de la persona en Google", async () => {
-    const p = perfil();
-    const r = await pedir("/api/auth/sign-in/social", {
-      provider: "google",
-      callbackURL: "/",
-      idToken: { token: await paseDeGoogle(p) },
-    });
-    expect(r.status).toBeGreaterThanOrEqual(300);
-    // control.proveedor_cuenta.id_en_proveedor: «[personal] El identificador
-    // de la persona en el proveedor (el sub de Google)».
-    expect(elRegistro()).not.toContain(p.sub);
-  });
 });
+
+/**
+ * El cliente de PGlite de Better Auth, que corta la conexión (57P01, como al
+ * reiniciarse la base) en las consultas que calzan. Anota los parámetros de
+ * cada consulta que cortó, para saber qué llevaba el error.
+ */
+function queCortaEn<C extends object>(cliente: C, patron: RegExp, cortadas: unknown[][] = []): C {
+  return new Proxy(cliente, {
+    get(t, k) {
+      const v = Reflect.get(t, k, t) as unknown;
+      if (typeof v !== "function") return v;
+      if (k === "query")
+        return async (sql: string, ...resto: unknown[]) => {
+          if (patron.test(sql)) {
+            cortadas.push(Array.isArray(resto[0]) ? resto[0] : []);
+            throw Object.assign(new Error("terminating connection due to administrator command"), {
+              code: "57P01",
+            });
+          }
+          return await (v as (...a: unknown[]) => Promise<unknown>).call(t, sql, ...resto);
+        };
+      if (k === "transaction")
+        return (fn: (tx: object) => unknown) =>
+          (v as (f: (tx: object) => unknown) => unknown).call(t, (tx: object) =>
+            fn(queCortaEn(tx, patron, cortadas)),
+          );
+      return (v as (...a: unknown[]) => unknown).bind(t);
+    },
+  });
+}
+
+/** La app sobre una base migrada cuya conexión de Better Auth se corta en las consultas que calzan. */
+async function appQueCortaEn(patron: RegExp, cortadas: unknown[][] = []) {
+  const entorno = entornoDePrueba();
+  const pg = await baseMigrada();
+  await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
+  const conexion = await conexionPGlite(pg);
+  const app = crearApp({
+    entorno,
+    conexion: {
+      ...conexion,
+      autenticacion: drizzlePGlite({ client: queCortaEn(pg, patron, cortadas), schema: esquema }),
+    },
+  });
+  return { pg, app };
+}
 
 describe("con la conexión cortada al crear la cuenta", () => {
   // La base corta la conexión (57P01, como al reiniciarse) justo en la
@@ -122,46 +146,11 @@ describe("con la conexión cortada al crear la cuenta", () => {
   let pg: PGlite;
   let app: ReturnType<typeof crearApp>;
 
-  /** El cliente de PGlite de Better Auth, que corta la conexión en las consultas que calzan. */
-  function queCortaEn<C extends object>(cliente: C, patron: RegExp): C {
-    return new Proxy(cliente, {
-      get(t, k) {
-        const v = Reflect.get(t, k, t) as unknown;
-        if (typeof v !== "function") return v;
-        if (k === "query")
-          return async (sql: string, ...resto: unknown[]) => {
-            if (patron.test(sql))
-              throw Object.assign(
-                new Error("terminating connection due to administrator command"),
-                { code: "57P01" },
-              );
-            return await (v as (...a: unknown[]) => Promise<unknown>).call(t, sql, ...resto);
-          };
-        if (k === "transaction")
-          return (fn: (tx: object) => unknown) =>
-            (v as (f: (tx: object) => unknown) => unknown).call(t, (tx: object) =>
-              fn(queCortaEn(tx, patron)),
-            );
-        return (v as (...a: unknown[]) => unknown).bind(t);
-      },
-    });
-  }
-
   beforeAll(async () => {
-    const entorno = entornoDePrueba();
-    pg = await baseMigrada();
-    await pg.query("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
-    const conexion = await conexionPGlite(pg);
-    app = crearApp({
-      entorno,
-      conexion: {
-        ...conexion,
-        autenticacion: drizzlePGlite({
-          client: queCortaEn(pg, /^insert into "control"\."cuenta"/),
-          schema: esquema,
-        }),
-      },
-    });
+    ({ pg, app } = await appQueCortaEn(/^insert into "control"\."cuenta"/));
+  });
+  afterAll(async () => {
+    await pg?.close();
   });
 
   it("RF-TAL-16: entrar no deja en el registro el correo, el nombre ni la foto de la persona", async () => {
@@ -174,5 +163,36 @@ describe("con la conexión cortada al crear la cuenta", () => {
     expect(elRegistro()).not.toContain(p.email);
     expect(elRegistro()).not.toContain(p.name);
     expect(elRegistro()).not.toContain("example.invalid/foto.png");
+  });
+});
+
+describe("con la conexión cortada al buscar a la persona por su identificador de Google", () => {
+  // La base corta la conexión en toda consulta a control.proveedor_cuenta, la
+  // primera que lleva el sub de Google. Antes la prueba entraba con un pase de
+  // Google suelto (idToken) y la base caída; esa puerta está cerrada
+  // (RF-TAL-01, pase-suelto.test.ts) y se entra por el flujo con código.
+  const cortadas: unknown[][] = [];
+  let pg: PGlite;
+  let app: ReturnType<typeof crearApp>;
+
+  beforeAll(async () => {
+    ({ pg, app } = await appQueCortaEn(/"control"\."proveedor_cuenta"/, cortadas));
+  });
+  afterAll(async () => {
+    await pg?.close();
+  });
+
+  it("RF-TAL-16: entrar con Google no deja en el registro el identificador de la persona en Google", async () => {
+    const p = perfil();
+    await pg.exec("reset role");
+    await permitirAlta((q, v) => pg.query(q, v), p.email);
+    await pg.exec("set role coddvisor_autenticacion");
+    const r = await new Navegador(app).entrar(google, p);
+    expect(r.status).toBeGreaterThanOrEqual(300);
+    // La consulta que falló llevaba el sub: si no, la prueba no probaría nada.
+    expect(cortadas.flat()).toContain(p.sub);
+    // control.proveedor_cuenta.id_en_proveedor: «[personal] El identificador
+    // de la persona en el proveedor (el sub de Google)».
+    expect(elRegistro()).not.toContain(p.sub);
   });
 });

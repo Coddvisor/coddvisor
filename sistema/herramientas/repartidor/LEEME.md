@@ -1004,15 +1004,30 @@ comprobaciones de un trabajo tardan hasta 27 minutos, y el tope del trabajo es
 de 60 minutos: el doble y algo más, para instalar, armar y publicar (una
 prueba, `pruebas/tiempos-del-flujo.test.ts`, exige que alcance).
 
-**Lo que dirá la primera publicación en `main`**, y se anota aquí después de
-unir: que el encabezado elige la versión también en `app.coddvisor.com`, que
-es un dominio propio, y en los archivos fijos (la documentación dice que elige
-«la versión y sus archivos», no nombra los dominios propios); que el reloj de
-la comunidad sigue con `triggers deploy`; que `versions deploy` deja puesto el
-registro; y que `versions upload --secrets-file` deja los demás secretos, como
-dice su ayuda («se suma a los de antes»). Si el encabezado no anduviera,
-«Publicar» lo dice («sigue respondiendo otra versión que la pedida») y se
-comprueba con el 100 %: no hace falta hacer nada.
+**Lo que mostró la primera publicación en `main`** (13-dic-2026, corrida
+49046591485, con «conservar»):
+
+- El encabezado eligió la versión en `app.coddvisor.com` y en
+  `comunidad.coddvisor.com`, que son dominios propios: con el 0 % de las visitas
+  respondió la nueva.
+- `versions deploy` dejó puesto el registro del Worker (`observability`).
+- `triggers deploy` dejó el reloj de la comunidad, cada 15 minutos.
+- Después del 100 %, «Comprobar» salió bien y la comunidad pasó las 6
+  comprobaciones del paso 8.6. No hubo que volver atrás.
+
+**Lo que esa publicación no mostró:**
+
+- Si el encabezado elige también los archivos fijos: su respuesta no dice qué
+  versión los sirvió (la documentación dice que elige «la versión y sus
+  archivos», y no nombra los dominios propios).
+- Que el reloj corra: se ve en el registro del Worker en Cloudflare, no en la
+  corrida.
+- Que `versions upload --secrets-file` deje los demás secretos, como dice su
+  ayuda («se suma a los de antes»): solo se usa con «nuevo».
+
+Si alguna vez el encabezado no anduviera, «Publicar» lo dice («sigue respondiendo
+otra versión que la pedida») y se comprueba con el 100 %: no hace falta hacer
+nada.
 
 ## Si el paso Comprobar termina en rojo
 

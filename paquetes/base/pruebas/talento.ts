@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { assert } from "vitest";
-import { comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { columnaVigente, comoRol, cuentaDePrueba } from "./apoyo.ts";
 
 export const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 export const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -70,8 +70,9 @@ export async function negocioNuevo(
 export async function integrante(db: PGlite, g: Negocio, rol: string): Promise<string> {
   const cuenta = await cuentaDePrueba(db);
   const m = crypto.randomUUID();
+  const principal = await columnaVigente(db, "identidad.membresia", "es_principal", "principal");
   await db.query(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, false, 'activa')",
+    `insert into identidad.membresia (tenant_id, id, cuenta_id, ${principal}, situacion) values ($1, $2, $3, false, 'activa')`,
     [g.negocio, m, cuenta],
   );
   await db.query(
@@ -404,13 +405,13 @@ export async function proponer(
 export async function entrevista(
   db: PGlite,
   id: string,
-): Promise<{ situacion: string; version: number; cancelada_por: string | null }> {
-  const r = await db.query<{ situacion: string; version: number; cancelada_por: string | null }>(
-    "select situacion, version, cancelada_por from empleo.entrevista where id = $1",
+): Promise<{ situacion: string; version: number; lado_que_cancelo: string | null }> {
+  const r = await db.query<{ situacion: string; version: number; lado_que_cancelo: string | null }>(
+    "select situacion, version, lado_que_cancelo from empleo.entrevista where id = $1",
     [id],
   );
   assert.isDefined(r.rows[0], "la entrevista no existe");
-  return r.rows[0] as { situacion: string; version: number; cancelada_por: string | null };
+  return r.rows[0] as { situacion: string; version: number; lado_que_cancelo: string | null };
 }
 
 /** La persona acepta una entrevista con su versión de ahora, con la persona abierta. */

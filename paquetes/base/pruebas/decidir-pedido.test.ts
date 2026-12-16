@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { pedidoDePrueba } from "./acceso.ts";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { llaveDe, sembrarElSistema } from "./sistema.ts";
 import { equipo, LLAVE, sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: decidir un pedido de acceso", () => {
@@ -14,9 +15,10 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
   beforeAll(async () => {
     db = await baseMigrada();
     await sembrarTalento(db);
+    await sembrarElSistema(db);
     // Roles del sistema «sistema»: uno que administra los accesos y uno que se ofrece por pedido.
     await db.exec(`
-      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema, ofrecible_por_pedido) values
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema, es_ofrecible_por_pedido) values
         ('admin_de_sistema', 'identidad.roles_del_equipo.administrador', 20, timestamptz '2026-12-01 00:00:00+00', 'sistema', false),
         ('cifras_de_sistema', 'identidad.roles_del_equipo.solo_cifras', 21, timestamptz '2026-12-01 00:00:00+00', 'sistema', true);
       insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) values
@@ -25,7 +27,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
         ('cifras_de_sistema', 'cifras', timestamptz '2026-12-01 00:00:00+00');
       -- Tres roles de Talento que se ofrecen por pedido pero hoy no rigen: uno que ya terminó, uno que
       -- empieza en 2099 y uno cuyas partes ya terminaron.
-      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, vigente_hasta, sistema, ofrecible_por_pedido) values
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, vigente_hasta, sistema, es_ofrecible_por_pedido) values
         ('rol_vencido', 'identidad.roles_del_equipo.solo_cifras', 30, timestamptz '2026-01-01 00:00:00+00', timestamptz '2026-06-01 00:00:00+00', 'talento', true),
         ('rol_futuro', 'identidad.roles_del_equipo.solo_cifras', 31, timestamptz '2099-01-01 00:00:00+00', null, 'talento', true),
         ('rol_partes_vencidas', 'identidad.roles_del_equipo.solo_cifras', 32, timestamptz '2026-01-01 00:00:00+00', null, 'talento', true);
@@ -51,7 +53,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
     await comoRol(db, "coddvisor_app");
     const r = await db.query<{ ok: boolean }>(
       "select portero.abrir_equipo_de($1, $2, $3, $4) as ok",
-      [LLAVE, t.cuenta, t.sesion, sistema],
+      [llaveDe(sistema), t.cuenta, t.sesion, sistema],
     );
     assert.isTrue(r.rows[0]?.ok, "el portero no abrió");
   }
@@ -303,7 +305,7 @@ describe("RF-NEG-12: decidir un pedido de acceso", () => {
       await decidirYLeer(crypto.randomUUID(), b.pedido.id, true, "revisor");
       await db.exec("reset role");
       await db.exec(
-        "update control.rol_del_equipo set ofrecible_por_pedido = false where codigo = 'solo_cifras'",
+        "update control.rol_del_equipo set es_ofrecible_por_pedido = false where codigo = 'solo_cifras'",
       );
       assert.equal((await del(a.pedido.id))?.situacion, "cerrado");
       assert.equal((await del(b.pedido.id))?.situacion, "pendiente_persona");

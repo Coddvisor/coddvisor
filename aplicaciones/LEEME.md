@@ -16,8 +16,8 @@ La carpeta de cada una de las demás nace con la primera ola que la necesita,
 o con un habilitador de esa ola, que se hace antes de abrirla. `talento/` no
 tiene pruebas unitarias: su prueba es la de punta a punta
 (`pruebas-e2e/`, con Playwright en Chromium a 375 px, el Google falso de
-identidad y el servidor sobre PGlite), que corre en `pnpm verificar`. Lo que se
-publica en talento.coddvisor.com sigue siendo el prototipo.
+identidad y el servidor sobre PGlite), que corre en `pnpm verificar`. A
+talento.coddvisor.com la publica el flujo `desplegar-talento-real.yml`, a mano.
 
 `movil/` hoy solo abre la pantalla de muestra de los formatos
 (`../arquitectura/funciones/2026-12-11-la-app-arranca/`). Se prueba en tres

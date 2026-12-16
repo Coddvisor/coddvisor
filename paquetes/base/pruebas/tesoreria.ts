@@ -25,7 +25,7 @@ export async function medioDeFabrica(
 ): Promise<void> {
   await db.query(
     `insert into tesoreria.medio_de_fabrica
-       (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, siempre_esta, da_vuelto, moneda_codigo, moneda_decimales, estado)
+       (pais_codigo, plan_codigo, nombre, vigente_desde, orden, destino, esta_siempre, permite_vuelto, moneda_codigo, moneda_decimales, estado)
      select $1, $2, m.nombre, $3, m.orden, coalesce(m.destino, 'cuenta'), coalesce(m."siempreEsta", false),
             coalesce(m."siempreEsta", false), 'XAA', 2, coalesce(m.estado, 'activo')
        from jsonb_to_recordset($4::jsonb) as m(nombre text, orden int, destino text, "siempreEsta" boolean, estado text)`,
@@ -53,7 +53,7 @@ export async function medioSuelto(
 ): Promise<string> {
   const id = crypto.randomUUID();
   await db.query(
-    `insert into tesoreria.medio_de_cobro (tenant_id, id, nombre, orden, destino, siempre_esta, da_vuelto, moneda_codigo, moneda_decimales)
+    `insert into tesoreria.medio_de_cobro (tenant_id, id, nombre, orden, destino, esta_siempre, permite_vuelto, moneda_codigo, moneda_decimales)
      values ($1, $2, $3, $4, $5, $6, $6, 'XAA', 2)`,
     [negocio, id, nombre, orden, destino, siempreEsta],
   );

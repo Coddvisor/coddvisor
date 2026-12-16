@@ -93,7 +93,7 @@ describe("RF-TAL-05: dos publicaciones a la vez", () => {
     const [a, c, gastado] = [await guardar(), await guardar(), await guardar()];
     // El plan gratis trae 3 al mes: dos ya se gastaron, queda una.
     await b.dueno.unsafe(
-      `insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, mes)
+      `insert into empleo.publicacion_usada (tenant_id, id, aviso_id, tipo, fecha_del_mes)
        select $1, nucleo.uuid_nuevo(), $2, 'publicacion', date_trunc('month', now() at time zone 'America/Lima')::date
        from generate_series(1, 2)`,
       [negocioId, gastado],

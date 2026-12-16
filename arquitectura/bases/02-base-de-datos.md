@@ -186,6 +186,18 @@ reemplazar, y que se vacía sola al terminar la transacción.
 - El servicio entra a la base con `coddvisor_entrada`. Hereda los permisos de
   `coddvisor_app`, no puede cambiarse a ningún otro rol y no es dueño de nada.
   Nunca entra con el rol que aplica las migraciones.
+- En Talento el servidor entra con tres roles, cada uno con una sola cosa que
+  tomar: `coddvisor_entrada_servidor` toma `coddvisor_app`,
+  `coddvisor_entrada_autenticacion` toma `coddvisor_autenticacion` y
+  `coddvisor_entrada_trabajos` toma `coddvisor_trabajos`. Son tres y no uno
+  porque cada función de Supabase (el servidor, el inicio de sesión y los
+  trabajos) lleva su propio secreto: una se puede rotar o cerrar sin tocar a
+  las otras, y ninguna puede tomar lo de otra. Los crea el flujo «Preparar la
+  base de Talento» (`preparar-talento.yml`) con la misma forma que
+  `coddvisor_entrada`: con inicio de sesión, sin superusuario, sin saltarse la
+  seguridad por fila, sin ser dueño de nada y sin permisos propios; si uno ya
+  existe con algo de más, el flujo se detiene antes de cambiar ninguna clave.
+  (Cambio del 15-dic-2026.)
 - Para trabajar en un negocio se llama a una de las formas del portero (abajo).
   Una transacción trabaja en un solo negocio.
 - En el monorepo nuevo, `nucleo.tenant_actual()` y `nucleo.actor_actual()`
@@ -1116,11 +1128,15 @@ En el monorepo nuevo (cambio del 6-dic-2026, RNF-INT-03):
 
 | Lo que guarda          | Tipo          | Cómo se llama                              |
 |------------------------|---------------|--------------------------------------------|
-| Un instante            | `timestamptz` | termina en `_en`: `ocurrido_en`            |
+| Un instante            | `timestamptz` | termina en `_en`: `ocurrido_en`; o en `_desde`, `_hasta` si abre o cierra un periodo: `vigente_desde` |
 | Una fecha de negocio   | `date`        | `fecha_algo`, o termina en `_desde`, `_hasta` |
 | Un identificador       | `uuid`        | `id`, o termina en `_id`; `_por` si es quien lo hizo |
 | Un código de catálogo  | `text`        | termina en `_codigo`: `moneda_codigo`      |
 | Un sí o no             | `boolean`     | empieza con `es_`, `esta_`, `tiene_`, `permite_`, `requiere_`, `usa_`, `incluye_` |
+
+Una columna que termina en `_id` o `_por` es un identificador (`uuid`). El
+revisor de la base mira el tipo de cada columna, también el de un dominio, y
+señala el nombre que no le corresponde (cambio del 12-dic-2026, R10).
 
 ### Historia
 
@@ -1547,6 +1563,16 @@ de un negocio: el negocio no la escribe ni la lee, y sin una marca vigente su
 primera entrevista no es en el local. Su porqué está en `../talento/propuestas/talento.md`, «Lo que se decidió
 el 12 de diciembre de 2026: la primera entrevista». Pendiente de la aprobación
 de un administrador.
+
+Con la solicitud 4 de R9 (T33, 15-dic-2026) entra a la lista de control
+`control.migracion_aplicada` en el monorepo nuevo: el registro de las
+migraciones que `paquetes/base/migrar.ts` aplicó a una base real, con su
+huella. Ya figuraba en la lista del sistema; aquí se vuelve a pedir porque la
+lista del monorepo nuevo es otra (`TABLAS_DE_CONTROL` del verificador). No es
+de un negocio ni de una persona, solo la escribe quien migra y nadie más la
+lee. Solo se anexa, como un libro: ni quien migra edita, borra ni vacía una
+fila. Su porqué está en el plan de R9, decisión 11. Pendiente de la
+aprobación de un administrador.
 
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los

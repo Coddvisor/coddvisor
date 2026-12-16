@@ -1,8 +1,9 @@
 # El ícono de la app
 
-Estado: **propuesta**. Lo aprueba la fundadora, porque toca la identidad (C26
-de la brújula). Mientras tanto, el ícono oficial sigue siendo
-`marca/logo/coddvisor-icono.svg`.
+Estado: **aprobado** por la fundadora el 15-dic-2026 (C26 de la brújula). Es el
+ícono de la app; la otra propuesta, la de la entrada, queda como registro. Hasta
+que pase a `marca/logo/`, en su propia solicitud, el ícono de la foto de perfil
+y de la pestaña sigue siendo `marca/logo/coddvisor-icono.svg`, que no cambia.
 
 Está inspirado en la cabeza del logo, **redibujada**: las orejas son de punta
 redonda, los ojos van llenos y con un punto de luz, y el ámbar lleva una luz suave
@@ -75,10 +76,9 @@ pregunta de cuál prefieren.
 
 ## Qué falta
 
-1. Que la fundadora lo apruebe, o pida cambios.
-2. Elegir entre este y la otra propuesta que ya existe,
-   `prototipos/entrar/propuesta-icono/icono-app.svg`. C26 dice qué cambia con cada
-   una.
+1. Pasarlo a `marca/logo/` y corregir la guía de marca («Usos incorrectos»,
+   «Versiones» y «Archivos»), en su propia solicitud. Las preguntas (2) y (3) de
+   C26, el ícono de inicio de la web en el iPhone y el gato de la entrada, siguen
+   con su recomendación.
+2. Ponerlo en la configuración de `aplicaciones/movil` cuando exista.
 3. Verlo en un iPhone y en el Android de referencia.
-4. Si se aprueba, pasa a `marca/logo/`, y la guía de marca y `aplicaciones/movil`
-   lo usan, en su propia solicitud.

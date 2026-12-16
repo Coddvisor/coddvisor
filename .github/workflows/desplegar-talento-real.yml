@@ -1,0 +1,229 @@
+# Publica la web real de Talento en talento.coddvisor.com (R9, T42): la web, las
+# dos funciones de Supabase (talento y trabajos), el secreto que comparten con
+# el repartidor y el Worker de Cloudflare «coddvisor-talento». Es el mismo
+# Worker que ya tiene conectada la dirección: una publicación reemplaza su
+# versión entera y no toca el dominio, porque la configuración no declara
+# ninguna ruta ni ningún dominio (el dominio se conecta y se quita en el panel de
+# Cloudflare, nunca desde aquí).
+#
+# Corre SOLO A MANO, desde la pestaña Actions, SOLO desde main y en el entorno
+# «talento» de GitHub, que guarda sus variables y sus secretos. Unir a main no
+# publica: la primera publicación se hace después de que la base de Talento esté
+# lista, y la hace una persona (decisión 17 de la ronda R9).
+#
+# Antes de guardar un secreto o publicar algo, se niega si el proyecto de
+# Supabase no está en sa-east-1 (RNF-PRI-04). Al terminar comprueba, sin ningún
+# secreto, tres cosas: que la salud responde por el Worker, que llamar la función
+# directo da 403, y que la dirección responde la web real con «noindex» y no la
+# maqueta. Si algo falla, volver atrás es promover la versión anterior en el
+# panel de Cloudflare (Implementaciones): es la maqueta, y la dirección nunca
+# queda vacía.
+#
+# Cada paso ve solo lo que usa: el token de Supabase y el de Cloudflare nunca
+# están juntos en el mismo paso. Nada se escribe en el registro ni en el entorno
+# de los pasos siguientes; el secreto compartido pasa por un archivo que solo lee
+# quien lo creó y se borra al terminar.
+#
+# La guía de la ronda: arquitectura/talento/rondas/r9-entorno-de-prueba/.
+name: Desplegar Talento real
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una publicación a la vez; una nueva espera a la que corre y ninguna la cancela.
+concurrency:
+  group: talento-real
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  desplegar:
+    name: Desplegar Talento
+    # A mano también se puede elegir otra rama: aquí no pasa.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: talento
+    env:
+      COREPACK: corepack@0.36.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Una corrida que esperó en la fila, o que se repitió con «Re-run», trae el
+      # código del main de cuando se pidió. Si main ya avanzó, se niega: publicaría
+      # la versión vieja encima de la nueva. Lee main sin credenciales (el
+      # repositorio es público) y no ve ningún secreto. Se vuelve a correr desde main.
+      - name: Esta corrida es del main de hoy
+        run: |
+          set -euo pipefail
+          principal="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)"
+          if [ "$principal" != "$GITHUB_SHA" ]; then
+            echo "::error::Main ya avanzó desde que se pidió esta corrida: publicaría una versión vieja. No se publica nada. Vuelva a correr el flujo desde main."
+            exit 1
+          fi
+      # La maqueta de Talento se publicaba en este mismo Worker, con otra
+      # configuración, sin las variables de la web real: una publicación suya dejaba
+      # /api sin funcionar. La tarea T48 de la ronda R9 la retiró. Si alguien devuelve
+      # su configuración, este flujo no publica.
+      - name: La maqueta ya no se publica sola
+        run: |
+          set -euo pipefail
+          if [ -e prototipos/talento/wrangler.jsonc ]; then
+            echo "::error::Volvió prototipos/talento/wrangler.jsonc: publica la maqueta en este mismo Worker y pisaría la web real. Retírelo antes de publicar. No se publica nada."
+            exit 1
+          fi
+      # Lo primero con efectos, antes de instalar nada: la región del proyecto real, según
+      # Supabase. Si no es sa-east-1, o no se puede confirmar, la corrida termina
+      # aquí y no se publica nada.
+      - name: Comprobar que el proyecto está en sa-east-1
+        env:
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          TALENTO_REGION: ${{ vars.TALENTO_REGION }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node aplicaciones/servidor/src/despliegue/comprobar-region.ts
+      # La CLI de Supabase, en la misma versión exacta que los demás flujos.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.108.0
+      # Las llaves que no nacen aquí (las del acceso, el portero, el segundo paso,
+      # las dos conexiones a la base y el reloj de los trabajos) las deja la
+      # preparación de la base. Aquí solo se mira por nombre que existan: si falta
+      # una, la función no arrancaría, y es mejor saberlo antes de publicar.
+      - name: Revisar que las llaves de la función ya estén en Supabase
+        env:
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          existentes="$(supabase secrets list --project-ref "$TALENTO_SUPABASE_PROYECTO" --output json | jq -r '.[].name')"
+          faltan=""
+          for nombre in AUTENTICACION_SECRETO PORTERO_LLAVE SEGUNDO_PASO_LLAVE BASE_DE_DATOS_URL BASE_DE_DATOS_URL_AUTENTICACION TRABAJOS_SECRETO; do
+            printf '%s\n' "$existentes" | grep -qx "$nombre" || faltan="$faltan $nombre"
+          done
+          if [ -n "$faltan" ]; then
+            echo "::error::A la función de Talento le faltan estas llaves en Supabase:$faltan. Las deja la preparación de la base; no se publica nada."
+            exit 1
+          fi
+          echo "Las llaves de la función están en Supabase."
+      # Corepack baja el pnpm exacto de packageManager y comprueba su huella.
+      - name: Instalar pnpm
+        run: |
+          npm install --global --ignore-scripts "$COREPACK"
+          corepack enable
+      - name: Instalar la web y el servidor de Talento
+        run: pnpm install --frozen-lockfile --filter "@coddvisor/talento..." --filter "@coddvisor/servidor..."
+      - name: Construir la web de Talento
+        run: pnpm --filter @coddvisor/talento construir
+      # El paquete de cada función, con las versiones que fija el candado.
+      - name: Empaquetar las dos funciones
+        run: pnpm --filter @coddvisor/servidor empaquetar-motor
+      # La misma versión exacta de Wrangler que publica el panel, instalada fuera
+      # del repositorio y sin correr programas al instalarse.
+      - name: Instalar Wrangler
+        run: |
+          mkdir -p "$RUNNER_TEMP/wrangler"
+          cp sistema/herramientas/repartidor/wrangler/package.json sistema/herramientas/repartidor/wrangler/package-lock.json "$RUNNER_TEMP/wrangler/"
+          npm ci --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/wrangler"
+          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" --version
+      - name: Armar la configuración del Worker
+        env:
+          TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          TALENTO_REGION: ${{ vars.TALENTO_REGION }}
+        run: node sistema/herramientas/repartidor/construir-talento.ts --salida "$RUNNER_TEMP/talento" --paginas aplicaciones/talento/dist
+      # Arma el Worker sin publicarlo y sin ningún token: si la configuración no
+      # sirve, se sabe aquí, antes de tocar Supabase o Cloudflare.
+      - name: Ensayo sin publicar
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: >-
+          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --dry-run
+          --config "$RUNNER_TEMP/talento/wrangler.json" --outdir "$RUNNER_TEMP/talento/ensayo"
+      # El secreto que comparten la función y el Worker nace aquí, nuevo en cada
+      # corrida. Va primero a la función (desde ahí rechaza al Worker anterior) y
+      # queda en un archivo para el Worker. Si algo falla después de este paso,
+      # /api responde 403 hasta volver a correr el flujo; las páginas no cambian.
+      - name: Guardar el secreto compartido y las llaves de Google en Supabase
+        env:
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
+          GOOGLE_CLIENTE_ID: ${{ secrets.GOOGLE_CLIENTE_ID }}
+          GOOGLE_CLIENTE_SECRETO: ${{ secrets.GOOGLE_CLIENTE_SECRETO }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # Un valor con comillas, barras, signos de dinero o saltos de línea rompería el
+          # archivo de variables. Se rechaza sin decir el valor.
+          for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN; do
+            case "${!nombre}" in
+              "") echo "::error::Falta $nombre. No se publica nada."; exit 1 ;;
+              *[\"\\$\`$'\n\r']*) echo "::error::$nombre trae un carácter que rompería el archivo de variables (comillas, barra, signo de dinero o salto de línea). No se publica nada."; exit 1 ;;
+            esac
+          done
+          carpeta="$RUNNER_TEMP/talento-secretos"
+          mkdir -p "$carpeta"
+          trap 'rm -f "$carpeta/funcion.env"' EXIT
+          SECRETO="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
+          printf '::add-mask::%s\n' "$SECRETO"
+          printf 'REPARTIDOR_SECRETO="%s"\nTALENTO_ORIGEN="%s"\nGOOGLE_CLIENTE_ID="%s"\nGOOGLE_CLIENTE_SECRETO="%s"\n' \
+            "$SECRETO" "$TALENTO_ORIGEN" "$GOOGLE_CLIENTE_ID" "$GOOGLE_CLIENTE_SECRETO" > "$carpeta/funcion.env"
+          printf '{"CODDVISOR_TALENTO_SECRETO":"%s"}' "$SECRETO" > "$carpeta/worker.json"
+          supabase secrets set --project-ref "$TALENTO_SUPABASE_PROYECTO" --env-file "$carpeta/funcion.env"
+      # Sin el pase de Supabase en el encabezado, como pide config.toml: la puerta
+      # es el secreto del repartidor. La CLI arma cada función con Docker, que trae el runner.
+      # «talento» va al final: desde que arranca con el secreto nuevo, /api responde 403
+      # hasta que se publica el Worker, y así la espera es lo más corta posible.
+      - name: Desplegar las funciones talento y trabajos
+        working-directory: aplicaciones/servidor
+        env:
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          supabase functions deploy trabajos --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes
+          supabase functions deploy talento --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes
+      # El único paso que ve el token de Cloudflare, y no ve el de Supabase.
+      - name: Publicar el Worker coddvisor-talento
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          trap 'rm -f "$RUNNER_TEMP/talento-secretos/worker.json"' EXIT
+          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --config "$RUNNER_TEMP/talento/wrangler.json" --secrets-file "$RUNNER_TEMP/talento-secretos/worker.json"
+      # Como cualquiera desde afuera, sin ningún secreto. Espera y reintenta,
+      # porque la publicación tarda en llegar a todo Cloudflare. Si no responde
+      # así, termina en rojo y se vuelve a la versión anterior en el panel.
+      - name: Comprobar la salud, la puerta y la web real
+        env:
+          TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+        run: |
+          set -uo pipefail
+          directo="https://$TALENTO_SUPABASE_PROYECTO.supabase.co/functions/v1/talento/api/salud"
+          for intento in 1 2 3 4 5 6 7 8; do
+            sleep 15
+            salud="$(curl --silent --show-error --output "$RUNNER_TEMP/salud" --write-out '%{http_code}' "$TALENTO_ORIGEN/api/salud" || true)"
+            puerta="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$directo" || true)"
+            curl --silent --show-error --fail --dump-header "$RUNNER_TEMP/cabeceras" --output "$RUNNER_TEMP/pagina" "$TALENTO_ORIGEN/" || true
+            if [ "$salud" = 200 ] && grep -q '"ok":true' "$RUNNER_TEMP/salud" \
+              && [ "$puerta" = 403 ] \
+              && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras" \
+              && grep -q 'data-producto="talento"' "$RUNNER_TEMP/pagina" \
+              && ! grep -qi 'prototipo' "$RUNNER_TEMP/pagina"; then
+              echo "La salud responde por el Worker, la función rechaza la llamada directa y $TALENTO_ORIGEN responde la web real con noindex."
+              exit 0
+            fi
+            echo "Intento $intento: salud=$salud, llamada directa=$puerta (debe ser 403); todavía no responde como la web real."
+          done
+          echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise."
+          exit 1

@@ -234,8 +234,12 @@ función de Supabase lo hará al arrancar.
 - **FR-01.** Cada capa usa solo a las que declara: el núcleo a nadie; los
   contratos y los países, al núcleo; los módulos, al núcleo, a los contratos y a
   otros módulos; las aplicaciones, al núcleo, a los contratos y a los módulos.
-  Ni un módulo ni una aplicación importan el paquete de un país por su nombre, y
-  ninguna capa usa a las aplicaciones. (La capa de las aplicaciones entra el
+  Ni un módulo ni una aplicación importan el paquete de un país por su nombre
+  (una sola excepción, con nombre: `aplicaciones/servidor/src/migrar-talento.ts`
+  importa `@coddvisor/pais-pe` para sembrar el Perú al migrar la base de Talento,
+  que hoy es de un solo país; se va con el segundo país. Está en
+  `.dependency-cruiser.cjs` y su prueba es `herramientas/fronteras.test.ts`.
+  Cambio del 15-dic-2026), y ninguna capa usa a las aplicaciones. (La capa de las aplicaciones entra el
   26-nov-2026, con el servicio del tramo 3 de identidad.)
 - **FR-02.** A otra carpeta se entra solo por su puerta, `publico.ts`.
 - **FR-03.** Nadie importa pruebas, herramientas ni archivos de fuera del sistema.

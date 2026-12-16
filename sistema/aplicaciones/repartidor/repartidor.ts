@@ -55,6 +55,15 @@
  *   Desde afuera, ese camino responde que no existe sin llamar a la función, y el
  *   encabezado del reloj se descarta de todo pedido.
  *
+ * - Talento (talento.coddvisor.com, R9 decisión 17): el mismo código, en un Worker
+ *   aparte. Con las cuatro variables de Talento (VARIABLES.talento y las que le
+ *   siguen), el Worker es de Talento y no del panel: atiende solo la dirección que
+ *   dice su variable (ninguna está escrita aquí; cualquier otra no existe), manda
+ *   /api a la función «talento» con su región, su secreto y la IP de la persona, y
+ *   sirve lo demás de los archivos fijos de la web. Todo lleva noindex hasta abrir
+ *   (SIN_BUSCADORES_HASTA_ABRIR). Sin variables de Talento, nada de esto cambia el
+ *   panel; con las de los dos, no se atiende nada y lo dice (leerEntornoDeTalento).
+ *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
  * función sin el secreto ni manda pedidos a otra región. La dirección de la
@@ -69,9 +78,9 @@
  */
 import {
   API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
-  ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
-  SEGURIDAD_DE_LAS_PAGINAS, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
 /** Los archivos fijos del Worker (Workers static assets, el enlace ASSETS). */
@@ -189,6 +198,72 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
     return { ok: false, faltas };
   }
   return { ok: true, valor: { paginas, frenoDeLaApi, frenoDeBuscar, funcion, region, secreto, panel, comunidad, gestion }, avisos, avisosDeLaWeb };
+}
+
+/** Lo que el Worker de Talento necesita, ya revisado. */
+export interface ConfiguracionDeTalento {
+  readonly paginas: ArchivosFijos;
+  readonly frenoDeLaApi: Freno;
+  /** El nombre de la dirección que atiende (talento.coddvisor.com): ninguna otra existe. */
+  readonly direccion: string;
+  readonly funcion: URL;
+  readonly region: string;
+  readonly secreto: string;
+}
+
+/** La lectura del entorno de Talento: lo que sirve, o lo que falta (solo nombres de variables). */
+export type LecturaDeTalento =
+  | { readonly ok: true; readonly valor: ConfiguracionDeTalento }
+  | { readonly ok: false; readonly faltas: readonly string[] };
+
+const VARIABLES_DE_TALENTO = [VARIABLES.talento, VARIABLES.funcionDeTalento, VARIABLES.regionDeTalento, VARIABLES.secretoDeTalento] as const;
+/** Lo que es solo del panel y su servicio: un Worker de Talento no lo trae. */
+const VARIABLES_DEL_PANEL = [
+  VARIABLES.funcion, VARIABLES.region, VARIABLES.secreto, VARIABLES.panel, VARIABLES.comunidad, VARIABLES.frenoDeBuscar,
+  VARIABLES.gestion, VARIABLES.regionDeGestion, VARIABLES.secretoDeGestion,
+] as const;
+
+// Un enlace (el freno de la búsqueda) no es un texto: está puesto si existe. Un
+// valor que no es texto también cuenta como puesto, para que una variable mal
+// puesta no deje al Worker volver al modo del panel en silencio.
+const estaPuesta = (env: EntornoDelRepartidor, nombre: string): boolean => {
+  const valor = env[nombre];
+  if (valor === undefined || valor === null) return false;
+  return typeof valor === "string" ? texto(valor) !== "" : true;
+};
+
+/**
+ * Revisa el entorno de un Worker de Talento. Es de Talento cuando trae alguna de
+ * sus cuatro variables: entonces devuelve su lectura, y si falta algo, qué falta
+ * (nunca su valor). Sin ninguna, null: es el Worker del panel. Con las de Talento
+ * y alguna del panel, no se atiende nada: serían dos productos con las llaves
+ * mezcladas en un solo Worker (decisión 3 del plan de R9).
+ */
+export function leerEntornoDeTalento(env: EntornoDelRepartidor): LecturaDeTalento | null {
+  if (!VARIABLES_DE_TALENTO.some((nombre) => estaPuesta(env, nombre))) return null;
+  const faltas: string[] = [];
+  const paginas = env[VARIABLES.paginas];
+  const frenoDeLaApi = env[VARIABLES.frenoDeLaApi];
+  if (!tieneFetch(paginas)) faltas.push(`${VARIABLES.paginas}: faltan los archivos fijos de la web`);
+  if (!tieneLimit(frenoDeLaApi)) faltas.push(`${VARIABLES.frenoDeLaApi}: falta el freno de /api`);
+
+  const direccion = texto(env[VARIABLES.talento]);
+  if (!NOMBRE_DE_DIRECCION.test(direccion)) faltas.push(`${VARIABLES.talento}: falta, o no es el nombre de una dirección (talento.ejemplo.test)`);
+  const funcion = direccionHttps(texto(env[VARIABLES.funcionDeTalento]));
+  if (funcion === null) faltas.push(`${VARIABLES.funcionDeTalento}: falta, o no es una dirección https sin consulta`);
+  const region = texto(env[VARIABLES.regionDeTalento]);
+  if (!REGION.test(region)) faltas.push(`${VARIABLES.regionDeTalento}: falta, o no tiene la forma de una región (sa-east-1)`);
+  const secreto = texto(env[VARIABLES.secretoDeTalento]);
+  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) {
+    faltas.push(`${VARIABLES.secretoDeTalento}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
+  }
+  const delPanel = VARIABLES_DEL_PANEL.filter((nombre) => estaPuesta(env, nombre));
+  if (delPanel.length > 0) {
+    faltas.push(`${VARIABLES.talento}: este Worker es de Talento y también trae variables del panel (${delPanel.join(", ")}): un Worker es de uno o del otro`);
+  }
+
+  if (faltas.length > 0 || funcion === null || !tieneFetch(paginas) || !tieneLimit(frenoDeLaApi)) return { ok: false, faltas };
+  return { ok: true, valor: { paginas, frenoDeLaApi, direccion, funcion, region, secreto } };
 }
 
 /** Una dirección https sin consulta, fragmento ni usuario, o null. */
@@ -701,6 +776,8 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
 export async function pedirLaCopia(env: EntornoDelRepartidor, opciones: Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion"> = {}): Promise<void> {
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
+  // El Worker de Talento no tiene comunidad ni reloj: no hay copia que pedir.
+  if (leerEntornoDeTalento(env) !== null) return;
   const lectura = leerEntorno(env);
   if (!lectura.ok) {
     anotar(`El repartidor no está bien configurado: no pidió la copia de las guías.\n  - ${lectura.faltas.join("\n  - ")}`);
@@ -753,6 +830,8 @@ function conLaVersion(pedido: Request, env: EntornoDelRepartidor, respuesta: Res
 async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: OpcionesDelRepartidor): Promise<Response> {
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
+  const deTalento = leerEntornoDeTalento(env);
+  if (deTalento !== null) return await atenderTalento(pedido, deTalento, anotar, pedirALaFuncion);
   const lectura = leerEntorno(env);
   if (!lectura.ok) {
     anotar(`El repartidor no está bien configurado:\n  - ${lectura.faltas.join("\n  - ")}`);
@@ -788,6 +867,41 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
   if (!esDeLaApi(camino)) return servirPagina(pedido, configuracion.paginas);
   if (lectura.avisosDeLaWeb.length > 0) anotar(["La web nueva sigue apagada: /api del panel respondió como hoy.", ...lectura.avisosDeLaWeb].join("\n  - "));
   return apiRetirada(pedido);
+}
+
+// ---------------------------------------------------------------------------
+// Talento (R9, decisión 17)
+// ---------------------------------------------------------------------------
+
+/**
+ * Un pedido al Worker de Talento: /api va a su función (apiDeUnaFuncion) y toda
+ * otra dirección es de la web, que sirve Cloudflare desde sus archivos fijos (una
+ * web de una sola página: la página de entrada para toda dirección que no es un
+ * archivo). Toda página pasa por este código (el armado pone run_worker_first
+ * en verdadero, para que cada respuesta lleve «noindex» y los encabezados de
+ * seguridad sin un archivo aparte). Solo la dirección que dice la variable existe.
+ */
+async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
+  if (!lectura.ok) {
+    anotar(`El Worker de Talento no está bien configurado:\n  - ${lectura.faltas.join("\n  - ")}`);
+    return fallo(503, ERRORES.interno, SIN_BUSCADORES_HASTA_ABRIR);
+  }
+  const talento = lectura.valor;
+  const direccion = new URL(pedido.url);
+  if (direccion.hostname !== talento.direccion) {
+    anotar("Llegó un pedido a una dirección que este Worker no atiende: respondió que no existe.");
+    return fallo(404, ERRORES.noExiste, SIN_BUSCADORES_HASTA_ABRIR);
+  }
+  if (esDeLaApi(direccion.pathname)) {
+    return await apiDeUnaFuncion(pedido, talento.frenoDeLaApi, {
+      nombre: "talento", lugar: "de Talento", variableDelSecreto: VARIABLES.secretoDeTalento,
+      funcion: talento.funcion, region: talento.region, secreto: talento.secreto, otroSecreto: null,
+      entrada: "/", errores: ERRORES_DE_TALENTO, encabezados: SIN_BUSCADORES_HASTA_ABRIR,
+    }, anotar, pedirALaFuncion);
+  }
+  const pagina = conSeguridad(await talento.paginas.fetch(pedido));
+  for (const [nombre, valor] of Object.entries(SIN_BUSCADORES_HASTA_ABRIR)) pagina.headers.set(nombre, valor);
+  return pagina;
 }
 
 /** Si el pedido es una navegación del navegador (un GET o HEAD que pide una página, como la vuelta de Google), y no un programa. */
@@ -844,9 +958,9 @@ const esHaciaLaEntrada = (camino: string): boolean => HACIA_LA_ENTRADA.some((bas
  * problema (TIPO_DEL_PROBLEMA) con la clave de su texto, que nadie guarda en el
  * camino. A una navegación, la entrada: una persona nunca ve un JSON.
  */
-function errorDeLaWeb(pedido: Request, estado: number, clave: string, extra: Readonly<Record<string, string>> = {}): Response {
+function errorDeLaWeb(pedido: Request, estado: number, clave: string, extra: Readonly<Record<string, string>> = {}, entrada: string = ENTRADA_DE_LA_WEB): Response {
   if (esNavegacion(pedido)) {
-    return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: ENTRADA_DE_LA_WEB, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...SOLO_CON_CIFRADO } });
+    return new Response(null, { status: ESTADO_HACIA_LA_PORTADA, headers: { location: entrada, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...SOLO_CON_CIFRADO, ...extra } });
   }
   return new Response(JSON.stringify({ type: "about:blank", title: clave, status: estado, clave }), {
     status: estado,
@@ -860,11 +974,11 @@ function errorDeLaWeb(pedido: Request, estado: number, clave: string, extra: Rea
  * mandaría también a la comunidad, a www y a talento, y la comunidad la
  * reenviaría a su función. Lo anota sin la cookie.
  */
-function quitarLasCookiesDeLaZona(encabezados: Headers, anotar: (mensaje: string) => void): void {
+function quitarLasCookiesDeLaZona(encabezados: Headers, anotar: (mensaje: string) => void, nombre: string, lugar: string): void {
   const cookies = encabezados.getSetCookie();
   const propias = cookies.filter((cookie) => dominioDeLaCookie(cookie) === null);
   if (propias.length === cookies.length) return;
-  anotar(`gestion respondió ${String(cookies.length - propias.length)} cookie(s) con Domain: no salen del panel.`);
+  anotar(`${nombre} respondió ${String(cookies.length - propias.length)} cookie(s) con Domain: no salen ${lugar}.`);
   encabezados.delete("set-cookie");
   for (const cookie of propias) encabezados.append("set-cookie", cookie);
 }
@@ -873,72 +987,114 @@ function quitarLasCookiesDeLaZona(encabezados: Headers, anotar: (mensaje: string
 const esenciaDelTipo = (respuesta: Response): string => (respuesta.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
 
 /**
- * /api del panel con la web encendida: solo por https (si no, a la misma
- * dirección por https, sin leer nada), con el freno por IP de /api, a la función
- * gestion con su región, la IP de la persona y su propio secreto (no el de la
- * comunidad). Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO y sin las cookies
- * que el navegador rechazaría. Si el freno corta, el freno o la función no
- * responden, o responde Supabase en su lugar con su propia falla (500 o más, sin
- * ser un problema del servidor), un error con su clave (ERRORES_DE_LA_WEB).
+ * Adónde y cómo llega /api a una función de Supabase que atiende una web: la de
+ * gestion (la web nueva del panel) o la de Talento. Lo que difiere entre las dos
+ * es solo esto; lo demás (el cifrado, el freno, el contrato con la función, lo que
+ * sale al navegador) es lo mismo y vive en apiDeUnaFuncion.
  */
-async function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Gestion, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
+interface DestinoDeLaApi {
+  /** La función, su región y su secreto: null si el secreto falta o es corto, y entonces /api responde que no se pudo. */
+  readonly funcion: URL;
+  readonly region: string;
+  readonly secreto: string | null;
+  /** El nombre de la función, como lo dicen el registro y los avisos. */
+  readonly nombre: string;
+  /** De quién es esta /api, para el registro: «del panel», «de Talento». */
+  readonly lugar: string;
+  /** El nombre de la variable de su secreto, para el registro (nunca su valor). */
+  readonly variableDelSecreto: string;
+  /** El secreto de otra función que este no puede repetir, con el nombre de su variable, o null. */
+  readonly otroSecreto: { readonly variable: string; readonly valor: string } | null;
+  /** Adonde lleva una navegación que no se pudo atender: una persona nunca ve un JSON. */
+  readonly entrada: string;
+  /** Las claves de texto de lo que dice el Worker cuando no reenvía. */
+  readonly errores: { readonly sinServidor: string; readonly demasiados: string };
+  /** Lo que además lleva toda respuesta de esta /api, también un error. */
+  readonly encabezados: Readonly<Record<string, string>>;
+}
+
+/**
+ * /api de una web con la función de Supabase que la atiende: solo por https (si
+ * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
+ * a la función con su región, la IP de la persona y su propio secreto. Lo que
+ * responde sale con SIN_GUARDAR_EN_EL_CAMINO y sin las cookies que el navegador
+ * rechazaría. Si el freno corta, el freno o la función no responden, o responde
+ * Supabase en su lugar con su propia falla (500 o más, sin ser un problema del
+ * servidor), un error con su clave de texto.
+ */
+async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: DestinoDeLaApi, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
   const direccion = new URL(pedido.url);
+  const error = (estado: number, clave: string, extra: Readonly<Record<string, string>> = {}): Response => errorDeLaWeb(pedido, estado, clave, { ...destino.encabezados, ...extra }, destino.entrada);
   if (direccion.protocol !== PROTOCOLO_DE_LA_API) {
     const segura = new URL(direccion.href);
     segura.protocol = PROTOCOLO_DE_LA_API;
-    return new Response(null, { status: 308, headers: { location: segura.href, "cache-control": SIN_GUARDAR_EN_EL_CAMINO } });
+    return new Response(null, { status: 308, headers: { location: segura.href, "cache-control": SIN_GUARDAR_EN_EL_CAMINO, ...destino.encabezados } });
   }
-  if (gestion.secreto === null) {
-    anotar(`${VARIABLES.secretoDeGestion}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres: /api del panel no llega a gestion.`);
-    return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
+  const secreto = destino.secreto;
+  if (secreto === null) {
+    anotar(`${destino.variableDelSecreto}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres: /api ${destino.lugar} no llega a ${destino.nombre}.`);
+    return error(503, destino.errores.sinServidor);
   }
-  if (gestion.secreto === configuracion.secreto) {
-    anotar(`${VARIABLES.secretoDeGestion} es el mismo de ${VARIABLES.secreto}: quien tuviera uno abriría las dos funciones, y /api del panel no llega a gestion.`);
-    return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
+  if (destino.otroSecreto !== null && secreto === destino.otroSecreto.valor) {
+    anotar(`${destino.variableDelSecreto} es el mismo de ${destino.otroSecreto.variable}: quien tuviera uno abriría las dos funciones, y /api ${destino.lugar} no llega a ${destino.nombre}.`);
+    return error(503, destino.errores.sinServidor);
   }
   const ip = ipDe(pedido);
-  const pasa = await pasaElFreno(configuracion.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar);
-  if (pasa === null) return errorDeLaWeb(pedido, 503, ERRORES_DE_LA_WEB.sinServidor);
-  if (!pasa) return errorDeLaWeb(pedido, 429, ERRORES_DE_LA_WEB.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
+  const pasa = await pasaElFreno(frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar);
+  if (pasa === null) return error(503, destino.errores.sinServidor);
+  if (!pasa) return error(429, destino.errores.demasiados, { "retry-after": String(LIMITES_DEL_REPARTIDOR.esperaTrasElFrenoS) });
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
   // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
-  // cuerpo pasa tal cual, sin leerlo: el tope lo pone gestion, con su propio error.
+  // cuerpo pasa tal cual, sin leerlo: el tope lo pone la función, con su propio error.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
-  const reenviado = new Request(direccionEnLaFuncion(gestion.funcion, pedida), {
+  const reenviado = new Request(direccionEnLaFuncion(destino.funcion, pedida), {
     method: esHead ? "GET" : pedido.method,
-    headers: encabezadosParaLaFuncion(pedido, { funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto }, ip),
+    headers: encabezadosParaLaFuncion(pedido, { funcion: destino.funcion, region: destino.region, secreto }, ip),
     redirect: "manual",
     ...(conCuerpo ? { body: pedido.body, duplex: "half" } : {}),
   } as RequestInit);
   let respuesta: Response;
   try {
     respuesta = await pedirALaFuncion(reenviado);
-  } catch (error) {
-    anotar(`La función gestion no respondió: ${nombreDelError(error)}`);
-    return errorDeLaWeb(pedido, 502, ERRORES_DE_LA_WEB.sinServidor);
+  } catch (falla) {
+    anotar(`La función ${destino.nombre} no respondió: ${nombreDelError(falla)}`);
+    return error(502, destino.errores.sinServidor);
   }
   if (respuesta.status >= PRIMER_ESTADO_DE_FALLA && esenciaDelTipo(respuesta) !== TIPO_DEL_PROBLEMA) {
-    anotar(`La función gestion respondió ${String(respuesta.status)} sin un problema del servidor: lo respondió Supabase en su lugar.`);
+    anotar(`La función ${destino.nombre} respondió ${String(respuesta.status)} sin un problema del servidor: lo respondió Supabase en su lugar.`);
     await respuesta.body?.cancel();
-    return errorDeLaWeb(pedido, respuesta.status, ERRORES_DE_LA_WEB.sinServidor);
+    return error(respuesta.status, destino.errores.sinServidor);
   }
   // A una navegación, un error (el del servidor, o uno que respondió Supabase en su
   // lugar, como 404 si la función no está o 401 si pide un JWT) la lleva a la
   // entrada: una persona nunca ve un JSON. A lo que pide la web, pasa como vino.
   if (respuesta.status >= 400 && esNavegacion(pedido)) {
     await respuesta.body?.cancel();
-    return errorDeLaWeb(pedido, respuesta.status, ERRORES_DE_LA_WEB.sinServidor);
+    return error(respuesta.status, destino.errores.sinServidor);
   }
   const salida = new Response(esHead ? null : respuesta.body, respuesta);
   if (esHead) await respuesta.body?.cancel();
   salida.headers.set("cache-control", SIN_GUARDAR_EN_EL_CAMINO);
   for (const nombre of ENCABEZADOS_DE_LAS_CACHES) salida.headers.delete(nombre);
-  for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) salida.headers.set(nombre, valor);
+  // Lo que la función y el Worker se dicen no sale a la persona, ni aunque la función lo repita.
+  salida.headers.delete(ENCABEZADOS.secreto);
+  salida.headers.delete(ENCABEZADOS.ip);
+  for (const [nombre, valor] of Object.entries({ ...SOLO_CON_CIFRADO, ...destino.encabezados })) salida.headers.set(nombre, valor);
   quitarLasCookiesAjenas(salida.headers, direccion.hostname);
-  quitarLasCookiesDeLaZona(salida.headers, anotar);
+  quitarLasCookiesDeLaZona(salida.headers, anotar, destino.nombre, destino.lugar);
   return salida;
+}
+
+/** /api del panel con la web encendida: a la función gestion, con su propio secreto, distinto del de la comunidad. */
+function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Gestion, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
+  return apiDeUnaFuncion(pedido, configuracion.frenoDeLaApi, {
+    nombre: "gestion", lugar: "del panel", variableDelSecreto: VARIABLES.secretoDeGestion,
+    funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
+    otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
+    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
+  }, anotar, pedirALaFuncion);
 }
 

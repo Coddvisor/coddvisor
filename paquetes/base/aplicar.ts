@@ -1,6 +1,6 @@
 // Aplica las migraciones de paquetes/base en orden por nombre: un archivo, una
-// transacción. Lo usan las pruebas; la herramienta que migra la base real
-// (HAB-06) llega aparte y nadie ejecuta SQL a mano en una base real.
+// transacción. Lo usan las pruebas; la herramienta que migra la base real es
+// migrar.ts (HAB-06) y nadie ejecuta SQL a mano en una base real.
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { leerSql } from "./sql.ts";

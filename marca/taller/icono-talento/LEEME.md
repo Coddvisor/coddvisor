@@ -1,8 +1,9 @@
 # El ícono de Coddvisor Talento
 
-Estado: **propuesta**. Lo aprueba la fundadora, porque toca la identidad (C27
-de la brújula). Va de la mano con el ícono de la app (`../icono-app/`, C26):
-si ese cambia, este cambia con él.
+Estado: **aprobado** por la fundadora el 15-dic-2026 (C27 de la brújula), sin
+esperar la prueba con personas. Puede cambiar más adelante. Va de la mano con
+el ícono de la app (`../icono-app/`, C26, aprobado el mismo día): si ese cambia,
+este cambia con él.
 
 Es **el mismo gato** del ícono de la app, el de la boleta, con un **maletín
 celeste** en lugar de la boleta. La persona que lleva la app lo eligió el
@@ -81,11 +82,10 @@ Los PNG se sacan de los SVG con la orden de Chrome que está en `../RELEVO.md`,
 
 ## Qué falta
 
-1. Probarlo con personas junto al de la app («Lo que hay que mirar», arriba).
-2. Que la fundadora lo apruebe, o pida cambios (C27). Se decide junto con
-   C26: si el ícono de la app cambia, este se rehace desde el mismo gato.
+1. Pasarlo a `marca/logo/`, en la misma solicitud que el ícono de la app.
+2. Probarlo con personas junto al de la app («Lo que hay que mirar», arriba),
+   cuando se pueda: ya está aprobado, y la prueba dice si conviene cambiarlo.
 3. Verlo en un iPhone y en el Android de referencia. En el iPhone, el filo
    del maletín queda a menos de una unidad de 100 de la esquina: mirar que
    el recorte del teléfono no lo toque.
-4. Si se aprueba, pasa a `marca/logo/` en su propia solicitud. La app de
-   Talento todavía no existe: cuando exista, lo pone en su configuración.
+4. Ponerlo en la configuración de la app de Talento cuando exista.

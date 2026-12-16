@@ -160,7 +160,7 @@ async function cuenta(q: Consultar, correo: string, nombre: string): Promise<str
     [correo],
   );
   await q(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, $2, $3, true)",
+    "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, $2, $3, true)",
     [id, nombre, correo],
   );
   return id;

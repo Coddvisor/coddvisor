@@ -4,7 +4,7 @@
 // aplicaciones/talento.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { confirmacion, marco, panelLateral } from "@coddvisor/ui-recetas";
+import { confirmacion, marco, pagina, panelLateral } from "@coddvisor/ui-recetas";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
@@ -19,17 +19,26 @@ import {
   Conversacion,
   CopiarEnlace,
   Eleccion,
+  Encabezado,
   GrupoDeCasillas,
   IconoEntrar,
+  Iniciales,
   LineaDeTiempo,
   ListaDeDatos,
   ListaDeFilas,
   Marco,
+  MensajePasajero,
+  Menu,
+  Pagina,
   PanelLateral,
   Pastilla,
+  type PestanaDelMarco,
+  type PropsDelMarco,
+  ProveedorDeMensajes,
   Selector,
   Tarjeta,
   Titulo,
+  Vacio,
 } from "../src/index.ts";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
@@ -47,9 +56,329 @@ describe("ui-web: los componentes del catálogo", () => {
         <Titulo>Inicio</Titulo>
       </Marco>,
     );
-    assert.match(h, /<header[^>]*>.*Coddvisor Talento.*Servicio privado de Coddvisor/s);
+    // Los dos en la cabecera; desde R12, la línea privada va primero, en su fila delgada (decisión 14).
+    assert.match(h, /<header[^>]*>.*Servicio privado de Coddvisor.*Coddvisor Talento.*<\/header>/s);
     assert.match(h, /<main[^>]*id="contenido"[^>]*>.*<h1[^>]*>Inicio<\/h1>/s);
     assert.match(h, /<footer[^>]*>.*href="https:\/\/libro.example\/"[^>]*>Libro de reclamaciones/s);
+  });
+
+  // El marco nuevo (R12): nacieron como falla esperada en T22, y T27 les quitó la marca.
+  const marcoNuevo = (hijos: React.ReactNode) =>
+    html(
+      <Marco
+        nombre="Coddvisor Talento"
+        producto="Talento"
+        logotipo="/logotipo.svg"
+        logo="/gato.svg"
+        lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+        textoSaltar="Ir al contenido"
+        hrefInicio="/"
+        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "https://libro.example/" }]}
+      >
+        {hijos}
+      </Marco>,
+    );
+
+  it("RF-TAL-19: la cabecera es un bloque oscuro que abre con la línea privada en su fila, antes de la firma", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    assert.match(cabecera, /^<header[^>]*data-tema="oscuro"/);
+    const linea = cabecera.indexOf("Servicio privado de Coddvisor");
+    const firma = cabecera.search(/<a[^>]*href="\/"/);
+    assert.isAbove(linea, -1);
+    assert.isAbove(firma, linea, "la línea privada va antes de la firma");
+  });
+
+  it("RF-TAL-19: la firma dice «Coddvisor Talento» completo: en el celular en texto junto al gato, y en la computadora el logotipo y el producto", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    const firma = /<a[^>]*href="\/"[^>]*>.*?<\/a>/s.exec(h)?.[0] ?? "";
+    assert.match(firma, /aria-label="Coddvisor Talento"/);
+    assert.match(firma, />Coddvisor Talento</);
+    assert.match(firma, />Talento</);
+    // Los dos logos son decorativos: el nombre ya lo dice.
+    assert.match(
+      firma,
+      /<img[^>]*src="\/logotipo.svg"[^>]*alt=""|<img[^>]*alt=""[^>]*src="\/logotipo.svg"/,
+    );
+    assert.match(
+      firma,
+      /<img[^>]*src="\/gato.svg"[^>]*alt=""|<img[^>]*alt=""[^>]*src="\/gato.svg"/,
+    );
+  });
+
+  it("RF-TAL-19: el libro de reclamaciones va en el pie, también oscuro", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    assert.match(
+      h,
+      /<footer[^>]*data-tema="oscuro"[^>]*>.*href="https:\/\/libro.example\/"[^>]*>.*Libro de reclamaciones/s,
+    );
+  });
+
+  it("EX-17: bajo la cabecera va la franja, con sus siete papeles de color en orden", () => {
+    const h = marcoNuevo(<Titulo>Inicio</Titulo>);
+    const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    const papeles = [...cabecera.matchAll(/bg-brand-stripe-(\d)/g)].map((m) => m[1]);
+    assert.deepEqual(papeles, ["1", "2", "3", "4", "5", "6", "7"]);
+  });
+
+  it("EX-08, EX-18: las iniciales van en un círculo decorativo: dos letras del nombre, una si el nombre tiene una, y el ícono si no hay nombre", () => {
+    const letras = (nombre: string) => {
+      const h = html(<Iniciales nombre={nombre} />);
+      assert.match(h, /^<span[^>]*aria-hidden="true"/);
+      return h.replace(/<[^>]+>/g, "");
+    };
+    assert.strictEqual(letras("Rosa Quispe"), "RQ");
+    assert.strictEqual(letras("Rosa María Quispe Huamán"), "RM");
+    // Las palabras que unen («de», «los») no cuentan si hay nombres con mayúscula.
+    assert.strictEqual(letras("María de los Ángeles"), "MÁ");
+    assert.strictEqual(letras("rosa quispe"), "RQ");
+    assert.strictEqual(letras("A"), "A");
+    assert.strictEqual(letras("  Lucía  "), "L");
+    const sinNombre = html(<Iniciales nombre="   " />);
+    assert.include(sinNombre, 'data-icono="usuario"');
+    assert.strictEqual(sinNombre.replace(/<[^>]+>/g, ""), "");
+  });
+
+  it("EX-08, EX-11: el mensaje pasajero se anuncia como estado y «Deshacer» es optativo", () => {
+    // Un estado se anuncia sin quitarle el foco a nadie: la región es status y polite, nunca alert.
+    const region = html(<ProveedorDeMensajes>{null}</ProveedorDeMensajes>);
+    assert.match(region, /role="status"/);
+    assert.match(region, /aria-live="polite"/);
+    assert.notInclude(region, "alert");
+    const solo = html(<MensajePasajero texto="Su aviso ya está publicado." />);
+    assert.include(solo, "Su aviso ya está publicado.");
+    assert.notInclude(solo, "<button");
+    const con = html(
+      <MensajePasajero
+        texto="Renovado por 30 días más."
+        deshacer={{ texto: "Deshacer", alElegir: () => {} }}
+      />,
+    );
+    assert.match(con, /<button[^>]*type="button"[^>]*>Deshacer<\/button>/);
+    // El ícono acompaña al texto: decorativo.
+    assert.match(
+      html(<MensajePasajero texto="Listo" icono={<IconoEntrar />} />),
+      /<svg[^>]*aria-hidden="true"/,
+    );
+  });
+
+  it("EX-08, EX-11: el Marco lleva la región donde se anuncian los mensajes, y nace vacía", () => {
+    const h = html(
+      <Marco
+        nombre="Coddvisor Talento"
+        lineaPrivada="Servicio privado de Coddvisor."
+        textoSaltar="Ir al contenido"
+        hrefInicio="/"
+        enlacesDelPie={[]}
+      >
+        <p>Página</p>
+      </Marco>,
+    );
+    const region = /<div[^>]*role="status"[^>]*>(.*?)<\/div>/s.exec(h);
+    assert.isNotNull(region);
+    assert.strictEqual(region?.[1], "");
+    assert.lengthOf([...h.matchAll(/role="status"/g)], 1);
+  });
+
+  it("EX-08, EX-14: la pantalla vacía dice qué pasa con un título, un ícono decorativo y, si lo hay, el siguiente paso", () => {
+    const h = html(
+      <Vacio
+        icono={<IconoEntrar />}
+        titulo="La cola está al día."
+        detalle="Cuando llegue algo, aparece aquí."
+      >
+        <a href="/avisos">Ver los avisos</a>
+      </Vacio>,
+    );
+    assert.match(h, /<h2[^>]*>La cola está al día\.<\/h2>/);
+    assert.include(h, "Cuando llegue algo, aparece aquí.");
+    assert.match(h, /<svg[^>]*aria-hidden="true"/);
+    assert.include(h, '<a href="/avisos">Ver los avisos</a>');
+    // No es una alerta ni se anuncia: es un lugar donde no hay nada.
+    assert.notMatch(h, /role="(?:alert|status)"/);
+    // Si es la página entera (un error), su título es el h1.
+    assert.match(html(<Vacio nivel={1} titulo="No existe." />), /<h1[^>]*>No existe\.<\/h1>/);
+    const sinPaso = html(<Vacio titulo="Nada aquí." />);
+    assert.notInclude(sinPaso, "<svg");
+    assert.notInclude(sinPaso, "<p");
+  });
+
+  it("EX-08, EX-18: el menú es un botón que dice si está abierto y qué controla, y una lista de enlaces y botones que nace cerrada", () => {
+    const h = html(
+      <Menu
+        etiqueta="Su cuenta"
+        boton={<Iniciales nombre="Rosa Quispe" />}
+        titulo="Rosa Quispe"
+        grupos={[
+          [
+            { texto: "Mi perfil", href: "/perfil" },
+            { texto: "Mi cuenta", href: "/cuenta" },
+          ],
+          [{ texto: "Salir", alElegir: () => {} }],
+        ]}
+      />,
+    );
+    const boton = /<button[^>]*>/.exec(h)?.[0] ?? "";
+    assert.match(boton, /type="button"/);
+    // Su nombre va como texto oculto: las iniciales del botón no se anuncian.
+    assert.match(
+      h,
+      /<button[^>]*><span[^>]*sr-only[^>]*>Su cuenta<\/span><span aria-hidden="true"/,
+    );
+    assert.match(boton, /aria-expanded="false"/);
+    const id = /aria-controls="([^"]+)"/.exec(boton)?.[1];
+    assert.isString(id);
+    // React lo escribe como popoverTarget; en HTML, el nombre de un atributo no distingue mayúsculas.
+    assert.match(boton, new RegExp(`popovertarget="${id}"`, "i"));
+    const panel = new RegExp(`<div[^>]*id="${id}"[^>]*>.*</div>`, "s").exec(h)?.[0] ?? "";
+    assert.match(panel, /popover="auto"/);
+    assert.match(panel, /<p[^>]*>Rosa Quispe<\/p>/);
+    assert.lengthOf([...panel.matchAll(/<ul/g)], 2);
+    assert.match(panel, /<li[^>]*><a[^>]*href="\/perfil"[^>]*>Mi perfil<\/a><\/li>/);
+    assert.match(panel, /<li[^>]*><button[^>]*type="button"[^>]*>Salir<\/button><\/li>/);
+    // Un menú no es un botón ámbar, y no lleva sombra en reposo (EX-10, EX-17).
+    assert.notInclude(h, "bg-primary");
+    assert.notMatch(h, /\bshadow-(?!\[inset)/);
+    // El patrón de divulgación: ni role="menu" ni role="menuitem", que piden flechas y no Tab.
+    assert.notInclude(h, 'role="menu');
+  });
+
+  it("EX-08, EX-10: el encabezado lleva «Volver» antes del título, el título, su bajada y sus acciones", () => {
+    const h = html(
+      <Encabezado
+        titulo="Mis avisos"
+        bajada="Lo que publicó su negocio."
+        volver={{ texto: "Volver a su cuenta", href: "/cuenta" }}
+        acciones={<Boton>Invitar</Boton>}
+      />,
+    );
+    assert.match(
+      h,
+      /<a[^>]*href="\/cuenta"[^>]*>.*Volver a su cuenta<\/a>.*<h1[^>]*>Mis avisos<\/h1>.*<p[^>]*>Lo que publicó su negocio.<\/p>/s,
+    );
+    // «Volver» es un enlace: va subrayado (EX-18), con su ícono decorativo.
+    assert.match(h, /<a[^>]*class="[^"]*underline[^"]*"[^>]*><svg[^>]*aria-hidden="true"/);
+    assert.include(h, "Invitar");
+    assert.notInclude(h, "data-tema");
+    // Sin volver ni bajada, solo el título.
+    const solo = html(<Encabezado titulo="Su cuenta" />);
+    assert.notInclude(solo, "<a");
+    assert.notInclude(solo, "<p");
+  });
+
+  it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada", () => {
+    const h = html(
+      <Encabezado portada titulo="Trabajos cerca de usted" bajada="Sin pagar nada." />,
+    );
+    assert.match(h, /^<div[^>]*data-tema="oscuro"[^>]*class="[^"]*bg-card/);
+    assert.match(
+      h,
+      /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
+    );
+  });
+
+  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {
+    const ancho = (a: "ancha" | "angosta" | "entrar" | "columna") =>
+      /max-w-([a-z-]+)/.exec(html(<Pagina ancho={a}>Texto</Pagina>))?.[1];
+    assert.strictEqual(ancho("ancha"), "content-wide");
+    assert.strictEqual(ancho("angosta"), "content-narrow");
+    assert.strictEqual(ancho("entrar"), "content-entry");
+    assert.strictEqual(ancho("columna"), "column");
+    assert.match(html(<Pagina ancho="ancha">Texto</Pagina>), /^<div[^>]*>Texto<\/div>$/);
+  });
+
+  // El marco con su menú (R12, T28): el menú del lado, la cuenta y la barra de abajo del teléfono.
+  const conMenu = (extra: Partial<PropsDelMarco>) =>
+    html(
+      <Marco
+        nombre="Coddvisor Talento"
+        lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+        textoSaltar="Ir al contenido"
+        hrefInicio="/"
+        enlacesDelPie={[]}
+        nombreDelMenu="Menú"
+        {...extra}
+      >
+        <Titulo>Inicio</Titulo>
+      </Marco>,
+    );
+  const navs = (h: string) => [...h.matchAll(/<nav[^>]*>.*?<\/nav>/gs)].map((m) => m[0]);
+  const marcadas = (nav: string) =>
+    [...nav.matchAll(/<(?:a|button)[^>]*aria-current="page"[^>]*>/g)].map((m) => m[0]);
+  const cuenta = {
+    nombre: "Rosa Quispe",
+    etiqueta: "Su cuenta",
+    pestana: "Cuenta",
+    grupos: [[{ texto: "Mi cuenta", href: "/cuenta" }]],
+  };
+  const pestanas = [
+    { texto: "Mis avisos", href: "/avisos" },
+    { texto: "Su equipo", href: "/negocio/equipo" },
+  ];
+
+  it("EX-26: el menú del lado va en la cabecera y en la barra de abajo, y cada uno marca una sola pestaña: la de la página", () => {
+    const h = conMenu({
+      pestanas: [
+        pestanas[0] as PestanaDelMarco,
+        { ...pestanas[1], marcada: true } as PestanaDelMarco,
+      ],
+      cuenta,
+    });
+    const [arriba, abajo] = navs(h);
+    assert.match(arriba ?? "", /^<nav[^>]*aria-label="Menú"/);
+    assert.match(abajo ?? "", /^<nav[^>]*aria-label="Menú"/);
+    assert.match(/<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "", /<nav/);
+    for (const nav of [arriba, abajo]) {
+      const m = marcadas(nav ?? "");
+      assert.lengthOf(m, 1);
+      assert.include(m[0], 'href="/negocio/equipo"');
+    }
+  });
+
+  it("EX-26: si la página no tiene su pestaña, la barra de abajo marca la última, la cuenta; la cabecera, ninguna", () => {
+    const h = conMenu({ pestanas, cuenta });
+    const [arriba, abajo] = navs(h);
+    assert.lengthOf(marcadas(arriba ?? ""), 0);
+    const m = marcadas(abajo ?? "");
+    assert.lengthOf(m, 1);
+    assert.match(m[0] ?? "", /^<button/);
+    // La cuenta es la última de la barra, con su nombre visible.
+    assert.match(
+      abajo ?? "",
+      /<button[^>]*aria-current="page"[^>]*>.*Cuenta<\/span><\/button>(?:(?!<button).)*<\/nav>$/s,
+    );
+  });
+
+  it("EX-26: sin cuenta, la acción de la cabecera es la última pestaña del teléfono", () => {
+    const h = conMenu({
+      pestanas: [{ texto: "Avisos", href: "/", marcada: true }],
+      accion: { texto: "Entrar", href: "/entrar" },
+    });
+    const abajo = navs(h)[1] ?? "";
+    assert.match(abajo, /<a[^>]*href="\/entrar"[^>]*>.*Entrar.*<\/a><\/nav>$/s);
+    const enEntrar = conMenu({
+      pestanas: [{ texto: "Avisos", href: "/" }],
+      accion: { texto: "Entrar", href: "/entrar" },
+    });
+    assert.include(marcadas(navs(enEntrar)[1] ?? "")[0], 'href="/entrar"');
+  });
+
+  it("EX-10, EX-18: la acción de la cabecera es secundaria, y la cuenta abre su menú desde sus iniciales", () => {
+    const h = conMenu({ pestanas, cuenta, accion: { texto: "Publicar", href: "/avisos/nuevo" } });
+    const cabecera = /<header[^>]*>.*<\/header>/s.exec(h)?.[0] ?? "";
+    assert.match(
+      cabecera,
+      /<a(?=[^>]*href="\/avisos\/nuevo")(?=[^>]*class="[^"]*bg-secondary)[^>]*>/,
+    );
+    assert.notInclude(h, "bg-primary");
+    assert.match(
+      cabecera,
+      /<button[^>]*aria-expanded="false"[^>]*><span[^>]*sr-only[^>]*>Su cuenta<\/span><span aria-hidden="true"[^>]*>RQ<\/span><\/button>/,
+    );
+  });
+
+  it("EX-26: sin menú, la página no lleva ninguno, ni la barra de abajo", () => {
+    assert.lengthOf(navs(conMenu({})), 0);
   });
 
   it("RF-TAL-19: el campo asocia su etiqueta, su ayuda y su error, y marca lo inválido", () => {
@@ -140,14 +469,15 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.deepEqual(usan, ["BotonDeGoogle.tsx"]);
   });
 
-  it("RF-TAL-19: el logo de cada modo sigue al data-tema de la página", () => {
+  it("RF-TAL-19: la cabecera y el pie son oscuros en los dos modos: sus logos son los del fondo oscuro y no dependen del equipo", () => {
     const h = html(
       <Marco
         nombre="Coddvisor Talento"
+        producto="Talento"
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
         textoSaltar="Ir al contenido"
-        logo="/claro.svg"
-        logoOscuro="/oscuro.svg"
+        logo="/gato-fondo-oscuro.svg"
+        logotipo="/logotipo-fondo-oscuro.svg"
         hrefInicio="/"
         enlacesDelPie={[]}
       >
@@ -155,8 +485,15 @@ describe("ui-web: los componentes del catálogo", () => {
       </Marco>,
     );
     assert.notInclude(h, "prefers-color-scheme");
-    assert.match(h, /<img[^>]*src="\/claro.svg"[^>]*class="[^"]*dark:hidden/);
-    assert.match(h, /<img[^>]*src="\/oscuro.svg"[^>]*class="[^"]*hidden dark:block/);
+    assert.notInclude(h, "dark:");
+    assert.match(h, /<header[^>]*data-tema="oscuro"/);
+    assert.match(h, /<footer[^>]*data-tema="oscuro"/);
+    // El gato en el teléfono y el logotipo desde la tableta: uno se esconde donde va el otro.
+    assert.match(h, /<img[^>]*src="\/gato-fondo-oscuro.svg"[^>]*class="[^"]*tablet:hidden/);
+    assert.match(
+      h,
+      /<img[^>]*src="\/logotipo-fondo-oscuro.svg"[^>]*class="[^"]*hidden tablet:block/,
+    );
   });
 
   it("RF-TAL-19: el marco empieza con un enlace para ir al contenido", () => {
@@ -299,9 +636,15 @@ describe("ui-web: los componentes del catálogo", () => {
       ].map((m) => m[1]),
     );
     const s = marco();
-    const clases = [confirmacion().raiz(), s.cabeceraDentro(), s.contenido(), s.pieDentro()].join(
-      " ",
-    );
+    const clases = [
+      confirmacion().raiz(),
+      s.cabeceraDentro(),
+      s.contenido(),
+      s.pieDentro(),
+      s.franja(),
+      pagina({ ancho: "columna" }),
+      pagina({ ancho: "ancha" }),
+    ].join(" ");
     const leidas = [...clases.matchAll(/(?:\(|var\()(--[a-z0-9-]+)/g)].map((m) => m[1]);
     assert.deepStrictEqual(
       leidas.filter((v) => !variables.has(v)),
@@ -309,7 +652,8 @@ describe("ui-web: los componentes del catálogo", () => {
     );
     // Un ancho tope y el velo de atrás, sin color-mix con un número como porcentaje.
     assert.include(confirmacion().raiz(), "max-w-column");
-    assert.include(s.contenido(), "max-w-column");
+    // El ancho lo pone la página (Pagina), no el marco: la columna de hoy, mientras dura la ronda R12.
+    assert.include(pagina({ ancho: "columna" }), "max-w-column");
     assert.match(confirmacion().raiz(), /backdrop:bg-\S+/);
     assert.notMatch(clases, /\/\(--opacity/);
   });

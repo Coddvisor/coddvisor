@@ -157,6 +157,15 @@ resumida. Lo decide el equipo.
   `disableCSRFCheck: false`), para que las pruebas prueben lo que corre en
   producción. El servidor, además, rechaza con 403 todo lo que cambia algo
   sin el origen de Talento.
+- **El pase de Google suelto está apagado (15-dic-2026).** Better Auth acepta
+  en `POST /sign-in/social` (y en `/link-social`) un `idToken` de Google
+  mandado por el cliente: un pase válido sirve hasta que vence, tantas veces
+  como se mande, sin PKCE ni un nonce que se gaste. Eso va contra RF-TAL-01
+  («la verificación de entrada se usa una vez»). `crearAutenticacion` pone
+  `disableIdTokenSignIn: true`, y toda entrada web que monta identidad (Talento
+  y el sistema) entra solo por el flujo con código y PKCE: un pase suelto
+  vuelve con 404 `ID_TOKEN_NOT_SUPPORTED`. La app de Talento tendrá su propia
+  entrada, con un nonce que el servidor da y gasta (R16).
 - **El portero firma el contexto.** `portero.abrir_negocio` y
   `abrir_persona` revisan la llave del servidor contra su resumen en
   `control.llave_del_portero` y escriben el contexto con una firma atada a la
@@ -426,7 +435,13 @@ parte F.)
   esa revisión (`20261223100000_el_sistema_en_la_firma.sql`).
   Con la de Talento, todo sigue igual. El servidor del sistema pregunta al
   arrancar de qué sistema es su llave (`portero.sistema_de_la_llave`): con la
-  de Talento no arranca.
+  de Talento no arranca. El portero del equipo (`portero.abrir_equipo_de`)
+  abre a la persona solo en el sistema de su llave: la llave filtrada de un
+  servidor no abre al equipo en el otro sistema
+  (`20261231120000_el_equipo_en_el_sistema_de_su_llave.sql`, decisión del
+  14-dic-2026). Por lo mismo, el segundo paso se da solo en una sesión del
+  sistema de la llave (`identidad.dar_mi_segundo_paso`, CV052): la llave de un
+  sistema no lo marca en una sesión del otro.
 - **Una sesión es de un solo sistema.** `control.sesion.sistema_codigo` (las de
   antes, de Talento) y `ultimo_uso_en`. Cada aplicación dice su sistema en
   `EntradaDeLaAplicacion`, y su adaptador de Better Auth solo ve y cambia sus

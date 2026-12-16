@@ -193,6 +193,9 @@ export const CONTROL_QUE_APUNTA_FUERA: Readonly<Record<string, string>> = {
 // su imagen.
 const PROPIO = (n: string) =>
   `${n}.nspname not in ('pg_catalog', 'information_schema', '${ESQUEMA_DE_EXTENSIONES}', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
+/** Tablas de control que solo se anexan: llevan los candados de un libro. */
+export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = ["control.migracion_aplicada"] as const;
+
 const NOMBRE = `n.nspname || '.' || c.relname`;
 /** El search_path de toda función nuestra, como lo guarda pg_proc.proconfig (BD-14). */
 const SEARCH_PATH = "'search_path=pg_catalog, pg_temp'";
@@ -232,6 +235,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.lectura_del_equipo",
   "control.llave_del_portero",
   "control.membresia_de_cuenta",
+  "control.migracion_aplicada",
   "control.olvido",
   "control.operacion_del_equipo",
   "control.parte_del_rol_del_equipo",
@@ -404,6 +408,18 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
       `le falta el candado ${disparador} siempre encendido`,
     );
   }
+  // Lo de control que solo se anexa (el registro de las migraciones) lleva los
+  // mismos candados de un libro, siempre encendidos: si no, bastaría quitar el
+  // disparador para editar la huella de una migración.
+  for (const disparador of ["inmutable", "inmutable_al_vaciar"]) {
+    await regla(
+      `select ${NOMBRE} as donde ${registradas}
+       where t.esquema || '.' || t.tabla in (${TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN.map((x) => `'${x}'`).join(", ")})
+         and not exists (select 1 from pg_trigger g
+           where g.tgrelid = c.oid and g.tgname = '${disparador}' and g.tgenabled = 'A')`,
+      `le falta el candado ${disparador} siempre encendido`,
+    );
+  }
   await regla(
     `select ${NOMBRE} as donde ${registradas}
      where t.clase in ('raiz', 'negocio', 'custodia', 'comun', 'persona') and not exists (select 1 from pg_trigger g
@@ -542,6 +558,41 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
        where t.typtype = 'd' and ${PROPIO("n")} and obj_description(t.oid, 'pg_type') is null
      order by 1`,
     "no tiene comentario",
+  );
+
+  // BD-08: el nombre de una columna dice qué guarda. Se mira el tipo de base,
+  // así un dominio sobre date o boolean también cuenta. Un instante puede
+  // terminar en _desde o _hasta cuando abre o cierra un periodo.
+  const columnas = (tipo: string) =>
+    `select ${NOMBRE} || '.' || a.attname as donde from pg_attribute a
+     join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+     join pg_type t on t.oid = a.atttypid
+     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")}
+       and ${tipo}`;
+  const tipoDeBase = "(case when t.typtype = 'd' then t.typbasetype else t.oid end)";
+  await regla(
+    columnas(
+      `${tipoDeBase} = 'boolean'::regtype and a.attname !~ '^(es|esta|tiene|permite|requiere|usa|incluye)_'`,
+    ),
+    "es un sí o no y no empieza con es_, esta_, tiene_, permite_, requiere_, usa_ ni incluye_ (BD-08)",
+  );
+  await regla(
+    columnas(
+      `${tipoDeBase} = 'date'::regtype and a.attname !~ '^fecha_' and a.attname !~ '_(desde|hasta)$'`,
+    ),
+    "es una fecha y no empieza con fecha_ ni termina en _desde o _hasta (BD-08)",
+  );
+  await regla(
+    columnas(`${tipoDeBase} = 'timestamptz'::regtype and a.attname !~ '_(en|desde|hasta)$'`),
+    "es un instante y no termina en _en, ni en _desde o _hasta del periodo que abre o cierra (BD-08)",
+  );
+  await regla(
+    columnas(`${tipoDeBase} = 'uuid'::regtype and a.attname <> 'id' and a.attname !~ '_(id|por)$'`),
+    "es un identificador y no se llama id ni termina en _id o _por (BD-08)",
+  );
+  await regla(
+    columnas(`${tipoDeBase} <> 'uuid'::regtype and a.attname ~ '_(id|por)$'`),
+    "termina en _id o _por y no es un identificador (BD-08)",
   );
 
   // BD-17: una columna con datos de una persona no deja muestras en las estadísticas.

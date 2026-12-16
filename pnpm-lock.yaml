@@ -473,12 +473,18 @@ importers:
 
   aplicaciones/servidor:
     dependencies:
+      '@coddvisor/base':
+        specifier: workspace:*
+        version: link:../../paquetes/base
       '@coddvisor/empleo':
         specifier: workspace:*
         version: link:../../modulos/empleo
       '@coddvisor/identidad':
         specifier: workspace:*
         version: link:../../modulos/identidad
+      '@coddvisor/pais-pe':
+        specifier: workspace:*
+        version: link:../../paquetes/paises/pe
       '@coddvisor/tesoreria':
         specifier: workspace:*
         version: link:../../modulos/tesoreria
@@ -501,12 +507,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@coddvisor/base':
-        specifier: workspace:*
-        version: link:../../paquetes/base
-      '@coddvisor/pais-pe':
-        specifier: workspace:*
-        version: link:../../paquetes/paises/pe
       '@coddvisor/textos':
         specifier: workspace:*
         version: link:../../paquetes/textos

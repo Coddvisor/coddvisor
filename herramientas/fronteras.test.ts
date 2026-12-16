@@ -96,6 +96,19 @@ describe("FR-01: ni la app ni el formateador importan un país", () => {
     ]);
   }, 60_000);
 
+  it("FR-01: la entrada que migra la base de Talento siembra el Perú: es la única excepción", () => {
+    const { violaciones } = enUnaCopia({
+      ...PERU,
+      "aplicaciones/servidor/src/migrar-talento.ts":
+        'import { peru } from "../../../paquetes/paises/pe/publico.ts";\nexport const x = peru;\n',
+      "aplicaciones/servidor/src/otra-entrada.ts":
+        'import { peru } from "../../../paquetes/paises/pe/publico.ts";\nexport const y = peru;\n',
+    });
+    assert.deepStrictEqual(violaciones, [
+      "aplicacion-importa-un-pais: aplicaciones/servidor/src/otra-entrada.ts → paquetes/paises/pe/publico.ts",
+    ]);
+  }, 60_000);
+
   it("FR-01: textos que importa un país, frena", () => {
     const { violaciones } = enUnaCopia({
       ...PERU,

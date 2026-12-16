@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { pedidoDePrueba } from "./acceso.ts";
 import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { llaveDe, sembrarElSistema } from "./sistema.ts";
 import { enNegocio, equipo, LLAVE, negocioNuevo, sembrarTalento } from "./talento.ts";
 
 describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () => {
@@ -14,12 +15,13 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
   beforeAll(async () => {
     db = await baseMigrada();
     await sembrarTalento(db);
+    await sembrarElSistema(db);
     // Un tercer sistema, y roles del sistema «sistema»: uno que administra los accesos,
     // uno que se ofrece por pedido y uno que no.
     await db.exec(`
       insert into control.sistema_del_equipo (codigo, clave_de_texto, orden)
         values ('tercero', 'identidad.sistemas_del_equipo.sistema', 3);
-      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema, ofrecible_por_pedido) values
+      insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema, es_ofrecible_por_pedido) values
         ('admin_de_sistema', 'identidad.roles_del_equipo.administrador', 20, timestamptz '2026-12-01 00:00:00+00', 'sistema', false),
         ('cifras_de_sistema', 'identidad.roles_del_equipo.solo_cifras', 21, timestamptz '2026-12-01 00:00:00+00', 'sistema', true);
       insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) values
@@ -46,7 +48,7 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
     await comoRol(db, "coddvisor_app");
     const r = await db.query<{ ok: boolean }>(
       "select portero.abrir_equipo_de($1, $2, $3, $4) as ok",
-      [LLAVE, t.cuenta, t.sesion, sistema],
+      [llaveDe(sistema), t.cuenta, t.sesion, sistema],
     );
     assert.isTrue(r.rows[0]?.ok, "el portero no abrió");
   }
@@ -79,13 +81,13 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
         await db.query<{
           sistema_origen: string;
           sistema_destino: string;
-          pidio_cuenta: string;
+          pedido_por: string;
           cuenta_id: string;
           rol_de_origen: string;
           situacion: string;
           dias: number;
         }>(
-          `select sistema_origen, sistema_destino, pidio_cuenta, cuenta_id, rol_de_origen, situacion,
+          `select sistema_origen, sistema_destino, pedido_por, cuenta_id, rol_de_origen, situacion,
                   round(extract(epoch from (vence_en - creado_en)) / 86400)::int as dias
              from control.pedido_de_acceso where id = $1`,
           [id],
@@ -94,7 +96,7 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
       assert.deepEqual(p, {
         sistema_origen: "sistema",
         sistema_destino: "talento",
-        pidio_cuenta: admin.cuenta,
+        pedido_por: admin.cuenta,
         cuenta_id: persona.cuenta,
         rol_de_origen: "cifras_de_sistema",
         situacion: "pendiente_destino",
@@ -379,7 +381,7 @@ describe("RF-NEG-12: pedir acceso para alguien del equipo en otro sistema", () =
       assert.isTrue(await lee(usada), `la puerta no lee ${usada}`);
     }
     for (const ajena of [
-      "pidio_cuenta",
+      "pedido_por",
       "rol_de_origen",
       "decidio_por",
       "decidio_en",

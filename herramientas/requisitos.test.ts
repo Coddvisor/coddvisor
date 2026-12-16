@@ -5,6 +5,7 @@ import {
   cumple,
   type Herramienta,
   leerVersion,
+  lineasDe,
   numeroDeFase,
   type Paquete,
   reglaDe,
@@ -162,6 +163,54 @@ describe("revisar", () => {
     expect(() => numeroDeFase("fase 4")).toThrow(/F0, F1/);
     const rara = herramienta({ id: "rara", capa: "capa 4" });
     expect(() => revisar([rara], paquete, new Map(), sinCarpetas)).toThrow(/F0, F1/);
+  });
+});
+
+describe("un programa que está pero no responde", () => {
+  // Pasó el 15-dic-2026: después de actualizar Xcode, git existe pero sale con
+  // error hasta que se acepta su licencia, y la revisión decía «no se encontró».
+  const licencia =
+    "You have not agreed to the Xcode license agreements. Please run 'sudo xcodebuild -license' from within a Terminal window to review and agree to the Xcode and Apple SDKs license.";
+  const git = herramienta({
+    id: "git",
+    nombre: "Git",
+    para: "guarda la historia",
+    instalar: "En Mac, con «xcode-select --install».",
+  });
+
+  it("no se confunde con uno que falta, y frena si es obligatorio", () => {
+    const [resultado] = revisar(
+      [git],
+      paquete,
+      new Map([["git", { noResponde: licencia }]]),
+      new Set(),
+    );
+    expect(resultado?.estado).toBe("no-responde");
+    expect(resultado?.motivo).toBe(licencia);
+    expect(resultado?.frena).toBe(true);
+  });
+
+  it("dice lo que contestó el programa y no manda a instalarlo", () => {
+    const [resultado] = revisar(
+      [git],
+      paquete,
+      new Map([["git", { noResponde: licencia }]]),
+      new Set(),
+    );
+    if (!resultado) throw new Error("sin resultado");
+    const texto = lineasDe(resultado).join("\n");
+    expect(texto).toContain("está, pero no responde");
+    expect(texto).toContain(licencia);
+    expect(texto).not.toContain("no se encontró");
+    expect(texto).not.toContain("xcode-select --install");
+  });
+
+  it("el que de verdad falta sigue diciendo «no se encontró» y cómo instalarlo", () => {
+    const [resultado] = revisar([git], paquete, new Map([["git", null]]), new Set());
+    if (!resultado) throw new Error("sin resultado");
+    const texto = lineasDe(resultado).join("\n");
+    expect(texto).toContain("no se encontró");
+    expect(texto).toContain("xcode-select --install");
   });
 });
 

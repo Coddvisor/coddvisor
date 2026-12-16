@@ -155,6 +155,7 @@ function Invitacion() {
 export const invitacion = createRoute({
   getParentRoute: () => raiz,
   path: "/invitacion",
+  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
   loader: cargar,
   component: Invitacion,
 });

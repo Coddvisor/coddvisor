@@ -48,7 +48,7 @@ async function cuenta(): Promise<string> {
     [correo],
   );
   await b.dueno.unsafe(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Persona de prueba', $2, true)",
+    "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'Persona de prueba', $2, true)",
     [id, correo],
   );
   return id;
@@ -64,7 +64,7 @@ async function sumar(
 ) {
   const m = crypto.randomUUID();
   await t.unsafe(
-    "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, $2, $3, $4, 'activa')",
+    "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, $4, 'activa')",
     [negocio, m, c, principal],
   );
   await t.unsafe(

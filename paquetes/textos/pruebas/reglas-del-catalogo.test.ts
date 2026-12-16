@@ -12,7 +12,15 @@ import { existe, todas } from "../pruebas.ts";
 const RAIZ = join(import.meta.dirname, "..", "..", "..");
 // Además de los módulos y las aplicaciones, lo usa el propio paquete: la raya de
 // lo que falta («formato.dato.falta») la pone el formateador de importes y de números.
-const DONDE_SE_USAN = ["modulos", "aplicaciones", "paquetes/base/migraciones", "paquetes/textos"];
+// También el repartidor de Cloudflare, que vive en sistema/: el Worker de Talento
+// responde con claves de este catálogo cuando no reenvía un pedido (R9, T37).
+const DONDE_SE_USAN = [
+  "modulos",
+  "aplicaciones",
+  "paquetes/base/migraciones",
+  "paquetes/textos",
+  "sistema/aplicaciones/repartidor",
+];
 
 function archivos(dir: string): string[] {
   let salida: string[] = [];

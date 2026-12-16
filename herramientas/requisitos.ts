@@ -31,13 +31,22 @@ export interface Paquete {
   readonly engines?: { readonly node?: string };
 }
 
-export type Estado = "bien" | "falta" | "otra-version" | "mas-adelante";
+export type Estado = "bien" | "falta" | "no-responde" | "otra-version" | "mas-adelante";
+
+/**
+ * Lo que dio cada programa: su salida; null si no existe; o, si existe pero
+ * salió con error, lo primero que contestó (por ejemplo, que falta aceptar la
+ * licencia de Xcode).
+ */
+export type Salida = string | null | { readonly noResponde: string };
 
 export interface Resultado {
   readonly herramienta: Herramienta;
   readonly estado: Estado;
   /** La versión que se encontró, o null si no se encontró el programa. */
   readonly encontrada: string | null;
+  /** Lo que contestó un programa que está pero no responde; null en los demás casos. */
+  readonly motivo: string | null;
   /** La regla de versión: «>=26.13.1», «12.23.0», o null si basta con que exista. */
   readonly regla: string | null;
   /** Si este resultado no deja seguir. */
@@ -112,16 +121,33 @@ export function numeroDeFase(fase: string): number {
 export function revisar(
   herramientas: readonly Herramienta[],
   paquete: Paquete,
-  encontradas: ReadonlyMap<string, string | null>,
+  encontradas: ReadonlyMap<string, Salida>,
   carpetas: ReadonlySet<string>,
 ): Resultado[] {
   return herramientas.map((herramienta): Resultado => {
     numeroDeFase(herramienta.capa);
     const regla = reglaDe(herramienta, paquete);
     if (herramienta.carpeta !== undefined && !carpetas.has(herramienta.carpeta)) {
-      return { herramienta, estado: "mas-adelante", encontrada: null, regla, frena: false };
+      return {
+        herramienta,
+        estado: "mas-adelante",
+        encontrada: null,
+        motivo: null,
+        regla,
+        frena: false,
+      };
     }
     const salida = encontradas.get(herramienta.id) ?? null;
+    if (salida !== null && typeof salida !== "string") {
+      return {
+        herramienta,
+        estado: "no-responde",
+        encontrada: null,
+        motivo: salida.noResponde,
+        regla,
+        frena: herramienta.obligatoria,
+      };
+    }
     const encontrada = salida === null ? null : leerVersion(salida);
     let estado: Estado = "bien";
     if (encontrada === null) estado = "falta";
@@ -130,8 +156,30 @@ export function revisar(
       herramienta,
       estado,
       encontrada,
+      motivo: null,
       regla,
       frena: estado !== "bien" && herramienta.obligatoria,
     };
   });
+}
+
+/** Las líneas que preparar.mjs muestra por una herramienta. */
+export function lineasDe(resultado: Resultado): string[] {
+  const h = resultado.herramienta;
+  const pide = resultado.regla ? ` (pide ${resultado.regla})` : "";
+  if (resultado.estado === "bien") return [`  ✓ ${h.nombre} ${resultado.encontrada}${pide}`];
+  if (resultado.estado === "mas-adelante") {
+    return [`    ${h.nombre}: hace falta cuando exista ${h.carpeta}/ (capa ${h.capa}).`];
+  }
+  const marca = resultado.frena ? "✗" : "!";
+  const tipo = h.obligatoria ? "Obligatoria" : "Recomendada";
+  if (resultado.estado === "no-responde") {
+    return [
+      `  ${marca} ${h.nombre}: está, pero no responde. ${tipo}: ${h.para}.`,
+      `    Contestó: «${resultado.motivo}»`,
+      "    Cómo: haga lo que pide ese mensaje y corra de nuevo.",
+    ];
+  }
+  const que = resultado.estado === "falta" ? "no se encontró" : `tiene ${resultado.encontrada}`;
+  return [`  ${marca} ${h.nombre}: ${que}${pide}. ${tipo}: ${h.para}.`, `    Cómo: ${h.instalar}`];
 }
