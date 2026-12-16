@@ -2,7 +2,7 @@
 -- La escribe `pnpm foto`; no se ejecuta ni se edita (BD-15).
 
 -- esquema nucleo: El núcleo: lo que comparten todos los módulos (el dinero, el registro de tablas, los catálogos globales). No conoce módulos, países ni rubros.
--- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_puertas_configuracion: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE
+-- permisos del esquema: coddvisor_app: USAGE, coddvisor_libros: USAGE, coddvisor_padron: USAGE, coddvisor_puertas_configuracion: USAGE, coddvisor_puertas_empleo: USAGE, coddvisor_puertas_identidad: USAGE, coddvisor_puertas_nucleo: USAGE, coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE
 
 -- dominio importe: Un monto de dinero exacto, hasta 4 decimales (ESCALA_DE_LA_BASE), dentro del tope del Dinero del núcleo. Rechaza lo que no cabe; nunca redondea. Siempre va con moneda_codigo y moneda_decimales en su tabla.
 create domain nucleo.importe as numeric
@@ -132,6 +132,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.parametro_legal FOR EACH STA
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
+-- permisos de coddvisor_puertas_nucleo: SELECT
 
 -- tabla nucleo.tabla_registrada (clase control; seguridad por fila: no): Cada tabla del sistema con su clase. Solo se anexa. De aquí leen las herramientas; ninguna lista de tablas se escribe a mano.
 create table nucleo.tabla_registrada (
@@ -554,8 +555,146 @@ AS $function$
 $function$
 ;
 
+-- Lo último de una carga: anota de qué fecha es el padrón y hasta cuándo vale. CV181 si es más viejo que el cargado o de un día que no llegó; CV040 si el país no tiene sus días. Repetida con el mismo id, no anota dos veces.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION nucleo.padron_anotar_carga(p_id uuid, p_pais text, p_fecha_del_padron date, p_huella text, p_filas integer, p_sin_reconocer integer, p_publicado_en timestamp with time zone)
+ RETURNS date
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_hoy date;
+  v_ultima date;
+  v_publicado timestamptz;
+  v_hasta date;
+begin
+  perform nucleo.padron_trabar(p_pais);
+  select c.vigente_hasta into v_hasta from control.padron_carga c where c.id = p_id;
+  if found then
+    return v_hasta;
+  end if;
+  v_hoy := (now() at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (now() at time zone 'UTC')::date)).valor)::date;
+  select max(c.fecha_del_padron), max(c.publicado_en) into v_ultima, v_publicado
+    from control.padron_carga c where c.pais_codigo = p_pais and c.estado = 'activo';
+  -- Ni hacia atrás ni del futuro: una fecha rara alargaría o acortaría lo que
+  -- vale el padrón. Un día de margen, por la hora de quien lo publica.
+  if p_fecha_del_padron is null or p_fecha_del_padron > v_hoy + 1 or p_fecha_del_padron < v_ultima
+     or p_publicado_en < v_publicado then
+    raise exception 'El padrón de % con fecha % es más viejo que el cargado o de un día que no llegó', p_pais, p_fecha_del_padron
+      using errcode = 'CV181';
+  end if;
+  v_hasta := p_fecha_del_padron
+    + (nucleo.parametro_vigente(p_pais, 'padron.dias_de_vigencia', p_fecha_del_padron)).valor::integer;
+  insert into control.padron_carga (id, pais_codigo, fecha_del_padron, vigente_hasta, huella, filas, sin_reconocer, publicado_en)
+    values (p_id, p_pais, p_fecha_del_padron, v_hasta, p_huella, p_filas, p_sin_reconocer, p_publicado_en);
+  return v_hasta;
+end
+$function$
+;
+
+-- CV183 si se intenta cambiar de una carga anotada algo que no sea su estado.
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.padron_carga_solo_cambia_estado()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if (to_jsonb(new) - 'estado') is distinct from (to_jsonb(old) - 'estado') then
+    raise exception 'Una carga del padrón anotada no se edita: solo se retira' using errcode = 'CV183';
+  end if;
+  return new;
+end
+$function$
+;
+
+-- La huella MD5 de cada bloque guardado de un país, para que la carga suba solo los que cambiaron. No es una protección: solo compara.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION nucleo.padron_huellas(p_pais text)
+ RETURNS TABLE(tramo text, bloque integer, huella text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select b.tramo, b.bloque, md5(b.bits)
+    from control.padron_bloque b
+   where b.pais_codigo = p_pais
+   order by b.tramo, b.bloque
+$function$
+;
+
+-- Guarda bloques del padrón de un país: p_bits son los bloques seguidos, de 8192 bytes, en el orden de p_tramos y p_bloques. Devuelve cuántos cambiaron. CV182 si no cuadran.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION nucleo.padron_subir(p_pais text, p_tramos text[], p_bloques integer[], p_bits bytea)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuantos integer := coalesce(cardinality(p_tramos), 0);
+begin
+  if p_bits is null or v_cuantos <> coalesce(cardinality(p_bloques), 0)
+     or octet_length(p_bits) <> v_cuantos * 8192 then
+    raise exception 'Los tramos, los bloques y los bits no cuadran' using errcode = 'CV182';
+  end if;
+  perform nucleo.padron_trabar(p_pais);
+  insert into control.padron_bloque (pais_codigo, tramo, bloque, bits)
+    select p_pais, u.tramo, u.bloque, substring(p_bits from ((u.i - 1) * 8192 + 1)::integer for 8192)
+      from unnest(p_tramos, p_bloques) with ordinality as u(tramo, bloque, i)
+  on conflict (pais_codigo, tramo, bloque) do update set bits = excluded.bits
+    where control.padron_bloque.bits is distinct from excluded.bits;
+  get diagnostics v_cuantos = row_count;
+  return v_cuantos;
+end
+$function$
+;
+
+-- Lo primero de una carga: toma el candado del país (si otra carga lo tiene, CV180) y dice la última activa que terminó, o nada; su huella viene vacía si después hubo una retirada.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION nucleo.padron_tomar_la_carga(p_pais text)
+ RETURNS TABLE(fecha_del_padron date, huella text, filas integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform nucleo.padron_trabar(p_pais);
+  return query
+    select c.fecha_del_padron,
+           -- Si la última se retiró, los bloques son suyos: ninguna huella vale
+           -- y el mismo archivo bueno de antes se vuelve a cargar.
+           case when c.creado_en = (select max(u.creado_en) from control.padron_carga u where u.pais_codigo = p_pais)
+                then c.huella else '' end,
+           c.filas
+      from control.padron_carga c
+     where c.pais_codigo = p_pais and c.estado = 'activo'
+     order by c.creado_en desc
+     limit 1;
+end
+$function$
+;
+
+-- Toma el candado de la carga del padrón de un país hasta el fin de la transacción. Si otra carga lo tiene, CV180.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION nucleo.padron_trabar(p_pais text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Una carga a la vez por país: la segunda no espera, se niega. El candado se
+  -- suelta al terminar la transacción, también si se corta.
+  if not pg_try_advisory_xact_lock(hashtextextended('padron:' || p_pais, 0)) then
+    raise exception 'Ya hay otra carga del padrón de % en curso', p_pais using errcode = 'CV180';
+  end if;
+end
+$function$
+;
+
 -- El parámetro legal que rige en un país a una fecha (la del hecho). Sin una fila vigente, CV040: nada se calcula con un valor que la ley no fija.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_libros, coddvisor_puertas_empleo, coddvisor_puertas_nucleo
 CREATE OR REPLACE FUNCTION nucleo.parametro_vigente(p_pais_codigo text, p_clave text, p_fecha date)
  RETURNS nucleo.parametro_legal
  LANGUAGE plpgsql
@@ -1056,6 +1195,47 @@ begin
     return null;
   end if;
   return nullif(v_partes[1], '');
+end
+$function$
+;
+
+-- La situación de un número en el padrón de su país: los 2 bits (0, no está), o null si no hay un padrón vigente. Es lo único del padrón que llega a la aplicación y a los trabajos.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_app, coddvisor_trabajos
+CREATE OR REPLACE FUNCTION nucleo.situacion_en_padron(p_pais text, p_tramo text, p_numero integer)
+ RETURNS smallint
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_hasta date;
+  v_estado text;
+  v_bits bytea;
+begin
+  if p_numero is null or p_numero < 0 or p_numero > 99999999 then
+    raise exception 'El número % no cabe en el padrón', p_numero using errcode = '22023';
+  end if;
+  -- Las dos lecturas ven lo mismo: una carga que termina entre ellas no se ve
+  -- (la función es stable).
+  select c.vigente_hasta, c.estado into v_hasta, v_estado
+    from control.padron_carga c
+   where c.pais_codigo = p_pais
+   order by c.creado_en desc
+   limit 1;
+  -- Retirada, sus bloques no valen: no responde hasta la carga siguiente.
+  if not found or v_estado <> 'activo' then
+    return null;
+  end if;
+  if (now() at time zone (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (now() at time zone 'UTC')::date)).valor)::date > v_hasta then
+    return null;
+  end if;
+  select b.bits into v_bits
+    from control.padron_bloque b
+   where b.pais_codigo = p_pais and b.tramo = p_tramo and b.bloque = p_numero / 32768;
+  if not found then
+    return 0;
+  end if;
+  return (get_byte(v_bits, (p_numero % 32768) / 4) >> ((p_numero % 4) * 2)) & 3;
 end
 $function$
 ;
