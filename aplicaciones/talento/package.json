@@ -1,7 +1,7 @@
 {
   "name": "@coddvisor/talento",
   "private": true,
-  "description": "La web de Coddvisor Talento (ola 5): React con Vite y TanStack Router, solo con componentes de paquetes/ui-web y textos del catálogo. Su prueba de punta a punta corre en Chromium con Playwright, contra el servidor sobre PGlite y el Google falso. La publica en talento.coddvisor.com el flujo desplegar-talento-real.yml, a mano.",
+  "description": "La web de Coddvisor Talento (ola 5): React con Vite y TanStack Router, solo con componentes de paquetes/ui-web y textos del catálogo. Su prueba de punta a punta corre en Chromium con Playwright, contra el servidor sobre PGlite y el Google falso. talento.coddvisor.com sigue publicando el prototipo (desplegar-talento.yml).",
   "type": "module",
   "scripts": {
     "dev": "vite",
