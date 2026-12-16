@@ -155,19 +155,19 @@ plan.
 - [ ] T35 El flujo `migraciones-talento.yml`. Necesita: T34. Cumple:
   RNF-PRO-05. Hecho cuando: en una solicitud corre su ensayo en la imagen, y
   en `main` corre en el entorno `talento`.
-- [ ] T36 La prueba que falla del repartidor con la dirección Talento, que es
+- [x] T36 La prueba que falla del repartidor con la dirección Talento, que es
   la del entorno y hoy es talento.coddvisor.com. Cumple: RNF-SEG-01,
   RNF-PRI-04. Hecho cuando: `repartidor/pruebas/talento.test.ts` falla, las
-  pruebas de hoy pasan y ninguna prueba da por hecha una dirección provisional.
-- [ ] T37 El repartidor con la dirección Talento, que toma del entorno, y el
+  pruebas de hoy pasan y ninguna prueba da por hecha una dirección provisional. (hecha por FA, 2026-12-15)
+- [x] T37 El repartidor con la dirección Talento, que toma del entorno, y el
   panel opcional. Necesita: T36. Cumple: RNF-SEG-01, RNF-PRI-04. Hecho cuando:
-  T36 pasa, igual que todas las del repartidor, sin tocarlas.
-- [ ] T38 El despliegue del Worker de Talento, llamado `coddvisor-talento`
+  T36 pasa, igual que todas las del repartidor, sin tocarlas. (hecha por FA, 2026-12-15)
+- [x] T38 El despliegue del Worker de Talento, llamado `coddvisor-talento`
   como el de la maqueta, con el dominio talento.coddvisor.com y sin dirección
   provisional. Necesita: T37. Cumple: RNF-SEG-01. Hecho cuando: sus pruebas
   arman la configuración de ese Worker, con `noindex` hasta abrir, sin tocar la
   de app.coddvisor.com. El mismo Worker lo confirmó la fundadora el 15-dic-2026
-  (decisión 17).
+  (decisión 17). (hecha por FA, 2026-12-15)
 - [ ] T39 La prueba que falla de preparar la base de Talento. Cumple:
   RNF-PRO-05. Hecho cuando: `preparar-talento.test.ts` falla.
 - [ ] T40 Preparar, primera parte: las cuentas invitadas y quien atiende la
