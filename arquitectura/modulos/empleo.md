@@ -93,6 +93,8 @@ Del plano de control:
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
 | `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: solo la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`). Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
 | `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
+| `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
+| `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
 | `control.olvido` | Solo el identificador resumido de cada persona olvidada. Se guarda también fuera de la base, para volver a olvidar después de restaurar una copia |
 
 Lo público (clase `comun`, con un rol de solo lectura):
@@ -231,6 +233,19 @@ Equipo: `GET /api/equipo/talento/revisiones`,
 `POST /api/equipo/talento/negocios/{negocio}/locales/{local}/direccion`
 (marca o revoca la dirección del local, `{verificada}`).
 
+## El padrón en el inventario de datos personales (R9, 16-dic-2026)
+
+Un RUC que empieza con 10 lleva el DNI de su dueño, así que lo guardado del
+padrón es un dato personal (RNF-PRI-04).
+
+| Dónde queda | Qué | Para qué | Cuánto |
+|---|---|---|---|
+| `control.padron_bloque.bits` (marcada `[personal]`) | Si el número existe, y si está activo y habido | Revisar el RUC antes de publicar (RF-TAL-04) | Se reemplaza con cada carga |
+| La memoria de la corrida de GitHub que carga | El archivo público de la SUNAT, leído en flujo; no se escribe en disco | Armar el mapa | Lo que dura la corrida |
+| Los registros de la carga y de la vigía | Solo cuentas y fechas: ningún RUC ni nombre | Saber si cargó | Lo que GitHub guarda sus registros |
+| La copia diaria de Supabase (plan Pro) | Las dos tablas del padrón, con el resto de la base | Restaurar la base | 7 días |
+| La copia propia de cada noche (T44, por construir) | Nada: va sin los datos del padrón ni de su carga (R9, decisión 10) | | |
+
 ## La puerta de Cloudflare: el diseño escrito
 
 Se escribe ahora (crítica C6) y se construye cuando exista el entorno alojado.
@@ -276,9 +291,12 @@ servidor de Fly en São Paulo.
   español llega con la búsqueda, después de R2.
 - **La consulta del RUC es un puerto.** `empleo` declara
   `ConsultaDeIdentificadorTributario` en sus contratos; el paquete del país
-  (`paquetes/paises/pe`) trae la falsa de las pruebas y el servidor la conecta
-  por país. Hoy ningún país tiene una consulta real contratada: sin ella,
-  publicar responde que la consulta no está disponible. Publicar hace tres
+  (`paquetes/paises/pe`) trae la de verdad y la falsa de las pruebas, y el
+  servidor las conecta por país. La consulta del Perú es real desde R9
+  (16-dic-2026): lee el padrón de la SUNAT que la base guarda como un mapa de
+  2 bits por RUC (`control.padron_bloque`). Sin un padrón de los últimos 3
+  días (dato del país, `padron.dias_de_vigencia`) no responde: publicar dice
+  que no está disponible y la revisión no pausa nada. Publicar hace tres
   transacciones cortas: leer el RUC, anotar lo que dijo la consulta (si dejó
   de estar activo y habido, pausa los avisos aunque no publique) y publicar.
   La consulta corre fuera de toda transacción.
