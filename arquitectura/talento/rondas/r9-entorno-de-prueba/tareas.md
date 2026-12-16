@@ -213,7 +213,7 @@ plan.
   limitadas al proyecto de Talento y los pasos A9 y A10; y, en `empleo.md`, que
   el servidor corre en Supabase (el 403 ya va en T5). Necesita: T46. Cumple:
   RNF-PRO-05, RNF-SEG-05. Hecho cuando: `pnpm verificar` pasa.
-- [ ] T48 La maqueta sale de talento.coddvisor.com, a la vista, en esta misma
+- [x] T48 La maqueta sale de talento.coddvisor.com, a la vista, en esta misma
   solicitud. Primero, la prueba que falla: `sistema/herramientas/desplegar/pruebas/talento.test.mjs`
   se reescribe para vigilar el flujo real y conserva cada garantía de hoy
   (solo main, entorno protegido, vigencia antes de publicar, un solo paso con
@@ -227,7 +227,7 @@ plan.
   Hecho cuando: la prueba reescrita pasa, ningún archivo de código, de
   flujos ni de pruebas nombra `desplegar-talento.yml`, y `pnpm verificar`
   pasa. Los planes de otras rondas que lo nombran (R8, R12 y R13) no se tocan
-  aquí: cada uno se pone al día en su propio cambio de plan.
+  aquí: cada uno se pone al día en su propio cambio de plan. (hecha por FE, 2026-12-16)
 
 ## Solicitud 5: la comprobación
 
