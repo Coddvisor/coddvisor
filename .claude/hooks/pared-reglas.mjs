@@ -628,6 +628,9 @@ const CERRADAS_EN_LA_APP = {
   ccd_session_mgmt__set_session_permission_mode: M.modoPermisos,
 };
 const CONFIRMAR = new Set(['apply_migration', 'deploy_edge_function']);
+// Los conectores que .mcp.json arranca en solo lectura: ahí no se confirma,
+// se niega, como cualquier otra cosa que escriba (RNF-SEG-05).
+const DE_SOLO_LECTURA = new Set(['base-de-talento']);
 const LEE = /^(list|get|search|find|read)_/;
 const LECTURAS = new Set(['whoami', 'guide', 'read']);
 // Seguir una solicitud solo trae a la sesión los avisos de GitHub de esa
@@ -658,7 +661,7 @@ function revisarConector(nombre, datos, cwd, ambiente) {
   if (ultimo === 'claude-code-remote' && herramienta === 'create_session') return revisarSesionHija(datos ?? {});
   if (ultimo === 'claude-code-remote' && herramienta === 'send_message') return revisarMensaje(datos ?? {});
   if (SERVIDORES_DE_LA_APP.has(tramos[0]) || tramos[0].startsWith('ccd_')) return SEGUIR;
-  if (CONFIRMAR.has(herramienta)) return preguntar(M.confirmar);
+  if (CONFIRMAR.has(herramienta) && !DE_SOLO_LECTURA.has(ultimo)) return preguntar(M.confirmar);
   if (ultimo === 'claude-code-remote' && SEGUIR_SOLICITUD.has(herramienta)) return SEGUIR;
   const lee = LECTURAS.has(herramienta) || (LEE.test(herramienta) && !herramienta.split('_').some((p) => VERBOS_QUE_ESCRIBEN.has(p)));
   return lee ? SEGUIR : negar(M.conector(herramienta || nombre, servidor));

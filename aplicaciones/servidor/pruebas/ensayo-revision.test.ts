@@ -52,7 +52,7 @@ async function aprobarTodo(): Promise<void> {
     [correo],
   );
   await db.query(
-    "insert into control.cuenta (id, nombre, correo, correo_verificado) values ($1, 'Equipo', $2, true)",
+    "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values ($1, 'Equipo', $2, true)",
     [cuenta, correo],
   );
   await db.query(

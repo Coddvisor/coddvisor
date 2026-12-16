@@ -90,7 +90,7 @@ async function duenaDeDos() {
   const cookie = (await entrar(sistema, google, p, SISTEMA)).cookieDeSesion ?? "";
   await comoAdmin(pg, () =>
     pg.query(
-      "update control.sesion set negocio_activo = $1 where cuenta_id = $2 and sistema_codigo = 'sistema'",
+      "update control.sesion set negocio_activo_id = $1 where cuenta_id = $2 and sistema_codigo = 'sistema'",
       [a, cuenta],
     ),
   );

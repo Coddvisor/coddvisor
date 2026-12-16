@@ -91,7 +91,7 @@ end;
 $function$
 ;
 
--- Termina un trabajo: borra su mensaje y encola lo que sigue (nombre, datos y clave de cada uno), en la misma transacción. Solo si el mensaje sigue en el intento que entregó tomar; si no, P0002 y no cambia nada. Una excepción: el último intento, si la cuarta lectura de tomar ya abandonó su mensaje, lo termina una sola vez y encola lo que sigue.
+-- Termina un trabajo: borra su mensaje y encola lo que sigue (nombre, datos y clave de cada uno), en la misma transacción. Solo si el mensaje sigue en el intento que entregó tomar; si no, P0002 y no cambia nada. Una excepción: el tercer intento, si la cuarta lectura de tomar ya abandonó su mensaje, lo termina una sola vez y encola lo que sigue.
 -- dueño: migrador; la ejecutan: coddvisor_trabajos
 CREATE OR REPLACE FUNCTION cola.terminar(p_id bigint, p_intento integer, p_siguientes jsonb DEFAULT '[]'::jsonb)
  RETURNS void
@@ -111,13 +111,19 @@ begin
    where q.msg_id = p_id and q.read_ct = p_intento
      for update;
   if not found then
-    -- Lo abandonó la cuarta lectura de tomar mientras este intento, el último,
-    -- seguía corriendo: sigue siendo suyo el cierre, una sola vez.
-    update pgmq.a_trabajos a
-       set message = a.message || '{"terminado_tarde": true}'::jsonb
-     where a.msg_id = p_id and a.read_ct = p_intento + 1 and a.read_ct > 3
-       and a.message ->> 'terminado_tarde' is null
-    returning a.message ->> 'clave' into v_clave;
+    -- Lo abandonó la cuarta lectura de tomar (en el archivo queda con 4
+    -- lecturas) mientras el tercer intento, el último, seguía corriendo: su
+    -- cierre sigue siendo suyo, una sola vez.
+    select a.message ->> 'clave' into v_clave
+      from pgmq.a_trabajos a
+     where a.msg_id = p_id and a.read_ct = 4 and p_intento = 3;
+    if not found then
+      raise exception 'El mensaje % ya no está en la cola en el intento %', p_id, p_intento using errcode = 'P0002';
+    end if;
+    -- La marca: gana una sola inserción, aunque dos cierres lleguen a la vez.
+    insert into pgmq.a_trabajos (msg_id, read_ct, vt, message)
+    values (-p_id, 5, pg_catalog.now(), '{"terminado_tarde": true}'::jsonb)
+    on conflict (msg_id) do nothing;
     if not found then
       raise exception 'El mensaje % ya no está en la cola en el intento %', p_id, p_intento using errcode = 'P0002';
     end if;
@@ -128,9 +134,9 @@ begin
   if v_clave is not null then
     perform pg_advisory_xact_lock(hashtextextended('cola:' || v_clave, 0));
   end if;
-  -- Primero se borra (pgmq lo borra; la fila ya está trabada en este intento):
-  -- lo que sigue puede llevar la misma clave del que terminó. Un mensaje ya
-  -- abandonado no tiene qué borrar.
+  -- Primero se borra (la fila ya está trabada en este intento): lo que sigue
+  -- puede llevar la misma clave del que terminó. Un mensaje ya abandonado no
+  -- tiene qué borrar.
   if not v_tarde then
     perform pgmq.delete('trabajos', p_id);
   end if;

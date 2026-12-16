@@ -238,7 +238,7 @@ describe("RF-TAL-16: olvidar y las membresías", () => {
     const g = await negocioNuevo(db);
     const cuenta = await cuentaDePrueba(db);
     await db.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, gen_random_uuid(), $2, false, 'invitada')",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, gen_random_uuid(), $2, false, 'invitada')",
       [g.negocio, cuenta],
     );
     const olvidada = await enPersona(
@@ -261,7 +261,7 @@ describe("RF-TAL-16: olvidar y las membresías", () => {
     const cuenta = await cuentaDePrueba(db);
     await enPersona(db, cuenta, () => db.query("select empleo.olvidar_persona(gen_random_uuid())"));
     const r = await codigoComoDueno(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal, situacion) values ($1, gen_random_uuid(), $2, false, 'activa')",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, gen_random_uuid(), $2, false, 'activa')",
       [g.negocio, cuenta],
     );
     assert.strictEqual(r, "CV073");

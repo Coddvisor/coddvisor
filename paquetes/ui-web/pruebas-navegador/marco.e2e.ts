@@ -1,0 +1,207 @@
+// El marco de cada página en un navegador (RF-TAL-19, EX-17, EX-18): la cabecera y el pie son oscuros
+// en los dos modos; la firma dice «Coddvisor Talento» en texto en el teléfono y lleva el logotipo y el
+// producto desde la tableta; nada se sale a 320 px; lo que se toca mide 48; y axe no encuentra faltas,
+// en claro ni en oscuro, a 375 ni a 1280.
+import { expect, type Page, test } from "@playwright/test";
+import { ANCHOS, abrir, sinFaltasDeAxe } from "./historias.ts";
+
+const TITULO = "Marco/Marco";
+
+/** Lo que se toca y mide menos de 48 de alto; lo oculto hasta el foco mide 1 px y no cuenta. */
+const bajos = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("#storybook-root a, #storybook-root button")]
+      .map((e) => ({ texto: e.textContent?.trim(), caja: e.getBoundingClientRect() }))
+      .filter((e) => e.caja.width > 1 && e.caja.height > 1 && e.caja.height < 48)
+      .map((e) => `${e.texto}: ${e.caja.height}`),
+  );
+
+test("RF-TAL-19: sin faltas de axe, en claro y en oscuro, a 375 y a 1280, y lo que se toca mide 48", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    for (const modo of ["claro", "oscuro"]) {
+      await abrir(page, TITULO, "ConContenido", { modo });
+      await sinFaltasDeAxe(page, `en ${modo}, a ${ancho.width}`);
+      expect(await bajos(page), `en ${modo}, a ${ancho.width}`).toEqual([]);
+    }
+  }
+});
+
+test("EX-17: la cabecera y el pie son oscuros también en el modo claro, y la franja mide su línea", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ConContenido", { modo: "claro" });
+  const fondo = (selector: string) =>
+    page.locator(selector).evaluate((e) => getComputedStyle(e).backgroundColor);
+  const pagina = await page.evaluate(
+    () => getComputedStyle(document.documentElement).backgroundColor,
+  );
+  expect(await fondo("header")).not.toBe(pagina);
+  expect(await fondo("footer")).toBe(await fondo("header"));
+  const franja = page.locator("header > [aria-hidden='true']");
+  expect((await franja.boundingBox())?.height).toBe(4);
+  await expect(franja.locator("span")).toHaveCount(7);
+});
+
+test("RF-TAL-19: la firma dice «Coddvisor Talento» en texto en el teléfono, y el logotipo y «Talento» en la computadora", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ConContenido");
+  const firma = page.getByRole("link", { name: "Coddvisor Talento", exact: true });
+  await expect(firma).toBeVisible();
+  await expect(firma.getByText("Coddvisor Talento", { exact: true })).toBeVisible();
+  await expect(firma.getByText("Talento", { exact: true })).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(firma.getByText("Coddvisor Talento", { exact: true })).toBeHidden();
+  await expect(firma.getByText("Talento", { exact: true })).toBeVisible();
+  await expect(firma.locator("img").first()).toBeVisible();
+});
+
+test("RF-TAL-19: la línea privada va arriba de la firma, en la cabecera", async ({ page }) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await abrir(page, TITULO, "ConContenido");
+    const banner = page.getByRole("banner");
+    const linea = await banner.getByText("Servicio privado de Coddvisor.").boundingBox();
+    const firma = await banner.getByRole("link", { name: "Coddvisor Talento" }).boundingBox();
+    expect((linea?.y ?? 0) + (linea?.height ?? 0), `a ${ancho.width}`).toBeLessThanOrEqual(
+      firma?.y ?? 0,
+    );
+  }
+});
+
+test("EX-18: a 320 px nada se sale de la pantalla", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await abrir(page, TITULO, "ConContenido");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+// Los tres lados, con su menú (T28; EX-10, EX-18, EX-26).
+const LADOS = ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"] as const;
+
+test("EX-26: cada lado, en claro y en oscuro, a 375 y a 1280: un solo menú a la vista, una sola pestaña marcada en el teléfono, lo que se toca mide 48 y sin faltas de axe", async ({
+  page,
+}) => {
+  for (const lado of LADOS)
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize(ancho);
+      for (const modo of ["claro", "oscuro"]) {
+        const donde = `${lado}, en ${modo}, a ${ancho.width}`;
+        await abrir(page, TITULO, lado, { modo });
+        const menu = page.getByRole("navigation", { name: "Menú" });
+        await expect(menu, donde).toHaveCount(1);
+        const marcadas = await menu.locator('[aria-current="page"]').count();
+        if (ancho.width < 980) expect(marcadas, donde).toBe(1);
+        else expect(marcadas, donde).toBeLessThanOrEqual(1);
+        expect(await bajos(page), donde).toEqual([]);
+        await sinFaltasDeAxe(page, donde);
+      }
+    }
+});
+
+test("EX-26: en el teléfono, la cuenta es la última pestaña y va marcada si la página no tiene la suya; sin cuenta, la última es la acción", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "QuienBuscaTrabajo");
+  const barra = page.getByRole("navigation", { name: "Menú" });
+  const ultima = barra.locator(":scope > a, :scope > div > button").last();
+  await expect(ultima).toHaveText("Cuenta");
+  await expect(ultima).toHaveAttribute("aria-current", "page");
+  await abrir(page, TITULO, "LaVisita");
+  const deLaVisita = page.getByRole("navigation", { name: "Menú" }).locator(":scope > a").last();
+  await expect(deLaVisita).toHaveText("Entrar");
+  // «Entrar» va en la barra; en la cabecera, solo desde la computadora.
+  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("banner").getByRole("link", { name: "Entrar" })).toBeVisible();
+});
+
+test("EX-10: «Publicar» es secundario y cabe, con la firma y las iniciales, en una fila a 360 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await abrir(page, TITULO, "ElNegocio");
+  const banner = page.getByRole("banner");
+  const publicar = banner.getByRole("link", { name: "Publicar" });
+  await expect(publicar).toHaveClass(/\bbg-secondary\b/);
+  await expect(publicar).not.toHaveClass(/\bbg-primary\b/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const centro = async (l: ReturnType<typeof banner.getByRole>) => {
+    const c = await l.boundingBox();
+    return Math.round((c?.y ?? 0) + (c?.height ?? 0) / 2);
+  };
+  const firma = await centro(banner.getByRole("link", { name: "Coddvisor Talento" }));
+  expect(await centro(publicar)).toBe(firma);
+  expect(await centro(banner.getByRole("button", { name: "Su cuenta" }))).toBe(firma);
+});
+
+test("EX-18: la barra de abajo no tapa lo último de la página", async ({ page }) => {
+  await abrir(page, TITULO, "ElNegocio");
+  const libro = page.getByRole("link", { name: "Libro de reclamaciones" });
+  await libro.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const caja = await libro.boundingBox();
+  const barra = await page.getByRole("navigation", { name: "Menú" }).boundingBox();
+  expect((caja?.y ?? 0) + (caja?.height ?? 0)).toBeLessThanOrEqual(barra?.y ?? 0);
+  await libro.focus();
+  const conFoco = await libro.boundingBox();
+  expect((conFoco?.y ?? 0) + (conFoco?.height ?? 0)).toBeLessThanOrEqual(barra?.y ?? 0);
+});
+
+test("EX-26: las pestañas cambian de página con lo que da la web, sin recargar", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await abrir(page, TITULO, "ElNegocio");
+    const antes = page.url();
+    await page
+      .getByRole("navigation", { name: "Menú" })
+      .getByRole("link", { name: "Su equipo" })
+      .click();
+    await expect(page.getByText("Fue a #equipo")).toBeVisible();
+    expect(page.url()).toBe(antes);
+  }
+});
+
+test("EX-18: la cuenta de la barra abre su menú hacia arriba, y Escape devuelve el foco", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "QuienBuscaTrabajo");
+  const cuenta = page
+    .getByRole("navigation", { name: "Menú" })
+    .getByRole("button", { name: "Cuenta" });
+  await cuenta.click();
+  await expect(cuenta).toHaveAttribute("aria-expanded", "true");
+  const lista = page.locator(`[id="${await cuenta.getAttribute("aria-controls")}"]`);
+  await expect(lista.getByRole("link", { name: "Mi perfil" })).toBeVisible();
+  const deLaLista = await lista.boundingBox();
+  const delBoton = await cuenta.boundingBox();
+  expect((deLaLista?.y ?? 0) + (deLaLista?.height ?? 0)).toBeLessThanOrEqual(delBoton?.y ?? 0);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(cuenta).toBeFocused();
+  await expect(cuenta).toHaveAttribute("aria-expanded", "false");
+});
+
+test("EX-18: el mensaje pasajero queda sobre la barra de abajo en el teléfono, sin tapar sus pestañas, y al pie en la computadora", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await abrir(page, TITULO, "ConMensaje");
+    await page.getByRole("button", { name: "Renovar" }).click();
+    const mensaje = page.getByRole("status").getByRole("button", { name: "Deshacer" });
+    await expect(mensaje).toBeVisible();
+    const caja = await page.getByRole("status").locator("div").first().boundingBox();
+    const barra = await page.getByRole("navigation", { name: "Menú" }).last().boundingBox();
+    if (!caja || !barra) throw new Error("No se pintó el mensaje o la barra");
+    if (ancho.width < 1024) {
+      expect(caja.y + caja.height, `a ${ancho.width}`).toBeLessThanOrEqual(barra.y);
+    } else {
+      expect(caja.y + caja.height, `a ${ancho.width}`).toBeLessThanOrEqual(ancho.height - 16);
+    }
+  }
+});

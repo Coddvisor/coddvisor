@@ -1,75 +1,221 @@
-// El marco de cada página: arriba el nombre completo y la línea fija que dice
-// que es un servicio privado, en medio el contenido y abajo los enlaces que la
-// ley pide a la vista, como el libro de reclamaciones (RF-TAL-19). Los textos
-// llegan del catálogo: el marco no escribe ninguno.
-import { marco } from "@coddvisor/ui-recetas";
+// El marco de cada página (RF-TAL-19): arriba, la cabecera oscura, que abre con la línea fija que dice que
+// es un servicio privado y sigue con la firma, el nombre completo del producto; bajo ella, la franja de
+// la marca; en medio, la página, que pone su propio ancho (Pagina); y abajo, el pie oscuro con los
+// enlaces que la ley pide a la vista, como el libro de reclamaciones. Los textos llegan del catálogo: el
+// marco no escribe ninguno, ni conoce palabras de un producto.
+//
+// El menú (EX-26): el del lado donde está la persona, que le llega ya armado, con sus pestañas y la que va
+// marcada. En la computadora va en la cabecera; en el teléfono, en la barra de abajo, donde siempre hay
+// una pestaña marcada y solo una: la de la página o, si la página no tiene la suya, la última, que es la
+// cuenta (o la acción, para quien no entró). A la derecha de la cabecera, la acción, secundaria (EX-10),
+// y la cuenta, con sus iniciales, que abre su menú.
+import { boton, marco } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";
+import { Iniciales } from "./Iniciales.tsx";
+import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
+import { type ElementoDelMenu, Menu } from "./Menu.tsx";
+import { EnlaceDeLaPagina, NavegacionDelCatalogo, type Navegar } from "./navegacion.tsx";
 
 export interface EnlaceDelPie {
   readonly texto: string;
   readonly href: string;
+  /** Su ícono, decorativo, como el del libro de reclamaciones. */
+  readonly icono?: ReactNode;
+}
+
+/** Una pestaña del menú del lado. */
+export interface PestanaDelMarco {
+  readonly texto: string;
+  readonly href: string;
+  /** El ícono de la barra de abajo. */
+  readonly icono?: ReactNode;
+  /** La de la página donde está la persona; una sola. */
+  readonly marcada?: boolean | undefined;
+}
+
+/** La acción de la cabecera, secundaria: «Publicar» o «Entrar». */
+export interface AccionDelMarco {
+  readonly texto: string;
+  readonly href: string;
+  readonly icono?: ReactNode;
+}
+
+/** La cuenta de quien entró: sus iniciales en la cabecera y la última pestaña del teléfono. */
+export interface CuentaDelMarco {
+  /** El nombre de la persona: sus iniciales y el título de su menú. */
+  readonly nombre: string;
+  /** El nombre del botón de la cabecera, para quien no lo ve: «Su cuenta». */
+  readonly etiqueta: string;
+  /** El nombre de su pestaña en el teléfono: «Cuenta». */
+  readonly pestana: string;
+  readonly icono?: ReactNode;
+  readonly grupos: readonly (readonly ElementoDelMenu[])[];
 }
 
 export interface PropsDelMarco {
-  /** El nombre completo del producto, siempre entero. */
+  /** El nombre completo del producto, siempre entero: el de la firma en el teléfono. */
   readonly nombre: string;
-  /** La línea fija bajo el nombre. */
+  /** El nombre del producto que va junto al logotipo desde la tableta. Sin logotipo no se usa. */
+  readonly producto?: string | undefined;
+  /** La línea fija de la cabecera, en su fila delgada. */
   readonly lineaPrivada: string;
   /** El texto del enlace que salta al contenido, para quien usa el teclado. */
   readonly textoSaltar: string;
-  /** El logo, decorativo: el nombre ya lo dice. */
+  /** El logo para fondo oscuro (el gato), decorativo: el nombre ya lo dice. */
   readonly logo?: string | undefined;
-  /** El logo para el modo oscuro, si es otro archivo. */
-  readonly logoOscuro?: string | undefined;
+  /** El logotipo horizontal para fondo oscuro, que reemplaza al gato y al nombre desde la tableta. */
+  readonly logotipo?: string | undefined;
   readonly hrefInicio: string;
   readonly enlacesDelPie: readonly EnlaceDelPie[];
+  /** El nombre del menú para quien no lo ve: «Menú». */
+  readonly nombreDelMenu?: string | undefined;
+  /** El menú del lado donde está la persona. */
+  readonly pestanas?: readonly PestanaDelMarco[] | undefined;
+  readonly accion?: AccionDelMarco | undefined;
+  readonly cuenta?: CuentaDelMarco | undefined;
+  /** Cambia de página sin volver a cargar la web; sin esto, los enlaces cargan la página entera. */
+  readonly alNavegar?: Navegar | undefined;
   readonly children: ReactNode;
 }
 
 export function Marco({
   nombre,
+  producto,
   lineaPrivada,
   textoSaltar,
   logo,
-  logoOscuro,
+  logotipo,
   hrefInicio,
   enlacesDelPie,
+  nombreDelMenu,
+  pestanas = [],
+  accion,
+  cuenta,
+  alNavegar,
   children,
 }: PropsDelMarco) {
-  const s = marco();
+  const conLogotipo = Boolean(logotipo && producto);
+  const accionEnLaBarra = Boolean(accion && !cuenta);
+  const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
+  const s = marco({ conLogotipo, conBarra, accionEnLaBarra });
+  const papeles = [s.papel1, s.papel2, s.papel3, s.papel4, s.papel5, s.papel6, s.papel7];
+  // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
+  const marcada = pestanas.findIndex((p) => p.marcada);
+  const ultimaMarcada = marcada === -1;
   return (
-    <div className={s.raiz()}>
-      <a href="#contenido" className={s.saltar()}>
-        {textoSaltar}
-      </a>
-      <header className={s.cabecera()}>
-        <div className={s.cabeceraDentro()}>
-          <a href={hrefInicio} className={s.marca()}>
-            {logo && logoOscuro ? (
-              <>
-                <img src={logo} alt="" className={s.logoClaro()} />
-                <img src={logoOscuro} alt="" className={s.logoOscuro()} />
-              </>
-            ) : logo ? (
-              <img src={logo} alt="" className={s.logo()} />
-            ) : null}
-            {nombre}
+    <NavegacionDelCatalogo.Provider value={alNavegar}>
+      <ProveedorDeMensajes>
+        <div className={s.raiz()}>
+          <a href="#contenido" className={s.saltar()}>
+            {textoSaltar}
           </a>
-          <p className={s.lineaPrivada()}>{lineaPrivada}</p>
+          <header data-tema="oscuro" className={s.cabecera()}>
+            <div className={s.privada()}>
+              <p className={s.lineaPrivada()}>{lineaPrivada}</p>
+            </div>
+            <div className={s.cabeceraDentro()}>
+              <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
+                {conLogotipo ? <img src={logotipo} alt="" className={s.logotipo()} /> : null}
+                {logo ? <img src={logo} alt="" className={s.isotipo()} /> : null}
+                {conLogotipo ? <span aria-hidden="true" className={s.divisor()} /> : null}
+                <span className={s.nombre()}>{nombre}</span>
+                {conLogotipo ? <span className={s.producto()}>{producto}</span> : null}
+              </EnlaceDeLaPagina>
+              {pestanas.length > 0 ? (
+                <nav aria-label={nombreDelMenu} className={s.menu()}>
+                  {pestanas.map((p, i) => (
+                    <EnlaceDeLaPagina
+                      key={p.href}
+                      href={p.href}
+                      aria-current={i === marcada ? "page" : undefined}
+                      className={s.enlaceDelMenu()}
+                    >
+                      {p.texto}
+                    </EnlaceDeLaPagina>
+                  ))}
+                </nav>
+              ) : null}
+              {accion || cuenta ? (
+                <div className={s.fin()}>
+                  {accion ? (
+                    <EnlaceDeLaPagina
+                      href={accion.href}
+                      className={`${boton({ intent: "secundario" })} ${s.accion()}`}
+                    >
+                      {accion.icono}
+                      <span className={s.textoDeLaAccion()}>{accion.texto}</span>
+                    </EnlaceDeLaPagina>
+                  ) : null}
+                  {cuenta ? (
+                    <Menu
+                      etiqueta={cuenta.etiqueta}
+                      titulo={cuenta.nombre}
+                      boton={<Iniciales nombre={cuenta.nombre} />}
+                      grupos={cuenta.grupos}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+            <div aria-hidden="true" className={s.franja()}>
+              {papeles.map((papel) => (
+                <span key={papel()} className={papel()} />
+              ))}
+            </div>
+          </header>
+          <main id="contenido" tabIndex={-1} className={s.contenido()}>
+            {children}
+          </main>
+          <footer data-tema="oscuro" className={s.pie()}>
+            <div className={s.pieDentro()}>
+              {enlacesDelPie.map((e) => (
+                <a key={e.href} href={e.href} className={s.enlacePie()}>
+                  {e.icono}
+                  {e.texto}
+                </a>
+              ))}
+            </div>
+          </footer>
+          {conBarra ? (
+            <nav aria-label={nombreDelMenu} data-barra-de-abajo="" className={s.barra()}>
+              {pestanas.map((p, i) => (
+                <EnlaceDeLaPagina
+                  key={p.href}
+                  href={p.href}
+                  aria-current={i === marcada ? "page" : undefined}
+                  className={s.pestana()}
+                >
+                  {p.icono}
+                  <span>{p.texto}</span>
+                </EnlaceDeLaPagina>
+              ))}
+              {cuenta ? (
+                <Menu
+                  forma="pestana"
+                  marcado={ultimaMarcada}
+                  titulo={cuenta.nombre}
+                  boton={
+                    <>
+                      {cuenta.icono}
+                      <span>{cuenta.pestana}</span>
+                    </>
+                  }
+                  grupos={cuenta.grupos}
+                />
+              ) : accion ? (
+                <EnlaceDeLaPagina
+                  href={accion.href}
+                  aria-current={ultimaMarcada ? "page" : undefined}
+                  className={s.pestana()}
+                >
+                  {accion.icono}
+                  <span>{accion.texto}</span>
+                </EnlaceDeLaPagina>
+              ) : null}
+            </nav>
+          ) : null}
         </div>
-      </header>
-      <main id="contenido" tabIndex={-1} className={s.contenido()}>
-        {children}
-      </main>
-      <footer className={s.pie()}>
-        <div className={s.pieDentro()}>
-          {enlacesDelPie.map((e) => (
-            <a key={e.href} href={e.href} className={s.enlacePie()}>
-              {e.texto}
-            </a>
-          ))}
-        </div>
-      </footer>
-    </div>
+      </ProveedorDeMensajes>
+    </NavegacionDelCatalogo.Provider>
   );
 }

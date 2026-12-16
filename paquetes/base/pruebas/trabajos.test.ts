@@ -350,6 +350,29 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
     });
   });
 
+  it("RF-TAL-20: una postulación vaciada queda eliminada y el aviso deja de contarla", async () => {
+    const c = await postulacionCon(db, t);
+    await enTransaccion(db, async () => {
+      // Lo que cuenta en los reportes es lo activo (02, «Nada se borra»).
+      const delAviso = async () =>
+        (
+          await db.query<{ n: number }>(
+            "select count(*)::int as n from empleo.postulacion where aviso_publicado_id = $1 and estado = 'activo'",
+            [c.aviso],
+          )
+        ).rows[0]?.n;
+      assert.strictEqual(await delAviso(), 1);
+      await avisoTerminoHace(c.aviso, 731);
+      await anonimizarTodo();
+      const p = await db.query<{ situacion: string; estado: string }>(
+        "select situacion, estado from empleo.postulacion where id = $1",
+        [c.id],
+      );
+      assert.deepStrictEqual(p.rows[0], { situacion: "olvidada", estado: "eliminado" });
+      assert.strictEqual(await delAviso(), 0);
+    });
+  });
+
   it("RF-TAL-20: un aviso que se cerró antes de vencer cuenta el plazo desde que se cerró", async () => {
     const c = await postulacionCon(db, t);
     await enNegocio(db, c.g, () =>
@@ -407,7 +430,7 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
             c.g.negocio,
           ])
           .then((r) => r.rows[0]?.n);
-      const lecturas = await cuenta("where negocio_id = $1 and gasta_cupo");
+      const lecturas = await cuenta("where negocio_id = $1 and usa_cupo");
       await db.exec("alter table control.postulacion_vista disable trigger inmutable");
       await db.query(
         "update control.postulacion_vista set leido_en = now() - interval '731 days' where postulacion_id = $1",
@@ -417,7 +440,7 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
       const v = await anonimizarTodo();
       assert.isAtLeast(v.vistas, 1);
       assert.strictEqual(await cuenta("where negocio_id = $1 and postulacion_id is not null"), 0);
-      assert.strictEqual(await cuenta("where negocio_id = $1 and gasta_cupo"), lecturas);
+      assert.strictEqual(await cuenta("where negocio_id = $1 and usa_cupo"), lecturas);
       // La postulación misma no vence por la vista.
       assert.strictEqual((await postulacion(c.id))?.situacion, "me_interesa");
     });

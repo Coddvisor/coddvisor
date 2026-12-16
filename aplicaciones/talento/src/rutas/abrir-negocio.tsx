@@ -156,6 +156,7 @@ function Abrir() {
 export const abrirNegocio = createRoute({
   getParentRoute: () => raiz,
   path: "/abrir-negocio",
+  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
   loader: () => cuentaOEntrar(),
   component: Abrir,
 });

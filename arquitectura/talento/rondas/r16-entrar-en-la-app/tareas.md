@@ -3,6 +3,19 @@
 Autor: DR
 Fecha: 2026-12-15
 
+**En pausa desde el 15-dic-2026.** Se pausó para que las sesiones terminen primero
+R9, la base real y la primera publicación de la web de Talento: faltan 29
+tareas, y de ellas depende el ensayo cerrado. R16 no acerca ese ensayo, y la
+propuesta del 11-dic-2026 pedía no abrir planes nuevos de Talento hasta abrir
+(`../../propuestas/talento-primer-lanzamiento.md`). Lo que sigue es lo que se
+aprobó antes de la pausa, sin cambios. Para retomarla hace falta que R9 haya
+hecho la primera publicación real (su paso A10) y que el ensayo cerrado haya
+empezado; entonces se vuelve a `/especificar` en modo cambio y se revisa que
+los cimientos de la app del ERP («La app arranca» y «Tema y componentes de la
+app») sigan como el plan los espera. Mientras esté en pausa, el gancho y la
+revisión «Plan antes del código» no dejan construirla con este plan
+(`../LEEME.md`).
+
 Las tareas de `plan.md`, en cuatro solicitudes y en este orden: S0, el taller;
 S1, el servidor y la base; S2, la app; S3, los documentos y la prueba con
 personas. Ninguna empieza antes de que estén unidos los cimientos de la app

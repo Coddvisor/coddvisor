@@ -22,6 +22,7 @@ export {
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
 export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
+export { Encabezado, type PropsDelEncabezado } from "./Encabezado.tsx";
 export {
   type AnimoDelGato,
   EscenaDeEntrada,
@@ -34,18 +35,49 @@ export {
   GraficoDeBarras,
   ListaConBarras,
 } from "./Graficos.tsx";
-export { IconoEntrar } from "./Iconos.tsx";
+export {
+  IconoAlerta,
+  IconoBuscar,
+  IconoEntrar,
+  IconoEnviar,
+  IconoEscudo,
+  IconoLibro,
+  IconoMaletin,
+  IconoMas,
+  IconoSalir,
+  IconoTienda,
+  IconoUsuario,
+  IconoUsuarios,
+} from "./Iconos.tsx";
+export { Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,
   type PropsDeListaParaElegir,
 } from "./ListaParaElegir.tsx";
-export { type EnlaceDelPie, Marco, type PropsDelMarco } from "./Marco.tsx";
+export {
+  type AccionDelMarco,
+  type CuentaDelMarco,
+  type EnlaceDelPie,
+  Marco,
+  type PestanaDelMarco,
+  type PropsDelMarco,
+} from "./Marco.tsx";
 export {
   MarcoDeEntrada,
   type PropsDelMarcoDeEntrada,
   type TextosDelMarcoDeEntrada,
 } from "./MarcoDeEntrada.tsx";
+export {
+  type MensajeDeLaPantalla,
+  MensajePasajero,
+  type PropsDelMensajePasajero,
+  ProveedorDeMensajes,
+  useMensajePasajero,
+} from "./MensajePasajero.tsx";
+export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
+export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";
+export { type PropsDelVacio, Vacio } from "./Vacio.tsx";

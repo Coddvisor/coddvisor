@@ -20,8 +20,9 @@ aprueba»).
 | `agents/` | Los ocho subagentes del set de desarrollo (abajo). |
 | `rules/` | Las tres reglas por carpeta del set de desarrollo (abajo). |
 
-Fuera de esta carpeta, `../.mcp.json` registra los servidores que arranca cada
-sesión. Hoy es uno: REA, con versión fija.
+Fuera de esta carpeta, `../.mcp.json` registra dos servidores, con versión fija:
+REA, que arranca cada sesión, y el conector de la base de Talento, que cada
+persona aprueba (abajo, «El conector de la base de Talento»).
 
 Las pruebas de la pared están en `sistema/herramientas/pared.test.mjs` y
 `sistema/herramientas/pared-orden.test.mjs`, y corren con `npm run verificar`.
@@ -167,7 +168,7 @@ Las notas de investigación que citan las skills están en
   (`subscribe_pr_activity` y `unsubscribe_pr_activity` de claude-code-remote,
   desde el 12-dic-2026). Aplicar una migración o subir una función pide
   confirmación, hasta que la base del sitio tenga su camino por GitHub
-  (decisión 2).
+  (decisión 2). En el conector de la base de Talento no se pide: se niega.
 - Por `gh api`, toda escritura salvo comentar, responder, revisar sin aprobar,
   reaccionar, pedir revisión y la solicitud propia: abrirla solo en borrador
   (`-F draft=true`) desde una rama `claude/…`, con `head`, `base`, `title` y
@@ -315,6 +316,42 @@ El primero toma la más nueva que ya esperó; el segundo, una versión dada, que
 también tiene que haber esperado. Los dos cambian `.mcp.json` y
 `hooks/rea.json` juntos, y van en una solicitud. La prueba de la pared falla si
 las dos versiones no coinciden.
+
+## El conector de la base de Talento
+
+`base-de-talento`, en `.mcp.json`, deja que un asistente mire la base de Talento
+sin poder cambiarla (RNF-SEG-05, R9): sus tablas, sus migraciones y sus funciones.
+No consulta filas (`execute_sql` está negado) ni lee los registros, que pueden
+traer correos de quienes buscan trabajo. Lleva tres candados:
+
+- `--read-only`: el servidor de Supabase rechaza aplicar migraciones y subir
+  funciones.
+- `--project-ref` y `--features`: queda en el proyecto de Talento, y sin las
+  herramientas de la cuenta, de registros, de ramas ni de almacenamiento.
+- `settings.json` y la pared niegan, además, las herramientas que escriben,
+  sin preguntar.
+
+Los dos primeros y el bloqueo de `settings.json` los vigila
+`herramientas/conector-solo-lectura.test.ts`; el de la pared,
+`sistema/herramientas/pared.test.mjs`.
+
+No arranca solo: la primera vez, Claude Code pregunta si lo aprueba. Y no sirve
+sin estas dos variables en su computadora (ninguna va al repositorio):
+
+| Variable | Qué es |
+|---|---|
+| `TALENTO_SUPABASE_PROYECTO` | La referencia del proyecto de Talento, la misma del entorno `talento` de GitHub. |
+| `SUPABASE_TOKEN_DE_LECTURA` | Una llave de Supabase creada solo para esto, limitada a ese proyecto y con permisos de lectura. No sirve la llave que publica ni la general de la cuenta. |
+
+La llave queda en el entorno de su terminal, donde los candados del conector no
+llegan: por eso tiene que ser de solo lectura en Supabase.
+
+Los candados son de este conector. El de Supabase que cada persona puede tener
+conectado a su cuenta de Claude no vive en el repositorio y no es de solo
+lectura: desconéctelo en las sesiones que trabajen en Coddvisor.
+
+Al subir la versión de `.mcp.json`, se revisa en el código de la versión nueva
+qué herramientas escriben y se ponen al día `settings.json` y la prueba.
 
 ## Dónde la lee cada sesión
 
