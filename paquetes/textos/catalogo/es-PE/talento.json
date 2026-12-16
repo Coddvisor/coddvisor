@@ -114,6 +114,7 @@
   "talento.errores.opcion_incompleta": "Ya casi está. Complete los datos marcados en sus opciones y publíquelo.",
   "talento.errores.demasiadas_opciones": "Su plan permite hasta {tope} opciones por aviso. Quite las que sobran.",
   "talento.errores.bajo_el_minimo": "El sueldo de una opción queda debajo del sueldo mínimo. Súbalo para publicar.",
+  "talento.errores.demasiados_pedidos": "Hay demasiados pedidos en este momento. Espere un minuto e inténtelo otra vez.",
   "talento.errores.sin_publicaciones": "Ya usó las publicaciones de su plan este mes. El próximo mes vuelve a tenerlas.",
   "talento.errores.operacion_repetida": "Ese pedido ya se hizo con otro aviso. Recargue la página e inténtelo otra vez.",
   "talento.errores.panel_sin_pais": "Esta parte del panel todavía no se puede mostrar: falta decir en qué país opera Talento y su zona horaria. Avísele a quien administra Coddvisor.",
