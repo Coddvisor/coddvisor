@@ -131,7 +131,7 @@ describe("medirPadron (RF-TAL-04)", () => {
   });
 });
 
-describe("textoDeLaMedicion (RF-TAL-04, RNF-PRI-04)", () => {
+describe("textoDeLaMedicion (RF-TAL-04)", () => {
   const respuesta = {
     estado: 200,
     https: true,
