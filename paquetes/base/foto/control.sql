@@ -394,6 +394,24 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.membresia_de_cuenta FOR EAC
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE
 
+-- tabla control.migracion_aplicada (clase control; seguridad por fila: no): Las migraciones que el migrador aplicó a esta base, con su huella. Solo se anexa: el migrador la lee para saber qué es nuevo y se detiene si una huella no coincide o si la base trae una migración que el repositorio no conoce.
+create table control.migracion_aplicada (
+  nombre text not null,  -- El nombre del archivo de la migración (AAAAMMDDHHMMSS_descripcion.sql). Único: una migración se aplica una vez.
+  huella bytea not null,  -- SHA-256 del archivo tal como se aplicó. Es la misma que guarda migraciones.candado.json.
+  aplicada_en timestamp with time zone not null default clock_timestamp(),  -- Cuándo se aplicó. Por defecto lo pone la base al anotarla: el migrador no lo escribe.
+  rol_que_aplico text not null default CURRENT_USER,  -- El rol de la base con que se aplicó (el que migra). Por defecto lo pone la base al anotarla: el migrador no lo escribe.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla migracion_aplicada_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla migracion_aplicada_huella_sha256: CHECK ((octet_length(huella) = 32))
+-- regla migracion_aplicada_nombre_valido: CHECK ((nombre ~ '^[0-9]{14}_[a-z0-9]+(_[a-z0-9]+)*\.sql$'::text))
+-- regla migracion_aplicada_pkey: PRIMARY KEY (nombre)
+-- regla migracion_aplicada_siempre_activa: CHECK ((estado = 'activo'::text))
+CREATE UNIQUE INDEX migracion_aplicada_pkey ON control.migracion_aplicada USING btree (nombre);
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON control.migracion_aplicada FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.migracion_aplicada FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+-- permisos: solo su dueño
+
 -- tabla control.olvido (clase control; seguridad por fila: no): Cada persona olvidada, solo por el resumen (SHA-256) del id de su cuenta, para volver a olvidarla después de restaurar una copia (RF-TAL-16). Se guarda también fuera de la base. Solo se anexa.
 create table control.olvido (
   id uuid not null,  -- UUIDv7.

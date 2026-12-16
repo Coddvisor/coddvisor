@@ -58,5 +58,6 @@
   "20261228130000_el_dia_de_los_topes.sql": "45ac4b931935a9737eeb5aa23103b788ed5cea4a11a2eed3b2ed9b085eec7302",
   "20261228140000_lo_vaciado_queda_eliminado.sql": "380d6aeb0c8e124805deefbf45de55b1337285ecdfe425de2c3aac8f3e32b558",
   "20261229090000_terminar_tarde_sin_permiso.sql": "f51ac27caaa3c71d6ec0a8eaaa81656529907952f585434825517db56129b445",
-  "20261230090000_el_equipo_en_el_sistema_de_su_llave.sql": "184154bfb1a5eee4c39bf597ddbf4a8ee1497690902855ac8672abf6b734f36a"
+  "20261231090000_registro_de_migraciones.sql": "158d813bb3da2b67603be5565372f114884a3f86d8d6413be7103ccac816d747",
+  "20261231120000_el_equipo_en_el_sistema_de_su_llave.sql": "184154bfb1a5eee4c39bf597ddbf4a8ee1497690902855ac8672abf6b734f36a"
 }

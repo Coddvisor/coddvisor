@@ -438,7 +438,7 @@ parte F.)
   de Talento no arranca. El portero del equipo (`portero.abrir_equipo_de`)
   abre a la persona solo en el sistema de su llave: la llave filtrada de un
   servidor no abre al equipo en el otro sistema
-  (`20261230090000_el_equipo_en_el_sistema_de_su_llave.sql`, decisión del
+  (`20261231120000_el_equipo_en_el_sistema_de_su_llave.sql`, decisión del
   14-dic-2026). Por lo mismo, el segundo paso se da solo en una sesión del
   sistema de la llave (`identidad.dar_mi_segundo_paso`, CV052): la llave de un
   sistema no lo marca en una sesión del otro.

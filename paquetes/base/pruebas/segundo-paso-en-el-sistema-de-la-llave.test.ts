@@ -1,6 +1,6 @@
 // El segundo paso se da solo en una sesión del sistema de la llave (RNF-SEG-01,
 // RF-NEG-12, RF-TAL-06). Lo halló la revisión de privacidad de
-// 20261230090000_el_equipo_en_el_sistema_de_su_llave.sql.
+// 20261231120000_el_equipo_en_el_sistema_de_su_llave.sql.
 //
 // El portero ya no abre al equipo en un sistema que no es el de su llave. Pero
 // identidad.dar_mi_segundo_paso (y dar_segundo_paso, que la llama) miraba que
