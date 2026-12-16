@@ -41,6 +41,8 @@ fuentes:
 
 # Carnet de sanidad: dónde sacarlo y cuánto cuesta
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta.** El carnet de sanidad lo da la municipalidad de su distrito o de su provincia. No hay un precio único: cada municipalidad pone el suyo.
 
 Esta guía no le da un precio, porque cambia de un lugar a otro. Le dice qué preguntar y a quién, para que usted pague lo que cobra su municipalidad y no lo que le diga un desconocido. Antes de sacarlo, confirme con el negocio que se lo piden.
@@ -117,7 +119,7 @@ No. Es más común en trabajos con comida, como cocina, mesas y reparto de alime
 - [Cómo pedir trabajo por WhatsApp, con ejemplos](../pedir-trabajo-por-whatsapp/)
 - [Certificado Único Laboral: qué es y cómo sacarlo](../certificado-unico-laboral/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando tenga su carnet, arme su CV y vea los avisos de su zona en Coddvisor Talento. Postular no le cuesta nada y nunca le pediremos dinero. -->
 
 ## Para quien revisa

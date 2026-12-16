@@ -102,9 +102,11 @@ fuentes:
     fecha_lectura: 2026-12-15
 ---
 
-> Borrador: no se publica sin revisión de abogado o contador.
+> Borrador: no se publica sin revisión de abogado y de contador.
 
 # Su primer trabajo en planilla: cómo leer su boleta y elegir entre AFP y ONP
+
+*Sin revisión externa todavía.*
 
 **La respuesta corta.** De su sueldo le descuentan el aporte para su pensión. Con la ONP (el sistema de pensiones del Estado) es [13 %]{dato=onp_aporte}: si gana S/ 1,500 al mes, son S/ 195. Con una AFP (una empresa privada de pensiones) es [10 %]{dato=afp_aporte_fondo}: S/ 150 a una cuenta a su nombre. Además cada AFP cobra su comisión y su prima. El seguro de salud (EsSalud) lo paga su negocio aparte; no se descuenta de su sueldo.
 
@@ -199,7 +201,7 @@ Aquí, con AFP le pagan S/ 15 más solo porque inventamos una comisión y una pr
 - [Microempresa o pequeña empresa: lo que le toca](/talento/guias/trabaja-en-una-microempresa-lo-que-le-toca/)
 - [Cuando deja un trabajo: liquidación y vacaciones truncas](/talento/guias/liquidacion-y-vacaciones-al-dejar-un-trabajo/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando tenga su boleta en regla, vea los avisos con sueldo y horario claros en Coddvisor Talento; postular no le cuesta nada. [enlace con ?de=articulo] -->
 
 Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos dinero para postular.

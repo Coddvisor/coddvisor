@@ -134,6 +134,8 @@ fuentes:
 
 # Trabajos de temporada: verano, campaña escolar y Navidad
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta:** busque antes de que empiece la temporada. Pida su contrato firmado, con fecha de inicio y de fin, antes del primer día. Si le piden dinero para darle el puesto, no pague.
 
 **Lo que más importa:** un trabajo corto tiene los mismos derechos básicos que uno largo. Un negocio serio no le cobra por entrar.
@@ -235,7 +237,7 @@ Pídalo por WhatsApp, para que quede escrito. Si no se lo dan, consulte a SUNAFI
 - [El Certificado Único Laboral](/talento/guias/certificado-unico-laboral/)
 - [Revise una oferta antes de responder](/talento/herramientas/revise-una-oferta/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra: «Mire los avisos de temporada con sueldo y horario a la vista en Coddvisor Talento. Postular no le cuesta nada.» -->
 
 ## Para quien revisa

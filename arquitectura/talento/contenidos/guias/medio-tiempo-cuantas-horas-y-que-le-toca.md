@@ -133,6 +133,8 @@ fuentes:
 
 # Medio tiempo: cuántas horas son y qué le toca
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta:** tiempo parcial es trabajar, en promedio, menos de [4 horas diarias]{dato=jornada_minima}. Con [4 horas al día o más]{dato=jornada_minima}, ya no es tiempo parcial.
 
 **Lo que cambia:** con [4 horas o más]{dato=jornada_minima} cuenta para la CTS. Es un ahorro que el negocio paga por su trabajo (compensación por tiempo de servicios). Con menos de [4 horas]{dato=jornada_minima}, no.
@@ -250,7 +252,7 @@ No. Un negocio que ofrece trabajo de verdad no cobra por postular. Postular no l
 - [Todas las guías para quien busca trabajo](/talento/guias/)
 - Si tiene un negocio y piensa contratar: [¿Medio tiempo o tiempo completo? Lo que cuesta cada jornada](/blog/medio-tiempo/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra: «Busque avisos con horario y sueldo a la vista en Coddvisor Talento. Postular no le cuesta nada.» -->
 
 ## Para quien revisa

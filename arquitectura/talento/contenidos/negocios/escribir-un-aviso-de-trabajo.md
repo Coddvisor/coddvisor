@@ -56,6 +56,8 @@ fuentes:
 
 # Cómo escribir un aviso de trabajo que traiga a la persona correcta
 
+*Sin revisión externa todavía.*
+
 **En dos líneas.** Un buen aviso dice el puesto, lo que se hace, el horario, los días, el sueldo en soles y la zona.
 No ofrezca menos de [S/ 1,230]{dato=rmv} al mes por jornada completa ([8 horas al día]{dato=jornada_maxima}), y no pida datos que no tengan que ver con el trabajo.
 
@@ -156,7 +158,7 @@ Sí puede escribir que pueden postular personas con discapacidad.
 - [Su primer trabajador, paso a paso](/blog/su-primer-trabajador/)
 - [Sueldo mínimo: qué ajustar en su planilla](/blog/sueldo-minimo/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra, podrá publicar su aviso con sueldo, horario y días claros para que lo vea quien busca trabajo cerca de su negocio. -->
 
 ## Para quien revisa
