@@ -1,0 +1,240 @@
+// La carga de cada día del padrón reducido de la SUNAT (R9, T28; plan de R9,
+// decisión 7). Corre en GitHub Actions: baja el archivo, lo lee en flujo, arma
+// el mapa de 2 bits por RUC en memoria (unos 50 MB) y deja en la base solo los
+// bloques que cambiaron, con el rol coddvisor_padron.
+//
+// Contrato:
+// - Primero se lee y se revisa todo; la base se toca después, en una sola
+//   transacción: queda el padrón nuevo entero o el de antes entero. Una carga
+//   cortada no deja nada y la siguiente la hace completa.
+// - El mismo archivo dos veces no cambia nada. Dos cargas a la vez: la base
+//   niega la segunda.
+// - Un archivo raro no carga (PadronRaro). El registro es público: ni los
+//   mensajes ni lo que se anota llevan un RUC ni un nombre.
+import { createHash, randomUUIDv7 } from "node:crypto";
+import { Readable } from "node:stream";
+import { BYTES_POR_BLOQUE, bloqueDe, leerDeBloque, ponerEnBloque } from "@coddvisor/base";
+import {
+  ESTADOS_EN_PADRON,
+  esEncabezadoDelPadron,
+  leerLineaDelPadron,
+  PAIS,
+  type PreguntarALaBase,
+  RUC_QUE_SIEMPRE_ESTAN,
+  rucEnPadron,
+  ZONA_HORARIA,
+} from "@coddvisor/pais-pe";
+import postgres from "postgres";
+import { leerZipPorLineas } from "./leer-zip.ts";
+import { URL_DEL_PADRON } from "./medir-padron.ts";
+
+/** Cuánto puede cambiar el número de filas de una carga a la siguiente. */
+const CAMBIO_MAXIMO_DE_FILAS = 0.05;
+/** Cuántos bloques van en cada envío a la base: 1,6 MB. */
+const BLOQUES_POR_ENVIO = 200;
+
+/** El archivo no es el padrón que se espera: no se carga nada. */
+export class PadronRaro extends Error {
+  override readonly name = "PadronRaro";
+}
+
+/** La base como la usa la carga: una transacción, como coddvisor_padron. */
+export interface BaseDelPadron {
+  enTransaccion<T>(fn: (preguntar: PreguntarALaBase) => Promise<T>): Promise<T>;
+}
+
+export interface Carga {
+  readonly zip: AsyncIterable<Buffer | Uint8Array>;
+  /** El día del padrón en el Perú, AAAA-MM-DD. */
+  readonly fechaDelPadron: string;
+  readonly base: BaseDelPadron;
+  /** Los RUC que todo padrón trae activos y habidos. Si falta, los del país. */
+  readonly conocidos?: readonly string[];
+}
+
+export type ResultadoDeLaCarga =
+  | { readonly resultado: "sin_cambios" }
+  | {
+      readonly resultado: "cargado";
+      readonly filas: number;
+      readonly sinReconocer: number;
+      /** Cuántos bloques cambiaron en la base. */
+      readonly bloques: number;
+      readonly vigenteHasta: string;
+    };
+
+interface Bloque {
+  readonly tramo: string;
+  readonly bloque: number;
+  readonly bits: Uint8Array;
+}
+
+interface Mapa {
+  readonly bloques: ReadonlyMap<string, Bloque>;
+  /** RUC distintos. */
+  readonly filas: number;
+  readonly sinReconocer: number;
+  readonly huella: string;
+}
+
+const clave = (tramo: string, bloque: number) => `${tramo}:${bloque}`;
+/** La misma huella que da nucleo.padron_huellas. Solo compara: no protege nada. */
+const md5 = (bits: Uint8Array) => createHash("md5").update(bits).digest("hex");
+
+/** Lee el archivo entero y arma el mapa. */
+async function armarMapa(zip: AsyncIterable<Buffer | Uint8Array>): Promise<Mapa> {
+  const bloques = new Map<string, Bloque>();
+  let filas = 0;
+  let sinReconocer = 0;
+  let encabezado: boolean | null = null;
+
+  const leido = await leerZipPorLineas(zip, (l) => {
+    if (encabezado === null) {
+      encabezado = esEncabezadoDelPadron(l);
+      return;
+    }
+    const uno = leerLineaDelPadron(l);
+    if (!uno) return;
+    if (!uno.conocido) sinReconocer += 1;
+    const bloque = bloqueDe(uno.numero);
+    let suyo = bloques.get(clave(uno.tramo, bloque));
+    if (!suyo) {
+      suyo = { tramo: uno.tramo, bloque, bits: new Uint8Array(BYTES_POR_BLOQUE) };
+      bloques.set(clave(uno.tramo, bloque), suyo);
+    }
+    const antes = leerDeBloque(suyo.bits, uno.numero);
+    if (antes === ESTADOS_EN_PADRON.noExiste) filas += 1;
+    // Un RUC repetido: manda lo que menos deja publicar.
+    if (uno.estado > antes) ponerEnBloque(suyo.bits, uno.numero, uno.estado);
+  });
+
+  if (!encabezado) throw new PadronRaro("El archivo no trae el encabezado del padrón reducido.");
+  if (!leido.crcCalza || leido.bytesSinComprimir !== leido.bytesPrometidos)
+    throw new PadronRaro("El contenido no calza con lo que promete el archivo.");
+  return { bloques, filas, sinReconocer, huella: leido.huella };
+}
+
+/** Los RUC que siempre están tienen que venir activos y habidos. */
+function revisarConocidos(mapa: Mapa, conocidos: readonly string[]): void {
+  const faltan = conocidos.filter((ruc) => {
+    const donde = rucEnPadron(ruc);
+    const bits = donde && mapa.bloques.get(clave(donde.tramo, bloqueDe(donde.numero)))?.bits;
+    return !bits || leerDeBloque(bits, donde.numero) !== ESTADOS_EN_PADRON.activoYHabido;
+  });
+  if (faltan.length)
+    throw new PadronRaro(
+      `${faltan.length} de los ${conocidos.length} RUC que siempre están no vienen activos y habidos.`,
+    );
+}
+
+export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
+  const mapa = await armarMapa(carga.zip);
+  revisarConocidos(mapa, carga.conocidos ?? RUC_QUE_SIEMPRE_ESTAN);
+
+  return carga.base.enTransaccion(async (preguntar) => {
+    const [anterior] = (await preguntar(
+      "select huella, filas from nucleo.padron_tomar_la_carga($1)",
+      [PAIS],
+    )) as readonly { huella: string; filas: number }[];
+    if (anterior?.huella === mapa.huella) return { resultado: "sin_cambios" } as const;
+    if (anterior && Math.abs(mapa.filas - anterior.filas) > anterior.filas * CAMBIO_MAXIMO_DE_FILAS)
+      throw new PadronRaro(
+        `Trae ${mapa.filas} filas y el anterior ${anterior.filas}: cambia más de un 5 %.`,
+      );
+
+    // Solo lo que cambió. Un bloque que ya no tiene ningún RUC sube vacío.
+    const [vacio] = (await preguntar("select md5($1::bytea) as huella", [
+      new Uint8Array(BYTES_POR_BLOQUE),
+    ])) as readonly { huella: string }[];
+    const guardados = (await preguntar(
+      "select tramo, bloque, huella from nucleo.padron_huellas($1)",
+      [PAIS],
+    )) as readonly { tramo: string; bloque: number; huella: string }[];
+    const huellas = new Map(guardados.map((g) => [clave(g.tramo, g.bloque), g.huella]));
+    const nuevos = [...mapa.bloques.values()].filter(
+      (b) => huellas.get(clave(b.tramo, b.bloque)) !== md5(b.bits),
+    );
+    const vaciados = guardados
+      .filter((g) => !mapa.bloques.has(clave(g.tramo, g.bloque)) && g.huella !== vacio?.huella)
+      .map((g) => ({ tramo: g.tramo, bloque: g.bloque, bits: new Uint8Array(BYTES_POR_BLOQUE) }));
+    const cambios = [...nuevos, ...vaciados];
+
+    for (let i = 0; i < cambios.length; i += BLOQUES_POR_ENVIO) {
+      const envio = cambios.slice(i, i + BLOQUES_POR_ENVIO);
+      await preguntar("select nucleo.padron_subir($1, $2::text[], $3::int[], $4::bytea)", [
+        PAIS,
+        envio.map((b) => b.tramo),
+        envio.map((b) => b.bloque),
+        new Uint8Array(Buffer.concat(envio.map((b) => b.bits))),
+      ]);
+    }
+    const [anotada] = (await preguntar(
+      "select nucleo.padron_anotar_carga($1, $2, $3, $4, $5, $6)::text as vigente_hasta",
+      [randomUUIDv7(), PAIS, carga.fechaDelPadron, mapa.huella, mapa.filas, mapa.sinReconocer],
+    )) as readonly { vigente_hasta: string }[];
+    return {
+      resultado: "cargado",
+      filas: mapa.filas,
+      sinReconocer: mapa.sinReconocer,
+      bloques: cambios.length,
+      vigenteHasta: anotada?.vigente_hasta ?? "",
+    } as const;
+  });
+}
+
+/** El día del Perú que dice la fecha en que SUNAT cambió el archivo (Last-Modified). */
+export function fechaDelPadronDe(modificado: string): string {
+  const cuando = new Date(modificado);
+  if (Number.isNaN(cuando.getTime()))
+    throw new PadronRaro("SUNAT no dice de qué fecha es el archivo: no se sabe hasta cuándo vale.");
+  return new Intl.DateTimeFormat("en-CA", { timeZone: ZONA_HORARIA }).format(cuando);
+}
+
+/** La base de verdad: un rol de entrada que solo puede tomar coddvisor_padron. */
+export function baseDelPadronEnPostgres(url: string): BaseDelPadron & { cerrar(): Promise<void> } {
+  const sql = postgres(url, { prepare: false, max: 1, onnotice: () => {} });
+  return {
+    async enTransaccion<T>(fn: (preguntar: PreguntarALaBase) => Promise<T>) {
+      const r = await sql.begin(async (tx) => {
+        await tx.unsafe("set local role coddvisor_padron");
+        return fn(async (texto, params) => [...(await tx.unsafe(texto, [...params] as never[]))]);
+      });
+      return r as T;
+    },
+    cerrar: () => sql.end(),
+  };
+}
+
+/** Desde un flujo de GitHub: `node src/cargar-padron.ts`. */
+if (import.meta.main) {
+  const url = process.env.BASE_DE_DATOS_URL_PADRON;
+  if (!url) {
+    console.error("Falta BASE_DE_DATOS_URL_PADRON: la dirección del rol que carga el padrón.");
+    process.exit(1);
+  }
+  const base = baseDelPadronEnPostgres(url);
+  try {
+    const r = await fetch(process.env.PADRON_URL || URL_DEL_PADRON, {
+      headers: { "user-agent": "coddvisor-cargar-padron" },
+      signal: AbortSignal.timeout(30 * 60_000),
+    });
+    if (r.status !== 200 || !r.body) throw new Error(`SUNAT respondió ${r.status}.`);
+    const resultado = await cargarPadron({
+      zip: Readable.fromWeb(r.body as never) as AsyncIterable<Buffer>,
+      fechaDelPadron: fechaDelPadronDe(r.headers.get("last-modified") ?? ""),
+      base,
+    });
+    console.log(JSON.stringify(resultado));
+  } catch (e) {
+    // Solo el motivo: un error de la base puede traer los datos enviados.
+    const codigo = (e as { code?: unknown }).code;
+    console.error(
+      e instanceof PadronRaro
+        ? `${e.name}: ${e.message}`
+        : `La carga falló${typeof codigo === "string" ? ` (${codigo})` : ""}. El padrón anterior sigue como estaba.`,
+    );
+    process.exitCode = 1;
+  } finally {
+    await base.cerrar();
+  }
+}

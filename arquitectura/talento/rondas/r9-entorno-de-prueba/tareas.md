@@ -114,22 +114,22 @@ T21 puede ir a la par de la solicitud 1.
 - [x] T22 La prueba que falla, y después `paquetes/paises/pe/padron.ts`.
   Necesita: T21. Cumple: RF-TAL-04. Hecho cuando: `pe/pruebas/padron.test.ts`
   pasa. (hecha por FE, 2026-12-16)
-- [ ] T23 La prueba que falla: `paquetes/base/pruebas/padron.test.ts` y
+- [x] T23 La prueba que falla: `paquetes/base/pruebas/padron.test.ts` y
   `padron-permisos.test.ts`. Cumple: RF-TAL-04, RNF-PRI-04. Hecho cuando:
   cubren un bloque ausente, sin carga, una carga vencida, los permisos y
   BD-17, y fallan.
-- [ ] T24 La migración del padrón: sus tablas, su rol, sus funciones, los
+- [x] T24 La migración del padrón: sus tablas, su rol, sus funciones, los
   días que vale como dato del país. Necesita: T23. Cumple: RF-TAL-04, RNF-PRI-04. Hecho cuando: T23 pasa.
-- [ ] T25 `consulta-del-padron.ts`. Necesita: T22, T24. Cumple: RF-TAL-04.
+- [x] T25 `consulta-del-padron.ts`. Necesita: T22, T24. Cumple: RF-TAL-04.
   Hecho cuando: `consulta-del-padron.test.ts` pasa.
 - [ ] T26 Borrar, a la vista, el guion de los datos inventados del ensayo:
   `ensayo.ts`, `sembrar-ensayo.ts`, `ensayo-datos.json`, `ensayo.test.ts`,
   `ensayo-revision.test.ts` y su atajo de `package.json`. Cumple: RF-TAL-04.
   Hecho cuando: ningún archivo los nombra y `pnpm verificar` pasa.
-- [ ] T27 La prueba que falla del cargador, con una muestra de RUC
+- [x] T27 La prueba que falla del cargador, con una muestra de RUC
   inventados. Necesita: T22, T24. Cumple: RF-TAL-04. Hecho cuando:
   `cargar-padron.test.ts` falla.
-- [ ] T28 `src/cargar-padron.ts`: lectura en flujo, cotas, huellas y lotes.
+- [x] T28 `src/cargar-padron.ts`: lectura en flujo, cotas, huellas y lotes.
   Necesita: T27. Cumple: RF-TAL-04. Hecho cuando: T27 pasa.
 - [ ] T29 Conectar la consulta del Perú en las dos funciones. Necesita: T15,
   T25. Cumple: RF-TAL-04. Hecho cuando: `pruebas/padron.test.ts` y los casos

@@ -21,7 +21,9 @@
   },
   "dependencies": {
     "@coddvisor/empleo": "workspace:*",
+    "@coddvisor/base": "workspace:*",
     "@coddvisor/identidad": "workspace:*",
+    "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/tesoreria": "workspace:*",
     "@hono/node-server": "catalog:",
     "@hono/zod-openapi": "catalog:",
@@ -31,8 +33,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@coddvisor/base": "workspace:*",
-    "@coddvisor/pais-pe": "workspace:*",
     "@coddvisor/textos": "workspace:*",
     "@electric-sql/pglite": "catalog:",
     "@testcontainers/postgresql": "catalog:",
