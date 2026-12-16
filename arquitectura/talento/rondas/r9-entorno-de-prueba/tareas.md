@@ -111,9 +111,9 @@ T21 puede ir a la par de la solicitud 1.
   00: 27; el mapa pesa 46,7 MB (5 703 bloques), bajo el máximo de 72 MB. El
   flujo va en su propia solicitud: el candado no deja que viaje con código.
   (hecha por FE, 2026-12-15)
-- [ ] T22 La prueba que falla, y después `paquetes/paises/pe/padron.ts`.
+- [x] T22 La prueba que falla, y después `paquetes/paises/pe/padron.ts`.
   Necesita: T21. Cumple: RF-TAL-04. Hecho cuando: `pe/pruebas/padron.test.ts`
-  pasa.
+  pasa. (hecha por FE, 2026-12-16)
 - [ ] T23 La prueba que falla: `paquetes/base/pruebas/padron.test.ts` y
   `padron-permisos.test.ts`. Cumple: RF-TAL-04, RNF-PRI-04. Hecho cuando:
   cubren un bloque ausente, sin carga, una carga vencida, los permisos y

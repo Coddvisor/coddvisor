@@ -1,0 +1,116 @@
+// El padrón reducido de la SUNAT (R9; plan de R9, decisiones 7 y 8). Lo del
+// Perú que la carga y la consulta necesitan: leer una línea, traducir su
+// estado y su condición a los 2 bits que guarda la base, y cuántos días vale un
+// padrón. La base guarda bits sin saber de qué país son.
+//
+// Contrato:
+// - Una línea se lee como «RUC|nombre|estado|condición|…», con 16 columnas y la
+//   última vacía. Un «|» dentro del nombre corre las columnas: el estado y la
+//   condición se toman contando desde el final. El nombre nunca se guarda.
+// - Cerrado por defecto: solo «ACTIVO» y «HABIDO» publican. Un estado que el
+//   paquete no conoce queda como de baja y marcado, para contarlo en la carga.
+// - El RUC que no está bien escrito (prefijo o dígito) no entra: la consulta
+//   revisa el dígito antes de mirar, así que nunca podría preguntarse por él.
+import { esRucValido } from "./ruc.ts";
+
+/** Los 4 estados que guarda el mapa, en 2 bits por número de RUC. */
+export const ESTADOS_EN_PADRON = {
+  noExiste: 0,
+  activoYHabido: 1,
+  noHabido: 2,
+  deBaja: 3,
+} as const;
+
+export type EstadoEnPadron = (typeof ESTADOS_EN_PADRON)[Exclude<
+  keyof typeof ESTADOS_EN_PADRON,
+  "noExiste"
+>];
+
+/**
+ * Los días que puede tener el padrón antes de que la consulta cuente como que
+ * no responde (RF-TAL-04). Es un dato del país con fecha: lo siembra este
+ * paquete como parámetro (semillas.ts).
+ */
+export const DIAS_DE_VIGENCIA_DEL_PADRON = 3;
+
+/** El estado del contribuyente que puede publicar (si además está habido). */
+const ACTIVO = "ACTIVO";
+const HABIDO = "HABIDO";
+
+/**
+ * Los estados que ya se vieron en el padrón, cortados a 20 letras como los
+ * entrega la SUNAT (medidos por R9, T21, el 15-dic-2026). Ninguno publica
+ * salvo ACTIVO; uno nuevo tampoco, y la carga lo cuenta para mirarlo.
+ */
+const ESTADOS_CONOCIDOS: ReadonlySet<string> = new Set([
+  ACTIVO,
+  "BAJA DE OFICIO",
+  "BAJA DEFINITIVA",
+  "BAJA PROVISIONAL",
+  "BAJA PROV. POR OFICI",
+  "BAJA NO ACTIV. SISEV",
+  "BAJA MULT.INSCR. Y O",
+  "SUSPENSION TEMPORAL",
+  "NUM. INTERNO IDENTIF",
+  "INHABILITADO-VENT.UN",
+  "OTROS OBLIGADOS",
+  "ANULACION - ERROR SU",
+  "ANULACION - ACTO ILI",
+  "ANUL.PROVI.-ACTO ILI",
+  "PENDIENTE DE INI. DE",
+]);
+
+/** Cuántas columnas tiene una línea del padrón reducido (la última, vacía). */
+const COLUMNAS = 16;
+
+export interface RucEnPadron {
+  /** El prefijo del RUC: el tramo del mapa. */
+  readonly tramo: string;
+  /** Las ocho cifras entre el prefijo y el dígito. */
+  readonly numero: number;
+}
+
+export interface LineaDelPadron extends RucEnPadron {
+  readonly estado: EstadoEnPadron;
+  /** Falso cuando el estado del contribuyente no está entre los conocidos. */
+  readonly conocido: boolean;
+}
+
+/** Dónde cae un RUC en el mapa, o null si no está bien escrito. */
+export function rucEnPadron(ruc: string): RucEnPadron | null {
+  if (!esRucValido(ruc)) return null;
+  return { tramo: ruc.slice(0, 2), numero: Number(ruc.slice(2, 10)) };
+}
+
+/** Si la primera línea del archivo es la del padrón reducido de la SUNAT. */
+export function esEncabezadoDelPadron(linea: string): boolean {
+  const c = linea.split("|");
+  return (
+    c.length === COLUMNAS &&
+    c[0] === "RUC" &&
+    (c[2] ?? "").startsWith("ESTADO") &&
+    (c[3] ?? "").startsWith("CONDICI")
+  );
+}
+
+/** Lee una línea del padrón. Null si no es la línea de un RUC bien escrito. */
+export function leerLineaDelPadron(linea: string): LineaDelPadron | null {
+  const c = linea.split("|");
+  if (c.length < COLUMNAS) return null;
+  const donde = rucEnPadron(c[0] ?? "");
+  if (!donde) return null;
+  // Contando desde el final: un «|» dentro del nombre agrega columnas antes.
+  const estado = c[c.length - (COLUMNAS - 2)] ?? "";
+  const condicion = c[c.length - (COLUMNAS - 3)] ?? "";
+  const conocido = ESTADOS_CONOCIDOS.has(estado);
+  return {
+    ...donde,
+    conocido,
+    estado:
+      estado !== ACTIVO
+        ? ESTADOS_EN_PADRON.deBaja
+        : condicion === HABIDO
+          ? ESTADOS_EN_PADRON.activoYHabido
+          : ESTADOS_EN_PADRON.noHabido,
+  };
+}
