@@ -1,7 +1,8 @@
 // La red de pantallas de Talento.
 //
-// Producción (prototipos/talento, lo que se publica en talento.coddvisor.com) se
-// va a rehacer con el diseño de la maqueta (prototipos/talento-rediseno),
+// La maqueta anterior (prototipos/talento, que se publicó en talento.coddvisor.com
+// hasta la ronda R9) se va a rehacer con el diseño de la maqueta nueva
+// (prototipos/talento-rediseno),
 // decidido el 7-dic-2026. Se cambia cómo se ve cada pantalla, no lo que hace.
 // Esta prueba es la red para eso: abre Talento en un Chrome de verdad, del ancho
 // de un celular, entra con cada cuenta de ejemplo y recorre sus pantallas, y en

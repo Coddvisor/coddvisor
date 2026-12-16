@@ -1,5 +1,5 @@
-// La maqueta de Talento (prototipos/talento-rediseno) y el prototipo que está en
-// talento.coddvisor.com (prototipos/talento) dicen lo mismo que los requerimientos
+// La maqueta de Talento (prototipos/talento-rediseno) y el prototipo anterior
+// (prototipos/talento) dicen lo mismo que los requerimientos
 // aprobados. Son los seis puntos de la sección 5 de R12
 // (arquitectura/talento/rondas/r12-la-web-con-el-diseno-aprobado/especificacion.md):
 // donde una pantalla contradice un requerimiento, manda el requerimiento.
@@ -721,7 +721,7 @@ describe('la maqueta de Talento cumple las bases', () => {
   });
 });
 
-describe('el prototipo de talento.coddvisor.com dice lo que los requerimientos', () => {
+describe('el prototipo anterior de Talento dice lo que los requerimientos', () => {
   let servidor, celular, computadora;
   before(async () => {
     servidor = await servirCarpeta(RAIZ);

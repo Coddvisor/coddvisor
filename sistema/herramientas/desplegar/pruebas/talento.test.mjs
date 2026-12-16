@@ -9,13 +9,22 @@
 // suya pondría los datos de ejemplo encima de la web real.
 
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
 const leer = (camino) => readFileSync(`${RAIZ}${camino}`, 'utf8');
 const sinComentarios = (texto) => texto.replace(/^\s*(#|\/\/).*$/gm, '');
+
+/** Lo que no está en el repositorio: dependencias, lo que se arma, otras copias de trabajo y la copia del sitio. */
+const AJENO = new Set(['node_modules', '.git', 'worktrees', 'dist', '.turbo', 'web']);
+/** Toda configuración de Wrangler del repositorio, esté en la carpeta que esté. */
+const configuraciones = (carpeta = '') =>
+  readdirSync(`${RAIZ}${carpeta}`, { withFileTypes: true }).flatMap((e) => {
+    if (e.isDirectory()) return AJENO.has(e.name) ? [] : configuraciones(`${carpeta}${e.name}/`);
+    return /^wrangler\b.*\.(jsonc?|toml)$/.test(e.name) ? [`${carpeta}${e.name}`] : [];
+  });
 
 const FLUJOS = readdirSync(`${RAIZ}.github/workflows`).filter((n) => /\.ya?ml$/.test(n));
 const REAL = 'desplegar-talento-real.yml';
@@ -31,7 +40,7 @@ const publicar = () => indice(/wrangler"? deploy .*--secrets-file/);
 /** La guarda que se niega si vuelve la configuración de la maqueta: es lo único que la nombra. */
 const GUARDA = /- name: La maqueta ya no se publica sola[\s\S]*?(?=\n {6}- |\n {6}# )/;
 
-describe('el flujo que publica Talento', () => {
+describe('RNF-SEG-01: el flujo que publica Talento', () => {
   test('corre solo a mano', () => {
     // La lista exacta: cualquier otro disparador correría con github.ref = main.
     assert.deepEqual([...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]), ['workflow_dispatch']);
@@ -48,15 +57,35 @@ describe('el flujo que publica Talento', () => {
     assert.ok(pasos[vigente].includes('GITHUB_SHA'));
     assert.ok(primerEfecto() > vigente, 'algo se publica antes de revisar la vigencia');
     assert.ok(!pasos[vigente].includes('secrets.') && !pasos[vigente].includes('env:'));
+    assert.match(pasos[vigente], /^ +exit 1$/m, 'la revisión avisa pero no corta la corrida');
   });
 
-  test('un solo paso ve el token de Cloudflare: el que publica, y no ve otro secreto', () => {
-    const conToken = pasos.filter((p) => p.includes('secrets.CLOUDFLARE_API_TOKEN'));
-    assert.equal(conToken.length, 1, 'un solo paso ve el token de Cloudflare');
-    assert.equal(pasos.indexOf(conToken[0]), publicar());
-    assert.deepEqual([...conToken[0].matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]), ['CLOUDFLARE_API_TOKEN']);
+  test('ningún paso sigue después de un fallo ni se corre por su cuenta', () => {
+    // «continue-on-error» deja pasar una revisión fallida; un «if:» de paso puede
+    // publicar aunque las revisiones de antes hayan fallado.
+    assert.doesNotMatch(sinComentarios(texto), /continue-on-error/);
+    assert.doesNotMatch(desplegar.slice(desplegar.indexOf('\n    steps:')), /^ {8}if:/m);
+  });
+
+  test('cada secreto llega solo al paso que lo usa, y el token de Cloudflare solo al que publica', () => {
+    // La lista exacta: un secreto de más en un paso que instala o construye lo
+    // vería el código de terceros. Un paso nuevo con secretos se agrega aquí.
+    const ven = Object.fromEntries(
+      pasos
+        .map((p) => [p.split('\n')[0].replace(/^name: /, ''), [...new Set([...p.matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]))].sort()])
+        .filter(([, secretos]) => secretos.length > 0),
+    );
+    assert.deepEqual(ven, {
+      'Comprobar que el proyecto está en sa-east-1': ['SUPABASE_ACCESS_TOKEN'],
+      'Revisar que las llaves de la función ya estén en Supabase': ['SUPABASE_ACCESS_TOKEN'],
+      'Guardar el secreto compartido y las llaves de Google en Supabase': ['GOOGLE_CLIENTE_ID', 'GOOGLE_CLIENTE_SECRETO', 'SUPABASE_ACCESS_TOKEN'],
+      'Desplegar las funciones talento y trabajos': ['SUPABASE_ACCESS_TOKEN'],
+      'Publicar el Worker coddvisor-talento': ['CLOUDFLARE_API_TOKEN'],
+    });
+    assert.equal(pasos[publicar()].split('\n')[0], 'name: Publicar el Worker coddvisor-talento');
     // Ni al trabajo entero ni al flujo: un «env:» de arriba lo vería cada paso.
     assert.ok(!texto.slice(0, texto.indexOf('\n    steps:')).includes('secrets.'));
+    assert.doesNotMatch(texto, /secrets\[|toJSON\(\s*secrets|secrets: inherit/, 'una forma de pedir secretos que esta lista no ve');
   });
 
   test('ensaya sin publicar, sin secretos, antes de publicar', () => {
@@ -89,7 +118,7 @@ describe('el flujo que publica Talento', () => {
   });
 });
 
-describe('la maqueta de Talento ya no se publica', () => {
+describe('RNF-SEG-01: la maqueta de Talento ya no se publica', () => {
   test('no queda ninguna configuración de Wrangler en la carpeta de la maqueta', () => {
     const configuraciones = readdirSync(`${RAIZ}prototipos/talento`).filter((n) => /^wrangler\b.*\.(jsonc?|toml)$/.test(n));
     assert.deepEqual(configuraciones, []);
@@ -107,12 +136,11 @@ describe('la maqueta de Talento ya no se publica', () => {
     for (const nombre of FLUJOS.filter((n) => n !== REAL)) {
       assert.doesNotMatch(sinComentarios(leer(`.github/workflows/${nombre}`)), /coddvisor-talento|construir-talento/, nombre);
     }
-    // El Worker lo arma construir-talento.ts: ninguna configuración escrita lleva su nombre.
-    const escritas = ['prototipos', 'sistema/aplicaciones', 'sistema/herramientas', 'aplicaciones']
-      .filter((carpeta) => existsSync(`${RAIZ}${carpeta}`))
-      .flatMap((carpeta) => readdirSync(`${RAIZ}${carpeta}`, { recursive: true }).map((n) => `${carpeta}/${n}`))
-      .filter((ruta) => !ruta.includes('node_modules') && /(^|\/)wrangler[^/]*\.(jsonc?|toml)$/.test(ruta));
-    for (const ruta of escritas) assert.doesNotMatch(leer(ruta), /coddvisor-talento/, ruta);
+    // El Worker lo arma construir-talento.ts: ninguna configuración escrita, en
+    // ninguna carpeta, lleva su nombre ni sirve los archivos de la maqueta.
+    for (const ruta of configuraciones()) {
+      assert.doesNotMatch(leer(ruta), /coddvisor-talento|prototipos\/talento(?![-\w])/, ruta);
+    }
   });
 
   test('el flujo real se niega si vuelve la configuración de la maqueta', () => {

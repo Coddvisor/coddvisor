@@ -74,7 +74,8 @@ de Cloudflare está desconectado (paso A9 del plan de R9): en el panel,
 **Compilación**.
 
 **La carpeta que funciona sola.** `empaquetar.py` la sigue armando en
-`prototipos/talento/dist/` (Git no la sube), porque una prueba la abre:
+`prototipos/talento/dist/` (Git no la sube), para verla como la serviría un
+servidor de archivos fijos:
 
 ```bash
 python3 prototipos/talento/empaquetar.py

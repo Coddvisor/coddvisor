@@ -5,8 +5,8 @@ la tarjeta de tres elementos, el aviso de seis bloques, el seguimiento como un
 pedido en camino y el primer día. La decisión y su porqué están en
 [arquitectura/talento/propuestas/talento-su-proximo-paso.md](../../arquitectura/talento/propuestas/talento-su-proximo-paso.md).
 
-**No es el sistema ni se publica.** Vive aparte de `prototipos/talento/` para
-no tocar lo que se despliega en `talento.coddvisor.com`. Los negocios y los
+**No es el sistema ni se publica.** Vive aparte de `prototipos/talento/`, la
+maqueta anterior, para no tocarla. Los negocios y los
 datos son inventados y nada se guarda. Cuando el diseño se apruebe, se lleva
 al prototipo completo.
 
