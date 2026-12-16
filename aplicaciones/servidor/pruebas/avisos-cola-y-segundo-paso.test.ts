@@ -268,3 +268,34 @@ describe("empleo: el aviso pausado, la cola y el segundo paso", () => {
     expect(r.status).not.toBe(204);
   });
 });
+
+// F1 de la revisión de privacidad de R12: el menú ofrecía «Revisión de avisos» a cualquier cuenta que abriera
+// /equipo, porque la web no tenía cómo saber si era del equipo.
+describe("RF-TAL-06: la cuenta dice si es del equipo de Coddvisor en este sistema", () => {
+  const cuentaDe = async (n: Navegador) =>
+    (await (await n.pedir("/api/cuenta")).json()) as { id: string; esDelEquipo: boolean };
+  const darAcceso = (cuenta: string, rol: string, sistema: string) =>
+    consultar(
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, $2, now() - interval '1 minute', $3, 'piso')",
+      [cuenta, rol, sistema],
+    );
+
+  it("RF-TAL-06: quien no es del equipo recibe falso, y quien lo es recibe verdadero aun sin su segundo paso", async () => {
+    const { n } = await personaQueEntro();
+    const antes = await cuentaDe(n);
+    expect(antes.esDelEquipo).toBe(false);
+    await darAcceso(antes.id, "revisor", "talento");
+    expect((await cuentaDe(n)).esDelEquipo).toBe(true);
+  });
+
+  it("RF-TAL-06: un acceso que solo es de otro sistema no cuenta en Talento", async () => {
+    const { n } = await personaQueEntro();
+    const { id } = await cuentaDe(n);
+    // El rol y su parte, en una sola sentencia: la base no deja confirmar un rol sin partes.
+    await consultar(
+      "with r as (insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema) values ('de_ensayo_menu', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', 'sistema') returning codigo) insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) select codigo, 'cola', timestamptz '2026-12-01 00:00:00+00' from r",
+    );
+    await darAcceso(id, "de_ensayo_menu", "sistema");
+    expect((await cuentaDe(n)).esDelEquipo).toBe(false);
+  });
+});

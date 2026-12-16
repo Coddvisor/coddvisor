@@ -2647,6 +2647,18 @@ end
 $function$
 ;
 
+-- Si la cuenta abierta tiene hoy su acceso del equipo de Coddvisor en el sistema de la llave con que abrió el portero. Solo sirve para saber qué ofrecer: no abre nada ni reemplaza el segundo paso. Sin persona o sin sistema abiertos, falso.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION identidad.soy_del_equipo()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select coalesce(identidad.es_del_equipo_en(nucleo.cuenta_actual(), nucleo.sistema_firmado()), false)
+  $function$
+;
+
 -- Cuántos minutos sin uso y cuántos en total aguanta hoy la sesión de la cuenta en ese sistema: los más cortos entre los de sus roles en todos sus negocios con el sistema, con lo que eligió cada negocio o, si no eligió, lo de fábrica. Un rol sin tiempos, o quien no trabaja en ninguno, usa los más cortos del catálogo. Recorre cada negocio con su seguridad por fila y deja el contexto como estaba.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION identidad.tiempos_de_sesion(p_cuenta uuid, p_sistema text, OUT minutos_sin_uso integer, OUT minutos_de_tope integer)

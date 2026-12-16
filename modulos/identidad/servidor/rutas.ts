@@ -230,8 +230,12 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     // Lo propio de una persona pasa por el portero: una cuenta eliminada o
     // suspendida no ve nada, aunque su sesión siga viva.
-    const activa = await d.base.enTransaccion((tx) => d.portero.abrirPersona(tx, s.cuenta.id));
-    if (!activa)
+    const persona = await d.base.enTransaccion(async (tx) => {
+      if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return null;
+      const [fila] = await tx.consultar<{ ok: boolean }>("select identidad.soy_del_equipo() as ok");
+      return { esDelEquipo: fila?.ok === true };
+    });
+    if (!persona)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     return c.json(
       {
@@ -239,6 +243,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
         negocioActivo: s.negocioActivo,
+        esDelEquipo: persona.esDelEquipo,
       },
       200,
     );

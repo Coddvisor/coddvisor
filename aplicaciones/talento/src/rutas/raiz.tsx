@@ -91,6 +91,7 @@ async function leerQuienMira(): Promise<DelMarco> {
           c.datos.negocioActivo !== null && !(permisos && !permisos.ok && permisos.estado === 404),
         veSuEquipo: permisosLeidos ? veSuEquipo(permisosLeidos) : false,
         publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
+        esDelEquipo: c.datos.esDelEquipo === true,
       },
     };
   } catch {
