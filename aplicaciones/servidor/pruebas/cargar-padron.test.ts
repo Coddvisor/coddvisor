@@ -10,56 +10,24 @@
 //
 // Corre con PGlite, con la base de verdad y el rol de la carga.
 import { Readable } from "node:stream";
-import { crc32, deflateRawSync } from "node:zlib";
 import { baseMigrada } from "@coddvisor/base/pruebas";
-import { digitoDelRuc, rucEnPadron, sembrarPeru } from "@coddvisor/pais-pe";
+import { rucEnPadron, sembrarPeru } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterEach, assert, beforeEach, describe, expect, it } from "vitest";
+import { cargarPadron, fechaDelPadronDe, PadronRaro } from "../src/cargar-padron.ts";
 import {
-  type BaseDelPadron,
-  cargarPadron,
-  fechaDelPadronDe,
-  PadronRaro,
-} from "../src/cargar-padron.ts";
-
-const ENCABEZADO =
-  "RUC|NOMBRE O RAZÓN SOCIAL|ESTADO DEL CONTRIBUYENTE|CONDICIÓN DE DOMICILIO|UBIGEO|TIPO DE VÍA|NOMBRE DE VÍA|CÓDIGO DE ZONA|TIPO DE ZONA|NÚMERO|INTERIOR|LOTE|DEPARTAMENTO|MANZANA|KILÓMETRO|";
-
-/** Un RUC inventado y bien escrito. */
-function ruc(prefijo: string, numero: number): string {
-  const diez = `${prefijo}${String(numero).padStart(8, "0")}`;
-  return `${diez}${digitoDelRuc(diez)}`;
-}
-
-/** El RUC que en estas pruebas «siempre está». */
-const CONOCIDO = ruc("20", 60000000);
-
-type Fila = readonly [ruc: string, estado?: string, condicion?: string];
-
-function linea([uno, estado = "ACTIVO", condicion = "HABIDO"]: Fila): string {
-  return `${uno}|EMPRESA INVENTADA SAC|${estado}|${condicion}|150101|AV.|LOS PINOS|-|-|123|-|-|-|-|-|`;
-}
+  baseDelPadronEnPGlite,
+  CONOCIDO,
+  type Fila,
+  rucInventado as ruc,
+  zipDe,
+} from "./padron-apoyo.ts";
 
 /** Cuarenta RUC activos, más el conocido: con ellos el 5 % son dos filas. */
 const MUCHOS: readonly Fila[] = [
   [CONOCIDO],
   ...Array.from({ length: 40 }, (_, i): Fila => [ruc("20", 60000100 + i)]),
 ];
-
-function zipDe(filas: readonly Fila[], encabezado = ENCABEZADO): Buffer {
-  const contenido = Buffer.from([encabezado, ...filas.map(linea)].join("\r\n"), "latin1");
-  const comprimido = deflateRawSync(contenido);
-  const nombre = Buffer.from("padron_reducido_ruc.txt");
-  const c = Buffer.alloc(30);
-  c.writeUInt32LE(0x04034b50, 0);
-  c.writeUInt16LE(20, 4);
-  c.writeUInt16LE(8, 8);
-  c.writeUInt32LE(crc32(contenido), 14);
-  c.writeUInt32LE(comprimido.length, 18);
-  c.writeUInt32LE(contenido.length, 22);
-  c.writeUInt16LE(nombre.length, 26);
-  return Buffer.concat([c, nombre, comprimido]);
-}
 
 describe("cargarPadron (RF-TAL-04)", () => {
   let db: PGlite;
@@ -77,25 +45,11 @@ describe("cargarPadron (RF-TAL-04)", () => {
     await db.close();
   });
 
-  /** La base como la ve la carga: una transacción, con el rol coddvisor_padron. */
-  function base(antesDe?: (sql: string) => void): BaseDelPadron {
-    return {
-      enTransaccion: (fn) =>
-        db.transaction(async (tx) => {
-          await tx.exec("set local role coddvisor_padron");
-          return fn(async (sql, params) => {
-            antesDe?.(sql);
-            return (await tx.query(sql, [...params])).rows;
-          });
-        }),
-    };
-  }
-
   const cargar = (filas: readonly Fila[] | Buffer, antesDe?: (sql: string) => void) =>
     cargarPadron({
       zip: Readable.from([Buffer.isBuffer(filas) ? filas : zipDe(filas)]),
       fechaDelPadron: hoy,
-      base: base(antesDe),
+      base: baseDelPadronEnPGlite(db, antesDe),
       conocidos: [CONOCIDO],
     });
 

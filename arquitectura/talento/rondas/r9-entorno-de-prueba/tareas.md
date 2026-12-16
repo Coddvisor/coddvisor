@@ -131,10 +131,10 @@ T21 puede ir a la par de la solicitud 1.
   `cargar-padron.test.ts` falla.
 - [x] T28 `src/cargar-padron.ts`: lectura en flujo, cotas, huellas y lotes.
   Necesita: T27. Cumple: RF-TAL-04. Hecho cuando: T27 pasa.
-- [ ] T29 Conectar la consulta del Perú en las dos funciones. Necesita: T15,
+- [x] T29 Conectar la consulta del Perú en las dos funciones. Necesita: T15,
   T25. Cumple: RF-TAL-04. Hecho cuando: `pruebas/padron.test.ts` y los casos
   nuevos de `trabajos.test.ts` pasan.
-- [ ] T30 Las carreras del padrón. Necesita: T28. Cumple: RF-TAL-04. Hecho
+- [x] T30 Las carreras del padrón. Necesita: T28. Cumple: RF-TAL-04. Hecho
   cuando: `carreras/padron-a-la-vez.test.ts` pasa.
 - [ ] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
   con la vigía. Necesita: T28. Cumple: RF-TAL-04,

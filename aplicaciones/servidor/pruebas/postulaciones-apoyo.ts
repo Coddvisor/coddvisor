@@ -28,10 +28,14 @@ export interface Escenario {
   readonly dueno: <T>(sql: string, params?: unknown[]) => Promise<T[]>;
 }
 
-/** La app sobre PGlite, con la consulta falsa del RUC, como escenario. */
+/**
+ * La app sobre PGlite como escenario. Con la consulta falsa del RUC, salvo que
+ * se pidan las de verdad (el padrón).
+ */
 export async function escenarioEnPGlite(
   google: GoogleFalso,
   extra: Pick<DependenciasDelServidor, "frenoDeReportes"> & {
+    consultasDeVerdad?: boolean;
     entorno?: Parameters<typeof servidorEnPGlite>[0] extends infer P
       ? P extends { entorno?: infer E }
         ? E
@@ -39,7 +43,10 @@ export async function escenarioEnPGlite(
       : never;
   } = {},
 ): Promise<Escenario & { s: Servidor & { pg: PGlite } }> {
-  const s = await servidorEnPGlite({ consultas: { PE: consultaFalsaDelRuc() }, ...extra });
+  const { consultasDeVerdad, ...resto } = extra;
+  const s = await servidorEnPGlite(
+    consultasDeVerdad ? resto : { consultas: { PE: consultaFalsaDelRuc() }, ...resto },
+  );
   const dueno = async <T>(sql: string, params: unknown[] = []): Promise<T[]> => {
     await s.pg.exec("reset role");
     try {
