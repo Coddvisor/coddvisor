@@ -51,6 +51,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "control.lectura_del_equipo",
       "control.llave_del_portero",
       "control.membresia_de_cuenta",
+      "control.migracion_aplicada",
       "control.olvido",
       "control.operacion_del_equipo",
       "control.padron_bloque",

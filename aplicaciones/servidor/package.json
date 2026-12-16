@@ -16,9 +16,11 @@
     "arrancar": "node src/arranque.ts",
     "arrancar-sistema": "node src/arranque-del-sistema.ts",
     "programar-trabajos": "node src/programar-trabajos.ts",
-    "empaquetar-motor": "vite build --config vite.edge.config.ts && vite build --config vite.edge.config.ts --mode trabajos"
+    "empaquetar-motor": "vite build --config vite.edge.config.ts && vite build --config vite.edge.config.ts --mode trabajos",
+    "migrar-talento": "node src/migrar-talento.ts"
   },
   "dependencies": {
+    "@coddvisor/base": "workspace:*",
     "@coddvisor/empleo": "workspace:*",
     "@coddvisor/base": "workspace:*",
     "@coddvisor/identidad": "workspace:*",

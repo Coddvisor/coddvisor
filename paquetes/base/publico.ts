@@ -7,8 +7,11 @@ export {
   listarMigraciones,
   revisarNombres,
 } from "./aplicar.ts";
+export { leerCandado } from "./candado.ts";
 export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
+export type { Ejecutor, Sembrar } from "./migrar.ts";
+export { confirmarProyecto, FaltaDelMigrador, migrar, primeraLineaSinDatos } from "./migrar.ts";
 export type { EstadoDeBits } from "./padron.ts";
 export {
   BYTES_POR_BLOQUE,

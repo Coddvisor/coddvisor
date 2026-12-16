@@ -1,0 +1,731 @@
+// RNF-PRO-05 y RNF-SEG-05 (R9, T40 y T41; plan de R9, decisiones 9 y 14):
+// preparar la base de Talento. Nadie escribe en ella a mano: lo que el equipo
+// decide (quién entra, quién atiende la cola) y lo que nace al desplegar (las
+// claves con que entra el servidor y la llave del portero) va por este flujo
+// revisado, como una migración.
+//
+// Lo que promete:
+// - Se niega si la conexión no es la del proyecto de Talento (o, en ensayo, si
+//   no es de esta computadora): no toca nada y no repite la conexión.
+// - Repetido, no duplica nada: ni las invitaciones ni a quien atiende la cola.
+// - Ningún correo, ninguna clave, ninguna dirección con clave y ninguna llave
+//   sale en lo que dice: el registro de la corrida es público.
+// - Cada paso sobre la base es una sola transacción: sale entero o no sale.
+//
+// Lo que asume: la base ya está migrada (migrar-talento.ts).
+//
+// Qué pasa si la base no responde: la corrida falla en su primer paso y se
+// repite sin daño. Si es Supabase quien no responde al guardar los secretos
+// de las funciones, la base ya tiene las claves nuevas y nadie las conoce: el
+// mensaje dice cómo seguir (--rotar-claves), sin ningún valor.
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { type Ejecutor, primeraLineaSinDatos } from "@coddvisor/base";
+import {
+  abrirConexion,
+  conexionDeTalento,
+  type Entorno,
+  ejecutorDe,
+} from "./conexion-de-talento.ts";
+import { claveAlAzar, FORMA_SCRAM, verificadorScram } from "./scram.ts";
+
+export type { Ejecutor };
+
+/** Qué hace con las claves: crear solo las que faltan, o poner nuevas. */
+export type ModoDeClaves = "crear" | "rotar";
+export type Cifrado = "verify-full" | "require";
+
+export interface EntradaDePreparar {
+  /** La conexión de quien migra. Nunca se imprime. */
+  readonly conexion: string;
+  /** Una base de esta computadora: no hay proyecto ni dónde guardar secretos. */
+  readonly ensayo: boolean;
+  /** La referencia del proyecto de Talento. Vacía solo en ensayo. */
+  readonly proyecto: string | undefined;
+  /** Los correos que pueden crear su cuenta, en minúsculas y sin repetir. */
+  readonly invitadas: readonly string[];
+  /** El correo de quien atiende la cola, en minúsculas. */
+  readonly cola: string | undefined;
+  readonly claves: ModoDeClaves;
+  readonly cifrado: Cifrado;
+  /**
+   * El secreto que comparten la función trabajos y el reloj de la base
+   * (TRABAJOS_SECRETO). Lo elige un administrador una sola vez; aquí solo se
+   * guarda en las funciones de Supabase, y el guion del reloj lo pone en Vault.
+   */
+  readonly secretoDeTrabajos: string | undefined;
+}
+
+const OPCIONES = ["--ensayo", "--rotar-claves"];
+const CIFRADOS: readonly Cifrado[] = ["require", "verify-full"];
+// Lo bastante estricta para no dejar pasar comillas ni espacios: el correo se
+// escribe luego como texto en un guion.
+const CORREO = /^[a-z0-9][a-z0-9._%+-]*@[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/;
+
+function leerCorreos(texto: string | undefined, variable: string): string[] {
+  const vistos = new Set<string>();
+  for (const crudo of (texto ?? "").split(/[,\n;]/)) {
+    const correo = crudo.trim().toLowerCase();
+    if (correo === "") continue;
+    // Nunca se repite el correo mal escrito: puede ser el de una persona.
+    if (!CORREO.test(correo))
+      throw new Error(
+        `Algún correo de ${variable} no tiene la forma de un correo. No se tocó la base.`,
+      );
+    vistos.add(correo);
+  }
+  return [...vistos];
+}
+
+/**
+ * Lee el entorno y las opciones, y se niega ante lo que no cuadra. Los mensajes
+ * dicen qué variable está mal, nunca su valor.
+ */
+export function leerEntornoDePreparar(
+  entorno: Entorno,
+  argumentos: readonly string[],
+): EntradaDePreparar {
+  for (const a of argumentos)
+    if (!OPCIONES.includes(a))
+      throw new Error(
+        `No conozco ${a}. Las opciones son ${OPCIONES.join(" y ")}. No se tocó la base.`,
+      );
+  const ensayo = argumentos.includes("--ensayo");
+  const conexion = conexionDeTalento(entorno, ensayo);
+
+  const proyecto = ensayo ? undefined : entorno.TALENTO_SUPABASE_PROYECTO?.trim();
+  // Las direcciones de las funciones salen del servidor de esta conexión: se
+  // revisa ahora, antes de que se escriba nada en la base.
+  if (proyecto !== undefined) servidorDelRepartidor(conexion);
+
+  const cifrado = (entorno.TALENTO_CIFRADO?.trim() || "require") as Cifrado;
+  if (!CIFRADOS.includes(cifrado))
+    throw new Error(`TALENTO_CIFRADO es uno de estos: ${CIFRADOS.join(", ")}. No se tocó la base.`);
+
+  // Viaja en un encabezado: solo letras visibles de ASCII, y bastante largo (trabajos.ts).
+  const secretoDeTrabajos = entorno.TALENTO_TRABAJOS_SECRETO?.trim() || undefined;
+  // Sin comillas, barra, dólar, apóstrofo ni acento grave: el archivo de secretos
+  // de la CLI de Supabase los leería distinto de como se escribieron.
+  if (secretoDeTrabajos !== undefined && !/^[A-Za-z0-9._~+/=:@%-]{32,}$/.test(secretoDeTrabajos))
+    throw new Error(
+      "TALENTO_TRABAJOS_SECRETO no sirve: lleva 32 letras, números o estos signos como mínimo: . _ ~ + / = : @ % -  (sin espacios, comillas, barras invertidas ni dólares). No se tocó la base.",
+    );
+
+  const cola = leerCorreos(entorno.TALENTO_CORREO_COLA, "TALENTO_CORREO_COLA");
+  if (cola.length > 1)
+    throw new Error("TALENTO_CORREO_COLA lleva un solo correo: el de quien atiende la cola.");
+  return {
+    conexion,
+    ensayo,
+    proyecto,
+    invitadas: leerCorreos(entorno.TALENTO_CUENTAS_INVITADAS, "TALENTO_CUENTAS_INVITADAS"),
+    cola: cola[0],
+    claves: argumentos.includes("--rotar-claves") ? "rotar" : "crear",
+    cifrado,
+    secretoDeTrabajos,
+  };
+}
+
+/**
+ * Los roles con que entra el servidor, cada uno con lo único que puede tomar y
+ * el secreto de las funciones de Supabase donde se guarda su dirección (los
+ * nombres que lee entorno.ts y trabajos.ts). Ninguno es superusuario ni se
+ * salta la seguridad por fila (BD-05).
+ */
+export const ROLES_DE_ENTRADA = [
+  { rol: "coddvisor_entrada_servidor", toma: "coddvisor_app", secreto: "BASE_DE_DATOS_URL" },
+  {
+    rol: "coddvisor_entrada_autenticacion",
+    toma: "coddvisor_autenticacion",
+    secreto: "BASE_DE_DATOS_URL_AUTENTICACION",
+  },
+  {
+    rol: "coddvisor_entrada_trabajos",
+    toma: "coddvisor_trabajos",
+    secreto: "BASE_DE_DATOS_URL_TRABAJOS",
+  },
+] as const;
+
+// ---------------------------------------------------------------------------
+// T40: las cuentas invitadas y quien atiende la cola.
+// ---------------------------------------------------------------------------
+
+/** El sistema de Talento en las tablas del equipo y de las llaves del portero. */
+const SISTEMA_DE_TALENTO = "talento";
+
+/** El rol del equipo que lee la cola. La base dice qué rol ve la parte «cola»: aquí se comprueba. */
+export const ROL_DE_LA_COLA = "revisor";
+const PARTE_DE_LA_COLA = "cola";
+/** Una corrida a la vez sobre las cuentas: ni duplican una invitación ni cuentan dos veces lo mismo. */
+const CANDADO_DE_LAS_CUENTAS = "preparar-talento:cuentas";
+
+export interface ResultadoDeCuentas {
+  readonly nuevas: number;
+  readonly yaEstaban: number;
+  /**
+   * - ninguna: no se pidió a nadie.
+   * - espera: invitada, pero todavía no entró: no hay cuenta a la que dar el lugar.
+   * - no_activa: su cuenta existe pero no está activa (por ejemplo suspendida): no se le dio lugar.
+   * - atendida: quedó como quien lee la cola.
+   * - ya: ya lo era.
+   * - otro_rol: ya tiene un lugar en el equipo que no lee la cola; no se le cambia.
+   */
+  readonly cola: "ninguna" | "espera" | "no_activa" | "atendida" | "ya" | "otro_rol";
+}
+
+const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
+
+/**
+ * Una alta vigente de ese correo, de la invitación del equipo o de la de un negocio.
+ * Mira la hora real (clock_timestamp), no now(): now() es el comienzo de la
+ * transacción, y lo que un negocio invite mientras ella corre (la aplicación no
+ * toma este candado) parecería no vigente todavía y se invitaría dos veces.
+ */
+const ALTA_VIGENTE = (correo: string) => `exists (
+      select 1 from control.alta_permitida a
+       where a.correo = ${literal(correo)} and a.estado = 'activo'
+         and a.vigente_desde <= pg_catalog.clock_timestamp()
+         and (a.vigente_hasta is null or a.vigente_hasta > pg_catalog.clock_timestamp()))`;
+
+// Un lugar que vale ahora o que valdrá después. Uno que vence mañana también
+// cuenta: la base no deja dos lugares de la misma cuenta en el mismo periodo, y
+// intentar un segundo tumbaría las invitaciones de todos.
+const ACCESO_ABIERTO = `e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo' and (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.now())`;
+
+/**
+ * Corre la tarea con un candado de la sesión: otra corrida espera a que termine,
+ * desde que se lee lo que hay hasta que queda hecho. Pide una sesión propia, así
+ * que no vale por el modo transacción del repartidor (conexion-de-talento.ts).
+ */
+async function conCandado<T>(
+  ejecutor: Ejecutor,
+  nombre: string,
+  tarea: () => Promise<T>,
+): Promise<T> {
+  const clave = `pg_catalog.hashtext(${literal(nombre)})`;
+  await ejecutor.consultar(`select pg_catalog.pg_advisory_lock(${clave})::text`);
+  try {
+    return await tarea();
+  } finally {
+    await ejecutor.consultar(`select pg_catalog.pg_advisory_unlock(${clave})::text`);
+  }
+}
+
+type Pedido = { readonly invitadas: readonly string[]; readonly cola?: string | undefined };
+
+/** Cómo está ahora en el equipo la cuenta de quien atiende la cola. */
+async function lugarEnLaCola(ejecutor: Ejecutor, correo: string) {
+  const [fila] = await ejecutor.consultar(
+    `select case
+        when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo') then 'sin_cuenta'
+        when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo' and c.situacion = 'activa') then 'no_activa'
+        when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
+                       join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = ${literal(PARTE_DE_LA_COLA)}
+                      where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'con_cola'
+        when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
+                      where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'otro_rol'
+        else 'sin_lugar' end`,
+  );
+  return fila?.[0] as "sin_cuenta" | "no_activa" | "sin_lugar" | "con_cola" | "otro_rol";
+}
+
+/** Invita a las cuentas y da su lugar a quien atiende la cola, una corrida a la vez. */
+export async function prepararCuentas(
+  ejecutor: Ejecutor,
+  pedido: Pedido,
+  informar: (linea: string) => void = console.log,
+): Promise<ResultadoDeCuentas> {
+  return conCandado(ejecutor, CANDADO_DE_LAS_CUENTAS, () =>
+    prepararCuentasConCandado(ejecutor, pedido, informar),
+  );
+}
+
+async function prepararCuentasConCandado(
+  ejecutor: Ejecutor,
+  pedido: Pedido,
+  informar: (linea: string) => void,
+): Promise<ResultadoDeCuentas> {
+  const correos = [...new Set([...pedido.invitadas, ...(pedido.cola ? [pedido.cola] : [])])];
+  for (const c of correos)
+    if (!CORREO.test(c)) throw new Error("Un correo no tiene la forma de un correo.");
+
+  // Lo que ya está, para decir cuántas son nuevas.
+  let yaEstaban = 0;
+  for (const c of correos) {
+    const [fila] = await ejecutor.consultar(`select ${ALTA_VIGENTE(c)}::text`);
+    if (fila?.[0] === "true") yaEstaban += 1;
+  }
+
+  let rolDeLaCola: string | undefined;
+  if (pedido.cola) {
+    const [fila] = await ejecutor.consultar(
+      `select count(*)::text from control.parte_del_rol_del_equipo p
+        where p.rol_codigo = ${literal(ROL_DE_LA_COLA)} and p.parte = ${literal(PARTE_DE_LA_COLA)}
+          and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or p.vigente_hasta > pg_catalog.now())`,
+    );
+    if (fila?.[0] !== "1")
+      throw new Error(
+        `El rol «${ROL_DE_LA_COLA}» ya no lee la cola en la base. Quien atiende la cola se elige con otro rol: cambie ROL_DE_LA_COLA en una solicitud. No se tocó la base.`,
+      );
+    rolDeLaCola = ROL_DE_LA_COLA;
+  }
+
+  const pasos = [
+    "begin;",
+    ...correos.map(
+      (c) => `insert into control.alta_permitida (id, correo, vigente_desde)
+  select nucleo.uuid_nuevo(), ${literal(c)}, pg_catalog.now()
+   where not ${ALTA_VIGENTE(c)};`,
+    ),
+    ...(pedido.cola && rolDeLaCola
+      ? [
+          `insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen)
+  select nucleo.uuid_nuevo(), c.id, ${literal(rolDeLaCola)}, pg_catalog.now(), ${literal(SISTEMA_DE_TALENTO)}, 'piso'
+    from control.cuenta c
+   where c.correo = ${literal(pedido.cola)} and c.estado = 'activo' and c.situacion = 'activa'
+     and not exists (select 1 from control.equipo_coddvisor e where e.cuenta_id = c.id and ${ACCESO_ABIERTO});`,
+        ]
+      : []),
+    "commit;",
+    "",
+  ];
+
+  const antes = pedido.cola ? await lugarEnLaCola(ejecutor, pedido.cola) : undefined;
+
+  try {
+    await ejecutor.aplicar(pasos.join("\n"));
+  } catch (error) {
+    // Solo la primera línea y sin datos: el detalle de la base puede traer una fila, con un correo.
+    throw new Error(
+      `No se pudieron preparar las cuentas y su transacción se deshizo entera. Lo que dijo la base: ${primeraLineaSinDatos(error)}`,
+      { cause: error },
+    );
+  }
+
+  const nuevas = correos.length - yaEstaban;
+  // Lo que se dice sale de cómo quedó, no de cómo estaba: la persona puede entrar
+  // con Google mientras esto corre.
+  const despues = pedido.cola ? await lugarEnLaCola(ejecutor, pedido.cola) : undefined;
+  const cola: ResultadoDeCuentas["cola"] =
+    despues === undefined
+      ? "ninguna"
+      : despues === "con_cola"
+        ? antes === "con_cola"
+          ? "ya"
+          : "atendida"
+        : despues === "no_activa" || despues === "otro_rol"
+          ? despues
+          : "espera";
+  informar(
+    `Cuentas que pueden entrar: ${nuevas} nuevas y ${yaEstaban} que ya estaban (de ${correos.length}).`,
+  );
+  if (cola === "espera")
+    informar(
+      "Quien atiende la cola todavía no entró con Google: ya puede hacerlo. Cuando haya entrado, corra esto otra vez y quedará como quien lee la cola.",
+    );
+  else if (cola === "no_activa")
+    informar(
+      "La cuenta de quien atiende la cola no está activa: no se le dio lugar en el equipo. Cuando esté activa, corra esto otra vez.",
+    );
+  else if (cola === "atendida") informar("Quien atiende la cola quedó con su lugar en el equipo.");
+  else if (cola === "ya") informar("Quien atiende la cola ya tenía su lugar: no cambió nada.");
+  else if (cola === "otro_rol")
+    informar(
+      "Quien atiende la cola ya tiene otro lugar en el equipo, uno que no lee la cola. No se le cambió: eso se hace con una migración que aprueba un administrador.",
+    );
+  if (pedido.cola) {
+    // Otras cuentas con lugar para leer la cola. Esta preparación no retira a nadie.
+    const [otras] = await ejecutor.consultar(
+      `select count(*)::text from control.equipo_coddvisor e
+         join control.cuenta c on c.id = e.cuenta_id
+         join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = ${literal(PARTE_DE_LA_COLA)}
+        where ${ACCESO_ABIERTO} and c.correo <> ${literal(pedido.cola)}
+          and p.vigente_desde <= pg_catalog.now() and (p.vigente_hasta is null or p.vigente_hasta > pg_catalog.now())`,
+    );
+    if (Number(otras?.[0] ?? 0) > 0)
+      informar(
+        `Hay ${otras?.[0]} cuenta(s) más con lugar para leer la cola. Esta preparación no retira a nadie: si debe atenderla una sola persona, retire las otras con una migración que apruebe un administrador.`,
+      );
+  }
+  return { nuevas, yaEstaban, cola };
+}
+
+// ---------------------------------------------------------------------------
+// T41: las claves de los roles de entrada y la llave del portero.
+// ---------------------------------------------------------------------------
+
+/** El nombre del secreto de las funciones donde va la llave del portero (entorno.ts). */
+export const SECRETO_DE_LA_LLAVE = "PORTERO_LLAVE";
+/** El puerto del repartidor de Supabase en modo transacción: por ahí entran las funciones. */
+const PUERTO_DEL_MODO_TRANSACCION = "6543";
+const SERVIDOR_DEL_REPARTIDOR = /^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$/;
+
+export interface OpcionesDeClaves {
+  readonly modo: ModoDeClaves;
+  /** La conexión de quien migra. De ella sale el servidor de las direcciones. */
+  readonly conexion: string;
+  /** Vacío en ensayo: la dirección es la de la base de esta computadora. */
+  readonly proyecto: string | undefined;
+  readonly cifrado: Cifrado;
+  /** Deja los secretos en las funciones de Supabase. Recibe { NOMBRE: valor } y no los repite. */
+  readonly guardarSecretos: (secretos: Record<string, string>) => Promise<void>;
+  /** Cómo nacen una clave y una llave. Solo las pruebas lo cambian. */
+  readonly generar?: { readonly clave: () => string; readonly llave: () => string };
+  /** Le pide al registro que tape un texto desde ahí en adelante. */
+  readonly enmascarar?: (texto: string) => void;
+}
+
+/** En GitHub Actions, «::add-mask::» tapa ese texto en el registro; la línea misma no se muestra. */
+export function enmascarar(texto: string, entorno: Entorno = process.env): void {
+  if (entorno.GITHUB_ACTIONS === "true" && texto) console.log(`::add-mask::${texto}`);
+}
+
+/** El servidor del repartidor de Supabase de esta conexión; si es otro, se niega sin tocar la base. */
+function servidorDelRepartidor(conexion: string): string {
+  const { hostname } = new URL(conexion);
+  if (!SERVIDOR_DEL_REPARTIDOR.test(hostname))
+    throw new Error(
+      "La conexión para migrar no va por el repartidor compartido de Supabase (aws-…pooler.supabase.com): de su servidor sale la dirección de las funciones. Use la del «Session pooler». No se tocó la base.",
+    );
+  return hostname;
+}
+
+/**
+ * La dirección con que entra un rol de entrada. En el proyecto de Talento: el
+ * mismo repartidor con que migra la conexión, en modo transacción y con el
+ * usuario <rol>.<proyecto>. En ensayo: la misma base de esta computadora.
+ */
+export function direccionDeLaEntrada(o: {
+  readonly conexion: string;
+  readonly proyecto: string | undefined;
+  readonly rol: string;
+  readonly clave: string;
+  readonly cifrado: Cifrado;
+}): string {
+  const url = new URL(o.conexion);
+  if (o.proyecto === undefined) {
+    url.username = o.rol;
+    url.password = o.clave;
+    url.search = "?sslmode=disable";
+    return url.href;
+  }
+  servidorDelRepartidor(o.conexion);
+  url.username = `${o.rol}.${o.proyecto}`;
+  url.password = o.clave;
+  url.port = PUERTO_DEL_MODO_TRANSACCION;
+  url.search = `?sslmode=${o.cifrado}`;
+  return url.href;
+}
+
+const lista = (nombres: readonly string[]) => nombres.map(literal).join(", ");
+
+/** Revisa los roles que ya existen: ninguno puede tener más de lo que esta preparación da. Devuelve cuáles existen. */
+async function revisarLosRoles(ejecutor: Ejecutor): Promise<Set<string>> {
+  const tomados = ROLES_DE_ENTRADA.map((r) => r.toma);
+  const [{ length: hay } = []] = [
+    await ejecutor.consultar(
+      `select rolname from pg_catalog.pg_roles where rolname in (${lista(tomados)})`,
+    ),
+  ];
+  if (hay !== new Set(tomados).size)
+    throw new Error(
+      "Falta alguno de los roles que toman los roles de entrada: primero se migra la base (migraciones-talento.yml). No se tocó la base.",
+    );
+  const filas = await ejecutor.consultar(
+    `select r.rolname, r.rolcanlogin::text, r.rolsuper::text, r.rolbypassrls::text, r.rolcreatedb::text,
+            r.rolcreaterole::text, r.rolreplication::text,
+            (select coalesce(string_agg(g.rolname, ',' order by g.rolname), '')
+               from pg_catalog.pg_auth_members m join pg_catalog.pg_roles g on g.oid = m.roleid
+              where m.member = r.oid),
+            r.rolinherit::text,
+            (select count(*)::text from pg_catalog.pg_auth_members m
+              where (m.member = r.oid and m.admin_option) or m.grantor = r.oid
+                 -- Que alguien más tome este rol; quien lo creó lo toma siempre (con administración, desde PostgreSQL 16).
+                 or (m.roleid = r.oid and m.member <> (select oid from pg_catalog.pg_roles where rolname = current_user))),
+            -- Dueño de algo, o con un permiso dado directo sobre algo de esta base: 'o' y 'a'.
+            (select count(*)::text from pg_catalog.pg_shdepend d
+              where d.refclassid = 'pg_catalog.pg_authid'::regclass and d.refobjid = r.oid
+                and d.deptype in ('o', 'a')
+                and d.dbid in (0, (select oid from pg_catalog.pg_database where datname = pg_catalog.current_database()))),
+            (select count(*)::text from pg_catalog.pg_db_role_setting s where s.setrole = r.oid)
+       from pg_catalog.pg_roles r where r.rolname in (${lista(ROLES_DE_ENTRADA.map((r) => r.rol))})`,
+  );
+  const existen = new Set<string>();
+  for (const [
+    nombre,
+    entra,
+    superusuario,
+    salta,
+    creaBases,
+    creaRoles,
+    replica,
+    miembro,
+    hereda,
+    membresiasDeMas,
+    objetosPropios,
+    ajustesPropios,
+  ] of filas) {
+    const rol = ROLES_DE_ENTRADA.find((r) => r.rol === nombre);
+    if (!rol) continue;
+    existen.add(rol.rol);
+    const comoSeDeja =
+      entra === "true" &&
+      [superusuario, salta, creaBases, creaRoles, replica].every((v) => v === "false") &&
+      miembro === rol.toma &&
+      // Hereda lo que toma, no reparte ese rol ni es de nadie más, no es dueño de
+      // nada ni tiene permisos propios, y ningún ajuste de sesión propio (por
+      // ejemplo, session_replication_role) lo cambia.
+      hereda === "true" &&
+      membresiasDeMas === "0" &&
+      objetosPropios === "0" &&
+      ajustesPropios === "0";
+    if (!comoSeDeja)
+      throw new Error(
+        `El rol ${rol.rol} ya existe con permisos de más o de menos: debe iniciar sesión, sin superusuario, sin saltarse la seguridad por fila, sin crear roles ni bases, sin replicar, sin ser dueño de nada, sin permisos propios ni ajustes propios, y solo tomar ${rol.toma} sin poder repartirlo. Alguien lo tocó por otro camino: no se cambió ninguna clave hasta entender qué pasó.`,
+      );
+  }
+  return existen;
+}
+
+export interface ResultadoDeClaves {
+  readonly creados: readonly string[];
+  readonly conClaveNueva: readonly string[];
+  readonly sinCambios: readonly string[];
+  readonly llave: "nueva" | "ya";
+  /** Los nombres (nunca los valores) de lo que se guardó en las funciones de Supabase. */
+  readonly guardados: readonly string[];
+}
+
+/** Una corrida a la vez sobre las claves: dos a la vez pondrían dos llaves y una no la conocería nadie. */
+const CANDADO_DE_LAS_CLAVES = "preparar-talento:claves";
+
+export async function prepararClaves(
+  ejecutor: Ejecutor,
+  o: OpcionesDeClaves,
+  informar: (linea: string) => void = console.log,
+): Promise<ResultadoDeClaves> {
+  // El candado cubre desde leer lo que hay hasta guardar los secretos.
+  return conCandado(ejecutor, CANDADO_DE_LAS_CLAVES, () =>
+    prepararClavesConCandado(ejecutor, o, informar),
+  );
+}
+
+async function prepararClavesConCandado(
+  ejecutor: Ejecutor,
+  o: OpcionesDeClaves,
+  informar: (linea: string) => void,
+): Promise<ResultadoDeClaves> {
+  const tapar = o.enmascarar ?? ((t: string) => enmascarar(t));
+  const generar = o.generar ?? { clave: claveAlAzar, llave: () => randomBytes(32).toString("hex") };
+
+  // 1. Lo que se puede revisar sin tocar la base, antes de generar nada.
+  const existen = await revisarLosRoles(ejecutor);
+  const [llaves] = await ejecutor.consultar(
+    `select count(*)::text from control.llave_del_portero
+      where estado = 'activo' and sistema_codigo = ${literal(SISTEMA_DE_TALENTO)}
+        and vigente_desde <= pg_catalog.now() and (vigente_hasta is null or vigente_hasta > pg_catalog.now())`,
+  );
+  const hayLlave = Number(llaves?.[0] ?? 0) > 0;
+
+  // 2. Qué se hace con cada cosa. Lo que ya está y no se pidió cambiar, no se toca.
+  const secretos: Record<string, string> = {};
+  const todos: string[] = [];
+  const guion = ["begin;"];
+  const creados: string[] = [];
+  const conClaveNueva: string[] = [];
+  const sinCambios: string[] = [];
+  for (const { rol, toma, secreto } of ROLES_DE_ENTRADA) {
+    const existe = existen.has(rol);
+    if (existe && o.modo === "crear") {
+      sinCambios.push(rol);
+      continue;
+    }
+    // La clave se tapa antes de cualquier cosa que pueda escribir.
+    const clave = generar.clave();
+    tapar(clave);
+    todos.push(clave);
+    const verificador = verificadorScram(clave);
+    tapar(verificador);
+    // Si la base repitiera la orden en un error, tampoco debe verse el verificador.
+    todos.push(verificador);
+    if (!FORMA_SCRAM.test(verificador))
+      throw new Error("La forma SCRAM de la clave no salió bien.");
+    // La dirección se arma antes de tocar la base: si la conexión no sirve para
+    // armarla, no se cambia nada.
+    const direccion = direccionDeLaEntrada({
+      conexion: o.conexion,
+      proyecto: o.proyecto,
+      rol,
+      clave,
+      cifrado: o.cifrado,
+    });
+    tapar(direccion);
+    todos.push(direccion);
+    secretos[secreto] = direccion;
+    // El rol y lo que toma salen de la lista de arriba y la forma SCRAM se revisó:
+    // no llevan comillas.
+    if (existe) {
+      guion.push(`alter role ${rol} with password ${literal(verificador)};`);
+      conClaveNueva.push(rol);
+    } else {
+      guion.push(
+        `create role ${rol} login nosuperuser nobypassrls nocreatedb nocreaterole noreplication inherit password ${literal(verificador)};`,
+        `grant ${toma} to ${rol};`,
+      );
+      creados.push(rol);
+    }
+  }
+  const llaveNueva = o.modo === "rotar" || !hayLlave;
+  if (llaveNueva) {
+    const llave = generar.llave();
+    tapar(llave);
+    todos.push(llave);
+    secretos[SECRETO_DE_LA_LLAVE] = llave;
+    // El portero guarda solo el resumen; la llave vive en las funciones.
+    const resumen = createHash("sha256").update(llave).digest("hex");
+    todos.push(resumen);
+    guion.push(`select portero.poner_llave(${literal(resumen)});`);
+  }
+  guion.push("commit;", "");
+
+  // 3. La base primero, entera o nada. Si Supabase fallara después, la base ya
+  // tiene las claves nuevas y nadie las conoce: eso se dice abajo.
+  const sinNada = Object.keys(secretos).length === 0;
+  if (!sinNada) {
+    try {
+      await ejecutor.aplicar(guion.join("\n"));
+    } catch (error) {
+      throw new Error(
+        `No se pudieron poner las claves y su transacción se deshizo entera. Lo que dijo la base: ${taparValores(primeraLineaSinDatos(error), todos)}`,
+        { cause: error },
+      );
+    }
+  }
+  informar(
+    `Roles de entrada: ${creados.length} creados, ${conClaveNueva.length} con clave nueva y ${sinCambios.length} sin cambios.`,
+  );
+  informar(
+    llaveNueva
+      ? `Llave del portero: ${hayLlave ? "se sumó una nueva; la que servía sigue valiendo hasta que se retire" : "puesta por primera vez"}.`
+      : "Llave del portero: ya había una vigente, no cambió.",
+  );
+  if (sinNada) return { creados, conClaveNueva, sinCambios, llave: "ya", guardados: [] };
+
+  // 4. Supabase. Los nombres sí se dicen; los valores nunca.
+  try {
+    await o.guardarSecretos(secretos);
+  } catch (error) {
+    throw new Error(
+      `La base ya tiene las claves nuevas, pero no se pudieron guardar en las funciones de Supabase (${Object.keys(secretos).join(", ")}): ${taparValores(primeraLineaSinDatos(error), todos)}\n` +
+        "Nadie conoce esas claves. Revise el acceso a Supabase y corra otra vez la preparación con --rotar-claves una sola vez: pone otras y las guarda.",
+      { cause: error },
+    );
+  }
+  const guardados = Object.keys(secretos);
+  informar(
+    o.proyecto === undefined
+      ? "Ensayo: las claves no se guardan en ninguna parte."
+      : `Guardados en las funciones de Supabase: ${guardados.join(", ")}.`,
+  );
+  return { creados, conClaveNueva, sinCambios, llave: llaveNueva ? "nueva" : "ya", guardados };
+}
+
+/** Cambia por «…» cualquier valor secreto que se haya colado en un texto. */
+function taparValores(texto: string, valores: readonly string[]): string {
+  return valores.reduce((t, v) => (v ? t.replaceAll(v, "…") : t), texto);
+}
+
+const ENTORNO_DE_LA_CLI = [
+  "PATH",
+  "HOME",
+  "TMPDIR",
+  "LANG",
+  "SUPABASE_ACCESS_TOKEN",
+  "HTTPS_PROXY",
+  "HTTP_PROXY",
+  "NO_PROXY",
+  "SSL_CERT_FILE",
+] as const;
+
+/**
+ * Guarda los secretos con la CLI de Supabase, por un archivo temporal que solo
+ * este programa puede leer: el valor nunca va en la línea de órdenes ni en la
+ * salida.
+ */
+export function guardarConLaCli(proyecto: string, heredado: Entorno = process.env) {
+  return async (secretos: Record<string, string>): Promise<void> => {
+    const carpeta = await mkdtemp(path.join(tmpdir(), "coddvisor-talento-"));
+    const archivo = path.join(carpeta, "secretos.env");
+    try {
+      // Un valor con comillas, barra, dólar o apóstrofo se leería distinto: se niega.
+      for (const valor of Object.values(secretos))
+        if (!/^[A-Za-z0-9._~+/=:@%?&#-]+$/.test(valor))
+          throw new Error("Un secreto lleva signos que el archivo de la CLI leería distinto.");
+      const lineas = Object.entries(secretos).map(([nombre, valor]) => `${nombre}="${valor}"`);
+      await writeFile(archivo, `${lineas.join("\n")}\n`, { mode: 0o600 });
+      // La CLI es un programa instalado por una acción de terceros: ve solo lo que
+      // necesita para correr y entrar a Supabase, ni la conexión de quien migra
+      // ni los correos ni el secreto de los trabajos.
+      const entorno = Object.fromEntries(
+        ENTORNO_DE_LA_CLI.filter((k) => heredado[k] !== undefined).map((k) => [k, heredado[k]]),
+      ) as Record<string, string>;
+      const r = spawnSync(
+        "supabase",
+        ["secrets", "set", "--project-ref", proyecto, "--env-file", archivo],
+        { env: entorno, encoding: "utf8" },
+      );
+      if ((r.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT")
+        throw new Error("No se encontró la CLI de Supabase (supabase).");
+      if (r.error) throw r.error;
+      if (r.status !== 0) throw new Error(`supabase terminó con el código ${String(r.status)}`);
+    } finally {
+      await rm(carpeta, { recursive: true, force: true });
+    }
+  };
+}
+
+/** Prepara la base de Talento: las cuentas (T40) y las claves (T41). */
+export async function prepararTalento(
+  entrada: EntradaDePreparar,
+  informar: (linea: string) => void = console.log,
+): Promise<void> {
+  const sql = await abrirConexion(entrada);
+  try {
+    const ejecutor = ejecutorDe(sql);
+    await prepararCuentas(ejecutor, { invitadas: entrada.invitadas, cola: entrada.cola }, informar);
+    const guardar =
+      entrada.proyecto === undefined ? async () => {} : guardarConLaCli(entrada.proyecto);
+    await prepararClaves(
+      ejecutor,
+      {
+        modo: entrada.claves,
+        conexion: entrada.conexion,
+        proyecto: entrada.proyecto,
+        cifrado: entrada.cifrado,
+        guardarSecretos: guardar,
+      },
+      informar,
+    );
+    if (entrada.secretoDeTrabajos) {
+      enmascarar(entrada.secretoDeTrabajos);
+      await guardar({ TRABAJOS_SECRETO: entrada.secretoDeTrabajos });
+      if (entrada.proyecto !== undefined)
+        informar("Guardado en las funciones de Supabase: TRABAJOS_SECRETO.");
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
+if (import.meta.main) {
+  try {
+    await prepararTalento(leerEntornoDePreparar(process.env, process.argv.slice(2)));
+  } catch (error) {
+    // Solo el mensaje: la traza de un error de conexión puede traer la dirección.
+    console.error(`✘ ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+}

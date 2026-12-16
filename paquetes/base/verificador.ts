@@ -193,6 +193,9 @@ export const CONTROL_QUE_APUNTA_FUERA: Readonly<Record<string, string>> = {
 // su imagen.
 const PROPIO = (n: string) =>
   `${n}.nspname not in ('pg_catalog', 'information_schema', '${ESQUEMA_DE_EXTENSIONES}', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
+/** Tablas de control que solo se anexan: llevan los candados de un libro. */
+export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = ["control.migracion_aplicada"] as const;
+
 const NOMBRE = `n.nspname || '.' || c.relname`;
 /** El search_path de toda función nuestra, como lo guarda pg_proc.proconfig (BD-14). */
 const SEARCH_PATH = "'search_path=pg_catalog, pg_temp'";
@@ -232,6 +235,7 @@ const TABLAS_DE_CONTROL: readonly string[] = [
   "control.lectura_del_equipo",
   "control.llave_del_portero",
   "control.membresia_de_cuenta",
+  "control.migracion_aplicada",
   "control.olvido",
   "control.operacion_del_equipo",
   "control.padron_bloque",
@@ -403,6 +407,18 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
       `select ${NOMBRE} as donde ${registradas}
        where t.clase in ${clases} and not exists (select 1 from pg_trigger g
          where g.tgrelid = c.oid and g.tgname = '${disparador}' and g.tgenabled = 'A')`,
+      `le falta el candado ${disparador} siempre encendido`,
+    );
+  }
+  // Lo de control que solo se anexa (el registro de las migraciones) lleva los
+  // mismos candados de un libro, siempre encendidos: si no, bastaría quitar el
+  // disparador para editar la huella de una migración.
+  for (const disparador of ["inmutable", "inmutable_al_vaciar"]) {
+    await regla(
+      `select ${NOMBRE} as donde ${registradas}
+       where t.esquema || '.' || t.tabla in (${TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN.map((x) => `'${x}'`).join(", ")})
+         and not exists (select 1 from pg_trigger g
+           where g.tgrelid = c.oid and g.tgname = '${disparador}' and g.tgenabled = 'A')`,
       `le falta el candado ${disparador} siempre encendido`,
     );
   }
