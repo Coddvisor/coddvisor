@@ -5,7 +5,7 @@ descripcion: "Pedido para el repositorio Coddvisor/web: lo que www tiene hoy, di
 publico: equipo
 destino: "Coddvisor/web (otro repositorio). Aquí solo se escribe el pedido; no se toca el sitio."
 estado: borrador
-revision: "La fundadora decide el hallazgo aparte (sección 3) y la ubicación de /talento/ (sección 4). Quien administra Coddvisor/web revisa los arreglos antes de abrir solicitudes."
+revision: "La fundadora decide el hallazgo aparte (sección 3). La ubicación de /talento/ (sección 4) se decidió el 16-dic-2026. Quien administra Coddvisor/web revisa los arreglos antes de abrir solicitudes."
 redactado: 2026-12-15
 medido: 2026-12-15
 cierto_hasta: "Los conteos valen hasta que se una el próximo cambio al sitio. Revíselos de nuevo antes del 15-ene-2027, porque las guías salen desde enero de 2027 y el sitio se publica varias veces por semana."
@@ -128,7 +128,7 @@ Cubierto para quien tiene un negocio: sueldo mínimo, medio tiempo, horas extra,
 
 - **Archivos.** Nuevo `src/components/InvitacionTalento.astro`; la constante en `src/datos/navegacion.ts`; se pinta desde `src/pages/blog/[slug].astro` cuando `a.categoria === 'Planilla y beneficios'`, y desde las cuatro páginas de calculadoras laborales de `src/pages/herramientas/`.
 - **Qué cambia.** Un solo componente, con un solo texto, en los 11 artículos de «Planilla y beneficios» y en las 4 calculadoras laborales. Texto propuesto: «¿Necesita gente para su negocio? Publique su aviso en Coddvisor Talento.» El enlace lleva la marca `?de=articulo` para medir de dónde vino la visita. La propuesta anterior pedía la invitación en solo seis páginas; conviene sumar `horas-extra`, `feriado-trabajado`, `bonos-movilidad` y `remype`, que también las lee quien está por contratar.
-- **Por qué apagada.** Una invitación a un aviso que todavía no se puede publicar gasta la confianza que la guía acaba de ganar. Se prende el día que Talento abra, con una sola solicitud de una línea.
+- **Por qué apagada.** Una invitación a un aviso que todavía no se puede publicar gasta la confianza que la guía acaba de ganar. Se prende el día que Talento abra del todo, sin lista de invitados, con una sola solicitud de una línea.
 - **Costo.** 3 horas.
 - **Depende de algo fuera de este repositorio.** Antes de prender, confirmar que `articulo` esté en el catálogo `empleo.origen_de_visita` de Talento. Según `talento-contenidos.md`, hoy no está. Ese cambio es del repositorio del sistema.
 - **Cómo se comprueba.** Con la bandera apagada, ninguna de las 15 páginas contiene el recuadro. Con la bandera prendida (en la prueba), las 15 lo contienen, el texto sale de un único lugar y el enlace termina en `?de=articulo`. Ninguna otra página lo contiene.
@@ -230,11 +230,11 @@ En los 11 artículos de «Planilla y beneficios» el cierre es la invitación a 
 
 ---
 
-## 4. La sección /talento/ propuesta en www
+## 4. La sección /talento/ en www
 
-### 4.1 Qué se recomienda y por qué (decisión pendiente de la fundadora)
+### 4.1 Qué se decidió y por qué (16-dic-2026)
 
-DECIDÍ (propuesto): **toda la parte editorial (guías, artículos y herramientas, para quien busca trabajo y para quien contrata) vive en www.coddvisor.com, dentro de `Coddvisor/web`, y se queda ahí.** Para quien contrata: en `/blog/` y `/herramientas/`, que ya existen. Para quien busca trabajo: una sección propia, `/talento/`. Talento (`talento.coddvisor.com`) conserva lo que cambia a diario: avisos, listas por oficio y distrito, y fichas de negocio.
+DECIDÍ: **toda la parte editorial (guías, artículos y herramientas, para quien busca trabajo y para quien contrata) vive en www.coddvisor.com, dentro de `Coddvisor/web`, y se queda ahí.** Para quien contrata: en `/blog/` y `/herramientas/`, que ya existen. Para quien busca trabajo: una sección propia, `/talento/`. Talento (`talento.coddvisor.com`) conserva lo que cambia a diario: avisos, listas por oficio y distrito, y fichas de negocio.
 
 DESCARTÉ: **poner las guías dentro de la aplicación de Talento**, porque hoy no hay forma de publicarlas (el flujo de publicación de la web real no existe todavía), llevarían `noindex` hasta abrir y se perdería el pico de enero, y obligarían a quien escribe a pasar por el ciclo completo del repositorio del sistema. **Un tercer sitio solo para guías**, porque reparte la autoridad en tres y es una contratación que solo un administrador puede pedir. **Servir las guías de www bajo la dirección de Talento**, porque suma código a una puerta que otra ronda va a reescribir y arriesga contenido duplicado. **«Salen primero en www y después pasan a Talento»**, porque obliga a mudar 14 guías cuando ya habrán ganado posición: es pagar una mudanza que se puede no tener.
 
@@ -313,7 +313,7 @@ talento = { abierto: false, href: <dirección de Talento> }
 
 **Qué pasa con la bandera prendida.** Los tres puntos aparecen a la vez. Se prende con una solicitud de una línea.
 
-**Condiciones para prenderla (las confirma un administrador, no quien programa):** que Talento esté abierto de verdad; que `articulo` esté en `empleo.origen_de_visita` (si no, las visitas llegan sin origen); que el recuadro de confianza esté en todas las guías.
+**Condiciones para prenderla (las confirma un administrador, no quien programa):** que Talento esté abierto del todo, sin lista de invitados; que `articulo` esté en `empleo.origen_de_visita` (si no, las visitas llegan sin origen); que el recuadro de confianza esté en todas las guías.
 
 **Si Talento no responde.** www es estático y solo enlaza, así que no se cae: el botón llevaría a una página que no abre. Se degrada así: apagar la bandera quita todos los enlaces y todos los recuadros en una solicitud, y las guías siguen funcionando. No se pierde ningún dato, porque www no guarda nada de quien postula.
 

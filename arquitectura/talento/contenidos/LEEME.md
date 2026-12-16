@@ -23,11 +23,10 @@ privados. Tampoco se nombra, se compara ni se cita a otras empresas. Solo se
 nombran Google, WhatsApp, Facebook, TikTok, Instagram y YouTube, y solo para
 explicar cómo se usan. Las instituciones del Estado sí se nombran.
 
-Dónde se publica cada pieza está sin decidir: la decisión 1 de
-[decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md) propone que
-las guías vivan en una sección `/talento/` de www.coddvisor.com y que los
-artículos del dueño vivan en `/blog/`. Las rutas de abajo son las de esa
-propuesta. Si la decisión cambia, cambia solo la columna de ruta.
+Las guías viven en una sección `/talento/` de www.coddvisor.com y los artículos
+del dueño en `/blog/`: es la decisión 1 de
+[decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md), tomada el
+16-dic-2026. La sección todavía no está construida en el repositorio del sitio.
 
 ## 2. Cómo se lee el encabezado de una pieza
 
@@ -41,7 +40,7 @@ Es lo que lee una persona que revisa y, más adelante, lo que leerá el sitio.
 | `descripcion` | La frase que sale bajo el título en Google. Hasta unos 160 caracteres |
 | `busca` | Las frases que la gente escribe y que esta pieza debe contestar |
 | `publico` | `persona` (quien busca trabajo) o `negocio` (quien contrata) |
-| `ruta` | La dirección de destino, según la propuesta de la sección 1 |
+| `ruta` | La dirección de destino, según la decisión 1 (sección 1) |
 | `estado` | Dónde está en el ciclo de la sección 4 |
 | `revision` | Qué revisión externa pide: `ninguna`, `abogado` o `abogado y contador` |
 | `redactado` | La fecha en que se escribió |
@@ -50,6 +49,9 @@ Es lo que lee una persona que revisa y, más adelante, lo que leerá el sitio.
 | `fuentes` | Cada fuente leída, con su enlace, la fecha de su norma y la fecha en que se leyó |
 
 ## 3. Cómo es el cuerpo
+
+Bajo el título, mientras nadie de fuera la haya firmado, cada pieza dice «Sin
+revisión externa todavía» (decisión 4).
 
 Las guías siguen el mismo molde para que quien lee sepa dónde mirar:
 
@@ -63,7 +65,7 @@ Las guías siguen el mismo molde para que quien lee sepa dónde mirar:
 5. Una línea que dice que Coddvisor Talento es un servicio privado y que nunca
    le pedirá dinero para postular, donde la pieza lo necesita.
 6. Una invitación a Talento escrita como comentario `<!-- invitacion:talento -->`.
-   Está apagada hasta que Talento abra. Se prende toda junta, no pieza por
+   Está apagada hasta que Talento abra del todo, sin lista de invitados (decisión 5). Se prende toda junta, no pieza por
    pieza.
 7. **Para quien revisa**: la sección final. Junta lo que depende de una ley
    reciente o poco clara, lo que no se pudo confirmar y las afirmaciones que
@@ -73,21 +75,21 @@ Las guías siguen el mismo molde para que quien lee sepa dónde mirar:
 
 ## 4. El ciclo de vida de una pieza
 
-El campo `estado` dice una de estas cinco frases, tal cual.
+El campo `estado` dice una de estas cuatro frases, tal cual.
 
 | Estado | Qué quiere decir | Para pasar al siguiente |
 |---|---|---|
 | `borrador` | Escrita, con las fuentes leídas por quien la redactó | Cada cifra de ley con su clave de dato. Ninguna fuente sin fecha de lectura. Ningún `[POR CONFIRMAR]` en el cuerpo: lo que no se confirmó se saca del texto o se pasa a «Para quien revisa». Enlaces internos que llegan a una pieza que existe. Una segunda lectura de quien no la escribió, con alguien sin contexto técnico |
-| `verificado` | Cada afirmación se contrastó con su fuente oficial y la pieza cumple las reglas de la sección 7 | La firma de quien corresponde según la sección 6 |
-| `con revisor` | Una persona real (abogado o contador) la firmó, con su nombre y la fecha. El sello exacto es la decisión 4 de [decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md). Las piezas de riesgo bajo sin revisión externa salen con la línea «sin revisión externa todavía» | Publicarla |
-| `publicado en www` | Está en www.coddvisor.com, con su fecha de verificación a la vista | Solo si se decide mudarla (decisión 1, opción B) |
-| `publicado en Talento` | Vive en talento.coddvisor.com. La dirección vieja lleva a la nueva | Fin |
+| `verificado` | Cada afirmación se contrastó con su fuente oficial y la pieza cumple las reglas de la sección 7 | La firma de quien corresponde según la sección 6. Las piezas que no piden revisor (hoy TAL-G-01 y TAL-G-04) pueden publicarse con la línea «Sin revisión externa todavía» |
+| `con revisor` | Una persona real (abogado o contador) la firmó, con su nombre y la fecha. El sello exacto es la decisión 4 de [decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md). | Publicarla |
+| `publicado en www` | Está en www.coddvisor.com, con su fecha de verificación a la vista | Fin: las guías no se mudan (decisión 1) |
 
 Una pieza vuelve a `verificado` y pierde su sello en cuanto se cumple su
 `cierto_hasta`, cambia un dato de su lista o sale una norma nueva. Un sello
 viejo engaña más que no tener sello.
 
-Ninguna pieza de riesgo alto se publica sin revisor.
+Nada de riesgo medio o alto, ni nada que pida abogado o contador, se publica sin
+revisor. La línea «Sin revisión externa todavía» no lo permite (decisión 4).
 
 ## 5. La regla de los datos: `{dato=clave}`
 
@@ -150,9 +152,10 @@ El riesgo está declarado en la sección «Para quien revisa» de seis piezas
 corrígalo quien revise si no está de acuerdo.
 
 Quién escribe, quién revisa y quién publica cada pieza es la decisión 3 de
-[decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md). Quién es el
-revisor legal y contable es la decisión 2. Mientras no estén decididas, nada
-pasa de `verificado`.
+[decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md), todavía sin
+respuesta. Sobre el revisor legal y contable (decisión 2) se decidió pedir
+cotizaciones: mientras nadie firme, nada de riesgo medio o alto pasa de
+`verificado`.
 
 Nada de esto es asesoría legal. Lo que dependa de una ley reciente o poco
 clara se marca en «Para quien revisa» y no se afirma en el cuerpo.

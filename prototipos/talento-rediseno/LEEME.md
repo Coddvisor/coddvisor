@@ -37,8 +37,8 @@ toque: la portada no se anima sola. Lo revisa
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`, que abre cada
 pantalla y la compara con lo que pide cada requerimiento.
 
-**No es el sistema ni se publica.** Vive aparte de `prototipos/talento/`, que es
-lo que se despliega en `talento.coddvisor.com`, para no tocarlo. Los negocios,
+**No es el sistema ni se publica.** Vive aparte de `prototipos/talento/`, la
+maqueta anterior, para no tocarla. Los negocios,
 las personas y las cifras son inventados. Lo que se cambia se guarda solo en el
 navegador; «Empezar de cero» lo borra.
 

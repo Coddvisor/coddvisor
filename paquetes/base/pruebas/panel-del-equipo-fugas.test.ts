@@ -6,13 +6,13 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, comoRol, comoSuperusuario } from "./apoyo.ts";
+import { LLAVE_DEL_SISTEMA, sembrarElSistema } from "./sistema.ts";
 import {
   avisoVisible,
   type Equipo,
   enEquipo,
   enNegocio,
   equipo,
-  LLAVE,
   negocioNuevo,
   sembrarTalento,
 } from "./talento.ts";
@@ -25,6 +25,7 @@ let cifras: Equipo;
 beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
+  await sembrarElSistema(db);
   revisa = await equipo(db);
   administra = await equipo(db, "administrador");
   cifras = await equipo(db, "solo_cifras");
@@ -118,7 +119,7 @@ describe("RF-TAL-25: sin contexto, con un negocio o con el sistema equivocado", 
         const ok = (
           await db.query<{ ok: boolean }>(
             "select portero.abrir_equipo_de($1, $2, $3, 'sistema') as ok",
-            [LLAVE, otro.cuenta, otro.sesion],
+            [LLAVE_DEL_SISTEMA, otro.cuenta, otro.sesion],
           )
         ).rows[0]?.ok;
         assert.isTrue(ok);

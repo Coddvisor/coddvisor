@@ -13,7 +13,8 @@ mejor porque no es invasiva.
 
 Las etapas 1 y 2 se unieron a una rama de integración (`claude/talento-rediseno-produccion`) y se
 publicaron juntas el 8-dic-2026 (#286): talento.coddvisor.com muestra lo de quien busca trabajo.
-Unir a `main` publica el sitio, y así el público no vio un Talento a medias.
+Unir a `main` publicaba el sitio, y así el público no vio un Talento a medias. (Desde la ronda R9
+esta maqueta ya no se publica: unir a `main` no publica nada.)
 
 **La etapa 3 va distinto (decisión de la fundadora del 8-dic-2026).** Cada parte va directo a
 `main` y se publica al unirla. El negocio ya veía el marco nuevo con sus pantallas viejas: cada

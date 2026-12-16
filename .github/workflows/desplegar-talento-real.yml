@@ -68,19 +68,17 @@ jobs:
             echo "::error::Main ya avanzó desde que se pidió esta corrida: publicaría una versión vieja. No se publica nada. Vuelva a correr el flujo desde main."
             exit 1
           fi
-      # La maqueta de Talento se publica en el mismo Worker, con otra configuración que
-      # no lleva las variables de la web real: una publicación suya, después de la
-      # primera de este flujo, dejaría /api sin funcionar. Mientras existan su flujo o
-      # su configuración (los retira la tarea T48 de la ronda), este flujo no publica.
+      # La maqueta de Talento se publicaba en este mismo Worker, con otra
+      # configuración, sin las variables de la web real: una publicación suya dejaba
+      # /api sin funcionar. La tarea T48 de la ronda R9 la retiró. Si alguien devuelve
+      # su configuración, este flujo no publica.
       - name: La maqueta ya no se publica sola
         run: |
           set -euo pipefail
-          for archivo in .github/workflows/desplegar-talento.yml prototipos/talento/wrangler.jsonc; do
-            if [ -e "$archivo" ]; then
-              echo "::error::Todavía existe $archivo: publica la maqueta en el mismo Worker y pisaría la web real. Retírelo (tarea T48 de la ronda R9) antes de publicar. No se publica nada."
-              exit 1
-            fi
-          done
+          if [ -e prototipos/talento/wrangler.jsonc ]; then
+            echo "::error::Volvió prototipos/talento/wrangler.jsonc: publica la maqueta en este mismo Worker y pisaría la web real. Retírelo antes de publicar. No se publica nada."
+            exit 1
+          fi
       # Lo primero con efectos, antes de instalar nada: la región del proyecto real, según
       # Supabase. Si no es sa-east-1, o no se puede confirmar, la corrida termina
       # aquí y no se publica nada.

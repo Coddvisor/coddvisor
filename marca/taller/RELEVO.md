@@ -1,6 +1,6 @@
 # Relevo: la parte visual de la app del teléfono
 
-Estado al 12-dic-2026. Es para quien sigue este trabajo desde otra sesión u otra
+Estado al 15-dic-2026. Es para quien sigue este trabajo desde otra sesión u otra
 cuenta, sin haber visto la conversación en que se hizo. Si algo de aquí ya no
 calza con el repositorio, manda el repositorio, y esta página se corrige.
 
@@ -36,9 +36,9 @@ la fundadora.
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Los 20 íconos de la barra y los 20 accesos del inicio | `iconos/`, con sus reglas en `iconos.md` | Dibujados. Ninguna pantalla los usa. Falta la prueba del vistazo y las otras cuatro de `iconos.md`, que la fundadora apruebe los tonos de los accesos, y C24 |
-| El ícono de la app | `icono-app/` | Elegido y probado con diez personas. Falta que lo apruebe la fundadora (C26) |
-| El ícono de Talento | `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta, elegido el 15-dic-2026 entre cuatro caminos. A 48 puntos se parece al de la app: falta probarlo con personas junto a él y que lo apruebe la fundadora (C27, junto con C26) |
-| La pantalla de arranque de Talento | `arranque-talento/` | El ícono de Talento con «Coddvisor Talento» en texto y el movimiento «Listo para salir», elegido el 15-dic-2026 entre tres. Armada en Rive (`coddvisor-talento-arranque.riv`, 21 KB), con la salida en su propia capa. Con el motor de Rive, el plan gratis muestra la pantalla de presentación de Rive en lugar del gato. Decidido el 15-dic-2026: se anima con Reanimated, leyendo `movimiento.json`, siempre que pase las seis comprobaciones de calidad de su LEEME. Falta construirla en la app, la excepción de EX-17 y que la fundadora apruebe C27 |
+| El ícono de la app | `icono-app/` | Probado con diez personas y aprobado por la fundadora el 15-dic-2026 (C26). Falta pasarlo a `marca/logo/` |
+| El ícono de Talento | `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta. Aprobado por la fundadora el 15-dic-2026 (C27), sin esperar la prueba con personas, que queda para cuando se pueda. Falta pasarlo a `marca/logo/` |
+| La pantalla de arranque de Talento | `arranque-talento/` | El ícono de Talento con «Coddvisor Talento» en texto y el gato que levanta el maletín. Aprobada por la fundadora el 15-dic-2026, con la tercera excepción de EX-17 (C28). Se anima con Reanimated leyendo `movimiento.json`, siempre que pase las seis comprobaciones de su LEEME. Falta construirla en la app |
 | El gato ilustrado | `gato/`, con `bocetos.svg` | Tres caminos con seis expresiones. **Nadie eligió todavía** |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
 | Las animaciones | No existe nada | Sin empezar. Esperan al gato elegido y a la app |
@@ -50,16 +50,17 @@ la fundadora.
 Sin esperar a nadie:
 
 - abrir `gato/bocetos.svg` con la persona que lleva la app y pedirle que elija;
-- preparar para la fundadora una hoja con las dos propuestas de ícono y el
-  oficial, en grande y a 48 px, con las preguntas de C26;
+- pasar los íconos aprobados (C26 y C27) a `marca/logo/` y corregir la guía de
+  marca, en una solicitud;
 - si lo que toca es código, empezar por la tarea T1 de «La app arranca». Antes,
   `git fetch` y `gh pr list`: puede que otra sesión ya la tenga.
 
 ## Qué sigue, en orden
 
-1. **Aprobar el ícono de la app (C26).** Hay dos propuestas y queda una: la de
-   `icono-app/` y la de `prototipos/entrar/propuesta-icono/icono-app.svg`. C26 dice
-   qué más hay que decidir con ella.
+1. **Pasar los íconos aprobados a `marca/logo/`.** La fundadora aprobó el
+   15-dic-2026 el de la app (C26) y el de Talento (C27). Van en una solicitud que
+   también corrige la guía de marca («Usos incorrectos», «Versiones» y
+   «Archivos»). Las preguntas (2) y (3) de C26 siguen con su recomendación.
 2. **Elegir el gato ilustrado.** La recomendación es el B, «El de la tienda»:
    tiene la cabeza del logo, y la boca hace que sus seis caras se entiendan. El A,
    que es el mismo gato sin detalles, sirve para menos de 48 px. El B tiene boca y

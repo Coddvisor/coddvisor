@@ -136,9 +136,11 @@ fuentes:
     fecha_lectura: 2026-12-15
 ---
 
-> Borrador: no se publica sin revisión de abogado o contador.
+> Borrador: no se publica sin revisión de abogado y de contador.
 
 # Si trabaja en una microempresa o pequeña empresa: lo que le toca
+
+*Sin revisión externa todavía.*
 
 **Respuesta corta.** Depende del tamaño del negocio y de si está inscrito en el registro de micro y pequeñas empresas (REMYPE).
 
@@ -236,7 +238,7 @@ A SUNAFIL, la autoridad que vigila que se cumplan las leyes de trabajo. También
 - [Medio tiempo: cuántas horas son y qué le toca](../medio-tiempo-cuantas-horas-y-que-le-toca/)
 - [Cómo reconocer una oferta falsa antes de responder](../senales-de-una-oferta-falsa/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Con sus derechos claros, vea los avisos de su zona en Coddvisor Talento: postular no le cuesta nada y nunca le pediremos dinero. -->
 
 ## Para quien revisa

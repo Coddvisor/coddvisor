@@ -493,7 +493,7 @@ sale de la vista o la persona cambia de pestaña, para no gastar batería. Con
 su archivo no carga, la página sale igual, sin ella. Solo mueve la posición y la
 opacidad, nunca el ancho, el alto ni los márgenes, y ningún botón, enlace o
 campo se mueve por ella. Las pantallas del sistema, donde la persona trabaja,
-siguen con la regla de arriba, salvo la escena de la bienvenida, abajo.
+siguen con la regla de arriba, salvo la escena de la bienvenida y la pantalla de arranque, abajo.
 (Cambio del 10-dic-2026, decisión de la fundadora: antes, nada se movía sin que
 la persona lo pidiera.)
 
@@ -516,6 +516,23 @@ pantallas del sistema siguen con la regla de arriba. (Cambio del 11-dic-2026,
 decisión de la fundadora: la entrada con el gato vivo y la noche con luz de
 marca, aprobadas al planear el login y al rehacer su maqueta; es parte de la
 vitrina que propone la brújula en C19.)
+
+Una tercera excepción, para la pantalla de arranque de la app: lo que se ve al
+tocar el ícono, mientras la app abre (el ícono con su gato y el nombre debajo),
+puede moverse solo un segundo: el gato hace un gesto que dice qué es la app y
+parpadea. Cumple siete condiciones. Nunca demora la app: si la app está lista
+antes, la salida empieza en ese momento. El primer cuadro es la imagen quieta
+que el teléfono muestra mientras abre, así que el paso no se nota. Si la app
+tarda, lo único que se repite es un parpadeo cada pocos segundos. La salida
+desvanece todo en 200 ms y corre aparte del gesto, que termina mientras se
+desvanece en vez de congelarse. Solo mueve con transformación (posición, giro y
+escala) y opacidad, sin desenfoques ni destellos. Con «reducir movimiento»
+queda la imagen quieta y la salida se desvanece. Y si la animación no carga,
+queda la imagen quieta; su costo se mide en el teléfono de referencia antes de
+publicar. El movimiento es un dato que la app lee, no valores escritos en una
+pantalla (`marca/taller/arranque-talento/movimiento.json`). (Cambio del
+15-dic-2026, decisión de la fundadora con el arranque de Talento; C28 de la
+brújula.)
 
 En el sitio público, en las lecturas largas, la cabecera se aparta al bajar y
 vuelve al subir, y la barra «En esta página» ocupa su lugar: es lo único que

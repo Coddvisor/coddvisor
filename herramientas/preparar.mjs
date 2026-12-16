@@ -37,10 +37,13 @@ if (!alcanza) {
   process.exit(1);
 }
 
-const { revisar } = await import("./requisitos.ts");
+const { lineasDe, revisar } = await import("./requisitos.ts");
 
 // 2. Cada herramienta, con su propia orden. Corepack no baja nada aquí: si pnpm
 // no está ya en la computadora, se informa en vez de bajarlo en silencio.
+// Un programa que no existe da null. Uno que existe pero sale con error (git
+// cuando falta aceptar la licencia de Xcode) da lo primero que contestó, para
+// no decir «no se encontró» de algo que sí está.
 function correr([programa, ...argumentos]) {
   try {
     return execFileSync(programa, argumentos, {
@@ -50,8 +53,18 @@ function correr([programa, ...argumentos]) {
       shell: process.platform === "win32",
       env: { ...process.env, COREPACK_ENABLE_NETWORK: "0", COREPACK_ENABLE_DOWNLOAD_PROMPT: "0" },
     });
-  } catch {
-    return null;
+  } catch (error) {
+    // En Windows corre a través de la consola, que no dice ENOENT: cuando no
+    // reconoce la orden sale con 9009.
+    if (error.code === "ENOENT" || (process.platform === "win32" && error.status === 9009)) {
+      return null;
+    }
+    const texto = `${error.stderr ?? ""}\n${error.stdout ?? ""}`;
+    const primera = texto
+      .split("\n")
+      .map((linea) => linea.trim())
+      .find((linea) => linea !== "");
+    return { noResponde: primera ?? String(error.message).split("\n")[0] };
   }
 }
 
@@ -68,25 +81,13 @@ const resultados = revisar(equipo.herramientas, paquete, encontradas, carpetas);
 // 3. Lo que vio, en una lista corta.
 console.log("\nSu computadora para el monorepo de Coddvisor:\n");
 for (const r of resultados) {
-  const h = r.herramienta;
-  const pide = r.regla ? ` (pide ${r.regla})` : "";
-  if (r.estado === "bien") {
-    console.log(`  ✓ ${h.nombre} ${r.encontrada}${pide}`);
-  } else if (r.estado === "mas-adelante") {
-    console.log(`    ${h.nombre}: hace falta cuando exista ${h.carpeta}/ (capa ${h.capa}).`);
-  } else {
-    const marca = r.frena ? "✗" : "!";
-    const que = r.estado === "falta" ? "no se encontró" : `tiene ${r.encontrada}`;
-    const tipo = h.obligatoria ? "Obligatoria" : "Recomendada";
-    console.log(`  ${marca} ${h.nombre}: ${que}${pide}. ${tipo}: ${h.para}.`);
-    console.log(`    Cómo: ${h.instalar}`);
-  }
+  for (const linea of lineasDe(r)) console.log(linea);
 }
 
 const frenan = resultados.filter((r) => r.frena);
 if (frenan.length > 0) {
   const nombres = frenan.map((r) => r.herramienta.nombre).join(", ");
-  console.error(`\nFalta lo obligatorio: ${nombres}. No se sigue hasta que esté.`);
+  console.error(`\nFalta, o no responde, lo obligatorio: ${nombres}. No se sigue hasta que esté.`);
   console.error("Cuando lo tenga, corra de nuevo «pnpm install» o «pnpm preparar».\n");
   process.exit(1);
 }

@@ -53,6 +53,8 @@ fuentes:
 
 # Certificado de trabajo: qué es y cómo pedirlo
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta:** el negocio donde usted trabajó debe darle su certificado de trabajo dentro de [48 horas]{dato=plazo_certificado_trabajo} de terminado su contrato. Aunque usted haya renunciado.
 
 **Qué hacer hoy:** pídalo por escrito, por WhatsApp o mensaje de texto, para que quede la fecha de su pedido. Abajo hay un mensaje listo para copiar.
@@ -143,7 +145,7 @@ Junte sus pruebas y denuncie en línea. Con boletas, mensajes y la constancia de
 - [Cómo pedir trabajo por WhatsApp, con ejemplos](/talento/guias/pedir-trabajo-por-whatsapp/)
 - [Pida su certificado de trabajo: arme el mensaje en el teléfono](/talento/herramientas/pida-su-certificado-de-trabajo/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra: «Guarde su experiencia en su perfil de Coddvisor Talento y úsela en cada postulación. Postular no le cuesta nada.» -->
 
 ## Para quien revisa

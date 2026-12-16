@@ -9,6 +9,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["herramientas/**/*.test.ts"],
+    // Varias lanzan otros programas (turbo, git, dependency-cruiser): tardan 1 a 3 s con la máquina
+    // libre y hasta diez veces más con ella cargada, y con los 5 s de fábrica «verificar» fallaba sin que
+    // nada estuviera roto. Un solo límite para toda la carpeta, no uno por archivo.
+    testTimeout: 60_000,
     reporters: ["default", "./herramientas/pruebas-corridas.ts"],
   },
 });

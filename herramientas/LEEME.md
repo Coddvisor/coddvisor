@@ -190,3 +190,25 @@ las pruebas de punta a punta de Coddvisor Talento, que corren en
 `pnpm verificar` y fallan sin ella ni sin su navegador
 (`pnpm --dir aplicaciones/talento exec playwright install chromium`).
 (4-dic-2026; carpeta cambiada el 6-dic-2026, cuando nació la web de Talento.)
+
+## En una sesión en la nube
+
+Lo que se aprendió el 15-dic-2026 trabajando en contenedores de la nube. Las
+versiones de ese contenedor cambian: si algo de aquí ya no calza, se corrige.
+
+- La raíz pide Node 26 y `sistema/` pide Node 24. En la nube viene Node 22: hay
+  que enlazar el que toca antes del `PATH`.
+- Docker no arranca solo después de reiniciar el contenedor: se levanta a mano
+  (`dockerd`) y se deja en segundo plano.
+- Las pruebas del navegador pidieron el Chromium 1255 y la nube traía el 1243:
+  se enlazó la carpeta 1255 a la 1243 dentro de `/opt/pw-browsers`, y
+  `~/.cache/ms-playwright` a `/opt/pw-browsers`.
+- Las pruebas de `aplicaciones/servidor/pruebas/motor/` fallan si la red
+  bloquea `pkg-containers.githubusercontent.com`, de donde se bajan las imágenes
+  de Supabase. En GitHub pasan. Para correrlas, permita ese dominio en la red
+  del entorno; si la conexión pasa por un intermediario con certificado propio,
+  apunte `CODDVISOR_MOTOR_CERTIFICADOS` a ese certificado.
+- Corra un solo `pnpm verificar` a la vez: dos escriben en los mismos
+  `.resultados/` y se frenan.
+- El gancho de fin de turno corta `pnpm verificar` a los 5 minutos. Para saber
+  si el cambio está bien, mande la verificación completa en segundo plano.

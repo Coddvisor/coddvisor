@@ -47,6 +47,8 @@ fuentes:
 
 # Qué le preguntarán en la entrevista, según su oficio
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta:** le preguntarán qué ha hecho, qué horario puede cumplir y cómo resolvería un problema del puesto. Prepare una historia corta para cada pregunta.
 
 **Lo que no deberían preguntarle:** si tiene hijos o piensa tenerlos, su estado civil, su origen, su religión, su edad o su salud. SUNAFIL, el organismo del Estado que vigila el cumplimiento de las normas del trabajo, recomienda no preguntarlo. Si se lo preguntan, hay una salida (más abajo).
@@ -173,7 +175,7 @@ Hacia el final y con respeto. Si no se lo dicen, no acepte sin saber el sueldo y
 - [Cómo pedir trabajo por WhatsApp, con ejemplos](../pedir-trabajo-por-whatsapp/)
 - [Su CV en el celular, paso a paso, sin experiencia](../cv-en-el-celular-sin-experiencia/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra, guarde su perfil con sus tres historias y postule a avisos de su oficio sin que le cueste nada. -->
 
 ## Para quien revisa

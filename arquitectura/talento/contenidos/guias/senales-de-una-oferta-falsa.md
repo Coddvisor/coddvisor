@@ -47,6 +47,8 @@ fuentes:
 
 # Señales de una oferta de trabajo falsa
 
+*Sin revisión externa todavía.*
+
 **La respuesta.** Si le piden dinero para darle el puesto, la oferta puede ser falsa.
 Lo mismo si no dice qué negocio es ni qué hará usted, o si le pide sus datos por un enlace desconocido.
 
@@ -117,7 +119,7 @@ Si cree que corre peligro ahora, no espere: llame al 105 de la Policía Nacional
 
 Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos dinero para postular.
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra, podrá ver avisos con sueldo, horario y días claros, y postular sin que le cueste nada. -->
 
 ## Para quien revisa

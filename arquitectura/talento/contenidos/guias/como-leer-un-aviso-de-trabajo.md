@@ -90,6 +90,8 @@ fuentes:
 
 # Cómo leer un aviso de trabajo: sueldo, horario y días
 
+*Sin revisión externa todavía.*
+
 **La respuesta en dos líneas.** Un aviso claro dice el puesto, el negocio, el sueldo, el horario, los días y dónde queda. Si falta algo, pregúntelo antes de ir: le ahorra un viaje.
 
 ## Lo que debe decir un aviso claro
@@ -192,7 +194,7 @@ SUNAFIL advierte que un aviso no debe decir «se busca varón» o «solo mujeres
 
 Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos dinero para postular.
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra, podrá ver avisos con sueldo, horario y días a la vista, y postular sin que le cueste nada. -->
 
 ## Para quien revisa

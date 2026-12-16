@@ -151,7 +151,7 @@ semana 1 [POR DEFINIR].
 
 | Puesto | Qué hace |
 |---|---|
-| **Administración** | Un administrador del repositorio: decide el revisor, aprueba las solicitudes (por ejemplo, las filas nuevas del catálogo de canales) y firma los convenios |
+| **Administración** | Un administrador del repositorio: pide las cotizaciones y decide si se contrata, aprueba las solicitudes (por ejemplo, las filas nuevas del catálogo de canales) y firma los convenios |
 | **Contenido A y B** | Dos personas que redactan, graban la voz, arman las imágenes y los videos |
 | **Alianzas** | Habla con emisoras, bibliotecas, CETPRO y negocios |
 | **Datos** | Cuenta, mide, calcula las celdas del informe y escribe la ficha de método |
@@ -242,17 +242,17 @@ no entendieron.
 
 | Semana | Qué se hace | Quién |
 |---|---|---|
-| 1 (4 a 10 ene) | Se pide a un administrador que decida el revisor o ponga una fecha límite. Desde hoy, toda guía nueva dice «sin revisión externa todavía». Se anota la línea base de www | Administración |
+| 1 (4 a 10 ene) | Se piden dos cotizaciones por perfil (abogado laboral y contador); contratar lo decide después un administrador. Desde hoy, toda guía nueva dice «sin revisión externa todavía». Se anota la línea base de www | Administración |
 | 2 (11 a 17 ene) | El sello (o la línea de «sin revisión») se pone en todo lo ya publicado. Se arma la página «Quién revisa» | Administración, Contenido B |
-| 3 (18 a 24 ene) | Fecha tope para que un revisor con colegiatura firme | Administración |
-| 4 (25 a 31 ene) | Si no hay revisor, se sigue con la línea, se anota qué cuesta no tenerlo y se vuelve a pedir en la semana 8 | Administración |
+| 3 (18 a 24 ene) | Fecha tope para que un administrador decida, con las cotizaciones, si contrata | Administración |
+| 4 (25 a 31 ene) | Si no hay revisor, sale solo lo que no pide revisor, con la línea; se anota qué cuesta no tenerlo y se vuelve a pedir en la semana 8 | Administración |
 | 5 a 11 | Cada guía nueva pasa por un primer lector antes de salir (máximo dos guías por persona, sin horarios fijos, con una constancia de colaboración) | Contenido B |
 | 8 (22 a 28 feb) | Se vuelve a pedir el revisor si seguía sin haber | Administración |
 
-- **Éxito:** el 100 % de las guías publicadas lleva el sello o la línea, y un
-  revisor firma antes del fin de la semana 3.
+- **Éxito:** toda pieza publicada lleva el sello o la línea, ninguna que pida
+  revisor sale sin firma, y un revisor firma antes del fin de la semana 3.
 - **Abandono:** si al fin de la semana 4 no hay revisor, no se abandona el
-  sello; se sigue con la línea y se vuelve a pedir en la semana 8.
+  sello; lo que pide revisor sigue esperando y se vuelve a pedir en la semana 8.
 - **Se lee en:** semanas 3 y 4.
 - **Qué dato la mide, sin espiar:** guías publicadas con sello o con la línea,
   sobre guías publicadas (debe dar todas). Sin ninguna cifra de visitas.
@@ -558,7 +558,7 @@ negocios, no una lista.
 
 **Plan B.** Se mantienen las apuestas 1 a 6, que no necesitan avisos. Las
 semanas 7 a 11 se llenan con más cadenas de «Verdadero o falso» y más videos.
-El Rincón del CV (apuesta 8) se hace igual, con la guía del CV de www. El
+El Rincón del CV (apuesta 8) se hace igual, con la guía del CV de www (si ya tiene su firma). El
 conversatorio (apuesta 7) se pospone un mes. Las apuestas 9 y 10 se mueven un
 mes. **Lo que no se hace en el plan B:** leer avisos por radio, repartir hojas
 del barrio ni sacar un informe, porque con pocos avisos mandarían gente a una
@@ -592,7 +592,7 @@ producción esa semana (la máxima es tres).
 
 | Sem | Fechas | Se produce | Se prepara | El número de la semana |
 |---|---|---|---|---|
-| 1 | 4 a 10 ene | Apuesta 1: pedir al administrador que decida el revisor (1) | Línea base de www; elegir la ciudad piloto; escribir las cadenas 1 y 2 | **Línea base anotada: sí o no.** **Revisor decidido o fecha límite puesta: sí o no** |
+| 1 | 4 a 10 ene | Apuesta 1: pedir las cotizaciones de abogado y contador (1) | Línea base de www; elegir la ciudad piloto; escribir las cadenas 1 y 2 | **Línea base anotada: sí o no.** **Cotizaciones pedidas: sí o no** |
 | 2 | 11 a 17 ene | Apuesta 2, cadena 1; sello en lo ya publicado (2) | Filas nuevas del catálogo de canales (solicitud aparte); cadena 3; lista de vías de ayuda | Visitas a 7 días de la cadena 1, frente a la línea base |
 | 3 | 18 a 24 ene | Apuesta 2, cadena 2; apuesta 3, .ics y PDF (2) | Tres escenarios del decreto; llamadas de la apuesta 4; invitar a tres emisoras | Descargas del .ics sobre visitas a su página |
 | 4 | 25 a 31 ene | Apuesta 2, cadena 3; apuesta 4 publicada; apuesta 5, grabar cápsulas 1 a 4 (3) | Guion y permiso del primer video; llamar a un CETPRO; **PUERTA** | **Negocios con aviso vigente en la ciudad piloto: 10 o más, sí o no** |
@@ -823,9 +823,9 @@ Son las 16 ideas que tientan porque funcionan en otros mercados y chocan con
 
 ## 7. Cómo se une cada apuesta con las guías
 
-Las guías de [guias/](guias/) salen **desde enero de 2027**, primero en www y
-después en Talento cuando abra y Google pueda leerlo, como dice
-talento-alcance. Cada una dice hasta cuándo es cierta (su campo `cierto_hasta`):
+Las guías de [guias/](guias/) salen **desde enero de 2027** en www.coddvisor.com,
+en la sección `/talento/`, y ahí se quedan: no se mudan a Talento (decisión 1).
+Las que piden revisor salen cuando lo tengan. Cada una dice hasta cuándo es cierta (su campo `cierto_hasta`):
 las que vencen primero son la de microempresa (15-mar-2027), la de señales de
 una oferta falsa (31-mar-2027) y la del primer trabajo en planilla
 (31-may-2027). El resto vence entre el 15-jun-2027 y el 30-jun-2027, o antes si

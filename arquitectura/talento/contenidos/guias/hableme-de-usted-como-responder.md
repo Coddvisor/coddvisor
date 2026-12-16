@@ -52,6 +52,8 @@ fuentes:
 
 # Cómo responder «hábleme de usted» en una entrevista
 
+*Sin revisión externa todavía.*
+
 **La respuesta corta.** Diga tres cosas en 30 segundos: quién es, qué sabe hacer y qué trabajo busca. Por ejemplo: «Me llamo Luis. Atendí una bodega dos años. Busco un puesto en ventas.»
 
 **Copie y complete:** «Me llamo ___. Sé hacer ___ y ___. Busco ___, porque ___.»
@@ -159,7 +161,7 @@ Diga con calma: «No lo he hecho, pero puedo aprenderlo.» Es mejor que inventar
 - [Cómo pedir trabajo por WhatsApp, con ejemplos](/talento/guias/pedir-trabajo-por-whatsapp/)
 - [Señales de una oferta falsa](/talento/guias/senales-de-una-oferta-falsa/)
 
-<!-- invitacion:talento (apagada hasta que Talento abra) -->
+<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando tenga su respuesta lista, vea los avisos con sueldo y horario en Coddvisor Talento: postular no le cuesta nada. -->
 
 ## Para quien revisa
@@ -173,4 +175,4 @@ Riesgo legal bajo. Una persona de Coddvisor lee estas afirmaciones antes de publ
 5. Las direcciones de «Qué sigue» se corrigieron el 15-dic-2026 para que apunten a las cuatro guías que ya existen en la carpeta (`preguntas-de-entrevista-por-oficio`, `que-llevar-y-que-ponerse-a-la-entrevista`, `pedir-trabajo-por-whatsapp`, `senales-de-una-oferta-falsa`). Las guías siguen en borrador: [POR CONFIRMAR] que todas se publiquen con esa ruta.
 6. Los ejemplos de respuesta son inventados y no citan a ninguna persona ni negocio real. Los datos (nombres, distritos, años) son de modelo.
 7. La explicación de «planilla» («con contrato y con boleta de pago») es la de uso común; la guía `primer-trabajo-en-planilla-boleta-y-descuentos` la desarrolla. La frase «si le ofrecen menos por una jornada completa, pregunte por qué» es un consejo, no una afirmación de ley.
-8. La invitación a Talento sigue apagada hasta que Talento abra (decisión pendiente de la fundadora, informe 03, «Lo que no pidió»).
+8. La invitación a Talento sigue apagada hasta que Talento abra del todo, sin lista de invitados (decisión 5, tomada el 16-dic-2026).
