@@ -280,13 +280,13 @@ describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () 
 });
 
 describe("RNF-SEG-01: la maqueta no puede pisar la web real", () => {
-  it("RNF-SEG-01: el flujo se niega mientras exista el flujo o la configuración de la maqueta, que publican el mismo Worker sin sus variables", () => {
+  it("RNF-SEG-01: el flujo se niega si vuelve la configuración de la maqueta, que publicaba el mismo Worker sin sus variables", () => {
     const primerEfecto = indice(/supabase secrets set|supabase functions deploy|wrangler"? deploy/);
-    const guarda = indice(/desplegar-talento\.yml/);
+    const guarda = indice(/prototipos\/talento\/wrangler\.jsonc/);
     assert.isAtLeast(guarda, 0, "ningún paso revisa que la maqueta ya no se publique");
     assert.isBelow(guarda, primerEfecto);
     const paso = pasos[guarda] ?? "";
-    assert.match(paso, /prototipos\/talento\/wrangler\.jsonc/);
+    assert.match(paso, /exit 1/);
     assert.notMatch(paso, /secrets\./);
   });
 });

@@ -1,11 +1,11 @@
 // La página de error de Talento.
 //
-// Una dirección que no existe en talento.coddvisor.com responde 404 con la
-// página de error. Esa página es la misma aplicación de Talento, con su
-// cabecera, su pie (y en él los enlaces que pide la ley) y la vista «Esta
-// página no existe». La arma empaquetar.py (dist/404.html, desde index.html) y
-// Cloudflare la sirve sola, porque prototipos/talento/wrangler.jsonc pide
-// "not_found_handling": "404-page". Dentro de la aplicación, una ruta que no
+// Una dirección que no existe en la maqueta armada responde 404 con la página de
+// error. Esa página es la misma aplicación de Talento, con su cabecera, su pie
+// (y en él los enlaces que pide la ley) y la vista «Esta página no existe». La
+// arma empaquetar.py (dist/404.html, desde index.html). La maqueta ya no se
+// publica (ronda R9, T48): la prueba la sirve como la serviría un servidor de
+// archivos fijos. Dentro de la aplicación, una ruta que no
 // existe (#/algo-que-no-esta) muestra la misma vista: un solo diseño para los
 // dos casos. El diseño sale de la maqueta (prototipos/talento-rediseno, la
 // ruta #no-existe).

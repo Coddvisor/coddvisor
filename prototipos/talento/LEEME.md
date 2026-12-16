@@ -7,8 +7,9 @@ el módulo. La propuesta está en
 
 **No es el sistema.** No toca la base y vive fuera de `sistema/` y del sitio.
 Los datos son de ejemplo y se guardan solo en el navegador de quien lo abre. Los
-negocios y las personas son inventados. Se publica en `talento.coddvisor.com`
-al unir un cambio a `main` (abajo), y `npm run verificar` lo revisa con dos
+negocios y las personas son inventados. **Ya no se publica** (ronda R9):
+`talento.coddvisor.com` es de la web real, y esta maqueta queda como diseño de
+referencia. `npm run verificar` la sigue revisando con dos
 pruebas: sus palabras (`sistema/herramientas/palabras-de-talento.test.mjs`) y
 la red de pantallas (abajo).
 
@@ -51,102 +52,39 @@ ANOTAR=1 node --test herramientas/pantallas-de-talento.test.mjs
 Hace falta Chrome instalado, o la variable `CHROME` con su ruta. Lo que se abre
 en un diálogo todavía no se recorre.
 
-## Publicarlo en `talento.coddvisor.com`
+## Publicarlo
 
-El prototipo toma colores, letras y logos de otras carpetas del repositorio.
-Para subirlo a Cloudflare Pages se arma una carpeta que funciona sola:
+**La maqueta ya no se publica.** La tarea T48 de la ronda R9 (decisión 17 de su
+plan) retiró el flujo que la publicaba y su configuración de Wrangler. Queda
+como diseño de referencia: se abre en la computadora, como dice «Cómo abrirlo».
+
+`talento.coddvisor.com` lo publica ahora la web real, con
+`.github/workflows/desplegar-talento-real.yml`, en el mismo Worker de
+Cloudflare, `coddvisor-talento`. Por eso **no suba nada de esta carpeta a ese
+Worker**, ni a mano ni arrastrando un zip en el panel: pondría los datos de
+ejemplo encima de la web real y la gente dejaría de poder entrar.
+`empaquetar.py` todavía arma ese zip cuando se corre desde `main`; no se usa.
+
+Hasta la primera publicación de la web real, la dirección sigue mostrando la
+última versión que se publicó de esta maqueta.
+
+**Antes de esa primera publicación** hay que confirmar que el armado automático
+de Cloudflare está desconectado (paso A9 del plan de R9): en el panel,
+**Workers y Pages**, luego **coddvisor-talento**, **Configuración**,
+**Compilación**.
+
+**La carpeta que funciona sola.** `empaquetar.py` la sigue armando en
+`prototipos/talento/dist/` (Git no la sube), porque una prueba la abre:
 
 ```bash
 python3 prototipos/talento/empaquetar.py
 ```
 
-Deja `prototipos/talento/dist/`, que Git no sube. La página lleva su versión
-(el commit y la fecha) en el título de la pestaña, en la etiqueta
-`coddvisor-version` y en `dist/version.txt`: así se ve qué está publicado y si
-coincide con `main`.
-
-**Una dirección que no existe tiene su página.** Desde el 9-dic-2026,
-`empaquetar.py` arma también `dist/404.html`: la misma página de Talento, con su
-cabecera y su pie, que muestra «Esta página no existe» y el gato de la página de
-error del sitio. Cloudflare la sirve con estado 404 a quien entra a una
-dirección que no está (`"not_found_handling": "404-page"` en `wrangler.jsonc`).
-Antes respondía 404 con la página en blanco. Dentro de Talento, una ruta que no
-existe (`#/algo`) muestra la misma vista. La revisa
-`sistema/herramientas/pagina-de-error-de-talento.test.mjs`.
-
-**El zip para subir a mano sale solo desde `main` al día.** Decidido el
-1-dic-2026, para que ninguna sesión pise el trabajo de otra con una versión
-vieja. `empaquetar.py` arma `talento-coddvisor-<commit>.zip` solo si:
-- la rama es `main`;
-- no hay cambios sin guardar en lo que se publica;
-- `main` está igual que en GitHub.
-
-Si falta algo, arma `dist/` igual, para los armados automáticos, pero no el
-zip, y dice qué hacer. Además borra cualquier zip viejo que haya quedado al
-lado.
-
-Se publica en Cloudflare como un **Worker con archivos fijos**,
-`coddvisor-talento` (cuenta Coddvisor), con el dominio personalizado
-`talento.coddvisor.com`. Hasta el 28-nov-2026 se llamó Empleos y estuvo en
-`empleos.coddvisor.com`.
-
-**Se publica por el mismo camino que el panel.** Decidido el 1-dic-2026:
-una sola ruta de publicación para todo el equipo. Al unir a `main` un cambio
-de Talento, o de lo que copia al armarse (colores, medidas, letras y logos),
-arranca el flujo **Desplegar Talento** de GitHub Actions
-(`.github/workflows/desplegar-talento.yml`). Espera la aprobación de la
-fundadora en el entorno protegido `base-real`, como el panel, y después:
-
-1. revisa que nada de lo que publica haya cambiado en `main` mientras
-   esperaba;
-2. arma `dist/` con `empaquetar.py`;
-3. ensaya sin publicar;
-4. publica con la configuración de [`wrangler.jsonc`](wrangler.jsonc), en esta
-   misma carpeta;
-5. comprueba que `talento.coddvisor.com` responde con la página y con
-   `noindex`.
-
-Un cambio que solo toca guías (`.md`) no publica. Para publicar sin un cambio
-nuevo: pestaña **Actions**, **Desplegar Talento**, **Run workflow**.
-
-Nadie publica Talento desde su computadora, ni con el armado automático del
-panel de Cloudflare. La configuración vive en esta carpeta y no en la raíz
-para que nadie publique Talento por error al correr Wrangler desde la raíz
-del repositorio.
-
-**El armado automático de Cloudflare se retira.** Desde el 1-dic-2026 el
-Worker está conectado al repositorio (Workers Builds). Se desconecta después
-de que **Desplegar Talento** publique bien por primera vez:
-en el panel, **Workers y Pages**, luego **coddvisor-talento**,
-**Configuración**, **Compilación** y **Desconectar** (Disconnect). Mientras
-siga conectado, publica por su lado sin aprobación.
-
-**Si el flujo termina en rojo**, el detalle está en la corrida, en la pestaña
-**Actions**. Volver a la versión anterior es a mano: en el panel, pestaña
-**Implementaciones**, elija la versión anterior y promuévala.
-
-**En un apuro se sube a mano, y solo desde `main` al día.** Lo subido a mano
-dura hasta la siguiente publicación desde `main`, que lo reemplaza. Para subir
-a mano:
-
-1. Desde la copia del repositorio, `git switch main` y `git pull`.
-2. Arme el zip con la línea de arriba. Si dice que no armó el zip, haga lo que
-   dice; no suba la carpeta `dist/`.
-3. En Cloudflare, abra **Workers y Pages**, luego **coddvisor-talento** y luego
-   **Nueva implementación**.
-4. Arrastre el zip `talento-coddvisor-<commit>.zip` y toque **Implementar**.
-5. Abra `talento.coddvisor.com`: el título de la pestaña dice la versión, que
-   debe ser la del último commit de `main`.
-
-Si el dominio hay que volver a conectarlo: en el Worker, pestaña **Dominios**,
-toque **Añadir dominio**, elija la zona **coddvisor.com** de la lista (no
-escriba el nombre completo: así no la encuentra) y ponga `talento` como
-subdominio.
-
-La carpeta lleva `_headers` con `X-Robots-Tag: noindex`, y la página lleva
-`<meta name="robots" content="noindex">`: los buscadores no la muestran. Los
-datos siguen siendo de ejemplo, y cada visitante tiene los suyos en su
-navegador.
+**Una dirección que no existe tiene su página.** `empaquetar.py` arma también
+`dist/404.html`: la misma página de Talento, con su cabecera y su pie, que
+muestra «Esta página no existe» y el gato de la página de error del sitio.
+Dentro de Talento, una ruta que no existe (`#/algo`) muestra la misma vista. La
+revisa `sistema/herramientas/pagina-de-error-de-talento.test.mjs`.
 
 ## La franja de prueba
 
@@ -707,8 +645,7 @@ a lado, estilos calculados y las reglas viejas que todavía entran en la vitrina
 | `ritmo.css` | El ritmo de color del sitio: la página se queda clara y alterna franjas oscuras (barra de prueba, cabecera, pie, plan recomendado) con otras claras y de hielo. Se carga al final y solo afina; con `data-tema="claro"` en `<html>` no sigue el modo oscuro del teléfono, igual que el sitio. |
 | `estilo.css` | El aspecto, con las medidas y los colores de la marca. |
 | `vitrina.css` | La portada y la lista de avisos con el diseño de la maqueta: la copia de sus reglas y lo que solo producción necesita (vea «La vitrina», arriba). |
-| `empaquetar.py` | Arma la carpeta y el zip para subir a Cloudflare, con la página de error (`404.html`). |
-| `wrangler.jsonc` | Lo que lee Cloudflare para publicar `dist/` en el Worker `coddvisor-talento` («Publicarlo»). |
+| `empaquetar.py` | Arma la carpeta que funciona sola, con la página de error (`404.html`). La maqueta no se publica («Publicarlo»). |
 
 Para el prototipo, los textos de las pantallas están en `app.js`. En el módulo
 real salen del catálogo de textos (EX-19).
