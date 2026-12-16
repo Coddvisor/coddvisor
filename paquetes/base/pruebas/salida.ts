@@ -695,9 +695,11 @@ function valor(
 
 /**
  * El tiempo de un caso que barre: miles de llamadas en PGlite, que con los
- * demás archivos corriendo a la vez pasan de los 30 s de vitest.
+ * demás archivos corriendo a la vez pasan de los 30 s de vitest. Solos tardan
+ * hasta 115 s en una máquina cargada, y con «pnpm verificar» entero pasaban de
+ * 180 s sin que nada estuviera roto. El tope solo corta un caso colgado.
  */
-export const BARRIDO = 180_000;
+export const BARRIDO = 600_000;
 
 /** Las versiones que se prueban: la de una fila nueva y la de una que ya cambió una vez. */
 const VERSIONES = [1, 2];
