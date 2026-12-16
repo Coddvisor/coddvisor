@@ -32,57 +32,6 @@ let conexion: Conexion;
 let google: GoogleFalso;
 let app: ReturnType<typeof crearApp>;
 
-beforeAll(async () => {
-  google = await iniciarGoogleFalso();
-  vi.stubGlobal("fetch", google.fetch);
-  contenedor = await new PostgreSqlContainer(IMAGEN).start();
-  dueno = postgres(contenedor.getConnectionUri(), { prepare: false, onnotice: () => {} });
-  // Quien migra, como el «postgres» de Supabase: sin superusuario.
-  await dueno.unsafe(sqlDelMigrador("test"));
-  const migrar = postgres(contenedor.getConnectionUri(), {
-    prepare: false,
-    max: 1,
-    onnotice: () => {},
-  });
-  await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), MIGRADOR);
-  await migrar.end();
-  const entorno = entornoDePrueba();
-  await dueno.unsafe("select portero.poner_llave($1)", [
-    createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),
-  ]);
-  // El servidor entra con un rol propio, sin superusuario, que solo puede
-  // tomar el rol de la aplicación.
-  await dueno.unsafe(
-    "create role prueba_servidor login password 'prueba' nosuperuser nobypassrls; grant coddvisor_app to prueba_servidor",
-  );
-  // Better Auth entra con su propia credencial, que hereda su rol.
-  await dueno.unsafe(
-    "create role prueba_autenticacion login password 'prueba' nosuperuser nobypassrls inherit; grant coddvisor_autenticacion to prueba_autenticacion",
-  );
-  const url = new URL(contenedor.getConnectionUri());
-  url.username = "prueba_servidor";
-  url.password = "prueba";
-  const urlAutenticacion = new URL(url);
-  urlAutenticacion.username = "prueba_autenticacion";
-  conexion = await conexionPostgres(url.toString(), urlAutenticacion.toString());
-  app = crearApp({
-    entorno: {
-      ...entorno,
-      BASE_DE_DATOS_URL: url.toString(),
-      BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion.toString(),
-    },
-    conexion,
-  });
-});
-
-afterAll(async () => {
-  vi.unstubAllGlobals();
-  await conexion?.cerrar();
-  await dueno?.end();
-  await contenedor?.stop();
-  await google?.cerrar();
-});
-
 async function duenaDeUnNegocio(nombre: string) {
   const p = perfil();
   await permitirAlta((q, v) => dueno.unsafe(q, v as never[]), p.email);
@@ -98,6 +47,57 @@ async function duenaDeUnNegocio(nombre: string) {
 }
 
 describe("RNF-SEG-01: un negocio nunca ve datos de otro", () => {
+  beforeAll(async () => {
+    google = await iniciarGoogleFalso();
+    vi.stubGlobal("fetch", google.fetch);
+    contenedor = await new PostgreSqlContainer(IMAGEN).start();
+    dueno = postgres(contenedor.getConnectionUri(), { prepare: false, onnotice: () => {} });
+    // Quien migra, como el «postgres» de Supabase: sin superusuario.
+    await dueno.unsafe(sqlDelMigrador("test"));
+    const migrar = postgres(contenedor.getConnectionUri(), {
+      prepare: false,
+      max: 1,
+      onnotice: () => {},
+    });
+    await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), MIGRADOR);
+    await migrar.end();
+    const entorno = entornoDePrueba();
+    await dueno.unsafe("select portero.poner_llave($1)", [
+      createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),
+    ]);
+    // El servidor entra con un rol propio, sin superusuario, que solo puede
+    // tomar el rol de la aplicación.
+    await dueno.unsafe(
+      "create role prueba_servidor login password 'prueba' nosuperuser nobypassrls; grant coddvisor_app to prueba_servidor",
+    );
+    // Better Auth entra con su propia credencial, que hereda su rol.
+    await dueno.unsafe(
+      "create role prueba_autenticacion login password 'prueba' nosuperuser nobypassrls inherit; grant coddvisor_autenticacion to prueba_autenticacion",
+    );
+    const url = new URL(contenedor.getConnectionUri());
+    url.username = "prueba_servidor";
+    url.password = "prueba";
+    const urlAutenticacion = new URL(url);
+    urlAutenticacion.username = "prueba_autenticacion";
+    conexion = await conexionPostgres(url.toString(), urlAutenticacion.toString());
+    app = crearApp({
+      entorno: {
+        ...entorno,
+        BASE_DE_DATOS_URL: url.toString(),
+        BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion.toString(),
+      },
+      conexion,
+    });
+  });
+
+  afterAll(async () => {
+    vi.unstubAllGlobals();
+    await conexion?.cerrar();
+    await dueno?.end();
+    await contenedor?.stop();
+    await google?.cerrar();
+  });
+
   it("RNF-SEG-01: dos negocios por el servidor no se ven entre sí", async () => {
     const a = await duenaDeUnNegocio("Negocio A");
     const b = await duenaDeUnNegocio("Negocio B");
