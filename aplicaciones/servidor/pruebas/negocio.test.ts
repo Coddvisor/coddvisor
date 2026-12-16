@@ -71,7 +71,7 @@ describe("RF-TAL-02: abrir mi negocio por el servidor", () => {
       await contar("from nucleo.establecimiento where tenant_id = $1", [cuerpo.negocioId]),
     ).toBe(1);
     expect(
-      await contar("from identidad.membresia where tenant_id = $1 and principal", [
+      await contar("from identidad.membresia where tenant_id = $1 and es_principal", [
         cuerpo.negocioId,
       ]),
     ).toBe(1);

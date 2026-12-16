@@ -5,7 +5,7 @@ Fecha: 2026-12-08
 Cumple: RF-TAL-04, RF-TAL-20, RNF-SEG-01, RNF-SEG-05, RNF-PRO-05, RNF-PRI-04
 Aprobó: FE, 2026-12-08
 
-Pendiente de la fundadora, en cuatro puntos: la entrada solo del equipo, `noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera publicación real a mano (A10).
+Confirmado por la fundadora en conversación el 15-dic-2026 (sin sus iniciales en «Aprobó:»), en cuatro puntos: la entrada solo del equipo, `noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera publicación real a mano (A10). Ese día decidió también que el cliente de Google (A4) se publica ya, y que la primera publicación real sale con el diseño de hoy de la web real: el diseño aprobado de R12 se une después por el despliegue normal.
 
 Hasta el 10-dic-2026 esta ronda montaba un entorno de prueba aparte. Ese día
 pasó a montar Talento en su propia base, con una apertura cerrada
@@ -190,7 +190,7 @@ de diciembre de 2026: la apertura cerrada (R9)».
 
 ## Dudas
 
-Una: que la fundadora confirme que al principio entra solo el equipo, con el permiso de alta que ya existe, que la web lleva `noindex` hasta abrir, que se usa el mismo Worker `coddvisor-talento` y que la primera publicación real es a mano (A10). Lo demás se aclaró el 8, el 10 y el 14-dic-2026.
+Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al principio entra solo el equipo, con el permiso de alta que ya existe, que la web lleva `noindex` hasta abrir, que se usa el mismo Worker `coddvisor-talento` y que la primera publicación real es a mano (A10), con el diseño de hoy de la web real (R12 se une después). Lo demás se aclaró el 8, el 10 y el 14-dic-2026.
 
 ## Aclaraciones
 

@@ -59,4 +59,24 @@ export const PERSONAS = {
     correo: "persona-que-retira-su-postulacion@example.com",
     nombre: "Persona Retirada",
   },
+  // R12: el marco, con cada lado: quien busca trabajo, la dueña (que también puede buscar trabajo), la
+  // encargada de un local y quien es del equipo de Coddvisor (marco.e2e.ts).
+  personaMarco: { correo: "persona-del-marco@example.com", nombre: "Persona del Marco" },
+  personaSinCuenta: {
+    correo: "persona-sin-cuenta-del-marco@example.com",
+    nombre: "Persona del Marco",
+  },
+  personaTeclado: { correo: "persona-del-teclado@example.com", nombre: "Persona del Marco" },
+  duenaMarco: { correo: "duena-del-marco@example.com", nombre: "Dueña del Marco" },
+  duenaQueInvita: { correo: "duena-que-invita-en-el-marco@example.com", nombre: "Dueña del Marco" },
+  duenaDosLados: { correo: "duena-con-los-dos-lados@example.com", nombre: "Dueña del Marco" },
+  encargadaMarco: { correo: "encargada-del-marco@example.com", nombre: "Encargada del Marco" },
+  equipoMarco: { correo: "equipo-del-marco@example.com", nombre: "Equipo del Marco" },
+  // Dos personas solo de marco-cuenta-cambiada.e2e.ts: entran con otra cuenta de Google en otra pestaña, así
+  // que no pueden compartir correo con quien entra en otra prueba (sería «account_not_linked»).
+  personaQueCambia: {
+    correo: "persona-que-cambia-de-cuenta@example.com",
+    nombre: "Ana Alvarez Soto",
+  },
+  duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
 } as const;

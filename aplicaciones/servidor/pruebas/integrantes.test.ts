@@ -54,7 +54,7 @@ async function sumarVendedor(negocio: string, cuenta: string): Promise<string> {
   const membresia = crypto.randomUUID();
   await comoDueno(async () => {
     await s.pg.query(
-      "insert into identidad.membresia (tenant_id, id, cuenta_id, principal) values ($1, $2, $3, false)",
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal) values ($1, $2, $3, false)",
       [negocio, membresia, cuenta],
     );
     await s.pg.query(

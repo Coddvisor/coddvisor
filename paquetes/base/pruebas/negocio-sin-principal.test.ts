@@ -35,7 +35,7 @@ describe("RF-NEG-04: nunca un negocio activo sin dueño principal", () => {
 
     await db.query("update nucleo.tenant set estado = 'inactivo' where id = $1", [negocio]);
     await db.query(
-      "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and principal",
+      "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and es_principal",
       [negocio],
     );
     await db.exec("begin");

@@ -162,6 +162,7 @@ function Cuenta() {
 const cuenta_ = createRoute({
   getParentRoute: () => raiz,
   path: "/cuenta",
+  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
   loader: async () => {
     const cuenta = await cuentaOEntrar();
     return { cuenta, negocio: await negocioActivo(cuenta) };
