@@ -112,6 +112,15 @@ una base real: las migraciones llegan por él, desde `migraciones-talento.yml`.
   vuelve a lo de fábrica antes del siguiente. Lo que esa única transacción no
   puede imitar es que `now()` no avanza y que una restricción diferida no puede compartir nombre, en su esquema, con una que no lo es: el ensayo de cada solicitud (la primera
   corrida en la imagen de Supabase) lo hace saltar antes de llegar a la base real.
+- **Con quién habla.** Migrar, preparar y programar el reloj comprueban el
+  certificado del servidor, contra la raíz de Supabase
+  (`aplicaciones/servidor/supabase/prod-ca-2021.crt`, pública, bajada del
+  panel: Database, Settings, SSL Configuration), y su nombre. Si no cuadra, se
+  detienen antes de mandar el usuario. La conexión guardada no necesita
+  `?sslmode=`, y el que traiga no baja la comprobación. Sin cifrar solo va
+  contra una base de esta computadora. Si Supabase cambia su raíz, se baja la
+  nueva del panel y entra por solicitud. (Cambio del 16-dic-2026: antes
+  cifraba sin comprobar.)
 - **Dos corridas a la vez** se esperan: cada paso toma un candado de la base y,
   si otra corrida ya aplicó lo mismo, lo dice y sigue. Un candado ajeno que no
   se suelta en 2 s cancela el paso y se reintenta hasta 3 veces, para no dejar

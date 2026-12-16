@@ -453,6 +453,8 @@ jobs:
           echo "$SUMA_DE_MAESTRO  $RUNNER_TEMP/maestro.zip" | sha256sum -c
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          # La máquina de GitHub trae el SDK de Android, pero sin «adb» en el PATH.
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "MAESTRO_DISABLE_UPDATE_CHECK=true" >> "$GITHUB_ENV"
       # El emulador, con el SDK de Android que trae la máquina de GitHub. Si no
       # arranca, se apaga y se intenta una vez más.
