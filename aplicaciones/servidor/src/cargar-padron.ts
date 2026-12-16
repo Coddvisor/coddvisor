@@ -192,7 +192,14 @@ export function fechaDelPadronDe(modificado: string): string {
 
 /** La base de verdad: un rol de entrada que solo puede tomar coddvisor_padron. */
 export function baseDelPadronEnPostgres(url: string): BaseDelPadron & { cerrar(): Promise<void> } {
-  const sql = postgres(url, { prepare: false, max: 1, onnotice: () => {} });
+  // Fuera de esta computadora, siempre cifrado.
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
+  const sql = postgres(url, {
+    prepare: false,
+    max: 1,
+    ssl: local ? false : "require",
+    onnotice: () => {},
+  });
   return {
     async enTransaccion<T>(fn: (preguntar: PreguntarALaBase) => Promise<T>) {
       const r = await sql.begin(async (tx) => {
