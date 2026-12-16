@@ -117,25 +117,25 @@ T21 puede ir a la par de la solicitud 1.
 - [x] T23 La prueba que falla: `paquetes/base/pruebas/padron.test.ts` y
   `padron-permisos.test.ts`. Cumple: RF-TAL-04, RNF-PRI-04. Hecho cuando:
   cubren un bloque ausente, sin carga, una carga vencida, los permisos y
-  BD-17, y fallan.
+  BD-17, y fallan. (hecha por FE, 2026-12-16)
 - [x] T24 La migración del padrón: sus tablas, su rol, sus funciones, los
-  días que vale como dato del país. Necesita: T23. Cumple: RF-TAL-04, RNF-PRI-04. Hecho cuando: T23 pasa.
+  días que vale como dato del país. Necesita: T23. Cumple: RF-TAL-04, RNF-PRI-04. Hecho cuando: T23 pasa. (hecha por FE, 2026-12-16)
 - [x] T25 `consulta-del-padron.ts`. Necesita: T22, T24. Cumple: RF-TAL-04.
-  Hecho cuando: `consulta-del-padron.test.ts` pasa.
+  Hecho cuando: `consulta-del-padron.test.ts` pasa. (hecha por FE, 2026-12-16)
 - [x] T26 Borrar, a la vista, el guion de los datos inventados del ensayo:
   `ensayo.ts`, `sembrar-ensayo.ts`, `ensayo-datos.json`, `ensayo.test.ts`,
   `ensayo-revision.test.ts` y su atajo de `package.json`. Cumple: RF-TAL-04.
-  Hecho cuando: ningún archivo los nombra y `pnpm verificar` pasa.
+  Hecho cuando: ningún archivo los nombra y `pnpm verificar` pasa. (hecha por FE, 2026-12-16)
 - [x] T27 La prueba que falla del cargador, con una muestra de RUC
   inventados. Necesita: T22, T24. Cumple: RF-TAL-04. Hecho cuando:
-  `cargar-padron.test.ts` falla.
+  `cargar-padron.test.ts` falla. (hecha por FE, 2026-12-16)
 - [x] T28 `src/cargar-padron.ts`: lectura en flujo, cotas, huellas y lotes.
-  Necesita: T27. Cumple: RF-TAL-04. Hecho cuando: T27 pasa.
+  Necesita: T27. Cumple: RF-TAL-04. Hecho cuando: T27 pasa. (hecha por FE, 2026-12-16)
 - [x] T29 Conectar la consulta del Perú en las dos funciones. Necesita: T15,
   T25. Cumple: RF-TAL-04. Hecho cuando: `pruebas/padron.test.ts` y los casos
-  nuevos de `trabajos.test.ts` pasan.
+  nuevos de `trabajos.test.ts` pasan. (hecha por FE, 2026-12-16)
 - [x] T30 Las carreras del padrón. Necesita: T28. Cumple: RF-TAL-04. Hecho
-  cuando: `carreras/padron-a-la-vez.test.ts` pasa.
+  cuando: `carreras/padron-a-la-vez.test.ts` pasa. (hecha por FE, 2026-12-16)
 - [ ] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
   con la vigía. Necesita: T28. Cumple: RF-TAL-04,
   RF-TAL-20. Hecho cuando: corre en verde en una solicitud sin secretos, en
