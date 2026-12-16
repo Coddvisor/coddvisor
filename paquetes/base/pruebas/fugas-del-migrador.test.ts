@@ -1,4 +1,4 @@
-// Revisión adversaria de R9 s4 (fugas). Esta prueba FALLA hoy: demuestra que el
+// Revisión adversaria de R9 s4 (fugas). Demuestra que el
 // migrador repite en su mensaje (que va al registro PÚBLICO de GitHub) un valor
 // de una fila cuando el error de la base trae ese valor en su primera línea.
 import { assert, describe, it } from "vitest";

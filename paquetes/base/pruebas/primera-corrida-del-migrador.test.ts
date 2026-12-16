@@ -1,6 +1,6 @@
-// Revisión de la base de datos de R9 solicitud 4 (T33 a T43). Cada prueba nace
-// FALLANDO: dice algo que la primera corrida del migrador (todo lo anterior al
-// registro en UNA transacción) no cumple todavía, o que el verificador no vigila.
+// Revisión de la base de datos de R9 solicitud 4 (T33 a T43). Cada prueba cuida
+// algo de la primera corrida del migrador (todo lo anterior al registro en UNA
+// transacción) o que el verificador vigile el registro.
 // Corre con PGlite 0.4.x (PostgreSQL 17):
 //   cd paquetes/base && pnpm vitest run pruebas/primera-corrida-del-migrador.test.ts
 // (Dos casos no se prueban aquí porque no tienen arreglo en una sola transacción y el ensayo de

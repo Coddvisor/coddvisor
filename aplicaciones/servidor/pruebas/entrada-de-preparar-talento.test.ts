@@ -1,5 +1,5 @@
 // RNF-PRO-05: revisión independiente de la solicitud 4 de R9 (lista de 06).
-// Cada prueba de aquí FALLA hoy y dice qué regla de 06 no se cumple.
+// Cada prueba dice qué regla de 06 cuida.
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";

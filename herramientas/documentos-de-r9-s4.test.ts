@@ -1,5 +1,5 @@
 // RNF-PRO-05: revisión independiente de la solicitud 4 de R9 (lista de 06).
-// Reglas de texto que el cambio dice cambiar y no cambió. Fallan hoy.
+// Reglas de texto que el cambio tiene que dejar dichas.
 import { readFileSync } from "node:fs";
 import { assert, describe, it } from "vitest";
 

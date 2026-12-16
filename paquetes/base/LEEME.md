@@ -115,7 +115,9 @@ una base real: las migraciones llegan por él, desde `migraciones-talento.yml`.
 - **Dos corridas a la vez** se esperan: cada paso toma un candado de la base y,
   si otra corrida ya aplicó lo mismo, lo dice y sigue. Un candado ajeno que no
   se suelta en 2 s cancela el paso y se reintenta hasta 3 veces, para no dejar
-  encoladas las consultas de la caja detrás de una migración.
+  encoladas las consultas de la caja detrás de una migración. Eso limita la
+  espera, no cuánto dura el candado una vez tomado: una migración que trabaja
+  mucho sí deja esperando a la caja, y se parte en pasos cortos.
 - **«Solo mirar»** dice qué aplicaría y no toca nada.
 - **La marca de la base** (`confirmarProyecto`): la conexión tiene que ser del
   proyecto de Talento (usuario `postgres.<referencia>` en el repartidor de

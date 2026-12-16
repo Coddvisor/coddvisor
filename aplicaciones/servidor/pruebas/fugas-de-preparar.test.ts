@@ -1,5 +1,5 @@
-// Revisión adversaria de R9 s4 (fugas). Estas pruebas FALLAN hoy; cada una
-// nombra la fuga que demuestra. Sin secretos reales: la «CLI de Supabase» es un
+// Revisión adversaria de R9 s4 (fugas). Cada una nombra la fuga que
+// cierra. Sin secretos reales: la «CLI de Supabase» es un
 // guion falso que copia lo que recibe.
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

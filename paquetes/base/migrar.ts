@@ -215,8 +215,8 @@ export interface Archivo {
 // se inserta antes que sus partes).
 //
 // Lo que una sola transacción no puede imitar de un archivo por transacción, y
-// que el ensayo de cada solicitud (la primera corrida en la imagen de Supabase,
-// migraciones-talento.yml) hace saltar, en voz alta, antes de llegar a la base
+// que el ensayo en la imagen de Supabase (la prueba carreras/migrar-talento.test.ts
+// del servidor, y el flujo de las migraciones de Talento) hace saltar, en voz alta, antes de llegar a la base
 // real:
 //   - un nombre que una restricción diferida comparte, en el mismo esquema, con
 //     una que no lo es («set constraints» se niega si alguna del nombre no es

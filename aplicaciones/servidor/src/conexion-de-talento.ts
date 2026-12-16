@@ -68,6 +68,13 @@ export function conexionDeTalento(entorno: Entorno, ensayo: boolean): string {
     return conexion;
   }
 
+  // Quien migra y prepara toma un candado de la sesión: por el modo transacción
+  // del repartidor cada sentencia puede caer en otra sesión y quedaría tomado.
+  if (new URL(conexion).port === "6543")
+    throw new Error(
+      "La conexión para migrar va por el modo transacción del repartidor (puerto 6543). Use la del «Session pooler» (puerto 5432). No se tocó la base.",
+    );
+
   const proyecto = entorno.TALENTO_SUPABASE_PROYECTO?.trim();
   if (!proyecto)
     throw new Error(

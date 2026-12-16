@@ -159,7 +159,7 @@ const SISTEMA_DE_TALENTO = "talento";
 /** El rol del equipo que lee la cola. La base dice qué rol ve la parte «cola»: aquí se comprueba. */
 export const ROL_DE_LA_COLA = "revisor";
 const PARTE_DE_LA_COLA = "cola";
-/** Una corrida a la vez sobre las cuentas: dos al mismo tiempo no duplican una invitación. */
+/** Una corrida a la vez sobre las cuentas: ni duplican una invitación ni cuentan dos veces lo mismo. */
 const CANDADO_DE_LAS_CUENTAS = "preparar-talento:cuentas";
 
 export interface ResultadoDeCuentas {
@@ -181,8 +181,8 @@ const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 /**
  * Una alta vigente de ese correo, de la invitación del equipo o de la de un negocio.
  * Mira la hora real (clock_timestamp), no now(): now() es el comienzo de la
- * transacción, y esta empieza antes de esperar el candado. Con now(), lo que otra
- * corrida invitó durante la espera parecía no vigente todavía y se invitaba dos veces.
+ * transacción, y lo que un negocio invite mientras ella corre (la aplicación no
+ * toma este candado) parecería no vigente todavía y se invitaría dos veces.
  */
 const ALTA_VIGENTE = (correo: string) => `exists (
       select 1 from control.alta_permitida a
@@ -195,17 +195,64 @@ const ALTA_VIGENTE = (correo: string) => `exists (
 // intentar un segundo tumbaría las invitaciones de todos.
 const ACCESO_ABIERTO = `e.sistema = ${literal(SISTEMA_DE_TALENTO)} and e.estado = 'activo' and (e.vigente_hasta is null or e.vigente_hasta > pg_catalog.now())`;
 
+/**
+ * Corre la tarea con un candado de la sesión: otra corrida espera a que termine,
+ * desde que se lee lo que hay hasta que queda hecho. Pide una sesión propia, así
+ * que no vale por el modo transacción del repartidor (conexion-de-talento.ts).
+ */
+async function conCandado<T>(
+  ejecutor: Ejecutor,
+  nombre: string,
+  tarea: () => Promise<T>,
+): Promise<T> {
+  const clave = `pg_catalog.hashtext(${literal(nombre)})`;
+  await ejecutor.consultar(`select pg_catalog.pg_advisory_lock(${clave})::text`);
+  try {
+    return await tarea();
+  } finally {
+    await ejecutor.consultar(`select pg_catalog.pg_advisory_unlock(${clave})::text`);
+  }
+}
+
+type Pedido = { readonly invitadas: readonly string[]; readonly cola?: string | undefined };
+
+/** Cómo está ahora en el equipo la cuenta de quien atiende la cola. */
+async function lugarEnLaCola(ejecutor: Ejecutor, correo: string) {
+  const [fila] = await ejecutor.consultar(
+    `select case
+        when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo') then 'sin_cuenta'
+        when not exists (select 1 from control.cuenta c where c.correo = ${literal(correo)} and c.estado = 'activo' and c.situacion = 'activa') then 'no_activa'
+        when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
+                       join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = ${literal(PARTE_DE_LA_COLA)}
+                      where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'con_cola'
+        when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
+                      where c.correo = ${literal(correo)} and ${ACCESO_ABIERTO}) then 'otro_rol'
+        else 'sin_lugar' end`,
+  );
+  return fila?.[0] as "sin_cuenta" | "no_activa" | "sin_lugar" | "con_cola" | "otro_rol";
+}
+
+/** Invita a las cuentas y da su lugar a quien atiende la cola, una corrida a la vez. */
 export async function prepararCuentas(
   ejecutor: Ejecutor,
-  pedido: { readonly invitadas: readonly string[]; readonly cola?: string | undefined },
+  pedido: Pedido,
   informar: (linea: string) => void = console.log,
+): Promise<ResultadoDeCuentas> {
+  return conCandado(ejecutor, CANDADO_DE_LAS_CUENTAS, () =>
+    prepararCuentasConCandado(ejecutor, pedido, informar),
+  );
+}
+
+async function prepararCuentasConCandado(
+  ejecutor: Ejecutor,
+  pedido: Pedido,
+  informar: (linea: string) => void,
 ): Promise<ResultadoDeCuentas> {
   const correos = [...new Set([...pedido.invitadas, ...(pedido.cola ? [pedido.cola] : [])])];
   for (const c of correos)
     if (!CORREO.test(c)) throw new Error("Un correo no tiene la forma de un correo.");
 
-  // Lo que ya está, solo para decir cuántas son nuevas. Lo que impide duplicar
-  // es el candado del guion de abajo, no esta lectura.
+  // Lo que ya está, para decir cuántas son nuevas.
   let yaEstaban = 0;
   for (const c of correos) {
     const [fila] = await ejecutor.consultar(`select ${ALTA_VIGENTE(c)}::text`);
@@ -228,7 +275,6 @@ export async function prepararCuentas(
 
   const pasos = [
     "begin;",
-    `select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(${literal(CANDADO_DE_LAS_CUENTAS)}));`,
     ...correos.map(
       (c) => `insert into control.alta_permitida (id, correo, vigente_desde)
   select nucleo.uuid_nuevo(), ${literal(c)}, pg_catalog.now()
@@ -247,22 +293,7 @@ export async function prepararCuentas(
     "",
   ];
 
-  // Lo que había de quien atiende la cola, antes del guion, para decir qué pasó.
-  let antes: "sin_cuenta" | "no_activa" | "sin_lugar" | "con_cola" | "otro_rol" | undefined;
-  if (pedido.cola) {
-    const [fila] = await ejecutor.consultar(
-      `select case
-          when not exists (select 1 from control.cuenta c where c.correo = ${literal(pedido.cola)} and c.estado = 'activo') then 'sin_cuenta'
-          when not exists (select 1 from control.cuenta c where c.correo = ${literal(pedido.cola)} and c.estado = 'activo' and c.situacion = 'activa') then 'no_activa'
-          when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
-                         join control.parte_del_rol_del_equipo p on p.rol_codigo = e.rol_del_equipo and p.parte = ${literal(PARTE_DE_LA_COLA)}
-                        where c.correo = ${literal(pedido.cola)} and ${ACCESO_ABIERTO}) then 'con_cola'
-          when exists (select 1 from control.cuenta c join control.equipo_coddvisor e on e.cuenta_id = c.id
-                        where c.correo = ${literal(pedido.cola)} and ${ACCESO_ABIERTO}) then 'otro_rol'
-          else 'sin_lugar' end`,
-    );
-    antes = fila?.[0] as typeof antes;
-  }
+  const antes = pedido.cola ? await lugarEnLaCola(ejecutor, pedido.cola) : undefined;
 
   try {
     await ejecutor.aplicar(pasos.join("\n"));
@@ -275,17 +306,19 @@ export async function prepararCuentas(
   }
 
   const nuevas = correos.length - yaEstaban;
-  const cola: ResultadoDeCuentas["cola"] = !pedido.cola
-    ? "ninguna"
-    : antes === "sin_cuenta"
-      ? "espera"
-      : antes === "no_activa"
-        ? "no_activa"
-        : antes === "con_cola"
+  // Lo que se dice sale de cómo quedó, no de cómo estaba: la persona puede entrar
+  // con Google mientras esto corre.
+  const despues = pedido.cola ? await lugarEnLaCola(ejecutor, pedido.cola) : undefined;
+  const cola: ResultadoDeCuentas["cola"] =
+    despues === undefined
+      ? "ninguna"
+      : despues === "con_cola"
+        ? antes === "con_cola"
           ? "ya"
-          : antes === "otro_rol"
-            ? "otro_rol"
-            : "atendida";
+          : "atendida"
+        : despues === "no_activa" || despues === "otro_rol"
+          ? despues
+          : "espera";
   informar(
     `Cuentas que pueden entrar: ${nuevas} nuevas y ${yaEstaban} que ya estaban (de ${correos.length}).`,
   );
@@ -474,14 +507,10 @@ export async function prepararClaves(
   o: OpcionesDeClaves,
   informar: (linea: string) => void = console.log,
 ): Promise<ResultadoDeClaves> {
-  // Candado de la sesión: cubre desde leer lo que hay hasta guardar los secretos.
-  const clave = `pg_catalog.hashtext(${literal(CANDADO_DE_LAS_CLAVES)})`;
-  await ejecutor.consultar(`select pg_catalog.pg_advisory_lock(${clave})::text`);
-  try {
-    return await prepararClavesConCandado(ejecutor, o, informar);
-  } finally {
-    await ejecutor.consultar(`select pg_catalog.pg_advisory_unlock(${clave})::text`);
-  }
+  // El candado cubre desde leer lo que hay hasta guardar los secretos.
+  return conCandado(ejecutor, CANDADO_DE_LAS_CLAVES, () =>
+    prepararClavesConCandado(ejecutor, o, informar),
+  );
 }
 
 async function prepararClavesConCandado(

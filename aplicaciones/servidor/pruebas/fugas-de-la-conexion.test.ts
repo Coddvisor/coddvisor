@@ -1,4 +1,4 @@
-// Revisión adversaria de R9 s4. FALLA hoy: postgres.js toma el servidor de
+// Revisión adversaria de R9 s4. postgres.js toma el servidor de
 // «?host=» de la cadena antes que el de su parte de servidor, y la regla del
 // ensayo (solo una base de esta computadora) lee solo la parte de servidor.
 import { assert, describe, it } from "vitest";

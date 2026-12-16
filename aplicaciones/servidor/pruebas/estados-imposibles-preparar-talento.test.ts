@@ -1,6 +1,6 @@
 // Revisión adversaria de R9 s4 (T40 y T41): estados que nunca deben existir tras
-// «preparar la base de Talento». Cada prueba que falla muestra un estado
-// imposible alcanzado por la puerta pública (prepararCuentas y prepararClaves).
+// «preparar la base de Talento». Cada prueba cierra un estado
+// imposible que se alcanzaba por la puerta pública (prepararCuentas y prepararClaves).
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";

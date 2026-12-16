@@ -7,6 +7,26 @@ import type { Ejecutor } from "@coddvisor/base";
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
 import { IMAGEN } from "./supabase.ts";
 
+/**
+ * La misma puerta, que se rinde pasado el tiempo: si el código pone a las
+ * corridas en fila, la segunda nunca llega y esperarla colgaría la prueba.
+ */
+export function puertaQueSeRinde(n: number, ms: number) {
+  const p = puerta(n);
+  return {
+    async llegar() {
+      let reloj: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        p.llegar(),
+        new Promise<void>((r) => {
+          reloj = setTimeout(r, ms);
+        }),
+      ]);
+      clearTimeout(reloj);
+    },
+  };
+}
+
 export function puerta(n: number) {
   let llegaron = 0;
   let abrir: () => void = () => {};

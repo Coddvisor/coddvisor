@@ -9,8 +9,8 @@ import type { StartedTestContainer } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { abrirConexion, ejecutorDe } from "../../src/conexion-de-talento.ts";
 import { migrarTalento } from "../../src/migrar-talento.ts";
-import { prepararClaves, ROLES_DE_ENTRADA } from "../../src/preparar-talento.ts";
-import { arrancarSupabase } from "./a-la-vez-apoyo.ts";
+import { prepararClaves, prepararCuentas, ROLES_DE_ENTRADA } from "../../src/preparar-talento.ts";
+import { arrancarSupabase, conPuertaAntesDeAplicar, puertaQueSeRinde } from "./a-la-vez-apoyo.ts";
 import { conectar } from "./supabase.ts";
 
 let contenedor: StartedTestContainer;
@@ -137,4 +137,59 @@ describe("RNF-PRO-05: dos prepararClaves a la vez se esperan una a la otra", () 
       await sql.end().catch(() => {});
     }
   }, 120_000);
+});
+
+describe("RNF-PRO-05: dos prepararCuentas a la vez, y la persona que entra", () => {
+  const correo = (n: string) => `${n}@example.com`;
+
+  it("lo que cuentan las dos corridas suma lo que de verdad se invitó (no el doble)", async () => {
+    const lista = [correo("ana"), correo("luis"), correo("rosa")];
+    const p = puertaQueSeRinde(2, 3_000);
+    const informes: string[][] = [[], []];
+    const res = await Promise.all(
+      [0, 1].map((i) =>
+        conElQueMigra((e) =>
+          prepararCuentas(conPuertaAntesDeAplicar(e, p), { invitadas: lista }, (l) =>
+            informes[i]?.push(l),
+          ),
+        ),
+      ),
+    );
+    const [n] = await dueno.unsafe<{ n: number }[]>(
+      "select count(*)::int as n from control.alta_permitida where correo = any($1)",
+      [lista],
+    );
+    expect(n?.n).toBe(3); // sin duplicados: se cumple
+    expect(res[0]!.nuevas + res[1]!.nuevas, "dos corridas dicen «3 nuevas» cada una").toBe(3);
+  }, 60_000);
+
+  it("la persona entra entre la lectura y la escritura: la corrida dice que quedó atendida, no que espera", async () => {
+    const c = correo("cola");
+    // Invitada, todavía sin cuenta.
+    await conElQueMigra((e) => prepararCuentas(e, { invitadas: [], cola: c }, () => {}));
+    const dicho: string[] = [];
+    const r = await conElQueMigra((e) =>
+      prepararCuentas(
+        {
+          consultar: (s, params) => e.consultar(s, params),
+          async aplicar(guion) {
+            // La persona entra con Google justo ahora, antes de que el guion corra.
+            await dueno.unsafe(
+              "insert into control.cuenta (id, nombre, correo, tiene_correo_verificado) values (gen_random_uuid(), 'Persona de Prueba', $1, true)",
+              [c],
+            );
+            return e.aplicar(guion);
+          },
+        },
+        { invitadas: [], cola: c },
+        (l) => dicho.push(l),
+      ),
+    );
+    const [lugar] = await dueno.unsafe<{ n: number }[]>(
+      "select count(*)::int as n from control.equipo_coddvisor e join control.cuenta u on u.id = e.cuenta_id where u.correo = $1 and e.vigente_hasta is null",
+      [c],
+    );
+    expect(lugar?.n, "el lugar sí quedó (una sola fila)").toBe(1);
+    expect(r.cola, `dijo: ${dicho.join(" / ")}`).toBe("atendida");
+  }, 60_000);
 });

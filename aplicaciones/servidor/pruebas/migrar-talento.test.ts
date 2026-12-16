@@ -59,6 +59,16 @@ describe("RNF-PRO-05: la entrada del migrador de Talento", () => {
     );
   });
 
+  // Quien migra y prepara guarda un candado de la sesión. Por el modo transacción
+  // cada sentencia puede caer en otra sesión: el candado quedaría tomado.
+  it("RNF-PRO-05: con el puerto del modo transacción (6543), se niega y pide el modo sesión", () => {
+    const porTransaccion = DEL_REPARTIDOR.replace(":5432/", ":6543/");
+    assert.match(
+      falla({ TALENTO_MIGRAR_CONEXION: porTransaccion, TALENTO_SUPABASE_PROYECTO: REF }),
+      /modo transacción.*Session pooler.*No se tocó la base/,
+    );
+  });
+
   it("RNF-PRO-05: el ensayo solo vale en esta computadora: con una base de afuera, se niega", () => {
     assert.match(
       falla({ TALENTO_MIGRAR_CONEXION: DEL_REPARTIDOR, TALENTO_SUPABASE_PROYECTO: REF }, [
