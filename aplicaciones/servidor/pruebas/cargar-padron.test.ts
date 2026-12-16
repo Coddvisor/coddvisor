@@ -19,6 +19,7 @@ import {
   baseDelPadronEnPGlite,
   CONOCIDO,
   type Fila,
+  haceDias,
   rucInventado as ruc,
   zipDe,
 } from "./padron-apoyo.ts";
@@ -44,6 +45,15 @@ describe("cargarPadron (RF-TAL-04)", () => {
   afterEach(async () => {
     await db.close();
   });
+
+  const ayer = () => haceDias(1);
+
+  async function vigenteHasta(): Promise<string> {
+    const r = await db.query<{ v: string }>(
+      "select max(vigente_hasta)::text as v from control.padron_carga",
+    );
+    return r.rows[0]?.v ?? "";
+  }
 
   const cargar = (filas: readonly Fila[] | Buffer, antesDe?: (sql: string) => void) =>
     cargarPadron({
@@ -95,6 +105,20 @@ describe("cargarPadron (RF-TAL-04)", () => {
     const antes = await guardado();
     assert.deepStrictEqual(await cargar(MUCHOS), { resultado: "sin_cambios" });
     assert.deepStrictEqual(await guardado(), antes);
+  });
+
+  it("el mismo contenido con una fecha más nueva alarga la vigencia", async () => {
+    const con = (fechaDelPadron: string) =>
+      cargarPadron({
+        zip: Readable.from([zipDe(MUCHOS)]),
+        fechaDelPadron,
+        base: baseDelPadronEnPGlite(db),
+        conocidos: [CONOCIDO],
+      });
+    await con(ayer());
+    const antes = await vigenteHasta();
+    assert.deepInclude(await con(hoy), { resultado: "cargado", bloques: 0 });
+    assert.isAbove(Date.parse(await vigenteHasta()), Date.parse(antes));
   });
 
   it("sube solo los bloques que cambiaron, y vacía el que perdió todos sus RUC", async () => {

@@ -132,11 +132,16 @@ export async function cargarPadron(carga: Carga): Promise<ResultadoDeLaCarga> {
   revisarConocidos(mapa, carga.conocidos ?? RUC_QUE_SIEMPRE_ESTAN);
 
   return carga.base.enTransaccion(async (preguntar) => {
+    // Sin tope, una carga con la conexión colgada se quedaría con el candado.
+    await preguntar("set local idle_in_transaction_session_timeout = '10min'", []);
     const [anterior] = (await preguntar(
-      "select huella, filas from nucleo.padron_tomar_la_carga($1)",
+      "select huella, filas, fecha_del_padron::text as fecha from nucleo.padron_tomar_la_carga($1)",
       [PAIS],
-    )) as readonly { huella: string; filas: number }[];
-    if (anterior?.huella === mapa.huella) return { resultado: "sin_cambios" } as const;
+    )) as readonly { huella: string; filas: number; fecha: string }[];
+    // El mismo archivo con una fecha más nueva sí se anota: es lo que dice que
+    // el padrón sigue vigente.
+    if (anterior?.huella === mapa.huella && carga.fechaDelPadron <= anterior.fecha)
+      return { resultado: "sin_cambios" } as const;
     if (anterior && Math.abs(mapa.filas - anterior.filas) > anterior.filas * CAMBIO_MAXIMO_DE_FILAS)
       throw new PadronRaro(
         `Trae ${mapa.filas} filas y el anterior ${anterior.filas}: cambia más de un 5 %.`,
@@ -226,6 +231,9 @@ if (import.meta.main) {
       signal: AbortSignal.timeout(30 * 60_000),
     });
     if (r.status !== 200 || !r.body) throw new Error(`SUNAT respondió ${r.status}.`);
+    // Una redirección a una dirección sin cifrar dejaría cambiar el archivo en el camino.
+    if (new URL(r.url).protocol !== "https:")
+      throw new PadronRaro("La descarga terminó en una dirección sin cifrar.");
     const resultado = await cargarPadron({
       zip: Readable.fromWeb(r.body as never) as AsyncIterable<Buffer>,
       fechaDelPadron: fechaDelPadronDe(r.headers.get("last-modified") ?? ""),
