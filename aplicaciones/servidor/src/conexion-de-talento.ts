@@ -12,6 +12,7 @@
 //
 // Los mensajes dicen qué variable falta, nunca su valor: el registro de la
 // corrida es público.
+import { X509Certificate } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { confirmarProyecto, type Ejecutor } from "@coddvisor/base";
 import type postgres from "postgres";
@@ -98,6 +99,18 @@ export function certificadoDeSupabase(): string {
   return readFileSync(new URL("../supabase/prod-ca-2021.crt", import.meta.url), "utf8");
 }
 
+// Con un texto vacío como raíz, Node no falla: vuelve a sus raíces de fábrica.
+function exigirCertificado(texto: string): string {
+  try {
+    new X509Certificate(texto);
+  } catch {
+    throw new Error(
+      "El certificado de Supabase del repositorio está vacío o no es un certificado. No se tocó la base.",
+    );
+  }
+  return texto;
+}
+
 /**
  * Una conexión de una sola sesión, sin sentencias preparadas (el repartidor en
  * modo transacción no las admite). Con el servidor en esta computadora va sin
@@ -118,7 +131,12 @@ export async function abrirConexion(
   return conectar(corrida.conexion, {
     prepare: false,
     max: 1,
-    ssl: deAqui ? false : { ca: certificado ?? certificadoDeSupabase(), rejectUnauthorized: true },
+    ssl: deAqui
+      ? false
+      : {
+          ca: exigirCertificado(certificado ?? certificadoDeSupabase()),
+          rejectUnauthorized: true,
+        },
     // Los avisos de la base (NOTICE) no van al registro público.
     onnotice: () => {},
   });

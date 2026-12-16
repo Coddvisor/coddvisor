@@ -227,6 +227,17 @@ describe("RNF-PRO-05: la conexión de Talento comprueba con quién habla", () =>
     assert.strictEqual(recibido.llegada, "nada");
   });
 
+  // Con un certificado vacío, Node vuelve a sus raíces de fábrica sin avisar.
+  for (const [caso, texto] of [
+    ["vacío", ""],
+    ["que no es un certificado", "<html>404</html>"],
+  ] as const)
+    it(`con un certificado ${caso} se niega antes de conectar`, async () => {
+      const { direccion, recibido } = await servidorFalso(delNombre);
+      assert.match(await fallo(consultar(direccion(NOMBRE), texto)), /certificado de Supabase/);
+      assert.strictEqual(recibido.llegada, "nada");
+    });
+
   for (const cola of ["?sslmode=disable", "?sslmode=require", "?sslmode=prefer", "?ssl=false"])
     it(`lo que diga la dirección (${cola}) no baja la comprobación`, async () => {
       const { direccion, recibido } = await servidorFalso(ajeno);
