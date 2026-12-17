@@ -866,7 +866,18 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         "select empleo.leer_caso($1) as caso",
         [id],
       );
-      return f?.caso ?? null;
+      if (!f?.caso) return null;
+      // La base entrega el sueldo como se escribió («1300»): aquí sale con los
+      // decimales de su moneda, como en las demás rutas.
+      const monedas = await tx.consultar<{ codigo: string; decimales: number }>(
+        "select codigo, decimales from nucleo.moneda",
+      );
+      const decimalesDe = new Map(monedas.map((m) => [m.codigo, m.decimales]));
+      const opciones = f.caso.opciones.map((o) => {
+        const decimales = decimalesDe.get(o.moneda);
+        return decimales === undefined ? o : { ...o, sueldo: conDecimales(o.sueldo, decimales) };
+      });
+      return { ...f.caso, opciones };
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
