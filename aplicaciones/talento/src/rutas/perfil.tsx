@@ -46,6 +46,14 @@ import { raiz } from "./raiz.tsx";
 /** Lo que postular pide del perfil, por el nombre de su campo. */
 const PARA_POSTULAR = ["nombre", "fechaNacimiento", "distrito", "celular"] as const;
 
+/** Cómo se nombra al lado cada dato que postular pide, cuando falta. */
+const CLAVE_DE_LO_QUE_FALTA = {
+  nombre: "talento.perfil.falta_nombre",
+  fechaNacimiento: "talento.perfil.falta_fecha_nacimiento",
+  distrito: "talento.perfil.falta_distrito",
+  celular: "talento.perfil.falta_celular",
+} as const satisfies Record<(typeof PARA_POSTULAR)[number], string>;
+
 /** Si el perfil tiene lo que postular pide. */
 export const perfilCompleto = (p: Perfil | null): p is Perfil =>
   p !== null && PARA_POSTULAR.every((c) => p[c] !== null && p[c] !== "");
@@ -195,7 +203,7 @@ function PaginaDelPerfil() {
       {faltaEnLaVista.length > 0 ? (
         <AvisoFijo tono="aviso">
           <Parrafo>{texto("talento.perfil.falta_para_postular_lado")}</Parrafo>
-          <Parrafo>{lista(faltaEnLaVista.map((c) => texto(`talento.perfil.falta_${c}`)))}</Parrafo>
+          <Parrafo>{lista(faltaEnLaVista.map((c) => texto(CLAVE_DE_LO_QUE_FALTA[c])))}</Parrafo>
         </AvisoFijo>
       ) : (
         <AvisoFijo tono="correcto">{texto("talento.perfil.listo_para_postular")}</AvisoFijo>
