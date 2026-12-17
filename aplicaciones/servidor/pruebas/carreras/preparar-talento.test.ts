@@ -15,7 +15,9 @@ import { migrarTalento } from "../../src/migrar-talento.ts";
 import {
   prepararClaves,
   prepararCuentas,
+  prepararRolesDeLosFlujos,
   ROLES_DE_ENTRADA,
+  ROLES_DE_LOS_FLUJOS,
   SECRETO_DE_LA_LLAVE,
 } from "../../src/preparar-talento.ts";
 import { conectar, IMAGEN } from "./supabase.ts";
@@ -154,6 +156,37 @@ describe("RNF-SEG-05: las claves de los roles de entrada, en la imagen de Supaba
       expect(q?.u).toBe("coddvisor_entrada_servidor");
     } finally {
       await conNueva.end();
+    }
+  });
+});
+
+describe("RF-TAL-04: los roles de los flujos, en la imagen de Supabase", () => {
+  it("RF-TAL-04: cada uno entra con la clave de su secreto, toma lo suyo y con otra no entra", async () => {
+    const claves: Record<string, string> = {
+      coddvisor_entrada_padron: "0123456789abcdef".repeat(4),
+      coddvisor_entrada_vigia: "fedcba9876543210".repeat(4),
+    };
+    await conElQueMigra((e) => prepararRolesDeLosFlujos(e, claves, () => {}));
+    for (const { rol, toma } of ROLES_DE_LOS_FLUJOS) {
+      const clave = claves[rol] as string;
+      const direccion = conexion.replace("postgres:postgres@", `${rol}:${clave}@`);
+      const sql = postgres(direccion, { prepare: false, max: 1 });
+      try {
+        const filas = await sql.begin(async (tx) => {
+          await tx.unsafe(`set local role ${toma}`);
+          return tx.unsafe("select current_user as u");
+        });
+        expect(filas[0]?.u).toBe(toma);
+      } finally {
+        await sql.end();
+      }
+      const mala = postgres(direccion.replace(clave, "0".repeat(64)), {
+        prepare: false,
+        max: 1,
+        onnotice: () => {},
+      });
+      await expect(mala`select 1`).rejects.toThrow(/password authentication failed/);
+      await mala.end();
     }
   });
 });

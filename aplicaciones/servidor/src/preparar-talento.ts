@@ -11,6 +11,9 @@
 // - Ningún correo, ninguna clave, ninguna dirección con clave y ninguna llave
 //   sale en lo que dice: el registro de la corrida es público.
 // - Cada paso sobre la base es una sola transacción: sale entero o no sale.
+// - Los flujos de GitHub que entran a la base (la carga del padrón y su vigía)
+//   tienen su propio rol, con la clave que un administrador guarda como secreto:
+//   una clave que solo generara este programa no la podría copiar nadie.
 //
 // Lo que asume: la base ya está migrada (migrar-talento.ts).
 //
@@ -58,6 +61,8 @@ export interface EntradaDePreparar {
    * guarda en las funciones de Supabase, y el guion del reloj lo pone en Vault.
    */
   readonly secretoDeTrabajos: string | undefined;
+  /** La clave de cada rol de los flujos, sacada de su dirección. Falta la del que no tiene secreto. */
+  readonly clavesDeLosFlujos: ClavesDeLosFlujos;
 }
 
 const OPCIONES = ["--ensayo", "--rotar-claves"];
@@ -118,7 +123,22 @@ export function leerEntornoDePreparar(
   const cola = leerCorreos(entorno.TALENTO_CORREO_COLA, "TALENTO_CORREO_COLA");
   if (cola.length > 1)
     throw new Error("TALENTO_CORREO_COLA lleva un solo correo: el de quien atiende la cola.");
+  const clavesDeLosFlujos: ClavesDeLosFlujos = Object.fromEntries(
+    ROLES_DE_LOS_FLUJOS.flatMap(({ rol, secreto }) => {
+      const direccion = entorno[secreto]?.trim();
+      return direccion
+        ? [[rol, claveDeLaDireccion(direccion, { secreto, rol, conexion, proyecto })]]
+        : [];
+    }),
+  );
+  // Quien saque un secreto de un flujo no debe tener con él nada más.
+  const claves = Object.values(clavesDeLosFlujos);
+  if (new Set(claves).size !== claves.length || claves.includes(new URL(conexion).password))
+    throw new Error(
+      `${ROLES_DE_LOS_FLUJOS.map((r) => r.secreto).join(" y ")}: cada dirección lleva una clave distinta, y distinta de la de TALENTO_MIGRAR_CONEXION. No se tocó la base.`,
+    );
   return {
+    clavesDeLosFlujos,
     conexion,
     ensayo,
     proyecto,
@@ -149,6 +169,72 @@ export const ROLES_DE_ENTRADA = [
     secreto: "BASE_DE_DATOS_URL_TRABAJOS",
   },
 ] as const;
+
+/**
+ * Los roles con que entran los flujos de GitHub (padron-sunat.yml), y el secreto
+ * del entorno «talento» con su dirección completa. Son aparte de los del
+ * servidor: su clave se rota sin tocar ninguna función publicada.
+ */
+export const ROLES_DE_LOS_FLUJOS = [
+  {
+    rol: "coddvisor_entrada_padron",
+    toma: "coddvisor_padron",
+    secreto: "BASE_DE_DATOS_URL_PADRON",
+  },
+  {
+    rol: "coddvisor_entrada_vigia",
+    toma: "coddvisor_trabajos",
+    secreto: "BASE_DE_DATOS_URL_TRABAJOS",
+  },
+] as const;
+
+export type ClavesDeLosFlujos = Readonly<Record<string, string>>;
+
+// El repartidor está en internet: la clave es de 256 bits al azar, como las que
+// genera este programa (scram.ts). Así sale `openssl rand -hex 32`.
+const CLAVE_DE_UN_FLUJO = /^[0-9a-f]{64}$/;
+
+/**
+ * Saca la clave de la dirección que un administrador guardó, después de revisar
+ * que lleve a la misma base que la conexión de quien migra y con el usuario del
+ * rol. El mensaje dice qué parte está mal, nunca su valor.
+ */
+function claveDeLaDireccion(
+  direccion: string,
+  o: { secreto: string; rol: string; conexion: string; proyecto: string | undefined },
+): string {
+  const mal = (que: string) => new Error(`${o.secreto}: ${que} No se tocó la base.`);
+  const usuario = o.proyecto === undefined ? o.rol : `${o.rol}.${o.proyecto}`;
+  // Quien conecta (postgres.js) lee distinto que `new URL`: un salto de línea
+  // pegado sin querer acabaría dentro del nombre del servidor.
+  if (/[\s\p{Cc}]/u.test(direccion)) throw mal("lleva espacios o saltos de línea dentro.");
+  let url: URL;
+  try {
+    url = new URL(direccion);
+  } catch {
+    throw mal("no tiene la forma de una dirección de PostgreSQL.");
+  }
+  const base = new URL(o.conexion);
+  if (url.protocol !== "postgresql:" && url.protocol !== "postgres:")
+    throw mal("no tiene la forma de una dirección de PostgreSQL.");
+  if (url.username !== usuario)
+    throw mal(
+      `su usuario debe ser ${o.rol}${o.proyecto === undefined ? "" : ".<referencia del proyecto>"}.`,
+    );
+  if (url.hostname !== base.hostname)
+    throw mal("su servidor no es el mismo de TALENTO_MIGRAR_CONEXION.");
+  const puertos = o.proyecto === undefined ? [base.port] : [base.port, PUERTO_DEL_MODO_TRANSACCION];
+  if (!puertos.includes(url.port)) throw mal(`su puerto debe ser ${puertos.join(" o ")}.`);
+  if (url.pathname !== base.pathname) throw mal(`debe terminar en ${base.pathname}.`);
+  // Nada más: un «host=» o una segunda dirección ahí mandarían la clave a otro lado.
+  const sslmode =
+    o.proyecto === undefined ? /^(require|verify-full|disable)$/ : /^(require|verify-full)$/;
+  if (url.hash !== "" || (url.search !== "" && !sslmode.test(url.search.replace("?sslmode=", ""))))
+    throw mal("después de la base solo puede llevar ?sslmode=require o verify-full.");
+  if (!CLAVE_DE_UN_FLUJO.test(url.password))
+    throw mal("su clave son 64 letras de la «a» a la «f» y números: la de `openssl rand -hex 32`.");
+  return url.password;
+}
 
 // ---------------------------------------------------------------------------
 // T40: las cuentas invitadas y quien atiende la cola.
@@ -421,9 +507,17 @@ export function direccionDeLaEntrada(o: {
 
 const lista = (nombres: readonly string[]) => nombres.map(literal).join(", ");
 
-/** Revisa los roles que ya existen: ninguno puede tener más de lo que esta preparación da. Devuelve cuáles existen. */
-async function revisarLosRoles(ejecutor: Ejecutor): Promise<Set<string>> {
-  const tomados = ROLES_DE_ENTRADA.map((r) => r.toma);
+/**
+ * Revisa los roles que ya existen: ninguno puede tener más de lo que esta
+ * preparación da. Devuelve cuáles existen. Cada parte revisa solo los suyos:
+ * quien tenga la clave de un flujo puede cambiar su propio rol, y eso no debe
+ * frenar la rotación de las claves del servidor.
+ */
+async function revisarLosRoles(
+  ejecutor: Ejecutor,
+  todos: readonly { readonly rol: string; readonly toma: string }[],
+): Promise<Set<string>> {
+  const tomados = todos.map((r) => r.toma);
   const [{ length: hay } = []] = [
     await ejecutor.consultar(
       `select rolname from pg_catalog.pg_roles where rolname in (${lista(tomados)})`,
@@ -450,7 +544,7 @@ async function revisarLosRoles(ejecutor: Ejecutor): Promise<Set<string>> {
                 and d.deptype in ('o', 'a')
                 and d.dbid in (0, (select oid from pg_catalog.pg_database where datname = pg_catalog.current_database()))),
             (select count(*)::text from pg_catalog.pg_db_role_setting s where s.setrole = r.oid)
-       from pg_catalog.pg_roles r where r.rolname in (${lista(ROLES_DE_ENTRADA.map((r) => r.rol))})`,
+       from pg_catalog.pg_roles r where r.rolname in (${lista(todos.map((r) => r.rol))})`,
   );
   const existen = new Set<string>();
   for (const [
@@ -467,7 +561,7 @@ async function revisarLosRoles(ejecutor: Ejecutor): Promise<Set<string>> {
     objetosPropios,
     ajustesPropios,
   ] of filas) {
-    const rol = ROLES_DE_ENTRADA.find((r) => r.rol === nombre);
+    const rol = todos.find((r) => r.rol === nombre);
     if (!rol) continue;
     existen.add(rol.rol);
     const comoSeDeja =
@@ -521,7 +615,7 @@ async function prepararClavesConCandado(
   const generar = o.generar ?? { clave: claveAlAzar, llave: () => randomBytes(32).toString("hex") };
 
   // 1. Lo que se puede revisar sin tocar la base, antes de generar nada.
-  const existen = await revisarLosRoles(ejecutor);
+  const existen = await revisarLosRoles(ejecutor, ROLES_DE_ENTRADA);
   const [llaves] = await ejecutor.consultar(
     `select count(*)::text from control.llave_del_portero
       where estado = 'activo' and sistema_codigo = ${literal(SISTEMA_DE_TALENTO)}
@@ -570,10 +664,7 @@ async function prepararClavesConCandado(
       guion.push(`alter role ${rol} with password ${literal(verificador)};`);
       conClaveNueva.push(rol);
     } else {
-      guion.push(
-        `create role ${rol} login nosuperuser nobypassrls nocreatedb nocreaterole noreplication inherit password ${literal(verificador)};`,
-        `grant ${toma} to ${rol};`,
-      );
+      guion.push(...crearRol(rol, toma, verificador));
       creados.push(rol);
     }
   }
@@ -630,6 +721,72 @@ async function prepararClavesConCandado(
       : `Guardados en las funciones de Supabase: ${guardados.join(", ")}.`,
   );
   return { creados, conClaveNueva, sinCambios, llave: llaveNueva ? "nueva" : "ya", guardados };
+}
+
+const crearRol = (rol: string, toma: string, verificador: string) => [
+  `create role ${rol} login nosuperuser nobypassrls nocreatedb nocreaterole noreplication inherit password ${literal(verificador)};`,
+  `grant ${toma} to ${rol};`,
+];
+
+/**
+ * Crea los roles de los flujos, o les vuelve a poner la clave de su secreto: la
+ * verdad es el secreto, así que cambiarlo y correr esto es rotar. El que no
+ * tiene secreto no se toca.
+ */
+export async function prepararRolesDeLosFlujos(
+  ejecutor: Ejecutor,
+  claves: ClavesDeLosFlujos,
+  informar: (linea: string) => void = console.log,
+): Promise<void> {
+  const faltan = ROLES_DE_LOS_FLUJOS.filter((r) => claves[r.rol] === undefined).map(
+    (r) => r.secreto,
+  );
+  if (faltan.length > 0)
+    informar(
+      `Faltan estos secretos en el entorno «talento»: ${faltan.join(", ")}. Sus roles no se tocaron. Escríbalos y corra esto otra vez: sin ellos no se carga el padrón.`,
+    );
+  if (faltan.length === ROLES_DE_LOS_FLUJOS.length) return;
+  await conCandado(ejecutor, CANDADO_DE_LAS_CLAVES, async () => {
+    const existen = await revisarLosRoles(ejecutor, ROLES_DE_LOS_FLUJOS);
+    const guion = ["begin;"];
+    const todos: string[] = [];
+    const creados: string[] = [];
+    const puestos: string[] = [];
+    for (const { rol, toma } of ROLES_DE_LOS_FLUJOS) {
+      const clave = claves[rol];
+      if (clave === undefined) continue;
+      enmascarar(clave);
+      // La sal sale del rol y de la clave: repetir deja exactamente lo mismo, y
+      // el repartidor no ve cambiar nada. Con 256 bits al azar no quita fuerza.
+      const sal = createHash("sha256").update(`${rol}:${clave}`).digest().subarray(0, 16);
+      const verificador = verificadorScram(clave, sal);
+      enmascarar(verificador);
+      todos.push(clave, verificador);
+      if (!FORMA_SCRAM.test(verificador))
+        throw new Error("La forma SCRAM de la clave no salió bien.");
+      if (existen.has(rol)) {
+        guion.push(`alter role ${rol} with password ${literal(verificador)};`);
+        puestos.push(rol);
+      } else {
+        guion.push(...crearRol(rol, toma, verificador));
+        creados.push(rol);
+      }
+    }
+    if (creados.length + puestos.length > 0) {
+      guion.push("commit;", "");
+      try {
+        await ejecutor.aplicar(guion.join("\n"));
+      } catch (error) {
+        throw new Error(
+          `No se pudieron preparar los roles de los flujos y su transacción se deshizo entera. Lo que dijo la base: ${taparValores(primeraLineaSinDatos(error), todos)}`,
+          { cause: error },
+        );
+      }
+    }
+    informar(
+      `Roles de los flujos de GitHub: ${creados.length} creados y ${puestos.length} con la clave de su secreto.`,
+    );
+  });
 }
 
 /** Cambia por «…» cualquier valor secreto que se haya colado en un texto. */
@@ -714,6 +871,8 @@ export async function prepararTalento(
       if (entrada.proyecto !== undefined)
         informar("Guardado en las funciones de Supabase: TRABAJOS_SECRETO.");
     }
+    // Al final: si algo de los flujos está mal, lo del servidor ya quedó entero.
+    await prepararRolesDeLosFlujos(ejecutor, entrada.clavesDeLosFlujos, informar);
   } finally {
     await sql.end();
   }
