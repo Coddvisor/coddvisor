@@ -69,7 +69,7 @@ async function verMisAvisos(page: Page, permisos: readonly string[]) {
   await expect(page.getByRole("link", { name: puesto("publicado") })).toBeVisible();
 }
 
-test("EX-08: a 360 px la tabla esconde lo secundario y deja fija la primera columna", async ({
+test("RF-TAL-18, EX-08: a 360 px la tabla esconde lo secundario y deja fija la primera columna", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -87,7 +87,7 @@ test("EX-08: a 360 px la tabla esconde lo secundario y deja fija la primera colu
   ).toBeVisible();
 });
 
-test("EX-18: cada situación dice su estado con un ícono, y cada fila tiene su menú", async ({
+test("RF-TAL-18, EX-18: cada situación dice su estado con un ícono, y cada fila tiene su menú", async ({
   page,
 }) => {
   await verMisAvisos(page, ["talento.publicar_avisos"]);
