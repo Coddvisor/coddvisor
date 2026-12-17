@@ -274,6 +274,8 @@ reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 (Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
+También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
+aprobar por la fundadora.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -292,8 +294,9 @@ de entrar al equipo.)
   anotada su lectura.
 - Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
   reporte, entonces no las recibe.
-- Dado el segundo aviso de un negocio con el primero aprobado, cuando se
-  publica, entonces sale sin pasar por la cola.
+- Dado el segundo aviso de un negocio con el primero aprobado, y sin frases de
+  las listas (RF-TAL-36), cuando se publica, entonces sale sin pasar por la
+  cola.
 - Dado un aviso rechazado sin su motivo, cuando se guarda, entonces la base
   lo impide, aunque el programa lo intente.
 
@@ -1425,3 +1428,73 @@ del país, con su fuente y su fecha.
   entonces no se guarda.
 - Dado un local anotado antes de que hubiera lista, entonces se muestra como
   está, puede publicar, y corregir solo su nombre no pide elegir distrito.
+
+
+## RF-TAL-36 El aviso dudoso espera al equipo
+
+Ola: 5
+
+**La regla.** Cada vez que un aviso se publica, se vuelve a publicar o se
+renueva, su puesto y sus tareas se comparan con tres listas del país: frases
+que pueden discriminar, frases que piden plata a quien postula y frases de
+viaje pagado o alojamiento. No importan las mayúsculas ni las tildes. Si
+coincide, el negocio lee qué frase y por qué. La puede cambiar. Si la frase es
+de discriminación y sostiene que no es un requisito, escribe por qué y el aviso
+espera al equipo. Un aviso que pide plata o que ofrece viaje o alojamiento
+espera al equipo. Lo que espera no se ve en lo público hasta que una persona
+del equipo lo aprueba; si lo rechaza, queda sin publicar con su motivo
+(RF-TAL-06). Las listas son datos con fecha: cambiarlas no retira solo ningún
+aviso publicado, y los que pasen a coincidir entran a la cola para que el
+equipo los lea. Nada de esto ordena, filtra ni esconde a quien postula
+(RF-TAL-21). (Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** Las tres listas de cada país, que cambia un administrador del
+repositorio. Las del Perú las revisa un abogado antes de abrir.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso sin ninguna frase de las listas, de un negocio con el primero
+  aprobado, cuando se publica, entonces sale al momento.
+- Dado un aviso con «buena presencia» en las tareas, cuando se publica,
+  entonces el negocio lee la frase y por qué, y no se publica.
+- Dado ese aviso, cuando el negocio sostiene que no es un requisito y escribe
+  por qué, entonces espera al equipo y no se ve en lo público.
+- Dado la misma frase en mayúsculas y sin tildes, entonces también coincide.
+- Dado un aviso que pide depositar o pagar un uniforme o un curso, entonces
+  espera al equipo.
+- Dado un aviso que dice que se cobra con Yape, sin pedir plata a quien
+  postula, entonces no espera por eso.
+- Dado un aviso que ofrece viaje pagado o alojamiento, entonces espera al
+  equipo.
+- Dado un aviso aprobado que se renueva sin frases nuevas en las listas,
+  entonces no vuelve a esperar.
+- Dado una lista que cambia, entonces los avisos publicados que pasan a
+  coincidir siguen a la vista y entran a la cola.
+- Dado que las listas no se pueden leer, cuando se publica un aviso, entonces
+  no sale al público sin que el equipo lo lea.
+
+## RF-TAL-37 Nunca se paga por postular
+
+Ola: 5
+
+**La regla.** Todo aviso dice, a la vista, que nunca se paga para postular ni
+para empezar. La conversación ya lo dice arriba (RF-TAL-13). Además, cuando un
+mensaje habla de pagar (Yape, depósito, uniforme, examen, curso y las demás de
+la lista), las dos partes ven una alerta fija junto a ese mensaje. El mensaje
+llega igual, sin cambios, y nadie de Coddvisor lee la conversación por esto.
+(Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** La lista de palabras de cada país, que cambia un administrador
+del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado cualquier aviso publicado, cuando alguien lo abre, entonces lee que no
+  se paga para postular ni para empezar.
+- Dado un mensaje del negocio que dice «deposite por Yape», entonces la persona
+  y el negocio ven la alerta junto a ese mensaje, y el mensaje llega igual.
+- Dado un mensaje de la persona con una de esas palabras, entonces la alerta
+  también se ve.
+- Dado un mensaje sin ninguna, entonces no hay alerta.
+- Dado una conversación con alerta, entonces el equipo no recibe nada ni puede
+  leerla por eso.
