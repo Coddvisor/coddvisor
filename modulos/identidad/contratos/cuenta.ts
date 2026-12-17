@@ -7,8 +7,8 @@ export const CuentaActual = z
     nombre: z.string(),
     correo: z.string(),
     negocioActivo: z.uuid().nullable(),
-    /** Si es del equipo de Coddvisor en este sistema: solo para saber qué menú ofrecer. */
-    esDelEquipo: z.boolean(),
+    /** Las partes del equipo de Coddvisor que tiene en este sistema: solo para saber qué menú ofrecer. */
+    partesDelEquipo: z.array(z.string()),
   })
   .openapi("CuentaActual");
 export type CuentaActual = z.infer<typeof CuentaActual>;
