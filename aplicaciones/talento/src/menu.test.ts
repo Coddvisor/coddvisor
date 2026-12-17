@@ -99,6 +99,12 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     for (const camino of ["/equipo", "/equipo/$id"])
       expect(de(camino)).toMatchObject({ lado: "equipo", pestana: "revision" });
   });
+
+  it("EX-08: Mi cuenta va en la página angosta, como su par en la maqueta (R12, T58)", () => {
+    const de = (camino: string) =>
+      rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
+    expect(de("/cuenta")).toMatchObject({ ancho: "angosta" });
+  });
 });
 
 describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró", () => {

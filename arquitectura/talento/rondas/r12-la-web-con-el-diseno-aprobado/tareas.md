@@ -266,9 +266,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   y no pisar lo que cambió en otra pestaña. Necesita: T51, T56. Cumple:
   EX-08, EX-12. Hecho cuando: sus pruebas de punta a punta pasan con el
   mismo número de `expect`.
-- [ ] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
+- [x] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
-  pruebas de olvidar y de salir pasan.
+  pruebas de olvidar y de salir pasan. (hecha por DN, 2026-12-17)
 - [ ] T59 La revisión de pantallas de esta solicitud. Necesita: T50, T53,
   T54, T55, T57, T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
   corregido o anotado con su motivo.

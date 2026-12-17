@@ -1,11 +1,14 @@
-// Su cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
-// Una tarjeta, un tema (EX-21): la cuenta en una, el negocio en otra, buscar
+// Mi cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
+// Va en la página angosta con su encabezado, como su par en la maqueta (R12,
+// T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
+// Una tarjeta, un tema (EX-21): sus datos en una, el negocio en otra, buscar
 // trabajo en otra y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
-// antes y dice qué se borra y qué no.
+// antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
+// quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
 import type { Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
-import { Boton, Confirmacion, ListaDeDatos, Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
+import { Boton, Confirmacion, Encabezado, ListaDeDatos, Parrafo, Tarjeta } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
@@ -72,8 +75,8 @@ function Cuenta() {
 
   return (
     <>
-      <Titulo>{texto("talento.cuenta.titulo")}</Titulo>
-      <Tarjeta>
+      <Encabezado titulo={texto("talento.menu.mi_cuenta")} />
+      <Tarjeta titulo={texto("talento.cuenta.sus_datos")}>
         <ListaDeDatos
           datos={[
             { etiqueta: texto("talento.cuenta.nombre"), valor: cuenta.nombre },
@@ -110,8 +113,7 @@ function Cuenta() {
           </BotonALaPagina>
         </Tarjeta>
       ) : (
-        <Tarjeta>
-          <Titulo nivel={2}>{texto("talento.cuenta.sin_negocio_titulo")}</Titulo>
+        <Tarjeta titulo={texto("talento.cuenta.sin_negocio_titulo")}>
           <Parrafo>{texto("talento.cuenta.sin_negocio_texto")}</Parrafo>
           <BotonALaPagina to="/abrir-negocio" intent="principal" ancho="completo">
             {texto("talento.cuenta.abrir_negocio")}
@@ -162,7 +164,7 @@ function Cuenta() {
 const cuenta_ = createRoute({
   getParentRoute: () => raiz,
   path: "/cuenta",
-  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "angosta" },
   loader: async () => {
     const cuenta = await cuentaOEntrar();
     return { cuenta, negocio: await negocioActivo(cuenta) };
