@@ -439,6 +439,7 @@ export const areaDeTexto = tv({
 export const grupo = tv({
   slots: {
     raiz: "flex flex-col gap-2 border-0 p-0 m-0 min-w-0",
+    opciones: "flex flex-col gap-2",
     leyenda: "text-body font-medium text-foreground mb-2 p-0",
     fila: [
       "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
@@ -449,7 +450,20 @@ export const grupo = tv({
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
+  variants: {
+    // Las fichas (R12): las mismas casillas, en fila y redondas, como los oficios de Mi perfil. Siguen
+    // midiendo lo que un control (EX-18) y la marca sigue a la vista: no dependen solo del color.
+    forma: {
+      filas: {},
+      fichas: {
+        opciones: "flex-row flex-wrap",
+        fila: "items-center rounded-pill px-4 py-2 has-checked:bg-muted",
+      },
+    },
+  },
+  defaultVariants: { forma: "filas" },
 });
+export type PropsDeGrupo = VariantProps<typeof grupo>;
 
 /** La situación de algo en una pastilla: con ícono y texto, nunca solo con el color (EX-18). */
 export const pastilla = tv({

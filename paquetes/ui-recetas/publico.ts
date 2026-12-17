@@ -27,6 +27,7 @@ export {
   type PropsDeAvisoFijo,
   type PropsDeBoton,
   type PropsDeEncabezado,
+  type PropsDeGrupo,
   type PropsDeIniciales,
   type PropsDeMenu,
   type PropsDePagina,

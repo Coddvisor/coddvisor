@@ -540,6 +540,29 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.include(h, `id="${describe}"`);
   });
 
+  it("EX-08, EX-18: las fichas siguen siendo casillas, con el mismo nombre y valor, y se tocan en 48 px (R12, T56)", () => {
+    const opciones = [
+      { valor: "cocina", texto: "Cocina" },
+      { valor: "caja", texto: "Caja" },
+    ];
+    const props = { leyenda: "Sus oficios", name: "oficios", opciones, elegidas: ["caja"] };
+    const filas = html(<GrupoDeCasillas {...props} />);
+    const fichas = html(<GrupoDeCasillas {...props} forma="fichas" />);
+    // El formulario envía lo mismo: las mismas casillas, con su nombre, su valor y la elegida.
+    const entradas = (h: string) =>
+      [...h.matchAll(/<input[^>]*>/g)].map((m) =>
+        m[0].replace(/ class="[^"]*"/, "").replace(/ id="[^"]*"/, ""),
+      );
+    assert.deepEqual(entradas(fichas), entradas(filas));
+    assert.lengthOf([...fichas.matchAll(/type="checkbox"/g)], 2);
+    // Fichas en fila que se envuelven, cada una redonda y con la altura de un control.
+    assert.match(fichas, /class="[^"]*\bflex-wrap\b/);
+    const fila = fichas.match(/<label[^>]*class="([^"]*)"/)?.[1] ?? "";
+    assert.include(fila.split(" "), "rounded-pill");
+    assert.include(fila.split(" "), "min-h-control");
+    assert.notMatch(filas, /rounded-pill/);
+  });
+
   it("RF-TAL-08: un grupo de casillas o de opciones va en un fieldset con su leyenda", () => {
     const opciones = [
       { valor: "a", texto: "Cocina" },
