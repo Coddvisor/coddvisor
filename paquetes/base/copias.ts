@@ -10,7 +10,7 @@
 //   [foto de esquema.tabla.columna]  o  [foto de esquema.tabla]
 //   [copia para mostrar de esquema.tabla.columna]
 //   [propio]
-import type { Consultar } from "./verificador.ts";
+import type { Consultar } from "./consultar.ts";
 
 /**
  * Copias que todavía no cumplen, cada una con la solicitud que la arregla

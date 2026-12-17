@@ -6,10 +6,10 @@
 // Hoy revisa lo que la primera migración ya puede romper. Crece con cada regla
 // que se vuelve posible romper (tbls y Squawk llegan con PostgreSQL en Docker).
 
+import type { Consultar } from "./consultar.ts";
 import { faltasDeCopias } from "./copias.ts";
 
-/** Hace una consulta y devuelve sus filas. */
-export type Consultar = <T>(sql: string) => Promise<T[]>;
+export type { Consultar };
 
 /**
  * Los esquemas de proveedor (02-base-de-datos.md, «Esquemas de proveedor»,
