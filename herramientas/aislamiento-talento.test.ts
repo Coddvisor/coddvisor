@@ -42,6 +42,9 @@ describe("RNF-SEG-01: cuándo corre «Aislamiento en la base de Talento»", () =
       "aplicaciones/servidor/pruebas/aislamiento-en-talento.ts",
       "aplicaciones/servidor/src/conexion-de-talento.ts",
       "paquetes/base/migraciones/**",
+      // Las ayudas que siembran también escriben en la base real.
+      "paquetes/base/pruebas/**",
+      "aplicaciones/servidor/pruebas/carreras/base-como-pglite.ts",
       ".github/workflows/aislamiento-talento.yml",
     ]) {
       assert.include(flujo, `- '${ruta}'`, ruta);
@@ -62,6 +65,10 @@ describe("RNF-SEG-01: el ensayo, en la imagen de Supabase y sin secretos", () =>
     assert.isDefined(imagen, "el flujo no fija una imagen de Supabase por su huella");
     assert.include(leer(".github/workflows/ensayo-en-supabase.yml"), imagen ?? "");
     assert.match(ensayar, /config_file=\/etc\/postgresql\/postgresql\.conf/);
+  });
+
+  it("RNF-SEG-01: se detiene si quien prepara es superusuario, como en los flujos hermanos", () => {
+    assert.match(ensayar, /select rolsuper from pg_roles where rolname = current_user/);
   });
 
   it("RNF-SEG-01: migra y prepara antes de comprobar, en modo ensayo", () => {
