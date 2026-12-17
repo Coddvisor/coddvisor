@@ -63,6 +63,36 @@ export const PERSONAS = {
     correo: "persona-que-retira-su-postulacion@example.com",
     nombre: "Persona Retirada",
   },
+  // R12: el mismo escenario, otra vez, para Una postulación (una-postulacion.e2e.ts). Todas las pruebas comparten
+  // una base, y una cuenta ya creada no vuelve a nacer con otro identificador de Google.
+  duenaUnaPostulacion: {
+    correo: "duena-de-una-postulacion@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoUnaPostulacion: {
+    correo: "equipo-de-una-postulacion@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  enviadaUnaPostulacion: {
+    correo: "persona-enviada-de-una-postulacion@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaUnaPostulacion: {
+    correo: "persona-interesa-de-una-postulacion@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaUnaPostulacion: {
+    correo: "persona-proxima-de-una-postulacion@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSigueUnaPostulacion: {
+    correo: "persona-no-sigue-de-una-postulacion@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaUnaPostulacion: {
+    correo: "persona-retirada-de-una-postulacion@example.com",
+    nombre: "Persona Retirada",
+  },
   // R12: el marco, con cada lado: quien busca trabajo, la dueña (que también puede buscar trabajo), la
   // encargada de un local y quien es del equipo de Coddvisor (marco.e2e.ts).
   personaMarco: { correo: "persona-del-marco@example.com", nombre: "Persona del Marco" },

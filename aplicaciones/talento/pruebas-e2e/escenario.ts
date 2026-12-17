@@ -178,12 +178,38 @@ async function toca(duena: Page, id: string, toque: string): Promise<void> {
   expect(r.estado, JSON.stringify(r.datos)).toBe(200);
 }
 
+/** Quiénes siembran el escenario: la dueña, quien del equipo aprueba el aviso y una persona por situación. */
+export interface ElencoDelEscenario {
+  readonly duena: Persona;
+  readonly equipo: Persona;
+  readonly enviada: Persona;
+  readonly interesa: Persona;
+  readonly proxima: Persona;
+  readonly noSigue: Persona;
+  readonly retirada: Persona;
+}
+
+/** El de siempre: el que siembran escenario.e2e.ts y herramientas/comparar.ts. */
+export const ELENCO: ElencoDelEscenario = {
+  duena: PERSONAS.duenaEscenario,
+  equipo: PERSONAS.equipoEscenario,
+  enviada: PERSONAS.personaEnviada,
+  interesa: PERSONAS.personaInteresa,
+  proxima: PERSONAS.personaProxima,
+  noSigue: PERSONAS.personaNoSigue,
+  retirada: PERSONAS.personaRetirada,
+};
+
 /**
  * Siembra el escenario: la dueña registra su negocio y publica su aviso, el equipo lo aprueba, y cinco
  * personas postulan y reciben cada una su respuesta. Cada persona queda en su propia página, ya cerrada.
  */
-export async function sembrarEscenario(browser: Browser, duenaPage: Page): Promise<Escenario> {
-  const duena = perfilDe(PERSONAS.duenaEscenario);
+export async function sembrarEscenario(
+  browser: Browser,
+  duenaPage: Page,
+  elenco: ElencoDelEscenario = ELENCO,
+): Promise<Escenario> {
+  const duena = perfilDe(elenco.duena);
   await entrarComo(duenaPage, duena);
   await duenaPage.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
   await duenaPage.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
@@ -224,7 +250,7 @@ export async function sembrarEscenario(browser: Browser, duenaPage: Page): Promi
   expect(publicado.datos.situacion).toBe("en_revision");
 
   // El equipo, en su propio navegador, aprueba el primer aviso del negocio.
-  const equipoPerfil = perfilDe(PERSONAS.equipoEscenario);
+  const equipoPerfil = perfilDe(elenco.equipo);
   const equipo = await otraPagina(browser);
   await entrarComo(equipo, equipoPerfil);
   await alServidor("/__prueba/equipo", { correo: equipoPerfil.email });
@@ -265,11 +291,11 @@ export async function sembrarEscenario(browser: Browser, duenaPage: Page): Promi
 
   // Cinco personas postulan.
   const personas = {
-    enviada: perfilDe(PERSONAS.personaEnviada),
-    interesa: perfilDe(PERSONAS.personaInteresa),
-    proxima: perfilDe(PERSONAS.personaProxima),
-    noSigue: perfilDe(PERSONAS.personaNoSigue),
-    retirada: perfilDe(PERSONAS.personaRetirada),
+    enviada: perfilDe(elenco.enviada),
+    interesa: perfilDe(elenco.interesa),
+    proxima: perfilDe(elenco.proxima),
+    noSigue: perfilDe(elenco.noSigue),
+    retirada: perfilDe(elenco.retirada),
   };
   const enviada = await postula(browser, personas.enviada, aviso);
   const interesa = await postula(browser, personas.interesa, aviso);
