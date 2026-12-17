@@ -322,7 +322,8 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   // 5. Su lista, con su cupo. Volver a postular al mismo aviso lo dice en palabras.
   await page.getByRole("link", { name: texto("talento.mis_postulaciones.volver") }).click();
   await expect(page.getByText(/1 de 12/)).toBeVisible();
-  await expect(page.getByRole("region", { name: "Ayudante de cocina" })).toBeVisible();
+  // Desde R12, cada postulación es una fila que se toca entera: su enlace se llama como el puesto.
+  await expect(page.getByRole("link", { name: "Ayudante de cocina" })).toBeVisible();
   await revisar(page, "mis-postulaciones");
   await page.goto(`/trabajos/${aviso}`);
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();

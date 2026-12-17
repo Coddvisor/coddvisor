@@ -1,23 +1,27 @@
 // Mis postulaciones (RF-TAL-09 y 15): la lista, de a una página, con el cupo
-// de la persona y cuándo se libera un lugar. Cada postulación se abre en Una
+// de la persona como barra y cuándo se libera un lugar. Cada fila se toca
+// entera, con su situación y su camino compacto (R12, T50). Cada postulación se abre en Una
 // postulación (una-postulacion.tsx). Sin sesión, a entrar.
 import type { MisPostulaciones } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
+  AvisoFijo,
+  BarraDeAvance,
   Boton,
-  ListaDeDatos,
-  Parrafo,
+  Encabezado,
+  IconoEnviar,
+  ListaDeFilas,
   Pastilla,
-  Tarjeta,
-  Titulo,
+  Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { pedir } from "../cliente.ts";
-import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
+import { BotonALaPagina } from "../enlaces.ts";
 import { frase } from "../formato.ts";
 import { paisDelCatalogo } from "../pais.ts";
+import { Camino } from "../piezas/camino.tsx";
 import { PARA_LA_PERSONA, TONO } from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
@@ -74,49 +78,58 @@ function Lista() {
     setSiguiente(r.datos.siguiente);
   }
 
+  const lleno = cupo.ocupadas >= cupo.cupo;
   return (
     <>
-      <Titulo>{texto("talento.mis_postulaciones.titulo")}</Titulo>
-      <Tarjeta titulo={texto("talento.mis_postulaciones.cupo_titulo")}>
-        <Parrafo>
-          {texto("talento.mis_postulaciones.cupo", {
-            ocupadas: String(cupo.ocupadas),
-            cupo: String(cupo.cupo),
-          })}
-        </Parrafo>
-        {cupo.ocupadas >= cupo.cupo && cupo.seLiberaEn ? (
-          <Pastilla tono="aviso">{frase(CUPO_LLENO, cupo.seLiberaEn)}</Pastilla>
-        ) : null}
-        <Parrafo tono="suave">{texto("talento.mis_postulaciones.cupo_ayuda")}</Parrafo>
-      </Tarjeta>
+      <Encabezado
+        titulo={texto("talento.mis_postulaciones.titulo")}
+        bajada={texto("talento.mis_postulaciones.cupo_ayuda")}
+        acciones={
+          filas.length === 0 ? null : (
+            <BotonALaPagina to="/" intent="secundario">
+              {texto("talento.mis_postulaciones.buscar")}
+            </BotonALaPagina>
+          )
+        }
+      />
+      <BarraDeAvance valor={cupo.ocupadas} maximo={cupo.cupo}>
+        {texto("talento.mis_postulaciones.cupo", {
+          ocupadas: String(cupo.ocupadas),
+          cupo: String(cupo.cupo),
+        })}
+      </BarraDeAvance>
+      {lleno && cupo.seLiberaEn ? (
+        <AvisoFijo tono="aviso">{frase(CUPO_LLENO, cupo.seLiberaEn)}</AvisoFijo>
+      ) : null}
       {filas.length === 0 ? (
-        <Tarjeta>
-          <Titulo nivel={2}>{texto("talento.mis_postulaciones.vacio_titulo")}</Titulo>
-          <Parrafo>{texto("talento.mis_postulaciones.vacio_texto")}</Parrafo>
-          <BotonALaPagina to="/" intent="principal" ancho="completo">
+        <Vacio
+          titulo={texto("talento.mis_postulaciones.vacio_titulo")}
+          detalle={texto("talento.mis_postulaciones.vacio_texto")}
+          icono={<IconoEnviar />}
+        >
+          <BotonALaPagina to="/" intent="principal">
             {texto("talento.mis_postulaciones.buscar")}
           </BotonALaPagina>
-        </Tarjeta>
+        </Vacio>
       ) : (
-        filas.map((p) => (
-          <Tarjeta key={p.id} titulo={p.puesto}>
-            <Pastilla tono={TONO[p.situacion]}>{texto(PARA_LA_PERSONA[p.situacion])}</Pastilla>
-            <ListaDeDatos
-              datos={[
-                { etiqueta: texto("talento.publico.distrito"), valor: p.distrito },
-                {
-                  etiqueta: frase(ENVIADA, p.enviadaEn),
-                  valor: p.ocupaCupo
-                    ? frase(RESPONDE_HASTA, p.venceEn)
-                    : texto(PARA_LA_PERSONA[p.situacion]),
-                },
-              ]}
-            />
-            <EnlaceALaPagina to="/mis-postulaciones/$id" params={{ id: p.id }}>
-              {texto("talento.mis_postulaciones.ver")}
-            </EnlaceALaPagina>
-          </Tarjeta>
-        ))
+        <ListaDeFilas
+          nombre={texto("talento.mis_postulaciones.titulo")}
+          filas={filas.map((p) => ({
+            id: p.id,
+            titulo: p.puesto,
+            href: `/mis-postulaciones/${p.id}`,
+            detalles: [p.distrito, frase(ENVIADA, p.enviadaEn)],
+            estado: (
+              <>
+                <Pastilla tono={TONO[p.situacion]} forma="texto">
+                  {texto(PARA_LA_PERSONA[p.situacion])}
+                </Pastilla>
+                <Camino compacto postulacion={{ situacion: p.situacion }} />
+              </>
+            ),
+            nota: p.ocupaCupo ? frase(RESPONDE_HASTA, p.venceEn) : undefined,
+          }))}
+        />
       )}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {siguiente ? (
@@ -131,7 +144,7 @@ function Lista() {
 export const misPostulaciones = createRoute({
   getParentRoute: () => raiz,
   path: "/mis-postulaciones",
-  staticData: { lado: "persona", pestana: "mis_postulaciones", ancho: "columna" },
+  staticData: { lado: "persona", pestana: "mis_postulaciones", ancho: "ancha" },
   loader: primeraPagina,
   component: Lista,
 });
