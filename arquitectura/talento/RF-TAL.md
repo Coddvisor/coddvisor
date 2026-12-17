@@ -1434,8 +1434,8 @@ del país, con su fuente y su fecha.
 
 Ola: 5
 
-**La regla.** Cada vez que un aviso se publica, se vuelve a publicar o se
-renueva, su puesto y sus tareas se comparan con tres listas del país: frases
+**La regla.** Cada vez que un aviso se publica, o se vuelve a publicar
+corregido, su puesto y sus tareas se comparan con tres listas del país: frases
 que pueden discriminar, frases que piden plata a quien postula y frases de
 viaje pagado o alojamiento. No importan las mayúsculas ni las tildes. Si
 coincide, el negocio lee qué frase y por qué. La puede cambiar. Si la frase es
@@ -1443,9 +1443,14 @@ de discriminación y sostiene que no es un requisito, escribe por qué y el avis
 espera al equipo. Un aviso que pide plata o que ofrece viaje o alojamiento
 espera al equipo. Lo que espera no se ve en lo público hasta que una persona
 del equipo lo aprueba; si lo rechaza, queda sin publicar con su motivo
-(RF-TAL-06). Las listas son datos con fecha: cambiarlas no retira solo ningún
-aviso publicado, y los que pasen a coincidir entran a la cola para que el
-equipo los lea. Nada de esto ordena, filtra ni esconde a quien postula
+(RF-TAL-06). La aprobación vale mientras el puesto y las tareas sean los
+mismos: renovar o reactivar no vuelve a esperar. Lo corregido que se aprueba
+conserva su fecha de vencimiento (RF-TAL-05). La publicación del mes se gasta
+al enviarlo y no se devuelve si se rechaza; cambiar la frase antes de enviar no
+gasta nada. Las listas son datos con fecha: cambiarlas no retira solo ningún
+aviso publicado. Los que pasen a coincidir, también los pausados que vuelvan,
+siguen a la vista y entran a la cola; si el equipo rechaza uno, se retira como
+uno reportado (RF-TAL-17). Nada de esto ordena, filtra ni esconde a quien postula
 (RF-TAL-21). (Escrito el 17-dic-2026, a aprobar por la fundadora.)
 
 **De fábrica.** Las tres listas de cada país, que cambia un administrador del
@@ -1466,8 +1471,12 @@ repositorio. Las del Perú las revisa un abogado antes de abrir.
   postula, entonces no espera por eso.
 - Dado un aviso que ofrece viaje pagado o alojamiento, entonces espera al
   equipo.
-- Dado un aviso aprobado que se renueva sin frases nuevas en las listas,
-  entonces no vuelve a esperar.
+- Dado un aviso aprobado que se renueva o se reactiva, entonces no vuelve a
+  esperar.
+- Dado un aviso que espera al equipo y se rechaza, entonces la publicación del
+  mes queda gastada.
+- Dado un aviso publicado que pasa a coincidir con una lista nueva y el equipo lo
+  rechaza, entonces se retira como uno reportado.
 - Dado una lista que cambia, entonces los avisos publicados que pasan a
   coincidir siguen a la vista y entran a la cola.
 - Dado que las listas no se pueden leer, cuando se publica un aviso, entonces
@@ -1478,7 +1487,7 @@ repositorio. Las del Perú las revisa un abogado antes de abrir.
 Ola: 5
 
 **La regla.** Todo aviso dice, a la vista, que nunca se paga para postular ni
-para empezar. La conversación ya lo dice arriba (RF-TAL-13). Además, cuando un
+para empezar. La conversación también lo dice arriba, siempre. Además, cuando un
 mensaje habla de pagar (Yape, depósito, uniforme, examen, curso y las demás de
 la lista), las dos partes ven una alerta fija junto a ese mensaje. El mensaje
 llega igual, sin cambios, y nadie de Coddvisor lee la conversación por esto.
@@ -1491,6 +1500,8 @@ del repositorio.
 
 - Dado cualquier aviso publicado, cuando alguien lo abre, entonces lee que no
   se paga para postular ni para empezar.
+- Dado una conversación abierta, entonces arriba dice que no se paga para
+  postular ni para empezar.
 - Dado un mensaje del negocio que dice «deposite por Yape», entonces la persona
   y el negocio ven la alerta junto a ese mensaje, y el mensaje llega igual.
 - Dado un mensaje de la persona con una de esas palabras, entonces la alerta

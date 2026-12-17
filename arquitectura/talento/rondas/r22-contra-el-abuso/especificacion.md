@@ -45,14 +45,21 @@ Las trece preguntas de la brújula (sección 20):
 
 ## Lo que hace
 
-1. Al publicar, volver a publicar o renovar, el aviso se compara con las listas
-   del país. Si nada coincide, sale como hoy (RF-TAL-36).
+1. Al publicar, o volver a publicar corregido, el aviso se compara con las
+   listas del país. Si nada coincide, sale como hoy (RF-TAL-36). Renovar o
+   reactivar un aviso no cambia su texto: sale como hoy.
 2. Una frase que puede discriminar: el negocio la cambia, o explica por qué no
    es un requisito y el aviso espera al equipo.
 3. Un aviso que pide plata a quien postula, o que ofrece viaje pagado o
    alojamiento, espera al equipo.
 4. Todo aviso dice que nunca se paga para postular ni para empezar, y en la
    conversación un mensaje que habla de pagar lleva su alerta (RF-TAL-37).
+
+Lo que espera gasta su publicación al enviarse, como hoy el primer aviso, y no
+se devuelve si se rechaza. El primer mensaje con la frase no gasta nada: el
+negocio puede cambiarla antes de enviar. Si cambia una lista, un aviso que ya
+está a la vista y pasa a coincidir sigue a la vista mientras el equipo lo lee;
+si lo rechaza, se retira como uno reportado.
 
 Las primeras listas del Perú se redactan en el plan, se aprueban con él y las
 revisa un abogado antes de abrir.
@@ -95,3 +102,5 @@ Ninguna.
 - ¿La alerta de pagos en el aviso salta con cualquier palabra? No: solo con
   frases que piden plata a quien postula, y ese aviso lo lee el equipo. En la
   conversación basta que se hable de pagar. FE, 2026-12-17.
+- Un aviso que esperó al equipo y se rechaza, ¿devuelve la publicación del mes?
+  No: se pierde, como hoy con el primer aviso. FE, 2026-12-17.
