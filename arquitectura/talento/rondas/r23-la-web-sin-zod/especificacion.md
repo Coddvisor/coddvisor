@@ -3,6 +3,7 @@
 Autor: FE
 Fecha: 2026-12-17
 Cumple: RF-TAL-27
+Aprobó: FE, 2026-12-17
 
 ## Para qué
 
