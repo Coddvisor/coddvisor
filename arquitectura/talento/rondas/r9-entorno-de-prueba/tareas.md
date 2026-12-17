@@ -131,10 +131,11 @@ T21 puede ir a la par de la solicitud 1.
   nuevos de `trabajos.test.ts` pasan. (hecha por FE, 2026-12-16)
 - [x] T30 Las carreras del padrón. Necesita: T28. Cumple: RF-TAL-04. Hecho
   cuando: `carreras/padron-a-la-vez.test.ts` pasa. (hecha por FE, 2026-12-16)
-- [ ] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
+- [x] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
   con la vigía. Necesita: T28. Cumple: RF-TAL-04,
   RF-TAL-20. Hecho cuando: corre en verde en una solicitud sin secretos, en
   modo ensayo contra la imagen.
+  (hecha por FE, 2026-12-16)
 - [x] T32 Los documentos: `empleo.md` («la consulta es real») y la fila del
   padrón en el inventario de datos personales. Necesita: T29. Cumple:
   RF-TAL-04, RNF-PRI-04. Hecho cuando: `pnpm verificar` pasa.
