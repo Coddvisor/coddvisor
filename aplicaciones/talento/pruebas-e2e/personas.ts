@@ -11,6 +11,8 @@ export const PERSONAS = {
   caido: { correo: "persona-de-google-caido@example.com", nombre: "Persona de Prueba" },
   soporte: { correo: "persona-de-soporte@example.com", nombre: "Persona de Prueba" },
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
+  // R12, T57: Mi perfil con el diseño de la maqueta.
+  perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
   ilegible: { correo: "persona-de-negocio-ilegible@example.com", nombre: "Persona de Prueba" },
   sinRed: { correo: "persona-sin-red@example.com", nombre: "Persona de Prueba" },
@@ -79,4 +81,6 @@ export const PERSONAS = {
     nombre: "Ana Alvarez Soto",
   },
   duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
+  // R12, solicitud 6a: la dueña que mira Mis avisos (mis-avisos.e2e.ts).
+  duenaMisAvisos: { correo: "duena-de-mis-avisos@example.com", nombre: "Dueña de Prueba" },
 } as const;
