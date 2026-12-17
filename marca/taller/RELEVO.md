@@ -36,13 +36,14 @@ la fundadora.
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Los 20 íconos de la barra y los 20 accesos del inicio | `iconos/`, con sus reglas en `iconos.md` | Dibujados. Ninguna pantalla los usa. Falta la prueba del vistazo y las otras cuatro de `iconos.md`, que la fundadora apruebe los tonos de los accesos, y C24 |
+| El logo | `marca/logo/`; su fuente, en `logo/` | Desde el 17-dic-2026 lleva la cara del ícono de la app (C29): plana en los logotipos, en el gato solo y en la pestaña; con luz en el ícono y en el ícono de inicio del iPhone. Falta cambiarlo en el sitio (`Coddvisor/web`) y en los dos gatos animados: el de la entrada y el de la página de error de Talento |
 | El ícono de la app | `marca/logo/app/coddvisor-app-…`; su fuente, en `icono-app/` | Probado con diez personas y aprobado por la fundadora el 15-dic-2026 (C26). En `marca/logo/app/` desde el 17-dic-2026, con la guía de marca corregida. Falta ponerlo en la app |
 | El ícono de Talento | `marca/logo/app/coddvisor-talento-app-…`; su fuente, en `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta. Aprobado por la fundadora el 15-dic-2026 (C27), sin esperar la prueba con personas, que queda para cuando se pueda. En `marca/logo/app/` desde el 17-dic-2026. Falta ponerlo en la app |
 | La pantalla de arranque de Talento | `arranque-talento/` | El ícono de Talento con «Coddvisor Talento» en texto y el gato que levanta el maletín. Aprobada por la fundadora el 15-dic-2026, con la tercera excepción de EX-17 (C28). Se anima con Reanimated leyendo `movimiento.json`, siempre que pase las seis comprobaciones de su LEEME. Falta construirla en la app |
 | El gato ilustrado | `gato/`, con `bocetos.svg` y `mascota.svg` | Tres caminos con seis expresiones y un cuarto, el gato del ícono, entero, con su pose principal y sus reglas de luz (`gato/LEEME.md`). **Nadie eligió todavía** |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
 | Las animaciones | No existe nada | Sin empezar. Esperan al gato elegido y a la app |
-| La prueba con personas | `prototipos/prueba-icono/` | Armada para la ronda 3: el ícono con boleta contra el oficial |
+| La prueba con personas | `prototipos/prueba-icono/` | Armada para la ronda 3: el ícono con boleta contra el oficial. El oficial cambió el 17-dic-2026 (C29): antes de correrla hay que decidir contra cuál se compara |
 | La app | `aplicaciones/movil` no existe | «La app arranca» tiene plan y tareas aprobados, sin ninguna marcada. «Tema y componentes» y «Sincronización» tienen solo su especificación: les faltan `/planear` y `/tareas`. Los íconos entran con «Tema y componentes» |
 
 ## Lo primero que puede hacer usted
@@ -56,7 +57,7 @@ Sin esperar a nadie:
 ## Qué sigue, en orden
 
 1. **Elegir el gato ilustrado.** La recomendación es el B, «El de la tienda»:
-   tiene la cabeza del logo, y la boca hace que sus seis caras se entiendan. El A,
+   tiene la cabeza que el logo tenía antes del 17-dic-2026, y la boca hace que sus seis caras se entiendan. El A,
    que es el mismo gato sin detalles, sirve para menos de 48 px. El B tiene boca y
    hocico, y el ícono de la app no: son dos usos distintos, y conviene decidir a
    la vez cuánto se parecen. Al revisar la entrada, la fundadora prefirió el gato

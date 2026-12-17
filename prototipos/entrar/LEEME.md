@@ -96,7 +96,8 @@ marca y el pie.
 - **El gato:** asoma sobre la tarjeta, con un halo celeste detrás (de día, ámbar
   claro).
 
-**El gato y el ícono** (`propuesta-icono/`). Es la cabeza del isotipo de siempre,
+**El gato y el ícono** (`propuesta-icono/`). Es la cabeza que el isotipo tenía
+hasta el 17-dic-2026 (cambió con C29),
 la misma figura y los mismos ojos huecos, con profundidad: un degradado ámbar que
 se oscurece hacia abajo, un brillo arriba a la izquierda, el trazo redondeado que
 dibuja un borde de luz, ojos hondos en cobalto y pupilas ámbar con su punto de
