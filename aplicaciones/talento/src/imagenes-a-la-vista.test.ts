@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 
-describe("la web construida", () => {
+describe("RF-TAL-19: la web construida", () => {
   it("carga cada imagen y cada letra desde su propio archivo, nunca como data:", async () => {
     const salida = await build({ root: RAIZ, logLevel: "silent", build: { write: false } });
     const piezas = [salida].flat().flatMap((parte) => ("output" in parte ? parte.output : []));
