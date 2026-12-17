@@ -508,6 +508,12 @@ importers:
 
   modulos/empleo:
     dependencies:
+      '@coddvisor/nucleo':
+        specifier: workspace:*
+        version: link:../../paquetes/nucleo
+      '@coddvisor/textos':
+        specifier: workspace:*
+        version: link:../../paquetes/textos
       '@hono/zod-openapi':
         specifier: 'catalog:'
         version: 1.6.4(hono@4.13.23)(zod@4.6.7)

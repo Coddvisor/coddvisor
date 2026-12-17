@@ -25,13 +25,13 @@ el cartel. Cada una abre su propia solicitud.
   el texto libre; cerrado, vencido, pausado, retirado e inexistente responden
   igual. Necesita: T3. Cumple: RF-TAL-31.
   Hecho cuando: la prueba del servidor falla porque la ruta no existe. (hecha por FA, 2026-12-16)
-- [ ] T5 La ruta de cabeceras, con sus textos en el catálogo. Necesita: T4.
+- [x] T5 La ruta de cabeceras, con sus textos en el catálogo. Necesita: T4.
   Cumple: RF-TAL-31.
-  Hecho cuando: T4 pasa.
-- [ ] T6 La ficha acepta la dirección, y la lista, la ficha y el aviso la
+  Hecho cuando: T4 pasa. (hecha por FA, 2026-12-16)
+- [x] T6 La ficha acepta la dirección, y la lista, la ficha y el aviso la
   devuelven, con su prueba primero. Necesita: T3. Cumple: RF-TAL-31.
   Hecho cuando: la ficha se abre por la dirección y por el identificador de
-  antes, y las pruebas de hoy siguen pasando.
+  antes, y las pruebas de hoy siguen pasando. (hecha por FA, 2026-12-16)
 - [ ] T7 La prueba que falla de la puerta: pega una vez, conserva sus
   encabezados y `noindex`, responde 404 sin datos, guarda 60 segundos,
   aguanta la función caída y no cambia el panel. Necesita: T5.

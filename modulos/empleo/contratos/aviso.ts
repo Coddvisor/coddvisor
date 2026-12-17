@@ -125,6 +125,8 @@ export const Aviso = z
     publicadoEn: z.string().nullable(),
     venceEn: z.string().nullable(),
     opciones: z.array(Opcion),
+    /** Lo que va tras /aviso/ al compartirlo. Vacío hasta que se publica (RF-TAL-31). */
+    direccion: z.string().nullable(),
   })
   .openapi("Aviso");
 export type Aviso = z.infer<typeof Aviso>;
@@ -172,6 +174,8 @@ export const AvisoPublico = z
     distrito: z.string(),
     publicadoEn: z.string(),
     opciones: z.array(OpcionPublica),
+    /** Lo que va tras /aviso/ al compartirlo (RF-TAL-31). */
+    direccion: z.string(),
   })
   .openapi("AvisoPublico");
 export type AvisoPublico = z.infer<typeof AvisoPublico>;
@@ -184,6 +188,15 @@ export const ListaPublica = z
   })
   .openapi("ListaPublica");
 export type ListaPublica = z.infer<typeof ListaPublica>;
+
+/**
+ * Lo que la puerta pega en la página de un enlace (RF-TAL-31). De un aviso que
+ * no está a la vista o no existe, lo mismo: sin camino y sin ningún dato suyo.
+ */
+export const CabeceraDelEnlace = z
+  .object({ visible: z.boolean(), camino: z.string().nullable(), cabecera: z.string() })
+  .openapi("CabeceraDelEnlace");
+export type CabeceraDelEnlace = z.infer<typeof CabeceraDelEnlace>;
 
 /** Una opción de la ficha: con su id, para postular a ella (R3). */
 export const OpcionDeLaFicha = OpcionPublica.extend({ id: z.uuid() });
@@ -220,3 +233,8 @@ export const Catalogos = z
   })
   .openapi("Catalogos");
 export type Catalogos = z.infer<typeof Catalogos>;
+
+/** El identificador de un aviso publicado, o su dirección (RF-TAL-31). */
+export const ConReferencia = z.object({ id: z.string().max(200) });
+/** Lo mismo, con el nombre que usa la ruta de las cabeceras. */
+export const Referencia = z.object({ referencia: z.string().max(200) });

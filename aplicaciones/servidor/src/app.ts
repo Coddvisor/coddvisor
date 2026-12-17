@@ -109,6 +109,7 @@ export function crearApp({
       portero,
       sesion,
       consultas,
+      origenDeLaWeb: aplicacion.origen,
       frenoDeReportes,
       cabeceraDeLaIp: entorno.CABECERA_DE_LA_IP,
       frenoDeVisitas,

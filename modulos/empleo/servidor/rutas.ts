@@ -10,14 +10,17 @@ import {
   Aviso,
   AvisoGuardado,
   AvisoNuevo,
+  CabeceraDelEnlace,
   CambioDelAviso,
   Catalogos,
+  ConReferencia,
   type DatosDelAviso,
   FichaPublica,
   ListaPublica,
   MisAvisos,
   Operacion,
   PedidoDePublicar,
+  Referencia,
   ResultadoDePublicar,
 } from "../contratos/aviso.ts";
 import {
@@ -42,6 +45,7 @@ import {
 import type { ConsultasPorPais } from "../contratos/puertos.ts";
 import { ReportarAviso, ReporteRecibido } from "../contratos/reporte.ts";
 import { AnotarVisita } from "../contratos/visita.ts";
+import { cabeceraDeAviso, cabeceraDeLoQueNoEsta } from "./cabecera.ts";
 import { ConId, crearContextos, cuerpo, fecha, json, problema, SIN_SESION } from "./comun.ts";
 import type { FrenoPorIp } from "./freno.ts";
 import {
@@ -59,6 +63,8 @@ export interface DependenciasDeEmpleo {
   readonly base: BaseDeEmpleo;
   readonly portero: PorteroDeEmpleo;
   readonly sesion: LeerSesion;
+  /** El origen de la web de Talento: de ahí salen la imagen y la dirección de un enlace. */
+  readonly origenDeLaWeb: string;
   /** La consulta del identificador tributario de cada país. */
   readonly consultas: ConsultasPorPais;
   /** Cuántos segundos puede guardar el borde lo público. */
@@ -80,6 +86,28 @@ export interface DependenciasDeEmpleo {
 const LIMITE_PUBLICO = 20;
 const LIMITE_MAXIMO = 50;
 
+/** Las palabras y el código de una dirección, como van tras /aviso/ (RF-TAL-31). */
+const direccionDe = (aviso: string) =>
+  `(select concat_ws('-', nullif(d.palabras, ''), d.codigo) from empleo.direccion_de_aviso d where d.id = ${aviso})`;
+const IDENTIFICADOR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CODIGO_AL_FINAL = /(?:^|-)([2-9a-hjkmnp-z]{6})$/;
+
+/**
+ * El id del aviso de una referencia: el identificador de antes, o la dirección,
+ * que se busca solo por su código (las palabras son para leerla). Vacío si no
+ * es ninguna de las dos.
+ */
+async function avisoDe(tx: Transaccion, referencia: string): Promise<string | null> {
+  if (IDENTIFICADOR.test(referencia)) return referencia;
+  const codigo = CODIGO_AL_FINAL.exec(referencia)?.[1];
+  if (!codigo) return null;
+  const [f] = await tx.consultar<{ id: string }>(
+    "select id from empleo.direccion_de_aviso where codigo = $1",
+    [codigo],
+  );
+  return f?.id ?? null;
+}
+
 // ---------------------------------------------------------------------------
 // Las rutas, como contrato.
 // ---------------------------------------------------------------------------
@@ -96,6 +124,7 @@ const rutaCatalogos = createRoute({
  * Se exporta para su prueba.
  */
 export const CONSULTA_DE_LA_LISTA_PUBLICA = `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.publicado_en,
+                ${direccionDe("p.id")} as direccion,
                 to_char(p.publicado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
                 coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
@@ -125,8 +154,14 @@ const rutaLista = createRoute({
 const rutaFicha = createRoute({
   method: "get",
   path: "/api/talento/publico/avisos/{id}",
-  request: { params: ConId },
+  request: { params: ConReferencia },
   responses: { 200: json(FichaPublica, "La ficha pública"), 404: problema("No está visible") },
+});
+const rutaCabecera = createRoute({
+  method: "get",
+  path: "/api/talento/publico/cabeceras/{referencia}",
+  request: { params: Referencia },
+  responses: { 200: json(CabeceraDelEnlace, "La cabecera del enlace de un aviso") },
 });
 const rutaReportar = createRoute({
   method: "post",
@@ -349,6 +384,7 @@ const diaEn = (zona: string, instante: string): string => {
 // Las filas, a sus contratos.
 // ---------------------------------------------------------------------------
 interface FilaDeAviso {
+  direccion: string | null;
   id: string;
   establecimiento_id: string;
   oficio_codigo: string;
@@ -377,6 +413,7 @@ export function conDecimales(monto: string | null, decimales: number): string | 
 const SELECT_AVISO = `
   select a.id, a.establecimiento_id, a.oficio_codigo, a.puesto, a.tareas, a.requiere_experiencia,
          a.situacion, a.version, a.motivo_del_equipo, a.publicado_en, a.vence_en,
+         ${direccionDe("a.id")} as direccion,
          (select json_agg(json_build_object(
              'orden', o.orden, 'sueldo', o.sueldo::text, 'moneda', o.moneda_codigo,
              'decimales', o.moneda_decimales, 'unidad', o.unidad_codigo,
@@ -401,6 +438,7 @@ function aAviso(f: FilaDeAviso): Aviso {
     motivoDelEquipo: f.motivo_del_equipo,
     publicadoEn: fecha(f.publicado_en),
     venceEn: fecha(f.vence_en),
+    direccion: f.direccion,
     opciones: (f.opciones ?? []).map((o) => {
       const { decimales, ...resto } = o as typeof o & { decimales: number };
       return { ...resto, sueldo: conDecimales(o.sueldo, decimales) };
@@ -496,6 +534,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         oficio_codigo: string;
         distrito: string;
         publicado_en: Date | string;
+        direccion: string;
         cursor_en: string;
         opciones: {
           sueldo: string;
@@ -518,6 +557,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           oficio: f.oficio_codigo,
           distrito: f.distrito,
           publicadoEn: new Date(f.publicado_en).toISOString(),
+          direccion: f.direccion,
           opciones: f.opciones.map(({ decimales, ...o }) => ({
             ...o,
             sueldo: conDecimales(o.sueldo, decimales) ?? o.sueldo,
@@ -532,9 +572,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
 
   app.openapi(rutaFicha, async (c) => {
     const { id } = c.req.valid("param");
-    const [f] = await d.base.enTransaccion((tx) =>
-      tx.consultar<{
+    const [f] = await d.base.enTransaccion(async (tx) => {
+      const aviso = await avisoDe(tx, id);
+      if (!aviso) return [];
+      return tx.consultar<{
         id: string;
+        direccion: string;
         puesto: string;
         oficio_codigo: string;
         distrito: string;
@@ -556,7 +599,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           personas: number;
         }[];
       }>(
-        `select p.id, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico,
+        `select p.id, ${direccionDe("p.id")} as direccion, p.puesto, p.oficio_codigo, p.distrito, p.tareas, p.requiere_experiencia, p.nombre_publico,
                 p.tiene_ruc_activo_y_habido, p.numero_de_version, p.publicado_en, p.vence_en,
                 coalesce((select json_agg(json_build_object('id', o.id, 'sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
                     'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
@@ -564,9 +607,9 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
                   from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
            from empleo.aviso_publicado p
           where p.id = $1 and p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()`,
-        [id],
-      ),
-    );
+        [aviso],
+      );
+    });
     if (!f) return respuesta(NO_ENCONTRADO) as never;
     return c.json(
       {
@@ -580,6 +623,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
         rucActivoYHabido: f.tiene_ruc_activo_y_habido,
         numeroDeVersion: f.numero_de_version,
         publicadoEn: new Date(f.publicado_en).toISOString(),
+        direccion: f.direccion,
         venceEn: new Date(f.vence_en).toISOString(),
         opciones: f.opciones.map(({ decimales, ...o }) => ({
           ...o,
@@ -589,6 +633,66 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
       200,
       publico,
     );
+  });
+
+  app.openapi(rutaCabecera, async (c) => {
+    const { referencia } = c.req.valid("param");
+    const [f] = await d.base.enTransaccion(async (tx) => {
+      const aviso = await avisoDe(tx, referencia);
+      if (!aviso) return [];
+      return tx.consultar<{
+        pais_codigo: string;
+        oficio_codigo: string;
+        puesto: string;
+        puesto_viaja: boolean;
+        distrito: string;
+        distrito_viaja: boolean;
+        direccion: string;
+        opciones: {
+          sueldo: string;
+          decimales: number;
+          moneda: string;
+          unidad: string;
+          horasPorSemana: number;
+          diasPorSemana: number | null;
+        }[];
+      }>(
+        `select p.pais_codigo, p.oficio_codigo, p.puesto, empleo.puede_viajar(p.puesto) as puesto_viaja,
+                p.distrito, empleo.puede_viajar(p.distrito) as distrito_viaja, ${direccionDe("p.id")} as direccion,
+                coalesce((select json_agg(json_build_object('sueldo', o.sueldo::text, 'decimales', o.moneda_decimales,
+                    'moneda', o.moneda_codigo, 'unidad', o.unidad_codigo, 'horasPorSemana', o.horas_por_semana,
+                    'diasPorSemana', o.dias_por_semana) order by o.orden)
+                  from empleo.opcion_publicada o where o.aviso_publicado_id = p.id and o.estado = 'activo'), '[]') as opciones
+           from empleo.aviso_publicado p
+          where p.id = $1 and p.situacion = 'visible' and p.estado = 'activo' and p.vence_en > now()`,
+        [aviso],
+      );
+    });
+    if (!f)
+      return c.json(
+        { visible: false, camino: null, cabecera: cabeceraDeLoQueNoEsta(d.origenDeLaWeb) },
+        200,
+        publico,
+      );
+    const camino = `/aviso/${f.direccion}`;
+    const cabecera = cabeceraDeAviso(
+      {
+        pais: f.pais_codigo,
+        oficio: f.oficio_codigo,
+        puesto: f.puesto,
+        puestoViaja: f.puesto_viaja,
+        distrito: f.distrito,
+        distritoViaja: f.distrito_viaja,
+        opciones: f.opciones.map(({ decimales, ...o }) => ({
+          ...o,
+          personas: null,
+          sueldo: conDecimales(o.sueldo, decimales) ?? o.sueldo,
+        })),
+      },
+      d.origenDeLaWeb,
+      camino,
+    );
+    return c.json({ visible: true, camino, cabecera }, 200, publico);
   });
 
   app.openapi(rutaReportar, async (c) => {
