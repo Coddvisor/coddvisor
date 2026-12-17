@@ -3,11 +3,13 @@
 Autor: FE
 Fecha: 2026-12-10
 
-Son nueve solicitudes de código, una por una a `main`, sin apilarse (el plan,
+Son diez solicitudes de código, una por una a `main`, sin apilarse (el plan,
 «Las solicitudes», con la 4 partida en dos el 17-dic-2026; vea la solicitud
 4a). La primera sale de `main` cuando esta solicitud del plan
 esté unida. S1 y S2 pueden ir a la vez, porque no comparten archivos; las
-demás van en orden.
+demás van en orden, salvo Mi perfil y Mi cuenta (T51, T56, T57 y T58), que
+van antes de S4 en su propia solicitud, S5a (cambio del 17-dic-2026, en
+Aclaraciones).
 
 Cada tarea empieza por su prueba. Una prueba que se escribe antes que su
 código entra marcada como falla esperada, y la tarea que la cumple le quita
@@ -255,8 +257,8 @@ negocios».
   pantalla vacía con «Buscar trabajos». Necesita: T47, T48, T49. Cumple:
   EX-08, EX-18. Hecho cuando: sus pruebas de punta a punta pasan con el mismo
   número de `expect`.
-- [ ] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
-  Hecho cuando: sus historias y sus pruebas pasan.
+- [x] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
+  Hecho cuando: sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
 - [ ] T52 Una postulación, 1: dos columnas en la computadora, el camino con
   sus hitos, la situación junto al título, y la cita y el aviso a la
   derecha. Necesita: T48, T51. Cumple: EX-08. Hecho cuando: el caso del
@@ -275,19 +277,20 @@ negocios».
   propiedades, y Reportar en un diálogo con píldoras. Necesita: T41. Cumple:
   RF-TAL-17, EX-08. Hecho cuando: las pruebas de reportar y de cada
   confirmación pasan sin cambios.
-- [ ] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
+- [x] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
   casillas. Cumple: EX-08, EX-18. Hecho cuando: su prueba comprueba que el
-  formulario envía lo mismo que hoy.
-- [ ] T57 Mi perfil: una sección por tarjeta, y «Así le ven los negocios» y
+  formulario envía lo mismo que hoy. (hecha por DN, 2026-12-17)
+- [x] T57 Mi perfil: una sección por tarjeta, y «Así le ven los negocios» y
   lo que falta a la derecha. Siguen la fecha de nacimiento, volver al aviso
   y no pisar lo que cambió en otra pestaña. Necesita: T51, T56. Cumple:
   EX-08, EX-12. Hecho cuando: sus pruebas de punta a punta pasan con el
-  mismo número de `expect`.
-- [ ] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
+  mismo número de `expect`. (hecha por DN, 2026-12-17)
+- [x] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
-  pruebas de olvidar y de salir pasan.
-- [ ] T59 La revisión de pantallas de esta solicitud. Necesita: T50, T53,
-  T54, T55, T57, T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
+  pruebas de olvidar y de salir pasan. (hecha por DN, 2026-12-17)
+- [ ] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
+  perfil y Mi cuenta, y en S5 lo demás. Necesita: T50, T53, T54, T55, T57,
+  T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
   corregido o anotado con su motivo.
 
 ## Solicitud 6a: el negocio, 1
