@@ -10,6 +10,7 @@ import {
   PUESTO_LARGO,
   sembrarEscenario,
 } from "./escenario.ts";
+import { PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
 
 type Suya = Escenario["postulaciones"]["enviada"];
@@ -38,7 +39,15 @@ test("RF-TAL-09, EX-08 y EX-18: Una postulación marca su etapa en el camino, co
   page,
 }) => {
   test.setTimeout(300_000);
-  const e = await sembrarEscenario(browser, page);
+  const e = await sembrarEscenario(browser, page, {
+    duena: PERSONAS.duenaUnaPostulacion,
+    equipo: PERSONAS.equipoUnaPostulacion,
+    enviada: PERSONAS.enviadaUnaPostulacion,
+    interesa: PERSONAS.interesaUnaPostulacion,
+    proxima: PERSONAS.proximaUnaPostulacion,
+    noSigue: PERSONAS.noSigueUnaPostulacion,
+    retirada: PERSONAS.retiradaUnaPostulacion,
+  });
 
   // Recién enviada, en el teléfono: el camino va en la primera etapa, y el puesto largo cabe.
   const enviada = await abrirLaSuya(browser, e.postulaciones.enviada);
