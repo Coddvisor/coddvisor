@@ -135,9 +135,10 @@ T21 puede ir a la par de la solicitud 1.
   con la vigía. Necesita: T28. Cumple: RF-TAL-04,
   RF-TAL-20. Hecho cuando: corre en verde en una solicitud sin secretos, en
   modo ensayo contra la imagen.
-- [ ] T32 Los documentos: `empleo.md` («la consulta es real») y la fila del
+- [x] T32 Los documentos: `empleo.md` («la consulta es real») y la fila del
   padrón en el inventario de datos personales. Necesita: T29. Cumple:
   RF-TAL-04, RNF-PRI-04. Hecho cuando: `pnpm verificar` pasa.
+  (hecha por FE, 2026-12-16)
 
 ## Solicitud 4: Talento alojado, en su base
 
