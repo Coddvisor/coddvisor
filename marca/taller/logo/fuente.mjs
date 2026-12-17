@@ -25,30 +25,50 @@ const hueco = (x) => `M${+(x - OJO.r).toFixed(2)} ${OJO.y}a${OJO.r} ${OJO.r} 0 1
 export const CABEZA_PLANA = CABEZA + OJOS.map(hueco).join('');
 export const CAJA = CABEZA_CAJA;
 
-// La caja que ocupaba la cabeza anterior en su lienzo de 64, contando su borde. La nueva ocupa el mismo ancho: así
-// no se sale de ningún archivo ni se acerca a las letras. Como es algo más ancha que alta, queda un poco más baja.
-const ANTES = { izquierda: 9.4, derecha: 54.6, arriba: 11.9, abajo: 55.6 };
+// La caja que ocupaba la cabeza anterior en su lienzo de 64, contando su borde. De ahí sale dónde va la nueva.
+// «frente» es la altura de su frente, que en el logotipo coincide con el alto de las letras minúsculas.
+const ANTES = { izquierda: 9.4, derecha: 54.6, arriba: 11.9, abajo: 55.6, frente: 24.07 };
 const [X0, Y0, X1, Y1] = CABEZA_CAJA;
-const ESCALA = (ANTES.derecha - ANTES.izquierda) / (X1 - X0);
+// La frente de la cabeza nueva, en su propio lienzo: el tramo recto entre las dos orejas.
+const FRENTE = +CABEZA.match(/H[\d.]+C[\d.]+ ([\d.]+)/)[1];
 const n = (v, cifras = 3) => +v.toFixed(cifras);
-// En el logotipo, la cabeza se apoya en la línea de las letras, como antes. Sola, va al centro de donde estaba.
-const APOYADA = `translate(${n(ANTES.izquierda - ESCALA * X0)} ${n(ANTES.abajo - ESCALA * Y1)}) scale(${n(ESCALA, 4)})`;
-const AL_CENTRO = `translate(${n(ANTES.izquierda - ESCALA * X0)} ${n((ANTES.arriba + ANTES.abajo) / 2 - ESCALA * (Y0 + Y1) / 2)}) scale(${n(ESCALA, 4)})`;
-const cabeza = (color, lugar) => `<path fill="${color}" fill-rule="evenodd" transform="${lugar}" d="${CABEZA_PLANA}"/>`;
+const lugar = (escala, x, y) => `translate(${n(x)} ${n(y)}) scale(${n(escala, 4)})`;
+// En el logotipo, la cabeza se apoya en la línea de las letras y su frente llega al alto de las minúsculas, como
+// antes: así se lee como una letra más. En el horizontal conserva su borde izquierdo; en el vertical, su centro.
+const ENTRE_LETRAS = (ANTES.abajo - ANTES.frente) / (Y1 - FRENTE);
+export const HORIZONTAL = lugar(ENTRE_LETRAS, ANTES.izquierda - ENTRE_LETRAS * X0, ANTES.abajo - ENTRE_LETRAS * Y1);
+export const VERTICAL = lugar(ENTRE_LETRAS, (ANTES.izquierda + ANTES.derecha) / 2 - ENTRE_LETRAS * (X0 + X1) / 2, ANTES.abajo - ENTRE_LETRAS * Y1);
+// Sola, ocupa el ancho de la anterior y va al centro de donde estaba. Como es algo más ancha que alta, queda un
+// poco más baja; así no se sale de ningún archivo.
+const SOLA_ESCALA = (ANTES.derecha - ANTES.izquierda) / (X1 - X0);
+export const SOLA = lugar(SOLA_ESCALA, ANTES.izquierda - SOLA_ESCALA * X0, (ANTES.arriba + ANTES.abajo) / 2 - SOLA_ESCALA * (Y0 + Y1) / 2);
+export const cabeza = (color, lugar) => `<path fill="${color}" fill-rule="evenodd" transform="${lugar}" d="${CABEZA_PLANA}"/>`;
 
 // Cómo se reconoce la cabeza dentro de un archivo: la anterior, por su trazo; la nueva, por el suyo. Así se puede
 // correr dos veces sin daño.
-const ANTERIOR = /<path fill="(#[0-9A-Fa-f]{6})" fill-rule="evenodd" stroke="#[0-9A-Fa-f]{6}" stroke-width="4\.2" stroke-linejoin="round" d="M11\.5 14\.0L[^"]*"\/>/g;
-const ACTUAL = new RegExp(`<path fill="(#[0-9A-Fa-f]{6})" fill-rule="evenodd" transform="[^"]*" d="${CABEZA.slice(0, 14).replace(/\./g, '\\.')}[^"]*"/>`, 'g');
-const cambiar = (nombre, lugar) => {
+const ANTERIOR = /<path fill="([^"]+)" fill-rule="evenodd" stroke="[^"]+" stroke-width="4\.2" stroke-linejoin="round" d="M11\.5 14\.0L[^"]*"\/>/g;
+const ACTUAL = new RegExp(`<path fill="([^"]+)" fill-rule="evenodd" transform="[^"]*" d="${CABEZA.slice(0, 14).replace(/\./g, '\\.')}[^"]*"/>`, 'g');
+const cambiar = (nombre, donde) => {
   const antes = leer(nombre);
   const patron = antes.match(ANTERIOR) ? ANTERIOR : ACTUAL;
   const veces = (antes.match(patron) ?? []).length;
   if (veces !== 1) throw new Error(`${nombre}: se esperaba una cabeza y hay ${veces}`);
-  writeFileSync(new URL(nombre, LOGO), antes.replace(patron, (_, color) => cabeza(color, lugar)));
+  writeFileSync(new URL(nombre, LOGO), antes.replace(patron, (_, color) => cabeza(color, donde)));
 };
-
-const LOGOTIPOS = ['horizontal', 'vertical'].flatMap((forma) => ['', '-fondo-oscuro', '-negativo', '-un-color'].map((color) => `coddvisor-logotipo-${forma}${color}.svg`));
+// Las páginas que dibujan el logo sin pasar por un archivo, y cuántas veces. La guía de marca: en la suma, en la
+// cuadrícula de construcción y en el logotipo de «El gato se sienta con las letras». Los dos documentos públicos de
+// docs/ llevan el logotipo horizontal en su cabecera. Ahí también se cambia.
+const PAGINAS = [['../../identidad-de-marca.html', 3], ['../../../docs/modelo-canvas/index.html', 1], ['../../../docs/propuestas-comunidad/index.html', 2]];
+const EN_LOGOTIPO = /scale\(1\.27\)">$/;
+const cambiarEnPagina = ([ruta, esperadas]) => {
+  const pagina = new URL(ruta, import.meta.url);
+  const antes = readFileSync(pagina, 'utf8');
+  const patron = antes.match(ANTERIOR) ? ANTERIOR : ACTUAL;
+  const veces = (antes.match(patron) ?? []).length;
+  if (veces !== esperadas) throw new Error(`${ruta}: se esperaban ${esperadas} cabezas y hay ${veces}`);
+  writeFileSync(pagina, antes.replace(patron, (todo, color, lugarEnTexto, entero) => cabeza(color, EN_LOGOTIPO.test(entero.slice(0, lugarEnTexto)) ? HORIZONTAL : SOLA)));
+};
+const COLORES = ['', '-fondo-oscuro', '-negativo', '-un-color'];
 const GATOS = ['', '-fondo-oscuro', '-negativo'].map((color) => `coddvisor-isotipo${color}.svg`);
 
 // El ícono: la foto de perfil. Es la cara con luz, sin los puntos blancos de los ojos, sobre el azul del ícono de
@@ -67,8 +87,12 @@ const pestana = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 1
   `<style>@media (prefers-color-scheme:dark){path{fill:${AMBAR}}}</style><path fill="${COBALTO}" fill-rule="evenodd" d="${PESTANA}"/></svg>\n`;
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  for (const nombre of LOGOTIPOS) cambiar(nombre, APOYADA);
-  for (const nombre of GATOS) cambiar(nombre, AL_CENTRO);
+  for (const color of COLORES) {
+    cambiar(`coddvisor-logotipo-horizontal${color}.svg`, HORIZONTAL);
+    cambiar(`coddvisor-logotipo-vertical${color}.svg`, VERTICAL);
+  }
+  for (const nombre of GATOS) cambiar(nombre, SOLA);
+  PAGINAS.forEach(cambiarEnPagina);
   writeFileSync(new URL('coddvisor-icono.svg', LOGO), icono());
   writeFileSync(new URL('favicon.svg', LOGO), pestana());
 }

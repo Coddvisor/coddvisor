@@ -7,10 +7,10 @@ Estado: **aprobado** por la fundadora el 15-dic-2026 (C26 de la brújula). Es el
 (desde el 17-dic-2026). Aquí quedan su fuente, sus tonos y la versión que no pasó
 la ronda 1. La guía de marca lo muestra como una excepción a la vista
 (`marca/identidad-de-marca.html`, «Usos incorrectos», y `marca/LEEME.md`, regla
-3). La foto de perfil (`marca/logo/coddvisor-icono.svg`) y la pestaña
-(`favicon.svg`) no cambian.
+3). Desde el 17-dic-2026 el logo, la foto de perfil y la pestaña llevan esta
+misma cabeza (C29; `../logo/`).
 
-Está inspirado en la cabeza del logo, **redibujada**: las orejas son de punta
+Nació inspirado en la cabeza que el logo tenía entonces, **redibujada**: las orejas son de punta
 redonda, los ojos van llenos y con un punto de luz, y el ámbar lleva una luz suave
 del mismo tono. El gato muestra una boleta, para que se entienda que la app es de
 un negocio. No lleva boca, nariz ni bigotes. La otra propuesta
@@ -92,8 +92,8 @@ pregunta de cuál prefieren.
 
 1. Ponerlo en la configuración de `aplicaciones/movil` cuando exista.
 2. Verlo en un iPhone y en el Android de referencia.
-3. Las preguntas (2) y (3) de C26, el ícono de inicio de la web en el iPhone
-   (`favicon-180.png`) y el gato de la entrada, no se trataron y siguen con su
-   recomendación.
+3. La pregunta (3) de C26, el gato de la entrada, no se trató y sigue con su
+   recomendación. La (2), el ícono de inicio de la web en el iPhone
+   (`favicon-180.png`), se respondió con C29: lleva la cara con luz, sin boleta.
 
 Hecho el 17-dic-2026: el paso a `marca/logo/app/` y la guía de marca corregida.

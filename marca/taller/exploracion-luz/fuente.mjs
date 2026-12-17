@@ -85,7 +85,7 @@ export const pestanaCara = (color) => ({
   caja: `${MEDIO[0] - LADO_PESTANA / 2} ${MEDIO[1] - LADO_PESTANA / 2} ${LADO_PESTANA} ${LADO_PESTANA}`,
   dibujo: `<path fill="${color}" fill-rule="evenodd" d="${CABEZA}${OJOS.map(hueco).join('')}"/>`,
 });
-const pestanaArchivo = leer('../../logo/favicon.svg');
+const pestanaArchivo = leer('./antes/favicon.svg');
 export const pestanaHoy = (color) => ({
   caja: pestanaArchivo.match(/viewBox="([^"]+)"/)[1],
   dibujo: `<path fill="${color}" fill-rule="evenodd" d="${pestanaArchivo.match(/ d="([^"]+)"/)[1]}"/>`,
@@ -131,7 +131,8 @@ const maletinConLuz = (p, conFilo) => {
 export const talentoConLuz = (p, conFilo) => icono(p, maletinConLuz(p, conFilo), maletinDefs(p));
 
 // --- El ícono de la web (la foto de perfil y, en chico, la pestaña): lienzo de 64 ---
-const webArchivo = leer('../../logo/coddvisor-icono.svg');
+// El ícono y la pestaña de antes del 17-dic-2026 se guardan en antes/: marca/logo/ ya tiene los nuevos.
+const webArchivo = leer('./antes/coddvisor-icono.svg');
 const WEB = {
   trazo: webArchivo.match(/ d="([^"]+)"/)[1],
   cuadro: webArchivo.match(/<rect ([^/]*?) fill=/)[1],
@@ -212,7 +213,7 @@ const hoja = () => {
     ['Con luz, sin filo', 'La sombra hace el trabajo del filo', (p) => talentoConLuz(p, false)],
   ]);
   d += fila(1890, '4. El ícono de la web', 'La foto de perfil. Lleva el trazo exacto del logo; la guía de marca hoy no le permite sombras ni brillos.', [
-    ['Hoy', 'marca/logo/coddvisor-icono.svg', () => webHoy()],
+    ['Hoy', 'El de antes del 17-dic-2026 (antes/)', () => webHoy()],
     ['Con luz', 'El mismo trazo, con la luz del gato', (p) => webConLuz(p)],
   ], { lienzo: 64, radio: 0, chicos: [120, 32, 16] });
   d += fila(2510, '5. La web, con la cara de la app', 'La idea: dejar de usar la cabeza del logo y poner en la web la misma cara de la app, con luz. Con o sin los puntos blancos de los ojos.', [

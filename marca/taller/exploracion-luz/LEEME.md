@@ -1,14 +1,23 @@
 # A dónde puede llegar la luz
 
-Estado: **exploración.** Nada de esto está aprobado y ningún ícono cambia. Se
-hizo el 17-dic-2026 para ver cómo se verían la cara del gato y los íconos de
-hoy con las reglas de luz del gato entero (`../gato/LEEME.md`). Si se descarta,
-todo queda como está.
+Estado: **exploración, con una parte aceptada.** Se hizo el 17-dic-2026 para ver
+cómo se verían la cara del gato y los íconos de hoy con las reglas de luz del
+gato entero (`../gato/LEEME.md`).
+
+- **La parte 5 se aceptó.** La fundadora decidió ese mismo día que el logo tome
+  la cara del ícono de la app (C29 de la brújula). El logo nuevo está en
+  `marca/logo/` y su fuente en `../logo/`, que toma de aquí la cara con luz.
+- **Lo demás no está aprobado.** Los íconos de la app y de Talento siguen como
+  están.
+
+La hoja queda como registro. Donde dice «Hoy», muestra lo que había antes del
+cambio.
 
 | Archivo | Qué es |
 |---|---|
 | `exploracion.svg` y `exploracion.png` | La hoja: cada dibujo de hoy junto a su versión con luz, en grande y en chico |
-| `fuente.mjs` | El dibujo. Toma los íconos de hoy de sus propios archivos, sin copiarlos |
+| `fuente.mjs` | El dibujo. Toma los íconos de las apps de sus propios archivos, sin copiarlos |
+| `antes/` | El ícono y la pestaña que el logo tenía antes del 17-dic-2026, para que la hoja siga mostrando la comparación |
 
 Para volver a dibujarla, desde la raíz del repositorio:
 

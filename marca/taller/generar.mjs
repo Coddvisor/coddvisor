@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { icono, mosaicoAcceso, nombres } from './iconos/fuente.mjs';
+import { cabeza, SOLA } from './logo/fuente.mjs';
 
 const out = process.argv[2];
 if (!out) throw new Error('Falta la carpeta de destino');
@@ -37,8 +38,9 @@ const txt = (x, y, s, { size = 16, fill = C.tinta, weight = 400, font = G, ancho
   `<text x="${x}" y="${y}" ${font} font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(s)}</text>`;
 const svg = (w, h, body, titulo) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n<title>${esc(titulo)}</title>\n${body}\n</svg>\n`;
+// El gato del logo, como en marca/logo/coddvisor-isotipo.svg: la cabeza sale de logo/fuente.mjs.
 const gato = (x, y, size, fill) =>
-  `<g transform="translate(${x} ${y}) scale(${size / 64})"><g transform="translate(-11.52 -13.9) scale(1.36)"><path fill="${fill}" fill-rule="evenodd" stroke="${fill}" stroke-width="4.2" stroke-linejoin="round" d="M11.5 14.0L26.0 26.17H38.0L52.5 14.0V40.0A13.5 13.5 0 0 1 39.0 53.5H25.0A13.5 13.5 0 0 1 11.5 40.0ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"/></g></g>`;
+  `<g transform="translate(${x} ${y}) scale(${size / 64})"><g transform="translate(-11.52 -13.9) scale(1.36)">${cabeza(fill, SOLA)}</g></g>`;
 const encabezado = (w, titulo, sub) =>
   `<rect width="${w}" height="132" fill="${C.cobalto}"/>${gato(48, 34, 64, C.ambar)}` +
   txt(136, 74, titulo, { size: 34, weight: 700, font: T, fill: C.tintaOsc }) +
