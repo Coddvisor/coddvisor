@@ -20,11 +20,11 @@ el cartel. Cada una abre su propia solicitud.
   el disparador y el llenado de lo ya publicado. Necesita: T1, T2.
   Cumple: RF-TAL-31.
   Hecho cuando: T1, T2 y las pruebas de datos personales de la base pasan. (hecha por FA, 2026-12-16)
-- [ ] T4 La prueba que falla de la cabecera: trae puesto, sueldos, distrito e
+- [x] T4 La prueba que falla de la cabecera: trae puesto, sueldos, distrito e
   imagen y no nombre ni tareas; con puesto que no viaja sale el oficio; escapa
   el texto libre; cerrado, vencido, pausado, retirado e inexistente responden
   igual. Necesita: T3. Cumple: RF-TAL-31.
-  Hecho cuando: la prueba del servidor falla porque la ruta no existe.
+  Hecho cuando: la prueba del servidor falla porque la ruta no existe. (hecha por FA, 2026-12-16)
 - [ ] T5 La ruta de cabeceras, con sus textos en el catálogo. Necesita: T4.
   Cumple: RF-TAL-31.
   Hecho cuando: T4 pasa.
