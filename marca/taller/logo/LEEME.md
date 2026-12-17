@@ -62,6 +62,14 @@ Se cambió, con `fuente.mjs`, en las páginas que lo dibujan sin archivo: la gu�
 de marca y la maqueta de la comunidad (`docs/propuestas-comunidad/`). Las hojas
 del taller lo toman de aquí (`../generar.mjs`).
 
+Se cambió también, en su propia solicitud, en los dos gatos animados, que
+dibujan la cabeza a mano: el de la entrada
+(`paquetes/ui-web/src/EscenaDeEntrada.tsx` y su maqueta,
+`prototipos/entrar/gato.js`) y el de la página de error de Talento
+(`prototipos/talento/gato-error.js`). Los dos la ponen donde va en el gato solo
+(`SOLA`), y una prueba de cada uno la compara con `coddvisor-isotipo.svg`: si
+el logo vuelve a cambiar, esas pruebas avisan.
+
 **Al unirse este cambio,** las páginas del sistema y de la comunidad muestran el
 logo nuevo, porque se publican con `marca/`. Conviene que el sitio cambie a la
 vez, para que no se vean dos gatos.
@@ -72,11 +80,8 @@ Falta:
 - **El Modelo Canvas** (`docs/modelo-canvas/`). Su página es la copia de un
   documento publicado: primero se vuelve a publicar con el logo nuevo y después
   se trae aquí, como dice su `LEEME.md`.
-- **Los dos gatos animados** que usan la cabeza anterior: el de la entrada
-  (`paquetes/ui-web/src/EscenaDeEntrada.tsx` y su maqueta,
-  `prototipos/entrar/gato.js`) y el de la página de error de Talento
-  (`prototipos/talento/gato-error.js`). Es código con pruebas: va en su propia
-  solicitud.
+- **El gato de la página de error del sitio** (`Coddvisor/web`), que es el
+  mismo dibujo que el de Talento y sigue con la cabeza anterior.
 - **Probarlo con personas.** No se hizo.
 
 Se dejaron como están, porque son registro: los bocetos del gato

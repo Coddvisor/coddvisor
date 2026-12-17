@@ -92,8 +92,9 @@ pregunta de cuál prefieren.
 
 1. Ponerlo en la configuración de `aplicaciones/movil` cuando exista.
 2. Verlo en un iPhone y en el Android de referencia.
-3. La pregunta (3) de C26, el gato de la entrada, no se trató y sigue con su
-   recomendación. La (2), el ícono de inicio de la web en el iPhone
-   (`favicon-180.png`), se respondió con C29: lleva la cara con luz, sin boleta.
+3. La pregunta (3) de C26, el gato de la entrada, se respondió el 17-dic-2026,
+   al cambiar el logo (C29): conserva su escena y toma la cabeza nueva. La (2),
+   el ícono de inicio de la web en el iPhone (`favicon-180.png`), se respondió
+   con C29: lleva la cara con luz, sin boleta.
 
 Hecho el 17-dic-2026: el paso a `marca/logo/app/` y la guía de marca corregida.
