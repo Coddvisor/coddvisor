@@ -48,12 +48,17 @@
             '<rect class="gato-error__pata gato-error__pata--cerca gato-error__pata--a" x="98" y="70" width="11" height="32" rx="5.5"/>' +
             '<g class="gato-error__arriba">' +
               '<rect class="gato-error__cuerpo" x="24" y="48" width="88" height="34" rx="17"/>' +
-              // La cabeza es el isotipo de la marca: la misma figura y los mismos ojos huecos.
+              // La cabeza es el gato solo del logo (marca/logo/coddvisor-isotipo.svg, C29 de la brújula): la
+              // misma figura plana y los mismos ojos huecos, en el mismo lugar de su lienzo de 64. Dentro
+              // de ese lugar todo se mide en el lienzo de 100 de la cabeza: los párpados van sobre sus ojos.
+              // Ni el trazo ni el lugar se inventan aquí: una prueba los compara con el logo.
               '<g class="gato-error__cabeza">' +
-                '<path class="gato-error__cara" fill-rule="evenodd" d="M11.5 14L26 26.17H38L52.5 14V40A13.5 13.5 0 0 1 39 53.5H25A13.5 13.5 0 0 1 11.5 40ZM14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z"/>' +
-                '<g class="gato-error__parpados">' +
-                  '<circle cx="22.6" cy="39.2" r="8.6"/><circle cx="41.4" cy="39.2" r="8.6"/>' +
-                  '<path d="M16.6 39.6q6 5 12 0"/><path d="M35.4 39.6q6 5 12 0"/>' +
+                '<g transform="translate(-0.286 0.044) scale(0.6457)">' +
+                  '<path class="gato-error__cara" fill-rule="evenodd" d="M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5ZM27.2 54a9 9 0 1 0 18 0a9 9 0 1 0 -18 0ZM54.8 54a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"/>' +
+                  '<g class="gato-error__parpados">' +
+                    '<circle cx="36.2" cy="54" r="9.6"/><circle cx="63.8" cy="54" r="9.6"/>' +
+                    '<path d="M27.2 54.6q9 7.6 18 0"/><path d="M54.8 54.6q9 7.6 18 0"/>' +
+                  '</g>' +
                 '</g>' +
               '</g>' +
             '</g>' +

@@ -529,7 +529,6 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .gato-error__svg { display: block; width: 100%; height: auto; overflow: visible; }
 .gato-error__sombra { fill: var(--superficie); }
 .gato-error__cuerpo, .gato-error__cara, .gato-error__pata--cerca, .gato-error__parpados circle { fill: currentColor; }
-.gato-error__cara { stroke: currentColor; stroke-width: 4.2; stroke-linejoin: round; }
 /* Las patas de atrás, más oscuras: el ámbar mezclado con el fondo del recuadro. */
 .gato-error__pata--lejos { fill: color-mix(in srgb, currentColor 62%, var(--tarjeta)); }
 .gato-error__cola, .gato-error__cola-echada { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
@@ -537,7 +536,8 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .gato-error__cola-echada { opacity: 0; }
 .gato-error__cabeza { transform: translate(58px, -14px) scale(1.25); }
 .gato-error__pata { transform-box: fill-box; transform-origin: 50% 0; }
-.gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 2.6; stroke-linecap: round; }
+/* El ojo cerrado. Su ancho va en el lienzo de 100 de la cabeza del logo (gato-error.js). */
+.gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 4; stroke-linecap: round; }
 .gato-error__parpados { opacity: 0; }
 .gato-error__zzz { position: absolute; right: -10%; top: -38%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
 .gato-error__zzz span { display: inline-block; }

@@ -22,6 +22,8 @@
 // - ir a otra pantalla desde la página de error deja a la persona en la
 //   dirección que no existe;
 // - una ruta que no existe dentro de Talento no muestra la misma vista;
+// - la cabeza del gato no es la del gato solo del logo (C29), plana y con los
+//   ojos huecos, o sus párpados no caen sobre sus ojos;
 // - el gato no se mueve, o sigue moviéndose (gastando batería) cuando la
 //   persona ya se fue a otra pantalla;
 // - con «reducir movimiento», el gato no se queda dormido y quieto;
@@ -31,7 +33,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -187,6 +189,33 @@ describe('la página de error de Talento', () => {
     await pagina.evaluar(irPorCodigo, '#/entrar/empresa');
     await esperar(100);
     assert.equal(await pagina.evaluar(contarCuadrosDelGato), 0, 'fuera de la vista, la escena ya no pide cuadros');
+  });
+
+  test('la cabeza del gato es la del gato solo del logo (C29), plana y con los ojos huecos', async () => {
+    const logo = readFileSync(join(RAIZ, 'marca/logo/coddvisor-isotipo.svg'), 'utf8');
+    const [, lugar, trazo] = logo.match(/<path [^>]*transform="([^"]+)" d="([^"]+)"/) ?? [];
+    assert.ok(trazo, 'el gato solo del logo ya no se dibuja como esta prueba lo lee');
+    // Los ojos del logo son dos huecos redondos: de ahí sale dónde van los párpados.
+    const ojos = trazo.split('Z').filter(Boolean).slice(1).map((hueco) => {
+      const [, x, y, r] = hueco.match(/^M([\d.]+) ([\d.]+)a([\d.]+) /);
+      return { x: Number((Number(x) + Number(r)).toFixed(2)), y: Number(y) };
+    });
+    // Otra dirección que la de la prueba anterior, para que la página se vuelva a cargar.
+    await pagina.ir(`${servidor.origen}/index.html#/la-cabeza-del-gato`);
+    await pagina.evaluar(esperarArranque);
+    const r = await pagina.evaluar(() => {
+      const cara = document.querySelector('.gato-error__cara');
+      const estilo = getComputedStyle(cara);
+      return {
+        lugar: cara.closest('g[transform]')?.getAttribute('transform') ?? null,
+        trazo: cara.getAttribute('d'),
+        ojos: [...document.querySelectorAll('.gato-error__parpados circle')].map((c) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')) })),
+        huecos: estilo.fillRule,
+        // La cabeza anterior se redondeaba con un borde; esta ya trae sus puntas redondas, y un borde la engordaría.
+        borde: estilo.stroke,
+      };
+    });
+    assert.deepEqual(r, { lugar, trazo, ojos, huecos: 'evenodd', borde: 'none' });
   });
 });
 

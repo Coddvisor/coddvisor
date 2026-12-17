@@ -316,14 +316,13 @@
 .vitrina .gato-error__svg { display: block; width: 100%; height: auto; overflow: visible; }
 .vitrina .gato-error__sombra { fill: var(--superficie); }
 .vitrina .gato-error__cuerpo, .vitrina .gato-error__cara, .vitrina .gato-error__pata--cerca, .vitrina .gato-error__parpados circle { fill: currentColor; }
-.vitrina .gato-error__cara { stroke: currentColor; stroke-width: 4.2; stroke-linejoin: round; }
 .vitrina .gato-error__pata--lejos { fill: color-mix(in srgb, currentColor 62%, var(--tarjeta)); }
 .vitrina .gato-error__cola, .vitrina .gato-error__cola-echada { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
 .vitrina .gato-error__cola { transform-box: fill-box; transform-origin: 100% 100%; }
 .vitrina .gato-error__cola-echada { opacity: 0; }
 .vitrina .gato-error__cabeza { transform: translate(58px, -14px) scale(1.25); }
 .vitrina .gato-error__pata { transform-box: fill-box; transform-origin: 50% 0; }
-.vitrina .gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 2.6; stroke-linecap: round; }
+.vitrina .gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 4; stroke-linecap: round; }
 .vitrina .gato-error__parpados { opacity: 0; }
 .vitrina .gato-error__zzz { position: absolute; right: -10%; top: -38%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
 .vitrina .gato-error__zzz span { display: inline-block; }
