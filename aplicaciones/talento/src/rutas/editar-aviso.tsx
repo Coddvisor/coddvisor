@@ -36,6 +36,7 @@ import { useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir, SIN_RED } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { dia } from "../formato.ts";
 import {
   misPermisos,
   PUBLICAR_AVISOS,
@@ -366,6 +367,11 @@ function Editor({
               {
                 etiqueta: texto("talento.avisos.estado"),
                 valor: texto(SITUACIONES[aviso.situacion]),
+              },
+              // La tabla de Mis avisos la esconde en el teléfono: aquí se lee siempre.
+              {
+                etiqueta: texto("talento.avisos.vence"),
+                valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
               },
               {
                 etiqueta: texto("talento.editor.oficio"),

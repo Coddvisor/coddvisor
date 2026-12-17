@@ -200,3 +200,20 @@ test("RF-TAL-18: sin permiso no hay «Publicar», y la tabla se ve igual", async
   await expect(page.getByText(texto("talento.avisos.pausado_sin_publicar"))).toBeVisible();
   await expect(page.getByText(texto("talento.avisos.pausado_texto"))).toHaveCount(0);
 });
+
+test("RF-TAL-06 y EX-19: la página de un aviso publicado dice cuándo vence", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await verMisAvisos(page, ["talento.publicar_avisos"]);
+  const publicado = AVISOS.find((a) => a.situacion === "publicado");
+  await page.route("**/api/negocio", (ruta) =>
+    ruta.fulfill({ json: { locales: [{ id: local, nombre: "Local" }] } }),
+  );
+  await page.route(`**/api/talento/avisos/${publicado?.id}`, (ruta) =>
+    ruta.fulfill({ json: publicado }),
+  );
+  await page.getByRole("link", { name: puesto("publicado") }).click();
+  await expect(page.getByRole("heading", { name: puesto("publicado") })).toBeVisible();
+  // En el teléfono la tabla esconde «Vence»: la fecha se lee aquí.
+  await expect(page.getByText(texto("talento.avisos.vence"), { exact: true })).toBeVisible();
+  await expect(page.getByText("15/01/2027")).toBeVisible();
+});
