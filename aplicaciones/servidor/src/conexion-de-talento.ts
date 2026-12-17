@@ -52,6 +52,9 @@ function sinCaminosAlternos(conexion: string): void {
       );
 }
 
+/** En el repartidor de Supabase, el puerto del modo transacción: por ahí entra el servidor. */
+export const PUERTO_DEL_MODO_TRANSACCION = "6543";
+
 /** Devuelve la conexión si cuadra con el modo; si no, lanza sin repetirla. */
 export function conexionDeTalento(entorno: Entorno, ensayo: boolean): string {
   const conexion = entorno.TALENTO_MIGRAR_CONEXION?.trim();
@@ -76,7 +79,7 @@ export function conexionDeTalento(entorno: Entorno, ensayo: boolean): string {
 
   // Quien migra y prepara toma un candado de la sesión: por el modo transacción
   // del repartidor cada sentencia puede caer en otra sesión y quedaría tomado.
-  if (new URL(conexion).port === "6543")
+  if (new URL(conexion).port === PUERTO_DEL_MODO_TRANSACCION)
     throw new Error(
       "La conexión para migrar va por el modo transacción del repartidor (puerto 6543). Use la del «Session pooler» (puerto 5432). No se tocó la base.",
     );

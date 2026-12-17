@@ -38,7 +38,7 @@ import {
 } from "@coddvisor/base/pruebas/talento";
 import type { PGlite } from "@electric-sql/pglite";
 import type postgres from "postgres";
-import { abrirConexion } from "../src/conexion-de-talento.ts";
+import { abrirConexion, PUERTO_DEL_MODO_TRANSACCION } from "../src/conexion-de-talento.ts";
 import { TIPOS_COMO_PGLITE } from "./carreras/base-como-pglite.ts";
 
 export type Contra = "ensayo" | "real";
@@ -72,10 +72,10 @@ set local idle_in_transaction_session_timeout = '60s'`;
 const OLVIDAR = `select set_config(v, '', true) from unnest(array['coddvisor.contexto',
   'coddvisor.sistema', 'coddvisor.equipo', 'coddvisor.equipo_sistema', 'coddvisor.puerta']) v`;
 
-/** En el repartidor de Supabase, el puerto del modo transacción: por ahí entra el servidor. */
+/** La misma conexión, por donde entra el servidor. */
 function porElRepartidor(conexion: string): string {
   const url = new URL(conexion);
-  if (url.hostname.endsWith(".pooler.supabase.com")) url.port = "6543";
+  if (url.hostname.endsWith(".pooler.supabase.com")) url.port = PUERTO_DEL_MODO_TRANSACCION;
   return url.toString();
 }
 
