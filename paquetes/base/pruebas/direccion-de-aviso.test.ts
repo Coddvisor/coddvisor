@@ -64,6 +64,18 @@ describe("RF-TAL-31: lo que puede viajar fuera de Talento", () => {
     "Vea www.tienda.com",
     "Escriba wa.me/51999",
     "Más en mitienda.com.pe",
+    "Cocinero 987    654    321",
+    "Cocinero 987  -  654  -  321",
+    "Cocinero 987 -- - 654 -- - 321",
+    "Cocinero 987....654....321",
+    "Cocinero 987:654:321",
+    "Cocinero 987\n\n\n\n654\n\n\n\n321",
+    "Ayudante 98765\u200b\u200b\u200b\u200b4321",
+    "Postule en forms.gle/AbC123",
+    "Vea linktr.ee/rosaquispe",
+    "Mozo youtu.be/abc123",
+    "Postule en tienda.xyzw/trabajo",
+    "Vea linktr.ee",
     "",
     "   ",
   ])("RF-TAL-31: «%s» no puede viajar", async (texto) => {
@@ -168,6 +180,11 @@ describe("RF-TAL-31: la dirección de cada aviso", () => {
   it("RF-TAL-31: un puesto o un distrito que no puede viajar no entra en las palabras", async () => {
     const { id } = await publicadoPorPrimeraVez("Cocinero 987654321", "Los Olivos 987654321");
     expect((await direccionDe(db, id))?.palabras).toBe("cocina");
+  });
+
+  it("RF-TAL-31: el puesto y el distrito juntos no arman un celular en la dirección", async () => {
+    const { id } = await publicadoPorPrimeraVez("Mozo 987", "654321 Lima");
+    expect((await direccionDe(db, id))?.palabras).toBe("mozo-987");
   });
 
   it("RF-TAL-31: las palabras largas se cortan entre palabra y palabra", async () => {

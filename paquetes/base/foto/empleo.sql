@@ -3439,7 +3439,10 @@ begin
   if v_palabras = '' then
     v_palabras := case when p_oficio = 'otro' then 'personal' else empleo.en_direccion(p_oficio, 28) end;
   end if;
-  if empleo.puede_viajar(p_distrito) then
+  -- El distrito entra si puede viajar, solo y junto a lo anterior: dos mitades de un número no.
+  if empleo.puede_viajar(p_distrito)
+     and empleo.puede_viajar(pg_catalog.replace(
+           pg_catalog.concat_ws('-', nullif(v_palabras, ''), empleo.en_direccion(p_distrito, 22)), '-', ' ')) then
     v_palabras := pg_catalog.concat_ws('-', nullif(v_palabras, ''), nullif(empleo.en_direccion(p_distrito, 22), ''));
   end if;
 
@@ -3947,11 +3950,15 @@ AS $function$
   -- Sin formas raras de escribir lo mismo (cifras de ancho completo, espacios duros).
   select coalesce(
     pg_catalog.btrim(t.v) <> ''
-    -- 7 cifras o más, aunque las separen espacios o signos; los dos puntos de un horario cortan.
-    and t.v !~ '([0-9][^[:alnum:]:]{0,3}){6}[0-9]'
+    -- 7 cifras o más, aunque las separen los espacios o signos que sean: se juntan antes de contar,
+    -- porque así se juntan después en la dirección y en la cabecera. Una hora (8:00) corta.
+    and pg_catalog.regexp_replace(
+          pg_catalog.regexp_replace(t.v, '(?<![0-9])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])', ' h ', 'g'),
+          '[^[:alnum:]]+', ' ', 'g') !~ '([0-9] ?){6}[0-9]'
     -- Un correo o una cuenta de una red.
     and t.v !~ '@'
-    and t.v !~* '(https?:|www\.|wa\.me|[a-z0-9]\.(com|pe|net|org|me|ly|io|app|info|biz|gl|co|link|site|online|store|xyz)($|[^a-z]))',
+    -- Cualquier dominio con camino (forms.gle/…), y sin él, las terminaciones conocidas.
+    and t.v !~* '(https?:|www\.|wa\.me|[a-z0-9]\.[a-z]{2,}/|[a-z0-9]\.(com|pe|net|org|me|ly|io|app|info|biz|gl|co|link|site|online|store|xyz|ee|gle|be|gy|tv)($|[^a-z]))',
     false)
   from (select normalize(p_texto, nfkc) as v) t
 $function$
