@@ -22,10 +22,6 @@ const puesto = (s: string) => (s === "cerrado" ? "Repartidor almacenero" : `Pues
 const YA_SALIO: ReadonlySet<string> = new Set(["publicado", "pausado", "cerrado"]);
 const MOTIVO = "no_es_un_trabajo";
 
-/** Las que ya salieron a la vista: pueden tener quienes postulan. */
-const YA_SALIO: ReadonlySet<string> = new Set(["publicado", "pausado", "cerrado"]);
-const MOTIVO = "no_es_un_trabajo";
-
 const ids = SITUACIONES.map(() => crypto.randomUUID());
 const local = crypto.randomUUID();
 
