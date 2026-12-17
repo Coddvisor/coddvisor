@@ -39,7 +39,7 @@ export const EN_MALETIN = 'rotate(-6 71 79) translate(71 80) scale(1.12) transla
 // Cada señal se dibuja con un filo oscuro debajo, como la boleta, para que se separe del gato y del fondo.
 const SENAL = {
   // A. El maletín, abajo a la derecha, donde el ícono de la app lleva la boleta.
-  maletin: (id, { cuerpo, filo, cierre }) => `<defs>${luz(`${id}maletin`, cuerpo)}</defs><g transform="${EN_MALETIN}">` +
+  maletin: (id, { cuerpo, filo, cierre }, donde = EN_MALETIN) => `<defs>${luz(`${id}maletin`, cuerpo)}</defs><g transform="${donde}">` +
     `<path d="${ASA}" fill="none" stroke="${filo}" stroke-width="4.6" stroke-linecap="round"/>` +
     `<path d="${CAJA}" fill="none" stroke="${filo}" stroke-width="6" stroke-linejoin="round"/><path d="${CAJA}" fill="url(#${id}maletin)"/>` +
     `<path d="${TAPA}" stroke="${filo}" stroke-width="2.4"/><rect ${CIERRE} rx="1.8" fill="${cierre}" stroke="${filo}" stroke-width="2"/></g>`,
@@ -61,6 +61,9 @@ const SENAL = {
     return conFilo(ala(1), BLANCO) + conFilo(ala(-1), BLANCO) + conFilo(corbata, CELESTE) + conFilo(nudo, CELESTE);
   },
 };
+
+// El maletín solo, para dibujarlo fuera del ícono (el gato entero de gato/mascota.mjs lo lleva en la mano).
+export const maletin = (id, modo = 'claro', donde = '') => SENAL.maletin(id, MALETIN(modo), donde);
 
 // El filo es el mismo de la boleta del ícono de la app.
 export const FILO = (modo) => (modo === 'oscuro' ? erp.boleta.filoOscuro : erp.boleta.filo);
