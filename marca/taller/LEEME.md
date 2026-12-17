@@ -19,6 +19,7 @@ qué falta decidir y qué ya se descartó.
 | `iconos/` | El juego de íconos, un SVG por ícono, con su fuente (`fuente.mjs`) y los tonos de los accesos (`paleta.json`) |
 | `iconos.md` | Las reglas de las dos familias de íconos: la barra y los accesos |
 | `gato/` | Los bocetos del gato ilustrado, para elegir y calcar: tres caminos con seis expresiones y el gato del ícono, entero (`mascota.svg`), con sus reglas de luz |
+| `exploracion-luz/` | Una exploración, sin aprobar: cómo se verían la cara y los íconos de la app, de Talento y de la web con las reglas de luz del gato. Se recomienda no cambiar los íconos |
 | `icono-app/` | La propuesta del ícono de la app, para iPhone y Android, con su fuente, sus tonos y lo que dijeron diez personas |
 | `icono-talento/` | La propuesta del ícono de la app de Talento: el mismo gato con un maletín, para iPhone y Android, con la hoja de los cuatro caminos que se compararon |
 | `arranque-talento/` | La pantalla de arranque de Talento: la imagen quieta, la animación de Rive y la vista previa de los tres movimientos que se compararon |

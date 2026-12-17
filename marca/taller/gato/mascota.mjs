@@ -74,8 +74,12 @@ const luzDelIcono = (id, vuelve = '') => `<linearGradient id="${id}" gradientUni
   BASE.map((c, i) => `<stop offset="${i / (BASE.length - 1)}" stop-color="${c}"/>`).join('') + '</linearGradient>';
 const VUELVE_CABEZA = `translate(${CENTRO[0]} ${CENTRO[1]}) scale(${1 / CAB.escala}) rotate(${-CAB.giro}) translate(${-CAB.x} ${-CAB.y})`;
 
-const defs = (p) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, VUELVE_CABEZA) +
-  DIFUMINADOS.map((n) => `<filter id="${p}d${idDif(n)}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="340"><feGaussianBlur stdDeviation="${n}"/></filter>`).join('') +
+// Los filtros de difuminado que usa un dibujo. Cada uno se nombra con «p» y su medida.
+const filtros = (p, medidas = DIFUMINADOS) => medidas.map((n) => `<filter id="${p}d${idDif(n)}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="340"><feGaussianBlur stdDeviation="${n}"/></filter>`).join('');
+// Las herramientas de luz, para otros dibujos del taller (exploracion-luz/).
+export { forma, banda, mancha, dentro, aparece, recorte, filtros };
+
+const defs = (p) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, VUELVE_CABEZA) + filtros(p) +
   recorte(p, 'tronco', TRONCO) + recorte(p, 'cuerpo', TRONCO, ANCA, PATA_ATRAS) + recorte(p, 'anca', ANCA) + recorte(p, 'atras', PATA_ATRAS) +
   recorte(p, 'lejos', PATA_LEJOS) + recorte(p, 'pecho', TRONCO, PATA_LEJOS) + recorte(p, 'cerca', PATA_CERCA) + recorte(p, 'cola', COLA) +
   // Las patas de adelante aparecen de a pocos desde el hombro; la sombra entre ellas y la que echa la de cerca, también.
