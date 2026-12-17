@@ -18,7 +18,8 @@
 # que la función no salga antes que las tablas que usa, y mira que no haya
 # llegado a main otro cambio de lo que publica (si llegó, la corrida se cancela
 # y queda en gris: ese cambio trae la suya). Cada corrida cambia el secreto que
-# comparten la función y el Worker: por un minuto, /api responde 403.
+# comparten la función y el Worker: desde que se guarda hasta que se publica el
+# Worker (unos minutos, porque en medio se arman las funciones), /api responde 403.
 #
 # Antes de guardar un secreto o publicar algo, se niega si el proyecto de
 # Supabase no está en sa-east-1 (RNF-PRI-04). Al terminar comprueba, sin ningún
@@ -49,6 +50,8 @@ on:
       - 'paquetes/**'
       - 'sistema/aplicaciones/repartidor/**'
       - 'sistema/herramientas/repartidor/**'
+      # De aquí sale la dirección de la función que lleva el Worker.
+      - 'sistema/herramientas/desplegar/supabase.ts'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -60,22 +63,18 @@ on:
 permissions:
   contents: read
 
-# Una publicación a la vez; una nueva espera a la que corre y ninguna la cancela.
-concurrency:
-  group: talento-real
-  cancel-in-progress: false
-  queue: max
-
 jobs:
-  # Si «Migraciones de Talento» corre para esta misma versión, espera a que
-  # termine: así la función no sale antes que las tablas que usa. Si las
-  # migraciones fallan, no publica y lo dice (esperar-al-flujo.mjs). Va aparte,
-  # sin el entorno ni ningún secreto: solo lee las corridas.
+  # Espera a toda corrida de «Migraciones de Talento» en main que no haya
+  # terminado, sea de esta versión o de otra: así la función no sale antes que
+  # las tablas que usa. Si la última migración no terminó bien (falló o se
+  # canceló), no publica y lo dice (esperar-al-flujo.mjs --todas). Va aparte, sin
+  # el entorno ni ningún secreto, y fuera de la fila «talento-real»: si hiciera
+  # fila, esperaría detrás de las mismas migraciones a las que espera.
   esperar-a-las-migraciones:
     name: Esperar a las migraciones de Talento
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
@@ -92,7 +91,7 @@ jobs:
       - name: Esperar a «Migraciones de Talento» de esta misma versión
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node herramientas/desplegar/esperar-al-flujo.mjs migraciones-talento.yml
+        run: node herramientas/desplegar/esperar-al-flujo.mjs migraciones-talento.yml --todas
 
   desplegar:
     name: Desplegar Talento
@@ -102,6 +101,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     environment: talento
+    # Una publicación a la vez, en la misma fila que las migraciones, el padrón y
+    # la preparación: nada toca Talento a la vez. Una nueva espera a la que corre
+    # y ninguna la cancela. Va en el trabajo, no en todo el flujo (ver arriba).
+    concurrency:
+      group: talento-real
+      cancel-in-progress: false
+      queue: max
     # Si la revisión de vigencia dice que no se publica, «anotar» cancela la corrida.
     outputs:
       publicar: ${{ steps.vigente.outputs.publicar }}

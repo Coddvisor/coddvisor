@@ -69,6 +69,7 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
       "modulos/**",
       "paquetes/**",
       "sistema/herramientas/repartidor/**",
+      "sistema/herramientas/desplegar/supabase.ts",
       ".github/workflows/desplegar-talento-real.yml",
     ]) {
       assert.include(rutas, ruta);
@@ -80,12 +81,12 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
     );
   });
 
-  it("RNF-SEG-01: antes de publicar espera a las migraciones de Talento de la misma versión, sin secretos", () => {
+  it("RNF-SEG-01: antes de publicar espera a toda migración de Talento que corre en main, sin secretos", () => {
     const esperar = trabajo(flujo, "esperar-a-las-migraciones");
     assert.notStrictEqual(esperar, "", "falta el trabajo que espera a las migraciones");
     assert.match(
       esperar,
-      /run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml$/m,
+      /run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml --todas$/m,
     );
     assert.notMatch(esperar, /secrets\.|environment:/);
     assert.match(desplegar, /^ {4}needs: esperar-a-las-migraciones$/m);
@@ -106,7 +107,13 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
     // ve ningún secreto ni corre código del repositorio.
     for (const nombre of ["esperar-a-las-migraciones", "desplegar"])
       assert.notMatch(trabajo(flujo, nombre), /actions: write/, nombre);
-    assert.match(arriba, /^concurrency:\n {2}group: talento-real\n {2}cancel-in-progress: false/m);
+    // La fila «talento-real» va en el trabajo que publica, no en todo el flujo:
+    // si no, la espera haría fila detrás de las migraciones a las que espera.
+    assert.notMatch(arriba, /^concurrency:/m);
+    assert.match(
+      desplegar,
+      /^ {4}concurrency:\n {6}group: talento-real\n {6}cancel-in-progress: false/m,
+    );
   });
 
   it("RNF-SEG-01: las acciones de afuera van fijadas por su huella", () => {

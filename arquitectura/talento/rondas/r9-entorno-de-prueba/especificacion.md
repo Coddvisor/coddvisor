@@ -285,7 +285,8 @@ Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al p
   `desplegar-talento-real.yml` publica al unir a `main` un cambio de lo que
   lleva la web, las funciones o el Worker, como el servicio y el repartidor
   (`../../../propuestas/publicar-al-unir.md`, decidida por la fundadora el
-  2-dic-2026: «al unir se publica todo»). Espera a las migraciones de Talento
-  de la misma versión y no pisa un cambio más nuevo. El botón a mano sigue.
+  2-dic-2026: «al unir se publica todo»). Espera a toda migración de Talento
+  que corre en `main`, no publica si la última falló o se canceló, y no pisa un
+  cambio más nuevo. El botón a mano sigue.
   Pedido en la sesión del 17-dic-2026, al ver que unir #522 no cambiaba
   talento.coddvisor.com. DN, 2026-12-17.

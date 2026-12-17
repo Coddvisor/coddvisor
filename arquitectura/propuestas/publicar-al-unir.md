@@ -64,15 +64,19 @@ publica al unir, como el servicio y el repartidor:
 
 - Arranca si el cambio toca la web, las funciones, los módulos, los paquetes o
   el Worker (sus rutas de «push»). Una guía sola no publica.
-- Espera a «Migraciones de Talento» de la misma versión
-  (`esperar-al-flujo.mjs`), para que la función no salga antes que sus tablas.
+- Espera a toda corrida de «Migraciones de Talento» en `main` que no haya
+  terminado, sea de su versión o de otra (`esperar-al-flujo.mjs --todas`), para
+  que la función no salga antes que sus tablas. Si la última migración falló o
+  se canceló, no publica. La espera va fuera de la fila «talento-real», que
+  comparte con las migraciones: si hiciera fila, se trabaría con ellas.
 - No pisa un cambio más nuevo (`sigue-vigente.mjs`): si llegó otro, se cancela
   en gris.
 - Su entorno, «talento», no pide revisores: no hace falta ningún paso en
   GitHub.
 - Cada publicación cambia el secreto que comparten la función y el Worker, así
-  que /api responde 403 por un minuto. Con publicaciones más seguidas, eso pasa
-  más veces.
+  que /api responde 403 desde que se guarda hasta que sale el Worker: unos
+  minutos, porque en medio se arman las funciones. Con publicaciones más
+  seguidas, eso pasa más veces.
 
 ## Lo que se pierde
 
