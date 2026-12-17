@@ -249,10 +249,10 @@ Lo técnico:
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
   maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
   público abriría otro diseño que el del prototipo.
-- Sacar Zod de la web real, para que su JavaScript baje a los 300 KiB sin
-  comprimir de EX-20. Hoy pesa unos 840 KiB, y casi 330 son de Zod, que la
-  web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
-  abajo, en R12).
+- Sacar Zod de la web real (R23, `../rondas/r23-la-web-sin-zod/`). El 17-dic-2026
+  pesaba 895 KiB y sin Zod, unos 505: el techo pasa a 570 KiB, y los 300 de
+  EX-20 quedan como meta sin fecha (antes, decidido el 10-dic-2026, abajo, en
+  R12, se esperaba llegar a 300).
 - Quitar la lista de invitados de la apertura cerrada (R9, decidido el
   10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
   (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
