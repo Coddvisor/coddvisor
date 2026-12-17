@@ -4,12 +4,12 @@ import { SituacionDeEntrevista, SituacionDePostulacion } from "@coddvisor/empleo
 import { describe, expect, it } from "vitest";
 import { ETAPAS, etapaDeHoy, pasosDelCamino } from "./camino.tsx";
 
-describe("EX-08: el camino de una postulación", () => {
-  it("EX-08: las etapas son cuatro y van en orden: enviada, le interesa, entrevista y respuesta", () => {
+describe("RF-TAL-09 y EX-08: el camino de una postulación", () => {
+  it("RF-TAL-09 y EX-08: las etapas son cuatro y van en orden: enviada, le interesa, entrevista y respuesta", () => {
     expect(ETAPAS).toEqual(["enviada", "le_interesa", "entrevista", "respuesta"]);
   });
 
-  it("EX-08: cada situación, con cada entrevista, tiene su etapa o no lleva camino", () => {
+  it("RF-TAL-09 y EX-08: cada situación, con cada entrevista, tiene su etapa o no lleva camino", () => {
     const entrevistas = [null, ...SituacionDeEntrevista.options];
     for (const situacion of SituacionDePostulacion.options)
       for (const entrevista of entrevistas) {
@@ -18,7 +18,7 @@ describe("EX-08: el camino de una postulación", () => {
       }
   });
 
-  it("EX-08: recién enviada, va en la primera etapa y las demás están por venir", () => {
+  it("RF-TAL-09 y EX-08: recién enviada, va en la primera etapa y las demás están por venir", () => {
     expect(pasosDelCamino({ situacion: "enviada", entrevista: null })).toEqual([
       { etapa: "enviada", estado: "actual" },
       { etapa: "le_interesa", estado: "pendiente" },
@@ -27,7 +27,7 @@ describe("EX-08: el camino de una postulación", () => {
     ]);
   });
 
-  it("EX-08: cuando al negocio le interesa, lo de antes queda hecho", () => {
+  it("RF-TAL-09 y EX-08: cuando al negocio le interesa, lo de antes queda hecho", () => {
     expect(pasosDelCamino({ situacion: "me_interesa", entrevista: null })).toEqual([
       { etapa: "enviada", estado: "hecho" },
       { etapa: "le_interesa", estado: "actual" },
@@ -55,7 +55,7 @@ describe("EX-08: el camino de una postulación", () => {
       expect(etapaDeHoy({ situacion: "me_interesa", entrevista }), entrevista).toBe("le_interesa");
   });
 
-  it("EX-08: sin la entrevista a la mano (la lista no la trae), dice hasta dónde se sabe", () => {
+  it("RF-TAL-09 y EX-08: sin la entrevista a la mano (la lista no la trae), dice hasta dónde se sabe", () => {
     expect(etapaDeHoy({ situacion: "me_interesa" })).toBe("le_interesa");
   });
 
