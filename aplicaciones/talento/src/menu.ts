@@ -53,6 +53,17 @@ export interface DatosDeLaRuta {
   /** Su fila del menú, o null si la página no tiene la suya. */
   readonly pestana: ClaveDePestana | null;
   readonly ancho: AnchoDeLaPagina;
+  /**
+   * La portada oscura de una página de inicio, con las claves de su título y su bajada en el catálogo. La
+   * pinta el marco a todo el ancho, antes de la página, como la banda de la maqueta. Sin ella, ninguna.
+   */
+  readonly portada?: PortadaDeLaRuta | undefined;
+}
+
+/** Las claves del título y la bajada de una portada. */
+export interface PortadaDeLaRuta {
+  readonly titulo: string;
+  readonly bajada: string;
 }
 
 declare module "@tanstack/react-router" {
@@ -69,6 +80,14 @@ export function faltasDeLaRuta(datos: unknown): string[] {
     faltas.push("pestana: falta (null si no tiene fila) o no es una de la lista");
   if (!ANCHOS.includes(d.ancho as AnchoDeLaPagina))
     faltas.push("ancho: falta o no es uno de la lista");
+  if (d.portada !== undefined) {
+    const p = (typeof d.portada === "object" && d.portada !== null ? d.portada : {}) as Record<
+      string,
+      unknown
+    >;
+    if (typeof p.titulo !== "string" || typeof p.bajada !== "string")
+      faltas.push("portada: le falta la clave de su título o de su bajada");
+  }
   return faltas;
 }
 

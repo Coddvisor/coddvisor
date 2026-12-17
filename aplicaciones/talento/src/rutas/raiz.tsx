@@ -10,6 +10,7 @@
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Encabezado,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
@@ -201,6 +202,13 @@ function Disposicion() {
       }
       alNavegar={alNavegar}
     >
+      {datos.portada ? (
+        <Encabezado
+          portada
+          titulo={texto(datos.portada.titulo)}
+          bajada={texto(datos.portada.bajada)}
+        />
+      ) : null}
       <Pagina ancho={datos.ancho}>
         <Outlet />
       </Pagina>

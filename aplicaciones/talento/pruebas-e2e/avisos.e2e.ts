@@ -142,7 +142,7 @@ test.fail(
   },
 );
 
-test.fail(
+test(
   "EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegido de entrada",
   async ({ page }) => {
     await page.setViewportSize(COMPUTADORA);
@@ -172,7 +172,7 @@ test.fail(
   },
 );
 
-test.fail(
+test(
   "EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; la tarjeta muestra tres y «y N más»",
   async ({ page }) => {
     for (const tamano of [TELEFONO, COMPUTADORA]) {

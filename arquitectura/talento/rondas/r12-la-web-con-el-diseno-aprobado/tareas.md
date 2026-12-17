@@ -187,9 +187,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [x] T37 `ListaYDetalle`: sin un elegido de entrada, un texto cuando no hay
   nada elegido, y la lista como ruta madre. Cumple: EX-08. Hecho cuando: su
   historia muestra la computadora y el celular. (hecha por FE, 2026-12-16)
-- [ ] T38 Avisos: la portada oscura con su título y su bajada, la lista con
+- [x] T38 Avisos: la portada oscura con su título y su bajada, la lista con
   la tarjeta y «Ver más». Necesita: T36, T37. Cumple: RF-TAL-07, EX-08,
-  EX-10. Hecho cuando: los casos de la lista de T35 pasan sin la marca.
+  EX-10. Hecho cuando: los casos de la lista de T35 pasan sin la marca. (hecha por FE, 2026-12-16)
 - [ ] T39 `Tarjeta` con `icono` y `paso`, y `BarraDeAccion`. Cumple: EX-08,
   EX-10. Hecho cuando: sus historias y sus pruebas pasan.
 - [ ] T40 Un aviso: «Volver a los avisos», el pago grande, un bloque con

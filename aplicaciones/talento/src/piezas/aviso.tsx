@@ -42,11 +42,22 @@ export function datosDeLasOpciones(opciones: Opciones) {
 export const conValor = <T extends { valor: string }>(datos: T[]) =>
   datos.filter((d) => d.valor !== "");
 
-/** El aviso entero, como lo ve quien busca trabajo. */
-export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
+/**
+ * El aviso entero, como lo ve quien busca trabajo. Compacto es el que va al lado de la lista: su título es
+ * de segundo nivel, porque la página ya tiene el suyo, y lleva a la página del aviso en vez de volver.
+ */
+export function AvisoAbierto({
+  ficha: a,
+  cat,
+  compacto = false,
+}: {
+  ficha: FichaPublica;
+  cat: Catalogos;
+  compacto?: boolean;
+}) {
   return (
     <>
-      <Titulo>{a.puesto}</Titulo>
+      <Titulo nivel={compacto ? 2 : 1}>{a.puesto}</Titulo>
       <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
       {a.rucActivoYHabido ? <Parrafo>{texto("talento.publico.insignia")}</Parrafo> : null}
       <Tarjeta>
@@ -77,7 +88,13 @@ export function AvisoAbierto({ ficha: a, cat }: { ficha: FichaPublica; cat: Cata
         ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
         cat={cat}
       />
-      <EnlaceALaPagina to="/">{texto("talento.publico.volver")}</EnlaceALaPagina>
+      {compacto ? (
+        <EnlaceALaPagina to="/trabajos/$id" params={{ id: a.id }}>
+          {texto("talento.publico.ver")}
+        </EnlaceALaPagina>
+      ) : (
+        <EnlaceALaPagina to="/">{texto("talento.publico.volver")}</EnlaceALaPagina>
+      )}
     </>
   );
 }
