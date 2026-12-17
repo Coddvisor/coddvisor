@@ -1,0 +1,145 @@
+# El padrón de la SUNAT en la base de Talento (R9, T31; plan de R9, K).
+#
+# - En una solicitud que toca la carga corre solo el ensayo: migra una base de
+#   prueba con la imagen de Supabase de la base real, baja el padrón de verdad
+#   (unos 400 MB), lo carga dos veces y pasa la vigía. No ve ningún secreto ni
+#   ningún entorno: la base vive solo dentro del runner.
+# - Cada día, o a mano desde main, carga el padrón en la base de Talento y pasa
+#   la vigía, en el entorno «talento», que solo abre main. Unir a main no carga
+#   nada: la primera carga es la del reloj, o la que alguien lanza a mano.
+#
+# El entorno «talento» necesita:
+# - BASE_DE_DATOS_URL_PADRON: el rol de entrada que solo puede cargar el padrón.
+# - BASE_DE_DATOS_URL_TRABAJOS: el rol de entrada de los trabajos, para la vigía.
+# El certificado de la base es público y lo guarda el repositorio. Sin los dos
+# secretos la corrida falla y GitHub avisa por correo: no carga a medias.
+#
+# Si la SUNAT no responde o el archivo llega dañado, la corrida falla y la base
+# sigue con el padrón anterior, que vale 3 días. Después, publicar responde «no
+# disponible» y ningún aviso se pausa. Se puede repetir a mano: el mismo archivo
+# no cambia nada.
+#
+# Lo que dice la corrida es público: solo cuentas y motivos, ningún RUC, nombre
+# ni conexión.
+name: Padrón de la SUNAT
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/padron-sunat.yml'
+      - 'aplicaciones/servidor/src/cargar-padron.ts'
+      - 'aplicaciones/servidor/src/medir-padron.ts'
+      - 'aplicaciones/servidor/src/leer-zip.ts'
+      - 'aplicaciones/servidor/src/vigia.ts'
+      - 'aplicaciones/servidor/src/base-directa.ts'
+      - 'aplicaciones/servidor/src/paises.ts'
+      - 'paquetes/paises/pe/padron.ts'
+      - 'paquetes/base/migraciones/*padron*'
+  # 11:23 UTC, las 06:23 de Lima: antes de que abra un negocio.
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COREPACK: corepack@0.36.0
+
+jobs:
+  ensayar:
+    name: Ensayar la carga con el padrón de verdad
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        # La misma imagen, por su huella, que ensayo-en-supabase.yml.
+        image: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
+        env:
+          POSTGRES_PASSWORD: ensayo-dentro-del-runner
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGPASSWORD: ensayo-dentro-del-runner
+      TALENTO_MIGRAR_CONEXION: postgresql://postgres:ensayo-dentro-del-runner@localhost:5432/postgres?sslmode=disable
+      BASE_DE_DATOS_URL_PADRON: postgresql://ensayo_padron:ensayo-dentro-del-runner@localhost:5432/postgres
+      BASE_DE_DATOS_URL_TRABAJOS: postgresql://ensayo_trabajos:ensayo-dentro-del-runner@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts "$COREPACK"
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@coddvisor/servidor..."
+      - name: Migrar la base de prueba
+        run: node aplicaciones/servidor/src/migrar-talento.ts --ensayo
+      # Iguales a los que crea preparar-talento.ts en la base real.
+      - name: Crear los dos roles de entrada
+        run: |
+          psql --no-psqlrc -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create role ensayo_padron login nosuperuser nobypassrls nocreatedb nocreaterole noreplication inherit password 'ensayo-dentro-del-runner';
+          grant coddvisor_padron to ensayo_padron;
+          create role ensayo_trabajos login nosuperuser nobypassrls nocreatedb nocreaterole noreplication inherit password 'ensayo-dentro-del-runner';
+          grant coddvisor_trabajos to ensayo_trabajos;
+          SQL
+      # La segunda carga baja el mismo archivo y no cambia nada.
+      - name: Cargar el padrón dos veces
+        run: |
+          set -o pipefail
+          node aplicaciones/servidor/src/cargar-padron.ts
+          node aplicaciones/servidor/src/cargar-padron.ts | tee segunda.txt
+          grep -q '"resultado":"sin_cambios"' segunda.txt
+      - name: Pasar la vigía
+        run: node aplicaciones/servidor/src/vigia.ts
+
+  cargar:
+    name: Cargar el padrón en la base de Talento
+    # Solo desde main: una solicitud nunca llega a la base real, y a mano también
+    # se puede elegir otra rama, que aquí no pasa.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: talento
+    # Comparte el grupo con migrar, preparar y publicar: nada toca Talento a la vez.
+    concurrency:
+      group: talento-real
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --ignore-scripts "$COREPACK"
+      - run: corepack enable
+      # La instalación no ve los secretos.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter "@coddvisor/servidor..."
+      - name: Cargar el padrón
+        env:
+          BASE_DE_DATOS_URL_PADRON: ${{ secrets.BASE_DE_DATOS_URL_PADRON }}
+        run: |
+          BASE_DE_DATOS_CA="$(cat aplicaciones/servidor/supabase/prod-ca-2021.crt)"
+          export BASE_DE_DATOS_CA
+          node aplicaciones/servidor/src/cargar-padron.ts
+      # Aunque la carga falle: dice si el padrón que quedó todavía vale.
+      - name: Pasar la vigía
+        if: ${{ !cancelled() }}
+        env:
+          BASE_DE_DATOS_URL_TRABAJOS: ${{ secrets.BASE_DE_DATOS_URL_TRABAJOS }}
+        run: |
+          BASE_DE_DATOS_CA="$(cat aplicaciones/servidor/supabase/prod-ca-2021.crt)"
+          export BASE_DE_DATOS_CA
+          node aplicaciones/servidor/src/vigia.ts
