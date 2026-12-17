@@ -238,7 +238,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await page.goto(`/trabajos/${aviso}`);
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await expect(page).toHaveURL(new RegExp(`/perfil\\?aviso=${aviso}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.perfil.titulo"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_perfil"));
   await revisar(page, "perfil");
 
   // A medias se guarda, y marca lo que postular pide, con el foco en el primero.

@@ -1,0 +1,65 @@
+// Mi perfil con el diseño de la maqueta (R12, T57; RF-TAL-08, EX-08, EX-18): una tarjeta por sección y, al
+// lado en la computadora y debajo en el teléfono, «Así le ven los negocios» y lo que falta para postular.
+// Lo que se muestra al lado sale de lo que la persona escribe, sin guardar; nunca su fecha de nacimiento
+// ni su celular, que el negocio no ve en la ficha (RF-TAL-08, RF-TAL-11).
+import { texto } from "@coddvisor/textos";
+import { expect, test } from "@playwright/test";
+import { entrarComo, perfilDe } from "./escenario.ts";
+import { PERSONAS } from "./personas.ts";
+import { revisar } from "./revisar.ts";
+
+const PERFIL = {
+  nombre: "Rosa Elena Quispe",
+  fechaNacimiento: "1999-05-20",
+  distrito: "Villa El Salvador",
+  celular: "987654321",
+};
+
+test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven los negocios y lo que falta", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfil));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/perfil");
+  // Su título es el de su fila en el menú de la cuenta (EX-22).
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_perfil"));
+  for (const seccion of ["sus_datos", "lo_que_sabe", "sobre_usted"])
+    await expect(
+      page.getByRole("heading", { level: 2, name: texto(`talento.perfil.${seccion}`) }),
+    ).toBeVisible();
+
+  const lado = page.getByRole("complementary", { name: texto("talento.perfil.asi_le_ven") });
+  const datos = page.getByRole("heading", { level: 2, name: texto("talento.perfil.sus_datos") });
+  // En la computadora, al lado.
+  expect((await lado.boundingBox())?.x ?? 0).toBeGreaterThan((await datos.boundingBox())?.x ?? 0);
+
+  // Sin datos, dice lo que falta para postular, como un aviso y no como un error.
+  const falta = lado.getByRole("note");
+  await expect(falta).toContainText(texto("talento.perfil.falta_para_postular_lado"));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Lo que escribe se ve al lado, como lo verá el negocio; la fecha y el celular, no.
+  await page.getByLabel(texto("talento.perfil.nombre")).fill(PERFIL.nombre);
+  await page.getByLabel(texto("talento.perfil.distrito")).fill(PERFIL.distrito);
+  await page.getByLabel(texto("talento.perfil.fecha_nacimiento")).fill(PERFIL.fechaNacimiento);
+  await page.getByLabel(texto("talento.perfil.celular")).fill(PERFIL.celular);
+  await page.getByLabel(texto("talento.oficios.cocina")).check();
+  await expect(lado).toContainText(PERFIL.nombre);
+  await expect(lado).toContainText(PERFIL.distrito);
+  await expect(lado).toContainText(texto("talento.oficios.cocina"));
+  await expect(lado).not.toContainText(PERFIL.celular);
+  await expect(falta).toContainText(texto("talento.perfil.listo_para_postular"));
+  await revisar(page, "perfil-1280");
+
+  // Guardar está en el lado, y es la única acción ámbar de la página (EX-10).
+  await lado.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
+  await expect(page.getByText(texto("talento.perfil.guardado"))).toBeVisible();
+
+  // En el teléfono, el lado va debajo y nada se sale de la pantalla.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
+  await expect(lado).toContainText(PERFIL.nombre);
+  expect((await lado.boundingBox())?.y ?? 0).toBeGreaterThan((await datos.boundingBox())?.y ?? 0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await revisar(page, "perfil-375");
+});
