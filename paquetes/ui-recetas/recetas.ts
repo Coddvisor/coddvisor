@@ -885,6 +885,9 @@ export type PropsDePagina = VariantProps<typeof pagina>;
 
 // Una tabla (EX-08): por debajo del corte «tablet» esconde sus columnas secundarias y, si aun así no
 // cabe, se desliza dentro de su caja con la primera columna fija. La página nunca se desliza de lado.
+// La primera columna nunca se angosta más que su mínimo: antes, la tabla se desliza (EX-29). Desde el
+// corte «tablet», donde sobra ancho, solo ella baja de renglón: las demás van en uno, así un estado no
+// se parte. En el teléfono las demás sí bajan de renglón, para dejarle el ancho al nombre de la fila.
 export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
@@ -899,8 +902,9 @@ export const tabla = tv({
     primera: {
       true: {
         titulo: "sticky left-0 z-1 bg-card",
-        celda: "sticky left-0 z-1 bg-card w-full wrap-anywhere",
+        celda: "sticky left-0 z-1 bg-card w-full min-w-table-first wrap-anywhere",
       },
+      false: { celda: "tablet:whitespace-nowrap" },
     },
     secundaria: {
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },

@@ -123,6 +123,17 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
 - Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
   abre su negocio con ese RUC para publicar, entonces no nace ningún negocio
   y lee que le pida a su dueño que lo invite.
+- Dado quien ya abrió su negocio o aceptó una invitación, cuando entra otra
+  vez, desde el mismo equipo u otro, entonces ve su negocio sin registrarlo de
+  nuevo. Si trabaja en más de uno, no se elige ninguno hasta que haya una
+  pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
+  17-dic-2026: antes, la sesión nueva nacía sin
+  negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
+  de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
+  último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
+  y postular no piden elegir. Puede cambiar de negocio sin volver a entrar.
+  (R24; se cumple cuando se construya: hasta entonces rige el caso anterior.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 

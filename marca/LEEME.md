@@ -6,10 +6,12 @@ Logos, colores y guía de identidad de Coddvisor.
 |---|---|
 | Logos en SVG (para imprenta, letreros y web) | `logo/` |
 | Logos en PNG con fondo transparente | `logo/png/` |
-| El gato solo, para foto de perfil | `logo/whatsapp/` |
+| La foto de perfil: el ícono, con luz | `logo/coddvisor-icono.svg` y `logo/png/coddvisor-icono.png` |
+| El gato solo y plano sobre un color, para un perfil o una portada donde el ícono no va: sobre ámbar, en blanco o en un solo color | `logo/whatsapp/` |
 | Los íconos de la app del negocio y de la app de Talento, para iPhone y Android, en SVG y PNG | `logo/app/` |
 | Imagen de vista previa al compartir un enlace | `logo/redes/` |
 | Todas las versiones en una sola imagen | `logo/hoja-de-logos.png` |
+| La fuente del logo: de dónde salen la cabeza del gato y todas las imágenes | `taller/logo/` |
 | Colores | `colores.css` |
 | Letras (Space Grotesk y Space Mono), con su licencia | `fuentes/` |
 | Guía de marca y sistema de diseño: cómo habla, cómo se dibuja y cómo se ven las pantallas | `identidad-de-marca.html` |
@@ -37,13 +39,17 @@ Reglas de uso:
    la foto de perfil, la pestaña del navegador, dentro del sistema y en la cabecera de un
    producto en el celular, junto al nombre del producto (regla 4). (Cambio del 7-dic-2026.)
 2. La palabra no se vuelve a escribir con el teclado: siempre se usa el archivo.
-3. No estirar, girar, recolorear ni ponerle sombras al logo. Una excepción a la vista: el
-   ícono de la app del negocio y el de Coddvisor Talento (`logo/app/`) redibujan el gato, con
-   orejas de punta redonda, un azul más claro que el cobalto y una luz suave, y llevan una
-   boleta o un maletín. Se usan solo como ícono de app y desde su archivo; su luz y su azul no
-   pasan al logo, a la foto de perfil ni a la pestaña. Se corrigen en `taller/icono-app/` y
-   `taller/icono-talento/`, que los escriben aquí. La guía lo muestra en «Usos incorrectos».
-   (Aprobado por la fundadora el 15-dic-2026, C26 y C27 de la brújula.)
+3. No estirar, girar, recolorear ni ponerle sombras al logo. El logotipo, el gato solo y la
+   pestaña van planos y de un color. Una excepción a la vista: los íconos llevan luz. Son el
+   ícono (`logo/coddvisor-icono.svg`, la foto de perfil), el ícono de inicio del iPhone
+   (`logo/favicon-180.png`) y los íconos de la app del negocio y de Coddvisor Talento
+   (`logo/app/`). Llevan un azul más claro que el cobalto, una luz suave y una sombra suave; los
+   de las apps muestran además una boleta o un maletín. Se usan solo desde su archivo.
+   Desde el 17-dic-2026 el logo lleva la misma cabeza que el ícono de la app, con las orejas de
+   punta redonda: antes las tenía en punta. Se corrige en `taller/logo/`, `taller/icono-app/` y
+   `taller/icono-talento/`, que escriben aquí. La guía lo muestra en «Usos incorrectos».
+   (Los íconos de las apps los aprobó la fundadora el 15-dic-2026, C26 y C27 de la brújula. La
+   cabeza nueva del logo y la luz del ícono, el 17-dic-2026, C29.)
 4. Un producto de Coddvisor, como Talento, firma con el logotipo entero, una línea fina y su
    nombre en Space Grotesk, en el color del texto: nunca en ámbar, nunca dibujado con el trazo
    de «coddvisor» y nunca dentro de una píldora. Donde el logotipo y el nombre no entran sin
@@ -64,6 +70,8 @@ lo revisa en la guía misma:
 6. Nada brilla: sin sombras en reposo, sin vidrio esmerilado ni desenfoques, y sin degradados
    fuera de la franja de siete tonos. La sombra queda para lo que flota, como pide EX-17; en la
    guía, solo el menú «En esta página». Los radios son los de EX-17: 8, 12 y 20, y la píldora.
+   Esto vale para las pantallas y las páginas. Los íconos de la regla 3 son dibujos de la marca y
+   llevan su luz: son la excepción, y solo ellos.
 7. Las secciones se separan con aire y alternan dos fondos planos (`--seccion` y
    `--seccion-alterna`), sin líneas. Un solo bloque de color fuerte por página
    (`--bloque-fuerte`); las maquetas y los dibujos que muestran la marca sobre su fondo no
