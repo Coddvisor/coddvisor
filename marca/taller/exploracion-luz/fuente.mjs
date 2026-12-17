@@ -5,7 +5,7 @@
 // Ningún color se escribe aquí: salen de marca/colores.css y de las paletas del taller.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, EN_CABEZA, OJOS, OJO, PAPEL, EN_PAPEL, FILO_ANCHO, boleta, renglones, circulo, luz, iphone as appHoy } from '../icono-app/fuente.mjs';
+import { CABEZA, CABEZA_CAJA, EN_CABEZA, OJOS, OJO, PAPEL, EN_PAPEL, FILO_ANCHO, boleta, renglones, circulo, luz, iphone as appHoy } from '../icono-app/fuente.mjs';
 import { CAJA, ASA, TAPA, CIERRE, EN_MALETIN, GROSOR, MALETIN, FILO, FONDO_ERP, iphone as talentoHoy } from '../icono-talento/fuente.mjs';
 import { forma, banda, mancha, dentro, recorte, filtros } from '../gato/mascota.mjs';
 
@@ -22,7 +22,11 @@ const COBALTO = marca('cobalto');
 const BLANCO = marca('blanco');
 const AZUL = marca('azul-real');
 const CELESTE_OSCURO = marca('celeste-oscuro');
+const AMBAR = marca('ambar');
 const HOJA = { texto2: marca('texto-2'), borde: marca('borde'), superficie: marca('superficie') };
+// El fondo de una pestaña del navegador en modo oscuro: la superficie oscura de la marca.
+const oscuroCss = css.slice(css.indexOf('[data-tema="oscuro"] {'));
+const PESTANA_OSCURA = oscuroCss.match(/--superficie:\s*(#[0-9A-Fa-f]{6})/)[1];
 // La sombra sobre el azul del fondo, y el tinte del papel en sombra: los dos ya son del ícono de la app.
 const NOCHE = app.boleta.filoOscuro;
 const PAPEL_SOMBRA = app.boleta.renglon;
@@ -36,15 +40,15 @@ const conIds = (s, p) => s.replaceAll('id="', `id="${p}`).replaceAll('url(#', `u
 
 // --- La cara ---
 // Un ojo. Con luz: echa una sombra muy chica sobre la cara y, por dentro, recoge algo de luz abajo, al centro.
-const ojo = (p, x, i, conLuz) =>
+const ojo = (p, x, i, conLuz, puntos = true) =>
   (conLuz ? dentro(p, 'cabeza', mancha(p, x + 0.6, OJO.y + 0.9, OJO.r + 0.6, OJO.r + 0.6, SOMBRA, 0.16, 1)) : '') +
   circulo(x, OJO.y, OJO.r, COBALTO) +
   (conLuz ? dentro(p, `ojo${i}`, mancha(p, x, OJO.y + 5.2, 5, 2.6, AZUL, 0.3, 2)) : '') +
-  circulo(x + OJO.luz.dx, OJO.y + OJO.luz.dy, OJO.luz.r, BLANCO);
+  (puntos ? circulo(x + OJO.luz.dx, OJO.y + OJO.luz.dy, OJO.luz.r, BLANCO) : '');
 // La cabeza del ícono, en su lienzo. Con luz: luz arriba a la izquierda y sombra abajo a la derecha, las dos suaves.
-const cabeza = (p, conLuz, relleno = `url(#${p}gato)`) => `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="${relleno}"/>` +
+const cabeza = (p, conLuz, relleno = `url(#${p}gato)`, puntos = true) => `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="${relleno}"/>` +
   (conLuz ? dentro(p, 'cabeza', mancha(p, 33, 40, 11, 12, BRILLO, 0.3, 5) + banda(p, 'M82 28V60C82 74 72 82 60 82H42', SOMBRA, 0.2, 9, 5)) : '') +
-  OJOS.map((x, i) => ojo(p, x, i, conLuz)).join('') + '</g>';
+  OJOS.map((x, i) => ojo(p, x, i, conLuz, puntos)).join('') + '</g>';
 // La sombra que la cabeza echa sobre el fondo: cae abajo y a la derecha, y se pierde.
 const sombraDeLaCabeza = (p) => `<g transform="translate(2.4 3.6)">${forma(p, CABEZA, NOCHE, 0.5, 3.5, `transform="${EN_CABEZA}"`)}</g>`;
 
@@ -67,6 +71,25 @@ const icono = (p, objeto, masDefs = '') => defs(p, masDefs) + fondo(p, true) + o
 // La cara sola: hoy, con luz, y solo la luz sobre blanco.
 export const cara = (p, modo) => defs(p) + (modo === 'soloLuz' ? `<rect width="100" height="100" fill="${HOJA.superficie}"/>` : fondo(p, modo === 'luz')) +
   (modo === 'hoy' ? '' : sombraDeLaCabeza(p)) + cabeza(p, modo !== 'hoy', modo === 'soloLuz' ? BLANCO : undefined);
+
+// --- La cara como ícono de la web: la idea de quien lleva la app, el 17-dic-2026 ---
+// La cabeza, al centro del cuadrado y un poco más grande: sin boleta no hace falta dejarle lugar.
+const [TX, TY, K, OX, OY] = EN_CABEZA.match(/-?\d*\.?\d+/g).map(Number);
+const MEDIO = [(CABEZA_CAJA[0] + CABEZA_CAJA[2]) / 2, (CABEZA_CAJA[1] + CABEZA_CAJA[3]) / 2];
+const AL_CENTRO = `translate(50 50.5) scale(1.08) translate(${-(TX + K * (MEDIO[0] + OX))} ${-(TY + K * (MEDIO[1] + OY))})`;
+export const webCara = (p, puntos) => defs(p) + fondo(p, true) + `<g transform="${AL_CENTRO}">${sombraDeLaCabeza(p)}${cabeza(p, true, undefined, puntos)}</g>`;
+// La pestaña del navegador: ahí no entra la luz. La cabeza va plana y de un color, con los ojos huecos.
+const hueco = (x) => `M${x - OJO.r} ${OJO.y}a${OJO.r} ${OJO.r} 0 1 0 ${2 * OJO.r} 0a${OJO.r} ${OJO.r} 0 1 0 ${-2 * OJO.r} 0Z`;
+const LADO_PESTANA = 74;
+export const pestanaCara = (color) => ({
+  caja: `${MEDIO[0] - LADO_PESTANA / 2} ${MEDIO[1] - LADO_PESTANA / 2} ${LADO_PESTANA} ${LADO_PESTANA}`,
+  dibujo: `<path fill="${color}" fill-rule="evenodd" d="${CABEZA}${OJOS.map(hueco).join('')}"/>`,
+});
+const pestanaArchivo = leer('../../logo/favicon.svg');
+export const pestanaHoy = (color) => ({
+  caja: pestanaArchivo.match(/viewBox="([^"]+)"/)[1],
+  dibujo: `<path fill="${color}" fill-rule="evenodd" d="${pestanaArchivo.match(/ d="([^"]+)"/)[1]}"/>`,
+});
 
 // --- El ícono de la app ---
 // El papel en sombra hacia abajo y a la derecha: sigue siendo blanco, pero ya no es plano.
@@ -143,12 +166,13 @@ const ALTO = { grande: 300, chicos: 120 };
 // Una fila de la hoja: cada columna, el dibujo en grande y debajo sus tamaños chicos, con su medida.
 const fila = (y, titulo, nota, columnas, { lienzo = 100, radio = RADIO, chicos = CHICOS } = {}) => {
   let d = texto(60, y, titulo, { tam: 26, peso: 700 }) + texto(60, y + 26, nota, { tam: 16, color: HOJA.texto2 });
-  columnas.forEach(([nombre, detalle, dibujo], i) => {
+  columnas.forEach(([nombre, detalle, dibujo, propio = {}], i) => {
     const x = 60 + i * 450, y0 = y + 52;
-    d += pieza(x, y0, ALTO.grande, `g${y}${i}`, dibujo(`g${y}${i}`), lienzo, radio);
+    const lienzoC = propio.lienzo ?? lienzo, radioC = propio.radio ?? radio;
+    d += pieza(x, y0, ALTO.grande, `g${y}${i}`, dibujo(`g${y}${i}`), lienzoC, radioC);
     let cx = x, pie = y0 + ALTO.grande + 16 + (chicos.length ? ALTO.chicos : -16);
     chicos.forEach((lado, j) => {
-      d += pieza(cx, pie - lado, lado, `c${y}${i}${j}`, dibujo(`c${y}${i}${j}`), lienzo, radio) + texto(cx + lado / 2, pie + 18, `${lado} px`, { tam: 13, color: HOJA.texto2, ancla: 'middle' });
+      d += pieza(cx, pie - lado, lado, `c${y}${i}${j}`, dibujo(`c${y}${i}${j}`), lienzoC, radioC) + texto(cx + lado / 2, pie + 18, `${lado} px`, { tam: 13, color: HOJA.texto2, ancla: 'middle' });
       cx += lado + 24;
     });
     const base = pie + (chicos.length ? 52 : 34);
@@ -158,16 +182,17 @@ const fila = (y, titulo, nota, columnas, { lienzo = 100, radio = RADIO, chicos =
 };
 
 const VISTO = [
-  ['En grande, la cara gana', 'Deja de verse recortada y se parece a la mascota. Es donde la luz sí suma: la mascota y la pantalla de arranque.'],
-  ['A 40 y 29 px gana el de hoy', 'El papel blanco puro, los ojos más negros y los bordes limpios se leen mejor que con luz.'],
-  ['Cada ícono pide algo distinto', 'La boleta aguanta sin filo. El maletín no: sin filo pierde el asa en chico. Si los hermanos piden lo contrario, mejor no tocar.'],
-  ['La web queda igual o peor', 'A 32 y 16 px la luz no se nota, y los ojos, que en el logo son huecos, contrastan menos.'],
-  ['Lo que se recomienda', 'No cambiar los íconos. Usar la cara con luz solo en grande. Lo dijo también una revisión independiente.'],
-  ['Si igual se quisiera cambiar', 'Los íconos están aprobados (C26 y C27) y la guía de marca no deja ponerle sombras ni brillos al logo: sería una decisión nueva.'],
+  ['En grande, la luz suma', 'La cara deja de verse recortada, y la boleta y el maletín ganan cuerpo.'],
+  ['En chico, con filo se lee como hoy', 'A 40 y 29 px la versión con filo, ya corregida, se lee igual que la de hoy. Sin filo, el maletín pierde el asa.'],
+  ['Los dos íconos, con el mismo trato', 'Si se adopta la luz, que sea con filo en los dos: son hermanos, y el maletín lo necesita.'],
+  ['La web con la cara de la app', 'Es más amable y es el mismo gato de la app. Pero es cambiar el logo: la cabeza en punta está en el logotipo, y no puede haber dos gatos.'],
+  ['Los puntos blancos, según el tamaño', 'En grande dan vida a la mirada. A 32 y 16 px son un píxel suelto: ahí, mejor sin puntos.'],
+  ['En la pestaña, sin luz', 'A 16 px va la cabeza plana, de un color. Las orejas en punta de hoy se leen algo mejor en ese tamaño.'],
+  ['Lo que pide decidir', 'Los íconos están aprobados (C26 y C27) y la guía de marca no deja cambiar el logo ni ponerle sombras: es una decisión nueva de la fundadora.'],
 ];
 
 const hoja = () => {
-  const W = 1440, H = 2960;
+  const W = 1440, H = 3910;
   let d = `<rect width="${W}" height="${H}" fill="${BLANCO}"/>`;
   d += texto(60, 70, 'A dónde puede llegar la luz', { tam: 36, peso: 700 });
   d += texto(60, 102, 'Exploración: la cara y los íconos, con las reglas de luz del gato. Nada de esto está aprobado; los íconos de hoy no cambian.', { tam: 18, color: HOJA.texto2 });
@@ -190,9 +215,25 @@ const hoja = () => {
     ['Hoy', 'marca/logo/coddvisor-icono.svg', () => webHoy()],
     ['Con luz', 'El mismo trazo, con la luz del gato', (p) => webConLuz(p)],
   ], { lienzo: 64, radio: 0, chicos: [120, 32, 16] });
-  d += texto(60, 2510, 'Lo que se ve', { tam: 26, peso: 700 });
+  d += fila(2510, '5. La web, con la cara de la app', 'La idea: dejar de usar la cabeza del logo y poner en la web la misma cara de la app, con luz. Con o sin los puntos blancos de los ojos.', [
+    ['Hoy', 'La cabeza del logo: orejas en punta, ojos huecos', () => webHoy(), { lienzo: 64, radio: 0 }],
+    ['La cara, con puntos de luz', 'Los mismos ojos del ícono de la app', (p) => webCara(p, true)],
+    ['La cara, sin puntos de luz', 'Queda la luz suave dentro del ojo', (p) => webCara(p, false)],
+  ], { chicos: [120, 32, 16] });
+  // La pestaña: la cabeza plana, de un color, sobre una pestaña clara y una oscura.
+  d += texto(60, 3140, 'En la pestaña del navegador, sin luz', { tam: 20, peso: 700 }) + texto(60, 3164, 'A 32 y 16 px. La de hoy está dibujada sobre una grilla de 16 puntos; la cara nueva habría que ajustarla igual.', { tam: 15, color: HOJA.texto2 });
+  [['Hoy', pestanaHoy], ['La cara', pestanaCara]].forEach(([nombre, dibujo], i) => {
+    const x = 60 + i * 450;
+    [[BLANCO, COBALTO, HOJA.borde], [PESTANA_OSCURA, AMBAR, PESTANA_OSCURA]].forEach(([papel, tinta, borde], j) => {
+      const xx = x + j * 200, yy = 3190, g = dibujo(tinta);
+      d += `<rect x="${xx}" y="${yy}" width="184" height="96" rx="12" fill="${papel}" stroke="${borde}" stroke-width="2"/>` +
+        [[64, 16], [32, 96], [16, 144]].map(([lado, dx]) => `<svg x="${xx + dx}" y="${yy + 48 - lado / 2}" width="${lado}" height="${lado}" viewBox="${g.caja}">${g.dibujo}</svg>`).join('');
+    });
+    d += texto(x, 3312, nombre, { tam: 18, peso: 700 }) + texto(x + 400, 3312, '64, 32 y 16 px', { tam: 13, color: HOJA.texto2, ancla: 'end' });
+  });
+  d += texto(60, 3390, 'Lo que se ve', { tam: 26, peso: 700 });
   VISTO.forEach(([titulo, nota], i) => {
-    const y = 2556 + i * 62;
+    const y = 3436 + i * 62;
     d += `<circle cx="74" cy="${y - 6}" r="14" fill="${COBALTO}"/>` + texto(74, y - 0.5, String(i + 1), { tam: 15, peso: 700, color: BLANCO, ancla: 'middle' }) +
       texto(102, y, titulo, { tam: 19, peso: 700 }) + texto(102, y + 24, nota, { tam: 15, color: HOJA.texto2 });
   });
