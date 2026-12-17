@@ -29,6 +29,7 @@ import {
   conexionDeTalento,
   type Entorno,
   ejecutorDe,
+  PUERTO_DEL_MODO_TRANSACCION,
 } from "./conexion-de-talento.ts";
 import { claveAlAzar, FORMA_SCRAM, verificadorScram } from "./scram.ts";
 
@@ -359,8 +360,6 @@ async function prepararCuentasConCandado(
 
 /** El nombre del secreto de las funciones donde va la llave del portero (entorno.ts). */
 export const SECRETO_DE_LA_LLAVE = "PORTERO_LLAVE";
-/** El puerto del repartidor de Supabase en modo transacción: por ahí entran las funciones. */
-const PUERTO_DEL_MODO_TRANSACCION = "6543";
 const SERVIDOR_DEL_REPARTIDOR = /^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$/;
 
 export interface OpcionesDeClaves {
