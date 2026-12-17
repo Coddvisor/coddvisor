@@ -116,6 +116,14 @@ describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
     assert.match(antes, /export ANDROID_AVD_HOME=/);
   });
 
+  it("RNF-PRO-08: antes de arrancar el emulador, se instala la biblioteca que le falta", () => {
+    // La máquina de GitHub no trae libpulse.so.0, y sin ella el emulador no
+    // carga, aunque corra sin sonido.
+    const paso = android.split(/\n {6}- /).find((p) => p.includes("emulator/emulator")) ?? "";
+    const antes = paso.slice(0, paso.indexOf("arrancar()"));
+    assert.match(antes, /sudo apt-get install [^\n]*libpulse0/);
+  });
+
   it("RNF-PRO-08: la pausa se lee de main, y con ella no corre nada", () => {
     // correr-flujos.mjs lee la pausa de origin/main; el trabajo trae toda la historia.
     assert.match(leer("herramientas/correr-flujos.mjs"), /origin\/main:\$\{RUTA_DE_LA_PAUSA\}/);
