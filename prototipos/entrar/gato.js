@@ -42,6 +42,7 @@
   var LUGAR = 'translate(-0.286 0.044) scale(0.6457)';
   var CABEZA = 'M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7' +
     'L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
+  var CAJA = 'translate(15 19.9) scale(70 64.6)';
   var OJOS = [{ x: 36.2, y: 54 }, { x: 63.8, y: 54 }];
   var OJO = 9;
   var PUNTOS = [{ x: 39.08, y: 50.94 }, { x: 66.68, y: 50.94 }];
@@ -54,6 +55,12 @@
 
   function linea(o, clase, curva) {
     return '<path class="gato__linea ' + clase + '" d="M' + (o.x - 7) + ' ' + (o.y + (curva > 0 ? 0 : 2.7)) + 'q7 ' + curva + ' 14 0"/>';
+  }
+  // El párpado es la misma cara, con su brillo: dos discos que se cierran juntos.
+  function parpado(o, clase) {
+    return ['cara', 'brillo'].map(function (tono) {
+      return '<circle class="gato__parpado gato__parpado--' + tono + ' ' + clase + '" cx="' + o.x + '" cy="' + o.y + '" r="' + (OJO + 0.6) + '"/>';
+    }).join('');
   }
   function punto(o) {
     return '<circle class="gato__punto" cx="' + o.x + '" cy="' + o.y + '" r="' + PUNTO + '"/>';
@@ -68,6 +75,10 @@
         '<radialGradient id="escena-brillo" cx="0.3" cy="0.22" r="0.55">' +
           '<stop offset="0" class="gato__brillo-1"/><stop offset="1" class="gato__brillo-2"/>' +
         '</radialGradient>' +
+        // La cara y su brillo, medidos en el lienzo de la cabeza (su caja, de oreja a mentón): los pinta
+        // cada párpado, para que cerrado no deje un disco de otro tono.
+        '<linearGradient id="escena-cara-fija" href="#escena-cara" gradientUnits="userSpaceOnUse" gradientTransform="' + CAJA + '"/>' +
+        '<radialGradient id="escena-brillo-fijo" href="#escena-brillo" gradientUnits="userSpaceOnUse" gradientTransform="' + CAJA + '"/>' +
         // El ojo recoge algo de luz abajo, al centro, como en los íconos.
         '<radialGradient id="escena-ojo" cx="0.5" cy="0.82" r="0.45">' +
           '<stop offset="0" class="gato__ojo-1"/><stop offset="1" class="gato__ojo-2"/>' +
@@ -82,8 +93,7 @@
               '<circle class="gato__ojo" cx="' + OJOS[0].x + '" cy="' + OJOS[0].y + '" r="' + OJO + '"/>' +
               '<circle class="gato__ojo" cx="' + OJOS[1].x + '" cy="' + OJOS[1].y + '" r="' + OJO + '"/>' +
               '<g class="gato__mirada">' + punto(PUNTOS[0]) + punto(PUNTOS[1]) + '</g>' +
-              '<circle class="gato__parpado gato__parpado--izq" cx="' + OJOS[0].x + '" cy="' + OJOS[0].y + '" r="' + (OJO + 0.6) + '"/>' +
-              '<circle class="gato__parpado gato__parpado--der" cx="' + OJOS[1].x + '" cy="' + OJOS[1].y + '" r="' + (OJO + 0.6) + '"/>' +
+              parpado(OJOS[0], 'gato__parpado--izq') + parpado(OJOS[1], 'gato__parpado--der') +
               linea(OJOS[0], 'gato__linea--cerrado gato__linea--izq', 4.8) +
               linea(OJOS[1], 'gato__linea--cerrado', 4.8) +
               linea(OJOS[0], 'gato__linea--contento', -5.4) +

@@ -291,7 +291,7 @@ export const escenaDeEntrada = tv({
     mirada: "motion-safe:transition-[translate] motion-safe:duration-(--scene-reply-look) ease-ui",
     punto: "fill-(--illustration-cat-spark)",
     parpado: [
-      "fill-(--illustration-cat-lid) [transform-box:fill-box] origin-top scale-y-0",
+      "[transform-box:fill-box] origin-top scale-y-0",
       "motion-safe:transition-[scale] motion-safe:duration-(--scene-reply-lid) ease-ui",
       "group-data-[tapa]/gato:[scale:1_1] group-data-[animo=contento]/gato:[scale:1_1]",
       "motion-safe:group-data-[parpadea]/gato:animate-gato-parpadea",

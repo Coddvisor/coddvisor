@@ -691,7 +691,9 @@ p { margin: 0; }
 .gato__reflejo { fill: url(#escena-brillo); }
 .gato__ojo { fill: url(#escena-ojo); }
 .gato__punto { fill: var(--palette-white); }
-.gato__parpado { fill: color-mix(in srgb, var(--palette-amber) 85%, var(--palette-amber-light)); }
+/* El párpado es la misma cara, con su brillo: cerrado, no deja un disco de otro tono. */
+.gato__parpado--cara { fill: url(#escena-cara-fija); }
+.gato__parpado--brillo { fill: url(#escena-brillo-fijo); }
 .gato__linea {
   fill: none;
   stroke: var(--palette-cobalt);

@@ -187,19 +187,6 @@
         "$value": "{palette.white}",
         "$description": "El punto blanco del ojo, el de los íconos de las apps. Se corre hacia lo que el gato mira."
       },
-      "lid": {
-        "$value": {
-          "colorSpace": "srgb",
-          "components": [1.0, 0.6, 0.2],
-          "hex": "#FF9933"
-        },
-        "$description": "El párpado: el tono de la cara a la altura de los ojos.",
-        "$extensions": {
-          "coddvisor": {
-            "mezcla": ["palette.amber", "palette.amber-light", 0.85]
-          }
-        }
-      },
       "line": {
         "$value": "{palette.cobalt}",
         "$description": "Los ojos cerrados y los ojos contentos."

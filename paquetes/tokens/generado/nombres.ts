@@ -95,7 +95,6 @@ export const variables = [
   "--illustration-cat-face",
   "--illustration-cat-face-bottom",
   "--illustration-cat-face-top",
-  "--illustration-cat-lid",
   "--illustration-cat-line",
   "--illustration-cat-shine",
   "--illustration-cat-shine-end",

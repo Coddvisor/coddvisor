@@ -39,6 +39,9 @@ const LUGAR = "translate(-0.286 0.044) scale(0.6457)";
 const CABEZA =
   "M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7" +
   "L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z";
+// La caja de esa cabeza en su lienzo, de oreja a mentón (CABEZA_CAJA en la misma fuente): con ella, el
+// párpado toma el degradado de la cara tal como cae sobre la cabeza entera, y no uno propio.
+const CAJA = "translate(15 19.9) scale(70 64.6)";
 const OJOS = [
   { x: 36.2, y: 54 },
   { x: 63.8, y: 54 },
@@ -239,6 +242,19 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
             <stop offset="0" className={s.brillo()} />
             <stop offset="1" className={s.brilloFin()} />
           </radialGradient>
+          {/* La cara y su brillo, medidos en el lienzo de la cabeza: los pinta cada párpado. */}
+          <linearGradient
+            id={`${id}-cara-fija`}
+            href={`#${id}-cara`}
+            gradientUnits="userSpaceOnUse"
+            gradientTransform={CAJA}
+          />
+          <radialGradient
+            id={`${id}-brillo-fijo`}
+            href={`#${id}-brillo`}
+            gradientUnits="userSpaceOnUse"
+            gradientTransform={CAJA}
+          />
           {/* El ojo recoge algo de luz abajo, al centro, como en los íconos. */}
           <radialGradient id={`${id}-ojo`} cx="0.5" cy="0.82" r="0.45">
             <stop offset="0" className={s.ojoLuz()} />
@@ -260,16 +276,20 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
                     <circle key={o.x} cx={o.x} cy={o.y} r={PUNTO} className={s.punto()} />
                   ))}
                 </g>
-                {OJOS.map((o) => (
-                  <circle
-                    key={o.x}
-                    cx={o.x}
-                    cy={o.y}
-                    r={OJO + 0.6}
-                    className={s.parpado()}
-                    onAnimationEnd={() => setParpadea(false)}
-                  />
-                ))}
+                {/* El párpado es la misma cara, con su brillo: cerrado, no deja un disco de otro tono. */}
+                {OJOS.flatMap((o) =>
+                  ["cara-fija", "brillo-fijo"].map((tono) => (
+                    <circle
+                      key={`${o.x}-${tono}`}
+                      cx={o.x}
+                      cy={o.y}
+                      r={OJO + 0.6}
+                      fill={`url(#${id}-${tono})`}
+                      className={s.parpado()}
+                      onAnimationEnd={() => setParpadea(false)}
+                    />
+                  )),
+                )}
                 {OJOS.map((o) => (
                   <path
                     key={o.x}

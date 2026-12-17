@@ -221,6 +221,18 @@ describe("EX-17: la escena de la bienvenida", () => {
     assert.notInclude(h, "pupil", "ya no lleva pupilas ámbar");
   });
 
+  it("el párpado lleva la luz de la cara que tapa: no es un disco de un solo tono", () => {
+    const h = html(<EscenaDeEntrada />);
+    // La cara y su brillo, medidos en el lienzo de la cabeza, para pintar con ellos cada párpado.
+    const fijos = [
+      ...h.matchAll(/id="([^"]+-(?:cara|brillo)-fija?o?)"[^>]*gradientUnits="userSpaceOnUse"/g),
+    ];
+    assert.lengthOf(fijos, 2, "la cara y el brillo, en el lienzo de la cabeza");
+    for (const [, id] of fijos)
+      assert.include(h, `fill="url(#${id})"`, "un párpado pintado con cada uno");
+    assert.notInclude(h, "--illustration-cat-lid", "el tono suelto del párpado ya no se usa");
+  });
+
   it("dos gatos en la misma página no comparten sus degradados", () => {
     const h = html(
       <>
