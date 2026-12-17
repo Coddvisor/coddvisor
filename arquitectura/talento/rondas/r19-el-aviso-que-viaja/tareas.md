@@ -46,10 +46,10 @@ el cartel. Cada una abre su propia solicitud.
   Cumple: RF-TAL-31.
   Hecho cuando: lo construido conserva las marcas, y la imagen pesa menos de
   600 KB y mide 300 px o más de ancho. (hecha por FA, 2026-12-16)
-- [ ] T10 La pantalla `/aviso/$direccion`, los enlaces de la lista y
+- [x] T10 La pantalla `/aviso/$direccion`, los enlaces de la lista y
   `/trabajos/$id` hacia ella, con su prueba de punta a punta primero.
   Necesita: T6. Cumple: RF-TAL-31.
-  Hecho cuando: la prueba pasa y el peso de las páginas sin cuenta no sube.
+  Hecho cuando: la prueba pasa y el peso de las páginas sin cuenta no sube. (hecha por FA, 2026-12-16)
 - [ ] T11 El contador cuenta `/aviso/` como «aviso», con su prueba primero.
   Necesita: T10. Cumple: RF-TAL-31.
   Hecho cuando: `contador.test.ts` pasa con la dirección nueva.
