@@ -60,8 +60,9 @@ export interface DatosDeLaRuta {
   readonly portada?: PortadaDeLaRuta | undefined;
 }
 
-/** Las claves del título y la bajada de una portada. */
+/** Las claves del título y la bajada de una portada, y la de su rótulo, si lo lleva. */
 export interface PortadaDeLaRuta {
+  readonly antetitulo?: string | undefined;
   readonly titulo: string;
   readonly bajada: string;
 }
@@ -87,6 +88,8 @@ export function faltasDeLaRuta(datos: unknown): string[] {
     >;
     if (typeof p.titulo !== "string" || typeof p.bajada !== "string")
       faltas.push("portada: le falta la clave de su título o de su bajada");
+    if (p.antetitulo !== undefined && typeof p.antetitulo !== "string")
+      faltas.push("portada: la clave de su rótulo no es un texto");
   }
   return faltas;
 }

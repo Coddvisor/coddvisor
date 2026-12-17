@@ -45,6 +45,7 @@ export {
   parrafo,
   pastilla,
   pila,
+  rotulo,
   tabla,
   tarjeta,
   tarjetaConExtras,

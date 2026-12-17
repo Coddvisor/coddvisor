@@ -396,6 +396,22 @@ describe("ui-web: los componentes del catálogo", () => {
     );
   });
 
+  it("EX-08, EX-17: la portada lleva su rótulo arriba del título, en la letra de máquina, y sin rótulo no deja nada", () => {
+    const h = html(
+      <Encabezado
+        portada
+        antetitulo="Muestre su talento"
+        titulo="Trabajos cerca de usted"
+        bajada="Sin pagar nada."
+      />,
+    );
+    assert.match(
+      h,
+      /<p[^>]*class="[^"]*font-mono[^"]*uppercase[^"]*"[^>]*>Muestre su talento<\/p>.*<h1/s,
+    );
+    assert.notInclude(html(<Encabezado portada titulo="Trabajos" />), "uppercase");
+  });
+
   it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {
     const ancho = (a: "ancha" | "angosta" | "entrar" | "columna") =>
       /max-w-([a-z-]+)/.exec(html(<Pagina ancho={a}>Texto</Pagina>))?.[1];
@@ -669,9 +685,42 @@ describe("ui-web: los componentes del catálogo", () => {
   it("EX-08: la cifra grande dice su número y, al lado, su unidad; sin unidad, solo el número", () => {
     assert.match(
       html(<Cifra numero="S/ 1,130.00" unidad="al mes" />),
-      /^<p[^>]*><span[^>]*font-mono[^>]*>S\/ 1,130.00<\/span><span[^>]*>al mes<\/span><\/p>$/,
+      /^<p[^>]*><span[^>]*>S\/ 1,130.00<\/span><span[^>]*>al mes<\/span><\/p>$/,
     );
     assert.notInclude(html(<Cifra numero="S/ 60.00" />), "al mes");
+  });
+
+  // Como en coddvisor.com (17-dic-2026): el importe va en la letra del texto, en negrita; la de máquina
+  // queda para los rótulos chicos.
+  it("EX-17: la cifra grande y la de la tarjeta van en la letra del texto, en negrita, no en la de máquina", () => {
+    const numero = (h: string) => /<span class="([^"]*)">S\/ 1,130.00<\/span>/.exec(h)?.[1] ?? "";
+    for (const h of [
+      html(<Cifra numero="S/ 1,130.00" unidad="al mes" />),
+      html(<TarjetaDeCifra cifra="S/ 1,130.00" titulo="Cajera" href="/x" />),
+    ]) {
+      const c = numero(h).split(/\s+/);
+      assert.include(c, "font-sans", h);
+      assert.include(c, "font-bold", h);
+      assert.notInclude(c, "font-mono", h);
+    }
+  });
+
+  it("EX-08, EX-17: el título de una tarjeta con ícono es un rótulo: chico, en la letra de máquina y en mayúsculas", () => {
+    const h = html(
+      <Tarjeta titulo="Lo que hará" icono={<IconoMaletin />}>
+        <p>Cobrar</p>
+      </Tarjeta>,
+    );
+    const c = /<h2[^>]*class="([^"]*)"[^>]*>Lo que hará<\/h2>/.exec(h)?.[1]?.split(/\s+/) ?? [];
+    for (const clase of ["font-mono", "font-bold", "text-eyebrow", "uppercase"])
+      assert.include(c, clase);
+    // La de un paso sigue siendo un título.
+    const paso = html(
+      <Tarjeta titulo="El puesto" paso={1}>
+        x
+      </Tarjeta>,
+    );
+    assert.notMatch(paso, /<h2[^>]*uppercase/);
   });
 
   it("EX-08, EX-10: la barra de acción lleva su nota y la acción que recibe, y queda fija abajo", () => {

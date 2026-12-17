@@ -39,7 +39,11 @@ const DATOS = {
   lado: "persona",
   pestana: "avisos",
   ancho: "ancha",
-  portada: { titulo: "talento.inicio.titulo", bajada: "talento.inicio.bajada" },
+  portada: {
+    antetitulo: "talento.inicio.antetitulo",
+    titulo: "talento.inicio.titulo",
+    bajada: "talento.inicio.bajada",
+  },
 } as const;
 
 async function primeraPagina(): Promise<ListaPublica> {

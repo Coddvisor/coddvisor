@@ -144,6 +144,7 @@
   --font-mono: var(--font-family-mono);
   --font-sans: var(--font-family-sans);
   --font-space-mono: var(--font-family-space-mono);
+  --font-weight-bold: var(--font-weight-bold);
   --font-weight-medium: var(--font-weight-medium);
   --font-weight-regular: var(--font-weight-regular);
   --text-body: var(--font-size-body);
@@ -154,6 +155,9 @@
   --text-card-title-wide: var(--font-size-card-title-wide);
   --text-card-title-wide--line-height: var(--leading-card-title);
   --text-card-title-wide--letter-spacing: var(--tracking-card-title);
+  --text-eyebrow: var(--font-size-eyebrow);
+  --text-eyebrow--line-height: var(--leading-eyebrow);
+  --text-eyebrow--letter-spacing: var(--tracking-eyebrow);
   --text-figure: var(--font-size-figure);
   --text-figure--line-height: var(--leading-figure);
   --text-figure--letter-spacing: var(--tracking-figure);
@@ -178,6 +182,7 @@
   --text-small--line-height: var(--leading-small);
   --leading-body: var(--leading-body);
   --leading-card-title: var(--leading-card-title);
+  --leading-eyebrow: var(--leading-eyebrow);
   --leading-figure: var(--leading-figure);
   --leading-h1: var(--leading-h1);
   --leading-h2: var(--leading-h2);
@@ -186,6 +191,7 @@
   --leading-lead: var(--leading-lead);
   --leading-small: var(--leading-small);
   --tracking-card-title: var(--tracking-card-title);
+  --tracking-eyebrow: var(--tracking-eyebrow);
   --tracking-figure: var(--tracking-figure);
   --tracking-label: var(--tracking-label);
   --tracking-title: var(--tracking-title);

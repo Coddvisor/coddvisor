@@ -58,6 +58,17 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     expect(faltasDeLaRuta({ ...conPortada, portada: { titulo: "talento.inicio.titulo" } })).toEqual(
       [expect.stringContaining("portada")],
     );
+    // Su rótulo es opcional; si lo hay, es una clave.
+    const portada = { titulo: "talento.inicio.titulo", bajada: "talento.inicio.bajada" };
+    expect(
+      faltasDeLaRuta({
+        ...conPortada,
+        portada: { ...portada, antetitulo: "talento.inicio.antetitulo" },
+      }),
+    ).toEqual([]);
+    expect(faltasDeLaRuta({ ...conPortada, portada: { ...portada, antetitulo: 3 } })).toEqual([
+      expect.stringContaining("portada"),
+    ]);
     // Un lado que no existe, y un ancho que Pagina no tiene.
     expect(faltasDeLaRuta({ lado: "visita", pestana: null, ancho: "ancha" })).toHaveLength(1);
     expect(faltasDeLaRuta({ lado: "persona", pestana: null, ancho: "enorme" })).toHaveLength(1);

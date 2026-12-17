@@ -356,14 +356,23 @@ export const titulo = tv({
 export type PropsDeTitulo = VariantProps<typeof titulo>;
 
 /**
+ * El rótulo (EX-17): un nombre chico en la letra de máquina, en mayúsculas y con las letras separadas, sobre
+ * un título o como nombre de un bloque, como en coddvisor.com (17-dic-2026). Va apagado: nombra, no llama.
+ */
+export const rotulo = tv({
+  base: "m-0 font-mono font-bold text-eyebrow uppercase text-muted-foreground wrap-anywhere",
+});
+
+/**
  * Una cifra grande con su unidad (EX-08, R12 T40): lo que paga un aviso, arriba y lo primero que se lee, en
- * la letra de los números de la marca. La unidad («al mes») va al lado, en el texto apagado.
+ * la letra del texto y en negrita, como los importes de coddvisor.com (17-dic-2026); la letra de máquina
+ * queda para los rótulos. La unidad («al mes») va al lado, en el texto apagado.
  */
 export const cifra = tv({
   slots: {
     // El tamaño va también en la caja: la cifra se lee grande entera, no solo su número.
     raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0 text-figure",
-    numero: "font-mono font-medium tabular-nums text-foreground wrap-anywhere",
+    numero: "font-sans font-bold tabular-nums text-foreground wrap-anywhere",
     unidad: "font-sans text-body text-muted-foreground",
   },
 });
@@ -436,7 +445,7 @@ export const tarjetaConExtras = tv({
     conIcono: {
       true: {
         raiz: "grid grid-cols-[var(--size-icon-md)_minmax(0,1fr)] gap-x-3",
-        icono: "pt-1 text-muted-foreground [&>svg]:size-icon-md",
+        icono: "text-muted-foreground [&>svg]:size-icon-md",
       },
       false: { raiz: "flex flex-col gap-4" },
     },
@@ -573,7 +582,7 @@ export const tarjetaDeCifra = tv({
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
     ],
     cifra: "flex flex-wrap items-baseline gap-x-2 min-w-0",
-    numero: "font-mono text-card-title-wide font-medium tabular-nums text-foreground wrap-anywhere",
+    numero: "font-sans text-card-title-wide font-bold tabular-nums text-foreground wrap-anywhere",
     unidad: "text-small text-muted-foreground",
     titulo: "m-0 min-w-0 text-body leading-body font-medium text-foreground wrap-anywhere",
     enlace: [

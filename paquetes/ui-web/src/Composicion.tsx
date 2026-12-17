@@ -5,6 +5,7 @@ import {
   listaDeDatos,
   type PropsDePila,
   pila,
+  rotulo,
   tarjetaConExtras,
   titulo,
 } from "@coddvisor/ui-recetas";
@@ -38,7 +39,7 @@ export function Tarjeta({
       ref={refDelTitulo}
       id={id}
       tabIndex={enfocable ? -1 : undefined}
-      className={titulo({ nivel: 2, enfocable })}
+      className={icono !== undefined ? rotulo() : titulo({ nivel: 2, enfocable })}
     >
       {tituloVisible}
     </h2>
