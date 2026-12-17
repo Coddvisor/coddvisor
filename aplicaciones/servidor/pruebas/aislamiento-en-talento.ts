@@ -404,22 +404,22 @@ async function conLosReales(sql: postgres.Sql, tablas: readonly DeNegocio[]): Pr
       sinFugas(await conFilasAjenas(tx, tablas, r.negocio), "Con un negocio real abierto");
     });
     // De una transacción a otra: se confirma una de solo lectura con el negocio
-    // abierto, y la siguiente no debe tener ninguno.
-    await sql.begin("read only", async (tx) => {
-      const en = tx as unknown as postgres.Sql;
-      await filas(en, "select nucleo.firmar_contexto($1, $2)", [r.negocio, r.cuenta]);
-      const [dentro] = await filas<{ abierto: boolean }>(
-        en,
-        "select nucleo.tenant_actual() = $1::uuid as abierto",
-        [r.negocio],
-      );
-      if (!dentro?.abierto) throw new Falla("No se abrió el negocio: la prueba no probaría nada.");
-    });
-    const [despues] = await filas<{ abierto: boolean }>(
-      sql,
-      "select nucleo.tenant_actual() is not null as abierto",
-    );
-    if (despues?.abierto)
+    // abierto, y la sentencia siguiente no debe tener ninguno. Todo va en un solo
+    // mensaje: en dos, el repartidor puede mandar la segunda a otra sesión, que
+    // nunca tuvo el negocio, y la prueba pasaría sola. Los dos identificadores
+    // son los que la base acaba de entregar.
+    const pasos = (await sql
+      .unsafe(
+        `begin read only; ${LIMITES};
+         select nucleo.firmar_contexto('${r.negocio}', '${r.cuenta}');
+         select nucleo.tenant_actual() = '${r.negocio}'::uuid as si;
+         commit;
+         select nucleo.tenant_actual() is not null as si`,
+      )
+      .simple()) as unknown as { si?: boolean }[][];
+    const [dentro, despues] = [pasos.at(-3)?.[0]?.si, pasos.at(-1)?.[0]?.si];
+    if (!dentro) throw new Falla("No se abrió el negocio: la prueba no probaría nada.");
+    if (despues !== false)
       throw new Falla("El negocio abierto en una transacción sigue abierto en la siguiente.");
   }
   return reales.length;

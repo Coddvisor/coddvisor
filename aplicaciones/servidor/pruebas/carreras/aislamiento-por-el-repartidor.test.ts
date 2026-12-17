@@ -90,7 +90,8 @@ describe("RNF-SEG-01: la comprobación, por el repartidor en modo transacción (
     await b.dueno.unsafe(
       "create or replace function nucleo.marca_de_transaccion() returns text language sql stable set search_path to 'pg_catalog', 'pg_temp' as $$ select 'fija'::text $$",
     );
-    for (const conexion of [directa, porRepartidor, porRepartidor])
+    // Una vez por cada camino: la fuga deja la sesión sucia para lo que venga.
+    for (const conexion of [directa, porRepartidor])
       await expect(comprobarAislamiento({ conexion, ensayo: true })).rejects.toThrow(
         /sigue abierto/,
       );
