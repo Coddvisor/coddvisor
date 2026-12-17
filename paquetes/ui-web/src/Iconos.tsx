@@ -242,6 +242,30 @@ export function IconoMaletin({ clase }: { clase?: string | undefined }) {
   );
 }
 
+/** Lo que paga un aviso: un billete. Lucide: banknote. */
+export function IconoBillete({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="billete" clase={clase}>
+      <rect width="20" height="12" x="2" y="6" rx="2" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M6 12h.01M18 12h.01" />
+    </Icono>
+  );
+}
+
+/** Lo que se pide, punto por punto: una lista con sus marcas. Lucide: list-checks. */
+export function IconoLista({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="lista" clase={clase}>
+      <path d="M13 5h8" />
+      <path d="M13 12h8" />
+      <path d="M13 19h8" />
+      <path d="m3 17 2 2 4-4" />
+      <path d="m3 7 2 2 4-4" />
+    </Icono>
+  );
+}
+
 /** Un equipo de personas. Lucide: users. */
 export function IconoUsuarios({ clase }: { clase?: string | undefined }) {
   return (

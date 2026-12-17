@@ -12,9 +12,11 @@ import {
   AreaDeTexto,
   AvisoDeError,
   AvisoFijo,
+  BarraDeAccion,
   Boton,
   CampoDeTexto,
   Casilla,
+  Cifra,
   Confirmacion,
   Conversacion,
   CopiarEnlace,
@@ -22,6 +24,7 @@ import {
   Encabezado,
   GrupoDeCasillas,
   IconoEntrar,
+  IconoMaletin,
   Iniciales,
   LineaDeTiempo,
   ListaDeDatos,
@@ -612,6 +615,54 @@ describe("ui-web: los componentes del catálogo", () => {
     const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Su negocio<\/h2>/.exec(h)?.[1];
     assert.isString(id);
     assert.match(h, new RegExp(`<section[^>]*aria-labelledby="${id}"`));
+  });
+
+  it("EX-08: la tarjeta con ícono lo pone antes de su título, decorativo, y la región sigue con su nombre", () => {
+    const h = html(
+      <Tarjeta titulo="Lo que hará" icono={<IconoMaletin />}>
+        <p>Cobrar</p>
+      </Tarjeta>,
+    );
+    const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Lo que hará<\/h2>/.exec(h)?.[1];
+    assert.isString(id);
+    assert.match(h, new RegExp(`<section[^>]*aria-labelledby="${id}"`));
+    // El ícono va antes del título y no se anuncia.
+    assert.isBelow(h.indexOf('data-icono="maletin"'), h.indexOf("Lo que hará"));
+    assert.match(h, /<svg[^>]*data-icono="maletin"[^>]*aria-hidden="true"/);
+    // Sin ícono, ni su columna.
+    assert.notMatch(html(<Tarjeta titulo="Su negocio">x</Tarjeta>), /grid-cols/);
+  });
+
+  it("EX-08: la tarjeta de un paso lleva su número antes del título, sin que el lector lo repita", () => {
+    const h = html(
+      <Tarjeta titulo="El puesto" paso={1}>
+        <p>Qué hará</p>
+      </Tarjeta>,
+    );
+    assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>1<\/span><h2[^>]*>El puesto<\/h2>/);
+  });
+
+  it("EX-08: la cifra grande dice su número y, al lado, su unidad; sin unidad, solo el número", () => {
+    assert.match(
+      html(<Cifra numero="S/ 1,130.00" unidad="al mes" />),
+      /^<p[^>]*><span[^>]*font-mono[^>]*>S\/ 1,130.00<\/span><span[^>]*>al mes<\/span><\/p>$/,
+    );
+    assert.notInclude(html(<Cifra numero="S/ 60.00" />), "al mes");
+  });
+
+  it("EX-08, EX-10: la barra de acción lleva su nota y la acción que recibe, y queda fija abajo", () => {
+    const h = html(
+      <BarraDeAccion nota="Postular no le cuesta nada.">
+        <Boton intent="principal">Quiero postular</Boton>
+      </BarraDeAccion>,
+    );
+    assert.match(
+      h,
+      /^<div data-barra-de-accion=""[^>]*class="[^"]*\bsticky\b[^"]*\bmax-desktop:bottom-tabbar\b/,
+    );
+    assert.isBelow(h.indexOf("Postular no le cuesta nada."), h.indexOf("Quiero postular"));
+    // Sin nota, solo la acción.
+    assert.notInclude(html(<BarraDeAccion>x</BarraDeAccion>), "<p");
   });
 
   it("RF-TAL-08: el área de texto asocia su etiqueta y su error, y marca lo inválido", () => {

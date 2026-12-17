@@ -355,6 +355,19 @@ export const titulo = tv({
 });
 export type PropsDeTitulo = VariantProps<typeof titulo>;
 
+/**
+ * Una cifra grande con su unidad (EX-08, R12 T40): lo que paga un aviso, arriba y lo primero que se lee, en
+ * la letra de los números de la marca. La unidad («al mes») va al lado, en el texto apagado.
+ */
+export const cifra = tv({
+  slots: {
+    // El tamaño va también en la caja: la cifra se lee grande entera, no solo su número.
+    raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0 text-figure",
+    numero: "font-mono font-medium tabular-nums text-foreground wrap-anywhere",
+    unidad: "font-sans text-body text-muted-foreground",
+  },
+});
+
 export const parrafo = tv({
   base: "font-sans leading-body text-pretty",
   variants: {
@@ -391,14 +404,72 @@ export const campo = tv({
   },
 });
 
+/** La caja de una tarjeta, sin cómo acomoda lo de adentro. */
+const CAJA_DE_TARJETA = [
+  "rounded-card border border-border bg-card p-6",
+  // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
+  // adentro: no es una sombra en reposo (EX-17).
+  "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+];
+
 export const tarjeta = tv({
-  base: [
-    "flex flex-col gap-4 rounded-card border border-border bg-card p-6",
-    // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
-    // adentro: no es una sombra en reposo (EX-17).
-    "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
-  ],
+  base: ["flex flex-col gap-4", ...CAJA_DE_TARJETA],
 });
+
+/**
+ * Lo que una tarjeta lleva además de su título (EX-08, R12 T39): un ícono a la izquierda, en su propia
+ * columna, para los bloques de un aviso («Lo que hará», «Qué le piden»), o el número de su paso, en un
+ * círculo antes del título, para un formulario por pasos. El ícono va apagado: acompaña, no llama.
+ */
+export const tarjetaConExtras = tv({
+  slots: {
+    raiz: CAJA_DE_TARJETA,
+    icono: "",
+    cuerpo: "flex flex-col gap-4 min-w-0",
+    encabezado: "flex items-center gap-3",
+    paso: [
+      "grid place-items-center size-icon-xl shrink-0 rounded-full",
+      "bg-foreground text-background text-small font-medium tabular-nums",
+    ],
+  },
+  variants: {
+    conIcono: {
+      true: {
+        raiz: "grid grid-cols-[var(--size-icon-md)_minmax(0,1fr)] gap-x-3",
+        icono: "pt-0.5 text-muted-foreground [&>svg]:size-icon-md",
+      },
+      false: { raiz: "flex flex-col gap-4" },
+    },
+  },
+  defaultVariants: { conIcono: false },
+});
+
+/**
+ * La barra de la acción de una página larga (EX-08, EX-10, R12 T39): «Quiero postular» al pie, fija abajo
+ * mientras se lee, sobre la barra de pestañas del teléfono. Lleva al lado una nota corta, que en el
+ * teléfono se esconde para que el botón vaya a todo el ancho. Corre hasta los bordes de lo que la
+ * contiene, para que lo que pasa debajo no se asome a los lados: la página o el panel del detalle.
+ */
+export const barraDeAccion = tv({
+  slots: {
+    raiz: [
+      "sticky bottom-0 max-desktop:bottom-tabbar z-1 flex items-center gap-3 min-h-actionbar py-3",
+      "border-t border-border",
+    ],
+    nota: "m-0 text-small text-muted-foreground text-pretty max-tablet:hidden",
+    acciones: "flex flex-1 items-center gap-2 tablet:flex-none tablet:ms-auto",
+  },
+  variants: {
+    dentro: {
+      pagina: {
+        raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
+      },
+      panel: { raiz: "bg-card -mx-6 px-6" },
+    },
+  },
+  defaultVariants: { dentro: "pagina" },
+});
+export type PropsDeBarraDeAccion = VariantProps<typeof barraDeAccion>;
 
 export const listaDeDatos = tv({
   slots: {
