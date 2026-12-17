@@ -2,7 +2,8 @@
 #
 # Comprueba que ningún negocio ve lo de otro, sin dejar una fila escrita
 # (aplicaciones/servidor/pruebas/aislamiento-en-talento.ts):
-# - siembra dos negocios inventados dentro de una transacción que se deshace, y
+# - siembra los dos negocios de la prueba de salida de la base dentro de una
+#   transacción que se deshace, y
 # - mira los dos primeros negocios reales solo leyendo.
 #
 # - A mano, desde main, en el entorno «talento»: corre contra la base de Talento.
@@ -25,6 +26,8 @@ on:
       - 'aplicaciones/servidor/pruebas/aislamiento-en-talento.ts'
       - 'aplicaciones/servidor/src/conexion-de-talento.ts'
       - 'paquetes/base/migraciones/**'
+      - 'paquetes/base/pruebas/**'
+      - 'aplicaciones/servidor/pruebas/carreras/base-como-pglite.ts'
       - '.github/workflows/aislamiento-talento.yml'
 
 permissions:
@@ -71,6 +74,14 @@ jobs:
           done
           echo "::error::La imagen de Supabase no terminó de arrancar."
           exit 1
+      # Si postgres fuera superusuario, el ensayo no se parecería a la base real.
+      - name: Quien prepara no es superusuario, como en Supabase
+        run: |
+          es=$(psql --no-psqlrc -U postgres -d postgres -Atc "select rolsuper from pg_roles where rolname = current_user")
+          if [ "$es" != "f" ]; then
+            echo "::error::En esta imagen postgres es superusuario: el ensayo no se parece a Supabase."
+            exit 1
+          fi
       - name: Migrar y preparar la base de ensayo
         run: |
           node aplicaciones/servidor/src/migrar-talento.ts --ensayo
@@ -135,5 +146,5 @@ jobs:
           pnpm --filter @coddvisor/servidor exec vitest run pruebas/aislamiento.test.ts 2>&1 | tee salida.txt
           grep -q "AISLAMIENTO COMPROBADO" salida.txt
           if grep -q "AISLAMIENTO PENDIENTE" salida.txt; then
-            echo "::warning::Falta un segundo negocio real: la prueba entre transacciones queda pendiente."
+            echo "::warning::Faltan negocios reales: la prueba con ellos queda pendiente."
           fi
