@@ -3,11 +3,13 @@
 Autor: FE
 Fecha: 2026-12-10
 
-Son nueve solicitudes de código, una por una a `main`, sin apilarse (el plan,
+Son diez solicitudes de código, una por una a `main`, sin apilarse (el plan,
 «Las solicitudes»). La primera sale de `main` cuando esta solicitud del plan
 esté unida. S1 y S2 pueden ir a la vez, porque no comparten archivos; las
 demás van en orden, salvo Mi perfil y Mi cuenta (T51, T56, T57 y T58), que
-van antes de S4 en su propia solicitud, S5a (cambio del 17-dic-2026, en
+van antes de S4 en su propia solicitud, S5a; y lo demás de S5, que también
+va antes de S4, salvo Reportar (T55), que va después de S4 en su propia
+solicitud, S5b, porque necesita sus píldoras (cambios del 17-dic-2026, en
 Aclaraciones).
 
 Cada tarea empieza por su prueba. Una prueba que se escribe antes que su
@@ -257,7 +259,8 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   Cumple: EX-08, EX-11. Hecho cuando: el caso de silenciar de T46 pasa sin
   la marca.
 - [ ] T55 `Dialogo`, con `Confirmacion` rehecha encima y las mismas
-  propiedades, y Reportar en un diálogo con píldoras. Necesita: T41. Cumple:
+  propiedades, y Reportar en un diálogo con píldoras. Va en S5b, después de
+  S4. Necesita: T41. Cumple:
   RF-TAL-17, EX-08. Hecho cuando: las pruebas de reportar y de cada
   confirmación pasan sin cambios.
 - [x] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
@@ -272,7 +275,7 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
   pruebas de olvidar y de salir pasan. (hecha por DN, 2026-12-17)
 - [ ] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
-  perfil y Mi cuenta, y en S5 lo demás. Necesita: T50, T53, T54, T55, T57,
+  perfil y Mi cuenta, en S5 lo demás, y en S5b Reportar. Necesita: T50, T53, T54, T55, T57,
   T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
   corregido o anotado con su motivo.
 
