@@ -129,6 +129,11 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
   pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
   17-dic-2026: antes, la sesión nueva nacía sin
   negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
+  de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
+  último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
+  y postular no piden elegir. Puede cambiar de negocio sin volver a entrar.
+  (R24; se cumple cuando se construya: hasta entonces rige el caso anterior.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 
