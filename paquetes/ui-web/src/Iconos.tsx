@@ -298,3 +298,14 @@ export function IconoSalir({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Las opciones de una fila. Lucide: ellipsis-vertical. */
+export function IconoOpciones({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="opciones" clase={clase}>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="12" cy="19" r="1" />
+    </Icono>
+  );
+}

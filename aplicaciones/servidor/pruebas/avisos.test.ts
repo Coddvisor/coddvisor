@@ -684,6 +684,20 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
     expect((await dar(bueno)).status).toBe(429);
   });
 
+  it("RF-TAL-03: el equipo ve el sueldo con los decimales de su moneda, aunque se escribiera sin ellos", async () => {
+    const g = await negocioQuePublica();
+    const id = await guardar(g, [opcion({ sueldo: "1300" }), opcion({ sueldo: "1300.5" })]);
+    await publicar(g, id);
+    const equipo = await personaDelEquipo();
+    const cola = (await (await equipo.pedir("/api/equipo/talento/revisiones")).json()) as {
+      casos: { id: string }[];
+    };
+    const leido = await equipo.pedir(`/api/equipo/talento/revisiones/${cola.casos[0]?.id}`);
+    expect(leido.status).toBe(200);
+    const caso = (await leido.json()) as { opciones: { sueldo: string | null }[] };
+    expect(caso.opciones.map((o) => o.sueldo)).toEqual(["1300.00", "1300.50"]);
+  });
+
   it("RF-TAL-06: cuando el equipo lee un caso, queda anotada su lectura; aprobar lo libera", async () => {
     const g = await negocioQuePublica();
     const id = await guardar(g);

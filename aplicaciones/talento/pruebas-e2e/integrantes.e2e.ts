@@ -233,8 +233,8 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
 
   // Ve solo el aviso de su local, y ni publicar ni su equipo.
   await expect(suya).toHaveURL(/\/avisos$/);
-  await expect(suya.getByRole("region", { name: avisoDelLocal })).toBeVisible();
-  await expect(suya.getByRole("region", { name: avisoDeLaCasa })).toHaveCount(0);
+  await expect(suya.getByRole("row").filter({ hasText: avisoDelLocal })).toBeVisible();
+  await expect(suya.getByRole("row").filter({ hasText: avisoDeLaCasa })).toHaveCount(0);
   await expect(suya.getByRole("link", { name: texto("talento.avisos.equipo") })).toHaveCount(0);
 
   // La dueña la ve en su equipo y la suspende.
@@ -255,7 +255,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(personas).toContainText(texto("talento.integrantes.situacion.suspendida"));
 
   // La pantalla siguiente de la encargada dice que ya no tiene acceso.
-  await suya.getByRole("link", { name: texto("talento.avisos.abrir") }).click();
+  await suya.getByRole("link", { name: avisoDelLocal }).click();
   await expect(
     suya.getByRole("heading", { level: 1, name: texto("talento.sin_acceso.titulo") }),
   ).toBeVisible();
