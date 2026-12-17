@@ -133,6 +133,29 @@ describe("RF-TAL-31: la cabecera de un aviso compartido", () => {
   });
 });
 
+describe("RF-TAL-31: lo que encontró la revisión adversaria", () => {
+  it("RF-TAL-31: con muchas opciones la descripción no queda a medias ni pierde el distrito", async () => {
+    await cambiar("distrito = $2", ["Los Olivos"]);
+    await e.dueno(
+      `insert into empleo.opcion_publicada (id, aviso_publicado_id, orden, sueldo, moneda_codigo, moneda_decimales, unidad_codigo, horas_por_semana, dias_por_semana, personas)
+       select gen_random_uuid(), o.aviso_publicado_id, n, o.sueldo, o.moneda_codigo, o.moneda_decimales, o.unidad_codigo, o.horas_por_semana, o.dias_por_semana, o.personas
+         from empleo.opcion_publicada o, generate_series(10, 18) n where o.aviso_publicado_id = $1 and o.orden = 1`,
+      [aviso],
+    );
+    const descripcion = meta(await cabecera(), "og:description") as string;
+    expect(descripcion.length).toBeLessThanOrEqual(300);
+    expect(descripcion).toMatch(/ y más opciones.*Los Olivos\.?$/);
+  });
+
+  it("RF-TAL-31: corregido el aviso, la cabecera dice lo que dice ahora", async () => {
+    const antes = await cabecera();
+    await cambiar("puesto = $2", ["Maestro panadero"]);
+    const despues = await cabecera();
+    expect(meta(despues, "og:title")).toBe("Maestro panadero");
+    expect(despues.camino).toBe(antes.camino);
+  });
+});
+
 describe("RF-TAL-31: la ficha, la lista y el aviso dan su dirección", () => {
   it("RF-TAL-31: la ficha se abre por la dirección y por el identificador de antes, y la lista la trae", async () => {
     const n = new Navegador(e.app);

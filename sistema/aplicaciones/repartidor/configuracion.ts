@@ -336,10 +336,11 @@ export const SIN_BUSCADORES_HASTA_ABRIR: Readonly<Record<string, string>> = {
  */
 export const MARCAS_DE_LA_CABECERA = ["<!-- cabecera -->", "<!-- /cabecera -->"] as const;
 
-/** La cabecera de un enlace: dónde la arma la función y cuánto la guarda la puerta. */
+/** La cabecera de un enlace: dónde la arma la función, cuánto la espera la puerta y cuánto la guarda. */
 export const CABECERA_DE_UN_AVISO = {
   camino: "/api/talento/publico/cabeceras/",
   guardarS: 60,
+  esperaMs: 3000,
 } as const;
 
 /** El tipo de un error como los del servidor (RFC 9457): lo que lee la web para buscar su clave. */

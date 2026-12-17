@@ -324,9 +324,13 @@ async function pedirFicha(
   referencia: string,
   opciones: { readonly sinCache?: boolean } = {},
 ): Promise<FichaPublica> {
-  const r = await pedir<FichaPublica>(`/api/talento/publico/avisos/${referencia}`, opciones);
+  const r = await pedir<FichaPublica>(
+    `/api/talento/publico/avisos/${encodeURIComponent(referencia)}`,
+    opciones,
+  );
   if (r.ok) return r.datos;
-  if (r.estado === 404) throw notFound();
+  // Lo que el servidor no acepta como referencia tampoco es un aviso.
+  if (r.estado === 404 || r.estado === 400 || r.estado === 422) throw notFound();
   throw new Error(r.clave);
 }
 

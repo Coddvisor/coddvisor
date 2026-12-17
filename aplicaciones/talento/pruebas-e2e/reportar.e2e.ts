@@ -250,5 +250,8 @@ test("RF-TAL-31: la lista y la dirección de antes llevan a la dirección que se
   // Lo que no está dice lo mismo que hoy.
   await anonima.goto("/aviso/no-existe");
   await expect(anonima.getByText(texto("talento.no_existe.titulo"))).toBeVisible();
+  // Una dirección que no cabe en la ruta tampoco existe, y no es un error.
+  await anonima.goto(`/aviso/${"a".repeat(201)}`);
+  await expect(anonima.getByText(texto("talento.no_existe.titulo"))).toBeVisible();
   await anonima.context().close();
 });

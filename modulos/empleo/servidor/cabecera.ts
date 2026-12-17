@@ -89,11 +89,21 @@ function montoDelPais(pais: string) {
 export function cabeceraDeAviso(d: DatosDeLaCabecera, origen: string, camino: string): string {
   const nombre = limpio(d.puestoViaja ? d.puesto : nombreDelOficio(d.oficio), LARGO_DEL_PUESTO);
   const monto = montoDelPais(d.pais);
-  const opciones = d.opciones.map((o) => opcionEnFrase({ ...o, personas: null }, monto)).join("; ");
+  const opciones = d.opciones.map((o) => opcionEnFrase({ ...o, personas: null }, monto));
   const distrito = d.distritoViaja ? limpio(d.distrito, LARGO_DEL_DISTRITO) : "";
-  const descripcion = distrito
-    ? texto("talento.enlace.descripcion", { opciones, distrito })
-    : texto("talento.enlace.descripcion_sin_distrito", { opciones });
+  const con = (lista: string) =>
+    distrito
+      ? texto("talento.enlace.descripcion", { opciones: lista, distrito })
+      : texto("talento.enlace.descripcion_sin_distrito", { opciones: lista });
+  // Se quitan opciones enteras hasta que quepa: nunca una a medias ni sin el distrito.
+  let caben = opciones.length;
+  let descripcion = con(opciones.join("; "));
+  while (caben > 1 && descripcion.length > LARGO_DE_LA_DESCRIPCION) {
+    caben -= 1;
+    descripcion = con(
+      texto("talento.enlace.hay_mas", { opciones: opciones.slice(0, caben).join("; ") }),
+    );
+  }
   return armar({
     pestana: enPestana(nombre),
     nombre,

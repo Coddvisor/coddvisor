@@ -925,7 +925,8 @@ const CODIGO_AL_FINAL = /(?:^|-)([2-9a-hjkmnp-z]{6})$/;
 
 /** Qué aviso pide un camino (su dirección o su identificador de antes), o null si no es la página de uno. */
 function referenciaDeUnAviso(camino: string): string | null {
-  const pedida = CAMINO_DE_UN_AVISO.exec(camino)?.[1]?.toLowerCase() ?? CAMINO_DE_ANTES.exec(camino)?.[1];
+  const enMinusculas = camino.toLowerCase();
+  const pedida = CAMINO_DE_UN_AVISO.exec(enMinusculas)?.[1] ?? CAMINO_DE_ANTES.exec(enMinusculas)?.[1];
   return pedida !== undefined && REFERENCIA_POSIBLE.test(pedida) ? pedida : null;
 }
 
@@ -948,7 +949,9 @@ const esUnaCabecera = (valor: unknown): valor is CabeceraDeUnEnlace => {
 async function cabeceraDeUnAviso(pedido: Request, talento: ConfiguracionDeTalento, referencia: string, opciones: Required<Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion">> & OpcionesDelRepartidor): Promise<CabeceraDeUnEnlace | null> {
   const { anotar, pedirALaFuncion, guardado } = opciones;
   const clave = new Request(`${PROTOCOLO_DE_LA_API}//${talento.direccion}${CABECERA_DE_UN_AVISO.camino}${CODIGO_AL_FINAL.exec(referencia)?.[1] ?? referencia}`);
-  if (guardado !== undefined && !pedido.headers.has(ENCABEZADOS.pedirVersion)) {
+  // Quien prueba otra versión no lee ni deja nada guardado: lo suyo les llegaría a todos.
+  const conGuardado = guardado !== undefined && !pedido.headers.has(ENCABEZADOS.pedirVersion);
+  if (conGuardado) {
     const guardada = await buscarLoGuardado(guardado, clave, anotar);
     if (guardada !== undefined) return (await guardada.json()) as CabeceraDeUnEnlace;
   }
@@ -961,6 +964,7 @@ async function cabeceraDeUnAviso(pedido: Request, talento: ConfiguracionDeTalent
     const respuesta = await pedirALaFuncion(new Request(direccionEnLaFuncion(talento.funcion, pedida), {
       headers: encabezadosParaLaFuncion(new Request(pedida, { headers: { accept: "application/json" } }), { funcion: talento.funcion, region: talento.region, secreto: talento.secreto }, ip),
       redirect: "manual",
+      signal: AbortSignal.timeout(CABECERA_DE_UN_AVISO.esperaMs),
     }));
     if (respuesta.status !== 200) {
       await respuesta.body?.cancel();
@@ -976,7 +980,7 @@ async function cabeceraDeUnAviso(pedido: Request, talento: ConfiguracionDeTalent
     anotar("La función talento respondió algo que no es una cabecera: salió la web sin ella.");
     return null;
   }
-  if (guardado !== undefined) {
+  if (conGuardado) {
     const paraGuardar = Response.json(cabecera, { headers: { "cache-control": `public, s-maxage=${String(CABECERA_DE_UN_AVISO.guardarS)}` } });
     if (opciones.contexto === undefined) await guardar(guardado, clave, paraGuardar, anotar);
     else opciones.contexto.waitUntil(guardar(guardado, clave, paraGuardar, anotar));

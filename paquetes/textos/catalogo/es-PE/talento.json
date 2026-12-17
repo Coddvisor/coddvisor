@@ -217,6 +217,7 @@
   "talento.enlace.descripcion": "{opciones}. {distrito}.",
   "talento.enlace.descripcion_sin_distrito": "{opciones}.",
   "talento.enlace.sin_oficio": "Se necesita personal",
+  "talento.enlace.hay_mas": "{opciones}; y más opciones",
   "talento.enlace.no_esta": "Este aviso ya no está",
   "talento.enlace.no_esta_descripcion": "Vea los avisos que siguen abiertos en Coddvisor Talento.",
   "talento.publico.titulo": "Trabajos cerca de usted",

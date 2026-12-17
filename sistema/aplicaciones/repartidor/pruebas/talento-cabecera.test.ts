@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  ENCABEZADOS, LIMITES_DEL_REPARTIDOR, MARCAS_DE_LA_CABECERA, repartir, SEGURIDAD_DE_LAS_PAGINAS, VARIABLES,
+  CABECERA_DE_UN_AVISO, ENCABEZADOS, LIMITES_DEL_REPARTIDOR, MARCAS_DE_LA_CABECERA, repartir, SEGURIDAD_DE_LAS_PAGINAS, VARIABLES,
   type EntornoDelRepartidor, type Freno, type Guardado,
 } from "../publico.ts";
 
@@ -150,5 +150,30 @@ describe("RF-TAL-31: la puerta pega la cabecera del aviso", () => {
     for (const camino of ["/", "/trabajos", "/trabajos/mios", "/aviso", "/entrar"]) assert.equal((await m.pedir(camino)).status, 200);
     await m.pedir(CAMINO, { method: "POST" });
     assert.equal(m.funcion.length, 0);
+  });
+});
+
+describe("RF-TAL-31: lo que encontró la revisión adversaria en la puerta", () => {
+  it("RF-TAL-31: un pedido que prueba otra versión no deja su cabecera guardada para todos", async () => {
+    const m = montar();
+    await m.pedir(CAMINO, { headers: { [ENCABEZADOS.pedirVersion]: 'coddvisor-talento="version-al-0"' } });
+    assert.equal(m.guardadas.size, 0);
+  });
+
+  it("RF-TAL-31: la dirección de antes con mayúsculas también lleva a la nueva", async () => {
+    const m = montar();
+    const r = await m.pedir(`/trabajos/${AVISO.toUpperCase()}`);
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), CAMINO);
+  });
+
+  it("RF-TAL-31: si la función no contesta a tiempo, sale la web sin cabecera", async () => {
+    let conPlazo = false;
+    const m = montar({ responde: () => Promise.reject(new DOMException("tarde", "TimeoutError")) });
+    const r = await m.pedir(CAMINO);
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), PAGINA);
+    conPlazo = m.funcion[0]?.signal instanceof AbortSignal && CABECERA_DE_UN_AVISO.esperaMs > 0;
+    assert.ok(conPlazo, "el pedido de la cabecera no lleva un plazo");
   });
 });
