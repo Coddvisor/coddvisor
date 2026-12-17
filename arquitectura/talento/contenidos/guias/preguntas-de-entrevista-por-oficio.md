@@ -6,7 +6,6 @@ busca:
   - qué preguntan en una entrevista de trabajo sin experiencia
   - preguntas de entrevista para ayudante de cocina
   - preguntas que no me pueden hacer en una entrevista de trabajo
-  - qué responder en una entrevista de trabajo
 publico: persona
 ruta: /talento/guias/preguntas-de-entrevista-por-oficio/
 estado: borrador
