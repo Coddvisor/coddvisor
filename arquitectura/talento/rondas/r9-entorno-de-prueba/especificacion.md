@@ -279,3 +279,13 @@ Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al p
   cambian, y T48 es nueva (la maqueta sale), así que la comprobación pasa de
   T48 a T49. Lo que no cambia: RF-TAL-01 y los requerimientos que la ronda
   cumple.
+- ¿La web real se sigue publicando a mano? No, desde el 17-dic-2026. Correr
+  la publicación a mano tenía sentido para la primera vez (A10), que esperaba
+  a la base lista; esa se hizo el 16-dic. Desde entonces
+  `desplegar-talento-real.yml` publica al unir a `main` un cambio de lo que
+  lleva la web, las funciones o el Worker, como el servicio y el repartidor
+  (`../../../propuestas/publicar-al-unir.md`, decidida por la fundadora el
+  2-dic-2026: «al unir se publica todo»). Espera a las migraciones de Talento
+  de la misma versión y no pisa un cambio más nuevo. El botón a mano sigue.
+  Pedido en la sesión del 17-dic-2026, al ver que unir #522 no cambiaba
+  talento.coddvisor.com. DN, 2026-12-17.

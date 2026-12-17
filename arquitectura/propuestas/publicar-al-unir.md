@@ -55,6 +55,25 @@ hace un administrador («El paso en GitHub», abajo).
   (`sistema/herramientas/desplegar/esperar-al-flujo.mjs`). Antes lo resolvía
   quien aprobaba, en orden.
 
+## Talento, desde el 17-dic-2026
+
+La web real de Talento (`desplegar-talento-real.yml`) quedó a mano hasta su
+primera publicación, que esperaba a que su base estuviera lista (decisión 17 de
+la ronda R9). Esa primera publicación se hizo el 16-dic-2026. Desde el 17-dic
+publica al unir, como el servicio y el repartidor:
+
+- Arranca si el cambio toca la web, las funciones, los módulos, los paquetes o
+  el Worker (sus rutas de «push»). Una guía sola no publica.
+- Espera a «Migraciones de Talento» de la misma versión
+  (`esperar-al-flujo.mjs`), para que la función no salga antes que sus tablas.
+- No pisa un cambio más nuevo (`sigue-vigente.mjs`): si llegó otro, se cancela
+  en gris.
+- Su entorno, «talento», no pide revisores: no hace falta ningún paso en
+  GitHub.
+- Cada publicación cambia el secreto que comparten la función y el Worker, así
+  que /api responde 403 por un minuto. Con publicaciones más seguidas, eso pasa
+  más veces.
+
 ## Lo que se pierde
 
 - **La última oportunidad de frenar después de unir.** Si un cambio no debe

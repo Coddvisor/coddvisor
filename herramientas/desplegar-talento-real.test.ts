@@ -2,7 +2,10 @@
 // desplegar-talento-real.yml). Se lee como texto: cada prueba busca una
 // garantía que el plan pide (arquitectura/talento/rondas/r9-entorno-de-prueba,
 // plan, «El mismo Worker», y decisión 17). Nada de esto corre contra
-// Cloudflare ni contra Supabase: el flujo solo corre a mano, en GitHub.
+// Cloudflare ni contra Supabase: el flujo corre en GitHub, al unir a main o a
+// mano. Hasta el 17-dic-2026 corría solo a mano (decisión 17 de R9); desde
+// entonces publica al unir, como el servicio y el repartidor
+// (arquitectura/propuestas/publicar-al-unir.md).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,12 +44,51 @@ const SECRETOS_DEL_ENTORNO = [
 ];
 
 describe("RNF-SEG-01: quién puede correr el flujo", () => {
-  it("RNF-SEG-01: corre solo a mano, desde la pestaña Actions, y por ningún otro disparador", () => {
+  it("RNF-SEG-01: corre al unir a main un cambio de lo que publica, o a mano, y por ningún otro disparador", () => {
     const disparadores = flujo.slice(flujo.indexOf("\non:"), flujo.indexOf("\npermissions:"));
     assert.deepEqual(
       [...disparadores.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]),
-      ["workflow_dispatch"],
+      ["push", "workflow_dispatch"],
     );
+    assert.match(
+      disparadores,
+      /^ {2}push:\n {4}branches: \[main\]\n {4}paths:\n/m,
+      "solo al unir a main, y solo por sus rutas",
+    );
+  });
+
+  it("RNF-SEG-01: al unir publica si cambia la web, las funciones o el Worker, y no por una guía", () => {
+    const rutas = [
+      ...flujo
+        .slice(flujo.indexOf("    paths:"), flujo.indexOf("  workflow_dispatch:"))
+        .matchAll(/^ {6}- '([^']+)'$/gm),
+    ].map((m) => m[1]);
+    for (const ruta of [
+      "aplicaciones/talento/**",
+      "aplicaciones/servidor/**",
+      "modulos/**",
+      "paquetes/**",
+      "sistema/herramientas/repartidor/**",
+      ".github/workflows/desplegar-talento-real.yml",
+    ]) {
+      assert.include(rutas, ruta);
+    }
+    assert.equal(
+      rutas.at(-1),
+      "!**/*.md",
+      "una guía sola no publica, y la que se excluye va al final",
+    );
+  });
+
+  it("RNF-SEG-01: antes de publicar espera a las migraciones de Talento de la misma versión, sin secretos", () => {
+    const esperar = trabajo(flujo, "esperar-a-las-migraciones");
+    assert.notStrictEqual(esperar, "", "falta el trabajo que espera a las migraciones");
+    assert.match(
+      esperar,
+      /run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml$/m,
+    );
+    assert.notMatch(esperar, /secrets\.|environment:/);
+    assert.match(desplegar, /^ {4}needs: esperar-a-las-migraciones$/m);
   });
 
   it("RNF-SEG-01: el trabajo existe, solo corre desde main y en el entorno «talento»", () => {
@@ -59,7 +101,11 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
   it("RNF-SEG-01: solo lee el repositorio, y una publicación a la vez sin cancelar a otra", () => {
     const arriba = flujo.slice(0, flujo.indexOf("\njobs:"));
     assert.match(arriba, /^permissions:\n {2}contents: read$/m);
-    assert.notMatch(flujo, /actions: write|contents: write|id-token/);
+    assert.notMatch(flujo, /contents: write|id-token/);
+    // Cancelar la corrida reemplazada pide «actions: write»: solo «anotar», que no
+    // ve ningún secreto ni corre código del repositorio.
+    for (const nombre of ["esperar-a-las-migraciones", "desplegar"])
+      assert.notMatch(trabajo(flujo, nombre), /actions: write/, nombre);
     assert.match(arriba, /^concurrency:\n {2}group: talento-real\n {2}cancel-in-progress: false/m);
   });
 
@@ -240,13 +286,14 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
 describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () => {
   it("RNF-SEG-01: una corrida que esperó en la fila no publica una versión vieja encima de la nueva", () => {
     // GITHUB_SHA es el main del momento de pedir la corrida; con una fila larga o un
-    // «Re-run», el código sería el viejo. Antes de cualquier efecto se compara con main.
+    // «Re-run», el código sería el viejo. Antes de cualquier efecto, sigue-vigente.mjs
+    // mira si después llegó a main otro cambio de lo que este flujo publica.
     const primerEfecto = indice(/supabase secrets set|supabase functions deploy|wrangler"? deploy/);
-    const vigente = indice(/GITHUB_SHA/);
+    const vigente = indice(/sigue-vigente\.mjs desplegar-talento-real\.yml/);
     assert.isAtLeast(vigente, 0, "ningún paso compara la versión de la corrida con main");
     assert.isBelow(vigente, primerEfecto);
     const paso = pasos[vigente] ?? "";
-    assert.match(paso, /git ls-remote/);
+    assert.match(paso, /\n\s+id: vigente\n/);
     assert.notMatch(paso, /secrets\./, "esa revisión no ve ningún secreto");
   });
 
