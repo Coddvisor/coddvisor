@@ -133,7 +133,7 @@ usa la del sistema, `marca/logo/favicon.svg`, que ya lleva la cabeza nueva.
 El gato de la entrada no es un ícono: es una escena, y no reemplaza a
 `marca/logo/`. Si seguía como estaba era la pregunta (3) de C26. Se respondió el
 17-dic-2026, al cambiar el logo (C29): conserva su escena y toma la cabeza
-nueva.
+nueva y los ojos de los íconos.
 
 **El botón de Google, con su logo.** Grande (56 px), blanco, con borde fino y la
 «G» de Google a color, de noche y de día. Así lo piden las reglas de marca de
@@ -365,8 +365,9 @@ unos 4 MB y el guion las vuelve a armar igual.
 
 - **El gato con profundidad** (C26, pregunta 3) no sigue como estaba: conserva
   su escena y toma la cabeza nueva del logo, que la fundadora aceptó ese día
-  (C29). Quien lleva la app pidió cambiarla en todos los lugares donde estaba la
-  anterior.
+  (C29), y los ojos de los íconos de las apps. Quien lleva la app pidió cambiar
+  la cabeza en todos los lugares donde estaba la anterior, y que los ojos fueran
+  los de los íconos. Para mirar, eligió que se corra el punto blanco.
 
 ### Ya respondido (fundadora, 15-dic-2026)
 
