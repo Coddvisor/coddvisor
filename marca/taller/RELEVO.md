@@ -1,6 +1,6 @@
 # Relevo: la parte visual de la app del teléfono
 
-Estado al 15-dic-2026. Es para quien sigue este trabajo desde otra sesión u otra
+Estado al 17-dic-2026. Es para quien sigue este trabajo desde otra sesión u otra
 cuenta, sin haber visto la conversación en que se hizo. Si algo de aquí ya no
 calza con el repositorio, manda el repositorio, y esta página se corrige.
 
@@ -36,8 +36,8 @@ la fundadora.
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Los 20 íconos de la barra y los 20 accesos del inicio | `iconos/`, con sus reglas en `iconos.md` | Dibujados. Ninguna pantalla los usa. Falta la prueba del vistazo y las otras cuatro de `iconos.md`, que la fundadora apruebe los tonos de los accesos, y C24 |
-| El ícono de la app | `icono-app/` | Probado con diez personas y aprobado por la fundadora el 15-dic-2026 (C26). Falta pasarlo a `marca/logo/` |
-| El ícono de Talento | `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta. Aprobado por la fundadora el 15-dic-2026 (C27), sin esperar la prueba con personas, que queda para cuando se pueda. Falta pasarlo a `marca/logo/` |
+| El ícono de la app | `marca/logo/app/coddvisor-app-…`; su fuente, en `icono-app/` | Probado con diez personas y aprobado por la fundadora el 15-dic-2026 (C26). En `marca/logo/app/` desde el 17-dic-2026, con la guía de marca corregida. Falta ponerlo en la app |
+| El ícono de Talento | `marca/logo/app/coddvisor-talento-app-…`; su fuente, en `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta. Aprobado por la fundadora el 15-dic-2026 (C27), sin esperar la prueba con personas, que queda para cuando se pueda. En `marca/logo/app/` desde el 17-dic-2026. Falta ponerlo en la app |
 | La pantalla de arranque de Talento | `arranque-talento/` | El ícono de Talento con «Coddvisor Talento» en texto y el gato que levanta el maletín. Aprobada por la fundadora el 15-dic-2026, con la tercera excepción de EX-17 (C28). Se anima con Reanimated leyendo `movimiento.json`, siempre que pase las seis comprobaciones de su LEEME. Falta construirla en la app |
 | El gato ilustrado | `gato/`, con `bocetos.svg` | Tres caminos con seis expresiones. **Nadie eligió todavía** |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
@@ -50,18 +50,12 @@ la fundadora.
 Sin esperar a nadie:
 
 - abrir `gato/bocetos.svg` con la persona que lleva la app y pedirle que elija;
-- pasar los íconos aprobados (C26 y C27) a `marca/logo/` y corregir la guía de
-  marca, en una solicitud;
 - si lo que toca es código, empezar por la tarea T1 de «La app arranca». Antes,
   `git fetch` y `gh pr list`: puede que otra sesión ya la tenga.
 
 ## Qué sigue, en orden
 
-1. **Pasar los íconos aprobados a `marca/logo/`.** La fundadora aprobó el
-   15-dic-2026 el de la app (C26) y el de Talento (C27). Van en una solicitud que
-   también corrige la guía de marca («Usos incorrectos», «Versiones» y
-   «Archivos»). Las preguntas (2) y (3) de C26 siguen con su recomendación.
-2. **Elegir el gato ilustrado.** La recomendación es el B, «El de la tienda»:
+1. **Elegir el gato ilustrado.** La recomendación es el B, «El de la tienda»:
    tiene la cabeza del logo, y la boca hace que sus seis caras se entiendan. El A,
    que es el mismo gato sin detalles, sirve para menos de 48 px. El B tiene boca y
    hocico, y el ícono de la app no: son dos usos distintos, y conviene decidir a
@@ -69,14 +63,14 @@ Sin esperar a nadie:
    del logo a uno de cara redonda y con boca (`prototipos/entrar/LEEME.md`). Las
    manchas pueden salir de una foto de Aventurero, el gato de la oficina. La foto no
    está en el repositorio: se pide a la fundadora.
-3. **Los íconos en la app (C24).** Primero, la prueba del vistazo con cinco adultos
+2. **Los íconos en la app (C24).** Primero, la prueba del vistazo con cinco adultos
    (4 de 5 aciertan) y las otras cuatro de `iconos.md`, y la aprobación de los tonos
    de los accesos. Después, cambia la skill `design-taste-frontend`, y las
    sesiones no editan `.claude/skills/`: lo hace una persona administradora. Los
    tonos de `iconos/paleta.json` pasan a `paquetes/tokens` como paleta de
    ilustración, y el juego entra entero, nunca mezclado con Lucide.
-4. **El ícono en la app.** Ver abajo.
-5. **La hoja de modelo y las expresiones** del gato elegido, sobre
+3. **El ícono en la app.** Ver abajo.
+4. **La hoja de modelo y las expresiones** del gato elegido, sobre
    `04-hoja-de-modelo.svg` y `05-hoja-de-expresiones.svg`. Después, animarlo.
 
 Cada función nueva de la app pasa por las siete fases del `CLAUDE.md`. El código
@@ -90,20 +84,21 @@ negocio. Para los arranques se decidió Reanimated, con el movimiento como dato.
 
 ## Cómo entra el ícono a la app
 
-El plan de «La app arranca» no habla del ícono. Son dos solicitudes:
-primero, aprobado C26, los archivos pasan a `marca/logo/` y se corrige la guía de
-marca; después, cuando exista `aplicaciones/movil` (la tarea T25), se ponen en su
-configuración. Los archivos
-ya tienen el tamaño y los recortes que piden Expo y Android (revisado en su
-documentación el 12-dic-2026):
+El plan de «La app arranca» no habla del ícono. Son dos solicitudes: la
+primera, que pasó los archivos a `marca/logo/app/` y corrigió la guía de marca, ya
+se hizo (17-dic-2026); la segunda los pone en la configuración de
+`aplicaciones/movil` cuando exista (la tarea T25). Los archivos ya tienen el
+tamaño y los recortes que piden Expo y Android (revisado en su documentación el
+12-dic-2026). Todos están en `marca/logo/app/`; los de Talento llevan
+`coddvisor-talento-app-` en vez de `coddvisor-app-`:
 
-| Clave de la configuración de Expo | Archivo de `icono-app/` |
+| Clave de la configuración de Expo | Archivo de `marca/logo/app/` |
 |---|---|
-| `icon` | `iphone-claro.png` |
-| `ios.icon.light`, `ios.icon.dark`, `ios.icon.tinted` | `iphone-claro.png`, `iphone-oscuro.png`, `iphone-tenido.png` |
-| `android.adaptiveIcon.foregroundImage` | `android-delante.png` |
-| `android.adaptiveIcon.backgroundImage` | `android-fondo.png` |
-| `android.adaptiveIcon.monochromeImage` | `android-un-color.png` |
+| `icon` | `coddvisor-app-iphone-claro.png` |
+| `ios.icon.light`, `ios.icon.dark`, `ios.icon.tinted` | `coddvisor-app-iphone-claro.png`, `coddvisor-app-iphone-oscuro.png`, `coddvisor-app-iphone-tenido.png` |
+| `android.adaptiveIcon.foregroundImage` | `coddvisor-app-android-delante.png` |
+| `android.adaptiveIcon.backgroundImage` | `coddvisor-app-android-fondo.png` |
+| `android.adaptiveIcon.monochromeImage` | `coddvisor-app-android-un-color.png` |
 
 Falta la imagen de la pantalla de arranque. No se diseñó.
 

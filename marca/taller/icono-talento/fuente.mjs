@@ -193,8 +193,9 @@ export const android = {
 };
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  const guardar = (nombre, texto) => writeFileSync(new URL(`./${nombre}.svg`, import.meta.url), texto);
-  guardar('caminos', hoja());
+  // La hoja de los caminos se queda aquí; los seis del ícono van a marca/logo/app/ desde que la fundadora los aprobó (C27).
+  writeFileSync(new URL('./caminos.svg', import.meta.url), hoja());
+  const guardar = (nombre, texto) => writeFileSync(new URL(`../../logo/app/coddvisor-talento-app-${nombre}.svg`, import.meta.url), texto);
   for (const modo of ['claro', 'oscuro', 'tenido']) guardar(`iphone-${modo}`, iphone(modo));
   guardar('android-delante', android.delante());
   guardar('android-fondo', android.fondo());
