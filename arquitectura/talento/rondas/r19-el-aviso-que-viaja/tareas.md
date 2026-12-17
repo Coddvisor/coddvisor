@@ -37,10 +37,10 @@ el cartel. Cada una abre su propia solicitud.
   aguanta la función caída y no cambia el panel. Necesita: T5.
   Cumple: RF-TAL-31.
   Hecho cuando: la prueba de la puerta falla porque sirve la página vacía. (hecha por FA, 2026-12-16)
-- [ ] T8 La puerta pega la cabecera y lleva la dirección de antes a la nueva,
+- [x] T8 La puerta pega la cabecera y lleva la dirección de antes a la nueva,
   conservando `?de=`. Necesita: T7. Cumple: RF-TAL-31.
   Hecho cuando: T7, el contrato de `repartidor-de-talento.test.ts` y
-  `npm run verificar` pasan.
+  `npm run verificar` pasan. (hecha por FA, 2026-12-16)
 - [ ] T9 Las dos marcas en el `index.html` y la imagen de la marca con nombre
   fijo, con la prueba sobre lo construido primero. Necesita: T8.
   Cumple: RF-TAL-31.

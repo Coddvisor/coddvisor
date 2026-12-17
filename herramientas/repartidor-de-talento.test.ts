@@ -35,3 +35,23 @@ describe("RNF-SEG-01: los textos del Worker de Talento", () => {
     }
   });
 });
+
+describe("RF-TAL-31: la puerta y el servidor hablan de la misma cabecera", () => {
+  const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
+
+  it("RF-TAL-31: el camino que pide la puerta es el de la ruta del servidor", () => {
+    const camino = /CABECERA_DE_UN_AVISO = \{\s*camino: "([^"]+)"/.exec(configuracion)?.[1] ?? "";
+    assert.isNotEmpty(camino);
+    assert.include(leer("modulos/empleo/servidor/rutas.ts"), `path: "${camino}{referencia}"`);
+  });
+
+  it("RF-TAL-31: la puerta lee los tres datos que el contrato entrega", () => {
+    const contrato = leer("modulos/empleo/contratos/aviso.ts");
+    assert.include(
+      contrato,
+      ".object({ visible: z.boolean(), camino: z.string().nullable(), cabecera: z.string() })",
+    );
+    const puerta = leer("sistema/aplicaciones/repartidor/repartidor.ts");
+    for (const dato of ["visible", "camino", "cabecera"]) assert.include(puerta, `c.${dato}`);
+  });
+});

@@ -77,7 +77,7 @@
  * que llegan como opciones.
  */
 import {
-  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
+  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
   ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
@@ -831,7 +831,7 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
   const anotar = opciones.anotar ?? ((mensaje: string): void => { console.error(mensaje); });
   const pedirALaFuncion = opciones.pedirALaFuncion ?? ((p: Request): Promise<Response> => fetch(p));
   const deTalento = leerEntornoDeTalento(env);
-  if (deTalento !== null) return await atenderTalento(pedido, deTalento, anotar, pedirALaFuncion);
+  if (deTalento !== null) return await atenderTalento(pedido, deTalento, { ...opciones, anotar, pedirALaFuncion });
   const lectura = leerEntorno(env);
   if (!lectura.ok) {
     anotar(`El repartidor no está bien configurado:\n  - ${lectura.faltas.join("\n  - ")}`);
@@ -881,7 +881,8 @@ async function atender(pedido: Request, env: EntornoDelRepartidor, opciones: Opc
  * en verdadero, para que cada respuesta lleve «noindex» y los encabezados de
  * seguridad sin un archivo aparte). Solo la dirección que dice la variable existe.
  */
-async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
+async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, opciones: Required<Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion">> & OpcionesDelRepartidor): Promise<Response> {
+  const { anotar, pedirALaFuncion } = opciones;
   if (!lectura.ok) {
     anotar(`El Worker de Talento no está bien configurado:\n  - ${lectura.faltas.join("\n  - ")}`);
     return fallo(503, ERRORES.interno, SIN_BUSCADORES_HASTA_ABRIR);
@@ -899,9 +900,117 @@ async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, anotar
       entrada: "/", errores: ERRORES_DE_TALENTO, encabezados: SIN_BUSCADORES_HASTA_ABRIR,
     }, anotar, pedirALaFuncion);
   }
-  const pagina = conSeguridad(await talento.paginas.fetch(pedido));
+  const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
+  const referencia = paraLeer ? referenciaDeUnAviso(direccion.pathname) : null;
+  if (referencia !== null) return await paginaDeUnAviso(pedido, talento, referencia, opciones);
+  return paginaDeTalento(await talento.paginas.fetch(pedido));
+}
+
+/** Toda respuesta de la web de Talento: con la seguridad de las páginas y sin buscadores. */
+function paginaDeTalento(original: Response): Response {
+  const pagina = conSeguridad(original);
   for (const [nombre, valor] of Object.entries(SIN_BUSCADORES_HASTA_ABRIR)) pagina.headers.set(nombre, valor);
   return pagina;
+}
+
+// ---------------------------------------------------------------------------
+// El enlace de un aviso (RF-TAL-31)
+// ---------------------------------------------------------------------------
+
+// La dirección de un aviso y la que tenía antes: su identificador.
+const CAMINO_DE_UN_AVISO = /^\/aviso\/([^/]+)\/?$/;
+const CAMINO_DE_ANTES = /^\/trabajos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/;
+const REFERENCIA_POSIBLE = /^[a-z0-9-]{1,200}$/;
+const CODIGO_AL_FINAL = /(?:^|-)([2-9a-hjkmnp-z]{6})$/;
+
+/** Qué aviso pide un camino (su dirección o su identificador de antes), o null si no es la página de uno. */
+function referenciaDeUnAviso(camino: string): string | null {
+  const pedida = CAMINO_DE_UN_AVISO.exec(camino)?.[1]?.toLowerCase() ?? CAMINO_DE_ANTES.exec(camino)?.[1];
+  return pedida !== undefined && REFERENCIA_POSIBLE.test(pedida) ? pedida : null;
+}
+
+interface CabeceraDeUnEnlace {
+  readonly visible: boolean;
+  readonly camino: string | null;
+  readonly cabecera: string;
+}
+
+const esUnaCabecera = (valor: unknown): valor is CabeceraDeUnEnlace => {
+  const c = valor as Partial<CabeceraDeUnEnlace> | null;
+  return typeof c === "object" && c !== null && typeof c.visible === "boolean" && typeof c.cabecera === "string" && (c.camino === null || (typeof c.camino === "string" && c.camino.startsWith("/aviso/")));
+};
+
+/**
+ * La cabecera de un aviso: lo guardado hace menos de un minuto, o la función, con
+ * el freno de /api. null si no se pudo: entonces sale la web como es. Se guarda
+ * por el código del aviso, así las palabras cambiadas no vuelven a preguntar.
+ */
+async function cabeceraDeUnAviso(pedido: Request, talento: ConfiguracionDeTalento, referencia: string, opciones: Required<Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion">> & OpcionesDelRepartidor): Promise<CabeceraDeUnEnlace | null> {
+  const { anotar, pedirALaFuncion, guardado } = opciones;
+  const clave = new Request(`${PROTOCOLO_DE_LA_API}//${talento.direccion}${CABECERA_DE_UN_AVISO.camino}${CODIGO_AL_FINAL.exec(referencia)?.[1] ?? referencia}`);
+  if (guardado !== undefined && !pedido.headers.has(ENCABEZADOS.pedirVersion)) {
+    const guardada = await buscarLoGuardado(guardado, clave, anotar);
+    if (guardada !== undefined) return (await guardada.json()) as CabeceraDeUnEnlace;
+  }
+  if (talento.secreto === null) return null;
+  const ip = ipDe(pedido);
+  if ((await pasaElFreno(talento.frenoDeLaApi, claveDelFreno(ip), VARIABLES.frenoDeLaApi, anotar)) !== true) return null;
+  const pedida = new URL(`${PROTOCOLO_DE_LA_API}//${talento.direccion}${CABECERA_DE_UN_AVISO.camino}${referencia}`);
+  let cabecera: unknown;
+  try {
+    const respuesta = await pedirALaFuncion(new Request(direccionEnLaFuncion(talento.funcion, pedida), {
+      headers: encabezadosParaLaFuncion(new Request(pedida, { headers: { accept: "application/json" } }), { funcion: talento.funcion, region: talento.region, secreto: talento.secreto }, ip),
+      redirect: "manual",
+    }));
+    if (respuesta.status !== 200) {
+      await respuesta.body?.cancel();
+      anotar(`La función talento respondió ${String(respuesta.status)} a una cabecera: salió la web sin ella.`);
+      return null;
+    }
+    cabecera = await respuesta.json();
+  } catch (error) {
+    anotar(`La función talento no dio la cabecera: ${nombreDelError(error)}`);
+    return null;
+  }
+  if (!esUnaCabecera(cabecera)) {
+    anotar("La función talento respondió algo que no es una cabecera: salió la web sin ella.");
+    return null;
+  }
+  if (guardado !== undefined) {
+    const paraGuardar = Response.json(cabecera, { headers: { "cache-control": `public, s-maxage=${String(CABECERA_DE_UN_AVISO.guardarS)}` } });
+    if (opciones.contexto === undefined) await guardar(guardado, clave, paraGuardar, anotar);
+    else opciones.contexto.waitUntil(guardar(guardado, clave, paraGuardar, anotar));
+  }
+  return cabecera;
+}
+
+/**
+ * La página de la web con la cabecera de un aviso: 200 si está a la vista (o
+ * lleva a su dirección, con la consulta que traía), 404 sin datos si no está, y
+ * la web como es si no se pudo saber.
+ */
+async function paginaDeUnAviso(pedido: Request, talento: ConfiguracionDeTalento, referencia: string, opciones: Required<Pick<OpcionesDelRepartidor, "anotar" | "pedirALaFuncion">> & OpcionesDelRepartidor): Promise<Response> {
+  const direccion = new URL(pedido.url);
+  const cabecera = await cabeceraDeUnAviso(pedido, talento, referencia, opciones);
+  if (cabecera?.visible === true && cabecera.camino !== null && cabecera.camino !== direccion.pathname) {
+    const salto = paginaDeTalento(new Response(null, { status: 302, headers: { location: `${cabecera.camino}${direccion.search}` } }));
+    // No se guarda: un aviso cerrado deja de llevar a ninguna parte.
+    salto.headers.set("cache-control", "no-store");
+    return salto;
+  }
+  // El archivo se pide sin las condiciones de quien pide: se arma siempre entero.
+  const archivo = await talento.paginas.fetch(new Request(new URL("/", pedido.url), { method: "GET" }));
+  if (cabecera === null || archivo.status !== 200) return paginaDeTalento(pedido.method === "HEAD" ? new Response(null, archivo) : archivo);
+  const [abre, cierra] = MARCAS_DE_LA_CABECERA;
+  const texto = await archivo.text();
+  const desde = texto.indexOf(abre);
+  const hasta = texto.indexOf(cierra, desde);
+  if (desde < 0 || hasta < 0) opciones.anotar("La web de Talento no trae las marcas de la cabecera: salió como está.");
+  // Cortando por las marcas: un «$» del puesto no cambia el resultado.
+  const armada = desde < 0 || hasta < 0 ? texto : `${texto.slice(0, desde)}${cabecera.cabecera}${texto.slice(hasta + cierra.length)}`;
+  const encabezados = new Headers(archivo.headers);
+  for (const nombre of ["etag", "last-modified", "content-length", "content-encoding"]) encabezados.delete(nombre);
+  return paginaDeTalento(new Response(pedido.method === "HEAD" ? null : armada, { status: cabecera.visible ? 200 : 404, headers: encabezados }));
 }
 
 /** Si el pedido es una navegación del navegador (un GET o HEAD que pide una página, como la vuelta de Google), y no un programa. */
