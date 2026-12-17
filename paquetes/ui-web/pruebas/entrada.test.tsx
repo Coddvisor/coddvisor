@@ -171,6 +171,30 @@ describe("EX-17: la escena de la bienvenida", () => {
     assert.include(h, "--illustration-cat-face");
   });
 
+  it("su cabeza es la del gato solo del logo (C29): el mismo trazo, en el mismo lugar y con sus ojos", () => {
+    // El gato solo de la marca: su marco, dónde va la cabeza, su contorno y los dos huecos de los ojos.
+    const logo = readFileSync(
+      new URL("../../../marca/logo/coddvisor-isotipo.svg", import.meta.url),
+      "utf8",
+    );
+    const [, marco, lugar, trazo] =
+      logo.match(/<g transform="([^"]+)"><path [^>]*transform="([^"]+)" d="([^"]+)"/) ?? [];
+    assert.isString(trazo, "el gato solo del logo ya no se dibuja como esta prueba lo lee");
+    const [contorno, ...huecos] = (trazo ?? "").split("Z").filter(Boolean);
+    assert.lengthOf(huecos, 2, "dos ojos");
+
+    const h = html(<EscenaDeEntrada />);
+    assert.include(h, `transform="${marco}"`, "el marco del gato solo");
+    assert.include(h, `transform="${lugar}"`, "la cabeza, donde va en el logo");
+    assert.include(h, `d="${contorno}Z"`, "el contorno de la cabeza");
+    for (const hueco of huecos) {
+      const [, x, y, r] = hueco.match(/^M([\d.]+) ([\d.]+)a([\d.]+) /) ?? [];
+      const centro = +(Number(x) + Number(r)).toFixed(2);
+      assert.include(h, `<circle cx="${centro}" cy="${y}" r="${r}"`, "cada ojo, en su hueco");
+    }
+    assert.notInclude(h, "M11.5 14", "la cabeza anterior, de orejas en punta");
+  });
+
   it("dos gatos en la misma página no comparten sus degradados", () => {
     const h = html(
       <>

@@ -687,8 +687,8 @@ p { margin: 0; }
 .gato__cuenca-2 { stop-color: var(--palette-night-950); }
 .gato__pupila-1 { stop-color: var(--palette-amber-light); }
 .gato__pupila-2 { stop-color: var(--palette-amber); }
-/* El trazo redondea las puntas, como en el isotipo; con el mismo degradado, dibuja un borde de luz. */
-.gato__cara { fill: url(#escena-cara); stroke: url(#escena-cara); stroke-width: 4.2; stroke-linejoin: round; }
+/* Sin borde: la cabeza del logo ya trae sus puntas redondas, y un borde la engordaría. */
+.gato__cara { fill: url(#escena-cara); }
 .gato__reflejo { fill: url(#escena-brillo); }
 .gato__cuenca { fill: url(#escena-cuenca); }
 .gato__pupila { fill: url(#escena-pupila); }
@@ -697,7 +697,7 @@ p { margin: 0; }
 .gato__linea {
   fill: none;
   stroke: var(--palette-cobalt);
-  stroke-width: 1.8;
+  stroke-width: 2.7;
   stroke-linecap: round;
   opacity: 0;
 }

@@ -13,6 +13,7 @@
 // - un campo vacío no dice su error junto al campo, con el foco en él;
 // - si Google no responde, no ofrece el correo, o pierde el correo que ya escribió (RF-NEG-01);
 // - una clave filtrada no se rechaza con su motivo (RNF-SEG-03);
+// - la cabeza del gato no es la del gato solo del logo (C29), o su dibujo quieto lleva otra;
 // - el gato no cierra los ojos con la clave oculta, no parpadea, o parpadea fuera de la vista;
 // - con «reducir movimiento», el gato se mueve o parpadea;
 // - sin gato.js, la entrada no sale entera;
@@ -51,6 +52,19 @@ function leerAxe() {
   }
 }
 const AXE = leerAxe();
+
+/** El gato solo de la marca (C29): su marco, dónde va la cabeza, su contorno y sus dos ojos. */
+function leerGatoDelLogo() {
+  const logo = readFileSync(join(RAIZ, 'marca/logo/coddvisor-isotipo.svg'), 'utf8');
+  const [, marco, lugar, trazo] = logo.match(/<g transform="([^"]+)"><path [^>]*transform="([^"]+)" d="([^"]+)"/) ?? [];
+  assert.ok(trazo, 'el gato solo del logo ya no se dibuja como esta prueba lo lee');
+  const [contorno, ...huecos] = trazo.split('Z').filter(Boolean);
+  const ojos = huecos.map((hueco) => {
+    const [, x, y, r] = hueco.match(/^M([\d.]+) ([\d.]+)a([\d.]+) /);
+    return { x: Number((Number(x) + Number(r)).toFixed(2)), y: Number(y), r: Number(r) };
+  });
+  return { marco, lugar, contorno: `${contorno}Z`, ojos };
+}
 
 /** Guarda los ajustes del panel de la maqueta antes de que cargue la página. */
 const conAjustes = (ajustes) => `${RAPIDO} localStorage.setItem('coddvisor-maqueta-entrar', ${JSON.stringify(JSON.stringify(ajustes))});`;
@@ -344,6 +358,24 @@ describe('la maqueta de la entrada', () => {
     assert.equal(await pagina.evaluar(() => window.EntrarGato.estado().animo), 'contento');
   });
 
+  test('la cabeza del gato es la del gato solo del logo (C29): el mismo trazo, en el mismo lugar y con sus ojos', async () => {
+    await pagina.ir(`${servidor.origen}${MAQUETA}?v=cabeza#entrar`);
+    await pagina.evaluar(esperarVista, 'entrar');
+    const r = await pagina.evaluar(() => {
+      const cara = document.querySelector('.gato__cara');
+      const lugar = cara.closest('g[transform]');
+      return {
+        marco: lugar.parentElement.closest('g[transform]').getAttribute('transform'),
+        lugar: lugar.getAttribute('transform'),
+        contorno: cara.getAttribute('d'),
+        ojos: [...document.querySelectorAll('.gato__cuenca')].map((c) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) })),
+        // La cabeza anterior se redondeaba con un borde; esta ya trae sus puntas redondas, y un borde la engordaría.
+        borde: getComputedStyle(cara).stroke,
+      };
+    });
+    assert.deepEqual(r, { ...leerGatoDelLogo(), borde: 'none' });
+  });
+
   test('el gato cierra los ojos con la clave oculta y espía si la muestra', async () => {
     await pagina.ir(`${servidor.origen}${MAQUETA}?v=ojos#correo`);
     await pagina.evaluar(esperarVista, 'correo');
@@ -490,7 +522,7 @@ describe('la maqueta de la entrada, sin gato.js', () => {
     carpeta = mkdtempSync(join(tmpdir(), 'coddvisor-entrar-'));
     const destino = join(carpeta, 'prototipos/entrar');
     mkdirSync(destino, { recursive: true });
-    for (const archivo of ['index.html', 'estilo.css', 'textos.js', 'entrar.js', 'fuentes', 'propuesta-icono']) {
+    for (const archivo of ['index.html', 'estilo.css', 'textos.js', 'entrar.js', 'fuentes', 'propuesta-icono', 'gato-quieto.svg']) {
       cpSync(join(RAIZ, 'prototipos/entrar', archivo), join(destino, archivo), { recursive: true });
     }
     cpSync(join(RAIZ, 'paquetes/tokens/generado'), join(carpeta, 'paquetes/tokens/generado'), { recursive: true });
@@ -504,15 +536,24 @@ describe('la maqueta de la entrada, sin gato.js', () => {
     if (carpeta) rmSync(carpeta, { recursive: true, force: true });
   });
 
-  test('la entrada sale entera, con el isotipo quieto, y se puede entrar', async () => {
+  test('la entrada sale entera, con el gato quieto, y se puede entrar', async () => {
     const antes = pagina.problemas.length;
     await pagina.ir(`${servidor.origen}${MAQUETA}#correo`);
     await pagina.evaluar(esperarVista, 'correo');
-    const r = await pagina.evaluar(() => ({
-      quieto: Boolean(document.querySelector('.escena__quieto')),
-      gato: Boolean(document.querySelector('.gato')),
-    }));
-    assert.deepEqual(r, { quieto: true, gato: false });
+    const r = await pagina.evaluar(async () => {
+      const quieto = document.querySelector('.escena__quieto');
+      return {
+        quieto: Boolean(quieto?.naturalWidth),
+        gato: Boolean(document.querySelector('.gato')),
+        dibujo: quieto ? await (await fetch(quieto.src)).text() : '',
+      };
+    });
+    assert.deepEqual({ quieto: r.quieto, gato: r.gato }, { quieto: true, gato: false });
+    // El dibujo quieto es el mismo gato: la cabeza del logo (C29), en su lugar y con sus ojos.
+    const logo = leerGatoDelLogo();
+    for (const parte of [`transform="${logo.marco}"`, `transform="${logo.lugar}"`, `d="${logo.contorno}"`, ...logo.ojos.map((o) => `<circle cx="${o.x}" cy="${o.y}" r="${o.r}"`)]) {
+      assert.ok(r.dibujo.includes(parte), `al dibujo quieto le falta ${parte}`);
+    }
     await escribir(pagina, '#campo-correo', 'rosa@gmail.com');
     await escribir(pagina, '#campo-clave', 'una frase larga de prueba');
     await enviar(pagina, '[data-vista="correo"] form[data-accion="entrar"]');
