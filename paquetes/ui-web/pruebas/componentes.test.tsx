@@ -12,6 +12,7 @@ import {
   AreaDeTexto,
   AvisoDeError,
   AvisoFijo,
+  BarraDeAvance,
   Boton,
   CampoDeTexto,
   Casilla,
@@ -900,6 +901,55 @@ describe("ui-web: los componentes del catálogo", () => {
       /<li[^>]*>.*Lucía.*lucia@example.com.*Encargado en Comas.*Con acceso.*Abrir.*<\/li>/s,
     );
     assert.notInclude(h, "bg-primary");
+  });
+
+  it("EX-21: la barra de avance dice su texto antes, y la barra después no se lee", () => {
+    const h = html(
+      <BarraDeAvance valor={3} maximo={12}>
+        Tiene 3 de 12 postulaciones abiertas.
+      </BarraDeAvance>,
+    );
+    assert.match(h, /Tiene 3 de 12 postulaciones abiertas\..*<span[^>]*aria-hidden="true"/s);
+    assert.include(h, "width:25%");
+    // Nunca pasa de llena ni se rompe sin tope.
+    assert.include(
+      html(
+        <BarraDeAvance valor={15} maximo={12}>
+          Lleno
+        </BarraDeAvance>,
+      ),
+      "width:100%",
+    );
+    assert.include(
+      html(
+        <BarraDeAvance valor={2} maximo={0}>
+          Sin tope
+        </BarraDeAvance>,
+      ),
+      "width:0%",
+    );
+  });
+
+  it("EX-08: una fila con enlace se toca entera: su título es el enlace, y su nota va al final", () => {
+    const h = html(
+      <ListaDeFilas
+        nombre="Mis postulaciones"
+        filas={[
+          {
+            id: "a",
+            titulo: "Ayudante de cocina",
+            href: "/mis-postulaciones/a",
+            detalles: ["Postuló hoy"],
+            estado: <Pastilla>Esperando respuesta</Pastilla>,
+            nota: "Lo que sigue: el negocio le responde.",
+          },
+          { id: "b", titulo: "Cajera" },
+        ]}
+      />,
+    );
+    assert.match(h, /<a[^>]*href="\/mis-postulaciones\/a"[^>]*>Ayudante de cocina<\/a>/);
+    assert.lengthOf([...h.matchAll(/<a /g)], 1);
+    assert.match(h, /Esperando respuesta.*Lo que sigue: el negocio le responde\.<\/[a-z]+><\/li>/s);
   });
 
   it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {

@@ -245,9 +245,9 @@ corregido o anotado con su motivo en la solicitud de 4a.
   etapa; y Una postulación con datos al límite no se sale de su caja.
   Cumple: RF-TAL-09, EX-11, EX-18. Hecho cuando: fallan por el armado de
   hoy.
-- [ ] T47 `BarraDeAvance`, con el texto antes y la barra después, y
+- [x] T47 `BarraDeAvance`, con el texto antes y la barra después, y
   `ListaDeFilas` con un enlace por fila. Cumple: EX-08, EX-21. Hecho cuando:
-  sus historias y sus pruebas pasan.
+  sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
 - [x] T48 `LineaDeTiempo` con un estado por paso y la variante `compacta`, y
   la pieza `piezas/camino.tsx` con las etapas de Talento: enviada, le
   interesa, entrevista y respuesta. Cumple: EX-08. Hecho cuando: su prueba

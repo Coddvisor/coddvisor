@@ -654,13 +654,40 @@ export const listaDeFilas = tv({
       "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
     ],
     fila: [
-      "flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
-      "desktop:flex-row desktop:items-center desktop:justify-between",
+      "relative flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
+      "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
+      // La fila con enlace se toca entera: se resalta al pasar y lleva el foco de su enlace.
+      "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+      "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
+      "first:rounded-t-card last:rounded-b-card",
     ],
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
+    // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
+    // lo que un control (EX-18), aunque el título sea corto.
+    enlace: [
+      "flex min-h-control items-center text-foreground no-underline",
+      "after:absolute after:inset-0 focus-visible:outline-none",
+    ],
     detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
-    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0",
+    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0 [&_button]:relative",
+    // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
+    estado: "flex flex-col items-start gap-2 desktop:items-end",
+    nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
+  },
+});
+
+/**
+ * Cuánto se avanzó hacia un tope (EX-21): el texto lo dice primero, con sus cifras, y la barra lo
+ * muestra después. La barra no se lee: repetiría el texto. Va en tinta sobre el gris, sin el ámbar.
+ */
+export const barraDeAvance = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    texto: "m-0 text-body text-foreground",
+    pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
+    relleno: "block h-full rounded-pill bg-foreground",
   },
 });
 
