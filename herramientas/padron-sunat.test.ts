@@ -135,3 +135,15 @@ describe("RF-TAL-04: las acciones y la instalación", () => {
     assert.notMatch(flujo, /pnpm install(?! --frozen-lockfile --ignore-scripts)/);
   });
 });
+
+describe("RF-TAL-04: las direcciones que usa el flujo nacen en la preparación", () => {
+  it("RF-TAL-04: la preparación recibe los mismos dos secretos, en el paso que los usa", () => {
+    const preparar = readFileSync(join(raiz, ".github/workflows/preparar-talento.yml"), "utf8");
+    const paso =
+      pasos(preparar.slice(preparar.indexOf("\n  preparar:\n"))).find((p) =>
+        p.includes("preparar-talento.ts"),
+      ) ?? "";
+    for (const secreto of ["BASE_DE_DATOS_URL_PADRON", "BASE_DE_DATOS_URL_TRABAJOS"])
+      assert.include(paso, `${secreto}: \${{ secrets.${secreto} }}`);
+  });
+});
