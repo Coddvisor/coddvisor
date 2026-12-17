@@ -7,6 +7,8 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
+  duenaQueVuelve: { correo: "duena-que-vuelve@example.com", nombre: "Dueña de Prueba" },
   recorrido: { correo: "duena-del-recorrido@example.com", nombre: "Dueña de Prueba" },
   caido: { correo: "persona-de-google-caido@example.com", nombre: "Persona de Prueba" },
   soporte: { correo: "persona-de-soporte@example.com", nombre: "Persona de Prueba" },

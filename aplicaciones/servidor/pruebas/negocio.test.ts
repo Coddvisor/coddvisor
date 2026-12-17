@@ -165,3 +165,65 @@ describe("RF-TAL-02: abrir mi negocio por el servidor", () => {
     expect(ok.status).toBe(200);
   });
 });
+
+describe("RF-TAL-02: al volver a entrar, el negocio sigue ahí", () => {
+  /** La misma persona de Google, desde un navegador sin cookies. */
+  async function entrarDeNuevo(p: ReturnType<typeof perfil>): Promise<Navegador> {
+    const n = new Navegador(s.app);
+    await n.entrar(google, p);
+    return n;
+  }
+  async function conAlta(): Promise<{ p: ReturnType<typeof perfil>; n: Navegador }> {
+    const p = perfil();
+    await comoDueno(() => permitirAlta((q, v) => s.pg.query(q, v), p.email));
+    return { p, n: await entrarDeNuevo(p) };
+  }
+  async function abrir(n: Navegador): Promise<string> {
+    const r = await n.pedir("/api/negocios", {
+      method: "POST",
+      body: JSON.stringify(negocioDePrueba()),
+    });
+    expect(r.status, await r.clone().text()).toBe(201);
+    return ((await r.json()) as { negocioId: string }).negocioId;
+  }
+  const activo = async (n: Navegador) =>
+    ((await (await n.pedir("/api/cuenta")).json()) as { negocioActivo: string | null })
+      .negocioActivo;
+
+  it("RF-TAL-02: quien ya abrió su negocio y entra otra vez lo ve sin volver a registrarlo", async () => {
+    const { p, n } = await conAlta();
+    const negocioId = await abrir(n);
+    const otro = await entrarDeNuevo(p);
+    expect(await activo(otro)).toBe(negocioId);
+    const mio = await otro.pedir("/api/negocio");
+    expect(mio.status).toBe(200);
+    expect(await mio.json()).toMatchObject({ id: negocioId });
+  });
+
+  it("RF-TAL-02: con dos negocios, al volver entra al que usó por último", async () => {
+    const { p, n } = await conAlta();
+    const primero = await abrir(n);
+    await abrir(n);
+    const elegido = await n.pedir("/api/sesion/negocio", {
+      method: "POST",
+      body: JSON.stringify({ negocioId: primero }),
+    });
+    expect(elegido.status).toBe(200);
+    expect(await activo(await entrarDeNuevo(p))).toBe(primero);
+  });
+
+  it("RF-TAL-02: sin negocio no se elige ninguno, ni el de otra persona", async () => {
+    const duena = await conAlta();
+    await abrir(duena.n);
+    const { n } = await conAlta();
+    expect(await activo(n)).toBeNull();
+    expect((await n.pedir("/api/negocio")).status).toBe(404);
+  });
+
+  it("RF-TAL-02: con la sesión abierta antes de abrir el negocio en otro equipo, también lo ve", async () => {
+    const { p, n: celular } = await conAlta();
+    expect(await activo(celular)).toBeNull();
+    const negocioId = await abrir(await entrarDeNuevo(p));
+    expect(await activo(celular)).toBe(negocioId);
+  });
+});

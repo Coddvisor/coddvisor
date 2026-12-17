@@ -9,6 +9,7 @@ import { Problema } from "../contratos/problema.ts";
 import type { Autenticacion } from "./autenticacion.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
+import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 import {
   type Fallo,
   falloDeIdentidad,
@@ -43,6 +44,13 @@ export interface DependenciasDeIdentidad {
    * la invitación, RF-NEG-01): POST /api/negocios no existe. Si falta, verdadero.
    */
   readonly abreNegocios?: boolean;
+  /**
+   * Verdadero donde nadie elige su negocio en una pantalla (Talento): a la
+   * sesión sin negocio se le pone, al leer la cuenta, el último que usó. Vale
+   * también para la que nació antes de que abriera o aceptara uno en otro
+   * equipo. Si falta, falso: el sistema muestra la lista y la persona elige.
+   */
+  readonly entraAlUltimoNegocio?: boolean;
   /** El origen de la aplicación: el enlace de una invitación lleva a su pantalla. */
   readonly origen: string;
   /** El segundo paso del equipo de Coddvisor: la llave que cifra los secretos y el nombre que ve la app de códigos. */
@@ -225,6 +233,28 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     await contexto.internalAdapter.updateSession(token, { negocioActivo });
   };
 
+  /**
+   * Entra al último negocio que usó la cuenta y lo anota en su sesión; null si
+   * no trabaja en ninguno. Si no puede (se cruzó con otra operación), la cuenta
+   * responde igual, sin negocio, y el pedido siguiente lo intenta otra vez.
+   */
+  const entrarAlUltimo = async (token: string, cuenta: string): Promise<string | null> => {
+    try {
+      const negocio = await d.base.enTransaccion(async (tx) =>
+        (await d.portero.abrirPersona(tx, cuenta))
+          ? (await negociosDeLaCuenta(tx))[0]?.id
+          : undefined,
+      );
+      if (!negocio || !(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio))))
+        return null;
+      await anotarNegocioActivo(token, negocio);
+      return negocio;
+    } catch (e) {
+      if (falloDeIdentidad(e)) return null;
+      throw e;
+    }
+  };
+
   app.openapi(rutaCuenta, async (c) => {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
@@ -238,7 +268,9 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         id: s.cuenta.id,
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
-        negocioActivo: s.negocioActivo,
+        negocioActivo:
+          s.negocioActivo ??
+          (d.entraAlUltimoNegocio ? await entrarAlUltimo(s.token, s.cuenta.id) : null),
       },
       200,
     );

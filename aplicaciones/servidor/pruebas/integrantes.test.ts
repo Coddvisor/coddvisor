@@ -127,3 +127,31 @@ describe("RF-TAL-18: el permiso se revisa en cada pedido", () => {
     expect((await vendedor.n.pedir("/api/negocio")).status).toBe(404);
   });
 });
+
+describe("RF-TAL-18: quien ya no trabaja ahí no vuelve a ese negocio", () => {
+  it("RF-TAL-18: un integrante suspendido que entra otra vez no queda con ese negocio", async () => {
+    const duena = await personaQueEntro();
+    const { negocioId } = (await (
+      await duena.n.pedir("/api/negocios", {
+        method: "POST",
+        body: JSON.stringify(negocioDePrueba()),
+      })
+    ).json()) as { negocioId: string };
+    const p = perfil();
+    await comoDueno(() => permitirAlta((q, v) => s.pg.query(q, v), p.email));
+    const primera = new Navegador(s.app);
+    await primera.entrar(google, p);
+    const { id } = (await (await primera.pedir("/api/cuenta")).json()) as { id: string };
+    const membresia = await sumarVendedor(negocioId, id);
+    await comoDueno(() =>
+      s.pg.query(
+        "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and id = $2",
+        [negocioId, membresia],
+      ),
+    );
+    const otra = new Navegador(s.app);
+    await otra.entrar(google, p);
+    const cuenta = (await (await otra.pedir("/api/cuenta")).json()) as { negocioActivo: unknown };
+    expect(cuenta.negocioActivo).toBeNull();
+  });
+});
