@@ -457,7 +457,9 @@ export const grupo = tv({
       filas: {},
       fichas: {
         opciones: "flex-row flex-wrap",
-        fila: "items-center rounded-pill px-4 py-2 has-checked:bg-muted",
+        // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se
+        // hundía en el modo oscuro (revisión de pantallas, T56).
+        fila: "items-center rounded-pill px-4 py-2",
       },
     },
   },

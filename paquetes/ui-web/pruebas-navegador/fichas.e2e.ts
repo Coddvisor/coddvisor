@@ -34,3 +34,19 @@ test("EX-08, EX-18: cada ficha mide 48 px, van varias por fila y tocarla marca s
   await fichaDe("Reparto").click();
   await expect(reparto).toBeChecked();
 });
+
+test("EX-18: la ficha elegida no se hunde en el modo oscuro: tiene el fondo de las demás y su borde en tinta", async ({
+  page,
+}) => {
+  for (const modo of ["claro", "oscuro"]) {
+    await abrir(page, TITULO, "FichasDeOficios", { modo });
+    const estilo = (nombre: string) =>
+      page
+        .locator("label", { hasText: nombre })
+        .evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderColor]);
+    const [fondoElegida, bordeElegida] = await estilo("Cocina");
+    const [fondoOtra, bordeOtra] = await estilo("Reparto");
+    expect(fondoElegida, modo).toBe(fondoOtra);
+    expect(bordeElegida, modo).not.toBe(bordeOtra);
+  }
+});

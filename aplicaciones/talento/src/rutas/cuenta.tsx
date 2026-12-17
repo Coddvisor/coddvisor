@@ -76,7 +76,7 @@ function Cuenta() {
   return (
     <>
       <Encabezado titulo={texto("talento.menu.mi_cuenta")} />
-      <Tarjeta titulo={texto("talento.cuenta.sus_datos")}>
+      <Tarjeta titulo={texto("talento.cuenta.como_entra")}>
         <ListaDeDatos
           datos={[
             { etiqueta: texto("talento.cuenta.nombre"), valor: cuenta.nombre },
