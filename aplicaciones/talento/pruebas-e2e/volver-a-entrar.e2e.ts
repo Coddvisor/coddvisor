@@ -25,7 +25,7 @@ test("RF-TAL-02: la dueña sale, vuelve a entrar y ve su negocio", async ({ page
 
   await expect(suNegocio).toBeVisible();
   await expect(suNegocio).toContainText("Bodega de Prueba S.A.C.");
-  await expect(
-    page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") })).toHaveCount(
+    0,
+  );
 });
