@@ -3,10 +3,12 @@
 Autor: FE
 Fecha: 2026-12-10
 
-Son ocho solicitudes de código, una por una a `main`, sin apilarse (el plan,
+Son nueve solicitudes de código, una por una a `main`, sin apilarse (el plan,
 «Las solicitudes»). La primera sale de `main` cuando esta solicitud del plan
 esté unida. S1 y S2 pueden ir a la vez, porque no comparten archivos; las
-demás van en orden.
+demás van en orden, salvo Mi perfil y Mi cuenta (T51, T56, T57 y T58), que
+van antes de S4 en su propia solicitud, S5a (cambio del 17-dic-2026, en
+Aclaraciones).
 
 Cada tarea empieza por su prueba. Una prueba que se escribe antes que su
 código entra marcada como falla esperada, y la tarea que la cumple le quita
@@ -269,8 +271,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [ ] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
   pruebas de olvidar y de salir pasan.
-- [ ] T59 La revisión de pantallas de esta solicitud. Necesita: T50, T53,
-  T54, T55, T57, T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
+- [ ] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
+  perfil y Mi cuenta, y en S5 lo demás. Necesita: T50, T53, T54, T55, T57,
+  T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
   corregido o anotado con su motivo.
 
 ## Solicitud 6a: el negocio, 1
