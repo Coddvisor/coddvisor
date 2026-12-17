@@ -37,6 +37,7 @@ export {
   parrafo,
   pastilla,
   pila,
+  tabla,
   tarjeta,
   titulo,
   vacio,
