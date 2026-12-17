@@ -53,10 +53,10 @@ el cartel. Cada una abre su propia solicitud.
 - [x] T11 El contador cuenta `/aviso/` como «aviso», con su prueba primero.
   Necesita: T10. Cumple: RF-TAL-31.
   Hecho cuando: `contador.test.ts` pasa con la dirección nueva. (hecha por FA, 2026-12-16)
-- [ ] T12 «La dirección» y «La puerta» en `arquitectura/modulos/empleo.md`, y
+- [x] T12 «La dirección» y «La puerta» en `arquitectura/modulos/empleo.md`, y
   la comprobación del flujo de publicación: `/aviso/no-existe` responde 404
   con `noindex`. Necesita: T8. Cumple: RF-TAL-31.
-  Hecho cuando: la prueba del flujo de Talento pasa con esa comprobación.
+  Hecho cuando: la prueba del flujo de Talento pasa con esa comprobación. (hecha por FA, 2026-12-16)
 - [ ] T13 `/revision-adversaria` y `/validar` de la primera entrega.
   Necesita: T9, T11, T12. Cumple: RF-TAL-31.
   Hecho cuando: cada hallazgo confirmado está corregido y la solicitud está
