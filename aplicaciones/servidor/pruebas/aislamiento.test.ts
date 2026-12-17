@@ -336,6 +336,21 @@ describe.skipIf(contra)(
       expect(await filasPorTabla(b.dueno)).toEqual(antes);
     }, 120_000);
 
+    it("RNF-SEG-01: una fuga que solo se da con un negocio real abierto también se nota", async () => {
+      const reales = await b.dueno.unsafe<{ id: string }[]>("select id from nucleo.tenant");
+      expect(reales.length).toBeGreaterThanOrEqual(2);
+      const lista = reales.map((f) => `'${f.id}'`).join(", ");
+      await b.dueno.unsafe(
+        `create policy de_mas on identidad.membresia for select to coddvisor_app
+           using (nucleo.tenant_actual() in (${lista}))`,
+      );
+      try {
+        await expect(comprobarAislamiento(ensayo)).rejects.toThrow("Con un negocio real abierto");
+      } finally {
+        await b.dueno.unsafe("drop policy de_mas on identidad.membresia");
+      }
+    }, 120_000);
+
     it("RNF-SEG-01: con una fuga puesta a propósito, falla, nombra la tabla y no deja nada", async () => {
       const antes = await filasPorTabla(b.dueno);
       await b.dueno.unsafe("alter table empleo.aviso disable row level security");
@@ -367,7 +382,11 @@ describe.runIf(contra)("RNF-SEG-01: la base de Talento (R9, T46)", () => {
     console.log(
       `AISLAMIENTO COMPROBADO: ${r.tablas} tablas de un negocio y ${r.negociosReales} negocios reales.`,
     );
-    if (r.negociosReales < 2)
+    if (r.negociosReales === 0)
+      console.log(
+        "AISLAMIENTO PENDIENTE: no hay ningún negocio real; se probó solo con los inventados.",
+      );
+    if (r.negociosReales === 1)
       console.log(
         "AISLAMIENTO PENDIENTE: falta un segundo negocio real para la prueba entre transacciones.",
       );

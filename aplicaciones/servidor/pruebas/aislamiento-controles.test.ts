@@ -36,7 +36,7 @@ vi.mock("../src/conexion-de-talento.ts", async (original) => {
     ...m,
     abrirConexion: async (...a: Parameters<typeof m.abrirConexion>) => {
       const sql = await m.abrirConexion(...a);
-      const begin = sql.begin.bind(sql) as (fn: (tx: postgres.Sql) => unknown) => unknown;
+      const begin = sql.begin.bind(sql) as unknown as (fn: (tx: postgres.Sql) => unknown) => unknown;
       (sql as unknown as Record<string, unknown>).begin = (fn: (tx: postgres.Sql) => unknown) =>
         begin((tx) => fn(conCorte(tx)));
       return conCorte(sql);
@@ -108,6 +108,28 @@ describe("RNF-SEG-01: la comprobación de la base de Talento nota una fuga (R9, 
       await expect(comprobarAislamiento(ensayo)).rejects.toThrow("configuracion.plan_del_negocio");
     } finally {
       await b.dueno.unsafe("drop policy de_mas on configuracion.plan_del_negocio");
+    }
+  }, 180_000);
+
+  it.each([
+    [
+      "la aplicación puede firmar un negocio sin el portero",
+      "grant execute on function nucleo.firmar_contexto(uuid, uuid) to coddvisor_app",
+      "revoke execute on function nucleo.firmar_contexto(uuid, uuid) from coddvisor_app",
+      "sin pasar por el portero",
+    ],
+    [
+      "una vista sin security_invoker entrega el correo de cualquier cuenta",
+      "create view empleo.de_mas as select correo from control.cuenta; grant select on empleo.de_mas to coddvisor_app",
+      "drop view empleo.de_mas",
+      "empleo.de_mas",
+    ],
+  ])("RNF-SEG-01: si %s, falla", async (_, romper, arreglar, dice) => {
+    await b.dueno.unsafe(romper).simple();
+    try {
+      await expect(comprobarAislamiento(ensayo)).rejects.toThrow(dice);
+    } finally {
+      await b.dueno.unsafe(arreglar);
     }
   }, 180_000);
 

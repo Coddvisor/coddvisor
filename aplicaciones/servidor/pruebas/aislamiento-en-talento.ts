@@ -1,11 +1,12 @@
 // RNF-SEG-01 (R9, T46): el aislamiento contra la base de Talento, sin dejar una
 // fila escrita (decisiones 13 y 15 del plan de R9).
 //
-// 1. Siembra dos negocios inventados, cada uno con un aviso visible, un
-//    borrador y una postulación, con las mismas ayudas que las pruebas de la
-//    base, y prueba que ninguno ve lo del otro. Todo en una sola transacción
-//    que siempre se deshace: los «begin» y «commit» de las ayudas pasan a ser
-//    puntos intermedios, y entre uno y otro se olvida el negocio abierto.
+// 1. Siembra los dos negocios de la prueba de salida de la base, con lo que deja
+//    un recorrido (avisos, postulantes, mensajes, medios de cobro), y prueba
+//    que con uno abierto, o con quien le postuló, no se lee nada del otro. Todo
+//    en una sola transacción que siempre se deshace: los «begin» y «commit» de
+//    las ayudas pasan a ser puntos intermedios, y entre uno y otro se olvida el
+//    negocio abierto.
 // 2. Mira los dos primeros negocios reales solo leyendo: la base misma niega
 //    escribir. Después prueba que el negocio abierto en una transacción no
 //    sigue abierto en la siguiente.
@@ -14,20 +15,24 @@
 // transacción del repartidor, como el servidor. Ese usuario no puede ponerse el
 // papel de la aplicación: se lo da dentro de la transacción, que lo deshace.
 //
+// El barrido de cada función de la base no se repite aquí: lo corre
+// «salida-aislamiento» en cada cambio.
+//
 // El registro de la corrida es público: ni los mensajes ni los errores llevan
-// un dato de la base, solo nombres de tablas, de funciones y cantidades.
+// un dato de la base, solo nombres de tablas y cantidades.
 
 import {
-  avisoVisible,
-  type Equipo,
+  type DosNegocios,
+  dosNegocios,
+  personasDeA,
+  privadasDeB,
+} from "@coddvisor/base/pruebas/salida";
+import {
   enNegocio,
+  enPersona,
   equipo,
   LLAVE,
   leer,
-  type Negocio,
-  negocioNuevo,
-  personaConPerfil,
-  postularComo,
   resumen,
   sembrarTalento,
 } from "@coddvisor/base/pruebas/talento";
@@ -49,7 +54,7 @@ export function contraQueBase(
 }
 
 export interface Comprobacion {
-  /** Las tablas de un negocio que la aplicación puede leer, todas revisadas. */
+  /** Las columnas de negocio que la aplicación puede leer, todas revisadas. */
   readonly tablas: number;
   /** Los negocios reales que se miraron, solo leyendo: 0, 1 o 2. */
   readonly negociosReales: number;
@@ -110,62 +115,129 @@ function sinConfirmar(sql: postgres.Sql): PGlite {
   return db as unknown as PGlite;
 }
 
-/** Las tablas y vistas con «tenant_id» que la aplicación puede leer: las de la base de hoy, no una lista. */
-async function tablasDeUnNegocio(sql: postgres.Sql): Promise<string[]> {
-  const r = await filas<{ t: string }>(
-    sql,
-    `select format('%I.%I', n.nspname, c.relname) as t
-       from pg_class c
-       join pg_namespace n on n.oid = c.relnamespace
-       join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped
-      where c.relkind in ('r', 'p', 'v', 'm')
-        and n.nspname not in ('pg_catalog', 'information_schema')
-        and has_any_column_privilege('coddvisor_app', c.oid, 'select')
-      order by 1`,
-  );
-  return r.map((f) => f.t);
+/**
+ * Corre fn en una transacción y siempre la deshace. Con «begin» del
+ * controlador, si la conexión se cae la corrida falla: nunca sigue en otra
+ * conexión, donde cada sentencia quedaría confirmada.
+ */
+async function yDeshacer(sql: postgres.Sql, fn: (tx: postgres.Sql) => Promise<void>) {
+  const deshacer = new Error("deshacer");
+  try {
+    await sql.begin(async (tx) => {
+      await fn(tx as unknown as postgres.Sql);
+      throw deshacer;
+    });
+  } catch (e) {
+    if (e !== deshacer) throw e;
+  }
 }
 
-/** Con un negocio abierto, o con ninguno (null): las tablas que entregan una fila que no es suya. */
+/** Una tabla que la aplicación lee y la columna que dice de qué negocio es cada fila. */
+interface DeNegocio {
+  readonly tabla: string;
+  readonly columna: string;
+}
+
+/** Las de la base de hoy, no una lista: «tenant_id», «negocio_id» y la de los negocios mismos. */
+async function tablasDeUnNegocio(sql: postgres.Sql): Promise<DeNegocio[]> {
+  return filas<DeNegocio>(
+    sql,
+    `select format('%I.%I', n.nspname, c.relname) as tabla, a.attname as columna
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+      where c.relkind in ('r', 'p')
+        and n.nspname not in ('pg_catalog', 'information_schema')
+        and (a.attname in ('tenant_id', 'negocio_id')
+             or (n.nspname, c.relname, a.attname) = ('nucleo', 'tenant', 'id'))
+        and has_column_privilege('coddvisor_app', c.oid, a.attnum, 'select')
+      order by 1, 2`,
+  );
+}
+
+interface Leible {
+  readonly tabla: string;
+  readonly columnas: string;
+}
+
+/** Cada tabla o vista que la aplicación lee, con solo las columnas que puede leer. */
+async function loQueLee(sql: postgres.Sql): Promise<Leible[]> {
+  return filas<Leible>(
+    sql,
+    `select format('%I.%I', n.nspname, c.relname) as tabla,
+            string_agg(format('%I', a.attname), ', ' order by a.attnum) as columnas
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+      where c.relkind in ('r', 'p', 'v', 'm')
+        and n.nspname not in ('pg_catalog', 'information_schema')
+        and has_schema_privilege('coddvisor_app', n.oid, 'usage')
+        and has_column_privilege('coddvisor_app', c.oid, a.attnum, 'select')
+      group by n.nspname, c.relname
+      order by 1`,
+  );
+}
+
+const sinFugas = (tablas: readonly string[], caso: string) => {
+  if (tablas.length > 0)
+    throw new Falla(`${caso}, la aplicación lee lo de otro en: ${tablas.join(", ")}.`);
+};
+
+/** Con un negocio abierto, o con ninguno (null): las tablas que entregan una fila de otro. */
 async function conFilasAjenas(
   sql: postgres.Sql,
-  tablas: readonly string[],
+  tablas: readonly DeNegocio[],
   negocio: string | null,
 ): Promise<string[]> {
   const ajenas: string[] = [];
-  for (const t of tablas) {
+  for (const { tabla, columna } of tablas) {
     const [r] = await filas<{ n: string }>(
       sql,
-      `select count(*) as n from ${t} where tenant_id is distinct from $1::uuid`,
+      `select count(*) as n from ${tabla}
+        where ${columna} is not null and ${columna} is distinct from $1::uuid`,
       [negocio],
     );
-    if (Number(r?.n) > 0) ajenas.push(t);
+    if (Number(r?.n) > 0) ajenas.push(tabla);
   }
   return ajenas;
 }
 
-interface Sembrado {
-  readonly g: Negocio;
-  readonly aviso: string;
-  readonly borrador: string;
-  readonly postulacion: string;
+/** Las tablas y vistas que entregan algo privado de B: un nombre, un correo, un celular, un id. */
+async function conDatosDeB(
+  sql: postgres.Sql,
+  leibles: readonly Leible[],
+  deB: readonly string[],
+): Promise<string[]> {
+  const con: string[] = [];
+  for (const { tabla, columnas } of leibles) {
+    const [r] = await filas<{ t: string }>(
+      sql,
+      `select coalesce(json_agg(x)::text, '') as t from (select ${columnas} from ${tabla}) x`,
+    );
+    if (deB.some((m) => r?.t.includes(m))) con.push(tabla);
+  }
+  return con;
 }
 
-async function negocioConTodo(db: PGlite, revisor: Equipo): Promise<Sembrado> {
-  const g = await negocioNuevo(db);
-  const aviso = await avisoVisible(db, g, revisor);
-  const borrador = crypto.randomUUID();
-  const opciones = JSON.stringify([
-    { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
-  ]);
-  await enNegocio(db, g, () =>
-    db.query(
-      "select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Mozo de salón', 'Tareas', false, $4::jsonb, null)",
-      [crypto.randomUUID(), borrador, g.local, opciones],
-    ),
-  );
-  const postulacion = await postularComo(db, await personaConPerfil(db), aviso);
-  return { g, aviso, borrador, postulacion };
+/** Que contar cero ajenas signifique algo: en cada tabla el otro negocio sí tiene filas. */
+async function exigirFilasDe(
+  sql: postgres.Sql,
+  tablas: readonly DeNegocio[],
+  negocio: string,
+): Promise<void> {
+  const vacias: string[] = [];
+  for (const { tabla, columna } of tablas) {
+    const [r] = await filas<{ n: string }>(
+      sql,
+      `select count(*) as n from ${tabla} where ${columna} = $1`,
+      [negocio],
+    );
+    if (Number(r?.n) === 0) vacias.push(tabla);
+  }
+  if (vacias.length > 0)
+    throw new Falla(
+      `La siembra no deja filas de otro negocio en: ${vacias.join(", ")}. Ahí no se probó nada.`,
+    );
 }
 
 /** Lo ajeno no entrega nada: o no trae filas, o la base dice con ese código que aquí no existe. */
@@ -185,80 +257,108 @@ async function negado(
   await sql.unsafe("release savepoint ajeno");
 }
 
-/** Con el negocio de «suyo» abierto por el portero: ve lo suyo y nada de «ajeno». */
-async function revisar(
+interface Postulado {
+  readonly aviso: string;
+  readonly postulacion: string;
+}
+
+/** Las puertas que leen postulaciones: la propia sí responde y la ajena no. */
+async function revisarPuertas(
   sql: postgres.Sql,
   db: PGlite,
-  tablas: readonly string[],
-  suyo: Sembrado,
-  ajeno: Sembrado,
+  suyo: Postulado,
+  ajeno: Postulado,
 ): Promise<void> {
-  await enNegocio(db, suyo.g, async () => {
-    const ajenas = await conFilasAjenas(sql, tablas, suyo.g.negocio);
-    if (ajenas.length > 0)
-      throw new Falla(
-        `Con un negocio abierto, la aplicación lee filas de otro en: ${ajenas.join(", ")}.`,
-      );
-    // Que la prueba no pase por no ver nada: lo suyo sí lo lee.
-    const avisos = (await filas<{ id: string }>(sql, "select id from empleo.aviso")).map(
-      (f) => f.id,
-    );
-    if (!avisos.includes(suyo.aviso) || !avisos.includes(suyo.borrador))
-      throw new Falla("Un negocio no lee sus propios avisos: la prueba no probaría nada.");
-    if ((await leer(db, [suyo.postulacion])).length !== 1)
-      throw new Falla("Un negocio no lee la postulación a su aviso: la prueba no probaría nada.");
-    const delAviso = (aviso: string) =>
-      filas(sql, "select id from empleo.postulaciones_del_aviso($1, null, 50)", [aviso]);
-    if ((await delAviso(suyo.aviso)).length !== 1)
-      throw new Falla("La lista no entrega la postulación propia: la prueba no probaría nada.");
-    await negado(sql, "CV064", "Un negocio lee una postulación a un aviso de otro.", () =>
-      leer(db, [ajeno.postulacion]),
-    );
-    await negado(sql, "CV043", "La lista de postulaciones de un aviso ajeno entrega filas.", () =>
-      delAviso(ajeno.aviso),
-    );
-  });
+  const delAviso = (aviso: string) =>
+    filas(sql, "select id from empleo.postulaciones_del_aviso($1, null, 50)", [aviso]);
+  if ((await leer(db, [suyo.postulacion])).length !== 1)
+    throw new Falla("Un negocio no lee la postulación a su aviso: la prueba no probaría nada.");
+  if ((await delAviso(suyo.aviso)).length === 0)
+    throw new Falla("La lista no entrega las postulaciones propias: la prueba no probaría nada.");
+  await negado(sql, "CV064", "Un negocio lee una postulación a un aviso de otro.", () =>
+    leer(db, [ajeno.postulacion]),
+  );
+  await negado(sql, "CV043", "La lista de postulaciones de un aviso ajeno entrega filas.", () =>
+    delAviso(ajeno.aviso),
+  );
+}
+
+/** El portero no abre un negocio del que la cuenta no es parte, y nada queda abierto. */
+async function revisarPortero(
+  sql: postgres.Sql,
+  db: PGlite,
+  tablas: readonly DeNegocio[],
+  cuenta: string,
+  ajeno: string,
+): Promise<void> {
   await db.exec("begin");
   try {
     await db.exec("set local role coddvisor_app");
     const [r] = await filas<{ ok: boolean }>(
       sql,
       "select portero.abrir_negocio($1, $2, $3) as ok",
-      [LLAVE, suyo.g.cuenta, ajeno.g.negocio],
+      [LLAVE, cuenta, ajeno],
     );
     if (r?.ok !== false)
       throw new Falla("El portero abre un negocio del que la cuenta no es parte.");
+    sinFugas(await conFilasAjenas(sql, tablas, null), "Cuando el portero dice que no");
   } finally {
     await db.exec("rollback");
   }
+  const [firma] = await filas<{ puede: boolean }>(
+    sql,
+    `select coalesce(bool_or(has_function_privilege('coddvisor_app', p.oid, 'execute')), false) as puede
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'nucleo' and p.proname = 'firmar_contexto'`,
+  );
+  if (firma?.puede !== false)
+    throw new Falla("La aplicación puede firmar el negocio sin pasar por el portero.");
 }
 
 /** La siembra y su prueba, en una transacción que siempre se deshace. */
-async function conDosSembrados(sql: postgres.Sql, tablas: readonly string[]): Promise<void> {
+async function conDosSembrados(sql: postgres.Sql, tablas: readonly DeNegocio[]): Promise<void> {
   const ids: string[] = [];
-  await sql.unsafe("begin");
-  try {
-    await sql.unsafe(LIMITES).simple();
-    await sql.unsafe("grant coddvisor_app to current_user with set true");
-    const db = sinConfirmar(sql);
+  await yDeshacer(sql, async (tx) => {
+    await tx.unsafe(LIMITES).simple();
+    await tx.unsafe("grant coddvisor_app to current_user with set true");
+    const db = sinConfirmar(tx);
     await sembrarTalento(db);
-    const revisor = await equipo(db);
-    const a = await negocioConTodo(db, revisor);
-    const b = await negocioConTodo(db, revisor);
-    ids.push(a.g.negocio, b.g.negocio, a.g.cuenta, b.g.cuenta, revisor.cuenta, a.aviso, b.aviso);
-    await revisar(sql, db, tablas, a, b);
-    await revisar(sql, db, tablas, b, a);
+    const r: DosNegocios = await dosNegocios(db, await equipo(db));
+    ids.push(r.a.negocio, r.b.negocio, r.a.cuenta, r.b.cuenta, r.avisoA, r.avisoB);
+    await exigirFilasDe(tx, tablas, r.b.negocio);
+    const leibles = await loQueLee(tx);
+    const deB = privadasDeB(r);
+
+    await enNegocio(db, r.a, async () => {
+      sinFugas(await conFilasAjenas(tx, tablas, r.a.negocio), "Con un negocio abierto");
+      sinFugas(await conDatosDeB(tx, leibles, deB), "Con un negocio abierto");
+      await revisarPuertas(
+        tx,
+        db,
+        { aviso: r.avisoA, postulacion: r.conEntrevista.id },
+        { aviso: r.avisoB, postulacion: r.deB.id },
+      );
+    });
+    await enNegocio(db, r.b, async () => {
+      sinFugas(await conFilasAjenas(tx, tablas, r.b.negocio), "Con el otro negocio abierto");
+      await revisarPuertas(
+        tx,
+        db,
+        { aviso: r.avisoB, postulacion: r.deB.id },
+        { aviso: r.avisoA, postulacion: r.sinLeer.id },
+      );
+    });
+    for (const cuenta of personasDeA(r))
+      await enPersona(db, cuenta, async () =>
+        sinFugas(await conDatosDeB(tx, leibles, deB), "Con quien postula a un negocio abierto"),
+      );
+    await revisarPortero(tx, db, tablas, r.a.cuenta, r.b.negocio);
     await db.exec("begin");
     await db.exec("set local role coddvisor_app");
-    const sueltas = await conFilasAjenas(sql, tablas, null);
+    sinFugas(await conFilasAjenas(tx, tablas, null), "Sin ningún negocio abierto");
+    sinFugas(await conDatosDeB(tx, leibles, deB), "Sin ningún negocio abierto");
     await db.exec("rollback");
-    if (sueltas.length > 0)
-      throw new Falla(
-        `Sin ningún negocio abierto, la aplicación lee filas en: ${sueltas.join(", ")}.`,
-      );
-  } finally {
-    await sql.unsafe("rollback");
-  }
+  });
   // Lo sembrado no está: se busca por su identificador, sin contar lo que
   // escriba el servidor mientras tanto.
   const [quedan] = await filas<{ n: number }>(
@@ -273,7 +373,7 @@ async function conDosSembrados(sql: postgres.Sql, tablas: readonly string[]): Pr
 }
 
 /** Los dos primeros negocios con alguien activo, solo leyendo. */
-async function conLosReales(sql: postgres.Sql, tablas: readonly string[]): Promise<number> {
+async function conLosReales(sql: postgres.Sql, tablas: readonly DeNegocio[]): Promise<number> {
   const reales = await filas<{ negocio: string; cuenta: string }>(
     sql,
     `select tenant_id as negocio, cuenta_id as cuenta from (
@@ -288,44 +388,33 @@ async function conLosReales(sql: postgres.Sql, tablas: readonly string[]): Promi
   for (const r of reales) {
     // Sus filas, con su negocio abierto: el permiso se da antes de pasar a solo
     // lectura, y desde ahí la base niega cualquier escritura.
-    await sql.unsafe("begin");
-    try {
-      await sql.unsafe(LIMITES).simple();
-      await sql.unsafe("grant coddvisor_app to current_user with set true");
-      await sql.unsafe("set transaction read only");
-      await filas(sql, "select nucleo.firmar_contexto($1, $2)", [r.negocio, r.cuenta]);
-      await sql.unsafe("set local role coddvisor_app");
+    await yDeshacer(sql, async (tx) => {
+      await tx.unsafe(LIMITES).simple();
+      await tx.unsafe("grant coddvisor_app to current_user with set true");
+      await tx.unsafe("set transaction read only");
+      await filas(tx, "select nucleo.firmar_contexto($1, $2)", [r.negocio, r.cuenta]);
+      await tx.unsafe("set local role coddvisor_app");
       const [suyas] = await filas<{ n: string }>(
-        sql,
+        tx,
         "select count(*) as n from identidad.membresia where tenant_id = $1",
         [r.negocio],
       );
       if (Number(suyas?.n) === 0)
         throw new Falla("Un negocio real no lee sus propias filas: la prueba no probaría nada.");
-      const ajenas = await conFilasAjenas(sql, tablas, r.negocio);
-      if (ajenas.length > 0)
-        throw new Falla(
-          `Con un negocio real abierto, la aplicación lee filas de otro en: ${ajenas.join(", ")}.`,
-        );
-    } finally {
-      await sql.unsafe("rollback");
-    }
+      sinFugas(await conFilasAjenas(tx, tablas, r.negocio), "Con un negocio real abierto");
+    });
     // De una transacción a otra: se confirma una de solo lectura con el negocio
     // abierto, y la siguiente no debe tener ninguno.
-    await sql.unsafe("begin read only");
-    try {
-      await filas(sql, "select nucleo.firmar_contexto($1, $2)", [r.negocio, r.cuenta]);
+    await sql.begin("read only", async (tx) => {
+      const en = tx as unknown as postgres.Sql;
+      await filas(en, "select nucleo.firmar_contexto($1, $2)", [r.negocio, r.cuenta]);
       const [dentro] = await filas<{ abierto: boolean }>(
-        sql,
+        en,
         "select nucleo.tenant_actual() = $1::uuid as abierto",
         [r.negocio],
       );
       if (!dentro?.abierto) throw new Falla("No se abrió el negocio: la prueba no probaría nada.");
-    } catch (e) {
-      await sql.unsafe("rollback");
-      throw e;
-    }
-    await sql.unsafe("commit");
+    });
     const [despues] = await filas<{ abierto: boolean }>(
       sql,
       "select nucleo.tenant_actual() is not null as abierto",
