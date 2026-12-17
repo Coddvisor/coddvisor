@@ -74,7 +74,15 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
     "un cambio de tipo de una columna",
   ],
   [/\btruncate\s+(?!on\b)\w/i, "TRUNCATE"],
-  [/\bdelete\s+from\s+(?!(only\s+)?pg_temp\s*\.)/i, "DELETE"],
+  [/\bdelete\s+from\s+(?!\s*(only\s+)?pg_temp\s*\.)/i, "DELETE"],
+  [
+    /(?<!\b(?:function|procedure|routine)\s+)\bpgmq\s*\.\s*(?:drop_queue|purge_queue)\s*\(/i,
+    "una llamada que quita o vacía una cola de pgmq",
+  ],
+  [
+    /\bupdate\s+(?:only\s+)?(?:pg_catalog\s*\.\s*)?pg_settings\b/i,
+    "un UPDATE de pg_settings, que cambia un ajuste",
+  ],
   [
     /\bdisable\s+(row\s+level\s+security|trigger|rule)\b/i,
     "DISABLE de la seguridad por fila, un disparador o una regla",
@@ -114,6 +122,36 @@ function ajustesEnTextos(sql: string): string[] {
     .filter((v) => AJUSTES_PELIGROSOS.has(v));
   for (const c of lectura.cuerpos) hallados.push(...ajustesEnTextos(c));
   return hallados;
+}
+
+/**
+ * Lo que no deja saber qué ajuste cambia un set_config: un nombre que no es un texto '…' simple
+ * (armado con ||, con escapes o puesto por un format), a cualquier profundidad de cuerpos.
+ */
+function ajustesArmados(sql: string): string[] {
+  const lectura = leerSql(sql);
+  const armados: string[] = [];
+  lectura.sentencias.forEach((sentencia, k) => {
+    // Solo las llamadas: en «function set_config(…)» (un permiso, un comentario) no se cambia nada.
+    for (const m of sentencia.matchAll(
+      /(?<!\b(?:function|procedure|routine)\s+(?:\w+\s*\.\s*)?)\bset_config\s*\(\s*/gi,
+    )) {
+      const desde = m.index + m[0].length;
+      const literal = sentencia.slice(desde).startsWith("''")
+        ? textoDeUnExecute(sentencia, desde, lectura.textos[k] ?? [])
+        : undefined;
+      if (!literal?.simple || !/^''\s*,/.test(sentencia.slice(desde)))
+        armados.push(sentencia.slice(m.index, m.index + 60));
+    }
+  });
+  for (const c of lectura.cuerpos) armados.push(...ajustesArmados(c));
+  return armados;
+}
+
+/** Los nombres U&"…" de un archivo y de sus cuerpos. */
+function nombresConEscapes(sql: string): string[] {
+  const lectura = leerSql(sql);
+  return [...lectura.nombresConEscapes, ...lectura.cuerpos.flatMap(nombresConEscapes)];
 }
 
 /**
@@ -201,7 +239,7 @@ function esAjena(sentencia: string, esquema: string): boolean {
 // El de un disparador es «execute function|procedure nombre(» y el de un permiso,
 // «grant|revoke execute on»; «function», «procedure» y «on» pueden ser también el
 // nombre de una variable (execute procedure;), y entonces sí es un EXECUTE.
-const EJECUTA = /\bexecute\b(?!\s*(?:function|procedure)\s+[\w".]+\s*\()/gi;
+const EJECUTA = /\bexecute\b(?!\s*(?:function|procedure)\s+\w+(?:\s*\.\s*\w+)*\s*\()/gi;
 
 /** Cada EXECUTE de una sentencia, con lo que sigue hasta el EXECUTE siguiente (un loop puede traer otro). */
 export function ejecuciones(
@@ -346,6 +384,8 @@ interface Ejecutados {
   readonly textos: string[];
   readonly armados: string[];
   readonly entreComillas: string[];
+  /** Un format sin decir de qué esquema, donde se exige. */
+  readonly sinEsquema: string[];
 }
 
 /**
@@ -355,14 +395,19 @@ interface Ejecutados {
  * se arma en el momento, o lleva escapes (E'…', U&'…'), no se puede leer: va
  * en armados. Un texto que sea el cuerpo de una función o de un DO entre
  * comillas simples va en entreComillas.
+ *
+ * Con exigeEsquema, el format se escribe pg_catalog.format: sin el esquema, una función propia o un
+ * dominio llamados format le ganan al de PostgreSQL y lo que corre no es lo que aquí se lee. Nadie
+ * puede crear nada en pg_catalog.
  */
-export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
+export function ejecutados(sql: string, aceptaS: boolean, exigeEsquema = false): Ejecutados {
   const lectura = leerSql(sql);
-  const salida: Ejecutados = { textos: [], armados: [], entreComillas: [] };
+  const salida: Ejecutados = { textos: [], armados: [], entreComillas: [], sinEsquema: [] };
   const sumar = (otro: Ejecutados) => {
     salida.textos.push(...otro.textos);
     salida.armados.push(...otro.armados);
     salida.entreComillas.push(...otro.entreComillas);
+    salida.sinEsquema.push(...otro.sinEsquema);
   };
   lectura.sentencias.forEach((sentencia, k) => {
     // Una sentencia puede traer más de un EXECUTE (un FOR … IN EXECUTE … LOOP EXECUTE …).
@@ -379,6 +424,8 @@ export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
         armado();
         continue;
       }
+      if (exigeEsquema && /^format\b/i.test(argumento))
+        salida.sinEsquema.push(sentencia.slice(index, index + 80));
       const plantilla = argumento.startsWith("''")
         ? literal.valor
         : leerPlantilla(literal.valor, aceptaS);
@@ -388,10 +435,10 @@ export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
       }
       salida.textos.push(plantilla);
       salida.entreComillas.push(...cuerposEntreComillas(plantilla));
-      sumar(ejecutados(plantilla, aceptaS));
+      sumar(ejecutados(plantilla, aceptaS, exigeEsquema));
     }
   });
-  for (const c of lectura.cuerpos) sumar(ejecutados(c, aceptaS));
+  for (const c of lectura.cuerpos) sumar(ejecutados(c, aceptaS, exigeEsquema));
   return salida;
 }
 
@@ -552,6 +599,11 @@ export function revisarCandado(r: Revision): string[] {
         `${m.nombre}: tiene un cuerpo de función o de DO entre comillas simples («${cuerpo.slice(0, 60)}»); escríbalo entre $$, que el candado sí lee`,
       );
     }
+    for (const nombre of nombresConEscapes(m.sql)) {
+      faltas.push(
+        `${m.nombre}: tiene un nombre con escapes (U&"${nombre.slice(0, 60)}"), que no se puede leer; escríbalo tal cual`,
+      );
+    }
     // Lo que corre un EXECUTE se revisa como el resto (02, BD-15). Lo de
     // nucleo.preparar_tabla, aparte: allí sí se crean las políticas.
     const deArriba = leerSql(propio);
@@ -563,7 +615,12 @@ export function revisarCandado(r: Revision): string[] {
     const yaEnMain = r.candadoDeMain[m.nombre] !== undefined;
     deArriba.crudas.forEach((cruda, k) => {
       const deLaFuncion = CREA_PREPARAR_TABLA.test(deArriba.sentencias[k] ?? "");
-      const e = ejecutados(cruda, yaEnMain || deLaFuncion);
+      const e = ejecutados(cruda, yaEnMain || deLaFuncion, !yaEnMain);
+      for (const sinEsquema of e.sinEsquema) {
+        faltas.push(
+          `${m.nombre}: un EXECUTE usa format sin su esquema («${sinEsquema}»); escríbalo pg_catalog.format('…', …). Sin el esquema, algo propio llamado format le gana al de PostgreSQL y el candado leería otro SQL`,
+        );
+      }
       for (const armado of e.armados) {
         faltas.push(
           `${m.nombre}: contiene un EXECUTE que arma su SQL en el momento («${armado}»); escríbalo como un texto '…' o format('…', …) simples, con %I para un nombre y %L para un valor, que el candado lee`,
@@ -578,6 +635,13 @@ export function revisarCandado(r: Revision): string[] {
     });
     const codigos = [...todoElCodigo(propio), ...ejecutadosAfuera.flatMap(todoElCodigo)];
     const codigosEnPreparar = ejecutadosEnPreparar.flatMap(todoElCodigo);
+    for (const armado of [m.sql, ...ejecutadosAfuera, ...ejecutadosEnPreparar].flatMap(
+      ajustesArmados,
+    )) {
+      faltas.push(
+        `${m.nombre}: un set_config no dice qué ajuste cambia («${armado}»); escriba su nombre como un texto '…' simple`,
+      );
+    }
     const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
       // Un ajuste que se nombra en un texto (set_config('session_replication_role', …), también como argumento de un format) no se ve en el código.
