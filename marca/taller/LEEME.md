@@ -18,7 +18,7 @@ qué falta decidir y qué ya se descartó.
 | `07-grilla-de-accesos.svg` | La grilla de los accesos del inicio: el cuadrado de 48, el dibujo al 56 %, un ejemplo encima y los 20 sobre la franja, en claro y en oscuro |
 | `iconos/` | El juego de íconos, un SVG por ícono, con su fuente (`fuente.mjs`) y los tonos de los accesos (`paleta.json`) |
 | `iconos.md` | Las reglas de las dos familias de íconos: la barra y los accesos |
-| `gato/` | Los bocetos del gato ilustrado, para elegir y calcar: tres caminos con seis expresiones y el gato del ícono, entero (`mascota.svg`) |
+| `gato/` | Los bocetos del gato ilustrado, para elegir y calcar: tres caminos con seis expresiones y el gato del ícono, entero (`mascota.svg`), con sus reglas de luz |
 | `icono-app/` | La propuesta del ícono de la app, para iPhone y Android, con su fuente, sus tonos y lo que dijeron diez personas |
 | `icono-talento/` | La propuesta del ícono de la app de Talento: el mismo gato con un maletín, para iPhone y Android, con la hoja de los cuatro caminos que se compararon |
 | `arranque-talento/` | La pantalla de arranque de Talento: la imagen quieta, la animación de Rive y la vista previa de los tres movimientos que se compararon |

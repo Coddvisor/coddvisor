@@ -39,7 +39,7 @@ la fundadora.
 | El ícono de la app | `icono-app/` | Probado con diez personas y aprobado por la fundadora el 15-dic-2026 (C26). Falta pasarlo a `marca/logo/` |
 | El ícono de Talento | `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta. Aprobado por la fundadora el 15-dic-2026 (C27), sin esperar la prueba con personas, que queda para cuando se pueda. Falta pasarlo a `marca/logo/` |
 | La pantalla de arranque de Talento | `arranque-talento/` | El ícono de Talento con «Coddvisor Talento» en texto y el gato que levanta el maletín. Aprobada por la fundadora el 15-dic-2026, con la tercera excepción de EX-17 (C28). Se anima con Reanimated leyendo `movimiento.json`, siempre que pase las seis comprobaciones de su LEEME. Falta construirla en la app |
-| El gato ilustrado | `gato/`, con `bocetos.svg` | Tres caminos con seis expresiones. **Nadie eligió todavía** |
+| El gato ilustrado | `gato/`, con `bocetos.svg` y `mascota.svg` | Tres caminos con seis expresiones y un cuarto, el gato del ícono, entero, con su pose principal y sus reglas de luz (`gato/LEEME.md`). **Nadie eligió todavía** |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
 | Las animaciones | No existe nada | Sin empezar. Esperan al gato elegido y a la app |
 | La prueba con personas | `prototipos/prueba-icono/` | Armada para la ronda 3: el ícono con boleta contra el oficial |

@@ -47,15 +47,10 @@ const MODOS = {
   tenido: { ojo: p.boleta.filoTenido, filo: p.boleta.filoTenido, papel: p.boleta.tenidoPapel, tintas: [p.boleta.tenidoRenglon, p.boleta.tenidoRenglon, p.boleta.tenidoTinta] },
 };
 
-// La boleta sola, en el lienzo del ícono y sin girar: con su filo, su papel y sus tres renglones.
-export const boleta = (modo = 'claro') => {
-  const m = MODOS[modo];
-  return `<path d="${PAPEL}" fill="none" stroke="${m.filo}" stroke-width="6" stroke-linejoin="round"/><path d="${PAPEL}" fill="${m.papel}"/>${RENGLONES.map((r, i) => renglon(r, m.tintas[i])).join('')}`;
-};
 const gato = (modo) => {
   const m = MODOS[modo];
   return `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="url(#gato)"/>${ojos(m.ojo, BLANCO)}</g>` +
-    `<g transform="${EN_PAPEL}">${boleta(modo)}</g>`;
+    `<g transform="${EN_PAPEL}"><path d="${PAPEL}" fill="none" stroke="${m.filo}" stroke-width="6" stroke-linejoin="round"/><path d="${PAPEL}" fill="${m.papel}"/>${RENGLONES.map((r, i) => renglon(r, m.tintas[i])).join('')}</g>`;
 };
 const svg = (lado, cuerpo, titulo) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="1024" height="1024"><title>${titulo}</title>${cuerpo}</svg>\n`;
 
