@@ -32,7 +32,8 @@ aquí, que son los principios 2, 8 y 9.)
    olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
 4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
    cualquiera lo reporta y el equipo lo retira (RF-TAL-17). Que no llegue a
-   publicarse llega en R9.
+   publicarse llega en su propia ronda, antes de abrir. (Cambio del
+   17-dic-2026: antes decía R9, que no lo trae.)
 5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
    comprueba: RF-TAL-22, con su prueba todavía por escribir.
@@ -55,8 +56,10 @@ Ola: 5
 **La regla.** Se entra a Talento solo con Google, con la misma cuenta de todo
 Coddvisor. Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
 persona se la reconoce por el identificador que le da Google, nunca por su
-correo. La cuenta nace solo si hay un alta permitida vigente a esa fecha y el
-correo viene verificado por Google. La verificación de entrada se usa una vez
+correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
+vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
+17-dic-2026, a aprobar por la fundadora). En los dos casos el correo viene
+verificado por Google. La verificación de entrada se usa una vez
 y vence. Después de entrar, el regreso solo va al origen de Talento. No se
 guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
@@ -73,8 +76,8 @@ Domain. Un pedido que cambia algo y no viene del origen de Talento se rechaza.
   con otro correo, entonces es la misma cuenta.
 - Dado una cuenta que ya existe, cuando llega el mismo correo con otro
   identificador de Google, entonces no se une a ella.
-- Dado que no hay un alta permitida vigente a la fecha, o que el correo no
-  viene verificado, cuando la persona entra, entonces no nace la cuenta.
+- Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo
+  que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
 - Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
   vez, entonces no abre la sesión.
 - Dado un regreso que apunta a otro sitio, cuando termina la entrada, entonces
@@ -102,6 +105,9 @@ que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
 podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
 mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
 empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
+(Cambio del 16-dic-2026, R20: el distrito del local se elige de la lista
+oficial del país, y la pantalla dice que es el primer local y que los demás se
+suman después (RF-TAL-32). Antes, el distrito se escribía.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -117,6 +123,12 @@ empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 - Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
   abre su negocio con ese RUC para publicar, entonces no nace ningún negocio
   y lee que le pida a su dueño que lo invite.
+- Dado quien ya abrió su negocio o aceptó una invitación, cuando entra otra
+  vez, desde el mismo equipo u otro, entonces ve su negocio sin registrarlo de
+  nuevo. Si trabaja en más de uno, no se elige ninguno hasta que haya una
+  pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
+  17-dic-2026: antes, la sesión nueva nacía sin
+  negocio y la cuenta ofrecía registrarlo otra vez.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 
@@ -271,6 +283,8 @@ reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 (Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
+También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
+aprobar por la fundadora.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -289,8 +303,9 @@ de entrar al equipo.)
   anotada su lectura.
 - Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
   reporte, entonces no las recibe.
-- Dado el segundo aviso de un negocio con el primero aprobado, cuando se
-  publica, entonces sale sin pasar por la cola.
+- Dado el segundo aviso de un negocio con el primero aprobado, y sin frases de
+  las listas (RF-TAL-36), cuando se publica, entonces sale sin pasar por la
+  cola.
 - Dado un aviso rechazado sin su motivo, cuando se guarda, entonces la base
   lo impide, aunque el programa lo intente.
 
@@ -299,7 +314,8 @@ de entrar al equipo.)
 Ola: 5
 
 **La regla.** Cualquiera ve los avisos publicados sin entrar: el puesto, las
-opciones con su sueldo, el distrito, el oficio y la fecha. Lo público no trae
+opciones con su sueldo, el distrito con su provincia, el oficio y la fecha.
+Lo público no trae
 la dirección exacta ni dice qué negocio está detrás en su fila: el nombre y
 la insignia salen de la ficha pública. Lo público se puede guardar en el
 borde; todo lo demás responde sin guardarse en ninguna caché. Un aviso
@@ -307,6 +323,8 @@ publicado o pausado siempre tiene su fecha de publicación y la de
 vencimiento, y la lista no recorre lo vencido. (Cambio del 9-dic-2026, R10:
 antes, la base aceptaba un aviso publicado sin fechas, y la lista recorría lo
 vencido cuando una página no se llenaba.)
+(Cambio del 16-dic-2026, R20: el distrito va con su provincia. Antes, solo el
+distrito, y dos ciudades podían verse iguales.)
 
 **De fábrica.** Nada: es igual para todos.
 
@@ -610,7 +628,13 @@ libros. Si la cuenta es integrante de un negocio, se olvida lo de Talento y la
 cuenta sigue. Lo suyo queda eliminado: el negocio ya no lo ve y no cuenta en
 los números del aviso (RF-TAL-21). (Cambio del 9-dic-2026, R10: antes, su
 postulación seguía activa, y sus entrevistas y mensajes pasaban a eliminados.) Se puede repetir sin daño, y queda en una lista aparte para
-volver a olvidar después de restaurar una copia.
+volver a olvidar después de restaurar una copia. Esa lista se guarda también
+fuera de la base, y restaurar una copia no termina hasta volver a olvidar a
+quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.) Si
+quien lo pide es la única persona de su negocio, puede pedir además que se borre
+la dirección de sus locales: sus avisos se cierran y la dirección deja de leerse
+en todo Talento. Se le dice antes y lo confirma aparte. (Cambio del
+17-dic-2026, a aprobar por la fundadora.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -625,6 +649,14 @@ volver a olvidar después de restaurar una copia.
 - Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
 - Dado una persona olvidada, entonces su identificador resumido queda en la
   lista para volver a olvidar.
+- Dado una persona olvidada después de la última copia, cuando se restaura esa
+  copia, entonces queda olvidada otra vez antes de que alguien pueda entrar.
+- Dado que la lista guardada fuera no se puede leer, cuando se restaura una
+  copia, entonces nadie entra y la restauración dice por qué.
+- Dado la única persona de un negocio que pide borrar también su dirección,
+  entonces los avisos se cierran y ninguna pantalla muestra esa dirección.
+- Dado un negocio con otra persona, cuando una pide que la olviden, entonces no
+  se le ofrece borrar la dirección y los locales siguen igual.
 - Dado una persona olvidada, entonces su postulación, sus entrevistas y sus
   mensajes quedan eliminados, y el aviso deja de contarla.
 
@@ -1055,10 +1087,13 @@ ser uno de gama baja con una red lenta (EX-20). Ninguna página que se abre sin
 cuenta baja más JavaScript que el techo, contado sin comprimir y sin caché,
 como en la primera visita: el teléfono lee todos los bytes aunque la red
 lleve menos. Si una página pasa el techo, la prueba dice cuánto pesa y de qué
-archivo. El techo solo baja: hoy es el peso de `main` el 10-dic-2026 más 60
-KiB para las piezas de R12 (902 KiB), y bajar a los 300 KiB de EX-20 es la
-ronda que saca Zod de la web, antes de abrir. Es lo que comprueba el
-principio 7, «Rápido». (Escrito el 12-dic-2026, a aprobar por la fundadora:
+archivo. El techo solo baja. La web no lleva la librería que revisa formatos
+(Zod), que se queda en el servidor, y con eso el techo es de 570 KiB. Los 300
+KiB de EX-20 quedan como meta sin fecha: con las bibliotecas de hoy no se
+alcanzan sacando Zod. (Cambio del 17-dic-2026, R23, a aprobar por la
+fundadora: antes, el techo era de 902 KiB y decía que sacar Zod bajaba a 300.)
+Es lo que comprueba el principio 7, «Rápido». (Escrito el 12-dic-2026, a
+aprobar por la fundadora:
 la prueba del peso de R12 no nombraba ningún requerimiento de Talento. Se escribió
 como RF-TAL-26 y pasó a RF-TAL-27 el mismo día: RF-TAL-26 fue la Ficha RUC,
 descartada el 11-dic-2026, y no se vuelve a usar.)
@@ -1070,8 +1105,10 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
 
 - Dado cada página que se abre sin cuenta, cuando se abre sin caché,
   entonces el JavaScript que baja, sin comprimir, no pasa el techo.
-- Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
-  cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado más JavaScript que el margen que queda, como si alguien sumara una
+  librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
+  entonces la prueba falla y dice por dónde entró.
 
 ## RF-TAL-28 Entrar en la app del teléfono
 
@@ -1081,8 +1118,9 @@ Ola: 7
 ERP, que se baja de la tienda de Android (10 o superior) y de la de
 iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web. De
 RF-TAL-01 valen las reglas de la cuenta: a la persona se la reconoce por el
-identificador que le da Google, nunca por su correo; la cuenta nace solo con
-un alta permitida vigente y el correo verificado; entrar nunca crea un
+identificador que le da Google, nunca por su correo; la cuenta nace con el
+correo verificado y, mientras Talento esté cerrado, solo con un alta permitida
+vigente (RF-TAL-33); entrar nunca crea un
 negocio; no se guardan los tokens de Google, y la sesión se guarda resumida.
 La cookie y el origen de RF-TAL-01 son de la web; en la app los reemplaza
 esto: la sesión de la app se guarda en el lugar protegido del teléfono, donde
@@ -1138,6 +1176,77 @@ diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
   entonces la pantalla se lo dice en palabras del dueño y le deja reintentar.
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
+
+## RF-TAL-29 Armar el CV a toques, sin cuenta
+
+Ola: 5
+
+**La regla.** Cualquiera arma su CV en Talento sin cuenta, una pregunta por
+pantalla, y lo baja en PDF. No le cuesta nada. Las tareas salen como tarjetas
+según el oficio y la persona toca solo las que hizo: nada entra al CV si ella
+no lo tocó o lo escribió. Puede poner hasta 3 trabajos, con hasta 6 tareas
+cada uno, y entre ellas hasta 2 escritas con sus palabras, de 120 letras como
+máximo. Quien todavía no ha trabajado tiene otra entrada, «Mi primer
+trabajo»: cuatro preguntas de sí o no sobre hechos (si ha vendido algo, si ha
+atendido a personas, si ha organizado, ordenado o llevado cuentas, y si ha
+preparado, limpiado, reparado o armado algo). Cada «sí» muestra sus tareas.
+Se guarda la tarea, nunca el parentesco, para quién la hizo ni a quién cuidó,
+y por ese camino no se preguntan estudios. El PDF es de una columna y una
+hoja, con texto que se puede seleccionar, y no lleva foto, edad, fecha de
+nacimiento, DNI, estado civil, sexo ni puntaje. El celular va solo si la
+persona lo escribe. Ninguna inteligencia artificial redacta, califica ni
+ordena. Lo escrito no sale del teléfono: abierto el CV, lo único que puede
+salir es el contador de visitas (RF-TAL-24), y contar un PDF bajado no se
+hace. No se guarda en el teléfono salvo que la persona toque «Guardar en este
+teléfono», y «Borrar» queda a la vista. Guardado, cada cambio se guarda solo;
+olvidar la cuenta en ese teléfono (RF-TAL-16) también lo borra, y salir de la
+cuenta no. Abierto, sigue funcionando sin red,
+también el PDF. El CV es una
+página aparte: no baja el resto de Talento, y las demás páginas no bajan nada
+suyo (RF-TAL-27). El nombre y el distrito llevan hasta 120 letras, el nombre
+del lugar hasta 60 y el celular hasta 15 números. (Escrito el 16-dic-2026 con R17, a aprobar por la fundadora.)
+
+**De fábrica.** Datos de Coddvisor, iguales para toda persona, que cambia una
+solicitud revisada: las tarjetas de cada oficio de cada país (en el Perú, los
+nueve oficios de Talento y unas generales para «Otro»), las tareas de «Mi
+primer trabajo», las opciones de tiempo, estudios y horarios, y los topes de
+trabajos, de tareas y de letras.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin cuenta, cuando entra al CV, entonces responde una
+  pregunta por pantalla, puede volver atrás sin perder lo escrito y al final
+  baja el PDF sin entrar.
+- Dado una persona que trabajó en cocina, cuando elige ese oficio, entonces
+  ve las tarjetas de cocina, ninguna marcada, y el CV lleva solo las que
+  tocó.
+- Dado el oficio «Otro», cuando elige tareas, entonces ve las generales.
+- Dado un trabajo con 6 tareas, cuando intenta sumar otra, entonces la
+  pantalla le dice que quite una; dado 3 trabajos, no ofrece un cuarto.
+- Dado una persona que todavía no ha trabajado, cuando responde «sí» a haber
+  atendido a personas, entonces ve esas tareas, y ni las preguntas ni las
+  tarjetas dicen un parentesco, para quién fue ni a quién cuidó, y no se le
+  preguntan estudios.
+- Dado las cuatro preguntas respondidas con «no», cuando termina, entonces
+  igual baja un CV con su nombre, su distrito, los oficios que busca y sus
+  horarios, sin secciones vacías.
+- Dado el CV más largo que permiten los topes, cuando baja el PDF, entonces
+  es una hoja, de una columna, con las tildes y la eñe bien escritas, y sin
+  foto, edad, fecha de nacimiento, DNI, estado civil, sexo ni puntaje.
+- Dado que no escribió su celular, cuando baja el PDF, entonces no lleva
+  ninguno.
+- Dado el CV abierto, cuando lo llena entero, lo baja y falla algo de la
+  página, entonces no sale ningún pedido salvo el contador de visitas.
+- Dado el CV abierto y sin red, cuando cambia de oficio y baja el PDF,
+  entonces funciona.
+- Dado que no tocó «Guardar en este teléfono», cuando cierra y vuelve a
+  abrir, entonces no queda nada; si lo tocó, vuelve a estar lo escrito, y con
+  «Borrar» deja de estar.
+- Dado un CV guardado, cuando la persona cambia algo, entonces queda guardado
+  el cambio; si olvida su cuenta en ese teléfono, deja de estar, y si solo
+  sale, sigue.
+- Dado cualquier página de Talento que no es el CV, cuando se abre, entonces
+  no baja las tarjetas ni lo que arma el PDF.
 
 ## RF-TAL-30 Indispensable, suma o se enseña aquí
 
@@ -1218,7 +1327,8 @@ Ola: 5
 
 **La regla.** Cada aviso publicado tiene una dirección que se lee y se puede
 escribir a mano, y que no cambia mientras el aviso exista. Al compartirla, el
-chat muestra el puesto, el sueldo con su unidad y el distrito, sin abrir la
+chat muestra el puesto, el sueldo con su unidad y el distrito con su provincia,
+sin abrir la
 página y sin el nombre del negocio. Quien puede publicar saca de su aviso un
 cartel para su puerta, con un código para escanear, la dirección en letras y
 el nombre público del negocio. Lo que viaja fuera de Talento no se puede
@@ -1229,6 +1339,9 @@ sea cual sea la razón (RF-TAL-17), en un minuto como mucho. Lo
 demás de lo público sigue como en RF-TAL-07. La imagen para el estado de
 WhatsApp y la búsqueda de empleos de Google no entran aquí. (Escrito el
 16-dic-2026 con R19, a aprobar por la fundadora.)
+(Cambio del 16-dic-2026, R20: el distrito va con su provincia. La dirección del
+aviso no cambia al corregir su local y, desde que haya cartel, la pantalla dice
+que se vuelva a imprimir.)
 
 **De fábrica.** La imagen de la marca, la forma de la dirección y los textos
 del cartel son de Coddvisor, iguales para todos. Los tamaños de papel, la
@@ -1258,3 +1371,272 @@ moneda y la unidad del sueldo son datos del país.
   cartel, entonces no lo hay.
 - Dado alguien que escanea el código, entonces llega a ese aviso y la visita
   se cuenta como del cartel.
+
+## RF-TAL-32 Los locales del negocio
+
+Ola: 5
+
+**La regla.** Un negocio tiene uno o varios locales, cada uno con su nombre, su
+dirección y su distrito. Quien administra todo el negocio los ve, suma,
+corrige, quita y vuelve a activar en «Sus locales». El distrito se elige de la
+lista oficial del país, no se escribe, y donde se muestra va con su provincia.
+La búsqueda no mira tildes ni mayúsculas, halla por una parte del nombre y
+entiende los nombres conocidos que no son oficiales. Dos locales activos no
+llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
+
+El nombre se corrige siempre. La dirección y el distrito se corrigen aunque el
+local tenga avisos publicados, pero no mientras haya en él una entrevista en el
+local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no lo
+impiden. Cancelar una para corregir cuenta como cualquier cancelación
+(RF-TAL-14), y la pantalla lo dice antes. Al cambiar la dirección o el
+distrito, la marca de dirección revisada deja de valer, lo público muestra el
+distrito nuevo sin gastar una publicación, y quien postuló a un aviso de ese
+local y sigue en curso lee en su postulación el distrito de antes y el de
+ahora.
+
+Quitar un local lo deja inactivo, porque nada se borra: sus avisos cerrados y
+sus postulantes se siguen viendo, marcados. No se puede quitar si es el último
+activo, si tiene un aviso sin vencer en revisión, publicado o pausado, o una
+entrevista que aún no pasó, ni si un integrante o una invitación vigente vale
+solo en él. Cada impedimento se nombra, con cómo resolverlo. Ningún aviso se
+publica, se renueva ni vuelve a la vista en un local quitado. Un aviso con una
+entrevista en el local pendiente no cambia de local.
+
+Al preparar un aviso se elige el local viendo su nombre, su dirección y su
+distrito. Con dos o más donde esa persona publica, ninguno viene marcado. Quien
+administra todo el negocio puede sumar otro desde ahí sin perder lo escrito.
+(Escrito el 16-dic-2026 con R20, a aprobar por la fundadora.)
+
+**De fábrica.** La lista de distritos y sus nombres conocidos son del paquete
+del país, con su fuente y su fecha.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con un local, cuando suma otro, entonces los dos salen al
+  preparar un aviso y ninguno viene marcado.
+- Dado un negocio con un solo local, entonces el aviso dice dónde se trabajará
+  sin pedir que se elija.
+- Dado quien prepara un aviso y administra todo el negocio, cuando suma un
+  local desde ahí, entonces queda elegido y lo escrito sigue; a un encargado no
+  se le ofrece.
+- Dado dos distritos con el mismo nombre, entonces se distinguen por su
+  provincia al elegirlos y al mostrarlos.
+- Dado una búsqueda sin tildes, por una parte del nombre o por un nombre
+  conocido, entonces halla el distrito; si no halla ninguno, lo dice.
+- Dado un aviso publicado, cuando se corrige el distrito de su local, entonces
+  el aviso sigue publicado, quien mira ve el distrito nuevo y quien postuló y
+  sigue en curso lee el cambio.
+- Dado una entrevista en el local que aún no pasó, cuando se intenta cambiar la
+  dirección de ese local, entonces se rechaza y se dice por qué; cambiar su
+  nombre sí se acepta.
+- Dado una entrevista por llamada que aún no pasó, entonces no impide corregir.
+- Dado un local con la dirección revisada, cuando cambia su dirección, entonces
+  deja de estar revisada.
+- Dado dos personas que corrigen el mismo local, entonces la segunda no pisa a
+  la primera y lee que cambió.
+- Dado el mismo pedido repetido, entonces no quedan dos locales ni dos cambios.
+- Dado una entrevista que se propone mientras se corrige o se quita el local,
+  entonces solo una de las dos cosas queda hecha.
+- Dado un local con un aviso abierto sin vencer, un integrante o una invitación
+  vigente solo en él, cuando se intenta quitar, entonces se rechaza y se dice
+  qué lo impide.
+- Dado un local cuyo único aviso ya venció, entonces se puede quitar.
+- Dado dos pedidos a la vez que quitan los dos únicos locales, entonces queda
+  al menos uno activo.
+- Dado un local quitado con un aviso cerrado con postulantes, entonces el aviso
+  y sus postulantes se siguen viendo.
+- Dado un aviso cerrado con una entrevista en el local pendiente, cuando se
+  intenta pasarlo a otro local, entonces se rechaza.
+- Dado un borrador o un aviso cerrado de un local quitado, cuando se intenta
+  publicar, entonces pide elegir y confirmar otro local.
+- Dado un encargado o un vendedor, cuando intenta corregir o quitar un local,
+  entonces se rechaza.
+- Dado un local de otro negocio, cuando se intenta verlo o cambiarlo, entonces
+  responde 404.
+- Dado un nombre igual al de otro local activo, también al volver a activar uno,
+  entonces no se guarda.
+- Dado un local anotado antes de que hubiera lista, entonces se muestra como
+  está, puede publicar, y corregir solo su nombre no pide elegir distrito.
+
+## RF-TAL-33 Talento cerrado o abierto
+
+Ola: 5
+
+**La regla.** Talento está cerrado o abierto, y eso es un dato con fecha que
+cambia un administrador del repositorio por un flujo revisado. Cerrado, la
+cuenta nace solo con un alta permitida vigente (RF-TAL-01) y los buscadores no
+muestran ninguna página. Abierto, cualquiera con un correo verificado por
+Google crea su cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
+Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
+sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
+otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
+cupos siguen iguales. Vale para la web y para la app. (Escrito el 17-dic-2026,
+a aprobar por la fundadora.)
+
+**De fábrica.** Cerrado.
+
+**Casos que cubre su prueba:**
+
+- Dado Talento cerrado, cuando entra una persona sin alta, entonces no nace su
+  cuenta, y lee por qué en palabras que sirven a quien busca trabajo y a quien
+  publica.
+- Dado Talento abierto, cuando entra una persona sin alta con su correo
+  verificado, entonces nace solo su cuenta y ningún negocio.
+- Dado Talento abierto, cuando llega un correo sin verificar, entonces no nace
+  la cuenta.
+- Dado una cuenta creada con Talento abierto, cuando Talento se vuelve a cerrar,
+  entonces esa cuenta sigue entrando y una persona nueva sin alta no.
+- Dado Talento cerrado, cuando un buscador pide cualquier página, entonces
+  recibe la orden de no mostrarla.
+- Dado Talento abierto, cuando un buscador pide una página que se ve sin
+  cuenta, entonces no recibe esa orden.
+- Dado que no se puede leer si está abierto, cuando entra una persona sin alta,
+  entonces no nace la cuenta.
+
+## RF-TAL-34 La privacidad y los términos, a la vista y aceptados
+
+Ola: 5
+
+**La regla.** Talento publica en su dirección su aviso de privacidad y sus
+términos, con una parte para quien busca trabajo y otra para el negocio, que
+lleva la cláusula de encargo de sus datos. Cada texto dice su versión y su
+fecha, se lee sin cuenta y se enlaza desde cada página y desde la entrada,
+antes de entrar. Nadie postula ni publica sin haber aceptado los términos
+vigentes, con una casilla propia que no viene marcada, aparte de la privacidad y
+del consentimiento de cada postulación (RF-TAL-08). La parte de quien busca
+trabajo la acepta cada persona; la del negocio, una vez por negocio, quien
+publica por él. Queda quién aceptó, qué versión y cuándo. Se pide la primera
+vez y después solo ante un cambio de fondo. Los textos los entrega el abogado y
+salen del catálogo de textos. (Escrito el 17-dic-2026, a aprobar por la
+fundadora.)
+
+**De fábrica.** Ningún texto, hasta que el abogado los entregue. Sin ellos no se
+invita a nadie de fuera del equipo ni se abre.
+
+**Casos que cubre su prueba:**
+
+- Dado cada página de Talento, entonces enlaza el aviso de privacidad y los
+  términos, que se leen sin cuenta.
+- Dado la pantalla de entrar, entonces enlaza el aviso de privacidad antes de
+  que la persona entre.
+- Dado una persona que no aceptó los términos vigentes, también si ya postuló
+  antes, cuando postula, entonces la postulación no sale hasta que acepta, y
+  queda la versión y la fecha.
+- Dado un negocio que no aceptó los términos vigentes, cuando alguien publica
+  por él, entonces el aviso no se publica hasta que acepta, y queda quién.
+- Dado un negocio que ya los aceptó, cuando publica otro integrante con permiso,
+  entonces no se le vuelven a pedir.
+- Dado una versión nueva con un cambio de fondo, cuando se vuelve a postular o a
+  publicar, entonces se pide aceptar otra vez.
+- Dado un texto que cambió sin subir su versión, entonces la prueba falla.
+
+## RF-TAL-35 El equipo pausa un negocio
+
+Ola: 5
+
+**La regla.** Una persona del equipo de Coddvisor, con segundo paso, pausa un
+negocio con un motivo de una lista cerrada, y lo vuelve a activar. Mientras
+está pausado, sus avisos no se ven ni reciben postulaciones, no publica,
+renueva ni vuelve a la vista ninguno, no propone entrevistas ni escribe, y sus
+entrevistas vigentes se cancelan por Coddvisor, como al retirar un aviso
+(RF-TAL-17). El negocio lee que está pausado y cómo pedir que se revise. Cada
+pausa y cada activación quedan anotadas, con quién, cuándo y por qué. No borra
+nada. Al activarlo, sus avisos no vuelven solos: publicar otra vez espera al
+equipo, como un primer aviso. (Escrito el 17-dic-2026, a aprobar por la
+fundadora.)
+
+**De fábrica.** Ningún negocio pausado. Los motivos son los de retirar un aviso.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con avisos publicados, cuando el equipo lo pausa, entonces
+  ninguno se ve ni recibe postulaciones.
+- Dado un negocio pausado, cuando intenta publicar, renovar, proponer una
+  entrevista o escribir, entonces se rechaza y lee que está pausado.
+- Dado un negocio pausado con una entrevista vigente, entonces queda cancelada
+  por Coddvisor.
+- Dado alguien que no es del equipo, o del equipo sin segundo paso, cuando
+  intenta pausar o activar, entonces se rechaza.
+- Dado un negocio que se vuelve a activar, entonces sus avisos no salen solos y
+  publicar otra vez espera al equipo.
+- Dado una pausa o una activación repetida, entonces da lo mismo que una.
+
+## RF-TAL-36 El aviso dudoso espera al equipo
+
+Ola: 5
+
+**La regla.** Cada vez que un aviso se publica, o se vuelve a publicar
+corregido, su puesto y sus tareas se comparan con tres listas del país: frases
+que pueden discriminar, frases que piden plata a quien postula y frases de
+viaje pagado o alojamiento. No importan las mayúsculas ni las tildes. Si
+coincide, el negocio lee qué frase y por qué. La puede cambiar. Si la frase es
+de discriminación y sostiene que no es un requisito, escribe por qué y el aviso
+espera al equipo. Un aviso que pide plata o que ofrece viaje o alojamiento
+espera al equipo. Lo que espera no se ve en lo público hasta que una persona
+del equipo lo aprueba; si lo rechaza, queda sin publicar con su motivo
+(RF-TAL-06). La aprobación vale mientras el puesto y las tareas sean los
+mismos: renovar o reactivar no vuelve a esperar. Lo corregido que se aprueba
+conserva su fecha de vencimiento (RF-TAL-05). La publicación del mes se gasta
+al enviarlo y no se devuelve si se rechaza; cambiar la frase antes de enviar no
+gasta nada. Las listas son datos con fecha: cambiarlas no retira solo ningún
+aviso publicado. Los que pasen a coincidir, también los pausados que vuelvan,
+siguen a la vista y entran a la cola; si el equipo rechaza uno, se retira como
+uno reportado (RF-TAL-17). Nada de esto ordena, filtra ni esconde a quien postula
+(RF-TAL-21). (Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** Las tres listas de cada país, que cambia un administrador del
+repositorio. Las del Perú las revisa un abogado antes de abrir.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso sin ninguna frase de las listas, de un negocio con el primero
+  aprobado, cuando se publica, entonces sale al momento.
+- Dado un aviso con «buena presencia» en las tareas, cuando se publica,
+  entonces el negocio lee la frase y por qué, y no se publica.
+- Dado ese aviso, cuando el negocio sostiene que no es un requisito y escribe
+  por qué, entonces espera al equipo y no se ve en lo público.
+- Dado la misma frase en mayúsculas y sin tildes, entonces también coincide.
+- Dado un aviso que pide depositar o pagar un uniforme o un curso, entonces
+  espera al equipo.
+- Dado un aviso que dice que se cobra con Yape, sin pedir plata a quien
+  postula, entonces no espera por eso.
+- Dado un aviso que ofrece viaje pagado o alojamiento, entonces espera al
+  equipo.
+- Dado un aviso aprobado que se renueva o se reactiva, entonces no vuelve a
+  esperar.
+- Dado un aviso que espera al equipo y se rechaza, entonces la publicación del
+  mes queda gastada.
+- Dado un aviso publicado que pasa a coincidir con una lista nueva y el equipo lo
+  rechaza, entonces se retira como uno reportado.
+- Dado una lista que cambia, entonces los avisos publicados que pasan a
+  coincidir siguen a la vista y entran a la cola.
+- Dado que las listas no se pueden leer, cuando se publica un aviso, entonces
+  no sale al público sin que el equipo lo lea.
+
+## RF-TAL-37 Nunca se paga por postular
+
+Ola: 5
+
+**La regla.** Todo aviso dice, a la vista, que nunca se paga para postular ni
+para empezar. La conversación también lo dice arriba, siempre. Además, cuando un
+mensaje habla de pagar (Yape, depósito, uniforme, examen, curso y las demás de
+la lista), las dos partes ven una alerta fija junto a ese mensaje. El mensaje
+llega igual, sin cambios, y nadie de Coddvisor lee la conversación por esto.
+(Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** La lista de palabras de cada país, que cambia un administrador
+del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado cualquier aviso publicado, cuando alguien lo abre, entonces lee que no
+  se paga para postular ni para empezar.
+- Dado una conversación abierta, entonces arriba dice que no se paga para
+  postular ni para empezar.
+- Dado un mensaje del negocio que dice «deposite por Yape», entonces la persona
+  y el negocio ven la alerta junto a ese mensaje, y el mensaje llega igual.
+- Dado un mensaje de la persona con una de esas palabras, entonces la alerta
+  también se ve.
+- Dado un mensaje sin ninguna, entonces no hay alerta.
+- Dado una conversación con alerta, entonces el equipo no recibe nada ni puede
+  leerla por eso.

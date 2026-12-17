@@ -70,7 +70,7 @@ de diciembre de 2026: la apertura cerrada (R9)».
    portero y la misma entrada con Google que tendrá Talento abierto. Vive en
    un proyecto propio de Supabase, nunca en el proyecto de otro sistema. Se
    sirve directo en talento.coddvisor.com: no hay una dirección provisional.
-   Hasta abrir, los buscadores no la muestran, como pasaba con la maqueta (propuesto; la fundadora lo confirma en la solicitud).
+   Hasta abrir, los buscadores no la muestran, como pasaba con la maqueta.
 2. **Lo único que suma al mes es la base.** El servidor y los trabajos de
    fondo corren en el mismo proyecto, dentro de lo que el plan Pro ya
    incluye, y no piden una tarjeta nueva. La base propia de Talento suma unos
@@ -79,7 +79,7 @@ de diciembre de 2026: la apertura cerrada (R9)».
    plan). Así queda una sola forma de
    correr un servidor en Coddvisor. Lo ya decidido para producción no
    cambia: la recuperación al minuto llega con la primera venta real.
-3. **Solo entran las cuentas invitadas, y al principio son las del equipo** (propuesto; la fundadora lo confirma en la solicitud).
+3. **Solo entran las cuentas invitadas, y al principio son las del equipo.**
    Una cuenta que no invitó un administrador no puede crearse ni publicar.
    Cada integrante del equipo entra con su propia cuenta de Google, por el
    permiso de alta que ya existe (RF-TAL-01), cargado por el flujo revisado.
@@ -259,8 +259,8 @@ Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al p
   y dentro de transacciones que se deshacen (decisión 15 del plan); en la
   base real no se siembra ninguna cuenta inventada, porque nada se borra y
   quedaría para siempre. Los correos del equipo los pone un administrador y
-  no entran al repositorio (A5). Pendiente: que la fundadora confirme esta
-  lectura en la solicitud. FE, 2026-12-14.
+  no entran al repositorio (A5). FE, 2026-12-14. La fundadora
+  confirmó esta lectura en conversación el 15-dic-2026.
 - ¿Hay que pasar `coddvisor-talento` a la organización Pro antes de invitar?
   Mientras solo entre el equipo, no. La fundadora dijo que hoy son datos de
   prueba y que no importan mucho. Se anota que el plan los trata como reales
@@ -273,9 +273,20 @@ Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al p
   creado en la organización «CODDVISOR Talento» (gratuita). El paso A1 está
   hecho. FE, 2026-12-14. El 15-dic-2026 la fundadora decidió transferirlo a la
   organización Pro «Coddvisor» (unos USD 10 al mes; decisión 16 del plan); la
-  la hizo ella a mano y terminó (confirmado por la fundadora el 15-dic-2026 («listo, transferido»; lo relató la sesión «Desplegar talento a producción», que no pudo verlo en la base)).
+  hizo ella a mano y terminó (confirmado por la fundadora el 15-dic-2026 («listo, transferido»; lo relató la sesión «Desplegar talento a producción», que no pudo verlo en la base)).
 - Qué cambió en los otros dos archivos de la ronda: el plan suma la decisión 17
   y quita lo de la dirección provisional; las tareas T36 a T38, T42 y T47
   cambian, y T48 es nueva (la maqueta sale), así que la comprobación pasa de
   T48 a T49. Lo que no cambia: RF-TAL-01 y los requerimientos que la ronda
   cumple.
+- ¿La web real se sigue publicando a mano? No, desde el 17-dic-2026. Correr
+  la publicación a mano tenía sentido para la primera vez (A10), que esperaba
+  a la base lista; esa se hizo el 16-dic. Desde entonces
+  `desplegar-talento-real.yml` publica al unir a `main` un cambio de lo que
+  lleva la web, las funciones o el Worker, como el servicio y el repartidor
+  (`../../../propuestas/publicar-al-unir.md`, decidida por la fundadora el
+  2-dic-2026: «al unir se publica todo»). Espera a toda migración de Talento
+  que corre en `main`, no publica si la última falló o se canceló, y no pisa un
+  cambio más nuevo. El botón a mano sigue.
+  Pedido en la sesión del 17-dic-2026, al ver que unir #522 no cambiaba
+  talento.coddvisor.com. DN, 2026-12-17.

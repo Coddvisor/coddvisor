@@ -16,6 +16,7 @@ import {
   rutasDeIntegrantes,
   SinMembresia,
 } from "./rutas-de-integrantes.ts";
+import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 import {
   cifrar,
   descifrar,
@@ -43,6 +44,14 @@ export interface DependenciasDeIdentidad {
    * la invitación, RF-NEG-01): POST /api/negocios no existe. Si falta, verdadero.
    */
   readonly abreNegocios?: boolean;
+  /**
+   * Verdadero donde nadie elige su negocio en una pantalla (Talento): a la
+   * sesión sin negocio se le pone, al leer la cuenta, el único donde trabaja;
+   * con dos o más no se elige (plan de R16, decisión D). Vale también para la
+   * sesión que nació antes de que abriera o aceptara uno en otro equipo. Si
+   * falta, falso: el sistema muestra la lista y la persona elige.
+   */
+  readonly entraASuUnicoNegocio?: boolean;
   /** El origen de la aplicación: el enlace de una invitación lleva a su pantalla. */
   readonly origen: string;
   /** El segundo paso del equipo de Coddvisor: la llave que cifra los secretos y el nombre que ve la app de códigos. */
@@ -225,27 +234,77 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     await contexto.internalAdapter.updateSession(token, { negocioActivo });
   };
 
+  /**
+   * Anota el negocio solo si la sesión sigue sin ninguno, y dice con cuál
+   * quedó: lo que la persona haya elegido mientras tanto no se pisa.
+   */
+  const anotarSiSigueSinNegocio = async (
+    token: string,
+    negocio: string,
+  ): Promise<string | null> => {
+    const { adapter } = await d.auth.$context;
+    const escritas = await adapter.updateMany({
+      model: "session",
+      where: [
+        { field: "token", value: token },
+        { field: "negocioActivo", value: null },
+      ],
+      update: { negocioActivo: negocio },
+    });
+    if (escritas) return negocio;
+    const [fila] = await adapter.findMany<{ negocioActivo: string | null }>({
+      model: "session",
+      where: [{ field: "token", value: token }],
+    });
+    return fila?.negocioActivo ?? null;
+  };
+  /**
+   * Entra al único negocio de la cuenta y lo anota en su sesión; null si no
+   * pudo. Es la única lectura que escribe (un GET no pasa por
+   * la comprobación de origen): solo llena una sesión vacía con un negocio de
+   * la propia persona. Si se cruza con otra operación, la cuenta responde
+   * igual, sin negocio, y el pedido siguiente lo intenta otra vez.
+   */
+  const entrarAlUnico = async (
+    token: string,
+    cuenta: string,
+    negocio: string,
+  ): Promise<string | null> => {
+    try {
+      if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio)))) return null;
+      return await anotarSiSigueSinNegocio(token, negocio);
+    } catch (e) {
+      if (falloDeIdentidad(e)) return null;
+      throw e;
+    }
+  };
+
   app.openapi(rutaCuenta, async (c) => {
     const s = await sesion(c.req.raw.headers);
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     // Lo propio de una persona pasa por el portero: una cuenta eliminada o
     // suspendida no ve nada, aunque su sesión siga viva.
-    const persona = await d.base.enTransaccion(async (tx) => {
+    const abierta = await d.base.enTransaccion(async (tx) => {
       if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return null;
       const [fila] = await tx.consultar<{ partes: string[] }>(
         "select identidad.mis_partes_del_equipo() as partes",
       );
-      return { partesDelEquipo: fila?.partes ?? [] };
+      const falta = d.entraASuUnicoNegocio && s.negocioActivo === null;
+      const [uno, otro] = falta ? await negociosDeLaCuenta(tx) : [];
+      return { partesDelEquipo: fila?.partes ?? [], unico: otro ? undefined : uno?.id };
     });
-    if (!persona)
+    if (!abierta)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
+    const negocioActivo = abierta.unico
+      ? await entrarAlUnico(s.token, s.cuenta.id, abierta.unico)
+      : s.negocioActivo;
     return c.json(
       {
         id: s.cuenta.id,
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
-        negocioActivo: s.negocioActivo,
-        partesDelEquipo: persona.partesDelEquipo,
+        negocioActivo,
+        partesDelEquipo: abierta.partesDelEquipo,
       },
       200,
     );

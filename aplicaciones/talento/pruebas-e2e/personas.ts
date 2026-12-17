@@ -7,10 +7,14 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
+  duenaQueVuelve: { correo: "duena-que-vuelve@example.com", nombre: "Dueña de Prueba" },
   recorrido: { correo: "duena-del-recorrido@example.com", nombre: "Dueña de Prueba" },
   caido: { correo: "persona-de-google-caido@example.com", nombre: "Persona de Prueba" },
   soporte: { correo: "persona-de-soporte@example.com", nombre: "Persona de Prueba" },
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
+  // R12, T57: Mi perfil con el diseño de la maqueta.
+  perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
   ilegible: { correo: "persona-de-negocio-ilegible@example.com", nombre: "Persona de Prueba" },
   sinRed: { correo: "persona-sin-red@example.com", nombre: "Persona de Prueba" },
@@ -79,4 +83,6 @@ export const PERSONAS = {
     nombre: "Ana Alvarez Soto",
   },
   duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
+  // R12, solicitud 6a: la dueña que mira Mis avisos (mis-avisos.e2e.ts).
+  duenaMisAvisos: { correo: "duena-de-mis-avisos@example.com", nombre: "Dueña de Prueba" },
 } as const;

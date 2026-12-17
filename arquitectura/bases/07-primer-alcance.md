@@ -102,7 +102,7 @@ ola 0.)
 |---|---|---|
 | Habilitadores | Sin fecha propia: la ola 0 no cumple su prueba sin ellos | No aplica |
 | 0. Cimientos | Entre el jueves 31-dic-2026 y el lunes 18-ene-2027, sin contar lo que espera afuera. El cálculo está abajo, en «La ola 0, al 12-dic-2026» | 12-dic-2026 |
-| 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula. El 11-dic-2026 sale RF-TAL-26, la Ficha RUC obligatoria, y entra RNF-SEG-07, que no obliga a nada todavía: la ola sigue sin estimar. El 16-dic-2026 entra RF-TAL-30, los requisitos del aviso, y sigue igual | 11-dic-2026 |
+| 5. Talento: publicar y postular | Sin estimar. El equipo la estima requerimiento por requerimiento en la solicitud que la abre. Corre antes de la ola 1 y mueve su estimación, que se recalcula. El 11-dic-2026 sale RF-TAL-26, la Ficha RUC obligatoria, y entra RNF-SEG-07, que no obliga a nada todavía: la ola sigue sin estimar. El 16-dic-2026 entran RF-TAL-29, el CV a toques (R17), y RF-TAL-30, los requisitos del aviso: la ola sigue sin estimar | 16-dic-2026 |
 | 7. Talento en el teléfono | Sin estimar. Se estima ronda por ronda, empezando por R16, cuando estén hechos los cimientos de la app. Corre al lado de las demás y no las frena, aunque el mismo equipo reparte su tiempo entre ellas | 15-dic-2026 |
 | Habilitadores de la ola 1 | Sin fecha propia: la ola 1 no se abre sin ellos | No aplica |
 | 1. Vender sin complicarse | Sin estimar. El alcance cambió el 10-dic-2026, y la estimación del 3-dic-2026 era de lo que hoy son las olas 1 y 6 juntas, con la web como segunda pantalla. Se estima requerimiento por requerimiento antes de abrirla. La ola 5 va antes y la mueve. También la mueven sus habilitadores: HAB-02 espera la compra del aparato de referencia y de un iPhone de prueba. El 12-dic-2026 entra RF-NEG-14, de dónde llega cada negocio: se estima con lo demás | 12-dic-2026 |
@@ -251,7 +251,7 @@ nadie fuera de la lista de invitados crea una cuenta en Talento. (Cambio del
 6-dic-2026. Cambio del 14-dic-2026, decisión de la fundadora: antes decía que
 talento.coddvisor.com seguía mostrando el prototipo y que `desplegar-talento.yml`
 publicaba solo el prototipo. La web real se publicará ahí con R9, con la
-entrada cerrada si la fundadora lo confirma, y la maqueta sale en el mismo cambio; ver `../talento/propuestas/talento.md`,
+entrada cerrada, y la maqueta sale en el mismo cambio; ver `../talento/propuestas/talento.md`,
 «Lo que se decidió el 14 de diciembre de 2026».)
 
 ## Lo que la ola 5 toma de la ola 0
@@ -276,7 +276,9 @@ Google), RF-NEG-07, 08, 09 y 11, el panel de reglas, la situación tributaria
 (RF-TRI), el catálogo, la carga por hoja, el asiento, HAB-02 y HAB-03. HAB-02
 no se adelanta a la ola 5: es un habilitador de la ola 1.
 HAB-01, HAB-06, RNF-SEG-04, RNF-PRI-02 y RNF-PRI-04 son condición para abrir
-Talento, no para construirlo.
+Talento, no para construirlo. De RNF-SEG-04, para abrir Talento bastan las
+copias diarias con la restauración ensayada: la recuperación al minuto llega con
+la primera venta real. (Cambio del 17-dic-2026.)
 
 ## La caja, igual en la web y en la app
 

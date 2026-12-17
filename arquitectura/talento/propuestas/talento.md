@@ -173,7 +173,7 @@ la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
 no la reemplaza. (Cambio del 14-dic-2026: antes decía que talento.coddvisor.com
 seguía mostrando el prototipo y que `desplegar-talento.yml` publicaba solo el
 prototipo. Desde la primera publicación real de R9 (A10), la dirección mostrará la web
-real, con la entrada cerrada y sin buscadores si la fundadora lo confirma, y la maqueta ya no se publica;
+real, con la entrada cerrada y sin buscadores, y la maqueta ya no se publica;
 ver «Lo que se decidió el 14 de diciembre de 2026».)
 
 ### La lista para abrir
@@ -231,28 +231,30 @@ Lo técnico:
 - `anonimizar_vencidos` y `revisar_ruc` corriendo en el proyecto real, con
   la cola y el reloj de la base (R9). Su lógica ya está construida (R5,
   RF-TAL-04 y RF-TAL-20).
-- La partición de `postulacion_vista`.
 - El camino para que el dueño real de un RUC lo reclame si otro lo registró
   primero: un caso de la cola del equipo, con su pantalla. Desde R10, un RUC
   tiene un solo negocio, y quien llega primero deja fuera al dueño (decidido
   el 9-dic-2026, abajo).
-- Decidir si las tablas de control con datos de un negocio (los reportes, las
-  lecturas anotadas, las revisiones del equipo) llevan la seguridad por fila o
-  cambian de clase. Hoy solo las cuida la prueba de salida (decidido el
-  9-dic-2026, abajo).
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
 - La puerta `coddvisor-talento` construida (su diseño está en
-  `../../modulos/empleo.md`).
+  `../../modulos/empleo.md`). Guardar en el borde y cambiar el secreto sin corte
+  esperan su señal (17-dic-2026, abajo).
 - DMARC.
+- La ronda de apertura (R21): privacidad y términos aceptados, inventario,
+  volver a olvidar, abrir y cerrar, buscadores, pausar un negocio y la dirección
+  del local de quien pide que lo olviden (17-dic-2026, abajo).
+- Una ronda propia contra el abuso: frenar las frases que discriminan, alertar
+  los pagos y leer antes los avisos con viaje o alojamiento.
+- R8, antes de abrir al público y no antes de las tandas.
 - La web real con el diseño que aprobó la fundadora el 7-dic-2026 (R12,
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
   maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
   público abriría otro diseño que el del prototipo.
-- Sacar Zod de la web real, para que su JavaScript baje a los 300 KiB sin
-  comprimir de EX-20. Hoy pesa unos 840 KiB, y casi 330 son de Zod, que la
-  web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
-  abajo, en R12).
+- Sacar Zod de la web real (R23, `../rondas/r23-la-web-sin-zod/`). El 17-dic-2026
+  pesaba 895 KiB y sin Zod, unos 505: el techo pasa a 570 KiB, y los 300 de
+  EX-20 quedan como meta sin fecha (antes, decidido el 10-dic-2026, abajo, en
+  R12, se esperaba llegar a 300).
 - Quitar la lista de invitados de la apertura cerrada (R9, decidido el
   10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
   (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
@@ -269,7 +271,6 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
-- El proveedor de WhatsApp o SMS para confirmar el celular.
 - Quién atiende la cola del equipo, con segundo paso.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
 
@@ -902,10 +903,12 @@ Queda abierto, para la fundadora:
 
 ## Lo que se decidió el 14 de diciembre de 2026: la web real directo en talento.coddvisor.com (R9)
 
-La fundadora decidió cuatro cosas en otra sesión del 14-dic-2026, y el punto 3
-queda por confirmar por la fundadora en esta. La ronda que las construye:
+La fundadora decidió cuatro cosas en otra sesión del 14-dic-2026. El
+15-dic-2026 confirmó en conversación la entrada solo del equipo (el punto 3),
+`noindex` hasta abrir, el mismo Worker `coddvisor-talento` y la primera
+publicación real a mano (A10). La ronda que construye todo esto:
 `../rondas/r9-entorno-de-prueba/especificacion.md`, «Aclaraciones», y su plan,
-decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otros dos pendientes (`noindex` y el mismo Worker) y se una la solicitud que las trae.
+decisión 17.
 
 1. **La web real se publica directo en talento.coddvisor.com.** La web real
    (`aplicaciones/talento` con su servidor) va ahí desde el principio, sin una
@@ -929,8 +932,7 @@ decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otr
      en una misma dirección.
    - Se rompe si quien compara necesita ver la maqueta publicada. Entonces
      se le busca otra dirección, a la vista y por su cuenta.
-3. **Al principio solo entra el equipo, con su cuenta de Google** (propuesta,
-   por confirmar por la fundadora). Por el
+3. **Al principio solo entra el equipo, con su cuenta de Google.** Por el
    permiso de alta que ya existe (`control.alta_permitida`, RF-TAL-01), sin
    abrir el alta a cualquiera: RF-TAL-01 no cambia. Los correos los pone un
    administrador y no entran al repositorio. Se recomendó esto; la fundadora
@@ -944,22 +946,18 @@ decisión 17. Quedan decididas cuando la fundadora confirme el punto 3 y los otr
      de fuera del equipo sin lo legal de D1.
    - Se rompe si el equipo quiere sumar a alguien de fuera: cada cuenta nueva
      pide una solicitud, por el flujo revisado.
-4. **El proyecto de Supabase ya existe, y el 15-dic-2026 la fundadora decidió
-   pasarlo a la organización Pro «Coddvisor» (unos USD 10 al mes; lo relató
-   otra sesión; la transferencia terminó, confirmada por la fundadora el
-   15-dic-2026; decisión 16 del
-   plan de R9).** Antes de eso esperaba a la primera cuenta de fuera del equipo. Existen la organización
-   «CODDVISOR Talento» (gratuita) y el proyecto `coddvisor-talento` en
-   sa-east-1: el paso A1 está hecho. `../../propuestas/bases-por-producto.md`
-   (unida el 14-dic-2026) recomienda pasarlo a la organización Pro antes de
-   recibir datos de alguien que no es del equipo. Esta decisión no la
-   aprueba: queda como condición antes de invitar a nadie de fuera, que de
-   todos modos espera a lo legal de D1. La fundadora dijo que hoy son datos de
-   prueba y que no importan mucho; el plan sigue tratando la base como real
-   (nada se borra).
-   - Se descartó pasarlo a Pro hoy: suma unos USD 10 al mes sin recibir datos
-     de nadie de fuera.
-   - Se rompe si entra una cuenta de fuera del equipo antes del paso.
+4. **El proyecto de Supabase ya existe, y el 15-dic-2026 pasó a la
+   organización Pro «Coddvisor».** La fundadora lo decidió (unos USD 10 al mes;
+   lo relató otra sesión) y confirmó que la transferencia terminó: decisión 16
+   del plan de R9. El paso A1 está hecho: el proyecto `coddvisor-talento`, en
+   sa-east-1, se creó en la organización gratuita «CODDVISOR Talento». La
+   fundadora dijo que hoy son datos de prueba y que no importan mucho; el plan
+   sigue tratando la base como real (nada se borra). Invitar a alguien de fuera
+   del equipo todavía espera a lo legal de D1.
+   - El 14-dic-2026 se había descartado pasarlo a Pro ese día, para no sumar
+     unos USD 10 al mes sin datos de nadie de fuera. La decisión del 15 lo
+     cambia.
+
 ## Lo que se propone el 15 de diciembre de 2026: la app del teléfono, nativa y aparte
 
 Lo propone DR, quien lleva la app, el 15-dic-2026. **Todavía no está
@@ -1130,7 +1128,7 @@ ejemplo y se deciden aquí.
 | Sin verificar, el negocio no publica | Con RUC, al momento; sin RUC, revisa una persona en 1 día |
 | Avisos activos a la vez del negocio revisado sin RUC | 2 |
 | Opciones por aviso | Hasta 4 |
-| El pago de cada opción no baja del mínimo de ley | S/ 1,230 al mes desde el 1-oct-2026 (DS 015-2026-TR), S/ 41 por día y S/ 5.13 por hora; parámetro legal con vigencia, sube a S/ 1,300 en 2027 |
+| El pago de cada opción no baja del mínimo de ley | S/ 1,230 al mes desde el 1-oct-2026 (DS 015-2026-TR), S/ 41 por día y S/ 5.13 por hora; parámetro legal con vigencia. El DS 015-2026-TR prevé S/ 1,300 en 2027, pero falta el decreto que fije la fecha (revisado el 16-dic-2026) |
 | Las prácticas preprofesionales solo para quien estudia; las profesionales, para egresados | Según los estudios del perfil |
 | Opiniones mínimas para mostrar un resumen | 3 (cambio del 30-nov-2026: pasa a 5, contadas por pregunta, porque «¿Le pagaron en la fecha?» solo la responden los contratados; el prototipo todavía dice 3) |
 | Postulaciones que un negocio puede leer al día | Por decidir; más bajo para los negocios sin RUC |
@@ -2554,3 +2552,47 @@ En este orden. Lo que puede cambiar la estructura va primero.
     la primera para sumar la segunda) y comprobar qué permite Supabase. Es
     un cambio del modelo de identidad, que se propone aparte, con su
     revisión independiente.
+
+## Lo que se propone el 16 de diciembre de 2026: el CV a toques
+
+A aprobar por la fundadora, con la ronda R17
+(`../rondas/r17-cv-a-toques/especificacion.md`, RF-TAL-29).
+
+- **El CV sin cuenta se construye ya, en la ola 5**, y no «después de abrir»
+  como decía [talento-alcance.md](talento-alcance.md). El porqué: en enero es
+  cuando más se busca, y no depende de lo que falta para abrir.
+- **Vive solo en el teléfono.** No llena el perfil ni se envía al postular.
+  Pasarlo al perfil es otra ronda.
+- **Una pregunta por pantalla y tarjetas de tareas por oficio**, que la
+  persona toca. Sin inteligencia artificial y sin puntaje.
+- **«Mi primer trabajo»** son cuatro preguntas sobre hechos. Se guarda la
+  tarea, nunca el parentesco ni a quién cuidó.
+
+## Lo que se decidió el 17 de diciembre de 2026: la apertura (R21)
+
+La especificación y cada respuesta:
+`../rondas/r21-la-apertura/especificacion.md`.
+
+1. Antes de la primera persona de fuera del equipo están todos los textos
+   básicos. El abogado ya los entregó.
+2. El equipo puede pausar un negocio antes de abrir (RF-TAL-35).
+3. El freno a las frases que discriminan, la alerta de pagos y la lectura de
+   avisos con viaje o alojamiento van en una ronda propia, antes de abrir al
+   público.
+4. Se abre sin confirmar el celular, y sin mostrar «Celular confirmado».
+5. La ronda es corta. Sacar Zod y el reclamo del RUC van aparte.
+6. Se abre por tandas, con la invitación que ya existe.
+7. R8 va antes de abrir al público.
+8. Se abre con las copias diarias y la recuperación ensayada. La recuperación
+   al minuto llega con la primera venta real.
+9. Salen de la lista, cada una con su señal: partir `postulacion_vista` (antes
+   de 20 millones de filas), guardar en el borde (cuando las llamadas del mes
+   pasen de la mitad de lo que incluye el plan), cambiar el secreto sin corte
+   (antes de ponerle una fecha fija de cambio), la revisión del RUC a gran
+   escala (al llegar a 3 000 negocios con avisos a la vista) y un freno por IP
+   común (cuando un abuso pase los topes de la base). Las mira cada mes un
+   administrador.
+10. Quien es la única persona de su negocio puede borrar la dirección de sus
+    locales al pedir que lo olviden.
+11. La seguridad por fila en los reportes y las revisiones del equipo no va por
+    ahora: las cuida una prueba.
