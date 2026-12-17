@@ -228,10 +228,10 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [ ] T47 `BarraDeAvance`, con el texto antes y la barra después, y
   `ListaDeFilas` con un enlace por fila. Cumple: EX-08, EX-21. Hecho cuando:
   sus historias y sus pruebas pasan.
-- [ ] T48 `LineaDeTiempo` con un estado por paso y la variante `compacta`, y
+- [x] T48 `LineaDeTiempo` con un estado por paso y la variante `compacta`, y
   la pieza `piezas/camino.tsx` con las etapas de Talento: enviada, le
   interesa, entrevista y respuesta. Cumple: EX-08. Hecho cuando: su prueba
-  pasa con cada situación de una postulación.
+  pasa con cada situación de una postulación. (hecha por DN, 2026-12-17)
 - [ ] T49 `Pastilla` con `forma`, y el ícono que sale de su tono, de una
   lista cerrada. Cumple: EX-18. Hecho cuando: ningún estado depende solo del
   color, y su prueba lo comprueba.
