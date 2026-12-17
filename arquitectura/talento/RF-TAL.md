@@ -102,6 +102,9 @@ que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
 podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
 mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
 empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
+(Cambio del 16-dic-2026, R20: el distrito del local se elige de la lista
+oficial del país, y la pantalla dice que es el primer local y que los demás se
+suman después (RF-TAL-32). Antes, el distrito se escribía.)
 
 **De fábrica.** Nada: es igual en todo negocio.
 
@@ -299,7 +302,8 @@ de entrar al equipo.)
 Ola: 5
 
 **La regla.** Cualquiera ve los avisos publicados sin entrar: el puesto, las
-opciones con su sueldo, el distrito, el oficio y la fecha. Lo público no trae
+opciones con su sueldo, el distrito con su provincia, el oficio y la fecha.
+Lo público no trae
 la dirección exacta ni dice qué negocio está detrás en su fila: el nombre y
 la insignia salen de la ficha pública. Lo público se puede guardar en el
 borde; todo lo demás responde sin guardarse en ninguna caché. Un aviso
@@ -307,6 +311,8 @@ publicado o pausado siempre tiene su fecha de publicación y la de
 vencimiento, y la lista no recorre lo vencido. (Cambio del 9-dic-2026, R10:
 antes, la base aceptaba un aviso publicado sin fechas, y la lista recorría lo
 vencido cuando una página no se llenaba.)
+(Cambio del 16-dic-2026, R20: el distrito va con su provincia. Antes, solo el
+distrito, y dos ciudades podían verse iguales.)
 
 **De fábrica.** Nada: es igual para todos.
 
@@ -1139,6 +1145,77 @@ diciembre de 2026». Abre la ola 7, Talento en el teléfono.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 
+## RF-TAL-29 Armar el CV a toques, sin cuenta
+
+Ola: 5
+
+**La regla.** Cualquiera arma su CV en Talento sin cuenta, una pregunta por
+pantalla, y lo baja en PDF. No le cuesta nada. Las tareas salen como tarjetas
+según el oficio y la persona toca solo las que hizo: nada entra al CV si ella
+no lo tocó o lo escribió. Puede poner hasta 3 trabajos, con hasta 6 tareas
+cada uno, y entre ellas hasta 2 escritas con sus palabras, de 120 letras como
+máximo. Quien todavía no ha trabajado tiene otra entrada, «Mi primer
+trabajo»: cuatro preguntas de sí o no sobre hechos (si ha vendido algo, si ha
+atendido a personas, si ha organizado, ordenado o llevado cuentas, y si ha
+preparado, limpiado, reparado o armado algo). Cada «sí» muestra sus tareas.
+Se guarda la tarea, nunca el parentesco, para quién la hizo ni a quién cuidó,
+y por ese camino no se preguntan estudios. El PDF es de una columna y una
+hoja, con texto que se puede seleccionar, y no lleva foto, edad, fecha de
+nacimiento, DNI, estado civil, sexo ni puntaje. El celular va solo si la
+persona lo escribe. Ninguna inteligencia artificial redacta, califica ni
+ordena. Lo escrito no sale del teléfono: abierto el CV, lo único que puede
+salir es el contador de visitas (RF-TAL-24), y contar un PDF bajado no se
+hace. No se guarda en el teléfono salvo que la persona toque «Guardar en este
+teléfono», y «Borrar» queda a la vista. Guardado, cada cambio se guarda solo;
+olvidar la cuenta en ese teléfono (RF-TAL-16) también lo borra, y salir de la
+cuenta no. Abierto, sigue funcionando sin red,
+también el PDF. El CV es una
+página aparte: no baja el resto de Talento, y las demás páginas no bajan nada
+suyo (RF-TAL-27). El nombre y el distrito llevan hasta 120 letras, el nombre
+del lugar hasta 60 y el celular hasta 15 números. (Escrito el 16-dic-2026 con R17, a aprobar por la fundadora.)
+
+**De fábrica.** Datos de Coddvisor, iguales para toda persona, que cambia una
+solicitud revisada: las tarjetas de cada oficio de cada país (en el Perú, los
+nueve oficios de Talento y unas generales para «Otro»), las tareas de «Mi
+primer trabajo», las opciones de tiempo, estudios y horarios, y los topes de
+trabajos, de tareas y de letras.
+
+**Casos que cubre su prueba:**
+
+- Dado una persona sin cuenta, cuando entra al CV, entonces responde una
+  pregunta por pantalla, puede volver atrás sin perder lo escrito y al final
+  baja el PDF sin entrar.
+- Dado una persona que trabajó en cocina, cuando elige ese oficio, entonces
+  ve las tarjetas de cocina, ninguna marcada, y el CV lleva solo las que
+  tocó.
+- Dado el oficio «Otro», cuando elige tareas, entonces ve las generales.
+- Dado un trabajo con 6 tareas, cuando intenta sumar otra, entonces la
+  pantalla le dice que quite una; dado 3 trabajos, no ofrece un cuarto.
+- Dado una persona que todavía no ha trabajado, cuando responde «sí» a haber
+  atendido a personas, entonces ve esas tareas, y ni las preguntas ni las
+  tarjetas dicen un parentesco, para quién fue ni a quién cuidó, y no se le
+  preguntan estudios.
+- Dado las cuatro preguntas respondidas con «no», cuando termina, entonces
+  igual baja un CV con su nombre, su distrito, los oficios que busca y sus
+  horarios, sin secciones vacías.
+- Dado el CV más largo que permiten los topes, cuando baja el PDF, entonces
+  es una hoja, de una columna, con las tildes y la eñe bien escritas, y sin
+  foto, edad, fecha de nacimiento, DNI, estado civil, sexo ni puntaje.
+- Dado que no escribió su celular, cuando baja el PDF, entonces no lleva
+  ninguno.
+- Dado el CV abierto, cuando lo llena entero, lo baja y falla algo de la
+  página, entonces no sale ningún pedido salvo el contador de visitas.
+- Dado el CV abierto y sin red, cuando cambia de oficio y baja el PDF,
+  entonces funciona.
+- Dado que no tocó «Guardar en este teléfono», cuando cierra y vuelve a
+  abrir, entonces no queda nada; si lo tocó, vuelve a estar lo escrito, y con
+  «Borrar» deja de estar.
+- Dado un CV guardado, cuando la persona cambia algo, entonces queda guardado
+  el cambio; si olvida su cuenta en ese teléfono, deja de estar, y si solo
+  sale, sigue.
+- Dado cualquier página de Talento que no es el CV, cuando se abre, entonces
+  no baja las tarjetas ni lo que arma el PDF.
+
 ## RF-TAL-30 Indispensable, suma o se enseña aquí
 
 Ola: 5
@@ -1218,7 +1295,8 @@ Ola: 5
 
 **La regla.** Cada aviso publicado tiene una dirección que se lee y se puede
 escribir a mano, y que no cambia mientras el aviso exista. Al compartirla, el
-chat muestra el puesto, el sueldo con su unidad y el distrito, sin abrir la
+chat muestra el puesto, el sueldo con su unidad y el distrito con su provincia,
+sin abrir la
 página y sin el nombre del negocio. Quien puede publicar saca de su aviso un
 cartel para su puerta, con un código para escanear, la dirección en letras y
 el nombre público del negocio. Lo que viaja fuera de Talento no se puede
@@ -1229,6 +1307,9 @@ sea cual sea la razón (RF-TAL-17), en un minuto como mucho. Lo
 demás de lo público sigue como en RF-TAL-07. La imagen para el estado de
 WhatsApp y la búsqueda de empleos de Google no entran aquí. (Escrito el
 16-dic-2026 con R19, a aprobar por la fundadora.)
+(Cambio del 16-dic-2026, R20: el distrito va con su provincia. La dirección del
+aviso no cambia al corregir su local y, desde que haya cartel, la pantalla dice
+que se vuelva a imprimir.)
 
 **De fábrica.** La imagen de la marca, la forma de la dirección y los textos
 del cartel son de Coddvisor, iguales para todos. Los tamaños de papel, la
@@ -1258,3 +1339,89 @@ moneda y la unidad del sueldo son datos del país.
   cartel, entonces no lo hay.
 - Dado alguien que escanea el código, entonces llega a ese aviso y la visita
   se cuenta como del cartel.
+
+## RF-TAL-32 Los locales del negocio
+
+Ola: 5
+
+**La regla.** Un negocio tiene uno o varios locales, cada uno con su nombre, su
+dirección y su distrito. Quien administra todo el negocio los ve, suma,
+corrige, quita y vuelve a activar en «Sus locales». El distrito se elige de la
+lista oficial del país, no se escribe, y donde se muestra va con su provincia.
+La búsqueda no mira tildes ni mayúsculas, halla por una parte del nombre y
+entiende los nombres conocidos que no son oficiales. Dos locales activos no
+llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
+
+El nombre se corrige siempre. La dirección y el distrito se corrigen aunque el
+local tenga avisos publicados, pero no mientras haya en él una entrevista en el
+local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no lo
+impiden. Cancelar una para corregir cuenta como cualquier cancelación
+(RF-TAL-14), y la pantalla lo dice antes. Al cambiar la dirección o el
+distrito, la marca de dirección revisada deja de valer, lo público muestra el
+distrito nuevo sin gastar una publicación, y quien postuló a un aviso de ese
+local y sigue en curso lee en su postulación el distrito de antes y el de
+ahora.
+
+Quitar un local lo deja inactivo, porque nada se borra: sus avisos cerrados y
+sus postulantes se siguen viendo, marcados. No se puede quitar si es el último
+activo, si tiene un aviso sin vencer en revisión, publicado o pausado, o una
+entrevista que aún no pasó, ni si un integrante o una invitación vigente vale
+solo en él. Cada impedimento se nombra, con cómo resolverlo. Ningún aviso se
+publica, se renueva ni vuelve a la vista en un local quitado. Un aviso con una
+entrevista en el local pendiente no cambia de local.
+
+Al preparar un aviso se elige el local viendo su nombre, su dirección y su
+distrito. Con dos o más donde esa persona publica, ninguno viene marcado. Quien
+administra todo el negocio puede sumar otro desde ahí sin perder lo escrito.
+(Escrito el 16-dic-2026 con R20, a aprobar por la fundadora.)
+
+**De fábrica.** La lista de distritos y sus nombres conocidos son del paquete
+del país, con su fuente y su fecha.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con un local, cuando suma otro, entonces los dos salen al
+  preparar un aviso y ninguno viene marcado.
+- Dado un negocio con un solo local, entonces el aviso dice dónde se trabajará
+  sin pedir que se elija.
+- Dado quien prepara un aviso y administra todo el negocio, cuando suma un
+  local desde ahí, entonces queda elegido y lo escrito sigue; a un encargado no
+  se le ofrece.
+- Dado dos distritos con el mismo nombre, entonces se distinguen por su
+  provincia al elegirlos y al mostrarlos.
+- Dado una búsqueda sin tildes, por una parte del nombre o por un nombre
+  conocido, entonces halla el distrito; si no halla ninguno, lo dice.
+- Dado un aviso publicado, cuando se corrige el distrito de su local, entonces
+  el aviso sigue publicado, quien mira ve el distrito nuevo y quien postuló y
+  sigue en curso lee el cambio.
+- Dado una entrevista en el local que aún no pasó, cuando se intenta cambiar la
+  dirección de ese local, entonces se rechaza y se dice por qué; cambiar su
+  nombre sí se acepta.
+- Dado una entrevista por llamada que aún no pasó, entonces no impide corregir.
+- Dado un local con la dirección revisada, cuando cambia su dirección, entonces
+  deja de estar revisada.
+- Dado dos personas que corrigen el mismo local, entonces la segunda no pisa a
+  la primera y lee que cambió.
+- Dado el mismo pedido repetido, entonces no quedan dos locales ni dos cambios.
+- Dado una entrevista que se propone mientras se corrige o se quita el local,
+  entonces solo una de las dos cosas queda hecha.
+- Dado un local con un aviso abierto sin vencer, un integrante o una invitación
+  vigente solo en él, cuando se intenta quitar, entonces se rechaza y se dice
+  qué lo impide.
+- Dado un local cuyo único aviso ya venció, entonces se puede quitar.
+- Dado dos pedidos a la vez que quitan los dos únicos locales, entonces queda
+  al menos uno activo.
+- Dado un local quitado con un aviso cerrado con postulantes, entonces el aviso
+  y sus postulantes se siguen viendo.
+- Dado un aviso cerrado con una entrevista en el local pendiente, cuando se
+  intenta pasarlo a otro local, entonces se rechaza.
+- Dado un borrador o un aviso cerrado de un local quitado, cuando se intenta
+  publicar, entonces pide elegir y confirmar otro local.
+- Dado un encargado o un vendedor, cuando intenta corregir o quitar un local,
+  entonces se rechaza.
+- Dado un local de otro negocio, cuando se intenta verlo o cambiarlo, entonces
+  responde 404.
+- Dado un nombre igual al de otro local activo, también al volver a activar uno,
+  entonces no se guarda.
+- Dado un local anotado antes de que hubiera lista, entonces se muestra como
+  está, puede publicar, y corregir solo su nombre no pide elegir distrito.
