@@ -178,3 +178,85 @@ describe('el flujo del repartidor espera al servicio', () => {
     assert.ok(minutos >= ESPERA.hastaMin + 5, `timeout-minutes ${minutos}: la espera puede durar ${ESPERA.hastaMin} minutos, y antes hay que bajar el repositorio`);
   });
 });
+
+// Talento espera a sus migraciones de otro modo («todas»): no solo las de su
+// versión. Si un cambio con una migración (A) y otro solo de código que la usa
+// (B) se unen seguidos, B no tiene migraciones propias, pero no puede publicar
+// antes de que termine la de A. Y una migración cancelada no deja la base al día:
+// no publica (revisión de concurrencia del 17-dic-2026).
+describe('esperar a todas las corridas del otro flujo en main («todas»)', () => {
+  const TODAS = { ...BASE, archivo: 'migraciones-talento.yml', esteFlujo: 'Desplegar Talento real', todas: true };
+  const migracion = (status, conclusion, numero, extra = {}) => corrida(status, conclusion, { name: 'Migraciones de Talento', run_number: numero, head_sha: 'b'.repeat(40), ...extra });
+
+  test('pide las corridas de main, de cualquier versión', async () => {
+    const g = github([[]]);
+    await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos });
+    assert.equal(g.pedidos[0], '/repos/Coddvisor/coddvisor/actions/workflows/migraciones-talento.yml/runs?branch=main&per_page=20');
+  });
+
+  test('si nunca corrió en main, sigue sin esperar', async () => {
+    const r = await esperarAlFlujo({ ...TODAS, pedir: github([[]]).pedir, ...tiempo(), avisar: sinAvisos });
+    assert.equal(r.sigue, true);
+  });
+
+  test('espera a la migración de otra versión que todavía corre, y sigue cuando termina bien', async () => {
+    const g = github([
+      [migracion('in_progress', null, 8), migracion('completed', 'success', 7)],
+      [migracion('completed', 'success', 8), migracion('completed', 'success', 7)],
+    ]);
+    const t = tiempo();
+    const r = await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...t, avisar: sinAvisos });
+    assert.equal(r.sigue, true);
+    assert.equal(t.siestas.length, 1);
+  });
+
+  test('espera a cualquiera que no terminó, aunque la más nueva ya terminó', async () => {
+    const g = github([
+      [migracion('completed', 'success', 9), migracion('queued', null, 8)],
+      [migracion('completed', 'success', 9), migracion('completed', 'success', 8)],
+    ]);
+    const t = tiempo();
+    await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...t, avisar: sinAvisos });
+    assert.equal(t.siestas.length, 1);
+  });
+
+  for (const conclusion of ['cancelled', 'failure', 'skipped', 'timed_out']) {
+    test(`si la última migración terminó en «${conclusion}», no publica: la base puede no estar al día`, async () => {
+      const g = github([[migracion('completed', conclusion, 9), migracion('completed', 'success', 8)]]);
+      await assert.rejects(esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos }), /No se publicó «Desplegar Talento real»/);
+    });
+  }
+
+  test('una falla vieja no frena si después una migración terminó bien', async () => {
+    const g = github([[migracion('completed', 'success', 9), migracion('completed', 'failure', 8)]]);
+    const r = await esperarAlFlujo({ ...TODAS, pedir: g.pedir, ...tiempo(), avisar: sinAvisos });
+    assert.equal(r.sigue, true);
+  });
+});
+
+describe('el flujo de Talento espera a sus migraciones', () => {
+  const flujo = readFileSync(new URL('../../../../.github/workflows/desplegar-talento-real.yml', import.meta.url), 'utf8');
+  const espera = flujo.slice(flujo.indexOf('\n  esperar-a-las-migraciones:\n'), flujo.indexOf('\n  desplegar:\n'));
+  const desplegar = flujo.slice(flujo.indexOf('\n  desplegar:\n'), flujo.indexOf('\n  anotar:\n'));
+  const arriba = flujo.slice(0, flujo.indexOf('\njobs:'));
+
+  test('espera a todas las migraciones de main, no solo las de su versión', () => {
+    assert.match(espera, /\n {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml --todas\n/);
+    assert.match(desplegar, /\n {4}needs: esperar-a-las-migraciones\n/);
+  });
+
+  test('la espera no hace fila con las migraciones: la fila «talento-real» es solo del trabajo que publica', () => {
+    // Las migraciones, el padrón y la preparación usan la misma fila. Si fuera de
+    // todo el flujo, la espera haría fila detrás de las migraciones a las que
+    // espera, y las dos se trabarían hasta el tiempo límite.
+    assert.doesNotMatch(arriba, /^concurrency:/m);
+    assert.doesNotMatch(espera, /concurrency:/);
+    assert.match(desplegar, /\n {4}concurrency:\n {6}group: talento-real\n {6}cancel-in-progress: false\n {6}queue: max\n/);
+  });
+
+  test('aparte, fuera del entorno y sin secretos, y dura más que la espera más larga', () => {
+    assert.ok(!/environment:|secrets\.|vars\./.test(espera));
+    assert.match(espera, /\n {4}permissions:\n {6}contents: read\n {6}actions: read\n {4}[a-z]/);
+    assert.ok(Number(/\n {4}timeout-minutes: (\d+)\n/.exec(espera)?.[1]) >= ESPERA.hastaMin + 5);
+  });
+});

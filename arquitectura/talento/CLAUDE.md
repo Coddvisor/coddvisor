@@ -35,7 +35,7 @@ aquí se suma a eso; no lo reemplaza.
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json` |
 | Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones/` |
 | El diseño aprobado | `prototipos/talento-rediseno/` |
-| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`, solo a mano. La maqueta de `prototipos/talento/` ya no se publica |
+| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: publica sola al unir a `main` un cambio de la web, las funciones o el Worker, y también se puede lanzar a mano (cambio del 17-dic-2026; antes, solo a mano). La maqueta de `prototipos/talento/` ya no se publica |
 
 `../modulos/empleo.md` se queda junto a los demás módulos: todo módulo se
 explica en `../modulos/`, y así lo esperan la skill `modulo` y el subagente
