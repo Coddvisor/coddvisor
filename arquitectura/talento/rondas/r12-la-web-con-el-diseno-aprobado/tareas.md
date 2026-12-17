@@ -240,11 +240,11 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 5: quien busca trabajo, 2
 
-- [ ] T46 Las pruebas de esta solicitud, como falla esperada: retirar no
+- [x] T46 Las pruebas de esta solicitud, como falla esperada: retirar no
   ofrece «Deshacer» y silenciar sí; el camino de una postulación marca su
   etapa; y Una postulación con datos al límite no se sale de su caja.
   Cumple: RF-TAL-09, EX-11, EX-18. Hecho cuando: fallan por el armado de
-  hoy.
+  hoy. (hecha por DN, 2026-12-17)
 - [x] T47 `BarraDeAvance`, con el texto antes y la barra después, y
   `ListaDeFilas` con un enlace por fila. Cumple: EX-08, EX-21. Hecho cuando:
   sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
