@@ -8,18 +8,18 @@ el cartel. Cada una abre su propia solicitud.
 
 ## Primera entrega: el enlace
 
-- [ ] T1 La prueba que falla de lo que puede viajar: celular junto y separado,
+- [x] T1 La prueba que falla de lo que puede viajar: celular junto y separado,
   documento, correo y enlace no pasan; un horario y un número corto sí.
   Cumple: RF-TAL-31.
-  Hecho cuando: la prueba de base falla porque `empleo.puede_viajar` no existe.
-- [ ] T2 La prueba que falla de la dirección: nace al publicar, no cambia al
+  Hecho cuando: la prueba de base falla porque `empleo.puede_viajar` no existe. (hecha por FA, 2026-12-16)
+- [x] T2 La prueba que falla de la dirección: nace al publicar, no cambia al
   cerrar, corregir y volver a publicar, y lo ya publicado la recibe sin mover
   `actualizado_en`. Cumple: RF-TAL-31.
-  Hecho cuando: la prueba de base falla porque no hay dirección.
-- [ ] T3 La migración con `empleo.direccion_de_aviso`, `empleo.puede_viajar`,
+  Hecho cuando: la prueba de base falla porque no hay dirección. (hecha por FA, 2026-12-16)
+- [x] T3 La migración con `empleo.direccion_de_aviso`, `empleo.puede_viajar`,
   el disparador y el llenado de lo ya publicado. Necesita: T1, T2.
   Cumple: RF-TAL-31.
-  Hecho cuando: T1, T2 y las pruebas de datos personales de la base pasan.
+  Hecho cuando: T1, T2 y las pruebas de datos personales de la base pasan. (hecha por FA, 2026-12-16)
 - [ ] T4 La prueba que falla de la cabecera: trae puesto, sueldos, distrito e
   imagen y no nombre ni tareas; con puesto que no viaja sale el oficio; escapa
   el texto libre; cerrado, vencido, pausado, retirado e inexistente responden
