@@ -11,7 +11,7 @@ function Ficha() {
 export const ficha = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
-  staticData: { lado: "persona", pestana: "avisos", ancho: "columna" },
+  staticData: { lado: "persona", pestana: "avisos", ancho: "angosta" },
   loader: async ({ params }) => {
     const leido = await leerAviso(params.id);
     if (!leido) throw notFound();

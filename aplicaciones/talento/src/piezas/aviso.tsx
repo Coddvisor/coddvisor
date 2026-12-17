@@ -1,6 +1,6 @@
 // Un aviso abierto (RF-TAL-07, RF-TAL-08, RF-TAL-17): lo que dice el aviso, con el nombre del negocio
 // (nunca el de una persona con RUC 10) y la insignia; postular, que se abre en el mismo aviso; y reportar,
-// sin cuenta. Lo usa la página de un aviso (rutas/trabajos.tsx).
+// sin cuenta. Lo usan la página de un aviso (rutas/trabajos.tsx) y, compacto, Avisos (rutas/inicio.tsx).
 //
 // Postular: sin cuenta, a entrar; con el perfil incompleto, al perfil; si no, se elige la opción, se acepta
 // el consentimiento vigente y se envía.
@@ -8,12 +8,20 @@ import type { Catalogos, FichaPublica, ListaPublica, Postulado } from "@coddviso
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
+  BarraDeAccion,
   Boton,
   Casilla,
+  Cifra,
   Eleccion,
+  Encabezado,
   Formulario,
+  IconoBillete,
+  IconoLista,
+  IconoMaletin,
   ListaDeDatos,
   Parrafo,
+  Pastilla,
+  Pila,
   Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
@@ -24,27 +32,30 @@ import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
-import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
 import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
 
 type Opciones = ListaPublica["avisos"][number]["opciones"];
 
-export function datosDeLasOpciones(opciones: Opciones) {
+/** Cada opción del aviso: su jornada como rótulo y lo que paga como el dato que resalta. */
+function datosDeLasOpciones(opciones: Opciones) {
   return opciones.map((o) => ({
-    etiqueta: sueldoDeOpcion(o) ?? "",
-    valor: detalleDeOpcion(o) ?? "",
+    etiqueta: detalleDeOpcion(o) ?? "",
+    valor: sueldoDeOpcion(o) ?? "",
   }));
 }
 
 /** Un dato vacío no se muestra: un rótulo sin valor no le dice nada a nadie. */
-export const conValor = <T extends { valor: string }>(datos: T[]) =>
+const conValor = <T extends { valor: string }>(datos: T[]) =>
   datos.filter((d) => d.valor !== "");
 
 /**
- * El aviso entero, como lo ve quien busca trabajo. Compacto es el que va al lado de la lista: su título es
- * de segundo nivel, porque la página ya tiene el suyo, y lleva a la página del aviso en vez de volver.
+ * El aviso entero, como lo ve quien busca trabajo (EX-08, EX-10): arriba el puesto y lo que paga, grande;
+ * el negocio con su insignia; un bloque con su ícono por cada cosa que el aviso trae; reportar; y al pie,
+ * fija, la barra con «Quiero postular». Compacto es el que va al lado de la lista: su título es de segundo
+ * nivel, porque la página ya tiene el suyo, y en vez de volver lleva a la página del aviso.
  */
 export function AvisoAbierto({
   ficha: a,
@@ -55,47 +66,57 @@ export function AvisoAbierto({
   cat: Catalogos;
   compacto?: boolean;
 }) {
+  const primera = a.opciones[0];
+  const sueldo = primera ? partesDelSueldo(primera) : null;
   return (
-    <>
-      <Titulo nivel={compacto ? 2 : 1}>{a.puesto}</Titulo>
-      <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
-      {a.rucActivoYHabido ? <Parrafo>{texto("talento.publico.insignia")}</Parrafo> : null}
-      <Tarjeta>
+    <Pila>
+      {compacto ? (
+        <Titulo nivel={2}>{a.puesto}</Titulo>
+      ) : (
+        <Encabezado
+          titulo={a.puesto}
+          volver={{ texto: texto("talento.publico.volver"), href: "/" }}
+        />
+      )}
+      {sueldo ? <Cifra numero={sueldo.monto} unidad={sueldo.unidad} /> : null}
+      <Pila espacio="chico">
+        <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
+        {a.rucActivoYHabido ? (
+          <Pastilla tono="correcto">{texto("talento.publico.insignia")}</Pastilla>
+        ) : null}
+        <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
+      </Pila>
+      {compacto ? (
+        <EnlaceALaPagina to="/trabajos/$id" params={{ id: a.id }}>
+          {texto("talento.publico.ver")}
+        </EnlaceALaPagina>
+      ) : null}
+      <Tarjeta titulo={texto("talento.publico.tareas")} icono={<IconoMaletin />}>
+        <Parrafo>{a.tareas}</Parrafo>
         <ListaDeDatos
           datos={conValor([
-            {
-              etiqueta: texto("talento.publico.negocio"),
-              valor: a.nombrePublico ?? texto("talento.publico.negocio_persona"),
-            },
             { etiqueta: texto("talento.publico.distrito"), valor: a.distrito },
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, a.oficio) },
-            { etiqueta: texto("talento.publico.tareas"), valor: a.tareas },
-            {
-              etiqueta: texto("talento.publico.experiencia"),
-              valor: texto(
-                a.pideExperiencia
-                  ? "talento.editor.experiencia_si"
-                  : "talento.editor.experiencia_no",
-              ),
-            },
-            ...datosDeLasOpciones(a.opciones),
           ])}
         />
       </Tarjeta>
-      <Postular ficha={a} cat={cat} />
+      <Tarjeta titulo={texto("talento.publico.piden")} icono={<IconoLista />}>
+        <Parrafo>
+          {texto(
+            a.pideExperiencia ? "talento.editor.experiencia_si" : "talento.editor.experiencia_no",
+          )}
+        </Parrafo>
+      </Tarjeta>
+      <Tarjeta titulo={texto("talento.publico.paga")} icono={<IconoBillete />}>
+        <ListaDeDatos datos={datosDeLasOpciones(a.opciones)} />
+      </Tarjeta>
       <ReportarAviso
         clave={`reportar:${a.id}`}
         ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
         cat={cat}
       />
-      {compacto ? (
-        <EnlaceALaPagina to="/trabajos/$id" params={{ id: a.id }}>
-          {texto("talento.publico.ver")}
-        </EnlaceALaPagina>
-      ) : (
-        <EnlaceALaPagina to="/">{texto("talento.publico.volver")}</EnlaceALaPagina>
-      )}
-    </>
+      <Postular ficha={a} cat={cat} compacto={compacto} />
+    </Pila>
   );
 }
 
@@ -146,8 +167,19 @@ function vigenteDelDetalle(detalle: readonly string[] | undefined): Vigente | nu
     : null;
 }
 
-/** Postular: la hoja que se abre en la misma ficha, sin perder el aviso de vista. */
-function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
+/**
+ * Postular: la hoja que se abre en la misma ficha, sin perder el aviso de vista. Cerrada, es la barra del
+ * pie con «Quiero postular»; abierta, la barra no se ve (R12, decisión 9).
+ */
+function Postular({
+  ficha: a,
+  cat,
+  compacto,
+}: {
+  ficha: FichaPublica;
+  cat: Catalogos;
+  compacto: boolean;
+}) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
   const [vigente, setVigente] = useState<Vigente | null>(null);
@@ -255,9 +287,14 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
     return (
       <>
         {aviso}
-        <Boton intent="principal" ancho="completo" cargando={revisando} onClick={abrir}>
-          {texto("talento.postular.boton")}
-        </Boton>
+        <BarraDeAccion
+          dentro={compacto ? "panel" : "pagina"}
+          nota={texto("talento.postular.gratis")}
+        >
+          <Boton intent="principal" ancho="completo" cargando={revisando} onClick={abrir}>
+            {texto("talento.postular.boton")}
+          </Boton>
+        </BarraDeAccion>
       </>
     );
 

@@ -122,7 +122,7 @@ async function nadaSeSale(page: Page, donde: string) {
 
 test.beforeEach(async ({ page }) => conLosAvisos(page));
 
-test.fail(
+test(
   "RF-TAL-07: la tarjeta de la lista no dice el negocio; el aviso sí, con su insignia de ícono y palabra",
   async ({ page }) => {
     await page.setViewportSize(TELEFONO);
@@ -200,7 +200,7 @@ test(
   },
 );
 
-test.fail(
+test(
   "EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Quiero postular»",
   async ({ page }) => {
     await page.setViewportSize(TELEFONO);

@@ -192,12 +192,12 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   EX-10. Hecho cuando: los casos de la lista de T35 pasan sin la marca. (hecha por FE, 2026-12-16)
 - [x] T39 `Tarjeta` con `icono` y `paso`, y `BarraDeAccion`. Cumple: EX-08,
   EX-10. Hecho cuando: sus historias y sus pruebas pasan. (hecha por FE, 2026-12-17)
-- [ ] T40 Un aviso: «Volver a los avisos», el pago grande, un bloque con
+- [x] T40 Un aviso: «Volver a los avisos», el pago grande, un bloque con
   ícono por cada cosa que el aviso trae y el pie con «Quiero postular».
   Siguen la insignia, «Negocio de una persona» y reportar sin cuenta.
   Necesita: T38, T39. Cumple: RF-TAL-07, RF-TAL-17, EX-08. Hecho cuando: los
   casos de T35 de un aviso pasan sin la marca, y las pruebas de reportar
-  siguen pasando.
+  siguen pasando. (hecha por FE, 2026-12-17)
 - [ ] T41 `PanelLateral` con su pie, y `Eleccion` en píldoras de 48 px.
   Cumple: EX-08, EX-18. Hecho cuando: sus historias y sus pruebas pasan.
 - [ ] T42 Postular en el panel, encima del aviso. El panel no lleva botón
