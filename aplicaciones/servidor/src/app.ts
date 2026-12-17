@@ -95,7 +95,7 @@ export function crearApp({
       portero,
       origen: aplicacion.origen,
       // Talento no tiene pantalla para elegir negocio (RF-TAL-02).
-      entraAlUltimoNegocio: true,
+      entraASuUnicoNegocio: true,
       segundoPaso: {
         llave: entorno.SEGUNDO_PASO_LLAVE,
         emisor: aplicacion.nombreParaLaAppDeCodigos,

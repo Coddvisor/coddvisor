@@ -200,16 +200,11 @@ describe("RF-TAL-02: al volver a entrar, el negocio sigue ahí", () => {
     expect(await mio.json()).toMatchObject({ id: negocioId });
   });
 
-  it("RF-TAL-02: con dos negocios, al volver entra al que usó por último", async () => {
+  it("RF-TAL-02: con dos negocios, al volver no se elige ninguno", async () => {
     const { p, n } = await conAlta();
-    const primero = await abrir(n);
     await abrir(n);
-    const elegido = await n.pedir("/api/sesion/negocio", {
-      method: "POST",
-      body: JSON.stringify({ negocioId: primero }),
-    });
-    expect(elegido.status).toBe(200);
-    expect(await activo(await entrarDeNuevo(p))).toBe(primero);
+    await abrir(n);
+    expect(await activo(await entrarDeNuevo(p))).toBeNull();
   });
 
   it("RF-TAL-02: sin negocio no se elige ninguno, ni el de otra persona", async () => {

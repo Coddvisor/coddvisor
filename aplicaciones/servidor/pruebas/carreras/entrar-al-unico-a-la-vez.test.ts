@@ -1,5 +1,5 @@
 // Revisión adversaria de «quien vuelve a entrar ve su negocio» (RF-TAL-02):
-// GET /api/cuenta elige el último negocio y lo escribe en la sesión. ¿Pisa lo
+// GET /api/cuenta elige el único negocio y lo escribe en la sesión. ¿Pisa lo
 // que la persona eligió mientras tanto?
 //
 // La pausa no depende de la suerte: detiene al GET cuando su transacción que lee
@@ -90,12 +90,10 @@ async function abrir(n: Navegador): Promise<string> {
   expect(r.status, await r.clone().text()).toBe(201);
   return ((await r.json()) as { negocioId: string }).negocioId;
 }
-const elegir = (n: Navegador, negocioId: string) =>
-  n.pedir("/api/sesion/negocio", { method: "POST", body: JSON.stringify({ negocioId }) });
 const activo = async (n: Navegador) =>
   ((await (await n.pedir("/api/cuenta")).json()) as { negocioActivo: string | null }).negocioActivo;
 
-describe("RF-TAL-02: el GET que elige el último no pisa lo que se eligió mientras tanto", () => {
+describe("RF-TAL-02: el GET que elige el único no pisa lo que se eligió mientras tanto", () => {
   it("GET a la vez que abrir un negocio: la sesión queda con el recién abierto", async () => {
     const p = await personaNueva();
     const primero = await abrir(await entrarDeNuevo(p));
@@ -110,38 +108,6 @@ describe("RF-TAL-02: el GET que elige el último no pisa lo que se eligió mient
 
     expect(segundo).not.toBe(primero);
     expect(await activo(n)).toBe(segundo);
-  });
-
-  it("y al volver a entrar, el recién abierto sigue siendo alcanzable", async () => {
-    const p = await personaNueva();
-    await abrir(await entrarDeNuevo(p));
-    const n = await entrarDeNuevo(p);
-
-    const alto = detenerAlQueElige();
-    const get = n.pedir("/api/cuenta");
-    await alto.llegado;
-    const segundo = await abrir(n);
-    alto.soltar();
-    await get;
-
-    expect(await activo(await entrarDeNuevo(p))).toBe(segundo);
-  });
-
-  it("GET a la vez que elegir negocio: queda el elegido", async () => {
-    const p = await personaNueva();
-    const n1 = await entrarDeNuevo(p);
-    const primero = await abrir(n1);
-    await abrir(n1); // el último usado es el segundo
-    const n = await entrarDeNuevo(p);
-
-    const alto = detenerAlQueElige();
-    const get = n.pedir("/api/cuenta");
-    await alto.llegado;
-    expect((await elegir(n, primero)).status).toBe(200);
-    alto.soltar();
-    await get;
-
-    expect(await activo(n)).toBe(primero);
   });
 
   it("GET a la vez que aceptar una invitación: queda el negocio de la invitación", async () => {
@@ -210,7 +176,3 @@ describe("lo que aguanta", () => {
     expect((await n.pedir("/api/cuenta")).status).toBe(401);
   });
 });
-
-// Falta, y necesita una migración: salir en un equipo viejo cambia cuál fue el
-// último, porque `negocios_de_la_cuenta()` ordena por la fecha de la sesión.
-it.todo("RF-TAL-02: salir en un equipo viejo no cambia cuál fue el último negocio usado");
