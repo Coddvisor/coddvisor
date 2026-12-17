@@ -180,8 +180,8 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 ## Solicitud 4a: quien busca trabajo, 1a (Avisos y Un aviso)
 
 La solicitud 4 se partió en dos el 17-dic-2026: 4a lleva Avisos y Un aviso
-(T35 a T40, y su propia revisión), y 4b lleva Postular en el panel, Entrar y
-«Para negocios» (T41 a T45). Por qué: la fundadora pidió ver las pantallas en
+(T35 a T40, y su propia revisión, al pie de la solicitud), y 4b lleva
+Postular en el panel, Entrar y «Para negocios» (T41 a T45). Por qué: la fundadora pidió ver las pantallas en
 producción de a poco, y Avisos y Un aviso ya se pueden publicar solos.
 Postular sigue como hoy, dentro del aviso, hasta 4b. Lo que la portada le
 decía al negocio queda al pie de la lista hasta que 4b lo lleve a «Para
@@ -209,10 +209,11 @@ negocios».
   Necesita: T38, T39. Cumple: RF-TAL-07, RF-TAL-17, EX-08. Hecho cuando: los
   casos de T35 de un aviso pasan sin la marca, y las pruebas de reportar
   siguen pasando. (hecha por FE, 2026-12-17)
-- [ ] T40b La revisión de privacidad de RF-TAL-07 y la de pantallas de 4a:
-  Avisos, el aviso elegido al lado y Un aviso. Necesita: T40. Cumple:
-  RF-TAL-07, EX-18. Hecho cuando: cada hallazgo está corregido o anotado con
-  su motivo en la solicitud.
+
+Antes de unir 4a corren su propia revisión de privacidad de RF-TAL-07 y la de
+pantallas de Avisos, el aviso elegido al lado y Un aviso. No lleva número de
+tarea, para no correr la numeración de las que siguen: cada hallazgo queda
+corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 4b: quien busca trabajo, 1b (Postular, Entrar y «Para negocios»)
 
@@ -231,7 +232,7 @@ negocios».
   cuando: la visita llega desde el menú y, después de entrar, llega a donde
   llega hoy.
 - [ ] T45 La revisión de privacidad y la de pantallas de esta solicitud
-  (la de RF-TAL-07 en Avisos y Un aviso ya la hizo T40b). Necesita: T42,
+  (la de RF-TAL-07 en Avisos y Un aviso ya la hizo 4a). Necesita: T42,
   T44. Cumple: RF-TAL-07, EX-18. Hecho cuando: cada
   hallazgo está corregido o anotado con su motivo.
 
