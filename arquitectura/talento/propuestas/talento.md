@@ -2551,3 +2551,18 @@ En este orden. Lo que puede cambiar la estructura va primero.
     la primera para sumar la segunda) y comprobar qué permite Supabase. Es
     un cambio del modelo de identidad, que se propone aparte, con su
     revisión independiente.
+
+## Lo que se propone el 16 de diciembre de 2026: el CV a toques
+
+A aprobar por la fundadora, con la ronda R17
+(`../rondas/r17-cv-a-toques/especificacion.md`, RF-TAL-29).
+
+- **El CV sin cuenta se construye ya, en la ola 5**, y no «después de abrir»
+  como decía [talento-alcance.md](talento-alcance.md). El porqué: en enero es
+  cuando más se busca, y no depende de lo que falta para abrir.
+- **Vive solo en el teléfono.** No llena el perfil ni se envía al postular.
+  Pasarlo al perfil es otra ronda.
+- **Una pregunta por pantalla y tarjetas de tareas por oficio**, que la
+  persona toca. Sin inteligencia artificial y sin puntaje.
+- **«Mi primer trabajo»** son cuatro preguntas sobre hechos. Se guarda la
+  tarea, nunca el parentesco ni a quién cuidó.
