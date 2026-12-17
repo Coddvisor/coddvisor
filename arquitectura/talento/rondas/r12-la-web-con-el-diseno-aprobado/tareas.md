@@ -261,11 +261,11 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 - [x] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
   casillas. Cumple: EX-08, EX-18. Hecho cuando: su prueba comprueba que el
   formulario envía lo mismo que hoy. (hecha por DN, 2026-12-17)
-- [ ] T57 Mi perfil: una sección por tarjeta, y «Así le ven los negocios» y
+- [x] T57 Mi perfil: una sección por tarjeta, y «Así le ven los negocios» y
   lo que falta a la derecha. Siguen la fecha de nacimiento, volver al aviso
   y no pisar lo que cambió en otra pestaña. Necesita: T51, T56. Cumple:
   EX-08, EX-12. Hecho cuando: sus pruebas de punta a punta pasan con el
-  mismo número de `expect`.
+  mismo número de `expect`. (hecha por DN, 2026-12-17)
 - [x] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
   pruebas de olvidar y de salir pasan. (hecha por DN, 2026-12-17)

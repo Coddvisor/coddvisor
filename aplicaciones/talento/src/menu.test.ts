@@ -105,6 +105,12 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
       rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
     expect(de("/cuenta")).toMatchObject({ ancho: "angosta" });
   });
+
+  it("EX-08: Mi perfil va en la página ancha, con sus dos columnas (R12, T57)", () => {
+    const de = (camino: string) =>
+      rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
+    expect(de("/perfil")).toMatchObject({ ancho: "ancha" });
+  });
 });
 
 describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró", () => {
