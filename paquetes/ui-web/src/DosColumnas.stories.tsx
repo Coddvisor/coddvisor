@@ -1,0 +1,53 @@
+// Dos columnas: lo principal y su lado, como Mi perfil con «Así le ven los negocios»; y el aviso fijo en
+// sus tres tonos, cada uno con su ícono.
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AvisoFijo } from "./AvisoFijo.tsx";
+import { ListaDeDatos, Pila, Tarjeta } from "./Composicion.tsx";
+import { DosColumnas } from "./DosColumnas.tsx";
+import { Parrafo } from "./Texto.tsx";
+
+const meta: Meta<typeof DosColumnas> = {
+  title: "Marco/Dos columnas",
+  component: DosColumnas,
+};
+export default meta;
+type Historia = StoryObj<typeof DosColumnas>;
+
+export const ComoMiPerfil: Historia = {
+  args: {
+    nombreDelLado: "Así le ven los negocios",
+    children: (
+      <>
+        <Tarjeta titulo="Sus datos">
+          <ListaDeDatos
+            datos={[
+              { etiqueta: "Nombre", valor: "Carmen Quispe Huamán" },
+              { etiqueta: "Distrito", valor: "San Juan de Lurigancho" },
+            ]}
+          />
+        </Tarjeta>
+        <Tarjeta titulo="Lo que sabe hacer">
+          <Parrafo>Cocina, caja y atención en mesas.</Parrafo>
+        </Tarjeta>
+      </>
+    ),
+    lado: (
+      <>
+        <Tarjeta titulo="Así le ven los negocios">
+          <Parrafo>Carmen Quispe Huamán, San Juan de Lurigancho.</Parrafo>
+        </Tarjeta>
+        <AvisoFijo tono="aviso">Para postular, complete su celular.</AvisoFijo>
+      </>
+    ),
+  },
+};
+
+export const LosTonosDelAvisoFijo: StoryObj<typeof AvisoFijo> = {
+  render: () => (
+    <Pila>
+      <AvisoFijo tono="cuidado">Nunca pague para postular ni para empezar.</AvisoFijo>
+      <AvisoFijo tono="aviso">Para postular, complete su celular.</AvisoFijo>
+      <AvisoFijo tono="correcto">Su perfil está completo.</AvisoFijo>
+    </Pila>
+  ),
+};

@@ -238,8 +238,8 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   pantalla vacía con «Buscar trabajos». Necesita: T47, T48, T49. Cumple:
   EX-08, EX-18. Hecho cuando: sus pruebas de punta a punta pasan con el mismo
   número de `expect`.
-- [ ] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
-  Hecho cuando: sus historias y sus pruebas pasan.
+- [x] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
+  Hecho cuando: sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
 - [ ] T52 Una postulación, 1: dos columnas en la computadora, el camino con
   sus hitos, la situación junto al título, y la cita y el aviso a la
   derecha. Necesita: T48, T51. Cumple: EX-08. Hecho cuando: el caso del

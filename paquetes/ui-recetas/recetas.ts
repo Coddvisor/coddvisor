@@ -509,9 +509,36 @@ export const confirmacion = tv({
  */
 export const avisoFijo = tv({
   slots: {
-    raiz: "flex items-start gap-3 rounded-panel bg-muted text-foreground p-4",
+    raiz: "flex items-start gap-3 rounded-panel text-foreground p-4",
     icono: "size-icon-md shrink-0",
     cuerpo: "flex flex-col gap-2 text-small leading-small",
+  },
+  variants: {
+    // Cada tono lleva su ícono, en el componente: nunca se lee solo por el color (EX-18).
+    tono: {
+      cuidado: { raiz: "bg-muted" },
+      aviso: { raiz: "bg-warning-surface", icono: "text-warning" },
+      correcto: { raiz: "bg-success-surface", icono: "text-success" },
+    },
+  },
+  defaultVariants: { tono: "cuidado" },
+});
+export type PropsDeAvisoFijo = VariantProps<typeof avisoFijo>;
+
+/**
+ * Dos columnas (R12): lo principal y, a su lado, lo que acompaña, como «Así le ven los negocios» o la cita
+ * de una postulación. En el teléfono, una sola columna, con el lado después; desde el corte de la
+ * computadora, el lado mide lo de la maqueta y se queda a la vista al bajar.
+ */
+export const dosColumnas = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-1 items-start gap-4 tablet:gap-6",
+      "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
+      "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
+    ],
+    principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
+    lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
 });
 

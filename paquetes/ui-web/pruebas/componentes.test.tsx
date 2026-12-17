@@ -18,6 +18,7 @@ import {
   Confirmacion,
   Conversacion,
   CopiarEnlace,
+  DosColumnas,
   Eleccion,
   Encabezado,
   GrupoDeCasillas,
@@ -685,6 +686,33 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notMatch(h, /role="alert"/);
     assert.match(h, /<svg[^>]*data-icono="escudo"[^>]*aria-hidden="true"/);
     assert.include(h, "Nunca pague para postular.");
+  });
+
+  it("EX-18: el aviso fijo con tono lleva el ícono de su tono, no solo el color (R12, T51)", () => {
+    const casos = [
+      ["cuidado", "escudo", "bg-muted"],
+      ["aviso", "alerta", "bg-warning-surface"],
+      ["correcto", "correcto", "bg-success-surface"],
+    ] as const;
+    for (const [tono, icono, fondo] of casos) {
+      const h = html(<AvisoFijo tono={tono}>Su perfil está completo.</AvisoFijo>);
+      assert.match(h, /role="note"/, tono);
+      assert.match(h, new RegExp(`<svg[^>]*data-icono="${icono}"[^>]*aria-hidden="true"`), tono);
+      assert.include(h, fondo, tono);
+    }
+    // Sin tono, el de hoy: el cuidado, con su escudo.
+    assert.include(html(<AvisoFijo>Nunca pague.</AvisoFijo>), 'data-icono="escudo"');
+  });
+
+  it("EX-08: dos columnas: lo principal primero y el lado después, con su nombre (R12, T51)", () => {
+    const h = html(
+      <DosColumnas lado={<p>Así le ven los negocios</p>} nombreDelLado="Su perfil, como lo ven">
+        <p>Sus datos</p>
+      </DosColumnas>,
+    );
+    assert.match(h, /Sus datos.*<aside[^>]*aria-label="Su perfil, como lo ven"[^>]*>.*Así le ven/s);
+    // Una columna en el teléfono; dos desde el corte de la computadora, con el lado de la maqueta.
+    assert.match(h, /class="[^"]*\bgrid\b[^"]*desktop:grid-cols-/);
   });
 
   it("RF-TAL-13: la conversación es un registro con su nombre, en orden, y el texto va tal cual, sin enlaces", () => {
