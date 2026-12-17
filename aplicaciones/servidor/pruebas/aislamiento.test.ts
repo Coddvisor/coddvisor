@@ -390,5 +390,7 @@ describe.runIf(contra)("RNF-SEG-01: la base de Talento (R9, T46)", () => {
       console.log(
         "AISLAMIENTO PENDIENTE: falta un segundo negocio real para la prueba entre transacciones.",
       );
-  }, 300_000);
+    // La siembra son unas 800 sentencias en una transacción: desde GitHub hasta
+    // la base, con su ida y vuelta cada una, son minutos.
+  }, 900_000);
 });
