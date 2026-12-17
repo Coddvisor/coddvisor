@@ -3,10 +3,11 @@
 // datos y, si la cosa trae varias partes, las primeras y cuántas más hay. Una tarjeta, un tema, una cifra.
 //
 // La tarjeta no conoce el enrutador: lleva su dirección (href) y, si se toca, avisa (alTocar). Quien la
-// pone al lado de un detalle decide, al tocarla, si abre la página o la muestra al lado.
+// pone al lado de un detalle decide, al tocarla, si abre la página o la muestra al lado. Un clic con
+// Ctrl, Cmd, Mayúsculas o la rueda no avisa: abre la página en otra pestaña, como cualquier enlace.
 import { type PropsDeTarjetaDeCifra, tarjetaDeCifra } from "@coddvisor/ui-recetas";
 import type { MouseEvent } from "react";
-import { EnlaceDeLaPagina } from "./navegacion.tsx";
+import { EnlaceDeLaPagina, esClicSimple } from "./navegacion.tsx";
 
 export interface PropsDeLaTarjetaDeCifra extends PropsDeTarjetaDeCifra {
   /** La cifra, ya escrita por el formateador del país: «S/ 1,300.00». */
@@ -52,7 +53,9 @@ export function TarjetaDeCifra({
           href={href}
           className={s.enlace()}
           aria-current={elegida ? "true" : undefined}
-          onClick={alTocar}
+          onClick={(e) => {
+            if (esClicSimple(e)) alTocar?.(e);
+          }}
         >
           {titulo}
         </EnlaceDeLaPagina>

@@ -4,16 +4,21 @@
 // La lista es la ruta madre y el aviso elegido su hija (R12, decisión 8): la lista se pide al entrar, y elegir
 // un aviso no la pide otra vez ni pierde lo cargado con «Ver más». Desde 980 px el aviso elegido va al lado,
 // y queda en la dirección (`?aviso=`) para volver a él; nunca se pide antes de tocarlo. En el teléfono no hay
-// lado: tocar una tarjeta abre la página del aviso, que no pide la lista.
+// lado: tocar una tarjeta abre la página del aviso, que no pide la lista, y una dirección con `?aviso=` (un
+// enlace compartido, una tableta que gira) lleva a esa página.
+//
+// Cada aviso elegido se pinta de nuevo, con su propia llave: lo que la persona marcó, mandó o leyó en el
+// aviso de un negocio (el sí a que vea su nombre, un reporte, «Ya postuló») no pasa al de otro.
 //
 // Lo que antes decía la portada al negocio sigue al pie de la lista hasta que tenga su página, «Para
 // negocios» (R12, solicitud 4b).
 import type { Catalogos, ListaPublica } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
-import { texto } from "@coddvisor/textos";
+import { existe, texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
+  IconoAlerta,
   IconoBuscar,
   ListaYDetalle,
   Parrafo,
@@ -21,8 +26,8 @@ import {
   useLadoALado,
   Vacio,
 } from "@coddvisor/ui-web";
-import { createRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createRoute, Outlet, useNavigate, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
@@ -80,6 +85,12 @@ function ListaDeAvisos({
   const ladoALado = useLadoALado();
   const navigate = useNavigate();
 
+  // Sin lado no hay dónde mostrar el aviso elegido junto a la lista: va a su página.
+  useEffect(() => {
+    if (elegido && !ladoALado)
+      void navigate({ to: "/trabajos/$id", params: { id: elegido }, replace: true });
+  }, [elegido, ladoALado, navigate]);
+
   async function mas() {
     if (!siguiente) return;
     setCargando(true);
@@ -107,7 +118,8 @@ function ListaDeAvisos({
               // Con lado, el aviso se abre al lado y la lista se queda; sin él, el enlace lleva a su página.
               if (!ladoALado) return;
               e.preventDefault();
-              void navigate({ to: "/", search: { aviso: a.id } });
+              // La lista se queda donde estaba: elegir no la sube al principio.
+              void navigate({ to: "/", search: { aviso: a.id }, resetScroll: false });
             }}
           />
         ),
@@ -168,7 +180,24 @@ export const avisosPublicos = createRoute({
 function AvisoElegido() {
   const leido = inicio.useLoaderData();
   if (!leido) return <Vacio titulo={texto("talento.errores.no_encontrado")} />;
-  return <AvisoAbierto ficha={leido.ficha} cat={leido.cat} compacto />;
+  return <AvisoAbierto key={leido.ficha.id} ficha={leido.ficha} cat={leido.cat} compacto />;
+}
+
+/** Si el aviso elegido no llega, lo dice al lado: la lista sigue entera y es la única página. */
+function ErrorDelAvisoElegido({ error }: { error: unknown }) {
+  const router = useRouter();
+  const clave =
+    error instanceof Error && existe(error.message)
+      ? error.message
+      : "identidad.errores.algo_fallo";
+  return (
+    <Vacio icono={<IconoAlerta />} titulo={texto("talento.publico.no_carga_aviso")}>
+      <AvisoDeError>{texto(clave)}</AvisoDeError>
+      <Boton intent="secundario" ancho="completo" onClick={() => router.invalidate()}>
+        {texto("talento.error.reintentar")}
+      </Boton>
+    </Vacio>
+  );
 }
 
 /** El aviso elegido: la ruta hija. Sin aviso en la dirección, no pide nada. */
@@ -179,4 +208,5 @@ export const inicio = createRoute({
   loaderDeps: ({ search }) => ({ aviso: search.aviso }),
   loader: ({ deps }) => (deps.aviso ? leerAviso(deps.aviso) : null),
   component: AvisoElegido,
+  errorComponent: ErrorDelAvisoElegido,
 });

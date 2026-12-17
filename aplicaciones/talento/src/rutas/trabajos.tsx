@@ -5,7 +5,7 @@ import { raiz } from "./raiz.tsx";
 
 function Ficha() {
   const { ficha: a, cat } = ficha.useLoaderData();
-  return <AvisoAbierto ficha={a} cat={cat} />;
+  return <AvisoAbierto key={a.id} ficha={a} cat={cat} />;
 }
 
 export const ficha = createRoute({

@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { confirmacion, marco, pagina, panelLateral } from "@coddvisor/ui-recetas";
+import type { MouseEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
@@ -46,6 +47,7 @@ import {
   Titulo,
   Vacio,
 } from "../src/index.ts";
+import { esClicSimple } from "../src/navegacion.tsx";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
 
@@ -221,6 +223,27 @@ describe("ui-web: los componentes del catálogo", () => {
     const comun = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" nivel={3} />);
     assert.notMatch(comun, /aria-current/);
     assert.match(comun, /<h3[^>]*><a/);
+  });
+
+  it("EX-08: solo un clic simple cambia de página aquí mismo; con Ctrl, Cmd, Mayúsculas, Alt o la rueda, el navegador abre otra pestaña", () => {
+    const clic = (c: Partial<MouseEvent<HTMLAnchorElement>>) =>
+      ({
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        ...c,
+      }) as MouseEvent<HTMLAnchorElement>;
+    assert.isTrue(esClicSimple(clic({})));
+    for (const c of [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { button: 1 },
+    ])
+      assert.isFalse(esClicSimple(clic(c)), JSON.stringify(c));
   });
 
   it("EX-08: la lista y el detalle: la lista nombrada, un elemento por fila, y el lado del detalle nombrado; sin nada elegido, dice qué hacer", () => {

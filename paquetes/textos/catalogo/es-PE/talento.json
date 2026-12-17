@@ -219,6 +219,7 @@
   "talento.publico.vacio": "Todavía no hay avisos publicados. Vuelva pronto.",
   "talento.publico.mas": "Ver más avisos",
   "talento.publico.ver": "Ver el aviso completo",
+  "talento.publico.no_carga_aviso": "No pudimos mostrar este aviso",
   "talento.publico.sueldo": "{monto} {unidad}",
   "talento.publico.horas": "{horas} horas por semana",
   "talento.publico.jornada.un_dia": "{horas} horas por semana, en 1 día",

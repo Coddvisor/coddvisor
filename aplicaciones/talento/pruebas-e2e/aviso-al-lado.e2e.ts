@@ -118,97 +118,94 @@ const tocar = (page: Page, puesto: string) =>
 
 test.beforeEach(async ({ page }) => page.setViewportSize(COMPUTADORA));
 
-test.fail(
-  "RF-TAL-17: reportar el aviso A no deja el aviso B como «reporte recibido»",
-  async ({ page }) => {
-    const p = await preparar(page);
-    await page.goto("/");
-    await tocar(page, "Ayudante de cocina");
-    await expect(elegido(page).getByRole("heading", { name: "Ayudante de cocina" })).toBeVisible();
-    await elegido(page)
-      .getByRole("button", { name: texto("talento.reportes.boton") })
-      .click();
-    const dialogo = page.getByRole("dialog");
-    await dialogo.getByRole("radio").first().check();
-    await dialogo.getByRole("button", { name: texto("talento.reportes.si") }).click();
-    await expect(elegido(page)).toContainText(texto("talento.reportes.recibido"));
-    expect(p.reportes).toEqual([A]);
+test("RF-TAL-17: reportar el aviso A no deja el aviso B como «reporte recibido»", async ({
+  page,
+}) => {
+  const p = await preparar(page);
+  await page.goto("/");
+  await tocar(page, "Ayudante de cocina");
+  await expect(elegido(page).getByRole("heading", { name: "Ayudante de cocina" })).toBeVisible();
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.reportes.boton") })
+    .click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByRole("radio").first().check();
+  await dialogo.getByRole("button", { name: texto("talento.reportes.si") }).click();
+  await expect(elegido(page)).toContainText(texto("talento.reportes.recibido"));
+  expect(p.reportes).toEqual([A]);
 
-    await tocar(page, "Cajera");
-    await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
-    // B no se reportó: debe ofrecer reportarlo, no decir que se recibió.
-    await expect(elegido(page)).not.toContainText(texto("talento.reportes.recibido"));
-    await expect(
-      elegido(page).getByRole("button", { name: texto("talento.reportes.boton") }),
-    ).toBeVisible();
-  },
-);
+  await tocar(page, "Cajera");
+  await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
+  // B no se reportó: debe ofrecer reportarlo, no decir que se recibió.
+  await expect(elegido(page)).not.toContainText(texto("talento.reportes.recibido"));
+  await expect(
+    elegido(page).getByRole("button", { name: texto("talento.reportes.boton") }),
+  ).toBeVisible();
+});
 
-test.fail(
-  "RF-TAL-07: aceptar para el negocio A no deja aceptado al pasar al negocio B",
-  async ({ page }) => {
-    await preparar(page);
-    await page.goto("/");
-    await tocar(page, "Ayudante de cocina");
-    await elegido(page)
-      .getByRole("button", { name: texto("talento.postular.boton") })
-      .click();
-    const acepto = elegido(page).getByRole("checkbox");
-    await acepto.check();
+test("RF-TAL-07: aceptar para el negocio A no deja aceptado al pasar al negocio B", async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.goto("/");
+  await tocar(page, "Ayudante de cocina");
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.postular.boton") })
+    .click();
+  const acepto = elegido(page).getByRole("checkbox");
+  await acepto.check();
 
-    await tocar(page, "Cajera");
-    await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
-    await expect(elegido(page)).toContainText(NEGOCIO_B);
-    // «Acepto que el negocio vea mi nombre… solo para este aviso»: lo marcó leyendo a A, no a B.
-    await expect(elegido(page).getByRole("checkbox")).not.toBeChecked();
-  },
-);
+  await tocar(page, "Cajera");
+  await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
+  await expect(elegido(page)).toContainText(NEGOCIO_B);
+  // «Acepto que el negocio vea mi nombre… solo para este aviso»: lo marcó leyendo a A, no a B. B empieza
+  // de cero: ninguna casilla marcada, abra o no su hoja para postular.
+  await expect(elegido(page).getByRole("checkbox", { checked: true })).toHaveCount(0);
+});
 
-test.fail(
-  "RF-TAL-07: un clic en «Enviar» en B postula con el sí que se dio en A",
-  async ({ page }) => {
-    const p = await preparar(page);
-    await page.goto("/");
-    await tocar(page, "Ayudante de cocina");
-    await elegido(page)
-      .getByRole("button", { name: texto("talento.postular.boton") })
-      .click();
-    await elegido(page).getByRole("checkbox").check();
+test("RF-TAL-07: «Enviar» en B no postula con el sí que se dio en A", async ({ page }) => {
+  const p = await preparar(page);
+  await page.goto("/");
+  await tocar(page, "Ayudante de cocina");
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.postular.boton") })
+    .click();
+  await elegido(page).getByRole("checkbox").check();
 
-    await tocar(page, "Cajera");
-    await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
-    const radio = elegido(page).getByRole("radio").first();
-    if (!(await radio.isChecked())) await radio.check();
-    await elegido(page)
-      .getByRole("button", { name: texto("talento.postular.enviar") })
-      .click();
-    await page.waitForTimeout(500);
-    // Sin marcar el consentimiento en B, no debe salir ninguna postulación hacia el negocio B.
-    expect(p.postulaciones).toEqual([]);
-  },
-);
+  await tocar(page, "Cajera");
+  await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
+  const abrir = elegido(page).getByRole("button", { name: texto("talento.postular.boton") });
+  if (await abrir.isVisible()) await abrir.click();
+  const radio = elegido(page).getByRole("radio").first();
+  if (!(await radio.isChecked())) await radio.check();
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.postular.enviar") })
+    .click();
+  await page.waitForTimeout(500);
+  // Sin marcar el consentimiento en B, no debe salir ninguna postulación hacia el negocio B.
+  expect(p.postulaciones).toEqual([]);
+});
 
-test.fail(
-  "RF-TAL-07: el «Ya postuló a este aviso» de A no se queda escrito en el aviso B",
-  async ({ page }) => {
-    const p = await preparar(page);
-    await page.goto("/");
-    await tocar(page, "Ayudante de cocina");
-    await elegido(page)
-      .getByRole("button", { name: texto("talento.postular.boton") })
-      .click();
-    await elegido(page).getByRole("checkbox").check();
-    await elegido(page)
-      .getByRole("button", { name: texto("talento.postular.enviar") })
-      .click();
-    await expect(elegido(page)).toContainText(texto("talento.errores.ya_postulo"));
-    expect(p.postulaciones).toHaveLength(1);
+test("RF-TAL-07: el «Ya postuló a este aviso» de A no se queda escrito en el aviso B", async ({
+  page,
+}) => {
+  const p = await preparar(page);
+  await page.goto("/");
+  await tocar(page, "Ayudante de cocina");
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.postular.boton") })
+    .click();
+  await elegido(page).getByRole("checkbox").check();
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.postular.enviar") })
+    .click();
+  await expect(elegido(page)).toContainText(texto("talento.errores.ya_postulo"));
+  expect(p.postulaciones).toHaveLength(1);
 
-    await tocar(page, "Cajera");
-    await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
-    await expect(elegido(page)).not.toContainText(texto("talento.errores.ya_postulo"));
-  },
-);
+  await tocar(page, "Cajera");
+  await expect(elegido(page).getByRole("heading", { name: "Cajera" })).toBeVisible();
+  await expect(elegido(page)).not.toContainText(texto("talento.errores.ya_postulo"));
+});
 
 test("RF-TAL-07: ninguna tarjeta lleva el negocio en texto ni en atributo, aunque la lista lo traiga", async ({
   page,
@@ -252,4 +249,62 @@ test("RF-TAL-07: el aviso no se pide al entrar ni al pasar el puntero; sí al to
     .hover();
   await page.waitForTimeout(800);
   expect(p.fichas).toEqual([B]);
+});
+
+test("EX-08: elegir un aviso no sube la lista al principio", async ({ page }) => {
+  await preparar(page);
+  await page.setViewportSize({ width: COMPUTADORA.width, height: 480 });
+  await page.goto("/");
+  const tarjeta = page.getByRole("listitem").getByRole("link", { name: "Repartidor" });
+  await tarjeta.scrollIntoViewIfNeeded();
+  const antes = await page.evaluate(() => window.scrollY);
+  expect(antes).toBeGreaterThan(0);
+  await tarjeta.click();
+  await expect(elegido(page).getByRole("heading", { name: "Repartidor" })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(antes);
+});
+
+test("EX-08: con Ctrl o Cmd, la tarjeta abre el aviso en otra pestaña y la lista sigue sin elegido", async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.goto("/");
+  const [otra] = await Promise.all([
+    page.context().waitForEvent("page"),
+    page
+      .getByRole("listitem")
+      .getByRole("link", { name: "Cajera" })
+      .click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await otra.waitForLoadState();
+  expect(new URL(otra.url()).pathname).toBe(`/trabajos/${B}`);
+  expect(new URL(page.url()).search).toBe("");
+  await otra.close();
+});
+
+test("EX-08: en el teléfono, una dirección con el aviso elegido lleva a la página del aviso", async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`/?aviso=${B}`);
+  await expect(page).toHaveURL(new RegExp(`/trabajos/${B}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cajera");
+});
+
+test("EX-04: si el aviso elegido no llega, lo dice al lado y la lista sigue siendo la página", async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.goto("/");
+  await page.route(new RegExp(`/api/talento/publico/avisos/${B}$`), (r) => r.abort());
+  await tocar(page, "Cajera");
+  await expect(elegido(page)).toContainText(texto("talento.publico.no_carga_aviso"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    elegido(page).getByRole("button", { name: texto("talento.error.reintentar") }),
+  ).toBeVisible();
+  // Las tres tarjetas siguen ahí, cada una con su enlace.
+  for (const puesto of ["Ayudante de cocina", "Cajera", "Repartidor"])
+    await expect(page.getByRole("listitem").getByRole("link", { name: puesto })).toBeVisible();
 });

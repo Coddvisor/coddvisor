@@ -60,7 +60,7 @@ describe("RF-TAL-24: el aviso elegido al lado de la lista", () => {
     expect(todo).not.toContain("cocina");
   });
 
-  it.fails("RF-TAL-24: entrar y abrir dos avisos al lado cuenta una portada y dos avisos", async () => {
+  it("RF-TAL-24: entrar y abrir dos avisos al lado cuenta una portada y dos avisos", async () => {
     const enviadas = await recorrer();
     expect(enviadas.map((v) => v.pagina)).toEqual(["portada", "aviso", "aviso"]);
   });
