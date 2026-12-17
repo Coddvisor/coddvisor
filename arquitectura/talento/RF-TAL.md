@@ -1081,10 +1081,13 @@ ser uno de gama baja con una red lenta (EX-20). Ninguna página que se abre sin
 cuenta baja más JavaScript que el techo, contado sin comprimir y sin caché,
 como en la primera visita: el teléfono lee todos los bytes aunque la red
 lleve menos. Si una página pasa el techo, la prueba dice cuánto pesa y de qué
-archivo. El techo solo baja: hoy es el peso de `main` el 10-dic-2026 más 60
-KiB para las piezas de R12 (902 KiB), y bajar a los 300 KiB de EX-20 es la
-ronda que saca Zod de la web, antes de abrir. Es lo que comprueba el
-principio 7, «Rápido». (Escrito el 12-dic-2026, a aprobar por la fundadora:
+archivo. El techo solo baja. La web no lleva la librería que revisa formatos
+(Zod), que se queda en el servidor, y con eso el techo es de 570 KiB. Los 300
+KiB de EX-20 quedan como meta sin fecha: con las bibliotecas de hoy no se
+alcanzan sacando Zod. (Cambio del 17-dic-2026, R23, a aprobar por la
+fundadora: antes, el techo era de 902 KiB y decía que sacar Zod bajaba a 300.)
+Es lo que comprueba el principio 7, «Rápido». (Escrito el 12-dic-2026, a
+aprobar por la fundadora:
 la prueba del peso de R12 no nombraba ningún requerimiento de Talento. Se escribió
 como RF-TAL-26 y pasó a RF-TAL-27 el mismo día: RF-TAL-26 fue la Ficha RUC,
 descartada el 11-dic-2026, y no se vuelve a usar.)
@@ -1096,8 +1099,10 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
 
 - Dado cada página que se abre sin cuenta, cuando se abre sin caché,
   entonces el JavaScript que baja, sin comprimir, no pasa el techo.
-- Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
-  cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado más JavaScript que el margen que queda, como si alguien sumara una
+  librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
+  entonces la prueba falla y dice por dónde entró.
 
 ## RF-TAL-28 Entrar en la app del teléfono
 
