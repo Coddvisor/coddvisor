@@ -7,6 +7,7 @@ Logos, colores y guía de identidad de Coddvisor.
 | Logos en SVG (para imprenta, letreros y web) | `logo/` |
 | Logos en PNG con fondo transparente | `logo/png/` |
 | El gato solo, para foto de perfil | `logo/whatsapp/` |
+| Los íconos de la app del negocio y de la app de Talento, para iPhone y Android, en SVG y PNG | `logo/app/` |
 | Imagen de vista previa al compartir un enlace | `logo/redes/` |
 | Todas las versiones en una sola imagen | `logo/hoja-de-logos.png` |
 | Colores | `colores.css` |
@@ -36,7 +37,13 @@ Reglas de uso:
    la foto de perfil, la pestaña del navegador, dentro del sistema y en la cabecera de un
    producto en el celular, junto al nombre del producto (regla 4). (Cambio del 7-dic-2026.)
 2. La palabra no se vuelve a escribir con el teclado: siempre se usa el archivo.
-3. No estirar, girar, recolorear ni ponerle sombras al logo.
+3. No estirar, girar, recolorear ni ponerle sombras al logo. Una excepción a la vista: el
+   ícono de la app del negocio y el de Coddvisor Talento (`logo/app/`) redibujan el gato, con
+   orejas de punta redonda, un azul más claro que el cobalto y una luz suave, y llevan una
+   boleta o un maletín. Se usan solo como ícono de app y desde su archivo; su luz y su azul no
+   pasan al logo, a la foto de perfil ni a la pestaña. Se corrigen en `taller/icono-app/` y
+   `taller/icono-talento/`, que los escriben aquí. La guía lo muestra en «Usos incorrectos».
+   (Aprobado por la fundadora el 15-dic-2026, C26 y C27 de la brújula.)
 4. Un producto de Coddvisor, como Talento, firma con el logotipo entero, una línea fina y su
    nombre en Space Grotesk, en el color del texto: nunca en ámbar, nunca dibujado con el trazo
    de «coddvisor» y nunca dentro de una píldora. Donde el logotipo y el nombre no entran sin

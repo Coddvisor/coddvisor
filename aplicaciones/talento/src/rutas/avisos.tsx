@@ -38,6 +38,13 @@ export const SITUACIONES: Readonly<Record<Aviso["situacion"], string>> = {
   cerrado: "talento.situaciones.cerrado",
 };
 
+/** Los avisos que ya salieron a la vista: pueden tener quienes postulan. */
+export const CON_POSTULACIONES: ReadonlySet<Aviso["situacion"]> = new Set([
+  "publicado",
+  "pausado",
+  "cerrado",
+]);
+
 export async function misAvisos(): Promise<readonly Aviso[]> {
   const r = await pedir<MisAvisos>("/api/talento/avisos");
   if (r.ok) return r.datos.avisos;
@@ -70,8 +77,9 @@ const TONOS = {
 function opciones(a: Aviso, permisos: MisPermisos) {
   return [
     { texto: texto("talento.avisos.abrir"), href: `/avisos/${a.id}` },
-    ...(a.publicadoEn && puede(permisos, REVISAR_POSTULANTES, a.establecimientoId)
-      ? [{ texto: texto("talento.avisos.ver_postulantes"), href: `/avisos/${a.id}/postulaciones` }]
+    ...(CON_POSTULACIONES.has(a.situacion) &&
+    puede(permisos, REVISAR_POSTULANTES, a.establecimientoId)
+      ? [{ texto: texto("talento.postulantes.ver"), href: `/avisos/${a.id}/postulaciones` }]
       : []),
   ];
 }
@@ -110,7 +118,7 @@ function Avisos() {
             { clave: "estado", titulo: texto("talento.avisos.estado") },
             {
               clave: "opciones",
-              titulo: texto("talento.avisos.opciones", { puesto: "" }),
+              titulo: texto("talento.avisos.columna_opciones"),
               accion: true,
             },
           ]}

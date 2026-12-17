@@ -1,7 +1,9 @@
 // Una tabla (EX-08, EX-18): la primera columna nombra cada fila y queda fija; las columnas secundarias se
 // esconden en el teléfono. Si aun así no cabe, se desliza dentro de su caja, que se alcanza con Tab.
+// La nota de una fila va en su propio renglón, unida al nombre de su fila (headers): quien no ve la
+// tabla la oye con ese nombre, no bajo todas las columnas.
 import { tabla } from "@coddvisor/ui-recetas";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 
 export interface ColumnaDeTabla {
   readonly clave: string;
@@ -27,6 +29,8 @@ export interface PropsDeLaTabla {
 }
 
 export function Tabla({ nombre, columnas, filas }: PropsDeLaTabla) {
+  const base = useId();
+  const nombreDe = (f: FilaDeTabla) => `${base}-${f.id}`;
   const de = (c: ColumnaDeTabla, i: number) =>
     tabla({ primera: i === 0, secundaria: c.secundaria, accion: c.accion });
   return (
@@ -48,7 +52,7 @@ export function Tabla({ nombre, columnas, filas }: PropsDeLaTabla) {
               <tr className={f.nota ? undefined : tabla().fila()}>
                 {columnas.map((c, i) =>
                   i === 0 ? (
-                    <th key={c.clave} scope="row" className={de(c, i).celda()}>
+                    <th key={c.clave} scope="row" id={nombreDe(f)} className={de(c, i).celda()}>
                       {f.celdas[c.clave]}
                     </th>
                   ) : (
@@ -60,7 +64,7 @@ export function Tabla({ nombre, columnas, filas }: PropsDeLaTabla) {
               </tr>
               {f.nota ? (
                 <tr className={tabla().fila()}>
-                  <td colSpan={columnas.length} className={tabla().nota()}>
+                  <td colSpan={columnas.length} headers={nombreDe(f)} className={tabla().nota()}>
                     {f.nota}
                   </td>
                 </tr>

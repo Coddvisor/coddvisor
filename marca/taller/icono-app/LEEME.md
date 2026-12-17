@@ -1,9 +1,14 @@
 # El ícono de la app
 
 Estado: **aprobado** por la fundadora el 15-dic-2026 (C26 de la brújula). Es el
-ícono de la app; la otra propuesta, la de la entrada, queda como registro. Hasta
-que pase a `marca/logo/`, en su propia solicitud, el ícono de la foto de perfil
-y de la pestaña sigue siendo `marca/logo/coddvisor-icono.svg`, que no cambia.
+ícono de la app; la otra propuesta, la de la entrada, queda como registro.
+
+**Los archivos ya están en `marca/logo/app/`**, con el nombre `coddvisor-app-…`
+(desde el 17-dic-2026). Aquí quedan su fuente, sus tonos y la versión que no pasó
+la ronda 1. La guía de marca lo muestra como una excepción a la vista
+(`marca/identidad-de-marca.html`, «Usos incorrectos», y `marca/LEEME.md`, regla
+3). La foto de perfil (`marca/logo/coddvisor-icono.svg`) y la pestaña
+(`favicon.svg`) no cambian.
 
 Está inspirado en la cabeza del logo, **redibujada**: las orejas son de punta
 redonda, los ojos van llenos y con un punto de luz, y el ámbar lleva una luz suave
@@ -22,14 +27,22 @@ logo.
 
 ## Los archivos
 
+Los seis dibujos están en `marca/logo/app/`, cada uno con el nombre
+`coddvisor-app-` delante (por ejemplo, `coddvisor-app-iphone-claro.png`):
+
 | Archivo | Para qué | Cómo es |
 |---|---|---|
 | `iphone-claro`, `iphone-oscuro`, `iphone-tenido` | El ícono del iPhone y sus dos variantes | Cuadrado entero de 1024, sin esquinas redondas ni transparencia: el recorte lo hace el teléfono |
 | `android-delante`, `android-fondo` | Las dos capas del ícono de Android | Lienzo de 108 exportado a 1024. La cara va dentro del círculo seguro de 66; la boleta sale por abajo a propósito |
 | `android-un-color` | El ícono cuando la persona pide íconos del color de su fondo de pantalla | Una sola tinta; los ojos y los renglones son huecos |
+
+En esta carpeta quedan:
+
+| Archivo | Para qué | Cómo es |
+|---|---|---|
 | `ronda-1-sin-boleta.svg` | La versión que no pasó la ronda 1 | Solo como registro |
 | `paleta.json` | Los tonos que la marca todavía no tiene | Los demás salen de `marca/colores.css` |
-| `fuente.mjs` | El dibujo | Escribe los seis SVG |
+| `fuente.mjs` | El dibujo | Escribe los seis SVG en `marca/logo/app/` |
 
 Cada dibujo está en SVG y en PNG. Para cambiarlo se corrige `fuente.mjs` o
 `paleta.json` y se corre, desde la raíz del repositorio:
@@ -39,7 +52,8 @@ node marca/taller/icono-app/fuente.mjs
 ```
 
 Los PNG se sacan de los SVG con la orden de Chrome que está en `../RELEVO.md`, «Las
-herramientas».
+herramientas», y se guardan junto a ellos, en `marca/logo/app/`. Como el ícono
+ya está aprobado, un cambio del dibujo cambia la marca: lo aprueba la fundadora.
 
 ## Qué dijeron las personas
 
@@ -76,9 +90,10 @@ pregunta de cuál prefieren.
 
 ## Qué falta
 
-1. Pasarlo a `marca/logo/` y corregir la guía de marca («Usos incorrectos»,
-   «Versiones» y «Archivos»), en su propia solicitud. Las preguntas (2) y (3) de
-   C26, el ícono de inicio de la web en el iPhone y el gato de la entrada, siguen
-   con su recomendación.
-2. Ponerlo en la configuración de `aplicaciones/movil` cuando exista.
-3. Verlo en un iPhone y en el Android de referencia.
+1. Ponerlo en la configuración de `aplicaciones/movil` cuando exista.
+2. Verlo en un iPhone y en el Android de referencia.
+3. Las preguntas (2) y (3) de C26, el ícono de inicio de la web en el iPhone
+   (`favicon-180.png`) y el gato de la entrada, no se trataron y siguen con su
+   recomendación.
+
+Hecho el 17-dic-2026: el paso a `marca/logo/app/` y la guía de marca corregida.

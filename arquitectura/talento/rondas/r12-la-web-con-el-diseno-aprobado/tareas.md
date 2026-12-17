@@ -3,8 +3,9 @@
 Autor: FE
 Fecha: 2026-12-10
 
-Son diez solicitudes de código, una por una a `main`, sin apilarse (el plan,
-«Las solicitudes»). La primera sale de `main` cuando esta solicitud del plan
+Son once solicitudes de código, una por una a `main`, sin apilarse (el plan,
+«Las solicitudes», con la 4 partida en dos el 17-dic-2026; vea la solicitud
+4a). La primera sale de `main` cuando esta solicitud del plan
 esté unida. S1 y S2 pueden ir a la vez, porque no comparten archivos; las
 demás van en orden, salvo Mi perfil y Mi cuenta (T51, T56, T57 y T58), que
 van antes de S4 en su propia solicitud, S5a; y lo demás de S5, que también
@@ -178,7 +179,15 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   Necesita: T30, T31, T32, T33. Cumple: RF-TAL-19, EX-18. Hecho cuando: cada
   hallazgo está corregido o anotado con su motivo, y `pnpm verificar` pasa. (hecha por FE, 2026-12-15)
 
-## Solicitud 4: quien busca trabajo, 1
+## Solicitud 4a: quien busca trabajo, 1a (Avisos y Un aviso)
+
+La solicitud 4 se partió en dos el 17-dic-2026: 4a lleva Avisos y Un aviso
+(T35 a T40, y su propia revisión, al pie de la solicitud), y 4b lleva
+Postular en el panel, Entrar y «Para negocios» (T41 a T45). Por qué: la
+fundadora pidió ver las pantallas en producción de a poco, y Avisos y Un
+aviso ya se pueden publicar solos. Postular sigue como hoy, dentro del
+aviso, hasta 4b. Lo que la portada le decía al negocio queda al pie de la
+lista hasta que 4b lo lleve a «Para negocios».
 
 - [x] T35 Las pruebas de Avisos y de Un aviso, como falla esperada: la
   tarjeta no dice el negocio y el aviso sí, con su insignia; la lista y el
@@ -202,6 +211,14 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   Necesita: T38, T39. Cumple: RF-TAL-07, RF-TAL-17, EX-08. Hecho cuando: los
   casos de T35 de un aviso pasan sin la marca, y las pruebas de reportar
   siguen pasando. (hecha por FE, 2026-12-17)
+
+Antes de unir 4a corren su propia revisión de privacidad de RF-TAL-07 y la de
+pantallas de Avisos, el aviso elegido al lado y Un aviso. No lleva número de
+tarea, para no correr la numeración de las que siguen: cada hallazgo queda
+corregido o anotado con su motivo en la solicitud de 4a.
+
+## Solicitud 4b: quien busca trabajo, 1b (Postular, Entrar y «Para negocios»)
+
 - [ ] T41 `PanelLateral` con su pie, y `Eleccion` en píldoras de 48 px.
   Cumple: EX-08, EX-18. Hecho cuando: sus historias y sus pruebas pasan.
 - [ ] T42 Postular en el panel, encima del aviso. El panel no lleva botón
@@ -216,8 +233,9 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   en el menú de la visita. Necesita: T43. Cumple: EX-08, EX-26. Hecho
   cuando: la visita llega desde el menú y, después de entrar, llega a donde
   llega hoy.
-- [ ] T45 La revisión de privacidad de RF-TAL-07 y la de pantallas de esta
-  solicitud. Necesita: T42, T44. Cumple: RF-TAL-07, EX-18. Hecho cuando: cada
+- [ ] T45 La revisión de privacidad y la de pantallas de esta solicitud
+  (la de RF-TAL-07 en Avisos y Un aviso ya la hizo 4a). Necesita: T42,
+  T44. Cumple: RF-TAL-07, EX-18. Hecho cuando: cada
   hallazgo está corregido o anotado con su motivo.
 
 ## Solicitud 5: quien busca trabajo, 2
