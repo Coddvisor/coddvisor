@@ -22,6 +22,7 @@ export {
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
 export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
+export { DosColumnas, type PropsDeDosColumnas } from "./DosColumnas.tsx";
 export { Encabezado, type PropsDelEncabezado } from "./Encabezado.tsx";
 export {
   type AnimoDelGato,

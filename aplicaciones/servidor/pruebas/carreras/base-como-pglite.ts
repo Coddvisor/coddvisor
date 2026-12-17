@@ -13,22 +13,24 @@ export interface BaseComoPglite {
   cerrar(): Promise<void>;
 }
 
+// PGlite toma un texto que va a un jsonb como el JSON que ya es; postgres.js
+// lo volvería a codificar. Las ayudas de la base mandan JSON en texto.
+export const TIPOS_COMO_PGLITE = {
+  json: {
+    to: 3802,
+    from: [114, 3802],
+    serialize: (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x)),
+    parse: (x: string) => JSON.parse(x),
+  },
+};
+
 /** Una sola conexión (max 1), para que begin, set local y commit vayan juntos. */
 export function baseComoPglite(base: string): BaseComoPglite {
   const sql = postgres(`postgres://supabase_admin:postgres@${base}`, {
     prepare: false,
     max: 1,
     onnotice: () => {},
-    // PGlite toma un texto que va a un jsonb como el JSON que ya es; postgres.js
-    // lo volvería a codificar. Las ayudas de la base mandan JSON en texto.
-    types: {
-      json: {
-        to: 3802,
-        from: [114, 3802],
-        serialize: (x: unknown) => (typeof x === "string" ? x : JSON.stringify(x)),
-        parse: (x: string) => JSON.parse(x),
-      },
-    },
+    types: TIPOS_COMO_PGLITE,
   });
   const db = {
     async query<T>(q: string, params: unknown[] = []) {

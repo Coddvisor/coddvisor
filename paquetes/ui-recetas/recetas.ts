@@ -439,6 +439,7 @@ export const areaDeTexto = tv({
 export const grupo = tv({
   slots: {
     raiz: "flex flex-col gap-2 border-0 p-0 m-0 min-w-0",
+    opciones: "flex flex-col gap-2",
     leyenda: "text-body font-medium text-foreground mb-2 p-0",
     fila: [
       "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
@@ -449,7 +450,22 @@ export const grupo = tv({
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
+  variants: {
+    // Las fichas (R12): las mismas casillas, en fila y redondas, como los oficios de Mi perfil. Siguen
+    // midiendo lo que un control (EX-18) y la marca sigue a la vista: no dependen solo del color.
+    forma: {
+      filas: {},
+      fichas: {
+        opciones: "flex-row flex-wrap",
+        // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se
+        // hundía en el modo oscuro (revisión de pantallas, T56).
+        fila: "items-center rounded-pill px-4 py-2",
+      },
+    },
+  },
+  defaultVariants: { forma: "filas" },
 });
+export type PropsDeGrupo = VariantProps<typeof grupo>;
 
 /** La situación de algo en una pastilla: con ícono y texto, nunca solo con el color (EX-18). */
 export const pastilla = tv({
@@ -509,9 +525,36 @@ export const confirmacion = tv({
  */
 export const avisoFijo = tv({
   slots: {
-    raiz: "flex items-start gap-3 rounded-panel bg-muted text-foreground p-4",
+    raiz: "flex items-start gap-3 rounded-panel text-foreground p-4",
     icono: "size-icon-md shrink-0",
     cuerpo: "flex flex-col gap-2 text-small leading-small",
+  },
+  variants: {
+    // Cada tono lleva su ícono, en el componente: nunca se lee solo por el color (EX-18).
+    tono: {
+      cuidado: { raiz: "bg-muted" },
+      aviso: { raiz: "bg-warning-surface", icono: "text-warning" },
+      correcto: { raiz: "bg-success-surface", icono: "text-success" },
+    },
+  },
+  defaultVariants: { tono: "cuidado" },
+});
+export type PropsDeAvisoFijo = VariantProps<typeof avisoFijo>;
+
+/**
+ * Dos columnas (R12): lo principal y, a su lado, lo que acompaña, como «Así le ven los negocios» o la cita
+ * de una postulación. En el teléfono, una sola columna, con el lado después; desde el corte de la
+ * computadora, el lado mide lo de la maqueta y se queda a la vista al bajar.
+ */
+export const dosColumnas = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-1 items-start gap-4 tablet:gap-6",
+      "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
+      "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
+    ],
+    principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
+    lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
 });
 
