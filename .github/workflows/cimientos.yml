@@ -479,6 +479,12 @@ jobs:
           # para este paso y para los que siguen.
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          # El aparato virtual se crea y se busca en la misma carpeta, dicha a
+          # la vista.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          # El emulador corre aparte: si el paso falla, muestra lo que dijo.
+          trap '[ $? = 0 ] || tail -n 80 "$RUNNER_TEMP/emulador.log"' EXIT
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n coddvisor -k "system-images;android-$API_DEL_EMULADOR;default;x86_64"
           arrancar() {
             nohup "$ANDROID_HOME/emulator/emulator" -avd coddvisor -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >> "$RUNNER_TEMP/emulador.log" 2>&1 &

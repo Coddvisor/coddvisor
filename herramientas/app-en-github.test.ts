@@ -102,6 +102,20 @@ describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
     assert.match(android, /arrancar \|\| \{[^}]*arrancar; \}/);
   });
 
+  it("RNF-PRO-08: si el emulador no arranca, el paso muestra lo que dijo", () => {
+    // El emulador corre aparte y escribe en un archivo: sin esto, una caída
+    // solo deja «exit code 124» y no se sabe por qué.
+    const paso = android.split(/\n {6}- /).find((p) => p.includes("emulator/emulator")) ?? "";
+    const antes = paso.slice(0, paso.indexOf("arrancar()"));
+    assert.match(antes, /trap '.*tail -n \d+ "\$RUNNER_TEMP\/emulador\.log".*' EXIT/);
+  });
+
+  it("RNF-PRO-08: el emulador busca el aparato virtual donde se creó", () => {
+    const paso = android.split(/\n {6}- /).find((p) => p.includes("emulator/emulator")) ?? "";
+    const antes = paso.slice(0, paso.indexOf("create avd"));
+    assert.match(antes, /export ANDROID_AVD_HOME=/);
+  });
+
   it("RNF-PRO-08: la pausa se lee de main, y con ella no corre nada", () => {
     // correr-flujos.mjs lee la pausa de origin/main; el trabajo trae toda la historia.
     assert.match(leer("herramientas/correr-flujos.mjs"), /origin\/main:\$\{RUTA_DE_LA_PAUSA\}/);
