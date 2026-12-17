@@ -240,6 +240,40 @@ async function exigirFilasDe(
     );
 }
 
+/** Lo mismo en las tablas de quien postula, que no son de ningún negocio: tienen filas de la gente de B. */
+async function exigirFilasDePersonasDe(
+  sql: postgres.Sql,
+  cuentas: readonly string[],
+): Promise<void> {
+  const tablas = await filas<{ tabla: string }>(
+    sql,
+    `select format('%I.%I', n.nspname, c.relname) as tabla
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       join pg_attribute a on a.attrelid = c.oid and a.attname = 'cuenta_id' and not a.attisdropped
+      where c.relkind in ('r', 'p')
+        and n.nspname not in ('pg_catalog', 'information_schema')
+        and has_schema_privilege('coddvisor_app', n.oid, 'usage')
+        and has_column_privilege('coddvisor_app', c.oid, a.attnum, 'select')
+        and not exists (select 1 from pg_attribute o where o.attrelid = c.oid
+                         and o.attname in ('tenant_id', 'negocio_id') and not o.attisdropped)
+      order by 1`,
+  );
+  const vacias: string[] = [];
+  for (const { tabla } of tablas) {
+    const [r] = await filas<{ n: string }>(
+      sql,
+      `select count(*) as n from ${tabla} where cuenta_id = any($1::uuid[])`,
+      [cuentas],
+    );
+    if (Number(r?.n) === 0) vacias.push(tabla);
+  }
+  if (vacias.length > 0)
+    throw new Falla(
+      `La siembra no deja filas de la gente de otro negocio en: ${vacias.join(", ")}. Ahí no se probó nada.`,
+    );
+}
+
 /** Lo ajeno no entrega nada: o no trae filas, o la base dice con ese código que aquí no existe. */
 async function negado(
   sql: postgres.Sql,
@@ -325,7 +359,12 @@ async function conDosSembrados(sql: postgres.Sql, tablas: readonly DeNegocio[]):
     await sembrarTalento(db);
     const r: DosNegocios = await dosNegocios(db, await equipo(db));
     ids.push(r.a.negocio, r.b.negocio, r.a.cuenta, r.b.cuenta, r.avisoA, r.avisoB);
+    // El recorrido no silencia ninguna conversación: se silencia la de B.
+    await enPersona(db, r.deB.p.cuenta, () =>
+      db.query("select empleo.silenciar_conversacion(gen_random_uuid(), $1, true)", [r.deB.id]),
+    );
     await exigirFilasDe(tx, tablas, r.b.negocio);
+    await exigirFilasDePersonasDe(tx, r.cuentasDeB);
     const leibles = await loQueLee(tx);
     const deB = privadasDeB(r);
 
