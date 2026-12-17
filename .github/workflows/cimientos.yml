@@ -489,25 +489,6 @@ jobs:
           # Antes de intentarlo otra vez se apaga el primero por su proceso: si adb
           # nunca lo vio, «adb emu kill» no lo alcanza y quedarían dos.
           arrancar || { echo "El emulador no arrancó: se intenta otra vez."; kill "$emulador" || true; wait "$emulador" || true; adb kill-server || true; arrancar; }
-      # Si algo falla con el emulador, lo que dijo, a la vista y guardado: sin
-      # esto no se ve por qué no arrancó.
-      - if: failure() && steps.decidir.outputs.corre == 'true'
-        run: |
-          "$ANDROID_HOME/emulator/emulator" -version || true
-          "$ANDROID_HOME/emulator/emulator" -accel-check || true
-          if [ -f "$RUNNER_TEMP/emulador.log" ]; then
-            cat "$RUNNER_TEMP/emulador.log"
-          else
-            echo "El emulador no dejó registro."
-          fi
-      - if: failure() && steps.decidir.outputs.corre == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: registro-del-emulador
-          path: ${{ runner.temp }}/emulador.log
-          if-no-files-found: ignore
-          retention-days: 7
-          overwrite: true
       - if: steps.decidir.outputs.corre == 'true'
         run: |
           adb install -r aplicaciones/movil/dist/android/app.apk
