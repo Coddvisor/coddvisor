@@ -105,11 +105,18 @@ anterior de esta maqueta probó un gato nuevo, de cara redonda y con boca; la
 fundadora prefirió el del isotipo. Son dos archivos:
 
 - `gato.svg`: el gato solo, que la maqueta usa también si `gato.js` no carga;
-- `icono-app.svg`: el ícono de la app y de la pestaña, el gato sobre la noche de
-  la marca con su luz celeste.
+- `icono-app.svg`: la otra propuesta de ícono de la app y de la pestaña, el gato
+  sobre la noche de la marca con su luz celeste.
 
-No reemplazan a `marca/logo/`. Si se aprueban, los afina el diseñador que ya
-decidió contratar la brújula (10.11) y entran a `marca/` en su propia solicitud.
+**El ícono de la app ya se eligió, y no es este.** El 15-dic-2026 la fundadora
+eligió el gato con una boleta (C26 de la brújula). Sus archivos están en
+`marca/logo/app/`. `icono-app.svg` queda como registro, y la maqueta lo sigue
+usando solo como ícono de su pestaña. La pestaña del sistema sigue con
+`marca/logo/favicon.svg`.
+
+`gato.svg` no es un ícono: es una escena de la entrada, y no reemplaza a
+`marca/logo/`. Si sigue como está es la pregunta (3) de C26, que no se trató; se
+recomienda que sí.
 
 **El botón de Google, con su logo.** Grande (56 px), blanco, con borde fino y la
 «G» de Google a color, de noche y de día. Así lo piden las reglas de marca de
@@ -331,12 +338,19 @@ unos 4 MB y el guion las vuelve a armar igual.
 
 - **¿Le gusta esta dirección?** La noche con luz de marca, la tarjeta de vidrio,
   las formas redondas y Outfit.
-- **El gato con profundidad y el ícono de la app** (`propuesta-icono/`): si
-  siguen, y si los afina el diseñador antes de entrar a `marca/`.
+- **El gato con profundidad** (`propuesta-icono/gato.svg`): si sigue como está
+  en la entrada (C26, pregunta 3). Se recomienda que sí: es una escena, no el
+  ícono.
 - **Por dónde se pide el acceso**: la sección de contacto del sitio y el correo,
   como está, o también por WhatsApp cuando el sitio tenga su número.
 - **«Mostrar» que no dice «Ocultar»**: con la clave a la vista solo cambia el
   ícono.
+
+### Ya respondido (fundadora, 15-dic-2026)
+
+- **El ícono de la app** es el gato con una boleta, no
+  `propuesta-icono/icono-app.svg` (C26). Está en `marca/logo/app/`, y la guía de
+  marca lo muestra como una excepción a la vista.
 
 ### Ya respondido (DR, 12-dic-2026)
 
