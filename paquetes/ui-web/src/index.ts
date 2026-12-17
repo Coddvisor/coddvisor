@@ -45,6 +45,7 @@ export {
   IconoLibro,
   IconoMaletin,
   IconoMas,
+  IconoOpciones,
   IconoSalir,
   IconoTienda,
   IconoUsuario,
@@ -80,5 +81,6 @@ export {
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
+export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
 export { Parrafo, Titulo } from "./Texto.tsx";
 export { type PropsDelVacio, Vacio } from "./Vacio.tsx";
