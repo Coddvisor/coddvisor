@@ -98,6 +98,31 @@ describe("RNF-PRO-08: el trabajo «App en Android», segunda parte", () => {
     assert.isBelow(suma, arranca);
   });
 
+  it("RNF-PRO-08: avdmanager y el emulador usan la misma carpeta de aparatos", () => {
+    // Sin ella, el emulador no encontraba el aparato que creó avdmanager
+    // («Unknown AVD name [coddvisor]») y la espera se pasaba de los 300 s.
+    const paso = android.split(/\n {6}- /).find((p) => p.includes("adb wait-for-device")) ?? "";
+    const carpeta = paso.indexOf('export ANDROID_AVD_HOME="$HOME/.android/avd"');
+    assert.isAbove(carpeta, -1, "el paso del emulador no fija ANDROID_AVD_HOME");
+    assert.isBelow(carpeta, paso.indexOf('avdmanager" create avd'));
+    // Si el aparato no quedó ahí, se corta antes de esperar al emulador.
+    assert.match(
+      paso,
+      /\[ ! -f "\$ANDROID_AVD_HOME\/coddvisor\.ini" \][\s\S]*exit 1[\s\S]*arrancar\(\)/,
+    );
+  });
+
+  it("RNF-PRO-08: si el emulador falla, su registro queda a la vista y guardado", () => {
+    const pasos = android.split(/\n {6}- /);
+    const arranca = pasos.findIndex((p) => p.includes("adb wait-for-device"));
+    const muestra = pasos.findIndex((p) => p.includes('cat "$RUNNER_TEMP/emulador.log"'));
+    const guarda = pasos.findIndex((p) => p.includes("name: registro-del-emulador"));
+    assert.isAbove(muestra, arranca, "ningún paso muestra emulador.log después del emulador");
+    assert.isAbove(guarda, arranca, "ningún paso guarda emulador.log después del emulador");
+    for (const paso of [pasos[muestra], pasos[guarda]])
+      assert.match(paso ?? "", /^if: failure\(\) && steps\.decidir\.outputs\.corre == 'true'$/m);
+  });
+
   it("RNF-PRO-08: si el emulador no arranca, lo intenta una vez más", () => {
     assert.match(android, /arrancar \|\| \{[^}]*arrancar; \}/);
   });
