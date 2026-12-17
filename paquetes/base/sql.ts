@@ -13,7 +13,10 @@ export interface Texto {
 }
 
 export interface Lectura {
-  /** El código sin comentarios, con cada texto como '' y cada cuerpo como $$. Los identificadores van sin comillas. */
+  /**
+   * El código sin comentarios, con cada texto como '' y cada cuerpo como $$. Los identificadores van
+   * sin comillas, separados de lo que tengan pegado y con _ en lugar de lo que no sea letra o número.
+   */
   readonly codigo: string;
   /** Las sentencias de primer nivel, ya limpias y sin el ; final. Las vacías no aparecen. */
   readonly sentencias: readonly string[];
@@ -33,6 +36,8 @@ export interface Lectura {
   readonly textos: readonly (readonly Texto[])[];
   /** Los comentarios de línea que empiezan una línea (salvo espacios), fuera de textos y cuerpos. */
   readonly comentariosDeLinea: readonly string[];
+  /** Cada nombre U&"…", sin resolver sus escapes: no se puede saber qué nombra. */
+  readonly nombresConEscapes: readonly string[];
 }
 
 const EMPIEZA_ETIQUETA = /[A-Za-z_\u0080-￿]/;
@@ -46,6 +51,7 @@ export function leerSql(sql: string): Lectura {
   let codigo = "";
   const cuerpos: string[] = [];
   const comentariosDeLinea: string[] = [];
+  const nombresConEscapes: string[] = [];
   const crudasTodas: string[] = [];
   const cuerposEntreComillas: string[] = [];
   const cortes: number[] = [];
@@ -140,6 +146,7 @@ export function leerSql(sql: string): Lectura {
       anterior = esCuerpo ? "cuerpo" : "texto";
       codigo += "''";
     } else if (c === '"') {
+      const conEscapes = /(^|[^A-Za-z0-9_$])u&$/i.test(sql.slice(Math.max(0, i - 3), i));
       otraCosa();
       let nombre = "";
       i += 1;
@@ -154,8 +161,10 @@ export function leerSql(sql: string): Lectura {
         }
       }
       i += 1;
-      // Un ' dentro de un nombre no es un texto: así no se cuenta como uno en el código.
-      codigo += nombre.replace(/'/g, "_");
+      if (conEscapes) nombresConEscapes.push(nombre);
+      // Pegado a una palabra (execute"v", from"t") sigue siendo otra cosa: va con un espacio a cada
+      // lado. Y dentro de un nombre, un ; un ( o un ' no cortan ni abren nada.
+      codigo += ` ${nombre.replace(/[^A-Za-z0-9_\u0080-\uffff]/g, "_")} `;
     } else if (c === "$" && !DE_IDENTIFICADOR.test(sql[i - 1] ?? " ")) {
       let j = i + 1;
       if (EMPIEZA_ETIQUETA.test(sql[j] ?? "")) {
@@ -212,7 +221,16 @@ export function leerSql(sql: string): Lectura {
     crudas.push(crudasTodas[k] ?? "");
     textos.push(textosPorSentencia[k] ?? []);
   });
-  return { codigo, sentencias, crudas, textos, comentariosDeLinea, cuerpos, cuerposEntreComillas };
+  return {
+    codigo,
+    sentencias,
+    crudas,
+    textos,
+    comentariosDeLinea,
+    cuerpos,
+    cuerposEntreComillas,
+    nombresConEscapes,
+  };
 }
 
 /** Los cuerpos entre comillas de un archivo, también los que hay dentro de sus cuerpos $…$. */

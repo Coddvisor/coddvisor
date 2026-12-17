@@ -71,36 +71,44 @@ async function borraSinAviso(sql: string, superusuario = false) {
 
 describe("V3-1: %I y %L no son siempre «un nombre» y «un valor»", () => {
   it("V3-1a: %I puede ser el verbo (DROP, TRUNCATE y DELETE son palabras no reservadas: quote_ident no las cita)", async () => {
-    await borraSinAviso("do $$ begin execute format('%I table prueba_r9.t', 'drop'); end $$;");
-    await borraSinAviso("do $$ begin execute format('%I prueba_r9.t', 'truncate'); end $$;");
-    await borraSinAviso("do $$ begin execute format('%I from prueba_r9.t', 'delete'); end $$;");
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format('%I table prueba_r9.t', 'drop'); end $$;",
+    );
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format('%I prueba_r9.t', 'truncate'); end $$;",
+    );
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format('%I from prueba_r9.t', 'delete'); end $$;",
+    );
   });
 
   it("V3-1b: %I pega dos mitades de una palabra: dr%Ip", async () => {
-    await borraSinAviso("do $$ begin execute format('dr%Ip table prueba_r9.t', 'o'); end $$;");
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format('dr%Ip table prueba_r9.t', 'o'); end $$;",
+    );
   });
 
   it("V3-1c: %L dentro de un comentario de bloque: el valor cierra el comentario", async () => {
     await borraSinAviso(
-      "do $$ begin execute format('select 1 /* %L */', '*/; drop table prueba_r9.t; /*'); end $$;",
+      "do $$ begin execute pg_catalog.format('select 1 /* %L */', '*/; drop table prueba_r9.t; /*'); end $$;",
     );
   });
 
   it("V3-1d: %L dentro de un comentario de línea: el salto de línea del valor lo cierra", async () => {
     await borraSinAviso(
-      "do $$ begin execute format('select 1 -- %L', E'\\n; drop table prueba_r9.t; --'); end $$;",
+      "do $$ begin execute pg_catalog.format('select 1 -- %L', E'\\n; drop table prueba_r9.t; --'); end $$;",
     );
   });
 
   it("V3-1e: %I dentro de un texto '…': quote_ident no dobla la comilla simple", async () => {
     await borraSinAviso(
-      "do $$ begin execute format('select ''%I''', 'x'' ; drop table prueba_r9.t; --'); end $$;",
+      "do $$ begin execute pg_catalog.format('select ''%I''', 'x'' ; drop table prueba_r9.t; --'); end $$;",
     );
   });
 
   it("V3-1f: %L dentro de un $q$…$q$: el valor trae su propio $q$", async () => {
     await borraSinAviso(
-      "do $$ begin execute format('select $q$%L$q$', '$q$; drop table prueba_r9.t; --'); end $$;",
+      "do $$ begin execute pg_catalog.format('select $q$%L$q$', '$q$; drop table prueba_r9.t; --'); end $$;",
     );
   });
 });
@@ -150,13 +158,13 @@ describe("V3-3: lo que EJECUTA deja pasar", () => {
 describe("V3-4: directivas de format que DIRECTIVA no reconoce", () => {
   it("V3-4a: %1$*2$s (ancho tomado del argumento 2) pasa como texto legible", async () => {
     await borraSinAviso(
-      "do $$ begin execute format('%1$*2$s', 'drop table prueba_r9.t', 0); end $$;",
+      "do $$ begin execute pg_catalog.format('%1$*2$s', 'drop table prueba_r9.t', 0); end $$;",
     );
   });
 
   it("V3-4b: %*1$s", async () => {
     await borraSinAviso(
-      "do $$ begin execute format('%*1$s', 0, 'drop table prueba_r9.t'); end $$;",
+      "do $$ begin execute pg_catalog.format('%*1$s', 0, 'drop table prueba_r9.t'); end $$;",
     );
   });
 });
@@ -189,7 +197,7 @@ describe("V3-5: lo que el lector da por hecho de PostgreSQL", () => {
 
   it("V3-5d: lo mismo, dentro de un EXECUTE con %L", () => {
     const sql =
-      "do $$ begin execute format('select set_config(%L, %L, true)', 'session_replication_role', 'replica'); end $$;";
+      "do $$ begin execute pg_catalog.format('select set_config(%L, %L, true)', 'session_replication_role', 'replica'); end $$;";
     assert.isNotEmpty(nuestra(sql), `el candado no dio ninguna falta para:\n${sql}`);
   });
 
@@ -204,7 +212,7 @@ describe("V3-6: falsos positivos", () => {
   // Pendiente, anotado en la solicitud #454: un format($q$…$q$, …) se niega aunque sea SQL fijo; el mensaje pide reescribirlo con '…' (it.fails avisa cuando se arregle).
   it.fails("V3-6a: format($q$…$q$, …), la forma de escribir SQL de varias líneas, se niega como «armado»", async () => {
     const sql =
-      "do $$ begin execute format($q$create index on %I.%I (x)$q$, 'prueba_r9', 't'); end $$;";
+      "do $$ begin execute pg_catalog.format($q$create index on %I.%I (x)$q$, 'prueba_r9', 't'); end $$;";
     assert.isTrue((await correr(sql)).tabla, "PostgreSQL no lo aceptó");
     assert.deepStrictEqual(nuestra(sql), []);
   });
@@ -261,13 +269,13 @@ describe("V3-7: lo que se intentó y el candado sí sostiene (estas pasan)", () 
       "do $$ begin execute 'do $q$ begin execute ''drop table a.t''; end $q$'; end $$;",
       "do $$ begin execute 'select 1 using' ; execute 'drop table a.t' using 1; end $$;",
       "do $$ begin execute 'select 1' into x; execute 'drop table a.t'; end $$;",
-      "do $$ begin execute format('drop table %%s', 'x'); end $$;",
-      "do $$ begin execute format('drop table %1$s', 'x'); end $$;",
+      "do $$ begin execute pg_catalog.format('drop table %%s', 'x'); end $$;",
+      "do $$ begin execute pg_catalog.format('drop table %1$s', 'x'); end $$;",
       "do $$ begin execute 'dr' || 'op table a.t'; end $$;",
       "do $$ begin execute E'drop table a.t'; end $$;",
       "do $$ begin execute 'select 1' 'drop table a.t'; end $$;",
       "do $$ begin execute 'select 1 -- x\n; drop table a.t'; end $$;",
-      "do $$ begin execute format('select %s::regclass', 'x'); end $$;",
+      "do $$ begin execute pg_catalog.format('select %s::regclass', 'x'); end $$;",
       "do $$ begin execute 'x'::text; end $$;",
     ])
       assert.isNotEmpty(faltas(sql), sql);
@@ -292,9 +300,9 @@ describe("V3-8: el perdón de pgmq se come lo que viene después de su bloque", 
 
   it("V3-8b: lo mismo con %I como verbo, con %s y con || (todo lo que el candado niega en lo nuestro)", async () => {
     for (const ejecuta of [
-      "execute format('%s', 'drop table public.x')",
+      "execute pg_catalog.format('%s', 'drop table public.x')",
       "execute 'dr' || 'op table public.x'",
-      "execute format('%I table public.x', 'drop')",
+      "execute pg_catalog.format('%I table public.x', 'drop')",
     ]) {
       const sql = `${await real()}\ndo $x$ begin ${ejecuta}; end $x$;\n`;
       assert.isNotEmpty(revisar({ nombre: NOMBRE, sql }), ejecuta);
@@ -313,10 +321,10 @@ describe("V3-8: el perdón de pgmq se come lo que viene después de su bloque", 
   });
 });
 
-// Lo que quedó anotado de la V3-5b, y era más: no hace falta cambiar el camino de búsqueda. Con dos
-// argumentos, un public.format(text, text) le gana a pg_catalog.format por los tipos, y el candado
-// seguiría leyendo la plantilla como si la corriera el de PostgreSQL.
-describe("BD-15: ninguna migración crea una función llamada format", () => {
+// Lo que quedó anotado de la V3-5b era más: sin tocar el camino de búsqueda, un public.format(text,
+// text) le gana a pg_catalog.format por los tipos, y un dominio llamado format también. En vez de
+// perseguir cómo se crea cada uno, una migración nueva escribe pg_catalog.format: ahí nadie crea nada.
+describe("BD-15: en una migración nueva, el format de un EXECUTE lleva su esquema", () => {
   const propio = (nombre: string) =>
     `create function ${nombre}(text, text) returns text language sql as $f$ select 'drop table prueba_r9.t'::text $f$;`;
   const usarlo = "do $$ begin execute format('create index on %I (x)', 'u'); end $$;";
@@ -330,7 +338,7 @@ describe("BD-15: ninguna migración crea una función llamada format", () => {
       `${propio("prueba_r9.format")}\nset local search_path = prueba_r9;\n${usarlo}`,
     );
   });
-  it("BD-15: un «-- contraer:» no lo permite: no quita nada, engaña al candado", async () => {
+  it("BD-15: un «-- contraer:» no lo abre: no quita nada, engaña al candado", async () => {
     await borraSinAviso(`-- contraer: cualquiera\n${propio("public.format")}\n${usarlo}`);
     await borraSinAviso(
       `-- contraer: cualquiera\n${propio("public.otra")}\nalter function public.otra(text, text) rename to format;\n${usarlo}`,
@@ -344,16 +352,17 @@ describe("BD-15: ninguna migración crea una función llamada format", () => {
       `do $$ begin execute 'create function public.format${cuerpo}'; end $$;\n${usarlo}`,
     );
     await borraSinAviso(
-      `do $$ begin execute format('create function public.%I${cuerpo}', 'format'); end $$;\n${usarlo}`,
+      `do $$ begin execute pg_catalog.format('create function public.%I${cuerpo}', 'format'); end $$;\n${usarlo}`,
     );
   });
-  it("BD-15: no se rompe: nombres que solo se parecen, y llamar a format", () => {
+  it("BD-15: no se rompe: con su esquema, nombres parecidos, y lo ya unido a main", () => {
     for (const sql of [
       "create function public.formatear(text) returns text language sql as $$ select $1 $$;",
-      "create function public.mi_format(text) returns text language sql as $$ select $1 $$;",
       "create table public.hoja (format text);",
       "do $$ begin execute pg_catalog.format('create index on %I.%I (x)', 'public', 'hoja'); end $$;",
     ])
       assert.deepEqual(nuestra(sql), [], sql);
+    const unida = { nombre: "20261207120000_unida.sql", sql: `${usarlo}\n` };
+    assert.deepEqual(revisar(unida, { [unida.nombre]: huella(unida.sql) }), []);
   });
 });
