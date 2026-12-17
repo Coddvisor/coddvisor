@@ -49,7 +49,8 @@ Reglas de uso:
    punta redonda: antes las tenía en punta. Se corrige en `taller/logo/`, `taller/icono-app/` y
    `taller/icono-talento/`, que escriben aquí. La guía lo muestra en «Usos incorrectos».
    (Los íconos de las apps los aprobó la fundadora el 15-dic-2026, C26 y C27 de la brújula. La
-   cabeza nueva del logo y la luz del ícono, el 17-dic-2026, C29.)
+   cabeza nueva del logo y la luz del ícono, el 17-dic-2026, C29. La luz de los íconos de las
+   apps la decidió ese día la persona que lleva la app, C30.)
 4. Un producto de Coddvisor, como Talento, firma con el logotipo entero, una línea fina y su
    nombre en Space Grotesk, en el color del texto: nunca en ámbar, nunca dibujado con el trazo
    de «coddvisor» y nunca dentro de una píldora. Donde el logotipo y el nombre no entran sin

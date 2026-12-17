@@ -6,7 +6,7 @@
 // del ícono, de la fuente del ícono de la app.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, CABEZA_CAJA, EN_CABEZA, OJOS, OJO, DIFUMINADOS, cabezaConLuz, sombraDeLaCabeza, defs, fondo } from '../icono-app/fuente.mjs';
+import { CABEZA, CABEZA_CAJA, EN_CABEZA, OJOS, OJO, cabezaConLuz, sombraDeLaCabeza, defs, fondo } from '../icono-app/fuente.mjs';
 
 const LOGO = new URL('../../logo/', import.meta.url);
 const leer = (nombre) => readFileSync(new URL(nombre, LOGO), 'utf8');
@@ -73,8 +73,7 @@ const COLORES = ['', '-fondo-oscuro', '-negativo', '-un-color'];
 const GATOS = ['', '-fondo-oscuro', '-negativo'].map((color) => `coddvisor-isotipo${color}.svg`);
 
 // --- La cara con luz: la del ícono. Se dibuja en icono-app/fuente.mjs, con las reglas de luz del gato
-// (gato/LEEME.md); aquí solo se pone sola y al centro. La exploración (exploracion-luz/) la toma de aquí ---
-export { DIFUMINADOS, cabezaConLuz, sombraDeLaCabeza, defs, fondo };
+// (gato/LEEME.md); aquí solo se pone sola y al centro ---
 // La cara sola, en un cuadrado de 100: la cabeza va al centro y un poco más grande que en el ícono de la app,
 // porque sin boleta no hace falta dejarle lugar.
 const [TX, TY, K, OX, OY] = EN_CABEZA.match(/-?\d*\.?\d+/g).map(Number);

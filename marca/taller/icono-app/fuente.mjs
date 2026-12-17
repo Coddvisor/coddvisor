@@ -76,7 +76,8 @@ const luzDelGato = JSON.parse(leer('../gato/paleta.json')).mascota;
 const CON_COLOR = { sombra: luzDelGato.sombra, oclusion: luzDelGato.oclusion, brillo: luzDelGato.luz, rebote: AZUL, noche: p.boleta.filoOscuro, papel: p.boleta.renglon };
 const LUCES = {
   claro: { ...CON_COLOR, resplandor: 0.22 },
-  oscuro: { ...CON_COLOR, resplandor: 0.12 },
+  // En el oscuro, el fondo es más oscuro que el filo: la sombra de la cabeza lleva su propio tono.
+  oscuro: { ...CON_COLOR, noche: p.nocheOscura, resplandor: 0.12 },
   tenido: { ...p.luzTenida, papel: p.boleta.tenidoRenglon, resplandor: 0 },
 };
 // Los difuminados que usan los íconos, en su lienzo de 100.

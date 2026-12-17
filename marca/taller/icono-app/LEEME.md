@@ -59,7 +59,9 @@ node marca/taller/icono-app/fuente.mjs
 ```
 
 Los PNG se sacan de los SVG con `node marca/taller/logo/imagenes.mjs`, que los
-guarda junto a ellos, en `marca/logo/app/`. Como el ícono ya está aprobado, un
+guarda junto a ellos, en `marca/logo/app/`. Saca los cinco que llevan luz. El de
+un solo color no cambió: si cambia, su PNG se saca con la orden de Chrome de
+`../RELEVO.md`, «Las herramientas». Como el ícono ya está aprobado, un
 cambio del dibujo cambia la marca: lo aprueba la fundadora.
 
 `fuente.mjs` conserva la versión plana, con el nombre `iphonePlano`, para las

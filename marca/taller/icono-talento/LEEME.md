@@ -90,7 +90,8 @@ node marca/taller/icono-talento/fuente.mjs
 ```
 
 Los PNG se sacan de los SVG con `node marca/taller/logo/imagenes.mjs`, que los
-guarda junto a ellos, en `marca/logo/app/`. `caminos.png` se saca con la orden
+guarda junto a ellos, en `marca/logo/app/`. Saca los cinco que llevan luz; el de
+un solo color no cambió y se saca con la orden de Chrome. `caminos.png` se saca con la orden
 de Chrome de `../RELEVO.md`, «Las herramientas», con
 `--window-size=1640,1320`. Como el ícono ya está aprobado, un cambio del dibujo
 cambia la marca: lo aprueba la fundadora.

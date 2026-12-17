@@ -45,7 +45,12 @@ let cuenta = 0;
 const foto = (destino, W, H, svg) => {
   const origen = join(temporal, `${cuenta++}.svg`);
   writeFileSync(origen, svg);
-  execFileSync(CHROME, ['--headless=new', '--hide-scrollbars', '--default-background-color=00000000', `--window-size=${W},${H}`, '--force-device-scale-factor=1', `--screenshot=${join(LOGO, destino)}`, `file://${origen}`], { stdio: 'ignore' });
+  // Con su propio perfil, para no chocar con otro Chrome que esté abierto en la computadora.
+  const opciones = ['--headless=new', `--user-data-dir=${join(temporal, 'perfil')}`, '--hide-scrollbars', '--default-background-color=00000000', `--window-size=${W},${H}`, '--force-device-scale-factor=1', `--screenshot=${join(LOGO, destino)}`, `file://${origen}`];
+  // Chrome a veces se cierra con error sin motivo: se intenta hasta tres veces antes de detenerse.
+  for (let intento = 1; ; intento++) {
+    try { execFileSync(CHROME, opciones, { stdio: 'ignore' }); return; } catch (error) { if (intento === 3) throw new Error(`No se pudo sacar ${destino}: ${error.message}`); }
+  }
 };
 
 // 0. Los íconos de las apps (marca/logo/app/), a 1024: los tres del iPhone y las dos capas de Android que llevan

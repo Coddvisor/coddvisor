@@ -20,7 +20,7 @@ cambio.
 | Archivo | Qué es |
 |---|---|
 | `exploracion.svg` y `exploracion.png` | La hoja: cada dibujo de hoy junto a su versión con luz, en grande y en chico |
-| `fuente.mjs` | El dibujo. Toma las piezas de los íconos de sus propias fuentes, sin copiarlas |
+| `fuente.mjs` | El dibujo. Las versiones con filo, que son las de hoy, salen de las fuentes de los íconos; aquí solo se dibujan las que no se aceptaron |
 | `antes/` | El ícono y la pestaña que el logo tenía antes del 17-dic-2026, para que la hoja siga mostrando la comparación |
 
 Para volver a dibujarla, desde la raíz del repositorio:

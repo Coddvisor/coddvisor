@@ -1,20 +1,21 @@
 // A dónde puede llegar la luz: la cara y los íconos de la app, de Talento y de la web, con las reglas de luz del gato
 // (gato/LEEME.md). Es la exploración del 17-dic-2026. De ella se aceptó una parte: el logo toma la cara de la app
-// (C29; la fuente del logo es logo/fuente.mjs). Los íconos de la app y de Talento con luz no están aprobados.
+// (C29; la fuente del logo es logo/fuente.mjs) y los íconos de las apps llevan la luz, con su filo (C30; sus fuentes
+// son icono-app/ e icono-talento/). Las versiones sin filo y la luz sobre el logo anterior no se aceptaron.
 // Uso, desde la raíz del repositorio: node marca/taller/exploracion-luz/fuente.mjs
 // Escribe exploracion.svg. Los íconos de las apps se dibujan con sus propios archivos, sin copiarlos; el ícono y la
 // pestaña de antes del cambio están en antes/.
 // Ningún color se escribe aquí: salen de marca/colores.css y de las paletas del taller.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, CABEZA_CAJA, OJOS, OJO, PAPEL, EN_PAPEL, FILO_ANCHO, boleta, renglones, luz, iphonePlano } from '../icono-app/fuente.mjs';
-import { CAJA, ASA, TAPA, CIERRE, EN_MALETIN, GROSOR, MALETIN, FILO, icono as talentoPlano } from '../icono-talento/fuente.mjs';
+import { CABEZA, CABEZA_CAJA, OJOS, OJO, PAPEL, EN_PAPEL, boleta, renglones, luz, iphonePlano, iphone as appHoy, DIFUMINADOS as DIF, cabezaConLuz as cabeza, sombraDeLaCabeza, defs, fondo, contacto, CAE } from '../icono-app/fuente.mjs';
+import { CAJA, ASA, TAPA, CIERRE, EN_MALETIN, GROSOR, MALETIN, FILO, icono as talentoPlano, iphone as talentoHoy } from '../icono-talento/fuente.mjs';
 import { banda, mancha, dentro, recorte, filtros, difuso } from '../luz.mjs';
-import { DIFUMINADOS as DIF, cabezaConLuz as cabeza, sombraDeLaCabeza, defs, fondo, caraConLuz as webCara } from '../logo/fuente.mjs';
+import { caraConLuz as webCara } from '../logo/fuente.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const app = JSON.parse(leer('../icono-app/paleta.json'));
-const { sombra: SOMBRA, oclusion: OCLUSION, luz: BRILLO } = JSON.parse(leer('../gato/paleta.json')).mascota;
+const { sombra: SOMBRA, luz: BRILLO } = JSON.parse(leer('../gato/paleta.json')).mascota;
 const css = leer('../../colores.css');
 const marca = (nombre) => {
   const m = css.match(new RegExp(`--${nombre}:\\s*(#[0-9A-Fa-f]{6})`));
@@ -38,14 +39,10 @@ const FILO_CLARO = FILO('claro');
 const sinSvg = (s) => s.replace(/^<svg[^>]*>/, '').replace('</svg>\n', '').replace(/<title>.*?<\/title>/, '');
 const conIds = (s, p) => s.replaceAll('id="', `id="${p}`).replaceAll('url(#', `url(#${p}`);
 
-// Lo que un objeto oscurece a su alrededor. Sobre el gato, solo la sombra de contacto, corta: más que eso se apila
-// con la del ojo y ensucia. Sobre el fondo, y solo si no lleva filo, una sombra azul noche corrida hacia donde cae la luz.
+// Sin filo, un objeto se separa por lo que oscurece a su alrededor: sobre el gato, la sombra de contacto de las
+// fuentes de los íconos; sobre el fondo, una sombra azul noche corrida hacia donde cae la luz.
 // «silueta» devuelve el contorno del objeto pintado de un color.
-const CAE = 'transform="translate(1.2 1.8)"';
-const alrededor = (p, silueta, conFilo) => ({
-  sobreFondo: conFilo ? '' : difuso(p, 2.5, 0.5, silueta(NOCHE), CAE),
-  sobreGato: `<g clip-path="url(#${p}enCabeza)">${difuso(p, 1, 0.3, silueta(OCLUSION), CAE)}</g>`,
-});
+const alrededor = (p, silueta) => ({ sobreFondo: difuso(p, 2.5, 0.5, silueta(NOCHE), CAE), sobreGato: contacto(p, silueta) });
 const icono = (p, objeto, masDefs = '') => defs(p, masDefs) + fondo(p, true) + objeto.halo.sobreFondo + sombraDeLaCabeza(p) + cabeza(p, true) + objeto.halo.sobreGato + objeto.dibujo;
 
 // La cara sola: hoy, con luz, y solo la luz sobre blanco.
@@ -69,43 +66,34 @@ export const pestanaHoy = (color) => ({
 });
 
 // --- El ícono de la app ---
-// El papel en sombra hacia abajo y a la derecha: sigue siendo blanco, pero ya no es plano.
+// Con filo es el de hoy (C30): sale de su fuente. Sin filo, la boleta pierde su borde y se separa por su sombra.
 const papelDefs = (p) => recorte(p, 'papel', PAPEL) +
   `<linearGradient id="${p}papelLuz" gradientUnits="userSpaceOnUse" x1="58" y1="62" x2="94" y2="106"><stop offset="0" stop-color="${PAPEL_SOMBRA}" stop-opacity="0"/><stop offset="1" stop-color="${PAPEL_SOMBRA}" stop-opacity=".18"/></linearGradient>`;
-const boletaConLuz = (p, conFilo) => {
-  const silueta = (c) => `<g transform="${EN_PAPEL}"><path d="${PAPEL}" fill="${c}"${conFilo ? ` stroke="${c}" stroke-width="${FILO_ANCHO}" stroke-linejoin="round"` : ''}/></g>`;
-  return {
-    halo: alrededor(p, silueta, conFilo),
-    // La sombra del papel va debajo de los renglones, para no aclarar el oscuro.
-    dibujo: `<g transform="${EN_PAPEL}">${boleta('claro', conFilo)}${dentro(p, 'papel', `<rect x="50" y="55" width="50" height="60" fill="url(#${p}papelLuz)"/>`)}${renglones('claro')}</g>`,
-  };
-};
-export const appConLuz = (p, conFilo) => icono(p, boletaConLuz(p, conFilo), papelDefs(p));
+const boletaSinFilo = (p) => ({
+  halo: alrededor(p, (c) => `<g transform="${EN_PAPEL}"><path d="${PAPEL}" fill="${c}"/></g>`),
+  dibujo: `<g transform="${EN_PAPEL}">${boleta('claro', false)}${dentro(p, 'papel', `<rect x="50" y="55" width="50" height="60" fill="url(#${p}papelLuz)"/>`)}${renglones('claro')}</g>`,
+});
+export const appConLuz = (p, conFilo) => (conFilo ? conIds(sinSvg(appHoy('claro')), p) : icono(p, boletaSinFilo(p), papelDefs(p)));
 
 // --- El ícono de Talento ---
+// Con filo es el de hoy (C30): sale de su fuente. Sin filo, el maletín crece un poco para pesar lo mismo que con su
+// borde, el asa se afina y va en celeste.
 const maletinDefs = (p) => recorte(p, 'caja', CAJA) + luz(`${p}maletin`, MALETIN('claro').cuerpo) +
   `<linearGradient id="${p}tapaSombra" gradientUnits="userSpaceOnUse" x1="0" y1="77.5" x2="0" y2="83.5"><stop offset="0" stop-color="${FILO_CLARO}" stop-opacity=".18"/><stop offset="1" stop-color="${FILO_CLARO}" stop-opacity="0"/></linearGradient>`;
-const maletinConLuz = (p, conFilo) => {
-  // Sin filo, el maletín crece un poco para pesar lo mismo que con su borde, y el asa se afina.
-  const lugar = conFilo ? EN_MALETIN : `${EN_MALETIN} translate(71 79) scale(1.08) translate(-71 -79)`;
-  const asa = conFilo ? GROSOR.asa : 3;
-  const silueta = (c) => `<g transform="${lugar}"><path d="${CAJA}" fill="${c}"${conFilo ? ` stroke="${c}" stroke-width="${GROSOR.caja}" stroke-linejoin="round"` : ''}/>` +
-    `<path d="${ASA}" fill="none" stroke="${c}" stroke-width="${asa + (conFilo ? 3 : 0)}" stroke-linecap="round"/></g>`;
-  const trazo = conFilo ? FILO_CLARO : CELESTE_OSCURO;
+const maletinSinFilo = (p) => {
+  const lugar = `${EN_MALETIN} translate(71 79) scale(1.08) translate(-71 -79)`, asa = 3;
   return {
-    halo: alrededor(p, silueta, conFilo),
+    halo: alrededor(p, (c) => `<g transform="${lugar}"><path d="${CAJA}" fill="${c}"/><path d="${ASA}" fill="none" stroke="${c}" stroke-width="${asa}" stroke-linecap="round"/></g>`),
     dibujo: `<g transform="${lugar}">` +
-      `<path d="${ASA}" fill="none" stroke="${trazo}" stroke-width="${asa}" stroke-linecap="round"/>` +
-      (conFilo ? `<path d="${CAJA}" fill="none" stroke="${FILO_CLARO}" stroke-width="${GROSOR.caja}" stroke-linejoin="round"/>` : '') +
+      `<path d="${ASA}" fill="none" stroke="${CELESTE_OSCURO}" stroke-width="${asa}" stroke-linecap="round"/>` +
       `<path d="${CAJA}" fill="url(#${p}maletin)"/>` +
-      // La caja: un hilo de luz en el borde de arriba, sombra hacia el fondo, y la tapa echa su sombra hacia abajo.
       dentro(p, 'caja', banda(p, 'M56 70.4H86', BLANCO, 0.45, 2, 1) + banda(p, 'M54 89.5H88', CELESTE_OSCURO, 0.4, 5, 2) + `<rect x="50" y="77.5" width="42" height="6" fill="url(#${p}tapaSombra)"/>`) +
-      `<path d="${TAPA}" stroke="${trazo}" stroke-width="${GROSOR.tapa}"/>` +
+      `<path d="${TAPA}" stroke="${CELESTE_OSCURO}" stroke-width="${GROSOR.tapa}"/>` +
       `<rect ${CIERRE} rx="${GROSOR.cierreRadio}" fill="${FILO_CLARO}" opacity=".4" filter="url(#${p}d0_5)" transform="translate(.5 1)"/>` +
-      `<rect ${CIERRE} rx="${GROSOR.cierreRadio}" fill="${BLANCO}"${conFilo ? ` stroke="${FILO_CLARO}" stroke-width="${GROSOR.cierre}"` : ''}/></g>`,
+      `<rect ${CIERRE} rx="${GROSOR.cierreRadio}" fill="${BLANCO}"/></g>`,
   };
 };
-export const talentoConLuz = (p, conFilo) => icono(p, maletinConLuz(p, conFilo), maletinDefs(p));
+export const talentoConLuz = (p, conFilo) => (conFilo ? conIds(sinSvg(talentoHoy('claro')), p) : icono(p, maletinSinFilo(p), maletinDefs(p)));
 
 // --- El ícono de la web (la foto de perfil y, en chico, la pestaña): lienzo de 64 ---
 // El ícono y la pestaña de antes del 17-dic-2026 se guardan en antes/: marca/logo/ ya tiene los nuevos.
@@ -166,14 +154,14 @@ const VISTO = [
   ['La web con la cara de la app', 'Es más amable y es el mismo gato de la app. Pero es cambiar el logo: la cabeza en punta está en el logotipo, y no puede haber dos gatos.'],
   ['Los puntos blancos, según el tamaño', 'En grande dan vida a la mirada. A 32 y 16 px son un píxel suelto: ahí, mejor sin puntos.'],
   ['En la pestaña, sin luz', 'A 16 px va la cabeza plana, de un color. Las orejas en punta de hoy se leen algo mejor en ese tamaño.'],
-  ['Lo que se decidió', 'La fundadora aceptó el 17-dic-2026 que el logo tome la cara de la app (C29). Los íconos de la app y de Talento con luz no se trataron.'],
+  ['Lo que se decidió', 'El 17-dic-2026: el logo toma la cara de la app (C29, la fundadora) y los íconos de las apps llevan la luz, con su filo (C30, quien lleva la app).'],
 ];
 
 const hoja = () => {
-  const W = 1440, H = 3910;
+  const W = 1440, H = 5150;
   let d = `<rect width="${W}" height="${H}" fill="${BLANCO}"/>`;
   d += texto(60, 70, 'A dónde puede llegar la luz', { tam: 36, peso: 700 });
-  d += texto(60, 102, 'Exploración del 17-dic-2026: la cara y los íconos, con las reglas de luz del gato. De aquí se aceptó que el logo tome la cara de la app (C29).', { tam: 18, color: HOJA.texto2 });
+  d += texto(60, 102, 'Exploración del 17-dic-2026: la cara y los íconos, con las reglas de luz del gato. De aquí salieron el logo nuevo (C29) y la luz de los íconos de las apps (C30).', { tam: 18, color: HOJA.texto2 });
   d += fila(170, '1. La cara', 'El trazo, los ojos y el punto de luz son los de hoy. Solo se suma la luz.', [
     ['Hoy', 'Plana, con el degradado del ícono', (p) => cara(p, 'hoy')],
     ['Con luz', 'Luz y sombra suaves; los ojos, con algo de fondo', (p) => cara(p, 'luz')],
@@ -209,9 +197,14 @@ const hoja = () => {
     });
     d += texto(x, 3312, nombre, { tam: 18, peso: 700 }) + texto(x + 400, 3312, '64, 32 y 16 px', { tam: 13, color: HOJA.texto2, ancla: 'end' });
   });
-  d += texto(60, 3390, 'Lo que se ve', { tam: 26, peso: 700 });
+  const MODOS_DE_HOY = [['Claro', 'claro'], ['Oscuro', 'oscuro'], ['Teñido', 'tenido']];
+  d += fila(3390, '6. Los íconos de hoy: el de la app, en sus tres modos', 'Los que quedaron en marca/logo/app/ (C30), con luz y con filo. En el teñido, el teléfono le pone su color encima.',
+    MODOS_DE_HOY.map(([nombre, modo]) => [nombre, 'coddvisor-app-iphone-' + modo, (p) => conIds(sinSvg(appHoy(modo)), p)]), { chicos: [60, 40, 29] });
+  d += fila(4010, '7. Los íconos de hoy: el de Talento, en sus tres modos', 'El mismo gato y la misma luz, con el maletín.',
+    MODOS_DE_HOY.map(([nombre, modo]) => [nombre, 'coddvisor-talento-app-iphone-' + modo, (p) => conIds(sinSvg(talentoHoy(modo)), p)]), { chicos: [60, 40, 29] });
+  d += texto(60, 4630, 'Lo que se ve', { tam: 26, peso: 700 });
   VISTO.forEach(([titulo, nota], i) => {
-    const y = 3436 + i * 62;
+    const y = 4676 + i * 62;
     d += `<circle cx="74" cy="${y - 6}" r="14" fill="${COBALTO}"/>` + texto(74, y - 0.5, String(i + 1), { tam: 15, peso: 700, color: BLANCO, ancla: 'middle' }) +
       texto(102, y, titulo, { tam: 19, peso: 700 }) + texto(102, y + 24, nota, { tam: 15, color: HOJA.texto2 });
   });
