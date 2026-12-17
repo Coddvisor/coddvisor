@@ -36,7 +36,9 @@ vi.mock("../src/conexion-de-talento.ts", async (original) => {
     ...m,
     abrirConexion: async (...a: Parameters<typeof m.abrirConexion>) => {
       const sql = await m.abrirConexion(...a);
-      const begin = sql.begin.bind(sql) as unknown as (fn: (tx: postgres.Sql) => unknown) => unknown;
+      const begin = sql.begin.bind(sql) as unknown as (
+        fn: (tx: postgres.Sql) => unknown,
+      ) => unknown;
       (sql as unknown as Record<string, unknown>).begin = (fn: (tx: postgres.Sql) => unknown) =>
         begin((tx) => fn(conCorte(tx)));
       return conCorte(sql);
@@ -124,14 +126,18 @@ describe("RNF-SEG-01: la comprobación de la base de Talento nota una fuga (R9, 
       "drop view empleo.de_mas",
       "empleo.de_mas",
     ],
-  ])("RNF-SEG-01: si %s, falla", async (_, romper, arreglar, dice) => {
-    await b.dueno.unsafe(romper).simple();
-    try {
-      await expect(comprobarAislamiento(ensayo)).rejects.toThrow(dice);
-    } finally {
-      await b.dueno.unsafe(arreglar);
-    }
-  }, 180_000);
+  ])(
+    "RNF-SEG-01: si %s, falla",
+    async (_, romper, arreglar, dice) => {
+      await b.dueno.unsafe(romper).simple();
+      try {
+        await expect(comprobarAislamiento(ensayo)).rejects.toThrow(dice);
+      } finally {
+        await b.dueno.unsafe(arreglar);
+      }
+    },
+    180_000,
+  );
 
   it.each([
     ["después de dar el permiso", "grant coddvisor_app to current_user"],
