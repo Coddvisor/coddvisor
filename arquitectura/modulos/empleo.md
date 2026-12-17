@@ -117,8 +117,9 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 - El rol del servidor no tiene `SELECT` sobre `empleo.postulacion` para el
   negocio. Lo revisa el verificador del catálogo.
 - Nada baja al teléfono: el registro del módulo declara sus streams vacíos.
-- Deuda con fecha, antes de abrir: el camino para particionar
-  `empleo.postulacion_vista` (hoy CV032 lo rechaza).
+- Deuda con señal: el camino para particionar `empleo.postulacion_vista` (hoy
+  CV032 lo rechaza) se hace antes de 20 millones de filas. (Cambio del
+  17-dic-2026: antes iba antes de abrir.)
 
 ## Su puerta pública
 

@@ -276,7 +276,9 @@ Google), RF-NEG-07, 08, 09 y 11, el panel de reglas, la situación tributaria
 (RF-TRI), el catálogo, la carga por hoja, el asiento, HAB-02 y HAB-03. HAB-02
 no se adelanta a la ola 5: es un habilitador de la ola 1.
 HAB-01, HAB-06, RNF-SEG-04, RNF-PRI-02 y RNF-PRI-04 son condición para abrir
-Talento, no para construirlo.
+Talento, no para construirlo. De RNF-SEG-04, para abrir Talento bastan las
+copias diarias con la restauración ensayada: la recuperación al minuto llega con
+la primera venta real. (Cambio del 17-dic-2026.)
 
 ## La caja, igual en la web y en la app
 
