@@ -1,6 +1,6 @@
 // Los campos: la etiqueta siempre a la vista y asociada, la ayuda y el error
 // leídos con el campo, y lo inválido marcado (EX-18).
-import { areaDeTexto, campo, grupo } from "@coddvisor/ui-recetas";
+import { areaDeTexto, campo, grupo, type PropsDeGrupo } from "@coddvisor/ui-recetas";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { IconoAlerta } from "./Iconos.tsx";
 
@@ -221,36 +221,42 @@ function Grupo({
   ayuda,
   error,
   elegidas,
-}: DelGrupo & { tipo: "checkbox" | "radio"; elegidas: readonly string[] }) {
-  const s = grupo();
+  forma,
+}: DelGrupo & { tipo: "checkbox" | "radio"; elegidas: readonly string[] } & PropsDeGrupo) {
+  const s = grupo({ forma });
   const d = useDescripcion(ayuda, error);
   return (
     <fieldset className={s.raiz()} aria-describedby={d.describe}>
       <legend className={s.leyenda()}>{leyenda}</legend>
-      {opciones.map((o, i) => (
-        <label key={o.valor} htmlFor={`${d.id}-${i}`} className={s.fila()}>
-          <input
-            type={tipo}
-            id={`${d.id}-${i}`}
-            name={name}
-            value={o.valor}
-            defaultChecked={elegidas.includes(o.valor)}
-            aria-invalid={error ? true : undefined}
-            className={s.control()}
-          />
-          <span className={s.texto()}>{o.texto}</span>
-        </label>
-      ))}
+      <div className={s.opciones()}>
+        {opciones.map((o, i) => (
+          <label key={o.valor} htmlFor={`${d.id}-${i}`} className={s.fila()}>
+            <input
+              type={tipo}
+              id={`${d.id}-${i}`}
+              name={name}
+              value={o.valor}
+              defaultChecked={elegidas.includes(o.valor)}
+              aria-invalid={error ? true : undefined}
+              className={s.control()}
+            />
+            <span className={s.texto()}>{o.texto}</span>
+          </label>
+        ))}
+      </div>
       <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} idError={d.idError} error={error} />
     </fieldset>
   );
 }
 
-/** Elegir varias de una lista corta (sus oficios): una casilla por opción, con su leyenda. */
+/**
+ * Elegir varias de una lista corta (sus oficios): una casilla por opción, con su leyenda. Con
+ * `forma="fichas"`, las mismas casillas en fila y redondas: el formulario envía lo mismo.
+ */
 export function GrupoDeCasillas({
   elegidas = [],
   ...resto
-}: DelGrupo & { readonly elegidas?: readonly string[] }) {
+}: DelGrupo & { readonly elegidas?: readonly string[] } & PropsDeGrupo) {
   return <Grupo tipo="checkbox" elegidas={elegidas} {...resto} />;
 }
 
