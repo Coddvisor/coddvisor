@@ -9,6 +9,10 @@ Es **el mismo gato** del ícono de la app, el de la boleta, con un **maletín
 celeste** en lugar de la boleta. La persona que lleva la app lo eligió el
 15-dic-2026 entre cuatro caminos (`caminos.png`).
 
+**Los archivos ya están en `marca/logo/app/`**, con el nombre
+`coddvisor-talento-app-…` (desde el 17-dic-2026), junto a los del ícono de la
+app. Aquí quedan su fuente, sus tonos y la hoja de los caminos.
+
 ## Para quién y qué debe decir
 
 - **Para quién:** quien busca trabajo y el negocio que contrata
@@ -49,8 +53,11 @@ porque el gato ámbar se pierde sobre el ámbar.
 
 ## Los archivos
 
-Los mismos tamaños y recortes que `../icono-app/`, con los nombres de la
-configuración de Expo (`../RELEVO.md`, «Cómo entra el ícono a la app»).
+Los mismos tamaños y recortes que el ícono de la app, con los nombres de la
+configuración de Expo (`../RELEVO.md`, «Cómo entra el ícono a la app»). Los seis
+primeros están en `marca/logo/app/`, cada uno con el nombre
+`coddvisor-talento-app-` delante (por ejemplo,
+`coddvisor-talento-app-iphone-claro.png`); los tres últimos, en esta carpeta.
 
 **La herramienta.** La app de Talento se construye sobre los mismos cimientos
 que la app del negocio, «La app arranca», con Expo: lo dice la ronda «Entrar
@@ -68,7 +75,7 @@ la tabla son las que valen.
 | `android-un-color` | `android.adaptiveIcon.monochromeImage` | Una sola tinta; los ojos, la tapa, el cierre y el filo del maletín son huecos |
 | `caminos.svg` y `caminos.png` | No va a la app | La hoja con los cuatro caminos, en grande, a 48 puntos (96 píxeles) y junto al de la app |
 | `paleta.json` | No va a la app | Los tonos que la marca todavía no tiene. Los demás salen de `marca/colores.css` y de `../icono-app/paleta.json` |
-| `fuente.mjs` | No va a la app | El dibujo. Toma el gato de `../icono-app/fuente.mjs`, para que haya uno solo |
+| `fuente.mjs` | No va a la app | El dibujo. Toma el gato de `../icono-app/fuente.mjs`, para que haya uno solo. Escribe los seis SVG en `marca/logo/app/` y la hoja de los caminos aquí |
 
 Cada dibujo está en SVG y en PNG. Para cambiarlo se corrige `fuente.mjs` o
 `paleta.json` y se corre, desde la raíz del repositorio:
@@ -78,14 +85,18 @@ node marca/taller/icono-talento/fuente.mjs
 ```
 
 Los PNG se sacan de los SVG con la orden de Chrome que está en `../RELEVO.md`,
-«Las herramientas». `caminos.png` va con `--window-size=1640,1320`.
+«Las herramientas», y se guardan junto a ellos. `caminos.png` va con
+`--window-size=1640,1320`. Como el ícono ya está aprobado, un cambio del dibujo
+cambia la marca: lo aprueba la fundadora.
 
 ## Qué falta
 
-1. Pasarlo a `marca/logo/`, en la misma solicitud que el ícono de la app.
-2. Probarlo con personas junto al de la app («Lo que hay que mirar», arriba),
+1. Probarlo con personas junto al de la app («Lo que hay que mirar», arriba),
    cuando se pueda: ya está aprobado, y la prueba dice si conviene cambiarlo.
-3. Verlo en un iPhone y en el Android de referencia. En el iPhone, el filo
+2. Verlo en un iPhone y en el Android de referencia. En el iPhone, el filo
    del maletín queda a menos de una unidad de 100 de la esquina: mirar que
    el recorte del teléfono no lo toque.
-4. Ponerlo en la configuración de la app de Talento cuando exista.
+3. Ponerlo en la configuración de la app de Talento cuando exista.
+
+Hecho el 17-dic-2026: el paso a `marca/logo/app/`, en la misma solicitud que el
+ícono de la app, y la guía de marca corregida.

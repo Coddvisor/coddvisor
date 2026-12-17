@@ -12,6 +12,7 @@ import {
   Formulario,
   Parrafo,
   Selector,
+  Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, useRouter } from "@tanstack/react-router";
@@ -85,7 +86,7 @@ function Abrir() {
     faltan.has(c) ? texto("talento.abrir.errores.obligatorio") : undefined;
 
   return (
-    <>
+    <Tarjeta>
       <Titulo>{texto("talento.abrir.titulo")}</Titulo>
       <Parrafo>{texto("talento.abrir.texto")}</Parrafo>
       <Formulario onSubmit={enviar}>
@@ -149,14 +150,14 @@ function Abrir() {
         </Boton>
       </Formulario>
       <EnlaceALaPagina to="/cuenta">{texto("talento.abrir.volver")}</EnlaceALaPagina>
-    </>
+    </Tarjeta>
   );
 }
 
 export const abrirNegocio = createRoute({
   getParentRoute: () => raiz,
   path: "/abrir-negocio",
-  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   loader: () => cuentaOEntrar(),
   component: Abrir,
 });
