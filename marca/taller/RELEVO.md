@@ -43,7 +43,7 @@ la fundadora.
 | El gato ilustrado | `gato/`, con `bocetos.svg` y `mascota.svg` | Tres caminos con seis expresiones y un cuarto, el gato del ícono, entero, con su pose principal y sus reglas de luz (`gato/LEEME.md`). **Nadie eligió todavía** |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
 | Las animaciones | No existe nada | Sin empezar. Esperan al gato elegido y a la app |
-| La prueba con personas | `prototipos/prueba-icono/` | Armada para la ronda 3: el ícono con boleta contra el oficial |
+| La prueba con personas | `prototipos/prueba-icono/` | Armada para la ronda 3: el ícono con boleta contra el oficial. El oficial cambió el 17-dic-2026 (C29): antes de correrla hay que decidir contra cuál se compara |
 | La app | `aplicaciones/movil` no existe | «La app arranca» tiene plan y tareas aprobados, sin ninguna marcada. «Tema y componentes» y «Sincronización» tienen solo su especificación: les faltan `/planear` y `/tareas`. Los íconos entran con «Tema y componentes» |
 
 ## Lo primero que puede hacer usted
@@ -57,7 +57,7 @@ Sin esperar a nadie:
 ## Qué sigue, en orden
 
 1. **Elegir el gato ilustrado.** La recomendación es el B, «El de la tienda»:
-   tiene la cabeza del logo, y la boca hace que sus seis caras se entiendan. El A,
+   tiene la cabeza que el logo tenía antes del 17-dic-2026, y la boca hace que sus seis caras se entiendan. El A,
    que es el mismo gato sin detalles, sirve para menos de 48 px. El B tiene boca y
    hocico, y el ícono de la app no: son dos usos distintos, y conviene decidir a
    la vez cuánto se parecen. Al revisar la entrada, la fundadora prefirió el gato

@@ -32,10 +32,11 @@ El segundo necesita Chrome. Lo busca donde lo instala macOS, o en la variable
   logo cambia con él.
 - **Plana y de un color** en el logotipo, en el gato solo y en la pestaña, con
   los ojos huecos, como siempre.
-- **Con luz** solo en dos piezas que se ven en grande: el ícono
+- **Con luz** solo en dos piezas que nunca bajan de 32 px: el ícono
   (`coddvisor-icono.svg`, la foto de perfil) y el ícono de inicio del iPhone
   (`favicon-180.png`). Ahí los ojos van hundidos y sin punto blanco. La cara con
-  luz sale de `../exploracion-luz/fuente.mjs`.
+  luz también se dibuja en `fuente.mjs`, con las reglas de luz del gato
+  (`../gato/LEEME.md`).
 - **Las letras de «coddvisor» no cambian.**
 
 ## Dónde va la cabeza
@@ -57,13 +58,20 @@ Cada archivo conserva su tamaño, su color y su lugar.
 Los productos piden el logo por su archivo de `marca/logo/`: el sistema, la
 comunidad, Talento y las maquetas lo tomaron solos.
 
-Se cambió a mano, con `fuente.mjs`, en las páginas que lo dibujan sin archivo:
-la guía de marca y los dos documentos públicos de `docs/`. Las hojas del taller
-lo toman de aquí (`../generar.mjs`).
+Se cambió, con `fuente.mjs`, en las páginas que lo dibujan sin archivo: la guía
+de marca y la maqueta de la comunidad (`docs/propuestas-comunidad/`). Las hojas
+del taller lo toman de aquí (`../generar.mjs`).
+
+**Al unirse este cambio,** las páginas del sistema y de la comunidad muestran el
+logo nuevo, porque se publican con `marca/`. Conviene que el sitio cambie a la
+vez, para que no se vean dos gatos.
 
 Falta:
 
 - **El sitio** (`Coddvisor/web`), que lleva su copia de `marca/logo/`.
+- **El Modelo Canvas** (`docs/modelo-canvas/`). Su página es la copia de un
+  documento publicado: primero se vuelve a publicar con el logo nuevo y después
+  se trae aquí, como dice su `LEEME.md`.
 - **Los dos gatos animados** que usan la cabeza anterior: el de la entrada
   (`paquetes/ui-web/src/EscenaDeEntrada.tsx` y su maqueta,
   `prototipos/entrar/gato.js`) y el de la página de error de Talento

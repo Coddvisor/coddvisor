@@ -1,4 +1,5 @@
-// El ícono de la app: la cabeza del logo con curvas y luz suave, que muestra una boleta.
+// El ícono de la app: la cabeza del gato con luz suave, que muestra una boleta. Desde el 17-dic-2026 esta cabeza es
+// también la del logo (C29; logo/fuente.mjs la toma de aquí).
 // Uso, desde la raíz del repositorio: node marca/taller/icono-app/fuente.mjs
 // Escribe los SVG de esta carpeta. Los PNG salen de ellos (LEEME.md). Lienzo de 100.
 // Los colores salen de marca/colores.css y de paleta.json. El blanco y el negro de las máscaras y de la capa de un

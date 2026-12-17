@@ -201,7 +201,7 @@ const parrafos = (X, y0, notas, paso, ancho = 84) => {
     b += `<path d="M${x + 160} 190V790" stroke="${C.borde}" stroke-dasharray="4 6"/>`;
     b += txt(x + 160, 830, v, { size: 18, weight: 700, font: T, anchor: 'middle' });
   });
-  b += txt(40, 870, 'Altura total: unas tres cabezas y media. Si cambias la proporción, cambia también las guías aquí, para que todas las hojas la sigan.', { size: 15, fill: C.texto3 });
+  b += txt(40, 870, 'Altura total: unas tres cabezas y media. Si cambia la proporción, cambie también las guías aquí, para que todas las hojas la sigan.', { size: 15, fill: C.texto3 });
   writeFileSync(path.join(out, '04-hoja-de-modelo.svg'), svg(W, H, b, 'Hoja de modelo del gato'));
 }
 

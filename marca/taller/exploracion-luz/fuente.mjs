@@ -1,13 +1,16 @@
 // A dónde puede llegar la luz: la cara y los íconos de la app, de Talento y de la web, con las reglas de luz del gato
-// (gato/LEEME.md). Es una exploración para mirar y decidir: nada de esto está aprobado y ningún ícono cambia.
+// (gato/LEEME.md). Es la exploración del 17-dic-2026. De ella se aceptó una parte: el logo toma la cara de la app
+// (C29; la fuente del logo es logo/fuente.mjs). Los íconos de la app y de Talento con luz no están aprobados.
 // Uso, desde la raíz del repositorio: node marca/taller/exploracion-luz/fuente.mjs
-// Escribe exploracion.svg. Los íconos de hoy se dibujan con sus propios archivos, sin copiarlos.
+// Escribe exploracion.svg. Los íconos de las apps se dibujan con sus propios archivos, sin copiarlos; el ícono y la
+// pestaña de antes del cambio están en antes/.
 // Ningún color se escribe aquí: salen de marca/colores.css y de las paletas del taller.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, CABEZA_CAJA, EN_CABEZA, OJOS, OJO, PAPEL, EN_PAPEL, FILO_ANCHO, boleta, renglones, circulo, luz, iphone as appHoy } from '../icono-app/fuente.mjs';
-import { CAJA, ASA, TAPA, CIERRE, EN_MALETIN, GROSOR, MALETIN, FILO, FONDO_ERP, iphone as talentoHoy } from '../icono-talento/fuente.mjs';
-import { forma, banda, mancha, dentro, recorte, filtros } from '../gato/mascota.mjs';
+import { CABEZA, CABEZA_CAJA, OJOS, OJO, PAPEL, EN_PAPEL, FILO_ANCHO, boleta, renglones, luz, iphone as appHoy } from '../icono-app/fuente.mjs';
+import { CAJA, ASA, TAPA, CIERRE, EN_MALETIN, GROSOR, MALETIN, FILO, iphone as talentoHoy } from '../icono-talento/fuente.mjs';
+import { banda, mancha, dentro, recorte, filtros } from '../gato/mascota.mjs';
+import { DIFUMINADOS as DIF, cabezaConLuz as cabeza, sombraDeLaCabeza, defs, fondo, caraConLuz as webCara } from '../logo/fuente.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const app = JSON.parse(leer('../icono-app/paleta.json'));
@@ -32,31 +35,9 @@ const NOCHE = app.boleta.filoOscuro;
 const PAPEL_SOMBRA = app.boleta.renglon;
 const FILO_CLARO = FILO('claro');
 
-// Los difuminados de los íconos, en su lienzo de 100.
-const DIF = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 7];
 const difuso = (p, n, op, d, mas = '') => `<g opacity="${op}" filter="url(#${p}d${String(n).replace('.', '_')})" ${mas}>${d}</g>`;
 const sinSvg = (s) => s.replace(/^<svg[^>]*>/, '').replace('</svg>\n', '').replace(/<title>.*?<\/title>/, '');
 const conIds = (s, p) => s.replaceAll('id="', `id="${p}`).replaceAll('url(#', `url(#${p}`);
-
-// --- La cara ---
-// Un ojo. Con luz: echa una sombra muy chica sobre la cara y, por dentro, recoge algo de luz abajo, al centro.
-const ojo = (p, x, i, conLuz, puntos = true) =>
-  (conLuz ? dentro(p, 'cabeza', mancha(p, +(x + 0.6).toFixed(2), OJO.y + 0.9, OJO.r + 0.6, OJO.r + 0.6, SOMBRA, 0.16, 1)) : '') +
-  circulo(x, OJO.y, OJO.r, COBALTO) +
-  (conLuz ? dentro(p, `ojo${i}`, mancha(p, x, OJO.y + 5.2, 5, 2.6, AZUL, 0.3, 2)) : '') +
-  (puntos ? circulo(x + OJO.luz.dx, OJO.y + OJO.luz.dy, OJO.luz.r, BLANCO) : '');
-// La cabeza del ícono, en su lienzo. Con luz: luz arriba a la izquierda y sombra abajo a la derecha, las dos suaves.
-const cabeza = (p, conLuz, relleno = `url(#${p}gato)`, puntos = true) => `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="${relleno}"/>` +
-  (conLuz ? dentro(p, 'cabeza', mancha(p, 33, 40, 11, 12, BRILLO, 0.3, 5) + banda(p, 'M82 28V60C82 74 72 82 60 82H42', SOMBRA, 0.2, 9, 5)) : '') +
-  OJOS.map((x, i) => ojo(p, x, i, conLuz, puntos)).join('') + '</g>';
-// La sombra que la cabeza echa sobre el fondo: cae abajo y a la derecha, y se pierde.
-const sombraDeLaCabeza = (p) => `<g transform="translate(2.4 3.6)">${forma(p, CABEZA, NOCHE, 0.5, 3.5, `transform="${EN_CABEZA}"`)}</g>`;
-
-const defs = (p, mas = '') => `<defs>${luz(`${p}fondo`, FONDO_ERP.claro)}${luz(`${p}gato`, app.gato.claro)}${filtros(p, DIF)}` +
-  recorte(p, 'cabeza', CABEZA) + OJOS.map((x, i) => `<clipPath id="${p}ojo${i}"><circle cx="${x}" cy="${OJO.y}" r="${OJO.r}"/></clipPath>`).join('') +
-  `<clipPath id="${p}enCabeza"><path d="${CABEZA}" transform="${EN_CABEZA}"/></clipPath>${mas}</defs>`;
-// El fondo del ícono. Con luz: un resplandor muy suave arriba a la izquierda, de donde viene la luz.
-const fondo = (p, conLuz) => `<rect width="100" height="100" fill="url(#${p}fondo)"/>` + (conLuz ? mancha(p, 26, 20, 38, 30, AZUL, 0.22, 7) : '');
 
 // Lo que un objeto oscurece a su alrededor. Sobre el gato, solo la sombra de contacto, corta: más que eso se apila
 // con la del ojo y ensucia. Sobre el fondo, y solo si no lleva filo, una sombra azul noche corrida hacia donde cae la luz.
@@ -72,12 +53,9 @@ const icono = (p, objeto, masDefs = '') => defs(p, masDefs) + fondo(p, true) + o
 export const cara = (p, modo) => defs(p) + (modo === 'soloLuz' ? `<rect width="100" height="100" fill="${HOJA.superficie}"/>` : fondo(p, modo === 'luz')) +
   (modo === 'hoy' ? '' : sombraDeLaCabeza(p)) + cabeza(p, modo !== 'hoy', modo === 'soloLuz' ? BLANCO : undefined);
 
-// --- La cara como ícono de la web: la idea de quien lleva la app, el 17-dic-2026 ---
-// La cabeza, al centro del cuadrado y un poco más grande: sin boleta no hace falta dejarle lugar.
-const [TX, TY, K, OX, OY] = EN_CABEZA.match(/-?\d*\.?\d+/g).map(Number);
+// --- La cara como ícono de la web: la idea de quien lleva la app, el 17-dic-2026. Se aceptó (C29): la cara con luz
+// vive ahora en logo/fuente.mjs, y de ahí la toma esta hoja ---
 const MEDIO = [(CABEZA_CAJA[0] + CABEZA_CAJA[2]) / 2, (CABEZA_CAJA[1] + CABEZA_CAJA[3]) / 2];
-const AL_CENTRO = `translate(50 50.5) scale(1.08) translate(${+(-(TX + K * (MEDIO[0] + OX))).toFixed(3)} ${+(-(TY + K * (MEDIO[1] + OY))).toFixed(3)})`;
-export const webCara = (p, puntos) => defs(p) + fondo(p, true) + `<g transform="${AL_CENTRO}">${sombraDeLaCabeza(p)}${cabeza(p, true, undefined, puntos)}</g>`;
 // La pestaña del navegador: ahí no entra la luz. La cabeza va plana y de un color, con los ojos huecos.
 const hueco = (x) => `M${x - OJO.r} ${OJO.y}a${OJO.r} ${OJO.r} 0 1 0 ${2 * OJO.r} 0a${OJO.r} ${OJO.r} 0 1 0 ${-2 * OJO.r} 0Z`;
 const LADO_PESTANA = 74;
@@ -189,14 +167,14 @@ const VISTO = [
   ['La web con la cara de la app', 'Es más amable y es el mismo gato de la app. Pero es cambiar el logo: la cabeza en punta está en el logotipo, y no puede haber dos gatos.'],
   ['Los puntos blancos, según el tamaño', 'En grande dan vida a la mirada. A 32 y 16 px son un píxel suelto: ahí, mejor sin puntos.'],
   ['En la pestaña, sin luz', 'A 16 px va la cabeza plana, de un color. Las orejas en punta de hoy se leen algo mejor en ese tamaño.'],
-  ['Lo que pide decidir', 'Los íconos están aprobados (C26 y C27) y la guía de marca no deja cambiar el logo ni ponerle sombras: es una decisión nueva de la fundadora.'],
+  ['Lo que se decidió', 'La fundadora aceptó el 17-dic-2026 que el logo tome la cara de la app (C29). Los íconos de la app y de Talento con luz no se trataron.'],
 ];
 
 const hoja = () => {
   const W = 1440, H = 3910;
   let d = `<rect width="${W}" height="${H}" fill="${BLANCO}"/>`;
   d += texto(60, 70, 'A dónde puede llegar la luz', { tam: 36, peso: 700 });
-  d += texto(60, 102, 'Exploración: la cara y los íconos, con las reglas de luz del gato. Nada de esto está aprobado; los íconos de hoy no cambian.', { tam: 18, color: HOJA.texto2 });
+  d += texto(60, 102, 'Exploración del 17-dic-2026: la cara y los íconos, con las reglas de luz del gato. De aquí se aceptó que el logo tome la cara de la app (C29).', { tam: 18, color: HOJA.texto2 });
   d += fila(170, '1. La cara', 'El trazo, los ojos y el punto de luz son los de hoy. Solo se suma la luz.', [
     ['Hoy', 'Plana, con el degradado del ícono', (p) => cara(p, 'hoy')],
     ['Con luz', 'Luz y sombra suaves; los ojos, con algo de fondo', (p) => cara(p, 'luz')],

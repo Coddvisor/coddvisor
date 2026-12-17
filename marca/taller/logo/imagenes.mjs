@@ -2,7 +2,8 @@
 // respaldos de la pestaña y la hoja de logos. Salen de los SVG de marca/logo/, así que primero se corre fuente.mjs.
 // Uso, desde la raíz del repositorio: node marca/taller/logo/imagenes.mjs
 // Necesita Chrome: lo busca donde lo instala macOS, o en la variable CHROME.
-// Cada imagen conserva el tamaño y el lugar que tenía; solo cambia la cabeza del gato.
+// Cada imagen conserva el tamaño y el lugar que tenía; solo cambia la cabeza del gato. La hoja de logos se arma
+// de nuevo, con las mismas versiones.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -78,7 +79,7 @@ foto('favicon-32-oscuro.png', 32, 32, pestana(AMBAR));
 foto('favicon-180.png', 180, 180, lienzo(180, 180, '', `<svg width="180" height="180" viewBox="0 0 100 100">${iconoConLuz('f')}</svg>`));
 
 // 6. La hoja de logos: cada versión sobre el fondo para el que fue hecha.
-const LETRA = 'Geist, Inter, system-ui, sans-serif', MONO = 'Space Mono, ui-monospace, Menlo, monospace';
+const LETRA = 'Geist, system-ui, sans-serif', MONO = 'Space Mono, ui-monospace, Menlo, monospace';
 const texto = (x, y, t, { tam = 16, peso = 400, color = COBALTO, letra = LETRA } = {}) => `<text x="${x}" y="${y}" font-family="${letra}" font-size="${tam}" font-weight="${peso}" fill="${color}">${t}</text>`;
 const FONDOS = { '-fondo-oscuro': COBALTO, '-negativo': COBALTO, '-un-color': CLARO, '': CLARO };
 const FILAS = [
