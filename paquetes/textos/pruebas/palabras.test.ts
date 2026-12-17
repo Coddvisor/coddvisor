@@ -6,7 +6,8 @@
 // prototipos sistema/herramientas/palabras-de-talento.test.mjs; aquí va solo
 // lo que puede salir en una frase del catálogo. Si cambia allá, cambia aquí.
 import { assert, describe, it } from "vitest";
-import { todas } from "../publico.ts";
+// La entrada de pruebas junta todos los espacios del catálogo, también el de la app.
+import { todas } from "../pruebas.ts";
 
 const DE_TALENTO: readonly [RegExp, string][] = [
   [/\bemplead[oa]s?\b/iu, "«integrante», «colaborador» o «su gente»"],

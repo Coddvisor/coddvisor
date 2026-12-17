@@ -64,19 +64,19 @@ ola.
 
 ## S3, la app abre
 
-- [ ] T24 El catálogo de `pnpm-workspace.yaml` suma Expo, React Native y jest-expo, con la espera de 7 días y `allowBuilds`; React sigue en 19.3.1; Dependabot sube Expo, React Native y React juntos. Necesita: T6. Cumple: EX-19.
-  Hecho cuando: `pnpm install` pasa, y las pruebas «la versión de React es la del motor de React Native» y la de Dependabot pasan.
-- [ ] T25 El esqueleto de `aplicaciones/movil`: Expo Router, la variante al compilar, y una configuración que TypeScript 7 acepta. Necesita: T9, T10, T22, T24. Cumple: FR-01.
-  Hecho cuando: la prueba «la app no nombra ningún país» pasa, y `pnpm verificar` revisa los tipos de la app.
-- [ ] T26 Las tareas de la app (`tipos`, `pruebas` con su reporter, `construir`, `flujos` y `revisar-tienda`) y lo que genera, en `.gitignore`. Necesita: T1, T25. Cumple: FR-01, RNF-PRO-08.
-  Hecho cuando: `pnpm verificar` corre las pruebas de la app y su archivo de resultados llega al informe.
-- [ ] T27 La pantalla de muestra: un importe, uno de millones, una fecha, «Hoy», «Ayer» y un dato que falta, con sus textos del catálogo de la app. Necesita: T19, T21, T26. Cumple: EX-19, PL-04.
-  Hecho cuando: la prueba de la muestra con jest-expo pasa para el Perú y para Chile, con los mismos valores que la prueba de formatos.
+- [x] T24 El catálogo de `pnpm-workspace.yaml` suma Expo, React Native y jest-expo, con la espera de 7 días y `allowBuilds`; React sigue en 19.3.1; Dependabot sube Expo, React Native y React juntos. Necesita: T6. Cumple: EX-19.
+  Hecho cuando: `pnpm install` pasa, y las pruebas «la versión de React es la del motor de React Native» y la de Dependabot pasan. (hecha por DR, 2026-12-15)
+- [x] T25 El esqueleto de `aplicaciones/movil`: Expo Router, la variante al compilar, y una configuración que TypeScript 7 acepta. Necesita: T9, T10, T22, T24. Cumple: FR-01.
+  Hecho cuando: la prueba «la app no nombra ningún país» pasa, y `pnpm verificar` revisa los tipos de la app. (hecha por DR, 2026-12-15)
+- [x] T26 Las tareas de la app (`tipos`, `pruebas` con su reporter, `construir`, `flujos` y `revisar-tienda`) y lo que genera, en `.gitignore`. Necesita: T1, T25. Cumple: FR-01, RNF-PRO-08.
+  Hecho cuando: `pnpm verificar` corre las pruebas de la app y su archivo de resultados llega al informe. (hecha por DR, 2026-12-15)
+- [x] T27 La pantalla de muestra: un importe, uno de millones, una fecha, «Hoy», «Ayer» y un dato que falta, con sus textos del catálogo de la app. Necesita: T19, T21, T26. Cumple: EX-19, PL-04.
+  Hecho cuando: la prueba de la muestra con jest-expo pasa para el Perú y para Chile, con los mismos valores que la prueba de formatos. (hecha por DR, 2026-12-15)
 - [ ] T28 Los flujos de Maestro: la muestra abre, y los formatos con el Perú, con Chile y con el Perú en otra zona. Necesita: T12, T27. Cumple: EX-19, PL-04.
   Hecho cuando: en la solicitud S3, el trabajo «App en Android» corre los tres flujos y el informe los muestra.
-- [ ] T29 La tarea `revisar-tienda` revisa que la versión para las tiendas no lleve la muestra, ni Chile, ni textos de Talento. No toca el flujo de GitHub: el paso que la llama lo dejó T12. Necesita: T12, T27. Cumple: EX-19.
-  Hecho cuando: la prueba de `revisar-tienda` frena una versión con la muestra, y en la solicitud S3 el trabajo de Android la corre y pasa.
-- [ ] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
-  Hecho cuando: las dos LEEME dicen lo que propone la propuesta, y la revisión de reglas del proyecto no encuentra nada.
+- [x] T29 La tarea `revisar-tienda` revisa que la versión para las tiendas no lleve la muestra, ni Chile, ni textos de Talento. No toca el flujo de GitHub: el paso que la llama lo dejó T12. Necesita: T12, T27. Cumple: EX-19.
+  Hecho cuando: la prueba de `revisar-tienda` frena una versión con la muestra, y en la solicitud S3 el trabajo de Android la corre y pasa. (hecha por DR, 2026-12-17)
+- [x] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
+  Hecho cuando: las dos LEEME dicen lo que propone la propuesta, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-15)
 - [ ] T31 El trabajo de iPhone corre una vez con la muestra. Necesita: T14, T28. Cumple: EX-19, PL-04.
   Hecho cuando: lanzado a mano en la rama de S3, corre los tres flujos en el simulador de iPhone y terminan bien.

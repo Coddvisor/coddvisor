@@ -162,6 +162,15 @@ describe("FR-01: ni la app ni el formateador importan un país", () => {
     ]);
   }, 60_000);
 
+  it("FR-01: las pruebas de la app sí usan la muestra", () => {
+    const { violaciones } = enUnaCopia({
+      "aplicaciones/movil/src/muestra/pantalla.tsx": "export const Muestra = 1;\n",
+      "aplicaciones/movil/pruebas/muestra.test.tsx":
+        'import { Muestra } from "../src/muestra/pantalla.tsx";\nexport const x = Muestra;\n',
+    });
+    assert.deepStrictEqual(violaciones, []);
+  }, 60_000);
+
   it("FR-01: una pantalla que importa la ruta de la muestra, frena", () => {
     const { violaciones } = enUnaCopia({
       "aplicaciones/movil/app/muestra.tsx": "export default 1;\n",
@@ -197,7 +206,7 @@ describe("FR-01: ni la app ni el formateador importan un país", () => {
     ]);
   }, 60_000);
 
-  it("FR-01: ni la app ni otro paquete importan la entrada de pruebas de textos, con Chile", () => {
+  it("FR-01: ni la app ni otro paquete importan la entrada de pruebas de textos, con Chile, salvo la muestra", () => {
     const entrada = { "paquetes/textos/pruebas.ts": 'export const CL = "Chile";\n' };
     const desdeLaApp = enUnaCopia({
       ...entrada,
@@ -214,11 +223,28 @@ describe("FR-01: ni la app ni el formateador importan un país", () => {
     assert.deepStrictEqual(desdeUnPaquete.violaciones, [
       "nadie-importa-la-entrada-de-pruebas-de-textos: paquetes/otro/uso.ts → paquetes/textos/pruebas.ts",
     ]);
+    // La pantalla de muestra de la app sí: es de pruebas, solo existe en la
+    // variante de pruebas y revisar-tienda frena una versión para las tiendas
+    // que la traiga, o que traiga a Chile.
+    const desdeLaMuestra = enUnaCopia({
+      ...entrada,
+      "aplicaciones/movil/src/muestra/pantalla.tsx":
+        'import { CL } from "../../../../paquetes/textos/pruebas.ts";\nexport const x = CL;\n',
+    });
+    assert.deepStrictEqual(desdeLaMuestra.violaciones, []);
+    const desdeLaRutaDeLaMuestra = enUnaCopia({
+      ...entrada,
+      "aplicaciones/movil/app/muestra.tsx":
+        'import { CL } from "../../../paquetes/textos/pruebas.ts";\nexport default CL;\n',
+    });
+    assert.deepStrictEqual(desdeLaRutaDeLaMuestra.violaciones, [
+      "nadie-importa-la-entrada-de-pruebas-de-textos: aplicaciones/movil/app/muestra.tsx → paquetes/textos/pruebas.ts",
+    ]);
     const desdeUnaPrueba = enUnaCopia({
       ...entrada,
       "paquetes/otro/pruebas/uso.test.ts":
         'import { CL } from "../../textos/pruebas.ts";\nexport const x = CL;\n',
     });
     assert.deepStrictEqual(desdeUnaPrueba.violaciones, []);
-  }, 90_000);
+  }, 150_000);
 });

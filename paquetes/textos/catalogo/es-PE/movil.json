@@ -1,1 +1,13 @@
-{}
+{
+  "movil.muestra.titulo": "Muestra de formatos",
+  "movil.muestra.explicacion": "Así se ven los importes y las fechas en la app. Esta pantalla no llega a ninguna tienda.",
+  "movil.muestra.importe": "Un importe",
+  "movil.muestra.millones": "Un importe de millones",
+  "movil.muestra.fecha": "Una fecha",
+  "movil.muestra.de_hoy": "Lo de hoy",
+  "movil.muestra.de_ayer": "Lo de ayer",
+  "movil.muestra.falta": "Un dato que falta",
+  "movil.muestra.cuando.hoy": "Hoy",
+  "movil.muestra.cuando.ayer": "Ayer",
+  "movil.muestra.cuando.otro": "{fecha}"
+}

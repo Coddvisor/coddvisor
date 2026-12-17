@@ -1,0 +1,17 @@
+# La pantalla de muestra abre en el teléfono («La app arranca», prueba 13). La
+# corren el trabajo «App en Android» de GitHub y app-iphone.yml, una vez por
+# corrida de herramientas/corridas-de-flujos.json, con el país de la corrida en
+# PAIS. La app es la variante de pruebas (herramientas/construir.ts).
+appId: com.coddvisor.app
+name: "EX-19: la muestra abre"
+env:
+  PAIS: PE
+---
+- launchApp:
+    clearState: true
+- openLink: coddvisor://muestra?pais=${PAIS}
+- extendedWaitUntil:
+    visible:
+      id: muestra-pantalla
+    timeout: 30000
+- assertVisible: Muestra de formatos
