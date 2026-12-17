@@ -12,10 +12,7 @@ function servidor(estadoDelNegocio: number) {
     vi.fn(async (entrada: RequestInfo | URL) =>
       new URL(String(entrada), "http://x").pathname === "/api/cuenta"
         ? Response.json({ id: "c", nombre: "n", correo: "x@example.com", negocioActivo: NEGOCIO })
-        : Response.json(
-            { clave: "identidad.errores.no_encontrado" },
-            { status: estadoDelNegocio },
-          ),
+        : Response.json({ clave: "identidad.errores.no_encontrado" }, { status: estadoDelNegocio }),
     ),
   );
 }
@@ -33,5 +30,10 @@ describe("RF-TAL-02: un 404 del negocio no siempre es «ya no tiene acceso»", (
   it("RF-TAL-18: si sigue respondiendo 404, ya no tiene acceso", async () => {
     servidor(404);
     await expect(sinNegocio()).rejects.toThrow(YA_NO_TIENE_ACCESO);
+  });
+
+  it("RF-TAL-18: una caída no se dice como «ya no tiene acceso»", async () => {
+    servidor(500);
+    await expect(sinNegocio()).rejects.not.toThrow(YA_NO_TIENE_ACCESO);
   });
 });

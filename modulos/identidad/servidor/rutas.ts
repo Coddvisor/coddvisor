@@ -9,7 +9,6 @@ import { Problema } from "../contratos/problema.ts";
 import type { Autenticacion } from "./autenticacion.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
-import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 import {
   type Fallo,
   falloDeIdentidad,
@@ -17,6 +16,7 @@ import {
   rutasDeIntegrantes,
   SinMembresia,
 } from "./rutas-de-integrantes.ts";
+import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 import {
   cifrar,
   descifrar,
@@ -234,21 +234,44 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
   };
 
   /**
-   * Entra al último negocio que usó la cuenta y lo anota en su sesión; null si
-   * no trabaja en ninguno. Si no puede (se cruzó con otra operación), la cuenta
-   * responde igual, sin negocio, y el pedido siguiente lo intenta otra vez.
+   * Anota el negocio solo si la sesión sigue sin ninguno, y dice con cuál
+   * quedó: lo que la persona haya elegido mientras tanto no se pisa.
    */
-  const entrarAlUltimo = async (token: string, cuenta: string): Promise<string | null> => {
+  const anotarSiSigueSinNegocio = async (
+    token: string,
+    negocio: string,
+  ): Promise<string | null> => {
+    const { adapter } = await d.auth.$context;
+    const escritas = await adapter.updateMany({
+      model: "session",
+      where: [
+        { field: "token", value: token },
+        { field: "negocioActivo", value: null },
+      ],
+      update: { negocioActivo: negocio },
+    });
+    if (escritas) return negocio;
+    const [fila] = await adapter.findMany<{ negocioActivo: string | null }>({
+      model: "session",
+      where: [{ field: "token", value: token }],
+    });
+    return fila?.negocioActivo ?? null;
+  };
+  /**
+   * Entra al último negocio que usó la cuenta y lo anota en su sesión; null si
+   * no trabaja en ninguno. Es la única lectura que escribe (un GET no pasa por
+   * la comprobación de origen): solo llena una sesión vacía con un negocio de
+   * la propia persona. Si se cruza con otra operación, la cuenta responde
+   * igual, sin negocio, y el pedido siguiente lo intenta otra vez.
+   */
+  const entrarAlUltimo = async (
+    token: string,
+    cuenta: string,
+    negocio: string,
+  ): Promise<string | null> => {
     try {
-      const negocio = await d.base.enTransaccion(async (tx) =>
-        (await d.portero.abrirPersona(tx, cuenta))
-          ? (await negociosDeLaCuenta(tx))[0]?.id
-          : undefined,
-      );
-      if (!negocio || !(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio))))
-        return null;
-      await anotarNegocioActivo(token, negocio);
-      return negocio;
+      if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio)))) return null;
+      return await anotarSiSigueSinNegocio(token, negocio);
     } catch (e) {
       if (falloDeIdentidad(e)) return null;
       throw e;
@@ -260,17 +283,22 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     if (!s) return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     // Lo propio de una persona pasa por el portero: una cuenta eliminada o
     // suspendida no ve nada, aunque su sesión siga viva.
-    const activa = await d.base.enTransaccion((tx) => d.portero.abrirPersona(tx, s.cuenta.id));
-    if (!activa)
+    const abierta = await d.base.enTransaccion(async (tx) => {
+      if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return null;
+      const falta = d.entraAlUltimoNegocio && s.negocioActivo === null;
+      return { ultimo: falta ? (await negociosDeLaCuenta(tx))[0]?.id : undefined };
+    });
+    if (!abierta)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
+    const negocioActivo = abierta.ultimo
+      ? await entrarAlUltimo(s.token, s.cuenta.id, abierta.ultimo)
+      : s.negocioActivo;
     return c.json(
       {
         id: s.cuenta.id,
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
-        negocioActivo:
-          s.negocioActivo ??
-          (d.entraAlUltimoNegocio ? await entrarAlUltimo(s.token, s.cuenta.id) : null),
+        negocioActivo,
       },
       200,
     );

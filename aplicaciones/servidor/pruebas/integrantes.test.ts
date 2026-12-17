@@ -143,6 +143,12 @@ describe("RF-TAL-18: quien ya no trabaja ahí no vuelve a ese negocio", () => {
     await primera.entrar(google, p);
     const { id } = (await (await primera.pedir("/api/cuenta")).json()) as { id: string };
     const membresia = await sumarVendedor(negocioId, id);
+    // Control: mientras trabaja ahí, al volver a entrar sí queda en él.
+    const antes = new Navegador(s.app);
+    await antes.entrar(google, p);
+    expect(await (await antes.pedir("/api/cuenta")).json()).toMatchObject({
+      negocioActivo: negocioId,
+    });
     await comoDueno(() =>
       s.pg.query(
         "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and id = $2",

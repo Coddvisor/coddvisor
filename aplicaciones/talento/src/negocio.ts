@@ -21,7 +21,7 @@ export async function sinNegocio(): Promise<never> {
     // Leer la cuenta pudo elegirle el negocio recién: se pregunta otra vez
     // antes de decirle que no tiene acceso.
     const r = await pedir("/api/negocio", { sinCache: true });
-    if (!r.ok) throw new Error(YA_NO_TIENE_ACCESO);
+    if (!r.ok) throw new Error(r.estado === 404 ? YA_NO_TIENE_ACCESO : r.clave);
   }
   throw redirect({ to: "/cuenta" });
 }

@@ -122,8 +122,8 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
   y lee que le pida a su dueño que lo invite.
 - Dado quien ya abrió su negocio o aceptó una invitación, cuando entra otra
   vez, desde el mismo equipo u otro, entonces ve su negocio sin registrarlo de
-  nuevo; si trabaja en más de uno, el que usó por último, y nunca uno donde ya
-  no trabaja. (Cambio del 17-dic-2026: antes, la sesión nueva nacía sin
+  nuevo; si trabaja en más de uno, el de su sesión más reciente, y nunca uno
+  donde ya no trabaja. (Cambio del 17-dic-2026: antes, la sesión nueva nacía sin
   negocio y la cuenta ofrecía registrarlo otra vez.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
