@@ -32,7 +32,8 @@ aquí, que son los principios 2, 8 y 9.)
    olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
 4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
    cualquiera lo reporta y el equipo lo retira (RF-TAL-17). Que no llegue a
-   publicarse llega en R9.
+   publicarse llega en su propia ronda, antes de abrir. (Cambio del
+   17-dic-2026: antes decía R9, que no lo trae.)
 5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
    comprueba: RF-TAL-22, con su prueba todavía por escribir.
@@ -620,7 +621,11 @@ los números del aviso (RF-TAL-21). (Cambio del 9-dic-2026, R10: antes, su
 postulación seguía activa, y sus entrevistas y mensajes pasaban a eliminados.) Se puede repetir sin daño, y queda en una lista aparte para
 volver a olvidar después de restaurar una copia. Esa lista se guarda también
 fuera de la base, y restaurar una copia no termina hasta volver a olvidar a
-quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.)
+quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.) Si
+quien lo pide es la única persona de su negocio, puede pedir además que se borre
+la dirección de sus locales: sus avisos se cierran y la dirección deja de leerse
+en todo Talento. Se le dice antes y lo confirma aparte. (Cambio del
+17-dic-2026, a aprobar por la fundadora.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -639,6 +644,10 @@ quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.)
   copia, entonces queda olvidada otra vez antes de que alguien pueda entrar.
 - Dado que la lista guardada fuera no se puede leer, cuando se restaura una
   copia, entonces nadie entra y la restauración dice por qué.
+- Dado la única persona de un negocio que pide borrar también su dirección,
+  entonces los avisos se cierran y ninguna pantalla muestra esa dirección.
+- Dado un negocio con otra persona, cuando una pide que la olviden, entonces no
+  se le ofrece borrar la dirección y los locales siguen igual.
 - Dado una persona olvidada, entonces su postulación, sus entrevistas y sus
   mensajes quedan eliminados, y el aviso deja de contarla.
 
@@ -1506,3 +1515,34 @@ invita a nadie de fuera del equipo ni se abre.
 - Dado una versión nueva con un cambio de fondo, cuando se vuelve a postular o a
   publicar, entonces se pide aceptar otra vez.
 - Dado un texto que cambió sin subir su versión, entonces la prueba falla.
+
+## RF-TAL-35 El equipo pausa un negocio
+
+Ola: 5
+
+**La regla.** Una persona del equipo de Coddvisor, con segundo paso, pausa un
+negocio con un motivo de una lista cerrada, y lo vuelve a activar. Mientras
+está pausado, sus avisos no se ven ni reciben postulaciones, no publica,
+renueva ni vuelve a la vista ninguno, no propone entrevistas ni escribe, y sus
+entrevistas vigentes se cancelan por Coddvisor, como al retirar un aviso
+(RF-TAL-17). El negocio lee que está pausado y cómo pedir que se revise. Cada
+pausa y cada activación quedan anotadas, con quién, cuándo y por qué. No borra
+nada. Al activarlo, sus avisos no vuelven solos: publicar otra vez espera al
+equipo, como un primer aviso. (Escrito el 17-dic-2026, a aprobar por la
+fundadora.)
+
+**De fábrica.** Ningún negocio pausado. Los motivos son los de retirar un aviso.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con avisos publicados, cuando el equipo lo pausa, entonces
+  ninguno se ve ni recibe postulaciones.
+- Dado un negocio pausado, cuando intenta publicar, renovar, proponer una
+  entrevista o escribir, entonces se rechaza y lee que está pausado.
+- Dado un negocio pausado con una entrevista vigente, entonces queda cancelada
+  por Coddvisor.
+- Dado alguien que no es del equipo, o del equipo sin segundo paso, cuando
+  intenta pausar o activar, entonces se rechaza.
+- Dado un negocio que se vuelve a activar, entonces sus avisos no salen solos y
+  publicar otra vez espera al equipo.
+- Dado una pausa o una activación repetida, entonces da lo mismo que una.
