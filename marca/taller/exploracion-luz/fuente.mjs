@@ -41,7 +41,7 @@ const conIds = (s, p) => s.replaceAll('id="', `id="${p}`).replaceAll('url(#', `u
 // --- La cara ---
 // Un ojo. Con luz: echa una sombra muy chica sobre la cara y, por dentro, recoge algo de luz abajo, al centro.
 const ojo = (p, x, i, conLuz, puntos = true) =>
-  (conLuz ? dentro(p, 'cabeza', mancha(p, x + 0.6, OJO.y + 0.9, OJO.r + 0.6, OJO.r + 0.6, SOMBRA, 0.16, 1)) : '') +
+  (conLuz ? dentro(p, 'cabeza', mancha(p, +(x + 0.6).toFixed(2), OJO.y + 0.9, OJO.r + 0.6, OJO.r + 0.6, SOMBRA, 0.16, 1)) : '') +
   circulo(x, OJO.y, OJO.r, COBALTO) +
   (conLuz ? dentro(p, `ojo${i}`, mancha(p, x, OJO.y + 5.2, 5, 2.6, AZUL, 0.3, 2)) : '') +
   (puntos ? circulo(x + OJO.luz.dx, OJO.y + OJO.luz.dy, OJO.luz.r, BLANCO) : '');
@@ -76,7 +76,7 @@ export const cara = (p, modo) => defs(p) + (modo === 'soloLuz' ? `<rect width="1
 // La cabeza, al centro del cuadrado y un poco más grande: sin boleta no hace falta dejarle lugar.
 const [TX, TY, K, OX, OY] = EN_CABEZA.match(/-?\d*\.?\d+/g).map(Number);
 const MEDIO = [(CABEZA_CAJA[0] + CABEZA_CAJA[2]) / 2, (CABEZA_CAJA[1] + CABEZA_CAJA[3]) / 2];
-const AL_CENTRO = `translate(50 50.5) scale(1.08) translate(${-(TX + K * (MEDIO[0] + OX))} ${-(TY + K * (MEDIO[1] + OY))})`;
+const AL_CENTRO = `translate(50 50.5) scale(1.08) translate(${+(-(TX + K * (MEDIO[0] + OX))).toFixed(3)} ${+(-(TY + K * (MEDIO[1] + OY))).toFixed(3)})`;
 export const webCara = (p, puntos) => defs(p) + fondo(p, true) + `<g transform="${AL_CENTRO}">${sombraDeLaCabeza(p)}${cabeza(p, true, undefined, puntos)}</g>`;
 // La pestaña del navegador: ahí no entra la luz. La cabeza va plana y de un color, con los ojos huecos.
 const hueco = (x) => `M${x - OJO.r} ${OJO.y}a${OJO.r} ${OJO.r} 0 1 0 ${2 * OJO.r} 0a${OJO.r} ${OJO.r} 0 1 0 ${-2 * OJO.r} 0Z`;
