@@ -35,14 +35,16 @@ export const ASA = 'M63.5 69V63.5Q63.5 60 67 60H75Q78.5 60 78.5 63.5V69';
 export const TAPA = 'M52.5 77.5H89.5';
 export const CIERRE = 'x="67" y="74.5" width="8" height="6"';
 export const EN_MALETIN = 'rotate(-6 71 79) translate(71 80) scale(1.12) translate(-71 -79)';
+// Los grosores del maletín: el filo del asa, el de la caja, la línea de la tapa, y el borde y el radio del cierre.
+export const GROSOR = { asa: 4.6, caja: 6, tapa: 2.4, cierre: 2, cierreRadio: 1.8 };
 
 // Cada señal se dibuja con un filo oscuro debajo, como la boleta, para que se separe del gato y del fondo.
 const SENAL = {
   // A. El maletín, abajo a la derecha, donde el ícono de la app lleva la boleta.
   maletin: (id, { cuerpo, filo, cierre }) => `<defs>${luz(`${id}maletin`, cuerpo)}</defs><g transform="${EN_MALETIN}">` +
-    `<path d="${ASA}" fill="none" stroke="${filo}" stroke-width="4.6" stroke-linecap="round"/>` +
-    `<path d="${CAJA}" fill="none" stroke="${filo}" stroke-width="6" stroke-linejoin="round"/><path d="${CAJA}" fill="url(#${id}maletin)"/>` +
-    `<path d="${TAPA}" stroke="${filo}" stroke-width="2.4"/><rect ${CIERRE} rx="1.8" fill="${cierre}" stroke="${filo}" stroke-width="2"/></g>`,
+    `<path d="${ASA}" fill="none" stroke="${filo}" stroke-width="${GROSOR.asa}" stroke-linecap="round"/>` +
+    `<path d="${CAJA}" fill="none" stroke="${filo}" stroke-width="${GROSOR.caja}" stroke-linejoin="round"/><path d="${CAJA}" fill="url(#${id}maletin)"/>` +
+    `<path d="${TAPA}" stroke="${filo}" stroke-width="${GROSOR.tapa}"/><rect ${CIERRE} rx="${GROSOR.cierreRadio}" fill="${cierre}" stroke="${filo}" stroke-width="${GROSOR.cierre}"/></g>`,
   // B. El fotocheck colgado del cuello, con una persona sin rasgos.
   gafete: (id, { filo }) => {
     const tarjeta = 'M37 65H55Q59 65 59 69V92Q59 96 55 96H37Q33 96 33 92V69Q33 65 37 65Z';

@@ -22,11 +22,13 @@ const FONDOS = { ...p.fondo, oscuro: [marca('hielo', oscuro), marca('superficie'
 
 export const CABEZA = 'M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
 // El papel sigue bajo el borde, para que ningún recorte muestre dónde termina.
-const PAPEL = 'M55 150V65.500Q55 64.500 56 63.800L60.200 60.700Q61 60.100 61.800 60.700L66.200 64Q67 64.600 67.800 64L72.200 60.700Q73 60.100 73.800 60.700L78.200 64Q79 64.600 79.800 64L84.200 60.700Q85 60.100 85.800 60.700L90 63.800Q91 64.500 91 65.500V150Z';
+export const PAPEL = 'M55 150V65.500Q55 64.500 56 63.800L60.200 60.700Q61 60.100 61.800 60.700L66.200 64Q67 64.600 67.800 64L72.200 60.700Q73 60.100 73.800 60.700L78.200 64Q79 64.600 79.800 64L84.200 60.700Q85 60.100 85.800 60.700L90 63.800Q91 64.500 91 65.500V150Z';
 // La caja del dibujo de la cabeza (de oreja a mentón), en su propio lienzo: de ahí salen los puntos de su luz.
 export const CABEZA_CAJA = [15, 19.9, 85, 84.5];
 export const EN_CABEZA = 'translate(43.5 45.5) scale(.98) translate(-50 -51.5)';
-const EN_PAPEL = 'rotate(7 73 84)';
+export const EN_PAPEL = 'rotate(7 73 84)';
+// El ancho del filo de la boleta: la mitad queda por fuera del papel.
+export const FILO_ANCHO = 6;
 export const OJOS = [36.2, 63.8];
 // Cada ojo, en el lienzo de la cabeza: su altura, su radio y el punto de luz (corrido arriba a la derecha).
 export const OJO = { y: 54, r: 9, luz: { dx: 2.88, dy: -3.06, r: 2.3 } };
@@ -47,10 +49,19 @@ const MODOS = {
   tenido: { ojo: p.boleta.filoTenido, filo: p.boleta.filoTenido, papel: p.boleta.tenidoPapel, tintas: [p.boleta.tenidoRenglon, p.boleta.tenidoRenglon, p.boleta.tenidoTinta] },
 };
 
+// Los tres renglones de la boleta, solos.
+export const renglones = (modo = 'claro') => RENGLONES.map((r, i) => renglon(r, MODOS[modo].tintas[i])).join('');
+// La boleta sola, en el lienzo del ícono y sin girar: su filo, su papel y sus tres renglones. «conFilo» en falso la
+// deja sin el borde oscuro (lo usa exploracion-luz/).
+export const boleta = (modo = 'claro', conFilo = true) => {
+  const m = MODOS[modo];
+  return (conFilo ? `<path d="${PAPEL}" fill="none" stroke="${m.filo}" stroke-width="${FILO_ANCHO}" stroke-linejoin="round"/>` : '') +
+    `<path d="${PAPEL}" fill="${m.papel}"/>${renglones(modo)}`;
+};
 const gato = (modo) => {
   const m = MODOS[modo];
   return `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="url(#gato)"/>${ojos(m.ojo, BLANCO)}</g>` +
-    `<g transform="${EN_PAPEL}"><path d="${PAPEL}" fill="none" stroke="${m.filo}" stroke-width="6" stroke-linejoin="round"/><path d="${PAPEL}" fill="${m.papel}"/>${RENGLONES.map((r, i) => renglon(r, m.tintas[i])).join('')}</g>`;
+    `<g transform="${EN_PAPEL}">${boleta(modo)}</g>`;
 };
 const svg = (lado, cuerpo, titulo) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="1024" height="1024"><title>${titulo}</title>${cuerpo}</svg>\n`;
 
