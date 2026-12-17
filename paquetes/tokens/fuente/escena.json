@@ -175,25 +175,17 @@
         },
         "$description": "Donde el brillo se apaga."
       },
-      "socket": {
+      "eye": {
+        "$value": "{palette.cobalt}",
+        "$description": "El ojo: el disco azul oscuro de los íconos de las apps."
+      },
+      "eye-glow": {
         "$value": "{palette.night-800}",
-        "$description": "El hueco del ojo, al centro."
-      },
-      "socket-deep": {
-        "$value": "{palette.night-950}",
-        "$description": "El hueco del ojo, al borde: hondo."
-      },
-      "pupil-light": {
-        "$value": "{palette.amber-light}",
-        "$description": "La pupila, donde le da la luz."
-      },
-      "pupil": {
-        "$value": "{palette.amber}",
-        "$description": "La pupila."
+        "$description": "La luz que el ojo recoge abajo, al centro."
       },
       "spark": {
         "$value": "{palette.white}",
-        "$description": "El punto de luz de la pupila."
+        "$description": "El punto blanco del ojo, el de los íconos de las apps. Se corre hacia lo que el gato mira."
       },
       "lid": {
         "$value": {

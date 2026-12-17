@@ -1,10 +1,12 @@
 // La escena de la bienvenida (EX-17, su segunda excepción): el gato de la marca que se asoma sobre la
-// tarjeta de la entrada. Es la cabeza del gato solo del logo (C29 de la brújula), la misma figura y los
-// mismos ojos, con volumen: un degradado ámbar, un brillo, ojos hondos y pupilas que miran. Si el logo
-// cambia, cambia aquí también: una prueba compara esta cabeza con marca/logo/coddvisor-isotipo.svg.
+// tarjeta de la entrada. Es la cabeza del gato solo del logo (C29 de la brújula), con los ojos de los
+// íconos de las apps (el disco azul oscuro y su punto blanco) y con volumen: un degradado ámbar y un
+// brillo. Si el logo o los íconos cambian, cambia aquí también: dos pruebas comparan esta cabeza con
+// marca/logo/coddvisor-isotipo.svg y sus ojos con marca/logo/app/coddvisor-app-iphone-claro.svg.
 //
 // Qué hace, y para qué:
-// - mira lo que tiene el foco y, en la computadora, el puntero: la entrada se siente atendida;
+// - mira lo que tiene el foco y, en la computadora, el puntero: el punto blanco de cada ojo se corre
+//   hacia allí, y vuelve a su lugar del ícono cuando no hay nada que mirar. La entrada se siente atendida;
 // - parpadea cada tanto (scene.cycle.blink-min a blink-max) y flota unos píxeles: está despierto;
 // - cierra los ojos mientras se escribe una contraseña: su clave es privada;
 // - duda ante un error y se contenta al entrar: lo dice la pantalla con `animo`.
@@ -29,8 +31,9 @@ export interface PropsDeLaEscenaDeEntrada {
 // La cabeza del gato solo de la marca, tal como la dibuja marca/logo/coddvisor-isotipo.svg. MARCO es
 // su lienzo de 64 y LUGAR, dónde va la cabeza en él (SOLA, en marca/taller/logo/fuente.mjs). Dentro, todo
 // se mide en el lienzo de 100 del ícono de la app, de donde sale la cabeza
-// (marca/taller/icono-app/fuente.mjs): el contorno (CABEZA), el centro de cada ojo (OJOS) y su radio
-// (HUECO). Ninguno de los cinco se inventa aquí.
+// (marca/taller/icono-app/fuente.mjs): el contorno (CABEZA), el centro de cada ojo (OJOS), su radio
+// (OJO), y su punto blanco: dónde va (PUNTOS, arriba a la derecha del centro de cada ojo) y su radio
+// (PUNTO). Ninguno se inventa aquí.
 const MARCO = "translate(-11.52 -13.9) scale(1.36)";
 const LUGAR = "translate(-0.286 0.044) scale(0.6457)";
 const CABEZA =
@@ -40,11 +43,17 @@ const OJOS = [
   { x: 36.2, y: 54 },
   { x: 63.8, y: 54 },
 ] as const;
-const HUECO = 9;
-// Lo que la escena le suma a esa cabeza, en el mismo lienzo: la pupila, y cuánto puede correrse sin
-// salir del ojo (ALCANCE).
-const PUPILA = 3.9;
-const ALCANCE = HUECO - PUPILA - 1.35;
+const OJO = 9;
+const PUNTOS = [
+  { x: 39.08, y: 50.94 },
+  { x: 66.68, y: 50.94 },
+] as const;
+const PUNTO = 2.3;
+// Lo que la escena le suma. DESCANSO: dónde queda el punto blanco desde el centro de su ojo cuando no
+// hay nada que mirar (su lugar del ícono). ALCANCE: cuánto puede alejarse de ese centro al mirar, sin
+// tocar el borde del ojo.
+const DESCANSO = { x: 2.88, y: -3.06 } as const;
+const ALCANCE = OJO - PUNTO - 1.2;
 /** La altura de los ojos, como parte del alto del gato: desde ahí mira. */
 const ALTURA_DE_LOS_OJOS = 0.52;
 
@@ -69,7 +78,9 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
   const [menosMovimiento, setMenosMovimiento] = useState(false);
   const [tapa, setTapa] = useState(false);
   const [parpadea, setParpadea] = useState(false);
-  const [mira, setMira] = useState<readonly [number, number]>([0, 0]);
+  // Hacia dónde mira: cuánto se aleja el punto blanco del centro del ojo. Sin nada que mirar (null),
+  // el punto descansa donde lo pone el ícono.
+  const [mira, setMira] = useState<readonly [number, number] | null>(null);
 
   // Lo que se repite solo (parpadear, flotar) se detiene si no se ve, si la pestaña está oculta, si
   // la persona detuvo el fondo o pidió menos movimiento. Mirar solo se detiene en los tres primeros.
@@ -142,10 +153,11 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
     };
   }, []);
 
-  // Mira lo que tiene el foco y, en la computadora, el puntero. Con menos movimiento mira de frente.
+  // Mira lo que tiene el foco y, en la computadora, el puntero. Con menos movimiento no mira: el punto
+  // blanco se queda donde lo pone el ícono.
   useEffect(() => {
     if (menosMovimiento) {
-      setMira([0, 0]);
+      setMira(null);
       return;
     }
     if (!atenta) return;
@@ -164,7 +176,7 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
     function alFoco() {
       const activo = document.activeElement;
       if (!activo || activo === document.body) {
-        setMira([0, 0]);
+        setMira(null);
         return;
       }
       const caja = activo.getBoundingClientRect();
@@ -199,7 +211,9 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
   }, [atenta, menosMovimiento]);
 
   const s = escenaDeEntrada();
-  const [x, y] = animo === "contento" ? [0, 0] : mira;
+  // Lo que se corre el punto blanco desde su lugar del ícono.
+  const [x, y] =
+    animo === "contento" || !mira ? [0, 0] : [mira[0] - DESCANSO.x, mira[1] - DESCANSO.y];
   return (
     <div
       ref={raiz}
@@ -225,13 +239,10 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
             <stop offset="0" className={s.brillo()} />
             <stop offset="1" className={s.brilloFin()} />
           </radialGradient>
-          <radialGradient id={`${id}-cuenca`} cx="0.5" cy="0.38" r="0.6">
-            <stop offset="0" className={s.cuenca()} />
-            <stop offset="1" className={s.cuencaHonda()} />
-          </radialGradient>
-          <radialGradient id={`${id}-pupila`} cx="0.4" cy="0.35" r="0.7">
-            <stop offset="0" className={s.pupilaLuz()} />
-            <stop offset="1" className={s.pupila()} />
+          {/* El ojo recoge algo de luz abajo, al centro, como en los íconos. */}
+          <radialGradient id={`${id}-ojo`} cx="0.5" cy="0.82" r="0.45">
+            <stop offset="0" className={s.ojoLuz()} />
+            <stop offset="1" className={s.ojo()} />
           </radialGradient>
         </defs>
         <g className={s.cuerpo()}>
@@ -242,14 +253,11 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
                 <path d={CABEZA} fill={`url(#${id}-cara)`} />
                 <path d={CABEZA} fill={`url(#${id}-brillo)`} />
                 {OJOS.map((o) => (
-                  <circle key={o.x} cx={o.x} cy={o.y} r={HUECO} fill={`url(#${id}-cuenca)`} />
+                  <circle key={o.x} cx={o.x} cy={o.y} r={OJO} fill={`url(#${id}-ojo)`} />
                 ))}
                 <g data-mirada="" className={s.mirada()} style={{ translate: `${x}px ${y}px` }}>
-                  {OJOS.map((o) => (
-                    <g key={o.x}>
-                      <circle cx={o.x} cy={o.y} r={PUPILA} fill={`url(#${id}-pupila)`} />
-                      <circle cx={o.x - 1.35} cy={o.y - 1.35} r="1.2" className={s.chispa()} />
-                    </g>
+                  {PUNTOS.map((o) => (
+                    <circle key={o.x} cx={o.x} cy={o.y} r={PUNTO} className={s.punto()} />
                   ))}
                 </g>
                 {OJOS.map((o) => (
@@ -257,7 +265,7 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
                     key={o.x}
                     cx={o.x}
                     cy={o.y}
-                    r={HUECO + 0.6}
+                    r={OJO + 0.6}
                     className={s.parpado()}
                     onAnimationEnd={() => setParpadea(false)}
                   />

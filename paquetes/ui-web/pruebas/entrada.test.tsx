@@ -195,6 +195,32 @@ describe("EX-17: la escena de la bienvenida", () => {
     assert.notInclude(h, "M11.5 14", "la cabeza anterior, de orejas en punta");
   });
 
+  it("sus ojos son los de los íconos de las apps (C26): el disco y su punto blanco, donde van", () => {
+    const icono = readFileSync(
+      new URL("../../../marca/logo/app/coddvisor-app-iphone-claro.svg", import.meta.url),
+      "utf8",
+    );
+    // En el ícono, cada ojo es un disco y, encima, su punto blanco.
+    const circulos = [
+      ...icono.matchAll(
+        /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#[0-9A-Fa-f]+"\/>/g,
+      ),
+    ].map(([, x, y, r]) => [x, y, r].map((n) => +Number(n).toFixed(2)));
+    assert.lengthOf(circulos, 4, "dos ojos y dos puntos blancos");
+
+    const h = html(<EscenaDeEntrada />);
+    for (const [x, y, r] of circulos) {
+      assert.include(
+        h,
+        `<circle cx="${x}" cy="${y}" r="${r}"`,
+        "cada disco y cada punto, en su lugar",
+      );
+    }
+    // Sin nada que mirar, el punto blanco está donde lo pone el ícono.
+    assert.match(h, /data-mirada=""[^>]*style="translate:0px 0px"/);
+    assert.notInclude(h, "pupil", "ya no lleva pupilas ámbar");
+  });
+
   it("dos gatos en la misma página no comparten sus degradados", () => {
     const h = html(
       <>
@@ -203,7 +229,8 @@ describe("EX-17: la escena de la bienvenida", () => {
       </>,
     );
     const ids = [...h.matchAll(/<(?:linear|radial)Gradient id="([^"]+)"/g)].map((m) => m[1]);
-    assert.isAtLeast(ids.length, 8);
+    // Tres por gato: la cara, su brillo y el ojo.
+    assert.isAtLeast(ids.length, 6);
     assert.equal(new Set(ids).size, ids.length);
   });
 });

@@ -2,39 +2,34 @@
   <title>El gato de Coddvisor, con volumen</title>
   <!-- El gato de la entrada, quieto: lo que la maqueta muestra mientras gato.js llega, o si no llega.
        Es la cabeza del gato solo del logo (marca/logo/coddvisor-isotipo.svg, C29 de la brújula), en el
-       mismo lugar y con los mismos ojos, con volumen: un degradado ámbar que se oscurece hacia abajo,
-       un brillo arriba a la izquierda, ojos hondos en cobalto y pupilas ámbar con su punto de luz.
-       Es el mismo dibujo que arma gato.js; una prueba compara los dos con el logo. Los colores van
-       escritos porque una imagen no lee las variables de la página: son los de la marca. -->
+       mismo lugar, con los ojos de los íconos de las apps (el disco azul oscuro y su punto blanco) y
+       con volumen: un degradado ámbar que se oscurece hacia abajo y un brillo arriba a la izquierda.
+       Es el mismo dibujo que arma gato.js; dos pruebas comparan los dos con el logo y con el ícono de
+       la app. Los colores van escritos porque una imagen no lee las variables de la página: son los
+       que pinta gato.js con los colores de la marca (estilo.css, «La escena del gato»). -->
   <defs>
     <linearGradient id="cara" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0" stop-color="#FFB869"/>
+      <stop offset="0" stop-color="#FFAE5A"/>
       <stop offset="0.5" stop-color="#FF8F1F"/>
-      <stop offset="1" stop-color="#D96A0A"/>
+      <stop offset="1" stop-color="#D76D0F"/>
     </linearGradient>
     <radialGradient id="brillo" cx="0.3" cy="0.22" r="0.55">
       <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="cuenca" cx="0.5" cy="0.38" r="0.6">
+    <radialGradient id="ojo" cx="0.5" cy="0.82" r="0.45">
       <stop offset="0" stop-color="#14245E"/>
-      <stop offset="1" stop-color="#060B22"/>
-    </radialGradient>
-    <radialGradient id="pupila" cx="0.4" cy="0.35" r="0.7">
-      <stop offset="0" stop-color="#FFD3A1"/>
-      <stop offset="1" stop-color="#FF8F1F"/>
+      <stop offset="1" stop-color="#0B1841"/>
     </radialGradient>
   </defs>
   <g transform="translate(-11.52 -13.9) scale(1.36)">
     <g transform="translate(-0.286 0.044) scale(0.6457)">
       <path fill="url(#cara)" d="M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z"/>
       <path fill="url(#brillo)" d="M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z"/>
-      <circle cx="36.2" cy="54" r="9" fill="url(#cuenca)"/>
-      <circle cx="63.8" cy="54" r="9" fill="url(#cuenca)"/>
-      <circle cx="36.2" cy="54" r="3.9" fill="url(#pupila)"/>
-      <circle cx="63.8" cy="54" r="3.9" fill="url(#pupila)"/>
-      <circle cx="34.85" cy="52.65" r="1.2" fill="#FFFFFF"/>
-      <circle cx="62.45" cy="52.65" r="1.2" fill="#FFFFFF"/>
+      <circle cx="36.2" cy="54" r="9" fill="url(#ojo)"/>
+      <circle cx="63.8" cy="54" r="9" fill="url(#ojo)"/>
+      <circle cx="39.08" cy="50.94" r="2.3" fill="#FFFFFF"/>
+      <circle cx="66.68" cy="50.94" r="2.3" fill="#FFFFFF"/>
     </g>
   </g>
 </svg>
