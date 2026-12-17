@@ -132,6 +132,8 @@ table.pal{width:100%;border-collapse:collapse;font-size:15px}
 @media(prefers-color-scheme:dark){:root:not([data-tema="claro"]) .lienzo.cob,:root:not([data-tema="claro"]) .franja-osc{border:1px solid var(--borde-control)}}
 .lienzo img{max-height:70px;width:auto}
 .lienzo.alto img{max-height:150px}
+/* Los íconos de las apps (logo/app/) se muestran con el recorte del teléfono, como los ve la persona. */
+.lienzo img.app{max-height:92px;border-radius:22%}
 /* La firma de un producto: medidas en unidades del logotipo, que mide 67 de alto (sección 3) */
 .firma{--h:34px;display:flex;align-items:baseline;height:var(--h);color:#0B1841}
 .lienzo.cob .firma{color:#EEF2FF}
@@ -363,10 +365,13 @@ footer{padding:48px 0 64px;border-top:1px solid var(--borde);background:var(--se
   <div class="g3" style="margin-top:12px">
     <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" alt="Logotipo horizontal"></div><p class="pie">Horizontal: la principal, sobre fondo claro</p></div>
     <div><div class="lienzo claro alto"><img src="logo/coddvisor-logotipo-vertical.svg" alt="Logotipo vertical"></div><p class="pie">Vertical: espacios cuadrados</p></div>
-    <div><div class="lienzo claro"><img src="logo/coddvisor-icono.svg" alt="Ícono" style="max-height:92px"></div><p class="pie">Ícono: app y foto de perfil</p></div>
+    <div><div class="lienzo claro"><img src="logo/coddvisor-icono.svg" alt="Ícono" style="max-height:92px"></div><p class="pie">Ícono: foto de perfil</p></div>
     <div><div class="lienzo cob"><img src="logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt="Logotipo para fondo oscuro"></div><p class="pie">Para fondo oscuro: aquí el gato es ámbar</p></div>
     <div><div class="lienzo blanco"><img src="logo/coddvisor-logotipo-horizontal-un-color.svg" alt="Logotipo en un color"></div><p class="pie">Un color: sellos, fotocopias, ticketera, bordado</p></div>
     <div><div class="lienzo amb"><img src="logo/coddvisor-logotipo-horizontal-un-color.svg" alt="Logotipo en cobalto sobre fondo ámbar"></div><p class="pie">Sobre ámbar: el logo va en cobalto (7,5 a 1)</p></div>
+    <div><div class="lienzo claro"><img class="app" src="logo/app/coddvisor-app-iphone-claro.svg" alt="Ícono de la app: el gato con una boleta"></div><p class="pie">Ícono de la app: el gato redibujado, con una boleta (ver «Usos incorrectos»)</p></div>
+    <div><div class="lienzo claro"><img class="app" src="logo/app/coddvisor-talento-app-iphone-claro.svg" alt="Ícono de la app de Coddvisor Talento: el gato con un maletín"></div><p class="pie">Ícono de la app de Talento: el mismo gato, con un maletín</p></div>
+    <div><div class="lienzo cob"><img class="app" src="logo/app/coddvisor-app-iphone-oscuro.svg" alt="Ícono de la app en el tema oscuro del teléfono"></div><p class="pie">Los dos tienen su versión para el tema oscuro, la teñida del iPhone y las capas de Android</p></div>
   </div>
   <div class="g2 mt">
     <div class="caja"><h3>Cuándo el gato es ámbar y cuándo es azul</h3><p>El gato es ámbar donde el ámbar se ve: sobre cobalto u otro fondo oscuro, y dentro del ícono. Sobre fondo claro va en cobalto, porque el ámbar sobre blanco casi no se distingue (2,2 a 1). El ícono de la pestaña del navegador sigue la misma regla: es el gato sin fondo, en cobalto cuando el navegador está en tema claro y en ámbar cuando está en tema oscuro. Para que la gente recuerde al gato en ámbar, el ícono es la pieza que más debe verse: en la app y en el perfil de redes. Las palabras «gato naranja» no se usan como lema ni como nombre: ya hay marcas peruanas con esas palabras.</p><p style="margin-top:10px">Sobre un fondo ámbar, todo el logo va en cobalto: en blanco no se lee (2,3 a 1). El logo en blanco se reserva para fotos oscuras; el azul real no se usa como fondo del logo.</p></div>
@@ -437,6 +442,7 @@ footer{padding:48px 0 64px;border-top:1px solid var(--borde);background:var(--se
     <div><div class="lienzo claro"><img src="logo/coddvisor-logotipo-horizontal.svg" class="asi-no" style="filter:drop-shadow(4px 5px 3px rgba(0,0,0,.55))" alt=""></div><p class="pie">No ponerle sombras, brillos ni contornos</p></div>
     <div><div class="lienzo claro" style="font:700 30px/1 var(--sans);color:#0B1841;gap:10px;grid-auto-flow:column"><img src="logo/coddvisor-isotipo.svg" style="max-height:46px" alt="">Coddvisor</div><p class="pie">No reescribir la palabra con una tipografía</p></div>
   </div>
+  <div class="caja mt"><h3>Una excepción a la vista: el ícono de la app</h3><p>El ícono de la app del negocio y el de Coddvisor Talento no usan el trazado del logo: lo redibujan. Las orejas tienen la punta redonda y los ojos van llenos, con un punto de luz. El fondo es un azul más claro que el cobalto, y el ámbar lleva una luz suave del mismo tono. El de la app muestra una boleta y el de Talento un maletín celeste, para que en el teléfono se sepa cuál es cuál. Son la única pieza que cambia la forma y los colores del gato y le pone luz. La razón: en la pantalla de inicio compite con otras apps. Plano, se veía frío; sin la boleta, dos de cinco personas lo tomaron por un juego.</p><p style="margin-top:10px">La excepción vale solo para el ícono de la app, y siempre desde su archivo de <code>logo/app/</code>. Su luz y su azul no pasan al logo, a la foto de perfil ni a la pestaña, que siguen como dice esta sección. Aprobado por la fundadora el 15-dic-2026.</p></div>
 </div></section>
 
 <section id="color" class="seccion--alterna"><div class="col">
@@ -657,9 +663,11 @@ footer{padding:48px 0 64px;border-top:1px solid var(--borde);background:var(--se
       <tr><td>Web, documentos y presentaciones en fondo claro</td><td><code>coddvisor-logotipo-horizontal.svg</code></td></tr>
       <tr><td>Lo mismo en fondo cobalto u oscuro</td><td><code>coddvisor-logotipo-horizontal-fondo-oscuro.svg</code></td></tr>
       <tr><td>Espacios cuadrados: portada, letrero, tarjeta</td><td><code>coddvisor-logotipo-vertical.svg</code> y <code>-fondo-oscuro</code></td></tr>
-      <tr><td>Ícono de app y foto de perfil</td><td><code>coddvisor-icono.svg</code></td></tr>
+      <tr><td>Foto de perfil</td><td><code>coddvisor-icono.svg</code></td></tr>
+      <tr><td>Ícono de la app del negocio, en iPhone y Android<br><span class="pie">la excepción de «Usos incorrectos»; en PNG para la configuración de la app, en SVG para corregirlos</span></td><td><code>app/coddvisor-app-iphone-claro</code>, <code>-iphone-oscuro</code> y <code>-iphone-tenido</code>; <code>app/coddvisor-app-android-delante</code>, <code>-android-fondo</code> y <code>-android-un-color</code></td></tr>
+      <tr><td>Ícono de la app de Coddvisor Talento</td><td>Los mismos seis, con el nombre <code>app/coddvisor-talento-app-…</code></td></tr>
       <tr><td>Solo el gato, sin fondo<br><span class="pie">para el interior del sistema y la cabecera de un producto en el celular; no va suelto en piezas impresas</span></td><td><code>coddvisor-isotipo.svg</code> (claro) y <code>-fondo-oscuro</code> (ámbar)</td></tr>
-      <tr><td>Pestaña del navegador</td><td><code>favicon.svg</code>, <code>favicon-32-claro.png</code>, <code>favicon-32-oscuro.png</code></td></tr><tr><td>Ícono de inicio del iPhone</td><td><code>favicon-180.png</code></td></tr>
+      <tr><td>Pestaña del navegador</td><td><code>favicon.svg</code>, <code>favicon-32-claro.png</code>, <code>favicon-32-oscuro.png</code></td></tr><tr><td>Ícono de inicio del iPhone, cuando se guarda el sitio</td><td><code>favicon-180.png</code></td></tr>
       <tr><td>Ticketera, fotocopia, sello de goma, bordado</td><td>Los que terminan en <code>-un-color.svg</code></td></tr>
       <tr><td>Sobre un fondo ámbar</td><td>Los que terminan en <code>-un-color.svg</code> (logo en cobalto)</td></tr>
       <tr><td>Sobre una foto oscura</td><td>Los que terminan en <code>-negativo.svg</code> (logo en blanco)</td></tr>
