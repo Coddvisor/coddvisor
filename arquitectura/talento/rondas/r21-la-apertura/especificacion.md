@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-17
 Cumple: RF-TAL-01, RF-TAL-16, RF-TAL-28, RF-TAL-33, RF-TAL-34, RF-TAL-35, RNF-PRI-04, RNF-PRO-05
+Aprobó: FE, 2026-12-17
 
 ## Para qué
 
