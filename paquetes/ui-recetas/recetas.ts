@@ -946,10 +946,9 @@ export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
     tabla: "w-full border-collapse text-left text-body",
-    titulo:
-      "px-3 py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
+    titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
     fila: "border-b border-border last:border-b-0",
-    celda: "px-3 py-3 align-middle font-normal",
+    celda: "py-3 align-middle font-normal",
     nota: "px-3 pb-3",
     oculto: "sr-only",
   },
@@ -964,6 +963,11 @@ export const tabla = tv({
     secundaria: {
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
     },
-    accion: { true: { titulo: "w-px", celda: "w-px text-right" } },
+    // Con menos aire a los lados: en el teléfono, ese ancho lo necesita el nombre de la fila.
+    accion: {
+      true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
+      false: { titulo: "px-3", celda: "px-3" },
+    },
   },
+  defaultVariants: { accion: false },
 });

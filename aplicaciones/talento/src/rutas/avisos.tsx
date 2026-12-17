@@ -54,13 +54,18 @@ export async function misAvisos(): Promise<readonly Aviso[]> {
 }
 
 /** Lo que el negocio tiene que saber de un aviso que no está a la vista. */
-export function notaDelAviso(a: Aviso): string | null {
+export function notaDelAviso(a: Aviso, publica: boolean): string | null {
   if (a.situacion === "en_revision") return texto("talento.avisos.en_revision_texto");
-  if (a.situacion === "pausado") return texto("talento.avisos.pausado_texto");
+  // Quien no publica en ese local se entera de lo que pasó, sin pedirle lo que no puede hacer.
+  if (a.situacion === "pausado")
+    return texto(publica ? "talento.avisos.pausado_texto" : "talento.avisos.pausado_sin_publicar");
   if (a.situacion === "rechazado" && a.motivoDelEquipo)
-    return texto("talento.avisos.rechazado_texto", {
-      motivo: texto(`talento.motivos_del_equipo.${a.motivoDelEquipo}`),
-    });
+    return texto(
+      publica ? "talento.avisos.rechazado_texto" : "talento.avisos.rechazado_sin_publicar",
+      {
+        motivo: texto(`talento.motivos_del_equipo.${a.motivoDelEquipo}`),
+      },
+    );
   return null;
 }
 
@@ -123,7 +128,7 @@ function Avisos() {
             },
           ]}
           filas={avisos.map((a) => {
-            const nota = notaDelAviso(a);
+            const nota = notaDelAviso(a, puede(permisos, PUBLICAR_AVISOS, a.establecimientoId));
             return {
               id: a.id,
               nota: nota ? <Parrafo tono="suave">{nota}</Parrafo> : null,
@@ -133,7 +138,12 @@ function Avisos() {
                     {a.puesto}
                   </EnlaceALaPagina>
                 ),
-                vence: a.venceEn && a.situacion === "publicado" ? dia(a.venceEn) : null,
+                vence:
+                  a.venceEn && a.situacion === "publicado" ? (
+                    dia(a.venceEn)
+                  ) : (
+                    <Parrafo tono="suave">{texto("talento.avisos.sin_fecha")}</Parrafo>
+                  ),
                 estado: (
                   <Pastilla tono={TONOS[a.situacion]}>{texto(SITUACIONES[a.situacion])}</Pastilla>
                 ),
