@@ -20,7 +20,7 @@ const meta: Meta<typeof Tabla> = {
         id: "1",
         celdas: {
           aviso: "Ayudante de cocina",
-          vence: "15 ene 2027",
+          vence: "15/01/2027",
           estado: <Pastilla tono="correcto">Publicado</Pastilla>,
         },
       },
@@ -51,7 +51,7 @@ export const SieteColumnas: Historia = {
           local: "San Juan de Lurigancho",
           turno: "Tarde",
           pago: "S/ 1,130.00",
-          vence: "15 ene 2027",
+          vence: "15/01/2027",
           estado: <Pastilla tono="aviso">Pausado</Pastilla>,
           horario: "De lunes a sábado",
         },

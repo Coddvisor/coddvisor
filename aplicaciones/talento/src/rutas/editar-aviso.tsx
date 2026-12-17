@@ -44,7 +44,7 @@ import {
   sinNegocio,
 } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
-import { notaDelAviso, SITUACIONES } from "./avisos.tsx";
+import { CON_POSTULACIONES, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
 
 interface OpcionEnPantalla {
@@ -70,12 +70,6 @@ const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazad
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
 /** Pausado por el RUC: el negocio lo vuelve a publicar cuando su RUC está al día (RF-TAL-04). */
 const SE_PUBLICA_OTRA_VEZ: ReadonlySet<Aviso["situacion"]> = new Set(["pausado"]);
-/** Los avisos que ya salieron a la vista: pueden tener quienes postulan. */
-const CON_POSTULACIONES: ReadonlySet<Aviso["situacion"]> = new Set([
-  "publicado",
-  "pausado",
-  "cerrado",
-]);
 
 async function cargar(id: string | null) {
   const [negocio, cat] = await Promise.all([pedir<MiNegocio>("/api/negocio"), catalogos()]);
