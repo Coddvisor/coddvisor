@@ -55,8 +55,10 @@ Ola: 5
 **La regla.** Se entra a Talento solo con Google, con la misma cuenta de todo
 Coddvisor. Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
 persona se la reconoce por el identificador que le da Google, nunca por su
-correo. La cuenta nace solo si hay un alta permitida vigente a esa fecha y el
-correo viene verificado por Google. La verificación de entrada se usa una vez
+correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
+vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
+17-dic-2026, a aprobar por la fundadora). En los dos casos el correo viene
+verificado por Google. La verificación de entrada se usa una vez
 y vence. Después de entrar, el regreso solo va al origen de Talento. No se
 guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
@@ -73,8 +75,8 @@ Domain. Un pedido que cambia algo y no viene del origen de Talento se rechaza.
   con otro correo, entonces es la misma cuenta.
 - Dado una cuenta que ya existe, cuando llega el mismo correo con otro
   identificador de Google, entonces no se une a ella.
-- Dado que no hay un alta permitida vigente a la fecha, o que el correo no
-  viene verificado, cuando la persona entra, entonces no nace la cuenta.
+- Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo
+  que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
 - Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
   vez, entonces no abre la sesión.
 - Dado un regreso que apunta a otro sitio, cuando termina la entrada, entonces
@@ -616,7 +618,9 @@ libros. Si la cuenta es integrante de un negocio, se olvida lo de Talento y la
 cuenta sigue. Lo suyo queda eliminado: el negocio ya no lo ve y no cuenta en
 los números del aviso (RF-TAL-21). (Cambio del 9-dic-2026, R10: antes, su
 postulación seguía activa, y sus entrevistas y mensajes pasaban a eliminados.) Se puede repetir sin daño, y queda en una lista aparte para
-volver a olvidar después de restaurar una copia.
+volver a olvidar después de restaurar una copia. Esa lista se guarda también
+fuera de la base, y restaurar una copia no termina hasta volver a olvidar a
+quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -631,6 +635,10 @@ volver a olvidar después de restaurar una copia.
 - Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
 - Dado una persona olvidada, entonces su identificador resumido queda en la
   lista para volver a olvidar.
+- Dado una persona olvidada después de la última copia, cuando se restaura esa
+  copia, entonces queda olvidada otra vez antes de que alguien pueda entrar.
+- Dado que la lista guardada fuera no se puede leer, cuando se restaura una
+  copia, entonces nadie entra y la restauración dice por qué.
 - Dado una persona olvidada, entonces su postulación, sus entrevistas y sus
   mensajes quedan eliminados, y el aviso deja de contarla.
 
@@ -1087,8 +1095,9 @@ Ola: 7
 ERP, que se baja de la tienda de Android (10 o superior) y de la de
 iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web. De
 RF-TAL-01 valen las reglas de la cuenta: a la persona se la reconoce por el
-identificador que le da Google, nunca por su correo; la cuenta nace solo con
-un alta permitida vigente y el correo verificado; entrar nunca crea un
+identificador que le da Google, nunca por su correo; la cuenta nace con el
+correo verificado y, mientras Talento esté cerrado, solo con un alta permitida
+vigente (RF-TAL-33); entrar nunca crea un
 negocio; no se guardan los tokens de Google, y la sesión se guarda resumida.
 La cookie y el origen de RF-TAL-01 son de la web; en la app los reemplaza
 esto: la sesión de la app se guarda en el lugar protegido del teléfono, donde
@@ -1425,3 +1434,75 @@ del país, con su fuente y su fecha.
   entonces no se guarda.
 - Dado un local anotado antes de que hubiera lista, entonces se muestra como
   está, puede publicar, y corregir solo su nombre no pide elegir distrito.
+
+## RF-TAL-33 Talento cerrado o abierto
+
+Ola: 5
+
+**La regla.** Talento está cerrado o abierto, y eso es un dato con fecha que
+cambia un administrador del repositorio por un flujo revisado. Cerrado, la
+cuenta nace solo con un alta permitida vigente (RF-TAL-01) y los buscadores no
+muestran ninguna página. Abierto, cualquiera con un correo verificado por
+Google crea su cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
+Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
+sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
+otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
+cupos siguen iguales. Vale para la web y para la app. (Escrito el 17-dic-2026,
+a aprobar por la fundadora.)
+
+**De fábrica.** Cerrado.
+
+**Casos que cubre su prueba:**
+
+- Dado Talento cerrado, cuando entra una persona sin alta, entonces no nace su
+  cuenta, y lee por qué en palabras que sirven a quien busca trabajo y a quien
+  publica.
+- Dado Talento abierto, cuando entra una persona sin alta con su correo
+  verificado, entonces nace solo su cuenta y ningún negocio.
+- Dado Talento abierto, cuando llega un correo sin verificar, entonces no nace
+  la cuenta.
+- Dado una cuenta creada con Talento abierto, cuando Talento se vuelve a cerrar,
+  entonces esa cuenta sigue entrando y una persona nueva sin alta no.
+- Dado Talento cerrado, cuando un buscador pide cualquier página, entonces
+  recibe la orden de no mostrarla.
+- Dado Talento abierto, cuando un buscador pide una página que se ve sin
+  cuenta, entonces no recibe esa orden.
+- Dado que no se puede leer si está abierto, cuando entra una persona sin alta,
+  entonces no nace la cuenta.
+
+## RF-TAL-34 La privacidad y los términos, a la vista y aceptados
+
+Ola: 5
+
+**La regla.** Talento publica en su dirección su aviso de privacidad y sus
+términos, con una parte para quien busca trabajo y otra para el negocio, que
+lleva la cláusula de encargo de sus datos. Cada texto dice su versión y su
+fecha, se lee sin cuenta y se enlaza desde cada página y desde la entrada,
+antes de entrar. Nadie postula ni publica sin haber aceptado los términos
+vigentes, con una casilla propia que no viene marcada, aparte de la privacidad y
+del consentimiento de cada postulación (RF-TAL-08). La parte de quien busca
+trabajo la acepta cada persona; la del negocio, una vez por negocio, quien
+publica por él. Queda quién aceptó, qué versión y cuándo. Se pide la primera
+vez y después solo ante un cambio de fondo. Los textos los entrega el abogado y
+salen del catálogo de textos. (Escrito el 17-dic-2026, a aprobar por la
+fundadora.)
+
+**De fábrica.** Ningún texto, hasta que el abogado los entregue. Sin ellos no se
+invita a nadie de fuera del equipo ni se abre.
+
+**Casos que cubre su prueba:**
+
+- Dado cada página de Talento, entonces enlaza el aviso de privacidad y los
+  términos, que se leen sin cuenta.
+- Dado la pantalla de entrar, entonces enlaza el aviso de privacidad antes de
+  que la persona entre.
+- Dado una persona que no aceptó los términos vigentes, también si ya postuló
+  antes, cuando postula, entonces la postulación no sale hasta que acepta, y
+  queda la versión y la fecha.
+- Dado un negocio que no aceptó los términos vigentes, cuando alguien publica
+  por él, entonces el aviso no se publica hasta que acepta, y queda quién.
+- Dado un negocio que ya los aceptó, cuando publica otro integrante con permiso,
+  entonces no se le vuelven a pedir.
+- Dado una versión nueva con un cambio de fondo, cuando se vuelve a postular o a
+  publicar, entonces se pide aceptar otra vez.
+- Dado un texto que cambió sin subir su versión, entonces la prueba falla.
