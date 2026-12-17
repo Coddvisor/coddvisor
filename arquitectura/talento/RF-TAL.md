@@ -1079,8 +1079,8 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
 
 - Dado cada página que se abre sin cuenta, cuando se abre sin caché,
   entonces el JavaScript que baja, sin comprimir, no pasa el techo.
-- Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
-  cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado más JavaScript que el margen que queda, como si alguien sumara una
+  librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
 - Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
   entonces la prueba falla y dice por dónde entró.
 

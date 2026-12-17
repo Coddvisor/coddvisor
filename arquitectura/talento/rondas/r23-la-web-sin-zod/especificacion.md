@@ -8,8 +8,9 @@ Cumple: RF-TAL-27
 
 Quien busca trabajo abre Talento en un celular barato con una red lenta. Hoy
 baja 895 KiB de programa (sin comprimir, medido el 17-dic-2026), y 362 son de
-Zod, una librería que revisa formatos y que la web casi no usa: de ella
-arrastra nueve valores sueltos, como el largo máximo de un mensaje.
+Zod, una librería que revisa formatos y que la web casi no usa: arrastra ocho
+valores sueltos, como el largo máximo de un mensaje, y una sola comprobación,
+la de si la entrevista es en el local o por llamada.
 
 Además el techo es de 902 KiB: quedan 7. La siguiente pantalla que se sume
 puede frenarse por peso.
@@ -45,7 +46,8 @@ Las trece preguntas de la brújula (sección 20):
 ## Lo que hace
 
 1. La web deja de bajar Zod. Sus formularios siguen poniendo los mismos límites
-   que hoy, y el servidor sigue revisando todo lo que recibe.
+   que hoy, la modalidad de la entrevista se sigue pidiendo con el mismo
+   mensaje si falta, y el servidor sigue revisando todo lo que recibe.
 2. El techo de peso baja a 570 KiB.
 3. Si algo vuelve a meter Zod en la web, la verificación falla.
 
