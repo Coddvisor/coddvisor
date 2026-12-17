@@ -242,15 +242,15 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   número de `expect`.
 - [x] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
   Hecho cuando: sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
-- [ ] T52 Una postulación, 1: dos columnas en la computadora, el camino con
+- [x] T52 Una postulación, 1: dos columnas en la computadora, el camino con
   sus hitos, la situación junto al título, y la cita y el aviso a la
   derecha. Necesita: T48, T51. Cumple: EX-08. Hecho cuando: el caso del
-  camino de T46 pasa sin la marca.
-- [ ] T53 Una postulación, 2: la entrevista con su versión, la dirección solo
+  camino de T46 pasa sin la marca. (hecha por DN, 2026-12-17)
+- [x] T53 Una postulación, 2: la entrevista con su versión, la dirección solo
   con la entrevista aceptada, cuándo vio su celular el negocio, lo que envió,
   retirar sin «Deshacer» y reportar. Necesita: T52. Cumple: RF-TAL-09,
   RF-TAL-11, RF-TAL-14. Hecho cuando: las pruebas de entrevista y de retirar
-  pasan con el mismo número de `expect`.
+  pasan con el mismo número de `expect`. (hecha por DN, 2026-12-17)
 - [ ] T54 La conversación con el armado de la maqueta: el aviso fijo de
   cuidado, y solo lectura si se cerró o si bloqueó al negocio. Silenciar
   usa `MensajePasajero` con «Deshacer»; bloquear no lo tiene. Necesita: T31.

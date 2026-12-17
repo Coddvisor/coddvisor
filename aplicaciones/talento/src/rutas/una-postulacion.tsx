@@ -23,12 +23,13 @@ import {
   Boton,
   Casilla,
   Confirmacion,
+  DosColumnas,
+  Encabezado,
   LineaDeTiempo,
   ListaDeDatos,
   Parrafo,
   Pastilla,
   Tarjeta,
-  Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -42,6 +43,7 @@ import {
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista, momento, numero } from "../formato.ts";
+import { Camino, etapaDeHoy } from "../piezas/camino.tsx";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { raiz } from "./raiz.tsx";
@@ -177,11 +179,15 @@ function Detalle() {
   // Las horas de la ventana del celular: sin política vigente no se dice un número.
   const horas = e?.horasCelularDespues == null ? null : numero(e.horasCelularDespues);
   const escribible = p.situacion === "me_interesa" && !p.negocioBloqueado;
-  return (
+  // Lo que dice cada hito del camino, debajo de su nombre.
+  const detalles = {
+    enviada: dia(p.enviadaEn),
+    // La de una entrevista cancelada no va: ya no es un paso del camino.
+    entrevista: e && e.situacion !== "cancelada" ? momento(e.iniciaEn, e.zonaHoraria) : undefined,
+    respuesta: p.ocupaCupo ? frase(RESPONDE_HASTA, p.venceEn) : undefined,
+  };
+  const lado = (
     <>
-      <Titulo>{p.puesto}</Titulo>
-      <Pastilla tono={TONO[p.situacion]}>{texto(PARA_LA_PERSONA[p.situacion])}</Pastilla>
-      {p.ocupaCupo ? <Parrafo>{frase(RESPONDE_HASTA, p.venceEn)}</Parrafo> : null}
       {e ? (
         <Tarjeta titulo={texto("talento.entrevista.titulo")} refDelTitulo={tituloDeLaEntrevista}>
           {situacion ? <Pastilla tono={situacion.tono}>{texto(situacion.clave)}</Pastilla> : null}
@@ -263,80 +269,114 @@ function Detalle() {
           ) : null}
         </Tarjeta>
       ) : null}
-      {conConversacion ? (
-        <Tarjeta titulo={texto("talento.conversacion.titulo")}>
-          <ConversacionDeLaPostulacion
-            ruta={rutaDeMensajes(p.id)}
-            lado="persona"
-            inicial={mensajes}
-            nombre={texto("talento.conversacion.titulo")}
-            escribible={escribible}
-          />
-          {escribible ? null : (
-            <Parrafo tono="suave">
-              {texto(
-                p.negocioBloqueado ? "talento.bloquear.hecho" : "talento.conversacion.cerrada",
-              )}
-            </Parrafo>
-          )}
-          {p.negocioBloqueado ? null : (
-            <>
-              {errorDe("silenciar") ? <AvisoDeError>{errorDe("silenciar")}</AvisoDeError> : null}
-              <Casilla
-                etiqueta={texto("talento.conversacion.silenciar")}
-                ayuda={texto("talento.conversacion.silenciar_ayuda")}
-                checked={p.silenciada}
-                disabled={ocupado !== null}
-                onChange={(ev) => void silenciar(ev.currentTarget.checked)}
-              />
-              <Boton
-                intent="enlace"
-                disabled={ocupado !== null}
-                onClick={() => setPreguntando("bloquear")}
-              >
-                {texto("talento.bloquear.boton")}
-              </Boton>
-            </>
-          )}
-        </Tarjeta>
-      ) : null}
-      {p.motivo ? (
-        <Tarjeta titulo={texto("talento.mis_postulaciones.motivo")}>
-          <Parrafo>{nombre(cat.motivosDeRespuesta, p.motivo)}</Parrafo>
-        </Tarjeta>
-      ) : null}
-      <Tarjeta titulo={texto("talento.mis_postulaciones.que_paso")}>
-        <LineaDeTiempo
-          nombre={texto("talento.mis_postulaciones.que_paso")}
-          pasos={p.eventos.map((ev) => ({
-            titulo: texto(pasoDeLaLinea(ev, "persona")),
-            detalle: dia(ev.ocurridoEn),
-          }))}
-        />
-      </Tarjeta>
-      <Tarjeta titulo={texto("talento.mis_postulaciones.lo_que_envio")}>
-        {copia ? (
-          <ListaDeDatos
-            datos={[
-              { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre },
-              { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito },
-              {
-                etiqueta: texto("talento.copia.oficios"),
-                valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
-              },
-              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
-              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
-            ]}
-          />
-        ) : (
-          <Parrafo tono="suave">{texto("talento.mis_postulaciones.sin_datos")}</Parrafo>
-        )}
+      <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")}>
+        <EnlaceALaPagina to="/trabajos/$id" params={{ id: p.avisoId }}>
+          {texto("talento.mis_postulaciones.ver_aviso")}
+        </EnlaceALaPagina>
       </Tarjeta>
       {p.sePuedeRetirar ? (
         <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando("retirar")}>
           {texto("talento.mis_postulaciones.retirar")}
         </Boton>
       ) : null}
+      <ReportarAviso
+        clave={`reportar-postulacion:${p.id}`}
+        ruta={`/api/talento/mis-postulaciones/${p.id}/reportar`}
+        cat={cat}
+      />
+    </>
+  );
+  return (
+    <>
+      <Encabezado
+        titulo={p.puesto}
+        volver={{ texto: texto("talento.mis_postulaciones.volver"), href: "/mis-postulaciones" }}
+        bajada={
+          <>
+            {p.distrito}{" "}
+            <Pastilla tono={TONO[p.situacion]}>{texto(PARA_LA_PERSONA[p.situacion])}</Pastilla>
+          </>
+        }
+      />
+      <DosColumnas lado={lado} nombreDelLado={texto("talento.mis_postulaciones.al_lado")}>
+        {etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
+          <Tarjeta titulo={texto("talento.camino.titulo")}>
+            <Camino
+              postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
+              detalles={detalles}
+            />
+          </Tarjeta>
+        ) : null}
+        {conConversacion ? (
+          <Tarjeta titulo={texto("talento.conversacion.titulo")}>
+            <ConversacionDeLaPostulacion
+              ruta={rutaDeMensajes(p.id)}
+              lado="persona"
+              inicial={mensajes}
+              nombre={texto("talento.conversacion.titulo")}
+              escribible={escribible}
+            />
+            {escribible ? null : (
+              <Parrafo tono="suave">
+                {texto(
+                  p.negocioBloqueado ? "talento.bloquear.hecho" : "talento.conversacion.cerrada",
+                )}
+              </Parrafo>
+            )}
+            {p.negocioBloqueado ? null : (
+              <>
+                {errorDe("silenciar") ? <AvisoDeError>{errorDe("silenciar")}</AvisoDeError> : null}
+                <Casilla
+                  etiqueta={texto("talento.conversacion.silenciar")}
+                  ayuda={texto("talento.conversacion.silenciar_ayuda")}
+                  checked={p.silenciada}
+                  disabled={ocupado !== null}
+                  onChange={(ev) => void silenciar(ev.currentTarget.checked)}
+                />
+                <Boton
+                  intent="enlace"
+                  disabled={ocupado !== null}
+                  onClick={() => setPreguntando("bloquear")}
+                >
+                  {texto("talento.bloquear.boton")}
+                </Boton>
+              </>
+            )}
+          </Tarjeta>
+        ) : null}
+        {p.motivo ? (
+          <Tarjeta titulo={texto("talento.mis_postulaciones.motivo")}>
+            <Parrafo>{nombre(cat.motivosDeRespuesta, p.motivo)}</Parrafo>
+          </Tarjeta>
+        ) : null}
+        <Tarjeta titulo={texto("talento.mis_postulaciones.que_paso")}>
+          <LineaDeTiempo
+            nombre={texto("talento.mis_postulaciones.que_paso")}
+            pasos={p.eventos.map((ev) => ({
+              titulo: texto(pasoDeLaLinea(ev, "persona")),
+              detalle: dia(ev.ocurridoEn),
+            }))}
+          />
+        </Tarjeta>
+        <Tarjeta titulo={texto("talento.mis_postulaciones.lo_que_envio")}>
+          {copia ? (
+            <ListaDeDatos
+              datos={[
+                { etiqueta: texto("talento.copia.nombre"), valor: copia.nombre },
+                { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito },
+                {
+                  etiqueta: texto("talento.copia.oficios"),
+                  valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
+                },
+                { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
+                { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
+              ]}
+            />
+          ) : (
+            <Parrafo tono="suave">{texto("talento.mis_postulaciones.sin_datos")}</Parrafo>
+          )}
+        </Tarjeta>
+      </DosColumnas>
       <Confirmacion
         abierta={preguntando === "retirar"}
         titulo={texto("talento.mis_postulaciones.retirar_titulo")}
@@ -373,17 +413,6 @@ function Detalle() {
       >
         <Parrafo>{texto("talento.bloquear.texto")}</Parrafo>
       </Confirmacion>
-      <ReportarAviso
-        clave={`reportar-postulacion:${p.id}`}
-        ruta={`/api/talento/mis-postulaciones/${p.id}/reportar`}
-        cat={cat}
-      />
-      <EnlaceALaPagina to="/trabajos/$id" params={{ id: p.avisoId }}>
-        {texto("talento.mis_postulaciones.ver_aviso")}
-      </EnlaceALaPagina>
-      <EnlaceALaPagina to="/mis-postulaciones">
-        {texto("talento.mis_postulaciones.volver")}
-      </EnlaceALaPagina>
     </>
   );
 }
@@ -391,7 +420,7 @@ function Detalle() {
 export const miPostulacion = createRoute({
   getParentRoute: () => raiz,
   path: "/mis-postulaciones/$id",
-  staticData: { lado: "persona", pestana: "mis_postulaciones", ancho: "columna" },
+  staticData: { lado: "persona", pestana: "mis_postulaciones", ancho: "ancha" },
   loader: async ({
     params,
   }): Promise<{ postulacion: MiPostulacion; cat: Catalogos; mensajes: PrimeraPagina }> => {
