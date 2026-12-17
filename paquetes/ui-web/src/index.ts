@@ -1,5 +1,7 @@
 // El catálogo de componentes de la web. Una pantalla solo llama lo que está
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
+
+export type { EstadoDelPaso } from "@coddvisor/ui-recetas";
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
