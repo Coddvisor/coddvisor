@@ -122,114 +122,108 @@ async function nadaSeSale(page: Page, donde: string) {
 
 test.beforeEach(async ({ page }) => conLosAvisos(page));
 
-test(
-  "RF-TAL-07: la tarjeta de la lista no dice el negocio; el aviso sí, con su insignia de ícono y palabra",
-  async ({ page }) => {
-    await page.setViewportSize(TELEFONO);
+test("RF-TAL-07: la tarjeta de la lista no dice el negocio; el aviso sí, con su insignia de ícono y palabra", async ({
+  page,
+}) => {
+  await page.setViewportSize(TELEFONO);
+  await page.goto("/");
+  const tarjeta = tarjetaDe(page, "Cajera");
+  await expect(tarjeta).toBeVisible();
+  await expect(tarjeta).not.toContainText(NEGOCIO);
+  await expect(page.locator("main")).not.toContainText(NEGOCIO);
+
+  await page.goto(`/trabajos/${CORTO}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cajera");
+  await expect(page.locator("main")).toContainText(NEGOCIO);
+  const insignia = page.getByText(texto("talento.publico.insignia"), { exact: true });
+  await expect(insignia).toBeVisible();
+  // La insignia es un estado: su ícono va con la palabra (EX-18), no un párrafo suelto.
+  await expect(insignia.locator("xpath=..").locator("svg[data-icono]")).toHaveCount(1);
+});
+
+test("EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegido de entrada", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  await page.goto("/");
+  const elegido = page.getByRole("complementary", { name: texto("talento.publico.elegido") });
+  await expect(elegido).toBeVisible();
+  await expect(elegido).toContainText(texto("talento.publico.sin_elegir"));
+  await expect(elegido.getByRole("heading", { name: "Cajera" })).toHaveCount(0);
+
+  await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
+  await expect(page).toHaveURL(new RegExp(`/\\?aviso=${CORTO}$`));
+  await expect(elegido.getByRole("heading", { level: 2, name: "Cajera" })).toBeVisible();
+  // La lista sigue a la izquierda, y el aviso a su lado.
+  const lista = await tarjetaDe(page, "Cajera").boundingBox();
+  const aviso = await elegido.boundingBox();
+  expect(aviso?.x ?? 0).toBeGreaterThanOrEqual((lista?.x ?? 0) + (lista?.width ?? 0));
+  // Una sola página con su título: el aviso elegido no lleva otro h1.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await revisar(page, "Avisos con un aviso elegido");
+
+  // En el teléfono no hay lado: tocar un aviso lleva a su página.
+  await page.setViewportSize(TELEFONO);
+  await page.goto("/");
+  await expect(elegido).toBeHidden();
+  await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
+  await expect(page).toHaveURL(new RegExp(`/trabajos/${CORTO}$`));
+});
+
+test("EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; la tarjeta muestra tres y «y N más»", async ({
+  page,
+}) => {
+  for (const tamano of [TELEFONO, COMPUTADORA]) {
+    await page.setViewportSize(tamano);
     await page.goto("/");
-    const tarjeta = tarjetaDe(page, "Cajera");
+    const tarjeta = tarjetaDe(page, PUESTO_LARGO);
     await expect(tarjeta).toBeVisible();
-    await expect(tarjeta).not.toContainText(NEGOCIO);
-    await expect(page.locator("main")).not.toContainText(NEGOCIO);
+    await expect(tarjeta.getByRole("listitem")).toHaveCount(3);
+    await expect(tarjeta).toContainText(texto("talento.publico.opciones_mas.varias", { n: "17" }));
+    await nadaSeSale(page, `la lista, a ${tamano.width}`);
 
-    await page.goto(`/trabajos/${CORTO}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cajera");
-    await expect(page.locator("main")).toContainText(NEGOCIO);
-    const insignia = page.getByText(texto("talento.publico.insignia"), { exact: true });
-    await expect(insignia).toBeVisible();
-    // La insignia es un estado: su ícono va con la palabra (EX-18), no un párrafo suelto.
-    await expect(insignia.locator("xpath=..").locator("svg[data-icono]")).toHaveCount(1);
-  },
-);
+    await page.goto(`/trabajos/${AL_LIMITE}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_LARGO);
+    await nadaSeSale(page, `el aviso, a ${tamano.width}`);
+  }
+  await page.goto(`/?aviso=${AL_LIMITE}`);
+  await expect(
+    page
+      .getByRole("complementary", { name: texto("talento.publico.elegido") })
+      .getByRole("heading", { level: 2, name: PUESTO_LARGO }),
+  ).toBeVisible();
+  await nadaSeSale(page, "el aviso elegido, a 1280");
+});
 
-test(
-  "EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegido de entrada",
-  async ({ page }) => {
-    await page.setViewportSize(COMPUTADORA);
-    await page.goto("/");
-    const elegido = page.getByRole("complementary", { name: texto("talento.publico.elegido") });
-    await expect(elegido).toBeVisible();
-    await expect(elegido).toContainText(texto("talento.publico.sin_elegir"));
-    await expect(elegido.getByRole("heading", { name: "Cajera" })).toHaveCount(0);
-
-    await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
-    await expect(page).toHaveURL(new RegExp(`/\\?aviso=${CORTO}$`));
-    await expect(elegido.getByRole("heading", { level: 2, name: "Cajera" })).toBeVisible();
-    // La lista sigue a la izquierda, y el aviso a su lado.
-    const lista = await tarjetaDe(page, "Cajera").boundingBox();
-    const aviso = await elegido.boundingBox();
-    expect(aviso?.x ?? 0).toBeGreaterThanOrEqual((lista?.x ?? 0) + (lista?.width ?? 0));
-    // Una sola página con su título: el aviso elegido no lleva otro h1.
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await revisar(page, "Avisos con un aviso elegido");
-
-    // En el teléfono no hay lado: tocar un aviso lleva a su página.
-    await page.setViewportSize(TELEFONO);
-    await page.goto("/");
-    await expect(elegido).toBeHidden();
-    await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
-    await expect(page).toHaveURL(new RegExp(`/trabajos/${CORTO}$`));
-  },
-);
-
-test(
-  "EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; la tarjeta muestra tres y «y N más»",
-  async ({ page }) => {
-    for (const tamano of [TELEFONO, COMPUTADORA]) {
-      await page.setViewportSize(tamano);
-      await page.goto("/");
-      const tarjeta = tarjetaDe(page, PUESTO_LARGO);
-      await expect(tarjeta).toBeVisible();
-      await expect(tarjeta.getByRole("listitem")).toHaveCount(3);
-      await expect(tarjeta).toContainText(
-        texto("talento.publico.opciones_mas.varias", { n: "17" }),
-      );
-      await nadaSeSale(page, `la lista, a ${tamano.width}`);
-
-      await page.goto(`/trabajos/${AL_LIMITE}`);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_LARGO);
-      await nadaSeSale(page, `el aviso, a ${tamano.width}`);
-    }
-    await page.goto(`/?aviso=${AL_LIMITE}`);
-    await expect(
-      page
-        .getByRole("complementary", { name: texto("talento.publico.elegido") })
-        .getByRole("heading", { level: 2, name: PUESTO_LARGO }),
-    ).toBeVisible();
-    await nadaSeSale(page, "el aviso elegido, a 1280");
-  },
-);
-
-test(
-  "EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Quiero postular»",
-  async ({ page }) => {
-    await page.setViewportSize(TELEFONO);
-    await page.goto(`/trabajos/${CORTO}`);
-    const titulo = page.getByRole("heading", { level: 1 });
-    await expect(titulo).toHaveText("Cajera");
-    const volver = page.getByRole("link", { name: texto("talento.publico.volver") });
-    await expect(volver).toBeVisible();
-    // «Volver» va antes del título.
-    expect((await volver.boundingBox())?.y ?? 0).toBeLessThan((await titulo.boundingBox())?.y ?? 0);
-    // El pago, grande: más que el texto corrido.
-    const pago = page.getByText(/S\/\s?1,130\.00/).first();
-    const tamano = await pago.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
-    expect(tamano).toBeGreaterThan(16);
-    // Un bloque con su ícono por cada cosa que el aviso trae.
-    for (const bloque of [
-      texto("talento.publico.tareas"),
-      texto("talento.publico.piden"),
-      texto("talento.publico.paga"),
-    ]) {
-      const region = page.getByRole("region", { name: bloque });
-      await expect(region, bloque).toBeVisible();
-      await expect(region.locator("svg[data-icono]").first(), bloque).toBeAttached();
-    }
-    // El pie lleva «Quiero postular», fijo abajo mientras se lee, sobre la barra de pestañas.
-    const postular = page.getByRole("button", { name: texto("talento.postular.boton") });
-    await expect(postular).toBeVisible();
-    const pie = postular.locator("xpath=ancestor::*[@data-barra-de-accion][1]");
-    await expect(pie).toHaveCSS("position", "sticky");
-    await revisar(page, "Un aviso");
-  },
-);
+test("EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Quiero postular»", async ({
+  page,
+}) => {
+  await page.setViewportSize(TELEFONO);
+  await page.goto(`/trabajos/${CORTO}`);
+  const titulo = page.getByRole("heading", { level: 1 });
+  await expect(titulo).toHaveText("Cajera");
+  const volver = page.getByRole("link", { name: texto("talento.publico.volver") });
+  await expect(volver).toBeVisible();
+  // «Volver» va antes del título.
+  expect((await volver.boundingBox())?.y ?? 0).toBeLessThan((await titulo.boundingBox())?.y ?? 0);
+  // El pago, grande: más que el texto corrido.
+  const pago = page.getByText(/S\/\s?1,130\.00/).first();
+  const tamano = await pago.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
+  expect(tamano).toBeGreaterThan(16);
+  // Un bloque con su ícono por cada cosa que el aviso trae.
+  for (const bloque of [
+    texto("talento.publico.tareas"),
+    texto("talento.publico.piden"),
+    texto("talento.publico.paga"),
+  ]) {
+    const region = page.getByRole("region", { name: bloque });
+    await expect(region, bloque).toBeVisible();
+    await expect(region.locator("svg[data-icono]").first(), bloque).toBeAttached();
+  }
+  // El pie lleva «Quiero postular», fijo abajo mientras se lee, sobre la barra de pestañas.
+  const postular = page.getByRole("button", { name: texto("talento.postular.boton") });
+  await expect(postular).toBeVisible();
+  const pie = postular.locator("xpath=ancestor::*[@data-barra-de-accion][1]");
+  await expect(pie).toHaveCSS("position", "sticky");
+  await revisar(page, "Un aviso");
+});

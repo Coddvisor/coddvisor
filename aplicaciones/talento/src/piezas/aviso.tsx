@@ -48,8 +48,7 @@ function datosDeLasOpciones(opciones: Opciones) {
 }
 
 /** Un dato vacío no se muestra: un rótulo sin valor no le dice nada a nadie. */
-const conValor = <T extends { valor: string }>(datos: T[]) =>
-  datos.filter((d) => d.valor !== "");
+const conValor = <T extends { valor: string }>(datos: T[]) => datos.filter((d) => d.valor !== "");
 
 /**
  * El aviso entero, como lo ve quien busca trabajo (EX-08, EX-10): arriba el puesto y lo que paga, grande;
