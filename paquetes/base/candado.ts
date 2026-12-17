@@ -74,7 +74,15 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
     "un cambio de tipo de una columna",
   ],
   [/\btruncate\s+(?!on\b)\w/i, "TRUNCATE"],
-  [/\bdelete\s+from\s+(?!(only\s+)?pg_temp\s*\.)/i, "DELETE"],
+  [/\bdelete\s+from\s+(?!\s*(only\s+)?pg_temp\s*\.)/i, "DELETE"],
+  [
+    /(?<!\b(?:function|procedure|routine)\s+)\bpgmq\s*\.\s*(?:drop_queue|purge_queue)\s*\(/i,
+    "una llamada que quita o vacía una cola de pgmq",
+  ],
+  [
+    /\bupdate\s+(?:only\s+)?(?:pg_catalog\s*\.\s*)?pg_settings\b/i,
+    "un UPDATE de pg_settings, que cambia un ajuste",
+  ],
   [
     /\bdisable\s+(row\s+level\s+security|trigger|rule)\b/i,
     "DISABLE de la seguridad por fila, un disparador o una regla",
@@ -124,7 +132,10 @@ function ajustesArmados(sql: string): string[] {
   const lectura = leerSql(sql);
   const armados: string[] = [];
   lectura.sentencias.forEach((sentencia, k) => {
-    for (const m of sentencia.matchAll(/\bset_config\s*\(\s*/gi)) {
+    // Solo las llamadas: en «function set_config(…)» (un permiso, un comentario) no se cambia nada.
+    for (const m of sentencia.matchAll(
+      /(?<!\b(?:function|procedure|routine)\s+(?:\w+\s*\.\s*)?)\bset_config\s*\(\s*/gi,
+    )) {
       const desde = m.index + m[0].length;
       const literal = sentencia.slice(desde).startsWith("''")
         ? textoDeUnExecute(sentencia, desde, lectura.textos[k] ?? [])
@@ -228,7 +239,7 @@ function esAjena(sentencia: string, esquema: string): boolean {
 // El de un disparador es «execute function|procedure nombre(» y el de un permiso,
 // «grant|revoke execute on»; «function», «procedure» y «on» pueden ser también el
 // nombre de una variable (execute procedure;), y entonces sí es un EXECUTE.
-const EJECUTA = /\bexecute\b(?!\s*(?:function|procedure)\s+[\w".]+\s*\()/gi;
+const EJECUTA = /\bexecute\b(?!\s*(?:function|procedure)\s+\w+(?:\s*\.\s*\w+)*\s*\()/gi;
 
 /** Cada EXECUTE de una sentencia, con lo que sigue hasta el EXECUTE siguiente (un loop puede traer otro). */
 export function ejecuciones(

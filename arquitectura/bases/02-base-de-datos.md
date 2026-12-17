@@ -1295,7 +1295,12 @@ corre el `format` de PostgreSQL, así que en una migración nueva se escribe
 dominio llamado `format` le ganan, y ahí nadie puede crear nada. Tampoco vale un
 nombre `U&"…"`, que no se puede leer, ni un `set_config` cuyo ajuste no sea un
 texto `'…'` simple; y un nombre entre comillas dobles pegado a una palabra
-(`delete from"t"`) se lee como si tuviera su espacio. (Cambio del 16-dic-2026.)
+(`delete from"t"`) se lee como si tuviera su espacio. (Cambio del 16-dic-2026.) Se leen como
+PostgreSQL los nombres con tilde o ñ, el comentario que corta un retorno de
+carro y el texto `E'…'` que sigue en la línea de abajo. Quitar o vaciar una cola
+de pgmq y un `UPDATE` de `pg_settings` piden `-- contraer:`. El candado lee el
+texto de la migración: es una red contra descuidos, no reemplaza a quien revisa.
+(Cambio del 17-dic-2026.)
 (Cambio del 14-dic-2026:
 antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
 marcas de proveedor, sí. Cambio del 15-dic-2026, con la tercera
