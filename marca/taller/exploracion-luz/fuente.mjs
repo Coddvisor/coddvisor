@@ -7,9 +7,9 @@
 // Ningún color se escribe aquí: salen de marca/colores.css y de las paletas del taller.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, CABEZA_CAJA, OJOS, OJO, PAPEL, EN_PAPEL, FILO_ANCHO, boleta, renglones, luz, iphone as appHoy } from '../icono-app/fuente.mjs';
-import { CAJA, ASA, TAPA, CIERRE, EN_MALETIN, GROSOR, MALETIN, FILO, iphone as talentoHoy } from '../icono-talento/fuente.mjs';
-import { banda, mancha, dentro, recorte, filtros } from '../gato/mascota.mjs';
+import { CABEZA, CABEZA_CAJA, OJOS, OJO, PAPEL, EN_PAPEL, FILO_ANCHO, boleta, renglones, luz, iphonePlano } from '../icono-app/fuente.mjs';
+import { CAJA, ASA, TAPA, CIERRE, EN_MALETIN, GROSOR, MALETIN, FILO, icono as talentoPlano } from '../icono-talento/fuente.mjs';
+import { banda, mancha, dentro, recorte, filtros, difuso } from '../luz.mjs';
 import { DIFUMINADOS as DIF, cabezaConLuz as cabeza, sombraDeLaCabeza, defs, fondo, caraConLuz as webCara } from '../logo/fuente.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
@@ -35,7 +35,6 @@ const NOCHE = app.boleta.filoOscuro;
 const PAPEL_SOMBRA = app.boleta.renglon;
 const FILO_CLARO = FILO('claro');
 
-const difuso = (p, n, op, d, mas = '') => `<g opacity="${op}" filter="url(#${p}d${String(n).replace('.', '_')})" ${mas}>${d}</g>`;
 const sinSvg = (s) => s.replace(/^<svg[^>]*>/, '').replace('</svg>\n', '').replace(/<title>.*?<\/title>/, '');
 const conIds = (s, p) => s.replaceAll('id="', `id="${p}`).replaceAll('url(#', `url(#${p}`);
 
@@ -181,13 +180,13 @@ const hoja = () => {
     ['Solo la luz', 'Lo que se sumó, sobre blanco', (p) => cara(p, 'soloLuz')],
   ], { chicos: [] });
   d += fila(650, '2. El ícono de la app', 'Hoy lleva un filo oscuro alrededor de la boleta. Con luz, la boleta se separa por la sombra que deja alrededor.', [
-    ['Hoy (aprobado, C26)', 'El de marca/taller/icono-app/', (p) => conIds(sinSvg(appHoy('claro')), p)],
-    ['Con luz, con filo', 'El mismo dibujo, más la luz', (p) => appConLuz(p, true)],
+    ['Antes (C26, plano)', 'El aprobado el 15-dic-2026', (p) => conIds(iphonePlano('claro'), p)],
+    ['Con luz, con filo', 'El de hoy, desde el 17-dic-2026 (C30)', (p) => appConLuz(p, true)],
     ['Con luz, sin filo', 'La sombra hace el trabajo del filo', (p) => appConLuz(p, false)],
   ]);
   d += fila(1270, '3. El ícono de Talento', 'El mismo gato. El maletín gana tapa, fondo y un asa con cuerpo.', [
-    ['Hoy (aprobado, C27)', 'El de marca/taller/icono-talento/', (p) => conIds(sinSvg(talentoHoy('claro')), p)],
-    ['Con luz, con filo', 'El mismo dibujo, más la luz', (p) => talentoConLuz(p, true)],
+    ['Antes (C27, plano)', 'El aprobado el 15-dic-2026', (p) => talentoPlano('maletin', 'claro', p)],
+    ['Con luz, con filo', 'El de hoy, desde el 17-dic-2026 (C30)', (p) => talentoConLuz(p, true)],
     ['Con luz, sin filo', 'La sombra hace el trabajo del filo', (p) => talentoConLuz(p, false)],
   ]);
   d += fila(1890, '4. El ícono de la web', 'La foto de perfil. Lleva el trazo exacto del logo; la guía de marca hoy no le permite sombras ni brillos.', [

@@ -13,6 +13,11 @@ celeste** en lugar de la boleta. La persona que lleva la app lo eligió el
 `coddvisor-talento-app-…` (desde el 17-dic-2026), junto a los del ícono de la
 app. Aquí quedan su fuente, sus tonos y la hoja de los caminos.
 
+**Desde el 17-dic-2026 lleva la luz del gato** (C30), igual que el ícono de la
+app y con su filo. El maletín suma un hilo de luz en el borde de arriba, sombra
+hacia el fondo y la sombra de la tapa y del cierre. La hoja de los caminos queda
+como registro, con los dibujos planos con que se compararon.
+
 ## Para quién y qué debe decir
 
 - **Para quién:** quien busca trabajo y el negocio que contrata
@@ -84,8 +89,9 @@ Cada dibujo está en SVG y en PNG. Para cambiarlo se corrige `fuente.mjs` o
 node marca/taller/icono-talento/fuente.mjs
 ```
 
-Los PNG se sacan de los SVG con la orden de Chrome que está en `../RELEVO.md`,
-«Las herramientas», y se guardan junto a ellos. `caminos.png` va con
+Los PNG se sacan de los SVG con `node marca/taller/logo/imagenes.mjs`, que los
+guarda junto a ellos, en `marca/logo/app/`. `caminos.png` se saca con la orden
+de Chrome de `../RELEVO.md`, «Las herramientas», con
 `--window-size=1640,1320`. Como el ícono ya está aprobado, un cambio del dibujo
 cambia la marca: lo aprueba la fundadora.
 

@@ -3,6 +3,13 @@
 Estado: **aprobado** por la fundadora el 15-dic-2026 (C26 de la brújula). Es el
 ícono de la app; la otra propuesta, la de la entrada, queda como registro.
 
+**Desde el 17-dic-2026 lleva la luz del gato** (C30). Lo decidió la persona que
+lleva la app, después de la exploración de `../exploracion-luz/`. El dibujo, la
+boleta y su filo son los mismos: se suman una luz y una sombra suaves en la
+cabeza, algo de fondo en los ojos, la sombra de la cabeza sobre el azul y la del
+papel hacia abajo. Las reglas son las del gato entero (`../gato/LEEME.md`). La
+prueba con diez personas, más abajo, se hizo con la versión plana.
+
 **Los archivos ya están en `marca/logo/app/`**, con el nombre `coddvisor-app-…`
 (desde el 17-dic-2026). Aquí quedan su fuente, sus tonos y la versión que no pasó
 la ronda 1. La guía de marca lo muestra como una excepción a la vista
@@ -34,14 +41,14 @@ Los seis dibujos están en `marca/logo/app/`, cada uno con el nombre
 |---|---|---|
 | `iphone-claro`, `iphone-oscuro`, `iphone-tenido` | El ícono del iPhone y sus dos variantes | Cuadrado entero de 1024, sin esquinas redondas ni transparencia: el recorte lo hace el teléfono |
 | `android-delante`, `android-fondo` | Las dos capas del ícono de Android | Lienzo de 108 exportado a 1024. La cara va dentro del círculo seguro de 66; la boleta sale por abajo a propósito |
-| `android-un-color` | El ícono cuando la persona pide íconos del color de su fondo de pantalla | Una sola tinta; los ojos y los renglones son huecos |
+| `android-un-color` | El ícono cuando la persona pide íconos del color de su fondo de pantalla | Una sola tinta; los ojos y los renglones son huecos. No lleva luz |
 
 En esta carpeta quedan:
 
 | Archivo | Para qué | Cómo es |
 |---|---|---|
 | `ronda-1-sin-boleta.svg` | La versión que no pasó la ronda 1 | Solo como registro |
-| `paleta.json` | Los tonos que la marca todavía no tiene | Los demás salen de `marca/colores.css` |
+| `paleta.json` | Los tonos que la marca todavía no tiene, y los grises de la luz en el ícono teñido | Los demás salen de `marca/colores.css`; la luz, de `../gato/paleta.json` |
 | `fuente.mjs` | El dibujo | Escribe los seis SVG en `marca/logo/app/` |
 
 Cada dibujo está en SVG y en PNG. Para cambiarlo se corrige `fuente.mjs` o
@@ -51,9 +58,13 @@ Cada dibujo está en SVG y en PNG. Para cambiarlo se corrige `fuente.mjs` o
 node marca/taller/icono-app/fuente.mjs
 ```
 
-Los PNG se sacan de los SVG con la orden de Chrome que está en `../RELEVO.md`, «Las
-herramientas», y se guardan junto a ellos, en `marca/logo/app/`. Como el ícono
-ya está aprobado, un cambio del dibujo cambia la marca: lo aprueba la fundadora.
+Los PNG se sacan de los SVG con `node marca/taller/logo/imagenes.mjs`, que los
+guarda junto a ellos, en `marca/logo/app/`. Como el ícono ya está aprobado, un
+cambio del dibujo cambia la marca: lo aprueba la fundadora.
+
+`fuente.mjs` conserva la versión plana, con el nombre `iphonePlano`, para las
+hojas que la comparan con la de hoy. Ningún archivo de `marca/logo/` sale de
+ella.
 
 ## Qué dijeron las personas
 

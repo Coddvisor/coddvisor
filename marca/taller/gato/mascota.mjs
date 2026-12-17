@@ -7,6 +7,7 @@
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CABEZA, CABEZA_CAJA, OJOS, OJO, LUZ } from '../icono-app/fuente.mjs';
+import { forma, banda, mancha, dentro, aparece, recorte, filtros } from '../luz.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const icono = JSON.parse(leer('../icono-app/paleta.json'));
@@ -53,33 +54,14 @@ const PATA_CERCA = 'M106 150C104 178 108 205 108 222C108 231 105 233 105 239C105
 const COLA = 'M170 238C192 244 220 242 230 222C238 204 236 184 228 172C223 165 216 166 217 173C218 178 222 184 223 196C225 214 216 230 196 232C186 233 178 232 170 230Z';
 const PIEZAS = [COLA, TRONCO, PATA_LEJOS, PATA_ATRAS, ANCA, PATA_CERCA];
 
-// --- Herramientas de luz ---
+// Los difuminados que usa el gato. Las herramientas de luz están en ../luz.mjs.
 const DIFUMINADOS = [0.5, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7];
-const idDif = (n) => String(n).replace('.', '_');
-// Una forma difuminada: su borde decrece solo. Un degradado que termina en transparente igual deja borde; esto no.
-const dif = (p, n) => `filter="url(#${p}d${idDif(n)})"`;
-const forma = (p, d, color, op, n, mas = '') => `<path d="${d}" fill="${color}" opacity="${op}" ${dif(p, n)} ${mas}/>`;
-const banda = (p, d, color, op, ancho, n) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-linecap="round" opacity="${op}" ${dif(p, n)}/>`;
-const mancha = (p, cx, cy, rx, ry, color, op, n, giro = 0) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${color}" opacity="${op}" ${dif(p, n)} transform="rotate(${giro} ${cx} ${cy})"/>`;
-// Se difumina primero y se recorta después: así el difuminado no se sale de la pieza.
-const dentro = (p, recorte, d, mascara = '') => `<g clip-path="url(#${p}${recorte})"${mascara && ` mask="url(#${p}${mascara})"`}>${d}</g>`;
-// Una máscara que va de nada a todo entre dos puntos: con ella una sombra o una pieza aparece de a pocos.
-// «huecos» son las piezas que van delante: debajo de ellas la sombra no se dibuja, para que no se transparente.
-const aparece = (p, nombre, [x1, y1], [x2, y2], minimo = 0, huecos = []) =>
-  `<linearGradient id="${p}${nombre}g" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="white" stop-opacity="${minimo}"/><stop offset="1" stop-color="white"/></linearGradient>` +
-  `<mask id="${p}${nombre}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="300" height="300"><rect x="-20" y="-20" width="300" height="300" fill="url(#${p}${nombre}g)"/>${huecos.map((d) => `<path d="${d}" fill="black"/>`).join('')}</mask>`;
-const recorte = (p, nombre, ...ds) => `<clipPath id="${p}${nombre}">${ds.map((d) => `<path d="${d}"/>`).join('')}</clipPath>`;
 // La luz del ícono, de arriba a la izquierda hacia abajo, extendida al gato entero para que todas las piezas la compartan.
 const luzDelIcono = (id, vuelve = '') => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${LIENZO[0] * LUZ.x1}" y1="${LIENZO[1] * LUZ.y1}" x2="${LIENZO[0] * LUZ.x2}" y2="${LIENZO[1] * LUZ.y2}"${vuelve && ` gradientTransform="${vuelve}"`}>` +
   BASE.map((c, i) => `<stop offset="${i / (BASE.length - 1)}" stop-color="${c}"/>`).join('') + '</linearGradient>';
 const VUELVE_CABEZA = `translate(${CENTRO[0]} ${CENTRO[1]}) scale(${1 / CAB.escala}) rotate(${-CAB.giro}) translate(${-CAB.x} ${-CAB.y})`;
 
-// Los filtros de difuminado que usa un dibujo. Cada uno se nombra con «p» y su medida.
-const filtros = (p, medidas = DIFUMINADOS) => medidas.map((n) => `<filter id="${p}d${idDif(n)}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="340"><feGaussianBlur stdDeviation="${n}"/></filter>`).join('');
-// Las herramientas de luz, para otros dibujos del taller (exploracion-luz/).
-export { forma, banda, mancha, dentro, aparece, recorte, filtros };
-
-const defs = (p) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, VUELVE_CABEZA) + filtros(p) +
+const defs = (p) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, VUELVE_CABEZA) + filtros(p, DIFUMINADOS) +
   recorte(p, 'tronco', TRONCO) + recorte(p, 'cuerpo', TRONCO, ANCA, PATA_ATRAS) + recorte(p, 'anca', ANCA) + recorte(p, 'atras', PATA_ATRAS) +
   recorte(p, 'lejos', PATA_LEJOS) + recorte(p, 'pecho', TRONCO, PATA_LEJOS) + recorte(p, 'cerca', PATA_CERCA) + recorte(p, 'cola', COLA) +
   // Las patas de adelante aparecen de a pocos desde el hombro; la sombra entre ellas y la que echa la de cerca, también.

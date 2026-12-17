@@ -1,5 +1,6 @@
 // Las imágenes PNG del logo: las de marca/logo/png/, las fotos de perfil, las vistas previas de enlace, los
-// respaldos de la pestaña y la hoja de logos. Salen de los SVG de marca/logo/, así que primero se corre fuente.mjs.
+// respaldos de la pestaña, la hoja de logos y los íconos de las apps. Salen de los SVG de marca/logo/, así que
+// primero se corren fuente.mjs y, si cambiaron, las fuentes de los íconos (icono-app/ e icono-talento/).
 // Uso, desde la raíz del repositorio: node marca/taller/logo/imagenes.mjs
 // Necesita Chrome: lo busca donde lo instala macOS, o en la variable CHROME.
 // Cada imagen conserva el tamaño y el lugar que tenía; solo cambia la cabeza del gato. La hoja de logos se arma
@@ -46,6 +47,14 @@ const foto = (destino, W, H, svg) => {
   writeFileSync(origen, svg);
   execFileSync(CHROME, ['--headless=new', '--hide-scrollbars', '--default-background-color=00000000', `--window-size=${W},${H}`, '--force-device-scale-factor=1', `--screenshot=${join(LOGO, destino)}`, `file://${origen}`], { stdio: 'ignore' });
 };
+
+// 0. Los íconos de las apps (marca/logo/app/), a 1024: los tres del iPhone y las dos capas de Android que llevan
+// luz. La de un solo color es una tinta plana y no cambia: su PNG se deja como está.
+for (const app of ['coddvisor-app', 'coddvisor-talento-app']) {
+  for (const pieza of ['iphone-claro', 'iphone-oscuro', 'iphone-tenido', 'android-delante', 'android-fondo']) {
+    foto(`app/${app}-${pieza}.png`, 1024, 1024, lienzo(1024, 1024, '', poner(archivo(`app/${app}-${pieza}.svg`), 0, 0, 1024)));
+  }
+}
 
 // 1. Los PNG de marca/logo/png/: cada SVG, a su tamaño de siempre y sin fondo.
 const COLORES = ['', '-fondo-oscuro', '-negativo', '-un-color'];
