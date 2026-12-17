@@ -1682,8 +1682,10 @@ Por qué: un dato en dos lugares, tarde o temprano, dice dos cosas distintas.
 
 La revisión (`paquetes/base/copias.ts`) comprueba que la etiqueta esté bien
 escrita, que su origen exista, que la clave esté validada y amarre esas
-columnas, que el disparador exista y esté encendido y que una copia para
-mostrar no decida. Halla las copias sin declarar de dos formas: una columna con
+columnas (con al menos otra columna que ate la fila con su original; si esa
+puede quedar vacía, sin ella no hay nada que comparar), que el disparador
+esté encendido, en la tabla de la copia o del original, al insertar y al
+cambiar, y que una copia para mostrar no decida. Halla las copias sin declarar de dos formas: una columna con
 el mismo nombre y tipo que la de la tabla a la que apunta una clave (sin contar
 las claves que solo dicen quién creó o cambió la fila) y la palabra «copia de»
 sin etiqueta. Lo que no ve lo pregunta quien aprueba. La revisión no comprueba

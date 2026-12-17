@@ -40,7 +40,7 @@ const AMARRE = `alter table prueba.hija add constraint hija_sede_fkey
 const POR_CLAVE = "[copia amarrada de prueba.padre.sede_id por clave hija_sede_fkey]";
 const DISPARADOR = `
   create function prueba.poner() returns trigger language plpgsql as 'begin return new; end';
-  create trigger poner before insert on prueba.hija for each row execute function prueba.poner();`;
+  create trigger poner before insert or update on prueba.hija for each row execute function prueba.poner();`;
 const POR_DISPARADOR = "[copia amarrada de prueba.padre.sede_id por disparador prueba.hija.poner]";
 
 describe("BD-19: las copias de la base", () => {
@@ -88,7 +88,7 @@ describe("BD-19: las copias de la base", () => {
 
   it("BD-03: amarrada por disparador: falta o está apagado", async () => {
     const falta =
-      "prueba.hija.sede_id: dice amarrarse por el disparador prueba.hija.poner, que no existe o está apagado (BD-19)";
+      "prueba.hija.sede_id: dice amarrarse por el disparador prueba.hija.poner, que no la vigila: debe estar encendido, en la tabla de la copia o del original, al insertar y al cambiar (BD-19)";
     assert.include(await faltasCon(comentar(POR_DISPARADOR)), falta);
     assert.include(
       await faltasCon(
@@ -147,6 +147,31 @@ describe("BD-19: las copias de la base", () => {
       "nucleo.tenant.oir: ejecuta prueba.oir, de otro módulo, y no está en SUSCRIPCIONES_A_OTRO_MODULO (BD-19)",
     );
   });
+
+  const trigger = (cuando: string) =>
+    `create trigger poner ${cuando} on prueba.hija for each row execute function prueba.poner();`;
+  const PARA = "[copia para mostrar de prueba.padre.sede_id]";
+  const FUNCION = `create function prueba.poner() returns trigger language plpgsql as 'begin return new; end';`;
+  for (const [nombre, ddl] of Object.entries({
+    "un disparador solo de réplica nunca corre": `${DISPARADOR} alter table prueba.hija enable replica trigger poner; ${comentar(POR_DISPARADOR)}`,
+    "un disparador de una tabla ajena no vigila": comentar(
+      "[copia amarrada de prueba.padre.sede_id por disparador nucleo.tenant.sello]",
+    ),
+    "un disparador solo al insertar no vigila los cambios": `${FUNCION} ${trigger("before insert")} ${comentar(POR_DISPARADOR)}`,
+    "una clave de una sola columna no ata la fila con su original": `alter table prueba.padre add unique (sede_id);
+      alter table prueba.hija add constraint hija_sede_fkey foreign key (sede_id) references prueba.padre (sede_id);
+      ${comentar(POR_CLAVE)}`,
+    "una copia para mostrar en la condición de un disparador decide": `${FUNCION}
+      create trigger solo before update on prueba.hija for each row when (new.sede_id is not null)
+      execute function prueba.poner(); ${comentar(PARA)}`,
+    "una copia para mostrar que calcula otra columna decide": `alter table prueba.hija add texto text
+      generated always as (sede_id::text) stored; ${comentar(PARA)}`,
+    "dos etiquetas están mal escritas": comentar(`[propio] ${PARA}`),
+  })) {
+    it(`BD-19: ${nombre}`, async () => {
+      assert.isNotEmpty(await faltasCon(ddl));
+    });
+  }
 
   it("BD-19: la base recién migrada no tiene ninguna falta de copias y toda copia dice su clase", async () => {
     assert.deepStrictEqual(await faltasDeCopias(consultar), []);

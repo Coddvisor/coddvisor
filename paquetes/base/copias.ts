@@ -21,15 +21,39 @@ import type { Consultar } from "./consultar.ts";
 export const COPIAS_PENDIENTES: Readonly<Record<string, string>> = {
   "empleo.aviso_publicado.nombre_publico": "S3",
   "empleo.aviso_publicado.distrito": "S3",
+  "empleo.aviso_publicado.pais_codigo": "S3",
+  "empleo.aviso_publicado.puesto": "S3",
+  "empleo.aviso_publicado.tareas": "S3",
+  "empleo.aviso_publicado.oficio_codigo": "S3",
+  "empleo.aviso_publicado.requiere_experiencia": "S3",
+  "empleo.aviso_publicado.tiene_ruc_activo_y_habido": "S3",
+  "empleo.aviso_publicado.numero_de_version": "S3",
+  "empleo.aviso_publicado.vence_en": "S3",
+  "empleo.opcion_publicada.orden": "S3",
+  "empleo.opcion_publicada.sueldo": "S3",
+  "empleo.opcion_publicada.moneda_codigo": "S3",
+  "empleo.opcion_publicada.moneda_decimales": "S3",
+  "empleo.opcion_publicada.unidad_codigo": "S3",
+  "empleo.opcion_publicada.horas_por_semana": "S3",
+  "empleo.opcion_publicada.dias_por_semana": "S3",
+  "empleo.opcion_publicada.personas": "S3",
   "control.cancelacion_del_negocio.negocio_id": "S4",
   "control.cancelacion_del_negocio.cancelada_en": "S4",
   "control.reporte_de_aviso.negocio_id": "S5",
+  "control.reporte_de_aviso.aviso_publicado_id": "S5",
+  "control.reportes_del_dia.aviso_publicado_id": "S5",
+  "control.revision_del_equipo.negocio_id": "S5",
   "control.revision_del_equipo.gravedad": "S5",
   "control.postulacion_vista.negocio_id": "S6",
   "control.segundo_paso_dado.cuenta_id": "S6",
   "empleo.silencio.cuenta_id": "S6",
   "empleo.postulacion.aviso_publicado_id": "S6",
+  "empleo.postulacion.copia": "S6",
   "identidad.invitacion.aceptada_por": "S6",
+  "control.membresia_de_cuenta.cuenta_id": "S6",
+  "control.membresia_de_cuenta.estado_de_la_membresia": "S6",
+  "control.membresia_de_cuenta.situacion_de_la_membresia": "S6",
+  "control.equipo_coddvisor.sistema": "S6",
 };
 
 /**
@@ -100,7 +124,8 @@ export async function faltasDeCopias(
 
   for (const col of columnas) {
     const comentario = col.comentario ?? "";
-    const m = ETIQUETA.exec(comentario);
+    const varias = (comentario.match(/\[(copia|foto|propio)\b/gi)?.length ?? 0) > 1;
+    const m = varias ? null : ETIQUETA.exec(comentario);
     const pendiente = pendientes[col.donde];
     if (pendiente !== undefined) {
       if (m || PARECE_ETIQUETA.test(comentario))
@@ -131,9 +156,9 @@ export async function faltasDeCopias(
       faltas.push(
         `${col.donde}: dice amarrarse por la clave ${amarre} y esa clave no la amarra a ${origen} (BD-19)`,
       );
-    if (forma === "disparador" && !(await estaEncendido(consultar, amarre as string)))
+    if (forma === "disparador" && !(await vigila(consultar, amarre as string, col, origen)))
       faltas.push(
-        `${col.donde}: dice amarrarse por el disparador ${amarre}, que no existe o está apagado (BD-19)`,
+        `${col.donde}: dice amarrarse por el disparador ${amarre}, que no la vigila: debe estar encendido, en la tabla de la copia o del original, al insertar y al cambiar (BD-19)`,
       );
     if (mostrar !== undefined && (await decide(consultar, col)))
       faltas.push(
@@ -163,7 +188,7 @@ async function amarraPorClave(
   const [esquema, tabla, columna] = origen.split(".") as [string, string, string];
   const filas = await consultar<{ ok: number }>(
     `select 1 as ok from pg_constraint k, lateral generate_subscripts(k.conkey, 1) i
-     where k.contype = 'f' and k.convalidated and k.conname = ${literal(nombre)}
+     where k.contype = 'f' and k.convalidated and cardinality(k.conkey) > 1 and k.conname = ${literal(nombre)}
        and k.conrelid = ${literal(`${col.esquema}.${col.tabla}`)}::regclass
        and k.confrelid = ${literal(`${esquema}.${tabla}`)}::regclass
        and ${columnaDe("k.conrelid", "k.conkey[i]")} = ${literal(col.columna)}
@@ -172,19 +197,33 @@ async function amarraPorClave(
   return filas.length > 0;
 }
 
-async function estaEncendido(consultar: Consultar, disparador: string): Promise<boolean> {
+/**
+ * El disparador está en la tabla de la copia o en la del original, corre en una
+ * sesión normal (ni apagado ni solo de réplica) y al insertar y al cambiar.
+ */
+async function vigila(
+  consultar: Consultar,
+  disparador: string,
+  col: Columna,
+  origen: string,
+): Promise<boolean> {
   const [esquema, tabla, nombre] = disparador.split(".");
-  if (!nombre) return false;
+  const suya = `${esquema}.${tabla}`;
+  if (!nombre || (suya !== `${col.esquema}.${col.tabla}` && !origen.startsWith(`${suya}.`)))
+    return false;
   const filas = await consultar<{ ok: number }>(
-    `select 1 as ok from pg_trigger g join pg_class c on c.oid = g.tgrelid
-     join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = ${literal(esquema as string)} and c.relname = ${literal(tabla as string)}
-       and g.tgname = ${literal(nombre)} and g.tgenabled <> 'D' and not g.tgisinternal`,
+    `select 1 as ok from pg_trigger g
+     where g.tgrelid = to_regclass(${literal(suya)}) and g.tgname = ${literal(nombre)}
+       and g.tgenabled in ('O', 'A') and not g.tgisinternal
+       and (g.tgtype & 20) = 20`,
   );
   return filas.length > 0;
 }
 
-/** Un índice, un check, una política o una clave depende de la columna. */
+/**
+ * Un índice, un check, una política, una clave, la condición de un disparador o
+ * el cálculo de otra columna depende de ella.
+ */
 async function decide(consultar: Consultar, col: Columna): Promise<boolean> {
   const relacion = literal(`${col.esquema}.${col.tabla}`);
   const filas = await consultar<{ ok: number }>(
@@ -192,7 +231,9 @@ async function decide(consultar: Consultar, col: Columna): Promise<boolean> {
      join pg_attribute a on a.attrelid = d.refobjid and a.attnum = d.refobjsubid
      where d.refclassid = 'pg_class'::regclass and d.refobjid = ${relacion}::regclass
        and a.attname = ${literal(col.columna)}
-       and (d.classid in ('pg_constraint'::regclass, 'pg_policy'::regclass)
+       and (d.classid in ('pg_constraint'::regclass, 'pg_policy'::regclass, 'pg_trigger'::regclass)
+            or (d.classid = 'pg_attrdef'::regclass
+                and exists (select 1 from pg_attrdef x where x.oid = d.objid and x.adnum <> a.attnum))
             or (d.classid = 'pg_class'::regclass
                 and exists (select 1 from pg_index i where i.indexrelid = d.objid)))`,
   );

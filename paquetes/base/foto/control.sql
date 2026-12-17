@@ -234,7 +234,7 @@ create table control.equipo_coddvisor (
   horas_del_segundo_paso smallint not null default 12,  -- Cuántas horas vale el segundo paso dado en una sesión. Después, pide el código otra vez.
   intentos_del_segundo_paso smallint not null default 5,  -- Cuántos códigos equivocados seguidos se aceptan antes de bloquear la app de códigos un rato.
   minutos_de_bloqueo smallint not null default 15,  -- Por cuántos minutos se bloquea la app de códigos al llegar al tope de códigos equivocados.
-  sistema text not null,  -- El sistema donde tiene este rol. Las filas de antes de esta migración son de Talento. Sin valor por omisión: cada alta lo dice. [copia amarrada de control.rol_del_equipo.sistema por disparador control.equipo_coddvisor.equipo_con_rol_activo]
+  sistema text not null,  -- El sistema donde tiene este rol. Las filas de antes de esta migración son de Talento. Sin valor por omisión: cada alta lo dice.
   origen text not null,  -- De dónde viene el acceso: piso (la fundadora y un administrador del repositorio, que solo cambian por migración) o pedido (un pedido de acceso entre sistemas aceptado por las dos partes). No cambia nunca. Sin valor por omisión: cada alta lo dice.
   pedido_id uuid  -- El pedido de acceso que dio esta fila. Vacío en el piso, y solo en el piso. Un pedido da un solo acceso.
 );
@@ -371,8 +371,8 @@ create table control.membresia_de_cuenta (
   negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
   membresia_id uuid not null,  -- La membresía (identidad.membresia). Sin clave foránea: identidad es otro módulo (05, regla 2); la escribe su disparador en la misma transacción.
   cuenta_id uuid not null,  -- La cuenta.
-  situacion_de_la_membresia text not null,  -- Copia de identidad.membresia.situacion. [copia amarrada de identidad.membresia.situacion por disparador identidad.membresia.copia_en_el_indice]
-  estado_de_la_membresia text not null,  -- Copia de identidad.membresia.estado. [copia amarrada de identidad.membresia.estado por disparador identidad.membresia.copia_en_el_indice]
+  situacion_de_la_membresia text not null,  -- Copia de identidad.membresia.situacion.
+  estado_de_la_membresia text not null,  -- Copia de identidad.membresia.estado.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se copió por primera vez. Lo pone la base.
   creado_por uuid,  -- Quién creó la membresía, si actuó una cuenta abierta por el portero. Lo pone la base.
   actualizado_en timestamp with time zone not null default now(),  -- Cuándo se copió por última vez. Lo pone la base.

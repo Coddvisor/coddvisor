@@ -168,7 +168,7 @@ CREATE TRIGGER sello BEFORE INSERT ON empleo.aviso_version FOR EACH ROW EXECUTE 
 -- tabla empleo.bloqueo (clase persona; seguridad por fila: forzada): La persona bloqueó a un negocio (RF-TAL-13, decisión 4 del 7-dic-2026): desde entonces el negocio no le escribe ni le propone entrevistas (CV080), y su entrevista vigente con él quedó cancelada por ella. Uno vigente por persona y negocio. Desbloquear y reportar al negocio (RF-TAL-17) llegan después.
 create table empleo.bloqueo (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid,  -- La cuenta de quien bloqueó. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.bloqueo.cuenta_de_su_postulacion]
+  cuenta_id uuid,  -- La cuenta de quien bloqueó. Vacía al olvidarla. [foto de empleo.postulacion.cuenta_id]
   negocio_id uuid not null,  -- El negocio bloqueado: el dueño del aviso de la postulación desde la que bloqueó. [copia amarrada de empleo.postulacion.negocio_id por clave bloqueo_negocio_de_la_postulacion_fkey]
   postulacion_id uuid,  -- La postulación desde la que bloqueó. Vacía cuando esa postulación se vació (empleo.vaciar_postulacion): el bloqueo sigue valiendo para la persona y el negocio.
   bloqueado_en timestamp with time zone not null,  -- Cuándo bloqueó.
@@ -206,7 +206,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.bloqueo FOR EACH STATEMENT E
 create table empleo.celular_visto (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación cuyo celular se vio.
-  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien lo vio): así la persona lo ve. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.celular_visto.negocio]
+  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien lo vio): así la persona lo ve. Vacía al olvidarla. [foto de empleo.postulacion.cuenta_id]
   visto_en timestamp with time zone not null,  -- Cuándo lo vio el negocio.
   olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona. [propio]
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
@@ -259,7 +259,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.consentimiento_version FOR E
 create table empleo.entrevista (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación.
-  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien la propuso): así la persona la ve. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.entrevista.negocio]
+  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien la propuso): así la persona la ve. Vacía al olvidarla. [foto de empleo.postulacion.cuenta_id]
   inicia_en timestamp with time zone not null,  -- El día y la hora de la entrevista, en el huso del local del aviso.
   situacion text not null default 'propuesta'::text,  -- propuesta, aceptada, realizada (aceptada y su hora ya pasó: se anota al proponer la siguiente), cancelada u olvidada. Su ciclo de vida, aparte de estado.
   lado_que_cancelo text,  -- Quién la canceló: persona, negocio o coddvisor (el equipo retiró el aviso, RF-TAL-17). Vacío mientras está vigente.
@@ -329,7 +329,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.equipo_de_visita FOR EACH ST
 create table empleo.mensaje (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación de la conversación.
-  cuenta_id uuid,  -- La cuenta de quien postuló, en todo mensaje (también en los del negocio): así la persona ve su conversación. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.mensaje.negocio]
+  cuenta_id uuid,  -- La cuenta de quien postuló, en todo mensaje (también en los del negocio): así la persona ve su conversación. Vacía al olvidarla. [foto de empleo.postulacion.cuenta_id]
   quien text not null,  -- Quién lo escribió: persona o negocio.
   texto text (estadísticas 0),  -- [personal] Lo que se escribió, de 1 a 1000 caracteres. Vacío al olvidar a la persona.
   escrito_en timestamp with time zone not null,  -- Cuándo se escribió. Ordena la conversación y cuenta el tope del día.
@@ -445,7 +445,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.oficio FOR EACH STATEMENT EX
 create table empleo.opcion_publicada (
   id uuid not null,  -- El id de la opción del aviso.
   aviso_publicado_id uuid not null,  -- El aviso publicado.
-  orden smallint not null,  -- Su lugar en el aviso. [propio]
+  orden smallint not null,  -- Su lugar en el aviso.
   sueldo nucleo.importe not null,  -- El sueldo bruto por unidad de pago.
   moneda_codigo text not null,  -- La moneda del sueldo.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda.
@@ -674,7 +674,7 @@ create table empleo.postulacion (
   opcion_publicada_id uuid not null,  -- La opción del aviso que eligió.
   numero_de_version_del_aviso integer not null,  -- La versión publicada del aviso que aceptó (empleo.aviso_version.numero).
   consentimiento_version integer not null,  -- La versión del texto de consentimiento que aceptó.
-  copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla. [foto de empleo.perfil_postulante]
+  copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla.
   celular_enviado text (estadísticas 0),  -- [personal] El celular que envió. Ninguna puerta lo entrega antes de una entrevista aceptada (RF-TAL-11). Se vacía al retirarse o al olvidarla.
   tiene_la_edad_minima boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
   situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada u olvidada. Cambia solo por empleo.transicion. Su ciclo de vida, aparte de estado.
@@ -729,7 +729,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEME
 create table empleo.postulacion_evento (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación. [copia amarrada de empleo.entrevista.postulacion_id por clave postulacion_evento_entrevista_de_la_postulacion_fkey]
-  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien dio el paso): así la persona ve su línea de tiempo. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.postulacion_evento.negocio]
+  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien dio el paso): así la persona ve su línea de tiempo. Vacía al olvidarla. [foto de empleo.postulacion.cuenta_id]
   hacia text not null,  -- La situación a la que llegó la postulación, o el paso de su entrevista: entrevista_propuesta, entrevista_aceptada, entrevista_realizada (con la hora de la entrevista) o entrevista_cancelada.
   motivo_codigo text,  -- El motivo, si el paso lo lleva. [propio]
   quien text not null,  -- Quién dio el paso: persona, negocio o coddvisor (el equipo retiró el aviso y canceló la entrevista). Nunca qué integrante.
