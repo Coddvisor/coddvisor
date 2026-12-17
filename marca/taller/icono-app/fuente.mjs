@@ -81,7 +81,8 @@ export const android = {
 
 // Escribe solo si se corre este archivo, no si otro lo importa (icono-talento/ toma de aquí el gato).
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  const guardar = (nombre, texto) => writeFileSync(new URL(`./${nombre}.svg`, import.meta.url), texto);
+  // Los seis van a marca/logo/app/ desde que la fundadora los aprobó (C26); aquí quedan la fuente y los tonos.
+  const guardar = (nombre, texto) => writeFileSync(new URL(`../../logo/app/coddvisor-app-${nombre}.svg`, import.meta.url), texto);
   for (const modo of Object.keys(MODOS)) guardar(`iphone-${modo}`, iphone(modo));
   guardar('android-delante', android.delante());
   guardar('android-fondo', android.fondo());
