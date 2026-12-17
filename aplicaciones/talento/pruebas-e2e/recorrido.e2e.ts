@@ -97,7 +97,7 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
 
   // 3. Su cuenta, todavía sin negocio.
   await expect(page).toHaveURL(/\/cuenta$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.cuenta.titulo"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_cuenta"));
   await expect(page.getByText(perfil.email)).toBeVisible();
   await expect(page.getByText(texto("talento.cuenta.sin_negocio_titulo"))).toBeVisible();
 
@@ -234,7 +234,7 @@ test("RF-TAL-19: cada página dice Coddvisor Talento, la línea de servicio priv
   await entrarComo(page, perfilDe(PERSONAS.paginas));
   await expect(page).toHaveURL(/\/cuenta$/);
   // Como las demás: se revisa cuando la página ya está, no apenas cambia la dirección.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.cuenta.titulo"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_cuenta"));
   await revisar("cuenta");
 
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
@@ -268,7 +268,7 @@ test("RF-TAL-19: si una página falla, el error sale dentro del Marco y deja rei
   await revisarMarco(page);
   fallar = false;
   await page.getByRole("button", { name: texto("talento.error.reintentar") }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.cuenta.titulo"));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_cuenta"));
 });
 
 test("RF-TAL-02: si su negocio no se puede leer, la cuenta lo dice y no ofrece registrar otro", async ({
