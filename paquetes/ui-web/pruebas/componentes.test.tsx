@@ -587,6 +587,24 @@ describe("ui-web: los componentes del catálogo", () => {
       assert.include(radios, `for="${m[1]}"`);
   });
 
+  it("EX-18: la pastilla, en sus dos formas, nunca dice su estado solo con el color: cada tono trae su ícono", () => {
+    const tonos = ["espera", "correcto", "aviso", "cerrado"] as const;
+    for (const forma of ["pastilla", "texto"] as const) {
+      const iconos = tonos.map((tono) => {
+        const h = html(
+          <Pastilla tono={tono} forma={forma}>
+            Situación
+          </Pastilla>,
+        );
+        assert.match(h, /<svg[^>]*aria-hidden="true"/, `${forma}, ${tono}`);
+        return /data-icono="([^"]+)"/.exec(h)?.[1];
+      });
+      assert.lengthOf(new Set(iconos), tonos.length, `${forma}: un ícono distinto por tono`);
+    }
+    // La forma de texto no lleva el fondo de la pastilla.
+    assert.notMatch(html(<Pastilla forma="texto">Enviada</Pastilla>), /bg-/);
+  });
+
   it("RF-TAL-09: la pastilla dice la situación con ícono y texto, y la línea de tiempo es una lista ordenada", () => {
     const p = html(<Pastilla tono="correcto">Le interesa</Pastilla>);
     assert.match(p, /<svg[^>]*aria-hidden="true"/);

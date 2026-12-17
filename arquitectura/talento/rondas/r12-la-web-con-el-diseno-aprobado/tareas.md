@@ -252,9 +252,9 @@ corregido o anotado con su motivo en la solicitud de 4a.
   la pieza `piezas/camino.tsx` con las etapas de Talento: enviada, le
   interesa, entrevista y respuesta. Cumple: EX-08. Hecho cuando: su prueba
   pasa con cada situación de una postulación. (hecha por DN, 2026-12-17)
-- [ ] T49 `Pastilla` con `forma`, y el ícono que sale de su tono, de una
+- [x] T49 `Pastilla` con `forma`, y el ícono que sale de su tono, de una
   lista cerrada. Cumple: EX-18. Hecho cuando: ningún estado depende solo del
-  color, y su prueba lo comprueba.
+  color, y su prueba lo comprueba. (hecha por DN, 2026-12-17)
 - [ ] T50 Mis postulaciones: el cupo como barra, filas que se tocan enteras
   con su situación y lo que sigue, cuándo se libera un lugar, «Ver más» y la
   pantalla vacía con «Buscar trabajos». Necesita: T47, T48, T49. Cumple:

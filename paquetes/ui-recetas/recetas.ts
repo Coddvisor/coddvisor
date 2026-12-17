@@ -470,18 +470,24 @@ export type PropsDeGrupo = VariantProps<typeof grupo>;
 /** La situación de algo en una pastilla: con ícono y texto, nunca solo con el color (EX-18). */
 export const pastilla = tv({
   base: [
-    "inline-flex items-center gap-2 self-start rounded-pill px-3 py-1",
+    "inline-flex items-center gap-2 self-start",
     "text-small leading-small font-medium [&>svg]:size-icon-sm [&>svg]:shrink-0",
   ],
   variants: {
-    tono: {
-      espera: "bg-muted text-foreground",
-      correcto: "bg-success-surface text-success",
-      aviso: "bg-warning-surface text-warning",
-      cerrado: "bg-muted text-muted-foreground",
-    },
+    tono: { espera: "", correcto: "", aviso: "", cerrado: "" },
+    forma: { pastilla: "rounded-pill px-3 py-1", texto: "" },
   },
-  defaultVariants: { tono: "espera" },
+  compoundVariants: [
+    { forma: "pastilla", tono: "espera", class: "bg-muted text-foreground" },
+    { forma: "pastilla", tono: "correcto", class: "bg-success-surface text-success" },
+    { forma: "pastilla", tono: "aviso", class: "bg-warning-surface text-warning" },
+    { forma: "pastilla", tono: "cerrado", class: "bg-muted text-muted-foreground" },
+    { forma: "texto", tono: "espera", class: "text-foreground" },
+    { forma: "texto", tono: "correcto", class: "text-success" },
+    { forma: "texto", tono: "aviso", class: "text-warning" },
+    { forma: "texto", tono: "cerrado", class: "text-muted-foreground" },
+  ],
+  defaultVariants: { tono: "espera", forma: "pastilla" },
 });
 export type PropsDePastilla = VariantProps<typeof pastilla>;
 
