@@ -1,6 +1,6 @@
 # Contenidos de Talento: guías y artículos
 
-Estado: borradores. Puesto al día el 15-dic-2026. Las guías salen desde enero
+Estado: borradores. Puesto al día el 16-dic-2026. Las guías salen desde enero
 de 2027. Ninguna pieza está publicada y ninguna tiene revisión externa.
 
 ## 1. Qué es esta carpeta
@@ -80,7 +80,7 @@ El campo `estado` dice una de estas cuatro frases, tal cual.
 | Estado | Qué quiere decir | Para pasar al siguiente |
 |---|---|---|
 | `borrador` | Escrita, con las fuentes leídas por quien la redactó | Cada cifra de ley con su clave de dato. Ninguna fuente sin fecha de lectura. Ningún `[POR CONFIRMAR]` en el cuerpo: lo que no se confirmó se saca del texto o se pasa a «Para quien revisa». Enlaces internos que llegan a una pieza que existe. Una segunda lectura de quien no la escribió, con alguien sin contexto técnico |
-| `verificado` | Cada afirmación se contrastó con su fuente oficial y la pieza cumple las reglas de la sección 7 | La firma de quien corresponde según la sección 6. Las piezas que no piden revisor (hoy TAL-G-01 y TAL-G-04) pueden publicarse con la línea «Sin revisión externa todavía» |
+| `verificado` | Cada afirmación se contrastó con su fuente oficial y la pieza cumple las reglas de la sección 7 | La firma de quien corresponde según la sección 6. Las piezas que no piden revisor (hoy TAL-G-01, TAL-G-03, TAL-G-04 y TAL-G-16) pueden publicarse con la línea «Sin revisión externa todavía» |
 | `con revisor` | Una persona real (abogado o contador) la firmó, con su nombre y la fecha. El sello exacto es la decisión 4 de [decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md). | Publicarla |
 | `publicado en www` | Está en www.coddvisor.com, con su fecha de verificación a la vista | Fin: las guías no se mudan (decisión 1) |
 
@@ -114,7 +114,7 @@ Reglas:
   de inventar, en el campo del dato o en «Para quien revisa». Ninguna fuente
   secundaria (un medio de prensa o un estudio) sostiene sola una cifra.
 - Cada clave declarada se usa en el texto y cada clave usada está declarada.
-  Hoy las 17 piezas cumplen eso.
+  Hoy las 18 piezas cumplen eso.
 - **Un mismo hecho lleva una misma clave en todas las piezas.** Hoy cada pieza
   repite la declaración en su propio encabezado, así que una ley que cambia
   obliga a corregir todas las piezas que la declaran. Las claves compartidas
@@ -122,11 +122,11 @@ Reglas:
 
 | Clave | Piezas que la declaran |
 |---|---|
-| `rmv` | TAL-G-01, TAL-G-04, TAL-G-08, TAL-G-11, TAL-G-12, TAL-G-13, TAL-G-15, TAL-N-01 |
-| `jornada_maxima` | TAL-G-01, TAL-G-04, TAL-G-11, TAL-G-12, TAL-G-13, TAL-G-15, TAL-N-01 |
+| `rmv` | TAL-G-08, TAL-G-11, TAL-G-12, TAL-G-13, TAL-G-15, TAL-N-01 |
+| `jornada_maxima` | TAL-G-11, TAL-G-12, TAL-G-13, TAL-G-15, TAL-N-01 |
 | `rmv_segundo_tramo` | TAL-G-08, TAL-G-15, TAL-N-01 |
-| `cul_vigencia` | TAL-G-03, TAL-G-06, TAL-G-07 |
-| `cul_costo`, `cul_edad_minima` | TAL-G-03, TAL-G-06, TAL-G-07 (cada una en dos de las tres) |
+| `cul_vigencia` | TAL-G-06, TAL-G-07 |
+| `cul_costo` | TAL-G-06, TAL-G-07 |
 | `carnet_vigencia_alimentos`, `carnet_vigencia_otros` | TAL-G-06, TAL-G-14 |
 | `plazo_constancia_baja_t_registro` | TAL-G-09, TAL-G-10 |
 | `plazo_copia_contrato` | TAL-G-13, TAL-G-15 |
@@ -142,12 +142,15 @@ catálogo único de datos, las piezas solo citarán la clave.
 
 | Riesgo | Qué trae | Quién lo revisa | Piezas |
 |---|---|---|---|
-| Bajo | Consejo práctico con pocas cifras de ley | Una persona de Coddvisor lee las afirmaciones. Si trae alguna cifra de ley o una recomendación de SUNAFIL, una revisión ligera de abogado | TAL-G-01, TAL-G-03, TAL-G-04, TAL-G-06, TAL-N-01, TAL-N-02 |
+| Bajo | Consejo práctico con pocas cifras de ley | Una persona de Coddvisor lee las afirmaciones. Si trae alguna cifra de ley o una recomendación de SUNAFIL, una revisión ligera de abogado | TAL-G-01, TAL-G-03, TAL-G-04, TAL-G-06, TAL-G-16, TAL-N-01, TAL-N-02 |
 | Medio | Cita normas o plazos con fuente oficial leída | Abogado laboral, con nombre y fecha | TAL-G-02, TAL-G-05, TAL-G-07, TAL-G-10, TAL-G-11, TAL-G-13, TAL-G-14, TAL-G-15 |
 | Alto | Dice lo que le toca a la persona por ley, depende del tamaño del negocio, de una ley sin reglamento o de una reforma que empieza | Abogado laboral y contador. No se publica sin ambos | TAL-G-08, TAL-G-09, TAL-G-12 |
 
-El riesgo está declarado en la sección «Para quien revisa» de seis piezas
-(TAL-G-04, -06, -07, -12, -13, -14). En las demás lo asignó la revisión del
+Desde el 16-dic-2026, TAL-G-01, -03, -04 y -16 no traen cifras ni normas de
+ley ni recomendaciones de SUNAFIL, y por eso no piden revisor. Para publicar
+una cifra en ellas, la pieza vuelve a pedir abogado.
+
+El riesgo está declarado en la sección «Para quien revisa» de algunas piezas. En las demás lo asignó la revisión del
 15-dic-2026 con el criterio de la tabla y lleva un asterisco en el índice:
 corrígalo quien revise si no está de acuerdo.
 
@@ -172,7 +175,7 @@ clara se marca en «Para quien revisa» y no se afirma en el cuerpo.
 - Nunca se dice que una oferta o un negocio es «seguro». Nunca se promete que
   Talento consigue trabajo. Nunca se pide dinero, la foto del DNI ni datos de
   terceros.
-- Cada pieza dice hasta cuándo es cierta (`cierto_hasta`). Hoy es 15-dic-2026.
+- Cada pieza dice hasta cuándo es cierta (`cierto_hasta`).
 
 ## 8. Índice de piezas
 
@@ -182,10 +185,10 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 
 | Código | Título | Ruta de destino | Riesgo | Revisión que necesita | Palabras | Estado | Cierto hasta |
 |---|---|---|---|---|---|---|---|
-| TAL-G-01 | [Cómo pedir trabajo por WhatsApp: mensajes para copiar](guias/pedir-trabajo-por-whatsapp.md) | `/talento/guias/pedir-trabajo-por-whatsapp/` | bajo | Ninguna externa (lectura interna) | 1,130 | borrador | 2027-06-30 |
+| TAL-G-01 | [Cómo pedir trabajo por WhatsApp: mensajes para copiar](guias/pedir-trabajo-por-whatsapp.md) | `/talento/guias/pedir-trabajo-por-whatsapp/` | bajo* | Ninguna externa (lectura interna) | 1,166 | borrador | 2027-06-30 |
 | TAL-G-02 | [Señales de una oferta de trabajo falsa](guias/senales-de-una-oferta-falsa.md) | `/talento/guias/senales-de-una-oferta-falsa/` | medio* | Abogado | 1,072 | borrador | 2027-03-31 |
-| TAL-G-03 | [Su CV en el celular, paso a paso, sin experiencia](guias/cv-en-el-celular-sin-experiencia.md) | `/talento/guias/cv-en-el-celular-sin-experiencia/` | bajo* | Abogado (ligera) | 1,289 | borrador | 2027-06-30 |
-| TAL-G-04 | [Cómo responder «hábleme de usted» en una entrevista](guias/hableme-de-usted-como-responder.md) | `/talento/guias/hableme-de-usted-como-responder/` | bajo | Ninguna externa (lectura interna) | 1,198 | borrador | 2027-06-30 |
+| TAL-G-03 | [Su CV en el celular, paso a paso, sin experiencia](guias/cv-en-el-celular-sin-experiencia.md) | `/talento/guias/cv-en-el-celular-sin-experiencia/` | bajo* | Ninguna externa (lectura interna) | 1,601 | borrador | 2027-06-30 |
+| TAL-G-04 | [Cómo responder «hábleme de usted» en una entrevista](guias/hableme-de-usted-como-responder.md) | `/talento/guias/hableme-de-usted-como-responder/` | bajo* | Ninguna externa (lectura interna) | 1,131 | borrador | 2027-06-30 |
 | TAL-G-05 | [Qué le preguntarán en la entrevista, según su oficio](guias/preguntas-de-entrevista-por-oficio.md) | `/talento/guias/preguntas-de-entrevista-por-oficio/` | medio* | Abogado | 1,246 | borrador | 2027-06-30 |
 | TAL-G-06 | [Qué llevar y qué ponerse para la entrevista de trabajo](guias/que-llevar-y-que-ponerse-a-la-entrevista.md) | `/talento/guias/que-llevar-y-que-ponerse-a-la-entrevista/` | bajo | Abogado (ligera) | 1,324 | borrador | 2027-06-30 |
 | TAL-G-07 | [Certijoven y Certiadulto: qué es el CUL y cómo sacarlo](guias/certificado-unico-laboral.md) | `/talento/guias/certificado-unico-laboral/` | medio | Abogado | 1,235 | borrador | 2027-06-15 |
@@ -199,8 +202,9 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-G-15 | [Cómo leer un aviso de trabajo: sueldo, horario y días](guias/como-leer-un-aviso-de-trabajo.md) | `/talento/guias/como-leer-un-aviso-de-trabajo/` | medio* | Abogado | 1,299 | borrador | 2027-06-30 |
 | TAL-N-01 | [Cómo escribir un aviso de trabajo que traiga a la persona correcta](negocios/escribir-un-aviso-de-trabajo.md) | `/blog/escribir-un-aviso-de-trabajo/` | bajo* | Abogado (ligera) | 1,267 | borrador | 2027-06-30 |
 | TAL-N-02 | [Qué preguntar en una entrevista de trabajo y qué no](negocios/que-preguntar-en-una-entrevista-y-que-no.md) | `/blog/que-preguntar-en-una-entrevista/` | bajo* | Abogado (ligera) | 1,369 | borrador | 2027-06-30 |
+| TAL-G-16 | [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista](guias/preguntas-dificiles-de-entrevista.md) | `/talento/guias/preguntas-dificiles-de-entrevista/` | bajo | Ninguna externa (lectura interna) | 1,163 | borrador | 2027-12-31 |
 
-Total: 17 piezas, unas 21,500 palabras. TAL-G-09 vence el 31-dic-2026, antes de
+Total: 18 piezas, unas 23,000 palabras. TAL-G-09 vence el 31-dic-2026, antes de
 que salgan las guías: su sección sobre la CTS (compensación por tiempo de
 servicios) hay que reescribirla con lo que rija desde el 1-ene-2027.
 
@@ -222,7 +226,7 @@ Se comparó con `../propuestas/talento-contenidos.md` y con el mapa de demanda
 de los informes privados. La comparación de temas con las páginas de www se
 hizo por tema, no línea por línea.
 
-### Guías para quien busca trabajo: 13 de las 14 existen, más 2 que el plan no numera
+### Guías para quien busca trabajo: 13 de las 14 existen, más 3 que el plan no numera
 
 | N.º del plan | Tema | Pieza |
 |---|---|---|
@@ -242,6 +246,7 @@ hizo por tema, no línea por línea.
 | 14 | CV en el celular sin experiencia | TAL-G-03 |
 | sin número | Señales de una oferta falsa | TAL-G-02 (del plan de «las primeras semanas» y de la guía contra estafas) |
 | sin número | Cómo leer un aviso de trabajo | TAL-G-15 (de «las primeras semanas») |
+| sin número | Preguntas difíciles de entrevista | TAL-G-16 (pedida el 16-dic-2026) |
 
 ### Artículos para el dueño: 2 de los 12 existen
 
@@ -288,10 +293,12 @@ mayores de 18 años.
   cada guía recibe al menos un enlace de otra. El `/talento/guias/` que
   aparece en TAL-G-02 y TAL-G-11 es la página de índice de la sección, que
   todavía no existe.
+- TAL-G-01, -03, -04 y -16 se publican juntas: enlazan solo entre sí y al
+  artículo de sueldo mínimo de www. Sus enlaces a otras guías y a herramientas
+  vuelven cuando esas existan.
 - Enlaces a herramientas que todavía no existen (se prenden cuando se
   construyan): `/talento/herramientas/revise-una-oferta/` (TAL-G-02, -11, -13,
-  -15), `/talento/herramientas/cv-sin-cuenta/` (TAL-G-01, -02, -06),
-  `/talento/herramientas/mensaje-para-pedir-trabajo/` (TAL-G-01) y
+  -15), `/talento/herramientas/cv-sin-cuenta/` (TAL-G-02, -06) y
   `/talento/herramientas/pida-su-certificado-de-trabajo/` (TAL-G-10). Esta
   última no está en la lista de herramientas del plan: es una idea de
   [herramientas-gratuitas.md](herramientas-gratuitas.md).
@@ -310,12 +317,9 @@ mayores de 18 años.
   cobra o se paga. El `CLAUDE.md` de la raíz permite nombrar un medio de pago
   cuando hace falta para explicar cómo usarlo; la lista corta de esta página
   no lo nombra. Decídalo la fundadora.
-- TAL-G-01 y TAL-G-04 piden `revision: ninguna` pero usan cifras de ley
-  (sueldo mínimo y jornada). Conviene una lectura de datos antes de
-  publicarlas.
 - TAL-G-06 dice que el reglamento del CUL se publicó el 30-dic-2023, y TAL-G-07
-  y TAL-G-03 dicen que esa fecha está por confirmar. Hay que dejar la misma
-  fecha en las tres, con la edición de El Peruano a la vista.
+  dice que esa fecha está por confirmar. Hay que dejar la misma fecha en las
+  dos, con la edición de El Peruano a la vista.
 - Quedan 43 marcas `[POR CONFIRMAR]` en el cuerpo de las piezas (las que más:
   TAL-G-12 con 11 y TAL-G-09 con 8). Ninguna pieza pasa a `verificado` con una.
 - Un `[POR CONFIRMAR]` en el cuerpo es visible para quien lee: no puede
