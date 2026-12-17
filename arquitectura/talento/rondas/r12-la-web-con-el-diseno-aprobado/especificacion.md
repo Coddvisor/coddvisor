@@ -287,3 +287,15 @@ Ninguna.
   maquetas. FE, 2026-12-10.
 - ¿Dónde vive la letra de Talento? En una variante con nombre de las medidas
   comunes, que solo cambia la letra. FE, 2026-12-10.
+- ¿Pueden Mi perfil y Mi cuenta ir antes que Avisos, Un aviso y Postular?
+  Sí: no necesitan ninguna pieza de esa solicitud, y la web real no se
+  publica hasta que Talento esté alojado (R9). Van en su propia solicitud,
+  S5a, antes de S4. DN, 2026-12-17.
+- ¿Puede lo demás de S5 ir antes de S4? Sí, salvo Reportar. Mis
+  postulaciones, Una postulación y la conversación no necesitan ninguna pieza
+  de S4: sus piezas nuevas (la barra del cupo, el camino y la pastilla) son de
+  la misma S5, y `MensajePasajero` (T31) ya está. Reportar (T55) sí necesita
+  `Eleccion` en píldoras (T41), que es de S4 y que hace otra sesión, así que
+  va en su propia solicitud, S5b, después de S4. Con S5 adelantada, cuando
+  llegue S4 la web ya publica sola al unir, si se une #527, y entre las dos la
+  web real muestra pantallas de los dos diseños unos días. DN, 2026-12-17.

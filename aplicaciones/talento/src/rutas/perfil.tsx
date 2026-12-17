@@ -1,4 +1,10 @@
-// Su perfil (RF-TAL-08): lo que ven los negocios cuando la persona postula.
+// Mi perfil (RF-TAL-08): lo que ven los negocios cuando la persona postula.
+// Con el armado de la maqueta (R12, T57): una tarjeta por sección y, al lado
+// en la computadora y debajo en el teléfono, «Así le ven los negocios», lo que
+// falta para postular y «Guardar». Lo de al lado sale de lo que la persona
+// escribe, sin guardar, y nunca muestra su fecha de nacimiento ni su celular,
+// que el negocio no ve en la ficha. Lo demás de la maqueta (estudios, horarios,
+// documentos, el CV) necesita datos que el servidor no guarda: queda fuera.
 // Se guarda a medias; postular lo pide completo (nombre, fecha de nacimiento,
 // distrito y celular). Lleva la versión que se vio: si cambió en otra pestaña,
 // no la pisa. Si llegó desde un aviso, al completarlo vuelve a él.
@@ -17,22 +23,36 @@ import { texto } from "@coddvisor/textos";
 import {
   AreaDeTexto,
   AvisoDeError,
+  AvisoFijo,
   Boton,
   CampoDeTexto,
+  DosColumnas,
+  Encabezado,
   Formulario,
   GrupoDeCasillas,
+  Iniciales,
+  ListaDeDatos,
   Parrafo,
-  Titulo,
+  Tarjeta,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { lista } from "../formato.ts";
 import { raiz } from "./raiz.tsx";
 
 /** Lo que postular pide del perfil, por el nombre de su campo. */
 const PARA_POSTULAR = ["nombre", "fechaNacimiento", "distrito", "celular"] as const;
+
+/** Cómo se nombra al lado cada dato que postular pide, cuando falta. */
+const CLAVE_DE_LO_QUE_FALTA = {
+  nombre: "talento.perfil.falta_nombre",
+  fechaNacimiento: "talento.perfil.falta_fecha_nacimiento",
+  distrito: "talento.perfil.falta_distrito",
+  celular: "talento.perfil.falta_celular",
+} as const satisfies Record<(typeof PARA_POSTULAR)[number], string>;
 
 /** Si el perfil tiene lo que postular pide. */
 export const perfilCompleto = (p: Perfil | null): p is Perfil =>
@@ -105,6 +125,8 @@ function PaginaDelPerfil() {
   // borrador lleva la versión que se veía al escribirlo: si el perfil cambió
   // en otra pestaña, guardar lo dice en vez de pisarlo.
   const [inicial] = useState(() => borrador ?? desdeElPerfil(perfil));
+  // Lo que se ve al lado: lo escrito, aunque todavía no se guarde.
+  const [vista, setVista] = useState<Borrador>(inicial);
   const [version, setVersion] = useState<number | null>(inicial.version);
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   const [celularMalo, setCelularMalo] = useState(false);
@@ -161,86 +183,38 @@ function PaginaDelPerfil() {
 
   const falta = (campo: string) =>
     faltan.has(campo) ? texto("talento.perfil.falta_para_postular") : undefined;
+  const faltaEnLaVista = PARA_POSTULAR.filter((c) => vista.valores[c].trim() === "");
+  const nombresDeOficios = cat.oficios
+    .filter((o) => vista.oficios.includes(o.codigo))
+    .map((o) => texto(o.clave));
 
-  return (
+  const lado = (
     <>
-      <Titulo>{texto("talento.perfil.titulo")}</Titulo>
-      <Parrafo>{texto("talento.perfil.texto")}</Parrafo>
-      <Formulario
-        onChange={(e) => {
-          borrador = leerFormulario(e.currentTarget, version);
-        }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void guardar(e.currentTarget);
-        }}
-      >
-        <CampoDeTexto
-          name="nombre"
-          etiqueta={texto("talento.perfil.nombre")}
-          autoComplete="name"
-          defaultValue={inicial.valores.nombre}
-          maxLength={LIMITES_DEL_PERFIL.nombre}
-          error={falta("nombre")}
+      <Tarjeta titulo={texto("talento.perfil.asi_le_ven")}>
+        <Iniciales nombre={vista.valores.nombre} />
+        <ListaDeDatos
+          datos={[
+            { etiqueta: texto("talento.perfil.nombre"), valor: vista.valores.nombre.trim() },
+            { etiqueta: texto("talento.perfil.distrito"), valor: vista.valores.distrito.trim() },
+            { etiqueta: texto("talento.perfil.oficios"), valor: lista(nombresDeOficios) },
+          ]}
         />
-        <CampoDeTexto
-          name="fechaNacimiento"
-          type="date"
-          etiqueta={texto("talento.perfil.fecha_nacimiento")}
-          ayuda={texto("talento.perfil.fecha_nacimiento_ayuda")}
-          autoComplete="bday"
-          defaultValue={inicial.valores.fechaNacimiento}
-          error={falta("fechaNacimiento")}
-        />
-        <CampoDeTexto
-          name="distrito"
-          etiqueta={texto("talento.perfil.distrito")}
-          ayuda={texto("talento.perfil.distrito_ayuda")}
-          defaultValue={inicial.valores.distrito}
-          maxLength={LIMITES_DEL_PERFIL.distrito}
-          error={falta("distrito")}
-        />
-        <CampoDeTexto
-          name="celular"
-          type="tel"
-          inputMode="tel"
-          etiqueta={texto("talento.perfil.celular")}
-          ayuda={texto("talento.perfil.celular_ayuda")}
-          autoComplete="tel"
-          defaultValue={inicial.valores.celular}
-          maxLength={CELULAR.largoAlEscribir}
-          error={celularMalo ? texto("talento.perfil.celular_no_vale") : falta("celular")}
-        />
-        <GrupoDeCasillas
-          leyenda={texto("talento.perfil.oficios")}
-          name="oficios"
-          opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
-          elegidas={inicial.oficios}
-        />
-        <AreaDeTexto
-          name="presentacion"
-          etiqueta={texto("talento.perfil.presentacion")}
-          ayuda={texto("talento.perfil.presentacion_ayuda")}
-          defaultValue={inicial.valores.presentacion}
-          maxLength={LIMITES_DEL_PERFIL.presentacion}
-        />
-        <AreaDeTexto
-          name="experiencia"
-          etiqueta={texto("talento.perfil.experiencia")}
-          ayuda={texto("talento.perfil.experiencia_ayuda")}
-          defaultValue={inicial.valores.experiencia}
-          maxLength={LIMITES_DEL_PERFIL.experiencia}
-        />
-        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {/* Guardó bien: no es un error. Lo que falta lo marca cada campo, y el foco va al primero. */}
-        {faltan.size > 0 ? <Parrafo>{texto("talento.perfil.faltan")}</Parrafo> : null}
-        {guardado && faltan.size === 0 ? (
-          <Parrafo>{texto("talento.perfil.guardado")}</Parrafo>
-        ) : null}
-        <Boton type="submit" intent="principal" ancho="completo" cargando={guardando}>
-          {texto(guardando ? "talento.perfil.guardando" : "talento.perfil.guardar")}
-        </Boton>
-      </Formulario>
+      </Tarjeta>
+      {faltaEnLaVista.length > 0 ? (
+        <AvisoFijo tono="aviso">
+          <Parrafo>{texto("talento.perfil.falta_para_postular_lado")}</Parrafo>
+          <Parrafo>{lista(faltaEnLaVista.map((c) => texto(CLAVE_DE_LO_QUE_FALTA[c])))}</Parrafo>
+        </AvisoFijo>
+      ) : (
+        <AvisoFijo tono="correcto">{texto("talento.perfil.listo_para_postular")}</AvisoFijo>
+      )}
+      {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+      {/* Guardó bien: no es un error. Lo que falta lo marca cada campo, y el foco va al primero. */}
+      {faltan.size > 0 ? <Parrafo>{texto("talento.perfil.faltan")}</Parrafo> : null}
+      {guardado && faltan.size === 0 ? <Parrafo>{texto("talento.perfil.guardado")}</Parrafo> : null}
+      <Boton type="submit" intent="principal" ancho="completo" cargando={guardando}>
+        {texto(guardando ? "talento.perfil.guardando" : "talento.perfil.guardar")}
+      </Boton>
       {aviso ? (
         <EnlaceALaPagina to="/trabajos/$id" params={{ id: aviso }}>
           {texto("talento.perfil.volver_al_aviso")}
@@ -248,12 +222,94 @@ function PaginaDelPerfil() {
       ) : null}
     </>
   );
+
+  return (
+    <>
+      <Encabezado titulo={texto("talento.menu.mi_perfil")} bajada={texto("talento.perfil.texto")} />
+      <Formulario
+        onChange={(e) => {
+          borrador = leerFormulario(e.currentTarget, version);
+          setVista(borrador);
+        }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void guardar(e.currentTarget);
+        }}
+      >
+        <DosColumnas lado={lado} nombreDelLado={texto("talento.perfil.asi_le_ven")}>
+          <Tarjeta titulo={texto("talento.perfil.sus_datos")}>
+            <CampoDeTexto
+              name="nombre"
+              etiqueta={texto("talento.perfil.nombre")}
+              autoComplete="name"
+              defaultValue={inicial.valores.nombre}
+              maxLength={LIMITES_DEL_PERFIL.nombre}
+              error={falta("nombre")}
+            />
+            <CampoDeTexto
+              name="fechaNacimiento"
+              type="date"
+              etiqueta={texto("talento.perfil.fecha_nacimiento")}
+              ayuda={texto("talento.perfil.fecha_nacimiento_ayuda")}
+              autoComplete="bday"
+              defaultValue={inicial.valores.fechaNacimiento}
+              error={falta("fechaNacimiento")}
+            />
+            <CampoDeTexto
+              name="distrito"
+              etiqueta={texto("talento.perfil.distrito")}
+              ayuda={texto("talento.perfil.distrito_ayuda")}
+              defaultValue={inicial.valores.distrito}
+              maxLength={LIMITES_DEL_PERFIL.distrito}
+              error={falta("distrito")}
+            />
+            <CampoDeTexto
+              name="celular"
+              type="tel"
+              inputMode="tel"
+              etiqueta={texto("talento.perfil.celular")}
+              ayuda={texto("talento.perfil.celular_ayuda")}
+              autoComplete="tel"
+              defaultValue={inicial.valores.celular}
+              maxLength={CELULAR.largoAlEscribir}
+              error={celularMalo ? texto("talento.perfil.celular_no_vale") : falta("celular")}
+            />
+          </Tarjeta>
+          <Tarjeta titulo={texto("talento.perfil.lo_que_sabe")}>
+            <GrupoDeCasillas
+              leyenda={texto("talento.perfil.oficios")}
+              forma="fichas"
+              name="oficios"
+              opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
+              elegidas={inicial.oficios}
+            />
+          </Tarjeta>
+          <Tarjeta titulo={texto("talento.perfil.sobre_usted")}>
+            <AreaDeTexto
+              name="presentacion"
+              etiqueta={texto("talento.perfil.presentacion")}
+              ayuda={texto("talento.perfil.presentacion_ayuda")}
+              defaultValue={inicial.valores.presentacion}
+              maxLength={LIMITES_DEL_PERFIL.presentacion}
+            />
+            <AreaDeTexto
+              name="experiencia"
+              etiqueta={texto("talento.perfil.experiencia")}
+              ayuda={texto("talento.perfil.experiencia_ayuda")}
+              defaultValue={inicial.valores.experiencia}
+              maxLength={LIMITES_DEL_PERFIL.experiencia}
+            />
+          </Tarjeta>
+        </DosColumnas>
+      </Formulario>
+    </>
+  );
 }
 
 const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
-  staticData: { lado: "persona", pestana: null, ancho: "columna" },
+  staticData: { lado: "persona", pestana: null, ancho: "ancha" },
   validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
     typeof s.aviso === "string" && /^[0-9a-f-]{36}$/i.test(s.aviso) ? { aviso: s.aviso } : {},
   loader: async (): Promise<{ perfil: Perfil | null; cat: Catalogos }> => {

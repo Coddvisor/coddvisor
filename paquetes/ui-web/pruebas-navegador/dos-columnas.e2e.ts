@@ -1,0 +1,36 @@
+// Dos columnas y el aviso fijo con tono, en un navegador (EX-08, EX-18): sin faltas de axe en claro ni en
+// oscuro, a 375 y a 1280 px; en el teléfono el lado va debajo de lo principal y ocupa el mismo ancho; en la
+// computadora va al lado, con el ancho de la maqueta (size.aside, 360 px).
+import { expect, test } from "@playwright/test";
+import { ANCHOS, abrir, sinFaltasDeAxe } from "./historias.ts";
+
+const TITULO = "Marco/Dos columnas";
+
+test("EX-18: sin faltas de axe, en claro y en oscuro, a 375 y a 1280", async ({ page }) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    for (const nombre of ["ComoMiPerfil", "LosTonosDelAvisoFijo"])
+      for (const modo of ["claro", "oscuro"]) {
+        await abrir(page, TITULO, nombre, { modo });
+        await sinFaltasDeAxe(page, `${nombre}, en ${modo}, a ${ancho.width}`);
+      }
+  }
+});
+
+test("EX-08: el lado va debajo en el teléfono y al lado en la computadora, con 360 px", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "ComoMiPerfil");
+  const principal = page.getByRole("heading", { name: "Sus datos" });
+  const lado = page.getByRole("complementary", { name: "Así le ven los negocios" });
+  const p = await principal.boundingBox();
+  const l = await lado.boundingBox();
+  expect(l?.y ?? 0).toBeGreaterThan(p?.y ?? 0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const p2 = await principal.boundingBox();
+  const l2 = await lado.boundingBox();
+  expect(l2?.width).toBe(360);
+  expect(l2?.x ?? 0).toBeGreaterThan(p2?.x ?? 0);
+});

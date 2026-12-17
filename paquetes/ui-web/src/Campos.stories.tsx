@@ -50,6 +50,27 @@ export const UnGrupoDeCasillas: StoryObj<typeof GrupoDeCasillas> = {
     <GrupoDeCasillas leyenda="Sus oficios" name="oficios" opciones={OFICIOS} elegidas={["caja"]} />
   ),
 };
+const MUCHOS_OFICIOS = [
+  "Tienda o bodega",
+  "Cocina",
+  "Atención en mesas",
+  "Caja",
+  "Reparto",
+  "Almacén",
+  "Limpieza",
+  "Panadería",
+].map((texto) => ({ valor: texto, texto }));
+export const FichasDeOficios: StoryObj<typeof GrupoDeCasillas> = {
+  render: () => (
+    <GrupoDeCasillas
+      forma="fichas"
+      leyenda="Lo que sabe hacer"
+      name="oficios"
+      opciones={MUCHOS_OFICIOS}
+      elegidas={["Cocina", "Caja"]}
+    />
+  ),
+};
 export const UnaEleccion: StoryObj<typeof Eleccion> = {
   render: () => (
     <Eleccion leyenda="Elija una opción" name="opcion" opciones={OFICIOS} error="Elija una." />
