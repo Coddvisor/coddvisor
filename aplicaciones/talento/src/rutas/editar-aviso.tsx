@@ -36,7 +36,13 @@ import { useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir, SIN_RED } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { misPermisos, PUBLICAR_AVISOS, puede, sinNegocio } from "../negocio.ts";
+import {
+  misPermisos,
+  PUBLICAR_AVISOS,
+  puede,
+  REVISAR_POSTULANTES,
+  sinNegocio,
+} from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
@@ -134,8 +140,7 @@ function Editor({
   const publica = aviso
     ? puede(permisos, PUBLICAR_AVISOS, aviso.establecimientoId)
     : negocio.locales.length > 0;
-  const revisa =
-    aviso !== null && puede(permisos, "talento.revisar_postulantes", aviso.establecimientoId);
+  const revisa = aviso !== null && puede(permisos, REVISAR_POSTULANTES, aviso.establecimientoId);
   const router = useRouter();
   const [id] = useState(() => aviso?.id ?? crypto.randomUUID());
   const unidadInicial = cat.unidades.at(-1)?.codigo ?? "";

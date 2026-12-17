@@ -13,8 +13,15 @@
 // - Si terminó de otra forma (falló, se pasó de tiempo), no publica: termina en
 //   rojo y dice qué hacer.
 //
+// Con «--todas» (lo usa Talento con sus migraciones) no mira solo esta versión:
+// espera a toda corrida del otro flujo en main que no haya terminado, y sigue
+// solo si la más nueva terminó bien. Un cambio solo de código que llega justo
+// después de uno con una migración no tiene migraciones propias, pero sus
+// pantallas usan esa tabla. Y una migración cancelada no deja la base al día.
+//
 // Uso (dentro de sistema/, en la máquina de GitHub, sin secretos):
 //   node herramientas/desplegar/esperar-al-flujo.mjs desplegar-servicio.yml
+//   node herramientas/desplegar/esperar-al-flujo.mjs migraciones-talento.yml --todas
 //
 // Lee GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_WORKFLOW, GITHUB_API_URL y GH_TOKEN
 // (el token de la corrida, que solo necesita leer las corridas: «actions: read»).
@@ -56,12 +63,14 @@ const descripcion = (c) => `«${c.name}» #${c.run_number}`;
  * Devuelve { sigue: true, mensaje } o lanza un error que dice por qué no se
  * publicó. Recibe GitHub y el reloj de afuera, para poder probarlo sin ellos.
  */
-export async function esperarAlFlujo({ archivo, otroFlujo = archivo, version, repositorio, esteFlujo, pedir, reloj = Date.now, dormir = esperar, avisar = console.log }) {
+export async function esperarAlFlujo({ archivo, otroFlujo = archivo, version, repositorio, esteFlujo, pedir, todas = false, reloj = Date.now, dormir = esperar, avisar = console.log }) {
   if (!NOMBRE_DEL_ARCHIVO.test(archivo ?? '')) throw new Error(`«${archivo}» no tiene la forma del archivo de un flujo (por ejemplo desplegar-servicio.yml).`);
   if (!VERSION.test(version ?? '')) throw new Error('La versión de esta corrida (GITHUB_SHA) no tiene la forma de una versión de git.');
   if (!REPOSITORIO.test(repositorio ?? '')) throw new Error('Falta GITHUB_REPOSITORY (dueño/repositorio). Lo pone GitHub Actions.');
 
-  const ruta = `/repos/${repositorio}/actions/workflows/${archivo}/runs?head_sha=${version}&per_page=10`;
+  const ruta = todas
+    ? `/repos/${repositorio}/actions/workflows/${archivo}/runs?branch=main&per_page=20`
+    : `/repos/${repositorio}/actions/workflows/${archivo}/runs?head_sha=${version}&per_page=10`;
   const limite = reloj() + ESPERA.hastaMin * 60_000;
   let ultimoAviso = '';
   let ultimoError = null;
@@ -79,6 +88,17 @@ export async function esperarAlFlujo({ archivo, otroFlujo = archivo, version, re
       if (error.definitivo) throw new Error(noSePublico({ motivo: `No se pudo leer en GitHub las corridas de «${otroFlujo}» (${error.message}).`, esteFlujo, otro: otroFlujo }), { cause: error });
       ultimoError = error;
       corridas = null;
+    }
+
+    if (corridas && todas) {
+      const pendiente = corridas.filter((c) => c.status !== 'completed').sort((a, b) => a.run_number - b.run_number)[0];
+      if (!pendiente) {
+        if (corridas.length === 0) return { sigue: true, mensaje: `«${otroFlujo}» no corrió en main todavía. Sigue sin esperar.` };
+        const ultima = corridas.reduce((a, b) => (b.run_number > a.run_number ? b : a));
+        if (ultima.conclusion === 'success') return { sigue: true, mensaje: `${descripcion(ultima)} es la última de main y terminó bien. Sigue.` };
+        throw new Error(noSePublico({ motivo: `${descripcion(ultima)}, la última de main, terminó en «${ultima.conclusion}» (${ultima.html_url}): la base puede no estar al día.`, esteFlujo, otro: ultima.name }));
+      }
+      corridas = [pendiente];
     }
 
     if (corridas && corridas.length === 0) {
@@ -132,7 +152,8 @@ export function crearPedir({ api, token, traer = fetch }) {
   };
 }
 
-async function principal(archivo) {
+async function principal(archivo, opcion) {
+  if (opcion !== undefined && opcion !== '--todas') throw new Error(`No se entiende «${opcion}». La única opción es --todas.`);
   if (!NOMBRE_DEL_ARCHIVO.test(archivo ?? '')) throw new Error('Uso: node herramientas/desplegar/esperar-al-flujo.mjs <archivo del flujo, por ejemplo desplegar-servicio.yml>');
   // Que el otro flujo exista en el repositorio: un nombre mal escrito no encontraría
   // corridas y seguiría sin esperar.
@@ -143,6 +164,7 @@ async function principal(archivo) {
     version: process.env.GITHUB_SHA,
     repositorio: process.env.GITHUB_REPOSITORY,
     esteFlujo: process.env.GITHUB_WORKFLOW || 'este flujo',
+    todas: opcion === '--todas',
     pedir: crearPedir({ api: process.env.GITHUB_API_URL || 'https://api.github.com', token: process.env.GH_TOKEN }),
   });
   console.log(mensaje);
@@ -151,7 +173,7 @@ async function principal(archivo) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    await principal(process.argv[2]);
+    await principal(process.argv[2], process.argv[3]);
   } catch (error) {
     // GitHub muestra «::error::» en el resumen de la corrida; el detalle va abajo.
     console.log(`::error::${error.message.split('\n')[0]}`);

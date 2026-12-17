@@ -17,5 +17,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), delCatalogo],
   publicDir: false,
   server: { proxy: { "/api": "http://localhost:8787" } },
-  build: { outDir: "dist", emptyOutDir: true },
+  // Ningún archivo va metido como data: dentro del programa: el Worker sirve las
+  // páginas con «img-src 'self'» y el navegador los bloquearía (la web saldría
+  // sin logos).
+  build: { outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0 },
 });
