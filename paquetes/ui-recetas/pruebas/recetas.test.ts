@@ -54,7 +54,7 @@ describe("ui-recetas: solo clases de token", () => {
     // la escala de los tokens no da error, simplemente no existe en el CSS y
     // el relleno queda en cero sin que nadie lo note.
     const TEMA = readFileSync(
-      join(import.meta.dirname, "..", "..", "tokens", "generado", "tema.web.css"),
+      new URL(import.meta.resolve("@coddvisor/tokens/tema.web.css")),
       "utf8",
     );
     const pasos = new Set([...TEMA.matchAll(/--spacing-([0-9.]+):/g)].map((m) => m[1]));

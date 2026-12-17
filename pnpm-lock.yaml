@@ -712,6 +712,9 @@ importers:
         specifier: 'catalog:'
         version: 4.1.0
     devDependencies:
+      '@coddvisor/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
