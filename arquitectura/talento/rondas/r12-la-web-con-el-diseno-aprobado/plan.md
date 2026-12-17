@@ -309,7 +309,7 @@ Van una por una a `main`, sin apilarse.
 | S3 | El marco y sus piezas | Unas 13 | Después de S2 |
 | S4 | Quien busca trabajo, 1: Avisos, Un aviso, Postular, Entrar y «Para negocios» | Unas 11 | Después de S3 |
 | S5 | Quien busca trabajo, 2: Mis postulaciones, Una postulación, la conversación, Reportar, Mi perfil y Mi cuenta | Unas 13 | Después de S4 |
-| S6a | El negocio, 1: Abrir su negocio, Mis avisos y Publicar | Unas 10 | Después de S5 |
+| S6a | El negocio, 1: Abrir su negocio, Mis avisos y Publicar | Unas 10 | Después de S5. Abrir su negocio y Mis avisos (T60 a T63) se adelantaron a la vez que S4, porque no comparten pantallas ni piezas (2026-12-16); Publicar sigue después de S4 |
 | S6b | El negocio, 2: Postulantes, Su equipo, la invitación y Revisión de avisos | Unas 12 | Después de S6a |
 | S7 | El cierre: se quita `columna`, los datos al límite, las capturas, la medición y los documentos | Unas 7 | Al final |
 

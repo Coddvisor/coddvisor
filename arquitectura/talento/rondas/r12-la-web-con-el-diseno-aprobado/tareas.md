@@ -275,22 +275,22 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
 
 ## Solicitud 6a: el negocio, 1
 
-- [ ] T60 Las pruebas de esta solicitud, como falla esperada: en Mis avisos,
+- [x] T60 Las pruebas de esta solicitud, como falla esperada: en Mis avisos,
   la tabla a 360 px esconde lo secundario y deja fija la primera columna;
   cada situación tiene su estado con ícono; y sin permiso no hay
   «Publicar». Cumple: EX-08, EX-18. Hecho cuando: fallan por el armado de
-  hoy.
-- [ ] T61 Abrir su negocio en la tarjeta centrada, con su frase. Cumple:
+  hoy. (hecha por FA, 2026-12-16)
+- [x] T61 Abrir su negocio en la tarjeta centrada, con su frase. Cumple:
   EX-08. Hecho cuando: las pruebas de abrir un negocio pasan, con el RUC ya
-  usado y la zona horaria.
-- [ ] T62 `Tabla`: esconde las columnas secundarias por debajo de 760 px y,
+  usado y la zona horaria. (hecha por FA, 2026-12-16)
+- [x] T62 `Tabla`: esconde las columnas secundarias por debajo de 760 px y,
   si aun así no cabe, deja fija la primera. Cumple: EX-08. Hecho cuando: su
-  historia y su prueba lo muestran con tres y con siete columnas.
-- [ ] T63 Mis avisos: el encabezado con «Publicar», la tabla con el menú de
+  historia y su prueba lo muestran con tres y con siete columnas. (hecha por FA, 2026-12-16)
+- [x] T63 Mis avisos: el encabezado con «Publicar», la tabla con el menú de
   cada fila y el estado con ícono. Siguen la nota de en revisión, de pausado
   por el RUC y de no publicado con su motivo, según el papel de cada
   persona. Necesita: T62. Cumple: EX-08, EX-10. Hecho cuando: los casos de
-  T60 pasan sin la marca.
+  T60 pasan sin la marca. (hecha por FA, 2026-12-16)
 - [ ] T64 Publicar, 1: una sola pantalla con sus pasos numerados y «Así se
   verá» al lado, con la misma tarjeta de la lista. Necesita: T36. Cumple:
   EX-08. Hecho cuando: «Así se verá» cambia mientras se escribe.

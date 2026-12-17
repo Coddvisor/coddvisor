@@ -79,4 +79,6 @@ export const PERSONAS = {
     nombre: "Ana Alvarez Soto",
   },
   duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
+  // R12, solicitud 6a: la dueña que mira Mis avisos (mis-avisos.e2e.ts).
+  duenaMisAvisos: { correo: "duena-de-mis-avisos@example.com", nombre: "Dueña de Prueba" },
 } as const;
