@@ -287,3 +287,7 @@ Ninguna.
   maquetas. FE, 2026-12-10.
 - ¿Dónde vive la letra de Talento? En una variante con nombre de las medidas
   comunes, que solo cambia la letra. FE, 2026-12-10.
+- ¿Pueden Mi perfil y Mi cuenta ir antes que Avisos, Un aviso y Postular?
+  Sí: no necesitan ninguna pieza de esa solicitud, y la web real no se
+  publica hasta que Talento esté alojado (R9). Van en su propia solicitud,
+  S5a, antes de S4. DN, 2026-12-17.
