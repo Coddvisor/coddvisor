@@ -32,11 +32,11 @@ el cartel. Cada una abre su propia solicitud.
   devuelven, con su prueba primero. Necesita: T3. Cumple: RF-TAL-31.
   Hecho cuando: la ficha se abre por la dirección y por el identificador de
   antes, y las pruebas de hoy siguen pasando. (hecha por FA, 2026-12-16)
-- [ ] T7 La prueba que falla de la puerta: pega una vez, conserva sus
+- [x] T7 La prueba que falla de la puerta: pega una vez, conserva sus
   encabezados y `noindex`, responde 404 sin datos, guarda 60 segundos,
   aguanta la función caída y no cambia el panel. Necesita: T5.
   Cumple: RF-TAL-31.
-  Hecho cuando: la prueba de la puerta falla porque sirve la página vacía.
+  Hecho cuando: la prueba de la puerta falla porque sirve la página vacía. (hecha por FA, 2026-12-16)
 - [ ] T8 La puerta pega la cabecera y lleva la dirección de antes a la nueva,
   conservando `?de=`. Necesita: T7. Cumple: RF-TAL-31.
   Hecho cuando: T7, el contrato de `repartidor-de-talento.test.ts` y
