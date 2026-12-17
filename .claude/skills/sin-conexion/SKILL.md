@@ -56,6 +56,11 @@ volver la red, primero sube lo suyo y después recibe lo nuevo.
 - Las fechas, como texto ISO.
 - Una tabla nueva tiene un nombre único en todo el sistema.
 
+## Copias (BD-19)
+
+El teléfono escribe el original; la base pone la copia al subir y rechaza la
+amarrada que no cuadre.
+
 ## Cambios de esquema
 
 - Columnas nuevas, nulas y sin valor por defecto; el valor, con `coalesce` en el

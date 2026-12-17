@@ -1,12 +1,12 @@
 # Reglas de la base de datos
 
-Dieciocho reglas. Cada una tiene un código, un porqué y una revisión automática
+Diecinueve reglas. Cada una tiene un código, un porqué y una revisión automática
 que impide unir a `main` un cambio que la incumpla. La revisión vive en
 `sistema/base-de-datos/verificador/` y se corre con `npm run verificar`.
 
 En el monorepo nuevo, el núcleo de la base vive en `paquetes/base` (desde el
 6-dic-2026). Su verificador (`paquetes/base/verificador.ts`) recorre el catálogo
-de PostgreSQL y hoy revisa BD-01, BD-05, BD-07 y BD-13; crece con cada regla que
+de PostgreSQL y hoy revisa BD-01, BD-05, BD-07, BD-13 y BD-19; crece con cada regla que
 una tabla nueva pueda romper. Sus migraciones van selladas por
 `paquetes/base/candado.ts` (BD-15), que además compara con el candado de `main`.
 
@@ -1660,6 +1660,37 @@ Hoy las borra una migración de olvido (BD-15); cuando las borre un trabajo de
 fondo, esta regla cambia con él para decirlo. Las cuentas de Supabase Auth no
 son tablas de Coddvisor: al olvidar a la persona se borran enteras. (Cambio del
 11-dic-2026, `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
+
+### Las copias
+
+**BD-19. Un dato que vive en dos lugares lo cuida la base, o no decide nada.**
+La explicación de toda columna que repite otro dato dice su clase, con una de
+estas etiquetas:
+
+| Etiqueta | Qué es | ¿Puede decidir? |
+|---|---|---|
+| `[copia amarrada de e.t.c por clave n]` o `... por disparador e.t.n]` | La base impide que difiera del original, en la misma operación | Sí |
+| `[foto de e.t.c]` (o `[foto de e.t]`) | Cómo era el dato en un momento, a propósito; nadie la cambia después | Sí, sobre ese momento |
+| `[copia para mostrar de e.t.c]` | Puede ir atrasada. Ni índice, ni `check`, ni política, ni clave la usan | No |
+| `[propio]` | Coincide en el nombre, pero no es una copia | |
+
+Decidir es quién ve una fila, qué ve el público, a qué negocio se le cuenta
+algo o en qué orden se atiende. Esto vale también para lo que baje al
+teléfono: el teléfono escribe el original y la base pone la copia al subir.
+
+Por qué: un dato en dos lugares, tarde o temprano, dice dos cosas distintas.
+
+La revisión (`paquetes/base/copias.ts`) comprueba que la etiqueta esté bien
+escrita, que su origen exista, que la clave esté validada y amarre esas
+columnas, que el disparador exista y esté encendido y que una copia para
+mostrar no decida. Halla las copias sin declarar de dos formas: una columna con
+el mismo nombre y tipo que la de la tabla a la que apunta una clave (sin contar
+las claves que solo dicen quién creó o cambió la fila) y la palabra «copia de»
+sin etiqueta. Lo que no ve lo pregunta quien aprueba. La revisión no comprueba
+que el disparador haga lo que dice: eso lo prueba quien lo escribe. Lo que aún
+no cumple está a la vista en `COPIAS_PENDIENTES`, con la solicitud que lo
+arregla, y la revisión falla cuando una entrada ya cumple. (Cambio del
+16-dic-2026, decisión de la fundadora del 10-dic-2026.)
 
 ## Reglas que revisa una persona
 

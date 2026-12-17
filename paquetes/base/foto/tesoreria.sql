@@ -12,9 +12,9 @@ create table tesoreria.cambio_de_medios (
   version_de_medios integer not null,  -- La versión de los medios del negocio que dejó este cambio.
   tipo text not null,  -- Qué se hizo: sembrar, agregar, renombrar, prender, apagar, mover, eliminar u ordenar.
   rige_desde timestamp with time zone not null,  -- Desde cuándo rige. Se toma con la versión ya trabada: sigue el orden de las versiones, y creado_en, que es el comienzo de la transacción, no siempre.
-  nombre text not null,  -- El nombre que quedó.
-  orden integer not null,  -- El lugar que quedó.
-  destino text not null,  -- Dónde quedó cayendo su dinero.
+  nombre text not null,  -- El nombre que quedó. [foto de tesoreria.medio_de_cobro.nombre]
+  orden integer not null,  -- El lugar que quedó. [foto de tesoreria.medio_de_cobro.orden]
+  destino text not null,  -- Dónde quedó cayendo su dinero. [foto de tesoreria.medio_de_cobro.destino]
   situacion text not null,  -- Cómo quedó: prendido, apagado o eliminado.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Quién hizo el cambio. Lo pone la base.
@@ -42,7 +42,7 @@ CREATE TRIGGER sello BEFORE INSERT ON tesoreria.cambio_de_medios FOR EACH ROW EX
 create table tesoreria.medio_de_cobro (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
-  nombre text not null,  -- Cómo lo llama el negocio.
+  nombre text not null,  -- Cómo lo llama el negocio. [propio]
   orden integer not null,  -- Su lugar al cobrar: primero el menor. Uno apagado conserva el suyo.
   destino text not null,  -- Dónde cae su dinero: caja, cuenta o aplicativo. Solo lo que cae en la caja suma a su efectivo.
   esta_siempre boolean not null default false,  -- Verdadero en el medio que no se apaga, no se elimina y cae siempre en la caja. Uno por negocio; no cambia.

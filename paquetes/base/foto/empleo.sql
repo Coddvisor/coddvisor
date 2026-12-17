@@ -55,7 +55,7 @@ create table empleo.aviso_opcion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7 que crea el servidor.
   aviso_id uuid not null,  -- El aviso.
-  orden smallint not null,  -- Su lugar en el aviso, desde 1.
+  orden smallint not null,  -- Su lugar en el aviso, desde 1. [propio]
   sueldo nucleo.importe,  -- El sueldo bruto por unidad de pago. Vacío en un borrador que no lo dice todavía.
   moneda_codigo text not null,  -- La moneda del sueldo: la del sueldo mínimo del país.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda.
@@ -168,11 +168,11 @@ CREATE TRIGGER sello BEFORE INSERT ON empleo.aviso_version FOR EACH ROW EXECUTE 
 -- tabla empleo.bloqueo (clase persona; seguridad por fila: forzada): La persona bloqueó a un negocio (RF-TAL-13, decisión 4 del 7-dic-2026): desde entonces el negocio no le escribe ni le propone entrevistas (CV080), y su entrevista vigente con él quedó cancelada por ella. Uno vigente por persona y negocio. Desbloquear y reportar al negocio (RF-TAL-17) llegan después.
 create table empleo.bloqueo (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid,  -- La cuenta de quien bloqueó. Vacía al olvidarla.
-  negocio_id uuid not null,  -- El negocio bloqueado: el dueño del aviso de la postulación desde la que bloqueó.
+  cuenta_id uuid,  -- La cuenta de quien bloqueó. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.bloqueo.cuenta_de_su_postulacion]
+  negocio_id uuid not null,  -- El negocio bloqueado: el dueño del aviso de la postulación desde la que bloqueó. [copia amarrada de empleo.postulacion.negocio_id por clave bloqueo_negocio_de_la_postulacion_fkey]
   postulacion_id uuid,  -- La postulación desde la que bloqueó. Vacía cuando esa postulación se vació (empleo.vaciar_postulacion): el bloqueo sigue valiendo para la persona y el negocio.
   bloqueado_en timestamp with time zone not null,  -- Cuándo bloqueó.
-  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona.
+  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona. [propio]
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
@@ -206,14 +206,14 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.bloqueo FOR EACH STATEMENT E
 create table empleo.celular_visto (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación cuyo celular se vio.
-  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien lo vio): así la persona lo ve. Vacía al olvidarla.
+  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien lo vio): así la persona lo ve. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.celular_visto.negocio]
   visto_en timestamp with time zone not null,  -- Cuándo lo vio el negocio.
-  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona.
+  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona. [propio]
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia. [copia amarrada de empleo.postulacion.negocio_id por clave celular_visto_negocio_de_la_postulacion_fkey]
 );
 -- regla celular_visto_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla celular_visto_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
@@ -259,20 +259,20 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.consentimiento_version FOR E
 create table empleo.entrevista (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación.
-  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien la propuso): así la persona la ve. Vacía al olvidarla.
+  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien la propuso): así la persona la ve. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.entrevista.negocio]
   inicia_en timestamp with time zone not null,  -- El día y la hora de la entrevista, en el huso del local del aviso.
   situacion text not null default 'propuesta'::text,  -- propuesta, aceptada, realizada (aceptada y su hora ya pasó: se anota al proponer la siguiente), cancelada u olvidada. Su ciclo de vida, aparte de estado.
   lado_que_cancelo text,  -- Quién la canceló: persona, negocio o coddvisor (el equipo retiró el aviso, RF-TAL-17). Vacío mientras está vigente.
   propuesta_en timestamp with time zone not null,  -- Cuándo la propuso el negocio.
   aceptada_en timestamp with time zone,  -- Cuándo la aceptó la persona.
   cancelada_en timestamp with time zone,  -- Cuándo se canceló.
-  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona.
+  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona. [propio]
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base: aceptar y cancelar piden la que se vio.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   modalidad text not null,  -- Dónde es: en_local (el local del aviso) o por_llamada (una llamada o videollamada al celular de la persona, a la hora acordada). La primera de una postulación es en el local solo si el negocio es persona jurídica y el equipo verificó la dirección del local (control.direccion_verificada). Nadie escribe enlaces ni direcciones.
-  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia. [copia amarrada de empleo.postulacion.negocio_id por clave entrevista_negocio_de_la_postulacion_fkey]
 );
 -- regla entrevista_aceptada: CHECK (((situacion <> 'aceptada'::text) OR (aceptada_en IS NOT NULL)))
 -- regla entrevista_cancelada: CHECK (((situacion <> 'cancelada'::text) OR ((lado_que_cancelo IS NOT NULL) AND (cancelada_en IS NOT NULL))))
@@ -329,16 +329,16 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.equipo_de_visita FOR EACH ST
 create table empleo.mensaje (
   id uuid not null,  -- UUIDv7.
   postulacion_id uuid not null,  -- La postulación de la conversación.
-  cuenta_id uuid,  -- La cuenta de quien postuló, en todo mensaje (también en los del negocio): así la persona ve su conversación. Vacía al olvidarla.
+  cuenta_id uuid,  -- La cuenta de quien postuló, en todo mensaje (también en los del negocio): así la persona ve su conversación. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.mensaje.negocio]
   quien text not null,  -- Quién lo escribió: persona o negocio.
   texto text (estadísticas 0),  -- [personal] Lo que se escribió, de 1 a 1000 caracteres. Vacío al olvidar a la persona.
   escrito_en timestamp with time zone not null,  -- Cuándo se escribió. Ordena la conversación y cuenta el tope del día.
-  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona. Desde entonces el texto queda vacío.
+  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona. Desde entonces el texto queda vacío. [propio]
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia. [copia amarrada de empleo.postulacion.negocio_id por clave mensaje_negocio_de_la_postulacion_fkey]
 );
 -- regla mensaje_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla mensaje_cuenta_presente: CHECK (((olvidado_en IS NOT NULL) OR (cuenta_id IS NOT NULL)))
@@ -445,7 +445,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.oficio FOR EACH STATEMENT EX
 create table empleo.opcion_publicada (
   id uuid not null,  -- El id de la opción del aviso.
   aviso_publicado_id uuid not null,  -- El aviso publicado.
-  orden smallint not null,  -- Su lugar en el aviso.
+  orden smallint not null,  -- Su lugar en el aviso. [propio]
   sueldo nucleo.importe not null,  -- El sueldo bruto por unidad de pago.
   moneda_codigo text not null,  -- La moneda del sueldo.
   moneda_decimales smallint not null,  -- Los decimales de esa moneda.
@@ -601,7 +601,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.patron_de_robot FOR EACH STA
 create table empleo.perfil_postulante (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid,  -- La cuenta de la persona. Vacía al olvidarla.
-  nombre text (estadísticas 0),  -- [personal] El nombre con que se presenta.
+  nombre text (estadísticas 0),  -- [personal] El nombre con que se presenta. [propio]
   fecha_nacimiento date (estadísticas 0),  -- [personal] Su fecha de nacimiento: de ella sale si cumple la edad mínima. Nunca se copia ni la ve un negocio.
   distrito text (estadísticas 0),  -- [personal] El distrito donde vive, por nombre.
   celular text (estadísticas 0),  -- [personal] Su celular. Un negocio lo ve solo con la entrevista aceptada (RF-TAL-11).
@@ -674,7 +674,7 @@ create table empleo.postulacion (
   opcion_publicada_id uuid not null,  -- La opción del aviso que eligió.
   numero_de_version_del_aviso integer not null,  -- La versión publicada del aviso que aceptó (empleo.aviso_version.numero).
   consentimiento_version integer not null,  -- La versión del texto de consentimiento que aceptó.
-  copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla.
+  copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla. [foto de empleo.perfil_postulante]
   celular_enviado text (estadísticas 0),  -- [personal] El celular que envió. Ninguna puerta lo entrega antes de una entrevista aceptada (RF-TAL-11). Se vacía al retirarse o al olvidarla.
   tiene_la_edad_minima boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
   situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada u olvidada. Cambia solo por empleo.transicion. Su ciclo de vida, aparte de estado.
@@ -682,13 +682,13 @@ create table empleo.postulacion (
   vista_primera_en timestamp with time zone,  -- Cuándo la leyó el negocio por primera vez.
   respondida_en timestamp with time zone,  -- Cuándo respondió el negocio por última vez.
   enviada_en timestamp with time zone not null,  -- Cuándo postuló.
-  vence_en timestamp with time zone not null,  -- Hasta cuándo ocupa cupo sin respuesta: enviada_en más los días de la política vigente al postular. Lo vencido deja de contar al leer, sin un trabajo que pueda fallar (RF-TAL-15).
+  vence_en timestamp with time zone not null,  -- Hasta cuándo ocupa cupo sin respuesta: enviada_en más los días de la política vigente al postular. Lo vencido deja de contar al leer, sin un trabajo que pueda fallar (RF-TAL-15). [propio]
   olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base: responder pide la que se leyó.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  negocio_id uuid not null  -- El negocio dueño del aviso: lo pone la base desde control.aviso_publicado_de y no cambia. La puerta de ese negocio ve la fila; la de otro, no.
+  negocio_id uuid not null  -- El negocio dueño del aviso: lo pone la base desde control.aviso_publicado_de y no cambia. La puerta de ese negocio ve la fila; la de otro, no. [copia amarrada de control.aviso_publicado_de.negocio_id por clave postulacion_negocio_del_aviso_fkey]
 );
 -- regla postulacion_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla postulacion_consentimiento_fkey: FOREIGN KEY (consentimiento_version) REFERENCES empleo.consentimiento_version(numero) ON DELETE RESTRICT
@@ -728,10 +728,10 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEME
 -- tabla empleo.postulacion_evento (clase persona; seguridad por fila: forzada): La línea de tiempo de cada postulación: cada paso, quién lo dio y cuándo. No es un libro: se vacía al olvidar a la persona.
 create table empleo.postulacion_evento (
   id uuid not null,  -- UUIDv7.
-  postulacion_id uuid not null,  -- La postulación.
-  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien dio el paso): así la persona ve su línea de tiempo. Vacía al olvidarla.
+  postulacion_id uuid not null,  -- La postulación. [copia amarrada de empleo.entrevista.postulacion_id por clave postulacion_evento_entrevista_de_la_postulacion_fkey]
+  cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien dio el paso): así la persona ve su línea de tiempo. Vacía al olvidarla. [copia amarrada de empleo.postulacion.cuenta_id por disparador empleo.postulacion_evento.negocio]
   hacia text not null,  -- La situación a la que llegó la postulación, o el paso de su entrevista: entrevista_propuesta, entrevista_aceptada, entrevista_realizada (con la hora de la entrevista) o entrevista_cancelada.
-  motivo_codigo text,  -- El motivo, si el paso lo lleva.
+  motivo_codigo text,  -- El motivo, si el paso lo lleva. [propio]
   quien text not null,  -- Quién dio el paso: persona, negocio o coddvisor (el equipo retiró el aviso y canceló la entrevista). Nunca qué integrante.
   ocurrido_en timestamp with time zone not null,  -- Cuándo se dio el paso.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
@@ -739,7 +739,7 @@ create table empleo.postulacion_evento (
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   entrevista_id uuid,  -- La entrevista, si el paso es de una entrevista (propuesta, aceptada o cancelada).
-  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia.
+  negocio_id uuid not null  -- El negocio de la postulación: lo pone la base desde ella y no cambia. [copia amarrada de empleo.postulacion.negocio_id por clave postulacion_evento_negocio_de_la_postulacion_fkey]
 );
 -- regla postulacion_evento_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla postulacion_evento_entrevista_de_la_postulacion_fkey: FOREIGN KEY (entrevista_id, postulacion_id) REFERENCES empleo.entrevista(id, postulacion_id) ON DELETE RESTRICT
@@ -803,7 +803,7 @@ create table empleo.silencio (
   postulacion_id uuid not null,  -- La postulación de la conversación.
   cuenta_id uuid,  -- La cuenta de quien postuló. Vacía al olvidarla.
   esta_silenciada boolean not null,  -- Si la conversación está silenciada.
-  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona.
+  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona. [propio]
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.

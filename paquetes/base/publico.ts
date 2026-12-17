@@ -8,6 +8,7 @@ export {
   revisarNombres,
 } from "./aplicar.ts";
 export { leerCandado } from "./candado.ts";
+export { COPIAS_PENDIENTES, faltasDeCopias, SUSCRIPCIONES_A_OTRO_MODULO } from "./copias.ts";
 export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
 export type { Ejecutor, Sembrar } from "./migrar.ts";

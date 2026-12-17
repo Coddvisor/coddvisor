@@ -64,7 +64,7 @@ create table control.anotacion_del_equipo (
   id uuid not null,  -- UUIDv7.
   tipo text not null,  -- Qué pasó: pedido, decision_destino, respuesta_persona, vencio o suspension.
   actor_id uuid,  -- Quién lo hizo. Vacío pasados los años de identidad.anos_de_retencion_del_equipo: la anotación sigue, sin quién.
-  cuenta_id uuid,  -- A quién se refiere: la persona del equipo cuyo acceso cambió. Vacía pasados los años de identidad.anos_de_retencion_del_equipo.
+  cuenta_id uuid,  -- A quién se refiere: la persona del equipo cuyo acceso cambió. Vacía pasados los años de identidad.anos_de_retencion_del_equipo. [foto de control.pedido_de_acceso.cuenta_id]
   sistema text not null,  -- En qué sistema.
   pedido_id uuid,  -- El pedido, cuando hubo uno. Vacío en una suspensión.
   creado_en timestamp with time zone not null default now(),  -- Cuándo pasó.
@@ -224,17 +224,17 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.entrada_por_dia FOR EACH ST
 -- tabla control.equipo_coddvisor (clase control; seguridad por fila: no): Las personas del equipo de Coddvisor y el sistema donde tienen su rol (decisión D4). El piso (la fundadora y un administrador del repositorio) y lo que da un pedido de acceso entre sistemas. No son de ningún negocio y siempre con segundo paso. Se llama así para no confundirla con un integrante de un negocio.
 create table control.equipo_coddvisor (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid not null,  -- La cuenta de la persona del equipo.
+  cuenta_id uuid not null,  -- La cuenta de la persona del equipo. [copia amarrada de control.pedido_de_acceso.cuenta_id por disparador control.equipo_coddvisor.equipo_de_pedido_coherente]
   rol_del_equipo text not null,  -- Qué hace en el equipo: un rol de control.rol_del_equipo (solo_cifras, revisor o administrador), que dice qué parte del panel ve.
   requiere_segundo_paso boolean not null default true,  -- Siempre verdadero: nadie del equipo entra sin segundo paso.
-  vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
-  vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo vale. [propio]
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: sin fin. [propio]
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
   horas_del_segundo_paso smallint not null default 12,  -- Cuántas horas vale el segundo paso dado en una sesión. Después, pide el código otra vez.
   intentos_del_segundo_paso smallint not null default 5,  -- Cuántos códigos equivocados seguidos se aceptan antes de bloquear la app de códigos un rato.
   minutos_de_bloqueo smallint not null default 15,  -- Por cuántos minutos se bloquea la app de códigos al llegar al tope de códigos equivocados.
-  sistema text not null,  -- El sistema donde tiene este rol. Las filas de antes de esta migración son de Talento. Sin valor por omisión: cada alta lo dice.
+  sistema text not null,  -- El sistema donde tiene este rol. Las filas de antes de esta migración son de Talento. Sin valor por omisión: cada alta lo dice. [copia amarrada de control.rol_del_equipo.sistema por disparador control.equipo_coddvisor.equipo_con_rol_activo]
   origen text not null,  -- De dónde viene el acceso: piso (la fundadora y un administrador del repositorio, que solo cambian por migración) o pedido (un pedido de acceso entre sistemas aceptado por las dos partes). No cambia nunca. Sin valor por omisión: cada alta lo dice.
   pedido_id uuid  -- El pedido de acceso que dio esta fila. Vacío en el piso, y solo en el piso. Un pedido da un solo acceso.
 );
@@ -371,8 +371,8 @@ create table control.membresia_de_cuenta (
   negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
   membresia_id uuid not null,  -- La membresía (identidad.membresia). Sin clave foránea: identidad es otro módulo (05, regla 2); la escribe su disparador en la misma transacción.
   cuenta_id uuid not null,  -- La cuenta.
-  situacion_de_la_membresia text not null,  -- Copia de identidad.membresia.situacion.
-  estado_de_la_membresia text not null,  -- Copia de identidad.membresia.estado.
+  situacion_de_la_membresia text not null,  -- Copia de identidad.membresia.situacion. [copia amarrada de identidad.membresia.situacion por disparador identidad.membresia.copia_en_el_indice]
+  estado_de_la_membresia text not null,  -- Copia de identidad.membresia.estado. [copia amarrada de identidad.membresia.estado por disparador identidad.membresia.copia_en_el_indice]
   creado_en timestamp with time zone not null default now(),  -- Cuándo se copió por primera vez. Lo pone la base.
   creado_por uuid,  -- Quién creó la membresía, si actuó una cuenta abierta por el portero. Lo pone la base.
   actualizado_en timestamp with time zone not null default now(),  -- Cuándo se copió por última vez. Lo pone la base.
@@ -517,8 +517,8 @@ CREATE TRIGGER solo_cambia_estado BEFORE UPDATE ON control.padron_carga FOR EACH
 create table control.parte_del_rol_del_equipo (
   rol_codigo text not null,  -- El rol del equipo.
   parte text not null,  -- La parte del panel: cifras, cola o quienes.
-  vigente_desde timestamp with time zone not null,  -- Desde cuándo el rol ve esta parte, como instante.
-  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
+  vigente_desde timestamp with time zone not null,  -- Desde cuándo el rol ve esta parte, como instante. [propio]
+  vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige. [propio]
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
@@ -543,7 +543,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.parte_del_rol_del_equipo FO
 -- tabla control.pedido_de_acceso (clase control; seguridad por fila: no): Un pedido para que una persona del equipo de Coddvisor entre también a otro sistema (RF-NEG-12). El origen lo pone el servidor, y el rol lo elige el destino: el rol de origen solo informa. Su ciclo de vida va en situacion. No es de ningún negocio.
 create table control.pedido_de_acceso (
   id uuid not null,  -- UUIDv7.
-  cuenta_id uuid not null,  -- La persona del equipo a quien se le pide el acceso.
+  cuenta_id uuid not null,  -- La persona del equipo a quien se le pide el acceso. [propio]
   sistema_origen text not null,  -- El sistema desde donde se pide, que pone el servidor y nadie escribe.
   sistema_destino text not null,  -- El sistema al que se pide entrar. Distinto del origen.
   pedido_por uuid not null,  -- Quién envió el pedido.
@@ -714,7 +714,7 @@ create table control.reporte_de_aviso (
   aviso_publicado_id uuid not null,  -- El aviso público reportado.
   negocio_id uuid not null,  -- El negocio del aviso. No se llama tenant_id: esta tabla es del plano de control.
   revision_id uuid not null,  -- El caso de la cola del equipo al que se sumó.
-  motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
+  motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte. [propio]
   origen text not null,  -- De dónde vino: ficha (la ficha pública, con cuenta o sin ella) o postulacion (Mis postulaciones, decisión D5).
   numero_de_version integer not null,  -- La versión publicada del aviso que se reportó: si el aviso cambia de versión, un reporte después de desestimar abre un caso nuevo (D4).
   cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta de quien reportó, si entró. Vacía si reportó sin entrar o si se olvidó a la persona. Cuenta el tope por cuenta (talento.reportes_por_cuenta_al_dia); el equipo nunca la ve.
@@ -750,7 +750,7 @@ create table control.reportes_del_dia (
   revision_id uuid not null,  -- El caso al que se sumaron.
   fecha_local date not null,  -- El día, en la zona del local del aviso, en que llegaron. Antes de 20261228130000, el día UTC.
   aviso_publicado_id uuid not null,  -- El aviso reportado.
-  motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte.
+  motivo_codigo text not null,  -- El motivo, de empleo.motivo_de_reporte. [propio]
   de_mas integer not null,  -- Cuántos llegaron pasado el tope ese día.
   creado_en timestamp with time zone not null,  -- Cuándo llegó el primero de más. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: se escribe sin cuenta. Lo pone la base.
@@ -813,9 +813,9 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.revision_del_equipo FOR EAC
 
 -- tabla control.rol_del_equipo (clase control; seguridad por fila: no): Los roles del equipo de Coddvisor, con fecha. Un negocio no los ve ni los da: son del equipo y los cambia una migración que aprueba un administrador del repositorio.
 create table control.rol_del_equipo (
-  codigo text not null,  -- El código estable del rol: solo_cifras, revisor o administrador.
-  clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos.
-  orden smallint not null,  -- En qué orden se muestran.
+  codigo text not null,  -- El código estable del rol: solo_cifras, revisor o administrador. [propio]
+  clave_de_texto text not null,  -- La clave de su nombre en el catálogo de textos. [propio]
+  orden smallint not null,  -- En qué orden se muestran. [propio]
   vigente_desde timestamp with time zone not null,  -- Desde cuándo existe el rol, como instante.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo, sin incluir ese instante. Vacío mientras rige.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
@@ -897,7 +897,7 @@ create table control.segundo_paso_dado (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid not null,  -- La cuenta.
   sesion_id uuid not null,  -- La sesión donde lo dio. En otra sesión no vale.
-  vence_en timestamp with time zone not null,  -- Hasta cuándo vale.
+  vence_en timestamp with time zone not null,  -- Hasta cuándo vale. [propio]
   creado_en timestamp with time zone not null default now(),  -- Cuándo lo dio.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );

@@ -6,6 +6,8 @@
 // Hoy revisa lo que la primera migración ya puede romper. Crece con cada regla
 // que se vuelve posible romper (tbls y Squawk llegan con PostgreSQL en Docker).
 
+import { faltasDeCopias } from "./copias.ts";
+
 /** Hace una consulta y devuelve sus filas. */
 export type Consultar = <T>(sql: string) => Promise<T[]>;
 
@@ -968,6 +970,9 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
                                where r.oid = x.grantee and r.rolname like 'coddvisor\\_%')))`,
     "deja crear a la aplicación, a un rol de puertas o a PUBLIC",
   );
+
+  // BD-19: las copias (copias.ts).
+  faltas.push(...(await faltasDeCopias(consultar)));
 
   return faltas;
 }

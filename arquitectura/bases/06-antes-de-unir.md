@@ -62,6 +62,7 @@ fundador.)
 - [ ] ¿Algo se edita o se borra que debería anexarse o cambiar de estado?
 - [ ] ¿Las pantallas esconden lo `eliminado` y los reportes cuentan solo lo `activo`?
 - [ ] ¿La operación ocurre entera en una transacción?
+- [ ] ¿Algún dato queda en dos lugares? Si decide algo, ¿la base impide que difiera (BD-19)?
 - [ ] ¿Hay datos personales nuevos? ¿Están marcados?
 
 **Para la persona que lo usa**

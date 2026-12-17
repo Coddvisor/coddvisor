@@ -46,7 +46,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.asignacion FOR EACH STATE
 create table identidad.invitacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
-  correo text (estadísticas 0),  -- [personal] El correo invitado, en minúsculas. Solo mientras está pendiente: se vacía al aceptar, cancelar o vencer, y al olvidar a la persona.
+  correo text (estadísticas 0),  -- [personal] El correo invitado, en minúsculas. Solo mientras está pendiente: se vacía al aceptar, cancelar o vencer, y al olvidar a la persona. [propio]
   token_resumen text not null,  -- SHA-256 en hexadecimal del token del enlace, que la base deriva del op_id con su secreto (identidad.token_de_invitacion). Nunca el token en claro.
   rol_codigo text not null,  -- El rol que da al aceptar.
   establecimiento_id uuid,  -- El local donde vale el rol. Vacío: en todo el negocio.
@@ -255,7 +255,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.rol_que_se_da FOR EACH ST
 
 -- tabla identidad.sesion_de_rol (clase catalogo; seguridad por fila: no): Cuánto dura la sesión del sistema de cada rol (RF-NEG-13): el tiempo sin uso de fábrica, que es también el máximo, y el tope total, que no se configura. Un rol sin fila usa los más cortos del catálogo. Lo cambia una migración que aprueba un administrador del repositorio, nunca el negocio.
 create table identidad.sesion_de_rol (
-  rol_codigo text not null,  -- El rol.
+  rol_codigo text not null,  -- El rol. [copia amarrada de identidad.sin_uso_permitido.rol_codigo por clave sesion_de_rol_sin_uso_fkey]
   minutos_sin_uso integer not null,  -- Cuántos minutos sin uso aguanta la sesión, de fábrica. Es también el máximo: la dueña solo lo acorta, con uno de identidad.sin_uso_permitido.
   minutos_de_tope integer not null,  -- Cuántos minutos puede vivir la sesión en total, aunque se use, para que una robada no viva para siempre. Al llegar espera una pausa (identidad.minutos_de_pausa_al_tope) y nunca pasa de identidad.minutos_de_mas_al_tope más. No lo configura el negocio.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
@@ -278,7 +278,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sesion_de_rol FOR EACH ST
 create table identidad.sesion_del_negocio (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
-  rol_codigo text not null,  -- El rol.
+  rol_codigo text not null,  -- El rol. [copia amarrada de identidad.sin_uso_permitido.rol_codigo por clave sesion_del_negocio_permitido_fkey]
   minutos_sin_uso integer not null,  -- Cuántos minutos sin uso aguanta la sesión de ese rol en este negocio, de la lista corta.
   vigente_desde timestamp with time zone not null,  -- Desde cuándo vale.
   vigente_hasta timestamp with time zone,  -- Hasta cuándo vale, sin incluirlo. Vacío: es como está hoy.

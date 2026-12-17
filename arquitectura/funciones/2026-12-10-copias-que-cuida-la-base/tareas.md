@@ -8,22 +8,22 @@ empieza por su prueba que falla.
 
 ## S1: la regla y su revisión
 
-- [ ] T1 Prueba de la etiqueta de clase: una copia sin declarar, con clave, mismo nombre y tipo, hace fallar la revisión. Cumple: BD-13.
-  Hecho cuando: la prueba falla antes del código y pasa después, con su control con etiqueta.
-- [ ] T2 Revisar que la etiqueta esté bien escrita y su origen exista. Necesita: T1. Cumple: BD-13.
-  Hecho cuando: una etiqueta mal escrita o con origen inexistente hace fallar la revisión.
-- [ ] T3 Revisar copias amarradas por clave y por disparador. Necesita: T2. Cumple: BD-03.
-  Hecho cuando: una clave ausente, sin validar o que apunta a otra columna, y un disparador ausente o apagado, hacen fallar la revisión.
-- [ ] T4 Revisar la copia para mostrar y la palabra «copia de» sin etiqueta. Necesita: T2. Cumple: BD-13.
-  Hecho cuando: una copia para mostrar en un índice, un check, una política o una clave falla, y «copia de» sin etiqueta falla.
-- [ ] T5 Lista cerrada de copias pendientes, que falla si una entrada ya cumple. Necesita: T3, T4. Cumple: BD-03.
-  Hecho cuando: la prueba de una entrada ya resuelta falla la revisión y la base recién migrada pasa con la lista.
-- [ ] T6 Lista cerrada de suscripciones a otro módulo, con el cambio de `05-modulos.md`. Necesita: T3. Cumple: BD-03.
-  Hecho cuando: un disparador de una tabla del núcleo que ejecuta una función de otro módulo fuera de la lista hace fallar la revisión, y 05 dice la excepción.
-- [ ] T7 Migración `copias_regla` con la clase de cada copia en su comentario. Necesita: T5. Cumple: BD-13.
-  Hecho cuando: la prueba «la explicación de cada copia de la base dice su clase» pasa.
-- [ ] T8 Poner la regla en `02-base-de-datos.md`, la pregunta en `06` y los recuentos de «diecinueve» (`CLAUDE.md`, `bases/LEEME.md`). Necesita: T7. Cumple: BD-13.
-  Hecho cuando: `pnpm verificar` y `npm run verificar` pasan y la revisión de funciones acepta la regla.
+- [x] T1 Prueba de la etiqueta de clase: una copia sin declarar, con clave, mismo nombre y tipo, hace fallar la revisión. Cumple: BD-13.
+  Hecho cuando: la prueba falla antes del código y pasa después, con su control con etiqueta. (hecha por FE, 2026-12-16)
+- [x] T2 Revisar que la etiqueta esté bien escrita y su origen exista. Necesita: T1. Cumple: BD-13.
+  Hecho cuando: una etiqueta mal escrita o con origen inexistente hace fallar la revisión. (hecha por FE, 2026-12-16)
+- [x] T3 Revisar copias amarradas por clave y por disparador. Necesita: T2. Cumple: BD-03.
+  Hecho cuando: una clave ausente, sin validar o que apunta a otra columna, y un disparador ausente o apagado, hacen fallar la revisión. (hecha por FE, 2026-12-16)
+- [x] T4 Revisar la copia para mostrar y la palabra «copia de» sin etiqueta. Necesita: T2. Cumple: BD-13.
+  Hecho cuando: una copia para mostrar en un índice, un check, una política o una clave falla, y «copia de» sin etiqueta falla. (hecha por FE, 2026-12-16)
+- [x] T5 Lista cerrada de copias pendientes, que falla si una entrada ya cumple. Necesita: T3, T4. Cumple: BD-03.
+  Hecho cuando: la prueba de una entrada ya resuelta falla la revisión y la base recién migrada pasa con la lista. (hecha por FE, 2026-12-16)
+- [x] T6 Lista cerrada de suscripciones a otro módulo, con el cambio de `05-modulos.md`. Necesita: T3. Cumple: BD-03.
+  Hecho cuando: un disparador de una tabla del núcleo que ejecuta una función de otro módulo fuera de la lista hace fallar la revisión, y 05 dice la excepción. (hecha por FE, 2026-12-16)
+- [x] T7 Migración `copias_regla` con la clase de cada copia en su comentario. Necesita: T5. Cumple: BD-13.
+  Hecho cuando: la prueba «la explicación de cada copia de la base dice su clase» pasa. (hecha por FE, 2026-12-16)
+- [x] T8 Poner la regla en `02-base-de-datos.md`, la pregunta en `06` y los recuentos de «diecinueve» (`CLAUDE.md`, `bases/LEEME.md`). Necesita: T7. Cumple: BD-13.
+  Hecho cuando: `pnpm verificar` y `npm run verificar` pasan y la revisión de funciones acepta la regla. (hecha por FE, 2026-12-16)
 
 ## S2: la hora de cierre
 

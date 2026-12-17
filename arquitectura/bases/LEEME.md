@@ -22,7 +22,7 @@ pueden revisar.
 
 ## Cómo se hacen cumplir
 
-Las reglas de la base de datos (BD-01 a BD-18), las del código (PU, FR, PL y PR),
+Las reglas de la base de datos (BD-01 a BD-19), las del código (PU, FR, PL y PR),
 las de los contratos (CT-01) y la guardia de valores fijos (VF-01 a VF-06) se
 revisan solas en cada cambio:
 

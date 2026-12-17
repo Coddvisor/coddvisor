@@ -49,7 +49,7 @@ construye hoy:
 
 0. `00-constitucion.md`: la constitución, el resumen en una página.
 1. `01-principios.md`: los diez principios.
-2. `02-base-de-datos.md`: las dieciocho reglas de la base.
+2. `02-base-de-datos.md`: las diecinueve reglas de la base.
 3. `03-nada-fijo-en-el-codigo.md`: dónde vive cada valor que puede variar.
 4. `04-experiencia.md`: cómo se ve y cómo habla el sistema.
 5. `05-modulos.md`: qué es un módulo y dónde va cada cosa.

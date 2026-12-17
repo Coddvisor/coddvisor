@@ -40,6 +40,12 @@ inventario, contabilidad. Cada módulo tiene:
    interfaz pública y los avisos a otros sistemas no cambian sin una versión
    nueva. Lo interno cambia en un solo cambio que corrige a todos los que lo usan.
 
+**Suscripciones.** Un módulo puede poner un disparador en una tabla de un
+módulo del que depende, solo para escribir sus propias tablas o comprobar sus
+propias reglas; el módulo de esa tabla no lo conoce. Cada una está en la lista
+cerrada `SUSCRIPCIONES_A_OTRO_MODULO` del verificador, con su porqué, y la
+revisión falla si falta o sobra una (BD-19). (Cambio del 16-dic-2026.)
+
 ## Qué depende de qué
 
 | Módulo          | Qué resuelve                                         | Usa a                                                   |
