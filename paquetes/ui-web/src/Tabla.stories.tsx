@@ -60,7 +60,7 @@ export const SieteColumnas: Historia = {
   },
 };
 
-/** Con el menú de cada fila, en su columna angosta. */
+/** Con el menú de cada fila, en su columna angosta, y una sola fila: donde menos sitio tiene la lista. */
 export const ConMenu: Historia = {
   args: {
     columnas: [
@@ -82,7 +82,6 @@ export const ConMenu: Historia = {
             />
           ),
         },
-        nota: "Una aclaración de la fila, a todo el ancho.",
       },
     ],
   },

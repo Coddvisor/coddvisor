@@ -20,11 +20,12 @@ const puesto = (s: string) => `Puesto ${s}`;
 const ids = SITUACIONES.map(() => crypto.randomUUID());
 const local = crypto.randomUUID();
 
+// Con un puesto de una sola palabra larga: es el que se partía en un teléfono.
 const AVISOS = SITUACIONES.map((situacion, i) => ({
   id: ids[i] ?? "",
   establecimientoId: local,
   oficio: "cocina",
-  puesto: puesto(situacion),
+  puesto: situacion === "cerrado" ? "Repartidor almacenero" : puesto(situacion),
   tareas: "Ayudar en la cocina.",
   pideExperiencia: false,
   situacion,
@@ -79,6 +80,23 @@ test("RF-TAL-18, EX-08: a 360 px la tabla esconde lo secundario y deja fija la p
     tabla.getByRole("columnheader", { name: texto("talento.avisos.vence") }),
   ).toBeHidden();
   await expect(tabla.getByRole("rowheader").first()).toHaveCSS("position", "sticky");
+  // Ningún puesto se parte a media palabra: cada palabra ocupa un solo renglón.
+  const partidas = await tabla.getByRole("rowheader").evaluateAll((celdas) =>
+    celdas.flatMap((celda) => {
+      const nodos = document.createTreeWalker(celda, NodeFilter.SHOW_TEXT);
+      const rotas: string[] = [];
+      for (let n = nodos.nextNode(); n; n = nodos.nextNode()) {
+        for (const m of (n.textContent ?? "").matchAll(/\S+/g)) {
+          const rango = document.createRange();
+          rango.setStart(n, m.index);
+          rango.setEnd(n, m.index + m[0].length);
+          if (rango.getClientRects().length > 1) rotas.push(m[0]);
+        }
+      }
+      return rotas;
+    }),
+  );
+  expect(partidas.filter((p) => !p.includes("_"))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -90,8 +108,16 @@ test("RF-TAL-18, EX-08: a 360 px la tabla esconde lo secundario y deja fija la p
 test("RF-TAL-18, EX-18: cada situación dice su estado con un ícono, y cada fila tiene su menú", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await verMisAvisos(page, ["talento.publicar_avisos"]);
-  for (const s of SITUACIONES) {
+  await expect(
+    page.getByRole("columnheader", { name: texto("talento.avisos.columna_opciones"), exact: true }),
+  ).toHaveCount(1);
+  // Donde no hay fecha de vencimiento se dice con una raya, no con un hueco.
+  await expect(
+    page.getByRole("cell", { name: texto("talento.avisos.sin_fecha"), exact: true }),
+  ).toHaveCount(SITUACIONES.length - 1);
+  for (const s of SITUACIONES.filter((s) => s !== "cerrado")) {
     const fila = page.getByRole("row").filter({ hasText: puesto(s) });
     const estado = fila.getByText(texto(`talento.situaciones.${s}`), { exact: true });
     await expect(estado).toBeVisible();
@@ -109,4 +135,7 @@ test("RF-TAL-18: sin permiso no hay «Publicar», y la tabla se ve igual", async
   await verMisAvisos(page, []);
   await expect(page.getByRole("table")).toBeVisible();
   await expect(page.getByRole("link", { name: texto("talento.avisos.nuevo") })).toHaveCount(0);
+  // Ni se le pide lo que no puede hacer: publicar otra vez.
+  await expect(page.getByText(texto("talento.avisos.pausado_sin_publicar"))).toBeVisible();
+  await expect(page.getByText(texto("talento.avisos.pausado_texto"))).toHaveCount(0);
 });
