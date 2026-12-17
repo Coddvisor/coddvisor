@@ -55,6 +55,19 @@ export function conPuertaAntesDeAplicar(e: Ejecutor, p: { llegar(): Promise<void
 
 export const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 
+/** El nombre de una migración inventada: la fecha de la última real más n, para que siempre vaya después. */
+export function nombreDespuesDe(
+  reales: readonly { nombre: string }[],
+  n: number,
+  sufijo: string,
+): string {
+  const ultima = reales
+    .map((m) => m.nombre.slice(0, 14))
+    .sort()
+    .at(-1);
+  return `${String(BigInt(ultima ?? 0) + BigInt(n)).padStart(14, "0")}_${sufijo}.sql`;
+}
+
 export async function arrancarSupabase(): Promise<{
   contenedor: StartedTestContainer;
   base: string;

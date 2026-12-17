@@ -6,7 +6,8 @@
   "exports": {
     ".": "./publico.ts",
     "./pruebas": "./pruebas/apoyo.ts",
-    "./pruebas/talento": "./pruebas/talento.ts"
+    "./pruebas/talento": "./pruebas/talento.ts",
+    "./pruebas/salida": "./pruebas/salida.ts"
   },
   "scripts": {
     "tipos": "tsc",

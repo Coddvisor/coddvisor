@@ -6,7 +6,6 @@ busca:
   - preguntas para entrevistar a un trabajador
   - preguntas que no se pueden hacer en una entrevista de trabajo
   - qué preguntar en una entrevista de trabajo si soy el dueño
-  - preguntas de entrevista para ayudante de cocina
 publico: negocio
 ruta: /blog/que-preguntar-en-una-entrevista/
 estado: borrador
