@@ -436,7 +436,7 @@ export const tarjetaConExtras = tv({
     conIcono: {
       true: {
         raiz: "grid grid-cols-[var(--size-icon-md)_minmax(0,1fr)] gap-x-3",
-        icono: "pt-0.5 text-muted-foreground [&>svg]:size-icon-md",
+        icono: "pt-1 text-muted-foreground [&>svg]:size-icon-md",
       },
       false: { raiz: "flex flex-col gap-4" },
     },
@@ -566,7 +566,7 @@ export type PropsDePastilla = VariantProps<typeof pastilla>;
 export const tarjetaDeCifra = tv({
   slots: {
     raiz: [
-      "relative flex flex-col gap-1 min-w-0 rounded-card border border-border bg-card p-4 tablet:px-5",
+      "relative flex flex-col gap-1 min-w-0 rounded-card border border-border bg-card p-4 tablet:px-6",
       "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
       "transition-[border-color] duration-(--duration-hover-out) ease-ui",
       "hover:border-border-strong hover:duration-(--duration-hover-in)",
@@ -581,7 +581,7 @@ export const tarjetaDeCifra = tv({
       "after:absolute after:inset-0 after:rounded-card focus-visible:outline-none",
     ],
     datos: "flex flex-wrap gap-x-3 gap-y-1 m-0 text-small text-muted-foreground wrap-anywhere",
-    lista: "flex flex-col gap-1 m-0 mt-2 ps-5 list-disc text-small text-foreground wrap-anywhere",
+    lista: "flex flex-col gap-1 m-0 mt-2 ps-6 list-disc text-small text-foreground wrap-anywhere",
     resto: "m-0 text-small text-muted-foreground",
   },
   variants: {
