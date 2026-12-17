@@ -1127,7 +1127,7 @@ ejemplo y se deciden aquí.
 | Sin verificar, el negocio no publica | Con RUC, al momento; sin RUC, revisa una persona en 1 día |
 | Avisos activos a la vez del negocio revisado sin RUC | 2 |
 | Opciones por aviso | Hasta 4 |
-| El pago de cada opción no baja del mínimo de ley | S/ 1,230 al mes desde el 1-oct-2026 (DS 015-2026-TR), S/ 41 por día y S/ 5.13 por hora; parámetro legal con vigencia, sube a S/ 1,300 en 2027 |
+| El pago de cada opción no baja del mínimo de ley | S/ 1,230 al mes desde el 1-oct-2026 (DS 015-2026-TR), S/ 41 por día y S/ 5.13 por hora; parámetro legal con vigencia. El DS 015-2026-TR prevé S/ 1,300 en 2027, pero falta el decreto que fije la fecha (revisado el 16-dic-2026) |
 | Las prácticas preprofesionales solo para quien estudia; las profesionales, para egresados | Según los estudios del perfil |
 | Opiniones mínimas para mostrar un resumen | 3 (cambio del 30-nov-2026: pasa a 5, contadas por pregunta, porque «¿Le pagaron en la fecha?» solo la responden los contratados; el prototipo todavía dice 3) |
 | Postulaciones que un negocio puede leer al día | Por decidir; más bajo para los negocios sin RUC |

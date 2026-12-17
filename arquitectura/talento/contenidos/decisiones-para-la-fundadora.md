@@ -44,7 +44,7 @@ decisiones que destraban enero.
 |---|---|---|
 | 1 | Las guías viven en www.coddvisor.com, en la sección `/talento/`, sin mudanza posterior. Talento conserva lo que cambia a diario | No publica ninguna guía. Falta construir la sección en el repositorio del sitio |
 | 2 | Se piden dos cotizaciones por perfil: abogado laboral y contador | No contrata a nadie: eso lo decide un administrador, con las cifras a la vista |
-| 4 | Cada guía y artículo lleva la línea «Sin revisión externa todavía». El sello con nombre se usa cuando alguien firme | La línea no permite publicar lo que pide revisor: hoy 15 de las 17 piezas siguen esperando. Las calculadoras siguen la regla de la brújula (12.2) |
+| 4 | Cada guía y artículo lleva la línea «Sin revisión externa todavía». El sello con nombre se usa cuando alguien firme | La línea no permite publicar lo que pide revisor: hoy 14 de las 18 piezas siguen esperando. Las calculadoras siguen la regla de la brújula (12.2) |
 | 5 | La invitación a Talento queda apagada hasta que abra del todo, sin lista de invitados | El pie de www sigue sin enlace a Talento |
 
 **Respondido después, el mismo día.** No cierra ninguna otra decisión:
@@ -152,8 +152,8 @@ repositorio sobre contrataciones.
 **Decidido el 16-dic-2026:** se piden dos cotizaciones por perfil (abogado laboral
 y contador), No se contrata a nadie ni queda elegida
 la opción A, B o C: eso se decide con las cifras a la vista. Mientras tanto solo
-puede salir lo de riesgo bajo que no pide revisor (hoy, TAL-G-01 y TAL-G-04, tras
-leer sus datos), con la línea «Sin revisión externa todavía». **Nada que pida
+puede salir lo de riesgo bajo que no pide revisor (hoy, TAL-G-01, -03, -04 y
+-16), con la línea «Sin revisión externa todavía». **Nada que pida
 abogado o contador, ni nada de riesgo medio o alto, se publica sin revisor.**
 
 **Lo que nadie decidió.** El abogado de Talento (decisión D3 de `talento.md`) revisa
@@ -472,8 +472,8 @@ páginas de herramientas, no 22 y 7.
 guía sale en las dos primeras semanas de enero, se pierde la ventana de CV y primer
 empleo. La combinación más rápida y prudente es: decisión 1 A, decisión 5 A, decisión 4
 C y decisión 2 «cotizaciones», las cuatro tomadas el 16-dic-2026. Con eso pueden
-salir solo las que no piden revisor (hoy, TAL-G-01 y TAL-G-04). Las otras 15
-esperan la firma: la línea «Sin revisión externa todavía» no permite publicarlas.
+salir solo las que no piden revisor (hoy, TAL-G-01, -03, -04 y -16). Las otras
+14 esperan la firma: la línea «Sin revisión externa todavía» no permite publicarlas.
 Por eso las cotizaciones son lo más urgente de esta página.
 
 **Una objeción.** El informe 06 propone 88 ideas y 10 apuestas. Esta página no
