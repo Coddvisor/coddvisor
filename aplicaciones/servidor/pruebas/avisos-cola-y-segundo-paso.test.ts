@@ -133,12 +133,12 @@ async function aprobarPrimero(g: Negocio) {
 }
 
 /** Una persona del equipo de Coddvisor con su app de códigos y el segundo paso dado. */
-async function personaDelEquipo(conSegundoPaso = true): Promise<Navegador> {
+async function personaDelEquipo(conSegundoPaso = true, rol = "revisor"): Promise<Navegador> {
   const { n } = await personaQueEntro();
   const cuenta = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
   await consultar(
-    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, 'revisor', now() - interval '1 minute', 'talento', 'piso')",
-    [cuenta.id],
+    "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (nucleo.uuid_nuevo(), $1, $2, now() - interval '1 minute', 'talento', 'piso')",
+    [cuenta.id, rol],
   );
   if (!conSegundoPaso) return n;
   const anotada = await n.pedir("/api/equipo/segundo-paso/app", { method: "POST" });
@@ -314,5 +314,52 @@ describe("RF-TAL-06: la cuenta dice qué partes del equipo tiene en este sistema
     );
     await darAcceso(id, "de_ensayo_menu", "sistema");
     expect((await cuentaDe(n)).partesDelEquipo).toEqual([]);
+  });
+});
+
+// La regla de qué vale hoy está escrita dos veces: en identidad.equipo_puede, que abre la cola, y en
+// identidad.mis_partes_del_equipo, que ofrece la pestaña. Si una cambia sola, esta prueba falla.
+describe("RF-TAL-06: la pestaña se ofrece justo cuando la cola abre", () => {
+  it("RF-TAL-06: acceso, rol, parte y sistema que dejan de valer cierran la cola y quitan la pestaña", async () => {
+    await consultar(
+      "with r as (insert into control.rol_del_equipo (codigo, clave_de_texto, orden, vigente_desde, sistema) values ('de_ensayo_estados', 'identidad.roles_del_equipo.revisor', 9, timestamptz '2026-12-01 00:00:00+00', 'talento') returning codigo) insert into control.parte_del_rol_del_equipo (rol_codigo, parte, vigente_desde) select codigo, 'cola', timestamptz '2026-12-01 00:00:00+00' from r",
+    );
+    const n = await personaDelEquipo(true, "de_ensayo_estados");
+    const { id } = (await (await n.pedir("/api/cuenta")).json()) as { id: string };
+    const ahora = async () => ({
+      pestana: (
+        (await (await n.pedir("/api/cuenta")).json()) as { partesDelEquipo: string[] }
+      ).partesDelEquipo.includes("cola"),
+      cola: (await n.pedir("/api/equipo/talento/revisiones")).status === 200,
+    });
+    expect(await ahora()).toEqual({ pestana: true, cola: true });
+
+    const filas = {
+      acceso: ["control.equipo_coddvisor", `cuenta_id = '${id}'`],
+      rol: ["control.rol_del_equipo", "codigo = 'de_ensayo_estados'"],
+      parte: ["control.parte_del_rol_del_equipo", "rol_codigo = 'de_ensayo_estados'"],
+      sistema: ["control.sistema_del_equipo", "codigo = 'talento'"],
+    } as const;
+    const inactiva = ["estado = 'inactivo'", "estado = 'activo'"] as const;
+    const vencida = [
+      "vigente_hasta = now() - interval '1 second'",
+      "vigente_hasta = null",
+    ] as const;
+    const casos = [
+      ["acceso", inactiva],
+      ["acceso", vencida],
+      ["rol", inactiva],
+      ["rol", vencida],
+      ["parte", inactiva],
+      ["parte", vencida],
+      ["sistema", inactiva],
+    ] as const;
+    for (const [cual, [mal, bien]] of casos) {
+      const [tabla, donde] = filas[cual];
+      await consultar(`update ${tabla} set ${mal} where ${donde}`);
+      expect(await ahora(), `${cual}: ${mal}`).toEqual({ pestana: false, cola: false });
+      await consultar(`update ${tabla} set ${bien} where ${donde}`);
+    }
+    expect(await ahora()).toEqual({ pestana: true, cola: true });
   });
 });
