@@ -33,7 +33,7 @@ async function sinDesborde(page: Page) {
   expect(ancho.pagina).toBeLessThanOrEqual(ancho.pantalla);
 }
 
-test("EX-08 y EX-18: Una postulación marca su etapa en el camino, con la situación junto al título y sin salirse de su caja", async ({
+test("RF-TAL-09, EX-08 y EX-18: Una postulación marca su etapa en el camino, con la situación junto al título y sin salirse de su caja", async ({
   browser,
   page,
 }) => {
