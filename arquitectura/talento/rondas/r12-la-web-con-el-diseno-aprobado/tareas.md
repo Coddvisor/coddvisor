@@ -292,10 +292,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
 - [x] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
   pruebas de olvidar y de salir pasan. (hecha por DN, 2026-12-17)
-- [ ] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
+- [x] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
   perfil y Mi cuenta, en S5 lo demás, y en S5b Reportar. Necesita: T50, T53, T54, T55, T57,
   T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
-  corregido o anotado con su motivo.
+  corregido o anotado con su motivo. (hecha por DN, 2026-12-17)
 
 ## Solicitud 6a: el negocio, 1
 
