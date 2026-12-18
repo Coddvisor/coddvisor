@@ -18,7 +18,6 @@ import {
 import topes from "./topes.json" with { type: "json" };
 
 const peru = leerCvDePais(cvGenerado.paises.PE, "pe");
-const nombreDelOficio = (codigo: string) => `Oficio ${codigo}`;
 
 function ok<T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> {
   assert.isTrue(r.ok, JSON.stringify(r));
@@ -139,10 +138,10 @@ describe("RF-TAL-29: lo que entra al documento", () => {
     cv = ok(alternarTarea(cv, 0, "preparar_platos")).cv;
     cv = ok(alternarTarea(cv, 0, "lavar_vajilla")).cv;
     cv = ok(agregarPropia(cv, 0, "Aprendí a preparar anticuchos")).cv;
-    const doc = armarDocumento(cv, peru, nombreDelOficio);
+    const doc = armarDocumento(cv, peru);
     assert.deepStrictEqual(doc.trabajos, [
       {
-        oficio: "Oficio cocina",
+        oficio: "Cocina",
         lugar: "Pollería El Rincón",
         tiempo: "De 1 a 2 años",
         tareas: [
@@ -161,18 +160,14 @@ describe("RF-TAL-29: lo que entra al documento", () => {
       ...cv,
       trabajos: [{ ...cv.trabajos[0], tareas: ["ya_no_existe", "preparar_platos"] }],
     } as typeof cv;
-    const doc = armarDocumento(viejo, peru, nombreDelOficio);
+    const doc = armarDocumento(viejo, peru);
     assert.deepStrictEqual(doc.trabajos[0]?.tareas, ["Preparar platos y menús del día"]);
   });
 
   it("RF-TAL-29: sin celular, el documento no lleva ninguno; con celular, lo lleva", () => {
-    const sin = armarDocumento(conTrabajo(), peru, nombreDelOficio);
+    const sin = armarDocumento(conTrabajo(), peru);
     assert.isUndefined(sin.celular);
-    const con = armarDocumento(
-      ok(cambiarCampo(conTrabajo(), "celular", " 987 654 321 ")).cv,
-      peru,
-      nombreDelOficio,
-    );
+    const con = armarDocumento(ok(cambiarCampo(conTrabajo(), "celular", " 987 654 321 ")).cv, peru);
     assert.strictEqual(con.celular, "987 654 321");
   });
 
@@ -184,7 +179,7 @@ describe("RF-TAL-29: lo que entra al documento", () => {
     cv = ok(marcarTareaDeHecho(cv, "atender", "recibir", true)).cv;
     cv = ok(marcarTareaDeHecho(cv, "vender", "cobrar", true)).cv;
     cv = ok(agregarPropia(cv, "primer", "Ayudé a organizar la feria del barrio")).cv;
-    const doc = armarDocumento(cv, peru, nombreDelOficio);
+    const doc = armarDocumento(cv, peru);
     assert.deepStrictEqual(doc.trabajos, []);
     assert.isUndefined(doc.estudios);
     assert.deepStrictEqual(doc.primerTrabajo, [
@@ -207,10 +202,10 @@ describe("RF-TAL-29: lo que entra al documento", () => {
     cv = ok(cambiarCampo(cv, "distrito", "Villa El Salvador")).cv;
     cv = ok(cambiarCampo(cv, "buscaOficios", ["tienda", "caja"])).cv;
     cv = ok(cambiarCampo(cv, "horarios", ["manana", "fin_de_semana"])).cv;
-    const doc = armarDocumento(cv, peru, nombreDelOficio);
+    const doc = armarDocumento(cv, peru);
     assert.strictEqual(doc.nombre, "José Quispe");
     assert.strictEqual(doc.distrito, "Villa El Salvador");
-    assert.deepStrictEqual(doc.busca, ["Oficio tienda", "Oficio caja"]);
+    assert.deepStrictEqual(doc.busca, ["Tienda o bodega", "Caja"]);
     assert.deepStrictEqual(doc.horarios, ["Por la mañana", "Sábados y domingos"]);
     assert.deepStrictEqual(doc.trabajos, []);
     assert.deepStrictEqual(doc.primerTrabajo, []);
@@ -218,9 +213,9 @@ describe("RF-TAL-29: lo que entra al documento", () => {
   });
 
   it("RF-TAL-29: sin nombre el documento no está completo, y dice qué falta", () => {
-    const doc = armarDocumento(crearCv(), peru, nombreDelOficio);
+    const doc = armarDocumento(crearCv(), peru);
     assert.deepStrictEqual(doc.falta, ["nombre", "distrito"]);
-    const listo = armarDocumento(conTrabajo(), peru, nombreDelOficio);
+    const listo = armarDocumento(conTrabajo(), peru);
     assert.deepStrictEqual(listo.falta, []);
   });
 });

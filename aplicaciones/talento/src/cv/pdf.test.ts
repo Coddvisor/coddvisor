@@ -30,7 +30,6 @@ const rotulos: Rotulos = {
   sabeHacer: "Lo que sé hacer",
   estudios: "Estudios",
 };
-const oficio = (codigo: string) => `Oficio ${codigo}`;
 
 function ok(r: { ok: boolean }): Cv {
   assert.isTrue(r.ok, JSON.stringify(r));
@@ -150,7 +149,7 @@ const VETADO =
 
 describe("RF-TAL-29: el PDF del CV", () => {
   it("RF-TAL-29: el CV más largo de quien ya trabajó es una hoja A4, de una columna, con tildes y eñe", async () => {
-    const doc = armarDocumento(elMasLargoConTrabajo(), peru, oficio);
+    const doc = armarDocumento(elMasLargoConTrabajo(), peru);
     const leido = await leer(armarPdf(doc, rotulos, peru.hoja));
     assert.strictEqual(leido.paginas, 1);
     assert.closeTo(leido.ancho, 595.28, 0.01);
@@ -168,7 +167,7 @@ describe("RF-TAL-29: el PDF del CV", () => {
   });
 
   it("RF-TAL-29: el CV más largo de «Mi primer trabajo» también es una hoja", async () => {
-    const doc = armarDocumento(elMasLargoSinTrabajo(), peru, oficio);
+    const doc = armarDocumento(elMasLargoSinTrabajo(), peru);
     const leido = await leer(armarPdf(doc, rotulos, peru.hoja));
     assert.strictEqual(leido.paginas, 1);
     assert.include(leido.texto, "Lo que sé hacer");
@@ -179,7 +178,7 @@ describe("RF-TAL-29: el PDF del CV", () => {
 
   it("RF-TAL-29: sin foto, edad, fecha de nacimiento, DNI, estado civil, sexo ni puntaje", async () => {
     for (const cv of [elMasLargoConTrabajo(), elMasLargoSinTrabajo()]) {
-      const bytes = armarPdf(armarDocumento(cv, peru, oficio), rotulos, peru.hoja);
+      const bytes = armarPdf(armarDocumento(cv, peru), rotulos, peru.hoja);
       const leido = await leer(bytes);
       assert.notMatch(leido.texto, VETADO);
       const crudo = new TextDecoder("latin1").decode(bytes);
@@ -193,11 +192,11 @@ describe("RF-TAL-29: el PDF del CV", () => {
     let cv = ok(cambiarRespuesta(crearCv(), "si"));
     cv = ok(cambiarCampo(cv, "nombre", "Rosa Quispe"));
     cv = ok(cambiarCampo(cv, "distrito", "Ate"));
-    const sin = await leer(armarPdf(armarDocumento(cv, peru, oficio), rotulos, peru.hoja));
+    const sin = await leer(armarPdf(armarDocumento(cv, peru), rotulos, peru.hoja));
     assert.notInclude(sin.texto, "Celular");
     assert.notMatch(sin.texto, /\d{3}/);
     cv = ok(cambiarCampo(cv, "celular", "987 654 321"));
-    const con = await leer(armarPdf(armarDocumento(cv, peru, oficio), rotulos, peru.hoja));
+    const con = await leer(armarPdf(armarDocumento(cv, peru), rotulos, peru.hoja));
     assert.include(con.texto, "987 654 321");
   });
 
@@ -208,10 +207,10 @@ describe("RF-TAL-29: el PDF del CV", () => {
     cv = ok(cambiarCampo(cv, "distrito", "Villa El Salvador"));
     cv = ok(cambiarCampo(cv, "buscaOficios", ["tienda", "caja"]));
     cv = ok(cambiarCampo(cv, "horarios", ["manana", "fin_de_semana"]));
-    const leido = await leer(armarPdf(armarDocumento(cv, peru, oficio), rotulos, peru.hoja));
+    const leido = await leer(armarPdf(armarDocumento(cv, peru), rotulos, peru.hoja));
     assert.include(leido.texto, "José Quispe");
     assert.include(leido.texto, "Villa El Salvador");
-    assert.include(leido.texto, "Oficio tienda");
+    assert.include(leido.texto, "Tienda o bodega");
     assert.include(leido.texto, "Sábados y domingos");
     for (const vacia of ["Experiencia", "Lo que sé hacer", "Estudios"]) {
       assert.notInclude(leido.texto, vacia);
@@ -222,7 +221,7 @@ describe("RF-TAL-29: el PDF del CV", () => {
     let cv = ok(cambiarRespuesta(crearCv(), "si"));
     cv = ok(cambiarCampo(cv, "nombre", "Ana 🍗 “Anita” Núñez – Ōtsuka"));
     cv = ok(cambiarCampo(cv, "distrito", "Ate"));
-    const leido = await leer(armarPdf(armarDocumento(cv, peru, oficio), rotulos, peru.hoja));
+    const leido = await leer(armarPdf(armarDocumento(cv, peru), rotulos, peru.hoja));
     assert.include(leido.texto, "Ana “Anita” Núñez – Otsuka");
     assert.notInclude(leido.texto, "🍗");
   });
@@ -231,7 +230,7 @@ describe("RF-TAL-29: el PDF del CV", () => {
     let cv = ok(cambiarRespuesta(crearCv(), "si"));
     cv = ok(cambiarCampo(cv, "nombre", "W".repeat(120)));
     cv = ok(cambiarCampo(cv, "distrito", "Ate"));
-    const leido = await leer(armarPdf(armarDocumento(cv, peru, oficio), rotulos, peru.hoja));
+    const leido = await leer(armarPdf(armarDocumento(cv, peru), rotulos, peru.hoja));
     for (const i of leido.items)
       assert.isAtMost(i.x + i.ancho, leido.ancho - 40, i.texto.slice(0, 20));
     assert.strictEqual(
@@ -252,14 +251,14 @@ describe("RF-TAL-29: el PDF del CV", () => {
         "Ate",
       ),
     );
-    const leido = await leer(armarPdf(armarDocumento(cv, peru, oficio), rotulos, "Carta"));
+    const leido = await leer(armarPdf(armarDocumento(cv, peru), rotulos, "Carta"));
     assert.deepStrictEqual([leido.ancho, leido.alto], [612, 792]);
   });
 });
 
 describe("RF-TAL-29: lo que no cabe", () => {
   it("RF-TAL-29: si alguien sube los topes y ya no cabe en una hoja, el PDF lo dice y no sale en dos", () => {
-    const doc = armarDocumento(elMasLargoConTrabajo(), peru, oficio);
+    const doc = armarDocumento(elMasLargoConTrabajo(), peru);
     const demasiado = {
       ...doc,
       primerTrabajo: Array.from({ length: 90 }, (_, i) => `Tarea número ${i}`),

@@ -25,6 +25,8 @@ export type Hoja = (typeof HOJAS)[number];
 
 export interface CvDePais {
   readonly hoja: Hoja;
+  /** Cómo se llama cada oficio de la base, y «otro», en el CV de este país. */
+  readonly nombres: Readonly<Record<string, string>>;
   readonly tiempos: readonly Opcion[];
   readonly estudios: readonly Opcion[];
   readonly horarios: readonly Opcion[];
@@ -71,6 +73,17 @@ export function leerCvDePais(crudo: unknown, pais: string): CvDePais {
     oficios[codigo] = leerOpciones(tareas, pais, `oficios.${codigo}`, 6);
   }
   if (Object.keys(oficios).length === 0) frenar(pais, "falta algún oficio");
+  const nombres: Record<string, string> = {};
+  if (!esObjeto(crudo.nombres)) frenar(pais, "«nombres» va por código de oficio");
+  for (const [codigo, nombre] of Object.entries(crudo.nombres)) {
+    if (typeof nombre !== "string" || nombre.trim() === "") {
+      frenar(pais, `el nombre del oficio «${codigo}» va escrito`);
+    }
+    nombres[codigo] = nombre;
+  }
+  for (const codigo of [...Object.keys(oficios), "otro"]) {
+    if (nombres[codigo] === undefined) frenar(pais, `falta el nombre del oficio «${codigo}»`);
+  }
   const crudas = crudo.primerTrabajo;
   if (!Array.isArray(crudas) || crudas.length !== CODIGOS_DE_PRIMER_TRABAJO.length) {
     frenar(pais, "«primerTrabajo» lleva las cuatro preguntas");
@@ -93,6 +106,7 @@ export function leerCvDePais(crudo: unknown, pais: string): CvDePais {
   });
   return {
     hoja: crudo.hoja as Hoja,
+    nombres,
     tiempos: leerOpciones(crudo.tiempos, pais, "tiempos", 3),
     estudios: leerOpciones(crudo.estudios, pais, "estudios", 3),
     horarios: leerOpciones(crudo.horarios, pais, "horarios", 3),

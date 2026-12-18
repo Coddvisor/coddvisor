@@ -92,6 +92,15 @@ describe("RF-TAL-29: las tarjetas del CV, por país", () => {
     for (const p of peru.primerTrabajo) assert.isAtLeast(p.tareas.length, 4, p.codigo);
   });
 
+  it("RF-TAL-29: el nombre de cada oficio en el CV es el mismo del catálogo de Talento", () => {
+    const catalogo = JSON.parse(
+      readFileSync(join(raiz, "paquetes/textos/catalogo/es-PE/talento.json"), "utf8"),
+    ) as Record<string, string>;
+    for (const codigo of [...Object.keys(peru.oficios), "otro"]) {
+      assert.strictEqual(peru.nombres[codigo], catalogo[`talento.oficios.${codigo}`], codigo);
+    }
+  });
+
   it("RF-TAL-29: los tiempos, los estudios y los horarios tienen opciones con código único", () => {
     for (const lista of [peru.tiempos, peru.estudios, peru.horarios]) {
       assert.isAtLeast(lista.length, 3);

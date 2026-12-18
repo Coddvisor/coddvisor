@@ -267,11 +267,8 @@ function frasesElegidas(lista: readonly Opcion[], codigos: readonly string[]): s
 }
 
 /** Arma lo que sale en el PDF: solo lo que la persona tocó o escribió, según su camino. */
-export function armarDocumento(
-  cv: Cv,
-  datos: CvDePais,
-  nombreDelOficio: (codigo: string) => string,
-): Documento {
+export function armarDocumento(cv: Cv, datos: CvDePais): Documento {
+  const nombreDelOficio = (codigo: string) => datos.nombres[codigo] ?? codigo;
   const nombre = limpio(cv.nombre);
   const distrito = limpio(cv.distrito);
   const celular = cv.celular.trim();

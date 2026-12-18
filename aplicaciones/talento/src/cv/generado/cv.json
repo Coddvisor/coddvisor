@@ -3,6 +3,18 @@
   "paises": {
     "PE": {
       "hoja": "A4",
+      "nombres": {
+        "tienda": "Tienda o bodega",
+        "cocina": "Cocina",
+        "mesas": "Atención en mesas",
+        "caja": "Caja",
+        "reparto": "Reparto",
+        "almacen": "Almacén",
+        "limpieza": "Limpieza",
+        "panaderia": "Panadería",
+        "ventas": "Ventas",
+        "otro": "Otro oficio"
+      },
       "tiempos": [
         {
           "codigo": "menos_de_6_meses",
