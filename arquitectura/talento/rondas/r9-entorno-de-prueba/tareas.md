@@ -131,10 +131,11 @@ T21 puede ir a la par de la solicitud 1.
   nuevos de `trabajos.test.ts` pasan. (hecha por FE, 2026-12-16)
 - [x] T30 Las carreras del padrón. Necesita: T28. Cumple: RF-TAL-04. Hecho
   cuando: `carreras/padron-a-la-vez.test.ts` pasa. (hecha por FE, 2026-12-16)
-- [ ] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
+- [x] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
   con la vigía. Necesita: T28. Cumple: RF-TAL-04,
   RF-TAL-20. Hecho cuando: corre en verde en una solicitud sin secretos, en
   modo ensayo contra la imagen.
+  (hecha por FE, 2026-12-16)
 - [x] T32 Los documentos: `empleo.md` («la consulta es real») y la fila del
   padrón en el inventario de datos personales. Necesita: T29. Cumple:
   RF-TAL-04, RNF-PRI-04. Hecho cuando: `pnpm verificar` pasa.
@@ -204,11 +205,11 @@ plan.
 - [x] T45 El asistente de IA solo lee: la prueba que falla, y después
   `.mcp.json` y `.claude/settings.json`. Cumple: RNF-SEG-05. Hecho cuando:
   `conector-solo-lectura.test.ts` pasa, y falla si se quita `--read-only`. (hecha por FE, 2026-12-16)
-- [ ] T46 El aislamiento contra la base de Talento, con un flujo manual:
+- [x] T46 El aislamiento contra la base de Talento, con un flujo manual:
   siembra y prueba dentro de transacciones que se deshacen, y lo que va de
   una transacción a otra, solo leyendo. Necesita: T35, T43. Cumple:
   RNF-SEG-01. Hecho cuando: en modo ensayo corre en verde contra la imagen,
-  y al terminar la imagen no tiene ninguna fila nueva.
+  y al terminar la imagen no tiene ninguna fila nueva. (hecha por FE, 2026-12-16)
 - [ ] T47 Los documentos: «La base» del ensayo de salida trae los pasos de
   verdad, con talento.coddvisor.com y sin dirección provisional; la guía del
   administrador (`aplicaciones/servidor/supabase/LEEME.md`), con las llaves

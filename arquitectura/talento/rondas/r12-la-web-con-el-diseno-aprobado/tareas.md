@@ -3,10 +3,15 @@
 Autor: FE
 Fecha: 2026-12-10
 
-Son ocho solicitudes de código, una por una a `main`, sin apilarse (el plan,
-«Las solicitudes»). La primera sale de `main` cuando esta solicitud del plan
+Son once solicitudes de código, una por una a `main`, sin apilarse (el plan,
+«Las solicitudes», con la 4 partida en dos el 17-dic-2026; vea la solicitud
+4a). La primera sale de `main` cuando esta solicitud del plan
 esté unida. S1 y S2 pueden ir a la vez, porque no comparten archivos; las
-demás van en orden.
+demás van en orden, salvo Mi perfil y Mi cuenta (T51, T56, T57 y T58), que
+van antes de S4 en su propia solicitud, S5a; y lo demás de S5, que también
+va antes de S4, salvo Reportar (T55), que va después de S4 en su propia
+solicitud, S5b, porque necesita sus píldoras (cambios del 17-dic-2026, en
+Aclaraciones).
 
 Cada tarea empieza por su prueba. Una prueba que se escribe antes que su
 código entra marcada como falla esperada, y la tarea que la cumple le quita
@@ -174,7 +179,15 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   Necesita: T30, T31, T32, T33. Cumple: RF-TAL-19, EX-18. Hecho cuando: cada
   hallazgo está corregido o anotado con su motivo, y `pnpm verificar` pasa. (hecha por FE, 2026-12-15)
 
-## Solicitud 4: quien busca trabajo, 1
+## Solicitud 4a: quien busca trabajo, 1a (Avisos y Un aviso)
+
+La solicitud 4 se partió en dos el 17-dic-2026: 4a lleva Avisos y Un aviso
+(T35 a T40, y su propia revisión, al pie de la solicitud), y 4b lleva
+Postular en el panel, Entrar y «Para negocios» (T41 a T45). Por qué: la
+fundadora pidió ver las pantallas en producción de a poco, y Avisos y Un
+aviso ya se pueden publicar solos. Postular sigue como hoy, dentro del
+aviso, hasta 4b. Lo que la portada le decía al negocio queda al pie de la
+lista hasta que 4b lo lleve a «Para negocios».
 
 - [ ] T35 Las pruebas de Avisos y de Un aviso, como falla esperada: la
   tarjeta no dice el negocio y el aviso sí, con su insignia; la lista y el
@@ -198,6 +211,14 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   Necesita: T38, T39. Cumple: RF-TAL-07, RF-TAL-17, EX-08. Hecho cuando: los
   casos de T35 de un aviso pasan sin la marca, y las pruebas de reportar
   siguen pasando.
+
+Antes de unir 4a corren su propia revisión de privacidad de RF-TAL-07 y la de
+pantallas de Avisos, el aviso elegido al lado y Un aviso. No lleva número de
+tarea, para no correr la numeración de las que siguen: cada hallazgo queda
+corregido o anotado con su motivo en la solicitud de 4a.
+
+## Solicitud 4b: quien busca trabajo, 1b (Postular, Entrar y «Para negocios»)
+
 - [ ] T41 `PanelLateral` con su pie, y `Eleccion` en píldoras de 48 px.
   Cumple: EX-08, EX-18. Hecho cuando: sus historias y sus pruebas pasan.
 - [ ] T42 Postular en el panel, encima del aviso. El panel no lleva botón
@@ -212,24 +233,25 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   en el menú de la visita. Necesita: T43. Cumple: EX-08, EX-26. Hecho
   cuando: la visita llega desde el menú y, después de entrar, llega a donde
   llega hoy.
-- [ ] T45 La revisión de privacidad de RF-TAL-07 y la de pantallas de esta
-  solicitud. Necesita: T42, T44. Cumple: RF-TAL-07, EX-18. Hecho cuando: cada
+- [ ] T45 La revisión de privacidad y la de pantallas de esta solicitud
+  (la de RF-TAL-07 en Avisos y Un aviso ya la hizo 4a). Necesita: T42,
+  T44. Cumple: RF-TAL-07, EX-18. Hecho cuando: cada
   hallazgo está corregido o anotado con su motivo.
 
 ## Solicitud 5: quien busca trabajo, 2
 
-- [ ] T46 Las pruebas de esta solicitud, como falla esperada: retirar no
+- [x] T46 Las pruebas de esta solicitud, como falla esperada: retirar no
   ofrece «Deshacer» y silenciar sí; el camino de una postulación marca su
   etapa; y Una postulación con datos al límite no se sale de su caja.
   Cumple: RF-TAL-09, EX-11, EX-18. Hecho cuando: fallan por el armado de
-  hoy.
+  hoy. (hecha por DN, 2026-12-17)
 - [ ] T47 `BarraDeAvance`, con el texto antes y la barra después, y
   `ListaDeFilas` con un enlace por fila. Cumple: EX-08, EX-21. Hecho cuando:
   sus historias y sus pruebas pasan.
-- [ ] T48 `LineaDeTiempo` con un estado por paso y la variante `compacta`, y
+- [x] T48 `LineaDeTiempo` con un estado por paso y la variante `compacta`, y
   la pieza `piezas/camino.tsx` con las etapas de Talento: enviada, le
   interesa, entrevista y respuesta. Cumple: EX-08. Hecho cuando: su prueba
-  pasa con cada situación de una postulación.
+  pasa con cada situación de una postulación. (hecha por DN, 2026-12-17)
 - [ ] T49 `Pastilla` con `forma`, y el ícono que sale de su tono, de una
   lista cerrada. Cumple: EX-18. Hecho cuando: ningún estado depende solo del
   color, y su prueba lo comprueba.
@@ -238,59 +260,61 @@ Al unirse, publica el prototipo en talento.coddvisor.com.
   pantalla vacía con «Buscar trabajos». Necesita: T47, T48, T49. Cumple:
   EX-08, EX-18. Hecho cuando: sus pruebas de punta a punta pasan con el mismo
   número de `expect`.
-- [ ] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
-  Hecho cuando: sus historias y sus pruebas pasan.
-- [ ] T52 Una postulación, 1: dos columnas en la computadora, el camino con
+- [x] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
+  Hecho cuando: sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
+- [x] T52 Una postulación, 1: dos columnas en la computadora, el camino con
   sus hitos, la situación junto al título, y la cita y el aviso a la
   derecha. Necesita: T48, T51. Cumple: EX-08. Hecho cuando: el caso del
-  camino de T46 pasa sin la marca.
-- [ ] T53 Una postulación, 2: la entrevista con su versión, la dirección solo
+  camino de T46 pasa sin la marca. (hecha por DN, 2026-12-17)
+- [x] T53 Una postulación, 2: la entrevista con su versión, la dirección solo
   con la entrevista aceptada, cuándo vio su celular el negocio, lo que envió,
   retirar sin «Deshacer» y reportar. Necesita: T52. Cumple: RF-TAL-09,
   RF-TAL-11, RF-TAL-14. Hecho cuando: las pruebas de entrevista y de retirar
-  pasan con el mismo número de `expect`.
-- [ ] T54 La conversación con el armado de la maqueta: el aviso fijo de
+  pasan con el mismo número de `expect`. (hecha por DN, 2026-12-17)
+- [x] T54 La conversación con el armado de la maqueta: el aviso fijo de
   cuidado, y solo lectura si se cerró o si bloqueó al negocio. Silenciar
   usa `MensajePasajero` con «Deshacer»; bloquear no lo tiene. Necesita: T31.
   Cumple: EX-08, EX-11. Hecho cuando: el caso de silenciar de T46 pasa sin
-  la marca.
+  la marca. (hecha por DN, 2026-12-17)
 - [ ] T55 `Dialogo`, con `Confirmacion` rehecha encima y las mismas
-  propiedades, y Reportar en un diálogo con píldoras. Necesita: T41. Cumple:
+  propiedades, y Reportar en un diálogo con píldoras. Va en S5b, después de
+  S4. Necesita: T41. Cumple:
   RF-TAL-17, EX-08. Hecho cuando: las pruebas de reportar y de cada
   confirmación pasan sin cambios.
-- [ ] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
+- [x] T56 `GrupoDeCasillas` con `forma="fichas"`, que siguen siendo
   casillas. Cumple: EX-08, EX-18. Hecho cuando: su prueba comprueba que el
-  formulario envía lo mismo que hoy.
-- [ ] T57 Mi perfil: una sección por tarjeta, y «Así le ven los negocios» y
+  formulario envía lo mismo que hoy. (hecha por DN, 2026-12-17)
+- [x] T57 Mi perfil: una sección por tarjeta, y «Así le ven los negocios» y
   lo que falta a la derecha. Siguen la fecha de nacimiento, volver al aviso
   y no pisar lo que cambió en otra pestaña. Necesita: T51, T56. Cumple:
   EX-08, EX-12. Hecho cuando: sus pruebas de punta a punta pasan con el
-  mismo número de `expect`.
-- [ ] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
+  mismo número de `expect`. (hecha por DN, 2026-12-17)
+- [x] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
-  pruebas de olvidar y de salir pasan.
-- [ ] T59 La revisión de pantallas de esta solicitud. Necesita: T50, T53,
-  T54, T55, T57, T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
+  pruebas de olvidar y de salir pasan. (hecha por DN, 2026-12-17)
+- [ ] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
+  perfil y Mi cuenta, en S5 lo demás, y en S5b Reportar. Necesita: T50, T53, T54, T55, T57,
+  T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
   corregido o anotado con su motivo.
 
 ## Solicitud 6a: el negocio, 1
 
-- [ ] T60 Las pruebas de esta solicitud, como falla esperada: en Mis avisos,
+- [x] T60 Las pruebas de esta solicitud, como falla esperada: en Mis avisos,
   la tabla a 360 px esconde lo secundario y deja fija la primera columna;
   cada situación tiene su estado con ícono; y sin permiso no hay
   «Publicar». Cumple: EX-08, EX-18. Hecho cuando: fallan por el armado de
-  hoy.
-- [ ] T61 Abrir su negocio en la tarjeta centrada, con su frase. Cumple:
+  hoy. (hecha por FA, 2026-12-16)
+- [x] T61 Abrir su negocio en la tarjeta centrada, con su frase. Cumple:
   EX-08. Hecho cuando: las pruebas de abrir un negocio pasan, con el RUC ya
-  usado y la zona horaria.
-- [ ] T62 `Tabla`: esconde las columnas secundarias por debajo de 760 px y,
+  usado y la zona horaria. (hecha por FA, 2026-12-16)
+- [x] T62 `Tabla`: esconde las columnas secundarias por debajo de 760 px y,
   si aun así no cabe, deja fija la primera. Cumple: EX-08. Hecho cuando: su
-  historia y su prueba lo muestran con tres y con siete columnas.
-- [ ] T63 Mis avisos: el encabezado con «Publicar», la tabla con el menú de
+  historia y su prueba lo muestran con tres y con siete columnas. (hecha por FA, 2026-12-16)
+- [x] T63 Mis avisos: el encabezado con «Publicar», la tabla con el menú de
   cada fila y el estado con ícono. Siguen la nota de en revisión, de pausado
   por el RUC y de no publicado con su motivo, según el papel de cada
   persona. Necesita: T62. Cumple: EX-08, EX-10. Hecho cuando: los casos de
-  T60 pasan sin la marca.
+  T60 pasan sin la marca. (hecha por FA, 2026-12-16)
 - [ ] T64 Publicar, 1: una sola pantalla con sus pasos numerados y «Así se
   verá» al lado, con la misma tarjeta de la lista. Necesita: T36. Cumple:
   EX-08. Hecho cuando: «Así se verá» cambia mientras se escribe.

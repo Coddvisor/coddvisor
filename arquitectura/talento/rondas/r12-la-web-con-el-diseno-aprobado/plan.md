@@ -299,7 +299,8 @@ código sin usar.
 
 ## Las solicitudes
 
-Van una por una a `main`, sin apilarse.
+Van una por una a `main`, sin apilarse. S4 se partió en S4a y S4b el
+17-dic-2026: la fundadora pidió ver las pantallas en producción de a poco.
 
 | # | Solicitud | Tareas de unos 30 minutos | Cuándo |
 |---|---|---|---|
@@ -307,8 +308,11 @@ Van una por una a `main`, sin apilarse.
 | S1 | La maqueta y el prototipo dicen lo que la sección 5, con su prueba. Al unirse, publica el prototipo | Unas 8 | Después de S0, a la vez que S2: no comparten archivos |
 | S2 | Los cimientos: medidas, Storybook, íconos, las pruebas que recorren todo, el peso y la herramienta de comparación | Unas 12 | Después de S0 |
 | S3 | El marco y sus piezas | Unas 13 | Después de S2 |
-| S4 | Quien busca trabajo, 1: Avisos, Un aviso, Postular, Entrar y «Para negocios» | Unas 11 | Después de S3 |
-| S5 | Quien busca trabajo, 2: Mis postulaciones, Una postulación, la conversación, Reportar, Mi perfil y Mi cuenta | Unas 13 | Después de S4 |
+| S5a | Mi perfil y Mi cuenta, con `DosColumnas` y las fichas: T51, T56, T57 y T58, que no necesitan nada de S4 | Unas 5 | Después de S3, antes de S4 |
+| S5 | Quien busca trabajo, 2: Mis postulaciones, Una postulación y la conversación, sin Reportar: T46 a T50, T52 a T54 y T59 | Unas 8 | Después de S5a, antes de S4: no necesita nada de S4 |
+| S4a | Quien busca trabajo, 1a: Avisos y Un aviso (T35 a T40), con su propia revisión de privacidad y de pantallas | Unas 6 | Después de S3 |
+| S4b | Quien busca trabajo, 1b: Postular en el panel, Entrar y «Para negocios» (T41 a T45) | Unas 5 | Después de S3; T42 espera a S4a |
+| S5b | Reportar en un diálogo con píldoras: T55, y la revisión de esa pantalla | Unas 2 | Después de S4b: usa `Eleccion` en píldoras (T41) |
 | S6a | El negocio, 1: Abrir su negocio, Mis avisos y Publicar | Unas 10 | Después de S5 |
 | S6b | El negocio, 2: Postulantes, Su equipo, la invitación y Revisión de avisos | Unas 12 | Después de S6a |
 | S7 | El cierre: se quita `columna`, los datos al límite, las capturas, la medición y los documentos | Unas 7 | Al final |

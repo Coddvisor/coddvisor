@@ -22,7 +22,7 @@ import {
   sembrarTalento,
 } from "./talento.ts";
 
-const MIGRACION = "20261231140000_direccion_del_aviso.sql";
+const MIGRACION = "20270101100000_direccion_del_aviso.sql";
 
 let db: PGlite;
 let t: Equipo;

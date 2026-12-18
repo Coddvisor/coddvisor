@@ -11,11 +11,12 @@ import { casoDelEquipo, equipo } from "./rutas/equipo.tsx";
 import { inicio } from "./rutas/inicio.tsx";
 import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
-import { miPostulacion, misPostulaciones } from "./rutas/mis-postulaciones.tsx";
+import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
 import { perfil } from "./rutas/perfil.tsx";
 import { postulacion, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
 import { raiz } from "./rutas/raiz.tsx";
 import { ficha, fichaDeAntes } from "./rutas/trabajos.tsx";
+import { miPostulacion } from "./rutas/una-postulacion.tsx";
 
 export const router = createRouter({
   routeTree: raiz.addChildren([

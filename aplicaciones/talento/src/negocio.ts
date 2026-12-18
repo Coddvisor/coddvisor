@@ -17,7 +17,12 @@ export const YA_NO_TIENE_ACCESO = "talento.errores.ya_no_tiene_acceso";
 export async function sinNegocio(): Promise<never> {
   const c = await pedir<CuentaActual>("/api/cuenta");
   if (!c.ok && c.estado === 401) throw redirect({ to: "/entrar" });
-  if (c.ok && c.datos.negocioActivo) throw new Error(YA_NO_TIENE_ACCESO);
+  if (c.ok && c.datos.negocioActivo) {
+    // Leer la cuenta pudo elegirle el negocio recién: se pregunta otra vez
+    // antes de decirle que no tiene acceso.
+    const r = await pedir("/api/negocio", { sinCache: true });
+    if (!r.ok) throw new Error(r.estado === 404 ? YA_NO_TIENE_ACCESO : r.clave);
+  }
   throw redirect({ to: "/cuenta" });
 }
 
@@ -48,6 +53,9 @@ export function puedeEnTodo(p: MisPermisos, codigo: string): boolean {
 
 /** El permiso de publicar avisos: lo piden las pantallas y el menú (el botón «Publicar»). */
 export const PUBLICAR_AVISOS = "talento.publicar_avisos";
+
+/** El permiso de ver quién postuló a un aviso. */
+export const REVISAR_POSTULANTES = "talento.revisar_postulantes";
 
 /** Los permisos que abren la pantalla de su equipo. */
 export const VE_SU_EQUIPO = ["identidad.invitar", "identidad.administrar"] as const;

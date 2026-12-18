@@ -18,6 +18,7 @@ import {
   Confirmacion,
   Conversacion,
   CopiarEnlace,
+  DosColumnas,
   Eleccion,
   Encabezado,
   GrupoDeCasillas,
@@ -539,6 +540,29 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.include(h, `id="${describe}"`);
   });
 
+  it("EX-08, EX-18: las fichas siguen siendo casillas, con el mismo nombre y valor, y se tocan en 48 px (R12, T56)", () => {
+    const opciones = [
+      { valor: "cocina", texto: "Cocina" },
+      { valor: "caja", texto: "Caja" },
+    ];
+    const props = { leyenda: "Sus oficios", name: "oficios", opciones, elegidas: ["caja"] };
+    const filas = html(<GrupoDeCasillas {...props} />);
+    const fichas = html(<GrupoDeCasillas {...props} forma="fichas" />);
+    // El formulario envía lo mismo: las mismas casillas, con su nombre, su valor y la elegida.
+    const entradas = (h: string) =>
+      [...h.matchAll(/<input[^>]*>/g)].map((m) =>
+        m[0].replace(/ class="[^"]*"/, "").replace(/ id="[^"]*"/, ""),
+      );
+    assert.deepEqual(entradas(fichas), entradas(filas));
+    assert.lengthOf([...fichas.matchAll(/type="checkbox"/g)], 2);
+    // Fichas en fila que se envuelven, cada una redonda y con la altura de un control.
+    assert.match(fichas, /class="[^"]*\bflex-wrap\b/);
+    const fila = fichas.match(/<label[^>]*class="([^"]*)"/)?.[1] ?? "";
+    assert.include(fila.split(" "), "rounded-pill");
+    assert.include(fila.split(" "), "min-h-control");
+    assert.notMatch(filas, /rounded-pill/);
+  });
+
   it("RF-TAL-08: un grupo de casillas o de opciones va en un fieldset con su leyenda", () => {
     const opciones = [
       { valor: "a", texto: "Cocina" },
@@ -575,6 +599,65 @@ describe("ui-web: los componentes del catálogo", () => {
     );
     assert.match(t, /<ol[^>]*aria-label="Lo que pasó"/);
     assert.lengthOf([...t.matchAll(/<li/g)], 2);
+  });
+
+  it("EX-18: la línea con un estado por paso lo dice con una marca y con palabras, no solo con el color", () => {
+    const h = html(
+      <LineaDeTiempo
+        nombre="Dónde va su postulación"
+        estados={{ hecho: "Listo", actual: "Va aquí", pendiente: "Falta" }}
+        pasos={[
+          { titulo: "Enviada", detalle: "Ayer", estado: "hecho" },
+          { titulo: "Le interesa", estado: "actual" },
+          { titulo: "Entrevista", estado: "pendiente" },
+        ]}
+      />,
+    );
+    assert.match(h, /<ol[^>]*aria-label="Dónde va su postulación"/);
+    assert.lengthOf([...h.matchAll(/<li/g)], 3);
+    assert.lengthOf([...h.matchAll(/data-estado="hecho"/g)], 1);
+    assert.lengthOf([...h.matchAll(/data-estado="pendiente"/g)], 1);
+    // El paso de ahora se anuncia como tal, y es uno solo.
+    assert.lengthOf([...h.matchAll(/aria-current="step"/g)], 1);
+    assert.match(
+      h,
+      /<li[^>]*data-estado="actual"[^>]*aria-current="step"|<li[^>]*aria-current="step"[^>]*data-estado="actual"/,
+    );
+    // Lo hecho lleva su marca, y cada estado se dice con palabras a quien no ve.
+    assert.lengthOf([...h.matchAll(/data-icono="hecho"/g)], 1);
+    for (const dicho of ["Listo", "Va aquí", "Falta"]) assert.include(h, dicho);
+    // El de ahora no se distingue del que falta solo por el color: lleva su punto dentro.
+    assert.lengthOf([...h.matchAll(/data-marca="actual"/g)], 1);
+    assert.include(h, "Ayer");
+  });
+
+  it("EX-08: la línea compacta es un solo dibujo con nombre, sin títulos ni detalles a la vista", () => {
+    const h = html(
+      <LineaDeTiempo
+        compacta
+        nombre="Paso 2 de 3: le interesa"
+        pasos={[
+          { titulo: "Enviada", detalle: "Ayer", estado: "hecho" },
+          { titulo: "Le interesa", estado: "actual" },
+          { titulo: "Entrevista", estado: "pendiente" },
+        ]}
+      />,
+    );
+    assert.match(
+      h,
+      /role="img"[^>]*aria-label="Paso 2 de 3: le interesa"|aria-label="Paso 2 de 3: le interesa"[^>]*role="img"/,
+    );
+    assert.lengthOf([...h.matchAll(/data-estado="/g)], 3);
+    assert.lengthOf([...h.matchAll(/data-marca="actual"/g)], 1);
+    assert.notInclude(h, "Ayer");
+    assert.notInclude(h, "Entrevista");
+    assert.notInclude(h, "<li");
+  });
+
+  it("EX-08: sin estados, la línea de tiempo sigue siendo la lista de lo que pasó", () => {
+    const h = html(<LineaDeTiempo nombre="Lo que pasó" pasos={[{ titulo: "Postuló" }]} />);
+    assert.notInclude(h, "data-estado");
+    assert.notInclude(h, "aria-current");
   });
 
   it("RF-TAL-09: la confirmación solo existe abierta, nombrada por su título y sin botón ámbar", () => {
@@ -685,6 +768,33 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notMatch(h, /role="alert"/);
     assert.match(h, /<svg[^>]*data-icono="escudo"[^>]*aria-hidden="true"/);
     assert.include(h, "Nunca pague para postular.");
+  });
+
+  it("EX-18: el aviso fijo con tono lleva el ícono de su tono, no solo el color (R12, T51)", () => {
+    const casos = [
+      ["cuidado", "escudo", "bg-muted"],
+      ["aviso", "alerta", "bg-warning-surface"],
+      ["correcto", "correcto", "bg-success-surface"],
+    ] as const;
+    for (const [tono, icono, fondo] of casos) {
+      const h = html(<AvisoFijo tono={tono}>Su perfil está completo.</AvisoFijo>);
+      assert.match(h, /role="note"/, tono);
+      assert.match(h, new RegExp(`<svg[^>]*data-icono="${icono}"[^>]*aria-hidden="true"`), tono);
+      assert.include(h, fondo, tono);
+    }
+    // Sin tono, el de hoy: el cuidado, con su escudo.
+    assert.include(html(<AvisoFijo>Nunca pague.</AvisoFijo>), 'data-icono="escudo"');
+  });
+
+  it("EX-08: dos columnas: lo principal primero y el lado después, con su nombre (R12, T51)", () => {
+    const h = html(
+      <DosColumnas lado={<p>Así le ven los negocios</p>} nombreDelLado="Su perfil, como lo ven">
+        <p>Sus datos</p>
+      </DosColumnas>,
+    );
+    assert.match(h, /Sus datos.*<aside[^>]*aria-label="Su perfil, como lo ven"[^>]*>.*Así le ven/s);
+    // Una columna en el teléfono; dos desde el corte de la computadora, con el lado de la maqueta.
+    assert.match(h, /class="[^"]*\bgrid\b[^"]*desktop:grid-cols-/);
   });
 
   it("RF-TAL-13: la conversación es un registro con su nombre, en orden, y el texto va tal cual, sin enlaces", () => {

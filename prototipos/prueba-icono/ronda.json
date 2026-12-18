@@ -1,6 +1,6 @@
 {
   "numero": 3,
-  "prueba": { "nombre": "el ícono con boleta", "svg": "marca/taller/icono-app/iphone-claro.svg" },
+  "prueba": { "nombre": "el ícono con boleta", "svg": "marca/logo/app/coddvisor-app-iphone-claro.svg" },
   "comparado": { "nombre": "el ícono oficial", "svg": "marca/logo/coddvisor-icono.svg", "recorte": "4 4 56 56" },
   "metas": { "gato": 4, "negocio": 3, "juego": 1 },
   "antes": { "ronda": 2, "gato": 5, "negocio": 4, "juego": 0 }
