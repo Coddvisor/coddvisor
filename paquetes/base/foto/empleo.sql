@@ -132,6 +132,7 @@ CREATE INDEX aviso_publicado_oficio ON empleo.aviso_publicado USING btree (ofici
 CREATE UNIQUE INDEX aviso_publicado_pkey ON empleo.aviso_publicado USING btree (id);
 CREATE INDEX aviso_publicado_por_vaciar ON empleo.aviso_publicado USING btree (vence_en) WHERE (vaciado_en IS NULL);
 CREATE INDEX aviso_publicado_vence ON empleo.aviso_publicado USING btree (vence_en);
+CREATE TRIGGER direccion AFTER INSERT ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION empleo.direccion_al_publicar();
 CREATE TRIGGER identidad BEFORE UPDATE OF id ON empleo.aviso_publicado FOR EACH ROW WHEN ((old.id IS DISTINCT FROM new.id)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -254,6 +255,33 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.consentimiento_version FOR E
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
+
+-- tabla empleo.direccion_de_aviso (clase comun; seguridad por fila: no): La dirección que se lee de cada aviso publicado, /aviso/<palabras>-<código> (RF-TAL-31). Se busca solo por el código; las palabras son para leerla. Nace con el aviso y no cambia.
+create table empleo.direccion_de_aviso (
+  id uuid not null,  -- El id del aviso publicado.
+  codigo text not null,  -- 6 letras y cifras al azar, sin 0, o, 1, l ni i.
+  palabras text not null (estadísticas 0),  -- [personal] El puesto y el distrito del primer día en que se publicó, solo lo que puede viajar; si el puesto no puede, el oficio.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  creado_por uuid,  -- Quién publicó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla direccion_de_aviso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla direccion_de_aviso_aviso_fkey: FOREIGN KEY (id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
+-- regla direccion_de_aviso_codigo_unico: UNIQUE (codigo)
+-- regla direccion_de_aviso_codigo_valido: CHECK ((codigo ~ '^[2-9a-hjkmnp-z]{6}$'::text))
+-- regla direccion_de_aviso_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla direccion_de_aviso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla direccion_de_aviso_palabras_validas: CHECK ((palabras ~ '^([a-z0-9]+(-[a-z0-9]+)*)?$'::text))
+-- regla direccion_de_aviso_pkey: PRIMARY KEY (id)
+CREATE UNIQUE INDEX direccion_de_aviso_codigo_unico ON empleo.direccion_de_aviso USING btree (codigo);
+CREATE UNIQUE INDEX direccion_de_aviso_pkey ON empleo.direccion_de_aviso USING btree (id);
+CREATE TRIGGER identidad BEFORE UPDATE OF id ON empleo.direccion_de_aviso FOR EACH ROW WHEN ((old.id IS DISTINCT FROM new.id)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.direccion_de_aviso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
 -- tabla empleo.entrevista (clase persona; seguridad por fila: forzada): Las entrevistas de una postulación (RF-TAL-14): el negocio la propone desde Me interesa, en el local del aviso o por llamada, y la persona la acepta o la cancela. Una sola vigente (propuesta o aceptada) por postulación: entrevista_una_vigente. Aceptada, libera el celular al negocio hasta talento.horas_celular_despues horas después, y la dirección a la persona si es en el local (RF-TAL-11). La escriben solo las puertas de empleo. Qué integrante la propuso o la canceló no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).
 create table empleo.entrevista (
@@ -1797,6 +1825,20 @@ end;
 $function$
 ;
 
+-- El disparador que le da su dirección a un aviso cuando se publica por primera vez.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.direccion_al_publicar()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform empleo.poner_direccion(new.id, new.puesto, new.distrito, new.oficio_codigo);
+  return null;
+end
+$function$
+;
+
 -- La marca de la dirección nace con quién, y frena todo cambio de control.direccion_verificada que no sea vaciar quién la puso pasados los años de talento.anios_con_nombre_en_lo_anotado (R13, RF-TAL-25).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.direccion_solo_vacia_quien()
@@ -1822,6 +1864,25 @@ begin
   end if;
   raise exception 'La marca de la dirección solo se anexa: lo único que cambia es quién la puso, que se vacía pasados los años de la política' using errcode = 'CV002';
 end
+$function$
+;
+
+-- Un texto como se escribe en una dirección, de hasta p_largo letras.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.en_direccion(p_texto text, p_largo integer)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select pg_catalog.btrim(
+    case when pg_catalog.length(s.v) <= p_largo or pg_catalog.substr(s.v, p_largo + 1, 1) = '-'
+         then pg_catalog.left(s.v, p_largo)
+         else pg_catalog.regexp_replace(pg_catalog.left(s.v, p_largo), '-[^-]*$', '') end,
+    '-')
+  from (select pg_catalog.btrim(pg_catalog.regexp_replace(
+          pg_catalog.regexp_replace(normalize(pg_catalog.lower(coalesce(p_texto, '')), nfd), '[̀-ͯ]', '', 'g'),
+          '[^a-z0-9]+', '-', 'g'), '-') as v) s
 $function$
 ;
 
@@ -3361,6 +3422,45 @@ end
 $function$
 ;
 
+-- Le pone su dirección a un aviso publicado, con un código libre (CV190 si no halla uno en 20 intentos). La llaman el disparador de empleo.aviso_publicado y la migración que la crea.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.poner_direccion(p_aviso uuid, p_puesto text, p_distrito text, p_oficio text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_letras constant text := '23456789abcdefghjkmnpqrstuvwxyz';
+  v_palabras text;
+  v_codigo text;
+  v_azar bytea;
+begin
+  v_palabras := case when empleo.puede_viajar(p_puesto) then empleo.en_direccion(p_puesto, 28) else '' end;
+  if v_palabras = '' then
+    v_palabras := case when p_oficio = 'otro' then 'personal' else empleo.en_direccion(p_oficio, 28) end;
+  end if;
+  -- El distrito entra si puede viajar, solo y junto a lo anterior: dos mitades de un número no.
+  if empleo.puede_viajar(p_distrito)
+     and empleo.puede_viajar(pg_catalog.replace(
+           pg_catalog.concat_ws('-', nullif(v_palabras, ''), empleo.en_direccion(p_distrito, 22)), '-', ' ')) then
+    v_palabras := pg_catalog.concat_ws('-', nullif(v_palabras, ''), nullif(empleo.en_direccion(p_distrito, 22), ''));
+  end if;
+
+  for i in 1..20 loop
+    v_azar := pg_catalog.uuid_send(pg_catalog.gen_random_uuid());
+    select pg_catalog.string_agg(pg_catalog.substr(v_letras, pg_catalog.get_byte(v_azar, n) % pg_catalog.length(v_letras) + 1, 1), '' order by n)
+      into strict v_codigo from pg_catalog.generate_series(0, 5) n;
+    insert into empleo.direccion_de_aviso (id, codigo, palabras) values (p_aviso, v_codigo, v_palabras)
+      on conflict (codigo) do nothing;
+    if found then
+      return;
+    end if;
+  end loop;
+  raise exception 'No se halló un código libre para la dirección del aviso' using errcode = 'CV190';
+end
+$function$
+;
+
 -- Pone en una postulación nueva el negocio dueño de su aviso, aunque quien inserta mande otro.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.poner_el_negocio_del_aviso()
@@ -3836,6 +3936,31 @@ begin
   perform empleo.anotar_operacion(p_op_id, 'publicar_aviso', p_aviso_id);
   return (select a.situacion from empleo.aviso a where a.tenant_id = v_tenant and a.id = p_aviso_id);
 end
+$function$
+;
+
+-- Si un texto escrito por un negocio puede salir de Talento en un enlace o un cartel (RF-TAL-31): no, si está vacío o trae un celular o un documento (7 cifras o más), un correo, una cuenta o un enlace.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.puede_viajar(p_texto text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  -- Sin formas raras de escribir lo mismo (cifras de ancho completo, espacios duros).
+  select coalesce(
+    pg_catalog.btrim(t.v) <> ''
+    -- 7 cifras o más, aunque las separen los espacios o signos que sean: se juntan antes de contar,
+    -- porque así se juntan después en la dirección y en la cabecera. Una hora (8:00) corta.
+    and pg_catalog.regexp_replace(
+          pg_catalog.regexp_replace(t.v, '(?<![0-9])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])', ' h ', 'g'),
+          '[^[:alnum:]]+', ' ', 'g') !~ '([0-9] ?){6}[0-9]'
+    -- Un correo o una cuenta de una red.
+    and t.v !~ '@'
+    -- Cualquier dominio con camino (forms.gle/…), y sin él, las terminaciones conocidas.
+    and t.v !~* '(https?:|www\.|wa\.me|[a-z0-9]\.[a-z]{2,}/|[a-z0-9]\.(com|pe|net|org|me|ly|io|app|info|biz|gl|co|link|site|online|store|xyz|ee|gle|be|gy|tv)($|[^a-z]))',
+    false)
+  from (select normalize(p_texto, nfkc) as v) t
 $function$
 ;
 
