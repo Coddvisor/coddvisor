@@ -1,0 +1,550 @@
+{
+  "comentario": "Generado por herramientas/cv-de-paises.mjs desde paquetes/paises/*/cv.json. No se edita a mano.",
+  "paises": {
+    "PE": {
+      "hoja": "A4",
+      "tiempos": [
+        {
+          "codigo": "menos_de_6_meses",
+          "texto": "Menos de 6 meses"
+        },
+        {
+          "codigo": "de_6_meses_a_1_anio",
+          "texto": "De 6 meses a 1 año"
+        },
+        {
+          "codigo": "de_1_a_2_anios",
+          "texto": "De 1 a 2 años"
+        },
+        {
+          "codigo": "mas_de_2_anios",
+          "texto": "Más de 2 años"
+        }
+      ],
+      "estudios": [
+        {
+          "codigo": "primaria",
+          "texto": "Primaria"
+        },
+        {
+          "codigo": "secundaria_incompleta",
+          "texto": "Secundaria incompleta"
+        },
+        {
+          "codigo": "secundaria_completa",
+          "texto": "Secundaria completa"
+        },
+        {
+          "codigo": "tecnico_en_curso",
+          "texto": "Estudios técnicos en curso"
+        },
+        {
+          "codigo": "tecnico_completo",
+          "texto": "Estudios técnicos completos"
+        },
+        {
+          "codigo": "universitario",
+          "texto": "Estudios universitarios"
+        }
+      ],
+      "horarios": [
+        {
+          "codigo": "manana",
+          "texto": "Por la mañana"
+        },
+        {
+          "codigo": "tarde",
+          "texto": "Por la tarde"
+        },
+        {
+          "codigo": "noche",
+          "texto": "Por la noche"
+        },
+        {
+          "codigo": "fin_de_semana",
+          "texto": "Sábados y domingos"
+        },
+        {
+          "codigo": "feriados",
+          "texto": "Feriados"
+        },
+        {
+          "codigo": "cualquiera",
+          "texto": "Cualquier horario"
+        }
+      ],
+      "oficios": {
+        "tienda": [
+          {
+            "codigo": "atender_clientes",
+            "texto": "Atender a los clientes en el mostrador"
+          },
+          {
+            "codigo": "cobrar",
+            "texto": "Cobrar en efectivo y con billetera digital"
+          },
+          {
+            "codigo": "ordenar_productos",
+            "texto": "Ordenar los productos en los estantes"
+          },
+          {
+            "codigo": "recibir_pedidos",
+            "texto": "Recibir los pedidos de los proveedores"
+          },
+          {
+            "codigo": "contar_inventario",
+            "texto": "Contar lo que hay para saber qué falta"
+          },
+          {
+            "codigo": "poner_precios",
+            "texto": "Poner precios y anotar las ventas del día"
+          },
+          {
+            "codigo": "abrir_cerrar",
+            "texto": "Abrir y cerrar el local"
+          },
+          {
+            "codigo": "limpiar_local",
+            "texto": "Mantener limpio el local"
+          }
+        ],
+        "cocina": [
+          {
+            "codigo": "preparar_platos",
+            "texto": "Preparar platos y menús del día"
+          },
+          {
+            "codigo": "cortar_insumos",
+            "texto": "Lavar, pelar y cortar los insumos"
+          },
+          {
+            "codigo": "atender_pedidos",
+            "texto": "Armar los pedidos que llegan de las mesas"
+          },
+          {
+            "codigo": "limpiar_cocina",
+            "texto": "Limpiar la cocina y los utensilios"
+          },
+          {
+            "codigo": "recibir_insumos",
+            "texto": "Recibir y guardar la mercadería"
+          },
+          {
+            "codigo": "cuidar_frescura",
+            "texto": "Revisar que los alimentos estén frescos"
+          },
+          {
+            "codigo": "lavar_vajilla",
+            "texto": "Lavar la vajilla y las ollas"
+          },
+          {
+            "codigo": "preparar_salsas",
+            "texto": "Preparar cremas, salsas y guarniciones"
+          }
+        ],
+        "mesas": [
+          {
+            "codigo": "recibir_comensales",
+            "texto": "Recibir a las personas y llevarlas a su mesa"
+          },
+          {
+            "codigo": "tomar_pedidos",
+            "texto": "Tomar los pedidos y pasarlos a la cocina"
+          },
+          {
+            "codigo": "servir",
+            "texto": "Servir platos y bebidas"
+          },
+          {
+            "codigo": "recomendar",
+            "texto": "Explicar la carta y recomendar platos"
+          },
+          {
+            "codigo": "cobrar_cuenta",
+            "texto": "Preparar la cuenta y cobrarla"
+          },
+          {
+            "codigo": "armar_mesas",
+            "texto": "Armar y recoger las mesas"
+          },
+          {
+            "codigo": "atender_reclamos",
+            "texto": "Escuchar los reclamos y buscar solución"
+          },
+          {
+            "codigo": "trabajar_en_equipo",
+            "texto": "Coordinar con la cocina y con la caja"
+          }
+        ],
+        "caja": [
+          {
+            "codigo": "cobrar",
+            "texto": "Cobrar en efectivo, con tarjeta y con billetera digital"
+          },
+          {
+            "codigo": "dar_vuelto",
+            "texto": "Contar el dinero y dar el vuelto exacto"
+          },
+          {
+            "codigo": "emitir_comprobantes",
+            "texto": "Emitir boletas y facturas"
+          },
+          {
+            "codigo": "cuadrar_caja",
+            "texto": "Cuadrar la caja al cierre"
+          },
+          {
+            "codigo": "abrir_caja",
+            "texto": "Abrir la caja con el monto inicial"
+          },
+          {
+            "codigo": "atender_clientes",
+            "texto": "Atender a los clientes con amabilidad"
+          },
+          {
+            "codigo": "anotar_ventas",
+            "texto": "Anotar las ventas del día"
+          },
+          {
+            "codigo": "devoluciones",
+            "texto": "Atender cambios y devoluciones"
+          }
+        ],
+        "reparto": [
+          {
+            "codigo": "entregar_pedidos",
+            "texto": "Entregar pedidos en la dirección indicada"
+          },
+          {
+            "codigo": "armar_ruta",
+            "texto": "Armar la ruta para llegar a tiempo"
+          },
+          {
+            "codigo": "cobrar_entrega",
+            "texto": "Cobrar al entregar y devolver el vuelto"
+          },
+          {
+            "codigo": "cargar_mercaderia",
+            "texto": "Cargar y descargar la mercadería"
+          },
+          {
+            "codigo": "revisar_pedido",
+            "texto": "Revisar que el pedido salga completo"
+          },
+          {
+            "codigo": "manejar_moto",
+            "texto": "Manejar moto o bicicleta en la ciudad"
+          },
+          {
+            "codigo": "entregar_documentos",
+            "texto": "Entregar documentos y paquetes"
+          },
+          {
+            "codigo": "reportar_entregas",
+            "texto": "Anotar las entregas hechas y las pendientes"
+          }
+        ],
+        "almacen": [
+          {
+            "codigo": "recibir_mercaderia",
+            "texto": "Recibir la mercadería y revisar la guía"
+          },
+          {
+            "codigo": "ordenar_almacen",
+            "texto": "Ordenar y rotular lo que se guarda"
+          },
+          {
+            "codigo": "contar_stock",
+            "texto": "Contar el stock y anotar las diferencias"
+          },
+          {
+            "codigo": "preparar_pedidos",
+            "texto": "Preparar los pedidos para despacho"
+          },
+          {
+            "codigo": "cargar_descargar",
+            "texto": "Cargar y descargar camiones"
+          },
+          {
+            "codigo": "usar_montacargas",
+            "texto": "Usar carretilla o montacargas"
+          },
+          {
+            "codigo": "limpiar_almacen",
+            "texto": "Mantener limpio y despejado el almacén"
+          },
+          {
+            "codigo": "registrar_salidas",
+            "texto": "Registrar lo que entra y lo que sale"
+          }
+        ],
+        "limpieza": [
+          {
+            "codigo": "limpiar_ambientes",
+            "texto": "Limpiar pisos, ventanas y baños"
+          },
+          {
+            "codigo": "ordenar_ambientes",
+            "texto": "Ordenar y reponer lo que falta"
+          },
+          {
+            "codigo": "usar_productos",
+            "texto": "Usar los productos de limpieza con seguridad"
+          },
+          {
+            "codigo": "limpiar_cocinas",
+            "texto": "Limpiar cocinas y zonas de comida"
+          },
+          {
+            "codigo": "manejar_residuos",
+            "texto": "Separar y sacar la basura"
+          },
+          {
+            "codigo": "lavar_ropa",
+            "texto": "Lavar, secar y planchar ropa o manteles"
+          },
+          {
+            "codigo": "limpieza_profunda",
+            "texto": "Hacer limpieza profunda de local u oficina"
+          },
+          {
+            "codigo": "abrir_cerrar",
+            "texto": "Dejar el local listo antes de abrir"
+          }
+        ],
+        "panaderia": [
+          {
+            "codigo": "amasar",
+            "texto": "Amasar y preparar la masa"
+          },
+          {
+            "codigo": "hornear",
+            "texto": "Hornear pan y pasteles"
+          },
+          {
+            "codigo": "atender_mostrador",
+            "texto": "Atender a los clientes en el mostrador"
+          },
+          {
+            "codigo": "cobrar",
+            "texto": "Cobrar y dar el vuelto"
+          },
+          {
+            "codigo": "decorar",
+            "texto": "Rellenar y decorar pasteles"
+          },
+          {
+            "codigo": "recibir_insumos",
+            "texto": "Recibir y guardar harina y demás insumos"
+          },
+          {
+            "codigo": "limpiar_obrador",
+            "texto": "Limpiar el horno y las mesas de trabajo"
+          },
+          {
+            "codigo": "empacar",
+            "texto": "Empacar pedidos y encargos"
+          }
+        ],
+        "ventas": [
+          {
+            "codigo": "ofrecer_productos",
+            "texto": "Ofrecer productos y explicar sus ventajas"
+          },
+          {
+            "codigo": "buscar_clientes",
+            "texto": "Buscar clientes nuevos"
+          },
+          {
+            "codigo": "visitar_clientes",
+            "texto": "Visitar clientes y tomar sus pedidos"
+          },
+          {
+            "codigo": "cotizar",
+            "texto": "Preparar cotizaciones y precios"
+          },
+          {
+            "codigo": "seguimiento",
+            "texto": "Llamar a los clientes para volver a venderles"
+          },
+          {
+            "codigo": "cumplir_metas",
+            "texto": "Cumplir metas de venta del mes"
+          },
+          {
+            "codigo": "ventas_redes",
+            "texto": "Vender por WhatsApp y redes sociales"
+          },
+          {
+            "codigo": "cobrar_ventas",
+            "texto": "Cobrar lo vendido y anotarlo"
+          }
+        ]
+      },
+      "generales": [
+        {
+          "codigo": "atender_personas",
+          "texto": "Atender a las personas con amabilidad"
+        },
+        {
+          "codigo": "cobrar",
+          "texto": "Cobrar y dar el vuelto exacto"
+        },
+        {
+          "codigo": "ordenar",
+          "texto": "Ordenar y mantener limpio el lugar de trabajo"
+        },
+        {
+          "codigo": "cargar",
+          "texto": "Cargar y mover mercadería"
+        },
+        {
+          "codigo": "anotar",
+          "texto": "Anotar pedidos, ventas o entregas"
+        },
+        {
+          "codigo": "equipo",
+          "texto": "Trabajar en equipo y cumplir los horarios"
+        },
+        {
+          "codigo": "responsabilidad",
+          "texto": "Abrir, cerrar y responsabilizarse del local"
+        },
+        {
+          "codigo": "aprender",
+          "texto": "Aprender rápido las tareas nuevas"
+        },
+        {
+          "codigo": "reclamos",
+          "texto": "Escuchar y resolver los reclamos de los clientes"
+        },
+        {
+          "codigo": "ayudar",
+          "texto": "Apoyar donde más se necesita"
+        }
+      ],
+      "primerTrabajo": [
+        {
+          "codigo": "vender",
+          "pregunta": "¿Ha vendido algo?",
+          "tareas": [
+            {
+              "codigo": "puesto",
+              "texto": "Vender en un puesto, un mercado o una feria"
+            },
+            {
+              "codigo": "comida",
+              "texto": "Vender comida o postres preparados"
+            },
+            {
+              "codigo": "ropa",
+              "texto": "Vender ropa, calzado o accesorios"
+            },
+            {
+              "codigo": "redes",
+              "texto": "Vender por WhatsApp o redes sociales"
+            },
+            {
+              "codigo": "puerta_a_puerta",
+              "texto": "Vender de puerta en puerta"
+            },
+            {
+              "codigo": "cobrar",
+              "texto": "Cobrar y dar el vuelto"
+            }
+          ]
+        },
+        {
+          "codigo": "atender",
+          "pregunta": "¿Ha atendido a personas?",
+          "tareas": [
+            {
+              "codigo": "recibir",
+              "texto": "Recibir y orientar a las personas"
+            },
+            {
+              "codigo": "tomar_pedidos",
+              "texto": "Tomar pedidos y servir"
+            },
+            {
+              "codigo": "responder",
+              "texto": "Responder preguntas por teléfono o por mensaje"
+            },
+            {
+              "codigo": "reclamos",
+              "texto": "Escuchar reclamos y buscar una solución"
+            },
+            {
+              "codigo": "turnos",
+              "texto": "Dar turnos y ordenar las filas"
+            },
+            {
+              "codigo": "eventos",
+              "texto": "Apoyar en la atención de eventos"
+            }
+          ]
+        },
+        {
+          "codigo": "organizar",
+          "pregunta": "¿Ha organizado, ordenado o llevado cuentas?",
+          "tareas": [
+            {
+              "codigo": "ordenar_mercaderia",
+              "texto": "Ordenar mercadería, útiles o herramientas"
+            },
+            {
+              "codigo": "anotar_cuentas",
+              "texto": "Anotar ingresos y gastos en un cuaderno o en el celular"
+            },
+            {
+              "codigo": "inventario",
+              "texto": "Contar lo que hay y anotar lo que falta"
+            },
+            {
+              "codigo": "organizar_eventos",
+              "texto": "Organizar una actividad, un evento o una cuota"
+            },
+            {
+              "codigo": "horarios",
+              "texto": "Armar turnos y horarios de un grupo"
+            },
+            {
+              "codigo": "archivar",
+              "texto": "Archivar y ordenar papeles"
+            }
+          ]
+        },
+        {
+          "codigo": "preparar",
+          "pregunta": "¿Ha preparado, limpiado, reparado o armado algo?",
+          "tareas": [
+            {
+              "codigo": "cocinar",
+              "texto": "Preparar comida para varias personas"
+            },
+            {
+              "codigo": "limpiar",
+              "texto": "Limpiar y dejar listo un local"
+            },
+            {
+              "codigo": "reparar",
+              "texto": "Arreglar equipos, muebles o instalaciones"
+            },
+            {
+              "codigo": "armar",
+              "texto": "Armar muebles, estantes o pedidos"
+            },
+            {
+              "codigo": "pintar",
+              "texto": "Pintar, lijar o dar acabados"
+            },
+            {
+              "codigo": "costura",
+              "texto": "Coser, bordar o arreglar prendas"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
