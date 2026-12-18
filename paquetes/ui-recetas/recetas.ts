@@ -355,6 +355,28 @@ export const titulo = tv({
 });
 export type PropsDeTitulo = VariantProps<typeof titulo>;
 
+/**
+ * El rótulo (EX-17): un nombre chico en la letra de máquina, en mayúsculas y con las letras separadas, sobre
+ * un título o como nombre de un bloque, como en coddvisor.com (17-dic-2026). Va apagado: nombra, no llama.
+ */
+export const rotulo = tv({
+  base: "m-0 font-mono font-bold text-eyebrow uppercase text-muted-foreground wrap-anywhere",
+});
+
+/**
+ * Una cifra grande con su unidad (EX-08, R12 T40): lo que paga un aviso, arriba y lo primero que se lee, en
+ * la letra del texto y en negrita, como los importes de coddvisor.com (17-dic-2026); la letra de máquina
+ * queda para los rótulos. La unidad («al mes») va al lado, en el texto apagado.
+ */
+export const cifra = tv({
+  slots: {
+    // El tamaño va también en la caja: la cifra se lee grande entera, no solo su número.
+    raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0 text-figure",
+    numero: "font-sans font-bold tabular-nums text-foreground wrap-anywhere",
+    unidad: "font-sans text-body text-muted-foreground",
+  },
+});
+
 export const parrafo = tv({
   base: "font-sans leading-body text-pretty",
   variants: {
@@ -391,14 +413,72 @@ export const campo = tv({
   },
 });
 
+/** La caja de una tarjeta, sin cómo acomoda lo de adentro. */
+const CAJA_DE_TARJETA = [
+  "rounded-card border border-border bg-card p-6",
+  // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
+  // adentro: no es una sombra en reposo (EX-17).
+  "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+];
+
 export const tarjeta = tv({
-  base: [
-    "flex flex-col gap-4 rounded-card border border-border bg-card p-6",
-    // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
-    // adentro: no es una sombra en reposo (EX-17).
-    "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
-  ],
+  base: ["flex flex-col gap-4", ...CAJA_DE_TARJETA],
 });
+
+/**
+ * Lo que una tarjeta lleva además de su título (EX-08, R12 T39): un ícono a la izquierda, en su propia
+ * columna, para los bloques de un aviso («Lo que hará», «Qué le piden»), o el número de su paso, en un
+ * círculo antes del título, para un formulario por pasos. El ícono va apagado: acompaña, no llama.
+ */
+export const tarjetaConExtras = tv({
+  slots: {
+    raiz: CAJA_DE_TARJETA,
+    icono: "",
+    cuerpo: "flex flex-col gap-4 min-w-0",
+    encabezado: "flex items-center gap-3",
+    paso: [
+      "grid place-items-center size-icon-xl shrink-0 rounded-full",
+      "bg-foreground text-background text-small font-medium tabular-nums",
+    ],
+  },
+  variants: {
+    conIcono: {
+      true: {
+        raiz: "grid grid-cols-[var(--size-icon-md)_minmax(0,1fr)] gap-x-3",
+        icono: "text-muted-foreground [&>svg]:size-icon-md",
+      },
+      false: { raiz: "flex flex-col gap-4" },
+    },
+  },
+  defaultVariants: { conIcono: false },
+});
+
+/**
+ * La barra de la acción de una página larga (EX-08, EX-10, R12 T39): «Quiero postular» al pie, fija abajo
+ * mientras se lee, sobre la barra de pestañas del teléfono. Lleva al lado una nota corta, que en el
+ * teléfono se esconde para que el botón vaya a todo el ancho. Corre hasta los bordes de lo que la
+ * contiene, para que lo que pasa debajo no se asome a los lados: la página o el panel del detalle.
+ */
+export const barraDeAccion = tv({
+  slots: {
+    raiz: [
+      "sticky bottom-0 max-desktop:bottom-tabbar z-1 flex items-center gap-3 min-h-actionbar py-3",
+      "border-t border-border",
+    ],
+    nota: "m-0 text-small text-muted-foreground text-pretty max-tablet:hidden",
+    acciones: "flex flex-1 items-center gap-2 tablet:flex-none tablet:ms-auto",
+  },
+  variants: {
+    dentro: {
+      pagina: {
+        raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
+      },
+      panel: { raiz: "bg-card -mx-6 px-6" },
+    },
+  },
+  defaultVariants: { dentro: "pagina" },
+});
+export type PropsDeBarraDeAccion = VariantProps<typeof barraDeAccion>;
 
 export const listaDeDatos = tv({
   slots: {
@@ -484,6 +564,74 @@ export const pastilla = tv({
   defaultVariants: { tono: "espera" },
 });
 export type PropsDePastilla = VariantProps<typeof pastilla>;
+
+/**
+ * Una tarjeta con su cifra (EX-08, EX-21): una cifra primero y grande, con su unidad al lado; el título, que
+ * es el enlace de la tarjeta entera; sus datos en una línea apagada; y, si la cosa trae varias partes, las
+ * primeras en una lista corta y cuántas más hay. Toda la tarjeta se toca: el enlace del título la cubre con
+ * su ::after, y el anillo del foco rodea la tarjeta. La elegida (la que se ve al lado de una lista) lleva el
+ * borde del enlace, hacia adentro: no es una sombra en reposo (EX-17).
+ */
+export const tarjetaDeCifra = tv({
+  slots: {
+    raiz: [
+      "relative flex flex-col gap-1 min-w-0 rounded-card border border-border bg-card p-4 tablet:px-6",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+      "transition-[border-color] duration-(--duration-hover-out) ease-ui",
+      "hover:border-border-strong hover:duration-(--duration-hover-in)",
+      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
+    ],
+    cifra: "flex flex-wrap items-baseline gap-x-2 min-w-0",
+    numero: "font-sans text-card-title-wide font-bold tabular-nums text-foreground wrap-anywhere",
+    unidad: "text-small text-muted-foreground",
+    titulo: "m-0 min-w-0 text-body leading-body font-medium text-foreground wrap-anywhere",
+    enlace: [
+      "flex items-center min-h-control text-foreground no-underline hover:underline underline-offset-4",
+      "after:absolute after:inset-0 after:rounded-card focus-visible:outline-none",
+    ],
+    datos: "flex flex-wrap gap-x-3 gap-y-1 m-0 text-small text-muted-foreground wrap-anywhere",
+    lista: "flex flex-col gap-1 m-0 mt-2 ps-6 list-disc text-small text-foreground wrap-anywhere",
+    resto: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    elegida: {
+      true: { raiz: "border-link shadow-[inset_0_0_0_var(--line-width)_var(--link)]" },
+      false: {},
+    },
+  },
+  defaultVariants: { elegida: false },
+});
+export type PropsDeTarjetaDeCifra = VariantProps<typeof tarjetaDeCifra>;
+
+/**
+ * Una lista y, a su lado, lo que se eligió de ella (EX-08), desde la computadora: la lista en su ancho con
+ * nombre (master, más angosta antes de 1200 px) y el detalle en el resto, en una tarjeta que queda a la
+ * vista al bajar por la lista y se lee por su cuenta. Nada va elegido de entrada: el lado del detalle dice
+ * qué hacer. En el teléfono no hay lado: va la lista o, si hay algo elegido, solo el detalle.
+ */
+export const listaYDetalle = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-1 items-start gap-4",
+      "desktop:grid-cols-[minmax(0,var(--size-master-narrow))_minmax(0,1fr)] desktop:gap-6",
+      "wide:grid-cols-[minmax(0,var(--size-master))_minmax(0,1fr)]",
+    ],
+    lista: "flex flex-col gap-3 min-w-0",
+    elementos: "flex flex-col gap-3 m-0 p-0 list-none",
+    detalle: [
+      "min-w-0 flex flex-col",
+      "desktop:sticky desktop:top-0 desktop:max-h-dvh desktop:overflow-y-auto",
+      "desktop:rounded-card desktop:border desktop:border-border desktop:bg-card desktop:px-6 desktop:pt-6",
+    ],
+  },
+  variants: {
+    elegido: {
+      true: { lista: "max-desktop:hidden" },
+      false: { detalle: "max-desktop:hidden desktop:pb-6" },
+    },
+  },
+  defaultVariants: { elegido: false },
+});
 
 /**
  * Lo que pasó, en orden. Tiene tres formas:

@@ -30,7 +30,7 @@
   --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 8%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--cobalto) 32%, transparent);
   --sombra-hover: 0 1px 2px color-mix(in srgb, var(--cobalto) 6%, transparent), 0 14px 32px -18px color-mix(in srgb, var(--cobalto) 22%, transparent);
   --f-texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --f-cifra: "Space Mono", ui-monospace, Menlo, monospace; --f-mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --f-cifra: "Space Grotesk", system-ui, sans-serif; /* Los importes, en la letra del texto y en negrita, como en coddvisor.com (17-dic-2026). */ --f-mono: "Space Mono", ui-monospace, Menlo, monospace;
   --r-control: 8px; --r-panel: 12px; --r-card: 20px; --r-boton: 8px; --r-chico: 6px;
   --peso-titulo: 500; --track-titulo: -0.02em; --filete: 4px;
   --franja: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%);
@@ -208,7 +208,7 @@ h3 { font-size: var(--t-lead); font-weight: 500; line-height: 1.3; letter-spacin
 .enc__bajada { grid-column: 1 / -1; color: var(--texto-2); }
 .volver { display: inline-flex; align-items: center; gap: var(--s-1); width: fit-content; min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); color: var(--texto-2); text-underline-offset: 3px; font-weight: 500; font-size: var(--t-small); }
 .volver:hover { color: var(--tinta); }
-.cifra { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-weight: 500; }
+.cifra { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-weight: 700; }
 
 /* ---------- Tarjetas, cifras y avisos del sistema ---------- */
 .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--s-5); }
@@ -221,7 +221,7 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); overflow: hidden; }
 .cifra-c { padding: var(--s-4) var(--s-5); display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--borde); }
 .cifra-c:first-child { border-left: 0; }
-.cifra-c b { font-size: var(--t-cifra); font-weight: 500; line-height: 1.2; }
+.cifra-c b { font-size: var(--t-cifra); font-weight: 700; line-height: 1.2; }
 .cifra-c .estado { margin-top: 2px; }
 .cifra-c .enlace { margin-top: auto; font-size: var(--t-small); }
 .dos-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
@@ -331,8 +331,9 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .foto span { position: relative; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--cobalto) 70%, transparent); }
 .bloques { display: grid; gap: var(--s-3); }
 .bl { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--s-1) var(--s-3); padding: var(--s-4) var(--s-5); border: 1px solid var(--borde); border-radius: var(--r-panel); background: var(--tarjeta); }
-.bl > .ic { margin-top: 3px; color: var(--texto-2); }
-.bl h3 { font-size: 16px; }
+.bl > .ic { margin-top: 0; color: var(--texto-2); }
+/* El nombre del bloque es un rótulo, como en coddvisor.com (17-dic-2026): letra de máquina, mayúsculas, apagado. */
+.bl h3 { font: 700 var(--t-label)/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-2); }
 .bl > div { display: grid; gap: var(--s-2); }
 .escalera { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-2) var(--s-3); align-items: center; font-size: var(--t-small); }
 .escalera i { height: 2px; background: var(--borde-fuerte); border-radius: 999px; }

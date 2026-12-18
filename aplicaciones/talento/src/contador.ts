@@ -70,7 +70,10 @@ function marcaDe(busqueda: string): string | null {
 export function visitaDe(a: Apertura): AnotarVisita | null {
   if (a.automatizado || a.navegacion !== "nueva") return null;
   if (SIN_CONTAR.some((r) => r.test(a.ruta))) return null;
-  const pagina = TIPOS.find(([r]) => r.test(a.ruta))?.[1] ?? "otra";
+  // El aviso elegido al lado de la lista (/?aviso=…) es abrir un aviso, no volver a la portada.
+  const ruta =
+    a.ruta === "/" && new URLSearchParams(a.busqueda).has("aviso") ? "/trabajos/_" : a.ruta;
+  const pagina = TIPOS.find(([r]) => r.test(ruta))?.[1] ?? "otra";
   return {
     pagina,
     referente: sitioDe(a.referente),

@@ -47,6 +47,12 @@ type Escenario = Awaited<
 export const PARES: readonly Par[] = [
   { nombre: "inicio", quien: "visita", web: () => "/", maqueta: { rol: "visita", ruta: "avisos" } },
   {
+    nombre: "un-aviso",
+    quien: "visita",
+    web: (e) => `/trabajos/${e.aviso}`,
+    maqueta: { rol: "visita", ruta: "aviso-a1" },
+  },
+  {
     nombre: "entrar",
     quien: "visita",
     web: () => "/entrar",

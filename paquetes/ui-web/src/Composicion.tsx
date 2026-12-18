@@ -1,12 +1,21 @@
 // Las piezas que ordenan una pantalla: la tarjeta (una tarjeta, un tema; EX-21),
 // la lista de datos, la pila y el formulario. Una pantalla no escribe clases:
 // elige estas piezas.
-import { listaDeDatos, type PropsDePila, pila, tarjeta, titulo } from "@coddvisor/ui-recetas";
+import {
+  listaDeDatos,
+  type PropsDePila,
+  pila,
+  rotulo,
+  tarjetaConExtras,
+  titulo,
+} from "@coddvisor/ui-recetas";
 import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
 
 export function Tarjeta({
   titulo: tituloVisible,
   refDelTitulo,
+  icono,
+  paso,
   children,
 }: {
   /** El título de la tarjeta: se ve y nombra la región, el mismo para todos. */
@@ -16,24 +25,58 @@ export function Tarjeta({
    * (una hoja): el título se puede enfocar y muestra su anillo.
    */
   readonly refDelTitulo?: Ref<HTMLHeadingElement>;
+  /** Un ícono del catálogo, a la izquierda: dice de qué trata el bloque («Lo que hará»). Decorativo. */
+  readonly icono?: ReactNode;
+  /** El número de su paso, en un círculo antes del título, en un formulario por pasos. */
+  readonly paso?: number;
   readonly children: ReactNode;
 }) {
   const id = useId();
   const enfocable = refDelTitulo !== undefined;
+  const s = tarjetaConExtras({ conIcono: icono !== undefined });
+  const encabezado = tituloVisible ? (
+    <h2
+      ref={refDelTitulo}
+      id={id}
+      tabIndex={enfocable ? -1 : undefined}
+      className={icono !== undefined ? rotulo() : titulo({ nivel: 2, enfocable })}
+    >
+      {tituloVisible}
+    </h2>
+  ) : null;
+  const cabeza =
+    paso !== undefined ? (
+      <div className={s.encabezado()}>
+        <span className={s.paso()} aria-hidden="true">
+          {paso}
+        </span>
+        {encabezado}
+      </div>
+    ) : (
+      encabezado
+    );
+  const contenido =
+    icono !== undefined ? (
+      <>
+        <span className={s.icono()}>{icono}</span>
+        <div className={s.cuerpo()}>
+          {cabeza}
+          {children}
+        </div>
+      </>
+    ) : (
+      <>
+        {cabeza}
+        {children}
+      </>
+    );
+  const clase = s.raiz();
   return tituloVisible ? (
-    <section aria-labelledby={id} className={tarjeta()}>
-      <h2
-        ref={refDelTitulo}
-        id={id}
-        tabIndex={enfocable ? -1 : undefined}
-        className={titulo({ nivel: 2, enfocable })}
-      >
-        {tituloVisible}
-      </h2>
-      {children}
+    <section aria-labelledby={id} className={clase}>
+      {contenido}
     </section>
   ) : (
-    <div className={tarjeta()}>{children}</div>
+    <div className={clase}>{contenido}</div>
   );
 }
 

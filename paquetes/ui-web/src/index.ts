@@ -4,6 +4,7 @@
 export type { EstadoDelPaso } from "@coddvisor/ui-recetas";
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
+export { BarraDeAccion, type PropsDeLaBarraDeAccion } from "./BarraDeAccion.tsx";
 export { Boton, BotonEnlace, Enlace, type PropsDelBoton } from "./Boton.tsx";
 export { BotonDeGoogle, type PropsDelBotonDeGoogle } from "./BotonDeGoogle.tsx";
 export {
@@ -40,11 +41,13 @@ export {
 } from "./Graficos.tsx";
 export {
   IconoAlerta,
+  IconoBillete,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
   IconoLibro,
+  IconoLista,
   IconoMaletin,
   IconoMas,
   IconoOpciones,
@@ -60,6 +63,12 @@ export {
   type OpcionParaElegir,
   type PropsDeListaParaElegir,
 } from "./ListaParaElegir.tsx";
+export {
+  type ElementoDeLaLista,
+  ListaYDetalle,
+  type PropsDeListaYDetalle,
+  useLadoALado,
+} from "./ListaYDetalle.tsx";
 export {
   type AccionDelMarco,
   type CuentaDelMarco,
@@ -84,5 +93,6 @@ export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
-export { Parrafo, Titulo } from "./Texto.tsx";
+export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
+export { Cifra, Parrafo, Titulo } from "./Texto.tsx";
 export { type PropsDelVacio, Vacio } from "./Vacio.tsx";
