@@ -66,9 +66,15 @@ Se cambió también, en su propia solicitud, en los dos gatos animados, que
 dibujan la cabeza a mano: el de la entrada
 (`paquetes/ui-web/src/EscenaDeEntrada.tsx` y su maqueta,
 `prototipos/entrar/gato.js`) y el de la página de error de Talento
-(`prototipos/talento/gato-error.js`). Los dos la ponen donde va en el gato solo
-(`SOLA`), y una prueba de cada uno la compara con `coddvisor-isotipo.svg`: si
-el logo vuelve a cambiar, esas pruebas avisan.
+(`prototipos/talento/gato-error.js`).
+
+- **El de la entrada** la pone donde va en el gato solo (`SOLA`), con los ojos
+  de los íconos de las apps. Dos pruebas la comparan con `coddvisor-isotipo.svg`
+  y con el ícono de la app: si el logo o el ícono vuelven a cambiar, avisan.
+- **El de la página de error** camina de perfil, y de perfil la cabeza no puede
+  ir de frente: lleva una cabeza en tres cuartos, dibujada a partir de esta (la
+  misma caja, las dos orejas, la frente plana y los ojos de los íconos). Es otro
+  trazo; cómo se armó está en `../gato/LEEME.md`, «El gato de perfil».
 
 **Al unirse este cambio,** las páginas del sistema y de la comunidad muestran el
 logo nuevo, porque se publican con `marca/`. Conviene que el sitio cambie a la
