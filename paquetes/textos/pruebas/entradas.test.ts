@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dineroDesdeTexto, monedaDesdeCatalogo } from "@coddvisor/nucleo";
 import { assert, describe, it } from "vitest";
+import * as cv from "../cv.ts";
 import * as movil from "../movil.ts";
 import * as pruebas from "../pruebas.ts";
 import * as web from "../publico.ts";
@@ -60,12 +61,30 @@ describe("EX-19: las tres entradas de textos", () => {
     );
   });
 
-  it("FR-01: el paquete abre tres puertas: la web, la app y las pruebas", () => {
+  it("FR-01: el paquete abre cuatro puertas: la web, el CV, la app y las pruebas", () => {
     assert.deepStrictEqual(paquete.exports, {
       ".": "./publico.ts",
+      "./cv": "./cv.ts",
       "./movil": "./movil.ts",
       "./pruebas": "./pruebas.ts",
     });
+  });
+
+  it("RF-TAL-27: la entrada del CV trae solo sus palabras: nada del catálogo de Talento, y la web no trae las del CV", () => {
+    const delCv = Object.keys(cv.todas());
+    assert.isNotEmpty(delCv.filter((c) => c.startsWith("talento.cv.")));
+    assert.isEmpty(delCv.filter((c) => c.startsWith("talento.") && !c.startsWith("talento.cv.")));
+    assert.isEmpty(
+      delCv.filter((c) => c.startsWith("tesoreria.") || c.startsWith("configuracion.")),
+    );
+    assert.strictEqual(cv.texto("formato.dato.falta"), "—");
+    assert.isEmpty(Object.keys(web.todas()).filter((c) => c.startsWith("talento.cv.")));
+    assert.isTrue(pruebas.existe("talento.cv.pdf.celular"));
+  });
+
+  it("EX-19: la entrada del CV no importa la de la web", () => {
+    const fuente = readFileSync(join(aqui, "..", "cv.ts"), "utf8");
+    assert.notMatch(fuente, /publico\.ts|textos\.ts|talento\.json/);
   });
 
   it("EX-19: la entrada de la app no importa nada de Talento, ni la de la web", () => {
