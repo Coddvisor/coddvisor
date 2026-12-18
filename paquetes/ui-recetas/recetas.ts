@@ -485,15 +485,69 @@ export const pastilla = tv({
 });
 export type PropsDePastilla = VariantProps<typeof pastilla>;
 
-/** Lo que pasó, en orden: cada paso con su fecha, sobre una línea fina. */
+/**
+ * Lo que pasó, en orden. Tiene tres formas:
+ * - `lista`: cada paso con su fecha, sobre una línea fina.
+ * - `camino`: cada paso con su punto y su estado (hecho, el de ahora o lo que
+ *   falta), unidos por un riel. Lo hecho va en tinta y con su marca; el de
+ *   ahora, con el anillo del color de los enlaces y un punto dentro; lo que
+ *   falta, con el anillo de los controles, que se ve sobre la tarjeta.
+ * - `compacta`: solo los puntos, en fila, para una fila de una lista.
+ * El estado nunca se dice solo con el color (EX-18): lo hecho lleva su marca,
+ * y el componente lo dice con palabras a quien no ve.
+ */
 export const lineaDeTiempo = tv({
   slots: {
-    raiz: "flex flex-col gap-4 m-0 p-0 list-none",
-    paso: "flex flex-col gap-1 border-l-(length:--line-selected) border-border-strong pl-4",
+    raiz: "m-0 p-0 list-none",
+    paso: "flex",
+    riel: "flex shrink-0 items-center",
+    punto:
+      "grid shrink-0 place-items-center rounded-pill border-(length:--line-selected) text-background",
+    // El punto de dentro: la forma que distingue al paso de ahora del que falta (EX-18).
+    marca: "rounded-pill bg-link",
+    tramo: "",
+    cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground",
     detalle: "text-small text-muted-foreground",
+    dicho: "sr-only",
   },
+  variants: {
+    forma: {
+      lista: {
+        raiz: "flex flex-col gap-4",
+        paso: "flex-col gap-1 border-l-(length:--line-selected) border-border-strong pl-4",
+      },
+      camino: {
+        raiz: "flex flex-col",
+        paso: "gap-3",
+        riel: "flex-col",
+        punto: "size-icon-lg [&>svg]:size-icon-sm",
+        marca: "size-2",
+        tramo: "w-(--line-selected) flex-1",
+      },
+      compacta: {
+        raiz: "inline-flex items-center",
+        paso: "items-center",
+        punto: "size-3",
+        marca: "size-1",
+        tramo: "h-(--line-selected) w-6",
+      },
+    },
+    // Cada estado trae su color entero: ninguna clase pisa a otra.
+    estado: {
+      hecho: { punto: "border-foreground bg-foreground", tramo: "bg-foreground" },
+      actual: { punto: "border-link bg-card", tramo: "bg-border" },
+      pendiente: { punto: "border-border-control bg-card", tramo: "bg-border" },
+    },
+    ultimo: { true: {}, false: {} },
+  },
+  compoundVariants: [
+    // El riel baja hasta el paso siguiente: el aire va dentro del cuerpo, no entre los pasos.
+    { forma: "camino", ultimo: false, class: { cuerpo: "pb-4" } },
+  ],
+  defaultVariants: { forma: "lista", ultimo: false },
 });
+export type EstadoDelPaso = NonNullable<VariantProps<typeof lineaDeTiempo>["estado"]>;
 
 /**
  * Una pregunta antes de lo que no se deshace (EX-11): flota sobre la página,
@@ -892,10 +946,9 @@ export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
     tabla: "w-full border-collapse text-left text-body",
-    titulo:
-      "px-3 py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
+    titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
     fila: "border-b border-border last:border-b-0",
-    celda: "px-3 py-3 align-middle font-normal",
+    celda: "py-3 align-middle font-normal",
     nota: "px-3 pb-3",
     oculto: "sr-only",
   },
@@ -910,6 +963,11 @@ export const tabla = tv({
     secundaria: {
       true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
     },
-    accion: { true: { titulo: "w-px", celda: "w-px text-right" } },
+    // Con menos aire a los lados: en el teléfono, ese ancho lo necesita el nombre de la fila.
+    accion: {
+      true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
+      false: { titulo: "px-3", celda: "px-3" },
+    },
   },
+  defaultVariants: { accion: false },
 });

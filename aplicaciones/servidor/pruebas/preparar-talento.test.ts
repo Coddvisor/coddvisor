@@ -22,7 +22,9 @@ import {
   leerEntornoDePreparar,
   prepararClaves,
   prepararCuentas,
+  prepararRolesDeLosFlujos,
   ROLES_DE_ENTRADA,
+  ROLES_DE_LOS_FLUJOS,
 } from "../src/preparar-talento.ts";
 
 const REF = "abcdefghijklmnopqrst";
@@ -506,5 +508,185 @@ describe("RNF-SEG-05: las claves de los roles de entrada y la llave del portero"
       await cuantas("select count(*) as n from control.llave_del_portero"),
       antes.llaves,
     );
+  });
+});
+
+// El flujo del padrón (padron-sunat.yml) entra desde GitHub con dos direcciones
+// que alguien tiene que poder escribir: la clave la elige el administrador, la
+// guarda como secreto y la preparación se la pone al rol (RF-TAL-04).
+// La forma de `openssl rand -hex 32`, inventadas para la prueba.
+const CLAVE_DEL_FLUJO = "0123456789abcdef".repeat(4);
+const OTRA_CLAVE = "fedcba9876543210".repeat(4);
+const direccionDelFlujo = (rol: string, clave = CLAVE_DEL_FLUJO) =>
+  `postgresql://${rol}.${REF}:${clave}@aws-0-sa-east-1.pooler.supabase.com:5432/postgres`;
+
+describe("RNF-SEG-05: las direcciones de los flujos de GitHub", () => {
+  const [PADRON, VIGIA] = ROLES_DE_LOS_FLUJOS;
+
+  it("RF-TAL-04: el padrón y la vigía tienen cada uno su rol y su secreto", () => {
+    assert.deepStrictEqual(
+      ROLES_DE_LOS_FLUJOS.map((r) => [r.rol, r.toma, r.secreto]),
+      [
+        ["coddvisor_entrada_padron", "coddvisor_padron", "BASE_DE_DATOS_URL_PADRON"],
+        ["coddvisor_entrada_vigia", "coddvisor_trabajos", "BASE_DE_DATOS_URL_TRABAJOS"],
+      ],
+    );
+  });
+
+  it("RF-TAL-04: lee la clave de cada dirección, y sin secreto no pide nada", () => {
+    const e = leerEntornoDePreparar(
+      {
+        ...BUEN_ENTORNO,
+        [PADRON.secreto]: direccionDelFlujo(PADRON.rol),
+        [VIGIA.secreto]: `${direccionDelFlujo(VIGIA.rol, OTRA_CLAVE)}?sslmode=require`,
+      },
+      [],
+    );
+    assert.deepStrictEqual(e.clavesDeLosFlujos, {
+      [PADRON.rol]: CLAVE_DEL_FLUJO,
+      [VIGIA.rol]: OTRA_CLAVE,
+    });
+    assert.deepStrictEqual(leerEntornoDePreparar(BUEN_ENTORNO, []).clavesDeLosFlujos, {});
+  });
+
+  it("RNF-SEG-05: una dirección que no cuadra detiene todo, dice cuál y no la repite", () => {
+    const buena = direccionDelFlujo(VIGIA.rol);
+    for (const [mala, que] of [
+      [buena.replace(VIGIA.rol, "postgres"), /usuario/],
+      [buena.replace("aws-0-sa-east-1", "aws-0-us-east-1"), /servidor/],
+      [buena.replace(":5432/", ":9999/"), /puerto/],
+      [direccionDelFlujo(VIGIA.rol, "corta"), /clave/],
+      [direccionDelFlujo(VIGIA.rol, "a".repeat(32)), /clave/],
+      [direccionDelFlujo(VIGIA.rol, CLAVE_DEL_FLUJO.toUpperCase()), /clave/],
+      [buena.replace("/postgres", ""), /\/postgres/],
+      // Con estos, quien conecta leería otra cosa que quien revisa.
+      [buena.replace("/postgres", "\n/postgres"), /espacios/],
+      [buena.replace("postgresql://", "postgresql:/\t/"), /espacios/],
+      [`${buena}?sslmode=x://otro:clave@otro.example.com`, /sslmode/],
+      [`${buena}?host=otro.example.com`, /sslmode/],
+      [`no-es-una-direccion-${CLAVE_DEL_FLUJO}`, /forma/],
+    ] as const) {
+      const m = falla({ ...BUEN_ENTORNO, [VIGIA.secreto]: mala });
+      assert.match(m, /BASE_DE_DATOS_URL_TRABAJOS/);
+      assert.match(m, que);
+      assert.notInclude(m, CLAVE_DEL_FLUJO);
+      assert.notInclude(m, "corta");
+    }
+  });
+});
+
+describe("RNF-SEG-05: las claves de los flujos no se repiten", () => {
+  const [PADRON, VIGIA] = ROLES_DE_LOS_FLUJOS;
+
+  it("RNF-SEG-05: el padrón y la vigía no comparten clave", () => {
+    const m = falla({
+      ...BUEN_ENTORNO,
+      [PADRON.secreto]: direccionDelFlujo(PADRON.rol),
+      [VIGIA.secreto]: direccionDelFlujo(VIGIA.rol),
+    });
+    assert.match(m, /distinta/);
+    assert.notInclude(m, CLAVE_DEL_FLUJO);
+  });
+
+  it("RNF-SEG-05: ninguna es la de quien migra", () => {
+    const m = falla({
+      ...BUEN_ENTORNO,
+      TALENTO_MIGRAR_CONEXION: DEL_REPARTIDOR.replace(CLAVE, CLAVE_DEL_FLUJO),
+      [PADRON.secreto]: direccionDelFlujo(PADRON.rol),
+    });
+    assert.match(m, /distinta/);
+    assert.notInclude(m, CLAVE_DEL_FLUJO);
+  });
+});
+
+describe("RNF-SEG-05: los roles con que entran los flujos de GitHub", () => {
+  const informadas: string[] = [];
+  const informar = (l: string) => informadas.push(l);
+  const AMBAS = Object.fromEntries(ROLES_DE_LOS_FLUJOS.map((r) => [r.rol, CLAVE_DEL_FLUJO]));
+  const verificadores = async () =>
+    (
+      await db.query<{ rol: string; clave: string; miembro: string }>(
+        `select r.rolname as rol, a.rolpassword as clave,
+                (select string_agg(g.rolname, ',') from pg_auth_members m join pg_roles g on g.oid = m.roleid where m.member = r.oid) as miembro
+           from pg_roles r join pg_authid a on a.oid = r.oid
+          where r.rolname = any($1) order by 1`,
+        [ROLES_DE_LOS_FLUJOS.map((r) => r.rol)],
+      )
+    ).rows;
+
+  it("RF-TAL-04: sin sus secretos no crea ningún rol y dice cuáles faltan", async () => {
+    await prepararRolesDeLosFlujos(ejecutorDe(db), {}, informar);
+    assert.deepStrictEqual(await verificadores(), []);
+    for (const { secreto } of ROLES_DE_LOS_FLUJOS) assert.include(informadas.join(" "), secreto);
+  });
+
+  it("RF-TAL-04: con ellos, cada rol nace con su clave en forma SCRAM y solo toma lo suyo", async () => {
+    await prepararRolesDeLosFlujos(ejecutorDe(db), AMBAS, informar);
+    const filas = await verificadores();
+    assert.deepStrictEqual(
+      filas.map((f) => [f.rol, f.miembro]),
+      ROLES_DE_LOS_FLUJOS.map((r) => [r.rol, r.toma]),
+    );
+    for (const f of filas) assert.match(f.clave, /^SCRAM-SHA-256\$4096:/);
+    for (const l of informadas) {
+      assert.notInclude(l, CLAVE_DEL_FLUJO);
+      assert.notMatch(l, /SCRAM-SHA-256|postgres(ql)?:\/\//);
+    }
+  });
+
+  it("RF-TAL-04: el rol del padrón puede tomar el de la carga, como lo hace la carga", async () => {
+    const r = await db.query<{ puede: boolean }>(
+      "select pg_has_role('coddvisor_entrada_padron', 'coddvisor_padron', 'SET') as puede",
+    );
+    assert.isTrue(r.rows[0]?.puede);
+  });
+
+  it("RNF-SEG-05: repetirlo con los mismos secretos no cambia nada de lo guardado", async () => {
+    const antes = await verificadores();
+    await prepararRolesDeLosFlujos(ejecutorDe(db), AMBAS, informar);
+    assert.deepStrictEqual(await verificadores(), antes);
+  });
+
+  it("RNF-SEG-05: con otra clave en el secreto, el rol queda con ella: así se rota", async () => {
+    const antes = await verificadores();
+    await prepararRolesDeLosFlujos(
+      ejecutorDe(db),
+      { ...AMBAS, coddvisor_entrada_padron: OTRA_CLAVE },
+      informar,
+    );
+    const despues = await verificadores();
+    assert.notStrictEqual(despues[0]?.clave, antes[0]?.clave);
+    assert.strictEqual(despues[1]?.clave, antes[1]?.clave);
+  });
+
+  it("RNF-SEG-05: uno con permisos de más detiene los flujos, sin frenar las claves del servidor", async () => {
+    const antes = await verificadores();
+    // Lo que puede hacer sobre sí mismo quien tenga esa clave.
+    await db.exec("alter role coddvisor_entrada_vigia set statement_timeout = '1s'");
+    let dijo = "";
+    let guardado: Record<string, string> = {};
+    try {
+      await prepararRolesDeLosFlujos(ejecutorDe(db), AMBAS, informar).catch((e: Error) => {
+        dijo = e.message;
+      });
+      await prepararClaves(
+        ejecutorDe(db),
+        {
+          modo: "rotar",
+          conexion: DEL_REPARTIDOR,
+          proyecto: REF,
+          cifrado: "require",
+          guardarSecretos: async (s) => {
+            guardado = s;
+          },
+        },
+        informar,
+      );
+    } finally {
+      await db.exec("alter role coddvisor_entrada_vigia reset statement_timeout");
+    }
+    assert.match(dijo, /coddvisor_entrada_vigia.*permisos de más/);
+    assert.property(guardado, "BASE_DE_DATOS_URL");
+    assert.deepStrictEqual(await verificadores(), antes);
   });
 });
