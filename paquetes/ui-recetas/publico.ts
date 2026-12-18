@@ -3,6 +3,7 @@ export {
   areaDeTexto,
   avisoDeError,
   avisoFijo,
+  barraDeAvance,
   boton,
   botonDeGoogle,
   campo,

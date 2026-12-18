@@ -93,6 +93,36 @@ export const PERSONAS = {
     correo: "persona-retirada-de-una-postulacion@example.com",
     nombre: "Persona Retirada",
   },
+  // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
+  // (una-postulacion-al-retirar.e2e.ts).
+  duenaConversacionYRetirar: {
+    correo: "duena-de-conversacion-y-retirar@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoConversacionYRetirar: {
+    correo: "equipo-de-conversacion-y-retirar@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  enviadaConversacionYRetirar: {
+    correo: "persona-enviada-de-conversacion-y-retirar@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaConversacionYRetirar: {
+    correo: "persona-interesa-de-conversacion-y-retirar@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaConversacionYRetirar: {
+    correo: "persona-proxima-de-conversacion-y-retirar@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSigueConversacionYRetirar: {
+    correo: "persona-no-sigue-de-conversacion-y-retirar@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaConversacionYRetirar: {
+    correo: "persona-retirada-de-conversacion-y-retirar@example.com",
+    nombre: "Persona Retirada",
+  },
   // R12: el marco, con cada lado: quien busca trabajo, la dueña (que también puede buscar trabajo), la
   // encargada de un local y quien es del equipo de Coddvisor (marco.e2e.ts).
   personaMarco: { correo: "persona-del-marco@example.com", nombre: "Persona del Marco" },

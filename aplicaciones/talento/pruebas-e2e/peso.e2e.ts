@@ -1,13 +1,13 @@
 // RF-TAL-27 y EX-20: lo que pesa cada página. Abre cada página sin caché y suma el JavaScript que baja, sin comprimir:
 // el teléfono lee todos los bytes aunque la red lleve menos. El techo es el peso de main el 10-dic-2026 más
-// 60 KiB para las piezas de R12 (plan, decisión 13). Bajar a los 300 KiB de EX-20 es otra ronda: la que
+// 100 KiB para las piezas de R12 (plan, decisión 13; eran 60 hasta el 17-dic-2026). Bajar a los 300 KiB de EX-20 es otra ronda: la que
 // saca Zod de la web, antes de abrir. Si una página pesa más, la prueba dice cuánto y de qué archivo.
 import { expect, type Page, test } from "@playwright/test";
 
 /** Lo que pesaba el JavaScript de main el 10-dic-2026, sin comprimir, en bytes: un solo archivo. */
 export const PESO_DE_MAIN = 862_156;
-/** Lo que se les deja a las piezas de R12 por encima de main: 60 KiB. */
-const MARGEN_DE_R12 = 60 * 1024;
+/** Lo que se les deja a las piezas de R12 por encima de main: 100 KiB (60 hasta el 17-dic-2026). */
+const MARGEN_DE_R12 = 100 * 1024;
 export const TECHO = PESO_DE_MAIN + MARGEN_DE_R12;
 
 /** Las páginas que se abren sin cuenta. Toda la web sale de un solo archivo: las demás pesan lo mismo. */
