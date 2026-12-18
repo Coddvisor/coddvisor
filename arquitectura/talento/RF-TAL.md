@@ -396,6 +396,11 @@ Ola: 5
 línea de tiempo, y puede retirar cualquiera. Retirar es revocar el
 consentimiento de esa entrega. Una persona nunca ve nada de otra, ni pasando
 su número en el pedido: la base lo impide por la cuenta, no el programa.
+En cada postulación ve el pago y las horas de la opción a la que postuló,
+tal como estaban, aunque el negocio corrija, cierre o retire el aviso, y el
+negocio del aviso con su nombre público; el de un RUC de persona natural
+nunca sale (RF-TAL-07). (Cambio del 17-dic-2026, R26, a aprobar por la
+fundadora: antes, la postulación no decía ni el pago ni el negocio.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -405,6 +410,13 @@ su número en el pedido: la base lo impide por la cuenta, no el programa.
   postulación de la persona B por su número, entonces recibe 404.
 - Dado una postulación enviada, cuando la persona la retira, entonces el
   negocio ya no la ve y la línea de tiempo lo muestra.
+- Dado una postulación a una opción de S/ 1,300.00 al mes, cuando el negocio
+  corrige el aviso a S/ 1,250.00 y la persona abre su postulación, entonces ve
+  S/ 1,300.00 al mes con las horas y días de esa opción.
+- Dado una postulación a un aviso que se cerró, entonces la persona sigue
+  viendo el pago y las horas de la opción a la que postuló.
+- Dado un aviso de un negocio con RUC de persona natural, cuando la persona
+  abre su postulación, entonces ve «Negocio de una persona» y nunca un nombre.
 
 ## RF-TAL-10 El negocio ve la copia, nunca el perfil
 
