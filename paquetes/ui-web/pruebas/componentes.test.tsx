@@ -816,6 +816,65 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf([...t.matchAll(/<li/g)], 2);
   });
 
+  it("EX-18: la línea con un estado por paso lo dice con una marca y con palabras, no solo con el color", () => {
+    const h = html(
+      <LineaDeTiempo
+        nombre="Dónde va su postulación"
+        estados={{ hecho: "Listo", actual: "Va aquí", pendiente: "Falta" }}
+        pasos={[
+          { titulo: "Enviada", detalle: "Ayer", estado: "hecho" },
+          { titulo: "Le interesa", estado: "actual" },
+          { titulo: "Entrevista", estado: "pendiente" },
+        ]}
+      />,
+    );
+    assert.match(h, /<ol[^>]*aria-label="Dónde va su postulación"/);
+    assert.lengthOf([...h.matchAll(/<li/g)], 3);
+    assert.lengthOf([...h.matchAll(/data-estado="hecho"/g)], 1);
+    assert.lengthOf([...h.matchAll(/data-estado="pendiente"/g)], 1);
+    // El paso de ahora se anuncia como tal, y es uno solo.
+    assert.lengthOf([...h.matchAll(/aria-current="step"/g)], 1);
+    assert.match(
+      h,
+      /<li[^>]*data-estado="actual"[^>]*aria-current="step"|<li[^>]*aria-current="step"[^>]*data-estado="actual"/,
+    );
+    // Lo hecho lleva su marca, y cada estado se dice con palabras a quien no ve.
+    assert.lengthOf([...h.matchAll(/data-icono="hecho"/g)], 1);
+    for (const dicho of ["Listo", "Va aquí", "Falta"]) assert.include(h, dicho);
+    // El de ahora no se distingue del que falta solo por el color: lleva su punto dentro.
+    assert.lengthOf([...h.matchAll(/data-marca="actual"/g)], 1);
+    assert.include(h, "Ayer");
+  });
+
+  it("EX-08: la línea compacta es un solo dibujo con nombre, sin títulos ni detalles a la vista", () => {
+    const h = html(
+      <LineaDeTiempo
+        compacta
+        nombre="Paso 2 de 3: le interesa"
+        pasos={[
+          { titulo: "Enviada", detalle: "Ayer", estado: "hecho" },
+          { titulo: "Le interesa", estado: "actual" },
+          { titulo: "Entrevista", estado: "pendiente" },
+        ]}
+      />,
+    );
+    assert.match(
+      h,
+      /role="img"[^>]*aria-label="Paso 2 de 3: le interesa"|aria-label="Paso 2 de 3: le interesa"[^>]*role="img"/,
+    );
+    assert.lengthOf([...h.matchAll(/data-estado="/g)], 3);
+    assert.lengthOf([...h.matchAll(/data-marca="actual"/g)], 1);
+    assert.notInclude(h, "Ayer");
+    assert.notInclude(h, "Entrevista");
+    assert.notInclude(h, "<li");
+  });
+
+  it("EX-08: sin estados, la línea de tiempo sigue siendo la lista de lo que pasó", () => {
+    const h = html(<LineaDeTiempo nombre="Lo que pasó" pasos={[{ titulo: "Postuló" }]} />);
+    assert.notInclude(h, "data-estado");
+    assert.notInclude(h, "aria-current");
+  });
+
   it("RF-TAL-09: la confirmación solo existe abierta, nombrada por su título y sin botón ámbar", () => {
     const props = {
       titulo: "¿Retirar su postulación?",

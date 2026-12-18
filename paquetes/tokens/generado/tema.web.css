@@ -127,6 +127,7 @@
   --spacing-sidebar: var(--size-sidebar);
   --spacing-sidebar-collapsed: var(--size-sidebar-collapsed);
   --spacing-tabbar: var(--size-tabbar);
+  --spacing-table-first: var(--size-table-first);
   --spacing-table-header: var(--size-table-header);
   --spacing-table-row: var(--size-table-row);
   --spacing-tile-min: var(--size-tile-min);

@@ -123,6 +123,17 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
 - Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
   abre su negocio con ese RUC para publicar, entonces no nace ningún negocio
   y lee que le pida a su dueño que lo invite.
+- Dado quien ya abrió su negocio o aceptó una invitación, cuando entra otra
+  vez, desde el mismo equipo u otro, entonces ve su negocio sin registrarlo de
+  nuevo. Si trabaja en más de uno, no se elige ninguno hasta que haya una
+  pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
+  17-dic-2026: antes, la sesión nueva nacía sin
+  negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
+  de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
+  último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
+  y postular no piden elegir. Puede cambiar de negocio sin volver a entrar.
+  (R24; se cumple cuando se construya: hasta entonces rige el caso anterior.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 
@@ -277,6 +288,8 @@ reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 (Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
+También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
+aprobar por la fundadora.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -295,8 +308,9 @@ de entrar al equipo.)
   anotada su lectura.
 - Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
   reporte, entonces no las recibe.
-- Dado el segundo aviso de un negocio con el primero aprobado, cuando se
-  publica, entonces sale sin pasar por la cola.
+- Dado el segundo aviso de un negocio con el primero aprobado, y sin frases de
+  las listas (RF-TAL-36), cuando se publica, entonces sale sin pasar por la
+  cola.
 - Dado un aviso rechazado sin su motivo, cuando se guarda, entonces la base
   lo impide, aunque el programa lo intente.
 
@@ -1078,10 +1092,13 @@ ser uno de gama baja con una red lenta (EX-20). Ninguna página que se abre sin
 cuenta baja más JavaScript que el techo, contado sin comprimir y sin caché,
 como en la primera visita: el teléfono lee todos los bytes aunque la red
 lleve menos. Si una página pasa el techo, la prueba dice cuánto pesa y de qué
-archivo. El techo solo baja: hoy es el peso de `main` el 10-dic-2026 más 60
-KiB para las piezas de R12 (902 KiB), y bajar a los 300 KiB de EX-20 es la
-ronda que saca Zod de la web, antes de abrir. Es lo que comprueba el
-principio 7, «Rápido». (Escrito el 12-dic-2026, a aprobar por la fundadora:
+archivo. El techo solo baja. La web no lleva la librería que revisa formatos
+(Zod), que se queda en el servidor, y con eso el techo es de 570 KiB. Los 300
+KiB de EX-20 quedan como meta sin fecha: con las bibliotecas de hoy no se
+alcanzan sacando Zod. (Cambio del 17-dic-2026, R23, a aprobar por la
+fundadora: antes, el techo era de 902 KiB y decía que sacar Zod bajaba a 300.)
+Es lo que comprueba el principio 7, «Rápido». (Escrito el 12-dic-2026, a
+aprobar por la fundadora:
 la prueba del peso de R12 no nombraba ningún requerimiento de Talento. Se escribió
 como RF-TAL-26 y pasó a RF-TAL-27 el mismo día: RF-TAL-26 fue la Ficha RUC,
 descartada el 11-dic-2026, y no se vuelve a usar.)
@@ -1093,8 +1110,10 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
 
 - Dado cada página que se abre sin cuenta, cuando se abre sin caché,
   entonces el JavaScript que baja, sin comprimir, no pasa el techo.
-- Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
-  cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado más JavaScript que el margen que queda, como si alguien sumara una
+  librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
+  entonces la prueba falla y dice por dónde entró.
 
 ## RF-TAL-28 Entrar en la app del teléfono
 
@@ -1546,3 +1565,83 @@ fundadora.)
 - Dado un negocio que se vuelve a activar, entonces sus avisos no salen solos y
   publicar otra vez espera al equipo.
 - Dado una pausa o una activación repetida, entonces da lo mismo que una.
+
+## RF-TAL-36 El aviso dudoso espera al equipo
+
+Ola: 5
+
+**La regla.** Cada vez que un aviso se publica, o se vuelve a publicar
+corregido, su puesto y sus tareas se comparan con tres listas del país: frases
+que pueden discriminar, frases que piden plata a quien postula y frases de
+viaje pagado o alojamiento. No importan las mayúsculas ni las tildes. Si
+coincide, el negocio lee qué frase y por qué. La puede cambiar. Si la frase es
+de discriminación y sostiene que no es un requisito, escribe por qué y el aviso
+espera al equipo. Un aviso que pide plata o que ofrece viaje o alojamiento
+espera al equipo. Lo que espera no se ve en lo público hasta que una persona
+del equipo lo aprueba; si lo rechaza, queda sin publicar con su motivo
+(RF-TAL-06). La aprobación vale mientras el puesto y las tareas sean los
+mismos: renovar o reactivar no vuelve a esperar. Lo corregido que se aprueba
+conserva su fecha de vencimiento (RF-TAL-05). La publicación del mes se gasta
+al enviarlo y no se devuelve si se rechaza; cambiar la frase antes de enviar no
+gasta nada. Las listas son datos con fecha: cambiarlas no retira solo ningún
+aviso publicado. Los que pasen a coincidir, también los pausados que vuelvan,
+siguen a la vista y entran a la cola; si el equipo rechaza uno, se retira como
+uno reportado (RF-TAL-17). Nada de esto ordena, filtra ni esconde a quien postula
+(RF-TAL-21). (Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** Las tres listas de cada país, que cambia un administrador del
+repositorio. Las del Perú las revisa un abogado antes de abrir.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso sin ninguna frase de las listas, de un negocio con el primero
+  aprobado, cuando se publica, entonces sale al momento.
+- Dado un aviso con «buena presencia» en las tareas, cuando se publica,
+  entonces el negocio lee la frase y por qué, y no se publica.
+- Dado ese aviso, cuando el negocio sostiene que no es un requisito y escribe
+  por qué, entonces espera al equipo y no se ve en lo público.
+- Dado la misma frase en mayúsculas y sin tildes, entonces también coincide.
+- Dado un aviso que pide depositar o pagar un uniforme o un curso, entonces
+  espera al equipo.
+- Dado un aviso que dice que se cobra con Yape, sin pedir plata a quien
+  postula, entonces no espera por eso.
+- Dado un aviso que ofrece viaje pagado o alojamiento, entonces espera al
+  equipo.
+- Dado un aviso aprobado que se renueva o se reactiva, entonces no vuelve a
+  esperar.
+- Dado un aviso que espera al equipo y se rechaza, entonces la publicación del
+  mes queda gastada.
+- Dado un aviso publicado que pasa a coincidir con una lista nueva y el equipo lo
+  rechaza, entonces se retira como uno reportado.
+- Dado una lista que cambia, entonces los avisos publicados que pasan a
+  coincidir siguen a la vista y entran a la cola.
+- Dado que las listas no se pueden leer, cuando se publica un aviso, entonces
+  no sale al público sin que el equipo lo lea.
+
+## RF-TAL-37 Nunca se paga por postular
+
+Ola: 5
+
+**La regla.** Todo aviso dice, a la vista, que nunca se paga para postular ni
+para empezar. La conversación también lo dice arriba, siempre. Además, cuando un
+mensaje habla de pagar (Yape, depósito, uniforme, examen, curso y las demás de
+la lista), las dos partes ven una alerta fija junto a ese mensaje. El mensaje
+llega igual, sin cambios, y nadie de Coddvisor lee la conversación por esto.
+(Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** La lista de palabras de cada país, que cambia un administrador
+del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado cualquier aviso publicado, cuando alguien lo abre, entonces lee que no
+  se paga para postular ni para empezar.
+- Dado una conversación abierta, entonces arriba dice que no se paga para
+  postular ni para empezar.
+- Dado un mensaje del negocio que dice «deposite por Yape», entonces la persona
+  y el negocio ven la alerta junto a ese mensaje, y el mensaje llega igual.
+- Dado un mensaje de la persona con una de esas palabras, entonces la alerta
+  también se ve.
+- Dado un mensaje sin ninguna, entonces no hay alerta.
+- Dado una conversación con alerta, entonces el equipo no recibe nada ni puede
+  leerla por eso.

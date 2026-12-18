@@ -36,6 +36,7 @@ import { useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir, SIN_RED } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { dia } from "../formato.ts";
 import {
   misPermisos,
   PUBLICAR_AVISOS,
@@ -356,7 +357,7 @@ function Editor({
   // El pausado por el RUC, además, se publica otra vez cuando el RUC está al día.
   // Sin permiso de publicar en su local, también se ve tal cual.
   if (aviso && (!EDITABLE.has(aviso.situacion) || !publica)) {
-    const nota = notaDelAviso(aviso);
+    const nota = notaDelAviso(aviso, publica);
     return (
       <>
         <Titulo>{aviso.puesto}</Titulo>
@@ -366,6 +367,11 @@ function Editor({
               {
                 etiqueta: texto("talento.avisos.estado"),
                 valor: texto(SITUACIONES[aviso.situacion]),
+              },
+              // La tabla de Mis avisos la esconde en el teléfono: aquí se lee siempre.
+              {
+                etiqueta: texto("talento.avisos.vence"),
+                valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
               },
               {
                 etiqueta: texto("talento.editor.oficio"),
@@ -435,7 +441,9 @@ function Editor({
       <Titulo>
         {texto(aviso ? "talento.editor.titulo_editar" : "talento.editor.titulo_nuevo")}
       </Titulo>
-      {aviso && notaDelAviso(aviso) ? <Parrafo tono="suave">{notaDelAviso(aviso)}</Parrafo> : null}
+      {aviso && notaDelAviso(aviso, publica) ? (
+        <Parrafo tono="suave">{notaDelAviso(aviso, publica)}</Parrafo>
+      ) : null}
       <Formulario
         onSubmit={(e) => {
           e.preventDefault();

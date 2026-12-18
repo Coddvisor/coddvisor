@@ -12,6 +12,7 @@ export {
   conversacion,
   copiarEnlace,
   dosColumnas,
+  type EstadoDelPaso,
   encabezado,
   escenaDeEntrada,
   graficoDeBarras,

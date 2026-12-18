@@ -88,6 +88,15 @@ export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
   );
 }
 
+/** Un paso ya hecho. Lucide: check. */
+export function IconoHecho({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="hecho" clase={clase}>
+      <path d="M20 6 9 17l-5-5" />
+    </Icono>
+  );
+}
+
 /** Se cerró. Lucide: circle-x. */
 export function IconoCerrado({ clase }: { clase?: string | undefined }) {
   return (

@@ -140,6 +140,13 @@
       },
       "$description": "La fila de una tabla en la web."
     },
+    "table-first": {
+      "$value": {
+        "value": 6.5,
+        "unit": "rem"
+      },
+      "$description": "El ancho mínimo de la primera columna de una tabla, la que nombra la fila: si no cabe, la tabla se desliza antes que angostarla más."
+    },
     "table-header": {
       "$value": {
         "value": 2.5,

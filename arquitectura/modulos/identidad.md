@@ -196,6 +196,10 @@ resumida. Lo decide el equipo.
   solo durante el pedido.
 - **`GET /api/cuenta` pasa por el portero.** Una cuenta eliminada o suspendida
   responde 401 aunque su sesión siga viva.
+- **En Talento, leer la cuenta elige el negocio.** Si la sesión no tiene
+  ninguno y la cuenta trabaja en uno solo, `GET /api/cuenta` lo anota, solo si
+  sigue sin ninguno. Con dos o más no se elige (plan de R16, decisión D). El
+  sistema no lo hace: allí la persona elige de la lista.
 - **Dos entradas a la vez de la misma persona nueva entran las dos.** Crear la
   cuenta toma un candado por correo y devuelve la que ya nació, solo con el
   mismo proveedor e identificador.
