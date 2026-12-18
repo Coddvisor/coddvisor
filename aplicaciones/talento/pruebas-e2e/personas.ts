@@ -94,7 +94,7 @@ export const PERSONAS = {
     nombre: "Persona Retirada",
   },
   // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
-  // (conversacion-y-retirar.e2e.ts).
+  // (una-postulacion-al-retirar.e2e.ts).
   duenaConversacionYRetirar: {
     correo: "duena-de-conversacion-y-retirar@example.com",
     nombre: "Dueña de Prueba",

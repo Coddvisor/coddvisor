@@ -1,5 +1,8 @@
 // R12, T59 (RF-TAL-09, EX-08, EX-11): lo que Una postulación hace al retirar, y el orden en el teléfono,
 // con el escenario sembrado con su propio elenco. Silenciar con «Deshacer» lo prueba una-postulacion.e2e.ts.
+// Su nombre la hace correr después de recorrido.e2e.ts: su escenario publica otro aviso con el mismo puesto,
+// y hoy la lista de trabajos nombra cada tarjeta con su puesto, así que dos iguales chocan en axe
+// (landmark-unique). Lo arregla la lista nueva de Avisos (S4a).
 // - Retirar ya se lo dijo al negocio: el mensaje lo dice sin «Deshacer», promete un lugar del cupo solo si
 //   lo liberó, y el foco no se pierde.
 // - En el teléfono, la entrevista, con lo que hay que decidir, va justo después del camino.
