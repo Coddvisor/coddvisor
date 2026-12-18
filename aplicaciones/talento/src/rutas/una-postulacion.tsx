@@ -21,6 +21,7 @@ import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
+  Casilla,
   Confirmacion,
   DosColumnas,
   Encabezado,
@@ -32,7 +33,7 @@ import {
   useMensajePasajero,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import {
@@ -92,6 +93,7 @@ const rutaDeMensajes = (id: string) => `/api/talento/mis-postulaciones/${id}/men
 function Detalle() {
   const { postulacion: p, cat, mensajes } = miPostulacion.useLoaderData();
   const router = useRouter();
+  const avisar = useMensajePasajero();
   const [preguntando, setPreguntando] = useState<Pregunta | null>(null);
   const [ocupado, setOcupado] = useState<Accion | null>(null);
   // El error se dice donde se tocó: en la pregunta, en la tarjeta de la
@@ -101,8 +103,6 @@ function Detalle() {
   const tituloDeLaEntrevista = useRef<HTMLHeadingElement>(null);
   const tituloDelAviso = useRef<HTMLHeadingElement>(null);
   const tituloDeLaConversacion = useRef<HTMLHeadingElement>(null);
-  const avisar = useMensajePasajero();
-  const ayudaDeSilenciar = useId();
 
   /**
    * Una operación de la persona: al terminar bien, la página se vuelve a leer.
@@ -136,7 +136,8 @@ function Detalle() {
     }
   }
 
-  // Retirar ya se lo dijo al negocio: el mensaje lo cuenta, sin «Deshacer» (decisión 10 del plan).
+  // Retirar ya se lo dijo al negocio: el mensaje lo cuenta, sin «Deshacer» (decisión 10 del plan), y
+  // promete un lugar del cupo solo si la postulación lo ocupaba.
   const retirar = async () => {
     // Se lee antes: después de retirar, la postulación ya no ocupa cupo.
     const liberaCupo = p.ocupaCupo;
@@ -162,25 +163,31 @@ function Detalle() {
       `/api/talento/mis-postulaciones/${p.id}/bloquear`,
       {},
     );
-  // Silenciar no le llega a nadie: el mensaje ofrece «Deshacer», que la deja como estaba.
-  const silenciar = async (silenciada: boolean) => {
+  /**
+   * Silenciar se hace sin preguntar y se puede deshacer (EX-11): a nadie le llega nada. Lo dice un mensaje
+   * pasajero con «Deshacer». Lo que deshace no ofrece deshacer otra vez. Retirar y bloquear, en cambio,
+   * preguntan antes y no tienen «Deshacer».
+   */
+  async function silenciar(silenciada: boolean, deshaciendo = false) {
     const hecho = await hacer<ConversacionSilenciada>(
       "silenciar",
       `silenciar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/silenciar`,
       { silenciada },
     );
-    // El botón se apaga mientras espera y el mensaje se cierra al deshacer: el foco vuelve a la conversación.
-    if (hecho) tituloDeLaConversacion.current?.focus();
-    if (hecho && silenciada)
-      avisar({
-        texto: texto("talento.conversacion.silenciada"),
-        deshacer: {
-          texto: texto("talento.conversacion.deshacer"),
-          alElegir: () => void silenciar(false),
-        },
-      });
-  };
+    if (!hecho) return;
+    avisar({
+      texto: texto(
+        silenciada ? "talento.conversacion.silenciada" : "talento.conversacion.ya_no_silenciada",
+      ),
+      deshacer: deshaciendo
+        ? undefined
+        : {
+            texto: texto("talento.mensaje.deshacer"),
+            alElegir: () => void silenciar(!silenciada, true),
+          },
+    });
+  }
   const aceptar = (e: MiEntrevista) =>
     hacer<EntrevistaCambiada>(
       "aceptar",
@@ -370,22 +377,13 @@ function Detalle() {
             {p.negocioBloqueado ? null : (
               <>
                 {errorDe("silenciar") ? <AvisoDeError>{errorDe("silenciar")}</AvisoDeError> : null}
-                <Boton
-                  intent="enlace"
-                  cargando={ocupado === "silenciar"}
+                <Casilla
+                  etiqueta={texto("talento.conversacion.silenciar")}
+                  ayuda={texto("talento.conversacion.silenciar_ayuda")}
+                  checked={p.silenciada}
                   disabled={ocupado !== null}
-                  onClick={() => void silenciar(!p.silenciada)}
-                  aria-describedby={ayudaDeSilenciar}
-                >
-                  {texto(
-                    p.silenciada
-                      ? "talento.conversacion.quitar_silencio"
-                      : "talento.conversacion.silenciar",
-                  )}
-                </Boton>
-                <Parrafo tono="suave" id={ayudaDeSilenciar}>
-                  {texto("talento.conversacion.silenciar_ayuda")}
-                </Parrafo>
+                  onChange={(ev) => void silenciar(ev.currentTarget.checked)}
+                />
                 <Boton
                   intent="enlace"
                   disabled={ocupado !== null}

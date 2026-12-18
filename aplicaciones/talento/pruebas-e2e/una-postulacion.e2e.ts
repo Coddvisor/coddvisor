@@ -1,4 +1,4 @@
-// R12, T46 y T52 (EX-08, EX-18): Una postulación con el armado de la maqueta. En la computadora va en dos
+// R12, T46, T52 y T54 (EX-08, EX-11, EX-18): Una postulación con el armado de la maqueta. En la computadora va en dos
 // columnas, con la entrevista y el aviso a la derecha; en el teléfono, en una. El camino marca la etapa de
 // hoy, la situación va junto al título, y el puesto de 120 caracteres no se sale de su caja.
 import { texto } from "@coddvisor/textos";
@@ -25,6 +25,10 @@ async function abrirLaSuya(browser: Browser, suya: Suya): Promise<Page> {
 
 const camino = (page: Page) => page.getByRole("list", { name: texto("talento.camino.titulo") });
 
+/** El «Deshacer» del mensaje pasajero, si lo hay. */
+const deshacer = (page: Page) =>
+  page.getByRole("status").getByRole("button", { name: texto("talento.mensaje.deshacer") });
+
 /** Nada de la página es más ancho que la pantalla. */
 async function sinDesborde(page: Page) {
   const ancho = await page.evaluate(() => ({
@@ -34,7 +38,7 @@ async function sinDesborde(page: Page) {
   expect(ancho.pagina).toBeLessThanOrEqual(ancho.pantalla);
 }
 
-test("RF-TAL-09, EX-08 y EX-18: Una postulación marca su etapa en el camino, con la situación junto al título y sin salirse de su caja", async ({
+test("RF-TAL-09, EX-08, EX-11 y EX-18: Una postulación marca su etapa en el camino, con la situación junto al título y sin salirse de su caja; silenciar se deshace y retirar no", async ({
   browser,
   page,
 }) => {
@@ -58,13 +62,26 @@ test("RF-TAL-09, EX-08 y EX-18: Una postulación marca su etapa en el camino, co
     texto("talento.camino.etapa.enviada"),
   );
   // La situación va junto al título, antes del camino.
-  const situacion = enviada.getByText(texto("talento.situacion_persona.enviada"), { exact: true });
+  const situacion = enviada.getByText(texto("talento.situacion_persona.enviada"), {
+    exact: true,
+  });
   await expect(situacion).toBeVisible();
   const arriba = await situacion.boundingBox();
   const delCamino = await camino(enviada).boundingBox();
   expect(arriba && delCamino && arriba.y < delCamino.y).toBe(true);
   await sinDesborde(enviada);
   await revisar(enviada, "Una postulación, enviada, a 360 px");
+
+  // Retirar no se deshace (RF-TAL-09): revoca el consentimiento. Pregunta antes, y después no ofrece «Deshacer».
+  await enviada.getByRole("button", { name: texto("talento.mis_postulaciones.retirar") }).click();
+  await enviada
+    .getByRole("dialog")
+    .getByRole("button", { name: texto("talento.mis_postulaciones.retirar_si") })
+    .click();
+  await expect(
+    enviada.getByText(texto("talento.situacion_persona.retirada"), { exact: true }),
+  ).toBeVisible();
+  await expect(deshacer(enviada)).toHaveCount(0);
   await enviada.context().close();
 
   // Con la entrevista aceptada, en la computadora: la etapa es la entrevista, y la entrevista y el aviso
@@ -88,6 +105,25 @@ test("RF-TAL-09, EX-08 y EX-18: Una postulación marca su etapa en el camino, co
   expect(principal && derecha && derecha.x > principal.x + principal.width).toBe(true);
   await sinDesborde(interesa);
   await revisar(interesa, "Una postulación, con entrevista, a 1280 px");
+
+  // Silenciar sí se deshace (EX-11): a nadie le llegó nada. Lo dice un mensaje pasajero con «Deshacer», y
+  // «Deshacer» la deja como estaba.
+  const silenciar = interesa.getByRole("checkbox", {
+    name: texto("talento.conversacion.silenciar"),
+  });
+  // La casilla cambia cuando responde el servidor: se toca y se espera la marca.
+  await silenciar.click();
+  await expect(silenciar).toBeChecked();
+  await expect(interesa.getByRole("status")).toContainText(
+    texto("talento.conversacion.silenciada"),
+  );
+  await deshacer(interesa).click();
+  await expect(silenciar).not.toBeChecked();
+  await expect(interesa.getByRole("status")).toContainText(
+    texto("talento.conversacion.ya_no_silenciada"),
+  );
+  // Bloquear al negocio tampoco se deshace: pregunta antes, como retirar.
+  await expect(deshacer(interesa)).toHaveCount(0);
   await interesa.context().close();
 
   // La que ya terminó no lleva camino: dice lo que pasó.

@@ -9,7 +9,7 @@ Aquí está la fuente. Los archivos que se usan están en `marca/logo/`.
 | Archivo | Qué hace |
 |---|---|
 | `fuente.mjs` | Pone la cabeza del gato en los logotipos y en el gato solo, y escribe el ícono y la pestaña. También la cambia en las páginas que dibujan el logo sin pasar por un archivo |
-| `imagenes.mjs` | Saca los PNG, las fotos de perfil, las vistas previas de enlace, los respaldos de la pestaña y la hoja de logos |
+| `imagenes.mjs` | Saca los PNG, las fotos de perfil, las vistas previas de enlace, los respaldos de la pestaña, la hoja de logos y los PNG de los íconos de las apps (`marca/logo/app/`) |
 
 Para corregir el logo se cambia `fuente.mjs` y se corren los dos, en este orden,
 desde la raíz del repositorio:
@@ -32,11 +32,11 @@ El segundo necesita Chrome. Lo busca donde lo instala macOS, o en la variable
   logo cambia con él.
 - **Plana y de un color** en el logotipo, en el gato solo y en la pestaña, con
   los ojos huecos, como siempre.
-- **Con luz** solo en dos piezas que nunca bajan de 32 px: el ícono
+- **Con luz** solo en dos piezas que se muestran como ícono: el ícono
   (`coddvisor-icono.svg`, la foto de perfil) y el ícono de inicio del iPhone
   (`favicon-180.png`). Ahí los ojos van hundidos y sin punto blanco. La cara con
-  luz también se dibuja en `fuente.mjs`, con las reglas de luz del gato
-  (`../gato/LEEME.md`).
+  luz se dibuja en `../icono-app/fuente.mjs`, con las reglas de luz del gato
+  (`../gato/LEEME.md`); `fuente.mjs` la pone sola y al centro.
 - **Las letras de «coddvisor» no cambian.**
 
 ## Dónde va la cabeza

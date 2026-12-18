@@ -22,9 +22,9 @@ const YA_SALIO: ReadonlySet<string> = new Set(["publicado", "pausado", "cerrado"
 export const MOTIVO = "no_es_un_trabajo";
 
 const ids = SITUACIONES.map(() => crypto.randomUUID());
-const local = crypto.randomUUID();
+export const local = crypto.randomUUID();
 
-const avisos = (puestoDe: (s: string) => string) =>
+export const avisos = (puestoDe: (s: string) => string) =>
   SITUACIONES.map((situacion, i) => ({
     id: ids[i] ?? "",
     establecimientoId: local,

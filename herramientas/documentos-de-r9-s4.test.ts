@@ -22,6 +22,8 @@ describe("RNF-PRO-05: un cambio de regla cambia su documento (06, «Cuándo se c
       "coddvisor_entrada_servidor",
       "coddvisor_entrada_autenticacion",
       "coddvisor_entrada_trabajos",
+      "coddvisor_entrada_padron",
+      "coddvisor_entrada_vigia",
     ])
       assert.include(doc, rol);
   });

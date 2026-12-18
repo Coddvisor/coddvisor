@@ -3,19 +3,39 @@
 // La lista y los permisos se simulan en la respuesta del servidor: así salen las seis situaciones a la vez.
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
-import { MOTIVO, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
+import { avisos, local, MOTIVO, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
 import { revisar } from "./revisar.ts";
+
+// Con un puesto de palabras como las de verdad, largas: es el que se partía en un teléfono.
+const conPalabrasLargas = (s: string) => (s === "cerrado" ? "Repartidor almacenero" : puesto(s));
 
 test("RF-TAL-18, EX-08: a 360 px la tabla esconde lo secundario y deja fija la primera columna", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await verMisAvisos(page, ["talento.publicar_avisos"]);
+  await verMisAvisos(page, ["talento.publicar_avisos"], conPalabrasLargas);
   const tabla = page.getByRole("table", { name: texto("talento.avisos.titulo") });
   await expect(
     tabla.getByRole("columnheader", { name: texto("talento.avisos.vence") }),
   ).toBeHidden();
   await expect(tabla.getByRole("rowheader").first()).toHaveCSS("position", "sticky");
+  // Ningún puesto se parte a media palabra: cada palabra ocupa un solo renglón.
+  const partidas = await tabla.getByRole("rowheader").evaluateAll((celdas) =>
+    celdas.flatMap((celda) => {
+      const nodos = document.createTreeWalker(celda, NodeFilter.SHOW_TEXT);
+      const rotas: string[] = [];
+      for (let n = nodos.nextNode(); n; n = nodos.nextNode()) {
+        for (const m of (n.textContent ?? "").matchAll(/\S+/g)) {
+          const rango = document.createRange();
+          rango.setStart(n, m.index);
+          rango.setEnd(n, m.index + m[0].length);
+          if (rango.getClientRects().length > 1) rotas.push(m[0]);
+        }
+      }
+      return rotas;
+    }),
+  );
+  expect(partidas.filter((p) => !p.includes("_"))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -27,7 +47,15 @@ test("RF-TAL-18, EX-08: a 360 px la tabla esconde lo secundario y deja fija la p
 test("RF-TAL-18, EX-18: cada situación dice su estado con un ícono, y cada fila tiene su menú", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await verMisAvisos(page, ["talento.publicar_avisos"]);
+  await expect(
+    page.getByRole("columnheader", { name: texto("talento.avisos.columna_opciones"), exact: true }),
+  ).toHaveCount(1);
+  // Donde no hay fecha de vencimiento se dice con una raya, no con un hueco.
+  await expect(
+    page.getByRole("cell", { name: texto("talento.avisos.sin_fecha"), exact: true }),
+  ).toHaveCount(SITUACIONES.length - 1);
   for (const s of SITUACIONES) {
     const fila = page.getByRole("row").filter({ hasText: puesto(s) });
     const estado = fila.getByText(texto(`talento.situaciones.${s}`), { exact: true });
@@ -103,4 +131,24 @@ test("RF-TAL-18: sin permiso no hay «Publicar», y la tabla se ve igual", async
   await verMisAvisos(page, []);
   await expect(page.getByRole("table")).toBeVisible();
   await expect(page.getByRole("link", { name: texto("talento.avisos.nuevo") })).toHaveCount(0);
+  // Ni se le pide lo que no puede hacer: publicar otra vez.
+  await expect(page.getByText(texto("talento.avisos.pausado_sin_publicar"))).toBeVisible();
+  await expect(page.getByText(texto("talento.avisos.pausado_texto"))).toHaveCount(0);
+});
+
+test("RF-TAL-06 y EX-19: la página de un aviso publicado dice cuándo vence", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await verMisAvisos(page, ["talento.publicar_avisos"]);
+  const publicado = avisos(puesto).find((a) => a.situacion === "publicado");
+  await page.route("**/api/negocio", (ruta) =>
+    ruta.fulfill({ json: { locales: [{ id: local, nombre: "Local" }] } }),
+  );
+  await page.route(`**/api/talento/avisos/${publicado?.id}`, (ruta) =>
+    ruta.fulfill({ json: publicado }),
+  );
+  await page.getByRole("link", { name: puesto("publicado") }).click();
+  await expect(page.getByRole("heading", { name: puesto("publicado") })).toBeVisible();
+  // En el teléfono la tabla esconde «Vence»: la fecha se lee aquí.
+  await expect(page.getByText(texto("talento.avisos.vence"), { exact: true })).toBeVisible();
+  await expect(page.getByText("15/01/2027")).toBeVisible();
 });

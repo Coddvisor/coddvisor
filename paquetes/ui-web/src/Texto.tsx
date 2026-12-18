@@ -7,15 +7,6 @@ export function Titulo({ nivel = 1, children }: { readonly children: ReactNode }
   return <Etiqueta className={titulo({ nivel })}>{children}</Etiqueta>;
 }
 
-/** `id` sirve para que un control lo nombre como su ayuda (`aria-describedby`). */
-export function Parrafo({
-  tono,
-  id,
-  children,
-}: { readonly children: ReactNode; readonly id?: string } & PropsDeParrafo) {
-  return (
-    <p id={id} className={parrafo({ tono })}>
-      {children}
-    </p>
-  );
+export function Parrafo({ tono, children }: { readonly children: ReactNode } & PropsDeParrafo) {
+  return <p className={parrafo({ tono })}>{children}</p>;
 }

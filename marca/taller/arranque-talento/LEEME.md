@@ -15,7 +15,13 @@ la misma señal. Así las dos pantallas parecen hechas por la misma mano.
 **Aprobada** por la fundadora el 15-dic-2026, con los dos íconos (C26 y C27) y
 el permiso para que el arranque se mueva: la tercera excepción de EX-17 (C28 de
 la brújula). Si el ícono de Talento o el de la app cambian, esta pantalla cambia
-con ellos. En la rama del arranque de la app del negocio, su ícono cambió («la
+con ellos.
+
+**Pendiente desde el 17-dic-2026:** los dos íconos llevan ahora la luz del gato
+(C30) y esta pantalla no. Dibuja el ícono plano con sus propias piezas, que se
+mueven una por una. Falta decidir si lleva la luz. Dos cosas a mirar antes: no
+se comprobó que la app dibuje esos difuminados, y EX-17 pide pantallas sin
+desenfoques. En la rama del arranque de la app del negocio, su ícono cambió («la
 boleta entera»): si se une así, este gato se rehace desde el mismo archivo.
 
 ## Por qué así
