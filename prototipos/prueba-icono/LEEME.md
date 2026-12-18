@@ -13,6 +13,12 @@ botón. Las rondas 1 y 2 ya se hicieron, y lo que dijeron está en
 `marca/taller/icono-app/LEEME.md`. Hoy está armada para la **ronda 3**: el ícono con
 boleta contra el oficial.
 
+**Antes de correrla, hay que volver a armarla.** El 17-dic-2026 cambiaron los
+dos dibujos que compara: el oficial tomó la cara del ícono de la app (C29) y el
+ícono con boleta lleva luz (C30). `index.html` todavía lleva dentro los de
+antes. Primero se decide qué se compara; después se corrige `ronda.json` y se
+arma de nuevo.
+
 ## Cómo se usa
 
 Se abre `index.html`. No necesita internet ni servidor: por eso lleva dentro las

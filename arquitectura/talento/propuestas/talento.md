@@ -231,28 +231,30 @@ Lo técnico:
 - `anonimizar_vencidos` y `revisar_ruc` corriendo en el proyecto real, con
   la cola y el reloj de la base (R9). Su lógica ya está construida (R5,
   RF-TAL-04 y RF-TAL-20).
-- La partición de `postulacion_vista`.
 - El camino para que el dueño real de un RUC lo reclame si otro lo registró
   primero: un caso de la cola del equipo, con su pantalla. Desde R10, un RUC
   tiene un solo negocio, y quien llega primero deja fuera al dueño (decidido
   el 9-dic-2026, abajo).
-- Decidir si las tablas de control con datos de un negocio (los reportes, las
-  lecturas anotadas, las revisiones del equipo) llevan la seguridad por fila o
-  cambian de clase. Hoy solo las cuida la prueba de salida (decidido el
-  9-dic-2026, abajo).
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
 - La puerta `coddvisor-talento` construida (su diseño está en
-  `../../modulos/empleo.md`).
+  `../../modulos/empleo.md`). Guardar en el borde y cambiar el secreto sin corte
+  esperan su señal (17-dic-2026, abajo).
 - DMARC.
+- La ronda de apertura (R21): privacidad y términos aceptados, inventario,
+  volver a olvidar, abrir y cerrar, buscadores, pausar un negocio y la dirección
+  del local de quien pide que lo olviden (17-dic-2026, abajo).
+- Una ronda propia contra el abuso: frenar las frases que discriminan, alertar
+  los pagos y leer antes los avisos con viaje o alojamiento.
+- R8, antes de abrir al público y no antes de las tandas.
 - La web real con el diseño que aprobó la fundadora el 7-dic-2026 (R12,
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
   maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
   público abriría otro diseño que el del prototipo.
-- Sacar Zod de la web real, para que su JavaScript baje a los 300 KiB sin
-  comprimir de EX-20. Hoy pesa unos 840 KiB, y casi 330 son de Zod, que la
-  web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
-  abajo, en R12).
+- Sacar Zod de la web real (R23, `../rondas/r23-la-web-sin-zod/`). El 17-dic-2026
+  pesaba 895 KiB y sin Zod, unos 505: el techo pasa a 570 KiB, y los 300 de
+  EX-20 quedan como meta sin fecha (antes, decidido el 10-dic-2026, abajo, en
+  R12, se esperaba llegar a 300).
 - Quitar la lista de invitados de la apertura cerrada (R9, decidido el
   10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
   (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
@@ -269,7 +271,6 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
-- El proveedor de WhatsApp o SMS para confirmar el celular.
 - Quién atiende la cola del equipo, con segundo paso.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
 
@@ -2566,3 +2567,32 @@ A aprobar por la fundadora, con la ronda R17
   persona toca. Sin inteligencia artificial y sin puntaje.
 - **«Mi primer trabajo»** son cuatro preguntas sobre hechos. Se guarda la
   tarea, nunca el parentesco ni a quién cuidó.
+
+## Lo que se decidió el 17 de diciembre de 2026: la apertura (R21)
+
+La especificación y cada respuesta:
+`../rondas/r21-la-apertura/especificacion.md`.
+
+1. Antes de la primera persona de fuera del equipo están todos los textos
+   básicos. El abogado ya los entregó.
+2. El equipo puede pausar un negocio antes de abrir (RF-TAL-35).
+3. El freno a las frases que discriminan, la alerta de pagos y la lectura de
+   avisos con viaje o alojamiento van en una ronda propia, antes de abrir al
+   público.
+4. Se abre sin confirmar el celular, y sin mostrar «Celular confirmado».
+5. La ronda es corta. Sacar Zod y el reclamo del RUC van aparte.
+6. Se abre por tandas, con la invitación que ya existe.
+7. R8 va antes de abrir al público.
+8. Se abre con las copias diarias y la recuperación ensayada. La recuperación
+   al minuto llega con la primera venta real.
+9. Salen de la lista, cada una con su señal: partir `postulacion_vista` (antes
+   de 20 millones de filas), guardar en el borde (cuando las llamadas del mes
+   pasen de la mitad de lo que incluye el plan), cambiar el secreto sin corte
+   (antes de ponerle una fecha fija de cambio), la revisión del RUC a gran
+   escala (al llegar a 3 000 negocios con avisos a la vista) y un freno por IP
+   común (cuando un abuso pase los topes de la base). Las mira cada mes un
+   administrador.
+10. Quien es la única persona de su negocio puede borrar la dirección de sus
+    locales al pedir que lo olviden.
+11. La seguridad por fila en los reportes y las revisiones del equipo no va por
+    ahora: las cuida una prueba.

@@ -53,6 +53,13 @@ export function llaveDeBorradores(
   ).toString("base64url");
 }
 
+/** Los negocios de la persona que el portero ya abrió, el último usado primero. */
+export const negociosDeLaCuenta = (tx: Transaccion) =>
+  tx.consultar<{ id: string; nombre: string; roles: string[] }>(
+    `select negocio_id as id, nombre, roles from identidad.negocios_de_la_cuenta()
+      order by usado_en desc nulls last, nombre, negocio_id`,
+  );
+
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { "application/json": { schema } },
   description,
@@ -119,12 +126,7 @@ export function rutasDeLaSesion(d: DependenciasDeLaSesion) {
     if (!s) return fallar(SIN_SESION);
     const r = await enTransaccion(async (tx) => {
       if (!(await d.portero.abrirPersona(tx, s.cuenta))) return { fallo: SIN_SESION };
-      return {
-        ok: await tx.consultar<{ id: string; nombre: string; roles: string[] }>(
-          `select negocio_id as id, nombre, roles from identidad.negocios_de_la_cuenta()
-            order by usado_en desc nulls last, nombre, negocio_id`,
-        ),
-      };
+      return { ok: await negociosDeLaCuenta(tx) };
     });
     if ("fallo" in r) return fallar(r.fallo);
     return c.json({ negocios: r.ok }, 200);

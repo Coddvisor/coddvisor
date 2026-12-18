@@ -198,6 +198,13 @@ reemplazar, y que se vacía sola al terminar la transacción.
   seguridad por fila, sin ser dueño de nada y sin permisos propios; si uno ya
   existe con algo de más, el flujo se detiene antes de cambiar ninguna clave.
   (Cambio del 15-dic-2026.)
+- Los flujos de GitHub que entran a la base de Talento tienen roles aparte, con
+  la misma forma: `coddvisor_entrada_padron` toma `coddvisor_padron` (la carga
+  del padrón) y `coddvisor_entrada_vigia` toma `coddvisor_trabajos` (su vigía).
+  Su clave no la genera el programa: un administrador guarda la dirección como
+  secreto del entorno de GitHub y «Preparar la base de Talento» se la pone al
+  rol, porque una clave generada no la podría copiar nadie. Así se rota sin
+  tocar ninguna función publicada. (Cambio del 17-dic-2026.)
 - Para trabajar en un negocio se llama a una de las formas del portero (abajo).
   Una transacción trabaja en un solo negocio.
 - En el monorepo nuevo, `nucleo.tenant_actual()` y `nucleo.actor_actual()`

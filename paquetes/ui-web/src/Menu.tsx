@@ -42,6 +42,34 @@ export interface PropsDelMenu extends Pick<PropsDeMenu, "forma"> {
   readonly marcado?: boolean | undefined;
 }
 
+/** La lista bajo su botón, o encima si el botón está en la mitad de abajo de la pantalla. */
+function ubicar(p: HTMLElement, b: HTMLElement) {
+  // En píxeles enteros: medio píxel deja lo que se toca en 47,99 de alto.
+  const r = b.getBoundingClientRect();
+  const ancho = document.documentElement.clientWidth;
+  p.style.setProperty("left", "auto");
+  p.style.setProperty("right", `${Math.max(0, Math.round(ancho - r.right))}px`);
+  if (r.top > window.innerHeight / 2) {
+    p.style.setProperty("top", "auto");
+    p.style.setProperty(
+      "bottom",
+      `calc(${Math.round(window.innerHeight - r.top)}px + var(--space-2))`,
+    );
+  } else {
+    p.style.setProperty("bottom", "auto");
+    p.style.setProperty("top", `calc(${Math.round(r.bottom)}px + var(--space-2))`);
+  }
+}
+
+/** Si alguna caja de arriba corta lo que se sale de ella, como la de una tabla que se desliza. */
+function enCajaQueRecorta(e: HTMLElement): boolean {
+  for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(p);
+    if (overflowX !== "visible" || overflowY !== "visible") return true;
+  }
+  return false;
+}
+
 /** Si el navegador conoce el atributo popover. Fuera del navegador (al armar el HTML), se da por sí. */
 function conocePopover(): boolean {
   return typeof HTMLElement === "undefined" || Object.hasOwn(HTMLElement.prototype, "popover");
@@ -69,20 +97,7 @@ export function Menu({ etiqueta, boton, titulo, grupos, forma, marcado }: PropsD
     if (!encima || !p || !b) return;
     const antes = (e: Event) => {
       if ((e as ToggleEvent).newState !== "open") return;
-      // En píxeles enteros: medio píxel deja lo que se toca en 47,99 de alto.
-      const r = b.getBoundingClientRect();
-      const ancho = document.documentElement.clientWidth;
-      p.style.setProperty("right", `${Math.max(0, Math.round(ancho - r.right))}px`);
-      if (r.top > window.innerHeight / 2) {
-        p.style.setProperty("top", "auto");
-        p.style.setProperty(
-          "bottom",
-          `calc(${Math.round(window.innerHeight - r.top)}px + var(--space-2))`,
-        );
-      } else {
-        p.style.setProperty("bottom", "auto");
-        p.style.setProperty("top", `calc(${Math.round(r.bottom)}px + var(--space-2))`);
-      }
+      ubicar(p, b);
     };
     const despues = (e: Event) => {
       const abre = (e as ToggleEvent).newState === "open";
@@ -109,6 +124,13 @@ export function Menu({ etiqueta, boton, titulo, grupos, forma, marcado }: PropsD
       window.addEventListener("scroll", alMoverse, { passive: true, capture: true });
       return () => window.removeEventListener("scroll", alMoverse, { capture: true });
     }
+    // Dentro de una caja que la recortaría (una tabla), va fija en la pantalla y sigue su botón.
+    const fija = raiz.current !== null && enCajaQueRecorta(raiz.current);
+    if (fija && panel.current && botonRef.current) {
+      panel.current.style.setProperty("position", "fixed");
+      ubicar(panel.current, botonRef.current);
+    }
+    const alMoverse = () => setAbierto(false);
     const alTocarFuera = (e: PointerEvent) => {
       if (!raiz.current?.contains(e.target as Node)) setAbierto(false);
     };
@@ -119,14 +141,26 @@ export function Menu({ etiqueta, boton, titulo, grupos, forma, marcado }: PropsD
     };
     document.addEventListener("pointerdown", alTocarFuera);
     document.addEventListener("keydown", alEscape);
+    if (fija) window.addEventListener("scroll", alMoverse, { passive: true, capture: true });
     return () => {
+      window.removeEventListener("scroll", alMoverse, { capture: true });
       document.removeEventListener("pointerdown", alTocarFuera);
       document.removeEventListener("keydown", alEscape);
     };
   }, [abierto, encima]);
 
   return (
-    <div ref={raiz} className={s.raiz()}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: no se toca; solo oye que el foco se fue.
+    <div
+      ref={raiz}
+      className={s.raiz()}
+      onBlur={(e) => {
+        // Con Tab se puede salir de la lista: abierta, taparía la fila siguiente (EX-18). Un instante
+        // después, cuando el foco ya llegó, para que el navegador no lo devuelva al botón.
+        const destino = e.relatedTarget;
+        if (destino && !e.currentTarget.contains(destino)) setTimeout(cerrar, 0);
+      }}
+    >
       <button
         ref={botonRef}
         type="button"
