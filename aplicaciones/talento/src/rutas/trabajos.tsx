@@ -330,15 +330,17 @@ async function pedirFicha(
   );
   if (r.ok) return r.datos;
   // Lo que el servidor no acepta como referencia tampoco es un aviso.
-  if (r.estado === 404 || r.estado === 400 || r.estado === 422) throw notFound();
+  if ([400, 404, 422].includes(r.estado)) throw notFound();
   throw new Error(r.clave);
 }
+
+const lugar = { lado: "persona", pestana: "avisos", ancho: "columna" } as const;
 
 /** La ficha, por la dirección que se lee y se comparte (RF-TAL-31). */
 export const ficha = createRoute({
   getParentRoute: () => raiz,
   path: "/aviso/$direccion",
-  staticData: { lado: "persona", pestana: "avisos", ancho: "columna" },
+  staticData: lugar,
   loader: async ({ params }) => {
     const sinCache = pedirSinCache;
     pedirSinCache = false;
@@ -355,14 +357,9 @@ export const ficha = createRoute({
 export const fichaDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
-  staticData: { lado: "persona", pestana: "avisos", ancho: "columna" },
+  staticData: lugar,
   loader: async ({ params }) => {
     const { direccion } = await pedirFicha(params.id);
-    throw redirect({
-      to: "/aviso/$direccion",
-      params: { direccion },
-      search: true,
-      replace: true,
-    });
+    throw redirect({ to: "/aviso/$direccion", params: { direccion }, search: true, replace: true });
   },
 });

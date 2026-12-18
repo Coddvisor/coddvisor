@@ -10,17 +10,14 @@ import {
   Aviso,
   AvisoGuardado,
   AvisoNuevo,
-  CabeceraDelEnlace,
   CambioDelAviso,
   Catalogos,
-  ConReferencia,
   type DatosDelAviso,
   FichaPublica,
   ListaPublica,
   MisAvisos,
   Operacion,
   PedidoDePublicar,
-  Referencia,
   ResultadoDePublicar,
 } from "../contratos/aviso.ts";
 import {
@@ -57,6 +54,7 @@ import {
   respuesta,
 } from "./problema.ts";
 import type { BaseDeEmpleo, LeerSesion, PorteroDeEmpleo, Transaccion } from "./puertas.ts";
+import { CabeceraDelEnlace, ConReferencia, Referencia } from "./referencias.ts";
 import { rutasDePostulaciones } from "./rutas-de-postulaciones.ts";
 
 export interface DependenciasDeEmpleo {

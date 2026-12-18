@@ -46,7 +46,7 @@ describe("RF-TAL-31: la puerta y el servidor hablan de la misma cabecera", () =>
   });
 
   it("RF-TAL-31: la puerta lee los tres datos que el contrato entrega", () => {
-    const contrato = leer("modulos/empleo/contratos/aviso.ts");
+    const contrato = leer("modulos/empleo/servidor/referencias.ts");
     assert.include(
       contrato,
       ".object({ visible: z.boolean(), camino: z.string().nullable(), cabecera: z.string() })",
