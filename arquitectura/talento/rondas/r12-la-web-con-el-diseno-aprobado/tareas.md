@@ -240,11 +240,11 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 5: quien busca trabajo, 2
 
-- [ ] T46 Las pruebas de esta solicitud, como falla esperada: retirar no
+- [x] T46 Las pruebas de esta solicitud, como falla esperada: retirar no
   ofrece «Deshacer» y silenciar sí; el camino de una postulación marca su
   etapa; y Una postulación con datos al límite no se sale de su caja.
   Cumple: RF-TAL-09, EX-11, EX-18. Hecho cuando: fallan por el armado de
-  hoy.
+  hoy. (hecha por DN, 2026-12-17)
 - [ ] T47 `BarraDeAvance`, con el texto antes y la barra después, y
   `ListaDeFilas` con un enlace por fila. Cumple: EX-08, EX-21. Hecho cuando:
   sus historias y sus pruebas pasan.
@@ -271,11 +271,11 @@ corregido o anotado con su motivo en la solicitud de 4a.
   retirar sin «Deshacer» y reportar. Necesita: T52. Cumple: RF-TAL-09,
   RF-TAL-11, RF-TAL-14. Hecho cuando: las pruebas de entrevista y de retirar
   pasan con el mismo número de `expect`. (hecha por DN, 2026-12-17)
-- [ ] T54 La conversación con el armado de la maqueta: el aviso fijo de
+- [x] T54 La conversación con el armado de la maqueta: el aviso fijo de
   cuidado, y solo lectura si se cerró o si bloqueó al negocio. Silenciar
   usa `MensajePasajero` con «Deshacer»; bloquear no lo tiene. Necesita: T31.
   Cumple: EX-08, EX-11. Hecho cuando: el caso de silenciar de T46 pasa sin
-  la marca.
+  la marca. (hecha por DN, 2026-12-17)
 - [ ] T55 `Dialogo`, con `Confirmacion` rehecha encima y las mismas
   propiedades, y Reportar en un diálogo con píldoras. Va en S5b, después de
   S4. Necesita: T41. Cumple:
