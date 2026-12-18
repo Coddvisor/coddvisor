@@ -121,6 +121,17 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   de Google (A4), `TALENTO_MIGRAR_CONEXION`, `SUPABASE_ACCESS_TOKEN` (abierta la
   pregunta de A6), `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (depende de
   A5). A2 sigue a medias (15-dic-2026).
+  **Dos secretos más (17-dic-2026):** `BASE_DE_DATOS_URL_PADRON`
+  (`coddvisor_entrada_padron`) y `BASE_DE_DATOS_URL_TRABAJOS`
+  (`coddvisor_entrada_vigia`), para «Padrón de la SUNAT». Su forma está en el
+  encabezado de `padron-sunat.yml`. Después de escribirlos se corre «Preparar
+  la base de Talento», que crea cada rol con esa clave.
+  DECIDÍ: la clave de un flujo la elige un administrador y sale de su secreto.
+  DESCARTÉ: que la genere la preparación, como las del servidor, porque nadie
+  podría copiarla sin que pase por un registro, y que la preparación escriba los
+  secretos de GitHub, porque pide una llave con poder sobre todo el repositorio.
+  SE ROMPE SI: alguien cambia el secreto y no corre la preparación; el flujo
+  falla al entrar y GitHub avisa.
 - A3. **Ya no hace falta (14-dic-2026).** No hay dirección provisional: la web
   real va directo a talento.coddvisor.com, que ya está conectado al Worker
   `coddvisor-talento` de la maqueta.
