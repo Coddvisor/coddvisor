@@ -37,7 +37,7 @@ async function abrir(page: Page, suya: Suya) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
-test("EX-08: en el teléfono, la entrevista va justo después del camino, antes de la conversación", async ({
+test("RF-TAL-09 y EX-08: en el teléfono, la entrevista va justo después del camino, antes de la conversación", async ({
   browser,
 }) => {
   const page = await otraPagina(browser);
