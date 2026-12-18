@@ -201,6 +201,29 @@ describe("RF-TAL-29: lo que entra al documento", () => {
     assert.strictEqual(de_vuelta.estudios, estudio?.codigo ?? "");
   });
 
+  it("RF-TAL-29: «Mi primer trabajo» también lleva hasta 6 tareas, tocadas y propias juntas", () => {
+    let cv = ok(cambiarRespuesta(crearCv(), "todavia")).cv;
+    for (const t of (vender?.tareas ?? []).slice(0, 4)) {
+      cv = ok(marcarTareaDeHecho(cv, "vender", t.codigo, true)).cv;
+    }
+    cv = ok(agregarPropia(cv, "primer", "Una mía")).cv;
+    cv = ok(agregarPropia(cv, "primer", "Otra mía")).cv;
+    assert.deepStrictEqual(
+      marcarTareaDeHecho(cv, "atender", atender?.tareas[0]?.codigo ?? "", true),
+      {
+        ok: false,
+        motivo: "tope_de_tareas",
+      },
+    );
+    assert.deepStrictEqual(agregarPropia(cv, "primer", "Una tercera"), {
+      ok: false,
+      motivo: "tope_de_propias",
+    });
+    // Quitar una tocada deja lugar.
+    cv = ok(marcarTareaDeHecho(cv, "vender", vender?.tareas[0]?.codigo ?? "", false)).cv;
+    assert.isTrue(marcarTareaDeHecho(cv, "atender", atender?.tareas[0]?.codigo ?? "", true).ok);
+  });
+
   it("RF-TAL-29: las cuatro respuestas «no»: baja nombre, distrito, oficios y horarios, sin secciones vacías", () => {
     let cv = ok(cambiarRespuesta(crearCv(), "todavia")).cv;
     for (const codigo of ["vender", "atender", "organizar", "preparar"] as const) {

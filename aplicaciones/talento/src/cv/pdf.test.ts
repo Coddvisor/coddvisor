@@ -99,7 +99,7 @@ function elMasLargoConTrabajo(): Cv {
   return cv;
 }
 
-/** El CV más largo de «Mi primer trabajo»: los cuatro «sí» con todas sus tarjetas y dos propias. */
+/** El CV más largo de «Mi primer trabajo»: los cuatro «sí», con el tope de tareas entre tocadas y propias. */
 function elMasLargoSinTrabajo(): Cv {
   let cv = ok(cambiarRespuesta(crearCv(), "todavia"));
   cv = ok(cambiarCampo(cv, "nombre", "J".repeat(120)));
@@ -114,7 +114,7 @@ function elMasLargoSinTrabajo(): Cv {
     ),
   );
   for (const p of peru.primerTrabajo) {
-    for (const t of p.tareas) cv = ok(marcarTareaDeHecho(cv, p.codigo, t.codigo, true));
+    cv = ok(marcarTareaDeHecho(cv, p.codigo, p.tareas[0]?.codigo ?? "", true));
   }
   for (let k = 0; k < topes.propiasPorTrabajo; k++) {
     cv = ok(

@@ -184,6 +184,7 @@ export function agregarPropia(cv: Cv, donde: number | "primer", texto: string): 
   if (!revisada.ok) return mal(revisada.motivo);
   if (donde === "primer") {
     if (cv.primer.propias.length >= topes.propiasPorTrabajo) return mal("tope_de_propias");
+    if (totalDePrimerTrabajo(cv.primer) >= topes.tareasPorTrabajo) return mal("tope_de_tareas");
     return bien({
       ...cv,
       primer: { ...cv.primer, propias: [...cv.primer.propias, revisada.texto] },
@@ -211,6 +212,15 @@ export function quitarPropia(cv: Cv, donde: number | "primer", posicion: number)
   }));
 }
 
+/** Cuántas tareas lleva «Mi primer trabajo»: las tocadas de los hechos con «sí» y las propias. */
+function totalDePrimerTrabajo(primer: PrimerTrabajo): number {
+  const tocadas = CODIGOS_DE_PRIMER_TRABAJO.reduce(
+    (n, hecho) => n + (primer.respuestas[hecho] === "si" ? (primer.tareas[hecho]?.length ?? 0) : 0),
+    0,
+  );
+  return tocadas + primer.propias.length;
+}
+
 /** «Mi primer trabajo»: responde sí o no a uno de los cuatro hechos. */
 export function responderHecho(cv: Cv, hecho: CodigoDePrimerTrabajo, respuesta: SiONo): Cambio {
   return bien({
@@ -227,6 +237,14 @@ export function marcarTareaDeHecho(
   marcada: boolean,
 ): Cambio {
   const actuales = cv.primer.tareas[hecho] ?? [];
+  const siFuera = { ...cv.primer, respuestas: { ...cv.primer.respuestas, [hecho]: "si" as const } };
+  if (
+    marcada &&
+    !actuales.includes(codigo) &&
+    totalDePrimerTrabajo(siFuera) >= topes.tareasPorTrabajo
+  ) {
+    return mal("tope_de_tareas");
+  }
   const nuevas = marcada
     ? actuales.includes(codigo)
       ? actuales
