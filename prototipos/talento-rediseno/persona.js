@@ -201,7 +201,10 @@
     const extras = ['donde', 'jornada', 'dias', 'pagoMin'].filter((k) => f[k]).length;
     const ordenar = `<label class="chico medio nw" style="display:flex;gap:8px;align-items:center">Ordenar por <select class="entrada" data-cambio="orden" style="width:auto">${[['recientes', 'Más recientes'], ['pago', 'Mejor pagados'], ...(persona ? [['cerca', 'Más cerca']] : [])].map(([v, t]) => `<option value="${v}"${v === f.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
     const vacio = `<div class="vacio tarjeta">${ic('buscar', 'ic-24')}<p><b>No hay avisos con esos filtros.</b><br>Quite un filtro o busque en toda Lima.</p><button class="btn btn-2" data-accion="limpiar-filtros">Quitar los filtros</button></div>`;
+    // La puerta del CV a toques (RF-TAL-29): para quien no tiene CV y no quiere hacer una cuenta.
+    const puertaCv = `<section class="tarjeta puerta-cv" aria-labelledby="puerta-cv-t"><span class="puerta-cv__ico" aria-hidden="true">${ic('documento')}</span><div class="puerta-cv__texto"><h2 id="puerta-cv-t">Arme su CV sin cuenta. No le cuesta nada.</h2><p class="medio">Responda unas preguntas, toque lo que ha hecho y baje su CV en PDF.</p></div><a class="btn btn-3" href="#cv">Armar mi CV</a></section>`;
     const cuerpo = `
+      ${puertaCv}
       <div class="que-busca"><span class="rotulo">¿Qué busca hoy?</span><div class="fichas">${atajos.map((x) => `<button type="button" class="ficha-t" data-accion="atajo" data-v="${x.v}" aria-pressed="${f.atajos.includes(x.v)}">${ic(x.ic)}${x.t}</button>`).join('')}</div></div>
       <div class="filtros-fila">${C.pildoras('tipo', D.tipos.map((t) => ({ v: t.clave, t: t.texto })), f.tipo, { leyenda: 'Tipo de trabajo', cambio: 'tipo' })}
         <button class="btn btn-3 btn-chico" data-accion="mas-filtros">${ic('filtro')}Más filtros${extras ? ` (${extras})` : ''}</button></div>

@@ -85,6 +85,28 @@ código de la app de códigos, como en producción. Después, según el rol:
 | La cola | Primeros avisos, reportes, cancelaciones y la Ficha RUC que no se pudo revisar sola. No aceptar o no publicar pide un motivo de una lista cerrada | Revisor y administrador |
 | Quién lo ve | Las personas del equipo, su rol y lo que leyó y decidió cada una. Solo se ve: la lista la cambia un administrador del repositorio | Administrador |
 
+## El CV a toques
+
+Para aprobar antes de programarlo (la ronda R17, RF-TAL-29, en
+`arquitectura/talento/rondas/r17-cv-a-toques/`). Se abre desde la tarjeta
+«Arme su CV sin cuenta. No le cuesta nada.» del inicio, o en `#cv`. Una
+pregunta por pantalla, con «Atrás» y «Pregunta n de m»:
+
+| Camino | Pantallas |
+|---|---|
+| Todos | La puerta, «¿Ha trabajado antes?», nombre, distrito, celular (opcional, avisa que quien reciba el PDF lo verá), trabajo que busca y horarios |
+| «Sí» | Por cada trabajo, hasta 3: oficio (los 9 de Talento y «Otro»), lugar, tiempo y tarjetas de tareas (hasta 6, y 2 propias de 120 letras); después, estudios |
+| «Todavía no» | «Mi primer trabajo»: las cuatro preguntas de sí o no, y cada «sí» abre sus tarjetas; después, «¿Quiere agregar algo más?». No pregunta estudios |
+| Al final | «Revise su CV» (cada parte se corrige o se quita) y «Su CV está listo»: bajar el PDF con su ayuda si no baja, «Guardar en este teléfono» con «Borrar» a la vista, y la invitación a postular |
+
+Lo escrito vive en la página. Solo si la persona toca «Guardar en este
+teléfono» queda también en este navegador (otra clave, que «Empezar de cero»
+no toca) y desde entonces se actualiza solo. En la maqueta el PDF no se baja:
+el aviso dice cómo se llamaría el archivo. Las tarjetas, las opciones y los
+topes están al principio de `cv.js` (`D.cv`): en producción serán datos de
+`paises/pe/cv.json`. Lo revisa el último bloque de
+`sistema/herramientas/maqueta-y-requerimientos.test.mjs`.
+
 ## Lo que viene de producción
 
 Lo que la fundadora pidió conservar de `prototipos/talento/` está aquí con la
@@ -106,6 +128,7 @@ revisión antes de usarse en un aviso.
 | `iconos.js` | Los íconos, de trazo, en 24 por 24 |
 | `nucleo.js` | El estado, las rutas, el armazón, las capas y la barra de la maqueta |
 | `persona.js` | Las pantallas de quien visita y de quien busca trabajo |
+| `cv.js` | El CV a toques: sus datos (`D.cv`), el camino de preguntas, la revisión, el PDF simulado y el guardado en el teléfono |
 | `negocio.js` | Las pantallas de quien contrata y el cartel |
 | `equipo.js` | El panel del equipo de Coddvisor |
 | `../talento/gato-error.js` | El gato de «Una página que no existe» (`#no-existe`). Es de producción: la maqueta lo carga de allí para que haya un solo gato |

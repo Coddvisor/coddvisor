@@ -192,6 +192,7 @@
     aviso: { roles: ['visita', 'persona', 'negocio'], t: 'Un aviso', p: 'a1' },
     negocio: { roles: ['visita', 'persona', 'negocio'], t: 'La página de un negocio', p: 'trigo' },
     entrar: { roles: ['visita'], t: 'Entrar', p: 'persona' },
+    cv: { roles: ['visita', 'persona'], t: 'Armar mi CV', p: 'inicio' },
     postulaciones: { roles: ['persona'], t: 'Mis postulaciones' },
     postulacion: { roles: ['persona'], t: 'Una postulación', p: 'p1' },
     camino: { roles: ['persona'], t: 'Mi camino' },
@@ -251,7 +252,7 @@
     },
   };
   const navEquipo = (items) => items.filter(([d]) => d.startsWith('!') || C.equipoPuede(d));
-  const PADRE = { publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
+  const PADRE = { cv: { visita: 'avisos', persona: 'avisos' }, publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
   function activo(item, ruta) {
     if (item.startsWith('!')) return false;
     const d = C.leer(item);
