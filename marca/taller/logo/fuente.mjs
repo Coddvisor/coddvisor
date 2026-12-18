@@ -2,12 +2,11 @@
 // Uso, desde la raíz del repositorio: node marca/taller/logo/fuente.mjs
 // Cambia la cabeza en los logotipos y en el gato solo de marca/logo/, y escribe el ícono y la pestaña.
 // Las letras de «coddvisor» no se tocan. Las imágenes PNG salen después, con imagenes.mjs.
-// Ningún color se escribe aquí: cada archivo conserva el suyo, y los del ícono salen de marca/colores.css y de las
-// paletas del taller (la del ícono de la app y la del gato).
+// Ningún color se escribe aquí: cada archivo conserva el suyo, los de la pestaña salen de marca/colores.css y los
+// del ícono, de la fuente del ícono de la app.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, CABEZA_CAJA, EN_CABEZA, OJOS, OJO, circulo, luz } from '../icono-app/fuente.mjs';
-import { forma, banda, mancha, dentro, recorte, filtros } from '../gato/mascota.mjs';
+import { CABEZA, CABEZA_CAJA, EN_CABEZA, OJOS, OJO, cabezaConLuz, sombraDeLaCabeza, defs, fondo } from '../icono-app/fuente.mjs';
 
 const LOGO = new URL('../../logo/', import.meta.url);
 const leer = (nombre) => readFileSync(new URL(nombre, LOGO), 'utf8');
@@ -19,13 +18,6 @@ const marca = (nombre) => {
 };
 const COBALTO = marca('cobalto');
 const AMBAR = marca('ambar');
-const BLANCO = marca('blanco');
-const AZUL = marca('azul-real');
-const paleta = (ruta) => JSON.parse(readFileSync(new URL(ruta, import.meta.url), 'utf8'));
-const app = paleta('../icono-app/paleta.json');
-const { sombra: SOMBRA, luz: BRILLO } = paleta('../gato/paleta.json').mascota;
-// La sombra sobre el azul del fondo: el filo oscuro del ícono de la app.
-const NOCHE = app.boleta.filoOscuro;
 
 // La cabeza plana: el trazo del ícono de la app, de un color y con los ojos huecos. Es la del logotipo, la del gato
 // solo y la de cualquier tamaño chico. La luz queda solo para el ícono, que se ve en grande.
@@ -80,29 +72,8 @@ const cambiarEnPagina = ([ruta, esperadas]) => {
 const COLORES = ['', '-fondo-oscuro', '-negativo', '-un-color'];
 const GATOS = ['', '-fondo-oscuro', '-negativo'].map((color) => `coddvisor-isotipo${color}.svg`);
 
-// --- La cara con luz: la del ícono. Sigue las reglas de luz del gato (gato/LEEME.md) y nació en la exploración del
-// 17-dic-2026 (exploracion-luz/), que la toma de aquí ---
-// Los difuminados que usa, en el lienzo de 100 del ícono.
-export const DIFUMINADOS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 7];
-// Un ojo. Con luz: echa una sombra muy chica sobre la cara y, por dentro, recoge algo de luz abajo, al centro.
-// «puntos» son los puntos blancos: el ícono no los lleva; los íconos de las apps, sí.
-const ojo = (p, x, i, conLuz, puntos = true) =>
-  (conLuz ? dentro(p, 'cabeza', mancha(p, +(x + 0.6).toFixed(2), OJO.y + 0.9, OJO.r + 0.6, OJO.r + 0.6, SOMBRA, 0.16, 1)) : '') +
-  circulo(x, OJO.y, OJO.r, COBALTO) +
-  (conLuz ? dentro(p, `ojo${i}`, mancha(p, x, OJO.y + 5.2, 5, 2.6, AZUL, 0.3, 2)) : '') +
-  (puntos ? circulo(x + OJO.luz.dx, OJO.y + OJO.luz.dy, OJO.luz.r, BLANCO) : '');
-// La cabeza, en el lugar que tiene en el ícono de la app. Con luz: luz arriba a la izquierda y sombra abajo a la
-// derecha, las dos suaves.
-export const cabezaConLuz = (p, conLuz, relleno = `url(#${p}gato)`, puntos = true) => `<g transform="${EN_CABEZA}"><path d="${CABEZA}" fill="${relleno}"/>` +
-  (conLuz ? dentro(p, 'cabeza', mancha(p, 33, 40, 11, 12, BRILLO, 0.3, 5) + banda(p, 'M82 28V60C82 74 72 82 60 82H42', SOMBRA, 0.2, 9, 5)) : '') +
-  OJOS.map((x, i) => ojo(p, x, i, conLuz, puntos)).join('') + '</g>';
-// La sombra que la cabeza echa sobre el fondo: cae abajo y a la derecha, y se pierde.
-export const sombraDeLaCabeza = (p) => `<g transform="translate(2.4 3.6)">${forma(p, CABEZA, NOCHE, 0.5, 3.5, `transform="${EN_CABEZA}"`)}</g>`;
-export const defs = (p, mas = '') => `<defs>${luz(`${p}fondo`, app.fondo.claro)}${luz(`${p}gato`, app.gato.claro)}${filtros(p, DIFUMINADOS)}` +
-  recorte(p, 'cabeza', CABEZA) + OJOS.map((x, i) => `<clipPath id="${p}ojo${i}"><circle cx="${x}" cy="${OJO.y}" r="${OJO.r}"/></clipPath>`).join('') +
-  `<clipPath id="${p}enCabeza"><path d="${CABEZA}" transform="${EN_CABEZA}"/></clipPath>${mas}</defs>`;
-// El fondo del ícono. Con luz: un resplandor muy suave arriba a la izquierda, de donde viene la luz.
-export const fondo = (p, conLuz) => `<rect width="100" height="100" fill="url(#${p}fondo)"/>` + (conLuz ? mancha(p, 26, 20, 38, 30, AZUL, 0.22, 7) : '');
+// --- La cara con luz: la del ícono. Se dibuja en icono-app/fuente.mjs, con las reglas de luz del gato
+// (gato/LEEME.md); aquí solo se pone sola y al centro ---
 // La cara sola, en un cuadrado de 100: la cabeza va al centro y un poco más grande que en el ícono de la app,
 // porque sin boleta no hace falta dejarle lugar.
 const [TX, TY, K, OX, OY] = EN_CABEZA.match(/-?\d*\.?\d+/g).map(Number);

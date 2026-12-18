@@ -5,7 +5,8 @@
 // icono-app/paleta.json y de paleta.json.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, EN_CABEZA, ojos, luz, circulo, iphone as iphoneErp } from '../icono-app/fuente.mjs';
+import { CABEZA, EN_CABEZA, ojos, luz, circulo, iphonePlano, cabezaConLuz, sombraDeLaCabeza, defs as definir, fondo as fondoConLuz, contacto } from '../icono-app/fuente.mjs';
+import { banda, dentro, recorte, dif } from '../luz.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const p = JSON.parse(leer('./paleta.json'));
@@ -21,6 +22,7 @@ export const COBALTO = marca('cobalto');
 const HOJA = { fondo: marca('fondo'), texto2: marca('texto-2'), texto3: marca('texto-3'), borde: marca('borde'), superficie: marca('superficie'), tintaOscuro: marca('tinta', oscuroCss) };
 export const BLANCO = marca('blanco');
 export const CELESTE = marca('celeste');
+const CELESTE_OSCURO = marca('celeste-oscuro');
 export const FONDO_ERP = { ...erp.fondo, oscuro: [marca('hielo', oscuroCss), marca('superficie', oscuroCss)] };
 
 // El gato, con su luz y sus ojos. «sube» lo levanta cuando la señal va debajo de la cara.
@@ -107,7 +109,7 @@ export const icono = (camino, modo, id = '') => {
 };
 
 // El ícono de la app (el de la boleta), con sus ids cambiados para que no choquen en la hoja.
-const erpEn = (modo, id) => iphoneErp(modo).replace(/^<svg[^>]*>/, '').replace('</svg>\n', '').replace(/<title>.*?<\/title>/, '')
+const erpEn = (modo, id) => iphonePlano(modo)
   .replaceAll('id="fondo"', `id="${id}fondo"`).replaceAll('url(#fondo)', `url(#${id}fondo)`)
   .replaceAll('id="gato"', `id="${id}gato"`).replaceAll('url(#gato)', `url(#${id}gato)`);
 
@@ -171,22 +173,43 @@ const hoja = () => {
 };
 
 // ---------- El juego completo del camino elegido: A, el maletín (elegido el 15-dic-2026) ----------
-const ELEGIDO = 'maletin';
 const svg = (lado, cuerpo, titulo) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" width="1024" height="1024"><title>${titulo}</title>${cuerpo}</svg>\n`;
 
+// --- La luz (C30). Las reglas son las del gato entero: gato/LEEME.md, «Las reglas de la luz» ---
+// El maletín con luz: conserva su filo. Lleva un hilo de luz en el borde de arriba y sombra hacia el fondo; la tapa y
+// el cierre echan su sombra hacia abajo. En el modo teñido, la sombra es un gris del ícono de la app.
+const fondoDelMaletin = (modo) => (modo === 'tenido' ? erp.luzTenida.sombra : CELESTE_OSCURO);
+const maletinDefs = (modo) => recorte('', 'caja', CAJA) + luz('maletin', MALETIN(modo).cuerpo) +
+  `<linearGradient id="tapaSombra" gradientUnits="userSpaceOnUse" x1="0" y1="77.5" x2="0" y2="83.5"><stop offset="0" stop-color="${MALETIN(modo).filo}" stop-opacity=".18"/><stop offset="1" stop-color="${MALETIN(modo).filo}" stop-opacity="0"/></linearGradient>`;
+const siluetaDelMaletin = (c) => `<g transform="${EN_MALETIN}"><path d="${CAJA}" fill="${c}" stroke="${c}" stroke-width="${GROSOR.caja}" stroke-linejoin="round"/>` +
+  `<path d="${ASA}" fill="none" stroke="${c}" stroke-width="${GROSOR.asa + 3}" stroke-linecap="round"/></g>`;
+const maletinConLuz = (modo) => {
+  const { filo, cierre } = MALETIN(modo);
+  return `<g transform="${EN_MALETIN}">` +
+    `<path d="${ASA}" fill="none" stroke="${filo}" stroke-width="${GROSOR.asa}" stroke-linecap="round"/>` +
+    `<path d="${CAJA}" fill="none" stroke="${filo}" stroke-width="${GROSOR.caja}" stroke-linejoin="round"/><path d="${CAJA}" fill="url(#maletin)"/>` +
+    dentro('', 'caja', banda('', 'M56 70.4H86', BLANCO, 0.45, 2, 1) + banda('', 'M54 89.5H88', fondoDelMaletin(modo), 0.4, 5, 2) + '<rect x="50" y="77.5" width="42" height="6" fill="url(#tapaSombra)"/>') +
+    `<path d="${TAPA}" stroke="${filo}" stroke-width="${GROSOR.tapa}"/>` +
+    `<rect ${CIERRE} rx="${GROSOR.cierreRadio}" fill="${filo}" opacity=".4" ${dif('', 0.5)} transform="translate(.5 1)"/>` +
+    `<rect ${CIERRE} rx="${GROSOR.cierreRadio}" fill="${cierre}" stroke="${filo}" stroke-width="${GROSOR.cierre}"/></g>`;
+};
+// El gato con su maletín: todo lo que va delante del fondo.
+const conLuz = (modo) => sombraDeLaCabeza('', modo) + cabezaConLuz('', true, undefined, true, modo) + contacto('', siluetaDelMaletin, modo) + maletinConLuz(modo);
+const definido = (modo) => definir('', maletinDefs(modo), modo);
+
 // iPhone: el cuadrado entero, sin esquinas redondas ni transparencia. El recorte lo hace el teléfono.
-export const iphone = (modo) => svg(100, icono(ELEGIDO, modo), `Ícono de Coddvisor Talento para iPhone, ${modo}`);
+export const iphone = (modo) => svg(100, definido(modo) + fondoConLuz('', true, modo) + conLuz(modo), `Ícono de Coddvisor Talento para iPhone, ${modo}`);
 
 // Android: lienzo de 108. A diferencia del de la app, el maletín no sale del recorte: una esquina cortada
 // lo haría parecer roto. Por eso todo el dibujo, gato y maletín, entra en el círculo de 72 que muestra el
 // teléfono, y la cara queda dentro del círculo seguro de 66.
 export const ESCALA_ANDROID = 0.58;
 const enAndroid = (d) => `<g transform="translate(54 54) scale(${ESCALA_ANDROID}) translate(-52 -54)">${d}</g>`;
-const gatoYMaletin = (id) => CAMINOS[ELEGIDO].dibujo(id, 'claro').cuerpo;
 const CUBRE = 'x="-50" y="-50" width="250" height="250"';
 export const android = {
-  delante: () => svg(108, enAndroid(gatoYMaletin('')), 'Ícono de Coddvisor Talento para Android, capa de delante'),
-  fondo: () => svg(108, `<defs>${luz('fondo', FONDO_ERP.claro)}</defs><rect width="108" height="108" fill="url(#fondo)"/>`, 'Ícono de Coddvisor Talento para Android, capa de fondo'),
+  delante: () => svg(108, definido('claro') + enAndroid(conLuz('claro')), 'Ícono de Coddvisor Talento para Android, capa de delante'),
+  // El fondo lleva el mismo resplandor, agrandado al lienzo de 108.
+  fondo: () => svg(108, `${definir('', '', 'claro')}<g transform="scale(${108 / 100})">${fondoConLuz('', true, 'claro')}</g>`, 'Ícono de Coddvisor Talento para Android, capa de fondo'),
   // Un solo color: los ojos, la tapa, el cierre y el filo alrededor del maletín son huecos. El teléfono le pone el color.
   unColor: () => svg(108, `<defs><mask id="cara" maskUnits="userSpaceOnUse" ${CUBRE}><rect ${CUBRE} fill="white"/><g transform="${EN_CABEZA}">${ojos('black')}</g>` +
     `<g transform="${EN_MALETIN}"><path d="${CAJA}" fill="black" stroke="black" stroke-width="6" stroke-linejoin="round"/><path d="${ASA}" fill="none" stroke="black" stroke-width="8.6" stroke-linecap="round"/></g></mask>` +
