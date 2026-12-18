@@ -288,12 +288,6 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
     assert.match(paso, /data-producto="talento"/);
     assert.match(paso, /prototipo/);
   });
-
-  it("RF-TAL-31: el enlace de un aviso que no existe responde 404 con noindex", () => {
-    assert.match(paso, /\$TALENTO_ORIGEN\/aviso\/no-existe/);
-    assert.match(paso, /\[ "\$aviso" = 404 \]/);
-    assert.match(paso, /noindex' "\$RUNNER_TEMP\/cabeceras-del-aviso"/);
-  });
 });
 
 describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () => {

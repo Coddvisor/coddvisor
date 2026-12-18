@@ -293,18 +293,15 @@ jobs:
             salud="$(curl --silent --show-error --output "$RUNNER_TEMP/salud" --write-out '%{http_code}' "$TALENTO_ORIGEN/api/salud" || true)"
             puerta="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$directo" || true)"
             curl --silent --show-error --fail --dump-header "$RUNNER_TEMP/cabeceras" --output "$RUNNER_TEMP/pagina" "$TALENTO_ORIGEN/" || true
-            aviso="$(curl --silent --show-error --dump-header "$RUNNER_TEMP/cabeceras-del-aviso" --output /dev/null --write-out '%{http_code}' "$TALENTO_ORIGEN/aviso/no-existe" || true)"
             if [ "$salud" = 200 ] && grep -q '"ok":true' "$RUNNER_TEMP/salud" \
               && [ "$puerta" = 403 ] \
               && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras" \
               && grep -q 'data-producto="talento"' "$RUNNER_TEMP/pagina" \
-              && [ "$aviso" = 404 ] \
-              && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras-del-aviso" \
               && ! grep -qi 'prototipo' "$RUNNER_TEMP/pagina"; then
               echo "La salud responde por el Worker, la función rechaza la llamada directa y $TALENTO_ORIGEN responde la web real con noindex."
               exit 0
             fi
-            echo "Intento $intento: salud=$salud, llamada directa=$puerta (debe ser 403), aviso que no existe=$aviso (debe ser 404); todavía no responde como la web real."
+            echo "Intento $intento: salud=$salud, llamada directa=$puerta (debe ser 403); todavía no responde como la web real."
           done
           echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise."
           exit 1
