@@ -30,6 +30,7 @@ import {
   Parrafo,
   Pastilla,
   Tarjeta,
+  useMensajePasajero,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -92,6 +93,7 @@ const rutaDeMensajes = (id: string) => `/api/talento/mis-postulaciones/${id}/men
 function Detalle() {
   const { postulacion: p, cat, mensajes } = miPostulacion.useLoaderData();
   const router = useRouter();
+  const avisar = useMensajePasajero();
   const [preguntando, setPreguntando] = useState<Pregunta | null>(null);
   const [ocupado, setOcupado] = useState<Accion | null>(null);
   // El error se dice donde se tocó: en la pregunta, en la tarjeta de la
@@ -111,16 +113,20 @@ function Detalle() {
     clave: string,
     ruta: string,
     cuerpo: Record<string, unknown>,
-  ) {
+  ): Promise<boolean> {
     setOcupado(que);
     setFallo(null);
     try {
       const r = await operar<T>(clave, ruta, { cuerpo });
-      if (!r.ok) return setFallo({ que, texto: textoDelFallo(r) });
+      if (!r.ok) {
+        setFallo({ que, texto: textoDelFallo(r) });
+        return false;
+      }
       setPreguntando(null);
       await router.invalidate({ sync: true });
       // El botón que se tocó ya no está: el foco va al título de la entrevista, no se pierde.
       if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
+      return true;
     } finally {
       setOcupado(null);
     }
@@ -140,13 +146,31 @@ function Detalle() {
       `/api/talento/mis-postulaciones/${p.id}/bloquear`,
       {},
     );
-  const silenciar = (silenciada: boolean) =>
-    hacer<ConversacionSilenciada>(
+  /**
+   * Silenciar se hace sin preguntar y se puede deshacer (EX-11): a nadie le llega nada. Lo dice un mensaje
+   * pasajero con «Deshacer». Lo que deshace no ofrece deshacer otra vez. Retirar y bloquear, en cambio,
+   * preguntan antes y no tienen «Deshacer».
+   */
+  async function silenciar(silenciada: boolean, deshaciendo = false) {
+    const hecho = await hacer<ConversacionSilenciada>(
       "silenciar",
       `silenciar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/silenciar`,
       { silenciada },
     );
+    if (!hecho) return;
+    avisar({
+      texto: texto(
+        silenciada ? "talento.conversacion.silenciada" : "talento.conversacion.ya_no_silenciada",
+      ),
+      deshacer: deshaciendo
+        ? undefined
+        : {
+            texto: texto("talento.mensaje.deshacer"),
+            alElegir: () => void silenciar(!silenciada, true),
+          },
+    });
+  }
   const aceptar = (e: MiEntrevista) =>
     hacer<EntrevistaCambiada>(
       "aceptar",
