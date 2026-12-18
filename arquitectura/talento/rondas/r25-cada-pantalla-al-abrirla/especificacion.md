@@ -15,8 +15,8 @@ pantallas.
 
 El techo de peso es de 902 KiB (RF-TAL-27) y R12 todavía suma pantallas: la
 siguiente lo pasa. La fundadora eligió el 17-dic-2026 que cada pantalla se
-descargue solo al abrirla, antes que subir el techo, y después sacar Zod de la
-web (R23).
+descargue solo al abrirla, antes que subir el techo, y también sacar Zod de la
+web (R23), que va primero.
 
 Ejemplo: Luis abre el aviso que le pasó Rosa. Hoy su celular lee las
 pantallas de Mis avisos y de Su equipo antes de poder tocar «Postular».
@@ -62,7 +62,7 @@ Las trece preguntas de la brújula (sección 20):
 
 ## Lo que cumple
 
-- **RF-TAL-27**: la página de los avisos baja menos. El techo sigue en 902 KiB:
+- **RF-TAL-27**: la página de los avisos baja menos. El techo no cambia:
   esta ronda no lo cambia.
 - **RF-TAL-19**: también cuando una pantalla no baja, la página es de Coddvisor
   Talento, dentro del Marco.
@@ -98,5 +98,7 @@ Ninguna.
   al abrirla: «Que cada pantalla se descargue solo al abrirla». Fundadora,
   2026-12-17.
 - Con la medida en la mano (las pantallas son unos 85 KiB; Zod, 356), ¿esto,
-  R23 o las dos? «Hacer las dos»: primero esta ronda, después R23.
-  Fundadora, 2026-12-17.
+  R23 o las dos? «Hacer las dos». Fundadora, 2026-12-17.
+- ¿En qué orden? «R23 primero»: un ensayo sin Zod en la web bajó la página de
+  901 a 511 KiB. Esta ronda va después de R23, y antes de escribir su código se
+  vuelve a medir la base y cada pantalla. Fundadora, 2026-12-17.

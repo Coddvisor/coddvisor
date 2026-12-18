@@ -3,8 +3,8 @@
 Autor: FE
 Fecha: 2026-12-17
 
-Una solicitud a `main`, antes de R12 4a (#526). Cada tarea empieza por la
-prueba que falla.
+Una solicitud a `main`, después de R23. Cada tarea empieza por la prueba que
+falla.
 
 - [ ] T1 Las pruebas, como falla esperada: `pantalla-al-abrirla.e2e.ts` y la
   vigilancia de `menu.test.ts`. Cumple: RF-TAL-27, RF-TAL-19.

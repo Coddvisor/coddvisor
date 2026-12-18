@@ -81,7 +81,7 @@ La especificación está en `especificacion.md`, junto a este archivo.
 
 ## Qué no cambia
 
-- El techo de 902 KiB y `peso.e2e.ts`.
+- El techo y `peso.e2e.ts`.
 - Lo que muestra cada pantalla, lo que carga y lo que revisa el servidor.
 - Zod en la web, que es R23.
 
