@@ -1,7 +1,8 @@
 // R12, T46, T54 y T59 (RF-TAL-09, EX-08, EX-11): lo que Una postulación hace con la conversación y al
 // retirar, y el orden en el teléfono, con el escenario sembrado con su propio elenco.
 // - Silenciar no le llega a nadie: el mensaje pasajero lo dice y ofrece «Deshacer», que la deja como estaba.
-// - Retirar ya se lo dijo al negocio: el mensaje lo dice sin «Deshacer», y el foco no se pierde.
+// - Retirar ya se lo dijo al negocio: el mensaje lo dice sin «Deshacer», promete un lugar del cupo solo si
+//   lo liberó, y el foco no se pierde.
 // - En el teléfono, la entrevista, con lo que hay que decidir, va justo después del camino.
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
@@ -64,6 +65,10 @@ test("RF-TAL-09 y EX-11: silenciar ofrece «Deshacer», y retirar no", async ({ 
   const { id } = e.postulaciones.meInteresa;
   const silenciar = interesa.getByRole("button", { name: texto("talento.conversacion.silenciar") });
   await expect(silenciar).toBeVisible();
+  // La ayuda va unida al botón: el lector de pantalla la dice con él.
+  await expect(silenciar).toHaveAccessibleDescription(
+    texto("talento.conversacion.silenciar_ayuda"),
+  );
   await silenciar.click();
   const mensaje = interesa.getByRole("status");
   await expect(mensaje).toContainText(texto("talento.conversacion.silenciada"));
@@ -71,9 +76,25 @@ test("RF-TAL-09 y EX-11: silenciar ofrece «Deshacer», y retirar no", async ({ 
   await mensaje.getByRole("button", { name: texto("talento.conversacion.deshacer") }).click();
   await expect(silenciar).toBeVisible();
   expect(await silenciada(interesa, id)).toBe(false);
+  // El mensaje se cerró y el botón se apagó mientras esperaba: el foco no se pierde, va a la conversación.
+  await expect(
+    interesa.getByRole("heading", { name: texto("talento.conversacion.titulo") }),
+  ).toBeFocused();
+
+  // Retirar una que ya no ocupa cupo: no se promete un lugar que no se libera.
+  await interesa.getByRole("button", { name: texto("talento.mis_postulaciones.retirar") }).click();
+  await expect(interesa.getByRole("dialog")).toContainText(
+    texto("talento.mis_postulaciones.retirar_texto_sin_cupo"),
+  );
+  await interesa
+    .getByRole("button", { name: texto("talento.mis_postulaciones.retirar_si") })
+    .click();
+  await expect(interesa.getByRole("status")).toHaveText(
+    texto("talento.mis_postulaciones.retirada_sin_cupo"),
+  );
   await interesa.context().close();
 
-  // Retirar: el mensaje lo dice, sin «Deshacer», porque el negocio ya lo sabe.
+  // Retirar una que ocupa cupo: el mensaje lo dice, sin «Deshacer», porque el negocio ya lo sabe.
   const enviada = await otraPagina(browser);
   await abrir(enviada, e.postulaciones.enviada);
   await enviada.getByRole("button", { name: texto("talento.mis_postulaciones.retirar") }).click();

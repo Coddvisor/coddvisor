@@ -32,7 +32,7 @@ import {
   useMensajePasajero,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import {
@@ -102,6 +102,7 @@ function Detalle() {
   const tituloDelAviso = useRef<HTMLHeadingElement>(null);
   const tituloDeLaConversacion = useRef<HTMLHeadingElement>(null);
   const avisar = useMensajePasajero();
+  const ayudaDeSilenciar = useId();
 
   /**
    * Una operación de la persona: al terminar bien, la página se vuelve a leer.
@@ -137,13 +138,22 @@ function Detalle() {
 
   // Retirar ya se lo dijo al negocio: el mensaje lo cuenta, sin «Deshacer» (decisión 10 del plan).
   const retirar = async () => {
+    // Se lee antes: después de retirar, la postulación ya no ocupa cupo.
+    const liberaCupo = p.ocupaCupo;
     const hecho = await hacer<PostulacionRetirada>(
       "retirar",
       `retirar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
       {},
     );
-    if (hecho) avisar({ texto: texto("talento.mis_postulaciones.retirada") });
+    if (hecho)
+      avisar({
+        texto: texto(
+          liberaCupo
+            ? "talento.mis_postulaciones.retirada"
+            : "talento.mis_postulaciones.retirada_sin_cupo",
+        ),
+      });
   };
   const bloquear = () =>
     hacer<NegocioBloqueado>(
@@ -160,6 +170,8 @@ function Detalle() {
       `/api/talento/mis-postulaciones/${p.id}/silenciar`,
       { silenciada },
     );
+    // El botón se apaga mientras espera y el mensaje se cierra al deshacer: el foco vuelve a la conversación.
+    if (hecho) tituloDeLaConversacion.current?.focus();
     if (hecho && silenciada)
       avisar({
         texto: texto("talento.conversacion.silenciada"),
@@ -363,6 +375,7 @@ function Detalle() {
                   cargando={ocupado === "silenciar"}
                   disabled={ocupado !== null}
                   onClick={() => void silenciar(!p.silenciada)}
+                  aria-describedby={ayudaDeSilenciar}
                 >
                   {texto(
                     p.silenciada
@@ -370,7 +383,9 @@ function Detalle() {
                       : "talento.conversacion.silenciar",
                   )}
                 </Boton>
-                <Parrafo tono="suave">{texto("talento.conversacion.silenciar_ayuda")}</Parrafo>
+                <Parrafo tono="suave" id={ayudaDeSilenciar}>
+                  {texto("talento.conversacion.silenciar_ayuda")}
+                </Parrafo>
                 <Boton
                   intent="enlace"
                   disabled={ocupado !== null}
@@ -425,7 +440,13 @@ function Detalle() {
         cargando={ocupado === "retirar"}
         error={errorDe("retirar") ?? undefined}
       >
-        <Parrafo>{texto("talento.mis_postulaciones.retirar_texto")}</Parrafo>
+        <Parrafo>
+          {texto(
+            p.ocupaCupo
+              ? "talento.mis_postulaciones.retirar_texto"
+              : "talento.mis_postulaciones.retirar_texto_sin_cupo",
+          )}
+        </Parrafo>
       </Confirmacion>
       <Confirmacion
         abierta={preguntando === "cancelar" && vigente !== null}

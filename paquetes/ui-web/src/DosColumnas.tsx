@@ -2,7 +2,9 @@
 // en Mi perfil o la cita en Una postulación. En el teléfono va todo en una columna, con el lado después; en
 // la computadora, el lado tiene el ancho de la maqueta. Si el lado trae algo que decidir (la cita), lo
 // principal puede dejar `arriba` lo que va antes: en el teléfono, el lado va justo después de eso, y no al
-// fondo de la página. El lado es una región con su nombre, para que quien
+// fondo de la página. El orden de la página es ese mismo (arriba, el lado, lo demás) también en la
+// computadora, a propósito: con el tabulador o el lector de pantalla, lo que hay que decidir llega antes
+// que la conversación. El lado es una región con su nombre, para que quien
 // usa un lector de pantalla sepa que está ahí.
 import { dosColumnas } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";

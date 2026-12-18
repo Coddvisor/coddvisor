@@ -984,6 +984,8 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<a[^>]*href="\/mis-postulaciones\/a"[^>]*>Ayudante de cocina<\/a>/);
     assert.lengthOf([...h.matchAll(/<a /g)], 1);
     assert.match(h, /Esperando respuesta.*Lo que sigue: el negocio le responde\.<\/[a-z]+><\/li>/s);
+    // Lo que va encima del enlace (un botón o un enlace) se sigue tocando aparte.
+    assert.match(h, /\[&amp;_a\]:relative|\[&_a\]:relative/);
   });
 
   it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {

@@ -692,7 +692,7 @@ export const listaDeFilas = tv({
       "after:absolute after:inset-0 focus-visible:outline-none",
     ],
     detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
-    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0 [&_button]:relative",
+    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0 [&_a]:relative [&_button]:relative",
     // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
     estado: "flex flex-col items-start gap-2 desktop:items-end",
     nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
