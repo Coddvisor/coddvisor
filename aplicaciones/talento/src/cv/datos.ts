@@ -77,7 +77,12 @@ export function leerCvDePais(crudo: unknown, pais: string): CvDePais {
   }
   const primerTrabajo = crudas.map((p, i): PreguntaDePrimerTrabajo => {
     const esperado = CODIGOS_DE_PRIMER_TRABAJO[i] as CodigoDePrimerTrabajo;
-    if (!esObjeto(p) || p.codigo !== esperado || typeof p.pregunta !== "string" || !p.pregunta.trim()) {
+    if (
+      !esObjeto(p) ||
+      p.codigo !== esperado ||
+      typeof p.pregunta !== "string" ||
+      !p.pregunta.trim()
+    ) {
       frenar(pais, `la pregunta ${i + 1} de «primerTrabajo» es «${esperado}», con su texto`);
     }
     return {

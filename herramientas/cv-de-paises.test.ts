@@ -46,7 +46,11 @@ describe("RF-TAL-29: las tarjetas del CV, por país", () => {
     const base = oficiosDeLaBase();
     assert.isAbove(base.length, 0, "no se leyó ningún oficio de la base");
     for (const codigo of base.filter((c) => c !== "otro")) {
-      assert.isAtLeast(peru.oficios[codigo]?.length ?? 0, 6, `el oficio «${codigo}» no tiene tarjetas`);
+      assert.isAtLeast(
+        peru.oficios[codigo]?.length ?? 0,
+        6,
+        `el oficio «${codigo}» no tiene tarjetas`,
+      );
     }
     assert.isAtLeast(peru.generales.length, 6, "«Otro» usa las generales");
   });

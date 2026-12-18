@@ -156,9 +156,15 @@
       "pregunta": "¿Ha organizado, ordenado o llevado cuentas?",
       "tareas": [
         { "codigo": "ordenar_mercaderia", "texto": "Ordenar mercadería, útiles o herramientas" },
-        { "codigo": "anotar_cuentas", "texto": "Anotar ingresos y gastos en un cuaderno o en el celular" },
+        {
+          "codigo": "anotar_cuentas",
+          "texto": "Anotar ingresos y gastos en un cuaderno o en el celular"
+        },
         { "codigo": "inventario", "texto": "Contar lo que hay y anotar lo que falta" },
-        { "codigo": "organizar_eventos", "texto": "Organizar una actividad, un evento o una cuota" },
+        {
+          "codigo": "organizar_eventos",
+          "texto": "Organizar una actividad, un evento o una cuota"
+        },
         { "codigo": "horarios", "texto": "Armar turnos y horarios de un grupo" },
         { "codigo": "archivar", "texto": "Archivar y ordenar papeles" }
       ]
