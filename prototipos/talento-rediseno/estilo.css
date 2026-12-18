@@ -527,19 +527,22 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .gato-error__gato { width: var(--gato-w); color: var(--ambar); }
 .gato-error__giro { transform: scaleX(var(--dir, 1)); }
 .gato-error__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gato-error__sombra { fill: var(--superficie); }
-.gato-error__cuerpo, .gato-error__cara, .gato-error__pata--cerca, .gato-error__parpados circle { fill: currentColor; }
-.gato-error__cara { stroke: currentColor; stroke-width: 4.2; stroke-linejoin: round; }
-/* Las patas de atrás, más oscuras: el ámbar mezclado con el fondo del recuadro. */
-.gato-error__pata--lejos { fill: color-mix(in srgb, currentColor 62%, var(--tarjeta)); }
-.gato-error__cola, .gato-error__cola-echada { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
-.gato-error__cola { transform-box: fill-box; transform-origin: 100% 100%; }
-.gato-error__cola-echada { opacity: 0; }
-.gato-error__cabeza { transform: translate(58px, -14px) scale(1.25); }
-.gato-error__pata { transform-box: fill-box; transform-origin: 50% 0; }
-.gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 2.6; stroke-linecap: round; }
+/* El gato trae sus tonos en el dibujo (gato-error.js): son los del taller de la marca, y aquí no se escribe ninguno.
+   Esta hoja pone solo lo que es de la página: la sombra en el piso, el ojo cerrado y lo que cada pose muestra. */
+.gato-error__sombra, .gato-error__apoyo { fill: var(--superficie); }
+/* La sombra del piso se queda en el piso cuando el gato salta (gato-error.js pone cuánto). */
+.gato-error__sombra { transform: translateY(var(--salto, 0px)); }
+/* Fuera de la vista o con la pestaña oculta, nada se mueve (EX-17). */
+.gato-error--en-pausa * { animation-play-state: paused !important; }
+/* La cola se mece desde donde nace, y la cabeza se inclina desde la nuca. */
+.gato-error__cola { transform-box: fill-box; transform-origin: 100% 88%; }
+.gato-error__cabeza { transform-box: fill-box; transform-origin: 30% 85%; }
+/* Echado, las patas se meten bajo el cuerpo: se ven el muslo apoyado, las manos y la cola por el piso. */
+.gato-error__echado { opacity: 0; }
+/* El ojo cerrado. Su ancho va en el lienzo de 100 de la cabeza (gato-error.js). */
+.gato-error__parpados path { fill: none; stroke: var(--cobalto); stroke-width: 4; stroke-linecap: round; }
 .gato-error__parpados { opacity: 0; }
-.gato-error__zzz { position: absolute; right: -10%; top: -38%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
+.gato-error__zzz { position: absolute; right: -10%; top: -12%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
 .gato-error__zzz span { display: inline-block; }
 .gato-error__zzz span:nth-child(1) { font-size: 15px; }
 .gato-error__zzz span:nth-child(2) { font-size: 18px; }
@@ -550,11 +553,12 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .gato-error__luz { fill: var(--blanco); }
 .gato-error__bicho--ve { opacity: 1; filter: drop-shadow(0 0 4px var(--celeste)) drop-shadow(0 0 12px color-mix(in srgb, var(--celeste) 60%, transparent)); }
 /* Echado: patas recogidas, cuerpo al piso, cola enroscada adelante. */
-.gato-error__gato--echado .gato-error__pata { transform: scaleY(.18); }
-.gato-error__gato--echado .gato-error__arriba { transform: translateY(19px); }
-.gato-error__gato--echado .gato-error__cabeza { transform: translate(58px, -10px) scale(1.25) rotate(-5deg); }
+.gato-error__gato--echado .gato-error__pata, .gato-error__gato--echado .gato-error__de-pie { opacity: 0; }
+.gato-error__gato--anda .gato-error__apoyo, .gato-error__gato--corre .gato-error__apoyo { opacity: 0; }
+.gato-error__gato--echado .gato-error__arriba { transform: translateY(25px); }
+.gato-error__gato--echado .gato-error__cabeza { transform: translateY(2px) rotate(-4deg); }
 .gato-error__gato--echado .gato-error__cola { opacity: 0; }
-.gato-error__gato--echado .gato-error__cola-echada { opacity: 1; }
+.gato-error__gato--echado .gato-error__echado { opacity: 1; }
 .gato-error__gato--duerme .gato-error__parpados, .gato-error__gato--parpadea .gato-error__parpados { opacity: 1; }
 .gato-error__gato--duerme .gato-error__zzz { opacity: 1; }
 /* Todo lo que cambia con el tiempo, solo si la persona no pidió menos movimiento: con «reducir
@@ -562,27 +566,39 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 @media (prefers-reduced-motion: no-preference) {
   .gato-error__giro { transition: transform .38s cubic-bezier(.34, 1.36, .64, 1); }
   .gato-error__arriba, .gato-error__cabeza { transition: transform 1.1s cubic-bezier(.16, 1, .3, 1); }
-  .gato-error__pata { transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
-  .gato-error__cola, .gato-error__cola-echada, .gato-error__zzz { transition: opacity .6s; }
+  /* Al echarse, las patas y la cola de pie se van enseguida y lo echado aparece cuando el cuerpo ya bajó. Al pararse,
+     al revés: lo echado se va enseguida y las patas aparecen cuando el cuerpo ya subió. Así nunca se ven las dos poses a la vez. */
+  .gato-error__pata, .gato-error__de-pie, .gato-error__apoyo, .gato-error__cola { transition: opacity .3s .55s; }
+  .gato-error__echado { transition: opacity .12s; }
+  .gato-error__gato--echado .gato-error__pata, .gato-error__gato--echado .gato-error__de-pie, .gato-error__gato--echado .gato-error__apoyo, .gato-error__gato--echado .gato-error__cola { transition: opacity .12s; }
+  .gato-error__gato--echado .gato-error__echado { transition: opacity .4s .35s; }
+  .gato-error__zzz { transition: opacity .6s; }
   .gato-error__parpados { transition: opacity .35s; }
   .gato-error__bicho { transition: opacity .8s; }
-  .gato-error__gato--anda .gato-error__pata--a { animation: gato-paso .56s ease-in-out infinite; }
-  .gato-error__gato--anda .gato-error__pata--b { animation: gato-paso .56s ease-in-out infinite -.28s; }
-  .gato-error__gato--corre .gato-error__pata--a { animation: gato-paso .3s ease-in-out infinite; }
-  .gato-error__gato--corre .gato-error__pata--b { animation: gato-paso .3s ease-in-out infinite -.15s; }
-  .gato-error__gato--anda .gato-error__arriba { animation: gato-trote .28s ease-in-out infinite alternate; }
-  .gato-error__gato--corre .gato-error__arriba { animation: gato-trote .15s ease-in-out infinite alternate; }
+  /* El gato camina en cuatro tiempos: atrás, adelante del mismo lado, atrás y adelante del otro. Cada pata hace el
+     mismo paso, un cuarto de ciclo después que la anterior. Si se movieran las diagonales juntas, sería un trote. */
+  .gato-error__gato--anda { --paso: .8s; }
+  .gato-error__gato--corre { --paso: .4s; }
+  .gato-error__gato--anda .gato-error__paso, .gato-error__gato--corre .gato-error__paso { animation: gato-paso var(--paso) infinite; }
+  .gato-error__pata--2 .gato-error__paso { animation-delay: calc(var(--paso) * -.75); }
+  .gato-error__pata--3 .gato-error__paso { animation-delay: calc(var(--paso) * -.5); }
+  .gato-error__pata--4 .gato-error__paso { animation-delay: calc(var(--paso) * -.25); }
+  .gato-error__gato--anda .gato-error__arriba { animation: gato-trote .2s ease-in-out infinite alternate; }
+  .gato-error__gato--corre .gato-error__arriba { animation: gato-trote .1s ease-in-out infinite alternate; }
   .gato-error__gato .gato-error__cola { animation: gato-cola 2.4s ease-in-out infinite; }
-  .gato-error__gato--duerme .gato-error__cuerpo { animation: gato-sueno 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  /* Respira desde la panza, que es lo que apoya en el piso (en el lienzo del gato, a 77 de alto). */
+  .gato-error__gato--duerme .gato-error__cuerpo { animation: gato-sueno 3.6s ease-in-out infinite; transform-box: view-box; transform-origin: 70px 77px; }
   .gato-error__gato--duerme .gato-error__zzz span { animation: gato-zeta 3.6s ease-in-out infinite; }
   .gato-error__gato--duerme .gato-error__zzz span:nth-child(2) { animation-delay: .6s; }
   .gato-error__gato--duerme .gato-error__zzz span:nth-child(3) { animation-delay: 1.2s; }
   .gato-error__ala { animation: gato-aleteo .09s linear infinite alternate; }
   .gato-error__luz { animation: gato-brilla 1.4s ease-in-out infinite; }
 }
-@keyframes gato-paso { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
-@keyframes gato-trote { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
-@keyframes gato-cola { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+/* El paso de una pata, desde que hace contacto: barre parejo hacia atrás mientras apoya (dos tercios del ciclo) y
+   vuelve rápido por el aire. Como la pata es una sola pieza, baja un poco en los extremos para que el pie toque el piso. */
+@keyframes gato-paso { 0%, 100% { transform: translateY(3.4px) rotate(-22deg); animation-timing-function: linear; } 32% { transform: translateY(0) rotate(0deg); animation-timing-function: linear; } 65% { transform: translateY(2.8px) rotate(20deg); animation-timing-function: ease-in-out; } 83% { transform: translateY(-2px) rotate(-2deg); animation-timing-function: ease-in-out; } }
+@keyframes gato-trote { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+@keyframes gato-cola { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
 @keyframes gato-sueno { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.06); } }
 @keyframes gato-zeta { 0% { opacity: 0; transform: translate(0, 8px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); } }
 @keyframes gato-aleteo { from { transform: scaleY(1); } to { transform: scaleY(.25); } }
