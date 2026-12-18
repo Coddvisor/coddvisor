@@ -560,6 +560,7 @@
   "talento.conversacion.silenciar": "Silenciar esta conversación",
   "talento.conversacion.silenciar_ayuda": "Todavía no le mandamos novedades de mensajes nuevos. Cuando lo hagamos, no le llegarán las de esta conversación. El negocio no sabe que la silenció.",
   "talento.conversacion.silenciada": "Silenció esta conversación.",
+  "talento.conversacion.quitar_silencio": "Quitar el silencio",
   "talento.conversacion.deshacer": "Deshacer",
   "talento.bloquear.boton": "Bloquear a este negocio",
   "talento.bloquear.titulo": "¿Bloquear a este negocio?",

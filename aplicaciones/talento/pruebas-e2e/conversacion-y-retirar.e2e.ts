@@ -37,7 +37,6 @@ async function abrir(page: Page, suya: Suya) {
 test("EX-08: en el teléfono, la entrevista va justo después del camino, antes de la conversación", async ({
   browser,
 }) => {
-  test.fail();
   const page = await otraPagina(browser);
   await page.setViewportSize({ width: 360, height: 800 });
   await abrir(page, e.postulaciones.meInteresa);
@@ -54,7 +53,6 @@ test("EX-08: en el teléfono, la entrevista va justo después del camino, antes 
 });
 
 test("RF-TAL-09 y EX-11: silenciar ofrece «Deshacer», y retirar no", async ({ browser }) => {
-  test.fail();
   test.setTimeout(120_000);
   const silenciada = async (page: Page, id: string) =>
     (await api<{ silenciada: boolean }>(page, `/api/talento/mis-postulaciones/${id}`)).datos
@@ -88,7 +86,9 @@ test("RF-TAL-09 y EX-11: silenciar ofrece «Deshacer», y retirar no", async ({ 
   await expect(
     enviada.getByRole("button", { name: texto("talento.conversacion.deshacer") }),
   ).toHaveCount(0);
-  // El botón que se tocó ya no está: el foco no se pierde, va al título de la página.
-  await expect(enviada.getByRole("heading", { level: 1 })).toBeFocused();
+  // El botón que se tocó ya no está: el foco no se pierde, va al título de la tarjeta del aviso, donde estaba.
+  await expect(
+    enviada.getByRole("heading", { name: texto("talento.mis_postulaciones.el_aviso") }),
+  ).toBeFocused();
   await enviada.context().close();
 });

@@ -1,6 +1,8 @@
 // Dos columnas (R12, EX-08): lo principal y, a su lado, lo que lo acompaña, como «Así le ven los negocios»
 // en Mi perfil o la cita en Una postulación. En el teléfono va todo en una columna, con el lado después; en
-// la computadora, el lado tiene el ancho de la maqueta. El lado es una región con su nombre, para que quien
+// la computadora, el lado tiene el ancho de la maqueta. Si el lado trae algo que decidir (la cita), lo
+// principal puede dejar `arriba` lo que va antes: en el teléfono, el lado va justo después de eso, y no al
+// fondo de la página. El lado es una región con su nombre, para que quien
 // usa un lector de pantalla sepa que está ahí.
 import { dosColumnas } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";
@@ -12,16 +14,20 @@ export interface PropsDeDosColumnas {
   readonly lado: ReactNode;
   /** El nombre del lado, para el lector de pantalla. */
   readonly nombreDelLado: string;
+  /** Lo primero de lo principal: en el teléfono va antes del lado; lo demás, después. */
+  readonly arriba?: ReactNode;
 }
 
-export function DosColumnas({ children, lado, nombreDelLado }: PropsDeDosColumnas) {
-  const s = dosColumnas();
+export function DosColumnas({ children, lado, nombreDelLado, arriba }: PropsDeDosColumnas) {
+  const s = dosColumnas({ conArriba: arriba != null });
   return (
     <div className={s.raiz()}>
-      <div className={s.principal()}>{children}</div>
+      {arriba != null ? <div className={s.arriba()}>{arriba}</div> : null}
+      {arriba != null ? null : <div className={s.principal()}>{children}</div>}
       <aside aria-label={nombreDelLado} className={s.lado()}>
         {lado}
       </aside>
+      {arriba != null ? <div className={s.principal()}>{children}</div> : null}
     </div>
   );
 }

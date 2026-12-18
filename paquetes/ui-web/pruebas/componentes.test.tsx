@@ -816,6 +816,22 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /class="[^"]*\bgrid\b[^"]*desktop:grid-cols-/);
   });
 
+  it("EX-08: con algo arriba, el lado va justo después en el teléfono, y en la computadora a su lado", () => {
+    const h = html(
+      <DosColumnas
+        arriba={<p>El camino</p>}
+        lado={<p>Su entrevista</p>}
+        nombreDelLado="Su entrevista"
+      >
+        <p>La conversación</p>
+      </DosColumnas>,
+    );
+    // En el orden de la página (el del teléfono): lo de arriba, el lado y lo demás.
+    assert.match(h, /El camino.*<aside[^>]*>.*Su entrevista.*<\/aside>.*La conversación/s);
+    // En la computadora, el lado ocupa las dos filas de la segunda columna.
+    assert.match(h, /<aside[^>]*class="[^"]*desktop:row-span-2/);
+  });
+
   it("RF-TAL-13: la conversación es un registro con su nombre, en orden, y el texto va tal cual, sin enlaces", () => {
     const h = html(
       <Conversacion

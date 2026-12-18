@@ -21,7 +21,6 @@ import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
   Boton,
-  Casilla,
   Confirmacion,
   DosColumnas,
   Encabezado,
@@ -30,6 +29,7 @@ import {
   Parrafo,
   Pastilla,
   Tarjeta,
+  useMensajePasajero,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -99,6 +99,9 @@ function Detalle() {
   const [fallo, setFallo] = useState<{ que: Accion; texto: string } | null>(null);
   const errorDe = (que: Accion) => (fallo?.que === que ? fallo.texto : null);
   const tituloDeLaEntrevista = useRef<HTMLHeadingElement>(null);
+  const tituloDelAviso = useRef<HTMLHeadingElement>(null);
+  const tituloDeLaConversacion = useRef<HTMLHeadingElement>(null);
+  const avisar = useMensajePasajero();
 
   /**
    * Una operación de la persona: al terminar bien, la página se vuelve a leer.
@@ -111,28 +114,37 @@ function Detalle() {
     clave: string,
     ruta: string,
     cuerpo: Record<string, unknown>,
-  ) {
+  ): Promise<boolean> {
     setOcupado(que);
     setFallo(null);
     try {
       const r = await operar<T>(clave, ruta, { cuerpo });
-      if (!r.ok) return setFallo({ que, texto: textoDelFallo(r) });
+      if (!r.ok) {
+        setFallo({ que, texto: textoDelFallo(r) });
+        return false;
+      }
       setPreguntando(null);
       await router.invalidate({ sync: true });
-      // El botón que se tocó ya no está: el foco va al título de la entrevista, no se pierde.
+      // El botón que se tocó ya no está: el foco va al título de su tarjeta, no se pierde.
       if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
+      if (que === "retirar") tituloDelAviso.current?.focus();
+      if (que === "bloquear") tituloDeLaConversacion.current?.focus();
+      return true;
     } finally {
       setOcupado(null);
     }
   }
 
-  const retirar = () =>
-    hacer<PostulacionRetirada>(
+  // Retirar ya se lo dijo al negocio: el mensaje lo cuenta, sin «Deshacer» (decisión 10 del plan).
+  const retirar = async () => {
+    const hecho = await hacer<PostulacionRetirada>(
       "retirar",
       `retirar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
       {},
     );
+    if (hecho) avisar({ texto: texto("talento.mis_postulaciones.retirada") });
+  };
   const bloquear = () =>
     hacer<NegocioBloqueado>(
       "bloquear",
@@ -140,13 +152,23 @@ function Detalle() {
       `/api/talento/mis-postulaciones/${p.id}/bloquear`,
       {},
     );
-  const silenciar = (silenciada: boolean) =>
-    hacer<ConversacionSilenciada>(
+  // Silenciar no le llega a nadie: el mensaje ofrece «Deshacer», que la deja como estaba.
+  const silenciar = async (silenciada: boolean) => {
+    const hecho = await hacer<ConversacionSilenciada>(
       "silenciar",
       `silenciar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/silenciar`,
       { silenciada },
     );
+    if (hecho && silenciada)
+      avisar({
+        texto: texto("talento.conversacion.silenciada"),
+        deshacer: {
+          texto: texto("talento.conversacion.deshacer"),
+          alElegir: () => void silenciar(false),
+        },
+      });
+  };
   const aceptar = (e: MiEntrevista) =>
     hacer<EntrevistaCambiada>(
       "aceptar",
@@ -269,7 +291,7 @@ function Detalle() {
           ) : null}
         </Tarjeta>
       ) : null}
-      <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")}>
+      <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")} refDelTitulo={tituloDelAviso}>
         <EnlaceALaPagina to="/trabajos/$id" params={{ id: p.avisoId }}>
           {texto("talento.mis_postulaciones.ver_aviso")}
         </EnlaceALaPagina>
@@ -298,17 +320,27 @@ function Detalle() {
           </>
         }
       />
-      <DosColumnas lado={lado} nombreDelLado={texto("talento.mis_postulaciones.al_lado")}>
-        {etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
-          <Tarjeta titulo={texto("talento.camino.titulo")}>
-            <Camino
-              postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
-              detalles={detalles}
-            />
-          </Tarjeta>
-        ) : null}
+      {/* El camino va arriba: en el teléfono, la entrevista, con lo que hay que decidir, va justo después
+          y no al fondo (T59). */}
+      <DosColumnas
+        lado={lado}
+        nombreDelLado={texto("talento.mis_postulaciones.al_lado")}
+        arriba={
+          etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
+            <Tarjeta titulo={texto("talento.camino.titulo")}>
+              <Camino
+                postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
+                detalles={detalles}
+              />
+            </Tarjeta>
+          ) : null
+        }
+      >
         {conConversacion ? (
-          <Tarjeta titulo={texto("talento.conversacion.titulo")}>
+          <Tarjeta
+            titulo={texto("talento.conversacion.titulo")}
+            refDelTitulo={tituloDeLaConversacion}
+          >
             <ConversacionDeLaPostulacion
               ruta={rutaDeMensajes(p.id)}
               lado="persona"
@@ -326,13 +358,19 @@ function Detalle() {
             {p.negocioBloqueado ? null : (
               <>
                 {errorDe("silenciar") ? <AvisoDeError>{errorDe("silenciar")}</AvisoDeError> : null}
-                <Casilla
-                  etiqueta={texto("talento.conversacion.silenciar")}
-                  ayuda={texto("talento.conversacion.silenciar_ayuda")}
-                  checked={p.silenciada}
+                <Boton
+                  intent="enlace"
+                  cargando={ocupado === "silenciar"}
                   disabled={ocupado !== null}
-                  onChange={(ev) => void silenciar(ev.currentTarget.checked)}
-                />
+                  onClick={() => void silenciar(!p.silenciada)}
+                >
+                  {texto(
+                    p.silenciada
+                      ? "talento.conversacion.quitar_silencio"
+                      : "talento.conversacion.silenciar",
+                  )}
+                </Boton>
+                <Parrafo tono="suave">{texto("talento.conversacion.silenciar_ayuda")}</Parrafo>
                 <Boton
                   intent="enlace"
                   disabled={ocupado !== null}

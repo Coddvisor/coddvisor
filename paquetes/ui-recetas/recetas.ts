@@ -613,9 +613,24 @@ export const dosColumnas = tv({
       "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
       "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
     ],
+    arriba: "flex flex-col gap-4 tablet:gap-6 min-w-0",
     principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
     lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
+  variants: {
+    // Con algo arriba: en el teléfono va primero, después el lado y después lo demás; en la computadora,
+    // arriba y lo demás van en la primera columna, y el lado ocupa las dos filas de la segunda.
+    conArriba: {
+      true: {
+        raiz: "desktop:grid-rows-[auto_1fr]",
+        arriba: "desktop:col-start-1 desktop:row-start-1",
+        principal: "desktop:col-start-1 desktop:row-start-2",
+        lado: "desktop:col-start-2 desktop:row-start-1 desktop:row-span-2",
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { conArriba: false },
 });
 
 /**
