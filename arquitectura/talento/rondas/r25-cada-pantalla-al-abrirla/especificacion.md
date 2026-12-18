@@ -62,8 +62,8 @@ Las trece preguntas de la brújula (sección 20):
 
 ## Lo que cumple
 
-- **RF-TAL-27**: la página de los avisos baja menos. El techo no cambia:
-  esta ronda no lo cambia.
+- **RF-TAL-27**: la página de los avisos baja menos. Esta ronda no cambia
+  el techo.
 - **RF-TAL-19**: también cuando una pantalla no baja, la página es de Coddvisor
   Talento, dentro del Marco.
 - **EX-20**: el peso de cada pantalla.
