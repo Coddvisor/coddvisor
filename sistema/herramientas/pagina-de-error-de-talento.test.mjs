@@ -26,6 +26,8 @@
 //   de los íconos de las apps, o el párpado no los tapa enteros;
 // - el gato no camina en cuatro tiempos (con dos, trota como un perro), o
 //   echado no mete las patas bajo el cuerpo;
+// - con la escena fuera de la vista, el gato sigue pidiendo cuadros o moviendo
+//   las patas (EX-17);
 // - el gato no se mueve, o sigue moviéndose (gastando batería) cuando la
 //   persona ya se fue a otra pantalla;
 // - con «reducir movimiento», el gato no se queda dormido y quieto;
@@ -193,13 +195,36 @@ describe('la página de error de Talento', () => {
     assert.equal(await pagina.evaluar(contarCuadrosDelGato), 0, 'fuera de la vista, la escena ya no pide cuadros');
   });
 
+  test('EX-17: con la escena fuera de la vista, el gato no pide cuadros y sus patas quedan en pausa', async () => {
+    await pagina.ir(`${servidor.origen}/index.html#/el-gato-fuera-de-la-vista`);
+    await pagina.evaluar(esperarArranque);
+    await esperar(300);
+    assert.ok((await pagina.evaluar(contarCuadrosDelGato)) > 0, 'a la vista, la escena pide cuadros');
+    // La página se baja hasta que la escena sale de la ventana.
+    await pagina.evaluar(() => {
+      document.body.style.minHeight = '400vh';
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    await esperar(300);
+    const fuera = await pagina.evaluar(() => ({
+      aLaVista: document.querySelector('.gato-error').getBoundingClientRect().bottom > 0,
+      andando: document.getAnimations().filter((a) => a.effect?.target?.closest?.('.gato-error') && a.playState === 'running').length,
+    }));
+    assert.deepEqual(fuera, { aLaVista: false, andando: 0 }, 'fuera de la vista, ningún movimiento del gato sigue andando');
+    assert.equal(await pagina.evaluar(contarCuadrosDelGato), 0, 'fuera de la vista, la escena no pide cuadros');
+    // Al volver, sigue.
+    await pagina.evaluar(() => window.scrollTo(0, 0));
+    await esperar(300);
+    assert.ok((await pagina.evaluar(contarCuadrosDelGato)) > 0, 'al volver a verse, la escena sigue');
+  });
+
   test('los tonos del gato son los del taller de la marca: ninguno se inventa en el dibujo', async () => {
     const leer = (ruta) => readFileSync(join(RAIZ, ruta), 'utf8');
     const icono = JSON.parse(leer('marca/taller/icono-app/paleta.json'));
     const mascota = JSON.parse(leer('marca/taller/gato/paleta.json')).mascota;
     const marca = (nombre) => leer('marca/colores.css').match(new RegExp(`--${nombre}:\\s*(#[0-9A-Fa-f]{6})`))[1];
     // Otra dirección que la de la prueba anterior, para que la página se vuelva a cargar.
-    await pagina.ir(`${servidor.origen}/index.html#/los-tonos-del-gato`);
+    await pagina.ir(`${servidor.origen}/#/los-tonos-del-gato`);
     await pagina.evaluar(esperarArranque);
     assert.deepEqual(await pagina.evaluar(() => window.TalentoGatoError.paleta), {
       base: icono.gato.claro,
@@ -221,7 +246,8 @@ describe('la página de error de Talento', () => {
       return {
         ojos: [...document.querySelectorAll('.gato-error__ojo')].map(leer),
         puntos: [...document.querySelectorAll('.gato-error__punto')].map(leer),
-        parpados: [...document.querySelectorAll('.gato-error__parpados ellipse')].map(leer),
+        // Solo los dos párpados: dentro del grupo va también la luz de la cara, que los pinta.
+        parpados: [...document.querySelectorAll('.gato-error__parpados > ellipse')].map(leer),
       };
     });
     assert.equal(r.ojos.length, 2);
@@ -239,6 +265,7 @@ describe('la página de error de Talento', () => {
       assert.ok(punto.rx <= blanco.r);
     });
     // Cerrado, el párpado pasa al ojo por más de una unidad: con menos, queda un anillo oscuro alrededor.
+    assert.equal(r.parpados.length, 2);
     r.parpados.forEach((parpado, i) => {
       const ojo = r.ojos[i];
       assert.deepEqual({ x: parpado.x, y: parpado.y }, { x: ojo.x, y: ojo.y });
@@ -248,7 +275,7 @@ describe('la página de error de Talento', () => {
 
   test('el gato camina en cuatro tiempos: cada pata hace el mismo paso, un cuarto de ciclo después que la anterior', async () => {
     // Otra dirección, no solo otro # : si no, la página no se vuelve a cargar.
-    await pagina.ir(`${servidor.origen}/#/la-caminata-del-gato`);
+    await pagina.ir(`${servidor.origen}/index.html#/la-caminata-del-gato`);
     await pagina.evaluar(esperarArranque);
     await esperar(300);
     const r = await pagina.evaluar(() => ({

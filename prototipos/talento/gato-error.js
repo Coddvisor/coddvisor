@@ -18,7 +18,7 @@
      27–33 s  la luciérnaga se va por la derecha y el gato la sigue corriendo; el hilo se recoge.
      33–36 s  pausa corta; el gato vuelve a entrar por la izquierda detrás de un ovillo nuevo.
    El reloj avanza solo mientras la escena se ve y la pestaña está abierta: fuera de la vista no
-   gasta batería. Con «reducir movimiento» se dibuja una sola escena quieta: el gato dormido junto
+   pide cuadros y sus movimientos quedan en pausa, para no gastar batería. Con «reducir movimiento» se dibuja una sola escena quieta: el gato dormido junto
    al ovillo. Es solo adorno: los lectores de pantalla no lo anuncian.
 
    Lo que ofrece: window.TalentoGatoError.dibujo, el HTML de la escena, y
@@ -66,7 +66,7 @@
   // rodeándolo por el piso.
   var MUSLO_ECHADO = 'M40 66C40 60 45.5 56 52 56C59 56 64 60.5 64 66.5C64 72.5 59 76.5 51.5 76.5C45 76.5 40 72 40 66Z';
   var MANO_ECHADA = 'M90 71.5H101C103.8 71.5 106 73.6 106 76.4C106 76.8 105.7 77 105.3 77H90.6C88.6 77 87.6 75.8 87.6 74.4C87.6 72.8 88.6 71.5 90 71.5Z';
-  var COLA_ECHADA = 'M39 57C33 60 30.5 66 33 71.5C35 75.5 40 77 46 77H66C68 77 69.5 75.6 69.5 73.8C69.5 72 68 70.8 66 70.8H47C42.5 70.8 39.5 69 39 65.5C38.7 63 40 60.5 42.5 59Z';
+  var COLA_ECHADA = 'M39 57C33 60 30.5 66 33 71.5C35 75.5 40 77 46 77H66C68 77 69.5 75.6 69.5 73.8C69.5 72 68 70.8 66 70.8H47C46 70.8 46 66 46 62C46 60 44.5 59 42.5 59Z';
 
   // Las herramientas de luz del taller: cada sombra es una forma difuminada, recortada a la pieza que la recibe.
   var DIFUMINADOS = [1, 1.5, 1.8, 2, 2.2, 2.4, 3];
@@ -120,7 +120,11 @@
         '<circle class="gato-error__punto" cx="' + +(o[0] + o[2]).toFixed(2) + '" cy="' + +(OJO.y + OJO.dy).toFixed(2) + '" r="' + o[3] + '" fill="' + PALETA.punto + '"/>';
     }).join('');
     // El párpado es la misma cara: tapa el ojo pasándolo por más de una unidad, para que no quede un anillo.
-    var parpados = OJOS.map(function (o) { return '<ellipse cx="' + o[0] + '" cy="' + OJO.y + '" rx="' + (o[1] + 1.3) + '" ry="' + (OJO.r + 1.3) + '" ' + relleno('base-cabeza') + '/>'; }).join('') +
+    // Lleva también la luz y la sombra de la cara: cerrado, no queda un disco de otro tono.
+    var luzDeLaCara = mancha(31, 42, 10, 13, B, 0.22, 3) + banda('M82 38V60C82 73 73 82 61 82H42', S, 0.26, 9, 3);
+    var parpado = function (o) { return '<ellipse cx="' + o[0] + '" cy="' + OJO.y + '" rx="' + (o[1] + 1.3) + '" ry="' + (OJO.r + 1.3) + '"'; };
+    var parpados = OJOS.map(function (o) { return parpado(o) + ' ' + relleno('base-cabeza') + '/>'; }).join('') +
+      '<g clip-path="url(#' + P + 'parpados)">' + luzDeLaCara + '</g>' +
       OJOS.map(function (o) { return '<path d="M' + +(o[0] - o[1]).toFixed(1) + ' 54.6q' + o[1] + ' 7.6 ' + 2 * o[1] + ' 0"/>'; }).join('');
     return '<svg class="gato-error__svg" viewBox="0 0 140 110" focusable="false">' +
       '<defs>' +
@@ -129,6 +133,7 @@
         '<linearGradient id="' + P + 'panza" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="77"><stop offset="0" stop-color="' + S + '" stop-opacity="0"/><stop offset="1" stop-color="' + S + '" stop-opacity=".3"/></linearGradient>' +
         DIFUMINADOS.map(function (n) { return '<filter id="' + P + 'd' + String(n).replace('.', '_') + '" filterUnits="userSpaceOnUse" x="-60" y="-60" width="260" height="240"><feGaussianBlur stdDeviation="' + n + '"/></filter>'; }).join('') +
         recorte('tronco', TRONCO) + recorte('cola', COLA) + recorte('cabeza', CABEZA) + recorte('muslo-echado', MUSLO_ECHADO) +
+        '<clipPath id="' + P + 'parpados">' + OJOS.map(function (o) { return '<ellipse cx="' + o[0] + '" cy="' + OJO.y + '" rx="' + (o[1] + 1.3) + '" ry="' + (OJO.r + 1.3) + '"/>'; }).join('') + '</clipPath>' +
         // La sombra de la barbilla se pierde hacia atrás; el pliegue del muslo y la sombra bajo el hombro, hacia arriba.
         aparece('barbilla', [86, 0], [99, 0], 0.08) + aparece('pliegue', [0, 52], [0, 68]) + aparece('bajo-el-hombro', [0, 66], [0, 75]) +
       '</defs>' +
@@ -165,7 +170,7 @@
       // 5. La cabeza, adelantada al pecho, con los ojos de los íconos. Recibe la misma luz que el cuerpo.
       '<g class="gato-error__arriba"><g class="gato-error__cabeza"><g transform="' + EN_LIENZO + '">' +
         '<path class="gato-error__cara" d="' + CABEZA + '" ' + relleno('base-cabeza') + '/>' +
-        dentro('cabeza', mancha(31, 42, 10, 13, B, 0.22, 3) + banda('M82 38V60C82 73 73 82 61 82H42', S, 0.26, 9, 3)) +
+        dentro('cabeza', luzDeLaCara) +
         ojos + '<g class="gato-error__parpados">' + parpados + '</g>' +
       '</g></g></g>' +
     '</svg>';
@@ -248,6 +253,8 @@
       var y = 0;
       SALTOS.forEach(function (s) { if (entre(t, s[0], s[1])) y = -s[2] * Math.sin(Math.PI * tramo(t, s[0], s[1])); });
       gato.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + (piso - ch * 102 / 110 + y).toFixed(1) + 'px,0)';
+      // La sombra del piso no salta con él: baja, en las unidades del dibujo, lo que el gato sube.
+      gato.style.setProperty('--salto', (-y * 140 / Math.max(1, cw)).toFixed(1) + 'px');
 
       // El gato: qué hace.
       giro.style.setProperty('--dir', (entre(t, 11.25, 11.65) || entre(t, 12.05, 12.45)) ? -1 : 1);
@@ -284,24 +291,36 @@
       marcar(bicho, 'gato-error__bicho--ve', entre(t, 21.5, 33));
     }
 
-    var reloj = menos ? QUIETO : 1.2, visible = true, antes = null;
+    var reloj = menos ? QUIETO : 1.2, visible = true, antes = null, corre = false;
     var tamano = 'ResizeObserver' in window ? new ResizeObserver(function () { medir(); pintar(reloj % CICLO); }) : null;
-    var vista = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }, { threshold: .05 }) : null;
-    function soltar() { if (tamano) tamano.disconnect(); if (vista) vista.disconnect(); }
+    var vista = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { visible = es[0].isIntersecting; seguir(); }, { threshold: .05 }) : null;
+    function soltar() { if (tamano) tamano.disconnect(); if (vista) vista.disconnect(); document.removeEventListener('visibilitychange', seguir); }
+    // Fuera de la vista o con la pestaña oculta, la escena no pide cuadros y sus movimientos quedan en pausa.
+    // Vuelve a andar sola cuando se ve otra vez.
+    function seguir() {
+      if (!esc.isConnected) { soltar(); return; } // la persona se fue a otra pantalla
+      if (corre || menos || !visible || document.hidden) return;
+      corre = true;
+      antes = null;
+      esc.classList.remove('gato-error--en-pausa');
+      requestAnimationFrame(cuadro);
+    }
 
     medir();
     pintar(reloj);
     if (tamano) tamano.observe(esc);
     if (menos) return;
-    if (vista) vista.observe(esc);
     function cuadro(ahora) {
-      if (!esc.isConnected) { soltar(); return; } // la persona se fue a otra pantalla
-      if (antes !== null && visible && !document.hidden) reloj += Math.min(.05, (ahora - antes) / 1000);
+      if (!esc.isConnected) { corre = false; soltar(); return; } // la persona se fue a otra pantalla
+      if (!visible || document.hidden) { corre = false; esc.classList.add('gato-error--en-pausa'); return; }
+      if (antes !== null) reloj += Math.min(.05, (ahora - antes) / 1000);
       antes = ahora;
       pintar(reloj % CICLO);
       requestAnimationFrame(cuadro);
     }
-    requestAnimationFrame(cuadro);
+    document.addEventListener('visibilitychange', seguir);
+    if (vista) vista.observe(esc);
+    seguir();
   }
 
   window.TalentoGatoError = { dibujo: DIBUJO, iniciar: iniciar, paleta: PALETA };

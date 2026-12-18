@@ -185,7 +185,7 @@ de `CLAUDE.md`, y se cambia a la vista en esta solicitud (abajo).
 
 | Movimiento | Para qué |
 |---|---|
-| Las pupilas del gato siguen el campo con el foco y, al escribir el correo, el texto | Dice «lo estoy mirando»: la entrada se siente atendida |
+| El punto blanco de cada ojo del gato sigue el campo con el foco y, al escribir el correo, el texto | Dice «lo estoy mirando»: la entrada se siente atendida |
 | En la computadora, sin campo con foco, mira el puntero | Que se sienta vivo mientras ella decide |
 | Parpadea cada 4 a 7 segundos, a veces dos veces | Vida, sin pedir atención |
 | Cierra los ojos con la clave oculta y espía con un ojo si la muestra | Un gesto conocido que dice «su clave es privada» |

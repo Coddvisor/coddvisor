@@ -432,7 +432,7 @@ describe('la maqueta de la entrada', () => {
     const al_empezar = await pagina.evaluar(() => window.EntrarGato.estado().mira);
     await escribir(pagina, '#campo-correo', 'rosa.mendoza.de.la.cruz@gmail.com');
     const al_terminar = await pagina.evaluar(() => window.EntrarGato.estado().mira);
-    assert.notDeepEqual(al_terminar, al_empezar, 'las pupilas siguen lo escrito');
+    assert.notDeepEqual(al_terminar, al_empezar, 'los puntos blancos de los ojos siguen lo escrito');
 
     const antes = await pagina.evaluar(() => window.EntrarGato.estado().parpadeos);
     await esperar(400);
@@ -514,7 +514,7 @@ describe('la maqueta de la entrada, con «reducir movimiento»', () => {
     assert.equal(r.quieto, true);
     assert.equal(r.parpadeos, 0, 'no parpadea');
     assert.equal(r.esperandoParpadeo, false, 'ni lo programa');
-    assert.deepEqual(r.mira, { x: 0, y: 0 }, 'las pupilas no se mueven');
+    assert.deepEqual(r.mira, { x: 0, y: 0 }, 'los puntos blancos de los ojos no se mueven');
     assert.equal(r.animaciones, 0, 'nada se anima en la escena');
     await pagina.evaluar(() => document.getElementById('campo-clave').focus());
     assert.equal(await pagina.evaluar(() => window.EntrarGato.estado().animo), 'tapa', 'cierra los ojos de una vez');
