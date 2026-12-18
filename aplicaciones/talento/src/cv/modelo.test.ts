@@ -18,6 +18,18 @@ import {
 import topes from "./topes.json" with { type: "json" };
 
 const peru = leerCvDePais(cvGenerado.paises.PE, "pe");
+/** Las frases y los códigos salen de los datos: la prueba no repite lo que el país escribe. */
+const cocina = peru.oficios.cocina ?? [];
+const c0 = cocina[0]?.codigo ?? "";
+const c1 = cocina[1]?.codigo ?? "";
+const f0 = cocina[0]?.texto ?? "";
+const f1 = cocina[1]?.texto ?? "";
+const vender = peru.primerTrabajo[0];
+const atender = peru.primerTrabajo[1];
+const tiempo = peru.tiempos[1] ?? { codigo: "", texto: "" };
+const estudio = peru.estudios[2] ?? { codigo: "", texto: "" };
+const turnoA = peru.horarios[0] ?? { codigo: "", texto: "" };
+const turnoB = peru.horarios[4] ?? { codigo: "", texto: "" };
 
 function ok<T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> {
   assert.isTrue(r.ok, JSON.stringify(r));
@@ -49,8 +61,8 @@ describe("RF-TAL-29: las tarjetas de cada oficio", () => {
 
   it("RF-TAL-29: cambiar de oficio quita las tarjetas marcadas del oficio anterior", () => {
     let cv = ok(cambiarCampo(conTrabajo(), "oficio", "cocina", 0)).cv;
-    cv = ok(alternarTarea(cv, 0, "preparar_platos")).cv;
-    assert.deepStrictEqual(cv.trabajos[0]?.tareas, ["preparar_platos"]);
+    cv = ok(alternarTarea(cv, 0, c0)).cv;
+    assert.deepStrictEqual(cv.trabajos[0]?.tareas, [c0]);
     cv = ok(cambiarCampo(cv, "oficio", "caja", 0)).cv;
     assert.deepStrictEqual(cv.trabajos[0]?.tareas, []);
   });
@@ -134,34 +146,30 @@ describe("RF-TAL-29: lo que entra al documento", () => {
   it("RF-TAL-29: cocina: el documento lleva solo las tarjetas que tocó, con su frase", () => {
     let cv = ok(cambiarCampo(conTrabajo(), "oficio", "cocina", 0)).cv;
     cv = ok(cambiarCampo(cv, "lugar", "Pollería El Rincón", 0)).cv;
-    cv = ok(cambiarCampo(cv, "tiempo", "de_1_a_2_anios", 0)).cv;
-    cv = ok(alternarTarea(cv, 0, "preparar_platos")).cv;
-    cv = ok(alternarTarea(cv, 0, "lavar_vajilla")).cv;
+    cv = ok(cambiarCampo(cv, "tiempo", tiempo?.codigo ?? "", 0)).cv;
+    cv = ok(alternarTarea(cv, 0, c0)).cv;
+    cv = ok(alternarTarea(cv, 0, c1)).cv;
     cv = ok(agregarPropia(cv, 0, "Aprendí a preparar anticuchos")).cv;
     const doc = armarDocumento(cv, peru);
     assert.deepStrictEqual(doc.trabajos, [
       {
         oficio: "Cocina",
         lugar: "Pollería El Rincón",
-        tiempo: "De 1 a 2 años",
-        tareas: [
-          "Preparar platos y menús del día",
-          "Lavar la vajilla y las ollas",
-          "Aprendí a preparar anticuchos",
-        ],
+        tiempo: tiempo?.texto,
+        tareas: [f0, f1, "Aprendí a preparar anticuchos"],
       },
     ]);
   });
 
   it("RF-TAL-29: un código que ya no existe en los datos se ignora, sin romper el CV", () => {
     let cv = ok(cambiarCampo(conTrabajo(), "oficio", "cocina", 0)).cv;
-    cv = ok(alternarTarea(cv, 0, "preparar_platos")).cv;
+    cv = ok(alternarTarea(cv, 0, c0)).cv;
     const viejo = {
       ...cv,
-      trabajos: [{ ...cv.trabajos[0], tareas: ["ya_no_existe", "preparar_platos"] }],
+      trabajos: [{ ...cv.trabajos[0], tareas: ["ya_no_existe", c0] }],
     } as typeof cv;
     const doc = armarDocumento(viejo, peru);
-    assert.deepStrictEqual(doc.trabajos[0]?.tareas, ["Preparar platos y menús del día"]);
+    assert.deepStrictEqual(doc.trabajos[0]?.tareas, [f0]);
   });
 
   it("RF-TAL-29: sin celular, el documento no lleva ninguno; con celular, lo lleva", () => {
@@ -173,24 +181,24 @@ describe("RF-TAL-29: lo que entra al documento", () => {
 
   it("RF-TAL-29: «Todavía no»: las tareas de los «sí», sin estudios ni trabajos, aunque ya los hubiera escrito", () => {
     let cv = ok(cambiarCampo(conTrabajo(), "oficio", "cocina", 0)).cv;
-    cv = ok(alternarTarea(cv, 0, "preparar_platos")).cv;
-    cv = ok(cambiarCampo(cv, "estudios", "secundaria_completa")).cv;
+    cv = ok(alternarTarea(cv, 0, c0)).cv;
+    cv = ok(cambiarCampo(cv, "estudios", estudio?.codigo ?? "")).cv;
     cv = ok(cambiarRespuesta(cv, "todavia")).cv;
-    cv = ok(marcarTareaDeHecho(cv, "atender", "recibir", true)).cv;
-    cv = ok(marcarTareaDeHecho(cv, "vender", "cobrar", true)).cv;
+    cv = ok(marcarTareaDeHecho(cv, "atender", atender?.tareas[0]?.codigo ?? "", true)).cv;
+    cv = ok(marcarTareaDeHecho(cv, "vender", vender?.tareas[0]?.codigo ?? "", true)).cv;
     cv = ok(agregarPropia(cv, "primer", "Ayudé a organizar la feria del barrio")).cv;
     const doc = armarDocumento(cv, peru);
     assert.deepStrictEqual(doc.trabajos, []);
     assert.isUndefined(doc.estudios);
     assert.deepStrictEqual(doc.primerTrabajo, [
-      "Cobrar y dar el vuelto",
-      "Recibir y orientar a las personas",
+      vender?.tareas[0]?.texto ?? "",
+      atender?.tareas[0]?.texto ?? "",
       "Ayudé a organizar la feria del barrio",
     ]);
     // Cambiar de respuesta no borró lo escrito: al volver a «Sí», todo sigue.
     const de_vuelta = ok(cambiarRespuesta(cv, "si")).cv;
-    assert.deepStrictEqual(de_vuelta.trabajos[0]?.tareas, ["preparar_platos"]);
-    assert.strictEqual(de_vuelta.estudios, "secundaria_completa");
+    assert.deepStrictEqual(de_vuelta.trabajos[0]?.tareas, [c0]);
+    assert.strictEqual(de_vuelta.estudios, estudio?.codigo ?? "");
   });
 
   it("RF-TAL-29: las cuatro respuestas «no»: baja nombre, distrito, oficios y horarios, sin secciones vacías", () => {
@@ -201,12 +209,12 @@ describe("RF-TAL-29: lo que entra al documento", () => {
     cv = ok(cambiarCampo(cv, "nombre", "José Quispe")).cv;
     cv = ok(cambiarCampo(cv, "distrito", "Villa El Salvador")).cv;
     cv = ok(cambiarCampo(cv, "buscaOficios", ["tienda", "caja"])).cv;
-    cv = ok(cambiarCampo(cv, "horarios", ["manana", "fin_de_semana"])).cv;
+    cv = ok(cambiarCampo(cv, "horarios", [turnoA?.codigo ?? "", turnoB?.codigo ?? ""])).cv;
     const doc = armarDocumento(cv, peru);
     assert.strictEqual(doc.nombre, "José Quispe");
     assert.strictEqual(doc.distrito, "Villa El Salvador");
     assert.deepStrictEqual(doc.busca, ["Tienda o bodega", "Caja"]);
-    assert.deepStrictEqual(doc.horarios, ["Por la mañana", "Sábados y domingos"]);
+    assert.deepStrictEqual(doc.horarios, [turnoA?.texto, turnoB?.texto]);
     assert.deepStrictEqual(doc.trabajos, []);
     assert.deepStrictEqual(doc.primerTrabajo, []);
     assert.isUndefined(doc.estudios);

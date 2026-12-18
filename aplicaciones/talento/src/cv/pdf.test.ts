@@ -22,6 +22,18 @@ import { armarPdf, type Rotulos } from "./pdf.ts";
 import topes from "./topes.json" with { type: "json" };
 
 const peru = leerCvDePais(cvGenerado.paises.PE, "pe");
+/** Las frases y los códigos salen de los datos: la prueba no repite lo que el país escribe. */
+const cocina = peru.oficios.cocina ?? [];
+const c0 = cocina[0]?.codigo ?? "";
+const c1 = cocina[1]?.codigo ?? "";
+const f0 = cocina[0]?.texto ?? "";
+const f1 = cocina[1]?.texto ?? "";
+const vender = peru.primerTrabajo[0];
+const atender = peru.primerTrabajo[1];
+const tiempo = peru.tiempos[1] ?? { codigo: "", texto: "" };
+const estudio = peru.estudios[2] ?? { codigo: "", texto: "" };
+const turnoA = peru.horarios[0] ?? { codigo: "", texto: "" };
+const turnoB = peru.horarios[4] ?? { codigo: "", texto: "" };
 const rotulos: Rotulos = {
   celular: "Celular",
   busca: "Busca trabajo en",
@@ -44,7 +56,7 @@ function elMasLargoConTrabajo(): Cv {
   );
   cv = ok(cambiarCampo(cv, "distrito", "San Juan de Lurigancho ".repeat(6).trim().slice(0, 120)));
   cv = ok(cambiarCampo(cv, "celular", "9".repeat(15)));
-  cv = ok(cambiarCampo(cv, "estudios", "tecnico_completo"));
+  cv = ok(cambiarCampo(cv, "estudios", estudio?.codigo ?? ""));
   cv = ok(
     cambiarCampo(cv, "buscaOficios", [
       "tienda",
@@ -71,7 +83,7 @@ function elMasLargoConTrabajo(): Cv {
     const i = cv.trabajos.length - 1;
     cv = ok(cambiarCampo(cv, "oficio", codigo, i));
     cv = ok(cambiarCampo(cv, "lugar", "L".repeat(topes.letrasDelLugar), i));
-    cv = ok(cambiarCampo(cv, "tiempo", "mas_de_2_anios", i));
+    cv = ok(cambiarCampo(cv, "tiempo", tiempo?.codigo ?? "", i));
     for (const t of (peru.oficios[codigo] ?? []).slice(
       0,
       topes.tareasPorTrabajo - topes.propiasPorTrabajo,
@@ -158,7 +170,7 @@ describe("RF-TAL-29: el PDF del CV", () => {
     assert.include(leido.texto, "Peña");
     assert.include(leido.texto, "Núñez");
     assert.include(leido.texto, "ñandú");
-    assert.include(leido.texto, "Preparar platos y menús del día");
+    assert.include(leido.texto, f0);
     // Una columna: todo empieza en el margen o en la sangría, y nada pasa del margen derecho.
     const izquierdas = new Set(leido.items.map((i) => Math.round(i.x)));
     assert.isAtMost(izquierdas.size, 3, [...izquierdas].join(", "));
@@ -171,7 +183,7 @@ describe("RF-TAL-29: el PDF del CV", () => {
     const leido = await leer(armarPdf(doc, rotulos, peru.hoja));
     assert.strictEqual(leido.paginas, 1);
     assert.include(leido.texto, "Lo que sé hacer");
-    assert.include(leido.texto, "Cobrar y dar el vuelto");
+    assert.include(leido.texto, vender?.tareas[0]?.texto ?? "");
     assert.notInclude(leido.texto, "Estudios");
     assert.notInclude(leido.texto, "Experiencia");
   });
@@ -206,12 +218,12 @@ describe("RF-TAL-29: el PDF del CV", () => {
     cv = ok(cambiarCampo(cv, "nombre", "José Quispe"));
     cv = ok(cambiarCampo(cv, "distrito", "Villa El Salvador"));
     cv = ok(cambiarCampo(cv, "buscaOficios", ["tienda", "caja"]));
-    cv = ok(cambiarCampo(cv, "horarios", ["manana", "fin_de_semana"]));
+    cv = ok(cambiarCampo(cv, "horarios", [turnoA?.codigo ?? "", turnoB?.codigo ?? ""]));
     const leido = await leer(armarPdf(armarDocumento(cv, peru), rotulos, peru.hoja));
     assert.include(leido.texto, "José Quispe");
     assert.include(leido.texto, "Villa El Salvador");
     assert.include(leido.texto, "Tienda o bodega");
-    assert.include(leido.texto, "Sábados y domingos");
+    assert.include(leido.texto, turnoB?.texto ?? "");
     for (const vacia of ["Experiencia", "Lo que sé hacer", "Estudios"]) {
       assert.notInclude(leido.texto, vacia);
     }
