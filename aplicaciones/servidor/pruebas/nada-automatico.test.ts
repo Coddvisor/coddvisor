@@ -142,11 +142,17 @@ describe("RF-TAL-21: nada automático ordena, filtra ni esconde a quien postula"
     // Antes de que el trabajo corra, el negocio las ve todas.
     expect((await listaDelAviso(g, terminado)).postulaciones.map((p) => p.id)).toEqual([b, a]);
 
-    // El aviso terminó hace 760 días: pasó el plazo de 730 para vaciar sus postulaciones.
+    // El aviso terminó 30 días después de pasado el plazo de la política para
+    // vaciar sus postulaciones: el plazo se lee de la política, no se escribe aquí.
+    const [plazo] = await e.dueno<{ dias: number }>(
+      "select empleo.politica_de_hoy('PE', 'talento.dias_para_anonimizar_postulacion') as dias",
+    );
+    const dias = plazo?.dias ?? 0;
+    expect(dias).toBeGreaterThan(0);
     await e.dueno(
-      `update empleo.aviso_publicado set publicado_en = now() - interval '800 days',
-         vence_en = now() - interval '760 days' where id = $1`,
-      [terminado],
+      `update empleo.aviso_publicado set publicado_en = now() - make_interval(days => $2 + 70),
+         vence_en = now() - make_interval(days => $2 + 30) where id = $1`,
+      [terminado, dias],
     );
     expect(await correrAnonimizar()).toMatch(/^vueltas \d+: 2 postulaciones, /);
 
