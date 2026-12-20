@@ -50,7 +50,8 @@ gratis y creciendo de ahí.
 4. **Construir no es abrir.** El corte se publica en `app.coddvisor.com` con la
    entrada cerrada, como Talento, y entran solo de 1 a 3 pilotos acompañados.
    Abrirlo a todos es otra decisión, más adelante.
-5. **Lo que frena abrir no es el código.** Es la base elegida, la copia de la
+5. **Lo que frena abrir no es el código, salvo la ficha** (punto 13 de «Antes
+   del primer dato real», cambio del 20-dic-2026). Es la base creada, la copia de la
    base con su restauración ensayada, el cliente de Google y Resend para este
    dominio, el aviso de privacidad, el trámite de datos y la constancia del
    contador. Todo eso lo hace un administrador o un tercero, y no tiene plazo
@@ -160,8 +161,8 @@ otra cosa. Ninguno es el avance del corte.
   `coddvisor-gestion`**, en su propia organización de Supabase. La fundadora
   pidió que al ERP no le pase nada si Talento se satura o se cae, y en la misma
   base eso no se puede cumplir.
-- Cambia dos cosas de este corte. Sus tablas esperan a que una migración pueda
-  decir para qué base es. Y los pilotos entran cuando la ficha esté construida y
+- Cambia dos cosas de este corte, que pasan a ser parte de HAB-09. Sus tablas
+  esperan a que una migración pueda decir para qué base es. Y los pilotos entran cuando la ficha esté construida y
   ensayada (RNF-DIS-04), que no está en las unas 150 tareas de abajo.
 - Va antes de la tarea T14 de «La web se publica sola» (encender).
 - (Cambio del 20-dic-2026: antes recomendaba la base común,
@@ -226,8 +227,8 @@ no lo hace una sesión de Claude: la pared de `.claude/` lo cierra, y
 | 9 | Aviso de los datos en São Paulo y trámite ante la autoridad (RNF-PRI-04) | Administrador y tercero | Sin constancia (`constancias.json` está vacío) |
 | 10 | Constancia del contador asesor sobre las reglas de asiento (D13 de «Entró y salió», RF-CON-01) | Tercero | Pendiente |
 | 11 | Elegir los pilotos y la opinión del tributarista, o el Nuevo RUS (D3) | Fundadora | Pendiente |
-| 12 | Crear la organización y la base del ERP, `coddvisor-gestion`, y prepararla (pasos 2 y 8 de `bases-por-producto.md`) | El administrador la crea; una sesión prepara sus flujos | Pendiente |
-| 13 | La ficha, construida y ensayada con Talento apagado (pasos 9 y 10 de `bases-por-producto.md`, RNF-DIS-04) | Sesiones; la fundadora aprueba el ensayo | Pendiente, sin especificación ni estimación |
+| 12 | Crear la organización y la base del ERP, `coddvisor-gestion`, y prepararla (pasos 7 y 11 de `bases-por-producto.md`) | El administrador la crea; una sesión prepara sus flujos | Pendiente |
+| 13 | La ficha, construida y ensayada con el registro de cuentas sin responder (pasos 9, 12 y 13 de `bases-por-producto.md`, RNF-DIS-04) | Sesiones; la fundadora aprueba el ensayo | Pendiente, sin especificación ni estimación |
 
 Los puntos 5 a 7 se pueden hacer mientras se construye. Los puntos 3, 4, 8, 9,
 10 y 13 son los que pueden fijar la fecha de apertura, y de ellos solo el 13 es
@@ -277,7 +278,8 @@ propuesta, y lo aprueba un administrador.
 - No escribe código, tablas ni migraciones, y no cambia `olas.json`.
 - No despliega, no contrata y no escribe llaves. Esas tres cosas las hace un
   administrador, y esta sesión no tiene permiso de despliegue.
-- No decide la base (D4), ni los pilotos (D3), ni cuánta gente se dedica.
+- No decide los pilotos (D3) ni cuánta gente se dedica. La base (D4) la responde
+  `bases-por-producto.md`.
 - No cubre el CRM, la facturación electrónica ni el inventario completo. Lo
   que sí dice es dónde están hoy:
   - **Facturación electrónica**: ola 2, con requerimientos «por pasar», sin
@@ -289,7 +291,8 @@ propuesta, y lo aprueba un administrador.
 - No cobra a nadie. El modelo «gratis y luego paga al crecer» está en la
   brújula (sección 13) y en RF-PLA, y no tiene código. El corte es el plan
   Básico: no necesita cobrar nada.
-- No toca Talento.
+- No cambia nada de lo que se ve en Talento. La ficha sí lee el registro de
+  cuentas, que vive en su base.
 
 ## Lo que sigue sin medir
 

@@ -1687,15 +1687,26 @@ No todo se puede revisar con un programa. Quien revisa un cambio pregunta:
    `campos_propios` validado contra su definición. Lo fiscal y lo que se
    filtra o se suma va en columnas con tipo.
 6. **¿La tabla va en la base de su producto?** Las de Talento, las cuentas y la
-   comunidad van en `coddvisor-talento`; las del ERP (medios de cobro, caja,
-   ventas, inventario, contabilidad, clientes, facturación), en
-   `coddvisor-gestion` (`../propuestas/bases-por-producto.md`). La cadena de
+   comunidad van en `coddvisor-talento`; las del ERP, en `coddvisor-gestion`
+   (`../propuestas/bases-por-producto.md`). La cadena de
    `paquetes/base/migraciones/` es una sola y al unirse se aplica en la de
    Talento. Por eso, hasta que una migración pueda decir para qué base es,
-   **ninguna migración nueva crea una tabla del ERP**. Las 6 de medios de cobro
-   que ya están ahí se pueden arreglar. Cuando una migración pueda decirlo, esta
-   pregunta pasa a ser una revisión automática (BD-15). (Regla nueva del
-   20-dic-2026.)
+   **ninguna migración ni siembra nueva crea ni llena una tabla del ERP**. Para
+   saber de quién es una tabla, se mira qué producto escribe sus filas:
+   - **Del ERP, esperan:** todo lo de medios de cobro, caja, ventas, compras y
+     gastos, catálogo, inventario, contabilidad, clientes y proveedores y
+     facturación; y de `configuracion`, las reglas de la tienda, las trabas y las
+     opciones para anotar.
+   - **Del registro, siguen:** `nucleo`, `identidad`, `control` y, de
+     `configuracion`, los planes, la situación tributaria y lo que se ofrece al
+     registrarse.
+   - **De los dos, siguen:** las funciones de `nucleo` e `identidad` y las filas
+     de permisos. Van siempre en la cadena común, y no nombran nada del ERP.
+
+   En las 6 tablas de medios de cobro que ya están ahí solo se corrige lo que
+   falla: una columna, una tabla o una puerta nueva espera. Cuando una migración
+   pueda decir su base, esta pregunta pasa a ser una revisión automática (BD-15).
+   (Regla nueva del 20-dic-2026.)
 
 ## Lo que todavía no existe
 

@@ -21,8 +21,8 @@ opción C). Esa versión queda en el historial de este archivo. Nunca se aprobó
   cuando la comunidad se mude.
 - **El límite, dicho de entrada:** con Talento caído, en el ERP no se puede
   invitar gente, cambiar roles, sumar locales, cambiar los datos del negocio ni
-  su plan, ni dar de alta clientes. Vender, cobrar, entrar y quitar un acceso,
-  sí.
+  su plan, ni dar de alta negocios nuevos. Vender, cobrar, entrar y quitar un
+  acceso, sí.
 
 ## Por qué cambió
 
@@ -49,13 +49,16 @@ es una sola, y al unir a `main` se aplica sola en `coddvisor-talento`
 (`.github/workflows/migraciones-talento.yml`). Hoy el ERP tiene ahí 6 tablas,
 las de medios de cobro. La caja, las ventas y los gastos suman 141 tareas en sus
 planes, con 138 sin hacer: cada tabla que entre ahí habrá que sacarla después.
+Lo mismo pasa con la siembra de los datos del Perú, que corre en esa misma base:
+si un día escribiera en una tabla del ERP que no está ahí, la corrida fallaría y
+Talento dejaría de publicarse, porque espera a ese flujo.
 
 ## El mapa
 
 | Base | Qué guarda | Cuándo |
 |---|---|---|
 | `coddvisor-talento`, la casa pública | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. Después, la comunidad, en su esquema y con su rol | Ya existe. Talento abre con las cuentas adentro |
-| `coddvisor-gestion`, la casa de los negocios | Todo el ERP: medios de cobro, caja, ventas, inventario, contabilidad, clientes y facturación, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
+| `coddvisor-gestion`, la casa de los negocios | Todo el ERP: medios de cobro, caja, ventas, compras y gastos, catálogo, inventario, contabilidad, clientes y proveedores, facturación y las reglas de cada tienda, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
 | `coddvisor-web`, el sitio | Lo de hoy. Sin cuentas de clientes ni datos de negocios | Ya existe. No cambia |
 | `coddvisor-sistema`, la que se retira | La comunidad de lectura, hasta mudarla. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento` |
 | `coddvisor-cuentas`, si hace falta | El registro original, separado de Talento | Con la primera señal de «Cuándo se separan las cuentas» |
@@ -68,12 +71,25 @@ partiría una venta en dos.
 
 La persona tiene la misma cuenta, con el mismo identificador, en las dos bases.
 
-- **Del ERP a Talento y a la comunidad:** toca el enlace y entra. El ERP firma
-  un pase de un solo uso que vale 60 segundos y sirve para un solo sitio.
+- **Del ERP a Talento y a la comunidad:** toca el enlace, Talento le muestra de
+  quién es la cuenta, y con un toque entra. Para eso el ERP firma un pase de un
+  solo uso que vale 60 segundos y sirve para un solo sitio.
 - **De Talento al ERP:** el ERP pregunta a Google por su cuenta.
 - **Por qué no es igual en los dos sentidos:** Talento recibe a desconocidos de
   internet. Si su servidor pudiera fabricar pases para el ERP, quien lo tomara
-  entraría a cualquier caja. Talento no tiene ninguna llave del ERP.
+  entraría a cualquier caja.
+
+**Talento no puede tener ninguna llave del ERP.** Hoy el plan aprobado de la
+entrada hace lo contrario: los dos comparten el cliente de Google y la llave del
+segundo paso (`2026-12-12-entrar-con-google`, «Las llaves»). El ERP necesita las
+suyas.
+
+**El pase tiene sus propias reglas**, porque abre caminos que hoy no existen: lo
+pide Talento desde el mismo navegador que lo va a usar, solo lo recibe un
+integrante que está en la ficha, nunca alguien del equipo de Coddvisor, y Talento
+muestra de quién es la cuenta antes de enseñar nada personal. En la computadora
+del mostrador, cualquiera podría tocar el enlace y ver las postulaciones del
+cajero.
 
 Dos cosas que todavía no cumplen «una sola cuenta» del todo:
 
@@ -94,11 +110,18 @@ está en el registro y el ERP guarda la copia de sus negocios.
   vieja nunca pisa a una nueva.
 - **El ERP la va a buscar.** El registro solo avisa que hay novedades, sin datos
   ni permisos.
-- **Quitar un acceso no espera a nadie; darlo sí espera al registro.** Un corte
-  hecho desde el ERP vale desde el pedido siguiente, aunque el registro esté
-  caído, y ninguna ficha atrasada lo devuelve.
-- **Una ficha vieja nunca cierra una tienda.** Si deja de llegar, suena una
-  alarma.
+- **Quitar un acceso desde el ERP no espera a nadie.** Vale desde el pedido
+  siguiente, aunque el registro esté caído. Manda sobre cualquier ficha, vieja o
+  nueva, hasta que el registro confirme ese mismo corte.
+- **Dar un acceso sí espera al registro**, y también bajar a alguien de rol. Con
+  el registro caído, a esa persona se la puede suspender.
+- **Quitar un acceso desde Talento tiene un plazo.** Hoy vale desde el pedido
+  siguiente; con dos bases vale cuando el ERP lee la ficha. Valor de trabajo:
+  como máximo 5 minutos. Hasta entonces la pantalla dice «pendiente en el
+  sistema», no que ya está.
+- **Ninguna ficha cierra una tienda.** Si deja de llegar, la tienda sigue y suena
+  una alarma. Si llega una que corta a muchos a la vez, se frena y avisa. La
+  dueña principal no pierde su acceso por una ficha sin confirmar.
 
 Lo que su especificación tiene que resolver, porque la base de hoy lo impide o
 lo deja abierto:
@@ -109,24 +132,42 @@ lo deja abierto:
 2. La aplicación puede escribir directo en `nucleo.empresa` y
    `nucleo.establecimiento`. En el ERP hay que cerrarlo, y eso cambia BD-01 y
    BD-05.
-3. El segundo paso se anota en `control.cuenta`, que en el ERP sería copia: hay
-   que decidir dónde vive ese dato.
-4. Si el registro se restaura a ayer, sus números retroceden y el ERP ignoraría
-   un despido nuevo. Cada restauración necesita una marca propia.
-5. Conservar el autor de cada fila trae cuentas de personas que ya no están. Hay
+3. Qué viaja, en una lista cerrada, y para qué sirve cada dato. Para entrar con
+   el registro caído hacen falta el identificador de Google, el segundo paso
+   (`control.segundo_paso` y `control.segundo_paso_dado`) y, cuando existan, la
+   contraseña y el navegador reconocido del plan «Correo y contraseña»: cuáles
+   viajan y cómo se protegen. La foto, los correos de invitaciones pendientes y
+   la gente dada de baja no viajan sin un motivo escrito.
+4. El camino de vuelta del corte, del ERP al registro: con qué rol entra, cuánto
+   se repite, y que llegue antes de aceptar una invitación de esa persona o de
+   mandar otra ficha. Mientras no llega, quien salió sigue viendo postulantes en
+   Talento, y sus invitaciones pendientes siguen vivas.
+5. Una persona en dos negocios viaja en dos fichas. Su cuenta necesita su propia
+   versión, para que la ficha atrasada de uno no pise lo que trajo la del otro.
+6. Si el registro se restaura a ayer, sus números retroceden y el ERP ignoraría
+   un despido nuevo. Cada restauración necesita una marca propia. Si se restaura
+   el ERP, se cierran todas las sesiones y se revisan los cortes que no llegaron
+   a entregarse.
+7. Conservar el autor de cada fila trae cuentas de personas que ya no están. Hay
    que elegir entre copiarlas o dejar el autor vacío, también por la Ley 29733.
-6. Con qué rol y qué permisos lee el ERP el registro, y cada cuánto.
-7. Un dueño o un rol nuevo que llegue en una ficha se confirma antes de valer:
-   quien tome el servidor de Talento alcanza el registro.
-8. Olvidar a una persona llega al ERP como un pedido que se repite hasta
-   confirmarse.
-9. La lista de personas olvidadas se guarda fuera de la base. Hoy
-   `control.olvido` vive en la misma base que se restauraría.
+   En un libro no se puede vaciar sin más (BD-10).
+8. Con qué rol y qué permisos lee el ERP el registro, y cada cuánto. Es un rol
+   que ve a todos los negocios: necesita su propia prueba (RNF-SEG-01).
+9. **Quien tome el servidor de Talento alcanza el registro.** Hoy ese servidor
+   puede cambiar con qué cuenta de Google entra una dueña, y su ficha llegaría
+   igual que siempre. Por eso se confirman antes de valer un dueño o un rol nuevo
+   y todo cambio de con qué se entra: el identificador de Google, el correo, la
+   contraseña y el segundo paso.
+10. Olvidar a una persona. Hoy solo existe la puerta de Talento, que se queda en
+    su base, y a quien fue integrante de un negocio no se le vacían el nombre ni
+    el correo. Hay que escribir qué se vacía en cada base, repetir el pedido hasta
+    que se confirme, y tener la lista de olvidados en las dos y además fuera de
+    ellas. Hoy `control.olvido` vive en la misma base que se restauraría.
 
 ## Qué pasa si
 
 Es lo que tiene que cumplir cuando esté construido. Se comprueba con el ensayo
-del paso 10.
+del paso 13.
 
 | Pasa esto | El ERP | Talento y la comunidad |
 |---|---|---|
@@ -135,7 +176,7 @@ del paso 10.
 | La organización pública llega a su tope de gasto | Sigue | Pueden quedar restringidos hasta que se apague el tope o empiece el mes |
 | Se cae la base del ERP | No vende | Siguen |
 | Se vuelve Talento a una copia de ayer | Las ventas no se tocan. Los accesos se comparan antes de mandar fichas | Vuelven atrás |
-| Se vuelve el ERP a una hora anterior | Pierde como máximo 2 minutos si tiene recuperación al minuto, y pide todas las fichas otra vez | No se enteran |
+| Se daña la base del ERP y se restaura | Con recuperación al minuto pierde como máximo los 2 últimos minutos. Se cierran las sesiones, pide todas las fichas otra vez y se revisan los cortes sin entregar. Si hay que volver a una hora anterior, se pierde lo escrito desde esa hora | No se enteran |
 | Se cae el internet de la tienda, o la región | No vende | Con la región caída, tampoco |
 
 La última fila no la arregla ningún reparto de bases. La arregla vender sin
@@ -148,9 +189,13 @@ salió» para 1 a 3 negocios piloto, y dejó abierta la decisión D4: en qué ba
 vive. Esta propuesta la responde: **en `coddvisor-gestion`**. Dos consecuencias
 para su calendario:
 
-1. **El paso 2 de abajo va antes que sus tablas.** Sin él, cada tabla de ese
-   corte caería en la base de Talento al unirse. Sus pantallas, sus textos y lo
-   que no crea tablas no esperan.
+1. **El paso 7 de abajo va antes que sus tablas.** Sin él, cada tabla de ese
+   corte, de la ola 0 y de la caja (HAB-08) caería en la base de Talento al
+   unirse. Los componentes, los textos y las reglas puras no esperan; las
+   pantallas que necesitan esas tablas, sí. Un revisor contó las 164 tareas
+   pendientes de las seis funciones de HAB-09 que ya tienen tareas: 77 no esperan
+   nada, 68 esperan al paso 7 y 19 esperan a que se corrija su plan. De las 32 de
+   la caja por dentro, 22 esperan al paso 7.
 2. **La ficha va antes de que entre el primer piloto.** No está en las unas 150
    tareas que estimó esa propuesta, así que la fecha de apertura se mueve.
    Cuánto, se sabe cuando exista su plan.
@@ -158,27 +203,42 @@ para su calendario:
 | Para los pilotos | Ganas | Pagas |
 |---|---|---|
 | **1. Entran cuando la ficha esté ensayada** (se recomienda) | R2 se cumple desde el primer negocio, y no hay que mudar a nadie | Los pilotos esperan |
-| 2. Entran antes, con el ERP en `coddvisor-talento` «por ahora» | Se abre antes | R2 no se cumple, y hay que mudar ventas reales de una base a otra |
+| 2. Entran con una ficha que manda el equipo a mano, hasta 3 negocios | Se abre antes que con la 1. Las ventas nacen en su base, R2 se cumple para entrar y vender, y lo construido es la primera pieza de la ficha | Sumar gente o cambiar un rol espera al equipo, y el acceso al ERP se quita solo desde el ERP. Se rompe si la dueña despide a un cajero desde Talento y nadie manda la ficha |
+| 3. Entran antes, con el ERP en `coddvisor-talento` «por ahora» | Es lo más rápido | R2 no se cumple, y hay que mudar ventas reales de una base a otra |
 
-Si quien aprueba no dice otra cosa, queda la 1. Con cualquiera de las dos, lo que
-no crea tablas se sigue construyendo.
+Si quien aprueba no dice otra cosa, queda la 1. Si hay un piloto con fecha
+prometida, conviene la 2. La 3 no se recomienda en ningún caso.
 
 ## Los pasos, en orden
+
+**El primero de todos**
 
 | # | Qué | Quién | Antes de |
 |---|---|---|---|
 | 1 | Aprobar esto. Desde ese día, ninguna tabla nueva del ERP entra en la base de Talento (`../bases/02-base-de-datos.md`, «Reglas que revisa una persona», 6) | Un administrador une la solicitud | La próxima migración del ERP |
-| 2 | Que cada migración nueva diga para qué base es, y que el migrador, la foto y el verificador la lean. Pasa por las siete fases. Las 63 migraciones de hoy no se tocan, y las de Talento siguen como están hasta entonces | Sesiones, con solicitud | La próxima migración del ERP |
-| 3 | Pasar `coddvisor-talento` de Nano a Micro (mismo precio, el doble de memoria). Cargar las llaves del padrón de la SUNAT y las de las copias. Mirar si el plan pagado de Cloudflare y el tope de gasto de Supabase están activos | Administrador, en los paneles | Abrir Talento |
-| 4 | Preparar Talento para un pico: guardar 60 segundos en Cloudflare lo público, un freno general, topes de conexiones por rol y una revisión de salud que consulte la base | Sesiones, con solicitud | Abrir Talento |
-| 5 | Encender la copia propia de cada noche (R9, T44), con la lista de personas olvidadas afuera, y restaurarla una vez | Sesiones; un administrador carga las llaves y aprueba el ensayo | El primer dato de alguien que no es del equipo |
-| 6 | Prueba de carga apenas termine el paso 4, y otra vez en la semana de la apertura. Con su resultado se elige el tamaño | Sesiones la corren; un administrador cambia el tamaño | Abrir Talento |
-| 7 | Mudar la comunidad a `coddvisor-talento`. Contar sus filas justo antes, comparar las 111 direcciones de su mapa público y recién entonces apagar `coddvisor-sistema` | Sesiones; un administrador apaga el proyecto | Que alguien pueda escribir en la comunidad |
-| 8 | Crear la organización del ERP y `coddvisor-gestion`, y preparar la base: su cadena, sus roles, sus secretos y sus flujos. Retirar de cada base las tablas que no son suyas, con `-- contraer:` | Administrador crea; sesiones preparan | Publicar `gestion` por primera vez |
-| 9 | Construir la ficha y el pase, y darle al ERP su propio programa en Cloudflare. Hoy `app.coddvisor.com` y `comunidad.coddvisor.com` comparten el mismo (`coddvisor-app`), y un error ahí puede tumbar a los dos | Sesiones, con revisión adversaria | El primer negocio en el ERP |
-| 10 | Encender la recuperación al minuto en `coddvisor-gestion` (RNF-SEG-04) y ensayar la restauración. Ensayo general: registro apagado una hora, registro lento, Talento saturado y una ficha que llega tarde, mientras otro programa entra y vende (RNF-DIS-04) | Administrador enciende; sesiones ensayan; la fundadora aprueba el resultado | El primer negocio en el ERP |
 
-Los pasos 3 a 6 son de Talento y no esperan a los del ERP.
+**Lo de Talento, que abre primero.** No espera a nada del ERP.
+
+| # | Qué | Quién | Antes de |
+|---|---|---|---|
+| 2 | Pasar `coddvisor-talento` de Nano a Micro, si sigue en Nano (mismo precio, el doble de memoria). Cargar las llaves del padrón de la SUNAT y las de las copias. Mirar si el plan pagado de Cloudflare y el tope de gasto de Supabase están activos | Administrador, en los paneles | Abrir Talento |
+| 3 | Preparar Talento para un pico: guardar 60 segundos en Cloudflare lo público, un freno general, topes de conexiones por rol y una revisión de salud que consulte la base | Sesiones, con solicitud | Abrir Talento |
+| 4 | Construir y encender la copia propia de cada noche (R9, T44, sin hacer), con la lista de personas olvidadas afuera, y restaurarla una vez | Sesiones; un administrador carga las llaves y aprueba el ensayo | El primer dato de alguien que no es del equipo |
+| 5 | Prueba de carga apenas termine el paso 3, y otra vez en la semana de la apertura. Con su resultado se elige el tamaño | Sesiones la corren; un administrador cambia el tamaño | Abrir Talento |
+| 6 | Mudar la comunidad a `coddvisor-talento`. Contar sus filas justo antes, comparar las direcciones de su mapa público (111 el 20-dic-2026) y recién entonces apagar `coddvisor-sistema` | Sesiones; un administrador apaga el proyecto | Que alguien pueda escribir en la comunidad |
+
+**Lo del ERP.** Corre al lado de lo de Talento. Los pasos 7, 8 y 9 pueden empezar
+el mismo día que se aprueba.
+
+| # | Qué | Quién | Antes de |
+|---|---|---|---|
+| 7 | Que cada migración nueva diga para qué base es por la carpeta donde vive: la de hoy, `paquetes/base/migraciones/`, para la de Talento y lo común, y una nueva, solo para el ERP, cada una con su candado. Se separan también la siembra del país, la base de pruebas, la foto y el verificador. El migrador que hoy toca la base real no cambia. Pasa por las siete fases, y su plan confirma la forma | Sesiones, con solicitud | La próxima tabla del ERP, y el paso 11 |
+| 8 | Corregir los planes de «Planes aprobados que suponen una sola base» | Sesiones, con solicitud | Las tareas que esa lista nombra |
+| 9 | Ensayar si una cuenta puede nacer en otra base. Después, especificar y planear la ficha | Sesiones | El paso 12 |
+| 10 | Darle al ERP su propio programa en Cloudflare. Hoy `app.coddvisor.com` y `comunidad.coddvisor.com` comparten el mismo (`coddvisor-app`), y un error ahí puede tumbar a los dos. Cambia la decisión 1 del plan «La web se publica sola». Ahora cuesta menos: en app.coddvisor.com solo hay una página de espera | Sesiones; un administrador muda el dominio | La T10 de «La web se publica sola» |
+| 11 | Crear la organización del ERP y `coddvisor-gestion`, y preparar la base: su cadena, sus roles, sus secretos y sus flujos. Retirar de cada base las tablas que no son suyas, con `-- contraer:`, después de contar sus filas; dos de medios de cobro son libros, y BD-10 no deja retirarlos sin más. Sumar la base a `banco-de-datos-personales.md` y a `datos-personales.md` | Administrador crea; sesiones preparan | Publicar `gestion` por primera vez |
+| 12 | Construir la ficha con su camino de vuelta, el pase, las llaves propias del ERP, lo que falta de «Dar acceso por invitación» y la pantalla para quitar un acceso, que hoy tiene su ruta pero no su pantalla | Sesiones, con revisión adversaria | El primer negocio en el ERP |
+| 13 | Encender en `coddvisor-gestion` la recuperación al minuto (RNF-SEG-04) y su copia propia de cada noche, y ensayar la restauración. Ensayo general, con vender ya construido: se corta una hora la conexión del ERP con el registro, sin apagar Talento; después, el registro lento y una ficha que llega tarde, mientras otro programa entra y vende (RNF-DIS-04). Talento saturado se ensaya en una copia, nunca en la base abierta al público | Administrador enciende; sesiones ensayan; la fundadora aprueba el resultado | El primer negocio en el ERP |
 
 **Dos decisiones de la fundadora antes de abrir Talento:**
 
@@ -211,16 +271,18 @@ del ERP con su ficha, y el sitio aparte.
    apuro, el ERP se publica en `coddvisor-talento` «por ahora».
 3. «Al ERP no le pasa nada» incluye invitar, cambiar roles y dar de alta con
    Talento caído. Entonces `coddvisor-cuentas` se crea antes de la primera
-   tienda. Los pasos 1 a 8 no cambian.
-4. Alguien toma el servidor de Talento: no tiene llave del ERP, pero alcanza el
-   registro de accesos. La confirmación del punto 7 de la ficha lo frena; solo
-   separar las cuentas lo resuelve del todo.
+   tienda. Los pasos 1 a 11 no cambian.
+4. Alguien toma el servidor de Talento: aunque no tenga ninguna llave del ERP,
+   alcanza el registro de accesos. Las confirmaciones del punto 9 de la ficha lo
+   reducen, no lo eliminan; solo separar las cuentas lo resuelve.
 
 **En qué es débil.** Esta propuesta descarta la base única porque posterga una
 mudanza, y ella posterga otra: la de las cuentas. También construye un puente
 propio entre dos bases, que la versión anterior ponía como ejemplo de lo que no
 conviene. Se acepta porque R3 manda, y porque la ficha que se construye es la
-misma que haría falta para separar las cuentas después.
+misma que haría falta para separar las cuentas después. Y deja juntos el registro
+de accesos y el producto más expuesto a internet: es el motivo más fuerte para no
+demorar esa separación cuando llegue la primera señal.
 
 ## Cuándo se separan las cuentas
 
@@ -232,6 +294,8 @@ administrador que aprueba.
 3. La base de Talento pasa del 60 % de su procesador o de sus conexiones en hora
    pico, 3 días de una misma semana.
 4. El ERP necesita una segunda base.
+5. Alguien usa sin permiso una llave del servidor de Talento, aunque no haya
+   llegado a ningún dato.
 
 ## Cuánto cuesta
 
@@ -246,8 +310,15 @@ de contratar.
 | La recuperación al minuto de Talento, si se elige, con un Small | ~US$ 105 más |
 | Apagar `coddvisor-sistema`, al mudar la comunidad | ~US$ 10 menos |
 
-`copias-de-respaldo.md` pone un presupuesto de hasta unos US$ 60 al mes. Pasarlo
-lo aprueba un administrador, y llega con el primer negocio real, no antes.
+El presupuesto que había, de hasta unos US$ 60 al mes, era para abrir la comunidad
+(`copias-de-respaldo.md`). Este gasto es nuevo: lo aprueba un administrador, y
+llega cuando el ERP se publique, no antes.
+
+**El tamaño cambia D4**, que pide una máquina Large desde la primera base real
+(`donde-corre-el-sistema.md`, «Lo que esta propuesta no decide»). Se propone
+empezar en Micro y subir con la medida de la prueba de carga: con 1 a 3 negocios
+una Large estaría casi vacía, y cambiar de tamaño es una operación del panel con
+una pausa corta.
 
 ## Las reglas que cambian
 
@@ -258,33 +329,38 @@ lo aprueba un administrador, y llega con el primer negocio real, no antes.
 | `CLAUDE.md` y `../talento/CLAUDE.md` | Talento y el ERP comparten las cuentas, el servidor y los componentes; las tablas de cada uno van en su base |
 | `../bases/02-base-de-datos.md`, «Reglas que revisa una persona» | Regla 6: cada tabla va en la base de su producto |
 | `../bases/05-modulos.md`, regla 2 | Una tabla apunta a la cuenta de su propia base |
-| `../bases/07-primer-alcance.md` | El corte HAB-09 vive en `coddvisor-gestion`, y la ficha va antes del primer piloto |
+| `../bases/06-antes-de-unir.md` y la plantilla de las solicitudes | Una pregunta más: si cada tabla va en la base de su producto |
+| `../bases/07-primer-alcance.md` | El corte HAB-09 vive en `coddvisor-gestion`, y la ficha va antes del primer piloto y es parte de HAB-09 |
 | `../requerimientos/RNF-DIS.md` | RNF-DIS-04: si Talento se cae, la tienda sigue |
 | `../brujula/12-lo-que-va-alrededor.md` | Se cierra el punto abierto del tope de gasto y se corrige 12.4 |
-| `primer-corte-web-de-la-ola-1.md`, `donde-corre-el-sistema.md`, `comunidad.md` e `identidad-y-membresia.md` | Una nota que remite aquí |
+| `primer-corte-web-de-la-ola-1.md`, `donde-corre-el-sistema.md` (con el tamaño, D4), `comunidad.md` y sus etapas 1, 2 y 4, e `identidad-y-membresia.md` | Una nota que remite aquí |
 
 **Con el código que las cumple**, porque su documento, su revisión y su prueba
 cambian juntos (`../bases/06-antes-de-unir.md`):
 
 | Regla | Qué cambia | En qué paso |
 |---|---|---|
-| BD-15 | Cada migración nueva dice para qué base es; el candado, la foto y el verificador son por base | 2 |
-| BD-16 | Qué tablas de control van en cada base y cuáles son copia | 2 y 9 |
-| BD-01 y BD-05 | La empresa y el local copiados no los escribe la aplicación; la puerta que recibe la ficha entra en la lista cerrada | 9 |
-| BD-09 | En una fila copiada se conservan la versión, el autor y la fecha del original | 9 |
-| RF-TAL-01 | A Talento se entra con Google, o con el pase del ERP | 9 |
+| BD-15 | Cada migración nueva dice para qué base es por su carpeta; el candado, la siembra, la foto y el verificador son por base | 7 |
+| BD-16 | Qué tablas de control van en cada base y cuáles son copia | 7 y 12 |
+| BD-01 y BD-05 | La empresa y el local copiados no los escribe la aplicación; la puerta que recibe la ficha entra en la lista cerrada | 12 |
+| BD-09 | En una fila copiada se conservan la versión, el autor y la fecha del original | 12 |
+| RF-TAL-01 | A Talento se entra con Google, o con el pase del ERP | 12 |
+| «Una baja o una suspensión vale desde el pedido siguiente» (`../talento/RF-TAL.md`, los integrantes, y `../modulos/identidad.md`) | Sigue igual en la base donde se hace. En la otra vale con el plazo de la ficha, y la pantalla lo dice | 12 |
 
-**Planes aprobados que suponen una sola base.** Cada uno se corrige antes de
-retomar su código, no en esta solicitud:
+**Planes aprobados que suponen una sola base.** Se corrigen en su propia
+solicitud (paso 8). Mientras tanto esperan solo las tareas de esta lista; las
+demás de cada plan siguen.
 
-- `2026-12-12-entrar-con-google`
-- `2026-12-12-la-web-se-publica-sola`
-- `2026-12-12-dar-acceso-por-invitacion`: hoy el negocio y la siembra de su caja
-  nacen en una transacción. Con dos bases se parte: primero el negocio en el
-  registro, después la siembra en el ERP, que se puede repetir
-- `2026-12-12-correo-y-contrasena`, con su decisión 15
-- `2026-12-10-acceso-entre-sistemas`
-- `2026-12-11-medios-de-cobro`, solo para revisar sus 6 tablas
+| Plan | Qué se corrige | Tareas que esperan |
+|---|---|---|
+| `2026-12-12-la-web-se-publica-sola` | Publica con las llaves de Talento y en su mismo programa de Cloudflare. El armado rechaza el proyecto del sitio y el de la base vieja, pero no el de Talento | T7 a T15 |
+| `2026-12-12-dar-acceso-por-invitacion` | Según el plan, el negocio y la siembra de su caja nacen en una transacción. Con dos bases se parte: primero el negocio en el registro, después la siembra en el ERP, que se puede repetir | T16, T19, T26, T28, T29, T32 y T34 a T37 |
+| `2026-12-12-entrar-con-google` | El cliente de Google, la llave del segundo paso y la conexión a la base dejan de ser compartidos con Talento | Ninguna, pero se corrige antes de cargar las llaves del ERP |
+| `2026-12-11-medios-de-cobro` | Su texto: en qué base viven sus 6 tablas, y cuándo se siembran | Ninguna |
+| `2026-12-12-abrir-y-cerrar-la-caja` | La caja se siembra al nacer el negocio y al sumar un local, que quedan en la otra base | Las que crean tablas, al paso 7 |
+| `2026-12-12-entro-y-salio` y `2026-12-11-gastos-y-compras` | No dicen que sus tablas esperan al paso 7 | Las que crean tablas, al paso 7 |
+| `2026-12-12-de-donde-llega-cada-negocio` | Nada de su base: sus tablas son del registro y anotan en la misma transacción en que nace el negocio. Solo su texto | Ninguna |
+| `2026-12-12-correo-y-contrasena`, con su decisión 15, y `2026-12-10-acceso-entre-sistemas` | Dónde vive la contraseña y cómo se pasa de un producto a otro | Se cuentan al corregirlos |
 
 ## Lo que se comprobó
 
@@ -361,3 +437,9 @@ Claude en una sesión del 20-dic-2026, a pedido de la fundadora. Dos de los tres
 críticos eligieron este reparto; el de caídas prefería las cuentas en su propia
 base desde ahora. De 28 afirmaciones, el verificador confirmó 23, corrigió 4 y no
 pudo comprobar una; las correcciones están aplicadas aquí.
+
+Después, tres revisores leyeron este texto: uno las reglas, uno el orden de los
+pasos y uno la seguridad y los datos personales. Ninguno cambió el reparto de
+bases. Sí cambiaron el orden de los pasos, las tareas que esperan y casi toda la
+ficha, que es la parte más difícil de esta propuesta y la que todavía no tiene
+especificación.
