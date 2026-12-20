@@ -349,9 +349,10 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }),
   ).toBeVisible();
   await ella.reload();
+  // Tras recargar, la página vuelve a leer su postulación: con la máquina cargada tarda más de 5 s.
   await expect(
     suEntrevista.getByText(texto("talento.entrevista.direccion_por_revisar")),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await expect(ella.getByText("Calle de Prueba 123")).toHaveCount(0);
   await expect(
     suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
@@ -365,7 +366,7 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     page
       .getByRole("region", { name: texto("talento.entrevista_negocio.titulo") })
       .getByText(texto("talento.entrevista_negocio.direccion_por_revisar")),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }).click();
   await expect(
     direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }),
