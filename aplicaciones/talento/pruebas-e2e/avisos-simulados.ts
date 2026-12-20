@@ -64,19 +64,22 @@ async function entrar(page: Page) {
   await expect(page).toHaveURL(/\/cuenta$/);
 }
 
+/** Entra y deja a Mis avisos con la lista y los permisos que se le pasan, sin abrirlo todavía. */
+async function simular(page: Page, permisos: readonly string[], lista: readonly unknown[]) {
+  await entrar(page);
+  await page.route("**/api/talento/avisos", (ruta) => ruta.fulfill({ json: { avisos: lista } }));
+  await page.route("**/api/negocio/permisos", (ruta) =>
+    ruta.fulfill({ json: { permisos: permisos.map((codigo) => ({ codigo, locales: null })) } }),
+  );
+}
+
 /** Abre Mis avisos con un aviso en cada situación y los permisos que se le pasan. */
 export async function verMisAvisos(
   page: Page,
   permisos: readonly string[],
   puestoDe: (s: string) => string = puesto,
 ) {
-  await entrar(page);
-  await page.route("**/api/talento/avisos", (ruta) =>
-    ruta.fulfill({ json: { avisos: avisos(puestoDe) } }),
-  );
-  await page.route("**/api/negocio/permisos", (ruta) =>
-    ruta.fulfill({ json: { permisos: permisos.map((codigo) => ({ codigo, locales: null })) } }),
-  );
+  await simular(page, permisos, avisos(puestoDe));
   await page.goto("/avisos");
   await expect(page.getByRole("link", { name: puestoDe("publicado") })).toBeVisible();
 }
