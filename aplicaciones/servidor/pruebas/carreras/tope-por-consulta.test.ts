@@ -39,6 +39,8 @@ let google: GoogleFalso;
 let app: ReturnType<typeof crearApp>;
 let url: string;
 let urlAutenticacion: string;
+/** Uno solo para la base y las apps: la llave del portero cambia en cada entornoDePrueba(). */
+let entorno: ReturnType<typeof entornoDePrueba>;
 
 /**
  * Si dice algo, después de la consulta cuyo SQL lo contiene, la transacción
@@ -81,7 +83,7 @@ function conLentitud(c: Conexion): Conexion {
 const appSobre = (c: Conexion) =>
   crearApp({
     entorno: {
-      ...entornoDePrueba(),
+      ...entorno,
       BASE_DE_DATOS_URL: url,
       BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion,
     },
@@ -107,7 +109,7 @@ const guardarPerfil = (n: Navegador) =>
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
-  const entorno = entornoDePrueba();
+  entorno = entornoDePrueba();
   b = await baseDeSupabase(entorno);
   await sembrarPeru((q, v) => b.dueno.unsafe(q, v as never[]));
   url = `postgres://prueba_servidor:prueba@${b.base}`;
@@ -217,7 +219,9 @@ describe("RNF-DIS-03: con una sola conexión, la fila detrás de una consulta le
     try {
       const primero = guardarPerfil(lento);
       // El primero ya tiene la única conexión y duerme: el segundo hace fila.
-      await durmiendo;
+      // Si el primero termina sin dormir, la prueba no se queda esperando.
+      const antes = await Promise.race([durmiendo.then(() => null), primero]);
+      expect(antes, "el primero terminó sin llegar a dormir").toBeNull();
       const inicio = performance.now();
       const r = await segundo.pedir("/api/talento/perfil");
       expect(r.status).toBe(200);
