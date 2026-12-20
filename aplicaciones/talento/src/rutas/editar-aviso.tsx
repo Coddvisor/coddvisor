@@ -45,6 +45,7 @@ import {
   sinNegocio,
 } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
+import { claveSegunCantidad } from "../plural.ts";
 import { CON_POSTULACIONES, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -204,9 +205,10 @@ function Editor({
         fuera.set(
           `${i + 1}:horasPorSemana`,
           texto(
-            d === 1
-              ? "talento.editor.horas_de_mas.un_dia"
-              : "talento.editor.horas_de_mas.varios_dias",
+            claveSegunCantidad(d, {
+              una: "talento.editor.horas_de_mas.un_dia",
+              varias: "talento.editor.horas_de_mas.varios_dias",
+            }),
             { dias: String(d), horas: String(HORAS_DE_UN_DIA * d) },
           ),
         );
