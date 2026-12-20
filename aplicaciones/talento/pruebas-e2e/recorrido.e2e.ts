@@ -12,7 +12,12 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
-import { revisarBotonDeGoogle, revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
+import {
+  revisarBotonDeGoogle,
+  revisarConAxe,
+  revisarMarco,
+  revisarReglasVisuales,
+} from "./revisar.ts";
 
 interface Perfil {
   readonly sub: string;
@@ -65,15 +70,6 @@ async function llenarNegocio(page: Page, razonSocial: string): Promise<string> {
   await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
   await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
   return ruc;
-}
-
-/** Lo que toda página dice (RF-TAL-19). */
-async function revisarMarco(page: Page) {
-  await expect(page.getByRole("banner")).toContainText(texto("talento.marco.nombre"));
-  await expect(page.getByRole("banner")).toContainText(texto("talento.marco.linea_privada"));
-  await expect(
-    page.getByRole("contentinfo").getByRole("link", { name: texto("talento.marco.libro") }),
-  ).toHaveAttribute("href", texto("talento.marco.libro_direccion"));
 }
 
 test.afterEach(async () => {
