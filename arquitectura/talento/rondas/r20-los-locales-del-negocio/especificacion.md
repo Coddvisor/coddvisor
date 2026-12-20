@@ -5,10 +5,14 @@ Fecha: 2026-12-16
 Cumple: RF-TAL-32, RF-TAL-02, RF-TAL-07, RF-TAL-31
 Aprobó: FA, 2026-12-16
 
+(Cambio del 20-dic-2026, sin aprobar todavía: falta la aprobación de la
+fundadora. La línea «Aprobó» de arriba es de la versión del 16-dic-2026. Lo
+cambiado se anota en «Aclaraciones», con su fecha.)
+
 ## Para qué
 
 Un negocio suele trabajar en más de un sitio. Hoy Talento ya deja sumar un
-segundo local, pero está escondido en la pantalla del equipo, ninguno se puede
+segundo local, pero está escondido en la pantalla de integrantes, ninguno se puede
 corregir ni quitar, y al preparar un aviso viene marcado el primero y solo se
 ve su nombre.
 
@@ -31,14 +35,15 @@ local: hay que cerrarlo y publicar otro.
    persona que contrate. La pantalla dice que los demás se suman después.
 2. «Sus locales», en el menú, muestra cada local con su nombre, dirección,
    distrito y provincia. Desde ahí se suma, se corrige, se quita y se vuelve a
-   activar. La pantalla del equipo y la de la cuenta llevan allí, sin tener su
-   propia lista.
+   activar. La pantalla de integrantes («Su equipo» del negocio) y la de la
+   cuenta llevan allí, sin tener su propia lista.
 3. El distrito se elige de la lista oficial: la persona escribe unas letras y
    toca el suyo, con su provincia al lado. Vale igual al registrar el negocio.
    El buscador entiende «gamarra», «sjl» o «surco». Si no halla nada, lo dice.
 4. El nombre se corrige siempre. La dirección y el distrito también, aunque
    haya avisos publicados; si hay una entrevista en ese local que aún no pasó,
-   primero se cancela, y la pantalla avisa que esa cancelación cuenta.
+   primero se cancela, y la pantalla avisa que esa cancelación cuenta. Las
+   entrevistas por llamada no lo impiden.
 5. Antes de guardar un cambio de dirección o distrito, la pantalla dice lo que
    trae: que ese local deja de estar revisado y la primera cita allí es por
    llamada, y cuántos avisos y postulantes lo verán. Cuando exista el cartel,
@@ -49,7 +54,9 @@ local: hay que cerrarlo y publicar otro.
    resolverlo. Lo cerrado de ese local se sigue viendo.
 8. Al preparar un aviso se ve dónde se trabajará. Con dos o más locales hay que
    elegir uno; ninguno viene marcado. Quien administra el negocio puede sumar
-   otro ahí mismo, y lo escrito se conserva aunque falle la señal.
+   otro ahí mismo, y lo escrito se conserva aunque falle la señal. Un aviso con
+   entrevistas en curso puede cambiar de local: cada entrevista sigue en el
+   suyo.
 9. El aviso, su lista, su enlace compartido y su cartel dicen el distrito con
    la provincia.
 10. El mensaje «Complete este dato» se va al escribir, sin esperar a volver a
@@ -105,6 +112,23 @@ Ninguna.
   frena cambiar la dirección; esa cancelación cuenta como cualquiera; un aviso
   vencido no impide quitar un local; lo cerrado de un local quitado se sigue
   viendo; nada se publica en un local quitado.
-- Del plan (FA, 2026-12-16): un aviso con una cita en el local pendiente no
-  cambia de local, porque la persona vería otra dirección. La línea de volver a
-  imprimir el cartel llega con el cartel (R19), que aún no está construido.
+- Del plan (FA, 2026-12-16): la línea de volver a imprimir el cartel llega con
+  el cartel (R19), que aún no está construido.
+- ¿Qué pasa con una entrevista ya propuesta cuando el aviso cambia de local?
+  La entrevista recuerda su local y el aviso se mueve. El único veto es no
+  cambiar la dirección de un local con una cita pendiente en él. Decidió la
+  fundadora, 2026-12-20. (Cambio del 20-dic-2026: el plan del 16-dic-2026
+  decía que un aviso con una cita en el local pendiente no cambiaba de local,
+  porque la persona vería otra dirección. Ya no hace falta: la persona va a la
+  dirección de su entrevista, y esa dirección no puede cambiar mientras la cita
+  siga pendiente. Coincide con la decisión 13 de R8.)
+- ¿Una entrevista por llamada impide quitar un local? No: las llamadas no
+  impiden corregir ni quitar, porque no ocurren en el local. Por defecto, hasta
+  que la fundadora lo confirme, 2026-12-20.
+- ¿Hasta cuándo se acepta un distrito escrito, sin código? Hasta que Talento
+  abra al público (RF-TAL-33): ahí el registro y sumar un local piden el código,
+  y es la última tarea de la ronda. Por defecto, hasta que la fundadora lo
+  confirme, 2026-12-20.
+- ¿Qué se hace con los locales que ya repiten nombre en un mismo negocio? El
+  más antiguo conserva el suyo y a los demás se les suma « (2)», « (3)». Lo
+  decide el plan, 2026-12-20.
