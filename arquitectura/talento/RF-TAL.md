@@ -27,7 +27,9 @@ aquí, que son los principios 2, 8 y 9.)
    `aplicaciones/talento/` o `modulos/empleo/` que no nombra un RF-TAL.
 2. Nada automático decide sobre personas. Ninguna regla ni inteligencia
    artificial ordena, filtra ni esconde a quien postula. Se comprueba:
-   RF-TAL-21, con su prueba todavía por escribir.
+   RF-TAL-21, con su prueba, `aplicaciones/servidor/pruebas/nada-automatico.test.ts`.
+   (Cambio del 20-dic-2026: antes decía «con su prueba todavía por escribir»;
+   la prueba ya existe desde R10.)
 3. Los datos son de la persona. El negocio ve solo lo que ella envió, y
    olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
 4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
@@ -36,7 +38,9 @@ aquí, que son los principios 2, 8 y 9.)
    17-dic-2026: antes decía R9, que no lo trae.)
 5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
-   comprueba: RF-TAL-22, con su prueba todavía por escribir.
+   comprueba: RF-TAL-22, con su prueba, `aplicaciones/servidor/pruebas/no-se-cobra.test.ts`.
+   (Cambio del 20-dic-2026: antes decía «con su prueba todavía por escribir»;
+   la prueba ya existe desde R10.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
    número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
    y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
