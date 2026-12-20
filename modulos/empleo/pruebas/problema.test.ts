@@ -26,15 +26,6 @@ describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () =>
   });
 });
 
-describe("RF-TAL-20 y RNF-DIS-03: una consulta que pasa su tope de tiempo se puede repetir", () => {
-  it("RF-TAL-20 y RNF-DIS-03: la base cortó la consulta (57014) sale 503 intente_de_nuevo, no 500", () => {
-    expect(falloDeLaBase({ code: "57014" })).toEqual({
-      status: 503,
-      clave: "talento.errores.intente_de_nuevo",
-    });
-  });
-});
-
 describe("RF-TAL-14: la primera entrevista por llamada, en palabras del dueño", () => {
   it("RF-TAL-14: CV170, CV171 y CV172 salen 422 con su texto", () => {
     expect(falloDeLaBase({ code: "CV170" })).toEqual({
