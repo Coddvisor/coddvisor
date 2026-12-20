@@ -203,8 +203,13 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-N-01 | [Cómo escribir un aviso de trabajo que traiga a la persona correcta](negocios/escribir-un-aviso-de-trabajo.md) | `/blog/escribir-un-aviso-de-trabajo/` | bajo* | Abogado (ligera) | 1,267 | borrador | 2027-06-30 |
 | TAL-N-02 | [Qué preguntar en una entrevista de trabajo y qué no](negocios/que-preguntar-en-una-entrevista-y-que-no.md) | `/blog/que-preguntar-en-una-entrevista/` | bajo* | Abogado (ligera) | 1,369 | borrador | 2027-06-30 |
 | TAL-G-16 | [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista](guias/preguntas-dificiles-de-entrevista.md) | `/talento/guias/preguntas-dificiles-de-entrevista/` | bajo | Ninguna externa (lectura interna) | 1,163 | borrador | 2027-12-31 |
+| TAL-G-17 | [Carta de renuncia: cómo escribirla y entregarla](guias/carta-de-renuncia.md) | `/talento/guias/carta-de-renuncia/` | medio* | Abogado | 1,403 | borrador | 2027-06-30 |
+| TAL-N-03 | [Periodo de prueba: cuánto dura y cómo terminarlo bien](negocios/periodo-de-prueba.md) | `/blog/periodo-de-prueba/` | medio* | Abogado | 1,546 | borrador | 2027-06-30 |
+| TAL-N-04 | [Su primer trabajador, paso a paso](negocios/su-primer-trabajador.md) | `/blog/su-primer-trabajador/` | medio* | Abogado y contador | 1,608 | borrador | 2027-06-30 |
+| TAL-N-05 | [Cómo fijar el sueldo de su aviso](negocios/sueldo-de-su-aviso.md) | `/blog/sueldo-de-su-aviso/` | medio | Abogado y contador | 1,628 | borrador | 2027-06-30 |
+| TAL-N-06 | [Sueldo mínimo por día y por hora (sección para ampliar el artículo existente)](negocios/sueldo-minimo-por-dia-y-por-hora.md) | `amplía `/blog/sueldo-minimo/`` | medio* | Abogado y contador | 1,461 | borrador | 2027-06-30 |
 
-Total: 18 piezas, unas 23,000 palabras. TAL-G-09 vence el 31-dic-2026, antes de
+Total: 23 piezas, unas 31,000 palabras. TAL-G-09 vence el 31-dic-2026, antes de
 que salgan las guías: su sección sobre la CTS (compensación por tiempo de
 servicios) hay que reescribirla con lo que rija desde el 1-ene-2027.
 
@@ -218,6 +223,7 @@ encabezado.
 | [decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md) | Las decisiones que solo la fundadora puede tomar para que el contenido avance, cada una con su opción recomendada y lo que se ejecuta si no responde |
 | [apuestas-12-semanas.md](apuestas-12-semanas.md) | Las apuestas de las primeras 12 semanas desde el 4-ene-2027, quién las hace, cuándo se abandonan y con qué dato se miden |
 | [arreglos-www.md](arreglos-www.md) | El pedido para el repositorio `Coddvisor/web`: diez arreglos, la decisión sobre el cierre de los 25 artículos y la sección `/talento/` |
+| [entrega-www/LEEME.md](entrega-www/LEEME.md) | Lo construido para el sitio (la sección `/talento/guias/` y tres herramientas) como 22 parches listos para aplicar en `Coddvisor/web`, con capturas y lo que sigue abierto |
 | [herramientas-gratuitas.md](herramientas-gratuitas.md) | Las herramientas que no le cuestan nada a quien las usa: cuáles hacer, cuáles no y en qué orden |
 
 ## 10. Cobertura frente al plan
@@ -226,7 +232,7 @@ Se comparó con `../propuestas/talento-contenidos.md` y con el mapa de demanda
 de los informes privados. La comparación de temas con las páginas de www se
 hizo por tema, no línea por línea.
 
-### Guías para quien busca trabajo: 13 de las 14 existen, más 3 que el plan no numera
+### Guías para quien busca trabajo: 13 de las 14 existen, más 4 que el plan no numera
 
 | N.º del plan | Tema | Pieza |
 |---|---|---|
@@ -247,23 +253,24 @@ hizo por tema, no línea por línea.
 | sin número | Señales de una oferta falsa | TAL-G-02 (del plan de «las primeras semanas» y de la guía contra estafas) |
 | sin número | Cómo leer un aviso de trabajo | TAL-G-15 (de «las primeras semanas») |
 | sin número | Preguntas difíciles de entrevista | TAL-G-16 (pedida el 16-dic-2026) |
+| sin número | Carta de renuncia | TAL-G-17 (20-dic-2026) |
 
-### Artículos para el dueño: 2 de los 12 existen
+### Artículos para el dueño: 6 de los 12 existen (TAL-N-06 es una sección, no una página)
 
 | N.º del plan | Tema | Pieza |
 |---|---|---|
-| 1 | Su primer trabajador, paso a paso | Falta. TAL-N-01 y TAL-N-02 ya lo enlazan |
+| 1 | Su primer trabajador, paso a paso | TAL-N-04 |
 | 2 | Cómo escribir un aviso de trabajo | TAL-N-01 |
-| 3 | Cómo fijar el sueldo de su aviso | Falta. Ya lo enlazan TAL-N-01 y TAL-N-02. Sin sueldos de mercado hasta tener datos propios |
+| 3 | Cómo fijar el sueldo de su aviso | TAL-N-05. Sin sueldos de mercado hasta tener datos propios |
 | 4 | Contrato de trabajo para su negocio | Falta. El modelo para firmar solo sale si lo revisa un abogado |
 | 5 | ¿Planilla o recibo por honorarios? | Falta |
-| 6 | Periodo de prueba | Falta (la cifra ya está declarada como `periodo_prueba` en TAL-G-15) |
+| 6 | Periodo de prueba | TAL-N-03 |
 | 7 | ¿Nuevo RUS con trabajadores? | Falta. Lo revisa un contador |
 | 8 | Contratar para Navidad u otra temporada | Falta. Se publica para la campaña de 2027 |
 | 9 | Qué preguntar en una entrevista, y qué no | TAL-N-02 |
 | 10 | Practicantes en su negocio | Falta |
 | 11 | ¿Su negocio necesita SCTR? | Falta. Sin precios |
-| 12 | Cuánto es lo mínimo por día o por hora | Falta. No como página nueva: se amplía el artículo de sueldo mínimo que ya existe en www |
+| 12 | Cuánto es lo mínimo por día o por hora | TAL-N-06: una sección para pegar en el artículo de sueldo mínimo que ya existe en www, no una página nueva |
 
 ### Temas fuera del plan que la demanda muestra
 

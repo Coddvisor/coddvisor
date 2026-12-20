@@ -1,0 +1,649 @@
+From a8b39b4f2b6ad81ff6639ee2639d509cb8d80843 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:12 +0000
+Subject: [PATCH 12/22] =?UTF-8?q?Aviso=20a=20un=20familiar=20antes=20de=20?=
+ =?UTF-8?q?ir:=20la=20p=C3=A1gina,=20su=20gu=C3=ADa=20y=20su=20tema=20(con?=
+ =?UTF-8?q?=20sus=20pruebas)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ pruebas/aviso-familiar-pagina.test.mjs        | 196 +++++++++++++
+ pruebas/aviso-familiar.test.mjs               |  12 +-
+ pruebas/lectura.test.mjs                      |   4 +-
+ pruebas/paginas-interiores.test.mjs           |   1 +
+ public/herramientas/aviso-familiar.js         |   2 +-
+ src/datos/herramientas.ts                     |  11 +
+ src/datos/ilustraciones.ts                    |   2 +
+ src/datos/temas.ts                            |  10 +-
+ .../herramientas/aviso-a-un-familiar.astro    | 276 ++++++++++++++++++
+ 9 files changed, 504 insertions(+), 10 deletions(-)
+ create mode 100644 pruebas/aviso-familiar-pagina.test.mjs
+ create mode 100644 src/pages/herramientas/aviso-a-un-familiar.astro
+
+diff --git a/pruebas/aviso-familiar-pagina.test.mjs b/pruebas/aviso-familiar-pagina.test.mjs
+new file mode 100644
+index 0000000..4cd4a2a
+--- /dev/null
++++ b/pruebas/aviso-familiar-pagina.test.mjs
+@@ -0,0 +1,196 @@
++// La página de «Aviso a un familiar antes de ir» (/herramientas/aviso-a-un-familiar/): su registro en
++// src/datos/herramientas.ts, cómo está armada, la bandera de Talento y la prueba de silencio de la página.
++// La cuenta, la pantalla y lo que dicen los datos están en aviso-familiar.test.mjs.
++//
++// Lo que se cuida aquí:
++// - la herramienta está registrada, en un tema que existe, y su página se arma con los datos;
++// - la invitación a Talento sale de un solo componente y de la bandera: apagada, no se pinta en ninguna
++//   parte; prendida, una sola vez y con «?de=herramienta»;
++// - la página no carga nada de otro sitio, no guarda nada y no envía el formulario a ninguna parte;
++// - las seis comprobaciones salen en la página, cada una con su fuente en el pie.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { existsSync, readFileSync } from 'node:fs';
++import { paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
++import { paraElNavegador, comprobaciones, fuentes, loQueNoEs, invitacion, invitacionTalento } from '../src/datos/aviso-familiar.ts';
++import { herramientas } from '../src/datos/herramientas.ts';
++import { temas, ubicar } from '../src/datos/temas.ts';
++import { talento } from '../src/datos/talento.ts';
++
++const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
++const PAGINA = 'src/pages/herramientas/aviso-a-un-familiar.astro';
++const HREF = '/herramientas/aviso-a-un-familiar/';
++const plano = (x) => JSON.parse(JSON.stringify(x));
++const ARCHIVOS = ['aviso-familiar-cuenta.js', 'aviso-familiar.js'];
++const VENTANA = { CODDVISOR_AVISO: plano(paraElNavegador) };
++const CAMPOS = { negocio: '', direccion: '', dia: '', hora: '', con: '', enlace: '' };
++const abrir = (campos = {}, extra = {}) => paginaFalsa({ archivos: ARCHIVOS, formulario: 'aviso', campos: { ...CAMPOS, ...campos }, ventana: VENTANA, hoy: '2026-12-20T15:00:00Z', ...extra });
++
++/* ---------- La invitación a Talento y su bandera ---------- */
++
++test('la invitación a Talento es la de la ficha, y con la bandera apagada no hay invitación', () => {
++  assert.equal(invitacionTalento.texto, 'Busque avisos de su ciudad en Talento. No le cuesta nada.');
++  assert.equal(invitacion({ abierto: false, href: 'https://talento.coddvisor.com/' }), null);
++  assert.equal(invitacion({ abierto: false }), null);
++  assert.equal(invitacion(undefined), null);
++  assert.equal(invitacion({ abierto: 'sí', href: 'https://talento.coddvisor.com/' }), null, 'solo un true de verdad la prende');
++});
++
++test('con la bandera prendida sale una sola invitación, con el enlace ?de=herramienta', () => {
++  const i = invitacion({ abierto: true, href: 'https://talento.coddvisor.com/' });
++  assert.deepEqual(plano(i), { texto: 'Busque avisos de su ciudad en Talento. No le cuesta nada.', href: 'https://talento.coddvisor.com/?de=herramienta' });
++  // Si la dirección de Talento ya trae algo, no se pisa.
++  assert.equal(invitacion({ abierto: true, href: 'https://talento.coddvisor.com/avisos/?ciudad=lima' }).href,
++    'https://talento.coddvisor.com/avisos/?ciudad=lima&de=herramienta');
++});
++
++test('el archivo de la bandera trae lo que el sitio espera', () => {
++  assert.equal(typeof talento.abierto, 'boolean');
++  assert.match(talento.href, /^https:\/\/talento\.coddvisor\.com\/$/);
++});
++
++
++test('la página usa la bandera una sola vez y no escribe la invitación ni su enlace a mano', () => {
++  const fuente = leer(PAGINA);
++  assert.equal((fuente.match(/<InvitacionTalento\b/g) ?? []).length, 1, 'una sola invitación en la página');
++  assert.match(fuente, /import \{ talento \} from '\.\.\/\.\.\/datos\/talento'/);
++  assert.match(fuente, /<InvitacionTalento\b[^>]*talento=\{talento\}/);
++  for (const dura of ['Busque avisos', 'talento.coddvisor.com', 'de=herramienta']) assert.ok(!fuente.includes(dura), `la página trae «${dura}» escrito`);
++  const componente = leer('src/components/InvitacionTalento.astro');
++  assert.match(componente, /invitacion\(talento\)/);
++  for (const dura of ['Busque avisos', 'talento.coddvisor.com', 'de=herramienta']) assert.ok(!componente.includes(dura), `el componente trae «${dura}» escrito`);
++});
++
++const ARMADA = new URL('../dist/herramientas/aviso-a-un-familiar/index.html', import.meta.url);
++const sinDist = !existsSync(ARMADA) && 'sin dist/: corra npm run build';
++const principal = (html) => /<main\b[^>]*>([\s\S]*)<\/main>/.exec(html)?.[1] ?? '';
++
++test('la página armada sigue la bandera: apagada, no hay invitación en ninguna parte; prendida, una sola', { skip: sinDist }, () => {
++  const html = readFileSync(ARMADA, 'utf8');
++  const veces = (html.match(/Busque avisos de su ciudad en Talento/g) ?? []).length;
++  const enlaces = (html.match(/https:\/\/talento\.coddvisor\.com\/\?de=herramienta/g) ?? []).length;
++  if (talento.abierto) {
++    assert.equal(veces, 1);
++    assert.equal(enlaces, 1);
++  } else {
++    assert.equal(veces, 0, 'con la bandera apagada la invitación no se pinta');
++    assert.equal(enlaces, 0);
++    assert.ok(!/No le cuesta nada/.test(principal(html)), 'tampoco su segunda frase');
++    assert.ok(!/href="https:\/\/talento\.coddvisor\.com/.test(principal(html)), 'ni un enlace a Talento en la herramienta');
++  }
++});
++
++/* ---------- Registro y página ---------- */
++
++const yo = () => herramientas.find((h) => h.href === HREF);
++
++test('la herramienta está en src/datos/herramientas.ts, con su tema, y su página existe', () => {
++  const h = yo();
++  assert.ok(h, 'falta el registro en herramientas.ts');
++  assert.equal(h.nombre, 'Aviso a un familiar antes de ir');
++  assert.equal(ubicar(h.categoria, h.subtema, 'aviso-familiar').nombre, h.categoria);
++  assert.ok(temas.some((t) => t.nombre === h.categoria));
++  assert.match(h.publicada, /^\d{4}-\d{2}-\d{2}$/);
++  assert.ok(existsSync(new URL(`../${PAGINA}`, import.meta.url)));
++  assert.equal(herramientas.filter((x) => x.href === HREF).length, 1);
++  for (const campo of ['nombre', 'frase', 'guia', 'resumen']) assert.doesNotMatch(h[campo], /gratis|gratuit|\bseguro\b|confiable/i, campo);
++  assert.equal(h.verificada, undefined, 'no es una fórmula legal: no lleva fecha de verificación contra una norma');
++});
++
++test('la página arma su hoja con los datos, carga la cuenta antes que la pantalla y no saca nada del sitio', () => {
++  const fuente = leer(PAGINA);
++  assert.match(fuente, /import \{[^}]*paraElNavegador[^}]*\} from '\.\.\/\.\.\/datos\/aviso-familiar'/);
++  assert.match(fuente, /define:vars=\{\{ aviso: paraElNavegador \}\}[^>]*>window\.CODDVISOR_AVISO = aviso;/);
++  const programas = [...fuente.matchAll(/<script\b[^>]*src=\{conVersion\('\/herramientas\/([\w-]+\.js)'\)\}[^>]*>/g)].map((m) => m[1]);
++  assert.deepEqual(programas, ['aviso-familiar-cuenta.js', 'aviso-familiar.js', 'guia.js']);
++  for (const m of fuente.matchAll(/<script\b[^>]*src=\{conVersion\('\/herramientas\/[\w-]+\.js'\)\}[^>]*>/g)) assert.match(m[0], /\sdefer\b/, m[0]);
++  // El formulario no se envía a ninguna parte: sin «action», método «dialog» y «novalidate».
++  const formulario = /<form\b[^>]*id="aviso"[^>]*>/.exec(fuente)?.[0] ?? '';
++  assert.ok(formulario, 'falta el formulario #aviso');
++  assert.doesNotMatch(formulario, /\saction=/);
++  assert.match(formulario, /method="dialog"/);
++  assert.match(formulario, /\sdata-calculadora\b/);
++  assert.match(formulario, /autocomplete="off"/);
++  assert.equal((fuente.match(/<form\b/g) ?? []).length, 1);
++  assert.equal((fuente.match(/<h1\b/g) ?? []).length, 0, 'el h1 lo pone <EncabezadoInterior>');
++  assert.equal((fuente.match(/<CierreFuerte\b/g) ?? []).length, 0, 'no lleva el cierre de Coddvisor: la única invitación es la de Talento');
++});
++
++test('cada campo de la página tiene su etiqueta, su máximo sale de los datos y ninguno guarda nada', () => {
++  const fuente = leer(PAGINA);
++  for (const nombre of ['negocio', 'direccion', 'dia', 'hora', 'con', 'enlace']) {
++    const campo = new RegExp(`<input\\b[^>]*\\bname="${nombre}"[^>]*>`).exec(fuente)?.[0];
++    assert.ok(campo, `falta el campo ${nombre}`);
++    const id = /\bid="([^"]+)"/.exec(campo)?.[1];
++    assert.ok(id && fuente.includes(`for="${id}"`), `${nombre}: su <label for="${id}">`);
++    assert.match(campo, /autocomplete="off"/, nombre);
++  }
++  assert.match(fuente.match(/<input\b[^>]*name="dia"[^>]*>/)[0], /type="date"/);
++  assert.match(fuente.match(/<input\b[^>]*name="hora"[^>]*>/)[0], /type="time"/);
++  // El campo «enlace» es el del aviso: su tope es `limites.aviso` (`limites.enlace` es el del mensaje entero).
++  for (const [nombre, limite] of [['negocio', 'negocio'], ['direccion', 'direccion'], ['con', 'con'], ['enlace', 'aviso']]) {
++    assert.match(fuente.match(new RegExp(`<input\\b[^>]*name="${nombre}"[^>]*>`))[0], new RegExp(`maxlength=\\{limites\\.${limite}\\}`), `${nombre}: maxlength de los datos`);
++  }
++});
++
++test('la pantalla, al abrir con la hoja vacía, espera los datos sin quejarse', () => {
++  const p = abrir();
++  assert.equal(p.r('veredicto'), paraElNavegador.estados.vacio.v);
++  assert.equal(p.r('linea'), paraElNavegador.estados.vacio.l);
++  assert.equal(p.de('.ver-estado').getAttribute('data-e'), 'vacio');
++  assert.equal(p.r('mensaje'), '');
++  assert.equal(p.de('[data-enviar]').hidden, true, 'sin mensaje no hay botón de enviar');
++  assert.equal(p.de('[data-enviar]').getAttribute('href'), null);
++  assert.equal(p.de('[data-copiar]').disabled, true);
++  assert.deepEqual(faltanEnLaPagina(p.pedidos, 'aviso-a-un-familiar.astro'), []);
++});
++
++test('prueba de silencio: la página no carga nada de otro sitio y solo habla con su propio contador', () => {
++  const fuente = leer(PAGINA);
++  // Nada que el navegador baje solo desde fuera: ni programas, ni hojas, ni imágenes, ni marcos, ni fuentes.
++  assert.doesNotMatch(fuente, /<(script|link|img|iframe|video|audio|source|embed|object)\b[^>]*\b(src|href|data)="https?:/i);
++  assert.doesNotMatch(fuente, /@import|url\(\s*['"]?https?:/);
++  assert.doesNotMatch(fuente, /<form\b[^>]*\baction=/);
++  assert.doesNotMatch(fuente, /localStorage|sessionStorage|document\.cookie|fetch\(/);
++});
++
++test('prueba de silencio: la página armada solo baja de su propio sitio, y sus enlaces de afuera son los de las fuentes', { skip: sinDist }, () => {
++  const html = readFileSync(ARMADA, 'utf8');
++  // Todo lo que el navegador baja solo (programas, hojas, imágenes, marcos) es del propio sitio.
++  const bajan = [...html.matchAll(/<(?:script|link|img|iframe|source|embed|object|video|audio)\b[^>]*?\b(?:src|href|data)="([^"]+)"[^>]*>/gi)]
++    .filter((m) => !/<a\b/i.test(m[0]) && !/rel="(canonical|alternate)"/.test(m[0])).map((m) => m[1]);
++  assert.ok(bajan.length > 5, 'se leyeron los programas y las hojas de la página');
++  const ajenos = bajan.filter((d) => /^(?:https?:)?\/\//i.test(d));
++  assert.deepEqual(ajenos, [], 'ningún programa, hoja, imagen ni marco viene de otro sitio');
++  // Los enlaces hacia fuera del <main> son del molde del sitio; dentro del <main>, solo las fuentes y WhatsApp (que arma el programa).
++  const afuera = [...principal(html).matchAll(/<a\b[^>]*\bhref="(https?:[^"]+)"/g)].map((m) => m[1]);
++  const permitidos = new Set(fuentes.map((f) => f.url).concat(talento.abierto ? [`${talento.href}?de=herramienta`] : []));
++  assert.deepEqual(afuera.filter((d) => !permitidos.has(d)), [], 'los enlaces hacia otros sitios son los de las alertas');
++  // Las alertas se leen en su propio enlace: cada fuente, una vez.
++  for (const f of fuentes) assert.equal(afuera.filter((d) => d === f.url).length, 1, f.url);
++  // El formulario no tiene dirección de envío.
++  assert.doesNotMatch(/<form\b[^>]*>/.exec(html)?.[0] ?? '', /\saction=/);
++});
++
++test('la página armada tiene un solo h1, su guía y las seis comprobaciones con sus fuentes en el pie', { skip: sinDist }, () => {
++  const html = readFileSync(ARMADA, 'utf8');
++  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
++  assert.match(html, /<h1[^>]*>Aviso a un familiar antes de ir\.?<\/h1>/);
++  const enPagina = principal(html);
++  assert.equal((enPagina.match(/data-comprobacion=/g) ?? []).length, 6);
++  for (const c of comprobaciones) assert.ok(enPagina.replace(/&nbsp;/g, ' ').includes(c.texto.replace(/«/g, '«')) || enPagina.includes(c.texto.split('«')[0]), c.id);
++  assert.ok(enPagina.includes(loQueNoEs));
++  assert.ok(enPagina.includes('id="guia-t"'));
++  for (const f of fuentes) assert.ok(enPagina.includes(`href="${f.url}"`), f.url);
++});
++
++test('la página no dice «seguro», «confiable» ni «gratis»', () => {
++  assert.doesNotMatch(leer(PAGINA), /\bseguro\b|\bsegura\b|confiable|gratis|gratuit/i);
++});
++
++test('el botón de enviar no lleva el gancho [data-wa] del sitio: sitio.js le pondría el WhatsApp de Coddvisor', () => {
++  const sitio = leer('public/sitio.js');
++  assert.match(sitio, /querySelectorAll\('\[data-wa\]'\)/, 'el gancho del sitio sigue siendo [data-wa]');
++  assert.doesNotMatch(leer(PAGINA), /\sdata-wa[\s=>]/, 'la página usa data-enviar');
++  assert.doesNotMatch(leer('public/herramientas/aviso-familiar.js'), /data-wa\b/);
++});
+diff --git a/pruebas/aviso-familiar.test.mjs b/pruebas/aviso-familiar.test.mjs
+index 08f2306..2386ffd 100644
+--- a/pruebas/aviso-familiar.test.mjs
++++ b/pruebas/aviso-familiar.test.mjs
+@@ -433,19 +433,19 @@ test('la pantalla arma el mensaje al escribir, y el botón lleva a WhatsApp con
+   p.escribir({ negocio: FICHA.negocio });
+   assert.equal(p.de('.ver-estado').getAttribute('data-e'), 'falta');
+   assert.match(p.r('linea'), /^Para armar el mensaje, falta la dirección o una referencia, el día y la hora\.$/);
+-  assert.equal(p.de('[data-wa]').hidden, true);
++  assert.equal(p.de('[data-enviar]').hidden, true);
+   p.escribir({ direccion: FICHA.direccion, dia: FICHA.dia, hora: FICHA.hora, con: FICHA.con });
+   assert.equal(p.de('.ver-estado').getAttribute('data-e'), 'listo');
+   assert.equal(p.r('veredicto'), paraElNavegador.estados.listo.v);
+   const esperado = armar();
+   assert.equal(p.r('mensaje'), esperado.mensaje);
+-  assert.equal(p.de('[data-wa]').hidden, false);
+-  assert.equal(p.de('[data-wa]').getAttribute('href'), esperado.enlace);
++  assert.equal(p.de('[data-enviar]').hidden, false);
++  assert.equal(p.de('[data-enviar]').getAttribute('href'), esperado.enlace);
+   assert.equal(p.de('[data-copiar]').disabled, false);
+   // Borrar un dato vuelve a esconder el botón.
+   p.escribir({ direccion: '' });
+-  assert.equal(p.de('[data-wa]').hidden, true);
+-  assert.equal(p.de('[data-wa]').getAttribute('href'), null);
++  assert.equal(p.de('[data-enviar]').hidden, true);
++  assert.equal(p.de('[data-enviar]').getAttribute('href'), null);
+   assert.equal(p.r('mensaje'), '');
+ });
+ 
+@@ -555,7 +555,7 @@ test('prueba de silencio: llenar cada campo, armar, copiar, el ejemplo y borrar
+   assert.deepEqual(abiertas, [], 'la página no abre nada por su cuenta: la persona toca el botón de WhatsApp');
+   // El único camino hacia fuera es el botón, y lo toca la persona.
+   p.escribir({ negocio: 'Tienda Las Flores', direccion: 'Jr. Lima 123', dia: '2027-01-12', hora: '09:30' });
+-  assert.match(p.de('[data-wa]').getAttribute('href'), /^https:\/\/wa\.me\/\?text=/);
++  assert.match(p.de('[data-enviar]').getAttribute('href'), /^https:\/\/wa\.me\/\?text=/);
+ });
+ 
+ test('prueba de silencio: si el portapapeles no está, lo dice y tampoco sale nada', async () => {
+diff --git a/pruebas/lectura.test.mjs b/pruebas/lectura.test.mjs
+index b6e1520..95588fc 100644
+--- a/pruebas/lectura.test.mjs
++++ b/pruebas/lectura.test.mjs
+@@ -25,8 +25,8 @@ const { ilustraciones } = await import(new URL('src/datos/ilustraciones.ts', SIT
+ const TEMAS = [...leer('src/datos/temas.ts').matchAll(/nombre:\s*'([^']+)',\s*\n\s*id:\s*'([^']+)'/g)]
+   .map((m) => ({ nombre: m[1], id: m[2] }));
+ 
+-test('se leen los nueve temas del blog', () => {
+-  assert.equal(TEMAS.length, 9, TEMAS.map((t) => t.id).join(', '));
++test('se leen los diez temas del blog', () => {
++  assert.equal(TEMAS.length, 10, TEMAS.map((t) => t.id).join(', '));
+ });
+ 
+ test('cada tema del blog tiene su dibujo', () => {
+diff --git a/pruebas/paginas-interiores.test.mjs b/pruebas/paginas-interiores.test.mjs
+index 195bf2a..76586f1 100644
+--- a/pruebas/paginas-interiores.test.mjs
++++ b/pruebas/paginas-interiores.test.mjs
+@@ -19,6 +19,7 @@ const INTERIORES = [
+   'src/pages/pregunta.astro',
+   'src/pages/libro-de-reclamaciones.astro',
+   'src/pages/404.astro',
++  'src/pages/herramientas/aviso-a-un-familiar.astro',
+   'src/pages/herramientas/cierre-de-caja.astro',
+   'src/pages/herramientas/compare-dos-ofertas.astro',
+   'src/pages/herramientas/costo-real-de-un-integrante.astro',
+diff --git a/public/herramientas/aviso-familiar.js b/public/herramientas/aviso-familiar.js
+index 4f440cf..bc1c078 100644
+--- a/public/herramientas/aviso-familiar.js
++++ b/public/herramientas/aviso-familiar.js
+@@ -23,7 +23,7 @@
+ 
+   var CAMPOS = ['negocio', 'direccion', 'dia', 'hora', 'con', 'enlace'];
+   var DE_FECHA = ['dia', 'hora'];
+-  var wa = $('[data-wa]'), copiar = $('[data-copiar]');
++  var wa = $('[data-enviar]'), copiar = $('[data-copiar]');
+   var ultimo = null;
+ 
+   function valor(k) { return form.elements[k].value; }
+diff --git a/src/datos/herramientas.ts b/src/datos/herramientas.ts
+index 15a7e7b..ab91d65 100644
+--- a/src/datos/herramientas.ts
++++ b/src/datos/herramientas.ts
+@@ -138,6 +138,17 @@ export const herramientas: Herramienta[] = [
+     publicada: '2026-12-20',
+     lectura: 4,
+   },
++  {
++    nombre: 'Aviso a un familiar antes de ir',
++    frase: 'Arme el mensaje con el lugar y la hora de su cita de trabajo, y revise seis comprobaciones',
++    href: '/herramientas/aviso-a-un-familiar/',
++    guia: 'Cómo avisar a un familiar antes de ir a una cita de trabajo',
++    resumen: 'Qué decirle a alguien de confianza antes de ir a una entrevista con un negocio que no conoce, y seis comprobaciones antes de salir.',
++    categoria: 'Buscar trabajo',
++    subtema: 'Antes de una cita de trabajo',
++    publicada: '2026-12-20',
++    lectura: 3,
++  },
+ ];
+ 
+ export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+diff --git a/src/datos/ilustraciones.ts b/src/datos/ilustraciones.ts
+index 71d06a2..35d203f 100644
+--- a/src/datos/ilustraciones.ts
++++ b/src/datos/ilustraciones.ts
+@@ -29,4 +29,6 @@ export const ilustraciones: Record<string, string> = {
+   equipo: `<circle cx="44" cy="30" r="9"/><path d="M28 64a16 16 0 0 1 32 0"/><circle cx="78" cy="30" r="9" ${ACENTO}/><path d="M62 64a16 16 0 0 1 32 0" ${ACENTO}/>`,
+   // Desarrollo Organizacional: una planta que crece.
+   desarrollo: `<path d="M42 66h36"/><path d="M60 66V32"/><path d="M60 46c-12 0-20-7-20-18 12 0 20 7 20 18z"/><path d="M60 38c0-12 8-20 22-20 0 12-8 20-22 20z" ${ACENTO}/>`,
++  // Buscar trabajo: el punto en el mapa de a dónde va la persona, con su camino.
++  trabajo: `<path d="M60 12a16 16 0 0 1 16 16c0 12-16 28-16 28S44 40 44 28a16 16 0 0 1 16-16z"/><circle cx="60" cy="28" r="5" ${ACENTO}/><path d="M24 66h72"/><path d="M34 66h8M54 66h12M78 66h8" ${ACENTO}/>`,
+ };
+diff --git a/src/datos/temas.ts b/src/datos/temas.ts
+index 3bf66db..0979e9e 100644
+--- a/src/datos/temas.ts
++++ b/src/datos/temas.ts
+@@ -1,6 +1,6 @@
+ // Temas del blog: UN solo lugar.
+ //
+-// Promete: los 9 temas del blog, en el orden en que se muestran, cada uno con la duda que resuelve
++// Promete: los 10 temas del blog, en el orden en que se muestran, cada uno con la duda que resuelve
+ // y sus subtemas. Lo aprobó la fundadora el 21 de noviembre de 2026.
+ // Asume: cada guía de herramienta (src/datos/herramientas.ts) y cada artículo (src/articulos/*.md)
+ // dice su `categoria` y su `subtema` con estos mismos nombres, letra por letra.
+@@ -69,6 +69,14 @@ export const temas = [
+     duda: 'Que las personas buenas se queden y crezcan con su negocio.',
+     subtemas: ['Cultura de su negocio', 'Clima y permanencia', 'Crecer dentro del negocio', 'Intraemprendimiento', 'Liderar'],
+   },
++  {
++    // El único tema que no es para quien lleva un negocio, sino para quien busca trabajo en uno. Va al
++    // final: el blog sigue siendo, sobre todo, para el dueño. Se muestra con tres artículos o más.
++    nombre: 'Buscar trabajo',
++    id: 'trabajo',
++    duda: 'Ir a una entrevista o a una cita de trabajo con cuidado.',
++    subtemas: ['Antes de una cita de trabajo'],
++  },
+ ] as const;
+ 
+ export type Tema = (typeof temas)[number];
+diff --git a/src/pages/herramientas/aviso-a-un-familiar.astro b/src/pages/herramientas/aviso-a-un-familiar.astro
+new file mode 100644
+index 0000000..fbdb41b
+--- /dev/null
++++ b/src/pages/herramientas/aviso-a-un-familiar.astro
+@@ -0,0 +1,276 @@
++---
++// Herramienta: «Aviso a un familiar antes de ir» (ficha 11, A14, de «Herramientas que no le cuestan
++// nada»). La herramienta arriba y su guía debajo.
++// Promete: la persona que va a una entrevista o a una cita con un negocio que no conoce escribe a dónde va y
++// a qué hora, y arma un mensaje de WhatsApp para alguien de su confianza (sin número: ella elige a quién).
++// Debajo, seis comprobaciones antes de salir, con la alerta de la autoridad de donde sale cada una.
++// Nada de lo que escribe se guarda ni se envía: la página no habla con nadie salvo el contador propio del
++// sitio (pruebas/aviso-familiar-pagina.test.mjs, «prueba de silencio»). Por eso no lleva «Preguntas de otros
++// dueños» (PreguntasGuia, hechas para quien lleva un negocio) ni el cierre de Coddvisor: la única invitación
++// es la de Talento, y está apagada con su bandera (src/datos/talento.ts) hasta que Talento abra del todo.
++//
++// Todo lo que dice vive en src/datos/aviso-familiar.ts: aquí solo se pinta. El mensaje lo arma
++// public/herramientas/aviso-familiar-cuenta.js y la pantalla es public/herramientas/aviso-familiar.js.
++// Nunca afirma que un negocio o una oferta sea buena: la lista solo ayuda a preguntar.
++import Base from '../../layouts/Base.astro';
++import EncabezadoInterior from '../../components/EncabezadoInterior.astro';
++import InvitacionTalento from '../../components/InvitacionTalento.astro';
++import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
++import { conVersion } from '../../layouts/version';
++import { talento } from '../../datos/talento';
++import { paraElNavegador, comprobaciones, fuentes, lista, loQueNoEs } from '../../datos/aviso-familiar';
++
++const h = herramientas.find((x) => x.href === '/herramientas/aviso-a-un-familiar/')!;
++const { limites, estados } = paraElNavegador;
++// «Alerta del Ministerio de Trabajo, 10 y 11 de diciembre de 2026».
++const dicha = (texto: string, valores: Record<string, string>) => texto.replace(/\{(\w+)\}/g, (_, k) => valores[k]);
++const lectura = fechaLarga(fuentes[0].lectura);
++---
++<Base
++  titulo="Aviso a un familiar antes de ir a una cita de trabajo | Coddvisor"
++  descripcion="Arme el mensaje de WhatsApp para un familiar con el lugar y la hora de su cita de trabajo, y revise seis comprobaciones antes de salir. Sin registrarse.">
++<link slot="cabeza" rel="stylesheet" href={conVersion('/herramientas/herramienta.css')}>
++
++<EncabezadoInterior rotulo="Antes de ir a una cita de trabajo" titulo="Aviso a un familiar antes de ir." id="af-t">
++  <p class="bajada">Va a una entrevista o a una cita con un negocio que no conoce. Escriba a dónde va y a qué hora, y arme el mensaje para una persona de su confianza. Debajo, seis comprobaciones antes de salir.</p>
++  <ul class="confianza">
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sin registrarse</li>
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No le pedimos su correo ni su número</li>
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lo que escribe no se guarda ni lo recibimos</li>
++  </ul>
++</EncabezadoInterior>
++
++<section class="her-sec af" aria-label="Aviso a un familiar antes de ir">
++  <div class="col col--ancho">
++    <div class="lienzo">
++      <!-- method="dialog" y sin «action»: aunque no cargue el programa, Enter no manda lo escrito a ninguna dirección. -->
++      <form class="cierre" id="aviso" method="dialog" autocomplete="off" novalidate data-calculadora>
++        <div class="hoja">
++          <fieldset class="paso">
++            <legend><i>1</i>La cita</legend>
++            <div class="paso-campos paso-campos--2">
++              <div class="campo">
++                <label for="af-negocio">Nombre del negocio</label>
++                <input id="af-negocio" name="negocio" type="text" maxlength={limites.negocio} autocomplete="off" spellcheck="false">
++              </div>
++              <div class="campo">
++                <label for="af-direccion">Dirección o una referencia</label>
++                <input id="af-direccion" name="direccion" type="text" maxlength={limites.direccion} autocomplete="off" aria-describedby="af-direccion-n">
++                <small class="campo-nota" id="af-direccion-n">Por ejemplo: «Jr. Lima 123, a una cuadra del paradero».</small>
++              </div>
++              <div class="campo">
++                <label for="af-dia">Día de la cita</label>
++                <input id="af-dia" name="dia" type="date" autocomplete="off">
++              </div>
++              <div class="campo">
++                <label for="af-hora">Hora de la cita</label>
++                <input id="af-hora" name="hora" type="time" autocomplete="off">
++              </div>
++            </div>
++          </fieldset>
++
++          <fieldset class="paso">
++            <legend><i>2</i>Quién lo recibe y el aviso <small>(si quiere)</small></legend>
++            <div class="paso-campos paso-campos--2">
++              <div class="campo">
++                <label for="af-con">Con quién se ve</label>
++                <input id="af-con" name="con" type="text" maxlength={limites.con} autocomplete="off" aria-describedby="af-con-n">
++                <small class="campo-nota" id="af-con-n">Solo el nombre de pila.</small>
++              </div>
++              <div class="campo">
++                <label for="af-enlace">Enlace del aviso</label>
++                <input id="af-enlace" name="enlace" type="text" inputmode="url" maxlength={limites.aviso} autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="af-enlace-n">
++                <small class="campo-nota" id="af-enlace-n">Si el aviso trae un enlace, péguelo aquí. Debe empezar por https://.</small>
++              </div>
++            </div>
++          </fieldset>
++        </div>
++
++        <aside class="veredicto" aria-labelledby="af-res-t">
++          <p class="igv-et" id="af-res-t">Su mensaje</p>
++          <div class="ver-estado" data-e="vacio" role="status" aria-live="polite">
++            <p class="ver-v" data-r="veredicto">{estados.vacio.v}</p>
++            <p class="ver-l" data-r="linea">{estados.vacio.l}</p>
++          </div>
++          <p class="af-mensaje" data-r="mensaje" hidden></p>
++          <p class="af-avisos" data-r="avisos" hidden></p>
++          <div class="ver-acc">
++            <a class="btn-2 af-enviar" data-enviar href="#af-res-t" target="_blank" rel="noopener noreferrer" hidden>Enviar a mi familiar</a>
++            <button type="button" class="boton-claro" data-copiar disabled>Copiar el mensaje</button>
++            <p class="af-copiado" data-r="copiado" role="status" aria-live="polite"></p>
++            <button type="button" class="boton-claro" data-accion="ejemplo">Probar con un ejemplo</button>
++            <button type="button" class="enlace-boton" data-accion="borrar">Empezar de nuevo</button>
++          </div>
++          <p class="ver-nota">Se abre WhatsApp y usted elige a quién se lo manda. Lo que escribe no se guarda: si cierra la página, se borra.</p>
++        </aside>
++      </form>
++    </div>
++  </div>
++</section>
++
++<section class="seccion af-lista-sec" aria-labelledby="af-lista-t">
++  <div class="col guia-in">
++    <h2 class="titular guia-t" id="af-lista-t">{lista.titulo}</h2>
++    <p class="af-bajada">{lista.bajada}</p>
++    <ol class="af-lista">
++      {comprobaciones.map((c) => (
++        <li data-comprobacion={c.id}>
++          <p class="af-q">{c.texto}</p>
++          <p class="af-d">{c.detalle}</p>
++          <p class="af-f">{c.autoridad ? dicha(lista.fuente, { autoridad: c.autoridad, cuando: c.cuando! }) : (c.nota ?? lista.nuestra)}</p>
++        </li>
++      ))}
++    </ol>
++    <p class="af-no">{loQueNoEs}</p>
++    <InvitacionTalento talento={talento} />
++
++    <div class="af-fuentes">
++      <h3 class="af-fuentes-t" id="af-fuentes-t">{lista.pie}</h3>
++      <p class="af-fuentes-n">{dicha(lista.pieNota, { lectura })}</p>
++      <ul class="af-fuentes-l" aria-labelledby="af-fuentes-t">
++        {fuentes.map((f) => (
++          <li><a href={f.url} target="_blank" rel="noopener noreferrer">{f.autoridad}, {fechaLarga(f.fecha)}<span class="oculto"> (se abre en otra pestaña)</span></a>: {f.titulo}.</li>
++        ))}
++      </ul>
++    </div>
++  </div>
++</section>
++
++<!-- Guía: la herramienta, explicada. Es corta y propia: no copia la guía «Señales de una oferta falsa» de
++     Talento, que todavía no está en el sitio y por eso no se enlaza. -->
++<article class="guia guia-nueva" aria-labelledby="guia-t">
++  <div class="col">
++    <header class="guia-cab guia-in">
++      <p class="rotulo">Guía: {h.categoria}</p>
++      <h2 class="titular guia-t" id="guia-t">{h.guia}</h2>
++      <p class="guia-meta">{autor}, <time datetime={h.publicada}>{fechaLarga(h.publicada)}</time>, {h.lectura} min de lectura</p>
++    </header>
++
++    <nav class="guia-indice" aria-label="En esta guía">
++      <a href="#g-resumen" data-ind="g-resumen">En 30 segundos</a>
++      <a href="#g-porque" data-ind="g-porque">Por qué avisar</a>
++      <a href="#g-datos" data-ind="g-datos">Qué decirle</a>
++      <a href="#g-uso" data-ind="g-uso">Cómo se usa</a>
++      <a href="#g-cuadra" data-ind="g-cuadra">Si algo no cuadra</a>
++      <a href="#g-preguntas" data-ind="g-preguntas">Preguntas</a>
++    </nav>
++
++    <div class="resumen30 guia-sec" id="g-resumen">
++      <b class="r">EN 30 SEGUNDOS</b>
++      <p>Antes de ir a una cita con un negocio que no conoce, dígale a alguien dónde va y a qué hora, y escríbale al llegar y al salir. Revise las seis comprobaciones de arriba. Si algo no le cuadra, no vaya.</p>
++    </div>
++
++    <section class="guia-sec" id="g-porque" aria-labelledby="g-porque-t">
++      <h3 class="guia-sec-t" id="g-porque-t">¿Por qué avisar a alguien antes de ir?</h3>
++      <div class="guia-texto">
++        <p>Porque hay avisos de trabajo falsos. El 10 y el 11 de diciembre de 2026, el Ministerio de Trabajo advirtió de convocatorias que piden depósitos, que no explican qué hará la persona o que piden datos por enlaces sospechosos.</p>
++        <p>Avisar no detiene un engaño. Pero alguien sabe dónde está usted, a qué hora y con quién, y espera su mensaje. Es una costumbre sencilla y no le toma dos minutos.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-datos" aria-labelledby="g-datos-t">
++      <h3 class="guia-sec-t" id="g-datos-t">¿Qué le digo a mi familiar?</h3>
++      <div class="guia-texto">
++        <p>Lo justo para que sepa dónde buscarlo:</p>
++        <ul class="guia-lista">
++          <li><b>El nombre del negocio</b>, como figura en el aviso.</li>
++          <li><b>La dirección</b>, o una referencia si no hay número: «a una cuadra del paradero».</li>
++          <li><b>El día y la hora</b> de la cita.</li>
++          <li><b>Con quién se ve</b>, solo con su nombre de pila.</li>
++          <li><b>El enlace del aviso</b>, si lo hay, para que lo pueda ver.</li>
++        </ul>
++        <p>No le mande su DNI, sus claves ni fotos de sus documentos. El mensaje no los necesita.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-uso" aria-labelledby="g-uso-t">
++      <h3 class="guia-sec-t" id="g-uso-t">¿Cómo uso la herramienta?</h3>
++      <div class="guia-texto">
++        <ol class="guia-lista">
++          <li>Escriba el negocio, la dirección, el día y la hora de la cita.</li>
++          <li>Si sabe con quién se verá, escriba su nombre de pila. Si tiene el enlace del aviso, péguelo.</li>
++          <li>Lea el mensaje que aparece a la derecha, o más abajo en el celular.</li>
++          <li>Toque «Enviar a mi familiar». Se abre WhatsApp y usted elige a quién se lo manda.</li>
++          <li>Al llegar y al salir, escríbale. El mensaje ya le avisa que lo hará.</li>
++        </ol>
++        <p>Si prefiere otro medio, use «Copiar el mensaje» y péguelo donde quiera.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-cuadra" aria-labelledby="g-cuadra-t">
++      <h3 class="guia-sec-t" id="g-cuadra-t">¿Qué hago si algo no me cuadra?</h3>
++      <div class="guia-texto">
++        <p>No pague, no envíe datos y no vaya todavía. Cuéntele a la persona de su confianza lo que le llamó la atención. Un negocio de verdad puede esperar un día a que usted pregunte.</p>
++        <p>Si decide ir, que sea de día, a un local abierto al público, y no suba a un vehículo que le ofrezcan. Estos consejos son criterio de Coddvisor, no de una autoridad.</p>
++        <p>Una lista no puede decirle que una oferta es buena. Si todas las respuestas fueron «no», solo quiere decir que no vimos estas señales. Siga preguntando.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-preguntas" aria-labelledby="g-preguntas-t">
++      <h3 class="guia-sec-t" id="g-preguntas-t">Preguntas frecuentes</h3>
++      <div class="faq guia-faq">
++        <details>
++          <summary>¿Alguien ve lo que escribo?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>No. El mensaje se arma en su navegador y no se guarda. Solo sale cuando usted toca «Enviar a mi familiar»: va de su teléfono a WhatsApp, y de ahí a quien usted elija. Nosotros solo sumamos cuántas personas tocan el botón, sin su mensaje.</p>
++        </details>
++        <details>
++          <summary>¿La lista me dice si el negocio es bueno?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>No. Solo le ayuda a hacer preguntas antes de ir. Ni un «sí» prueba que el aviso sea falso, ni un «no» prueba que sea bueno.</p>
++        </details>
++        <details>
++          <summary>¿Y si no tengo a quién avisar?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Puede ser un amigo, un vecino o un compañero de estudios. Lo importante es que alguien sepa dónde está usted y espere su mensaje.</p>
++        </details>
++        <details>
++          <summary>¿Y si me piden que no le cuente a nadie a dónde voy?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Es una razón para no ir. Hágale una pregunta más al negocio, y cuéntele a alguien de su confianza lo que le dijeron.</p>
++        </details>
++      </div>
++    </section>
++  </div>
++</article>
++
++<script is:inline define:vars={{ aviso: paraElNavegador }}>window.CODDVISOR_AVISO = aviso;</script>
++<script is:inline src={conVersion('/herramientas/aviso-familiar-cuenta.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/aviso-familiar.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/guia.js')} defer></script>
++</Base>
++
++<style>
++  /* La hoja: dos pasos y, al lado, el mensaje. Los colores salen de colores.css; nada va a mano. */
++  .af .campo input[type="date"], .af .campo input[type="time"] { min-height:50px; }
++  /* El mensaje es lo que se manda: se lee tal cual, con sus saltos de línea, y se puede seleccionar. */
++  .af-mensaje { margin-top:14px; padding:14px 16px; border-radius:16px; background:var(--superficie); border:1px solid var(--borde); color:var(--tinta); font:400 15px/1.55 var(--sans); white-space:pre-line; overflow-wrap:anywhere; user-select:text; }
++  .af-avisos { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--aviso-fondo); color:var(--aviso); font-size:14px; font-weight:500; line-height:1.45; white-space:pre-line; }
++  .af-avisos[hidden], .af-mensaje[hidden] { display:none; }
++  .af-enviar { width:100%; }
++  .af-enviar[hidden] { display:none; }
++  .af-copiado { min-height:0; font-size:14px; color:var(--texto-2); text-align:center; }
++  .af-copiado:empty { display:none; }
++  /* Falta un dato: aviso, no error (todavía está escribiendo). Con el mensaje listo, el verde de «correcto». */
++  .af .ver-estado[data-e="falta"] { background:var(--aviso-fondo); }
++  .af .ver-estado[data-e="falta"] .ver-v { color:var(--aviso); }
++  .af .ver-estado[data-e="listo"] { background:var(--correcto-fondo); }
++  .af .ver-estado[data-e="listo"] .ver-v { color:var(--correcto); }
++  .af .ver-v { font-size:24px; }
++
++  /* Las seis comprobaciones: una lista numerada, con la pregunta a la vista y de dónde sale. */
++  .af-lista-sec .af-bajada { margin-top:14px; max-width:760px; font-size:18px; line-height:1.6; color:var(--texto-2); }
++  .af-lista { margin:28px 0 0; padding:0; list-style:none; counter-reset:comprobacion; display:grid; gap:0; max-width:760px; }
++  .af-lista li { position:relative; padding:20px 0 20px 52px; border-top:1px solid var(--borde); counter-increment:comprobacion; }
++  .af-lista li:last-child { border-bottom:1px solid var(--borde); }
++  .af-lista li::before { content:counter(comprobacion); position:absolute; left:0; top:20px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--hielo); color:var(--azul-real); font:700 14px var(--mono); }
++  .af-q { font-size:19px; font-weight:600; line-height:1.4; color:var(--tinta); }
++  .af-d { margin-top:6px; font-size:16px; line-height:1.55; color:var(--texto-2); }
++  .af-f { margin-top:8px; font:500 13px/1.5 var(--mono); color:var(--texto-2); }
++  .af-no { margin-top:28px; max-width:760px; padding:16px 18px; border-radius:16px; background:var(--superficie); border:1px solid var(--borde); font-size:17px; line-height:1.55; color:var(--tinta); }
++  .af-fuentes { margin-top:40px; max-width:760px; }
++  .af-fuentes-t { font-size:18px; font-weight:600; color:var(--tinta); }
++  .af-fuentes-n { margin-top:6px; font-size:14px; color:var(--texto-2); }
++  .af-fuentes-l { margin:12px 0 0; padding-left:1.2em; display:grid; gap:8px; font-size:14px; line-height:1.5; color:var(--texto-2); }
++  .af-fuentes-l a { color:var(--enlace); }
++  @media (max-width:620px) {
++    .af-lista li { padding-left:44px; }
++    .af-q { font-size:18px; }
++  }
++</style>
+-- 
+2.43.0
+

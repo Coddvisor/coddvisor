@@ -1,0 +1,90 @@
+From 522e8d0201e09dd90fba1a0dec93aa966a2a3425 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:25 +0000
+Subject: [PATCH 18/22] quita un archivo de rechazos
+
+---
+ LEEME.md.rej | 71 ----------------------------------------------------
+ 1 file changed, 71 deletions(-)
+ delete mode 100644 LEEME.md.rej
+
+diff --git a/LEEME.md.rej b/LEEME.md.rej
+deleted file mode 100644
+index 31b3a53..0000000
+--- a/LEEME.md.rej
++++ /dev/null
+@@ -1,71 +0,0 @@
+---- LEEME.md
+-+++ LEEME.md
+-@@ -55,6 +55,8 @@ estas piezas, primero se une el lado que acepta la forma vieja y la nueva, y des
+- | `servidor/sello.js`      | El sello del sitio: le prueba a la base que una hoja del libro pasó por el sitio (solo entonces sale la copia), y le dice desde qué dirección de internet |
+- | `servidor/firma.js`      | Cómo se presenta quien pregunta: roles, rubros, regiones y tamaños, en un solo lugar |
+- | `src/components/PreguntasGuia.astro`, `public/preguntas.js` | «¿Le sirvió?» y las preguntas al final de cada guía; `src/pages/pregunta.astro` es `/pregunta/`, donde cada persona ve su respuesta |
+-+| `src/datos/aviso-familiar.ts`, `public/herramientas/aviso-familiar-cuenta.js`, `public/herramientas/aviso-familiar.js` | «Aviso a un familiar antes de ir»: todo lo que dice (el mensaje, las seis comprobaciones, sus fuentes, «Lo que no es» y la invitación a Talento), el armado del mensaje y la pantalla (ver «Aviso a un familiar antes de ir») |
+-+| `src/components/InvitacionTalento.astro`, `src/datos/talento.ts` | La invitación a Talento, una sola por página, y la bandera que la prende (hoy apagada) |
+- | `public/contador.js`     | El contador de puerta: suma cada página abierta (ver «Visitas y panel del equipo») |
+- | `src/pages/equipo/`, `public/equipo/` | El panel `/equipo/` y su página de entrada. No salen en el menú ni en Google |
+- | `servidor/supabase.js`   | Dónde está la base del sitio (Supabase) y su llave pública, en un solo lugar |
+-@@ -307,6 +309,42 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/` de
+-   ni en el menú. La lleva la guía `src/articulos/fiado.md`. Sus columnas viven en la lista de la página;
+-   el botón de imprimir lo prende `public/herramientas/imprimir.js`, que sirve para cualquier hoja con un
+-   botón `data-imprimir`. `pruebas/fiado.test.mjs` revisa las columnas y los enlaces.
+-+- **Aviso a un familiar antes de ir** (`/herramientas/aviso-a-un-familiar/`, 20-dic-2026, ficha 11,
+-+  A14): es para quien va a una entrevista o a una cita con un negocio que no conoce. Escribe el negocio,
+-+  la dirección, el día y la hora (y, si quiere, con quién se ve y el enlace del aviso) y arma un mensaje
+-+  de WhatsApp sin número (`https://wa.me/?text=`): ella elige a quién se lo manda. Debajo, seis
+-+  comprobaciones con la alerta de donde sale cada una, «Lo que no es» y las fuentes con su enlace.
+-+  - **Nada se guarda ni se envía.** La página no usa localStorage, cookies, `fetch` ni `window.open`:
+-+    solo habla con el contador propio del sitio, que nunca manda lo escrito. El formulario es
+-+    `method="dialog"` y sin `action`, para que Enter no mande nada a ninguna dirección. Lo prueba la
+-+    «prueba de silencio» de `pruebas/aviso-familiar.test.mjs` (llena todos los campos y comprueba que
+-+    ninguna petición sale a otra dirección) y las pruebas de la página armada.
+-+  - **Todo lo que dice vive en `src/datos/aviso-familiar.ts`.** La cuenta (`aviso-familiar-cuenta.js`)
+-+    y la pantalla (`aviso-familiar.js`) no traen textos, ni la zona horaria, ni los días y meses:
+-+    los leen de ahí, igual que las otras herramientas. La hora es la de Lima (UTC-5, sin horario de
+-+    verano), tomada de `zona.minutosDesdeUtc`.
+-+  - **Las seis comprobaciones** son preguntas de sí o no, donde «sí» es la señal. Cinco salen de una
+-+    alerta de una autoridad (Ministerio de Trabajo, Autoridad Nacional de Protección de Datos
+-+    Personales, SUNAFIL) y dicen cuál y de qué fecha. La del «medio tiempo» que termina en «invertir»
+-+    **no** viene de una alerta: se dice «Pregunta de Coddvisor» y no se atribuye a nadie. No se citan
+-+    alertas de Indecopi ni del Ministerio del Interior. Nunca se dice que un negocio o una oferta sea
+-+    segura o confiable, ni «gratis».
+-+  - **No lleva «Preguntas de otros dueños» (`PreguntasGuia`) ni el cierre de Coddvisor**, a propósito:
+-+    esas preguntas guardan lo que la persona escribe, y esta herramienta no puede guardar nada. La
+-+    única invitación es la de Talento.
+-+  - **La invitación a Talento** («Busque avisos de su ciudad en Talento. No le cuesta nada.», con el
+-+    enlace marcado con su origen) la pinta `src/components/InvitacionTalento.astro` solo si
+-+    `talento.abierto` es `true` en `src/datos/talento.ts`. Hoy está en `false`: no aparece ni el texto
+-+    ni el enlace. Para prenderla, cambiar esa línea y volver a publicar; `pruebas/aviso-familiar-pagina.test.mjs`
+-+    prueba las dos cosas.
+-+  - **El botón «Enviar a mi familiar» no lleva `data-wa`.** Ese nombre lo usa `public/sitio.js` para
+-+    ponerle el WhatsApp de Coddvisor a los botones de contacto; si lo llevara, el mensaje iría a
+-+    Coddvisor. Por eso se llama `data-enviar` (hay una prueba).
+-+  - **Su tema del blog** es nuevo: «Buscar trabajo» (`src/datos/temas.ts`), el primero que no es para
+-+    quien lleva un negocio. Mientras tenga menos de tres guías, la suya sale en «Más guías».
+-+  - Pruebas: `pruebas/aviso-familiar.test.mjs` (la cuenta, los casos de la ficha, el largo del enlace,
+-+    la pantalla y el silencio) y `pruebas/aviso-familiar-pagina.test.mjs` (la página armada, la bandera
+-+    y las fuentes).
+- - **La guía conserva todo su texto** (es lo que posiciona en Google). Arriba, «En 30 segundos» y
+-   un índice que marca la parte que se lee. El paso a paso muestra la cuenta entera desde el principio,
+-   en la tarjeta de al lado (`data-paso` y `data-l`): no se arma al bajar.
+-@@ -365,6 +403,7 @@ Fechas en que algo del sitio queda viejo si nadie lo revisa:
+- 
+- | Cuándo | Qué revisar |
+- |---|---|
+-+| 30 de junio de 2027 (las alertas se leyeron el 15 de diciembre de 2026; se revisan cada seis meses) y antes, si una autoridad publica una alerta nueva | `src/datos/aviso-familiar.ts`: volver a leer las cuatro alertas de El Peruano de `fuentes` (que sigan en pie, con su fecha y su enlace), y poner la fecha de lectura nueva. Si una autoridad publica una alerta nueva sobre ofertas de trabajo falsas, agregarla a una comprobación con su `fuentes`; una comprobación sin alerta se queda como «Pregunta de Coddvisor» |
+- | 23 de diciembre de 2026 (desde esa fecha se dispone del subsidio) | `src/articulos/subsidio-microempresas.md`: ver en la página del Ministerio de Trabajo si cambió algo del pago y actualizar `verificada`. La lista salió el 29 de noviembre (R.M. 381-2026-TR) y el artículo se corrigió el 13 de diciembre |
+- | Cuando se publique la ley que pasa feriados al lunes (el Gobierno la anunció para 2027; al 13-dic-2026 no existe) | De inmediato: la tabla y el aviso de `src/articulos/feriado-trabajado.md`, y una migración que mueva esas fechas en `sitio.feriados`, porque el libro de reclamaciones cuenta su plazo con ellas |
+- | Noviembre de cada año | `src/articulos/feriado-trabajado.md`: poner la lista **completa** de feriados del año que viene (así la página no queda vieja después de cada uno) y, antes de ella, los que todavía falten del año en curso; con Jueves y Viernes Santo de ese año, las mismas fechas que `sitio.feriados`, y mover `vence` al 1 de enero posterior. Si el Gobierno declara no laborables el 24 o el 31 de diciembre, decir que obligan al sector privado solo si se acuerda |
+-@@ -551,7 +590,7 @@ mantiene el sitio para insertarlo. Hecho eso, la base D1 y su conexión en Pages
+- Decisión de la fundadora del 26-nov-2026. La propuesta completa, y cómo sigue hacia la comunidad,
+- está en `arquitectura/propuestas/comunidad.md` de Coddvisor/coddvisor.
+- 
+--Al final de cada guía (las seis herramientas con guía y todos los artículos de `src/articulos/`):
+-+Al final de cada guía (las seis herramientas con guía y todos los artículos de `src/articulos/`; la de «Aviso a un familiar antes de ir» no las lleva, porque la herramienta no puede guardar nada de lo que la persona escribe):
+- 
+- 1. **«¿Le sirvió esta guía?»** Sí o No. Si dice No, puede escribir «¿Qué le faltó?», sin nombre. Se
+-    suma por día y página (`sitio.opiniones_dia`), como el contador. Desde fuera de
+-- 
+2.43.0
+

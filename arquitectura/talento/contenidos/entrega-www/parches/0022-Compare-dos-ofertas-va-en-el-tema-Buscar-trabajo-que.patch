@@ -1,0 +1,46 @@
+From e21c7489aeec45a20ae0728310a029a398c4ac72 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:51 +0000
+Subject: [PATCH 22/22] =?UTF-8?q?Compare=20dos=20ofertas=20va=20en=20el=20?=
+ =?UTF-8?q?tema=20=C2=ABBuscar=20trabajo=C2=BB,=20que=20es=20para=20quien?=
+ =?UTF-8?q?=20busca?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/datos/herramientas.ts | 4 ++--
+ src/datos/temas.ts        | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/src/datos/herramientas.ts b/src/datos/herramientas.ts
+index e7e3e90..7c0277d 100644
+--- a/src/datos/herramientas.ts
++++ b/src/datos/herramientas.ts
+@@ -133,8 +133,8 @@ export const herramientas: Herramienta[] = [
+     href: '/herramientas/compare-dos-ofertas/',
+     guia: 'Cómo comparar dos ofertas de trabajo: cuánto le queda y cuánto vale su hora',
+     resumen: 'Cómo contar el pasaje, la comida y el tiempo de viaje para saber cuánto le queda de cada oferta, y qué preguntar antes de aceptar.',
+-    categoria: 'Planilla y beneficios',
+-    subtema: 'Contratar a alguien',
++    categoria: 'Buscar trabajo',
++    subtema: 'Antes de aceptar un trabajo',
+     publicada: '2026-12-20',
+     lectura: 4,
+   },
+diff --git a/src/datos/temas.ts b/src/datos/temas.ts
+index 0979e9e..b676a87 100644
+--- a/src/datos/temas.ts
++++ b/src/datos/temas.ts
+@@ -75,7 +75,7 @@ export const temas = [
+     nombre: 'Buscar trabajo',
+     id: 'trabajo',
+     duda: 'Ir a una entrevista o a una cita de trabajo con cuidado.',
+-    subtemas: ['Antes de una cita de trabajo'],
++    subtemas: ['Antes de una cita de trabajo', 'Antes de aceptar un trabajo'],
+   },
+ ] as const;
+ 
+-- 
+2.43.0
+

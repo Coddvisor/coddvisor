@@ -1,0 +1,947 @@
+From 79f3f7785f7ac0bf70b90d8f353ecfe174f5dd6e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:30:17 +0000
+Subject: [PATCH 08/22] =?UTF-8?q?Compare=20dos=20ofertas=20de=20trabajo:?=
+ =?UTF-8?q?=20la=20pantalla,=20la=20p=C3=A1gina=20y=20su=20gu=C3=ADa?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ LEEME.md                                      |  19 ++
+ pruebas/compare-dos-ofertas-pantalla.test.mjs | 319 ++++++++++++++++++
+ pruebas/paginas-interiores.test.mjs           |   1 +
+ public/herramientas/ofertas-cuenta.js         |  20 ++
+ public/herramientas/ofertas.js                | 171 ++++++++++
+ src/datos/herramientas.ts                     |  11 +
+ .../herramientas/compare-dos-ofertas.astro    | 317 +++++++++++++++++
+ 7 files changed, 858 insertions(+)
+ create mode 100644 pruebas/compare-dos-ofertas-pantalla.test.mjs
+ create mode 100644 public/herramientas/ofertas.js
+ create mode 100644 src/pages/herramientas/compare-dos-ofertas.astro
+
+diff --git a/LEEME.md b/LEEME.md
+index 64dacb7..cafecee 100644
+--- a/LEEME.md
++++ b/LEEME.md
+@@ -307,6 +307,25 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/` de
+   ni en el menú. La lleva la guía `src/articulos/fiado.md`. Sus columnas viven en la lista de la página;
+   el botón de imprimir lo prende `public/herramientas/imprimir.js`, que sirve para cualquier hoja con un
+   botón `data-imprimir`. `pruebas/fiado.test.mjs` revisa las columnas y los enlaces.
++- **Compare dos ofertas de trabajo** (`/herramientas/compare-dos-ofertas/`, 20-dic-2026; ficha 5, A10, de
++  `arquitectura/talento/contenidos/herramientas-gratuitas.md` de Coddvisor/coddvisor): es para quien busca
++  trabajo, y por eso no dice «gratis» sino «no le cuesta nada». De hasta tres ofertas, calcula con
++  fracciones exactas (BigInt) y un solo redondeo, mitad hacia arriba, lo que le queda al mes, las horas
++  entre trabajo y viaje y lo que vale su hora real, más la diferencia entre ofertas en dos números. Nunca
++  dice cuál elegir. Su cuenta está en `public/herramientas/ofertas-cuenta.js` y su pantalla en
++  `ofertas.js`. **Lo que puede variar vive en `src/datos/ofertas.ts`**: la convención de 52 ÷ 12 semanas
++  por mes (nuestra, no de una ley; la página la dice desde ese dato), los minutos de la hora, los topes de
++  cada casillero, el enlace de WhatsApp y el ejemplo. La página se lo pasa al programa en
++  `window.CODDVISOR_OFERTAS`; sin él, la cuenta no se registra. Compartir abre `https://wa.me/?text=` con
++  el resumen y, al pie, el enlace de la herramienta con `?de=compartido`: sin número, y nada pasa por
++  nuestro servidor. Lo escrito no se guarda solo: solo con «Guardar en este teléfono».
++  **La invitación a Talento** («Ver avisos de mi ciudad», con `?de=herramienta`) sale solo si
++  `talento.abierto` de `src/datos/talento.ts` es verdadero; con Talento cerrado no hay invitación ni
++  enlace (decisión 5 de la fundadora). No lleva la caja cobalto ni el botón ámbar. La página no enlaza a
++  `/talento/...` mientras las guías de Talento no existan. Su guía está en el tema «Planilla y beneficios»
++  por no haber uno para quien busca trabajo: un tema nuevo pide una migración en el sistema (los espacios
++  de la comunidad son uno por tema). Pruebas: `pruebas/compare-dos-ofertas.test.mjs` (la cuenta y sus
++  casos) y `pruebas/compare-dos-ofertas-pantalla.test.mjs` (la pantalla y la página).
+ - **La guía conserva todo su texto** (es lo que posiciona en Google). Arriba, «En 30 segundos» y
+   un índice que marca la parte que se lee. El paso a paso muestra la cuenta entera desde el principio,
+   en la tarjeta de al lado (`data-paso` y `data-l`): no se arma al bajar.
+diff --git a/pruebas/compare-dos-ofertas-pantalla.test.mjs b/pruebas/compare-dos-ofertas-pantalla.test.mjs
+new file mode 100644
+index 0000000..0ad6d60
+--- /dev/null
++++ b/pruebas/compare-dos-ofertas-pantalla.test.mjs
+@@ -0,0 +1,319 @@
++// La pantalla y la página de «Compare dos ofertas de trabajo» (/herramientas/compare-dos-ofertas/): lo que
++// ve y toca la persona. La cuenta y sus casos numéricos están en compare-dos-ofertas.test.mjs.
++//
++// La pantalla (public/herramientas/ofertas.js) corre aquí en la página falsa (pruebas/pagina-falsa.mjs),
++// sin navegador; la página (src/pages/herramientas/compare-dos-ofertas.astro) se lee como texto y, si hay
++// dist/, armada. Lo escrito en la pantalla viene de los mismos casos de la cuenta: A, B, C y D.
++
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync, existsSync } from 'node:fs';
++import { paginaFalsa, faltanEnLaPagina, guardadoFalso } from './pagina-falsa.mjs';
++import { ofertas } from '../src/datos/ofertas.ts';
++import { herramientas } from '../src/datos/herramientas.ts';
++import { temas } from '../src/datos/temas.ts';
++
++const PANTALLA = ['montos.js', 'ofertas-cuenta.js', 'ofertas.js'];
++const ENLACE = 'https://www.coddvisor.com/herramientas/compare-dos-ofertas/?de=compartido';
++const VENTANA = { CODDVISOR_OFERTAS: { ...ofertas, enlace: ENLACE } };
++const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
++const PAGINA = 'src/pages/herramientas/compare-dos-ofertas.astro';
++
++const A = { sueldo: '1,500', dias: '6', horas: '48', pasaje: '6.00', viaje: '90', comida: '8.00', otros: '0' };
++const B = { sueldo: '1,300', dias: '5', horas: '40', pasaje: '3.00', viaje: '30', comida: '0', otros: '0' };
++const C = { sueldo: '1,000', dias: '6', horas: '36', pasaje: '4.00', viaje: '60', comida: '5.00', otros: '+150' };
++const D = { sueldo: '300', dias: '6', horas: '48', pasaje: '10', viaje: '120', comida: '10', otros: '' };
++const con = (base, cambios) => ({ ...base, ...cambios });
++
++/* ---------- La convención, en la pantalla y en la página ---------- */
++
++test('52 ÷ 12 no está escrito en la pantalla ni en la página: sale del dato', () => {
++  const pantalla = leer('public/herramientas/ofertas.js').replace(/\/\*[\s\S]*?\*\//g, '');
++  const pagina = leer(PAGINA);
++  assert.doesNotMatch(pantalla, /\b52\b|\b4\.33\b|\b60\b/, 'ofertas.js: ninguna convención escrita');
++  assert.doesNotMatch(pagina.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, ''), /\b52\b/, 'la página escribe la convención desde el dato');
++  assert.match(pagina, /ofertas\.convencion/);
++});
++
++/* ---------- La pantalla ---------- */
++
++const NOMBRES = ['sueldo', 'dias', 'horas', 'pasaje', 'viaje', 'comida', 'otros'];
++const campos = (cambios = {}) => Object.fromEntries(['a', 'b', 'c'].flatMap((l) => NOMBRES.map((n) => [`${l}-${n}`, cambios[`${l}-${n}`] ?? ''])));
++const de = (letra, oferta) => Object.fromEntries(NOMBRES.map((n) => [`${letra}-${n}`, oferta[n]]));
++const abrir = (cambios = {}, extra = {}) => paginaFalsa({ archivos: PANTALLA, formulario: 'ofertas', campos: campos(cambios), ventana: { ...VENTANA }, ...extra });
++const clic = (p, accion) => (p.de(`[data-accion="${accion}"]`).oyentes.click || []).forEach((f) => f({ preventDefault() {} }));
++const HORA = (p, l) => p.r(`hora-${l}`);
++
++test('la pantalla, vacía: pide una oferta y no pinta ninguna cifra', () => {
++  const p = abrir();
++  assert.equal(p.de('.ver-estado').atributos['data-e'], 'vacio');
++  assert.equal(p.r('veredicto'), 'Escriba una oferta');
++  assert.equal(p.de('[data-r="tabla"]').hidden, true);
++  assert.equal(p.de('[data-r="whatsapp"]').hidden, true);
++  assert.doesNotMatch(p.elementos.get('[data-r="linea"]').textContent, /NaN|Infinity|undefined/);
++});
++
++test('la pantalla, con A y B: la tabla lado a lado, la diferencia y el botón de WhatsApp', () => {
++  const p = abrir({ ...de('a', A), ...de('b', B) });
++  assert.equal(p.de('[data-r="tabla"]').hidden, false);
++  assert.equal(p.r('queda-a'), 'S/ 1,136.00');
++  assert.equal(p.r('queda-b'), 'S/ 1,235.00');
++  assert.equal(p.r('horas-a'), '247.00');
++  assert.equal(p.r('horas-b'), '184.17');
++  assert.equal(p.r('viaje-a'), '39.00');
++  assert.equal(p.r('viaje-b'), '10.83');
++  assert.equal(HORA(p, 'a'), 'S/ 4.60');
++  assert.equal(HORA(p, 'b'), 'S/ 6.71');
++  assert.equal(p.r('sueldo-a'), 'S/ 1,500.00');
++  assert.equal(p.r('gasto-a'), 'S/ 364.00');
++  assert.equal(p.de('[data-r="enc-a"]').hidden, false);
++  assert.equal(p.de('[data-r="enc-b"]').hidden, false);
++  assert.equal(p.de('[data-r="queda-c"]').hidden, true, 'la tercera oferta, vacía, no tiene columna');
++  assert.equal(p.de('[data-r="enc-c"]').hidden, true);
++  assert.match(p.r('dif-b'), /La oferta B, comparada con la A, le deja S\/ 99\.00 más al mes y le toma 62\.8 horas menos/);
++  assert.equal(p.de('[data-r="dif-b"]').hidden, false);
++  assert.equal(p.de('[data-r="dif-c"]').hidden, true);
++  assert.equal(p.de('.ver-estado').atributos['data-e'], 'venta');
++  assert.equal(p.de('[data-fila="otros"]').hidden, true, 'si nadie escribió «otros», la fila no sale');
++  const url = p.de('[data-r="whatsapp"]').atributos.href;
++  assert.ok(url.startsWith('https://wa.me/?text='));
++  assert.equal(p.de('[data-r="whatsapp"]').hidden, false);
++  const resumen = decodeURIComponent(url.split('?text=')[1]);
++  assert.match(resumen, /S\/ 1,136\.00/);
++  assert.ok(resumen.trimEnd().endsWith(ENLACE));
++});
++
++test('la pantalla, con tres ofertas: dos diferencias, cada una contra la primera', () => {
++  const p = abrir({ ...de('a', A), ...de('b', B), ...de('c', C) });
++  assert.equal(p.r('queda-c'), 'S/ 916.00');
++  assert.equal(HORA(p, 'c'), 'S/ 5.03');
++  assert.equal(p.de('[data-r="queda-c"]').hidden, false);
++  assert.match(p.r('dif-c'), /La oferta C, comparada con la A, le deja S\/ 220\.00 menos al mes y le toma 65\.0 horas menos/);
++  assert.equal(p.de('[data-fila="otros"]').hidden, false, 'C tiene +150: la fila sale');
++  assert.equal(p.r('otros-c'), 'S/ 150.00');
++});
++
++test('la pantalla con una sola oferta llena: sin comparación', () => {
++  const p = abrir(de('b', B));
++  assert.equal(p.de('[data-r="enc-a"]').hidden, true, 'A está vacía: sin columna');
++  assert.equal(p.de('[data-r="enc-b"]').hidden, false);
++  assert.equal(p.r('queda-b'), 'S/ 1,235.00');
++  assert.equal(p.de('[data-r="dif-b"]').hidden, true);
++  assert.equal(p.de('[data-r="dif-c"]').hidden, true);
++  assert.match(p.r('linea'), /otra oferta/);
++  assert.doesNotMatch(decodeURIComponent(p.de('[data-r="whatsapp"]').atributos.href), /Diferencia|más al mes|menos al mes/);
++});
++
++test('la pantalla con un neto negativo lo muestra y lo explica, sin hora real', () => {
++  const p = abrir(de('a', D));
++  assert.equal(p.r('queda-a'), '− S/ 220.00');
++  assert.equal(HORA(p, 'a'), 'No le queda nada');
++  assert.equal(p.de('[data-r="explica"]').hidden, false);
++  assert.match(p.r('explica'), /no le queda nada por hora/);
++  assert.equal(p.de('.ver-estado').atributos['data-e'], 'sobra');
++});
++
++test('la pantalla marca el casillero malo y dice qué hacer en esa oferta', () => {
++  const p = abrir({ ...de('a', con(A, { dias: '0', horas: 'ocho' })), ...de('b', B) });
++  assert.equal(p.form.elements['a-dias'].atributos['aria-invalid'], 'true');
++  assert.equal(p.form.elements['a-horas'].atributos['aria-invalid'], 'true');
++  assert.equal(p.form.elements['a-sueldo'].atributos['aria-invalid'], 'false');
++  assert.equal(p.de('[data-r="aviso-a"]').hidden, false);
++  assert.match(p.r('aviso-a'), /días a la semana/);
++  assert.match(p.r('aviso-a'), /no puede ser cero/);
++  assert.match(p.r('aviso-a'), /horas a la semana/);
++  assert.equal(p.de('[data-r="aviso-b"]').hidden, true);
++  assert.equal(p.de('[data-r="enc-a"]').hidden, true, 'la oferta con error no entra a la tabla');
++  assert.equal(p.r('queda-b'), 'S/ 1,235.00', 'la otra sigue');
++  // Se arregla y la oferta entra.
++  p.escribir({ 'a-dias': '6', 'a-horas': '48' });
++  assert.equal(p.form.elements['a-dias'].atributos['aria-invalid'], 'false');
++  assert.equal(p.de('[data-r="aviso-a"]').hidden, true);
++  assert.equal(p.r('queda-a'), 'S/ 1,136.00');
++});
++
++test('la pantalla con una oferta a medias dice qué le falta, sin llamarlo error', () => {
++  const p = abrir({ 'a-sueldo': '1500' });
++  assert.match(p.r('aviso-a'), /Falta/);
++  assert.match(p.r('aviso-a'), /días a la semana/);
++  assert.equal(p.form.elements['a-sueldo'].atributos['aria-invalid'], 'false', 'lo que falta no es lo mal escrito');
++  assert.equal(p.r('veredicto'), 'Escriba una oferta');
++});
++
++test('lo que dejó vacío cuenta como cero, y la pantalla lo dice', () => {
++  const p = abrir({ 'a-sueldo': '1000', 'a-dias': '5', 'a-horas': '40' });
++  assert.equal(p.de('[data-r="vacios"]').hidden, false);
++  assert.match(p.r('vacios'), /pasaje/);
++  assert.match(p.r('vacios'), /cuenta como cero/);
++  const completo = abrir(de('a', A));
++  assert.equal(completo.de('[data-r="vacios"]').hidden, true);
++});
++
++test('la pantalla nunca pinta NaN, Infinity ni «undefined», escriba lo que escriba', () => {
++  const rarezas = ['', 'abc', '-1', '0', '1e999', '9'.repeat(30), '5.', '.5', '1,2,3', 'S/', '٣'];
++  for (const x of rarezas) {
++    for (const n of NOMBRES) {
++      const p = abrir({ ...de('a', A), ...de('b', B) });
++      p.escribir({ [`a-${n}`]: x, [`b-${n}`]: x });
++      const pintado = [...p.elementos.values()].map((e) => `${e.textContent} ${e.innerHTML} ${Object.values(e.atributos).join(' ')}`).join(' | ');
++      assert.doesNotMatch(pintado, /NaN|Infinity|undefined/, `${n}=${x}`);
++      for (const claves of [p.de('[data-r="whatsapp"]').atributos.href ?? '']) assert.doesNotMatch(claves, /NaN|Infinity|undefined/);
++    }
++  }
++});
++
++test('«Probar con un ejemplo» llena A y B con los casos de la guía', () => {
++  const p = abrir();
++  clic(p, 'ejemplo');
++  assert.equal(p.r('queda-a'), 'S/ 1,136.00');
++  assert.equal(p.r('queda-b'), 'S/ 1,235.00');
++  assert.equal(p.form.elements['a-sueldo'].value, '1500');
++  assert.equal(p.form.elements['c-sueldo'].value, '');
++});
++
++test('«Empezar de nuevo» deja todo vacío y borra lo guardado', () => {
++  const guardado = guardadoFalso();
++  const p = abrir(de('a', A), { guardado });
++  clic(p, 'guardar');
++  assert.ok(Object.keys(guardado.datos).length === 1);
++  clic(p, 'borrar');
++  assert.equal(p.form.elements['a-sueldo'].value, '');
++  assert.deepEqual(guardado.datos, {});
++  assert.equal(p.r('veredicto'), 'Escriba una oferta');
++});
++
++/* ---------- Lo que no sale de la página ---------- */
++
++test('prueba de silencio: llenar, calcular y armar el enlace no pide nada por la red ni guarda nada', () => {
++  const guardado = guardadoFalso();
++  let pedidos = 0;
++  const p = abrir(de('a', A), { guardado, ventana: { ...VENTANA, fetch: () => { pedidos += 1; }, XMLHttpRequest: function () { pedidos += 1; } } });
++  p.escribir({ ...de('b', B), ...de('c', C) });
++  p.escribir({ 'a-sueldo': '1700' });
++  clic(p, 'ejemplo');
++  assert.equal(pedidos, 0, 'ninguna petición');
++  assert.deepEqual(guardado.datos, {}, 'nada guardado: la persona no lo pidió');
++  for (const archivo of ['ofertas-cuenta.js', 'ofertas.js']) {
++    const texto = leer(`public/herramientas/${archivo}`).replace(/\/\*[\s\S]*?\*\//g, '');
++    assert.doesNotMatch(texto, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|document\.cookie|new Image|WebSocket|EventSource/, `${archivo}: no habla con ningún servidor`);
++    assert.doesNotMatch(texto, /https?:\/\/(?!wa\.me)/, `${archivo}: ninguna dirección escrita, salvo la de WhatsApp que viene del dato`);
++  }
++});
++
++test('guarda solo cuando la persona toca «Guardar en este teléfono», y lo recupera al volver', () => {
++  const guardado = guardadoFalso();
++  const p = abrir(de('a', A), { guardado });
++  assert.deepEqual(guardado.datos, {}, 'abrir y escribir no guarda');
++  p.escribir({ 'a-sueldo': '1600' });
++  assert.deepEqual(guardado.datos, {});
++  clic(p, 'guardar');
++  const clave = Object.keys(guardado.datos);
++  assert.equal(clave.length, 1);
++  assert.match(clave[0], /^coddvisor-/);
++  assert.match(p.r('guardado'), /Guardado en este teléfono/);
++  // Otra vez la página: lo recupera.
++  const otra = abrir({}, { guardado });
++  assert.equal(otra.form.elements['a-sueldo'].value, '1600');
++  assert.equal(otra.r('queda-a'), 'S/ 1,236.00');
++  // Lo guardado roto o de otra forma no rompe la página.
++  const roto = abrir({}, { guardado: guardadoFalso({ [clave[0]]: '{no es json' }) });
++  assert.equal(roto.r('veredicto'), 'Escriba una oferta');
++  const raro = abrir({}, { guardado: guardadoFalso({ [clave[0]]: JSON.stringify({ 'a-sueldo': { x: 1 }, zzz: '5', 'a-dias': 7 }) }) });
++  assert.equal(raro.form.elements['a-dias'].value, '7');
++  assert.doesNotMatch(raro.r('linea'), /object|NaN|undefined/);
++});
++
++test('la pantalla busca solo lo que la página tiene', () => {
++  const p = abrir({ ...de('a', A), ...de('b', B), ...de('c', C) });
++  clic(p, 'ejemplo'); clic(p, 'guardar'); clic(p, 'borrar');
++  const armados = { 'data-fila': ['otros'], name: ['a', 'b', 'c'].flatMap((l) => NOMBRES.map((n) => `${l}-${n}`)), 'data-r': ['tercera', ...['enc', 'sueldo', 'gasto', 'otros', 'queda', 'horas', 'viaje', 'hora', 'dif', 'aviso'].flatMap((k) => ['a', 'b', 'c'].map((l) => `${k}-${l}`))] };
++  assert.deepEqual(faltanEnLaPagina(p.pedidos, 'compare-dos-ofertas.astro', armados), []);
++});
++
++test('si no llega la cuenta, la pantalla dice «No cargó la cuenta»', () => {
++  const sin = paginaFalsa({ archivos: ['montos.js', 'ofertas.js'], formulario: 'ofertas', campos: campos(), ventana: { ...VENTANA } });
++  assert.equal(sin.r('veredicto'), 'No cargó la cuenta');
++  const sinMontos = paginaFalsa({ archivos: ['ofertas-cuenta.js', 'ofertas.js'], formulario: 'ofertas', campos: campos(), ventana: { ...VENTANA } });
++  assert.equal(sinMontos.r('veredicto'), 'No cargó la cuenta');
++});
++
++/* ---------- La página ---------- */
++
++test('la herramienta está en la lista de herramientas, con su guía y su tema', () => {
++  const h = herramientas.find((x) => x.href === '/herramientas/compare-dos-ofertas/');
++  assert.ok(h, 'src/datos/herramientas.ts no la lista');
++  assert.equal(h.nombre, 'Compare dos ofertas de trabajo');
++  assert.ok(temas.some((t) => t.nombre === h.categoria && t.subtemas.includes(h.subtema)), `${h.categoria} / ${h.subtema} no existe en temas.ts`);
++  assert.ok(!('verificada' in h), 'no usa ninguna ley: no lleva fecha de verificación');
++  assert.match(h.publicada, /^\d{4}-\d{2}-\d{2}$/);
++});
++
++test('el texto de «lo que no es», tal como lo pide la ficha, está en la página', () => {
++  assert.ok(leer(PAGINA).includes('Compara los números que usted escribió. No dice cuál elegir ni si el negocio es serio: antes de responder, revise la oferta.'));
++});
++
++test('lo que la página no dice: «gratis», «valor hora», el sueldo mínimo, enlaces a /talento/ ni «elija»', () => {
++  const lo_que_se_lee = [PAGINA, 'public/herramientas/ofertas-cuenta.js', 'public/herramientas/ofertas.js', 'src/datos/ofertas.ts']
++    .map((a) => leer(a).replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
++  assert.doesNotMatch(lo_que_se_lee, /gratis|gratuit/i, 'se dice «no le cuesta nada»');
++  assert.doesNotMatch(lo_que_se_lee, /valor[ -]hora|valor por hora/i);
++  assert.doesNotMatch(lo_que_se_lee, /sueldo m[ií]nimo|remuneraci[oó]n m[ií]nima|RMV/i);
++  assert.doesNotMatch(lo_que_se_lee, /href="\/talento\//, 'las guías de Talento todavía no existen');
++  assert.doesNotMatch(lo_que_se_lee, /\belija\b|\bconviene\b|\bla mejor oferta\b/i);
++  assert.match(leer(PAGINA), /no le cuesta nada/i);
++});
++
++test('la página usa sus programas con defer y montos.js antes que la cuenta', () => {
++  const orden = [...leer(PAGINA).matchAll(/<script\b[^>]*src=\{conVersion\('\/herramientas\/([\w-]+\.js)'\)\}[^>]*>/g)].map((m) => m[0].match(/herramientas\/([\w-]+\.js)/)[1]);
++  assert.ok(orden.indexOf('montos.js') >= 0 && orden.indexOf('montos.js') < orden.indexOf('ofertas-cuenta.js'), orden.join(', '));
++  assert.ok(orden.indexOf('ofertas-cuenta.js') < orden.indexOf('ofertas.js'), orden.join(', '));
++  for (const m of leer(PAGINA).matchAll(/<script\b[^>]*src=\{conVersion\('\/herramientas\/[\w-]+\.js'\)\}[^>]*>/g)) assert.match(m[0], /\sdefer\b/, m[0]);
++  assert.match(leer(PAGINA), /window\.CODDVISOR_OFERTAS\s*=/);
++});
++
++test('el estilo de la página no escribe colores a mano ni mueve nada solo', () => {
++  const pagina = leer(PAGINA);
++  const css = (pagina.match(/<style[^>]*>([\s\S]*?)<\/style>/g) ?? []).join('\n');
++  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/, 'ningún color a mano');
++  assert.doesNotMatch(css, /\banimation\b|\btransition\b/, 'nada se mueve solo');
++});
++
++test('la página pinta la invitación solo desde la bandera de src/datos/talento.ts, y una sola vez', () => {
++  const pagina = leer(PAGINA);
++  assert.match(pagina, /import \{ talento \} from '\.\.\/\.\.\/datos\/talento'/);
++  assert.match(pagina, /invitacionTalento\(talento\)/);
++  assert.equal((pagina.match(/invitacion\.href/g) ?? []).length, 1, 'el enlace sale una vez');
++  assert.equal((pagina.match(/\{invitacion && /g) ?? []).length, 1, 'y solo dentro de la condición');
++  const sinComentarios = pagina.replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '');
++  assert.doesNotMatch(sinComentarios, /talento\.coddvisor\.com/, 'la dirección vive en src/datos/talento.ts');
++  assert.doesNotMatch(sinComentarios, /<CierreFuerte\b/, 'la invitación no es una caja cobalto ni lleva el botón ámbar de Coddvisor');
++  for (const a of ['public/herramientas/ofertas-cuenta.js', 'public/herramientas/ofertas.js']) {
++    assert.doesNotMatch(leer(a).replace(/\/\*[\s\S]*?\*\//g, ''), /talento/i, `${a}: el programa no sabe de Talento`);
++  }
++});
++
++const DIST = new URL('../dist/herramientas/compare-dos-ofertas/index.html', import.meta.url);
++test('la página armada: con la bandera como esté, la invitación aparece solo si Talento abrió', { skip: !existsSync(DIST) && 'sin dist/: corra npm run build' }, async () => {
++  const html = readFileSync(DIST, 'utf8');
++  const { talento } = await import('../src/datos/talento.ts');
++  const enlaces = [...html.matchAll(/href="([^"]*talento\.coddvisor\.com[^"]*)"/g)].map((m) => m[1]);
++  if (talento.abierto) {
++    assert.deepEqual(enlaces, [`${talento.href}?de=herramienta`.replace(/&amp;/g, '&')], 'abierto: un solo enlace, con ?de=herramienta');
++    assert.equal((html.match(/Ver avisos de mi ciudad/g) ?? []).length, 1);
++  } else {
++    assert.deepEqual(enlaces, [], 'cerrado: ningún enlace a Talento');
++    assert.doesNotMatch(html, /Ver avisos de mi ciudad|avisos de su ciudad|talento\.coddvisor/i, 'cerrado: ni la invitación ni su dirección');
++  }
++});
++
++test('la página armada: un solo h1, ninguna caja cobalto ni botón ámbar propio, y la tabla con sus encabezados', { skip: !existsSync(DIST) && 'sin dist/: corra npm run build' }, () => {
++  const html = readFileSync(DIST, 'utf8');
++  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
++  assert.doesNotMatch(html, /Compare dos ofertas de trabajo[^<]*gratis/i);
++  assert.equal((html.match(/<table\b/g) ?? []).length, 1);
++  assert.match(html, /<th[^>]*scope="row"[^>]*>Le queda al mes<\/th>/);
++  assert.match(html, /Lo que vale su hora real/);
++  assert.match(html, /Horas al mes entre trabajo y viaje/);
++  assert.match(html, /Compartir por WhatsApp/);
++  assert.match(html, /52 ÷ 12/, 'la convención se dice en la página');
++});
+diff --git a/pruebas/paginas-interiores.test.mjs b/pruebas/paginas-interiores.test.mjs
+index 76a61f5..195bf2a 100644
+--- a/pruebas/paginas-interiores.test.mjs
++++ b/pruebas/paginas-interiores.test.mjs
+@@ -20,6 +20,7 @@ const INTERIORES = [
+   'src/pages/libro-de-reclamaciones.astro',
+   'src/pages/404.astro',
+   'src/pages/herramientas/cierre-de-caja.astro',
++  'src/pages/herramientas/compare-dos-ofertas.astro',
+   'src/pages/herramientas/costo-real-de-un-integrante.astro',
+   'src/pages/herramientas/cuanto-gano-este-mes.astro',
+   'src/pages/herramientas/cts.astro',
+diff --git a/public/herramientas/ofertas-cuenta.js b/public/herramientas/ofertas-cuenta.js
+index 9edd1d6..a5a4370 100644
+--- a/public/herramientas/ofertas-cuenta.js
++++ b/public/herramientas/ofertas-cuenta.js
+@@ -130,6 +130,26 @@
+     }
+   };
+ 
++
++  /** El aviso de una oferta que no se puede calcular, en una frase: lo que falta, o lo que está mal escrito. */
++  P.avisoDeOferta = function (r) {
++    var ps = r.problemas || [];
++    if (r.estado === 'incompleta') {
++      var nombres = ps.map(function (p) { return (DE[p.campo] || DE.sueldo).el; });
++      var plural = nombres.length > 1 || (DE[ps[0].campo] || {}).plural;
++      return (plural ? 'Faltan ' : 'Falta ') + nombres.join(' y ') + ' para hacer la cuenta de esta oferta.';
++    }
++    return ps.map(P.mensaje).join(' ');
++  };
++
++  /** Lo que dejó vacío y cuenta como cero, en una frase. null si no dejó vacío el pasaje, el viaje ni la comida
++      («otros» vacío es un cero que no sorprende a nadie). */
++  P.vaciosEnPalabras = function (letra, vacios) {
++    var dichos = (vacios || []).filter(function (k) { return k !== 'otros'; }).map(function (k) { return DE[k].el; });
++    if (!dichos.length) return null;
++    return 'En la oferta ' + letra + ', lo que dejó vacío (' + dichos.join(', ').replace(/, ([^,]*)$/, ' y $1') + ') cuenta como cero.';
++  };
++
+   /* ---------- La cuenta de una oferta ---------- */
+   /** Una oferta, tal como la escribió la persona (cada campo, un texto) → su estado y, si está lista, sus números:
+         estado       'vacia' (ningún casillero escrito), 'incompleta' (le faltan sueldo, días u horas),
+diff --git a/public/herramientas/ofertas.js b/public/herramientas/ofertas.js
+new file mode 100644
+index 0000000..e57a2c4
+--- /dev/null
++++ b/public/herramientas/ofertas.js
+@@ -0,0 +1,171 @@
++/* Herramienta: compare dos ofertas de trabajo.
++   Todo ocurre en el navegador de la persona: no se envía nada a ningún servidor.
++
++   La cuenta vive en ofertas-cuenta.js (CoddvisorOfertas), con los datos de src/datos/ofertas.ts que la
++   página le pasa en window.CODDVISOR_OFERTAS. Este archivo solo lee los casilleros, pide la cuenta y la muestra:
++   - hasta tres ofertas, cada una con sus siete casilleros (a-sueldo, a-dias, b-sueldo...);
++   - una tabla lado a lado, con una columna por cada oferta lista: lo que le queda al mes, las horas entre
++     trabajo y viaje y lo que vale su hora real;
++   - la diferencia de cada oferta contra la primera, como dos números, sin decir cuál elegir;
++   - el casillero que no sirve, marcado (aria-invalid), con su aviso en la oferta que es;
++   - el botón «Compartir por WhatsApp»: un enlace a https://wa.me/?text= con el resumen, sin número.
++     La persona elige a quién se lo manda; nada pasa por Coddvisor.
++
++   Lo escrito NO se guarda solo. Solo si la persona toca «Guardar en este teléfono» se guarda en este
++   navegador (localStorage), y desde entonces se recupera al volver. «Empezar de nuevo» lo borra. */
++(function () {
++  'use strict';
++  var form = document.getElementById('ofertas');
++  if (!form) return;
++  var P = window.CoddvisorOfertas, D = window.CODDVISOR_OFERTAS;
++  var $ = function (s) { return form.querySelector(s); };
++  var r$ = function (k) { return form.querySelector('[data-r="' + k + '"]'); };
++  if (!P || !D) {
++    // La cuenta llega en otros archivos. Si no llegó alguno, la herramienta no puede responder: se dice qué hacer.
++    r$('veredicto').textContent = 'No cargó la cuenta';
++    r$('linea').textContent = 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.';
++    return;
++  }
++
++  var CLAVE = 'coddvisor-compare-ofertas-v1';
++  var LETRAS = ['a', 'b', 'c'];
++  var NOMBRES = ['sueldo', 'dias', 'horas', 'pasaje', 'viaje', 'comida', 'otros'];
++  var CAMPOS = [];
++  LETRAS.forEach(function (l) { NOMBRES.forEach(function (n) { CAMPOS.push(l + '-' + n); }); });
++  var mayuscula = function (l) { return l.toUpperCase(); };
++
++  function valor(nombre) { return form.elements[nombre].value; }
++  function texto(k, t) { r$(k).textContent = t; }
++  function oculto(k, si) { r$(k).hidden = !!si; }
++
++  function calcular() {
++    var ofertas = LETRAS.map(function (l) {
++      var e = {};
++      NOMBRES.forEach(function (n) { e[n] = valor(l + '-' + n); });
++      return { letra: l, L: mayuscula(l), r: P.oferta(e) };
++    });
++    var listas = ofertas.filter(function (o) { return o.r.estado === 'lista'; });
++
++    ofertas.forEach(function (o) {
++      // El casillero mal escrito se marca. Lo que falta no está mal escrito: solo se dice.
++      var malos = {};
++      o.r.problemas.forEach(function (p) { if (p.tipo !== 'falta') malos[p.campo] = true; });
++      NOMBRES.forEach(function (n) { form.elements[o.letra + '-' + n].setAttribute('aria-invalid', malos[n] ? 'true' : 'false'); });
++      var aviso = o.r.estado === 'incompleta' || o.r.estado === 'error';
++      texto('aviso-' + o.letra, aviso ? P.avisoDeOferta(o.r) : '');
++      oculto('aviso-' + o.letra, !aviso);
++
++      // Una columna de la tabla solo si la oferta está lista.
++      var ve = o.r.estado === 'lista';
++      oculto('enc-' + o.letra, !ve);
++      ['sueldo', 'gasto', 'otros', 'queda', 'horas', 'viaje', 'hora'].forEach(function (k) { oculto(k + '-' + o.letra, !ve); });
++      if (!ve) return;
++      var r = o.r;
++      texto('sueldo-' + o.letra, P.soles(r.sueldo));
++      texto('gasto-' + o.letra, P.soles(r.gasto));
++      texto('otros-' + o.letra, P.soles(r.otros));
++      texto('queda-' + o.letra, P.soles(r.neto));
++      texto('horas-' + o.letra, P.horasEn(r.horas));
++      texto('viaje-' + o.letra, P.horasEn(r.horasViaje));
++      texto('hora-' + o.letra, r.horaReal == null ? 'No le queda nada' : P.soles(r.horaReal));
++    });
++
++    oculto('tabla', !listas.length);
++    $('[data-fila="otros"]').hidden = !listas.some(function (o) { return o.r.otros !== 0; });
++
++    // El resultado en palabras.
++    var conError = ofertas.some(function (o) { return o.r.estado === 'error'; });
++    var sinNada = listas.filter(function (o) { return o.r.sinNada; });
++    var e, v, l;
++    if (!listas.length) {
++      e = conError ? 'sobra' : 'vacio';
++      v = conError ? 'Revise una oferta' : 'Escriba una oferta';
++      l = conError ? 'Corrija lo que dice debajo de la oferta, y la cuenta sale sola.'
++        : 'Escriba el sueldo, los días y las horas de una oferta. Con dos ofertas verá la diferencia.';
++    } else {
++      e = sinNada.length ? 'sobra' : 'venta';
++      v = listas.length > 1 ? 'Sus ofertas, lado a lado' : 'Su oferta';
++      l = listas.length > 1 ? 'Mire cuánto le queda y cuántas horas le toma cada una. Son sus números, sin más.'
++        : 'Escriba otra oferta si quiere compararlas.';
++    }
++    $('.ver-estado').setAttribute('data-e', e);
++    texto('veredicto', v);
++    texto('linea', l);
++
++    // La diferencia de cada oferta contra la primera que está lista.
++    var base = listas[0];
++    ['b', 'c'].forEach(function (letra) {
++      var o = listas.filter(function (x) { return x.letra === letra; })[0];
++      var hay = !!(o && base && o !== base);
++      oculto('dif-' + letra, !hay);
++      texto('dif-' + letra, hay ? P.diferenciaEnPalabras(base.L, o.L, P.diferencia(base.r, o.r)) : '');
++    });
++
++    // Lo que no le queda y lo que se dejó vacío.
++    texto('explica', sinNada.map(function (o) { return P.sinNada(o.L, o.r); }).join(' '));
++    oculto('explica', !sinNada.length);
++    var vacios = listas.map(function (o) { return P.vaciosEnPalabras(o.L, o.r.vacios); }).filter(Boolean);
++    texto('vacios', vacios.join(' '));
++    oculto('vacios', !vacios.length);
++
++    // Compartir: el resumen, sin número. Solo cuando hay algo que compartir.
++    var wa = r$('whatsapp');
++    wa.setAttribute('href', listas.length ? P.enlaceWhatsapp(P.resumen(listas.map(function (o) { return { letra: o.L, r: o.r }; }), D.enlace)) : '#');
++    wa.hidden = !listas.length;
++  }
++
++  /* ---------- Guardar en este teléfono, solo si la persona lo pide ---------- */
++  function guardar() {
++    var datos = {};
++    CAMPOS.forEach(function (k) { datos[k] = valor(k); });
++    try {
++      window.localStorage.setItem(CLAVE, JSON.stringify(datos));
++      texto('guardado', 'Guardado en este teléfono. Si cambia algo, vuelva a tocar «Guardar en este teléfono».');
++    } catch (e) {
++      texto('guardado', 'Este navegador no deja guardar. La cuenta funciona igual.');
++    }
++  }
++  function poner(datos) {
++    CAMPOS.forEach(function (k) {
++      var x = datos && datos[k];
++      form.elements[k].value = typeof x === 'string' || (typeof x === 'number' && isFinite(x)) ? String(x) : '';
++    });
++    // La tercera oferta está plegada: si trae algo, se abre.
++    var tercera = $('[data-r="tercera"]');
++    if (tercera) tercera.open = NOMBRES.some(function (n) { return String(valor('c-' + n)).trim() !== ''; });
++  }
++  function recuperar() {
++    var datos = null;
++    try { datos = JSON.parse(window.localStorage.getItem(CLAVE) || 'null'); } catch (e) {}
++    if (datos && typeof datos === 'object') {
++      poner(datos);
++      texto('guardado', 'Recuperamos lo que guardó en este teléfono.');
++    }
++  }
++  function hayAlgo() { return CAMPOS.some(function (k) { return String(valor(k)).trim() !== ''; }); }
++  function limpiar() { poner({}); }
++
++  recuperar();
++  calcular();
++
++  form.addEventListener('input', calcular);
++  form.addEventListener('change', calcular);
++  form.addEventListener('submit', function (e) { e.preventDefault(); });
++
++  $('[data-accion="guardar"]').addEventListener('click', guardar);
++  $('[data-accion="borrar"]').addEventListener('click', function () {
++    if (!window.confirm('¿Borrar todo lo escrito y empezar de nuevo?')) return;
++    limpiar();
++    try { window.localStorage.removeItem(CLAVE); } catch (e) {}
++    texto('guardado', '');
++    calcular();
++    form.elements['a-sueldo'].focus();
++  });
++  $('[data-accion="ejemplo"]').addEventListener('click', function () {
++    if (hayAlgo() && !window.confirm('¿Reemplazar lo escrito con un ejemplo?')) return;
++    var datos = {};
++    D.ejemplo.forEach(function (o, i) { NOMBRES.forEach(function (n) { datos[LETRAS[i] + '-' + n] = o[n]; }); });
++    poner(datos);
++    calcular();
++  });
++})();
+diff --git a/src/datos/herramientas.ts b/src/datos/herramientas.ts
+index 2c25a4e..ed15a8a 100644
+--- a/src/datos/herramientas.ts
++++ b/src/datos/herramientas.ts
+@@ -127,6 +127,17 @@ export const herramientas: Herramienta[] = [
+     publicada: '2026-12-14',
+     lectura: 4,
+   },
++  {
++    nombre: 'Compare dos ofertas de trabajo',
++    frase: 'Cuánto le queda al mes y cuánto vale su hora, con el pasaje y el viaje',
++    href: '/herramientas/compare-dos-ofertas/',
++    guia: 'Cómo comparar dos ofertas de trabajo: cuánto le queda y cuánto vale su hora',
++    resumen: 'Cómo contar el pasaje, la comida y el tiempo de viaje para saber cuánto le queda de cada oferta, y qué preguntar antes de aceptar.',
++    categoria: 'Planilla y beneficios',
++    subtema: 'Contratar a alguien',
++    publicada: '2026-12-20',
++    lectura: 4,
++  },
+ ];
+ 
+ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+diff --git a/src/pages/herramientas/compare-dos-ofertas.astro b/src/pages/herramientas/compare-dos-ofertas.astro
+new file mode 100644
+index 0000000..f3df3ff
+--- /dev/null
++++ b/src/pages/herramientas/compare-dos-ofertas.astro
+@@ -0,0 +1,317 @@
++---
++// Herramienta: compare dos ofertas de trabajo (ficha 5, A10, de arquitectura/talento/contenidos/herramientas-gratuitas.md
++// en Coddvisor/coddvisor). La herramienta arriba y su guía debajo.
++// Promesa: quien busca trabajo escribe, de hasta tres ofertas, el sueldo, los días y las horas a la semana, el
++// pasaje, el tiempo de viaje, la comida y otros, y ve lado a lado cuánto le queda al mes, cuántas horas le toma
++// entre trabajo y viaje y lo que vale su hora real. Más la diferencia entre ofertas, como dos números. No dice cuál
++// elegir. Se usa sin registrarse, lo escrito no sale de su teléfono y nada se guarda si no lo pide.
++//
++// La cuenta vive en public/herramientas/ofertas-cuenta.js y la pantalla en public/herramientas/ofertas.js. Lo que
++// puede variar (las semanas del mes, los topes, el enlace de WhatsApp, el ejemplo) está en src/datos/ofertas.ts y
++// de ahí lo toma esta página para escribirlo y para pasárselo al programa. Aquí no se escribe ninguna cifra de esas.
++// La invitación a Talento sale solo si Talento está abierto (src/datos/talento.ts): cerrado, no hay invitación.
++// Pruebas: pruebas/compare-dos-ofertas.test.mjs (la cuenta) y pruebas/compare-dos-ofertas-pantalla.test.mjs.
++import Base from '../../layouts/Base.astro';
++import EncabezadoInterior from '../../components/EncabezadoInterior.astro';
++import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
++import { ofertas, conOrigen, invitacionTalento } from '../../datos/ofertas';
++import { talento } from '../../datos/talento';
++import { conVersion } from '../../layouts/version';
++
++const h = herramientas.find((x) => x.href === '/herramientas/compare-dos-ofertas/')!;
++
++// La convención de las semanas del mes, escrita desde su dato: «52 ÷ 12 = 4.33».
++const { semanas, meses } = ofertas.convencion;
++const centesimas = Math.floor((semanas * 100 + meses / 2) / meses);
++const semanasPorMes = `${Math.floor(centesimas / 100)}.${String(centesimas % 100).padStart(2, '0')}`;
++const diasAlMes = (dias: number) => (dias * semanas) / meses;
++
++// Lo que el programa recibe: el dato entero y el enlace que se comparte, con ?de=compartido.
++const datos = { ...ofertas, enlace: conOrigen(new URL(h.href, Astro.site).href, ofertas.compartir.alCompartir) };
++const invitacion = invitacionTalento(talento);
++
++const LETRAS = ['a', 'b', 'c'];
++const TITULOS: Record<string, string> = { a: 'Primera oferta', b: 'Segunda oferta', c: 'Tercera oferta (si quiere)' };
++// Los siete casilleros de cada oferta, en el orden en que se piden.
++const CAMPOS = [
++  { n: 'sueldo', et: 'Sueldo del mes', soles: true, nota: 'Lo que le dicen que le pagan al mes.' },
++  { n: 'dias', et: 'Días a la semana', nota: 'Cuántos días va. Si son cinco y medio, escriba 5.5.' },
++  { n: 'horas', et: 'Horas a la semana', nota: 'De que entra a que sale, sin contar el viaje.' },
++  { n: 'pasaje', et: 'Pasaje de ida y vuelta, por día', soles: true, nota: 'Sume cada micro o combi. Si camina, deje 0.' },
++  { n: 'viaje', et: 'Minutos de viaje, ida y vuelta, por día', nota: 'De la puerta de su casa a la del trabajo, y de vuelta.' },
++  { n: 'comida', et: 'Comida por día', soles: true, nota: 'Lo que gasta de más por trabajar ahí. Si lleva o le dan, 0.' },
++  { n: 'otros', et: 'Otros por mes', soles: true, signo: true, nota: 'Una ayuda suma: 100. Un gasto resta: escriba un menos, como -50.' },
++];
++// Las filas de la tabla, en el orden en que se leen.
++const FILAS = [
++  { k: 'sueldo', et: 'Sueldo que le dicen' },
++  { k: 'gasto', et: 'Se le va en pasaje y comida' },
++  { k: 'otros', et: 'Otras ayudas o gastos' },
++  { k: 'queda', et: 'Le queda al mes' },
++  { k: 'horas', et: 'Horas al mes entre trabajo y viaje' },
++  { k: 'viaje', et: 'De esas horas, las de viaje' },
++  { k: 'hora', et: 'Lo que vale su hora real' },
++];
++---
++<Base
++  titulo="Compare dos ofertas de trabajo: cuánto le queda al mes | Coddvisor"
++  descripcion="Escriba el sueldo, los días, las horas, el pasaje y el viaje de dos o tres ofertas y vea cuánto le queda al mes y cuánto vale su hora real. No le cuesta nada y no hace falta registrarse.">
++<link slot="cabeza" rel="stylesheet" href={conVersion('/herramientas/herramienta.css')}>
++
++<EncabezadoInterior rotulo="Herramienta para quien busca trabajo" titulo="Compare dos ofertas de trabajo" id="of-t">
++  <p class="bajada">Un sueldo más alto no siempre le deja más. Escriba lo que le ofrecen y lo que gasta en pasaje y comida, y vea cuánto le queda al mes y cuánto vale su hora, con el viaje incluido.</p>
++  <ul class="confianza">
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No le cuesta nada</li>
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No le pedimos su correo ni que se registre</li>
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lo que escribe no sale de su teléfono</li>
++  </ul>
++</EncabezadoInterior>
++
++<section class="her-sec" aria-label="Compare dos ofertas de trabajo">
++  <div class="col col--ancho">
++    <div class="lienzo">
++      <form class="of-form" id="ofertas" autocomplete="off" novalidate data-calculadora>
++        <div class="of-ofertas">
++          {LETRAS.map((l) => (
++            <details class="paso of-oferta" data-oferta={l} open={l !== 'c'} data-r={l === 'c' ? 'tercera' : undefined}>
++              <summary><i>{l.toUpperCase()}</i>{TITULOS[l]}</summary>
++              <div class="of-campos">
++                {CAMPOS.map((c) => (
++                  <div class="campo">
++                    <label for={`of-${l}-${c.n}`}>{c.et}</label>
++                    {c.soles
++                      ? <div class="monto"><span>S/</span><input id={`of-${l}-${c.n}`} name={`${l}-${c.n}`} type="text" inputmode={c.signo ? 'text' : 'decimal'} aria-describedby={`of-${l}-${c.n}-n`}></div>
++                      : <input id={`of-${l}-${c.n}`} name={`${l}-${c.n}`} type="text" inputmode="decimal" aria-describedby={`of-${l}-${c.n}-n`}>}
++                    <small class="campo-nota" id={`of-${l}-${c.n}-n`}>{c.nota}</small>
++                  </div>
++                ))}
++              </div>
++              <p class="paso-ayuda of-aviso" data-r={`aviso-${l}`} role="status" hidden></p>
++            </details>
++          ))}
++        </div>
++
++        <aside class="veredicto of-res" aria-labelledby="res-t">
++          <p class="igv-et" id="res-t">Resultado</p>
++          <div class="ver-estado" data-e="vacio" role="status" aria-live="polite">
++            <p class="ver-v" data-r="veredicto">Escriba una oferta</p>
++            <p class="ver-l" data-r="linea">Escriba el sueldo, los días y las horas de una oferta. Con dos ofertas verá la diferencia.</p>
++          </div>
++
++          <div class="of-tabla" data-r="tabla" hidden>
++            <table role="table">
++              <caption class="oculto">Sus ofertas, lado a lado</caption>
++              <thead role="rowgroup">
++                <tr role="row">
++                  <td role="columnheader"><span class="oculto">Qué se mide</span></td>
++                  {LETRAS.map((l) => <th scope="col" role="columnheader" data-r={`enc-${l}`} hidden>Oferta {l.toUpperCase()}</th>)}
++                </tr>
++              </thead>
++              <tbody role="rowgroup">
++                {FILAS.map((f) => (
++                  <tr role="row" data-fila={f.k} class={`of-fila of-fila--${f.k}`}>
++                    <th scope="row" role="rowheader">{f.et}</th>
++                    {LETRAS.map((l) => <td role="cell" data-r={`${f.k}-${l}`} data-et={`Oferta ${l.toUpperCase()}`} hidden></td>)}
++                  </tr>
++                ))}
++              </tbody>
++            </table>
++          </div>
++
++          <p class="paso-ayuda of-dif" data-r="dif-b" hidden></p>
++          <p class="paso-ayuda of-dif" data-r="dif-c" hidden></p>
++          <p class="paso-ayuda of-aviso" data-r="explica" hidden></p>
++          <p class="paso-ayuda" data-r="vacios" hidden></p>
++
++          <div class="ver-acc">
++            <a class="boton-claro of-wa" data-r="whatsapp" href="#" target="_blank" rel="noopener noreferrer" hidden>Compartir por WhatsApp</a>
++            <button type="button" class="boton-claro" data-accion="ejemplo">Probar con un ejemplo</button>
++            <button type="button" class="boton-claro" data-accion="guardar">Guardar en este teléfono</button>
++            <button type="button" class="enlace-boton" data-accion="borrar">Empezar de nuevo</button>
++            <p class="ver-guardado" data-r="guardado" role="status"></p>
++          </div>
++          <p class="ver-nota">Compara los números que usted escribió. No dice cuál elegir ni si el negocio es serio: antes de responder, revise la oferta.</p>
++          <p class="ver-nota">Lo que escribe no sale de su teléfono ni se guarda si usted no toca «Guardar en este teléfono». Al compartir, usted elige a quién se lo manda: el mensaje lleva solo el resumen que ve aquí.</p>
++        </aside>
++      </form>
++    </div>
++  </div>
++</section>
++
++<!-- Guía: cómo contar el pasaje y el tiempo de viaje, y qué preguntar antes de aceptar. Las guías de Talento no existen
++     todavía: esta página no enlaza a ninguna. -->
++<article class="guia guia-nueva" aria-labelledby="guia-t">
++  <div class="col">
++    <header class="guia-cab guia-in">
++      <p class="rotulo">Guía: {h.categoria}</p>
++      <h2 class="titular guia-t" id="guia-t">{h.guia}</h2>
++      <p class="guia-meta">{autor}, <time datetime={h.publicada}>{fechaLarga(h.publicada)}</time>, {h.lectura} min de lectura</p>
++    </header>
++
++    <nav class="guia-indice" aria-label="En esta guía">
++      <a href="#g-resumen" data-ind="g-resumen">En 30 segundos</a>
++      <a href="#g-queda" data-ind="g-queda">Lo que le queda</a>
++      <a href="#g-pasos" data-ind="g-pasos">Paso a paso</a>
++      <a href="#g-viaje" data-ind="g-viaje">Pasaje y viaje</a>
++      <a href="#g-preguntar" data-ind="g-preguntar">Antes de aceptar</a>
++      <a href="#g-semanas" data-ind="g-semanas">Semanas del mes</a>
++      <a href="#g-preguntas" data-ind="g-preguntas">Preguntas</a>
++    </nav>
++
++    <div class="resumen30 guia-sec" id="g-resumen">
++      <b class="r">EN 30 SEGUNDOS</b>
++      <p>Del sueldo réstele lo que gasta cada día en pasaje y comida, y cuente también las horas que pasa viajando. Con una oferta de S/ 1,500, le pueden quedar S/ 1,136 y cada hora valer S/ 4.60. Escriba sus números arriba y la cuenta sale sola.</p>
++    </div>
++
++    <section class="guia-sec" id="g-queda" aria-labelledby="g-queda-t">
++      <h3 class="guia-sec-t" id="g-queda-t">¿Cuánto me queda de verdad de un sueldo?</h3>
++      <div class="guia-texto">
++        <p>Lo que le queda es el sueldo menos lo que gasta por ir a trabajar: el pasaje y la comida de cada día, por los días que va en el mes. Si le dan una ayuda aparte, se suma. Si le cobran algo, se resta. Su hora real es ese dinero dividido entre todas las horas que le toma el trabajo: las que está ahí y las que pasa en el camino.</p>
++        <p><b>Un ejemplo.</b> Ana tiene dos ofertas. La primera paga S/ 1,500, seis días a la semana, 48 horas. El pasaje de ida y vuelta le cuesta S/ 6.00 al día, la comida S/ 8.00, y el viaje, 90 minutos entre ida y vuelta. Al mes son {diasAlMes(6)} días: gasta S/ 364.00 y le quedan <b>S/ 1,136.00</b>. Entre trabajo y viaje son 247 horas, y su hora real vale <b>S/ 4.60</b>. Es el ejemplo que sale al tocar «Probar con un ejemplo».</p>
++        <p>La segunda paga S/ 1,300, cinco días a la semana, 40 horas, S/ 3.00 de pasaje, 30 minutos de viaje y sin gasto de comida. Le quedan S/ 1,235.00 en 184.17 horas, y su hora real vale S/ 6.71. Comparada con la primera, deja S/ 99.00 más al mes y toma 62.8 horas menos. Qué pesa más, eso lo decide ella: depende de lo que busca.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-pasos" aria-labelledby="g-pasos-t">
++      <h3 class="guia-sec-t" id="g-pasos-t">¿Cómo hago la cuenta de una oferta?</h3>
++      <div class="guia-pro">
++        <ol class="pasos-pro" data-pasos>
++          <li data-paso="0"><span class="n">PASO 1</span><h4>Escriba lo que le ofrecen.</h4><p>El sueldo del mes, los días y las horas a la semana. Son los tres datos que hacen falta para empezar.</p></li>
++          <li data-paso="1"><span class="n">PASO 2</span><h4>Escriba lo que gasta por ir.</h4><p>El pasaje de ida y vuelta de un día, la comida de un día y los minutos de viaje. La herramienta los pasa al mes.</p></li>
++          <li data-paso="2"><span class="n">PASO 3</span><h4>Reste y sume.</h4><p>Del sueldo sale el pasaje y la comida del mes. Si hay una ayuda o un descuento aparte, escríbalo en «Otros».</p></li>
++          <li data-paso="3"><span class="n">PASO 4</span><h4>Divida entre las horas de verdad.</h4><p>Lo que le queda, entre las horas de trabajo y de viaje del mes. Eso es lo que vale su hora real.</p></li>
++        </ol>
++        <div class="escena" aria-hidden="true">
++          <p class="igv-et">La primera oferta de Ana</p>
++          <div class="ecu">
++            <p class="ecu-l ecu-fila" data-l="0"><span>Sueldo</span><span>1,500.00</span></p>
++            <p class="ecu-l ecu-fila" data-l="1"><span>Pasaje y comida: {diasAlMes(6)} × 14.00</span><span>− 364.00</span></p>
++            <p class="ecu-l ecu-fila" data-l="2"><span>Le queda</span><span>1,136.00</span></p>
++            <p class="ecu-l ecu-fila" data-l="3"><span>Horas: 208 + 39</span><span>247</span></p>
++            <p class="ecu-l ecu-fila tot" data-l="4"><span>Su hora real: 1,136.00 ÷ 247</span><span class="ok">4.60 ✓</span></p>
++          </div>
++        </div>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-viaje" aria-labelledby="g-viaje-t">
++      <h3 class="guia-sec-t" id="g-viaje-t">¿Cómo cuento el pasaje y el tiempo de viaje?</h3>
++      <div class="guia-texto">
++        <p><b>El pasaje.</b> Escriba lo que paga en un día, de ida y vuelta, sumando cada micro, combi o mototaxi. Si algunos días toma taxi, ponga un promedio. Si camina o va en bicicleta, deje 0.</p>
++        <p><b>El tiempo.</b> Cuente de la puerta de su casa a la puerta del trabajo, ida y vuelta, en un día normal y a la hora en que viajaría. Si en hora punta demora más, use ese tiempo: es el que va a vivir.</p>
++        <p><b>La comida.</b> Cuente solo lo que gasta de más por trabajar ahí. Si igual comería en su casa, no lo ponga.</p>
++        <p><b>Los días y las horas.</b> Los días que va a la semana, aunque alguno sea medio día: si son cinco y medio, escriba 5.5. Las horas son las que pasa en el trabajo, de que entra a que sale. La cuenta no descuenta el refrigerio: si no se lo pagan, réstelo usted de las horas.</p>
++        <p><b>Otros.</b> Una ayuda fija de movilidad o de alimentos suma: escriba el monto. Un uniforme o algo que le cobran cada mes resta: escríbalo con un menos delante, como -50.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-preguntar" aria-labelledby="g-preguntar-t">
++      <h3 class="guia-sec-t" id="g-preguntar-t">¿Qué pregunto antes de aceptar una oferta?</h3>
++      <div class="guia-texto">
++        <p>La cuenta es tan buena como los datos que le dieron. Antes de aceptar, pregunte y pida que se lo escriban, aunque sea en un mensaje de WhatsApp:</p>
++        <ul class="guia-lista">
++          <li>Cuánto es el sueldo, cuándo y cómo lo pagan: en efectivo o a su cuenta, cada semana o cada mes.</li>
++          <li>Qué días trabaja, a qué hora entra y a qué hora sale, y cómo pagan las horas de más.</li>
++          <li>Si el sueldo que le dicen es lo que recibe en la mano o si hay descuentos.</li>
++          <li>Si le dan almuerzo, uniforme o movilidad, o si lo paga usted.</li>
++          <li>Cuánto dura el período de prueba y qué cambia después.</li>
++        </ul>
++        <p>Con las respuestas, vuelva a la herramienta y corrija los números. Si algo no se lo quieren escribir, tómelo en cuenta.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-semanas" aria-labelledby="g-semanas-t">
++      <h3 class="guia-sec-t" id="g-semanas-t">¿De dónde sale el {semanas} ÷ {meses}?</h3>
++      <div class="guia-texto">
++        <p>Un año tiene {semanas} semanas y {meses} meses, así que un mes tiene {semanas} ÷ {meses} = {semanasPorMes} semanas. Es la forma de pasar «días a la semana» a «días al mes»: {diasAlMes(6)} días al mes si va seis días a la semana, y lo mismo con las horas. Es una convención nuestra, no una ley: un mes de verdad tiene entre 28 y 31 días. Todas las cuentas de esta página usan el mismo número, así que comparan las ofertas con la misma vara.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-preguntas" aria-labelledby="g-preguntas-t">
++      <h3 class="guia-sec-t" id="g-preguntas-t">Preguntas frecuentes</h3>
++      <div class="faq guia-faq">
++        <details>
++          <summary>¿Por qué mi hora real sale tan distinta de lo que me dicen?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Porque la hora que le dicen es el sueldo entre las horas de trabajo. La hora real le resta el pasaje y la comida, y suma a las horas el tiempo que pasa en el camino.</p>
++        </details>
++        <details>
++          <summary>¿Qué escribo si me pagan por día o por hora?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Multiplique lo que le pagan por los días que va al mes ({diasAlMes(6)} si va seis días a la semana) y escriba ese total en el sueldo del mes. Si le pagan por hora, multiplíquelo por las horas del mes.</p>
++        </details>
++        <details>
++          <summary>¿Y si trabajo desde casa?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Deje en blanco el pasaje, los minutos de viaje y la comida. Lo que deje en blanco cuenta como cero.</p>
++        </details>
++        <details>
++          <summary>¿Alguien ve mis números?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>No. La cuenta se hace en su teléfono o en su computadora, y lo que escribe no sale de ahí. Solo se guarda si usted toca «Guardar en este teléfono». Al compartir por WhatsApp, el mensaje lleva el resumen que ve y usted elige a quién se lo manda.</p>
++        </details>
++      </div>
++    </section>
++  </div>
++</article>
++
++{invitacion && (
++  <section class="seccion seccion--alterna of-invita" aria-labelledby="of-talento-t">
++    <div class="col">
++      <h2 class="titular guia-t" id="of-talento-t">{invitacion.titulo}</h2>
++      <p class="bajada">{invitacion.texto}</p>
++      <p><a class="btn-2" href={invitacion.href}>{invitacion.enlace}</a></p>
++    </div>
++  </section>
++)}
++
++<script is:inline define:vars={{ datos }}>window.CODDVISOR_OFERTAS = datos;</script>
++<script is:inline src={conVersion('/herramientas/montos.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/ofertas-cuenta.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/ofertas.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/guia.js')} defer></script>
++</Base>
++
++<style>
++  /* Las ofertas: una debajo de otra en el celular, y las tres juntas en la computadora. Cada una se pliega. */
++  .of-ofertas { display:grid; gap:18px; min-width:0; }
++  @media (min-width:64rem) { .of-ofertas { grid-template-columns:repeat(3, minmax(0, 1fr)); align-items:start; } }
++  .of-oferta > summary { display:flex; align-items:center; gap:10px; min-height:44px; font-size:19px; font-weight:700; letter-spacing:-.01em; line-height:1.25; cursor:pointer; list-style:none; }
++  .of-oferta > summary::-webkit-details-marker { display:none; }
++  .of-oferta > summary::after { content:'+'; margin-left:auto; font:700 20px/1 var(--mono); color:var(--texto-2); }
++  .of-oferta[open] > summary::after { content:'−'; }
++  .of-oferta > summary:focus-visible { outline:3px solid var(--azul-real); outline-offset:3px; border-radius:8px; }
++  .of-oferta > summary i { flex:none; width:28px; height:28px; border-radius:9px; display:inline-grid; place-items:center; background:var(--hielo); color:var(--azul-real); font:700 13px var(--mono); font-style:normal; }
++  .of-campos { margin-top:12px; display:grid; gap:14px; }
++  .of-aviso { margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--aviso-fondo); color:var(--aviso); font-size:14px; line-height:1.45; }
++  .of-aviso[hidden], .of-tabla [hidden] { display:none !important; }
++
++  /* El resultado va debajo de las ofertas, a todo el ancho: no se queda fijo a un lado. */
++  .of-res { position:static; margin-top:clamp(20px, 3vw, 36px); }
++  .of-tabla { margin-top:16px; border:1px solid var(--borde); border-radius:16px; background:var(--tarjeta); }
++  .of-tabla table { width:100%; border-collapse:collapse; font-size:15px; }
++  .of-tabla th, .of-tabla td { padding:12px 14px; border-top:1px solid var(--borde); text-align:right; font-variant-numeric:tabular-nums; }
++  .of-tabla thead th { border-top:0; font:700 12px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--texto-2); }
++  .of-tabla tbody th { width:34%; text-align:left; font-weight:600; color:var(--texto-2); }
++  .of-tabla td { font-family:var(--mono); color:var(--cobalto); white-space:nowrap; }
++  .of-fila--queda td, .of-fila--hora td { font-size:17px; font-weight:700; }
++  .of-fila--hora td { white-space:normal; }
++  .of-dif { margin-top:12px; font-size:16px; line-height:1.5; color:var(--tinta); }
++  .of-wa { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
++  .of-wa[hidden] { display:none; }
++  .of-res .ver-acc { grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items:center; }
++  .of-res .ver-acc > p, .of-res .ver-acc > .enlace-boton { grid-column:1 / -1; }
++  /* La invitación a Talento, si Talento está abierto: un título, una frase y un enlace, sin caja de color. */
++  .of-invita .bajada { margin-top:12px; }
++  .of-invita p:last-child { margin-top:24px; }
++  .ver-guardado { font-size:14px; color:var(--texto-2); }
++  .ver-guardado:empty { display:none; }
++
++  /* En el celular cada fila de la tabla se vuelve un bloque: su nombre arriba y, debajo, una línea por oferta. */
++  @media (max-width:40rem) {
++    .of-tabla { border:0; background:none; }
++    .of-tabla thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
++    .of-tabla table, .of-tabla tbody, .of-tabla tr, .of-tabla th, .of-tabla td { display:block; }
++    .of-tabla tr { padding:12px 0; border-top:1px solid var(--borde); }
++    .of-tabla tbody th { width:auto; padding:0 0 6px; border:0; text-align:left; }
++    .of-tabla td { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:4px 0; border:0; }
++    .of-tabla td::before { content:attr(data-et); font:500 14px var(--sans); color:var(--texto-2); }
++    .of-fila--hora td { white-space:nowrap; }
++  }
++</style>
+-- 
+2.43.0
+
