@@ -88,11 +88,14 @@ describe("RNF-USA-01: palabras del dueño de un negocio", () => {
     assert.match(frase("talento.editor.sueldo"), /antes de descuentos/iu);
   });
 
-  it("RF-TAL-06: la pantalla del equipo se llama como su título, no «panel»", () => {
-    const nombre = frase("talento.equipo.titulo");
+  it("RF-TAL-25: los dos errores del panel dicen «pantalla del equipo», no «panel», y sin «aviso» ni «publicar»", () => {
+    // La pantalla del equipo tiene más partes que la cola de avisos (los negocios, quién ve el panel):
+    // nombrarla «Revisión de avisos» sería decir lo que no es. RF-TAL-04 y RF-TAL-25 piden, además,
+    // que estos errores no hablen de publicar ni de un aviso (panel-del-equipo-revision.test.ts).
     for (const clave of ["talento.errores.panel_sin_pais", "talento.errores.panel_no_encontrado"]) {
       assert.notMatch(frase(clave), /\bpanel\b/iu, clave);
-      assert.include(frase(clave), `«${nombre}»`, clave);
+      assert.notMatch(frase(clave), /publicar|aviso/iu, clave);
+      assert.match(frase(clave), /pantalla del equipo/iu, clave);
     }
   });
 
