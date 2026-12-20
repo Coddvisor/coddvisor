@@ -4,7 +4,10 @@
 // Los dos ven que el aviso todavía no existe: sin un candado que los ponga en
 // fila, los dos lo insertan y uno de ellos se rompe a media transacción. Debe
 // quedar un solo aviso, con las opciones de uno solo, y ningún pedido en 500.
-// Corre sobre la imagen de Supabase (PostgreSQL 17), por las rutas del servidor.
+// La prueba toma antes el candado de la operación de cada pedido (el que toma
+// guardar_aviso, empleo.operacion|negocio|op_id) y lo suelta cuando todos
+// esperan, así que no depende de cómo se reparta el tiempo. Corre sobre la
+// imagen de Supabase (PostgreSQL 17), por las rutas del servidor.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Negocio, negocio } from "../postulaciones-apoyo.ts";
@@ -42,6 +45,26 @@ const guardar = (g: Negocio, id: string, opId: string, puesto = "Ayudante de coc
     }),
   });
 
+/**
+ * Lanza los pedidos con el candado de la operación de cada op_id tomado, y los
+ * suelta cuando todos esperan: llegan juntos al mismo punto de guardar_aviso.
+ */
+async function aLaVez(
+  g: Negocio,
+  pedidos: (() => Promise<Response>)[],
+  opIds: string[],
+): Promise<Response[]> {
+  const candado = await t.b.dueno.reserve();
+  await candado`begin`;
+  for (const op of new Set(opIds))
+    await candado`select pg_advisory_xact_lock(hashtextextended(${`empleo.operacion|${g.negocioId}|${op}`}, 0))`;
+  const todos = Promise.all(pedidos.map((p) => p()));
+  await t.esperarEsperas(pedidos.length);
+  await candado`commit`;
+  candado.release();
+  return todos;
+}
+
 const huella = async (id: string) =>
   (
     await t.dueno<{ avisos: number; opciones: number }>(
@@ -55,8 +78,11 @@ describe("RF-TAL-03: guardar un aviso nuevo con el mismo id a la vez", () => {
   it("RF-TAL-03: el mismo id con otro op_id, a la vez: uno guarda, los demás se rechazan sin romperse, y queda un aviso con sus opciones una vez", async () => {
     const g = await negocio(t);
     const id = crypto.randomUUID();
-    const respuestas = await Promise.all(
-      Array.from({ length: 4 }, (_, i) => guardar(g, id, crypto.randomUUID(), `Puesto ${i}`)),
+    const ops = Array.from({ length: 4 }, () => crypto.randomUUID());
+    const respuestas = await aLaVez(
+      g,
+      ops.map((op, i) => () => guardar(g, id, op, `Puesto ${i}`)),
+      ops,
     );
     const estados = respuestas.map((r) => r.status);
     expect(
@@ -79,7 +105,11 @@ describe("RF-TAL-03: guardar un aviso nuevo con el mismo id a la vez", () => {
     const g = await negocio(t);
     const id = crypto.randomUUID();
     const op = crypto.randomUUID();
-    const respuestas = await Promise.all(Array.from({ length: 4 }, () => guardar(g, id, op)));
+    const respuestas = await aLaVez(
+      g,
+      Array.from({ length: 4 }, () => () => guardar(g, id, op)),
+      [op],
+    );
     const estados = respuestas.map((r) => r.status);
     expect(
       estados.filter((s) => s >= 500),
