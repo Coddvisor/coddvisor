@@ -1,8 +1,9 @@
 // RF-TAL-02 y RF-TAL-17: un pedido repetido con el mismo op_id da lo mismo que
 // uno solo (principio 7 de Talento). Guardar un aviso, cerrarlo y reportarlo se
-// pueden mandar dos veces, o a la vez, sin duplicar nada: la web los reintenta
-// cuando se corta la red. Aquí corre el módulo solo sobre PGlite, que atiende
-// una conexión; las carreras de verdad, con dos conexiones, van en
+// pueden mandar dos veces sin duplicar nada: la web los reintenta cuando se corta
+// la red. Aquí corre el módulo solo sobre PGlite, que atiende una conexión: dos
+// pedidos lanzados juntos se atienden uno tras otro, así que NO prueban una
+// carrera. Las carreras de verdad, con dos conexiones, van en
 // aplicaciones/servidor/pruebas/carreras/ sobre PostgreSQL.
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import {
@@ -69,7 +70,7 @@ describe("RF-TAL-02: guardar un aviso con el mismo op_id", () => {
     );
   });
 
-  it("RF-TAL-02: dos pedidos que llegan a la vez dan lo mismo y dejan un solo aviso", async () => {
+  it("RF-TAL-02: dos pedidos lanzados juntos (PGlite los atiende uno tras otro) dan lo mismo y dejan un solo aviso", async () => {
     const cuerpo = nuevo();
     const [x, y] = await Promise.all([guardar(cuerpo), guardar(cuerpo)]);
     assert.strictEqual(x.status, 201);

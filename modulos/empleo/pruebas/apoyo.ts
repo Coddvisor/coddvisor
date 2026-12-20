@@ -109,6 +109,8 @@ export async function servidorDeEmpleo({
     };
   };
 
+  // Las dependencias de las rutas se arman aquí y solo aquí: si DependenciasDeEmpleo
+  // suma un campo obligatorio (#552 suma origenDeLaWeb), se agrega en este lugar.
   const app = rutasDeEmpleo({
     base,
     portero,
