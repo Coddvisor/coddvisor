@@ -301,8 +301,9 @@ propuesta, y lo aprueba un administrador.
   se limita a lo que se corrió.
 - La base real de Talento y de `coddvisor-sistema`: la cuenta de Supabase que
   pudo leer esta revisión apunta a la base del sitio. La transferencia de
-  `coddvisor-talento` (hoy `coddvisor-talento-comunidad`) a la organización Pro y sus copias diarias salen de los
-  documentos y de lo que relató la fundadora.
+  `coddvisor-talento` (hoy `coddvisor-talento-comunidad`) a la organización
+  Pro y sus copias diarias salen de los documentos y de lo que relató la
+  fundadora.
 - La capacidad real del equipo y cuánta gente puede pasar al corte.
 - La rapidez con un millón de filas y la prueba de carga: `prueba-de-carga.yml`
   nunca corrió.

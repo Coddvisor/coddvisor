@@ -59,18 +59,18 @@ Talento dejaría de publicarse, porque espera a ese flujo.
 
 | Base | Qué guarda hoy | Qué va a guardar | Cuándo |
 |---|---|---|---|
-| `coddvisor-talento-comunidad`, la casa pública (antes `coddvisor-talento`) | Las cuentas nuevas, lo de Talento y 6 tablas del ERP, las de medios de cobro. Son datos de prueba del equipo: Talento todavía no abrió | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. La comunidad, en su esquema y con su rol. Las 6 tablas de medios de cobro se van a `coddvisor-gestion` | Ya existe. Talento abre con las cuentas adentro |
+| `coddvisor-talento-comunidad`, la casa pública (antes `coddvisor-talento`) | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. El equipo de Coddvisor y sus roles, y los parámetros legales del Perú. Y 6 tablas del ERP, las de medios de cobro. Son datos de prueba del equipo: Talento todavía no abrió | Lo mismo, y además la comunidad, en su esquema y con su rol, y el padrón de la SUNAT cuando se carguen sus llaves (paso 2). Las 6 tablas de medios de cobro se van a `coddvisor-gestion` | Ya existe. Talento abre con las cuentas adentro |
 | `coddvisor-gestion`, la casa de los negocios | Todavía no existe | Todo el ERP: medios de cobro, caja, ventas, compras y gastos, catálogo, inventario, contabilidad, clientes y proveedores, facturación y las reglas de cada tienda, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
 | `coddvisor-web`, el sitio | El contador de visitas, que no guarda datos de nadie; los pedidos de «Quiero ser de los primeros»; el panel del equipo y sus accesos; las preguntas de las guías y el libro de reclamaciones | Lo mismo. Sin cuentas de clientes ni datos de negocios | Ya existe. No cambia |
-| `coddvisor-sistema`, la que se retira | La comunidad de lectura y las cuentas del sistema de `sistema/`, con su propia copia de las tablas de cuentas | Nada. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento-comunidad` |
+| `coddvisor-sistema`, la que se retira | La comunidad, que hoy solo se lee. Las tablas de cuentas del sistema de `sistema/` siguen ahí, vacías: esas cuentas se olvidaron el 12-dic-2026 y solo quedan en las copias de respaldo hasta que venzan | Nada. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento-comunidad` |
 | `coddvisor-cuentas`, si hace falta | Todavía no existe | El registro original, separado de Talento | Con la primera señal de «Cuándo se separan las cuentas» |
 
 ### Los nombres
 
-El 20-dic-2026 la fundadora le cambió el nombre a `coddvisor-talento`: ahora es
-`coddvisor-talento-comunidad`, porque ahí viven Talento y la comunidad. Las
-cuentas de todos los productos también viven ahí, hasta que se separen en
-`coddvisor-cuentas`.
+El 20-dic-2026 la fundadora cambió el nombre de la base. Antes se llamaba
+`coddvisor-talento`; ahora se llama `coddvisor-talento-comunidad`, porque ahí
+vive Talento y ahí se va a mudar la comunidad (paso 6). Las cuentas de todos
+los productos también viven ahí, hasta que se separen en `coddvisor-cuentas`.
 
 - El nombre de un proyecto de Supabase es solo una etiqueta. Su dirección, sus
   llaves y sus copias no cambian, y ningún programa del repositorio lo lee.
@@ -79,8 +79,9 @@ cuentas de todos los productos también viven ahí, hasta que se separen en
   cookie de la sesión de Talento, `__Host-coddvisor-talento`. Cambiar la cookie
   cerraría la sesión de todos; cambiar el programa obliga a publicarlo de nuevo.
 - `aplicaciones/servidor/supabase/config.toml` dice
-  `project_id = "coddvisor-talento"`: es el nombre de la base de prueba que se
-  levanta en la computadora con Docker, no el de la base real. Tampoco cambia.
+  `project_id = "coddvisor-talento"`: es una etiqueta interna de la herramienta
+  de Supabase al armar la función. La base real se elige por su referencia
+  (`TALENTO_SUPABASE_PROYECTO`), no por este nombre. Tampoco cambia.
 - Los planes aprobados y las rondas terminadas conservan el nombre de cuando se
   escribieron. Donde digan «el proyecto `coddvisor-talento`», es este.
 

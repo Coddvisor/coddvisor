@@ -836,9 +836,10 @@ firmes al unir la solicitud que las trae:
      que más atrasa.
    - Se rompe si un negocio o una persona no entiende la web de hoy en el
      flujo básico. Entonces R12 sube de lugar.
-2. **La base de Talento es un proyecto gratis, `coddvisor-talento`, en una
-   organización de Supabase aparte, «CODDVISOR Talento», en el plan
-   gratuito y en sa-east-1.** Supabase no mezcla proyectos gratis y pagados
+2. **La base de Talento es un proyecto gratis, `coddvisor-talento` (desde el
+   20-dic-2026, `coddvisor-talento-comunidad`), en una organización de
+   Supabase aparte, «CODDVISOR Talento», en el plan gratuito y en
+   sa-east-1.** Supabase no mezcla proyectos gratis y pagados
    en una organización. Cuando Talento lo necesite, el proyecto se transfiere
    a la organización Pro sin mudar datos [proveedor]. Cambia, solo en el
    plan de Supabase, el punto 1 de la decisión del 10-dic-2026.
@@ -950,8 +951,8 @@ decisión 17.
    organización Pro «Coddvisor».** La fundadora lo decidió (unos USD 10 al mes;
    lo relató otra sesión) y confirmó que la transferencia terminó: decisión 16
    del plan de R9. El paso A1 está hecho: el proyecto `coddvisor-talento` (desde
-   el 20-dic-2026, `coddvisor-talento-comunidad`), en sa-east-1, se creó en la organización gratuita «CODDVISOR Talento». La
-   fundadora dijo que hoy son datos de prueba y que no importan mucho; el plan
+   el 20-dic-2026, `coddvisor-talento-comunidad`), en sa-east-1, se creó en la
+   organización gratuita «CODDVISOR Talento». La fundadora dijo que hoy son datos de prueba y que no importan mucho; el plan
    sigue tratando la base como real (nada se borra). Invitar a alguien de fuera
    del equipo todavía espera a lo legal de D1.
    - El 14-dic-2026 se había descartado pasarlo a Pro ese día, para no sumar
