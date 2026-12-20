@@ -34,9 +34,13 @@ respondió la fundadora al planear; **[estimado]**, una cuenta propia.
    y los robots y las recargas en el navegador (`public/contador.js`). Se
    copia la idea, no el código: el sitio vive en otro repositorio y en otro
    proyecto.
-6. **La última migración de `main` es `20261216090000_puerta_del_negocio.sql`**
-   [código]. Las de esta ronda van después de la última que haya en `main`
-   al construir.
+6. **La última migración de `main` era `20261216090000_puerta_del_negocio.sql`**
+   [código], al escribir esto. Las de esta ronda van después de la última que
+   haya en `main` al construir. (Cambio del 20-dic-2026: hoy la última es
+   `20270101090000_la_cuenta_sabe_sus_partes_del_equipo.sql`, y la de las
+   cifras ya se unió: `20261219130000_contador_de_visitas.sql`. Lo que falta de
+   esta ronda es solo web, no suma ninguna migración, salvo que T27 pida traer
+   los roles en `quienes_ven_el_panel`.)
 7. **R12 trae casi todo el catálogo que hace falta** [código, su plan]: el
    marco, `TarjetaDeCifra`, `Vacio`, la tabla y las píldoras. Faltan dos
    piezas: un gráfico de barras y una lista con barra.
@@ -55,7 +59,7 @@ respondió la fundadora al planear; **[estimado]**, una cuenta propia.
 | H | El contador: `control.visita_por_hora`, de clase control. Su clave es el día, la hora, el país, el tipo de página, el origen y el equipo; guarda cuántas entradas [decidido: por hora] | Migración nueva; `paquetes/base/verificador.ts` (la lista de control) | RF-TAL-24 |
 | I | Los catálogos de `empleo`: `tipo_de_pagina`, `origen_de_visita` (dominio o marca del enlace, con su orden) y `patron_de_robot` (un texto que se busca en el navegador, con fecha) | La misma migración | RF-TAL-24 |
 | J | La zona horaria del país como `nucleo.parametro_legal` `pais.zona_horaria`, de tipo texto, sembrada para el Perú | `paquetes/paises/pe/semillas.ts` | RF-TAL-24 |
-| K | Las puertas nuevas: `empleo.anotar_visita` (suma en su fila), `empleo.cifras_de_talento(desde, hasta, unidad)` (sin anotar), `empleo.negocios_del_equipo(cursor, limite)` (anota `negocios`), `empleo.quienes_ven_el_panel()` y `empleo.lo_anotado(cursor)` | La migración del contador y la de los roles | RF-TAL-24, RF-TAL-25, RF-TAL-04 |
+| K | Las puertas nuevas: `empleo.anotar_visita` (suma en su fila), `empleo.cifras_de_talento(p_pais, desde, hasta, unidad)` (sin anotar; cambio del 20-dic-2026: la función construida recibe también el país, `p_pais`, que el plan no decía), `empleo.negocios_del_equipo(cursor, limite)` (anota `negocios`), `empleo.quienes_ven_el_panel()` y `empleo.lo_anotado(cursor)` | La migración del contador y la de los roles | RF-TAL-24, RF-TAL-25, RF-TAL-04 |
 | L | `empleo.cifras_de_talento` entra a `APERTURAS_SIN_NEGOCIO`, con su porqué: solo devuelve sumas [decidido: en vivo] | `paquetes/base/verificador.ts` | RF-TAL-24 |
 | M | Un índice sobre `empleo.postulacion (enviada_en)` para contar por período | La migración del contador | RF-TAL-24 |
 | N | Las rutas: `POST /api/talento/visitas`, que responde 204 aunque no cuente, y `GET /api/equipo/talento/cifras?periodo=`, `/negocios`, `/quienes` y `/anotado`. Lo que el rol no ve responde 404 | `modulos/empleo/servidor/rutas.ts`, `modulos/empleo/contratos/equipo.ts` | RF-TAL-24, RF-TAL-25, RF-TAL-04 |
@@ -181,7 +185,7 @@ teléfono no baja nada.
 | 2 | El contador y las cifras: su migración, sus catálogos, la zona del país y la ruta pública, con su revisión adversaria | La 1 |
 | 3 | Las rutas del equipo | La 2 |
 | 4a | El contador del navegador y las dos piezas del catálogo (T21 a T23) | La 3 |
-| 4b | Los textos del panel y las pantallas (T24 a T29) | La 4a, y el marco y `equipo.tsx` de R12 (sus solicitudes 3 y 6b) |
+| 4b | Los textos del panel y las pantallas (T24 a T29) | La 4a y `TarjetaDeCifra` de R12 (su solicitud 4a, #526). El marco de R12 (su solicitud 3) ya está en `main`. Cambio del 20-dic-2026: antes esperaba también a la 6b de R12; vea las Aclaraciones de la especificación |
 
 «Visitas reales» espera además la solicitud 4 de R9, Talento alojado. Si la
 tarea T40 de R9 se une antes, la solicitud 1 suma el rol en

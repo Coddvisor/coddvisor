@@ -187,3 +187,29 @@ Ninguna: se aclararon el 10-dic-2026.
   pantallas. El catálogo no deja una clave que el código no use, y esos
   textos solo los usan las pantallas, así que T24 pasa de la 4a a la 4b.
   FE, 2026-12-14 (al implementar, en modo cambio).
+- (Cambio del 20-dic-2026, papel al día; la fundadora todavía no lo aprobó.)
+  La primera aclaración del 14-dic-2026 sobre la solicitud 4 dice que 4a trae
+  «los textos del panel, T21 a T24» y que 4b son T25 a T29. La siguiente
+  aclaración movió T24 a 4b y no corrigió la anterior. Vale la segunda: 4a es
+  T21 a T23 (el contador del navegador y las dos piezas), y 4b es T24 a T29
+  (los textos y las pantallas).
+- (Cambio del 20-dic-2026.) ¿Cuándo empieza 4b? Con la 4a unida. Lo que hace
+  esperar a las pantallas no es el marco de R12, que ya está en `main`, sino
+  `TarjetaDeCifra`, que R12 trae en su solicitud 4a (#526, en borrador) y
+  todavía no está en `main`; `Tabla`, `Pastilla`, `GraficoDeBarras` y
+  `ListaConBarras` ya están. Los textos (T24) viajan con su primera pantalla
+  (T26 o T27), porque el catálogo no deja una clave que el código no use. La
+  cola de T28 ya no espera a la solicitud 6b de R12: el 20-dic-2026 la
+  fundadora decidió adelantar la cola «Revisión de avisos», que no es de la
+  ola 1. Falta que R12 lo diga en su plan: su T78 restiliza esa misma
+  `equipo.tsx` y las dos rondas no se mencionan (cambio pendiente en R12, en
+  otra solicitud).
+- (Cambio del 20-dic-2026.) Los tres roles del equipo se prueban de punta a
+  punta. T25 suma a la prueba una persona de solo cifras y una que administra,
+  además de la que revisa, que es la única que hoy crea el servidor de la
+  prueba. La razón: una persona de solo cifras que ya dio su segundo paso hoy
+  no tiene salida. La cola le responde 404, como manda la decisión 6, pero la
+  pantalla lo trata como «falta el código» y le pide otra vez el código sin
+  fin. Con la prueba, el estado «es del equipo y ya dio su segundo paso» se
+  decide por las partes de su rol (`cuenta.partesDelEquipo`) y la manda a la
+  primera parte que su rol ve.
