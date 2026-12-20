@@ -70,6 +70,7 @@ const largo = (frase: string, n: number) => frase.repeat(Math.ceil(n / frase.len
 const conPalabraLarga = (frase: string, n: number, letra: string) =>
   `${largo(frase, n - PALABRA)}${letra.repeat(PALABRA)}`;
 const LETRAS = {
+  puesto: "p",
   nombre: "n",
   distrito: "d",
   experiencia: "e",
@@ -84,13 +85,16 @@ const IDS = {
   entrevista: crypto.randomUUID(),
 };
 
+/** El puesto de 120 caracteres, con su última palabra sin espacios (el de Mis avisos no la trae). */
+const PUESTO_SIN_ESPACIOS = conPalabraLarga("Ayudante de cocina y atención ", 120, LETRAS.puesto);
+
 function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
   const dia = (n: number) => `2026-12-${String(n).padStart(2, "0")}T15:00:00Z`;
   return {
     id: IDS.postulacion,
     avisoId: IDS.aviso,
     opcionId: IDS.opcion,
-    puesto: PUESTO_LARGO,
+    puesto: PUESTO_SIN_ESPACIOS,
     distrito: conPalabraLarga("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito, LETRAS.distrito),
     situacion: "me_interesa",
     motivo: null,
@@ -187,7 +191,7 @@ for (const ancho of [360, 1280]) {
   test(`RF-TAL-09, EX-18: Una postulación con el perfil y el mensaje al tope y el local y la dirección muy largos, a ${ancho} px`, async ({
     page,
   }) => {
-    expect(PUESTO_LARGO).toHaveLength(120);
+    expect(PUESTO_SIN_ESPACIOS).toHaveLength(120);
     await page.setViewportSize({ width: ancho, height: 900 });
     await entrar(page);
     const catalogos = (await (
@@ -207,7 +211,7 @@ for (const ancho of [360, 1280]) {
       (r) => r.fulfill({ json: MENSAJE_LARGO }),
     );
     await page.goto(`/mis-postulaciones/${IDS.postulacion}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_LARGO);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_SIN_ESPACIOS);
     await expect(page.getByText(MENSAJE_LARGO.mensajes[0]?.texto ?? "")).toBeVisible();
 
     await nadaSeSale(page, ancho);
