@@ -6,7 +6,11 @@ import { IDIOMA } from "@coddvisor/textos";
 
 const PLURAL = new Intl.PluralRules(IDIOMA);
 
-/** La clave de la frase en singular si la cantidad es uno; la del plural en cualquier otro caso. */
+/**
+ * La clave de la frase en singular si la cantidad es uno; la del plural en cualquier otro caso.
+ * La cantidad es un entero plano («7», 7): un valor vacío o con separador de miles («1,000») no es
+ * un número y cae en el plural.
+ */
 export function claveSegunCantidad(
   cantidad: string | number,
   claves: { readonly una: string; readonly varias: string },
