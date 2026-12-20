@@ -5,6 +5,10 @@ Fecha: 2026-12-17
 Cumple: RF-TAL-09, RF-TAL-07, RF-TAL-03, EX-08, EX-19
 Aprobó: FE, 2026-12-17
 
+(Cambio del 20-dic-2026, sin aprobar todavía: falta la aprobación de la
+fundadora. La línea «Aprobó» de arriba es de la versión del 17-dic-2026. Lo
+cambiado es el punto 5 y las últimas «Aclaraciones», con su fecha.)
+
 ## Para qué
 
 Quien postuló abre «Una postulación» para saber en qué va. Hoy la pantalla
@@ -70,7 +74,12 @@ Las preguntas de la brújula (sección 20):
    postulación no cambia sola.
 5. **Con los datos al límite nada se sale de su caja:** el puesto, el nombre
    y el pago más largos que acepta el contrato, en el celular y en la
-   computadora.
+   computadora. El puesto llega a 120 letras. El pago más largo es el monto
+   mayor que acepta el contrato (12 cifras y 4 decimales, con su moneda y su
+   unidad). El nombre del negocio tendrá su propio tope, de 120 letras
+   (cambio del 20-dic-2026: hoy el contrato de abrir un negocio deja 200 y la
+   base no pone ninguno); una prueba aparte comprueba un nombre ya guardado de
+   200 letras.
 
 ## Lo que cumple
 
@@ -128,3 +137,21 @@ Ninguna abierta.
   el plan dice dónde se guarda.)
 - Los ejemplos de pago se escriben como los dice la web, «S/ 1,300.00 al
   mes». DN, 2026-12-17.
+- (Cambio del 20-dic-2026) La aclaración del 17-dic dice que se creía que cada
+  versión guardaba su nombre y su pago, y no es así. Lo exacto es esto: la
+  versión del aviso (`empleo.aviso_version.contenido`) sí guarda el pago, las
+  horas y los días de cada opción; lo único que ninguna tabla guarda por
+  versión es el nombre público. Aun así el plan copia todo a una foto por
+  versión, porque la persona no puede leer esa versión: es un libro del
+  negocio con seguridad por fila forzada, que sin un negocio abierto no
+  devuelve filas ni a una función que corre con los permisos de su dueño.
+- (Cambio del 20-dic-2026) ¿Lleva un tope el nombre público del negocio? Sí,
+  120 letras, igual que el puesto: un solo número para recordar y la prueba de
+  «lo más largo» queda exacta. El contrato de abrir un negocio (hoy 200) baja a
+  120 solo para los negocios nuevos; los que ya tienen más no se tocan, y la
+  foto los muestra enteros. Por defecto, hasta que la fundadora lo confirme,
+  2026-12-20.
+- (Cambio del 20-dic-2026) ¿Dónde se guardan los requisitos que acepta la
+  persona (R18)? En la misma foto, en una columna que suma R18. R26 va antes:
+  hay una sola forma de guardar lo que la persona aceptó. Lo escribe el plan de
+  R18.
