@@ -58,13 +58,37 @@ describe("RF-TAL-18: los permisos que empleo pide", () => {
 });
 
 describe("RF-TAL-03, 05, 07 y 10: los derechos del plan que empleo lee", () => {
-  it("RF-TAL-03, RF-TAL-05, RF-TAL-07 y RF-TAL-10: cada plan trae todos los derechos del registro", async () => {
+  it("RF-TAL-03, RF-TAL-05, RF-TAL-07 y RF-TAL-10: cada plan activo trae todos los derechos del registro", async () => {
+    // Se parte de los planes y no de los derechos: un plan sin ningún derecho
+    // no sale de una consulta que filtra por derecho, y esta prueba lo daría
+    // por bueno. Un negocio de ese plan fallaría al publicar.
     const r = await db.query<{ plan_codigo: string; n: number }>(
-      "select plan_codigo, count(distinct clave)::int as n from configuracion.derecho where estado = 'activo' and clave = any($1) group by plan_codigo",
+      `select p.codigo as plan_codigo, count(d.clave)::int as n
+       from configuracion.plan p
+       left join configuracion.derecho d
+         on d.plan_codigo = p.codigo and d.estado = 'activo' and d.clave = any($1)
+       where p.estado = 'activo'
+       group by p.codigo`,
       [[...registroDeEmpleo.derechos]],
     );
-    assert.isAbove(r.rows.length, 0, "ningún plan trae los derechos del registro");
+    assert.isAbove(r.rows.length, 0, "no hay ningún plan activo");
     for (const f of r.rows)
       assert.strictEqual(f.n, registroDeEmpleo.derechos.length, `el plan ${f.plan_codigo}`);
+  });
+});
+
+describe("RF-TAL-18, 03, 05, 07 y 10: el registro no nombra de más", () => {
+  it("RF-TAL-18: cada permiso y cada derecho del registro lo pregunta el servidor o una función de empleo en la base", async () => {
+    const r = await db.query<{ cuerpo: string }>(
+      "select p.prosrc as cuerpo from pg_proc p where p.pronamespace = 'empleo'::regnamespace",
+    );
+    const preguntados = new Set(codigosQueUsaElServidor());
+    const enLaBase = r.rows.map((f) => f.cuerpo).join("\n");
+    assert.isAbove(r.rows.length, 0, "empleo no tiene funciones en la base");
+    for (const codigo of [...registroDeEmpleo.permisos, ...registroDeEmpleo.derechos])
+      assert.isTrue(
+        preguntados.has(codigo) || enLaBase.includes(`'${codigo}'`),
+        `${codigo} está en el registro y empleo no lo pregunta`,
+      );
   });
 });

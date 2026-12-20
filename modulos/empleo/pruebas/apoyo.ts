@@ -54,8 +54,8 @@ export interface ServidorDeEmpleo {
     init?: { metodo?: string; cuerpo?: unknown; cabeceras?: Record<string, string> },
   ): Promise<Response>;
   negocioNuevo(): Promise<Negocio>;
-  /** Una persona del equipo de Coddvisor con su segundo paso dado en su sesión. */
-  equipo(): Promise<Quien>;
+  /** Una persona del equipo de Coddvisor, con su rol (revisor de fábrica) y su segundo paso dado en su sesión. */
+  equipo(rol?: "solo_cifras" | "revisor" | "administrador"): Promise<Quien>;
   /** Un aviso del negocio publicado y aprobado por el equipo: visible. */
   avisoVisible(n: Negocio, aprobo: Quien): Promise<string>;
   /** Una persona con cuenta que no es de ningún negocio ni del equipo. */
@@ -202,12 +202,12 @@ export async function servidorDeEmpleo({
     return { cuenta, sesion: crypto.randomUUID(), negocio: n.negocio };
   }
 
-  async function equipo(): Promise<Quien> {
+  async function equipo(rol: string = "revisor"): Promise<Quien> {
     const cuenta = await cuentaDePrueba(pg);
     const sesion = crypto.randomUUID();
     await pg.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, 'revisor', now() - interval '1 hour', 'talento', 'piso')",
-      [cuenta],
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) values (gen_random_uuid(), $1, $2, now() - interval '1 hour', 'talento', 'piso')",
+      [cuenta, rol],
     );
     await pg.query(
       "insert into control.sesion (id, cuenta_id, token_resumido, vence_en) values ($1, $2, $3, now() + interval '1 hour')",

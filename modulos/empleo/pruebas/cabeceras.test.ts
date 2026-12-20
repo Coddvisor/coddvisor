@@ -95,16 +95,24 @@ describe("RF-TAL-07: lo público dice cuánto se guarda en el borde", () => {
     assert.strictEqual(await r.text(), "");
   });
 
-  it("RF-TAL-01: lo privado del módulo no dice «public» (la app le pone «private, no-store»)", async () => {
-    const privadas: [string, Quien][] = [
-      ["/api/talento/avisos", n.dueno],
-      [`/api/talento/avisos/${visible}`, n.dueno],
-      ["/api/equipo/talento/revisiones", equipo],
-      ["/api/equipo/talento/revisiones", n.dueno],
+  it("RF-TAL-07: lo privado del módulo no pide guardarse: sin cache-control, o «private, no-store»", async () => {
+    // La app del servidor le pone «private, no-store» a todo lo que está fuera
+    // de /api/talento/publico (aplicaciones/servidor); aquí se comprueba que el
+    // módulo no se lo estorbe con un max-age, un s-maxage o un «public» propio.
+    const privadas: [string, Quien, number][] = [
+      ["/api/talento/avisos", n.dueno, 200],
+      [`/api/talento/avisos/${visible}`, n.dueno, 200],
+      ["/api/equipo/talento/revisiones", equipo, 200],
+      ["/api/equipo/talento/revisiones", n.dueno, 404],
     ];
-    for (const [ruta, quien] of privadas) {
+    for (const [ruta, quien, status] of privadas) {
       const r = await s.pedir(ruta, quien);
-      assert.notInclude(r.headers.get("cache-control") ?? "", "public", ruta);
+      assert.strictEqual(r.status, status, ruta);
+      const cache = r.headers.get("cache-control");
+      assert.isTrue(
+        cache === null || cache === "private, no-store",
+        `${ruta} dice «${cache}»: lo privado no pide guardarse`,
+      );
     }
   });
 });
