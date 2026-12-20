@@ -1,8 +1,16 @@
 // Los datos al límite (EX-18): con lo más largo que el servidor acepta, nada se sale de su caja ni se
-// parte donde no debe, a 360 y a 1280 px. Por ahora, Mis avisos; cada pantalla suma aquí su caso.
+// parte donde no debe, a 360 y a 1280 px. Por ahora, Mis avisos y Una postulación; cada pantalla suma
+// aquí su caso.
+import {
+  type Catalogos,
+  type Conversacion,
+  LARGO_DEL_MENSAJE,
+  LIMITES_DEL_PERFIL,
+  type MiPostulacion,
+} from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { expect, test } from "@playwright/test";
-import { puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
+import { expect, type Page, test } from "@playwright/test";
+import { entrar, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
 import { PUESTO_LARGO } from "./escenario.ts";
 
 const puestoAlLimite = (s: string) => (s === "publicado" ? PUESTO_LARGO : puesto(s));
@@ -45,5 +53,142 @@ for (const ancho of [360, 1280]) {
       altos.add(Math.round((await estado.boundingBox())?.height ?? 0));
     }
     expect([...altos], "el alto de las pastillas").toHaveLength(1);
+  });
+}
+
+// Una postulación al límite. La postulación apunta a UNA opción: las veinte que acepta un aviso no se
+// muestran aquí, se miden en Mis avisos y en el aviso. Lo que esta pantalla sí trae al máximo es el
+// puesto (120), el distrito (120), el nombre, la presentación y la experiencia de la copia (120, 500 y 500),
+// los diez oficios, las veinte veces que el negocio vio el celular y un mensaje de 1000 caracteres.
+const largo = (frase: string, n: number) => frase.repeat(Math.ceil(n / frase.length)).slice(0, n);
+const IDS = {
+  postulacion: crypto.randomUUID(),
+  aviso: crypto.randomUUID(),
+  opcion: crypto.randomUUID(),
+  entrevista: crypto.randomUUID(),
+};
+
+function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
+  const dia = (n: number) => `2026-12-${String(n).padStart(2, "0")}T15:00:00Z`;
+  return {
+    id: IDS.postulacion,
+    avisoId: IDS.aviso,
+    opcionId: IDS.opcion,
+    puesto: PUESTO_LARGO,
+    distrito: largo("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito),
+    situacion: "me_interesa",
+    motivo: null,
+    enviadaEn: dia(1),
+    venceEn: "2027-01-15T15:00:00Z",
+    respondidaEn: dia(2),
+    ocupaCupo: true,
+    copia: {
+      nombre: largo("Nombre Apellido ", LIMITES_DEL_PERFIL.nombre),
+      distrito: largo("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito),
+      oficios: oficios.slice(0, LIMITES_DEL_PERFIL.oficios),
+      experiencia: largo("Trabajé en cocina y en el mostrador. ", LIMITES_DEL_PERFIL.experiencia),
+      // Con una palabra sin espacios al final: lo más difícil de partir.
+      presentacion: `${largo("Me gusta aprender. ", LIMITES_DEL_PERFIL.presentacion - 60)}${"w".repeat(60)}`,
+    },
+    sePuedeRetirar: true,
+    eventos: [
+      { hacia: "enviada", quien: "persona", motivo: null, ocurridoEn: dia(1) },
+      { hacia: "me_interesa", quien: "negocio", motivo: null, ocurridoEn: dia(2) },
+      { hacia: "entrevista_propuesta", quien: "negocio", motivo: null, ocurridoEn: dia(3) },
+      { hacia: "entrevista_aceptada", quien: "persona", motivo: null, ocurridoEn: dia(4) },
+    ],
+    entrevista: {
+      id: IDS.entrevista,
+      situacion: "aceptada",
+      version: 2,
+      modalidad: "en_local",
+      iniciaEn: "2026-12-28T15:00:00Z",
+      zonaHoraria: "America/Lima",
+      distrito: largo("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito),
+      local: largo("Local del Centro ", 120),
+      direccion: largo("Avenida de la Prueba 1234, piso 2, ", 160),
+      direccionPorRevisar: false,
+      canceladaPor: null,
+      propuestaEn: dia(3),
+      aceptadaEn: dia(4),
+      canceladaEn: null,
+      horasCelularDespues: 24,
+    },
+    celularVistoEn: Array.from({ length: 20 }, (_, i) => dia(5 + i)),
+    celularVistoVeces: 20,
+    silenciada: false,
+    negocioBloqueado: false,
+  };
+}
+
+const MENSAJE_LARGO: Conversacion = {
+  mensajes: [
+    {
+      id: crypto.randomUUID(),
+      quien: "negocio",
+      texto: `${largo("Buenas tardes, le escribimos para coordinar. ", LARGO_DEL_MENSAJE.maximo - 60)}${"https://ejemplo.pe/".padEnd(60, "x")}`,
+      escritoEn: "2026-12-05T15:00:00Z",
+    },
+  ],
+  siguiente: null,
+};
+
+/** Ningún elemento de la página es más ancho que su caja ni que la pantalla (lo oculto, de 1 px, no cuenta). */
+async function nadaSeSale(page: Page, ancho: number) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    ancho,
+  );
+  const rotos = await page.evaluate(() =>
+    [...document.querySelectorAll("main *")]
+      .filter(
+        (e) =>
+          e.scrollWidth > e.clientWidth + 1 &&
+          e.getBoundingClientRect().width > 1 &&
+          getComputedStyle(e).display !== "inline",
+      )
+      .map((e) => `${e.tagName.toLowerCase()}: ${(e.textContent ?? "").slice(0, 40)}`),
+  );
+  expect(rotos, "elementos más anchos que su caja").toEqual([]);
+}
+
+for (const ancho of [360, 1280]) {
+  test(`RF-TAL-09, EX-18: Una postulación con lo más largo que acepta el servidor, a ${ancho} px`, async ({
+    page,
+  }) => {
+    expect(PUESTO_LARGO).toHaveLength(120);
+    await page.setViewportSize({ width: ancho, height: 900 });
+    await entrar(page);
+    const catalogos = (await (
+      await page.request.get("/api/talento/publico/catalogos")
+    ).json()) as Catalogos;
+    const oficios = catalogos.oficios.map((o) => o.codigo);
+    expect(oficios.length, "oficios del catálogo").toBeGreaterThanOrEqual(
+      LIMITES_DEL_PERFIL.oficios,
+    );
+    const ruta = `/api/talento/mis-postulaciones/${IDS.postulacion}`;
+    await page.route(
+      (url) => url.pathname === ruta,
+      (r) => r.fulfill({ json: postulacionAlLimite(oficios) }),
+    );
+    await page.route(
+      (url) => url.pathname === `${ruta}/mensajes`,
+      (r) => r.fulfill({ json: MENSAJE_LARGO }),
+    );
+    await page.goto(`/mis-postulaciones/${IDS.postulacion}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_LARGO);
+    await expect(page.getByText(MENSAJE_LARGO.mensajes[0]?.texto ?? "")).toBeVisible();
+    await expect(page.getByText("w".repeat(60))).toBeVisible();
+
+    await nadaSeSale(page, ancho);
+
+    // El título baja de renglón dentro de su caja, también el del teléfono.
+    const caja = await page.getByRole("main").boundingBox();
+    const titulo = await page.getByRole("heading", { level: 1 }).boundingBox();
+    expect(
+      caja &&
+        titulo &&
+        titulo.x >= caja.x - 0.5 &&
+        titulo.x + titulo.width <= caja.x + caja.width + 0.5,
+    ).toBe(true);
   });
 }

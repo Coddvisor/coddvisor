@@ -40,7 +40,7 @@ export const avisos = (puestoDe: (s: string) => string) =>
     opciones: [],
   }));
 
-async function entrar(page: Page) {
+export async function entrar(page: Page) {
   await page.route("https://accounts.google.com/**", async (ruta) => {
     const pedido = new URL(ruta.request().url());
     const r = await fetch(`${ORIGEN}/__prueba/codigo`, {
