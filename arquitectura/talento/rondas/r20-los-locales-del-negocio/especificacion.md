@@ -127,7 +127,7 @@ Ninguna.
   que la fundadora lo confirme, 2026-12-20.
 - ¿Hasta cuándo se acepta un distrito escrito, sin código? Hasta que Talento
   abra al público (RF-TAL-33): ahí el registro y sumar un local piden el código,
-  y es la última tarea de la ronda. Por defecto, hasta que la fundadora lo
+  y es la tarea T20, antes de que R21 abra. Por defecto, hasta que la fundadora lo
   confirme, 2026-12-20.
 - ¿Qué se hace con los locales que ya repiten nombre en un mismo negocio? El
   más antiguo conserva el suyo y a los demás se les suma « (2)», « (3)». Lo

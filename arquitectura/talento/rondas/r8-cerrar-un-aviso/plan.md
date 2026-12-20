@@ -339,7 +339,8 @@ lectura.**
   a otro local aunque tenga entrevistas en curso, y la entrevista sigue en el
   suyo. El único veto es cambiar la dirección de un local con una cita
   pendiente en él (RF-TAL-32). Antes, R20 y RF-TAL-32 vetaban mover el aviso
-  mientras hubiera una cita, y esta decisión lo descartaba: ya dicen lo mismo.
+  mientras hubiera una cita; ya no lo vetan, y así quedan de acuerdo con esta
+  decisión, que no cambia.
 
 **14. R8 parte de lo que deja R10** (decidió FE, 2026-12-09).
 

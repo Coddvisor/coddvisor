@@ -20,7 +20,9 @@ R8.)
 1. **La base y el servidor van primero** (T4 a T6, T8 a T15 y T19): no chocan
    con nadie y no se pierden. Antes de la parte de base que toca la entrevista
    (T11 y T12), tienen que estar unidas R8 T23 (la entrevista recuerda su
-   local) y R10; sin R8 T23, mover un aviso movería la cita.
+   local) y R10; sin R8 T23, mover un aviso movería la cita. T13 espera además
+   a R26 unida, porque parte del cuerpo de `empleo.mi_postulacion` que ella
+   deja.
 2. **La maqueta va antes de las pantallas** (T3): «Sus locales», el distrito de
    la lista y el selector del aviso se dibujan y los aprueba la fundadora antes
    de construirlos. Es la regla de Talento: toda pantalla parte de la maqueta.

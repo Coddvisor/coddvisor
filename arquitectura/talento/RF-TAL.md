@@ -1415,8 +1415,9 @@ Quitar un local lo deja inactivo, porque nada se borra: sus avisos cerrados y
 sus postulantes se siguen viendo, marcados. No se puede quitar si es el último
 activo, si tiene un aviso sin vencer en revisión, publicado o pausado, o una
 entrevista en el local, propuesta o aceptada, que aún no pasó, ni si un
-integrante o una invitación vigente vale solo en él. Cada impedimento se nombra, con cómo resolverlo. Ningún aviso se
-publica, se renueva ni vuelve a la vista en un local quitado. Un aviso puede
+integrante o una invitación vigente vale solo en él. Cada impedimento se
+nombra, con cómo resolverlo. Ningún aviso se publica, se renueva ni vuelve a la
+vista en un local quitado. Un aviso puede
 cambiar de local aunque tenga entrevistas en curso: cada entrevista recuerda su
 local, y la persona va a la dirección que le dijeron. Lo único que se veta es
 cambiar la dirección de un local mientras tenga una cita pendiente en él, para
