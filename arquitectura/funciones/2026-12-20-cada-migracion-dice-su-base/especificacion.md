@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-20
 Cumple: BD-01, BD-14, BD-15, BD-16, CT-01, RNF-PRO-05
+Aprobó: FA, 2026-12-20
 
 ## Para qué
 
