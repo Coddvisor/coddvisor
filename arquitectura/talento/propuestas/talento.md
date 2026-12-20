@@ -234,7 +234,13 @@ Lo técnico:
 - El camino para que el dueño real de un RUC lo reclame si otro lo registró
   primero: un caso de la cola del equipo, con su pantalla. Desde R10, un RUC
   tiene un solo negocio, y quien llega primero deja fuera al dueño (decidido
-  el 9-dic-2026, abajo).
+  el 9-dic-2026, abajo). (Cambio del 20-dic-2026, R27: lo decidió la
+  fundadora. Al principio lo resuelve el equipo a mano, con una cola de
+  pedidos y la Ficha RUC como prueba, y pasa a plazos automáticos, 15 días para
+  que el primero confirme que es suyo, si los pedidos pasan de unas 20 al mes.
+  Las tandas lo atienden dentro de Talento y no fuera. Un negocio que usa el
+  sistema de gestión no pasa por ese camino. R14 sigue en pausa.
+  `rondas/r27-reclamo-del-ruc/especificacion.md`; a aprobar por la fundadora.)
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
 - La puerta `coddvisor-talento` construida (su diseño está en
@@ -559,7 +565,8 @@ Al planear R10, la fundadora decidió seis puntos más:
 5. **El reclamo del RUC va antes de abrir**, en su propia ronda. Con «un
    RUC, un negocio», quien registra primero el RUC de una empresa real deja
    fuera a su dueño, y publica con la insignia «RUC activo y habido». El
-   ensayo usa RUC de sus participantes o inventados.
+   ensayo usa RUC de sus participantes o inventados. (Cambio del 20-dic-2026:
+   es R27, `rondas/r27-reclamo-del-ruc/`.)
 6. **Se corrigen los 18 nombres** de los dos productos que no dicen qué
    guardan, y BD-08 acepta `_desde` y `_hasta` en el instante que abre o
    cierra una vigencia. Antes de la primera base real cada nombre cuesta una
