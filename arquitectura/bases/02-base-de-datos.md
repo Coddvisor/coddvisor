@@ -1686,6 +1686,16 @@ No todo se puede revisar con un programa. Quien revisa un cambio pregunta:
 5. **¿Lo propio de un cliente va en columnas nuevas?** No. Va en un campo
    `campos_propios` validado contra su definición. Lo fiscal y lo que se
    filtra o se suma va en columnas con tipo.
+6. **¿La tabla va en la base de su producto?** Las de Talento, las cuentas y la
+   comunidad van en `coddvisor-talento`; las del ERP (medios de cobro, caja,
+   ventas, inventario, contabilidad, clientes, facturación), en
+   `coddvisor-gestion` (`../propuestas/bases-por-producto.md`). La cadena de
+   `paquetes/base/migraciones/` es una sola y al unirse se aplica en la de
+   Talento. Por eso, hasta que una migración pueda decir para qué base es,
+   **ninguna migración nueva crea una tabla del ERP**. Las 6 de medios de cobro
+   que ya están ahí se pueden arreglar. Cuando una migración pueda decirlo, esta
+   pregunta pasa a ser una revisión automática (BD-15). (Regla nueva del
+   20-dic-2026.)
 
 ## Lo que todavía no existe
 

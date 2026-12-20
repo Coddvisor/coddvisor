@@ -277,10 +277,14 @@ restauración ensayada, la recuperación al minuto (RNF-SEG-04), el aviso de
 privacidad y su consentimiento, el aviso y el trámite de los datos en São Paulo
 (RNF-PRI-04) y la constancia del contador sobre los asientos (RF-CON-01): la
 lista, con quién hace cada paso, está en
-`../propuestas/primer-corte-web-de-la-ola-1.md`. Qué negocios entran primero
-(RF-TRI-03, decisión D3) y en qué base vive el sistema nuevo (decisión D4, con
-`../propuestas/bases-por-producto.md`) no los decide esta página: los decide un
-administrador. (Cambio del 20-dic-2026, decisión D2 de esa propuesta.)
+`../propuestas/primer-corte-web-de-la-ola-1.md`. Vive en su propia base,
+`coddvisor-gestion`, y antes de que entre el primer piloto tiene que estar
+ensayada la ficha, la copia que deja vender aunque Talento esté caído
+(RNF-DIS-04; `../propuestas/bases-por-producto.md`, «El primer corte web y sus
+pilotos»). La ficha no está en las unas 150 tareas de la estimación de arriba.
+Qué negocios entran primero (RF-TRI-03, decisión D3) no lo decide esta página:
+lo decide un administrador. (Cambio del 20-dic-2026, decisiones D2 y D4 de esa
+propuesta.)
 
 ## Lo que la ola 5 toma de la ola 0
 

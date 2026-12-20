@@ -46,3 +46,32 @@ la caja sigue sin conexión. Está propuesto: falta aprobarlo.
 
 - Una prueba por dependencia, con esa dependencia apagada: el sistema se degrada
   como dice esta regla y no pierde ningún dato.
+
+## RNF-DIS-04 Si Talento se cae, la tienda sigue
+
+Ola: 1
+
+**La regla.** Si Talento, la comunidad o el registro de cuentas se saturan o se
+caen, en el sistema de gestión se sigue entrando, vendiendo, cobrando y quitando
+el acceso a alguien. Mientras tanto esperan, y la pantalla lo dice: invitar,
+cambiar un rol, sumar un local, cambiar los datos del negocio o su plan y dar de
+alta un negocio. Quitar un acceso vale desde el pedido siguiente, y ningún dato
+que llegue tarde lo devuelve. (Requerimiento nuevo del 20-dic-2026, a pedido de
+la fundadora; cómo se cumple: `../propuestas/bases-por-producto.md`.)
+
+**De fábrica.** Nada: no es una regla de la tienda.
+
+**Casos que cubre su prueba:**
+
+- Dado el registro de cuentas apagado, cuando una vendedora entra, vende y
+  cobra, entonces todo funciona y nada se pierde.
+- Dado el registro de cuentas apagado, cuando la dueña le quita el acceso a un
+  cajero, entonces el cajero no puede hacer nada desde su pedido siguiente, y al
+  volver el registro el corte queda anotado también allí.
+- Dado un acceso quitado desde el sistema, cuando llega del registro una copia
+  anterior al corte, entonces el acceso sigue quitado.
+- Dado el registro de cuentas apagado, cuando la dueña invita a alguien,
+  entonces la pantalla dice que por ahora no se puede y que vender sigue igual, y
+  no queda nada a medias.
+- Dado el registro de cuentas lento, cuando se vende, entonces la venta no
+  espera por él.

@@ -24,7 +24,8 @@ gratis y creciendo de ahí.
 | HAB-09 | El código que esta propuesta le pide al siguiente habilitador libre. HAB-04 no aparece en el repositorio y puede estar en el documento privado de requerimientos: se anota allí después de unir |
 | Primer corte web | Lo de «Entró y salió» que se necesita para anotar lo que entra y lo que sale y ver el día, solo en la web, con conexión |
 | Entrada cerrada | Que solo crea cuenta quien está en una lista de invitados, como Talento hoy (`../bases/07-primer-alcance.md`, «Construir no es abrir») |
-| Base común | El proyecto de Supabase `coddvisor-talento`, que ya es la base del sistema nuevo (`bases-por-producto.md`) |
+| Base del ERP | `coddvisor-gestion`, el proyecto de Supabase propio del ERP, que todavía no existe (`bases-por-producto.md`; cambio del 20-dic-2026) |
+| La ficha | La copia al día de la gente, los locales, los accesos y el plan de cada negocio, que el ERP guarda para seguir vendiendo aunque Talento esté caído (`bases-por-producto.md`) |
 | Variante A, B, C | Los tres tamaños de abajo, en «Los tres tamaños» |
 
 ## En corto
@@ -155,13 +156,16 @@ otra cosa. Ninguno es el avance del corte.
   entrada de esa tienda.
 
 **D4. Dónde vive la base del corte.**
-- Depende de aprobar `bases-por-producto.md`, hoy «propuesta para aprobar». Su
-  recomendación: el ERP vive en la base común (`coddvisor-talento`, ya en la
-  organización Pro) y pasa a su propia celda cuando haya negocios que pagan. Si
-  se elige otra, se rompe «una sola cuenta» y suma costo (en esa propuesta, de
-  unos US$ 10 a US$ 25 al mes), sin que la ley lo pida.
-- Esta propuesta **no decide eso**. Lo necesita decidido antes de la tarea
-  T14 de «La web se publica sola» (encender).
+- La responde `bases-por-producto.md`: **en su propia base,
+  `coddvisor-gestion`**, en su propia organización de Supabase. La fundadora
+  pidió que al ERP no le pase nada si Talento se satura o se cae, y en la misma
+  base eso no se puede cumplir.
+- Cambia dos cosas de este corte. Sus tablas esperan a que una migración pueda
+  decir para qué base es. Y los pilotos entran cuando la ficha esté construida y
+  ensayada (RNF-DIS-04), que no está en las unas 150 tareas de abajo.
+- Va antes de la tarea T14 de «La web se publica sola» (encender).
+- (Cambio del 20-dic-2026: antes recomendaba la base común,
+  `coddvisor-talento`, y no lo decidía.)
 
 **D5. Lo que no cambia.** Para que nadie lea de más:
 - La regla 3 de `07-primer-alcance.md`: nada sale de la ola 1.
@@ -213,7 +217,7 @@ no lo hace una sesión de Claude: la pared de `.claude/` lo cierra, y
 |---|---|---|---|
 | 1 | Decidir D1 a D4 | Administrador y fundadora | Esta propuesta |
 | 2 | Dos arreglos al flujo que ya existe: escribir `BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS` en el entorno `talento`, porque «Padrón de la SUNAT» falla desde el 18-dic | Administrador | Pendiente |
-| 3 | Copia nocturna de la base común y restauración ensayada (R9, T44 y T49). Hoy las copias de la organización cubren `sistema` y `sitio`, no `coddvisor-talento` | Una sesión escribe el flujo y la prueba; el administrador guarda el secreto | Pendiente |
+| 3 | Copia nocturna de las dos bases, la de Talento, que tiene las cuentas (R9, T44 y T49), y la del ERP, con su restauración ensayada. Hoy el flujo de copias nombra `sistema` y `sitio`, no las otras, y el 20-dic-2026 no copió ninguna porque faltan sus llaves | Una sesión escribe el flujo y la prueba; el administrador guarda los secretos | Pendiente |
 | 4 | Recuperar la base al minuto, desde la primera tienda real (RNF-SEG-04). Puede costar: lo contrata un administrador | Administrador | Pendiente |
 | 5 | Cliente de Google con el origen y el regreso de `app.coddvisor.com` | Administrador | Pendiente |
 | 6 | Cuenta de Resend con el dominio, para los correos de invitación | Administrador | Pendiente |
@@ -222,9 +226,12 @@ no lo hace una sesión de Claude: la pared de `.claude/` lo cierra, y
 | 9 | Aviso de los datos en São Paulo y trámite ante la autoridad (RNF-PRI-04) | Administrador y tercero | Sin constancia (`constancias.json` está vacío) |
 | 10 | Constancia del contador asesor sobre las reglas de asiento (D13 de «Entró y salió», RF-CON-01) | Tercero | Pendiente |
 | 11 | Elegir los pilotos y la opinión del tributarista, o el Nuevo RUS (D3) | Fundadora | Pendiente |
+| 12 | Crear la organización y la base del ERP, `coddvisor-gestion`, y prepararla (pasos 2 y 8 de `bases-por-producto.md`) | El administrador la crea; una sesión prepara sus flujos | Pendiente |
+| 13 | La ficha, construida y ensayada con Talento apagado (pasos 9 y 10 de `bases-por-producto.md`, RNF-DIS-04) | Sesiones; la fundadora aprueba el ensayo | Pendiente, sin especificación ni estimación |
 
-Los puntos 5 a 7 se pueden hacer mientras se construye. Los puntos 3, 4, 8, 9 y
-10 son los que pueden fijar la fecha de apertura, y ninguno depende del código.
+Los puntos 5 a 7 se pueden hacer mientras se construye. Los puntos 3, 4, 8, 9,
+10 y 13 son los que pueden fijar la fecha de apertura, y de ellos solo el 13 es
+código. (Cambio del 20-dic-2026, con D4: antes no estaban el 12 ni el 13.)
 
 ## Lo que decide un administrador
 
@@ -234,9 +241,9 @@ Los puntos 5 a 7 se pueden hacer mientras se construye. Los puntos 3, 4, 8, 9 y
    *(Se recomienda aprobar.)*
 3. **D3.** Nuevo RUS primero (opción 1), o esperar al tributarista (opción 2).
    *(Se recomienda la 1.)*
-4. **D4.** Aprobar, o rechazar, la opción de la base común de
-   `bases-por-producto.md` para el ERP. *(Se recomienda aprobar, como lo
-   recomienda esa propuesta.)*
+4. **D4.** Aprobar, o rechazar, que el ERP viva en su propia base, como propone
+   `bases-por-producto.md`. Se decide al unir la solicitud que trae esa
+   propuesta. *(Se recomienda aprobar.)*
 5. **Tamaño.** Empezar por la variante A y revisar B al terminarla.
 6. **Gente.** Cuántas personas se dedican al corte. Esta propuesta no puede
    decirlo: sin gente dedicada, A pasa de 6 a 12 días a 3 o 4 semanas.
@@ -305,7 +312,7 @@ propuesta, y lo aprueba un administrador.
 1. ¿Cuántas personas se dedican al corte, y desde cuándo?
 2. ¿Los primeros pilotos pueden ser del Nuevo RUS (D3), o la primera tienda
    tiene que ser una sin RUC?
-3. ¿Aprueba la base común para el ERP (D4)?
+3. ¿Aprueba que el ERP viva en su propia base (D4)?
 4. ¿Hay una fecha que importe, por ejemplo un piloto ya comprometido?
 5. ¿La variante A alcanza como primer producto, aunque no tenga cierre de caja?
 6. ¿El CRM entra a la brújula? Si entra, ¿en qué ola, y con qué primer
