@@ -42,7 +42,13 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
    pasar por la pantalla.
 4. El equipo ve la dirección del local en el caso del primer aviso de una
    persona jurídica y la marca como revisada, o le quita la marca.
-5. Si la dirección del local cambia, la marca deja de valer.
+5. Si la dirección del local cambia, la marca deja de valer. También deja de
+   valer si una consulta posterior del RUC ya no dice «persona jurídica, activa
+   y habida» (RF-TAL-14). (Cambio del 20-dic-2026: antes solo decía «si la
+   dirección cambia»; el requerimiento y el código ya decían las dos cosas.)
+   La base lo mira al proponer, al aceptar y al mostrar la entrevista: si la
+   dirección dejó de estar verificada, la persona no recibe la dirección ni
+   puede aceptarla.
 6. Desde la segunda entrevista (ya hubo una realizada), como antes. Una
    cancelada no cuenta.
 
@@ -65,15 +71,26 @@ anota, con quién y cuándo). Los casos están en `../../RF-TAL.md`.
 
 ## Dudas
 
+Una sola lista, la misma que `../../propuestas/talento.md`, «Lo abierto» de la
+primera entrevista (cambio del 20-dic-2026: antes las dos listas no coincidían).
+Ninguna la contestó todavía la fundadora.
+
 - Una primera por llamada aceptada y no hecha se ve «realizada» al pasar su
   hora, y abre la segunda en el local. ¿Se acepta así?
-- Quitar la marca no cancela las entrevistas en el local ya propuestas.
-  ¿Se acepta así?
+- La segunda entrevista de una persona natural puede ser en su local, que
+  puede ser su casa, y la base no lo impide (RF-TAL-14). ¿Se deja así, o se pide
+  algo más, por ejemplo que la persona confirme que acepta ir a ese lugar?
+- Quitar la marca no cancela las entrevistas en el local ya propuestas: la
+  persona deja de ver la dirección y no puede aceptarlas, y siguen propuestas
+  hasta que el negocio las cambie. ¿Se acepta así?
 - ¿Qué prefijos del RUC, además del 20, son de persona jurídica? Los 15, 16 y
   17 quedan como «otro» hasta que lo confirme el contador.
 - ¿Cómo pide un negocio que se revise un local que no salió en su primer
-  aviso?
+  aviso? No lo trata R20 todavía. Una idea sin decidir: que cada local nuevo o
+  con la dirección cambiada entre solo a la cola del equipo.
 
 ## Aclaraciones
 
-Ninguna todavía.
+Ninguna de las dudas de arriba está contestada. (Cambio del 20-dic-2026, papel
+al día; la fundadora todavía no lo aprobó: la especificación se puso al día con
+lo que ya hacía el código y con RF-TAL-14, sin cambiar lo que se construyó.)
