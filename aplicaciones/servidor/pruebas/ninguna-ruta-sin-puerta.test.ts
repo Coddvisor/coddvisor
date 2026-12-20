@@ -1,5 +1,6 @@
-// RNF-SEG-01, por todas las rutas del servidor de Talento: sin sesión, ninguna
-// ruta de datos responde con datos ni deja hacer nada. Recorre las rutas que la
+// RF-TAL-01 (el caso «un pedido sin sesión a la cuenta responde 401»), por todas
+// las rutas del servidor de Talento: sin sesión, ninguna ruta de datos responde
+// con datos ni deja hacer nada. Recorre las rutas que la
 // aplicación tiene registradas (app.routes), arma para cada una un pedido
 // válido a partir de su contrato (así llega a su puerta y no se queda en «datos
 // inválidos») y exige 401, 403 o 404. Las pocas rutas abiertas a propósito
@@ -165,8 +166,8 @@ afterAll(async () => {
   await google.cerrar();
 });
 
-describe("RNF-SEG-01: ninguna ruta de datos responde sin sesión", () => {
-  it("RNF-SEG-01: sin sesión, cada ruta registrada responde 401, 403 o 404, salvo las públicas a propósito", async () => {
+describe("RF-TAL-01: ninguna ruta de datos responde sin sesión", () => {
+  it("RF-TAL-01: sin sesión, cada ruta registrada responde 401, 403 o 404, salvo las públicas a propósito", async () => {
     const s = await servidorEnPGlite();
     const doc = (
       s.app as unknown as { getOpenAPI31Document(o: object): Documento }
