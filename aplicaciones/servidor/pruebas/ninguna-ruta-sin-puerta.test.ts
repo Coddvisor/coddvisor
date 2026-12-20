@@ -3,7 +3,8 @@
 // con datos ni deja hacer nada. Recorre las rutas que la aplicación tiene
 // registradas (app.routes), arma para cada una un pedido válido a partir de su
 // contrato (así llega a su puerta y no se queda en «datos inválidos») y exige
-// 401 (sin sesión) o 403 (sin su puerta). Nunca 404: con un id inventado, una
+// 401 (sin sesión) o 403 (sin su puerta), y nunca el 403 de la pared del
+// origen, que responde antes de llegar a la ruta. Nunca 404: con un id inventado, una
 // ruta que busca antes de revisar la sesión respondería 404 y pasaría por
 // cerrada sin estarlo. Las pocas rutas abiertas a propósito están nombradas
 // abajo, cada una con su razón: una ruta nueva sin sesión que no esté ahí hace
@@ -188,6 +189,7 @@ describe("RF-TAL-01: ninguna ruta de datos responde sin sesión", () => {
     expect(Object.keys(A_MANO).filter((k) => !registradas.includes(k))).toEqual([]);
 
     const respuestas: Record<string, number> = {};
+    const claves: Record<string, string | undefined> = {};
     for (const clave of registradas) {
       const [metodo = "", ruta = ""] = clave.split(" ");
       const mano = A_MANO[clave];
@@ -210,7 +212,19 @@ describe("RF-TAL-01: ninguna ruta de datos responde sin sesión", () => {
         ...(metodo === "GET" ? {} : { body: JSON.stringify(cuerpo ?? {}) }),
       });
       respuestas[clave] = r.status;
+      claves[clave] = ((await r.json().catch(() => ({}))) as { clave?: string }).clave;
     }
+
+    // Cada pedido pasó la pared del origen y llegó a su ruta. Si el origen del
+    // Navegador dejara de ser de confianza para la app, todo lo que no es GET
+    // respondería 403 «otro origen» antes de llegar a su puerta, y ese 403
+    // pasaría abajo por cerrado sin que nadie hubiera mirado la ruta.
+    const enLaPared = Object.entries(claves)
+      .filter(([, c]) => c === "identidad.errores.otro_origen")
+      .map(([clave]) => clave);
+    expect(enLaPared, "no llegaron a su ruta: el origen de la prueba no es de confianza").toEqual(
+      [],
+    );
 
     // Las públicas contestan sin romperse (nunca 5xx), y no se les pide estar cerradas.
     for (const clave of Object.keys(PUBLICAS))
