@@ -103,6 +103,12 @@ membresía en este negocio, que vive en esta celda». No guarda roles.
   persona tendría varias cuentas. Las cuentas quedan en un solo proyecto, y
   todas las celdas aceptan su pase.
 
+> **Nota del 20-dic-2026:** el «se rompe si» de arriba llega con el ERP, que va
+> en su propio proyecto (`bases-por-producto.md`). La cuenta original sigue en un
+> solo lugar, y el ERP guarda una copia con el mismo identificador. El pase de
+> Supabase que describe esta página era el de la entrada vieja: el sistema nuevo
+> usa sesiones propias (`../modulos/identidad.md`).
+
 ### 2. La membresía vive dentro del negocio, y la aplicación no la puede cambiar
 
 El informe ponía la membresía afuera de los negocios. Desde afuera no se puede

@@ -31,8 +31,11 @@ las pruebas de los acuerdos con el sitio
 
 Talento (talento.coddvisor.com) vive en este repositorio, con todo lo escrito
 en su propia carpeta: `arquitectura/talento/`. Antes de tocar algo de
-Talento, lea su `CLAUDE.md`. Comparte con el sistema las cuentas, la base, el
-servidor y los componentes. (Cambio del 8-dic-2026.)
+Talento, lea su `CLAUDE.md`. Comparte con el sistema las cuentas, el servidor
+y los componentes. Las tablas nuevas del ERP no van en la base de Talento: van
+en la suya, `coddvisor-gestion`, y esperan a que una migración pueda decir para
+qué base es (`arquitectura/propuestas/bases-por-producto.md`). (Cambio del
+20-dic-2026: antes decía que también compartían la base.)
 
 ## Antes de escribir código
 
