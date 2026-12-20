@@ -33,7 +33,9 @@ export interface Conexion extends BaseDeLaApp {
  * cada grupo como máximo (BASE_DE_DATOS_CONEXIONES); si falta, las de
  * postgres.js. segundosPorConsulta: el tope de cada consulta de un pedido de
  * la aplicación (BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA); si falta, el de
- * fábrica, nunca sin tope.
+ * fábrica, nunca sin tope. esperaPorUnaConexionS: lo más que un pedido espera
+ * una conexión libre; si falta, ESPERA_POR_UNA_CONEXION_S. Solo las pruebas
+ * de carrera lo acortan: el entorno no lo cambia.
  *
  * Cuando la base tarda, se degrada así: la consulta que pasa el tope se corta
  * (57014), la transacción se deshace entera, la conexión vuelve al grupo y el
@@ -62,7 +64,8 @@ export async function conexionPostgres(
   {
     conexiones,
     segundosPorConsulta = SEGUNDOS_POR_CONSULTA_POR_DEFECTO,
-  }: { conexiones?: number; segundosPorConsulta?: number } = {},
+    esperaPorUnaConexionS = ESPERA_POR_UNA_CONEXION_S,
+  }: { conexiones?: number; segundosPorConsulta?: number; esperaPorUnaConexionS?: number } = {},
 ): Promise<Conexion> {
   // En el motor de Supabase, postgres.js no lee por node:net sino por las
   // conexiones de Deno (src/edge/enchufes-de-deno.ts): eso lo decide el
@@ -70,7 +73,7 @@ export async function conexionPostgres(
   const opciones = {
     prepare: false,
     onnotice: () => {},
-    queue_timeout: ESPERA_POR_UNA_CONEXION_S,
+    queue_timeout: esperaPorUnaConexionS,
     ...(conexiones === undefined ? {} : { max: conexiones }),
   } as const;
   // Un número entero de segundos y nada más: va pegado al SQL de cada pedido.
