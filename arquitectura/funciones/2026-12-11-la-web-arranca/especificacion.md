@@ -2,7 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-11
-Cumple: RNF-POR-01, RNF-POR-02, RNF-POR-03, RF-PLA-01, RF-NEG-05, RF-REG-03, RNF-CFG-01, EX-05, EX-22, EX-26, EX-17, EX-18
+Cumple: RNF-POR-01, RNF-POR-02, RNF-POR-03, RF-PLA-01, RF-NEG-05, RF-REG-03, RNF-CFG-01, RNF-SEG-01, EX-05, EX-22, EX-26, EX-17, EX-18
 
 ## Para qué
 
@@ -53,8 +53,9 @@ RUS que es de los primeros pilotos, abre app.coddvisor.com en Chrome.
    monorepo (`modulos/identidad`), con Google primero: la construye «Entrar con
    Google». Esta función no hace otra entrada ni un puente con la sesión de
    `sistema/`: la web vive detrás de esa entrada y usa su sesión. Si trabaja en
-   dos negocios, elige en cuál entra, y cada pestaña del navegador lleva su
-   propio negocio. Si el correo no tiene acceso, la entrada se lo dice
+   dos negocios, elige en cuál entra: el negocio es el de la sesión, y otra
+   pestaña del navegador que tenga abierto otro negocio recibe un aviso de que
+   ya no es el activo y se le ofrece seguir en el que corresponde. Si el correo no tiene acceso, la entrada se lo dice
    («Ese correo todavía no tiene acceso a Coddvisor»), y esta función no
    muestra nada.
    - **Tiene la web quien tiene acceso, sin mirar el régimen.** Hasta que se
@@ -73,7 +74,7 @@ RUS que es de los primeros pilotos, abre app.coddvisor.com en Chrome.
    Talento no cambia. Las pantallas llaman al Marco del catálogo y nunca lo
    dibujan.
    - En la computadora, el menú va a la izquierda: arriba el nombre del negocio
-     y su logo, después las filas con su ícono y, al pie, Ajustes.
+     y sus iniciales (el logo llega con la marca del negocio), después las filas con su ícono y, al pie, Ajustes.
    - En una pantalla angosta, el menú baja a una barra al pie, con hasta cuatro
      filas. «Más» aparece solo cuando hay más de cuatro.
    - El menú siempre marca dónde está usted, también abajo, y solo en un lugar
@@ -85,8 +86,9 @@ RUS que es de los primeros pilotos, abre app.coddvisor.com en Chrome.
      contraste y el tamaño para tocar de EX-18.
 3. **El menú es un dato y lo trae una puerta.**
    - **Dónde vive.** Un catálogo de filas del módulo `configuracion`: el
-     código de la fila, el módulo que la trae, el permiso que pide, su ícono,
-     su orden y desde cuándo rige. Una puerta devuelve el menú de la persona en
+     código de la fila, el módulo que la trae (o ninguno, si siempre está), los
+     permisos que pide (basta con uno), su ícono, su orden y desde cuándo
+     rige. Una puerta devuelve el menú de la persona en
      su negocio activo, y la web solo lo pide. La web no lee las tablas de
      `configuracion` ni de `identidad`.
    - **Qué filas muestra.** Una fila aparece cuando se cumplen las tres: su
@@ -104,16 +106,17 @@ RUS que es de los primeros pilotos, abre app.coddvisor.com en Chrome.
    - **Cuándo se vuelve a pedir.** Al cargar, al pasar de una fila a otra, al
      volver a la pestaña y cuando una operación responde que la persona ya no
      tiene el permiso. Si una fila desaparece mientras la persona la usa, la
-     pantalla se lo dice y la lleva a Inicio.
+     pantalla se lo dice y la lleva a la primera pantalla que sí puede ver.
 4. **Los casos raros.**
    - **Sin ninguna fila de trabajo.** Un ayudante sin permisos, o un negocio
      que apagó el módulo, ve el marco con su cuenta marcada y un mensaje que
-     dice qué pasa y qué hacer («Todavía no tiene nada para ver aquí. Pídale a
-     la dueña que le dé acceso»).
+     dice qué pasa y qué hacer: si la persona ve alguna fila del pie, la lleva a
+     ella; si no, «Todavía no tiene nada para ver aquí. Pídale a la dueña que
+     le dé acceso».
    - **Una dirección escrita a mano** que no existe, está apagada o la persona
      no puede ver: una sola respuesta, que dice que esa pantalla no está
-     disponible para usted y lleva a Inicio. No dice cuál de las tres fue, para
-     no mostrarle a un ayudante lo que no puede ver.
+     disponible para usted y lleva a la primera pantalla que sí puede ver. No
+     dice cuál de las tres fue.
    - **Sin conexión o con un error del servidor.** La web muestra los cuatro
      estados de una pantalla: vacía, cargando, con error y sin red.
 5. **Dónde funciona.** En la computadora, con Chrome o Edge (RNF-POR-01).
@@ -135,6 +138,8 @@ filas del menú, su orden, su ícono y en qué pantallas salen abajo.
 - RF-NEG-05: el menú solo muestra lo que el rol deja.
 - RF-REG-03: un módulo apagado no aparece en el menú.
 - RNF-CFG-01: las filas del menú, su orden y su ícono son datos.
+- RNF-SEG-01: el menú es el del negocio de la sesión; una pestaña con otro
+  negocio no dibuja sus filas.
 - EX-05, EX-22 y EX-26: el menú, con pocas entradas, una fila por pantalla y
   el lugar siempre marcado.
 - EX-17 y EX-18: las medidas del sistema de diseño, el contraste y lo que se
@@ -166,19 +171,21 @@ los colores y medidas (`paquetes/tokens`).
 
 - La dueña de un negocio de ensayo sin RUC y la de uno del Nuevo RUS, las dos
   invitadas, entran a la web con la entrada nueva y ven el menú con su negocio
-  arriba, con «Inicio» y «Gastos y compras», en claro y en oscuro.
+  arriba y sus filas, en claro y en oscuro. Con las filas de ensayo del ensayo
+  local; con «Inicio» y «Gastos y compras» reales, en la solicitud que agregue
+  la primera de esas pantallas.
 - Un correo sin acceso no ve el menú: la entrada le dice que todavía no tiene
   acceso.
 - Un ayudante no ve en el menú lo que su rol no le deja, y si no le deja nada
   ve el mensaje de «nada para ver aquí», con su cuenta marcada.
 - Una fila de un módulo apagado no aparece, y una fila cuya pantalla la web no
-  trae no se dibuja.
+  trae no se dibuja (con filas de ensayo hasta que haya pantallas reales).
 - A 375 px, en el navegador del celular, el menú baja a la barra de abajo, marca
   dónde está, y «Más» solo aparece con más de cuatro filas.
 - Un negocio sin RUC que pasa al Nuevo RUS sigue entrando a la web, con lo que
   anotó.
 - Una dirección que no existe, está apagada o no se puede ver responde lo
-  mismo, y lleva a Inicio.
+  mismo, y lleva a la primera pantalla que la persona puede ver.
 - Si el permiso de la persona cambia con la web abierta, el menú se corrige en
   la siguiente operación, y la pantalla se lo explica.
 - Las pruebas de la web corren en cada solicitud y salen en el informe por ola.
@@ -213,6 +220,18 @@ Google» en `main`).
 - ¿Qué filas tiene el menú del primer corte? «Inicio», «Gastos y compras» y
   Ajustes al pie. Reemplaza a «una sola fila de trabajo: Gastos y compras». (FA,
   2026-12-20)
+
+Ajustes que trajo el plan (`plan.md`, 20-dic-2026), a confirmar por quien
+apruebe: una fila pide uno o varios permisos y basta con uno («Gastos y
+compras» sale con `anotar_gasto` o con `ver_pagos`), y puede no depender de un
+módulo; y como las pantallas y sus filas llegan con sus propias funciones, esta
+función se comprueba con filas y pantallas de ensayo, y con filas reales en la
+solicitud que agregue cada pantalla. Cuatro ajustes más, del plan y de su
+revisión: el negocio es el de la sesión y no el de cada pestaña (lo decidió
+«Entrar con Google»); «lleva a Inicio» pasa a «lleva a la primera pantalla que
+la persona puede ver»; el marco muestra las iniciales del negocio hasta que haya
+logo; y el mensaje del menú vacío tiene dos textos, según la persona vea o no una
+fila del pie. (Sesión, 2026-12-20)
 
 Sin pregunta, porque ya lo dicen las bases o las funciones vecinas, y escrito
 arriba: «con su cuenta de hoy» pasa a la entrada nueva con Google, porque las
