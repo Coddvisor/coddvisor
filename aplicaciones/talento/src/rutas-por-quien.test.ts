@@ -4,7 +4,7 @@
 // declarada que ya no existe, frena aquí con su nombre. Sin esto, una ruta nueva nunca se abriría en la
 // prueba de punta a punta y nadie lo notaría.
 import { describe, expect, it } from "vitest";
-import { faltasDeLaTabla } from "../pruebas-e2e/rutas-por-quien.ts";
+import { DONDE, faltasDeLaTabla } from "../pruebas-e2e/rutas-por-quien.ts";
 import { router } from "./enrutador.ts";
 
 /** Las páginas del enrutador: las rutas con camino propio (la raíz y las que solo agrupan no lo tienen). */
@@ -28,11 +28,14 @@ describe("RF-TAL-19: la tabla de quién mira cada ruta coincide con el enrutador
   });
 
   it("RF-TAL-19, control: una ruta nueva sin declarar, y una que ya no existe, se frenan y dicen cuál", () => {
-    expect(faltasDeLaTabla([...caminos, "/nueva"])).toEqual([expect.stringContaining("/nueva")]);
-    expect(faltasDeLaTabla([...caminos, "/nueva/$id"])).toEqual([
+    // Parte de la tabla misma, no del enrutador: así el control vale aunque el enrutador y la tabla discrepen.
+    const declaradas = Object.keys(DONDE);
+    expect(faltasDeLaTabla(declaradas)).toEqual([]);
+    expect(faltasDeLaTabla([...declaradas, "/nueva"])).toEqual([expect.stringContaining("/nueva")]);
+    expect(faltasDeLaTabla([...declaradas, "/nueva/$id"])).toEqual([
       expect.stringContaining("IDENTIFICADOR"),
     ]);
-    expect(faltasDeLaTabla(caminos.filter((c) => c !== "/perfil"))).toEqual([
+    expect(faltasDeLaTabla(declaradas.filter((c) => c !== "/perfil"))).toEqual([
       expect.stringContaining("/perfil"),
     ]);
   });
