@@ -1,0 +1,159 @@
+// Auditoría del 20-dic-2026, carril «Textos: promesas falsas y jerga»: lo que Talento le dice a
+// la persona no promete lo que el sistema no hace ni usa palabras que el dueño de un negocio no
+// usa. Cada prueba nombra el requerimiento que protege.
+//
+// Cambian los valores de las claves, no sus nombres: el código y las pruebas de otras solicitudes
+// siguen pidiendo las mismas.
+import { assert, describe, it } from "vitest";
+import { todas } from "../publico.ts";
+
+const t = todas();
+const frase = (clave: string): string => {
+  const f = t[clave];
+  if (f === undefined) throw new Error(`falta la clave ${clave}`);
+  return f;
+};
+
+describe("RF-TAL-11: la dirección del local", () => {
+  it("RF-TAL-11: el texto de abrir un negocio no promete que la dirección nunca se ve", () => {
+    const dice = frase("talento.abrir.texto");
+    // RF-TAL-11 la entrega a quien acepta una entrevista en el local: «nunca» es falso.
+    assert.notMatch(dice, /\bnunca\b|\bnadie\b|\bjam[aá]s\b/iu);
+    assert.match(dice, /direcci[oó]n exacta/iu);
+    assert.match(dice, /acepta una entrevista/iu);
+  });
+
+  it("RF-TAL-11: lo que lee el negocio y lo que lee quien postula dicen lo mismo de la dirección", () => {
+    // La persona ve la dirección exacta cuando acepta (entrevista.direccion_al_aceptar).
+    assert.match(frase("talento.entrevista.direccion_al_aceptar"), /direcci[oó]n exacta/iu);
+    assert.match(frase("talento.entrevista.direccion_al_aceptar"), /cuando acepte/iu);
+  });
+});
+
+describe("RF-TAL-19: ningún texto promete un aviso que no existe", () => {
+  // Talento no tiene hoy ningún canal que avise por su cuenta (ni correo ni mensaje): una frase que
+  // diga «le avisaremos» promete algo que no pasa. Si algún día lo hay, esta lista cambia con él.
+  const PROMESA =
+    /\b(?:le|les|te)\s+(?:avisar[eé]mos|notificar[eé]mos|escribir[eé]mos|llamar[eé]mos)\b/iu;
+
+  it("RF-TAL-04: publicar sin país disponible no dice «le avisaremos»", () => {
+    assert.notMatch(frase("talento.errores.publicar_no_disponible"), PROMESA);
+    // Dice lo que pasa con el aviso y qué hacer: queda guardado y se vuelve a intentar.
+    assert.match(frase("talento.errores.publicar_no_disponible"), /qued[oó] guardado/iu);
+    assert.match(frase("talento.errores.publicar_no_disponible"), /vuelva a intentarlo/iu);
+  });
+
+  it("RF-TAL-19: ninguna frase de Talento promete avisar", () => {
+    for (const [clave, f] of Object.entries(t)) assert.notMatch(f, PROMESA, clave);
+  });
+});
+
+describe("RNF-USA-01: lo que pasa cuando un envío llega dos veces o llegan demasiados", () => {
+  const REPETIDAS = [
+    "talento.errores.pedido_repetido",
+    "talento.errores.operacion_repetida",
+    "identidad.errores.operacion_repetida",
+  ];
+
+  it("RNF-USA-01: las tres frases de «ya se hizo con otros datos» son una sola", () => {
+    const [primera, ...otras] = REPETIDAS.map(frase);
+    for (const otra of otras) assert.strictEqual(otra, primera);
+    // Dice el hecho y el paso que sigue.
+    assert.match(primera as string, /otros datos/iu);
+    assert.match(primera as string, /recargue la p[aá]gina/iu);
+  });
+
+  it("RNF-USA-01: ninguna usa «pedido» ni «operación», palabras de programador", () => {
+    for (const clave of [...REPETIDAS, "talento.errores.demasiados_pedidos"])
+      assert.notMatch(frase(clave), /\bpedidos?\b|\boperaci[oó]n(?:es)?\b/iu, clave);
+  });
+
+  it("RNF-USA-01: «demasiados» dice de dónde vienen y cuánto esperar", () => {
+    const dice = frase("talento.errores.demasiados_pedidos");
+    assert.match(dice, /su conexi[oó]n/iu);
+    assert.match(dice, /espere un minuto/iu);
+  });
+});
+
+describe("RNF-USA-01: palabras del dueño de un negocio", () => {
+  it("RF-TAL-10: abrir una postulación no se llama «lectura»", () => {
+    for (const [clave, f] of Object.entries(t)) assert.notMatch(f, /\blecturas?\b/iu, clave);
+    // Sigue diciendo que abrir cuenta contra lo que el plan permite por día.
+    assert.match(frase("talento.postulantes.gasta"), /plan/iu);
+    assert.match(frase("talento.postulantes.gasta"), /hoy/iu);
+  });
+
+  it("RF-TAL-03: el sueldo se pide «antes de descuentos», no «bruto»", () => {
+    for (const [clave, f] of Object.entries(t)) assert.notMatch(f, /\bbruto\b/iu, clave);
+    assert.match(frase("talento.editor.sueldo"), /antes de descuentos/iu);
+  });
+
+  it("RF-TAL-06: la pantalla del equipo se llama como su título, no «panel»", () => {
+    const nombre = frase("talento.equipo.titulo");
+    for (const clave of ["talento.errores.panel_sin_pais", "talento.errores.panel_no_encontrado"]) {
+      assert.notMatch(frase(clave), /\bpanel\b/iu, clave);
+      assert.include(frase(clave), `«${nombre}»`, clave);
+    }
+  });
+
+  it("RF-TAL-08: la edad mínima dice el hecho y la salida, sin rasgo de la persona", () => {
+    // Quien postula: puede corregir su fecha, o esperar a cumplir la edad.
+    const postula = frase("talento.errores.menor_de_edad");
+    assert.match(postula, /fecha de nacimiento/iu);
+    assert.match(postula, /perfil/iu);
+    assert.match(postula, /corr[ií]jala/iu);
+    // El negocio: el hecho y qué puede hacer con la postulación.
+    const negocio = frase("talento.postulante.no_cumple_edad");
+    assert.match(negocio, /fecha de nacimiento/iu);
+    assert.match(negocio, /esta vez no/iu);
+  });
+});
+
+describe("RF-TAL-18: una sola frase para «su rol no le permite»", () => {
+  it("RF-TAL-18: las tres dicen lo mismo y mandan a la misma persona", () => {
+    const CLAVES = [
+      "identidad.errores.sin_permiso",
+      "talento.errores.sin_permiso",
+      "talento.errores.sin_permiso_revisar",
+    ];
+    for (const clave of CLAVES) {
+      assert.match(
+        frase(clave),
+        /^Su rol en este negocio no le permite .+\. Pídaselo al dueño del negocio\.$/u,
+        clave,
+      );
+    }
+  });
+});
+
+describe("RF-TAL-18: el paso a paso de la app de códigos", () => {
+  it("RF-TAL-18: quien invita a su equipo ve una app de ejemplo y los pasos en orden", () => {
+    const porQue = frase("talento.integrantes.segundo_paso_por_que");
+    assert.match(porQue, /Google Authenticator/u);
+    const pasos = frase("talento.equipo.anotar_texto");
+    assert.match(pasos, /Google Authenticator/u);
+    // Primero abrir la app, después poner la clave, por último escribir el código.
+    const orden = ["Primero", "Después", "Por último"].map((p) => pasos.indexOf(p));
+    assert.deepStrictEqual(
+      orden,
+      [...orden].sort((a, b) => a - b),
+    );
+    assert.isTrue(
+      orden.every((i) => i >= 0),
+      pasos,
+    );
+  });
+
+  it("RF-TAL-18: lo que se escribe es un código que cambia solo, sin un número fijo de segundos", () => {
+    for (const clave of ["talento.equipo.anotar_texto", "talento.equipo.segundo_paso_texto"])
+      assert.notMatch(frase(clave), /\b\d+\s*segundos\b/iu, clave);
+  });
+});
+
+describe("RF-TAL-18: las instrucciones de la invitación no tutean ni hablan de «volver» sin decir adónde", () => {
+  it("RF-TAL-18: «Después vuelve aquí» pasa a usted y dice qué va a ver", () => {
+    const dice = frase("identidad.invitacion.entrar_texto");
+    assert.notMatch(dice, /\bvuelve\b/iu);
+    assert.match(dice, /volver[aá]/iu);
+  });
+});
