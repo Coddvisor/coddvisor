@@ -26,8 +26,8 @@ describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () =>
   });
 });
 
-describe("RNF-DIS-03: una consulta que pasa su tope de tiempo se puede repetir", () => {
-  it("RNF-DIS-03: la base cortó la consulta (57014) sale 503 intente_de_nuevo, no 500", () => {
+describe("RF-TAL-20 y RNF-DIS-03: una consulta que pasa su tope de tiempo se puede repetir", () => {
+  it("RF-TAL-20 y RNF-DIS-03: la base cortó la consulta (57014) sale 503 intente_de_nuevo, no 500", () => {
     expect(falloDeLaBase({ code: "57014" })).toEqual({
       status: 503,
       clave: "talento.errores.intente_de_nuevo",
