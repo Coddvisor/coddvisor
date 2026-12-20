@@ -26,10 +26,19 @@ import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 /** El tope de la prueba: corto, para que la prueba no espere los 8 s de verdad. */
 const TOPE_S = 1;
 
+/**
+ * La espera por una conexión de la prueba con una sola conexión: más que un
+ * tope, para que el segundo de la fila alcance la que suelta el primero; menos
+ * que dos, para que el tercero, detrás de dos consultas cortadas, se rinda.
+ */
+const ESPERA_POR_UNA_CONEXION_S = TOPE_S * 1.8;
+
 let b: BaseDeSupabase;
 let conexion: Conexion;
 let google: GoogleFalso;
 let app: ReturnType<typeof crearApp>;
+let url: string;
+let urlAutenticacion: string;
 
 /**
  * Si dice algo, después de la consulta cuyo SQL lo contiene, la transacción
@@ -37,37 +46,74 @@ let app: ReturnType<typeof crearApp>;
  */
 let lentaDespuesDe: string | null = null;
 
+/** Se llama justo antes de que una transacción se ponga a dormir. */
+let alDormir: (() => void) | null = null;
+
+/** El código de cada transacción que falló, en el orden en que falló. */
+const codigos: unknown[] = [];
+
+/** La conexión, lenta cuando lentaDespuesDe lo pide; anota cada fallo en codigos. */
+function conLentitud(c: Conexion): Conexion {
+  return {
+    ...c,
+    enTransaccion: (fn) =>
+      c
+        .enTransaccion((tx) =>
+          fn({
+            async consultar<F>(sql: string, params?: readonly unknown[]) {
+              const filas = await tx.consultar<F>(sql, params);
+              if (lentaDespuesDe !== null && sql.includes(lentaDespuesDe)) {
+                alDormir?.();
+                await tx.consultar("select pg_catalog.pg_sleep($1)", [TOPE_S * 3]);
+              }
+              return filas;
+            },
+          }),
+        )
+        .catch((e: unknown) => {
+          codigos.push((e as { code?: unknown }).code);
+          throw e;
+        }),
+  };
+}
+
+/** La app de Talento sobre esta conexión. */
+const appSobre = (c: Conexion) =>
+  crearApp({
+    entorno: {
+      ...entornoDePrueba(),
+      BASE_DE_DATOS_URL: url,
+      BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion,
+    },
+    conexion: conLentitud(c),
+  });
+
+/** Una persona nueva con su sesión abierta en la app. */
+async function personaEn(a: ReturnType<typeof crearApp>) {
+  const p = perfil();
+  await permitirAlta((q, v) => b.dueno.unsafe(q, v as never[]), p.email);
+  const n = new Navegador(a);
+  await n.entrar(google, p);
+  return n;
+}
+
+/** Guarda el perfil completo con un op_id nuevo. */
+const guardarPerfil = (n: Navegador) =>
+  n.pedir("/api/talento/perfil", {
+    method: "PUT",
+    body: JSON.stringify({ opId: crypto.randomUUID(), version: null, ...PERFIL_COMPLETO }),
+  });
+
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
   const entorno = entornoDePrueba();
   b = await baseDeSupabase(entorno);
   await sembrarPeru((q, v) => b.dueno.unsafe(q, v as never[]));
-  const url = `postgres://prueba_servidor:prueba@${b.base}`;
-  const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
+  url = `postgres://prueba_servidor:prueba@${b.base}`;
+  urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
   conexion = await conexionPostgres(url, urlAutenticacion, { segundosPorConsulta: TOPE_S });
-  const conLentitud: Conexion = {
-    ...conexion,
-    enTransaccion: (fn) =>
-      conexion.enTransaccion((tx) =>
-        fn({
-          async consultar<F>(sql: string, params?: readonly unknown[]) {
-            const filas = await tx.consultar<F>(sql, params);
-            if (lentaDespuesDe !== null && sql.includes(lentaDespuesDe))
-              await tx.consultar("select pg_catalog.pg_sleep($1)", [TOPE_S * 3]);
-            return filas;
-          },
-        }),
-      ),
-  };
-  app = crearApp({
-    entorno: {
-      ...entorno,
-      BASE_DE_DATOS_URL: url,
-      BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion,
-    },
-    conexion: conLentitud,
-  });
+  app = appSobre(conexion);
 });
 
 afterAll(async () => {
@@ -141,5 +187,66 @@ describe("RNF-DIS-03: cada consulta del pedido tiene su tope de tiempo", () => {
       perfil: { nombre: string } | null;
     };
     expect(despues.perfil?.nombre).toBe(PERFIL_COMPLETO.nombre);
+  });
+});
+
+describe("RNF-DIS-03: con una sola conexión, la fila detrás de una consulta lenta", () => {
+  let una: Conexion;
+  let appUna: ReturnType<typeof crearApp>;
+
+  beforeAll(async () => {
+    una = await conexionPostgres(url, urlAutenticacion, {
+      conexiones: 1,
+      segundosPorConsulta: TOPE_S,
+      esperaPorUnaConexionS: ESPERA_POR_UNA_CONEXION_S,
+    });
+    appUna = appSobre(una);
+  });
+
+  afterAll(async () => {
+    await una?.cerrar();
+  });
+
+  it("RNF-DIS-03: el segundo pedido espera su turno y responde 200 cuando la base corta al primero", async () => {
+    const lento = await personaEn(appUna);
+    const segundo = await personaEn(appUna);
+    const durmiendo = new Promise<void>((r) => {
+      alDormir = r;
+    });
+    lentaDespuesDe = "empleo.guardar_perfil";
+    try {
+      const primero = guardarPerfil(lento);
+      // El primero ya tiene la única conexión y duerme: el segundo hace fila.
+      await durmiendo;
+      const inicio = performance.now();
+      const r = await segundo.pedir("/api/talento/perfil");
+      expect(r.status).toBe(200);
+      // Esperó a que la base cortara al primero, sin rendirse.
+      expect(performance.now() - inicio).toBeGreaterThan(TOPE_S * 1000 * 0.5);
+      expect((await primero).status).toBe(503);
+    } finally {
+      lentaDespuesDe = null;
+      alDormir = null;
+    }
+  });
+
+  it("RNF-DIS-03: el tercer pedido lento, que no alcanza la conexión, responde 503 intente_de_nuevo y no 500", async () => {
+    const personas = [await personaEn(appUna), await personaEn(appUna), await personaEn(appUna)];
+    codigos.length = 0;
+    lentaDespuesDe = "empleo.guardar_perfil";
+    let respuestas: Response[];
+    try {
+      respuestas = await Promise.all(personas.map(guardarPerfil));
+    } finally {
+      lentaDespuesDe = null;
+    }
+    // Dos los cortó la base por su tope; el tercero se rindió en la fila.
+    expect([...codigos].sort()).toEqual(["57014", "57014", "QUEUE_TIMEOUT"]);
+    for (const r of respuestas) {
+      expect(r.status).toBe(503);
+      expect(((await r.json()) as { clave: string }).clave).toBe(
+        "talento.errores.intente_de_nuevo",
+      );
+    }
   });
 });
