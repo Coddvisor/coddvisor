@@ -21,7 +21,7 @@ S1, el servidor y la base; S2, la app; S3, los documentos y la prueba con
 personas. Ninguna empieza antes de que estén unidos los cimientos de la app
 («La app arranca» S2 y S3, y «Tema y componentes de la app»). El arreglo que
 apaga el pase de Google suelto en la web ya está hecho (plan, «Antes de esta
-ronda»; cambio del 20-dic-2026). Cada
+ronda»; cambio del 20-dic-2026, a aprobar por la fundadora). Cada
 tarea empieza por su prueba, que nombra RF-TAL-28. Si el ensayo de T1 cambia
 algo del plan, se vuelve a `/planear` en modo cambio antes de seguir.
 
@@ -60,12 +60,8 @@ algo del plan, se vuelve a `/planear` en modo cambio antes de seguir.
   Hecho cuando: las pruebas de los casos 1, 7 y 14 del plan pasan: nace solo la cuenta, ninguna respuesta de `/api/app/*` trae `Set-Cookie`, y la base no guarda el pase ni el token.
 - [ ] T15 `aplicaciones/servidor/src/app.ts`, `talento.ts` y `entorno.ts`: las dos instancias, quién lee la sesión según el pedido (400 con cookie y bearer a la vez), la revisión del origen y los clientes de Google de Android y de iOS. Necesita: T14. Cumple: RF-TAL-28.
   Hecho cuando: las pruebas de los casos 2, 3, 4, 5 y 6 del plan pasan, también «la web y el sistema rechazan todo pase suelto».
-- [ ] T16 Quitada el 20-dic-2026: la sesión que nace con el negocio activo si la
-  cuenta tiene uno solo ya está hecha en la web (solicitud #538) y lo demás es de
-  R24. Se deja el número para no renumerar T17 en adelante. Necesita: T15. Cumple:
-  RF-TAL-28. Hecho cuando: al retomar R16, `/especificar` en modo cambio la quita
-  de la lista, o la tarea queda sin trabajo propio y se marca con el cambio de ese
-  día.
+- [ ] T16 La sesión de la app entra al único negocio vigente de la cuenta, como la de la web. Necesita: T15. Cumple: RF-TAL-28.
+  Hecho cuando: la prueba del caso 15 del plan pasa en el servidor: `GET /api/cuenta` con la sesión de la app (con `Authorization`), con un negocio, lo trae y lo anota en la sesión; con dos, ninguno. (Cambio del 20-dic-2026: la web ya lo hace, #538, y quien tiene dos o más lo trata R24; esta tarea solo lo comprueba y lo ajusta para la sesión de la app.)
 - [ ] T17 `version-minima-de-las-apps.json` y la puerta que responde 426 con `talento.app.actualizar` antes de leer la sesión; la prueba de que solo sube frente a `main` y no pasa de la última publicada. Necesita: T15. Cumple: RF-TAL-28.
   Hecho cuando: la prueba del caso 11 del plan pasa en el servidor, y la de la versión frena una que baja.
 - [ ] T18 Salir, dos teléfonos, Olvidarme y los 90 días, de punta a punta en el servidor. Necesita: T8, T15. Cumple: RF-TAL-28.
@@ -94,7 +90,7 @@ algo del plan, se vuelve a `/planear` en modo cambio antes de seguir.
 - [ ] T28 La pantalla de entrada: título, línea y el botón de Google, única acción; los errores con su texto y el mismo botón para reintentar. Necesita: T20, T24, T25, T26, T27. Cumple: RF-TAL-28, EX-04, EX-10, EX-18.
   Hecho cuando: las pruebas de jest-expo de los casos 3, 4 y 13 del plan pasan, y la de «un solo botón».
 - [ ] T29 «Su cuenta»: nombre, correo y, si lo tiene, el nombre de su negocio; y Salir. Necesita: T28. Cumple: RF-TAL-28, EX-18.
-  Hecho cuando: las pruebas de jest-expo del caso 12 del plan pasan en la pantalla, y la pantalla muestra el negocio con lo que traiga la web de hoy (el caso 15 se quitó el 20-dic-2026).
+  Hecho cuando: las pruebas de jest-expo de los casos 12 y 15 del plan pasan en la pantalla: con la cuenta de un negocio, «Su cuenta» muestra su nombre; con dos negocios y con ninguno, no muestra nada.
 - [ ] T30 La capa de actualizar, que no desmonta la pantalla y abre la tienda, y la marca de primera vez del iPhone. Necesita: T24, T25. Cumple: RF-TAL-28, EX-04.
   Hecho cuando: la prueba de jest-expo del caso 11 del plan pasa con lo escrito intacto en la pantalla de prueba, y la de «sin la marca, la app cierra la sesión que encuentra».
 - [ ] T31 Los cinco flujos de Maestro (entra, sigue dentro, Salir, Google caído, app vieja), con capturas en claro y en oscuro, y `revisar-tienda` frena una versión para las tiendas con el Google falso. Necesita: T6, T28, T29, T30. Cumple: RF-TAL-28, EX-18.

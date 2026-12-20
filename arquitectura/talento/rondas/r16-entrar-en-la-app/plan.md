@@ -18,12 +18,13 @@ revisión «Plan antes del código» no dejan construirla con este plan
 (`../LEEME.md`).
 
 (Cambio del 20-dic-2026, papel al día; la fundadora todavía no lo aprobó.) Se
-quitan dos cosas que el código ya hizo y que R16 ya no tiene que hacer: el
-arreglo del pase suelto (arriba, «Antes de esta ronda», punto 2) y la decisión
-F, el negocio en «Su cuenta», con su caso 15 y su tarea T16. La solicitud #538
-hizo que quien tiene un solo negocio entre directo en la web, y quien tiene
-dos o más lo trata R24 (`../r24-elegir-negocio/`). Lo demás del plan sigue como
-estaba al pausarse: al retomarla, `/especificar` en modo cambio revisa también
+quita una cosa que el código ya hizo: el arreglo del pase suelto (arriba,
+«Antes de esta ronda», punto 2). Y se reduce otra: la decisión F, el negocio en
+«Su cuenta». La solicitud #538 hizo que, en la web, quien tiene un solo negocio
+entre directo, y quien tiene dos o más lo trata R24 (`../r24-elegir-negocio/`).
+A R16 le queda lo de la app: que la sesión de la app reciba el mismo negocio
+por la misma ruta y que su pantalla lo muestre (decisión F, caso 15 y tarea
+T16, con ese alcance menor). Lo demás del plan sigue como estaba al pausarse: al retomarla, `/especificar` en modo cambio revisa también
 que las sesiones por rol de RF-NEG-13 (migraciones `20261222090000`,
 `20261222100000`, `20261222110000` y `20261227090000`) sigan siendo las que sus
 tareas T7 y T9 dicen reemplazar «con la misma firma»: no lo son, esas funciones
@@ -32,7 +33,7 @@ hoy.
 
 El plan sale de la especificación aprobada (`especificacion.md`) y de la
 revisión del subagente `arquitecto` sobre el código de hoy. Las decisiones A,
-B y D las eligió DR el 15-dic-2026; las demás las decide el plan, y quien
+B, D y F las eligió DR el 15-dic-2026; las demás las decide el plan, y quien
 aprueba puede cambiarlas.
 
 ## Antes de esta ronda
@@ -69,7 +70,7 @@ app; y S3, los documentos.
 | S1 | `modulos/identidad/servidor/verificar-pase.ts` (nuevo) | Reemplaza la revisión del pase de Better Auth: emisor Google y firma RS256, con las llaves guardadas según su `Cache-Control`; `aud` del cliente web o del de iOS; `azp` de la app de Talento y no de la del ERP; `exp`, `iat` de menos de 1 hora, y el nonce gastado una sola vez | RF-TAL-28 |
 | S1 | `modulos/identidad/servidor/adaptador.ts` | Filtra y sella por `medio`, como hoy por sistema; `medio` entra en lo que solo pone la base | RF-TAL-28 |
 | S1 | `modulos/identidad/servidor/rutas-de-la-app.ts` (nuevo) | `POST /api/app/entrada`: entrega el nonce (guardado resumido en `control.verificacion`, 10 minutos), con el freno por dirección | RF-TAL-28 |
-| S1 | `modulos/identidad/servidor/rutas.ts` y la creación de la sesión | `rutasDeIdentidad` recibe quién lee la sesión. (Quitado el 20-dic-2026: «La sesión nueva nace con el negocio activo si la cuenta tiene uno solo», que ya hizo #538.) | RF-TAL-28 |
+| S1 | `modulos/identidad/servidor/rutas.ts` y la creación de la sesión | `rutasDeIdentidad` recibe quién lee la sesión. La sesión de la app entra al único negocio vigente de la cuenta como la de la web (decisión F). Cambio del 20-dic-2026: en la web ya lo hace #538 al leer `GET /api/cuenta`; aquí solo se comprueba y se ajusta para la sesión de la app | RF-TAL-28 |
 | S1 | `modulos/identidad/contratos/app.ts` (nuevo) | `EntradaDeLaApp` v1 (`{nonce, venceEn}`) y las claves de error de la app, que llegan en JSON | RF-TAL-28, EX-04 |
 | S1 | `aplicaciones/servidor/src/talento.ts`, `app.ts` y `entorno.ts` | La entrada de la app de Talento; dos instancias de Better Auth, y quién lee la sesión según el pedido (con `Authorization`, la app; con cookie, la web; con los dos, 400); la puerta de versión, que responde 426 antes de leer la sesión; la revisión del origen no se pide a un pedido de la app sin cookie; los clientes de Google de Android y de iOS | RF-TAL-28 |
 | S1 | `aplicaciones/servidor/src/version-minima-de-las-apps.json` | La versión mínima por app y plataforma (decisión E) | RF-TAL-28 |
@@ -145,10 +146,18 @@ usando solo `nucleo` y `configuracion`. La app importa los `contratos` de
   la versión mínima no pase de la última publicada, anotada en el mismo
   archivo.
 
-**F. Quitada el 20-dic-2026.** Decía que la sesión nace con el negocio activo si
-la cuenta tiene uno solo. Ya lo hizo la solicitud #538 en la web, y quien tiene
-dos o más negocios lo trata R24. La app muestra el negocio con lo que esas
-rondas dejen, sin construirlo aquí. Se deja la letra para no renumerar G a K.
+**F. El negocio en «Su cuenta».**
+- Se decidió: la sesión entra al negocio activo si la cuenta tiene uno solo
+  vigente, en la web y en la app. Con dos o más, no se elige ninguno hasta la
+  ronda del negocio. (Cambio del 20-dic-2026, a aprobar por la fundadora: la web ya lo hace, #538, cuando
+  se lee `GET /api/cuenta`, y quien tiene dos o más lo trata R24. A R16 le
+  queda que la sesión de la app, leída por su `Authorization`, reciba lo mismo
+  por esa ruta, y que la pantalla lo muestre.)
+- Se descartó: una pantalla para elegir el negocio en R16, y no mostrarlo, que
+  cambia la especificación aprobada.
+- Se rompe si: el negocio deja de estar vigente mientras la sesión vive. Ya lo
+  cuida la lectura de hoy: `GET /api/negocio` responde 404 y la pantalla no lo
+  muestra.
 
 **G. El nonce, obligatorio.** Se decidió revisar también `azp`, para que un
 pase de la app del ERP, del mismo proyecto de Google, no abra Talento. Se
@@ -200,7 +209,7 @@ también las que cubren un EX (principio 1).
 | 12 | Salir | Después, 401, y el almacén ya no tiene la sesión; sin red, queda «por cerrar» y se cierra al volver la red | S, J |
 | 13 | Google no responde o no hay red | Sin las llaves de Google, 503 con `google_no_responde`; si falla el módulo o falta la red, la pantalla lo dice y el mismo botón reintenta | S, J, M |
 | 14 | Ningún token de Google, sesión resumida | `token_resumido` es el resumen SHA-256; el registro no trae el `sub` ni el pase | S |
-| 15 | (Quitado el 20-dic-2026) El negocio en «Su cuenta» | Lo hizo #538 en la web y lo trata R24. Se deja el número para no renumerar los demás | |
+| 15 | El negocio en «Su cuenta» | Una dueña con un solo negocio entra en la app: `GET /api/cuenta` con su sesión de la app trae el negocio y «Su cuenta» lo muestra; con dos negocios, ninguno (lo trata R24). En la web ya lo prueban las pruebas de #538 (cambio del 20-dic-2026) | S, M |
 
 Las reglas de experiencia: EX-10, la entrada tiene un solo botón (J); EX-17,
 solo componentes del catálogo, que frena la regla de Biome; EX-18, claro y
