@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-20
-Cumple: BD-14, BD-15, BD-16, CT-01, RNF-PRO-05
+Cumple: BD-01, BD-14, BD-15, BD-16, CT-01, RNF-PRO-05
 
 ## Para qué
 
@@ -76,11 +76,13 @@ comunidad.
 
 La base del ERP recibe lo ya despachado, igual que la pública. En seguida
 retira lo de Talento: sus tablas, sus funciones y su rol. Así, lo que
-comparten las dos sale con el mismo texto, sin escribirlo dos veces. Solo
-pierde los permisos que tenía el rol de Talento.
+comparten las dos sale con el mismo texto, sin escribirlo dos veces. De eso
+solo cambian tres cosas: los permisos que tenía el rol de Talento, las
+anotaciones de las tablas retiradas en el registro de tablas, y la lista que
+dice qué rol cuida las puertas de cada área, que ya no nombra Talento.
 
-El retiro se niega si encuentra una cuenta o un dato de Talento: solo corre en
-una base recién nacida. Las cuentas y los negocios llegan vacíos, como los
+El retiro se niega si encuentra una cuenta, la llave del portero o un dato de
+Talento: solo corre en una base recién nacida. Las cuentas y los negocios llegan vacíos, como los
 deja lo ya despachado. Los planes, los roles y los permisos llegan con sus
 filas de fábrica. Así quedan hasta que la ficha (pasos 9 y 12) decida cómo
 llegan de verdad.
@@ -165,9 +167,10 @@ en Ajustes. Ya están en la base pública y sus cambios ya están sellados: no s
 pueden mover. Se quedan ahí hasta el paso 11, que las retira contando sus filas. La
 base del ERP las recibe con lo ya despachado.
 
-Hasta el paso 11 son iguales en las dos bases. Ningún cambio les suma tablas
-ni columnas, y una corrección de lo que falla llega a las dos como cambio
-común.
+Hasta el paso 11 son iguales en las dos bases. Ningún cambio les suma
+columnas ni les cambia la forma, y una corrección de lo que falla llega a las
+dos como cambio común. Las tablas nuevas del ERP que viven en su mismo
+esquema, como la caja, van solo a la base del ERP.
 
 ### 8. Las reglas cambian con su revisión
 
@@ -177,6 +180,9 @@ la da el plan. Cada frase cambia junto con la prueba que la cumple.
 
 ## Lo que cumple
 
+- **BD-01.** El registro de tablas sigue diciendo la verdad: cuando una
+  migración que contrae retira una tabla, retira también su anotación, y
+  ninguna anotación queda sin su tabla.
 - **BD-14.** Toda función tiene una sola firma: la lista de esquemas con
   puerta pasa a ser de cada base, y una prueba exige que las dos versiones
   coincidan en lo que comparten.
@@ -224,7 +230,7 @@ la da el plan. Cada frase cambia junto con la prueba que la cumple.
   la imagen de Supabase.
 - Una prueba comprueba que esa base no tiene ningún esquema, tabla, función ni
   rol de Talento o de la comunidad. Otra, que el retiro se niega si encuentra
-  una cuenta o un dato de Talento.
+  una cuenta, la llave del portero o un dato de Talento.
 - Cada base tiene su foto, y las dos se rehacen con un solo paso. Lo común
   dice lo mismo en las dos, salvo la lista cerrada.
 - Cada base pasa el verificador con sus listas.
