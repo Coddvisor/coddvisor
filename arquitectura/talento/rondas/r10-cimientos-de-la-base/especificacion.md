@@ -171,10 +171,10 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
   lo resuelve a mano, pero con el pedido guardado en el sistema en una cola,
   con quién lo pidió, cuándo y qué documento mostró, para que quede anotado; si
   pasan de unas 20 solicitudes al mes, se pasa a plazos automáticos. Esa cola
-  todavía no tiene ronda, requerimiento ni tareas, y R21 lo cuenta como «sin
-  hacer». Hasta que se escriba esa ronda, vale la frase de arriba: un reclamo
-  se resuelve fuera del sistema. R21 lo anota igual, en su tabla de «Lo que
-  falta».)
+  no tiene todavía ronda unida: su especificación (R27) está en la solicitud
+  #567, en borrador, que también pone al día la fila de R21. Hasta que se una,
+  vale la frase de arriba: un reclamo se resuelve fuera del sistema. Si se une,
+  manda R27, y esta nota queda solo como el registro de la respuesta.)
 - **La seguridad por fila en las tablas de control con datos de un
   negocio** (los reportes, las lecturas anotadas, las revisiones del
   equipo). Ahí la única red es la prueba de salida. Si llevan la regla o
