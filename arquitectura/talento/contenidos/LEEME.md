@@ -208,8 +208,14 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-N-04 | [Su primer trabajador, paso a paso](negocios/su-primer-trabajador.md) | `/blog/su-primer-trabajador/` | medio* | Abogado y contador | 1,608 | borrador | 2027-06-30 |
 | TAL-N-05 | [Cómo fijar el sueldo de su aviso](negocios/sueldo-de-su-aviso.md) | `/blog/sueldo-de-su-aviso/` | medio | Abogado y contador | 1,628 | borrador | 2027-06-30 |
 | TAL-N-06 | [Sueldo mínimo por día y por hora (sección para ampliar el artículo existente)](negocios/sueldo-minimo-por-dia-y-por-hora.md) | `amplía `/blog/sueldo-minimo/`` | medio* | Abogado y contador | 1,461 | borrador | 2027-06-30 |
+| TAL-N-07 | [Contrato de trabajo para su negocio: cuál usar y qué debe decir](negocios/contrato-de-trabajo-para-su-negocio.md) | `/blog/contrato-de-trabajo/` | medio* | Abogado | 1,729 | borrador | 2027-06-30 |
+| TAL-N-08 | [¿Planilla o recibo por honorarios? Cuándo es cada uno](negocios/planilla-o-recibo-por-honorarios.md) | `/blog/planilla-o-recibo-por-honorarios/` | medio* | Abogado y contador | 1,714 | borrador | 2027-06-30 |
+| TAL-N-09 | [¿Puedo estar en el Nuevo RUS si tengo trabajadores?](negocios/nuevo-rus-con-trabajadores.md) | `/blog/nuevo-rus-con-trabajadores/` | medio* | Abogado y contador | 1,736 | borrador | 2027-06-30 |
+| TAL-N-10 | [Contratar para Navidad u otra temporada: contrato, plazos y qué pagar al terminar](negocios/contratar-para-navidad-o-temporada.md) | `/blog/contratar-para-navidad-o-temporada/` | medio* | Abogado y contador | 1,724 | borrador | 30-jun-202 |
+| TAL-N-11 | [Practicantes en su negocio: convenio, pago y cuándo es trabajador](negocios/practicantes-en-su-negocio.md) | `/blog/practicantes-en-su-negocio/` | medio* | Abogado y contador | 1,717 | borrador | 2027-06-30 |
+| TAL-N-12 | [¿Su negocio necesita SCTR? Qué es, quién lo paga y cómo se contrata](negocios/sctr-su-negocio-lo-necesita.md) | `/blog/sctr-su-negocio-lo-necesita/` | medio* | Abogado y contador | 1,732 | borrador | 2027-06-30 |
 
-Total: 23 piezas, unas 31,000 palabras. TAL-G-09 vence el 31-dic-2026, antes de
+Total: 29 piezas, unas 41,000 palabras. TAL-G-09 vence el 31-dic-2026, antes de
 que salgan las guías: su sección sobre la CTS (compensación por tiempo de
 servicios) hay que reescribirla con lo que rija desde el 1-ene-2027.
 
@@ -255,21 +261,21 @@ hizo por tema, no línea por línea.
 | sin número | Preguntas difíciles de entrevista | TAL-G-16 (pedida el 16-dic-2026) |
 | sin número | Carta de renuncia | TAL-G-17 (20-dic-2026) |
 
-### Artículos para el dueño: 6 de los 12 existen (TAL-N-06 es una sección, no una página)
+### Artículos para el dueño: los 12 existen (TAL-N-06 es una sección, no una página)
 
 | N.º del plan | Tema | Pieza |
 |---|---|---|
 | 1 | Su primer trabajador, paso a paso | TAL-N-04 |
 | 2 | Cómo escribir un aviso de trabajo | TAL-N-01 |
 | 3 | Cómo fijar el sueldo de su aviso | TAL-N-05. Sin sueldos de mercado hasta tener datos propios |
-| 4 | Contrato de trabajo para su negocio | Falta. El modelo para firmar solo sale si lo revisa un abogado |
-| 5 | ¿Planilla o recibo por honorarios? | Falta |
+| 4 | Contrato de trabajo para su negocio | TAL-N-07. Sin modelo para firmar: ese solo sale si lo revisa un abogado |
+| 5 | ¿Planilla o recibo por honorarios? | TAL-N-08 |
 | 6 | Periodo de prueba | TAL-N-03 |
-| 7 | ¿Nuevo RUS con trabajadores? | Falta. Lo revisa un contador |
-| 8 | Contratar para Navidad u otra temporada | Falta. Se publica para la campaña de 2027 |
+| 7 | ¿Nuevo RUS con trabajadores? | TAL-N-09. Lo revisa un contador |
+| 8 | Contratar para Navidad u otra temporada | TAL-N-10. Se publica para la campaña de 2027 |
 | 9 | Qué preguntar en una entrevista, y qué no | TAL-N-02 |
-| 10 | Practicantes en su negocio | Falta |
-| 11 | ¿Su negocio necesita SCTR? | Falta. Sin precios |
+| 10 | Practicantes en su negocio | TAL-N-11 |
+| 11 | ¿Su negocio necesita SCTR? | TAL-N-12. Sin precios |
 | 12 | Cuánto es lo mínimo por día o por hora | TAL-N-06: una sección para pegar en el artículo de sueldo mínimo que ya existe en www, no una página nueva |
 
 ### Temas fuera del plan que la demanda muestra
