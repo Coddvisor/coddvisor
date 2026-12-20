@@ -14,9 +14,9 @@ Fecha: 2026-12-16
   probados con una lista chica. Cumple: RF-TAL-32, RF-TAL-02.
   Hecho cuando: pasan las pruebas de un código que no existe, uno retirado y
   dos distritos con el mismo nombre.
-- [ ] T4 La búsqueda de distritos, como función aparte. Cumple: RF-TAL-32.
+- [x] T4 La búsqueda de distritos, como función aparte. Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas sin tildes, por una parte, por nombre
-  conocido y sin resultados.
+  conocido y sin resultados. (hecha por FA, 2026-12-20)
 - [ ] T5 La ruta que entrega la lista de distritos, con caché. Necesita: T3.
   Cumple: RF-TAL-32.
   Hecho cuando: pasa la prueba del servidor y un país sin lista responde vacío.
