@@ -101,8 +101,12 @@ distrito, y su membresía de dueño principal (RF-NEG-03 y RF-NEG-04). Todo
 ocurre entero o no ocurre, y el mismo número de operación no abre dos
 negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
 RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
-que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
-podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
+que lo invite (RF-TAL-18) o, si el RUC es suyo y otra persona lo registró
+primero, que pida que le pasen ese negocio (RF-TAL-38). (Cambio del 9-dic-2026,
+R10: antes, el mismo RUC podía abrir varios negocios.) (Cambio del 20-dic-2026,
+R27, a aprobar por la fundadora: antes, la pantalla solo ofrecía pedir la
+invitación, y quien llegaba segundo con el RUC de su propio negocio no tenía
+salida dentro de Talento.) (Cambio del 11-dic-2026: antes, desde R14 ese
 mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
 empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 (Cambio del 16-dic-2026, R20: el distrito del local se elige de la lista
@@ -123,6 +127,11 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
 - Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
   abre su negocio con ese RUC para publicar, entonces no nace ningún negocio
   y lee que le pida a su dueño que lo invite.
+- Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
+  intenta abrir su negocio con él, entonces lee las dos salidas, pedir la
+  invitación a su dueño o pedir que le pasen el negocio (RF-TAL-38), y ninguna
+  dice el nombre, el correo ni nada de quien lo registró primero. (R27, a
+  aprobar por la fundadora.)
 - Dado quien ya abrió su negocio o aceptó una invitación, cuando entra otra
   vez, desde el mismo equipo u otro, entonces ve su negocio sin registrarlo de
   nuevo. Si trabaja en más de uno, no se elige ninguno hasta que haya una
@@ -1657,3 +1666,160 @@ del repositorio.
 - Dado un mensaje sin ninguna, entonces no hay alerta.
 - Dado una conversación con alerta, entonces el equipo no recibe nada ni puede
   leerla por eso.
+
+## RF-TAL-38 El dueño real de un RUC pide que le pasen su negocio
+
+Ola: 5
+
+**La regla.** Un RUC tiene un solo negocio activo (RF-TAL-02), y quien lo
+registra primero queda como su dueño aunque el RUC no sea suyo: el RUC y sus
+representantes son públicos. Si ocurre, quien maneja el RUC lo pide desde
+Talento y el equipo de Coddvisor le pasa el negocio. Lo que prueba que se
+maneja el RUC es la Ficha RUC de SUNAT, que el propio negocio baja con su clave
+(RNF-SEG-07); la Ficha sigue siendo opcional para todo lo demás, y publicar no
+la pide.
+
+- El pedido. Lo hace una cuenta con sesión (RF-TAL-01) que no es integrante
+  activa de ese negocio, desde la pantalla donde RF-TAL-02 le dijo que el RUC ya
+  está registrado. Dice el RUC y, si quiere, un celular. Queda guardado en la
+  cola del equipo (RF-TAL-06) con un número que ella lee, su fecha y qué le
+  falta. Una cuenta tiene a lo más tres pedidos abiertos, y uno por RUC.
+  Dos cuentas distintas sí pueden pedir el mismo RUC: quien lo registró bien
+  puede no ser quien lo maneja, y bloquear al segundo sería regalarle el RUC a
+  quien pida primero. Repetir el pedido con el mismo número de operación da uno.
+  Para guardarlo no hace falta que SUNAT responda: solo que el RUC tenga once
+  cifras y pase su dígito verificador.
+- La Ficha. La pantalla le dice cómo bajarla en SUNAT con la clave de su
+  negocio y que Talento nunca le pide esa clave, ni una foto del DNI, ni una
+  selfie. Envía la Ficha al correo del equipo, desde el correo de su cuenta y
+  con el número de su pedido. La Ficha no entra a la base de Talento: la lee
+  una persona del equipo fuera de ella, y la base anota solo que la vio, quién,
+  cuándo, el RUC que decía y el día en que se emitió. Vale si tiene la firma de
+  SUNAT, es del RUC pedido y se emitió dentro de las horas de la política. El
+  negocio nunca pasa sin una Ficha vista y vigente: ni a mano ni con plazo.
+- El primero. Quien registró el negocio lee en su inicio que alguien pidió
+  el RUC, sin saber quién, y contesta «Es mío» o «No es mío, que lo tome su
+  dueño». «Es mío» saca el pedido de todo paso automático: lo decide una persona
+  del equipo, que también le pide su Ficha. Si los dos la traen, Talento no
+  elige: el equipo lo resuelve fuera y deja anotado que lo derivó. Lo que el
+  primero conteste no cambia por sí solo nada del negocio.
+- A mano (de fábrica). Una persona del equipo con el rol de revisar y su
+  segundo paso (RF-TAL-25) abre el pedido, ve si la Ficha llegó y si el primero
+  contestó, y decide: pasa el negocio, no lo pasa con un motivo de una lista
+  cerrada, o lo deriva fuera de Talento con el suyo. Cada lectura y cada
+  decisión quedan anotadas, con quién, cuándo y qué.
+- Con plazo. Un administrador del repositorio puede cambiar el modo a «con
+  plazo», que es un dato con fecha: no cambia solo, para que nadie lo active
+  llenando la cola de pedidos falsos. El panel cuenta los pedidos del mes y
+  avisa cuando pasan del tope, para que se tome la decisión. En ese modo el
+  primero tiene 15 días, hasta la medianoche del país, para decir que es suyo.
+  El negocio pasa solo, cuando vence el plazo o el primero dice «No es mío», si
+  se cumplen todas: la Ficha ya fue vista y vigente, no hay otro pedido
+  abierto para ese RUC, el primero no dijo «Es mío», el negocio no usa el
+  sistema de gestión y la consulta del RUC responde y lo da por activo y
+  habido. Si falta una, no pasa solo: espera a una persona del equipo.
+- Al pasar, entero o nada. En una sola transacción: la que pidió queda
+  dueña principal; quienes eran integrantes quedan retirados, con el pedido
+  como motivo, y sus invitaciones pendientes se cancelan; cada aviso publicado,
+  pausado o esperando al equipo se retira por Coddvisor con el motivo «Cambió el
+  dueño del negocio», y sus entrevistas vigentes se cancelan por Coddvisor,
+  como en RF-TAL-17; las publicaciones del mes que gastó el primero se
+  devuelven con un asiento nuevo en el libro; y los otros pedidos del mismo RUC
+  se cierran. Lo que la gente envió antes del paso no pasa a la nueva dueña: ni
+  postulaciones, ni copias del perfil, ni conversaciones. Publicar otra vez
+  espera al equipo, como un primer aviso (RF-TAL-06). El primero no pierde su
+  cuenta ni sus postulaciones como persona, y la dueña puede volver a invitarlo
+  (RF-TAL-18). Pasar no dice nada de si el primero actuó de mala fe: eso, si
+  hace falta, va por RF-TAL-17 o RF-TAL-35.
+- Cuando no se puede decidir. El negocio de un RUC que no está activo y
+  habido no pasa: el pedido se cierra con ese motivo y puede volver a pedirse
+  cuando lo esté. Si la consulta del RUC no responde, ni el equipo ni el plazo
+  deciden: el pedido espera, con su plazo detenido, y no pierde nada. Un negocio
+  que ya usa el sistema de gestión (ventas, caja, stock) nunca pasa por este
+  camino: el pedido se guarda y lo resuelve el equipo fuera de Talento, porque
+  pasar ese negocio entregaría también los datos de su tienda.
+- Nada se borra. Cada pedido termina en una situación que se lee: pasó, no
+  pasó con su motivo, derivado, retirado por quien lo hizo, o ya no hacía falta.
+  El celular, si lo dejó, se vacía al terminar. Pasados 2 años, la anotación
+  sigue sin quién, como en RF-TAL-25.
+- Nadie lee al otro. Quien pide no lee nada del negocio ni de quien lo
+  registró: ni su nombre, ni su correo, ni lo que publicó. El primero no lee
+  quién pidió.
+
+**De fábrica.** Con fecha, en la política de empleo: el modo («a mano»), los
+días del primero para decir que es suyo (15), el tope de pedidos del mes para
+atender a mano (20), las horas que puede tener la Ficha al verla (72, como las
+decidió R14) y los pedidos abiertos por cuenta (3). La lista de motivos de «no
+pasó» y de «derivado» es un dato del país, y también lo es el correo del equipo
+que recibe las Fichas. (Escrito el 20-dic-2026, R27, a aprobar por la
+fundadora.)
+
+**Casos que cubre su prueba:**
+
+- Dado un RUC con un negocio activo, cuando otra cuenta lo pide, entonces queda
+  un pedido en la cola del equipo con su número, y no cambia nada del negocio.
+- Dado el mismo pedido repetido con el mismo número de operación, entonces
+  queda uno y la segunda respuesta es la misma que la primera.
+- Dado una cuenta con un pedido abierto de un RUC, cuando pide el mismo otra
+  vez con otro número de operación, entonces se rechaza y lee que ya tiene uno.
+- Dado una cuenta con tres pedidos abiertos, cuando hace un cuarto, entonces se
+  rechaza.
+- Dado un RUC que no pasa su dígito verificador, entonces se rechaza sin
+  consultar a SUNAT; dado uno que sí lo pasa y una consulta que no responde,
+  entonces el pedido se guarda igual.
+- Dado quien es integrante activa del negocio, cuando pide su RUC, entonces se
+  rechaza.
+- Dado un RUC sin negocio activo, cuando alguien lo pide, entonces se rechaza y
+  lee que abra su negocio: no hay nada que pasar.
+- Dado un pedido sin Ficha vista, cuando una persona del equipo intenta pasarlo,
+  entonces la base lo impide, aunque el programa lo intente.
+- Dado una Ficha de otro RUC, o sin la firma de SUNAT, o de hace más horas que
+  las de la política, cuando la persona del equipo la anota, entonces no vale y
+  el pedido queda con el motivo de la lista.
+- Dado un pedido con la Ficha vista, cuando el equipo lo pasa, entonces en una
+  sola transacción la que pidió es dueña principal, los integrantes y las
+  invitaciones de antes quedan retirados y cancelados, y los avisos quedan
+  retirados con su motivo.
+- Dado un paso que falla en cualquier punto, entonces no cambia ni el dueño, ni
+  los integrantes, ni los avisos, ni las publicaciones.
+- Dado un negocio con entrevistas vigentes, cuando pasa, entonces quedan
+  canceladas por Coddvisor y quien esperaba lo lee como un aviso retirado.
+- Dado un negocio que pasó, cuando la nueva dueña lo abre, entonces no ve
+  postulaciones, copias del perfil ni conversaciones de antes del paso.
+- Dado un negocio que pasó, cuando la dueña publica otra vez, entonces espera
+  al equipo y no sale en lo público.
+- Dado un negocio cuyo primero gastó dos publicaciones del mes, cuando pasa,
+  entonces la dueña las tiene otra vez, con un asiento nuevo y sin borrar el
+  anterior.
+- Dado un negocio que pasó, cuando el primero entra, entonces ya no ve nada del
+  negocio, y su cuenta y sus postulaciones como persona siguen igual.
+- Dado un negocio que usa el sistema de gestión, cuando se pide su RUC, entonces
+  el pedido se guarda y el negocio no puede pasar desde aquí, ni a mano ni con
+  plazo.
+- Dado un RUC que ya no está activo y habido, cuando se decide, entonces no
+  pasa y el pedido se cierra con ese motivo.
+- Dado que la consulta del RUC no responde, cuando el equipo o el plazo intentan
+  decidir, entonces no pasa, no se rechaza y no se pierde nada, y el plazo no
+  corre mientras tanto.
+- Dado el primero que contesta «Es mío», cuando vence el plazo, entonces no
+  pasa solo: queda para una persona del equipo.
+- Dado el modo «con plazo» y un pedido con todas las condiciones, cuando vence
+  el plazo, entonces el negocio pasa solo; con una sola condición que falte, no.
+- Dado el modo «con plazo» y dos cuentas que pidieron el mismo RUC, entonces
+  ninguna pasa sola.
+- Dado el trabajo de fondo que pasa los vencidos, cuando corre dos veces o dos a
+  la vez, entonces el negocio pasa una sola vez.
+- Dado el primero que contesta «Es mío» a la vez que vence el plazo, entonces
+  gana lo que llegó primero y nunca ocurren las dos cosas.
+- Dado el modo «a mano» y veintiún pedidos del mes, entonces el panel avisa que
+  pasaron del tope y el modo no cambia solo.
+- Dado un pedido, cuando lo ve el primero, entonces no lee quién lo pidió; y
+  quien lo pidió no lee quién registró el negocio.
+- Dado cualquier texto de la pantalla del pedido, entonces ninguno le pide la
+  clave del negocio, una foto del DNI ni una selfie (RNF-SEG-07).
+- Dado un pedido, cuando se mira lo anotado, entonces dice quién lo leyó y lo
+  decidió, cuándo y qué; pasados 2 años, sin quién; y nadie puede cambiarlo ni
+  quitarlo.
+- Dado alguien que no es del equipo, o del equipo sin el segundo paso o sin el
+  rol de revisar, cuando pide la cola de pedidos o decide uno, entonces se
+  rechaza.
