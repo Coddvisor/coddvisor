@@ -1429,7 +1429,7 @@ distrito. Con dos o más donde esa persona publica, ninguno viene marcado. Quien
 administra todo el negocio puede sumar otro desde ahí sin perder lo escrito.
 (Escrito el 16-dic-2026 con R20, a aprobar por la fundadora.)
 
-**El distrito escrito, mientras Talento está cerrado.** Quien tiene abierta la
+El distrito escrito, mientras Talento está cerrado: quien tiene abierta la
 web anterior puede registrar un distrito escrito, sin su código: queda como los
 locales de antes. Cuando Talento abre al público (RF-TAL-33), el registro y
 sumar un local piden el código si el país tiene lista, y la base rechaza el
