@@ -49,23 +49,23 @@ afterAll(async () => {
 });
 
 describe("RNF-DIS-03: con la base lenta, un pedido de Talento responde 503 y se puede repetir", () => {
-  it.each([["57014", "la base cortó una consulta que pasó su tope"]])(
-    "RNF-DIS-03: %s (%s) responde 503 intente_de_nuevo, no 500",
-    async (code) => {
-      fallaCon = code;
-      let r: Response;
-      try {
-        r = await n.pedir("/api/talento/perfil");
-      } finally {
-        fallaCon = null;
-      }
-      expect(r.status).toBe(503);
-      const cuerpo = (await r.json()) as { clave: string };
-      expect(cuerpo.clave).toBe("talento.errores.intente_de_nuevo");
-      // El mensaje de la base nunca sale.
-      expect(JSON.stringify(cuerpo)).not.toContain("la base tardó");
-      // Con la base de vuelta, el mismo pedido pasa.
-      expect((await n.pedir("/api/talento/perfil")).status).toBe(200);
-    },
-  );
+  it.each([
+    ["57014", "la base cortó una consulta que pasó su tope"],
+    ["QUEUE_TIMEOUT", "el pedido esperó demasiado una conexión libre"],
+  ])("RNF-DIS-03: %s (%s) responde 503 intente_de_nuevo, no 500", async (code) => {
+    fallaCon = code;
+    let r: Response;
+    try {
+      r = await n.pedir("/api/talento/perfil");
+    } finally {
+      fallaCon = null;
+    }
+    expect(r.status).toBe(503);
+    const cuerpo = (await r.json()) as { clave: string };
+    expect(cuerpo.clave).toBe("talento.errores.intente_de_nuevo");
+    // El mensaje de la base nunca sale.
+    expect(JSON.stringify(cuerpo)).not.toContain("la base tardó");
+    // Con la base de vuelta, el mismo pedido pasa.
+    expect((await n.pedir("/api/talento/perfil")).status).toBe(200);
+  });
 });

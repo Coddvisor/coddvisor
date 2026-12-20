@@ -24,4 +24,11 @@ describe("RF-NEG-01: lo que la base frena a mitad de un pedido no es un 500", ()
       clave: "identidad.errores.intente_de_nuevo",
     });
   });
+
+  it("RNF-DIS-03: un pedido que esperó demasiado una conexión libre (QUEUE_TIMEOUT) responde 503 y se puede repetir", () => {
+    expect(falloDeIdentidad({ code: "QUEUE_TIMEOUT" })).toEqual({
+      status: 503,
+      clave: "identidad.errores.intente_de_nuevo",
+    });
+  });
 });
