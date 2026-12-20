@@ -185,7 +185,7 @@ teléfono no baja nada.
 | 2 | El contador y las cifras: su migración, sus catálogos, la zona del país y la ruta pública, con su revisión adversaria | La 1 |
 | 3 | Las rutas del equipo | La 2 |
 | 4a | El contador del navegador y las dos piezas del catálogo (T21 a T23) | La 3 |
-| 4b | Los textos del panel y las pantallas (T24 a T29) | La 4a y `TarjetaDeCifra` de R12 (su solicitud 4a, #526). El marco de R12 (su solicitud 3) ya está en `main`. Cambio del 20-dic-2026: antes esperaba también a la 6b de R12; vea las Aclaraciones de la especificación |
+| 4b | Los textos del panel y las pantallas (T24 a T29) | La 4a y `TarjetaDeCifra` de R12 (su solicitud 4a, #526). El marco de R12 (su solicitud 3) ya está en `main`. Cambio del 20-dic-2026, a aprobar por la fundadora: antes esperaba también a la 6b de R12; vea las Aclaraciones de la especificación |
 
 «Visitas reales» espera además la solicitud 4 de R9, Talento alojado. Si la
 tarea T40 de R9 se une antes, la solicitud 1 suma el rol en

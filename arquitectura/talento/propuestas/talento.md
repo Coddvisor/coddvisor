@@ -1385,7 +1385,7 @@ que un estafador no consigue fácil.
 |---|---|---|
 | Qué pide | RUC, nombres de quien publica, su cargo, celular y correo de contacto | Nombres del dueño, dirección del local, celular y correo de contacto |
 | Cómo se comprueba | Los cuatro filtros («Una sola versión», arriba): el RUC **activo y habido** en el padrón reducido de SUNAT, el celular confirmado por WhatsApp, una persona del equipo que lee el primer aviso y los reportes. No se coteja que quien publica sea el titular o el representante: no hay una fuente gratuita para eso, y el nombre de un RUC 10 no se guarda | Una persona del equipo revisa los datos y la dirección, y llama o escribe al celular si falta algo |
-| Cuándo publica | Cuando el equipo lee el primer aviso, normalmente ese mismo día; el segundo sale al momento si no coincide con las listas de RF-TAL-36 (cambio del 20-dic-2026: antes decía «Al momento; el primer aviso lo lee el equipo ese mismo día», y la decisión D4 del 6-dic-2026 y RF-TAL-06 dicen que el primer aviso no sale al público sin la lectura) | Cuando el equipo aprueba, normalmente en 1 día |
+| Cuándo publica | Cuando el equipo lee el primer aviso, normalmente ese mismo día; el segundo sale al momento si no coincide con las listas de RF-TAL-36 (cambio del 20-dic-2026, a aprobar por la fundadora: antes decía «Al momento; el primer aviso lo lee el equipo ese mismo día», y la decisión D4 del 6-dic-2026 y RF-TAL-06 dicen que el primer aviso no sale al público sin la lectura) | Cuando el equipo aprueba, normalmente en 1 día |
 | Insignia | «RUC activo y habido» | «Negocio revisado por Coddvisor» |
 | Tope de avisos activos | El de su plan | 2 a la vez, hasta que registre su RUC |
 
@@ -1550,7 +1550,7 @@ Además:
   un día. El primer aviso de cada negocio nuevo con RUC lo lee una persona del
   equipo antes de que salga al público, como se decidió el 6-dic-2026 (D4,
   RF-TAL-06); el 28-nov-2026 se había decidido que saliera al momento y se
-  revisara ya publicado (cambio del 20-dic-2026: esa frase ya no vale). Las
+  revisara ya publicado (cambio del 20-dic-2026, a aprobar por la fundadora: esa frase ya no vale). Las
   reglas se pueden explicar; no
   hay un programa que aprende solo: en los estudios revisados, ese tipo de
   programa marca más avisos buenos que falsos.
@@ -1565,7 +1565,7 @@ Además:
 - **Frases que pueden ser discriminación** («buena presencia», edad, sexo,
   estado civil): el aviso no se publica hasta que la empresa las cambia, o
   explica por qué no son un requisito y una persona del equipo lo lee (cambio
-  del 20-dic-2026, aclaración de R22 del 17-dic-2026: confirmar que no son un
+  del 20-dic-2026, a aprobar por la fundadora; aclaración de R22 del 17-dic-2026: confirmar que no son un
   requisito ya no basta, y no publicarlas nunca se descartó). La Ley 26772 alcanza también a quien
   difunde el aviso: su reglamento (DS 002-98-TR, arts. 1 y 2) nombra a los
   intermediarios de ofertas de empleo, y les pide entregar información a la
@@ -2611,7 +2611,7 @@ La especificación y cada respuesta:
 La especificación y cada respuesta:
 `../rondas/r22-contra-el-abuso/especificacion.md`. Los casos: RF-TAL-36 y
 RF-TAL-37, y el cambio a RF-TAL-06. (Esta sección se escribió el 20-dic-2026,
-papel al día; la decisión es del 17-dic-2026, de FE al especificar.)
+papel al día, a aprobar por la fundadora; la decisión es del 17-dic-2026, de FE al especificar.)
 
 1. **Una frase que puede discriminar no se puede dejar pasar con solo
    confirmar.** El negocio la cambia, o explica por qué no es un requisito y el

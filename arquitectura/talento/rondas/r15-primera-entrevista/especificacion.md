@@ -44,7 +44,7 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
    persona jurídica y la marca como revisada, o le quita la marca.
 5. Si la dirección del local cambia, la marca deja de valer. También deja de
    valer si una consulta posterior del RUC ya no dice «persona jurídica, activa
-   y habida» (RF-TAL-14). (Cambio del 20-dic-2026: antes solo decía «si la
+   y habida» (RF-TAL-14). (Cambio del 20-dic-2026, a aprobar por la fundadora: antes solo decía «si la
    dirección cambia»; el requerimiento y el código ya decían las dos cosas.)
    La base lo mira al proponer, al aceptar y al mostrar la entrevista: si la
    dirección dejó de estar verificada, la persona no recibe la dirección ni

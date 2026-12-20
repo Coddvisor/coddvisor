@@ -28,7 +28,7 @@ La especificación está en `especificacion.md`, junto a este archivo.
     (`nucleo.firma_del_contexto`, dentro de `empleo.huella_de_la_direccion`),
     sobre la dirección, el distrito y la división territorial, en minúsculas y
     con los espacios ordenados. Si algo de eso cambia, la marca no vale.
-    (Cambio del 20-dic-2026: el plan decía «una huella SHA-256 de la
+    (Cambio del 20-dic-2026, a aprobar por la fundadora: el plan decía «una huella SHA-256 de la
     dirección», que no es lo que se construyó.)
   - Se descartó: un SHA-256 simple, porque con una lista de direcciones
     cualquiera podría confirmar cuál se marcó, y la dirección es un dato

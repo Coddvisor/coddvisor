@@ -70,7 +70,7 @@ en la base de datos real. El bloqueo está puesto: el conector de Supabase del
 repositorio (`.mcp.json`) arranca en solo lectura y atado al proyecto de
 Talento, sin las herramientas que escriben, y una prueba lo exige. No cubre el
 conector que cada persona conecta a su propia cuenta de Claude, que no vive en
-el repositorio. (Cambio del 20-dic-2026: antes decía «Falta poner el bloqueo»;
+el repositorio. (Cambio del 20-dic-2026, a aprobar por la fundadora: antes decía «Falta poner el bloqueo»;
 lo puso R9, T45, el 16-dic-2026.)
 
 **De fábrica.** Nada: no es una regla de la tienda.
