@@ -166,6 +166,145 @@ describe("RF-TAL-18: quien no es integrante del negocio activo, o no trae negoci
   });
 });
 
+describe("RF-TAL-18: quien no trae el permiso queda fuera, aunque sea del negocio", () => {
+  // El dueño trae los permisos de Talento en todos sus locales, así que con él
+  // solo, una ruta que olvide revisar el permiso pasaría igual. Aquí piden un
+  // vendedor (ningún permiso de Talento) y un encargado de otro local.
+  let l2: string;
+  let vendedor: Quien;
+  let encargadoDeL2: Quien;
+  const inexistente = () => crypto.randomUUID();
+
+  beforeAll(async () => {
+    l2 = await s.localNuevo(a);
+    vendedor = await s.integrante(a, "vendedor", a.local);
+    encargadoDeL2 = await s.integrante(a, "encargado", l2);
+  });
+
+  const sobreUnAviso = [
+    ["leerlo", (id: string) => ({ ruta: `/api/talento/avisos/${id}`, init: {} })],
+    [
+      "cambiarlo",
+      (id: string) => ({
+        ruta: `/api/talento/avisos/${id}`,
+        init: { metodo: "PUT", cuerpo: { ...cuerpoDeAviso(a.local, { id }), version: 1 } },
+      }),
+    ],
+    [
+      "publicarlo",
+      (id: string) => ({
+        ruta: `/api/talento/avisos/${id}/publicar`,
+        init: { metodo: "POST", cuerpo: { opId: crypto.randomUUID(), desde: "borrador" } },
+      }),
+    ],
+    [
+      "cerrarlo",
+      (id: string) => ({
+        ruta: `/api/talento/avisos/${id}/cerrar`,
+        init: { metodo: "POST", cuerpo: { opId: crypto.randomUUID() } },
+      }),
+    ],
+  ] as const;
+
+  // Un vendedor ve lo mismo de un aviso del negocio que de uno que no existe
+  // solo al leerlo. Al cambiarlo, publicarlo o cerrarlo recibe 403 sin_permiso
+  // por un aviso de su negocio y 404 por uno que no existe: la ruta busca el
+  // aviso antes de revisar el permiso. Es lo que hoy hace el servidor (y lo que
+  // fija integrantes-que-publican.test.ts); lo dice a un integrante que ya
+  // sabe de los avisos de su propio negocio, no a otro negocio. Si la ruta pasa
+  // a revisar el permiso primero, esta prueba pide el mismo 403 en los dos casos.
+  for (const [que, armar] of sobreUnAviso)
+    it(`RF-TAL-18: al intentar ${que}, un vendedor del negocio no lo logra`, async () => {
+      const ajeno = armar(aviso);
+      const r = await s.pedir(ajeno.ruta, vendedor, ajeno.init);
+      const falso = armar(inexistente());
+      const f = await s.pedir(falso.ruta, vendedor, falso.init);
+      if (que === "leerlo") {
+        assert.strictEqual(r.status, 404);
+        assert.deepStrictEqual(await problema(r), await problema(f));
+      } else {
+        assert.strictEqual(r.status, 403);
+        assert.strictEqual((await problema(r)).clave, "talento.errores.sin_permiso");
+        assert.strictEqual(f.status, 404);
+      }
+    });
+
+  for (const [que, armar] of sobreUnAviso)
+    it(`RF-TAL-18: al intentar ${que}, un encargado de otro local recibe 404 igual que con un aviso que no existe`, async () => {
+      const ajeno = armar(aviso);
+      const r = await s.pedir(ajeno.ruta, encargadoDeL2, ajeno.init);
+      assert.strictEqual(r.status, 404);
+      const falso = armar(inexistente());
+      const f = await s.pedir(falso.ruta, encargadoDeL2, falso.init);
+      assert.deepStrictEqual(await problema(r), await problema(f));
+    });
+
+  it("RF-TAL-18: «mis avisos» llega vacío al vendedor y al encargado de otro local", async () => {
+    for (const quien of [vendedor, encargadoDeL2]) {
+      const r = await s.pedir("/api/talento/avisos", quien);
+      assert.strictEqual(r.status, 200);
+      assert.deepStrictEqual(((await r.json()) as { avisos: unknown[] }).avisos, []);
+    }
+  });
+
+  it("RF-TAL-18: un vendedor que intenta publicar un aviso nuevo recibe 403 y no escribe nada", async () => {
+    const antes = (await s.pg.query<{ n: number }>("select count(*)::int as n from empleo.aviso"))
+      .rows[0]?.n;
+    const r = await s.pedir("/api/talento/avisos", vendedor, {
+      metodo: "POST",
+      cuerpo: cuerpoDeAviso(a.local),
+    });
+    assert.strictEqual(r.status, 403);
+    assert.strictEqual((await problema(r)).clave, "talento.errores.sin_permiso");
+    const despues = (await s.pg.query<{ n: number }>("select count(*)::int as n from empleo.aviso"))
+      .rows[0]?.n;
+    assert.strictEqual(despues, antes);
+  });
+
+  it("RF-TAL-18: el encargado de L2 no publica en el local L1 y sí en el suyo, donde solo él ve su aviso", async () => {
+    const enElDeOtro = await s.pedir("/api/talento/avisos", encargadoDeL2, {
+      metodo: "POST",
+      cuerpo: cuerpoDeAviso(a.local),
+    });
+    assert.include([403, 404], enElDeOtro.status);
+    const suyo = cuerpoDeAviso(l2);
+    const creado = await s.pedir("/api/talento/avisos", encargadoDeL2, {
+      metodo: "POST",
+      cuerpo: suyo,
+    });
+    assert.strictEqual(creado.status, 201);
+    const mios = (await (await s.pedir("/api/talento/avisos", encargadoDeL2)).json()) as {
+      avisos: { id: string }[];
+    };
+    assert.deepStrictEqual(
+      mios.avisos.map((x) => x.id),
+      [suyo.id],
+    );
+    assert.strictEqual(
+      (await s.pedir(`/api/talento/avisos/${suyo.id}`, encargadoDeL2)).status,
+      200,
+    );
+    // El vendedor del L1 sigue sin ver el aviso del L2, y el dueño lo ve.
+    assert.strictEqual((await s.pedir(`/api/talento/avisos/${suyo.id}`, vendedor)).status, 404);
+    assert.strictEqual((await s.pedir(`/api/talento/avisos/${suyo.id}`, a.dueno)).status, 200);
+  });
+
+  it("RF-TAL-18: quien no trae el permiso en su negocio recibe lo mismo por un local de otro negocio que por uno que no existe", async () => {
+    const sinPermisoEnB = await s.integrante(b, "vendedor", b.local);
+    const alAjeno = await s.pedir("/api/talento/avisos", sinPermisoEnB, {
+      metodo: "POST",
+      cuerpo: cuerpoDeAviso(a.local),
+    });
+    const alInexistente = await s.pedir("/api/talento/avisos", sinPermisoEnB, {
+      metodo: "POST",
+      cuerpo: cuerpoDeAviso(inexistente()),
+    });
+    assert.strictEqual(alAjeno.status, 403);
+    assert.strictEqual(alAjeno.status, alInexistente.status);
+    assert.deepStrictEqual(await problema(alAjeno), await problema(alInexistente));
+  });
+});
+
 describe("RF-TAL-25: el panel del equipo no dice qué existe", () => {
   // Un pedido mal hecho también responde 404 a quien no ve la parte: la ruta
   // revisa el rol antes que lo que llegó en la dirección.

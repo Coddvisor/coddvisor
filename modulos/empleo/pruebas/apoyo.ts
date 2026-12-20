@@ -60,6 +60,14 @@ export interface ServidorDeEmpleo {
   avisoVisible(n: Negocio, aprobo: Quien): Promise<string>;
   /** Una persona con cuenta que no es de ningún negocio ni del equipo. */
   persona(): Promise<Quien>;
+  /** Un local más del negocio, sumado directo: aquí no se prueba cómo se suma. */
+  localNuevo(n: Negocio): Promise<string>;
+  /**
+   * Una persona del negocio con un rol de fábrica (`encargado`, `vendedor`...)
+   * en un local, o en todo el negocio si no se dice local. Su membresía nace
+   * activa, como la deja aceptar una invitación; aquí no se prueba cómo se invita.
+   */
+  integrante(n: Negocio, rol: string, local?: string | null): Promise<Quien>;
 }
 
 export async function servidorDeEmpleo({
@@ -168,6 +176,32 @@ export async function servidorDeEmpleo({
     return { negocio, local, dueno: { cuenta, sesion: crypto.randomUUID(), negocio } };
   }
 
+  async function localNuevo(n: Negocio): Promise<string> {
+    return (
+      await pg.query<{ id: string }>(
+        `insert into nucleo.establecimiento (tenant_id, id, empresa_id, nombre, direccion, distrito, division_territorial, zona_horaria)
+         select e.tenant_id, nucleo.uuid_nuevo(), e.empresa_id, 'Otro local', 'D', 'Distrito', 'XA-01', 'UTC'
+         from nucleo.establecimiento e where e.tenant_id = $1 order by e.creado_en, e.id limit 1
+         returning id`,
+        [n.negocio],
+      )
+    ).rows[0]?.id as string;
+  }
+
+  async function integrante(n: Negocio, rol: string, local: string | null = null): Promise<Quien> {
+    const cuenta = await cuentaDePrueba(pg);
+    const membresia = crypto.randomUUID();
+    await pg.query(
+      "insert into identidad.membresia (tenant_id, id, cuenta_id, es_principal, situacion) values ($1, $2, $3, false, 'activa')",
+      [n.negocio, membresia, cuenta],
+    );
+    await pg.query(
+      "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo, establecimiento_id) values ($1, nucleo.uuid_nuevo(), $2, $3, $4)",
+      [n.negocio, membresia, rol, local],
+    );
+    return { cuenta, sesion: crypto.randomUUID(), negocio: n.negocio };
+  }
+
   async function equipo(): Promise<Quien> {
     const cuenta = await cuentaDePrueba(pg);
     const sesion = crypto.randomUUID();
@@ -243,5 +277,5 @@ export async function servidorDeEmpleo({
     return id;
   }
 
-  return { pg, app, pedir, negocioNuevo, equipo, avisoVisible, persona };
+  return { pg, app, pedir, negocioNuevo, equipo, avisoVisible, persona, localNuevo, integrante };
 }
