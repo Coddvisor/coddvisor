@@ -20,6 +20,13 @@ talento.coddvisor.com y que la maqueta sale de esa dirección en el mismo
 cambio (decisión 17). Sale la dirección provisional, A3 deja de hacer falta,
 A1 está hecho y T36 a T38, T42 y T47 cambian; T48 es nueva y la comprobación
 pasa de T48 a T49.
+(Cambio del 20-dic-2026, papel al día; la fundadora todavía no lo aprobó.) Se
+pone al día con lo que pasó del 15 al 20-dic: la base de Talento está en la
+organización Pro (decisión 16, y A8 y T49 miden contra el Pro); la web real
+publica sola al unir a `main` (decisión 17, A10 y T42); A2 suma los dos
+secretos del padrón, que hoy faltan; el flujo de aislamiento no está en `main`
+(T46 se parte) y la guía del administrador y `empleo.md` (T47 y T50) esperan.
+Cada cambio lleva esa fecha donde ocurre.
 Cada dato lleva cómo se sabe: **[código]**, leído en el repositorio;
 **[proveedor]**, de la documentación de Supabase, SUNAT, Google o GitHub, que
 se confirma al construir; **[estimado]**, una cuenta propia.
@@ -90,8 +97,10 @@ negocio no personaliza nada: la regla del RUC es de confianza y de ley.
 
 ### Lo que hace un administrador
 
-No son tareas de código. Van antes de desplegar (solicitud 4), salvo A10, que
-va después. Cambiaron el 10-dic-2026: se hacen una sola vez, para la base de
+No son tareas de código. Van antes de desplegar (solicitud 4), salvo A8, que es
+del mes siguiente, y A10, que va después de T35 y T43. A3 ya no hace falta. Es
+decir, antes de desplegar: A1, A2, A4 a A7 y A9 (cambio del 20-dic-2026: el
+encabezado decía «A1 a A7»). Cambiaron el 10-dic-2026: se hacen una sola vez, para la base de
 Talento, y no para un entorno de prueba. Cambiaron el 14-dic-2026: A1 está
 hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
 
@@ -114,7 +123,9 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   Variables: `TALENTO_ORIGEN`, `TALENTO_REGION`, `TALENTO_SUPABASE_PROYECTO`,
   `CLOUDFLARE_ACCOUNT_ID`. Secretos: `GOOGLE_CLIENTE_ID`,
   `GOOGLE_CLIENTE_SECRETO`, `TALENTO_MIGRAR_CONEXION`, `SUPABASE_ACCESS_TOKEN`,
-  `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (este depende de A5). El
+  `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (este depende de A5), y desde
+  el 17-dic-2026 los dos del padrón, `BASE_DE_DATOS_URL_PADRON` y
+  `BASE_DE_DATOS_URL_TRABAJOS` (abajo). El
   entorno `talento` ya existe y solo lo abre `main`; tiene las cuatro variables
   (la del proyecto de 20 caracteres y la de la cuenta de Cloudflare de 32; solo
   se revisaron los nombres, no los valores) y ningún secreto todavía: faltan los
@@ -126,6 +137,12 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   (`coddvisor_entrada_vigia`), para «Padrón de la SUNAT». Su forma está en el
   encabezado de `padron-sunat.yml`. Después de escribirlos se corre «Preparar
   la base de Talento», que crea cada rol con esa clave.
+  (20-dic-2026) Hoy faltan los dos: «Padrón de la SUNAT» falla cada día desde el
+  17-dic-2026 con «Falta BASE_DE_DATOS_URL_PADRON» y «Falta
+  BASE_DE_DATOS_URL_TRABAJOS», y sin padrón cargado ningún RUC publica ni se
+  revisa. Los carga un administrador, corre «Preparar la base de Talento» desde
+  `main` y lanza «Padrón de la SUNAT» a mano hasta ver una corrida en verde. T49
+  lo comprueba. Pendiente de la persona que administra.
   DECIDÍ: la clave de un flujo la elige un administrador y sale de su secreto.
   DESCARTÉ: que la genere la preparación, como las del servidor, porque nadie
   podría copiarla sin que pase por un registro, y que la preparación escriba los
@@ -161,7 +178,9 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   la primera publicación de la web real. Hasta entonces, talento.coddvisor.com
   sigue mostrando la última versión de la maqueta. Si su comprobación falla,
   se vuelve a la versión anterior en el panel de Cloudflare (pestaña
-  Implementaciones) y se avisa.
+  Implementaciones) y se avisa. (Cambio del 17-dic-2026, anotado el 20-dic-2026:
+  la primera publicación se hizo el 16-dic. Desde el 17-dic las siguientes salen
+  solas al unir a `main`; vea la decisión 17.)
 
 ## Decisiones
 
@@ -459,7 +478,13 @@ ensayo es el equipo (10-dic-2026).**
   recuperar y la de Supabase no está comprobada por nosotros; la fundadora
   decide si se achica (por ejemplo, menos copias guardadas). La vigía de K deja
   de medir contra los 500 MB del plan gratuito y mide contra lo que incluye el
-  Pro.
+  Pro: 8 GB de disco, con la falla a los 6 GB, y 2 millones de llamadas al mes.
+  (Cambio del 20-dic-2026) T49 conservaba el criterio del plan gratuito; ahora
+  pide el 70 % de lo que incluye el Pro, unos 5,6 GB y 1,4 millones de llamadas
+  al mes, más el cobro de unos USD 10. **El 70 % es una cifra a confirmar por la
+  fundadora**: se mantiene el 70 % que ya usaba T49, pero no se le preguntó si
+  vale para el Pro. Otra opción es un tope propio más estricto, por ejemplo 1 GB
+  y 100 000 llamadas, para que el aviso salte pronto.
 
 **17. La web real entra directo en talento.coddvisor.com, la maqueta sale en el
 mismo cambio y al principio solo entra el equipo (14-dic-2026).**
@@ -497,6 +522,17 @@ mismo cambio y al principio solo entra el equipo (14-dic-2026).**
     (A10), y mientras tanto la dirección sigue mostrando la última versión de
     la maqueta. Retirar el flujo de la maqueta no deja la dirección vacía:
     deja de cambiarla.
+    **(Cambio del 17-dic-2026, anotado el 20-dic-2026.) Esto ya no vale.** La
+    primera publicación (A10) se hizo el 16-dic. Desde el 17-dic,
+    `desplegar-talento-real.yml` publica solo al unir a `main` un cambio de la
+    web, las funciones o el Worker (la especificación lo dice en sus
+    Aclaraciones): espera a toda migración de Talento que corre en `main`, no
+    publica si la última falló o se canceló, y no pisa un cambio más nuevo. El
+    botón a mano sigue. El riesgo cambia: cualquier solicitud que toque la web
+    sale al público apenas se une, con diseños viejos y nuevos mezclados,
+    mientras `noindex` y la lista de invitados la mantienen cerrada. Cada
+    publicación rota el secreto compartido de la puerta, y `/api` responde 403
+    unos minutos en cada una.
   - **Se mantiene `noindex` (confirmado el 15-dic-2026).** La web real lleva `X-Robots-Tag: noindex` hasta
     abrir, como la maqueta, y la comprobación de T42 lo mira. La dirección
     ya no es una que no se anuncia: es la definitiva.
@@ -607,6 +643,8 @@ debilita.
   del Worker. Si la comprobación falla, se promueve la versión anterior desde el
   panel y la dirección vuelve a mostrar la maqueta. Hasta la primera
   publicación real, nada cambia en la dirección (decisión 17, A9 y A10).
+  (Anotado el 20-dic-2026: esa primera publicación ya ocurrió, y desde el
+  17-dic-2026 cada unión a `main` que toca la web publica sola.)
 - **La base de Talento.** Desde la decisión 16 (15-dic-2026) cuesta unos USD 10
   al mes: organización Pro «Coddvisor», Micro, con Spend cap, sin pausa por poca
   actividad y con la copia diaria de Supabase por 7 días [proveedor]. Las dos historias de
@@ -636,10 +674,10 @@ debilita.
 
 ## Qué no cambia
 
-- app.coddvisor.com y su Worker siguen igual. talento.coddvisor.com sigue
-  mostrando la maqueta hasta la primera publicación real (A10); desde ahí
+- app.coddvisor.com y su Worker siguen igual. talento.coddvisor.com mostraba
+  la maqueta hasta la primera publicación real (A10, 16-dic-2026); desde ahí
   muestra la web real, y la maqueta queda en el repositorio sin publicarse
-  (decisión 17).
+  (decisión 17). Desde el 17-dic-2026 la web real se publica sola al unir.
 - No cambian `modulos/empleo/servidor/trabajos.ts`, `ColaDeTrabajos`,
   `ConsultaDeIdentificadorTributario`, las funciones `empleo.trabajo_*` ni sus
   plazos (24 horas, 730 y 180 días). Ninguna tabla de `empleo` cambia.
