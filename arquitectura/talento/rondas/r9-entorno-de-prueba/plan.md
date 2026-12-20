@@ -123,15 +123,19 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   Variables: `TALENTO_ORIGEN`, `TALENTO_REGION`, `TALENTO_SUPABASE_PROYECTO`,
   `CLOUDFLARE_ACCOUNT_ID`. Secretos: `GOOGLE_CLIENTE_ID`,
   `GOOGLE_CLIENTE_SECRETO`, `TALENTO_MIGRAR_CONEXION`, `SUPABASE_ACCESS_TOKEN`,
-  `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (este depende de A5), y desde
-  el 17-dic-2026 los dos del padrón, `BASE_DE_DATOS_URL_PADRON` y
-  `BASE_DE_DATOS_URL_TRABAJOS` (abajo). El
-  entorno `talento` ya existe y solo lo abre `main`; tiene las cuatro variables
-  (la del proyecto de 20 caracteres y la de la cuenta de Cloudflare de 32; solo
-  se revisaron los nombres, no los valores) y ningún secreto todavía: faltan los
-  de Google (A4), `TALENTO_MIGRAR_CONEXION`, `SUPABASE_ACCESS_TOKEN` (abierta la
-  pregunta de A6), `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (depende de
-  A5). A2 sigue a medias (15-dic-2026).
+  `CLOUDFLARE_API_TOKEN` y `TALENTO_CORREO_COLA` (este depende de A5); los que
+  pide `preparar-talento.yml` (`TALENTO_CUENTAS_INVITADAS`, las cuentas
+  invitadas, y `TALENTO_TRABAJOS_SECRETO`, el secreto de los trabajos de
+  fondo); y desde el 17-dic-2026 los dos del padrón,
+  `BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS` (abajo). El
+  entorno `talento` ya existe y solo lo abre `main`. (Cambio del 20-dic-2026:
+  antes decía que tenía las cuatro variables y ningún secreto, del 15-dic-2026.
+  Hoy, según la lista de nombres del entorno, tiene las cuatro variables y
+  ocho de los diez secretos: `CLOUDFLARE_API_TOKEN`, `GOOGLE_CLIENTE_ID`,
+  `GOOGLE_CLIENTE_SECRETO`, `SUPABASE_ACCESS_TOKEN`, `TALENTO_CORREO_COLA`,
+  `TALENTO_CUENTAS_INVITADAS`, `TALENTO_MIGRAR_CONEXION` y
+  `TALENTO_TRABAJOS_SECRETO`. Faltan los dos del padrón. Solo se revisaron los
+  nombres, no los valores. A2 queda a medias por esos dos.)
   **Dos secretos más (17-dic-2026):** `BASE_DE_DATOS_URL_PADRON`
   (`coddvisor_entrada_padron`) y `BASE_DE_DATOS_URL_TRABAJOS`
   (`coddvisor_entrada_vigia`), para «Padrón de la SUNAT». Su forma está en el

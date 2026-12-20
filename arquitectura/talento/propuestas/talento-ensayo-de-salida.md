@@ -111,11 +111,14 @@ solicitud). Los pasos, en orden, con lo que cambió:
    Talento».
 2. **El entorno de GitHub `talento` (A2).** Solo lo abre `main`. Lleva sus
    variables y sus secretos: la llave de Supabase limitada a ese proyecto, la
-   conexión para migrar, la llave de Cloudflare, el cliente de Google y el
-   correo de la cola. Desde el 17-dic-2026 suma dos más, las direcciones de los
-   roles del padrón (`BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS`),
-   cada una con su propia clave. Hoy faltan, y por eso «Padrón de la SUNAT»
-   falla cada día.
+   conexión para migrar, la llave de Cloudflare, el cliente de Google, el
+   correo de la cola, las cuentas invitadas (`TALENTO_CUENTAS_INVITADAS`) y el
+   secreto de los trabajos de fondo (`TALENTO_TRABAJOS_SECRETO`), que pide
+   «Preparar la base de Talento». Desde el 17-dic-2026 suma dos más, las
+   direcciones de los roles del padrón (`BASE_DE_DATOS_URL_PADRON` y
+   `BASE_DE_DATOS_URL_TRABAJOS`), cada una con su propia clave. El 20-dic-2026
+   el entorno tiene ocho de los diez secretos: faltan esos dos del padrón, y
+   por eso «Padrón de la SUNAT» falla cada día.
 3. **El cliente de Google (A4)**, publicado, solo con `openid`, `email` y
    `profile`, con su origen y su regreso en talento.coddvisor.com. Ya no hay
    dirección provisional ni un segundo cliente.
