@@ -57,10 +57,26 @@ for (const ancho of [360, 1280]) {
 }
 
 // Una postulación al límite. La postulación apunta a UNA opción: las veinte que acepta un aviso no se
-// muestran aquí, se miden en Mis avisos y en el aviso. Lo que esta pantalla sí trae al máximo es el
-// puesto (120), el distrito (120), el nombre, la presentación y la experiencia de la copia (120, 500 y 500),
-// los diez oficios, las veinte veces que el negocio vio el celular y un mensaje de 1000 caracteres.
+// muestran aquí, se miden en Mis avisos y en el aviso. Lo que esta pantalla sí trae al máximo, con los
+// topes que dicen los contratos (LIMITES_DEL_PERFIL y LARGO_DEL_MENSAJE), es el puesto (120), el distrito
+// (120), el nombre, la presentación y la experiencia de la copia (120, 500 y 500), los diez oficios y un
+// mensaje de 1000 caracteres. El local y la dirección de la entrevista NO tienen tope en ningún
+// contrato ni en la base: 120 y 160 son valores de prueba, largos a propósito, y no «el máximo».
+// Cada texto largo termina en una palabra de 40 caracteres sin espacios, con su propia letra: es lo más
+// difícil de partir, y la letra dice cuál se salió de su caja.
+const PALABRA = 40;
 const largo = (frase: string, n: number) => frase.repeat(Math.ceil(n / frase.length)).slice(0, n);
+/** Un texto de `n` caracteres que termina en una palabra sin espacios hecha con `letra`. */
+const conPalabraLarga = (frase: string, n: number, letra: string) =>
+  `${largo(frase, n - PALABRA)}${letra.repeat(PALABRA)}`;
+const LETRAS = {
+  nombre: "n",
+  distrito: "d",
+  experiencia: "e",
+  local: "l",
+  direccion: "r",
+  presentacion: "w",
+} as const;
 const IDS = {
   postulacion: crypto.randomUUID(),
   aviso: crypto.randomUUID(),
@@ -75,7 +91,7 @@ function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
     avisoId: IDS.aviso,
     opcionId: IDS.opcion,
     puesto: PUESTO_LARGO,
-    distrito: largo("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito),
+    distrito: conPalabraLarga("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito, LETRAS.distrito),
     situacion: "me_interesa",
     motivo: null,
     enviadaEn: dia(1),
@@ -83,12 +99,23 @@ function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
     respondidaEn: dia(2),
     ocupaCupo: true,
     copia: {
-      nombre: largo("Nombre Apellido ", LIMITES_DEL_PERFIL.nombre),
-      distrito: largo("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito),
+      nombre: conPalabraLarga("Nombre Apellido ", LIMITES_DEL_PERFIL.nombre, LETRAS.nombre),
+      distrito: conPalabraLarga(
+        "Distrito de Prueba ",
+        LIMITES_DEL_PERFIL.distrito,
+        LETRAS.distrito,
+      ),
       oficios: oficios.slice(0, LIMITES_DEL_PERFIL.oficios),
-      experiencia: largo("Trabajé en cocina y en el mostrador. ", LIMITES_DEL_PERFIL.experiencia),
-      // Con una palabra sin espacios al final: lo más difícil de partir.
-      presentacion: `${largo("Me gusta aprender. ", LIMITES_DEL_PERFIL.presentacion - 60)}${"w".repeat(60)}`,
+      experiencia: conPalabraLarga(
+        "Trabajé en cocina y en el mostrador. ",
+        LIMITES_DEL_PERFIL.experiencia,
+        LETRAS.experiencia,
+      ),
+      presentacion: conPalabraLarga(
+        "Me gusta aprender. ",
+        LIMITES_DEL_PERFIL.presentacion,
+        LETRAS.presentacion,
+      ),
     },
     sePuedeRetirar: true,
     eventos: [
@@ -104,9 +131,14 @@ function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
       modalidad: "en_local",
       iniciaEn: "2026-12-28T15:00:00Z",
       zonaHoraria: "America/Lima",
-      distrito: largo("Distrito de Prueba ", LIMITES_DEL_PERFIL.distrito),
-      local: largo("Local del Centro ", 120),
-      direccion: largo("Avenida de la Prueba 1234, piso 2, ", 160),
+      distrito: conPalabraLarga(
+        "Distrito de Prueba ",
+        LIMITES_DEL_PERFIL.distrito,
+        LETRAS.distrito,
+      ),
+      // Valores de prueba, sin tope en el contrato (ver arriba).
+      local: conPalabraLarga("Local del Centro ", 120, LETRAS.local),
+      direccion: conPalabraLarga("Avenida de la Prueba 1234, piso 2, ", 160, LETRAS.direccion),
       direccionPorRevisar: false,
       canceladaPor: null,
       propuestaEn: dia(3),
@@ -152,7 +184,7 @@ async function nadaSeSale(page: Page, ancho: number) {
 }
 
 for (const ancho of [360, 1280]) {
-  test(`RF-TAL-09, EX-18: Una postulación con lo más largo que acepta el servidor, a ${ancho} px`, async ({
+  test(`RF-TAL-09, EX-18: Una postulación con el perfil y el mensaje al tope y el local y la dirección muy largos, a ${ancho} px`, async ({
     page,
   }) => {
     expect(PUESTO_LARGO).toHaveLength(120);
@@ -177,9 +209,19 @@ for (const ancho of [360, 1280]) {
     await page.goto(`/mis-postulaciones/${IDS.postulacion}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_LARGO);
     await expect(page.getByText(MENSAJE_LARGO.mensajes[0]?.texto ?? "")).toBeVisible();
-    await expect(page.getByText("w".repeat(60))).toBeVisible();
 
     await nadaSeSale(page, ancho);
+    // Cada palabra larga se ve y su borde derecho queda dentro de la pantalla: si una no cabe, la letra dice cuál.
+    for (const letra of Object.values(LETRAS)) {
+      const palabras = await page.getByText(letra.repeat(PALABRA)).all();
+      expect(palabras.length, `dónde se ve la palabra de «${letra}»`).toBeGreaterThan(0);
+      for (const palabra of palabras) {
+        const caja = await palabra.boundingBox();
+        expect(caja && caja.x + caja.width, `la palabra de «${letra}»`).toBeLessThanOrEqual(
+          ancho + 0.5,
+        );
+      }
+    }
 
     // El título baja de renglón dentro de su caja, también el del teléfono.
     const caja = await page.getByRole("main").boundingBox();
