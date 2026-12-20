@@ -2,10 +2,17 @@
 // la vez. Sin un candado sobre la postulación, N mensajes del mismo lado ven
 // todos el conteo en 0 y todos se guardan: el freno contra el abuso no frena
 // nada justo cuando alguien abusa. Cada lado cuenta lo suyo: la persona
-// frenada no frena al negocio. La prueba traba antes la postulación (el mismo
-// candado que toman las rutas) y la suelta cuando todos los pedidos esperan, así
-// que no depende de cómo se reparta el tiempo. Corre sobre la imagen de
-// Supabase (PostgreSQL 17), la de la base real, por las rutas del servidor.
+// frenada no frena al negocio. La prueba traba antes la fila de la postulación
+// (la que traban las dos rutas) y la suelta cuando todos los pedidos esperan:
+// el primero de cada lado espera esa fila, y los demás de la persona esperan
+// antes el candado de su cuenta (empleo.persona|cuenta). El orden es forzado,
+// pero cada espera la corta el lock_timeout de su transacción: con los 3 s del
+// servidor, en una máquina cargada el último pedido podía llegar tarde, o
+// esperar detrás de los siete anteriores más de 3 s, y salir en 503 sin
+// carrera. Por eso aquí cada transacción espera hasta ESPERA, y un 503
+// «intente de nuevo» se nombra como lo que es: la carrera no se armó. Corre
+// sobre la imagen de Supabase (PostgreSQL 17), la de la base real, por las
+// rutas del servidor.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { escribir, postulacionCon } from "../entrevistas-apoyo.ts";
@@ -14,10 +21,13 @@ import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase
 let google: GoogleFalso;
 let t: TalentoEnSupabase;
 
+/** Lo que espera cada transacción de la prueba por un candado (ver arriba). */
+const ESPERA = "30s";
+
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
-  t = await talentoEnSupabase(google);
+  t = await talentoEnSupabase(google, undefined, false, { esperaPorUnCandado: ESPERA });
 });
 afterAll(async () => {
   vi.unstubAllGlobals();
@@ -42,21 +52,26 @@ describe("RF-TAL-13: mensajes a la vez contra el tope del día", () => {
     expect(tope).toBe(2);
 
     // Con la postulación trabada, los pedidos de los dos lados llegan y esperan.
+    // El candado se suelta pase lo que pase, para no dejar la fila trabada.
     const candado = await t.b.dueno.reserve();
-    await candado`begin`;
-    await candado`select 1 from empleo.postulacion where id = ${id} for update`;
     const pedidos = tope + SOBRAN;
-    const ambos = Promise.all([
-      Promise.all(
-        Array.from({ length: pedidos }, (_, i) => escribir(p, "persona", id, `persona ${i}`)),
-      ),
-      Promise.all(
-        Array.from({ length: pedidos }, (_, i) => escribir(g, "negocio", id, `negocio ${i}`)),
-      ),
-    ]);
-    await t.esperarEsperas(pedidos * 2);
-    await candado`commit`;
-    candado.release();
+    let ambos!: Promise<[Response[], Response[]]>;
+    try {
+      await candado`begin`;
+      await candado`select 1 from empleo.postulacion where id = ${id} for update`;
+      ambos = Promise.all([
+        Promise.all(
+          Array.from({ length: pedidos }, (_, i) => escribir(p, "persona", id, `persona ${i}`)),
+        ),
+        Promise.all(
+          Array.from({ length: pedidos }, (_, i) => escribir(g, "negocio", id, `negocio ${i}`)),
+        ),
+      ]);
+      await t.esperarEsperas(pedidos * 2);
+    } finally {
+      await candado`rollback`.catch(() => {});
+      candado.release();
+    }
     const [dePersona, deNegocio] = await ambos;
 
     for (const [lado, respuestas] of [
@@ -64,6 +79,10 @@ describe("RF-TAL-13: mensajes a la vez contra el tope del día", () => {
       ["negocio", deNegocio],
     ] as const) {
       const estados = respuestas.map((r) => r.status);
+      expect(
+        estados.filter((s) => s === 503),
+        `${lado}: la carrera no se armó antes del plazo del candado (${ESPERA}): ${estados}`,
+      ).toEqual([]);
       expect(
         estados.filter((s) => s >= 500),
         `${lado}: ${estados}`,
