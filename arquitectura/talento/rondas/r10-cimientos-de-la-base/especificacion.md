@@ -164,6 +164,12 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
   primero deja fuera al dueño. Va antes de abrir, en su propia ronda («La
   lista para abrir»). Mientras tanto, el ensayo usa RUC de sus participantes
   o inventados, y un reclamo se resuelve fuera del sistema.
+  (Decidido por la fundadora el 20-dic-2026, a aprobar con este cambio: al
+  principio el equipo lo resuelve a mano, pero con el pedido guardado en el
+  sistema en una cola, con quién lo pidió, cuándo y qué documento mostró, para
+  que quede anotado. Si pasan de unas 20 solicitudes al mes, se pasa a plazos
+  automáticos. Sigue sin ronda escrita: no hay carpeta, ni requerimiento, ni
+  tareas para ese reclamo, y R21 lo cuenta como «sin hacer».)
 - **La seguridad por fila en las tablas de control con datos de un
   negocio** (los reportes, las lecturas anotadas, las revisiones del
   equipo). Ahí la única red es la prueba de salida. Si llevan la regla o
