@@ -6,7 +6,11 @@ Aprobó: pendiente
 
 La especificación está en `especificacion.md`, junto a este archivo. Falta la
 aprobación de la fundadora: la línea «Aprobó:» lleva sus iniciales cuando
-apruebe, y hasta entonces `pnpm funciones` la marca.
+apruebe, y hasta entonces `pnpm funciones` la marca. Aprobar es subir un commit
+que cambia esa línea a «Aprobó: XX, AAAA-MM-DD». Mientras no exista, las dos
+revisiones de GitHub que corren `pnpm verificar` («Herramientas, formato, tipos
+y pruebas» y «Pruebas: formato, tipos y lo demás») quedan en rojo, y la
+solicitud sigue en borrador.
 
 ## Lo que se midió
 
@@ -55,7 +59,7 @@ Dónde entra Zod, comprobado en el código y en la construcción:
 
 | Qué | Dónde | Cubre |
 |---|---|---|
-| **La entrada sin Zod:** `valores.ts`, con los ocho valores de hoy, la lista de modalidades (`MODALIDADES_DE_ENTREVISTA`), la lista de motivos de entrada (`MOTIVOS_DE_ENTRADA`) y `esModalidadDeEntrevista`, sin ninguna importación. Se llega como `@coddvisor/empleo/contratos/valores`, igual que `@coddvisor/identidad/contratos/errores` | `modulos/empleo/contratos/valores.ts` y una línea en `exports` de `modulos/empleo/package.json` | RF-TAL-27 |
+| **La entrada sin Zod:** `valores.ts`, con los ocho valores de hoy, la lista de modalidades (`MODALIDADES_DE_ENTREVISTA`), la lista de motivos de entrada (`MOTIVOS_DE_ENTRADA`) y `esModalidadDeEntrevista`, sin ninguna importación (ni de Zod ni de otro paquete). Se llega como `@coddvisor/empleo/contratos/valores`, igual que `@coddvisor/identidad/contratos/errores` | `modulos/empleo/contratos/valores.ts` y una línea en `exports` de `modulos/empleo/package.json` | RF-TAL-27 |
 | **Los esquemas del servidor toman de ahí:** los límites y las listas dejan de vivir dentro de los archivos de Zod; `aviso.ts`, `entrevista.ts`, `equipo.ts`, `mensaje.ts` y `postulacion.ts` los importan de `valores.ts`, y `z.enum` toma las listas. `publico.ts` reexporta `valores.ts`, así que el servidor y sus pruebas siguen importando los mismos nombres de `@coddvisor/empleo/contratos` | `modulos/empleo/contratos/` | RF-TAL-27 |
 | **La web importa de la entrada nueva** los nueve valores, y en tres archivos las importaciones de tipos pasan a `import type { … }` | `perfil.tsx`, `rutas/editar-aviso.tsx`, `conversacion.tsx`, `entrevista-del-negocio.tsx`, `rutas/equipo.tsx` en `aplicaciones/talento/src/` | RF-TAL-27 |
 | **La modalidad sin Zod:** `esModalidadDeEntrevista(d.get("modalidad"))` en vez de `safeParse`; si falta, marca el campo y manda el foco a él, con el mismo texto | `aplicaciones/talento/src/entrevista-del-negocio.tsx` | RF-TAL-27 |
@@ -75,7 +79,7 @@ la que sube el techo para poder unirse rompe en silencio la regla de RF-TAL-27
 | Esta (el plan) | Papel | Se une primero: el código espera a que esté en `main` |
 | #550 | Solo papel: la decisión 13 de R12, margen de 60 a 100 KiB | Sube el techo en el plan de R12, no en el código. Si se une, RF-TAL-27 tiene que decir que es un puente hasta R23, a la vista. La ronda lo borra al fijar 570 |
 | #548 (R12 S5) | Cambia `peso.e2e.ts` a 100 KiB de margen, y pantallas | Escribe las mismas líneas que T7. Quien se una segundo rebasa y deja 570 KiB. Unir #548 antes sube el techo unas semanas, y lo que salga por encima de 570 KiB se paga al unir R23 |
-| #552 (R19 S1) | `frases.ts` nuevo dentro de la misma entrada con Zod; `opciones.ts` lo importa como valor | Sus tres funciones no usan Zod (solo traen el tipo `Opcion`). **Si #552 se une antes**, T4 suma `export * from "./frases.ts"` a `valores.ts` y `opciones.ts` pasa a importar de ahí. **Si esta ronda se une antes**, #552 hace esa línea y ese cambio al rebasar, y la guardia le avisa si lo olvida |
+| #552 (R19 S1) | `frases.ts` nuevo dentro de la misma entrada con Zod; `opciones.ts` lo importa como valor | Sus funciones no usan Zod, pero `frases.ts` importa `@coddvisor/textos` (el catálogo) y el tipo `Opcion` de `aviso.ts`, así que no entra en `valores.ts`, que no importa nada: queda como su propia entrada, `@coddvisor/empleo/contratos/frases`. **Si #552 se une antes**, T4 suma `"./contratos/frases"` a `exports` y T6 hace que `opciones.ts` importe de ahí. **Si esta ronda se une antes**, #552 hace esa línea y ese cambio al rebasar, y la guardia le avisa si lo olvida (si `frases.ts` importara un valor de `aviso.ts` o de otro contrato con Zod, la guardia lo marca) |
 | #547 (R25, plan) | La carpeta de R25 vive solo en esa solicitud, no en `main` | Dice que va después de esta ronda y que antes de su código se vuelve a medir. No se toca nada suyo |
 | #526 (R12 S4a) y #553 (R17 S1) | Pantallas nuevas y la página del CV | No importan los valores de los contratos. Su peso se mide contra el techo que esté vigente al unirse |
 | R12 (S4, S5b, S6), R18, R19 resto, R20, R22 y R26 | Pantallas que aún no existen | Se escriben después, con sus valores desde `@coddvisor/empleo/contratos/valores`. Si un esquema vuelve a entrar como valor, la guardia lo marca con el archivo |
@@ -85,7 +89,10 @@ la que sube el techo para poder unirse rompe en silencio la regla de RF-TAL-27
 
 1. **Una entrada nueva sin Zod, hermana de la de errores de identidad.**
    - Se decidió: `@coddvisor/empleo/contratos/valores`, un archivo sin
-     importaciones. Los esquemas del servidor y la web leen de ahí, así los
+     ninguna importación (una prueba lo comprueba leyéndolo). Todo lo que la
+     web necesite de los contratos y importe algo (como las frases de #552,
+     que traen `@coddvisor/textos`) va en su propia entrada, nunca dentro de
+     esta, para que la garantía «no importa nada» siga valiendo. Los esquemas del servidor y la web leen de ahí, así los
      límites siguen escritos en un solo lugar (la regla de la especificación y
      la decisión 5 de `propuestas/talento.md`). Es el patrón que ya usa la web
      con `@coddvisor/identidad/contratos/errores`.
@@ -101,6 +108,10 @@ la que sube el techo para poder unirse rompe en silencio la regla de RF-TAL-27
      aceptar lo mismo (`perfil-mismos-limites.test.ts` lo revisa hoy).
    - Se descartó: cambiar los contratos a una librería chica. Cambia lo que el
      servidor revisa, y la especificación lo deja fuera.
+   - Se descartó: meter `frases.ts` (#552) en `valores.ts` con
+     `export * from "./frases.ts"`. Rompe «sin importaciones» y deja la
+     entrada dependiendo del catálogo de textos y de `aviso.ts`; la guardia
+     seguiría pasando, pero la garantía se volvería «casi sin importaciones».
    - Se rompe si: un valor de la entrada necesita un esquema para existir (un
      límite derivado de `z.string().max(...)`). Los límites van de la entrada
      hacia los esquemas, nunca al revés. O si la web necesita validar algo
@@ -118,13 +129,21 @@ la que sube el techo para poder unirse rompe en silencio la regla de RF-TAL-27
      lista. No puede, porque el esquema se arma de la lista.
 3. **La guardia mira lo que la web baja de verdad.**
    - Se decidió: una prueba de `vitest` que construye la web con la API de
-     Vite (sin escribir archivos, unos 0,3 s hoy) y mira qué módulos entraron.
-     Falla si entra `zod`, `@hono/zod-openapi` o
-     `@asteasolutions/zod-to-openapi`, y el mensaje nombra el archivo de la web
-     y el contrato que lo trae. Corre
-     dentro de `pnpm verificar`, sin navegador. Una segunda prueba construye la
-     web con un esquema importado a propósito y comprueba que la guardia lo
-     ve y dice el contrato: la guardia de la guardia.
+     Vite (sin escribir archivos) y mira qué módulos entraron. Falla si entra
+     `zod`, `@hono/zod-openapi` o `@asteasolutions/zod-to-openapi`, y el
+     mensaje nombra el archivo de la web y el contrato que lo trae. Corre
+     dentro de `pnpm verificar`, sin navegador. Una segunda prueba construye
+     solo una entrada mínima que importa un esquema a propósito (`Aviso`) y
+     comprueba que la guardia lo ve y dice el contrato: la guardia de la
+     guardia. Construir una web entera cuesta segundos, no décimas: en una
+     construcción de esta rama medida el 20-dic-2026 con la máquina cargada
+     (carga 141) la primera tardó 26 s y las siguientes 5,3 y 2,0 s, y
+     `vitest` da 5 s por prueba si nadie dice otra cosa. Por eso cada una de
+     las dos pruebas lleva un tiempo máximo explícito, `TIEMPO_MAXIMO_DE_CONSTRUCCION`
+     = 120 s, escrito una vez en `sin-zod.test.ts` (unas cuatro veces lo peor
+     visto). Si la máquina va más lenta y se agota, la prueba falla diciendo
+     que se agotó el tiempo, no que entró Zod: la salida es subir esa
+     constante en una solicitud a la vista, nunca saltarse la guardia.
    - Se descartó: la regla de dependency-cruiser que propuso el mapa del
      20-dic. Se probó en una copia de prueba y no sirve: la configuración
      excluye `node_modules`, así que no ve a Zod; al quitar esa exclusión lo
@@ -141,6 +160,8 @@ la que sube el techo para poder unirse rompe en silencio la regla de RF-TAL-27
      fuerte, en vez de pasar callada.
 4. **El orden de unión, como arriba.** Esta ronda antes que las pantallas que
    suman peso, y su plan antes de cualquier código.
+   - Se decidió: el plan se une primero y el código de R23, después, antes de
+     #548 y #552; la fundadora lo confirma o lo cambia al aprobar.
    - Se descartó: unir #548 con su subida del techo y hacer esta ronda
      después. Anda, pero deja una subida del techo (de 902 a 942 KiB) en la historia y
      obliga a escribir en RF-TAL-27 un puente con fecha de vuelta.
@@ -166,9 +187,10 @@ Primero cada prueba; después el código. Todas nombran RF-TAL-27.
 
 | Capa | Archivo | Casos |
 |---|---|---|
-| Contrato | `modulos/empleo/pruebas/valores.test.ts` | Los esquemas aceptan y rechazan en los mismos bordes que hoy: perfil 120 y 121 letras, mensaje 1 y 1000 y 1001, horas 168 y 169, días 7 y 8, personas 999 y 1000, horas que no caben en los días, hora 23:59 y 24:00, celular de 6 y 15 cifras. La modalidad acepta `en_local` y `por_llamada` y rechaza otra. `MotivoDeEntrada.options` y `CLAVE_DEL_MOTIVO_DE_ENTRADA` tienen los mismos cuatro motivos. `@coddvisor/empleo/contratos` y `.../valores` dan el mismo objeto por cada nombre |
+| Contrato | `modulos/empleo/pruebas/valores.test.ts` | Los esquemas aceptan y rechazan en los mismos bordes que hoy: perfil 120 y 121 letras, mensaje 1 y 1000 y 1001, horas 168 y 169, días 7 y 8, personas 999 y 1000, horas que no caben en los días, hora 23:59 y 24:00, celular de 6 y 15 cifras. La modalidad acepta `en_local` y `por_llamada` y rechaza otra. `MotivoDeEntrada.options` y `CLAVE_DEL_MOTIVO_DE_ENTRADA` tienen los mismos cuatro motivos. Pasa en T2 sin tocar código de producto |
+| La entrada | `modulos/empleo/pruebas/entrada-de-valores.test.ts` | Se escribe en T2 con marca de falla esperada y T4 se la quita. Importa `@coddvisor/empleo/contratos/valores` por el nombre del paquete: falla si falta o está mal escrita la línea de `exports`. Cada nombre que da es el mismo valor que da `@coddvisor/empleo/contratos`: falla si `publico.ts` deja de reexportarlo (el servidor lo notaría hasta compilar). `valores.ts` leído como texto no tiene ninguna importación |
 | Pantalla | `aplicaciones/talento/pruebas-e2e/entrevista.e2e.ts` | Sin elegir modalidad, «Invitar» marca el campo, muestra el texto de siempre y no manda nada. Pasa antes y después del cambio |
-| Guardia | `aplicaciones/talento/src/sin-zod.test.ts` | La web construida no lleva Zod, y si lo lleva dice el archivo y el contrato por donde entró (con la marca de falla esperada hasta T6). Una web con un esquema importado a propósito hace que la guardia lo diga |
+| Guardia | `aplicaciones/talento/src/sin-zod.test.ts` | La web construida no lleva Zod, y si lo lleva dice el archivo y el contrato por donde entró (con la marca de falla esperada hasta T6). Una entrada mínima con un esquema importado a propósito hace que la guardia lo diga. Cada una con un tiempo máximo de 120 s (decisión 3) |
 | Peso | `aplicaciones/talento/pruebas-e2e/peso.e2e.ts` | Las tres páginas pasan con 570 KiB. Más JavaScript que el margen sigue frenando; el caso pasa de 70 a 100 KiB de más para no depender del peso de hoy (511,8 más 70 son 581,8, apenas sobre 570) |
 | Lo que no cambia | `aplicaciones/servidor/pruebas/perfil-mismos-limites.test.ts`, `conversacion.test.ts` y el resto | Pasan sin tocarlas: el servidor lee los mismos nombres |
 
@@ -180,6 +202,10 @@ Chromium: si esta máquina no puede, la solicitud lo dice en «Cómo se comprob�
 - **Dos solicitudes sobre los mismos archivos.** Ver «El orden de unión».
   `peso.e2e.ts` lo escriben #548 y T7; `publico.ts` y `package.json` de
   empleo, #552 y T4. Quien se une segundo rebasa; son líneas distintas.
+- **La guardia es lenta en una máquina cargada.** Construir la web cuesta de 2
+  a 26 s medidos, contra los 5 s que `vitest` da por defecto. Se resuelve con
+  el tiempo máximo explícito de la decisión 3; si aun así se agota, la
+  verificación falla por tiempo y lo dice, sin culpar a Zod.
 - **La web deja pasar algo que antes frenaba.** El servidor sigue revisando todo
   lo que recibe con los mismos esquemas, así que lo peor es un campo marcado un
   momento más tarde, nunca un dato malo guardado.

@@ -58,9 +58,10 @@ Las trece preguntas de la brújula (sección 20):
    mensaje si falta, y el servidor sigue revisando todo lo que recibe.
 2. El techo de peso baja a 570 KiB.
 3. Si algo vuelve a meter Zod en la web, la verificación falla y dice por
-   dónde entró. Zod llega con dos paquetes, `zod` y `@hono/zod-openapi` (su
-   capa de OpenAPI), y la web no los nombra: entran por los contratos del
-   módulo de empleo. La verificación mira lo que la web baja de verdad.
+   dónde entró. La web no nombra Zod: llega de rebote, por otra cosa que sí
+   usa. Por eso la verificación mira lo que la web baja de verdad, no lo que
+   sus archivos escriben. (Cambio del 20-dic-2026, a aprobar por la fundadora:
+   se quitaron los nombres de los paquetes, que van en `plan.md`.)
 
 Se hace ya, antes de R18, R19 y R20. Es un cambio pequeño: un plan de pocas
 tareas y una sola entrega.
@@ -101,7 +102,8 @@ Ninguna.
   R12 está cambiando. FE, 2026-12-17.
 - (Cambio del 20-dic-2026, a aprobar por la fundadora.) Se corrigieron las
   cifras de «Para qué» y de «Fuera de alcance», y la verificación debe decir
-  por dónde entró Zod, como ya pide el tercer caso de RF-TAL-27. No cambia
+  por dónde entró Zod, como ya pide el tercer caso de RF-TAL-27, y «Lo que
+  hace» ya no nombra paquetes ni archivos (van en el plan). No cambia
   ninguna decisión del 17-dic: el techo sigue en 570 KiB y la ronda sigue antes
   de R18, R19 y R20. El orden con las solicitudes abiertas y cómo se comprueba
   que Zod no vuelve están en `plan.md`. FA, 2026-12-20.
