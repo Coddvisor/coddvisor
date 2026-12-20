@@ -4,7 +4,9 @@
 // páginas, y las demás pruebas pasan axe por las suyas; ninguna recorre TODAS las rutas. Sin eso, una página
 // nueva, o una que se saliera del Marco, no frenaría nada hasta que alguien la abriera. Esta prueba abre cada
 // ruta de `DONDE` (rutas-por-quien.ts), a 375 y a 1280 px, con quien le toca:
-// - la página se abre de verdad (no es la que lleva a «Entrar» porque faltó una sesión);
+// - la página se abre de verdad: no es la redirección a «Entrar» por falta de sesión, ni la pantalla de
+//   «no pudimos mostrar esta página» ni la de «esta página no existe» (esas también llevan el Marco y un
+//   título, y pasarían la revisión sin que nadie viera que la ruta no cargó);
 // - dice Coddvisor Talento, la línea de servicio privado y el enlace al libro, y tiene un título;
 // - pasa axe en claro y en oscuro.
 //
@@ -190,6 +192,13 @@ async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: st
     camino === direccion || (llevaA !== undefined && camino.startsWith(llevaA)),
     `${donde}: se abrió la página y no otra (terminó en ${camino})`,
   ).toBe(true);
+  // Las pantallas de error y de «no existe» llevan el Marco y un título: sin esto, una ruta que no cargó
+  // pasaría todo lo demás.
+  for (const clave of ["talento.error.titulo", "talento.no_existe.titulo"] as const)
+    await expect(
+      page.getByRole("heading", { name: texto(clave) }),
+      `${donde}: la página no cargó («${texto(clave)}»)`,
+    ).toHaveCount(0);
   for (const ancho of [375, 1280]) {
     await page.setViewportSize({ width: ancho, height: 800 });
     try {
