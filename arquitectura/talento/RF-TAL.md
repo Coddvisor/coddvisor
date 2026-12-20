@@ -1421,8 +1421,9 @@ cambiar de local aunque tenga entrevistas en curso: cada entrevista recuerda su
 local, y la persona va a la dirección que le dijeron. Lo único que se veta es
 cambiar la dirección de un local mientras tenga una cita pendiente en él, para
 que esa dirección no cambie debajo de quien ya la aceptó. (Cambio del
-20-dic-2026, decisión de la fundadora: antes, un aviso con una entrevista
-pendiente en su local no podía cambiar de local.)
+20-dic-2026, sin aprobar todavía: por defecto, hasta que la fundadora lo
+confirme. Antes, un aviso con una entrevista pendiente en su local no podía
+cambiar de local.)
 
 Al preparar un aviso se elige el local viendo su nombre, su dirección y su
 distrito. Con dos o más donde esa persona publica, ninguno viene marcado. Quien

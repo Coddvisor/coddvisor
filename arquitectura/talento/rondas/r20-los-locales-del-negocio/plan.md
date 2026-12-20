@@ -159,8 +159,9 @@ lista y sus nombres conocidos son datos del país.
 
 - **Se decidió:** la entrevista recuerda su local (R8, decisión 13) y el aviso
   se puede mover. El único veto es cambiar la dirección de un local mientras
-  tenga una cita pendiente en él. (Cambio del 20-dic-2026, decisión de la
-  fundadora: antes, un aviso con una cita pendiente no cambiaba de local.)
+  tenga una cita pendiente en él. (Cambio del 20-dic-2026, por defecto,
+  hasta que la fundadora lo confirme: antes, un aviso con una cita pendiente no
+  cambiaba de local.)
 - **Se descartó:** vetar el cambio de local del aviso con una cita pendiente.
   Ataba corregir un aviso a cada cita, y R8 vuelve normal corregir con
   entrevistas en curso.

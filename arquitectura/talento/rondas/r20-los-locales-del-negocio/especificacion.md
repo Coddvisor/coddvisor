@@ -116,8 +116,8 @@ Ninguna.
   el cartel (R19), que aún no está construido.
 - ¿Qué pasa con una entrevista ya propuesta cuando el aviso cambia de local?
   La entrevista recuerda su local y el aviso se mueve. El único veto es no
-  cambiar la dirección de un local con una cita pendiente en él. Decidió la
-  fundadora, 2026-12-20. (Cambio del 20-dic-2026: el plan del 16-dic-2026
+  cambiar la dirección de un local con una cita pendiente en él. Por defecto,
+  hasta que la fundadora lo confirme, 2026-12-20. (Cambio del 20-dic-2026: el plan del 16-dic-2026
   decía que un aviso con una cita en el local pendiente no cambiaba de local,
   porque la persona vería otra dirección. Ya no hace falta: la persona va a la
   dirección de su entrevista, y esa dirección no puede cambiar mientras la cita

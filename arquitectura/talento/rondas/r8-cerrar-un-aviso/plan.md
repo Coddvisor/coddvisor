@@ -335,7 +335,7 @@ lectura.**
   veto de R20: sin él, el local de la entrevista cambia de dirección debajo de
   una cita ya aceptada, y la entrevista que recuerda su local mostraría una
   dirección que la persona nunca aceptó.
-- Con R20 (20-dic-2026, decidió la fundadora): corregir un aviso puede moverlo
+- Con R20 (20-dic-2026, por defecto, hasta que la fundadora lo confirme): corregir un aviso puede moverlo
   a otro local aunque tenga entrevistas en curso, y la entrevista sigue en el
   suyo. El único veto es cambiar la dirección de un local con una cita
   pendiente en él (RF-TAL-32). Antes, R20 y RF-TAL-32 vetaban mover el aviso
@@ -544,4 +544,5 @@ Después, con R10 aprobada:
   se veta cambiar la dirección de un local con una cita pendiente en él
   (RF-TAL-32 y el plan de R20, cambiados a la vez). T23 sigue igual; R20
   necesita que esté hecha, porque sin ella mover un aviso movería la cita.
-  Lo decidió la fundadora.
+  Por defecto, hasta que la fundadora lo confirme: la pregunta está abierta y
+  su respuesta no consta por escrito.
