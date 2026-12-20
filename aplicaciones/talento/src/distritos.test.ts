@@ -206,6 +206,45 @@ describe("RF-TAL-32: el orden pone primero lo más parecido", () => {
     assert.deepStrictEqual(nombres("tor"), ["La Victoria, Lima", "Víctor Larco Herrera, Trujillo"]);
   });
 
+  it("RF-TAL-32: una palabra del medio va antes que el interior, y el interior antes que solo la provincia", () => {
+    // Los nombres están puestos para que el orden por nombre diga lo contrario de lo que se espera: si el
+    // orden saliera del alfabeto y no de qué tan parecido es, la prueba falla.
+    //   «Zeta Orando»: «ora» empieza su segunda palabra.
+    //   «Aboras»: «ora» está solo por dentro de la palabra.
+    //   «Aaa»: no lo trae en el nombre; solo su provincia, «Orange».
+    const otro = crearBuscadorDeDistritos(
+      [
+        { codigo: "p1", nombre: "Aaa", provincia: "Orange" },
+        { codigo: "p2", nombre: "Aboras", provincia: "Prueba" },
+        { codigo: "p3", nombre: "Zeta Orando", provincia: "Prueba" },
+      ],
+      [],
+    );
+    assert.deepStrictEqual(
+      otro("ora").map((r) => r.distrito.codigo),
+      ["p3", "p2", "p1"],
+    );
+  });
+
+  it("RF-TAL-32: el orden de los empates no depende del idioma del aparato", () => {
+    // Todos coinciden igual (solo por la provincia), así que manda el orden por nombre. Las letras «ø» y «ß»
+    // no se descomponen al quitar tildes y se ordenan distinto según el idioma de quien compara
+    // (`localeCompare` pone la «ø» junto a la «o» o después de la «z», y la «ß» como «ss»); aquí el orden es siempre el del código de la letra.
+    const nombresPrueba = ["Za", "Øa", "Oz", "ßa"];
+    const lista = nombresPrueba.map((nombre, i) => ({
+      codigo: `o${i}`,
+      nombre,
+      provincia: "Prueba",
+    }));
+    const esperado = ["Oz", "Za", "ßa", "Øa"];
+    for (const entrada of [lista, [...lista].reverse()]) {
+      assert.deepStrictEqual(
+        crearBuscadorDeDistritos(entrada, [])("prueba").map((r) => r.distrito.nombre),
+        esperado,
+      );
+    }
+  });
+
   it("RF-TAL-32: el nombre conocido exacto va antes que lo que solo empieza igual", () => {
     const otro = crearBuscadorDeDistritos(
       [...LISTA, { codigo: "t12", nombre: "Surcos Altos", provincia: "Anta" }],
@@ -226,12 +265,18 @@ describe("RF-TAL-32: el orden pone primero lo más parecido", () => {
 });
 
 describe("RF-TAL-32: la búsqueda es una función pura", () => {
-  it("RF-TAL-32: no cambia la lista que recibe y repetirla da lo mismo", () => {
-    const antes = JSON.stringify([LISTA, CONOCIDOS]);
-    const primera = buscar("san");
-    const segunda = buscar("san");
+  it("RF-TAL-32: no cambia la lista que recibe, ni al armarse ni al buscar, y repetirla da lo mismo", () => {
+    // Copias propias y congeladas: si el buscador las ordena, las vacía o les escribe, lanza un error; y la foto
+    // se toma antes de armarlo, porque armarlo es donde una lista se suele reordenar sin que nadie lo note.
+    const lista = Object.freeze(LISTA.map((d) => Object.freeze({ ...d })));
+    const conocidos = Object.freeze(CONOCIDOS.map((c) => Object.freeze({ ...c })));
+    const antes = JSON.stringify([lista, conocidos]);
+    const propio = crearBuscadorDeDistritos(lista, conocidos);
+    assert.strictEqual(JSON.stringify([lista, conocidos]), antes, "al armarlo");
+    const primera = propio("san");
+    const segunda = propio("san");
     assert.deepStrictEqual(primera, segunda);
-    assert.strictEqual(JSON.stringify([LISTA, CONOCIDOS]), antes);
+    assert.strictEqual(JSON.stringify([lista, conocidos]), antes, "al buscar");
   });
 
   it("RF-TAL-32: el distrito que devuelve es el mismo objeto que recibió, con sus demás datos", () => {
