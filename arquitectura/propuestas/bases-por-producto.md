@@ -13,7 +13,9 @@ opción C). Esa versión queda en el historial de este archivo. Nunca se aprobó
 - **El ERP vive en su propia base desde su primera tabla nueva.** Se llamará
   `coddvisor-gestion`, en su propia organización de Supabase.
 - **Las cuentas, Talento y la comunidad viven juntas** en la base que ya
-  existe, `coddvisor-talento`. No cambia de nombre.
+  existe, `coddvisor-talento-comunidad`. Se llamaba `coddvisor-talento`: el
+  20-dic-2026 la fundadora le cambió el nombre para que diga lo que guarda
+  («Los nombres», abajo).
 - **El ERP guarda una ficha de cada negocio**: una copia al día de su gente, sus
   locales, sus roles, su acceso y su plan. Con ella las tiendas entran y venden
   aunque Talento esté caído.
@@ -45,7 +47,7 @@ incluidas y la factura son de la organización, no del proyecto. Por eso R2 pide
 las dos cosas: otro proyecto y otra organización.
 
 Hay otra razón para decidirlo ahora. La cadena de `paquetes/base/migraciones/`
-es una sola, y al unir a `main` se aplica sola en `coddvisor-talento`
+es una sola, y al unir a `main` se aplica sola en `coddvisor-talento-comunidad`
 (`.github/workflows/migraciones-talento.yml`). Hoy el ERP tiene ahí 6 tablas,
 las de medios de cobro. La caja, las ventas y los gastos suman 141 tareas en sus
 planes, con 138 sin hacer: cada tabla que entre ahí habrá que sacarla después.
@@ -55,13 +57,32 @@ Talento dejaría de publicarse, porque espera a ese flujo.
 
 ## El mapa
 
-| Base | Qué guarda | Cuándo |
-|---|---|---|
-| `coddvisor-talento`, la casa pública | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. Después, la comunidad, en su esquema y con su rol | Ya existe. Talento abre con las cuentas adentro |
-| `coddvisor-gestion`, la casa de los negocios | Todo el ERP: medios de cobro, caja, ventas, compras y gastos, catálogo, inventario, contabilidad, clientes y proveedores, facturación y las reglas de cada tienda, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
-| `coddvisor-web`, el sitio | Lo de hoy. Sin cuentas de clientes ni datos de negocios | Ya existe. No cambia |
-| `coddvisor-sistema`, la que se retira | La comunidad de lectura, hasta mudarla. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento` |
-| `coddvisor-cuentas`, si hace falta | El registro original, separado de Talento | Con la primera señal de «Cuándo se separan las cuentas» |
+| Base | Qué guarda hoy | Qué va a guardar | Cuándo |
+|---|---|---|---|
+| `coddvisor-talento-comunidad`, la casa pública (antes `coddvisor-talento`) | Las cuentas nuevas, lo de Talento y 6 tablas del ERP, las de medios de cobro. Son datos de prueba del equipo: Talento todavía no abrió | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. La comunidad, en su esquema y con su rol. Las 6 tablas de medios de cobro se van a `coddvisor-gestion` | Ya existe. Talento abre con las cuentas adentro |
+| `coddvisor-gestion`, la casa de los negocios | Todavía no existe | Todo el ERP: medios de cobro, caja, ventas, compras y gastos, catálogo, inventario, contabilidad, clientes y proveedores, facturación y las reglas de cada tienda, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
+| `coddvisor-web`, el sitio | El contador de visitas, que no guarda datos de nadie; los pedidos de «Quiero ser de los primeros»; el panel del equipo y sus accesos; las preguntas de las guías y el libro de reclamaciones | Lo mismo. Sin cuentas de clientes ni datos de negocios | Ya existe. No cambia |
+| `coddvisor-sistema`, la que se retira | La comunidad de lectura y las cuentas del sistema de `sistema/`, con su propia copia de las tablas de cuentas | Nada. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento-comunidad` |
+| `coddvisor-cuentas`, si hace falta | Todavía no existe | El registro original, separado de Talento | Con la primera señal de «Cuándo se separan las cuentas» |
+
+### Los nombres
+
+El 20-dic-2026 la fundadora le cambió el nombre a `coddvisor-talento`: ahora es
+`coddvisor-talento-comunidad`, porque ahí viven Talento y la comunidad. Las
+cuentas de todos los productos también viven ahí, hasta que se separen en
+`coddvisor-cuentas`.
+
+- El nombre de un proyecto de Supabase es solo una etiqueta. Su dirección, sus
+  llaves y sus copias no cambian, y ningún programa del repositorio lo lee.
+- **`coddvisor-talento` sigue siendo el nombre de otras dos cosas, que no
+  cambian:** el programa de Cloudflare que atiende talento.coddvisor.com y la
+  cookie de la sesión de Talento, `__Host-coddvisor-talento`. Cambiar la cookie
+  cerraría la sesión de todos; cambiar el programa obliga a publicarlo de nuevo.
+- `aplicaciones/servidor/supabase/config.toml` dice
+  `project_id = "coddvisor-talento"`: es el nombre de la base de prueba que se
+  levanta en la computadora con Docker, no el de la base real. Tampoco cambia.
+- Los planes aprobados y las rondas terminadas conservan el nombre de cuando se
+  escribieron. Donde digan «el proyecto `coddvisor-talento`», es este.
 
 Cuando el ERP no quepa en una base, se divide **por grupos de negocios**, nunca
 por módulos: son las celdas que ya prevé D4. Separar ventas de inventario
@@ -204,7 +225,7 @@ para su calendario:
 |---|---|---|
 | **1. Entran cuando la ficha esté ensayada** (se recomienda) | R2 se cumple desde el primer negocio, y no hay que mudar a nadie | Los pilotos esperan |
 | 2. Entran con una ficha que manda el equipo a mano, hasta 3 negocios | Se abre antes que con la 1. Las ventas nacen en su base, R2 se cumple para entrar y vender, y lo construido es la primera pieza de la ficha | Sumar gente o cambiar un rol espera al equipo, y el acceso al ERP se quita solo desde el ERP. Se rompe si la dueña despide a un cajero desde Talento y nadie manda la ficha |
-| 3. Entran antes, con el ERP en `coddvisor-talento` «por ahora» | Es lo más rápido | R2 no se cumple, y hay que mudar ventas reales de una base a otra |
+| 3. Entran antes, con el ERP en `coddvisor-talento-comunidad` «por ahora» | Es lo más rápido | R2 no se cumple, y hay que mudar ventas reales de una base a otra |
 
 Si quien aprueba no dice otra cosa, queda la 1. Si hay un piloto con fecha
 prometida, conviene la 2. La 3 no se recomienda en ningún caso.
@@ -221,11 +242,11 @@ prometida, conviene la 2. La 3 no se recomienda en ningún caso.
 
 | # | Qué | Quién | Antes de |
 |---|---|---|---|
-| 2 | Pasar `coddvisor-talento` de Nano a Micro, si sigue en Nano (mismo precio, el doble de memoria). Cargar las llaves del padrón de la SUNAT y las de las copias. Mirar si el plan pagado de Cloudflare y el tope de gasto de Supabase están activos | Administrador, en los paneles | Abrir Talento |
+| 2 | Pasar `coddvisor-talento-comunidad` de Nano a Micro (mismo precio, el doble de memoria). El 20-dic-2026 la fundadora decidió dejarla en Nano mientras se construye: se cambia antes de abrir. Cargar las llaves del padrón de la SUNAT y las de las copias. Mirar si el plan pagado de Cloudflare y el tope de gasto de Supabase están activos | Administrador, en los paneles | Abrir Talento |
 | 3 | Preparar Talento para un pico: guardar 60 segundos en Cloudflare lo público, un freno general, topes de conexiones por rol y una revisión de salud que consulte la base | Sesiones, con solicitud | Abrir Talento |
 | 4 | Construir y encender la copia propia de cada noche (R9, T44, sin hacer), con la lista de personas olvidadas afuera, y restaurarla una vez | Sesiones; un administrador carga las llaves y aprueba el ensayo | El primer dato de alguien que no es del equipo |
 | 5 | Prueba de carga apenas termine el paso 3, y otra vez en la semana de la apertura. Con su resultado se elige el tamaño | Sesiones la corren; un administrador cambia el tamaño | Abrir Talento |
-| 6 | Mudar la comunidad a `coddvisor-talento`. Contar sus filas justo antes, comparar las direcciones de su mapa público (111 el 20-dic-2026) y recién entonces apagar `coddvisor-sistema` | Sesiones; un administrador apaga el proyecto | Que alguien pueda escribir en la comunidad |
+| 6 | Mudar la comunidad a `coddvisor-talento-comunidad`. Contar sus filas justo antes, comparar las direcciones de su mapa público (111 el 20-dic-2026) y recién entonces apagar `coddvisor-sistema` | Sesiones; un administrador apaga el proyecto | Que alguien pueda escribir en la comunidad |
 
 **Lo del ERP.** Corre al lado de lo de Talento. Los pasos 7, 8 y 9 pueden empezar
 el mismo día que se aprueba.
@@ -268,7 +289,7 @@ del ERP con su ficha, y el sitio aparte.
 1. La ficha deja de llegar y la alarma no suena: alguien despedido desde Talento
    seguiría entrando a la caja.
 2. Llega el primer cliente del ERP antes de que la ficha esté ensayada y, por
-   apuro, el ERP se publica en `coddvisor-talento` «por ahora».
+   apuro, el ERP se publica en `coddvisor-talento-comunidad` «por ahora».
 3. «Al ERP no le pasa nada» incluye invitar, cambiar roles y dar de alta con
    Talento caído. Entonces `coddvisor-cuentas` se crea antes de la primera
    tienda. Los pasos 1 a 11 no cambian.

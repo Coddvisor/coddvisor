@@ -49,8 +49,10 @@ Talento usa los cimientos del sistema: las cuentas y los roles
 colores (`paquetes/tokens`). Un cambio en un cimiento se piensa para los dos
 productos, porque los dos lo sienten.
 
-Lo que no se comparte es la base real. La de Talento es `coddvisor-talento`:
-guarda el registro original de las cuentas y los negocios, lo de Talento y,
+Lo que no se comparte es la base real. La de Talento es
+`coddvisor-talento-comunidad` (hasta el 20-dic-2026 se llamó
+`coddvisor-talento`, como el programa de Cloudflare y la cookie, que no
+cambiaron): guarda el registro original de las cuentas y los negocios, lo de Talento y,
 después, la comunidad. La del ERP es `coddvisor-gestion`, que todavía no existe.
 Así, si Talento se satura o se cae, las tiendas siguen vendiendo
 (`../propuestas/bases-por-producto.md`, RNF-DIS-04). Las 6 tablas de medios de

@@ -166,7 +166,7 @@ otra cosa. Ninguno es el avance del corte.
   ensayada (RNF-DIS-04), que no está en las unas 150 tareas de abajo.
 - Va antes de la tarea T14 de «La web se publica sola» (encender).
 - (Cambio del 20-dic-2026: antes recomendaba la base común,
-  `coddvisor-talento`, y no lo decidía.)
+  `coddvisor-talento`, hoy `coddvisor-talento-comunidad`, y no lo decidía.)
 
 **D5. Lo que no cambia.** Para que nadie lea de más:
 - La regla 3 de `07-primer-alcance.md`: nada sale de la ola 1.
@@ -301,7 +301,7 @@ propuesta, y lo aprueba un administrador.
   se limita a lo que se corrió.
 - La base real de Talento y de `coddvisor-sistema`: la cuenta de Supabase que
   pudo leer esta revisión apunta a la base del sitio. La transferencia de
-  `coddvisor-talento` a la organización Pro y sus copias diarias salen de los
+  `coddvisor-talento` (hoy `coddvisor-talento-comunidad`) a la organización Pro y sus copias diarias salen de los
   documentos y de lo que relató la fundadora.
 - La capacidad real del equipo y cuánta gente puede pasar al corte.
 - La rapidez con un millón de filas y la prueba de carga: `prueba-de-carga.yml`

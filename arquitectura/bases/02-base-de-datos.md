@@ -1687,7 +1687,7 @@ No todo se puede revisar con un programa. Quien revisa un cambio pregunta:
    `campos_propios` validado contra su definición. Lo fiscal y lo que se
    filtra o se suma va en columnas con tipo.
 6. **¿La tabla va en la base de su producto?** Las de Talento, las cuentas y la
-   comunidad van en `coddvisor-talento`; las del ERP, en `coddvisor-gestion`
+   comunidad van en `coddvisor-talento-comunidad`; las del ERP, en `coddvisor-gestion`
    (`../propuestas/bases-por-producto.md`). La cadena de
    `paquetes/base/migraciones/` es una sola y al unirse se aplica en la de
    Talento. Por eso, hasta que una migración pueda decir para qué base es,

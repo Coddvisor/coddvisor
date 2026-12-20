@@ -1,6 +1,6 @@
 # Propuesta: la comunidad, etapa 2 (publicar, responder y «Me sirvió»)
 
-> **Cambio del 20-dic-2026.** La comunidad se muda a `coddvisor-talento` antes de
+> **Cambio del 20-dic-2026.** La comunidad se muda a `coddvisor-talento-comunidad` antes de
 > abrirse para escribir ([bases-por-producto.md](bases-por-producto.md), paso 6).
 > Donde esta página dice `coddvisor-sistema`, manda esa.
 

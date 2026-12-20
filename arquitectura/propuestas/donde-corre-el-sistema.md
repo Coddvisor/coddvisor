@@ -14,7 +14,7 @@ antes», para que se vea qué había.
 **Cambio del 20 de diciembre de 2026.** Donde esta página habla de un solo
 proyecto de Supabase, manda `bases-por-producto.md`: el ERP nuevo va en su propia
 base, `coddvisor-gestion`, y las cuentas, Talento y la comunidad, en
-`coddvisor-talento`. También cambian el costo y el tamaño con que empieza la base
+`coddvisor-talento-comunidad`, que antes se llamaba `coddvisor-talento`. También cambian el costo y el tamaño con que empieza la base
 (D4), y los dice esa página. Los proveedores y la región no cambian.
 
 Los datos de proveedores, precios y límites se revisaron el 25 y el 26 de

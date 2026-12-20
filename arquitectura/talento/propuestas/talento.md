@@ -949,8 +949,8 @@ decisión 17.
 4. **El proyecto de Supabase ya existe, y el 15-dic-2026 pasó a la
    organización Pro «Coddvisor».** La fundadora lo decidió (unos USD 10 al mes;
    lo relató otra sesión) y confirmó que la transferencia terminó: decisión 16
-   del plan de R9. El paso A1 está hecho: el proyecto `coddvisor-talento`, en
-   sa-east-1, se creó en la organización gratuita «CODDVISOR Talento». La
+   del plan de R9. El paso A1 está hecho: el proyecto `coddvisor-talento` (desde
+   el 20-dic-2026, `coddvisor-talento-comunidad`), en sa-east-1, se creó en la organización gratuita «CODDVISOR Talento». La
    fundadora dijo que hoy son datos de prueba y que no importan mucho; el plan
    sigue tratando la base como real (nada se borra). Invitar a alguien de fuera
    del equipo todavía espera a lo legal de D1.
