@@ -193,7 +193,7 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-G-06 | [Qué llevar y qué ponerse para la entrevista de trabajo](guias/que-llevar-y-que-ponerse-a-la-entrevista.md) | `/talento/guias/que-llevar-y-que-ponerse-a-la-entrevista/` | bajo | Abogado (ligera) | 1,324 | borrador | 2027-06-30 |
 | TAL-G-07 | [Certijoven y Certiadulto: qué es el CUL y cómo sacarlo](guias/certificado-unico-laboral.md) | `/talento/guias/certificado-unico-laboral/` | medio | Abogado | 1,235 | borrador | 2027-06-15 |
 | TAL-G-08 | [Su primer trabajo en planilla: boleta, descuentos, AFP u ONP](guias/primer-trabajo-en-planilla-boleta-y-descuentos.md) | `/talento/guias/primer-trabajo-en-planilla-boleta-y-descuentos/` | alto* | Abogado y contador | 1,371 | borrador | 2027-05-31 |
-| TAL-G-09 | [Cuando deja un trabajo: liquidación y vacaciones truncas](guias/liquidacion-y-vacaciones-al-dejar-un-trabajo.md) | `/talento/guias/liquidacion-y-vacaciones-al-dejar-un-trabajo/` | alto* | Abogado y contador | 1,363 | borrador | **2026-12-31** |
+| TAL-G-09 | [Cuando deja un trabajo: liquidación y vacaciones truncas](guias/liquidacion-y-vacaciones-al-dejar-un-trabajo.md) | `/talento/guias/liquidacion-y-vacaciones-al-dejar-un-trabajo/` | alto* | Abogado y contador | 1,363 | borrador | 2027-06-30 |
 | TAL-G-10 | [Certificado de trabajo: qué es y cómo pedirlo](guias/certificado-de-trabajo.md) | `/talento/guias/certificado-de-trabajo/` | medio* | Abogado | 1,123 | borrador | 2027-06-30 |
 | TAL-G-11 | [Medio tiempo: cuántas horas son y qué le toca](guias/medio-tiempo-cuantas-horas-y-que-le-toca.md) | `/talento/guias/medio-tiempo-cuantas-horas-y-que-le-toca/` | medio* | Abogado | 1,261 | borrador | 2027-06-30 |
 | TAL-G-12 | [Microempresa o pequeña empresa: lo que le toca](guias/trabaja-en-una-microempresa-lo-que-le-toca.md) | `/talento/guias/trabaja-en-una-microempresa-lo-que-le-toca/` | alto | Abogado y contador | 1,370 | borrador | 2027-03-15 |
@@ -215,9 +215,8 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-N-11 | [Practicantes en su negocio: convenio, pago y cuándo es trabajador](negocios/practicantes-en-su-negocio.md) | `/blog/practicantes-en-su-negocio/` | medio* | Abogado y contador | 1,717 | borrador | 2027-06-30 |
 | TAL-N-12 | [¿Su negocio necesita SCTR? Qué es, quién lo paga y cómo se contrata](negocios/sctr-su-negocio-lo-necesita.md) | `/blog/sctr-su-negocio-lo-necesita/` | medio* | Abogado y contador | 1,732 | borrador | 2027-06-30 |
 
-Total: 29 piezas, unas 41,000 palabras. TAL-G-09 vence el 31-dic-2026, antes de
-que salgan las guías: su sección sobre la CTS (compensación por tiempo de
-servicios) hay que reescribirla con lo que rija desde el 1-ene-2027.
+Total: 29 piezas, unas 41,000 palabras. La sección sobre la CTS de TAL-G-09
+se reescribió el 20-dic-2026 con lo que rige desde el 1-ene-2027.
 
 ## 9. Documentos de síntesis
 
