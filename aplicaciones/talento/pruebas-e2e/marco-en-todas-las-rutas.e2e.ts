@@ -2,21 +2,19 @@
 //
 // recorrido.e2e.ts revisa el Marco (el nombre, la línea de servicio privado y el enlace al libro) en cinco
 // páginas, y las demás pruebas pasan axe por las suyas; ninguna recorre TODAS las rutas. Sin eso, una página
-// nueva, o una que se saliera del Marco, no frenaría nada hasta que alguien la abriera. Esta prueba lee
-// `src/enrutador.ts` y las rutas que importa (no una lista a mano), y por cada una, a 375 y a 1280 px:
+// nueva, o una que se saliera del Marco, no frenaría nada hasta que alguien la abriera. Esta prueba abre cada
+// ruta de `DONDE` (rutas-por-quien.ts), a 375 y a 1280 px, con quien le toca:
 // - la página se abre de verdad (no es la que lleva a «Entrar» porque faltó una sesión);
 // - dice Coddvisor Talento, la línea de servicio privado y el enlace al libro, y tiene un título;
 // - pasa axe en claro y en oscuro.
 //
-// Quién mira cada ruta lo dice `DONDE`. Una ruta nueva que no esté ahí se abre como visita, con un
-// identificador cualquiera donde lo pida: el Marco sale igual en una redirección o en un error, así que
-// también se frena. Al sumarla a `DONDE` se revisa con los datos de verdad. Una entrada de `DONDE` que ya no
-// es ruta del enrutador falla: la ruta cambió de lugar y esta prueba también.
+// Que `DONDE` tenga TODAS las rutas del enrutador, y solo esas, lo comprueba src/rutas-por-quien.test.ts
+// con el enrutador de verdad (aquí no se puede importar: trae las imágenes de Vite, que Playwright no
+// carga). Una ruta nueva sin declarar quién la ve frena esa prueba con su nombre.
 //
 // Los datos: la dueña registra su negocio y publica un aviso; quien del equipo lo aprueba (y de ahí sale su
 // caso); quien busca trabajo postula. Todo por las rutas del servidor, como en entrevista.e2e.ts. Una sola
 // siembra para todas las pruebas del archivo (van en serie, en una base común).
-import { readFileSync } from "node:fs";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
@@ -25,6 +23,7 @@ import { api, entrarComo, otraPagina, type Perfil } from "./escenario.ts";
 import { ORIGEN } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS as PERSONAS } from "./personas-de-las-rutas.ts";
 import { revisarConAxe, revisarMarco } from "./revisar.ts";
+import { type Datos, DONDE, IDENTIFICADOR, type Quien } from "./rutas-por-quien.ts";
 
 const perfilDe = (p: { correo: string; nombre: string }): Perfil => ({
   sub: `sub-${crypto.randomUUID()}`,
@@ -33,97 +32,19 @@ const perfilDe = (p: { correo: string; nombre: string }): Perfil => ({
   name: p.nombre,
 });
 
-type Quien = "visita" | "persona" | "duena" | "equipo";
-
-/** Lo que la siembra deja: los identificadores que piden las rutas con `$id`. */
-interface Datos {
-  readonly aviso: string;
-  readonly postulacion: string;
-  readonly caso: string;
-}
-
-/** Cada ruta con `$id`, y de qué cosa es ese identificador. */
-const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
-  "/trabajos/$id": (d) => d.aviso,
-  "/avisos/$id": (d) => d.aviso,
-  "/avisos/$id/postulaciones": (d) => d.aviso,
-  "/postulaciones/$id": (d) => d.postulacion,
-  "/mis-postulaciones/$id": (d) => d.postulacion,
-  "/equipo/$id": (d) => d.caso,
-};
-
-/** Quién mira cada ruta del enrutador. Una ruta puede mirarla más de una persona: se muestra distinta. */
-const DONDE: Readonly<Record<string, readonly Quien[]>> = {
-  "/": ["visita", "persona"],
-  "/entrar": ["visita"],
-  "/invitacion": ["visita"],
-  "/trabajos/$id": ["visita", "persona"],
-  "/cuenta": ["persona", "duena"],
-  "/abrir-negocio": ["persona"],
-  "/perfil": ["persona"],
-  "/mis-postulaciones": ["persona"],
-  "/mis-postulaciones/$id": ["persona"],
-  "/avisos": ["duena"],
-  "/avisos/nuevo": ["duena"],
-  "/avisos/$id": ["duena"],
-  "/avisos/$id/postulaciones": ["duena"],
-  "/postulaciones/$id": ["duena"],
-  "/negocio/equipo": ["duena"],
-  "/equipo": ["equipo"],
-  "/equipo/$id": ["equipo"],
-};
-
-/**
- * Las rutas del enrutador, leídas de su código: las que importa de `./rutas/` (la raíz no es una página) y el
- * `path` de cada `createRoute`. El enrutador no se importa porque trae las imágenes y los estilos de Vite,
- * que Playwright no sabe cargar; por eso, además, se comprueba que salgan tantas como hijas declara.
- */
-function rutasDelEnrutador(): string[] {
-  const aqui = (archivo: string) => new URL(`../src/${archivo}`, import.meta.url);
-  const enrutador = readFileSync(aqui("enrutador.ts"), "utf8");
-  const archivos = [...enrutador.matchAll(/from "\.\/rutas\/([\w-]+)\.tsx"/g)]
-    .map((m) => m[1] ?? "")
-    .filter((a) => a !== "raiz");
-  const caminos = archivos.flatMap((a) =>
-    [
-      ...readFileSync(aqui(`rutas/${a}.tsx`), "utf8").matchAll(
-        /createRoute\(\{[^}]*?path:\s*"([^"]+)"/gs,
-      ),
-    ].map((m) => m[1] ?? ""),
-  );
-  const hijas = (enrutador.match(/addChildren\(\[([^\]]*)\]/s)?.[1] ?? "")
-    .split(",")
-    .map((h) => h.trim())
-    .filter(Boolean);
-  if (caminos.length !== hijas.length)
-    throw new Error(
-      `El enrutador declara ${hijas.length} rutas y se leyeron ${caminos.length}: ${caminos.join(", ")}`,
-    );
-  if (new Set(caminos).size !== caminos.length)
-    throw new Error(`Una ruta repetida entre ${caminos.join(", ")}`);
-  return caminos;
-}
-
-const CAMINOS = rutasDelEnrutador();
-
+/** Cada ruta de `DONDE`, mirada por quien le toca. */
 interface Visita {
   readonly camino: string;
   readonly quien: Quien;
-  /** La ruta está en `DONDE`: se abre con sus datos y debe quedarse donde se la abrió. */
-  readonly conocida: boolean;
 }
 
-const VISITAS: readonly Visita[] = CAMINOS.flatMap((camino): Visita[] => {
-  const quienes = DONDE[camino];
-  return quienes
-    ? quienes.map((quien) => ({ camino, quien, conocida: true }))
-    : [{ camino, quien: "visita", conocida: false }];
-});
+const VISITAS: readonly Visita[] = Object.entries(DONDE).flatMap(([camino, { quien }]) =>
+  quien.map((q) => ({ camino, quien: q })),
+);
 
-/** La dirección que se abre: el camino, con su identificador si lo pide. */
-function direccionDe(camino: string, datos: Datos | null): string {
-  if (!camino.includes("$id")) return camino;
-  return camino.replace("$id", IDENTIFICADOR[camino]?.(datos as Datos) ?? crypto.randomUUID());
+/** La dirección que se abre: el camino, con su identificador en lugar de cada parámetro. */
+function direccionDe(camino: string, datos: Datos): string {
+  return camino.replace(/\$\w+/, IDENTIFICADOR[camino]?.(datos) ?? "");
 }
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<void> {
@@ -261,8 +182,14 @@ async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: st
     page.getByRole("heading", { level: 1 }).first(),
     `${donde}: su título`,
   ).toBeVisible();
-  if (visita.conocida)
-    expect(new URL(page.url()).pathname, `${donde}: se abrió la página y no otra`).toBe(direccion);
+  // Debe quedarse donde se la abrió; una redirección vieja que se declara (`llevaA`) puede terminar en la
+  // dirección nueva.
+  const llevaA = DONDE[visita.camino]?.llevaA;
+  const camino = new URL(page.url()).pathname;
+  expect(
+    camino === direccion || (llevaA !== undefined && camino.startsWith(llevaA)),
+    `${donde}: se abrió la página y no otra (terminó en ${camino})`,
+  ).toBe(true);
   for (const ancho of [375, 1280]) {
     await page.setViewportSize({ width: ancho, height: 800 });
     try {
@@ -287,29 +214,6 @@ test.describe("RF-TAL-19: cada ruta del enrutador", () => {
 
   test.afterAll(async () => {
     for (const page of Object.values(paginas ?? {})) await page.context().close();
-  });
-
-  test("RF-TAL-19: el enrutador se leyó entero y cada ruta de DONDE existe en él", () => {
-    for (const camino of ["/", "/entrar", "/cuenta", "/avisos", "/mis-postulaciones", "/equipo"])
-      expect(CAMINOS).toContain(camino);
-    const sobran = Object.keys(DONDE).filter((c) => !CAMINOS.includes(c));
-    expect(sobran, "rutas de DONDE que el enrutador ya no tiene").toEqual([]);
-    const sinIdentificador = CAMINOS.filter((c) => c.includes("$id") && !(c in IDENTIFICADOR));
-    // Una ruta nueva con $id se abre con un identificador cualquiera hasta que se sume a IDENTIFICADOR.
-    expect(
-      Object.keys(IDENTIFICADOR).filter((c) => !CAMINOS.includes(c)),
-      "rutas de IDENTIFICADOR que el enrutador ya no tiene",
-    ).toEqual([]);
-    test.info().annotations.push(
-      ...CAMINOS.filter((c) => !(c in DONDE)).map((c) => ({
-        type: "ruta nueva",
-        description: `${c}: se abre como visita; súmela a DONDE para verla con sus datos`,
-      })),
-      ...sinIdentificador.map((c) => ({
-        type: "ruta nueva con $id",
-        description: `${c}: se abre con un identificador cualquiera; súmela a IDENTIFICADOR`,
-      })),
-    );
   });
 
   for (const quien of ["visita", "persona", "duena", "equipo"] as const) {
