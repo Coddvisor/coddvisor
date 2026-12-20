@@ -104,6 +104,13 @@ const Esquema = z.object({
    * candado tomado se lea como tal (55P03) y no como una consulta lenta;
    * menos que la espera por una conexión libre, para que un pedido en la fila
    * reciba la conexión que suelta la consulta cortada antes de rendirse.
+   * Por eso va de 4 a 9 s, y subirlo más pide mover esas dos esperas
+   * (tiempos-de-la-base.ts), no solo el dato.
+   *
+   * Rige para los dos servidores, Talento y el sistema (EsquemaDelSistema),
+   * porque comparten conexion.ts. Las rutas del sistema de hoy (identidad,
+   * medios de cobro) leen y escriben pocas filas; un reporte que necesite más
+   * de 9 s no cabe en un pedido y tendrá que correr aparte.
    */
   BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: z.preprocess(
     (v) => (v === "" || v === undefined ? undefined : v),
