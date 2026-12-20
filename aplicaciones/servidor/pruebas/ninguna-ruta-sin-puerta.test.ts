@@ -1,11 +1,13 @@
 // RF-TAL-01 (el caso «un pedido sin sesión a la cuenta responde 401»), por todas
 // las rutas del servidor de Talento: sin sesión, ninguna ruta de datos responde
-// con datos ni deja hacer nada. Recorre las rutas que la
-// aplicación tiene registradas (app.routes), arma para cada una un pedido
-// válido a partir de su contrato (así llega a su puerta y no se queda en «datos
-// inválidos») y exige 401, 403 o 404. Las pocas rutas abiertas a propósito
-// están nombradas abajo, cada una con su razón: una ruta nueva sin sesión que no
-// esté ahí hace fallar la prueba, y obliga a decidir si es pública.
+// con datos ni deja hacer nada. Recorre las rutas que la aplicación tiene
+// registradas (app.routes), arma para cada una un pedido válido a partir de su
+// contrato (así llega a su puerta y no se queda en «datos inválidos») y exige
+// 401 (sin sesión) o 403 (sin su puerta). Nunca 404: con un id inventado, una
+// ruta que busca antes de revisar la sesión respondería 404 y pasaría por
+// cerrada sin estarlo. Las pocas rutas abiertas a propósito están nombradas
+// abajo, cada una con su razón: una ruta nueva sin sesión que no esté ahí hace
+// fallar la prueba, y obliga a decidir si es pública.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Navegador, negocioDePrueba, servidorEnPGlite } from "./apoyo.ts";
@@ -87,7 +89,7 @@ const UN_ID = "00000000-0000-7000-8000-000000000000";
 
 /**
  * Las rutas abiertas a propósito, sin sesión, y por qué. Una ruta que no está
- * aquí y responde algo distinto de 401, 403 o 404 sin sesión hace fallar la
+ * aquí y responde algo distinto de 401 o 403 sin sesión hace fallar la
  * prueba: o se cierra, o se agrega aquí con su razón.
  */
 const PUBLICAS: Record<string, string> = {
@@ -167,7 +169,7 @@ afterAll(async () => {
 });
 
 describe("RF-TAL-01: ninguna ruta de datos responde sin sesión", () => {
-  it("RF-TAL-01: sin sesión, cada ruta registrada responde 401, 403 o 404, salvo las públicas a propósito", async () => {
+  it("RF-TAL-01: sin sesión, cada ruta registrada responde 401 o 403, salvo las públicas a propósito", async () => {
     const s = await servidorEnPGlite();
     const doc = (
       s.app as unknown as { getOpenAPI31Document(o: object): Documento }
@@ -213,10 +215,11 @@ describe("RF-TAL-01: ninguna ruta de datos responde sin sesión", () => {
     // Las públicas contestan sin romperse (nunca 5xx), y no se les pide estar cerradas.
     for (const clave of Object.keys(PUBLICAS))
       expect(respuestas[clave], `${clave}: ${PUBLICAS[clave]}`).toBeLessThan(500);
-    // Todas las demás están cerradas: 401 (sin sesión), 403 (sin su puerta) o 404.
+    // Todas las demás están cerradas: 401 (sin sesión) o 403 (sin su puerta). El 404
+    // no cuenta: con un id inventado también lo daría una ruta sin puerta que busca.
     const abiertas = Object.entries(respuestas)
       .filter(([clave]) => !(clave in PUBLICAS))
-      .filter(([, estado]) => ![401, 403, 404].includes(estado))
+      .filter(([, estado]) => ![401, 403].includes(estado))
       .map(([clave, estado]) => `${estado} ${clave}`);
     expect(abiertas).toEqual([]);
   });
