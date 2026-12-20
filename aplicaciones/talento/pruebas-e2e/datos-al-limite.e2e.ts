@@ -13,6 +13,25 @@ import { expect, type Page, test } from "@playwright/test";
 import { entrar, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
 import { PUESTO_LARGO } from "./escenario.ts";
 
+// Cada texto largo termina en una palabra de 40 caracteres sin espacios, con su propia letra: es lo más
+// difícil de partir, y la letra dice cuál se salió de su caja.
+const PALABRA = 40;
+const largo = (frase: string, n: number) => frase.repeat(Math.ceil(n / frase.length)).slice(0, n);
+/** Un texto de `n` caracteres que termina en una palabra sin espacios hecha con `letra`. */
+const conPalabraLarga = (frase: string, n: number, letra: string) =>
+  `${largo(frase, n - PALABRA)}${letra.repeat(PALABRA)}`;
+const LETRAS = {
+  puesto: "p",
+  nombre: "n",
+  distrito: "d",
+  experiencia: "e",
+  local: "l",
+  direccion: "r",
+  presentacion: "w",
+} as const;
+/** El puesto de 120 caracteres, con su última palabra sin espacios (el de Mis avisos no la trae). */
+const PUESTO_SIN_ESPACIOS = conPalabraLarga("Ayudante de cocina y atención ", 120, LETRAS.puesto);
+
 const puestoAlLimite = (s: string) => (s === "publicado" ? PUESTO_LARGO : puesto(s));
 
 for (const ancho of [360, 1280]) {
@@ -62,31 +81,12 @@ for (const ancho of [360, 1280]) {
 // (120), el nombre, la presentación y la experiencia de la copia (120, 500 y 500), los diez oficios y un
 // mensaje de 1000 caracteres. El local y la dirección de la entrevista NO tienen tope en ningún
 // contrato ni en la base: 120 y 160 son valores de prueba, largos a propósito, y no «el máximo».
-// Cada texto largo termina en una palabra de 40 caracteres sin espacios, con su propia letra: es lo más
-// difícil de partir, y la letra dice cuál se salió de su caja.
-const PALABRA = 40;
-const largo = (frase: string, n: number) => frase.repeat(Math.ceil(n / frase.length)).slice(0, n);
-/** Un texto de `n` caracteres que termina en una palabra sin espacios hecha con `letra`. */
-const conPalabraLarga = (frase: string, n: number, letra: string) =>
-  `${largo(frase, n - PALABRA)}${letra.repeat(PALABRA)}`;
-const LETRAS = {
-  puesto: "p",
-  nombre: "n",
-  distrito: "d",
-  experiencia: "e",
-  local: "l",
-  direccion: "r",
-  presentacion: "w",
-} as const;
 const IDS = {
   postulacion: crypto.randomUUID(),
   aviso: crypto.randomUUID(),
   opcion: crypto.randomUUID(),
   entrevista: crypto.randomUUID(),
 };
-
-/** El puesto de 120 caracteres, con su última palabra sin espacios (el de Mis avisos no la trae). */
-const PUESTO_SIN_ESPACIOS = conPalabraLarga("Ayudante de cocina y atención ", 120, LETRAS.puesto);
 
 function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
   const dia = (n: number) => `2026-12-${String(n).padStart(2, "0")}T15:00:00Z`;
