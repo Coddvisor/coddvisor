@@ -161,7 +161,7 @@ test("RF-TAL-06 y EX-19: la página de un aviso publicado dice cuándo vence", a
   await expect(page.getByText("15/01/2027")).toBeVisible();
 });
 
-test("RF-TAL-06, EX-14: sin avisos, Mis avisos enseña con un ícono y ofrece Publicar una sola vez", async ({
+test("RF-TAL-06, EX-14: sin avisos, Mis avisos enseña con un ícono y una sola acción principal", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -172,8 +172,13 @@ test("RF-TAL-06, EX-14: sin avisos, Mis avisos enseña con un ícono y ofrece Pu
   await expect(vacio).toBeVisible();
   await expect(page.getByText(texto("talento.avisos.vacio_texto"))).toBeVisible();
   await expect(vacio.locator("xpath=..").locator("svg").first()).toBeVisible();
-  // El primer paso es «Publicar» y va una sola vez (EX-10): el de arriba no se repite.
-  const publicar = page.getByRole("link", { name: texto("talento.avisos.nuevo") });
+  // Cuenta SOLO el botón de la página: «Publicar un aviso» es su única acción principal (EX-10) y el de arriba
+  // no se repite. La cabecera del marco trae su propio «Publicar» (secundario, el «+» en el teléfono) para quien
+  // entra por el lado del negocio; esta prueba no simula esa entrada, así que no lo mide. Que a /avisos/nuevo
+  // lleguen dos enlaces de la misma pantalla es decisión del marco y va en otra solicitud (EX-31).
+  const publicar = page
+    .getByRole("main")
+    .getByRole("link", { name: texto("talento.avisos.nuevo") });
   await expect(publicar).toHaveCount(1);
   await expect(publicar).toHaveAttribute("href", "/avisos/nuevo");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

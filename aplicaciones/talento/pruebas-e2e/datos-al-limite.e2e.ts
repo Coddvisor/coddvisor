@@ -11,7 +11,6 @@ import {
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { entrar, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
-import { PUESTO_LARGO } from "./escenario.ts";
 
 // Cada texto largo termina en una palabra de 40 caracteres sin espacios, con su propia letra: es lo más
 // difícil de partir, y la letra dice cuál se salió de su caja.
@@ -29,16 +28,19 @@ const LETRAS = {
   direccion: "r",
   presentacion: "w",
 } as const;
-/** El puesto de 120 caracteres, con su última palabra sin espacios (el de Mis avisos no la trae). */
+/**
+ * El puesto de 120 caracteres, con su última palabra sin espacios. Lo llevan el aviso publicado de Mis avisos
+ * y Una postulación: si la celda o el título dejan de partir la palabra, la página se desliza de lado.
+ */
 const PUESTO_SIN_ESPACIOS = conPalabraLarga("Ayudante de cocina y atención ", 120, LETRAS.puesto);
 
-const puestoAlLimite = (s: string) => (s === "publicado" ? PUESTO_LARGO : puesto(s));
+const puestoAlLimite = (s: string) => (s === "publicado" ? PUESTO_SIN_ESPACIOS : puesto(s));
 
 for (const ancho of [360, 1280]) {
   test(`RF-TAL-18, EX-18: Mis avisos con un puesto de 120 caracteres, a ${ancho} px`, async ({
     page,
   }) => {
-    expect(PUESTO_LARGO).toHaveLength(120);
+    expect(PUESTO_SIN_ESPACIOS).toHaveLength(120);
     await page.setViewportSize({ width: ancho, height: 800 });
     await verMisAvisos(page, ["talento.publicar_avisos"], puestoAlLimite);
 
@@ -50,7 +52,7 @@ for (const ancho of [360, 1280]) {
     expect(await caja.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
 
     // El puesto baja de renglón sin salirse de su celda.
-    const celda = page.getByRole("rowheader").filter({ hasText: PUESTO_LARGO });
+    const celda = page.getByRole("rowheader").filter({ hasText: PUESTO_SIN_ESPACIOS });
     const enlace = celda.getByRole("link");
     const c = await celda.boundingBox();
     const e = await enlace.boundingBox();
@@ -87,6 +89,9 @@ const IDS = {
   opcion: crypto.randomUUID(),
   entrevista: crypto.randomUUID(),
 };
+
+/** El «ahora» de la prueba de Una postulación: dos días después de la última visita al celular (24-dic-2026). */
+const RELOJ_DE_LA_PRUEBA = "2026-12-26T15:00:00Z";
 
 function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
   const dia = (n: number) => `2026-12-${String(n).padStart(2, "0")}T15:00:00Z`;
@@ -210,6 +215,9 @@ for (const ancho of [360, 1280]) {
       (url) => url.pathname === `${ruta}/mensajes`,
       (r) => r.fulfill({ json: MENSAJE_LARGO }),
     );
+    // El reloj queda después de la última fecha de la postulación: «Hoy» y «Ayer» no dependen del día en que corre
+    // la prueba, y ninguna visita al celular queda en el futuro.
+    await page.clock.setFixedTime(RELOJ_DE_LA_PRUEBA);
     await page.goto(`/mis-postulaciones/${IDS.postulacion}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_SIN_ESPACIOS);
     await expect(page.getByText(MENSAJE_LARGO.mensajes[0]?.texto ?? "")).toBeVisible();
