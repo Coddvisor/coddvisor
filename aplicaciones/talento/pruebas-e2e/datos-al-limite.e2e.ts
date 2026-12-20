@@ -3,13 +3,8 @@
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
 import { puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
+import { PUESTO_LARGO } from "./escenario.ts";
 
-/** El puesto más largo que acepta el aviso: 120 caracteres. */
-const PUESTO_LARGO =
-  "Ayudante de cocina y atención al público para el turno de la mañana en el local del centro, con ganas de aprender".padEnd(
-    120,
-    "a",
-  );
 const puestoAlLimite = (s: string) => (s === "publicado" ? PUESTO_LARGO : puesto(s));
 
 for (const ancho of [360, 1280]) {
