@@ -40,7 +40,9 @@ export interface Conexion extends BaseDeLaApp {
  * Cuando la base tarda, se degrada así: la consulta que pasa el tope se corta
  * (57014), la transacción se deshace entera, la conexión vuelve al grupo y el
  * pedido responde 503 «inténtelo de nuevo» si su ruta traduce los errores de
- * la base (problema.ts de empleo y tesorería, falloDeIdentidad). Una ruta que
+ * la base (problema.ts de empleo y tesorería, falloDeIdentidad). Un pedido
+ * que espera una conexión libre más que esperaPorUnaConexionS se rinde sin
+ * empezar (QUEUE_TIMEOUT) y esas mismas rutas también responden 503. Una ruta que
  * no los traduce (la de la cuenta, por ejemplo) todavía responde 500, como
  * cualquier error que llega a app.onError: traducir ahí los que se repiten
  * queda pendiente. En los dos casos no se pierde ni queda a medias ningún
@@ -77,6 +79,9 @@ export async function conexionPostgres(
     ...(conexiones === undefined ? {} : { max: conexiones }),
   } as const;
   // Un número entero de segundos y nada más: va pegado al SQL de cada pedido.
+  // Esta guarda solo cuida el SQL; el rango que tiene sentido (más que el
+  // candado, menos que la espera por una conexión) lo exige el entorno
+  // (BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA), no esta función.
   if (!Number.isInteger(segundosPorConsulta) || segundosPorConsulta < 1)
     throw new Error("El tope por consulta tiene que ser un número entero de segundos, desde 1");
   const tope = `${segundosPorConsulta}s`;

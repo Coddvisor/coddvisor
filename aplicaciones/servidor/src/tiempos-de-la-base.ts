@@ -1,6 +1,12 @@
-// Cuánto espera un pedido a la base, en un solo lugar: las esperas dependen
+// Cuánto espera un pedido de la aplicación a la base: las esperas dependen
 // unas de otras (el tope de cada consulta tiene que caber entre la espera por
-// un candado y la espera por una conexión) y, separadas, se desordenan.
+// un candado y la espera por una conexión) y, separadas, se desordenan. Que el
+// tope quepa entre las dos le guarda la conexión que se suelta al primero de
+// la fila, no a toda la fila: los demás pueden rendirse (QUEUE_TIMEOUT) y
+// responden 503, como la consulta cortada. No están aquí las de los trabajos
+// de fondo (su lock_timeout en trabajos.ts y su statement_timeout,
+// SEGUNDOS_POR_TRANSACCION, en modulos/empleo/servidor/trabajos.ts) ni la
+// espera por un candado, que vive en identidad (ESPERA_POR_UN_CANDADO).
 import { ESPERA_POR_UN_CANDADO } from "@coddvisor/identidad/servidor";
 
 /**

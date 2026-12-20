@@ -102,10 +102,13 @@ const Esquema = z.object({
    * el tope, la base la corta, deshace el pedido entero y la persona ve
    * «inténtelo de nuevo» (503). Más que la espera por un candado, para que un
    * candado tomado se lea como tal (55P03) y no como una consulta lenta;
-   * menos que la espera por una conexión libre, para que un pedido en la fila
-   * reciba la conexión que suelta la consulta cortada antes de rendirse.
-   * Por eso va de 4 a 9 s, y subirlo más pide mover esas dos esperas
-   * (tiempos-de-la-base.ts), no solo el dato.
+   * menos que la espera por una conexión libre, para que el primero de la
+   * fila reciba la conexión que suelta la consulta cortada antes de
+   * rendirse. Solo el primero por cada conexión que se suelta, y solo si el
+   * pedido que la tenía hacía una sola consulta lenta: los que siguen en la
+   * fila pueden rendirse igual (QUEUE_TIMEOUT), y también responden 503
+   * «inténtelo de nuevo». Por eso va de 4 a 9 s, y subirlo más pide mover
+   * esas dos esperas (tiempos-de-la-base.ts), no solo el dato.
    *
    * Rige para los dos servidores, Talento y el sistema (EsquemaDelSistema),
    * porque comparten conexion.ts. Las rutas del sistema de hoy (identidad,
