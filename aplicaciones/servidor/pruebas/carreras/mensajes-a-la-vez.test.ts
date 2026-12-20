@@ -2,8 +2,10 @@
 // la vez. Sin un candado sobre la postulación, N mensajes del mismo lado ven
 // todos el conteo en 0 y todos se guardan: el freno contra el abuso no frena
 // nada justo cuando alguien abusa. Cada lado cuenta lo suyo: la persona
-// frenada no frena al negocio. Corre sobre la imagen de Supabase
-// (PostgreSQL 17), la de la base real, por las rutas del servidor.
+// frenada no frena al negocio. La prueba traba antes la postulación (el mismo
+// candado que toman las rutas) y la suelta cuando todos los pedidos esperan, así
+// que no depende de cómo se reparta el tiempo. Corre sobre la imagen de
+// Supabase (PostgreSQL 17), la de la base real, por las rutas del servidor.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { escribir, postulacionCon } from "../entrevistas-apoyo.ts";
@@ -24,26 +26,38 @@ afterAll(async () => {
 });
 
 describe("RF-TAL-13: mensajes a la vez contra el tope del día", () => {
-  it("RF-TAL-13: cada lado escribe tope+5 mensajes a la vez y los dos quedan exactamente en su tope (CV078)", async () => {
-    // Un tope chico, para que la carrera sea de pocos pedidos y no de ciento ochenta.
+  it("RF-TAL-13: cada lado escribe tope+2 mensajes a la vez, todos esperando el candado de la postulación, y los dos quedan exactamente en su tope (CV078)", async () => {
+    // Un tope chico y pocos pedidos de más: la carrera es de pocos pedidos, y
+    // los de los dos lados caben juntos en el grupo de conexiones del servidor
+    // (diez), para que todos puedan esperar el candado a la vez.
+    const SOBRAN = 2;
     await t.dueno(
-      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (nucleo.uuid_nuevo(), 'PE', 'talento.mensajes_por_dia', '2000-01-01', 3, 'prueba')",
+      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (nucleo.uuid_nuevo(), 'PE', 'talento.mensajes_por_dia', '2000-01-01', 2, 'prueba')",
     );
     const { g, p, id } = await postulacionCon(t);
     const [fila] = await t.dueno<{ tope: number }>(
       "select empleo.politica_de_hoy('PE', 'talento.mensajes_por_dia') as tope",
     );
     const tope = fila?.tope ?? 0;
-    expect(tope).toBe(3);
+    expect(tope).toBe(2);
 
-    const [dePersona, deNegocio] = await Promise.all([
+    // Con la postulación trabada, los pedidos de los dos lados llegan y esperan.
+    const candado = await t.b.dueno.reserve();
+    await candado`begin`;
+    await candado`select 1 from empleo.postulacion where id = ${id} for update`;
+    const pedidos = tope + SOBRAN;
+    const ambos = Promise.all([
       Promise.all(
-        Array.from({ length: tope + 5 }, (_, i) => escribir(p, "persona", id, `persona ${i}`)),
+        Array.from({ length: pedidos }, (_, i) => escribir(p, "persona", id, `persona ${i}`)),
       ),
       Promise.all(
-        Array.from({ length: tope + 5 }, (_, i) => escribir(g, "negocio", id, `negocio ${i}`)),
+        Array.from({ length: pedidos }, (_, i) => escribir(g, "negocio", id, `negocio ${i}`)),
       ),
     ]);
+    await t.esperarEsperas(pedidos * 2);
+    await candado`commit`;
+    candado.release();
+    const [dePersona, deNegocio] = await ambos;
 
     for (const [lado, respuestas] of [
       ["persona", dePersona],
@@ -62,7 +76,7 @@ describe("RF-TAL-13: mensajes a la vez contra el tope del día", () => {
       expect(
         estados.filter((s) => s === 422),
         `${lado}: ${estados}`,
-      ).toHaveLength(5);
+      ).toHaveLength(SOBRAN);
       const frenado = respuestas.find((r) => r.status === 422);
       if (!frenado) throw new Error(`${lado}: ninguno recibió el freno`);
       expect(((await frenado.json()) as { clave: string }).clave).toBe(
