@@ -1,5 +1,7 @@
-// El registro de empleo no dice nada que la base no diga (RF-TAL-18, RF-TAL-03
-// y RF-TAL-10: las lecturas al día son un derecho del plan): cada permiso que
+// El registro de empleo no dice nada que la base no diga (RF-TAL-18 para los
+// permisos; para los derechos del plan, RF-TAL-03 las opciones por aviso,
+// RF-TAL-05 las publicaciones al mes, RF-TAL-07 los días publicado y RF-TAL-10
+// las lecturas al día): cada permiso que
 // nombra existe en identidad.permiso, cada derecho que nombra existe en cada
 // plan de configuracion.derecho, y el código del módulo no pregunta por un
 // permiso que el registro no nombre. La gravedad y el resto de los permisos
@@ -55,8 +57,8 @@ describe("RF-TAL-18: los permisos que empleo pide", () => {
   });
 });
 
-describe("RF-TAL-03 y RF-TAL-10: los derechos del plan que empleo lee", () => {
-  it("RF-TAL-03 y RF-TAL-10: cada plan trae todos los derechos del registro", async () => {
+describe("RF-TAL-03, 05, 07 y 10: los derechos del plan que empleo lee", () => {
+  it("RF-TAL-03, RF-TAL-05, RF-TAL-07 y RF-TAL-10: cada plan trae todos los derechos del registro", async () => {
     const r = await db.query<{ plan_codigo: string; n: number }>(
       "select plan_codigo, count(distinct clave)::int as n from configuracion.derecho where estado = 'activo' and clave = any($1) group by plan_codigo",
       [[...registroDeEmpleo.derechos]],

@@ -1,9 +1,18 @@
-// RF-TAL-18 y RF-TAL-25: lo que no es de quien pregunta, no existe para él.
-// Un aviso de otro negocio, un negocio del que no es integrante o el panel del
-// equipo responden 404 con la misma respuesta que lo que de verdad no existe:
-// un 403 le diría a quien tantea que ahí hay algo. El 403 queda solo para
-// quien no trae sesión. Las pruebas corren las rutas del módulo solas, sin la
-// app del servidor (apoyo.ts).
+// RF-TAL-18, RF-TAL-25 y RF-TAL-06: lo que no es de quien pregunta, no existe
+// para él. Un aviso de otro negocio, un negocio del que no es integrante o el
+// panel del equipo responden 404 con la misma respuesta que lo que de verdad
+// no existe: un 403 le diría a quien tantea que ahí hay algo. El 403 es para
+// quien no trae sesión y para quien, siendo del negocio, no trae el permiso en
+// ningún local (un vendedor): ahí también lo ajeno y lo inexistente responden
+// igual cuando se trata de otro negocio. Las pruebas corren las rutas del
+// módulo solas, sin la app del servidor (apoyo.ts).
+//
+// Qué casos de sus requerimientos cubre esto y cuáles no: de RF-TAL-18 cubre
+// el vendedor que intenta publicar y el encargado de otro local (con avisos;
+// con postulaciones sigue en aplicaciones/servidor/pruebas), y no cubre el
+// integrante suspendido ni quien postuló a su propio negocio. De RF-TAL-25
+// cubre el 404 a quien no es del equipo; el rol de solo cifras y el resto del
+// panel siguen en aplicaciones/servidor/pruebas/panel-del-equipo.test.ts.
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import {
   type Negocio,
@@ -159,7 +168,7 @@ describe("RF-TAL-18: quien no es integrante del negocio activo, o no trae negoci
     assert.strictEqual(r.status, 404);
   });
 
-  it("RF-TAL-18: el 403 es solo para quien no trae sesión", async () => {
+  it("RF-TAL-18: el 403 es para quien no trae sesión", async () => {
     const r = await s.pedir("/api/talento/avisos", null);
     assert.strictEqual(r.status, 403);
     assert.strictEqual((await problema(r)).clave, "talento.errores.sin_sesion");
@@ -354,7 +363,7 @@ describe("RF-TAL-25: el panel del equipo no dice qué existe", () => {
     });
   }
 
-  it("RF-TAL-25: alguien del equipo en una sesión sin su segundo paso también recibe 404", async () => {
+  it("RF-TAL-06: alguien del equipo en una sesión sin su segundo paso no ve la cola y recibe 404", async () => {
     const sinPaso = { ...equipo, sesion: crypto.randomUUID() };
     const r = await s.pedir("/api/equipo/talento/revisiones", sinPaso);
     assert.strictEqual(r.status, 404);

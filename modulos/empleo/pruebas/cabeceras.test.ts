@@ -1,9 +1,10 @@
-// RF-TAL-07 y RF-TAL-01: lo público se puede guardar en el borde y nada más.
-// La lista, la ficha y los catálogos dicen cuántos segundos se guardan, y ese
-// número lo da el entorno (segundosEnElBorde), no el código. Reportar y contar
-// una visita nunca se guardan, ni cuando fallan. Lo privado no lo marca el
-// módulo como público: su «private, no-store» lo pone la app del servidor a
-// todo lo que está fuera de /api/talento/publico (aplicaciones/servidor, RF-TAL-01).
+// RF-TAL-07: lo público se puede guardar en el borde y nada más. La lista, la
+// ficha y los catálogos dicen cuántos segundos se guardan, y ese número lo da
+// el entorno (segundosEnElBorde), no el código. Reportar y contar una visita
+// nunca se guardan, ni cuando fallan. Lo privado: su «private, no-store» lo
+// pone la app del servidor a todo lo que está fuera de /api/talento/publico
+// (aplicaciones/servidor), no este módulo; aquí solo se comprueba lo que el
+// módulo sí controla.
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { type Negocio, type Quien, type ServidorDeEmpleo, servidorDeEmpleo } from "./apoyo.ts";
 
@@ -54,7 +55,7 @@ describe("RF-TAL-07: lo público dice cuánto se guarda en el borde", () => {
     assert.notInclude(r.headers.get("cache-control") ?? "", "public");
   });
 
-  it("RF-TAL-17: reportar nunca se guarda, ni cuando sale bien ni cuando falla", async () => {
+  it("RF-TAL-07: reportar nunca se guarda, ni cuando sale bien ni cuando falla", async () => {
     const catalogos = (await (await s.pedir("/api/talento/publico/catalogos")).json()) as {
       motivosDeReporte: { codigo: string }[];
     };
