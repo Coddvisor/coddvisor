@@ -45,6 +45,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista, momento, numero } from "../formato.ts";
 import { Camino, etapaDeHoy } from "../piezas/camino.tsx";
+import { claveSegunCantidad } from "../plural.ts";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { raiz } from "./raiz.tsx";
@@ -246,7 +247,13 @@ function Detalle() {
           ) : null}
           {vigente?.situacion === "propuesta" && horas ? (
             <Parrafo tono="suave">
-              {texto("talento.entrevista.celular_al_aceptar", { horas })}
+              {texto(
+                claveSegunCantidad(horas, {
+                  una: "talento.entrevista.celular_al_aceptar_una_hora",
+                  varias: "talento.entrevista.celular_al_aceptar",
+                }),
+                { horas },
+              )}
             </Parrafo>
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
@@ -289,7 +296,15 @@ function Detalle() {
             />
           ) : null}
           {horas ? (
-            <Parrafo tono="suave">{texto("talento.celular_visto.texto", { horas })}</Parrafo>
+            <Parrafo tono="suave">
+              {texto(
+                claveSegunCantidad(horas, {
+                  una: "talento.celular_visto.texto_una_hora",
+                  varias: "talento.celular_visto.texto",
+                }),
+                { horas },
+              )}
+            </Parrafo>
           ) : null}
         </Tarjeta>
       ) : null}
