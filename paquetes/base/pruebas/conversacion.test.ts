@@ -126,11 +126,13 @@ describe("RF-TAL-13: la conversación", () => {
 
   it("RF-TAL-13: cada lado tiene un tope de mensajes por día (CV078)", async () => {
     const c = await postulacionCon(db, t);
+    // El tope que rige hoy en el país del local, el mismo que lee la base.
     const tope = (
-      await db.query<{ v: number }>(
-        "select valor as v from empleo.politica where clave = 'talento.mensajes_por_dia' and estado = 'activo' order by vigente_desde desc limit 1",
+      await db.query<{ v: number | null }>(
+        "select empleo.politica_de_hoy('PE', 'talento.mensajes_por_dia') as v",
       )
-    ).rows[0]?.v as number;
+    ).rows[0]?.v;
+    if (!tope) throw new Error("la política talento.mensajes_por_dia no rige hoy en PE");
     assert.isAbove(tope, 0);
     await enPersona(db, c.cuenta, async () => {
       for (let i = 0; i < tope; i++)
@@ -153,11 +155,13 @@ describe("RF-TAL-13: la conversación", () => {
       "America/Lima",
       c.g.negocio,
     ]);
+    // El tope que rige hoy en el país del local, el mismo que lee la base.
     const tope = (
-      await db.query<{ v: number }>(
-        "select valor as v from empleo.politica where clave = 'talento.mensajes_por_dia' and estado = 'activo' order by vigente_desde desc limit 1",
+      await db.query<{ v: number | null }>(
+        "select empleo.politica_de_hoy('PE', 'talento.mensajes_por_dia') as v",
       )
-    ).rows[0]?.v as number;
+    ).rows[0]?.v;
+    if (!tope) throw new Error("la política talento.mensajes_por_dia no rige hoy en PE");
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       // 6 de la tarde en Lima del 10 de marzo (23:00 UTC): la persona llena su día.
