@@ -112,6 +112,17 @@
     const E = C.E, todos = misAvisos(), p = plan();
     const g = { abiertos: todos.filter(abierto), vencer: todos.filter((a) => !a.estado && a.vence <= 5), cerrados: todos.filter((a) => !abierto(a)), todos };
     const lista = g[E.filtroAv] || g.abiertos;
+    // Sin ningún aviso (no es un filtro sin resultados), la pantalla enseña qué hacer: el ícono, lo que verá aquí y
+    // «Publicar un aviso» como su primer paso y su única acción principal, así que el encabezado no la repite
+    // (EX-10, EX-14, RF-TAL-06). Lo mismo hace producción con `Vacio`. Los datos de la maqueta siempre traen avisos:
+    // este estado se ve borrando los de `negocioSesion` en `datos.js`. (Cambio del 20-dic-2026.)
+    if (!todos.length) return {
+      titulo: 'Mis avisos', corto: 'Mis avisos',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mis avisos</h1><p class="enc__bajada">Plan ${p.nombre}: usó ${E.usadas} de ${p.publicaciones} publicaciones de diciembre.</p></div></div>
+        <div class="vacio tarjeta">${ic('maletin', 'ic-24')}<p><b>Todavía no tiene avisos</b><br>Cuente qué puesto busca y cuánto paga. Lo ven quienes buscan trabajo cerca de su local.</p><a class="btn btn-1" href="#publicar">${ic('mas')}Publicar un aviso</a></div>
+      </div>`,
+    };
     return {
       titulo: 'Mis avisos', corto: 'Mis avisos',
       html: `<div class="pagina">
