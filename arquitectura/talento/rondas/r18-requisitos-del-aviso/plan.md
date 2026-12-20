@@ -53,7 +53,7 @@ No hay dependencias nuevas y nada baja al teléfono.
 ### La primera lista del Perú
 
 I: indispensable. S: suma. E: se enseña aquí. Cada frase empieza con «Deja
-fuera a quien». **(abogado)**: se confirma antes de abrir. El negocio ve los
+fuera a quien». **(abogado)**: de las que más pesan; el abogado revisa toda la lista antes de abrir. El negocio ve los
 comunes y los de su oficio; «Otro» ve solo los comunes.
 
 | Oficios | Requisito (código) | Grupos | Deja fuera a quien… |
@@ -91,11 +91,14 @@ comunes y los de su oficio; «Otro» ve solo los comunes.
 | ventas | Anotar a los clientes y volver a buscarlos (`volver_a_contactar`) | I S E | no lo ha hecho antes |
 | ventas | Conocer los productos del local (`conocer_los_productos`) | S E | no los conoce todavía |
 
-Las dos filas marcadas **(abogado)** (`fines_de_semana` y `carne_de_sanidad`)
-se siembran como las demás, porque cada fila es un dato y cambia con una
-solicitud. La revisión del abogado no frena construir ni la publicación de
-prueba: es una condición para abrir al público (R21, «la lista de requisitos de
-R18 revisada por el abogado») y la comprueba T19.
+El abogado revisa **la lista entera**, no solo dos filas: todas son un filtro
+de «deja fuera a quien», y R21 pide «la lista de requisitos de R18 revisada por
+el abogado» como condición para abrir al público. Las dos filas marcadas
+**(abogado)** (`fines_de_semana` y `carne_de_sanidad`) son las de mayor
+atención: es donde más puede pesar la ley. Todas se siembran como las demás,
+porque cada fila es un dato y cambia con una solicitud. La revisión no frena
+construir ni la publicación de prueba; la comprueba T19, sobre toda la lista
+(cambio del 20-dic-2026).
 
 Quedaron fuera a propósito: cargar peso (salud, discapacidad, embarazo),
 conocer las calles de un distrito o llegar temprano (dónde vive), secundaria

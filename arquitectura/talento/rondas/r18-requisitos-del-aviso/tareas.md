@@ -103,9 +103,10 @@ T4 se compara con `main` y con las solicitudes abiertas quién más redefine
 - [ ] T18 Exigir en la base la respuesta al publicar, en la segunda solicitud,
   con el código CV184. Necesita: T17. Cumple: RF-TAL-30. Hecho cuando: la
   prueba «publicar sin responder se rechaza» pasa.
-- [ ] T19 La revisión del abogado de las dos filas marcadas «(abogado)» del plan
-  (`fines_de_semana` y `carne_de_sanidad`): la hace una persona con el abogado,
-  y cada fila cambia con una solicitud si él lo pide. No frena T1 a T18; sí
-  frena abrir al público (R21). Necesita: T8. Cumple: RF-TAL-30. Hecho cuando:
-  la solicitud dice qué dijo el abogado de cada fila y los textos quedan como
-  los dejó.
+- [ ] T19 La revisión del abogado de **toda la lista de requisitos** del plan,
+  con las dos filas marcadas «(abogado)» (`fines_de_semana` y
+  `carne_de_sanidad`) como las de mayor atención: la hace una persona con el
+  abogado, y cada fila cambia con una solicitud si él lo pide. No frena T1 a
+  T18; sí frena abrir al público (R21). Necesita: T8. Cumple: RF-TAL-30. Hecho cuando:
+  la solicitud dice qué dijo el abogado de cada fila de la lista (no solo de
+  las dos marcadas) y los textos quedan como los dejó.
