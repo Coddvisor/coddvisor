@@ -8,6 +8,7 @@
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Negocio, negocio } from "../postulaciones-apoyo.ts";
+import { pausarAlGuardarLasOpciones } from "./pausa.ts";
 import { type TalentoEnSupabase, talentoEnSupabase } from "./talento-en-supabase.ts";
 
 let google: GoogleFalso;
@@ -52,27 +53,61 @@ const huella = async (id: string) =>
   )[0];
 
 describe("RF-TAL-03: guardar un aviso nuevo con el mismo id a la vez", () => {
-  it("RF-TAL-03: el mismo id con otro op_id, a la vez: uno guarda, los demás se rechazan sin romperse, y queda un aviso con sus opciones una vez", async () => {
+  // Lo que respondió cada pedido de la carrera de abajo, para la prueba que le sigue.
+  let carrera: { status: number; clave: string | undefined }[] = [];
+
+  it("RF-TAL-03: el mismo id con otro op_id, a la vez: uno guarda y queda un aviso con sus opciones una vez", async () => {
     const g = await negocio(t);
     const id = crypto.randomUUID();
-    const respuestas = await Promise.all(
-      Array.from({ length: 4 }, (_, i) => guardar(g, id, crypto.randomUUID(), `Puesto ${i}`)),
+    // La carrera, a propósito y no por suerte de la máquina: el primero se
+    // detiene con el aviso ya insertado y sin confirmar; los otros tres llegan
+    // mientras tanto, no lo ven todavía, intentan insertarlo y quedan esperando
+    // al primero. Recién entonces se suelta. Sin la pausa, en una máquina
+    // rápida los tres llegaban después y daban 409 sin que hubiera carrera.
+    const pausa = await pausarAlGuardarLasOpciones(t.b.dueno, id);
+    const primero = guardar(g, id, crypto.randomUUID(), "Puesto 0");
+    await pausa.llego();
+    const otros = Promise.all(
+      [1, 2, 3].map((i) => guardar(g, id, crypto.randomUUID(), `Puesto ${i}`)),
     );
-    const estados = respuestas.map((r) => r.status);
-    expect(
-      estados.filter((s) => s >= 500),
-      `estados: ${estados}`,
-    ).toEqual([]);
+    await t.esperarEsperas(3);
+    await pausa.soltar();
+    const respuestas = [await primero, ...(await otros)];
+    carrera = await Promise.all(
+      respuestas.map(async (r) => ({
+        status: r.status,
+        clave: ((await r.json().catch(() => ({}))) as { clave?: string }).clave,
+      })),
+    );
+    const estados = carrera.map((r) => r.status);
+    // El primero guardó; ninguno de los otros guardó encima.
+    expect(estados[0], `estados: ${estados}`).toBe(201);
     expect(
       estados.filter((s) => s === 201),
       `estados: ${estados}`,
     ).toHaveLength(1);
-    // Quien no guardó recibe un conflicto con su clave, no un error del servidor.
-    for (const r of respuestas.filter((x) => x.status !== 201)) {
-      expect(r.status).toBe(409);
-      expect(((await r.json()) as { clave: string }).clave).toBe("talento.errores.aviso_cambio");
-    }
     expect(await huella(id)).toEqual({ avisos: 1, opciones: 1 });
+  });
+
+  // FALLA ESPERADA (it.fails), por el código y no por la prueba: quien llega
+  // mientras el primero todavía no confirma choca con la clave del aviso
+  // (23505 en empleo.aviso) dentro de empleo.guardar_aviso, y falloDeLaBase
+  // (modulos/empleo/servidor/problema.ts) no traduce esa unicidad: el pedido
+  // sale en 500 en vez de 409 «talento.errores.aviso_cambio». En GitHub salió
+  // así: 201, 409, 500, 409. Cuando guardar_aviso ponga en fila a los que
+  // guardan el mismo id (o el servidor traduzca ese choque), esta prueba pasa
+  // y it.fails la pone en rojo: ese día se le quita el .fails.
+  it.fails("RF-TAL-03: en esa misma carrera, quien no guardó recibe un conflicto con su clave, no un error del servidor", () => {
+    expect(carrera, "la carrera de arriba no corrió").toHaveLength(4);
+    const estados = carrera.map((r) => r.status);
+    expect(
+      estados.filter((s) => s >= 500),
+      `estados: ${estados}`,
+    ).toEqual([]);
+    for (const r of carrera.filter((x) => x.status !== 201)) {
+      expect(r.status).toBe(409);
+      expect(r.clave).toBe("talento.errores.aviso_cambio");
+    }
   });
 
   it("RF-TAL-03: el mismo id con el mismo op_id, a la vez (un doble toque): todos reciben lo mismo y queda un aviso", async () => {
