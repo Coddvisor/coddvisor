@@ -3,7 +3,15 @@
 // La lista y los permisos se simulan en la respuesta del servidor: así salen las seis situaciones a la vez.
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
-import { avisos, local, MOTIVO, puesto, SITUACIONES, verMisAvisos } from "./avisos-simulados.ts";
+import {
+  avisos,
+  local,
+  MOTIVO,
+  puesto,
+  SITUACIONES,
+  verMisAvisos,
+  verMisAvisosSinAvisos,
+} from "./avisos-simulados.ts";
 import { revisar } from "./revisar.ts";
 
 // Con un puesto de palabras como las de verdad, largas: es el que se partía en un teléfono.
@@ -151,4 +159,36 @@ test("RF-TAL-06 y EX-19: la página de un aviso publicado dice cuándo vence", a
   // En el teléfono la tabla esconde «Vence»: la fecha se lee aquí.
   await expect(page.getByText(texto("talento.avisos.vence"), { exact: true })).toBeVisible();
   await expect(page.getByText("15/01/2027")).toBeVisible();
+});
+
+test("RF-TAL-06, EX-14: sin avisos, Mis avisos enseña con un ícono y ofrece Publicar una sola vez", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await verMisAvisosSinAvisos(page, ["talento.publicar_avisos"]);
+  // No hay tabla: hay una pantalla vacía con su título, su explicación y su ícono.
+  await expect(page.getByRole("table")).toHaveCount(0);
+  const vacio = page.getByRole("heading", { level: 2, name: texto("talento.avisos.vacio_titulo") });
+  await expect(vacio).toBeVisible();
+  await expect(page.getByText(texto("talento.avisos.vacio_texto"))).toBeVisible();
+  await expect(vacio.locator("xpath=..").locator("svg").first()).toBeVisible();
+  // El primer paso es «Publicar» y va una sola vez (EX-10): el de arriba no se repite.
+  const publicar = page.getByRole("link", { name: texto("talento.avisos.nuevo") });
+  await expect(publicar).toHaveCount(1);
+  await expect(publicar).toHaveAttribute("href", "/avisos/nuevo");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await revisar(page, "Mis avisos, sin avisos");
+});
+
+test("RF-TAL-18, EX-14: sin avisos y sin permiso para publicar, dice qué esperar y no ofrece Publicar", async ({
+  page,
+}) => {
+  await verMisAvisosSinAvisos(page, []);
+  await expect(
+    page.getByRole("heading", { level: 2, name: texto("talento.avisos.vacio_titulo") }),
+  ).toBeVisible();
+  await expect(page.getByText(texto("talento.avisos.vacio_sin_publicar"))).toBeVisible();
+  await expect(page.getByText(texto("talento.avisos.vacio_texto"))).toHaveCount(0);
+  await expect(page.getByRole("link", { name: texto("talento.avisos.nuevo") })).toHaveCount(0);
+  await expect(page.getByRole("table")).toHaveCount(0);
 });

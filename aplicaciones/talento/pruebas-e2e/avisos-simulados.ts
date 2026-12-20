@@ -83,3 +83,10 @@ export async function verMisAvisos(
   await page.goto("/avisos");
   await expect(page.getByRole("link", { name: puestoDe("publicado") })).toBeVisible();
 }
+
+/** Abre Mis avisos de un negocio que todavía no publicó ninguno. */
+export async function verMisAvisosSinAvisos(page: Page, permisos: readonly string[]) {
+  await simular(page, permisos, []);
+  await page.goto("/avisos");
+  await expect(page.getByRole("heading", { name: texto("talento.avisos.titulo") })).toBeVisible();
+}
