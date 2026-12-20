@@ -30,20 +30,53 @@ describe("RF-TAL-11: la dirección del local", () => {
   });
 });
 
-describe("RF-TAL-19: ningún texto promete un aviso que no existe", () => {
+// Ningún requerimiento dice «no prometer lo que el sistema no hace»: RF-TAL-04 cubre el texto de publicar
+// sin país y nada más. La barrida de todo el catálogo de abajo es una laguna anotada en la solicitud,
+// no de RF-TAL-19 (que es la marca de cada página).
+describe("Sin requerimiento propio: ningún texto promete un aviso que no existe", () => {
   // Talento no tiene hoy ningún canal que avise por su cuenta (ni correo ni mensaje): una frase que
-  // diga «le avisaremos» promete algo que no pasa. Si algún día lo hay, esta lista cambia con él.
-  const PROMESA =
-    /\b(?:le|les|te)\s+(?:avisar[eé]mos|notificar[eé]mos|escribir[eé]mos|llamar[eé]mos)\b/iu;
+  // diga «le avisaremos», «se le avisará» o «recibirá una notificación» promete algo que no pasa. Si
+  // algún día lo hay, esta lista cambia con él. «Avísele a quien administra» es una instrucción
+  // para la persona, no una promesa de Coddvisor, y no entra.
+  const PROMESA = new RegExp(
+    [
+      // Coddvisor le avisa o le notifica, en cualquier tiempo: «le avisaremos», «se le avisará», «le notifica».
+      String.raw`\b(?:se\s+)?(?:le|les|te)\s+(?:avis|notific)\w*`,
+      String.raw`\b(?:avisar|notificar)[eé]mos\b`,
+      // La persona recibe algo que nadie le manda: «recibirá un aviso», «recibirá una notificación».
+      String.raw`\brecibir[aá]n?\s+(?:un|una|el|la)\s+(?:aviso|correo|mensaje|notificaci[oó]n|llamada|alerta)\b`,
+    ].join("|"),
+    "iu",
+  );
 
-  it("RF-TAL-04: publicar sin país disponible no dice «le avisaremos»", () => {
+  it("RF-TAL-04: publicar sin país disponible no promete avisar", () => {
     assert.notMatch(frase("talento.errores.publicar_no_disponible"), PROMESA);
     // Dice lo que pasa con el aviso y qué hacer: queda guardado y se vuelve a intentar.
     assert.match(frase("talento.errores.publicar_no_disponible"), /qued[oó] guardado/iu);
     assert.match(frase("talento.errores.publicar_no_disponible"), /vuelva a intentarlo/iu);
   });
 
-  it("RF-TAL-19: ninguna frase de Talento promete avisar", () => {
+  it("la barrida atrapa las promesas de aviso con sus formas, y deja pasar la instrucción", () => {
+    for (const promesa of [
+      "Le avisamos cuando esté listo.",
+      "Se le avisará por correo.",
+      "Le avisaremos cuando esté listo.",
+      "Recibirá un aviso cuando esté listo.",
+      "Recibirá una notificación en su celular.",
+      "Le notificará el sistema.",
+      "Les notificaremos el resultado.",
+    ])
+      assert.match(promesa, PROMESA, promesa);
+    for (const instruccion of ["Avísele a quien administra Coddvisor.", "Pídale que le escriba."])
+      assert.notMatch(instruccion, PROMESA, instruccion);
+  });
+
+  it("el aviso en revisión dice dónde se verá cuando salga, no que se le va a avisar", () => {
+    // La barrida de abajo lo encontró: «Le avisamos aquí cuando salga» suena a un aviso que nadie manda.
+    assert.match(frase("talento.avisos.en_revision_texto"), /lo ver[aá] aqu[ií]/iu);
+  });
+
+  it("ninguna frase de Talento promete avisar", () => {
     for (const [clave, f] of Object.entries(t)) assert.notMatch(f, PROMESA, clave);
   });
 });
@@ -131,8 +164,7 @@ describe("RF-TAL-18: una sola frase para «su rol no le permite»", () => {
 
 describe("RF-TAL-18: el paso a paso de la app de códigos", () => {
   it("RF-TAL-18: quien invita a su equipo ve una app de ejemplo y los pasos en orden", () => {
-    const porQue = frase("talento.integrantes.segundo_paso_por_que");
-    assert.match(porQue, /Google Authenticator/u);
+    // El ejemplo va una sola vez, en los pasos: ahí es donde la persona abre la app.
     const pasos = frase("talento.equipo.anotar_texto");
     assert.match(pasos, /Google Authenticator/u);
     // Primero abrir la app, después poner la clave, por último escribir el código.

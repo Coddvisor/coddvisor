@@ -2,9 +2,11 @@
 // para proponer una entrevista) se dice en singular cuando es uno: «una hora» y «el próximo día»,
 // nunca «1 horas» ni «1 días». La política la cambia un administrador, así que un valor de 1 es
 // posible y la pantalla no puede dar por hecho que son varias.
-import { texto } from "@coddvisor/textos";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import { textoDelFallo } from "./fallo.ts";
+import { HorasDelCelular, horasEnFrase } from "./piezas/horas-del-celular.tsx";
 import { claveSegunCantidad } from "./plural.ts";
 
 const CLAVES = { una: "una", varias: "varias" };
@@ -23,16 +25,33 @@ describe("RF-TAL-11: la clave según la cantidad", () => {
 });
 
 describe("RF-TAL-11: el celular que ve el negocio, en singular y en plural", () => {
-  it("RF-TAL-11: las horas de la política se dicen «una hora» cuando es una", () => {
-    const una = texto("talento.entrevista.celular_al_aceptar_una_hora");
-    const varias = texto("talento.entrevista.celular_al_aceptar", { horas: "24" });
-    assert.match(una, /hasta una hora despu[eé]s/u);
-    assert.notMatch(una, /\b1 horas\b/u);
-    assert.match(varias, /hasta 24 horas despu[eé]s/u);
-    const vista = texto("talento.celular_visto.texto_una_hora");
-    assert.match(vista, /hasta una hora despu[eé]s/u);
-    assert.notMatch(vista, /\b1 horas\b/u);
-    assert.match(texto("talento.celular_visto.texto", { horas: "24" }), /hasta 24 horas/u);
+  // La pantalla Una postulación pinta estos dos párrafos con HorasDelCelular: si volviera a pasar el
+  // número a mano, con 1 saldría «1 horas» o «hasta 1 después de la entrevista», y estas pruebas caen.
+  const PARRAFOS = [
+    "talento.entrevista.celular_al_aceptar",
+    "talento.celular_visto.texto",
+  ] as const;
+  const html = (clave: (typeof PARRAFOS)[number], horas: number) =>
+    renderToStaticMarkup(createElement(HorasDelCelular, { clave, horas }));
+
+  it("RF-TAL-11: con una hora de la política, los dos párrafos dicen «una hora»", () => {
+    for (const clave of PARRAFOS) {
+      const dice = html(clave, 1);
+      assert.match(dice, /hasta una hora despu[eé]s de la entrevista/u, clave);
+      assert.notMatch(dice, /\b1 horas?\b/u, clave);
+    }
+  });
+
+  it("RF-TAL-11: con varias horas dicen cuántas, y con 24 no cambia lo de antes", () => {
+    for (const clave of PARRAFOS) {
+      assert.match(html(clave, 24), /hasta 24 horas despu[eé]s de la entrevista/u, clave);
+      assert.match(html(clave, 2), /hasta 2 horas despu[eé]s/u, clave);
+    }
+  });
+
+  it("RF-TAL-11: la frase de las horas elige entre «una hora» y «{horas} horas»", () => {
+    assert.strictEqual(horasEnFrase(1), "una hora");
+    assert.strictEqual(horasEnFrase(48), "48 horas");
   });
 });
 

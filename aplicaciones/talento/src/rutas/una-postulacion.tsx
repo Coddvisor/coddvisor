@@ -45,7 +45,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista, momento, numero } from "../formato.ts";
 import { Camino, etapaDeHoy } from "../piezas/camino.tsx";
-import { claveSegunCantidad } from "../plural.ts";
+import { HorasDelCelular } from "../piezas/horas-del-celular.tsx";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { raiz } from "./raiz.tsx";
@@ -202,7 +202,7 @@ function Detalle() {
   const conConversacion = hayConversacion(p, mensajes);
   const situacion = e ? situacionDeLaEntrevista(e) : null;
   // Las horas de la ventana del celular: sin política vigente no se dice un número.
-  const horas = e?.horasCelularDespues == null ? null : numero(e.horasCelularDespues);
+  const horas = e?.horasCelularDespues ?? null;
   const escribible = p.situacion === "me_interesa" && !p.negocioBloqueado;
   // Lo que dice cada hito del camino, debajo de su nombre.
   const detalles = {
@@ -246,15 +246,7 @@ function Detalle() {
             </Parrafo>
           ) : null}
           {vigente?.situacion === "propuesta" && horas ? (
-            <Parrafo tono="suave">
-              {texto(
-                claveSegunCantidad(horas, {
-                  una: "talento.entrevista.celular_al_aceptar_una_hora",
-                  varias: "talento.entrevista.celular_al_aceptar",
-                }),
-                { horas },
-              )}
-            </Parrafo>
+            <HorasDelCelular clave="talento.entrevista.celular_al_aceptar" horas={horas} />
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
           {vigente?.situacion === "propuesta" && !vigente.direccionPorRevisar ? (
@@ -295,17 +287,7 @@ function Detalle() {
               pasos={p.celularVistoEn.map((v) => ({ titulo: momento(v) }))}
             />
           ) : null}
-          {horas ? (
-            <Parrafo tono="suave">
-              {texto(
-                claveSegunCantidad(horas, {
-                  una: "talento.celular_visto.texto_una_hora",
-                  varias: "talento.celular_visto.texto",
-                }),
-                { horas },
-              )}
-            </Parrafo>
-          ) : null}
+          {horas ? <HorasDelCelular clave="talento.celular_visto.texto" horas={horas} /> : null}
         </Tarjeta>
       ) : null}
       <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")}>
