@@ -99,17 +99,10 @@ describe("RNF-DIS-03: cada consulta del pedido tiene su tope de tiempo", () => {
     expect(f?.tope).toBe(`${TOPE_S}s`);
   });
 
-  it("RNF-DIS-03: el tope es por consulta, no por pedido: varias consultas bajo el tope suman más que él y pasan", async () => {
-    // Es el peor caso que queda (lo anota conexion.ts): un pedido con n
-    // consultas puede durar hasta n veces el tope.
-    const [f] = await conexion.enTransaccion(async (tx) => {
-      await tx.consultar("select pg_catalog.pg_sleep($1)", [TOPE_S * 0.6]);
-      return tx.consultar<{ ok: number }>("select 1 as ok, pg_catalog.pg_sleep($1)", [
-        TOPE_S * 0.6,
-      ]);
-    });
-    expect(f?.ok).toBe(1);
-  });
+  // Pendiente, sin prueba a propósito: el tope es por consulta, no por pedido
+  // (lo anota conexion.ts). Una prueba de que varias consultas bajo el tope
+  // que suman más que él pasan exigiría ese defecto, y frenaría el arreglo
+  // (transaction_timeout o la lista de negocios en una sola consulta).
 
   it("RNF-DIS-03: un pedido cuya consulta pasa el tope responde 503 intente_de_nuevo y no deja nada escrito", async () => {
     const p = perfil();
