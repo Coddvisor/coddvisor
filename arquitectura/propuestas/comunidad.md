@@ -10,6 +10,13 @@ Responde tres pedidos de la fundadora del 26 de noviembre de 2026:
    emprendedores, comerciantes y negocios?»
 3. Que sea «lo más dinámico posible, tipo Reddit o X».
 
+**Cambio del 20 de diciembre de 2026.** Donde esta página dice que la comunidad
+y las cuentas viven en `coddvisor-sistema`, manda
+[bases-por-producto.md](bases-por-producto.md): ese proyecto se retira, y la
+comunidad se muda a `coddvisor-talento`, donde ya están las cuentas nuevas, antes
+de que alguien pueda escribir en ella. Sigue siendo una sola cuenta por persona y
+sigue sin ver ningún dato de los negocios.
+
 La evidencia, con sus fuentes, está en
 [comunidad-evidencia.md](comunidad-evidencia.md). Lo que no se pudo confirmar
 está marcado allí.
