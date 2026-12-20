@@ -15,7 +15,10 @@ import {
 import type { drizzle as drizzlePGlite } from "drizzle-orm/pglite";
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { ESPERA_POR_UNA_CONEXION_S } from "./tiempos-de-la-base.ts";
+import {
+  ESPERA_POR_UNA_CONEXION_S,
+  SEGUNDOS_POR_CONSULTA_POR_DEFECTO,
+} from "./tiempos-de-la-base.ts";
 
 export interface Conexion extends BaseDeLaApp {
   /** Drizzle para Better Auth, con el rol coddvisor_autenticacion. */
@@ -28,12 +31,35 @@ export interface Conexion extends BaseDeLaApp {
  * url: un rol que solo puede tomar coddvisor_app. urlAutenticacion: un rol
  * que hereda coddvisor_autenticacion y nada más. conexiones: cuántas abre
  * cada grupo como máximo (BASE_DE_DATOS_CONEXIONES); si falta, las de
- * postgres.js.
+ * postgres.js. segundosPorConsulta: el tope de cada consulta de un pedido de
+ * la aplicación (BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA); si falta, el de
+ * fábrica, nunca sin tope.
+ *
+ * Cuando la base tarda, se degrada así: la consulta que pasa el tope se corta
+ * (57014), la transacción se deshace entera, la conexión vuelve al grupo y el
+ * pedido responde 503 «inténtelo de nuevo» (problema.ts de cada módulo). No
+ * se pierde ni queda a medias ningún dato, y repetirlo con el mismo op_id es
+ * seguro.
+ *
+ * El tope es por consulta, no por pedido: un pedido con n consultas puede
+ * durar hasta n topes. El peor de hoy es la lista de negocios del panel del
+ * equipo (rutaNegocios en modulos/empleo/servidor/rutas.ts): hasta 100 filas
+ * por página y una consulta de zona horaria por fila, unas 103 consultas en
+ * una transacción; con el tope de fábrica, en teoría más de 800 s, más que
+ * los 150 s en que el motor corta la copia. En la práctica cada una tarda
+ * milisegundos; el tope por pedido (transaction_timeout de PostgreSQL 17, o
+ * esa lista en una sola consulta) queda pendiente.
+ *
+ * Better Auth (urlAutenticacion) no lleva este tope: sus consultas las arma
+ * su propia librería, fuera de enTransaccion.
  */
 export async function conexionPostgres(
   url: string,
   urlAutenticacion: string,
-  { conexiones }: { conexiones?: number } = {},
+  {
+    conexiones,
+    segundosPorConsulta = SEGUNDOS_POR_CONSULTA_POR_DEFECTO,
+  }: { conexiones?: number; segundosPorConsulta?: number } = {},
 ): Promise<Conexion> {
   // En el motor de Supabase, postgres.js no lee por node:net sino por las
   // conexiones de Deno (src/edge/enchufes-de-deno.ts): eso lo decide el
@@ -44,6 +70,10 @@ export async function conexionPostgres(
     queue_timeout: ESPERA_POR_UNA_CONEXION_S,
     ...(conexiones === undefined ? {} : { max: conexiones }),
   } as const;
+  // Un número entero de segundos y nada más: va pegado al SQL de cada pedido.
+  if (!Number.isInteger(segundosPorConsulta) || segundosPorConsulta < 1)
+    throw new Error("El tope por consulta tiene que ser un número entero de segundos, desde 1");
+  const tope = `${segundosPorConsulta}s`;
   const deAutenticacion = postgres(urlAutenticacion, opciones);
   const deLaApp = postgres(url, opciones);
   return {
@@ -53,6 +83,7 @@ export async function conexionPostgres(
         await tx.unsafe("set local role coddvisor_app");
         await tx.unsafe(`set local search_path = ${CAMINO_DE_BUSQUEDA}`);
         await tx.unsafe(`set local lock_timeout = '${ESPERA_POR_UN_CANDADO}'`);
+        await tx.unsafe(`set local statement_timeout = '${tope}'`);
         return fn({
           async consultar<F>(sql: string, params: readonly unknown[] = []) {
             return (await tx.unsafe(sql, [...params] as never[])) as unknown as F[];

@@ -27,6 +27,7 @@ export const entornoDePrueba = (base = "postgres://no-se-usa"): Entorno => ({
   VISITAS_POR_IP_POR_HORA: 300,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
   BASE_DE_DATOS_CONEXIONES: 2,
+  BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: 8,
   PUERTO: 8787,
 });
 

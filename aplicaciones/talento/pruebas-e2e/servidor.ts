@@ -67,6 +67,7 @@ const entorno = {
   VISITAS_POR_IP_POR_HORA: 300,
   CABECERA_DE_LA_IP: "cf-connecting-ip",
   BASE_DE_DATOS_CONEXIONES: 2,
+  BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: 8,
 };
 // El origen de la prueba es http://localhost: Chromium lo trata como seguro y
 // acepta la cookie __Host- con Secure, igual que en https.

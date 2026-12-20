@@ -165,9 +165,11 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "40P01":
     case "55P03":
     case "40001":
+    case "57014":
       // Dos operaciones se cruzaron sobre lo mismo (un bloqueo mutuo, un
-      // candado que no esperó, una serialización): la base deshizo esta y
-      // nada quedó a medias. Se puede repetir con el mismo op_id.
+      // candado que no esperó, una serialización), o una consulta pasó su
+      // tope de tiempo (BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA): la base deshizo
+      // esta y nada quedó a medias. Se puede repetir con el mismo op_id.
       return { status: 503, clave: "talento.errores.intente_de_nuevo" };
     default:
       if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))

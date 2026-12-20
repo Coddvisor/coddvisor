@@ -107,8 +107,10 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
     case "40P01":
     case "55P03":
     case "40001":
-      // Se cruzaron dos operaciones o falta un dato con fecha: nada quedó a
-      // medias y se puede repetir con el mismo op_id.
+    case "57014":
+      // Se cruzaron dos operaciones, una consulta pasó su tope de tiempo o
+      // falta un dato con fecha: nada quedó a medias y se puede repetir con
+      // el mismo op_id.
       return { status: 503, clave: "identidad.errores.intente_de_nuevo" };
     default:
       return null;
