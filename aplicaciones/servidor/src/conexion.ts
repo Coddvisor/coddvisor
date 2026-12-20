@@ -15,20 +15,13 @@ import {
 import type { drizzle as drizzlePGlite } from "drizzle-orm/pglite";
 import { drizzle as drizzlePostgres } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { ESPERA_POR_UNA_CONEXION_S } from "./tiempos-de-la-base.ts";
 
 export interface Conexion extends BaseDeLaApp {
   /** Drizzle para Better Auth, con el rol coddvisor_autenticacion. */
   readonly autenticacion: ReturnType<typeof drizzlePGlite> | ReturnType<typeof drizzlePostgres>;
   cerrar(): Promise<void>;
 }
-
-/**
- * Lo más que espera un pedido por una conexión libre de su grupo. Con las
- * esperas por un candado cortas (ESPERA_POR_UN_CANDADO), una conexión se
- * suelta pronto; si igual no hay, el pedido falla y se puede repetir, en vez
- * de esperar hasta que el motor corta la copia a los 150 s.
- */
-const ESPERA_POR_UNA_CONEXION_S = 10;
 
 /**
  * Sobre PostgreSQL: dos grupos de conexiones, cada uno con su credencial.
