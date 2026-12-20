@@ -1,18 +1,17 @@
 // Lo que empleo registra, en un solo lugar (skill modulo, «Lo que registra
-// cada módulo»). Los permisos los define identidad (identidad.permiso) y los
-// derechos del plan son filas de configuracion.derecho: aquí van sus códigos,
-// con el mismo formato que usa identidad, y pruebas/registro.test.ts los
-// compara con la base para que este archivo no vuelva a decir otra cosa.
+// cada módulo»). Los permisos los define identidad (modulos/identidad/registro.ts
+// y la tabla identidad.permiso, con su gravedad) y los derechos del plan son
+// filas de configuracion.derecho: aquí van solo los códigos por los que empleo
+// pregunta, nunca su gravedad, que es de identidad. pruebas/registro.test.ts
+// comprueba que cada uno exista en la base y que el servidor no pregunte por
+// uno que este archivo no nombre.
 
 export const registroDeEmpleo = {
   modulo: "empleo",
   /** El espacio de nombres de sus textos en el catálogo (paquetes/textos). */
   textos: "talento",
-  /** Los permisos que pide, definidos en identidad, con su gravedad. */
-  permisos: {
-    "talento.publicar_avisos": { gravedad: "normal" },
-    "talento.revisar_postulantes": { gravedad: "normal" },
-  },
+  /** Los permisos por los que pregunta, definidos en identidad. */
+  permisos: ["talento.publicar_avisos", "talento.revisar_postulantes"],
   /** Los derechos del plan que lee: cuánto trae cada plan de cada cosa. */
   derechos: [
     "talento.dias_publicado",

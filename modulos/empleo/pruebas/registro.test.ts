@@ -1,10 +1,12 @@
-// El registro de empleo dice lo mismo que la base (RF-TAL-18, RF-TAL-03 y
-// RF-TAL-10: las lecturas al día son un derecho del plan): los
-// permisos que pide están en identidad.permiso con la misma gravedad, los
-// derechos del plan que lee son los de configuracion.derecho, y el código del
-// módulo no pregunta por un permiso que el registro no nombre. Si alguien
-// cambia uno sin el otro, esta prueba frena antes de que el registro vuelva a
-// mentir (la auditoría del 20-dic-2026 lo encontró sin usar y desactualizado).
+// El registro de empleo no dice nada que la base no diga (RF-TAL-18, RF-TAL-03
+// y RF-TAL-10: las lecturas al día son un derecho del plan): cada permiso que
+// nombra existe en identidad.permiso, cada derecho que nombra existe en cada
+// plan de configuracion.derecho, y el código del módulo no pregunta por un
+// permiso que el registro no nombre. La gravedad y el resto de los permisos
+// de Talento son de identidad (modulos/identidad/registro.ts): aquí no se
+// copian ni se comparan, para que un permiso nuevo de otro carril no rompa
+// esta prueba. La auditoría del 20-dic-2026 lo encontró sin usar y
+// desactualizado.
 import { readdirSync, readFileSync } from "node:fs";
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import type { PGlite } from "@electric-sql/pglite";
@@ -32,14 +34,15 @@ function codigosQueUsaElServidor(): string[] {
 }
 
 describe("RF-TAL-18: los permisos que empleo pide", () => {
-  it("RF-TAL-18: son los permisos de talento que define identidad, con su gravedad, y nada más", async () => {
-    const r = await db.query<{ codigo: string; es_grave: boolean }>(
-      "select codigo, es_grave from identidad.permiso where estado = 'activo' and codigo like 'talento.%' order by codigo",
+  it("RF-TAL-18: cada permiso del registro existe en identidad.permiso", async () => {
+    const r = await db.query<{ codigo: string }>(
+      "select codigo from identidad.permiso where estado = 'activo' and codigo = any($1)",
+      [[...registroDeEmpleo.permisos]],
     );
-    const deLaBase = Object.fromEntries(
-      r.rows.map((f) => [f.codigo, { gravedad: f.es_grave ? "grave" : "normal" }]),
+    assert.deepStrictEqual(
+      r.rows.map((f) => f.codigo).sort(),
+      [...registroDeEmpleo.permisos].sort(),
     );
-    assert.deepStrictEqual(registroDeEmpleo.permisos, deLaBase);
   });
 
   it("RF-TAL-18: toda pregunta por un permiso del servidor está en el registro", async () => {
@@ -48,27 +51,17 @@ describe("RF-TAL-18: los permisos que empleo pide", () => {
     const preguntados = codigosQueUsaElServidor().filter((c) => permisos.has(c));
     assert.isAbove(preguntados.length, 0, "el servidor ya no pregunta por ningún permiso");
     for (const codigo of preguntados)
-      assert.property(registroDeEmpleo.permisos, codigo, `${codigo} falta en el registro`);
+      assert.include(registroDeEmpleo.permisos, codigo, `${codigo} falta en el registro`);
   });
 });
 
 describe("RF-TAL-03 y RF-TAL-10: los derechos del plan que empleo lee", () => {
-  it("RF-TAL-03 y RF-TAL-10: son los derechos de talento de configuracion.derecho, sin faltar ni sobrar", async () => {
-    const r = await db.query<{ clave: string }>(
-      "select distinct clave from configuracion.derecho where estado = 'activo' and clave like 'talento.%' order by clave",
-    );
-    assert.deepStrictEqual(
-      [...registroDeEmpleo.derechos].sort(),
-      r.rows.map((f) => f.clave),
-    );
-  });
-
   it("RF-TAL-03 y RF-TAL-10: cada plan trae todos los derechos del registro", async () => {
     const r = await db.query<{ plan_codigo: string; n: number }>(
-      "select plan_codigo, count(*)::int as n from configuracion.derecho where estado = 'activo' and clave = any($1) group by plan_codigo",
+      "select plan_codigo, count(distinct clave)::int as n from configuracion.derecho where estado = 'activo' and clave = any($1) group by plan_codigo",
       [[...registroDeEmpleo.derechos]],
     );
-    assert.isAbove(r.rows.length, 0);
+    assert.isAbove(r.rows.length, 0, "ningún plan trae los derechos del registro");
     for (const f of r.rows)
       assert.strictEqual(f.n, registroDeEmpleo.derechos.length, `el plan ${f.plan_codigo}`);
   });
