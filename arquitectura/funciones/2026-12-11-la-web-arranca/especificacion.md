@@ -2,6 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-11
+Aprobó: FA, 2026-12-20
 Cumple: RNF-POR-01, RNF-POR-02, RNF-POR-03, RF-PLA-01, RF-NEG-05, RF-REG-03, RNF-CFG-01, RNF-SEG-01, EX-05, EX-22, EX-26, EX-17, EX-18
 
 ## Para qué

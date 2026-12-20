@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-20
+Aprobó: FA, 2026-12-20
 
 Lo escribió la sesión con el subagente `arquitecto`, que leyó la
 especificación aclarada del 20-dic-2026, las bases, los planes vecinos y el
@@ -14,6 +15,7 @@ la tabla de estados del menú y las dependencias de abajo. Las decisiones de
 estructura (D1 a D12) las tomó la sesión con la opción recomendada: quien
 apruebe el plan las aprueba o las cambia, y las que más conviene mirar son D4,
 D8, D10, D12 y los puntos de «Lo que la especificación pide distinto».
+FA confirmó D4, D8, D10 y D12 el 20-dic-2026 y aprobó el plan.
 
 ## Antes de empezar
 
