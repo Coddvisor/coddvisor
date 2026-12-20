@@ -31,9 +31,19 @@ módulo) pueden ir a la vez.
   opciones de su versión; **y un aviso visible publicado antes de la migración,
   sin postulaciones, recibe su primera postulación después y la persona la
   abre, sin 404**); después el relleno, que cubre las versiones con
-  postulaciones y la vigente de cada fila de `empleo.aviso_publicado`.
+  postulaciones y la vigente de cada fila de `empleo.aviso_publicado`. El
+  relleno lee `empleo.aviso_version` y `empleo.postulacion`, que tienen la
+  seguridad por fila forzada y a quien migra no lo deja pasar: la migración las
+  desforza con `alter table ... no force row level security` bajo la marca
+  `-- contraer:` (el precedente de `identidad.membresia` en
+  `20261209100000_empleo_postulaciones.sql`), copia y las vuelve a forzar en la
+  misma transacción. La prueba de T2 arma sus datos antes de la migración
+  (como `indice-de-membresias-al-migrar.test.ts`), exige filas en la foto (no
+  cero) y comprueba que las dos terminan forzadas: es la que atrapa este
+  hueco, porque el ensayo de migraciones corre sobre una base vacía.
   Necesita: T1. Cumple: RF-TAL-09. Hecho cuando: las dos pruebas del relleno
-  pasan.
+  pasan, la foto tiene las filas esperadas y las dos tablas terminan
+  forzadas.
 - [ ] T3 La postulación lee lo que aceptó: primero las pruebas (el negocio
   corrige a S/ 1,250.00 y la persona sigue leyendo 1300.00 con sus horas y
   días; el aviso se cierra y sigue igual; el negocio cambia de nombre y sigue
