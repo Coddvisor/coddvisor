@@ -4,8 +4,11 @@ Esta guía dice cómo se hace la prueba de salida de la ola 5 con personas, la
 que pide `../../bases/07-primer-alcance.md` en la fila de la ola 5, «Cómo se
 prueba», y la decisión D1 de `talento.md`. La hace el equipo. Desde el
 repositorio no se contrata, no se compra ni se despliega nada, y
-talento.coddvisor.com sigue mostrando el prototipo hasta que se cumpla toda
-«La lista para abrir» de `talento.md`. Cumplir este ensayo no la reemplaza.
+talento.coddvisor.com sigue cerrada (solo entran las cuentas invitadas y la
+web lleva `noindex`) hasta que se cumpla toda «La lista para abrir» de
+`talento.md`. Cumplir este ensayo no la reemplaza. (Cambio del 20-dic-2026:
+antes decía que la dirección seguía mostrando el prototipo; desde el 16-dic-2026
+muestra la web real, cerrada.)
 El ensayo es el primer uso real de Talento, en su propia base, con una
 apertura cerrada: solo entran las cuentas invitadas (cambio del 10-dic-2026,
 `talento.md`, «la apertura cerrada (R9)»).
@@ -54,11 +57,13 @@ ensayo», abajo), y esas sesiones no cuentan.
 
 **En dos tiempos** (decidido por la fundadora el 12-dic-2026):
 
-1. **Primero, con cuentas de prueba del equipo en la base de prueba.** El
-   equipo hace el recorrido completo de los dos lados con sus cuentas de
-   prueba, en el entorno de prueba aparte (`../rondas/r9-entorno-de-prueba/`),
-   nunca en la base de Talento. Sirve para hallar lo que falla antes de
-   invitar a nadie de fuera, y no cuenta para «4 de 5».
+1. **Primero, con las cuentas del equipo.** El equipo hace el recorrido
+   completo de los dos lados con sus propias cuentas de Google y sus negocios
+   reales, en la base de Talento (ver «El otro lado del ensayo»). Sirve para
+   hallar lo que falla antes de invitar a nadie de fuera, y no cuenta para
+   «4 de 5». (Cambio del 20-dic-2026: antes decía «cuentas de prueba en el
+   entorno de prueba aparte, nunca en la base de Talento»; ese entorno ya no
+   existe desde el 10-dic-2026, decisión 14 de R9.)
 2. **Después, con unas pocas personas reales de confianza**, con su
    consentimiento firmado antes de empezar, en la base de Talento. Esta es
    la prueba que cuenta, y vale lo que dice el resto de esta sección.
@@ -84,30 +89,74 @@ quedaría para siempre junto a lo real.)
 El ensayo corre en la **base de Talento, por el mismo camino que
 producción**: el mismo servidor (`aplicaciones/servidor`), la misma base con
 las mismas migraciones y el mismo portero, la misma entrada con Google y la
-misma forma de desplegar. Se sirve en una dirección provisional que no se
-anuncia, y solo entran las cuentas invitadas. No se ensaya en una computadora
-del equipo ni en el prototipo.
+misma forma de desplegar. Se sirve en talento.coddvisor.com, la dirección
+definitiva (no hay dirección provisional: la quitó la decisión 17 de R9, el
+14-dic-2026), y solo entran las cuentas invitadas. La web lleva `noindex`
+hasta abrir. No se ensaya en una computadora del equipo ni en la maqueta.
 
-Hoy esa base no existe. La monta la ronda R9
-(`../rondas/r9-entorno-de-prueba/especificacion.md`), decidida el 8-dic-2026
-y cambiada el 10-dic-2026 (`talento.md`, «la apertura cerrada (R9)»). Lo que
-hace un administrador del repositorio:
+(Cambio del 20-dic-2026, papel al día; la fundadora todavía no lo aprobó.) Esa
+base ya existe: el proyecto `coddvisor-talento` está en São Paulo, en la
+organización Pro «Coddvisor», y la web real se publica sola al unir a `main`.
+Falta lo que solo un administrador puede hacer. Lo dice el plan de R9 en
+«Lo que hace un administrador» (`../rondas/r9-entorno-de-prueba/plan.md`), y la
+guía de cada paso, con las llaves limitadas al proyecto de Talento, es
+`aplicaciones/servidor/supabase/LEEME.md` (tarea T47 de R9, en su propia
+solicitud). Los pasos, en orden, con lo que cambió:
 
-- Crear el proyecto de la base de Talento en la organización de Supabase del
-  plan Pro, en São Paulo. Suma unos USD 10 al mes, por confirmar en la
-  factura. El servidor y los trabajos de fondo corren en ese mismo proyecto.
-- La dirección provisional y su cliente de Google para entrar.
-- Las llaves de Talento (`PORTERO_LLAVE`, `AUTENTICACION_SECRETO`,
-  `SEGUNDO_PASO_LLAVE` y las demás de `aplicaciones/servidor/src/entorno.ts`),
-  fuera del repositorio. Las de Supabase, limitadas a ese proyecto.
-- Sembrar el Perú (`sembrarPeru`, de `@coddvisor/pais-pe`) con quien migra.
-- Dar de alta, en `control.equipo_coddvisor`, a quien atiende la cola, con su
-  app de códigos.
-- Invitar a las cuentas del equipo que hacen el otro lado y, cuando esté lo
-  legal, a las diez cuentas de los participantes.
+1. **El proyecto de la base (A1), hecho.** Creado el 14-dic-2026 en São Paulo y
+   transferido a la organización Pro «Coddvisor» el 15-dic-2026, cómputo Micro,
+   unos USD 10 al mes, con el Spend cap encendido. El servidor y los trabajos
+   de fondo corren en ese mismo proyecto. Sin la integración de GitHub de
+   Supabase: las migraciones solo entran por el flujo «Migraciones de
+   Talento».
+2. **El entorno de GitHub `talento` (A2).** Solo lo abre `main`. Lleva sus
+   variables y sus secretos: la llave de Supabase limitada a ese proyecto, la
+   conexión para migrar, la llave de Cloudflare, el cliente de Google y el
+   correo de la cola. Desde el 17-dic-2026 suma dos más, las direcciones de los
+   roles del padrón (`BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS`),
+   cada una con su propia clave. Hoy faltan, y por eso «Padrón de la SUNAT»
+   falla cada día.
+3. **El cliente de Google (A4)**, publicado, solo con `openid`, `email` y
+   `profile`, con su origen y su regreso en talento.coddvisor.com. Ya no hay
+   dirección provisional ni un segundo cliente.
+4. **Las llaves de Talento** (`PORTERO_LLAVE`, `AUTENTICACION_SECRETO`,
+   `SEGUNDO_PASO_LLAVE` y las demás de `aplicaciones/servidor/src/entorno.ts`),
+   fuera del repositorio. Las de Supabase, limitadas a ese proyecto. Las crea el
+   flujo «Preparar la base de Talento», no una persona a mano.
+5. **Migrar y preparar.** «Migraciones de Talento» migra y siembra el Perú
+   (`sembrarPeru`, de `@coddvisor/pais-pe`). «Preparar la base de Talento»,
+   que corre a mano desde `main`, deja las cuentas invitadas, a quien atiende
+   la cola (con su app de códigos, en `control.equipo_coddvisor`), las claves
+   de los roles de entrada y la llave del portero. No se siembra ninguna cuenta
+   inventada: nada se borra, y quedaría junto a lo real.
+6. **Quién atiende la cola y las cuentas del equipo (A5).** Los decide un
+   administrador y no entran al repositorio. Con ellas entra el equipo, hace el
+   otro lado del ensayo y, cuando esté lo legal, se invita a las diez cuentas de
+   los participantes.
+7. **La llave del asistente de IA (A6).** Solo lee y va limitada al proyecto
+   de Talento. Pregunta abierta: si Supabase no deja limitar una llave de
+   cuenta a un proyecto, alcanzaría también las bases de la web y del sistema, y
+   la fundadora decide. Hasta que lo decida, no se da por resuelto.
+8. **La copia de cada noche (A7 y T44).** La conexión de la copia va en el
+   entorno `copias`. Con el plan Pro Supabase guarda además una copia diaria
+   por 7 días; la nuestra se comprueba restaurándola en una base desechable, sin
+   los datos del padrón.
+9. **El armado automático de Cloudflare (A9).** Confirmar que el Worker
+   `coddvisor-talento` ya no lo tiene conectado: si lo tuviera, pondría la
+   maqueta encima de la web real con cualquier cambio de esa carpeta.
+10. **La primera publicación (A10), hecha el 16-dic-2026.** Después de migrar y
+    preparar. Desde el 17-dic-2026 las siguientes salen solas al unir a `main`
+    un cambio de la web, las funciones o el Worker, y el botón a mano sigue.
+    Si la comprobación falla, se vuelve a la versión anterior en el panel de
+    Cloudflare.
+11. **El mes siguiente (A8).** Revisar que el Spend cap siga encendido, que el
+    cómputo sea Micro y que el cobro sea el esperado, unos USD 10.
+
+Todo esto se comprueba junto en la tarea T49 de R9, antes de invitar a nadie.
+
 - **La consulta del RUC es real** (decidido el 8-dic-2026): Talento coteja el
-  RUC con el padrón de SUNAT del día. Cada dueño escribe el RUC de su
-  negocio.
+  RUC con el padrón de SUNAT del día, que carga «Padrón de la SUNAT» cada día.
+  Cada dueño escribe el RUC de su negocio.
 
 **Las invitaciones y el SQL a mano.** CLAUDE.md, regla 5, dice que nadie
 ejecuta SQL a mano en una base real. La base de Talento lo es desde el primer
