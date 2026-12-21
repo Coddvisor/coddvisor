@@ -301,6 +301,8 @@ test("RF-TAL-03: lo escrito en el editor sigue ahí al volver, hasta que se guar
   await expect(puesto).toHaveValue("Azafata");
 });
 
+// Su puesto no se repite en otra prueba: la lista pública del inicio, que revisa
+// recorrido.e2e.ts, nombra cada tarjeta por su puesto.
 test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cuál es, y si pide experiencia", async ({
   page,
 }) => {
@@ -327,15 +329,15 @@ test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cu
   });
 
   await page.goto("/avisos/nuevo");
-  await campo(page, "talento.editor.puesto").fill("Ayudante de cocina");
+  await campo(page, "talento.editor.puesto").fill("Cajera del turno noche");
   await campo(page, "talento.editor.experiencia").selectOption("si");
   await completarLaOpcion(page);
   await boton(page, "talento.editor.publicar").click();
   await expect(page).toHaveURL(/\/avisos$/);
 
-  const fila = page.getByRole("row").filter({ has: enlace(page, "Ayudante de cocina") });
+  const fila = page.getByRole("row").filter({ has: enlace(page, "Cajera del turno noche") });
   await expect(fila.getByText(primero, { exact: true })).toBeVisible();
-  await enlace(page, "Ayudante de cocina").click();
+  await enlace(page, "Cajera del turno noche").click();
   await expect(page.getByRole("definition").filter({ hasText: primero })).toBeVisible();
   await expect(
     page.getByRole("definition").filter({ hasText: texto("talento.editor.experiencia_si") }),
