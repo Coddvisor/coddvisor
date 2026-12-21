@@ -163,7 +163,7 @@ test("RF-TAL-08, EX-12: si el perfil cambió por otro lado, lo escrito se conser
   await expect(distrito).toHaveValue(PERFIL.distrito);
 });
 
-// Al volver a la pestaña el enrutador relee: si no hay nada escrito, se muestra lo último.
+// Al volver a la pestaña Mi perfil se lee otra vez: si no hay nada escrito, se muestra lo último.
 test("RF-TAL-08: sin nada escrito, al volver a la pestaña Mi perfil muestra lo último guardado", async ({
   page,
 }) => {

@@ -42,7 +42,8 @@ import {
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { alVolverALaPestana } from "../al-volver.ts";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
@@ -166,9 +167,24 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
     setArmado((a) => ({ con, vez: a.vez + 1 }));
     setVista(con);
   }
-  // El enrutador relee al volver a la pestaña: sin nada escrito, se muestra lo último.
-  if (!borrador && perfil && perfil.version > (sobre.version ?? 0)) {
-    const ultimo = desdeElPerfil(perfil);
+  // Al volver a la pestaña la web solo relee la página si cambió la cuenta o el negocio
+  // (al-volver.ts). Su propio perfil no gasta lecturas ni anota accesos: aquí se lee otra vez.
+  // Sin red o sin sesión, la pantalla queda como está.
+  const [releido, setReleido] = useState<Perfil | null>(null);
+  useEffect(
+    () =>
+      alVolverALaPestana(async () => {
+        const r = await pedir<MiPerfil>("/api/talento/perfil", { sinCache: true });
+        // Se pregunta después de leer: si la sesión sigue siendo esta, lo leído es suyo.
+        const quien = await quienEntro();
+        if (r.ok && quien.ok && quien.datos.id === cuenta) setReleido(r.datos.perfil);
+      }),
+    [cuenta],
+  );
+  // Sin nada escrito, se muestra lo último, lo haya traído el enrutador o el regreso.
+  const masNuevo = releido && releido.version > (perfil?.version ?? 0) ? releido : perfil;
+  if (!borrador && masNuevo && masNuevo.version > (sobre.version ?? 0)) {
+    const ultimo = desdeElPerfil(masNuevo);
     armar(ultimo, ultimo);
   }
 
