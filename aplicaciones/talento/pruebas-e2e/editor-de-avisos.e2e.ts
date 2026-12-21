@@ -482,6 +482,91 @@ test("RF-TAL-03: al salir de la cuenta no queda lo escrito en el editor (EX-12)"
   await expect(puesto).toHaveValue("");
 });
 
+// Revisión adversaria de la 592: en un equipo compartido, otra persona entra en otra pestaña
+// mientras el editor de la primera sigue abierto. Lo escrito por la primera no es suyo.
+test("RF-TAL-03: si otra cuenta entra en otra pestaña, el editor abierto no le deja lo escrito por la primera (EX-12)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, perfilDe(PERSONAS.duenaDejaElEditor));
+  await abrirNegocio(page, "Taller que Deja el Editor S.A.C.");
+  const puesto = campo(page, "talento.editor.puesto");
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Lo que dejó la primera");
+
+  // Otra persona entra en otra pestaña del mismo navegador, con su propio negocio.
+  const otra = await page.context().newPage();
+  await entrarComo(otra, perfilDe(PERSONAS.duenoQueEntraDespues));
+  await abrirNegocio(otra, "Taller del que Entra S.A.C.");
+  await otra.close();
+
+  // Vuelve a la primera pestaña: la página relee quién mira y su negocio.
+  await page.bringToFront();
+  const releido = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/negocio");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await releido;
+  await expect(puesto).toHaveValue("");
+
+  // Tampoco queda como algo «sin guardar» de la segunda cuenta.
+  await volver(page);
+  await otroAviso(page);
+  await expect(puesto).toHaveValue("");
+  await expect(page.getByText(texto("talento.editor.sin_guardar"))).toHaveCount(0);
+});
+
+// Revisión adversaria de la 592: con la red lenta, la persona sale del editor mientras el
+// guardado va en camino y vuelve antes de que se sepa cómo terminó.
+test("RF-TAL-03: salir y volver mientras el guardado va en camino no deja el aviso sin poder guardarse", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, perfilDe(PERSONAS.duenaRedLenta));
+  await abrirNegocio(page, "Bodega de la Red Lenta S.A.C.");
+  const puesto = campo(page, "talento.editor.puesto");
+  const guardado = page.getByText(texto("talento.editor.guardado"));
+  const deOtro = page.getByText(texto("talento.errores.aviso_cambio"));
+
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Bodeguero");
+  // El alta llega al servidor recién cuando la persona ya volvió; su respuesta se pierde.
+  let soltar!: () => void;
+  const retenido = new Promise<void>((r) => {
+    soltar = r;
+  });
+  let llego!: () => void;
+  const servido = new Promise<void>((r) => {
+    llego = r;
+  });
+  await page.route(
+    AVISOS,
+    async (r) => {
+      if (r.request().method() !== "POST") return r.fallback();
+      await retenido;
+      await r.fetch();
+      await r.abort();
+      llego();
+    },
+    { times: 1 },
+  );
+  await boton(page, "talento.editor.guardar").click();
+  await volver(page);
+  const vuelve = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/negocio/permisos");
+  await otroAviso(page);
+  // Ya volvió a «Publicar un aviso» cuando el alta llega.
+  await vuelve;
+  await page.waitForTimeout(500);
+  soltar();
+  await servido;
+
+  // Lo escrito sigue, y guardarlo no acusa a otra persona ni crea otro aviso.
+  await expect(puesto).toHaveValue("Bodeguero");
+  await puesto.fill("Bodeguero de noche");
+  await boton(page, "talento.editor.guardar").click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+  expect(await puestos(page)).toEqual(["Bodeguero de noche"]);
+});
+
 // Su puesto no se repite en otra prueba: la lista pública del inicio, que revisa
 // recorrido.e2e.ts, nombra cada tarjeta por su puesto.
 test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cuál es, y si pide experiencia", async ({

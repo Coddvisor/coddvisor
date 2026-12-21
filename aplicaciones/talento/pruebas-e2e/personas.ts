@@ -120,6 +120,13 @@ export const PERSONAS = {
     correo: "duena-que-sale-del-editor@example.com",
     nombre: "Dueña de Prueba",
   },
+  // Revisión adversaria de la 592: otra cuenta entra en otra pestaña con el editor abierto.
+  duenaDejaElEditor: { correo: "duena-que-deja-el-editor@example.com", nombre: "Dueña de Prueba" },
+  duenoQueEntraDespues: {
+    correo: "dueno-que-entra-despues@example.com",
+    nombre: "Dueño de Prueba",
+  },
+  duenaRedLenta: { correo: "duena-de-la-red-lenta@example.com", nombre: "Dueña de Prueba" },
   // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
   // (una-postulacion-al-retirar.e2e.ts).
   duenaConversacionYRetirar: {

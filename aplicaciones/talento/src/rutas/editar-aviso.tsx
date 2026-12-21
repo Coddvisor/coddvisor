@@ -74,14 +74,30 @@ interface Envio {
 }
 
 /**
+ * Los guardados que van en camino, por aviso. Quien sale del editor y vuelve antes de que
+ * terminen espera a saber cómo quedaron: si no, el editor nuevo no sabría que el aviso quizá ya
+ * existe, guardaría encima con otro op_id y diría que otra persona lo cambió.
+ */
+const enCamino = new Map<string, Promise<void>>();
+
+/**
  * Envía un guardado. Cada guardado sube una versión: si el servidor responde otra, alguien
  * más cambió el aviso después, y esa versión no se toma por la nuestra (se pisaría).
  */
 async function enviarGuardado(id: string, e: Envio): Promise<Respuesta<AvisoGuardado>> {
-  const r = await operar<AvisoGuardado>(`guardar:${id}`, e.ruta, {
+  const enviado = operar<AvisoGuardado>(`guardar:${id}`, e.ruta, {
     metodo: e.metodo,
     cuerpo: e.cuerpo,
   });
+  const fin = enviado.then(
+    () => {},
+    () => {},
+  );
+  enCamino.set(id, fin);
+  void fin.then(() => {
+    if (enCamino.get(id) === fin) enCamino.delete(id);
+  });
+  const r = await enviado;
   const esperada = Number(e.cuerpo.version ?? 0) + 1;
   if (r.ok && r.datos.version !== esperada)
     return { ok: false, estado: 409, clave: "talento.errores.aviso_cambio" };
@@ -132,7 +148,11 @@ interface Borrador {
   readonly sinGuardar: Envio | null;
 }
 
-/** En la memoria de la página, por negocio y aviso: un recargo lo borra y nada queda en el navegador. */
+/**
+ * En la memoria de la página, por membresía (una cuenta en un negocio) y aviso: un recargo lo
+ * borra y nada queda en el navegador. Si en otra pestaña entra otra cuenta, lo escrito por la
+ * primera no se le muestra a la segunda.
+ */
 const borradores = new Map<string, Borrador>();
 
 /** Al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
@@ -152,8 +172,8 @@ const abiertos = new Set<string>();
  * op_id no escribe nada (el aviso ya pasó la versión que lleva) y dice si esa versión es la
  * nuestra: entonces lo escrito después se conserva sobre ella; si no, guardó otra persona.
  */
-async function ponerAlDiaElBorrador(negocioId: string, aviso: Aviso) {
-  const clave = `${negocioId}:${aviso.id}`;
+async function ponerAlDiaElBorrador(membresiaId: string, aviso: Aviso) {
+  const clave = `${membresiaId}:${aviso.id}`;
   const quedo = borradores.get(clave);
   const envio = quedo?.sinGuardar;
   // Si sigue en la versión sobre la que salió, no llegó: lo escrito vale tal cual.
@@ -172,8 +192,10 @@ async function ponerAlDiaElBorrador(negocioId: string, aviso: Aviso) {
  * encima (al guardar se repetiría aquel envío y este lo pisaría): se abre el suyo, con lo
  * escrito.
  */
-async function abrirElQueYaSeCreo(negocioId: string) {
-  const claveNueva = `${negocioId}:nuevo`;
+async function abrirElQueYaSeCreo(membresiaId: string) {
+  const claveNueva = `${membresiaId}:nuevo`;
+  const antes = borradores.get(claveNueva);
+  if (antes) await enCamino.get(antes.id);
   const quedo = borradores.get(claveNueva);
   if (abiertos.has("nuevo") || !quedo?.sinGuardar) return;
   const r = await pedir<Aviso>(`/api/talento/avisos/${quedo.id}`);
@@ -182,7 +204,7 @@ async function abrirElQueYaSeCreo(negocioId: string) {
     throw new Error(r.clave);
   }
   borradores.delete(claveNueva);
-  borradores.set(`${negocioId}:${quedo.id}`, quedo);
+  borradores.set(`${membresiaId}:${quedo.id}`, quedo);
   throw redirect({ to: "/avisos/$id", params: { id: quedo.id }, search: { guardado: true } });
 }
 
@@ -211,6 +233,7 @@ async function cargar(id: string | null) {
   const permisos = await misPermisos();
   let aviso: Aviso | null = null;
   if (id) {
+    await enCamino.get(id);
     const r = await pedir<Aviso>(`/api/talento/avisos/${id}`);
     if (!r.ok) {
       if (r.estado === 403) throw redirect({ to: "/entrar" });
@@ -218,7 +241,7 @@ async function cargar(id: string | null) {
       throw new Error(r.clave);
     }
     aviso = r.datos;
-    await ponerAlDiaElBorrador(negocio.datos.id, aviso);
+    await ponerAlDiaElBorrador(permisos.membresiaId, aviso);
   }
   return { negocio: negocio.datos, catalogos: cat, aviso, permisos };
 }
@@ -267,11 +290,11 @@ function Editor({
     : negocio.locales.length > 0;
   const revisa = aviso !== null && puede(permisos, REVISAR_POSTULANTES, aviso.establecimientoId);
   const router = useRouter();
-  const claveNueva = `${todoElNegocio.id}:nuevo`;
+  const claveNueva = `${permisos.membresiaId}:nuevo`;
   // Lo que quedó escrito, solo si el aviso sigue en la versión sobre la que se escribió:
   // si otra persona lo guardó después, se muestra lo suyo.
   const [borrador] = useState(() => {
-    const quedo = borradores.get(aviso ? `${todoElNegocio.id}:${aviso.id}` : claveNueva);
+    const quedo = borradores.get(aviso ? `${permisos.membresiaId}:${aviso.id}` : claveNueva);
     return quedo && quedo.version === (aviso?.version ?? null) ? quedo : null;
   });
   const [id] = useState(() => aviso?.id ?? borrador?.id ?? crypto.randomUUID());
@@ -333,7 +356,7 @@ function Editor({
   }, [abierto]);
 
   // Un aviso nuevo deja de serlo al guardarse: desde ahí su borrador va con su id.
-  const clave = version === null ? claveNueva : `${todoElNegocio.id}:${id}`;
+  const clave = version === null ? claveNueva : `${permisos.membresiaId}:${id}`;
   useEffect(() => {
     if (version !== null && borradores.get(claveNueva)?.id === id) borradores.delete(claveNueva);
     if (huella(campos, opciones) === guardada.current) borradores.delete(clave);
@@ -467,7 +490,7 @@ function Editor({
     sinGuardar.current = quedoSinSaberse(guardado) ? envio : null;
     // Si se sale de la pantalla sin respuesta, el envío queda con lo escrito. Lo de un aviso
     // nuevo puede haber pasado ya a su id, al saberse que el primer envío llegó.
-    for (const k of [claveNueva, `${todoElNegocio.id}:${id}`]) {
+    for (const k of [claveNueva, `${permisos.membresiaId}:${id}`]) {
       const quedo = borradores.get(k);
       if (quedo?.id === id) borradores.set(k, { ...quedo, sinGuardar: sinGuardar.current });
     }
@@ -869,14 +892,16 @@ export const nuevoAviso = createRoute({
   staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
   loader: async () => {
     const datos = await cargar(null);
-    await abrirElQueYaSeCreo(datos.negocio.id);
+    await abrirElQueYaSeCreo(datos.permisos.membresiaId);
     return datos;
   },
   // Sin mostrar antes la visita anterior: ese editor volvería a anotar lo escrito como
   // de un aviso nuevo justo cuando se descubre que ya existe.
   gcTime: 0,
+  // Otra cuenta, u otro negocio, es otro editor: lo escrito en este no pasa al de la otra.
   component: function NuevoAviso() {
-    return <Editor {...nuevoAviso.useLoaderData()} />;
+    const datos = nuevoAviso.useLoaderData();
+    return <Editor key={datos.permisos.membresiaId} {...datos} />;
   },
 });
 
@@ -896,7 +921,7 @@ export const editarAviso = createRoute({
     const { guardado } = editarAviso.useSearch();
     return (
       <Editor
-        key={`${datos.aviso?.id}-${datos.aviso?.situacion}`}
+        key={`${datos.permisos.membresiaId}-${datos.aviso?.id}-${datos.aviso?.situacion}`}
         {...datos}
         recienGuardado={guardado === true}
       />
