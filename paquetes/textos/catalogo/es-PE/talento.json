@@ -136,6 +136,7 @@
   "talento.errores.sin_lecturas": "Hoy ya abrió las {tope} postulaciones que su plan permite por día. Mañana podrá abrir más.",
   "talento.errores.sin_leer": "Abra la postulación antes de responderla.",
   "talento.errores.postulacion_cambio": "Otra persona de su equipo ya respondió esta postulación. Vuelva a abrirla para ver lo último.",
+  "talento.errores.postulacion_terminada": "Esta postulación ya terminó: el aviso se cerró o venció sin que usted le respondiera. Ya no se le puede responder.",
   "talento.errores.paso_no_permitido": "Esa respuesta ya no se puede dar a esta postulación.",
   "talento.errores.motivo_invalido": "Elija un motivo de la lista que corresponda a su aviso.",
   "talento.errores.pedido_repetido": "Este envío ya llegó con otros datos. Recargue la página y revíselo.",

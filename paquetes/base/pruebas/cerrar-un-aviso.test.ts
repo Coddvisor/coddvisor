@@ -5,12 +5,14 @@
 // lo dejará esa puerta.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada } from "./apoyo.ts";
+import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   avisoVisible,
   type Equipo,
+  enNegocio,
   enPersona,
   equipo,
+  leer,
   negocioNuevo,
   personaConPerfil,
   postularComo,
@@ -92,5 +94,53 @@ describe("RF-TAL-23: lo que lee la persona", () => {
     const detalleCerrado = await miPostulacion(cuenta, id);
     assert.strictEqual(detalleCerrado?.situacionALaVista, "aviso_cerrado");
     assert.isFalse(detalleCerrado?.ocupaCupo);
+  });
+});
+
+describe("RF-TAL-23: lo que lee el negocio", () => {
+  it("RF-TAL-23: lo que ya se lee cerrado no recibe respuesta", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    const id = await postularComo(db, await personaConPerfil(db), aviso);
+    await enNegocio(db, g, () => leer(db, [id]));
+    // El aviso venció: quien esperaba ya lee que terminó su plazo.
+    await db.query(
+      "update empleo.aviso_publicado set publicado_en = now() - interval '40 days', vence_en = now() - interval '1 day' where id = $1",
+      [aviso],
+    );
+
+    const [leida] = await enNegocio(db, g, () => leer(db, [id]));
+    const fila = leida as unknown as { situacion_a_la_vista: string; pasos: unknown[] };
+    assert.strictEqual(fila.situacion_a_la_vista, "aviso_vencido");
+    assert.deepEqual(fila.pasos, [], "el negocio ve toques sobre lo que ya se lee cerrado");
+
+    const codigo = await enNegocio(db, g, () =>
+      codigoDeError(db, "select empleo.responder($1, $2, 'me_interesa', null, $3)", [
+        crypto.randomUUID(),
+        id,
+        (leida as { version: number }).version,
+      ]),
+    );
+    assert.strictEqual(codigo, "CV094", "el negocio respondió lo que la persona ya leyó cerrado");
+
+    const lista = await enNegocio(db, g, async () =>
+      (
+        await db.query<{ id: string; situacion_a_la_vista: string }>(
+          "select id, situacion_a_la_vista from empleo.postulaciones_del_aviso($1, null, 50)",
+          [aviso],
+        )
+      ).rows,
+    );
+    assert.strictEqual(lista.find((p) => p.id === id)?.situacion_a_la_vista, "aviso_vencido");
+
+    const seguimiento = await enNegocio(db, g, async () =>
+      (
+        await db.query<{ s: { situacionALaVista: string } }>(
+          "select empleo.seguimiento_de_postulacion($1) as s",
+          [id],
+        )
+      ).rows[0]?.s,
+    );
+    assert.strictEqual(seguimiento?.situacionALaVista, "aviso_vencido");
   });
 });

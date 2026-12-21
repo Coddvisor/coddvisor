@@ -152,6 +152,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV093":
       // Quien postuló y después se sumó al negocio no revisa su propia postulación.
       return { status: 403, clave: "talento.errores.postulacion_propia" };
+    case "CV094":
+      // La persona ya leyó que el aviso se cerró o venció: no recibe respuesta después.
+      return { status: 409, clave: "talento.errores.postulacion_terminada" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
