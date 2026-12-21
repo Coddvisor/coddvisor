@@ -23,11 +23,12 @@
 #
 # Antes de guardar un secreto o publicar algo, se niega si el proyecto de
 # Supabase no está en sa-east-1 (RNF-PRI-04). Al terminar comprueba, sin ningún
-# secreto, tres cosas: que la salud responde por el Worker, que llamar la función
-# directo da 403, y que la dirección responde la web real con «noindex» y no la
-# maqueta. Si algo falla, volver atrás es promover la versión anterior en el
-# panel de Cloudflare (Implementaciones): es la maqueta, y la dirección nunca
-# queda vacía.
+# secreto, cuatro cosas: que la salud responde por el Worker, que llamar la
+# función directo da 403, que la dirección responde la web real con «noindex» y
+# no la maqueta, y que el enlace de un aviso que no existe responde 404 diciendo
+# que ya no está (RF-TAL-31: la cabecera de un aviso compartido). Si algo falla,
+# volver atrás es promover la versión anterior en el panel de Cloudflare
+# (Implementaciones): es la maqueta, y la dirección nunca queda vacía.
 #
 # Cada paso ve solo lo que usa: el token de Supabase y el de Cloudflare nunca
 # están juntos en el mismo paso. Nada se escribe en el registro ni en el entorno
@@ -293,15 +294,19 @@ jobs:
             salud="$(curl --silent --show-error --output "$RUNNER_TEMP/salud" --write-out '%{http_code}' "$TALENTO_ORIGEN/api/salud" || true)"
             puerta="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$directo" || true)"
             curl --silent --show-error --fail --dump-header "$RUNNER_TEMP/cabeceras" --output "$RUNNER_TEMP/pagina" "$TALENTO_ORIGEN/" || true
+            aviso="$(curl --silent --show-error --dump-header "$RUNNER_TEMP/cabeceras-del-aviso" --output "$RUNNER_TEMP/pagina-del-aviso" --write-out '%{http_code}' "$TALENTO_ORIGEN/aviso/no-existe" || true)"
             if [ "$salud" = 200 ] && grep -q '"ok":true' "$RUNNER_TEMP/salud" \
               && [ "$puerta" = 403 ] \
               && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras" \
               && grep -q 'data-producto="talento"' "$RUNNER_TEMP/pagina" \
+              && [ "$aviso" = 404 ] \
+              && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras-del-aviso" \
+              && grep -q 'Este aviso ya no está' "$RUNNER_TEMP/pagina-del-aviso" \
               && ! grep -qi 'prototipo' "$RUNNER_TEMP/pagina"; then
               echo "La salud responde por el Worker, la función rechaza la llamada directa y $TALENTO_ORIGEN responde la web real con noindex."
               exit 0
             fi
-            echo "Intento $intento: salud=$salud, llamada directa=$puerta (debe ser 403); todavía no responde como la web real."
+            echo "Intento $intento: salud=$salud, llamada directa=$puerta (debe ser 403), aviso que no existe=$aviso (debe ser 404 y decir que ya no está); todavía no responde como la web real."
           done
           echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise."
           exit 1

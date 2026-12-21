@@ -288,6 +288,23 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
     assert.match(paso, /data-producto="talento"/);
     assert.match(paso, /prototipo/);
   });
+
+  // La portada responde bien aunque la función que arma la cabecera falle: un
+  // aviso que no existe prueba a la vez la función, la ruta y las dos marcas.
+  it("RF-TAL-31: el enlace de un aviso que no existe responde 404, con noindex y diciendo que ya no está", () => {
+    const catalogo = JSON.parse(
+      readFileSync(join(raiz, "paquetes/textos/catalogo/es-PE/talento.json"), "utf8"),
+    ) as Record<string, string>;
+    const noEsta = catalogo["talento.enlace.no_esta"] ?? "";
+    assert.notStrictEqual(noEsta, "");
+    assert.match(paso, /\$TALENTO_ORIGEN\/aviso\/no-existe/);
+    assert.match(paso, /\[ "\$aviso" = 404 \]/);
+    assert.match(paso, /noindex' "\$RUNNER_TEMP\/cabeceras-del-aviso"/);
+    assert.include(paso, `grep -q '${noEsta}' "$RUNNER_TEMP/pagina-del-aviso"`);
+    // Con --fail, curl no dejaría el cuerpo de un 404 para leerlo.
+    const pedido = paso.split("\n").find((l) => l.includes("/aviso/no-existe")) ?? "";
+    assert.notMatch(pedido, /--fail/);
+  });
 });
 
 describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () => {
