@@ -15,8 +15,8 @@ Cada tarea empieza por la prueba que falla. Un commit ordena o cambia lo que hac
   Hecho cuando: P6 pasa. (hecha por FA, 2026-12-20)
 - [x] T5 Ordenar: identidad suelta los cinco códigos de `falloDeIdentidad`; `entrarAlUnico` y abrir negocio preguntan además `seRepite`. Va en su propio commit. Necesita: T3. Cumple: RNF-DIS-03.
   Hecho cuando: P5 pasa, los casos de los cinco códigos en `fallos-de-identidad.test.ts` esperan `null`, y las rutas de identidad siguen dando el mismo 503 por HTTP. (hecha por FA, 2026-12-20)
-- [ ] T6 Ordenar: tesorería suelta los cinco códigos y conserva CV055. Va en su propio commit. Necesita: T3. Cumple: RNF-DIS-03.
-  Hecho cuando: `fallos-de-tesoreria.test.ts` espera `null` para los cinco códigos y 503 para CV055, y `medios-y-modulos.test.ts` sigue en verde.
+- [x] T6 Ordenar: tesorería suelta los cinco códigos y conserva CV055. Va en su propio commit. Necesita: T3. Cumple: RNF-DIS-03.
+  Hecho cuando: `fallos-de-tesoreria.test.ts` espera `null` para los cinco códigos y 503 para CV055, y `medios-y-modulos.test.ts` sigue en verde. (hecha por FA, 2026-12-20)
 - [ ] T7 Empleo suelta los cinco códigos y Talento pasa a decir el texto de identidad. Cambian de clave `base-lenta.test.ts:65`, `carreras/guardar-a-la-vez.test.ts:27`, `carreras/tope-por-consulta.test.ts:179,252`, y `problema.test.ts:19-27` espera `null`. Las visitas siguen tragándose su 55P03. Necesita: T3. Cumple: RNF-DIS-03.
   Hecho cuando: esas pruebas pasan con la clave nueva y GET /api/talento/perfil sigue respondiendo 503.
 - [ ] T8 Prueba de carrera sobre la imagen real de Supabase: 57014 en GET /api/cuenta, y 57014 en el paso 4 de publicar con su repetición. Necesita: T7. Cumple: RNF-DIS-03.
