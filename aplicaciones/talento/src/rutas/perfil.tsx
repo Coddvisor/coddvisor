@@ -10,6 +10,8 @@
 // distrito y celular). Lleva la versión que se vio: si cambió por otro lado, no
 // la pisa; relee, deja lo escrito sobre lo último y pide guardar otra vez
 // (perfil-escrito.ts). Si llegó desde un aviso, al completarlo vuelve a él.
+// Lo escrito es de una cuenta: si en otra pestaña entró otra, no se guarda en
+// su perfil ni se le muestra.
 // Lo escrito no se pierde al salir y volver (EX-12): queda un borrador en la
 // memoria de la página mientras dure, nunca en el navegador (son datos
 // personales). Se borra al guardar, al salir de la cuenta y al olvidarla.
@@ -21,6 +23,7 @@ import type {
   PerfilParaGuardar,
 } from "@coddvisor/empleo/contratos";
 import { CELULAR, LIMITES_DEL_PERFIL } from "@coddvisor/empleo/contratos";
+import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AreaDeTexto,
@@ -43,7 +46,7 @@ import { catalogos } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { lista } from "../formato.ts";
-import { type Escrito, type Guardado, sobreLoUltimo } from "../perfil-escrito.ts";
+import { type Escrito, type Guardado, sinGuardar, sobreLoUltimo } from "../perfil-escrito.ts";
 import { raiz } from "./raiz.tsx";
 
 /** Lo que postular pide del perfil, por el nombre de su campo. */
@@ -69,6 +72,9 @@ export async function miPerfil(): Promise<Perfil | null> {
   throw new Error(r.clave);
 }
 
+/** De quién es la sesión ahora mismo: otra pestaña pudo cambiarla. */
+const quienEntro = () => pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+
 /** El celular como lo escribe la persona («987 654 321», «+51-987…»), solo con números. */
 const celular = (v: string) => v.replace(/[\s\-().]/g, "");
 const vacioANull = (v: string) => (v.trim() === "" ? null : v.trim());
@@ -86,6 +92,7 @@ type EnElServidor = Guardado<(typeof CAMPOS)[number]>;
 
 /** Lo que la persona escribió y todavía no guardó, con lo guardado sobre lo que escribía. */
 interface Borrador {
+  readonly cuenta: string;
   readonly escrito: Formulado;
   readonly sobre: EnElServidor;
 }
@@ -123,7 +130,14 @@ function desdeElPerfil(p: Perfil | null): EnElServidor {
   };
 }
 
-function PaginaDelPerfil() {
+/** Cada cuenta, su formulario: al entrar otra, nada de la anterior queda en la pantalla. */
+function PerfilDeLaCuenta() {
+  const { cuenta } = perfil_.useLoaderData();
+  const [primera] = useState(cuenta);
+  return <PaginaDelPerfil key={cuenta} cuenta={cuenta} entroOtra={cuenta !== primera} />;
+}
+
+function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boolean }) {
   const { perfil, cat } = perfil_.useLoaderData();
   const { aviso } = perfil_.useSearch();
   const router = useRouter();
@@ -137,7 +151,9 @@ function PaginaDelPerfil() {
   const [vista, setVista] = useState<Formulado>(armado.con);
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   const [celularMalo, setCelularMalo] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    entroOtra ? texto("talento.errores.cuenta_cambio") : null,
+  );
   const [guardado, setGuardado] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
@@ -159,7 +175,7 @@ function PaginaDelPerfil() {
   async function releer(form: HTMLFormElement) {
     const ultimo = desdeElPerfil(await miPerfil());
     const junto = sobreLoUltimo(sobre, leerFormulario(form, sobre.version), ultimo);
-    borrador = { escrito: junto, sobre: ultimo };
+    borrador = { cuenta, escrito: junto, sobre: ultimo };
     armar(junto, ultimo);
   }
 
@@ -184,13 +200,24 @@ function PaginaDelPerfil() {
 
     setGuardando(true);
     const enviado = leerFormulario(form, sobre.version);
-    const r = await operar<PerfilGuardado>("perfil", "/api/talento/perfil", {
-      metodo: "PUT",
-      cuerpo: { ...datos, version: sobre.version },
-    });
+    const quien = await quienEntro();
+    // En otra pestaña entró otra cuenta: esto no va a su perfil. Se relee y la pantalla pasa a ser la suya.
+    if (quien.ok && quien.datos.id !== cuenta) return router.invalidate();
+    const r = quien.ok
+      ? await operar<PerfilGuardado>("perfil", "/api/talento/perfil", {
+          metodo: "PUT",
+          cuerpo: { ...datos, version: sobre.version },
+        })
+      : quien;
     if (!r.ok) {
       if (r.estado === 401 || (r.estado === 403 && r.clave === "talento.errores.sin_sesion"))
         return router.navigate({ to: "/entrar" });
+      // Sin respuesta del servidor, pudo haberse guardado: se recuerda qué se envió.
+      if (quien.ok && (r.estado === 0 || r.estado >= 500)) {
+        const conEnvio = { ...sobre, sinRespuesta: [...(sobre.sinRespuesta ?? []), enviado] };
+        setSobre(conEnvio);
+        if (borrador) borrador = { ...borrador, sobre: conEnvio };
+      }
       let clave = r.clave;
       if (clave === "talento.errores.perfil_cambio") {
         try {
@@ -245,6 +272,7 @@ function PaginaDelPerfil() {
             },
           ]}
         />
+        {sinGuardar(vista, sobre) ? <Parrafo>{texto("talento.perfil.sin_guardar")}</Parrafo> : null}
       </Tarjeta>
       {faltaEnLaVista.length > 0 ? (
         <AvisoFijo tono="aviso">
@@ -275,7 +303,7 @@ function PaginaDelPerfil() {
       <Formulario
         onChange={(e) => {
           const escrito = leerFormulario(e.currentTarget, sobre.version);
-          borrador = { escrito, sobre };
+          borrador = { cuenta, escrito, sobre };
           setVista(escrito);
         }}
         onSubmit={(e) => {
@@ -363,11 +391,14 @@ const perfil_ = createRoute({
     typeof s.aviso === "string" && /^[0-9a-f-]{36}$/i.test(s.aviso) ? { aviso: s.aviso } : {},
   // Al salir no queda lo leído: el enrutador mostraría, al volver, el perfil de antes de guardar.
   gcTime: 0,
-  loader: async (): Promise<{ perfil: Perfil | null; cat: Catalogos }> => {
-    const [perfil, cat] = await Promise.all([miPerfil(), catalogos()]);
-    return { perfil, cat };
+  loader: async (): Promise<{ cuenta: string; perfil: Perfil | null; cat: Catalogos }> => {
+    const [quien, perfil, cat] = await Promise.all([quienEntro(), miPerfil(), catalogos()]);
+    if (!quien.ok) throw new Error(quien.clave);
+    // Lo escrito es de quien lo escribió: si entró otra cuenta, no queda.
+    if (borrador && borrador.cuenta !== quien.datos.id) borrador = null;
+    return { cuenta: quien.datos.id, perfil, cat };
   },
-  component: PaginaDelPerfil,
+  component: PerfilDeLaCuenta,
 });
 
 export { perfil_ as perfil };

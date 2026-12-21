@@ -3,7 +3,7 @@
 // Lo que se muestra al lado sale de lo que la persona escribe, sin guardar; nunca su fecha de nacimiento
 // ni su celular, que el negocio no ve en la ficha (RF-TAL-08, RF-TAL-11).
 import { texto } from "@coddvisor/textos";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { api, entrarComo, perfilDe } from "./escenario.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
@@ -51,6 +51,8 @@ test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven 
   // Todo lo que viaja en la copia que lee el negocio (RF-TAL-10) está a la vista antes de postular.
   await expect(lado).toContainText(PERFIL.presentacion);
   await expect(lado).toContainText(PERFIL.experiencia);
+  // El negocio recibe lo guardado: mientras no guarde, la tarjeta lo dice.
+  await expect(lado).toContainText(texto("talento.perfil.sin_guardar"));
   await expect(lado).toContainText(PERFIL.nombre);
   await expect(lado).toContainText(PERFIL.distrito);
   await expect(lado).toContainText(texto("talento.oficios.cocina"));
@@ -70,6 +72,22 @@ test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await revisar(page, "perfil-375");
 });
+
+/** El primer guardado del perfil de quien entró en `page`, por fuera de la pantalla que se prueba. */
+async function guardarPorOtroLado(page: Page, nombre: string, oficios: string[] = []) {
+  const r = await api(page, "/api/talento/perfil", "PUT", {
+    opId: crypto.randomUUID(),
+    version: null,
+    nombre,
+    fechaNacimiento: null,
+    distrito: null,
+    celular: null,
+    presentacion: null,
+    oficios,
+    experiencia: null,
+  });
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+}
 
 // Guardar y volver sin recargar la página: el enrutador no muestra lo que leyó antes de guardar.
 test("RF-TAL-08, EX-12: al volver a Mi perfil se ve lo guardado y se puede guardar otra vez", async ({
@@ -97,7 +115,9 @@ test("RF-TAL-08, EX-12: al volver a Mi perfil se ve lo guardado y se puede guard
   });
   await page.goBack();
 
-  await expect(nombre).toHaveValue(PERFIL.nombre);
+  // Sin reintento: en cuanto el formulario aparece ya trae lo guardado, nunca lo de antes.
+  await expect(nombre).toBeVisible();
+  expect(await nombre.inputValue()).toBe(PERFIL.nombre);
   await page.getByLabel(texto("talento.perfil.distrito")).fill(PERFIL.distrito);
   await guardar.click();
   await expect(guardado).toBeVisible();
@@ -126,18 +146,7 @@ test("RF-TAL-08, EX-12: si el perfil cambió por otro lado, lo escrito se conser
   const guardar = page.getByRole("button", { name: texto("talento.perfil.guardar") });
   await expect(nombre).toHaveValue("");
 
-  const porOtroLado = await api(page, "/api/talento/perfil", "PUT", {
-    opId: crypto.randomUUID(),
-    version: null,
-    nombre: PERFIL.nombre,
-    fechaNacimiento: null,
-    distrito: null,
-    celular: null,
-    presentacion: null,
-    oficios: ["cocina"],
-    experiencia: null,
-  });
-  expect(porOtroLado.estado).toBe(200);
+  await guardarPorOtroLado(page, PERFIL.nombre, ["cocina"]);
 
   await distrito.fill(PERFIL.distrito);
   await guardar.click();
@@ -163,19 +172,86 @@ test("RF-TAL-08: sin nada escrito, al volver a la pestaña Mi perfil muestra lo 
   const nombre = page.getByLabel(texto("talento.perfil.nombre"));
   await expect(nombre).toHaveValue("");
 
-  const porOtroLado = await api(page, "/api/talento/perfil", "PUT", {
-    opId: crypto.randomUUID(),
-    version: null,
-    nombre: PERFIL.nombre,
-    fechaNacimiento: null,
-    distrito: null,
-    celular: null,
-    presentacion: null,
-    oficios: [],
-    experiencia: null,
-  });
-  expect(porOtroLado.estado).toBe(200);
+  await guardarPorOtroLado(page, PERFIL.nombre);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
   await expect(nombre).toHaveValue(PERFIL.nombre);
+});
+
+// El guardado llegó, la respuesta se perdió y ella volvió el campo a como estaba: no reaparece lo deshecho.
+test("RF-TAL-08, EX-12: tras un guardado sin respuesta, lo que la persona deshizo no vuelve", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilSinRespuesta));
+  await guardarPorOtroLado(page, PERFIL.nombre);
+  await page.goto("/perfil");
+  const distrito = page.getByLabel(texto("talento.perfil.distrito"));
+  const sobreUsted = page.getByLabel(texto("talento.perfil.presentacion"));
+  const guardar = page.getByRole("button", { name: texto("talento.perfil.guardar") });
+  await expect(page.getByLabel(texto("talento.perfil.nombre"))).toHaveValue(PERFIL.nombre);
+
+  // El pedido llega al servidor y la respuesta no vuelve.
+  await page.route("**/api/talento/perfil", async (ruta) => {
+    if (ruta.request().method() !== "PUT") return ruta.continue();
+    await ruta.fetch();
+    await ruta.abort();
+  });
+  await distrito.fill(PERFIL.distrito);
+  await sobreUsted.fill(PERFIL.presentacion);
+  await guardar.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.unroute("**/api/talento/perfil");
+
+  await distrito.fill("");
+  await sobreUsted.fill("");
+  await guardar.click();
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.perfil_cambio"));
+  await expect(distrito).toHaveValue("");
+  await expect(sobreUsted).toHaveValue("");
+});
+
+// Computadora compartida: lo que una persona escribió no se guarda ni se ve en el perfil de otra.
+test("RF-TAL-08: si en otra pestaña entró otra cuenta, «Guardar» no escribe en su perfil", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilSinArmar));
+  await page.goto("/perfil");
+  const nombre = page.getByLabel(texto("talento.perfil.nombre"));
+  await nombre.fill("Nombre que escribió la primera");
+  await page.getByLabel(texto("talento.perfil.celular")).fill(PERFIL.celular);
+
+  const otra = await page.context().newPage();
+  await entrarComo(otra, perfilDe(PERSONAS.perfilQueEntra));
+  await guardarPorOtroLado(otra, "Nombre de la segunda");
+
+  // Sin esperar a que la pestaña relea: es el guardado el que no puede salir.
+  await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.cuenta_cambio"));
+  await expect(nombre).toHaveValue("Nombre de la segunda");
+  await expect(page.getByLabel(texto("talento.perfil.celular"))).toHaveValue("");
+  const leido = await api<{ perfil: { nombre: string; celular: string | null } }>(
+    otra,
+    "/api/talento/perfil",
+  );
+  expect(leido.datos.perfil).toMatchObject({ nombre: "Nombre de la segunda", celular: null });
+});
+
+test("RF-TAL-08: al volver a la pestaña con otra cuenta, no queda el formulario de la primera", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilQueSeVa));
+  await guardarPorOtroLado(page, "Nombre de quien se va");
+  await page.goto("/perfil");
+  const nombre = page.getByLabel(texto("talento.perfil.nombre"));
+  await expect(nombre).toHaveValue("Nombre de quien se va");
+
+  // Las dos guardaron una sola vez: los dos perfiles van en la misma versión.
+  const otra = await page.context().newPage();
+  await entrarComo(otra, perfilDe(PERSONAS.perfilQueLlega));
+  await guardarPorOtroLado(otra, "Nombre de quien llega");
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  await expect(nombre).toHaveValue("Nombre de quien llega");
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.cuenta_cambio"));
 });

@@ -39,14 +39,27 @@ describe("RF-TAL-08, EX-12: lo escrito en Mi perfil, sobre lo último que se gua
     expect(sobreLoUltimo(antes, perfil(1, {}, ["cocina"]), ultimo).oficios).toEqual(["cocina"]);
   });
 
+  it("lo que deshizo después de un envío sin respuesta no vuelve", () => {
+    const antes = perfil(1, { distrito: "Comas", presentacion: "" }, ["cocina"]);
+    // Lo envió, el servidor lo guardó y la respuesta se perdió; después volvió todo a como estaba.
+    const enviado = perfil(1, { distrito: "Ate", presentacion: "Soy puntual." }, ["ventas"]);
+    const escrito = perfil(1, { distrito: "Comas", presentacion: "" }, ["cocina"]);
+    const ultimo = perfil(2, { distrito: "Ate", presentacion: "Soy puntual." }, ["ventas"]);
+    expect(sobreLoUltimo({ ...antes, sinRespuesta: [enviado] }, escrito, ultimo)).toEqual({
+      version: 2,
+      valores: { distrito: "Comas", presentacion: "" },
+      oficios: ["cocina"],
+    });
+  });
+
   it("si el perfil guardado ya es otro, lo escrito no pasa a él", () => {
-    const antes = perfil(1, { nombre: "Rosa" });
-    const escrito = perfil(1, { nombre: "Rosa Quispe" });
-    const ultimo = perfil(4, { nombre: "Luis" }, [], "perfil-de-luis");
+    const antes = perfil(1, { nombre: "Rosa" }, ["cocina"]);
+    const escrito = perfil(1, { nombre: "Rosa Quispe" }, ["limpieza"]);
+    const ultimo = perfil(4, { nombre: "Luis" }, ["ventas"], "perfil-de-luis");
     expect(sobreLoUltimo(antes, escrito, ultimo)).toEqual({
       version: 4,
       valores: { nombre: "Luis" },
-      oficios: [],
+      oficios: ["ventas"],
     });
   });
 });

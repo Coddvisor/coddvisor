@@ -161,4 +161,16 @@ export const PERSONAS = {
     correo: "persona-con-otra-pestana@example.com",
     nombre: "Persona de Prueba",
   },
+  // Mi perfil en una computadora compartida: quien deja la pestaña abierta y quien entra después.
+  perfilSinArmar: { correo: "persona-sin-perfil-aun@example.com", nombre: "Persona de Prueba" },
+  perfilQueEntra: { correo: "persona-que-entra-despues@example.com", nombre: "Persona de Prueba" },
+  perfilQueSeVa: { correo: "persona-que-deja-abierto@example.com", nombre: "Persona de Prueba" },
+  perfilQueLlega: {
+    correo: "persona-que-llega-despues@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilSinRespuesta: {
+    correo: "persona-sin-respuesta@example.com",
+    nombre: "Persona de Prueba",
+  },
 } as const;
