@@ -27,6 +27,7 @@ import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-
 import { type ReactNode, useEffect } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
+import { seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
 import {
@@ -107,19 +108,7 @@ function Disposicion() {
   const { nombre, quien } = raiz.useLoaderData();
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
   useEffect(() => seguirLasVisitas(router), [router]);
-  // Quien vuelve a esta pestaña puede haber cambiado de cuenta en otra: se lee quién mira otra vez, para que
-  // el marco no siga diciendo el nombre de la primera.
-  useEffect(() => {
-    const alVolver = () => {
-      if (document.visibilityState === "visible") void router.invalidate();
-    };
-    document.addEventListener("visibilitychange", alVolver);
-    window.addEventListener("focus", alVolver);
-    return () => {
-      document.removeEventListener("visibilitychange", alVolver);
-      window.removeEventListener("focus", alVolver);
-    };
-  }, [router]);
+  useEffect(() => seguirElRegreso(router), [router]);
 
   const menu = menuDeLaRuta(datos, quien);
   const alNavegar = (href: string) => void router.navigate({ to: href });
