@@ -15,11 +15,11 @@
 // Corre sobre la imagen de Supabase (PostgreSQL 17), la de la base real. La
 // lentitud se provoca con pg_sleep dentro de la misma transacción del pedido.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { sembrarPeru } from "@coddvisor/pais-pe";
+import { consultaFalsaDelRuc, rucDePrueba, sembrarPeru } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
-import { entornoDePrueba, Navegador, perfil, permitirAlta } from "../apoyo.ts";
+import { entornoDePrueba, Navegador, negocioEnPeru, perfil, permitirAlta } from "../apoyo.ts";
 import { PERFIL_COMPLETO } from "../postulaciones-apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
@@ -79,7 +79,7 @@ function conLentitud(c: Conexion): Conexion {
   };
 }
 
-/** La app de Talento sobre esta conexión. */
+/** La app de Talento sobre esta conexión, con la consulta falsa del RUC (publicar no sale a la SUNAT). */
 const appSobre = (c: Conexion) =>
   crearApp({
     entorno: {
@@ -88,6 +88,7 @@ const appSobre = (c: Conexion) =>
       BASE_DE_DATOS_URL_AUTENTICACION: urlAutenticacion,
     },
     conexion: conLentitud(c),
+    consultas: { PE: consultaFalsaDelRuc() },
   });
 
 /** Una persona nueva con su sesión abierta en la app. */
@@ -252,5 +253,110 @@ describe("RNF-DIS-03: con una sola conexión, la fila detrás de una consulta le
         "identidad.errores.intente_de_nuevo",
       );
     }
+  });
+});
+
+// P7 del plan «Los errores de la base se traducen en un solo lugar»: con la base
+// de verdad cortando por su tope (57014 de postgres.js, no un error armado),
+// una ruta que no traduce los fallos de la base y la ruta de más de un paso
+// responden 503 identidad.errores.intente_de_nuevo (alFallar), y repetir no
+// deja nada doble.
+describe("RNF-DIS-03: alFallar sobre la base de verdad (P7)", () => {
+  /** Pide con la base lenta después de la consulta que contiene sql. */
+  async function conLaBaseLenta(sql: string, pedir: () => Promise<Response>) {
+    codigos.length = 0;
+    lentaDespuesDe = sql;
+    try {
+      return await pedir();
+    } finally {
+      lentaDespuesDe = null;
+    }
+  }
+
+  const repetir = async (r: Response) => ({
+    status: r.status,
+    clave: ((await r.json()) as { clave: string }).clave,
+    cache: r.headers.get("cache-control"),
+  });
+  const REPETIR = {
+    status: 503,
+    clave: "identidad.errores.intente_de_nuevo",
+    cache: "private, no-store",
+  };
+
+  it("RNF-DIS-03: un 57014 en GET /api/cuenta responde 503 intente_de_nuevo, sin caché, y al repetir responde 200", async () => {
+    const n = await personaEn(app);
+    const r = await conLaBaseLenta("mis_partes_del_equipo", () => n.pedir("/api/cuenta"));
+    expect(codigos).toContain("57014");
+    expect(await repetir(r)).toEqual(REPETIR);
+    expect((await n.pedir("/api/cuenta")).status).toBe(200);
+  });
+
+  it("RNF-DIS-03: un 57014 en el paso 4 de publicar responde 503; al repetir con el mismo op_id queda un solo aviso publicado", async () => {
+    const n = await personaEn(app);
+    const abierto = await n.pedir("/api/negocios", {
+      method: "POST",
+      body: JSON.stringify(negocioEnPeru(rucDePrueba())),
+    });
+    expect(abierto.status, await abierto.clone().text()).toBe(201);
+    const { negocioId } = (await abierto.json()) as { negocioId: string };
+    const { locales } = (await (await n.pedir("/api/negocio")).json()) as {
+      locales: { id: string }[];
+    };
+    const id = crypto.randomUUID();
+    const guardado = await n.pedir("/api/talento/avisos", {
+      method: "POST",
+      body: JSON.stringify({
+        id,
+        opId: crypto.randomUUID(),
+        establecimientoId: locales[0]?.id,
+        oficio: "cocina",
+        puesto: "Ayudante de cocina",
+        tareas: "Picar, lavar y ordenar la cocina.",
+        pideExperiencia: false,
+        opciones: [
+          { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+        ],
+      }),
+    });
+    expect(guardado.status, await guardado.clone().text()).toBe(201);
+
+    const opId = crypto.randomUUID();
+    const publicar = () =>
+      n.pedir(`/api/talento/avisos/${id}/publicar`, {
+        method: "POST",
+        body: JSON.stringify({ opId }),
+      });
+    const avisos = async () =>
+      b.dueno<{ situacion: string }[]>`
+        select situacion from empleo.aviso where tenant_id = ${negocioId} and estado = 'activo'`;
+    const usadas = async () => {
+      const [f] = await b.dueno<{ n: number }[]>`
+        select count(*)::int as n from empleo.publicacion_usada where tenant_id = ${negocioId}`;
+      return f?.n;
+    };
+
+    // El paso 3 (anotar la verificación del RUC) queda; el 4 lo corta la base.
+    const cortado = await conLaBaseLenta("empleo.publicar_aviso", publicar);
+    expect(codigos).toContain("57014");
+    expect(await repetir(cortado)).toEqual(REPETIR);
+    // Nada del paso 4 quedó: el aviso sigue sin publicar y no gastó nada.
+    expect((await avisos()).map((a) => a.situacion)).toEqual(["borrador"]);
+    expect(await usadas()).toBe(0);
+
+    // La persona pulsa «Intentar otra vez»: el mismo op_id publica una vez.
+    const otra = await publicar();
+    expect(otra.status, await otra.clone().text()).toBe(200);
+    const { situacion } = (await otra.json()) as { situacion: string };
+    expect(["publicado", "en_revision"]).toContain(situacion);
+    const despues = await usadas();
+    expect(despues).toBeLessThanOrEqual(1);
+
+    // Repetir otra vez no publica de nuevo ni gasta otra publicación.
+    const tercera = await publicar();
+    expect(tercera.status).toBe(200);
+    expect(((await tercera.json()) as { situacion: string }).situacion).toBe(situacion);
+    expect((await avisos()).map((a) => a.situacion)).toEqual([situacion]);
+    expect(await usadas()).toBe(despues);
   });
 });
