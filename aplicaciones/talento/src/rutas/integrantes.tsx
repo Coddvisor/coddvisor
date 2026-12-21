@@ -99,6 +99,11 @@ function SituacionDe({ i }: { i: Integrante }) {
 
 type Panel = { tipo: "invitar" } | { tipo: "persona"; id: string } | { tipo: "local" } | null;
 
+/** Un aviso de lo que se acaba de hacer, que el lector de pantalla dice solo. */
+function Hecho({ mensaje }: { mensaje: string | null }) {
+  return <div role="status">{mensaje ? <Parrafo>{mensaje}</Parrafo> : null}</div>;
+}
+
 /**
  * El segundo paso de la cuenta (/api/cuenta/segundo-paso): preparar la app de
  * códigos si no la tiene, y escribir el código. Al terminar, la página vuelve
@@ -625,7 +630,7 @@ function SuEquipo() {
           {texto("talento.integrantes.invitar")}
         </Boton>
       ) : null}
-      <Anuncio>{mensaje ? <Parrafo>{mensaje}</Parrafo> : null}</Anuncio>
+      <Hecho mensaje={mensaje} />
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {lista.length <= 1 && pagina.invitaciones.length === 0 ? (
         <Parrafo tono="suave">{texto("talento.integrantes.vacio")}</Parrafo>

@@ -19,7 +19,6 @@ import {
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
-  Anuncio,
   AvisoDeError,
   Boton,
   CampoDeTexto,
@@ -410,8 +409,9 @@ function CasoDelEquipo() {
       ) : null}
       {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      <Anuncio>{resultado ? <Parrafo>{resultado}</Parrafo> : null}</Anuncio>
-      {resultado ? null : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
+      {resultado ? (
+        <Parrafo>{resultado}</Parrafo>
+      ) : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
         // Solo se marca como revisado: no hay aviso que publicar ni que devolver.
         <Boton
           intent="principal"
