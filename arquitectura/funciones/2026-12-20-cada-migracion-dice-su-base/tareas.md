@@ -104,11 +104,11 @@ trae el resto.
   Cumple: RNF-PRO-05.
   Hecho cuando: los cinco casos de la común y el esquema sin dueño fallan, y
   pasan el código de permiso y la corrección de las 9 tablas. (hecha por FA, 2026-12-20)
-- [ ] T22 `nace-gestion` con `migrar()` en PGlite: dos corridas, y el orden
+- [x] T22 `nace-gestion` con `migrar()` en PGlite: dos corridas, y el orden
   entre las dos bases. Necesita: T16. Cumple: CT-01, BD-16.
   Hecho cuando: «el migrador se niega con una común atrasada», «el migrador
   se niega con una del ERP atrasada» y «la segunda corrida no aplica nada»
-  pasan.
+  pasan. (hecha por FA, 2026-12-20)
 - [ ] T23 La carrera `nace-gestion` en la imagen de Supabase. Necesita: T22.
   Cumple: RNF-PRO-05.
   Hecho cuando: pasa en Docker con el mismo inventario que en PGlite.

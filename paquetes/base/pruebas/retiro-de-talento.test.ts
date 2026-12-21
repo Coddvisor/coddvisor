@@ -11,9 +11,7 @@ import { aplicarMigraciones } from "../aplicar.ts";
 import { carpetaDe, carpetaDeCadaMigracion, migracionesDe } from "../bases.ts";
 import { DESTINOS, leerCatalogo, revisarDuenos } from "../destinos.ts";
 import { baseMigrada, baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
-
-/** El retiro: el primer archivo de migraciones-gestion/. */
-export const RETIRO = "20270102090000_el_erp_nace_sin_talento.sql";
+import { RETIRO } from "./retiro.ts";
 
 /** Las 12 tablas de control de Talento, de la lista de destinos. */
 const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
