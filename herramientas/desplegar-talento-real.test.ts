@@ -309,9 +309,10 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
 
   /**
    * Corre el último paso tal cual, con un «curl» y un «sleep» de mentira: nada
-   * sale de la computadora. `salud` y `aviso` son los estados que responden.
+   * sale de la computadora. `salud` y `aviso` son los estados que responden;
+   * `cuerpoDelAviso`, lo que trae la página del aviso.
    */
-  function comprobar(salud: number, aviso: number) {
+  function comprobar(salud: number, aviso: number, cuerpoDelAviso = "Este aviso ya no está") {
     const guion = (paso.split(/\n {8}run: \|\n/)[1] ?? "").split("\n\n")[0] ?? "";
     assert.notStrictEqual(guion, "");
     const de_mentira = `
@@ -327,7 +328,7 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
         case "$url" in
           */functions/v1/*) estado=403 ;;
           */api/salud) estado=${salud}; cuerpo='{"ok":true}' ;;
-          */aviso/no-existe) estado=${aviso}; cuerpo='Este aviso ya no está' ;;
+          */aviso/no-existe) estado=${aviso}; cuerpo='${cuerpoDelAviso}' ;;
           *) cuerpo='data-producto="talento"' ;;
         esac
         printf 'x-robots-tag: noindex\\n' > "$cabeceras"
@@ -355,6 +356,24 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
     const { estado, dicho } = comprobar(200, 200);
     assert.strictEqual(estado, 1);
     assert.match(dicho, /::error::.*aviso.*No vuelva a la versión anterior.*función talento/);
+  });
+
+  // Revisión adversaria: la puerta nunca responde un 5xx porque la función
+  // falle (sale la web con 200), y un 404 sin el texto es la web sin sus
+  // marcas. Las dos cosas son del Worker o de la web recién publicados, que la
+  // versión anterior sí cambia: decir «no vuelva» dejaría roto el enlace que más
+  // se toca, el que llega por Facebook o WhatsApp.
+  it("RF-TAL-31: si el aviso falla por la puerta o la web (5xx, o 404 sin su texto), pide volver a la versión anterior", () => {
+    for (const [aviso, cuerpo] of [
+      [500, ""],
+      [502, ""],
+      [404, "<title>Talento</title>"],
+    ] as const) {
+      const { estado, dicho } = comprobar(200, aviso, cuerpo);
+      assert.strictEqual(estado, 1, String(aviso));
+      assert.notMatch(dicho, /No vuelva a la versión anterior/, `${String(aviso)} ${cuerpo}`);
+      assert.match(dicho, /::error::.*Vuelva a la versión anterior/, `${String(aviso)} ${cuerpo}`);
+    }
   });
 
   it("RNF-SEG-01: si falla la web o la salud, se sigue pidiendo volver a la versión anterior", () => {

@@ -27,9 +27,10 @@
 # función directo da 403, que la dirección responde la web real con «noindex» y
 # no la maqueta, y que el enlace de un aviso que no existe responde 404 diciendo
 # que ya no está (RF-TAL-31: la cabecera de un aviso compartido). Si falla solo
-# lo del aviso, no se vuelve atrás: la versión anterior del Worker no cambia la
-# función. Si falla otra cosa, volver atrás es promover la versión anterior en el
-# panel de Cloudflare (Implementaciones): es la publicación anterior de la web, y
+# lo del aviso porque la puerta sacó la web sin cabecera (200), no se vuelve
+# atrás: la versión anterior del Worker no cambia la función. Si falla otra
+# cosa, volver atrás es promover la versión anterior en el panel de Cloudflare
+# (Implementaciones): es la publicación anterior de la web, y
 # la dirección nunca queda vacía. Como cada corrida cambia el secreto, con esa
 # versión /api puede responder 403 hasta volver a correr el flujo.
 #
@@ -314,7 +315,10 @@ jobs:
             fi
             echo "Intento $intento: salud=$salud, llamada directa=$puerta (debe ser 403), aviso que no existe=$aviso (debe ser 404 y decir que ya no está); todavía no responde como la web real."
           done
-          if [ "$resto" = bien ]; then
+          # Con 200, la puerta sacó la web sin cabecera: la función no la dio, y
+          # la versión anterior del Worker no la cambia. Un 5xx o un 404 sin el
+          # texto vienen del Worker o de la web recién publicados: se vuelve atrás.
+          if [ "$resto" = bien ] && [ "$aviso" = 200 ]; then
             echo "::error::La web y /api responden, pero el enlace de un aviso no. No vuelva a la versión anterior: no cambia la función. Revise el registro de la función talento en Supabase y el del Worker, y vuelva a correr este flujo."
             exit 1
           fi
