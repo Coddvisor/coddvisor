@@ -144,12 +144,12 @@ trae el resto.
 - [x] T30 06 y `.github/pull_request_template.md`, juntos. Necesita: T29.
   Cumple: RNF-PRO-05.
   Hecho cuando: `plantilla-de-solicitud.test.mjs` pasa. (hecha por FA, 2026-12-20)
-- [ ] T31 `CLAUDE.md`, `arquitectura/talento/CLAUDE.md` (la fila «Las
+- [x] T31 `CLAUDE.md`, `arquitectura/talento/CLAUDE.md` (la fila «Las
   tablas» pasa a `paquetes/base/migraciones-talento-comunidad/`), 07, la skill
   y el revisor de la base, los LEEME y la propuesta (el paso 7, el retiro
   adelantado y la fila de BD-15). Necesita: T30. Cumple: BD-15.
   Hecho cuando: ninguna regla vigente dice que la cadena es una sola ni manda
-  una migración nueva a `paquetes/base/migraciones/`.
+  una migración nueva a `paquetes/base/migraciones/`. (hecha por FA, 2026-12-20)
 - [ ] T32 /validar: `pnpm verificar` y `npm run verificar`, el sello de la
   base pública sin cambios, el ensayo del flujo de Talento (la segunda corrida
   dice «No hay migraciones nuevas»), medir los trozos de `@coddvisor/base`, y
