@@ -314,6 +314,8 @@
   "talento.equipo.aprobar": "Aprobar y publicar",
   "talento.equipo.rechazar": "No publicar",
   "talento.equipo.motivo": "Motivo para no publicarlo",
+  "talento.equipo.motivo_sin_elegir": "Elija un motivo",
+  "talento.equipo.elija_motivo": "Elija el motivo de la lista.",
   "talento.equipo.resuelto_aprobado": "El aviso ya se publicó.",
   "talento.equipo.resuelto_rechazado": "El aviso no se publicó. El negocio verá el motivo.",
   "talento.equipo.resuelto_aprobada": "Este aviso ya se aprobó y se publicó.",

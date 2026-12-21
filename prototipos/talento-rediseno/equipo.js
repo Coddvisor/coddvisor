@@ -213,14 +213,15 @@
       C.abrirDialogo({
         titulo: T.rechazar,
         cuerpo: `<p class="medio">Elija el motivo de la lista. ${esc(neg(k.negocio).nombre)} lo lee tal cual, con lo que puede hacer.</p>
-          <fieldset class="opciones"><legend class="oculto">${esc(T.motivo)}</legend>${motivos.map((m, i) => `<label class="casilla"><input type="radio" name="motivo-eq" value="${i}"${i === 0 ? ' checked' : ''}><span>${esc(m)}</span></label>`).join('')}</fieldset>`,
+          <fieldset class="opciones"><legend class="oculto">${esc(T.motivo)}</legend>${motivos.map((m, i) => `<label class="casilla"><input type="radio" name="motivo-eq" value="${i}"><span>${esc(m)}</span></label>`).join('')}</fieldset>`,
         pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="rechazar-caso-si" data-id="${k.id}">${esc(T.rechazar)}</button>`,
       });
     },
     'rechazar-caso-si': (el) => {
       const k = Q.casos.find((x) => x.id === el.dataset.id), motivos = k.tipo === 'ficha' ? Q.motivos.ficha : Q.motivos.aviso;
       const elegido = C.capaArriba().querySelector('input[name="motivo-eq"]:checked');
-      decidir(k.id, 'rechazar', motivos[Number(elegido ? elegido.value : 0)]);
+      if (!elegido) { C.toast('Elija el motivo de la lista.', { icono: 'info' }); return; }
+      decidir(k.id, 'rechazar', motivos[Number(elegido.value)]);
     },
   });
   Object.assign(C.CAMBIOS, {

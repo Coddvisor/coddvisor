@@ -2,8 +2,9 @@
 // quien del equipo tiene un rol que no la ve se entera, y no se le pide el código de su app sin fin; y para no
 // publicar o retirar un aviso se elige el motivo, que no viene puesto de fábrica.
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
 type Persona = (typeof PERSONAS)[keyof typeof PERSONAS];
@@ -72,6 +73,50 @@ async function alEquipo(page: Page, persona: Persona, rol: "revisor" | "solo_cif
   expect(paso.estado).toBe(204);
 }
 
+/** La dueña, en su propio navegador, con su negocio abierto. Entra una sola vez: una cuenta es un Google. */
+async function duenaConNegocio(browser: Browser): Promise<Page> {
+  const contexto = await browser.newContext({ baseURL: ORIGEN, locale: "es-PE" });
+  const page = await contexto.newPage();
+  await entrarComo(page, PERSONAS.duenaRevision);
+  const abierto = await api(page, "/api/negocios", "POST", {
+    opId: crypto.randomUUID(),
+    nombre: "Pollería de la Revisión S.A.C.",
+    empresa: { identificadorTributario: rucDePrueba(), paisCodigo: "PE" },
+    local: {
+      nombre: "Local principal",
+      direccion: "Calle de Prueba 123",
+      distrito: "Comas",
+      zonaHoraria: "America/Lima",
+    },
+  });
+  expect(abierto.estado, JSON.stringify(abierto.datos)).toBe(201);
+  return page;
+}
+
+/** Guarda un aviso y lo manda a publicar: el primero del negocio entra en revisión. */
+async function mandarAPublicar(page: Page, puesto: string): Promise<string> {
+  const negocio = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
+  const id = crypto.randomUUID();
+  const guardado = await api(page, "/api/talento/avisos", "POST", {
+    id,
+    opId: crypto.randomUUID(),
+    establecimientoId: negocio.datos.locales[0]?.id,
+    oficio: "cocina",
+    puesto,
+    tareas: "Picar, lavar y ordenar la cocina.",
+    pideExperiencia: false,
+    opciones: [
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ],
+  });
+  expect(guardado.estado, JSON.stringify(guardado.datos)).toBe(201);
+  const publicado = await api(page, `/api/talento/avisos/${id}/publicar`, "POST", {
+    opId: crypto.randomUUID(),
+  });
+  expect(publicado.estado, JSON.stringify(publicado.datos)).toBe(200);
+  return id;
+}
+
 test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, lee que la revisión no está en su rol y no se le pide el código otra vez", async ({
   page,
 }) => {
@@ -87,4 +132,58 @@ test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, le
   await expect(page).toHaveURL(/\/equipo$/);
   await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
   await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
+});
+
+test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el motivo; ninguno viene puesto", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const primero = "Ayudante sin publicar";
+  const duena = await duenaConNegocio(browser);
+  await mandarAPublicar(duena, primero);
+  await entrarComo(page, PERSONAS.equipoRevision);
+  await alEquipo(page, PERSONAS.equipoRevision, "revisor");
+  const casos = async () =>
+    (await api<{ casos: { id: string; puesto: string }[] }>(page, "/api/equipo/talento/revisiones"))
+      .datos.casos;
+  const casoDe = async (puesto: string) => (await casos()).find((c) => c.puesto === puesto)?.id;
+
+  // No publicar: sin motivo no se resuelve, y lo dice.
+  await page.goto(`/equipo/${await casoDe(primero)}`);
+  const motivo = page.getByRole("combobox", { name: texto("talento.equipo.motivo") });
+  await expect(motivo).toHaveValue("");
+  await page.getByRole("button", { name: texto("talento.equipo.rechazar") }).click();
+  await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toBeVisible();
+  await expect(motivo).toBeFocused();
+  expect(await casoDe(primero)).toBeDefined();
+  await motivo.selectOption("no_es_un_trabajo");
+  await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toHaveCount(0);
+  await page.getByRole("button", { name: texto("talento.equipo.rechazar") }).click();
+  await expect(page.getByText(texto("talento.equipo.resuelto_rechazado"))).toBeVisible();
+
+  // Retirar por un reporte: el mismo cuidado.
+  const segundo = "Ayudante que se reporta";
+  const aviso = await mandarAPublicar(duena, segundo);
+  const aprobado = await api(
+    page,
+    `/api/equipo/talento/revisiones/${await casoDe(segundo)}/resolver`,
+    "POST",
+    { decision: "aprobar" },
+  );
+  expect(aprobado.estado).toBe(200);
+  const reporte = await api(page, `/api/talento/publico/avisos/${aviso}/reportes`, "POST", {
+    opId: crypto.randomUUID(),
+    motivo: "cobra_a_quien_postula",
+  });
+  expect(reporte.estado, JSON.stringify(reporte.datos)).toBe(202);
+  await page.goto(`/equipo/${await casoDe(segundo)}`);
+  const paraRetirar = page.getByRole("combobox", {
+    name: texto("talento.equipo.motivo_para_retirar"),
+  });
+  await expect(paraRetirar).toHaveValue("");
+  await page.getByRole("button", { name: texto("talento.equipo.retirar") }).click();
+  await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toBeVisible();
+  expect(await casoDe(segundo)).toBeDefined();
+  await duena.context().close();
 });

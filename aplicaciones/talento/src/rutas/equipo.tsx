@@ -313,6 +313,8 @@ function CasoDelEquipo() {
   const [resultado, setResultado] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // Para no publicar o retirar se elige el motivo: el negocio lo lee tal cual, y ninguno viene puesto.
+  const [faltaMotivo, setFaltaMotivo] = useState(false);
   const tipo = conocido(caso.motivoDeEntrada);
 
   async function resolver(
@@ -447,7 +449,9 @@ function CasoDelEquipo() {
             onSubmit={(e) => {
               e.preventDefault();
               const motivo = String(new FormData(e.currentTarget).get("motivo") ?? "");
-              void resolver({ decision: "rechazar", motivo });
+              setFaltaMotivo(motivo === "");
+              if (motivo === "") e.currentTarget.querySelector("select")?.focus();
+              else void resolver({ decision: "rechazar", motivo });
             }}
           >
             <Selector
@@ -455,10 +459,12 @@ function CasoDelEquipo() {
               etiqueta={texto(
                 tipo === "reporte" ? "talento.equipo.motivo_para_retirar" : "talento.equipo.motivo",
               )}
-              opciones={cat.motivosDelEquipo.map((m) => ({
-                valor: m.codigo,
-                texto: texto(m.clave),
-              }))}
+              opciones={[
+                { valor: "", texto: texto("talento.equipo.motivo_sin_elegir") },
+                ...cat.motivosDelEquipo.map((m) => ({ valor: m.codigo, texto: texto(m.clave) })),
+              ]}
+              error={faltaMotivo ? texto("talento.equipo.elija_motivo") : undefined}
+              onChange={() => setFaltaMotivo(false)}
             />
             <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
               {texto(tipo === "reporte" ? "talento.equipo.retirar" : "talento.equipo.rechazar")}
