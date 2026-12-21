@@ -66,12 +66,12 @@ Talento y la comunidad), y la del ERP, `coddvisor-gestion`, que hoy existe
 solo en las pruebas. La carpeta del archivo dice a cuál llega (02, BD-15,
 regla 6; `bases.ts` y `destinos.ts`):
 
-| Carpeta | Llega a | Qué lleva |
-|---|---|---|
-| `migraciones/` | las dos | lo ya despachado; está cerrada y no recibe nada |
-| `migraciones-comun/` | las dos | lo común, las funciones de las cuentas y las filas de permisos |
+| Carpeta                          | Llega a    | Qué lleva                                                      |
+| -------------------------------- | ---------- | -------------------------------------------------------------- |
+| `migraciones/`                   | las dos    | lo ya despachado; está cerrada y no recibe nada                |
+| `migraciones-comun/`             | las dos    | lo común, las funciones de las cuentas y las filas de permisos |
 | `migraciones-talento-comunidad/` | la pública | las tablas nuevas de las cuentas, de Talento y de la comunidad |
-| `migraciones-gestion/` | la del ERP | todo lo del ERP |
+| `migraciones-gestion/`           | la del ERP | todo lo del ERP                                                |
 
 1. Un archivo `AAAAMMDDHHMMSS_descripcion.sql` en la carpeta de su base, con
    una fecha posterior a lo último de cada base que lo recibe: una común,
