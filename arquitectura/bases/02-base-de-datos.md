@@ -1580,16 +1580,21 @@ de Talento. Cambio del 20-dic-2026, D7: antes había una sola foto.)
 Las dos fotos se comparan entre sí (`paquetes/base/deriva.ts`). Lo común, lo
 de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
 11 dicen lo mismo en las dos, salvo una lista cerrada con su porqué
-(`DERIVA_PERMITIDA`; hoy solo `nucleo.rol_de_puertas`, BD-14). Los roles de
-una sola base (`ROLES` de `paquetes/base/destinos.ts`, con su dueño) y sus
-permisos no cuentan como diferencia: el de Talento, que el retiro quita, y el
-de cada área nueva del ERP, que se suma ahí en la migración que lo crea. Si una
+(`DERIVA_PERMITIDA`, BD-14): hoy `nucleo.rol_de_puertas`, y el catálogo de
+distritos `nucleo.division_territorial` con la función de su disparador, que
+llegaron en una migración de Talento unida antes del paso 7. El disparador que
+ejecuta una función de esa lista no hace derivar la tabla donde vive; lo demás
+de esa tabla se sigue comparando. Los roles de una sola base (`ROLES` de
+`paquetes/base/destinos.ts`, con su dueño) y sus permisos no cuentan como
+diferencia: el de Talento, que el retiro quita, y el de cada área nueva del
+ERP, que se suma ahí en la misma solicitud que la migración que lo crea. Si una
 foto dice distinto que la otra, alguien escribió algo de las dos bases en la
 carpeta de una sola, y la otra base no lo va a recibir
 (`paquetes/base/pruebas/deriva.test.ts`). Una tabla nueva de las cuentas nace
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
-(Cambio del 20-dic-2026, D7.)
+(Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
+y la regla del disparador, al traer a `main` la migración de distritos.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la

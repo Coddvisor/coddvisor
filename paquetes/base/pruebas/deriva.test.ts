@@ -61,8 +61,12 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
   });
 
-  it("la lista cerrada empieza con dos entradas: rol_de_puertas y el rol de las puertas de Talento", () => {
-    assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), ["nucleo.rol_de_puertas"]);
+  it("la lista cerrada: rol_de_puertas y lo de la migración de distritos, unida antes del paso 7 (D3); y el rol de las puertas de Talento", () => {
+    assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
+      "nucleo.rol_de_puertas",
+      "nucleo.division_territorial",
+      "nucleo.distrito_de_la_lista",
+    ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });
 
@@ -85,6 +89,48 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.include(
       faltas,
       "roles: «create role coddvisor_puertas_ventas nologin inherit nobypassrls;» está en foto-gestion/ y falta en foto/; si el rol es de una sola base, súmelo a ROLES de destinos.ts con su dueño",
+    );
+  });
+
+  it("el disparador de una función de la lista cerrada no cuenta, y lo demás de su tabla se sigue comparando (el local y el disparador de distritos)", () => {
+    const local = (foto: Foto) => unidadesDe(foto).get("tabla nucleo.establecimiento") ?? "";
+    assert.include(local(publica), "EXECUTE FUNCTION nucleo.distrito_de_la_lista()");
+    assert.notInclude(local(erp), "distrito_de_la_lista");
+    assert.notInclude(derivaEntreLasFotos(publica, erp).join("\n"), "tabla nucleo.establecimiento");
+
+    const otraColumna = cambiada(
+      erp,
+      "nucleo",
+      "nombre text not null,  -- El nombre con que el dueño reconoce el local.",
+      "nombre text,  -- El nombre con que el dueño reconoce el local.",
+    );
+    assert.match(
+      derivaEntreLasFotos(publica, otraColumna).join("\n"),
+      /^tabla nucleo\.establecimiento: dice distinto en foto\/ y en foto-gestion\//m,
+    );
+
+    // Un disparador cuya función solo empieza igual no es el de la lista.
+    const otroNombre = cambiada(
+      erp,
+      "nucleo",
+      "create table nucleo.establecimiento (",
+      "CREATE TRIGGER viejo BEFORE INSERT ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista_vieja();\ncreate table nucleo.establecimiento (",
+    );
+    assert.match(
+      derivaEntreLasFotos(publica, otroNombre).join("\n"),
+      /^tabla nucleo\.establecimiento: dice distinto/m,
+    );
+
+    // Otra línea que nombra la función de la lista sí cuenta.
+    const loNombra = cambiada(
+      erp,
+      "nucleo",
+      "create table nucleo.establecimiento (",
+      "create table nucleo.establecimiento (\n  -- lo revisa nucleo.distrito_de_la_lista()",
+    );
+    assert.match(
+      derivaEntreLasFotos(publica, loNombra).join("\n"),
+      /^tabla nucleo\.establecimiento: dice distinto/m,
     );
   });
 

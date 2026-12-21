@@ -26,6 +26,14 @@ import type { Foto } from "./foto.ts";
 export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
   "nucleo.rol_de_puertas":
     "cada base tiene la suya (D5): la del ERP no conoce empleo. Que las dos coincidan en los esquemas que comparten lo exige pruebas/deriva.test.ts",
+  // Las dos de 20270104090000_distritos_del_pais.sql (R20 T4, RF-TAL-32): se
+  // unió a main antes del paso 7 y ya está en la base pública. Una migración
+  // aceptada no se parte ni se edita, así que su tabla, su función y su
+  // disparador viven solo en la base pública (D3).
+  "nucleo.division_territorial":
+    "el catálogo de distritos lo escribió una migración de Talento unida antes del paso 7 (D3); la base del ERP lo recibe cuando el paso 12 decida dónde viven las cuentas",
+  "nucleo.distrito_de_la_lista":
+    "la función del disparador de distritos llegó en la misma migración que su catálogo, y una migración aceptada no se parte (D3); va con su tabla. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
 };
 
 /**
@@ -88,6 +96,24 @@ export function unidadesDe(foto: Foto): Map<string, string> {
 const sinComparar = (deUnaBase: readonly string[]) => [
   ...new Set([...Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ...deUnaBase]),
 ];
+
+/**
+ * Un texto de la foto sin los disparadores que ejecutan una función de la
+ * lista cerrada: el disparador de una función permitida no hace derivar la
+ * tabla donde vive, y lo demás de esa tabla se sigue comparando. Otra línea que
+ * nombra esa función sí cuenta, y un nombre que solo empieza igual
+ * (nucleo.distrito_de_la_lista_vieja) no es el de la lista.
+ */
+function sinLosDisparadoresPermitidos(texto: string): string {
+  return texto
+    .split("\n")
+    .filter((linea) => {
+      const llama =
+        /^CREATE TRIGGER .* EXECUTE FUNCTION ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\(/.exec(linea);
+      return !(llama?.[1] !== undefined && llama[1] in DERIVA_PERMITIDA);
+    })
+    .join("\n");
+}
 
 /** Un texto de la foto sin los roles que no se comparan (D7). */
 function sinLosRolesDelRetiro(texto: string, roles: readonly string[]): string {
@@ -185,8 +211,8 @@ export function derivaEntreLasFotos(
     } else if (p === undefined) {
       faltas.push(`${clave}: está en foto-gestion/ y falta en foto/; ${adondeVa(clave)}`);
     } else {
-      const lp = sinLosRolesDelRetiro(p, roles).split("\n");
-      const le = sinLosRolesDelRetiro(e, roles).split("\n");
+      const lp = sinLosDisparadoresPermitidos(sinLosRolesDelRetiro(p, roles)).split("\n");
+      const le = sinLosDisparadoresPermitidos(sinLosRolesDelRetiro(e, roles)).split("\n");
       let i = 0;
       while (i < lp.length && i < le.length && lp[i] === le[i]) i++;
       if (i < lp.length || i < le.length) {
