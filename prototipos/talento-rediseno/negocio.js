@@ -171,7 +171,7 @@
       <dl class="datos">
         <div class="dato"><dt>Experiencia</dt><dd>${esc(p.exp)}</dd></div>
         <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-        <div class="dato"><dt>Requisitos</dt><dd><ul class="req-lista">${a.requisitos.map((r) => `<li>${p.tiene.includes(r) ? C.estado('ok', 'checkCirculo', esc(r)) : C.estado('neutro', 'reloj', `${esc(r)}, por confirmar`)}</li>`).join('')}</ul></dd></div>
+        <div class="dato"><dt>Requisitos</dt><dd><ul class="req-lista">${C.nombresPedidos(a).map((r) => `<li>${p.tiene.includes(r) ? C.estado('ok', 'checkCirculo', esc(r)) : C.estado('neutro', 'reloj', `${esc(r)}, por confirmar`)}</li>`).join('')}</ul></dd></div>
         <div class="dato"><dt>CV</dt><dd>${p.cv ? '<button class="enlace" data-accion="ver-cv">Ver su CV</button>' : '<span class="suave">No envió CV</span>'}</dd></div>
       </dl>
       ${a.preguntas.length ? `<section class="bloque"><h3>Sus respuestas</h3>${a.preguntas.map((x, i) => `<div><p class="chico suave">${esc(x)}</p><p>${esc(p.respuestas[i] || 'Sin respuesta')}</p></div>`).join('')}</section>` : ''}
@@ -239,7 +239,7 @@
   function dialogoNoSigue(ids) {
     const E = C.E, a = C.aviso('a1'), ps = ids.map(q);
     const uno = ps.length === 1 ? ps[0] : null;
-    const faltan = uno ? a.requisitos.filter((r) => !uno.tiene.includes(r)) : a.requisitos;
+    const pedidos = C.nombresPedidos(a), faltan = uno ? pedidos.filter((r) => !uno.tiene.includes(r)) : pedidos;
     const elegido = faltan.length && uno ? 'requisito' : 'otra';
     // Responder a quien ya tiene entrevista la cancela, igual que si el negocio la cancelara (RF-TAL-14).
     const citas = ps.filter((x) => x.etapa === 'entrevista');
@@ -268,12 +268,23 @@
   const empieza = (d) => C.frase(d.dias, { hoy: `Empieza hoy a las ${d.hora}.`, otro: (f) => `Empieza el ${f} a las ${d.hora}.` });
 
   // ---------- Publicar ----------
+  // RF-TAL-30: los requisitos que se ofrecen son los comunes y los del oficio. El negocio no escribe los suyos.
+  const requisitosDe = (oficio) => D.requisitos.filter((r) => !r.oficios.length || r.oficios.includes(oficio));
+  const filasDeRequisitos = (b) => (b.oficio ? '' : '<p class="chico medio">Con el oficio elegido salen también los requisitos de ese trabajo.</p>') + requisitosDe(b.oficio).map((r) => {
+    const grupo = b.requisitos.find((x) => x.r === r.codigo)?.g || '';
+    return `<div class="req-fila"><label for="pb-req-${r.codigo}">${esc(r.nombre)}</label>
+      <select class="entrada" id="pb-req-${r.codigo}" data-cambio="borr-req" data-k="${r.codigo}"><option value="">No lo pido</option>${D.gruposDeRequisito.filter((g) => r.grupos.includes(g.clave)).map((g) => `<option value="${g.clave}"${g.clave === grupo ? ' selected' : ''}>${g.texto}</option>`).join('')}</select>
+      <p class="chico medio" id="pb-fuera-${r.codigo}"${grupo === 'indispensable' ? '' : ' hidden'}>Deja fuera a quien ${esc(r.dejaFuera)}.</p></div>`;
+  }).join('');
+  function decirDeRequisitos(mensaje, error = false) {
+    document.getElementById('pub-reqs-aviso').innerHTML = mensaje ? `<div class="aviso-s ${error ? 'error' : 'info'}">${ic(error ? 'alerta' : 'info')}<span>${esc(mensaje)}</span></div>` : '';
+  }
   const RESUMEN_MAX = 160; // el resumen se lee entero en la tarjeta de la lista: dos líneas
   const sedeElegida = (b) => {
     const s = C.sede(b.sede);
     return s && s.negocio === D.negocioSesion && s.estado !== 'eliminado' && !s.revision ? s.id : C.sedes(D.negocioSesion).find((x) => x.principal).id;
   };
-  const aFake = (b) => ({ id: 'borrador', sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim() || 'Nombre del puesto', turno: b.turno.trim() || b.jornada, jornada: b.jornada, pago: { min: +b.min || 0, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim() || 'Horario por definir', sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), hace: 0, vence: 30, horasSemana: +b.horasSemana || 48, dias: +b.dias || 6, noche: b.noche, requisitos: b.requisitos, resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: b.beneficios });
+  const aFake = (b) => ({ id: 'borrador', sede: sedeElegida(b), negocio: D.negocioSesion, puesto: b.puesto.trim() || 'Nombre del puesto', turno: b.turno.trim() || b.jornada, jornada: b.jornada, pago: { min: +b.min || 0, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim() || 'Horario por definir', sinExperiencia: !b.experiencia, hace: 0, vence: 30, horasSemana: +b.horasSemana || 48, dias: +b.dias || 6, noche: b.noche, requisitos: b.requisitos, noPide: b.noPide, resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: b.beneficios });
   // Las tareas se escriben una por línea; se guardan como lista, sin líneas vacías y hasta seis.
   const tareas = (txt) => txt.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 6);
   const PEDIDOS = (t) => D.pedidosDePago.filter((x) => C.norm(t).includes(C.norm(x)));
@@ -302,19 +313,18 @@
     r.querySelector('#pub-ref').innerHTML = ref && b.por === 'mes'
       ? `<div class="aviso-s info">${ic('grafico')}<span>En ${esc(ref.donde)}, ${ref.avisos} avisos de ${esc(b.puesto.trim().toLowerCase())} pagan entre <b>${soles(ref.min)} y ${soles(ref.max)}</b> al mes.</span></div>`
       : b.puesto.trim() ? `<p class="chico suave">Aún no hay suficientes avisos de «${esc(b.puesto.trim())}» en la zona para comparar sueldos.</p>` : '';
-    const txt = `${b.puesto} ${b.turno} ${b.resumen} ${b.funciones} ${b.beneficios.join(' ')} ${b.requisitos.join(' ')} ${b.preguntas.join(' ')}`;
+    const txt = `${b.puesto} ${b.turno} ${b.resumen} ${b.funciones} ${b.beneficios.join(' ')} ${b.preguntas.join(' ')}`;
     const cuenta = r.querySelector('#pb-resumen-n'); if (cuenta) cuenta.textContent = `${b.resumen.length} de ${RESUMEN_MAX}`;
     const malas = D.frasesQueExcluyen.filter((x) => C.norm(txt).includes(C.norm(x.f)));
     const pagos = PEDIDOS(txt);
     r.querySelector('#pub-frases').innerHTML = malas.map((x) => `<div class="aviso-s">${ic('alerta')}<span>«${esc(x.f)}» puede dejar fuera a personas que sí pueden hacer el trabajo. Mejor: «${esc(x.cambio)}».</span><button type="button" class="btn btn-3 btn-chico fin" data-accion="frase-cambio" data-f="${esc(x.f)}" data-c="${esc(x.cambio)}">Cambiar</button></div>`).join('')
       + (pagos.length ? `<div class="aviso-s error">${ic('alerta')}<span><b>Un aviso no puede pedir pagos a quien postula.</b> Quite «${esc(pagos[0])}» para poder publicar.</span></div>` : '');
     const ok = (c, t) => C.estado(c ? 'ok' : 'neutro', c ? 'checkCirculo' : 'reloj', t);
-    r.querySelector('#pub-chequeo').innerHTML = [ok(b.puesto.trim(), 'El puesto'), ok(tareas(b.funciones).length, 'Lo que hará'), ok(b.min && v >= min, 'Pago a la vista y sobre el mínimo'), ok(b.horario.trim(), 'Un horario claro'), ok(b.requisitos.length, 'Lo que pide'), ok(!malas.length && !pagos.length, 'Sin frases que excluyen')].join('');
+    r.querySelector('#pub-chequeo').innerHTML = [ok(b.puesto.trim(), 'El puesto'), ok(tareas(b.funciones).length, 'Lo que hará'), ok(b.min && v >= min, 'Pago a la vista y sobre el mínimo'), ok(b.horario.trim(), 'Un horario claro'), ok(b.requisitos.length || b.noPide, 'Lo que pide'), ok(!malas.length && !pagos.length, 'Sin frases que excluyen')].join('');
   }
   C.V.publicar = () => {
     const E = C.E, b = E.borrador, p = plan(), quedan = p.publicaciones - E.usadas;
     const corrige = b.corrige ? C.aviso(b.corrige) : null;
-    const sug = [...new Set([...b.requisitos, ...E.avisos.flatMap((a) => a.requisitos)])].slice(0, 12);
     const campo = (k, label, extra = '', ayuda = '') => `<div class="campo"><label for="pb-${k}">${label}</label><input class="entrada" id="pb-${k}" data-entrada="borr" data-k="${k}" value="${esc(b[k])}" ${extra}>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ''}</div>`;
     return {
       titulo: 'Publicar un aviso', corto: 'Publicar',
@@ -325,6 +335,7 @@
             <section class="tarjeta paso">
               <div class="paso__enc"><span class="paso__num">1</span><h2>El puesto</h2></div>
               ${campo('puesto', 'Nombre del puesto', `list="pb-lista" placeholder="Por ejemplo: Ayudante de panadería" autocomplete="off"`)}<datalist id="pb-lista">${[...D.masPedidos, 'Ayudante de panadería'].map((x) => `<option value="${x}">`).join('')}</datalist>
+              <div class="campo"><label for="pb-oficio">Oficio</label><select class="entrada" id="pb-oficio" data-cambio="borr-oficio"><option value="">Elija el oficio</option>${[...D.cv.oficios, D.cv.otro].map((o) => `<option value="${o.v}"${o.v === b.oficio ? ' selected' : ''}>${o.t}</option>`).join('')}</select></div>
               ${campo('turno', 'Turno o detalle <span class="suave">(opcional)</span>', 'placeholder="Por ejemplo: turno de madrugada"')}
               <div class="campo"><span class="rotulo-campo">Tipo de trabajo</span>${C.pildoras('tipo', D.tipos.filter((t) => t.clave).map((t) => ({ v: t.clave, t: t.texto })), b.tipo, { leyenda: 'Tipo de trabajo', cambio: 'borr-radio' })}</div>
               <div class="campo campo-corto"><label for="pb-personas">¿A cuántas personas busca?</label><input class="entrada" id="pb-personas" type="number" min="1" max="20" data-entrada="borr" data-k="personas" value="${esc(b.personas)}"></div>
@@ -332,9 +343,12 @@
                 <p class="ayuda fila-ayuda" id="pb-resumen-ayuda"><span>Es lo primero que se lee del aviso, también en la lista.</span><span id="pb-resumen-n" class="nw">${b.resumen.length} de ${RESUMEN_MAX}</span></p></div>
               <div class="campo"><label for="pb-funciones">Lo que hará</label><textarea class="entrada" id="pb-funciones" data-entrada="borr" data-k="funciones" rows="4" placeholder="Preparar la masa del pan&#10;Sacar las bandejas del horno&#10;Ordenar el mostrador antes de abrir">${esc(b.funciones)}</textarea>
                 <p class="ayuda">Una tarea por línea, hasta seis. Con tres ya se entiende el puesto.</p></div>
-              <div class="campo"><span class="rotulo-campo">Lo que pide</span><p class="ayuda">Toque lo que de verdad hace falta. Cada requisito de más deja fuera a alguien.</p>
-                <div class="fichas" id="pb-reqs">${sug.map((r) => `<button type="button" class="ficha-t" data-accion="req-toggle" data-v="${esc(r)}" aria-pressed="${b.requisitos.includes(r)}">${esc(r)}</button>`).join('')}</div>
-                <div class="chat__escribir"><label class="oculto" for="pb-req-nuevo">Otro requisito</label><input class="entrada" id="pb-req-nuevo" placeholder="Otro requisito"><button type="button" class="btn btn-3" data-accion="req-agregar">${ic('mas')}Agregar</button></div></div>
+              <fieldset class="campo"><legend class="rotulo-campo">Lo que pide</legend>
+                <p class="ayuda">Marque solo lo que de verdad hace falta, con ${D.indispensablesPorAviso} indispensables como máximo. Cada requisito de más deja fuera a alguien.</p>
+                <div class="req-editor" id="pb-reqs">${filasDeRequisitos(b)}</div>
+                <label class="casilla"><input type="checkbox" id="pb-nopide" data-cambio="borr-nopide"${b.noPide ? ' checked' : ''}><span>No pido nada en especial</span></label>
+                <div id="pub-reqs-aviso" role="status"></div></fieldset>
+              <div class="campo"><label for="pb-experiencia">¿Pide experiencia?</label><select class="entrada" id="pb-experiencia" data-cambio="borr-experiencia"><option value="">No, le enseñamos</option><option value="si"${b.experiencia ? ' selected' : ''}>Sí, pide experiencia</option></select></div>
               <div class="campo"><span class="rotulo-campo">Preguntas para quien postula <span class="suave">(opcional)</span></span>
                 ${[0, 1].map((i) => `<label class="oculto" for="pb-pq${i}">Pregunta ${i + 1}</label><input class="entrada" id="pb-pq${i}" data-entrada="borr-pregunta" data-i="${i}" value="${esc(b.preguntas[i] || '')}" placeholder="${i ? 'Otra pregunta' : 'Por ejemplo: ¿Puede llegar a las 4:00?'}">`).join('')}</div>
             </section>
@@ -395,9 +409,9 @@
   const datosDelBorrador = (b) => ({
     sede: sedeElegida(b), puesto: b.puesto.trim(), turno: b.turno.trim() || b.jornada, tipo: b.tipo, jornada: b.jornada,
     pago: { min: +b.min, ...(+b.max ? { max: +b.max } : {}), por: b.por }, horario: b.horario.trim(), modalidad: b.modalidad || 'Presencial',
-    sinExperiencia: !b.requisitos.some((r) => /año|mes|experiencia/i.test(r)), personas: +b.personas || 1, horasSemana: +b.horasSemana, dias: +b.dias, noche: b.noche,
+    oficio: b.oficio, sinExperiencia: !b.experiencia, personas: +b.personas || 1, horasSemana: +b.horasSemana, dias: +b.dias, noche: b.noche,
     resumen: b.resumen.trim(), funciones: tareas(b.funciones), beneficios: [...b.beneficios],
-    requisitos: [...b.requisitos], preguntas: b.preguntas.filter((x) => x.trim()),
+    requisitos: b.requisitos.map((x) => ({ ...x })), noPide: b.noPide, preguntas: b.preguntas.filter((x) => x.trim()),
   });
   // Publicar lo corregido dentro del plazo no gasta y conserva su fecha de vencimiento: corregir no alarga el
   // aviso gratis. Quien esperaba sigue esperando (RF-TAL-05, RF-TAL-23).
@@ -663,7 +677,7 @@
   };
 
   // El borrador que sale de un aviso: para duplicarlo o para corregirlo.
-  const borradorDe = (a) => ({ ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), requisitos: [...a.requisitos], preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horasSemana: String(a.horasSemana || 48), dias: String(a.dias || 6), jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] });
+  const borradorDe = (a) => ({ ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), oficio: a.oficio || '', experiencia: !a.sinExperiencia, requisitos: a.requisitos.map((x) => ({ ...x })), noPide: !!a.noPide, preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horasSemana: String(a.horasSemana || 48), dias: String(a.dias || 6), jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] });
 
   // ---------- Cerrar un aviso (RF-TAL-23) ----------
   // Cerrar pregunta por qué. Si ya terminó, a quien sigue sin respuesta le llega «El negocio cerró este aviso», sin el
@@ -855,17 +869,10 @@
     'lote-interesa': () => { const E = C.E, ids = [...E.elegidosQ]; ids.forEach((id) => { if (q(id).etapa === 'nuevo') q(id).etapa = 'interesa'; }); E.elegidosQ = []; C.render(); C.toast(`Les avisamos a ${ids.length} personas que le interesan.`); },
     'lote-no': () => dialogoNoSigue([...C.E.elegidosQ]),
     'lote-limpiar': () => { C.E.elegidosQ = []; C.render(); },
-    'req-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.requisitos.indexOf(v); if (i >= 0) b.requisitos.splice(i, 1); else b.requisitos.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
-    'req-agregar': () => {
-      const i = document.getElementById('pb-req-nuevo'), v = i.value.trim(); if (!v) { i.focus(); return; }
-      const b = C.E.borrador; if (!b.requisitos.includes(v)) b.requisitos.push(v);
-      document.getElementById('pb-reqs').insertAdjacentHTML('beforeend', `<button type="button" class="ficha-t" data-accion="req-toggle" data-v="${esc(v)}" aria-pressed="true">${esc(v)}</button>`);
-      i.value = ''; i.focus(); actualizarPublicar(); C.guardar();
-    },
     'frase-cambio': (el) => {
       const b = C.E.borrador, f = el.dataset.f, c = el.dataset.c, re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
       ['puesto', 'turno', 'extra'].forEach((k) => { b[k] = b[k].replace(re, c); const inp = document.getElementById('pb-' + k); if (inp) inp.value = b[k]; });
-      b.requisitos = b.requisitos.map((r) => r.replace(re, c)); b.preguntas = b.preguntas.map((r) => r.replace(re, c));
+      b.preguntas = b.preguntas.map((r) => r.replace(re, c));
       actualizarPublicar(); C.guardar(); C.toast('Cambiado.');
     },
     'ben-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.beneficios.indexOf(v); if (i >= 0) b.beneficios.splice(i, 1); else b.beneficios.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
@@ -974,6 +981,36 @@
     'borr-radio': (el, e) => { C.E.borrador[e.target.name] = e.target.value; actualizarPublicar(); C.guardar(); },
     'borr-select': (el) => { C.E.borrador[el.dataset.k] = el.value; actualizarPublicar(); C.guardar(); },
     'borr-check': (el) => { C.E.borrador[el.dataset.k] = el.checked; actualizarPublicar(); C.guardar(); },
+    // RF-TAL-30: cada requisito va en un solo grupo, con un tope de indispensables; marcar quita «No pido».
+    'borr-req': (el) => {
+      const b = C.E.borrador, r = el.dataset.k, otros = b.requisitos.filter((x) => x.r !== r);
+      if (el.value === 'indispensable' && otros.filter((x) => x.g === 'indispensable').length >= D.indispensablesPorAviso) {
+        el.value = b.requisitos.find((x) => x.r === r)?.g || '';
+        decirDeRequisitos(`Como máximo ${D.indispensablesPorAviso} indispensables. Pase uno a «Suma» o quítelo.`, true);
+        return;
+      }
+      b.requisitos = el.value ? [...otros, { r, g: el.value }].sort((x, y) => D.requisitos.indexOf(C.requisito(x.r)) - D.requisitos.indexOf(C.requisito(y.r))) : otros;
+      if (el.value) { b.noPide = false; const n = document.getElementById('pb-nopide'); n.checked = false; n.removeAttribute('aria-invalid'); }
+      document.getElementById(`pb-fuera-${r}`).hidden = el.value !== 'indispensable';
+      decirDeRequisitos('');
+      actualizarPublicar(); C.guardar();
+    },
+    'borr-nopide': (el) => {
+      const b = C.E.borrador, habia = el.checked && b.requisitos.length;
+      b.noPide = el.checked; el.removeAttribute('aria-invalid');
+      if (el.checked) { b.requisitos = []; document.getElementById('pb-reqs').innerHTML = filasDeRequisitos(b); }
+      decirDeRequisitos(habia ? 'Desmarcamos lo que había marcado.' : '');
+      actualizarPublicar(); C.guardar();
+    },
+    'borr-oficio': (el) => {
+      const b = C.E.borrador; b.oficio = el.value;
+      const delOficio = requisitosDe(b.oficio).map((x) => x.codigo), fuera = b.requisitos.filter((x) => !delOficio.includes(x.r));
+      b.requisitos = b.requisitos.filter((x) => delOficio.includes(x.r));
+      document.getElementById('pb-reqs').innerHTML = filasDeRequisitos(b);
+      decirDeRequisitos(fuera.length ? `Desmarcamos lo que no es de este oficio: ${C.yLista(fuera.map((x) => C.requisito(x.r).nombre))}.` : '');
+      actualizarPublicar(); C.guardar();
+    },
+    'borr-experiencia': (el) => { C.E.borrador.experiencia = el.value === 'si'; actualizarPublicar(); C.guardar(); },
     'borr-sede': (el) => { C.E.borrador.sede = el.value; document.getElementById('pub-sede').innerHTML = detalleSede(C.sede(el.value)); actualizarPublicar(); C.guardar(); },
     'sede-mapa': () => actualizarSede(),
     'cartel-sueldo': (el) => { document.getElementById('cartel-pago').hidden = !el.checked; },
@@ -1028,13 +1065,14 @@
       const E = C.E, b = E.borrador, errores = [];
       const marcar = (id) => { const i = document.getElementById(id); i?.setAttribute('aria-invalid', 'true'); errores.push(i); };
       if (!b.puesto.trim()) marcar('pb-puesto');
+      if (!b.requisitos.length && !b.noPide) { marcar('pb-nopide'); decirDeRequisitos('Marque al menos un requisito o toque «No pido nada en especial».', true); }
       const h = +b.horasSemana, d = +b.dias;
       const horasBien = Number.isInteger(h) && h >= 1, diasBien = Number.isInteger(d) && d >= 1 && d <= 7;
       if (!horasBien || (diasBien && !C.horasCaben(h, d))) marcar('pb-horasSemana');
       if (!diasBien) marcar('pb-dias');
       if (!b.min || !horasBien || !diasBien || parseFloat(b.min) < C.minimo(b.por, h, d, b.noche)) marcar('pb-min');
       if (!b.horario.trim()) marcar('pb-horario');
-      if (PEDIDOS(`${b.puesto} ${b.turno} ${b.extra} ${b.requisitos.join(' ')} ${b.preguntas.join(' ')}`).length) marcar('pb-extra');
+      if (PEDIDOS(`${b.puesto} ${b.turno} ${b.extra} ${b.preguntas.join(' ')}`).length) marcar('pb-extra');
       if (errores.length) { errores[0]?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return; }
       const corrige = b.corrige && C.aviso(b.corrige);
       if (corrige && corrige.estado === 'corrigiendo') { publicarCorreccion(corrige); return; }

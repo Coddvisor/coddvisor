@@ -106,14 +106,14 @@
       ${sellos.length ? `<ul class="sellos">${sellos.join('')}</ul>` : '<p class="chico medio">Todavía no tiene sellos. Los sellos salen de lo que confirman las personas que trabajaron aquí.</p>'}
       <a class="enlace chico" href="#negocio-${n.id}">Ver la página de ${esc(n.corto)}${ic('der', 'ic-16')}</a>`;
   }
+  // RF-TAL-30: lo que pide el aviso, en sus tres grupos, sin cruzarlo con la persona (RF-TAL-21). «No pido nada
+  // en especial» se dice; lo publicado antes, sin respuesta, no dice nada.
   function requisitos(a) {
-    const E = C.E, persona = E.rol === 'persona', tiene = E.persona.tiene;
-    const filas = a.requisitos.map((r) => (persona
-      ? `<div class="req">${tiene.includes(r) ? C.estado('ok', 'checkCirculo', `${esc(r)}. Ya lo tiene.`) : `<span class="estado neutro">${ic('documento')}<span>${esc(r)}</span></span><button class="btn btn-3 btn-chico" data-accion="tengo" data-req="${esc(r)}">Ya lo tengo</button>`}</div>`
-      : `<div class="req">${C.estado('neutro', 'check', esc(r))}</div>`)).join('');
-    if (!persona) return filas;
-    const con = a.requisitos.filter((r) => tiene.includes(r)).length, falta = a.requisitos.find((r) => !tiene.includes(r));
-    return `<p class="chico">${falta ? `<b>Ya completó ${con} de ${a.requisitos.length}.</b> Lo que sigue: ${esc(falta.charAt(0).toLowerCase() + falta.slice(1))}.` : '<b>Tiene todo lo que piden.</b>'}</p>${filas}`;
+    if (a.noPide) return '<p class="medio">No pide requisitos en especial.</p>';
+    return D.gruposDeRequisito.map((g) => {
+      const suyos = a.requisitos.filter((x) => x.g === g.clave);
+      return suyos.length ? `<div class="req-grupo"><h4>${g.texto}</h4><ul class="req-lista">${suyos.map((x) => `<li>${esc(C.requisito(x.r).nombre)}</li>`).join('')}</ul></div>` : '';
+    }).join('');
   }
   function zona(a) {
     const s = C.lugar(a), persona = C.E.rol === 'persona', k = D.kmDesdeCasa[s.distrito], radio = C.tipoLocal(s.tipoLocal).radio;
@@ -164,7 +164,7 @@
       <div class="bloques">
         ${bloque('maletin', 'Lo que hará', `<ul class="tareas">${a.funciones.map((x) => `<li>${ic('check', 'ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul><p class="chico medio">${esc(a.horario)}. ${esc(a.modalidad)}, en ${esc(C.lugar(a).distrito)}.</p>`)}
         ${bloque('moneda', 'Lo que se lleva a casa', llevaACasa(a))}
-        ${bloque('checkCirculo', 'Qué le piden', requisitos(a))}
+        ${requisitos(a) ? bloque('checkCirculo', 'Qué le piden', requisitos(a)) : ''}
         ${bloque('rayo', 'Cuándo le responden', responde)}
         ${bloque('subir', 'Su próximo paso aquí', escalera)}
         ${bloque('escudo', 'Cómo trata a su gente', trato(n))}
@@ -249,6 +249,7 @@
       titulo: `Postular a ${a.puesto}`,
       cuerpo: `
         <div class="aviso-s info">${ic('info')}<span>${esc(n.duena)}, de ${esc(n.nombre)}, le responde a más tardar el <b>${C.fecha(D.plazoRespuesta)}</b>.</span></div>
+        ${requisitos(a) ? `<section class="bloque pide"><h3>Lo que pide el aviso</h3>${requisitos(a)}${a.noPide ? '' : '<p class="chico medio">Puede postular aunque no tenga alguno.</p>'}</section>` : ''}
         <section class="bloque">
           <div class="bloque__enc"><h3>Así le verá el negocio</h3><a class="enlace chico" href="#perfil">Cambiar en mi perfil</a></div>
           <div class="tarjeta espejo">
@@ -256,7 +257,7 @@
             <dl>
               <div class="dato"><dt>Experiencia</dt><dd>${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}</dd></div>
               <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-              <div class="dato"><dt>Requisitos</dt><dd>${a.requisitos.map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
+              <div class="dato"><dt>Requisitos</dt><dd>${C.nombresPedidos(a).map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
               ${docsVivos(p).length ? `<div class="dato"><dt>Documentos</dt><dd>${esc(docsVivos(p).map((d) => d.tipo).join(', '))}</dd></div>` : ''}
               ${p.verSueldo ? `<div class="dato"><dt>Último sueldo</dt><dd>${soles(p.sueldoAnterior)} al mes</dd></div>` : ''}
             </dl>
@@ -514,7 +515,7 @@
   }
   C.V.perfil = () => {
     const E = C.E, p = E.persona;
-    const reqs = [...new Set(E.avisos.flatMap((a) => a.requisitos))].sort();
+    const reqs = [...new Set(E.avisos.flatMap(C.nombresPedidos))].sort();
     const oficios = [...new Set([...p.oficios, ...D.masPedidos])];
     const horarios = ['Mañanas', 'Tardes', 'Noches', 'Madrugadas', 'Fines de semana'];
     const distritos = [...new Set([...D.negocios.map((n) => n.distrito), 'Ate', 'Los Olivos'])].sort();
@@ -888,7 +889,7 @@
     },
     aviso: {
       mejora: ['Arriba, un resumen del puesto en una frase.', 'Seis bloques con la misma forma, en el orden en que se decide: lo que hará, lo que se lleva a casa, lo que piden, la respuesta, el paso siguiente y el trato.', 'La barra de abajo con «Quiero postular» queda a la vista mientras se lee.'],
-      nuevo: ['«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Ya lo tengo»: marca un requisito sin salir del aviso.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.'],
+      nuevo: ['«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Qué le piden»: lo indispensable, lo que suma y lo que se enseña allí. Puede postular siempre.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.'],
       decidir: ['¿El descuento de pensión muestra ONP y AFP, o solo ONP como referencia?', 'Las fotos del local: ¿las sube el negocio o se toman en la verificación?'],
     },
     postulaciones: {

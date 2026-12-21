@@ -12,7 +12,7 @@
   // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
   // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
   // La 7 marca la dirección revisada de cada sede y las entrevistas que ya tuvo cada persona.
-  const CLAVE = 'talento-maqueta-7';
+  const CLAVE = 'talento-maqueta-8';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -96,6 +96,9 @@
   C.horasCaben = (horasSemana, dias) => horasSemana <= 24 * dias;
   C.neg = (id) => D.negocios.find((n) => n.id === id);
   C.aviso = (id) => C.E.avisos.find((a) => a.id === id);
+  // RF-TAL-30: un aviso guarda el código de cada requisito y su grupo; el nombre sale del catálogo.
+  C.requisito = (codigo) => D.requisitos.find((r) => r.codigo === codigo);
+  C.nombresPedidos = (a) => a.requisitos.map((x) => C.requisito(x.r).nombre);
   // ---------- Sedes y mapa ----------
   // Una sede quitada no se borra: queda con estado «eliminado» y deja de mostrarse.
   C.sedes = (negocio) => C.E.sedes.filter((s) => s.negocio === negocio && s.estado !== 'eliminado');
@@ -164,7 +167,7 @@
   // ---------- Estado: se guarda en este navegador ----------
   const copia = (x) => JSON.parse(JSON.stringify(x));
   // El aviso en blanco de «Publicar». Un solo lugar: lo usan el estado inicial y el aviso recién publicado.
-  C.borradorVacio = () => ({ puesto: '', turno: '', tipo: 'oficio', personas: 1, resumen: '', funciones: '', requisitos: [], preguntas: ['', ''], por: 'mes', min: '', max: '', noche: false, horario: '', horasSemana: '48', dias: '6', jornada: 'Tiempo completo', sede: '', modalidad: 'Presencial', beneficios: [] });
+  C.borradorVacio = () => ({ puesto: '', turno: '', tipo: 'oficio', personas: 1, resumen: '', funciones: '', oficio: '', experiencia: false, requisitos: [], noPide: false, preguntas: ['', ''], por: 'mes', min: '', max: '', noche: false, horario: '', horasSemana: '48', dias: '6', jornada: 'Tiempo completo', sede: '', modalidad: 'Presencial', beneficios: [] });
   function inicial() {
     return {
       rol: 'visita', tema: 'claro', vista: 'compu', bienvenida: true, despues: '',

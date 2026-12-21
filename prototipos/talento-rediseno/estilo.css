@@ -336,8 +336,11 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .bl > div { display: grid; gap: var(--s-2); }
 .escalera { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-2) var(--s-3); align-items: center; font-size: var(--t-small); }
 .escalera i { height: 2px; background: var(--borde-fuerte); border-radius: 999px; }
-.req { display: flex; align-items: center; gap: var(--s-3); justify-content: space-between; min-height: 40px; }
-.req .estado { flex: 1; }
+.req-editor, .req-fila { display: grid; gap: var(--s-1); }
+.req-editor { gap: var(--s-3); }
+.req-fila > label { font-size: var(--t-small); font-weight: 500; }
+.req-grupo + .req-grupo { margin-top: var(--s-2); }
+.req-grupo h4 { margin: 0; font-size: var(--t-small); font-weight: 500; }
 .pie-det { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; background: var(--fondo); border-top: 1px solid var(--borde); }
 .pie-det .fin { margin-left: auto; display: flex; gap: var(--s-2); }
 

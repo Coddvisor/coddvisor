@@ -582,6 +582,138 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await computadora.evaluar(() => document.querySelector('#app main').append(Object.assign(document.createElement('button'), { textContent: 'Volver a considerar' })));
     assert.equal((await computadora.evaluar(vueltasAtras, 'control')).length, 1);
   });
+
+  // ---------- RF-TAL-30: indispensable, suma o se enseña aquí ----------
+
+  /** Lo que se lee de una pieza. «» si no está o no se pinta; una que todavía está entrando ya cuenta. */
+  const texto = (nav, selector) => nav.evaluar((s) => {
+    const el = document.querySelector(s);
+    return el?.checkVisibility() ? globalThis.__ver.plano(el.innerText) : '';
+  }, selector);
+  /** El valor de un campo; una casilla dice si está marcada. */
+  const valor = (nav, selector) => nav.evaluar((s) => {
+    const el = document.querySelector(s);
+    return el.type === 'checkbox' ? el.checked : el.value;
+  }, selector);
+  /** Escribe o elige en un campo como lo haría la persona; una casilla o un botón de opción se tocan. */
+  const elegir = (nav, selector, que = '') => nav.evaluar(async (s, v) => {
+    const el = document.querySelector(s);
+    if (!el) throw new Error(`No está ${s} en ${location.hash}.`);
+    if (el.type === 'checkbox' || el.type === 'radio') el.click();
+    else {
+      el.value = v;
+      el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    }
+    await globalThis.__ver.quieta();
+  }, selector, que);
+  const enQue = (nav) => nav.evaluar(() => location.hash);
+  /** Los requisitos que el editor ofrece, con los grupos de cada uno. */
+  const ofrecidos = (nav) => nav.evaluar(() => [...document.querySelectorAll('#pb-reqs select')]
+    .map((s) => ({ codigo: s.dataset.k, grupos: [...s.options].map((o) => o.value).filter(Boolean), elegido: s.value })));
+  const abrirPublicar = async (nav, oficio) => {
+    await abrirMaqueta(nav, servidor.origen, 'negocio', 'publicar');
+    await elegir(nav, '#pb-oficio', oficio);
+  };
+  const publicar = (nav) => tocar(nav, 'button[form="form-pub"]');
+
+  test('RF-TAL-30: el editor ofrece los requisitos del oficio y los comunes, cada uno en sus grupos, y no deja escribir otros', async () => {
+    await abrirPublicar(celular, 'cocina');
+    const cocina = await ofrecidos(celular);
+    const codigos = cocina.map((r) => r.codigo);
+    assert.ok(codigos.includes('atender_clientes') && codigos.includes('usar_freidora_o_plancha'));
+    assert.ok(!codigos.includes('licencia_de_moto') && !codigos.includes('servir_mesas'));
+    assert.deepEqual(cocina.find((r) => r.codigo === 'carne_de_sanidad').grupos, ['indispensable', 'suma']);
+    assert.deepEqual(cocina.find((r) => r.codigo === 'recetas_de_la_casa').grupos, ['ensena']);
+    assert.ok(cocina.every((r) => r.elegido === ''), 'ningún requisito viene marcado');
+    assert.equal(await celular.evaluar(() => !!document.querySelector('#pb-req-nuevo')), false);
+    const cuantos = {};
+    for (const oficio of ['tienda', 'cocina', 'mesas', 'caja', 'reparto', 'almacen', 'limpieza', 'panaderia', 'ventas', 'otro']) {
+      await elegir(celular, '#pb-oficio', oficio);
+      cuantos[oficio] = (await ofrecidos(celular)).length;
+    }
+    assert.deepEqual(cuantos, { tienda: 7, cocina: 8, mesas: 9, caja: 8, reparto: 8, almacen: 8, limpieza: 7, panaderia: 8, ventas: 9, otro: 4 });
+  });
+
+  test('RF-TAL-30: no publica sin marcar nada ni decir que no pide; con «No pido nada en especial», la persona lee que no pide', async () => {
+    await abrirPublicar(celular, 'cocina');
+    await elegir(celular, '#pb-puesto', 'Ayudante de cocina');
+    await elegir(celular, '#pb-min', '1500');
+    await elegir(celular, '#pb-horario', 'De 8:00 a 16:00, de lunes a sábado');
+    await publicar(celular);
+    assert.equal(await enQue(celular), '#publicar');
+    assert.match(await texto(celular, '#pub-reqs-aviso'), /Marque al menos un requisito o toque «No pido nada en especial»/);
+    await elegir(celular, '#pb-nopide');
+    await publicar(celular);
+    assert.equal(await enQue(celular), '#mis-avisos');
+    const id = await celular.evaluar(() => window.C.E.avisos.at(-1).id);
+    await irEnMaqueta(celular, 'persona', `aviso-${id}`);
+    assert.match(await texto(celular, '#app .det'), /No pide requisitos en especial/);
+  });
+
+  test('RF-TAL-30: marcar quita «No pido», el indispensable dice a quién deja fuera y no hay un cuarto', async () => {
+    await abrirPublicar(celular, 'cocina');
+    await elegir(celular, '#pb-nopide');
+    await elegir(celular, '#pb-req-carne_de_sanidad', 'indispensable');
+    assert.equal(await valor(celular, '#pb-nopide'), false);
+    assert.equal(await texto(celular, '#pb-fuera-carne_de_sanidad'), 'Deja fuera a quien todavía no lo saca.');
+    await elegir(celular, '#pb-req-atender_clientes', 'suma');
+    assert.equal(await texto(celular, '#pb-fuera-atender_clientes'), '');
+    await elegir(celular, '#pb-req-fines_de_semana', 'indispensable');
+    await elegir(celular, '#pb-req-sacar_cuentas', 'indispensable');
+    await elegir(celular, '#pb-req-higiene_al_preparar', 'indispensable');
+    assert.equal(await valor(celular, '#pb-req-higiene_al_preparar'), '', 'el cuarto no queda indispensable');
+    assert.match(await texto(celular, '#pub-reqs-aviso'), /Como máximo 3 indispensables/);
+    await elegir(celular, '#pb-req-higiene_al_preparar', 'ensena');
+    assert.equal(await valor(celular, '#pb-req-higiene_al_preparar'), 'ensena');
+    assert.deepEqual(Object.values(await celular.evaluar(faltasDeBases, 'publicar con requisitos marcados', MEDIDAS)).flat(), []);
+    await elegir(celular, '#pb-nopide');
+    assert.ok((await ofrecidos(celular)).every((r) => r.elegido === ''), '«No pido» desmarca lo demás');
+    assert.match(await texto(celular, '#pub-reqs-aviso'), /Desmarcamos/);
+  });
+
+  test('RF-TAL-30: cambiar de oficio desmarca lo que no es del nuevo y lo dice', async () => {
+    await abrirPublicar(celular, 'cocina');
+    await elegir(celular, '#pb-req-usar_freidora_o_plancha', 'indispensable');
+    await elegir(celular, '#pb-req-atender_clientes', 'suma');
+    await elegir(celular, '#pb-oficio', 'mesas');
+    assert.match(await texto(celular, '#pub-reqs-aviso'), /Saber usar freidora o plancha/);
+    assert.equal(await valor(celular, '#pb-req-atender_clientes'), 'suma');
+    await elegir(celular, '#pb-oficio', 'cocina');
+    assert.equal(await valor(celular, '#pb-req-usar_freidora_o_plancha'), '');
+  });
+
+  test('RF-TAL-30: la persona ve los tres grupos en el aviso y antes de postular, y puede postular; lo publicado antes no dice nada', async () => {
+    for (const nav of cadaUna()) {
+      await abrirMaqueta(nav, servidor.origen, 'persona', 'aviso-a8');
+      const detalle = await texto(nav, '#app .det');
+      for (const parte of ['Indispensable', 'Carné de sanidad vigente', 'Suma', 'Se enseña aquí']) assert.ok(detalle.includes(parte), parte);
+      assert.doesNotMatch(detalle, /Ya lo tengo|Ya lo tiene|Ya completó/);
+      await tocar(nav, '#app [data-accion="postular"]');
+      const panel = await texto(nav, '#capas .panel .pide');
+      for (const parte of ['Indispensable', 'Carné de sanidad vigente', 'Suma', 'Se enseña aquí']) assert.ok(panel.includes(parte), parte);
+      assert.ok(await nav.evaluar(() => document.querySelector('[data-accion="enviar-postulacion"]')?.checkVisibility()));
+      await abrirMaqueta(nav, servidor.origen, 'persona', 'aviso-a17');
+      assert.doesNotMatch(await texto(nav, '#app .det'), /Qué le piden|requisitos en especial/);
+      await abrirMaqueta(nav, servidor.origen, 'persona', 'aviso-a12');
+      assert.match(await texto(nav, '#app .det'), /No pide requisitos en especial/);
+    }
+  });
+
+  test('RF-TAL-30: los avisos de ejemplo usan el catálogo de su oficio, con sus grupos y el tope', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
+    assert.deepEqual(await celular.evaluar(() => {
+      const { D } = window;
+      return D.avisos.flatMap((a) => {
+        const faltas = a.requisitos.filter((x) => {
+          const r = D.requisitos.find((y) => y.codigo === x.r);
+          return !r || !r.grupos.includes(x.g) || (r.oficios.length && !r.oficios.includes(a.oficio));
+        }).map((x) => `${a.id}: ${x.r} en ${x.g}`);
+        if (a.requisitos.filter((x) => x.g === 'indispensable').length > D.indispensablesPorAviso) faltas.push(`${a.id}: más indispensables que el tope`);
+        if (a.noPide && a.requisitos.length) faltas.push(`${a.id}: no pide y pide`);
+        return faltas;
+      });
+    }), []);
+  });
 });
 
 /**
