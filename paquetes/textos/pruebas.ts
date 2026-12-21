@@ -15,6 +15,10 @@ import { leerFormatoDePais } from "./formato-de-pais.ts";
 import { FORMATOS_DEL_PRODUCTO } from "./formatos.ts";
 import chile from "./pruebas/formatos/cl.json" with { type: "json" };
 
+export {
+  CONSENTIMIENTOS_CONGELADOS,
+  huellaDelTexto,
+} from "./pruebas/consentimientos-congelados.ts";
 export type { ClavesDeFecha, Dia, Instante } from "./fechas.ts";
 export { cualDia, diaEn, fechaCompleta, hora, hoyEn } from "./fechas.ts";
 export { IDIOMA } from "./idioma.ts";
