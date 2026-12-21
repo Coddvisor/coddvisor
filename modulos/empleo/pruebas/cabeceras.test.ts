@@ -6,7 +6,13 @@
 // (aplicaciones/servidor), no este módulo; aquí solo se comprueba lo que el
 // módulo sí controla.
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { type Negocio, type Quien, type ServidorDeEmpleo, servidorDeEmpleo } from "./apoyo.ts";
+import {
+  type Negocio,
+  ORIGEN_DE_LA_WEB,
+  type Quien,
+  type ServidorDeEmpleo,
+  servidorDeEmpleo,
+} from "./apoyo.ts";
 
 describe("RF-TAL-07: lo público dice cuánto se guarda en el borde", () => {
   let s: ServidorDeEmpleo;
@@ -83,6 +89,22 @@ describe("RF-TAL-07: lo público dice cuánto se guarda en el borde", () => {
     );
     assert.strictEqual(ajeno.status, 404);
     assert.strictEqual(ajeno.headers.get("cache-control"), "private, no-store");
+  });
+
+  it("RF-TAL-31: la cabecera de un enlace a lo que no está a la vista lleva la imagen del origen de la web", async () => {
+    // El aviso a la vista no entra aquí: su cabecera escribe el sueldo con el
+    // formato del país, y el país de estas pruebas no tiene uno. Ese caso lo
+    // prueba el servidor (aplicaciones/servidor/pruebas/cabeceras.test.ts).
+    assert.match(ORIGEN_DE_LA_WEB, /^https:\/\/[^/]+$/);
+    const r = await s.pedir(`/api/talento/publico/cabeceras/${crypto.randomUUID()}`);
+    assert.strictEqual(r.status, 200);
+    const { visible: aLaVista, cabecera } = (await r.json()) as {
+      visible: boolean;
+      cabecera: string;
+    };
+    assert.isFalse(aLaVista);
+    assert.include(cabecera, `${ORIGEN_DE_LA_WEB}/`);
+    assert.notInclude(cabecera, "undefined");
   });
 
   it("RF-TAL-24: contar una visita responde 204 sin cuerpo y sin guardarse, aunque no se cuente", async () => {

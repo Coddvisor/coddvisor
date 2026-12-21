@@ -12,8 +12,8 @@ Esta fase cierra la solicitud del plan.
 
 - El plan (una función o una ronda de Talento) tiene `plan.md` con su
   `Aprobó:`. Si no, la fase que toca es `/planear`.
-- Pregunte con AskUserQuestion «¿Quién hace las tareas?», con las iniciales
-  activas de `arquitectura/funciones/equipo.json`.
+- No pregunte quién hace las tareas: sale de «Cómo pregunta cada skill», en
+  `arquitectura/funciones/LEEME.md`.
 
 ## 2. Divida el plan
 

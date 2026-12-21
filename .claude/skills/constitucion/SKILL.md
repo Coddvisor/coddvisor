@@ -16,8 +16,8 @@ dónde vive cada una y qué la hace cumplir.
 
 ## 1. Quién la hace
 
-Pregunte con AskUserQuestion «¿Quién hace esta fase?», con las iniciales
-activas de `arquitectura/funciones/equipo.json`, como dice el `LEEME.md`.
+No lo pregunte: saque las iniciales como dice «Cómo pregunta cada skill», en
+`arquitectura/funciones/LEEME.md`.
 
 ## 2. Lea antes de proponer
 

@@ -18,6 +18,8 @@ export interface Datos {
 /** Cada ruta con un parámetro (`$id`), y de qué cosa es lo que se pone en su lugar. */
 export const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
   "/trabajos/$id": (d) => d.aviso,
+  // La ficha acepta la dirección o el identificador del aviso (RF-TAL-31).
+  "/aviso/$direccion": (d) => d.aviso,
   "/avisos/$id": (d) => d.aviso,
   "/avisos/$id/postulaciones": (d) => d.aviso,
   "/postulaciones/$id": (d) => d.postulacion,
@@ -41,6 +43,7 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/entrar": { quien: ["visita"] },
   "/invitacion": { quien: ["visita"] },
   // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
+  "/aviso/$direccion": { quien: ["visita", "persona"] },
   "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
   "/cuenta": { quien: ["persona", "duena"] },
   "/abrir-negocio": { quien: ["persona"] },

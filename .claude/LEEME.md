@@ -73,8 +73,8 @@ que se superpone, la arma «Consultar Skills» (`arquitectura/consultas/skills.h
 | `validar` | Fase 7: cada código con su prueba, el veredicto y la solicitud de código |
 
 Las siete fases, su formato y cómo preguntan están en
-`../arquitectura/funciones/LEEME.md`. Cada fase pregunta primero quién la hace
-(iniciales de `equipo.json`).
+`../arquitectura/funciones/LEEME.md`. Quién hace cada fase no se pregunta: se
+lee de la computadora (iniciales de `equipo.json`).
 
 Si una skill de terceros choca con las bases o con una skill propia, manda la
 propia. `frontend-design` y `refactoring-ui` no se usan para dar estética:
