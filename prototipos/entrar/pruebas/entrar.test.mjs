@@ -13,6 +13,8 @@
 // - un campo vacío no dice su error junto al campo, con el foco en él;
 // - si Google no responde, no ofrece el correo, o pierde el correo que ya escribió (RF-NEG-01);
 // - una clave filtrada no se rechaza con su motivo (RNF-SEG-03);
+// - la cabeza del gato no es la del gato solo del logo (C29), sus ojos no son los de los íconos de las
+//   apps, o su dibujo quieto lleva otros;
 // - el gato no cierra los ojos con la clave oculta, no parpadea, o parpadea fuera de la vista;
 // - con «reducir movimiento», el gato se mueve o parpadea;
 // - sin gato.js, la entrada no sale entera;
@@ -51,6 +53,29 @@ function leerAxe() {
   }
 }
 const AXE = leerAxe();
+
+/** El gato solo de la marca (C29): su marco, dónde va la cabeza, su contorno y sus dos ojos. */
+function leerGatoDelLogo() {
+  const logo = readFileSync(join(RAIZ, 'marca/logo/coddvisor-isotipo.svg'), 'utf8');
+  const [, marco, lugar, trazo] = logo.match(/<g transform="([^"]+)"><path [^>]*transform="([^"]+)" d="([^"]+)"/) ?? [];
+  assert.ok(trazo, 'el gato solo del logo ya no se dibuja como esta prueba lo lee');
+  const [contorno, ...huecos] = trazo.split('Z').filter(Boolean);
+  const ojos = huecos.map((hueco) => {
+    const [, x, y, r] = hueco.match(/^M([\d.]+) ([\d.]+)a([\d.]+) /);
+    return { x: Number((Number(x) + Number(r)).toFixed(2)), y: Number(y), r: Number(r) };
+  });
+  return { marco, lugar, contorno: `${contorno}Z`, ojos };
+}
+
+/** Los ojos del ícono de la app: cada disco y, encima, su punto blanco. */
+function leerOjosDelIcono() {
+  const icono = readFileSync(join(RAIZ, 'marca/logo/app/coddvisor-app-iphone-claro.svg'), 'utf8');
+  const circulos = [...icono.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#[0-9A-Fa-f]+"\/>/g)]
+    .map(([, x, y, r]) => ({ x: Number(Number(x).toFixed(2)), y: Number(Number(y).toFixed(2)), r: Number(r) }));
+  assert.equal(circulos.length, 4, 'el ícono de la app ya no dibuja sus ojos como esta prueba los lee');
+  const [radio] = circulos.map((c) => c.r).sort((a, b) => b - a);
+  return { ojos: circulos.filter((c) => c.r === radio), puntos: circulos.filter((c) => c.r !== radio) };
+}
 
 /** Guarda los ajustes del panel de la maqueta antes de que cargue la página. */
 const conAjustes = (ajustes) => `${RAPIDO} localStorage.setItem('coddvisor-maqueta-entrar', ${JSON.stringify(JSON.stringify(ajustes))});`;
@@ -344,6 +369,47 @@ describe('la maqueta de la entrada', () => {
     assert.equal(await pagina.evaluar(() => window.EntrarGato.estado().animo), 'contento');
   });
 
+  test('la cabeza del gato es la del gato solo del logo (C29): el mismo trazo, en el mismo lugar y con sus ojos', async () => {
+    await pagina.ir(`${servidor.origen}${MAQUETA}?v=cabeza#entrar`);
+    await pagina.evaluar(esperarVista, 'entrar');
+    const r = await pagina.evaluar(() => {
+      const cara = document.querySelector('.gato__cara');
+      const lugar = cara.closest('g[transform]');
+      return {
+        marco: lugar.parentElement.closest('g[transform]').getAttribute('transform'),
+        lugar: lugar.getAttribute('transform'),
+        contorno: cara.getAttribute('d'),
+        ojos: [...document.querySelectorAll('.gato__ojo')].map((c) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) })),
+        // La cabeza anterior se redondeaba con un borde; esta ya trae sus puntas redondas, y un borde la engordaría.
+        borde: getComputedStyle(cara).stroke,
+      };
+    });
+    assert.deepEqual(r, { ...leerGatoDelLogo(), borde: 'none' });
+  });
+
+  test('los ojos del gato son los de los íconos de las apps: el disco y su punto blanco, que descansa en su lugar', async () => {
+    await pagina.ir(`${servidor.origen}${MAQUETA}?v=ojos-del-icono#entrar`);
+    await pagina.evaluar(esperarVista, 'entrar');
+    const r = await pagina.evaluar(() => {
+      // Sin nada que mirar: el foco vuelve a la página.
+      document.activeElement?.blur?.();
+      const leer = (c) => ({ x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) });
+      return {
+        ojos: [...document.querySelectorAll('.gato__ojo')].map(leer),
+        puntos: [...document.querySelectorAll('.gato__punto')].map(leer),
+        pupilas: document.querySelectorAll('.gato [class*="pupila"]').length,
+      };
+    });
+    assert.deepEqual(r, { ...leerOjosDelIcono(), pupilas: 0 });
+    await esperar(350);
+    const corrido = await pagina.evaluar(() => ({
+      mira: window.EntrarGato.estado().mira,
+      corrido: getComputedStyle(document.querySelector('.gato__mirada')).translate,
+    }));
+    assert.deepEqual(corrido.mira, { x: 0, y: 0 });
+    assert.match(corrido.corrido, /^(none|0px( 0px)?)$/, 'sin nada que mirar, el punto blanco no se corre de su lugar del ícono');
+  });
+
   test('el gato cierra los ojos con la clave oculta y espía si la muestra', async () => {
     await pagina.ir(`${servidor.origen}${MAQUETA}?v=ojos#correo`);
     await pagina.evaluar(esperarVista, 'correo');
@@ -366,7 +432,7 @@ describe('la maqueta de la entrada', () => {
     const al_empezar = await pagina.evaluar(() => window.EntrarGato.estado().mira);
     await escribir(pagina, '#campo-correo', 'rosa.mendoza.de.la.cruz@gmail.com');
     const al_terminar = await pagina.evaluar(() => window.EntrarGato.estado().mira);
-    assert.notDeepEqual(al_terminar, al_empezar, 'las pupilas siguen lo escrito');
+    assert.notDeepEqual(al_terminar, al_empezar, 'los puntos blancos de los ojos siguen lo escrito');
 
     const antes = await pagina.evaluar(() => window.EntrarGato.estado().parpadeos);
     await esperar(400);
@@ -448,7 +514,7 @@ describe('la maqueta de la entrada, con «reducir movimiento»', () => {
     assert.equal(r.quieto, true);
     assert.equal(r.parpadeos, 0, 'no parpadea');
     assert.equal(r.esperandoParpadeo, false, 'ni lo programa');
-    assert.deepEqual(r.mira, { x: 0, y: 0 }, 'las pupilas no se mueven');
+    assert.deepEqual(r.mira, { x: 0, y: 0 }, 'los puntos blancos de los ojos no se mueven');
     assert.equal(r.animaciones, 0, 'nada se anima en la escena');
     await pagina.evaluar(() => document.getElementById('campo-clave').focus());
     assert.equal(await pagina.evaluar(() => window.EntrarGato.estado().animo), 'tapa', 'cierra los ojos de una vez');
@@ -490,7 +556,7 @@ describe('la maqueta de la entrada, sin gato.js', () => {
     carpeta = mkdtempSync(join(tmpdir(), 'coddvisor-entrar-'));
     const destino = join(carpeta, 'prototipos/entrar');
     mkdirSync(destino, { recursive: true });
-    for (const archivo of ['index.html', 'estilo.css', 'textos.js', 'entrar.js', 'fuentes', 'propuesta-icono']) {
+    for (const archivo of ['index.html', 'estilo.css', 'textos.js', 'entrar.js', 'fuentes', 'propuesta-icono', 'gato-quieto.svg']) {
       cpSync(join(RAIZ, 'prototipos/entrar', archivo), join(destino, archivo), { recursive: true });
     }
     cpSync(join(RAIZ, 'paquetes/tokens/generado'), join(carpeta, 'paquetes/tokens/generado'), { recursive: true });
@@ -504,15 +570,25 @@ describe('la maqueta de la entrada, sin gato.js', () => {
     if (carpeta) rmSync(carpeta, { recursive: true, force: true });
   });
 
-  test('la entrada sale entera, con el isotipo quieto, y se puede entrar', async () => {
+  test('la entrada sale entera, con el gato quieto, y se puede entrar', async () => {
     const antes = pagina.problemas.length;
     await pagina.ir(`${servidor.origen}${MAQUETA}#correo`);
     await pagina.evaluar(esperarVista, 'correo');
-    const r = await pagina.evaluar(() => ({
-      quieto: Boolean(document.querySelector('.escena__quieto')),
-      gato: Boolean(document.querySelector('.gato')),
-    }));
-    assert.deepEqual(r, { quieto: true, gato: false });
+    const r = await pagina.evaluar(async () => {
+      const quieto = document.querySelector('.escena__quieto');
+      return {
+        quieto: Boolean(quieto?.naturalWidth),
+        gato: Boolean(document.querySelector('.gato')),
+        dibujo: quieto ? await (await fetch(quieto.src)).text() : '',
+      };
+    });
+    assert.deepEqual({ quieto: r.quieto, gato: r.gato }, { quieto: true, gato: false });
+    // El dibujo quieto es el mismo gato: la cabeza del logo (C29), en su lugar, con los ojos del ícono.
+    const logo = leerGatoDelLogo();
+    const icono = leerOjosDelIcono();
+    for (const parte of [`transform="${logo.marco}"`, `transform="${logo.lugar}"`, `d="${logo.contorno}"`, ...[...icono.ojos, ...icono.puntos].map((o) => `<circle cx="${o.x}" cy="${o.y}" r="${o.r}"`)]) {
+      assert.ok(r.dibujo.includes(parte), `al dibujo quieto le falta ${parte}`);
+    }
     await escribir(pagina, '#campo-correo', 'rosa@gmail.com');
     await escribir(pagina, '#campo-clave', 'una frase larga de prueba');
     await enviar(pagina, '[data-vista="correo"] form[data-accion="entrar"]');

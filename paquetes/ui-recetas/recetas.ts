@@ -286,14 +286,12 @@ export const escenaDeEntrada = tv({
     tonoAbajo: "[stop-color:var(--illustration-cat-face-bottom)]",
     brillo: "[stop-color:var(--illustration-cat-shine)]",
     brilloFin: "[stop-color:var(--illustration-cat-shine-end)]",
-    cuenca: "[stop-color:var(--illustration-cat-socket)]",
-    cuencaHonda: "[stop-color:var(--illustration-cat-socket-deep)]",
-    pupilaLuz: "[stop-color:var(--illustration-cat-pupil-light)]",
-    pupila: "[stop-color:var(--illustration-cat-pupil)]",
+    ojoLuz: "[stop-color:var(--illustration-cat-eye-glow)]",
+    ojo: "[stop-color:var(--illustration-cat-eye)]",
     mirada: "motion-safe:transition-[translate] motion-safe:duration-(--scene-reply-look) ease-ui",
-    chispa: "fill-(--illustration-cat-spark)",
+    punto: "fill-(--illustration-cat-spark)",
     parpado: [
-      "fill-(--illustration-cat-lid) [transform-box:fill-box] origin-top scale-y-0",
+      "[transform-box:fill-box] origin-top scale-y-0",
       "motion-safe:transition-[scale] motion-safe:duration-(--scene-reply-lid) ease-ui",
       "group-data-[tapa]/gato:[scale:1_1] group-data-[animo=contento]/gato:[scale:1_1]",
       "motion-safe:group-data-[parpadea]/gato:animate-gato-parpadea",
@@ -439,6 +437,7 @@ export const areaDeTexto = tv({
 export const grupo = tv({
   slots: {
     raiz: "flex flex-col gap-2 border-0 p-0 m-0 min-w-0",
+    opciones: "flex flex-col gap-2",
     leyenda: "text-body font-medium text-foreground mb-2 p-0",
     fila: [
       "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
@@ -449,7 +448,22 @@ export const grupo = tv({
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
+  variants: {
+    // Las fichas (R12): las mismas casillas, en fila y redondas, como los oficios de Mi perfil. Siguen
+    // midiendo lo que un control (EX-18) y la marca sigue a la vista: no dependen solo del color.
+    forma: {
+      filas: {},
+      fichas: {
+        opciones: "flex-row flex-wrap",
+        // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se
+        // hundía en el modo oscuro (revisión de pantallas, T56).
+        fila: "items-center rounded-pill px-4 py-2",
+      },
+    },
+  },
+  defaultVariants: { forma: "filas" },
 });
+export type PropsDeGrupo = VariantProps<typeof grupo>;
 
 /** La situación de algo en una pastilla: con ícono y texto, nunca solo con el color (EX-18). */
 export const pastilla = tv({
@@ -469,15 +483,69 @@ export const pastilla = tv({
 });
 export type PropsDePastilla = VariantProps<typeof pastilla>;
 
-/** Lo que pasó, en orden: cada paso con su fecha, sobre una línea fina. */
+/**
+ * Lo que pasó, en orden. Tiene tres formas:
+ * - `lista`: cada paso con su fecha, sobre una línea fina.
+ * - `camino`: cada paso con su punto y su estado (hecho, el de ahora o lo que
+ *   falta), unidos por un riel. Lo hecho va en tinta y con su marca; el de
+ *   ahora, con el anillo del color de los enlaces y un punto dentro; lo que
+ *   falta, con el anillo de los controles, que se ve sobre la tarjeta.
+ * - `compacta`: solo los puntos, en fila, para una fila de una lista.
+ * El estado nunca se dice solo con el color (EX-18): lo hecho lleva su marca,
+ * y el componente lo dice con palabras a quien no ve.
+ */
 export const lineaDeTiempo = tv({
   slots: {
-    raiz: "flex flex-col gap-4 m-0 p-0 list-none",
-    paso: "flex flex-col gap-1 border-l-(length:--line-selected) border-border-strong pl-4",
+    raiz: "m-0 p-0 list-none",
+    paso: "flex",
+    riel: "flex shrink-0 items-center",
+    punto:
+      "grid shrink-0 place-items-center rounded-pill border-(length:--line-selected) text-background",
+    // El punto de dentro: la forma que distingue al paso de ahora del que falta (EX-18).
+    marca: "rounded-pill bg-link",
+    tramo: "",
+    cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground",
     detalle: "text-small text-muted-foreground",
+    dicho: "sr-only",
   },
+  variants: {
+    forma: {
+      lista: {
+        raiz: "flex flex-col gap-4",
+        paso: "flex-col gap-1 border-l-(length:--line-selected) border-border-strong pl-4",
+      },
+      camino: {
+        raiz: "flex flex-col",
+        paso: "gap-3",
+        riel: "flex-col",
+        punto: "size-icon-lg [&>svg]:size-icon-sm",
+        marca: "size-2",
+        tramo: "w-(--line-selected) flex-1",
+      },
+      compacta: {
+        raiz: "inline-flex items-center",
+        paso: "items-center",
+        punto: "size-3",
+        marca: "size-1",
+        tramo: "h-(--line-selected) w-6",
+      },
+    },
+    // Cada estado trae su color entero: ninguna clase pisa a otra.
+    estado: {
+      hecho: { punto: "border-foreground bg-foreground", tramo: "bg-foreground" },
+      actual: { punto: "border-link bg-card", tramo: "bg-border" },
+      pendiente: { punto: "border-border-control bg-card", tramo: "bg-border" },
+    },
+    ultimo: { true: {}, false: {} },
+  },
+  compoundVariants: [
+    // El riel baja hasta el paso siguiente: el aire va dentro del cuerpo, no entre los pasos.
+    { forma: "camino", ultimo: false, class: { cuerpo: "pb-4" } },
+  ],
+  defaultVariants: { forma: "lista", ultimo: false },
 });
+export type EstadoDelPaso = NonNullable<VariantProps<typeof lineaDeTiempo>["estado"]>;
 
 /**
  * Una pregunta antes de lo que no se deshace (EX-11): flota sobre la página,
@@ -509,9 +577,36 @@ export const confirmacion = tv({
  */
 export const avisoFijo = tv({
   slots: {
-    raiz: "flex items-start gap-3 rounded-panel bg-muted text-foreground p-4",
+    raiz: "flex items-start gap-3 rounded-panel text-foreground p-4",
     icono: "size-icon-md shrink-0",
     cuerpo: "flex flex-col gap-2 text-small leading-small",
+  },
+  variants: {
+    // Cada tono lleva su ícono, en el componente: nunca se lee solo por el color (EX-18).
+    tono: {
+      cuidado: { raiz: "bg-muted" },
+      aviso: { raiz: "bg-warning-surface", icono: "text-warning" },
+      correcto: { raiz: "bg-success-surface", icono: "text-success" },
+    },
+  },
+  defaultVariants: { tono: "cuidado" },
+});
+export type PropsDeAvisoFijo = VariantProps<typeof avisoFijo>;
+
+/**
+ * Dos columnas (R12): lo principal y, a su lado, lo que acompaña, como «Así le ven los negocios» o la cita
+ * de una postulación. En el teléfono, una sola columna, con el lado después; desde el corte de la
+ * computadora, el lado mide lo de la maqueta y se queda a la vista al bajar.
+ */
+export const dosColumnas = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-1 items-start gap-4 tablet:gap-6",
+      "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
+      "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
+    ],
+    principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
+    lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
 });
 
@@ -793,7 +888,7 @@ export const encabezado = tv({
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
-    bajada: "m-0 text-pretty text-muted-foreground",
+    bajada: "m-0 text-pretty text-muted-foreground wrap-anywhere",
   },
   variants: {
     portada: {
@@ -839,3 +934,38 @@ export const pagina = tv({
   defaultVariants: { ancho: "ancha" },
 });
 export type PropsDePagina = VariantProps<typeof pagina>;
+
+// Una tabla (EX-08): por debajo del corte «tablet» esconde sus columnas secundarias y, si aun así no
+// cabe, se desliza dentro de su caja con la primera columna fija. La página nunca se desliza de lado.
+// La primera columna nunca se angosta más que su mínimo: antes, la tabla se desliza (EX-29). Desde el
+// corte «tablet», donde sobra ancho, solo ella baja de renglón: las demás van en uno, así un estado no
+// se parte. En el teléfono las demás sí bajan de renglón, para dejarle el ancho al nombre de la fila.
+export const tabla = tv({
+  slots: {
+    caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
+    tabla: "w-full border-collapse text-left text-body",
+    titulo: "py-3 text-label font-medium text-muted-foreground border-b border-border align-bottom",
+    fila: "border-b border-border last:border-b-0",
+    celda: "py-3 align-middle font-normal",
+    nota: "px-3 pb-3",
+    oculto: "sr-only",
+  },
+  variants: {
+    primera: {
+      true: {
+        titulo: "sticky left-0 z-1 bg-card",
+        celda: "sticky left-0 z-1 bg-card w-full min-w-table-first wrap-anywhere",
+      },
+      false: { celda: "tablet:whitespace-nowrap" },
+    },
+    secundaria: {
+      true: { titulo: "hidden tablet:table-cell", celda: "hidden tablet:table-cell" },
+    },
+    // Con menos aire a los lados: en el teléfono, ese ancho lo necesita el nombre de la fila.
+    accion: {
+      true: { titulo: "w-px px-1", celda: "w-px px-1 text-right" },
+      false: { titulo: "px-3", celda: "px-3" },
+    },
+  },
+  defaultVariants: { accion: false },
+});

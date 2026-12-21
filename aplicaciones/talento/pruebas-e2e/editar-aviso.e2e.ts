@@ -154,7 +154,7 @@ test("RF-TAL-03: en el editor, 40 horas en 5 días a S/ 5.13 la hora quedan bajo
   await page.getByLabel(texto("talento.editor.sueldo")).fill("5.98");
   await publicar.click();
   await expect(page).toHaveURL(/\/avisos$/);
-  await expect(page.getByText("Ayudante de bodega")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ayudante de bodega" })).toBeVisible();
 });
 
 test("RF-TAL-03: el editor hace una cosa a la vez: mientras guarda, «Ir» en un campo no publica, y mientras publica, guardar no hace nada", async ({

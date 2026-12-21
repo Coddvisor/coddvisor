@@ -35,7 +35,7 @@ aquí se suma a eso; no lo reemplaza.
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json` |
 | Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones/` |
 | El diseño aprobado | `prototipos/talento-rediseno/` |
-| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`, solo a mano. La maqueta de `prototipos/talento/` ya no se publica |
+| La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: publica sola al unir a `main` un cambio de la web, las funciones o el Worker, y también se puede lanzar a mano (cambio del 17-dic-2026; antes, solo a mano). La maqueta de `prototipos/talento/` ya no se publica |
 
 `../modulos/empleo.md` se queda junto a los demás módulos: todo módulo se
 explica en `../modulos/`, y así lo esperan la skill `modulo` y el subagente
@@ -44,10 +44,18 @@ explica en `../modulos/`, y así lo esperan la skill `modulo` y el subagente
 ## Qué se comparte con el sistema
 
 Talento usa los cimientos del sistema: las cuentas y los roles
-(`modulos/identidad`), la base y su núcleo (`paquetes/base`,
+(`modulos/identidad`), el núcleo de la base (`paquetes/base`,
 `paquetes/nucleo`), el servidor, los componentes (`paquetes/ui-web`) y los
 colores (`paquetes/tokens`). Un cambio en un cimiento se piensa para los dos
 productos, porque los dos lo sienten.
+
+Lo que no se comparte es la base real. La de Talento es `coddvisor-talento`:
+guarda el registro original de las cuentas y los negocios, lo de Talento y,
+después, la comunidad. La del ERP es `coddvisor-gestion`, que todavía no existe.
+Así, si Talento se satura o se cae, las tiendas siguen vendiendo
+(`../propuestas/bases-por-producto.md`, RNF-DIS-04). Las 6 tablas de medios de
+cobro que hoy están en la de Talento salen cuando exista la otra. (Cambio del
+20-dic-2026: antes decía que Talento compartía la base con el sistema.)
 
 ## Dónde estaban antes
 

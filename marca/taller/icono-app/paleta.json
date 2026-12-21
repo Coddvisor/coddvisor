@@ -1,6 +1,8 @@
 {
-  "descripcion": "Tonos propios del ícono de la app (propuesta, C26 de la brújula; los aprueba la fundadora). El ámbar, el cobalto, el azul real, el blanco y los dos azules del fondo oscuro salen de marca/colores.css.",
+  "descripcion": "Tonos propios del ícono de la app (propuesta, C26 de la brújula; los aprueba la fundadora). El ámbar, el cobalto, el azul real, el blanco y los dos azules del fondo oscuro salen de marca/colores.css. «luzTenida» son los tonos de la luz en el ícono teñido del iPhone, que es en grises: la sombra, la oclusión, el brillo, la luz que recoge el ojo y la sombra sobre el fondo. En los otros modos la luz sale de gato/paleta.json. «nocheOscura» es la sombra de la cabeza sobre el fondo del ícono oscuro: tiene que ser más oscura que ese fondo.",
   "fondo": { "claro": ["#2B45A6", "#0E1D55"], "tenido": ["#1C1C1E", "#000000"] },
   "gato": { "claro": ["#FFB04A", "#FF931F", "#F07A0E"], "oscuro": ["#FFA63A", "#F58A1C", "#D96A0A"], "tenido": ["#FFFFFF", "#D6D6D6", "#B0B0B0"] },
-  "boleta": { "filo": "#12226A", "renglon": "#8C99B8", "filoOscuro": "#0B1435", "filoTenido": "#0A0A0A", "tenidoPapel": "#F2F2F2", "tenidoRenglon": "#6E6E73", "tenidoTinta": "#1C1C1E" }
+  "boleta": { "filo": "#12226A", "renglon": "#8C99B8", "filoOscuro": "#0B1435", "filoTenido": "#0A0A0A", "tenidoPapel": "#F2F2F2", "tenidoRenglon": "#6E6E73", "tenidoTinta": "#1C1C1E" },
+  "nocheOscura": "#02040F",
+  "luzTenida": { "sombra": "#6E6E73", "oclusion": "#3A3A3C", "brillo": "#FFFFFF", "rebote": "#8E8E93", "noche": "#000000" }
 }

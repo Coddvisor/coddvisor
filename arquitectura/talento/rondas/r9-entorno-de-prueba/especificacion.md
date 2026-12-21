@@ -150,10 +150,13 @@ de diciembre de 2026: la apertura cerrada (R9)».
   su propia especificación.
 - **El artefacto que junta las pantallas reales con la maqueta** para comparar
   el avance. Lo arma la fundadora aparte; esta ronda no lo construye.
-- **Pasar `coddvisor-talento` a la organización Pro.** Lo trata
+- **Pasar `coddvisor-talento` a la organización Pro.** (Superado el
+  15-dic-2026 por la decisión 16 del plan: la fundadora lo transfirió ese día y
+  se acepta pagar unos USD 10 al mes. Ya no está fuera de alcance. Anotado el
+  20-dic-2026.) Antes decía: lo trata
   `../../../propuestas/bases-por-producto.md`, que recomienda hacerlo antes
-  del primer dato de alguien que no es del equipo. Esta ronda no lo hace: hasta
-  invitar a los participantes del ensayo (arriba), solo entra el equipo.
+  del primer dato de alguien que no es del equipo; esta ronda no lo hace, y hasta
+  invitar a los participantes del ensayo (arriba) solo entra el equipo.
 - **Invitar a los participantes del ensayo.** Antes hace falta lo legal de
   D1: el aviso de privacidad, el texto de consentimiento y el banco de datos
   inscrito. Esta ronda deja todo listo, sin datos de nadie fuera del equipo.
@@ -261,8 +264,10 @@ Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al p
   quedaría para siempre. Los correos del equipo los pone un administrador y
   no entran al repositorio (A5). FE, 2026-12-14. La fundadora
   confirmó esta lectura en conversación el 15-dic-2026.
-- ¿Hay que pasar `coddvisor-talento` a la organización Pro antes de invitar?
-  Mientras solo entre el equipo, no. La fundadora dijo que hoy son datos de
+- (Superada el 15-dic-2026 por la decisión 16 del plan; anotado el 20-dic-2026.
+  El proyecto ya está en la organización Pro. Se deja lo que se dijo el
+  14-dic-2026 para que se vea qué cambió.) ¿Hay que pasar `coddvisor-talento` a
+  la organización Pro antes de invitar? Mientras solo entre el equipo, no. La fundadora dijo que hoy son datos de
   prueba y que no importan mucho. Se anota que el plan los trata como reales
   (decisión 14 del plan: nada se borra), y que el paso a la organización Pro
   que recomienda `../../../propuestas/bases-por-producto.md` queda como
@@ -279,3 +284,23 @@ Ninguna abierta. La fundadora confirmó en conversación el 15-dic-2026 que al p
   cambian, y T48 es nueva (la maqueta sale), así que la comprobación pasa de
   T48 a T49. Lo que no cambia: RF-TAL-01 y los requerimientos que la ronda
   cumple.
+- ¿La web real se sigue publicando a mano? No, desde el 17-dic-2026. Correr
+  la publicación a mano tenía sentido para la primera vez (A10), que esperaba
+  a la base lista; esa se hizo el 16-dic. Desde entonces
+  `desplegar-talento-real.yml` publica al unir a `main` un cambio de lo que
+  lleva la web, las funciones o el Worker, como el servicio y el repartidor
+  (`../../../propuestas/publicar-al-unir.md`, decidida por la fundadora el
+  2-dic-2026: «al unir se publica todo»). Espera a toda migración de Talento
+  que corre en `main`, no publica si la última falló o se canceló, y no pisa un
+  cambio más nuevo. El botón a mano sigue.
+  Pedido en la sesión del 17-dic-2026, al ver que unir #522 no cambiaba
+  talento.coddvisor.com. DN, 2026-12-17.
+- (Cambio del 20-dic-2026, papel al día; la fundadora todavía no lo aprobó.)
+  ¿Qué se corrigió de la ronda, sin cambiar lo que se construye? El plan y las
+  tareas se ponen al día con lo que pasó del 15 al 20-dic: la base está en la
+  organización Pro y T49 mide contra lo que incluye ese plan (el 70 % de esa
+  cifra queda a confirmar); la web real publica sola al unir; los dos secretos
+  del padrón, que hoy faltan, se nombran en A2 y en T49; T46 se desmarca porque
+  su flujo (`aislamiento-talento.yml`) lo trae #515 y no está en `main`; T47 se
+  parte y lo de `empleo.md` pasa a T50, que espera a #552. Cifra: las tareas
+  hechas son 45 de 50, no 46 de 49.

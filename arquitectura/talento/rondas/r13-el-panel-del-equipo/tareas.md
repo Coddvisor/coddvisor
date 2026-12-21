@@ -140,16 +140,29 @@ Empieza con la solicitud 3 en `main`: sus tareas solo necesitan las rutas
 
 ## Solicitud 4b: los textos y las pantallas
 
-Empieza cuando están en `main` la solicitud 4a y el marco y `equipo.tsx` de
-R12 (sus solicitudes 3 y 6b).
+Empieza cuando está en `main` la solicitud 4a. (Cambio del 20-dic-2026, a aprobar por la fundadora: antes
+esperaba también el marco y `equipo.tsx` de R12, sus solicitudes 3 y 6b. El
+marco ya está en `main`; las pantallas de cifras esperan `TarjetaDeCifra`, de
+la solicitud 4a de R12, y la cola ya no espera a la 6b: la fundadora adelantó
+la cola «Revisión de avisos» el 20-dic-2026. La razón de esperar de T24 era
+solo que el catálogo no deja claves sin uso.)
 
 - [ ] T24 Los textos del panel en `paquetes/textos/catalogo/es-PE/talento.json`
   (skill `textos`). Necesita: T20. Cumple: RF-TAL-24, RF-TAL-25. Hecho
-  cuando: la prueba de palabras de Talento pasa con ellos.
+  cuando: la prueba de palabras de Talento pasa con ellos. (Cambio del
+  20-dic-2026, a aprobar por la fundadora: el catálogo no deja una clave sin uso, y las pantallas que las
+  usan son T26 a T28. Por eso T24 va en la misma solicitud 4b que ellas y la
+  prueba de palabras se mira con la solicitud entera, no tarea por tarea. El
+  orden es uno solo: T24, T25, y después T26 a T28, que usan sus claves.)
 - [ ] T25 La prueba de punta a punta, que falla, en
   `aplicaciones/talento/pruebas-e2e/panel-del-equipo.e2e.ts`: el menú según
-  el rol, a 375 y a 1280 px, en claro y en oscuro. Necesita: T23, T24.
-  Cumple: RF-TAL-25, RF-TAL-24. Hecho cuando: falla porque no hay pantallas.
+  el rol, a 375 y a 1280 px, en claro y en oscuro, con una persona de solo
+  cifras, una que revisa y una que administra (hoy el servidor de la prueba
+  solo crea la que revisa). Necesita: T23, T24. Cumple: RF-TAL-25, RF-TAL-24.
+  Hecho cuando: falla porque no hay pantallas, y trae el caso de la persona de
+  solo cifras que ya dio su segundo paso: llega a la primera parte que su rol
+  ve y no vuelve a pedir el código (hoy lo pide sin fin, porque `equipo.tsx`
+  decide con el 404 de la cola y no con las partes de su rol).
 - [ ] T26 La pantalla de cifras, con el período día, semana o mes. Necesita:
   T25. Cumple: RF-TAL-24. Hecho cuando: la parte de cifras de T25 pasa.
 - [ ] T27 La pantalla de negocios y la de quién ve el panel, con lo anotado.

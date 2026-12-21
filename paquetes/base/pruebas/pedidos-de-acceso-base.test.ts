@@ -248,7 +248,7 @@ describe("RF-NEG-12: el ciclo del pedido y su vínculo con el acceso, cerrados e
     });
   });
 
-  it("RF-NEG-12: sin cadenas, el pedido da un rol que se ofrece por pedido en el sistema destino (23514)", async () => {
+  it("RF-NEG-12 y RF-TAL-25: sin cadenas, el pedido da un rol que se ofrece por pedido en el sistema destino (23514)", async () => {
     await enTransaccion(db, async () => {
       const p = await pedidoDePrueba(db);
       const decidio =

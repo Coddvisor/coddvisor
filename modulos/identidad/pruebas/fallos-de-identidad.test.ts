@@ -17,4 +17,18 @@ describe("RF-NEG-01: lo que la base frena a mitad de un pedido no es un 500", ()
   it("RF-NEG-13: dos cambios que se esperan en círculo (40P01) responden 503 y se pueden repetir", () => {
     expect(falloDeIdentidad({ code: "40P01" })?.status).toBe(503);
   });
+
+  it("RNF-DIS-03: una consulta que la base cortó por su tope de tiempo (57014) responde 503 y se puede repetir", () => {
+    expect(falloDeIdentidad({ code: "57014" })).toEqual({
+      status: 503,
+      clave: "identidad.errores.intente_de_nuevo",
+    });
+  });
+
+  it("RNF-DIS-03: un pedido que esperó demasiado una conexión libre (QUEUE_TIMEOUT) responde 503 y se puede repetir", () => {
+    expect(falloDeIdentidad({ code: "QUEUE_TIMEOUT" })).toEqual({
+      status: 503,
+      clave: "identidad.errores.intente_de_nuevo",
+    });
+  });
 });

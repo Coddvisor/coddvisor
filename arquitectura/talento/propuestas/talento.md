@@ -231,28 +231,36 @@ Lo técnico:
 - `anonimizar_vencidos` y `revisar_ruc` corriendo en el proyecto real, con
   la cola y el reloj de la base (R9). Su lógica ya está construida (R5,
   RF-TAL-04 y RF-TAL-20).
-- La partición de `postulacion_vista`.
 - El camino para que el dueño real de un RUC lo reclame si otro lo registró
   primero: un caso de la cola del equipo, con su pantalla. Desde R10, un RUC
   tiene un solo negocio, y quien llega primero deja fuera al dueño (decidido
-  el 9-dic-2026, abajo).
-- Decidir si las tablas de control con datos de un negocio (los reportes, las
-  lecturas anotadas, las revisiones del equipo) llevan la seguridad por fila o
-  cambian de clase. Hoy solo las cuida la prueba de salida (decidido el
-  9-dic-2026, abajo).
+  el 9-dic-2026, abajo). (Cambio del 20-dic-2026, R27: lo decidió la
+  fundadora. Al principio lo resuelve el equipo a mano, con una cola de
+  pedidos y la Ficha RUC como prueba, y pasa a plazos automáticos, 15 días para
+  que el primero confirme que es suyo, si los pedidos pasan de unas 20 al mes.
+  Las tandas lo atienden dentro de Talento y no fuera. Un negocio que usa el
+  sistema de gestión no pasa por ese camino. R14 sigue en pausa.
+  `rondas/r27-reclamo-del-ruc/especificacion.md`; a aprobar por la fundadora.)
 - El inventario de dónde quedan datos de una persona: tablas, registros,
   trabajos, copias y la puerta.
 - La puerta `coddvisor-talento` construida (su diseño está en
-  `../../modulos/empleo.md`).
+  `../../modulos/empleo.md`). Guardar en el borde y cambiar el secreto sin corte
+  esperan su señal (17-dic-2026, abajo).
 - DMARC.
+- La ronda de apertura (R21): privacidad y términos aceptados, inventario,
+  volver a olvidar, abrir y cerrar, buscadores, pausar un negocio y la dirección
+  del local de quien pide que lo olviden (17-dic-2026, abajo).
+- Una ronda propia contra el abuso: frenar las frases que discriminan, alertar
+  los pagos y leer antes los avisos con viaje o alojamiento.
+- R8, antes de abrir al público y no antes de las tandas.
 - La web real con el diseño que aprobó la fundadora el 7-dic-2026 (R12,
   decidido el 9-dic-2026, abajo). Cada pantalla se ve como su par en la
   maqueta `prototipos/talento-rediseno/`, salvo los datos. Sin esto, el
   público abriría otro diseño que el del prototipo.
-- Sacar Zod de la web real, para que su JavaScript baje a los 300 KiB sin
-  comprimir de EX-20. Hoy pesa unos 840 KiB, y casi 330 son de Zod, que la
-  web usa para unos pocos valores de los contratos (decidido el 10-dic-2026,
-  abajo, en R12).
+- Sacar Zod de la web real (R23, `../rondas/r23-la-web-sin-zod/`). El 17-dic-2026
+  pesaba 895 KiB y sin Zod, unos 505: el techo pasa a 570 KiB, y los 300 de
+  EX-20 quedan como meta sin fecha (antes, decidido el 10-dic-2026, abajo, en
+  R12, se esperaba llegar a 300).
 - Quitar la lista de invitados de la apertura cerrada (R9, decidido el
   10-dic-2026, abajo). La dirección será la del producto desde la primera publicación real de R9
   (A10): llevar talento.coddvisor.com al producto ya no es parte de abrir.
@@ -269,7 +277,6 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
-- El proveedor de WhatsApp o SMS para confirmar el celular.
 - Quién atiende la cola del equipo, con segundo paso.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
 
@@ -558,7 +565,8 @@ Al planear R10, la fundadora decidió seis puntos más:
 5. **El reclamo del RUC va antes de abrir**, en su propia ronda. Con «un
    RUC, un negocio», quien registra primero el RUC de una empresa real deja
    fuera a su dueño, y publica con la insignia «RUC activo y habido». El
-   ensayo usa RUC de sus participantes o inventados.
+   ensayo usa RUC de sus participantes o inventados. (Cambio del 20-dic-2026:
+   es R27, `rondas/r27-reclamo-del-ruc/`.)
 6. **Se corrigen los 18 nombres** de los dos productos que no dicen qué
    guardan, y BD-08 acepta `_desde` y `_hasta` en el instante que abre o
    cierra una vigencia. Antes de la primera base real cada nombre cuesta una
@@ -889,15 +897,20 @@ primero por llamada o videollamada. La ronda que lo construye es
 
 ### Lo abierto
 
-Queda abierto, para la fundadora:
+Queda abierto, para la fundadora. Es la misma lista que las «Dudas» de
+`../rondas/r15-primera-entrevista/especificacion.md` (cambio del 20-dic-2026:
+antes las dos listas no coincidían). Ninguna está contestada.
 
 - Una primera por llamada aceptada y no hecha se ve «realizada» al pasar su
   hora y abre la segunda en el local.
 - La segunda entrevista de una persona natural puede ser en su local, que
-  puede ser su casa: ¿se pide algo más, o se queda así?
+  puede ser su casa: ¿se pide algo más, o se queda así? Por ejemplo, que la
+  persona confirme que acepta ir a ese lugar.
 - Revocar la marca no cancela las entrevistas en el local ya propuestas: la
   persona deja de ver la dirección y no puede aceptarla, pero la entrevista
   sigue propuesta hasta que el negocio la cambie.
+- Qué prefijos del RUC, además del 20, son de persona jurídica: los 15, 16 y
+  17 quedan como «otro» hasta que el contador confirme su clase.
 - Cómo pide un negocio que se revise un local que no salió en su primer aviso.
 
 ## Lo que se decidió el 14 de diciembre de 2026: la web real directo en talento.coddvisor.com (R9)
@@ -1379,7 +1392,7 @@ que un estafador no consigue fácil.
 |---|---|---|
 | Qué pide | RUC, nombres de quien publica, su cargo, celular y correo de contacto | Nombres del dueño, dirección del local, celular y correo de contacto |
 | Cómo se comprueba | Los cuatro filtros («Una sola versión», arriba): el RUC **activo y habido** en el padrón reducido de SUNAT, el celular confirmado por WhatsApp, una persona del equipo que lee el primer aviso y los reportes. No se coteja que quien publica sea el titular o el representante: no hay una fuente gratuita para eso, y el nombre de un RUC 10 no se guarda | Una persona del equipo revisa los datos y la dirección, y llama o escribe al celular si falta algo |
-| Cuándo publica | Al momento; el primer aviso lo lee el equipo ese mismo día | Cuando el equipo aprueba, normalmente en 1 día |
+| Cuándo publica | Cuando el equipo lee el primer aviso, normalmente ese mismo día; el segundo sale al momento si no coincide con las listas de RF-TAL-36 (cambio del 20-dic-2026, a aprobar por la fundadora: antes decía «Al momento; el primer aviso lo lee el equipo ese mismo día», y la decisión D4 del 6-dic-2026 y RF-TAL-06 dicen que el primer aviso no sale al público sin la lectura) | Cuando el equipo aprueba, normalmente en 1 día |
 | Insignia | «RUC activo y habido» | «Negocio revisado por Coddvisor» |
 | Tope de avisos activos | El de su plan | 2 a la vez, hasta que registre su RUC |
 
@@ -1541,9 +1554,11 @@ Además:
 - **Una persona del equipo revisa antes de publicar** todo aviso que ofrece
   viaje pagado o alojamiento, porque así empieza la captación, y los que
   marcan las reglas. Esos avisos esperan «en revisión», normalmente menos de
-  un día. El primer aviso de cada negocio nuevo con RUC sale al momento, como
-  se decidió el 28-nov-2026, y una persona lo revisa el mismo día ya
-  publicado: si algo no cuadra, lo pausa. Las reglas se pueden explicar; no
+  un día. El primer aviso de cada negocio nuevo con RUC lo lee una persona del
+  equipo antes de que salga al público, como se decidió el 6-dic-2026 (D4,
+  RF-TAL-06); el 28-nov-2026 se había decidido que saliera al momento y se
+  revisara ya publicado (cambio del 20-dic-2026, a aprobar por la fundadora: esa frase ya no vale). Las
+  reglas se pueden explicar; no
   hay un programa que aprende solo: en los estudios revisados, ese tipo de
   programa marca más avisos buenos que falsos.
 - **Un botón «¿Hay un problema con este aviso?»**, con motivos en palabras de
@@ -1555,8 +1570,10 @@ Además:
 - **Los mensajes son texto**, sin vista previa de enlaces: abrir enlaces ajenos
   desde el servicio sería una puerta para atacarlo.
 - **Frases que pueden ser discriminación** («buena presencia», edad, sexo,
-  estado civil): el aviso no se publica hasta que la empresa las cambia o
-  confirma que no son un requisito. La Ley 26772 alcanza también a quien
+  estado civil): el aviso no se publica hasta que la empresa las cambia, o
+  explica por qué no son un requisito y una persona del equipo lo lee (cambio
+  del 20-dic-2026, a aprobar por la fundadora; aclaración de R22 del 17-dic-2026: confirmar que no son un
+  requisito ya no basta, y no publicarlas nunca se descartó). La Ley 26772 alcanza también a quien
   difunde el aviso: su reglamento (DS 002-98-TR, arts. 1 y 2) nombra a los
   intermediarios de ofertas de empleo, y les pide entregar información a la
   autoridad cuando investiga.
@@ -2566,3 +2583,53 @@ A aprobar por la fundadora, con la ronda R17
   persona toca. Sin inteligencia artificial y sin puntaje.
 - **«Mi primer trabajo»** son cuatro preguntas sobre hechos. Se guarda la
   tarea, nunca el parentesco ni a quién cuidó.
+
+## Lo que se decidió el 17 de diciembre de 2026: la apertura (R21)
+
+La especificación y cada respuesta:
+`../rondas/r21-la-apertura/especificacion.md`.
+
+1. Antes de la primera persona de fuera del equipo están todos los textos
+   básicos. El abogado ya los entregó.
+2. El equipo puede pausar un negocio antes de abrir (RF-TAL-35).
+3. El freno a las frases que discriminan, la alerta de pagos y la lectura de
+   avisos con viaje o alojamiento van en una ronda propia, antes de abrir al
+   público.
+4. Se abre sin confirmar el celular, y sin mostrar «Celular confirmado».
+5. La ronda es corta. Sacar Zod y el reclamo del RUC van aparte.
+6. Se abre por tandas, con la invitación que ya existe.
+7. R8 va antes de abrir al público.
+8. Se abre con las copias diarias y la recuperación ensayada. La recuperación
+   al minuto llega con la primera venta real.
+9. Salen de la lista, cada una con su señal: partir `postulacion_vista` (antes
+   de 20 millones de filas), guardar en el borde (cuando las llamadas del mes
+   pasen de la mitad de lo que incluye el plan), cambiar el secreto sin corte
+   (antes de ponerle una fecha fija de cambio), la revisión del RUC a gran
+   escala (al llegar a 3 000 negocios con avisos a la vista) y un freno por IP
+   común (cuando un abuso pase los topes de la base). Las mira cada mes un
+   administrador.
+10. Quien es la única persona de su negocio puede borrar la dirección de sus
+    locales al pedir que lo olviden.
+11. La seguridad por fila en los reportes y las revisiones del equipo no va por
+    ahora: las cuida una prueba.
+
+## Lo que se decidió el 17 de diciembre de 2026: contra el abuso (R22)
+
+La especificación y cada respuesta:
+`../rondas/r22-contra-el-abuso/especificacion.md`. Los casos: RF-TAL-36 y
+RF-TAL-37, y el cambio a RF-TAL-06. (Esta sección se escribió el 20-dic-2026,
+papel al día, a aprobar por la fundadora; la decisión es del 17-dic-2026, de FE al especificar.)
+
+1. **Una frase que puede discriminar no se puede dejar pasar con solo
+   confirmar.** El negocio la cambia, o explica por qué no es un requisito y el
+   aviso espera al equipo, que lo lee. Se descartó que bastara con confirmar,
+   como decía antes «Confianza y estafas», y que no se pudiera publicar nunca.
+2. **La alerta de pagos en el aviso no salta con cualquier palabra.** Solo con
+   frases que piden plata a quien postula, y ese aviso lo lee el equipo. En la
+   conversación basta que se hable de pagar.
+3. **Un aviso que esperó al equipo y se rechaza no devuelve la publicación del
+   mes.** Se pierde, como hoy con el primer aviso.
+
+El primer aviso de cada negocio sigue sin salir al público sin la lectura del
+equipo (RF-TAL-06, D4 del 6-dic-2026). El segundo sale sin cola solo si no
+coincide con ninguna lista.

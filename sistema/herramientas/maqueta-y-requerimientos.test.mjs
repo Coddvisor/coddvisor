@@ -721,6 +721,236 @@ describe('la maqueta de Talento cumple las bases', () => {
   });
 });
 
+/**
+ * Responde la pantalla del CV que está abierta, como lo haría la persona, y sigue. Corre dentro de la página.
+ * `antes` es lo que contesta a «¿Ha trabajado antes?»; en «Mi primer trabajo» contesta que sí a todo.
+ */
+async function responderCv(antes, otroTrabajo) {
+  const app = document.querySelector('#app');
+  const todos = (s) => [...app.querySelectorAll(s)];
+  const radios = todos('input[type=radio]');
+  if (radios.length) {
+    const quiere = radios[0].name === 'antes' ? antes : ['vender', 'atender', 'organizar', 'preparar'].includes(radios[0].name) ? 'si' : null;
+    (radios.find((r) => r.value === quiere) ?? radios[0]).click();
+  }
+  todos('input[type=checkbox]').slice(0, 2).forEach((c) => c.click());
+  for (const t of todos('input[type=text], input[type=tel]')) {
+    t.value = t.id === 'cv-nombre' ? 'Rosa Quispe Huamán' : t.type === 'tel' ? '987654321' : 'Preparé las salsas de la casa';
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  for (const s of todos('select')) { s.selectedIndex = 1; s.dispatchEvent(new Event('change', { bubbles: true })); }
+  const agregar = app.querySelector('[data-accion="cv-otro-trabajo"]');
+  if (agregar && otroTrabajo) agregar.click();
+  else (app.querySelector('form') ? app.querySelector('form').requestSubmit() : app.querySelector('.btn-1').click());
+  await globalThis.__ver.quieta();
+}
+
+describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
+  let servidor, celular;
+  before(async () => {
+    servidor = await servirCarpeta(RAIZ);
+    celular = await abrirChrome({ ...CELULAR, antes: AYUDAS, zona: 'America/Lima' });
+  });
+  after(async () => {
+    await celular?.cerrar();
+    await servidor?.cerrar();
+  });
+
+  /** Recorre las pantallas de un camino hasta el final y le pasa cada una a `mirar`. */
+  async function recorrerCv(nav, { antes, otroTrabajo = false, tema = 'claro', mirar }) {
+    await abrirMaqueta(nav, servidor.origen, 'visita', 'cv-inicio', { tema });
+    const vistas = [];
+    for (let k = 0; k < 80; k += 1) {
+      const paso = await nav.evaluar(() => location.hash);
+      vistas.push(paso);
+      await mirar?.(paso);
+      if (paso === '#cv-listo') return vistas;
+      await nav.evaluar(responderCv, antes, otroTrabajo && !vistas.includes('#cv-oficio-1'));
+    }
+    throw new Error(`El CV no terminó: ${vistas.join(' ')}`);
+  }
+
+  /** Una sola pregunta, un solo botón ámbar y su avance, en cada pantalla (EX-10). */
+  function faltasDelPaso(donde) {
+    const { visible } = globalThis.__ver;
+    const faltas = [];
+    const ambar = [...document.querySelectorAll('#app .btn-1')].filter(visible).length;
+    if (ambar > 1) faltas.push(`${donde}: ${ambar} botones ámbar`);
+    const titulos = [...document.querySelectorAll('#app h1')].filter(visible).length;
+    if (titulos !== 1) faltas.push(`${donde}: ${titulos} títulos`);
+    const campos = [...document.querySelectorAll('#app form input, #app form select')].filter(visible);
+    const grupos = new Set(campos.filter((c) => c.type !== 'text' && c.type !== 'tel').map((c) => c.name || c.id));
+    const sueltos = campos.filter((c) => c.type === 'text' || c.type === 'tel' || c.tagName === 'SELECT');
+    if (grupos.size + (sueltos.length > 2 ? 2 : sueltos.length) > 3) faltas.push(`${donde}: más de una pregunta en la misma pantalla`);
+    const rotulo = document.querySelector('#app .cv-cab .rotulo')?.textContent ?? '';
+    if (!/^(Pregunta \d+ de \d+|Último paso)$/.test(rotulo)) faltas.push(`${donde}: no dice cuánto falta («${rotulo}»)`);
+    if (!/^Atrás/.test(document.querySelector('#app .cv-cab a')?.textContent.trim() ?? '')) faltas.push(`${donde}: no tiene «Atrás»`);
+    return faltas;
+  }
+
+  const CAMINOS = [
+    ['con trabajo, en claro', { antes: 'si', otroTrabajo: true, tema: 'claro' }],
+    ['con trabajo, en oscuro', { antes: 'si', tema: 'oscuro' }],
+    ['mi primer trabajo, en claro', { antes: 'no', tema: 'claro' }],
+    ['mi primer trabajo, en oscuro', { antes: 'no', tema: 'oscuro' }],
+  ];
+  for (const [nombre, camino] of CAMINOS) {
+    caso(`RF-TAL-29, EX-10, EX-18: cada pantalla del CV a 360 px (${nombre}) cumple las bases`, {}, async () => {
+      const faltas = [];
+      let vistas = 0;
+      const mirar = async (paso) => {
+        vistas += 1;
+        const donde = `360 px, ${nombre}, ${paso}`;
+        const f = await celular.evaluar(faltasDeBases, donde, MEDIDAS);
+        faltas.push(...Object.values(f).flat(), ...(paso === '#cv-inicio' || paso === '#cv-listo' ? [] : await celular.evaluar(faltasDelPaso, donde)));
+        faltas.push(...(await celular.evaluar(marcoCompleto, donde, LINEA_PRIVADA)));
+      };
+      await recorrerCv(celular, { ...camino, mirar });
+      assert.ok(vistas >= 14, `solo vi ${vistas} pantallas`);
+      return faltas;
+    });
+  }
+
+  test('RF-TAL-29: Atrás no pierde lo escrito, y el CV no trae lo que no debe', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-nombre');
+    await celular.evaluar(() => { location.hash = 'cv-inicio'; });
+    await recorrerCv(celular, { antes: 'si' });
+    const dice = await celular.evaluar(async () => {
+      location.hash = 'cv-nombre';
+      await globalThis.__ver.quieta();
+      return document.querySelector('#cv-nombre').value;
+    });
+    assert.equal(dice, 'Rosa Quispe Huamán');
+    const hoja = await celular.evaluar(async () => {
+      location.hash = 'cv-revisa';
+      await globalThis.__ver.quieta();
+      return document.querySelector('.cv-hoja').textContent;
+    });
+    assert.deepEqual(hoja.match(/\bDNI\b|años de edad|nacimiento|estado civil|\bsexo\b|puntaje|\bfoto\b/gi) ?? [], []);
+    assert.match(hoja, /\+51 987654321/);
+  });
+
+  test('RF-TAL-29: el celular solo sale si se escribió', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-revisa');
+    const hoja = await celular.evaluar(async () => {
+      const e = window.C.cvEstado();
+      Object.assign(e, { antes: 'si', nombre: 'Luis Ramos', celular: '' });
+      window.C.render();
+      return document.querySelector('.cv-hoja').textContent;
+    });
+    assert.ok(!hoja.includes('+51'), hoja);
+    assert.ok(hoja.includes('Luis Ramos'));
+  });
+
+  test('RF-TAL-29: seis tareas por trabajo, dos propias de 120 letras y tres trabajos', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-inicio');
+    const r = await celular.evaluar(async () => {
+      const C = window.C, e = C.cvEstado(), D = window.D;
+      const ir = async (h) => { location.hash = h; await globalThis.__ver.quieta(); };
+      Object.assign(e, { antes: 'si' });
+      e.trabajos[0].oficio = 'cocina';
+      await ir('cv-tareas-0');
+      for (const c of document.querySelectorAll('#app input[type=checkbox]')) c.click();
+      const marcadas = e.trabajos[0].tareas.length;
+      const cuenta = document.querySelector('[data-cv-cuenta]').textContent;
+      const propias = [...document.querySelectorAll('#app input[type=text]')];
+      propias[0].value = 'a'.repeat(300);
+      propias[0].dispatchEvent(new Event('input', { bubbles: true }));
+      const largo = e.trabajos[0].propias[0].length;
+      const tope = D.cv.topes;
+      for (let i = 0; i < 4; i += 1) { if (e.trabajos.length < tope.trabajos) e.trabajos.push({ oficio: 'caja', lugar: '', tiempo: '', tareas: [], propias: ['', ''] }); }
+      await ir('cv-tareas-2');
+      const siguiente = [...window.C.cvEstado().trabajos].length;
+      document.querySelector('#app form').requestSubmit();
+      await globalThis.__ver.quieta();
+      return { marcadas, cuenta, campos: propias.length, largo, trabajos: siguiente, despues: location.hash, maxlength: propias[0].maxLength };
+    });
+    assert.equal(r.marcadas, 6);
+    assert.equal(r.cuenta, 'Lleva 6 de 6.');
+    assert.equal(r.campos, 2);
+    assert.equal(r.largo, 0, 'con seis ya elegidas no se puede escribir otra');
+    assert.equal(r.maxlength, 120);
+    assert.equal(r.trabajos, 3);
+    assert.equal(r.despues, '#cv-estudios', 'con tres trabajos ya no ofrece agregar otro');
+  });
+
+  test('RF-TAL-29: «Mi primer trabajo» no pregunta estudios ni nombra a la familia', async () => {
+    const visto = [];
+    await recorrerCv(celular, { antes: 'no', mirar: async (paso) => visto.push([paso, await celular.evaluar(() => document.querySelector('#app main').textContent)]) });
+    assert.ok(!visto.some(([paso]) => paso === '#cv-estudios'));
+    assert.deepEqual(visto.map(([paso]) => paso).slice(1, 5), ['#cv-antes', '#cv-vender', '#cv-tareas-vender', '#cv-atender']);
+    const texto = visto.map(([, t]) => t).join(' ');
+    assert.deepEqual(texto.match(/estudi|madre|padre|\bhij[oa]s?\b|abuel|famili|cuid[ée] a /gi) ?? [], []);
+    const cuatroNo = await celular.evaluar(async () => {
+      const e = window.C.cvEstado();
+      Object.assign(e, { antes: 'no', pn: { vender: 'no', atender: 'no', organizar: 'no', preparar: 'no' }, pnTareas: [], propias: ['', ''], nombre: 'Luis Ramos' });
+      window.C.render();
+      location.hash = 'cv-revisa';
+      await globalThis.__ver.quieta();
+      return [...document.querySelectorAll('.cv-hoja h2')].map((h) => h.textContent);
+    });
+    assert.deepEqual(cuatroNo.filter((h) => !['Mi primer trabajo', 'Trabajo que busca', 'Horarios en que puede trabajar'].includes(h)), [], 'sin secciones vacías ni estudios');
+  });
+
+  test('RF-TAL-29: guardar en este teléfono, que se actualice solo y que Borrar lo quite', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-listo');
+    await celular.evaluar(async () => {
+      Object.assign(window.C.cvEstado(), { antes: 'si', nombre: 'Rosa Quispe' });
+      window.C.render();
+    });
+    assert.equal(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), null, 'sin tocarlo no queda nada');
+    const linea = await celular.evaluar(() => document.querySelector('#app main').textContent);
+    assert.match(linea, /Si el celular es prestado, no lo guarde\./);
+    assert.ok(await celular.evaluar(() => document.querySelector('[data-accion="cv-borrar"]').offsetHeight >= 48), 'Borrar está a la vista');
+    await tocar(celular, '[data-accion="cv-guardar"]');
+    assert.match(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), /Rosa Quispe/);
+    await celular.evaluar(async () => {
+      location.hash = 'cv-nombre';
+      await globalThis.__ver.quieta();
+      const n = document.querySelector('#cv-nombre');
+      n.value = 'Rosa Quispe Huamán';
+      n.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert.match(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), /Rosa Quispe Huamán/);
+    await celular.evaluar(async () => { location.hash = 'cv-listo'; await globalThis.__ver.quieta(); });
+    await tocar(celular, '[data-accion="cv-borrar"]');
+    assert.equal(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), null);
+  });
+
+  test('RF-TAL-29: con uno guardado, al entrar lo dice y deja seguir o borrar', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-inicio');
+    await celular.evaluar(() => localStorage.setItem('talento-maqueta-cv-guardado', JSON.stringify({ antes: 'si', nombre: 'Rosa Quispe' })));
+    await celular.ir(`${servidor.origen}/prototipos/talento-rediseno/index.html?${Math.random()}#cv-inicio`);
+    const dice = await celular.evaluar(() => document.querySelector('#app main').textContent);
+    assert.match(dice, /Tiene un CV guardado en este teléfono/);
+    assert.match(dice, /Seguir con mi CV/);
+    await tocar(celular, '[data-accion="cv-borrar"]');
+    assert.equal(await celular.evaluar(() => localStorage.getItem('talento-maqueta-cv-guardado')), null);
+  });
+
+  test('RF-TAL-29: sin nombre no baja el PDF y lleva a esa pregunta; con nombre, dice qué hacer si no baja', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'visita', 'cv-listo');
+    await celular.evaluar(() => { Object.assign(window.C.cvEstado(), { antes: 'si', nombre: '' }); });
+    await tocar(celular, '[data-accion="cv-bajar"]');
+    assert.equal(await celular.evaluar(() => location.hash), '#cv-nombre');
+    await celular.evaluar(async () => { window.C.cvEstado().nombre = 'Rosa Quispe'; location.hash = 'cv-listo'; await globalThis.__ver.quieta(); });
+    await tocar(celular, '[data-accion="cv-bajar"]');
+    const dice = await celular.evaluar(() => document.querySelector('#app main').textContent);
+    assert.match(dice, /Se bajó CV-Rosa-Quispe\.pdf/);
+    assert.match(dice, /¿No se bajó el archivo\?/);
+  });
+
+  test('RF-TAL-29: las tarjetas no nombran a nadie de la familia, ni cuentan a quién se cuidó', async () => {
+    const tarjetas = await celular.evaluar(() => {
+      const d = window.D.cv;
+      return [...Object.values(d.tarjetas).flat(), ...d.generales, ...d.primer.flatMap((p) => [p.pregunta, p.titulo, ...p.tarjetas])];
+    });
+    assert.ok(tarjetas.length > 80);
+    assert.deepEqual(tarjetas.filter((t) => /madre|padre|\bhij[oa]s?\b|abuel|famili|cuid[ée] a |\bniñ|enferm|\btío|\bprim[oa]\b/i.test(t)), []);
+    assert.ok(tarjetas.every((t) => t.split(/\s+/).length <= 25), 'cada tarjeta cabe en 25 palabras');
+  });
+});
+
 describe('el prototipo anterior de Talento dice lo que los requerimientos', () => {
   let servidor, celular, computadora;
   before(async () => {

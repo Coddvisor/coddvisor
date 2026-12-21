@@ -12,9 +12,12 @@
 #       invitada y se corre otra vez después);
 #     - los tres roles con que entra el servidor, cada uno con su clave, y la
 #       llave del portero, y guarda las direcciones y la llave en las funciones
-#       de Supabase sin que pasen por ningún registro.
-#   Corrido otra vez, no duplica nada ni cambia ninguna clave; «rotar_claves»
-#   pone claves nuevas a propósito.
+#       de Supabase sin que pasen por ningún registro;
+#     - los dos roles con que entra la carga del padrón (padron-sunat.yml), con
+#       la clave de las direcciones que un administrador guarda como secretos.
+#   Corrido otra vez con los mismos secretos, no duplica nada ni cambia ninguna
+#   clave. «rotar_claves» pone claves nuevas a los tres roles del servidor; la de
+#   un flujo se cambia cambiando su secreto y corriendo esto otra vez.
 # - En una solicitud que toca esas piezas corre solo el ensayo: la imagen de
 #   Supabase de la base real, sin secretos ni entorno, migra, prepara dos veces
 #   y programa el reloj dos veces. La segunda no cambia nada.
@@ -32,7 +35,7 @@ on:
   workflow_dispatch:
     inputs:
       rotar_claves:
-        description: 'Poner claves nuevas a los roles de entrada y sumar una llave del portero (corte breve: las funciones usan las nuevas al guardarse)'
+        description: 'Poner claves nuevas a los tres roles del servidor y sumar una llave del portero (corte breve: las funciones usan las nuevas al guardarse)'
         type: boolean
         default: false
       cifrado:
@@ -71,6 +74,8 @@ jobs:
       # Personas inventadas del ensayo: nadie real.
       TALENTO_CUENTAS_INVITADAS: ana-ensayo@example.com, luis-ensayo@example.com
       TALENTO_CORREO_COLA: cola-ensayo@example.com
+      BASE_DE_DATOS_URL_PADRON: postgresql://coddvisor_entrada_padron:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@localhost:5432/postgres
+      BASE_DE_DATOS_URL_TRABAJOS: postgresql://coddvisor_entrada_vigia:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,6 +119,17 @@ jobs:
           node aplicaciones/servidor/src/preparar-talento.ts --ensayo | tee segunda.txt
           grep -q "0 creados, 0 con clave nueva y 3 sin cambios" segunda.txt
           grep -q "ya había una vigente, no cambió" segunda.txt
+          grep -q "0 creados y 2 con la clave de su secreto" segunda.txt
+      # Entrar de verdad, con la clave: PGlite no la comprueba.
+      - name: Los roles de los flujos entran y toman lo suyo
+        run: |
+          psql --no-psqlrc "$BASE_DE_DATOS_URL_PADRON" -v ON_ERROR_STOP=1 -c "set role coddvisor_padron"
+          psql --no-psqlrc "$BASE_DE_DATOS_URL_TRABAJOS" -v ON_ERROR_STOP=1 -c "set role coddvisor_trabajos"
+          # Si entrara con otra clave, este paso no estaría probando ninguna.
+          if psql --no-psqlrc "${BASE_DE_DATOS_URL_PADRON//0123456789abcdef/0000000000000000}" -c "select 1"; then
+            echo "::error::La base de ensayo dejó entrar con una clave equivocada."
+            exit 1
+          fi
       # El guion del reloj, dos veces: la segunda deja lo mismo.
       - name: Programar el reloj de los trabajos, dos veces
         env:
@@ -166,6 +182,8 @@ jobs:
           TALENTO_CUENTAS_INVITADAS: ${{ secrets.TALENTO_CUENTAS_INVITADAS }}
           TALENTO_CORREO_COLA: ${{ secrets.TALENTO_CORREO_COLA }}
           TALENTO_TRABAJOS_SECRETO: ${{ secrets.TALENTO_TRABAJOS_SECRETO }}
+          BASE_DE_DATOS_URL_PADRON: ${{ secrets.BASE_DE_DATOS_URL_PADRON }}
+          BASE_DE_DATOS_URL_TRABAJOS: ${{ secrets.BASE_DE_DATOS_URL_TRABAJOS }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
           TALENTO_CIFRADO: ${{ inputs.cifrado }}

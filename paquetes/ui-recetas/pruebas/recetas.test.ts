@@ -14,6 +14,7 @@ import {
   confirmacion,
   conversacion,
   copiarEnlace,
+  encabezado,
   grupo,
   lineaDeTiempo,
   listaDeDatos,
@@ -122,5 +123,19 @@ describe("ui-recetas: los colores de las excepciones no salen de su lugar", () =
 
   it("EX-18: los colores de Google (color.google-*) solo los lee la receta de su botón", () => {
     assert.deepEqual(recetasQueLeen(/-google\b|-google-/), ["botonDeGoogle"]);
+  });
+});
+
+describe("ui-recetas: el texto de una persona parte sus palabras largas", () => {
+  // El distrito, el nombre o el puesto los escribe una persona y pueden traer una palabra de 40 letras sin
+  // espacios. Sin `wrap-anywhere`, el párrafo no se achica más que esa palabra y la página se desliza de lado
+  // (EX-18). La prueba de punta a punta de Talento lo mide en una pantalla; esta lo guarda en el catálogo,
+  // donde lo comparten las demás aplicaciones, en las dos formas del encabezado.
+  it("EX-18: el título y la bajada del encabezado, normal y de portada, parten palabras largas", () => {
+    for (const portada of [false, true]) {
+      const e = encabezado({ portada });
+      for (const slot of ["titulo", "bajada"] as const)
+        assert.include(e[slot]().split(/\s+/), "wrap-anywhere", `${slot}, portada=${portada}`);
+    }
   });
 });

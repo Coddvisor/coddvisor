@@ -1,5 +1,9 @@
 # Propuesta: la comunidad por etapas, y el diseño de la primera
 
+> **Cambio del 20-dic-2026.** La comunidad se muda a `coddvisor-talento` antes de
+> abrirse para escribir ([bases-por-producto.md](bases-por-producto.md), paso 6).
+> Donde esta página dice `coddvisor-sistema`, manda esa.
+
 Estado: **propuesta para aprobar**. No es código, migración ni contratación.
 Sigue a [comunidad.md](comunidad.md), que dice **qué** es la comunidad y que la
 fundadora aprobó el 26 de noviembre de 2026. Esta página dice **cómo se

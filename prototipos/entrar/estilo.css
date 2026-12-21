@@ -683,21 +683,21 @@ p { margin: 0; }
 .gato__tono-3 { stop-color: color-mix(in srgb, var(--palette-amber-deep) 70%, var(--palette-amber-toasted)); }
 .gato__brillo-1 { stop-color: var(--palette-white); stop-opacity: 0.5; }
 .gato__brillo-2 { stop-color: var(--palette-white); stop-opacity: 0; }
-.gato__cuenca-1 { stop-color: var(--palette-night-800); }
-.gato__cuenca-2 { stop-color: var(--palette-night-950); }
-.gato__pupila-1 { stop-color: var(--palette-amber-light); }
-.gato__pupila-2 { stop-color: var(--palette-amber); }
-/* El trazo redondea las puntas, como en el isotipo; con el mismo degradado, dibuja un borde de luz. */
-.gato__cara { fill: url(#escena-cara); stroke: url(#escena-cara); stroke-width: 4.2; stroke-linejoin: round; }
+/* El ojo de los íconos de las apps: azul oscuro, con algo de luz abajo. */
+.gato__ojo-1 { stop-color: var(--palette-night-800); }
+.gato__ojo-2 { stop-color: var(--palette-cobalt); }
+/* Sin borde: la cabeza del logo ya trae sus puntas redondas, y un borde la engordaría. */
+.gato__cara { fill: url(#escena-cara); }
 .gato__reflejo { fill: url(#escena-brillo); }
-.gato__cuenca { fill: url(#escena-cuenca); }
-.gato__pupila { fill: url(#escena-pupila); }
-.gato__chispa { fill: var(--palette-white); }
-.gato__parpado { fill: color-mix(in srgb, var(--palette-amber) 85%, var(--palette-amber-light)); }
+.gato__ojo { fill: url(#escena-ojo); }
+.gato__punto { fill: var(--palette-white); }
+/* El párpado es la misma cara, con su brillo: cerrado, no deja un disco de otro tono. */
+.gato__parpado--cara { fill: url(#escena-cara-fija); }
+.gato__parpado--brillo { fill: url(#escena-brillo-fijo); }
 .gato__linea {
   fill: none;
   stroke: var(--palette-cobalt);
-  stroke-width: 1.8;
+  stroke-width: 2.7;
   stroke-linecap: round;
   opacity: 0;
 }

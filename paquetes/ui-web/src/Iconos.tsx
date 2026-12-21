@@ -88,6 +88,15 @@ export function IconoCorrecto({ clase }: { clase?: string | undefined }) {
   );
 }
 
+/** Un paso ya hecho. Lucide: check. */
+export function IconoHecho({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="hecho" clase={clase}>
+      <path d="M20 6 9 17l-5-5" />
+    </Icono>
+  );
+}
+
 /** Se cerró. Lucide: circle-x. */
 export function IconoCerrado({ clase }: { clase?: string | undefined }) {
   return (
@@ -271,6 +280,17 @@ export function IconoSalir({ clase }: { clase?: string | undefined }) {
       <path d="m16 17 5-5-5-5" />
       <path d="M21 12H9" />
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    </Icono>
+  );
+}
+
+/** Las opciones de una fila. Lucide: ellipsis-vertical. */
+export function IconoOpciones({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="opciones" clase={clase}>
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="12" cy="19" r="1" />
     </Icono>
   );
 }

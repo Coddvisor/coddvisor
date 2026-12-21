@@ -8,11 +8,18 @@
 #   la vigía, en el entorno «talento», que solo abre main. Unir a main no carga
 #   nada: la primera carga es la del reloj, o la que alguien lanza a mano.
 #
-# El entorno «talento» necesita:
-# - BASE_DE_DATOS_URL_PADRON: el rol de entrada que solo puede cargar el padrón.
-# - BASE_DE_DATOS_URL_TRABAJOS: el rol de entrada de los trabajos, para la vigía.
-# El certificado de la base es público y lo guarda el repositorio. Sin los dos
-# secretos la corrida falla y GitHub avisa por correo: no carga a medias.
+# El entorno «talento» necesita dos direcciones. Un administrador las escribe
+# como secretos y corre «Preparar la base de Talento», que crea cada rol con la
+# clave que lleva su dirección:
+# - BASE_DE_DATOS_URL_PADRON: coddvisor_entrada_padron, que solo carga el padrón.
+# - BASE_DE_DATOS_URL_TRABAJOS: coddvisor_entrada_vigia, para la vigía.
+# Cada una es la del «Session pooler» del proyecto (Supabase, «Connect»), con el
+# usuario <rol>.<referencia del proyecto>, el mismo servidor y puerto, terminada
+# en /postgres. Su clave son los 64 signos de `openssl rand -hex 32`, una
+# distinta en cada dirección y distinta de la de migrar.
+# El certificado de la base es público y lo guarda el repositorio. Sin el del
+# padrón no carga; sin el de la vigía, carga y falla al vigilar. En los dos
+# casos GitHub avisa por correo.
 #
 # Si la SUNAT no responde o el archivo llega dañado, la corrida falla y la base
 # sigue con el padrón anterior, que vale 3 días. Después, publicar responde «no
