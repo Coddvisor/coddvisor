@@ -85,15 +85,15 @@ Domain. Un pedido que cambia algo y no viene del origen de Talento se rechaza.
 - Dado que Google no responde, cuando la persona intenta entrar, entonces la
   pantalla se lo dice en palabras del dueño y le deja reintentar, sin ofrecer
   correo y contraseña.
+- Dado quien abre Talento dentro de otra aplicación (Facebook, Instagram y
+  parecidos), cuando está por entrar, entonces lee que desde ahí no se entra
+  con Google, con el enlace para copiarlo, y el botón de Google sigue. (21-dic-2026,
+  a aprobar por la fundadora.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 - Dado un pedido que cambia algo sin el origen de Talento, entonces se
   rechaza. Dado un pedido sin sesión a la cuenta, entonces responde 401 con su
   clave de texto.
-- Dado quien abre Talento dentro de otra aplicación (Facebook, Instagram y
-  parecidos), cuando está por entrar, entonces lee que desde ahí no se entra
-  con Google, con el enlace para copiarlo, y el botón de Google sigue. (21-dic-2026,
-  a aprobar por la fundadora.)
 
 ## RF-TAL-02 El negocio nace al publicar el primer aviso
 
