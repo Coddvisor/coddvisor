@@ -41,9 +41,9 @@ trae el resto.
   tiene la misma huella y es exactamente lo despachado más lo común.
   Necesita: T5. Cumple: BD-15.
   Hecho cuando: un sello armado a mano con una común en uno solo falla. (hecha por FA, 2026-12-20)
-- [ ] T7 El choque en git, en los cinco pares. Necesita: T6. Cumple: CT-01.
+- [x] T7 El choque en git, en los cinco pares. Necesita: T6. Cumple: CT-01.
   Hecho cuando: chocan los cuatro pares que comparten base, y la pública con
-  la del ERP no.
+  la del ERP no. (hecha por FA, 2026-12-20)
 - [ ] T8 `migrar-talento.ts:57` y las pruebas
   `carreras/migrar-a-la-vez.test.ts:58` y
   `estados-imposibles-migrar-talento.test.ts:25` leen el sello de la base
