@@ -47,7 +47,10 @@ R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
   texto del primer local; «Complete este dato» se va al escribir.
   Necesita: T2, T3, T5, T6. Cumple: RF-TAL-02, RF-TAL-32.
   Hecho cuando: pasa la prueba de navegador del registro, también cuando la
-  lista no carga.
+  lista no carga, y la del servidor de las dos rutas (abrir el negocio y sumar
+  un local): un distrito que no está en la lista o se retiró (CV192, de T4)
+  responde con un aviso del catálogo que pide elegirlo otra vez, no con un
+  error general.
 - [ ] T8 Nombre único entre los locales activos, en la segunda migración del
   núcleo. Necesita: T4. Cumple: RF-TAL-32.
   Hecho cuando: pasa la prueba de nombre repetido, también con espacios y
