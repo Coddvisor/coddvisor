@@ -3,7 +3,7 @@
 Autor: FA
 Fecha: 2026-12-20
 Cumple: RNF-DIS-03, EX-04
-Aprobó: pendiente
+Aprobó: FA, 2026-12-20
 
 ## Para qué
 
@@ -52,8 +52,8 @@ Ejemplo: a las 7 p. m. la base tarda. Una encargada de sede entra a Talento para
 
 ## Dudas
 
-- El texto neutro dice qué hacer, pero no dice si algo se guardó. ¿Prefiere dos textos: «no se guardó nada» para los pedidos que ni empezaron y el neutro para un paso posterior a otro ya guardado (por ejemplo, publicar un aviso)? Este plan usa uno solo.
+Ninguna.
 
 ## Aclaraciones
 
-Ninguna todavía.
+- 2026-12-20, FA aprobó con un solo texto para el 503 (la duda de si hacían falta dos, uno que diga «no se guardó nada», se cerró así). Si más adelante un paso necesita decir que algo ya se guardó, se vuelve a abrir como cambio aparte.

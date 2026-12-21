@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-20
-Aprobó: pendiente
+Aprobó: FA, 2026-12-20
 
 ## Lo que se construye
 
@@ -34,7 +34,7 @@ Se degrada así: el paso que falló se deshace entero o ni empieza; lo que ya se
 3. Una sola clave para el 503: `identidad.errores.intente_de_nuevo`.
    - Se decidió: es neutra y no afirma nada falso. Cabe también después de un paso ya confirmado, como publicar un aviso (paso 3 confirmado, paso 4 cortado: `modulos/empleo/servidor/rutas.ts:901-923`).
    - Se descartó: la de Talento. Dice «no se guardó nada», falso en ese caso, y habla de un cruce, no de una base lenta.
-   - Se rompe si: la fundadora elige dos textos (Dudas de la especificación). Entonces el traductor del módulo da el segundo texto donde sabe en qué paso estaba.
+   - Se rompe si: un paso posterior a otro ya guardado necesita decir que algo se guardó (la fundadora eligió un solo texto el 20-dic-2026, Aclaraciones de la especificación). Entonces el traductor del módulo da el segundo texto donde sabe en qué paso estaba.
 
 4. La base caída del todo queda fuera.
    - Se decidió: no sumar los errores de abrir conexión (CONNECT_TIMEOUT, ECONNREFUSED, 53300 «la base no acepta más»). En el servidor real, postgres.js (el conductor que habla con la base) abre por las conexiones de Deno (`aplicaciones/servidor/src/edge/enchufes-de-deno.ts:94-96`), y no se comprobó qué error llega ahí.
