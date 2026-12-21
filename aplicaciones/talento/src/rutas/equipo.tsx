@@ -21,6 +21,7 @@ import { CLAVE_DEL_MOTIVO_DE_ENTRADA } from "@coddvisor/empleo/contratos/valores
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   AvisoFijo,
   Boton,
@@ -457,12 +458,11 @@ function CasoDelEquipo() {
       ) : null}
       {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      {/* La región está desde antes: así el lector de pantalla anuncia cómo quedó. */}
-      <div role="status">
+      <Anuncio>
         {resultado ? (
           <AvisoFijo tono={tonoDe(resultado)}>{texto(RESULTADO[resultado])}</AvisoFijo>
         ) : null}
-      </div>
+      </Anuncio>
       {resultado ? null : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
         // Solo se marca como revisado: no hay aviso que publicar ni que devolver.
         <Boton
