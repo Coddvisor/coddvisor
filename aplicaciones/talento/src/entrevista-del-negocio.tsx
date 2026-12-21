@@ -18,11 +18,13 @@ import type {
 import { esModalidadDeEntrevista, HORA_DE_ENTREVISTA } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   Boton,
   CampoDeTexto,
   Confirmacion,
   Eleccion,
+  Enlace,
   Formulario,
   ListaDeDatos,
   Parrafo,
@@ -71,6 +73,8 @@ export function EntrevistaDeLaPostulacion({
   const [preguntando, setPreguntando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [celular, setCelular] = useState<Contacto | null>(null);
+  // Cuántas veces llegó: cada una se dice otra vez, aunque sea el mismo número.
+  const [vecesDelCelular, setVecesDelCelular] = useState(0);
   const titulo = useRef<HTMLHeadingElement>(null);
   const botonDelCelular = useRef<HTMLButtonElement>(null);
 
@@ -142,6 +146,7 @@ export function EntrevistaDeLaPostulacion({
     botonDelCelular.current?.focus();
     if (!r.ok) return setError(textoDelFallo(r));
     setCelular(r.datos);
+    setVecesDelCelular((n) => n + 1);
   }
 
   const tarjeta = entrevista ? (
@@ -173,11 +178,21 @@ export function EntrevistaDeLaPostulacion({
             etiqueta: texto("talento.entrevista.como"),
             valor: texto(MODALIDAD[entrevista.modalidad]),
           },
-          ...(celular
-            ? [{ etiqueta: texto("talento.celular.etiqueta"), valor: celular.celular }]
-            : []),
         ]}
       />
+      <Anuncio>
+        {celular ? (
+          <ListaDeDatos
+            key={vecesDelCelular}
+            datos={[
+              {
+                etiqueta: texto("talento.celular.etiqueta"),
+                valor: <Enlace href={`tel:${celular.celular}`}>{celular.celular}</Enlace>,
+              },
+            ]}
+          />
+        ) : null}
+      </Anuncio>
       {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
       {entrevista.direccionPorRevisar ? (
         <Parrafo tono="suave">{texto("talento.entrevista_negocio.direccion_por_revisar")}</Parrafo>

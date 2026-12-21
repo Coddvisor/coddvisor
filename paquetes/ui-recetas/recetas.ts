@@ -27,7 +27,7 @@ export const boton = tv({
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
-    "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-busy:cursor-progress",
+    "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) aria-disabled:not-aria-busy:cursor-not-allowed aria-busy:cursor-progress",
     "[&>svg]:size-icon-md [&>svg]:shrink-0",
     FOCO,
   ],
@@ -37,14 +37,14 @@ export const boton = tv({
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
         "px-6 bg-primary text-primary-foreground",
-        "enabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
+        "enabled:not-aria-disabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
-        "motion-safe:enabled:active:translate-y-(--line-primary-edge) enabled:active:shadow-none",
-        "motion-reduce:enabled:active:bg-primary-pressed",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--line-primary-edge) enabled:not-aria-disabled:active:shadow-none",
+        "motion-reduce:enabled:not-aria-disabled:active:bg-primary-pressed",
       ],
       secundario: [
         "px-6 bg-secondary text-secondary-foreground",
-        "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
         "bg-transparent text-link underline underline-offset-4 px-1",
@@ -93,9 +93,11 @@ export const botonDeGoogle = tv({
  * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
  */
 const PESTANA = [
-  "relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-control px-1",
+  // Sin min-w-0: la pestaña mide por lo menos su palabra más larga, y las otras le ceden sitio.
+  "relative flex flex-1 flex-col items-center justify-center gap-1 min-h-control px-1",
   "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
-  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:truncate",
+  // Un nombre largo, o con la letra grande, usa dos líneas: cortado no se entiende.
+  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
@@ -123,11 +125,14 @@ export const marco = tv({
     privada: "mx-auto w-full max-w-content-wide px-4 pt-2 tablet:px-6 wide:px-8",
     lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
     cabeceraDentro: [
-      "mx-auto w-full max-w-content-wide flex items-center gap-2 tablet:gap-4",
+      // Si la firma y los botones no caben en una fila, como con la letra grande, los botones bajan.
+      "mx-auto w-full max-w-content-wide flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
       "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
     ],
     firma: [
-      "inline-flex items-center gap-2 shrink-0 min-h-control rounded-control",
+      // En el teléfono cede sitio: el nombre baja de línea, y los botones pasan abajo solo si no entra
+      // ni así (su palabra más larga). No depende de cuánto mida cada letra en cada teléfono.
+      "inline-flex items-center gap-2 flex-1 min-w-min max-w-max tablet:flex-none min-h-control rounded-control",
       "text-foreground no-underline",
       FOCO,
     ],
@@ -135,7 +140,7 @@ export const marco = tv({
     logotipo: "hidden tablet:block h-icon-lg w-auto shrink-0",
     isotipo: "size-icon-lg shrink-0",
     divisor: "hidden tablet:block self-center h-icon-md border-l border-muted-foreground",
-    nombre: "text-body font-medium whitespace-nowrap",
+    nombre: "text-body font-medium",
     producto:
       "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
     franja: "flex h-(--line-brand-stripe)",
@@ -420,6 +425,11 @@ export const pila = tv({
 });
 export type PropsDePila = VariantProps<typeof pila>;
 
+/** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
+export const anuncio = tv({
+  variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },
+});
+
 /** Un área para escribir varias líneas: la forma del campo, con relleno arriba y abajo. */
 export const areaDeTexto = tv({
   base: [
@@ -442,8 +452,13 @@ export const grupo = tv({
     fila: [
       "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
       "has-checked:border-foreground has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+      // Trabajando no se apaga: el cursor de espera, como el botón (EX-20).
+      "has-aria-busy:cursor-progress",
     ],
-    control: "shrink-0 size-check accent-foreground cursor-pointer focus-visible:outline-none",
+    control:
+      "shrink-0 size-check accent-foreground cursor-pointer aria-busy:cursor-progress focus-visible:outline-none",
+    // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
+    espera: "ms-auto size-icon-md shrink-0",
     texto: "text-body leading-body text-foreground",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
