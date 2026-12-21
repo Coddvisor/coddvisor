@@ -181,6 +181,11 @@ export type EventoDePostulacion = z.infer<typeof EventoDePostulacion>;
 /** Una postulación de la persona, con su copia y su línea de tiempo. */
 export const MiPostulacion = MiPostulacionEnLista.extend({
   copia: Copia.nullable(),
+  /**
+   * Cómo se lee hoy (RF-TAL-23): la situación, o aviso_cerrado o aviso_vencido
+   * si el aviso terminó sin respuesta. Es lo que se manda al retirarla.
+   */
+  situacionALaVista: z.string(),
   /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
   sePuedeRetirar: z.boolean(),
   eventos: z.array(EventoDePostulacion),

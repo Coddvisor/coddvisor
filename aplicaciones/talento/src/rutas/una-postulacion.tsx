@@ -148,7 +148,7 @@ function Detalle() {
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
       // Se retira desde lo que la persona vio: si ya cambió, la base no hace
       // nada y responde cómo está, y la página se vuelve a leer (RF-TAL-23).
-      { desde: p.situacion },
+      { desde: p.situacionALaVista },
     );
     if (hecho?.situacion === "retirada")
       avisar({

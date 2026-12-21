@@ -477,6 +477,7 @@ interface JsonDeMiPostulacion {
   venceEn: string;
   respondidaEn: string | null;
   ocupaCupo: boolean;
+  situacionALaVista: string;
   sePuedeRetirar: boolean;
   eventos: EventoDePostulacion[];
   celularVistoEn: string[];
@@ -702,6 +703,7 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
         venceEn: iso(p.venceEn),
         respondidaEn: fecha(p.respondidaEn),
         ocupaCupo: p.ocupaCupo,
+        situacionALaVista: p.situacionALaVista,
         sePuedeRetirar: p.sePuedeRetirar,
         // La línea de la persona dice las situaciones y los pasos de su entrevista.
         eventos: p.eventos.map((e) => ({ ...e, ocurridoEn: iso(e.ocurridoEn) })),
