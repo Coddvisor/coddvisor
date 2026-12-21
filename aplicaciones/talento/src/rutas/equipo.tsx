@@ -37,6 +37,7 @@ import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { frase, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
+import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
 import { raiz } from "./raiz.tsx";
 
 /** Cuándo llegó un caso a la cola, junto a él: una clave para cada caso (EX-19). */
@@ -59,7 +60,7 @@ const motivoDeEntrada = (m: string) => {
 type Estado =
   | { paso: "fuera" }
   | { paso: "anotar" }
-  | { paso: "codigo"; clave: string | null }
+  | { paso: "codigo"; direccion: string | null }
   | { paso: "cola"; cola: Cola; cat: Catalogos };
 
 async function estadoDelEquipo(): Promise<Estado> {
@@ -76,7 +77,7 @@ async function estadoDelEquipo(): Promise<Estado> {
   if (!app.ok) return { paso: "fuera" };
   return app.datos.situacion === "sin_anotar"
     ? { paso: "anotar" }
-    : { paso: "codigo", clave: null };
+    : { paso: "codigo", direccion: null };
 }
 
 // Lo que dice un caso ya resuelto, según la palabra con que terminó, que ya
@@ -100,10 +101,10 @@ const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
 };
 
 function SegundoPaso({
-  clave,
+  direccion,
   alTerminar,
 }: {
-  clave: string | null;
+  direccion: string | null;
   alTerminar: () => Promise<void>;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -119,11 +120,8 @@ function SegundoPaso({
   }
   return (
     <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")}>
-      {clave ? (
-        <>
-          <Parrafo>{texto("talento.equipo.anotar_texto")}</Parrafo>
-          <ListaDeDatos datos={[{ etiqueta: texto("talento.equipo.clave"), valor: clave }]} />
-        </>
+      {direccion ? (
+        <ClaveParaLaApp direccion={direccion} />
       ) : (
         <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
       )}
@@ -158,7 +156,7 @@ function Equipo() {
     });
     setAnotando(false);
     if (!r.ok) return setError(texto(r.clave));
-    setEstado({ paso: "codigo", clave: new URL(r.datos.direccion).searchParams.get("secret") });
+    setEstado({ paso: "codigo", direccion: r.datos.direccion });
   }
 
   return (
@@ -177,7 +175,7 @@ function Equipo() {
       ) : null}
       {estado.paso === "codigo" ? (
         <SegundoPaso
-          clave={estado.clave}
+          direccion={estado.direccion}
           alTerminar={async () => {
             setEstado(await estadoDelEquipo());
             await router.invalidate();
