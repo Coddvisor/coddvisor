@@ -8,10 +8,12 @@
 // lugar») identidad no traduce los cinco fallos de la base que se repiten
 // (40P01, 40001, 55P03, 57014, QUEUE_TIMEOUT): falloDeIdentidad devuelve null,
 // el error sube y alFallar, en el servidor, responde 503 intente_de_nuevo.
-// Entrar al único negocio y abrir uno preguntan además seRepite, para
-// responder lo mismo que antes.
+// Entrar al único negocio pregunta además seRepite, para responder lo mismo
+// que antes (la cuenta, sin negocio). Abrir uno ya no: los cinco suben a
+// alFallar, que responde el mismo 503 y deja la línea en el registro
+// (base-lenta.test.ts, por HTTP).
 import { describe, expect, it } from "vitest";
-import { abrirSeRepite, entrarAlUnicoEsperaOtroPedido } from "../servidor/rutas.ts";
+import { entrarAlUnicoEsperaOtroPedido } from "../servidor/rutas.ts";
 import { falloDeIdentidad } from "../servidor/rutas-de-integrantes.ts";
 
 const CINCO = ["40P01", "40001", "55P03", "57014", "QUEUE_TIMEOUT"] as const;
@@ -51,7 +53,7 @@ describe("RF-NEG-01: lo que la base frena a mitad de un pedido no es un 500", ()
   });
 });
 
-describe("RNF-DIS-03: entrar al único negocio y abrir uno responden lo mismo que antes (P5)", () => {
+describe("RNF-DIS-03: entrar al único negocio responde lo mismo que antes (P5)", () => {
   it.each([...CINCO, "CV090"])(
     "RNF-DIS-03: entrar al único negocio con %s: la cuenta responde sin negocio",
     (code) => {
@@ -66,16 +68,5 @@ describe("RNF-DIS-03: entrar al único negocio y abrir uno responden lo mismo qu
   it("RNF-DIS-03: entrar al único negocio con un error del servidor: no se traga, sube a alFallar", () => {
     expect(entrarAlUnicoEsperaOtroPedido(new Error("otra cosa"))).toBe(false);
     expect(entrarAlUnicoEsperaOtroPedido({ code: "23505" })).toBe(false);
-  });
-
-  it.each(["CV041", "CV055", ...CINCO])("RNF-DIS-03: abrir negocio con %s responde 503", (code) => {
-    expect(abrirSeRepite({ code })).toBe(true);
-  });
-
-  it("RNF-DIS-03: abrir negocio con un 57014 envuelto responde 503; un 404 o un 400 de identidad, no", () => {
-    expect(abrirSeRepite(envuelto("57014"))).toBe(true);
-    expect(abrirSeRepite({ code: "CV090" })).toBe(false);
-    expect(abrirSeRepite({ code: "CV038" })).toBe(false);
-    expect(abrirSeRepite(new Error("otra cosa"))).toBe(false);
   });
 });

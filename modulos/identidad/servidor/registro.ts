@@ -6,6 +6,15 @@
 // nombre, el identificador de Google). Lo encontró la revisión adversaria de R9.
 
 /**
+ * El comienzo de toda línea que deja en el registro un fallo del servidor. Es
+ * estable para contar las fallas por él: Better Auth deja otra línea propia al
+ * fallar la sesión («[autenticación] error: …»), que no se cuenta dos veces si
+ * se cuenta por este. Lo usan alFallar y entrar al único negocio, que no
+ * responde error pero sí anota.
+ */
+export const PREFIJO_DEL_REGISTRO = "[servidor]";
+
+/**
  * Hasta cuántos errores de la cadena de causas se anotan. El más largo que se
  * vio tiene tres; el tope corta una cadena circular, que si no dejaría al
  * pedido sin respuesta (alFallar anota todo 5xx con este resumen).

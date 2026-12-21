@@ -5,21 +5,18 @@
 // visitas de empleo tragan todo error a propósito (responden 204 sin contar):
 // una ruta que atrape todo por descuido nunca llegaría aquí y respondería 200
 // con la base caída.
-import { respuestaDeProblema, resumenDelFallo, seRepite } from "@coddvisor/identidad/servidor";
+import {
+  PREFIJO_DEL_REGISTRO,
+  respuestaDeProblema,
+  resumenDelFallo,
+  seRepite,
+} from "@coddvisor/identidad/servidor";
 import type { Context, ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { matchedRoutes } from "hono/route";
 
 /** La orden de no guardar la respuesta en el camino: un error nunca se guarda, tampoco el de una ruta pública. */
 export const SIN_CACHE = "private, no-store";
-
-/**
- * El comienzo de la línea que deja en el registro cada 5xx. Es estable para
- * contar las fallas por él: Better Auth deja otra línea propia al fallar la
- * sesión («[autenticación] error: …»), que no se cuenta dos veces si se
- * cuenta por este.
- */
-export const PREFIJO_DEL_REGISTRO = "[servidor]";
 
 export const alFallar: ErrorHandler = (e, c) => {
   const r = responder(e);

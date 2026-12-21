@@ -1,7 +1,8 @@
 // Los fallos de la base que se pueden repetir, dichos en un solo lugar para
-// Talento y el sistema (RNF-DIS-03). En estos cinco la base no aplicó el paso:
-// lo deshizo entero o ni lo empezó. Repetirlo no hace daño, así que la persona
-// lee «inténtelo otra vez» y no «algo falló».
+// Talento y el sistema (RNF-DIS-03). En estos cinco la base no aplicó el paso
+// que falló: lo deshizo entero o ni lo empezó. Lo que el pedido ya había
+// confirmado antes queda, y repetirlo con el mismo op_id no lo duplica, así
+// que la persona lee «inténtelo otra vez» y no «algo falló».
 //
 // Vive en identidad porque lo usan el servidor (alFallar) y las rutas de
 // identidad que responden distinto ante un cruce (entrar al único negocio,

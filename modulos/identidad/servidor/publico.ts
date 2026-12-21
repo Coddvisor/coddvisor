@@ -18,7 +18,7 @@ export {
 export type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 export { CAMINO_DE_BUSQUEDA, crearPortero, ESPERA_POR_UN_CANDADO } from "./portero.ts";
 export { respuestaDeProblema } from "./problema.ts";
-export { resumenDelFallo } from "./registro.ts";
+export { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
 export type { AlEntrarAlNegocio, DependenciasDeIdentidad } from "./rutas.ts";
 export { lectorDeSesion, rutasDeIdentidad } from "./rutas.ts";
 export type { DependenciasDeLaSesion } from "./rutas-de-la-sesion.ts";

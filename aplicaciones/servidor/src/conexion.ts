@@ -43,8 +43,10 @@ export interface Conexion extends BaseDeLaApp {
  * libre más que esperaPorUnaConexionS se rinde sin empezar (QUEUE_TIMEOUT) y
  * también responde 503. Los dos los traduce un solo lugar para toda ruta,
  * alFallar (al-fallar.ts, con seRepite de identidad), también al leer la
- * sesión. En los dos casos no se pierde ni queda a medias ningún dato, y
- * repetirlo con el mismo op_id es seguro.
+ * sesión. En los dos casos el paso que falló no guarda nada; lo que el mismo
+ * pedido ya había confirmado antes queda (abrir un negocio confirma el
+ * negocio y después lo anota en la sesión), y repetirlo con el mismo op_id no
+ * lo duplica.
  *
  * El tope es por consulta, no por pedido: un pedido con n consultas puede
  * durar hasta n topes. El peor de hoy es la lista de negocios del panel del

@@ -10,22 +10,28 @@
 // entró (P3); que la base de verdad los produce con su tope lo comprueba
 // carreras/tope-por-consulta.test.ts sobre la imagen de Supabase.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../src/app.ts";
 import type { Conexion } from "../src/conexion.ts";
 import { crearAppDelSistema } from "../src/sistema.ts";
-import { Navegador, type QuienAtiende } from "./apoyo.ts";
+import { Navegador, negocioEnPeru, type QuienAtiende } from "./apoyo.ts";
 import {
   abrirEnTalento,
   darElSistema,
   escenarioDelSistemaEnPGlite,
   NavegadorDelSistema,
+  type PersonaDelSistema,
   personaConCuenta,
 } from "./sistema-apoyo.ts";
 
 /** Si dice un código, la siguiente transacción de la app falla con él. */
 let fallaCon: string | null = null;
+/** Cuántas transacciones pasan antes de que falle la que sigue. */
+let pasanAntes = 0;
+/** Si dice un código, después de la próxima transacción que se confirma falla toda consulta, también la de la sesión. */
+let despuesFallaCon: string | null = null;
 const deLaBase = (code: string) => Object.assign(new Error(`${code}: la base tardó`), { code });
 
 let google: GoogleFalso;
@@ -33,22 +39,46 @@ let pg: PGlite;
 let talento: QuienAtiende;
 let n: Navegador;
 let enElSistema: NavegadorDelSistema;
+let escenario: Awaited<ReturnType<typeof escenarioDelSistemaEnPGlite>>;
+/** La persona del escenario: tiene un solo negocio. */
+let persona: PersonaDelSistema;
+
+/** La base de PGlite rechaza toda consulta con code, como postgres.js con la base lenta. Devuelve cómo volverla. */
+function cortarLaBase(code: string): () => void {
+  const query = pg.query.bind(pg);
+  const transaction = pg.transaction.bind(pg);
+  const falla = () => Promise.reject(Object.assign(deLaBase(code), { name: "PostgresError" }));
+  Object.assign(pg, { query: falla, transaction: falla });
+  return () => Object.assign(pg, { query, transaction });
+}
+let volverLaBase: (() => void) | null = null;
 
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
   const e = await escenarioDelSistemaEnPGlite(google);
+  escenario = e;
   pg = e.s.pg;
   const conexion: Conexion = {
     ...e.s.conexion,
-    enTransaccion: (fn) => {
+    enTransaccion: async (fn) => {
+      if (despuesFallaCon !== null) {
+        const r = await e.s.conexion.enTransaccion(fn);
+        volverLaBase = cortarLaBase(despuesFallaCon);
+        despuesFallaCon = null;
+        return r;
+      }
       if (fallaCon === null) return e.s.conexion.enTransaccion(fn);
+      if (pasanAntes > 0) {
+        pasanAntes--;
+        return e.s.conexion.enTransaccion(fn);
+      }
       return Promise.reject(deLaBase(fallaCon));
     },
   };
   talento = crearApp({ entorno: e.s.entorno, conexion });
   const sistema = crearAppDelSistema({ entorno: e.s.entornoDelSistema, conexion });
-  const persona = await personaConCuenta(e);
+  persona = await personaConCuenta(e);
   // El sistema solo deja entrar a quien tiene un negocio con el sistema.
   await darElSistema(e, (await abrirEnTalento(persona)).negocioId);
   n = new Navegador(talento);
@@ -70,6 +100,25 @@ async function conLaBaseLenta(code: string, pedir: () => Promise<Response>): Pro
     return await pedir();
   } finally {
     fallaCon = null;
+    pasanAntes = 0;
+  }
+}
+
+/** Lo que el pedido dejó en la consola con el prefijo del servidor, como lo cuenta quien atiende. */
+async function conSusLineas<T>(pedir: () => Promise<T>): Promise<{ r: T; lineas: string[] }> {
+  const lineas: string[] = [];
+  const anotar = (...a: unknown[]) => {
+    const linea = a.map(String).join(" ");
+    if (linea.startsWith("[servidor]")) lineas.push(linea);
+  };
+  const espias = [
+    vi.spyOn(console, "error").mockImplementation(anotar),
+    vi.spyOn(console, "warn").mockImplementation(anotar),
+  ];
+  try {
+    return { r: await pedir(), lineas };
+  } finally {
+    for (const e of espias) e.mockRestore();
   }
 }
 
@@ -197,4 +246,74 @@ describe("RNF-DIS-03: si falla leer quién entró, también responde 503 (P3)", 
       expect((await enElSistema.pedir("/api/cuenta")).status).toBe(200);
     },
   );
+});
+
+/** Su navegador en el Talento de esta prueba, el de la base que se puede poner lenta. */
+async function enEstaApp(p: PersonaDelSistema): Promise<Navegador> {
+  const nav = new Navegador(talento);
+  await nav.entrar(google, p.p);
+  return nav;
+}
+
+describe("RNF-DIS-03: abrir un negocio y entrar al único también dejan su línea en el registro", () => {
+  it.each(CODIGOS)(
+    "RNF-DIS-03: %s al abrir un negocio responde 503 y deja una línea con el prefijo",
+    async (code) => {
+      const dueña = await enEstaApp(await personaConCuenta(escenario));
+      const pedido = negocioEnPeru(rucDePrueba());
+      const { r, lineas } = await conSusLineas(() =>
+        conLaBaseLenta(code, () =>
+          dueña.pedir("/api/negocios", { method: "POST", body: JSON.stringify(pedido) }),
+        ),
+      );
+      expect(await leer(r)).toEqual(REPETIR);
+      expect(lineas).toHaveLength(1);
+      expect(lineas[0]).toMatch(/^\[servidor\] 503 POST \/api\/negocios: /);
+      expect(lineas[0]).toContain(code);
+    },
+  );
+
+  it("RNF-DIS-03: si el negocio ya se abrió y falla anotarlo en la sesión, responde 503 y repetir con el mismo op_id da el mismo negocio", async () => {
+    const dueña = await enEstaApp(await personaConCuenta(escenario));
+    const ruc = rucDePrueba();
+    const pedido = JSON.stringify(negocioEnPeru(ruc));
+    despuesFallaCon = "57014";
+    let primera: Response;
+    try {
+      primera = await dueña.pedir("/api/negocios", { method: "POST", body: pedido });
+    } finally {
+      despuesFallaCon = null;
+      volverLaBase?.();
+      volverLaBase = null;
+    }
+    expect(await leer(primera)).toEqual(REPETIR);
+    const repetida = await dueña.pedir("/api/negocios", { method: "POST", body: pedido });
+    expect(repetida.status).toBe(201);
+    const { negocioId } = (await repetida.json()) as { negocioId: string };
+    // El negocio que se confirmó en el primer pedido, no uno nuevo.
+    const empresas = await escenario.dueno<{ tenant_id: string }>(
+      "select tenant_id from nucleo.empresa where identificador_tributario = $1",
+      [ruc],
+    );
+    expect(empresas.map((x) => x.tenant_id)).toEqual([negocioId]);
+  });
+
+  it("RNF-DIS-03: si falla entrar al único negocio, la cuenta responde sin negocio y queda una línea", async () => {
+    const otraPestana = new Navegador(talento);
+    await otraPestana.entrar(google, persona.p);
+    // La primera transacción (el portero) pasa; la de entrar al negocio, no.
+    pasanAntes = 1;
+    const { r, lineas } = await conSusLineas(() =>
+      conLaBaseLenta("57014", () => otraPestana.pedir("/api/cuenta")),
+    );
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { negocioActivo: string | null }).negocioActivo).toBeNull();
+    expect(lineas).toHaveLength(1);
+    expect(lineas[0]).toMatch(/^\[servidor\] .*57014/);
+    // El pedido siguiente entra.
+    const despues = (await (await otraPestana.pedir("/api/cuenta")).json()) as {
+      negocioActivo: string | null;
+    };
+    expect(despues.negocioActivo).not.toBeNull();
+  });
 });
