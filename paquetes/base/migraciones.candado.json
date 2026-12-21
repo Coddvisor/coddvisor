@@ -64,5 +64,6 @@
   "20270101090000_la_cuenta_sabe_sus_partes_del_equipo.sql": "f2d519b3bc876e76fb21c334964abf4160c9f5ff4368733d070a103581698590",
   "20270101100000_direccion_del_aviso.sql": "9c6b2b0da5e4478ad0fd3c0dd5e04fa9cb19685a096a36f8a601b17ead62660f",
   "20270102090000_plazo_para_corregir.sql": "13ea6ebde4200719697c9d920976eb3733d7a6223199bd3384e6ef9d6ce1ee19",
-  "20270102100000_cuando_el_aviso_termina.sql": "3ac8ed1467db3cc3093c9604e6f032bfcbd01b3669f18925d9ba31f303c4b5dc"
+  "20270102100000_cuando_el_aviso_termina.sql": "3ac8ed1467db3cc3093c9604e6f032bfcbd01b3669f18925d9ba31f303c4b5dc",
+  "20270102110000_la_base_hace_cumplir_los_pasos.sql": "e967cff8d3e495feae267af8de94ae8086a14df9d6c5c07ad0cf86c9252f5980"
 }

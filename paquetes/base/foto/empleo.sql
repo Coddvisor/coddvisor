@@ -748,6 +748,7 @@ CREATE UNIQUE INDEX postulacion_una_por_aviso ON empleo.postulacion USING btree 
 CREATE UNIQUE INDEX postulacion_y_su_negocio ON empleo.postulacion USING btree (id, negocio_id);
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.postulacion FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER negocio BEFORE INSERT ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.poner_el_negocio_del_aviso();
+CREATE TRIGGER pasos_del_catalogo BEFORE UPDATE OF situacion ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.revisar_paso_de_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -894,7 +895,10 @@ create table empleo.transicion (
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla transicion_a_otra_situacion: CHECK ((desde <> hacia))
+-- regla transicion_desde_valido: CHECK ((desde = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text])))
 -- regla transicion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla transicion_hacia_valido: CHECK ((hacia = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text])))
 -- regla transicion_pkey: PRIMARY KEY (desde, hacia, quien)
 -- regla transicion_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'aviso'::text])))
 CREATE UNIQUE INDEX transicion_pkey ON empleo.transicion USING btree (desde, hacia, quien);
@@ -4575,6 +4579,37 @@ begin
   if p_lote is null or p_lote < 1 or p_lote > 1000 then
     raise exception 'El lote de un trabajo va de 1 a 1000' using errcode = '22023';
   end if;
+end
+$function$
+;
+
+-- El disparador que hace cumplir los pasos de la postulación (RF-TAL-12, decisión 12 de R8): rechaza (23514) todo cambio de situación cuyo par (desde, hacia) no esté activo en empleo.transicion, y el paso que pide motivo sin motivo. Quedarse en la misma situación no es un paso.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.revisar_paso_de_postulacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_requiere_motivo boolean;
+begin
+  -- Quedarse en la misma situación no es un paso: el vaciado vuelve a
+  -- escribir olvidada sobre lo ya olvidado.
+  if new.situacion = old.situacion then
+    return new;
+  end if;
+  -- Cualquiera de quienes pueden darlo: el catálogo dice qué pasos existen; quién los da lo revisa cada puerta.
+  select pg_catalog.bool_or(t.requiere_motivo) into v_requiere_motivo
+    from empleo.transicion t
+   where t.desde = old.situacion and t.hacia = new.situacion and t.estado = 'activo';
+  if v_requiere_motivo is null then
+    raise exception 'La postulación no puede pasar de % a %', old.situacion, new.situacion
+      using errcode = '23514';
+  end if;
+  if v_requiere_motivo and new.motivo_codigo is null then
+    raise exception 'El paso a % lleva su motivo', new.situacion using errcode = '23514';
+  end if;
+  return new;
 end
 $function$
 ;
