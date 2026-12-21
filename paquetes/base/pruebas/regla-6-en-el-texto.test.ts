@@ -42,6 +42,40 @@ describe("RNF-PRO-05: la regla 6 en el texto, la carpeta pública y la del ERP (
     );
   });
 
+  it("una pública que crea una función del ERP se frena: va en la del ERP", () => {
+    assert.deepStrictEqual(
+      faltas(
+        PUBLICA,
+        "create function tesoreria.cobrar_algo() returns int language sql as $$ select 1 $$;",
+      ),
+      [`${PUBLICA}/${NOMBRE}: crea tesoreria.cobrar_algo, que es del ERP: va en ${ERP}/`],
+    );
+  });
+
+  it("una pública que reemplaza una función de las 9 se frena: va en la común, para las dos bases", () => {
+    assert.deepStrictEqual(
+      faltas(
+        PUBLICA,
+        "create or replace function tesoreria.nombre_limpio(p_nombre text) returns text language sql as $$ select p_nombre $$;",
+      ),
+      [
+        `${PUBLICA}/${NOMBRE}: reemplaza tesoreria.nombre_limpio, de las 9 tablas que esperan al paso 11: va en ${COMUN}/, para que las dos bases la tengan igual`,
+      ],
+    );
+  });
+
+  it("una pública que cambia la forma de una tabla del ERP se frena", () => {
+    assert.deepStrictEqual(
+      faltas(PUBLICA, "alter table tesoreria.medio_de_fabrica add column x text;"),
+      [
+        `${PUBLICA}/${NOMBRE}: cambia la forma de tesoreria.medio_de_fabrica, que es del ERP: las 9 tablas que esperan al paso 11 no cambian de forma hasta entonces`,
+      ],
+    );
+    assert.deepStrictEqual(faltas(PUBLICA, "create index on ventas.venta (id);"), [
+      `${PUBLICA}/${NOMBRE}: cambia la forma de ventas.venta, que es del ERP: va en ${ERP}/`,
+    ]);
+  });
+
   it("una del ERP que crea control.x se frena: lo de las cuentas va en la pública", () => {
     assert.deepStrictEqual(faltas(ERP, "create table control.x (id uuid primary key);"), [
       `${ERP}/${NOMBRE}: crea control.x, que es de las cuentas, que viven en la base pública: va en ${PUBLICA}/`,

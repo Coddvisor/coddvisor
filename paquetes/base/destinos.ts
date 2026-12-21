@@ -335,6 +335,26 @@ export function revisarDestinos(migraciones: readonly MigracionEnSuCarpeta[]): s
             falta(`${que} ${t}, que es ${QUE_ES.gestion}: ${mover("gestion")}`);
         }
       }
+      // Ni cambia la forma de una tabla del ERP (las 9 tampoco, hasta el paso
+      // 11), ni crea o reemplaza una función del ERP: llegaría solo a la base
+      // pública. Una corrección de las 9 va en la común, para las dos bases.
+      for (const t of new Set(l.cambiadas)) {
+        if (duenoDe(...partir(t)) === "gestion") {
+          falta(
+            `cambia la forma de ${t}, que es ${QUE_ES.gestion}: ${ESPERAN_AL_PASO_11.includes(t) ? "las 9 tablas que esperan al paso 11 no cambian de forma hasta entonces" : mover("gestion")}`,
+          );
+        }
+      }
+      for (const f of l.funciones) {
+        if (duenoDeFuncion(...partir(f.nombre)) !== "gestion") continue;
+        if (esDeLas9(f.nombre)) {
+          falta(
+            `reemplaza ${f.nombre}, de las 9 tablas que esperan al paso 11: va en ${CARPETA_DEL_DUENO.comun}, para que las dos bases la tengan igual`,
+          );
+        } else {
+          falta(`crea ${f.nombre}, que es ${QUE_ES.gestion}: ${mover("gestion")}`);
+        }
+      }
     } else if (m.carpeta === "migraciones-gestion") {
       for (const [que, tablas] of [
         ["crea", l.creadas],
