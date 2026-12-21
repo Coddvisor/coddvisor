@@ -7,7 +7,9 @@
 # - mira los dos primeros negocios reales solo leyendo.
 #
 # - A mano, desde main, en el entorno «talento»: corre contra la base de Talento.
-# - En una solicitud que toca esas piezas o una migración corre solo el ensayo:
+# - En una solicitud que toca esas piezas o una migración que llega a la base
+#   pública (lo despachado, lo común o lo suyo; nada solo del ERP, plan del
+#   paso 7) corre solo el ensayo:
 #   la imagen de Supabase de la base real, sin secretos ni entorno, migrada y
 #   preparada. Cuenta las filas de cada tabla antes y después: son las mismas.
 #
@@ -26,6 +28,8 @@ on:
       - 'aplicaciones/servidor/pruebas/aislamiento-en-talento.ts'
       - 'aplicaciones/servidor/src/conexion-de-talento.ts'
       - 'paquetes/base/migraciones/**'
+      - 'paquetes/base/migraciones-comun/**'
+      - 'paquetes/base/migraciones-talento-comunidad/**'
       - 'paquetes/base/pruebas/**'
       - 'aplicaciones/servidor/pruebas/carreras/base-como-pglite.ts'
       - '.github/workflows/aislamiento-talento.yml'

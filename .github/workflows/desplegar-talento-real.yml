@@ -57,6 +57,13 @@ on:
       - 'pnpm-workspace.yaml'
       - '.nvmrc'
       - '.github/workflows/desplegar-talento-real.yml'
+      # Lo que es solo de la base del ERP no publica Talento: su carpeta de
+      # migraciones, su sello y sus correcciones, su foto y su siembra (plan del
+      # paso 7, D11). Cada publicación deja /api en 403 unos minutos.
+      - '!paquetes/base/migraciones-gestion/**'
+      - '!paquetes/base/migraciones-gestion.*'
+      - '!paquetes/base/foto-gestion/**'
+      - '!paquetes/paises/pe/semillas-de-gestion.ts'
       - '!**/*.md'
   workflow_dispatch:
 

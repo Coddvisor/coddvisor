@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
+import { BASES } from "../paquetes/base/bases.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
@@ -49,6 +50,17 @@ describe("RNF-SEG-01: cuándo corre «Aislamiento en la base de Talento»", () =
     ]) {
       assert.include(flujo, `- '${ruta}'`, ruta);
     }
+  });
+
+  it("RNF-SEG-01: el ensayo corre con cada carpeta que llega a la base pública, y con ninguna solo del ERP (paso 7)", () => {
+    // Una migración común o de la base pública cambia la base de Talento: su
+    // aislamiento se ensaya. La del ERP no la toca.
+    for (const carpeta of BASES["talento-comunidad"].carpetas)
+      assert.include(flujo, `- 'paquetes/base/${carpeta}/**'`, carpeta);
+    for (const carpeta of BASES.gestion.carpetas.filter(
+      (c) => !BASES["talento-comunidad"].carpetas.includes(c),
+    ))
+      assert.notInclude(flujo, carpeta, carpeta);
   });
 
   it("RNF-SEG-01: solo lee el código", () => {
