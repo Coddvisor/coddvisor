@@ -152,10 +152,11 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
     version: null,
   });
   expect(perfil.estado, JSON.stringify(perfil.datos)).toBe(200);
-  const ficha = await api<{ numeroDeVersion: number; opciones: { id: string }[] }>(
-    persona,
-    `/api/talento/publico/avisos/${aviso}`,
-  );
+  const ficha = await api<{
+    direccion: string;
+    numeroDeVersion: number;
+    opciones: { id: string }[];
+  }>(persona, `/api/talento/publico/avisos/${aviso}`);
   const catalogos = await api<{ consentimiento: { numero: number } }>(
     persona,
     "/api/talento/publico/catalogos",
@@ -170,7 +171,7 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
 
   return {
     paginas: { visita, persona, duena, equipo },
-    datos: { aviso, postulacion: postulada.datos.id, caso },
+    datos: { aviso, direccion: ficha.datos.direccion, postulacion: postulada.datos.id, caso },
   };
 }
 

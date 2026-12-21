@@ -11,6 +11,8 @@ export type Quien = "visita" | "persona" | "duena" | "equipo";
 /** Lo que la siembra deja: los identificadores que piden las rutas con parámetros. */
 export interface Datos {
   readonly aviso: string;
+  /** La dirección del aviso, la que va en /aviso/$direccion (RF-TAL-31). */
+  readonly direccion: string;
   readonly postulacion: string;
   readonly caso: string;
 }
@@ -18,6 +20,7 @@ export interface Datos {
 /** Cada ruta con un parámetro (`$id`), y de qué cosa es lo que se pone en su lugar. */
 export const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
   "/trabajos/$id": (d) => d.aviso,
+  "/aviso/$direccion": (d) => d.direccion,
   "/avisos/$id": (d) => d.aviso,
   "/avisos/$id/postulaciones": (d) => d.aviso,
   "/postulaciones/$id": (d) => d.postulacion,
@@ -42,6 +45,7 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   "/invitacion": { quien: ["visita"] },
   // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
   "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
+  "/aviso/$direccion": { quien: ["visita", "persona"] },
   "/cuenta": { quien: ["persona", "duena"] },
   "/abrir-negocio": { quien: ["persona"] },
   "/perfil": { quien: ["persona"] },
