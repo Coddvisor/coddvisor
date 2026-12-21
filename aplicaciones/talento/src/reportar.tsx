@@ -57,7 +57,8 @@ export function ReportarAviso({
         titulo={texto("talento.reportes.titulo")}
         confirmar={texto("talento.reportes.si")}
         volver={texto("talento.reportes.volver")}
-        alConfirmar={() => void enviar()}
+        // El envío pasa por el formulario: así el foco va al motivo que falta.
+        alConfirmar={() => motivos.current?.requestSubmit()}
         alVolver={volver}
         cargando={enviando}
         error={error ?? undefined}
