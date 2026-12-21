@@ -11,8 +11,8 @@ Cada tarea empieza por la prueba que falla. Un commit ordena o cambia lo que hac
   Hecho cuando: P1 pasa con las tres formas del error y con los casos que no se repiten. (hecha por FA, 2026-12-20)
 - [x] T3 `alFallar` responde 503 cuando `seRepite`, anota todo 5xx con `resumenDelFallo` y pone `no-store` en toda respuesta de error. Necesita: T1, T2. Cumple: RNF-DIS-03, EX-04.
   Hecho cuando: P2, P3 y P4 pasan, y toda prueba vieja que cambie de 500 a 503 queda nombrada en la solicitud. (hecha por FA, 2026-12-20)
-- [ ] T4 Prueba de pantalla: la clave del 503 se ve con su botón y pulsarlo vuelve a pedir. Necesita: T3. Cumple: EX-04.
-  Hecho cuando: P6 pasa.
+- [x] T4 Prueba de pantalla: la clave del 503 se ve con su botón y pulsarlo vuelve a pedir. Necesita: T3. Cumple: EX-04.
+  Hecho cuando: P6 pasa. (hecha por FA, 2026-12-20)
 - [ ] T5 Ordenar: identidad suelta los cinco códigos de `falloDeIdentidad`; `entrarAlUnico` y abrir negocio preguntan además `seRepite`. Va en su propio commit. Necesita: T3. Cumple: RNF-DIS-03.
   Hecho cuando: P5 pasa, los casos de los cinco códigos en `fallos-de-identidad.test.ts` esperan `null`, y las rutas de identidad siguen dando el mismo 503 por HTTP.
 - [ ] T6 Ordenar: tesorería suelta los cinco códigos y conserva CV055. Va en su propio commit. Necesita: T3. Cumple: RNF-DIS-03.

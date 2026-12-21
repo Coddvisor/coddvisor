@@ -18,6 +18,8 @@ export const PERSONAS = {
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
   ilegible: { correo: "persona-de-negocio-ilegible@example.com", nombre: "Persona de Prueba" },
   sinRed: { correo: "persona-sin-red@example.com", nombre: "Persona de Prueba" },
+  // RNF-DIS-03: la que abre su cuenta con la base lenta y lo intenta otra vez.
+  baseLenta: { correo: "persona-de-la-base-lenta@example.com", nombre: "Persona de Prueba" },
   // R3: quien publica, quien del equipo lo aprueba y quien postula, en cada recorrido.
   duenaPostular: { correo: "duena-de-postular@example.com", nombre: "Dueña de Prueba" },
   equipoPostular: { correo: "equipo-de-postular@example.com", nombre: "Equipo de Prueba" },
