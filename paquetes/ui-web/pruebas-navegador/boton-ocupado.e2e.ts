@@ -31,6 +31,9 @@ test("RF-TAL-19: la casilla que trabaja conserva el foco y no cambia otra vez", 
   await page.keyboard.press("Space");
   await expect(casilla).toHaveAttribute("aria-busy", "true");
   await expect(casilla).toBeFocused();
+  // Se ve que trabaja (EX-20): el reloj en su fila y el cursor de espera.
+  await expect(page.locator('label:has([aria-busy="true"]) [data-icono="espera"]')).toBeVisible();
+  await expect(casilla).toHaveCSS("cursor", "progress");
   await page.keyboard.press("Space");
   await casilla.click({ force: true });
   await expect(casilla).not.toBeChecked();

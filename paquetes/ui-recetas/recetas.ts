@@ -452,8 +452,13 @@ export const grupo = tv({
     fila: [
       "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
       "has-checked:border-foreground has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+      // Trabajando no se apaga: el cursor de espera, como el botón (EX-20).
+      "has-aria-busy:cursor-progress",
     ],
-    control: "shrink-0 size-check accent-foreground cursor-pointer focus-visible:outline-none",
+    control:
+      "shrink-0 size-check accent-foreground cursor-pointer aria-busy:cursor-progress focus-visible:outline-none",
+    // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
+    espera: "ms-auto size-icon-md shrink-0",
     texto: "text-body leading-body text-foreground",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",

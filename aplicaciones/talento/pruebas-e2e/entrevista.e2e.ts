@@ -501,7 +501,6 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace("HORA", "\\d{2}:\\d{2}");
   await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(new RegExp(pieDeHoy));
-  await ella.context().close();
   // RF-TAL-19: si no hay nada nuevo, también se dice; y volver a pedir el celular lo dice otra vez.
   await page.getByRole("button", { name: texto("talento.conversacion.nuevos") }).click();
   await expect(
@@ -510,6 +509,15 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await elCelular.locator("dl").evaluate((e) => e.setAttribute("data-de-antes", "si"));
   await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
   await expect(elCelular.locator("dl:not([data-de-antes])")).toHaveCount(1);
+  // Volver a la pestaña trae la conversación otra vez: con un mensaje nuevo a la vista, la frase se va.
+  const otroDeElla = "Llego diez minutos antes.";
+  await ella.getByLabel(texto("talento.conversacion.su_mensaje")).fill(otroDeElla);
+  await ella.getByRole("button", { name: texto("talento.conversacion.enviar") }).click();
+  await expect(registroDeElla.getByText(otroDeElla)).toBeVisible();
+  await ella.context().close();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(registroDelNegocio.getByText(otroDeElla)).toBeVisible();
+  await expect(page.getByText(texto("talento.conversacion.sin_nuevos"))).toHaveCount(0);
 
   // 9. La lista de quienes postulan dice la entrevista de la fila.
   await page.goto(`/avisos/${aviso}/postulaciones`);

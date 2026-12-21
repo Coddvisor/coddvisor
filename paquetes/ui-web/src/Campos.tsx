@@ -2,7 +2,7 @@
 // leídos con el campo, y lo inválido marcado (EX-18).
 import { areaDeTexto, campo, grupo, type PropsDeGrupo } from "@coddvisor/ui-recetas";
 import { type ComponentProps, type ReactNode, useId } from "react";
-import { IconoAlerta } from "./Iconos.tsx";
+import { IconoAlerta, IconoEspera } from "./Iconos.tsx";
 
 interface Comunes {
   readonly etiqueta: ReactNode;
@@ -180,7 +180,8 @@ function PieDelGrupo({
 
 /**
  * Una casilla sola, como aceptar algo: su texto es la etiqueta y se toca en todo su ancho.
- * Con `cargando`, mientras su cambio viaja, no cambia otra vez ni suelta el foco, como el botón.
+ * Con `cargando`, mientras su cambio viaja, no cambia otra vez ni suelta el foco, como el botón,
+ * y muestra su reloj (EX-20).
  */
 export function Casilla({
   etiqueta,
@@ -219,6 +220,7 @@ export function Casilla({
           className={s.control()}
         />
         <span className={s.texto()}>{etiqueta}</span>
+        {cargando ? <IconoEspera clase={s.espera()} /> : null}
       </label>
       <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} idError={d.idError} error={error} />
     </div>

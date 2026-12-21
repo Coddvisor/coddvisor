@@ -86,6 +86,8 @@ export function ConversacionDeLaPostulacion({
     setMensajes(inicial.ok ? inicial.datos.mensajes : []);
     setHayMas(inicial.ok && inicial.datos.siguiente !== null);
     setFalloAlTraer(inicial.ok ? null : inicial.fallo);
+    // Lo que se dijo de la búsqueda anterior no vale para la lista nueva.
+    setSinNuevos(0);
   }
 
   /** Los que siguen al último que se ve: la página siguiente o los nuevos. */

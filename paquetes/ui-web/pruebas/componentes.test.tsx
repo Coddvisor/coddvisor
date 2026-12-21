@@ -458,6 +458,14 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.include(ocupado, "disabled:not-aria-busy:opacity");
   });
 
+  it("RF-TAL-19: la casilla que trabaja se ve trabajando, y quieta no lleva reloj", () => {
+    const quieta = html(<Casilla etiqueta="Silenciar" />);
+    const ocupada = html(<Casilla etiqueta="Silenciar" cargando />);
+    assert.notInclude(quieta, 'data-icono="espera"');
+    assert.include(ocupada, 'data-icono="espera"');
+    assert.include(ocupada, "has-aria-busy:cursor-progress");
+  });
+
   // Hasta el 11-dic-2026 ningún componente llevaba el logo de otra empresa, y entrar con Google era el
   // Boton de siempre. Desde entonces CLAUDE.md permite el logo oficial en el botón para entrar con un
   // proveedor («Ningún otro lugar usa su logo»), y el plan de «Entrar con Google» (12-dic-2026,
