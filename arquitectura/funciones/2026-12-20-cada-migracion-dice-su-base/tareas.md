@@ -66,9 +66,9 @@ trae el resto.
   `sembrarPeru`, que sigue igual. Cumple: BD-16.
   Hecho cuando: «15 sentencias, con la misma huella» pasa antes y después del
   cambio.
-- [ ] T13 `baseMigrada(base, copias)`, con una copia guardada por base, y
+- [x] T13 `baseMigrada(base, copias)`, con una copia guardada por base, y
   `plantilla.test.ts` por base. Necesita: T3. Cumple: BD-15.
-  Hecho cuando: «la copia es igual a migrar de cero» pasa en las dos bases.
+  Hecho cuando: «la copia es igual a migrar de cero» pasa en las dos bases. (hecha por FA, 2026-12-20)
 - [ ] T14 La lista de destinos en `destinos.ts`, con las 9 tablas que esperan
   al paso 11, y su prueba de forma. Necesita: T13. Cumple: BD-16.
   Hecho cuando: un esquema inventado sin dueño es una falta, y todo lo de las
