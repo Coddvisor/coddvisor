@@ -13,6 +13,7 @@ import { APIError } from "better-auth/api";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
 import { seRepite } from "../servidor/fallos-de-la-base.ts";
+import { resumenDelFallo } from "../servidor/registro.ts";
 
 const CINCO = ["40P01", "40001", "55P03", "57014", "QUEUE_TIMEOUT"] as const;
 
@@ -83,5 +84,21 @@ describe("RNF-DIS-03: seRepite no reconoce lo que no se sabe si se guardó", () 
     const b = new Error("b", { cause: a });
     a.cause = b;
     expect(seRepite(a)).toBe(false);
+  });
+});
+
+describe("RNF-DIS-03: resumenDelFallo termina con cualquier cadena de causas", () => {
+  it("RNF-DIS-03: una cadena circular se corta y no deja al pedido sin respuesta", () => {
+    const a = Object.assign(new Error("a"), { code: "57014" }) as Error & { cause?: unknown };
+    a.cause = new Error("b", { cause: a });
+    const linea = resumenDelFallo(a);
+    expect(linea.startsWith("Error 57014 (por Error (por Error 57014")).toBe(true);
+    expect(linea).toContain("…");
+  });
+
+  it("RNF-DIS-03: una cadena corta sale entera, sin el mensaje", () => {
+    expect(resumenDelFallo(deBetterAuth(deDrizzle(deLaBase("57014"))))).toBe(
+      "APIError (por Error (por Error 57014))",
+    );
   });
 });
