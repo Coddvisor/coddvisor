@@ -186,6 +186,19 @@ trabajo sale del número de su mensaje: es el mismo en cada reintento, así
 `revisar_ruc` no anota dos veces. Nada de esto cambia el puerto
 `ColaDeTrabajos`.
 
+## Lo que la web importa de sus contratos
+
+La web no baja Zod (RF-TAL-27), así que de sus contratos toma así:
+
+- Los límites, las formas y las listas, de
+  `@coddvisor/empleo/contratos/valores`. Ese archivo no importa nada, y los
+  esquemas del servidor leen de ahí: cada valor se escribe en un solo lugar.
+- Las frases de una opción, de `@coddvisor/empleo/contratos/frases`.
+- De `@coddvisor/empleo/contratos`, solo tipos, con `import type { … }`.
+
+Si algo vuelve a traer Zod, `aplicaciones/talento/src/sin-zod.test.ts` falla y
+dice por dónde entró.
+
 ## Las rutas
 
 Reglas de todas las rutas:
