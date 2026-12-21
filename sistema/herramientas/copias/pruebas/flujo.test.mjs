@@ -144,7 +144,13 @@ describe('lo que nunca pasa', () => {
     for (const p of lista.slice(pregunta + 1)) {
       assert.match(p, /if: steps\.encendidas\.outputs\.encendidas == 'true'/, p);
     }
-    assert.match(lista[pregunta], /node herramientas\/copias\/encendidas\.mjs CODDVISOR_COPIA_CONEXION CODDVISOR_COPIA_TOKEN CODDVISOR_COPIA_REPOSITORIO CODDVISOR_COPIA_DESTINATARIOS$/m);
+    assert.match(lista[pregunta], /node herramientas\/copias\/encendidas\.mjs "CODDVISOR_COPIA_CONEXION=\$SECRETO_DE_LA_CONEXION" CODDVISOR_COPIA_TOKEN CODDVISOR_COPIA_REPOSITORIO CODDVISOR_COPIA_DESTINATARIOS$/m);
+  });
+
+  test('si falta la conexión, el aviso nombra el secreto de su base, que es el que se carga en el entorno «copias»', () => {
+    const pregunta = pasos(copiar).find((p) => p.includes('id: encendidas'));
+    assert.match(pregunta, /^ {10}SECRETO_DE_LA_CONEXION: \$\{\{ matrix\.secreto \}\}$/m);
+    assert.match(pregunta, /^ {10}CODDVISOR_COPIA_CONEXION: \$\{\{ secrets\[matrix\.secreto\] != '' && 'cargado' \|\| '' \}\}$/m);
   });
 
   test('primero copia y prueba, después guarda: y guarda solo lo que copiar.mjs dejó cifrado', () => {

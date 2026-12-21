@@ -322,7 +322,9 @@ jobs:
           CODDVISOR_COPIA_TOKEN: ${{ secrets.CODDVISOR_COPIA_TOKEN != '' && 'cargado' || '' }}
           CODDVISOR_COPIA_REPOSITORIO: ${{ vars.CODDVISOR_COPIA_REPOSITORIO != '' && 'cargado' || '' }}
           CODDVISOR_COPIA_DESTINATARIOS: ${{ secrets.CODDVISOR_COPIA_DESTINATARIOS != '' && 'cargado' || '' }}
-        run: node herramientas/copias/encendidas.mjs CODDVISOR_COPIA_CONEXION CODDVISOR_COPIA_TOKEN CODDVISOR_COPIA_REPOSITORIO CODDVISOR_COPIA_DESTINATARIOS
+          # Si falta la conexión, el aviso dice el nombre de su secreto.
+          SECRETO_DE_LA_CONEXION: ${{ matrix.secreto }}
+        run: node herramientas/copias/encendidas.mjs "CODDVISOR_COPIA_CONEXION=$SECRETO_DE_LA_CONEXION" CODDVISOR_COPIA_TOKEN CODDVISOR_COPIA_REPOSITORIO CODDVISOR_COPIA_DESTINATARIOS
       - if: steps.encendidas.outputs.encendidas == 'true'
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:

@@ -26,6 +26,7 @@ import {
   tablasQueNoCoinciden,
   textoPublico,
   totalDeFilas,
+  variablesDeLaPregunta,
 } from '../copia.mjs';
 import { consultaDeLaBase, leerLaBase } from '../copiar.mjs';
 
@@ -286,6 +287,22 @@ describe('las notas de cada copia y si las copias están encendidas', () => {
     assert.deepEqual(estadoDeLasCopias({ A: '', B: undefined }), { estado: 'apagadas', faltan: ['A', 'B'] });
     assert.deepEqual(estadoDeLasCopias({ A: 'x', B: 'y' }), { estado: 'encendidas', faltan: [] });
     assert.deepEqual(estadoDeLasCopias({ B: '  ', A: 'x', C: '' }), { estado: 'a medias', faltan: ['B', 'C'] });
+  });
+
+  test('si falta la conexión, dice el nombre del secreto que la llena en el entorno «copias», no el de la variable', () => {
+    const entorno = { CODDVISOR_COPIA_CONEXION: '', CODDVISOR_COPIA_TOKEN: 'cargado' };
+    const valores = variablesDeLaPregunta(['CODDVISOR_COPIA_CONEXION=CODDVISOR_COPIA_TALENTO_CONEXION', 'CODDVISOR_COPIA_TOKEN'], entorno);
+    assert.deepEqual(valores, { CODDVISOR_COPIA_TALENTO_CONEXION: '', CODDVISOR_COPIA_TOKEN: 'cargado' });
+    assert.deepEqual(estadoDeLasCopias(valores), { estado: 'a medias', faltan: ['CODDVISOR_COPIA_TALENTO_CONEXION'] });
+    // Cada base muestra su propio secreto.
+    for (const { secreto } of Object.values(BASES)) {
+      const { faltan } = estadoDeLasCopias(variablesDeLaPregunta([`CODDVISOR_COPIA_CONEXION=${secreto}`, 'CODDVISOR_COPIA_TOKEN'], entorno));
+      assert.deepEqual(faltan, [secreto]);
+    }
+  });
+
+  test('una etiqueta vacía no esconde la variable: se muestra su propio nombre', () => {
+    assert.deepEqual(variablesDeLaPregunta(['A=', 'B'], { A: 'x' }), { A: 'x', B: undefined });
   });
 });
 

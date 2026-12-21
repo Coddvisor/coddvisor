@@ -282,6 +282,20 @@ export function estadoDeLasCopias(valores) {
   return { estado: 'a medias', faltan };
 }
 
+// Lo que mira la pregunta, de los argumentos de encendidas.mjs. Cada uno es el
+// nombre de una variable de entorno, o «VARIABLE=SECRETO» cuando el paso la llena
+// con un secreto de otro nombre (la conexión de cada base: CODDVISOR_COPIA_CONEXION
+// sale de CODDVISOR_COPIA_TALENTO_CONEXION, por ejemplo). Si falta, el aviso dice
+// el nombre que se carga en el entorno «copias», que es el del secreto.
+export function variablesDeLaPregunta(argumentos, entorno) {
+  return Object.fromEntries(
+    argumentos.map((argumento) => {
+      const [variable, secreto] = argumento.split('=', 2);
+      return [secreto || variable, entorno[variable]];
+    }),
+  );
+}
+
 // --- Los dueños, al final de la restauración ------------------------------------
 
 // pg_dump escribe cada objeto y enseguida le cambia el dueño. Después vienen sus
