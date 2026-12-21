@@ -23,6 +23,14 @@ const DESPACHADA: MigracionEnSuCarpeta = {
   as $$ select pg_catalog.btrim(p_nombre) $$;`,
 };
 
+/** Lo despachado de las pruebas: una función de un módulo, que D5 manda a la del ERP. */
+const DE_UN_MODULO: MigracionEnSuCarpeta = {
+  carpeta: DESPACHADO,
+  nombre: "20261221100000_modulos.sql",
+  sql: `create function identidad.encender_modulo(p_codigo text) returns void
+  language sql set search_path = pg_catalog, pg_temp as $$ select $$;`,
+};
+
 /** Las faltas de un archivo nuevo, en su carpeta, junto con lo despachado. */
 function faltas(carpeta: string, sql: string, otras: MigracionEnSuCarpeta[] = []): string[] {
   return revisarDestinos([DESPACHADA, ...otras, { carpeta, nombre: NOMBRE, sql }]);
@@ -76,6 +84,52 @@ describe("RNF-PRO-05: la regla 6 en el texto, la carpeta pública y la del ERP (
     ]);
   });
 
+  it("una pública que crea un esquema del ERP se frena: va en la del ERP", () => {
+    assert.deepStrictEqual(faltas(PUBLICA, "create schema ventas;"), [
+      `${PUBLICA}/${NOMBRE}: crea el esquema ventas, que es del ERP: va en ${ERP}/`,
+    ]);
+  });
+
+  it("una pública que crea una vista del ERP se frena: va en la del ERP", () => {
+    assert.deepStrictEqual(faltas(PUBLICA, "create view tesoreria.resumen as select 1 as uno;"), [
+      `${PUBLICA}/${NOMBRE}: crea la vista tesoreria.resumen, que es del ERP: va en ${ERP}/`,
+    ]);
+  });
+
+  it("una pública que reemplaza una función de un módulo se frena: D5 la manda a la del ERP", () => {
+    assert.deepStrictEqual(
+      faltas(
+        PUBLICA,
+        "create or replace function identidad.encender_modulo(p_codigo text) returns void language sql as $$ select $$;",
+        [DE_UN_MODULO],
+      ),
+      [`${PUBLICA}/${NOMBRE}: reemplaza identidad.encender_modulo, que es del ERP: va en ${ERP}/`],
+    );
+  });
+
+  it("una del ERP que reemplaza una función de las 9 se frena: va en la común, para las dos bases", () => {
+    assert.deepStrictEqual(
+      faltas(
+        ERP,
+        "create or replace function tesoreria.nombre_limpio(p_nombre text) returns text language sql as $$ select p_nombre $$;",
+      ),
+      [
+        `${ERP}/${NOMBRE}: reemplaza tesoreria.nombre_limpio, de las 9 tablas que esperan al paso 11: va en ${COMUN}/, para que las dos bases la tengan igual`,
+      ],
+    );
+  });
+
+  it("pasa una del ERP que reemplaza una función de un módulo (D5)", () => {
+    assert.deepStrictEqual(
+      faltas(
+        ERP,
+        "create or replace function identidad.encender_modulo(p_codigo text) returns void language sql as $$ select $$;",
+        [DE_UN_MODULO],
+      ),
+      [],
+    );
+  });
+
   it("una del ERP que crea control.x se frena: lo de las cuentas va en la pública", () => {
     assert.deepStrictEqual(faltas(ERP, "create table control.x (id uuid primary key);"), [
       `${ERP}/${NOMBRE}: crea control.x, que es de las cuentas, que viven en la base pública: va en ${PUBLICA}/`,
@@ -110,6 +164,15 @@ describe("RNF-PRO-05: la regla 6 en el texto, la carpeta pública y la del ERP (
 });
 
 describe("RNF-PRO-05: la regla 6 en el texto, la carpeta común (D8)", () => {
+  it("una común que crea el esquema de una sola base se frena", () => {
+    assert.deepStrictEqual(faltas(COMUN, "create schema ventas;"), [
+      `${COMUN}/${NOMBRE}: crea el esquema ventas, que es del ERP: una común crea solo esquemas de las dos bases; va en ${ERP}/`,
+    ]);
+    assert.deepStrictEqual(faltas(COMUN, "create schema if not exists comunidad;"), [
+      `${COMUN}/${NOMBRE}: crea el esquema comunidad, que es de Talento o la comunidad: una común crea solo esquemas de las dos bases; va en ${PUBLICA}/`,
+    ]);
+  });
+
   it("una común que nombra ventas.venta se frena: es del ERP", () => {
     assert.deepStrictEqual(faltas(COMUN, "select 1 from ventas.venta;"), [
       `${COMUN}/${NOMBRE}: nombra ventas.venta, que es del ERP: va en ${ERP}/`,

@@ -7,7 +7,14 @@
 //
 // Compara la foto, no las migraciones: es el resultado, y ya la revisa
 // foto.test.ts contra las migraciones de cada base.
-import { DESTINOS, type Dueno, duenoDe, duenoDeFuncion, ESPERAN_AL_PASO_11 } from "./destinos.ts";
+import {
+  DESTINOS,
+  type Dueno,
+  duenoDe,
+  duenoDeFuncion,
+  ESPERAN_AL_PASO_11,
+  ROLES as ROLES_DE_UNA_BASE,
+} from "./destinos.ts";
 import type { Foto } from "./foto.ts";
 
 /**
@@ -74,9 +81,16 @@ export function unidadesDe(foto: Foto): Map<string, string> {
   return unidades;
 }
 
-/** Un texto de la foto sin los roles que el retiro quita (D7). */
-function sinLosRolesDelRetiro(texto: string): string {
-  const roles = Object.keys(ROLES_QUE_EL_RETIRO_QUITA);
+/**
+ * Los roles que no se comparan: los que el retiro quita y los de una sola
+ * base (ROLES de destinos.ts). Cada base tiene los suyos, con sus permisos.
+ */
+const sinComparar = (deUnaBase: readonly string[]) => [
+  ...new Set([...Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ...deUnaBase]),
+];
+
+/** Un texto de la foto sin los roles que no se comparan (D7). */
+function sinLosRolesDelRetiro(texto: string, roles: readonly string[]): string {
   const salida: string[] = [];
   for (const linea of texto.split("\n")) {
     // Una línea que da permisos solo a uno de ellos sale entera.
@@ -107,9 +121,8 @@ function sinLosRolesDelRetiro(texto: string): string {
   return salida.join("\n");
 }
 
-/** El archivo de los roles sin los que el retiro quita: un bloque por rol, sin los que los nombran. */
-function rolesSinLosDelRetiro(texto: string): string[] {
-  const roles = Object.keys(ROLES_QUE_EL_RETIRO_QUITA);
+/** El archivo de los roles sin los que no se comparan: un bloque por rol, sin los que los nombran. */
+function rolesSinLosDelRetiro(texto: string, roles: readonly string[]): string[] {
   return texto
     .split("\n")
     .filter((l) => l.trim() !== "" && !roles.some((r) => new RegExp(String.raw`\b${r}\b`).test(l)));
@@ -151,10 +164,16 @@ function seCompara(clave: string): boolean {
 
 /**
  * Lo que deriva entre la foto de la base pública y la del ERP, un renglón por
- * objeto. Vacío si lo de las dos bases dice lo mismo en las dos.
+ * objeto. Vacío si lo de las dos bases dice lo mismo en las dos. `deUnaBase`
+ * son los roles de una sola base; solo una prueba la cambia.
  */
-export function derivaEntreLasFotos(publica: Foto, erp: Foto): string[] {
+export function derivaEntreLasFotos(
+  publica: Foto,
+  erp: Foto,
+  deUnaBase: readonly string[] = Object.keys(ROLES_DE_UNA_BASE),
+): string[] {
   const faltas: string[] = [];
+  const roles = sinComparar(deUnaBase);
   const dePublica = unidadesDe(publica);
   const delErp = unidadesDe(erp);
   const claves = [...new Set([...dePublica.keys(), ...delErp.keys()])].filter(seCompara).sort();
@@ -166,8 +185,8 @@ export function derivaEntreLasFotos(publica: Foto, erp: Foto): string[] {
     } else if (p === undefined) {
       faltas.push(`${clave}: está en foto-gestion/ y falta en foto/; ${adondeVa(clave)}`);
     } else {
-      const lp = sinLosRolesDelRetiro(p).split("\n");
-      const le = sinLosRolesDelRetiro(e).split("\n");
+      const lp = sinLosRolesDelRetiro(p, roles).split("\n");
+      const le = sinLosRolesDelRetiro(e, roles).split("\n");
       let i = 0;
       while (i < lp.length && i < le.length && lp[i] === le[i]) i++;
       if (i < lp.length || i < le.length) {
@@ -177,11 +196,12 @@ export function derivaEntreLasFotos(publica: Foto, erp: Foto): string[] {
       }
     }
   }
-  const rolesP = rolesSinLosDelRetiro(publica.get(ROLES) ?? "");
-  const rolesE = rolesSinLosDelRetiro(erp.get(ROLES) ?? "");
+  const rolesP = rolesSinLosDelRetiro(publica.get(ROLES) ?? "", roles);
+  const rolesE = rolesSinLosDelRetiro(erp.get(ROLES) ?? "", roles);
+  const sumarlo = "si el rol es de una sola base, súmelo a ROLES de destinos.ts con su dueño";
   for (const l of rolesP.filter((x) => !rolesE.includes(x)))
-    faltas.push(`roles: «${l}» está en foto/ y falta en foto-gestion/`);
+    faltas.push(`roles: «${l}» está en foto/ y falta en foto-gestion/; ${sumarlo}`);
   for (const l of rolesE.filter((x) => !rolesP.includes(x)))
-    faltas.push(`roles: «${l}» está en foto-gestion/ y falta en foto/`);
+    faltas.push(`roles: «${l}» está en foto-gestion/ y falta en foto/; ${sumarlo}`);
   return faltas;
 }

@@ -119,6 +119,24 @@ describe("BD-16: la base pública tiene del ERP solo las 9 que esperan al paso 1
     });
   });
 
+  it("un esquema del ERP sin ninguna de las 9 es una falta", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("create schema ventas");
+      assert.deepStrictEqual(revisarDuenos(await catalogo(), "talento-comunidad"), [
+        "ventas: el esquema es del ERP y no tiene ninguna de las 9 que esperan al paso 11; va solo en la base del ERP",
+      ]);
+    });
+  });
+
+  it("una vista del ERP es una falta, como una tabla", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("create view tesoreria.resumen as select 1 as uno");
+      assert.deepStrictEqual(revisarDuenos(await catalogo(), "talento-comunidad"), [
+        "tesoreria.resumen: es del ERP y no es de las 9 que esperan al paso 11; va solo en la base del ERP",
+      ]);
+    });
+  });
+
   it("si una de las 9 ya no existe, es una falta: se retira en el paso 11, contando sus filas", async () => {
     await enTransaccion(db, async () => {
       await db.exec("drop table tesoreria.uso_de_medio cascade");

@@ -41,6 +41,21 @@ CREATE OR REPLACE FUNCTION nucleo.solo_en_la_publica()
 AS $function$ select 1 $function$;
 `;
 
+/** La foto del ERP con un rol de puertas suyo, y el permiso que da sobre nucleo. */
+function conUnRolDelErp(foto: Foto): Foto {
+  const conRol = conAlFinal(
+    foto,
+    "roles",
+    "-- rol coddvisor_puertas_ventas\ncreate role coddvisor_puertas_ventas nologin inherit nobypassrls;",
+  );
+  return cambiada(
+    conRol,
+    "nucleo",
+    "coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE",
+    "coddvisor_puertas_tesoreria: USAGE, coddvisor_puertas_ventas: USAGE, coddvisor_trabajos: USAGE",
+  );
+}
+
 describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
   it("con el retiro de verdad, lo común y lo de las cuentas dice lo mismo en las dos", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
@@ -49,6 +64,28 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
   it("la lista cerrada empieza con dos entradas: rol_de_puertas y el rol de las puertas de Talento", () => {
     assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), ["nucleo.rol_de_puertas"]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
+  });
+
+  it("un rol de una sola base, con su dueño en ROLES de destinos.ts, no es deriva: ni él ni sus permisos", () => {
+    assert.deepStrictEqual(
+      derivaEntreLasFotos(publica, conUnRolDelErp(erp), ["coddvisor_puertas_ventas"]),
+      [],
+    );
+  });
+
+  it("un rol que está en una sola foto, sin dueño en ROLES, dice dónde sumarlo", () => {
+    const faltas = derivaEntreLasFotos(
+      publica,
+      conAlFinal(
+        erp,
+        "roles",
+        "-- rol coddvisor_puertas_ventas\ncreate role coddvisor_puertas_ventas nologin inherit nobypassrls;",
+      ),
+    );
+    assert.include(
+      faltas,
+      "roles: «create role coddvisor_puertas_ventas nologin inherit nobypassrls;» está en foto-gestion/ y falta en foto/; si el rol es de una sola base, súmelo a ROLES de destinos.ts con su dueño",
+    );
   });
 
   it("compara de verdad: parte las fotos en sus tablas y sus funciones", () => {

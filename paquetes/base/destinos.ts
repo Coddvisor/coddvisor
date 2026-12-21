@@ -218,6 +218,7 @@ interface Lectura {
   readonly cambiadas: string[];
   readonly funciones: { readonly nombre: string; readonly reemplaza: boolean }[];
   readonly esquemas: string[];
+  readonly vistas: string[];
   readonly nombres: string[];
   readonly roles: string[];
 }
@@ -272,9 +273,16 @@ export function leerMigracion(m: Migracion): Lectura {
     /\bcreate\s+schema\s+(?:if\s+not\s+exists\s+)?([a-z_][a-z0-9_]*)/g,
     codigo,
   ).map((x) => x[1] ?? "");
+  const vistas = todas(
+    new RegExp(
+      String.raw`\bcreate\s+(?:or\s+replace\s+)?(?:recursive\s+)?(?:materialized\s+)?view\s+(?:if\s+not\s+exists\s+)?${NOMBRE}`,
+      "g",
+    ),
+    codigo,
+  ).map((x) => nombre(x));
   const nombres = todas(new RegExp(String.raw`\b${NOMBRE}\b`, "g"), codigo).map((x) => nombre(x));
   const roles = Object.keys(ROLES).filter((r) => new RegExp(String.raw`\b${r}\b`).test(codigo));
-  return { creadas, llenadas, cambiadas, funciones, esquemas, nombres, roles };
+  return { creadas, llenadas, cambiadas, funciones, esquemas, vistas, nombres, roles };
 }
 
 const partir = (n: string): [string, string] => {
@@ -335,9 +343,19 @@ export function revisarDestinos(migraciones: readonly MigracionEnSuCarpeta[]): s
             falta(`${que} ${t}, que es ${QUE_ES.gestion}: ${mover("gestion")}`);
         }
       }
-      // Ni cambia la forma de una tabla del ERP (las 9 tampoco, hasta el paso
-      // 11), ni crea o reemplaza una función del ERP: llegaría solo a la base
-      // pública. Una corrección de las 9 va en la común, para las dos bases.
+      // Ni crea un esquema o una vista del ERP, ni cambia la forma de una
+      // tabla del ERP (las 9 tampoco, hasta el paso 11), ni crea o reemplaza
+      // una función del ERP: llegaría solo a la base pública. Una corrección
+      // de las 9 va en la común, para las dos bases; una función de un módulo
+      // (FUNCIONES, D5), en la del ERP.
+      for (const e of new Set(l.esquemas)) {
+        if (DESTINOS[e]?.dueno === "gestion")
+          falta(`crea el esquema ${e}, que es ${QUE_ES.gestion}: ${mover("gestion")}`);
+      }
+      for (const v of new Set(l.vistas)) {
+        if (duenoDe(...partir(v)) === "gestion")
+          falta(`crea la vista ${v}, que es ${QUE_ES.gestion}: ${mover("gestion")}`);
+      }
       for (const t of new Set(l.cambiadas)) {
         if (duenoDe(...partir(t)) === "gestion") {
           falta(
@@ -347,12 +365,14 @@ export function revisarDestinos(migraciones: readonly MigracionEnSuCarpeta[]): s
       }
       for (const f of l.funciones) {
         if (duenoDeFuncion(...partir(f.nombre)) !== "gestion") continue;
-        if (esDeLas9(f.nombre)) {
+        if (esDeLas9(f.nombre) && FUNCIONES[f.nombre] === undefined) {
           falta(
             `reemplaza ${f.nombre}, de las 9 tablas que esperan al paso 11: va en ${CARPETA_DEL_DUENO.comun}, para que las dos bases la tengan igual`,
           );
         } else {
-          falta(`crea ${f.nombre}, que es ${QUE_ES.gestion}: ${mover("gestion")}`);
+          falta(
+            `${f.reemplaza ? "reemplaza" : "crea"} ${f.nombre}, que es ${QUE_ES.gestion}: ${mover("gestion")}`,
+          );
         }
       }
     } else if (m.carpeta === "migraciones-gestion") {
@@ -371,7 +391,24 @@ export function revisarDestinos(migraciones: readonly MigracionEnSuCarpeta[]): s
           }
         }
       }
+      // Una corrección de una función de las 9 llega a las dos bases: va en
+      // la común. Las de los módulos (FUNCIONES) nacen aquí (D5).
+      for (const f of l.funciones) {
+        if (f.reemplaza && esDeLas9(f.nombre) && FUNCIONES[f.nombre] === undefined) {
+          falta(
+            `reemplaza ${f.nombre}, de las 9 tablas que esperan al paso 11: va en ${CARPETA_DEL_DUENO.comun}, para que las dos bases la tengan igual`,
+          );
+        }
+      }
     } else if (m.carpeta === COMUN) {
+      for (const e of new Set(l.esquemas)) {
+        const d = DESTINOS[e]?.dueno;
+        if (d === "gestion" || d === "talento-comunidad") {
+          falta(
+            `crea el esquema ${e}, que es ${QUE_ES[d]}: una común crea solo esquemas de las dos bases; ${mover(d)}`,
+          );
+        }
+      }
       for (const t of new Set(l.creadas)) {
         const d = duenoDe(...partir(t));
         if (d !== undefined && d !== "comun") {
@@ -468,12 +505,16 @@ export function revisarDuenos(c: Catalogo, base: Base): string[] {
       faltas.push(`${f}: la función no tiene dueño en destinos.ts`);
   }
   if (base === "talento-comunidad") {
+    const esquemasDeLas9 = new Set(ESPERAN_AL_PASO_11.map((t) => partir(t)[0]));
+    for (const e of c.esquemas) {
+      if (DESTINOS[e]?.dueno === "gestion" && !esquemasDeLas9.has(e))
+        faltas.push(
+          `${e}: el esquema es del ERP y no tiene ninguna de las 9 que esperan al paso 11; va solo en la base del ERP`,
+        );
+    }
+    // Tablas y vistas: una vista del ERP tampoco existe en la base pública.
     for (const r of relaciones) {
-      if (
-        duenoDe(...partir(r)) === "gestion" &&
-        !ESPERAN_AL_PASO_11.includes(r) &&
-        esTablaDeEsquema(r, c)
-      )
+      if (duenoDe(...partir(r)) === "gestion" && !ESPERAN_AL_PASO_11.includes(r))
         faltas.push(
           `${r}: es del ERP y no es de las 9 que esperan al paso 11; va solo en la base del ERP`,
         );
@@ -505,28 +546,14 @@ export function revisarDuenos(c: Catalogo, base: Base): string[] {
   return faltas;
 }
 
-/** Una relación del ERP cuenta solo si es una tabla: sus índices y secuencias viven con ella. */
-function esTablaDeEsquema(
-  r: string,
-  c: Catalogo & { readonly tablas?: readonly string[] },
-): boolean {
-  return c.tablas === undefined || c.tablas.includes(r);
-}
-
 /** Lee del catálogo lo que revisarDuenos necesita. */
-export async function leerCatalogo(
-  consultar: <T>(sql: string) => Promise<T[]>,
-): Promise<Catalogo & { readonly tablas: readonly string[] }> {
+export async function leerCatalogo(consultar: <T>(sql: string) => Promise<T[]>): Promise<Catalogo> {
   const lista = async (sql: string) => (await consultar<{ n: string }>(sql)).map((f) => f.n);
   return {
     esquemas: await lista("select nspname as n from pg_namespace order by 1"),
     relaciones: await lista(
       `select n.nspname || '.' || c.relname as n from pg_class c join pg_namespace n on n.oid = c.relnamespace
         where c.relkind in ('r', 'p', 'v', 'm', 'f') order by 1`,
-    ),
-    tablas: await lista(
-      `select n.nspname || '.' || c.relname as n from pg_class c join pg_namespace n on n.oid = c.relnamespace
-        where c.relkind in ('r', 'p') order by 1`,
     ),
     funciones: await lista(
       `select distinct n.nspname || '.' || p.proname as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
