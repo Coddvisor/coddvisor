@@ -3539,9 +3539,9 @@ end
 $function$
 ;
 
--- Cómo se lee hoy una postulación (RF-TAL-23), de su situación y su estado, y del vencimiento y el plazo para corregir de su aviso público: una enviada se lee aviso_cerrado si el plazo para corregir ya pasó, aviso_vencido si el aviso ya venció, y enviada si no; las demás situaciones se leen como están. Vacío si la postulación está eliminado (lo vaciado y lo olvidado). No escribe nada: el vencimiento no necesita un trabajo que pueda fallar.
--- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
-CREATE OR REPLACE FUNCTION empleo.postulacion_a_la_vista(p_situacion text, p_estado text, p_vence_aviso timestamp with time zone, p_corregir_hasta timestamp with time zone)
+-- Cómo se lee hoy una postulación (RF-TAL-23), de su situación y su estado, y del vencimiento y el plazo para corregir de su aviso público: una enviada se lee aviso_cerrado si el plazo para corregir ya pasó, aviso_vencido si el aviso ya venció, y enviada si no, a la hora p_ahora (de fábrica, la de la transacción; una puerta que decide tras esperar un candado pasa clock_timestamp()); las demás situaciones se leen como están. Vacío si la postulación está eliminado (lo vaciado y lo olvidado). No escribe nada: el vencimiento no necesita un trabajo que pueda fallar.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.postulacion_a_la_vista(p_situacion text, p_estado text, p_vence_aviso timestamp with time zone, p_corregir_hasta timestamp with time zone, p_ahora timestamp with time zone DEFAULT now())
  RETURNS text
  LANGUAGE sql
  STABLE
@@ -3552,8 +3552,8 @@ AS $function$
       when p_estado = 'eliminado' then null
       when p_situacion <> 'enviada' then p_situacion
       -- El negocio cerró para corregir y no volvió dentro del plazo: lo cerró.
-      when p_corregir_hasta is not null and p_corregir_hasta <= pg_catalog.now() then 'aviso_cerrado'
-      when p_vence_aviso <= pg_catalog.now() then 'aviso_vencido'
+      when p_corregir_hasta is not null and p_corregir_hasta <= p_ahora then 'aviso_cerrado'
+      when p_vence_aviso <= p_ahora then 'aviso_vencido'
       else 'enviada'
     end
   $function$
@@ -4357,7 +4357,7 @@ end
 $function$
 ;
 
--- El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no; desde Me interesa, Para la próxima o Esta vez no (RF-TAL-12). Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Lo que la persona ya lee cerrado (empleo.postulacion_a_la_vista: aviso_cerrado o aviso_vencido) no recibe respuesta (CV094, RF-TAL-23). Desde Me interesa, cancela en la misma operación su entrevista vigente con empleo.cancelar_entrevista_por_el_negocio (una aceptada que todavía no ocurre cuenta como cancelación del negocio, RF-TAL-14; una aceptada cuya hora ya pasó queda realizada). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.
+-- El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no; desde Me interesa, Para la próxima o Esta vez no (RF-TAL-12). Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Lo que la persona ya lee cerrado (empleo.postulacion_a_la_vista: aviso_cerrado o aviso_vencido) no recibe respuesta (CV094, RF-TAL-23), leído con la hora de después de trabar la postulación. Desde Me interesa, cancela en la misma operación su entrevista vigente con empleo.cancelar_entrevista_por_el_negocio (una aceptada que todavía no ocurre cuenta como cancelación del negocio, RF-TAL-14; una aceptada cuya hora ya pasó queda realizada). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer)
  RETURNS text
@@ -4399,7 +4399,11 @@ begin
   -- Lo que la persona ya leyó cerrado queda cerrado: el negocio no le responde
   -- después (RF-TAL-23). El aviso se lee sin trabarlo: trabarlo después de la
   -- postulación chocaría con cerrar_aviso, que traba primero la cara pública.
-  if (select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta)
+  -- Se lee con la hora de después de trabar la fila (clock_timestamp), no con
+  -- la de inicio de la transacción: si la espera cruzó el vencimiento, la
+  -- persona ya pudo leer «terminó su plazo» y no se le responde.
+  if (select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta,
+                                           pg_catalog.clock_timestamp())
         from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id)
      in ('aviso_cerrado', 'aviso_vencido') then
     raise exception 'La postulación ya terminó' using errcode = 'CV094';

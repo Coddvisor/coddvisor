@@ -22,7 +22,7 @@ insert into empleo.transicion (desde, hacia, quien, requiere_motivo) values
   ('me_interesa', 'para_la_proxima', 'negocio', false),
   ('me_interesa', 'esta_vez_no', 'negocio', true);
 
--- reemplaza: empleo.responder (20270105140000_lo_cerrado_no_recibe_respuesta.sql). Desde Me interesa cancela la entrevista vigente con el núcleo de cancelar (RF-TAL-12, RF-TAL-14). Lo demás es igual.
+-- reemplaza: empleo.responder (20270105140000_lo_cerrado_no_recibe_respuesta.sql). Desde Me interesa cancela la entrevista vigente con el núcleo de cancelar (RF-TAL-12, RF-TAL-14), y decide CV094 con la hora de después de trabar la fila. Lo demás es igual.
 create or replace function empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer)
   returns text
   language plpgsql
@@ -63,7 +63,11 @@ begin
   -- Lo que la persona ya leyó cerrado queda cerrado: el negocio no le responde
   -- después (RF-TAL-23). El aviso se lee sin trabarlo: trabarlo después de la
   -- postulación chocaría con cerrar_aviso, que traba primero la cara pública.
-  if (select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta)
+  -- Se lee con la hora de después de trabar la fila (clock_timestamp), no con
+  -- la de inicio de la transacción: si la espera cruzó el vencimiento, la
+  -- persona ya pudo leer «terminó su plazo» y no se le responde.
+  if (select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta,
+                                           pg_catalog.clock_timestamp())
         from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id)
      in ('aviso_cerrado', 'aviso_vencido') then
     raise exception 'La postulación ya terminó' using errcode = 'CV094';
@@ -121,4 +125,4 @@ begin
   return p_toque;
 end
 $$;
-comment on function empleo.responder(uuid, uuid, text, text, integer) is 'El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no; desde Me interesa, Para la próxima o Esta vez no (RF-TAL-12). Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Lo que la persona ya lee cerrado (empleo.postulacion_a_la_vista: aviso_cerrado o aviso_vencido) no recibe respuesta (CV094, RF-TAL-23). Desde Me interesa, cancela en la misma operación su entrevista vigente con empleo.cancelar_entrevista_por_el_negocio (una aceptada que todavía no ocurre cuenta como cancelación del negocio, RF-TAL-14; una aceptada cuya hora ya pasó queda realizada). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.';
+comment on function empleo.responder(uuid, uuid, text, text, integer) is 'El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no; desde Me interesa, Para la próxima o Esta vez no (RF-TAL-12). Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Lo que la persona ya lee cerrado (empleo.postulacion_a_la_vista: aviso_cerrado o aviso_vencido) no recibe respuesta (CV094, RF-TAL-23), leído con la hora de después de trabar la postulación. Desde Me interesa, cancela en la misma operación su entrevista vigente con empleo.cancelar_entrevista_por_el_negocio (una aceptada que todavía no ocurre cuenta como cancelación del negocio, RF-TAL-14; una aceptada cuya hora ya pasó queda realizada). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.';

@@ -66,4 +66,12 @@ describe("RF-TAL-23: responder mientras el aviso vence", () => {
     assert.strictEqual(fila?.situacion, "enviada");
     assert.strictEqual(fila?.a_la_vista, "aviso_vencido");
   });
+  it("RF-TAL-23: la regla de lectura solo la ejecutan las puertas, no la aplicación", async () => {
+    const r = await db.query<{ app: boolean; puertas: boolean }>(
+      `select has_function_privilege('coddvisor_app', p, 'execute') as app,
+              has_function_privilege('coddvisor_puertas_empleo', p, 'execute') as puertas
+         from (select 'empleo.postulacion_a_la_vista(text, text, timestamptz, timestamptz, timestamptz)'::regprocedure as p) f`,
+    );
+    assert.deepStrictEqual(r.rows[0], { app: false, puertas: true });
+  });
 });

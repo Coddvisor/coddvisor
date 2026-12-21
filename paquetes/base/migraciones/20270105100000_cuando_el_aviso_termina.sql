@@ -58,7 +58,12 @@ create function empleo.postulacion_a_la_vista(
   p_situacion text,
   p_estado text,
   p_vence_aviso timestamptz,
-  p_corregir_hasta timestamptz
+  p_corregir_hasta timestamptz,
+  -- La hora con que se lee. Las lecturas usan la de la transacción; una
+  -- puerta que decide después de esperar un candado pasa clock_timestamp(),
+  -- la de después de la espera: si no, decidiría con la hora de antes y
+  -- escribiría sobre lo que la persona ya leyó cerrado.
+  p_ahora timestamptz default pg_catalog.now()
 ) returns text
   language sql stable
   set search_path = pg_catalog, pg_temp
@@ -68,11 +73,12 @@ create function empleo.postulacion_a_la_vista(
       when p_estado = 'eliminado' then null
       when p_situacion <> 'enviada' then p_situacion
       -- El negocio cerró para corregir y no volvió dentro del plazo: lo cerró.
-      when p_corregir_hasta is not null and p_corregir_hasta <= pg_catalog.now() then 'aviso_cerrado'
-      when p_vence_aviso <= pg_catalog.now() then 'aviso_vencido'
+      when p_corregir_hasta is not null and p_corregir_hasta <= p_ahora then 'aviso_cerrado'
+      when p_vence_aviso <= p_ahora then 'aviso_vencido'
       else 'enviada'
     end
   $$;
-comment on function empleo.postulacion_a_la_vista(text, text, timestamptz, timestamptz) is 'Cómo se lee hoy una postulación (RF-TAL-23), de su situación y su estado, y del vencimiento y el plazo para corregir de su aviso público: una enviada se lee aviso_cerrado si el plazo para corregir ya pasó, aviso_vencido si el aviso ya venció, y enviada si no; las demás situaciones se leen como están. Vacío si la postulación está eliminado (lo vaciado y lo olvidado). No escribe nada: el vencimiento no necesita un trabajo que pueda fallar.';
-grant execute on function empleo.postulacion_a_la_vista(text, text, timestamptz, timestamptz)
-  to coddvisor_app, coddvisor_puertas_empleo;
+comment on function empleo.postulacion_a_la_vista(text, text, timestamptz, timestamptz, timestamptz) is 'Cómo se lee hoy una postulación (RF-TAL-23), de su situación y su estado, y del vencimiento y el plazo para corregir de su aviso público: una enviada se lee aviso_cerrado si el plazo para corregir ya pasó, aviso_vencido si el aviso ya venció, y enviada si no, a la hora p_ahora (de fábrica, la de la transacción; una puerta que decide tras esperar un candado pasa clock_timestamp()); las demás situaciones se leen como están. Vacío si la postulación está eliminado (lo vaciado y lo olvidado). No escribe nada: el vencimiento no necesita un trabajo que pueda fallar.';
+-- Solo la usan las puertas: ninguna ruta la llama, igual que situacion_a_la_vista.
+grant execute on function empleo.postulacion_a_la_vista(text, text, timestamptz, timestamptz, timestamptz)
+  to coddvisor_puertas_empleo;

@@ -532,7 +532,11 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
   (`mis_postulaciones` y `mi_postulacion`, con `situacion_a_la_vista` y
   `corregir_hasta`) y lo del negocio (`leer_postulaciones`,
   `postulaciones_del_aviso` y `seguimiento_de_postulacion`, con
-  `situacion_a_la_vista`; lo terminado no ofrece pasos).
+  `situacion_a_la_vista`; lo terminado no ofrece pasos). Lee con la hora de
+  la transacción; una puerta que decide después de esperar una fila le pasa
+  la hora de después de la espera (`p_ahora`, `clock_timestamp()`):
+  `responder` lo hace, para no escribirle a quien ya leyó «terminó su plazo».
+  Solo la ejecutan las puertas, como `situacion_a_la_vista`.
 - **Columnas nuevas.** `empleo.aviso_publicado.corregir_hasta`: hasta cuándo
   el negocio corrige un aviso cerrado para corregirlo, solo con el aviso
   `cerrado`, después de publicado y no más allá de su vencimiento. Los días
