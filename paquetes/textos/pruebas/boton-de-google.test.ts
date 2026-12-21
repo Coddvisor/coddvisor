@@ -70,6 +70,14 @@ describe("EX-18: lo que dice el botón de Google", () => {
     );
   });
 
+  // Arreglo del 18-dic-2026: el texto decía «la misma de su Gmail o de su celular», y la gente
+  // escribía su número en la pantalla de Google, que no encontraba la cuenta. Se entra con el correo.
+  it("RF-TAL-01: el texto de la entrada pide el correo y no invita a usar el número de celular", () => {
+    const dice = todas()["talento.entrar.texto"] ?? "";
+    assert.match(dice, /correo/);
+    assert.notMatch(dice, /celular|n[uú]mero|tel[eé]fono/i);
+  });
+
   it("control: lee el texto aunque el botón lleve una función de varias líneas o se cierre solo", () => {
     const fuente = `
       <BotonDeGoogle
