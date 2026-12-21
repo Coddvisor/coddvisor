@@ -28,7 +28,7 @@ trae el resto.
   subcarpeta son faltas. Necesita: T3. Cumple: BD-15.
   Hecho cuando: las tres pruebas fallan con un mensaje que nombra la carpeta
   correcta. (hecha por FA, 2026-12-20)
-- [ ] T5 Un sello por base: `leerCandado(base)`, `revisarCandado` por base
+- [x] T5 Un sello por base: `leerCandado(base)`, `revisarCandado` por base
   contra su sello de `main` (el de la base pública, si `main` no tiene el del
   ERP), y los archivos de sello y de correcciones del ERP. Los mensajes de
   `revisarCandado` (`candado.ts:541,635`) nombran el sello y las correcciones
@@ -36,11 +36,11 @@ trae el resto.
   Hecho cuando: sin sellar, editada, borrada y fuera de orden fallan en cada
   base, el sello de la base pública no cambia contra `origin/main`, y el
   mensaje del ERP nombra `migraciones-gestion.candado.json` y
-  `migraciones-gestion.correcciones.json`.
-- [ ] T6 `pnpm candado` sella las dos bases. Lo que está en los dos sellos
+  `migraciones-gestion.correcciones.json`. (hecha por FA, 2026-12-20)
+- [x] T6 `pnpm candado` sella las dos bases. Lo que está en los dos sellos
   tiene la misma huella y es exactamente lo despachado más lo común.
   Necesita: T5. Cumple: BD-15.
-  Hecho cuando: un sello armado a mano con una común en uno solo falla.
+  Hecho cuando: un sello armado a mano con una común en uno solo falla. (hecha por FA, 2026-12-20)
 - [ ] T7 El choque en git, en los cinco pares. Necesita: T6. Cumple: CT-01.
   Hecho cuando: chocan los cuatro pares que comparten base, y la pública con
   la del ERP no.

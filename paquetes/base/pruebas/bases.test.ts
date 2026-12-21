@@ -14,7 +14,7 @@ import { leerCandado, migracionesDe } from "../publico.ts";
 describe("RNF-PRO-05, BD-15: lo que recibe la base pública", () => {
   it("la lista de la base pública son exactamente las entradas de migraciones.candado.json, con sus huellas", async () => {
     const lista = await migracionesDe("talento-comunidad");
-    const candado = await leerCandado();
+    const candado = await leerCandado("talento-comunidad");
     assert.deepStrictEqual(
       Object.fromEntries(lista.map((m) => [m.nombre, huella(m.sql)])),
       candado,
