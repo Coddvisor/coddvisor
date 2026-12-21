@@ -661,7 +661,7 @@
           <p class="cartel__pago">${esc(pago.monto)}<small>${esc(pago.por)}, ${a.horasSemana || 48} horas a la semana</small></p>
           <div class="cartel__qr"><div class="qr" id="qr"></div><p><b>Postule desde su celular</b>Abra la cámara y apunte al código.</p></div>
           <p class="cartel__direccion">${esc(url.split('-')[0])}</p>
-          ${n.ruc ? `<p class="cartel__nombre">${esc(n.nombre)}</p>` : ''}
+          ${n.rucDePersonaNatural ? '' : `<p class="cartel__nombre">${esc(n.nombre)}</p>`}
           <div class="cartel__frases"><span>Postular no le cuesta nada.</span><span>Coddvisor Talento es un servicio privado. No es del Estado.</span><span>Los avisos de Coddvisor empiezan con talento.coddvisor.com.</span></div>
           <div class="cartel__franja"></div>
         </div>
