@@ -55,9 +55,9 @@ trae el resto.
   `herramientas/`. Necesita: T3. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba exige las rutas nuevas y ninguna de
   `migraciones-gestion`. (hecha por FA, 2026-12-20)
-- [ ] T10 `CANDADO_DE_MAIN` con `git ls-tree` en `cimientos.yml`, y su
+- [x] T10 `CANDADO_DE_MAIN` con `git ls-tree` en `cimientos.yml`, y su
   prueba. Necesita: T5. Cumple: RNF-PRO-05.
-  Hecho cuando: la prueba falla si la línea nombra un solo archivo.
+  Hecho cuando: la prueba falla si la línea nombra un solo archivo. (hecha por FA, 2026-12-20)
 - [ ] T11 Las exclusiones del ERP en `desplegar-talento-real.yml`.
   Necesita: T3. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba de `herramientas/` exige las cuatro después de las
