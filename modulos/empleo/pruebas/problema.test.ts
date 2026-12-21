@@ -16,6 +16,14 @@ describe("RF-TAL-14: el respaldo del índice de la entrevista vigente", () => {
   });
 });
 
+describe("RF-TAL-03: dos guardados del mismo aviso nuevo a la vez", () => {
+  it("RF-TAL-03: quien choca con la clave del aviso recibe «el aviso cambió», no un error del servidor", () => {
+    const cambio = { status: 409, clave: "talento.errores.aviso_cambio" };
+    expect(falloDeLaBase({ code: "23505", constraint_name: "aviso_pkey" })).toEqual(cambio);
+    expect(falloDeLaBase({ code: "23505", constraint: "aviso_pkey" })).toEqual(cambio);
+  });
+});
+
 describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () => {
   it("RF-TAL-20: un bloqueo mutuo, un candado que no esperó o una serialización salen 503 intente_de_nuevo", () => {
     for (const code of ["40P01", "55P03", "40001"])

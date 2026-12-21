@@ -110,25 +110,11 @@ describe("RF-TAL-03: guardar un aviso nuevo con el mismo id a la vez", () => {
     expect(await huella(id)).toEqual({ avisos: 1, opciones: 1 });
   });
 
-  // FALLA ESPERADA (it.fails), por el código y no por la prueba: quien llega
-  // mientras el primero todavía no confirma choca con la clave del aviso
-  // (23505 en empleo.aviso) dentro de empleo.guardar_aviso, y falloDeLaBase
-  // (modulos/empleo/servidor/problema.ts) no traduce esa unicidad: el pedido
-  // sale en 500 en vez de 409 «talento.errores.aviso_cambio». Con la pausa los
-  // tres esperan en el insert, así que, según se lee el código, hoy sale 201,
-  // 500, 500, 500 (el 201, 409, 500, 409 que se vio en GitHub era de la versión
-  // sin pausa, donde algunos llegaban después de que el primero confirmara).
-  // Cuando guardar_aviso ponga en fila a los que guardan el mismo id (o el
-  // servidor traduzca ese choque), esta prueba pasa y it.fails la pone en
-  // rojo: ese día se le quita el .fails.
-  //
-  // it.fails da por buena cualquier falla, así que la prueba solo puede fallar
-  // por el defecto: si la carrera de arriba no corrió, no se armó o respondió
-  // algo que no es 201, 409 ni 500, termina sin fallar, y it.fails la pone en
-  // rojo en vez de contar una falla que no vio.
-  it.fails("RF-TAL-03: en esa misma carrera, quien no guardó recibe un conflicto con su clave, no un error del servidor", () => {
-    if (carrera.length !== 4) return;
-    if (carrera.some((r) => ![201, 409, 500].includes(r.status))) return;
+  // Quien llega mientras el primero todavía no confirma choca con la clave del
+  // aviso (23505 en empleo.aviso) dentro de empleo.guardar_aviso: el servidor lo
+  // dice como conflicto (modulos/empleo/servidor/problema.ts), no como un 500.
+  it("RF-TAL-03: en esa misma carrera, quien no guardó recibe un conflicto con su clave, no un error del servidor", () => {
+    expect(carrera, "la carrera de arriba no corrió").toHaveLength(4);
     for (const r of carrera.filter((x) => x.status !== 201)) {
       expect(r.status).toBe(409);
       expect(r.clave).toBe("talento.errores.aviso_cambio");
