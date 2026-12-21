@@ -11,6 +11,7 @@ import {
   avisoVisible,
   type Equipo,
   enNegocio,
+  enPersona,
   equipo,
   leer,
   negocioNuevo,
@@ -70,5 +71,68 @@ describe("RF-TAL-23: el aviso que termina solo", () => {
     assert.strictEqual(vencida.guardada, "enviada", "algo escribió la postulación al vencer");
     // Me interesa sigue su proceso entero.
     assert.strictEqual((await lectura(enMeInteresa)).a_la_vista, "me_interesa");
+  });
+});
+
+/** El cupo que ve la persona, por la misma puerta que lee la pantalla. */
+const cupoDe = (cuenta: string) =>
+  enPersona(db, cuenta, async () => {
+    const r = await db.query<{ ocupadas: number; se_libera_en: Date | null }>(
+      "select ocupadas, se_libera_en from empleo.mi_cupo('XA')",
+    );
+    return r.rows[0] as { ocupadas: number; se_libera_en: Date | null };
+  });
+
+describe("RF-TAL-23: el aviso que terminó no ocupa cupo", () => {
+  it("RF-TAL-23: vence solo libera el cupo", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    const cuenta = await personaConPerfil(db);
+    await postularComo(db, cuenta, aviso);
+    assert.strictEqual((await cupoDe(cuenta)).ocupadas, 1);
+
+    await vencerAviso(aviso);
+
+    assert.strictEqual(
+      (await cupoDe(cuenta)).ocupadas,
+      0,
+      "la postulación a un aviso vencido sigue ocupando el cupo",
+    );
+  });
+
+  it("RF-TAL-23: fuera del plazo para corregir libera el cupo", async () => {
+    const g = await negocioNuevo(db);
+    const aviso = await avisoVisible(db, g, t);
+    const cuenta = await personaConPerfil(db);
+    await postularComo(db, cuenta, aviso);
+    // Cerrado para corregir: mientras dura el plazo, sigue esperando y ocupa.
+    await db.query(
+      `update empleo.aviso_publicado set situacion = 'cerrado', publicado_en = now() - interval '5 days',
+         corregir_hasta = now() + interval '2 days' where id = $1`,
+      [aviso],
+    );
+    const corrigiendo = await cupoDe(cuenta);
+    assert.strictEqual(corrigiendo.ocupadas, 1, "mientras se corrige, quien esperaba sigue esperando");
+    const plazo = (
+      await db.query<{ c: Date }>("select corregir_hasta as c from empleo.aviso_publicado where id = $1", [
+        aviso,
+      ])
+    ).rows[0]?.c;
+    assert.strictEqual(
+      corrigiendo.se_libera_en?.getTime(),
+      plazo?.getTime(),
+      "el cupo no dice que se libera cuando termina el plazo para corregir",
+    );
+
+    // El negocio no volvió dentro del plazo.
+    await db.query(
+      "update empleo.aviso_publicado set corregir_hasta = now() - interval '1 day' where id = $1",
+      [aviso],
+    );
+    assert.strictEqual(
+      (await cupoDe(cuenta)).ocupadas,
+      0,
+      "la postulación de un aviso que no volvió dentro del plazo sigue ocupando el cupo",
+    );
   });
 });

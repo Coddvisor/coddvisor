@@ -1778,7 +1778,7 @@ end
 $function$
 ;
 
--- Cuántas postulaciones de la cuenta a avisos de ese país ocupan cupo hoy (enviadas y no vencidas: lo vencido deja de contar al leer) y cuándo se libera la primera (RF-TAL-15).
+-- Cuántas postulaciones de la cuenta a avisos de ese país ocupan cupo hoy y cuándo se libera la primera (RF-TAL-15). Ocupa la que sigue enviada, no venció su espera y se lee enviada (empleo.postulacion_a_la_vista): la de un aviso vencido o fuera de su plazo para corregir ya no ocupa, sin un trabajo que la escriba (RF-TAL-23). Se libera en lo primero que llegue: su espera, el vencimiento del aviso o el fin del plazo para corregir.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.cupo_ocupado(p_cuenta uuid, p_pais_codigo text, OUT ocupadas integer, OUT se_libera_en timestamp with time zone)
  RETURNS record
@@ -1786,10 +1786,11 @@ CREATE OR REPLACE FUNCTION empleo.cupo_ocupado(p_cuenta uuid, p_pais_codigo text
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select count(*)::integer, min(p.vence_en) from empleo.postulacion p
+    select count(*)::integer, min(least(p.vence_en, a.vence_en, a.corregir_hasta)) from empleo.postulacion p
       join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
       where p.cuenta_id = p_cuenta and p.situacion = 'enviada' and p.vence_en > pg_catalog.now() and p.estado = 'activo'
         and a.pais_codigo = p_pais_codigo
+        and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada'
   $function$
 ;
 
