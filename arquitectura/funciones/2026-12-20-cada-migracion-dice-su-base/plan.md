@@ -267,8 +267,9 @@ El lugar dice siempre a qué base va el archivo.
     base, el de cada área del ERP también: se anota con su dueño en `ROLES`
     de `destinos.ts`, en la misma solicitud que la migración que lo crea.
 - **Se descartó:**
-  - **Mover los 10 archivos de hoy:** choca con la solicitud 552, que edita
-    `foto/empleo.sql`.
+  - **Mover los 10 archivos de hoy:** chocaba con la solicitud 552, que
+    editaba `foto/empleo.sql`. Ya unida, moverlos solo cambia de lugar lo que
+    miran las demás solicitudes, sin ganar nada.
   - **Una foto por carpeta:** no muestra el retiro.
 - **Se rompe si:** quien revisa no lee la segunda foto. Lo ayuda el revisor de
   la base, que la nombra. Tampoco ve la máquina un rol del ERP en la base
@@ -315,8 +316,8 @@ El lugar dice siempre a qué base va el archivo.
   - **En el catálogo de cada base de pruebas**, con
     `revisarCatalogo(consultar, base)` (el verificador) y
     `revisarDuenos(leerCatalogo(consultar), base)` (los dueños):
-    - En `revisarCatalogo`, `CONTROL_QUE_APUNTA_FUERA`,
-      `APERTURAS_SIN_NEGOCIO` y `TABLAS_DE_CONTROL`
+    - En `revisarCatalogo`, `APERTURAS_SIN_NEGOCIO`,
+      `CONTROL_QUE_APUNTA_FUERA` y `TABLAS_DE_CONTROL`
       (`paquetes/base/verificador.ts:163,182,224`) se exigen solo donde la
       lista dice. Sin eso, el ensayo dio 7 faltas falsas en la base del ERP.
     - En `revisarDuenos`, la base pública no tiene esquemas, tablas ni
@@ -369,9 +370,13 @@ El lugar dice siempre a qué base va el archivo.
     código» no deja que una solicitud con código cambie un flujo. Se une
     justo después de la de código: sus pruebas leen el `bases.ts` nuevo, así
     que no puede ir antes. Entre las dos uniones, una migración en
-    `migraciones-talento-comunidad/` no se ensaya ni migra la base real, y la
-    publicación de Talento sí corre. Quien une las dos lo hace seguido, sin
-    unir otra solicitud entre ellas.
+    `migraciones-comun/` o en `migraciones-talento-comunidad/` sí se ensaya
+    y migra la base real, porque cambia `migraciones.candado.json`, que el
+    flujo de Talento ya mira. Lo que falta en ese rato: el ensayo del
+    aislamiento y el del padrón no arrancan con las carpetas nuevas, un
+    cambio en `bases.ts`, `aplicar.ts`, `candado.ts`, `sql.ts` o la siembra
+    no se ensaya, y una migración solo del ERP vuelve a publicar Talento.
+    Quien une las dos lo hace seguido, sin unir otra solicitud entre ellas.
 - **Se descartó:** dejarlas como están. Hoy un cambio en `aplicar.ts` o en la
   siembra llega a la base real con la próxima migración de otra persona, sin
   su ensayo.
