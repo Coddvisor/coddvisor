@@ -28,7 +28,9 @@ cambia algo del plan.
 4. **El JavaScript de la web pesa unos 840 KiB sin comprimir**, en un solo
    archivo, antes de R12. Zod pesa unos 329, react-dom 202, la web 85, el
    enrutador 67, y `ui-web` con sus recetas unos 37. Zod llega porque la web
-   lee valores de los contratos.
+   lee valores de los contratos. (Cambio del 20-dic-2026: R23 midió de nuevo,
+   ya con las pantallas de R12 que había ese día: la web pesaba 905,6 KiB y sin
+   Zod, 516,1.)
 5. **Storybook nunca muestra el modo oscuro.** Su `preview.tsx` escribe
    `data-theme="dark"`, y las medidas leen `data-tema="oscuro"`.
 6. **Las dos maquetas cortan en 760, 980 y 1200 px.** Ninguna corta en 1024,
@@ -271,13 +273,17 @@ código sin usar.
 - **Se decidió** (la fundadora, el 10-dic-2026, para el peso):
   - **Peso:** `pruebas-e2e/peso.e2e.ts` abre cada página sin caché y suma el
     JavaScript que baja, sin comprimir. La tarea que la escribe mide `main` y
-    fija el techo en ese peso más 100 KiB para las piezas de R12. Bajar a los
-    300 KiB de EX-20 es la ronda que saca Zod, antes de abrir.
+    fija el techo en ese peso más 100 KiB para las piezas de R12. Sacar Zod es
+    otra ronda, R23, antes de abrir: deja la web en 516,1 KiB (medido el
+    20-dic-2026) y el techo en 570. Los 300 de EX-20 quedan como meta sin
+    fecha. (Cambio del 20-dic-2026: antes decía que esa ronda bajaba a 300.)
   - **Cambio del 17-dic-2026** (la fundadora, en la solicitud de S5): el
     margen pasa de 60 a 100 KiB. S5 lo agotó por 1 KiB y faltan S4, S5b y S6,
     que suman pantallas; recortar ahora solo movía el choque a la siguiente.
-    El costo: entran hasta 40 KiB más sin que la prueba avise. Lo que acerca
-    la web a los 300 KiB sigue siendo sacar Zod.
+    El costo: entran hasta 40 KiB más sin que la prueba avise. Lo que baja de
+    verdad el peso sigue siendo sacar Zod. (Cambio del 20-dic-2026: antes decía
+    que sacarlo acercaba la web a los 300; ese margen lo reemplazó el techo de
+    570 KiB de R23.)
   - **Toque:** `herramientas/medir.ts` corre en Chromium a 360 px, con la CPU
     frenada cuatro veces. La red es de 1,6 Mbps, con 150 ms de ida y
     vuelta.
