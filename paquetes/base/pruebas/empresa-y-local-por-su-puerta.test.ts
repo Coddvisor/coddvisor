@@ -6,7 +6,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { revisarCatalogo } from "../publico.ts";
-import { baseMigrada, codigoDeError } from "./apoyo.ts";
+import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import { enNegocio, integrante, type Negocio, negocioNuevo, sembrarTalento } from "./talento.ts";
 
 let db: PGlite;
@@ -110,6 +110,17 @@ describe("BD-05: la empresa y el local cambian solo por su puerta", () => {
     } finally {
       await db.exec("rollback");
     }
+  });
+
+  it("BD-05: una tabla de la lista que ya no existe se señala, para quitarla", async () => {
+    // Lo trajo la revisión adversaria (revisor de las reglas del proyecto). BD-01:
+    // si una tabla cambia de clase, se crea otra y se mueven sus datos.
+    const consultar = <T>(sql: string) => db.query<T>(sql).then((x) => x.rows);
+    await enTransaccion(db, async () => {
+      await db.exec("alter table nucleo.establecimiento rename to establecimiento_de_antes");
+      const faltas = (await revisarCatalogo(consultar)).join("\n");
+      assert.match(faltas, /nucleo\.establecimiento\b.*NEGOCIO_SOLO_POR_PUERTA/);
+    });
   });
 
   it("BD-05: la aplicación sigue leyendo la empresa y el local de su negocio", async () => {

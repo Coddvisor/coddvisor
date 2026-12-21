@@ -12,7 +12,10 @@ Drizzle y PowerSync.
 ## Antes de crear una tabla
 
 1. **Clase.** raíz, negocio, libro, custodia, catálogo, control o común (02).
-   La clase decide el aislamiento y los permisos.
+   La clase decide el aislamiento y los permisos. Una tabla que solo debe
+   cambiar por una puerta que pide un permiso es de custodia, no de negocio:
+   con negocio, la aplicación se saltaría el permiso con una sentencia directa
+   (BD-05, «Lo que cambia solo por una puerta»).
 2. **¿Es de verdad una tabla?** Lo que el negocio puede ampliar es un catálogo.
    Lo propio de un negocio va en `campos_propios`, no en columnas nuevas (skill
    `personalizacion`).

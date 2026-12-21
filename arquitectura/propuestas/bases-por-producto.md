@@ -151,9 +151,11 @@ lo deja abierto:
 1. La base rechaza una cuenta sin alta permitida y pisa la versión, el autor y
    la fecha de toda fila que entra. La copia tiene que conservar las del
    original.
-2. La aplicación puede escribir directo en `nucleo.empresa` y
-   `nucleo.establecimiento`. En el ERP hay que cerrarlo, y eso cambia BD-01 y
-   BD-05.
+2. La aplicación podía escribir directo en `nucleo.empresa` y
+   `nucleo.establecimiento`. Desde el 21-dic-2026 ya no: las solo lee (BD-05,
+   «Lo que cambia solo por una puerta», migración
+   `20270101110000_empresa_y_local_por_su_puerta.sql`). Queda para la ficha que
+   en el ERP las escriba solo su puerta, y no las de identidad.
 3. Qué viaja, en una lista cerrada, y para qué sirve cada dato. Para entrar con
    el registro caído hacen falta el identificador de Google, el segundo paso
    (`control.segundo_paso` y `control.segundo_paso_dado`) y, cuando existan, la

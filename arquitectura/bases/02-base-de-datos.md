@@ -20,7 +20,7 @@ Toda tabla declara qué clase es. De la clase salen su aislamiento y sus permiso
 | Clase      | Qué guarda                                         | La aplicación puede | Ejemplo                   |
 |------------|----------------------------------------------------|---------------------|---------------------------|
 | `raiz`     | El cliente mismo                                   | Leer                | `nucleo.tenant`           |
-| `negocio`  | Datos de un cliente que se editan                  | Leer, crear, editar, salvo las de la lista cerrada de BD-05 («Lo que cambia solo por una puerta»), que solo lee | `nucleo.empresa`, que está en esa lista: hoy, en la base de Talento, la aplicación no escribe ninguna tabla de esta clase |
+| `negocio`  | Datos de un cliente que se editan                  | Leer, crear, editar | Las tablas del ERP que la aplicación edita. Hoy no hay ninguna: las dos de esta clase, `nucleo.empresa` y `nucleo.establecimiento`, la aplicación solo las lee (BD-05, «Lo que cambia solo por una puerta») |
 | `libro`    | Datos de un cliente que solo se anexan             | Leer                | movimientos de stock, de caja, asientos |
 | `custodia` | Datos de un cliente que solo cambia una puerta     | Leer                | `identidad.membresia`, `identidad.asignacion` |
 | `catalogo` | Datos iguales para todos los clientes              | Leer                | `nucleo.moneda`, `nucleo.parametro_legal` |
@@ -1008,18 +1008,24 @@ no pueden saltarse la seguridad por fila. Además:
   cerrada vive en el verificador (`CUSTODIA_SIN_LECTURA`) y se cambia con su
   porqué aquí. (Cambio del 8-dic-2026, revisión adversaria de Talento R6: una
   vendedora leía con un select los correos invitados.)
-- Lo que cambia solo por una puerta: una tabla de negocio cuya escritura pide
-  un permiso que la puerta revisa no la escribe la aplicación directo, porque
-  una sentencia directa se saltaría ese permiso. La aplicación la lee, y la
-  escriben las puertas de su módulo. Hoy son `nucleo.empresa` y
-  `nucleo.establecimiento`, que cambian solo por las puertas de identidad, que
-  piden `identidad.administrar`. La clase no cambia (BD-01): la lista cerrada
-  vive en el verificador (`NEGOCIO_SOLO_POR_PUERTA`) y se cambia con su porqué
-  aquí. Hasta que exista la puerta que edita un local o una empresa (con
-  `identidad.administrar`), nadie los corrige, los desactiva ni los quita: hoy
-  ninguna pantalla ni ruta lo hace, y la función que lo pida trae esa puerta.
-  (Cambio del 21-dic-2026: el ensayo de la ficha encontró que una vendedora
-  cambiaba el RUC o sumaba un local con un update directo.)
+- Lo que cambia solo por una puerta: una tabla que solo debe cambiar por una
+  puerta que pide un permiso no la escribe la aplicación directo, porque una
+  sentencia directa se saltaría ese permiso. **Una tabla nueva así es de
+  `custodia`**, no de `negocio`. La lista cerrada `NEGOCIO_SOLO_POR_PUERTA` del
+  verificador es solo para dos tablas de `negocio` que ya existían y que la
+  aplicación solo lee: `nucleo.empresa` y `nucleo.establecimiento`. Hoy se crean
+  solo por las puertas de identidad (`identidad.abrir_negocio`, y
+  `identidad.agregar_local`, que pide `identidad.administrar`). No se
+  cambiaron de clase como permite BD-01 (crear otra y mover los datos) porque
+  casi todas las tablas de Talento apuntan a ellas y Talento ya está publicado:
+  mudarlas cuesta más y arriesga más que la lista. Hasta que exista la puerta
+  que edita un local o una empresa, nadie los corrige, los desactiva ni los
+  quita: hoy ninguna pantalla ni ruta lo hace, y la función que lo pida trae esa
+  puerta, con su permiso de `update` para `coddvisor_puertas_identidad`. La
+  lista se cambia con su porqué aquí, y el verificador avisa si nombra una tabla
+  que ya no existe o no es de `negocio`. (Cambio del 21-dic-2026: el ensayo de
+  la ficha encontró que una vendedora cambiaba el RUC o sumaba un local con un
+  update directo.)
 - Una tabla común, la aplicación solo la lee y el rol de los libros no la toca.
   La escriben las puertas de su módulo, y nadie por su clase. (Cambio del
   27-nov-2026, etapa 1 de la comunidad.)
