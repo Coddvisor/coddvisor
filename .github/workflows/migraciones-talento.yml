@@ -23,19 +23,37 @@
 name: Migraciones de Talento
 
 on:
+  # Mira lo que llega a la base de Talento (lo despachado, lo común y lo suyo) y
+  # lo que arma su lista y su siembra: un cambio ahí se ensaya en la solicitud y
+  # migra al unir. Nada que sea solo del ERP, ni con un comodín: su carpeta no
+  # llega a esta base (plan del paso 7, D10). Las dos listas son iguales.
   pull_request:
     paths:
       - 'paquetes/base/migraciones/**'
+      - 'paquetes/base/migraciones-comun/**'
+      - 'paquetes/base/migraciones-talento-comunidad/**'
       - 'paquetes/base/migraciones.candado.json'
+      - 'paquetes/base/bases.ts'
+      - 'paquetes/base/aplicar.ts'
+      - 'paquetes/base/candado.ts'
+      - 'paquetes/base/sql.ts'
       - 'paquetes/base/migrar.ts'
+      - 'paquetes/paises/pe/semillas.ts'
       - 'aplicaciones/servidor/src/migrar-talento.ts'
       - '.github/workflows/migraciones-talento.yml'
   push:
     branches: [main]
     paths:
       - 'paquetes/base/migraciones/**'
+      - 'paquetes/base/migraciones-comun/**'
+      - 'paquetes/base/migraciones-talento-comunidad/**'
       - 'paquetes/base/migraciones.candado.json'
+      - 'paquetes/base/bases.ts'
+      - 'paquetes/base/aplicar.ts'
+      - 'paquetes/base/candado.ts'
+      - 'paquetes/base/sql.ts'
       - 'paquetes/base/migrar.ts'
+      - 'paquetes/paises/pe/semillas.ts'
       - 'aplicaciones/servidor/src/migrar-talento.ts'
       - '.github/workflows/migraciones-talento.yml'
   workflow_dispatch:

@@ -51,10 +51,10 @@ trae el resto.
   Necesita: T5. Cumple: RNF-PRO-05.
   Hecho cuando: con un archivo en `migraciones-gestion/`, la carrera anota
   exactamente el sello de la base pública y `empleo` sigue.
-- [ ] T9 Las rutas del flujo de Talento y del padrón, con sus pruebas en
+- [x] T9 Las rutas del flujo de Talento y del padrón, con sus pruebas en
   `herramientas/`. Necesita: T3. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba exige las rutas nuevas y ninguna de
-  `migraciones-gestion`.
+  `migraciones-gestion`. (hecha por FA, 2026-12-20)
 - [ ] T10 `CANDADO_DE_MAIN` con `git ls-tree` en `cimientos.yml`, y su
   prueba. Necesita: T5. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba falla si la línea nombra un solo archivo.
