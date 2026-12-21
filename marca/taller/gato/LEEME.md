@@ -94,6 +94,52 @@ Dónde encaja cada pieza:
 - **La pata de atrás** asoma por debajo del anca.
 - **La cola** nace debajo del anca y sube afinándose.
 
+## El gato de perfil
+
+Es el mismo gato, de pie y caminando hacia la derecha. Nació el 17-dic-2026 para
+la página de error de Talento, donde persigue un ovillo, se echa y duerme. Su
+dibujo vive en `prototipos/talento/gato-error.js`, que lo arma y lo mueve; aquí
+quedan sus reglas. Lo aprobó quien lleva la app después de rechazar dos
+versiones: la primera no se leía como gato («ni siquiera una silueta de gato»),
+porque seguía las reglas de luz pero no al animal.
+
+Antes de dibujarlo se estudió la anatomía y la caminata del gato. Lo que quedó:
+
+- **La silueta se juzga primero y sola.** Lo que la hace de gato, de más a
+  menos: dos orejas en triángulo sobre una cabeza ancha; cola tan larga como el
+  tronco, de grosor parejo; pata de atrás en Z y pata de adelante fina; cuerpo
+  largo y bajo.
+- **El tronco** es más largo que alto (1,27 veces el alto a la cruz). El lomo
+  tiene el bulto de la cruz, una depresión leve y la grupa, que no queda más
+  baja. La panza sube poco hacia la ingle. El pecho asoma por delante de las
+  patas.
+- **La pata de adelante** gira desde lo alto del omóplato. El brazo queda dentro
+  del cuerpo: abajo solo cuelgan el antebrazo, casi recto, y una mano chica. El
+  codo cae en la línea de abajo del pecho.
+- **La pata de atrás** es una Z que gira desde la cadera: el muslo baja hacia
+  adelante hasta la rodilla, la pierna vuelve hacia atrás hasta el corvejón, y
+  el pie baja casi recto. El quiebre que apunta hacia atrás es el talón, no la
+  rodilla: el gato camina sobre los dedos.
+- **La cola** continúa el lomo y sube en una sola curva.
+- **La cabeza va en tres cuartos,** girada unos 30 grados hacia donde camina y
+  adelantada al pecho, no encima. De frente sobre un cuerpo de perfil se veía
+  pegada. Se dibujó a partir de la del logo: la oreja de cerca se corre al
+  centro y deja ver el cráneo detrás; la de lejos se angosta contra el borde; la
+  frente, los ojos y el mentón se corren hacia adelante; el ojo de lejos mide el
+  72 % del de cerca y conserva su alto. Los ojos son los de los íconos.
+- **Camina en cuatro tiempos:** atrás, adelante del mismo lado, atrás y adelante
+  del otro, cada pata un cuarto de ciclo después que la anterior. Si se mueven
+  las diagonales juntas, trota como un perro. Parado, es una caminata suavizada
+  y quieta: nunca las cuatro patas verticales, que se leen como una mesa.
+- **Echado** es una hogaza: las patas se meten bajo el cuerpo y se ven el muslo
+  apoyado, las dos manos y la cola rodeándolo por el piso.
+- **La luz** sigue las reglas de arriba. Los tonos son los mismos del gato
+  sentado, y una prueba los compara con las paletas del taller.
+
+Lo que no se hizo: medirlo en el teléfono de referencia (usa difuminados, que
+cuestan) y probarlo con personas. Las alturas de las articulaciones y los grados
+de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
+
 ### Lo que se aprendió de las herramientas
 
 - **El difuminado de este archivo es un filtro de SVG.** Sirve para la hoja y
@@ -119,6 +165,17 @@ Dónde encaja cada pieza:
   <https://www.tourboxtech.com/en/news/hue-shift-guide.html>
 - El difuminado de vectores para animar:
   <https://rive.app/docs/editor/fundamentals/vector-feathering>
+- La anatomía del gato de perfil y sus errores típicos:
+  <https://design.tutsplus.com/articles/how-to-draw-animals-cats-and-their-anatomy--vector-17417>
+  y <https://www.artmistakes.com/mistakes/pencil/animal-legs-drawn-from-memory-with-wrong-joints/>
+- La caminata de un cuadrúpedo, y la del gato:
+  <https://design.tutsplus.com/tutorials/how-to-animate-a-four-legged-animal-walking--cms-26789>,
+  <https://www.gamedeveloper.com/art/animating-four-legged-beasts> y
+  <https://rustyanimator.com/cat-walk-cycle/>
+- Medidas de huesos y alto a la cruz de 37 gatos:
+  <https://www.mdpi.com/2306-7381/11/11/522>
+- La cabeza en tres cuartos:
+  <https://tips.clip-studio.com/en-us/articles/7379>
 
 ## Lo que falta
 
