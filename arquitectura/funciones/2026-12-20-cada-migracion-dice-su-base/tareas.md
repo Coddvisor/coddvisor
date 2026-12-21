@@ -44,13 +44,13 @@ trae el resto.
 - [x] T7 El choque en git, en los cinco pares. Necesita: T6. Cumple: CT-01.
   Hecho cuando: chocan los cuatro pares que comparten base, y la pública con
   la del ERP no. (hecha por FA, 2026-12-20)
-- [ ] T8 `migrar-talento.ts:57` y las pruebas
+- [x] T8 `migrar-talento.ts:57` y las pruebas
   `carreras/migrar-a-la-vez.test.ts:58` y
   `estados-imposibles-migrar-talento.test.ts:25` leen el sello de la base
   pública con `leerCandado("talento-comunidad")`, y la carrera de Talento.
   Necesita: T5. Cumple: RNF-PRO-05.
   Hecho cuando: con un archivo en `migraciones-gestion/`, la carrera anota
-  exactamente el sello de la base pública y `empleo` sigue.
+  exactamente el sello de la base pública y `empleo` sigue. (hecha por FA, 2026-12-20)
 - [x] T9 Las rutas del flujo de Talento y del padrón, con sus pruebas en
   `herramientas/`. Necesita: T3. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba exige las rutas nuevas y ninguna de
@@ -109,9 +109,9 @@ trae el resto.
   Hecho cuando: «el migrador se niega con una común atrasada», «el migrador
   se niega con una del ERP atrasada» y «la segunda corrida no aplica nada»
   pasan. (hecha por FA, 2026-12-20)
-- [ ] T23 La carrera `nace-gestion` en la imagen de Supabase. Necesita: T22.
+- [x] T23 La carrera `nace-gestion` en la imagen de Supabase. Necesita: T22.
   Cumple: RNF-PRO-05.
-  Hecho cuando: pasa en Docker con el mismo inventario que en PGlite.
+  Hecho cuando: pasa en Docker con el mismo inventario que en PGlite. (hecha por FA, 2026-12-20)
 - [x] T24 Una foto por base: `foto-gestion/`, y `pnpm foto` escribe las dos.
   Necesita: T16. Cumple: BD-15.
   Hecho cuando: las dos fotos dicen lo mismo que sus migraciones, y cada una
