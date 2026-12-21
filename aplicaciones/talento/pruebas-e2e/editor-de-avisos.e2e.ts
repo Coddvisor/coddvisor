@@ -341,3 +341,30 @@ test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cu
     page.getByRole("definition").filter({ hasText: texto("talento.editor.experiencia_si") }),
   ).toBeVisible();
 });
+
+test("RF-TAL-03: las tareas se escriben una por línea: Enter no publica, y el aviso guardado respeta las líneas", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, PERSONAS.duenaTareas);
+  await abrirNegocio(page, "Ferretería de las Tareas S.A.C.");
+  const envios = anotarEnvios(page);
+  const tareas = campo(page, "talento.editor.tareas");
+
+  await page.goto("/avisos/nuevo");
+  await campo(page, "talento.editor.puesto").fill("Vendedor");
+  await completarLaOpcion(page);
+  await tareas.fill("Atender el mostrador");
+  await tareas.press("Enter");
+  await tareas.pressSequentially("Ordenar el almacén");
+  await expect(tareas).toHaveValue("Atender el mostrador\nOrdenar el almacén");
+  expect(envios).toEqual([]);
+
+  await boton(page, "talento.editor.publicar").click();
+  await expect(page).toHaveURL(/\/avisos$/);
+  await enlace(page, "Vendedor").click();
+  const dicho = page.getByRole("definition").filter({ hasText: "Atender el mostrador" });
+  // Lo que se ve, con sus líneas: no todo seguido.
+  // biome-ignore lint/performance/useDomNodeTextContent: textContent trae el salto aunque no se vea
+  await expect.poll(() => dicho.innerText()).toBe("Atender el mostrador\nOrdenar el almacén");
+});

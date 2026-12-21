@@ -192,7 +192,7 @@
   "talento.editor.puesto": "Puesto",
   "talento.editor.puesto_ayuda": "Por ejemplo, «Ayudante de cocina».",
   "talento.editor.tareas": "Qué hará la persona",
-  "talento.editor.tareas_ayuda": "Las tareas del día, en pocas palabras.",
+  "talento.editor.tareas_ayuda": "Las tareas del día, en pocas palabras. Una por línea.",
   "talento.editor.experiencia": "¿Pide experiencia?",
   "talento.editor.experiencia_no": "No, le enseñamos",
   "talento.editor.experiencia_si": "Sí, pide experiencia",

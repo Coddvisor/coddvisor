@@ -22,6 +22,7 @@ import {
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  AreaDeTexto,
   AvisoDeError,
   Boton,
   CampoDeTexto,
@@ -642,7 +643,7 @@ function Editor({
           error={falta("puesto")}
           maxLength={120}
         />
-        <CampoDeTexto
+        <AreaDeTexto
           name="tareas"
           etiqueta={texto("talento.editor.tareas")}
           ayuda={texto("talento.editor.tareas_ayuda")}
