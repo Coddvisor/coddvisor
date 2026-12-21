@@ -130,8 +130,9 @@ export const marco = tv({
       "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
     ],
     firma: [
-      // En el teléfono cede sitio: con la letra grande, el nombre baja de línea en vez de salirse.
-      "inline-flex items-center gap-2 min-w-0 tablet:shrink-0 min-h-control rounded-control",
+      // En el teléfono cede sitio: el nombre baja de línea, y los botones pasan abajo solo si no entra
+      // ni así (su palabra más larga). No depende de cuánto mida cada letra en cada teléfono.
+      "inline-flex items-center gap-2 flex-1 min-w-min max-w-max tablet:flex-none min-h-control rounded-control",
       "text-foreground no-underline",
       FOCO,
     ],

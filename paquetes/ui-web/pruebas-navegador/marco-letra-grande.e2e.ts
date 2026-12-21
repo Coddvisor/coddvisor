@@ -59,7 +59,8 @@ for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"]) {
 test("RF-TAL-19: con la letra normal, la cabecera del teléfono sigue en una fila, también a 320 px", async ({
   page,
 }) => {
-  for (const width of [320, 360]) {
+  // 300: un margen para letras que miden algo más en otros equipos.
+  for (const width of [300, 320, 360]) {
     await page.setViewportSize({ width, height: 700 });
     for (const historia of ["LaVisita", "QuienBuscaTrabajo", "ElNegocio"]) {
       await abrir(page, TITULO, historia);
