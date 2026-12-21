@@ -336,6 +336,9 @@ async function pedirFicha(
 
 const lugar = { lado: "persona", pestana: "avisos", ancho: "columna" } as const;
 
+/** La que acaba de leer la dirección de antes: la de ahora no la pide otra vez. Se usa una vez. */
+let recienLeida: FichaPublica | null = null;
+
 /** La ficha, por la dirección que se lee y se comparte (RF-TAL-31). */
 export const ficha = createRoute({
   getParentRoute: () => raiz,
@@ -344,8 +347,10 @@ export const ficha = createRoute({
   loader: async ({ params }) => {
     const sinCache = pedirSinCache;
     pedirSinCache = false;
+    const leida = !sinCache && recienLeida?.direccion === params.direccion ? recienLeida : null;
+    recienLeida = null;
     const [f, cat] = await Promise.all([
-      pedirFicha(params.direccion, { sinCache }),
+      leida ?? pedirFicha(params.direccion, { sinCache }),
       catalogos({ sinCache }),
     ]);
     return { ficha: f, cat };
@@ -359,7 +364,8 @@ export const fichaDeAntes = createRoute({
   path: "/trabajos/$id",
   staticData: lugar,
   loader: async ({ params }) => {
-    const { direccion } = await pedirFicha(params.id);
+    recienLeida = await pedirFicha(params.id);
+    const { direccion } = recienLeida;
     throw redirect({ to: "/aviso/$direccion", params: { direccion }, search: true, replace: true });
   },
 });
