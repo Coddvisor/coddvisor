@@ -93,10 +93,10 @@ trae el resto.
   Cumple: BD-16.
   Hecho cuando: cero faltas en cada base, y en la base pública se siguen
   exigiendo sus listas. (hecha por FA, 2026-12-20)
-- [ ] T19 El catálogo de la base pública: fuera de su dueño, solo las 9 que
+- [x] T19 El catálogo de la base pública: fuera de su dueño, solo las 9 que
   esperan al paso 11, y cada una existe. Necesita: T14. Cumple: BD-16.
   Hecho cuando: una tabla inventada de `tesoreria` en la base pública es una
-  falta.
+  falta. (hecha por FA, 2026-12-20)
 - [ ] T20 La regla 6 en el texto, primera parte: la carpeta pública y la del
   ERP. Necesita: T14, T5. Cumple: RNF-PRO-05.
   Hecho cuando: sus cuatro casos fallan, cada uno con la carpeta a la que va.

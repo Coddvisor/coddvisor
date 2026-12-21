@@ -12,7 +12,7 @@ import {
   leerCatalogo,
   revisarDuenos,
 } from "../destinos.ts";
-import { baseMigrada } from "./apoyo.ts";
+import { baseMigrada, enTransaccion } from "./apoyo.ts";
 
 const VACIO = { esquemas: [], relaciones: [], funciones: [], roles: [] };
 
@@ -95,3 +95,36 @@ for (const base of NOMBRES_DE_BASES) {
     });
   });
 }
+
+describe("BD-16: la base pública tiene del ERP solo las 9 que esperan al paso 11 (D8)", () => {
+  let db: PGlite;
+  const catalogo = () => leerCatalogo(async (sql) => (await db.query(sql)).rows as never[]);
+  beforeAll(async () => {
+    db = await baseMigrada("talento-comunidad");
+  });
+  afterAll(async () => {
+    await db?.close();
+  });
+
+  it("hoy no tiene otra, y cada una de las 9 existe", async () => {
+    assert.deepStrictEqual(revisarDuenos(await catalogo(), "talento-comunidad"), []);
+  });
+
+  it("una tabla inventada de tesoreria es una falta", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("create table tesoreria.inventada (id uuid primary key)");
+      assert.deepStrictEqual(revisarDuenos(await catalogo(), "talento-comunidad"), [
+        "tesoreria.inventada: es del ERP y no es de las 9 que esperan al paso 11; va solo en la base del ERP",
+      ]);
+    });
+  });
+
+  it("si una de las 9 ya no existe, es una falta: se retira en el paso 11, contando sus filas", async () => {
+    await enTransaccion(db, async () => {
+      await db.exec("drop table tesoreria.uso_de_medio cascade");
+      assert.deepStrictEqual(revisarDuenos(await catalogo(), "talento-comunidad"), [
+        "tesoreria.uso_de_medio: es de las 9 que esperan al paso 11 y ya no existe; se retira en el paso 11, contando sus filas",
+      ]);
+    });
+  });
+});
