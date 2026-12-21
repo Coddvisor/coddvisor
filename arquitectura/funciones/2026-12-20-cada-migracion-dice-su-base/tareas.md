@@ -141,9 +141,9 @@ trae el resto.
   compara la lista de destinos con 02. Necesita: T14. Cumple: BD-16, CT-01.
   Hecho cuando: la prueba que compara la lista con 02 pasa, también tabla por
   tabla en `nucleo`, `control` y `configuracion`. (hecha por FA, 2026-12-20)
-- [ ] T30 06 y `.github/pull_request_template.md`, juntos. Necesita: T29.
+- [x] T30 06 y `.github/pull_request_template.md`, juntos. Necesita: T29.
   Cumple: RNF-PRO-05.
-  Hecho cuando: `plantilla-de-solicitud.test.mjs` pasa.
+  Hecho cuando: `plantilla-de-solicitud.test.mjs` pasa. (hecha por FA, 2026-12-20)
 - [ ] T31 `CLAUDE.md`, `arquitectura/talento/CLAUDE.md` (la fila «Las
   tablas» pasa a `paquetes/base/migraciones-talento-comunidad/`), 07, la skill
   y el revisor de la base, los LEEME y la propuesta (el paso 7, el retiro
