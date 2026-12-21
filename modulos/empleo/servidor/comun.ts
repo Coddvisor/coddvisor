@@ -18,7 +18,7 @@ export const SIN_SESION: Fallo = { status: 403, clave: "talento.errores.sin_sesi
 /** Los valores de Sec-Fetch-Site de un pedido que nació en otra página (RF-TAL-25). */
 const DE_OTRA_PAGINA: ReadonlySet<string> = new Set(["cross-site", "same-site"]);
 
-export const json =<T extends z.ZodType>(schema: T, description: string) => ({
+export const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { "application/json": { schema } },
   description,
 });
