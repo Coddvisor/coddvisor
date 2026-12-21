@@ -1425,10 +1425,14 @@ mover el archivo. En el texto de cada migración nueva (`revisarDestinos`, que
 lee también lo que corre un `EXECUTE`) frena:
 
 - una migración nueva en lo ya despachado, que está cerrado;
-- una de la base pública que crea o llena una tabla del ERP;
+- una de la base pública que crea o llena una tabla del ERP, que le cambia la
+  forma, que crea un esquema o una vista del ERP, o que crea o reemplaza una
+  función del ERP (la corrección de una función de las 9 tablas va en una
+  común; la de un módulo, en la del ERP);
 - una del ERP que crea o llena una tabla de las cuentas, de Talento o de la
-  comunidad, también una fila de permisos, que va en una común;
-- una común que crea una tabla que no es común; que llena una que no es común,
+  comunidad, también una fila de permisos, que va en una común; o que
+  reemplaza una función de las 9 tablas, que va en una común;
+- una común que crea un esquema o una tabla que no es común; que llena una que no es común,
   salvo las filas de permisos y las 9 tablas; que cambia la forma de una tabla
   del ERP o de Talento; o que nombra algo que existe en una sola base;
 - una común que reemplaza `nucleo.rol_de_puertas`;
@@ -1439,12 +1443,16 @@ lee también lo que corre un `EXECUTE`) frena:
 Lo prueban `paquetes/base/pruebas/regla-6-en-el-texto.test.ts`,
 `bases.test.ts` y `sellos-por-base.test.ts`. En el catálogo de cada base de
 pruebas (`revisarDuenos`), todo esquema, tabla y función tiene dueño; la base
-pública no tiene nada del ERP fuera de las 9 tablas, y cada una sigue
-existiendo; y la del ERP no tiene ningún esquema, tabla, función ni rol de
+pública no tiene ningún esquema, tabla ni vista del ERP fuera de las 9 tablas y
+su esquema, y cada una sigue existiendo; y la del ERP no tiene ningún esquema, tabla, función ni rol de
 Talento o de la comunidad (`destinos.test.ts` y `retiro-de-talento.test.ts`).
 Lo que la máquina no ve lo revisa una persona: que un esquema nuevo tenga en la
-lista el dueño correcto, y que una función común no lea una columna que existe
-en una sola base (eso lo atrapa la base de pruebas del ERP cuando corre).
+lista el dueño correcto; que una función común no lea una columna que existe
+en una sola base (eso lo atrapa la base de pruebas del ERP cuando corre); que
+la base pública no reciba una función del ERP por otro camino que el texto, que
+ya la frena (el catálogo todavía no las mira: hoy hay 32 junto a las 9 tablas);
+y los nombres que una migración arma con `%I` dentro de un `EXECUTE`
+(`format('insert into %I.%I …', 'identidad', 'permiso')`), que el texto no ve.
 (Cambio del 20-dic-2026, plan «Cada migración dice para qué base es», D8:
 antes era la pregunta 6 de «Reglas que revisa una persona». Decía que la
 cadena de `paquetes/base/migraciones/` era una sola y que ninguna migración ni
@@ -1567,8 +1575,10 @@ de Talento. Cambio del 20-dic-2026, D7: antes había una sola foto.)
 Las dos fotos se comparan entre sí (`paquetes/base/deriva.ts`). Lo común, lo
 de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
 11 dicen lo mismo en las dos, salvo una lista cerrada con su porqué
-(`DERIVA_PERMITIDA`; hoy solo `nucleo.rol_de_puertas`, BD-14). Los permisos
-del rol de Talento, que el retiro quita, no cuentan como diferencia. Si una
+(`DERIVA_PERMITIDA`; hoy solo `nucleo.rol_de_puertas`, BD-14). Los roles de
+una sola base (`ROLES` de `paquetes/base/destinos.ts`, con su dueño) y sus
+permisos no cuentan como diferencia: el de Talento, que el retiro quita, y el
+de cada área nueva del ERP, que se suma ahí en la migración que lo crea. Si una
 foto dice distinto que la otra, alguien escribió algo de las dos bases en la
 carpeta de una sola, y la otra base no lo va a recibir
 (`paquetes/base/pruebas/deriva.test.ts`). Una tabla nueva de las cuentas nace
@@ -1615,7 +1625,8 @@ Ninguna común se une sin aplicarse antes en las bases de pruebas de las dos,
 armadas como nacerán (`nace-gestion.test.ts` y su carrera). Qué se hace si
 una común falla en una base real después de llegar a la otra lo escribe el
 paso 11 de la propuesta, antes del primer cambio real del ERP: hasta entonces,
-la base del ERP solo existe en las pruebas.
+la base del ERP solo existe en las pruebas. (Cambio del 20-dic-2026, plan «Cada
+migración dice para qué base es», D2 y D9: antes había una sola base.)
 
 Hay una sola excepción: corregir una migración aceptada que **nunca llegó a
 una base real y que no se puede aplicar**. Que no se puede aplicar lo demuestra

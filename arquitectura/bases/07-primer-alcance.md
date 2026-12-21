@@ -157,8 +157,9 @@ Desde el 20-dic-2026, las tablas nuevas del sistema (el catálogo, la contabilid
 básica y la caja, también las de HAB-08) van en la base del ERP, y su migración,
 en `paquetes/base/migraciones-gestion/` (`02-base-de-datos.md`, BD-15, regla 6).
 Ese trabajo, el paso 7 de `../propuestas/bases-por-producto.md`
-(`../funciones/2026-12-20-cada-migracion-dice-su-base/`), no está contado arriba:
-la fecha se recalcula con él. (Cambio del 20-dic-2026: antes esas tablas
+(`../funciones/2026-12-20-cada-migracion-dice-su-base/`), se hizo el
+20-dic-2026 y no estaba contado arriba: la fecha de la ola 0 se recalcula con
+él. (Cambio del 20-dic-2026: antes esas tablas
 esperaban a que una migración pudiera decir para qué base es, y el paso 7 no
 tenía plan.)
 

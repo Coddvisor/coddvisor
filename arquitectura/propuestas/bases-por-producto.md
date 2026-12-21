@@ -50,8 +50,8 @@ Hay otra razón para decidirlo ahora. La cadena de `paquetes/base/migraciones/`
 era una sola, y al unir a `main` se aplica sola en `coddvisor-talento-comunidad`
 (`.github/workflows/migraciones-talento.yml`). (Desde el 20-dic-2026, con el
 paso 7, cada migración dice su base por su carpeta y lo de esa carpeta quedó
-cerrado: `../bases/02-base-de-datos.md`, BD-15.) Hoy el ERP tiene ahí 6 tablas,
-las de medios de cobro. La caja, las ventas y los gastos suman 141 tareas en sus
+cerrado: `../bases/02-base-de-datos.md`, BD-15.) Hoy el ERP tiene ahí 9 tablas,
+las 6 de medios de cobro y las 3 de los módulos. La caja, las ventas y los gastos suman 141 tareas en sus
 planes, con 138 sin hacer: cada tabla que entre ahí habrá que sacarla después.
 Lo mismo pasa con la siembra de los datos del Perú, que corre en esa misma base:
 si un día escribiera en una tabla del ERP que no está ahí, la corrida fallaría y
@@ -61,7 +61,7 @@ Talento dejaría de publicarse, porque espera a ese flujo.
 
 | Base | Qué guarda hoy | Qué va a guardar | Cuándo |
 |---|---|---|---|
-| `coddvisor-talento-comunidad`, la casa pública (antes `coddvisor-talento`) | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. El equipo de Coddvisor y sus roles, y los parámetros legales del Perú. Y 6 tablas del ERP, las de medios de cobro. Son datos de prueba del equipo: Talento todavía no abrió | Lo mismo, y además la comunidad, en su esquema y con su rol, y el padrón de la SUNAT cuando se carguen sus llaves (paso 2). Las 6 tablas de medios de cobro se van a `coddvisor-gestion` | Ya existe. Talento abre con las cuentas adentro |
+| `coddvisor-talento-comunidad`, la casa pública (antes `coddvisor-talento`) | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. El equipo de Coddvisor y sus roles, y los parámetros legales del Perú. Y 9 tablas del ERP, las 6 de medios de cobro y las 3 de los módulos. Son datos de prueba del equipo: Talento todavía no abrió | Lo mismo, y además la comunidad, en su esquema y con su rol, y el padrón de la SUNAT cuando se carguen sus llaves (paso 2). Las 9 tablas del ERP se van a `coddvisor-gestion` | Ya existe. Talento abre con las cuentas adentro |
 | `coddvisor-gestion`, la casa de los negocios | Todavía no existe | Todo el ERP: medios de cobro, caja, ventas, compras y gastos, catálogo, inventario, contabilidad, clientes y proveedores, facturación y las reglas de cada tienda, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
 | `coddvisor-web`, el sitio | El contador de visitas, que no guarda datos de nadie; los pedidos de «Quiero ser de los primeros»; el panel del equipo y sus accesos; las preguntas de las guías y el libro de reclamaciones | Lo mismo. Sin cuentas de clientes ni datos de negocios | Ya existe. No cambia |
 | `coddvisor-sistema`, la que se retira | La comunidad, que hoy solo se lee. Las tablas de cuentas del sistema de `sistema/` siguen ahí, vacías: esas cuentas se olvidaron el 12-dic-2026 y solo quedan en las copias de respaldo hasta que venzan | Nada. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento-comunidad` |
