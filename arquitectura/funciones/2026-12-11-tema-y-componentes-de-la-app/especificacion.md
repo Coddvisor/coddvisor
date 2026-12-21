@@ -3,7 +3,7 @@
 Autor: DR
 Fecha: 2026-12-11
 Cumple: EX-17, EX-18, EX-26, EX-29
-Aprobó: DR, 2026-12-15
+Aprobó: FA, 2026-12-20
 
 ## Para qué
 
@@ -56,9 +56,9 @@ un aviso de «sin internet».
    - el título y el párrafo con que se escribe: en el teléfono, una pantalla
      no puede mostrar un texto sin un componente, y el catálogo es el único
      que lo dibuja;
-   - el Marco, con la barra de abajo que siempre marca una pestaña, o «Más», y
-     solo una; lo que ocupa toda la pantalla, como la caja del punto de venta,
-     va sin la barra (EX-26);
+   - el Marco, con la barra de abajo que siempre marca una pestaña, «Más» o
+     la cuenta, y solo una; lo que ocupa toda la pantalla, como la caja del
+     punto de venta, va sin la barra (EX-26);
    - los cuatro estados de una pantalla: vacía, cargando, con un error y sin
      internet;
    - la tabla (EX-29). En el celular es la misma tabla que en la computadora,
@@ -135,3 +135,9 @@ Ninguna.
 - ¿Cómo es la tabla en el celular? Como dice EX-29: las mismas columnas, la primera y la del importe fijas, los importes a la derecha, el total al pie y tocar una fila abre su registro. DR, 2026-12-11.
 - Al revisar las tareas de «La app arranca»: ¿qué ve la dueña cuando las filas redondeadas de una tabla no suman su total? Las filas se muestran repartidas para que sumen el total que se ve; lo guardado no cambia. Lo hace esta tabla. DR, 2026-12-11.
 - Al planear: ¿con qué escribe un texto una pantalla del teléfono, si la regla del teléfono le prohíbe el `Text` de React Native? Con el título y el párrafo del catálogo, que se suman a esta función en la web y en la app. Las piezas de la entrada de Talento que pide R16 (el botón de Google, el marco de la entrada, el aviso de error, la tarjeta y la lista de datos) no entran aquí: quedan en su tarea T27. DR, 2026-12-15.
+- Por «La web arranca»: ¿qué marca la barra cuando la pantalla no tiene fila
+  en el menú (la cuenta, elegir negocio)? La cuenta, si la barra la tiene,
+  como en Talento; si no, «Más». Ajustes y Ayuda marcan «Más» solo cuando no
+  tienen pestaña en la barra. EX-26 se pone al día en la solicitud de
+  documentos de «La web arranca» (`../2026-12-11-la-web-arranca/`). FA,
+  2026-12-20 (modo cambio; se le avisa a DR, que lo escribió).
