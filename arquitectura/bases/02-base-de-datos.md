@@ -1342,6 +1342,117 @@ nombre y huella por huella (`bases.test.ts`). (Cambio del 20-dic-2026, plan
 `paquetes/base/migraciones/` era una sola, con un solo sello, y todo lo que se
 unía a `main` llegaba a la base pública.)
 
+**La regla 6: cada tabla va en la base de su producto.** Las de las cuentas,
+Talento y la comunidad viven en la base pública; las del ERP, en la suya. Para
+saber de quién es una tabla, se mira qué producto escribe sus filas. Cada
+esquema y cada tabla de hoy tiene su dueño en una lista cerrada que lee la
+máquina, `DESTINOS` en `paquetes/base/destinos.ts`, y esta lista dice lo
+mismo en palabras: lo exige `herramientas/destinos-en-02.test.ts`. Un esquema
+que no está en la lista es una falta: se suma con su dueño a la lista y a esta
+regla, en la misma solicitud.
+
+- **Lo común** llega a las dos bases, y va en `migraciones-comun/`: los
+  esquemas `extensions`, `cola` y `pgmq`, y las tablas
+  `nucleo.tabla_registrada`, `nucleo.moneda`, `nucleo.parametro_legal` y
+  `control.migracion_aplicada`.
+- **Las cuentas** viven en la base pública, y sus tablas nuevas van en
+  `migraciones-talento-comunidad/`: los esquemas `nucleo`, `control`,
+  `identidad` y `portero`, salvo las tablas que esta lista da a otro dueño. Y
+  de `configuracion`, los planes y lo que trae cada uno
+  (`configuracion.plan`, `configuracion.plan_del_negocio` y
+  `configuracion.derecho`), la situación tributaria
+  (`configuracion.situacion_tributaria` y
+  `configuracion.situacion_de_la_empresa`) y lo que se ofrece al registrarse
+  (`configuracion.pais_ofrecido`, `configuracion.plan_en_el_registro` y
+  `configuracion.situacion_en_el_registro`), con sus funciones
+  `configuracion.plan_vigente()` y `configuracion.derecho_del_negocio()`.
+- **Talento y la comunidad** llegan solo a la base pública, y van en
+  `migraciones-talento-comunidad/`: los esquemas `empleo` y `comunidad`, y las
+  13 tablas de control de Talento, `control.aviso_publicado_de`,
+  `control.cancelacion_del_negocio`, `control.direccion_verificada`,
+  `control.intento_de_revisar_ruc`, `control.lectura_del_equipo`,
+  `control.olvido`, `control.postulacion_vista`,
+  `control.reporte_contado_de_cuenta`, `control.reporte_de_aviso`,
+  `control.reportes_del_dia`, `control.revision_del_equipo`,
+  `control.verificacion_negocio` y `control.visita_por_hora`. Su rol de
+  puertas es `coddvisor_puertas_empleo`.
+- **El ERP** llega solo a la base del ERP, y va en `migraciones-gestion/`: los
+  esquemas `tesoreria`, `ventas`, `catalogo`, `inventario`, `contabilidad` y
+  `terceros`. Y de `configuracion`, los módulos, las reglas de la tienda, las
+  trabas y las opciones para anotar: `configuracion.modulo*`,
+  `configuracion.regla_de_tienda*`, `configuracion.traba*` y
+  `configuracion.opcion_para_anotar*` (el asterisco vale por la tabla con ese
+  nombre y por las que lo siguen con un guion bajo). También las funciones de los
+  módulos, `configuracion.anotar_modulo()`,
+  `configuracion.modulos_del_negocio()`, `configuracion.modulos_del_plan()`,
+  `configuracion.sembrar_modulos()`, `configuracion.trabar_modulos()` e
+  `identidad.encender_modulo()`, cuyas próximas versiones nacen en
+  `migraciones-gestion/`.
+
+Lo común lleva también las funciones de las cuentas (las de `nucleo`,
+`identidad`, `portero` y `control`, y las de los planes), porque las dos bases
+tienen sus tablas. Y lleva las filas de permisos (`identidad.permiso` y
+`identidad.permiso_de_rol`), aunque nombren una acción del ERP: el registro de
+las cuentas las lee para dar accesos. No lleva `nucleo.rol_de_puertas`, que
+cada base tiene a su manera (BD-14), ni nombra nada que exista en una sola
+base: ni del ERP, ni de Talento o la comunidad, ni una tabla nacida en
+`migraciones-talento-comunidad/` o en `migraciones-gestion/`.
+
+Las 9 tablas del ERP que ya estaban en la base pública esperan ahí al paso 11
+de la propuesta, que las retira contando sus filas: las 6 de los medios de
+cobro (`tesoreria.cambio_de_medios`, `tesoreria.medio_de_cobro`,
+`tesoreria.medio_de_fabrica`, `tesoreria.operacion`, `tesoreria.uso_de_medio`
+y `tesoreria.version_de_medios`) y las 3 de los módulos
+(`configuracion.modulo`, `configuracion.modulo_de_fabrica` y
+`configuracion.modulo_del_negocio`). La base del ERP las recibe con lo ya
+despachado. Hasta el paso 11 son iguales en las dos bases: ningún cambio les
+suma columnas ni les cambia la forma, y una corrección de lo que falla llega a
+las dos como cambio común, con `-- reemplaza:` sobre sus funciones. Las tablas
+nuevas del ERP que viven en su mismo esquema, como la caja, van solo en
+`migraciones-gestion/`.
+
+La siembra de cada país sigue la misma regla. En el Perú, `sembrarPeru`
+(`paquetes/paises/pe/semillas.ts`) siembra la base pública con lo común (la
+moneda y los parámetros legales) y con los medios de cobro de fábrica, que
+siguen ahí, como sus tablas, hasta el paso 11. `sembrarGestionPeru`
+(`semillas-de-gestion.ts`) siembra la del ERP con lo mismo y con lo que sume
+el ERP, que nunca llega a la base pública. Cada siembra es todo o nada, y
+repetirla no cambia nada (`paquetes/paises/pe/pruebas/semillas.test.ts` y
+`semillas-de-gestion.test.ts`). Sumar un país es sumar su siembra.
+
+La regla la revisa la máquina en dos lugares, y cada mensaje dice a qué carpeta
+mover el archivo. En el texto de cada migración nueva (`revisarDestinos`, que
+lee también lo que corre un `EXECUTE`) frena:
+
+- una migración nueva en lo ya despachado, que está cerrado;
+- una de la base pública que crea o llena una tabla del ERP;
+- una del ERP que crea o llena una tabla de las cuentas, de Talento o de la
+  comunidad, también una fila de permisos, que va en una común;
+- una común que crea una tabla que no es común; que llena una que no es común,
+  salvo las filas de permisos y las 9 tablas; que cambia la forma de una tabla
+  del ERP o de Talento; o que nombra algo que existe en una sola base;
+- una común que reemplaza `nucleo.rol_de_puertas`;
+- un esquema sin dueño en la lista;
+- una migración sin sellar, o con una fecha que no va después de lo último de
+  sus bases.
+
+Lo prueban `paquetes/base/pruebas/regla-6-en-el-texto.test.ts`,
+`bases.test.ts` y `sellos-por-base.test.ts`. En el catálogo de cada base de
+pruebas (`revisarDuenos`), todo esquema, tabla y función tiene dueño; la base
+pública no tiene nada del ERP fuera de las 9 tablas, y cada una sigue
+existiendo; y la del ERP no tiene ningún esquema, tabla, función ni rol de
+Talento o de la comunidad (`destinos.test.ts` y `retiro-de-talento.test.ts`).
+Lo que la máquina no ve lo revisa una persona: que un esquema nuevo tenga en la
+lista el dueño correcto, y que una función común no lea una columna que existe
+en una sola base (eso lo atrapa la base de pruebas del ERP cuando corre).
+(Cambio del 20-dic-2026, plan «Cada migración dice para qué base es», D8:
+antes era la pregunta 6 de «Reglas que revisa una persona». Decía que la
+cadena de `paquetes/base/migraciones/` era una sola y que ninguna migración ni
+siembra nueva creaba ni llenaba una tabla del ERP hasta que una migración
+pudiera decir su base. Ahora la regla nombra los cuatro dueños, dice que una
+fila de permisos común puede nombrar una acción del ERP, y la revisa la
+máquina.)
+
 **La base del ERP nace sin Talento.** Recibe lo ya despachado, igual que la
 pública, y el primer archivo de `migraciones-gestion/`
 (`20270102090000_el_erp_nace_sin_talento.sql`, que empieza con
@@ -1738,6 +1849,23 @@ de una. La copia propia de cada noche (por construir) no debe llevar sus datos; 
 copia diaria del proveedor sí los incluye. Su porqué está en el plan de
 R9, decisiones 7, 8 y 10. Pendiente de la aprobación de un administrador.
 
+**Cada base, su plano de control.** En el monorepo nuevo las listas cerradas
+del verificador (`TABLAS_DE_CONTROL`, `CONTROL_QUE_APUNTA_FUERA` y
+`APERTURAS_SIN_NEGOCIO`, en `paquetes/base/verificador.ts`) siguen siendo una
+sola, y cada base las cumple solo en lo que existe en ella según la regla 6 de
+BD-15 (`revisarCatalogo(consultar, base)`). La base pública lleva todo su plano
+de control. La del ERP lleva lo común, que empieza por el registro de los
+cambios aplicados (`control.migracion_aplicada`, donde su migrador anota cada
+archivo desde el primero) y sigue con el registro de tablas; y lo de las
+cuentas, que llega vacío con lo ya despachado. No lleva las 13 tablas de
+control de Talento: el retiro se las quita (BD-15). Las reglas son las mismas
+en las dos, y el verificador da cero faltas en cada una
+(`paquetes/base/pruebas/verificador-por-base.test.ts`). Qué tablas de las
+cuentas serán una copia en la base del ERP lo decide la ficha, en el paso 12
+de `../propuestas/bases-por-producto.md`. (Cambio del 20-dic-2026, plan «Cada
+migración dice para qué base es», D8: antes había una sola base y el
+verificador revisaba solo esa.)
+
 **BD-17. Los datos personales no dejan rastro en los resúmenes de la base.**
 La base guarda resúmenes de cada columna (los valores más frecuentes, los
 rangos) para planear las consultas, y los guarda mezclando a todos los
@@ -1832,27 +1960,15 @@ No todo se puede revisar con un programa. Quien revisa un cambio pregunta:
 5. **¿Lo propio de un cliente va en columnas nuevas?** No. Va en un campo
    `campos_propios` validado contra su definición. Lo fiscal y lo que se
    filtra o se suma va en columnas con tipo.
-6. **¿La tabla va en la base de su producto?** Las de Talento, las cuentas y la
-   comunidad van en `coddvisor-talento-comunidad`; las del ERP, en
-   `coddvisor-gestion` (`../propuestas/bases-por-producto.md`). La cadena de
-   `paquetes/base/migraciones/` es una sola y al unirse se aplica en la de
-   Talento. Por eso, hasta que una migración pueda decir para qué base es,
-   **ninguna migración ni siembra nueva crea ni llena una tabla del ERP**. Para
-   saber de quién es una tabla, se mira qué producto escribe sus filas:
-   - **Del ERP, esperan:** todo lo de medios de cobro, caja, ventas, compras y
-     gastos, catálogo, inventario, contabilidad, clientes y proveedores y
-     facturación; y de `configuracion`, las reglas de la tienda, las trabas y las
-     opciones para anotar.
-   - **Del registro, siguen:** `nucleo`, `identidad`, `control` y, de
-     `configuracion`, los planes, la situación tributaria y lo que se ofrece al
-     registrarse.
-   - **De los dos, siguen:** las funciones de `nucleo` e `identidad` y las filas
-     de permisos. Van siempre en la cadena común, y no nombran nada del ERP.
-
-   En las 6 tablas de medios de cobro que ya están ahí solo se corrige lo que
-   falla: una columna, una tabla o una puerta nueva espera. Cuando una migración
-   pueda decir su base, esta pregunta pasa a ser una revisión automática (BD-15).
-   (Regla nueva del 20-dic-2026.)
+6. **¿La tabla va en la base de su producto?** Desde el 20-dic-2026 lo revisa
+   la máquina: es la regla 6 de BD-15, «La regla 6: cada tabla va en la base de
+   su producto». A quien revisa le queda lo que la máquina no ve: que un esquema
+   nuevo tenga en `paquetes/base/destinos.ts` el dueño que escribe sus filas, y
+   que una función común no lea una columna que existe en una sola base.
+   (Cambio del 20-dic-2026, plan «Cada migración dice para qué base es»: antes
+   la respondía entera una persona, porque la cadena de
+   `paquetes/base/migraciones/` era una sola, y ninguna migración ni siembra
+   nueva podía crear ni llenar una tabla del ERP.)
 
 ## Lo que todavía no existe
 

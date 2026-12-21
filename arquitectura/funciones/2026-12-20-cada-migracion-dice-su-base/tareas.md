@@ -134,13 +134,13 @@ trae el resto.
   T24. Cumple: BD-01, BD-14, BD-15.
   Hecho cuando: cada frase nombra la prueba que la cumple y `pnpm verificar`
   pasa. (hecha por FA, 2026-12-20)
-- [ ] T29 02: BD-16 y la regla 6 pasan a la máquina. La regla 6 dice que una
+- [x] T29 02: BD-16 y la regla 6 pasan a la máquina. La regla 6 dice que una
   fila de permisos común puede nombrar una acción del ERP, y que lo común
   lleva las funciones de las cuentas (`nucleo`, `identidad`, `portero`,
   `control` y las de los planes). También 05 (CT-01) y 00, y la prueba que
   compara la lista de destinos con 02. Necesita: T14. Cumple: BD-16, CT-01.
   Hecho cuando: la prueba que compara la lista con 02 pasa, también tabla por
-  tabla en `nucleo`, `control` y `configuracion`.
+  tabla en `nucleo`, `control` y `configuracion`. (hecha por FA, 2026-12-20)
 - [ ] T30 06 y `.github/pull_request_template.md`, juntos. Necesita: T29.
   Cumple: RNF-PRO-05.
   Hecho cuando: `plantilla-de-solicitud.test.mjs` pasa.
