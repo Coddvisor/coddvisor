@@ -61,6 +61,9 @@ test("RF-TAL-24: el panel del equipo no se cuenta aunque su dirección venga con
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ correo: perfil.email }),
   });
+  // La visita de la cuenta sale después de pintarse: se espera antes de escuchar, para no tomarla
+  // por una del panel.
+  await page.waitForLoadState("networkidle");
   const vistas = visitas(page);
   await page.goto("/Equipo");
   // Es el panel: la misma página que /equipo, que le pide anotar el segundo paso.
