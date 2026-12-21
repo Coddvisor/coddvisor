@@ -10,7 +10,7 @@ import * as contratos from "../contratos/publico.ts";
 const ENTRADA: string = "@coddvisor/empleo/contratos/valores";
 
 describe("RF-TAL-27: la entrada de empleo sin Zod", () => {
-  it.fails("RF-TAL-27: se llega por el nombre del paquete y trae los valores de la web", async () => {
+  it("RF-TAL-27: se llega por el nombre del paquete y trae los valores de la web", async () => {
     const valores = (await import(ENTRADA)) as Record<string, unknown>;
     expect(Object.keys(valores).sort()).toEqual([
       "CELULAR",
@@ -27,14 +27,14 @@ describe("RF-TAL-27: la entrada de empleo sin Zod", () => {
     ]);
   });
 
-  it.fails("RF-TAL-27: cada nombre es el mismo valor que dan los contratos", async () => {
+  it("RF-TAL-27: cada nombre es el mismo valor que dan los contratos", async () => {
     const valores = (await import(ENTRADA)) as Record<string, unknown>;
     const todos = contratos as Record<string, unknown>;
     for (const [nombre, valor] of Object.entries(valores))
       expect(todos[nombre], nombre).toBe(valor);
   });
 
-  it.fails("RF-TAL-27: valores.ts no importa nada", () => {
+  it("RF-TAL-27: valores.ts no importa nada", () => {
     const fuente = readFileSync(new URL("../contratos/valores.ts", import.meta.url), "utf8");
     const sinComentarios = fuente.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
     expect(sinComentarios).not.toMatch(/\bimport\b|\bfrom\s*["']/);
