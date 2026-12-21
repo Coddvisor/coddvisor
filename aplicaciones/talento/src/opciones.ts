@@ -6,7 +6,7 @@ import {
   detalleEnFrase,
   opcionEnFrase,
   sueldoEnFrase,
-} from "@coddvisor/empleo/contratos";
+} from "@coddvisor/empleo/contratos/frases";
 import { monto } from "./formato.ts";
 
 /** «S/ 1,300.00 al mes», o null si falta el sueldo o la unidad. */

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { carpetaDelSitio } from '../../sitio.mjs';
-import { BASES, LIMITES } from '../configuracion.mjs';
+import { BASES, ESQUEMAS_DE_LA_PLATAFORMA, LIMITES } from '../configuracion.mjs';
 import {
   archivoDeLaCopia,
   consultaDeConteo,
@@ -26,6 +26,7 @@ import {
   tablasQueNoCoinciden,
   textoPublico,
   totalDeFilas,
+  variablesDeLaPregunta,
 } from '../copia.mjs';
 import { consultaDeLaBase, leerLaBase } from '../copiar.mjs';
 
@@ -107,9 +108,11 @@ describe('los esquemas que tiene que traer cada base', () => {
     for (const [base, { repositorio, migraciones, esquemas }] of Object.entries(BASES)) {
       assert.ok(Object.hasOwn(raices, repositorio), `${base}: no se sabe dónde está ${repositorio}`);
       const carpeta = join(raices[repositorio], migraciones);
-      const textos = readdirSync(carpeta).filter((a) => a.endsWith('.sql')).map((a) => readFileSync(join(carpeta, a), 'utf8'));
+      // En el orden en que se aplican: un esquema que una posterior borra ya no cuenta.
+      const textos = readdirSync(carpeta).filter((a) => a.endsWith('.sql')).sort().map((a) => readFileSync(join(carpeta, a), 'utf8'));
       assert.ok(textos.length > 0, `no hay migraciones de ${base}`);
-      assert.deepEqual([...esquemas].sort(), esquemasDeLasMigraciones(textos), `los esquemas de ${base} en configuracion.mjs no son los de sus migraciones`);
+      const propios = esquemasDeLasMigraciones(textos).filter((e) => !ESQUEMAS_DE_LA_PLATAFORMA.includes(e));
+      assert.deepEqual([...esquemas].sort(), propios, `los esquemas de ${base} en configuracion.mjs no son los de sus migraciones`);
     }
   });
 
@@ -117,7 +120,7 @@ describe('los esquemas que tiene que traer cada base', () => {
     assert.deepEqual(esquemasDeLasMigraciones(['create schema nucleo;', 'CREATE SCHEMA IF NOT EXISTS sitio;', 'create schema nucleo;']), ['nucleo', 'sitio']);
   });
 
-  test('cada base tiene su marca en uno de sus esquemas, y las dos son distintas', () => {
+  test('cada base tiene su marca en uno de sus esquemas, y todas son distintas', () => {
     const marcas = Object.values(BASES).map((b) => b.marca);
     assert.equal(new Set(marcas).size, marcas.length);
     for (const { marca, esquemas } of Object.values(BASES)) assert.ok(esquemas.includes(marca.split('.')[0]), marca);
@@ -284,6 +287,22 @@ describe('las notas de cada copia y si las copias están encendidas', () => {
     assert.deepEqual(estadoDeLasCopias({ A: '', B: undefined }), { estado: 'apagadas', faltan: ['A', 'B'] });
     assert.deepEqual(estadoDeLasCopias({ A: 'x', B: 'y' }), { estado: 'encendidas', faltan: [] });
     assert.deepEqual(estadoDeLasCopias({ B: '  ', A: 'x', C: '' }), { estado: 'a medias', faltan: ['B', 'C'] });
+  });
+
+  test('si falta la conexión, dice el nombre del secreto que la llena en el entorno «copias», no el de la variable', () => {
+    const entorno = { CODDVISOR_COPIA_CONEXION: '', CODDVISOR_COPIA_TOKEN: 'cargado' };
+    const valores = variablesDeLaPregunta(['CODDVISOR_COPIA_CONEXION=CODDVISOR_COPIA_TALENTO_CONEXION', 'CODDVISOR_COPIA_TOKEN'], entorno);
+    assert.deepEqual(valores, { CODDVISOR_COPIA_TALENTO_CONEXION: '', CODDVISOR_COPIA_TOKEN: 'cargado' });
+    assert.deepEqual(estadoDeLasCopias(valores), { estado: 'a medias', faltan: ['CODDVISOR_COPIA_TALENTO_CONEXION'] });
+    // Cada base muestra su propio secreto.
+    for (const { secreto } of Object.values(BASES)) {
+      const { faltan } = estadoDeLasCopias(variablesDeLaPregunta([`CODDVISOR_COPIA_CONEXION=${secreto}`, 'CODDVISOR_COPIA_TOKEN'], entorno));
+      assert.deepEqual(faltan, [secreto]);
+    }
+  });
+
+  test('una etiqueta vacía no esconde la variable: se muestra su propio nombre', () => {
+    assert.deepEqual(variablesDeLaPregunta(['A=', 'B'], { A: 'x' }), { A: 'x', B: undefined });
   });
 });
 

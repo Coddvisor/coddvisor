@@ -146,8 +146,9 @@ confirmar, ola 6).
   en la caja, una cuenta o un aplicativo, como en la maqueta.
 - **Lo demás de tesorería** (cuentas, bancos, cobros y pagos): este alcance
   crea el módulo solo con sus medios de cobro.
-- **Entrar, el marco con su menú y guardar un negocio sin RUC**: son de la
-  entrada nueva y de «La web arranca», que preparan otras sesiones del equipo.
+- **Entrar y el marco con su menú**: son de la entrada nueva y de «La web
+  arranca». Guardar la situación tributaria del negocio (sin RUC) es de «Dar
+  acceso por invitación» (su T4).
 - **Cobrar**: la pantalla de vender y el vuelto al cobrar son de RF-VEN-05.
   Esta función deja listos los medios prendidos, su orden y cuál da vuelto.
 - **Abrir y cerrar la caja**, entradas, salidas, gastos y compras
@@ -217,3 +218,11 @@ Aclaró DN el 11-dic-2026.
   pantallas y cortó su `/api`: la función habría quedado sin puerta. Lo que la
   función hace no cambia; cambian el plan, las tareas y que se entregue en dos
   partes. DN, 2026-12-11.
+- ¿Qué trae «La web arranca» (`../2026-12-11-la-web-arranca/`) y qué trae esta
+  función? «La web arranca» trae el marco, el menú como dato y el filtro que
+  esconde lo apagado; no trae el negocio sin RUC, que es la situación
+  tributaria de «Dar acceso por invitación». Esta función siembra la fila
+  `ajustes` con su pantalla, abierta a todo integrante (cada parte muestra lo
+  que su rol puede), y su T20 solo prueba que el interruptor apaga y enciende
+  las filas. Lo que hace la función no cambia. FA, 2026-12-20 (modo
+  cambio; se le avisa a DN, que lo escribió).

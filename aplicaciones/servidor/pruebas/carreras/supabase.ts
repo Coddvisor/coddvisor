@@ -3,7 +3,7 @@
 // real (sin superusuario, se salta la seguridad por fila), con la llave del
 // portero puesta y un rol de entrada para el servidor.
 import { createHash } from "node:crypto";
-import { aplicarMigraciones, listarMigraciones, type Migracion } from "@coddvisor/base";
+import { aplicarMigraciones, type Migracion, migracionesDe } from "@coddvisor/base";
 import postgres from "postgres";
 import {
   GenericContainer,
@@ -67,7 +67,7 @@ export async function baseDeSupabase(
   const contenedor = await imagen.start();
   const base = `${contenedor.getHost()}:${contenedor.getMappedPort(5432)}/postgres`;
   const dueno = await conectar(`postgres://supabase_admin:postgres@${base}`);
-  await migrarComoPostgres(base, migraciones ?? (await listarMigraciones()));
+  await migrarComoPostgres(base, migraciones ?? (await migracionesDe("talento-comunidad")));
   await dueno.unsafe("select portero.poner_llave($1)", [
     createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),
   ]);

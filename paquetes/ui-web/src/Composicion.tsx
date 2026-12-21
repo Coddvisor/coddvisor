@@ -2,7 +2,15 @@
 // la lista de datos, la pila y el formulario. Una pantalla no escribe clases:
 // elige estas piezas.
 import { listaDeDatos, type PropsDePila, pila, tarjeta, titulo } from "@coddvisor/ui-recetas";
-import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 export function Tarjeta({
   titulo: tituloVisible,
@@ -72,13 +80,38 @@ export function Pila({ espacio, children }: { readonly children: ReactNode } & P
   return <div className={pila({ espacio })}>{children}</div>;
 }
 
-/** Un formulario: sus campos uno debajo de otro. Nunca valida con el navegador: lo dice la pantalla. */
+/**
+ * Un formulario: sus campos uno debajo de otro. Nunca valida con el navegador:
+ * lo dice la pantalla. Después de un envío, cuando la pantalla marca un campo,
+ * el foco va al primero, que se lee con su error (EX-04): sin eso, quien no ve
+ * la pantalla no se entera. Mientras un botón suyo espera la respuesta
+ * (aria-busy), el error todavía no llegó.
+ */
 export function Formulario({
   children,
+  onSubmit,
   ...resto
 }: Omit<ComponentProps<"form">, "className" | "style">) {
+  // Cada envío vuelve a dibujar: el mismo error dos veces también se revisa.
+  const [, setEnvios] = useState(0);
+  const envio = useRef<{ formulario: HTMLFormElement; desde: Element | null } | null>(null);
+  useEffect(() => {
+    const e = envio.current;
+    if (!e || e.formulario.querySelector('[aria-busy="true"]')) return;
+    envio.current = null;
+    const campo = e.formulario.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!campo) return;
+    // Enviado desde ese mismo campo (con Enter), pedir el foco otra vez no dice nada: sale y vuelve.
+    if (campo === e.desde && document.activeElement === campo) campo.blur();
+    campo.focus();
+  });
+  const enviar: ComponentProps<"form">["onSubmit"] = (e) => {
+    envio.current = { formulario: e.currentTarget, desde: document.activeElement };
+    setEnvios((n) => n + 1);
+    onSubmit?.(e);
+  };
   return (
-    <form noValidate {...resto} className={pila({ espacio: "grande" })}>
+    <form noValidate {...resto} onSubmit={enviar} className={pila({ espacio: "grande" })}>
       {children}
     </form>
   );

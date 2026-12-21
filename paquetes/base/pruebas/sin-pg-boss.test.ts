@@ -6,7 +6,8 @@
 // migración -- contraer: nueva.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../aplicar.ts";
+import { aplicarMigraciones } from "../aplicar.ts";
+import { migracionesDe } from "../bases.ts";
 import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
 let db: PGlite;
@@ -94,7 +95,7 @@ select x from (
 async function antesDeQuitarlo(): Promise<PGlite> {
   const base = await baseVacia();
   await crearMigrador(base);
-  const todas = await listarMigraciones();
+  const todas = await migracionesDe("talento-comunidad");
   await aplicarMigraciones(
     (s) => base.exec(s),
     todas.filter((m) => m.nombre !== ULTIMA),
@@ -104,7 +105,7 @@ async function antesDeQuitarlo(): Promise<PGlite> {
 }
 
 async function laUltima() {
-  const [ultima] = (await listarMigraciones()).filter((m) => m.nombre === ULTIMA);
+  const [ultima] = (await migracionesDe("talento-comunidad")).filter((m) => m.nombre === ULTIMA);
   if (!ultima) throw new Error(`Falta ${ULTIMA}`);
   return ultima;
 }

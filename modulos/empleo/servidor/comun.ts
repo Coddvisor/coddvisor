@@ -47,6 +47,12 @@ export function crearContextos(d: Dependencias) {
     abrir: (tx: Transaccion, s: SesionDelPedido) => Promise<Fallo | null>,
     fn: (tx: Transaccion, s: SesionDelPedido) => Promise<T>,
   ): Promise<EnContexto<T>> => {
+    // Un pedido que el navegador marca como venido de otro sitio (un enlace o
+    // un formulario de otra página) no cuenta con la sesión: la cookie Lax
+    // viaja en esa navegación, y algunas lecturas dejan huella (quién leyó un
+    // caso, que el negocio vio los mensajes). Sin el encabezado (un navegador
+    // viejo, la app del teléfono) todo sigue igual (RF-TAL-25).
+    if (headers.get("sec-fetch-site") === "cross-site") return { fallo: SIN_SESION };
     const s = await d.sesion(headers);
     if (!s) return { fallo: SIN_SESION };
     try {
