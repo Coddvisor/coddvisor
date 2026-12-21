@@ -353,4 +353,53 @@ describe("empleo: estados imposibles del aviso", () => {
       `salió al público '${publico?.puesto}' sin pasar por el equipo, que leyó y aprobó '${leido?.puesto}'`,
     );
   });
+
+  /** Un aviso publicado y aprobado por el equipo: su cara pública, visible. */
+  async function avisoVisible(g: Negocio): Promise<string> {
+    const id = crypto.randomUUID();
+    await enNegocio(db, g, async () => {
+      await ruc(db, "activo_y_habido");
+      await guardar(db, g, id, "Ayudante de cocina");
+      assert.strictEqual(await publicar(db, id), "en_revision");
+    });
+    await aprobar(db, t, id);
+    return id;
+  }
+
+  // R8, T10: el plazo para corregir vive en la cara pública y solo tiene
+  // sentido mientras está cerrada, dentro de las fechas del aviso.
+  it("RF-TAL-23: un aviso visible no tiene plazo para corregir", async () => {
+    const g = await negocioNuevo(db);
+    const id = await avisoVisible(g);
+    const codigo = await codigoDeErrorEnTransaccion(
+      "update empleo.aviso_publicado set corregir_hasta = now() + interval '1 day' where id = $1",
+      [id],
+    );
+    assert.strictEqual(codigo, "23514", "la base aceptó un plazo para corregir en un aviso visible");
+  });
+
+  it("RF-TAL-23: el plazo para corregir no pasa del vencimiento del aviso", async () => {
+    const g = await negocioNuevo(db);
+    const id = await avisoVisible(g);
+    const despues = await codigoDeErrorEnTransaccion(
+      "update empleo.aviso_publicado set situacion = 'cerrado', corregir_hasta = vence_en + interval '1 day' where id = $1",
+      [id],
+    );
+    assert.strictEqual(despues, "23514", "la base aceptó un plazo que pasa del vencimiento");
+    const dentro = await codigoDeErrorEnTransaccion(
+      "update empleo.aviso_publicado set situacion = 'cerrado', corregir_hasta = vence_en where id = $1",
+      [id],
+    );
+    assert.isNull(dentro, "la base rechazó un plazo que termina el día del vencimiento");
+  });
+
+  /** Corre una sentencia como dueño de la base en una transacción que se deshace, y devuelve su código de error. */
+  async function codigoDeErrorEnTransaccion(sql: string, params: unknown[]) {
+    await db.exec("begin");
+    try {
+      return await codigoDeError(db, sql, params);
+    } finally {
+      await db.exec("rollback");
+    }
+  }
 });
