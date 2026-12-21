@@ -60,6 +60,7 @@
     const cita = E.postulantes.find((x) => x.etapa === 'entrevista');
     const quedan = plan().publicaciones - E.usadas;
     const pend = pendientes();
+    const conCartel = misAvisos().find((a) => !a.estado);
     const vistas = abiertos.reduce((s, a) => s + a.cifras.vistas, 0), postulan = abiertos.reduce((s, a) => s + (a.id === 'a1' ? E.postulantes.length : a.cifras.postulan), 0);
     return {
       titulo: 'Inicio', corto: 'Inicio',
@@ -68,7 +69,7 @@
         <div class="acciones">
           <a class="tarjeta accion principal" href="#publicar"><span class="cuadro">${ic('mas')}</span><span class="doble"><b>Publicar un aviso</b><span class="chico">${quedan > 0 ? `Le ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} ${plan().precio ? 'de su plan' : 'sin costo'} este mes` : `Ya usó las de este mes. La siguiente cuesta ${soles(D.publicacionSuelta)}`}</span></span></a>
           <a class="tarjeta accion" href="#postulantes-a1"><span class="cuadro">${ic('bandeja')}</span><span class="doble"><b>Revisar postulantes</b><span class="chico medio">${nuevos ? `${nuevos} esperan respuesta` : 'Está al día'}</span></span></a>
-          <button class="tarjeta accion" data-accion="cartel" data-id="a1"><span class="cuadro">${ic('qr')}</span><span class="doble"><b>Imprimir el cartel</b><span class="chico medio">Para la puerta del local</span></span></button>
+          ${conCartel ? `<button class="tarjeta accion" data-accion="cartel" data-id="${conCartel.id}"><span class="cuadro">${ic('qr')}</span><span class="doble"><b>Imprimir el cartel</b><span class="chico medio">Para la puerta del local</span></span></button>` : ''}
           <a class="tarjeta accion" href="#mi-gente"><span class="cuadro">${ic('libro')}</span><span class="doble"><b>Llamar a mi gente</b><span class="chico medio">${E.miGente.filter((g) => g.grupo !== 'volver').length} personas en su lista</span></span></a>
         </div>
         <div class="cifras">
@@ -85,7 +86,7 @@
             <section class="tarjeta bloque"><h3>De dónde llega su gente</h3>
               <div class="mini-cifras"><div><b class="cifra">${C.num(vistas)}</b><span>vieron sus avisos</span></div><div><b class="cifra">${postulan}</b><span>postularon</span></div><div><b class="cifra">${E.hecho.cartel ? 0 : '—'}</b><span>por el cartel</span></div></div>
               <p class="chico medio">${E.hecho.cartel ? 'Su cartel está listo. Cuando alguien lo escanee, lo verá aquí.' : 'Pegue el cartel en la puerta: quien lo escanea llega directo al aviso y aquí verá cuántos vinieron por él.'}</p>
-              <button class="btn btn-2" data-accion="cartel" data-id="a1">${ic('qr')}${E.hecho.cartel ? 'Volver a imprimir' : 'Imprimir el cartel'}</button>
+              ${conCartel ? `<button class="btn btn-2" data-accion="cartel" data-id="${conCartel.id}">${ic('qr')}${E.hecho.cartel ? 'Volver a imprimir' : 'Imprimir el cartel'}</button>` : ''}
             </section>
           </aside>
         </div>
@@ -239,7 +240,9 @@
   function dialogoNoSigue(ids) {
     const E = C.E, a = C.aviso('a1'), ps = ids.map(q);
     const uno = ps.length === 1 ? ps[0] : null;
-    const pedidos = C.nombresPedidos(a), faltan = uno ? pedidos.filter((r) => !uno.tiene.includes(r)) : pedidos;
+    // RF-TAL-30: lo que suma o se enseña allí no deja a nadie fuera, así que no puede ser el motivo.
+    const exigidos = C.nombresPedidos({ requisitos: a.requisitos.filter((x) => x.g === 'indispensable') });
+    const faltan = uno ? exigidos.filter((r) => !uno.tiene.includes(r)) : exigidos;
     const elegido = faltan.length && uno ? 'requisito' : 'otra';
     // Responder a quien ya tiene entrevista la cancela, igual que si el negocio la cancelara (RF-TAL-14).
     const citas = ps.filter((x) => x.etapa === 'entrevista');
@@ -280,16 +283,19 @@
     document.getElementById('pub-reqs-aviso').innerHTML = mensaje ? `<div class="aviso-s ${error ? 'error' : 'info'}">${ic(error ? 'alerta' : 'info')}<span>${esc(mensaje)}</span></div>` : '';
   }
   const RESUMEN_MAX = 160; // el resumen se lee entero en la tarjeta de la lista: dos líneas
+  // El borrador que viene de un local quitado no toma otro por su cuenta: se elige y se confirma (RF-TAL-32).
+  const localQuitado = (b) => !!(b.sede && C.sede(b.sede)?.estado);
   const sedeElegida = (b) => {
     const activos = C.sedes(D.negocioSesion);
-    return activos.length === 1 ? activos[0].id : activos.some((x) => x.id === b.sede) ? b.sede : '';
+    return activos.length === 1 && !localQuitado(b) ? activos[0].id : activos.some((x) => x.id === b.sede) ? b.sede : '';
   };
   function dondeSeTrabaja(b) {
-    const activos = C.sedes(D.negocioSesion), id = sedeElegida(b);
-    const eleccion = activos.length > 1
+    const activos = C.sedes(D.negocioSesion), id = sedeElegida(b), quitado = localQuitado(b), hayQueElegir = activos.length > 1 || quitado;
+    const eleccion = hayQueElegir
       ? `<div class="sedes-elegir">${activos.map((s) => `<label class="opcion-sede"><input type="radio" id="pb-sede-${s.id}" name="pb-sede" value="${s.id}" data-cambio="borr-sede"${s.id === id ? ' checked' : ''}><span><b>${esc(s.nombre)}</b><span class="chico medio">${esc(s.direccion)}. ${esc(C.donde(s))}</span></span></label>`).join('')}</div>`
       : `<p><b>${esc(activos[0].nombre)}</b></p>`;
-    return `<fieldset class="campo" id="pub-donde"><legend class="rotulo-campo">${activos.length > 1 ? '¿En qué local trabajará?' : 'Dónde trabajará'}</legend>
+    return `<fieldset class="campo" id="pub-donde"><legend class="rotulo-campo">${hayQueElegir ? '¿En qué local trabajará?' : 'Dónde trabajará'}</legend>
+      ${quitado ? `<p class="chico medio">${esc(C.sede(b.sede).nombre)} está quitado. Elija dónde se trabajará.</p>` : ''}
       ${eleccion}
       <div id="pub-sede">${id ? detalleSede(C.sede(id)) : ''}</div>
       <div><button type="button" class="btn btn-3 btn-chico" data-accion="sede-nueva">${ic('mas')}Sumar otro local</button></div></fieldset>`;
@@ -330,7 +336,7 @@
     r.querySelector('#pub-frases').innerHTML = malas.map((x) => `<div class="aviso-s">${ic('alerta')}<span>«${esc(x.f)}» puede dejar fuera a personas que sí pueden hacer el trabajo. Mejor: «${esc(x.cambio)}».</span><button type="button" class="btn btn-3 btn-chico fin" data-accion="frase-cambio" data-f="${esc(x.f)}" data-c="${esc(x.cambio)}">Cambiar</button></div>`).join('')
       + (pagos.length ? `<div class="aviso-s error">${ic('alerta')}<span><b>Un aviso no puede pedir pagos a quien postula.</b> Quite «${esc(pagos[0])}» para poder publicar.</span></div>` : '');
     const ok = (c, t) => C.estado(c ? 'ok' : 'neutro', c ? 'checkCirculo' : 'reloj', t);
-    r.querySelector('#pub-chequeo').innerHTML = [ok(b.puesto.trim(), 'El puesto'), ok(tareas(b.funciones).length, 'Lo que hará'), ok(b.min && v >= min, 'Pago a la vista y sobre el mínimo'), ok(b.horario.trim(), 'Un horario claro'), ok(b.requisitos.length || b.noPide, 'Lo que pide'), ok(sedeElegida(b), 'Dónde se trabaja'), ok(!malas.length && !pagos.length, 'Sin frases que excluyen')].join('');
+    r.querySelector('#pub-chequeo').innerHTML = [ok(b.puesto.trim(), 'El puesto'), ok(b.oficio, 'El oficio'), ok(tareas(b.funciones).length, 'Lo que hará'), ok(b.min && v >= min, 'Pago a la vista y sobre el mínimo'), ok(b.horario.trim(), 'Un horario claro'), ok(b.requisitos.length || b.noPide, 'Lo que pide'), ok(sedeElegida(b), 'Dónde se trabaja'), ok(!malas.length && !pagos.length, 'Sin frases que excluyen')].join('');
   }
   C.V.publicar = () => {
     const E = C.E, b = E.borrador, p = plan(), quedan = p.publicaciones - E.usadas;
@@ -344,7 +350,7 @@
           <form id="form-pub" class="bloque" data-enviar="publicar" novalidate>
             <section class="tarjeta paso">
               <div class="paso__enc"><span class="paso__num">1</span><h2>El puesto</h2></div>
-              ${campo('puesto', 'Nombre del puesto', `list="pb-lista" placeholder="Por ejemplo: Ayudante de panadería" autocomplete="off"`)}<datalist id="pb-lista">${[...D.masPedidos, 'Ayudante de panadería'].map((x) => `<option value="${x}">`).join('')}</datalist>
+              ${campo('puesto', 'Nombre del puesto', `maxlength="120" list="pb-lista" placeholder="Por ejemplo: Ayudante de panadería" autocomplete="off"`)}<datalist id="pb-lista">${[...D.masPedidos, 'Ayudante de panadería'].map((x) => `<option value="${x}">`).join('')}</datalist>
               <div class="campo"><label for="pb-oficio">Oficio</label><select class="entrada" id="pb-oficio" data-cambio="borr-oficio"><option value="">Elija el oficio</option>${[...D.cv.oficios, D.cv.otro].map((o) => `<option value="${o.v}"${o.v === b.oficio ? ' selected' : ''}>${o.t}</option>`).join('')}</select></div>
               ${campo('turno', 'Turno o detalle <span class="suave">(opcional)</span>', 'placeholder="Por ejemplo: turno de madrugada"')}
               <div class="campo"><span class="rotulo-campo">Tipo de trabajo</span>${C.pildoras('tipo', D.tipos.filter((t) => t.clave).map((t) => ({ v: t.clave, t: t.texto })), b.tipo, { leyenda: 'Tipo de trabajo', cambio: 'borr-radio' })}</div>
@@ -698,7 +704,9 @@
   C.A.cartel = (el) => {
     // RF-TAL-31: lo que viaja en el papel no se puede retirar. Si el puesto trae un celular, un documento, un
     // correo o un enlace, sale el oficio; el distrito que los traiga no sale. Con RUC de persona natural, sin nombre.
-    const a = C.aviso(el.dataset.id) || C.aviso('a1'), n = C.neg(a.negocio), direccion = C.direccion(a);
+    const a = C.aviso(el.dataset.id) || C.aviso('a1');
+    if (a.estado) { C.toast('Ese aviso no está a la vista: no tiene cartel.', { icono: 'info' }); return; }
+    const n = C.neg(a.negocio), direccion = C.direccion(a);
     const oficio = D.cv.oficios.find((o) => o.v === a.oficio), distrito = C.lugar(a).distrito;
     const puesto = C.puedeViajar(a.puesto) ? a.puesto : oficio ? oficio.t : 'Se necesita personal';
     C.abrirDialogo({
@@ -725,7 +733,17 @@
       pie: `<button class="btn btn-3" data-accion="compartir" data-id="${a.id}">${ic('compartir')}Compartir el enlace</button><button class="btn btn-1" data-accion="imprimir-cartel">${ic('imprimir')}Imprimir</button>`,
     });
     dibujarQR(document.getElementById('qr'), `https://${direccion}?de=cartel`);
+    ajustarCartel();
+    document.fonts?.ready.then(ajustarCartel); // la letra del cartel puede llegar después
   };
+  // Las medidas del cartel son proporcionales: lo que cabe en la vista cabe en A4 y en A5.
+  function ajustarCartel() {
+    const c = document.getElementById('cartel'); if (!c) return;
+    const puesto = c.querySelector('.cartel__puesto'), pie = c.querySelector('.cartel__pie');
+    const sale = () => pie.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom > 1;
+    puesto.style.fontSize = '';
+    for (let t = 9; t >= 3.4 && sale(); t -= 0.4) puesto.style.fontSize = `${t}cqw`;
+  }
 
   // El borrador que sale de un aviso: para duplicarlo o para corregirlo.
   const borradorDe = (a) => ({ ...C.borradorVacio(), sede: a.sede, puesto: a.puesto, turno: a.turno, tipo: a.tipo, personas: a.personas, resumen: a.resumen || '', funciones: (a.funciones || []).join('\n'), oficio: a.oficio || '', experiencia: !a.sinExperiencia, requisitos: a.requisitos.map((x) => ({ ...x })), noPide: !!a.noPide, preguntas: [...a.preguntas, '', ''].slice(0, 2), por: a.pago.por, min: String(a.pago.min), max: a.pago.max ? String(a.pago.max) : '', noche: !!a.noche, horario: a.horario, horasSemana: String(a.horasSemana || 48), dias: String(a.dias || 6), jornada: a.jornada, distrito: C.neg(a.negocio).distrito, modalidad: a.modalidad, beneficios: [...(a.beneficios || [])] });
@@ -776,7 +794,7 @@
         a.estado === 'cerrado' || a.estado === 'vencido' ? C.itemMenu({ t: 'Publicar otra vez', ic: 'subir', accion: 'volver-a-publicar', datos: d }) : '',
         C.itemMenu({ t: 'Ver a quienes postulan', ic: 'bandeja', ir: 'postulantes-' + a.id }),
         C.itemMenu({ t: 'Ver como lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
-        abierto(a) ? C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }) : '',
+        !a.estado ? C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }) : '',
         C.itemMenu({ t: 'Copiar el enlace', ic: 'copiar', accion: 'compartir', datos: d }),
         C.itemMenu({ t: 'Duplicar', ic: 'documento', accion: 'duplicar', datos: d }),
         ...(abierto(a) ? [!a.estado && a.vence <= 5 ? C.itemMenu({ t: 'Renovar 30 días', ic: 'reloj', accion: 'renovar', datos: d }) : '', '<hr>', C.itemMenu({ t: 'Cerrar el aviso', ic: 'x', accion: 'cerrar-aviso', datos: d, peligro: true })]
@@ -785,7 +803,7 @@
     },
     duplicar: (el) => {
       C.E.borrador = borradorDe(C.aviso(el.dataset.id));
-      C.ir('publicar'); C.toast('Copiamos el aviso. Revíselo y publíquelo.');
+      C.cerrarTodo(); C.ir('publicar'); C.toast('Copiamos el aviso. Revíselo y publíquelo.');
     },
     'corregir-aviso': (el) => { const a = C.aviso(el.dataset.id); C.E.borrador = { ...borradorDe(a), corrige: a.id }; C.cerrarTodo(); C.ir('publicar'); },
     'cerrar-aviso': (el) => dialogoCierre(C.aviso(el.dataset.id)),
@@ -813,6 +831,15 @@
     // cerrado; quien lo recibió sin respuesta puede postular otra vez (RF-TAL-08, RF-TAL-23).
     'volver-a-publicar': (el) => {
       const a = C.aviso(el.dataset.id), quedan = plan().publicaciones - C.E.usadas;
+      if (C.lugar(a).estado) {
+        // RF-TAL-32: ningún aviso vuelve a la vista en un local quitado.
+        C.abrirDialogo({
+          titulo: `No puede publicar otra vez «${a.puesto}» ahí`,
+          cuerpo: `<p>${esc(C.lugar(a).nombre)} está quitado. Copie el aviso y elija otro local, o vuelva a activar ese local en <a class="enlace" href="#locales">Sus locales</a>.</p>`,
+          pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="duplicar" data-id="${a.id}">Elegir otro local</button>`,
+        });
+        return;
+      }
       C.abrirDialogo({
         titulo: `¿Publicar otra vez «${a.puesto}»?`,
         cuerpo: `<p>Vuelve a la vista por 30 días y ${quedan > 0 ? 'usa una publicación de su plan' : `cuesta ${soles(D.publicacionSuelta)}`}.</p>
@@ -823,6 +850,7 @@
     'volver-a-publicar-si': (el) => {
       const E = C.E, a = C.aviso(el.dataset.id);
       if (a.estado !== 'cerrado' && a.estado !== 'vencido') { C.cerrarTodo(); C.render(); return; }
+      if (C.lugar(a).estado) { C.cerrarTodo(); C.A['volver-a-publicar'](el); return; }
       if (E.usadas < plan().publicaciones) E.usadas++;
       else E.pagos.unshift({ dias: 0, que: `Publicación suelta: ${a.puesto}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000044' });
       sinRespuestaDe(a).forEach((x) => { x.etapa = 'no'; x.cerro = true; });
@@ -924,9 +952,12 @@
       const b = C.E.borrador, f = el.dataset.f, c = el.dataset.c, re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
       // Se cambia en todo lo que la revisión mira: los campos escritos, los beneficios y las preguntas.
       ['puesto', 'turno', 'resumen', 'funciones'].forEach((k) => { b[k] = b[k].replace(re, c); const inp = document.getElementById('pb-' + k); if (inp) inp.value = b[k]; });
-      b.beneficios = b.beneficios.map((r) => r.replace(re, c));
+      const habia = b.beneficios.join('\n');
+      b.beneficios = [...new Set(b.beneficios.map((r) => r.replace(re, c)))];
       b.preguntas = b.preguntas.map((r, i) => { const nueva = r.replace(re, c), inp = document.getElementById('pb-pq' + i); if (inp) inp.value = nueva; return nueva; });
-      actualizarPublicar(); C.guardar(); C.toast('Cambiado.');
+      C.guardar();
+      if (b.beneficios.join('\n') === habia) actualizarPublicar(); else C.render();
+      C.toast('Cambiado.');
     },
     'ben-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.beneficios.indexOf(v); if (i >= 0) b.beneficios.splice(i, 1); else b.beneficios.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
     'ben-agregar': () => {
@@ -1071,7 +1102,7 @@
       actualizarPublicar(); C.guardar();
     },
     'borr-oficio': (el) => {
-      const b = C.E.borrador; b.oficio = el.value;
+      const b = C.E.borrador; b.oficio = el.value; el.removeAttribute('aria-invalid');
       const delOficio = requisitosDe(b.oficio).map((x) => x.codigo), fuera = b.requisitos.filter((x) => !delOficio.includes(x.r));
       b.requisitos = b.requisitos.filter((x) => delOficio.includes(x.r));
       document.getElementById('pb-reqs').innerHTML = filasDeRequisitos(b);
@@ -1132,16 +1163,19 @@
         return;
       }
       const otroDistrito = datos.distrito !== s.distrito || datos.provincia !== s.provincia;
-      if (otroDistrito || datos.direccion !== s.direccion) {
+      // Poner un punto donde no había también cuenta: si no, quitarlo y poner otro se saltaría el control.
+      const otroPunto = !!punto && (!s.punto || C.metros(punto, s.punto) > D.ubicacion.metrosQueSeRevisan);
+      if (otroDistrito || otroPunto || datos.direccion !== s.direccion) {
         const antes = f.querySelector('#sd-antes'), citas = citasEn(s);
         if (citas.length) {
-          antes.innerHTML = `<div class="aviso-s error">${ic('alerta')}<span><b>Todavía no puede cambiar la dirección ni el distrito.</b> ${citas.map((x) => `${esc(x.nombre)} tiene una entrevista en este local: ${esc(C.cita(x.cita))}.`).join(' ')} Espere a que pase o cancélela desde su ficha; cancelarla cuenta como cualquier cancelación. El nombre sí lo puede cambiar.</span></div>`;
+          antes.innerHTML = `<div class="aviso-s error">${ic('alerta')}<span><b>Todavía no puede cambiar la dirección, el distrito ni el punto del mapa.</b> ${citas.map((x) => `${esc(x.nombre)} tiene una entrevista en este local: ${esc(C.cita(x.cita))}.`).join(' ')} Espere a que pase o cancélela desde su ficha; cancelarla cuenta como cualquier cancelación. El nombre sí lo puede cambiar.</span></div>`;
           antes.scrollIntoView({ block: 'nearest' });
           return;
         }
         if (f.dataset.confirma !== 'si') {
           const k = E.avisos.filter((a) => a.sede === s.id && sinVencer(a)).length, m = enCurso(s);
-          antes.innerHTML = `<div class="aviso-s aviso">${ic('info')}<span><b>Antes de guardar.</b> Este local deja de estar revisado: la primera entrevista aquí será por llamada o videollamada. Verán el cambio ${k} ${k === 1 ? 'aviso abierto' : 'avisos abiertos'} y ${m} ${m === 1 ? 'postulante' : 'postulantes'} en curso.${k ? ' Vuelva a imprimir el cartel.' : ''}</span></div>`;
+          const pierde = s.direccionRevisada ? ' Este local deja de estar revisado por Coddvisor: la primera entrevista aquí será por llamada o videollamada.' : '';
+          antes.innerHTML = `<div class="aviso-s aviso">${ic('info')}<span><b>Antes de guardar.</b>${pierde} Este cambio se verá en ${k} ${k === 1 ? 'aviso abierto' : 'avisos abiertos'} y lo ${m === 1 ? 'verá 1 postulante' : `verán ${m} postulantes`} en curso.${k ? ' Vuelva a imprimir el cartel.' : ''}</span></div>`;
           f.dataset.confirma = 'si';
           document.querySelector('[form="form-sede"]').textContent = 'Sí, guardar el cambio';
           antes.scrollIntoView({ block: 'nearest' });
@@ -1166,6 +1200,7 @@
       const E = C.E, b = E.borrador, errores = [];
       const marcar = (id) => { const i = document.getElementById(id); i?.setAttribute('aria-invalid', 'true'); errores.push(i); };
       if (!b.puesto.trim()) marcar('pb-puesto');
+      if (!b.oficio) marcar('pb-oficio');
       if (!b.requisitos.length && !b.noPide) { marcar('pb-nopide'); decirDeRequisitos('Marque al menos un requisito o toque «No pido nada en especial».', true); }
       const h = +b.horasSemana, d = +b.dias;
       const horasBien = Number.isInteger(h) && h >= 1, diasBien = Number.isInteger(d) && d >= 1 && d <= 7;

@@ -119,8 +119,10 @@ copiaron de allí.
 «Sus locales» sigue RF-TAL-32 (R20), y falta que la fundadora apruebe cómo se
 ve. Cambia dos cosas de la maqueta anterior: un local nuevo ya no espera
 revisión para salir en un aviso, y corregir la dirección vale al instante,
-con el local sin revisar, en vez de quedar pendiente. La lista de distritos es
-una muestra chica.
+con el local sin revisar, en vez de quedar pendiente. Mover el punto del mapa
+más de un kilómetro, o poner uno donde no había, cuenta como cambiar la
+dirección: el mapa está fuera de R20, pero sin eso se revisaba un local y
+quedaba otro. La lista de distritos es una muestra chica.
 
 ## Archivos
 

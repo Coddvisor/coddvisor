@@ -107,6 +107,8 @@ window.D = {
   // kmMaximosDelDistrito del centro de su distrito no es de ese distrito.
   ubicacion: {
     desplazamiento: { desde: 0.2, hasta: 0.55 }, metrosParaCambiarLaZona: 150, kmMaximosDelDistrito: 15,
+    // Mover el punto más que esto cuenta como cambiar de dirección: si no, se revisa un local y se publica otro.
+    metrosQueSeRevisan: 1000,
   },
   centrosDeDistrito: {
     'Comas': [-11.9390, -77.0490], 'Independencia': [-11.9925, -77.0540], 'Los Olivos': [-11.9700, -77.0700],

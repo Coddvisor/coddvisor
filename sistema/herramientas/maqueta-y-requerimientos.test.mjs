@@ -961,6 +961,160 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.ok((await texto(celular, '#cartel')).includes('Los Olivos, Lima'));
   });
 
+  // ---------- Lo que halló la revisión ----------
+
+  test('RF-TAL-30: «No sigue» solo propone como motivo un indispensable que le falta', async () => {
+    const dialogo = async (id) => {
+      await abrirMaqueta(celular, servidor.origen, 'negocio', 'postulantes-a1');
+      return celular.evaluar(async (i) => {
+        window.C.A['no-sigue']({ dataset: { id: i } });
+        await globalThis.__ver.quieta();
+        return {
+          motivo: document.querySelector('#capas input[name="motivo"]:checked').value,
+          apagado: document.querySelector('#capas input[value="requisito"]').disabled,
+          faltan: [...document.querySelectorAll('#req-q option')].map((o) => o.textContent),
+        };
+      }, id);
+    };
+    // q2 tiene los dos indispensables: lo que solo suma o se enseña no es un motivo.
+    assert.deepEqual(await dialogo('q2'), { motivo: 'otra', apagado: true, faltan: [] });
+    assert.deepEqual(await dialogo('q3'), { motivo: 'requisito', apagado: false, faltan: ['Carné de sanidad vigente'] });
+  });
+
+  test('RF-TAL-30: el perfil no pide marcar lo que solo se enseña en el local', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'persona', 'perfil');
+    const ofrece = await celular.evaluar(() => [...document.querySelectorAll('#app input[name="tiene"]')].map((i) => i.value));
+    assert.ok(ofrece.includes('Carné de sanidad vigente'));
+    for (const solo of ['Conocer la carta del local', 'Preparar las recetas y salsas de la casa']) assert.ok(!ofrece.includes(solo), solo);
+  });
+
+  test('RF-TAL-32: un aviso de un local quitado no vuelve a la vista ahí, y al copiarlo se confirma el local', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'mis-avisos');
+    await celular.evaluar(async () => {
+      const { C } = window;
+      C.E.avisos.filter((a) => a.sede === 's2').forEach((a) => { a.estado = 'cerrado'; });
+      C.sede('s2').estado = 'inactivo';
+      C.A['volver-a-publicar']({ dataset: { id: 'a2' } });
+      await globalThis.__ver.quieta();
+    });
+    assert.match(await texto(celular, '#capas .dialogo'), /Tienda de Comas está quitado/);
+    assert.deepEqual(Object.values(await celular.evaluar(faltasDeBases, 'publicar otra vez en un local quitado', MEDIDAS)).flat(), []);
+    assert.deepEqual(await celular.evaluar(() => [...document.querySelectorAll('#capas .dialogo .btn')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > innerWidth).map((b) => b.textContent)), [], 'un botón se sale');
+    await celular.evaluar(async () => { window.C.A['volver-a-publicar-si']({ dataset: { id: 'a2' } }); await globalThis.__ver.quieta(); });
+    assert.equal(await celular.evaluar(() => window.C.aviso('a2').estado), 'cerrado');
+    await tocar(celular, '#capas [data-accion="duplicar"]');
+    assert.equal(await enQue(celular), '#publicar');
+    assert.equal(await celular.evaluar(() => document.querySelectorAll('input[name="pb-sede"]:checked').length), 0, 'queda uno solo, y aun así se confirma');
+    const antes = await celular.evaluar(() => window.C.E.avisos.length);
+    await publicar(celular);
+    assert.equal(await celular.evaluar(() => window.C.E.avisos.length), antes);
+    assert.match(await texto(celular, '#pub-donde'), /está quitado/);
+    await elegir(celular, 'input[name="pb-sede"][value="s1"]');
+    await publicar(celular);
+    assert.equal(await celular.evaluar(() => window.C.E.avisos.at(-1).sede), 's1');
+  });
+
+  test('RF-TAL-31: con un puesto de 120 letras el cartel no se corta, y el puesto no admite más', async () => {
+    await abrirPublicar(celular, 'panaderia');
+    assert.equal(await celular.evaluar(() => document.querySelector('#pb-puesto').maxLength), 120);
+    const largo = 'Ayudante de panadería y pastelería para el turno de madrugada con experiencia en masas, hornos, decoración y despachos';
+    for (const nav of cadaUna()) {
+      await abrirCartel(nav, 'a1');
+      for (const puesto of [largo.slice(0, 61), largo.padEnd(120, 'W').slice(0, 120), 'W'.repeat(120)]) {
+        await cartelCon(nav, 'a1', { puesto, sede: 's6', pago: { min: 1250, max: 1650, por: 'mes' } });
+        for (const hoja of ['a5', 'a4']) {
+          await elegir(nav, `#capas input[name="tam"][value="${hoja}"]`);
+          assert.deepEqual(await nav.evaluar(() => {
+            const c = document.getElementById('cartel');
+            const sobra = [c.scrollHeight - c.clientHeight, c.querySelector('.cartel__pie').getBoundingClientRect().bottom - c.getBoundingClientRect().bottom];
+            return sobra.map((x) => (x <= 1 ? 0 : x));
+          }), [0, 0], `${puesto.length} letras en ${hoja}`);
+        }
+      }
+    }
+  });
+
+  test('RF-TAL-32: mover el punto del mapa lejos cuenta como cambiar de dirección', async () => {
+    await abrirLocales(celular);
+    await editarLocal(celular, 's1');
+    await elegir(celular, '#sd-ubi', '-11.9000, -77.0200');
+    await guardarLocal(celular);
+    assert.match(await texto(celular, '#sd-antes'), /Ana Torres tiene una entrevista en este local/);
+    assert.equal(await celular.evaluar(() => window.C.sede('s1').punto[0]), -11.9684);
+    // Sin cita en el local: se dice antes y quita la revisada. Quitar el punto y poner otro no la conserva.
+    await celular.evaluar(() => { const { C } = window; C.cerrarTodo(); C.E.postulantes.find((x) => x.nombre === 'Ana Torres').cita.modo = 'llamada'; C.sede('s1').punto = null; C.render(); });
+    await editarLocal(celular, 's1');
+    await elegir(celular, '#sd-ubi', '-11.9000, -77.0200');
+    await guardarLocal(celular);
+    assert.match(await texto(celular, '#sd-antes'), /deja de estar revisado/);
+    await guardarLocal(celular);
+    assert.equal((await locales(celular))[0].revisada, false);
+  });
+
+  test('RF-TAL-32: a un local que nunca se revisó no se le dice que deja de estarlo', async () => {
+    await abrirLocales(celular);
+    await editarLocal(celular, 's2');
+    await elegir(celular, '#sd-dir', 'Mercado Los Jazmines, puesto 114');
+    await guardarLocal(celular);
+    const antes = await texto(celular, '#sd-antes');
+    assert.doesNotMatch(antes, /revisad/);
+    assert.match(antes, /Este cambio se verá en/);
+  });
+
+  test('RF-TAL-31: un aviso cerrado o pausado no tiene cartel, tampoco desde Inicio', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'mis-avisos');
+    await celular.evaluar(async () => { const { C } = window; C.aviso('a1').estado = 'cerrado'; C.ir('panel'); await globalThis.__ver.quieta(); });
+    const ids = await celular.evaluar(() => [...document.querySelectorAll('#app [data-accion="cartel"]')].map((b) => b.dataset.id));
+    assert.deepEqual([...new Set(ids)], ['a2']);
+    await celular.evaluar(async () => { const { C } = window; C.aviso('a2').estado = 'pausado'; C.render(); await globalThis.__ver.quieta(); });
+    assert.equal(await celular.evaluar(() => document.querySelectorAll('#app [data-accion="cartel"]').length), 0);
+    for (const id of ['a1', 'a2']) {
+      await celular.evaluar(async (i) => { window.C.A.cartel({ dataset: { id: i } }); await globalThis.__ver.quieta(); }, id);
+      assert.equal(await celular.evaluar(() => !!document.getElementById('cartel')), false, id);
+    }
+  });
+
+  test('RF-TAL-32: un local de otra provincia no sale cerca de una casa de Lima ni con kilómetros', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'persona', 'aviso-a1');
+    for (const s of ['.neg-mini small', '.det .bloques .tareas + p']) assert.match(await texto(celular, `#app ${s}`), /Los Olivos, Lima/, s);
+    await irEnMaqueta(celular, 'persona', 'postulaciones');
+    assert.match(await texto(celular, '#app .fila-p[href="#postulacion-p1"] p'), /Los Olivos, Lima/);
+    await celular.evaluar(() => {
+      const { C } = window;
+      Object.assign(C.sede('s1'), { distrito: 'Independencia', provincia: 'Huaraz' });
+      C.E.postulaciones = C.E.postulaciones.filter((x) => x.aviso !== 'a1'); // para ver el diálogo de postular
+    });
+    await irEnMaqueta(celular, 'persona', 'aviso-a1');
+    assert.doesNotMatch(await texto(celular, '#app .det'), /\d km/);
+    await tocar(celular, '#app [data-accion="postular"]');
+    assert.doesNotMatch(await texto(celular, '#capas .espejo'), /km del local/);
+    await celular.evaluar(async () => { const { C } = window; C.cerrarTodo(); C.E.filtro.atajos = ['cerca']; C.ir('avisos'); await globalThis.__ver.quieta(); });
+    assert.doesNotMatch(await texto(celular, '#app'), /Independencia, Huaraz/);
+  });
+
+  test('«Cambiar» una frase dentro de un beneficio cambia también su ficha', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    await elegir(celular, '#pb-ben-nuevo', 'Bono por buena presencia');
+    await tocar(celular, '#app [data-accion="ben-agregar"]');
+    await tocar(celular, '#pub-frases [data-accion="frase-cambio"]');
+    const fichas = await celular.evaluar(() => [...document.querySelectorAll('#app [data-accion="ben-toggle"]')].map((b) => b.dataset.v));
+    assert.ok(fichas.includes('Bono por trato amable con el cliente') && !fichas.includes('Bono por buena presencia'), fichas.join(' | '));
+    assert.equal(await texto(celular, '#pub-frases'), '');
+  });
+
+  test('RF-TAL-30: sin elegir el oficio no publica', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    await elegir(celular, 'input[name="pb-sede"][value="s1"]');
+    await elegir(celular, '#pb-puesto', 'Ayudante');
+    await elegir(celular, '#pb-min', '1500');
+    await elegir(celular, '#pb-horario', 'De 8:00 a 16:00, de lunes a sábado');
+    await elegir(celular, '#pb-nopide');
+    await publicar(celular);
+    assert.equal(await enQue(celular), '#publicar');
+    assert.equal(await celular.evaluar(() => document.querySelector('#pb-oficio').getAttribute('aria-invalid')), 'true');
+    assert.match(await texto(celular, '#pub-chequeo'), /El oficio/);
+  });
+
   test('RF-TAL-30: los avisos de ejemplo usan el catálogo de su oficio, con sus grupos y el tope', async () => {
     await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
     assert.deepEqual(await celular.evaluar(() => {
