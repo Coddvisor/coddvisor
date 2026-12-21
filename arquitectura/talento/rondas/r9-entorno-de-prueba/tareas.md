@@ -208,13 +208,13 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
 - [x] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
   y el guion de T17. Necesita: T17, T41. Cumple: RNF-PRO-05. Hecho cuando:
   en modo ensayo corre en verde contra la imagen. (hecha por FE, 2026-12-15)
-- [ ] T44 La copia de cada noche de la base de Talento, sin los datos del
+- [x] T44 La copia de cada noche de la base de Talento, sin los datos del
   padrón ni de su carga, con su ensayo en las solicitudes. Con la organización
   Pro (decisión 16, 15-dic-2026) ya hay copia diaria de Supabase por 7 días:
   se propone que T44 se quede por el Art. 51 (comprobar que se puede
   recuperar) y la fundadora decide si se achica. Necesita: T35.
   Cumple: RNF-PRI-04. Hecho cuando: el ensayo copia, restaura, cifra y abre,
-  y la base restaurada no responde en la consulta.
+  y la base restaurada no responde en la consulta. (hecha por FA, 2026-12-21)
 - [x] T45 El asistente de IA solo lee: la prueba que falla, y después
   `.mcp.json` y `.claude/settings.json`. Cumple: RNF-SEG-05. Hecho cuando:
   `conector-solo-lectura.test.ts` pasa, y falla si se quita `--read-only`. (hecha por FE, 2026-12-16)
@@ -232,7 +232,7 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
   hecha cuando se une #515 y esa corrida sale en verde. T47 ya no espera a
   T46, y T49 sí. (Las tareas van numeradas de corrido, así que no se
   renumeran como T46a y T46b: se dicen aquí.)
-- [ ] T47 La guía del administrador, `aplicaciones/servidor/supabase/LEEME.md`,
+- [x] T47 La guía del administrador, `aplicaciones/servidor/supabase/LEEME.md`,
   con las llaves limitadas al proyecto de Talento y los pasos A9 y A10; ahí
   mismo, el flujo de aislamiento (T46, parte b) como pendiente de #515, y A6
   como pregunta abierta. Necesita: T43. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho
@@ -244,7 +244,7 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
   revisión de GitHub (vive en `aplicaciones/`) y no puede viajar con cambios de
   un plan, así que va en su propia solicitud, con `Plan:` de esta ronda, y
   cuando se una se marca T47. Lo de `empleo.md` pasa a T50. Ya no depende de
-  T46: la guía solo dice que ese flujo espera a #515.
+  T46: la guía solo dice que ese flujo espera a #515. (hecha por FA, 2026-12-21)
 - [x] T48 La maqueta sale de talento.coddvisor.com, a la vista, en esta misma
   solicitud. Primero, la prueba que falla: `sistema/herramientas/desplegar/pruebas/talento.test.mjs`
   se reescribe para vigilar el flujo real y conserva cada garantía de hoy

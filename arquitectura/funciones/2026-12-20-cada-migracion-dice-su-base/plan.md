@@ -8,8 +8,8 @@ Aprobó: FA, 2026-12-20
 
 ```text
 paquetes/base/
-  migraciones/                          lo ya despachado: las 63 selladas (64 si antes
-                                        se une la 552). Llega a las dos bases. Cerrada
+  migraciones/                          lo ya despachado: las 64 selladas. Llega a
+                                        las dos bases. Cerrada
   migraciones-comun/                    llega a las dos bases
   migraciones-talento-comunidad/        solo coddvisor-talento-comunidad
   migraciones-gestion/                  solo coddvisor-gestion; su primer archivo
@@ -54,7 +54,7 @@ El lugar dice siempre a qué base va el archivo.
 | Un verificador por base | `revisarCatalogo(consultar, base)`, con sus listas filtradas por la lista de destinos | BD-16 |
 | La regla 6, de la máquina | `destinos.ts`: la lista de destinos, la revisión del texto de cada archivo y la del catálogo de cada base | BD-15, BD-16, RNF-PRO-05 |
 | La siembra partida | Común, medios de cobro (hasta el paso 11) y lo del ERP. `sembrarPeru` sale igual, sentencia por sentencia | BD-16 |
-| Flujos | Las rutas del flujo de Talento y del padrón, lo que no vuelve a publicar Talento y la huella del sello en las pruebas | RNF-PRO-05 |
+| Flujos | Las rutas del flujo de Talento, del padrón y del aislamiento, lo que no vuelve a publicar Talento y la huella del sello en las pruebas | RNF-PRO-05 |
 | Documentos | 02 (BD-01, BD-14, BD-15, BD-16 y la regla 6), 05 (CT-01), 00, 06 y su plantilla, 07, `CLAUDE.md` y `arquitectura/talento/CLAUDE.md`, la skill y el revisor de la base, los LEEME y la propuesta | BD-15, CT-01 |
 
 ## Decisiones
@@ -160,10 +160,12 @@ El lugar dice siempre a qué base va el archivo.
     (`.github/workflows/migraciones-talento.yml:28,36`).
   - **Un paquete propio:** su tarea de Turbo y su lugar en `TROZOS`
     (`herramientas/reparto.ts:20-23`), sin ganar nada.
-- **Se rompe si:** la solicitud 552 se une después de este paso sin mover su
-  archivo. La frena «lo despachado está cerrado»: un `git mv` a
+- **Se rompe si:** una solicitud abierta antes de este paso suma un archivo a
+  lo despachado y se une después sin moverlo. La frena «lo despachado está
+  cerrado» si su revisión corre con este paso en `main`: un `git mv` a
   `migraciones-talento-comunidad/`, y su huella no cambia, porque el sello
-  guarda el nombre.
+  guarda el nombre. La protección de `main` no pide ponerse al día: quien une
+  mira antes las solicitudes abiertas que tocan `paquetes/base/migraciones/`.
 - **El costo:** quien escribe algo de Talento usa otra carpeta. Unos 10 planes
   (7 rondas de Talento y 3 funciones) nombran `paquetes/base/migraciones/`, y
   varios tienen tareas pendientes, como R16, R19 y R26. No se reescriben aquí:
@@ -202,7 +204,10 @@ El lugar dice siempre a qué base va el archivo.
     frena. Una prueba exige que las dos versiones coincidan en los esquemas
     que comparten.
   - **`identidad.encender_modulo`:** sus próximas versiones nacen en
-    `migraciones-gestion/`.
+    `migraciones-gestion/`. Es la única: las demás funciones de los módulos
+    (`configuracion.modulos_del_negocio` y sus vecinas) son funciones de las
+    9 tablas y se corrigen en la común, como dice el punto de abajo. Hasta
+    los pasos 10 y 11 el servidor las usa en la base pública.
   - **`identidad.exigir_permiso`:** sigue común. La T20 de «Entró y salió» la
     corrige el paso 8.
   - **Las 9 tablas, hasta el paso 11:** una común puede corregir lo que falla
@@ -260,13 +265,16 @@ El lugar dice siempre a qué base va el archivo.
     coddvisor_puertas_empleo» queda como «la ejecutan: solo su dueño». En
     `roles.sql` sale el rol entero. Lo mismo vale para todo rol de una sola
     base, el de cada área del ERP también: se anota con su dueño en `ROLES`
-    de `destinos.ts`, en la migración que lo crea.
+    de `destinos.ts`, en la misma solicitud que la migración que lo crea.
 - **Se descartó:**
-  - **Mover los 10 archivos de hoy:** choca con la solicitud 552, que edita
-    `foto/empleo.sql`.
+  - **Mover los 10 archivos de hoy:** chocaba con la solicitud 552, que
+    editaba `foto/empleo.sql`. Ya unida, moverlos solo cambia de lugar lo que
+    miran las demás solicitudes, sin ganar nada.
   - **Una foto por carpeta:** no muestra el retiro.
 - **Se rompe si:** quien revisa no lee la segunda foto. Lo ayuda el revisor de
-  la base, que la nombra.
+  la base, que la nombra. Tampoco ve la máquina un rol del ERP en la base
+  pública: la deriva salta los de `ROLES`, y el catálogo de la base pública no
+  mira roles. Lo revisa una persona.
 - **El costo:** cada cambio público a una tabla de las cuentas suma una línea
   a la lista. Es a propósito: es el inventario de lo que el paso 12 tendrá
   que resolver.
@@ -289,11 +297,13 @@ El lugar dice siempre a qué base va el archivo.
     carpeta mover el archivo.
     - Una pública no crea ni llena una tabla `gestion`, no le cambia la
       forma, no crea un esquema ni una vista `gestion`, y no crea ni
-      reemplaza una función `gestion`: la corrección de una función de las 9
-      va en una común, y la de un módulo (D5), en la del ERP.
+      reemplaza una función `gestion`: la corrección de una función de las 9,
+      también la de un módulo, va en una común; la de
+      `identidad.encender_modulo` (D5), en la del ERP.
     - Una del ERP no crea ni llena una tabla `cuentas` o `talento-comunidad`.
-      Sus filas de permisos van en una común. No reemplaza una función de
-      las 9, salvo las de los módulos (D5): va en una común.
+      Sus filas de permisos van en una común. La corrección de una función
+      de las 9 va en una común; solo `identidad.encender_modulo` (D5) nace
+      aquí.
     - Una común no crea un esquema de una sola base. Crea o llena solo tablas `comun`, y las filas de permisos
       aunque su código nombre una acción del ERP. Puede crear o reemplazar
       funciones de lo que la lista marca `comun` o `cuentas` (`nucleo`,
@@ -304,16 +314,19 @@ El lugar dice siempre a qué base va el archivo.
       `-- reemplaza:`, las funciones de las 9 tablas que esperan, y
       nombrarlas, sin sumarles columnas ni cambiarles la forma (D5).
   - **En el catálogo de cada base de pruebas**, con
-    `revisarCatalogo(consultar, base)`:
-    - `CONTROL_QUE_APUNTA_FUERA`, `APERTURAS_SIN_NEGOCIO` y `TABLAS_DE_CONTROL`
+    `revisarCatalogo(consultar, base)` (el verificador) y
+    `revisarDuenos(leerCatalogo(consultar), base)` (los dueños):
+    - En `revisarCatalogo`, `APERTURAS_SIN_NEGOCIO`,
+      `CONTROL_QUE_APUNTA_FUERA` y `TABLAS_DE_CONTROL`
       (`paquetes/base/verificador.ts:163,182,224`) se exigen solo donde la
       lista dice. Sin eso, el ensayo dio 7 faltas falsas en la base del ERP.
-    - La base pública no tiene esquemas, tablas ni vistas `gestion` fuera de
-      las 9 que esperan al paso 11 (las 6 de medios de cobro y 3 de
-      `configuracion.modulo*`) y su esquema, y cada una sigue existiendo. Las
-      funciones `gestion` las frena el texto; el catálogo no las mira, porque
-      hoy hay 32 junto a las 9.
-    - La base del ERP no tiene ninguna tabla `talento-comunidad`.
+    - En `revisarDuenos`, la base pública no tiene esquemas, tablas ni
+      vistas `gestion` fuera de las 9 que esperan al paso 11 (las 6 de medios
+      de cobro y 3 de `configuracion.modulo*`) y su esquema, y cada una sigue
+      existiendo. Las funciones `gestion` las frena el texto; el catálogo no
+      las mira, porque hoy hay 32 junto a las 9.
+    - En `revisarDuenos`, la base del ERP no tiene ningún esquema, tabla,
+      función ni rol `talento-comunidad`.
 - **Se descartó:**
   - **Solo el texto:** no ve una tabla que crea después una función.
   - **Solo el catálogo:** frena tarde y no dice qué archivo puso qué.
@@ -355,8 +368,15 @@ El lugar dice siempre a qué base va el archivo.
   - Los cambios de `.github/workflows/` (estos, los de D11 y D12) van en su
     propia solicitud, con sus pruebas de `herramientas/`: «Plan antes del
     código» no deja que una solicitud con código cambie un flujo. Se une
-    justo después de la de código, porque sus pruebas leen el `bases.ts`
-    nuevo. Hasta entonces nadie suma un archivo a las carpetas nuevas.
+    justo después de la de código: sus pruebas leen el `bases.ts` nuevo, así
+    que no puede ir antes. Entre las dos uniones, una migración en
+    `migraciones-comun/` o en `migraciones-talento-comunidad/` sí se ensaya
+    y migra la base real, porque cambia `migraciones.candado.json`, que el
+    flujo de Talento ya mira. Lo que falta en ese rato: el ensayo del
+    aislamiento y el del padrón no arrancan con las carpetas nuevas, un
+    cambio en `bases.ts`, `aplicar.ts`, `candado.ts`, `sql.ts` o la siembra
+    no se ensaya, y una migración solo del ERP vuelve a publicar Talento.
+    Quien une las dos lo hace seguido, sin unir otra solicitud entre ellas.
 - **Se descartó:** dejarlas como están. Hoy un cambio en `aplicar.ts` o en la
   siembra llega a la base real con la próxima migración de otra persona, sin
   su ensayo.
@@ -440,19 +460,19 @@ El lugar dice siempre a qué base va el archivo.
 | 11 | Los medios de cobro se siembran y se leen igual en la base del ERP | BD-16 |
 | 12 | La copia guardada es igual a migrar de cero, en cada base | BD-15 |
 | 13 | El retiro quita solo lo de su inventario | BD-15 |
-| 14 | La guardia frena con una fila en `empleo.aviso`, con una en `control.cuenta` y con una en `control.llave_del_portero` | BD-15 |
+| 14 | La guardia frena con una fila en `empleo.aviso`, con una en `control.cuenta` y con una en `control.llave_del_portero`, y espera a una escritura a medias en vez de dejarla pasar | BD-15 |
 | 15 | Toda tabla registrada existe, y `tabla_registrada` sigue «siempre encendida», en las dos bases | BD-16 |
 | 16 | La base del ERP no tiene ningún esquema, tabla, función ni rol de `talento-comunidad` | BD-16 |
-| 17 | En la base pública, fuera de su dueño solo están las 9 que esperan al paso 11, y cada una existe | BD-16 |
+| 17 | En la base pública no hay esquemas, tablas ni vistas del ERP fuera de las 9 que esperan al paso 11 y su esquema, y cada una existe | BD-16 |
 | 18 | El verificador da cero faltas en cada base | BD-16 |
-| 19 | La regla 6 en el texto, una prueba por caso: una pública crea `tesoreria.x`; una pública llena `tesoreria.medio_de_fabrica`; una del ERP crea `control.x`; una del ERP llena `identidad.permiso`; una común nombra `ventas.venta`; una común nombra `empleo.aviso`; una común reemplaza `rol_de_puertas`; una común crea una tabla que no es `comun`; una común nombra una tabla nacida en una sola carpeta; un esquema sin dueño. Pasan un código de permiso escrito en una común, una común que reemplaza una función de `portero` y una corrección de las 9 tablas | RNF-PRO-05 |
+| 19 | La regla 6 en el texto, una prueba por caso: una pública crea `tesoreria.x`; una pública llena `tesoreria.medio_de_fabrica`; una del ERP crea `control.x`; una del ERP llena `identidad.permiso`; una común nombra `ventas.venta`; una común nombra `empleo.aviso`; una común reemplaza `rol_de_puertas`; una común crea una tabla que no es `comun`; una común nombra una tabla nacida en una sola carpeta; un esquema sin dueño; una pública que crea un esquema o una vista del ERP, le cambia la forma a una tabla del ERP o crea o reemplaza una función del ERP; una del ERP que corrige una función de las 9; una común que crea un esquema de una sola base. Pasan un código de permiso escrito en una común, una común que reemplaza una función de `portero`, una corrección de las 9 tablas en una común y una de `identidad.encender_modulo` en la del ERP | RNF-PRO-05 |
 | 20 | La base del ERP nace con `migrar()` en PGlite: dos corridas, y la segunda no aplica nada | BD-16 |
 | 21 | Lo mismo en la imagen de Supabase, con el mismo inventario | RNF-PRO-05 |
 | 22 | `migrarTalento --ensayo` anota exactamente el sello de la base pública, nada del ERP, y `empleo` sigue | RNF-PRO-05 |
 | 23 | La foto de cada base dice lo mismo que sus migraciones, y cada una escribe solo en su carpeta | BD-15 |
-| 24 | La deriva: lo común, lo de las cuentas y las 9 tablas, iguales en las dos fotos salvo la lista cerrada. Los permisos de `coddvisor_puertas_empleo` no cuentan como diferencia. Las dos versiones de `rol_de_puertas` coinciden en lo que comparten | BD-14, BD-15 |
+| 24 | La deriva: lo común, lo de las cuentas y las 9 tablas, iguales en las dos fotos salvo la lista cerrada. Los roles de `ROLES` (de una sola base, como `coddvisor_puertas_empleo`) y sus permisos no cuentan como diferencia. Las dos versiones de `rol_de_puertas` coinciden en lo que comparten | BD-14, BD-15 |
 | 25 | `lock_timeout` en todo archivo de las cuatro carpetas | BD-15 |
-| 26 | Las rutas del flujo de Talento y del padrón están, y ninguna es del ERP | RNF-PRO-05 |
+| 26 | Las rutas del flujo de Talento, del padrón y del aislamiento están, también `padron.ts` y `ruc.ts`, que importa la siembra, y ninguna es del ERP | RNF-PRO-05 |
 | 27 | La publicación de Talento excluye lo del ERP, entre las rutas incluidas y `'!**/*.md'` | RNF-PRO-05 |
 | 28 | `CANDADO_DE_MAIN` toma todos los sellos | RNF-PRO-05 |
 | 29 | La lista de destinos y la regla 6 de 02 nombran los mismos esquemas y, en los esquemas partidos (`nucleo`, `control` y `configuracion`), las mismas tablas o prefijos | BD-15 |
@@ -482,9 +502,7 @@ El lugar dice siempre a qué base va el archivo.
     esta función y sus carpetas, y toca 02, la propuesta y `CLAUDE.md`. Se une
     antes que esta.
   - La 523 toca `candado.ts` y 02, y hay que coordinar.
-  - La 552 entra en lo despachado si se une antes. Si se une después, mueve su
-    archivo (D3) y cambia su `listarMigraciones()` de
-    `direccion-de-aviso.test.ts` por `migracionesDe("talento-comunidad")`.
+  - La 552 se unió antes: entró en lo despachado.
   - La 564 usa `baseMigrada()` y no la afecta.
 - **Lo que el ERP todavía no puede:** su servidor sigue hablando con la base
   pública (`aplicaciones/servidor/src/gestion.ts:14-18`) hasta los pasos 10
@@ -494,7 +512,7 @@ El lugar dice siempre a qué base va el archivo.
 
 - **En el código:** `paquetes/base/migrar.ts`, `conexion-de-talento.ts` y
   `control.migracion_aplicada`.
-- **Lo ya sellado:** las 63 migraciones (64 si antes entra la 552),
+- **Lo ya sellado:** las 64 migraciones,
   `migraciones.candado.json` y `migraciones.correcciones.json`.
 - **Lo que hace hoy Talento:** lo que siembra su base, los trabajos del flujo
   de Talento (la imagen, el entorno, el secreto, la fila `talento-real` y

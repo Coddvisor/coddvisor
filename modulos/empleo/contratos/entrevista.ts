@@ -4,6 +4,7 @@
 // Aceptada, el negocio puede pedir el celular (hasta las horas de la política
 // después de la entrevista) y, si es en el local, la persona ve la dirección exacta.
 import { z } from "@hono/zod-openapi";
+import { HORA_DE_ENTREVISTA, MODALIDADES_DE_ENTREVISTA } from "./valores.ts";
 
 const Fecha = z.string();
 
@@ -20,15 +21,9 @@ export const SituacionDeEntrevista = z.enum([
 ]);
 export type SituacionDeEntrevista = z.infer<typeof SituacionDeEntrevista>;
 
-/**
- * Dónde es la entrevista (decisión del 7-dic-2026): en el local del aviso o por
- * llamada al celular de la persona. Nadie escribe enlaces ni direcciones.
- */
-export const ModalidadDeEntrevista = z.enum(["en_local", "por_llamada"]);
+/** Una de las modalidades de valores.ts. */
+export const ModalidadDeEntrevista = z.enum(MODALIDADES_DE_ENTREVISTA);
 export type ModalidadDeEntrevista = z.infer<typeof ModalidadDeEntrevista>;
-
-/** La hora de la entrevista en el huso del local, de 00:00 a 23:59. La usan el contrato y la pantalla. */
-export const HORA_DE_ENTREVISTA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** El negocio propone una entrevista: la modalidad, el día y la hora en el huso del local del aviso. */
 export const ProponerEntrevista = z

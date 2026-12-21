@@ -311,6 +311,21 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(page.getByLabel(texto("talento.entrevista_negocio.fecha"))).toBeFocused();
   await page.getByLabel(texto("talento.entrevista_negocio.fecha")).fill(enDias(2));
   await page.getByLabel(texto("talento.entrevista_negocio.hora")).fill("10:30");
+  // RF-TAL-27: sin modalidad no se manda nada; se marca el campo y va ahí el foco. La pantalla la
+  // trae elegida, así que la prueba la desmarca, como haría un navegador que no la respete.
+  const enviadas: string[] = [];
+  page.on("request", (pedido) => {
+    if (pedido.method() === "POST" && pedido.url().endsWith("/entrevistas"))
+      enviadas.push(pedido.url());
+  });
+  await opciones.evaluateAll((radios) => {
+    for (const radio of radios as HTMLInputElement[]) radio.checked = false;
+  });
+  await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
+  await expect(page.getByText(texto("talento.entrevista_negocio.falta_modalidad"))).toBeVisible();
+  await expect(opciones.first()).toHaveAttribute("aria-invalid", "true");
+  await expect(opciones.first()).toBeFocused();
+  expect(enviadas).toEqual([]);
   await page.getByLabel(texto("talento.entrevista_negocio.modalidad.en_local")).check();
   await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
   await expect(
@@ -443,6 +458,13 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   });
   await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
   await expect(page.getByText(PERFIL.celular)).toBeVisible();
+  // RF-TAL-19: el número entra en un estado, que el lector de pantalla dice, y se puede llamar.
+  const elCelular = page.getByRole("status").filter({ hasText: PERFIL.celular });
+  await expect(elCelular).toHaveCount(1);
+  await expect(elCelular.getByRole("link", { name: PERFIL.celular })).toHaveAttribute(
+    "href",
+    `tel:${PERFIL.celular}`,
+  );
   await expect(page.getByRole("button", { name: texto("talento.celular.ver") })).toBeFocused();
   await page.evaluate((original) => {
     window.requestAnimationFrame = original;
@@ -494,7 +516,24 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace("HORA", "\\d{2}:\\d{2}");
   await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(new RegExp(pieDeHoy));
+  // RF-TAL-19: si no hay nada nuevo, también se dice; y volver a pedir el celular lo dice otra vez.
+  await page.getByRole("button", { name: texto("talento.conversacion.nuevos") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: texto("talento.conversacion.sin_nuevos") }),
+  ).toHaveCount(1);
+  await elCelular.locator("dl").evaluate((e) => e.setAttribute("data-de-antes", "si"));
+  await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
+  await expect(elCelular.locator("dl:not([data-de-antes])")).toHaveCount(1);
+  // Volver a la pestaña ya no relee la conversación (RF-TAL-12, #591): la trae su botón, y con un
+  // mensaje nuevo a la vista la frase de «no hay nada nuevo» se va.
+  const otroDeElla = "Llego diez minutos antes.";
+  await ella.getByLabel(texto("talento.conversacion.su_mensaje")).fill(otroDeElla);
+  await ella.getByRole("button", { name: texto("talento.conversacion.enviar") }).click();
+  await expect(registroDeElla.getByText(otroDeElla)).toBeVisible();
   await ella.context().close();
+  await page.getByRole("button", { name: texto("talento.conversacion.nuevos") }).click();
+  await expect(registroDelNegocio.getByText(otroDeElla)).toBeVisible();
+  await expect(page.getByText(texto("talento.conversacion.sin_nuevos"))).toHaveCount(0);
 
   // 9. La lista de quienes postulan dice la entrevista de la fila.
   await page.goto(`/avisos/${aviso}/postulaciones`);

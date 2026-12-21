@@ -40,7 +40,8 @@ window.D = {
       extra: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal'],
       fotos: ['El horno de piso', 'La mesa de amasado', 'El mostrador'] },
     { id: 'tornillo', nombre: 'Ferretería El Tornillo Feliz', corto: 'El Tornillo Feliz', rubro: 'Ferretería', distrito: 'Comas', duena: 'Julio Ramírez',
-      ruc: true, desde: 'abril de 2026', responde: { pct: 88, dias: 3 }, gente: 5,
+      // RUC de persona natural (empieza con 10): el cartel no lleva su nombre (RF-TAL-31).
+      ruc: true, rucDePersonaNatural: true, desde: 'abril de 2026', responde: { pct: 88, dias: 3 }, gente: 5,
       sellos: { sueldo: { con: 3 } },
       historia: 'Ferretería de barrio con reparto a obras de la zona.', dia: 'Se abre a las 8:00. Por la mañana llegan los pedidos de obra.',
       extra: ['Pago semanal'], fotos: ['El mostrador', 'El almacén'] },
