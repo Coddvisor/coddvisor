@@ -637,29 +637,43 @@
       caja.innerHTML = '<div class="qr-falta">El código aparece al abrir la maqueta con internet.</div>';
     }
   }
+  // Lo que puede salir del sistema en un cartel o un enlace (RF-TAL-31): un celular o un documento (7 cifras o
+  // más, aunque vayan separadas), un correo o un enlace no salen. Si el puesto no puede, sale el área del aviso.
+  const puedeViajar = (t) => !/([0-9][^0-9a-záéíóúñ]?){6}[0-9]/i.test(t) && !/@|https?:|www\.|\.(com|pe|net|org)\b/i.test(t);
+  // La dirección del aviso: /aviso/ con un código de seis letras y el puesto en palabras (RF-TAL-31).
+  const direccionDelAviso = (a) => {
+    const palabras = (puedeViajar(a.puesto) ? a.puesto : a.area).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-[^-]*$/, (m) => (m.length > 1 ? m : ''));
+    const codigo = ('kqmxvt' + [...a.id].map((c) => 'abcdefghjkmnpqrstuvwxyz23456789'[c.charCodeAt(0) % 31]).join('')).slice(-6);
+    return `talento.coddvisor.com/aviso/${codigo}-${palabras}`;
+  };
   C.A.cartel = (el) => {
-    const a = C.aviso(el.dataset.id) || C.aviso('a1'), n = C.neg(a.negocio), url = `talento.coddvisor.com/${a.id}`;
+    const a = C.aviso(el.dataset.id) || C.aviso('a1'), n = C.neg(a.negocio), url = direccionDelAviso(a);
+    const puesto = puedeViajar(a.puesto) ? a.puesto : a.area;
+    const pago = C.pagoPartes(a);
     C.abrirDialogo({
       titulo: 'El cartel para su puerta', clase: 'dialogo-ancho',
       cuerpo: `<div class="cartel-dlg">
         <div class="cartel" id="cartel" data-tam="a5">
           <p class="cartel__se">Buscamos gente</p>
-          <p class="cartel__puesto">${esc(a.puesto)}</p>
-          <p class="cartel__horario">${esc(a.turno)}. ${esc(a.horario)}.</p>
-          <p class="cartel__pago" id="cartel-pago">${esc(C.pagoPartes(a).monto)}<small>${esc(C.pagoPartes(a).por)}</small></p>
-          <div class="cartel__qr"><div class="qr" id="qr"></div><p><b>Postule desde su celular</b>Abra la cámara y apunte al código. Postular no le cuesta nada.</p></div>
+          <p class="cartel__puesto">${esc(puesto)}</p>
+          <p class="cartel__horario">${esc(C.lugar(a).distrito || n.distrito)}</p>
+          <p class="cartel__pago">${esc(pago.monto)}<small>${esc(pago.por)}, ${a.horasSemana || 48} horas a la semana</small></p>
+          <div class="cartel__qr"><div class="qr" id="qr"></div><p><b>Postule desde su celular</b>Abra la cámara y apunte al código.</p></div>
+          <p class="cartel__direccion">${esc(url.split('-')[0])}</p>
+          ${n.ruc ? `<p class="cartel__nombre">${esc(n.nombre)}</p>` : ''}
+          <div class="cartel__frases"><span>Postular no le cuesta nada.</span><span>Coddvisor Talento es un servicio privado. No es del Estado.</span><span>Los avisos de Coddvisor empiezan con talento.coddvisor.com.</span></div>
           <div class="cartel__franja"></div>
-          <div class="cartel__pie"><span>${esc(n.nombre)}</span><span>${url}</span></div>
         </div>
         <div class="cartel-op">
           <p>Péguelo en la puerta o en la vitrina. Quien lo escanea llega directo a este aviso.</p>
           <div class="campo"><span class="rotulo-campo">Tamaño</span>${C.pildoras('tam', [{ v: 'a5', t: 'Media hoja (A5)' }, { v: 'a4', t: 'Hoja entera (A4)' }], 'a5', { leyenda: 'Tamaño', cambio: 'cartel-tam' })}</div>
-          <label class="casilla"><input type="checkbox" checked data-cambio="cartel-sueldo"><span>Mostrar el sueldo<br><span class="chico suave">Los avisos con sueldo reciben a quien de verdad puede aceptarlo.</span></span></label>
+          <div class="aviso-s">${ic('alerta')}<span>Quien vea el cartel sabrá que el aviso es de este local. Si su local es también su casa, piénselo antes de pegarlo.</span></div>
           <div class="aviso-s info">${ic('grafico')}<span>En Inicio verá cuántas personas llegaron por el cartel.</span></div>
         </div></div>`,
-      pie: `<button class="btn btn-3" data-accion="compartir" data-id="${a.id}">${ic('copiar')}Copiar el enlace</button><button class="btn btn-1" data-accion="imprimir-cartel">${ic('imprimir')}Imprimir</button>`,
+      pie: `<button class="btn btn-3" data-accion="compartir" data-id="${a.id}">${ic('compartir')}Compartir el enlace</button><button class="btn btn-1" data-accion="imprimir-cartel">${ic('imprimir')}Imprimir</button>`,
     });
-    dibujarQR(document.getElementById('qr'), 'https://' + url);
+    dibujarQR(document.getElementById('qr'), `https://${url}?de=cartel`);
   };
 
   // El borrador que sale de un aviso: para duplicarlo o para corregirlo.
@@ -976,7 +990,6 @@
     'borr-check': (el) => { C.E.borrador[el.dataset.k] = el.checked; actualizarPublicar(); C.guardar(); },
     'borr-sede': (el) => { C.E.borrador.sede = el.value; document.getElementById('pub-sede').innerHTML = detalleSede(C.sede(el.value)); actualizarPublicar(); C.guardar(); },
     'sede-mapa': () => actualizarSede(),
-    'cartel-sueldo': (el) => { document.getElementById('cartel-pago').hidden = !el.checked; },
     'cartel-tam': (el, e) => { document.getElementById('cartel').dataset.tam = e.target.value; },
   });
   Object.assign(C.ENTRADAS, {

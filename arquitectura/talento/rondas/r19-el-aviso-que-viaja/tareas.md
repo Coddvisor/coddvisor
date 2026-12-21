@@ -64,9 +64,9 @@ el cartel. Cada una abre su propia solicitud.
 
 ## Segunda entrega: el cartel
 
-- [ ] T14 La maqueta: sin la casilla del sueldo, con la dirección `/aviso/`, el
+- [x] T14 La maqueta: sin la casilla del sueldo, con la dirección `/aviso/`, el
   resguardo, el aviso de la casa y las frases del pie. Cumple: RF-TAL-31.
-  Hecho cuando: las pruebas de la maqueta pasan y el cartel muestra eso.
+  Hecho cuando: las pruebas de la maqueta pasan y el cartel muestra eso. (hecha por FA, 2026-12-21)
 - [ ] T15 La prueba que falla de quién puede ver el cartel: con permiso sí;
   sin permiso, de otro negocio o fuera de la vista no; con RUC de persona
   natural sin nombre. Necesita: T13. Cumple: RF-TAL-31.
