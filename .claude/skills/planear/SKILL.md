@@ -12,8 +12,8 @@ plan dice cómo se construye; el código espera a que esté unido a `main`.
 
 - La especificación no tiene ningún `[NECESITA ACLARACIÓN]` y dice
   `Aprobó:`. Si no, la fase que toca es `/aclarar` o `/especificar`.
-- Pregunte con AskUserQuestion «¿Quién hace este plan?», con las iniciales
-  activas de `arquitectura/funciones/equipo.json`.
+- No pregunte quién hace este plan: sale de «Cómo pregunta cada skill», en
+  `arquitectura/funciones/LEEME.md`.
 
 ## 2. Reúna el plan
 
@@ -62,7 +62,7 @@ Corra `pnpm funciones` y corrija lo que diga.
 
 ## 5. Apruebe y siga
 
-Muestre el plan y pregunte con AskUserQuestion si se aprueba y quién lo
-aprueba, con las iniciales activas de `arquitectura/funciones/equipo.json` (en
-una ronda de Talento, la fundadora). Con el sí, agregue a la cabecera
-`Aprobó: XX, AAAA-MM-DD`. La fase siguiente es `/tareas`, en la misma rama.
+Muestre el plan y pregunte con AskUserQuestion solo si se aprueba, no quién:
+aprueba quien responde. Con el sí, agregue a la cabecera
+`Aprobó: XX, AAAA-MM-DD`, con sus iniciales. La fase siguiente es `/tareas`, en
+la misma rama.
