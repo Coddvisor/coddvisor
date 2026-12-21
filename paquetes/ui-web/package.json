@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "@coddvisor/tokens": "workspace:*",
-    "@coddvisor/ui-recetas": "workspace:*"
+    "@coddvisor/ui-recetas": "workspace:*",
+    "qrcode-generator": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",
@@ -31,6 +32,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "jsqr": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "storybook": "catalog:",
