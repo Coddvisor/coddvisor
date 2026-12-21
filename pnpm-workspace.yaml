@@ -55,6 +55,10 @@ catalog:
   # El lector de PDF de la prueba del CV a toques (RF-TAL-29, R17): lee el PDF como lo
   # lee un teléfono. Solo para pruebas; nunca entra a lo que baja una persona.
   pdfjs-dist: 6.5.438
+  # El código para escanear del cartel (R19, decisión 6): lo arma el teléfono como SVG propio,
+  # sin dependencias. jsqr lo vuelve a leer, solo en las pruebas: nunca baja a una persona.
+  qrcode-generator: 2.0.4
+  jsqr: 1.4.0
   # Las fronteras entre módulos: sin círculos y sin entrar a base/ o servidor/ ajenos.
   dependency-cruiser: 18.9.1
   # dependency-cruiser lee TypeScript con SWC: no sabe leer con TypeScript 7,
