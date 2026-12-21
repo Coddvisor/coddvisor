@@ -330,9 +330,12 @@ pasa a «los permisos que piden».
   compras» sale con `tesoreria.anotar_gasto` o `tesoreria.ver_pagos` (plan de
   Gastos, que los siembra con su pantalla): el vendedor tiene el primero y no
   el segundo, el contador al revés. Con un solo permiso, uno de los dos se
-  quedaría sin la fila. «Ajustes» pedirá `configuracion.modulos` (hoy solo el
-  dueño) e «Inicio» el permiso que traiga «Entró y salió»; una fila con
-  `permisos` vacío es solo para algo que de verdad ve todo integrante.
+  quedaría sin la fila. «Inicio» pedirá `ventas.vender` o
+  `ventas.vender_por_monto`, que trae «Entró y salió». Una fila con `permisos`
+  vacío es solo para algo que de verdad ve todo integrante: «Ajustes» es una
+  (FA, 2026-12-20), porque el encargado, el vendedor y el contador ven los
+  medios de cobro y solo el dueño los cambia; cada parte muestra lo que su rol
+  puede y la puerta de cada operación decide.
 - Se descartó: una columna `permiso_codigo` singular (excluye a uno de los
   dos); una tabla hija de permisos (otra tabla con su vigencia sin ganancia);
   y un módulo «base» que no se pueda apagar (aparecería en Ajustes como un
