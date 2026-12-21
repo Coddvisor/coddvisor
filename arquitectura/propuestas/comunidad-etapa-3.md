@@ -1,5 +1,12 @@
 # Propuesta: la comunidad, etapa 3 (seguir y avisos)
 
+> **Cambio del 20-dic-2026.** La comunidad se muda a `coddvisor-talento-comunidad` antes de
+> abrirse para escribir ([bases-por-producto.md](bases-por-producto.md), paso 6).
+> Donde esta página dice `coddvisor-sistema`, manda esa. La decisión 6 de la sección 20 ya
+> tiene respuesta: la comunidad no va en un proyecto propio, va en `coddvisor-talento-comunidad`,
+> con su esquema y su rol. La especificación de la mudanza dice cómo se cubren los riesgos que
+> la motivaban, ahora junto al registro de cuentas.
+
 Estado: **aprobada**. Se unió en Coddvisor/coddvisor#143 el 29-nov-2026, y
 la fundadora eligió el 30-nov-2026 el camino 1 en las cinco decisiones de la
 sección 2. No es código, migración ni contratación.
