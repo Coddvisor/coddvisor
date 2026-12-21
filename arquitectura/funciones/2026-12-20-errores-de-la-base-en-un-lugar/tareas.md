@@ -17,9 +17,9 @@ Cada tarea empieza por la prueba que falla. Un commit ordena o cambia lo que hac
   Hecho cuando: P5 pasa, los casos de los cinco códigos en `fallos-de-identidad.test.ts` esperan `null`, y las rutas de identidad siguen dando el mismo 503 por HTTP. (hecha por FA, 2026-12-20)
 - [x] T6 Ordenar: tesorería suelta los cinco códigos y conserva CV055. Va en su propio commit. Necesita: T3. Cumple: RNF-DIS-03.
   Hecho cuando: `fallos-de-tesoreria.test.ts` espera `null` para los cinco códigos y 503 para CV055, y `medios-y-modulos.test.ts` sigue en verde. (hecha por FA, 2026-12-20)
-- [ ] T7 Empleo suelta los cinco códigos y Talento pasa a decir el texto de identidad. Cambian de clave `base-lenta.test.ts:65`, `carreras/guardar-a-la-vez.test.ts:27`, `carreras/tope-por-consulta.test.ts:179,252`, y `problema.test.ts:19-27` espera `null`. Las visitas siguen tragándose su 55P03. Necesita: T3. Cumple: RNF-DIS-03.
-  Hecho cuando: esas pruebas pasan con la clave nueva y GET /api/talento/perfil sigue respondiendo 503.
-- [ ] T8 Prueba de carrera sobre la imagen real de Supabase: 57014 en GET /api/cuenta, y 57014 en el paso 4 de publicar con su repetición. Necesita: T7. Cumple: RNF-DIS-03.
-  Hecho cuando: P7 pasa con postgres.js de verdad, no con PGlite, y queda un solo aviso publicado.
+- [x] T7 Empleo suelta los cinco códigos y Talento pasa a decir el texto de identidad. Cambian de clave `base-lenta.test.ts:65`, `carreras/guardar-a-la-vez.test.ts:27`, `carreras/tope-por-consulta.test.ts:179,252`, y `problema.test.ts:19-27` espera `null`. Las visitas siguen tragándose su 55P03. Necesita: T3. Cumple: RNF-DIS-03.
+  Hecho cuando: esas pruebas pasan con la clave nueva y GET /api/talento/perfil sigue respondiendo 503. (hecha por FA, 2026-12-21)
+- [x] T8 Prueba de carrera sobre la imagen real de Supabase: 57014 en GET /api/cuenta, y 57014 en el paso 4 de publicar con su repetición. Necesita: T7. Cumple: RNF-DIS-03.
+  Hecho cuando: P7 pasa con postgres.js de verdad, no con PGlite, y queda un solo aviso publicado. (hecha por FA, 2026-12-21)
 - [x] T9 Se retira `talento.errores.intente_de_nuevo` de `talento.json:161` con la skill `textos`, y se cierra el «queda pendiente» de `conexion.ts:40-49`. Necesita: T7, T8. Cumple: EX-04.
   Hecho cuando: `grep -rn talento.errores.intente_de_nuevo` no da nada fuera del catálogo antes de retirarla, la prueba del catálogo pasa, y ningún módulo traduce los cinco códigos a la clave común. (hecha por FA, 2026-12-20)
