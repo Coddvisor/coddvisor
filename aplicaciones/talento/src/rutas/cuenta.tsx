@@ -13,6 +13,7 @@ import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
+import { olvidarBorradoresDeAvisos } from "./editar-aviso.tsx";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -58,6 +59,7 @@ function Cuenta() {
     // Nada de lo olvidado queda en la memoria de la página: ni el borrador del
     // perfil ni lo que el enrutador guardó (el perfil, las postulaciones).
     olvidarBorrador();
+    olvidarBorradoresDeAvisos();
     olvidarOperaciones();
     await router.invalidate();
     if (r.datos.sesionCerrada) return void (await router.navigate({ to: "/" }));
@@ -68,6 +70,7 @@ function Cuenta() {
     setSaliendo(true);
     await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
     olvidarBorrador();
+    olvidarBorradoresDeAvisos();
     olvidarOperaciones();
     await router.invalidate();
     await router.navigate({ to: "/" });

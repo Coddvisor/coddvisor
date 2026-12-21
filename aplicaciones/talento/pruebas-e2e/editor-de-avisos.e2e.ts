@@ -248,3 +248,55 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   const cierres = envios.filter((e) => e.ruta.endsWith("/cerrar"));
   expect(cierres[1]?.cuerpo).toEqual(cierres[0]?.cuerpo);
 });
+
+const enlace = (page: Page, nombre: string) => page.getByRole("link", { name: nombre });
+const volver = (page: Page) => enlace(page, texto("talento.editor.volver")).click();
+const otroAviso = (page: Page) => enlace(page, texto("talento.avisos.nuevo")).click();
+
+test("RF-TAL-03: lo escrito en el editor sigue ahí al volver, hasta que se guarda (EX-12)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, PERSONAS.duenaBorrador);
+  await abrirNegocio(page, "Restaurante del Borrador S.A.C.");
+  const puesto = campo(page, "talento.editor.puesto");
+  const tareas = campo(page, "talento.editor.tareas");
+  const sueldos = campo(page, "talento.editor.sueldo");
+
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Mozo");
+  await tareas.fill("Servir las mesas");
+  await completarLaOpcion(page);
+  await boton(page, "talento.editor.agregar_opcion").click();
+  await sueldos.nth(1).fill("1300");
+
+  // Mira sus avisos y vuelve: nada se perdió.
+  await volver(page);
+  await otroAviso(page);
+  await expect(puesto).toHaveValue("Mozo");
+  await expect(tareas).toHaveValue("Servir las mesas");
+  await expect(sueldos).toHaveCount(2);
+  await expect(sueldos.nth(0)).toHaveValue("5.98");
+  await expect(sueldos.nth(1)).toHaveValue("1300");
+
+  // Guardado, el formulario de un aviso nuevo vuelve a estar limpio.
+  await boton(page, "talento.editor.guardar").click();
+  await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
+  await volver(page);
+  await otroAviso(page);
+  await expect(puesto).toHaveValue("");
+
+  // Un aviso ya guardado también conserva el cambio sin guardar.
+  await volver(page);
+  await enlace(page, "Mozo").click();
+  await puesto.fill("Mozo de salón");
+  await volver(page);
+  await enlace(page, "Mozo").click();
+  await expect(puesto).toHaveValue("Mozo de salón");
+
+  // Si otra persona lo guardó mientras tanto, se muestra lo suyo, no lo viejo.
+  await guardarDesdeOtroLado(page, "Azafata");
+  await volver(page);
+  await enlace(page, "Azafata").click();
+  await expect(puesto).toHaveValue("Azafata");
+});

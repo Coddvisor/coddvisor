@@ -5,7 +5,8 @@
 // nace aquí y cada envío repite su op_id mientras no llegue la respuesta
 // (operar): reintentar no guarda, publica ni cierra dos veces. Solo se
 // ofrece lo que el rol deja en el local del aviso (RF-TAL-18): publicar en los
-// locales donde publica, ver a quienes postulan donde revisa.
+// locales donde publica, ver a quienes postulan donde revisa. Lo escrito y sin
+// guardar queda en la memoria de la página: salir y volver no lo borra (EX-12).
 import type {
   Aviso,
   AvisoGuardado,
@@ -33,7 +34,7 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir, type Respuesta, SIN_RED } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
@@ -92,6 +93,49 @@ const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   dias: "",
   personas: "1",
 });
+
+/** Lo que se escribe fuera de las opciones, con el nombre de cada campo del formulario. */
+interface Campos {
+  readonly local: string;
+  readonly oficio: string;
+  readonly puesto: string;
+  readonly tareas: string;
+  readonly experiencia: string;
+}
+
+function leerCampos(form: HTMLFormElement, antes: Campos): Campos {
+  const f = new FormData(form);
+  // Con un solo local no hay campo de local: se queda el de antes.
+  const de = (n: keyof Campos) => String(f.get(n) ?? antes[n]);
+  return {
+    local: de("local"),
+    oficio: de("oficio"),
+    puesto: de("puesto"),
+    tareas: de("tareas"),
+    experiencia: de("experiencia"),
+  };
+}
+
+/** Lo escrito, para saber si ya es lo guardado. La clave de cada opción no cuenta. */
+const huella = (campos: Campos, opciones: readonly OpcionEnPantalla[]) =>
+  JSON.stringify([campos, opciones.map(({ clave: _, ...o }) => o)]);
+
+/** Lo escrito y sin guardar, con la versión del aviso que se veía al escribirlo. */
+interface Borrador {
+  readonly id: string;
+  readonly version: number | null;
+  readonly campos: Campos;
+  readonly opciones: OpcionEnPantalla[];
+  readonly sinGuardar: Envio | null;
+}
+
+/** En la memoria de la página, por negocio y aviso: un recargo lo borra y nada queda en el navegador. */
+const borradores = new Map<string, Borrador>();
+
+/** Al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
+export function olvidarBorradoresDeAvisos() {
+  borradores.clear();
+}
 
 const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazado", "cerrado"]);
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
@@ -163,20 +207,43 @@ function Editor({
     : negocio.locales.length > 0;
   const revisa = aviso !== null && puede(permisos, REVISAR_POSTULANTES, aviso.establecimientoId);
   const router = useRouter();
-  const [id] = useState(() => aviso?.id ?? crypto.randomUUID());
+  const claveNueva = `${todoElNegocio.id}:nuevo`;
+  // Lo que quedó escrito, solo si el aviso sigue en la versión sobre la que se escribió:
+  // si otra persona lo guardó después, se muestra lo suyo.
+  const [borrador] = useState(() => {
+    const quedo = borradores.get(aviso ? `${todoElNegocio.id}:${aviso.id}` : claveNueva);
+    return quedo && quedo.version === (aviso?.version ?? null) ? quedo : null;
+  });
+  const [id] = useState(() => aviso?.id ?? borrador?.id ?? crypto.randomUUID());
   const unidadInicial = cat.unidades.at(-1)?.codigo ?? "";
-  const [opciones, setOpciones] = useState<OpcionEnPantalla[]>(() =>
-    aviso && aviso.opciones.length > 0
-      ? aviso.opciones.map((o) => ({
-          clave: crypto.randomUUID(),
-          sueldo: o.sueldo ?? "",
-          unidad: o.unidad ?? unidadInicial,
-          horas: o.horasPorSemana?.toString() ?? "",
-          dias: o.diasPorSemana?.toString() ?? "",
-          personas: o.personas?.toString() ?? "",
-        }))
-      : [opcionVacia(unidadInicial)],
+  /** Lo que muestra el aviso guardado, o el formulario vacío. */
+  const [partida] = useState(() => ({
+    campos: {
+      local: aviso?.establecimientoId ?? negocio.locales[0]?.id ?? "",
+      oficio: aviso?.oficio ?? cat.oficios[0]?.codigo ?? "",
+      puesto: aviso?.puesto ?? "",
+      tareas: aviso?.tareas ?? "",
+      experiencia: aviso?.pideExperiencia ? "si" : "no",
+    },
+    opciones:
+      aviso && aviso.opciones.length > 0
+        ? aviso.opciones.map((o) => ({
+            clave: crypto.randomUUID(),
+            sueldo: o.sueldo ?? "",
+            unidad: o.unidad ?? unidadInicial,
+            horas: o.horasPorSemana?.toString() ?? "",
+            dias: o.diasPorSemana?.toString() ?? "",
+            personas: o.personas?.toString() ?? "",
+          }))
+        : [opcionVacia(unidadInicial)],
+  }));
+  const [inicial] = useState(() => borrador?.campos ?? partida.campos);
+  const [campos, setCampos] = useState<Campos>(inicial);
+  const [opciones, setOpciones] = useState<OpcionEnPantalla[]>(
+    () => borrador?.opciones ?? partida.opciones,
   );
+  // La huella de lo último guardado: lo que difiera de ella queda como borrador.
+  const guardada = useRef(huella(partida.campos, partida.opciones));
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   // Lo escrito que no se entiende o queda fuera de los límites, con su mensaje.
   const [malos, setMalos] = useState<ReadonlyMap<string, string>>(new Map());
@@ -189,11 +256,19 @@ function Editor({
   // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
   const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
   // Lo que salió sin respuesta, para repetirlo tal cual antes de seguir.
-  const sinGuardar = useRef<Envio | null>(null);
+  const sinGuardar = useRef<Envio | null>(borrador?.sinGuardar ?? null);
   const sinPublicar = useRef<{ readonly clave: string; readonly firma: string } | null>(null);
   // Un solo op_id para volver a publicar: si la respuesta se perdió, el reintento
   // no publica dos veces; un intento rechazado no quedó hecho y vuelve a consultar el RUC.
   const [opOtraVez] = useState(() => crypto.randomUUID());
+
+  // Un aviso nuevo deja de serlo al guardarse: desde ahí su borrador va con su id.
+  const clave = version === null ? claveNueva : `${todoElNegocio.id}:${id}`;
+  useEffect(() => {
+    if (version !== null && borradores.get(claveNueva)?.id === id) borradores.delete(claveNueva);
+    if (huella(campos, opciones) === guardada.current) borradores.delete(clave);
+    else borradores.set(clave, { id, version, campos, opciones, sinGuardar: sinGuardar.current });
+  }, [clave, claveNueva, id, version, campos, opciones]);
 
   const cambiar = (i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) =>
     setOpciones((os) => os.map((o, j) => (j === i ? { ...o, [campo]: valor } : o)));
@@ -304,6 +379,9 @@ function Editor({
         : { metodo: "POST", ruta: "/api/talento/avisos", cuerpo: { ...datos, id }, firma };
     const guardado = await enviarGuardado(id, envio);
     sinGuardar.current = guardado.estado === 0 ? envio : null;
+    // Si se sale de la pantalla sin respuesta, el envío queda con lo escrito.
+    const quedo = borradores.get(clave);
+    if (quedo) borradores.set(clave, { ...quedo, sinGuardar: sinGuardar.current });
     if (!guardado.ok) {
       // La publicación que no respondió sí salió, y por eso el aviso ya no se cambia.
       // Si sigue diciendo lo mismo, repetirla responde cómo quedó.
@@ -316,6 +394,8 @@ function Editor({
         return enviarAPublicar(enviada, form);
       return fallo(guardado, form, "talento.editor.sin_red");
     }
+    guardada.current = huella(campos, opciones);
+    borradores.delete(clave);
     setVersion(guardado.datos.version);
     if (!publicar) {
       // Un aviso nuevo abre su página, que trae otro editor. Mientras carga, este
@@ -519,6 +599,10 @@ function Editor({
         <Parrafo tono="suave">{notaDelAviso(aviso, publica)}</Parrafo>
       ) : null}
       <Formulario
+        onChange={(e) => {
+          const form = e.currentTarget;
+          setCampos((antes) => leerCampos(form, antes));
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           void guardar(e.currentTarget, true);
@@ -528,21 +612,21 @@ function Editor({
           <Selector
             name="local"
             etiqueta={texto("talento.editor.local")}
-            defaultValue={aviso?.establecimientoId ?? negocio.locales[0]?.id}
+            defaultValue={inicial.local}
             opciones={negocio.locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
           />
         ) : null}
         <Selector
           name="oficio"
           etiqueta={texto("talento.editor.oficio")}
-          defaultValue={aviso?.oficio ?? cat.oficios[0]?.codigo}
+          defaultValue={inicial.oficio}
           opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
         />
         <CampoDeTexto
           name="puesto"
           etiqueta={texto("talento.editor.puesto")}
           ayuda={texto("talento.editor.puesto_ayuda")}
-          defaultValue={aviso?.puesto ?? ""}
+          defaultValue={inicial.puesto}
           error={falta("puesto")}
           maxLength={120}
         />
@@ -550,13 +634,13 @@ function Editor({
           name="tareas"
           etiqueta={texto("talento.editor.tareas")}
           ayuda={texto("talento.editor.tareas_ayuda")}
-          defaultValue={aviso?.tareas ?? ""}
+          defaultValue={inicial.tareas}
           maxLength={2000}
         />
         <Selector
           name="experiencia"
           etiqueta={texto("talento.editor.experiencia")}
-          defaultValue={aviso?.pideExperiencia ? "si" : "no"}
+          defaultValue={inicial.experiencia}
           opciones={[
             { valor: "no", texto: texto("talento.editor.experiencia_no") },
             { valor: "si", texto: texto("talento.editor.experiencia_si") },
