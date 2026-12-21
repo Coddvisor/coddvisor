@@ -46,6 +46,19 @@ describe("RF-TAL-25: un pedido de otro sitio no lee con la sesión ni deja huell
     assert.strictEqual(await lecturas(equipo.cuenta), antes);
   });
 
+  it("RF-TAL-25: la cola abierta desde otra dirección de Coddvisor (same-site) tampoco lee ni anota", async () => {
+    // Un enlace desde comunidad.coddvisor.com o app.coddvisor.com llega
+    // marcado same-site, con la cookie Lax. La web de Talento siempre pide
+    // desde su propio origen (same-origin), así que solo ese cuenta.
+    const antes = await lecturas(equipo.cuenta);
+    const r = await s.pedir("/api/equipo/talento/revisiones", equipo, {
+      cabeceras: { "sec-fetch-site": "same-site", "sec-fetch-mode": "navigate" },
+    });
+    assert.strictEqual(r.status, 403);
+    assert.strictEqual(((await r.json()) as { clave: string }).clave, "talento.errores.sin_sesion");
+    assert.strictEqual(await lecturas(equipo.cuenta), antes);
+  });
+
   it("RF-TAL-25: un pedido sin Sec-Fetch-Site (un navegador viejo o la app del teléfono) sigue igual", async () => {
     const r = await s.pedir("/api/equipo/talento/revisiones", equipo);
     assert.strictEqual(r.status, 200);
