@@ -69,11 +69,11 @@ describe("BD-16: la forma de la lista de destinos (D8)", () => {
     }
   });
 
-  it("las 12 tablas de control de Talento", () => {
+  it("las 13 tablas de control de Talento", () => {
     const deTalento = Object.entries(DESTINOS.control?.tablas ?? {}).filter(
       ([, d]) => d === "talento-comunidad",
     );
-    assert.lengthOf(deTalento, 12);
+    assert.lengthOf(deTalento, 13);
   });
 });
 

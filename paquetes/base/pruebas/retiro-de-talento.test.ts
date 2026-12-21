@@ -1,6 +1,6 @@
 // La base del ERP nace sin Talento (plan del paso 7, D1 y D13). Recibe lo ya
 // despachado, igual que la pública, y el primer archivo de
-// migraciones-gestion/ le retira Talento: el esquema empleo, las 12 tablas de
+// migraciones-gestion/ le retira Talento: el esquema empleo, las 13 tablas de
 // control de Talento, sus filas del registro de tablas y el rol de sus
 // puertas. El retiro se niega si encuentra una cuenta, la llave del portero o
 // un dato de Talento: solo corre en una base recién nacida.
@@ -13,7 +13,7 @@ import { DESTINOS, leerCatalogo, revisarDuenos } from "../destinos.ts";
 import { baseMigrada, baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
 import { RETIRO } from "./retiro.ts";
 
-/** Las 12 tablas de control de Talento, de la lista de destinos. */
+/** Las 13 tablas de control de Talento, de la lista de destinos. */
 const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
   .filter(([, d]) => d === "talento-comunidad")
   .map(([t]) => `control.${t}`);
@@ -98,6 +98,33 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.match(sql, /^-- contraer: la base del ERP nace sin Talento/m);
   });
 
+  it("las tablas de control de Talento de la lista son las que solo usa Talento en la base pública", async () => {
+    // Solo las usa Talento: su único permiso, por tabla o por columna, es del
+    // rol de sus puertas, o un disparador suyo llama a una función de empleo.
+    // visita_por_hora tiene permisos solo por columna: se escapó de la primera
+    // cuenta, y esta prueba no deja que pase otra vez.
+    const filas = await publica.query<{ t: string }>(`
+      with permisos as (
+        select c.oid, x.grantee from pg_class c cross join lateral aclexplode(c.relacl) x
+         where x.grantee <> c.relowner
+        union
+        select c.oid, x.grantee from pg_class c join pg_attribute a on a.attrelid = c.oid
+         cross join lateral aclexplode(a.attacl) x where x.grantee <> c.relowner
+      )
+      select 'control.' || c.relname as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'control' and c.relkind = 'r'
+         and ((select array_agg(distinct pg_get_userbyid(p.grantee)::text) from permisos p where p.oid = c.oid)
+                = array['coddvisor_puertas_empleo']
+              or exists (select 1 from pg_trigger g join pg_proc f on f.oid = g.tgfoid
+                           join pg_namespace fn on fn.oid = f.pronamespace
+                          where g.tgrelid = c.oid and fn.nspname = 'empleo'))
+       order by 1`);
+    assert.deepStrictEqual(
+      filas.rows.map((f) => f.t),
+      [...CONTROL_DE_TALENTO].sort(),
+    );
+  });
+
   it("la base del ERP no tiene ningún esquema, tabla, función ni rol de Talento o la comunidad", async () => {
     const catalogo = await leerCatalogo(async (sql) => (await erp.query(sql)).rows as never[]);
     assert.deepStrictEqual(revisarDuenos(catalogo, "gestion"), []);
@@ -108,7 +135,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.deepStrictEqual(menos(despues.esquemas, antes.esquemas), []);
     const fuera = menos(antes.relaciones, despues.relaciones);
     const tablasDeControl = new Set(CONTROL_DE_TALENTO);
-    // Lo de control que cae son las 12 tablas y lo que vive con ellas (sus índices).
+    // Lo de control que cae son las 13 tablas y lo que vive con ellas (sus índices).
     const deControl = fuera.filter((r) => r.startsWith("control."));
     assert.deepStrictEqual(
       deControl.filter((r) => r.endsWith(":r")).map((r) => r.slice(0, -2)),
@@ -164,17 +191,17 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       .filter((t) => t.startsWith("empleo.") || CONTROL_DE_TALENTO.includes(t))
       .sort();
     assert.deepStrictEqual(fuera, esperadas);
-    assert.lengthOf(fuera, 41);
+    assert.lengthOf(fuera, 42);
     assert.deepStrictEqual(menos(despues.registro, antes.registro), []);
   });
 
   it("lo que queda tiene las mismas filas en las dos bases: las de fábrica, y nada más", () => {
-    // El registro de tablas es la única que cambia: pierde las 41 filas de lo retirado.
+    // El registro de tablas es la única que cambia: pierde las 42 filas de lo retirado.
     const REGISTRO = "nucleo.tabla_registrada";
     for (const [t, n] of despues.filas) {
       if (t !== REGISTRO) assert.strictEqual(n, antes.filas.get(t), t);
     }
-    assert.strictEqual(despues.filas.get(REGISTRO), (antes.filas.get(REGISTRO) ?? 0) - 41);
+    assert.strictEqual(despues.filas.get(REGISTRO), (antes.filas.get(REGISTRO) ?? 0) - 42);
   });
 
   it("nucleo.rol_de_puertas ya no conoce empleo, y da lo mismo para los demás esquemas", async () => {

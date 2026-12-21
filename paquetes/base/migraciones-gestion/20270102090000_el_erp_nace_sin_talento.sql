@@ -12,8 +12,8 @@
 --      de Talento. Solo corre en una base recién nacida. Si por error llegara
 --      a la base pública, se detiene aquí sin tocar nada.
 --   2. El esquema empleo, con todo lo suyo.
---   3. Las 12 tablas de control de Talento.
---   4. Sus 41 filas del registro de tablas (BD-01, D13).
+--   3. Las 13 tablas de control de Talento.
+--   4. Sus 42 filas del registro de tablas (BD-01, D13).
 --   5. El rol de las puertas de Talento y sus permisos.
 --   6. nucleo.rol_de_puertas, sin empleo (BD-14, D5).
 --
@@ -52,7 +52,7 @@ begin
               'aviso_publicado_de', 'cancelacion_del_negocio', 'direccion_verificada',
               'intento_de_revisar_ruc', 'lectura_del_equipo', 'olvido', 'postulacion_vista',
               'reporte_contado_de_cuenta', 'reporte_de_aviso', 'reportes_del_dia',
-              'revision_del_equipo', 'verificacion_negocio')))
+              'revision_del_equipo', 'verificacion_negocio', 'visita_por_hora')))
      order by t.esquema, t.tabla
   loop
     execute pg_catalog.format('select exists (select 1 from %I.%I)', v_tabla.esquema, v_tabla.tabla)
@@ -74,8 +74,10 @@ $$;
 drop schema empleo cascade;
 
 -- ---------------------------------------------------------------------------
--- 3. Las 12 tablas de control de Talento: solo las usaba el rol de sus
--- puertas. Las claves que las unían a empleo ya cayeron con el esquema.
+-- 3. Las 13 tablas de control de Talento: solo las usaba el rol de sus
+-- puertas, por tabla o, en visita_por_hora, por columna. Las claves que las
+-- unían a empleo, y el disparador de sellos de visita_por_hora (que llama a
+-- empleo.sellar_visita), ya cayeron con el esquema.
 -- ---------------------------------------------------------------------------
 drop table control.lectura_del_equipo;
 drop table control.reporte_de_aviso;
@@ -89,6 +91,7 @@ drop table control.olvido;
 drop table control.postulacion_vista;
 drop table control.reporte_contado_de_cuenta;
 drop table control.verificacion_negocio;
+drop table control.visita_por_hora;
 
 -- ---------------------------------------------------------------------------
 -- 4. El registro de tablas dice la verdad (BD-01, D13): una migración que
@@ -106,7 +109,7 @@ delete from nucleo.tabla_registrada
       'aviso_publicado_de', 'cancelacion_del_negocio', 'direccion_verificada',
       'intento_de_revisar_ruc', 'lectura_del_equipo', 'olvido', 'postulacion_vista',
       'reporte_contado_de_cuenta', 'reporte_de_aviso', 'reportes_del_dia',
-      'revision_del_equipo', 'verificacion_negocio'));
+      'revision_del_equipo', 'verificacion_negocio', 'visita_por_hora'));
 alter table nucleo.tabla_registrada enable always trigger inmutable;
 
 -- ---------------------------------------------------------------------------
