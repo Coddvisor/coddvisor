@@ -229,8 +229,20 @@ encendido, aunque sea de un proyecto en curso, pasa por las siete fases.
 
 ## Cómo pregunta cada skill
 
-- La primera pregunta de cada fase que escribe es **«¿Quién hace esta
-  fase?»**, con las iniciales activas de `equipo.json` como opciones.
+- **Quién trabaja no se pregunta: se lee de la computadora.** En este orden:
+  `git config coddvisor.iniciales` y, si no dice nada, las iniciales del
+  nombre de `git config user.name` (Ana Díaz da AD). Si son de un integrante
+  activo de `equipo.json`, la sesión las usa y lo dice en una línea («Firmo
+  como AD»). Solo si ninguna de las dos da un integrante activo (puede pasar
+  en la nube) pregunta una vez y lo guarda con
+  `git config coddvisor.iniciales XX` (la pared pide permiso esa vez). Si la
+  persona dice que es otra, vale lo que diga.
+- **La aprobación sí se pregunta; quién aprueba, no.** Se pregunta solo si se
+  aprueba, y el «Aprobó:» lleva las iniciales de quien responde, sacadas
+  igual.
+
+  (Cambio del 20-dic-2026: antes, cada fase preguntaba quién la hacía y quién
+  aprobaba.)
 - Las preguntas se hacen con AskUserQuestion: una decisión por pregunta, de 2
   a 4 opciones, la recomendada primero y con «(Recomendado)». Cada opción dice
   lo que se gana y lo que se paga, con un ejemplo de tienda y sin códigos ni
