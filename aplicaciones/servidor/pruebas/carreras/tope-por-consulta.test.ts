@@ -176,7 +176,7 @@ describe("RNF-DIS-03: cada consulta del pedido tiene su tope de tiempo", () => {
     expect(r.status).toBe(503);
     expect(r.headers.get("content-type")).toContain("application/problem+json");
     const cuerpo = (await r.json()) as { clave: string };
-    expect(cuerpo.clave).toBe("talento.errores.intente_de_nuevo");
+    expect(cuerpo.clave).toBe("identidad.errores.intente_de_nuevo");
     // El mensaje de la base nunca sale.
     expect(JSON.stringify(cuerpo)).not.toContain("statement timeout");
 
@@ -249,7 +249,7 @@ describe("RNF-DIS-03: con una sola conexión, la fila detrás de una consulta le
     for (const r of respuestas) {
       expect(r.status).toBe(503);
       expect(((await r.json()) as { clave: string }).clave).toBe(
-        "talento.errores.intente_de_nuevo",
+        "identidad.errores.intente_de_nuevo",
       );
     }
   });

@@ -100,7 +100,7 @@ describe("RNF-DIS-03: con la base lenta, un pedido de Talento responde 503 y se 
     const r = await conLaBaseLenta(code, () => n.pedir("/api/talento/perfil"));
     expect(r.status).toBe(503);
     const cuerpo = (await r.json()) as { clave: string };
-    expect(cuerpo.clave).toBe("talento.errores.intente_de_nuevo");
+    expect(cuerpo.clave).toBe("identidad.errores.intente_de_nuevo");
     // El mensaje de la base nunca sale.
     expect(JSON.stringify(cuerpo)).not.toContain("la base tardó");
     // Con la base de vuelta, el mismo pedido pasa.
@@ -140,6 +140,20 @@ describe("RNF-DIS-03: una ruta que no traduce los fallos de la base también res
       const bien = await anonimo.pedir("/api/talento/publico/catalogos");
       expect(bien.status).toBe(200);
       expect(bien.headers.get("cache-control")).toMatch(/^public/);
+    },
+  );
+
+  it.each(CODIGOS)(
+    "RNF-DIS-03: %s al reportar un aviso (bajo /publico, sin sesión) responde 503 sin caché",
+    async (code) => {
+      const anonimo = new Navegador(talento);
+      const reportar = () =>
+        anonimo.pedir(`/api/talento/publico/avisos/${crypto.randomUUID()}/reportes`, {
+          method: "POST",
+          headers: { "cf-connecting-ip": "203.0.113.9" },
+          body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "posible_trata" }),
+        });
+      expect(await leer(await conLaBaseLenta(code, reportar))).toEqual(REPETIR);
     },
   );
 
