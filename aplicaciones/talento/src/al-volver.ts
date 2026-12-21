@@ -44,7 +44,8 @@ export function seguirElRegreso(
     try {
       const hoy = huellaDe(await pedir<CuentaActual>("/api/cuenta", { sinCache: true }));
       const marco = router.state.matches[0]?.loaderData as { huella?: string | null } | undefined;
-      if (hoy !== null && hoy !== marco?.huella) await router.invalidate();
+      // Si la primera página todavía carga, no hay nada a la vista con qué comparar.
+      if (marco && hoy !== null && hoy !== marco.huella) await router.invalidate();
     } finally {
       preguntando = false;
     }

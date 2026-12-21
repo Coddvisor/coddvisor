@@ -71,8 +71,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("RF-TAL-12: volver a la pestaña no gasta lecturas", () => {
-  it("RF-TAL-12: con la misma cuenta, solo se lee quién mira, una vez, y la postulación no se abre otra vez", async () => {
+describe("RF-TAL-10: volver a la pestaña no gasta lecturas", () => {
+  it("RF-TAL-10: con la misma cuenta, solo se lee quién mira, una vez, y la postulación no se abre otra vez", async () => {
     const p = await abierta();
     await p.volver();
     expect(p.pedidos).toEqual(["/api/cuenta"]);
@@ -80,7 +80,7 @@ describe("RF-TAL-12: volver a la pestaña no gasta lecturas", () => {
     expect(p.veces(LEIDA)).toBe(0);
   });
 
-  it("RF-TAL-12: sin red, o si la cuenta no responde como se espera, no se rehace nada", async () => {
+  it("RF-TAL-10: sin red, o si la cuenta no responde como se espera, no se rehace nada", async () => {
     const p = await abierta();
     p.estado.cuenta = () => Promise.reject(new TypeError("sin red"));
     await p.volver();
@@ -92,11 +92,29 @@ describe("RF-TAL-12: volver a la pestaña no gasta lecturas", () => {
     expect(p.nombre()).toBe("Ana");
   });
 
-  it("RF-TAL-12: con la pestaña escondida no se pide nada", async () => {
+  it("RF-TAL-10: con la pestaña escondida no se pide nada", async () => {
     const p = await abierta();
     p.documento.visibilityState = "hidden";
     await p.volver();
     expect(p.pedidos).toEqual([]);
+  });
+});
+
+describe("RF-TAL-10: volver mientras la primera página todavía carga", () => {
+  it("RF-TAL-10: sin nada a la vista aún, no hay con qué comparar y no se carga por segunda vez", async () => {
+    const s = servidor();
+    const router = createRouter({
+      routeTree: base.routeTree,
+      history: createMemoryHistory({ initialEntries: [`/postulaciones/${POSTULACION}`] }),
+    });
+    const ventana = new EventTarget();
+    seguirElRegreso(router, {
+      documento: Object.assign(new EventTarget(), { visibilityState: "visible" }),
+      ventana,
+    });
+    ventana.dispatchEvent(new Event("focus"));
+    await esperar();
+    expect(s.pedidos).toEqual(["/api/cuenta"]);
   });
 });
 
