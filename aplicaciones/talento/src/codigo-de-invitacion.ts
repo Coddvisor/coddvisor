@@ -1,0 +1,18 @@
+// El código de una invitación llega después de «#», que nunca viaja al servidor
+// en la dirección: la página lo lee, lo guarda en esta pestaña y lo saca de la
+// barra (RF-TAL-18).
+
+/** Dónde se guarda el código mientras la persona entra con Google: solo en esta pestaña. */
+export const GUARDADO = "coddvisor.invitacion";
+
+/** El código del enlace: el de la dirección, o el guardado si volvió de Google. */
+export function codigoDelEnlace(): string | null {
+  const delEnlace = window.location.hash.slice(1);
+  if (delEnlace) {
+    sessionStorage.setItem(GUARDADO, delEnlace);
+    // Fuera de la barra: no queda a la vista ni en una captura.
+    history.replaceState(history.state, "", window.location.pathname);
+    return delEnlace;
+  }
+  return sessionStorage.getItem(GUARDADO);
+}
