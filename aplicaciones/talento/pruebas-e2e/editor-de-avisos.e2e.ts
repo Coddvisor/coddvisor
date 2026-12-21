@@ -218,8 +218,10 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
 
   const publicaciones = envios.filter((e) => e.ruta.endsWith("/publicar"));
   expect(publicaciones).toHaveLength(2);
-  // El mismo pedido: el servidor no lo hace dos veces.
+  // El mismo pedido: el servidor no lo hace dos veces. Y publica desde el borrador que se
+  // acaba de guardar: si otra pestaña ya publicó el aviso, no lo renueva.
   expect(publicaciones[1]?.cuerpo).toEqual(publicaciones[0]?.cuerpo);
+  expect(publicaciones[0]?.cuerpo.desde).toBe("borrador");
 
   // Cerrar: la primera vez el pedido no sale, la segunda lleva el mismo op_id.
   await page.route(UN_AVISO, async (r) => {

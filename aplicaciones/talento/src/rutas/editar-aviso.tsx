@@ -337,7 +337,10 @@ function Editor({
     await enviarAPublicar({ clave: `publicar:${id}:${guardado.datos.version}`, firma }, form);
   }
 
-  /** Publica lo guardado. La clave lleva su versión: otra versión es otro pedido. */
+  /**
+   * Publica lo guardado, que quedó en borrador: se dice, para que no renueve el aviso si
+   * otra pestaña ya lo publicó (RF-TAL-04). La clave lleva su versión: otra es otro pedido.
+   */
   async function enviarAPublicar(
     pedido: { readonly clave: string; readonly firma: string },
     form: HTMLFormElement,
@@ -347,6 +350,7 @@ function Editor({
       `/api/talento/avisos/${id}/publicar`,
       {
         metodo: "POST",
+        cuerpo: { desde: "borrador" },
       },
     );
     sinPublicar.current = r.estado === 0 ? pedido : null;
