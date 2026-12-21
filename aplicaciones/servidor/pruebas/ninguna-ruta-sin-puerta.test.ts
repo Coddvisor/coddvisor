@@ -101,6 +101,8 @@ const PUBLICAS: Record<string, string> = {
   "GET /api/talento/publico/avisos": "la lista pública de avisos se ve sin cuenta (RF-TAL-07)",
   "GET /api/talento/publico/avisos/:id": "la ficha pública de un aviso (RF-TAL-07)",
   "POST /api/talento/publico/avisos/:id/reportes": "reportar un aviso sin cuenta (RF-TAL-17)",
+  "GET /api/talento/publico/cabeceras/:referencia":
+    "la vista previa del enlace de un aviso visible, para quien lo comparte (RF-TAL-31)",
   "POST /api/talento/visitas": "el contador de visitas, sin identificar a nadie (RF-TAL-24)",
 };
 
