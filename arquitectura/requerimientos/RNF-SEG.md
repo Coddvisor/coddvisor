@@ -104,7 +104,14 @@ servidor, contra los certificados que el país reconoce, y el documento tendrá
 que ser del RUC del negocio y reciente. No se guardará: se anotará el
 resultado, cuándo y quién lo subió. Esa prueba no cambiará el orden de la
 lista ni los cupos, y llegará con su propio requerimiento de RF-TAL, que dirá
-sus casos. Hoy Talento no la pide. (Cambio del 11-dic-2026: antes era el
+sus casos. Hoy Talento la pide solo a quien pide que le pasen un negocio que
+otra persona registró con su RUC (RF-TAL-38), y no la pide para publicar, abrir
+un negocio ni la insignia. Ahí no se sube ni se guarda: la envía al correo del
+equipo, una persona del equipo la mira y se anota quién la vio, cuándo y el
+resultado (en vez de quién la subió). Su firma la mira una persona, y no el
+servidor, hasta que una Ficha real pruebe que un programa puede validarla.
+(Cambio del 20-dic-2026, R27, a aprobar por la fundadora: antes decía «Hoy
+Talento no la pide» y que la firma se revisaría en el servidor.) (Cambio del 11-dic-2026: antes era el
 requerimiento funcional RF-TAL-26, que hacía obligatoria la Ficha RUC con un
 mes de plazo y pausaba los avisos; se descartó hasta ver una Ficha real, y su
 ronda, R14, queda en pausa.)
