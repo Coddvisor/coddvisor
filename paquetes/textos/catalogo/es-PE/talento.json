@@ -582,6 +582,7 @@
   "talento.conversacion.escriba_algo": "Escriba su mensaje antes de enviarlo.",
   "talento.conversacion.mas": "Ver los mensajes que siguen",
   "talento.conversacion.nuevos": "Ver si hay mensajes nuevos",
+  "talento.conversacion.sin_nuevos": "No hay mensajes nuevos.",
   "talento.conversacion.sin_mensajes": "No hay mensajes en esta conversación.",
   "talento.conversacion.cerrada": "Esta conversación ya no recibe mensajes. Puede leer lo que se escribió.",
   "talento.conversacion.silenciar": "Silenciar esta conversación",

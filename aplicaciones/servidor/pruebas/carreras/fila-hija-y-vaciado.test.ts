@@ -7,7 +7,7 @@
 // que quedó, aunque la puerta que inserta no la haya trabado antes. Necesita
 // dos conexiones a la vez: PostgreSQL 17 de verdad en Docker (Testcontainers).
 import { createHash } from "node:crypto";
-import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
+import { aplicarMigraciones, migracionesDe } from "@coddvisor/base";
 import { MIGRADOR, sqlDelMigrador } from "@coddvisor/base/pruebas";
 import type { PGlite } from "@electric-sql/pglite";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
@@ -65,7 +65,11 @@ beforeAll(async () => {
     max: 1,
     onnotice: () => {},
   });
-  await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), MIGRADOR);
+  await aplicarMigraciones(
+    (sql) => migrar.unsafe(sql),
+    await migracionesDe("talento-comunidad"),
+    MIGRADOR,
+  );
   await migrar.end();
   const c = await dueno.reserve();
   try {

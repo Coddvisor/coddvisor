@@ -8,15 +8,15 @@
 // En el primer aviso de una persona jurídica, el equipo ve la dirección del
 // local y la marca como revisada o le quita la marca: sin ella, la primera
 // entrevista del negocio es por llamada (decisión del 12-dic-2026).
-import {
-  type Caso,
-  type Catalogos,
-  CLAVE_DEL_MOTIVO_DE_ENTRADA,
-  type Cola,
-  type DireccionMarcada,
-  type MotivoDeEntrada,
-  type Resuelto,
+import type {
+  Caso,
+  Catalogos,
+  Cola,
+  DireccionMarcada,
+  MotivoDeEntrada,
+  Resuelto,
 } from "@coddvisor/empleo/contratos";
+import { CLAVE_DEL_MOTIVO_DE_ENTRADA } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,

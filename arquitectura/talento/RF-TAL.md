@@ -65,6 +65,11 @@ guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
 dominio de Talento: HttpOnly, Secure, SameSite Lax, con Path en la raíz y sin
 Domain. Un pedido que cambia algo y no viene del origen de Talento se rechaza.
+El nombre y la foto de la cuenta los da Google al entrar, y ninguna ruta deja
+cambiarlos: ni Talento ni el sistema, que comparten la cuenta, tienen una
+puerta para editarlos. (Cambio del 20-dic-2026, a aprobar por la fundadora:
+antes, la regla no lo decía, y la ruta de la librería de cuentas que los
+cambia seguía abierta.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -94,6 +99,9 @@ Domain. Un pedido que cambia algo y no viene del origen de Talento se rechaza.
 - Dado un pedido que cambia algo sin el origen de Talento, entonces se
   rechaza. Dado un pedido sin sesión a la cuenta, entonces responde 401 con su
   clave de texto.
+- Dado una persona con la sesión abierta, cuando pide cambiar el nombre o la
+  foto de su cuenta, entonces no existe la ruta y la cuenta sigue como la dejó
+  Google.
 
 ## RF-TAL-02 El negocio nace al publicar el primer aviso
 
@@ -384,7 +392,12 @@ postulación por aviso y cuenta, siempre.) La postulación guarda la copia de lo
 persona envió, la versión del aviso que aceptó y la versión del texto de
 consentimiento. Las preguntas del aviso solo salen de un catálogo de
 preguntas permitidas. Si se descubre que quien postuló es menor de la edad
-mínima, se cierra todo lo suyo y se olvida (RF-TAL-16).
+mínima, se cierra todo lo suyo y se olvida (RF-TAL-16). El texto de una
+versión del consentimiento no se edita nunca: lo que guarda la postulación es
+su número, y ese número tiene que seguir diciendo lo que la persona aceptó.
+Cambiar el texto es crear una versión nueva. (Cambio del 20-dic-2026, a aprobar
+por la fundadora: antes, la regla no lo decía y nada impedía cambiar el texto
+de una versión ya aceptada.)
 
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
@@ -408,6 +421,9 @@ del país.
   entonces queda una sola postulación.
 - Dado que se descubre a un menor, cuando el equipo lo marca, entonces se
   cierran sus postulaciones y se olvida todo lo suyo.
+- Dado una versión del consentimiento que ya existe, cuando cambia su texto
+  sin crear una versión nueva, entonces la prueba falla; y toda versión del
+  catálogo tiene su texto congelado.
 
 ## RF-TAL-09 Mis postulaciones y retirar
 
@@ -753,7 +769,12 @@ reporte de un caso nuevo se guarda siempre. Lo que solo se cuenta no guarda su
 número de operación: repetirlo suma otra vez a la cuenta de ese día, porque
 guardarlo sería una fila por reporte, lo que el tope evita (D3); lo decide la
 fundadora. El servidor frena además, en su memoria y sin guardarla, la IP que
-reporta demasiado.
+reporta demasiado. Cuenta una IPv4 entera y una IPv6 por su red /64, la misma
+clave con que cuenta la puerta de Talento: un hogar o un teléfono recibe una
+red /64 entera, y contar cada dirección dejaría saltar el freno cambiando de
+dirección dentro de ella. (Cambio del 20-dic-2026, a aprobar por la fundadora:
+antes, la regla no decía cómo se cuenta una IPv6, y el servidor contaba cada
+dirección aparte.)
 
 **Casos que cubre su prueba:**
 
@@ -794,6 +815,9 @@ reporta demasiado.
   por el equipo.
 - Dada la persona que bloqueó al negocio, cuando reporta el aviso de su
   postulación aunque esté cerrado, entonces llega; otra cuenta recibe 404.
+- Dadas dos direcciones IPv6 de la misma red /64, entonces comparten el tope
+  de la IP; una de otra red /64 tiene el suyo, y la puerta y el servidor dan
+  la misma clave para cada dirección.
 
 ## RF-TAL-18 Integrantes que publican y revisan
 
@@ -1110,7 +1134,15 @@ persona (abrir un caso, la lista de negocios) y cada decisión quedan
 anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
 anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién, y
 tampoco dice quién resolvió el caso.
-(Decidido por la fundadora el 10-dic-2026.)
+(Decidido por la fundadora el 10-dic-2026.) Lo anotado prueba una lectura
+real: un pedido que el navegador marca como venido de otro sitio (un enlace o
+un formulario de otra página) no cuenta con la sesión en las rutas privadas de
+avisos y postulaciones, las del equipo, las del negocio y las de la persona.
+Responde como sin
+sesión y no deja huella: ni la lectura del equipo ni la vista del negocio a
+una conversación (RF-TAL-13). (Cambio del 20-dic-2026, a aprobar por la
+fundadora: antes, la cookie de la sesión viajaba en ese pedido y la lectura
+quedaba anotada.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
 cambia un administrador del repositorio. Los 2 años del nombre en lo
@@ -1136,6 +1168,11 @@ anotado también son un dato.
   administrar, entonces no se acepta: solo se da por el flujo revisado.
 - Dado una persona del equipo con el rol de revisar, o una que se sumó desde el
   panel, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
+- Dado un pedido marcado como venido de otro sitio, con la cookie de una
+  persona del equipo, del negocio o de quien postula, cuando abre la cola o
+  los mensajes del negocio o Mis postulaciones, entonces responde como sin
+  sesión y no queda anotada ninguna lectura ni vista; el mismo pedido desde la
+  web, o sin esa marca, sigue igual.
 
 ## RF-TAL-27 Cada página baja poco JavaScript
 

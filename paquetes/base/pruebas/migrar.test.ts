@@ -18,7 +18,7 @@ import {
   planear,
   SE_CERRO_LA_TRANSACCION,
 } from "../migrar.ts";
-import { listarMigraciones } from "../publico.ts";
+import { migracionesDe } from "../publico.ts";
 import { baseMigrada } from "./apoyo.ts";
 import {
   anotadas,
@@ -46,12 +46,12 @@ async function intentar(f: () => Promise<unknown>): Promise<Error> {
 
 describe("RNF-PRO-05: el migrador con las migraciones de verdad", () => {
   const dichas: string[] = [];
-  let migraciones: Awaited<ReturnType<typeof listarMigraciones>>;
+  let migraciones: Awaited<ReturnType<typeof migracionesDe>>;
   let candado: Candado;
   let db: Awaited<ReturnType<typeof baseSinMigrar>>;
   let primera: string[];
   beforeAll(async () => {
-    migraciones = await listarMigraciones();
+    migraciones = await migracionesDe("talento-comunidad");
     candado = await leerJson<Candado>(ARCHIVO_CANDADO, {});
     db = await baseSinMigrar();
     primera = await migrar({

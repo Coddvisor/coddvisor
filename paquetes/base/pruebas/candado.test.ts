@@ -16,7 +16,7 @@ import {
   sellar,
   textoDelCandado,
 } from "../candado.ts";
-import { listarMigraciones } from "../publico.ts";
+import { migracionesDe } from "../publico.ts";
 
 const A: Migracion = { nombre: "20261207120000_a.sql", sql: "create schema a;\n" };
 const B: Migracion = { nombre: "20261208120000_b.sql", sql: "create schema b;\n" };
@@ -140,7 +140,7 @@ describe("RNF-PRO-05: las migraciones de verdad", () => {
       deMain = "{}";
     }
     const faltas = revisarCandado({
-      migraciones: await listarMigraciones(),
+      migraciones: await migracionesDe("talento-comunidad"),
       candado: await leerJson<Candado>(ARCHIVO_CANDADO, {}),
       textoDelArchivo: await readFile(ARCHIVO_CANDADO, "utf8"),
       candadoDeMain: JSON.parse(deMain) as Candado,

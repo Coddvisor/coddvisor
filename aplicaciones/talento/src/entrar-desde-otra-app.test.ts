@@ -41,6 +41,8 @@ const EN_SU_NAVEGADOR: ReadonlyArray<readonly [string, string]> = [
 ];
 
 const ORIGEN = "https://talento.coddvisor.test";
+// Con la forma de un código de verdad: otro «#» no se toma como código.
+const CODIGO = `0193f7a2-0000-7000-8000-000000000001.${"a".repeat(43)}`;
 
 async function pintar(ruta: string): Promise<string> {
   const r = createRouter({
@@ -98,15 +100,15 @@ describe("RF-TAL-01: antes de ir a Google desde otra aplicación, se dice y se d
   it("RF-TAL-01: /entrar avisa que el enlace no lleva al trabajo que miraba; la invitación no", async () => {
     visita(AGENTE);
     expect(await pintar("/entrar")).toContain(texto("talento.entrar.otra_app_trabajo"));
-    visita(AGENTE, "#codigo-de-la-invitacion");
+    visita(AGENTE, `#${CODIGO}`);
     expect(await pintar("/invitacion")).not.toContain(texto("talento.entrar.otra_app_trabajo"));
   });
 
   it("RF-TAL-01 y RF-TAL-18: en la invitación el enlace lleva su código, que la barra ya no tiene", async () => {
-    visita(AGENTE, "#codigo-de-la-invitacion");
+    visita(AGENTE, `#${CODIGO}`);
     const html = await pintar("/invitacion");
     expect(html).toContain(texto("talento.entrar.otra_app"));
-    expect(html).toContain(`${ORIGEN}/invitacion#codigo-de-la-invitacion<`);
+    expect(html).toContain(`${ORIGEN}/invitacion#${CODIGO}<`);
   });
 
   it("RF-TAL-01: en su navegador no se dice nada de eso", async () => {
