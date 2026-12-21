@@ -321,3 +321,9 @@ Ninguna: las resolvió la aclaración del 12-dic-2026.
 - Los planes de la caja y de los gastos tienen que corregirse para que la
   plata del dueño tenga un solo camino. ¿Dónde? En sus propias solicitudes, con
   su autor; el plan de esta función depende de ellas. (FA, 2026-12-12)
+- ¿Qué cambia por «La web arranca» (`../2026-12-11-la-web-arranca/`)? Dos
+  cosas del plan. D7 reemplaza también `identidad.mis_permisos()`, que lee
+  `permiso_de_rol` directo: sin eso, la pantalla mostraría algo que una regla
+  apagó. Y la pantalla de quien vende trae la fila `inicio` del menú, que se
+  siembra con ella. Lo que hace la función no cambia. FA, 2026-12-20 (modo
+  cambio).
