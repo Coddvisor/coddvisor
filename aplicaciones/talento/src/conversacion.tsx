@@ -5,12 +5,12 @@
 // que se ve). Sin tiempo real: «Ver si hay mensajes nuevos» y, al enviar, se
 // traen los que siguen. Un mensaje lleva su op_id: reenviarlo tras una falla de
 // red no lo escribe dos veces (operar, en paquetes/cliente-web).
-import {
-  type Conversacion as ConversacionLeida,
-  LARGO_DEL_MENSAJE,
-  type Mensaje,
-  type MensajeEscrito,
+import type {
+  Conversacion as ConversacionLeida,
+  Mensaje,
+  MensajeEscrito,
 } from "@coddvisor/empleo/contratos";
+import { LARGO_DEL_MENSAJE } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import { AvisoDeError, Boton, Conversacion } from "@coddvisor/ui-web";
 import { useState } from "react";

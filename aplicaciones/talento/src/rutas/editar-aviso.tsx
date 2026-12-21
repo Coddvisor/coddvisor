@@ -16,7 +16,7 @@ import {
   HORAS_DE_UN_DIA,
   horasCabenEnLosDias,
   LIMITES_DE_OPCION,
-} from "@coddvisor/empleo/contratos";
+} from "@coddvisor/empleo/contratos/valores";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
