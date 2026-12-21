@@ -7,7 +7,7 @@ Cumple: RF-TAL-17, RF-TAL-13, RF-TAL-12, RF-TAL-10
 > Aprobó: pendiente. Esta especificación y los cambios de RF-TAL-12, RF-TAL-13
 > y RF-TAL-17 se escribieron el 20-dic-2026, de noche, sobre hallazgos de una
 > revisión de la base, y no tienen todavía las iniciales de quien aprueba. Las
-> tres «Dudas» de abajo esperan su respuesta. Cuando la tengan, la sesión que
+> cinco «Dudas» de abajo esperan su respuesta. Cuando la tengan, la sesión que
 > las reciba las pasa a «Aclaraciones», escribe la línea «Aprobó: XX,
 > AAAA-MM-DD» en la cabecera y quita este párrafo.
 
@@ -55,7 +55,7 @@ Las preguntas de la brújula (sección 20):
 | 8. Qué ve otro negocio | Nada; y el negocio retirado o bloqueado ve menos que hoy |
 | 9. Cortar una venta | No toca ventas |
 | 10. Valores a mano | Ninguno: los pasos siguen en su catálogo |
-| 11. Bonito y rápido | Dos textos nuevos, con los componentes de hoy |
+| 11. Bonito y rápido | Tres textos nuevos (dos, si la duda 4 queda en b), con los componentes de hoy |
 | 12. Asusta o promete | No: dice el hecho y qué puede hacer |
 | 13. Trae o retiene | Retiene: quien busca trabajo vuelve si bloquear y reportar sirven de verdad |
 
@@ -72,9 +72,12 @@ Las preguntas de la brújula (sección 20):
 1. **Retirar corta las postulaciones del aviso.** Desde que el equipo retira
    un aviso, el negocio ya no lee la copia de las postulaciones que ese aviso
    recibió, ni las responde, ni lee ni escribe en su conversación, ni ve su
-   seguimiento. Al intentarlo lee: «Nuestro equipo retiró este aviso. Sus
-   postulaciones ya no se pueden abrir.» El corte sigue aunque el aviso
-   vuelva a publicarse después (ver «Dudas», 1).
+   seguimiento, y ya no salen en la lista del aviso. Al intentar abrir una
+   lee: «Nuestro equipo retiró este aviso. Sus postulaciones ya no se pueden
+   abrir.» El corte alcanza a toda postulación hecha a la versión del aviso
+   que el equipo retiró, también a una que estaba llegando en ese mismo
+   momento, y sigue aunque el aviso vuelva a publicarse después (ver
+   «Dudas», 1). Lo que ve la persona en su conversación lo dice la duda 4.
 2. **Bloquear frena postular.** Si Rosa bloqueó a un negocio, no puede
    postular a ningún aviso suyo. Lee: «Usted bloqueó a este negocio. No puede
    postular a sus avisos.» Su cupo no se toca.
@@ -123,7 +126,11 @@ Las preguntas de la brújula (sección 20):
 
 - El equipo retira un aviso con una postulación en «Me interesa», y el
   negocio no puede leer su copia, responderla, leer ni escribir en su
-  conversación ni ver su seguimiento; lee el texto del punto 1.
+  conversación ni ver su seguimiento; lee el texto del punto 1. La
+  postulación ya no sale en la lista del aviso.
+- Una persona postula al aviso en el mismo momento en que el equipo lo
+  retira, y su postulación queda cerrada para el negocio igual que las de
+  antes.
 - El negocio vuelve a publicar ese aviso, el equipo lo aprueba, y las
   postulaciones de antes del retiro siguen cerradas para el negocio; una
   postulación nueva, después de aprobado, se lee como siempre.
@@ -131,8 +138,10 @@ Las preguntas de la brújula (sección 20):
   aviso suyo, se rechaza con el texto del punto 2 y su cupo queda igual.
 - Rosa tenía otra postulación en otro aviso del mismo negocio: después de
   bloquear, el negocio no la ve en su lista ni la puede leer.
-- Un cambio de situación que no está en el catálogo, hecho directo sobre la
-  tabla por una función con permiso, se rechaza; uno que sí está, pasa.
+- Aunque una parte nueva del sistema tenga un error e intente saltarse un
+  paso (pasar una postulación retirada a «Me interesa», o dejarle un motivo
+  a una que no es «Esta vez no»), la base lo rechaza; un paso del catálogo
+  pasa como hoy.
 - Las pruebas nombran RF-TAL-17, RF-TAL-13 y RF-TAL-12.
 
 ## Dudas
@@ -172,6 +181,33 @@ Las preguntas de la brújula (sección 20):
    - **Recomendada: (a)**, con (b) anotada para la ronda que haga que el
      retiro le avise a la persona, como cerrar un aviso (RF-TAL-23). Si no
      hay respuesta, el plan sigue con (a).
+4. **¿Qué ve Rosa en la conversación de un aviso retirado?** Hoy ella puede
+   seguir escribiendo: su mensaje se guarda y, con esta ronda, el negocio ya
+   no lo lee. Rosa creería que su mensaje llegó.
+   - (a) La conversación se cierra también para ella, como al bloquear, y
+     lee: «Nuestro equipo retiró este aviso: la conversación quedó cerrada.»
+     Ganas: lo que ella cree que pasa es lo que pasa, y deja de escribirle a
+     un negocio retirado por sospecha. Pagas: un texto más y una revisión más
+     en la puerta con la que ella escribe.
+   - (b) Sigue como hoy: puede escribir y nadie lo lee. Ganas: esta ronda
+     queda más corta. Pagas: Rosa escribe a un vacío sin saberlo.
+   - **Recomendada: (a).** Si no hay respuesta, el plan sigue con (a).
+5. **¿El negocio puede saber que la persona lo bloqueó?** Con esta ronda, la
+   lista y la copia lo tratan como si ella se hubiera retirado, pero
+   escribirle y proponerle una entrevista siguen respondiendo, como hoy, que
+   ella no recibe nada de ese negocio. Quien guardó el enlace de una
+   postulación puede distinguir las dos cosas. La ronda R30 (en revisión)
+   pide además que sus números nunca dejen saber si alguien bloqueó al
+   negocio.
+   - (a) Se deja como hoy: escribir y proponer siguen diciendo que ella no
+     recibe nada. Ganas: no cambia lo que ya funciona ni sus pruebas.
+     Pagas: el negocio todavía puede enterarse del bloqueo.
+   - (b) Todo responde como a una postulación retirada. Ganas: el bloqueo
+     no se nota desde ningún lado, una sola regla. Pagas: cambia una
+     respuesta que hoy existe y sus pruebas, incluida la de bloquear y
+     proponer a la vez.
+   - **Recomendada: (a)** en esta ronda, con (b) anotada para decidirla junto
+     con R30. Si no hay respuesta, el plan sigue con (a).
 
 ## Aclaraciones
 
