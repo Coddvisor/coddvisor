@@ -1,8 +1,9 @@
 // La invitación a un equipo (RF-TAL-18), en una tarjeta centrada (EX-08): la
-// ficha con el negocio, el rol y el local, y «Aceptar la invitación». El enlace trae su código después de «#»,
-// que nunca llega al servidor en la dirección: la página lo lee, lo guarda en
-// esta pestaña y lo saca de la barra. Si no entró, entra con Google y vuelve
-// aquí; al aceptar, el negocio queda activo y va a sus avisos.
+// ficha con el negocio, el rol y el local, y «Aceptar la invitación». El enlace
+// trae su código después de «#», que nunca llega al servidor en la dirección: la
+// página lo lee, lo guarda en esta pestaña y lo saca de la barra. Si no entró,
+// entra con Google y vuelve aquí; al aceptar, el negocio queda activo y va a
+// sus avisos.
 import type { InvitacionVista } from "@coddvisor/identidad/contratos";
 import { existe, texto } from "@coddvisor/textos";
 import {

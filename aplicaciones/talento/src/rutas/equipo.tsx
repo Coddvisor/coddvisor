@@ -1,10 +1,11 @@
 // La revisión del equipo de Coddvisor (RF-TAL-06, decisión D4): primero el
 // código de su app (el segundo paso, obligatorio), después la cola de los
 // primeros avisos, en una tabla (EX-08), y cada caso, para aprobarlo o no
-// publicarlo con un motivo de la lista. Un caso de cancelaciones (RF-TAL-14) dice cuántas y cuándo, y solo
-// se marca como revisado. Un caso de reportes (RF-TAL-17) dice cuántos por
-// motivo y cuándo, nunca quién: se desestima, y el aviso sigue a la vista, o
-// se retira con un motivo de la lista. Quien no es del equipo no ve nada.
+// publicarlo con un motivo de la lista. Un caso de cancelaciones (RF-TAL-14)
+// dice cuántas y cuándo, y solo se marca como revisado. Un caso de reportes
+// (RF-TAL-17) dice cuántos por motivo y cuándo, nunca quién: se desestima, y
+// el aviso sigue a la vista, o se retira con un motivo de la lista. Quien no es
+// del equipo no ve nada.
 // En el primer aviso de una persona jurídica, el equipo ve la dirección del
 // local y la marca como revisada o le quita la marca: sin ella, la primera
 // entrevista del negocio es por llamada (decisión del 12-dic-2026).
