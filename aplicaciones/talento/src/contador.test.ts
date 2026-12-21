@@ -38,6 +38,14 @@ describe("RF-TAL-24: qué apertura se cuenta", () => {
     expect(JSON.stringify(v)).not.toContain("0193f7a2");
   });
 
+  it("RF-TAL-31: la dirección que se lee se cuenta como «aviso», con la marca del cartel", () => {
+    const v = visitaDe(
+      apertura({ ruta: "/aviso/ayudante-los-olivos-ab23cd", busqueda: "?de=cartel" }),
+    );
+    expect(v).toMatchObject({ pagina: "aviso", marca: "cartel" });
+    expect(JSON.stringify(v)).not.toContain("ab23cd");
+  });
+
   it("RF-TAL-24: de dónde llegó va sin su camino ni su búsqueda: solo el sitio", () => {
     const v = visitaDe(
       apertura({ referente: "https://www.google.com/search?q=rosa+quispe+cocinera" }),

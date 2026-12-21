@@ -211,7 +211,9 @@ muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 borradores, y un encargado, los de su local (R6).
 
 Público: `GET /api/talento/publico/avisos` (por cursor, con caché en el
-borde), `GET /api/talento/publico/avisos/{id}` y
+borde), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
+`GET /api/talento/publico/cabeceras/{referencia}` (lo que se lee al compartir
+el enlace, ver «La dirección») y
 `POST /api/talento/publico/avisos/{id}/reportes` (con sesión o sin ella,
 sin caché; un freno por IP en la memoria del servidor, sin guardarla). La
 persona reporta también desde su postulación:
@@ -246,6 +248,29 @@ padrón es un dato personal (RNF-PRI-04).
 | Los registros de la carga y de la vigía | Solo cuentas y fechas: ningún RUC ni nombre | Saber si cargó | Lo que GitHub guarda sus registros |
 | La copia diaria de Supabase (plan Pro) | Las dos tablas del padrón, con el resto de la base | Restaurar la base | 7 días |
 | La copia propia de cada noche (T44, por construir) | Nada: debe ir sin los datos del padrón ni de su carga (R9, decisión 10), y su prueba lo tiene que fijar | | |
+
+## La dirección (R19, RF-TAL-31)
+
+Cada aviso publicado tiene `talento.coddvisor.com/aviso/<palabras>-<código>`.
+La guarda `empleo.direccion_de_aviso`, que llena la base cuando el aviso se
+publica por primera vez; no cambia al cerrarlo, corregirlo ni volver a
+publicarlo. Se busca solo por el código (6 letras y cifras); las palabras son
+el puesto y el distrito de ese día y son para leerla.
+
+Lo que sale de Talento lo decide `empleo.puede_viajar`: un puesto con un
+celular, un documento, un correo o un enlace sale como el oficio, y un
+distrito así no sale.
+
+## La puerta (R19)
+
+La puerta de Talento (`sistema/aplicaciones/repartidor`) atiende `/aviso/*` y
+`/trabajos/{id}`: pide la cabecera a la función, la guarda 60 segundos por
+código y la pega en `index.html` entre las marcas `<!-- cabecera -->`. No arma
+texto: eso lo hace el servidor, que escapa todo.
+
+- A la vista: 200, o una redirección a la dirección vigente, con su consulta.
+- No está o no existe: 404 con la misma página y sin ningún dato.
+- La función no responde o el freno corta: la web sin cabecera.
 
 ## La puerta de Cloudflare: el diseño escrito
 
