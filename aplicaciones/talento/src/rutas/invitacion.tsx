@@ -19,6 +19,7 @@ import { useState } from "react";
 import { entrarConGoogle, pedir } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { momento } from "../formato.ts";
+import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
 import { raiz } from "./raiz.tsx";
 
 type Vista = (typeof InvitacionVista)["_output"];
@@ -40,7 +41,7 @@ function codigoDelEnlace(): string | null {
 
 type Estado =
   | { paso: "sin_codigo" }
-  | { paso: "entrar" }
+  | { paso: "entrar"; codigo: string }
   | { paso: "fallo"; clave: string }
   | { paso: "ver"; codigo: string; vista: Vista };
 
@@ -52,7 +53,7 @@ async function cargar(): Promise<Estado> {
     cuerpo: { codigo },
   });
   if (r.ok) return { paso: "ver", codigo, vista: r.datos };
-  if (r.estado === 401) return { paso: "entrar" };
+  if (r.estado === 401) return { paso: "entrar", codigo };
   // Ya no vale o no existe: el código guardado no sirve para nada más.
   if (r.estado === 404 || r.estado === 410 || r.estado === 400) sessionStorage.removeItem(GUARDADO);
   if (r.estado === 400) return { paso: "sin_codigo" };
@@ -60,11 +61,13 @@ async function cargar(): Promise<Estado> {
 }
 
 /** Entrar desde la invitación: el botón de Google del catálogo, el mismo de «Entrar» (EX-18). */
-function Entrar() {
+function Entrar({ codigo }: { readonly codigo: string }) {
   const [clave, setClave] = useState<string | null>(null);
   return (
     <Tarjeta titulo={texto("identidad.invitacion.entrar_titulo")}>
       <Parrafo>{texto("identidad.invitacion.entrar_texto")}</Parrafo>
+      {/* Con su código: la barra ya no lo tiene, y otro navegador no lo guardó. */}
+      <EntradaDesdeOtraApp camino={`/invitacion#${codigo}`} />
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
       <BotonDeGoogle
         alTocar={async () => {
@@ -146,7 +149,7 @@ function Invitacion() {
         <AvisoDeError>{texto("identidad.invitacion.sin_codigo")}</AvisoDeError>
       ) : null}
       {estado.paso === "fallo" ? <AvisoDeError>{texto(estado.clave)}</AvisoDeError> : null}
-      {estado.paso === "entrar" ? <Entrar /> : null}
+      {estado.paso === "entrar" ? <Entrar codigo={estado.codigo} /> : null}
       {estado.paso === "ver" ? <Ficha codigo={estado.codigo} vista={estado.vista} /> : null}
     </>
   );

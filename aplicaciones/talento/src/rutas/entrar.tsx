@@ -11,6 +11,7 @@ import { AvisoDeError, BotonDeGoogle, Parrafo, Titulo } from "@coddvisor/ui-web"
 import { createRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { entrarConGoogle } from "../cliente.ts";
+import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
 import { raiz } from "./raiz.tsx";
 
 function Entrar() {
@@ -28,6 +29,7 @@ function Entrar() {
     <>
       <Titulo>{texto("talento.entrar.titulo")}</Titulo>
       <Parrafo>{texto("talento.entrar.texto")}</Parrafo>
+      <EntradaDesdeOtraApp camino="/entrar" />
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
       <BotonDeGoogle alTocar={irAGoogle}>{texto("talento.entrar.boton")}</BotonDeGoogle>
     </>
