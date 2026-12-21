@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { BASES, VARIABLES } from '../configuracion.mjs';
+import { BASES, RELOJES, VARIABLES } from '../configuracion.mjs';
 
 const leer = (ruta) => readFileSync(new URL(`../../../../${ruta}`, import.meta.url), 'utf8');
 const flujo = leer('.github/workflows/copias-de-respaldo.yml');
@@ -28,28 +28,32 @@ function pasos(t) {
 }
 
 const ensayo = trabajo('ensayo');
+const cuales = trabajo('cuales');
 const copiar = trabajo('copiar');
 
 describe('cuándo corre', () => {
-  test('cada semana, a mano, y el ensayo en las solicitudes que tocan las copias', () => {
+  test('con los relojes de configuracion.mjs, a mano, y el ensayo en las solicitudes que tocan las copias', () => {
     const on = flujo.slice(flujo.indexOf('\non:'), flujo.indexOf('\npermissions:'));
-    const cron = /cron: '([^']+)'/.exec(on)?.[1];
-    assert.ok(cron, 'falta el reloj');
-    const [, , diaDelMes, mes, diaDeLaSemana] = cron.split(' ');
+    const crones = [...on.matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
+    assert.deepEqual(crones.sort(), Object.values(RELOJES).sort(), 'los relojes del flujo son los de RELOJES');
+    const [, , diaDelMes, mes, diaDeLaSemana] = RELOJES.semanal.split(' ');
     // Una vez por semana: el reglamento pide al menos eso (art. 51.1).
     assert.deepEqual([diaDelMes, mes], ['*', '*']);
     assert.match(diaDeLaSemana, /^[0-6]$/);
+    // Cada noche: el plan de R9 para Talento.
+    assert.deepEqual(RELOJES.diario.split(' ').slice(2), ['*', '*', '*']);
     assert.match(on, /^ {2}workflow_dispatch:\s*$/m);
     assert.match(on, /^ {2}pull_request:\n {4}paths:\n(?: {6}- .*\n)+/m);
     // También las migraciones: una nueva puede dejar algo que la copia no sabe restaurar.
-    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs', 'sistema/base-de-datos/migraciones/**']) {
+    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs', 'sistema/base-de-datos/migraciones/**', 'paquetes/base/migraciones/**', 'aplicaciones/servidor/src/migrar-talento.ts', 'aplicaciones/servidor/src/programar-trabajos.ts']) {
       assert.ok(on.includes(`- '${ruta}'`), ruta);
     }
   });
 
   test('el ensayo corre solo en solicitudes, y la copia solo desde main y nunca en una solicitud', () => {
     assert.match(ensayo, /^ {4}if: github\.event_name == 'pull_request'$/m);
-    assert.match(copiar, /^ {4}if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'$/m);
+    assert.match(cuales, /^ {4}if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'$/m);
+    assert.match(copiar, /^ {4}if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main' && needs\.cuales\.outputs\.bases != '\[\]'$/m);
   });
 
   test('su propia fila, no la de la base real: una migración que espera aprobación no frena las copias', () => {
@@ -71,11 +75,22 @@ describe('lo que ve cada parte', () => {
     assert.ok(!/^ {4}environment:/m.test(ensayo));
   });
 
-  test('la copia corre en el entorno «copias», con el secreto de cada base', () => {
+  test('la copia corre en el entorno «copias», con las bases y los secretos que dice configuracion.mjs para su reloj', () => {
     assert.match(copiar, /^ {4}environment: copias$/m);
-    for (const [base, { secreto }] of Object.entries(BASES)) {
-      assert.match(copiar, new RegExp(`- base: ${base}\\n {12}secreto: ${secreto}\\n`), base);
-    }
+    assert.match(copiar, /^ {4}needs: cuales$/m);
+    assert.match(copiar, /^ {8}include: \$\{\{ fromJSON\(needs\.cuales\.outputs\.bases\) \}\}$/m);
+    assert.match(cuales, /^ {10}CODDVISOR_COPIA_RELOJ: \$\{\{ github\.event\.schedule \}\}$/m);
+    assert.match(cuales, /run: node herramientas\/copias\/cuales\.mjs$/m);
+  });
+
+  test('la pregunta de qué se copia no ve ningún secreto ni ningún entorno', () => {
+    assert.ok(!cuales.includes('secrets'));
+    assert.ok(!/^ {4}environment:/m.test(cuales));
+  });
+
+  test('el ensayo prueba cada base de configuracion.mjs', () => {
+    const enElEnsayo = [...ensayo.matchAll(/^ {10}- base: ([a-z]+)$/gm)].map((m) => m[1]);
+    assert.deepEqual(enElEnsayo.sort(), Object.keys(BASES).sort());
   });
 
   test('ninguna acción de afuera ve un secreto: solo los pasos que corren nuestros programas', () => {
@@ -147,6 +162,22 @@ describe('lo que nunca pasa', () => {
     assert.match(flujo, new RegExp(`^ {2}CODDVISOR_COPIA_IMAGEN: ${imagen.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
     const imagenes = [...flujo.matchAll(/image: (\S+)/g)].map((m) => m[1]);
     assert.deepEqual(imagenes, [imagen]);
+  });
+
+  test('RNF-PRI-04: el ensayo de Talento carga un padrón que la consulta lee, y la base restaurada no responde', () => {
+    const lista = pasos(ensayo);
+    const i = (texto) => lista.findIndex((p) => p.includes(texto));
+    const iPadron = i('name: Un padrón cargado, que la consulta lee');
+    const iCopiar = i('copias/copiar.mjs');
+    const iNoResponde = i('name: La base restaurada no responde en la consulta del padrón');
+    assert.ok(iPadron > 0 && iPadron < iCopiar && iCopiar < iNoResponde, 'carga, copia y después mira');
+    assert.match(lista[iPadron], /insert into control\.padron_bloque/);
+    assert.match(lista[iPadron], /insert into control\.padron_carga/);
+    assert.match(lista[iPadron], /situacion_en_padron\('PE', '20', 1\) is not null/);
+    assert.match(lista[iNoResponde], /situacion_en_padron\('PE', '20', 1\) is null/);
+    assert.match(lista[iNoResponde], /for puerto in 5433 5434/);
+    // Con su reloj programado, como la base real: pg_cron y pg_net van en la copia.
+    assert.match(ensayo, /node aplicaciones\/servidor\/src\/programar-trabajos\.ts/);
   });
 
   test('ninguna base donde se restaura una copia es un servicio del flujo: GitHub publica lo que anotan', () => {

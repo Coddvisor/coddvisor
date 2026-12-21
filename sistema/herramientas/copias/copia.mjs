@@ -2,6 +2,8 @@
 // Lo que habla con ellos está en copiar.mjs, restaurar.mjs y guardar.mjs, que
 // usan estas funciones. Así cada decisión tiene su prueba (pruebas/copia.test.mjs).
 
+import { BASES, RELOJES } from './configuracion.mjs';
+
 // --- Las filas que trae una copia -------------------------------------------
 
 // Un nombre de la copia: entre comillas dobles (la herramienta de Supabase los
@@ -72,17 +74,42 @@ export function totalDeFilas(filas) {
 
 // --- Los esquemas que tiene que traer cada base ------------------------------
 
-// Los esquemas que crean las migraciones de una base. La configuración los
-// repite (BASES[...].esquemas) y una prueba exige que coincidan: un esquema
-// nuevo entra a la copia en el mismo cambio que lo crea.
+// Los esquemas que crean las migraciones de una base y que siguen ahí: uno que
+// una migración posterior borra ya no cuenta. Los textos van en el orden en que
+// se aplican. La configuración los repite (BASES[...].esquemas) y una prueba
+// exige que coincidan: un esquema nuevo entra a la copia en el mismo cambio que
+// lo crea.
 export function esquemasDeLasMigraciones(textos) {
   const esquemas = new Set();
   for (const texto of textos) {
-    for (const m of texto.matchAll(/create schema(?: if not exists)? ([a-z_][a-z0-9_]*)/gi)) {
-      esquemas.add(m[1].toLowerCase());
+    for (const m of texto.matchAll(/(create|drop) schema(?: if (?:not )?exists)? ([a-z_][a-z0-9_]*)/gi)) {
+      if (m[1].toLowerCase() === 'create') esquemas.add(m[2].toLowerCase());
+      else esquemas.delete(m[2].toLowerCase());
     }
   }
   return [...esquemas].sort();
+}
+
+// Las tablas de `sinDatos` que la copia trae igual: la herramienta no las dejó
+// fuera (un nombre mal escrito, una versión que cambió). Una copia así no se
+// guarda.
+export function tablasQueNoDebeTraer(filas, sinDatos) {
+  return sinDatos.filter((t) => filas.has(t)).sort();
+}
+
+// --- Cuándo se copia cada base --------------------------------------------------
+
+// Las bases que copia una corrida, con el secreto de cada una. `reloj` es el que
+// la lanzó (github.event.schedule); vacío, la corrida es a mano y copia todas.
+// Un reloj que no está en RELOJES se detiene: copiar todo cada vez que alguien
+// agrega uno multiplicaría las copias sin que nadie lo decida.
+export function basesDelReloj(reloj, bases = BASES, relojes = RELOJES) {
+  const todas = Object.entries(bases).map(([base, { secreto, reloj: suyo }]) => ({ base, secreto, suyo }));
+  const limpio = String(reloj ?? '').trim();
+  if (limpio === '') return todas.map(({ base, secreto }) => ({ base, secreto }));
+  const nombre = Object.keys(relojes).find((n) => relojes[n] === limpio);
+  if (!nombre) throw new Error(`El reloj «${limpio}» no es ninguno de los de configuracion.mjs (RELOJES): no se copia nada.`);
+  return todas.filter((b) => b.suyo === nombre).map(({ base, secreto }) => ({ base, secreto }));
 }
 
 // --- Los nombres en SQL --------------------------------------------------------

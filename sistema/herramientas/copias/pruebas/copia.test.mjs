@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { carpetaDelSitio } from '../../sitio.mjs';
-import { BASES, LIMITES } from '../configuracion.mjs';
+import { BASES, ESQUEMAS_DE_LA_PLATAFORMA, LIMITES } from '../configuracion.mjs';
 import {
   archivoDeLaCopia,
   consultaDeConteo,
@@ -107,9 +107,11 @@ describe('los esquemas que tiene que traer cada base', () => {
     for (const [base, { repositorio, migraciones, esquemas }] of Object.entries(BASES)) {
       assert.ok(Object.hasOwn(raices, repositorio), `${base}: no se sabe dónde está ${repositorio}`);
       const carpeta = join(raices[repositorio], migraciones);
-      const textos = readdirSync(carpeta).filter((a) => a.endsWith('.sql')).map((a) => readFileSync(join(carpeta, a), 'utf8'));
+      // En el orden en que se aplican: un esquema que una posterior borra ya no cuenta.
+      const textos = readdirSync(carpeta).filter((a) => a.endsWith('.sql')).sort().map((a) => readFileSync(join(carpeta, a), 'utf8'));
       assert.ok(textos.length > 0, `no hay migraciones de ${base}`);
-      assert.deepEqual([...esquemas].sort(), esquemasDeLasMigraciones(textos), `los esquemas de ${base} en configuracion.mjs no son los de sus migraciones`);
+      const propios = esquemasDeLasMigraciones(textos).filter((e) => !ESQUEMAS_DE_LA_PLATAFORMA.includes(e));
+      assert.deepEqual([...esquemas].sort(), propios, `los esquemas de ${base} en configuracion.mjs no son los de sus migraciones`);
     }
   });
 
@@ -117,7 +119,7 @@ describe('los esquemas que tiene que traer cada base', () => {
     assert.deepEqual(esquemasDeLasMigraciones(['create schema nucleo;', 'CREATE SCHEMA IF NOT EXISTS sitio;', 'create schema nucleo;']), ['nucleo', 'sitio']);
   });
 
-  test('cada base tiene su marca en uno de sus esquemas, y las dos son distintas', () => {
+  test('cada base tiene su marca en uno de sus esquemas, y todas son distintas', () => {
     const marcas = Object.values(BASES).map((b) => b.marca);
     assert.equal(new Set(marcas).size, marcas.length);
     for (const { marca, esquemas } of Object.values(BASES)) assert.ok(esquemas.includes(marca.split('.')[0]), marca);

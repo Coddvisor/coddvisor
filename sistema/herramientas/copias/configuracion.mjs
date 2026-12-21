@@ -31,14 +31,25 @@ export const VARIABLES = {
   token: 'CODDVISOR_COPIA_TOKEN',
 };
 
-// Las dos bases. `esquemas` son los esquemas propios que tiene que traer toda
+// Las tres bases. `esquemas` son los esquemas propios que tiene que traer toda
 // copia, además de las cuentas de Supabase Auth: si la base real tiene una tabla
 // en uno de ellos y la copia no trae sus filas, la copia no sirve. Salen de las
 // migraciones de cada base (una prueba lo exige), así un esquema nuevo no queda
 // fuera sin que nadie lo note. `marca` es una tabla que solo existe en esa base:
 // si falta, la cadena de conexión es de la otra base y la copia se detiene.
+// La marca de otra base que cae en un esquema que esta no tiene también detiene
+// la copia (copiar.mjs, consultaDeLaBase): la base de Talento tiene la marca del
+// sistema, pero el sistema no tiene la de Talento.
 // `migraciones` va desde la raíz del repositorio de cada base: el del sitio es
 // Coddvisor/web desde el 2-dic-2026, y su copia la da herramientas/sitio.mjs.
+//
+// `reloj` dice cuándo se copia (RELOJES). `esquemasDeProveedor` son esquemas
+// nuestros que la herramienta de Supabase deja fuera de la copia del esquema
+// porque se llaman como uno de la plataforma: se copian aparte y se restauran
+// antes. `sinDatos` son tablas cuya forma va en la copia y sus filas no, por una
+// decisión sobre los datos. `datosDelGuion` son tablas de la plataforma que un
+// guion vuelve a llenar después de restaurar: copiarlas despertaría al reloj en
+// una base de prueba.
 export const BASES = {
   sitio: {
     proyecto: 'coddvisor-web',
@@ -47,6 +58,10 @@ export const BASES = {
     migraciones: 'supabase/migraciones',
     esquemas: ['sitio'],
     marca: 'sitio.pedidos_contacto',
+    reloj: 'semanal',
+    esquemasDeProveedor: [],
+    sinDatos: [],
+    datosDelGuion: [],
   },
   sistema: {
     proyecto: 'coddvisor-sistema',
@@ -55,7 +70,53 @@ export const BASES = {
     migraciones: 'sistema/base-de-datos/migraciones',
     esquemas: ['comunidad', 'configuracion', 'control', 'ganchos', 'identidad', 'nucleo', 'portero'],
     marca: 'control.migracion_aplicada',
+    reloj: 'semanal',
+    esquemasDeProveedor: [],
+    sinDatos: [],
+    datosDelGuion: [],
   },
+  // La base de Talento (R9, T44; plan de R9, O y decisión 10). Se copia cada
+  // noche. Sus migraciones son las del monorepo.
+  talento: {
+    proyecto: 'coddvisor-talento-comunidad',
+    secreto: 'CODDVISOR_COPIA_TALENTO_CONEXION',
+    repositorio: 'Coddvisor/coddvisor',
+    migraciones: 'paquetes/base/migraciones',
+    esquemas: ['cola', 'configuracion', 'control', 'empleo', 'identidad', 'nucleo', 'pgmq', 'portero', 'tesoreria'],
+    marca: 'empleo.aviso',
+    reloj: 'diario',
+    // pgmq es SQL nuestro, fijado por su huella (plan de R9, decisión 4), en un
+    // esquema que la herramienta de Supabase cree suyo.
+    esquemasDeProveedor: ['pgmq'],
+    // El padrón y su carga van fuera, los dos juntos: SUNAT lo vuelve a dar, y
+    // al restaurar la consulta no responde hasta la carga siguiente. Con solo
+    // los bloques fuera, la carga diría «padrón vigente» con los bloques
+    // vacíos, todo RUC saldría «no existe» y la revisión pausaría todos los
+    // avisos (plan de R9, decisión 10).
+    sinDatos: ['control.padron_bloque', 'control.padron_carga'],
+    // El reloj de los trabajos (pg_cron y pg_net) lo pone el guion
+    // programar-trabajos.ts, que se corre otra vez después de restaurar (plan
+    // de R9, decisión 12).
+    datosDelGuion: ['cron.job', 'cron.job_run_details', 'net.http_request_queue', 'net._http_response'],
+  },
+};
+
+// Esquemas que crean las migraciones pero son de la plataforma: Supabase los
+// trae en cada proyecto y la copia no los compara (en una base de prueba los
+// crea la imagen). Las extensiones que viven ahí las vuelve a crear esquema.sql.
+export const ESQUEMAS_DE_LA_PLATAFORMA = ['extensions'];
+
+// Cuándo se copia cada base. Son los relojes del flujo
+// (.github/workflows/copias-de-respaldo.yml): una prueba exige que sean los
+// mismos. El minuto no es redondo: a la hora en punto GitHub atrasa o salta
+// corridas. La semanal es la que pide el reglamento de la Ley 29733 (art.
+// 51.1); la de cada noche, la del plan de R9 para Talento.
+export const RELOJES = {
+  // Cada domingo a las 9:17 UTC (4:17 en Lima), cuando nadie une cambios.
+  semanal: '17 9 * * 0',
+  // Cada día a las 8:47 UTC (3:47 en Lima). No coincide con la semanal: una
+  // corrida no espera a la otra.
+  diario: '47 8 * * *',
 };
 
 // Además de sus esquemas, cada base tiene funciones propias en public (las que
@@ -76,6 +137,9 @@ export const ARCHIVOS = {
   esquema: 'esquema.sql',
   estructuraDeSupabase: 'estructura-de-supabase.sql',
   datos: 'datos.sql',
+  // Los esquemas de proveedor de la base (BASES[...].esquemasDeProveedor). En
+  // las bases que no tienen, el archivo dice solo eso.
+  esquemasDeProveedor: 'esquemas-de-proveedor.sql',
   conteo: 'conteo.json',
   leeme: 'LEEME.txt',
 };
