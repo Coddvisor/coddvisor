@@ -217,6 +217,28 @@ describe("RF-TAL-27: el programa, los estilos y las letras se guardan en el celu
     }
   });
 
+  // Quien ya tenía el archivo guardado con no-cache pregunta por él con su
+  // condición. Un 304 le dejaría la orden vieja (RFC 9111, 3.2): recibe el
+  // archivo entero una vez, con la orden nueva.
+  it("RF-TAL-27: quien ya tenía un archivo con huella lo recibe entero una vez y también lo guarda un año", async () => {
+    const m = montar({ cambios: {
+      [VARIABLES.paginas]: {
+        fetch(p: Request): Promise<Response> {
+          const condicional = p.headers.has("if-none-match") || p.headers.has("if-modified-since");
+          return Promise.resolve(new Response(condicional ? null : new Uint8Array([1]), { status: condicional ? 304 : 200, headers: { "content-type": "font/woff2" } }));
+        },
+      },
+    } });
+    const condiciones = { "if-none-match": "\"abc\"", "if-modified-since": "Mon, 01 Dec 2025 00:00:00 GMT" };
+    const con = await m.pedir(new Request(`${WEB}/assets/space-grotesk-latin-Ck1a0bZz.woff2`, { headers: condiciones }));
+    assert.equal(con.status, 200);
+    assert.equal(con.headers.get("cache-control"), PARA_SIEMPRE);
+    // Lo que no lleva huella sigue preguntando como antes.
+    const sin = await m.pedir(new Request(`${WEB}/compartir.png`, { headers: condiciones }));
+    assert.equal(sin.status, 304);
+    assert.equal(sin.headers.get("cache-control"), SEGURIDAD_DE_LAS_PAGINAS["cache-control"]);
+  });
+
   it("RF-TAL-27: una huella vieja, que ya no existe y responde la página de entrada con 200, no se guarda como si fuera el archivo", async () => {
     const m = conArchivos({});
     const r = await m.pedir(new Request(`${WEB}/assets/index-ViejaXyz.js`));

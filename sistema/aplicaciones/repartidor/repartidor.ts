@@ -903,7 +903,20 @@ async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, opcion
   const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
   const referencia = paraLeer ? referenciaDeUnAviso(direccion.pathname) : null;
   if (referencia !== null) return await paginaDeUnAviso(pedido, talento, referencia, opciones);
-  return archivoDeTalento(direccion.pathname, await talento.paginas.fetch(pedido));
+  const conHuella = paraLeer && ARCHIVO_CON_HUELLA.test(direccion.pathname);
+  return archivoDeTalento(direccion.pathname, await talento.paginas.fetch(conHuella ? sinCondiciones(pedido) : pedido));
+}
+
+/**
+ * Quien guardó un archivo con huella cuando salía con no-cache pregunta por él
+ * con su condición. Un 304 le dejaría esa orden (RFC 9111, 3.2): sin la
+ * condición recibe el archivo entero una vez, con la orden de guardarlo.
+ */
+function sinCondiciones(pedido: Request): Request {
+  const limpio = new Request(pedido);
+  limpio.headers.delete("if-none-match");
+  limpio.headers.delete("if-modified-since");
+  return limpio;
 }
 
 /** Toda respuesta de la web de Talento: con la seguridad de las páginas y sin buscadores. */
