@@ -69,6 +69,32 @@ describe("RNF-SEG-02: las llaves vienen del entorno", () => {
         "BASE_DE_DATOS_CONEXIONES",
       );
   });
+
+  it("RNF-DIS-03: el tope de tiempo por consulta es un dato: 8 s por defecto, más que la espera por un candado y menos que la espera por una conexión", () => {
+    const { BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: _sin, ...completo } = comoTexto(entornoDePrueba());
+    expect(leerEntorno(completo).BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA).toBe(8);
+    expect(leerEntorno({ ...completo, BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: "" })).toMatchObject({
+      BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: 8,
+    });
+    expect(
+      leerEntorno({ ...completo, BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: "5" })
+        .BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA,
+    ).toBe(5);
+    // Igual o menos que la espera por un candado (3 s), un candado tomado se
+    // leería como una consulta lenta; desde la espera por una conexión (10 s),
+    // un pedido en la fila se rinde antes de que la consulta lenta suelte la
+    // suya. «0» apagaría el tope: en PostgreSQL, 0 es sin límite.
+    for (const malo of ["0", "3", "10", "-1", "ocho", "4.5"])
+      expect(
+        () => leerEntorno({ ...completo, BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: malo }),
+        malo,
+      ).toThrow("BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA");
+    for (const bueno of ["4", "9"])
+      expect(
+        leerEntorno({ ...completo, BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: bueno })
+          .BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA,
+      ).toBe(Number(bueno));
+  });
 });
 
 describe("RNF-SEG-01: el entorno del servidor en el motor de Supabase (R9)", () => {
