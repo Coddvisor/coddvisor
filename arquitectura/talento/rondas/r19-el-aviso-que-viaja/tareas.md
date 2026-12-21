@@ -87,6 +87,12 @@ el cartel. Cada una abre su propia solicitud.
   Cumple: RF-TAL-31.
   Hecho cuando: se ven código, dirección, cada sueldo y las frases del pie; el
   código lleva `?de=cartel`, y la visita cuenta como del cartel.
+  Ojo: el cartel y el código se importan de `@coddvisor/ui-web/para-imprimir`,
+  no del catálogo. `qrcode-generator` trae escrita una dirección `data:` de
+  imagen que nunca se usa, y la prueba de RF-TAL-19
+  (`imagenes-a-la-vista.test.ts`) la va a ver en el trozo de esta pantalla.
+  Esta tarea decide, a la vista, cómo distingue esa prueba una imagen metida
+  de verdad de una cadena muerta de una librería, sin apagarla.
 - [ ] T21 «El cartel para su puerta» y «Compartir el enlace» en el aviso
   publicado, con su prueba primero. Necesita: T20. Cumple: RF-TAL-31.
   Hecho cuando: desde el aviso se abre el cartel y se comparte o copia el
