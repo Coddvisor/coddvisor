@@ -27,7 +27,7 @@ import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-
 import { type ReactNode, useEffect } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
-import { seguirElRegreso } from "../al-volver.ts";
+import { huellaDe, seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
 import {
@@ -64,9 +64,11 @@ export interface DelMarco {
   /** El nombre de quien entró, o null si no entró. */
   readonly nombre: string | null;
   readonly quien: Quien;
+  /** Quién es y con qué negocio, para saber al volver si cambió (al-volver.ts); null si no respondió. */
+  readonly huella: string | null;
 }
 
-const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA };
+const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA, huella: null };
 
 /**
  * Quién mira. Nunca falla: si la cuenta no responde (o responde algo que no es suyo), es la visita, y el menú es el de la visita. Con un
@@ -76,7 +78,7 @@ async function leerQuienMira(): Promise<DelMarco> {
   try {
     const c = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
     // Una respuesta que no es lo que se esperaba (un portal cautivo que contesta 200 con HTML) es «no respondió».
-    if (!c.ok || !c.datos) return SIN_CUENTA;
+    if (!c.ok || !c.datos) return { ...SIN_CUENTA, huella: huellaDe(c) };
     const permisos =
       c.datos.negocioActivo !== null
         ? await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true })
@@ -84,6 +86,7 @@ async function leerQuienMira(): Promise<DelMarco> {
     const permisosLeidos = permisos?.ok && permisos.datos ? permisos.datos : null;
     return {
       nombre: c.datos.nombre,
+      huella: huellaDe(c),
       quien: {
         entro: true,
         // Con el negocio elegido pero un 404 (suspendida, dada de baja), no hay lado del negocio que ofrecer.
