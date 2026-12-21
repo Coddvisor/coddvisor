@@ -145,7 +145,7 @@ test("RF-TAL-07: la tarjeta de la lista no dice el negocio; el aviso sí, con su
   await expect(insignia.locator("xpath=..").locator("svg[data-icono]")).toHaveCount(1);
 });
 
-test("EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegido de entrada", async ({
+test("RF-TAL-07, EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegido de entrada", async ({
   page,
 }) => {
   await page.setViewportSize(COMPUTADORA);
@@ -174,7 +174,7 @@ test("EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegi
   await expect(page).toHaveURL(new RegExp(`/aviso/${CORTO}$`));
 });
 
-test("EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; la tarjeta muestra tres y «y N más»", async ({
+test("RF-TAL-07, EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; la tarjeta muestra tres y «y N más»", async ({
   page,
 }) => {
   for (const tamano of [TELEFONO, COMPUTADORA]) {
@@ -199,7 +199,7 @@ test("EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; 
   await nadaSeSale(page, "el aviso elegido, a 1280");
 });
 
-test("EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Quiero postular»", async ({
+test("RF-TAL-07, EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bloque con ícono por cada cosa y el pie con «Quiero postular»", async ({
   page,
 }) => {
   await page.setViewportSize(TELEFONO);

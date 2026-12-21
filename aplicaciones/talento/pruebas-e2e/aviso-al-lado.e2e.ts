@@ -254,7 +254,7 @@ test("RF-TAL-07: el aviso no se pide al entrar ni al pasar el puntero; sí al to
   expect(p.fichas).toEqual([B]);
 });
 
-test("EX-08: elegir un aviso no sube la lista al principio", async ({ page }) => {
+test("RF-TAL-07, EX-08: elegir un aviso no sube la lista al principio", async ({ page }) => {
   await preparar(page);
   await page.setViewportSize({ width: COMPUTADORA.width, height: 480 });
   await page.goto("/");
@@ -267,7 +267,7 @@ test("EX-08: elegir un aviso no sube la lista al principio", async ({ page }) =>
   expect(await page.evaluate(() => window.scrollY)).toBe(antes);
 });
 
-test("EX-08: con Ctrl o Cmd, la tarjeta abre el aviso en otra pestaña y la lista sigue sin elegido", async ({
+test("RF-TAL-07, EX-08: con Ctrl o Cmd, la tarjeta abre el aviso en otra pestaña y la lista sigue sin elegido", async ({
   page,
 }) => {
   await preparar(page);
@@ -285,7 +285,7 @@ test("EX-08: con Ctrl o Cmd, la tarjeta abre el aviso en otra pestaña y la list
   await otra.close();
 });
 
-test("EX-08: en el teléfono, una dirección con el aviso elegido lleva a la página del aviso", async ({
+test("RF-TAL-07, EX-08: en el teléfono, una dirección con el aviso elegido lleva a la página del aviso", async ({
   page,
 }) => {
   await preparar(page);
@@ -295,7 +295,7 @@ test("EX-08: en el teléfono, una dirección con el aviso elegido lleva a la pá
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cajera");
 });
 
-test("EX-04: si el aviso elegido no llega, lo dice al lado y la lista sigue siendo la página", async ({
+test("RF-TAL-07, EX-04: si el aviso elegido no llega, lo dice al lado y la lista sigue siendo la página", async ({
   page,
 }) => {
   await preparar(page);
