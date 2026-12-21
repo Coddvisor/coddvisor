@@ -10,13 +10,7 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones } from "../aplicar.ts";
 import { carpetaDe, carpetaDeCadaMigracion, migracionesDe } from "../bases.ts";
 import { DESTINOS, leerCatalogo, revisarDuenos } from "../destinos.ts";
-import {
-  baseMigrada,
-  baseVacia,
-  crearMigrador,
-  cuentaDePrueba,
-  MIGRADOR,
-} from "./apoyo.ts";
+import { baseMigrada, baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
 
 /** El retiro: el primer archivo de migraciones-gestion/. */
 export const RETIRO = "20270102090000_el_erp_nace_sin_talento.sql";
@@ -40,11 +34,20 @@ async function inventario(db: PGlite): Promise<Inventario> {
   const registro = await lista("select esquema || '.' || tabla as n from nucleo.tabla_registrada");
   const filas = new Map<string, number>();
   for (const t of registro) {
-    const existe = (await db.query<{ t: string | null }>("select to_regclass($1)::text as t", [t])).rows[0]?.t;
-    if (existe) filas.set(t, (await db.query<{ n: number }>(`select count(*)::int as n from ${t}`)).rows[0]?.n ?? 0);
+    const existe = (await db.query<{ t: string | null }>("select to_regclass($1)::text as t", [t]))
+      .rows[0]?.t;
+    if (existe)
+      filas.set(
+        t,
+        (await db.query<{ n: number }>(`select count(*)::int as n from ${t}`)).rows[0]?.n ?? 0,
+      );
   }
   return {
-    esquemas: new Set(await lista("select nspname as n from pg_namespace where nspname not like 'pg\\_toast%' and nspname not like 'pg\\_temp%'")),
+    esquemas: new Set(
+      await lista(
+        "select nspname as n from pg_namespace where nspname not like 'pg\\_toast%' and nspname not like 'pg\\_temp%'",
+      ),
+    ),
     relaciones: new Set(
       await lista(
         `select n.nspname || '.' || c.relname || ':' || c.relkind::text as n from pg_class c
@@ -68,7 +71,8 @@ async function inventario(db: PGlite): Promise<Inventario> {
   };
 }
 
-const menos = <T>(a: Iterable<T>, b: { has(x: T): boolean }) => [...a].filter((x) => !b.has(x)).sort();
+const menos = <T>(a: Iterable<T>, b: { has(x: T): boolean }) =>
+  [...a].filter((x) => !b.has(x)).sort();
 
 describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   let publica: PGlite;
@@ -125,7 +129,10 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
           [r.slice(0, r.lastIndexOf(":"))],
         )
       ).rows[0]?.t;
-      assert.isTrue(tablasDeControl.has(de ?? ""), `${r} cayó y es de ${de}, que no es una tabla de control de Talento`);
+      assert.isTrue(
+        tablasDeControl.has(de ?? ""),
+        `${r} cayó y es de ${de}, que no es una tabla de control de Talento`,
+      );
     }
     assert.deepStrictEqual(
       fuera.filter((r) => !r.startsWith("control.") && !r.startsWith("empleo.")),
@@ -174,7 +181,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
 
   it("nucleo.rol_de_puertas ya no conoce empleo, y da lo mismo para los demás esquemas", async () => {
     const rol = async (db: PGlite, e: string) =>
-      (await db.query<{ r: string | null }>("select nucleo.rol_de_puertas($1) as r", [e])).rows[0]?.r;
+      (await db.query<{ r: string | null }>("select nucleo.rol_de_puertas($1) as r", [e])).rows[0]
+        ?.r;
     assert.isNull(await rol(erp, "empleo"));
     for (const e of ["nucleo", "portero", "identidad", "configuracion", "tesoreria", "control"]) {
       assert.strictEqual(await rol(erp, e), await rol(publica, e), e);

@@ -87,7 +87,10 @@ describe("BD-01: en la base del ERP, el nombre de una tabla retirada se puede vo
           constraint lectura_del_equipo_pkey primary key (id)
         );`);
       assert.isNull(
-        await codigoDeError(db, "select nucleo.preparar_tabla('control.lectura_del_equipo', 'control')"),
+        await codigoDeError(
+          db,
+          "select nucleo.preparar_tabla('control.lectura_del_equipo', 'control')",
+        ),
       );
     });
   });
