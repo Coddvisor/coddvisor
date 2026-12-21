@@ -748,6 +748,15 @@ export const copiarEnlace = tv({
 });
 
 /**
+ * El código para escanear del cartel (RF-TAL-31): oscuro sobre claro en los dos modos, porque un
+ * lector de códigos no siempre lee uno invertido. Ocupa el ancho que le da quien lo usa y no se
+ * estira: el SVG guarda su proporción. Sus módulos pintan con el color del texto (`text-qr`).
+ */
+export const codigoQR = tv({
+  base: "block w-full h-auto aspect-square bg-qr-background text-qr",
+});
+
+/**
  * Un gráfico de barras (RF-TAL-24): las cifras de un período, una barra por
  * hora o por día. No escribe sus cifras (EX-21): muestra una sola, la de la
  * barra elegida, que cambia al tocar otra o al recorrerlas con el teclado. El

@@ -76,9 +76,9 @@ el cartel. Cada una abre su propia solicitud.
 - [ ] T17 La ruta privada del cartel y los tamaños de papel en el formato del
   país. Necesita: T16. Cumple: RF-TAL-31.
   Hecho cuando: T15 pasa entera.
-- [ ] T18 El componente `CodigoQR` con `qrcode-generator`, con su prueba
+- [x] T18 El componente `CodigoQR` con `qrcode-generator`, con su prueba
   primero. Cumple: RF-TAL-31.
-  Hecho cuando: un decodificador de desarrollo lee la dirección que se le dio.
+  Hecho cuando: un decodificador de desarrollo lee la dirección que se le dio. (hecha por FA, 2026-12-21)
 - [ ] T19 El componente `Cartel`, con su historia: un diseño que escala a A4 y
   A5 y deja fuera el marco al imprimir. Necesita: T18. Cumple: RF-TAL-31.
   Hecho cuando: su prueba de impresión sale en una sola hoja en los dos.

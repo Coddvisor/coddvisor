@@ -7,6 +7,7 @@ export {
   boton,
   botonDeGoogle,
   campo,
+  codigoQR,
   confirmacion,
   conversacion,
   copiarEnlace,
