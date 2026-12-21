@@ -429,6 +429,7 @@
     const E = C.E, b = E.borrador;
     const id = 'a' + (100 + E.avisos.length);
     E.avisos.push({ id, negocio: D.negocioSesion, ...datosDelBorrador(b), area: b.puesto.trim(), hace: 0, vence: 30, cifras: { vistas: 0, postulan: 0 } });
+    C.direccion(E.avisos.at(-1)); // las palabras de la dirección quedan con lo que se publicó primero
     if (pagado) E.pagos.unshift({ dias: 0, que: `Publicación suelta: ${b.puesto.trim()}`, medio: 'Yape', monto: D.publicacionSuelta, estado: 'Pagado', comprobante: 'Boleta B001-00000043' });
     else E.usadas++;
     E.borrador = C.borradorVacio();
@@ -652,28 +653,35 @@
     }
   }
   C.A.cartel = (el) => {
-    const a = C.aviso(el.dataset.id) || C.aviso('a1'), n = C.neg(a.negocio), url = `talento.coddvisor.com/${a.id}`;
+    // RF-TAL-31: lo que viaja en el papel no se puede retirar. Si el puesto trae un celular, un documento, un
+    // correo o un enlace, sale el oficio; el distrito que los traiga no sale. Con RUC de persona natural, sin nombre.
+    const a = C.aviso(el.dataset.id) || C.aviso('a1'), n = C.neg(a.negocio), direccion = C.direccion(a);
+    const oficio = D.cv.oficios.find((o) => o.v === a.oficio), distrito = C.lugar(a).distrito;
+    const puesto = C.puedeViajar(a.puesto) ? a.puesto : oficio ? oficio.t : 'Se necesita personal';
     C.abrirDialogo({
       titulo: 'El cartel para su puerta', clase: 'dialogo-ancho',
       cuerpo: `<div class="cartel-dlg">
         <div class="cartel" id="cartel" data-tam="a5">
           <p class="cartel__se">Buscamos gente</p>
-          <p class="cartel__puesto">${esc(a.puesto)}</p>
-          <p class="cartel__horario">${esc(a.turno)}. ${esc(a.horario)}.</p>
-          <p class="cartel__pago" id="cartel-pago">${esc(C.pagoPartes(a).monto)}<small>${esc(C.pagoPartes(a).por)}</small></p>
-          <div class="cartel__qr"><div class="qr" id="qr"></div><p><b>Postule desde su celular</b>Abra la cámara y apunte al código. Postular no le cuesta nada.</p></div>
+          <p class="cartel__puesto">${esc(puesto)}</p>
+          <p class="cartel__pago">${esc(C.pagoPartes(a).monto)}<small>${esc(C.pagoPartes(a).por)}</small></p>
+          <p class="cartel__dato">${C.jornada(a.horasSemana || 48, a.dias || 6)}</p>
+          ${C.puedeViajar(distrito) ? `<p class="cartel__dato">${esc(distrito)}</p>` : ''}
+          <div class="cartel__qr"><div class="qr" id="qr"></div><p><b>Postule desde su celular</b>Abra la cámara y apunte al código, o escriba la dirección.</p></div>
+          <p class="cartel__dir">${esc(direccion).replace('/aviso/', '/aviso/<wbr>')}</p>
+          <p class="cartel__legal">Postular no le cuesta nada. Servicio privado de Coddvisor. No es del Estado. La dirección verdadera empieza con talento.coddvisor.com.</p>
           <div class="cartel__franja"></div>
-          <div class="cartel__pie"><span>${esc(n.nombre)}</span><span>${url}</span></div>
+          <div class="cartel__pie"><span>${esc(n.personaNatural ? 'Coddvisor Talento' : n.nombre)}</span></div>
         </div>
         <div class="cartel-op">
-          <p>Péguelo en la puerta o en la vitrina. Quien lo escanea llega directo a este aviso.</p>
+          <p>Péguelo en la puerta o en la vitrina. Quien lo escanea llega directo a este aviso. El papel no cambia solo: si corrige el aviso, imprímalo otra vez.</p>
           <div class="campo"><span class="rotulo-campo">Tamaño</span>${C.pildoras('tam', [{ v: 'a5', t: 'Media hoja (A5)' }, { v: 'a4', t: 'Hoja entera (A4)' }], 'a5', { leyenda: 'Tamaño', cambio: 'cartel-tam' })}</div>
-          <label class="casilla"><input type="checkbox" checked data-cambio="cartel-sueldo"><span>Mostrar el sueldo<br><span class="chico suave">Los avisos con sueldo reciben a quien de verdad puede aceptarlo.</span></span></label>
+          <div class="aviso-s aviso">${ic('info')}<span>Quien vea el cartel sabrá que el aviso es de este local. Si su local es también su casa, piénselo antes de pegarlo.</span></div>
           <div class="aviso-s info">${ic('grafico')}<span>En Inicio verá cuántas personas llegaron por el cartel.</span></div>
         </div></div>`,
-      pie: `<button class="btn btn-3" data-accion="compartir" data-id="${a.id}">${ic('copiar')}Copiar el enlace</button><button class="btn btn-1" data-accion="imprimir-cartel">${ic('imprimir')}Imprimir</button>`,
+      pie: `<button class="btn btn-3" data-accion="compartir" data-id="${a.id}">${ic('compartir')}Compartir el enlace</button><button class="btn btn-1" data-accion="imprimir-cartel">${ic('imprimir')}Imprimir</button>`,
     });
-    dibujarQR(document.getElementById('qr'), 'https://' + url);
+    dibujarQR(document.getElementById('qr'), `https://${direccion}?de=cartel`);
   };
 
   // El borrador que sale de un aviso: para duplicarlo o para corregirlo.
@@ -725,7 +733,7 @@
         a.estado === 'cerrado' || a.estado === 'vencido' ? C.itemMenu({ t: 'Publicar otra vez', ic: 'subir', accion: 'volver-a-publicar', datos: d }) : '',
         C.itemMenu({ t: 'Ver a quienes postulan', ic: 'bandeja', ir: 'postulantes-' + a.id }),
         C.itemMenu({ t: 'Ver como lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
-        C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }),
+        abierto(a) ? C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }) : '',
         C.itemMenu({ t: 'Copiar el enlace', ic: 'copiar', accion: 'compartir', datos: d }),
         C.itemMenu({ t: 'Duplicar', ic: 'documento', accion: 'duplicar', datos: d }),
         ...(abierto(a) ? [!a.estado && a.vence <= 5 ? C.itemMenu({ t: 'Renovar 30 días', ic: 'reloj', accion: 'renovar', datos: d }) : '', '<hr>', C.itemMenu({ t: 'Cerrar el aviso', ic: 'x', accion: 'cerrar-aviso', datos: d, peligro: true })]
@@ -1015,7 +1023,6 @@
     'borr-experiencia': (el) => { C.E.borrador.experiencia = el.value === 'si'; actualizarPublicar(); C.guardar(); },
     'borr-sede': (el) => { C.E.borrador.sede = el.value; document.getElementById('pub-sede').innerHTML = detalleSede(C.sede(el.value)); actualizarPublicar(); C.guardar(); },
     'sede-mapa': () => actualizarSede(),
-    'cartel-sueldo': (el) => { document.getElementById('cartel-pago').hidden = !el.checked; },
     'cartel-tam': (el, e) => { document.getElementById('cartel').dataset.tam = e.target.value; },
   });
   Object.assign(C.ENTRADAS, {

@@ -696,7 +696,7 @@
       if (i >= 0) { E.guardados.splice(i, 1); C.render(); C.toast('Lo quitó de guardados.', { accion: 'Deshacer', fn: () => { E.guardados.push(id); C.render(); } }); }
       else { E.guardados.push(id); C.render(); C.toast('Guardado. Le avisamos si está por vencer.'); }
     },
-    compartir: (el) => { const url = `talento.coddvisor.com/${el.dataset.id}`; try { navigator.clipboard?.writeText('https://' + url); } catch { /* sin portapapeles */ } C.toast(`Enlace copiado: ${url}. Péguelo en WhatsApp.`); },
+    compartir: (el) => { const url = C.direccion(C.aviso(el.dataset.id)); try { navigator.clipboard?.writeText('https://' + url); } catch { /* sin portapapeles */ } C.toast(`Enlace copiado: ${url}. Péguelo en WhatsApp.`); },
     tengo: (el) => { const E = C.E; if (!E.persona.tiene.includes(el.dataset.req)) E.persona.tiene.push(el.dataset.req); C.render(); C.toast('Lo marcó en su perfil. Sirve para todos los avisos.'); },
     postular: (el) => abrirPostular(el.dataset.id),
     'enviar-postulacion': (el) => {

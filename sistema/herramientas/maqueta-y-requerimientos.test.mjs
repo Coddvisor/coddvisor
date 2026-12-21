@@ -718,6 +718,82 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     }
   });
 
+  // ---------- RF-TAL-31: el aviso que viaja ----------
+
+  const abrirCartel = async (nav, id) => {
+    await abrirMaqueta(nav, servidor.origen, 'negocio', 'mis-avisos');
+    await nav.evaluar(async (i) => {
+      window.C.A.cartel({ dataset: { id: i } });
+      await globalThis.__ver.quieta();
+    }, id);
+  };
+  /** El cartel y la dirección de un aviso al que se le cambia algo, sin salir de la página. */
+  const cartelCon = (nav, id, cambios) => nav.evaluar(async (i, c) => {
+    const { C } = window, a = C.aviso(i);
+    Object.assign(a, c);
+    delete a.direccion;
+    C.cerrarTodo();
+    C.A.cartel({ dataset: { id: i } });
+    await globalThis.__ver.quieta();
+    return { dice: globalThis.__ver.plano(document.getElementById('cartel').innerText), direccion: C.direccion(a) };
+  }, id, cambios);
+
+  test('RF-TAL-31: el cartel lleva la dirección que se lee, el sueldo con sus horas, el distrito y las frases del pie, sin poder quitar el sueldo', async () => {
+    for (const nav of cadaUna()) {
+      await abrirCartel(nav, 'a1');
+      const cartel = await texto(nav, '#cartel');
+      for (const parte of ['Buscamos gente', 'Ayudante de panadería', 'S/ 1,250', 'al mes', '48 horas por semana, en 6 días', 'Los Olivos', 'Postular no le cuesta nada.', LINEA_PRIVADA, 'empieza con talento.coddvisor.com', 'Panadería Trigo Dorado']) {
+        assert.ok(cartel.includes(parte), parte);
+      }
+      assert.match(cartel, /talento\.coddvisor\.com\/aviso\/ayudante-de-panaderia-los-olivos-[2-9a-hjkmnp-z]{6}/);
+      assert.doesNotMatch(cartel, /De 4:00 a 12:00|Turno de madrugada/, 'el aviso de verdad no guarda el horario ni el turno');
+      assert.equal(await nav.evaluar(() => !!document.querySelector('[data-cambio="cartel-sueldo"]')), false);
+      assert.deepEqual(await nav.evaluar(() => [...document.querySelectorAll('#capas .panel__pie .btn')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)), [], 'un botón del pie se sale');
+      assert.match(await texto(nav, '#capas .dialogo'), /Quien vea el cartel sabrá que el aviso es de este local\. Si su local es también su casa, piénselo antes de pegarlo\./);
+      for (const hoja of ['a4', 'a5']) {
+        await elegir(nav, `#capas input[name="tam"][value="${hoja}"]`);
+        assert.deepEqual(await nav.evaluar(() => {
+          const c = document.getElementById('cartel');
+          return [c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth].map((sobra) => Math.max(0, sobra - 1));
+        }), [0, 0], `en ${hoja} se corta`);
+      }
+    }
+  });
+
+  test('RF-TAL-31: un celular, un documento, un correo o un enlace no salen en el cartel ni en la dirección; con RUC de persona natural no hay nombre', async () => {
+    await abrirCartel(celular, 'a1');
+    for (const puesto of ['Cajera 987 654 321', 'Cajera (01) 234-5678', 'Cajera DNI 45.678.912', 'Escriba a cajas@ejemplo.com', 'Cajera wa.me/ejemplo', 'Cajera forms.gle/abc']) {
+      const { dice, direccion } = await cartelCon(celular, 'a1', { puesto });
+      assert.ok(!dice.includes(puesto) && dice.includes('Panadería'), puesto);
+      assert.match(direccion, /\/aviso\/panaderia-los-olivos-[2-9a-hjkmnp-z]{6}$/, puesto);
+    }
+    assert.ok((await cartelCon(celular, 'a1', { puesto: 'Cajera de 7:00 a 15:00' })).dice.includes('Cajera de 7:00 a 15:00'));
+    const otro = await cartelCon(celular, 'a1', { puesto: 'Llamar al 987654321', oficio: 'otro' });
+    assert.ok(otro.dice.includes('Se necesita personal'));
+    assert.match(otro.direccion, /\/aviso\/personal-los-olivos-/);
+    await abrirCartel(celular, 'a3');
+    const natural = await texto(celular, '#cartel');
+    assert.ok(natural.includes('Ayudante de ferretería'));
+    assert.doesNotMatch(natural, /Tornillo/);
+  });
+
+  test('RF-TAL-31: compartir lleva la dirección que se lee, y un aviso que no está a la vista no ofrece cartel', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'persona', 'aviso-a1');
+    await tocar(celular, '#app [data-accion="compartir"]');
+    assert.match(await texto(celular, '.toast'), /talento\.coddvisor\.com\/aviso\/ayudante-de-panaderia-los-olivos-/);
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'mis-avisos');
+    const menu = (id) => celular.evaluar(async (i) => {
+      window.C.cerrarMenu();
+      const boton = document.querySelector('#app').appendChild(Object.assign(document.createElement('button'), { textContent: '…' }));
+      boton.dataset.id = i;
+      window.C.A['menu-aviso'](boton);
+      await globalThis.__ver.quieta();
+      return globalThis.__ver.plano(document.querySelector('.menu').textContent);
+    }, id);
+    assert.match(await menu('a1'), /Imprimir el cartel/);
+    for (const id of ['a11', 'a12', 'a13']) assert.doesNotMatch(await menu(id), /Imprimir el cartel/, id);
+  });
+
   test('RF-TAL-30: los avisos de ejemplo usan el catálogo de su oficio, con sus grupos y el tope', async () => {
     await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
     assert.deepEqual(await celular.evaluar(() => {

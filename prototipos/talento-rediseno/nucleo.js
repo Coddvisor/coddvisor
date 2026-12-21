@@ -99,6 +99,36 @@
   // RF-TAL-30: un aviso guarda el código de cada requisito y su grupo; el nombre sale del catálogo.
   C.requisito = (codigo) => D.requisitos.find((r) => r.codigo === codigo);
   C.nombresPedidos = (a) => a.requisitos.map((x) => C.requisito(x.r).nombre);
+  // RF-TAL-31: lo que puede salir de Talento en un enlace o un cartel. La misma regla que la base
+  // (empleo.puede_viajar): no sale un texto vacío, ni con 7 cifras o más (una hora no cuenta), un correo,
+  // una cuenta o un enlace.
+  C.puedeViajar = (texto) => {
+    const v = String(texto || '').normalize('NFKC');
+    const sinHoras = v.replace(/(?<![0-9])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])/g, ' h ').replace(/[^\p{L}\p{N}]+/gu, ' ');
+    return v.trim() !== '' && !/([0-9] ?){6}[0-9]/.test(sinHoras) && !v.includes('@')
+      && !/(https?:|www\.|wa\.me|[a-z0-9]\.[a-z]{2,}\/|[a-z0-9]\.(com|pe|net|org|me|ly|io|app|info|biz|gl|co|link|site|online|store|xyz|ee|gle|be|gy|tv)($|[^a-z]))/i.test(v);
+  };
+  const enDireccion = (texto, largo) => {
+    const v = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return (v.length <= largo || v[largo] === '-' ? v.slice(0, largo) : v.slice(0, largo).replace(/-[^-]*$/, '')).replace(/^-+|-+$/g, '');
+  };
+  // Seis letras y cifras, sin 0, o, 1, l ni i. En producción salen al azar; aquí, del id, para no cambiar al recargar.
+  const codigoDe = (id) => {
+    const letras = '23456789abcdefghjkmnpqrstuvwxyz';
+    let h = [...id].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+    return Array.from({ length: 6 }, (_, i) => letras[(h = Math.imul(h ^ (i + 1), 16777619) >>> 0) % letras.length]).join('');
+  };
+  // La dirección que se lee, /aviso/<puesto y distrito>-<código>. Nace una vez: corregir el aviso no la cambia.
+  C.direccion = (a) => {
+    if (!a.direccion) {
+      const distrito = C.lugar(a).distrito;
+      let palabras = C.puedeViajar(a.puesto) ? enDireccion(a.puesto, 28) : '';
+      if (!palabras) palabras = !a.oficio || a.oficio === 'otro' ? 'personal' : enDireccion(a.oficio, 28);
+      if (C.puedeViajar(distrito) && C.puedeViajar(`${palabras}-${enDireccion(distrito, 22)}`.replace(/-/g, ' '))) palabras += `-${enDireccion(distrito, 22)}`;
+      a.direccion = `talento.coddvisor.com/aviso/${palabras}-${codigoDe(a.id)}`;
+    }
+    return a.direccion;
+  };
   // ---------- Sedes y mapa ----------
   // Una sede quitada no se borra: queda con estado «eliminado» y deja de mostrarse.
   C.sedes = (negocio) => C.E.sedes.filter((s) => s.negocio === negocio && s.estado !== 'eliminado');

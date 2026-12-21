@@ -425,19 +425,21 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .lista-chequeo { display: grid; gap: var(--s-2); font-size: var(--t-small); }
 
 /* ---------- El cartel para la puerta ---------- */
-.cartel { width: 100%; max-width: 360px; aspect-ratio: 148 / 210; margin: 0 auto; background: var(--blanco); color: var(--cobalto); border-radius: 6px; box-shadow: var(--sombra-flota); display: flex; flex-direction: column; padding: 26px 24px 0; font-family: "Space Grotesk", system-ui, sans-serif; overflow: hidden; }
-.cartel__se { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
-.cartel__puesto { font-weight: 700; font-size: 30px; line-height: 1.02; letter-spacing: -0.03em; margin-top: 4px; }
-.cartel__pago { font-family: "Space Mono", monospace; font-weight: 700; font-size: 20px; margin-top: 12px; }
-.cartel__pago small { display: block; font-family: var(--f-texto); font-weight: 500; font-size: 13px; margin-top: 2px; }
-.cartel__horario { font-size: 13px; margin-top: 4px; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
-.cartel__qr { display: flex; gap: 12px; align-items: center; margin-top: auto; padding: 12px 0; }
-.cartel__qr .qr { width: 104px; height: 104px; flex: none; background: var(--blanco); }
+.cartel { width: 100%; max-width: 360px; aspect-ratio: 148 / 210; margin: 0 auto; background: var(--blanco); color: var(--cobalto); border-radius: 6px; box-shadow: var(--sombra-flota); display: flex; flex-direction: column; padding: 26px 24px 0; font-family: "Space Grotesk", system-ui, sans-serif; overflow: hidden; container-type: inline-size; }
+.cartel__se { font-weight: 700; font-size: 4.8cqw; letter-spacing: -0.01em; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
+.cartel__puesto { font-weight: 700; font-size: 9.6cqw; line-height: 1.02; letter-spacing: -0.03em; margin-top: 1.3cqw; overflow-wrap: anywhere; }
+.cartel__pago { font-family: "Space Mono", monospace; font-weight: 700; font-size: 6.4cqw; margin-top: 3.8cqw; }
+.cartel__pago small { display: block; font-family: var(--f-texto); font-weight: 500; font-size: 4.2cqw; margin-top: 0.6cqw; }
+.cartel__dato { font-size: 4.2cqw; margin-top: 1.3cqw; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
+.cartel__qr { display: flex; gap: 3.8cqw; align-items: center; margin-top: auto; padding: 3.8cqw 0; }
+.cartel__qr .qr { width: 33cqw; height: 33cqw; flex: none; background: var(--blanco); }
 .cartel__qr .qr svg { width: 100%; height: 100%; }
-.cartel__qr p { font-size: 13px; line-height: 1.35; }
-.cartel__qr b { display: block; font-size: 15px; }
-.cartel__pie { margin: 0 -24px; padding: 10px 24px; background: var(--cobalto); color: var(--blanco); font-size: 12px; display: flex; justify-content: space-between; gap: 8px; }
-.cartel__franja { height: 6px; margin: 0 -24px; background: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
+.cartel__qr p { font-size: 4.2cqw; line-height: 1.35; }
+.cartel__qr b { display: block; font-size: 4.8cqw; }
+.cartel__dir { font-size: 3.85cqw; font-weight: 700; overflow-wrap: anywhere; }
+.cartel__legal { font-size: 3.5cqw; line-height: 1.3; margin: 1.3cqw 0 2.6cqw; }
+.cartel__pie { margin: 0 -24px; padding: 3.2cqw 24px; background: var(--cobalto); color: var(--blanco); font-size: 3.85cqw; display: flex; justify-content: space-between; gap: 2.6cqw; }
+.cartel__franja { height: 6px; margin: 0 -24px; flex: none; background: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
 
 /* ---------- Planes ---------- */
 .planes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
@@ -494,6 +496,9 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .panel__cuerpo { flex: 1; overflow: auto; padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
 .panel__pie { padding: var(--s-3) var(--s-5); border-top: 1px solid var(--borde); display: flex; gap: var(--s-3); align-items: center; background: var(--fondo); }
 .panel__pie .btn-1 { flex: 1; }
+/* El pie del cartel trae dos botones largos: si no entran en una línea, bajan enteros. */
+.dialogo-ancho .panel__pie { flex-wrap: wrap; }
+.dialogo-ancho .panel__pie .btn-1 { flex-basis: auto; min-width: max-content; }
 .dialogo { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); box-shadow: var(--sombra-flota); display: flex; flex-direction: column; max-height: 84%; overflow: hidden; animation: baja var(--m-panel) var(--ease); font-family: var(--f-texto); }
 .dialogo .panel__enc { border-bottom: 1px solid var(--borde); }
 .dialogo-ancho { width: min(860px, calc(100% - 32px)); }
