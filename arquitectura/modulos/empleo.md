@@ -127,8 +127,8 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 |---|---|---|
 | `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
-| `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones |
-| `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda |
+| `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
+| `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
 | `empleo.escribir_mensaje` | La persona o un integrante | Desde Me interesa, con el aviso de no escribir datos sensibles |
 | `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.cancelar_entrevista` | El negocio y la persona | Una cita vigente por postulación. Al aceptar se liberan el celular y la dirección. La primera es por llamada, salvo el local verificado de una persona jurídica (CV170, CV171); se mira otra vez al aceptar, y si la marca dejó de valer, la persona no ve la dirección (`direccionPorRevisar`) |
 | `empleo.verificar_direccion_del_local` | El equipo de Coddvisor, con el segundo paso | Marca o revoca la dirección de un local de una persona jurídica (CV172 si es persona natural). Verificar pide la huella que el caso entregó (CV173 si la dirección cambió). Repetir lo mismo no anexa |
@@ -516,6 +516,48 @@ servidor de Fly en São Paulo.
   negocio; la seguridad por fila detrás de ellas no era, hasta R10, una
   segunda red. La prueba que lo muestra está en
   `paquetes/base/pruebas/salida-aislamiento-controles.test.ts`.
+
+## Cuando un aviso termina (R8, 20-dic-2026)
+
+Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
+
+- **Una sola regla de lectura.** `empleo.postulacion_a_la_vista(situacion,
+  estado, vence_en del aviso, corregir_hasta)` dice cómo se lee una
+  postulación: una `enviada` se lee `aviso_cerrado` si pasó el plazo para
+  corregir, `aviso_vencido` si el aviso venció, y si no, como está. Las dos
+  se escriben solo cuando alguien vuelve a tocarla (al retirarla), con su
+  paso dado por `aviso` a la hora en que terminó. La leen el cupo
+  (`cupo_ocupado`, que ya no cuenta lo terminado y se libera en lo primero
+  que pase: su plazo, el del aviso o el de corregir), lo de la persona
+  (`mis_postulaciones` y `mi_postulacion`, con `situacion_a_la_vista` y
+  `corregir_hasta`) y lo del negocio (`leer_postulaciones`,
+  `postulaciones_del_aviso` y `seguimiento_de_postulacion`, con
+  `situacion_a_la_vista`; lo terminado no ofrece pasos).
+- **Columnas nuevas.** `empleo.aviso_publicado.corregir_hasta`: hasta cuándo
+  el negocio corrige un aviso cerrado para corregirlo, solo con el aviso
+  `cerrado`, después de publicado y no más allá de su vencimiento. Los días
+  vienen de la política `talento.dias_para_corregir` (10, desde uno).
+  `empleo.postulacion.quitada_en`: cuándo la persona quitó de su lista lo que
+  ya se leía cerrado; con ella, la copia y el celular están vacíos.
+- **Situaciones y transiciones.** `empleo.postulacion` suma `aviso_cerrado` y
+  `aviso_vencido`; `empleo.transicion` suma quien `aviso` (`enviada` a esas
+  dos), el negocio desde `me_interesa` a `para_la_proxima` y a
+  `esta_vez_no` (con motivo), y de cada situación a `olvidada`. La tabla lo
+  hace cumplir: el disparador `pasos_del_catalogo`
+  (`empleo.revisar_paso_de_postulacion`, siempre activo) rechaza un cambio
+  de situación que el catálogo no tiene, o sin el motivo que pide.
+- **Puertas.** `responder` rechaza lo que ya se lee cerrado (CV094, «La
+  postulación ya terminó») y, desde Me interesa, cancela la entrevista
+  vigente con `empleo.cancelar_entrevista_por_el_negocio`, el mismo núcleo
+  que `cancelar_entrevista_del_negocio`: una aceptada que todavía no ocurre
+  cuenta como cancelación del negocio y puede llevarlo a la cola; una cuya
+  hora pasó queda realizada. `retirar_postulacion(op_id, id, desde)`
+  reemplaza la firma sin `desde` (BD-14): si la postulación ya no está como
+  la vio, no hace nada y responde cómo está; lo que se lee cerrado conserva
+  su situación y se quita de la lista con `quitada_en`.
+- **Pendiente para la solicitud 5.** El contrato del servidor y la web
+  todavía no conocen `aviso_cerrado` ni `aviso_vencido` en la lista de
+  situaciones: la base ya entrega la lectura, la pantalla la muestra después.
 
 ## Lo que no hace
 
