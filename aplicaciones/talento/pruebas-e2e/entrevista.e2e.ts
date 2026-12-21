@@ -443,6 +443,13 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   });
   await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
   await expect(page.getByText(PERFIL.celular)).toBeVisible();
+  // RF-TAL-19: el número entra en un estado, que el lector de pantalla dice, y se puede llamar.
+  const elCelular = page.getByRole("status").filter({ hasText: PERFIL.celular });
+  await expect(elCelular).toHaveCount(1);
+  await expect(elCelular.getByRole("link", { name: PERFIL.celular })).toHaveAttribute(
+    "href",
+    `tel:${PERFIL.celular}`,
+  );
   await expect(page.getByRole("button", { name: texto("talento.celular.ver") })).toBeFocused();
   await page.evaluate((original) => {
     window.requestAnimationFrame = original;
@@ -495,6 +502,14 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     .replace("HORA", "\\d{2}:\\d{2}");
   await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(new RegExp(pieDeHoy));
   await ella.context().close();
+  // RF-TAL-19: si no hay nada nuevo, también se dice; y volver a pedir el celular lo dice otra vez.
+  await page.getByRole("button", { name: texto("talento.conversacion.nuevos") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: texto("talento.conversacion.sin_nuevos") }),
+  ).toHaveCount(1);
+  await elCelular.locator("dl").evaluate((e) => e.setAttribute("data-de-antes", "si"));
+  await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
+  await expect(elCelular.locator("dl:not([data-de-antes])")).toHaveCount(1);
 
   // 9. La lista de quienes postulan dice la entrevista de la fila.
   await page.goto(`/avisos/${aviso}/postulaciones`);

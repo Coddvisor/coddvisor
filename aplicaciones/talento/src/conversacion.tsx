@@ -12,7 +12,7 @@ import {
   type MensajeEscrito,
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { AvisoDeError, Boton, Conversacion } from "@coddvisor/ui-web";
+import { Anuncio, AvisoDeError, Boton, Conversacion, Parrafo } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { operar, pedir } from "./cliente.ts";
 import { type Fallo, textoDelFallo } from "./fallo.ts";
@@ -75,6 +75,8 @@ export function ConversacionDeLaPostulacion({
   const [trayendo, setTrayendo] = useState(false);
   const [falloAlTraer, setFalloAlTraer] = useState<Fallo | null>(inicial.ok ? null : inicial.fallo);
   const [valor, setValor] = useState("");
+  // Cuántas veces seguidas se buscó sin que hubiera nada: cada una se dice.
+  const [sinNuevos, setSinNuevos] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [errorAlEnviar, setErrorAlEnviar] = useState<string | null>(null);
   // Al volver a la página, el enrutador puede traer los datos de nuevo: la lista empieza otra vez.
@@ -96,6 +98,8 @@ export function ConversacionDeLaPostulacion({
     setTrayendo(false);
     if (!r.ok) return setFalloAlTraer(r);
     setFalloAlTraer(null);
+    const hayAlgo = r.datos.mensajes.some((m) => !mensajes.some((v) => v.id === m.id));
+    setSinNuevos((n) => (hayAlgo ? 0 : n + 1));
     setMensajes((antes) => {
       const ya = new Set(antes.map((m) => m.id));
       return [...antes, ...r.datos.mensajes.filter((m) => !ya.has(m.id))];
@@ -133,6 +137,13 @@ export function ConversacionDeLaPostulacion({
       despues={
         <>
           {falloAlTraer ? <AvisoDeError>{textoDelFallo(falloAlTraer)}</AvisoDeError> : null}
+          <Anuncio>
+            {sinNuevos > 0 && !falloAlTraer ? (
+              <Parrafo key={sinNuevos} tono="suave">
+                {texto("talento.conversacion.sin_nuevos")}
+              </Parrafo>
+            ) : null}
+          </Anuncio>
           <Boton intent="enlace" cargando={trayendo} onClick={() => void traerLosQueSiguen()}>
             {texto(hayMas ? "talento.conversacion.mas" : "talento.conversacion.nuevos")}
           </Boton>
