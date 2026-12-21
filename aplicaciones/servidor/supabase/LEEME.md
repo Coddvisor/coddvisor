@@ -89,7 +89,7 @@ clave son los 64 signos de `openssl rand -hex 32`, una distinta en cada una y
 distinta de la de la base. Después de escribirlas se corre «Preparar la base de
 Talento», que crea cada rol con la clave que lleva su dirección.
 
-**Hoy (20-dic-2026) faltan los dos del padrón.** Por eso «Padrón de la SUNAT»
+**El 21-dic-2026 faltaban los dos del padrón.** Por eso «Padrón de la SUNAT»
 falla cada día desde el 17-dic-2026 con «Falta BASE_DE_DATOS_URL_PADRON», y sin
 padrón ningún RUC publica. Es lo primero que hay que hacer (abajo, paso 1).
 
@@ -107,7 +107,8 @@ Y en el proyecto: **Project Settings**, **Database**, **SSL Configuration**,
 **Enforce SSL on incoming connections**, encendido (paso 5 bis de esa guía).
 
 Mientras falte, la copia de Talento de cada noche termina en rojo con «Copias a
-medias» y dice qué nombre falta. Las del sitio y el sistema siguen igual. La
+medias» y nombra el que falta, `CODDVISOR_COPIA_TALENTO_CONEXION` (con
+#601). Las del sitio y el sistema siguen igual. La
 copia diaria de Supabase (7 días, por el plan Pro) sigue mientras tanto, pero
 nadie la comprobó restaurándola.
 
@@ -207,6 +208,9 @@ puede limitar a un solo proyecto [proveedor, sin confirmar], esto queda así:
 | `/api` responde 403 unos minutos                               | Cada publicación cambia el secreto que comparten la función y el Worker | Nada: vuelve solo al terminar la publicación                                                                                                                                       |
 | Supabase no responde                                           | Cae todo Talento; la web responde 503                                   | Esperar. No se pierde nada: la cola y las tablas guardan su estado. Si son días, la copia de cada noche (`sistema/herramientas/copias/LEEME.md`, «Si hay que restaurar de verdad») |
 
-GitHub avisa por correo de cada corrida en rojo a quien la lanzó o a quien
-cambió por última vez su reloj. El primer lunes de cada mes, además, se mira que
-la copia más nueva de Talento tenga menos de 2 días.
+GitHub avisa por correo de una corrida en rojo a quien la lanzó a mano; si la
+lanzó el reloj, solo a quien cambió por última vez esa línea del flujo, que hoy
+es la cuenta de las sesiones y no la de quien decide. Por eso una copia de cada
+noche que falla puede no avisarle a nadie: cada lunes se mira que la copia más
+nueva de Talento tenga menos de 2 días (`sistema/herramientas/copias/LEEME.md`,
+paso 7).
