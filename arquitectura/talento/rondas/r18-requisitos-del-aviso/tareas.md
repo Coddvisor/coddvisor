@@ -16,10 +16,10 @@ T4 se compara con `main` y con las solicitudes abiertas quién más redefine
 `guardar_aviso`, `publicar_aviso`, `exponer_aviso`, `leer_caso` o
 `mi_postulacion`, y que CV184 a CV187 sigan libres.
 
-- [ ] T1 Llevar a la maqueta el editor y la ficha con los tres grupos y «No
+- [x] T1 Llevar a la maqueta el editor y la ficha con los tres grupos y «No
   pido nada en especial». Cumple: RF-TAL-30. Hecho cuando: las pruebas de la
   maqueta (`sistema/herramientas/maqueta-y-requerimientos.test.mjs`) pasan y
-  las dos pantallas muestran lo del plan a 375 píxeles.
+  las dos pantallas muestran lo del plan a 375 píxeles. (hecha por FA, 2026-12-21)
 - [ ] T2 Quitar de la maqueta las marcas de la persona, para que no muestre lo
   que RF-TAL-21 no permite. Las líneas, hoy, en
   `prototipos/talento-rediseno/`: `persona.js:109-116` (la función
