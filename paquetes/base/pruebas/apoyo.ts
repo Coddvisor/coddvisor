@@ -9,6 +9,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { aplicarMigraciones, type Base, migracionesDe } from "../publico.ts";
 
+/** El retiro de Talento, el primer archivo de migraciones-gestion/ (plan del paso 7, D1). */
+export { RETIRO } from "./retiro.ts";
+
 /**
  * El rol que aplica las migraciones en las pruebas. Como el «postgres» de
  * Supabase, no es superusuario y se salta la seguridad por fila: así una puerta

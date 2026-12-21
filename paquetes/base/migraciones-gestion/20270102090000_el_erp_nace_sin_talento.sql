@@ -10,7 +10,9 @@
 -- En orden, en la transacción del aplicador:
 --   1. La guardia: se niega si hay una cuenta, la llave del portero o un dato
 --      de Talento. Solo corre en una base recién nacida. Si por error llegara
---      a la base pública, se detiene aquí sin tocar nada.
+--      a la base pública, se detiene aquí sin tocar nada. Traba cada tabla
+--      antes de mirarla: una escritura a medias termina antes de que mire, y
+--      ninguna nueva entra hasta que la tabla cae.
 --   2. El esquema empleo, con todo lo suyo.
 --   3. Las 13 tablas de control de Talento.
 --   4. Sus 42 filas del registro de tablas (BD-01, D13).
@@ -33,6 +35,11 @@ declare
   v_tabla record;
   v_hay boolean;
 begin
+  -- Cada tabla se traba en modo share antes de mirarla, hasta el final de la
+  -- transacción: espera a una escritura que no confirmó (si confirma con un
+  -- dato, la guardia lo ve) y no deja entrar otra entre la mirada y el DROP.
+  -- Si la espera pasa del lock_timeout, el retiro también se niega.
+  lock table control.cuenta, control.llave_del_portero in share mode;
   if exists (select 1 from control.cuenta) then
     raise exception 'El retiro de Talento solo corre en una base del ERP recién nacida, y esta tiene cuentas (control.cuenta)'
       using errcode = 'CV191';
@@ -55,6 +62,7 @@ begin
               'revision_del_equipo', 'verificacion_negocio', 'visita_por_hora')))
      order by t.esquema, t.tabla
   loop
+    execute pg_catalog.format('lock table %I.%I in share mode', v_tabla.esquema, v_tabla.tabla);
     execute pg_catalog.format('select exists (select 1 from %I.%I)', v_tabla.esquema, v_tabla.tabla)
       into v_hay;
     if v_hay then
