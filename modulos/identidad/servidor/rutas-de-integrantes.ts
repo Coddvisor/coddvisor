@@ -104,15 +104,11 @@ export function falloDeIdentidad(e: unknown): Fallo | null {
       return { status: 400, clave: "identidad.errores.datos_invalidos" };
     case "CV041":
     case "CV055":
-    case "40P01":
-    case "55P03":
-    case "40001":
-    case "57014":
-    case "QUEUE_TIMEOUT":
-      // Se cruzaron dos operaciones, una consulta pasó su tope de tiempo, el
-      // pedido esperó demasiado una conexión libre (QUEUE_TIMEOUT, antes de
-      // empezar) o falta un dato con fecha: nada quedó a medias y se puede
-      // repetir con el mismo op_id.
+      // Falta un dato con fecha, o la base frenó por su cuenta: nada quedó a
+      // medias y se puede repetir con el mismo op_id. Los cinco fallos de la
+      // base que se repiten (40P01, 40001, 55P03, 57014, QUEUE_TIMEOUT) no se
+      // traducen aquí: suben a alFallar, que los traduce para todo el servidor
+      // (seRepite, fallos-de-la-base.ts).
       return { status: 503, clave: "identidad.errores.intente_de_nuevo" };
     default:
       return null;

@@ -17,12 +17,13 @@ describe("RF-TAL-14: el respaldo del índice de la entrevista vigente", () => {
 });
 
 describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () => {
-  it("RF-TAL-20: un bloqueo mutuo, un candado que no esperó o una serialización salen 503 intente_de_nuevo", () => {
-    for (const code of ["40P01", "55P03", "40001"])
-      expect(falloDeLaBase({ code }), code).toEqual({
-        status: 503,
-        clave: "talento.errores.intente_de_nuevo",
-      });
+  // Desde 2026-12-20 (RNF-DIS-03, «Los errores de la base se traducen en un
+  // solo lugar») empleo no traduce los cinco fallos de la base que se repiten:
+  // devuelve null, el error sube y alFallar, en el servidor, responde 503
+  // identidad.errores.intente_de_nuevo (base-lenta.test.ts).
+  it("RF-TAL-20: un bloqueo mutuo, un candado que no esperó, una serialización, una consulta cortada o sin conexión libre no los traduce empleo: suben a alFallar", () => {
+    for (const code of ["40P01", "55P03", "40001", "57014", "QUEUE_TIMEOUT"])
+      expect(falloDeLaBase({ code }), code).toBeNull();
   });
 });
 
