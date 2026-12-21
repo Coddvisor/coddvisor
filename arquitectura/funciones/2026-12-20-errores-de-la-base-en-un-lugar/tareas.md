@@ -9,8 +9,8 @@ Cada tarea empieza por la prueba que falla. Un commit ordena o cambia lo que hac
   Hecho cuando: las pruebas de hoy siguen en verde y una prueba fija que los dos servidores responden igual ante un error de quien pide y ante uno del servidor. (hecha por FA, 2026-12-20)
 - [x] T2 `seRepite` en `modulos/identidad/servidor/fallos-de-la-base.ts`, exportada por `servidor/publico.ts`, con la cadena de causas hasta 4 niveles. Cumple: RNF-DIS-03.
   Hecho cuando: P1 pasa con las tres formas del error y con los casos que no se repiten. (hecha por FA, 2026-12-20)
-- [ ] T3 `alFallar` responde 503 cuando `seRepite`, anota todo 5xx con `resumenDelFallo` y pone `no-store` en toda respuesta de error. Necesita: T1, T2. Cumple: RNF-DIS-03, EX-04.
-  Hecho cuando: P2, P3 y P4 pasan, y toda prueba vieja que cambie de 500 a 503 queda nombrada en la solicitud.
+- [x] T3 `alFallar` responde 503 cuando `seRepite`, anota todo 5xx con `resumenDelFallo` y pone `no-store` en toda respuesta de error. Necesita: T1, T2. Cumple: RNF-DIS-03, EX-04.
+  Hecho cuando: P2, P3 y P4 pasan, y toda prueba vieja que cambie de 500 a 503 queda nombrada en la solicitud. (hecha por FA, 2026-12-20)
 - [ ] T4 Prueba de pantalla: la clave del 503 se ve con su botón y pulsarlo vuelve a pedir. Necesita: T3. Cumple: EX-04.
   Hecho cuando: P6 pasa.
 - [ ] T5 Ordenar: identidad suelta los cinco códigos de `falloDeIdentidad`; `entrarAlUnico` y abrir negocio preguntan además `seRepite`. Va en su propio commit. Necesita: T3. Cumple: RNF-DIS-03.

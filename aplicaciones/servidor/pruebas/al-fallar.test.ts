@@ -57,6 +57,96 @@ describe("RNF-DIS-03: un error lanzado en las rutas de un módulo llega a alFall
   });
 });
 
+describe("EX-04 y RNF-DIS-03: alFallar anota todo 5xx sin datos de nadie y no deja guardar el error (P4)", () => {
+  /** Un error de la base como lo da postgres.js: su mensaje trae la consulta con sus datos. */
+  const deLaBase = (code: string) =>
+    Object.assign(new Error(`select ... where correo = 'ana@correo.pe'`), {
+      name: "PostgresError",
+      code,
+    });
+  const app = new OpenAPIHono();
+  app.get("/de-quien-pide", () => {
+    throw new HTTPException(400, { message: "un cuerpo que no es JSON" });
+  });
+  app.get("/repetible", () => {
+    throw new Error("envoltorio de Drizzle", { cause: deLaBase("57014") });
+  });
+  app.get("/unicidad", () => {
+    throw deLaBase("23505");
+  });
+  app.get("/cortada", () => {
+    throw deLaBase("CONNECTION_CLOSED");
+  });
+  app.onError(alFallar);
+
+  /** Lo que el pedido dejó en la consola, como lo guarda el registro del motor. */
+  async function pedirYAnotar(ruta: string) {
+    const lineas: string[] = [];
+    const anotar = (...a: unknown[]) => {
+      lineas.push(a.map(String).join(" "));
+    };
+    const espias = [
+      vi.spyOn(console, "error").mockImplementation(anotar),
+      vi.spyOn(console, "warn").mockImplementation(anotar),
+      vi.spyOn(console, "log").mockImplementation(anotar),
+    ];
+    try {
+      const r = await app.request(ruta);
+      return {
+        status: r.status,
+        clave: ((await r.json()) as { clave: string }).clave,
+        cache: r.headers.get("cache-control"),
+        lineas,
+      };
+    } finally {
+      for (const e of espias) e.mockRestore();
+    }
+  }
+
+  it("RNF-DIS-03: un fallo que se repite sale 503 intente_de_nuevo, sin caché, y deja una línea con su prefijo", async () => {
+    const r = await pedirYAnotar("/repetible");
+    expect({ status: r.status, clave: r.clave, cache: r.cache }).toEqual({
+      status: 503,
+      clave: "identidad.errores.intente_de_nuevo",
+      cache: "private, no-store",
+    });
+    expect(r.lineas).toEqual(["[servidor] 503 GET /repetible: Error (por PostgresError 57014)"]);
+  });
+
+  it.each([
+    ["/unicidad", "PostgresError 23505"],
+    ["/cortada", "PostgresError CONNECTION_CLOSED"],
+  ])(
+    "EX-04: lo que no se repite (%s) sigue en 500 algo_fallo, sin caché, y deja su línea",
+    async (ruta, resumen) => {
+      const r = await pedirYAnotar(ruta);
+      expect({ status: r.status, clave: r.clave, cache: r.cache }).toEqual({
+        status: 500,
+        clave: "identidad.errores.algo_fallo",
+        cache: "private, no-store",
+      });
+      expect(r.lineas).toEqual([`[servidor] 500 GET ${ruta}: ${resumen}`]);
+    },
+  );
+
+  it("RF-TAL-16: ninguna línea lleva el mensaje del error, que trae datos de la persona", async () => {
+    for (const ruta of ["/repetible", "/unicidad", "/cortada"])
+      for (const linea of (await pedirYAnotar(ruta)).lineas) {
+        expect(linea).not.toContain("ana@correo.pe");
+        expect(linea).not.toContain("select");
+      }
+  });
+
+  it("EX-04: un error de quien pide sale 400 sin caché y no cuenta como falla del servidor", async () => {
+    const r = await pedirYAnotar("/de-quien-pide");
+    expect({ status: r.status, cache: r.cache, lineas: r.lineas }).toEqual({
+      status: 400,
+      cache: "private, no-store",
+      lineas: [],
+    });
+  });
+});
+
 /** Si dice un error, la siguiente transacción de la app falla con él. */
 let fallaCon: Error | null = null;
 let google: GoogleFalso;
