@@ -44,7 +44,7 @@ describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () =>
     }
   });
 
-  it("RF-NEG-12: solo cifras y revisor se ofrecen por pedido; administrador no", async () => {
+  it("RF-NEG-12 y RF-TAL-25: solo cifras y revisor se ofrecen por pedido; administrador no", async () => {
     const r = await db.query<{ codigo: string; sistema: string; es_ofrecible_por_pedido: boolean }>(
       "select codigo, sistema, es_ofrecible_por_pedido from control.rol_del_equipo order by codigo",
     );
@@ -55,7 +55,7 @@ describe("RF-NEG-12: el sistema de cada rol y de cada persona del equipo", () =>
     ]);
   });
 
-  it("RF-NEG-12: la parte «accesos» la tiene solo quien administra", async () => {
+  it("RF-NEG-12 y RF-TAL-25: la parte «accesos» la tiene solo quien administra", async () => {
     const r = await db.query<{ rol_codigo: string }>(
       "select rol_codigo from control.parte_del_rol_del_equipo where parte = 'accesos' and estado = 'activo' order by rol_codigo",
     );
@@ -241,7 +241,7 @@ describe("RF-NEG-12: sin cadenas y sin contradicciones en el catálogo del equip
     );
   };
 
-  it("RF-NEG-12: sin cadenas, un pedido da un rol que se ofrece por pedido y no administrador (23514)", async () => {
+  it("RF-NEG-12 y RF-TAL-25: sin cadenas, un pedido da un rol que se ofrece por pedido y no administrador (23514)", async () => {
     await enTransaccion(db, async () => {
       const cuenta = await cuentaDePrueba(db);
       const p = await pedidoDePrueba(db, { cuenta, situacion: "pendiente_persona" });

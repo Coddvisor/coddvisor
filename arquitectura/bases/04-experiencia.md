@@ -130,6 +130,12 @@ principal, si la hay; las demás corren hacia el lado (EX-08). Así se ve qué
 fue y cuánto sin correr nada. La primera columna mide como mucho el 40 % del
 ancho, y su texto baja a un segundo renglón en vez de cortarse.
 
+En Talento, la tabla del teléfono esconde primero sus columnas secundarias
+(en Mis avisos, «Vence»); si aun así no
+cabe, se desliza como las demás. (Cambio del 17-dic-2026, decisión de la
+fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
+Talento.)
+
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la
 palabra en su pastilla roja, con su ícono (EX-18). Los demás dicen su estado

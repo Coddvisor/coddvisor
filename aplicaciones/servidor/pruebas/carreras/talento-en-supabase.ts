@@ -36,6 +36,16 @@ export async function talentoEnSupabase(
    * la app de Talento sobre la misma base (sistema-apoyo.ts).
    */
   sistema = false,
+  /**
+   * esperaPorUnCandado: el lock_timeout de cada transacción de la app en esta
+   * prueba, en vez de los 3 s del servidor (ESPERA_POR_UN_CANDADO). Solo para
+   * las carreras que ponen en fila a muchos pedidos detrás de un candado o de
+   * una pausa: con 3 s, en una máquina cargada el último pedido podía no
+   * llegar a esperar antes de que el primero se rindiera con 503, y la carrera
+   * no se armaba. El servidor de verdad no cambia: esto se fija después del
+   * suyo, en la misma transacción.
+   */
+  { esperaPorUnCandado }: { esperaPorUnCandado?: `${number}s` } = {},
 ): Promise<TalentoEnSupabase> {
   const entorno = entornoDePrueba();
   const b = await baseDeSupabase(entorno, undefined, migraciones);
@@ -46,7 +56,20 @@ export async function talentoEnSupabase(
   });
   const url = `postgres://prueba_servidor:prueba@${b.base}`;
   const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
-  const conexion: Conexion = await conexionPostgres(url, urlAutenticacion);
+  const delServidor: Conexion = await conexionPostgres(url, urlAutenticacion);
+  if (esperaPorUnCandado !== undefined && !/^\d+s$/.test(esperaPorUnCandado))
+    throw new Error(`Espera inválida: ${esperaPorUnCandado}`);
+  const conexion: Conexion =
+    esperaPorUnCandado === undefined
+      ? delServidor
+      : {
+          ...delServidor,
+          enTransaccion: (fn) =>
+            delServidor.enTransaccion(async (tx) => {
+              await tx.consultar(`set local lock_timeout = '${esperaPorUnCandado}'`);
+              return fn(tx);
+            }),
+        };
   const consulta = consultaFalsaDelRuc();
   const deTalento = crearApp({
     entorno: {

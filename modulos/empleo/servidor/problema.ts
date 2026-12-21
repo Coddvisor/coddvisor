@@ -165,9 +165,14 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "40P01":
     case "55P03":
     case "40001":
+    case "57014":
+    case "QUEUE_TIMEOUT":
       // Dos operaciones se cruzaron sobre lo mismo (un bloqueo mutuo, un
-      // candado que no esperó, una serialización): la base deshizo esta y
-      // nada quedó a medias. Se puede repetir con el mismo op_id.
+      // candado que no esperó, una serialización), una consulta pasó su tope
+      // de tiempo (BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA), o el pedido esperó
+      // demasiado una conexión libre (QUEUE_TIMEOUT, de postgres.js, antes de
+      // empezar): la base deshizo esta o ni la empezó, y nada quedó a medias.
+      // Se puede repetir con el mismo op_id.
       return { status: 503, clave: "talento.errores.intente_de_nuevo" };
     default:
       if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))

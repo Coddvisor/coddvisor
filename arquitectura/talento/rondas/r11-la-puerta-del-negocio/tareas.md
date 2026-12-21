@@ -17,6 +17,8 @@ Si R8 o las solicitudes 5 o 6 de R10 se unieron antes, el cuerpo de
 `trabajo_anonimizar_vencidos` se copian de la foto de `main`, no de este plan
 (el plan, «Con R8 y R10»).
 
+(Cambio del 20-dic-2026) Son cuatro las aperturas sin negocio, no tres: R13 sumó la cuarta, `empleo.cifras_de_talento`, las cifras del equipo de Coddvisor (RF-TAL-24), que solo devuelve sumas y nunca una fila. Donde este documento dice «tres», era lo cierto cuando se escribió. La lista vigente es `APERTURAS_SIN_NEGOCIO` de `paquetes/base/verificador.ts`. Las tareas hechas conservan su texto de entonces.
+
 - [x] T1 Las pruebas de lectura de la puerta del negocio, en
   `paquetes/base/pruebas/puerta-del-negocio.test.ts`, que fallan: una puerta
   de A sin filtro lee de `postulacion`, `mensaje`, `entrevista`,

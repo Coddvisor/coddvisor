@@ -198,6 +198,13 @@ reemplazar, y que se vacía sola al terminar la transacción.
   seguridad por fila, sin ser dueño de nada y sin permisos propios; si uno ya
   existe con algo de más, el flujo se detiene antes de cambiar ninguna clave.
   (Cambio del 15-dic-2026.)
+- Los flujos de GitHub que entran a la base de Talento tienen roles aparte, con
+  la misma forma: `coddvisor_entrada_padron` toma `coddvisor_padron` (la carga
+  del padrón) y `coddvisor_entrada_vigia` toma `coddvisor_trabajos` (su vigía).
+  Su clave no la genera el programa: un administrador guarda la dirección como
+  secreto del entorno de GitHub y «Preparar la base de Talento» se la pone al
+  rol, porque una clave generada no la podría copiar nadie. Así se rota sin
+  tocar ninguna función publicada. (Cambio del 17-dic-2026.)
 - Para trabajar en un negocio se llama a una de las formas del portero (abajo).
   Una transacción trabaja en un solo negocio.
 - En el monorepo nuevo, `nucleo.tenant_actual()` y `nucleo.actor_actual()`
@@ -1275,7 +1282,7 @@ entre las marcas de proveedor (`paquetes/base/sql.ts`). (Cambio del
 14-dic-2026: antes, lo que borraba un cuerpo entre comillas pasaba sin aviso.)
 
 El SQL de un `EXECUTE` también se revisa. Su texto va fijo y simple: un
-`'…'`, o `format('…', …)` con la plantilla como primer argumento, y nada más
+`'…'`, o `pg_catalog.format('…', …)` con la plantilla como primer argumento, y nada más
 (ni `||`, ni `E'…'`, ni `U&'…'`, ni dos textos seguidos). Dentro de la
 plantilla, `%I` es un nombre y `%L` un valor, y solo valen donde va uno: `%I`
 va después de un punto, un paréntesis, una coma, un `=` o una palabra que pide
@@ -1289,7 +1296,19 @@ en el momento (`execute v_sql`, `execute 'drop ' || …`) o que lo mete con `%s`
 falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
 `main`, que ya se revisó y no cambia; en una migración nueva se usa `%I` o
 `%L`. Una política se crea solo en un `EXECUTE` de `nucleo.preparar_tabla`,
-con su firma `(p_tabla regclass, p_clase text)`. (Cambio del 14-dic-2026:
+con su firma `(p_tabla regclass, p_clase text)`. Todo esto cuenta con que
+corre el `format` de PostgreSQL, así que en una migración nueva se escribe
+`pg_catalog.format`: sin el esquema, un `public.format(text, text)` o un
+dominio llamado `format` le ganan, y ahí nadie puede crear nada. Tampoco vale un
+nombre `U&"…"`, que no se puede leer, ni un `set_config` cuyo ajuste no sea un
+texto `'…'` simple; y un nombre entre comillas dobles pegado a una palabra
+(`delete from"t"`) se lee como si tuviera su espacio. (Cambio del 16-dic-2026.) Se leen como
+PostgreSQL los nombres con tilde o ñ, el comentario que corta un retorno de
+carro y el texto `E'…'` que sigue en la línea de abajo. Quitar o vaciar una cola
+de pgmq y un `UPDATE` de `pg_settings` piden `-- contraer:`. El candado lee el
+texto de la migración: es una red contra descuidos, no reemplaza a quien revisa.
+(Cambio del 17-dic-2026.)
+(Cambio del 14-dic-2026:
 antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
 marcas de proveedor, sí. Cambio del 15-dic-2026, con la tercera
 vuelta de la revisión de la base: lo de arriba sobre el lugar de `%I` y `%L`, los
@@ -1679,6 +1698,27 @@ No todo se puede revisar con un programa. Quien revisa un cambio pregunta:
 5. **¿Lo propio de un cliente va en columnas nuevas?** No. Va en un campo
    `campos_propios` validado contra su definición. Lo fiscal y lo que se
    filtra o se suma va en columnas con tipo.
+6. **¿La tabla va en la base de su producto?** Las de Talento, las cuentas y la
+   comunidad van en `coddvisor-talento-comunidad`; las del ERP, en
+   `coddvisor-gestion` (`../propuestas/bases-por-producto.md`). La cadena de
+   `paquetes/base/migraciones/` es una sola y al unirse se aplica en la de
+   Talento. Por eso, hasta que una migración pueda decir para qué base es,
+   **ninguna migración ni siembra nueva crea ni llena una tabla del ERP**. Para
+   saber de quién es una tabla, se mira qué producto escribe sus filas:
+   - **Del ERP, esperan:** todo lo de medios de cobro, caja, ventas, compras y
+     gastos, catálogo, inventario, contabilidad, clientes y proveedores y
+     facturación; y de `configuracion`, las reglas de la tienda, las trabas y las
+     opciones para anotar.
+   - **Del registro, siguen:** `nucleo`, `identidad`, `control` y, de
+     `configuracion`, los planes, la situación tributaria y lo que se ofrece al
+     registrarse.
+   - **De los dos, siguen:** las funciones de `nucleo` e `identidad` y las filas
+     de permisos. Van siempre en la cadena común, y no nombran nada del ERP.
+
+   En las 6 tablas de medios de cobro que ya están ahí solo se corrige lo que
+   falla: una columna, una tabla o una puerta nueva espera. Cuando una migración
+   pueda decir su base, esta pregunta pasa a ser una revisión automática (BD-15).
+   (Regla nueva del 20-dic-2026.)
 
 ## Lo que todavía no existe
 

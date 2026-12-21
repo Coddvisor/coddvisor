@@ -96,20 +96,44 @@ marca y el pie.
 - **El gato:** asoma sobre la tarjeta, con un halo celeste detrás (de día, ámbar
   claro).
 
-**El gato y el ícono** (`propuesta-icono/`). Es la cabeza del isotipo de siempre,
-la misma figura y los mismos ojos huecos, con profundidad: un degradado ámbar que
-se oscurece hacia abajo, un brillo arriba a la izquierda, el trazo redondeado que
-dibuja un borde de luz, ojos hondos en cobalto y pupilas ámbar con su punto de
-luz. Las pupilas miran, y los párpados parpadean y se cierran. Una versión
-anterior de esta maqueta probó un gato nuevo, de cara redonda y con boca; la
-fundadora prefirió el del isotipo. Son dos archivos:
+**El gato.** Es la cabeza del gato solo del logo
+(`marca/logo/coddvisor-isotipo.svg`), la misma figura y en el mismo lugar, con
+los ojos de los íconos de las apps (`marca/logo/app/`): un disco azul oscuro con
+su punto blanco. Lleva profundidad: un degradado ámbar que se oscurece hacia
+abajo y un brillo arriba a la izquierda. El punto blanco de cada ojo se corre
+hacia lo que el gato mira, y vuelve a su lugar del ícono cuando no hay nada que
+mirar; los párpados parpadean y se cierran. Una versión anterior de esta maqueta
+probó un gato nuevo, de cara redonda y con boca; la fundadora prefirió el del
+logo.
 
-- `gato.svg`: el gato solo, que la maqueta usa también si `gato.js` no carga;
-- `icono-app.svg`: el ícono de la app y de la pestaña, el gato sobre la noche de
-  la marca con su luz celeste.
+Desde el 17-dic-2026 lleva la cabeza nueva del logo, de orejas de punta redonda
+(C29 de la brújula), y los ojos de los íconos: antes tenía las orejas en punta y
+pupilas ámbar. Lo demás no cambió: lo que mira, cuándo parpadea y sus ánimos.
+Los ojos quedaron un poco más chicos y más juntos, como en el logo. Ni el trazo,
+ni su lugar, ni los ojos se escriben aparte: dos pruebas los comparan con el
+archivo del logo y con el del ícono de la app, aquí y en `EscenaDeEntrada`,
+para que la maqueta, producción, el logo y los íconos tengan un solo gato.
 
-No reemplazan a `marca/logo/`. Si se aprueban, los afina el diseñador que ya
-decidió contratar la brújula (10.11) y entran a `marca/` en su propia solicitud.
+- `gato.js` lo dibuja y lo mueve;
+- `gato-quieto.svg` es el mismo dibujo, quieto: lo que se ve mientras `gato.js`
+  llega, o si no llega.
+
+**La otra propuesta de ícono** (`propuesta-icono/`). Queda como registro, con la
+cabeza anterior, y no se cambia. Son dos archivos:
+
+- `gato.svg`: el gato de la entrada como era hasta el 17-dic-2026;
+- `icono-app.svg`: la otra propuesta de ícono de la app y de la pestaña, el gato
+  sobre la noche de la marca con su luz celeste.
+
+**El ícono de la app ya se eligió, y no es este.** El 15-dic-2026 la fundadora
+eligió el gato con una boleta (C26 de la brújula). Sus archivos están en
+`marca/logo/app/`. `icono-app.svg` queda como registro. La pestaña de la maqueta
+usa la del sistema, `marca/logo/favicon.svg`, que ya lleva la cabeza nueva.
+
+El gato de la entrada no es un ícono: es una escena, y no reemplaza a
+`marca/logo/`. Si seguía como estaba era la pregunta (3) de C26. Se respondió el
+17-dic-2026, al cambiar el logo (C29): conserva su escena y toma la cabeza
+nueva y los ojos de los íconos.
 
 **El botón de Google, con su logo.** Grande (56 px), blanco, con borde fino y la
 «G» de Google a color, de noche y de día. Así lo piden las reglas de marca de
@@ -161,7 +185,7 @@ de `CLAUDE.md`, y se cambia a la vista en esta solicitud (abajo).
 
 | Movimiento | Para qué |
 |---|---|
-| Las pupilas del gato siguen el campo con el foco y, al escribir el correo, el texto | Dice «lo estoy mirando»: la entrada se siente atendida |
+| El punto blanco de cada ojo del gato sigue el campo con el foco y, al escribir el correo, el texto | Dice «lo estoy mirando»: la entrada se siente atendida |
 | En la computadora, sin campo con foco, mira el puntero | Que se sienta vivo mientras ella decide |
 | Parpadea cada 4 a 7 segundos, a veces dos veces | Vida, sin pedir atención |
 | Cierra los ojos con la clave oculta y espía con un ojo si la muestra | Un gesto conocido que dice «su clave es privada» |
@@ -289,7 +313,7 @@ node --test prototipos/entrar/pruebas/
 node prototipos/entrar/pruebas/capturar.mjs
 ```
 
-Las pruebas (30) comprueban que cada paso cabe en 375 px (también con un correo
+Las pruebas (32) comprueban que cada paso cabe en 375 px (también con un correo
 largo), tiene un solo botón ámbar, controles de 48 px y el nombre del paso en la
 pestaña; que ningún paso salta al abrirse; que el cambio de paso no pasa de
 200 ms ni cambia el ancho o el alto, y que con «reducir movimiento» solo se
@@ -298,7 +322,8 @@ grande y nunca va en ámbar; que nadie se registra solo (la entrada ofrece pedir
 el acceso, Google sin invitación no entra, la invitación vencida ofrece pedir
 otra, y con la vigente se crea el acceso y se entra); los plurales; el recorrido de la dueña
 hasta adentro; los errores junto al campo con el foco; Google que no responde;
-la clave corta y la filtrada; los ojos del gato con la clave; que parpadea solo
+la clave corta y la filtrada; que la cabeza del gato es la del logo y sus ojos, los de
+los íconos, también en su dibujo quieto; los ojos del gato con la clave; que parpadea solo
 mientras se ve; que con «reducir movimiento» queda quieto; que sin `gato.js` la
 entrada sale entera; y que axe no encuentra fallas de WCAG 2.2 AA en ningún
 paso, de noche ni de día (axe viene con `pnpm install`; sin él, esas dos pruebas
@@ -331,12 +356,24 @@ unos 4 MB y el guion las vuelve a armar igual.
 
 - **¿Le gusta esta dirección?** La noche con luz de marca, la tarjeta de vidrio,
   las formas redondas y Outfit.
-- **El gato con profundidad y el ícono de la app** (`propuesta-icono/`): si
-  siguen, y si los afina el diseñador antes de entrar a `marca/`.
 - **Por dónde se pide el acceso**: la sección de contacto del sitio y el correo,
   como está, o también por WhatsApp cuando el sitio tenga su número.
 - **«Mostrar» que no dice «Ocultar»**: con la clave a la vista solo cambia el
   ícono.
+
+### Ya respondido (quien lleva la app, 17-dic-2026)
+
+- **El gato con profundidad** (C26, pregunta 3) no sigue como estaba: conserva
+  su escena y toma la cabeza nueva del logo, que la fundadora aceptó ese día
+  (C29), y los ojos de los íconos de las apps. Quien lleva la app pidió cambiar
+  la cabeza en todos los lugares donde estaba la anterior, y que los ojos fueran
+  los de los íconos. Para mirar, eligió que se corra el punto blanco.
+
+### Ya respondido (fundadora, 15-dic-2026)
+
+- **El ícono de la app** es el gato con una boleta, no
+  `propuesta-icono/icono-app.svg` (C26). Está en `marca/logo/app/`, y la guía de
+  marca lo muestra como una excepción a la vista.
 
 ### Ya respondido (DR, 12-dic-2026)
 

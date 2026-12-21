@@ -6,7 +6,10 @@
 // prototipos sistema/herramientas/palabras-de-talento.test.mjs; aquí va solo
 // lo que puede salir en una frase del catálogo. Si cambia allá, cambia aquí.
 import { assert, describe, it } from "vitest";
-import { todas } from "../publico.ts";
+import * as cv from "../cv.ts";
+import * as web from "../publico.ts";
+
+const todas = () => ({ ...web.todas(), ...cv.todas() });
 
 const DE_TALENTO: readonly [RegExp, string][] = [
   [/\bemplead[oa]s?\b/iu, "«integrante», «colaborador» o «su gente»"],

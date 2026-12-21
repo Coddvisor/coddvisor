@@ -32,7 +32,8 @@ aquí, que son los principios 2, 8 y 9.)
    olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
 4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
    cualquiera lo reporta y el equipo lo retira (RF-TAL-17). Que no llegue a
-   publicarse llega en R9.
+   publicarse llega en su propia ronda, antes de abrir. (Cambio del
+   17-dic-2026: antes decía R9, que no lo trae.)
 5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
    comprueba: RF-TAL-22, con su prueba todavía por escribir.
@@ -55,8 +56,10 @@ Ola: 5
 **La regla.** Se entra a Talento solo con Google, con la misma cuenta de todo
 Coddvisor. Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
 persona se la reconoce por el identificador que le da Google, nunca por su
-correo. La cuenta nace solo si hay un alta permitida vigente a esa fecha y el
-correo viene verificado por Google. La verificación de entrada se usa una vez
+correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
+vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
+17-dic-2026, a aprobar por la fundadora). En los dos casos el correo viene
+verificado por Google. La verificación de entrada se usa una vez
 y vence. Después de entrar, el regreso solo va al origen de Talento. No se
 guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
@@ -73,8 +76,8 @@ Domain. Un pedido que cambia algo y no viene del origen de Talento se rechaza.
   con otro correo, entonces es la misma cuenta.
 - Dado una cuenta que ya existe, cuando llega el mismo correo con otro
   identificador de Google, entonces no se une a ella.
-- Dado que no hay un alta permitida vigente a la fecha, o que el correo no
-  viene verificado, cuando la persona entra, entonces no nace la cuenta.
+- Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo
+  que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
 - Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
   vez, entonces no abre la sesión.
 - Dado un regreso que apunta a otro sitio, cuando termina la entrada, entonces
@@ -98,8 +101,12 @@ distrito, y su membresía de dueño principal (RF-NEG-03 y RF-NEG-04). Todo
 ocurre entero o no ocurre, y el mismo número de operación no abre dos
 negocios. Un RUC tiene un solo negocio activo en cada país: quien llega con un
 RUC que ya usa otro negocio no abre uno nuevo, y lee que le pida a su dueño
-que lo invite (RF-TAL-18). (Cambio del 9-dic-2026, R10: antes, el mismo RUC
-podía abrir varios negocios.) (Cambio del 11-dic-2026: antes, desde R14 ese
+que lo invite (RF-TAL-18) o, si el RUC es suyo y otra persona lo registró
+primero, que pida que le pasen ese negocio (RF-TAL-38). (Cambio del 9-dic-2026,
+R10: antes, el mismo RUC podía abrir varios negocios.) (Cambio del 20-dic-2026,
+R27, a aprobar por la fundadora: antes, la pantalla solo ofrecía pedir la
+invitación, y quien llegaba segundo con el RUC de su propio negocio no tenía
+salida dentro de Talento.) (Cambio del 11-dic-2026: antes, desde R14 ese
 mismo día, quien lo abría decía su cargo, y su plazo para subir la Ficha RUC
 empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 (Cambio del 16-dic-2026, R20: el distrito del local se elige de la lista
@@ -120,6 +127,22 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
 - Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
   abre su negocio con ese RUC para publicar, entonces no nace ningún negocio
   y lee que le pida a su dueño que lo invite.
+- Dado un RUC que ya tiene un negocio activo en el país, cuando otra cuenta
+  intenta abrir su negocio con él, entonces lee las dos salidas, pedir la
+  invitación a su dueño o pedir que le pasen el negocio (RF-TAL-38), y ninguna
+  dice el nombre, el correo ni nada de quien lo registró primero. (R27, a
+  aprobar por la fundadora.)
+- Dado quien ya abrió su negocio o aceptó una invitación, cuando entra otra
+  vez, desde el mismo equipo u otro, entonces ve su negocio sin registrarlo de
+  nuevo. Si trabaja en más de uno, no se elige ninguno hasta que haya una
+  pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
+  17-dic-2026: antes, la sesión nueva nacía sin
+  negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
+  de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
+  último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
+  y postular no piden elegir. Puede cambiar de negocio sin volver a entrar.
+  (R24; se cumple cuando se construya: hasta entonces rige el caso anterior.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 
@@ -243,6 +266,9 @@ nunca un ajuste del negocio. Dos publicaciones a la vez no gastan juntas la
 última. El plan de un negocio va por tramos con fecha, y dos tramos del mismo
 negocio no se cruzan: la base rechaza el segundo. (Cambio del 9-dic-2026, R10:
 antes no lo decía, y si dos tramos se cruzaban la base elegía uno sin avisar.)
+El libro suma un asiento: la devolución de las publicaciones que gastó el
+primero cuando se pasa un negocio (RF-TAL-38); no borra ninguno anterior.
+(Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 
 **De fábrica.** Las publicaciones al mes de cada plan son filas de derechos
 (RF-PLA-02). Las cambia un administrador del repositorio, no el negocio.
@@ -260,6 +286,8 @@ antes no lo decía, y si dos tramos se cruzaban la base elegía uno sin avisar.)
   al 15 de febrero para el mismo negocio, entonces se rechaza; uno que empieza
   cuando el otro termina, o el de otro negocio, se guarda.
 - Dados dos tramos que se cruzan, guardados a la vez, entonces queda uno.
+- Dado un negocio que pasó a otra dueña, entonces el libro tiene un asiento
+  nuevo de devolución y los anteriores siguen sin cambio.
 
 ## RF-TAL-06 El equipo de Coddvisor lee el primer aviso
 
@@ -274,6 +302,8 @@ reportado. Aprobar libera el aviso; rechazar lo deja sin publicar, con su
 motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 (Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
+También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
+aprobar por la fundadora.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -292,8 +322,9 @@ de entrar al equipo.)
   anotada su lectura.
 - Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
   reporte, entonces no las recibe.
-- Dado el segundo aviso de un negocio con el primero aprobado, cuando se
-  publica, entonces sale sin pasar por la cola.
+- Dado el segundo aviso de un negocio con el primero aprobado, y sin frases de
+  las listas (RF-TAL-36), cuando se publica, entonces sale sin pasar por la
+  cola.
 - Dado un aviso rechazado sin su motivo, cuando se guarda, entonces la base
   lo impide, aunque el programa lo intente.
 
@@ -379,6 +410,11 @@ Ola: 5
 línea de tiempo, y puede retirar cualquiera. Retirar es revocar el
 consentimiento de esa entrega. Una persona nunca ve nada de otra, ni pasando
 su número en el pedido: la base lo impide por la cuenta, no el programa.
+En cada postulación ve el pago y las horas de la opción a la que postuló,
+tal como estaban, aunque el negocio corrija, cierre o retire el aviso, y el
+negocio del aviso con su nombre público; el de un RUC de persona natural
+nunca sale (RF-TAL-07). (Cambio del 17-dic-2026, R26, a aprobar por la
+fundadora: antes, la postulación no decía ni el pago ni el negocio.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -388,6 +424,13 @@ su número en el pedido: la base lo impide por la cuenta, no el programa.
   postulación de la persona B por su número, entonces recibe 404.
 - Dado una postulación enviada, cuando la persona la retira, entonces el
   negocio ya no la ve y la línea de tiempo lo muestra.
+- Dado una postulación a una opción de S/ 1,300.00 al mes, cuando el negocio
+  corrige el aviso a S/ 1,250.00 y la persona abre su postulación, entonces ve
+  S/ 1,300.00 al mes con las horas y días de esa opción.
+- Dado una postulación a un aviso que se cerró, entonces la persona sigue
+  viendo el pago y las horas de la opción a la que postuló.
+- Dado un aviso de un negocio con RUC de persona natural, cuando la persona
+  abre su postulación, entonces ve «Negocio de una persona» y nunca un nombre.
 
 ## RF-TAL-10 El negocio ve la copia, nunca el perfil
 
@@ -616,7 +659,15 @@ libros. Si la cuenta es integrante de un negocio, se olvida lo de Talento y la
 cuenta sigue. Lo suyo queda eliminado: el negocio ya no lo ve y no cuenta en
 los números del aviso (RF-TAL-21). (Cambio del 9-dic-2026, R10: antes, su
 postulación seguía activa, y sus entrevistas y mensajes pasaban a eliminados.) Se puede repetir sin daño, y queda en una lista aparte para
-volver a olvidar después de restaurar una copia.
+volver a olvidar después de restaurar una copia. Esa lista se guarda también
+fuera de la base, y restaurar una copia no termina hasta volver a olvidar a
+quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.) Si
+quien lo pide es la única persona de su negocio, puede pedir además que se borre
+la dirección de sus locales: sus avisos se cierran y la dirección deja de leerse
+en todo Talento. Se le dice antes y lo confirma aparte. (Cambio del
+17-dic-2026, a aprobar por la fundadora.) Si tenía abierto un pedido de que le
+pasen un negocio (RF-TAL-38), se cierra como retirado por quien lo hizo y su
+celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -631,8 +682,18 @@ volver a olvidar después de restaurar una copia.
 - Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
 - Dado una persona olvidada, entonces su identificador resumido queda en la
   lista para volver a olvidar.
+- Dado una persona olvidada después de la última copia, cuando se restaura esa
+  copia, entonces queda olvidada otra vez antes de que alguien pueda entrar.
+- Dado que la lista guardada fuera no se puede leer, cuando se restaura una
+  copia, entonces nadie entra y la restauración dice por qué.
+- Dado la única persona de un negocio que pide borrar también su dirección,
+  entonces los avisos se cierran y ninguna pantalla muestra esa dirección.
+- Dado un negocio con otra persona, cuando una pide que la olviden, entonces no
+  se le ofrece borrar la dirección y los locales siguen igual.
 - Dado una persona olvidada, entonces su postulación, sus entrevistas y sus
   mensajes quedan eliminados, y el aviso deja de contarla.
+- Dado una persona con un pedido de RF-TAL-38 abierto, cuando pide que la
+  olviden, entonces el pedido queda retirado por quien lo hizo y sin su celular.
 
 ## RF-TAL-17 Reportar un aviso
 
@@ -656,7 +717,9 @@ antes, la base dejaba una marca en la fila del aviso, en su cara pública y en
 el motivo, y guardaba desestimar como «aprobada» y retirar como «rechazada».)
 (Cambio del 7-dic-2026: antes, la regla solo decía que el reporte llega a la
 cola del equipo con un motivo de una lista cerrada, y no había nada de
-fábrica.)
+fábrica.) Los motivos con que el equipo retira un aviso suman «Cambió el dueño
+del negocio», que solo usa el pase de un negocio (RF-TAL-38) y no se ofrece al
+leer un reporte. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 
 La lista cerrada de motivos (el catálogo de motivos de reporte de empleo,
 decisión D2 de la fundadora y el abogado, 7-dic-2026):
@@ -786,15 +849,18 @@ queda vacío y eliminado, como al olvidar (RF-TAL-16): el aviso deja de contar
 esa postulación. Los libros no cambian. Cada vuelta lee solo lo que le falta
 vaciar, no toda la historia, y un aviso que se vuelve a publicar se vacía otra
 vez cuando termina. (Cambio del 9-dic-2026, R10: antes, la postulación vaciada
-seguía activa y contaba, y cada vuelta releía todos los avisos terminados.) Si la persona está
+seguía activa y contaba, y cada vuelta releía todos los avisos terminados.) También vacía qué cuenta
+hizo un pedido de RF-TAL-38 resuelto hace más días que los de la política.
+(Cambio del 20-dic-2026, R27, a aprobar por la fundadora.) Si la persona está
 haciendo algo en ese momento, el trabajo la salta y la toma en la vuelta
 siguiente. Correrlo dos veces, o dos a la vez, no vacía nada dos veces.
 
 **De fábrica.** Con fecha y por país, en la política de empleo, pendientes de
 confirmar con el abogado (decisiones D7 y D8): los días para vaciar una
 postulación desde que terminó su aviso (730), los días de una postulación
-vista (730), los días de un perfil sin uso (730) y los días de quién reportó
-en un caso resuelto (180).
+vista (730), los días de un perfil sin uso (730) los días de quién reportó
+en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
+(180).
 
 **Casos que cubre su prueba:**
 
@@ -827,6 +893,8 @@ en un caso resuelto (180).
   no lo vuelve a leer.
 - Dado un aviso vaciado que se vuelve a publicar, cuando termina otra vez y
   pasa el plazo, entonces sus postulaciones nuevas se vacían.
+- Dado un pedido de RF-TAL-38 resuelto hace más que el plazo, cuando corre el
+  trabajo, entonces deja de decir qué cuenta lo hizo, y repetido no cambia nada.
 
 ## RF-TAL-21 Nada automático ordena, filtra ni esconde a quien postula
 
@@ -1021,7 +1089,12 @@ acceso al sistema a un negocio nuevo, con su lista de invitaciones y sus cifras
 (RF-NEG-01). De fábrica la tiene solo el rol de administrar; dársela a otro rol
 es un dato con fecha, y nunca a un rol que se suma desde el panel. (Cambio del
 12-dic-2026, a aprobar por la fundadora: antes, el panel no daba acceso al
-sistema.) El panel lo muestra: cada
+sistema.) Hay además una parte «reclamos de un RUC»: la cola de pedidos de
+RF-TAL-38 y la facultad de pasar un negocio. De fábrica la tiene solo el rol de
+administrar; dársela a otro rol es un dato con fecha, y nunca a un rol que se
+suma desde el panel. El rol de revisar no la tiene. (Cambio del 20-dic-2026,
+R27, a aprobar por la fundadora: antes, lo que el panel mostraba a quien revisa
+eran RF-TAL-06, 14 y 17, y ninguna parte decidía quién se queda con un negocio.) El panel lo muestra: cada
 persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
 persona (abrir un caso, la lista de negocios) y cada decisión quedan
 anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
@@ -1051,6 +1124,8 @@ anotado también son un dato.
   hacerlo.
 - Dado un pedido aceptado por las dos partes, cuando se elige el rol de
   administrar, entonces no se acepta: solo se da por el flujo revisado.
+- Dado una persona del equipo con el rol de revisar, o una que se sumó desde el
+  panel, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
 
 ## RF-TAL-27 Cada página baja poco JavaScript
 
@@ -1061,10 +1136,13 @@ ser uno de gama baja con una red lenta (EX-20). Ninguna página que se abre sin
 cuenta baja más JavaScript que el techo, contado sin comprimir y sin caché,
 como en la primera visita: el teléfono lee todos los bytes aunque la red
 lleve menos. Si una página pasa el techo, la prueba dice cuánto pesa y de qué
-archivo. El techo solo baja: hoy es el peso de `main` el 10-dic-2026 más 60
-KiB para las piezas de R12 (902 KiB), y bajar a los 300 KiB de EX-20 es la
-ronda que saca Zod de la web, antes de abrir. Es lo que comprueba el
-principio 7, «Rápido». (Escrito el 12-dic-2026, a aprobar por la fundadora:
+archivo. El techo solo baja. La web no lleva la librería que revisa formatos
+(Zod), que se queda en el servidor, y con eso el techo es de 570 KiB. Los 300
+KiB de EX-20 quedan como meta sin fecha: con las bibliotecas de hoy no se
+alcanzan sacando Zod. (Cambio del 17-dic-2026, R23, a aprobar por la
+fundadora: antes, el techo era de 902 KiB y decía que sacar Zod bajaba a 300.)
+Es lo que comprueba el principio 7, «Rápido». (Escrito el 12-dic-2026, a
+aprobar por la fundadora:
 la prueba del peso de R12 no nombraba ningún requerimiento de Talento. Se escribió
 como RF-TAL-26 y pasó a RF-TAL-27 el mismo día: RF-TAL-26 fue la Ficha RUC,
 descartada el 11-dic-2026, y no se vuelve a usar.)
@@ -1076,8 +1154,10 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
 
 - Dado cada página que se abre sin cuenta, cuando se abre sin caché,
   entonces el JavaScript que baja, sin comprimir, no pasa el techo.
-- Dado 70 KiB de JavaScript de más, como si alguien sumara una librería,
-  cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado más JavaScript que el margen que queda, como si alguien sumara una
+  librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
+- Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
+  entonces la prueba falla y dice por dónde entró.
 
 ## RF-TAL-28 Entrar en la app del teléfono
 
@@ -1087,8 +1167,9 @@ Ola: 7
 ERP, que se baja de la tienda de Android (10 o superior) y de la de
 iPhone. En ella se entra con la misma cuenta de Coddvisor que en la web. De
 RF-TAL-01 valen las reglas de la cuenta: a la persona se la reconoce por el
-identificador que le da Google, nunca por su correo; la cuenta nace solo con
-un alta permitida vigente y el correo verificado; entrar nunca crea un
+identificador que le da Google, nunca por su correo; la cuenta nace con el
+correo verificado y, mientras Talento esté cerrado, solo con un alta permitida
+vigente (RF-TAL-33); entrar nunca crea un
 negocio; no se guardan los tokens de Google, y la sesión se guarda resumida.
 La cookie y el origen de RF-TAL-01 son de la web; en la app los reemplaza
 esto: la sesión de la app se guarda en el lugar protegido del teléfono, donde
@@ -1355,25 +1436,38 @@ llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
 El nombre se corrige siempre. La dirección y el distrito se corrigen aunque el
 local tenga avisos publicados, pero no mientras haya en él una entrevista en el
 local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no lo
-impiden. Cancelar una para corregir cuenta como cualquier cancelación
-(RF-TAL-14), y la pantalla lo dice antes. Al cambiar la dirección o el
-distrito, la marca de dirección revisada deja de valer, lo público muestra el
-distrito nuevo sin gastar una publicación, y quien postuló a un aviso de ese
-local y sigue en curso lee en su postulación el distrito de antes y el de
-ahora.
+impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
+como cualquier cancelación (RF-TAL-14), y la pantalla lo dice antes. Al cambiar
+la dirección o el distrito, la marca de dirección revisada deja de valer, lo
+público muestra el distrito nuevo sin gastar una publicación, y quien postuló a
+un aviso de ese local y sigue en curso lee en su postulación el distrito de
+antes y el de ahora.
 
 Quitar un local lo deja inactivo, porque nada se borra: sus avisos cerrados y
 sus postulantes se siguen viendo, marcados. No se puede quitar si es el último
 activo, si tiene un aviso sin vencer en revisión, publicado o pausado, o una
-entrevista que aún no pasó, ni si un integrante o una invitación vigente vale
-solo en él. Cada impedimento se nombra, con cómo resolverlo. Ningún aviso se
-publica, se renueva ni vuelve a la vista en un local quitado. Un aviso con una
-entrevista en el local pendiente no cambia de local.
+entrevista en el local, propuesta o aceptada, que aún no pasó, ni si un
+integrante o una invitación vigente vale solo en él. Cada impedimento se
+nombra, con cómo resolverlo. Ningún aviso se publica, se renueva ni vuelve a la
+vista en un local quitado. Un aviso puede
+cambiar de local aunque tenga entrevistas en curso: cada entrevista recuerda su
+local, y la persona va a la dirección que le dijeron. Lo único que se veta es
+cambiar la dirección de un local mientras tenga una cita pendiente en él, para
+que esa dirección no cambie debajo de quien ya la aceptó. (Cambio del
+20-dic-2026, sin aprobar todavía: por defecto, hasta que la fundadora lo
+confirme. Antes, un aviso con una entrevista pendiente en su local no podía
+cambiar de local.)
 
 Al preparar un aviso se elige el local viendo su nombre, su dirección y su
 distrito. Con dos o más donde esa persona publica, ninguno viene marcado. Quien
 administra todo el negocio puede sumar otro desde ahí sin perder lo escrito.
 (Escrito el 16-dic-2026 con R20, a aprobar por la fundadora.)
+
+El distrito escrito, mientras Talento está cerrado: quien tiene abierta la
+web anterior puede registrar un distrito escrito, sin su código: queda como los
+locales de antes. Cuando Talento abre al público (RF-TAL-33), el registro y
+sumar un local piden el código si el país tiene lista, y la base rechaza el
+distrito escrito. (Escrito el 20-dic-2026 con R20, a aprobar por la fundadora.)
 
 **De fábrica.** La lista de distritos y sus nombres conocidos son del paquete
 del país, con su fuente y su fecha.
@@ -1397,7 +1491,8 @@ del país, con su fuente y su fecha.
 - Dado una entrevista en el local que aún no pasó, cuando se intenta cambiar la
   dirección de ese local, entonces se rechaza y se dice por qué; cambiar su
   nombre sí se acepta.
-- Dado una entrevista por llamada que aún no pasó, entonces no impide corregir.
+- Dado una entrevista por llamada que aún no pasó, entonces no impide corregir
+  ni quitar el local.
 - Dado un local con la dirección revisada, cuando cambia su dirección, entonces
   deja de estar revisada.
 - Dado dos personas que corrigen el mismo local, entonces la segunda no pisa a
@@ -1413,8 +1508,14 @@ del país, con su fuente y su fecha.
   al menos uno activo.
 - Dado un local quitado con un aviso cerrado con postulantes, entonces el aviso
   y sus postulantes se siguen viendo.
-- Dado un aviso cerrado con una entrevista en el local pendiente, cuando se
-  intenta pasarlo a otro local, entonces se rechaza.
+- Dado un aviso con una entrevista pendiente en su local, cuando el negocio lo
+  pasa a otro local, entonces el aviso cambia de local, la entrevista sigue en
+  el suyo y la persona lee la dirección de ese local, no la del nuevo.
+- Dado un aviso vencido o pausado en un local quitado, cuando se intenta
+  renovarlo o sacarlo de la pausa, entonces se rechaza, igual que publicarlo.
+- Dado Talento abierto al público y un país con lista de distritos, cuando
+  llega un distrito escrito sin su código, entonces se rechaza; cerrado, se
+  acepta y queda como los locales de antes.
 - Dado un borrador o un aviso cerrado de un local quitado, cuando se intenta
   publicar, entonces pide elegir y confirmar otro local.
 - Dado un encargado o un vendedor, cuando intenta corregir o quitar un local,
@@ -1425,3 +1526,421 @@ del país, con su fuente y su fecha.
   entonces no se guarda.
 - Dado un local anotado antes de que hubiera lista, entonces se muestra como
   está, puede publicar, y corregir solo su nombre no pide elegir distrito.
+
+## RF-TAL-33 Talento cerrado o abierto
+
+Ola: 5
+
+**La regla.** Talento está cerrado o abierto, y eso es un dato con fecha que
+cambia un administrador del repositorio por un flujo revisado. Cerrado, la
+cuenta nace solo con un alta permitida vigente (RF-TAL-01) y los buscadores no
+muestran ninguna página. Abierto, cualquiera con un correo verificado por
+Google crea su cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
+Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
+sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
+otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
+cupos siguen iguales. Vale para la web y para la app. (Escrito el 17-dic-2026,
+a aprobar por la fundadora.)
+
+**De fábrica.** Cerrado.
+
+**Casos que cubre su prueba:**
+
+- Dado Talento cerrado, cuando entra una persona sin alta, entonces no nace su
+  cuenta, y lee por qué en palabras que sirven a quien busca trabajo y a quien
+  publica.
+- Dado Talento abierto, cuando entra una persona sin alta con su correo
+  verificado, entonces nace solo su cuenta y ningún negocio.
+- Dado Talento abierto, cuando llega un correo sin verificar, entonces no nace
+  la cuenta.
+- Dado una cuenta creada con Talento abierto, cuando Talento se vuelve a cerrar,
+  entonces esa cuenta sigue entrando y una persona nueva sin alta no.
+- Dado Talento cerrado, cuando un buscador pide cualquier página, entonces
+  recibe la orden de no mostrarla.
+- Dado Talento abierto, cuando un buscador pide una página que se ve sin
+  cuenta, entonces no recibe esa orden.
+- Dado que no se puede leer si está abierto, cuando entra una persona sin alta,
+  entonces no nace la cuenta.
+
+## RF-TAL-34 La privacidad y los términos, a la vista y aceptados
+
+Ola: 5
+
+**La regla.** Talento publica en su dirección su aviso de privacidad y sus
+términos, con una parte para quien busca trabajo y otra para el negocio, que
+lleva la cláusula de encargo de sus datos. Cada texto dice su versión y su
+fecha, se lee sin cuenta y se enlaza desde cada página y desde la entrada,
+antes de entrar. Nadie postula ni publica sin haber aceptado los términos
+vigentes, con una casilla propia que no viene marcada, aparte de la privacidad y
+del consentimiento de cada postulación (RF-TAL-08). La parte de quien busca
+trabajo la acepta cada persona; la del negocio, una vez por negocio, quien
+publica por él. Queda quién aceptó, qué versión y cuándo. Se pide la primera
+vez y después solo ante un cambio de fondo. Los textos los entrega el abogado y
+salen del catálogo de textos. (Escrito el 17-dic-2026, a aprobar por la
+fundadora.)
+
+**De fábrica.** Ningún texto, hasta que el abogado los entregue. Sin ellos no se
+invita a nadie de fuera del equipo ni se abre.
+
+**Casos que cubre su prueba:**
+
+- Dado cada página de Talento, entonces enlaza el aviso de privacidad y los
+  términos, que se leen sin cuenta.
+- Dado la pantalla de entrar, entonces enlaza el aviso de privacidad antes de
+  que la persona entre.
+- Dado una persona que no aceptó los términos vigentes, también si ya postuló
+  antes, cuando postula, entonces la postulación no sale hasta que acepta, y
+  queda la versión y la fecha.
+- Dado un negocio que no aceptó los términos vigentes, cuando alguien publica
+  por él, entonces el aviso no se publica hasta que acepta, y queda quién.
+- Dado un negocio que ya los aceptó, cuando publica otro integrante con permiso,
+  entonces no se le vuelven a pedir.
+- Dado una versión nueva con un cambio de fondo, cuando se vuelve a postular o a
+  publicar, entonces se pide aceptar otra vez.
+- Dado un texto que cambió sin subir su versión, entonces la prueba falla.
+
+## RF-TAL-35 El equipo pausa un negocio
+
+Ola: 5
+
+**La regla.** Una persona del equipo de Coddvisor, con segundo paso, pausa un
+negocio con un motivo de una lista cerrada, y lo vuelve a activar. Mientras
+está pausado, sus avisos no se ven ni reciben postulaciones, no publica,
+renueva ni vuelve a la vista ninguno, no propone entrevistas ni escribe, y sus
+entrevistas vigentes se cancelan por Coddvisor, como al retirar un aviso
+(RF-TAL-17). El negocio lee que está pausado y cómo pedir que se revise. Cada
+pausa y cada activación quedan anotadas, con quién, cuándo y por qué. No borra
+nada. Al activarlo, sus avisos no vuelven solos: publicar otra vez espera al
+equipo, como un primer aviso. (Escrito el 17-dic-2026, a aprobar por la
+fundadora.)
+
+**De fábrica.** Ningún negocio pausado. Los motivos son los de retirar un aviso.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con avisos publicados, cuando el equipo lo pausa, entonces
+  ninguno se ve ni recibe postulaciones.
+- Dado un negocio pausado, cuando intenta publicar, renovar, proponer una
+  entrevista o escribir, entonces se rechaza y lee que está pausado.
+- Dado un negocio pausado con una entrevista vigente, entonces queda cancelada
+  por Coddvisor.
+- Dado alguien que no es del equipo, o del equipo sin segundo paso, cuando
+  intenta pausar o activar, entonces se rechaza.
+- Dado un negocio que se vuelve a activar, entonces sus avisos no salen solos y
+  publicar otra vez espera al equipo.
+- Dado una pausa o una activación repetida, entonces da lo mismo que una.
+
+## RF-TAL-36 El aviso dudoso espera al equipo
+
+Ola: 5
+
+**La regla.** Cada vez que un aviso se publica, o se vuelve a publicar
+corregido, su puesto y sus tareas se comparan con tres listas del país: frases
+que pueden discriminar, frases que piden plata a quien postula y frases de
+viaje pagado o alojamiento. No importan las mayúsculas ni las tildes. Si
+coincide, el negocio lee qué frase y por qué. La puede cambiar. Si la frase es
+de discriminación y sostiene que no es un requisito, escribe por qué y el aviso
+espera al equipo. Un aviso que pide plata o que ofrece viaje o alojamiento
+espera al equipo. Lo que espera no se ve en lo público hasta que una persona
+del equipo lo aprueba; si lo rechaza, queda sin publicar con su motivo
+(RF-TAL-06). La aprobación vale mientras el puesto y las tareas sean los
+mismos: renovar o reactivar no vuelve a esperar. Lo corregido que se aprueba
+conserva su fecha de vencimiento (RF-TAL-05). La publicación del mes se gasta
+al enviarlo y no se devuelve si se rechaza; cambiar la frase antes de enviar no
+gasta nada. Las listas son datos con fecha: cambiarlas no retira solo ningún
+aviso publicado. Los que pasen a coincidir, también los pausados que vuelvan,
+siguen a la vista y entran a la cola; si el equipo rechaza uno, se retira como
+uno reportado (RF-TAL-17). Nada de esto ordena, filtra ni esconde a quien postula
+(RF-TAL-21). (Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** Las tres listas de cada país, que cambia un administrador del
+repositorio. Las del Perú las revisa un abogado antes de abrir.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso sin ninguna frase de las listas, de un negocio con el primero
+  aprobado, cuando se publica, entonces sale al momento.
+- Dado un aviso con «buena presencia» en las tareas, cuando se publica,
+  entonces el negocio lee la frase y por qué, y no se publica.
+- Dado ese aviso, cuando el negocio sostiene que no es un requisito y escribe
+  por qué, entonces espera al equipo y no se ve en lo público.
+- Dado la misma frase en mayúsculas y sin tildes, entonces también coincide.
+- Dado un aviso que pide depositar o pagar un uniforme o un curso, entonces
+  espera al equipo.
+- Dado un aviso que dice que se cobra con Yape, sin pedir plata a quien
+  postula, entonces no espera por eso.
+- Dado un aviso que ofrece viaje pagado o alojamiento, entonces espera al
+  equipo.
+- Dado un aviso aprobado que se renueva o se reactiva, entonces no vuelve a
+  esperar.
+- Dado un aviso que espera al equipo y se rechaza, entonces la publicación del
+  mes queda gastada.
+- Dado un aviso publicado que pasa a coincidir con una lista nueva y el equipo lo
+  rechaza, entonces se retira como uno reportado.
+- Dado una lista que cambia, entonces los avisos publicados que pasan a
+  coincidir siguen a la vista y entran a la cola.
+- Dado que las listas no se pueden leer, cuando se publica un aviso, entonces
+  no sale al público sin que el equipo lo lea.
+
+## RF-TAL-37 Nunca se paga por postular
+
+Ola: 5
+
+**La regla.** Todo aviso dice, a la vista, que nunca se paga para postular ni
+para empezar. La conversación también lo dice arriba, siempre. Además, cuando un
+mensaje habla de pagar (Yape, depósito, uniforme, examen, curso y las demás de
+la lista), las dos partes ven una alerta fija junto a ese mensaje. El mensaje
+llega igual, sin cambios, y nadie de Coddvisor lee la conversación por esto.
+(Escrito el 17-dic-2026, a aprobar por la fundadora.)
+
+**De fábrica.** La lista de palabras de cada país, que cambia un administrador
+del repositorio.
+
+**Casos que cubre su prueba:**
+
+- Dado cualquier aviso publicado, cuando alguien lo abre, entonces lee que no
+  se paga para postular ni para empezar.
+- Dado una conversación abierta, entonces arriba dice que no se paga para
+  postular ni para empezar.
+- Dado un mensaje del negocio que dice «deposite por Yape», entonces la persona
+  y el negocio ven la alerta junto a ese mensaje, y el mensaje llega igual.
+- Dado un mensaje de la persona con una de esas palabras, entonces la alerta
+  también se ve.
+- Dado un mensaje sin ninguna, entonces no hay alerta.
+- Dado una conversación con alerta, entonces el equipo no recibe nada ni puede
+  leerla por eso.
+
+## RF-TAL-38 El dueño real de un RUC pide que le pasen su negocio
+
+Ola: 5
+
+**La regla.** Un RUC tiene un solo negocio activo (RF-TAL-02), y quien lo
+registra primero queda como su dueño aunque el RUC no sea suyo: el RUC y sus
+representantes son públicos. Si ocurre, quien maneja el RUC lo pide desde
+Talento y el equipo de Coddvisor le pasa el negocio. Lo que prueba que se
+maneja el RUC es la Ficha RUC de SUNAT, que el propio negocio baja con su clave
+(RNF-SEG-07); la Ficha sigue siendo opcional para todo lo demás, y publicar no
+la pide. La Ficha prueba el acceso a la clave del negocio, no quién pide: la
+puede enviar su contador. Por eso es una condición del pase, nunca la única, y
+nada que tenga actividad pasa solo por ella.
+
+- El pedido. Lo hace una cuenta con sesión (RF-TAL-01) que no es integrante
+  activa de ese negocio, desde la pantalla donde RF-TAL-02 le dijo que el RUC ya
+  está registrado. Dice el RUC y, si quiere, un celular. Queda guardado en la
+  cola del equipo (RF-TAL-06) con un número que ella lee, su fecha y qué le
+  falta. Una cuenta tiene a lo más tres pedidos abiertos, y uno por RUC.
+  Dos cuentas distintas sí pueden pedir el mismo RUC: quien lo registró bien
+  puede no ser quien lo maneja, y bloquear al segundo sería regalarle el RUC a
+  quien pida primero. Repetir el pedido con el mismo número de operación da uno.
+  Para guardarlo no hace falta que SUNAT responda: solo que el RUC tenga el
+  formato que su país exige y pase su dígito verificador (en el Perú, once
+  cifras: un dato del paquete del país).
+- El aviso a medias. El que la persona estaba escribiendo cuando leyó que el
+  RUC estaba tomado no se guarda en el servidor, porque todavía no hay negocio
+  al que pertenezca. La pantalla lo conserva en su aparato mientras el pedido
+  siga abierto y se lo ofrece listo si el negocio pasa; si el borrador sin red
+  no existe, dice que el aviso no se guardó y no promete lo contrario.
+- La Ficha. La pantalla le dice cómo bajarla en SUNAT con la clave de su
+  negocio y que Talento nunca le pide esa clave, ni una foto del DNI, ni una
+  selfie. Envía la Ficha al correo del equipo, desde el correo de su cuenta y
+  con el número de su pedido. La Ficha no entra a la base de Talento: la lee
+  una persona del equipo fuera de ella, y la base anota solo que la vio, quién,
+  cuándo, el RUC que decía, el día en que se emitió y que la firma de SUNAT
+  estaba. Vale si es del RUC pedido, tiene esa firma y se emitió hasta las
+  horas de la política antes del momento de anotarla: la vigencia se mide al
+  verla y anotarla, no al pasar el negocio. Qué mira exactamente la persona
+  para dar por buena la firma se escribe con una Ficha real a la vista, antes
+  de planear (R27, «Antes de planear»). El negocio nunca pasa sin una Ficha
+  vista y vigente: ni a mano ni con plazo. El correo con la Ficha se tira
+  cuando el pedido termina; lo hace una persona y queda anotado cuándo y quién,
+  y la cola lo muestra como «correo por tirar» hasta entonces.
+- El primero. Quien registró el negocio lee en su inicio que alguien pidió
+  el RUC, sin saber quién, y la base anota cuándo lo leyó por primera vez. Su
+  dueño contesta «Es mío» o «No es mío, que lo tome su dueño»; la respuesta se
+  anota sin su cuenta. «Es mío» saca el pedido de todo paso automático: lo decide
+  una persona del equipo, que también le pide su Ficha. Si los dos la traen,
+  Talento no elige: el equipo lo resuelve fuera y deja anotado que lo derivó.
+  Lo que el primero conteste no cambia por sí solo nada del negocio.
+- A mano (de fábrica). Una persona del equipo con la parte «reclamos de un RUC»
+  del panel y su segundo paso (RF-TAL-25) abre el pedido, ve si la Ficha llegó,
+  si el primero lo leyó y qué contestó, cuántos avisos tiene a la vista, la fecha
+  de su última postulación (nunca de quién), si el negocio usa el sistema de
+  gestión y desde cuándo, y si está pausado, y decide: pasa el negocio, no lo
+  pasa con un motivo de una lista cerrada, o lo deriva fuera de Talento con el
+  suyo. Cada lectura y cada decisión quedan anotadas, con quién, cuándo y qué.
+  Un negocio con avisos a la vista y actividad reciente lo decide siempre una
+  persona. Un pedido tiene una sola decisión final.
+- Con plazo. Un administrador del repositorio puede cambiar el modo a «con
+  plazo», que es un dato con fecha y con su motivo anotado: no cambia solo, para
+  que nadie lo active llenando la cola de pedidos falsos. El panel cuenta los
+  pedidos del mes y avisa cuando pasan del tope, para que se tome la decisión.
+  En ese modo el primero tiene 15 días, hasta la medianoche del país, y el
+  plazo corre desde que lee el aviso del pedido, no desde el pedido: Talento no
+  tiene otro canal para avisarle, y quien no abre la aplicación no se enteró.
+  El negocio pasa solo, con el actor «el plazo», en uno de dos casos: el primero
+  dice «No es mío», o el primero lo leyó, pasaron los 15 días sin respuesta y el
+  negocio no tiene actividad reciente (ningún aviso a la vista ni postulación
+  en los últimos días de la política). Además, en los dos casos, se cumplen
+  todas: la Ficha ya fue vista y vigente, no hay otro pedido abierto para ese
+  RUC, el primero no dijo «Es mío», el negocio no usa el sistema de gestión ni
+  está pausado, y la consulta del RUC responde y lo da por activo y habido. Si
+  falta una, o el primero nunca leyó el aviso, no pasa solo: espera a una
+  persona del equipo.
+- Al pasar, entero o nada. En una sola transacción: la que pidió queda
+  dueña principal; quienes eran integrantes quedan retirados, con el pedido
+  como motivo, y sus invitaciones pendientes se cancelan; cada aviso publicado,
+  pausado o esperando al equipo se retira por Coddvisor con el motivo «Cambió el
+  dueño del negocio», y sus entrevistas vigentes se cancelan por Coddvisor,
+  como en RF-TAL-17; las publicaciones del mes que gastó el primero se
+  devuelven con un asiento nuevo en el libro (RF-TAL-05); y los otros pedidos
+  del mismo RUC se cierran. Lo que la gente envió antes del paso no pasa a la
+  nueva dueña: ni postulaciones, ni copias del perfil, ni conversaciones.
+  Publicar otra vez espera al equipo, como un primer aviso (RF-TAL-06). Un
+  negocio pausado por el equipo (RF-TAL-35) sigue pausado. El primero no pierde
+  su cuenta ni sus postulaciones como persona, y la dueña puede volver a
+  invitarlo (RF-TAL-18). Pasar no dice nada de si el primero actuó de mala fe:
+  eso, si hace falta, va por RF-TAL-17 o RF-TAL-35.
+- Cuando no se puede decidir. El negocio de un RUC que no está activo y
+  habido no pasa: el pedido se cierra con ese motivo y puede volver a pedirse
+  cuando lo esté. Si la consulta del RUC no responde, ni el equipo ni el plazo
+  deciden: el pedido espera, con su plazo detenido, y no pierde nada. Un negocio
+  que ya usa el sistema de gestión (ventas, caja, stock) nunca pasa por este
+  camino: el pedido se guarda y lo resuelve el equipo a mano, fuera de Talento,
+  porque pasar ese negocio entregaría también los datos de su tienda. La señal
+  es un dato del registro de negocios, con su fecha, que escribe la misma
+  transacción que da el acceso al sistema de gestión o activa vender; se lee al
+  decidir, y si el primero lo activa después del pedido, el pedido se deriva en
+  vez de pasar. Ese camino fuera de Talento no tiene método escrito todavía.
+- Nada se borra. Cada pedido termina en una situación que se lee: pasó, no
+  pasó con su motivo, derivado, retirado por quien lo hizo, o ya no hacía falta.
+  El celular, si lo dejó, se vacía al terminar. Pasados 2 años, la anotación
+  sigue sin quién, como en RF-TAL-25, y pasados los días de la política para
+  lo resuelto, el pedido deja de decir qué cuenta lo hizo (RF-TAL-20). Si quien
+  pidió se olvida (RF-TAL-16), sus pedidos abiertos se cierran como retirados
+  por quien los hizo y su celular se vacía.
+- Nadie lee al otro. Quien pide no lee nada del negocio ni de quien lo
+  registró: ni su nombre, ni su correo, ni lo que publicó. El primero no lee
+  quién pidió.
+
+**De fábrica.** Con fecha, en la política de empleo: el modo («a mano»), los
+días del primero para decir que es suyo (15), el tope de pedidos del mes para
+atender a mano (20), las horas que puede tener la Ficha al verla (72, como las
+decidió R14), los pedidos abiertos por cuenta (3), los días de actividad que
+frenan el pase por silencio (30) y los días para vaciar la cuenta de un pedido
+resuelto (180, como quién reportó). La lista de motivos de «no pasó» y de
+«derivado» es un dato del país, y también lo es el correo del equipo que recibe
+las Fichas y el formato del RUC. La parte «reclamos de un RUC» del panel es de
+fábrica solo del rol de administrar (RF-TAL-25). (Escrito el 20-dic-2026, R27,
+a aprobar por la fundadora.)
+
+**Casos que cubre su prueba:**
+
+- Dado un RUC con un negocio activo, cuando otra cuenta lo pide, entonces queda
+  un pedido en la cola del equipo con su número, y no cambia nada del negocio.
+- Dado el mismo pedido repetido con el mismo número de operación, entonces
+  queda uno y la segunda respuesta es la misma que la primera.
+- Dado una cuenta con un pedido abierto de un RUC, cuando pide el mismo otra
+  vez con otro número de operación, entonces se rechaza y lee que ya tiene uno.
+- Dado una cuenta con tres pedidos abiertos, cuando hace un cuarto, entonces se
+  rechaza.
+- Dado un RUC que no pasa el formato ni el dígito verificador de su país,
+  entonces se rechaza sin consultar a SUNAT; dado uno que sí los pasa y una
+  consulta que no responde, entonces el pedido se guarda igual.
+- Dado quien es integrante activa del negocio, cuando pide su RUC, entonces se
+  rechaza.
+- Dado un RUC sin negocio activo, cuando alguien lo pide, entonces se rechaza y
+  lee que abra su negocio: no hay nada que pasar.
+- Dado quien pide con un aviso a medias, entonces el servidor no lo guarda y la
+  pantalla se lo conserva en su aparato, o dice que no se guardó.
+- Dado un pedido sin Ficha vista, cuando una persona del equipo intenta pasarlo,
+  entonces la base lo impide, aunque el programa lo intente.
+- Dado una Ficha de otro RUC, o sin la firma de SUNAT, o emitida más de las
+  horas de la política antes de anotarla, o con un día de emisión futuro,
+  cuando la persona del equipo la anota, entonces no vale y el pedido queda con
+  el motivo de la lista.
+- Dado una Ficha anotada a las 71 horas de su emisión y un pase que ocurre
+  15 días después, entonces pasa; dada una anotada a las 73, entonces no vale.
+- Dado un pedido con la Ficha vista, cuando el equipo lo pasa, entonces en una
+  sola transacción la que pidió es dueña principal, los integrantes y las
+  invitaciones de antes quedan retirados y cancelados, y los avisos quedan
+  retirados con su motivo.
+- Dado un paso que falla en cualquier punto, entonces no cambia ni el dueño, ni
+  los integrantes, ni los avisos, ni las publicaciones.
+- Dado un negocio con entrevistas vigentes, cuando pasa, entonces quedan
+  canceladas por Coddvisor y quien esperaba lo lee como un aviso retirado.
+- Dado un negocio que pasó, cuando la nueva dueña lo abre, entonces no ve
+  postulaciones, copias del perfil ni conversaciones de antes del paso.
+- Dado un negocio que pasó, cuando la dueña publica otra vez, entonces espera
+  al equipo y no sale en lo público.
+- Dado un negocio pausado por el equipo, cuando pasa a mano, entonces sigue
+  pausado; y con plazo no pasa solo.
+- Dado un negocio cuyo primero gastó dos publicaciones del mes, cuando pasa,
+  entonces la dueña las tiene otra vez, con un asiento nuevo y sin borrar el
+  anterior.
+- Dado un negocio con tres integrantes, cuando pasa, entonces los tres quedan
+  retirados y ninguno lee nada del negocio; y el primero conserva su cuenta y
+  sus postulaciones como persona.
+- Dado un negocio que usa el sistema de gestión, cuando se pide su RUC, entonces
+  el pedido se guarda y el negocio no puede pasar desde aquí, ni a mano ni con
+  plazo.
+- Dado un negocio cuyo primero activa vender después del pedido, cuando se
+  decide, entonces no pasa, el pedido queda derivado con su Ficha anotada, y la
+  persona ve la fecha en que se activó.
+- Dado el acceso al sistema de gestión que se da a un negocio, entonces el
+  registro anota su fecha en la misma transacción, y si falla una cosa falla la
+  otra.
+- Dado un RUC que ya no está activo y habido, cuando se decide, entonces no
+  pasa y el pedido se cierra con ese motivo.
+- Dado que la consulta del RUC no responde, cuando el equipo o el plazo intentan
+  decidir, entonces no pasa, no se rechaza y no se pierde nada, y el plazo no
+  corre mientras tanto.
+- Dado el primero que contesta «Es mío», cuando vence el plazo, entonces no
+  pasa solo: queda para una persona del equipo.
+- Dado un primero que nunca leyó el aviso del pedido, cuando pasan los 15 días,
+  entonces no pasa solo y el pedido queda para una persona, que ve que nunca lo
+  leyó.
+- Dado un negocio con un aviso a la vista o una postulación reciente, cuando el
+  primero lo leyó y pasan los 15 días sin respuesta, entonces no pasa solo;
+  sin esa actividad, pasa.
+- Dado el modo «con plazo» y un pedido con todas las condiciones, cuando vence
+  el plazo, entonces el negocio pasa solo y queda anotado con el actor «el
+  plazo»; con una sola condición que falte, no.
+- Dado el modo «con plazo» y dos cuentas que pidieron el mismo RUC, entonces
+  ninguna pasa sola.
+- Dado el trabajo de fondo que pasa los vencidos, cuando corre dos veces o dos a
+  la vez, entonces el negocio pasa una sola vez.
+- Dado el primero que contesta «Es mío» a la vez que vence el plazo, entonces
+  gana lo que llegó primero y nunca ocurren las dos cosas.
+- Dado el plazo que vence a la vez que una persona del equipo decide el mismo
+  pedido, entonces queda una sola decisión y la otra lee que ya no hace falta.
+- Dado dos personas del equipo que deciden a la vez el mismo pedido, entonces
+  queda una sola decisión y la otra lee que ya está decidido.
+- Dado dos pedidos del mismo RUC de cuentas distintas que pasan a la vez,
+  entonces pasa uno, el otro se cierra con «ya no hacía falta», y el negocio
+  tiene una sola dueña principal.
+- Dado el modo «a mano» y veintiún pedidos del mes, entonces el panel avisa que
+  pasaron del tope y el modo no cambia solo.
+- Dado alguien que no es administrador del repositorio, o uno que cambia el modo
+  sin su motivo, cuando intenta cambiarlo, entonces se rechaza y el modo no
+  cambia.
+- Dado un pedido, cuando se mira el esquema de la base, entonces ninguna tabla
+  ni columna puede guardar el documento de la Ficha.
+- Dado un pedido, cuando lo ve el primero, entonces no lee quién lo pidió; y
+  quien lo pidió no lee quién registró el negocio.
+- Dado cualquier texto de la pantalla del pedido, entonces ninguno le pide la
+  clave del negocio, una foto del DNI ni una selfie (RNF-SEG-07).
+- Dado un pedido, cuando se mira lo anotado, entonces dice quién lo leyó y lo
+  decidió, cuándo y qué; pasados 2 años, sin quién; y nadie puede cambiarlo ni
+  quitarlo.
+- Dado un pedido terminado cuyo correo con la Ficha no se tiró, entonces la cola
+  lo muestra como «correo por tirar» hasta que una persona anota que lo tiró,
+  con cuándo y quién.
+- Dado alguien que pidió y se olvida (RF-TAL-16), cuando tenía un pedido
+  abierto, entonces el pedido queda cerrado como retirado por quien lo hizo, su
+  celular vacío, y lo anotado sin dato suyo.
+- Dado un pedido resuelto hace más que los días de la política, cuando corre el
+  trabajo de fondo (RF-TAL-20), entonces deja de decir qué cuenta lo hizo, y
+  correrlo dos veces no cambia nada.
+- Dado alguien que no es del equipo, o del equipo sin el segundo paso o sin la
+  parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
+  cuando pide la cola de pedidos o decide uno, entonces se rechaza.

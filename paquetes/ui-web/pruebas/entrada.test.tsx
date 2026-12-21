@@ -171,6 +171,68 @@ describe("EX-17: la escena de la bienvenida", () => {
     assert.include(h, "--illustration-cat-face");
   });
 
+  it("su cabeza es la del gato solo del logo (C29): el mismo trazo, en el mismo lugar y con sus ojos", () => {
+    // El gato solo de la marca: su marco, dónde va la cabeza, su contorno y los dos huecos de los ojos.
+    const logo = readFileSync(
+      new URL("../../../marca/logo/coddvisor-isotipo.svg", import.meta.url),
+      "utf8",
+    );
+    const [, marco, lugar, trazo] =
+      logo.match(/<g transform="([^"]+)"><path [^>]*transform="([^"]+)" d="([^"]+)"/) ?? [];
+    assert.isString(trazo, "el gato solo del logo ya no se dibuja como esta prueba lo lee");
+    const [contorno, ...huecos] = (trazo ?? "").split("Z").filter(Boolean);
+    assert.lengthOf(huecos, 2, "dos ojos");
+
+    const h = html(<EscenaDeEntrada />);
+    assert.include(h, `transform="${marco}"`, "el marco del gato solo");
+    assert.include(h, `transform="${lugar}"`, "la cabeza, donde va en el logo");
+    assert.include(h, `d="${contorno}Z"`, "el contorno de la cabeza");
+    for (const hueco of huecos) {
+      const [, x, y, r] = hueco.match(/^M([\d.]+) ([\d.]+)a([\d.]+) /) ?? [];
+      const centro = +(Number(x) + Number(r)).toFixed(2);
+      assert.include(h, `<circle cx="${centro}" cy="${y}" r="${r}"`, "cada ojo, en su hueco");
+    }
+    assert.notInclude(h, "M11.5 14", "la cabeza anterior, de orejas en punta");
+  });
+
+  it("sus ojos son los de los íconos de las apps (C26): el disco y su punto blanco, donde van", () => {
+    const icono = readFileSync(
+      new URL("../../../marca/logo/app/coddvisor-app-iphone-claro.svg", import.meta.url),
+      "utf8",
+    );
+    // En el ícono, cada ojo es un disco y, encima, su punto blanco.
+    const circulos = [
+      ...icono.matchAll(
+        /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#[0-9A-Fa-f]+"\/>/g,
+      ),
+    ].map(([, x, y, r]) => [x, y, r].map((n) => +Number(n).toFixed(2)));
+    assert.lengthOf(circulos, 4, "dos ojos y dos puntos blancos");
+
+    const h = html(<EscenaDeEntrada />);
+    for (const [x, y, r] of circulos) {
+      assert.include(
+        h,
+        `<circle cx="${x}" cy="${y}" r="${r}"`,
+        "cada disco y cada punto, en su lugar",
+      );
+    }
+    // Sin nada que mirar, el punto blanco está donde lo pone el ícono.
+    assert.match(h, /data-mirada=""[^>]*style="translate:0px 0px"/);
+    assert.notInclude(h, "pupil", "ya no lleva pupilas ámbar");
+  });
+
+  it("el párpado lleva la luz de la cara que tapa: no es un disco de un solo tono", () => {
+    const h = html(<EscenaDeEntrada />);
+    // La cara y su brillo, medidos en el lienzo de la cabeza, para pintar con ellos cada párpado.
+    const fijos = [
+      ...h.matchAll(/id="([^"]+-(?:cara|brillo)-fija?o?)"[^>]*gradientUnits="userSpaceOnUse"/g),
+    ];
+    assert.lengthOf(fijos, 2, "la cara y el brillo, en el lienzo de la cabeza");
+    for (const [, id] of fijos)
+      assert.include(h, `fill="url(#${id})"`, "un párpado pintado con cada uno");
+    assert.notInclude(h, "--illustration-cat-lid", "el tono suelto del párpado ya no se usa");
+  });
+
   it("dos gatos en la misma página no comparten sus degradados", () => {
     const h = html(
       <>
@@ -179,7 +241,8 @@ describe("EX-17: la escena de la bienvenida", () => {
       </>,
     );
     const ids = [...h.matchAll(/<(?:linear|radial)Gradient id="([^"]+)"/g)].map((m) => m[1]);
-    assert.isAtLeast(ids.length, 8);
+    // Tres por gato: la cara, su brillo y el ojo.
+    assert.isAtLeast(ids.length, 6);
     assert.equal(new Set(ids).size, ids.length);
   });
 });

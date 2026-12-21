@@ -63,6 +63,7 @@ fundador.)
 - [ ] ¿Las pantallas esconden lo `eliminado` y los reportes cuentan solo lo `activo`?
 - [ ] ¿La operación ocurre entera en una transacción?
 - [ ] ¿Hay datos personales nuevos? ¿Están marcados?
+- [ ] ¿Cada tabla nueva va en la base de su producto (02, «Reglas que revisa una persona», 6)?
 
 **Para la persona que lo usa**
 - [ ] ¿Lo entiende alguien que nunca usó un programa de gestión?

@@ -60,7 +60,11 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "40P01":
     case "55P03":
     case "40001":
-      // Se cruzó con otra operación: nada quedó a medias y se repite con el mismo op_id.
+    case "57014":
+    case "QUEUE_TIMEOUT":
+      // Se cruzó con otra operación, una consulta pasó su tope de tiempo o el
+      // pedido esperó demasiado una conexión libre (antes de empezar): nada
+      // quedó a medias y se repite con el mismo op_id.
       return { status: 503, clave: "identidad.errores.intente_de_nuevo" };
     default:
       return null;

@@ -1,0 +1,16 @@
+{
+  "talento.cv.pdf.celular": "Celular",
+  "talento.cv.pdf.busca": "Trabajo que busca",
+  "talento.cv.pdf.horarios": "Horarios en que puede trabajar",
+  "talento.cv.pdf.experiencia": "Experiencia",
+  "talento.cv.pdf.primer_trabajo": "Mi primer trabajo",
+  "talento.cv.pdf.estudios": "Estudios",
+  "talento.cv.error.tope_de_trabajos": "Ya puso {maximo} trabajos. Quite uno para agregar otro.",
+  "talento.cv.error.tope_de_tareas": "Ya lleva {maximo}. Quite una para elegir otra.",
+  "talento.cv.error.tope_de_propias": "Ya escribió {maximo}. Quite una para escribir otra.",
+  "talento.cv.error.propia_muy_larga": "Esa frase es muy larga. Use hasta {maximo} letras.",
+  "talento.cv.error.propia_vacia": "Escriba la tarea para agregarla.",
+  "talento.cv.error.campo_muy_largo": "Eso es muy largo. Escriba un poco menos.",
+  "talento.cv.error.celular_invalido": "El celular lleva solo números.",
+  "talento.cv.error.generico": "No pudimos hacer ese cambio. Lo que escribió sigue aquí."
+}

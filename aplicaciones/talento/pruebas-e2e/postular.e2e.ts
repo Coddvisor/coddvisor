@@ -230,6 +230,8 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await expect(
     page.getByText(texto("talento.publico.publicado_hoy"), { exact: true }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/\/aviso\/[a-z0-9-]+-[2-9a-hjkmnp-z]{6}$/);
+  const suFicha = page.url();
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 
@@ -259,7 +261,8 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   // memoria de la página, nunca en el navegador.
   await page.getByLabel(texto("talento.perfil.distrito")).fill(PERFIL.distrito);
   await page.getByRole("link", { name: texto("talento.perfil.volver_al_aviso") }).click();
-  await expect(page).toHaveURL(new RegExp(`/trabajos/${aviso}$`));
+  // La ficha del mismo aviso, en la dirección que se lee (RF-TAL-31).
+  await expect(page).toHaveURL(suFicha);
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await expect(page).toHaveURL(new RegExp(`/perfil\\?aviso=${aviso}$`));
   await expect(page.getByLabel(texto("talento.perfil.distrito"))).toHaveValue(PERFIL.distrito);
@@ -281,7 +284,8 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await page.getByLabel(texto("talento.oficios.cocina")).check();
   await page.getByLabel(texto("talento.perfil.presentacion")).fill(PERFIL.presentacion);
   await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
-  await expect(page).toHaveURL(new RegExp(`/trabajos/${aviso}$`));
+  // La ficha del mismo aviso, en la dirección que se lee (RF-TAL-31).
+  await expect(page).toHaveURL(suFicha);
 
   // 3. La hoja de postular: se lleva a la vista, con el foco en su título y su anillo.
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
@@ -322,7 +326,8 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   // 5. Su lista, con su cupo. Volver a postular al mismo aviso lo dice en palabras.
   await page.getByRole("link", { name: texto("talento.mis_postulaciones.volver") }).click();
   await expect(page.getByText(/1 de 12/)).toBeVisible();
-  await expect(page.getByRole("region", { name: "Ayudante de cocina" })).toBeVisible();
+  // Desde R12, cada postulación es una fila que se toca entera: su enlace se llama como el puesto.
+  await expect(page.getByRole("link", { name: "Ayudante de cocina" })).toBeVisible();
   await revisar(page, "mis-postulaciones");
   await page.goto(`/trabajos/${aviso}`);
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();

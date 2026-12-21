@@ -271,8 +271,13 @@ código sin usar.
 - **Se decidió** (la fundadora, el 10-dic-2026, para el peso):
   - **Peso:** `pruebas-e2e/peso.e2e.ts` abre cada página sin caché y suma el
     JavaScript que baja, sin comprimir. La tarea que la escribe mide `main` y
-    fija el techo en ese peso más 60 KiB para las piezas de R12. Bajar a los
+    fija el techo en ese peso más 100 KiB para las piezas de R12. Bajar a los
     300 KiB de EX-20 es la ronda que saca Zod, antes de abrir.
+  - **Cambio del 17-dic-2026** (la fundadora, en la solicitud de S5): el
+    margen pasa de 60 a 100 KiB. S5 lo agotó por 1 KiB y faltan S4, S5b y S6,
+    que suman pantallas; recortar ahora solo movía el choque a la siguiente.
+    El costo: entran hasta 40 KiB más sin que la prueba avise. Lo que acerca
+    la web a los 300 KiB sigue siendo sacar Zod.
   - **Toque:** `herramientas/medir.ts` corre en Chromium a 360 px, con la CPU
     frenada cuatro veces. La red es de 1,6 Mbps, con 150 ms de ida y
     vuelta.
@@ -299,7 +304,8 @@ código sin usar.
 
 ## Las solicitudes
 
-Van una por una a `main`, sin apilarse.
+Van una por una a `main`, sin apilarse. S4 se partió en S4a y S4b el
+17-dic-2026: la fundadora pidió ver las pantallas en producción de a poco.
 
 | # | Solicitud | Tareas de unos 30 minutos | Cuándo |
 |---|---|---|---|
@@ -308,8 +314,10 @@ Van una por una a `main`, sin apilarse.
 | S2 | Los cimientos: medidas, Storybook, íconos, las pruebas que recorren todo, el peso y la herramienta de comparación | Unas 12 | Después de S0 |
 | S3 | El marco y sus piezas | Unas 13 | Después de S2 |
 | S5a | Mi perfil y Mi cuenta, con `DosColumnas` y las fichas: T51, T56, T57 y T58, que no necesitan nada de S4 | Unas 5 | Después de S3, antes de S4 |
-| S4 | Quien busca trabajo, 1: Avisos, Un aviso, Postular, Entrar y «Para negocios» | Unas 11 | Después de S3 |
-| S5 | Quien busca trabajo, 2: Mis postulaciones, Una postulación, la conversación y Reportar | Unas 9 | Después de S4 |
+| S5 | Quien busca trabajo, 2: Mis postulaciones, Una postulación y la conversación, sin Reportar: T46 a T50, T52 a T54 y T59 | Unas 8 | Después de S5a, antes de S4: no necesita nada de S4 |
+| S4a | Quien busca trabajo, 1a: Avisos y Un aviso (T35 a T40), con su propia revisión de privacidad y de pantallas | Unas 6 | Después de S3 |
+| S4b | Quien busca trabajo, 1b: Postular en el panel, Entrar y «Para negocios» (T41 a T45) | Unas 5 | Después de S3; T42 espera a S4a |
+| S5b | Reportar en un diálogo con píldoras: T55, y la revisión de esa pantalla | Unas 2 | Después de S4b: usa `Eleccion` en píldoras (T41) |
 | S6a | El negocio, 1: Abrir su negocio, Mis avisos y Publicar | Unas 10 | Después de S5 |
 | S6b | El negocio, 2: Postulantes, Su equipo, la invitación y Revisión de avisos | Unas 12 | Después de S6a |
 | S7 | El cierre: se quita `columna`, los datos al límite, las capturas, la medición y los documentos | Unas 7 | Al final |
@@ -320,6 +328,14 @@ Van una por una a `main`, sin apilarse.
   R12 rehace esa pantalla encima de la de R8, no al revés.
 - **Con R10:** la tarea T24 de R10 toca la cola del equipo. Si no se unió
   antes de S6b, la cola pasa a S7.
+- **Con R13** (cambio del 20-dic-2026, a aprobar por la fundadora): la
+  fundadora decidió el 20-dic-2026 adelantar dos partes de S6b que no son de
+  la ola 1, primero la cola «Revisión de avisos» y después «Su equipo» y la
+  invitación, para que R13 (el panel del equipo) no espere a S6a ni a S6b.
+  R13 parte la `equipo.tsx` de hoy en su tarea T28 y R12 la restiliza en S6b
+  (T78): va primero la que se una antes, y la otra se rehace encima, no al
+  revés. La decisión no estaba escrita en ningún otro documento; esta nota y
+  la de la especificación de R13 son su registro.
 - **`desplegar-talento.yml` no cambia en R12.** Publicar la web real es su
   propia línea en «La lista para abrir».
 

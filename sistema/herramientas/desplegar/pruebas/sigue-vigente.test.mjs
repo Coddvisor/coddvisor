@@ -107,7 +107,7 @@ describe('una corrida reemplazada no es una falla', () => {
     assert.doesNotThrow(() => anotarDecision({ publicar: true, mensaje: 'x' }, {}, () => { throw new Error('no debía escribir'); }));
   });
 
-  for (const archivo of ['desplegar-servicio.yml', 'desplegar-repartidor.yml']) {
+  for (const archivo of ['desplegar-servicio.yml', 'desplegar-repartidor.yml', 'desplegar-talento-real.yml']) {
     const texto = flujo(archivo);
     const inicio = texto.indexOf('\n  desplegar:\n');
     const finDesplegar = texto.indexOf('\n  anotar:\n');

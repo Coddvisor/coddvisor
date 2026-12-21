@@ -586,7 +586,7 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
     assert.deepStrictEqual(
       nuestra(
         "do $$ begin execute pg_catalog.format('alter table %I.%I enable always trigger t', 'nucleo', 'x'); end $$;",
-        "do $$ begin execute format('comment on table nucleo.x is %L', 'una tabla'); end $$;",
+        "do $$ begin execute pg_catalog.format('comment on table nucleo.x is %L', 'una tabla'); end $$;",
         "grant execute on function nucleo.f() to coddvisor_app;",
         "revoke execute on function nucleo.f() from public;",
       ),
@@ -616,7 +616,7 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
     assert.deepStrictEqual(
       nuestra(
         "-- reemplaza: un ejemplo, para la prueba",
-        "create or replace function nucleo.preparar_tabla(p_tabla regclass, p_clase text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %s for all using (%s)', p_tabla, 'true'); end $$;",
+        "create or replace function nucleo.preparar_tabla(p_tabla regclass, p_clase text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute pg_catalog.format('create policy p on %s for all using (%s)', p_tabla, 'true'); end $$;",
       ),
       "",
     );

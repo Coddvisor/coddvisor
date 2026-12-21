@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./publico.ts",
+    "./cv": "./cv.ts",
     "./movil": "./movil.ts",
     "./pruebas": "./pruebas.ts"
   },

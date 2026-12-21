@@ -38,8 +38,11 @@ Quien aprueba el plan aprueba también las demás decisiones de abajo.
   Este plan no se une a `main` hasta que esas tres estén unidas.
 - **La ola 1 está pendiente.** Los requerimientos nuevos son de la ola 1, que
   no se abre sin sus habilitadores (`../../bases/07-primer-alcance.md`). El
-  código de las entregas 1 y 2 espera a que se abra, o a que un administrador
-  la marque como habilitador, como se hizo con la caja (HAB-08).
+  código de las entregas 1 y 2 espera a que se abra, o a HAB-09, el habilitador
+  que desde el 20-dic-2026 adelanta su primer corte web (solo la parte
+  recortada, sin fiado, plata del dueño ni lo sin clasificar;
+  `../../propuestas/primer-corte-web-de-la-ola-1.md`), como se hizo con la caja
+  (HAB-08).
 - **El contador asesor confirma los asientos** (D13). Sin su constancia, las
   tareas de los asientos no se cierran.
 
