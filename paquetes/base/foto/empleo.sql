@@ -710,7 +710,7 @@ create table empleo.postulacion (
   copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla.
   celular_enviado text (estadísticas 0),  -- [personal] El celular que envió. Ninguna puerta lo entrega antes de una entrevista aceptada (RF-TAL-11). Se vacía al retirarse o al olvidarla.
   tiene_la_edad_minima boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
-  situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada u olvidada. Cambia solo por empleo.transicion. Su ciclo de vida, aparte de estado.
+  situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada, olvidada, aviso_cerrado (el negocio cerró el aviso sin responderle) o aviso_vencido (el aviso terminó su plazo sin responderle). Cambia solo por empleo.transicion. Lo que se lee hoy lo dice empleo.postulacion_a_la_vista: una enviada de un aviso vencido ya se lee aviso_vencido, sin que nada la escriba. Su ciclo de vida, aparte de estado.
   motivo_codigo text,  -- El motivo de Esta vez no, de la lista cerrada. Lo ven solo la persona y ese negocio.
   vista_primera_en timestamp with time zone,  -- Cuándo la leyó el negocio por primera vez.
   respondida_en timestamp with time zone,  -- Cuándo respondió el negocio por última vez.
@@ -732,7 +732,7 @@ create table empleo.postulacion (
 -- regla postulacion_olvido: CHECK ((((situacion = 'olvidada'::text) = (olvidado_en IS NOT NULL)) AND ((olvidado_en IS NULL) OR (cuenta_id IS NULL))))
 -- regla postulacion_opcion_fkey: FOREIGN KEY (opcion_publicada_id) REFERENCES empleo.opcion_publicada(id) ON DELETE RESTRICT
 -- regla postulacion_pkey: PRIMARY KEY (id)
--- regla postulacion_situacion_valida: CHECK ((situacion = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text])))
+-- regla postulacion_situacion_valida: CHECK ((situacion = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text])))
 -- regla postulacion_vacia_al_salir: CHECK (((situacion <> ALL (ARRAY['retirada'::text, 'olvidada'::text])) OR ((copia IS NULL) AND (celular_enviado IS NULL))))
 -- regla postulacion_vencimiento: CHECK ((vence_en > enviada_en))
 -- regla postulacion_y_su_negocio: UNIQUE (id, negocio_id)
@@ -765,7 +765,7 @@ create table empleo.postulacion_evento (
   cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien dio el paso): así la persona ve su línea de tiempo. Vacía al olvidarla.
   hacia text not null,  -- La situación a la que llegó la postulación, o el paso de su entrevista: entrevista_propuesta, entrevista_aceptada, entrevista_realizada (con la hora de la entrevista) o entrevista_cancelada.
   motivo_codigo text,  -- El motivo, si el paso lo lleva.
-  quien text not null,  -- Quién dio el paso: persona, negocio o coddvisor (el equipo retiró el aviso y canceló la entrevista). Nunca qué integrante.
+  quien text not null,  -- Quién dio el paso: persona, negocio, coddvisor (el equipo retiró el aviso y canceló la entrevista) o aviso (el aviso terminó: aviso_cerrado o aviso_vencido). Nunca qué integrante.
   ocurrido_en timestamp with time zone not null,  -- Cuándo se dio el paso.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
@@ -779,12 +779,12 @@ create table empleo.postulacion_evento (
 -- regla postulacion_evento_entrevista_fkey: FOREIGN KEY (entrevista_id) REFERENCES empleo.entrevista(id) ON DELETE RESTRICT
 -- regla postulacion_evento_entrevista_presente: CHECK (((hacia ~~ 'entrevista\_%'::text) = (entrevista_id IS NOT NULL)))
 -- regla postulacion_evento_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla postulacion_evento_hacia_valido: CHECK ((hacia = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'entrevista_propuesta'::text, 'entrevista_aceptada'::text, 'entrevista_realizada'::text, 'entrevista_cancelada'::text])))
+-- regla postulacion_evento_hacia_valido: CHECK ((hacia = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text, 'entrevista_propuesta'::text, 'entrevista_aceptada'::text, 'entrevista_realizada'::text, 'entrevista_cancelada'::text])))
 -- regla postulacion_evento_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_respuesta(codigo) ON DELETE RESTRICT
 -- regla postulacion_evento_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla postulacion_evento_pkey: PRIMARY KEY (id)
 -- regla postulacion_evento_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
--- regla postulacion_evento_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text])))
+-- regla postulacion_evento_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text, 'aviso'::text])))
 CREATE INDEX postulacion_evento_cuenta ON empleo.postulacion_evento USING btree (cuenta_id);
 CREATE INDEX postulacion_evento_entrevista ON empleo.postulacion_evento USING btree (entrevista_id) WHERE (entrevista_id IS NOT NULL);
 CREATE INDEX postulacion_evento_motivo ON empleo.postulacion_evento USING btree (motivo_codigo) WHERE (motivo_codigo IS NOT NULL);
@@ -889,14 +889,14 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.tipo_de_pagina FOR EACH STAT
 create table empleo.transicion (
   desde text not null,  -- La situación de la postulación antes del paso.
   hacia text not null,  -- La situación después del paso.
-  quien text not null,  -- Quién lo da: persona o negocio.
+  quien text not null,  -- Quién lo da: persona, negocio o aviso (el aviso terminó: lo cerró el negocio porque terminó, venció o pasó su plazo para corregir; RF-TAL-23).
   requiere_motivo boolean not null default false,  -- Si el paso lleva un motivo de la lista cerrada (Esta vez no). Sin él, no lleva ninguno.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
 -- regla transicion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla transicion_pkey: PRIMARY KEY (desde, hacia, quien)
--- regla transicion_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text])))
+-- regla transicion_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'aviso'::text])))
 CREATE UNIQUE INDEX transicion_pkey ON empleo.transicion USING btree (desde, hacia, quien);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.transicion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.transicion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -3497,6 +3497,26 @@ begin
   return new;
 end
 $function$
+;
+
+-- Cómo se lee hoy una postulación (RF-TAL-23), de su situación y su estado, y del vencimiento y el plazo para corregir de su aviso público: una enviada se lee aviso_cerrado si el plazo para corregir ya pasó, aviso_vencido si el aviso ya venció, y enviada si no; las demás situaciones se leen como están. Vacío si la postulación está eliminado (lo vaciado y lo olvidado). No escribe nada: el vencimiento no necesita un trabajo que pueda fallar.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.postulacion_a_la_vista(p_situacion text, p_estado text, p_vence_aviso timestamp with time zone, p_corregir_hasta timestamp with time zone)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select case
+      -- Lo vaciado y lo olvidado queda eliminado desde R10: no se lee ni se cuenta.
+      when p_estado = 'eliminado' then null
+      when p_situacion <> 'enviada' then p_situacion
+      -- El negocio cerró para corregir y no volvió dentro del plazo: lo cerró.
+      when p_corregir_hasta is not null and p_corregir_hasta <= pg_catalog.now() then 'aviso_cerrado'
+      when p_vence_aviso <= pg_catalog.now() then 'aviso_vencido'
+      else 'enviada'
+    end
+  $function$
 ;
 
 -- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. No muestra las retiradas ni las olvidadas.
