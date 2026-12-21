@@ -2,15 +2,10 @@
 
 Autor: FA
 Fecha: 2026-12-20
-Aprobó: pendiente
+Aprobó: FA, 2026-12-20
 
-La especificación está en `especificacion.md`, junto a este archivo. Falta la
-aprobación de la fundadora: la línea «Aprobó:» lleva sus iniciales cuando
-apruebe, y hasta entonces `pnpm funciones` la marca. Aprobar es subir un commit
-que cambia esa línea a «Aprobó: XX, AAAA-MM-DD». Mientras no exista, las dos
-revisiones de GitHub que corren `pnpm verificar` («Herramientas, formato, tipos
-y pruebas» y «Pruebas: formato, tipos y lo demás») quedan en rojo, y la
-solicitud sigue en borrador.
+La especificación está en `especificacion.md`, junto a este archivo. FA aprobó
+este plan el 20-dic-2026, como administrador del repositorio.
 
 ## Lo que se midió
 
