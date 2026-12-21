@@ -331,10 +331,17 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
       local: nombre,
     });
   await expect(susPapeles).toHaveText([encargadaEn(local), encargadaEn(local)]);
-  // Ahora es de la casa matriz y nada más: al volver a la pestaña, la lista se lee otra vez.
+  // Ahora es de la casa matriz y nada más. Volver a la pestaña ya no lee la lista (RF-TAL-27): sumar otro
+  // local la lee otra vez sin armar de nuevo la pantalla, que es donde quedaría un papel viejo.
   const casaMatriz = despues.datos.locales.find((l) => l.nombre !== local);
   susLocales = [casaMatriz?.id ?? ""];
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByRole("button", { name: texto("talento.integrantes.sumar_local") }).click();
+  await panelDelLocal.getByLabel(texto("talento.integrantes.local_nombre")).fill("Local de Ate");
+  await panelDelLocal.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 12");
+  await panelDelLocal.getByLabel(texto("talento.abrir.distrito")).fill("Ate");
+  await panelDelLocal
+    .getByRole("button", { name: texto("talento.integrantes.guardar_local") })
+    .click();
   await expect(susPapeles).toHaveText([encargadaEn(casaMatriz?.nombre ?? "")]);
   await page.unroute(/\/api\/negocio\/integrantes\?/);
 
