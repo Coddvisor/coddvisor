@@ -116,11 +116,11 @@ trae el resto.
   Necesita: T16. Cumple: BD-15.
   Hecho cuando: las dos fotos dicen lo mismo que sus migraciones, y cada una
   escribe solo en su carpeta. (hecha por FA, 2026-12-20)
-- [ ] T25 La deriva entre las dos fotos, con su lista cerrada. Necesita: T24,
+- [x] T25 La deriva entre las dos fotos, con su lista cerrada. Necesita: T24,
   T14. Cumple: BD-14, BD-15.
   Hecho cuando: pasa con el retiro de verdad, sin más entradas que
   `rol_de_puertas` y los permisos de `coddvisor_puertas_empleo`, y una función
-  común escrita solo en `migraciones-talento-comunidad/` la hace fallar.
+  común escrita solo en `migraciones-talento-comunidad/` la hace fallar. (hecha por FA, 2026-12-20)
 - [ ] T26 `semillas-de-gestion.ts`: la siembra del ERP es todo o nada, dos
   veces no cambia nada, y los medios funcionan en la base del ERP.
   Necesita: T12, T22. Cumple: BD-16.
