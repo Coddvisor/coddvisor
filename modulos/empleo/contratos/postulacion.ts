@@ -3,6 +3,7 @@
 // lee y responde, y olvidarme. Lo que el negocio ve nunca trae la cuenta, el
 // celular ni la fecha de nacimiento de la persona.
 import { z } from "@hono/zod-openapi";
+import { Operacion } from "./aviso.ts";
 import { EntrevistaDelNegocio, MiEntrevista, SituacionDeEntrevista } from "./entrevista.ts";
 
 const Codigo = z.string().regex(/^[a-z_]+$/);
@@ -196,8 +197,26 @@ export const MiPostulacion = MiPostulacionEnLista.extend({
 }).openapi("MiPostulacion");
 export type MiPostulacion = z.infer<typeof MiPostulacion>;
 
+/**
+ * Retirar desde lo que la persona vio (RF-TAL-23, R8): la situación en que se
+ * le mostró la postulación. Si ya cambió, no se hace nada y se responde cómo
+ * está. Nunca se retira a ciegas.
+ */
+export const PedidoDeRetirar = Operacion.extend({ desde: z.string().min(1) }).openapi(
+  "PedidoDeRetirar",
+);
+export type PedidoDeRetirar = z.infer<typeof PedidoDeRetirar>;
+
+/**
+ * Cómo quedó: retirada; la situación de ahora, si ya no estaba como la vio;
+ * o la de un aviso que terminó (cerrado o vencido), que se conserva al
+ * quitarla de su lista.
+ */
 export const PostulacionRetirada = z
-  .object({ id: z.uuid(), situacion: SituacionDePostulacion })
+  .object({
+    id: z.uuid(),
+    situacion: z.union([SituacionDePostulacion, z.enum(["aviso_cerrado", "aviso_vencido"])]),
+  })
   .openapi("PostulacionRetirada");
 export type PostulacionRetirada = z.infer<typeof PostulacionRetirada>;
 

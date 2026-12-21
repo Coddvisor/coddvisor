@@ -721,7 +721,8 @@ create table empleo.postulacion (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base: responder pide la que se leyó.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  negocio_id uuid not null  -- El negocio dueño del aviso: lo pone la base desde control.aviso_publicado_de y no cambia. La puerta de ese negocio ve la fila; la de otro, no.
+  negocio_id uuid not null,  -- El negocio dueño del aviso: lo pone la base desde control.aviso_publicado_de y no cambia. La puerta de ese negocio ve la fila; la de otro, no.
+  quitada_en timestamp with time zone  -- Cuándo la persona quitó de su lista una postulación que ya se leía cerrada (aviso_cerrado o aviso_vencido), al retirarla (RF-TAL-23). Conserva su situación, con la copia y el celular vacíos, y puede volver a postular si el aviso vuelve (RF-TAL-08). Vacío mientras está en su lista.
 );
 -- regla postulacion_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla postulacion_consentimiento_fkey: FOREIGN KEY (consentimiento_version) REFERENCES empleo.consentimiento_version(numero) ON DELETE RESTRICT
@@ -732,6 +733,8 @@ create table empleo.postulacion (
 -- regla postulacion_olvido: CHECK ((((situacion = 'olvidada'::text) = (olvidado_en IS NOT NULL)) AND ((olvidado_en IS NULL) OR (cuenta_id IS NULL))))
 -- regla postulacion_opcion_fkey: FOREIGN KEY (opcion_publicada_id) REFERENCES empleo.opcion_publicada(id) ON DELETE RESTRICT
 -- regla postulacion_pkey: PRIMARY KEY (id)
+-- regla postulacion_quitada_solo_terminada: CHECK (((quitada_en IS NULL) OR (situacion = ANY (ARRAY['aviso_cerrado'::text, 'aviso_vencido'::text, 'olvidada'::text]))))
+-- regla postulacion_quitada_vacia: CHECK (((quitada_en IS NULL) OR ((copia IS NULL) AND (celular_enviado IS NULL))))
 -- regla postulacion_situacion_valida: CHECK ((situacion = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text])))
 -- regla postulacion_vacia_al_salir: CHECK (((situacion <> ALL (ARRAY['retirada'::text, 'olvidada'::text])) OR ((copia IS NULL) AND (celular_enviado IS NULL))))
 -- regla postulacion_vencimiento: CHECK ((vence_en > enviada_en))
@@ -2838,7 +2841,7 @@ end
 $function$
 ;
 
--- Una postulación de la persona abierta por el portero, con su copia, su motivo, cómo se lee hoy (empleo.postulacion_a_la_vista) y hasta cuándo se corrige su aviso si el negocio lo está corrigiendo (RF-TAL-23), si ocupa cupo (la regla de empleo.cupo_ocupado), si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.
+-- Una postulación de la persona abierta por el portero, con su copia, su motivo, cómo se lee hoy (empleo.postulacion_a_la_vista) y hasta cuándo se corrige su aviso si el negocio lo está corrigiendo (RF-TAL-23), si ocupa cupo (la regla de empleo.cupo_ocupado), si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona, o la que quitó de su lista, no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_postulacion(p_id uuid)
  RETURNS jsonb
@@ -2884,7 +2887,7 @@ begin
     join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id
     left join lateral (select u.situacion, u.inicia_en from empleo.ultima_entrevista(p.id) u
                        where u.cuenta_id = v_cuenta) e on true
-    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo';
+    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null;
   if v_resultado is null then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
@@ -2931,7 +2934,7 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23).
+-- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone)
@@ -2958,7 +2961,7 @@ begin
            case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end
     from empleo.postulacion p
     join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
-    where p.cuenta_id = v_cuenta and p.estado = 'activo'
+    where p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null
       and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
     order by p.enviada_en desc, p.id desc
     limit least(greatest(coalesce(p_limite, 50), 1), 50);
@@ -4448,9 +4451,9 @@ end
 $function$
 ;
 
--- La persona abierta por el portero retira una postulación suya (otra no existe para ella: CV043), si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona (una aceptada cuya hora ya pasó queda realizada), vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.
+-- La persona abierta por el portero retira una postulación suya (otra, o una que ya quitó de su lista, no existe para ella: CV043) desde lo que vio (p_desde, como la lee empleo.postulacion_a_la_vista; vacío, 22004): si ya no está así, no hace nada y responde cómo está. Lo que ya se lee cerrado (aviso_cerrado o aviso_vencido) conserva su situación (si estaba enviada, la escribe primero con su paso dado por el aviso): retirarlo vacía la copia y el celular, anota quitada_en y devuelve esa situación; puede volver a postular si el aviso vuelve (RF-TAL-08, RF-TAL-23). Lo demás se retira si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona (una aceptada cuya hora ya pasó queda realizada), vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
-CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid)
+CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid, p_desde text)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -4465,16 +4468,57 @@ declare
   v_entrevista uuid;
   v_pasada record;
   v_negocio uuid;
+  v_lectura text;
+  v_termino_en timestamptz;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
   v_hecha := empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'retirar_postulacion', v_huella);
   if v_hecha is not null then
     return v_hecha ->> 'situacion';
   end if;
+  -- Se retira desde lo que la persona vio: sin eso no hay con qué comparar, y
+  -- nunca se retira a ciegas.
+  if nullif(p_desde, '') is null then
+    raise exception 'Falta la situación en que se vio la postulación' using errcode = '22004';
+  end if;
+  -- Lo que ya quitó de su lista no existe para ella.
   select * into v_postulacion from empleo.postulacion p
-    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo' for update;
+    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null for update;
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
+  end if;
+  -- Cómo se lee hoy, y cuándo terminó el aviso si ya terminó. El aviso se lee
+  -- sin trabarlo: del lado de la persona solo se traba su candado y su
+  -- postulación (decisión 9).
+  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta),
+         case when a.corregir_hasta is not null and a.corregir_hasta <= pg_catalog.now() then a.corregir_hasta
+              else a.vence_en end
+    into strict v_lectura, v_termino_en
+    from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
+  -- Ya no está como la vio (el negocio respondió, el aviso terminó, o se
+  -- retiró en otra pestaña): no se hace nada, no se anota la operación y se
+  -- responde cómo está. Si el negocio cerró en el mismo instante, vale lo que
+  -- llegó primero.
+  if v_lectura <> p_desde then
+    return v_lectura;
+  end if;
+  -- Lo que ya se lee cerrado conserva su situación (decisión 5): cómo terminó
+  -- el proceso y si la persona lo guarda en su lista son dos hechos. Retirarlo
+  -- vacía la copia y el celular y lo quita de su lista; puede volver a
+  -- postular si el aviso vuelve (RF-TAL-08). Lo que se lee cerrado por la hora,
+  -- todavía enviada, se escribe primero como terminó, con su paso dado por el
+  -- aviso cuando terminó.
+  if v_lectura in ('aviso_cerrado', 'aviso_vencido') then
+    if v_postulacion.situacion = 'enviada' then
+      update empleo.postulacion set situacion = v_lectura where id = p_id and cuenta_id = v_cuenta;
+      insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
+        values (nucleo.uuid_nuevo(), p_id, v_cuenta, v_lectura, 'aviso', v_termino_en);
+    end if;
+    update empleo.postulacion set copia = null, celular_enviado = null, quitada_en = pg_catalog.now()
+      where id = p_id and cuenta_id = v_cuenta;
+    perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
+      pg_catalog.jsonb_build_object('situacion', v_lectura));
+    return v_lectura;
   end if;
   if not exists (select 1 from empleo.transicion t
                  where t.desde = v_postulacion.situacion and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo') then

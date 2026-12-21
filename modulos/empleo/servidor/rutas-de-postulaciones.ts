@@ -40,6 +40,7 @@ import {
   type MotivoDeRespuesta,
   Olvidada,
   type PasoDelNegocio,
+  PedidoDeRetirar,
   type Perfil,
   PerfilGuardado,
   PerfilParaGuardar,
@@ -183,9 +184,9 @@ const rutaMiPostulacion = createRoute({
 const rutaRetirar = createRoute({
   method: "post",
   path: "/api/talento/mis-postulaciones/{id}/retirar",
-  request: { params: ConId, ...cuerpo(Operacion) },
+  request: { params: ConId, ...cuerpo(PedidoDeRetirar) },
   responses: {
-    200: json(PostulacionRetirada, "La postulación retirada"),
+    200: json(PostulacionRetirada, "Retirada, o cómo está si ya no estaba como la vio"),
     403: problema("Sin sesión"),
     404: problema("No es de la persona"),
     409: problema("Ya no se puede retirar, o el op_id se usó con otra postulación"),
@@ -716,11 +717,11 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
 
   app.openapi(rutaRetirar, async (c) => {
     const { id } = c.req.valid("param");
-    const { opId } = c.req.valid("json");
+    const { opId, desde } = c.req.valid("json");
     const r = await conPersona(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ situacion: SituacionDePostulacion }>(
-        "select empleo.retirar_postulacion($1, $2) as situacion",
-        [opId, id],
+      const [f] = await tx.consultar<{ situacion: PostulacionRetirada["situacion"] }>(
+        "select empleo.retirar_postulacion($1, $2, $3) as situacion",
+        [opId, id, desde],
       );
       // Sin fila, la base no respondió lo que promete: es un error, no un 200.
       if (!f?.situacion) throw new Error("empleo.retirar_postulacion no devolvió la situación");

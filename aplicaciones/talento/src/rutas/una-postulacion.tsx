@@ -116,14 +116,14 @@ function Detalle() {
     clave: string,
     ruta: string,
     cuerpo: Record<string, unknown>,
-  ): Promise<boolean> {
+  ): Promise<T | null> {
     setOcupado(que);
     setFallo(null);
     try {
       const r = await operar<T>(clave, ruta, { cuerpo });
       if (!r.ok) {
         setFallo({ que, texto: textoDelFallo(r) });
-        return false;
+        return null;
       }
       setPreguntando(null);
       await router.invalidate({ sync: true });
@@ -131,7 +131,7 @@ function Detalle() {
       if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
       if (que === "retirar") tituloDelAviso.current?.focus();
       if (que === "bloquear") tituloDeLaConversacion.current?.focus();
-      return true;
+      return r.datos;
     } finally {
       setOcupado(null);
     }
@@ -146,9 +146,11 @@ function Detalle() {
       "retirar",
       `retirar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
-      {},
+      // Se retira desde lo que la persona vio: si ya cambió, la base no hace
+      // nada y responde cómo está, y la página se vuelve a leer (RF-TAL-23).
+      { desde: p.situacion },
     );
-    if (hecho)
+    if (hecho?.situacion === "retirada")
       avisar({
         texto: texto(
           liberaCupo

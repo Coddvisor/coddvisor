@@ -350,7 +350,10 @@ describe("Revisión adversaria R4: retirar deja la huella del texto del negocio"
         ).rows[0]?.id as string,
     );
     await enPersona(db, c.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), c.id],
+      ),
     );
     const texto = await db.query<{ texto: string | null }>(
       "select texto from empleo.mensaje where id = $1",
@@ -372,7 +375,10 @@ describe("Revisión adversaria R4: retirar deja la huella del texto del negocio"
       db.query("select empleo.escribir_mensaje_del_negocio($1, $2, $3)", [op, c.id, texto]),
     );
     await enPersona(db, c.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), c.id],
+      ),
     );
     const h = await db.query<{ huella: string | null; resultado: unknown }>(
       "select huella, resultado from empleo.operacion where tenant_id = $1 and op_id = $2",
@@ -498,7 +504,10 @@ describe("Revisión de base R4: retirar o bloquear no cancelan la entrevista que
     const c = await postulacionCon(db, t);
     const e = await aceptadaQuePaso(c, 2);
     await enPersona(db, c.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), c.id],
+      ),
     );
     assert.notStrictEqual(
       (await entrevista(db, e)).situacion,
