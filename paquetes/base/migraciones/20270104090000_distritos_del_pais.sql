@@ -7,7 +7,9 @@
 -- está vacío y todo local se abre como hoy. Cuando el país tiene lista y el local
 -- elige un código, el código existe y está activo, y su distrito queda como lo
 -- dice la lista. El distrito escrito sin código se sigue aceptando mientras
--- Talento esté cerrado: lo cierra R20 T20 (RF-TAL-33).
+-- Talento esté cerrado: lo cierra R20 T20 (RF-TAL-33). Cambiar solo el texto
+-- del distrito de un local con código tampoco lo aparta de la lista: vuelve a
+-- quedar el de su código, aunque ese código se haya retirado después.
 --
 -- Corre en una sola transacción, la del aplicador.
 set local lock_timeout = '1s';
@@ -50,8 +52,8 @@ create unique index division_territorial_nombre_a_la_vista_unico
   where estado = 'activo';
 
 -- ---------------------------------------------------------------------------
--- La regla del local: al elegir o cambiar el código, el distrito sale de la
--- lista de su país. Corre con el rol de quien escribe el local (la aplicación o
+-- La regla del local: al elegir o cambiar el código, o al cambiar el distrito
+-- de un local con código, el distrito sale de la lista de su país. Corre con el rol de quien escribe el local (la aplicación o
 -- la puerta de identidad), que ya lee la empresa de su negocio.
 -- ---------------------------------------------------------------------------
 create function nucleo.distrito_de_la_lista() returns trigger
@@ -63,7 +65,9 @@ declare
   v_nombre text;
 begin
   if new.division_territorial is null
-     or (tg_op = 'UPDATE' and new.division_territorial is not distinct from old.division_territorial) then
+     or (tg_op = 'UPDATE'
+         and new.division_territorial is not distinct from old.division_territorial
+         and new.distrito is not distinct from old.distrito) then
     return new;
   end if;
   -- strict: si quien escribe no viera la empresa, falla en vez de dejar pasar un código sin revisarlo.
@@ -74,8 +78,13 @@ begin
                  where d.pais_codigo = v_pais and d.estado = 'activo') then
     return new;
   end if;
+  -- Un código nuevo tiene que estar activo. El que el local ya tenía puede
+  -- haberse retirado después: lo conserva, con el nombre que le da la lista.
   select d.nombre_a_la_vista into v_nombre from nucleo.division_territorial d
-    where d.pais_codigo = v_pais and d.codigo = new.division_territorial and d.estado = 'activo';
+    where d.pais_codigo = v_pais and d.codigo = new.division_territorial
+      and (d.estado = 'activo'
+           or (tg_op = 'UPDATE' and d.estado = 'inactivo'
+               and new.division_territorial is not distinct from old.division_territorial));
   if v_nombre is null then
     raise exception 'El distrito % no está en la lista de su país', new.division_territorial
       using errcode = 'CV192';
@@ -84,9 +93,9 @@ begin
   return new;
 end
 $$;
-comment on function nucleo.distrito_de_la_lista() is 'El disparador del local: si su país tiene lista y el local elige o cambia su código de distrito, el código debe estar activo en la lista (CV192) y el distrito queda como lo dice la lista, «Distrito, Provincia» (RF-TAL-32).';
+comment on function nucleo.distrito_de_la_lista() is 'El disparador del local: si su país tiene lista y el local elige o cambia su código de distrito, el código debe estar activo en la lista (CV192) y el distrito queda como lo dice la lista, «Distrito, Provincia». Si solo cambia el distrito de un local con código, vuelve el de la lista, aunque el código ya se haya retirado (RF-TAL-32).';
 
-create trigger distrito_de_la_lista before insert or update of division_territorial on nucleo.establecimiento
+create trigger distrito_de_la_lista before insert or update of division_territorial, distrito on nucleo.establecimiento
   for each row execute function nucleo.distrito_de_la_lista();
 alter table nucleo.establecimiento enable always trigger distrito_de_la_lista;
 

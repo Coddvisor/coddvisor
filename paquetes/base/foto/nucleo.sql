@@ -101,7 +101,7 @@ create table nucleo.establecimiento (
 -- regla establecimiento_pkey: PRIMARY KEY (tenant_id, id)
 CREATE INDEX establecimiento_empresa ON nucleo.establecimiento USING btree (tenant_id, empresa_id);
 CREATE UNIQUE INDEX establecimiento_pkey ON nucleo.establecimiento USING btree (tenant_id, id);
-CREATE TRIGGER distrito_de_la_lista BEFORE INSERT OR UPDATE OF division_territorial ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista();
+CREATE TRIGGER distrito_de_la_lista BEFORE INSERT OR UPDATE OF division_territorial, distrito ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -345,7 +345,7 @@ CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
 AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
 ;
 
--- El disparador del local: si su país tiene lista y el local elige o cambia su código de distrito, el código debe estar activo en la lista (CV192) y el distrito queda como lo dice la lista, «Distrito, Provincia» (RF-TAL-32).
+-- El disparador del local: si su país tiene lista y el local elige o cambia su código de distrito, el código debe estar activo en la lista (CV192) y el distrito queda como lo dice la lista, «Distrito, Provincia». Si solo cambia el distrito de un local con código, vuelve el de la lista, aunque el código ya se haya retirado (RF-TAL-32).
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION nucleo.distrito_de_la_lista()
  RETURNS trigger
@@ -357,7 +357,9 @@ declare
   v_nombre text;
 begin
   if new.division_territorial is null
-     or (tg_op = 'UPDATE' and new.division_territorial is not distinct from old.division_territorial) then
+     or (tg_op = 'UPDATE'
+         and new.division_territorial is not distinct from old.division_territorial
+         and new.distrito is not distinct from old.distrito) then
     return new;
   end if;
   -- strict: si quien escribe no viera la empresa, falla en vez de dejar pasar un código sin revisarlo.
@@ -368,8 +370,13 @@ begin
                  where d.pais_codigo = v_pais and d.estado = 'activo') then
     return new;
   end if;
+  -- Un código nuevo tiene que estar activo. El que el local ya tenía puede
+  -- haberse retirado después: lo conserva, con el nombre que le da la lista.
   select d.nombre_a_la_vista into v_nombre from nucleo.division_territorial d
-    where d.pais_codigo = v_pais and d.codigo = new.division_territorial and d.estado = 'activo';
+    where d.pais_codigo = v_pais and d.codigo = new.division_territorial
+      and (d.estado = 'activo'
+           or (tg_op = 'UPDATE' and d.estado = 'inactivo'
+               and new.division_territorial is not distinct from old.division_territorial));
   if v_nombre is null then
     raise exception 'El distrito % no está en la lista de su país', new.division_territorial
       using errcode = 'CV192';

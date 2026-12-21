@@ -139,6 +139,46 @@ describe("RF-TAL-32: el distrito del local sale de la lista del país", () => {
     });
   });
 
+  it("RF-TAL-32: cambiar solo el distrito de un local con código no lo aparta de la lista", async () => {
+    await enTransaccion(db, async () => {
+      await listaChica();
+      const e = await empresaDe();
+      const id = await local(e, null, "XA-0115");
+      await db.query("update nucleo.establecimiento set distrito = 'Gamarra' where id = $1", [id]);
+      assert.strictEqual(await distritoDe(id), "La Victoria, Lima");
+      await db.query(
+        "update nucleo.establecimiento set division_territorial = 'XA-0115', distrito = 'Gamarra' where id = $1",
+        [id],
+      );
+      assert.strictEqual(await distritoDe(id), "La Victoria, Lima");
+      // Con su código ya retirado de la lista, el local lo conserva y el distrito sigue siendo el suyo.
+      await db.query(
+        "update nucleo.division_territorial set estado = 'inactivo' where pais_codigo = 'XA' and codigo = 'XA-0115'",
+      );
+      await db.query("update nucleo.establecimiento set distrito = 'Gamarra' where id = $1", [id]);
+      assert.strictEqual(await distritoDe(id), "La Victoria, Lima");
+    });
+  });
+
+  it("RF-TAL-32: si quien escribe el local no ve su empresa, el disparador lo detiene en vez de tomarlo por un país sin lista", async () => {
+    await enTransaccion(db, async () => {
+      await listaChica();
+      const e = await empresaDe();
+      // Una empresa que quien escribe no ve (aquí, una que no existe): sin «strict», el país saldría
+      // vacío, el código inventado pasaría sin revisar y el error sería otro, más tarde.
+      assert.strictEqual(
+        await codigoDeError(db, LOCAL, [
+          e.tenant,
+          crypto.randomUUID(),
+          crypto.randomUUID(),
+          "X",
+          "XA-0000",
+        ]),
+        "P0002",
+      );
+    });
+  });
+
   it("RF-TAL-02: un país sin lista abre el local como hoy, con el distrito escrito y su código", async () => {
     await enTransaccion(db, async () => {
       await listaChica();
