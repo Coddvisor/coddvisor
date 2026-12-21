@@ -13,7 +13,7 @@ import {
 } from "@coddvisor/identidad/servidor";
 import type { Context, ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { matchedRoutes } from "hono/route";
+import { matchedRoutes, routePath } from "hono/route";
 
 /** La orden de no guardar la respuesta en el camino: un error nunca se guarda, tampoco el de una ruta pública. */
 export const SIN_CACHE = "private, no-store";
@@ -34,13 +34,13 @@ export const alFallar: ErrorHandler = (e, c) => {
 
 /**
  * El patrón de la ruta pedida, aunque el fallo ocurra en un intermediario que
- * corre antes (exigirLaPestana lee la sesión en app.use("*")): c.req.routePath
+ * corre antes (exigirLaPestana lee la sesión en app.use("*")): routePath(c)
  * diría «/*» y la línea no serviría para saber dónde. Los intermediarios se
  * registran para todo método (ALL); la ruta, para el suyo.
  */
 function patronDeLaRuta(c: Context): string {
   const ruta = matchedRoutes(c).findLast((r) => r.method !== "ALL");
-  return ruta?.path ?? c.req.routePath;
+  return ruta?.path ?? routePath(c);
 }
 
 function responder(e: Error): Response {

@@ -11,7 +11,7 @@ import { PERSONAS } from "./personas.ts";
 
 const CLAVE = "identidad.errores.intente_de_nuevo";
 
-test("RNF-DIS-03, EX-04: con la base lenta, la página dice «inténtelo otra vez» con su botón, y pulsarlo vuelve a pedir", async ({
+test("RF-TAL-02, RNF-DIS-03, EX-04: con la base lenta, la página dice «inténtelo otra vez» con su botón, y pulsarlo vuelve a pedir", async ({
   page,
 }) => {
   await entrarComo(page, perfilDe(PERSONAS.baseLenta));
