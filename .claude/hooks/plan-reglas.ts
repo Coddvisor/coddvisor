@@ -189,8 +189,7 @@ export interface AmbientePlan {
 }
 
 export type DecisionPlan =
-  | { readonly decision: "seguir" }
-  | { readonly decision: "negar"; readonly motivo: string };
+  { readonly decision: "seguir" } | { readonly decision: "negar"; readonly motivo: string };
 
 const SEGUIR: DecisionPlan = { decision: "seguir" };
 const negar = (motivo: string): DecisionPlan => ({ decision: "negar", motivo });

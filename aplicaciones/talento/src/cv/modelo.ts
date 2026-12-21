@@ -57,8 +57,7 @@ export type Motivo =
   | "trabajo_inexistente";
 
 export type Cambio =
-  | { readonly ok: true; readonly cv: Cv }
-  | { readonly ok: false; readonly motivo: Motivo };
+  { readonly ok: true; readonly cv: Cv } | { readonly ok: false; readonly motivo: Motivo };
 
 export function crearCv(): Cv {
   return {

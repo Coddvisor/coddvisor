@@ -66,11 +66,7 @@ export type EstadoDelDia =
   | { readonly estado: "sin_registro"; readonly fecha: FechaLocal };
 
 export type SituacionDeLaSemana =
-  | "cumplida"
-  | "en_curso"
-  | "ya_no_se_cumple"
-  | "no_cumplida"
-  | "no_se_evalua";
+  "cumplida" | "en_curso" | "ya_no_se_cumple" | "no_cumplida" | "no_se_evalua";
 
 export interface ResultadoDeLaSemana {
   readonly completos: number;

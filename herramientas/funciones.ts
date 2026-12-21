@@ -169,8 +169,7 @@ function revisarCabecera(texto: string, equipo: readonly Integrante[], hoy: stri
 /** Las tareas: cada ítem con sus líneas de abajo que llevan sangría. */
 /** Una casilla de tareas.md: hecha o no, con su texto (sus líneas de abajo unidas), o la que no se entiende. */
 export type Casilla =
-  | { readonly hecha: boolean; readonly texto: string }
-  | { readonly ilegible: string };
+  { readonly hecha: boolean; readonly texto: string } | { readonly ilegible: string };
 
 /**
  * Las casillas de una lista de tareas, en orden. Cada tarea sigue en las líneas

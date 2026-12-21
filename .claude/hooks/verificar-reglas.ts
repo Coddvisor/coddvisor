@@ -54,8 +54,7 @@ export interface AmbienteVerificar {
 }
 
 export type PlanVerificar =
-  | { readonly accion: "nada" }
-  | { readonly accion: "correr"; readonly raiz: string };
+  { readonly accion: "nada" } | { readonly accion: "correr"; readonly raiz: string };
 
 const NADA: PlanVerificar = { accion: "nada" };
 
