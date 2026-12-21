@@ -1,4 +1,4 @@
-// El buscador de distritos (RF-TAL-32, R20 T4). La persona escribe unas letras y toca su distrito, que sale
+// El buscador de distritos (RF-TAL-32, R20 T5). La persona escribe unas letras y toca su distrito, que sale
 // con su provincia al lado. Se busca en el teléfono, sobre la lista que baja una vez (R20, plan: «La lista
 // de distritos baja una vez al teléfono»), así que aquí no hay red, ni React, ni el servidor: es una función
 // pura que recibe la lista y devuelve los que coinciden.

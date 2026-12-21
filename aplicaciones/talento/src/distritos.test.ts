@@ -1,4 +1,4 @@
-// RF-TAL-32 (R20, T4): el buscador de distritos. La persona escribe unas letras y toca el suyo, con su
+// RF-TAL-32 (R20, T5): el buscador de distritos. La persona escribe unas letras y toca el suyo, con su
 // provincia al lado. La búsqueda no mira tildes ni mayúsculas, halla por una parte del nombre y entiende
 // los nombres conocidos que no son oficiales («sjl», «surco», «gamarra»). Si no halla nada, devuelve vacío
 // y la pantalla lo dice.
