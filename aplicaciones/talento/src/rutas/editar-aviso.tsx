@@ -48,7 +48,7 @@ import {
 } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { claveSegunCantidad } from "../plural.ts";
-import { CON_POSTULACIONES, notaDelAviso, SITUACIONES } from "./avisos.tsx";
+import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
 
 interface OpcionEnPantalla {
@@ -528,10 +528,22 @@ function Editor({
                 valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
               },
               {
+                etiqueta: texto("talento.editor.local"),
+                valor: localDelAviso(todoElNegocio.locales, aviso),
+              },
+              {
                 etiqueta: texto("talento.editor.oficio"),
                 valor: nombre(cat.oficios, aviso.oficio),
               },
               { etiqueta: texto("talento.editor.tareas"), valor: aviso.tareas },
+              {
+                etiqueta: texto("talento.editor.experiencia"),
+                valor: texto(
+                  aviso.pideExperiencia
+                    ? "talento.editor.experiencia_si"
+                    : "talento.editor.experiencia_no",
+                ),
+              },
               ...aviso.opciones.map((o) => ({
                 etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
                 valor: resumenDeOpcion(o),

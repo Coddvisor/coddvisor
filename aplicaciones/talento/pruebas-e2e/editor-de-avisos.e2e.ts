@@ -300,3 +300,44 @@ test("RF-TAL-03: lo escrito en el editor sigue ahí al volver, hasta que se guar
   await enlace(page, "Azafata").click();
   await expect(puesto).toHaveValue("Azafata");
 });
+
+test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cuál es, y si pide experiencia", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, PERSONAS.duenaDosLocales);
+  await abrirNegocio(page, "Cafetería de los Dos Locales S.A.C.");
+
+  // El segundo local se suma a la respuesta: cómo se suma lo prueba integrantes.e2e.ts.
+  let primero = "";
+  await page.route(/\/api\/negocio$/, async (r) => {
+    const respuesta = await r.fetch();
+    const negocio = (await respuesta.json()) as { locales: { id: string; nombre: string }[] };
+    primero = negocio.locales[0]?.nombre ?? "";
+    await r.fulfill({
+      response: respuesta,
+      json: {
+        ...negocio,
+        locales: [
+          ...negocio.locales,
+          { ...negocio.locales[0], id: crypto.randomUUID(), nombre: "Otro" },
+        ],
+      },
+    });
+  });
+
+  await page.goto("/avisos/nuevo");
+  await campo(page, "talento.editor.puesto").fill("Ayudante de cocina");
+  await campo(page, "talento.editor.experiencia").selectOption("si");
+  await completarLaOpcion(page);
+  await boton(page, "talento.editor.publicar").click();
+  await expect(page).toHaveURL(/\/avisos$/);
+
+  const fila = page.getByRole("row").filter({ has: enlace(page, "Ayudante de cocina") });
+  await expect(fila.getByText(primero, { exact: true })).toBeVisible();
+  await enlace(page, "Ayudante de cocina").click();
+  await expect(page.getByRole("definition").filter({ hasText: primero })).toBeVisible();
+  await expect(
+    page.getByRole("definition").filter({ hasText: texto("talento.editor.experiencia_si") }),
+  ).toBeVisible();
+});
