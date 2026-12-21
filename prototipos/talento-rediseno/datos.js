@@ -58,23 +58,40 @@ window.D = {
       historia: 'Comida norteña para el almuerzo.', dia: 'El almuerzo se sirve de 12:00 a 16:00.', extra: ['Almuerzo en el turno'], fotos: ['El salón'] },
   ],
 
+  // RF-TAL-32: la lista de distritos es del paquete del país, con su fuente y su fecha. Aquí va una muestra
+  // chica, con dos nombres repetidos, para probar que la provincia los distingue. conocidos: nombres no
+  // oficiales con los que la gente busca el distrito.
+  distritos: [
+    { id: 'ate', nombre: 'Ate', provincia: 'Lima' },
+    { id: 'comas', nombre: 'Comas', provincia: 'Lima' },
+    { id: 'independencia-lima', nombre: 'Independencia', provincia: 'Lima' },
+    { id: 'independencia-huaraz', nombre: 'Independencia', provincia: 'Huaraz' },
+    { id: 'la-victoria-lima', nombre: 'La Victoria', provincia: 'Lima', conocidos: ['Gamarra'] },
+    { id: 'la-victoria-chiclayo', nombre: 'La Victoria', provincia: 'Chiclayo' },
+    { id: 'los-olivos', nombre: 'Los Olivos', provincia: 'Lima' },
+    { id: 'miraflores-lima', nombre: 'Miraflores', provincia: 'Lima' },
+    { id: 'miraflores-arequipa', nombre: 'Miraflores', provincia: 'Arequipa' },
+    { id: 'san-juan-de-lurigancho', nombre: 'San Juan de Lurigancho', provincia: 'Lima', conocidos: ['SJL'] },
+    { id: 'san-martin-de-porres', nombre: 'San Martín de Porres', provincia: 'Lima', conocidos: ['SMP'] },
+    { id: 'santiago-de-surco', nombre: 'Santiago de Surco', provincia: 'Lima', conocidos: ['Surco'] },
+  ],
   // Dónde trabaja cada negocio. Todos los planes pueden tener varias sedes: que el aviso diga
   // dónde se trabaja de verdad no se cobra, porque una dirección equivocada manda a la persona
   // al lugar equivocado. Lo que suma el plan Varias sedes es ordenar avisos, postulantes y
-  // equipo por sede. punto: [latitud, longitud] del local, o null si no lo dejó. zona: dónde
+  // equipo por sede. RF-TAL-32: en pantalla se llaman «locales». punto: [latitud, longitud] del local, o null si no lo dejó. zona: dónde
   // quedó el centro del círculo respecto del local, en metros hacia el norte y el este; se
   // sortea una vez y se guarda (ver «ubicacion»). revision: la sede es nueva o cambió de lugar
   // y una persona de Coddvisor la revisa antes de que salga en un aviso. direccionRevisada: el
   // equipo de Coddvisor revisó que la dirección sea un local del negocio, que es persona
   // jurídica: solo así la primera entrevista puede ser en el local (RF-TAL-14).
   sedes: [
-    { id: 's1', negocio: 'trigo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Trigales 245', distrito: 'Los Olivos', referencia: 'Frente al parque Las Flores', punto: [-11.9684, -77.0716], zona: { n: 64, e: -92 }, direccionRevisada: true },
-    { id: 's2', negocio: 'trigo', nombre: 'Tienda de Comas', tipoLocal: 'galeria', direccion: 'Mercado Los Jazmines, puesto 112', distrito: 'Comas', referencia: 'Entrada por la avenida, al lado de las frutas', punto: [-11.9402, -77.0463], zona: { n: -71, e: 58 } },
-    { id: 's3', negocio: 'tornillo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Jr. Los Pinos 880', distrito: 'Comas', referencia: 'A media cuadra del paradero', punto: [-11.9361, -77.0512], zona: { n: 40, e: 110 } },
-    { id: 's4', negocio: 'pancho', nombre: 'Local de la avenida', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Cedros 1520', distrito: 'Santiago de Surco', referencia: 'Esquina con la calle Las Gardenias', punto: [-12.1388, -76.9951], zona: { n: -96, e: -48 } },
-    { id: 's5', negocio: 'pancho', nombre: 'Local del parque', tipoLocal: 'calle', direccion: 'Calle Los Robles 310', distrito: 'Santiago de Surco', referencia: 'Frente al parque de los Robles', punto: [-12.1296, -76.9842], zona: { n: 85, e: 70 } },
-    { id: 's6', negocio: 'brasa', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Las Palmeras 1120', distrito: 'San Martín de Porres', referencia: '', punto: [-12.0012, -77.0838], zona: { n: -60, e: -100 } },
-    { id: 's7', negocio: 'norte', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Andes 455', distrito: 'Independencia', referencia: 'Segundo piso', punto: null, zona: null },
+    { id: 's1', negocio: 'trigo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Trigales 245', distrito: 'Los Olivos', provincia: 'Lima', referencia: 'Frente al parque Las Flores', punto: [-11.9684, -77.0716], zona: { n: 64, e: -92 }, direccionRevisada: true },
+    { id: 's2', negocio: 'trigo', nombre: 'Tienda de Comas', tipoLocal: 'galeria', direccion: 'Mercado Los Jazmines, puesto 112', distrito: 'Comas', provincia: 'Lima', referencia: 'Entrada por la avenida, al lado de las frutas', punto: [-11.9402, -77.0463], zona: { n: -71, e: 58 } },
+    { id: 's3', negocio: 'tornillo', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Jr. Los Pinos 880', distrito: 'Comas', provincia: 'Lima', referencia: 'A media cuadra del paradero', punto: [-11.9361, -77.0512], zona: { n: 40, e: 110 } },
+    { id: 's4', negocio: 'pancho', nombre: 'Local de la avenida', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Cedros 1520', distrito: 'Santiago de Surco', provincia: 'Lima', referencia: 'Esquina con la calle Las Gardenias', punto: [-12.1388, -76.9951], zona: { n: -96, e: -48 } },
+    { id: 's5', negocio: 'pancho', nombre: 'Local del parque', tipoLocal: 'calle', direccion: 'Calle Los Robles 310', distrito: 'Santiago de Surco', provincia: 'Lima', referencia: 'Frente al parque de los Robles', punto: [-12.1296, -76.9842], zona: { n: 85, e: 70 } },
+    { id: 's6', negocio: 'brasa', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Las Palmeras 1120', distrito: 'San Martín de Porres', provincia: 'Lima', referencia: '', punto: [-12.0012, -77.0838], zona: { n: -60, e: -100 } },
+    { id: 's7', negocio: 'norte', nombre: 'Local principal', principal: true, tipoLocal: 'calle', direccion: 'Av. Los Andes 455', distrito: 'Independencia', provincia: 'Lima', referencia: 'Segundo piso', punto: null, zona: null },
   ],
   // Qué tipo de local es. Del tipo salen el radio de la zona que ve el público y el cuidado
   // extra: una casa se protege más que un local a la calle, para el dueño y para quien va.
@@ -90,10 +107,6 @@ window.D = {
   // kmMaximosDelDistrito del centro de su distrito no es de ese distrito.
   ubicacion: {
     desplazamiento: { desde: 0.2, hasta: 0.55 }, metrosParaCambiarLaZona: 150, kmMaximosDelDistrito: 15,
-    // Una sede que cambia de distrito o se mueve más que esto la revisa una persona antes de
-    // mostrarse; mientras tanto, los avisos siguen con la anterior. Sin esto, se verifica un
-    // local y se publica otro.
-    metrosQueSeRevisan: 1000,
   },
   centrosDeDistrito: {
     'Comas': [-11.9390, -77.0490], 'Independencia': [-11.9925, -77.0540], 'Los Olivos': [-11.9700, -77.0700],

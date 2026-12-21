@@ -78,7 +78,7 @@
       <h3 class="av__puesto"><a href="#aviso-${a.id}" data-accion="sel" data-id="${a.id}">${esc(a.puesto)}</a></h3>
       ${a.resumen ? `<p class="av__resumen">${esc(a.resumen)}</p>` : ''}
       ${n.responde ? `<p class="av__neg"><span class="sello-mini">${ic('rayo', 'ic-16')}Responde en ${n.responde.dias} días</span></p>` : ''}
-      <p class="av__meta"><span>${esc(C.lugar(a).distrito)}. ${meta}</span><span>${C.hace(a.hace)}</span></p>
+      <p class="av__meta"><span>${esc(C.donde(C.lugar(a)))}. ${meta}</span><span>${C.hace(a.hace)}</span></p>
       ${senal.length ? `<div class="av__senal">${senal.join('')}</div>` : ''}
       ${E.rol === 'negocio' ? '' : `<div class="av__acc"><button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button></div>`}
     </article>`;
@@ -116,8 +116,8 @@
     }).join('');
   }
   function zona(a) {
-    const s = C.lugar(a), persona = C.E.rol === 'persona', k = D.kmDesdeCasa[s.distrito], radio = C.tipoLocal(s.tipoLocal).radio;
-    const cerca = `${esc(s.distrito)}${persona && k != null ? `, a unos ${k} km de su casa en ${esc(C.E.persona.distrito)}` : ''}.`;
+    const s = C.lugar(a), persona = C.E.rol === 'persona', k = s.provincia === 'Lima' ? D.kmDesdeCasa[s.distrito] : null, radio = C.tipoLocal(s.tipoLocal).radio;
+    const cerca = `${esc(C.donde(s))}${persona && k != null ? `, a unos ${k} km de su casa en ${esc(C.E.persona.distrito)}` : ''}.`;
     if (!s.punto) return `<p class="chico medio">${cerca} La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>`;
     return `<div class="zona-caja">${C.mapaZona({ radio, etiqueta: `Zona aproximada del local, en ${s.distrito}, de ${radio} metros a la redonda` })}
       <div class="bloque" style="gap:8px"><p><b>${cerca}</b></p><p class="chico medio">El local queda dentro del círculo de ${radio} m, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio. La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>
@@ -403,15 +403,15 @@
         <form class="chat__escribir" data-enviar="mensaje-p" data-id="${p.id}"><label class="oculto" for="msg-p">Su mensaje</label><input class="entrada" id="msg-p" name="t" placeholder="Escriba su mensaje" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>`}
       </section>`;
     const citaT = p.etapa === 'entrevista'
-      ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(C.cita(p.cita))}</p><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Lleve su DNI.</p>
+      ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(C.cita(p.cita))}</p><p class="chico medio">${esc(n.nombre)}, ${esc(C.donde(C.lugar(a)))}. Lleve su DNI.</p>
           ${p.confirmada ? C.estado('ok', 'checkCirculo', 'Confirmó que va. El negocio ya lo sabe.') : `<button class="btn btn-1 btn-ancho" data-accion="confirmar-cita" data-id="${p.id}">Confirmar que voy</button><button class="btn btn-3 btn-ancho" data-accion="no-puedo" data-id="${p.id}">No puedo ir ese día</button>`}</section>` : '';
     return {
       titulo: a.puesto, corto: 'Postulación',
       html: `<div class="pagina">
         <div class="enc"><a class="volver" href="#postulaciones">${ic('izq', 'ic-16')}Mis postulaciones</a>
-          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada"><a class="enlace" href="#negocio-${n.id}">${esc(n.nombre)}</a>, ${esc(C.lugar(a).distrito)}. ${C.estado(...ETAPA[C.lectura(p)].slice(0, 3))}</p></div></div>
+          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada"><a class="enlace" href="#negocio-${n.id}">${esc(n.nombre)}</a>, ${esc(C.donde(C.lugar(a)))}. ${C.estado(...ETAPA[C.lectura(p)].slice(0, 3))}</p></div></div>
         <div class="dos-col">
-          <div class="bloque">${camino}${chat}</div>
+          <div class="bloque">${C.lugar(a).antes && !C.TERMINADAS.includes(lee) ? `<div class="aviso-s aviso">${ic('pin')}<span><b>El distrito de este puesto cambió.</b> Antes: ${esc(C.donde(C.lugar(a).antes))}. Ahora: ${esc(C.donde(C.lugar(a)))}.</span></div>` : ''}${camino}${chat}</div>
           <aside class="pegado">
             ${citaT}
             <section class="tarjeta bloque"><h3>El aviso</h3><p class="cifra" style="font-size:20px">${C.pagoLargo(a)}</p><p class="chico medio">${esc(a.horario)}.</p><a class="enlace chico" href="#aviso-${a.id}">Ver el aviso${ic('der', 'ic-16')}</a></section>

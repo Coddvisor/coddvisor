@@ -899,6 +899,9 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
 .lista-sedes .fila-c + .fila-c { border-top: 1px solid var(--borde); }
 .sede-fila__nom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); }
 .sede-fila__nom .etiqueta { height: 24px; }
+.lista-distritos { display: grid; gap: var(--s-2); }
+.lista-distritos .btn { justify-content: flex-start; }
+.lista-impide { display: grid; gap: var(--s-3); margin: 0; padding-left: var(--s-5); }
 .como summary { display: flex; align-items: center; min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); cursor: pointer; font-size: var(--t-small); color: var(--enlace); width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
 .como p { margin-top: var(--s-2); }
 .etiqueta.error { background: var(--error-fondo); color: var(--error); }

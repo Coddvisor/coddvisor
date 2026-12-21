@@ -613,6 +613,7 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
   const abrirPublicar = async (nav, oficio) => {
     await abrirMaqueta(nav, servidor.origen, 'negocio', 'publicar');
     await elegir(nav, '#pb-oficio', oficio);
+    await elegir(nav, 'input[name="pb-sede"][value="s1"]');
   };
   const publicar = (nav) => tocar(nav, 'button[form="form-pub"]');
 
@@ -792,6 +793,172 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     }, id);
     assert.match(await menu('a1'), /Imprimir el cartel/);
     for (const id of ['a11', 'a12', 'a13']) assert.doesNotMatch(await menu(id), /Imprimir el cartel/, id);
+  });
+
+  // ---------- RF-TAL-32: los locales del negocio ----------
+  const abrirLocales = (nav) => abrirMaqueta(nav, servidor.origen, 'negocio', 'locales');
+  const locales = (nav) => nav.evaluar(() => window.C.E.sedes.filter((x) => x.negocio === window.D.negocioSesion)
+    .map((x) => ({ id: x.id, nombre: x.nombre, direccion: x.direccion, distrito: x.distrito, provincia: x.provincia, estado: x.estado ?? '', revisada: !!x.direccionRevisada })));
+  const editarLocal = (nav, id) => tocar(nav, `#app [data-accion="sede-editar"][data-id="${id}"]`);
+  const guardarLocal = (nav) => tocar(nav, '#capas button[form="form-sede"]');
+  /** Los distritos que la lista ofrece para lo que se escribe. */
+  const hallar = async (nav, letras) => {
+    await elegir(nav, '#sd-dist', letras);
+    return nav.evaluar(() => [...document.querySelectorAll('#sd-dist-lista [data-accion="distrito-elegir"]')].map((b) => b.textContent.trim()));
+  };
+  const elegirDistrito = async (nav, letras, id) => {
+    await elegir(nav, '#sd-dist', letras);
+    await tocar(nav, `#sd-dist-lista [data-id="${id}"]`);
+  };
+
+  test('RF-TAL-32: «Sus locales» está en el menú y dice nombre, dirección, distrito y provincia; Mi negocio y Equipo llevan allí sin lista propia', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLocales(nav);
+      const pantalla = await texto(nav, '#app');
+      for (const parte of ['Sus locales', 'Local principal', 'Av. Los Trigales 245', 'Los Olivos, Lima', 'Tienda de Comas', 'Mercado Los Jazmines, puesto 112', 'Comas, Lima']) assert.ok(pantalla.includes(parte), parte);
+      for (const ruta of ['mi-negocio', 'equipo']) {
+        await abrirMaqueta(nav, servidor.origen, 'negocio', ruta);
+        assert.equal(await nav.evaluar(() => document.querySelectorAll('#app .sede-fila').length), 0, `${ruta} no lleva su propia lista`);
+        assert.ok(await nav.evaluar(() => !!document.querySelector('#app a[href="#locales"]')?.checkVisibility()), `${ruta} lleva a Sus locales`);
+      }
+    }
+    for (const nav of cadaUna()) {
+      await abrirLocales(nav);
+      await tocar(nav, '[data-accion="menu-cuenta"]');
+      assert.ok(await nav.evaluar(() => !!document.querySelector('#capas a[href="#locales"]')?.checkVisibility()), 'está en el menú de la cuenta');
+    }
+  });
+
+  test('RF-TAL-32: el distrito se elige de la lista, sin tildes, por una parte o por un nombre conocido, con su provincia', async () => {
+    await abrirLocales(celular);
+    await tocar(celular, '#app [data-accion="sede-nueva"]');
+    assert.ok((await hallar(celular, 'sjl')).some((t) => t.startsWith('San Juan de Lurigancho, Lima')));
+    assert.ok((await hallar(celular, 'gamarra')).some((t) => t.startsWith('La Victoria, Lima')));
+    assert.ok((await hallar(celular, 'martin de por')).some((t) => t.startsWith('San Martín de Porres, Lima')));
+    const dos = await hallar(celular, 'independ');
+    for (const t of ['Independencia, Lima', 'Independencia, Huaraz']) assert.ok(dos.includes(t), t);
+    assert.deepEqual(await hallar(celular, 'zzzz'), []);
+    assert.match(await texto(celular, '#sd-dist-lista'), /No hallamos ese distrito/);
+    await elegir(celular, '#sd-nombre', 'Taller');
+    await elegir(celular, '#sd-dir', 'Jr. Las Flores 12');
+    await guardarLocal(celular);
+    assert.equal((await locales(celular)).length, 2, 'escrito a mano no se acepta');
+    assert.match(await texto(celular, '#capas'), /Elija su distrito de la lista/);
+    await elegirDistrito(celular, 'huaraz', 'independencia-huaraz');
+    assert.equal(await valor(celular, '#sd-dist'), 'Independencia, Huaraz');
+    await guardarLocal(celular);
+    assert.deepEqual((await locales(celular)).at(-1), { id: (await locales(celular)).at(-1).id, nombre: 'Taller', direccion: 'Jr. Las Flores 12', distrito: 'Independencia', provincia: 'Huaraz', estado: '', revisada: false });
+    assert.ok((await texto(celular, '#app')).includes('Independencia, Huaraz'));
+  });
+
+  test('RF-TAL-32: «Complete este dato» se va al escribir, y dos locales activos no llevan el mismo nombre', async () => {
+    await abrirLocales(celular);
+    await tocar(celular, '#app [data-accion="sede-nueva"]');
+    await guardarLocal(celular);
+    assert.match(await texto(celular, '#capas'), /Complete este dato/);
+    await elegir(celular, '#sd-nombre', '  tienda   de COMAS ');
+    assert.equal(await celular.evaluar(() => !!document.querySelector('#sd-nombre').closest('.campo').querySelector('.error-campo')), false);
+    await elegir(celular, '#sd-dir', 'Jr. Las Flores 12');
+    await elegirDistrito(celular, 'comas', 'comas');
+    await guardarLocal(celular);
+    assert.equal((await locales(celular)).length, 2);
+    assert.match(await texto(celular, '#capas'), /Ya tiene un local con ese nombre/);
+  });
+
+  test('RF-TAL-32: con dos locales ninguno viene marcado; el que se suma desde el aviso queda elegido y lo escrito sigue', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    assert.equal(await celular.evaluar(() => document.querySelectorAll('input[name="pb-sede"]').length), 2);
+    assert.equal(await celular.evaluar(() => document.querySelectorAll('input[name="pb-sede"]:checked').length), 0);
+    await elegir(celular, '#pb-puesto', 'Ayudante de cocina');
+    await elegir(celular, '#pb-min', '1300');
+    await elegir(celular, '#pb-oficio', 'cocina');
+    await elegir(celular, '#pb-nopide');
+    await elegir(celular, '#pb-horario', 'De 6:00 a 14:00, de lunes a sábado');
+    const antes = await celular.evaluar(() => window.C.E.avisos.length);
+    await publicar(celular);
+    assert.equal(await enQue(celular), '#publicar');
+    assert.equal(await celular.evaluar(() => window.C.E.avisos.length), antes);
+    await tocar(celular, '#app [data-accion="sede-nueva"]');
+    await elegir(celular, '#sd-nombre', 'Taller');
+    await elegir(celular, '#sd-dir', 'Jr. Las Flores 12');
+    await elegirDistrito(celular, 'gamarra', 'la-victoria-lima');
+    await guardarLocal(celular);
+    assert.equal(await enQue(celular), '#publicar');
+    assert.equal(await valor(celular, '#pb-puesto'), 'Ayudante de cocina');
+    const nuevo = (await locales(celular)).at(-1);
+    assert.equal(await celular.evaluar(() => document.querySelector('input[name="pb-sede"]:checked')?.value), nuevo.id);
+    await publicar(celular);
+    assert.equal(await enQue(celular), '#mis-avisos');
+    assert.equal(await celular.evaluar(() => window.C.E.avisos.at(-1).sede), nuevo.id);
+  });
+
+  test('RF-TAL-32: con un solo local el aviso dice dónde se trabajará sin pedir que se elija', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    await celular.evaluar(() => { window.C.sede('s2').estado = 'inactivo'; window.C.render(); });
+    assert.equal(await celular.evaluar(() => document.querySelectorAll('input[name="pb-sede"]').length), 0);
+    const donde = await texto(celular, '#pub-donde');
+    for (const parte of ['Local principal', 'Av. Los Trigales 245', 'Los Olivos, Lima']) assert.ok(donde.includes(parte), parte);
+  });
+
+  test('RF-TAL-32: corregir la dirección dice antes lo que trae y quita la revisada; con una entrevista en el local se rechaza y el nombre sí cambia', async () => {
+    await abrirLocales(celular);
+    await editarLocal(celular, 's1');
+    await elegir(celular, '#sd-dir', 'Av. Los Trigales 999');
+    await guardarLocal(celular);
+    assert.match(await texto(celular, '#capas'), /Ana Torres tiene una entrevista en este local/);
+    assert.equal((await locales(celular))[0].direccion, 'Av. Los Trigales 245');
+    await elegir(celular, '#sd-dir', 'Av. Los Trigales 245');
+    await elegir(celular, '#sd-nombre', 'La panadería');
+    await guardarLocal(celular);
+    assert.equal((await locales(celular))[0].nombre, 'La panadería');
+
+    // Una llamada no ocurre en el local: no impide corregir.
+    await celular.evaluar(() => { window.C.E.postulantes.find((x) => x.nombre === 'Ana Torres').cita.modo = 'llamada'; window.C.render(); });
+    await editarLocal(celular, 's1');
+    await elegirDistrito(celular, 'comas', 'comas');
+    await elegir(celular, '#sd-ubi', '');
+    await guardarLocal(celular);
+    const antes = await texto(celular, '#sd-antes');
+    for (const parte of ['deja de estar revisado', 'por llamada', '1 aviso abierto', 'postulantes', 'imprimir el cartel']) assert.ok(antes.includes(parte), parte);
+    assert.equal((await locales(celular))[0].distrito, 'Los Olivos', 'todavía no se guardó');
+    await guardarLocal(celular);
+    assert.deepEqual((await locales(celular))[0], { id: 's1', nombre: 'La panadería', direccion: 'Av. Los Trigales 245', distrito: 'Comas', provincia: 'Lima', estado: '', revisada: false });
+    await irEnMaqueta(celular, 'persona', 'postulacion-p1');
+    assert.match(await texto(celular, '#app'), /El distrito de este puesto cambió\. Antes: Los Olivos, Lima\. Ahora: Comas, Lima\./);
+  });
+
+  test('RF-TAL-32: quitar dice todo lo que lo impide; el quitado sigue a la vista y vuelve', async () => {
+    await abrirLocales(celular);
+    await editarLocal(celular, 's1');
+    await tocar(celular, '#capas [data-accion="sede-quitar"]');
+    const impide = await texto(celular, '#capas .dialogo');
+    for (const parte of ['1 aviso abierto', 'Ayudante de panadería', 'Ana Torres']) assert.ok(impide.includes(parte), parte);
+    assert.equal((await locales(celular))[0].estado, '');
+
+    await celular.evaluar(() => { const { C } = window; C.cerrarTodo(); C.E.avisos.filter((a) => a.sede === 's2').forEach((a) => { a.estado = 'cerrado'; }); C.render(); });
+    await editarLocal(celular, 's2');
+    await tocar(celular, '#capas [data-accion="sede-quitar"][data-id="s2"]');
+    assert.equal((await locales(celular))[1].estado, 'inactivo');
+    assert.match(await texto(celular, '#locales-quitados'), /Tienda de Comas[\s\S]*Quitado/);
+    await tocar(celular, '#app [data-accion="sede-volver"]');
+    assert.equal((await locales(celular))[1].estado, '');
+
+    // El último activo no se quita.
+    await abrirLocales(celular);
+    await celular.evaluar(() => { const { C } = window; C.sede('s2').estado = 'inactivo'; C.E.avisos.filter((a) => a.negocio === 'trigo').forEach((a) => { a.estado = 'cerrado'; }); C.E.postulantes.forEach((x) => { delete x.cita; x.etapa = 'nuevo'; }); C.render(); });
+    await editarLocal(celular, 's1');
+    await tocar(celular, '#capas [data-accion="sede-quitar"]');
+    assert.match(await texto(celular, '#capas .dialogo'), /Es su único local/);
+    assert.equal((await locales(celular))[0].estado, '');
+  });
+
+  test('RF-TAL-32: el aviso, la lista y el cartel dicen el distrito con su provincia', async () => {
+    for (const [rol, ruta] of [['visita', 'avisos'], ['visita', 'aviso-a1']]) {
+      await abrirMaqueta(celular, servidor.origen, rol, ruta);
+      assert.ok((await texto(celular, '#app')).includes('Los Olivos, Lima'), ruta);
+    }
+    await abrirCartel(celular, 'a1');
+    assert.ok((await texto(celular, '#cartel')).includes('Los Olivos, Lima'));
   });
 
   test('RF-TAL-30: los avisos de ejemplo usan el catálogo de su oficio, con sus grupos y el tope', async () => {
