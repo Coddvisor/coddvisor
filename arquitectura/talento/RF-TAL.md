@@ -1944,3 +1944,60 @@ a aprobar por la fundadora.)
 - Dado alguien que no es del equipo, o del equipo sin el segundo paso o sin la
   parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
   cuando pide la cola de pedidos o decide uno, entonces se rechaza.
+
+## RF-TAL-39 Buscar avisos por oficio y distrito, y ver todos los suyos
+
+Ola: 5
+
+**La regla.** Ninguna lista de avisos se corta en silencio ni obliga a leerla
+entera para hallar lo que se busca.
+
+- Quien busca trabajo filtra la lista pública (RF-TAL-07) por oficio, por
+  distrito o por los dos, uno de cada uno. Los dos se eligen de su lista: el
+  oficio, del catálogo de oficios; el distrito, de la lista oficial del país
+  (RF-TAL-32). Nunca se escriben a mano, para que dos distritos con el mismo
+  nombre no se mezclen. La lista filtrada es la misma de RF-TAL-07, con lo
+  mismo a la vista y lo mismo oculto: del más nuevo al más viejo, por cursor,
+  y se puede guardar en el borde. El filtro queda en la dirección de la
+  página: se comparte y «Atrás» lo conserva. Si no hay avisos con ese filtro,
+  la página lo dice y ofrece quitarlo. Un aviso cuyo local todavía no tiene
+  distrito de la lista sale sin filtro y no sale al filtrar por distrito.
+- El filtro elige avisos, nunca personas. No ordena por parecido, no puntúa y
+  no esconde nada que no pida quien busca (principio 2).
+- El negocio ve todos sus avisos en Mis avisos, de los locales donde publica
+  o revisa (RF-TAL-18), por páginas y con «Ver más», del más nuevo al más
+  viejo. Ninguno desaparece porque el negocio tenga muchos.
+
+**De fábrica.** Nada: es igual para todos. Los oficios son el catálogo de
+Talento y los distritos, la lista del país.
+
+**Casos que cubre su prueba:**
+
+- Dado avisos de cocina en dos distritos y uno de caja, cuando se filtra por
+  cocina y uno de esos distritos, entonces llegan solo los de cocina de ese
+  distrito, del más nuevo al más viejo.
+- Dado una lista filtrada con más avisos que una página, cuando se piden más,
+  entonces llegan por cursor con el mismo filtro, y ninguno se repite ni se
+  salta.
+- Dado dos distritos con el mismo nombre en provincias distintas, cuando se
+  filtra por uno, entonces no llegan los avisos del otro.
+- Dado un oficio que no está en el catálogo o un distrito que no está en la
+  lista del país, cuando se pide la lista, entonces se rechaza como dato
+  inválido.
+- Dado un local que corrige su distrito (RF-TAL-32), cuando se filtra por el
+  distrito nuevo, entonces su aviso publicado sale ahí y ya no en el de antes.
+- Dado un aviso de un local sin distrito de la lista, entonces sale en la
+  lista sin filtro y no sale al filtrar por ningún distrito.
+- Dado la lista filtrada, entonces lleva la misma orden de caché que la lista
+  sin filtro.
+- Dados miles de avisos a la vista, cuando se filtra por un distrito o por un
+  oficio, entonces la base lee con un índice y no recorre la tabla.
+- Dado un negocio con más avisos que una página, cuando abre Mis avisos y
+  pide «Ver más» hasta el final, entonces ve cada aviso una vez, también los
+  más antiguos.
+- Dado un encargado de un local, cuando pide más avisos en Mis avisos,
+  entonces solo llegan los de su local.
+
+(Escrito el 20-dic-2026, R31, a aprobar por la fundadora. Antes, buscar y
+filtrar estaba fuera de R12 como ronda propia, y Mis avisos traía a lo más
+200 avisos, sin decirlo.)
