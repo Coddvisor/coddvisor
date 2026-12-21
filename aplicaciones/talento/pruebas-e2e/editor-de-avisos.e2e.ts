@@ -2,43 +2,11 @@
 // 04). Si la respuesta de guardar, publicar o cerrar se pierde, el pedido llegó
 // igual: tocar otra vez no lo hace dos veces ni dice que otra persona cambió el
 // aviso.
-//
-// Las ayudas (entrar con el Google falso, abrir el negocio) son las de
-// editar-aviso.e2e.ts.
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
-import { ORIGEN, PERSONAS } from "./personas.ts";
-
-async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
-  const r = await fetch(`${ORIGEN}${ruta}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(cuerpo),
-  });
-  return r.json();
-}
-
-/** Entra con el Google falso: vuelve al servidor con un código de un solo uso. */
-async function entrarComo(page: Page, { correo, nombre }: { correo: string; nombre: string }) {
-  const perfil = {
-    sub: `sub-${crypto.randomUUID()}`,
-    email: correo,
-    email_verified: true,
-    name: nombre,
-  };
-  await page.route("https://accounts.google.com/**", async (ruta) => {
-    const pedido = new URL(ruta.request().url());
-    const { codigo } = (await alServidor("/__prueba/codigo", perfil)) as { codigo: string };
-    const vuelta = new URL(pedido.searchParams.get("redirect_uri") ?? "");
-    vuelta.searchParams.set("code", codigo);
-    vuelta.searchParams.set("state", pedido.searchParams.get("state") ?? "");
-    await ruta.fulfill({ status: 302, headers: { location: vuelta.toString() } });
-  });
-  await page.goto("/entrar");
-  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
-  await expect(page).toHaveURL(/\/cuenta$/);
-}
+import { entrarComo, perfilDe } from "./escenario.ts";
+import { PERSONAS } from "./personas.ts";
 
 /** Abre su negocio con un RUC activo de prueba. */
 async function abrirNegocio(page: Page, razonSocial: string) {
@@ -66,14 +34,25 @@ async function completarLaOpcion(page: Page) {
   await campo(page, "talento.editor.dias").fill("5");
 }
 
-/** El próximo pedido con este método y ruta llega al servidor, pero su respuesta no vuelve. */
-async function perderLaRespuesta(page: Page, metodo: string, ruta: RegExp) {
+/**
+ * El próximo pedido con este método y ruta llega al servidor, pero su respuesta no vuelve:
+ * se corta, o en su lugar llega la página de error de un intermediario con ese estado.
+ * `mientras` es lo que la persona hace antes de saber que se perdió.
+ */
+async function perderLaRespuesta(
+  page: Page,
+  metodo: string,
+  ruta: RegExp,
+  { estado, mientras }: { estado?: number; mientras?: () => Promise<void> } = {},
+) {
   let perdida = false;
   await page.route(ruta, async (r) => {
     if (perdida || r.request().method() !== metodo) return r.fallback();
     perdida = true;
     await r.fetch();
-    await r.abort();
+    await mientras?.();
+    if (estado) await r.fulfill({ status: estado, contentType: "text/html", body: "<html>" });
+    else await r.abort();
   });
 }
 
@@ -131,7 +110,7 @@ test("RF-TAL-03: si se pierde la respuesta al guardar, tocar otra vez guarda sin
   page,
 }) => {
   test.setTimeout(180_000);
-  await entrarComo(page, PERSONAS.duenaReintentos);
+  await entrarComo(page, perfilDe(PERSONAS.duenaReintentos));
   await abrirNegocio(page, "Panadería de los Reintentos S.A.C.");
   const guardar = boton(page, "talento.editor.guardar");
   const sinRespuesta = page.getByText(texto("talento.editor.sin_red"));
@@ -181,9 +160,19 @@ test("RF-TAL-03: si se pierde la respuesta al guardar, tocar otra vez guarda sin
   await guardar.click();
   await expect(deOtro).toBeVisible();
   expect(await puestos(page)).toEqual(["Lo que puso la encargada"]);
-  // Y repetido tal cual tampoco dice que quedó guardado.
   await page.reload();
   await expect(puesto).toHaveValue("Lo que puso la encargada");
+  // Lo mismo repetido tal cual: el envío sí había llegado, pero después guardó otra
+  // persona. No se dice que quedó guardado.
+  await puesto.fill("Panadero de tarde");
+  await perderLaRespuesta(page, "PUT", UN_AVISO);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await guardarDesdeOtroLado(page, "Lo que puso la encargada");
+  await guardar.click();
+  await expect(deOtro).toBeVisible();
+  await expect(guardado).toHaveCount(0);
+  await page.reload();
 
   // 5. Lo mismo en un aviso nuevo: queda uno solo, con lo último.
   await page.goto("/avisos/nuevo");
@@ -202,7 +191,7 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   page,
 }) => {
   test.setTimeout(180_000);
-  await entrarComo(page, PERSONAS.duenaPublicaSinRespuesta);
+  await entrarComo(page, perfilDe(PERSONAS.duenaPublicaSinRespuesta));
   await abrirNegocio(page, "Bodega sin Respuesta S.A.C.");
   const envios = anotarEnvios(page);
 
@@ -242,7 +231,7 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   });
   await page.getByRole("link", { name: "Repartidor" }).click();
   await boton(page, "talento.editor.cerrar").click();
-  await expect(page.getByText(texto("identidad.errores.sin_red"))).toBeVisible();
+  await expect(page.getByText(texto("talento.editor.sin_red_al_cerrar"))).toBeVisible();
   await boton(page, "talento.editor.cerrar").click();
   await expect.poll(() => envios.filter((e) => e.ruta.endsWith("/cerrar")).length).toBe(2);
   const cierres = envios.filter((e) => e.ruta.endsWith("/cerrar"));
@@ -257,7 +246,7 @@ test("RF-TAL-03: lo escrito en el editor sigue ahí al volver, hasta que se guar
   page,
 }) => {
   test.setTimeout(180_000);
-  await entrarComo(page, PERSONAS.duenaBorrador);
+  await entrarComo(page, perfilDe(PERSONAS.duenaBorrador));
   await abrirNegocio(page, "Restaurante del Borrador S.A.C.");
   const puesto = campo(page, "talento.editor.puesto");
   const tareas = campo(page, "talento.editor.tareas");
@@ -289,10 +278,24 @@ test("RF-TAL-03: lo escrito en el editor sigue ahí al volver, hasta que se guar
   // Un aviso ya guardado también conserva el cambio sin guardar.
   await volver(page);
   await enlace(page, "Mozo").click();
+  const sinGuardar = page.getByText(texto("talento.editor.sin_guardar"));
+  await expect(sinGuardar).toHaveCount(0);
   await puesto.fill("Mozo de salón");
   await volver(page);
   await enlace(page, "Mozo").click();
   await expect(puesto).toHaveValue("Mozo de salón");
+  // Se dice que eso no está guardado, y se puede dejar.
+  await expect(sinGuardar).toBeVisible();
+  await boton(page, "talento.editor.descartar").click();
+  await expect(puesto).toHaveValue("Mozo");
+  await expect(sinGuardar).toHaveCount(0);
+  await volver(page);
+  await enlace(page, "Mozo").click();
+  await expect(puesto).toHaveValue("Mozo");
+  await expect(sinGuardar).toHaveCount(0);
+  await puesto.fill("Mozo de salón");
+  await volver(page);
+  await enlace(page, "Mozo").click();
 
   // Si otra persona lo guardó mientras tanto, se muestra lo suyo, no lo viejo.
   await guardarDesdeOtroLado(page, "Azafata");
@@ -301,13 +304,191 @@ test("RF-TAL-03: lo escrito en el editor sigue ahí al volver, hasta que se guar
   await expect(puesto).toHaveValue("Azafata");
 });
 
+test("RF-TAL-03: un aviso nuevo que quedó sin respuesta no se pisa al volver a «Publicar un aviso»", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, perfilDe(PERSONAS.duenaVuelveAlNuevo));
+  await abrirNegocio(page, "Almacén que Vuelve S.A.C.");
+  const puesto = campo(page, "talento.editor.puesto");
+  const tareas = campo(page, "talento.editor.tareas");
+  const guardar = boton(page, "talento.editor.guardar");
+  const sinRespuesta = page.getByText(texto("talento.editor.sin_red"));
+  const guardado = page.getByText(texto("talento.editor.guardado"));
+  const unAviso = /\/avisos\/[0-9a-f-]{36}/;
+
+  // El pedido no salió: el aviso no existe y se sigue en el formulario nuevo.
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Almacenero");
+  await page.route(AVISOS, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()), {
+    times: 1,
+  });
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await volver(page);
+  await otroAviso(page);
+  await expect(puesto).toHaveValue("Almacenero");
+  await expect(page).toHaveURL(/\/avisos\/nuevo$/);
+
+  // Llegó y la respuesta se perdió: al volver se abre ese aviso, con lo escrito después.
+  await perderLaRespuesta(page, "POST", AVISOS);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await tareas.fill("Contar las cajas");
+  await volver(page);
+  await otroAviso(page);
+  await expect(page).toHaveURL(unAviso);
+  await expect(puesto).toHaveValue("Almacenero");
+  await expect(tareas).toHaveValue("Contar las cajas");
+
+  // Y «Publicar un aviso» empieza en blanco: crea otro, no pisa el anterior.
+  await volver(page);
+  await otroAviso(page);
+  await expect(puesto).toHaveValue("");
+  await puesto.fill("Estibador");
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  expect((await puestos(page)).sort()).toEqual(["Almacenero", "Estibador"]);
+});
+
+test("RF-TAL-03: lo escrito después de un guardado sin respuesta sigue ahí al volver (EX-12)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, perfilDe(PERSONAS.duenaSigueEscribiendo));
+  await abrirNegocio(page, "Reparto que Sigue S.A.C.");
+  const puesto = campo(page, "talento.editor.puesto");
+  const tareas = campo(page, "talento.editor.tareas");
+  const guardar = boton(page, "talento.editor.guardar");
+  const sinRespuesta = page.getByText(texto("talento.editor.sin_red"));
+  const guardado = page.getByText(texto("talento.editor.guardado"));
+  const deOtro = page.getByText(texto("talento.errores.aviso_cambio"));
+
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Conductor");
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+
+  // En el teléfono se cambia de aplicación y se vuelve: la página relee el aviso con el
+  // editor abierto, y tocar otra vez sigue sin acusar a nadie.
+  await puesto.fill("Conductor de reparto");
+  await perderLaRespuesta(page, "PUT", UN_AVISO);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  const releido = page.waitForResponse(
+    (r) => r.request().method() === "GET" && UN_AVISO.test(r.url()),
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await releido;
+  // Lo que la relectura haga después de leer, ya lo hizo.
+  await page.waitForTimeout(1_000);
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+
+  // Un aviso ya guardado: el cambio llega, la respuesta no, y se sigue escribiendo.
+  await puesto.fill("Chofer");
+  await perderLaRespuesta(page, "PUT", UN_AVISO);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await tareas.fill("Repartir los pedidos");
+  await volver(page);
+  await enlace(page, "Chofer").click();
+  await expect(tareas).toHaveValue("Repartir los pedidos");
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+
+  // En un aviso nuevo se pierde el alta y, al corregirlo, también el cambio.
+  await volver(page);
+  await otroAviso(page);
+  await puesto.fill("Cargador");
+  await perderLaRespuesta(page, "POST", AVISOS);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await puesto.fill("Cargador de noche");
+  // Sigue escribiendo mientras el cambio va en camino, y ya no toca nada más.
+  await perderLaRespuesta(page, "PUT", UN_AVISO, {
+    mientras: () => tareas.fill("Cargar el camión"),
+  });
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await volver(page);
+  await enlace(page, "Cargador de noche").click();
+  await expect(tareas).toHaveValue("Cargar el camión");
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+});
+
+test("RF-TAL-03: un 502 o un 504 del camino no es un no: repetir no acusa a otra persona", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, perfilDe(PERSONAS.duenaIntermediario));
+  await abrirNegocio(page, "Vivero del Camino S.A.C.");
+  const puesto = campo(page, "talento.editor.puesto");
+  const guardar = boton(page, "talento.editor.guardar");
+  const sinRespuesta = page.getByText(texto("talento.editor.sin_red"));
+  const guardado = page.getByText(texto("talento.editor.guardado"));
+  const deOtro = page.getByText(texto("talento.errores.aviso_cambio"));
+
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Jardinero");
+  await perderLaRespuesta(page, "POST", AVISOS, { estado: 504 });
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+
+  // También cuando lo que responde el 502 es el reintento del envío anterior.
+  await puesto.fill("Jardinero mayor");
+  await perderLaRespuesta(page, "PUT", UN_AVISO, { estado: 504 });
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await puesto.fill("Jardinero jefe");
+  await perderLaRespuesta(page, "PUT", UN_AVISO, { estado: 502 });
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+  expect(await puestos(page)).toEqual(["Jardinero jefe"]);
+});
+
+test("RF-TAL-03: al salir de la cuenta no queda lo escrito en el editor (EX-12)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const duena = perfilDe(PERSONAS.duenaSaleDelEditor);
+  await entrarComo(page, duena);
+  await abrirNegocio(page, "Librería que Sale S.A.C.");
+  const puesto = campo(page, "talento.editor.puesto");
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Lo que dejó a medias");
+
+  // Sale desde «Mi cuenta» sin recargar la página.
+  await page.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
+  await page.getByRole("link", { name: texto("talento.menu.mi_cuenta") }).click();
+  await page.getByRole("button", { name: texto("talento.cuenta.salir") }).click();
+  await expect(page).not.toHaveURL(/\/cuenta$/);
+  // Vuelve a entrar en otra pestaña y en esta regresa al editor, todavía sin recargar.
+  await entrarComo(await page.context().newPage(), duena);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/avisos\/nuevo$/);
+  await expect(puesto).toHaveValue("");
+});
+
 // Su puesto no se repite en otra prueba: la lista pública del inicio, que revisa
 // recorrido.e2e.ts, nombra cada tarjeta por su puesto.
 test("RF-TAL-18: con más de un local, la lista y el aviso publicado dicen de cuál es, y si pide experiencia", async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  await entrarComo(page, PERSONAS.duenaDosLocales);
+  await entrarComo(page, perfilDe(PERSONAS.duenaDosLocales));
   await abrirNegocio(page, "Cafetería de los Dos Locales S.A.C.");
 
   // El segundo local se suma a la respuesta: cómo se suma lo prueba integrantes.e2e.ts.
@@ -348,7 +529,7 @@ test("RF-TAL-03: las tareas se escriben una por línea: Enter no publica, y el a
   page,
 }) => {
   test.setTimeout(180_000);
-  await entrarComo(page, PERSONAS.duenaTareas);
+  await entrarComo(page, perfilDe(PERSONAS.duenaTareas));
   await abrirNegocio(page, "Ferretería de las Tareas S.A.C.");
   const envios = anotarEnvios(page);
   const tareas = campo(page, "talento.editor.tareas");
@@ -375,7 +556,7 @@ test("RF-TAL-04: si «Publicar otra vez» pide cambiar el aviso, se dice que hay
   page,
 }) => {
   test.setTimeout(180_000);
-  await entrarComo(page, PERSONAS.duenaOtraVez);
+  await entrarComo(page, perfilDe(PERSONAS.duenaOtraVez));
   await abrirNegocio(page, "Lavandería de Otra Vez S.A.C.");
   await page.goto("/avisos/nuevo");
   await campo(page, "talento.editor.puesto").fill("Planchadora");
@@ -394,9 +575,17 @@ test("RF-TAL-04: si «Publicar otra vez» pide cambiar el aviso, se dice que hay
       json: { ...(await respuesta.json()), situacion: "pausado" },
     });
   });
-  await page.route(PUBLICAR, (r) => r.fulfill({ status: 422, json: fallo }));
+  let cortado = false;
+  await page.route(PUBLICAR, async (r) => {
+    if (cortado) return r.fulfill({ status: 422, json: fallo });
+    cortado = true;
+    await r.abort();
+  });
   await enlace(page, "Planchadora").click();
   const otraVez = boton(page, "talento.editor.publicar_otra_vez");
+  // Sin respuesta: se dice que no se sabe si se publicó.
+  await otraVez.click();
+  await expect(page.getByRole("alert")).toHaveText(texto("talento.editor.sin_red_al_publicar"));
   await otraVez.click();
   await expect(page.getByRole("alert")).toHaveText(texto("talento.editor.otra_vez.bajo_el_minimo"));
   fallo = { clave: "talento.errores.demasiadas_opciones", detalle: ["2"] };

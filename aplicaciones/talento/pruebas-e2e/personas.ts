@@ -159,4 +159,17 @@ export const PERSONAS = {
   duenaDosLocales: { correo: "duena-de-dos-locales@example.com", nombre: "Dueña de Prueba" },
   duenaTareas: { correo: "duena-de-las-tareas@example.com", nombre: "Dueña de Prueba" },
   duenaOtraVez: { correo: "duena-que-publica-otra-vez@example.com", nombre: "Dueña de Prueba" },
+  duenaVuelveAlNuevo: {
+    correo: "duena-que-vuelve-al-nuevo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaSigueEscribiendo: {
+    correo: "duena-que-sigue-escribiendo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaIntermediario: { correo: "duena-del-intermediario@example.com", nombre: "Dueña de Prueba" },
+  duenaSaleDelEditor: {
+    correo: "duena-que-sale-del-editor@example.com",
+    nombre: "Dueña de Prueba",
+  },
 } as const;
