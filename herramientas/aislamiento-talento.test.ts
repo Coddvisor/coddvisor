@@ -55,11 +55,10 @@ describe("RNF-SEG-01: cuándo corre «Aislamiento en la base de Talento»", () =
   it("RNF-SEG-01: el ensayo corre con cada carpeta que llega a la base pública, y con ninguna solo del ERP (paso 7)", () => {
     // Una migración común o de la base pública cambia la base de Talento: su
     // aislamiento se ensaya. La del ERP no la toca.
-    for (const carpeta of BASES["talento-comunidad"].carpetas)
+    const deTalento: readonly string[] = BASES["talento-comunidad"].carpetas;
+    for (const carpeta of deTalento)
       assert.include(flujo, `- 'paquetes/base/${carpeta}/**'`, carpeta);
-    for (const carpeta of BASES.gestion.carpetas.filter(
-      (c) => !BASES["talento-comunidad"].carpetas.includes(c),
-    ))
+    for (const carpeta of BASES.gestion.carpetas.filter((c) => !deTalento.includes(c)))
       assert.notInclude(flujo, carpeta, carpeta);
   });
 
