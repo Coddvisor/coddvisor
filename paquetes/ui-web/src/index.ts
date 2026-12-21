@@ -16,6 +16,7 @@ export {
   type Opcion,
   Selector,
 } from "./Campos.tsx";
+export { Cartel, type PapelDelCartel, type PropsDelCartel } from "./Cartel.tsx";
 export { CodigoQR, type PropsDelCodigoQR } from "./CodigoQR.tsx";
 export { type Dato, Formulario, ListaDeDatos, Pila, Tarjeta } from "./Composicion.tsx";
 export { Confirmacion, type PropsDeConfirmacion } from "./Confirmacion.tsx";

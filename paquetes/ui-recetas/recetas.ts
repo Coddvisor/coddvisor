@@ -757,6 +757,43 @@ export const codigoQR = tv({
 });
 
 /**
+ * El cartel para la puerta (RF-TAL-31, R19 decisión 6): un dibujo a escala del papel. Un solo diseño
+ * sirve para A4 y para A5, que tienen la misma proporción: cada medida es una fracción del ancho de la
+ * hoja (`cqw`), y por eso es la única receta que escribe sus medidas a mano. Los tokens no pueden
+ * decirlas: una medida de DTCG solo existe en px o rem, y el papel no se mide así. Oscuro sobre claro
+ * en los dos modos, con los colores del código (`qr`), porque es el dibujo de una hoja. Al imprimir
+ * sale entero, con su fondo y su franja (`print-color-adjust`).
+ */
+export const cartel = tv({
+  slots: {
+    raiz: "@container block w-full overflow-hidden bg-qr-background text-qr [print-color-adjust:exact]",
+    hoja: "flex size-full flex-col font-sans",
+    franja: "flex h-[2.4cqw] shrink-0",
+    papel1: "flex-1 bg-brand-stripe-1",
+    papel2: "flex-1 bg-brand-stripe-2",
+    papel3: "flex-1 bg-brand-stripe-3",
+    papel4: "flex-1 bg-brand-stripe-4",
+    papel5: "flex-1 bg-brand-stripe-5",
+    papel6: "flex-1 bg-brand-stripe-6",
+    papel7: "flex-1 bg-brand-stripe-7",
+    cuerpo: "flex min-h-0 flex-1 flex-col justify-between gap-[2cqw] px-[7cqw] py-[5.5cqw]",
+    encabezado: "text-[6cqw] leading-[1.1] font-medium",
+    puesto: "text-[8.5cqw] leading-[1.05] font-medium wrap-break-word line-clamp-2",
+    distrito: "mt-[1cqw] text-[4.5cqw] leading-[1.1]",
+    sueldos: "flex flex-col gap-[1cqw]",
+    sueldo: "text-[5cqw] leading-[1.15] font-medium tabular-nums",
+    codigo: "flex items-center gap-[5cqw]",
+    cuadro: "w-[33cqw] shrink-0",
+    llamado: "flex flex-col gap-[1.5cqw]",
+    llamadoTitulo: "text-[5cqw] leading-[1.1] font-medium",
+    instruccion: "text-[4cqw] leading-[1.25]",
+    direccion: "font-mono text-[3.8cqw] leading-[1.1] wrap-anywhere",
+    nombre: "text-[4.5cqw] leading-[1.1] font-medium",
+    pie: "flex flex-col gap-[0.6cqw] text-[2.8cqw] leading-[1.25]",
+  },
+});
+
+/**
  * Un gráfico de barras (RF-TAL-24): las cifras de un período, una barra por
  * hora o por día. No escribe sus cifras (EX-21): muestra una sola, la de la
  * barra elegida, que cambia al tocar otra o al recorrerlas con el teclado. El

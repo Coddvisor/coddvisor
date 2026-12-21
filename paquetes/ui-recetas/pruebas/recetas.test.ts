@@ -29,10 +29,15 @@ import {
 } from "../publico.ts";
 
 const FUENTE = readFileSync(join(import.meta.dirname, "..", "recetas.ts"), "utf8");
-/** Cada clase escrita en una cadena de recetas.ts. */
-const clases = [...FUENTE.matchAll(/"([^"\n]*)"/g)].flatMap((m) =>
-  (m[1] as string).split(/\s+/).filter(Boolean),
-);
+/**
+ * La receta del cartel, la única que escribe medidas a mano: es un dibujo a escala del papel y cada
+ * medida es una fracción de su ancho (`cqw`), que un token no puede decir (R19, RF-TAL-31).
+ */
+const RECETA_DEL_CARTEL = /export const cartel = tv\(\{[\s\S]*?\n\}\);/;
+const clasesDe = (texto: string) =>
+  [...texto.matchAll(/"([^"\n]*)"/g)].flatMap((m) => (m[1] as string).split(/\s+/).filter(Boolean));
+/** Cada clase escrita en una cadena de recetas.ts, menos las del cartel. */
+const clases = clasesDe(FUENTE.replace(RECETA_DEL_CARTEL, ""));
 
 describe("ui-recetas: solo clases de token", () => {
   it("RF-TAL-19: ninguna receta escribe un color, un tamaño o un tiempo a mano", () => {
@@ -40,12 +45,24 @@ describe("ui-recetas: solo clases de token", () => {
     const aMano = clases.filter(
       (c) =>
         /#[0-9a-f]{3,8}\b/i.test(c) ||
-        /\[(?!var\()[^\]]*\d(?:px|rem|em|ms|s|%)/.test(c) ||
+        /\[(?!var\()[^\]]*\d(?:px|rem|em|ms|s|%|cqw|vw|vh)/.test(c) ||
         /-(?:50|[1-9]00|950)\b/.test(c) ||
         /^(?:[a-z-]+:)*(?:text|bg|border|outline)-(?:red|blue|green|gray|slate|zinc|neutral|white|black|amber|orange|sky)\b/.test(
           c,
         ) ||
         /^(?:[a-z-]+:)*duration-\d/.test(c),
+    );
+    assert.deepStrictEqual(aMano, []);
+  });
+
+  it("RF-TAL-31: el cartel escribe a mano solo fracciones del ancho del papel, y ningún color", () => {
+    const delCartel = clasesDe(RECETA_DEL_CARTEL.exec(FUENTE)?.[0] ?? "");
+    assert.isNotEmpty(delCartel);
+    const aMano = delCartel.filter(
+      (c) =>
+        /#[0-9a-f]{3,8}\b/i.test(c) ||
+        /\[(?!var\()[^\]]*\d(?:px|rem|em|ms|s|%|vw|vh)\]/.test(c) ||
+        /-(?:50|[1-9]00|950)\b/.test(c),
     );
     assert.deepStrictEqual(aMano, []);
   });
