@@ -977,3 +977,35 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
   .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
 }
+
+/* ======================================================
+   El CV a toques (RF-TAL-29, ronda R17): una pregunta por pantalla
+   ====================================================== */
+.pagina-cv { max-width: 640px; padding-top: var(--s-6); }
+.cv-paso { display: flex; flex-direction: column; gap: var(--s-5); }
+.cv-cab { display: grid; gap: var(--s-2); justify-items: start; }
+.cv-cab .barra-meta { width: 100%; }
+.cv-pregunta { display: grid; gap: var(--s-2); }
+.cv-op { align-items: center; min-height: var(--alto-fila); padding: var(--s-2) var(--s-4); border: 1px solid var(--borde); border-radius: var(--r-panel); background: var(--tarjeta); }
+.cv-op:hover { border-color: var(--borde-control); }
+.cv-op:has(input:checked) { border-color: var(--enlace); background: var(--fila-elegida); }
+.cv-op:has(input:focus-visible) { outline: 2px solid var(--enlace); outline-offset: 2px; }
+.cv-op input { margin: 0; }
+.cv-puntos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.cv-puntos li { display: flex; align-items: center; gap: var(--s-2); min-height: var(--alto-control); }
+.cv-puntos .ic { color: var(--correcto); flex: none; }
+.cv-lista { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-1); }
+.cv-hoja { display: grid; gap: var(--s-5); }
+.cv-quien { display: grid; gap: var(--s-1); }
+.cv-nombre { font-size: var(--t-h1); font-weight: var(--peso-titulo); line-height: 1.12; letter-spacing: var(--track-titulo); overflow-wrap: anywhere; }
+.cv-seccion { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--borde); }
+.cv-seccion h2 { font-size: var(--t-lead); }
+.cv-trabajo { display: grid; gap: var(--s-2); }
+.puerta-cv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; }
+.puerta-cv__ico { display: grid; place-items: center; width: var(--alto-control); height: var(--alto-control); border-radius: var(--r-panel); background: var(--fila-elegida); color: var(--enlace); }
+.puerta-cv__texto { display: grid; gap: var(--s-1); }
+.puerta-cv__texto h2 { font-size: var(--t-lead); }
+@media (max-width: 760px) {
+  .puerta-cv { grid-template-columns: auto minmax(0, 1fr); }
+  .puerta-cv .btn { grid-column: 1 / -1; }
+}

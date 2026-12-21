@@ -10,14 +10,14 @@ por su prueba, que nombra su requerimiento.
 
 - [ ] T1 Las pantallas del CV en `prototipos/talento-rediseno/`: la puerta, los dos caminos, la revisión y el guardado. Cumple: RF-TAL-29, EX-10.
   Hecho cuando: las pruebas de la maqueta pasan y la fundadora, o quien ella nombre, aprobó las capturas a 360 px en claro y en oscuro.
-- [ ] T2 Las palabras del CV en `talento-cv.json`, con su entrada `@coddvisor/textos/cv`, y las pruebas de los textos que la miran. Necesita: T1. Cumple: RF-TAL-29, EX-01, EX-04, EX-19.
-  Hecho cuando: las pruebas «todo texto del CV trata de usted y tiene menos de 25 palabras» y «ninguna clave queda sin usar» pasan con la entrada nueva.
+- [x] T2 Las palabras del CV en `talento-cv.json`, con su entrada `@coddvisor/textos/cv`, y las pruebas de los textos que la miran. Necesita: T1. Cumple: RF-TAL-29, EX-01, EX-04, EX-19.
+  Hecho cuando: las pruebas «todo texto del CV trata de usted y tiene menos de 25 palabras» y «ninguna clave queda sin usar» pasan con la entrada nueva. (hecha por FA, 2026-12-18)
 - [ ] T3 `paises/pe/cv.json` y su generador: tarjetas de los nueve oficios y generales, las cuatro preguntas, tiempos, estudios, horarios y topes. Necesita: T2. Cumple: RF-TAL-29.
   Hecho cuando: pasan «cada oficio de la base, salvo otro, tiene sus tarjetas», «todo código de oficio de los datos existe en la base», «ninguna pregunta ni tarjeta dice un parentesco ni a quién cuidó» y «lo generado es igual a la fuente», y la fundadora revisó las frases.
-- [ ] T4 El modelo del CV y sus topes. Necesita: T3. Cumple: RF-TAL-29.
-  Hecho cuando: pasan las pruebas de 3 trabajos, 6 tareas, 2 propias de 120 letras, el largo de cada campo, los cuatro «no» sin secciones vacías y que «Todavía no» no lleva estudios.
-- [ ] T5 El PDF: la letra, los anchos, partir líneas y lo que la letra no tiene. Necesita: T4. Cumple: RF-TAL-29.
-  Hecho cuando: con `pdfjs-dist`, el CV más largo es una hoja con tildes y eñe y sin ningún dato vetado, y sin celular no lleva ninguno.
+- [x] T4 El modelo del CV y sus topes. Necesita: T3. Cumple: RF-TAL-29.
+  Hecho cuando: pasan las pruebas de 3 trabajos, 6 tareas, 2 propias de 120 letras, el largo de cada campo, los cuatro «no» sin secciones vacías y que «Todavía no» no lleva estudios. (hecha por FA, 2026-12-18)
+- [x] T5 El PDF: la letra, los anchos, partir líneas y lo que la letra no tiene. Necesita: T4. Cumple: RF-TAL-29.
+  Hecho cuando: con `pdfjs-dist`, el CV más largo es una hoja con tildes y eñe y sin ningún dato vetado, y sin celular no lleva ninguno. (hecha por FA, 2026-12-18)
 
 ## S2, las pantallas
 
