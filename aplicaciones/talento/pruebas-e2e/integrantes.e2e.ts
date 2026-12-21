@@ -143,6 +143,11 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   // Una tabla, con las iniciales de cada persona, e «Invitar» arriba de ella (EX-08).
   const personas = page.getByRole("table", { name: texto("talento.integrantes.lista") });
   const filas = personas.locator("tbody").getByRole("row");
+  // Las columnas, con los nombres de la maqueta aprobada.
+  await expect(personas.getByRole("columnheader")).toHaveText([
+    texto("talento.integrantes.persona"),
+    texto("talento.integrantes.que_puede"),
+  ]);
   await expect(filas).toHaveCount(1);
   await expect(filas.first()).toContainText("DP");
   const invitar = page.getByRole("button", { name: texto("talento.integrantes.invitar") });

@@ -633,7 +633,7 @@ function SuEquipo() {
         nombre={texto("talento.integrantes.lista")}
         columnas={[
           { clave: "persona", titulo: texto("talento.integrantes.persona") },
-          { clave: "rol", titulo: texto("talento.integrantes.rol_de") },
+          { clave: "rol", titulo: texto("talento.integrantes.que_puede") },
         ]}
         filas={lista.map((i) => ({
           id: i.id,
