@@ -66,7 +66,8 @@ begin
      or (tg_op = 'UPDATE' and new.division_territorial is not distinct from old.division_territorial) then
     return new;
   end if;
-  select e.pais_codigo into v_pais from nucleo.empresa e
+  -- strict: si quien escribe no viera la empresa, falla en vez de dejar pasar un código sin revisarlo.
+  select e.pais_codigo into strict v_pais from nucleo.empresa e
     where e.tenant_id = new.tenant_id and e.id = new.empresa_id;
   -- Un país sin lista todavía: el local se abre como hoy, con lo que escribió.
   if not exists (select 1 from nucleo.division_territorial d
