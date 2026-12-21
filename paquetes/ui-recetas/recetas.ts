@@ -420,6 +420,11 @@ export const pila = tv({
 });
 export type PropsDePila = VariantProps<typeof pila>;
 
+/** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
+export const anuncio = tv({
+  variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },
+});
+
 /** Un área para escribir varias líneas: la forma del campo, con relleno arriba y abajo. */
 export const areaDeTexto = tv({
   base: [
