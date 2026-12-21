@@ -193,8 +193,16 @@ export const CONTROL_QUE_APUNTA_FUERA: Readonly<Record<string, string>> = {
 // su imagen.
 const PROPIO = (n: string) =>
   `${n}.nspname not in ('pg_catalog', 'information_schema', '${ESQUEMA_DE_EXTENSIONES}', ${DE_PROVEEDOR}) and ${n}.nspname not like 'pg\\_%'`;
-/** Tablas de control que solo se anexan: llevan los candados de un libro. */
-export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = ["control.migracion_aplicada"] as const;
+/**
+ * Tablas de control que solo se anexan: llevan los candados de un libro. El
+ * registro de tablas también (D13 del paso 7): solo una migración que contrae
+ * borra sus filas, las de lo que ella misma retira, apagando y volviendo a
+ * encender su candado en la misma transacción.
+ */
+export const TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN = [
+  "control.migracion_aplicada",
+  "nucleo.tabla_registrada",
+] as const;
 
 const NOMBRE = `n.nspname || '.' || c.relname`;
 /** El search_path de toda función nuestra, como lo guarda pg_proc.proconfig (BD-14). */
@@ -281,6 +289,16 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      where c.relkind in ('r', 'p') and ${PROPIO("n")} and n.nspname <> 'public' and not c.relispartition
        and not exists (select 1 from nucleo.tabla_registrada t where t.esquema = n.nspname and t.tabla = c.relname)`,
     "no está registrada: toda tabla pasa por nucleo.preparar_tabla",
+  );
+  // Y al revés: una fila del registro sin su tabla. Una migración que contrae
+  // y retira una tabla retira también su fila (D13 del paso 7); si no, el
+  // registro afirma una tabla que no existe y preparar_tabla no deja volver a
+  // usar su nombre (CV003).
+  await regla(
+    `select t.esquema || '.' || t.tabla as donde from nucleo.tabla_registrada t
+     where not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                        where n.nspname = t.esquema and c.relname = t.tabla and c.relkind in ('r', 'p'))`,
+    "está registrada y no existe: una migración que retira una tabla retira también su fila (BD-01)",
   );
   await regla(
     `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -410,9 +428,10 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
       `le falta el candado ${disparador} siempre encendido`,
     );
   }
-  // Lo de control que solo se anexa (el registro de las migraciones) lleva los
-  // mismos candados de un libro, siempre encendidos: si no, bastaría quitar el
-  // disparador para editar la huella de una migración.
+  // Lo de control que solo se anexa (el registro de las migraciones y el de
+  // las tablas) lleva los mismos candados de un libro, siempre encendidos: si
+  // no, bastaría quitar el disparador para editar la huella de una migración o
+  // borrar la fila de una tabla que sigue.
   for (const disparador of ["inmutable", "inmutable_al_vaciar"]) {
     await regla(
       `select ${NOMBRE} as donde ${registradas}

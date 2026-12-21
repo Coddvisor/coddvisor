@@ -82,12 +82,12 @@ trae el resto.
   Cumple: BD-14, BD-15, BD-16.
   Hecho cuando: T15 pasa, y la guardia frena con una fila en `empleo.aviso`,
   con una en `control.cuenta` y con una en `control.llave_del_portero`. (hecha por FA, 2026-12-20)
-- [ ] T17 Las 40 filas del registro de tablas, `tabla_registrada` en
+- [x] T17 Las 40 filas del registro de tablas, `tabla_registrada` en
   `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN` y la regla «toda tabla registrada
   existe». Necesita: T16. Cumple: BD-01, BD-16.
   Hecho cuando: en las dos bases no queda ninguna fila colgada, `inmutable`
   sigue «siempre encendido», y preparar otra vez
-  `control.lectura_del_equipo` en la base del ERP no da CV003.
+  `control.lectura_del_equipo` en la base del ERP no da CV003. (hecha por FA, 2026-12-20)
 - [ ] T18 El verificador por base: las listas se filtran por la lista de
   destinos, y sus reglas corren en cada base. Necesita: T14, T16.
   Cumple: BD-16.
