@@ -6,7 +6,7 @@
 // «postgres» no puede cambiarla, y antes la migración entera fallaba con 42501.
 // Lo halló la revisión adversaria de la rama claude/nada-antes-que-pg-catalog.
 // Corre sobre la imagen de Supabase (PostgreSQL 17).
-import { listarMigraciones } from "@coddvisor/base";
+import { migracionesDe } from "@coddvisor/base";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supabase.ts";
@@ -14,10 +14,10 @@ import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supab
 const NUEVA = "20261223090000_nada_antes_que_pg_catalog.sql";
 
 let b: BaseDeSupabase;
-let todas: Awaited<ReturnType<typeof listarMigraciones>>;
+let todas: Awaited<ReturnType<typeof migracionesDe>>;
 
 beforeAll(async () => {
-  todas = await listarMigraciones();
+  todas = await migracionesDe("talento-comunidad");
   expect(todas.some((m) => m.nombre === NUEVA)).toBe(true);
   b = await baseDeSupabase(
     entornoDePrueba(),

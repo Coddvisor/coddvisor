@@ -15,7 +15,7 @@ Antes de T1 y de T4, el que construye hace `git fetch` y mira si #552 ya está
 en `main`: cambia una línea de T4 y una de T6 (sus frases van en su propia
 entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
 
-- [ ] T1 La guardia contra el regreso de Zod: la función
+- [x] T1 La guardia contra el regreso de Zod: la función
   `aplicaciones/talento/herramientas/zod-en-la-web.ts`, que construye la web con
   la API de Vite y devuelve los módulos de `zod`, `@hono/zod-openapi` y
   `@asteasolutions/zod-to-openapi` que entraron, con el archivo propio que los
@@ -30,8 +30,8 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   se agotó el tiempo, no que entró Zod. Cumple: RF-TAL-27.
   Hecho cuando: la segunda pasa, la primera falla como se espera y su mensaje
   nombra `modulos/empleo/contratos/aviso.ts`, y ninguna de las dos pasa de
-  120 s corriendo `pnpm verificar`.
-- [ ] T2 Los límites de hoy y la entrada nueva, como pruebas:
+  120 s corriendo `pnpm verificar`. (hecha por FA, 2026-12-20)
+- [x] T2 Los límites de hoy y la entrada nueva, como pruebas:
   `modulos/empleo/pruebas/valores.test.ts` con los bordes de perfil, mensaje,
   opción, hora y celular, la modalidad y los motivos de entrada, escritos
   contra lo que exporta `@coddvisor/empleo/contratos` hoy; y
@@ -43,13 +43,13 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   que `valores.ts`, leído como texto, no tiene ninguna importación.
   Cumple: RF-TAL-27.
   Hecho cuando: `valores.test.ts` pasa sin tocar ningún código de producto y
-  `entrada-de-valores.test.ts` falla como se espera.
-- [ ] T3 La modalidad que falta, como prueba de punta a punta: en
+  `entrada-de-valores.test.ts` falla como se espera. (hecha por FA, 2026-12-20)
+- [x] T3 La modalidad que falta, como prueba de punta a punta: en
   `aplicaciones/talento/pruebas-e2e/entrevista.e2e.ts`, sin elegir modalidad,
   «Invitar» marca el campo, el foco va a él, sale el texto
   `talento.entrevista_negocio.falta_modalidad` y no se manda nada. Cumple:
-  RF-TAL-27. Hecho cuando: pasa con el código de hoy.
-- [ ] T4 Ordenar: `modulos/empleo/contratos/valores.ts` con los ocho valores, las
+  RF-TAL-27. Hecho cuando: pasa con el código de hoy. (hecha por FA, 2026-12-20)
+- [x] T4 Ordenar: `modulos/empleo/contratos/valores.ts` con los ocho valores, las
   listas `MODALIDADES_DE_ENTREVISTA` y `MOTIVOS_DE_ENTRADA` y
   `esModalidadDeEntrevista`; `aviso.ts`, `entrevista.ts`, `equipo.ts`,
   `mensaje.ts` y `postulacion.ts` los importan de ahí (con `z.enum(lista)`),
@@ -59,12 +59,12 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   importaciones). Necesita: T2. Cumple: RF-TAL-27.
   Hecho cuando: `valores.test.ts` pasa sin cambiarla, `entrada-de-valores.test.ts`
   pierde su marca de falla esperada y pasa, y `pnpm tipos` y las pruebas de
-  `modulos/empleo` y de `aplicaciones/servidor` pasan sin tocar sus archivos.
-- [ ] T5 La modalidad de la entrevista sin Zod: `entrevista-del-negocio.tsx` usa
+  `modulos/empleo` y de `aplicaciones/servidor` pasan sin tocar sus archivos. (hecha por FA, 2026-12-20)
+- [x] T5 La modalidad de la entrevista sin Zod: `entrevista-del-negocio.tsx` usa
   `esModalidadDeEntrevista` en vez de `ModalidadDeEntrevista.safeParse`, con la
   misma marca y el mismo texto. Necesita: T3, T4. Cumple: RF-TAL-27.
-  Hecho cuando: la prueba de T3 pasa sin cambiarla.
-- [ ] T6 Las pantallas importan de la entrada nueva: `perfil.tsx`,
+  Hecho cuando: la prueba de T3 pasa sin cambiarla. (hecha por FA, 2026-12-20)
+- [x] T6 Las pantallas importan de la entrada nueva: `perfil.tsx`,
   `rutas/editar-aviso.tsx`, `conversacion.tsx`, `entrevista-del-negocio.tsx` y
   `rutas/equipo.tsx` toman sus valores de `@coddvisor/empleo/contratos/valores`,
   y en `conversacion.tsx`, `entrevista-del-negocio.tsx` y `rutas/equipo.tsx` las
@@ -73,14 +73,14 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   Necesita: T1, T5. Cumple: RF-TAL-27.
   Hecho cuando: la guardia de T1 pasa sin su marca de falla esperada, y la
   solicitud anota los bytes de `index-*.js` antes (922 782 en `main` del
-  20-dic) y después (unos 524 000 con Zod fuera).
-- [ ] T7 El techo de 570 KiB: `peso.e2e.ts` declara `TECHO = 570 * 1024`, con la
+  20-dic) y después (unos 524 000 con Zod fuera). (hecha por FA, 2026-12-20)
+- [x] T7 El techo de 570 KiB: `peso.e2e.ts` declara `TECHO = 570 * 1024`, con la
   fecha de la medición y el peso medido, borra `PESO_DE_MAIN` y
   `MARGEN_DE_R12`, corrige su comentario (ya no dice que sacar Zod baja a 300
   KiB) y sube el caso de «más JavaScript» de 70 a 100 KiB. Necesita: T6.
   Cumple: RF-TAL-27, EX-20.
   Hecho cuando: las tres páginas pasan con 570 KiB y el caso de más JavaScript
-  sigue frenando.
+  sigue frenando. (hecha por FA, 2026-12-20)
 - [ ] T8 Ordenar los documentos que no esperan a nadie: los textos que
   todavía prometen que sacar Zod baja a los 300 KiB o dicen otra cifra dicen lo
   medido. Son `propuestas/talento-primer-lanzamiento.md` (línea 78) y la fila de

@@ -18,26 +18,12 @@ import {
 import { createRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { entrarConGoogle, pedir } from "../cliente.ts";
+import { codigoDelEnlace, GUARDADO } from "../codigo-de-invitacion.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { momento } from "../formato.ts";
 import { raiz } from "./raiz.tsx";
 
 type Vista = (typeof InvitacionVista)["_output"];
-
-/** Dónde se guarda el código mientras la persona entra con Google: solo en esta pestaña. */
-const GUARDADO = "coddvisor.invitacion";
-
-/** El código del enlace: el de la dirección, o el guardado si volvió de Google. */
-function codigoDelEnlace(): string | null {
-  const delEnlace = window.location.hash.slice(1);
-  if (delEnlace) {
-    sessionStorage.setItem(GUARDADO, delEnlace);
-    // Fuera de la barra: no queda a la vista ni en una captura.
-    history.replaceState(history.state, "", window.location.pathname);
-    return delEnlace;
-  }
-  return sessionStorage.getItem(GUARDADO);
-}
 
 type Estado =
   | { paso: "sin_codigo" }

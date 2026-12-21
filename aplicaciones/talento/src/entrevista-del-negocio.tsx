@@ -8,22 +8,23 @@
 // La primera entrevista se propone por llamada o videollamada (decisión de la
 // fundadora del 12-dic-2026); en el local solo si el servidor lo permite, y si
 // no, se dice por qué.
-import {
-  type Contacto,
-  type EntrevistaCambiada,
-  type EntrevistaDelNegocio,
-  type EntrevistaPropuesta,
-  HORA_DE_ENTREVISTA,
-  ModalidadDeEntrevista,
-  type Seguimiento,
+import type {
+  Contacto,
+  EntrevistaCambiada,
+  EntrevistaDelNegocio,
+  EntrevistaPropuesta,
+  Seguimiento,
 } from "@coddvisor/empleo/contratos";
+import { esModalidadDeEntrevista, HORA_DE_ENTREVISTA } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   Boton,
   CampoDeTexto,
   Confirmacion,
   Eleccion,
+  Enlace,
   Formulario,
   ListaDeDatos,
   Parrafo,
@@ -72,6 +73,8 @@ export function EntrevistaDeLaPostulacion({
   const [preguntando, setPreguntando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [celular, setCelular] = useState<Contacto | null>(null);
+  // Cuántas veces llegó: cada una se dice otra vez, aunque sea el mismo número.
+  const [vecesDelCelular, setVecesDelCelular] = useState(0);
   const titulo = useRef<HTMLHeadingElement>(null);
   const botonDelCelular = useRef<HTMLButtonElement>(null);
 
@@ -88,14 +91,14 @@ export function EntrevistaDeLaPostulacion({
     const d = new FormData(form);
     const fecha = String(d.get("fecha") ?? "");
     const hora = String(d.get("hora") ?? "");
-    const modalidad = ModalidadDeEntrevista.safeParse(d.get("modalidad"));
+    const modalidad = d.get("modalidad");
     const f = {
       fecha: fecha === "",
       hora: !HORA_DE_ENTREVISTA.test(hora),
-      modalidad: !modalidad.success,
+      modalidad: !esModalidadDeEntrevista(modalidad),
     };
     setFaltan(f);
-    if (f.fecha || f.hora || !modalidad.success)
+    if (f.fecha || f.hora || f.modalidad)
       return void requestAnimationFrame(() =>
         form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
@@ -104,7 +107,7 @@ export function EntrevistaDeLaPostulacion({
     const r = await operar<EntrevistaPropuesta>(
       `invitar:${postulacion}`,
       `/api/talento/negocio/postulaciones/${postulacion}/entrevistas`,
-      { cuerpo: { fecha, hora, modalidad: modalidad.data } },
+      { cuerpo: { fecha, hora, modalidad } },
     );
     setOcupado(null);
     if (!r.ok) return setError(textoDelFallo(r));
@@ -143,6 +146,7 @@ export function EntrevistaDeLaPostulacion({
     botonDelCelular.current?.focus();
     if (!r.ok) return setError(textoDelFallo(r));
     setCelular(r.datos);
+    setVecesDelCelular((n) => n + 1);
   }
 
   const tarjeta = entrevista ? (
@@ -174,11 +178,21 @@ export function EntrevistaDeLaPostulacion({
             etiqueta: texto("talento.entrevista.como"),
             valor: texto(MODALIDAD[entrevista.modalidad]),
           },
-          ...(celular
-            ? [{ etiqueta: texto("talento.celular.etiqueta"), valor: celular.celular }]
-            : []),
         ]}
       />
+      <Anuncio>
+        {celular ? (
+          <ListaDeDatos
+            key={vecesDelCelular}
+            datos={[
+              {
+                etiqueta: texto("talento.celular.etiqueta"),
+                valor: <Enlace href={`tel:${celular.celular}`}>{celular.celular}</Enlace>,
+              },
+            ]}
+          />
+        ) : null}
+      </Anuncio>
       {error && !preguntando ? <AvisoDeError>{error}</AvisoDeError> : null}
       {entrevista.direccionPorRevisar ? (
         <Parrafo tono="suave">{texto("talento.entrevista_negocio.direccion_por_revisar")}</Parrafo>

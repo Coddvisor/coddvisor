@@ -438,8 +438,17 @@ describe("ui-web: los componentes del catálogo", () => {
     );
     assert.match(h, /<button[^>]*type="button"/);
     assert.match(h, /aria-busy="true"/);
-    assert.match(h, /disabled=""/);
+    // No se toca (aria-disabled), pero no suelta el foco: no lleva disabled (WCAG 2.4.3).
+    assert.match(h, /aria-disabled="true"/);
+    assert.notMatch(h, /\sdisabled=""/);
     assert.include(h, "bg-primary");
+    // Tampoco si la pantalla lo apaga mientras trabaja.
+    const apagado = html(
+      <Boton cargando disabled>
+        Guardar
+      </Boton>,
+    );
+    assert.notMatch(apagado, /\sdisabled=""/);
     const secundario = html(<Boton type="submit">Guardar</Boton>);
     assert.notInclude(secundario, "bg-primary");
   });
@@ -460,6 +469,14 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(ocupado, 'data-icono="entrar"');
     assert.include(ocupado, 'data-icono="espera"');
     assert.include(ocupado, "disabled:not-aria-busy:opacity");
+  });
+
+  it("RF-TAL-19: la casilla que trabaja se ve trabajando, y quieta no lleva reloj", () => {
+    const quieta = html(<Casilla etiqueta="Silenciar" />);
+    const ocupada = html(<Casilla etiqueta="Silenciar" cargando />);
+    assert.notInclude(quieta, 'data-icono="espera"');
+    assert.include(ocupada, 'data-icono="espera"');
+    assert.include(ocupada, "has-aria-busy:cursor-progress");
   });
 
   // Hasta el 11-dic-2026 ningún componente llevaba el logo de otra empresa, y entrar con Google era el

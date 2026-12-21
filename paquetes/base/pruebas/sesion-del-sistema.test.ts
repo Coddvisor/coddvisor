@@ -6,7 +6,7 @@
 // ni el último uso.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import {
   baseMigrada,
   baseVacia,
@@ -170,7 +170,7 @@ describe("RF-NEG-01: una sesión no cambia de sistema", () => {
 describe("RF-NEG-01: lo de antes de la migración", () => {
   it("RF-NEG-01: una sesión que ya existía queda como de Talento, y la llave de antes también", async () => {
     const ESTA = "20261222090000_acceso_al_sistema.sql";
-    const todas = await listarMigraciones();
+    const todas = await migracionesDe("talento-comunidad");
     const vieja = await baseVacia();
     try {
       await crearMigrador(vieja);

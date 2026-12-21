@@ -9,7 +9,7 @@
 import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, CARPETA_DE_MIGRACIONES, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, CARPETA_DE_MIGRACIONES, migracionesDe } from "../publico.ts";
 import {
   baseMigrada,
   baseVacia,
@@ -196,7 +196,7 @@ describe("BD-15: la migración no traba control.sesion mientras la recorre", () 
   });
 
   it("BD-15: al validar, control.sesion no queda trabada para Better Auth (AccessExclusive y recorrido entero en la misma transacción)", async () => {
-    const todas = await listarMigraciones();
+    const todas = await migracionesDe("talento-comunidad");
     const base = await baseVacia();
     try {
       await crearMigrador(base);

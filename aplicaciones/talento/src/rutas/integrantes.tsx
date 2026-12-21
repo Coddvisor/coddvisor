@@ -17,6 +17,7 @@ import type {
 } from "@coddvisor/identidad/contratos";
 import { existe, texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   Boton,
   CampoDeTexto,
@@ -284,9 +285,11 @@ function Invitar({
     });
     return (
       <>
-        <Parrafo>
-          {texto("talento.integrantes.invitacion_lista", { fecha: fecha(hecha.venceEn) })}
-        </Parrafo>
+        <Anuncio>
+          <Parrafo>
+            {texto("talento.integrantes.invitacion_lista", { fecha: fecha(hecha.venceEn) })}
+          </Parrafo>
+        </Anuncio>
         <CopiarEnlace
           etiqueta={texto("talento.integrantes.enlace")}
           enlace={hecha.enlace}

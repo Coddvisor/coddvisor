@@ -2,6 +2,7 @@
 // aquí: nunca dibuja un control ni escribe un color, un tamaño o un texto.
 
 export type { EstadoDelPaso } from "@coddvisor/ui-recetas";
+export { Anuncio } from "./Anuncio.tsx";
 export { AvisoDeError } from "./AvisoDeError.tsx";
 export { AvisoFijo } from "./AvisoFijo.tsx";
 export { BarraDeAvance } from "./BarraDeAvance.tsx";

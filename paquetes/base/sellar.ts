@@ -3,11 +3,11 @@
 // lo dice. Una migración que todavía no está en main se corrige quitando su
 // línea del candado y volviendo a sellar; una ya unida no se edita (BD-15).
 import { writeFile } from "node:fs/promises";
-import { listarMigraciones } from "./aplicar.ts";
+import { migracionesDe } from "./bases.ts";
 import { ARCHIVO_CANDADO, type Candado, leerJson, sellar, textoDelCandado } from "./candado.ts";
 
 const antes = await leerJson<Candado>(ARCHIVO_CANDADO, {});
-const { candado, cambiadas } = sellar(await listarMigraciones(), antes);
+const { candado, cambiadas } = sellar(await migracionesDe("talento-comunidad"), antes);
 if (cambiadas.length > 0) {
   console.error(
     `\nEstas migraciones ya estaban selladas y cambiaron:\n  ${cambiadas.join("\n  ")}`,
