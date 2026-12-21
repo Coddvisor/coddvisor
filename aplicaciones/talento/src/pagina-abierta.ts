@@ -29,11 +29,12 @@ export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
     const titulo = contenido?.querySelector<HTMLElement>("h1") ?? null;
     const nombre = titulo?.textContent?.trim();
     if (deLaPuerta !== null && pathname === primera) document.title = deLaPuerta;
+    else if (pathname === "/" || !nombre) document.title = marca;
+    // «Entre a Coddvisor Talento» ya la dice.
     else
-      document.title =
-        pathname === "/" || !nombre
-          ? marca
-          : texto("talento.enlace.pestana", { nombre, marca });
+      document.title = nombre.includes(marca)
+        ? nombre
+        : texto("talento.enlace.pestana", { nombre, marca });
 
     const cambio = anterior !== null && anterior !== pathname;
     anterior = pathname;

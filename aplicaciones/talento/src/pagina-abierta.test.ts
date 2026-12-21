@@ -93,6 +93,15 @@ describe("RF-TAL-19: el título y el foco de cada página", () => {
     expect(d.title).toBe(MARCA);
   });
 
+  it("RF-TAL-19: un título que ya dice la marca no la repite", () => {
+    const d = documento();
+    const { router, abrir } = enrutador();
+    seguirLaPagina(router);
+    d.h1 = "Entre a Coddvisor Talento";
+    abrir("/entrar");
+    expect(d.title).toBe("Entre a Coddvisor Talento");
+  });
+
   it("RF-TAL-31: el título que pegó la puerta se respeta, también al volver a ese aviso", () => {
     const d = documento("Se necesita personal, en Coddvisor Talento");
     const { router, abrir } = enrutador();

@@ -4,9 +4,6 @@
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
 
-const enPestana = (nombre: string) =>
-  texto("talento.enlace.pestana", { nombre, marca: texto("talento.marco.nombre") });
-
 test("RF-TAL-19: al cambiar de página cambian el nombre de la pestaña y el foco", async ({
   page,
 }) => {
@@ -15,7 +12,7 @@ test("RF-TAL-19: al cambiar de página cambian el nombre de la pestaña y el foc
   await page.getByRole("link", { name: texto("talento.inicio.entrar") }).click();
   const titulo = page.getByRole("heading", { level: 1 });
   await expect(titulo).toHaveText(texto("talento.entrar.titulo"));
-  await expect(page).toHaveTitle(enPestana(texto("talento.entrar.titulo")));
+  await expect(page).toHaveTitle(texto("talento.entrar.titulo"));
   await expect(titulo).toBeFocused();
   await page.goBack();
   await expect(page).toHaveTitle(texto("talento.marco.nombre"));
