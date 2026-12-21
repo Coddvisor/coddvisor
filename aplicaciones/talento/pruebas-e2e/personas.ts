@@ -173,4 +173,13 @@ export const PERSONAS = {
     correo: "persona-sin-respuesta@example.com",
     nombre: "Persona de Prueba",
   },
+  // Revisión adversaria: otra cuenta entra mientras el guardado de la primera va y viene.
+  perfilGuardaAlCambiar: {
+    correo: "persona-que-guarda-al-cambiar@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilEntraMientras: {
+    correo: "persona-que-entra-mientras-guarda@example.com",
+    nombre: "Persona de Prueba",
+  },
 } as const;

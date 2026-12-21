@@ -255,3 +255,84 @@ test("RF-TAL-08: al volver a la pestaña con otra cuenta, no queda el formulario
   await expect(nombre).toHaveValue("Nombre de quien llega");
   await expect(page.getByRole("alert")).toContainText(texto("talento.errores.cuenta_cambio"));
 });
+
+// Revisión adversaria: la otra cuenta entra mientras el guardado va y viene, y el perfil de la primera
+// había cambiado. Lo que se relee ya es de la segunda: no puede quedar en la pantalla de la primera.
+test("RF-TAL-08: si otra cuenta entra mientras el guardado va y viene, su perfil no queda en la pantalla de la primera", async ({
+  page,
+}) => {
+  const primera = perfilDe(PERSONAS.perfilGuardaAlCambiar);
+  await entrarComo(page, primera);
+  await guardarPorOtroLado(page, "Nombre de la primera");
+  await page.goto("/perfil");
+  const nombre = page.getByLabel(texto("talento.perfil.nombre"));
+  const celular = page.getByLabel(texto("talento.perfil.celular"));
+  await expect(nombre).toHaveValue("Nombre de la primera");
+  // Su perfil cambia en otra pestaña: el guardado de esta vuelve con «cambió» y la pantalla relee.
+  const cambio = await api(page, "/api/talento/perfil", "PUT", {
+    opId: crypto.randomUUID(),
+    version: 1,
+    nombre: "Nombre de la primera",
+    fechaNacimiento: null,
+    distrito: "Comas",
+    celular: null,
+    presentacion: null,
+    oficios: [],
+    experiencia: null,
+  });
+  expect(cambio.estado).toBe(200);
+
+  // El guardado sale con la cookie de la primera; mientras vuelve, en otra pestaña entra la segunda.
+  const otra = await page.context().newPage();
+  await page.route("**/api/talento/perfil", async (ruta) => {
+    if (ruta.request().method() !== "PUT") return ruta.continue();
+    const respuesta = await ruta.fetch();
+    await entrarComo(otra, perfilDe(PERSONAS.perfilEntraMientras));
+    const r = await api(otra, "/api/talento/perfil", "PUT", {
+      opId: crypto.randomUUID(),
+      version: null,
+      nombre: "Nombre de la segunda",
+      fechaNacimiento: "1990-01-01",
+      distrito: "Ate",
+      celular: "912345678",
+      presentacion: null,
+      oficios: [],
+      experiencia: null,
+    });
+    expect(r.estado).toBe(200);
+    // La segunda guarda otra vez: su perfil queda en la misma versión que el de la primera.
+    const r2 = await api(otra, "/api/talento/perfil", "PUT", {
+      opId: crypto.randomUUID(),
+      version: 1,
+      nombre: "Nombre de la segunda",
+      fechaNacimiento: "1990-01-01",
+      distrito: "Ate",
+      celular: "912345678",
+      presentacion: "Lo escribió la segunda.",
+      oficios: [],
+      experiencia: null,
+    });
+    expect(r2.estado).toBe(200);
+    await ruta.fulfill({ response: respuesta });
+  });
+  await page.getByLabel(texto("talento.perfil.experiencia")).fill(PERFIL.experiencia);
+  await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
+  // La pantalla dice que entró otra cuenta, como cuando la pestaña lo nota antes de guardar.
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.cuenta_cambio"));
+  await page.unroute("**/api/talento/perfil");
+
+  // La primera vuelve a entrar: en su pantalla no queda nada de la segunda.
+  await entrarComo(otra, primera);
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(nombre).toHaveValue("Nombre de la primera");
+  await expect(celular).toHaveValue("");
+  // Y lo que guarda es suyo: nada de la segunda pasa a su perfil, que leen los negocios.
+  await page.getByRole("button", { name: texto("talento.perfil.guardar") }).click();
+  await expect(page.getByText(texto("talento.perfil.guardado"))).toBeVisible();
+  const suyo = await api<{ perfil: { nombre: string; celular: string | null } }>(
+    page,
+    "/api/talento/perfil",
+  );
+  expect(suyo.datos.perfil).toMatchObject({ nombre: "Nombre de la primera", celular: null });
+});
