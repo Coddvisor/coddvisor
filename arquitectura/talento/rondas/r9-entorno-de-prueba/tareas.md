@@ -232,7 +232,7 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
   hecha cuando se une #515 y esa corrida sale en verde. T47 ya no espera a
   T46, y T49 sí. (Las tareas van numeradas de corrido, así que no se
   renumeran como T46a y T46b: se dicen aquí.)
-- [ ] T47 La guía del administrador, `aplicaciones/servidor/supabase/LEEME.md`,
+- [x] T47 La guía del administrador, `aplicaciones/servidor/supabase/LEEME.md`,
   con las llaves limitadas al proyecto de Talento y los pasos A9 y A10; ahí
   mismo, el flujo de aislamiento (T46, parte b) como pendiente de #515, y A6
   como pregunta abierta. Necesita: T43. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho
@@ -244,7 +244,7 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
   revisión de GitHub (vive en `aplicaciones/`) y no puede viajar con cambios de
   un plan, así que va en su propia solicitud, con `Plan:` de esta ronda, y
   cuando se una se marca T47. Lo de `empleo.md` pasa a T50. Ya no depende de
-  T46: la guía solo dice que ese flujo espera a #515.
+  T46: la guía solo dice que ese flujo espera a #515. (hecha por FA, 2026-12-21)
 - [x] T48 La maqueta sale de talento.coddvisor.com, a la vista, en esta misma
   solicitud. Primero, la prueba que falla: `sistema/herramientas/desplegar/pruebas/talento.test.mjs`
   se reescribe para vigilar el flujo real y conserva cada garantía de hoy
