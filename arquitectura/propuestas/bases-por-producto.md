@@ -8,7 +8,8 @@ Ese mismo día, ya aprobada, la fundadora respondió cuatro preguntas más: el
 tope de gasto, las copias de la base pública, qué se hace con
 `coddvisor-sistema` al apagarla y la base D1 que sobra en Cloudflare. Están en
 «Lo que decidió la fundadora después de aprobarla», y cada paso que tocan ya
-las dice.
+las dice. El 21-dic-2026 aprobó el mapa que queda con ellas, en
+Coddvisor/coddvisor#597.
 
 **Reemplaza a la versión del 14-dic-2026**, que recomendaba una «base común»
 para las cuentas, Talento, la comunidad y el ERP mientras fuera chico (su
@@ -281,6 +282,8 @@ el mismo día que se aprueba.
 El 20-dic-2026, con la propuesta ya unida, la fundadora respondió cuatro
 preguntas. En las cuatro eligió la opción recomendada. Las dos primeras eran
 las «dos decisiones antes de abrir Talento» que esta propuesta dejaba abiertas.
+El 21-dic-2026 aprobó el mapa que queda con estas respuestas («El mapa» y «Los
+pasos, en orden», arriba), con estas palabras: «Si sigamos».
 
 | Pregunta | Respuesta | Por qué |
 |---|---|---|
