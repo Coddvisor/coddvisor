@@ -7,8 +7,7 @@
 // entonces publica al unir, como el servicio y el repartidor
 // (arquitectura/propuestas/publicar-al-unir.md).
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
@@ -316,6 +315,8 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
     const guion = (paso.split(/\n {8}run: \|\n/)[1] ?? "").split("\n\n")[0] ?? "";
     assert.notStrictEqual(guion, "");
     const de_mentira = `
+      RUNNER_TEMP="$(mktemp -d)"
+      trap 'rm -rf "$RUNNER_TEMP"' EXIT
       sleep() { :; }
       curl() {
         local salida=/dev/null cabeceras=/dev/null url="\${@: -1}" estado=200 cuerpo="" decir=""
@@ -334,17 +335,14 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
         [ -z "$decir" ] || printf '%s' "$estado"
       }
     `;
-    const carpeta = mkdtempSync(join(tmpdir(), "talento-comprobar-"));
     const r = spawnSync("bash", ["-c", `${de_mentira}\n${guion}`], {
       encoding: "utf8",
       env: {
         PATH: process.env.PATH,
-        RUNNER_TEMP: carpeta,
         TALENTO_ORIGEN: "https://talento.coddvisor.test",
         TALENTO_SUPABASE_PROYECTO: "proyecto-de-prueba",
       },
     });
-    rmSync(carpeta, { recursive: true, force: true });
     return { estado: r.status, dicho: r.stdout };
   }
 
