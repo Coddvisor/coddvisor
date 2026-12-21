@@ -32,11 +32,15 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { ORIGEN, PERSONAS, PUERTO } from "./personas.ts";
+import { PERSONAS_DE_LAS_RUTAS } from "./personas-de-las-rutas.ts";
 
 const resumen = async (texto: string) =>
   Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto))).toString(
     "hex",
   );
+
+/** Todas las personas inventadas de la prueba, de personas.ts y de personas-de-las-rutas.ts. */
+const PERSONAS_DE_PRUEBA = [...Object.values(PERSONAS), ...Object.values(PERSONAS_DE_LAS_RUTAS)];
 
 const google = await iniciarGoogleFalso();
 // Lo que el servidor pide a Google llega al Google falso.
@@ -45,7 +49,7 @@ globalThis.fetch = google.fetch;
 const llave = `llave-del-portero-de-la-prueba-${crypto.randomUUID()}`;
 const pg = await baseMigrada();
 await pg.query("select portero.poner_llave($1)", [await resumen(llave)]);
-for (const { correo } of Object.values(PERSONAS))
+for (const { correo } of PERSONAS_DE_PRUEBA)
   await pg.query(
     "insert into control.alta_permitida (id, correo, vigente_desde) values (nucleo.uuid_nuevo(), $1, now() - interval '1 minute')",
     [correo],
@@ -93,7 +97,7 @@ app.post("/__prueba/google-caido", async (c) => {
 app.post("/__prueba/equipo", async (c) => {
   const { correo } = (await c.req.json()) as { correo: string };
   // Solo las personas inventadas de la prueba, y como dueño de la base de prueba.
-  if (!Object.values(PERSONAS).some((p) => p.correo === correo)) return c.json({}, 400);
+  if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
   await pg.exec("reset role");
   try {
     await pg.query(
@@ -108,7 +112,7 @@ app.post("/__prueba/equipo", async (c) => {
 app.post("/__prueba/plan", async (c) => {
   const { correo, plan } = (await c.req.json()) as { correo: string; plan: string };
   // Solo el negocio donde una persona inventada de la prueba es la principal.
-  if (!Object.values(PERSONAS).some((p) => p.correo === correo)) return c.json({}, 400);
+  if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
   await pg.exec("reset role");
   try {
     await pg.query(

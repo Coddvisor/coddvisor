@@ -1,0 +1,82 @@
+// Quién mira cada ruta del enrutador, para marco-en-todas-las-rutas.e2e.ts (RF-TAL-19, EX-18, EX-26).
+//
+// Es un archivo sin Vite ni React, para que lo lean las dos pruebas que lo necesitan: la de punta a punta
+// (que abre cada ruta con quien le toca) y la de vitest `src/rutas-por-quien.test.ts` (que compara esta tabla
+// con el enrutador de verdad). Así una ruta nueva sin declarar quién la ve frena la prueba de vitest con el
+// nombre de la ruta, y la de punta a punta no necesita leer el código del enrutador (que no puede importar:
+// Playwright no sabe cargar las imágenes de Vite).
+
+export type Quien = "visita" | "persona" | "duena" | "equipo";
+
+/** Lo que la siembra deja: los identificadores que piden las rutas con parámetros. */
+export interface Datos {
+  readonly aviso: string;
+  readonly postulacion: string;
+  readonly caso: string;
+}
+
+/** Cada ruta con un parámetro (`$id`), y de qué cosa es lo que se pone en su lugar. */
+export const IDENTIFICADOR: Readonly<Record<string, (d: Datos) => string>> = {
+  "/trabajos/$id": (d) => d.aviso,
+  "/avisos/$id": (d) => d.aviso,
+  "/avisos/$id/postulaciones": (d) => d.aviso,
+  "/postulaciones/$id": (d) => d.postulacion,
+  "/mis-postulaciones/$id": (d) => d.postulacion,
+  "/equipo/$id": (d) => d.caso,
+};
+
+interface Entrada {
+  /** Quién mira la ruta. Puede mirarla más de una persona: se muestra distinta. */
+  readonly quien: readonly Quien[];
+  /**
+   * La ruta es una dirección vieja que lleva a otra (una redirección de la web): quien la abre termina en
+   * una dirección que empieza con esto, o se queda en ella si el enrutador todavía no tiene la nueva.
+   */
+  readonly llevaA?: string;
+}
+
+/** Cada ruta del enrutador. Una ruta que falte aquí frena `src/rutas-por-quien.test.ts`. */
+export const DONDE: Readonly<Record<string, Entrada>> = {
+  "/": { quien: ["visita", "persona"] },
+  "/entrar": { quien: ["visita"] },
+  "/invitacion": { quien: ["visita"] },
+  // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
+  "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
+  "/cuenta": { quien: ["persona", "duena"] },
+  "/abrir-negocio": { quien: ["persona"] },
+  "/perfil": { quien: ["persona"] },
+  "/mis-postulaciones": { quien: ["persona"] },
+  "/mis-postulaciones/$id": { quien: ["persona"] },
+  "/avisos": { quien: ["duena"] },
+  "/avisos/nuevo": { quien: ["duena"] },
+  "/avisos/$id": { quien: ["duena"] },
+  "/avisos/$id/postulaciones": { quien: ["duena"] },
+  "/postulaciones/$id": { quien: ["duena"] },
+  "/negocio/equipo": { quien: ["duena"] },
+  "/equipo": { quien: ["equipo"] },
+  "/equipo/$id": { quien: ["equipo"] },
+};
+
+/**
+ * Lo que falta o sobra entre las rutas del enrutador y esta tabla. Vacío si coinciden. Cada falta dice qué
+ * hacer, para que quien agrega una ruta sepa dónde.
+ */
+export function faltasDeLaTabla(caminosDelEnrutador: readonly string[]): string[] {
+  const sinDeclarar = caminosDelEnrutador
+    .filter((c) => !(c in DONDE))
+    .map(
+      (c) =>
+        `${c}: ruta del enrutador sin declarar quién la ve; súmela a DONDE en pruebas-e2e/rutas-por-quien.ts` +
+        (c.includes("$") && !(c in IDENTIFICADOR) ? " y a IDENTIFICADOR" : ""),
+    );
+  const sobran = Object.keys(DONDE)
+    .filter((c) => !caminosDelEnrutador.includes(c))
+    .map((c) => `${c}: está en DONDE y el enrutador ya no la tiene; quítela`);
+  const sobranIdentificadores = Object.keys(IDENTIFICADOR)
+    .filter((c) => !caminosDelEnrutador.includes(c))
+    .map((c) => `${c}: está en IDENTIFICADOR y el enrutador ya no la tiene; quítela`);
+  const sinParametro = caminosDelEnrutador
+    .filter((c) => c in DONDE && c.includes("$") && !(c in IDENTIFICADOR))
+    .map((c) => `${c}: lleva un parámetro y no está en IDENTIFICADOR`);
+  return [...sinDeclarar, ...sobran, ...sobranIdentificadores, ...sinParametro];
+}
