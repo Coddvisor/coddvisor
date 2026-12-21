@@ -90,6 +90,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     };
     expect(de("/")).toMatchObject({ lado: "persona", pestana: "avisos" });
     expect(de("/trabajos/$id")).toMatchObject({ lado: "persona", pestana: "avisos" });
+    expect(de("/aviso/$direccion")).toMatchObject({ lado: "persona", pestana: "avisos" });
     expect(de("/mis-postulaciones/$id")).toMatchObject({
       lado: "persona",
       pestana: "mis_postulaciones",

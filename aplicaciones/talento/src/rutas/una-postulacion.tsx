@@ -102,6 +102,8 @@ function Detalle() {
   const [fallo, setFallo] = useState<{ que: Accion; texto: string } | null>(null);
   const errorDe = (que: Accion) => (fallo?.que === que ? fallo.texto : null);
   const tituloDeLaEntrevista = useRef<HTMLHeadingElement>(null);
+  const tituloDelAviso = useRef<HTMLHeadingElement>(null);
+  const tituloDeLaConversacion = useRef<HTMLHeadingElement>(null);
 
   /**
    * Una operación de la persona: al terminar bien, la página se vuelve a leer.
@@ -125,21 +127,36 @@ function Detalle() {
       }
       setPreguntando(null);
       await router.invalidate({ sync: true });
-      // El botón que se tocó ya no está: el foco va al título de la entrevista, no se pierde.
+      // El botón que se tocó ya no está: el foco va al título de su tarjeta, no se pierde.
       if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
+      if (que === "retirar") tituloDelAviso.current?.focus();
+      if (que === "bloquear") tituloDeLaConversacion.current?.focus();
       return true;
     } finally {
       setOcupado(null);
     }
   }
 
-  const retirar = () =>
-    hacer<PostulacionRetirada>(
+  // Retirar ya se lo dijo al negocio: el mensaje lo cuenta, sin «Deshacer» (decisión 10 del plan), y
+  // promete un lugar del cupo solo si la postulación lo ocupaba.
+  const retirar = async () => {
+    // Se lee antes: después de retirar, la postulación ya no ocupa cupo.
+    const liberaCupo = p.ocupaCupo;
+    const hecho = await hacer<PostulacionRetirada>(
       "retirar",
       `retirar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
       {},
     );
+    if (hecho)
+      avisar({
+        texto: texto(
+          liberaCupo
+            ? "talento.mis_postulaciones.retirada"
+            : "talento.mis_postulaciones.retirada_sin_cupo",
+        ),
+      });
+  };
   const bloquear = () =>
     hacer<NegocioBloqueado>(
       "bloquear",
@@ -290,7 +307,7 @@ function Detalle() {
           {horas ? <HorasDelCelular clave="talento.celular_visto.texto" horas={horas} /> : null}
         </Tarjeta>
       ) : null}
-      <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")}>
+      <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")} refDelTitulo={tituloDelAviso}>
         <EnlaceALaPagina to="/trabajos/$id" params={{ id: p.avisoId }}>
           {texto("talento.mis_postulaciones.ver_aviso")}
         </EnlaceALaPagina>
@@ -319,17 +336,27 @@ function Detalle() {
           </>
         }
       />
-      <DosColumnas lado={lado} nombreDelLado={texto("talento.mis_postulaciones.al_lado")}>
-        {etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
-          <Tarjeta titulo={texto("talento.camino.titulo")}>
-            <Camino
-              postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
-              detalles={detalles}
-            />
-          </Tarjeta>
-        ) : null}
+      {/* El camino va arriba: en el teléfono, la entrevista, con lo que hay que decidir, va justo después
+          y no al fondo (T59). */}
+      <DosColumnas
+        lado={lado}
+        nombreDelLado={texto("talento.mis_postulaciones.al_lado")}
+        arriba={
+          etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
+            <Tarjeta titulo={texto("talento.camino.titulo")}>
+              <Camino
+                postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
+                detalles={detalles}
+              />
+            </Tarjeta>
+          ) : null
+        }
+      >
         {conConversacion ? (
-          <Tarjeta titulo={texto("talento.conversacion.titulo")}>
+          <Tarjeta
+            titulo={texto("talento.conversacion.titulo")}
+            refDelTitulo={tituloDeLaConversacion}
+          >
             <ConversacionDeLaPostulacion
               ruta={rutaDeMensajes(p.id)}
               lado="persona"
@@ -408,7 +435,13 @@ function Detalle() {
         cargando={ocupado === "retirar"}
         error={errorDe("retirar") ?? undefined}
       >
-        <Parrafo>{texto("talento.mis_postulaciones.retirar_texto")}</Parrafo>
+        <Parrafo>
+          {texto(
+            p.ocupaCupo
+              ? "talento.mis_postulaciones.retirar_texto"
+              : "talento.mis_postulaciones.retirar_texto_sin_cupo",
+          )}
+        </Parrafo>
       </Confirmacion>
       <Confirmacion
         abierta={preguntando === "cancelar" && vigente !== null}

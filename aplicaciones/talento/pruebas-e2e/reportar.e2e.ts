@@ -215,3 +215,43 @@ test("RF-TAL-17: alguien sin cuenta reporta un aviso desde la ficha y el equipo 
   await page.goto(`/trabajos/${id}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(puesto);
 });
+
+test("RF-TAL-31: la lista y la dirección de antes llevan a la dirección que se lee", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const puesto = "Ayudante del aviso compartido";
+  const { id, equipo } = await avisoVisible(
+    browser,
+    page,
+    perfilDe(PERSONAS.duenaEnlace),
+    perfilDe(PERSONAS.equipoEnlace),
+    puesto,
+  );
+  await equipo.context().close();
+  // Las palabras se cortan entre palabra y palabra: solo se exige cómo empiezan.
+  const direccion = /\/aviso\/ayudante-del-aviso[a-z0-9-]*-[2-9a-hjkmnp-z]{6}/;
+
+  const anonima = await otraPagina(browser);
+  await anonima.goto("/");
+  await anonima
+    .getByRole("region", { name: puesto })
+    .getByRole("link", { name: texto("talento.publico.ver") })
+    .click();
+  await expect(anonima).toHaveURL(direccion);
+  await expect(anonima.getByRole("heading", { level: 1 })).toHaveText(puesto);
+
+  // La dirección de antes lleva a la nueva y conserva de dónde venía.
+  await anonima.goto(`/trabajos/${id}?de=cartel`);
+  await expect(anonima).toHaveURL(new RegExp(`${direccion.source}\\?de=cartel$`));
+  await expect(anonima.getByRole("heading", { level: 1 })).toHaveText(puesto);
+
+  // Lo que no está dice lo mismo que hoy.
+  await anonima.goto("/aviso/no-existe");
+  await expect(anonima.getByText(texto("talento.no_existe.titulo"))).toBeVisible();
+  // Una dirección que no cabe en la ruta tampoco existe, y no es un error.
+  await anonima.goto(`/aviso/${"a".repeat(201)}`);
+  await expect(anonima.getByText(texto("talento.no_existe.titulo"))).toBeVisible();
+  await anonima.context().close();
+});

@@ -329,6 +329,20 @@ export const SIN_BUSCADORES_HASTA_ABRIR: Readonly<Record<string, string>> = {
   "x-robots-tag": "noindex",
 };
 
+/**
+ * Las dos marcas del index.html de la web de Talento: la puerta reemplaza lo que
+ * hay entre ellas por la cabecera de un aviso compartido (RF-TAL-31). Son las
+ * mismas de aplicaciones/talento/index.html; una prueba de la web lo exige.
+ */
+export const MARCAS_DE_LA_CABECERA = ["<!-- cabecera -->", "<!-- /cabecera -->"] as const;
+
+/** La cabecera de un enlace: dónde la arma la función, cuánto la espera la puerta y cuánto la guarda. */
+export const CABECERA_DE_UN_AVISO = {
+  camino: "/api/talento/publico/cabeceras/",
+  guardarS: 60,
+  esperaMs: 3000,
+} as const;
+
 /** El tipo de un error como los del servidor (RFC 9457): lo que lee la web para buscar su clave. */
 export const TIPO_DEL_PROBLEMA = "application/problem+json";
 

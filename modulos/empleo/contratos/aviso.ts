@@ -125,6 +125,8 @@ export const Aviso = z
     publicadoEn: z.string().nullable(),
     venceEn: z.string().nullable(),
     opciones: z.array(Opcion),
+    /** Lo que va tras /aviso/ al compartirlo. Vacío hasta que se publica (RF-TAL-31). */
+    direccion: z.string().nullable(),
   })
   .openapi("Aviso");
 export type Aviso = z.infer<typeof Aviso>;
@@ -172,6 +174,8 @@ export const AvisoPublico = z
     distrito: z.string(),
     publicadoEn: z.string(),
     opciones: z.array(OpcionPublica),
+    /** Lo que va tras /aviso/ al compartirlo (RF-TAL-31). */
+    direccion: z.string(),
   })
   .openapi("AvisoPublico");
 export type AvisoPublico = z.infer<typeof AvisoPublico>;

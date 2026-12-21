@@ -245,21 +245,21 @@ corregido o anotado con su motivo en la solicitud de 4a.
   etapa; y Una postulación con datos al límite no se sale de su caja.
   Cumple: RF-TAL-09, EX-11, EX-18. Hecho cuando: fallan por el armado de
   hoy. (hecha por DN, 2026-12-17)
-- [ ] T47 `BarraDeAvance`, con el texto antes y la barra después, y
+- [x] T47 `BarraDeAvance`, con el texto antes y la barra después, y
   `ListaDeFilas` con un enlace por fila. Cumple: EX-08, EX-21. Hecho cuando:
-  sus historias y sus pruebas pasan.
+  sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
 - [x] T48 `LineaDeTiempo` con un estado por paso y la variante `compacta`, y
   la pieza `piezas/camino.tsx` con las etapas de Talento: enviada, le
   interesa, entrevista y respuesta. Cumple: EX-08. Hecho cuando: su prueba
   pasa con cada situación de una postulación. (hecha por DN, 2026-12-17)
-- [ ] T49 `Pastilla` con `forma`, y el ícono que sale de su tono, de una
+- [x] T49 `Pastilla` con `forma`, y el ícono que sale de su tono, de una
   lista cerrada. Cumple: EX-18. Hecho cuando: ningún estado depende solo del
-  color, y su prueba lo comprueba.
-- [ ] T50 Mis postulaciones: el cupo como barra, filas que se tocan enteras
+  color, y su prueba lo comprueba. (hecha por DN, 2026-12-17)
+- [x] T50 Mis postulaciones: el cupo como barra, filas que se tocan enteras
   con su situación y lo que sigue, cuándo se libera un lugar, «Ver más» y la
   pantalla vacía con «Buscar trabajos». Necesita: T47, T48, T49. Cumple:
   EX-08, EX-18. Hecho cuando: sus pruebas de punta a punta pasan con el mismo
-  número de `expect`.
+  número de `expect`. (hecha por DN, 2026-12-17)
 - [x] T51 `DosColumnas`, y `AvisoFijo` con `tono`. Cumple: EX-08, EX-18.
   Hecho cuando: sus historias y sus pruebas pasan. (hecha por DN, 2026-12-17)
 - [x] T52 Una postulación, 1: dos columnas en la computadora, el camino con
@@ -292,10 +292,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
 - [x] T58 Mi cuenta: la página angosta con su encabezado, su negocio,
   olvidar mis datos y salir. Cumple: RF-TAL-16, EX-08. Hecho cuando: las
   pruebas de olvidar y de salir pasan. (hecha por DN, 2026-12-17)
-- [ ] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
+- [x] T59 La revisión de pantallas de esta solicitud. En S5a revisa Mi
   perfil y Mi cuenta, en S5 lo demás, y en S5b Reportar. Necesita: T50, T53, T54, T55, T57,
   T58. Cumple: EX-18. Hecho cuando: cada hallazgo está
-  corregido o anotado con su motivo.
+  corregido o anotado con su motivo. (hecha por DN, 2026-12-17)
 
 ## Solicitud 6a: el negocio, 1
 

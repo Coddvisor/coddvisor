@@ -35,9 +35,9 @@ R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
   RF-TAL-32, RF-TAL-02.
   Hecho cuando: pasan las pruebas de un código que no existe, uno retirado y
   dos distritos con el mismo nombre.
-- [ ] T5 La búsqueda de distritos, como función aparte. Cumple: RF-TAL-32.
+- [x] T5 La búsqueda de distritos, como función aparte. Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas sin tildes, por una parte, por nombre
-  conocido y sin resultados.
+  conocido y sin resultados. (hecha por FA, 2026-12-20)
 - [ ] T6 La ruta que entrega la lista de distritos: pública, sin sesión y con
   caché, en `modulos/empleo/servidor/`. Necesita: T4. Cumple: RF-TAL-32.
   Hecho cuando: pasa la prueba del servidor, que comprueba la cabecera de

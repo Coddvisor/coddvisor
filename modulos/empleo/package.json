@@ -13,6 +13,8 @@
     "pruebas": "vitest run"
   },
   "dependencies": {
+    "@coddvisor/nucleo": "workspace:*",
+    "@coddvisor/textos": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"

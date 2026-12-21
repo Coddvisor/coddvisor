@@ -42,6 +42,27 @@ export const ComoMiPerfil: Historia = {
   },
 };
 
+export const ConAlgoArriba: Historia = {
+  args: {
+    nombreDelLado: "Su entrevista y el aviso",
+    arriba: (
+      <Tarjeta titulo="Dónde va su postulación">
+        <Parrafo>Enviada, le interesa, entrevista y respuesta.</Parrafo>
+      </Tarjeta>
+    ),
+    children: (
+      <Tarjeta titulo="Conversación con el negocio">
+        <Parrafo>Hola, la esperamos el día de la entrevista.</Parrafo>
+      </Tarjeta>
+    ),
+    lado: (
+      <Tarjeta titulo="Su entrevista">
+        <Parrafo>Viernes 19 de diciembre, 10:30, en el local.</Parrafo>
+      </Tarjeta>
+    ),
+  },
+};
+
 export const LosTonosDelAvisoFijo: StoryObj<typeof AvisoFijo> = {
   render: () => (
     <Pila>

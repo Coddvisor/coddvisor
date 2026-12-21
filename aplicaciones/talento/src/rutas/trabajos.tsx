@@ -17,7 +17,7 @@ import {
   Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
-import { createRoute, notFound, useRouter } from "@tanstack/react-router";
+import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
@@ -89,7 +89,7 @@ export function ListaDeTrabajos({ inicial, cat }: { inicial: ListaPublica; cat: 
               ...datosDeLasOpciones(a.opciones),
             ])}
           />
-          <EnlaceALaPagina to="/trabajos/$id" params={{ id: a.id }}>
+          <EnlaceALaPagina to="/aviso/$direccion" params={{ direccion: a.direccion }}>
             {texto("talento.publico.ver")}
           </EnlaceALaPagina>
         </Tarjeta>
@@ -319,22 +319,47 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
   );
 }
 
+/** La ficha pública de un aviso, por su dirección o por su identificador; si no está, la página que no existe. */
+async function pedirFicha(
+  referencia: string,
+  opciones: { readonly sinCache?: boolean } = {},
+): Promise<FichaPublica> {
+  const r = await pedir<FichaPublica>(
+    `/api/talento/publico/avisos/${encodeURIComponent(referencia)}`,
+    opciones,
+  );
+  if (r.ok) return r.datos;
+  // Lo que el servidor no acepta como referencia tampoco es un aviso.
+  if ([400, 404, 422].includes(r.estado)) throw notFound();
+  throw new Error(r.clave);
+}
+
+const lugar = { lado: "persona", pestana: "avisos", ancho: "columna" } as const;
+
+/** La ficha, por la dirección que se lee y se comparte (RF-TAL-31). */
 export const ficha = createRoute({
   getParentRoute: () => raiz,
-  path: "/trabajos/$id",
-  staticData: { lado: "persona", pestana: "avisos", ancho: "columna" },
+  path: "/aviso/$direccion",
+  staticData: lugar,
   loader: async ({ params }) => {
     const sinCache = pedirSinCache;
     pedirSinCache = false;
-    const [r, cat] = await Promise.all([
-      pedir<FichaPublica>(`/api/talento/publico/avisos/${params.id}`, { sinCache }),
+    const [f, cat] = await Promise.all([
+      pedirFicha(params.direccion, { sinCache }),
       catalogos({ sinCache }),
     ]);
-    if (!r.ok) {
-      if (r.estado === 404) throw notFound();
-      throw new Error(r.clave);
-    }
-    return { ficha: r.datos, cat };
+    return { ficha: f, cat };
   },
   component: Ficha,
+});
+
+/** La dirección de antes: lleva a la que se lee, sin perder de dónde venía (?de=). */
+export const fichaDeAntes = createRoute({
+  getParentRoute: () => raiz,
+  path: "/trabajos/$id",
+  staticData: lugar,
+  loader: async ({ params }) => {
+    const { direccion } = await pedirFicha(params.id);
+    throw redirect({ to: "/aviso/$direccion", params: { direccion }, search: true, replace: true });
+  },
 });

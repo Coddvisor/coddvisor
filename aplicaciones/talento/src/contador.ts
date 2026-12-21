@@ -41,6 +41,7 @@ const SIN_CONTAR = [/^\/equipo(\/|$)/i];
 const TIPOS: readonly (readonly [RegExp, string])[] = [
   [/^\/$/, "portada"],
   [/^\/trabajos\/[^/]+$/, "aviso"],
+  [/^\/aviso\/[^/]+$/, "aviso"],
   [/^\/avisos\/nuevo$/, "publicar_aviso"],
 ];
 

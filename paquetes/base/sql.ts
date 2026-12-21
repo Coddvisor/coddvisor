@@ -13,7 +13,11 @@ export interface Texto {
 }
 
 export interface Lectura {
-  /** El código sin comentarios, con cada texto como '' y cada cuerpo como $$. Los identificadores van sin comillas. */
+  /**
+   * El código sin comentarios, con cada texto como '' y cada cuerpo como $$. Los identificadores van
+   * sin comillas, separados de lo que tengan pegado y con _ en lugar de lo que no sea letra o número.
+   * Cada letra que no es del inglés (á, ñ) va también como _: así \w la reconoce en un nombre.
+   */
   readonly codigo: string;
   /** Las sentencias de primer nivel, ya limpias y sin el ; final. Las vacías no aparecen. */
   readonly sentencias: readonly string[];
@@ -33,6 +37,8 @@ export interface Lectura {
   readonly textos: readonly (readonly Texto[])[];
   /** Los comentarios de línea que empiezan una línea (salvo espacios), fuera de textos y cuerpos. */
   readonly comentariosDeLinea: readonly string[];
+  /** Cada nombre U&"…", sin resolver sus escapes: no se puede saber qué nombra. */
+  readonly nombresConEscapes: readonly string[];
 }
 
 const EMPIEZA_ETIQUETA = /[A-Za-z_\u0080-￿]/;
@@ -42,10 +48,22 @@ const DE_IDENTIFICADOR = /[A-Za-z0-9_$\u0080-￿]/;
 /** Lo último que se leyó antes de un texto. */
 type Anterior = "palabra" | "texto" | "cuerpo" | "otra";
 
+// Los nombres en los que el candado confía. Uno entre comillas que solo se les parece ("PG_CATALOG",
+// "pg catalog") es otro objeto, y no se puede leer como si fuera ellos.
+const DE_CONFIANZA = /^(pg_catalog|pg_temp|pgmq|nucleo|preparar_tabla)$/i;
+const comoSeLee = (nombre: string) => {
+  const limpio = nombre.replace(/[^A-Za-z0-9_]/g, "_");
+  return DE_CONFIANZA.test(limpio) && nombre !== limpio.toLowerCase() ? `otro_${limpio}` : limpio;
+};
+
+// Entre dos partes de un texto E'…' que sigue: blancos y comentarios de línea, con un salto de línea.
+const SIGUE_EL_TEXTO = /^(?:[ \t\f\v]|--[^\n\r]*)*[\n\r](?:\s|--[^\n\r]*[\n\r])*'/;
+
 export function leerSql(sql: string): Lectura {
   let codigo = "";
   const cuerpos: string[] = [];
   const comentariosDeLinea: string[] = [];
+  const nombresConEscapes: string[] = [];
   const crudasTodas: string[] = [];
   const cuerposEntreComillas: string[] = [];
   const cortes: number[] = [];
@@ -85,8 +103,9 @@ export function leerSql(sql: string): Lectura {
     const d = sql[i + 1] ?? "";
     if (c === "-" && d === "-") {
       cerrarPalabra();
-      const fin = sql.indexOf("\n", i);
-      const hasta = fin === -1 ? n : fin;
+      // PostgreSQL corta el comentario en el salto de línea o en el retorno de carro.
+      const fin = sql.slice(i).search(/[\n\r]/);
+      const hasta = fin === -1 ? n : i + fin;
       const inicioDeLinea = sql.lastIndexOf("\n", i - 1) + 1;
       if (sql.slice(inicioDeLinea, i).trim() === "") comentariosDeLinea.push(sql.slice(i, hasta));
       codigo += " ";
@@ -118,8 +137,12 @@ export function leerSql(sql: string): Lectura {
       while (i < n) {
         if (conEscapes && sql[i] === "\\") i += 2;
         else if (sql[i] === "'" && sql[i + 1] === "'") i += 2;
-        else if (sql[i] === "'") break;
-        else i += 1;
+        else if (sql[i] === "'") {
+          // Un E'…' que sigue en la línea de abajo es el mismo texto, con los mismos escapes.
+          const sigue = c === "'" ? null : SIGUE_EL_TEXTO.exec(sql.slice(i + 1));
+          if (!sigue) break;
+          i += 1 + sigue[0].length;
+        } else i += 1;
       }
       const adentro = sql.slice(abre, Math.min(i, n));
       textosDeAhora.push(
@@ -140,6 +163,7 @@ export function leerSql(sql: string): Lectura {
       anterior = esCuerpo ? "cuerpo" : "texto";
       codigo += "''";
     } else if (c === '"') {
+      const conEscapes = /(^|[^A-Za-z0-9_$])u&$/i.test(sql.slice(Math.max(0, i - 3), i));
       otraCosa();
       let nombre = "";
       i += 1;
@@ -154,8 +178,10 @@ export function leerSql(sql: string): Lectura {
         }
       }
       i += 1;
-      // Un ' dentro de un nombre no es un texto: así no se cuenta como uno en el código.
-      codigo += nombre.replace(/'/g, "_");
+      if (conEscapes) nombresConEscapes.push(nombre);
+      // Pegado a una palabra (execute"v", from"t") sigue siendo otra cosa: va con un espacio a cada
+      // lado. Y dentro de un nombre, un ; un ( o un ' no cortan ni abren nada.
+      codigo += ` ${comoSeLee(nombre)} `;
     } else if (c === "$" && !DE_IDENTIFICADOR.test(sql[i - 1] ?? " ")) {
       let j = i + 1;
       if (EMPIEZA_ETIQUETA.test(sql[j] ?? "")) {
@@ -188,7 +214,7 @@ export function leerSql(sql: string): Lectura {
         textosPorSentencia.push(textosDeAhora);
         textosDeAhora = [];
       }
-      codigo += c;
+      codigo += c < "\u0080" ? c : "_";
       i += 1;
     }
   }
@@ -212,7 +238,16 @@ export function leerSql(sql: string): Lectura {
     crudas.push(crudasTodas[k] ?? "");
     textos.push(textosPorSentencia[k] ?? []);
   });
-  return { codigo, sentencias, crudas, textos, comentariosDeLinea, cuerpos, cuerposEntreComillas };
+  return {
+    codigo,
+    sentencias,
+    crudas,
+    textos,
+    comentariosDeLinea,
+    cuerpos,
+    cuerposEntreComillas,
+    nombresConEscapes,
+  };
 }
 
 /** Los cuerpos entre comillas de un archivo, también los que hay dentro de sus cuerpos $…$. */
