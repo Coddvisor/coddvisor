@@ -8,7 +8,7 @@
 // aislamiento-talento.yml) corre solo ella, contra la base que diga
 // TALENTO_MIGRAR_CONEXION.
 import { createHash } from "node:crypto";
-import { aplicarMigraciones, listarMigraciones } from "@coddvisor/base";
+import { aplicarMigraciones, migracionesDe } from "@coddvisor/base";
 import { MIGRADOR, sqlDelMigrador } from "@coddvisor/base/pruebas";
 import {
   avisoVisible,
@@ -69,7 +69,11 @@ describe.skipIf(contra)("RNF-SEG-01: un negocio nunca ve datos de otro", () => {
       max: 1,
       onnotice: () => {},
     });
-    await aplicarMigraciones((sql) => migrar.unsafe(sql), await listarMigraciones(), MIGRADOR);
+    await aplicarMigraciones(
+      (sql) => migrar.unsafe(sql),
+      await migracionesDe("talento-comunidad"),
+      MIGRADOR,
+    );
     await migrar.end();
     const entorno = entornoDePrueba();
     await dueno.unsafe("select portero.poner_llave($1)", [
@@ -156,9 +160,9 @@ describe.skipIf(contra)(
   () => {
     let b: BaseDeSupabase;
     let base: BaseComoPglite;
-    let todas: Awaited<ReturnType<typeof listarMigraciones>>;
+    let todas: Awaited<ReturnType<typeof migracionesDe>>;
     beforeAll(async () => {
-      todas = await listarMigraciones();
+      todas = await migracionesDe("talento-comunidad");
       expect(todas.some((m) => m.nombre === R11)).toBe(true);
       b = await baseDeSupabase(
         entornoDePrueba(),

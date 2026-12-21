@@ -16,7 +16,7 @@
 // postula con la misma puerta y los mismos ajustes que la ruta (el rol de la
 // aplicación, el portero y lock_timeout de 3 s): el servidor de hoy lee los
 // nombres de columna de hoy, que una base de antes de R11 no tiene (BD-08, R10).
-import { listarMigraciones } from "@coddvisor/base";
+import { migracionesDe } from "@coddvisor/base";
 import {
   avisoVisible,
   consentimiento,
@@ -39,10 +39,10 @@ const R11 = "20261216090000_puerta_del_negocio.sql";
 
 let b: BaseDeSupabase;
 let base: BaseComoPglite;
-let todas: Awaited<ReturnType<typeof listarMigraciones>>;
+let todas: Awaited<ReturnType<typeof migracionesDe>>;
 
 beforeAll(async () => {
-  todas = await listarMigraciones();
+  todas = await migracionesDe("talento-comunidad");
   expect(todas.some((m) => m.nombre === R11)).toBe(true);
   b = await baseDeSupabase(
     entornoDePrueba(),

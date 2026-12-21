@@ -15,11 +15,11 @@ trae el resto.
   (`pnpm --filter @coddvisor/base tipos`), sus pruebas dan lo mismo y «la
   lista de la base pública son exactamente las entradas de
   migraciones.candado.json» pasa. (hecha por FA, 2026-12-20)
-- [ ] T2 Ordenar: las llamadas de `aplicaciones/servidor/`, con
+- [x] T2 Ordenar: las llamadas de `aplicaciones/servidor/`, con
   `carreras/supabase.ts:70` y `src/migrar-talento.ts:15,56`. Necesita: T1.
   Cumple: BD-15.
   Hecho cuando: `git grep -n "listarMigraciones()"` sale vacío y las pruebas
-  del servidor pasan.
+  del servidor pasan. (hecha por FA, 2026-12-20)
 - [ ] T3 Las tres carpetas nuevas, cada una con su LEEME, y `migracionesDe`
   las junta por la fecha del nombre. Necesita: T1. Cumple: BD-15, RNF-PRO-05.
   Hecho cuando: «ningún archivo del ERP llega a la base pública» y «ninguno de
