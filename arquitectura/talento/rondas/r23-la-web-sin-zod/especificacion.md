@@ -8,16 +8,23 @@ Aprobó: FE, 2026-12-17
 ## Para qué
 
 Quien busca trabajo abre Talento en un celular barato con una red lenta. Hoy
-baja 895 KiB de programa (sin comprimir, medido el 17-dic-2026), y 362 son de
-Zod, una librería que revisa formatos y que la web casi no usa: arrastra ocho
-valores sueltos, como el largo máximo de un mensaje, y una sola comprobación,
-la de si la entrevista es en el local o por llamada.
+baja 901 KiB de programa (sin comprimir, medido el 20-dic-2026), y unos 389
+son de Zod, una librería que revisa formatos y que la web casi no usa: arrastra
+ocho valores sueltos, como el largo máximo de un mensaje, y una sola
+comprobación, la de si la entrevista es en el local o por llamada.
 
-Además el techo es de 902 KiB: quedan 7. La siguiente pantalla que se sume
-puede frenarse por peso.
+Además el techo es de 902 KiB: quedan 0,8 (814 bytes). La siguiente pantalla
+que se sume rompe la verificación por peso.
 
-Ejemplo: Luis abre el aviso que le pasó Rosa. Hoy su celular lee 895 KiB antes
-de poder tocar «Postular». Sin Zod lee unos 505.
+(Cambio del 20-dic-2026, a aprobar por la fundadora: las cifras del 17-dic eran
+895 KiB, 362 de Zod y 7 de margen. Las tres quedaron viejas: R12 sumó pantallas
+desde entonces, y 362 no cuadraba con los 505 de abajo. Las de hoy salen de
+construir `main` (7d28fdfb) y de construirlo otra vez con el cambio hecho en
+una copia de prueba, que se descartó: el plan está en `plan.md`, «Lo que se
+midió». Las de 329 de R12 y 356 de R25 son otras mediciones de otros días.)
+
+Ejemplo: Luis abre el aviso que le pasó Rosa. Hoy su celular lee 901 KiB antes
+de poder tocar «Postular». Sin Zod lee unos 512.
 
 Se decidió como ronda propia el 10-dic-2026
 (`../../propuestas/talento.md`, «La lista para abrir»).
@@ -50,7 +57,11 @@ Las trece preguntas de la brújula (sección 20):
    que hoy, la modalidad de la entrevista se sigue pidiendo con el mismo
    mensaje si falta, y el servidor sigue revisando todo lo que recibe.
 2. El techo de peso baja a 570 KiB.
-3. Si algo vuelve a meter Zod en la web, la verificación falla.
+3. Si algo vuelve a meter Zod en la web, la verificación falla y dice por
+   dónde entró. La web no nombra Zod: llega de rebote, por otra cosa que sí
+   usa. Por eso la verificación mira lo que la web baja de verdad, no lo que
+   sus archivos escriben. (Cambio del 20-dic-2026, a aprobar por la fundadora:
+   se quitaron los nombres de los paquetes, que van en `plan.md`.)
 
 Se hace ya, antes de R18, R19 y R20. Es un cambio pequeño: un plan de pocas
 tareas y una sola entrega.
@@ -63,7 +74,9 @@ tareas y una sola entrega.
 ## Fuera de alcance
 
 - Llegar a los 300 KiB de EX-20. Las bibliotecas con las que está hecha la web
-  pesan unos 285: pide partirla por páginas o cambiar de biblioteca.
+  (React, su enrutador) pesan unos 286 medidas solas, el 20-dic-2026: pide
+  partirla por páginas o cambiar de biblioteca. Partirla es R25 (hoy solo
+  su plan, en la solicitud #547), que va después de esta ronda.
 - Partir la web para que cada página baje solo lo suyo.
 - Cambiar lo que el servidor revisa, o sacar Zod de él.
 - La app del teléfono.
@@ -73,7 +86,8 @@ tareas y una sola entrega.
 - Cada página que se abre sin cuenta baja menos de 570 KiB, y lo dice su prueba.
 - Los formularios de perfil, aviso, entrevista, conversación y la cola del
   equipo ponen los mismos límites que antes.
-- Meter Zod en la web a propósito hace fallar la verificación.
+- Meter Zod en la web a propósito hace fallar la verificación, y su mensaje
+  nombra el archivo de la web y el contrato por donde entró.
 
 ## Dudas
 
@@ -86,3 +100,10 @@ Ninguna.
   antes de abrir. FE, 2026-12-17.
 - ¿Cuándo se saca Zod? Ya, antes de R18, R19 y R20, aunque toque pantallas que
   R12 está cambiando. FE, 2026-12-17.
+- (Cambio del 20-dic-2026, a aprobar por la fundadora.) Se corrigieron las
+  cifras de «Para qué» y de «Fuera de alcance», y la verificación debe decir
+  por dónde entró Zod, como ya pide el tercer caso de RF-TAL-27, y «Lo que
+  hace» ya no nombra paquetes ni archivos (van en el plan). No cambia
+  ninguna decisión del 17-dic: el techo sigue en 570 KiB y la ronda sigue antes
+  de R18, R19 y R20. El orden con las solicitudes abiertas y cómo se comprueba
+  que Zod no vuelve están en `plan.md`. FA, 2026-12-20.
