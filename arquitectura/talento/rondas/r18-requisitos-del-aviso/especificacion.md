@@ -5,6 +5,10 @@ Fecha: 2026-12-16
 Cumple: RF-TAL-30, RF-TAL-21
 Aprobó: FA, 2026-12-16
 
+(Cambio del 20-dic-2026, sin aprobar todavía: falta la aprobación de la
+fundadora. La línea «Aprobó» de arriba es de la versión del 16-dic-2026. Lo
+cambiado se anota en «Aclaraciones», con su fecha.)
+
 ## Para qué
 
 Hoy, de lo que un puesto pide, el aviso solo dice si pide experiencia. El
@@ -82,10 +86,14 @@ Ninguna.
   opcional y que vinieran sugeridos por oficio. FA, 2026-12-16.
 - ¿Quién escribe la primera lista de cada oficio? Se redacta en el plan, se
   aprueba con él y la revisa un abogado antes de abrir. FA, 2026-12-16.
+  (Cambio del 20-dic-2026: la revisión es la tarea T19, y la pide R21 como
+  condición para abrir; no frena construir ni la publicación de prueba.)
 - ¿Entra el carné de sanidad, que se saca con exámenes de salud? Sí: un
   permiso que la ley exige no es un criterio de salud. El abogado lo confirma
   antes de abrir. FA, 2026-12-16.
 - ¿Dónde ve la persona lo que aceptó? En el detalle de Mis postulaciones. FA,
-  2026-12-16.
+  2026-12-16. (Cambio del 20-dic-2026: lo lee de la foto por versión que crea
+  R26, en la misma respuesta que el pago y las horas. R18 no crea una puerta
+  propia para eso. R26 va antes.)
 - ¿Un aviso pausado responde los requisitos al volver? Vigente, no; renovado o
   vencido, sí. FA, 2026-12-16.

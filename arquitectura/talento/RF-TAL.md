@@ -1436,25 +1436,38 @@ llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
 El nombre se corrige siempre. La dirección y el distrito se corrigen aunque el
 local tenga avisos publicados, pero no mientras haya en él una entrevista en el
 local, propuesta o aceptada, que aún no pasó; las entrevistas por llamada no lo
-impiden. Cancelar una para corregir cuenta como cualquier cancelación
-(RF-TAL-14), y la pantalla lo dice antes. Al cambiar la dirección o el
-distrito, la marca de dirección revisada deja de valer, lo público muestra el
-distrito nuevo sin gastar una publicación, y quien postuló a un aviso de ese
-local y sigue en curso lee en su postulación el distrito de antes y el de
-ahora.
+impiden, ni para corregir ni para quitar. Cancelar una para corregir cuenta
+como cualquier cancelación (RF-TAL-14), y la pantalla lo dice antes. Al cambiar
+la dirección o el distrito, la marca de dirección revisada deja de valer, lo
+público muestra el distrito nuevo sin gastar una publicación, y quien postuló a
+un aviso de ese local y sigue en curso lee en su postulación el distrito de
+antes y el de ahora.
 
 Quitar un local lo deja inactivo, porque nada se borra: sus avisos cerrados y
 sus postulantes se siguen viendo, marcados. No se puede quitar si es el último
 activo, si tiene un aviso sin vencer en revisión, publicado o pausado, o una
-entrevista que aún no pasó, ni si un integrante o una invitación vigente vale
-solo en él. Cada impedimento se nombra, con cómo resolverlo. Ningún aviso se
-publica, se renueva ni vuelve a la vista en un local quitado. Un aviso con una
-entrevista en el local pendiente no cambia de local.
+entrevista en el local, propuesta o aceptada, que aún no pasó, ni si un
+integrante o una invitación vigente vale solo en él. Cada impedimento se
+nombra, con cómo resolverlo. Ningún aviso se publica, se renueva ni vuelve a la
+vista en un local quitado. Un aviso puede
+cambiar de local aunque tenga entrevistas en curso: cada entrevista recuerda su
+local, y la persona va a la dirección que le dijeron. Lo único que se veta es
+cambiar la dirección de un local mientras tenga una cita pendiente en él, para
+que esa dirección no cambie debajo de quien ya la aceptó. (Cambio del
+20-dic-2026, sin aprobar todavía: por defecto, hasta que la fundadora lo
+confirme. Antes, un aviso con una entrevista pendiente en su local no podía
+cambiar de local.)
 
 Al preparar un aviso se elige el local viendo su nombre, su dirección y su
 distrito. Con dos o más donde esa persona publica, ninguno viene marcado. Quien
 administra todo el negocio puede sumar otro desde ahí sin perder lo escrito.
 (Escrito el 16-dic-2026 con R20, a aprobar por la fundadora.)
+
+El distrito escrito, mientras Talento está cerrado: quien tiene abierta la
+web anterior puede registrar un distrito escrito, sin su código: queda como los
+locales de antes. Cuando Talento abre al público (RF-TAL-33), el registro y
+sumar un local piden el código si el país tiene lista, y la base rechaza el
+distrito escrito. (Escrito el 20-dic-2026 con R20, a aprobar por la fundadora.)
 
 **De fábrica.** La lista de distritos y sus nombres conocidos son del paquete
 del país, con su fuente y su fecha.
@@ -1478,7 +1491,8 @@ del país, con su fuente y su fecha.
 - Dado una entrevista en el local que aún no pasó, cuando se intenta cambiar la
   dirección de ese local, entonces se rechaza y se dice por qué; cambiar su
   nombre sí se acepta.
-- Dado una entrevista por llamada que aún no pasó, entonces no impide corregir.
+- Dado una entrevista por llamada que aún no pasó, entonces no impide corregir
+  ni quitar el local.
 - Dado un local con la dirección revisada, cuando cambia su dirección, entonces
   deja de estar revisada.
 - Dado dos personas que corrigen el mismo local, entonces la segunda no pisa a
@@ -1494,8 +1508,14 @@ del país, con su fuente y su fecha.
   al menos uno activo.
 - Dado un local quitado con un aviso cerrado con postulantes, entonces el aviso
   y sus postulantes se siguen viendo.
-- Dado un aviso cerrado con una entrevista en el local pendiente, cuando se
-  intenta pasarlo a otro local, entonces se rechaza.
+- Dado un aviso con una entrevista pendiente en su local, cuando el negocio lo
+  pasa a otro local, entonces el aviso cambia de local, la entrevista sigue en
+  el suyo y la persona lee la dirección de ese local, no la del nuevo.
+- Dado un aviso vencido o pausado en un local quitado, cuando se intenta
+  renovarlo o sacarlo de la pausa, entonces se rechaza, igual que publicarlo.
+- Dado Talento abierto al público y un país con lista de distritos, cuando
+  llega un distrito escrito sin su código, entonces se rechaza; cerrado, se
+  acepta y queda como los locales de antes.
 - Dado un borrador o un aviso cerrado de un local quitado, cuando se intenta
   publicar, entonces pide elegir y confirmar otro local.
 - Dado un encargado o un vendedor, cuando intenta corregir o quitar un local,
