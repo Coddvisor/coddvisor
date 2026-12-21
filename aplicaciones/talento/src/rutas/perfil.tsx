@@ -18,7 +18,7 @@ import type {
   PerfilGuardado,
   PerfilParaGuardar,
 } from "@coddvisor/empleo/contratos";
-import { CELULAR, LIMITES_DEL_PERFIL } from "@coddvisor/empleo/contratos";
+import { CELULAR, LIMITES_DEL_PERFIL } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import {
   AreaDeTexto,

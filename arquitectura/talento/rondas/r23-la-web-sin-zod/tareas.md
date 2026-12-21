@@ -64,7 +64,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   `esModalidadDeEntrevista` en vez de `ModalidadDeEntrevista.safeParse`, con la
   misma marca y el mismo texto. Necesita: T3, T4. Cumple: RF-TAL-27.
   Hecho cuando: la prueba de T3 pasa sin cambiarla. (hecha por FA, 2026-12-20)
-- [ ] T6 Las pantallas importan de la entrada nueva: `perfil.tsx`,
+- [x] T6 Las pantallas importan de la entrada nueva: `perfil.tsx`,
   `rutas/editar-aviso.tsx`, `conversacion.tsx`, `entrevista-del-negocio.tsx` y
   `rutas/equipo.tsx` toman sus valores de `@coddvisor/empleo/contratos/valores`,
   y en `conversacion.tsx`, `entrevista-del-negocio.tsx` y `rutas/equipo.tsx` las
@@ -73,7 +73,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   Necesita: T1, T5. Cumple: RF-TAL-27.
   Hecho cuando: la guardia de T1 pasa sin su marca de falla esperada, y la
   solicitud anota los bytes de `index-*.js` antes (922 782 en `main` del
-  20-dic) y después (unos 524 000 con Zod fuera).
+  20-dic) y después (unos 524 000 con Zod fuera). (hecha por FA, 2026-12-20)
 - [ ] T7 El techo de 570 KiB: `peso.e2e.ts` declara `TECHO = 570 * 1024`, con la
   fecha de la medición y el peso medido, borra `PESO_DE_MAIN` y
   `MARGEN_DE_R12`, corrige su comentario (ya no dice que sacar Zod baja a 300

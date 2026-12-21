@@ -8,15 +8,14 @@
 // La primera entrevista se propone por llamada o videollamada (decisión de la
 // fundadora del 12-dic-2026); en el local solo si el servidor lo permite, y si
 // no, se dice por qué.
-import {
-  type Contacto,
-  type EntrevistaCambiada,
-  type EntrevistaDelNegocio,
-  type EntrevistaPropuesta,
-  HORA_DE_ENTREVISTA,
-  type Seguimiento,
+import type {
+  Contacto,
+  EntrevistaCambiada,
+  EntrevistaDelNegocio,
+  EntrevistaPropuesta,
+  Seguimiento,
 } from "@coddvisor/empleo/contratos";
-import { esModalidadDeEntrevista } from "@coddvisor/empleo/contratos/valores";
+import { esModalidadDeEntrevista, HORA_DE_ENTREVISTA } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,

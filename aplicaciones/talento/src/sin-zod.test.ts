@@ -12,7 +12,7 @@ import { porDondeEntroZod, zodEnLaWeb } from "../herramientas/zod-en-la-web.ts";
 const TIEMPO_MAXIMO_DE_CONSTRUCCION = 120_000;
 
 describe("RF-TAL-27: la web sin Zod", () => {
-  it.fails(
+  it(
     "RF-TAL-27: lo que baja el celular no lleva Zod, y si lo lleva se dice por dónde entró",
     async () => {
       const entradas = await zodEnLaWeb();
