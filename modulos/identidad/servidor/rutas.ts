@@ -7,6 +7,7 @@ import { CuentaActual } from "../contratos/cuenta.ts";
 import { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "../contratos/negocio.ts";
 import { Problema } from "../contratos/problema.ts";
 import type { Autenticacion } from "./autenticacion.ts";
+import { seRepite } from "./fallos-de-la-base.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
 import {
@@ -61,6 +62,20 @@ export interface DependenciasDeIdentidad {
     /** El reloj, para las pruebas. */
     readonly ahora?: () => number;
   };
+}
+
+/**
+ * Si entrar al único negocio se deja para el pedido siguiente: lo que identidad
+ * conoce (CV090, la persona dejó de ser integrante) o un cruce con otra
+ * operación. La cuenta responde igual, sin negocio. Lo demás sube a alFallar.
+ */
+export function entrarAlUnicoEsperaOtroPedido(e: unknown): boolean {
+  return falloDeIdentidad(e) !== null || seRepite(e);
+}
+
+/** Si abrir un negocio responde 503 y se repite con el mismo op_id: lo propio de identidad (CV041, CV055) o un fallo de la base que se repite. */
+export function abrirSeRepite(e: unknown): boolean {
+  return falloDeIdentidad(e)?.status === 503 || seRepite(e);
 }
 
 /** La sesión de Better Auth del pedido: la cuenta, el id de la sesión y el negocio activo. */
@@ -274,7 +289,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio)))) return null;
       return await anotarSiSigueSinNegocio(token, negocio);
     } catch (e) {
-      if (falloDeIdentidad(e)) return null;
+      if (entrarAlUnicoEsperaOtroPedido(e)) return null;
       throw e;
     }
   };
@@ -362,7 +377,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
               "empresa_un_negocio_por_identificador"
           )
             return { estado: 409 };
-          if (falloDeIdentidad(e)?.status === 503) return { estado: 503 };
+          if (abrirSeRepite(e)) return { estado: 503 };
           throw e;
         });
       if ("estado" in resultado) {
