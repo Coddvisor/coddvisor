@@ -16,7 +16,7 @@
 // 3. Otra cuenta abre con R y queda esperando el candado de nucleo.empresa.
 // 4. Commit de la migración: la segunda termina.
 // Corre sobre la imagen de Supabase (PostgreSQL 17).
-import { listarMigraciones } from "@coddvisor/base";
+import { migracionesDe } from "@coddvisor/base";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -27,7 +27,7 @@ const entorno = entornoDePrueba();
 const LLAVE = entorno.PORTERO_LLAVE;
 let b: BaseDeSupabase;
 let url: string;
-let todas: Awaited<ReturnType<typeof listarMigraciones>>;
+let todas: Awaited<ReturnType<typeof migracionesDe>>;
 
 async function cuenta(): Promise<string> {
   const id = crypto.randomUUID();
@@ -77,7 +77,7 @@ async function hayEspera(): Promise<void> {
 }
 
 beforeAll(async () => {
-  todas = await listarMigraciones();
+  todas = await migracionesDe("talento-comunidad");
   expect(todas.some((m) => m.nombre === R10)).toBe(true);
   b = await baseDeSupabase(
     entorno,

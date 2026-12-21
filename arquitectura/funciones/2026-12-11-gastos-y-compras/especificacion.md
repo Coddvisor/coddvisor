@@ -396,3 +396,11 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   (FE, 2026-12-11)
 - ¿Se quita el cuadro «Añadir categoría»? No: se queda, junto con «Otros». Las
   dos formas llevan el cursor directo a escribir. (FE, 2026-12-11)
+- ¿Quién trae la fila «Gastos y compras» del menú? Esta función, con su
+  pantalla: una fila del catálogo de «La web arranca»
+  (`../2026-12-11-la-web-arranca/`), que sale con `tesoreria.anotar_gasto` o
+  `tesoreria.ver_pagos` en todo negocio con tesorería encendida. No la trae el
+  régimen sin RUC, como decía el plan: el menú no lee el régimen (RF-PLA-01).
+  Lo que hace la función no cambia; cambian el plan y su T35. FA, 2026-12-20
+  (modo cambio, por el plan de «La web arranca»; se le avisa a FE, que lo
+  escribió).

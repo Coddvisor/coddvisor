@@ -5,7 +5,7 @@
 // aplicación; el equipo entra con su portero.
 import type { PGlite } from "@electric-sql/pglite";
 import { assert, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 import {
   type Equipo,
@@ -86,7 +86,7 @@ describe("20261213090000: lo público después de la migración", () => {
   // cualquier semana: con 5 días, 4.17 × 40 × 6 × 30 = 30 024 < 1000 × 7 × 5;
   // con 6, 4.17 × 40 × 7 × 30 = 35 028 < 1000 × 7 × 6.
   it("RF-TAL-03: un aviso que esperaba al equipo antes de la migración no sale a lo público sin sus días por semana", async () => {
-    const todas = await listarMigraciones();
+    const todas = await migracionesDe("talento-comunidad");
     const db = await baseVacia();
     await crearMigrador(db);
     await aplicarMigraciones(

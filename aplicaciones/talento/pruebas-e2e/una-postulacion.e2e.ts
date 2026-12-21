@@ -25,9 +25,12 @@ async function abrirLaSuya(browser: Browser, suya: Suya): Promise<Page> {
 
 const camino = (page: Page) => page.getByRole("list", { name: texto("talento.camino.titulo") });
 
+/** El estado que dice algo: la página tiene otros, vacíos, esperando su turno. */
+const dicho = (page: Page) => page.getByRole("status").filter({ hasText: /\S/ });
+
 /** El «Deshacer» del mensaje pasajero, si lo hay. */
 const deshacer = (page: Page) =>
-  page.getByRole("status").getByRole("button", { name: texto("talento.mensaje.deshacer") });
+  dicho(page).getByRole("button", { name: texto("talento.mensaje.deshacer") });
 
 /** Nada de la página es más ancho que la pantalla. */
 async function sinDesborde(page: Page) {
@@ -114,14 +117,10 @@ test("RF-TAL-09, EX-08, EX-11 y EX-18: Una postulación marca su etapa en el cam
   // La casilla cambia cuando responde el servidor: se toca y se espera la marca.
   await silenciar.click();
   await expect(silenciar).toBeChecked();
-  await expect(interesa.getByRole("status")).toContainText(
-    texto("talento.conversacion.silenciada"),
-  );
+  await expect(dicho(interesa)).toContainText(texto("talento.conversacion.silenciada"));
   await deshacer(interesa).click();
   await expect(silenciar).not.toBeChecked();
-  await expect(interesa.getByRole("status")).toContainText(
-    texto("talento.conversacion.ya_no_silenciada"),
-  );
+  await expect(dicho(interesa)).toContainText(texto("talento.conversacion.ya_no_silenciada"));
   // Bloquear al negocio tampoco se deshace: pregunta antes, como retirar.
   await expect(deshacer(interesa)).toHaveCount(0);
   await interesa.context().close();
