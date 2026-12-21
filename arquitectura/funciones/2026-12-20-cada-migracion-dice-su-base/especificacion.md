@@ -270,3 +270,12 @@ Ninguna abierta. Las dudas de cómo las responde el plan.
   Ninguno se une sin aplicarse en las dos bases de pruebas. La salida para la
   base real la escribe el paso 11, porque hasta entonces la base del ERP no
   existe.
+- 2026-12-20, FA, al implementar: el retiro quita 13 tablas de control de
+  Talento y 42 filas del registro, no 12 y 40. `control.visita_por_hora` es
+  de Talento (solo la usa su rol, por columna), y la solicitud #552 sumó una
+  tabla a `empleo`. La revisión adversaria sumó además: la guardia traba lo
+  que mira (D1); la deriva deja fuera todo rol de una sola base (D7); la
+  regla 6 frena también esquemas, vistas, funciones y cambios de forma del
+  ERP en la carpeta pública, y las correcciones de las 9 fuera de la común
+  (D8); y el aislamiento ensaya con las carpetas nuevas, en una solicitud de
+  flujos aparte (D10).
