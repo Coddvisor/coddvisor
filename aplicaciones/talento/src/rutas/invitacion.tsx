@@ -32,7 +32,8 @@ function codigoDelEnlace(): string | null {
   const delEnlace = window.location.hash.slice(1);
   if (delEnlace) {
     sessionStorage.setItem(GUARDADO, delEnlace);
-    // Fuera de la barra: no queda a la vista ni en una captura.
+    // Fuera de la barra. Solo dentro de otra aplicación se vuelve a escribir, en
+    // el enlace para copiar; ver y aceptar la invitación pide su correo.
     history.replaceState(history.state, "", window.location.pathname);
     return delEnlace;
   }
@@ -66,7 +67,8 @@ function Entrar({ codigo }: { readonly codigo: string }) {
   return (
     <Tarjeta titulo={texto("identidad.invitacion.entrar_titulo")}>
       <Parrafo>{texto("identidad.invitacion.entrar_texto")}</Parrafo>
-      {/* Con su código: la barra ya no lo tiene, y otro navegador no lo guardó. */}
+      {/* Con su código, a la vista: la barra ya no lo tiene y otro navegador no lo
+          guardó. El servidor solo se lo muestra al correo invitado. */}
       <EntradaDesdeOtraApp camino={`/invitacion#${codigo}`} />
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
       <BotonDeGoogle

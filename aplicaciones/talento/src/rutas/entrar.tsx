@@ -29,7 +29,8 @@ function Entrar() {
     <>
       <Titulo>{texto("talento.entrar.titulo")}</Titulo>
       <Parrafo>{texto("talento.entrar.texto")}</Parrafo>
-      <EntradaDesdeOtraApp camino="/entrar" />
+      {/* Se llega aquí también desde «Postular»: el enlace no lleva al trabajo. */}
+      <EntradaDesdeOtraApp camino="/entrar" nota={texto("talento.entrar.otra_app_trabajo")} />
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
       <BotonDeGoogle alTocar={irAGoogle}>{texto("talento.entrar.boton")}</BotonDeGoogle>
     </>

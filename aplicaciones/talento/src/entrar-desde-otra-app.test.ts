@@ -93,6 +93,15 @@ describe("RF-TAL-01: antes de ir a Google desde otra aplicación, se dice y se d
     );
   });
 
+  // El enlace que se copia es el de «Entrar»: quien venía de un trabajo lee que
+  // tiene que buscarlo después.
+  it("RF-TAL-01: /entrar avisa que el enlace no lleva al trabajo que miraba; la invitación no", async () => {
+    visita(AGENTE);
+    expect(await pintar("/entrar")).toContain(texto("talento.entrar.otra_app_trabajo"));
+    visita(AGENTE, "#codigo-de-la-invitacion");
+    expect(await pintar("/invitacion")).not.toContain(texto("talento.entrar.otra_app_trabajo"));
+  });
+
   it("RF-TAL-01 y RF-TAL-18: en la invitación el enlace lleva su código, que la barra ya no tiene", async () => {
     visita(AGENTE, "#codigo-de-la-invitacion");
     const html = await pintar("/invitacion");
@@ -103,6 +112,7 @@ describe("RF-TAL-01: antes de ir a Google desde otra aplicación, se dice y se d
   it("RF-TAL-01: en su navegador no se dice nada de eso", async () => {
     visita(CHROME);
     const html = await pintar("/entrar");
+    expect(html).not.toContain(texto("talento.entrar.otra_app_trabajo"));
     expect(html).toContain(texto("talento.entrar.boton"));
     expect(html).not.toContain(texto("talento.entrar.otra_app"));
     expect(html).not.toContain(texto("talento.entrar.copiar"));

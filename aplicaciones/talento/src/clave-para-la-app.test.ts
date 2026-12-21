@@ -24,4 +24,14 @@ describe("RF-TAL-18: la clave de la app de códigos, sin copiarla a mano", () =>
     expect(html).toContain(texto("talento.equipo.clave"));
     expect(html).toContain(texto("talento.equipo.copiar_clave"));
   });
+
+  // En la computadora no hay app que abrir ni se puede pegar en el celular: el
+  // texto tiene que decir también que la clave se escribe.
+  it("RF-TAL-18: el texto nombra las tres salidas, también escribir la clave en otro equipo", () => {
+    const dicho = texto("talento.equipo.anotar_texto");
+    expect(dicho).toContain(`«${texto("talento.equipo.abrir_app")}»`);
+    expect(dicho).toMatch(/copie la clave/);
+    expect(dicho).toMatch(/otro equipo, escriba [^.]*la clave/);
+    for (const frase of dicho.split(/\.\s+/)) expect(frase.split(/\s+/).length).toBeLessThan(26);
+  });
 });
