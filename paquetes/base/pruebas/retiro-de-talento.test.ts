@@ -8,12 +8,11 @@ import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones } from "../aplicar.ts";
-import { carpetaDe, migracionesDe } from "../bases.ts";
+import { carpetaDe, carpetaDeCadaMigracion, migracionesDe } from "../bases.ts";
 import { DESTINOS, leerCatalogo, revisarDuenos } from "../destinos.ts";
 import {
   baseMigrada,
   baseVacia,
-  codigoDeError,
   crearMigrador,
   cuentaDePrueba,
   MIGRADOR,
@@ -88,7 +87,10 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   });
 
   it("el retiro es el primer archivo de migraciones-gestion/ y lo declara con -- contraer:", async () => {
-    const delErp = (await migracionesDe("gestion")).filter((m) => m.nombre > "20270101100000");
+    const donde = await carpetaDeCadaMigracion();
+    const delErp = (await migracionesDe("gestion")).filter(
+      (m) => donde.get(m.nombre) === "migraciones-gestion",
+    );
     assert.strictEqual(delErp[0]?.nombre, RETIRO);
     const sql = await readFile(`${carpetaDe("migraciones-gestion")}${RETIRO}`, "utf8");
     assert.match(sql, /^-- contraer: la base del ERP nace sin Talento/m);
@@ -99,7 +101,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.deepStrictEqual(revisarDuenos(catalogo, "gestion"), []);
   });
 
-  it("el retiro quita solo lo de su inventario: el esquema empleo y todo lo suyo", () => {
+  it("el retiro quita solo lo de su inventario: el esquema empleo y todo lo suyo", async () => {
     assert.deepStrictEqual(menos(antes.esquemas, despues.esquemas), ["empleo"]);
     assert.deepStrictEqual(menos(despues.esquemas, antes.esquemas), []);
     const fuera = menos(antes.relaciones, despues.relaciones);
@@ -110,9 +112,20 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       deControl.filter((r) => r.endsWith(":r")).map((r) => r.slice(0, -2)),
       [...tablasDeControl].sort(),
     );
+    // De qué tabla es cada índice o secuencia que cayó: lo dice la base pública.
     for (const r of deControl.filter((x) => !x.endsWith(":r"))) {
-      const tabla = [...tablasDeControl].find((t) => r.startsWith(`${t}_`));
-      assert.isDefined(tabla, `${r} cayó y no es de una tabla de control de Talento`);
+      const de = (
+        await publica.query<{ t: string | null }>(
+          `select coalesce(
+             (select i.indrelid::regclass::text from pg_index i where i.indexrelid = $1::regclass),
+             (select d.refobjid::regclass::text from pg_depend d
+               where d.classid = 'pg_class'::regclass and d.objid = $1::regclass
+                 and d.refclassid = 'pg_class'::regclass and d.deptype in ('a', 'i') limit 1)
+           ) as t`,
+          [r.slice(0, r.lastIndexOf(":"))],
+        )
+      ).rows[0]?.t;
+      assert.isTrue(tablasDeControl.has(de ?? ""), `${r} cayó y es de ${de}, que no es una tabla de control de Talento`);
     }
     assert.deepStrictEqual(
       fuera.filter((r) => !r.startsWith("control.") && !r.startsWith("empleo.")),
@@ -151,7 +164,12 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   });
 
   it("lo que queda tiene las mismas filas en las dos bases: las de fábrica, y nada más", () => {
-    for (const [t, n] of despues.filas) assert.strictEqual(n, antes.filas.get(t), t);
+    // El registro de tablas es la única que cambia: pierde las 41 filas de lo retirado.
+    const REGISTRO = "nucleo.tabla_registrada";
+    for (const [t, n] of despues.filas) {
+      if (t !== REGISTRO) assert.strictEqual(n, antes.filas.get(t), t);
+    }
+    assert.strictEqual(despues.filas.get(REGISTRO), (antes.filas.get(REGISTRO) ?? 0) - 41);
   });
 
   it("nucleo.rol_de_puertas ya no conoce empleo, y da lo mismo para los demás esquemas", async () => {
@@ -178,13 +196,21 @@ describe("BD-15: la guardia del retiro (D1)", () => {
     await db?.close();
   });
 
-  /** Corre el retiro como lo corre el aplicador, después de poner algo en la base, y lo deshace todo. */
+  /**
+   * Corre el retiro como lo corre el aplicador (varias sentencias, con el rol
+   * de quien migra), después de poner algo en la base, y lo deshace todo.
+   * Devuelve el código del error, o null si corrió entero.
+   */
   async function retirarCon(poner: () => Promise<unknown>): Promise<string | null> {
     await db.exec("begin");
     try {
       await poner();
-      await db.exec(`set local role ${MIGRADOR}`);
-      return await codigoDeError(db, `do $guardia$ begin perform 1; end $guardia$;\n${retiro}`);
+      await db.exec(`set local role ${MIGRADOR};\n${retiro}`);
+      return null;
+    } catch (e) {
+      const codigo = (e as { code?: unknown }).code;
+      if (typeof codigo !== "string") throw e;
+      return codigo;
     } finally {
       await db.exec("rollback");
     }

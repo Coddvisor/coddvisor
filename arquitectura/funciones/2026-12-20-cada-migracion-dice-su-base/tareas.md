@@ -77,11 +77,11 @@ trae el resto.
   `talento-comunidad`, el inventario exacto de lo que cae y la guardia.
   Necesita: T14. Cumple: BD-16.
   Hecho cuando: fallan porque el retiro todavía no existe. (hecha por FA, 2026-12-20)
-- [ ] T16 El retiro, primer archivo de `migraciones-gestion/`, con
+- [x] T16 El retiro, primer archivo de `migraciones-gestion/`, con
   `-- contraer:`, sellado en el sello del ERP. Necesita: T15, T6.
   Cumple: BD-14, BD-15, BD-16.
   Hecho cuando: T15 pasa, y la guardia frena con una fila en `empleo.aviso`,
-  con una en `control.cuenta` y con una en `control.llave_del_portero`.
+  con una en `control.cuenta` y con una en `control.llave_del_portero`. (hecha por FA, 2026-12-20)
 - [ ] T17 Las 40 filas del registro de tablas, `tabla_registrada` en
   `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN` y la regla «toda tabla registrada
   existe». Necesita: T16. Cumple: BD-01, BD-16.
