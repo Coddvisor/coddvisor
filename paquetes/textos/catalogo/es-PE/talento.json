@@ -341,7 +341,7 @@
   "talento.perfil.falta_distrito": "su distrito",
   "talento.perfil.falta_celular": "su celular",
   "talento.perfil.listo_para_postular": "Ya tiene lo que piden para postular.",
-  "talento.perfil.texto": "Es lo que ven los negocios cuando usted postula. Para postular, complete su nombre, su fecha de nacimiento, su distrito y su celular.",
+  "talento.perfil.texto": "Cuando usted postula, el negocio ve lo que sale en «Así le ven los negocios». No ve su fecha de nacimiento, y ve su celular solo si usted acepta una entrevista. Para postular, complete su nombre, su fecha de nacimiento, su distrito y su celular.",
   "talento.perfil.nombre": "Su nombre",
   "talento.perfil.fecha_nacimiento": "Su fecha de nacimiento",
   "talento.perfil.fecha_nacimiento_ayuda": "El negocio no la ve. Solo sabe si tiene la edad para trabajar.",

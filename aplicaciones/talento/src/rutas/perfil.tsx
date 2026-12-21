@@ -2,9 +2,10 @@
 // Con el armado de la maqueta (R12, T57): una tarjeta por sección y, al lado
 // en la computadora y debajo en el teléfono, «Así le ven los negocios», lo que
 // falta para postular y «Guardar». Lo de al lado sale de lo que la persona
-// escribe, sin guardar, y nunca muestra su fecha de nacimiento ni su celular,
-// que el negocio no ve en la ficha. Lo demás de la maqueta (estudios, horarios,
-// documentos, el CV) necesita datos que el servidor no guarda: queda fuera.
+// escribe, sin guardar: todo lo que va en la copia que lee el negocio
+// (RF-TAL-10), y nunca su fecha de nacimiento ni su celular, que no van en
+// ella. Lo demás de la maqueta (estudios, horarios, documentos, el CV)
+// necesita datos que el servidor no guarda: queda fuera.
 // Se guarda a medias; postular lo pide completo (nombre, fecha de nacimiento,
 // distrito y celular). Lleva la versión que se vio: si cambió en otra pestaña,
 // no la pisa. Si llegó desde un aviso, al completarlo vuelve a él.
@@ -197,6 +198,14 @@ function PaginaDelPerfil() {
             { etiqueta: texto("talento.perfil.nombre"), valor: vista.valores.nombre.trim() },
             { etiqueta: texto("talento.perfil.distrito"), valor: vista.valores.distrito.trim() },
             { etiqueta: texto("talento.perfil.oficios"), valor: lista(nombresDeOficios) },
+            {
+              etiqueta: texto("talento.perfil.sobre_usted"),
+              valor: vista.valores.presentacion.trim(),
+            },
+            {
+              etiqueta: texto("talento.perfil.experiencia"),
+              valor: vista.valores.experiencia.trim(),
+            },
           ]}
         />
       </Tarjeta>

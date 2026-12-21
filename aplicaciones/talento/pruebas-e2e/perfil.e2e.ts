@@ -13,6 +13,8 @@ const PERFIL = {
   fechaNacimiento: "1999-05-20",
   distrito: "Villa El Salvador",
   celular: "987654321",
+  presentacion: "Soy puntual y puedo trabajar por las tardes.",
+  experiencia: "Ayudante de cocina, un año.",
 };
 
 test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven los negocios y lo que falta", async ({
@@ -44,6 +46,11 @@ test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven 
   await page.getByLabel(texto("talento.perfil.fecha_nacimiento")).fill(PERFIL.fechaNacimiento);
   await page.getByLabel(texto("talento.perfil.celular")).fill(PERFIL.celular);
   await page.getByLabel(texto("talento.oficios.cocina")).check();
+  await page.getByLabel(texto("talento.perfil.presentacion")).fill(PERFIL.presentacion);
+  await page.getByLabel(texto("talento.perfil.experiencia")).fill(PERFIL.experiencia);
+  // Todo lo que viaja en la copia que lee el negocio (RF-TAL-10) está a la vista antes de postular.
+  await expect(lado).toContainText(PERFIL.presentacion);
+  await expect(lado).toContainText(PERFIL.experiencia);
   await expect(lado).toContainText(PERFIL.nombre);
   await expect(lado).toContainText(PERFIL.distrito);
   await expect(lado).toContainText(texto("talento.oficios.cocina"));
