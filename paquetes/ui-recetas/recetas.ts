@@ -93,9 +93,11 @@ export const botonDeGoogle = tv({
  * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
  */
 const PESTANA = [
-  "relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-control px-1",
+  // Sin min-w-0: la pestaña mide por lo menos su palabra más larga, y las otras le ceden sitio.
+  "relative flex flex-1 flex-col items-center justify-center gap-1 min-h-control px-1",
   "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
-  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:truncate",
+  // Un nombre largo, o con la letra grande, usa dos líneas: cortado no se entiende.
+  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
@@ -123,11 +125,13 @@ export const marco = tv({
     privada: "mx-auto w-full max-w-content-wide px-4 pt-2 tablet:px-6 wide:px-8",
     lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
     cabeceraDentro: [
-      "mx-auto w-full max-w-content-wide flex items-center gap-2 tablet:gap-4",
+      // Si la firma y los botones no caben en una fila, como con la letra grande, los botones bajan.
+      "mx-auto w-full max-w-content-wide flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
       "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
     ],
     firma: [
-      "inline-flex items-center gap-2 shrink-0 min-h-control rounded-control",
+      // En el teléfono cede sitio: con la letra grande, el nombre baja de línea en vez de salirse.
+      "inline-flex items-center gap-2 min-w-0 tablet:shrink-0 min-h-control rounded-control",
       "text-foreground no-underline",
       FOCO,
     ],
@@ -135,7 +139,7 @@ export const marco = tv({
     logotipo: "hidden tablet:block h-icon-lg w-auto shrink-0",
     isotipo: "size-icon-lg shrink-0",
     divisor: "hidden tablet:block self-center h-icon-md border-l border-muted-foreground",
-    nombre: "text-body font-medium whitespace-nowrap",
+    nombre: "text-body font-medium",
     producto:
       "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
     franja: "flex h-(--line-brand-stripe)",
