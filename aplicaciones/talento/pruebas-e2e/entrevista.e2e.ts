@@ -311,6 +311,21 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(page.getByLabel(texto("talento.entrevista_negocio.fecha"))).toBeFocused();
   await page.getByLabel(texto("talento.entrevista_negocio.fecha")).fill(enDias(2));
   await page.getByLabel(texto("talento.entrevista_negocio.hora")).fill("10:30");
+  // RF-TAL-27: sin modalidad no se manda nada; se marca el campo y va ahí el foco. La pantalla la
+  // trae elegida, así que la prueba la desmarca, como haría un navegador que no la respete.
+  const enviadas: string[] = [];
+  page.on("request", (pedido) => {
+    if (pedido.method() === "POST" && pedido.url().endsWith("/entrevistas"))
+      enviadas.push(pedido.url());
+  });
+  await opciones.evaluateAll((radios) => {
+    for (const radio of radios as HTMLInputElement[]) radio.checked = false;
+  });
+  await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
+  await expect(page.getByText(texto("talento.entrevista_negocio.falta_modalidad"))).toBeVisible();
+  await expect(opciones.first()).toHaveAttribute("aria-invalid", "true");
+  await expect(opciones.first()).toBeFocused();
+  expect(enviadas).toEqual([]);
   await page.getByLabel(texto("talento.entrevista_negocio.modalidad.en_local")).check();
   await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
   await expect(

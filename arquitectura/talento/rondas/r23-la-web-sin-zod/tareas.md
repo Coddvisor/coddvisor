@@ -44,11 +44,11 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   Cumple: RF-TAL-27.
   Hecho cuando: `valores.test.ts` pasa sin tocar ningún código de producto y
   `entrada-de-valores.test.ts` falla como se espera. (hecha por FA, 2026-12-20)
-- [ ] T3 La modalidad que falta, como prueba de punta a punta: en
+- [x] T3 La modalidad que falta, como prueba de punta a punta: en
   `aplicaciones/talento/pruebas-e2e/entrevista.e2e.ts`, sin elegir modalidad,
   «Invitar» marca el campo, el foco va a él, sale el texto
   `talento.entrevista_negocio.falta_modalidad` y no se manda nada. Cumple:
-  RF-TAL-27. Hecho cuando: pasa con el código de hoy.
+  RF-TAL-27. Hecho cuando: pasa con el código de hoy. (hecha por FA, 2026-12-20)
 - [ ] T4 Ordenar: `modulos/empleo/contratos/valores.ts` con los ocho valores, las
   listas `MODALIDADES_DE_ENTREVISTA` y `MOTIVOS_DE_ENTRADA` y
   `esModalidadDeEntrevista`; `aviso.ts`, `entrevista.ts`, `equipo.ts`,
