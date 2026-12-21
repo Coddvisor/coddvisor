@@ -890,7 +890,7 @@ export const encabezado = tv({
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
-    bajada: "m-0 text-pretty text-muted-foreground",
+    bajada: "m-0 text-pretty text-muted-foreground wrap-anywhere",
   },
   variants: {
     portada: {
