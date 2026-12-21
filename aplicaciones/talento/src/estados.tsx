@@ -3,6 +3,7 @@
 // pantalla vacía (Vacio) con su ícono, y el título es el h1 de la página.
 import { existe, texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   Boton,
   IconoAlerta,
@@ -16,7 +17,11 @@ import { BotonALaPagina } from "./enlaces.ts";
 import { YA_NO_TIENE_ACCESO } from "./negocio.ts";
 
 export function Cargando() {
-  return <Parrafo tono="suave">{texto("talento.cargando")}</Parrafo>;
+  return (
+    <Anuncio>
+      <Parrafo tono="suave">{texto("talento.cargando")}</Parrafo>
+    </Anuncio>
+  );
 }
 
 /** El error de una página: el de su clave si llegó del servidor; si no, «algo falló». */

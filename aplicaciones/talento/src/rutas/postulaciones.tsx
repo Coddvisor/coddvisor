@@ -17,6 +17,7 @@ import type {
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   Boton,
   Eleccion,
@@ -304,7 +305,9 @@ function Detalle() {
           <Pastilla tono="aviso">{texto("talento.postulante.no_cumple_edad")}</Pastilla>
         )}
       </Tarjeta>
-      {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
+      <Anuncio>
+        {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
+      </Anuncio>
       {pasos.length > 0 ? (
         <Tarjeta titulo={texto("talento.postulante.responder")}>
           <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
