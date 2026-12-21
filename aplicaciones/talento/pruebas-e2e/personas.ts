@@ -96,6 +96,30 @@ export const PERSONAS = {
     correo: "persona-retirada-de-una-postulacion@example.com",
     nombre: "Persona Retirada",
   },
+  // RF-TAL-03 y 04: el editor con la respuesta perdida, lo escrito al volver, el local del aviso y
+  // las tareas por línea (editor-de-avisos.e2e.ts).
+  duenaReintentos: { correo: "duena-que-reintenta@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicaSinRespuesta: {
+    correo: "duena-que-publica-sin-respuesta@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaBorrador: { correo: "duena-que-vuelve-al-editor@example.com", nombre: "Dueña de Prueba" },
+  duenaDosLocales: { correo: "duena-de-dos-locales@example.com", nombre: "Dueña de Prueba" },
+  duenaTareas: { correo: "duena-de-las-tareas@example.com", nombre: "Dueña de Prueba" },
+  duenaOtraVez: { correo: "duena-que-publica-otra-vez@example.com", nombre: "Dueña de Prueba" },
+  duenaVuelveAlNuevo: {
+    correo: "duena-que-vuelve-al-nuevo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaSigueEscribiendo: {
+    correo: "duena-que-sigue-escribiendo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaIntermediario: { correo: "duena-del-intermediario@example.com", nombre: "Dueña de Prueba" },
+  duenaSaleDelEditor: {
+    correo: "duena-que-sale-del-editor@example.com",
+    nombre: "Dueña de Prueba",
+  },
   // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
   // (una-postulacion-al-retirar.e2e.ts).
   duenaConversacionYRetirar: {
@@ -148,28 +172,4 @@ export const PERSONAS = {
   duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
   // R12, solicitud 6a: la dueña que mira Mis avisos (mis-avisos.e2e.ts).
   duenaMisAvisos: { correo: "duena-de-mis-avisos@example.com", nombre: "Dueña de Prueba" },
-  // RF-TAL-03 y 04: el editor con la respuesta perdida, lo escrito al volver, el local del aviso y
-  // las tareas por línea (editor-de-avisos.e2e.ts).
-  duenaReintentos: { correo: "duena-que-reintenta@example.com", nombre: "Dueña de Prueba" },
-  duenaPublicaSinRespuesta: {
-    correo: "duena-que-publica-sin-respuesta@example.com",
-    nombre: "Dueña de Prueba",
-  },
-  duenaBorrador: { correo: "duena-que-vuelve-al-editor@example.com", nombre: "Dueña de Prueba" },
-  duenaDosLocales: { correo: "duena-de-dos-locales@example.com", nombre: "Dueña de Prueba" },
-  duenaTareas: { correo: "duena-de-las-tareas@example.com", nombre: "Dueña de Prueba" },
-  duenaOtraVez: { correo: "duena-que-publica-otra-vez@example.com", nombre: "Dueña de Prueba" },
-  duenaVuelveAlNuevo: {
-    correo: "duena-que-vuelve-al-nuevo@example.com",
-    nombre: "Dueña de Prueba",
-  },
-  duenaSigueEscribiendo: {
-    correo: "duena-que-sigue-escribiendo@example.com",
-    nombre: "Dueña de Prueba",
-  },
-  duenaIntermediario: { correo: "duena-del-intermediario@example.com", nombre: "Dueña de Prueba" },
-  duenaSaleDelEditor: {
-    correo: "duena-que-sale-del-editor@example.com",
-    nombre: "Dueña de Prueba",
-  },
 } as const;
