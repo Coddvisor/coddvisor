@@ -9,14 +9,22 @@ amplía esa función en vez de crear otra (plan, decisión 3).
 
 ## Solicitud 1: la base, el servidor y volver al aviso
 
-- [ ] T1 La función `empleo.lo_que_espera_al_negocio()`, con su migración y
-  sus comentarios. Prueba primero: «tres sin respuesta dan 3 y no baja el
-  cupo de lecturas», más retirar, olvidar, el último mensaje, el silencio, el
-  bloqueo y el local sin permiso. Cumple: RF-TAL-39.
+- [ ] T1 La puerta `empleo.lo_que_espera_al_negocio(uuid[])`, con su
+  migración y sus comentarios: la condición de la lista escrita una sola vez
+  (plan, decisión 6), `nucleo.preparar_puerta`, la puerta firmada abierta y
+  cerrada, y el permiso de cada tabla nueva para el rol de puertas de empleo.
+  Antes, revisar si R28 (#585) ya cambió `postulaciones_del_aviso`. Prueba
+  primero, con el rol de la aplicación: «tres sin respuesta dan 3 y no baja
+  el cupo de lecturas», más retirar, olvidar, el último mensaje, el silencio,
+  «el número es igual a las filas de la lista», el local sin permiso y quien
+  solo publica. Cumple: RF-TAL-39.
   Hecho cuando: esas pruebas de base pasan.
 - [ ] T2 `empleo.mis_postulaciones` con la entrevista vigente y el último
-  mensaje, vacío si está silenciada, en la misma migración. Prueba primero:
-  «la propuesta y la aceptada se ven con su huso; la cancelada no».
+  mensaje, vacío si está silenciada o si bloqueó al negocio, en la misma
+  migración: se elimina la vieja y se crea la nueva con
+  `nucleo.preparar_puerta`, porque cambia lo que devuelve. Prueba primero:
+  «la propuesta y la aceptada se ven con su huso; la cancelada y la de hora
+  pasada no; con entrevista y mensaje, dice la entrevista».
   Necesita: T1. Cumple: RF-TAL-09.
   Hecho cuando: esa prueba de base pasa y la anterior de `mis_postulaciones`
   sigue pasando.
@@ -27,10 +35,12 @@ amplía esa función en vez de crear otra (plan, decisión 3).
   Hecho cuando: las pruebas de las dos rutas pasan con los campos nuevos.
 - [ ] T4 La entrada con `aviso`: dice el puesto, acepta solo un número de
   aviso y arma el regreso a `/trabajos/<número>?postular=1`; la ficha con
-  `postular=1` corre el mismo paso que el botón; Postular y la sesión vencida
-  al enviar mandan a la entrada con el aviso. Prueba primero: «con otra cosa
-  que un número de aviso, el regreso es `/cuenta`». Cumple: RF-TAL-08,
-  RF-TAL-01.
+  `postular=1` corre el mismo paso que el botón, salvo si ya postuló o el
+  aviso ya no recibe; el perfil vuelve también con `postular=1`; Postular y
+  la sesión vencida al enviar mandan a la entrada con el aviso. Antes, mirar
+  si R12 S4a (#526) ya movió la ficha a `src/piezas/aviso.tsx`. Prueba
+  primero: «con otra cosa que un número de aviso, el regreso es `/cuenta`».
+  Cumple: RF-TAL-08, RF-TAL-01.
   Hecho cuando: esa prueba y la de punta a punta «sin cuenta, Postular,
   entrar, la hoja abierta» pasan.
 - [ ] T5 La revisión adversaria de esta solicitud y «Lo que se decidió en
