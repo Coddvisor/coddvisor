@@ -1,4 +1,4 @@
-// RF-TAL-25 y RF-TAL-13: un pedido que el navegador marca como venido de otro
+// RF-TAL-25: un pedido que el navegador marca como venido de otro
 // sitio (Sec-Fetch-Site: cross-site) no cuenta con la sesión, también en las
 // rutas del negocio y de la persona. Leer los mensajes del negocio anota que
 // los vio (control.postulacion_vista, puerta «conversacion»): si un enlace de
@@ -36,7 +36,7 @@ const vistasDeLaConversacion = async (postulacion: string) =>
   )[0]?.n ?? 0;
 
 describe("RF-TAL-25: un pedido de otro sitio no lee con la sesión del negocio ni de la persona", () => {
-  it("RF-TAL-13: los mensajes del negocio abiertos desde otro sitio responden sin sesión y no anotan la vista; desde la web, sí", async () => {
+  it("RF-TAL-25: los mensajes del negocio abiertos desde otro sitio responden sin sesión y no anotan la vista; desde la web, sí", async () => {
     const { g, id } = await postulacionCon(e);
     const ruta = `/api/talento/negocio/postulaciones/${id}/mensajes`;
 
