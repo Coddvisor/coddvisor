@@ -17,8 +17,12 @@ export const CARPETA_DE_MIGRACIONES = fileURLToPath(new URL("./migraciones/", im
 
 const NOMBRE = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/;
 
-/** Las migraciones de la carpeta, en orden por nombre. */
-export async function listarMigraciones(carpeta = CARPETA_DE_MIGRACIONES): Promise<Migracion[]> {
+/**
+ * Las migraciones de una carpeta, en orden por nombre. No tiene carpeta por
+ * defecto: lo que recibe una base lo dice migracionesDe(base), de bases.ts, que
+ * junta todas sus carpetas.
+ */
+export async function listarMigraciones(carpeta: string): Promise<Migracion[]> {
   const nombres = (await readdir(carpeta)).filter((n) => n.endsWith(".sql")).sort();
   return Promise.all(
     nombres.map(async (nombre) => ({ nombre, sql: await readFile(`${carpeta}${nombre}`, "utf8") })),
