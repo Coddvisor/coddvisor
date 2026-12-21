@@ -31,7 +31,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   Hecho cuando: la segunda pasa, la primera falla como se espera y su mensaje
   nombra `modulos/empleo/contratos/aviso.ts`, y ninguna de las dos pasa de
   120 s corriendo `pnpm verificar`.
-- [ ] T2 Los límites de hoy y la entrada nueva, como pruebas:
+- [x] T2 Los límites de hoy y la entrada nueva, como pruebas:
   `modulos/empleo/pruebas/valores.test.ts` con los bordes de perfil, mensaje,
   opción, hora y celular, la modalidad y los motivos de entrada, escritos
   contra lo que exporta `@coddvisor/empleo/contratos` hoy; y
@@ -43,7 +43,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   que `valores.ts`, leído como texto, no tiene ninguna importación.
   Cumple: RF-TAL-27.
   Hecho cuando: `valores.test.ts` pasa sin tocar ningún código de producto y
-  `entrada-de-valores.test.ts` falla como se espera.
+  `entrada-de-valores.test.ts` falla como se espera. (hecha por FA, 2026-12-20)
 - [ ] T3 La modalidad que falta, como prueba de punta a punta: en
   `aplicaciones/talento/pruebas-e2e/entrevista.e2e.ts`, sin elegir modalidad,
   «Invitar» marca el campo, el foco va a él, sale el texto
