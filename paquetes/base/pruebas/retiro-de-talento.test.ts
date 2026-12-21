@@ -9,6 +9,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones } from "../aplicar.ts";
 import { carpetaDe, carpetaDeCadaMigracion, migracionesDe } from "../bases.ts";
+import { DERIVA_PERMITIDA } from "../deriva.ts";
 import { DESTINOS, leerCatalogo, revisarDuenos } from "../destinos.ts";
 import { baseMigrada, baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
 import { RETIRO } from "./retiro.ts";
@@ -71,6 +72,13 @@ async function inventario(db: PGlite): Promise<Inventario> {
 
 const menos = <T>(a: Iterable<T>, b: { has(x: T): boolean }) =>
   [...a].filter((x) => !b.has(x)).sort();
+
+/**
+ * Si un nombre del inventario está en la lista cerrada de la deriva (D7): lo
+ * que esa lista deja solo en la base pública no es del retiro. Hoy, el
+ * catálogo de distritos y su función, de una migración unida antes del paso 7.
+ */
+const deLaListaCerrada = (nombre: string) => nombre.replace(/[(:].*$/, "") in DERIVA_PERMITIDA;
 
 describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   let publica: PGlite;
@@ -142,8 +150,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       [...tablasDeControl].sort(),
     );
     // De qué tabla es cada índice o secuencia que cayó: lo dice la base pública.
-    for (const r of deControl.filter((x) => !x.endsWith(":r"))) {
-      const de = (
+    const tablaDe = async (r: string) =>
+      (
         await publica.query<{ t: string | null }>(
           `select coalesce(
              (select i.indrelid::regclass::text from pg_index i where i.indexrelid = $1::regclass),
@@ -154,15 +162,22 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
           [r.slice(0, r.lastIndexOf(":"))],
         )
       ).rows[0]?.t;
+    for (const r of deControl.filter((x) => !x.endsWith(":r"))) {
+      const de = await tablaDe(r);
       assert.isTrue(
         tablasDeControl.has(de ?? ""),
         `${r} cayó y es de ${de}, que no es una tabla de control de Talento`,
       );
     }
-    assert.deepStrictEqual(
-      fuera.filter((r) => !r.startsWith("control.") && !r.startsWith("empleo.")),
-      [],
-    );
+    // Fuera de control y empleo, solo falta en el ERP lo de la lista cerrada de
+    // la deriva, con sus índices.
+    for (const r of fuera.filter((x) => !x.startsWith("control.") && !x.startsWith("empleo."))) {
+      const de = r.endsWith(":r") ? r.slice(0, -2) : await tablaDe(r);
+      assert.isTrue(
+        deLaListaCerrada(r) || deLaListaCerrada(de ?? ""),
+        `${r} falta en la base del ERP y no es del retiro ni de la lista cerrada de la deriva`,
+      );
+    }
     assert.isAbove(fuera.filter((r) => r.startsWith("empleo.")).length, 0);
     assert.deepStrictEqual(menos(despues.relaciones, antes.relaciones), []);
   });
@@ -170,7 +185,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   it("el retiro quita solo las funciones de empleo, y de afuera solo cambia nucleo.rol_de_puertas", () => {
     const fuera = menos(antes.funciones.keys(), despues.funciones);
     assert.deepStrictEqual(
-      fuera.filter((f) => !f.startsWith("empleo.")),
+      fuera.filter((f) => !f.startsWith("empleo.") && !deLaListaCerrada(f)),
       [],
     );
     assert.deepStrictEqual(menos(despues.funciones.keys(), antes.funciones), []);
@@ -186,7 +201,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   });
 
   it("el retiro quita del registro de tablas las filas de lo que él mismo retira, y nada más (D13)", () => {
-    const fuera = menos(antes.registro, despues.registro);
+    const fuera = menos(antes.registro, despues.registro).filter((t) => !deLaListaCerrada(t));
     const esperadas = [...antes.registro]
       .filter((t) => t.startsWith("empleo.") || CONTROL_DE_TALENTO.includes(t))
       .sort();
@@ -196,12 +211,19 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
   });
 
   it("lo que queda tiene las mismas filas en las dos bases: las de fábrica, y nada más", () => {
-    // El registro de tablas es la única que cambia: pierde las 42 filas de lo retirado.
+    // El registro de tablas es la única que cambia: pierde las 42 filas de lo
+    // retirado. Las de la lista cerrada de la deriva nunca estuvieron en el ERP.
     const REGISTRO = "nucleo.tabla_registrada";
     for (const [t, n] of despues.filas) {
       if (t !== REGISTRO) assert.strictEqual(n, antes.filas.get(t), t);
     }
-    assert.strictEqual(despues.filas.get(REGISTRO), (antes.filas.get(REGISTRO) ?? 0) - 42);
+    const soloEnLaPublica = [...antes.registro].filter(
+      (t) => deLaListaCerrada(t) && !despues.registro.has(t),
+    ).length;
+    assert.strictEqual(
+      despues.filas.get(REGISTRO),
+      (antes.filas.get(REGISTRO) ?? 0) - 42 - soloEnLaPublica,
+    );
   });
 
   it("nucleo.rol_de_puertas ya no conoce empleo, y da lo mismo para los demás esquemas", async () => {
