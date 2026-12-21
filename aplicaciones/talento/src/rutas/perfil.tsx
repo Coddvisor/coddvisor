@@ -171,12 +171,21 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
     armar(ultimo, ultimo);
   }
 
-  /** Cambió por otro lado: lo escrito queda sobre lo último, y el siguiente guardado ya vale. */
-  async function releer(form: HTMLFormElement) {
-    const ultimo = desdeElPerfil(await miPerfil());
+  /**
+   * Cambió por otro lado: lo escrito queda sobre lo último, y el siguiente guardado ya vale.
+   * Devuelve false si lo leído ya no es de esta cuenta: entró otra mientras el guardado iba y venía.
+   */
+  async function releer(form: HTMLFormElement): Promise<boolean> {
+    const leido = await miPerfil();
+    // Se pregunta después de leer: si la sesión sigue siendo esta, lo leído es suyo.
+    const quien = await quienEntro();
+    if (!quien.ok) throw new Error(quien.clave);
+    if (quien.datos.id !== cuenta) return false;
+    const ultimo = desdeElPerfil(leido);
     const junto = sobreLoUltimo(sobre, leerFormulario(form, sobre.version), ultimo);
     borrador = { cuenta, escrito: junto, sobre: ultimo };
     armar(junto, ultimo);
+    return true;
   }
 
   async function guardar(form: HTMLFormElement) {
@@ -221,7 +230,8 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
       let clave = r.clave;
       if (clave === "talento.errores.perfil_cambio") {
         try {
-          await releer(form);
+          // Lo leído era de otra cuenta: nada de él queda aquí; la pantalla pasa a ser de esa cuenta.
+          if (!(await releer(form))) return router.invalidate();
         } catch (e) {
           // miPerfil: sin sesión redirige; lo demás llega como error con su clave.
           if (!(e instanceof Error)) return router.navigate({ to: "/entrar" });
