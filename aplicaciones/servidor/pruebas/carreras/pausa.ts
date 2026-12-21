@@ -63,7 +63,22 @@ export function pausarAlOlvidarElPerfil(dueno: postgres.Sql, cuenta: string) {
   return pausarEn(dueno, "empleo.perfil_postulante", "cuenta_id", cuenta);
 }
 
-async function pausarEn(dueno: postgres.Sql, tabla: string, columna: string, valor: string) {
+/**
+ * Pone la pausa en las opciones de un aviso: quien guarde el aviso se detiene
+ * al escribir su primera opción, con la fila del aviso ya insertada y sin
+ * confirmar. Devuelve cómo esperar a que llegue y cómo soltarlo.
+ */
+export function pausarAlGuardarLasOpciones(dueno: postgres.Sql, aviso: string) {
+  return pausarEn(dueno, "empleo.aviso_opcion", "aviso_id", aviso, "insert");
+}
+
+async function pausarEn(
+  dueno: postgres.Sql,
+  tabla: string,
+  columna: string,
+  valor: string,
+  momento: "update" | "insert" = "update",
+) {
   if (!/^[0-9a-f-]{36}$/.test(valor)) throw new Error(`Id inválido: ${valor}`);
   const nombre = `pausa_${crypto.randomUUID().replaceAll("-", "")}`;
   await dueno.unsafe(`
@@ -79,8 +94,10 @@ async function pausarEn(dueno: postgres.Sql, tabla: string, columna: string, val
     $f$;`);
   await dueno.unsafe("insert into public.pausa_de_prueba (nombre) values ($1)", [nombre]);
   await dueno.unsafe(
-    `create trigger ${nombre} before update on ${tabla} for each row
-       when (old.${columna} = '${valor}'::uuid) execute function public.pausa_de_prueba('${nombre}')`,
+    // Al cambiar se mira la fila de antes; al insertar no hay otra que la nueva.
+    `create trigger ${nombre} before ${momento} on ${tabla} for each row
+       when (${momento === "update" ? "old" : "new"}.${columna} = '${valor}'::uuid)
+       execute function public.pausa_de_prueba('${nombre}')`,
   );
   return {
     llego: () => esperarLaPausa(dueno),

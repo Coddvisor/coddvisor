@@ -2,11 +2,13 @@
 // esconde a quien postula (principio 2 de RF-TAL.md). El negocio ve a quienes
 // postularon de la más reciente a la más antigua, todas con los mismos datos y
 // sin puntaje; solo sale de la lista quien retiró su postulación.
+import type { BaseDeEmpleo } from "@coddvisor/empleo/servidor";
+import { trabajosDeEmpleo } from "@coddvisor/empleo/servidor";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   avisoVisible,
-  type Escenario,
   escenarioEnPGlite,
   type Negocio,
   negocio,
@@ -15,7 +17,7 @@ import {
 } from "./postulaciones-apoyo.ts";
 
 let google: GoogleFalso;
-let e: Escenario;
+let e: Awaited<ReturnType<typeof escenarioEnPGlite>>;
 
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
@@ -36,6 +38,36 @@ async function listaDelAviso(g: Negocio, aviso: string): Promise<Lista> {
   const r = await g.n.pedir(`/api/talento/negocio/avisos/${aviso}/postulaciones`);
   expect(r.status, await r.clone().text()).toBe(200);
   return (await r.json()) as Lista;
+}
+
+/**
+ * Una vuelta del trabajo que vacía lo que venció (RF-TAL-20), con el manejador
+ * de verdad y el rol de los trabajos, sobre la misma base de la prueba.
+ */
+async function correrAnonimizar(): Promise<string> {
+  const pg = e.s.pg;
+  const base: BaseDeEmpleo = {
+    async enTransaccion(fn) {
+      await pg.exec("reset role");
+      try {
+        return await pg.transaction(async (tx) => {
+          await tx.exec("set local role coddvisor_trabajos");
+          return fn({
+            consultar: async (q, p = []) => (await tx.query(q, [...p])).rows as never[],
+          });
+        });
+      } finally {
+        await pg.exec("set role coddvisor_autenticacion");
+      }
+    },
+  };
+  const trabajo = trabajosDeEmpleo({
+    base,
+    consultas: { PE: consultaFalsaDelRuc() },
+    cola: { async encolar() {} },
+  }).find((x) => x.nombre === "anonimizar_vencidos");
+  if (!trabajo) throw new Error("el trabajo anonimizar_vencidos no existe");
+  return trabajo.manejar({}, "x");
 }
 
 describe("RF-TAL-21: nada automático ordena, filtra ni esconde a quien postula", () => {
@@ -97,5 +129,45 @@ describe("RF-TAL-21: nada automático ordena, filtra ni esconde a quien postula"
 
     const { postulaciones } = await listaDelAviso(g, aviso);
     expect(postulaciones.map((p) => p.id)).toEqual([tercera, primera]);
+  });
+
+  it("RF-TAL-21: la postulación vaciada por plazo (RF-TAL-20) sale de la lista, queda eliminada y no se borra; las de otro aviso siguen en su orden", async () => {
+    const g = await negocio(e);
+    const terminado = await avisoVisible(e, g);
+    const vigente = await avisoVisible(e, g);
+    const a = await postulada(e, await personaConPerfil(e), terminado);
+    const b = await postulada(e, await personaConPerfil(e), terminado);
+    const c = await postulada(e, await personaConPerfil(e), vigente);
+    const d = await postulada(e, await personaConPerfil(e), vigente);
+    // Antes de que el trabajo corra, el negocio las ve todas.
+    expect((await listaDelAviso(g, terminado)).postulaciones.map((p) => p.id)).toEqual([b, a]);
+
+    // El aviso terminó 30 días después de pasado el plazo de la política para
+    // vaciar sus postulaciones: el plazo se lee de la política, no se escribe aquí.
+    const [plazo] = await e.dueno<{ dias: number }>(
+      "select empleo.politica_de_hoy('PE', 'talento.dias_para_anonimizar_postulacion') as dias",
+    );
+    const dias = plazo?.dias ?? 0;
+    expect(dias).toBeGreaterThan(0);
+    await e.dueno(
+      `update empleo.aviso_publicado set publicado_en = now() - make_interval(days => $2 + 70),
+         vence_en = now() - make_interval(days => $2 + 30) where id = $1`,
+      [terminado, dias],
+    );
+    expect(await correrAnonimizar()).toMatch(/^vueltas \d+: 2 postulaciones, /);
+
+    // Sale de la lista de su aviso, porque ya no hay nada que mostrar, y no se
+    // borra: queda vacía y eliminada (RF-TAL-20), como al olvidar.
+    expect((await listaDelAviso(g, terminado)).postulaciones).toEqual([]);
+    const filas = await e.dueno<{ id: string; estado: string; situacion: string; copia: unknown }>(
+      "select id, estado, situacion, copia from empleo.postulacion where id = any($1::uuid[])",
+      [[a, b]],
+    );
+    expect(filas).toHaveLength(2);
+    for (const f of filas)
+      expect(f).toMatchObject({ estado: "eliminado", situacion: "olvidada", copia: null });
+
+    // Lo del otro aviso no cambia: las mismas dos, de la más reciente a la más antigua.
+    expect((await listaDelAviso(g, vigente)).postulaciones.map((p) => p.id)).toEqual([d, c]);
   });
 });
