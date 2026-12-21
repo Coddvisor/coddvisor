@@ -1,7 +1,13 @@
 // Lo que recibe cada base (BD-15, RNF-PRO-05). La base pública,
 // coddvisor-talento-comunidad, recibe exactamente lo que dice su sello: ni una
-// migración más, ni una menos, y cada una con la huella que se selló.
-import { assert, describe, it } from "vitest";
+// migración más, ni una menos, y cada una con la huella que se selló. Cada
+// base junta sus carpetas, y el lugar de un archivo dice a qué base llega
+// (plan del paso 7, D3).
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, assert, describe, it } from "vitest";
+import { CARPETAS_DE_MIGRACIONES, LO_DESPACHADO, revisarCarpetas } from "../bases.ts";
 import { huella } from "../candado.ts";
 import { leerCandado, migracionesDe } from "../publico.ts";
 
@@ -18,5 +24,109 @@ describe("RNF-PRO-05, BD-15: lo que recibe la base pública", () => {
   it("la lista va en orden por la fecha del nombre", async () => {
     const nombres = (await migracionesDe("talento-comunidad")).map((m) => m.nombre);
     assert.deepStrictEqual(nombres, [...nombres].sort());
+  });
+});
+
+/** Una raíz de paquetes/base inventada, con un archivo en cada carpeta que se pida. */
+async function raizCon(archivos: Readonly<Record<string, string>>): Promise<string> {
+  const raiz = await mkdtemp(join(tmpdir(), "coddvisor-bases-"));
+  temporales.push(raiz);
+  for (const c of CARPETAS_DE_MIGRACIONES) await mkdir(join(raiz, c));
+  for (const [ruta, sql] of Object.entries(archivos)) {
+    await mkdir(join(raiz, ruta, ".."), { recursive: true });
+    await writeFile(join(raiz, ruta), sql);
+  }
+  return `${raiz}/`;
+}
+const temporales: string[] = [];
+afterEach(async () => {
+  for (const t of temporales.splice(0)) await rm(t, { recursive: true, force: true });
+});
+
+const ARCHIVOS = {
+  "migraciones/20260101000000_despachada.sql": "select 1;",
+  "migraciones-comun/20270201000000_comun.sql": "select 2;",
+  "migraciones-talento-comunidad/20270202000000_de_talento.sql": "select 3;",
+  "migraciones-gestion/20270203000000_del_erp.sql": "select 4;",
+};
+
+describe("RNF-PRO-05, BD-15: cada carpeta llega solo a su base (D3)", () => {
+  it("ningún archivo del ERP llega a la base pública", async () => {
+    const raiz = await raizCon(ARCHIVOS);
+    const nombres = (await migracionesDe("talento-comunidad", raiz)).map((m) => m.nombre);
+    assert.deepStrictEqual(nombres, [
+      "20260101000000_despachada.sql",
+      "20270201000000_comun.sql",
+      "20270202000000_de_talento.sql",
+    ]);
+  });
+
+  it("ninguno de la base pública llega al ERP", async () => {
+    const raiz = await raizCon(ARCHIVOS);
+    const nombres = (await migracionesDe("gestion", raiz)).map((m) => m.nombre);
+    assert.deepStrictEqual(nombres, [
+      "20260101000000_despachada.sql",
+      "20270201000000_comun.sql",
+      "20270203000000_del_erp.sql",
+    ]);
+  });
+
+  it("cada base junta sus carpetas por la fecha del nombre, no por la carpeta", async () => {
+    const raiz = await raizCon({
+      "migraciones-gestion/20270301000000_primero_del_erp.sql": "select 1;",
+      "migraciones-comun/20270302000000_despues_comun.sql": "select 2;",
+    });
+    const nombres = (await migracionesDe("gestion", raiz)).map((m) => m.nombre);
+    assert.deepStrictEqual(nombres, [
+      "20270301000000_primero_del_erp.sql",
+      "20270302000000_despues_comun.sql",
+    ]);
+  });
+
+  it("las carpetas de verdad no tienen faltas", async () => {
+    assert.deepStrictEqual(await revisarCarpetas(), []);
+  });
+});
+
+describe("BD-15: lo despachado está cerrado, y no hay carpetas ni subcarpetas sueltas (D3)", () => {
+  it("un archivo nuevo en lo despachado es una falta, y el mensaje nombra las carpetas correctas", async () => {
+    const raiz = await raizCon({ "migraciones/20991231000000_nueva_en_lo_viejo.sql": "select 1;" });
+    const faltas = await revisarCarpetas(raiz, { ...LO_DESPACHADO, cuantas: 1 });
+    assert.lengthOf(faltas, 1);
+    assert.match(faltas[0] ?? "", /20991231000000_nueva_en_lo_viejo\.sql/);
+    assert.match(faltas[0] ?? "", /migraciones-talento-comunidad\//);
+    assert.match(faltas[0] ?? "", /migraciones-comun\//);
+    assert.match(faltas[0] ?? "", /migraciones-gestion\//);
+  });
+
+  it("un archivo de fecha vieja agregado a lo despachado también es una falta", async () => {
+    const raiz = await raizCon({
+      "migraciones/20200101000000_vieja.sql": "select 1;",
+      "migraciones/20200102000000_colada.sql": "select 2;",
+    });
+    const faltas = await revisarCarpetas(raiz, {
+      ultima: "20200102000000_colada.sql",
+      cuantas: 1,
+    });
+    assert.lengthOf(faltas, 1);
+    assert.match(faltas[0] ?? "", /tiene 2 archivos y lo ya despachado son 1/);
+    assert.match(faltas[0] ?? "", /migraciones-talento-comunidad\//);
+  });
+
+  it("una carpeta migraciones* que no está en bases.ts es una falta", async () => {
+    const raiz = await raizCon({ "migraciones-ventas/20270101000000_otra.sql": "select 1;" });
+    const faltas = await revisarCarpetas(raiz, { ultima: "", cuantas: 0 });
+    assert.lengthOf(faltas, 1);
+    assert.match(faltas[0] ?? "", /migraciones-ventas/);
+    assert.match(faltas[0] ?? "", /migraciones-gestion\//);
+  });
+
+  it("una subcarpeta dentro de una carpeta de migraciones es una falta: nadie la lee", async () => {
+    const raiz = await raizCon({
+      "migraciones-gestion/caja/20270101000000_apertura.sql": "select 1;",
+    });
+    const faltas = await revisarCarpetas(raiz, { ultima: "", cuantas: 0 });
+    assert.lengthOf(faltas, 1);
+    assert.match(faltas[0] ?? "", /migraciones-gestion\/caja/);
   });
 });

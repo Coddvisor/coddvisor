@@ -20,14 +20,14 @@ trae el resto.
   Cumple: BD-15.
   Hecho cuando: `git grep -n "listarMigraciones()"` sale vacío y las pruebas
   del servidor pasan. (hecha por FA, 2026-12-20)
-- [ ] T3 Las tres carpetas nuevas, cada una con su LEEME, y `migracionesDe`
+- [x] T3 Las tres carpetas nuevas, cada una con su LEEME, y `migracionesDe`
   las junta por la fecha del nombre. Necesita: T1. Cumple: BD-15, RNF-PRO-05.
   Hecho cuando: «ningún archivo del ERP llega a la base pública» y «ninguno de
-  la base pública llega al ERP» pasan, con una carpeta temporal.
-- [ ] T4 Lo despachado, cerrado; una carpeta `migraciones*` desconocida y una
+  la base pública llega al ERP» pasan, con una carpeta temporal. (hecha por FA, 2026-12-20)
+- [x] T4 Lo despachado, cerrado; una carpeta `migraciones*` desconocida y una
   subcarpeta son faltas. Necesita: T3. Cumple: BD-15.
   Hecho cuando: las tres pruebas fallan con un mensaje que nombra la carpeta
-  correcta.
+  correcta. (hecha por FA, 2026-12-20)
 - [ ] T5 Un sello por base: `leerCandado(base)`, `revisarCandado` por base
   contra su sello de `main` (el de la base pública, si `main` no tiene el del
   ERP), y los archivos de sello y de correcciones del ERP. Los mensajes de
