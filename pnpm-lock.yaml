@@ -307,8 +307,8 @@ catalogs:
       specifier: 58.0.5
       version: 58.0.5
     hono:
-      specifier: 4.13.23
-      version: 4.13.23
+      specifier: 5.0.3
+      version: 5.0.3
     jest:
       specifier: 30.5.2
       version: 30.5.2
@@ -318,12 +318,18 @@ catalogs:
     jose:
       specifier: 6.3.1
       version: 6.3.1
+    jsqr:
+      specifier: 1.4.0
+      version: 1.4.0
     pdfjs-dist:
       specifier: 6.5.438
       version: 6.5.438
     postgres:
       specifier: 4.3.0
       version: 4.3.0
+    qrcode-generator:
+      specifier: 2.0.4
+      version: 2.0.4
     react:
       specifier: 19.3.1
       version: 19.3.1
@@ -493,16 +499,16 @@ importers:
         version: link:../../modulos/tesoreria
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.23)
+        version: 2.1.11(hono@5.0.3)
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.6.4(hono@4.13.23)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@electric-sql/pglite@0.4.6)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(pg@8.23.1)(postgres@4.3.0)
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 5.0.3
       postgres:
         specifier: 'catalog:'
         version: 4.3.0
@@ -582,7 +588,7 @@ importers:
         version: 0.4.6
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 2.1.11(hono@4.13.23)
+        version: 2.1.11(hono@5.0.3)
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.2
@@ -603,7 +609,7 @@ importers:
         version: 6.3.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 5.0.3
       pdfjs-dist:
         specifier: 'catalog:'
         version: 6.5.438
@@ -646,10 +652,10 @@ importers:
         version: link:../../paquetes/textos
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.6.4(hono@4.13.23)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 5.0.3
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -680,7 +686,7 @@ importers:
         version: link:../../paquetes/base
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.6.4(hono@4.13.23)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       better-auth:
         specifier: 'catalog:'
         version: 1.7.30(@opentelemetry/api@1.10.0)(drizzle-orm@0.45.4(@electric-sql/pglite@0.4.6)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(pg@8.23.1)(postgres@4.3.0))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@26.1.0(supports-color@8.1.1))(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))
@@ -689,7 +695,7 @@ importers:
         version: 0.45.4(@electric-sql/pglite@0.4.6)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(pg@8.23.1)(postgres@4.3.0)
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 5.0.3
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -720,10 +726,10 @@ importers:
         version: link:../../paquetes/nucleo
       '@hono/zod-openapi':
         specifier: 'catalog:'
-        version: 1.6.4(hono@4.13.23)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       hono:
         specifier: 'catalog:'
-        version: 4.13.23
+        version: 5.0.3
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -866,6 +872,9 @@ importers:
       '@coddvisor/ui-recetas':
         specifier: workspace:*
         version: link:../ui-recetas
+      qrcode-generator:
+        specifier: 'catalog:'
+        version: 2.0.4
     devDependencies:
       '@axe-core/playwright':
         specifier: 'catalog:'
@@ -891,6 +900,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+      jsqr:
+        specifier: 'catalog:'
+        version: 1.4.0
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -5049,9 +5061,9 @@ packages:
   hermes-parser@0.36.1:
     resolution: {integrity: sha512-GApNk4zLHi2UWoWZZkx7LNCOSzLSc5lB55pZ/PhK7ycFeg7u5LcF88p/WbpIi1XUDtE0MpHE3uRR3u3KB7TjSQ==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hosted-git-info@7.0.2:
     resolution: {integrity: sha512-puUZAUKT5m8Zzvs72XWy3HtvVbTWljRE66cP60bxJzAqf2DgICo7lYTY2IHUmLnNpjYvw5bvmoHvPc0QO2a62w==}
@@ -5454,6 +5466,9 @@ packages:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
     engines: {node: '>=6'}
     hasBin: true
+
+  jsqr@1.4.0:
+    resolution: {integrity: sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==}
 
   jszip@3.10.2:
     resolution: {integrity: sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==}
@@ -6139,6 +6154,9 @@ packages:
 
   pure-rand@7.0.1:
     resolution: {integrity: sha512-oTUZM/NAZS8p7ANR3SHh30kXB+zK2r2BPcEn/awJIbOvq82WoMN4p62AWWp3Hhw50G0xMsw1mhIBLqHw64EcNQ==}
+
+  qrcode-generator@2.0.4:
+    resolution: {integrity: sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==}
 
   range-parser@1.2.1:
     resolution: {integrity: sha512-Hrgsx+orqoygnmhFbKaHE6c296J+HTAQXoxEF6gNupROmmGJRoyzfG3ccAveqCBrwr/2yxQ5BVd/GTl5agOwSg==}
@@ -8351,21 +8369,21 @@ snapshots:
       protobufjs: 7.6.6
       yargs: 17.7.3
 
-  '@hono/node-server@2.1.11(hono@4.13.23)':
+  '@hono/node-server@2.1.11(hono@5.0.3)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.3
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.3)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.23)(zod@4.6.7)
-      hono: 4.13.23
+      '@hono/zod-validator': 0.9.1(hono@5.0.3)(zod@4.6.7)
+      hono: 5.0.3
       openapi3-ts: 4.6.2
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.3)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.3
       zod: 4.6.7
 
   '@humanwhocodes/momoa@3.3.13': {}
@@ -11088,7 +11106,7 @@ snapshots:
     dependencies:
       hermes-estree: 0.36.1
 
-  hono@4.13.23: {}
+  hono@5.0.3: {}
 
   hosted-git-info@7.0.2:
     dependencies:
@@ -11783,6 +11801,8 @@ snapshots:
   json-parse-even-better-errors@2.3.1: {}
 
   json5@2.2.3: {}
+
+  jsqr@1.4.0: {}
 
   jszip@3.10.2:
     dependencies:
@@ -12673,6 +12693,8 @@ snapshots:
   punycode@2.3.1: {}
 
   pure-rand@7.0.1: {}
+
+  qrcode-generator@2.0.4: {}
 
   range-parser@1.2.1: {}
 

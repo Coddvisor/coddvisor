@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import { baseMigrada, baseVacia, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
 
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
@@ -290,7 +290,7 @@ describe("empleo entre negocios, con el dueño de las funciones como el postgres
     );
     await aplicarMigraciones(
       (sql) => db.exec(sql),
-      await listarMigraciones(),
+      await migracionesDe("talento-comunidad"),
       "migrador_como_supabase",
     );
     await sembrar(db);

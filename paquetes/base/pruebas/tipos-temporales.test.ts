@@ -22,7 +22,7 @@
 //      Supabase, aplicaciones/servidor/pruebas/carreras/pg-temp-que-sobrevive-a-la-migracion.test.ts.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones, revisarCatalogo } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe, revisarCatalogo } from "../publico.ts";
 import { ESQUEMAS_DE_PROVEEDOR } from "../verificador.ts";
 import {
   baseMigrada,
@@ -261,7 +261,11 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
         create function prueba_plataforma.suya() returns int language sql set search_path = '' as 'select 1';
         alter function prueba_plataforma.suya() owner to prueba_servicio_de_la_plataforma;
       `);
-      await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
+      await aplicarMigraciones(
+        (sql) => vacia.exec(sql),
+        await migracionesDe("talento-comunidad"),
+        MIGRADOR,
+      );
       const r = await vacia.query<{ servicio: boolean; publico: boolean; suya: string[] }>(
         `select has_database_privilege('prueba_servicio_de_la_plataforma', current_database(), 'TEMPORARY') as servicio,
                 exists (select 1 from pg_database d, aclexplode(d.datacl) x
@@ -288,7 +292,11 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
       await vacia.exec(
         `alter database ${base} owner to postgres; grant create on database ${base} to ${MIGRADOR};`,
       );
-      await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
+      await aplicarMigraciones(
+        (sql) => vacia.exec(sql),
+        await migracionesDe("talento-comunidad"),
+        MIGRADOR,
+      );
     } catch (e) {
       codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
     } finally {
@@ -302,7 +310,7 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
     let codigo: unknown;
     try {
       await crearMigrador(vacia);
-      const todas = await listarMigraciones();
+      const todas = await migracionesDe("talento-comunidad");
       const mia = "20261223090000_nada_antes_que_pg_catalog.sql";
       await aplicarMigraciones(
         (sql) => vacia.exec(sql),

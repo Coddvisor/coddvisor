@@ -15,6 +15,8 @@ const leer = (ruta: string) => readFileSync(path.join(RAIZ, ruta), "utf8");
 /** Carpetas que no se actualizan solas, y por qué. */
 const FUERA: Record<string, string> = {
   bench: "las mediciones fijan sus versiones para poder repetirse",
+  "arquitectura/propuestas/candado-con-analizador":
+    "el prototipo de una propuesta fija su versión para poder repetir la medición",
 };
 
 interface Entrada {

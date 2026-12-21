@@ -5,7 +5,7 @@
 // otros ni qué hará el equipo.
 import type { Catalogos, ReporteRecibido } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
-import { Boton, Confirmacion, Eleccion, Formulario, Parrafo } from "@coddvisor/ui-web";
+import { Anuncio, Boton, Confirmacion, Eleccion, Formulario, Parrafo } from "@coddvisor/ui-web";
 import { useRef, useState } from "react";
 import { operar } from "./cliente.ts";
 import { textoDelFallo } from "./fallo.ts";
@@ -46,18 +46,23 @@ export function ReportarAviso({
     setFalta(false);
   }
 
-  if (recibido) return <Parrafo tono="suave">{texto("talento.reportes.recibido")}</Parrafo>;
   return (
     <>
-      <Boton intent="enlace" onClick={() => setAbierta(true)}>
-        {texto("talento.reportes.boton")}
-      </Boton>
+      <Anuncio>
+        {recibido ? <Parrafo tono="suave">{texto("talento.reportes.recibido")}</Parrafo> : null}
+      </Anuncio>
+      {recibido ? null : (
+        <Boton intent="enlace" onClick={() => setAbierta(true)}>
+          {texto("talento.reportes.boton")}
+        </Boton>
+      )}
       <Confirmacion
         abierta={abierta}
         titulo={texto("talento.reportes.titulo")}
         confirmar={texto("talento.reportes.si")}
         volver={texto("talento.reportes.volver")}
-        alConfirmar={() => void enviar()}
+        // El envío pasa por el formulario: así el foco va al motivo que falta.
+        alConfirmar={() => motivos.current?.requestSubmit()}
         alVolver={volver}
         cargando={enviando}
         error={error ?? undefined}
