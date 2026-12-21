@@ -1386,8 +1386,11 @@ regla, en la misma solicitud.
   módulos, `configuracion.anotar_modulo()`,
   `configuracion.modulos_del_negocio()`, `configuracion.modulos_del_plan()`,
   `configuracion.sembrar_modulos()`, `configuracion.trabar_modulos()` e
-  `identidad.encender_modulo()`, cuyas próximas versiones nacen en
-  `migraciones-gestion/`.
+  `identidad.encender_modulo()`. Hasta el paso 11, las de `configuracion` se
+  corrigen en una común, como toda función de las 9 tablas: el servidor las usa
+  en la base pública. Las próximas versiones de `identidad.encender_modulo()`
+  nacen en `migraciones-gestion/` (plan «Cada migración dice para qué base es»,
+  D5).
 
 Lo común lleva también las funciones de las cuentas (las de `nucleo`,
 `identidad`, `portero` y `control`, y las de los planes), porque las dos bases
@@ -1427,11 +1430,13 @@ lee también lo que corre un `EXECUTE`) frena:
 - una migración nueva en lo ya despachado, que está cerrado;
 - una de la base pública que crea o llena una tabla del ERP, que le cambia la
   forma, que crea un esquema o una vista del ERP, o que crea o reemplaza una
-  función del ERP (la corrección de una función de las 9 tablas va en una
-  común; la de un módulo, en la del ERP);
+  función del ERP (la corrección de una función de las 9 tablas, también la de
+  un módulo, va en una común; la de `identidad.encender_modulo()`, en la del
+  ERP);
 - una del ERP que crea o llena una tabla de las cuentas, de Talento o de la
   comunidad, también una fila de permisos, que va en una común; o que
-  reemplaza una función de las 9 tablas, que va en una común;
+  reemplaza una función de las 9 tablas, que va en una común (salvo
+  `identidad.encender_modulo()`, que nace allí);
 - una común que crea un esquema o una tabla que no es común; que llena una que no es común,
   salvo las filas de permisos y las 9 tablas; que cambia la forma de una tabla
   del ERP o de Talento; o que nombra algo que existe en una sola base;

@@ -152,6 +152,14 @@ export const ESPERAN_AL_PASO_11: readonly string[] = [
   "configuracion.modulo_del_negocio",
 ];
 
+/**
+ * Las funciones de las 9 tablas cuyas próximas versiones nacen en la carpeta del
+ * ERP, y no en la común (plan del paso 7, D5). Las demás funciones de las 9, las
+ * de los módulos también, se corrigen en la común: hasta los pasos 10 y 11 el
+ * servidor las usa en la base pública.
+ */
+const NACEN_EN_EL_ERP: readonly string[] = ["identidad.encender_modulo"];
+
 /** Los esquemas del propio PostgreSQL: no son de nadie. */
 const DE_POSTGRES = ["pg_catalog", "information_schema", "pg_toast", "public"];
 const esDePostgres = (esquema: string) =>
@@ -365,7 +373,7 @@ export function revisarDestinos(migraciones: readonly MigracionEnSuCarpeta[]): s
       }
       for (const f of l.funciones) {
         if (duenoDeFuncion(...partir(f.nombre)) !== "gestion") continue;
-        if (esDeLas9(f.nombre) && FUNCIONES[f.nombre] === undefined) {
+        if (esDeLas9(f.nombre) && !NACEN_EN_EL_ERP.includes(f.nombre)) {
           falta(
             `reemplaza ${f.nombre}, de las 9 tablas que esperan al paso 11: va en ${CARPETA_DEL_DUENO.comun}, para que las dos bases la tengan igual`,
           );
@@ -392,9 +400,9 @@ export function revisarDestinos(migraciones: readonly MigracionEnSuCarpeta[]): s
         }
       }
       // Una corrección de una función de las 9 llega a las dos bases: va en
-      // la común. Las de los módulos (FUNCIONES) nacen aquí (D5).
+      // la común. Solo las de NACEN_EN_EL_ERP nacen aquí (D5).
       for (const f of l.funciones) {
-        if (f.reemplaza && esDeLas9(f.nombre) && FUNCIONES[f.nombre] === undefined) {
+        if (f.reemplaza && esDeLas9(f.nombre) && !NACEN_EN_EL_ERP.includes(f.nombre)) {
           falta(
             `reemplaza ${f.nombre}, de las 9 tablas que esperan al paso 11: va en ${CARPETA_DEL_DUENO.comun}, para que las dos bases la tengan igual`,
           );
