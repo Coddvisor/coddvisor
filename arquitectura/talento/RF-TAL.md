@@ -409,7 +409,8 @@ del país.
   cierran sus postulaciones y se olvida todo lo suyo.
 - Dado una persona sin sesión que toca Postular en un aviso, cuando entra con
   Google, entonces vuelve a ese aviso y sigue el paso de postular; si su perfil
-  está incompleto, va al perfil y de ahí al mismo aviso.
+  está incompleto, va al perfil y de ahí al mismo aviso; si ya había
+  postulado a ese aviso, la ficha lo dice y no le pide postular otra vez.
 - Dado una entrada que recibe, en lugar del número de un aviso, una dirección
   u otro texto, cuando termina, entonces la persona va a su cuenta y nunca a
   lo que venía escrito.
@@ -429,8 +430,11 @@ nunca sale (RF-TAL-07). (Cambio del 17-dic-2026, R26, a aprobar por la
 fundadora: antes, la postulación no decía ni el pago ni el negocio.)
 En la lista, sin abrir cada una, la persona ve si tiene una entrevista
 propuesta por responder o una aceptada, con su día y su hora, y si el último
-mensaje de la conversación es del negocio. Una conversación silenciada no
-marca sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
+mensaje de la conversación es del negocio. Cada fila dice una sola cosa, en
+este orden: la entrevista por responder, el mensaje del negocio, la
+entrevista aceptada. Una entrevista cuya hora ya pasó no se marca. Una
+conversación silenciada, o con un negocio que la persona bloqueó, no marca
+sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
 20-dic-2026, R30, a aprobar por la fundadora: antes, la lista decía solo la
 situación y había que abrir cada postulación para ver una invitación.)
 
@@ -453,7 +457,10 @@ situación y había que abrir cada postulación para ver una invitación.)
   Mis postulaciones, entonces esa fila dice que tiene una entrevista por
   responder, con su día y su hora en el huso del local.
 - Dado una entrevista aceptada, entonces la fila dice su día y su hora; dado
-  una cancelada, la fila ya no la marca.
+  una cancelada, o una propuesta o aceptada cuya hora ya pasó, la fila ya no
+  la marca.
+- Dado una entrevista propuesta y un mensaje del negocio sin responder,
+  entonces la fila dice la entrevista.
 - Dado una conversación cuyo último mensaje es del negocio, entonces la fila
   lo marca; cuando la persona responde, deja de marcarlo. Si la conversación
   está silenciada, no lo marca.
@@ -1981,10 +1988,14 @@ abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
 dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
 persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
 vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
-integrante ve los números solo de los avisos de los locales donde publica o
-revisa (RF-TAL-18). Lo retirado y lo olvidado no se cuenta. Los números nunca
-dejan saber si una persona silenció la conversación o bloqueó al negocio
-(RF-TAL-13). (Escrito el 20-dic-2026, R30, a aprobar por la fundadora.)
+integrante ve los números solo de los avisos de los locales donde revisa
+postulantes (RF-TAL-18); quien solo publica no los ve. Los números cuentan
+las mismas postulaciones que muestra la lista de quienes postulan a ese
+aviso, con la misma regla, ni una más ni una menos: lo que sale de la lista
+(lo retirado, lo olvidado) deja de contar al mismo tiempo. Así nunca dejan
+saber algo que la lista no diga, como si una persona silenció la
+conversación o bloqueó al negocio (RF-TAL-13). (Escrito el 20-dic-2026, R30,
+a aprobar por la fundadora.)
 
 **De fábrica.** Nada: es igual para todo negocio.
 
@@ -1998,7 +2009,12 @@ dejan saber si una persona silenció la conversación o bloqueó al negocio
 - Dado una persona que retira su postulación, entonces deja de contar.
 - Dado una conversación en Me interesa cuyo último mensaje es de la persona,
   entonces cuenta en su aviso; cuando el negocio responde, deja de contar.
-- Dado una persona que silenció la conversación o bloqueó al negocio,
-  entonces los números son los mismos que si no lo hubiera hecho.
+- Dado una persona que silenció la conversación, entonces los números son los
+  mismos que si no lo hubiera hecho.
+- Dado cualquier aviso, entonces cada número es igual a lo que muestra la
+  lista de quienes postulan a ese aviso, también cuando la persona bloqueó al
+  negocio.
 - Dado un integrante con permiso en un solo local, entonces no ve los números
   de los avisos de otro local, ni pasando su número en el pedido.
+- Dado un integrante que publica en un local pero no revisa postulantes,
+  entonces no ve los números de los avisos de ese local.
