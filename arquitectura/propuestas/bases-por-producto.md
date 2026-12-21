@@ -1,8 +1,15 @@
 # Propuesta: cuántas bases tiene Coddvisor y qué vive en cada una
 
-Estado: **propuesta para aprobar**. La aprueba el administrador que une la
-solicitud que la trae. Fecha: 20-dic-2026. No es código, migración ni
-contratación: nada de lo que dice aquí está construido, salvo donde lo aclara.
+Estado: **aprobada**. Se unió en Coddvisor/coddvisor#566 el 20-dic-2026. No es
+código, migración ni contratación: nada de lo que dice aquí está construido,
+salvo donde lo aclara.
+
+Ese mismo día, ya aprobada, la fundadora respondió cuatro preguntas más: el
+tope de gasto, las copias de la base pública, qué se hace con
+`coddvisor-sistema` al apagarla y la base D1 que sobra en Cloudflare. Están en
+«Lo que decidió la fundadora después de aprobarla», y cada paso que tocan ya
+las dice. El 21-dic-2026 aprobó el mapa que queda con ellas, en
+Coddvisor/coddvisor#597.
 
 **Reemplaza a la versión del 14-dic-2026**, que recomendaba una «base común»
 para las cuentas, Talento, la comunidad y el ERP mientras fuera chico (su
@@ -20,7 +27,8 @@ opción C). Esa versión queda en el historial de este archivo. Nunca se aprobó
   locales, sus roles, su acceso y su plan. Con ella las tiendas entran y venden
   aunque Talento esté caído.
 - **El sitio sigue aparte** (`coddvisor-web`). `coddvisor-sistema` se apaga
-  cuando la comunidad se mude.
+  cuando la comunidad se mude, y se borra después de una última copia propia.
+  No se reusa para el ERP: adentro tiene el sistema viejo («La decisión»).
 - **El límite, dicho de entrada:** con Talento caído, en el ERP no se puede
   invitar gente, cambiar roles, sumar locales, cambiar los datos del negocio ni
   su plan, ni dar de alta negocios nuevos. Vender, cobrar, entrar y quitar un
@@ -64,8 +72,9 @@ Talento dejaría de publicarse, porque espera a ese flujo.
 | `coddvisor-talento-comunidad`, la casa pública (antes `coddvisor-talento`) | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. El equipo de Coddvisor y sus roles, y los parámetros legales del Perú. Y 9 tablas del ERP, las 6 de medios de cobro y las 3 de los módulos. Son datos de prueba del equipo: Talento todavía no abrió | Lo mismo, y además la comunidad, en su esquema y con su rol, y el padrón de la SUNAT cuando se carguen sus llaves (paso 2). Las 9 tablas del ERP se van a `coddvisor-gestion` | Ya existe. Talento abre con las cuentas adentro |
 | `coddvisor-gestion`, la casa de los negocios | Todavía no existe | Todo el ERP: medios de cobro, caja, ventas, compras y gastos, catálogo, inventario, contabilidad, clientes y proveedores, facturación y las reglas de cada tienda, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
 | `coddvisor-web`, el sitio | El contador de visitas, que no guarda datos de nadie; los pedidos de «Quiero ser de los primeros»; el panel del equipo y sus accesos; las preguntas de las guías y el libro de reclamaciones | Lo mismo. Sin cuentas de clientes ni datos de negocios | Ya existe. No cambia |
-| `coddvisor-sistema`, la que se retira | La comunidad, que hoy solo se lee. Las tablas de cuentas del sistema de `sistema/` siguen ahí, vacías: esas cuentas se olvidaron el 12-dic-2026 y solo quedan en las copias de respaldo hasta que venzan | Nada. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento-comunidad` |
+| `coddvisor-sistema`, la que se retira | La comunidad, que hoy solo se lee. Las tablas de cuentas del sistema de `sistema/` siguen ahí, vacías: esas cuentas se olvidaron el 12-dic-2026 y solo quedan en las copias de respaldo hasta que venzan | Nada. Nada nuevo entra aquí, salvo lo que pida para la comunidad el acuerdo con el sitio mientras siga ahí: el 20-dic-2026 entró la migración 47, un tema nuevo | Se apaga cuando la comunidad responda desde `coddvisor-talento-comunidad`. Ese día se saca una última copia propia, se comprueba que se abre y se borra el proyecto (paso 6) |
 | `coddvisor-cuentas`, si hace falta | Todavía no existe | El registro original, separado de Talento | Con la primera señal de «Cuándo se separan las cuentas» |
+| `coddvisor-contacto`, la base D1 de Cloudflare que sobra | Los pedidos del sitio de antes del 24-nov-2026, con nombre y WhatsApp. Ya no se usa: el sitio guarda sus pedidos en `coddvisor-web` | Nada | Se borra después de comprobar que sus pedidos están en `sitio.pedidos_contacto`, y se cambia su fila en `banco-de-datos-personales.md` |
 
 ### Los nombres
 
@@ -197,7 +206,7 @@ del paso 13.
 |---|---|---|
 | Un aviso de Talento se vuelve viral | Entra, vende y cobra | Pueden ponerse lentos |
 | Se cae la base de Talento, con el registro | Entra, vende, cobra y quita accesos. Espera lo del límite de arriba | No funcionan |
-| La organización pública llega a su tope de gasto | Sigue | Pueden quedar restringidos hasta que se apague el tope o empiece el mes |
+| La organización pública llega a su tope de gasto | Sigue | Pueden quedar restringidos hasta que se apague el tope o empiece el mes, y con ellos el sitio y su libro de reclamaciones, que están en la misma organización. Por eso el tope se apaga el día que abre Talento |
 | Se cae la base del ERP | No vende | Siguen |
 | Se vuelve Talento a una copia de ayer | Las ventas no se tocan. Los accesos se comparan antes de mandar fichas | Vuelven atrás |
 | Se daña la base del ERP y se restaura | Con recuperación al minuto pierde como máximo los 2 últimos minutos. Se cierran las sesiones, pide todas las fichas otra vez y se revisan los cortes sin entregar. Si hay que volver a una hora anterior, se pierde lo escrito desde esa hora | No se enteran |
@@ -247,11 +256,11 @@ prometida, conviene la 2. La 3 no se recomienda en ningún caso.
 
 | # | Qué | Quién | Antes de |
 |---|---|---|---|
-| 2 | Pasar `coddvisor-talento-comunidad` de Nano a Micro (mismo precio, el doble de memoria). El 20-dic-2026 la fundadora decidió dejarla en Nano mientras se construye: se cambia antes de abrir. Cargar las llaves del padrón de la SUNAT y las de las copias. Mirar si el plan pagado de Cloudflare y el tope de gasto de Supabase están activos | Administrador, en los paneles | Abrir Talento |
-| 3 | Preparar Talento para un pico: guardar 60 segundos en Cloudflare lo público, un freno general, topes de conexiones por rol y una revisión de salud que consulte la base | Sesiones, con solicitud | Abrir Talento |
-| 4 | Construir y encender la copia propia de cada noche (R9, T44, sin hacer), con la lista de personas olvidadas afuera, y restaurarla una vez | Sesiones; un administrador carga las llaves y aprueba el ensayo | El primer dato de alguien que no es del equipo |
-| 5 | Prueba de carga apenas termine el paso 3, y otra vez en la semana de la apertura. Con su resultado se elige el tamaño | Sesiones la corren; un administrador cambia el tamaño | Abrir Talento |
-| 6 | Mudar la comunidad a `coddvisor-talento-comunidad`. Contar sus filas justo antes, comparar las direcciones de su mapa público (111 el 20-dic-2026) y recién entonces apagar `coddvisor-sistema` | Sesiones; un administrador apaga el proyecto | Que alguien pueda escribir en la comunidad |
+| 2 | Pasar `coddvisor-talento-comunidad` de Nano a Micro (mismo precio, el doble de memoria). El 20-dic-2026 la fundadora decidió dejarla en Nano mientras se construye: se cambia antes de abrir. Cargar las llaves del padrón de la SUNAT y las de las copias: al entorno `talento` le faltan `BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS`, y «Padrón de la SUNAT» falló en sus corridas del 18, 19 y 20-dic-2026. Mirar si el plan pagado de Cloudflare está activo, y comprobar que el tope de gasto sigue encendido. Apagar el registro abierto de Supabase Auth (**Allow new users to sign up**): Talento entra por su propio servidor, no por Supabase Auth. El tope de gasto sigue encendido mientras se construye y se apaga el día que abre Talento, con las tres protecciones de «Lo que decidió la fundadora después de aprobarla» | Administrador, en los paneles | Abrir Talento |
+| 3 | Preparar Talento para un pico: guardar 60 segundos en Cloudflare lo público, un freno general, topes de conexiones por rol y una revisión de salud que consulte la base. Y las dos protecciones del tope de gasto: el tope diario de pedidos contado en la puerta de Talento y la alerta diaria que compara la puerta con lo que cuenta Supabase. Si el día de abrir falta alguna, el tope sigue encendido | Sesiones, con solicitud | Abrir Talento |
+| 4 | Construir y encender la copia propia de cada noche (R9, T44, sin hacer), con la lista de personas olvidadas afuera, y restaurarla una vez. Encender también la copia semanal del sitio y de `coddvisor-sistema` (`copias-de-respaldo.yml`): está construida, pero el entorno `copias` de GitHub no tiene ninguna llave. Hoy ninguna base tiene copia propia; la única es la diaria de Supabase, que dura 7 días. El sitio ya guarda datos de personas, entre ellos el DNI y el domicilio del libro de reclamaciones | Sesiones; un administrador carga las llaves y aprueba el ensayo | El primer dato de alguien que no es del equipo. La del sitio, cuanto antes |
+| 5 | Prueba de carga apenas termine el paso 3, y otra vez en la semana de la apertura. Con su resultado se elige el tamaño, y un administrador escribe el presupuesto del mes, la tercera protección del tope de gasto | Sesiones la corren; un administrador cambia el tamaño y escribe el presupuesto | Abrir Talento |
+| 6 | Mudar la comunidad a `coddvisor-talento-comunidad`. Antes, su especificación y su plan, que todavía no existen. Tienen que resolver tres cosas: la cadena nueva no tiene `nucleo.pais`, al que apuntan 10 llaves de la comunidad; si la comunidad se copia o se rearma desde el repositorio y el sitio, de donde sale su contenido; y cómo se cubren, ahora junto al registro de cuentas, los riesgos por los que la decisión 6 de `comunidad-etapa-3.md` pedía aislarla en su propio proyecto. La decisión ya tiene respuesta: va en `coddvisor-talento-comunidad`, con su esquema y su rol. Contar sus filas justo antes, comparar las direcciones de su mapa público (111 el 20-dic-2026) y recién entonces apagar `coddvisor-sistema`. Apagarla es rehacer el armado del Worker `coddvisor-app`, que hoy pide su proyecto; retirar los flujos que la usan y sacarla de las copias; retirar los secretos y las variables del entorno `base-real` que dejan de servir; y sacar una última copia con `copias-de-respaldo.yml`, que ya restaura y comprueba, y borrar el proyecto. Esa copia no se destruye sola, porque las 4 más nuevas de cada base se guardan siempre: la especificación dice hasta cuándo se guarda y quién la destruye. Un proyecto de plan pagado no se puede pausar | Sesiones; un administrador borra el proyecto | Que alguien pueda escribir en la comunidad |
 
 **Lo del ERP.** Corre al lado de lo de Talento. Los pasos 7, 8 y 9 pueden empezar
 el mismo día que se aprueba.
@@ -264,15 +273,42 @@ el mismo día que se aprueba.
 | 10 | Darle al ERP su propio programa en Cloudflare. Hoy `app.coddvisor.com` y `comunidad.coddvisor.com` comparten el mismo (`coddvisor-app`), y un error ahí puede tumbar a los dos. Cambia la decisión 1 del plan «La web se publica sola». Ahora cuesta menos: en app.coddvisor.com solo hay una página de espera | Sesiones; un administrador muda el dominio | La T10 de «La web se publica sola» |
 | 11 | Crear la organización del ERP y `coddvisor-gestion`, y preparar la base: su migrador (que lleve `migracionesDe("gestion")` con su sello), sus roles, sus secretos y sus flujos, y la salida para una migración común que se aplicó en una base real y falla en la otra. Retirar de la base pública las 9 tablas del ERP que esperan ahí (las 6 de medios de cobro y las 3 de los módulos), con `-- contraer:`, después de contar sus filas; dos de medios de cobro son libros, y BD-10 no deja retirarlos sin más. Sumar la base a `banco-de-datos-personales.md` y a `datos-personales.md`. (Cambio del 20-dic-2026: el retiro de Talento de la base del ERP se adelantó al paso 7) | Administrador crea; sesiones preparan | Publicar `gestion` por primera vez |
 | 12 | Construir la ficha con su camino de vuelta, el pase, las llaves propias del ERP, lo que falta de «Dar acceso por invitación» y la pantalla para quitar un acceso, que hoy tiene su ruta pero no su pantalla | Sesiones, con revisión adversaria | El primer negocio en el ERP |
-| 13 | Encender en `coddvisor-gestion` la recuperación al minuto (RNF-SEG-04) y su copia propia de cada noche, y ensayar la restauración. Ensayo general, con vender ya construido: se corta una hora la conexión del ERP con el registro, sin apagar Talento; después, el registro lento y una ficha que llega tarde, mientras otro programa entra y vende (RNF-DIS-04). Talento saturado se ensaya en una copia, nunca en la base abierta al público | Administrador enciende; sesiones ensayan; la fundadora aprueba el resultado | El primer negocio en el ERP |
+| 13 | Encender en `coddvisor-gestion` la recuperación al minuto (RNF-SEG-04) y su copia propia de cada noche, y ensayar la restauración. Encender también la recuperación al minuto de `coddvisor-talento-comunidad`, que antes pasa a Small (decidido el 20-dic-2026). Ensayo general, con vender ya construido: se corta una hora la conexión del ERP con el registro, sin apagar Talento; después, el registro lento y una ficha que llega tarde, mientras otro programa entra y vende (RNF-DIS-04). Talento saturado se ensaya en una copia, nunca en la base abierta al público | Administrador enciende; sesiones ensayan; la fundadora aprueba el resultado | El primer negocio en el ERP |
 
-**Dos decisiones de la fundadora antes de abrir Talento:**
+**Lo que sobra fuera de Supabase.** No espera a nada.
 
-1. Si se apaga el tope de gasto de la organización pública. Se recomienda
-   apagarlo y revisar el consumo cada semana: encendido, un mes viral puede
-   restringir Talento y el registro.
-2. Si Talento abre con copia diaria, que puede perder hasta un día de
-   postulaciones, o con recuperación al minuto, unos US$ 105 más al mes.
+| # | Qué | Quién | Antes de |
+|---|---|---|---|
+| 14 | Comparar los pedidos de la base D1 `coddvisor-contacto` con `sitio.pedidos_contacto`, en el panel del equipo del sitio («Quiénes dejaron sus datos»). Si falta alguno, se carga como dice la guía del sitio (`web/LEEME.md`, «Los pedidos de antes»), nunca en una migración, porque lleva nombres y WhatsApp. Después, quitar su conexión en Cloudflare Pages, vaciarla y borrarla, y cambiar su fila en `banco-de-datos-personales.md` (decidido el 20-dic-2026) | Un administrador, en Cloudflare y en el panel del equipo; una sesión cambia la fila | Cuanto antes |
+
+## Lo que decidió la fundadora después de aprobarla
+
+El 20-dic-2026, con la propuesta ya unida, la fundadora respondió cuatro
+preguntas. En las cuatro eligió la opción recomendada. Las dos primeras eran
+las «dos decisiones antes de abrir Talento» que esta propuesta dejaba abiertas.
+El 21-dic-2026 aprobó el mapa que queda con estas respuestas («El mapa» y «Los
+pasos, en orden», arriba), con estas palabras: «Si sigamos».
+
+| Pregunta | Respuesta | Por qué |
+|---|---|---|
+| El tope de gasto de la organización pública | Encendido mientras se construye. Se apaga el día que abre Talento, y desde ese día un administrador revisa el consumo cada lunes | Encendido, un mes viral puede restringir Talento, el registro y también el sitio con su libro de reclamaciones, porque están en la misma organización. Hoy, sin público, protege de un error que llame mil veces a la base |
+| Las copias de la base pública | Talento abre con la copia diaria de Supabase y la propia de cada noche (paso 4). La recuperación al minuto se enciende cuando entre el primer negocio real del ERP, pague o no (RNF-SEG-04): unos US$ 105 más al mes desde ese día (paso 13) | Hasta entonces, volver atrás pierde como máximo un día de cuentas y postulaciones. Desde ese día la base guarda quién entra a qué caja, y perder un día obligaría a revisar a mano los accesos de cada negocio. Adelanta un poco lo decidido el 30-nov-2026, «cuando pague el primer cliente» (`../talento/propuestas/talento.md`, punto 16): un piloto entra antes de pagar |
+| Qué se hace con `coddvisor-sistema` al apagarla | Una última copia propia, se comprueba que se abre y se borra el proyecto. Lo borra un administrador en el panel (paso 6) | Un proyecto de plan pagado no se puede pausar. Pasarlo a una organización gratuita para pausarlo solo da 90 días para volver con un botón; después habría que decidir otra vez |
+| La base D1 `coddvisor-contacto` de Cloudflare | Comprobar que sus pedidos están en `sitio.pedidos_contacto` de `coddvisor-web`, vaciarla y borrarla (paso 14) | La ley pide borrar un dato que ya no sirve: no hacerlo es infracción leve (reglamento de la Ley 29733, art. 132.3). Se compara primero para no perder ningún contacto |
+
+**El tope se apaga con tres protecciones puestas**, las que pidió la
+investigación del 30-nov-2026 (`../talento/propuestas/talento.md`, punto 14):
+un tope diario de pedidos de Talento contado en su puerta, que al llenarse
+sirve solo lo guardado; una alerta diaria que compare lo que pasó por la puerta
+con lo que cuenta Supabase; y un presupuesto escrito. El freno por IP solo no
+pone techo, y la función se puede llamar directo en su dirección de Supabase,
+sin pasar por Cloudflare. Las protecciones las construyen las sesiones junto con
+el paso 3. El presupuesto lo fija un administrador con el resultado de la prueba
+de carga (paso 5).
+
+**Lo que preguntó la fundadora y no se le dio a elegir:** reusar
+`coddvisor-sistema` como base del ERP. No conviene; el porqué está en
+«Descarté».
 
 ## La decisión
 
@@ -288,6 +324,7 @@ del ERP con su ficha, y el sitio aparte.
 | Una base por producto, con una página de entrada común | Cinco bases que cuidar, cuando hoy el padrón falla y las copias propias están apagadas (R4). Y si un pico de Talento deja lenta esa página, nadie entra a su caja |
 | Las cuentas en la base del ERP y solo Talento aparte | Cada persona nueva de Talento se escribiría en la base donde se vende, y el servidor más expuesto tendría una llave de esa base |
 | Que el ERP consulte las cuentas en cada pedido | Es lo que hace hoy el código, leyendo de la misma base. Una hora de caída del registro cerraría todas las tiendas |
+| Reusar `coddvisor-sistema` como `coddvisor-gestion`, en vez de crear otra (lo preguntó la fundadora el 20-dic-2026) | Adentro tiene el sistema viejo: 64 tablas, 14 de ellas con el mismo nombre que en la cadena nueva y otro contenido. El migrador nuevo se detiene ante migraciones que no conoce (`paquetes/base/migrar.ts`), y el armado del Worker la rechaza como base de `gestion` (`sistema/herramientas/repartidor/despliegue.ts`). Vaciarla es retirar 64 tablas con `-- contraer:`, tres de ellas libros que BD-10 no deja retirar sin más, en una base cuya cadena el migrador nuevo no acepta: más trabajo y más riesgo que empezar una vacía. Cambiarle el nombre solo cambia la etiqueta. Y cuesta lo mismo: en los dos casos quedan tres proyectos en dos organizaciones, unos US$ 60 al mes antes de la recuperación al minuto («Cuánto cuesta»). Solo cambia si `coddvisor-gestion` nace antes de borrar `coddvisor-sistema`: unos US$ 10 más esos meses. La organización no es razón: un proyecto se puede pasar a otra |
 
 **SE ROMPE SI:**
 
@@ -333,8 +370,8 @@ de contratar.
 | Hoy: la organización Pro con sus tres proyectos | ~US$ 45 |
 | La organización del ERP, con un proyecto Micro | ~US$ 25 más |
 | La recuperación al minuto del ERP, que pide un Small | ~US$ 105 más |
-| La recuperación al minuto de Talento, si se elige, con un Small | ~US$ 105 más |
-| Apagar `coddvisor-sistema`, al mudar la comunidad | ~US$ 10 menos |
+| La recuperación al minuto de la base pública, con un Small, desde el primer negocio del ERP (decidido el 20-dic-2026) | ~US$ 105 más |
+| Borrar `coddvisor-sistema`, al mudar la comunidad | ~US$ 10 menos |
 
 El presupuesto que había, de hasta unos US$ 60 al mes, era para abrir la comunidad
 (`copias-de-respaldo.md`). Este gasto es nuevo: lo aprueba un administrador, y
@@ -359,7 +396,7 @@ una pausa corta.
 | `../bases/07-primer-alcance.md` | El corte HAB-09 vive en `coddvisor-gestion`, y la ficha va antes del primer piloto y es parte de HAB-09 |
 | `../requerimientos/RNF-DIS.md` | RNF-DIS-04: si Talento se cae, la tienda sigue |
 | `../brujula/12-lo-que-va-alrededor.md` | Se cierra el punto abierto del tope de gasto y se corrige 12.4 |
-| `primer-corte-web-de-la-ola-1.md`, `donde-corre-el-sistema.md` (con el tamaño, D4), `comunidad.md` y sus etapas 1, 2 y 4, e `identidad-y-membresia.md` | Una nota que remite aquí |
+| `primer-corte-web-de-la-ola-1.md`, `donde-corre-el-sistema.md` (con el tamaño, D4), `comunidad.md` y sus etapas 1 a 4, e `identidad-y-membresia.md` | Una nota que remite aquí. La de la etapa 3 llegó el 20-dic-2026, con las decisiones de la fundadora |
 
 **Con el código que las cumple**, porque su documento, su revisión y su prueba
 cambian juntos (`../bases/06-antes-de-unir.md`):
@@ -404,6 +441,7 @@ Revisado el 14-dic-2026. Las filas con asterisco, otra vez el 20-dic-2026.
 | Cada proyecto* | Es una máquina y una base dedicadas | docs, «Billing FAQ» |
 | Tope de gasto y restricciones* | Son de la organización y alcanzan en general a todos sus proyectos. El tope no cubre el tamaño de la máquina ni la recuperación al minuto | docs, «Cost control»; «Billing FAQ» |
 | Pasar un proyecto a otra organización* | Se puede. No sirve para cambiar de región | docs, «Project transfer» |
+| Pausar un proyecto | Uno de plan pagado no se puede pausar: hay que pasarlo antes a una organización gratuita. Pausado, se restaura con un botón durante 90 días; después solo se baja su archivo. Revisado el 20-dic-2026 | docs, «Project Pausing» |
 | Copias y restauración* | La copia diaria dura 7 días. Se restaura el proyecto entero. La recuperación al minuto pierde como máximo 2 minutos, pide Small y cuesta ~US$ 100 al mes por proyecto | docs, «Backups» |
 | Secretos* | Son del proyecto: quedan disponibles para todas sus funciones, y cada una recibe la conexión directa a su base | docs, «Functions secrets» |
 | Conexiones* | Micro: 60 directas y 200 por el repartidor. Small: 90 y 400 | docs, «Compute and disk» |
@@ -421,6 +459,18 @@ Leído el 20-dic-2026 en `main` (`7d28fdfb`):
 - La sesión del dueño, el encargado y el contador dura 12 horas sin uso y 24 en
   total (RF-NEG-13): entran casi todos los días. La entrada al ERP no puede
   depender de Talento.
+
+### GitHub
+
+Leído el 20-dic-2026, sin tocar ninguna base:
+
+- El entorno `copias` no tiene ningún secreto. La copia semanal corre cada
+  domingo y no copia nada.
+- Al entorno `talento` le faltan 2 de sus 10 secretos, los del padrón.
+- `coddvisor-sistema` sigue recibiendo migraciones: la 47 se aplicó el
+  20-dic-2026.
+- Solo hay tres entornos: `base-real`, `copias` y `talento`. El del ERP se crea
+  en el paso 11.
 
 ### La ley peruana (Ley 29733 y su reglamento, D.S. 016-2024-JUS)
 
@@ -447,7 +497,9 @@ Leído el 20-dic-2026 en `main` (`7d28fdfb`):
 
 ## Lo que no se pudo comprobar
 
-- Si el tope de gasto de Supabase está encendido.
+- Si el tope de gasto de Supabase sigue encendido. El 15-dic-2026 lo estaba
+  (`../talento/propuestas/talento-ensayo-de-salida.md`, paso 1); se comprueba
+  en el paso 2.
 - Si el plan pagado de Cloudflare está contratado. Su cupo es de toda la cuenta:
   en el plan gratuito, un aviso viral también frenaría la entrada del ERP.
 - Cuántas filas hay en las bases reales. Todo indica que la comunidad no tiene

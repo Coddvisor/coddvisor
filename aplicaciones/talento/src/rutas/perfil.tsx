@@ -18,9 +18,10 @@ import type {
   PerfilGuardado,
   PerfilParaGuardar,
 } from "@coddvisor/empleo/contratos";
-import { CELULAR, LIMITES_DEL_PERFIL } from "@coddvisor/empleo/contratos";
+import { CELULAR, LIMITES_DEL_PERFIL } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AreaDeTexto,
   AvisoDeError,
   AvisoFijo,
@@ -211,7 +212,11 @@ function PaginaDelPerfil() {
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {/* Guardó bien: no es un error. Lo que falta lo marca cada campo, y el foco va al primero. */}
       {faltan.size > 0 ? <Parrafo>{texto("talento.perfil.faltan")}</Parrafo> : null}
-      {guardado && faltan.size === 0 ? <Parrafo>{texto("talento.perfil.guardado")}</Parrafo> : null}
+      <Anuncio>
+        {guardado && faltan.size === 0 ? (
+          <Parrafo>{texto("talento.perfil.guardado")}</Parrafo>
+        ) : null}
+      </Anuncio>
       <Boton type="submit" intent="principal" ancho="completo" cargando={guardando}>
         {texto(guardando ? "talento.perfil.guardando" : "talento.perfil.guardar")}
       </Boton>

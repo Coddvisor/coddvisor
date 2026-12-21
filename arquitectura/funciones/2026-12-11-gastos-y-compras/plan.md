@@ -2,7 +2,7 @@
 
 Autor: FE
 Fecha: 2026-12-11
-Aprobó: FE, 2026-12-11
+Aprobó: FA, 2026-12-20
 
 Lo armó el subagente `arquitecto` con la especificación aprobada, las bases,
 las skills del tema y el código de hoy. La guía de cómo se ve y qué dice es el
@@ -16,7 +16,8 @@ maqueta del Básico sin RUC.
   crea `aplicaciones/web`, la sesión con la identidad del monorepo y el camino
   para publicar al unir.
 - **«La web arranca» unida a `main`** (`../2026-12-11-la-web-arranca/`): el
-  marco de la maqueta, el menú por datos y el régimen sin RUC.
+  marco con su menú y el menú como dato. El régimen no decide el menú
+  (RF-PLA-01): la fila de Gastos sale por su módulo y sus permisos.
 - **La base del monorepo en producción** (ronda R9 de Talento: A1, A2, T33 a
   T35 y T42), que FE eligió como la base de la web nueva.
 - **Los medios de cobro unidos a `main`.** Los especifica otra sesión
@@ -49,7 +50,7 @@ maqueta del Básico sin RUC.
 | Textos `tesoreria` y `contabilidad` en es-PE, cada texto de la especificación con su clave | `paquetes/textos/` | RNF-CFG-01, EX-14 |
 | Pantallas, como el prototipo elegido:<br>• `/gastos`: «Registrar gasto» y «Registrar compra», cada uno con su línea; los pagos pendientes arriba; el consejero al guardar; el período, las tres cifras y la tabla.<br>• `/gastos/nuevo/gasto` y `/gastos/nuevo/compra`: el formulario con el selector «Gasto» y «Compra» en lugar del título, los cuadros de categorías y todos los campos a la vista; con «Otros», el cursor va a escribir la categoría nueva (la dueña) o a «Especifique cuál» (el encargado y el ayudante).<br>• `/gastos/:id`: la ficha, con la ventana de anular.<br>• `/gastos/mensuales`: los pagos mensuales | `aplicaciones/web/` | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RNF-POR-03, EX-14, EX-29 |
 | El borrador del formulario, con su op_id, en el navegador. Sin red, «Guardar» lo dice | `aplicaciones/web/` | EX-12, RNF-DIS-02 |
-| La fila «Gastos y compras» del menú, como dato. Sale con `anotar_gasto` o `ver_pagos`; la trae el régimen sin RUC | el menú de «La web arranca» | RNF-POR-03, RF-NEG-05 |
+| La fila `gastos_y_compras` del catálogo `configuracion.fila_del_menu` de «La web arranca», sembrada por una migración de esta función: `modulo_codigo` `tesoreria`; `permisos` `{tesoreria.anotar_gasto, tesoreria.ver_pagos}` (alguno de: el vendedor tiene el primero y el contador el segundo); su `clave_de_texto` en `menu.json`; ícono `bolsa`; `orden` 20, después de Inicio; no es del pie; `esta_en_la_barra` sí; nombrada en `menu: [...]` del `registro.ts` de tesorería. La ruta `/gastos` declara `pantalla: "gastos_y_compras"` y sus subrutas no tienen fila. No la trae el régimen: sale en todo negocio con tesorería encendida | `paquetes/base/migraciones/`, `modulos/tesoreria/registro.ts`, `aplicaciones/web/` | RNF-POR-03, RF-NEG-05 |
 
 ### Las rutas
 

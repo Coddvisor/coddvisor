@@ -32,17 +32,17 @@ están en `origin/main`
 
 ## 2. Quién y qué tareas
 
-Con AskUserQuestion:
+Quién implementa no se pregunta (tampoco en «Las salidas»): sale de «Cómo
+pregunta cada skill», en `arquitectura/funciones/LEEME.md`. Con
+AskUserQuestion:
 
-1. «¿Quién implementa?», con las iniciales activas de
-   `arquitectura/funciones/equipo.json`.
-2. «¿Qué tareas hace ahora?», con las pendientes de `tareas.md`: «Solo la
+1. «¿Qué tareas hace ahora?», con las pendientes de `tareas.md`: «Solo la
    siguiente (Tn)» (recomendada), «Las tres siguientes», «Todas las
    pendientes», y la libre para elegir otras. Ofrezca solo tareas cuyas
    «Necesita:» ya están hechas; dos tareas que no se necesitan entre sí
    pueden ir a la vez, en manos distintas.
 
-Antes de la segunda, busque las solicitudes abiertas de la misma función
+Antes de preguntar, busque las solicitudes abiertas de la misma función
 (`gh pr list --state open --search "<carpeta>"`) y diga qué tareas ya tiene
 otra persona, para que nadie haga la misma dos veces.
 
