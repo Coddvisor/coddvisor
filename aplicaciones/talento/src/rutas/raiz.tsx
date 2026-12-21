@@ -66,6 +66,8 @@ export interface DelMarco {
   readonly quien: Quien;
   /** Quién es y con qué negocio, para saber al volver si cambió (al-volver.ts); null si no respondió. */
   readonly huella: string | null;
+  /** Hacían falta los permisos del negocio y no llegaron: al volver se preguntan otra vez (al-volver.ts). */
+  readonly faltanPermisos?: boolean;
 }
 
 const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA, huella: null };
@@ -84,15 +86,17 @@ async function leerQuienMira(): Promise<DelMarco> {
         ? await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true })
         : null;
     const permisosLeidos = permisos?.ok && permisos.datos ? permisos.datos : null;
+    // Un 404 es una respuesta: el negocio ya no es suyo. Lo demás sin lista es un fallo.
+    const sinLado = permisos !== null && !permisos.ok && permisos.estado === 404;
     return {
       nombre: c.datos.nombre,
       huella: huellaDe(c),
+      faltanPermisos: permisos !== null && permisosLeidos === null && !sinLado,
       quien: {
         entro: true,
         // Con el negocio elegido pero un 404 (suspendida, dada de baja), no hay lado del negocio que ofrecer.
         // Una caída pasajera no se lo quita: el menú queda sin Su equipo ni «Publicar», pero con su negocio.
-        tieneNegocio:
-          c.datos.negocioActivo !== null && !(permisos && !permisos.ok && permisos.estado === 404),
+        tieneNegocio: c.datos.negocioActivo !== null && !sinLado,
         veSuEquipo: permisosLeidos ? veSuEquipo(permisosLeidos) : false,
         publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
         // Un servidor de antes no manda la lista: se queda sin el menú del equipo.

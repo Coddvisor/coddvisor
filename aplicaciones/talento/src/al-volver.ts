@@ -1,12 +1,12 @@
 // Quien vuelve a esta pestaña puede haber cambiado de cuenta en otra: se lee quién mira, para que el marco
 // no siga diciendo el nombre de la primera (raiz.tsx). La página se vuelve a leer solo si cambió la cuenta o
-// el negocio elegido.
+// el negocio elegido, o si el menú quedó sin lo del negocio porque los permisos fallaron y ya responden.
 //
 // Si no cambiaron, o la cuenta no responde, no se toca nada: volver a correr los cargadores gastaba una
 // lectura del día y anotaba un acceso a los datos de quien postuló que nadie hizo (RF-TAL-12), devolvía las
 // listas a la primera página y, sin red, cambiaba por un error lo que se estaba escribiendo. No sirve filtrar
 // qué rutas se invalidan: el enrutador vuelve a leer igual las demás.
-import type { CuentaActual } from "@coddvisor/identidad/contratos";
+import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { pedir, type Respuesta } from "./cliente.ts";
 
 /**
@@ -17,6 +17,12 @@ export function huellaDe(r: Respuesta<CuentaActual>): string | null {
   if (r.ok)
     return typeof r.datos?.id === "string" ? `${r.datos.id} ${r.datos.negocioActivo}` : null;
   return r.estado === 401 ? "" : null;
+}
+
+/** Si los permisos ya responden: con la lista, o con un 404 (ya no hay lado del negocio que ofrecer). */
+async function yaRespondenLosPermisos(): Promise<boolean> {
+  const r = await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true });
+  return r.ok ? Array.isArray(r.datos?.permisos) : r.estado === 404;
 }
 
 /** Lo que de `document` y de `window` se usa: la prueba pone los suyos. */
@@ -43,9 +49,13 @@ export function seguirElRegreso(
     preguntando = true;
     try {
       const hoy = huellaDe(await pedir<CuentaActual>("/api/cuenta", { sinCache: true }));
-      const marco = router.state.matches[0]?.loaderData as { huella?: string | null } | undefined;
+      const marco = router.state.matches[0]?.loaderData as
+        | { huella?: string | null; faltanPermisos?: boolean }
+        | undefined;
       // Si la primera página todavía carga, no hay nada a la vista con qué comparar.
-      if (marco && hoy !== null && hoy !== marco.huella) await router.invalidate();
+      if (!marco || hoy === null) return;
+      if (hoy !== marco.huella || (marco.faltanPermisos && (await yaRespondenLosPermisos())))
+        await router.invalidate();
     } finally {
       preguntando = false;
     }

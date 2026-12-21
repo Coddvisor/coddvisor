@@ -28,12 +28,13 @@ function servidor() {
   const pedidos: string[] = [];
   const estado = {
     cuenta: (): Response | Promise<Response> => Response.json(cuenta(DE_ANA)),
+    permisos: (): Response => Response.json({ permisos: [] }),
   };
   vi.stubGlobal("fetch", async (entrada: RequestInfo | URL) => {
     const ruta = new URL(String(entrada), "http://x").pathname;
     pedidos.push(ruta);
     if (ruta === "/api/cuenta") return estado.cuenta();
-    if (ruta === "/api/negocio/permisos") return Response.json({ permisos: [] });
+    if (ruta === "/api/negocio/permisos") return estado.permisos();
     if (ruta === LEIDA)
       return Response.json({ id: POSTULACION, avisoId: AVISO, situacion: "enviada", pasos: [] });
     return Response.json({});
@@ -45,8 +46,9 @@ function servidor() {
 const esperar = () => new Promise((r) => setTimeout(r, 50));
 
 /** La página de una postulación ya abierta, escuchando los regresos a la pestaña. */
-async function abierta() {
+async function abierta(preparar: (s: ReturnType<typeof servidor>) => void = () => {}) {
   const s = servidor();
+  preparar(s);
   const router = createRouter({
     routeTree: base.routeTree,
     history: createMemoryHistory({ initialEntries: [`/postulaciones/${POSTULACION}`] }),
@@ -63,8 +65,11 @@ async function abierta() {
   };
   const nombre = () =>
     (router.state.matches[0]?.loaderData as { nombre: string | null } | undefined)?.nombre;
+  const publica = () =>
+    (router.state.matches[0]?.loaderData as { quien: { publica: boolean } } | undefined)?.quien
+      .publica;
   s.pedidos.length = 0;
-  return { ...s, router, documento, volver, nombre };
+  return { ...s, router, documento, volver, nombre, publica };
 }
 
 afterEach(() => {
@@ -144,5 +149,36 @@ describe("RF-TAL-19: si cambió quién mira, la página se vuelve a leer", () =>
       Response.json({ clave: "identidad.errores.sin_sesion" }, { status: 401 });
     await p.volver();
     expect(p.nombre()).toBeNull();
+  });
+});
+
+describe("RF-TAL-19: el menú que quedó sin lo del negocio se recupera al volver", () => {
+  const PERMISOS = "/api/negocio/permisos";
+  const caidos = () => new Response("caído", { status: 503 });
+  const conPublicar = () =>
+    Response.json({ permisos: [{ codigo: "talento.publicar_avisos", locales: null }] });
+  const sinPermisos = () =>
+    abierta((s) => {
+      s.estado.permisos = caidos;
+    });
+
+  it("RF-TAL-19: fallaron al cargar y al volver responden: vuelve «Publicar»", async () => {
+    const p = await sinPermisos();
+    expect(p.publica()).toBe(false);
+    p.estado.permisos = conPublicar;
+    await p.volver();
+    expect(p.publica()).toBe(true);
+    // Ya está completo: el regreso siguiente no pregunta por los permisos.
+    p.pedidos.length = 0;
+    await p.volver();
+    expect(p.pedidos).toEqual(["/api/cuenta"]);
+  });
+
+  it("RF-TAL-10: mientras sigan sin responder, se preguntan pero la página no se vuelve a leer", async () => {
+    const p = await sinPermisos();
+    await p.volver();
+    p.estado.permisos = () => new Response("<html>portal</html>", { status: 200 });
+    await p.volver();
+    expect(p.pedidos).toEqual(["/api/cuenta", PERMISOS, "/api/cuenta", PERMISOS]);
   });
 });
