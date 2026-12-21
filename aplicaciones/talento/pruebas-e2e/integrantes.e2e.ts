@@ -225,8 +225,20 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await googleFalso(suya, encargada);
   await suya.goto(enlace);
   await expect(
-    suya.getByRole("region", { name: texto("identidad.invitacion.entrar_titulo") }),
+    suya.getByRole("heading", { level: 2, name: texto("identidad.invitacion.entrar_titulo") }),
   ).toBeVisible();
+  // Una sola tarjeta centrada (EX-08): el título de la página y lo que sigue van dentro de ella, así
+  // que empiezan en el mismo borde.
+  const borde = async (l: Locator) => (await l.boundingBox())?.x ?? Number.NaN;
+  const titulo = suya.getByRole("heading", {
+    level: 1,
+    name: texto("identidad.invitacion.titulo"),
+  });
+  expect(await borde(titulo)).toBe(
+    await borde(
+      suya.getByRole("heading", { level: 2, name: texto("identidad.invitacion.entrar_titulo") }),
+    ),
+  );
   await revisarReglasVisuales(suya, "la invitación sin entrar");
   await revisarConAxe(suya, "la invitación sin entrar");
   const conGoogle = suya.getByRole("button", { name: texto("talento.entrar.boton") });
@@ -237,6 +249,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(ficha).toContainText("Pollería del Equipo S.A.C.");
   await expect(ficha).toContainText(texto("identidad.roles.encargado"));
   await expect(ficha).toContainText(local);
+  expect(await borde(titulo)).toBe(await borde(ficha));
   await revisarReglasVisuales(suya, "la invitación");
   await revisarConAxe(suya, "la invitación");
   await suya.getByRole("button", { name: texto("identidad.invitacion.aceptar") }).click();

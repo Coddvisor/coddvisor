@@ -368,8 +368,8 @@ corregido o anotado con su motivo en la solicitud de 4a.
   suspender, devolver el acceso, dar de baja y las notas, y sumar un local.
   Necesita: T75. Cumple: EX-08. Hecho cuando: sus pruebas pasan con el mismo
   número de `expect`.
-- [ ] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
-  Hecho cuando: las pruebas de aceptar una invitación pasan.
+- [x] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
+  Hecho cuando: las pruebas de aceptar una invitación pasan. (hecha por FA, 2026-12-21)
 - [x] T78 Revisión de avisos, la cola del equipo de Coddvisor: la tabla, los
   estados con ícono, los avisos con tono y su nombre nuevo. Si la tarea T24
   de R10 no se unió antes, esta tarea pasa a la solicitud 7. Necesita: T62.

@@ -1,5 +1,5 @@
-// La invitación a un equipo (RF-TAL-18): la ficha con el negocio, el rol y el
-// local, y «Aceptar la invitación». El enlace trae su código después de «#»,
+// La invitación a un equipo (RF-TAL-18), en una tarjeta centrada (EX-08): la
+// ficha con el negocio, el rol y el local, y «Aceptar la invitación». El enlace trae su código después de «#»,
 // que nunca llega al servidor en la dirección: la página lo lee, lo guarda en
 // esta pestaña y lo saca de la barra. Si no entró, entra con Google y vuelve
 // aquí; al aceptar, el negocio queda activo y va a sus avisos.
@@ -63,7 +63,8 @@ async function cargar(): Promise<Estado> {
 function Entrar() {
   const [clave, setClave] = useState<string | null>(null);
   return (
-    <Tarjeta titulo={texto("identidad.invitacion.entrar_titulo")}>
+    <>
+      <Titulo nivel={2}>{texto("identidad.invitacion.entrar_titulo")}</Titulo>
       <Parrafo>{texto("identidad.invitacion.entrar_texto")}</Parrafo>
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
       <BotonDeGoogle
@@ -74,7 +75,7 @@ function Entrar() {
       >
         {texto("talento.entrar.boton")}
       </BotonDeGoogle>
-    </Tarjeta>
+    </>
   );
 }
 
@@ -102,7 +103,7 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
 
   const aceptada = vista.situacion === "aceptada";
   return (
-    <Tarjeta>
+    <>
       <ListaDeDatos
         datos={[
           { etiqueta: texto("identidad.invitacion.negocio"), valor: vista.negocio },
@@ -132,14 +133,14 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
           {texto("identidad.invitacion.aceptar")}
         </Boton>
       )}
-    </Tarjeta>
+    </>
   );
 }
 
 function Invitacion() {
   const estado = invitacion.useLoaderData();
   return (
-    <>
+    <Tarjeta>
       <Titulo>{texto("identidad.invitacion.titulo")}</Titulo>
       <Parrafo>{texto("identidad.invitacion.texto")}</Parrafo>
       {estado.paso === "sin_codigo" ? (
@@ -148,14 +149,14 @@ function Invitacion() {
       {estado.paso === "fallo" ? <AvisoDeError>{texto(estado.clave)}</AvisoDeError> : null}
       {estado.paso === "entrar" ? <Entrar /> : null}
       {estado.paso === "ver" ? <Ficha codigo={estado.codigo} vista={estado.vista} /> : null}
-    </>
+    </Tarjeta>
   );
 }
 
 export const invitacion = createRoute({
   getParentRoute: () => raiz,
   path: "/invitacion",
-  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   loader: cargar,
   component: Invitacion,
 });
