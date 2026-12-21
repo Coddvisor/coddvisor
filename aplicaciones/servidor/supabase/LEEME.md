@@ -14,10 +14,10 @@ abre la reja.
 
 ## Qué hay en esta carpeta
 
-| Archivo | Qué es |
-|---|---|
-| `config.toml` | Cómo se arman las dos funciones de Supabase, `talento` y `trabajos`. La lee la CLI de Supabase al desplegar. Nadie hace «config push» con él |
-| `prod-ca-2021.crt` | El certificado público de las bases de Supabase. Con él, las conexiones de los flujos comprueban que hablan con Supabase y no con otro |
+| Archivo            | Qué es                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.toml`      | Cómo se arman las dos funciones de Supabase, `talento` y `trabajos`. La lee la CLI de Supabase al desplegar. Nadie hace «config push» con él |
+| `prod-ca-2021.crt` | El certificado público de las bases de Supabase. Con él, las conexiones de los flujos comprueban que hablan con Supabase y no con otro       |
 
 ## Las reglas que no cambian
 
@@ -60,26 +60,26 @@ que protege es que a `main` solo llega lo que un administrador aprueba al unir.
 
 Variables (**Environment variables**; no son secretas):
 
-| Nombre | Qué es | Lo usan |
-|---|---|---|
+| Nombre                      | Qué es                                                  | Lo usan                                                                              |
+| --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `TALENTO_SUPABASE_PROYECTO` | La referencia del proyecto (las letras de su dirección) | Todos los flujos de Talento. Cada uno se niega si la conexión no es de este proyecto |
-| `TALENTO_REGION` | `sa-east-1` | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04) |
-| `TALENTO_ORIGEN` | `https://talento.coddvisor.com` | Desplegar |
-| `CLOUDFLARE_ACCOUNT_ID` | La cuenta de Cloudflare del Worker | Desplegar |
+| `TALENTO_REGION`            | `sa-east-1`                                             | Desplegar, Preparar. El despliegue se niega en otra región (RNF-PRI-04)              |
+| `TALENTO_ORIGEN`            | `https://talento.coddvisor.com`                         | Desplegar                                                                            |
+| `CLOUDFLARE_ACCOUNT_ID`     | La cuenta de Cloudflare del Worker                      | Desplegar                                                                            |
 
 Secretos (**Environment secrets**):
 
-| Nombre | Qué es | Lo usan | Hasta dónde alcanza |
-|---|---|---|---|
-| `TALENTO_MIGRAR_CONEXION` | La dirección del rol `postgres` del proyecto, por el **Session pooler** | Migraciones, Preparar, Aislamiento | Solo esta base |
-| `SUPABASE_ACCESS_TOKEN` | La llave de la cuenta de Supabase, para desplegar las funciones y guardar sus secretos | Desplegar, Preparar | **Toda la cuenta**: pregunta abierta de A6 |
-| `CLOUDFLARE_API_TOKEN` | La llave que publica el Worker | Desplegar | Lo que diga su permiso en Cloudflare. Lo justo es editar los Workers de esa cuenta y nada más [proveedor, sin confirmar] |
-| `GOOGLE_CLIENTE_ID` y `GOOGLE_CLIENTE_SECRETO` | El cliente de Google de talento.coddvisor.com (A4) | Desplegar | Solo ese cliente |
-| `TALENTO_CUENTAS_INVITADAS` | Los correos del equipo que pueden entrar, separados por comas (A5) | Preparar | No es una llave: es la lista de invitados |
-| `TALENTO_CORREO_COLA` | El correo de quien atiende la cola (A5) | Preparar | Igual |
-| `TALENTO_TRABAJOS_SECRETO` | El secreto con que el reloj de la base despierta a la función `trabajos` | Preparar | Solo esa función |
-| `BASE_DE_DATOS_URL_PADRON` | La dirección de `coddvisor_entrada_padron`, que solo carga el padrón | Padrón de la SUNAT | Solo cargar el padrón |
-| `BASE_DE_DATOS_URL_TRABAJOS` | La dirección de `coddvisor_entrada_vigia`, para la vigía | Padrón de la SUNAT | Solo mirar |
+| Nombre                                         | Qué es                                                                                 | Lo usan                            | Hasta dónde alcanza                                                                                                      |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `TALENTO_MIGRAR_CONEXION`                      | La dirección del rol `postgres` del proyecto, por el **Session pooler**                | Migraciones, Preparar, Aislamiento | Solo esta base                                                                                                           |
+| `SUPABASE_ACCESS_TOKEN`                        | La llave de la cuenta de Supabase, para desplegar las funciones y guardar sus secretos | Desplegar, Preparar                | **Toda la cuenta**: pregunta abierta de A6                                                                               |
+| `CLOUDFLARE_API_TOKEN`                         | La llave que publica el Worker                                                         | Desplegar                          | Lo que diga su permiso en Cloudflare. Lo justo es editar los Workers de esa cuenta y nada más [proveedor, sin confirmar] |
+| `GOOGLE_CLIENTE_ID` y `GOOGLE_CLIENTE_SECRETO` | El cliente de Google de talento.coddvisor.com (A4)                                     | Desplegar                          | Solo ese cliente                                                                                                         |
+| `TALENTO_CUENTAS_INVITADAS`                    | Los correos del equipo que pueden entrar, separados por comas (A5)                     | Preparar                           | No es una llave: es la lista de invitados                                                                                |
+| `TALENTO_CORREO_COLA`                          | El correo de quien atiende la cola (A5)                                                | Preparar                           | Igual                                                                                                                    |
+| `TALENTO_TRABAJOS_SECRETO`                     | El secreto con que el reloj de la base despierta a la función `trabajos`               | Preparar                           | Solo esa función                                                                                                         |
+| `BASE_DE_DATOS_URL_PADRON`                     | La dirección de `coddvisor_entrada_padron`, que solo carga el padrón                   | Padrón de la SUNAT                 | Solo cargar el padrón                                                                                                    |
+| `BASE_DE_DATOS_URL_TRABAJOS`                   | La dirección de `coddvisor_entrada_vigia`, para la vigía                               | Padrón de la SUNAT                 | Solo mirar                                                                                                               |
 
 **Cómo se arma cada dirección.** En el proyecto, **Connect**, **Session
 pooler**: el usuario es `<rol>.<referencia del proyecto>`, con el mismo
@@ -99,8 +99,8 @@ Ya existe para las copias del sitio y del sistema
 (`sistema/herramientas/copias/LEEME.md`, pasos 4 y 5). Para Talento suma un
 secreto:
 
-| Nombre | Qué es |
-|---|---|
+| Nombre                             | Qué es                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `CODDVISOR_COPIA_TALENTO_CONEXION` | La misma dirección que `TALENTO_MIGRAR_CONEXION`, con `?sslmode=require` al final, pegada aquí aparte: cada entorno guarda la suya |
 
 Y en el proyecto: **Project Settings**, **Database**, **SSL Configuration**,
@@ -113,18 +113,18 @@ nadie la comprobó restaurándola.
 
 ## Los pasos, en orden
 
-| Paso | Qué | Estado el 21-dic-2026 |
-|---|---|---|
-| A1 | El proyecto, en `sa-east-1`, en la organización Pro | Hecho (14 y 15-dic-2026) |
-| A2 | El entorno `talento` con sus variables y secretos | A medias: faltan los dos del padrón |
-| A3 | Una dirección provisional | Ya no hace falta (14-dic-2026) |
-| A4 | El cliente de Google publicado | Decidido el 15-dic-2026; se comprueba en T49 |
-| A5 | Quién atiende la cola y las cuentas del equipo | Lo decide un administrador; no entra al repositorio |
-| A6 | La llave del asistente de IA, de solo lectura | **Pregunta abierta** (abajo) |
-| A7 | La conexión de la copia de Talento en `copias` | Falta (arriba) |
-| A8 | El mes siguiente: Spend cap, cómputo Micro, unos USD 10 | Mediados de enero de 2027 |
-| A9 | El armado automático de Cloudflare, desconectado | Confirmarlo (abajo) |
-| A10 | La primera publicación de la web real | Hecha el 16-dic-2026 |
+| Paso | Qué                                                     | Estado el 21-dic-2026                               |
+| ---- | ------------------------------------------------------- | --------------------------------------------------- |
+| A1   | El proyecto, en `sa-east-1`, en la organización Pro     | Hecho (14 y 15-dic-2026)                            |
+| A2   | El entorno `talento` con sus variables y secretos       | A medias: faltan los dos del padrón                 |
+| A3   | Una dirección provisional                               | Ya no hace falta (14-dic-2026)                      |
+| A4   | El cliente de Google publicado                          | Decidido el 15-dic-2026; se comprueba en T49        |
+| A5   | Quién atiende la cola y las cuentas del equipo          | Lo decide un administrador; no entra al repositorio |
+| A6   | La llave del asistente de IA, de solo lectura           | **Pregunta abierta** (abajo)                        |
+| A7   | La conexión de la copia de Talento en `copias`          | Falta (arriba)                                      |
+| A8   | El mes siguiente: Spend cap, cómputo Micro, unos USD 10 | Mediados de enero de 2027                           |
+| A9   | El armado automático de Cloudflare, desconectado        | Confirmarlo (abajo)                                 |
+| A10  | La primera publicación de la web real                   | Hecha el 16-dic-2026                                |
 
 ### 1. Los dos secretos del padrón (A2)
 
@@ -197,15 +197,15 @@ puede limitar a un solo proyecto [proveedor, sin confirmar], esto queda así:
 
 ## Cuando algo falla
 
-| Lo que pasa | Qué significa | Qué hacer |
-|---|---|---|
-| «Padrón de la SUNAT» en rojo con «Falta BASE_DE_DATOS_URL_...» | Falta un secreto del padrón | Paso 1 |
-| «Padrón de la SUNAT» en rojo por la SUNAT | La SUNAT no respondió o el archivo llegó dañado | Repetirlo más tarde. El padrón anterior vale 3 días |
-| «Copias de respaldo» en rojo con «Copias a medias» | Falta `CODDVISOR_COPIA_TALENTO_CONEXION` | Paso 2 |
-| «Copias de respaldo» en rojo con «es de coddvisor-...» | El secreto de una base es la dirección de otra | Revise cuál es cuál |
-| «Desplegar Talento real» en rojo en la comprobación | La web nueva no respondió bien | En Cloudflare, `coddvisor-talento`, **Deployments**: promueva la versión anterior y avise |
-| `/api` responde 403 unos minutos | Cada publicación cambia el secreto que comparten la función y el Worker | Nada: vuelve solo al terminar la publicación |
-| Supabase no responde | Cae todo Talento; la web responde 503 | Esperar. No se pierde nada: la cola y las tablas guardan su estado. Si son días, la copia de cada noche (`sistema/herramientas/copias/LEEME.md`, «Si hay que restaurar de verdad») |
+| Lo que pasa                                                    | Qué significa                                                           | Qué hacer                                                                                                                                                                          |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| «Padrón de la SUNAT» en rojo con «Falta BASE_DE_DATOS_URL_...» | Falta un secreto del padrón                                             | Paso 1                                                                                                                                                                             |
+| «Padrón de la SUNAT» en rojo por la SUNAT                      | La SUNAT no respondió o el archivo llegó dañado                         | Repetirlo más tarde. El padrón anterior vale 3 días                                                                                                                                |
+| «Copias de respaldo» en rojo con «Copias a medias»             | Falta `CODDVISOR_COPIA_TALENTO_CONEXION`                                | Paso 2                                                                                                                                                                             |
+| «Copias de respaldo» en rojo con «es de coddvisor-...»         | El secreto de una base es la dirección de otra                          | Revise cuál es cuál                                                                                                                                                                |
+| «Desplegar Talento real» en rojo en la comprobación            | La web nueva no respondió bien                                          | En Cloudflare, `coddvisor-talento`, **Deployments**: promueva la versión anterior y avise                                                                                          |
+| `/api` responde 403 unos minutos                               | Cada publicación cambia el secreto que comparten la función y el Worker | Nada: vuelve solo al terminar la publicación                                                                                                                                       |
+| Supabase no responde                                           | Cae todo Talento; la web responde 503                                   | Esperar. No se pierde nada: la cola y las tablas guardan su estado. Si son días, la copia de cada noche (`sistema/herramientas/copias/LEEME.md`, «Si hay que restaurar de verdad») |
 
 GitHub avisa por correo de cada corrida en rojo a quien la lanzó o a quien
 cambió por última vez su reloj. El primer lunes de cada mes, además, se mira que
