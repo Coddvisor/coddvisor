@@ -222,7 +222,7 @@ const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identi
 // escribe una puerta que pide su permiso, y una sentencia directa se lo
 // saltaría. Se agrega una con su porqué aquí y en 02-base-de-datos.md («Lo que
 // cambia solo por una puerta»), en la misma solicitud.
-export const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
+const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
   "nucleo.empresa":
     "el RUC y la razón social cambian solo por las puertas de identidad, que piden identidad.administrar",
   "nucleo.establecimiento":
@@ -388,17 +388,34 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
                       where x.grantee = (select oid from pg_roles where rolname = r.rol)), '') as tiene
      ${registradas} cross join (values ('coddvisor_app'), ('coddvisor_libros')) r(rol)`,
   )) {
+    const soloPorPuerta =
+      f.clase === "negocio" &&
+      f.rol === "coddvisor_app" &&
+      Object.hasOwn(NEGOCIO_SOLO_POR_PUERTA, f.donde);
     const debe =
       f.clase === "custodia" && CUSTODIA_SIN_LECTURA.includes(f.donde)
         ? ""
-        : f.clase === "negocio" && f.rol === "coddvisor_app" && f.donde in NEGOCIO_SOLO_POR_PUERTA
+        : soloPorPuerta
           ? "SELECT"
           : (PERMISOS[f.clase]?.[f.rol] ?? "");
     if (f.tiene !== debe)
       faltas.push(
-        `${f.donde}: ${f.rol} tiene ${f.tiene || "nada"} y su clase le da ${debe || "nada"}`,
+        `${f.donde}: ${f.rol} tiene ${f.tiene || "nada"} y ${soloPorPuerta ? "NEGOCIO_SOLO_POR_PUERTA" : "su clase"} le da ${debe || "nada"}`,
       );
   }
+  // La lista cerrada sigue viva: cada tabla que nombra existe y es de negocio.
+  const negocioVivas = new Set(
+    (
+      await consultar<{ donde: string }>(
+        `select ${NOMBRE} as donde ${registradas} where t.clase = 'negocio'`,
+      )
+    ).map((f) => f.donde),
+  );
+  for (const tabla of Object.keys(NEGOCIO_SOLO_POR_PUERTA))
+    if (!negocioVivas.has(tabla))
+      faltas.push(
+        `${tabla}: está en NEGOCIO_SOLO_POR_PUERTA y no es una tabla registrada de clase negocio; quítela de la lista`,
+      );
   await regla(
     `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where c.relkind in ('r', 'p', 'v', 'm') and ${PROPIO("n")}

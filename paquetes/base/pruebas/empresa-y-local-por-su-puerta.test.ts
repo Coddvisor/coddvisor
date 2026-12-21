@@ -5,6 +5,7 @@
 // encontró el ensayo de la ficha del 21-dic-2026 (bases-por-producto.md, paso 9).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { revisarCatalogo } from "../publico.ts";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import { enNegocio, integrante, type Negocio, negocioNuevo, sembrarTalento } from "./talento.ts";
 
@@ -91,6 +92,24 @@ describe("BD-05: la empresa y el local cambian solo por su puerta", () => {
       ),
       "42501",
     );
+  });
+
+  it("BD-05: si alguien vuelve a darle a la aplicación insert o update, el verificador lo dice", async () => {
+    const consultar = <T>(sql: string) => db.query<T>(sql).then((x) => x.rows);
+    const propias = async () =>
+      (await revisarCatalogo(consultar)).filter(
+        (f) => f.startsWith("nucleo.empresa:") || f.startsWith("nucleo.establecimiento:"),
+      );
+    assert.deepStrictEqual(await propias(), []);
+    await db.exec("begin");
+    try {
+      await db.exec("grant update on nucleo.empresa to coddvisor_app");
+      assert.deepStrictEqual(await propias(), [
+        "nucleo.empresa: coddvisor_app tiene SELECT,UPDATE y NEGOCIO_SOLO_POR_PUERTA le da SELECT",
+      ]);
+    } finally {
+      await db.exec("rollback");
+    }
   });
 
   it("BD-05: la aplicación sigue leyendo la empresa y el local de su negocio", async () => {

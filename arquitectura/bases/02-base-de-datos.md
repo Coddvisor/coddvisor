@@ -20,7 +20,7 @@ Toda tabla declara qué clase es. De la clase salen su aislamiento y sus permiso
 | Clase      | Qué guarda                                         | La aplicación puede | Ejemplo                   |
 |------------|----------------------------------------------------|---------------------|---------------------------|
 | `raiz`     | El cliente mismo                                   | Leer                | `nucleo.tenant`           |
-| `negocio`  | Datos de un cliente que se editan                  | Leer, crear, editar | `nucleo.empresa` (que la aplicación solo lee: BD-05, «Lo que cambia solo por una puerta») |
+| `negocio`  | Datos de un cliente que se editan                  | Leer, crear, editar, salvo las de la lista cerrada de BD-05 («Lo que cambia solo por una puerta»), que solo lee | `nucleo.empresa`, que está en esa lista: hoy, en la base de Talento, la aplicación no escribe ninguna tabla de esta clase |
 | `libro`    | Datos de un cliente que solo se anexan             | Leer                | movimientos de stock, de caja, asientos |
 | `custodia` | Datos de un cliente que solo cambia una puerta     | Leer                | `identidad.membresia`, `identidad.asignacion` |
 | `catalogo` | Datos iguales para todos los clientes              | Leer                | `nucleo.moneda`, `nucleo.parametro_legal` |
@@ -1015,8 +1015,11 @@ no pueden saltarse la seguridad por fila. Además:
   `nucleo.establecimiento`, que cambian solo por las puertas de identidad, que
   piden `identidad.administrar`. La clase no cambia (BD-01): la lista cerrada
   vive en el verificador (`NEGOCIO_SOLO_POR_PUERTA`) y se cambia con su porqué
-  aquí. (Cambio del 21-dic-2026: el ensayo de la ficha encontró que una
-  vendedora cambiaba el RUC o sumaba un local con un update directo.)
+  aquí. Hasta que exista la puerta que edita un local o una empresa (con
+  `identidad.administrar`), nadie los corrige, los desactiva ni los quita: hoy
+  ninguna pantalla ni ruta lo hace, y la función que lo pida trae esa puerta.
+  (Cambio del 21-dic-2026: el ensayo de la ficha encontró que una vendedora
+  cambiaba el RUC o sumaba un local con un update directo.)
 - Una tabla común, la aplicación solo la lee y el rol de los libros no la toca.
   La escriben las puertas de su módulo, y nadie por su clase. (Cambio del
   27-nov-2026, etapa 1 de la comunidad.)
