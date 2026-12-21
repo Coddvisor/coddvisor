@@ -13,7 +13,7 @@ import {
   rutasDeIdentidad,
 } from "@coddvisor/identidad/servidor";
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
+import { alFallar } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
@@ -120,12 +120,6 @@ export function crearApp({
   );
 
   app.notFound(() => respuestaDeProblema(404, "identidad.errores.no_encontrado"));
-  // Un error de quien pide (un cuerpo que no es JSON, por ejemplo) es 400, no
-  // un error del servidor: no cuenta en las alarmas de 5xx.
-  app.onError((e) => {
-    if (e instanceof HTTPException && e.status >= 400 && e.status < 500)
-      return respuestaDeProblema(400, "identidad.errores.datos_invalidos");
-    return respuestaDeProblema(500, "identidad.errores.algo_fallo");
-  });
+  app.onError(alFallar);
   return app;
 }
