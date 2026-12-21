@@ -6,7 +6,7 @@
 //
 // La base es la de un contenedor que se tira al terminar: nada de esto toca una
 // base real.
-import { listarMigraciones } from "@coddvisor/base";
+import { migracionesDe } from "@coddvisor/base";
 import postgres from "postgres";
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -38,7 +38,7 @@ beforeAll(async () => {
   conexion = `postgres://postgres:postgres@${base}?sslmode=disable`;
   dueno = await conectar(`postgres://supabase_admin:postgres@${base}`);
   await migrarTalento({ conexion, ensayo: true, soloMirar: false }, () => {});
-  expect((await listarMigraciones()).length).toBeGreaterThan(0);
+  expect((await migracionesDe("talento-comunidad")).length).toBeGreaterThan(0);
 }, 400_000);
 
 afterAll(async () => {

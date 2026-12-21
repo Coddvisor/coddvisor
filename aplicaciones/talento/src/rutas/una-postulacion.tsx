@@ -401,6 +401,7 @@ function Detalle() {
                   etiqueta={texto("talento.conversacion.silenciar")}
                   ayuda={texto("talento.conversacion.silenciar_ayuda")}
                   checked={p.silenciada}
+                  cargando={ocupado === "silenciar"}
                   disabled={ocupado !== null}
                   onChange={(ev) => void silenciar(ev.currentTarget.checked)}
                 />

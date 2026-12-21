@@ -48,7 +48,7 @@ Nadie la ve en una pantalla. La sienten:
 
 ### 1. Lo ya despachado y tres destinos
 
-Los 63 cambios ya sellados (64 si antes se une la solicitud 552) quedan
+Los 64 cambios ya sellados quedan
 cerrados. Llegan a las dos bases, y no se les suma ninguno.
 
 Cada cambio nuevo va a uno de tres destinos, y lo dice el lugar donde se
@@ -124,11 +124,15 @@ con la forma que tendrá.
 La revisión automática frena:
 
 - un cambio nuevo en lo ya despachado, que está cerrado;
-- un cambio de la base pública que crea o llena una tabla del ERP;
+- un cambio de la base pública que crea o llena una tabla del ERP, le cambia
+  la forma, crea un esquema o una vista del ERP, o crea o reemplaza una
+  función del ERP;
+- un cambio del ERP que corrige una función de las 9 tablas del punto 7: va
+  como común;
 - un cambio del ERP que crea o llena una tabla de las cuentas, de Talento o
   de la comunidad;
-- un cambio común que crea, cambia o nombra una tabla o una función que solo
-  usa una base;
+- un cambio común que crea un esquema de una sola base, o que crea, cambia o
+  nombra una tabla o una función que solo usa una base;
 - un cambio común que reemplaza una pieza que cada base tiene a su manera;
 - un esquema que no tiene destino en la lista;
 - un cambio sin sello, o con una fecha que no va después de lo último de sus
@@ -177,7 +181,9 @@ esquema, como la caja, van solo a la base del ERP.
 
 En la misma solicitud que trae el código cambian todos los documentos,
 revisiones y ayudas que hoy dicen que la cadena es una sola. La lista exacta
-la da el plan. Cada frase cambia junto con la prueba que la cumple.
+la da el plan. Cada frase cambia junto con la prueba que la cumple. Los
+flujos de GitHub van en la solicitud siguiente: la revisión «Plan antes del
+código» no deja cambiarlos junto con código.
 
 ## Lo que cumple
 
@@ -279,3 +285,12 @@ Ninguna abierta. Las dudas de cómo las responde el plan.
   ERP en la carpeta pública, y las correcciones de las 9 fuera de la común
   (D8); y el aislamiento ensaya con las carpetas nuevas, en una solicitud de
   flujos aparte (D10).
+- 2026-12-20, FA, al revisar el ajuste anterior: solo
+  `identidad.encender_modulo` nace en la carpeta del ERP, como decía D5. Las
+  demás funciones de los módulos son de las 9 tablas y se corrigen en la
+  común, porque el servidor las usa en la base pública hasta los pasos 10 y
+  11. El código las mandaba a la del ERP, y se corrigió. Además: D8 nombra
+  `revisarDuenos`, que revisa los dueños en el catálogo; la común tampoco crea
+  un esquema de una sola base; el flujo de Talento mira `padron.ts` y
+  `ruc.ts`; entre la solicitud de código y la de flujos no se une otra; y lo
+  despachado son 64 migraciones, porque la 552 se unió antes.

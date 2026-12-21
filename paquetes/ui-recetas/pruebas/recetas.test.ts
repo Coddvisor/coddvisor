@@ -29,10 +29,37 @@ import {
 } from "../publico.ts";
 
 const FUENTE = readFileSync(join(import.meta.dirname, "..", "recetas.ts"), "utf8");
-/** Cada clase escrita en una cadena de recetas.ts. */
-const clases = [...FUENTE.matchAll(/"([^"\n]*)"/g)].flatMap((m) =>
-  (m[1] as string).split(/\s+/).filter(Boolean),
-);
+/**
+ * La receta del cartel, la única que escribe medidas a mano: es un dibujo a escala del papel y cada
+ * medida es una fracción de su ancho (`cqw`), que un token no puede decir (R19, RF-TAL-31).
+ */
+const RECETA_DEL_CARTEL = /export const cartel = tv\(\{[\s\S]*?\n\}\);/;
+const clasesDe = (texto: string) =>
+  [...texto.matchAll(/"([^"\n]*)"/g)].flatMap((m) => (m[1] as string).split(/\s+/).filter(Boolean));
+/** Cada clase escrita en una cadena de recetas.ts, menos las del cartel. */
+const clases = clasesDe(FUENTE.replace(RECETA_DEL_CARTEL, ""));
+/**
+ * En el cartel se permite a mano solo lo que se lee como lista cerrada: una medida entre corchetes
+ * en `cqw`, una altura de línea sin unidad (`leading-[1.1]`) y `[print-color-adjust:exact]`. Todo
+ * otro valor entre corchetes con un número (pt, mm, ch, px…), un color hexadecimal, una escala de
+ * Tailwind (-50 a -950) o un color con nombre queda fuera.
+ */
+const fueraDeLoPermitidoEnElCartel = (c: string) => {
+  const sinVariantes = c.replace(/^(?:[a-z0-9-]+:)+/, "");
+  const conCorchetesYNumero = /\[[^\]]*\d[^\]]*\]/.test(sinVariantes);
+  const permitido =
+    /^-?[a-z-]+-\[\d+(?:\.\d+)?cqw\]$/.test(sinVariantes) ||
+    /^leading-\[\d+(?:\.\d+)?\]$/.test(sinVariantes) ||
+    sinVariantes === "[print-color-adjust:exact]";
+  return (
+    (conCorchetesYNumero && !permitido) ||
+    /#[0-9a-f]{3,8}\b/i.test(c) ||
+    /-(?:50|[1-9]00|950)\b/.test(c) ||
+    /^(?:text|bg|border|outline|fill|stroke)-(?:red|blue|green|gray|slate|zinc|neutral|white|black|amber|orange|sky)\b/.test(
+      sinVariantes,
+    )
+  );
+};
 
 describe("ui-recetas: solo clases de token", () => {
   it("RF-TAL-19: ninguna receta escribe un color, un tamaño o un tiempo a mano", () => {
@@ -40,7 +67,7 @@ describe("ui-recetas: solo clases de token", () => {
     const aMano = clases.filter(
       (c) =>
         /#[0-9a-f]{3,8}\b/i.test(c) ||
-        /\[(?!var\()[^\]]*\d(?:px|rem|em|ms|s|%)/.test(c) ||
+        /\[(?!var\()[^\]]*\d(?:px|rem|em|ms|s|%|cqw|vw|vh)/.test(c) ||
         /-(?:50|[1-9]00|950)\b/.test(c) ||
         /^(?:[a-z-]+:)*(?:text|bg|border|outline)-(?:red|blue|green|gray|slate|zinc|neutral|white|black|amber|orange|sky)\b/.test(
           c,
@@ -48,6 +75,39 @@ describe("ui-recetas: solo clases de token", () => {
         /^(?:[a-z-]+:)*duration-\d/.test(c),
     );
     assert.deepStrictEqual(aMano, []);
+  });
+
+  it("RF-TAL-31: el cartel escribe a mano solo fracciones del ancho del papel, y ningún color", () => {
+    const delCartel = clasesDe(RECETA_DEL_CARTEL.exec(FUENTE)?.[0] ?? "");
+    assert.isNotEmpty(delCartel);
+    assert.deepStrictEqual(delCartel.filter(fueraDeLoPermitidoEnElCartel), []);
+  });
+
+  it("control: en el cartel se ve cualquier medida que no sea cqw y cualquier color con nombre", () => {
+    assert.deepStrictEqual(
+      [
+        "text-[12pt]",
+        "w-[20mm]",
+        "gap-[1ch]",
+        "p-[3px]",
+        "h-[2vh]",
+        "bg-white",
+        "md:text-black",
+        "text-[#000]",
+        "border-sky-500",
+      ].filter((c) => !fueraDeLoPermitidoEnElCartel(c)),
+      [],
+    );
+    assert.deepStrictEqual(
+      [
+        "text-[6cqw]",
+        "gap-[0.6cqw]",
+        "leading-[1.1]",
+        "[print-color-adjust:exact]",
+        "bg-qr-background",
+      ].filter(fueraDeLoPermitidoEnElCartel),
+      [],
+    );
   });
 
   it("RF-TAL-19: la fusión de clases conserva el tamaño y el color del texto a la vez", () => {

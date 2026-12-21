@@ -115,6 +115,7 @@ describe("HAB-05 (BD-01): el registro de tablas", () => {
       "identidad.sesion_de_rol",
       "identidad.sesion_del_negocio",
       "identidad.sin_uso_permitido",
+      "nucleo.division_territorial",
       "nucleo.empresa",
       "nucleo.establecimiento",
       "nucleo.moneda",

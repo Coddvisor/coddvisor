@@ -13,7 +13,8 @@
 //      nada), como hacen las migraciones. En Supabase postgres no es superusuario.
 //      Y apaga los permisos por defecto del proyecto nuevo, que abrirían a anon
 //      lo que la base le había cerrado (APAGAR_LOS_PERMISOS_POR_DEFECTO).
-//   3. esquema.sql sin sus cambios de dueño a los roles de Coddvisor, y datos.sql
+//   3. esquemas-de-proveedor.sql (pgmq, en la base de Talento) y esquema.sql,
+//      en ese orden y sin sus cambios de dueño a los roles de Coddvisor, y datos.sql
 //      (los datos sin disparadores, como pide Supabase). Mientras postgres es el
 //      dueño de todo, puede poner cada permiso, comentario y regla
 //      (copia.mjs, separarLosDuenos).
@@ -245,7 +246,12 @@ export function restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, 
     return ruta;
   };
   const opciones = { heredado };
-  const { resto, duenos, permisos, roles } = separarLosDuenos(readFileSync(archivo(ARCHIVOS.esquema), 'utf8'));
+  // Los esquemas de proveedor van antes que el resto: las funciones de la cola
+  // usan los tipos de pgmq. Una copia de antes del 21-dic-2026 no trae el
+  // archivo, y su base no tenía ninguno.
+  const proveedor = join(carpeta, ARCHIVOS.esquemasDeProveedor);
+  const esquemaEntero = `${existsSync(proveedor) ? `${readFileSync(proveedor, 'utf8')}\n` : ''}${readFileSync(archivo(ARCHIVOS.esquema), 'utf8')}`;
+  const { resto, duenos, permisos, roles } = separarLosDuenos(esquemaEntero);
   // Un esquema cuyo dueño es un rol de Coddvisor pediría además el permiso de
   // crear en la base entera. Ninguno lo es hoy: si aparece, se detiene en vez
   // de restaurar a medias.

@@ -22,7 +22,7 @@ insert into empleo.transicion (desde, hacia, quien, requiere_motivo) values
   ('me_interesa', 'para_la_proxima', 'negocio', false),
   ('me_interesa', 'esta_vez_no', 'negocio', true);
 
--- reemplaza: empleo.responder (20270102140000_lo_cerrado_no_recibe_respuesta.sql). Desde Me interesa cancela la entrevista vigente con el núcleo de cancelar (RF-TAL-12, RF-TAL-14). Lo demás es igual.
+-- reemplaza: empleo.responder (20270105140000_lo_cerrado_no_recibe_respuesta.sql). Desde Me interesa cancela la entrevista vigente con el núcleo de cancelar (RF-TAL-12, RF-TAL-14). Lo demás es igual.
 create or replace function empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer)
   returns text
   language plpgsql

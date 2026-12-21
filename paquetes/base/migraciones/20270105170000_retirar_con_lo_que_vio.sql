@@ -160,7 +160,7 @@ comment on function empleo.retirar_postulacion(uuid, uuid, text) is 'La persona 
 select nucleo.preparar_puerta('empleo.retirar_postulacion(uuid, uuid, text)');
 grant execute on function empleo.retirar_postulacion(uuid, uuid, text) to coddvisor_app;
 
--- reemplaza: empleo.mis_postulaciones (20270102130000_lo_que_lee_la_persona.sql). No muestra lo que la persona quitó de su lista (RF-TAL-23). Lo demás es igual.
+-- reemplaza: empleo.mis_postulaciones (20270105130000_lo_que_lee_la_persona.sql). No muestra lo que la persona quitó de su lista (RF-TAL-23). Lo demás es igual.
 create or replace function empleo.mis_postulaciones(p_cursor uuid default null, p_limite integer default null)
   returns table (
     id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text,
@@ -198,7 +198,7 @@ end
 $$;
 comment on function empleo.mis_postulaciones(uuid, integer) is 'Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23).';
 
--- reemplaza: empleo.mi_postulacion (20270102130000_lo_que_lee_la_persona.sql). Lo que la persona quitó de su lista no existe para ella (RF-TAL-23). Lo demás es igual.
+-- reemplaza: empleo.mi_postulacion (20270105130000_lo_que_lee_la_persona.sql). Lo que la persona quitó de su lista no existe para ella (RF-TAL-23). Lo demás es igual.
 create or replace function empleo.mi_postulacion(p_id uuid) returns jsonb
   language plpgsql stable
   security definer
@@ -305,7 +305,7 @@ end
 $$;
 comment on function empleo.trabar_postulacion_del_negocio(uuid, uuid) is 'Traba con «for update» una postulación a un aviso del negocio que sigue a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista), o CV064; si es de quien actúa (postuló y después se sumó al negocio), CV093. Se llama con la puerta firmada abierta; la usan solo las puertas del negocio.';
 
--- reemplaza: empleo.postulaciones_del_aviso (20270102140000_lo_cerrado_no_recibe_respuesta.sql). Misma firma. No muestra lo que la persona quitó de su lista (RF-TAL-23). Lo demás es igual.
+-- reemplaza: empleo.postulaciones_del_aviso (20270105140000_lo_cerrado_no_recibe_respuesta.sql). Misma firma. No muestra lo que la persona quitó de su lista (RF-TAL-23). Lo demás es igual.
 create or replace function empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer)
   returns table (
     id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamptz,
@@ -358,7 +358,7 @@ end
 $$;
 comment on function empleo.postulaciones_del_aviso(uuid, uuid, integer) is 'Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación, cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), la de su entrevista (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. No muestra las retiradas, las olvidadas ni las que la persona quitó de su lista.';
 
--- reemplaza: empleo.seguimiento_de_postulacion (20270102140000_lo_cerrado_no_recibe_respuesta.sql). Lo que la persona quitó de su lista no existe para el negocio (CV064, RF-TAL-23). Lo demás es igual.
+-- reemplaza: empleo.seguimiento_de_postulacion (20270105140000_lo_cerrado_no_recibe_respuesta.sql). Lo que la persona quitó de su lista no existe para el negocio (CV064, RF-TAL-23). Lo demás es igual.
 create or replace function empleo.seguimiento_de_postulacion(p_id uuid) returns jsonb
   language plpgsql
   security definer
