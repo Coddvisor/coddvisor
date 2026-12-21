@@ -2,7 +2,10 @@
 
 Autor: FA
 Fecha: 2026-12-20
-Aprobó: pendiente
+
+> Aprobó: pendiente. Falta aprobar primero la especificación. Cuando se
+> apruebe este plan, la sesión que lo reciba escribe la línea «Aprobó: XX,
+> AAAA-MM-DD» en la cabecera y quita este párrafo.
 
 Se planeó con las respuestas recomendadas de las cinco «Dudas» de la
 especificación. Si la fundadora elige otra, el plan cambia antes de aprobarse.

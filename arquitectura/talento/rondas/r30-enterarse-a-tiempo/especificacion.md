@@ -3,7 +3,13 @@
 Autor: FA
 Fecha: 2026-12-20
 Cumple: RF-TAL-39, RF-TAL-09, RF-TAL-08, RF-TAL-01, EX-19
-Aprobó: pendiente
+
+> Aprobó: pendiente. Esta especificación y los cambios de RF-TAL-39, RF-TAL-09,
+> RF-TAL-08 y RF-TAL-01 se escribieron el 20-dic-2026 y no tienen todavía las
+> iniciales de quien aprueba. Las «Dudas» de abajo esperan su respuesta.
+> Cuando la tengan, la sesión que las reciba las pasa a «Aclaraciones»,
+> escribe la línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este
+> párrafo.
 
 ## Para qué
 
