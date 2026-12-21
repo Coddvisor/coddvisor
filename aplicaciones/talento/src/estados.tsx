@@ -51,6 +51,21 @@ export function ErrorDeLaPagina({ error }: { error: unknown }) {
   );
 }
 
+/**
+ * El aviso de un enlace que ya no se ve (RF-TAL-31): dice lo mismo que su vista
+ * previa, sin datos suyos y sin contar por qué.
+ */
+export function AvisoNoEsta() {
+  return (
+    <Vacio nivel={1} icono={<IconoBuscar />} titulo={texto("talento.enlace.no_esta")}>
+      <Parrafo>{texto("talento.enlace.no_esta_descripcion")}</Parrafo>
+      <BotonALaPagina to="/" intent="secundario" ancho="completo">
+        {texto("talento.no_existe.ir_a_los_avisos")}
+      </BotonALaPagina>
+    </Vacio>
+  );
+}
+
 export function NoExiste() {
   return (
     <Vacio nivel={1} icono={<IconoBuscar />} titulo={texto("talento.no_existe.titulo")}>

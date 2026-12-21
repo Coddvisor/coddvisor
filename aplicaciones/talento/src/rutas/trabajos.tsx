@@ -22,6 +22,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { AvisoNoEsta } from "../estados.tsx";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
@@ -319,7 +320,7 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
   );
 }
 
-/** La ficha pública de un aviso, por su dirección o por su identificador; si no está, la página que no existe. */
+/** La ficha pública de un aviso, por su dirección o por su identificador; si no está, lo dice su ruta. */
 async function pedirFicha(
   referencia: string,
   opciones: { readonly sinCache?: boolean } = {},
@@ -351,6 +352,7 @@ export const ficha = createRoute({
     return { ficha: f, cat };
   },
   component: Ficha,
+  notFoundComponent: AvisoNoEsta,
 });
 
 /** La dirección de antes: lleva a la que se lee, sin perder de dónde venía (?de=). */
@@ -362,4 +364,5 @@ export const fichaDeAntes = createRoute({
     const { direccion } = await pedirFicha(params.id);
     throw redirect({ to: "/aviso/$direccion", params: { direccion }, search: true, replace: true });
   },
+  notFoundComponent: AvisoNoEsta,
 });
