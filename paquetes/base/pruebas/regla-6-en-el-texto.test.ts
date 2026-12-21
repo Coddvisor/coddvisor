@@ -23,13 +23,27 @@ const DESPACHADA: MigracionEnSuCarpeta = {
   as $$ select pg_catalog.btrim(p_nombre) $$;`,
 };
 
-/** Lo despachado de las pruebas: una función de un módulo, que D5 manda a la del ERP. */
+/** Lo despachado de las pruebas: identidad.encender_modulo, la única que D5 manda a la del ERP. */
 const DE_UN_MODULO: MigracionEnSuCarpeta = {
   carpeta: DESPACHADO,
   nombre: "20261221100000_modulos.sql",
   sql: `create function identidad.encender_modulo(p_codigo text) returns void
   language sql set search_path = pg_catalog, pg_temp as $$ select $$;`,
 };
+
+/**
+ * Lo despachado de las pruebas: una función de configuracion.modulo*, de las 9
+ * tablas. El servidor la usa en la base pública hasta los pasos 10 y 11: su
+ * corrección va en la común, como la de cualquier función de las 9 (D5).
+ */
+const DE_LOS_MODULOS: MigracionEnSuCarpeta = {
+  carpeta: DESPACHADO,
+  nombre: "20261221110000_modulos_del_negocio.sql",
+  sql: `create function configuracion.modulos_del_negocio() returns setof text
+  language sql stable set search_path = pg_catalog, pg_temp as $$ select 'caja' $$;`,
+};
+const CORRIGE_LOS_MODULOS =
+  "create or replace function configuracion.modulos_del_negocio() returns setof text language sql stable as $$ select 'caja' $$;";
 
 /** Las faltas de un archivo nuevo, en su carpeta, junto con lo despachado. */
 function faltas(carpeta: string, sql: string, otras: MigracionEnSuCarpeta[] = []): string[] {
@@ -96,7 +110,7 @@ describe("RNF-PRO-05: la regla 6 en el texto, la carpeta pública y la del ERP (
     ]);
   });
 
-  it("una pública que reemplaza una función de un módulo se frena: D5 la manda a la del ERP", () => {
+  it("una pública que reemplaza identidad.encender_modulo se frena: D5 la manda a la del ERP", () => {
     assert.deepStrictEqual(
       faltas(
         PUBLICA,
@@ -119,7 +133,23 @@ describe("RNF-PRO-05: la regla 6 en el texto, la carpeta pública y la del ERP (
     );
   });
 
-  it("pasa una del ERP que reemplaza una función de un módulo (D5)", () => {
+  it("una pública que corrige una función de configuracion.modulo* se frena: va en la común, que llega a la base que hoy la usa", () => {
+    assert.deepStrictEqual(faltas(PUBLICA, CORRIGE_LOS_MODULOS, [DE_LOS_MODULOS]), [
+      `${PUBLICA}/${NOMBRE}: reemplaza configuracion.modulos_del_negocio, de las 9 tablas que esperan al paso 11: va en ${COMUN}/, para que las dos bases la tengan igual`,
+    ]);
+  });
+
+  it("una del ERP que corrige una función de configuracion.modulo* se frena: solo encender_modulo nace en la del ERP (D5)", () => {
+    assert.deepStrictEqual(faltas(ERP, CORRIGE_LOS_MODULOS, [DE_LOS_MODULOS]), [
+      `${ERP}/${NOMBRE}: reemplaza configuracion.modulos_del_negocio, de las 9 tablas que esperan al paso 11: va en ${COMUN}/, para que las dos bases la tengan igual`,
+    ]);
+  });
+
+  it("pasa una común que corrige una función de configuracion.modulo* (D5)", () => {
+    assert.deepStrictEqual(faltas(COMUN, CORRIGE_LOS_MODULOS, [DE_LOS_MODULOS]), []);
+  });
+
+  it("pasa una del ERP que reemplaza identidad.encender_modulo (D5)", () => {
     assert.deepStrictEqual(
       faltas(
         ERP,
