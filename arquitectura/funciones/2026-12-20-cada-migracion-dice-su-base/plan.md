@@ -47,7 +47,7 @@ El lugar dice siempre a qué base va el archivo.
 | Un sello por base | `migraciones-gestion.candado.json` y sus correcciones. `revisarCandado` corre una vez por base, contra el sello de esa base en `main`. `pnpm candado` sella las dos | BD-15, CT-01, RNF-PRO-05 |
 | Revisiones entre sellos | Lo que está en los dos sellos tiene la misma huella y es exactamente lo despachado más lo común. Se frenan un archivo nuevo en lo despachado, una carpeta `migraciones*` desconocida y una subcarpeta | BD-15 |
 | El retiro de Talento en la base del ERP | El primer archivo de `migraciones-gestion/`, con `-- contraer:`, su guardia, el inventario de lo que cae y su versión de `nucleo.rol_de_puertas` sin `empleo` | BD-14, BD-15, BD-16 |
-| El registro de tablas cuando se retira una tabla | Una migración que contrae y retira una tabla retira también su fila de `nucleo.tabla_registrada`: el retiro quita así sus 40. `tabla_registrada` entra en `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`. Regla nueva: «toda tabla registrada existe» | BD-01, BD-16 |
+| El registro de tablas cuando se retira una tabla | Una migración que contrae y retira una tabla retira también su fila de `nucleo.tabla_registrada`: el retiro quita así sus 42. `tabla_registrada` entra en `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`. Regla nueva: «toda tabla registrada existe» | BD-01, BD-16 |
 | Base de pruebas por base | `baseMigrada(base, copias)`, con una copia guardada por base | BD-15, BD-16 |
 | Nacimiento con el migrador de verdad | `nace-gestion` con `migrar()` en PGlite, y su carrera en la imagen de Supabase | BD-16, CT-01, RNF-PRO-05 |
 | Una foto por base | `foto-gestion/` y la prueba de deriva entre las dos | BD-15 |
@@ -68,10 +68,11 @@ El lugar dice siempre a qué base va el archivo.
      tienen alguna fila, o si una tabla de Talento que no es catálogo tiene
      filas. `preparar-talento.yml` deja la llave en la base pública aunque
      nadie haya entrado; la llave no se borra (`sin_borrar`), y una base
-     recién nacida no la tiene.
+     recién nacida no la tiene. Traba cada tabla en modo `share` antes de
+     mirarla: una escritura a medias termina antes, y la guardia la ve.
   2. `drop schema empleo cascade`.
-  3. `drop table` de las 12 tablas de control de Talento.
-  4. Las 40 filas del registro de tablas (D13).
+  3. `drop table` de las 13 tablas de control de Talento.
+  4. Las 42 filas del registro de tablas (D13).
   5. `drop owned by` y `drop role coddvisor_puertas_empleo`.
   6. `-- reemplaza: nucleo.rol_de_puertas`, sin `empleo`.
 
@@ -85,12 +86,12 @@ El lugar dice siempre a qué base va el archivo.
   siembra de los medios del ERP necesita el plan `gratis`
   (`paquetes/paises/pe/semillas.ts:178`). El ensayo dio cero tablas de Talento.
   Afuera solo cambian los permisos del rol de Talento (D7),
-  `nucleo.rol_de_puertas` (D5) y las 40 filas del registro (D13). Doce
+  `nucleo.rol_de_puertas` (D5) y las 42 filas del registro (D13). Doce
   funciones de `nucleo` e `identidad` que hoy solo ejecuta el rol de Talento,
   como `identidad.olvidar_cuenta`, quedan en la base del ERP sin nadie que las
   ejecute salvo su dueño.
 - **Se descartó:**
-  - **Lo despachado para siempre, sin retiro:** la base del ERP tendría 40
+  - **Lo despachado para siempre, sin retiro:** la base del ERP tendría 42
     tablas de Talento, y cada cambio de Talento correría también en ella. Uno
     que fallara allí frenaría la caja (R2).
   - **Un punto de partida propio:** dos copias de `nucleo` e `identidad`, unas
@@ -257,7 +258,9 @@ El lugar dice siempre a qué base va el archivo.
     `coddvisor_puertas_empleo` sale entera; en «permisos del esquema» y en
     «la ejecutan» sale solo su nombre, y «la ejecutan:
     coddvisor_puertas_empleo» queda como «la ejecutan: solo su dueño». En
-    `roles.sql` sale el rol entero.
+    `roles.sql` sale el rol entero. Lo mismo vale para todo rol de una sola
+    base, el de cada área del ERP también: se anota con su dueño en `ROLES`
+    de `destinos.ts`, en la migración que lo crea.
 - **Se descartó:**
   - **Mover los 10 archivos de hoy:** choca con la solicitud 552, que edita
     `foto/empleo.sql`.
@@ -276,7 +279,7 @@ El lugar dice siempre a qué base va el archivo.
   |---|---|
   | `comun` | `nucleo.tabla_registrada`, `nucleo.moneda`, `nucleo.parametro_legal`, `control.migracion_aplicada`, `extensions`, `cola` y `pgmq` |
   | `cuentas` | `nucleo`, `control`, `identidad`, `portero` y, de `configuracion`, los planes y lo que trae cada uno (`plan`, `plan_del_negocio` y `derecho`), la situación tributaria (`situacion_tributaria` y `situacion_de_la_empresa`) y lo que se ofrece al registrarse (`pais_ofrecido`, `plan_en_el_registro` y `situacion_en_el_registro`) |
-  | `talento-comunidad` | `empleo`, `comunidad` y las 12 tablas de control de Talento |
+  | `talento-comunidad` | `empleo`, `comunidad` y las 13 tablas de control de Talento |
   | `gestion` | `tesoreria`, y de `configuracion`: `modulo*`, `regla_de_tienda*`, `traba*` y `opcion_para_anotar*`. También los esquemas del ERP que vendrán |
 
   Un esquema que no está en la lista es una falta. La lista se usa en dos
@@ -284,10 +287,14 @@ El lugar dice siempre a qué base va el archivo.
   - **En el texto de cada archivo nuevo**, con `revisarDestinos`. Lee lo que
     lee el sello, también lo que corre un `EXECUTE`, y el mensaje dice a qué
     carpeta mover el archivo.
-    - Una pública no crea ni llena una tabla `gestion`.
+    - Una pública no crea ni llena una tabla `gestion`, no le cambia la
+      forma, no crea un esquema ni una vista `gestion`, y no crea ni
+      reemplaza una función `gestion`: la corrección de una función de las 9
+      va en una común, y la de un módulo (D5), en la del ERP.
     - Una del ERP no crea ni llena una tabla `cuentas` o `talento-comunidad`.
-      Sus filas de permisos van en una común.
-    - Una común crea o llena solo tablas `comun`, y las filas de permisos
+      Sus filas de permisos van en una común. No reemplaza una función de
+      las 9, salvo las de los módulos (D5): va en una común.
+    - Una común no crea un esquema de una sola base. Crea o llena solo tablas `comun`, y las filas de permisos
       aunque su código nombre una acción del ERP. Puede crear o reemplazar
       funciones de lo que la lista marca `comun` o `cuentas` (`nucleo`,
       `identidad`, `portero`, `control` y, de `configuracion`, las de los
@@ -301,9 +308,11 @@ El lugar dice siempre a qué base va el archivo.
     - `CONTROL_QUE_APUNTA_FUERA`, `APERTURAS_SIN_NEGOCIO` y `TABLAS_DE_CONTROL`
       (`paquetes/base/verificador.ts:163,182,224`) se exigen solo donde la
       lista dice. Sin eso, el ensayo dio 7 faltas falsas en la base del ERP.
-    - La base pública no tiene tablas `gestion` fuera de las 9 que esperan al
-      paso 11 (las 6 de medios de cobro y 3 de `configuracion.modulo*`), y
-      cada una sigue existiendo.
+    - La base pública no tiene esquemas, tablas ni vistas `gestion` fuera de
+      las 9 que esperan al paso 11 (las 6 de medios de cobro y 3 de
+      `configuracion.modulo*`) y su esquema, y cada una sigue existiendo. Las
+      funciones `gestion` las frena el texto; el catálogo no las mira, porque
+      hoy hay 32 junto a las 9.
     - La base del ERP no tiene ninguna tabla `talento-comunidad`.
 - **Se descartó:**
   - **Solo el texto:** no ve una tabla que crea después una función.
@@ -338,6 +347,16 @@ El lugar dice siempre a qué base va el archivo.
     `migraciones.candado.json`.
   - `padron-sunat.yml:44` suma `migraciones-comun/*padron*` y
     `migraciones-talento-comunidad/*padron*`.
+  - `migraciones-talento.yml` suma también `paquetes/paises/pe/padron.ts` y
+    `ruc.ts`, que importa la siembra. `aislamiento-talento.yml` suma
+    `migraciones-comun/**` y `migraciones-talento-comunidad/**`: una
+    migración que llega a la base pública ensaya que ningún negocio vea lo
+    de otro (RNF-SEG-01).
+  - Los cambios de `.github/workflows/` (estos, los de D11 y D12) van en su
+    propia solicitud, con sus pruebas de `herramientas/`: «Plan antes del
+    código» no deja que una solicitud con código cambie un flujo. Se une
+    justo después de la de código, porque sus pruebas leen el `bases.ts`
+    nuevo. Hasta entonces nadie suma un archivo a las carpetas nuevas.
 - **Se descartó:** dejarlas como están. Hoy un cambio en `aplicar.ts` o en la
   siembra llega a la base real con la próxima migración de otra persona, sin
   su ensayo.
@@ -377,7 +396,7 @@ El lugar dice siempre a qué base va el archivo.
 **D13. El registro de tablas cuando se retira una tabla**
 
 - **Se decidió:**
-  - El retiro quita de `nucleo.tabla_registrada` las 40 filas de lo que él
+  - El retiro quita de `nucleo.tabla_registrada` las 42 filas de lo que él
     mismo retira. Apaga `inmutable`, borra y lo vuelve a encender con `enable
     always`, en la misma transacción, con la forma de la excepción de olvido de
     BD-10 (`02-base-de-datos.md:1165-1168`).
@@ -394,7 +413,7 @@ El lugar dice siempre a qué base va el archivo.
     candado siga «siempre encendido». Hoy nada lo exige, y la foto no lo
     muestra.
   - Regla nueva: «toda tabla registrada existe». Hoy hay cero filas colgadas.
-- **Se descartó:** dejar las filas. El registro afirmaría 40 tablas que no
+- **Se descartó:** dejar las filas. El registro afirmaría 42 tablas que no
   existen, y `preparar_tabla` no dejaría volver a crear esos nombres: da CV003
   (`paquetes/base/foto/nucleo.sql:870-871`).
 - **Se rompe si:** una migración borra del registro la fila de una tabla que

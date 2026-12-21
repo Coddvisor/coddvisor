@@ -16,6 +16,8 @@ import type {
 import { rutasDeEmpleo } from "../servidor/rutas.ts";
 
 export const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
+/** El origen de la web de Talento en las pruebas: de ahí salen la imagen y la dirección de un enlace. */
+export const ORIGEN_DE_LA_WEB = "https://talento.prueba";
 const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
 
 /** El mismo search_path que fija el servidor en cada transacción (BD-14). */
@@ -123,6 +125,7 @@ export async function servidorDeEmpleo({
     base,
     portero,
     sesion,
+    origenDeLaWeb: ORIGEN_DE_LA_WEB,
     consultas: {},
     ...(segundosEnElBorde === undefined ? {} : { segundosEnElBorde }),
     frenoDeReportes: crearFrenoPorIp(1000),
