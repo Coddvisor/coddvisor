@@ -5,7 +5,7 @@
 import { createRequire } from "node:module";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
-import { CodigoQR } from "../src/index.ts";
+import { CodigoQR } from "../src/para-imprimir.ts";
 
 // jsqr se publica para CommonJS y sus tipos dicen `export default`: con require se obtiene la función
 // misma, que es lo que el paquete entrega de verdad.

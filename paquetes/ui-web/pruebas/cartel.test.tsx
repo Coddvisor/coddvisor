@@ -4,7 +4,7 @@
 // pruebas-navegador/cartel.e2e.ts en un navegador de verdad.
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
-import { Cartel, type PropsDelCartel } from "../src/index.ts";
+import { Cartel, type PropsDelCartel } from "../src/para-imprimir.ts";
 
 const BASE: PropsDelCartel = {
   encabezado: "Buscamos gente",
