@@ -294,6 +294,50 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect.poll(async () => (await papel.boundingBox())?.height).toBeLessThan(32);
   await page.setViewportSize({ width: 375, height: 812 });
 
+  // Dos locales pueden llamarse igual: cada papel sigue siendo su renglón y, al volver a leer la lista, no
+  // queda ninguno viejo. La prueba cambia la respuesta: le pone a la encargada los papeles de cada paso.
+  const otro = await api(page, "/api/negocio/locales", "POST", {
+    opId: crypto.randomUUID(),
+    nombre: local,
+    direccion: "Jirón de Prueba 789",
+    distrito: "Comas",
+    zonaHoraria: "America/Lima",
+  });
+  expect(otro.estado, JSON.stringify(otro.datos)).toBe(201);
+  const tocayos = (
+    await api<{ locales: { id: string; nombre: string }[] }>(page, "/api/negocio")
+  ).datos.locales.filter((l) => l.nombre === local);
+  expect(tocayos).toHaveLength(2);
+  let susLocales = tocayos.map((l) => l.id);
+  await page.route(/\/api\/negocio\/integrantes\?/, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const lista = (await respuesta.json()) as {
+      integrantes: { correo: string; roles: { localId: string | null }[] }[];
+    };
+    const suyos = lista.integrantes.find((i) => i.correo === encargada.email);
+    const papel = suyos?.roles[0];
+    if (suyos && papel) suyos.roles = susLocales.map((localId) => ({ ...papel, localId }));
+    await ruta.fulfill({ response: respuesta, json: lista });
+  });
+  await page.reload();
+  const susPapeles = filas
+    .filter({ hasText: encargada.email })
+    .getByRole("cell")
+    .last()
+    .locator("div");
+  const encargadaEn = (nombre: string) =>
+    texto("talento.integrantes.rol_en_local", {
+      rol: texto("identidad.roles.encargado"),
+      local: nombre,
+    });
+  await expect(susPapeles).toHaveText([encargadaEn(local), encargadaEn(local)]);
+  // Ahora es de la casa matriz y nada más: al volver a la pestaña, la lista se lee otra vez.
+  const casaMatriz = despues.datos.locales.find((l) => l.nombre !== local);
+  susLocales = [casaMatriz?.id ?? ""];
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(susPapeles).toHaveText([encargadaEn(casaMatriz?.nombre ?? "")]);
+  await page.unroute(/\/api\/negocio\/integrantes\?/);
+
   // La pantalla siguiente de la encargada dice que ya no tiene acceso.
   await suya.getByRole("link", { name: avisoDelLocal }).click();
   await expect(

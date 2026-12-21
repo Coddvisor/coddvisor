@@ -654,7 +654,13 @@ function SuEquipo() {
             ),
             // Cada papel con su local, uno por renglón: un bloque sin más, que en la computadora hereda de
             // la celda el no partirse (un párrafo se partiría y dejaría la columna en un hilo).
-            rol: rolesDe(i, negocio.locales).map((r) => <div key={r}>{r}</div>),
+            // La clave es el rol con su local, que la base no repite: dos locales pueden llamarse igual.
+            rol:
+              i.roles.length === 0
+                ? rolesDe(i, negocio.locales)
+                : i.roles.map((r) => (
+                    <div key={`${r.codigo} ${r.localId}`}>{rolConLocal(r, negocio.locales)}</div>
+                  )),
           },
         }))}
       />
