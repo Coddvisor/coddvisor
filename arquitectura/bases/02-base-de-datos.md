@@ -20,7 +20,7 @@ Toda tabla declara qué clase es. De la clase salen su aislamiento y sus permiso
 | Clase      | Qué guarda                                         | La aplicación puede | Ejemplo                   |
 |------------|----------------------------------------------------|---------------------|---------------------------|
 | `raiz`     | El cliente mismo                                   | Leer                | `nucleo.tenant`           |
-| `negocio`  | Datos de un cliente que se editan                  | Leer, crear, editar | `nucleo.empresa`          |
+| `negocio`  | Datos de un cliente que se editan                  | Leer, crear, editar | `nucleo.empresa` (que la aplicación solo lee: BD-05, «Lo que cambia solo por una puerta») |
 | `libro`    | Datos de un cliente que solo se anexan             | Leer                | movimientos de stock, de caja, asientos |
 | `custodia` | Datos de un cliente que solo cambia una puerta     | Leer                | `identidad.membresia`, `identidad.asignacion` |
 | `catalogo` | Datos iguales para todos los clientes              | Leer                | `nucleo.moneda`, `nucleo.parametro_legal` |
@@ -1008,6 +1008,15 @@ no pueden saltarse la seguridad por fila. Además:
   cerrada vive en el verificador (`CUSTODIA_SIN_LECTURA`) y se cambia con su
   porqué aquí. (Cambio del 8-dic-2026, revisión adversaria de Talento R6: una
   vendedora leía con un select los correos invitados.)
+- Lo que cambia solo por una puerta: una tabla de negocio cuya escritura pide
+  un permiso que la puerta revisa no la escribe la aplicación directo, porque
+  una sentencia directa se saltaría ese permiso. La aplicación la lee, y la
+  escriben las puertas de su módulo. Hoy son `nucleo.empresa` y
+  `nucleo.establecimiento`, que cambian solo por las puertas de identidad, que
+  piden `identidad.administrar`. La clase no cambia (BD-01): la lista cerrada
+  vive en el verificador (`NEGOCIO_SOLO_POR_PUERTA`) y se cambia con su porqué
+  aquí. (Cambio del 21-dic-2026: el ensayo de la ficha encontró que una
+  vendedora cambiaba el RUC o sumaba un local con un update directo.)
 - Una tabla común, la aplicación solo la lee y el rol de los libros no la toca.
   La escriben las puertas de su módulo, y nadie por su clase. (Cambio del
   27-nov-2026, etapa 1 de la comunidad.)

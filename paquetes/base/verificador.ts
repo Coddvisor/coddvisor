@@ -218,6 +218,16 @@ const PERMISOS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 // lo pedido). Para agregar una se cambia la lista con su porqué en
 // 02-base-de-datos.md («Lo que sale solo por una puerta»).
 const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identidad.operacion"];
+// La lista cerrada de las tablas de negocio que la aplicación solo lee: las
+// escribe una puerta que pide su permiso, y una sentencia directa se lo
+// saltaría. Se agrega una con su porqué aquí y en 02-base-de-datos.md («Lo que
+// cambia solo por una puerta»), en la misma solicitud.
+export const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
+  "nucleo.empresa":
+    "el RUC y la razón social cambian solo por las puertas de identidad, que piden identidad.administrar",
+  "nucleo.establecimiento":
+    "un local se suma o cambia solo por las puertas de identidad, que piden identidad.administrar",
+};
 // BD-16: la lista cerrada del plano de control. Una tabla de clase control que
 // no figura aquí es una falta; para agregar una se cambia la lista con su
 // porqué en 02-base-de-datos.md, y lo aprueba un administrador.
@@ -381,7 +391,9 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
     const debe =
       f.clase === "custodia" && CUSTODIA_SIN_LECTURA.includes(f.donde)
         ? ""
-        : (PERMISOS[f.clase]?.[f.rol] ?? "");
+        : f.clase === "negocio" && f.rol === "coddvisor_app" && f.donde in NEGOCIO_SOLO_POR_PUERTA
+          ? "SELECT"
+          : (PERMISOS[f.clase]?.[f.rol] ?? "");
     if (f.tiene !== debe)
       faltas.push(
         `${f.donde}: ${f.rol} tiene ${f.tiene || "nada"} y su clase le da ${debe || "nada"}`,
