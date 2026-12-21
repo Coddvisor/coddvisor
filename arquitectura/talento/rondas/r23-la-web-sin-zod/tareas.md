@@ -15,7 +15,7 @@ Antes de T1 y de T4, el que construye hace `git fetch` y mira si #552 ya está
 en `main`: cambia una línea de T4 y una de T6 (sus frases van en su propia
 entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
 
-- [ ] T1 La guardia contra el regreso de Zod: la función
+- [x] T1 La guardia contra el regreso de Zod: la función
   `aplicaciones/talento/herramientas/zod-en-la-web.ts`, que construye la web con
   la API de Vite y devuelve los módulos de `zod`, `@hono/zod-openapi` y
   `@asteasolutions/zod-to-openapi` que entraron, con el archivo propio que los
@@ -30,7 +30,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   se agotó el tiempo, no que entró Zod. Cumple: RF-TAL-27.
   Hecho cuando: la segunda pasa, la primera falla como se espera y su mensaje
   nombra `modulos/empleo/contratos/aviso.ts`, y ninguna de las dos pasa de
-  120 s corriendo `pnpm verificar`.
+  120 s corriendo `pnpm verificar`. (hecha por FA, 2026-12-20)
 - [x] T2 Los límites de hoy y la entrada nueva, como pruebas:
   `modulos/empleo/pruebas/valores.test.ts` con los bordes de perfil, mensaje,
   opción, hora y celular, la modalidad y los motivos de entrada, escritos
@@ -49,7 +49,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   «Invitar» marca el campo, el foco va a él, sale el texto
   `talento.entrevista_negocio.falta_modalidad` y no se manda nada. Cumple:
   RF-TAL-27. Hecho cuando: pasa con el código de hoy. (hecha por FA, 2026-12-20)
-- [ ] T4 Ordenar: `modulos/empleo/contratos/valores.ts` con los ocho valores, las
+- [x] T4 Ordenar: `modulos/empleo/contratos/valores.ts` con los ocho valores, las
   listas `MODALIDADES_DE_ENTREVISTA` y `MOTIVOS_DE_ENTRADA` y
   `esModalidadDeEntrevista`; `aviso.ts`, `entrevista.ts`, `equipo.ts`,
   `mensaje.ts` y `postulacion.ts` los importan de ahí (con `z.enum(lista)`),
@@ -59,7 +59,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   importaciones). Necesita: T2. Cumple: RF-TAL-27.
   Hecho cuando: `valores.test.ts` pasa sin cambiarla, `entrada-de-valores.test.ts`
   pierde su marca de falla esperada y pasa, y `pnpm tipos` y las pruebas de
-  `modulos/empleo` y de `aplicaciones/servidor` pasan sin tocar sus archivos.
+  `modulos/empleo` y de `aplicaciones/servidor` pasan sin tocar sus archivos. (hecha por FA, 2026-12-20)
 - [x] T5 La modalidad de la entrevista sin Zod: `entrevista-del-negocio.tsx` usa
   `esModalidadDeEntrevista` en vez de `ModalidadDeEntrevista.safeParse`, con la
   misma marca y el mismo texto. Necesita: T3, T4. Cumple: RF-TAL-27.

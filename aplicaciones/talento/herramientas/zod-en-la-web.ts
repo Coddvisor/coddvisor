@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { build, type Plugin, type Rolldown } from "vite";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
-const REPOSITORIO = fileURLToPath(new URL("../../..", import.meta.url));
 const FUENTES_DE_LA_WEB = join(WEB, "src/");
 const PROHIBIDOS = /\/node_modules\/(zod|@hono\/zod-openapi|@asteasolutions\/zod-to-openapi)\//;
 
@@ -66,7 +65,8 @@ function entradasDe(
     }
   }
   const deLaWeb = (id: string) => id.startsWith(FUENTES_DE_LA_WEB);
-  const corto = (id: string) => relative(REPOSITORIO, id);
+  // Desde la carpeta de la web, sin subir a la raíz: la memoria de Turbo no sabría qué se leyó.
+  const corto = (id: string) => relative(WEB, id);
   return [...paquetesPorArchivo]
     .map(([archivo, paquetes]) => ({
       porDonde: corto(archivo),

@@ -27,9 +27,11 @@ describe("RF-TAL-27: la web sin Zod", () => {
       const entradas = await zodEnLaWeb(
         'import { Aviso } from "@coddvisor/empleo/contratos";\nObject.assign(globalThis, { Aviso });\n',
       );
-      const delAviso = entradas.find((e) => e.porDonde === "modulos/empleo/contratos/aviso.ts");
+      const delAviso = entradas.find((e) =>
+        e.porDonde.endsWith("modulos/empleo/contratos/aviso.ts"),
+      );
       expect(delAviso?.paquetes).toContain("@hono/zod-openapi");
-      expect(delAviso?.desde).toEqual(["aplicaciones/talento/src/entrada-de-la-guardia.ts"]);
+      expect(delAviso?.desde).toEqual(["src/entrada-de-la-guardia.ts"]);
       expect(porDondeEntroZod(entradas)).toContain("modulos/empleo/contratos/aviso.ts");
     },
     TIEMPO_MAXIMO_DE_CONSTRUCCION,
