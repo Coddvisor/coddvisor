@@ -2821,7 +2821,7 @@ end
 $function$
 ;
 
--- Una postulación de la persona abierta por el portero, con su copia, su motivo, si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.
+-- Una postulación de la persona abierta por el portero, con su copia, su motivo, cómo se lee hoy (empleo.postulacion_a_la_vista) y hasta cuándo se corrige su aviso si el negocio lo está corrigiendo (RF-TAL-23), si ocupa cupo (la regla de empleo.cupo_ocupado), si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_postulacion(p_id uuid)
  RETURNS jsonb
@@ -2836,8 +2836,11 @@ begin
   select pg_catalog.jsonb_build_object(
       'id', p.id, 'avisoPublicadoId', p.aviso_publicado_id, 'opcionPublicadaId', p.opcion_publicada_id,
       'puesto', a.puesto, 'distrito', a.distrito, 'situacion', p.situacion, 'motivo', p.motivo_codigo,
+      'situacionALaVista', empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta),
+      'corregirHasta', case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end,
       'copia', p.copia, 'enviadaEn', p.enviada_en, 'venceEn', p.vence_en, 'respondidaEn', p.respondida_en,
-      'ocupaCupo', p.situacion = 'enviada' and p.vence_en > pg_catalog.now(),
+      'ocupaCupo', p.situacion = 'enviada' and p.vence_en > pg_catalog.now()
+                   and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada',
       'sePuedeRetirar', exists (select 1 from empleo.transicion t
                                 where t.desde = p.situacion and t.hacia = 'retirada' and t.quien = 'persona'
                                   and t.estado = 'activo'),
@@ -2911,10 +2914,10 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una y si ocupa cupo.
+-- Las postulaciones de la persona abierta por el portero, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
- RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean)
+ RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -2930,7 +2933,12 @@ begin
   return query
     select p.id, p.aviso_publicado_id, p.opcion_publicada_id, a.puesto, a.distrito, p.situacion, p.motivo_codigo,
            p.enviada_en, p.vence_en, p.respondida_en,
+           -- La misma regla que empleo.cupo_ocupado.
            p.situacion = 'enviada' and p.vence_en > pg_catalog.now()
+             and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada',
+           empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta),
+           -- Hasta cuándo se corrige, solo mientras corre: pasado, ya se lee cerrado.
+           case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end
     from empleo.postulacion p
     join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
     where p.cuenta_id = v_cuenta and p.estado = 'activo'
