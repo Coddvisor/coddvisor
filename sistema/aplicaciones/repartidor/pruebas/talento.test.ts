@@ -184,6 +184,63 @@ describe("RNF-SEG-01: las páginas de Talento y el noindex hasta abrir", () => {
   });
 });
 
+// Cada archivo que arma la web lleva la huella de su contenido en el nombre
+// (nombre-HUELLA.ext en /assets/): si cambia, cambia de dirección. El navegador
+// puede quedarse con él y no volver a preguntar.
+describe("RF-TAL-27: el programa, los estilos y las letras se guardan en el celular", () => {
+  const PARA_SIEMPRE = "public, max-age=31536000, immutable";
+  /** Archivos fijos que responden como Cloudflare: el que no está, con la página de entrada y 200. */
+  const conArchivos = (archivos: Readonly<Record<string, readonly [number, string]>>) => montar({ cambios: {
+    [VARIABLES.paginas]: {
+      fetch(p: Request): Promise<Response> {
+        const [estado, tipo] = archivos[new URL(p.url).pathname] ?? [200, "text/html; charset=utf-8"];
+        return Promise.resolve(new Response(p.method === "HEAD" || estado === 304 ? null : new Uint8Array([1]), { status: estado, headers: tipo === "" ? {} : { "content-type": tipo } }));
+      },
+    },
+  } });
+  const HUELLADOS: ReadonlyArray<readonly [string, string]> = [
+    ["/assets/index-BvX3k_9a.js", "application/javascript"],
+    ["/assets/index-D-4fQ2Lm.css", "text/css; charset=utf-8"],
+    ["/assets/space-grotesk-latin-Ck1a0bZz.woff2", "font/woff2"],
+  ];
+
+  it("RF-TAL-27: un archivo con huella sale para guardarse un año sin volver a preguntar, con su seguridad y noindex", async () => {
+    const m = conArchivos(Object.fromEntries(HUELLADOS.map(([camino, tipo]) => [camino, [200, tipo] as const])));
+    for (const [camino] of HUELLADOS) {
+      for (const method of ["GET", "HEAD"]) {
+        const r = await m.pedir(new Request(`${WEB}${camino}`, { method }));
+        assert.equal(r.headers.get("cache-control"), PARA_SIEMPRE, `${method} ${camino}`);
+        assert.equal(r.headers.get("x-robots-tag"), "noindex", camino);
+        assert.equal(r.headers.get("content-security-policy"), SEGURIDAD_DE_LAS_PAGINAS["content-security-policy"], camino);
+        assert.equal(r.headers.get("strict-transport-security"), SOLO_CON_CIFRADO["strict-transport-security"], camino);
+      }
+    }
+  });
+
+  it("RF-TAL-27: una huella vieja, que ya no existe y responde la página de entrada con 200, no se guarda como si fuera el archivo", async () => {
+    const m = conArchivos({});
+    const r = await m.pedir(new Request(`${WEB}/assets/index-ViejaXyz.js`));
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("cache-control"), SEGURIDAD_DE_LAS_PAGINAS["cache-control"]);
+  });
+
+  it("RF-TAL-27: tampoco lo que no se sirvió entero (304, 404), lo que no lleva huella ni lo de fuera de /assets/", async () => {
+    const casos: ReadonlyArray<readonly [string, number, string]> = [
+      ["/assets/index-BvX3k_9a.js", 304, ""],
+      ["/assets/index-BvX3k_9a.js", 404, "text/plain"],
+      ["/assets/logo.svg", 200, "image/svg+xml"],
+      ["/assets/index-BvX3k_9a.js", 200, ""],
+      ["/compartir.png", 200, "image/png"],
+      ["/otra/index-BvX3k_9a.js", 200, "application/javascript"],
+    ];
+    for (const [camino, estado, tipo] of casos) {
+      const r = await conArchivos({ [camino]: [estado, tipo] }).pedir(new Request(`${WEB}${camino}`));
+      assert.equal(r.status, estado, camino);
+      assert.equal(r.headers.get("cache-control"), SEGURIDAD_DE_LAS_PAGINAS["cache-control"], `${camino} ${String(estado)} ${tipo}`);
+    }
+  });
+});
+
 describe("RNF-SEG-01: la dirección sale del entorno, y no hay ninguna provisional", () => {
   it("RNF-SEG-01: solo se atiende la dirección que dice la variable; otra, incluida una workers.dev, responde que no existe sin llamar a nadie", async () => {
     const m = montar();
