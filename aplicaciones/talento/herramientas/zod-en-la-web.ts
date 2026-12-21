@@ -102,15 +102,25 @@ export async function zodEnLaWeb(entrada?: string): Promise<EntradaDeZod[]> {
       entradas = entradasDe(dentro, (id) => this.getModuleInfo(id));
     },
   };
-  await build({
-    root: WEB,
-    logLevel: "silent",
-    plugins: [espia],
-    build: {
-      write: false,
-      ...(entrada === undefined ? {} : { rolldownOptions: { input: archivoDeEntrada } }),
-    },
-  });
+  // Vite respeta el NODE_ENV que ya venga puesto y vitest lo pone en «test»: sin
+  // esto se revisaría la web de desarrollo, no la que baja el celular.
+  const antes = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  try {
+    await build({
+      root: WEB,
+      logLevel: "silent",
+      plugins: [espia],
+      build: {
+        write: false,
+        ...(entrada === undefined ? {} : { rolldownOptions: { input: archivoDeEntrada } }),
+      },
+    });
+  } finally {
+    // Asignar «undefined» dejaría el texto "undefined": si no había valor, se borra.
+    if (antes === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = antes;
+  }
   if (entradas === null) throw new Error("La construcción terminó sin revisar lo que entró.");
   return entradas;
 }

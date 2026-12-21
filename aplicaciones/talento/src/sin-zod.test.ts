@@ -36,4 +36,22 @@ describe("RF-TAL-27: la web sin Zod", () => {
     },
     TIEMPO_MAXIMO_DE_CONSTRUCCION,
   );
+
+  // vitest corre con NODE_ENV en «test» y Vite, con ese valor, armaría la web de
+  // desarrollo: lo que solo entra en la que se publica pasaría sin verse.
+  it(
+    "RF-TAL-27: la guardia construye la web que se publica y ve lo que solo entra ahí",
+    async () => {
+      const antes = process.env.NODE_ENV;
+      const entradas = await zodEnLaWeb(
+        "Object.assign(globalThis, { web: true });\n" +
+          "if (import.meta.env.PROD) {\n" +
+          '  void import("@coddvisor/empleo/contratos").then(({ Aviso }) => Object.assign(globalThis, { Aviso }));\n' +
+          "}\n",
+      );
+      expect(entradas.map((e) => e.porDonde).join()).toContain("modulos/empleo/contratos/aviso.ts");
+      expect(process.env.NODE_ENV).toBe(antes);
+    },
+    TIEMPO_MAXIMO_DE_CONSTRUCCION,
+  );
 });
