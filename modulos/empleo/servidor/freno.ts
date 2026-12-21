@@ -64,6 +64,7 @@ function partesIpv6(texto: string): number[] | null {
  * IPv4. Lo que no se entiende se cuenta tal cual. Es la misma regla que
  * claveDelFreno del Worker (sistema/aplicaciones/repartidor/repartidor.ts), que
  * a la función le manda la IP entera: si cambia allí, cambia aquí.
+ * herramientas/clave-del-freno.test.ts pasa la misma lista por las dos.
  */
 export function claveDelFreno(ip: string): string {
   const limpia = ip.trim().toLowerCase();
