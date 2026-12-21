@@ -121,11 +121,11 @@ trae el resto.
   Hecho cuando: pasa con el retiro de verdad, sin más entradas que
   `rol_de_puertas` y los permisos de `coddvisor_puertas_empleo`, y una función
   común escrita solo en `migraciones-talento-comunidad/` la hace fallar. (hecha por FA, 2026-12-20)
-- [ ] T26 `semillas-de-gestion.ts`: la siembra del ERP es todo o nada, dos
+- [x] T26 `semillas-de-gestion.ts`: la siembra del ERP es todo o nada, dos
   veces no cambia nada, y los medios funcionan en la base del ERP.
   Necesita: T12, T22. Cumple: BD-16.
   Hecho cuando: «todo o nada», «dos veces no cambia nada» y «los medios se
-  leen igual» pasan.
+  leen igual» pasan. (hecha por FA, 2026-12-20)
 - [ ] T27 `lock_timeout` en las cuatro carpetas, y la prueba del catálogo de
   textos recorre las nuevas. Necesita: T3. Cumple: BD-15.
   Hecho cuando: un archivo sin `lock_timeout` en `migraciones-gestion/` falla.
