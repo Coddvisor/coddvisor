@@ -217,9 +217,10 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   await anotar.click();
   const campo = page.getByRole("textbox", { name: texto("talento.equipo.codigo") });
   expect(await anchoDe(campo)).toBeLessThanOrEqual(ANGOSTA);
+  // La clave es lo que sigue a su nombre, se muestre como dato o como algo que se copia.
   const clave = await page
-    .locator("dt", { hasText: texto("talento.equipo.clave") })
-    .locator("xpath=following-sibling::dd")
+    .getByText(texto("talento.equipo.clave"), { exact: true })
+    .locator("xpath=following-sibling::*[1]")
     .textContent();
   await campo.fill(codigoDelPaso(deBase32((clave ?? "").trim()), pasoDe(Date.now())));
   await page.getByRole("button", { name: texto("talento.equipo.dar_codigo") }).click();
