@@ -699,6 +699,16 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     }
   });
 
+  test('«Cambiar» una frase que excluye la cambia donde se escribió', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    await elegir(celular, '#pb-resumen', 'Pedimos buena presencia.');
+    await elegir(celular, '#pb-funciones', 'Atender con buena presencia');
+    await tocar(celular, '#pub-frases [data-accion="frase-cambio"]');
+    assert.equal(await valor(celular, '#pb-resumen'), 'Pedimos trato amable con el cliente.');
+    assert.equal(await valor(celular, '#pb-funciones'), 'Atender con trato amable con el cliente');
+    assert.equal(await texto(celular, '#pub-frases'), '');
+  });
+
   test('RF-TAL-30: los avisos de ejemplo usan el catálogo de su oficio, con sus grupos y el tope', async () => {
     await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
     assert.deepEqual(await celular.evaluar(() => {

@@ -871,8 +871,10 @@
     'lote-limpiar': () => { C.E.elegidosQ = []; C.render(); },
     'frase-cambio': (el) => {
       const b = C.E.borrador, f = el.dataset.f, c = el.dataset.c, re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-      ['puesto', 'turno', 'extra'].forEach((k) => { b[k] = b[k].replace(re, c); const inp = document.getElementById('pb-' + k); if (inp) inp.value = b[k]; });
-      b.preguntas = b.preguntas.map((r) => r.replace(re, c));
+      // Se cambia en todo lo que la revisión mira: los campos escritos, los beneficios y las preguntas.
+      ['puesto', 'turno', 'resumen', 'funciones'].forEach((k) => { b[k] = b[k].replace(re, c); const inp = document.getElementById('pb-' + k); if (inp) inp.value = b[k]; });
+      b.beneficios = b.beneficios.map((r) => r.replace(re, c));
+      b.preguntas = b.preguntas.map((r, i) => { const nueva = r.replace(re, c), inp = document.getElementById('pb-pq' + i); if (inp) inp.value = nueva; return nueva; });
       actualizarPublicar(); C.guardar(); C.toast('Cambiado.');
     },
     'ben-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.beneficios.indexOf(v); if (i >= 0) b.beneficios.splice(i, 1); else b.beneficios.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
