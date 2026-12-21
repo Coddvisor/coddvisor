@@ -22,8 +22,10 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
+import { AvisoNoEsta } from "../estados.tsx";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
+import { listaConLoCargado, olvidarAviso, recordarLista } from "../lo-cargado.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "./perfil.tsx";
@@ -56,8 +58,8 @@ export async function primeraPagina(): Promise<ListaPublica> {
 
 /** La lista pública, con «Ver más» por cursor. Se usa en el inicio. */
 export function ListaDeTrabajos({ inicial, cat }: { inicial: ListaPublica; cat: Catalogos }) {
-  const [avisos, setAvisos] = useState(inicial.avisos);
-  const [siguiente, setSiguiente] = useState(inicial.siguiente);
+  // Quien abre un aviso y vuelve sigue donde estaba (lo-cargado.ts).
+  const [{ avisos, siguiente }, setLista] = useState(() => listaConLoCargado(inicial));
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,8 +71,9 @@ export function ListaDeTrabajos({ inicial, cat }: { inicial: ListaPublica; cat: 
     );
     setCargando(false);
     if (!r.ok) return setError(texto(r.clave));
-    setAvisos((a) => [...a, ...r.datos.avisos]);
-    setSiguiente(r.datos.siguiente);
+    setLista(
+      recordarLista({ avisos: [...avisos, ...r.datos.avisos], siguiente: r.datos.siguiente }),
+    );
   }
 
   return (
@@ -320,7 +323,7 @@ function Postular({ ficha: a, cat }: { ficha: FichaPublica; cat: Catalogos }) {
   );
 }
 
-/** La ficha pública de un aviso, por su dirección o por su identificador; si no está, la página que no existe. */
+/** La ficha pública de un aviso, por su dirección o por su identificador; si no está, lo dice su ruta. */
 async function pedirFicha(
   referencia: string,
   opciones: { readonly sinCache?: boolean } = {},
@@ -331,11 +334,17 @@ async function pedirFicha(
   );
   if (r.ok) return r.datos;
   // Lo que el servidor no acepta como referencia tampoco es un aviso.
-  if ([400, 404, 422].includes(r.estado)) throw notFound();
+  if ([400, 404, 422].includes(r.estado)) {
+    olvidarAviso(referencia);
+    throw notFound();
+  }
   throw new Error(r.clave);
 }
 
 const lugar = { lado: "persona", pestana: "avisos", ancho: "columna" } as const;
+
+/** La que acaba de leer la dirección de antes: la de ahora no la pide otra vez. Se usa una vez. */
+let recienLeida: FichaPublica | null = null;
 
 /** La ficha, por la dirección que se lee y se comparte (RF-TAL-31). */
 export const ficha = createRoute({
@@ -345,13 +354,16 @@ export const ficha = createRoute({
   loader: async ({ params }) => {
     const sinCache = pedirSinCache;
     pedirSinCache = false;
+    const leida = !sinCache && recienLeida?.direccion === params.direccion ? recienLeida : null;
+    recienLeida = null;
     const [f, cat] = await Promise.all([
-      pedirFicha(params.direccion, { sinCache }),
+      leida ?? pedirFicha(params.direccion, { sinCache }),
       catalogos({ sinCache }),
     ]);
     return { ficha: f, cat };
   },
   component: Ficha,
+  notFoundComponent: AvisoNoEsta,
 });
 
 /** La dirección de antes: lleva a la que se lee, sin perder de dónde venía (?de=). */
@@ -360,7 +372,9 @@ export const fichaDeAntes = createRoute({
   path: "/trabajos/$id",
   staticData: lugar,
   loader: async ({ params }) => {
-    const { direccion } = await pedirFicha(params.id);
+    recienLeida = await pedirFicha(params.id);
+    const { direccion } = recienLeida;
     throw redirect({ to: "/aviso/$direccion", params: { direccion }, search: true, replace: true });
   },
+  notFoundComponent: AvisoNoEsta,
 });

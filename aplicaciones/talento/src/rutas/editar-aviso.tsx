@@ -16,10 +16,11 @@ import {
   HORAS_DE_UN_DIA,
   horasCabenEnLosDias,
   LIMITES_DE_OPCION,
-} from "@coddvisor/empleo/contratos";
+} from "@coddvisor/empleo/contratos/valores";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   Boton,
   CampoDeTexto,
@@ -555,7 +556,7 @@ function Editor({
           {texto("talento.editor.agregar_opcion")}
         </Boton>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}
+        <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
         {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
             es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
         <Boton

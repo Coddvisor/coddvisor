@@ -3,15 +3,16 @@
 // cada trabajo y la revisión del equipo de Coddvisor; en R3 su perfil, postular,
 // sus postulaciones, y quienes postulan a cada aviso del negocio; en R6 su
 // equipo y la invitación a un equipo.
-import { IDIOMA, texto } from "@coddvisor/textos";
+import { IDIOMA } from "@coddvisor/textos";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./estilos.css";
 import { router } from "./enrutador.ts";
+import { seguirLaPagina } from "./pagina-abierta.ts";
 
 document.documentElement.lang = IDIOMA;
-document.title = texto("talento.marco.nombre");
+seguirLaPagina(router);
 
 const nodo = document.getElementById("raiz");
 if (nodo)

@@ -1,7 +1,10 @@
 // Los botones: el principal (uno por vista), el secundario, el enlace, ocupado
 // y apagado. Los textos de las historias son de muestra: las pantallas usan el catálogo.
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { Boton } from "./Boton.tsx";
+import { CampoDeTexto, Casilla } from "./Campos.tsx";
+import { Formulario } from "./Composicion.tsx";
 import { IconoEntrar } from "./Iconos.tsx";
 
 const meta: Meta<typeof Boton> = {
@@ -24,3 +27,35 @@ export const ConIcono: Historia = {
 export const ConIconoOcupado: Historia = {
   args: { intent: "principal", ancho: "completo", icono: <IconoEntrar />, cargando: true },
 };
+
+/** Se queda trabajando: cuenta cuántas veces se envió o se marcó. */
+function Trabajando() {
+  const [envios, setEnvios] = useState(0);
+  const [marcas, setMarcas] = useState(0);
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <Formulario
+        onSubmit={(e) => {
+          e.preventDefault();
+          setEnvios((n) => n + 1);
+        }}
+      >
+        <CampoDeTexto name="puesto" etiqueta="Puesto" />
+        <Boton type="submit" intent="principal" cargando={envios > 0} disabled={envios > 0}>
+          Publicar
+        </Boton>
+      </Formulario>
+      <Casilla
+        etiqueta="Silenciar"
+        checked={false}
+        cargando={marcas > 0}
+        disabled={marcas > 0}
+        onChange={() => setMarcas((n) => n + 1)}
+      />
+      <p>
+        Envíos: {envios}. Marcas: {marcas}.
+      </p>
+    </div>
+  );
+}
+export const AlTrabajar: Historia = { render: () => <Trabajando /> };

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it, vi } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
 const FOTO = `
@@ -38,7 +38,11 @@ describe("HAB-05: la base de las pruebas sale de una copia ya migrada", () => {
   beforeAll(async () => {
     deCero = await baseVacia();
     await crearMigrador(deCero);
-    await aplicarMigraciones((sql) => deCero.exec(sql), await listarMigraciones(), MIGRADOR);
+    await aplicarMigraciones(
+      (sql) => deCero.exec(sql),
+      await migracionesDe("talento-comunidad"),
+      MIGRADOR,
+    );
     copia = await baseMigrada();
   });
   afterAll(async () => {

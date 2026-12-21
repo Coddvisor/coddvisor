@@ -9,19 +9,19 @@ trae el resto, salvo los flujos. La tercera trae los cambios de
 `.github/workflows/` (T9, T10 y T11) con sus pruebas: «Plan antes del
 código» no deja que una solicitud con código cambie un flujo (D10).
 
-- [ ] T1 Ordenar: `paquetes/base/bases.ts` con las dos bases y
+- [x] T1 Ordenar: `paquetes/base/bases.ts` con las dos bases y
   `migracionesDe(base)`. `listarMigraciones` pierde su valor por defecto, y
   las llamadas de `paquetes/` pasan a `migracionesDe("talento-comunidad")`.
   Cumple: BD-15.
   Hecho cuando: `@coddvisor/base` compila
   (`pnpm --filter @coddvisor/base tipos`), sus pruebas dan lo mismo y «la
   lista de la base pública son exactamente las entradas de
-  migraciones.candado.json» pasa.
-- [ ] T2 Ordenar: las llamadas de `aplicaciones/servidor/`, con
+  migraciones.candado.json» pasa. (hecha por FA, 2026-12-20)
+- [x] T2 Ordenar: las llamadas de `aplicaciones/servidor/`, con
   `carreras/supabase.ts:70` y `src/migrar-talento.ts:15,56`. Necesita: T1.
   Cumple: BD-15.
   Hecho cuando: `git grep -n "listarMigraciones()"` sale vacío y las pruebas
-  del servidor pasan.
+  del servidor pasan. (hecha por FA, 2026-12-20)
 - [ ] T3 Las tres carpetas nuevas, cada una con su LEEME, y `migracionesDe`
   las junta por la fecha del nombre. Necesita: T1. Cumple: BD-15, RNF-PRO-05.
   Hecho cuando: «ningún archivo del ERP llega a la base pública» y «ninguno de
