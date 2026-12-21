@@ -74,13 +74,13 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   Hecho cuando: la guardia de T1 pasa sin su marca de falla esperada, y la
   solicitud anota los bytes de `index-*.js` antes (922 782 en `main` del
   20-dic) y después (unos 524 000 con Zod fuera). (hecha por FA, 2026-12-20)
-- [ ] T7 El techo de 570 KiB: `peso.e2e.ts` declara `TECHO = 570 * 1024`, con la
+- [x] T7 El techo de 570 KiB: `peso.e2e.ts` declara `TECHO = 570 * 1024`, con la
   fecha de la medición y el peso medido, borra `PESO_DE_MAIN` y
   `MARGEN_DE_R12`, corrige su comentario (ya no dice que sacar Zod baja a 300
   KiB) y sube el caso de «más JavaScript» de 70 a 100 KiB. Necesita: T6.
   Cumple: RF-TAL-27, EX-20.
   Hecho cuando: las tres páginas pasan con 570 KiB y el caso de más JavaScript
-  sigue frenando.
+  sigue frenando. (hecha por FA, 2026-12-20)
 - [ ] T8 Ordenar los documentos que no esperan a nadie: los textos que
   todavía prometen que sacar Zod baja a los 300 KiB o dicen otra cifra dicen lo
   medido. Son `propuestas/talento-primer-lanzamiento.md` (línea 78) y la fila de
