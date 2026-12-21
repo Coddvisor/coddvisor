@@ -3,7 +3,7 @@
 // «postgres» que no es superusuario; el contenedor se tira al terminar.
 //
 // Correr: cd aplicaciones/servidor && pnpm vitest run pruebas/carreras/revision-r9-migrar-a-la-vez.test.ts
-import { leerCandado, listarMigraciones, type Migracion, migrar } from "@coddvisor/base";
+import { leerCandado, type Migracion, migracionesDe, migrar } from "@coddvisor/base";
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import postgres from "postgres";
 import type { StartedTestContainer } from "testcontainers";
@@ -27,7 +27,7 @@ let carreraB: string;
 let carreraC: string;
 
 beforeAll(async () => {
-  const reales = await listarMigraciones();
+  const reales = await migracionesDe("talento-comunidad");
   carreraA = nombreDespuesDe(reales, 1, "carrera_a");
   carreraB = nombreDespuesDe(reales, 2, "carrera_b");
   carreraC = nombreDespuesDe(reales, 3, "carrera_c");
@@ -53,7 +53,7 @@ async function migrador(
   const sql = await abrirConexion({ conexion, ensayo: true });
   try {
     const base = ejecutorDe(sql);
-    const migraciones = [...(await listarMigraciones()), ...extra];
+    const migraciones = [...(await migracionesDe("talento-comunidad")), ...extra];
     const candado = {
       ...(await leerCandado()),
       ...Object.fromEntries(extra.map((m) => [m.nombre, sha(m.sql)])),
@@ -80,7 +80,7 @@ const mensaje = (r: PromiseSettledResult<unknown>) =>
 
 describe("R9 S4: dos migradores a la vez", () => {
   it("base nueva: las dos corridas terminan bien y el registro queda completo", async () => {
-    const todas = (await listarMigraciones()).length;
+    const todas = (await migracionesDe("talento-comunidad")).length;
     const p = puerta(2);
     const r = await Promise.allSettled([migrador([], p), migrador([], p)]);
     const [n] = await dueno.unsafe<{ n: number }[]>(

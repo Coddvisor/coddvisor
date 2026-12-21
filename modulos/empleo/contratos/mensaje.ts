@@ -2,12 +2,7 @@
 // persona y el negocio; se lee por cursor, en orden y sin búsqueda. Nunca dice
 // qué integrante del negocio escribió.
 import { z } from "@hono/zod-openapi";
-
-/**
- * El largo de un mensaje, sin los espacios de los lados: el mismo del check de
- * empleo.mensaje. Lo usan el contrato y la pantalla.
- */
-export const LARGO_DEL_MENSAJE = { minimo: 1, maximo: 1000 } as const;
+import { LARGO_DEL_MENSAJE } from "./valores.ts";
 
 /** Cuántos mensajes trae una página como máximo: el tope de la base. */
 export const MENSAJES_POR_PAGINA = 50;

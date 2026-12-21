@@ -4,7 +4,7 @@
 // migra se la salte, como el «postgres» de Supabase.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import {
   baseMigrada,
   baseVacia,
@@ -136,7 +136,7 @@ describe("BD-14: nucleo.preparar_puerta le da a cada puerta el dueño de su áre
 async function codigoAlMigrar(preparar: string, despues = false): Promise<unknown> {
   const vacia = await baseVacia();
   await crearMigrador(vacia);
-  const todas = await listarMigraciones();
+  const todas = await migracionesDe("talento-comunidad");
   const antes = todas.filter((m) => m.nombre < "20261215090000");
   const resto = todas.filter((m) => m.nombre >= "20261215090000");
   let codigo: unknown;
