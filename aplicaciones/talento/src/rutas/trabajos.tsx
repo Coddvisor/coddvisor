@@ -24,6 +24,7 @@ import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
+import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "./perfil.tsx";
@@ -56,8 +57,8 @@ export async function primeraPagina(): Promise<ListaPublica> {
 
 /** La lista pública, con «Ver más» por cursor. Se usa en el inicio. */
 export function ListaDeTrabajos({ inicial, cat }: { inicial: ListaPublica; cat: Catalogos }) {
-  const [avisos, setAvisos] = useState(inicial.avisos);
-  const [siguiente, setSiguiente] = useState(inicial.siguiente);
+  // Quien abre un aviso y vuelve sigue donde estaba (lo-cargado.ts).
+  const [{ avisos, siguiente }, setLista] = useState(() => listaConLoCargado(inicial));
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,8 +70,9 @@ export function ListaDeTrabajos({ inicial, cat }: { inicial: ListaPublica; cat: 
     );
     setCargando(false);
     if (!r.ok) return setError(texto(r.clave));
-    setAvisos((a) => [...a, ...r.datos.avisos]);
-    setSiguiente(r.datos.siguiente);
+    setLista(
+      recordarLista({ avisos: [...avisos, ...r.datos.avisos], siguiente: r.datos.siguiente }),
+    );
   }
 
   return (
