@@ -1,9 +1,10 @@
-# Las copias de respaldo de las dos bases
+# Las copias de respaldo de las tres bases
 
-Cada domingo, GitHub saca una copia de cada base de Supabase de Coddvisor
-(`coddvisor-web`, la del sitio, y `coddvisor-sistema`, la del sistema), la
-restaura en una base de prueba para comprobar que sirve, la cifra y la guarda en
-un repositorio privado. El porqué, las opciones y lo descartado están en
+Cada domingo, GitHub saca una copia de dos bases de Supabase de Coddvisor
+(`coddvisor-web`, la del sitio, y `coddvisor-sistema`, la del sistema), y cada
+noche una de la tercera (`coddvisor-talento-comunidad`, la de Talento: plan de
+R9, tarea T44). Cada copia la restaura en una base de prueba para comprobar que
+sirve, la cifra y la guarda en un repositorio privado. El porqué, las opciones y lo descartado están en
 [`arquitectura/propuestas/copias-de-respaldo.md`](../../../arquitectura/propuestas/copias-de-respaldo.md).
 
 Es como sacar una fotocopia del cuaderno de ventas cada domingo, comprobar que
@@ -22,9 +23,10 @@ termina en verde con el aviso «Copias apagadas».
 | `restaurar.mjs` | La restauración: la usa `copiar.mjs` cada semana y la prueba de cada trimestre. Solo restaura en una base de prueba |
 | `guardar.mjs` | Sube la copia cifrada al repositorio privado, la vuelve a bajar para comprobarla y recién entonces destruye las vencidas |
 | `encendidas.mjs` | Dice si las copias están encendidas, apagadas o a medias |
+| `cuales.mjs` | Dice qué bases copia cada reloj: el de cada noche, Talento; el de cada domingo, las otras dos; a mano, las tres |
 | `base-de-prueba.mjs` | Arranca la base de prueba donde se restaura la copia, sin registro: lo que anota un «servicio» del flujo, GitHub lo publica |
 | `copia.mjs` | Las decisiones, sin hablar con nadie: qué trae la copia, qué le falta, qué se destruye, qué se puede escribir en el registro |
-| `configuracion.mjs` | Los nombres de las variables, las dos bases y cuánto se guarda cada copia |
+| `configuracion.mjs` | Los nombres de las variables, las tres bases, sus relojes y cuánto se guarda cada copia |
 | `pruebas/` | Sus pruebas. Corren dentro de `npm run verificar` |
 
 El flujo es `.github/workflows/copias-de-respaldo.yml`, «Copias de respaldo».
@@ -38,7 +40,8 @@ con [age](https://age-encryption.org). Adentro:
 |---|---|
 | `roles.sql` | Los roles de la base, sin contraseñas |
 | `esquema.sql` | Las tablas, funciones, permisos y reglas |
-| `datos.sql` | Todas las filas, también las cuentas de Supabase Auth (correos) |
+| `datos.sql` | Todas las filas, también las cuentas de Supabase Auth (correos), salvo las de las tablas que no se copian (abajo) |
+| `esquemas-de-proveedor.sql` | En la de Talento, el esquema de la cola (`pgmq`), que la herramienta de Supabase deja fuera del esquema porque se llama como uno suyo. En las otras dos, solo una línea que dice que no tienen |
 | `estructura-de-supabase.sql` | La forma de Supabase Auth y Storage, para restaurar en una base de prueba |
 | `conteo.json` | Cuántas filas trae cada tabla, y los dueños y permisos de cada objeto |
 | `LEEME.txt` | Qué es y cómo se restaura |
@@ -50,12 +53,30 @@ funciones (las llaves del portero: se rotan, como dice
 `arquitectura/propuestas/donde-corre-el-sistema.md`), los archivos de Storage
 (hoy no hay) ni la configuración de Supabase Auth (Google, el gancho).
 
+La de Talento, además, **no trae las filas** de (`configuracion.mjs`, `BASES.talento`):
+
+- El padrón de la SUNAT y su carga (`control.padron_bloque` y
+  `control.padron_carga`), los dos juntos. SUNAT lo vuelve a dar cada día. Al
+  restaurar, la consulta del RUC no responde y no pausa ningún aviso hasta la
+  carga siguiente de «Padrón de la SUNAT» (plan de R9, decisión 10). Si
+  faltaran solo los bloques, la base creería tener un padrón vigente vacío y
+  pausaría todos los avisos: por eso van juntos, y una prueba lo exige.
+- El reloj de los trabajos (`cron.job` y su registro, y las llamadas de
+  `pg_net`). Después de restaurar se vuelve a programar con «Preparar la base de
+  Talento», que corre el guion del reloj (plan de R9, decisión 12). Copiado,
+  despertaría a la función de verdad desde la base de prueba.
+
 Cada copia se destruye en la primera corrida buena después de cumplir **56
-días**: si todo corre cada domingo, dura **a lo más 63 días**. Las **4 más
+días**: si todo corre cada domingo, dura **a lo más 63 días** (las de Talento,
+que corren cada noche, a lo más 57). Las **4 más
 nuevas** se quedan siempre, aunque sean viejas, y si las copias dejan de salir
 (una falla que nadie arregla), las que ya están no se destruyen hasta que salga
 una buena (`configuracion.mjs`, `LIMITES`). Una persona que pidió que la borren
-sigue en las copias hasta que salen: eso es lo que dice el aviso de privacidad.
+sigue en las copias hasta que salen. El aviso de privacidad del sitio y del
+sistema lo dice; **el de Talento todavía no**: hay que sumarlo antes de invitar a
+nadie de fuera del equipo, con lo legal de D1
+(`arquitectura/talento/rondas/r9-entorno-de-prueba/especificacion.md`). Hasta
+entonces, no le responda a nadie de Talento que el aviso ya se lo decía.
 
 ## Qué pasa si algo falla
 
@@ -67,7 +88,9 @@ corrida termina en rojo y GitHub le manda un correo (paso 7).
 |---|---|---|
 | «Copias apagadas» (en verde) | No hay nada cargado en el entorno `copias` | Si ya debían estar encendidas, haga los pasos de abajo |
 | «Copias a medias» | Falta alguno de los nombres que dice | Cárguelo en el entorno `copias` |
-| «la conexión no es de coddvisor-web» (o de sistema) | Los dos secretos de conexión están cruzados | Revise cuál es cuál (paso 5) |
+| «la conexión no es de coddvisor-web» (o de sistema, o de Talento) | Los secretos de conexión están cruzados | Revise cuál es cuál (paso 5) |
+| «La copia trae control.padron_...» | La herramienta de Supabase no dejó fuera una tabla que no se copia | **No se guardó**. Pásele el registro de la corrida al equipo |
+| «Reloj desconocido» | Alguien cambió un reloj del flujo y no el de `configuracion.mjs` | Que los dos digan lo mismo, en una solicitud |
 | «no se salta la seguridad por fila» | La conexión no es del rol `postgres` | Use la dirección del rol `postgres` (paso 5) |
 | «La copia no trae ... tablas» o «no quedó igual» | La copia no sirve: le falta algo o no se restaura igual | **No se guardó**, y las anteriores siguen ahí. Pásele el registro de la corrida al equipo. Mientras tanto, siguen las copias diarias de Supabase (7 días) |
 | «no es privado» | Alguien volvió público el repositorio de las copias | Vuélvalo privado. No se subió nada |
@@ -167,6 +190,7 @@ En **Environment secrets** → **Add environment secret**:
 | Nombre | Valor |
 |---|---|
 | `CODDVISOR_COPIA_SISTEMA_CONEXION` | La dirección de `coddvisor-sistema` con el rol `postgres`, por el **Session pooler**, con `?sslmode=require` al final. Es la misma que `CODDVISOR_MIGRAR_CONEXION` del entorno `base-real`: cómo se arma está en `herramientas/migrador/LEEME.md`, paso 1 |
+| `CODDVISOR_COPIA_TALENTO_CONEXION` | Lo mismo, pero del proyecto **coddvisor-talento-comunidad**: el rol `postgres`, por el **Session pooler**, con `?sslmode=require`. Es la misma dirección que `TALENTO_MIGRAR_CONEXION` del entorno `talento`, pegada aquí aparte: cada entorno guarda la suya (paso A7 del plan de R9). Compruebe arriba a la izquierda que el proyecto abierto es ese |
 | `CODDVISOR_COPIA_SITIO_CONEXION` | Lo mismo, pero del proyecto **coddvisor-web**. Compruebe arriba a la izquierda que el proyecto abierto es ese. Si no tiene su contraseña, **Project Settings → Database → Reset database password**: el sitio no entra con ella (usa las llaves de la API), así que cambiarla no corta nada |
 | `CODDVISOR_COPIA_TOKEN` | El token del paso 3 |
 | `CODDVISOR_COPIA_DESTINATARIOS` | Las dos líneas públicas del paso 1 (`age1...`), una por línea. Van como secreto aunque no lo sean: si alguna vez se pega una privada por error, GitHub la tapa en el registro |
@@ -184,8 +208,8 @@ Actions** del repositorio: lo del repositorio lo lee cualquier flujo.
 
 La herramienta de Supabase saca la copia con su propio cliente, que no recibe
 el `?sslmode=require` de la dirección: si la base acepta conexiones sin cifrar,
-la copia podría viajar sin cifrar. En **cada** proyecto (`coddvisor-sistema` y
-`coddvisor-web`): **Project Settings → Database → SSL Configuration** → encienda
+la copia podría viajar sin cifrar. En **cada** proyecto (`coddvisor-sistema`,
+`coddvisor-web` y `coddvisor-talento-comunidad`): **Project Settings → Database → SSL Configuration** → encienda
 **Enforce SSL on incoming connections**. Si algo del sistema o del sitio se
 conectara sin cifrar, dejaría de entrar; hoy todo entra cifrado (el migrador, el
 servicio y la ceremonia lo exigen).
@@ -193,9 +217,9 @@ servicio y la ceremonia lo exigen).
 ### 6. La primera copia
 
 **Actions** → **Copias de respaldo** → **Run workflow** → rama `main` → **Run
-workflow**. Tarda unos diez minutos. Tienen que quedar en verde «Copiar sitio» y
-«Copiar sistema», y en `coddvisor-copias` → **Releases** tienen que aparecer
-dos copias, cada una con sus notas: la fecha, las dos huellas y cuántas tablas
+workflow**. Tarda unos diez minutos. A mano se copian las tres: tienen que quedar
+en verde «Copiar sitio», «Copiar sistema» y «Copiar talento», y en
+`coddvisor-copias` → **Releases** tienen que aparecer tres copias, cada una con sus notas: la fecha, las dos huellas y cuántas tablas
 y filas trae.
 
 Después, haga la prueba de cada trimestre (abajo) con esa primera copia. **Hasta
@@ -206,15 +230,22 @@ que no la abra con su llave, la copia no cuenta.**
 Su foto → **Settings** → **Notifications** → **Actions**: marque **Email** y
 **Only notify for failed workflows**.
 
-Ojo: cuando falla una corrida **del domingo**, GitHub le avisa a quien cambió por
-última vez la línea del reloj en el flujo (hoy, la cuenta que firmó este
-cambio), no a quien marcó la casilla. Por eso la alarma de verdad es el chequeo
-del primer lunes, abajo.
+Ojo: cuando falla una corrida **del reloj** (la del domingo o la de cada noche),
+GitHub le avisa solo a quien cambió por última vez esa línea del reloj en el
+flujo (hoy, la cuenta de las sesiones que firmó el cambio), no a quien marcó la
+casilla. La casilla sirve para las corridas que usted lanza a mano. Así que una
+copia que falla cada noche puede no avisarle a nadie que decida: la alarma de
+verdad son los chequeos de su calendario, abajo. Con solo el del primer lunes,
+una falla que empieza el día después pasa casi un mes sin que nadie la vea; por
+eso la de Talento, que tiene datos personales, se mira cada lunes.
 
 Y en su calendario:
 
-- **El primer lunes de cada mes**: abra `coddvisor-copias` → **Releases** y mire
-  que la copia más nueva de cada base tenga menos de 8 días. Si no, algo dejó de
+- **Cada lunes**: abra `coddvisor-copias` → **Releases** y mire que la copia
+  más nueva de Talento tenga menos de 2 días. Si no, falla desde hace días sin
+  avisar: mire la última corrida de «Copias de respaldo».
+- **El primer lunes de cada mes**: en el mismo lugar, mire que la copia más
+  nueva del sitio y del sistema tenga menos de 8 días. Si no, algo dejó de
   correr sin avisar (la última fila de la tabla de arriba).
 - **Cada tres meses**: la prueba de cada trimestre.
 - **Dos semanas antes de que venza el token**: hacer otro y reemplazarlo.
@@ -247,7 +278,7 @@ su computadora, con la llave que guardó en el paso 1.
    ```
 
    El número tiene que ser la «Huella SHA-256 de lo que tiene adentro». Y
-   `tar -tzf copia.tar.gz` tiene que listar los seis archivos de la tabla de
+   `tar -tzf copia.tar.gz` tiene que listar los siete archivos de la tabla de
    arriba.
 
 4. Borre lo abierto y la llave: `rm ~/Downloads/copia.tar.gz ~/llave-copias-fundadora.txt`.
@@ -273,8 +304,11 @@ repositorio: una copia abierta tiene datos personales y el repositorio es
 público.
 
 ```bash
-docker run -d --name copia-de-prueba -e POSTGRES_PASSWORD=solo-en-esta-computadora -p 54329:5432 ghcr.io/supabase/postgres:17.12.0.005
+docker run -d --name copia-de-prueba -e POSTGRES_PASSWORD=solo-en-esta-computadora -p 54329:5432 ghcr.io/supabase/postgres:17.12.0.005 postgres -c config_file=/etc/postgresql/postgresql.conf
 ```
+
+El final (`postgres -c config_file=...`) arranca la base como un proyecto de
+Supabase, con pg_cron y pg_net: sin él, la copia de Talento no se restaura.
 
 Espere a que esté lista (tarda unos segundos; si no, sale «psql terminó con el
 código 2»):
@@ -305,7 +339,11 @@ ensayo del flujo hace exactamente esto en cada solicitud que toca las copias.
    mientras dura; **Restore to a new project** hace una copia aparte sin tocar
    el proyecto.
 2. **Si eso no está** (se borró el proyecto, se perdió la cuenta, Supabase no
-   responde por días), se usa esta copia, en un proyecto nuevo de Supabase. Esa
+   responde por días), se usa esta copia, en un proyecto nuevo de Supabase. En
+   el de Talento, después hay que correr «Preparar la base de Talento» (las
+   claves, la llave del portero y el reloj de los trabajos) y «Padrón de la
+   SUNAT» (el padrón, que la copia no trae); hasta esa carga, publicar un aviso
+   responde «no disponible». Esa
    ceremonia todavía no tiene su flujo: es la siguiente pieza de la propuesta
    («Lo que queda para después»). `restaurar.mjs` ya sabe restaurar como
    postgres, que es lo que habría en un proyecto nuevo, pero hoy solo acepta una

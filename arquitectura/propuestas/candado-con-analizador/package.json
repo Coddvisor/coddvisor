@@ -1,0 +1,9 @@
+{
+  "name": "prototipo-candado-con-analizador",
+  "private": true,
+  "description": "Prototipo de medición. No es parte del workspace ni del producto.",
+  "type": "module",
+  "dependencies": {
+    "@libpg-query/parser": "17.8.0"
+  }
+}

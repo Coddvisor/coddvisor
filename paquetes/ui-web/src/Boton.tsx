@@ -1,6 +1,8 @@
 // El botón del catálogo. Una vista lleva un solo botón principal, el ámbar
 // (EX-10); lo demás es secundario o enlace. Ocupado, no se toca dos veces, lo
-// anuncia (aria-busy) y muestra su ícono de espera sin apagarse (EX-20).
+// anuncia (aria-busy) y muestra su ícono de espera sin apagarse (EX-20). No
+// lleva disabled mientras trabaja: apagado soltaría el foco, y quien usa
+// teclado volvería al principio de la página (WCAG 2.4.3).
 import { boton, type PropsDeBoton } from "@coddvisor/ui-recetas";
 import type { ComponentProps, ReactNode } from "react";
 import { IconoEspera } from "./Iconos.tsx";
@@ -20,6 +22,7 @@ export function Boton({
   icono,
   type = "button",
   disabled,
+  onClick,
   children,
   ...resto
 }: PropsDelBoton) {
@@ -27,8 +30,15 @@ export function Boton({
     <button
       {...resto}
       type={type}
-      disabled={disabled === true || cargando}
+      // Trabajando manda cargando, aunque la pantalla además lo pida apagado.
+      disabled={!cargando && disabled === true}
+      aria-disabled={cargando || undefined}
       aria-busy={cargando || undefined}
+      // Frenar el clic frena también el envío del formulario, con Enter incluido.
+      onClick={(e) => {
+        if (cargando) return e.preventDefault();
+        onClick?.(e);
+      }}
       className={boton({ intent, ancho })}
     >
       {cargando ? <IconoEspera /> : icono}

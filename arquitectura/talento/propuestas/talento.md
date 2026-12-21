@@ -2139,8 +2139,10 @@ quita el freno para todo a la vez. Las páginas de Supabase no coinciden en si
 el freno es inmediato o tiene un plazo de gracia: se confirma con su soporte.
 En el tercer año, Talento sola gastaría las llamadas incluidas antes del día 7
 de cada mes, y el tope ahorraría unos 20 USD a cambio de arriesgar el panel. La
-comunidad ya comparte ese mismo cupo. Es una decisión de la fundadora antes
-de abrir («Lo que falta antes de construir», punto 14).
+comunidad ya comparte ese mismo cupo. La decidió la fundadora el 20-dic-2026
+(«Lo que falta antes de construir», punto 14), y desde ese día el panel de los
+negocios va en su propia organización
+([../../propuestas/bases-por-producto.md](../../propuestas/bases-por-producto.md)).
 
 **Cuánto cuesta Talento en el tercer año**, con supuestos que se miden antes
 de abrir: los programas de Cloudflare, la función, los datos que salen y el
@@ -2452,7 +2454,12 @@ En este orden. Lo que puede cambiar la estructura va primero.
     pero igual se cobra. El tope de gasto tendrá que salir de todos modos,
     porque en el tercer año el disco del ERP solo pasa los 8 GB incluidos.
     Como la comunidad comparte ese cupo, la decisión vale también para
-    ella.
+    ella. (Desde el 20-dic-2026 el ERP va en su propia organización: su
+    disco ya no cuenta en esta.) **Decidido el 20-dic-2026:** sigue encendido mientras se
+    construye y se apaga el día que abre Talento, con estas tres cosas
+    puestas y una revisión del consumo cada lunes
+    ([../../propuestas/bases-por-producto.md](../../propuestas/bases-por-producto.md),
+    «Lo que decidió la fundadora después de aprobarla»).
 15. **Aprobar los planes y sus precios** después de probarlos con dueños, y
     decidir cuántas publicaciones trae Coddvisor ERP.
 16. **Las diez decisiones del 30-nov-2026**, que la fundadora revisó una por

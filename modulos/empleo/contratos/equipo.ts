@@ -2,30 +2,14 @@
 // su resolución, y su app de códigos.
 import { z } from "@hono/zod-openapi";
 import { ReportesDelCaso } from "./reporte.ts";
+import { MOTIVOS_DE_ENTRADA } from "./valores.ts";
 
 /**
- * Por qué entró un caso a la cola: el primer aviso del negocio, el negocio
- * que canceló demasiadas entrevistas aceptadas (decisión del 7-dic-2026) o
- * un aviso reportado (RF-TAL-17, desde R5), o un aviso que el equipo retiró
- * por un reporte y el negocio vuelve a publicar (aviso_retirado, desde R5).
- * Se decide como un primer aviso.
+ * Por qué entró un caso a la cola: los motivos de valores.ts.
  * Las respuestas lo dan como texto, para no romper a quien ya las lee.
  */
-export const MotivoDeEntrada = z.enum([
-  "primer_aviso",
-  "cancelaciones",
-  "reporte",
-  "aviso_retirado",
-]);
+export const MotivoDeEntrada = z.enum(MOTIVOS_DE_ENTRADA);
 export type MotivoDeEntrada = z.infer<typeof MotivoDeEntrada>;
-
-/** La clave del texto de cada motivo de entrada. */
-export const CLAVE_DEL_MOTIVO_DE_ENTRADA: Readonly<Record<MotivoDeEntrada, string>> = {
-  primer_aviso: "talento.equipo.motivo_de_entrada.primer_aviso",
-  cancelaciones: "talento.equipo.motivo_de_entrada.cancelaciones",
-  reporte: "talento.equipo.motivo_de_entrada.reporte",
-  aviso_retirado: "talento.equipo.motivo_de_entrada.aviso_retirado",
-};
 
 export const CasoDeLaCola = z.object({
   id: z.uuid(),
