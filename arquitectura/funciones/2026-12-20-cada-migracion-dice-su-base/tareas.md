@@ -97,13 +97,13 @@ trae el resto.
   esperan al paso 11, y cada una existe. Necesita: T14. Cumple: BD-16.
   Hecho cuando: una tabla inventada de `tesoreria` en la base pública es una
   falta. (hecha por FA, 2026-12-20)
-- [ ] T20 La regla 6 en el texto, primera parte: la carpeta pública y la del
+- [x] T20 La regla 6 en el texto, primera parte: la carpeta pública y la del
   ERP. Necesita: T14, T5. Cumple: RNF-PRO-05.
-  Hecho cuando: sus cuatro casos fallan, cada uno con la carpeta a la que va.
-- [ ] T21 La regla 6 en el texto, segunda parte: la común. Necesita: T20.
+  Hecho cuando: sus cuatro casos fallan, cada uno con la carpeta a la que va. (hecha por FA, 2026-12-20)
+- [x] T21 La regla 6 en el texto, segunda parte: la común. Necesita: T20.
   Cumple: RNF-PRO-05.
   Hecho cuando: los cinco casos de la común y el esquema sin dueño fallan, y
-  pasan el código de permiso y la corrección de las 9 tablas.
+  pasan el código de permiso y la corrección de las 9 tablas. (hecha por FA, 2026-12-20)
 - [ ] T22 `nace-gestion` con `migrar()` en PGlite: dos corridas, y el orden
   entre las dos bases. Necesita: T16. Cumple: CT-01, BD-16.
   Hecho cuando: «el migrador se niega con una común atrasada», «el migrador
