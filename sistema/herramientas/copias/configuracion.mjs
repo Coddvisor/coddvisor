@@ -114,8 +114,9 @@ export const ESQUEMAS_DE_LA_PLATAFORMA = ['extensions'];
 export const RELOJES = {
   // Cada domingo a las 9:17 UTC (4:17 en Lima), cuando nadie une cambios.
   semanal: '17 9 * * 0',
-  // Cada día a las 8:47 UTC (3:47 en Lima). No coincide con la semanal: una
-  // corrida no espera a la otra.
+  // Cada día a las 8:47 UTC (3:47 en Lima), media hora antes que la semanal.
+  // Comparten la fila «copias-main» del flujo: si un domingo se juntan, la
+  // segunda espera a la primera.
   diario: '47 8 * * *',
 };
 

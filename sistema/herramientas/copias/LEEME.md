@@ -72,7 +72,11 @@ que corren cada noche, a lo más 57). Las **4 más
 nuevas** se quedan siempre, aunque sean viejas, y si las copias dejan de salir
 (una falla que nadie arregla), las que ya están no se destruyen hasta que salga
 una buena (`configuracion.mjs`, `LIMITES`). Una persona que pidió que la borren
-sigue en las copias hasta que salen: eso es lo que dice el aviso de privacidad.
+sigue en las copias hasta que salen. El aviso de privacidad del sitio y del
+sistema lo dice; **el de Talento todavía no**: hay que sumarlo antes de invitar a
+nadie de fuera del equipo, con lo legal de D1
+(`arquitectura/talento/rondas/r9-entorno-de-prueba/especificacion.md`). Hasta
+entonces, no le responda a nadie de Talento que el aviso ya se lo decía.
 
 ## Qué pasa si algo falla
 
@@ -226,16 +230,22 @@ que no la abra con su llave, la copia no cuenta.**
 Su foto → **Settings** → **Notifications** → **Actions**: marque **Email** y
 **Only notify for failed workflows**.
 
-Ojo: cuando falla una corrida **del domingo**, GitHub le avisa a quien cambió por
-última vez la línea del reloj en el flujo (hoy, la cuenta que firmó este
-cambio), no a quien marcó la casilla. Por eso la alarma de verdad es el chequeo
-del primer lunes, abajo.
+Ojo: cuando falla una corrida **del reloj** (la del domingo o la de cada noche),
+GitHub le avisa solo a quien cambió por última vez esa línea del reloj en el
+flujo (hoy, la cuenta de las sesiones que firmó el cambio), no a quien marcó la
+casilla. La casilla sirve para las corridas que usted lanza a mano. Así que una
+copia que falla cada noche puede no avisarle a nadie que decida: la alarma de
+verdad son los chequeos de su calendario, abajo. Con solo el del primer lunes,
+una falla que empieza el día después pasa casi un mes sin que nadie la vea; por
+eso la de Talento, que tiene datos personales, se mira cada lunes.
 
 Y en su calendario:
 
-- **El primer lunes de cada mes**: abra `coddvisor-copias` → **Releases** y mire
-  que la copia más nueva del sitio y del sistema tenga menos de 8 días, y la de
-  Talento menos de 2. Si no, algo dejó de
+- **Cada lunes**: abra `coddvisor-copias` → **Releases** y mire que la copia
+  más nueva de Talento tenga menos de 2 días. Si no, falla desde hace días sin
+  avisar: mire la última corrida de «Copias de respaldo».
+- **El primer lunes de cada mes**: en el mismo lugar, mire que la copia más
+  nueva del sitio y del sistema tenga menos de 8 días. Si no, algo dejó de
   correr sin avisar (la última fila de la tabla de arriba).
 - **Cada tres meses**: la prueba de cada trimestre.
 - **Dos semanas antes de que venza el token**: hacer otro y reemplazarlo.
