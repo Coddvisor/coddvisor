@@ -278,6 +278,7 @@
   "talento.equipo.clave": "Clave para la app",
   "talento.equipo.codigo_no_vale": "Ese código no corresponde o ya se usó. Espere el siguiente y escríbalo.",
   "talento.equipo.no_es_del_equipo": "Esta página es solo para el equipo de Coddvisor.",
+  "talento.equipo.sin_la_cola": "Su rol en el equipo de Coddvisor no incluye la revisión de avisos.",
   "talento.equipo.cola_vacia": "No hay avisos esperando su revisión.",
   "talento.equipo.entro": "Llegó el {fecha}",
   "talento.equipo.entro_hoy": "Llegó hoy",

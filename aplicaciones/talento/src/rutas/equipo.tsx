@@ -17,6 +17,7 @@ import {
   type MotivoDeEntrada,
   type Resuelto,
 } from "@coddvisor/empleo/contratos";
+import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -58,6 +59,7 @@ const motivoDeEntrada = (m: string) => {
 
 type Estado =
   | { paso: "fuera" }
+  | { paso: "sin_la_cola" }
   | { paso: "anotar" }
   | { paso: "codigo"; clave: string | null }
   | { paso: "cola"; cola: Cola; cat: Catalogos };
@@ -66,14 +68,19 @@ async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
   if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
   // Sin el segundo paso, sin ser del equipo o con un rol que no ve la cola, la
-  // cola responde que no existe (R13, decisión 6). El segundo paso dice si falta
-  // el código; el menú según el rol llega con las pantallas del panel (R13, T25).
+  // cola responde que no existe (R13, decisión 6). El segundo paso dice si es del
+  // equipo, y la cuenta, qué partes ve su rol.
   if (cola.estado !== 404) throw new Error(cola.clave);
   const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
     "/api/equipo/segundo-paso",
   );
   if (app.estado === 401) throw redirect({ to: "/entrar" });
   if (!app.ok) return { paso: "fuera" };
+  // Es del equipo. Si su rol no ve la cola, el código no se la abre: se dice y no
+  // se le pide, o lo pediría sin fin. Si la cuenta no responde, se sigue al código.
+  const cuenta = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+  if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("cola") === false)
+    return { paso: "sin_la_cola" };
   return app.datos.situacion === "sin_anotar"
     ? { paso: "anotar" }
     : { paso: "codigo", clave: null };
@@ -167,6 +174,9 @@ function Equipo() {
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {estado.paso === "fuera" ? (
         <Parrafo>{texto("talento.equipo.no_es_del_equipo")}</Parrafo>
+      ) : null}
+      {estado.paso === "sin_la_cola" ? (
+        <Parrafo>{texto("talento.equipo.sin_la_cola")}</Parrafo>
       ) : null}
       {estado.paso === "anotar" ? (
         <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
