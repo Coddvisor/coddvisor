@@ -777,6 +777,9 @@ export const editarAviso = createRoute({
   validateSearch: (s: Record<string, unknown>): { guardado?: true } =>
     s.guardado === true ? { guardado: true } : {},
   loader: ({ params }) => cargar(params.id),
+  // Al volver se lee de nuevo, sin mostrar antes lo de la visita anterior: el editor parte
+  // de la versión vigente y con ella decide si lo escrito todavía vale.
+  gcTime: 0,
   component: function EditarAviso() {
     const datos = editarAviso.useLoaderData();
     const { guardado } = editarAviso.useSearch();
