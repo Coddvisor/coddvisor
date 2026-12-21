@@ -6,7 +6,9 @@
 // mano. Hasta el 17-dic-2026 corría solo a mano (decisión 17 de R9); desde
 // entonces publica al unir, como el servicio y el repartidor
 // (arquitectura/propuestas/publicar-al-unir.md).
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
@@ -304,6 +306,63 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
     // Con --fail, curl no dejaría el cuerpo de un 404 para leerlo.
     const pedido = paso.split("\n").find((l) => l.includes("/aviso/no-existe")) ?? "";
     assert.notMatch(pedido, /--fail/);
+  });
+
+  /**
+   * Corre el último paso tal cual, con un «curl» y un «sleep» de mentira: nada
+   * sale de la computadora. `salud` y `aviso` son los estados que responden.
+   */
+  function comprobar(salud: number, aviso: number) {
+    const guion = (paso.split(/\n {8}run: \|\n/)[1] ?? "").split("\n\n")[0] ?? "";
+    assert.notStrictEqual(guion, "");
+    const de_mentira = `
+      sleep() { :; }
+      curl() {
+        local salida=/dev/null cabeceras=/dev/null url="\${@: -1}" estado=200 cuerpo="" decir=""
+        while [ $# -gt 1 ]; do
+          case "$1" in --output) salida="$2" ;; --dump-header) cabeceras="$2" ;; --write-out) decir=si ;; esac
+          shift
+        done
+        case "$url" in
+          */functions/v1/*) estado=403 ;;
+          */api/salud) estado=${salud}; cuerpo='{"ok":true}' ;;
+          */aviso/no-existe) estado=${aviso}; cuerpo='Este aviso ya no está' ;;
+          *) cuerpo='data-producto="talento"' ;;
+        esac
+        printf 'x-robots-tag: noindex\\n' > "$cabeceras"
+        printf '%s' "$cuerpo" > "$salida"
+        [ -z "$decir" ] || printf '%s' "$estado"
+      }
+    `;
+    const carpeta = mkdtempSync(join(tmpdir(), "talento-comprobar-"));
+    const r = spawnSync("bash", ["-c", `${de_mentira}\n${guion}`], {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        RUNNER_TEMP: carpeta,
+        TALENTO_ORIGEN: "https://talento.coddvisor.test",
+        TALENTO_SUPABASE_PROYECTO: "proyecto-de-prueba",
+      },
+    });
+    rmSync(carpeta, { recursive: true, force: true });
+    return { estado: r.status, dicho: r.stdout };
+  }
+
+  it("RF-TAL-31: con todo bien, la corrida termina en verde", () => {
+    assert.strictEqual(comprobar(200, 404).estado, 0);
+  });
+
+  // La versión anterior del Worker no cambia la función que arma la cabecera.
+  it("RF-TAL-31: si falla solo el enlace del aviso, pide revisar la función y no volver atrás", () => {
+    const { estado, dicho } = comprobar(200, 200);
+    assert.strictEqual(estado, 1);
+    assert.match(dicho, /::error::.*aviso.*No vuelva a la versión anterior.*función talento/);
+  });
+
+  it("RNF-SEG-01: si falla la web o la salud, se sigue pidiendo volver a la versión anterior", () => {
+    const { estado, dicho } = comprobar(500, 404);
+    assert.strictEqual(estado, 1);
+    assert.match(dicho, /::error::Talento no responde como debe\. Vuelva a la versión anterior/);
   });
 });
 

@@ -26,9 +26,12 @@
 # secreto, cuatro cosas: que la salud responde por el Worker, que llamar la
 # función directo da 403, que la dirección responde la web real con «noindex» y
 # no la maqueta, y que el enlace de un aviso que no existe responde 404 diciendo
-# que ya no está (RF-TAL-31: la cabecera de un aviso compartido). Si algo falla,
-# volver atrás es promover la versión anterior en el panel de Cloudflare
-# (Implementaciones): es la maqueta, y la dirección nunca queda vacía.
+# que ya no está (RF-TAL-31: la cabecera de un aviso compartido). Si falla solo
+# lo del aviso, no se vuelve atrás: la versión anterior del Worker no cambia la
+# función. Si falla otra cosa, volver atrás es promover la versión anterior en el
+# panel de Cloudflare (Implementaciones): es la publicación anterior de la web, y
+# la dirección nunca queda vacía. Como cada corrida cambia el secreto, con esa
+# versión /api puede responder 403 hasta volver a correr el flujo.
 #
 # Cada paso ve solo lo que usa: el token de Supabase y el de Cloudflare nunca
 # están juntos en el mismo paso. Nada se escribe en el registro ni en el entorno
@@ -280,7 +283,7 @@ jobs:
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --config "$RUNNER_TEMP/talento/wrangler.json" --secrets-file "$RUNNER_TEMP/talento-secretos/worker.json"
       # Como cualquiera desde afuera, sin ningún secreto. Espera y reintenta,
       # porque la publicación tarda en llegar a todo Cloudflare. Si no responde
-      # así, termina en rojo y se vuelve a la versión anterior en el panel.
+      # así, termina en rojo y dice qué hacer.
       - name: Comprobar la salud, la puerta y la web real
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -295,19 +298,26 @@ jobs:
             puerta="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$directo" || true)"
             curl --silent --show-error --fail --dump-header "$RUNNER_TEMP/cabeceras" --output "$RUNNER_TEMP/pagina" "$TALENTO_ORIGEN/" || true
             aviso="$(curl --silent --show-error --dump-header "$RUNNER_TEMP/cabeceras-del-aviso" --output "$RUNNER_TEMP/pagina-del-aviso" --write-out '%{http_code}' "$TALENTO_ORIGEN/aviso/no-existe" || true)"
+            resto=mal
             if [ "$salud" = 200 ] && grep -q '"ok":true' "$RUNNER_TEMP/salud" \
               && [ "$puerta" = 403 ] \
               && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras" \
               && grep -q 'data-producto="talento"' "$RUNNER_TEMP/pagina" \
-              && [ "$aviso" = 404 ] \
-              && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras-del-aviso" \
-              && grep -q 'Este aviso ya no está' "$RUNNER_TEMP/pagina-del-aviso" \
               && ! grep -qi 'prototipo' "$RUNNER_TEMP/pagina"; then
-              echo "La salud responde por el Worker, la función rechaza la llamada directa y $TALENTO_ORIGEN responde la web real con noindex."
-              exit 0
+              resto=bien
+              if [ "$aviso" = 404 ] \
+                && grep -qi '^x-robots-tag: noindex' "$RUNNER_TEMP/cabeceras-del-aviso" \
+                && grep -q 'Este aviso ya no está' "$RUNNER_TEMP/pagina-del-aviso"; then
+                echo "La salud responde por el Worker, la función rechaza la llamada directa y $TALENTO_ORIGEN responde la web real con noindex."
+                exit 0
+              fi
             fi
             echo "Intento $intento: salud=$salud, llamada directa=$puerta (debe ser 403), aviso que no existe=$aviso (debe ser 404 y decir que ya no está); todavía no responde como la web real."
           done
+          if [ "$resto" = bien ]; then
+            echo "::error::La web y /api responden, pero el enlace de un aviso no. No vuelva a la versión anterior: no cambia la función. Revise el registro de la función talento en Supabase y el del Worker, y vuelva a correr este flujo."
+            exit 1
+          fi
           echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise."
           exit 1
 
