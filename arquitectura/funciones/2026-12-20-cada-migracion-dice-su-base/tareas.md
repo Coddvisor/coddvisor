@@ -62,10 +62,10 @@ trae el resto.
   Necesita: T3. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba de `herramientas/` exige las cuatro después de las
   rutas incluidas y antes de `'!**/*.md'`, que sigue última.
-- [ ] T12 La siembra partida: `sembrarComunPeru`, `sembrarMediosPeru` y
+- [x] T12 La siembra partida: `sembrarComunPeru`, `sembrarMediosPeru` y
   `sembrarPeru`, que sigue igual. Cumple: BD-16.
   Hecho cuando: «15 sentencias, con la misma huella» pasa antes y después del
-  cambio.
+  cambio. (hecha por FA, 2026-12-20)
 - [x] T13 `baseMigrada(base, copias)`, con una copia guardada por base, y
   `plantilla.test.ts` por base. Necesita: T3. Cumple: BD-15.
   Hecho cuando: «la copia es igual a migrar de cero» pasa en las dos bases. (hecha por FA, 2026-12-20)
