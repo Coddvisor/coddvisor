@@ -5,7 +5,7 @@
 // copiarlas (revisión de base de R3).
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import { baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 import { enPersona, type Negocio, negocioNuevo, sembrarTalento } from "./talento.ts";
 
@@ -13,7 +13,7 @@ const R3 = "20261209100000_empleo_postulaciones.sql";
 let db: PGlite;
 let g: Negocio;
 beforeAll(async () => {
-  const todas = await listarMigraciones();
+  const todas = await migracionesDe("talento-comunidad");
   db = await baseVacia();
   await crearMigrador(db);
   await aplicarMigraciones(

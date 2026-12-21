@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-12
-Aprobó: DR, 2026-12-12
+Aprobó: FA, 2026-12-20
 
 Lo armó el subagente `arquitecto` con la especificación aprobada, las bases y el
 código de `main` del 12-dic-2026 (`b9a3b9ee`, que ya trae los planes de la entrada y
@@ -523,8 +523,10 @@ otra rama.
   en el sistema que quiera publicar en Talento completa antes su RUC y su dirección.
   `empleo.trabajo_ruc_de` responde «sin RUC» cuando no hay identificador, y una prueba
   nueva de `empleo` (RF-TAL-04) lo cuida.
-- **«La web arranca» (FE):** la situación tributaria de la empresa ya existe como dato
-  con fecha, y su menú la puede leer.
+- **«La web arranca» (FE y FA):** la situación tributaria de la empresa ya existe como dato
+  con fecha, y el menú no la lee: sale por los módulos encendidos y los permisos
+  (RF-PLA-01). Sus pruebas de que pasar de sin RUC al Nuevo RUS no cambia el menú
+  (T24 y T55 de su `tareas.md`) usan `configuracion.anotar_situacion` y esperan a T4.
 
 ## Skills y revisores
 
