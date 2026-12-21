@@ -1417,28 +1417,42 @@ begin
   if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.now() then
     raise exception 'La entrevista ya pasó' using errcode = 'CV077', detail = 'ya_paso';
   end if;
-  -- Cancelar una que la persona ya aceptó cuenta para la cola del equipo. Se
-  -- anota con el candado que las cuenta tomado y con la hora del reloj: una
-  -- resolución del equipo a la vez queda antes o después, nunca en medio. Tras
-  -- esa espera se revisa otra vez el permiso.
-  if v_entrevista.situacion = 'aceptada' then
-    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_tenant::text, 0));
-    perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
-  end if;
-  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'negocio', cancelada_en = pg_catalog.now()
-    where id = p_entrevista;
-  insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-    values (nucleo.uuid_nuevo(), v_postulacion.id, v_postulacion.cuenta_id, 'entrevista_cancelada', 'negocio',
-            pg_catalog.clock_timestamp(), p_entrevista);
-  if v_entrevista.situacion = 'aceptada' then
-    insert into control.cancelacion_del_negocio (entrevista_id, negocio_id, cancelada_en)
-      values (p_entrevista, v_tenant, pg_catalog.clock_timestamp());
-    perform empleo.revisar_cancelaciones(v_tenant, v_postulacion.aviso_publicado_id, v_local.pais_codigo);
-  end if;
+  perform empleo.cancelar_entrevista_por_el_negocio(v_tenant, v_postulacion, v_entrevista,
+    v_local.establecimiento_id, v_local.pais_codigo);
   perform nucleo.cerrar_puerta();
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'cancelar_entrevista', p_entrevista, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'cancelada'));
   return 'cancelada';
+end
+$function$
+;
+
+-- El núcleo de cancelar una entrevista del lado del negocio: la deja cancelada por el negocio y anota el paso en la línea de tiempo. Si la persona ya la había aceptado, con el candado empleo.cancelaciones del negocio revisa otra vez el permiso de revisar en el local, la anota en control.cancelacion_del_negocio con la hora del reloj y revisa si el negocio va a la cola del equipo (empleo.revisar_cancelaciones). Pide la puerta firmada abierta, la postulación y la entrevista trabadas, la entrevista vigente y, si es aceptada, que su hora no haya pasado. La llaman empleo.cancelar_entrevista_del_negocio y, desde R8, empleo.responder; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_por_el_negocio(p_tenant uuid, p_postulacion empleo.postulacion, p_entrevista empleo.entrevista, p_establecimiento uuid, p_pais_codigo text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Cancelar una que la persona ya aceptó cuenta para la cola del equipo. Se
+  -- anota con el candado que las cuenta tomado y con la hora del reloj: una
+  -- resolución del equipo a la vez queda antes o después, nunca en medio. Tras
+  -- esa espera se revisa otra vez el permiso.
+  if p_entrevista.situacion = 'aceptada' then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || p_tenant::text, 0));
+    perform empleo.revisar_permiso('talento.revisar_postulantes', p_establecimiento);
+  end if;
+  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'negocio', cancelada_en = pg_catalog.now()
+    where id = p_entrevista.id;
+  insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+    values (nucleo.uuid_nuevo(), p_postulacion.id, p_postulacion.cuenta_id, 'entrevista_cancelada', 'negocio',
+            pg_catalog.clock_timestamp(), p_entrevista.id);
+  if p_entrevista.situacion = 'aceptada' then
+    insert into control.cancelacion_del_negocio (entrevista_id, negocio_id, cancelada_en)
+      values (p_entrevista.id, p_tenant, pg_catalog.clock_timestamp());
+    perform empleo.revisar_cancelaciones(p_tenant, p_postulacion.aviso_publicado_id, p_pais_codigo);
+  end if;
 end
 $function$
 ;
