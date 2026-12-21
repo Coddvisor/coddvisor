@@ -69,10 +69,10 @@ trae el resto.
 - [x] T13 `baseMigrada(base, copias)`, con una copia guardada por base, y
   `plantilla.test.ts` por base. Necesita: T3. Cumple: BD-15.
   Hecho cuando: «la copia es igual a migrar de cero» pasa en las dos bases. (hecha por FA, 2026-12-20)
-- [ ] T14 La lista de destinos en `destinos.ts`, con las 9 tablas que esperan
+- [x] T14 La lista de destinos en `destinos.ts`, con las 9 tablas que esperan
   al paso 11, y su prueba de forma. Necesita: T13. Cumple: BD-16.
   Hecho cuando: un esquema inventado sin dueño es una falta, y todo lo de las
-  dos bases tiene dueño.
+  dos bases tiene dueño. (hecha por FA, 2026-12-20)
 - [ ] T15 Las pruebas del retiro, que fallan: la base del ERP sin nada de
   `talento-comunidad`, el inventario exacto de lo que cae y la guardia.
   Necesita: T14. Cumple: BD-16.
