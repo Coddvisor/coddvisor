@@ -112,10 +112,10 @@ trae el resto.
 - [ ] T23 La carrera `nace-gestion` en la imagen de Supabase. Necesita: T22.
   Cumple: RNF-PRO-05.
   Hecho cuando: pasa en Docker con el mismo inventario que en PGlite.
-- [ ] T24 Una foto por base: `foto-gestion/`, y `pnpm foto` escribe las dos.
+- [x] T24 Una foto por base: `foto-gestion/`, y `pnpm foto` escribe las dos.
   Necesita: T16. Cumple: BD-15.
   Hecho cuando: las dos fotos dicen lo mismo que sus migraciones, y cada una
-  escribe solo en su carpeta.
+  escribe solo en su carpeta. (hecha por FA, 2026-12-20)
 - [ ] T25 La deriva entre las dos fotos, con su lista cerrada. Necesita: T24,
   T14. Cumple: BD-14, BD-15.
   Hecho cuando: pasa con el retiro de verdad, sin más entradas que
