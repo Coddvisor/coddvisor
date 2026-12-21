@@ -1,8 +1,8 @@
 // Su equipo (RF-TAL-18, RF-NEG-04 y RF-NEG-05): las personas del negocio con
 // su rol, su local y su situación, y las invitaciones que nadie aceptó. Una
-// lista y un panel lateral (EX-08): invitar a alguien, el detalle de una
+// tabla y un panel lateral (EX-08): invitar a alguien, el detalle de una
 // persona (cambiar su rol, suspender o devolverle el acceso, darla de baja) y
-// sumar un local se hacen en el panel, sin salir de la lista. La invitación es
+// sumar un local se hacen en el panel, sin salir de la tabla. La invitación es
 // un enlace que se copia o se manda por WhatsApp.
 //
 // Invitar, cambiar un rol y devolver el acceso piden el segundo paso: si la
@@ -21,8 +21,9 @@ import {
   Boton,
   CampoDeTexto,
   Confirmacion,
+  ConIniciales,
   CopiarEnlace,
-  type FilaDeLista,
+  Encabezado,
   Formulario,
   ListaDeDatos,
   ListaDeFilas,
@@ -30,13 +31,13 @@ import {
   Parrafo,
   Pastilla,
   Selector,
+  Tabla,
   Tarjeta,
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
 import { operar, pedir } from "../cliente.ts";
-import { EnlaceALaPagina } from "../enlaces.ts";
 import { fecha, frase } from "../formato.ts";
 import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
@@ -602,37 +603,61 @@ function SuEquipo() {
     await releer();
   }
 
-  const filas: FilaDeLista[] = lista.map((i) => ({
-    id: i.id,
-    titulo: administra ? (
-      <Boton intent="enlace" onClick={() => setPanel({ tipo: "persona", id: i.id })}>
-        {i.esUsted ? texto("talento.integrantes.usted", { nombre: i.nombre }) : i.nombre}
-      </Boton>
-    ) : i.esUsted ? (
-      texto("talento.integrantes.usted", { nombre: i.nombre })
-    ) : (
-      i.nombre
-    ),
-    detalles: [i.correo, ...rolesDe(i, negocio.locales)],
-    estado: <SituacionDe i={i} />,
-  }));
+  const nombreDe = (i: Integrante) =>
+    i.esUsted ? texto("talento.integrantes.usted", { nombre: i.nombre }) : i.nombre;
 
   return (
     <>
-      <Titulo>{texto("talento.integrantes.titulo")}</Titulo>
-      <Parrafo>{texto("talento.integrantes.bajada")}</Parrafo>
-      {invita ? (
-        // Secundario: con un panel abierto, el único ámbar a la vista es el del panel (EX-10).
-        <Boton intent="secundario" ancho="completo" onClick={() => setPanel({ tipo: "invitar" })}>
-          {texto("talento.integrantes.invitar")}
-        </Boton>
-      ) : null}
+      <Encabezado
+        titulo={texto("talento.integrantes.titulo")}
+        bajada={texto("talento.integrantes.bajada")}
+        acciones={
+          // Secundario: con un panel abierto, el único ámbar a la vista es el del panel (EX-10).
+          invita ? (
+            <Boton
+              intent="secundario"
+              ancho="completo"
+              onClick={() => setPanel({ tipo: "invitar" })}
+            >
+              {texto("talento.integrantes.invitar")}
+            </Boton>
+          ) : null
+        }
+      />
       <Hecho mensaje={mensaje} />
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {lista.length <= 1 && pagina.invitaciones.length === 0 ? (
         <Parrafo tono="suave">{texto("talento.integrantes.vacio")}</Parrafo>
       ) : null}
-      <ListaDeFilas nombre={texto("talento.integrantes.lista")} filas={filas} />
+      <Tabla
+        nombre={texto("talento.integrantes.lista")}
+        columnas={[
+          { clave: "persona", titulo: texto("talento.integrantes.persona") },
+          { clave: "rol", titulo: texto("talento.integrantes.rol_de") },
+        ]}
+        filas={lista.map((i) => ({
+          id: i.id,
+          celdas: {
+            persona: (
+              <ConIniciales nombre={i.nombre}>
+                {administra ? (
+                  <Boton intent="enlace" onClick={() => setPanel({ tipo: "persona", id: i.id })}>
+                    {nombreDe(i)}
+                  </Boton>
+                ) : (
+                  <Parrafo>{nombreDe(i)}</Parrafo>
+                )}
+                <Parrafo tono="suave">{i.correo}</Parrafo>
+                {/* Con su persona y no en otra columna: en el teléfono se ve sin correr la tabla. */}
+                <SituacionDe i={i} />
+              </ConIniciales>
+            ),
+            // Cada papel con su local, uno por renglón: un bloque sin más, que en la computadora hereda de
+            // la celda el no partirse (un párrafo se partiría y dejaría la columna en un hilo).
+            rol: rolesDe(i, negocio.locales).map((r) => <div key={r}>{r}</div>),
+          },
+        }))}
+      />
       {siguiente ? (
         <Boton intent="secundario" ancho="completo" cargando={cargando} onClick={verMas}>
           {texto("talento.integrantes.mas")}
@@ -686,7 +711,6 @@ function SuEquipo() {
           {texto("talento.integrantes.sumar_local")}
         </Boton>
       ) : null}
-      <EnlaceALaPagina to="/avisos">{texto("talento.avisos.titulo")}</EnlaceALaPagina>
 
       <PanelLateral
         abierto={panel?.tipo === "invitar"}
@@ -739,7 +763,7 @@ function SuEquipo() {
 export const integrantes = createRoute({
   getParentRoute: () => raiz,
   path: "/negocio/equipo",
-  staticData: { lado: "negocio", pestana: "su_equipo", ancho: "columna" },
+  staticData: { lado: "negocio", pestana: "su_equipo", ancho: "ancha" },
   loader: cargar,
   component: SuEquipo,
 });

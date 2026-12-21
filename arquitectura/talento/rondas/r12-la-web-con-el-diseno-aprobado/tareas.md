@@ -360,10 +360,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
 - [ ] T74 La conversación del negocio con el armado de la maqueta, solo
   desde «Me interesa». Necesita: T54. Cumple: EX-08. Hecho cuando: sus
   pruebas pasan.
-- [ ] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
+- [x] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
   «Invitar» arriba, los papeles por local, el segundo paso y las
   invitaciones pendientes. Necesita: T62. Cumple: EX-08. Hecho cuando: las
-  pruebas de invitar pasan.
+  pruebas de invitar pasan. (hecha por FA, 2026-12-21)
 - [ ] T76 Su equipo, 2: cada persona en su panel, con cambiar el papel,
   suspender, devolver el acceso, dar de baja y las notas, y sumar un local.
   Necesita: T75. Cumple: EX-08. Hecho cuando: sus pruebas pasan con el mismo

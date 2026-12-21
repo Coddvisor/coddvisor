@@ -11,7 +11,7 @@
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisarBotonDeGoogle, revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
@@ -140,8 +140,18 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(
     page.getByRole("heading", { level: 1, name: texto("talento.integrantes.titulo") }),
   ).toBeVisible();
-  const personas = page.getByRole("list", { name: texto("talento.integrantes.lista") });
-  await expect(personas.getByRole("listitem")).toHaveCount(1);
+  // Una tabla, con las iniciales de cada persona, e «Invitar» arriba de ella (EX-08).
+  const personas = page.getByRole("table", { name: texto("talento.integrantes.lista") });
+  const filas = personas.locator("tbody").getByRole("row");
+  await expect(filas).toHaveCount(1);
+  await expect(filas.first()).toContainText("DP");
+  const invitar = page.getByRole("button", { name: texto("talento.integrantes.invitar") });
+  const arriba = async (l: Locator) => (await l.boundingBox())?.y ?? Number.NaN;
+  expect(await arriba(invitar)).toBeLessThan(await arriba(personas));
+  // En el teléfono, el rol y la situación se ven sin correr la tabla.
+  expect(
+    await personas.evaluate((t) => t.scrollWidth - (t.parentElement?.clientWidth ?? 0)),
+  ).toBeLessThanOrEqual(0);
   await revisarReglasVisuales(page, "su equipo");
   await revisarConAxe(page, "su equipo");
 
@@ -253,6 +263,18 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     texto("talento.integrantes.suspendido", { nombre: PERSONAS.encargadaEquipo.nombre }),
   );
   await expect(personas).toContainText(texto("talento.integrantes.situacion.suspendida"));
+
+  // Con dos personas, los roles largos y una suspendida, la tabla sigue entera a 375 px.
+  expect(
+    await personas.evaluate((t) => t.scrollWidth - (t.parentElement?.clientWidth ?? 0)),
+  ).toBeLessThanOrEqual(0);
+  await revisarReglasVisuales(page, "su equipo con dos personas");
+  await revisarConAxe(page, "su equipo con dos personas");
+  // En la computadora, donde sobra ancho, cada papel con su local se lee en un renglón.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const papel = personas.getByText(local, { exact: false });
+  await expect.poll(async () => (await papel.boundingBox())?.height).toBeLessThan(32);
+  await page.setViewportSize({ width: 375, height: 812 });
 
   // La pantalla siguiente de la encargada dice que ya no tiene acceso.
   await suya.getByRole("link", { name: avisoDelLocal }).click();

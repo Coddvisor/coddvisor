@@ -54,7 +54,7 @@ export {
   IconoUsuario,
   IconoUsuarios,
 } from "./Iconos.tsx";
-export { Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
+export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
 export {
   ListaParaElegir,

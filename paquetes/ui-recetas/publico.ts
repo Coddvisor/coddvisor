@@ -8,6 +8,7 @@ export {
   botonDeGoogle,
   campo,
   confirmacion,
+  conIniciales,
   conversacion,
   copiarEnlace,
   dosColumnas,
