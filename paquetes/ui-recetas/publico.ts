@@ -11,6 +11,7 @@ export {
   cartel,
   codigoQR,
   confirmacion,
+  conIniciales,
   conversacion,
   copiarEnlace,
   dosColumnas,

@@ -7,6 +7,17 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
+  // del equipo, y la dueña y quien revisa del caso que se decide.
+  equipoSoloCifras: { correo: "equipo-de-solo-cifras@example.com", nombre: "Equipo de Prueba" },
+  personaFueraDelEquipo: {
+    correo: "persona-fuera-del-equipo@example.com",
+    nombre: "Persona de Prueba",
+  },
+  duenaRevision: { correo: "duena-en-revision@example.com", nombre: "Dueña de Prueba" },
+  equipoRevision: { correo: "equipo-de-la-revision@example.com", nombre: "Equipo de Prueba" },
+  duenaTablaDeRevision: { correo: "duena-de-la-tabla@example.com", nombre: "Dueña de Prueba" },
+  equipoTablaDeRevision: { correo: "equipo-de-la-tabla@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
   duenaQueVuelve: { correo: "duena-que-vuelve@example.com", nombre: "Dueña de Prueba" },
   recorrido: { correo: "duena-del-recorrido@example.com", nombre: "Dueña de Prueba" },

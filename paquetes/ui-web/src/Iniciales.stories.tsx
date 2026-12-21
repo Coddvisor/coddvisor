@@ -1,6 +1,6 @@
 // Las iniciales en un círculo: un nombre, uno de una letra, uno sin nombre y la grande.
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Iniciales } from "./Iniciales.tsx";
+import { ConIniciales, Iniciales } from "./Iniciales.tsx";
 
 const meta: Meta<typeof Iniciales> = {
   title: "Composición/Iniciales",
@@ -15,3 +15,12 @@ export const UnNombreConPalabrasQueUnen: Historia = { args: { nombre: "María de
 export const UnaLetra: Historia = { args: { nombre: "A" } };
 export const SinNombre: Historia = { args: { nombre: "" } };
 export const Grande: Historia = { args: { tamano: "grande" } };
+/** En una fila de una tabla: las iniciales y, al lado, el nombre y su correo. */
+export const ConSusDatos: Historia = {
+  render: ({ nombre }) => (
+    <ConIniciales nombre={nombre}>
+      <span>{nombre}</span>
+      <span>rosa.quispe.de.la.cruz@example.com</span>
+    </ConIniciales>
+  ),
+};

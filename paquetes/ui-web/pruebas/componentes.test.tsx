@@ -17,6 +17,7 @@ import {
   CampoDeTexto,
   Casilla,
   Confirmacion,
+  ConIniciales,
   Conversacion,
   CopiarEnlace,
   DosColumnas,
@@ -139,6 +140,18 @@ describe("ui-web: los componentes del catálogo", () => {
     const sinNombre = html(<Iniciales nombre="   " />);
     assert.include(sinNombre, 'data-icono="usuario"');
     assert.strictEqual(sinNombre.replace(/<[^>]+>/g, ""), "");
+  });
+
+  it("EX-08, EX-18: junto a sus iniciales va lo que se sabe de la persona, y las iniciales no se anuncian", () => {
+    const h = html(
+      <ConIniciales nombre="Rosa Quispe">
+        <span>Rosa Quispe (usted)</span>
+        <span>rosa@example.com</span>
+      </ConIniciales>,
+    );
+    assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>RQ<\/span>/);
+    assert.include(h, "Rosa Quispe (usted)");
+    assert.include(h, "rosa@example.com");
   });
 
   it("EX-08, EX-11: el mensaje pasajero se anuncia como estado y «Deshacer» es optativo", () => {

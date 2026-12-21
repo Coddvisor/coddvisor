@@ -360,21 +360,21 @@ corregido o anotado con su motivo en la solicitud de 4a.
 - [ ] T74 La conversación del negocio con el armado de la maqueta, solo
   desde «Me interesa». Necesita: T54. Cumple: EX-08. Hecho cuando: sus
   pruebas pasan.
-- [ ] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
+- [x] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
   «Invitar» arriba, los papeles por local, el segundo paso y las
   invitaciones pendientes. Necesita: T62. Cumple: EX-08. Hecho cuando: las
-  pruebas de invitar pasan.
+  pruebas de invitar pasan. (hecha por FA, 2026-12-21)
 - [ ] T76 Su equipo, 2: cada persona en su panel, con cambiar el papel,
   suspender, devolver el acceso, dar de baja y las notas, y sumar un local.
   Necesita: T75. Cumple: EX-08. Hecho cuando: sus pruebas pasan con el mismo
   número de `expect`.
-- [ ] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
-  Hecho cuando: las pruebas de aceptar una invitación pasan.
-- [ ] T78 Revisión de avisos, la cola del equipo de Coddvisor: la tabla, los
+- [x] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
+  Hecho cuando: las pruebas de aceptar una invitación pasan. (hecha por FA, 2026-12-21)
+- [x] T78 Revisión de avisos, la cola del equipo de Coddvisor: la tabla, los
   estados con ícono, los avisos con tono y su nombre nuevo. Si la tarea T24
   de R10 no se unió antes, esta tarea pasa a la solicitud 7. Necesita: T62.
   Cumple: EX-08. Hecho cuando: sus pruebas pasan, y quien no es del equipo
-  sigue sin ver nada.
+  sigue sin ver nada. (hecha por FA, 2026-12-21)
 - [ ] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
   RF-TAL-10 y RF-TAL-11. Necesita: T73, T74, T76, T77, T78. Cumple:
   RF-TAL-10, RF-TAL-11. Hecho cuando: cada hallazgo está corregido o anotado

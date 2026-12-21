@@ -194,11 +194,13 @@ test("RF-TAL-17: alguien sin cuenta reporta un aviso desde la ficha y el equipo 
 
   // 3. El equipo lo ve en su cola: cuántos reportes y el motivo más grave.
   await equipo.goto("/equipo");
-  const enLaCola = equipo.getByRole("region", { name: puesto });
+  // Cada caso es una fila de la tabla, con lo de sus reportes en el renglón de debajo.
+  const enLaCola = equipo.getByRole("row").filter({ hasText: puesto });
+  const suNota = enLaCola.locator("xpath=following-sibling::tr[1]");
   await expect(enLaCola).toContainText(texto("talento.equipo.motivo_de_entrada.reporte"));
-  await expect(enLaCola).toContainText(texto("talento.equipo.reportes_cuantos"));
-  await expect(enLaCola).toContainText(texto("talento.reportes.motivos.cobra_a_quien_postula"));
-  await enLaCola.getByRole("link", { name: texto("talento.equipo.leer") }).click();
+  await expect(suNota).toContainText(texto("talento.equipo.reportes_cuantos"));
+  await expect(suNota).toContainText(texto("talento.reportes.motivos.cobra_a_quien_postula"));
+  await enLaCola.getByRole("link", { name: puesto }).click();
 
   // 4. El caso dice cuántos por motivo, nunca quién, y se desestima.
   const reportes = equipo.getByRole("region", {
