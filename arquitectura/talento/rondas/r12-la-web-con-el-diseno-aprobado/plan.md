@@ -323,6 +323,14 @@ Van una por una a `main`, sin apilarse. S4 se partió en S4a y S4b el
   R12 rehace esa pantalla encima de la de R8, no al revés.
 - **Con R10:** la tarea T24 de R10 toca la cola del equipo. Si no se unió
   antes de S6b, la cola pasa a S7.
+- **Con R13** (cambio del 20-dic-2026, a aprobar por la fundadora): la
+  fundadora decidió el 20-dic-2026 adelantar dos partes de S6b que no son de
+  la ola 1, primero la cola «Revisión de avisos» y después «Su equipo» y la
+  invitación, para que R13 (el panel del equipo) no espere a S6a ni a S6b.
+  R13 parte la `equipo.tsx` de hoy en su tarea T28 y R12 la restiliza en S6b
+  (T78): va primero la que se una antes, y la otra se rehace encima, no al
+  revés. La decisión no estaba escrita en ningún otro documento; esta nota y
+  la de la especificación de R13 son su registro.
 - **`desplegar-talento.yml` no cambia en R12.** Publicar la web real es su
   propia línea en «La lista para abrir».
 

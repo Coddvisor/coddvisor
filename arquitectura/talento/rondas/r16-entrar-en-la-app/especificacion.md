@@ -157,3 +157,10 @@ Ninguna abierta. Las cinco de la especificación se respondieron en
 - ¿Sigue la ronda en pie? Se pausó el 15-dic-2026, a pedido de quien lleva
   Talento, para concentrar las sesiones en terminar R9. El porqué y qué hace
   falta para retomarla están arriba.
+- ¿Qué cambia de «el nombre de su negocio» con lo que se hizo después? Nada de
+  lo que ve la persona. (Cambio del 20-dic-2026, a aprobar por la fundadora.) La
+  web ya entra sola al único negocio de quien tiene uno (solicitud #538), y
+  quien tiene dos o más lo trata R24. La app sigue mostrando el nombre de su
+  negocio en «Su cuenta» si la cuenta tiene uno solo, y ninguno si tiene dos o
+  más, como la web de hoy. Lo que queda de R16 es la parte de la app, con su
+  prueba (tarea T16 y el caso 15 del plan).
