@@ -37,27 +37,20 @@ export interface EnrutadorDelMarco {
   invalidate(): Promise<void>;
 }
 
-/** Escucha que la persona vuelve a la pestaña. Devuelve cómo dejar de escuchar. */
-export function seguirElRegreso(
-  router: EnrutadorDelMarco,
+/** Corre `hacer` cada vez que la persona vuelve a la pestaña. Devuelve cómo dejar de escuchar. */
+export function alVolverALaPestana(
+  hacer: () => Promise<void>,
   { documento, ventana }: DeLaPagina = { documento: document, ventana: window },
 ): () => void {
-  // Volver avisa dos veces (se ve y recibe el foco): se pregunta una.
-  let preguntando = false;
+  // Volver avisa dos veces (se ve y recibe el foco): se hace una.
+  let haciendo = false;
   const alVolver = async () => {
-    if (documento.visibilityState !== "visible" || preguntando) return;
-    preguntando = true;
+    if (documento.visibilityState !== "visible" || haciendo) return;
+    haciendo = true;
     try {
-      const hoy = huellaDe(await pedir<CuentaActual>("/api/cuenta", { sinCache: true }));
-      const marco = router.state.matches[0]?.loaderData as
-        | { huella?: string | null; faltanPermisos?: boolean }
-        | undefined;
-      // Si la primera página todavía carga, no hay nada a la vista con qué comparar.
-      if (!marco || hoy === null) return;
-      if (hoy !== marco.huella || (marco.faltanPermisos && (await yaRespondenLosPermisos())))
-        await router.invalidate();
+      await hacer();
     } finally {
-      preguntando = false;
+      haciendo = false;
     }
   };
   const escuchar = () => void alVolver();
@@ -67,4 +60,18 @@ export function seguirElRegreso(
     documento.removeEventListener("visibilitychange", escuchar);
     ventana.removeEventListener("focus", escuchar);
   };
+}
+
+/** Al volver, lee quién mira y vuelve a leer la página solo si cambió. Devuelve cómo dejar de escuchar. */
+export function seguirElRegreso(router: EnrutadorDelMarco, pagina?: DeLaPagina): () => void {
+  return alVolverALaPestana(async () => {
+    const hoy = huellaDe(await pedir<CuentaActual>("/api/cuenta", { sinCache: true }));
+    const marco = router.state.matches[0]?.loaderData as
+      | { huella?: string | null; faltanPermisos?: boolean }
+      | undefined;
+    // Si la primera página todavía carga, no hay nada a la vista con qué comparar.
+    if (!marco || hoy === null) return;
+    if (hoy !== marco.huella || (marco.faltanPermisos && (await yaRespondenLosPermisos())))
+      await router.invalidate();
+  }, pagina);
 }

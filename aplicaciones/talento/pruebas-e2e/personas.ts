@@ -148,4 +148,38 @@ export const PERSONAS = {
   duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
   // R12, solicitud 6a: la dueña que mira Mis avisos (mis-avisos.e2e.ts).
   duenaMisAvisos: { correo: "duena-de-mis-avisos@example.com", nombre: "Dueña de Prueba" },
+  // Mi perfil: quien guarda y vuelve, y quienes lo ven cambiar por otro lado.
+  perfilVuelve: {
+    correo: "persona-que-vuelve-a-su-perfil@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilCambiado: {
+    correo: "persona-con-perfil-cambiado@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilDeOtraPestana: {
+    correo: "persona-con-otra-pestana@example.com",
+    nombre: "Persona de Prueba",
+  },
+  // Mi perfil en una computadora compartida: quien deja la pestaña abierta y quien entra después.
+  perfilSinArmar: { correo: "persona-sin-perfil-aun@example.com", nombre: "Persona de Prueba" },
+  perfilQueEntra: { correo: "persona-que-entra-despues@example.com", nombre: "Persona de Prueba" },
+  perfilQueSeVa: { correo: "persona-que-deja-abierto@example.com", nombre: "Persona de Prueba" },
+  perfilQueLlega: {
+    correo: "persona-que-llega-despues@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilSinRespuesta: {
+    correo: "persona-sin-respuesta@example.com",
+    nombre: "Persona de Prueba",
+  },
+  // Revisión adversaria: otra cuenta entra mientras el guardado de la primera va y viene.
+  perfilGuardaAlCambiar: {
+    correo: "persona-que-guarda-al-cambiar@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilEntraMientras: {
+    correo: "persona-que-entra-mientras-guarda@example.com",
+    nombre: "Persona de Prueba",
+  },
 } as const;
