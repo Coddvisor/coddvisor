@@ -72,6 +72,16 @@ const SOLO_DEL_ERP = [
   "paquetes/paises/pe/semillas-de-gestion.ts",
 ];
 
+/** El archivo y los de su carpeta que importa, uno tras otro, como rutas desde la raíz. */
+function importadosPor(ruta: string, vistos = new Set<string>()): Set<string> {
+  if (vistos.has(ruta)) return vistos;
+  vistos.add(ruta);
+  const carpeta = ruta.slice(0, ruta.lastIndexOf("/") + 1);
+  for (const [, otro] of leer(ruta).matchAll(/from "\.\/([^"]+\.ts)"/g))
+    importadosPor(`${carpeta}${otro}`, vistos);
+  return vistos;
+}
+
 describe("RNF-PRO-05: cuándo corre «Migraciones de Talento»", () => {
   it("RNF-PRO-05: corre en una solicitud, al unir a main y a mano, nunca con pull_request_target", () => {
     assert.match(flujo, /^name: Migraciones de Talento$/m);
@@ -100,6 +110,12 @@ describe("RNF-PRO-05: cuándo corre «Migraciones de Talento»", () => {
     // base real sin su ensayo.
     assert.deepStrictEqual(rutasDe("push"), solicitud);
     for (const ruta of LO_QUE_LLEGA_A_LA_BASE_PUBLICA) assert.include(solicitud, ruta, ruta);
+  });
+
+  it("RNF-PRO-05: mira también lo que importa la siembra de la base pública: un cambio ahí cambia lo que siembra (paso 7, D10)", () => {
+    const solicitud = rutasDe("pull_request");
+    for (const ruta of importadosPor("paquetes/paises/pe/semillas.ts"))
+      assert.include(solicitud, ruta, ruta);
   });
 
   it("RNF-PRO-05: ninguna ruta es del ERP ni un comodín que lo alcance: un cambio solo del ERP no migra la base de Talento (paso 7, D10)", () => {

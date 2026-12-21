@@ -39,6 +39,8 @@ on:
       - 'paquetes/base/sql.ts'
       - 'paquetes/base/migrar.ts'
       - 'paquetes/paises/pe/semillas.ts'
+      - 'paquetes/paises/pe/padron.ts'
+      - 'paquetes/paises/pe/ruc.ts'
       - 'aplicaciones/servidor/src/migrar-talento.ts'
       - '.github/workflows/migraciones-talento.yml'
   push:
@@ -54,6 +56,8 @@ on:
       - 'paquetes/base/sql.ts'
       - 'paquetes/base/migrar.ts'
       - 'paquetes/paises/pe/semillas.ts'
+      - 'paquetes/paises/pe/padron.ts'
+      - 'paquetes/paises/pe/ruc.ts'
       - 'aplicaciones/servidor/src/migrar-talento.ts'
       - '.github/workflows/migraciones-talento.yml'
   workflow_dispatch:
