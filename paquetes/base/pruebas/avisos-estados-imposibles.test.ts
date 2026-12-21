@@ -375,7 +375,11 @@ describe("empleo: estados imposibles del aviso", () => {
       "update empleo.aviso_publicado set corregir_hasta = now() + interval '1 day' where id = $1",
       [id],
     );
-    assert.strictEqual(codigo, "23514", "la base aceptó un plazo para corregir en un aviso visible");
+    assert.strictEqual(
+      codigo,
+      "23514",
+      "la base aceptó un plazo para corregir en un aviso visible",
+    );
   });
 
   it("RF-TAL-23: el plazo para corregir no pasa del vencimiento del aviso", async () => {

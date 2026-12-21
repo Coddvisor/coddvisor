@@ -9,10 +9,10 @@ import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
+  type Equipo,
   enNegocio,
   enPersona,
   entrevista,
-  type Equipo,
   equipo,
   leer,
   postulacionCon,
@@ -33,8 +33,11 @@ afterAll(async () => {
 });
 
 const situacionDe = async (id: string) =>
-  (await db.query<{ s: string }>("select situacion as s from empleo.postulacion where id = $1", [id]))
-    .rows[0]?.s;
+  (
+    await db.query<{ s: string }>("select situacion as s from empleo.postulacion where id = $1", [
+      id,
+    ])
+  ).rows[0]?.s;
 
 describe("RF-TAL-12: la salida de Me interesa", () => {
   it("RF-TAL-12: Me interesa pasa a Para la próxima y su entrevista propuesta se cancela", async () => {
@@ -85,7 +88,10 @@ describe("RF-TAL-14: Esta vez no sobre una entrevista aceptada", () => {
     await enPersona(db, c.cuenta, () => aceptar(db, e));
     const contacto = () =>
       enNegocio(db, c.g, () =>
-        codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+        codigoDeError(db, "select empleo.contacto_de_postulacion($1, $2)", [
+          crypto.randomUUID(),
+          c.id,
+        ]),
       );
     assert.isNull(await contacto(), "con la entrevista aceptada, el celular se entrega");
 
@@ -98,21 +104,36 @@ describe("RF-TAL-14: Esta vez no sobre una entrevista aceptada", () => {
       "select count(*)::int as n from control.cancelacion_del_negocio where entrevista_id = $1 and negocio_id = $2",
       [e, c.g.negocio],
     );
-    assert.strictEqual(anotada.rows[0]?.n, 1, "Esta vez no sobre una aceptada no contó como cancelación");
+    assert.strictEqual(
+      anotada.rows[0]?.n,
+      1,
+      "Esta vez no sobre una aceptada no contó como cancelación",
+    );
     const enCola = await db.query<{ n: number }>(
       `select count(*)::int as n from control.revision_del_equipo
         where negocio_id = $1 and motivo_de_entrada = 'cancelaciones' and situacion = 'pendiente'`,
       [c.g.negocio],
     );
-    assert.strictEqual(enCola.rows[0]?.n, 1, "con las cancelaciones de la política, el negocio no fue a la cola");
-    assert.strictEqual(await contacto(), "CV079", "el celular se sigue entregando después de Esta vez no");
+    assert.strictEqual(
+      enCola.rows[0]?.n,
+      1,
+      "con las cancelaciones de la política, el negocio no fue a la cola",
+    );
+    assert.strictEqual(
+      await contacto(),
+      "CV079",
+      "el celular se sigue entregando después de Esta vez no",
+    );
   });
 
   it("RF-TAL-14: una aceptada cuya hora ya pasó queda realizada, no cancelada", async () => {
     const c = await postulacionCon(db, t, "me_interesa");
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     await enPersona(db, c.cuenta, () => aceptar(db, e));
-    await db.query("update empleo.entrevista set inicia_en = now() - interval '2 hours' where id = $1", [e]);
+    await db.query(
+      "update empleo.entrevista set inicia_en = now() - interval '2 hours' where id = $1",
+      [e],
+    );
     await enNegocio(db, c.g, () => responder(db, c.id, "para_la_proxima"));
     assert.strictEqual((await entrevista(db, e)).situacion, "realizada");
     const anotada = await db.query<{ n: number }>(

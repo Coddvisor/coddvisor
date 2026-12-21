@@ -60,7 +60,12 @@ const miPostulacion = (cuenta: string, id: string) =>
     async () =>
       (
         await db.query<{
-          p: { situacion: string; situacionALaVista: string; corregirHasta: string | null; ocupaCupo: boolean };
+          p: {
+            situacion: string;
+            situacionALaVista: string;
+            corregirHasta: string | null;
+            ocupaCupo: boolean;
+          };
         }>("select empleo.mi_postulacion($1) as p", [id])
       ).rows[0]?.p,
   );
@@ -75,13 +80,23 @@ describe("RF-TAL-23: lo que lee la persona", () => {
 
     const [enLista] = await miLista(cuenta);
     assert.strictEqual(enLista?.id, id);
-    assert.strictEqual(enLista?.situacion_a_la_vista, "enviada", "mientras se corrige, sigue esperando");
-    assert.isNotNull(enLista?.corregir_hasta, "la lista no dice que el negocio lo está corrigiendo");
+    assert.strictEqual(
+      enLista?.situacion_a_la_vista,
+      "enviada",
+      "mientras se corrige, sigue esperando",
+    );
+    assert.isNotNull(
+      enLista?.corregir_hasta,
+      "la lista no dice que el negocio lo está corrigiendo",
+    );
     assert.isTrue(enLista?.ocupa_cupo);
 
     const detalle = await miPostulacion(cuenta, id);
     assert.strictEqual(detalle?.situacionALaVista, "enviada");
-    assert.isNotNull(detalle?.corregirHasta, "el detalle no dice que el negocio lo está corrigiendo");
+    assert.isNotNull(
+      detalle?.corregirHasta,
+      "el detalle no dice que el negocio lo está corrigiendo",
+    );
 
     // Pasó el plazo sin volver: se lee que el negocio lo cerró y no ocupa cupo.
     await db.query(
@@ -123,23 +138,29 @@ describe("RF-TAL-23: lo que lee el negocio", () => {
     );
     assert.strictEqual(codigo, "CV094", "el negocio respondió lo que la persona ya leyó cerrado");
 
-    const lista = await enNegocio(db, g, async () =>
-      (
-        await db.query<{ id: string; situacion_a_la_vista: string }>(
-          "select id, situacion_a_la_vista from empleo.postulaciones_del_aviso($1, null, 50)",
-          [aviso],
-        )
-      ).rows,
+    const lista = await enNegocio(
+      db,
+      g,
+      async () =>
+        (
+          await db.query<{ id: string; situacion_a_la_vista: string }>(
+            "select id, situacion_a_la_vista from empleo.postulaciones_del_aviso($1, null, 50)",
+            [aviso],
+          )
+        ).rows,
     );
     assert.strictEqual(lista.find((p) => p.id === id)?.situacion_a_la_vista, "aviso_vencido");
 
-    const seguimiento = await enNegocio(db, g, async () =>
-      (
-        await db.query<{ s: { situacionALaVista: string } }>(
-          "select empleo.seguimiento_de_postulacion($1) as s",
-          [id],
-        )
-      ).rows[0]?.s,
+    const seguimiento = await enNegocio(
+      db,
+      g,
+      async () =>
+        (
+          await db.query<{ s: { situacionALaVista: string } }>(
+            "select empleo.seguimiento_de_postulacion($1) as s",
+            [id],
+          )
+        ).rows[0]?.s,
     );
     assert.strictEqual(seguimiento?.situacionALaVista, "aviso_vencido");
   });

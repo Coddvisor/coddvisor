@@ -67,7 +67,11 @@ describe("RF-TAL-23: el aviso que termina solo", () => {
     await vencerAviso(aviso);
 
     const vencida = await lectura(sinRespuesta);
-    assert.strictEqual(vencida.a_la_vista, "aviso_vencido", "quien esperaba sigue leyendo que espera");
+    assert.strictEqual(
+      vencida.a_la_vista,
+      "aviso_vencido",
+      "quien esperaba sigue leyendo que espera",
+    );
     assert.strictEqual(vencida.guardada, "enviada", "algo escribió la postulación al vencer");
     // Me interesa sigue su proceso entero.
     assert.strictEqual((await lectura(enMeInteresa)).a_la_vista, "me_interesa");
@@ -112,11 +116,16 @@ describe("RF-TAL-23: el aviso que terminó no ocupa cupo", () => {
       [aviso],
     );
     const corrigiendo = await cupoDe(cuenta);
-    assert.strictEqual(corrigiendo.ocupadas, 1, "mientras se corrige, quien esperaba sigue esperando");
+    assert.strictEqual(
+      corrigiendo.ocupadas,
+      1,
+      "mientras se corrige, quien esperaba sigue esperando",
+    );
     const plazo = (
-      await db.query<{ c: Date }>("select corregir_hasta as c from empleo.aviso_publicado where id = $1", [
-        aviso,
-      ])
+      await db.query<{ c: Date }>(
+        "select corregir_hasta as c from empleo.aviso_publicado where id = $1",
+        [aviso],
+      )
     ).rows[0]?.c;
     assert.strictEqual(
       corrigiendo.se_libera_en?.getTime(),

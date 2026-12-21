@@ -40,10 +40,15 @@ async function intentar(sql: string, params: unknown[]): Promise<string | null> 
 describe("RF-TAL-12: un paso que el catálogo no permite no entra a la tabla", () => {
   it("RF-TAL-12: de Esta vez no a enviada se rechaza en la tabla", async () => {
     const { id } = await postulacionCon(db, t, "esta_vez_no");
-    const codigo = await intentar("update empleo.postulacion set situacion = 'enviada' where id = $1", [
-      id,
-    ]);
-    assert.strictEqual(codigo, "23514", "la tabla aceptó volver de Esta vez no a Esperando respuesta");
+    const codigo = await intentar(
+      "update empleo.postulacion set situacion = 'enviada' where id = $1",
+      [id],
+    );
+    assert.strictEqual(
+      codigo,
+      "23514",
+      "la tabla aceptó volver de Esta vez no a Esperando respuesta",
+    );
   });
 
   it("RF-TAL-12: Esta vez no sin motivo se rechaza", async () => {
@@ -68,6 +73,10 @@ describe("RF-TAL-12: un paso que el catálogo no permite no entra a la tabla", (
       `select t.tgenabled as habilitado from pg_catalog.pg_trigger t
         where t.tgrelid = 'empleo.postulacion'::regclass and t.tgname = 'pasos_del_catalogo'`,
     );
-    assert.strictEqual(r.rows[0]?.habilitado, "A", "el disparador de los pasos no está encendido siempre");
+    assert.strictEqual(
+      r.rows[0]?.habilitado,
+      "A",
+      "el disparador de los pasos no está encendido siempre",
+    );
   });
 });
