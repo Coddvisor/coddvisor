@@ -27,7 +27,7 @@ catalog:
   # El servidor: Hono con sus rutas definidas una vez con Zod.
   "@hono/node-server": 2.1.11
   "@hono/zod-openapi": 1.6.4
-  hono: 4.13.23
+  hono: 5.0.3
   # El Google falso de las pruebas firma su id_token con jose.
   jose: 6.3.1
   # PostgreSQL de verdad: el cliente del servidor y Testcontainers en las pruebas.
