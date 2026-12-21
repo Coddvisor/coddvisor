@@ -43,16 +43,9 @@ import { type FormEvent, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { frase, momento, numero } from "../formato.ts";
+import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { raiz } from "./raiz.tsx";
-
-/** Cuándo llegó un caso a la cola, junto a él: una clave para cada caso (EX-19). */
-const ENTRO = {
-  hoy: "talento.equipo.entro_hoy",
-  ayer: "talento.equipo.entro_ayer",
-  otro: "talento.equipo.entro",
-} as const;
 
 /** El motivo de entrada, si la pantalla lo conoce; uno nuevo no se confunde con otro. */
 const conocido = (m: string): MotivoDeEntrada | null =>
@@ -258,7 +251,7 @@ function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos })
           ),
           porque: <PorQueEntro motivo={c.motivoDeEntrada} />,
           distrito: c.distrito,
-          cuando: frase(ENTRO, c.entroEn),
+          cuando: dia(c.entroEn),
         },
       }))}
     />
@@ -339,7 +332,8 @@ function DireccionDelLocal({
 export const equipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo",
-  staticData: { lado: "equipo", pestana: "revision", ancho: "ancha" },
+  // Angosta, como en la maqueta: anotar la app y dar el código se llenan, y la cola entra en ese ancho.
+  staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
   loader: estadoDelEquipo,
   component: Equipo,
 });
@@ -384,6 +378,8 @@ function CasoDelEquipo() {
               etiqueta: texto("talento.equipo.por_que_entro"),
               valor: <PorQueEntro motivo={caso.motivoDeEntrada} />,
             },
+            // La cola lo esconde en el teléfono: aquí se ve siempre.
+            { etiqueta: texto("talento.equipo.cuando"), valor: dia(caso.entroEn) },
             { etiqueta: texto("talento.publico.negocio"), valor: caso.negocio },
             { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },

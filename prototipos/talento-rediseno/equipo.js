@@ -159,7 +159,7 @@
     const pend = C.casosPendientes(), hechos = Q.casos.filter((k) => resuelto(k.id));
     return {
       titulo: 'La cola',
-      html: `<div class="pagina">
+      html: `<div class="pagina pagina-angosta">
         <div class="enc"><div><h1>La cola</h1><p class="enc__bajada">Lo que espera la decisión de una persona del equipo. Cada lectura y cada decisión quedan anotadas.</p></div></div>
         ${pend.map(tarjetaCaso).join('') || `<div class="vacio">${ic('checkCirculo', 'ic-24')}<p>La cola está al día.</p></div>`}
         ${hechos.length ? `<section class="bloque"><h2>Resueltos en esta sesión</h2><div class="tarjeta-plana lista">${hechos.map((k) => {

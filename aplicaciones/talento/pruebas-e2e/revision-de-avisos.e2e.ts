@@ -4,11 +4,14 @@
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
 
 type Persona = (typeof PERSONAS)[keyof typeof PERSONAS];
+
+/** El tope de la página angosta, en píxeles: `--size-content-narrow`, 55rem. */
+const ANGOSTA = 880;
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   const r = await fetch(`${ORIGEN}${ruta}`, {
@@ -199,10 +202,30 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   await mandarAPublicar(duena, puesto);
   await duena.context().close();
   await entrarComo(page, PERSONAS.equipoTablaDeRevision);
-  await alEquipo(page, PERSONAS.equipoTablaDeRevision, "revisor");
+  await alServidor("/__prueba/equipo", {
+    correo: PERSONAS.equipoTablaDeRevision.correo,
+    rol: "revisor",
+  });
+
+  // Antes de la cola, anotar la app y dar el código van en la página angosta, como en la maqueta: en la
+  // computadora, ni el botón ni el campo cruzan la pantalla.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/equipo");
+  const anchoDe = async (l: Locator) => (await l.boundingBox())?.width ?? Number.NaN;
+  const anotar = page.getByRole("button", { name: texto("talento.equipo.anotar") });
+  expect(await anchoDe(anotar)).toBeLessThanOrEqual(ANGOSTA);
+  await anotar.click();
+  const campo = page.getByRole("textbox", { name: texto("talento.equipo.codigo") });
+  expect(await anchoDe(campo)).toBeLessThanOrEqual(ANGOSTA);
+  const clave = await page
+    .locator("dt", { hasText: texto("talento.equipo.clave") })
+    .locator("xpath=following-sibling::dd")
+    .textContent();
+  await campo.fill(codigoDelPaso(deBase32((clave ?? "").trim()), pasoDe(Date.now())));
+  await page.getByRole("button", { name: texto("talento.equipo.dar_codigo") }).click();
+  await page.setViewportSize({ width: 375, height: 812 });
 
   // La cola, en una tabla: cada fila lleva a su caso y dice por qué entró, con texto e ícono.
-  await page.goto("/equipo");
   const tabla = page.getByRole("table", { name: texto("talento.equipo.titulo") });
   const fila = tabla.getByRole("row").filter({ hasText: puesto });
   const porQue = fila.getByRole("cell").filter({
@@ -215,12 +238,22 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   await revisar(page, "revisión de avisos");
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(cuando).toBeVisible();
+  // En su columna, la fecha como en toda tabla: «Hoy», «Ayer» o día, mes y año (EX-19).
+  await expect(
+    fila.getByRole("cell", { name: texto("talento.fecha.hoy"), exact: true }),
+  ).toHaveCount(1);
   await page.setViewportSize({ width: 375, height: 812 });
 
   // El caso se abre desde la tabla, se vuelve desde arriba y, resuelto, dice cómo quedó en un aviso.
   await fila.getByRole("link", { name: puesto }).click();
   await expect(page.getByRole("heading", { level: 1, name: puesto })).toBeVisible();
   await expect(page.getByRole("link", { name: texto("talento.equipo.volver") })).toBeVisible();
+  // En el teléfono la tabla esconde cuándo llegó: el caso lo dice.
+  await expect(
+    page
+      .locator("dt", { hasText: texto("talento.equipo.cuando") })
+      .locator("xpath=following-sibling::dd"),
+  ).toHaveText(texto("talento.fecha.hoy"));
   await revisar(page, "un caso de la revisión");
   const caso = new URL(page.url()).pathname;
   await page.getByRole("button", { name: texto("talento.equipo.aprobar") }).click();
