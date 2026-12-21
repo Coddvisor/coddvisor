@@ -2,7 +2,7 @@
 // superusuario, como en la base real.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
 
 describe("HAB-05: la base de las pruebas", () => {
@@ -78,7 +78,11 @@ describe("HAB-05: los roles son del clúster", () => {
     const db = await baseVacia();
     await crearMigrador(db);
     await db.exec("create role coddvisor_app nologin; create role coddvisor_libros nologin;");
-    await aplicarMigraciones((sql) => db.exec(sql), await listarMigraciones(), MIGRADOR);
+    await aplicarMigraciones(
+      (sql) => db.exec(sql),
+      await migracionesDe("talento-comunidad"),
+      MIGRADOR,
+    );
     await db.close();
   });
 
@@ -88,7 +92,11 @@ describe("HAB-05: los roles son del clúster", () => {
     await db.exec("create role coddvisor_app nologin bypassrls;");
     let codigo: unknown;
     try {
-      await aplicarMigraciones((sql) => db.exec(sql), await listarMigraciones(), MIGRADOR);
+      await aplicarMigraciones(
+        (sql) => db.exec(sql),
+        await migracionesDe("talento-comunidad"),
+        MIGRADOR,
+      );
     } catch (e) {
       codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
     }
