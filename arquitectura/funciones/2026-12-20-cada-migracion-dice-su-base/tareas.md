@@ -152,9 +152,9 @@ código» no deja que una solicitud con código cambie un flujo (D10).
   adelantado y la fila de BD-15). Necesita: T30. Cumple: BD-15.
   Hecho cuando: ninguna regla vigente dice que la cadena es una sola ni manda
   una migración nueva a `paquetes/base/migraciones/`. (hecha por FA, 2026-12-20)
-- [ ] T32 /validar: `pnpm verificar` y `npm run verificar`, el sello de la
+- [x] T32 /validar: `pnpm verificar` y `npm run verificar`, el sello de la
   base pública sin cambios, el ensayo del flujo de Talento (la segunda corrida
   dice «No hay migraciones nuevas»), medir los trozos de `@coddvisor/base`, y
   `revisor-de-base` y `/revision-adversaria` con Opus. Necesita: T31.
   Cumple: RNF-PRO-05.
-  Hecho cuando: todo pasa y la solicitud lo dice en «Revisión independiente».
+  Hecho cuando: todo pasa y la solicitud lo dice en «Revisión independiente». (hecha por FA, 2026-12-20)
