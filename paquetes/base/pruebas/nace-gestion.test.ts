@@ -105,8 +105,13 @@ describe("CT-01: el orden entre las dos bases, con migrar() (D2)", () => {
     nombre,
     sql: "set local lock_timeout = '1s';\nselect 1;",
   });
+  // Una común con fecha después de lo último que aplicaron las dos bases. Sale
+  // de las migraciones de verdad: una nueva en main no la deja atrás.
+  let alDia: Migracion;
   beforeAll(async () => {
     [erp, publica] = await Promise.all([nacer("gestion"), nacer("talento-comunidad")]);
+    const ultima = [...erp.aplicadas, ...publica.aplicadas].sort().at(-1) ?? "";
+    alDia = comun(`${Number(ultima.slice(0, 14)) + 1}_comun.sql`);
   }, 240_000);
   afterAll(async () => {
     await erp?.db.close();
@@ -124,13 +129,12 @@ describe("CT-01: el orden entre las dos bases, con migrar() (D2)", () => {
   });
 
   it("renombrada después de lo último de las dos, las dos bases la aplican", async () => {
-    const alDia = comun("20270103090000_comun.sql");
+    assert.isTrue([...erp.aplicadas, ...publica.aplicadas].every((n) => n < alDia.nombre));
     assert.deepStrictEqual(await migrarCon(erp, [alDia]), [alDia.nombre]);
     assert.deepStrictEqual(await migrarCon(publica, [alDia]), [alDia.nombre]);
   });
 
   it("al revés: una del ERP atrasada respecto de una común ya aplicada, y el migrador se niega", async () => {
-    const alDia = comun("20270103090000_comun.sql");
     const delErp = comun("20270102120000_del_erp_atrasada.sql");
     const antes = await anotadas(erp.db);
     assert.include(antes, alDia.nombre);
