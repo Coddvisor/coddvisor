@@ -23,7 +23,9 @@ test("RF-TAL-19: el botón que trabaja conserva el foco y no envía otra vez", a
   await expect(page.getByText("Envíos: 1.")).toBeVisible();
 });
 
-test("RF-TAL-19: la casilla que trabaja conserva el foco y no cambia otra vez", async ({ page }) => {
+test("RF-TAL-19: la casilla que trabaja conserva el foco y no cambia otra vez", async ({
+  page,
+}) => {
   const casilla = page.getByRole("checkbox", { name: "Silenciar" });
   await casilla.focus();
   await page.keyboard.press("Space");

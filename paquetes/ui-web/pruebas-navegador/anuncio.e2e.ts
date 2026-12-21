@@ -24,7 +24,8 @@ test("RF-TAL-19: si la pantalla llega con algo que decir, primero nace vacía", 
         for (const n of c.addedNodes)
           if (n instanceof HTMLElement) {
             const r = n.matches('[role="status"]') ? n : n.querySelector('[role="status"]');
-            if (r) document.documentElement.dataset.nacio = r.textContent === "" ? "vacia" : "llena";
+            if (r)
+              document.documentElement.dataset.nacio = r.textContent === "" ? "vacia" : "llena";
           }
     }).observe(document, { childList: true, subtree: true });
   });
