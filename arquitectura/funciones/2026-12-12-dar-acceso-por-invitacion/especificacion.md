@@ -225,3 +225,9 @@ espera.
   su cuenta. Aflojar el RUC y la dirección pide probar que un negocio sin ellos
   no publica (RF-TAL-04). Y la oferta de planes y situaciones es parte de
   RF-PLA-03. Lo que hace la función no cambia. DR, 2026-12-12.
+- ¿El menú de la web lee la situación tributaria? No. El plan decía que «su
+  menú la puede leer»; el plan de «La web arranca»
+  (`../2026-12-11-la-web-arranca/`) decidió que el menú sale solo por los
+  módulos encendidos y los permisos, y que cambiar de régimen no lo cambia
+  (RF-PLA-01). Lo que hace esta función no cambia; cambia una línea del plan.
+  FA, 2026-12-20 (modo cambio; se le avisa a DR, que lo escribió).

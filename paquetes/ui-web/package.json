@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./estilos.css": "./src/estilos.css"
+    "./estilos.css": "./src/estilos.css",
+    "./para-imprimir": "./src/para-imprimir.ts"
   },
   "scripts": {
     "tipos": "tsc",
@@ -16,7 +17,8 @@
   },
   "dependencies": {
     "@coddvisor/tokens": "workspace:*",
-    "@coddvisor/ui-recetas": "workspace:*"
+    "@coddvisor/ui-recetas": "workspace:*",
+    "qrcode-generator": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:",
@@ -31,6 +33,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "jsqr": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "storybook": "catalog:",

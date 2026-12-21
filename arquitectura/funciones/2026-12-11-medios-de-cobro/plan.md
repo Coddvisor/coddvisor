@@ -2,7 +2,7 @@
 
 Autor: DN
 Fecha: 2026-12-11
-Aprobó: DN, 2026-12-11
+Aprobó: FA, 2026-12-20
 
 Se construye en el programa nuevo (`modulos/`, `paquetes/` y `aplicaciones/`).
 Reemplaza al plan que lo ponía en `sistema/` (solicitud 378): la solicitud 377
@@ -15,7 +15,9 @@ planes de «Gastos y compras» y «La web arranca» (solicitud 380, abierta).
 - **La entrega 1 no espera a nadie.** Es la base, las reglas y las rutas.
 - **La entrega 2 (T16 en adelante) espera a tener en `main`:** la entrada nueva
   de app.coddvisor.com, que crea `aplicaciones/web`, y «La web arranca», que
-  trae el marco, el menú por datos y el negocio sin RUC.
+  trae el marco y el menú como dato, que ya esconde lo apagado. El negocio
+  sin RUC no lo trae «La web arranca»: la situación tributaria es de «Dar
+  acceso por invitación» (su T4), y el menú no la lee (RF-PLA-01).
 - **Dónde se elige el plan se confirma antes de T17.** La solicitud 381, abierta,
   propone que al sistema se entre solo por invitación (RF-NEG-01). Si se une, la
   dueña elige su plan al crear su acceso con la invitación, o lo fija el equipo
@@ -49,7 +51,7 @@ Entrega 2:
 | L | Qué planes y qué situaciones se ofrecen al registrarse: `configuracion.plan_en_el_registro` (el plan, su orden y si está `disponible` o `proximamente`) y `situacion_en_el_registro` (lo mismo para cada situación tributaria dentro del plan), y la puerta que lo revisa al abrir | Migración `…_planes_en_el_registro.sql` | RF-PLA-01, RF-PLA-03 |
 | M | El registro, «Su plan»: los planes y las situaciones, con lo que no está disponible deshabilitado y «Próximamente» | `aplicaciones/web` | RF-PLA-03, RNF-USA-01 |
 | N | Los componentes `Interruptor` y `ListaOrdenable` (subir y bajar con botones y teclado), con sus historias | `paquetes/ui-web`, con la skill `sistema-de-diseno` | RF-CAJ-01, RF-REG-03 |
-| O | Ajustes: «Medios de cobro», como en la maqueta, y «Módulos», con un interruptor por módulo. El menú de «La web arranca» esconde lo apagado | `aplicaciones/web` | RF-CAJ-01, RF-REG-01, RF-REG-03 |
+| O | Ajustes: «Medios de cobro», como en la maqueta, y «Módulos», con un interruptor por módulo. El menú de «La web arranca» esconde lo apagado: aquí no se escribe otro filtro. Ajustes trae la fila `ajustes` del catálogo del menú, sembrada por una migración de esta función: sin módulo, del pie (`es_del_pie`), `permisos` `'{}'`, con su motivo en el comentario de la fila: todo integrante entra a Ajustes, cada parte muestra lo que su rol puede (el encargado, el vendedor y el contador ven los medios; solo el dueño los cambia y enciende o apaga módulos) y la puerta de cada operación decide; ícono `ajustes`; `orden` 10; del pie (`es_del_pie`); `esta_en_la_barra` no; su `clave_de_texto` en `menu.json`, nombrada en `menu: [...]` del `registro.ts` de `identidad`; la ruta declara `pantalla: "ajustes"`. | `aplicaciones/web`, `paquetes/base/migraciones/` | RF-CAJ-01, RF-REG-01, RF-REG-03 |
 
 ## Decisiones
 

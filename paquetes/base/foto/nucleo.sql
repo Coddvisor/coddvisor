@@ -8,6 +8,33 @@
 create domain nucleo.importe as numeric
   constraint importe_exacto CHECK (((VALUE <> 'NaN'::numeric) AND ((VALUE >= '-922337203685477.5807'::numeric) AND (VALUE <= 922337203685477.5807)) AND (scale(VALUE) <= 4)));
 
+-- tabla nucleo.division_territorial (clase catalogo; seguridad por fila: no): Los distritos de cada país (el ubigeo en el Perú), con su nombre a la vista y los nombres con que la gente los conoce. Igual para todos los negocios; lo siembra el paquete del país y solo lo cambia una migración. Un código retirado queda inactivo, nunca se borra: los locales que ya lo tienen lo conservan.
+create table nucleo.division_territorial (
+  pais_codigo text not null,  -- El país, en ISO 3166-1 de dos letras.
+  codigo text not null,  -- El código oficial del distrito en su país (el ubigeo en el Perú). Es lo que guarda el local.
+  nombre text not null,  -- El nombre del distrito solo: «Miraflores». Puede repetirse en otra provincia.
+  nombre_a_la_vista text not null,  -- Cómo se muestra y se guarda en el local: «Miraflores, Lima». No se repite entre los activos de un país.
+  otros_nombres text[] not null default '{}'::text[],  -- Los nombres con que la gente conoce el lugar y que la búsqueda también entiende: «Gamarra» para La Victoria.
+  fuente text not null,  -- De dónde sale la fila: la lista oficial y quién la publica.
+  fecha_de_la_fuente date not null,  -- La fecha de la lista oficial de la que salió la fila.
+  creado_en timestamp with time zone not null default now(),  -- Cuándo entró la fila al catálogo.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla division_territorial_codigo_presente: CHECK ((btrim(codigo) <> ''::text))
+-- regla division_territorial_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla division_territorial_fuente_presente: CHECK ((btrim(fuente) <> ''::text))
+-- regla division_territorial_nombre_a_la_vista_presente: CHECK ((btrim(nombre_a_la_vista) <> ''::text))
+-- regla division_territorial_nombre_presente: CHECK ((btrim(nombre) <> ''::text))
+-- regla division_territorial_pais_valido: CHECK ((pais_codigo ~ '^[A-Z]{2}$'::text))
+-- regla division_territorial_pkey: PRIMARY KEY (pais_codigo, codigo)
+CREATE UNIQUE INDEX division_territorial_nombre_a_la_vista_unico ON nucleo.division_territorial USING btree (pais_codigo, lower(nombre_a_la_vista)) WHERE (estado = 'activo'::text);
+CREATE UNIQUE INDEX division_territorial_pkey ON nucleo.division_territorial USING btree (pais_codigo, codigo);
+CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.division_territorial FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.division_territorial FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: SELECT
+-- permisos de coddvisor_puertas_identidad: SELECT
+
 -- tabla nucleo.empresa (clase negocio; seguridad por fila: forzada): La empresa del negocio, con su identificador tributario y su país. Cómo se valida el identificador lo dice el paquete del país, no el núcleo.
 create table nucleo.empresa (
   tenant_id uuid not null,  -- El negocio.
@@ -74,6 +101,7 @@ create table nucleo.establecimiento (
 -- regla establecimiento_pkey: PRIMARY KEY (tenant_id, id)
 CREATE INDEX establecimiento_empresa ON nucleo.establecimiento USING btree (tenant_id, empresa_id);
 CREATE UNIQUE INDEX establecimiento_pkey ON nucleo.establecimiento USING btree (tenant_id, id);
+CREATE TRIGGER distrito_de_la_lista BEFORE INSERT OR UPDATE OF division_territorial, distrito ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista();
 CREATE TRIGGER identidad BEFORE UPDATE OF tenant_id, id ON nucleo.establecimiento FOR EACH ROW WHEN (((old.tenant_id IS DISTINCT FROM new.tenant_id) OR (old.id IS DISTINCT FROM new.id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -315,6 +343,48 @@ CREATE OR REPLACE FUNCTION nucleo.cuenta_actual()
  STABLE PARALLEL RESTRICTED
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$ select (nucleo.contexto_firmado()).cuenta $function$
+;
+
+-- El disparador del local: si su país tiene lista y el local elige o cambia su código de distrito, el código debe estar activo en la lista (CV192) y el distrito queda como lo dice la lista, «Distrito, Provincia». Si solo cambia el distrito de un local con código, vuelve el de la lista, aunque el código ya se haya retirado (RF-TAL-32).
+-- dueño: migrador; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.distrito_de_la_lista()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_pais text;
+  v_nombre text;
+begin
+  if new.division_territorial is null
+     or (tg_op = 'UPDATE'
+         and new.division_territorial is not distinct from old.division_territorial
+         and new.distrito is not distinct from old.distrito) then
+    return new;
+  end if;
+  -- strict: si quien escribe no viera la empresa, falla en vez de dejar pasar un código sin revisarlo.
+  select e.pais_codigo into strict v_pais from nucleo.empresa e
+    where e.tenant_id = new.tenant_id and e.id = new.empresa_id;
+  -- Un país sin lista todavía: el local se abre como hoy, con lo que escribió.
+  if not exists (select 1 from nucleo.division_territorial d
+                 where d.pais_codigo = v_pais and d.estado = 'activo') then
+    return new;
+  end if;
+  -- Un código nuevo tiene que estar activo. El que el local ya tenía puede
+  -- haberse retirado después: lo conserva, con el nombre que le da la lista.
+  select d.nombre_a_la_vista into v_nombre from nucleo.division_territorial d
+    where d.pais_codigo = v_pais and d.codigo = new.division_territorial
+      and (d.estado = 'activo'
+           or (tg_op = 'UPDATE' and d.estado = 'inactivo'
+               and new.division_territorial is not distinct from old.division_territorial));
+  if v_nombre is null then
+    raise exception 'El distrito % no está en la lista de su país', new.division_territorial
+      using errcode = 'CV192';
+  end if;
+  new.distrito := v_nombre;
+  return new;
+end
+$function$
 ;
 
 -- La persona del equipo de Coddvisor que abrió el portero en esta transacción, con su segundo paso vigente. Sin eso, NULL: falla cerrado.

@@ -13,6 +13,9 @@ import { PERSONAS } from "./personas.ts";
 
 test.describe.configure({ mode: "serial" });
 
+/** El estado que dice algo: la página tiene otros, vacíos, esperando su turno. */
+const dicho = (page: Page) => page.getByRole("status").filter({ hasText: /\S/ });
+
 type Suya = Escenario["postulaciones"]["enviada"];
 let e: Escenario;
 
@@ -69,9 +72,7 @@ test("RF-TAL-09 y EX-11: retirar avisa sin «Deshacer», promete un lugar del cu
   await interesa
     .getByRole("button", { name: texto("talento.mis_postulaciones.retirar_si") })
     .click();
-  await expect(interesa.getByRole("status")).toHaveText(
-    texto("talento.mis_postulaciones.retirada_sin_cupo"),
-  );
+  await expect(dicho(interesa)).toHaveText(texto("talento.mis_postulaciones.retirada_sin_cupo"));
   await interesa.context().close();
 
   // Retirar una que ocupa cupo: el mensaje lo dice, sin «Deshacer», porque el negocio ya lo sabe.
@@ -81,9 +82,7 @@ test("RF-TAL-09 y EX-11: retirar avisa sin «Deshacer», promete un lugar del cu
   await enviada
     .getByRole("button", { name: texto("talento.mis_postulaciones.retirar_si") })
     .click();
-  await expect(enviada.getByRole("status")).toContainText(
-    texto("talento.mis_postulaciones.retirada"),
-  );
+  await expect(dicho(enviada)).toContainText(texto("talento.mis_postulaciones.retirada"));
   await expect(
     enviada.getByRole("button", { name: texto("talento.mensaje.deshacer") }),
   ).toHaveCount(0);

@@ -4,7 +4,7 @@
 // coddvisor_app y el equipo abierto por su portero.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import {
   baseMigrada,
   baseVacia,
@@ -145,7 +145,7 @@ describe("02 BD-15: la migración sobre una base con lo anotado de antes", () =>
   beforeAll(async () => {
     db = await baseVacia();
     await crearMigrador(db);
-    const todas = await listarMigraciones();
+    const todas = await migracionesDe("talento-comunidad");
     await aplicarMigraciones(
       (s) => db.exec(s),
       todas.filter((m) => m.nombre < ESTA),
