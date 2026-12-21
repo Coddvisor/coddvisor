@@ -1,8 +1,9 @@
 // Publicar o cambiar un aviso (RF-TAL-03 a 06): el puesto, qué hará la
 // persona y una o más opciones con su sueldo, cada cuánto paga, sus horas y
 // cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
-// sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso y
-// cada op_id nacen aquí: reintentar no guarda ni publica dos veces. Solo se
+// sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso
+// nace aquí y cada envío repite su op_id mientras no llegue la respuesta
+// (operar): reintentar no guarda, publica ni cierra dos veces. Solo se
 // ofrece lo que el rol deja en el local del aviso (RF-TAL-18): publicar en los
 // locales donde publica, ver a quienes postulan donde revisa.
 import type {
@@ -32,9 +33,9 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
-import { pedir, SIN_RED } from "../cliente.ts";
+import { operar, pedir, type Respuesta, SIN_RED } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { dia } from "../formato.ts";
 import {
@@ -58,6 +59,30 @@ interface OpcionEnPantalla {
   personas: string;
 }
 type CampoDeOpcion = "sueldo" | "unidad" | "horasPorSemana" | "diasPorSemana" | "personas";
+
+/** Un guardado que salió y no tuvo respuesta: puede que el servidor ya lo haya hecho. */
+interface Envio {
+  readonly metodo: "POST" | "PUT";
+  readonly ruta: string;
+  readonly cuerpo: Record<string, unknown>;
+  /** Lo que decía el aviso, para saber si ahora se manda otra cosa. */
+  readonly firma: string;
+}
+
+/**
+ * Envía un guardado. Cada guardado sube una versión: si el servidor responde otra, alguien
+ * más cambió el aviso después, y esa versión no se toma por la nuestra (se pisaría).
+ */
+async function enviarGuardado(id: string, e: Envio): Promise<Respuesta<AvisoGuardado>> {
+  const r = await operar<AvisoGuardado>(`guardar:${id}`, e.ruta, {
+    metodo: e.metodo,
+    cuerpo: e.cuerpo,
+  });
+  const esperada = Number(e.cuerpo.version ?? 0) + 1;
+  if (r.ok && r.datos.version !== esperada)
+    return { ok: false, estado: 409, clave: "talento.errores.aviso_cambio" };
+  return r;
+}
 
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   clave: crypto.randomUUID(),
@@ -163,6 +188,9 @@ function Editor({
   const [ocupado, setOcupado] = useState<"guardar" | "publicar" | "cerrar" | null>(null);
   // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
   const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
+  // Lo que salió sin respuesta, para repetirlo tal cual antes de seguir.
+  const sinGuardar = useRef<Envio | null>(null);
+  const sinPublicar = useRef<{ readonly clave: string; readonly firma: string } | null>(null);
   // Un solo op_id para volver a publicar: si la respuesta se perdió, el reintento
   // no publica dos veces; un intento rechazado no quedó hecho y vuelve a consultar el RUC.
   const [opOtraVez] = useState(() => crypto.randomUUID());
@@ -249,19 +277,45 @@ function Editor({
       return;
     }
     setOcupado(publicar ? "publicar" : "guardar");
-    const cuerpo = { ...datos, opId: crypto.randomUUID() };
+    const firma = JSON.stringify(datos);
+    // La versión sobre la que se guarda: null mientras el aviso no existe.
+    let vista = version;
+    // Quedó un guardado sin respuesta y ahora va otra cosa: primero se repite aquel, con
+    // su op_id, para saber en qué versión quedó. Sin eso, el servidor vería un cambio ajeno.
+    const antes = sinGuardar.current;
+    if (antes && antes.firma !== firma) {
+      const r = await enviarGuardado(id, antes);
+      if (!r.ok && r.estado === 0) return fallo(r, form, "talento.editor.sin_red");
+      sinGuardar.current = null;
+      if (r.ok) {
+        vista = r.datos.version;
+        setVersion(vista);
+      }
+    }
     // Ya guardado una vez (al abrirlo, o en este mismo editor): se cambia con su versión.
-    const guardado =
-      version !== null
-        ? await pedir<AvisoGuardado>(`/api/talento/avisos/${id}`, {
+    const envio: Envio =
+      vista !== null
+        ? {
             metodo: "PUT",
-            cuerpo: { ...cuerpo, version },
-          })
-        : await pedir<AvisoGuardado>("/api/talento/avisos", {
-            metodo: "POST",
-            cuerpo: { ...cuerpo, id },
-          });
-    if (!guardado.ok) return fallo(guardado, form);
+            ruta: `/api/talento/avisos/${id}`,
+            cuerpo: { ...datos, version: vista },
+            firma,
+          }
+        : { metodo: "POST", ruta: "/api/talento/avisos", cuerpo: { ...datos, id }, firma };
+    const guardado = await enviarGuardado(id, envio);
+    sinGuardar.current = guardado.estado === 0 ? envio : null;
+    if (!guardado.ok) {
+      // La publicación que no respondió sí salió, y por eso el aviso ya no se cambia.
+      // Si sigue diciendo lo mismo, repetirla responde cómo quedó.
+      const enviada = sinPublicar.current;
+      if (
+        publicar &&
+        guardado.clave === "talento.errores.aviso_no_se_cambia" &&
+        enviada?.firma === firma
+      )
+        return enviarAPublicar(enviada, form);
+      return fallo(guardado, form, "talento.editor.sin_red");
+    }
     setVersion(guardado.datos.version);
     if (!publicar) {
       // Un aviso nuevo abre su página, que trae otro editor. Mientras carga, este
@@ -280,13 +334,25 @@ function Editor({
       setAviso(texto("talento.editor.guardado"));
       return;
     }
-    const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
-      metodo: "POST",
-      cuerpo: { opId: crypto.randomUUID() },
-    });
+    await enviarAPublicar({ clave: `publicar:${id}:${guardado.datos.version}`, firma }, form);
+  }
+
+  /** Publica lo guardado. La clave lleva su versión: otra versión es otro pedido. */
+  async function enviarAPublicar(
+    pedido: { readonly clave: string; readonly firma: string },
+    form: HTMLFormElement,
+  ) {
+    const r = await operar<ResultadoDePublicar>(
+      pedido.clave,
+      `/api/talento/avisos/${id}/publicar`,
+      {
+        metodo: "POST",
+      },
+    );
+    sinPublicar.current = r.estado === 0 ? pedido : null;
     // Quedó guardado: si el error se corrige, se publica el mismo aviso desde aquí,
     // sin cambiar de página, para que el error quede a la vista.
-    if (!r.ok) return fallo(r, form);
+    if (!r.ok) return fallo(r, form, "talento.editor.sin_red_al_publicar");
     await router.invalidate();
     await router.navigate({ to: "/avisos" });
   }
@@ -294,6 +360,8 @@ function Editor({
   function fallo(
     r: { estado: number; clave: string; detalle?: readonly string[] },
     form: HTMLFormElement,
+    /** Sin respuesta, no se sabe si llegó: lo dice según lo que se estaba haciendo. */
+    sinRed: string,
   ) {
     setOcupado(null);
     if (r.clave === "talento.errores.opcion_incompleta") setFaltan(new Set(r.detalle ?? []));
@@ -303,7 +371,7 @@ function Editor({
       r.clave === "talento.errores.demasiadas_opciones"
         ? texto(r.clave, { tope: r.detalle?.[0] ?? "" })
         : r.clave === SIN_RED
-          ? texto("talento.editor.sin_red")
+          ? texto(sinRed)
           : texto(r.clave),
     );
     requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -336,9 +404,9 @@ function Editor({
   async function cerrar() {
     setOcupado("cerrar");
     try {
-      const r = await pedir(`/api/talento/avisos/${id}/cerrar`, {
+      // La clave lleva la versión que se ve: cerrar lo que se volvió a publicar es otro pedido.
+      const r = await operar(`cerrar:${id}:${aviso?.version}`, `/api/talento/avisos/${id}/cerrar`, {
         metodo: "POST",
-        cuerpo: { opId: crypto.randomUUID() },
       });
       if (!r.ok) return setError(texto(r.clave));
       await router.invalidate({ sync: true });

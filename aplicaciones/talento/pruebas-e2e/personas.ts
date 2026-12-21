@@ -148,4 +148,14 @@ export const PERSONAS = {
   duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
   // R12, solicitud 6a: la dueña que mira Mis avisos (mis-avisos.e2e.ts).
   duenaMisAvisos: { correo: "duena-de-mis-avisos@example.com", nombre: "Dueña de Prueba" },
+  // RF-TAL-03 y 04: el editor con la respuesta perdida, lo escrito al volver, el local del aviso y
+  // las tareas por línea (editor-de-avisos.e2e.ts).
+  duenaReintentos: { correo: "duena-que-reintenta@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicaSinRespuesta: {
+    correo: "duena-que-publica-sin-respuesta@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaBorrador: { correo: "duena-que-vuelve-al-editor@example.com", nombre: "Dueña de Prueba" },
+  duenaDosLocales: { correo: "duena-de-dos-locales@example.com", nombre: "Dueña de Prueba" },
+  duenaTareas: { correo: "duena-de-las-tareas@example.com", nombre: "Dueña de Prueba" },
 } as const;

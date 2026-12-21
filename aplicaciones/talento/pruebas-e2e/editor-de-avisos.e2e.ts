@@ -1,0 +1,248 @@
+// El editor de avisos cuando algo se corta, en Chromium a 375 px (RF-TAL-03 y
+// 04). Si la respuesta de guardar, publicar o cerrar se pierde, el pedido llegó
+// igual: tocar otra vez no lo hace dos veces ni dice que otra persona cambió el
+// aviso.
+//
+// Las ayudas (entrar con el Google falso, abrir el negocio) son las de
+// editar-aviso.e2e.ts.
+import { rucDePrueba } from "@coddvisor/pais-pe";
+import { texto } from "@coddvisor/textos";
+import { expect, type Page, test } from "@playwright/test";
+import { ORIGEN, PERSONAS } from "./personas.ts";
+
+async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
+  const r = await fetch(`${ORIGEN}${ruta}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  return r.json();
+}
+
+/** Entra con el Google falso: vuelve al servidor con un código de un solo uso. */
+async function entrarComo(page: Page, { correo, nombre }: { correo: string; nombre: string }) {
+  const perfil = {
+    sub: `sub-${crypto.randomUUID()}`,
+    email: correo,
+    email_verified: true,
+    name: nombre,
+  };
+  await page.route("https://accounts.google.com/**", async (ruta) => {
+    const pedido = new URL(ruta.request().url());
+    const { codigo } = (await alServidor("/__prueba/codigo", perfil)) as { codigo: string };
+    const vuelta = new URL(pedido.searchParams.get("redirect_uri") ?? "");
+    vuelta.searchParams.set("code", codigo);
+    vuelta.searchParams.set("state", pedido.searchParams.get("state") ?? "");
+    await ruta.fulfill({ status: 302, headers: { location: vuelta.toString() } });
+  });
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+}
+
+/** Abre su negocio con un RUC activo de prueba. */
+async function abrirNegocio(page: Page, razonSocial: string) {
+  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
+  await page.getByLabel(texto("talento.abrir.ruc")).fill(rucDePrueba());
+  await page.getByLabel(texto("talento.abrir.razon_social")).fill(razonSocial);
+  await page.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 123");
+  await page.getByLabel(texto("talento.abrir.distrito")).fill("San Juan de Lurigancho");
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(
+    page.getByRole("region", { name: texto("talento.cuenta.su_negocio") }),
+  ).toBeVisible();
+}
+
+const campo = (page: Page, clave: string) => page.getByLabel(texto(clave));
+const boton = (page: Page, clave: string) => page.getByRole("button", { name: texto(clave) });
+
+/** Completa una opción que se puede publicar. */
+async function completarLaOpcion(page: Page) {
+  await campo(page, "talento.editor.sueldo").fill("5.98");
+  await campo(page, "talento.editor.unidad").selectOption({
+    label: texto("talento.unidades.hora"),
+  });
+  await campo(page, "talento.editor.horas").fill("40");
+  await campo(page, "talento.editor.dias").fill("5");
+}
+
+/** El próximo pedido con este método y ruta llega al servidor, pero su respuesta no vuelve. */
+async function perderLaRespuesta(page: Page, metodo: string, ruta: RegExp) {
+  let perdida = false;
+  await page.route(ruta, async (r) => {
+    if (perdida || r.request().method() !== metodo) return r.fallback();
+    perdida = true;
+    await r.fetch();
+    await r.abort();
+  });
+}
+
+/** Lo que la página manda en cada pedido que escribe un aviso. */
+function anotarEnvios(page: Page) {
+  const envios: { metodo: string; ruta: string; cuerpo: Record<string, unknown> }[] = [];
+  page.on("request", (r) => {
+    const ruta = new URL(r.url()).pathname;
+    if (r.method() === "GET" || !ruta.startsWith("/api/talento/avisos")) return;
+    envios.push({ metodo: r.method(), ruta, cuerpo: r.postDataJSON() as Record<string, unknown> });
+  });
+  return envios;
+}
+
+/** Los puestos de los avisos del negocio, como los tiene el servidor. */
+const puestos = (page: Page) =>
+  page.evaluate(async () => {
+    const r = await fetch("/api/talento/avisos", { credentials: "same-origin" });
+    return ((await r.json()) as { avisos: { puesto: string }[] }).avisos.map((a) => a.puesto);
+  });
+
+/** Otra persona del negocio guarda el aviso que está abierto, con otro puesto. */
+const guardarDesdeOtroLado = (page: Page, puesto: string) =>
+  page.evaluate(async (puesto) => {
+    const ruta = `/api/talento/avisos/${location.pathname.split("/").at(-1)}`;
+    const a = (await (await fetch(ruta)).json()) as {
+      version: number;
+      establecimientoId: string;
+      oficio: string;
+    };
+    const r = await fetch(ruta, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        opId: crypto.randomUUID(),
+        version: a.version,
+        establecimientoId: a.establecimientoId,
+        oficio: a.oficio,
+        puesto,
+        tareas: "",
+        pideExperiencia: false,
+        opciones: [
+          { sueldo: null, unidad: null, horasPorSemana: null, diasPorSemana: null, personas: null },
+        ],
+      }),
+    });
+    if (!r.ok) throw new Error(`guardar desde otro lado: ${r.status} ${await r.text()}`);
+  }, puesto);
+
+const AVISOS = /\/api\/talento\/avisos$/;
+const UN_AVISO = /\/api\/talento\/avisos\/[0-9a-f-]{36}$/;
+const PUBLICAR = /\/api\/talento\/avisos\/[0-9a-f-]{36}\/publicar$/;
+
+test("RF-TAL-03: si se pierde la respuesta al guardar, tocar otra vez guarda sin duplicar ni decir que otra persona cambió el aviso", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, PERSONAS.duenaReintentos);
+  await abrirNegocio(page, "Panadería de los Reintentos S.A.C.");
+  const guardar = boton(page, "talento.editor.guardar");
+  const sinRespuesta = page.getByText(texto("talento.editor.sin_red"));
+  const guardado = page.getByText(texto("talento.editor.guardado"));
+  const deOtro = page.getByText(texto("talento.errores.aviso_cambio"));
+  const puesto = campo(page, "talento.editor.puesto");
+
+  // 1. Aviso nuevo: llega, pero la respuesta no. El mismo pedido, otra vez.
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Ayudante de panadería");
+  await perderLaRespuesta(page, "POST", AVISOS);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await guardar.click();
+  await expect(page).toHaveURL(/\/avisos\/[0-9a-f-]{36}/);
+  await expect(guardado).toBeVisible();
+  expect(await puestos(page)).toEqual(["Ayudante de panadería"]);
+
+  // 2. Un cambio cuya respuesta se pierde, repetido tal cual.
+  await puesto.fill("Maestro panadero");
+  await perderLaRespuesta(page, "PUT", UN_AVISO);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+
+  // 3. Se pierde la respuesta y antes de reintentar cambia otra cosa: se guarda lo último.
+  await puesto.fill("Hornero");
+  await perderLaRespuesta(page, "PUT", UN_AVISO);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await puesto.fill("Hornero de la mañana");
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+  expect(await puestos(page)).toEqual(["Hornero de la mañana"]);
+
+  // 4. Se pierde la respuesta, otra persona guarda encima y recién se reintenta con otra
+  // cosa: se dice que el aviso cambió y lo suyo no se pisa.
+  await puesto.fill("Panadero de noche");
+  await perderLaRespuesta(page, "PUT", UN_AVISO);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await guardarDesdeOtroLado(page, "Lo que puso la encargada");
+  await puesto.fill("Panadero de madrugada");
+  await guardar.click();
+  await expect(deOtro).toBeVisible();
+  expect(await puestos(page)).toEqual(["Lo que puso la encargada"]);
+  // Y repetido tal cual tampoco dice que quedó guardado.
+  await page.reload();
+  await expect(puesto).toHaveValue("Lo que puso la encargada");
+
+  // 5. Lo mismo en un aviso nuevo: queda uno solo, con lo último.
+  await page.goto("/avisos/nuevo");
+  await puesto.fill("Cajera");
+  await perderLaRespuesta(page, "POST", AVISOS);
+  await guardar.click();
+  await expect(sinRespuesta).toBeVisible();
+  await puesto.fill("Cajera de la tarde");
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+  await expect(deOtro).toHaveCount(0);
+  expect((await puestos(page)).sort()).toEqual(["Cajera de la tarde", "Lo que puso la encargada"]);
+});
+
+test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez repite el mismo pedido", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, PERSONAS.duenaPublicaSinRespuesta);
+  await abrirNegocio(page, "Bodega sin Respuesta S.A.C.");
+  const envios = anotarEnvios(page);
+
+  await page.goto("/avisos/nuevo");
+  await campo(page, "talento.editor.puesto").fill("Repartidor");
+  await completarLaOpcion(page);
+  await perderLaRespuesta(page, "POST", PUBLICAR);
+  await boton(page, "talento.editor.publicar").click();
+  await expect(page.getByText(texto("talento.editor.sin_red_al_publicar"))).toBeVisible();
+  await boton(page, "talento.editor.publicar").click();
+  await expect(page).toHaveURL(/\/avisos$/);
+  await expect(page.getByRole("link", { name: "Repartidor" })).toBeVisible();
+
+  const publicaciones = envios.filter((e) => e.ruta.endsWith("/publicar"));
+  expect(publicaciones).toHaveLength(2);
+  // El mismo pedido: el servidor no lo hace dos veces.
+  expect(publicaciones[1]?.cuerpo).toEqual(publicaciones[0]?.cuerpo);
+
+  // Cerrar: la primera vez el pedido no sale, la segunda lleva el mismo op_id.
+  await page.route(UN_AVISO, async (r) => {
+    if (r.request().method() !== "GET") return r.fallback();
+    const respuesta = await r.fetch();
+    await r.fulfill({
+      response: respuesta,
+      json: { ...(await respuesta.json()), situacion: "publicado" },
+    });
+  });
+  let cortado = false;
+  await page.route(/\/cerrar$/, async (r) => {
+    if (!cortado) {
+      cortado = true;
+      return r.abort();
+    }
+    await r.fulfill({ json: { id: crypto.randomUUID(), situacion: "cerrado" } });
+  });
+  await page.getByRole("link", { name: "Repartidor" }).click();
+  await boton(page, "talento.editor.cerrar").click();
+  await expect(page.getByText(texto("identidad.errores.sin_red"))).toBeVisible();
+  await boton(page, "talento.editor.cerrar").click();
+  await expect.poll(() => envios.filter((e) => e.ruta.endsWith("/cerrar")).length).toBe(2);
+  const cierres = envios.filter((e) => e.ruta.endsWith("/cerrar"));
+  expect(cierres[1]?.cuerpo).toEqual(cierres[0]?.cuerpo);
+});
