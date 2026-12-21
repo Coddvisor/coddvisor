@@ -86,7 +86,7 @@ export function AvisoAbierto({
         <Parrafo tono="suave">{frase(PUBLICADO, a.publicadoEn)}</Parrafo>
       </Pila>
       {compacto ? (
-        <EnlaceALaPagina to="/trabajos/$id" params={{ id: a.id }}>
+        <EnlaceALaPagina to="/aviso/$direccion" params={{ direccion: a.direccion }}>
           {texto("talento.publico.ver")}
         </EnlaceALaPagina>
       ) : null}
@@ -140,20 +140,24 @@ interface Vigente {
 let pedirSinCache = false;
 
 /**
- * La ficha de un aviso y los catálogos, para el cargador de una ruta. Después de que el aviso o el
- * consentimiento cambiaron al postular, se piden una vez sin caché. Null si el aviso no existe.
+ * La ficha de un aviso y los catálogos, para el cargador de una ruta, por la dirección del aviso o por
+ * su identificador (RF-TAL-31). Después de que el aviso o el consentimiento cambiaron al postular, se
+ * piden una vez sin caché. Null si el aviso no existe.
  */
 export async function leerAviso(
-  id: string,
+  referencia: string,
 ): Promise<{ ficha: FichaPublica; cat: Catalogos } | null> {
   const sinCache = pedirSinCache;
   pedirSinCache = false;
   const [r, cat] = await Promise.all([
-    pedir<FichaPublica>(`/api/talento/publico/avisos/${id}`, { sinCache }),
+    pedir<FichaPublica>(`/api/talento/publico/avisos/${encodeURIComponent(referencia)}`, {
+      sinCache,
+    }),
     catalogos({ sinCache }),
   ]);
   if (!r.ok) {
-    if (r.estado === 404) return null;
+    // Lo que el servidor no acepta como referencia tampoco es un aviso.
+    if ([400, 404, 422].includes(r.estado)) return null;
     throw new Error(r.clave);
   }
   return { ficha: r.datos, cat };

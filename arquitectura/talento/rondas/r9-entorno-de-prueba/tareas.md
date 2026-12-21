@@ -4,8 +4,9 @@ Autor: FE
 Fecha: 2026-12-08
 
 Cinco solicitudes. La 1 no pide nada a un administrador. La 4 necesita antes
-los pasos A1 a A7 del plan («Lo que hace un administrador»). Cada tarea
-empieza por su prueba.
+los pasos A1, A2, A4 a A7 y A9 del plan («Lo que hace un administrador»);
+A10 va después de T35 y T43, A3 ya no hace falta y A8 es del mes siguiente.
+Cada tarea empieza por su prueba.
 
 Las tareas pendientes cambiaron el 10-dic-2026: no hay entorno de prueba
 aparte, y Talento se monta en su propia base, con una apertura cerrada
@@ -16,6 +17,12 @@ publica directo en talento.coddvisor.com, sin dirección provisional, y la
 maqueta sale de esa dirección en el mismo cambio. Cambian T36 a T38, T42 y
 T47. T48 es nueva y la comprobación pasa de T48 a T49. Ninguna tarea hecha
 cambia.
+
+(Cambio del 20-dic-2026, papel al día) T46 y T47 se parten en lo que ya está y
+lo que falta, T49 mide contra el plan Pro y T50 es nueva. Cada cambio está
+marcado en su tarea. Ninguna tarea hecha pierde su casilla salvo T46, que se
+desmarca porque su flujo no está en `main`. La fundadora todavía no aprobó
+estos cambios.
 
 ## Solicitud 1: el servidor en el motor
 
@@ -131,10 +138,11 @@ T21 puede ir a la par de la solicitud 1.
   nuevos de `trabajos.test.ts` pasan. (hecha por FE, 2026-12-16)
 - [x] T30 Las carreras del padrón. Necesita: T28. Cumple: RF-TAL-04. Hecho
   cuando: `carreras/padron-a-la-vez.test.ts` pasa. (hecha por FE, 2026-12-16)
-- [ ] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
+- [x] T31 El flujo `padron-sunat.yml`, cada día, en el entorno `talento`,
   con la vigía. Necesita: T28. Cumple: RF-TAL-04,
   RF-TAL-20. Hecho cuando: corre en verde en una solicitud sin secretos, en
   modo ensayo contra la imagen.
+  (hecha por FE, 2026-12-16)
 - [x] T32 Los documentos: `empleo.md` («la consulta es real») y la fila del
   padrón en el inventario de datos personales. Necesita: T29. Cumple:
   RF-TAL-04, RNF-PRI-04. Hecho cuando: `pnpm verificar` pasa.
@@ -145,8 +153,10 @@ T21 puede ir a la par de la solicitud 1.
 Empieza cuando están unidas a `main` las solicitudes 1, 2, 3, 4 y 6 de la
 ronda de cimientos (R10), porque esta solicitud migra la primera base real
 (decidido el 9-dic-2026; el plan, en «Riesgos»). Las solicitudes 5 y 7 de R10
-no hace falta esperarlas: la 5 solo agrega y la 7 no toca la base. Antes de desplegar, un administrador hace los pasos A1 a A7 del
-plan.
+no hace falta esperarlas: la 5 solo agrega y la 7 no toca la base. Antes de desplegar, un administrador hace los pasos A1, A2 (con los dos
+secretos del padrón que sumó el 17-dic-2026), A4 a A7 y A9 del plan. A10 va
+después de T35 y T43. Los dos secretos del padrón son lo que hoy falta: sin
+ellos la carga diaria del padrón falla desde el 17-dic-2026.
 
 - [x] T33 La prueba que falla, y la migración del registro de migraciones
   aplicadas. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` falla solo
@@ -190,7 +200,11 @@ plan.
   fundadora (decisión 17). La fundadora confirmó `noindex` y la primera publicación a mano
   el 15-dic-2026 (decisión 17).
   Esa publicación (A10) exige además T35 y T43: la comprobación de arriba es un
-  paso del flujo que corre en A10, no condición para cerrar T42. (hecha por FA, 2026-12-15)
+  paso del flujo que corre en A10, no condición para cerrar T42. (Nota del
+  20-dic-2026: «corre solo a mano hasta la comprobación» ya no es cierto. Desde
+  el 17-dic-2026 el flujo publica solo al unir a `main` un cambio de la web, las
+  funciones o el Worker, y el botón a mano sigue; vea la nota de la decisión 17
+  del plan.) (hecha por FA, 2026-12-15)
 - [x] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
   y el guion de T17. Necesita: T17, T41. Cumple: RNF-PRO-05. Hecho cuando:
   en modo ensayo corre en verde contra la imagen. (hecha por FE, 2026-12-15)
@@ -204,17 +218,33 @@ plan.
 - [x] T45 El asistente de IA solo lee: la prueba que falla, y después
   `.mcp.json` y `.claude/settings.json`. Cumple: RNF-SEG-05. Hecho cuando:
   `conector-solo-lectura.test.ts` pasa, y falla si se quita `--read-only`. (hecha por FE, 2026-12-16)
-- [x] T46 El aislamiento contra la base de Talento, con un flujo manual:
+- [ ] T46 El aislamiento contra la base de Talento, con un flujo manual:
   siembra y prueba dentro de transacciones que se deshacen, y lo que va de
   una transacción a otra, solo leyendo. Necesita: T35, T43. Cumple:
   RNF-SEG-01. Hecho cuando: en modo ensayo corre en verde contra la imagen,
-  y al terminar la imagen no tiene ninguna fila nueva. (hecha por FE, 2026-12-16)
-- [ ] T47 Los documentos: «La base» del ensayo de salida trae los pasos de
-  verdad, con talento.coddvisor.com y sin dirección provisional; la guía del
-  administrador (`aplicaciones/servidor/supabase/LEEME.md`), con las llaves
-  limitadas al proyecto de Talento y los pasos A9 y A10; y, en `empleo.md`, que
-  el servidor corre en Supabase (el 403 ya va en T5). Necesita: T46. Cumple:
-  RNF-PRO-05, RNF-SEG-05. Hecho cuando: `pnpm verificar` pasa.
+  y al terminar la imagen no tiene ninguna fila nueva.
+  (Cambio del 20-dic-2026) T46 tiene dos partes y solo la primera existe en
+  `main`. Parte a, el código: `aplicaciones/servidor/pruebas/aislamiento.test.ts`
+  y `aislamiento-en-talento.ts`, que corren contra la imagen; la hizo FE el
+  2026-12-16. Parte b, el flujo: `.github/workflows/aislamiento-talento.yml`
+  no está en `main`, lo trae la solicitud #515 (en borrador), y después un
+  administrador lo corre desde `main` en el entorno `talento`. T46 se marca
+  hecha cuando se une #515 y esa corrida sale en verde. T47 ya no espera a
+  T46, y T49 sí. (Las tareas van numeradas de corrido, así que no se
+  renumeran como T46a y T46b: se dicen aquí.)
+- [ ] T47 La guía del administrador, `aplicaciones/servidor/supabase/LEEME.md`,
+  con las llaves limitadas al proyecto de Talento y los pasos A9 y A10; ahí
+  mismo, el flujo de aislamiento (T46, parte b) como pendiente de #515, y A6
+  como pregunta abierta. Necesita: T43. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho
+  cuando: la guía existe y `pnpm verificar` pasa.
+  (Cambio del 20-dic-2026) T47 se parte. «La base» del ensayo de salida
+  (`../../propuestas/talento-ensayo-de-salida.md`) ya trae los pasos de verdad,
+  con talento.coddvisor.com y sin dirección provisional: se escribió en la
+  solicitud de papel al día del 20-dic-2026. La guía es código para la
+  revisión de GitHub (vive en `aplicaciones/`) y no puede viajar con cambios de
+  un plan, así que va en su propia solicitud, con `Plan:` de esta ronda, y
+  cuando se una se marca T47. Lo de `empleo.md` pasa a T50. Ya no depende de
+  T46: la guía solo dice que ese flujo espera a #515.
 - [x] T48 La maqueta sale de talento.coddvisor.com, a la vista, en esta misma
   solicitud. Primero, la prueba que falla: `sistema/herramientas/desplegar/pruebas/talento.test.mjs`
   se reescribe para vigilar el flujo real y conserva cada garantía de hoy
@@ -245,5 +275,19 @@ plan.
   persona del equipo que, sin ayuda, entra con Google, postula y después
   queda olvidada; una cuenta no invitada que no entra; el aislamiento contra
   la base de Talento en verde, sin filas nuevas; el tamaño de la base y las
-  llamadas del mes por debajo del 70 % de los topes del plan gratuito; y el
-  mes siguiente sin cobro nuevo (decisión 16, 12-dic-2026).
+  llamadas del mes por debajo del 70 % de lo que incluye el plan Pro (unos
+  5,6 GB y 1,4 millones de llamadas; el 70 % es una cifra a confirmar por la
+  fundadora); los dos secretos del padrón cargados y una corrida de «Padrón de
+  la SUNAT» en verde (A2, 17-dic-2026); y el mes siguiente con el cobro
+  esperado, unos USD 10 (decisión 16, 15-dic-2026).
+
+## Solicitud 6: lo que esperó a otra solicitud (20-dic-2026)
+
+- [ ] T50 `empleo.md` dice la verdad de dónde corre el servidor: en Supabase,
+  no en Fly en São Paulo, y la puerta de Cloudflare ya está construida y acepta
+  un solo secreto, no dos (la sección «La puerta de Cloudflare: el diseño
+  escrito»). Necesita: T47. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando:
+  `arquitectura/modulos/empleo.md` no dice «Fly», ni «cuando exista el entorno
+  alojado», ni promete dos secretos vigentes a la vez, y `pnpm verificar`
+  pasa. Espera a que se una la solicitud #552, que también edita ese archivo.
+  Era la tercera parte de T47.

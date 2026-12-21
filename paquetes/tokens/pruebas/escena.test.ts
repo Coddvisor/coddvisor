@@ -67,7 +67,8 @@ describe("EX-17: los tiempos de la escena de la bienvenida", () => {
   it("el gato sale de la paleta de la marca: cada tono es uno de ella, o la mezcla de dos que dice", async () => {
     const t = await tokens();
     const tonos = ids(t, "illustration.cat.");
-    assert.isAtLeast(tonos.length, 10);
+    // La cara (tres), su brillo (dos), el ojo (dos), su punto blanco y la línea de los ojos cerrados.
+    assert.isAtLeast(tonos.length, 9);
     const paleta = ids(t, "palette.").map((id) => hex(t, id));
     const canal = (h: string, i: number) => Number.parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
     for (const id of tonos) {

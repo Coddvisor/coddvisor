@@ -3,6 +3,11 @@
 // dice cuál es, nunca su valor.
 import { z } from "zod";
 import { ENCABEZADOS_DEL_REPARTIDOR } from "./puerta.ts";
+import {
+  ESPERA_POR_UNA_CONEXION_S,
+  SEGUNDOS_DE_ESPERA_POR_UN_CANDADO,
+  SEGUNDOS_POR_CONSULTA_POR_DEFECTO,
+} from "./tiempos-de-la-base.ts";
 
 const secreto = z.string().min(32);
 
@@ -91,6 +96,34 @@ const Esquema = z.object({
     (v) => (v === "" || v === undefined ? undefined : v),
     z.coerce.number().int().min(1).max(20).default(2),
   ),
+  /**
+   * Lo más que dura cada consulta de un pedido, en segundos (su
+   * statement_timeout, puesto en cada transacción por conexion.ts). Pasado
+   * el tope, la base la corta, deshace el pedido entero y la persona ve
+   * «inténtelo de nuevo» (503). Más que la espera por un candado, para que un
+   * candado tomado se lea como tal (55P03) y no como una consulta lenta;
+   * menos que la espera por una conexión libre, para que el primero de la
+   * fila reciba la conexión que suelta la consulta cortada antes de
+   * rendirse. Solo el primero por cada conexión que se suelta, y solo si el
+   * pedido que la tenía hacía una sola consulta lenta: los que siguen en la
+   * fila pueden rendirse igual (QUEUE_TIMEOUT), y también responden 503
+   * «inténtelo de nuevo». Por eso va de 4 a 9 s, y subirlo más pide mover
+   * esas dos esperas (tiempos-de-la-base.ts), no solo el dato.
+   *
+   * Rige para los dos servidores, Talento y el sistema (EsquemaDelSistema),
+   * porque comparten conexion.ts. Las rutas del sistema de hoy (identidad,
+   * medios de cobro) leen y escriben pocas filas; un reporte que necesite más
+   * de 9 s no cabe en un pedido y tendrá que correr aparte.
+   */
+  BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.coerce
+      .number()
+      .int()
+      .gt(SEGUNDOS_DE_ESPERA_POR_UN_CANDADO)
+      .lt(ESPERA_POR_UNA_CONEXION_S)
+      .default(SEGUNDOS_POR_CONSULTA_POR_DEFECTO),
+  ),
   PUERTO: z.preprocess(
     (v) => (v === "" || v === undefined ? undefined : v),
     z.coerce.number().int().min(1).max(65535).default(8787),
@@ -140,6 +173,7 @@ const EsquemaDelSistema = Esquema.pick({
   BASE_DE_DATOS_URL: true,
   BASE_DE_DATOS_URL_AUTENTICACION: true,
   BASE_DE_DATOS_CONEXIONES: true,
+  BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA: true,
   PUERTO: true,
 }).extend({
   /** El origen del sistema: https, sin ruta. Solo de aquí se aceptan cambios. */

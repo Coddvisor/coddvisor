@@ -1,5 +1,5 @@
 // La página de un aviso (RF-TAL-07): se ve sin cuenta. Lo que muestra está en piezas/aviso.tsx.
-import { createRoute, notFound } from "@tanstack/react-router";
+import { createRoute, notFound, redirect } from "@tanstack/react-router";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -8,14 +8,34 @@ function Ficha() {
   return <AvisoAbierto key={a.id} ficha={a} cat={cat} />;
 }
 
+const lugar = { lado: "persona", pestana: "avisos", ancho: "angosta" } as const;
+
+/** La ficha, por la dirección que se lee y se comparte (RF-TAL-31). */
 export const ficha = createRoute({
   getParentRoute: () => raiz,
-  path: "/trabajos/$id",
-  staticData: { lado: "persona", pestana: "avisos", ancho: "angosta" },
+  path: "/aviso/$direccion",
+  staticData: lugar,
   loader: async ({ params }) => {
-    const leido = await leerAviso(params.id);
+    const leido = await leerAviso(params.direccion);
     if (!leido) throw notFound();
     return leido;
   },
   component: Ficha,
+});
+
+/** La dirección de antes: lleva a la que se lee, sin perder de dónde venía (?de=). */
+export const fichaDeAntes = createRoute({
+  getParentRoute: () => raiz,
+  path: "/trabajos/$id",
+  staticData: lugar,
+  loader: async ({ params }) => {
+    const leido = await leerAviso(params.id);
+    if (!leido) throw notFound();
+    throw redirect({
+      to: "/aviso/$direccion",
+      params: { direccion: leido.ficha.direccion },
+      search: true,
+      replace: true,
+    });
+  },
 });

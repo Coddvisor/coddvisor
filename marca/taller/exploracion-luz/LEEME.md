@@ -7,8 +7,12 @@ gato entero (`../gato/LEEME.md`).
 - **La parte 5 se aceptó.** La fundadora decidió ese mismo día que el logo tome
   la cara del ícono de la app (C29 de la brújula). El logo nuevo está en
   `marca/logo/` y su fuente en `../logo/`, que toma de aquí la cara con luz.
-- **Lo demás no está aprobado.** Los íconos de la app y de Talento siguen como
-  están.
+- **Las partes 2 y 3 se aceptaron con filo.** La persona que lleva la app
+  decidió ese día que el ícono de la app y el de Talento lleven la luz, con su
+  filo (C30). Están en `marca/logo/app/`; sus fuentes, en `../icono-app/` y
+  `../icono-talento/`.
+- **Lo que no se aceptó:** las versiones sin filo y la luz sobre el trazo del
+  logo anterior (la parte 4).
 
 La hoja queda como registro. Donde dice «Hoy», muestra lo que había antes del
 cambio.
@@ -16,7 +20,7 @@ cambio.
 | Archivo | Qué es |
 |---|---|
 | `exploracion.svg` y `exploracion.png` | La hoja: cada dibujo de hoy junto a su versión con luz, en grande y en chico |
-| `fuente.mjs` | El dibujo. Toma los íconos de las apps de sus propios archivos, sin copiarlos |
+| `fuente.mjs` | El dibujo. Las versiones con filo, que son las de hoy, salen de las fuentes de los íconos; aquí solo se dibujan las que no se aceptaron |
 | `antes/` | El ícono y la pestaña que el logo tenía antes del 17-dic-2026, para que la hoja siga mostrando la comparación |
 
 Para volver a dibujarla, desde la raíz del repositorio:
@@ -78,7 +82,8 @@ el ojo y la boleta.
 ## Qué se recomienda
 
 - **Los íconos de la app y de Talento:** si la luz gusta, adoptarla con filo y
-  en los dos por igual. Así no pierden nada en chico y ganan en grande.
+  en los dos por igual. Así no pierden nada en chico y ganan en grande. Así se
+  hizo (C30).
 - **La web:** unificar con la cara de la app tiene sentido, porque hoy hay dos
   gatos distintos. Pero no es cambiar un ícono: es cambiar el logo. La cabeza en
   punta está en el logotipo, en las fotos de perfil y en las plantillas. O

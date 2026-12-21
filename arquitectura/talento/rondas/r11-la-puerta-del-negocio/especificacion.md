@@ -58,11 +58,13 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 3. **La puerta vale para el negocio con que se abrió.** Si dentro de la misma
    operación el negocio firmado cambia, la puerta deja de valer. Si se abre
    dos veces, manda la última apertura.
-4. **Abrir sin negocio es la excepción, y está escrita.** Tres aperturas no
-   son de un negocio: retirar una postulación, olvidar a una persona y
-   anonimizar lo vencido. Siguen viendo todo lo de la persona, como hoy. Cada
-   una dice al abrir que es sin negocio, y una revisión automática frena una
-   cuarta que no esté en la lista. La revisión de un reporte por el equipo
+4. **Abrir sin negocio es la excepción, y está escrita.** Cuatro aperturas no
+   son de un negocio: retirar una postulación, olvidar a una persona,
+   anonimizar lo vencido y, desde R13, contar las cifras del equipo (eran tres
+   al escribir esta ronda; cambio del 20-dic-2026). Siguen viendo todo lo de la
+   persona, como hoy, salvo las cifras, que solo devuelven sumas. Cada una dice
+   al abrir que es sin negocio, y una revisión automática frena una quinta que
+   no esté en la lista. La revisión de un reporte por el equipo
    pasa a ser una puerta del negocio del aviso reportado: ya abre con ese
    negocio firmado, y desde ahora solo toca lo de ese negocio.
 5. **Una apertura que no dice para quién es no abre.** Si una puerta pide
@@ -84,7 +86,7 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
    guardado en la fila. Un aviso que no dice su negocio, como el de un RUC de
    persona natural, lo sigue sin decir.
 9. **Lo escrito dice el límite nuevo.** BD-14 y la página de empleo dejan de
-   nombrar este hueco y nombran las tres aperturas sin negocio.
+   nombrar este hueco y nombran las aperturas sin negocio (tres al escribir esto, cuatro desde el 20-dic-2026).
 
 ## Lo que cumple
 
@@ -97,7 +99,7 @@ La decisión y su porqué: `../../propuestas/talento.md`, «Lo que se decidió e
 
 ## Fuera de alcance
 
-- **Atar las tres aperturas sin negocio a un aviso o a una persona.** Se
+- **Atar las cuatro aperturas sin negocio a un aviso o a una persona** (eran tres al escribir esto; las cifras del equipo, la cuarta, solo devuelven sumas). Se
   descartó al especificar: cambia trabajos delicados, como olvidar y
   anonimizar, y agranda la ronda. Siguen cuidadas por su propio filtro y por
   sus pruebas.
@@ -162,7 +164,7 @@ Ninguna.
   varía por cliente, país ni plan. FE, 2026-12-09.
 - ¿La revisión de un reporte por el equipo abre sin negocio? No: ya abre con
   el negocio del aviso reportado firmado, así que pasa a ser una puerta de ese
-  negocio y la lista queda en tres. Con cien mil negocios, un error en ella
+  negocio y la lista queda en tres (en cuatro desde que R13 sumó las cifras del equipo, cambio del 20-dic-2026). Con cien mil negocios, un error en ella
   toca a lo más el negocio reportado. Lo encontró el plan. FE, 2026-12-09.
 - ¿Cómo sabe la base de qué negocio es cada fila? Cada fila lo guarda, atado
   por la base al dueño del aviso. Se descartó preguntarlo al dueño del aviso
@@ -193,3 +195,4 @@ Ninguna.
   ese momento espera, en vez de perder su postulación. El porqué, en el plan,
   decisiones 12 a 15. Propuesto al implementar, 2026-12-09; lo aprueba quien
   une su solicitud.
+- (Cambio del 20-dic-2026) Son cuatro las aperturas sin negocio, no tres: R13 sumó la cuarta, `empleo.cifras_de_talento`, las cifras del equipo de Coddvisor (RF-TAL-24), que solo devuelve sumas y nunca una fila. Donde este documento dice «tres», era lo cierto cuando se escribió. La lista vigente es `APERTURAS_SIN_NEGOCIO` de `paquetes/base/verificador.ts`. Lo que no cambia: lo que decidió esta ronda.

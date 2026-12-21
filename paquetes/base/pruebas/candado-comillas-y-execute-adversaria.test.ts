@@ -79,7 +79,7 @@ describe("BD-15 (48a811be): un cuerpo entre comillas que el lector no marca", ()
 
   it("BD-15: un DO cuyo cuerpo entra por %L de format", async () => {
     await borraSinAviso(
-      "do $$ begin execute format('do %L', 'begin drop table prueba_r9.t; end'); end $$;",
+      "do $$ begin execute pg_catalog.format('do %L', 'begin drop table prueba_r9.t; end'); end $$;",
     );
   });
 });
@@ -87,16 +87,20 @@ describe("BD-15 (48a811be): un cuerpo entre comillas que el lector no marca", ()
 describe("BD-15 (cea61c7c): un EXECUTE que borra sin dar falta", () => {
   it("BD-15: %s con el SQL en una variable", async () => {
     await borraSinAviso(
-      "do $$ declare v text := 'drop table prueba_r9.t'; begin execute format('%s', v); end $$;",
+      "do $$ declare v text := 'drop table prueba_r9.t'; begin execute pg_catalog.format('%s', v); end $$;",
     );
   });
 
   it("BD-15: %s con una cláusula entera como texto fijo", async () => {
-    await borraSinAviso("do $$ begin execute format('%s table prueba_r9.t', 'drop'); end $$;");
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format('%s table prueba_r9.t', 'drop'); end $$;",
+    );
   });
 
   it("BD-15: %1$s, que el reemplazo de %s no toca", async () => {
-    await borraSinAviso("do $$ begin execute format('%1$s table prueba_r9.t', 'drop'); end $$;");
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format('%1$s table prueba_r9.t', 'drop'); end $$;",
+    );
   });
 
   it("BD-15: execute pegado a un paréntesis", async () => {
@@ -104,15 +108,19 @@ describe("BD-15 (cea61c7c): un EXECUTE que borra sin dar falta", () => {
   });
 
   it("BD-15: el primer argumento de format partido con || o con un salto de línea", async () => {
-    await borraSinAviso("do $$ begin execute format('' || 'drop table prueba_r9.t'); end $$;");
-    await borraSinAviso("do $$ begin execute format(''\n'drop table prueba_r9.t'); end $$;");
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format('' || 'drop table prueba_r9.t'); end $$;",
+    );
+    await borraSinAviso(
+      "do $$ begin execute pg_catalog.format(''\n'drop table prueba_r9.t'); end $$;",
+    );
   });
 
   it("BD-15: E'…' y U&'…' con escapes, solos o en format", async () => {
     await borraSinAviso("do $$ begin execute E'\\x64rop table prueba_r9.t'; end $$;");
     await borraSinAviso("do $$ begin execute U&'\\0064rop table prueba_r9.t'; end $$;");
     await borraSinAviso(
-      "do $$ begin execute format(E'\\x64rop table %I.%I', 'prueba_r9', 't'); end $$;",
+      "do $$ begin execute pg_catalog.format(E'\\x64rop table %I.%I', 'prueba_r9', 't'); end $$;",
     );
   });
 
@@ -137,7 +145,7 @@ describe("BD-15 (cea61c7c): una política fuera de nucleo.preparar_tabla", () =>
 
   it("BD-15: «create» por %s", async () => {
     await politicaSinAviso(
-      "do $$ begin execute format('%s policy p on prueba_r9.t for all to public using (true)', 'create'); end $$;",
+      "do $$ begin execute pg_catalog.format('%s policy p on prueba_r9.t for all to public using (true)', 'create'); end $$;",
     );
   });
 });
@@ -146,7 +154,7 @@ describe("BD-15: entre las marcas de proveedor, %1$s no es %s", () => {
   it("BD-15: format('%1$s', …) en el bloque de trabajos pasa como texto fijo", () => {
     const sql = [
       "-- proveedor: trabajos, desde aquí",
-      "create function trabajos.f() returns void language plpgsql as $$ begin execute format('%1$s', 'delete from control.olvido'); end $$;",
+      "create function trabajos.f() returns void language plpgsql as $$ begin execute pg_catalog.format('%1$s', 'delete from control.olvido'); end $$;",
       "-- proveedor: trabajos, hasta aquí",
       "",
     ].join("\n");

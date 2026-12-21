@@ -89,7 +89,8 @@ function ListaDeAvisos({
   const ladoALado = useLadoALado();
   const navigate = useNavigate();
 
-  // Sin lado no hay dónde mostrar el aviso elegido junto a la lista: va a su página.
+  // Sin lado no hay dónde mostrar el aviso elegido junto a la lista: va a su página. `?aviso=` lleva el
+  // identificador, y la dirección de antes (/trabajos/$id) lleva a la que se lee (RF-TAL-31).
   useEffect(() => {
     if (elegido && !ladoALado)
       void navigate({ to: "/trabajos/$id", params: { id: elegido }, replace: true });
@@ -116,7 +117,7 @@ function ListaDeAvisos({
           <TarjetaDeAviso
             aviso={a}
             cat={cat}
-            href={`/trabajos/${a.id}`}
+            href={`/aviso/${encodeURIComponent(a.direccion)}`}
             elegida={a.id === elegido}
             alTocar={(e) => {
               // Con lado, el aviso se abre al lado y la lista se queda; sin él, el enlace lleva a su página.

@@ -28,6 +28,7 @@ const opciones = (n: number): AvisoPublico["opciones"] =>
 
 const aviso = (n: number): AvisoPublico => ({
   id: crypto.randomUUID(),
+  direccion: "ayudante-de-cocina",
   puesto: "Ayudante de cocina",
   oficio: "cocina",
   distrito: "San Juan de Lurigancho",
@@ -36,7 +37,7 @@ const aviso = (n: number): AvisoPublico => ({
 });
 
 const dibujar = (a: AvisoPublico) =>
-  renderToStaticMarkup(<TarjetaDeAviso aviso={a} cat={CAT} href={`/trabajos/${a.id}`} />);
+  renderToStaticMarkup(<TarjetaDeAviso aviso={a} cat={CAT} href={`/aviso/${a.direccion}`} />);
 
 describe("RF-TAL-07, EX-08: la tarjeta de un aviso", () => {
   it("RF-TAL-07: con una opción, lo que paga va primero, después el puesto, sus datos y su jornada; sin el negocio", () => {

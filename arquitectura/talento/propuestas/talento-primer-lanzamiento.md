@@ -77,7 +77,9 @@ ronda, la de apertura, con su especificación:
 
 - Sacar Zod de la web real, para bajar a los 300 KiB de EX-20.
 - El camino para que el dueño real de un RUC lo reclame si otro lo registró
-  primero.
+  primero. (Cambio del 20-dic-2026: es R27, `../rondas/r27-reclamo-del-ruc/`;
+  ya tiene su especificación, a aprobar por la fundadora, y antes no estaba en
+  ninguna ronda.)
 - La partición de `postulacion_vista`.
 - Lo que falta de la puerta `coddvisor-talento` (`../../modulos/empleo.md`)
   después de R9: la caché del borde para lo público y rotar el secreto con

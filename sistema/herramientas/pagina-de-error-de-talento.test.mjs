@@ -22,6 +22,12 @@
 // - ir a otra pantalla desde la página de error deja a la persona en la
 //   dirección que no existe;
 // - una ruta que no existe dentro de Talento no muestra la misma vista;
+// - los tonos del gato no son los del taller de la marca, sus ojos no son los
+//   de los íconos de las apps, o el párpado no los tapa enteros;
+// - el gato no camina en cuatro tiempos (con dos, trota como un perro), o
+//   echado no mete las patas bajo el cuerpo;
+// - con la escena fuera de la vista, el gato sigue pidiendo cuadros o moviendo
+//   las patas (EX-17);
 // - el gato no se mueve, o sigue moviéndose (gastando batería) cuando la
 //   persona ya se fue a otra pantalla;
 // - con «reducir movimiento», el gato no se queda dormido y quieto;
@@ -31,7 +37,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -188,6 +194,105 @@ describe('la página de error de Talento', () => {
     await esperar(100);
     assert.equal(await pagina.evaluar(contarCuadrosDelGato), 0, 'fuera de la vista, la escena ya no pide cuadros');
   });
+
+  test('EX-17: con la escena fuera de la vista, el gato no pide cuadros y sus patas quedan en pausa', async () => {
+    await pagina.ir(`${servidor.origen}/index.html#/el-gato-fuera-de-la-vista`);
+    await pagina.evaluar(esperarArranque);
+    await esperar(300);
+    assert.ok((await pagina.evaluar(contarCuadrosDelGato)) > 0, 'a la vista, la escena pide cuadros');
+    // La página se baja hasta que la escena sale de la ventana.
+    await pagina.evaluar(() => {
+      document.body.style.minHeight = '400vh';
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    await esperar(300);
+    const fuera = await pagina.evaluar(() => ({
+      aLaVista: document.querySelector('.gato-error').getBoundingClientRect().bottom > 0,
+      andando: document.getAnimations().filter((a) => a.effect?.target?.closest?.('.gato-error') && a.playState === 'running').length,
+    }));
+    assert.deepEqual(fuera, { aLaVista: false, andando: 0 }, 'fuera de la vista, ningún movimiento del gato sigue andando');
+    assert.equal(await pagina.evaluar(contarCuadrosDelGato), 0, 'fuera de la vista, la escena no pide cuadros');
+    // Al volver, sigue.
+    await pagina.evaluar(() => window.scrollTo(0, 0));
+    await esperar(300);
+    assert.ok((await pagina.evaluar(contarCuadrosDelGato)) > 0, 'al volver a verse, la escena sigue');
+  });
+
+  test('los tonos del gato son los del taller de la marca: ninguno se inventa en el dibujo', async () => {
+    const leer = (ruta) => readFileSync(join(RAIZ, ruta), 'utf8');
+    const icono = JSON.parse(leer('marca/taller/icono-app/paleta.json'));
+    const mascota = JSON.parse(leer('marca/taller/gato/paleta.json')).mascota;
+    const marca = (nombre) => leer('marca/colores.css').match(new RegExp(`--${nombre}:\\s*(#[0-9A-Fa-f]{6})`))[1];
+    // Otra dirección que la de la prueba anterior, para que la página se vuelva a cargar.
+    await pagina.ir(`${servidor.origen}/#/los-tonos-del-gato`);
+    await pagina.evaluar(esperarArranque);
+    assert.deepEqual(await pagina.evaluar(() => window.TalentoGatoError.paleta), {
+      base: icono.gato.claro,
+      sombra: mascota.sombra,
+      oclusion: mascota.oclusion,
+      luz: mascota.luz,
+      ojo: marca('cobalto'),
+      punto: marca('blanco'),
+    });
+  });
+
+  test('los ojos del gato son los de los íconos de las apps, en tres cuartos, y el párpado los tapa enteros', async () => {
+    // En el ícono, cada ojo es un disco y, encima, su punto blanco.
+    const icono = readFileSync(join(RAIZ, 'marca/logo/app/coddvisor-app-iphone-claro.svg'), 'utf8');
+    const [disco, blanco] = [...icono.matchAll(/<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)" fill="(#[0-9A-Fa-f]+)"\/>/g)].map(([, y, r, color]) => ({ y: Number(y), r: Number(r), color }));
+    assert.ok(disco && blanco, 'el ícono de la app ya no dibuja sus ojos como esta prueba los lee');
+    const r = await pagina.evaluar(() => {
+      const leer = (el) => ({ x: Number(el.getAttribute('cx')), y: Number(el.getAttribute('cy')), rx: Number(el.getAttribute('rx') ?? el.getAttribute('r')), ry: Number(el.getAttribute('ry') ?? el.getAttribute('r')), color: el.getAttribute('fill') });
+      return {
+        ojos: [...document.querySelectorAll('.gato-error__ojo')].map(leer),
+        puntos: [...document.querySelectorAll('.gato-error__punto')].map(leer),
+        // Solo los dos párpados: dentro del grupo va también la luz de la cara, que los pinta.
+        parpados: [...document.querySelectorAll('.gato-error__parpados > ellipse')].map(leer),
+      };
+    });
+    assert.equal(r.ojos.length, 2);
+    const [cerca, lejos] = r.ojos;
+    // El de cerca es el disco del ícono; el de lejos conserva su alto y se angosta, porque la cabeza va girada.
+    assert.deepEqual({ y: cerca.y, rx: cerca.rx, ry: cerca.ry, color: cerca.color }, { y: disco.y, rx: disco.r, ry: disco.r, color: disco.color });
+    assert.deepEqual({ y: lejos.y, ry: lejos.ry, color: lejos.color }, { y: disco.y, ry: disco.r, color: disco.color });
+    assert.ok(lejos.rx < cerca.rx && lejos.rx >= cerca.rx * 0.6, 'el ojo de lejos se angosta, sin perderse');
+    assert.ok(lejos.x > cerca.x, 'el gato mira hacia donde camina, a la derecha');
+    // Cada punto blanco va arriba a la derecha de su ojo, como en el ícono, y dentro de él.
+    r.puntos.forEach((punto, i) => {
+      const ojo = r.ojos[i];
+      assert.deepEqual({ y: punto.y, color: punto.color }, { y: blanco.y, color: blanco.color });
+      assert.ok(punto.x > ojo.x && punto.x + punto.rx < ojo.x + ojo.rx, 'el punto blanco, arriba a la derecha y dentro del ojo');
+      assert.ok(punto.rx <= blanco.r);
+    });
+    // Cerrado, el párpado pasa al ojo por más de una unidad: con menos, queda un anillo oscuro alrededor.
+    assert.equal(r.parpados.length, 2);
+    r.parpados.forEach((parpado, i) => {
+      const ojo = r.ojos[i];
+      assert.deepEqual({ x: parpado.x, y: parpado.y }, { x: ojo.x, y: ojo.y });
+      assert.ok(parpado.rx - ojo.rx > 1 && parpado.ry - ojo.ry > 1, 'el párpado tapa el ojo entero');
+    });
+  });
+
+  test('el gato camina en cuatro tiempos: cada pata hace el mismo paso, un cuarto de ciclo después que la anterior', async () => {
+    // Otra dirección, no solo otro # : si no, la página no se vuelve a cargar.
+    await pagina.ir(`${servidor.origen}/index.html#/la-caminata-del-gato`);
+    await pagina.evaluar(esperarArranque);
+    await esperar(300);
+    const r = await pagina.evaluar(() => ({
+      anda: document.querySelector('.gato-error__gato').classList.contains('gato-error__gato--anda'),
+      pasos: [...document.querySelectorAll('.gato-error__paso')].map((paso) => {
+        const estilo = getComputedStyle(paso);
+        return { nombre: estilo.animationName, dura: parseFloat(estilo.animationDuration), espera: parseFloat(estilo.animationDelay) };
+      }),
+    }));
+    assert.ok(r.anda, 'al empezar, el gato camina detrás del ovillo');
+    assert.equal(r.pasos.length, 4, 'cuatro patas');
+    assert.equal(new Set(r.pasos.map((p) => p.nombre)).size, 1, 'las cuatro hacen el mismo paso');
+    const dura = r.pasos[0].dura;
+    const fases = r.pasos.map((p) => Math.round((((p.espera % dura) + dura) % dura) / dura * 100) / 100).sort();
+    // Con dos fases serían las diagonales juntas: un trote, que es como camina un perro.
+    assert.deepEqual(fases, [0, 0.25, 0.5, 0.75]);
+  });
 });
 
 describe('la página de error de Talento, con «reducir movimiento»', () => {
@@ -217,6 +322,12 @@ describe('la página de error de Talento, con «reducir movimiento»', () => {
     await esperar(400);
     const despues = await pagina.evaluar(leerGato);
     assert.match(despues.clases, /gato-error__gato--duerme/);
+    // Echado como una hogaza: las patas se meten bajo el cuerpo, y se ven el muslo, las manos y la cola por el piso.
+    const echado = await pagina.evaluar(() => ({
+      patas: [...document.querySelectorAll('.gato-error__pata')].map((p) => getComputedStyle(p).opacity),
+      echado: getComputedStyle(document.querySelector('.gato-error__echado')).opacity,
+    }));
+    assert.deepEqual(echado, { patas: ['0', '0', '0', '0'], echado: '1' });
     assert.equal(despues.lugar, antes.lugar, 'el gato no cambia de lugar');
     assert.equal(despues.animaciones, 0, 'nada se anima');
     assert.equal(await pagina.evaluar(contarCuadrosDelGato), 0, 'la escena no pide cuadros');

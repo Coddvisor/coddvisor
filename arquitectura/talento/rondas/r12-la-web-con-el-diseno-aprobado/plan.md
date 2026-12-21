@@ -271,8 +271,13 @@ código sin usar.
 - **Se decidió** (la fundadora, el 10-dic-2026, para el peso):
   - **Peso:** `pruebas-e2e/peso.e2e.ts` abre cada página sin caché y suma el
     JavaScript que baja, sin comprimir. La tarea que la escribe mide `main` y
-    fija el techo en ese peso más 60 KiB para las piezas de R12. Bajar a los
+    fija el techo en ese peso más 100 KiB para las piezas de R12. Bajar a los
     300 KiB de EX-20 es la ronda que saca Zod, antes de abrir.
+  - **Cambio del 17-dic-2026** (la fundadora, en la solicitud de S5): el
+    margen pasa de 60 a 100 KiB. S5 lo agotó por 1 KiB y faltan S4, S5b y S6,
+    que suman pantallas; recortar ahora solo movía el choque a la siguiente.
+    El costo: entran hasta 40 KiB más sin que la prueba avise. Lo que acerca
+    la web a los 300 KiB sigue siendo sacar Zod.
   - **Toque:** `herramientas/medir.ts` corre en Chromium a 360 px, con la CPU
     frenada cuatro veces. La red es de 1,6 Mbps, con 150 ms de ida y
     vuelta.
@@ -323,6 +328,14 @@ Van una por una a `main`, sin apilarse. S4 se partió en S4a y S4b el
   R12 rehace esa pantalla encima de la de R8, no al revés.
 - **Con R10:** la tarea T24 de R10 toca la cola del equipo. Si no se unió
   antes de S6b, la cola pasa a S7.
+- **Con R13** (cambio del 20-dic-2026, a aprobar por la fundadora): la
+  fundadora decidió el 20-dic-2026 adelantar dos partes de S6b que no son de
+  la ola 1, primero la cola «Revisión de avisos» y después «Su equipo» y la
+  invitación, para que R13 (el panel del equipo) no espere a S6a ni a S6b.
+  R13 parte la `equipo.tsx` de hoy en su tarea T28 y R12 la restiliza en S6b
+  (T78): va primero la que se una antes, y la otra se rehace encima, no al
+  revés. La decisión no estaba escrita en ningún otro documento; esta nota y
+  la de la especificación de R13 son su registro.
 - **`desplegar-talento.yml` no cambia en R12.** Publicar la web real es su
   propia línea en «La lista para abrir».
 

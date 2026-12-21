@@ -18,13 +18,18 @@ const ICONO = {
   cerrado: IconoCerrado,
 } as const;
 
+/**
+ * `forma="texto"` deja el ícono y el texto en el color del tono, sin el fondo: va en una fila de una
+ * lista, donde una pastilla por fila pesaría demasiado.
+ */
 export function Pastilla({
   tono = "espera",
+  forma = "pastilla",
   children,
 }: { readonly children: ReactNode } & PropsDePastilla) {
   const Icono = ICONO[tono];
   return (
-    <span className={pastilla({ tono })}>
+    <span className={pastilla({ tono, forma })}>
       <Icono />
       {children}
     </span>

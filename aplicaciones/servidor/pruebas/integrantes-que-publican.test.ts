@@ -7,6 +7,17 @@ import { consultaFalsaDelRuc } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Navegador, perfil, servidorEnPGlite } from "./apoyo.ts";
 import {
+  aceptada,
+  cancelarDelNegocio,
+  contacto,
+  escribir,
+  mensajes,
+  miEntrevista,
+  postulacionCon,
+  proponer,
+  seguimiento,
+} from "./entrevistas-apoyo.ts";
+import {
   cambiarSituacion,
   codigoDelEnlace,
   conPlan,
@@ -374,5 +385,60 @@ describe("RF-TAL-18: quien postuló y después se suma al negocio", () => {
     );
     expect(seguimiento.status).toBe(403);
     expect((await problema(seguimiento)).clave).toBe("talento.errores.postulacion_propia");
+  });
+
+  it("RF-TAL-18: por cada ruta del negocio, leer, proponer, cancelar, ver el celular, escribir y leer la conversación de su propia postulación dan 403; la ajena, no", async () => {
+    const duena = await negocio(e);
+    await conPlan(e, duena);
+    // Dos postulaciones en Me interesa con su entrevista aceptada: la propia y una ajena.
+    const propia = await postulacionCon(e, "me_interesa", duena);
+    const ajena = await postulacionCon(e, "me_interesa", duena);
+    const entrevistaPropia = await aceptada(duena, propia.p, propia.id);
+    await aceptada(duena, ajena.p, ajena.id);
+    const vista = await miEntrevista(propia.p, propia.id);
+    expect(vista?.id).toBe(entrevistaPropia);
+
+    // La persona de la propia pasa a ser encargada del local, con su misma sesión.
+    await darSegundoPaso(duena.n);
+    const [fila] = await e.dueno<{ correo: string }>(
+      "select correo from control.cuenta where id = $1",
+      [propia.p.cuenta],
+    );
+    const r = await invitar(duena, fila?.correo ?? "", "encargado", duena.localId);
+    expect(r.status, await r.clone().text()).toBe(201);
+    const { enlace } = (await r.json()) as { enlace: string };
+    const unida = await propia.p.n.pedir("/api/invitaciones/aceptar", {
+      method: "POST",
+      body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
+    });
+    expect(unida.status, await unida.clone().text()).toBe(200);
+    const yo = propia.p;
+
+    // Control: la misma persona, ya del negocio, sí lee y escribe en la postulación ajena.
+    // Sin él, los 403 de abajo valdrían también si la sesión de integrante no sirviera.
+    expect((await leer(yo, ajena.id)).status).toBe(200);
+    expect((await seguimiento(yo, ajena.id)).status).toBe(200);
+    expect((await mensajes(yo, "negocio", ajena.id)).status).toBe(200);
+    expect((await escribir(yo, "negocio", ajena.id, "Hola")).status).toBe(201);
+    expect((await contacto(yo, ajena.id)).status).toBe(200);
+
+    // Lo propio: cada ruta del negocio sobre su postulación da 403 con su clave.
+    const rutas: [string, Response][] = [
+      ["leer", await leer(yo, propia.id)],
+      ["seguimiento", await seguimiento(yo, propia.id)],
+      ["proponer", await proponer(yo, propia.id)],
+      ["cancelar", await cancelarDelNegocio(yo, entrevistaPropia, vista?.version ?? 0)],
+      ["celular", await contacto(yo, propia.id)],
+      ["leer la conversación", await mensajes(yo, "negocio", propia.id)],
+      ["escribir en la conversación", await escribir(yo, "negocio", propia.id, "Hola")],
+    ];
+    for (const [ruta, respuesta] of rutas) {
+      expect(respuesta.status, ruta).toBe(403);
+      expect((await problema(respuesta)).clave, ruta).toBe("talento.errores.postulacion_propia");
+    }
+    // Y nada de eso dejó cambios: la entrevista sigue aceptada y la conversación, sin mensajes del negocio.
+    expect((await miEntrevista(propia.p, propia.id))?.situacion).toBe(vista?.situacion);
+    const suya = await mensajes(propia.p, "persona", propia.id);
+    expect(((await suya.json()) as { mensajes: unknown[] }).mensajes).toEqual([]);
   });
 });

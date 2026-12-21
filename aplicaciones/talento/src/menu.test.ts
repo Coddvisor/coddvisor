@@ -17,8 +17,21 @@ import {
 } from "./menu.ts";
 
 const persona: Quien = { ...VISITA, entro: true };
-const duena: Quien = { entro: true, tieneNegocio: true, veSuEquipo: true, publica: true };
-const encargada: Quien = { entro: true, tieneNegocio: true, veSuEquipo: false, publica: false };
+const revisora: Quien = { ...persona, revisaAvisos: true };
+const duena: Quien = {
+  entro: true,
+  tieneNegocio: true,
+  veSuEquipo: true,
+  publica: true,
+  revisaAvisos: false,
+};
+const encargada: Quien = {
+  entro: true,
+  tieneNegocio: true,
+  veSuEquipo: false,
+  publica: false,
+  revisaAvisos: false,
+};
 
 const rutas = Object.values(router.routesById);
 
@@ -99,6 +112,7 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
     };
     expect(de("/")).toMatchObject({ lado: "persona", pestana: "avisos" });
     expect(de("/trabajos/$id")).toMatchObject({ lado: "persona", pestana: "avisos" });
+    expect(de("/aviso/$direccion")).toMatchObject({ lado: "persona", pestana: "avisos" });
     expect(de("/mis-postulaciones/$id")).toMatchObject({
       lado: "persona",
       pestana: "mis_postulaciones",
@@ -176,10 +190,14 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     expect(hrefs(menuDeLaRuta(ruta("negocio"), duena))).toEqual(["/avisos", "/negocio/equipo"]);
   });
 
-  it("RF-TAL-19, EX-26: quien no tiene negocio no ve el menú del negocio, y quien no entró no ve el del equipo", () => {
+  it("RF-TAL-19, EX-26: quien no tiene negocio no ve el menú del negocio, y solo quien revisa avisos ve el del equipo", () => {
     expect(menuDeLaRuta(ruta("negocio"), persona).lado).toBe("persona");
     expect(menuDeLaRuta(ruta("equipo"), VISITA).lado).toBe("persona");
-    expect(hrefs(menuDeLaRuta(ruta("equipo"), persona))).toEqual(["/equipo"]);
+    // Ni entrar ni ser del equipo basta: sin la parte «cola», /equipo deja el menú de quien busca trabajo.
+    const fuera = menuDeLaRuta(ruta("equipo"), persona);
+    expect(fuera.lado).toBe("persona");
+    expect(hrefs(fuera)).not.toContain("/equipo");
+    expect(hrefs(menuDeLaRuta(ruta("equipo"), revisora))).toEqual(["/equipo"]);
   });
 
   it("RF-TAL-19, EX-26: marca una sola pestaña, la de la ruta, y ninguna si la página no tiene fila", () => {
@@ -213,8 +231,8 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     expect(otros("negocio", persona)).toEqual([]);
     expect(otros("persona", VISITA)).toEqual([]);
     // El equipo de Coddvisor también puede ir a buscar trabajo, y a su negocio si lo tiene.
-    expect(otros("equipo", persona)).toEqual([["talento.menu.buscar_trabajo", "/"]]);
-    expect(otros("equipo", duena)).toEqual([
+    expect(otros("equipo", revisora)).toEqual([["talento.menu.buscar_trabajo", "/"]]);
+    expect(otros("equipo", { ...duena, revisaAvisos: true })).toEqual([
       ["talento.menu.buscar_trabajo", "/"],
       ["talento.menu.ir_a_mi_negocio", "/avisos"],
     ]);

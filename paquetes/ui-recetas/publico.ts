@@ -4,6 +4,7 @@ export {
   avisoDeError,
   avisoFijo,
   barraDeAccion,
+  barraDeAvance,
   boton,
   botonDeGoogle,
   campo,

@@ -286,9 +286,12 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     // suspendida no ve nada, aunque su sesión siga viva.
     const abierta = await d.base.enTransaccion(async (tx) => {
       if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return null;
+      const [fila] = await tx.consultar<{ partes: string[] }>(
+        "select identidad.mis_partes_del_equipo() as partes",
+      );
       const falta = d.entraASuUnicoNegocio && s.negocioActivo === null;
       const [uno, otro] = falta ? await negociosDeLaCuenta(tx) : [];
-      return { unico: otro ? undefined : uno?.id };
+      return { partesDelEquipo: fila?.partes ?? [], unico: otro ? undefined : uno?.id };
     });
     if (!abierta)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
@@ -301,6 +304,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
         negocioActivo,
+        partesDelEquipo: abierta.partesDelEquipo,
       },
       200,
     );

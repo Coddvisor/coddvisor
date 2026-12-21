@@ -1,12 +1,15 @@
 /* La entrada de la oficina: la escena del gato.
-   Es la cabeza del isotipo de la marca, la misma figura y los mismos ojos huecos, con volumen
-   (propuesta-icono/gato.svg): un degradado ámbar con brillo, ojos hondos en cobalto y pupilas ámbar
-   con su punto de luz. Las piezas que la hacen vivir son las pupilas, los párpados y dos líneas
-   (ojos cerrados y ojos contentos).
+   Es la cabeza del gato solo del logo (C29 de la brújula), con los ojos de los íconos de las apps (el
+   disco azul oscuro y su punto blanco) y con volumen: un degradado ámbar con brillo. Las piezas que
+   la hacen vivir son los puntos blancos, que se corren hacia lo que mira, los párpados y dos líneas
+   (ojos cerrados y ojos contentos). Su dibujo quieto es gato-quieto.svg. Hasta el 17-dic-2026
+   llevaba la cabeza anterior, de orejas en punta, y pupilas ámbar (propuesta-icono/gato.svg, que
+   queda como registro).
 
    Qué hace, y para qué (el porqué de cada movimiento está en LEEME.md):
    - flota muy despacio sobre la tarjeta, como algo que está despierto;
-   - mira el campo que tiene el foco, y mientras escribe el correo sigue el texto;
+   - mira el campo que tiene el foco, y mientras escribe el correo sigue el texto: el punto blanco de
+     cada ojo se corre hacia allí, y vuelve a su lugar del ícono cuando no hay nada que mirar;
    - en la computadora, si ningún campo tiene el foco, mira el puntero;
    - parpadea cada 4 a 7 segundos, a veces dos veces;
    - cierra los ojos mientras escribe la clave oculta, y espía con un ojo si la muestra;
@@ -29,21 +32,38 @@
   var escena = document.getElementById('escena');
   if (!escena) return;
 
-  // Los ojos del isotipo: centro y radio del hueco que se ve (el trazo de 4,2 lo achica).
-  var OJOS = [{ x: 22.6, y: 39.2 }, { x: 41.4, y: 39.2 }];
-  var HUECO = 5.95;
-  var PUPILA = 2.6;
-  var ALCANCE = HUECO - PUPILA - 0.9;
-
-  var CARA = 'M11.5 14L26 26.17H38L52.5 14V40A13.5 13.5 0 0 1 39 53.5H25A13.5 13.5 0 0 1 11.5 40Z' +
-    'M14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z';
+  // La cabeza del gato solo de la marca, tal como la dibuja marca/logo/coddvisor-isotipo.svg. MARCO es
+  // su lienzo de 64 y LUGAR, dónde va la cabeza en él (SOLA, en marca/taller/logo/fuente.mjs). Dentro,
+  // todo se mide en el lienzo de 100 del ícono de la app, de donde sale la cabeza
+  // (marca/taller/icono-app/fuente.mjs): el contorno (CABEZA), el centro de cada ojo (OJOS), su radio
+  // (OJO), y su punto blanco: dónde va (PUNTOS) y su radio (PUNTO). Ninguno se inventa aquí: dos
+  // pruebas los comparan con el logo y con el ícono de la app.
+  var MARCO = 'translate(-11.52 -13.9) scale(1.36)';
+  var LUGAR = 'translate(-0.286 0.044) scale(0.6457)';
+  var CABEZA = 'M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7' +
+    'L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
+  var CAJA = 'translate(15 19.9) scale(70 64.6)';
+  var OJOS = [{ x: 36.2, y: 54 }, { x: 63.8, y: 54 }];
+  var OJO = 9;
+  var PUNTOS = [{ x: 39.08, y: 50.94 }, { x: 66.68, y: 50.94 }];
+  var PUNTO = 2.3;
+  // Lo que la escena le suma. DESCANSO: dónde queda el punto blanco desde el centro de su ojo cuando no
+  // hay nada que mirar (su lugar del ícono). ALCANCE: cuánto puede alejarse de ese centro al mirar,
+  // sin tocar el borde del ojo.
+  var DESCANSO = { x: 2.88, y: -3.06 };
+  var ALCANCE = OJO - PUNTO - 1.2;
 
   function linea(o, clase, curva) {
-    return '<path class="gato__linea ' + clase + '" d="M' + (o.x - 4.6) + ' ' + (o.y + (curva > 0 ? 0 : 1.8)) + 'q4.6 ' + curva + ' 9.2 0"/>';
+    return '<path class="gato__linea ' + clase + '" d="M' + (o.x - 7) + ' ' + (o.y + (curva > 0 ? 0 : 2.7)) + 'q7 ' + curva + ' 14 0"/>';
   }
-  function pupila(o) {
-    return '<circle class="gato__pupila" cx="' + o.x + '" cy="' + o.y + '" r="' + PUPILA + '"/>' +
-      '<circle class="gato__chispa" cx="' + (o.x - 0.9) + '" cy="' + (o.y - 0.9) + '" r="0.8"/>';
+  // El párpado es la misma cara, con su brillo: dos discos que se cierran juntos.
+  function parpado(o, clase) {
+    return ['cara', 'brillo'].map(function (tono) {
+      return '<circle class="gato__parpado gato__parpado--' + tono + ' ' + clase + '" cx="' + o.x + '" cy="' + o.y + '" r="' + (OJO + 0.6) + '"/>';
+    }).join('');
+  }
+  function punto(o) {
+    return '<circle class="gato__punto" cx="' + o.x + '" cy="' + o.y + '" r="' + PUNTO + '"/>';
   }
 
   var DIBUJO =
@@ -55,27 +75,30 @@
         '<radialGradient id="escena-brillo" cx="0.3" cy="0.22" r="0.55">' +
           '<stop offset="0" class="gato__brillo-1"/><stop offset="1" class="gato__brillo-2"/>' +
         '</radialGradient>' +
-        '<radialGradient id="escena-cuenca" cx="0.5" cy="0.38" r="0.6">' +
-          '<stop offset="0" class="gato__cuenca-1"/><stop offset="1" class="gato__cuenca-2"/>' +
-        '</radialGradient>' +
-        '<radialGradient id="escena-pupila" cx="0.4" cy="0.35" r="0.7">' +
-          '<stop offset="0" class="gato__pupila-1"/><stop offset="1" class="gato__pupila-2"/>' +
+        // La cara y su brillo, medidos en el lienzo de la cabeza (su caja, de oreja a mentón): los pinta
+        // cada párpado, para que cerrado no deje un disco de otro tono.
+        '<linearGradient id="escena-cara-fija" href="#escena-cara" gradientUnits="userSpaceOnUse" gradientTransform="' + CAJA + '"/>' +
+        '<radialGradient id="escena-brillo-fijo" href="#escena-brillo" gradientUnits="userSpaceOnUse" gradientTransform="' + CAJA + '"/>' +
+        // El ojo recoge algo de luz abajo, al centro, como en los íconos.
+        '<radialGradient id="escena-ojo" cx="0.5" cy="0.82" r="0.45">' +
+          '<stop offset="0" class="gato__ojo-1"/><stop offset="1" class="gato__ojo-2"/>' +
         '</radialGradient>' +
       '</defs>' +
       '<g class="gato__cuerpo">' +
-        '<g transform="translate(-11.52 -13.9) scale(1.36)">' +
+        '<g transform="' + MARCO + '">' +
           '<g class="gato__cabeza">' +
-            '<path class="gato__cara" fill-rule="evenodd" d="' + CARA + '"/>' +
-            '<path class="gato__reflejo" fill-rule="evenodd" d="' + CARA + '"/>' +
-            '<circle class="gato__cuenca" cx="' + OJOS[0].x + '" cy="' + OJOS[0].y + '" r="' + HUECO + '"/>' +
-            '<circle class="gato__cuenca" cx="' + OJOS[1].x + '" cy="' + OJOS[1].y + '" r="' + HUECO + '"/>' +
-            '<g class="gato__mirada">' + pupila(OJOS[0]) + pupila(OJOS[1]) + '</g>' +
-            '<circle class="gato__parpado gato__parpado--izq" cx="' + OJOS[0].x + '" cy="' + OJOS[0].y + '" r="' + (HUECO + 0.4) + '"/>' +
-            '<circle class="gato__parpado gato__parpado--der" cx="' + OJOS[1].x + '" cy="' + OJOS[1].y + '" r="' + (HUECO + 0.4) + '"/>' +
-            linea(OJOS[0], 'gato__linea--cerrado gato__linea--izq', 3.2) +
-            linea(OJOS[1], 'gato__linea--cerrado', 3.2) +
-            linea(OJOS[0], 'gato__linea--contento', -3.6) +
-            linea(OJOS[1], 'gato__linea--contento', -3.6) +
+            '<g transform="' + LUGAR + '">' +
+              '<path class="gato__cara" d="' + CABEZA + '"/>' +
+              '<path class="gato__reflejo" d="' + CABEZA + '"/>' +
+              '<circle class="gato__ojo" cx="' + OJOS[0].x + '" cy="' + OJOS[0].y + '" r="' + OJO + '"/>' +
+              '<circle class="gato__ojo" cx="' + OJOS[1].x + '" cy="' + OJOS[1].y + '" r="' + OJO + '"/>' +
+              '<g class="gato__mirada">' + punto(PUNTOS[0]) + punto(PUNTOS[1]) + '</g>' +
+              parpado(OJOS[0], 'gato__parpado--izq') + parpado(OJOS[1], 'gato__parpado--der') +
+              linea(OJOS[0], 'gato__linea--cerrado gato__linea--izq', 4.8) +
+              linea(OJOS[1], 'gato__linea--cerrado', 4.8) +
+              linea(OJOS[0], 'gato__linea--contento', -5.4) +
+              linea(OJOS[1], 'gato__linea--contento', -5.4) +
+            '</g>' +
           '</g>' +
         '</g>' +
       '</g>' +
@@ -83,7 +106,7 @@
 
   escena.innerHTML = DIBUJO;
   var gato = escena.querySelector('.gato');
-  var pupilas = gato.querySelector('.gato__mirada');
+  var puntos = gato.querySelector('.gato__mirada');
 
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function menos() {
@@ -107,18 +130,21 @@
     if (menos()) mirarHacia(0, 0);
   }
 
+  /** Pone la mirada: cuánto se aleja el punto blanco del centro del ojo. Con (0, 0) no mira nada, y el
+      punto descansa donde lo pone el ícono. */
   function mirarHacia(x, y) {
     mira = { x: x, y: y };
-    pupilas.style.setProperty('--mira-x', x.toFixed(2) + 'px');
-    pupilas.style.setProperty('--mira-y', y.toFixed(2) + 'px');
+    var descansa = x === 0 && y === 0;
+    puntos.style.setProperty('--mira-x', (descansa ? 0 : x - DESCANSO.x).toFixed(2) + 'px');
+    puntos.style.setProperty('--mira-y', (descansa ? 0 : y - DESCANSO.y).toFixed(2) + 'px');
   }
 
-  /** Mira un punto de la pantalla: las pupilas van hacia él, sin salir del hueco del ojo. */
+  /** Mira un punto de la pantalla: los puntos blancos van hacia él, sin salir del ojo. */
   function mirarPunto(px, py) {
     if (!activo()) return;
     var r = gato.getBoundingClientRect();
     var cx = r.left + r.width / 2;
-    var cy = r.top + r.height * 0.62; // la altura de los ojos en el isotipo
+    var cy = r.top + r.height * 0.52; // la altura de los ojos en el gato solo del logo
     var dx = px - cx;
     var dy = py - cy;
     var d = Math.hypot(dx, dy) || 1;

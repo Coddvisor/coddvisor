@@ -279,6 +279,7 @@ describe("RF-TAL-17: el freno por IP", () => {
       llavesEnMemoria: () => 0,
     };
     const app = rutasDeEmpleo({
+      origenDeLaWeb: "https://talento.prueba",
       base: { enTransaccion: () => Promise.reject(new Error("no debe llegar a la base")) },
       portero: {
         abrirPersona: async () => true,
@@ -308,6 +309,7 @@ describe("RF-TAL-17: una sesión de una cuenta que no está activa no reporta", 
   it("RF-TAL-17: si la cuenta de la sesión no abre, responde 403 sin_sesion y no reporta", async () => {
     const consultas: string[] = [];
     const app = rutasDeEmpleo({
+      origenDeLaWeb: "https://talento.prueba",
       base: {
         enTransaccion: (fn) =>
           fn({

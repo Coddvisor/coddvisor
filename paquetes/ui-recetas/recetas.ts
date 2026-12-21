@@ -286,14 +286,12 @@ export const escenaDeEntrada = tv({
     tonoAbajo: "[stop-color:var(--illustration-cat-face-bottom)]",
     brillo: "[stop-color:var(--illustration-cat-shine)]",
     brilloFin: "[stop-color:var(--illustration-cat-shine-end)]",
-    cuenca: "[stop-color:var(--illustration-cat-socket)]",
-    cuencaHonda: "[stop-color:var(--illustration-cat-socket-deep)]",
-    pupilaLuz: "[stop-color:var(--illustration-cat-pupil-light)]",
-    pupila: "[stop-color:var(--illustration-cat-pupil)]",
+    ojoLuz: "[stop-color:var(--illustration-cat-eye-glow)]",
+    ojo: "[stop-color:var(--illustration-cat-eye)]",
     mirada: "motion-safe:transition-[translate] motion-safe:duration-(--scene-reply-look) ease-ui",
-    chispa: "fill-(--illustration-cat-spark)",
+    punto: "fill-(--illustration-cat-spark)",
     parpado: [
-      "fill-(--illustration-cat-lid) [transform-box:fill-box] origin-top scale-y-0",
+      "[transform-box:fill-box] origin-top scale-y-0",
       "motion-safe:transition-[scale] motion-safe:duration-(--scene-reply-lid) ease-ui",
       "group-data-[tapa]/gato:[scale:1_1] group-data-[animo=contento]/gato:[scale:1_1]",
       "motion-safe:group-data-[parpadea]/gato:animate-gato-parpadea",
@@ -550,18 +548,24 @@ export type PropsDeGrupo = VariantProps<typeof grupo>;
 /** La situación de algo en una pastilla: con ícono y texto, nunca solo con el color (EX-18). */
 export const pastilla = tv({
   base: [
-    "inline-flex items-center gap-2 self-start rounded-pill px-3 py-1",
+    "inline-flex items-center gap-2 self-start",
     "text-small leading-small font-medium [&>svg]:size-icon-sm [&>svg]:shrink-0",
   ],
   variants: {
-    tono: {
-      espera: "bg-muted text-foreground",
-      correcto: "bg-success-surface text-success",
-      aviso: "bg-warning-surface text-warning",
-      cerrado: "bg-muted text-muted-foreground",
-    },
+    tono: { espera: "", correcto: "", aviso: "", cerrado: "" },
+    forma: { pastilla: "rounded-pill px-3 py-1", texto: "" },
   },
-  defaultVariants: { tono: "espera" },
+  compoundVariants: [
+    { forma: "pastilla", tono: "espera", class: "bg-muted text-foreground" },
+    { forma: "pastilla", tono: "correcto", class: "bg-success-surface text-success" },
+    { forma: "pastilla", tono: "aviso", class: "bg-warning-surface text-warning" },
+    { forma: "pastilla", tono: "cerrado", class: "bg-muted text-muted-foreground" },
+    { forma: "texto", tono: "espera", class: "text-foreground" },
+    { forma: "texto", tono: "correcto", class: "text-success" },
+    { forma: "texto", tono: "aviso", class: "text-warning" },
+    { forma: "texto", tono: "cerrado", class: "text-muted-foreground" },
+  ],
+  defaultVariants: { tono: "espera", forma: "pastilla" },
 });
 export type PropsDePastilla = VariantProps<typeof pastilla>;
 
@@ -755,9 +759,24 @@ export const dosColumnas = tv({
       "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
       "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
     ],
+    arriba: "flex flex-col gap-4 tablet:gap-6 min-w-0",
     principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
     lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
+  variants: {
+    // Con algo arriba: en el teléfono va primero, después el lado y después lo demás; en la computadora,
+    // arriba y lo demás van en la primera columna, y el lado ocupa las dos filas de la segunda.
+    conArriba: {
+      true: {
+        raiz: "desktop:grid-rows-[auto_1fr]",
+        arriba: "desktop:col-start-1 desktop:row-start-1",
+        principal: "desktop:col-start-1 desktop:row-start-2",
+        lado: "desktop:col-start-2 desktop:row-start-1 desktop:row-span-2",
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { conArriba: false },
 });
 
 /**
@@ -802,13 +821,40 @@ export const listaDeFilas = tv({
       "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
     ],
     fila: [
-      "flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
-      "desktop:flex-row desktop:items-center desktop:justify-between",
+      "relative flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
+      "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
+      // La fila con enlace se toca entera: se resalta al pasar y lleva el foco de su enlace.
+      "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+      "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
+      "first:rounded-t-card last:rounded-b-card",
     ],
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
+    // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
+    // lo que un control (EX-18), aunque el título sea corto.
+    enlace: [
+      "flex min-h-control items-center text-foreground no-underline",
+      "after:absolute after:inset-0 focus-visible:outline-none",
+    ],
     detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
-    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0",
+    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0 [&_a]:relative [&_button]:relative",
+    // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
+    estado: "flex flex-col items-start gap-2 desktop:items-end",
+    nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
+  },
+});
+
+/**
+ * Cuánto se avanzó hacia un tope (EX-21): el texto lo dice primero, con sus cifras, y la barra lo
+ * muestra después. La barra no se lee: repetiría el texto. Va en tinta sobre el gris, sin el ámbar.
+ */
+export const barraDeAvance = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    texto: "m-0 text-body text-foreground",
+    pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
+    relleno: "block h-full rounded-pill bg-foreground",
   },
 });
 
@@ -1038,7 +1084,7 @@ export const encabezado = tv({
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
-    bajada: "m-0 text-pretty text-muted-foreground",
+    bajada: "m-0 text-pretty text-muted-foreground wrap-anywhere",
   },
   variants: {
     portada: {

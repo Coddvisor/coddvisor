@@ -5,8 +5,8 @@
 //
 // - Una página que no es de ningún lado (Mi cuenta, Abrir su negocio, la invitación, Entrar) muestra el
 //   menú de quien busca trabajo, y no marca ninguna pestaña.
-// - Cada quien ve el menú de su lado solo si lo tiene: el del negocio, con un negocio; el del equipo, con
-//   cuenta. Si no, ve el de quien busca trabajo, que es el de la visita.
+// - Cada quien ve el menú de su lado solo si lo tiene: el del negocio, con un negocio; el del equipo, con un rol
+//   que deja revisar avisos. Si no, ve el de quien busca trabajo, que es el de la visita.
 // - La pestaña de una ruta es la de su fila, o ninguna si la página no tiene fila: Publicar y cambiar un
 //   aviso son parte de Mis avisos, y Mi perfil no tiene fila.
 import type { PropsDeLaPagina } from "@coddvisor/ui-web";
@@ -102,6 +102,8 @@ export interface Quien {
   readonly veSuEquipo: boolean;
   /** Su papel le deja publicar avisos. */
   readonly publica: boolean;
+  /** Su rol en el equipo de Coddvisor le deja revisar avisos. */
+  readonly revisaAvisos: boolean;
 }
 
 export const VISITA: Quien = {
@@ -109,6 +111,7 @@ export const VISITA: Quien = {
   tieneNegocio: false,
   veSuEquipo: false,
   publica: false,
+  revisaAvisos: false,
 };
 
 /** La acción de la cabecera, secundaria (EX-10). */
@@ -170,7 +173,7 @@ export interface MenuDeLaPagina {
 /** El lado cuyo menú ve esta persona en una página de este lado. */
 export function ladoDelMenu(lado: Lado, quien: Quien): LadoConMenu {
   if (lado === "negocio" && quien.tieneNegocio) return "negocio";
-  if (lado === "equipo" && quien.entro) return "equipo";
+  if (lado === "equipo" && quien.revisaAvisos) return "equipo";
   return "persona";
 }
 

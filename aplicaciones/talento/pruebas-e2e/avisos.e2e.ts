@@ -46,6 +46,8 @@ const sinId = <T extends { id: string }>({ id: _id, ...resto }: T) => resto;
 const FICHAS: Readonly<Record<string, FichaPublica>> = {
   [AL_LIMITE]: {
     id: AL_LIMITE,
+    // La dirección que se lee (RF-TAL-31) es aquí el mismo identificador: el servidor acepta los dos.
+    direccion: AL_LIMITE,
     puesto: PUESTO_LARGO,
     oficio: "cocina",
     distrito: "San Juan de Lurigancho",
@@ -60,6 +62,7 @@ const FICHAS: Readonly<Record<string, FichaPublica>> = {
   },
   [CORTO]: {
     id: CORTO,
+    direccion: CORTO,
     puesto: "Cajera",
     oficio: "caja",
     distrito: "Comas",
@@ -81,6 +84,7 @@ const LISTA: ListaPublica = {
     oficio: f.oficio,
     distrito: f.distrito,
     publicadoEn: f.publicadoEn,
+    direccion: f.direccion,
     opciones: f.opciones.map(sinId),
   })),
   siguiente: null,
@@ -132,7 +136,7 @@ test("RF-TAL-07: la tarjeta de la lista no dice el negocio; el aviso sí, con su
   await expect(tarjeta).not.toContainText(NEGOCIO);
   await expect(page.locator("main")).not.toContainText(NEGOCIO);
 
-  await page.goto(`/trabajos/${CORTO}`);
+  await page.goto(`/aviso/${CORTO}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cajera");
   await expect(page.locator("main")).toContainText(NEGOCIO);
   const insignia = page.getByText(texto("talento.publico.insignia"), { exact: true });
@@ -167,7 +171,7 @@ test("EX-08: desde 980 px la lista y el aviso van lado a lado, sin ninguno elegi
   await page.goto("/");
   await expect(elegido).toBeHidden();
   await tarjetaDe(page, "Cajera").getByRole("link", { name: "Cajera" }).click();
-  await expect(page).toHaveURL(new RegExp(`/trabajos/${CORTO}$`));
+  await expect(page).toHaveURL(new RegExp(`/aviso/${CORTO}$`));
 });
 
 test("EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; la tarjeta muestra tres y «y N más»", async ({
@@ -182,7 +186,7 @@ test("EX-18: el puesto de 120 caracteres con 20 opciones no se sale de su caja; 
     await expect(tarjeta).toContainText(texto("talento.publico.opciones_mas.varias", { n: "17" }));
     await nadaSeSale(page, `la lista, a ${tamano.width}`);
 
-    await page.goto(`/trabajos/${AL_LIMITE}`);
+    await page.goto(`/aviso/${AL_LIMITE}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(PUESTO_LARGO);
     await nadaSeSale(page, `el aviso, a ${tamano.width}`);
   }
@@ -199,7 +203,7 @@ test("EX-08, EX-10: un aviso trae «Volver a los avisos», el pago grande, un bl
   page,
 }) => {
   await page.setViewportSize(TELEFONO);
-  await page.goto(`/trabajos/${CORTO}`);
+  await page.goto(`/aviso/${CORTO}`);
   const titulo = page.getByRole("heading", { level: 1 });
   await expect(titulo).toHaveText("Cajera");
   const volver = page.getByRole("link", { name: texto("talento.publico.volver") });

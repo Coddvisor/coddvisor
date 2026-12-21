@@ -14,6 +14,7 @@ import {
   AvisoDeError,
   AvisoFijo,
   BarraDeAccion,
+  BarraDeAvance,
   Boton,
   CampoDeTexto,
   Casilla,
@@ -801,6 +802,24 @@ describe("ui-web: los componentes del catálogo", () => {
       assert.include(radios, `for="${m[1]}"`);
   });
 
+  it("EX-18: la pastilla, en sus dos formas, nunca dice su estado solo con el color: cada tono trae su ícono", () => {
+    const tonos = ["espera", "correcto", "aviso", "cerrado"] as const;
+    for (const forma of ["pastilla", "texto"] as const) {
+      const iconos = tonos.map((tono) => {
+        const h = html(
+          <Pastilla tono={tono} forma={forma}>
+            Situación
+          </Pastilla>,
+        );
+        assert.match(h, /<svg[^>]*aria-hidden="true"/, `${forma}, ${tono}`);
+        return /data-icono="([^"]+)"/.exec(h)?.[1];
+      });
+      assert.lengthOf(new Set(iconos), tonos.length, `${forma}: un ícono distinto por tono`);
+    }
+    // La forma de texto no lleva el fondo de la pastilla.
+    assert.notMatch(html(<Pastilla forma="texto">Enviada</Pastilla>), /bg-/);
+  });
+
   it("RF-TAL-09: la pastilla dice la situación con ícono y texto, y la línea de tiempo es una lista ordenada", () => {
     const p = html(<Pastilla tono="correcto">Le interesa</Pastilla>);
     assert.match(p, /<svg[^>]*aria-hidden="true"/);
@@ -1012,6 +1031,22 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /class="[^"]*\bgrid\b[^"]*desktop:grid-cols-/);
   });
 
+  it("EX-08: con algo arriba, el lado va justo después en el teléfono, y en la computadora a su lado", () => {
+    const h = html(
+      <DosColumnas
+        arriba={<p>El camino</p>}
+        lado={<p>Su entrevista</p>}
+        nombreDelLado="Su entrevista"
+      >
+        <p>La conversación</p>
+      </DosColumnas>,
+    );
+    // En el orden de la página (el del teléfono): lo de arriba, el lado y lo demás.
+    assert.match(h, /El camino.*<aside[^>]*>.*Su entrevista.*<\/aside>.*La conversación/s);
+    // En la computadora, el lado ocupa las dos filas de la segunda columna.
+    assert.match(h, /<aside[^>]*class="[^"]*desktop:row-span-2/);
+  });
+
   it("RF-TAL-13: la conversación es un registro con su nombre, en orden, y el texto va tal cual, sin enlaces", () => {
     const h = html(
       <Conversacion
@@ -1115,6 +1150,57 @@ describe("ui-web: los componentes del catálogo", () => {
       /<li[^>]*>.*Lucía.*lucia@example.com.*Encargado en Comas.*Con acceso.*Abrir.*<\/li>/s,
     );
     assert.notInclude(h, "bg-primary");
+  });
+
+  it("EX-21: la barra de avance dice su texto antes, y la barra después no se lee", () => {
+    const h = html(
+      <BarraDeAvance valor={3} maximo={12}>
+        Tiene 3 de 12 postulaciones abiertas.
+      </BarraDeAvance>,
+    );
+    assert.match(h, /Tiene 3 de 12 postulaciones abiertas\..*<span[^>]*aria-hidden="true"/s);
+    assert.include(h, "width:25%");
+    // Nunca pasa de llena ni se rompe sin tope.
+    assert.include(
+      html(
+        <BarraDeAvance valor={15} maximo={12}>
+          Lleno
+        </BarraDeAvance>,
+      ),
+      "width:100%",
+    );
+    assert.include(
+      html(
+        <BarraDeAvance valor={2} maximo={0}>
+          Sin tope
+        </BarraDeAvance>,
+      ),
+      "width:0%",
+    );
+  });
+
+  it("EX-08: una fila con enlace se toca entera: su título es el enlace, y su nota va al final", () => {
+    const h = html(
+      <ListaDeFilas
+        nombre="Mis postulaciones"
+        filas={[
+          {
+            id: "a",
+            titulo: "Ayudante de cocina",
+            href: "/mis-postulaciones/a",
+            detalles: ["Postuló hoy"],
+            estado: <Pastilla>Esperando respuesta</Pastilla>,
+            nota: "Lo que sigue: el negocio le responde.",
+          },
+          { id: "b", titulo: "Cajera" },
+        ]}
+      />,
+    );
+    assert.match(h, /<a[^>]*href="\/mis-postulaciones\/a"[^>]*>Ayudante de cocina<\/a>/);
+    assert.lengthOf([...h.matchAll(/<a /g)], 1);
+    assert.match(h, /Esperando respuesta.*Lo que sigue: el negocio le responde\.<\/[a-z]+><\/li>/s);
+    // Lo que va encima del enlace (un botón o un enlace) se sigue tocando aparte.
+    assert.match(h, /\[&amp;_a\]:relative|\[&_a\]:relative/);
   });
 
   it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {

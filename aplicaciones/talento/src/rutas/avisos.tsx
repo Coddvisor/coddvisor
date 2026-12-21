@@ -7,13 +7,13 @@ import type { MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Encabezado,
+  IconoMaletin,
   IconoOpciones,
   Menu,
   Parrafo,
   Pastilla,
   Tabla,
-  Tarjeta,
-  Titulo,
+  Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect } from "@tanstack/react-router";
 import { pedir } from "../cliente.ts";
@@ -97,7 +97,8 @@ function Avisos() {
       <Encabezado
         titulo={texto("talento.avisos.titulo")}
         acciones={
-          publica ? (
+          // Sin avisos, «Publicar» es el primer paso de la pantalla vacía: una sola acción principal (EX-10, EX-14).
+          publica && avisos.length > 0 ? (
             <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
               {texto("talento.avisos.nuevo")}
             </BotonALaPagina>
@@ -105,15 +106,20 @@ function Avisos() {
         }
       />
       {avisos.length === 0 ? (
-        <Tarjeta>
-          <Titulo nivel={2}>{texto("talento.avisos.vacio_titulo")}</Titulo>
-          <Parrafo>
-            {texto(
-              // Quien no publica no puede «contar qué puesto busca»: ve los de su local.
-              publica ? "talento.avisos.vacio_texto" : "talento.avisos.vacio_sin_publicar",
-            )}
-          </Parrafo>
-        </Tarjeta>
+        <Vacio
+          icono={<IconoMaletin />}
+          titulo={texto("talento.avisos.vacio_titulo")}
+          detalle={texto(
+            // Quien no publica no puede «contar qué puesto busca»: ve los de su local.
+            publica ? "talento.avisos.vacio_texto" : "talento.avisos.vacio_sin_publicar",
+          )}
+        >
+          {publica ? (
+            <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
+              {texto("talento.avisos.nuevo")}
+            </BotonALaPagina>
+          ) : null}
+        </Vacio>
       ) : (
         <Tabla
           nombre={texto("talento.avisos.titulo")}

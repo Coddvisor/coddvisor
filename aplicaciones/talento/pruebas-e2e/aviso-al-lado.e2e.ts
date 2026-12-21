@@ -27,6 +27,8 @@ const opcion = () => ({
 
 const ficha = (id: string, puesto: string, nombrePublico: string | null): FichaPublica => ({
   id,
+  // La dirección que se lee (RF-TAL-31) es aquí el mismo identificador: el servidor acepta los dos.
+  direccion: id,
   puesto,
   oficio: "cocina",
   distrito: "Comas",
@@ -56,6 +58,7 @@ const LISTA = {
     oficio: f.oficio,
     distrito: f.distrito,
     publicadoEn: f.publicadoEn,
+    direccion: f.direccion,
     opciones: f.opciones.map(({ id: _id, ...o }) => o),
     nombrePublico: f.nombrePublico,
   })),
@@ -277,7 +280,7 @@ test("EX-08: con Ctrl o Cmd, la tarjeta abre el aviso en otra pestaña y la list
       .click({ modifiers: ["ControlOrMeta"] }),
   ]);
   await otra.waitForLoadState();
-  expect(new URL(otra.url()).pathname).toBe(`/trabajos/${B}`);
+  expect(new URL(otra.url()).pathname).toBe(`/aviso/${B}`);
   expect(new URL(page.url()).search).toBe("");
   await otra.close();
 });
@@ -288,7 +291,7 @@ test("EX-08: en el teléfono, una dirección con el aviso elegido lleva a la pá
   await preparar(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/?aviso=${B}`);
-  await expect(page).toHaveURL(new RegExp(`/trabajos/${B}$`));
+  await expect(page).toHaveURL(new RegExp(`/aviso/${B}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cajera");
 });
 

@@ -112,6 +112,18 @@
     const E = C.E, todos = misAvisos(), p = plan();
     const g = { abiertos: todos.filter(abierto), vencer: todos.filter((a) => !a.estado && a.vence <= 5), cerrados: todos.filter((a) => !abierto(a)), todos };
     const lista = g[E.filtroAv] || g.abiertos;
+    // Sin ningún aviso (no es un filtro sin resultados), la pantalla enseña qué hacer: el ícono, lo que verá aquí y
+    // «Publicar un aviso» como su primer paso y su única acción principal, así que el encabezado no la repite
+    // (EX-10, EX-14, RF-TAL-06). Es la misma forma que `Vacio` en producción (regla 4 de arquitectura/talento/CLAUDE.md,
+    // un solo diseño): sin marco, sin ícono en el botón y sin bajada del plan, que solo acompaña a la tabla. Los datos de
+    // la maqueta siempre traen avisos: este estado se ve borrando los de `negocioSesion` en `datos.js`. (Cambio del 20-dic-2026.)
+    if (!todos.length) return {
+      titulo: 'Mis avisos', corto: 'Mis avisos',
+      html: `<div class="pagina">
+        <div class="enc"><div><h1>Mis avisos</h1></div></div>
+        <div class="vacio">${ic('maletin', 'ic-24')}<p><b>Todavía no tiene avisos</b><br>Cuente qué puesto busca y cuánto paga. Lo ven quienes buscan trabajo cerca de su local.</p><a class="btn btn-1" href="#publicar">Publicar un aviso</a></div>
+      </div>`,
+    };
     return {
       titulo: 'Mis avisos', corto: 'Mis avisos',
       html: `<div class="pagina">
@@ -216,7 +228,7 @@
         ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
         ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : C.frase(a.vence, { hoy: 'Este aviso venció hoy.', ayer: 'Este aviso venció ayer.', otro: (f) => `Este aviso venció el ${f}.` })} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
         ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>${C.frase(a.corregirHasta, { hoy: 'Lo está corrigiendo: publíquelo hoy y no gasta.', otro: (f) => `Lo está corrigiendo: publíquelo antes del ${f} y no gasta.` })} Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
-        ${qs.length ? `<p class="nota-ico chico medio">${ic('info', 'ic-16')}<span>Las postulaciones más recientes van primero. Abrir usa una de sus lecturas de hoy.</span></p>` : ''}
+        ${qs.length ? `<p class="nota-ico chico medio">${ic('info', 'ic-16')}<span>Las postulaciones más recientes van primero. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}
         ${modo === 'columnas' ? columnas : bandeja}
       </div>`,
       despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
