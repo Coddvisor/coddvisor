@@ -187,3 +187,34 @@ Ninguna: se aclararon el 10-dic-2026.
   pantallas. El catálogo no deja una clave que el código no use, y esos
   textos solo los usan las pantallas, así que T24 pasa de la 4a a la 4b.
   FE, 2026-12-14 (al implementar, en modo cambio).
+- (Cambio del 20-dic-2026, papel al día; la fundadora todavía no lo aprobó.)
+  La primera aclaración del 14-dic-2026 sobre la solicitud 4 dice que 4a trae
+  «los textos del panel, T21 a T24» y que 4b son T25 a T29. La siguiente
+  aclaración movió T24 a 4b y no corrigió la anterior. Vale la segunda: 4a es
+  T21 a T23 (el contador del navegador y las dos piezas), y 4b es T24 a T29
+  (los textos y las pantallas).
+- (Cambio del 20-dic-2026, a aprobar por la fundadora.) ¿Cuándo empieza 4b? Con la 4a unida. Lo que hace
+  esperar a las pantallas no es el marco de R12, que ya está en `main`, sino
+  `TarjetaDeCifra`, que R12 trae en su solicitud 4a (#526, en borrador) y
+  todavía no está en `main`; `Tabla`, `Pastilla`, `GraficoDeBarras` y
+  `ListaConBarras` ya están. Los textos (T24) van en la misma solicitud 4b que
+  las pantallas que los usan (T26 a T28), porque el catálogo no deja una clave
+  que el código no use: la prueba de palabras se mira con la solicitud
+  entera. La
+  cola de T28 ya no espera a la solicitud 6b de R12: el 20-dic-2026 la
+  fundadora decidió adelantar la cola «Revisión de avisos» y, después de ella,
+  «Su equipo» y la invitación, que no son de la ola 1. Fuente: su respuesta a
+  la pregunta de la auditoría del 20-dic-2026 sobre el orden de R12 y R13; no
+  estaba escrita en otro documento del repositorio, y R12 la anota ahora en su
+  plan, en «Las solicitudes», con la misma fecha. Las dos rondas reescriben
+  `equipo.tsx` (R13 en T28, R12 en S6b y su T78): va primero la que se una
+  antes, y la otra se rehace encima, no al revés.
+- (Cambio del 20-dic-2026, a aprobar por la fundadora.) Los tres roles del equipo se prueban de punta a
+  punta. T25 suma a la prueba una persona de solo cifras y una que administra,
+  además de la que revisa, que es la única que hoy crea el servidor de la
+  prueba. La razón: una persona de solo cifras que ya dio su segundo paso hoy
+  no tiene salida. La cola le responde 404, como manda la decisión 6, pero la
+  pantalla lo trata como «falta el código» y le pide otra vez el código sin
+  fin. Con la prueba, el estado «es del equipo y ya dio su segundo paso» se
+  decide por las partes de su rol (`cuenta.partesDelEquipo`) y la manda a la
+  primera parte que su rol ve.

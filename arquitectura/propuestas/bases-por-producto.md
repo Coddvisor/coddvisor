@@ -1,313 +1,445 @@
 # Propuesta: cuántas bases tiene Coddvisor y qué vive en cada una
 
-Estado: **propuesta para aprobar**. Es una investigación con su
-recomendación. No es código, migración ni contratación. Lo que pide hacer en
-Supabase lo hace un administrador del repositorio, cuando se apruebe.
+Estado: **propuesta para aprobar**. La aprueba el administrador que une la
+solicitud que la trae. Fecha: 20-dic-2026. No es código, migración ni
+contratación: nada de lo que dice aquí está construido, salvo donde lo aclara.
 
-**Cambio del 15-dic-2026:** `coddvisor-talento` ya está en la organización Pro
-«Coddvisor» (decisión de la fundadora, que confirmó la transferencia; R9,
-decisión 16). Donde abajo dice que está en un plan gratis, o pide pasarlo a
-Pro, describe el 14-dic-2026. El resto de la propuesta sigue por aprobar.
-
-Pregunta de la fundadora (14-dic-2026): cómo se organizan las bases de la
-comunidad, Talento, la app y la web. ¿Cada una debe tener su propia base?
-¿Lo de hoy está bien? Hoy hay dos organizaciones de Supabase: «Coddvisor»,
-con el sistema y la web, y «CODDVISOR Talento», con Talento.
-
-Los datos del proveedor se revisaron el 14-dic-2026 contra la documentación
-oficial de Supabase, de Microsoft y de AWS, y contra el reglamento de la Ley
-29733. Lo que no se pudo confirmar dice «por confirmar». El estado de las
-organizaciones sale de los documentos del repositorio: la cuenta de Supabase
-que se pudo leer en esta investigación no es la de Coddvisor.
+**Reemplaza a la versión del 14-dic-2026**, que recomendaba una «base común»
+para las cuentas, Talento, la comunidad y el ERP mientras fuera chico (su
+opción C). Esa versión queda en el historial de este archivo. Nunca se aprobó.
 
 ## En corto
 
-- **La web, aparte: está bien.** Es otro repositorio, otro riesgo y no usa
-  las cuentas del sistema. Se queda como está.
-- **Una base por producto: no.** Rompe «una sola cuenta», que ya está
-  aprobada. Supabase no comparte las cuentas entre proyectos, y la ley no
-  pide separar las bases.
-- **El problema real no es cuántas bases hay.** Hoy la misma persona tendría
-  **dos cuentas que no se conocen**: la de la comunidad, en
-  `coddvisor-sistema`, y la de Talento y la app nueva, en
-  `coddvisor-talento`. Además, la base que va a recibir los negocios del
-  sistema nuevo está en un plan gratis, sin copias y sin garantía.
-- **Recomendación: dos proyectos fijos en una sola organización Pro.**
-  1. `coddvisor-web`, el sitio. Igual que hoy.
-  2. Una **base común**, la que hoy se llama `coddvisor-talento`. Tiene las
-     cuentas, los negocios, Talento, la comunidad y la app mientras sea
-     chica.
-  3. Cuando la app tenga negocios que pagan, sus datos pasan a **celdas**,
-     como ya lo prevé D4, con la recuperación al minuto solo ahí.
-- **Costo.** Pasar Talento a la organización Pro suma unos **US$ 10 al mes**.
-  Mantener una segunda organización Pro costaría unos US$ 25 al mes. Dejarla
-  gratis cuesta US$ 0, pero no conviene, por lo que se explica abajo.
-- **Qué hacer ya**: tres cosas, en «Lo que se pide», antes de que Talento
-  reciba datos de alguien que no es del equipo.
+- **El ERP vive en su propia base desde su primera tabla nueva.** Se llamará
+  `coddvisor-gestion`, en su propia organización de Supabase.
+- **Las cuentas, Talento y la comunidad viven juntas** en la base que ya
+  existe, `coddvisor-talento`. No cambia de nombre.
+- **El ERP guarda una ficha de cada negocio**: una copia al día de su gente, sus
+  locales, sus roles, su acceso y su plan. Con ella las tiendas entran y venden
+  aunque Talento esté caído.
+- **El sitio sigue aparte** (`coddvisor-web`). `coddvisor-sistema` se apaga
+  cuando la comunidad se mude.
+- **El límite, dicho de entrada:** con Talento caído, en el ERP no se puede
+  invitar gente, cambiar roles, sumar locales, cambiar los datos del negocio ni
+  su plan, ni dar de alta negocios nuevos. Vender, cobrar, entrar y quitar un
+  acceso, sí.
 
-## Cómo está hoy
+## Por qué cambió
 
-| Proyecto | Organización y plan | Qué guarda | Cuentas | Copias |
-|---|---|---|---|---|
-| `coddvisor-web` | Coddvisor, Pro | El sitio, sus herramientas, el libro de reclamaciones y el panel del equipo del sitio | Las del panel del sitio | Diaria de Supabase, 7 días. La propia del domingo está apagada (`copias-de-respaldo.md`) |
-| `coddvisor-sistema` | Coddvisor, Pro | El sistema de hoy (`sistema/`) y el esquema `comunidad` | Supabase Auth del sistema de hoy | Igual que la web |
-| `coddvisor-talento` | Coddvisor, Pro (decisión de la fundadora del 15-dic-2026; transferido, confirmado por la fundadora el 15-dic-2026 («listo, transferido»; lo relató la sesión «Desplegar talento a producción», que no pudo verlo en la base)). Creado en la organización gratuita «CODDVISOR Talento» el 14-dic-2026 (paso A1 de R9, hecho, según FE; el plan de `funciones/2026-12-12-la-web-se-publica-sola/` se corrigió ese día) | Talento. Al montarse corre **toda** la cadena de `paquetes/base/migraciones/`, que es una sola: `nucleo`, `control`, `identidad`, `portero`, `empleo`, `tesoreria`, `configuracion` y `trabajos`. La herramienta que la aplica a la base real (HAB-06) todavía no existe | Better Auth sobre `control.cuenta` (`modulos/identidad.md`) | **Ninguna de Supabase.** Solo la propia de cada noche de R9 (T44), que todavía no existe |
+La versión anterior ponía el ERP con Talento y esperaba tres señales para
+separarlo. La tercera era que Talento ya hubiera frenado un pedido de la app. La
+fundadora respondió cinco preguntas el 20-dic-2026, y la segunda descarta ese
+orden:
 
-Lo que dicen los documentos y casi nadie dice en voz alta:
+| | Pregunta | Respuesta |
+|---|---|---|
+| R1 | ¿Una cuenta o varias? | Una sola cuenta para todo Coddvisor |
+| R2 | ¿Qué le pasa al ERP si Talento se satura o se cae? | Nada: el ERP sigue |
+| R3 | ¿Qué abre primero? | Talento |
+| R4 | ¿Quién cuida las bases? | El equipo de Coddvisor, con Claude |
+| R5 | ¿Qué pesa más? | Que dure años, no el costo |
 
-1. **`coddvisor-talento` ya es la base del sistema nuevo.** Los planes de las
-   funciones ponen ahí la app de los negocios:
-   - `arquitectura/funciones/2026-12-12-entrar-con-google/plan.md` dice que «Talento vive en el
-     mismo» proyecto.
-   - `aplicaciones/servidor/src/entorno.ts` comparte con Talento el cliente
-     de Google y las conexiones, porque «las cuentas y la base son las
-     mismas».
-   - `retirar-la-entrada-vieja.md` espera a que el servidor «tenga base real
-     (R10 y R9)».
+Dos productos en un mismo proyecto de Supabase comparten procesador, memoria,
+disco y conexiones. Dos proyectos, no. Y el tope de gasto, las llamadas
+incluidas y la factura son de la organización, no del proyecto. Por eso R2 pide
+las dos cosas: otro proyecto y otra organización.
 
-   Ninguna propuesta ni ninguna base lo recoge. `donde-corre-el-sistema.md`
-   todavía pone todo en `coddvisor-sistema`.
-2. **La comunidad está en el proyecto que se va a retirar.** Vive en
-   `coddvisor-sistema`, con sus cuentas. Esas cuentas se borran al retirar la
-   entrada vieja y no pasan al sistema nuevo
-   (`retirar-la-entrada-vieja.md`). No hay ningún plan para mover la
-   comunidad. Las personas todavía no escriben en ella, pero el servicio sí:
-   la copia de las guías y la tanda de lo sin firma
-   (`sistema/aplicaciones/servicio/comunidad/rutas.ts`). Lo que hay que mudar
-   es poco, y se cuenta antes.
-3. **«Una sola cuenta» está aprobada, pero no se cumple.** La brújula, en la
-   sección 12, dice «La dueña entra con la misma cuenta al sistema, a la
-   comunidad y a Talento». También lo dicen `identidad-y-membresia.md`
-   («Las cuentas quedan en un solo proyecto») y `talento.md` («una sola
-   cuenta (`control.cuenta`)»). Con la comunidad en un proyecto y Talento en
-   otro, son dos sistemas de cuentas, en dos organizaciones.
-4. **Hay datos viejos.** La especificación de R9 y el ensayo de salida
-   todavía dicen «plan Pro, unos USD 10». Lo cambió la decisión del
-   12-dic-2026 en `talento.md`, que pasó Talento al plan gratis.
+Hay otra razón para decidirlo ahora. La cadena de `paquetes/base/migraciones/`
+es una sola, y al unir a `main` se aplica sola en `coddvisor-talento`
+(`.github/workflows/migraciones-talento.yml`). Hoy el ERP tiene ahí 6 tablas,
+las de medios de cobro. La caja, las ventas y los gastos suman 141 tareas en sus
+planes, con 138 sin hacer: cada tabla que entre ahí habrá que sacarla después.
+Lo mismo pasa con la siembra de los datos del Perú, que corre en esa misma base:
+si un día escribiera en una tabla del ERP que no está ahí, la corrida fallaría y
+Talento dejaría de publicarse, porque espera a ese flujo.
+
+## El mapa
+
+| Base | Qué guarda | Cuándo |
+|---|---|---|
+| `coddvisor-talento`, la casa pública | El **registro original** de cuentas, negocios, locales, integrantes, roles, accesos y planes. Todo Talento. Después, la comunidad, en su esquema y con su rol | Ya existe. Talento abre con las cuentas adentro |
+| `coddvisor-gestion`, la casa de los negocios | Todo el ERP: medios de cobro, caja, ventas, compras y gastos, catálogo, inventario, contabilidad, clientes y proveedores, facturación y las reglas de cada tienda, juntos, para que una venta se guarde entera o no se guarde. Sus sesiones, y la ficha de cada negocio. Nada de Talento ni de la comunidad | Se crea cuando la función `gestion` esté lista para publicarse, no antes. En São Paulo y en su propia organización |
+| `coddvisor-web`, el sitio | Lo de hoy. Sin cuentas de clientes ni datos de negocios | Ya existe. No cambia |
+| `coddvisor-sistema`, la que se retira | La comunidad de lectura, hasta mudarla. Nada nuevo entra aquí | Se apaga cuando la comunidad responda desde `coddvisor-talento` |
+| `coddvisor-cuentas`, si hace falta | El registro original, separado de Talento | Con la primera señal de «Cuándo se separan las cuentas» |
+
+Cuando el ERP no quepa en una base, se divide **por grupos de negocios**, nunca
+por módulos: son las celdas que ya prevé D4. Separar ventas de inventario
+partiría una venta en dos.
+
+## Una sola cuenta en dos bases
+
+La persona tiene la misma cuenta, con el mismo identificador, en las dos bases.
+
+- **Del ERP a Talento y a la comunidad:** toca el enlace, Talento le muestra de
+  quién es la cuenta, y con un toque entra. Para eso el ERP firma un pase de un
+  solo uso que vale 60 segundos y sirve para un solo sitio.
+- **De Talento al ERP:** el ERP pregunta a Google por su cuenta.
+- **Por qué no es igual en los dos sentidos:** Talento recibe a desconocidos de
+  internet. Si su servidor pudiera fabricar pases para el ERP, quien lo tomara
+  entraría a cualquier caja.
+
+**Talento no puede tener ninguna llave del ERP.** Hoy el plan aprobado de la
+entrada hace lo contrario: los dos comparten el cliente de Google y la llave del
+segundo paso (`2026-12-12-entrar-con-google`, «Las llaves»). El ERP necesita las
+suyas.
+
+**El pase tiene sus propias reglas**, porque abre caminos que hoy no existen: lo
+pide Talento desde el mismo navegador que lo va a usar, solo lo recibe un
+integrante que está en la ficha, nunca alguien del equipo de Coddvisor, y Talento
+muestra de quién es la cuenta antes de enseñar nada personal. En la computadora
+del mostrador, cualquiera podría tocar el enlace y ver las postulaciones del
+cajero.
+
+Dos cosas que todavía no cumplen «una sola cuenta» del todo:
+
+1. Quien creó su acceso al ERP con correo y contraseña y abre Talento directo no
+   puede entrar, hasta que exista «sumar Google a una cuenta»
+   (`../funciones/2026-12-12-correo-y-contrasena/plan.md`).
+2. Hoy el ERP siempre pide elegir la cuenta de Google. Mientras siga así, pasar
+   de Talento al ERP cuesta un toque. Se recomienda dejarlo: en una computadora
+   compartida, entrar sin elegir reabriría un sistema que ya se había cerrado
+   (RF-NEG-13).
+
+## La ficha
+
+Es como la lista de personal que cada tienda tiene en su mostrador. El original
+está en el registro y el ERP guarda la copia de sus negocios.
+
+- **Viaja entera y numerada.** Si una se pierde, la siguiente lo arregla, y una
+  vieja nunca pisa a una nueva.
+- **El ERP la va a buscar.** El registro solo avisa que hay novedades, sin datos
+  ni permisos.
+- **Quitar un acceso desde el ERP no espera a nadie.** Vale desde el pedido
+  siguiente, aunque el registro esté caído. Manda sobre cualquier ficha, vieja o
+  nueva, hasta que el registro confirme ese mismo corte.
+- **Dar un acceso sí espera al registro**, y también bajar a alguien de rol. Con
+  el registro caído, a esa persona se la puede suspender.
+- **Quitar un acceso desde Talento tiene un plazo.** Hoy vale desde el pedido
+  siguiente; con dos bases vale cuando el ERP lee la ficha. Valor de trabajo:
+  como máximo 5 minutos. Hasta entonces la pantalla dice «pendiente en el
+  sistema», no que ya está.
+- **Ninguna ficha cierra una tienda.** Si deja de llegar, la tienda sigue y suena
+  una alarma. Si llega una que corta a muchos a la vez, se frena y avisa. La
+  dueña principal no pierde su acceso por una ficha sin confirmar.
+
+Lo que su especificación tiene que resolver, porque la base de hoy lo impide o
+lo deja abierto:
+
+1. La base rechaza una cuenta sin alta permitida y pisa la versión, el autor y
+   la fecha de toda fila que entra. La copia tiene que conservar las del
+   original.
+2. La aplicación puede escribir directo en `nucleo.empresa` y
+   `nucleo.establecimiento`. En el ERP hay que cerrarlo, y eso cambia BD-01 y
+   BD-05.
+3. Qué viaja, en una lista cerrada, y para qué sirve cada dato. Para entrar con
+   el registro caído hacen falta el identificador de Google, el segundo paso
+   (`control.segundo_paso` y `control.segundo_paso_dado`) y, cuando existan, la
+   contraseña y el navegador reconocido del plan «Correo y contraseña»: cuáles
+   viajan y cómo se protegen. La foto, los correos de invitaciones pendientes y
+   la gente dada de baja no viajan sin un motivo escrito.
+4. El camino de vuelta del corte, del ERP al registro: con qué rol entra, cuánto
+   se repite, y que llegue antes de aceptar una invitación de esa persona o de
+   mandar otra ficha. Mientras no llega, quien salió sigue viendo postulantes en
+   Talento, y sus invitaciones pendientes siguen vivas.
+5. Una persona en dos negocios viaja en dos fichas. Su cuenta necesita su propia
+   versión, para que la ficha atrasada de uno no pise lo que trajo la del otro.
+6. Si el registro se restaura a ayer, sus números retroceden y el ERP ignoraría
+   un despido nuevo. Cada restauración necesita una marca propia. Si se restaura
+   el ERP, se cierran todas las sesiones y se revisan los cortes que no llegaron
+   a entregarse.
+7. Conservar el autor de cada fila trae cuentas de personas que ya no están. Hay
+   que elegir entre copiarlas o dejar el autor vacío, también por la Ley 29733.
+   En un libro no se puede vaciar sin más (BD-10).
+8. Con qué rol y qué permisos lee el ERP el registro, y cada cuánto. Es un rol
+   que ve a todos los negocios: necesita su propia prueba (RNF-SEG-01).
+9. **Quien tome el servidor de Talento alcanza el registro.** Hoy ese servidor
+   puede cambiar con qué cuenta de Google entra una dueña, y su ficha llegaría
+   igual que siempre. Por eso se confirman antes de valer un dueño o un rol nuevo
+   y todo cambio de con qué se entra: el identificador de Google, el correo, la
+   contraseña y el segundo paso.
+10. Olvidar a una persona. Hoy solo existe la puerta de Talento, que se queda en
+    su base, y a quien fue integrante de un negocio no se le vacían el nombre ni
+    el correo. Hay que escribir qué se vacía en cada base, repetir el pedido hasta
+    que se confirme, y tener la lista de olvidados en las dos y además fuera de
+    ellas. Hoy `control.olvido` vive en la misma base que se restauraría.
+
+## Qué pasa si
+
+Es lo que tiene que cumplir cuando esté construido. Se comprueba con el ensayo
+del paso 13.
+
+| Pasa esto | El ERP | Talento y la comunidad |
+|---|---|---|
+| Un aviso de Talento se vuelve viral | Entra, vende y cobra | Pueden ponerse lentos |
+| Se cae la base de Talento, con el registro | Entra, vende, cobra y quita accesos. Espera lo del límite de arriba | No funcionan |
+| La organización pública llega a su tope de gasto | Sigue | Pueden quedar restringidos hasta que se apague el tope o empiece el mes |
+| Se cae la base del ERP | No vende | Siguen |
+| Se vuelve Talento a una copia de ayer | Las ventas no se tocan. Los accesos se comparan antes de mandar fichas | Vuelven atrás |
+| Se daña la base del ERP y se restaura | Con recuperación al minuto pierde como máximo los 2 últimos minutos. Se cierran las sesiones, pide todas las fichas otra vez y se revisan los cortes sin entregar. Si hay que volver a una hora anterior, se pierde lo escrito desde esa hora | No se enteran |
+| Se cae el internet de la tienda, o la región | No vende | Con la región caída, tampoco |
+
+La última fila no la arregla ningún reparto de bases. La arregla vender sin
+conexión (RNF-DIS-01), que todavía no está construido.
+
+## El primer corte web y sus pilotos (HAB-09)
+
+El 20-dic-2026 se unió `primer-corte-web-de-la-ola-1.md`, que adelanta «Entró y
+salió» para 1 a 3 negocios piloto, y dejó abierta la decisión D4: en qué base
+vive. Esta propuesta la responde: **en `coddvisor-gestion`**. Dos consecuencias
+para su calendario:
+
+1. **El paso 7 de abajo va antes que sus tablas.** Sin él, cada tabla de ese
+   corte, de la ola 0 y de la caja (HAB-08) caería en la base de Talento al
+   unirse. Los componentes, los textos y las reglas puras no esperan; las
+   pantallas que necesitan esas tablas, sí. Un revisor contó las 164 tareas
+   pendientes de las seis funciones de HAB-09 que ya tienen tareas: 77 no esperan
+   nada, 68 esperan al paso 7 y 19 esperan a que se corrija su plan. De las 32 de
+   la caja por dentro, 22 esperan al paso 7.
+2. **La ficha va antes de que entre el primer piloto.** No está en las unas 150
+   tareas que estimó esa propuesta, así que la fecha de apertura se mueve.
+   Cuánto, se sabe cuando exista su plan.
+
+| Para los pilotos | Ganas | Pagas |
+|---|---|---|
+| **1. Entran cuando la ficha esté ensayada** (se recomienda) | R2 se cumple desde el primer negocio, y no hay que mudar a nadie | Los pilotos esperan |
+| 2. Entran con una ficha que manda el equipo a mano, hasta 3 negocios | Se abre antes que con la 1. Las ventas nacen en su base, R2 se cumple para entrar y vender, y lo construido es la primera pieza de la ficha | Sumar gente o cambiar un rol espera al equipo, y el acceso al ERP se quita solo desde el ERP. Se rompe si la dueña despide a un cajero desde Talento y nadie manda la ficha |
+| 3. Entran antes, con el ERP en `coddvisor-talento` «por ahora» | Es lo más rápido | R2 no se cumple, y hay que mudar ventas reales de una base a otra |
+
+Si quien aprueba no dice otra cosa, queda la 1. Si hay un piloto con fecha
+prometida, conviene la 2. La 3 no se recomienda en ningún caso.
+
+## Los pasos, en orden
+
+**El primero de todos**
+
+| # | Qué | Quién | Antes de |
+|---|---|---|---|
+| 1 | Aprobar esto. Desde ese día, ninguna tabla nueva del ERP entra en la base de Talento (`../bases/02-base-de-datos.md`, «Reglas que revisa una persona», 6) | Un administrador une la solicitud | La próxima migración del ERP |
+
+**Lo de Talento, que abre primero.** No espera a nada del ERP.
+
+| # | Qué | Quién | Antes de |
+|---|---|---|---|
+| 2 | Pasar `coddvisor-talento` de Nano a Micro, si sigue en Nano (mismo precio, el doble de memoria). Cargar las llaves del padrón de la SUNAT y las de las copias. Mirar si el plan pagado de Cloudflare y el tope de gasto de Supabase están activos | Administrador, en los paneles | Abrir Talento |
+| 3 | Preparar Talento para un pico: guardar 60 segundos en Cloudflare lo público, un freno general, topes de conexiones por rol y una revisión de salud que consulte la base | Sesiones, con solicitud | Abrir Talento |
+| 4 | Construir y encender la copia propia de cada noche (R9, T44, sin hacer), con la lista de personas olvidadas afuera, y restaurarla una vez | Sesiones; un administrador carga las llaves y aprueba el ensayo | El primer dato de alguien que no es del equipo |
+| 5 | Prueba de carga apenas termine el paso 3, y otra vez en la semana de la apertura. Con su resultado se elige el tamaño | Sesiones la corren; un administrador cambia el tamaño | Abrir Talento |
+| 6 | Mudar la comunidad a `coddvisor-talento`. Contar sus filas justo antes, comparar las direcciones de su mapa público (111 el 20-dic-2026) y recién entonces apagar `coddvisor-sistema` | Sesiones; un administrador apaga el proyecto | Que alguien pueda escribir en la comunidad |
+
+**Lo del ERP.** Corre al lado de lo de Talento. Los pasos 7, 8 y 9 pueden empezar
+el mismo día que se aprueba.
+
+| # | Qué | Quién | Antes de |
+|---|---|---|---|
+| 7 | Que cada migración nueva diga para qué base es por la carpeta donde vive: la de hoy, `paquetes/base/migraciones/`, para la de Talento y lo común, y una nueva, solo para el ERP, cada una con su candado. Se separan también la siembra del país, la base de pruebas, la foto y el verificador. El migrador que hoy toca la base real no cambia. Pasa por las siete fases, y su plan confirma la forma | Sesiones, con solicitud | La próxima tabla del ERP, y el paso 11 |
+| 8 | Corregir los planes de «Planes aprobados que suponen una sola base» | Sesiones, con solicitud | Las tareas que esa lista nombra |
+| 9 | Ensayar si una cuenta puede nacer en otra base. Después, especificar y planear la ficha | Sesiones | El paso 12 |
+| 10 | Darle al ERP su propio programa en Cloudflare. Hoy `app.coddvisor.com` y `comunidad.coddvisor.com` comparten el mismo (`coddvisor-app`), y un error ahí puede tumbar a los dos. Cambia la decisión 1 del plan «La web se publica sola». Ahora cuesta menos: en app.coddvisor.com solo hay una página de espera | Sesiones; un administrador muda el dominio | La T10 de «La web se publica sola» |
+| 11 | Crear la organización del ERP y `coddvisor-gestion`, y preparar la base: su cadena, sus roles, sus secretos y sus flujos. Retirar de cada base las tablas que no son suyas, con `-- contraer:`, después de contar sus filas; dos de medios de cobro son libros, y BD-10 no deja retirarlos sin más. Sumar la base a `banco-de-datos-personales.md` y a `datos-personales.md` | Administrador crea; sesiones preparan | Publicar `gestion` por primera vez |
+| 12 | Construir la ficha con su camino de vuelta, el pase, las llaves propias del ERP, lo que falta de «Dar acceso por invitación» y la pantalla para quitar un acceso, que hoy tiene su ruta pero no su pantalla | Sesiones, con revisión adversaria | El primer negocio en el ERP |
+| 13 | Encender en `coddvisor-gestion` la recuperación al minuto (RNF-SEG-04) y su copia propia de cada noche, y ensayar la restauración. Ensayo general, con vender ya construido: se corta una hora la conexión del ERP con el registro, sin apagar Talento; después, el registro lento y una ficha que llega tarde, mientras otro programa entra y vende (RNF-DIS-04). Talento saturado se ensaya en una copia, nunca en la base abierta al público | Administrador enciende; sesiones ensayan; la fundadora aprueba el resultado | El primer negocio en el ERP |
+
+**Dos decisiones de la fundadora antes de abrir Talento:**
+
+1. Si se apaga el tope de gasto de la organización pública. Se recomienda
+   apagarlo y revisar el consumo cada semana: encendido, un mes viral puede
+   restringir Talento y el registro.
+2. Si Talento abre con copia diaria, que puede perder hasta un día de
+   postulaciones, o con recuperación al minuto, unos US$ 105 más al mes.
+
+## La decisión
+
+**DECIDÍ:** dos bases principales, una pública con el registro de cuentas y otra
+del ERP con su ficha, y el sitio aparte.
+
+**DESCARTÉ:**
+
+| Alternativa | Su costo concreto |
+|---|---|
+| Todo en una base, con compartimentos (la opción C del 14-dic) | No cumple R2. Un tope de conexiones por producto no reparte procesador, memoria ni disco |
+| Las cuentas en su propia base desde ahora | Es lo más resistente, y queda como destino. Hoy pone un proyecto nuevo, las copias y las rutas de entrada cambiadas delante de Talento, para proteger un ERP que todavía no se publica. Choca con R3 |
+| Una base por producto, con una página de entrada común | Cinco bases que cuidar, cuando hoy el padrón falla y las copias propias están apagadas (R4). Y si un pico de Talento deja lenta esa página, nadie entra a su caja |
+| Las cuentas en la base del ERP y solo Talento aparte | Cada persona nueva de Talento se escribiría en la base donde se vende, y el servidor más expuesto tendría una llave de esa base |
+| Que el ERP consulte las cuentas en cada pedido | Es lo que hace hoy el código, leyendo de la misma base. Una hora de caída del registro cerraría todas las tiendas |
+
+**SE ROMPE SI:**
+
+1. La ficha deja de llegar y la alarma no suena: alguien despedido desde Talento
+   seguiría entrando a la caja.
+2. Llega el primer cliente del ERP antes de que la ficha esté ensayada y, por
+   apuro, el ERP se publica en `coddvisor-talento` «por ahora».
+3. «Al ERP no le pasa nada» incluye invitar, cambiar roles y dar de alta con
+   Talento caído. Entonces `coddvisor-cuentas` se crea antes de la primera
+   tienda. Los pasos 1 a 11 no cambian.
+4. Alguien toma el servidor de Talento: aunque no tenga ninguna llave del ERP,
+   alcanza el registro de accesos. Las confirmaciones del punto 9 de la ficha lo
+   reducen, no lo eliminan; solo separar las cuentas lo resuelve.
+
+**En qué es débil.** Esta propuesta descarta la base única porque posterga una
+mudanza, y ella posterga otra: la de las cuentas. También construye un puente
+propio entre dos bases, que la versión anterior ponía como ejemplo de lo que no
+conviene. Se acepta porque R3 manda, y porque la ficha que se construye es la
+misma que haría falta para separar las cuentas después. Y deja juntos el registro
+de accesos y el producto más expuesto a internet: es el motivo más fuerte para no
+demorar esa separación cuando llegue la primera señal.
+
+## Cuándo se separan las cuentas
+
+Con la primera que se cumpla. Los números son valores de trabajo: los fija el
+administrador que aprueba.
+
+1. 100 negocios que pagan el ERP.
+2. 50 000 cuentas.
+3. La base de Talento pasa del 60 % de su procesador o de sus conexiones en hora
+   pico, 3 días de una misma semana.
+4. El ERP necesita una segunda base.
+5. Alguien usa sin permiso una llave del servidor de Talento, aunque no haya
+   llegado a ningún dato.
+
+## Cuánto cuesta
+
+Calculado con los precios de «Lo que se comprobó». Se confirma en el panel antes
+de contratar.
+
+| | Al mes |
+|---|---|
+| Hoy: la organización Pro con sus tres proyectos | ~US$ 45 |
+| La organización del ERP, con un proyecto Micro | ~US$ 25 más |
+| La recuperación al minuto del ERP, que pide un Small | ~US$ 105 más |
+| La recuperación al minuto de Talento, si se elige, con un Small | ~US$ 105 más |
+| Apagar `coddvisor-sistema`, al mudar la comunidad | ~US$ 10 menos |
+
+El presupuesto que había, de hasta unos US$ 60 al mes, era para abrir la comunidad
+(`copias-de-respaldo.md`). Este gasto es nuevo: lo aprueba un administrador, y
+llega cuando el ERP se publique, no antes.
+
+**El tamaño cambia D4**, que pide una máquina Large desde la primera base real
+(`donde-corre-el-sistema.md`, «Lo que esta propuesta no decide»). Se propone
+empezar en Micro y subir con la medida de la prueba de carga: con 1 a 3 negocios
+una Large estaría casi vacía, y cambiar de tamaño es una operación del panel con
+una pausa corta.
+
+## Las reglas que cambian
+
+**En la solicitud que trae esta propuesta**, porque no piden código:
+
+| Documento | Cambio |
+|---|---|
+| `CLAUDE.md` y `../talento/CLAUDE.md` | Talento y el ERP comparten las cuentas, el servidor y los componentes; las tablas de cada uno van en su base |
+| `../bases/02-base-de-datos.md`, «Reglas que revisa una persona» | Regla 6: cada tabla va en la base de su producto |
+| `../bases/05-modulos.md`, regla 2 | Una tabla apunta a la cuenta de su propia base |
+| `../bases/06-antes-de-unir.md` y la plantilla de las solicitudes | Una pregunta más: si cada tabla va en la base de su producto |
+| `../bases/07-primer-alcance.md` | El corte HAB-09 vive en `coddvisor-gestion`, y la ficha va antes del primer piloto y es parte de HAB-09 |
+| `../requerimientos/RNF-DIS.md` | RNF-DIS-04: si Talento se cae, la tienda sigue |
+| `../brujula/12-lo-que-va-alrededor.md` | Se cierra el punto abierto del tope de gasto y se corrige 12.4 |
+| `primer-corte-web-de-la-ola-1.md`, `donde-corre-el-sistema.md` (con el tamaño, D4), `comunidad.md` y sus etapas 1, 2 y 4, e `identidad-y-membresia.md` | Una nota que remite aquí |
+
+**Con el código que las cumple**, porque su documento, su revisión y su prueba
+cambian juntos (`../bases/06-antes-de-unir.md`):
+
+| Regla | Qué cambia | En qué paso |
+|---|---|---|
+| BD-15 | Cada migración nueva dice para qué base es por su carpeta; el candado, la siembra, la foto y el verificador son por base | 7 |
+| BD-16 | Qué tablas de control van en cada base y cuáles son copia | 7 y 12 |
+| BD-01 y BD-05 | La empresa y el local copiados no los escribe la aplicación; la puerta que recibe la ficha entra en la lista cerrada | 12 |
+| BD-09 | En una fila copiada se conservan la versión, el autor y la fecha del original | 12 |
+| RF-TAL-01 | A Talento se entra con Google, o con el pase del ERP | 12 |
+| «Una baja o una suspensión vale desde el pedido siguiente» (`../talento/RF-TAL.md`, los integrantes, y `../modulos/identidad.md`) | Sigue igual en la base donde se hace. En la otra vale con el plazo de la ficha, y la pantalla lo dice | 12 |
+
+**Planes aprobados que suponen una sola base.** Se corrigen en su propia
+solicitud (paso 8). Mientras tanto esperan solo las tareas de esta lista; las
+demás de cada plan siguen.
+
+| Plan | Qué se corrige | Tareas que esperan |
+|---|---|---|
+| `2026-12-12-la-web-se-publica-sola` | Publica con las llaves de Talento y en su mismo programa de Cloudflare. El armado rechaza el proyecto del sitio y el de la base vieja, pero no el de Talento | T7 a T15 |
+| `2026-12-12-dar-acceso-por-invitacion` | Según el plan, el negocio y la siembra de su caja nacen en una transacción. Con dos bases se parte: primero el negocio en el registro, después la siembra en el ERP, que se puede repetir | T16, T19, T26, T28, T29, T32 y T34 a T37 |
+| `2026-12-12-entrar-con-google` | El cliente de Google, la llave del segundo paso y la conexión a la base dejan de ser compartidos con Talento | Ninguna, pero se corrige antes de cargar las llaves del ERP |
+| `2026-12-11-medios-de-cobro` | Su texto: en qué base viven sus 6 tablas, y cuándo se siembran | Ninguna |
+| `2026-12-12-abrir-y-cerrar-la-caja` | La caja se siembra al nacer el negocio y al sumar un local, que quedan en la otra base | Las que crean tablas, al paso 7 |
+| `2026-12-12-entro-y-salio` y `2026-12-11-gastos-y-compras` | No dicen que sus tablas esperan al paso 7 | Las que crean tablas, al paso 7 |
+| `2026-12-12-de-donde-llega-cada-negocio` | Nada de su base: sus tablas son del registro y anotan en la misma transacción en que nace el negocio. Solo su texto | Ninguna |
+| `2026-12-12-correo-y-contrasena`, con su decisión 15, y `2026-12-10-acceso-entre-sistemas` | Dónde vive la contraseña y cómo se pasa de un producto a otro | Se cuentan al corregirlos |
 
 ## Lo que se comprobó
 
 ### Supabase
 
+Revisado el 14-dic-2026. Las filas con asterisco, otra vez el 20-dic-2026.
+
 | Qué | Dato | Fuente |
 |---|---|---|
-| Plan Pro | US$ 25 al mes **por organización**. Una segunda organización Pro paga otra suscripción completa | supabase.com/pricing; docs, «Billing on Supabase» |
-| Cómputo de cada proyecto | Micro ~US$ 10, Small ~15, Medium ~60, Large ~111 al mes. El crédito de US$ 10 cubre un Micro por organización | docs, «Compute usage» |
-| Plan gratis | 500 MB de base. Se pausa tras una semana sin uso. **Sin copias automáticas.** Máximo 2 proyectos gratis por persona, sumando todas sus organizaciones | supabase.com/pricing; docs, «Backups» |
-| Mezclar planes | Un proyecto gratis y uno de pago **no conviven** en la misma organización | docs, «Billing on Supabase» |
-| Garantía de servicio | Solo la tiene el plan Enterprise (99,9 %). Free, Pro y Team no tienen ninguna | supabase.com/sla |
-| Pasar un proyecto a otra organización | Conserva los datos, la URL, las llaves y las cadenas de conexión. Normalmente sin corte. Lo hace el dueño de las dos organizaciones. Lo bloquea una conexión con GitHub. No se deshace | docs, «Project transfer» |
-| Compartir cuentas entre proyectos | **No hay forma oficial.** Cada proyecto tiene su Auth. La guía oficial solo copia usuarios una vez. «Third-party auth» acepta Clerk, Firebase, Auth0, Cognito, WorkOS u otro emisor OIDC. Que un proyecto de Supabase sea el emisor de otro: por confirmar, sin guía oficial | docs, «Third-party auth»; «Migrating auth users between projects» |
-| Varios esquemas en un proyecto | Sí, se exponen por la API con sus permisos. Varias bases de datos dentro de un proyecto: no documentado | docs, «Using custom schemas» |
-| Recuperación al minuto (PITR) | ~US$ 100 al mes por proyecto, 7 días. Hoy la documentación dice que sirve con cualquier cómputo. `copias-de-respaldo.md` (29-nov) decía que pedía Small: **por confirmar** | docs, «Point-in-time recovery»; «Backups» |
-| Conexiones | Micro: 60 directas y 200 por el repartidor. Small: 90 y 400. Large: 160 y 800 | docs, «Compute and disk» |
+| Plan Pro | US$ 25 al mes por organización. Una segunda paga otra suscripción completa | supabase.com/pricing |
+| Cómputo | Micro ~US$ 10, Small ~15, Medium ~60, Large ~111 al mes. El crédito de US$ 10 cubre un Micro por organización | docs, «Compute usage» |
+| Nano y Micro* | En una organización de pago, Nano se cobra como Micro | docs, «Compute and disk» |
+| Cada proyecto* | Es una máquina y una base dedicadas | docs, «Billing FAQ» |
+| Tope de gasto y restricciones* | Son de la organización y alcanzan en general a todos sus proyectos. El tope no cubre el tamaño de la máquina ni la recuperación al minuto | docs, «Cost control»; «Billing FAQ» |
+| Pasar un proyecto a otra organización* | Se puede. No sirve para cambiar de región | docs, «Project transfer» |
+| Copias y restauración* | La copia diaria dura 7 días. Se restaura el proyecto entero. La recuperación al minuto pierde como máximo 2 minutos, pide Small y cuesta ~US$ 100 al mes por proyecto | docs, «Backups» |
+| Secretos* | Son del proyecto: quedan disponibles para todas sus funciones, y cada una recibe la conexión directa a su base | docs, «Functions secrets» |
+| Conexiones* | Micro: 60 directas y 200 por el repartidor. Small: 90 y 400 | docs, «Compute and disk» |
+| Compartir cuentas entre proyectos | No hay forma oficial. Por eso la ficha | docs, «Third-party auth» |
+
+### El código
+
+Leído el 20-dic-2026 en `main` (`7d28fdfb`):
+
+- Separar Talento son 41 tablas: las 28 de `empleo` y 13 de `control` que solo
+  usa `empleo`. Ninguna llave de otra parte apunta a ellas.
+- `tesoreria` tiene 6 tablas y ninguna llave de otro esquema le apunta. No hay
+  tablas de ventas, caja, stock, contabilidad ni facturación.
+- La sesión, la cuenta y la membresía se leen de la base en cada pedido.
+- La sesión del dueño, el encargado y el contador dura 12 horas sin uso y 24 en
+  total (RF-NEG-13): entran casi todos los días. La entrada al ERP no puede
+  depender de Talento.
 
 ### La ley peruana (Ley 29733 y su reglamento, D.S. 016-2024-JUS)
 
-- **Art. 51**: las copias de respaldo se sacan **al menos cada semana**, y se
-  comprueba que se pueden recuperar. Un proyecto gratis no trae ninguna: la
-  copia tiene que ser propia y estar funcionando **antes** del primer dato
-  real.
-- **El reglamento no pide bases separadas.** Un banco de datos puede estar
-  «centralizado, descentralizado o repartido de forma funcional». Separar
-  bases no es una exigencia legal. Lo que sí se pide es inscribir cada banco
-  y tener un documento de seguridad con el inventario (arts. 42 a 47), y eso
-  ya está en `banco-de-datos-personales.md`.
+- **Art. 51:** las copias se sacan al menos cada semana y se comprueba que se
+  pueden recuperar.
+- El reglamento no pide bases separadas. Sí pide inscribir cada banco de datos y
+  un documento de seguridad con su inventario (arts. 42 a 47): la base nueva se
+  suma a `banco-de-datos-personales.md`.
 
-### La práctica de otras arquitecturas
+### Cómo lo hacen otros
 
-- **Una identidad por persona** en una familia de productos, con un solo
-  proveedor de cuentas. Construir puentes propios entre cuentas es un
-  antipatrón (Microsoft, Azure Architecture Center, «Identity in multitenant
-  solutions»).
-- **Se separa una base cuando cambia algo que importa**: las llaves, las
-  copias y la restauración, el país donde se guarda o quién puede
-  administrarla. Si no cambia nada de eso, compartir es más barato y simple
-  (Azure, «Storage and data approaches»).
-- **Las celdas**, varios grupos de clientes en bases iguales, son para
-  cuando se necesita aislar una falla o crecer más allá de una base. Suman
-  costo y una capa que reparte. No se arman antes de tiempo (AWS
-  Well-Architected, «Cell-based architecture»).
+- **Los datos se reparten por cliente, no por función** (Shopify, «A Pods
+  Architecture to Allow Shopify to Scale»), y las cuentas van en un servicio
+  aparte que solo dice quién es la persona (Shopify, «Implement a Secure Central
+  Authentication Service»).
+- **Primero la frontera en las reglas y después la mudanza física** (GitHub,
+  «Partitioning GitHub's relational databases to handle scale»).
+- **Lo que usa el cliente sigue aunque se caiga lo que lo administra**, y se
+  prueba apagándolo de verdad (Cloudflare, informe de su caída del 2-nov-2023;
+  AWS Well-Architected, «Control plane and data plane»).
+- **Una identidad por persona, sin puentes propios entre cuentas** (Microsoft,
+  Azure Architecture Center, «Identity in multitenant solutions»). La ficha se
+  aparta de esto en parte: no une dos cuentas, copia una.
 
-## Las tres opciones
+## Lo que no se pudo comprobar
 
-### A. Una base por producto (web, app, Talento y comunidad)
+- Si el tope de gasto de Supabase está encendido.
+- Si el plan pagado de Cloudflare está contratado. Su cupo es de toda la cuenta:
+  en el plan gratuito, un aviso viral también frenaría la entrada del ERP.
+- Cuántas filas hay en las bases reales. Todo indica que la comunidad no tiene
+  datos de personas; se cuenta justo antes de mudarla.
+- Si la librería de cuentas deja que una cuenta nazca en otra base. Se ensaya
+  antes de escribir la ficha. Si falla, se rediseña ese paso; el reparto de bases
+  no cambia.
 
-- **A favor**: si Talento se llena, no frena a la app. Cada una tiene sus
-  propias copias y su propio techo.
-- **En contra**:
-  - Rompe «una sola cuenta». Supabase no la comparte entre proyectos, y la
-    salida sería contratar un proveedor de cuentas de afuera o construir un
-    puente propio, que es justo lo que no se recomienda.
-  - El negocio que llega por Talento no se convierte en cliente de la app,
-    que es la razón de Talento en la brújula.
-  - Talento, la comunidad y la app usan las mismas tablas de cuentas y de
-    negocios (`control.cuenta`, `nucleo.empresa`). Habría que copiarlas o
-    llamarlas de una base a otra.
-  - Cuesta unos US$ 10 más al mes por cada proyecto, y cada uno con su propia
-    copia y su propia restauración.
-- **Veredicto**: no. Resuelve un problema que no hay hoy y crea uno que sí.
+## De dónde sale
 
-### B. Dejarlo como está
+Cuatro diseños independientes, comparados por tres críticos (caídas y picos;
+cuentas, permisos y datos personales; costo de cambiar y de operar) y revisados
+por un verificador que volvió al código y a la documentación oficial. Los hizo
+Claude en una sesión del 20-dic-2026, a pedido de la fundadora. Dos de los tres
+críticos eligieron este reparto; el de caídas prefería las cuentas en su propia
+base desde ahora. De 28 afirmaciones, el verificador confirmó 23, corrigió 4 y no
+pudo comprobar una; las correcciones están aplicadas aquí.
 
-- **A favor**: no cuesta nada ni pide trabajo.
-- **En contra**:
-  - Deja dos sistemas de cuentas.
-  - Deja la comunidad atada a cuentas que se van a borrar.
-  - Deja la base de los negocios nuevos en un plan que se pausa, no trae
-    copias, no tiene garantía y se traba en 500 MB.
-  - Y gasta uno de los dos proyectos gratis de la persona dueña.
-- **Veredicto**: no. Lo que se ahorra (US$ 10 al mes) es menos que el riesgo
-  del primer incidente con datos de postulantes.
-
-### C. Recomendada: la web aparte, una base común y, después, celdas
-
-| Proyecto | Qué guarda | Cuándo |
-|---|---|---|
-| `coddvisor-web` | El sitio. Igual que hoy | Ya existe |
-| Base común (hoy `coddvisor-talento`) | Las cuentas, los negocios, Talento, la comunidad, el repartidor de celdas y la **primera celda de la app**, mientras sea chica | Se pasa a la organización Pro **ya** |
-| `coddvisor-sistema` | El sistema de hoy, hasta que se retire | Se apaga cuando el sistema nuevo lo reemplace |
-| Celdas de la app | Los datos de los negocios que usan la app: ventas, caja, stock y contabilidad, con su recuperación al minuto | Cuando llegue el primer negocio que paga, o cuando se cumpla una de las señales de abajo |
-
-Por qué así:
-
-- **Una sola cuenta, sin puentes.** Las cuentas, Talento y la comunidad
-  viven donde viven las cuentas. Es lo que ya dicen `identidad-y-membresia.md`
-  y `02-base-de-datos.md`: fuera de las celdas solo viven las cuentas, el
-  índice de accesos, el repartidor y la comunidad.
-- **No contradice el aislamiento entre negocios.** El portero, `tenant_id` y
-  la clave `(tenant_id, id)` aíslan igual en una base o en varias. Tiene sus
-  pruebas (RNF-SEG-01).
-- **Se separa donde cambia algo que importa.** Los libros de los negocios
-  piden la recuperación al minuto (RNF-SEG-04, D31). Talento y la comunidad
-  no. Pagar PITR solo en las celdas, y no en todo, es más barato.
-- **La web sigue aparte**, porque ahí sí cambia todo: otro repositorio, un
-  conector de IA que escribe y otras cuentas.
-
-En contra, dicho claro:
-
-- **Todo lo de la base común comparte el techo de la organización.** La
-  brújula ya avisa que, si Talento o la comunidad agotan lo incluido, frenan
-  también a los negocios. Separar proyectos **dentro de la misma
-  organización** no arregla eso: el tope de gasto y las llamadas incluidas
-  son de toda la organización (según la página de facturación; por confirmar
-  en la factura). Se arregla con cupos por producto, que el sistema ya tiene,
-  y con las celdas. Solo una organización aparte separaría la factura, a US$
-  25 al mes.
-- **Pasar los negocios de la base común a una celda es una mudanza**: hay
-  que copiar las filas de cada negocio a otra base. Es más fácil si nace
-  temprano, antes de que haya muchos negocios. Por eso las señales de abajo
-  son concretas.
-
-## Las señales para crear la primera celda de la app
-
-Se crea apenas se cumple **una** de estas:
-
-1. Llega el primer negocio que paga: RNF-SEG-04 pide recuperar al minuto
-   desde la primera tienda real.
-2. La base común pasa los 6 GB, o las conexiones del repartidor pasan del
-   70 % de su tope durante una semana.
-3. Talento o la comunidad frenan un pedido de la app: un error de tope o una
-   pantalla de la app lenta en las horas de más visitas de Talento.
-
-Ninguna de las tres pasa hoy. No hay que diseñar las celdas ahora: D4 ya las
-prevé y el repartidor está decidido. Esperar a tener todo resuelto antes de
-mover Talento sería frenar lo urgente por lo que no corre prisa.
-
-## Cuánto cuesta
-
-| | Al mes |
-|---|---|
-| Hoy: la organización Pro, dos Micro y el crédito, más Talento gratis | ~US$ 35 |
-| **Recomendada**: los tres proyectos en la organización Pro | **~US$ 45** |
-| Talento en una segunda organización Pro | ~US$ 60 |
-| La primera celda con recuperación al minuto (Small y PITR), cuando llegue | ~US$ 115 más |
-
-Lo último pasa el presupuesto de US$ 60 al mes de `copias-de-respaldo.md`. Es
-una decisión de la fundadora, pero llega con el primer negocio que paga y no
-antes.
-
-## Lo que se pide
-
-Para la fundadora:
-
-1. **Aprobar la opción C**, o elegir otra.
-2. **Pasar `coddvisor-talento` a la organización Coddvisor (Pro): la
-   transferencia se hizo el 15-dic-2026.** Se pedía antes del primer dato de
-   alguien que no es del equipo. Conserva la URL, las llaves y los datos. Lo hace la persona dueña de las dos organizaciones, desde el
-   panel de Supabase, con la conexión a GitHub desactivada mientras dura.
-   Después se puede cerrar la organización «CODDVISOR Talento».
-   Recomendación: cambiarle el nombre al proyecto a uno que no diga Talento,
-   porque guarda más que Talento. El identificador del proyecto no cambia.
-3. **Que la copia propia de R9 (T44) corra y se pruebe restaurándola antes
-   del primer dato real.** El plan Pro trae copias diarias de 7 días, pero la
-   ley pide comprobar que se pueden recuperar.
-
-Para el equipo, en solicitudes aparte, cuando se apruebe:
-
-4. **Mover la comunidad a la base común**: como módulo del monorepo, en su
-   esquema `comunidad` de `paquetes/base`, sobre `control.cuenta`. Antes se
-   cuentan sus filas: hoy solo tiene lo que escribe el servicio (la copia de
-   las guías). Una vez ahí, sale de `coddvisor-sistema`.
-5. **Poner al día los documentos que dicen otra cosa**:
-   - `donde-corre-el-sistema.md`, que pone todo en `coddvisor-sistema`.
-   - La especificación de R9 y `talento-ensayo-de-salida.md`, que dicen
-     «Pro, unos USD 10».
-   - La decisión del 12-dic-2026 en `talento.md`, el punto 2.
-   - `comunidad.md`, que dice que la comunidad vive en `coddvisor-sistema`.
-   - Y la sección 12 de la brújula: el techo compartido dice «ABIERTO» y
-     remite a `repo-talento-datos.md`, que no existe en el repositorio. Pasa
-     a remitir aquí.
-6. **Cupos por producto** en la base común (Talento, comunidad y app), para
-   que uno no agote lo que usa el otro, antes de abrir Talento al público.
-
-## Lo que se descartó y por qué
-
-- **Una segunda base de datos dentro de un mismo proyecto.** Supabase no lo
-  documenta, y `pg_net` trabaja con una sola base (`talento.md`, 12-dic).
-- **Unir las cuentas de dos proyectos con un emisor OIDC propio.** No tiene
-  guía oficial. Agrega una pieza de seguridad que hay que construir y cuidar,
-  y no hace falta si las cuentas viven en un solo lugar.
-- **Poner Talento en `coddvisor-sistema`.** Las dos cadenas de migraciones
-  crean las mismas tablas y chocarían (`talento.md`, 12-dic). Ese proyecto,
-  además, se retira.
-- **Poner Talento en `coddvisor-web`.** Compartiría llaves, copia y
-  restauración con el sitio, y el conector de IA del sitio escribe
-  (`talento.md`, 12-dic).
-
-## Se rompe si
-
-- Supabase empieza a cobrar las llamadas o los topes por proyecto y no por
-  organización. Entonces conviene revisar si Talento va en su propio
-  proyecto.
-- Un país o un cliente grande pide que sus datos vivan en otra región.
-  Entonces ese negocio va a su propia celda, como ya prevé D4.
-- La comunidad o Talento crecen mucho más rápido que la app. Entonces la
-  señal 3 llega antes, y conviene sacar a Talento a su propio proyecto,
-  aceptando unir las cuentas con un proveedor de afuera.
-
-## Fuentes
-
-- Supabase: supabase.com/pricing; supabase.com/sla;
-  supabase.com/docs/guides/platform/billing-on-supabase;
-  …/platform/manage-your-usage/compute;
-  …/platform/manage-your-usage/point-in-time-recovery;
-  …/platform/backups; …/platform/project-transfer;
-  …/platform/project-transfer/what-changes;
-  …/platform/compute-and-disk;
-  …/auth/third-party/overview; …/auth/third-party/custom-oidc;
-  …/auth/signing-keys; …/auth/oauth-server;
-  …/troubleshooting/migrating-auth-users-between-projects;
-  …/api/using-custom-schemas.
-- Microsoft, Azure Architecture Center:
-  learn.microsoft.com/en-us/azure/architecture/guide/multitenant/approaches/storage-data;
-  …/multitenant/considerations/identity.
-- AWS Well-Architected: «When to use a cell-based architecture»;
-  «Use bulkhead architectures».
-- Reglamento de la Ley 29733, D.S. 016-2024-JUS (El Peruano, 30-nov-2024),
-  arts. 34–35, 42–47 y 51.
-- Del repositorio: `talento.md` (decisiones del 10 y del 12-dic-2026),
-  `r9-entorno-de-prueba/`, `identidad-y-membresia.md`, `comunidad.md`,
-  `retirar-la-entrada-vieja.md`, `copias-de-respaldo.md`,
-  `donde-corre-el-sistema.md`, `bases/02-base-de-datos.md`, la brújula
-  (sección 12) y el informe fundacional (D4 y D31).
+Después, tres revisores leyeron este texto: uno las reglas, uno el orden de los
+pasos y uno la seguridad y los datos personales. Ninguno cambió el reparto de
+bases. Sí cambiaron el orden de los pasos, las tareas que esperan y casi toda la
+ficha, que es la parte más difícil de esta propuesta y la que todavía no tiene
+especificación.

@@ -29,7 +29,10 @@ inventario, contabilidad. Cada módulo tiene:
    ya se refiere a una cuenta, empezando por quién creó y modificó cada fila,
    y sin clave foránea la integridad quedaba en manos del programa. Antes: la
    cuenta era de `identidad`, y apuntarle desde otro módulo no llevaba clave
-   foránea.)
+   foránea.) Una clave foránea no sale de su base: cuando el ERP tenga la
+   suya, cada tabla apunta a la cuenta que está en su propia base, que en el
+   ERP es la copia de la ficha (`../propuestas/bases-por-producto.md`).
+   (Cambio del 20-dic-2026.)
 3. **Las dependencias no hacen círculos.** Si ventas usa inventario,
    inventario no usa ventas. Se revisa de forma automática.
 4. **El núcleo no conoce a los módulos**, ni a los países, ni a los rubros.

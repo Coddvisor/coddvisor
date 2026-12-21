@@ -106,7 +106,7 @@ Las salidas de esta tabla se decidieron el 17-dic-2026 («Aclaraciones»).
 | Punto | Cómo está | Qué se decidió |
 |---|---|---|
 | Sacar Zod de la web (una librería que revisa formatos y es más de un tercio de lo que baja el celular) | Sin hacer. La web pesa 892 KiB de un techo de 902 (medido el 16-dic) | Su propia ronda, como se decidió el 10-dic. **Antes de abrir**, y conviene ya: quedan unos 10 KiB, y R8, R12, R18, R19 y R20 aún suman pantallas |
-| Reclamar un RUC que otro registró primero | Sin hacer | Su propia ronda, como se decidió el 9-dic. **Antes de abrir al público**; en las tandas se atiende fuera del sistema |
+| Reclamar un RUC que otro registró primero | Sin hacer | Su propia ronda, como se decidió el 9-dic. **Antes de abrir al público**; en las tandas se atiende fuera del sistema (Cambio del 20-dic-2026: la ronda es R27, `../r27-reclamo-del-ruc/especificacion.md`, y las tandas ya lo atienden dentro de Talento, con su cola a mano; antes, fuera del sistema) |
 | Partir en partes la tabla de lecturas de postulaciones | Sin hacer | **Espera.** Con 1 000 negocios que leen 5 al día son unos 5,5 millones de filas en tres años; con 100 000, unos 550 millones. Se planea antes de 20 millones |
 | Puerta: revisar de qué dirección llega cada cambio | **Ya está**: el servidor rechaza lo que no viene de Talento | Fuera |
 | Puerta: guardar en el borde lo público y cambiar su secreto sin cortes | Sin hacer | **Espera.** Guardar en el borde, cuando las llamadas del mes pasen de la mitad de lo que incluye el plan. Hoy, cambiar el secreto deja Talento cortado mientras se cambia en los dos lados |

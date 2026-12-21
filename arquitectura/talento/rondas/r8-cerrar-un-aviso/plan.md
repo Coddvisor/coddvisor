@@ -4,6 +4,10 @@ Autor: FE
 Fecha: 2026-12-08
 Aprobó: FE, 2026-12-08
 
+(Cambio del 20-dic-2026, sin aprobar todavía: falta la aprobación de la
+fundadora. La línea «Aprobó» de arriba es de la versión del 8-dic-2026. Lo
+cambiado es la decisión 13, al final de «Cambios del 20-dic-2026».)
+
 La especificación está en `especificacion.md`, junto a este archivo. El
 recorrido del código lo hizo el subagente `arquitecto` el 8-dic-2026, y sus
 cuatro hallazgos de más peso se comprobaron a mano:
@@ -327,7 +331,16 @@ lectura.**
   entrevista vigente. Ataría corregir el aviso a cada cita, y R8 vuelve
   normal corregir con entrevistas en curso.
 - Se rompe si: una puerta futura lee el lugar de la entrevista desde el
-  aviso. Ana iría a la dirección nueva sin que nadie le avise.
+  aviso. Ana iría a la dirección nueva sin que nadie le avise. O si falta el
+  veto de R20: sin él, el local de la entrevista cambia de dirección debajo de
+  una cita ya aceptada, y la entrevista que recuerda su local mostraría una
+  dirección que la persona nunca aceptó.
+- Con R20 (20-dic-2026, por defecto, hasta que la fundadora lo confirme): corregir un aviso puede moverlo
+  a otro local aunque tenga entrevistas en curso, y la entrevista sigue en el
+  suyo. El único veto es cambiar la dirección de un local con una cita
+  pendiente en él (RF-TAL-32). Antes, R20 y RF-TAL-32 vetaban mover el aviso
+  mientras hubiera una cita; ya no lo vetan, y así quedan de acuerdo con esta
+  decisión, que no cambia.
 
 **14. R8 parte de lo que deja R10** (decidió FE, 2026-12-09).
 
@@ -525,3 +538,12 @@ Después, con R10 aprobada:
 - **Riesgos, las puertas en la base real.** R10 ya les dio dueño (#321). Se
   queda el filtro en cada `where`, por las tablas de control.
 - **Fila A.** La migración va después de la última de R10.
+
+## Cambios del 20-dic-2026
+
+- **Decisión 13, la entrevista recuerda su local y el aviso se mueve.** Solo
+  se veta cambiar la dirección de un local con una cita pendiente en él
+  (RF-TAL-32 y el plan de R20, cambiados a la vez). T23 sigue igual; R20
+  necesita que esté hecha, porque sin ella mover un aviso movería la cita.
+  Por defecto, hasta que la fundadora lo confirme: la pregunta está abierta y
+  su respuesta no consta por escrito.

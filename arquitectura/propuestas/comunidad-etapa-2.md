@@ -1,5 +1,9 @@
 # Propuesta: la comunidad, etapa 2 (publicar, responder y «Me sirvió»)
 
+> **Cambio del 20-dic-2026.** La comunidad se muda a `coddvisor-talento` antes de
+> abrirse para escribir ([bases-por-producto.md](bases-por-producto.md), paso 6).
+> Donde esta página dice `coddvisor-sistema`, manda esa.
+
 Estado: **propuesta para aprobar**. No es código, migración ni contratación.
 Sigue a [comunidad-etapa-1.md](comunidad-etapa-1.md), que trajo los perfiles y
 los espacios (unida en Coddvisor/coddvisor#92 el 27-nov-2026), y respeta las

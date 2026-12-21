@@ -164,6 +164,17 @@ aclararla, en la misma propuesta: «los cimientos de la base (R10)».
   primero deja fuera al dueño. Va antes de abrir, en su propia ronda («La
   lista para abrir»). Mientras tanto, el ensayo usa RUC de sus participantes
   o inventados, y un reclamo se resuelve fuera del sistema.
+  (Cambio del 20-dic-2026, a aprobar por la fundadora. Fuente: su respuesta,
+  el 20-dic-2026, a la pregunta sobre el reclamo del RUC de la auditoría de ese
+  día; la respuesta no está escrita en ningún otro documento del repositorio,
+  esta nota es su primer registro. Lo que ella respondió: al abrir, el equipo
+  lo resuelve a mano, pero con el pedido guardado en el sistema en una cola,
+  con quién lo pidió, cuándo y qué documento mostró, para que quede anotado; si
+  pasan de unas 20 solicitudes al mes, se pasa a plazos automáticos. Esa cola
+  no tiene todavía ronda unida: su especificación (R27) está en la solicitud
+  #567, en borrador, que también pone al día la fila de R21. Hasta que se una,
+  vale la frase de arriba: un reclamo se resuelve fuera del sistema. Si se une,
+  manda R27, y esta nota queda solo como el registro de la respuesta.)
 - **La seguridad por fila en las tablas de control con datos de un
   negocio** (los reportes, las lecturas anotadas, las revisiones del
   equipo). Ahí la única red es la prueba de salida. Si llevan la regla o

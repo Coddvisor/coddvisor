@@ -1,5 +1,9 @@
 # Propuesta: la comunidad, etapa 4 (convivencia por la comunidad)
 
+> **Cambio del 20-dic-2026.** La comunidad se muda a `coddvisor-talento` antes de
+> abrirse para escribir ([bases-por-producto.md](bases-por-producto.md), paso 6).
+> Donde esta página dice `coddvisor-sistema`, manda esa.
+
 Estado: **aprobada**. Se unió en Coddvisor/coddvisor#184 el 30-nov-2026, y la
 fundadora decidió el 1-dic-2026 las seis decisiones de la sección 2: el camino
 1 en cinco, y uno propio en la quinta, sin nada marcado por defecto. El cambio

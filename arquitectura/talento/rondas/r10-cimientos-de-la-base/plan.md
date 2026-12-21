@@ -12,6 +12,13 @@ prueba, en PGlite 0.4.6 o en la imagen de Supabase 17.12.0.005;
 **[proveedor]**, de la documentación de PostgreSQL o de Supabase, que se
 confirma al construir; **[estimado]**, una cuenta propia.
 
+(Cambio del 20-dic-2026, papel al día) Las pruebas de RF-TAL-21 y RF-TAL-22 se
+escribieron en otra carpeta y con otro nombre que los que decía este plan: son
+`aplicaciones/servidor/pruebas/nada-automatico.test.ts` y
+`aplicaciones/servidor/pruebas/no-se-cobra.test.ts`. La fila T de «Lo que se
+construye» y las dos filas de «Pruebas» dicen ya los nombres reales. Nada del
+código cambia.
+
 Lo que encontró el recorrido del código antes de planear:
 
 1. **Hay 78 funciones `security definer`** (las puertas), todas del rol que
@@ -94,7 +101,7 @@ Lo que encontró el recorrido del código antes de planear:
 | Q | Las palabras de la cola, con una regla que ata cada palabra a su motivo de entrada, en el contrato, la ruta y la pantalla | Migración 5; `modulos/empleo/contratos/equipo.ts`; `modulos/empleo/servidor/rutas.ts`; `aplicaciones/talento/src/rutas/equipo.tsx` | RF-TAL-17 |
 | R | El «día» de los dos topes de reportes es el del local del aviso, y CV082 dice la próxima medianoche local | Migración 5: `empleo.anotar_reporte`, `control.reportes_del_dia` | RF-TAL-17 |
 | S | Lo vaciado y lo olvidado quedan `eliminado`, y el aviso deja de contarlos | Migración 5: `empleo.vaciar_postulacion` y los conteos del aviso | RF-TAL-16, RF-TAL-20 |
-| T | Las pruebas de RF-TAL-21 y RF-TAL-22; la cobertura de RF-TAL-11, 13 y 14 en el informe por ola; la guía del ensayo deja de decir «22 de 22» | `paquetes/base/pruebas/nada-automatico.test.ts`, `aplicaciones/servidor/pruebas/sin-cobro-a-quien-busca.test.ts`, `../../propuestas/talento-ensayo-de-salida.md` | RF-TAL-11, RF-TAL-13, RF-TAL-14, RF-TAL-21, RF-TAL-22 |
+| T | Las pruebas de RF-TAL-21 y RF-TAL-22; la cobertura de RF-TAL-11, 13 y 14 en el informe por ola; la guía del ensayo deja de decir «22 de 22» | `aplicaciones/servidor/pruebas/nada-automatico.test.ts`, `aplicaciones/servidor/pruebas/no-se-cobra.test.ts`, `../../propuestas/talento-ensayo-de-salida.md` | RF-TAL-11, RF-TAL-13, RF-TAL-14, RF-TAL-21, RF-TAL-22 |
 
 Los 20 códigos de «Cumple» tienen fila.
 
@@ -416,8 +423,8 @@ Los 20 códigos de «Cumple» tienen fila.
 | RF-TAL-17 | La base no guarda una palabra de reporte en un caso de primer aviso | `paquetes/base/pruebas/reportar.test.ts` |
 | RF-TAL-17 | Un tope alcanzado a las 11 de la noche de Lima se libera a la medianoche de Lima, el de la cuenta y el del aviso | ídem |
 | RF-TAL-16 | Olvidada la persona, su postulación queda eliminada, como sus mensajes y entrevistas, y el aviso deja de contarla | `paquetes/base/pruebas/olvidar.test.ts` |
-| RF-TAL-21 | Tres postulaciones salen de la más reciente a la más antigua; la que no responde como el negocio querría sale igual; la retirada ya no está | `paquetes/base/pruebas/nada-automatico.test.ts` y la ruta |
-| RF-TAL-22 | Postular, conversar y aceptar una entrevista sin plan ni pago; ninguna puerta de la persona lee el plan | `aplicaciones/servidor/pruebas/sin-cobro-a-quien-busca.test.ts` |
+| RF-TAL-21 | Tres postulaciones salen de la más reciente a la más antigua; la que no responde como el negocio querría sale igual; la retirada ya no está | `aplicaciones/servidor/pruebas/nada-automatico.test.ts` y la ruta |
+| RF-TAL-22 | Postular, conversar y aceptar una entrevista sin plan ni pago; ninguna puerta de la persona lee el plan | `aplicaciones/servidor/pruebas/no-se-cobra.test.ts` |
 | RF-TAL-22 | Con el cupo lleno, 409 `talento.errores.cupo_lleno` con la fecha y nada más | ídem |
 | RF-TAL-11, 13 y 14 | Las de hoy (hallazgo 10): el informe por ola dice que tienen prueba | existentes |
 

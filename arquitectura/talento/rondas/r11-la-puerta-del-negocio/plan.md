@@ -9,6 +9,8 @@ solicitud 2 de R10 ya unida); **[medido]**, en PostgreSQL 17.12; **[proveedor]**
 lo que hace PostgreSQL o un servicio según su documentación;
 **[estimado]**, una cuenta propia.
 
+(Cambio del 20-dic-2026) Son cuatro las aperturas sin negocio, no tres: R13 sumó la cuarta, `empleo.cifras_de_talento`, las cifras del equipo de Coddvisor (RF-TAL-24), que solo devuelve sumas y nunca una fila. Donde este documento dice «tres», era lo cierto cuando se escribió. La lista vigente es `APERTURAS_SIN_NEGOCIO` de `paquetes/base/verificador.ts`.
+
 ## Lo que se sabe antes de construir
 
 1. **13 funciones abren la puerta firmada** [código]. 10 lo hacen con un
