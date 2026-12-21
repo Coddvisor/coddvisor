@@ -73,10 +73,10 @@ trae el resto.
   al paso 11, y su prueba de forma. Necesita: T13. Cumple: BD-16.
   Hecho cuando: un esquema inventado sin dueño es una falta, y todo lo de las
   dos bases tiene dueño. (hecha por FA, 2026-12-20)
-- [ ] T15 Las pruebas del retiro, que fallan: la base del ERP sin nada de
+- [x] T15 Las pruebas del retiro, que fallan: la base del ERP sin nada de
   `talento-comunidad`, el inventario exacto de lo que cae y la guardia.
   Necesita: T14. Cumple: BD-16.
-  Hecho cuando: fallan porque el retiro todavía no existe.
+  Hecho cuando: fallan porque el retiro todavía no existe. (hecha por FA, 2026-12-20)
 - [ ] T16 El retiro, primer archivo de `migraciones-gestion/`, con
   `-- contraer:`, sellado en el sello del ERP. Necesita: T15, T6.
   Cumple: BD-14, BD-15, BD-16.
