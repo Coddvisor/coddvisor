@@ -7,8 +7,8 @@ Cada tarea empieza por la prueba que falla. Un commit ordena o cambia lo que hac
 
 - [x] T1 Ordenar: `alFallar` en `aplicaciones/servidor/src/al-fallar.ts` con lo que hace hoy (400 o 500); `app.ts` y `sistema.ts` dejan su copia. Va en su propio commit. Cumple: RNF-DIS-03.
   Hecho cuando: las pruebas de hoy siguen en verde y una prueba fija que los dos servidores responden igual ante un error de quien pide y ante uno del servidor. (hecha por FA, 2026-12-20)
-- [ ] T2 `seRepite` en `modulos/identidad/servidor/fallos-de-la-base.ts`, exportada por `servidor/publico.ts`, con la cadena de causas hasta 4 niveles. Cumple: RNF-DIS-03.
-  Hecho cuando: P1 pasa con las tres formas del error y con los casos que no se repiten.
+- [x] T2 `seRepite` en `modulos/identidad/servidor/fallos-de-la-base.ts`, exportada por `servidor/publico.ts`, con la cadena de causas hasta 4 niveles. Cumple: RNF-DIS-03.
+  Hecho cuando: P1 pasa con las tres formas del error y con los casos que no se repiten. (hecha por FA, 2026-12-20)
 - [ ] T3 `alFallar` responde 503 cuando `seRepite`, anota todo 5xx con `resumenDelFallo` y pone `no-store` en toda respuesta de error. Necesita: T1, T2. Cumple: RNF-DIS-03, EX-04.
   Hecho cuando: P2, P3 y P4 pasan, y toda prueba vieja que cambie de 500 a 503 queda nombrada en la solicitud.
 - [ ] T4 Prueba de pantalla: la clave del 503 se ve con su botón y pulsarlo vuelve a pedir. Necesita: T3. Cumple: EX-04.
