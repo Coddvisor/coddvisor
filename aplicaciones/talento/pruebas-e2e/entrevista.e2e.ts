@@ -524,13 +524,14 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await elCelular.locator("dl").evaluate((e) => e.setAttribute("data-de-antes", "si"));
   await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
   await expect(elCelular.locator("dl:not([data-de-antes])")).toHaveCount(1);
-  // Volver a la pestaña trae la conversación otra vez: con un mensaje nuevo a la vista, la frase se va.
+  // Volver a la pestaña ya no relee la conversación (RF-TAL-12, #591): la trae su botón, y con un
+  // mensaje nuevo a la vista la frase de «no hay nada nuevo» se va.
   const otroDeElla = "Llego diez minutos antes.";
   await ella.getByLabel(texto("talento.conversacion.su_mensaje")).fill(otroDeElla);
   await ella.getByRole("button", { name: texto("talento.conversacion.enviar") }).click();
   await expect(registroDeElla.getByText(otroDeElla)).toBeVisible();
   await ella.context().close();
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByRole("button", { name: texto("talento.conversacion.nuevos") }).click();
   await expect(registroDelNegocio.getByText(otroDeElla)).toBeVisible();
   await expect(page.getByText(texto("talento.conversacion.sin_nuevos"))).toHaveCount(0);
 
