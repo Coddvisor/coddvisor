@@ -88,11 +88,11 @@ trae el resto.
   Hecho cuando: en las dos bases no queda ninguna fila colgada, `inmutable`
   sigue «siempre encendido», y preparar otra vez
   `control.lectura_del_equipo` en la base del ERP no da CV003. (hecha por FA, 2026-12-20)
-- [ ] T18 El verificador por base: las listas se filtran por la lista de
+- [x] T18 El verificador por base: las listas se filtran por la lista de
   destinos, y sus reglas corren en cada base. Necesita: T14, T16.
   Cumple: BD-16.
   Hecho cuando: cero faltas en cada base, y en la base pública se siguen
-  exigiendo sus listas.
+  exigiendo sus listas. (hecha por FA, 2026-12-20)
 - [ ] T19 El catálogo de la base pública: fuera de su dueño, solo las 9 que
   esperan al paso 11, y cada una existe. Necesita: T14. Cumple: BD-16.
   Hecho cuando: una tabla inventada de `tesoreria` en la base pública es una

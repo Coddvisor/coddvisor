@@ -84,7 +84,7 @@ describe("RNF-PRO-05 (BD-05, BD-16): lo que solo se anexa lo vigila el verificad
     it(`el verificador señala la tabla del registro si ${que}`, () =>
       enTransaccion(db, async () => {
         await db.exec(sql);
-        const faltas = await revisarCatalogo(consultar);
+        const faltas = await revisarCatalogo(consultar, "talento-comunidad");
         assert.ok(
           faltas.some((f) => f.includes("migracion_aplicada")),
           `el verificador no dijo nada: ${JSON.stringify(faltas)}`,

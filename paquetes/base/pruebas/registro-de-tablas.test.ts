@@ -28,7 +28,7 @@ for (const base of NOMBRES_DE_BASES) {
     const consultar = async <T>(sql: string) => (await db.query<T>(sql)).rows;
     /** Las faltas del verificador que dicen ese texto: las demás reglas tienen sus pruebas. */
     const faltasDe = async (texto: string) =>
-      (await revisarCatalogo(consultar)).filter((f) => f.includes(texto));
+      (await revisarCatalogo(consultar, base)).filter((f) => f.includes(texto));
 
     beforeAll(async () => {
       db = await baseMigrada(base);

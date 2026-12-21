@@ -116,9 +116,9 @@ describe("RF-TAL-04: los permisos del padrón", () => {
   ])("el verificador señala «%s»", (sql) =>
     enTransaccion(db, async () => {
       const consultar = async <F>(q: string) => (await db.query<F>(q)).rows;
-      assert.deepStrictEqual(await revisarCatalogo(consultar), [], "antes del cambio");
+      assert.deepStrictEqual(await revisarCatalogo(consultar, "talento-comunidad"), [], "antes del cambio");
       await db.exec(sql);
-      assert.isNotEmpty(await revisarCatalogo(consultar));
+      assert.isNotEmpty(await revisarCatalogo(consultar, "talento-comunidad"));
     }),
   );
 });

@@ -172,6 +172,25 @@ export function duenoDeFuncion(esquema: string, funcion: string): Dueno | undefi
   return FUNCIONES[`${esquema}.${funcion}`] ?? DESTINOS[esquema]?.dueno;
 }
 
+/**
+ * Los dueños cuyo contenido existe en cada base. Lo de las cuentas está en las
+ * dos: la base del ERP lo recibe con lo despachado, vacío, hasta que la ficha
+ * (pasos 9 y 12) decida cómo llegan de verdad.
+ */
+const DUENOS_DE_CADA_BASE: Readonly<Record<Base, readonly Dueno[]>> = {
+  "talento-comunidad": ["comun", "cuentas", "talento-comunidad"],
+  gestion: ["comun", "cuentas", "gestion"],
+};
+
+/**
+ * Si lo que tiene ese dueño existe en la base. Sin dueño, sí: lo que la lista
+ * no clasifica se exige en todas partes, para no esconderlo (revisarDuenos ya
+ * lo señala aparte).
+ */
+export function existeEn(base: Base, dueno: Dueno | undefined): boolean {
+  return dueno === undefined || DUENOS_DE_CADA_BASE[base].includes(dueno);
+}
+
 /** La carpeta adonde va lo de un dueño que no es común. */
 const CARPETA_DEL_DUENO: Readonly<Record<Dueno, string>> = {
   comun: `${COMUN}/`,

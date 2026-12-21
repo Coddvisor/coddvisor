@@ -6,6 +6,9 @@
 // Hoy revisa lo que la primera migración ya puede romper. Crece con cada regla
 // que se vuelve posible romper (tbls y Squawk llegan con PostgreSQL en Docker).
 
+import type { Base } from "./bases.ts";
+import { duenoDe, duenoDeFuncion, existeEn } from "./destinos.ts";
+
 /** Hace una consulta y devuelve sus filas. */
 export type Consultar = <T>(sql: string) => Promise<T[]>;
 
@@ -271,9 +274,36 @@ const TABLAS_DE_CONTROL: readonly string[] = [
 ];
 const CON_NEGOCIO = "('raiz', 'negocio', 'libro', 'custodia')";
 
-/** Cada falta en una línea: «dónde: qué regla rompe». Vacío si no hay ninguna. */
-export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
+/** «esquema.nombre…» → [esquema, nombre]. */
+const partirNombre = (n: string): [string, string] => {
+  const [esquema = "", nombre = ""] = n.split(".");
+  return [esquema, nombre];
+};
+/** Una lista de textos como arreglo de SQL; vacía también sirve. */
+const arreglo = (xs: readonly string[]) => `array[${xs.map((x) => `'${x}'`).join(", ")}]::text[]`;
+
+/**
+ * Cada falta en una línea: «dónde: qué regla rompe». Vacío si no hay ninguna.
+ *
+ * `base` es la base que se revisa (plan del paso 7, D8). Las listas cerradas
+ * de este archivo (APERTURAS_SIN_NEGOCIO, CONTROL_QUE_APUNTA_FUERA y la del
+ * plano de control) se exigen solo donde la lista de destinos dice que existe
+ * lo que nombran: la base del ERP no tiene las puertas ni las tablas de
+ * Talento. Las reglas son las mismas en las dos.
+ */
+export async function revisarCatalogo(consultar: Consultar, base: Base): Promise<string[]> {
   const faltas: string[] = [];
+  const tablasDeControl = TABLAS_DE_CONTROL.filter((t) =>
+    existeEn(base, duenoDe(...partirNombre(t))),
+  );
+  const aperturasDeLaBase = Object.keys(APERTURAS_SIN_NEGOCIO).filter((f) =>
+    existeEn(base, duenoDeFuncion(...partirNombre(f))),
+  );
+  const clavesDeLaBase = new Set(
+    Object.keys(CONTROL_QUE_APUNTA_FUERA).filter((k) =>
+      existeEn(base, duenoDe(...partirNombre(k))),
+    ),
+  );
   const regla = async (sql: string, texto: string) => {
     for (const f of await consultar<{ donde: string }>(sql)) faltas.push(`${f.donde}: ${texto}`);
   };
@@ -454,10 +484,9 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   );
 
   // BD-16: afuera de los negocios, solo las tablas de la lista cerrada.
-  const lista = TABLAS_DE_CONTROL.map((t) => `'${t}'`).join(", ");
   await regla(
     `select ${NOMBRE} as donde ${registradas}
-     where t.clase = 'control' and ${NOMBRE} not in (${lista})`,
+     where t.clase = 'control' and ${NOMBRE} <> all (${arreglo(tablasDeControl)})`,
     "es de clase control y no figura en la lista cerrada del plano de control (BD-16)",
   );
 
@@ -498,13 +527,13 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
      where k.contype = 'f' and t.clase = 'control' and ft.clase in ('comun', 'catalogo', 'custodia', 'persona')`,
   );
   for (const f of clavesDeControl) {
-    if (f.clave in CONTROL_QUE_APUNTA_FUERA) continue;
+    if (clavesDeLaBase.has(f.clave)) continue;
     faltas.push(
       `${f.donde}: es de control y apunta a ${f.hacia}, ${SE_LEE[f.clase as keyof typeof SE_LEE]}; lo que necesita de allí lo comprueba su puerta (BD-03)`,
     );
   }
   const vivas = new Set(clavesDeControl.map((f) => f.clave));
-  for (const clave of Object.keys(CONTROL_QUE_APUNTA_FUERA)) {
+  for (const clave of clavesDeLaBase) {
     if (!vivas.has(clave)) {
       const [esquema = "", tabla = "", nombre = ""] = clave.split(".");
       faltas.push(
@@ -527,14 +556,14 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
 
   // BD-07: ningún número con decimales vive fuera de un dominio del núcleo, ni
   // dentro de un arreglo, ni en un dominio propio sobre coma flotante.
-  const base = `(with recursive b(oid) as (select a.atttypid union select coalesce(nullif(t.typbasetype, 0), nullif(t.typelem, 0))
+  const conDecimales = `(with recursive b(oid) as (select a.atttypid union select coalesce(nullif(t.typbasetype, 0), nullif(t.typelem, 0))
                   from b join pg_type t on t.oid = b.oid join pg_namespace tn on tn.oid = t.typnamespace
                   where tn.nspname <> 'nucleo' and (t.typbasetype <> 0 or (t.typelem <> 0 and t.typlen = -1)))
                  select bool_or(b.oid in ('numeric'::regtype, 'real'::regtype, 'double precision'::regtype, 'money'::regtype)) from b)`;
   await regla(
     `select ${NOMBRE} || '.' || a.attname as donde
      from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
-     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")} and ${base}`,
+     where a.attnum > 0 and not a.attisdropped and c.relkind in ('r', 'p') and ${PROPIO("n")} and ${conDecimales}`,
     "es un número con decimales fuera de un dominio del núcleo",
   );
   // RNF-INT-03: un importe va en su columna, con su check y su clave hacia (codigo, decimales).
@@ -763,17 +792,15 @@ export async function revisarCatalogo(consultar: Consultar): Promise<string[]> {
   // su negocio.
   const abreSinNegocio = `(coalesce(p.prosrc, '') || ' ' || coalesce(pg_get_function_sqlbody(p.oid), ''))
     ~ '\\mabrir_puerta_sin_negocio\\M'`;
-  const aperturas = Object.keys(APERTURAS_SIN_NEGOCIO)
-    .map((x) => `'${x}'`)
-    .join(", ");
+  const aperturas = arreglo(aperturasDeLaBase);
   await regla(
     `select n.nspname || '.' || p.proname as donde from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where ${PROPIO("n")} and ${abreSinNegocio} and n.nspname || '.' || p.proname not in (${aperturas})
+     where ${PROPIO("n")} and ${abreSinNegocio} and n.nspname || '.' || p.proname <> all (${aperturas})
      order by 1`,
     "abre la puerta sin negocio y no está en APERTURAS_SIN_NEGOCIO del verificador; una puerta del negocio abre con nucleo.abrir_puerta",
   );
   await regla(
-    `select x.nombre as donde from unnest(array[${aperturas}]) as x(nombre)
+    `select x.nombre as donde from unnest(${aperturas}) as x(nombre)
      where not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                        where n.nspname || '.' || p.proname = x.nombre and ${abreSinNegocio})
      order by 1`,
