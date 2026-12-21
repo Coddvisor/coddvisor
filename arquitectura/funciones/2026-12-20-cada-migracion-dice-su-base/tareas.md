@@ -3,9 +3,11 @@
 Autor: FA
 Fecha: 2026-12-20
 
-El código va en dos solicitudes. La primera, T1 y T2, solo ordena: toca unos
+El código va en tres solicitudes. La primera, T1 y T2, solo ordena: toca unos
 30 archivos de pruebas y chocaría con cualquier prueba nueva. La segunda
-trae el resto.
+trae el resto, salvo los flujos. La tercera trae los cambios de
+`.github/workflows/` (T9, T10 y T11) con sus pruebas: «Plan antes del
+código» no deja que una solicitud con código cambie un flujo (D10).
 
 - [x] T1 Ordenar: `paquetes/base/bases.ts` con las dos bases y
   `migracionesDe(base)`. `listarMigraciones` pierde su valor por defecto, y
@@ -82,7 +84,7 @@ trae el resto.
   Cumple: BD-14, BD-15, BD-16.
   Hecho cuando: T15 pasa, y la guardia frena con una fila en `empleo.aviso`,
   con una en `control.cuenta` y con una en `control.llave_del_portero`. (hecha por FA, 2026-12-20)
-- [x] T17 Las 40 filas del registro de tablas, `tabla_registrada` en
+- [x] T17 Las 42 filas del registro de tablas, `tabla_registrada` en
   `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN` y la regla «toda tabla registrada
   existe». Necesita: T16. Cumple: BD-01, BD-16.
   Hecho cuando: en las dos bases no queda ninguna fila colgada, `inmutable`

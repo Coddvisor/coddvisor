@@ -38,7 +38,10 @@ Ola: 0
 cuando no responde. Si Google se cae, se entra con correo y código. Si el correo
 se cae, quien ya está dentro sigue vendiendo. Si el proveedor de emisión se cae,
 el comprobante queda en cola, con aviso antes del plazo. Si el servidor se cae,
-la caja sigue sin conexión. Está propuesto: falta aprobarlo.
+la caja sigue sin conexión. Si la base tarda o no da turno, el paso que falló no
+guarda nada, lo ya confirmado antes queda, y toda pantalla dice «inténtelo
+otra vez», nunca «algo falló». Está propuesto: falta aprobarlo. (Cambio del
+20-dic-2026: antes no nombraba la base.)
 
 **De fábrica.** Nada: no es una regla de la tienda.
 
@@ -46,6 +49,9 @@ la caja sigue sin conexión. Está propuesto: falta aprobarlo.
 
 - Una prueba por dependencia, con esa dependencia apagada: el sistema se degrada
   como dice esta regla y no pierde ningún dato.
+- Dado un pedido cualquiera, cuando la base corta la consulta, se cruza con otro
+  pedido o no da turno, entonces responde 503 «inténtelo otra vez», ese paso no
+  guarda nada y queda una línea en el registro sin datos de personas.
 
 ## RNF-DIS-04 Si Talento se cae, la tienda sigue
 
