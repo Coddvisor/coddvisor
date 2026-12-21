@@ -60,10 +60,10 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   Hecho cuando: `valores.test.ts` pasa sin cambiarla, `entrada-de-valores.test.ts`
   pierde su marca de falla esperada y pasa, y `pnpm tipos` y las pruebas de
   `modulos/empleo` y de `aplicaciones/servidor` pasan sin tocar sus archivos.
-- [ ] T5 La modalidad de la entrevista sin Zod: `entrevista-del-negocio.tsx` usa
+- [x] T5 La modalidad de la entrevista sin Zod: `entrevista-del-negocio.tsx` usa
   `esModalidadDeEntrevista` en vez de `ModalidadDeEntrevista.safeParse`, con la
   misma marca y el mismo texto. Necesita: T3, T4. Cumple: RF-TAL-27.
-  Hecho cuando: la prueba de T3 pasa sin cambiarla.
+  Hecho cuando: la prueba de T3 pasa sin cambiarla. (hecha por FA, 2026-12-20)
 - [ ] T6 Las pantallas importan de la entrada nueva: `perfil.tsx`,
   `rutas/editar-aviso.tsx`, `conversacion.tsx`, `entrevista-del-negocio.tsx` y
   `rutas/equipo.tsx` toman sus valores de `@coddvisor/empleo/contratos/valores`,

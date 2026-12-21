@@ -14,9 +14,9 @@ import {
   type EntrevistaDelNegocio,
   type EntrevistaPropuesta,
   HORA_DE_ENTREVISTA,
-  ModalidadDeEntrevista,
   type Seguimiento,
 } from "@coddvisor/empleo/contratos";
+import { esModalidadDeEntrevista } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -88,14 +88,14 @@ export function EntrevistaDeLaPostulacion({
     const d = new FormData(form);
     const fecha = String(d.get("fecha") ?? "");
     const hora = String(d.get("hora") ?? "");
-    const modalidad = ModalidadDeEntrevista.safeParse(d.get("modalidad"));
+    const modalidad = d.get("modalidad");
     const f = {
       fecha: fecha === "",
       hora: !HORA_DE_ENTREVISTA.test(hora),
-      modalidad: !modalidad.success,
+      modalidad: !esModalidadDeEntrevista(modalidad),
     };
     setFaltan(f);
-    if (f.fecha || f.hora || !modalidad.success)
+    if (f.fecha || f.hora || f.modalidad)
       return void requestAnimationFrame(() =>
         form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
@@ -104,7 +104,7 @@ export function EntrevistaDeLaPostulacion({
     const r = await operar<EntrevistaPropuesta>(
       `invitar:${postulacion}`,
       `/api/talento/negocio/postulaciones/${postulacion}/entrevistas`,
-      { cuerpo: { fecha, hora, modalidad: modalidad.data } },
+      { cuerpo: { fecha, hora, modalidad } },
     );
     setOcupado(null);
     if (!r.ok) return setError(textoDelFallo(r));
