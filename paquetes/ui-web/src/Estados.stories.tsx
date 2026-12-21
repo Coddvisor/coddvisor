@@ -15,6 +15,18 @@ export const Espera: Historia = {};
 export const Correcto: Historia = { args: { tono: "correcto", children: "Le interesa" } };
 export const Aviso: Historia = { args: { tono: "aviso", children: "Vence pronto" } };
 export const Cerrado: Historia = { args: { tono: "cerrado", children: "Retirada" } };
+export const EsperaEnTexto: Historia = {
+  args: { forma: "texto", children: "Esperando respuesta" },
+};
+export const CorrectoEnTexto: Historia = {
+  args: { forma: "texto", tono: "correcto", children: "Le interesa" },
+};
+export const AvisoEnTexto: Historia = {
+  args: { forma: "texto", tono: "aviso", children: "Vence pronto" },
+};
+export const CerradoEnTexto: Historia = {
+  args: { forma: "texto", tono: "cerrado", children: "Retirada" },
+};
 export const UnaLineaDeTiempo: StoryObj<typeof LineaDeTiempo> = {
   render: () => (
     <LineaDeTiempo
