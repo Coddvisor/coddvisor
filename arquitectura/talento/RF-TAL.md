@@ -378,6 +378,12 @@ persona envió, la versión del aviso que aceptó y la versión del texto de
 consentimiento. Las preguntas del aviso solo salen de un catálogo de
 preguntas permitidas. Si se descubre que quien postuló es menor de la edad
 mínima, se cierra todo lo suyo y se olvida (RF-TAL-16).
+Quien toca Postular sin sesión entra (RF-TAL-01) y vuelve al mismo aviso, en
+el mismo paso: la entrada le dice a qué puesto va a postular. El regreso se
+arma solo con el número de un aviso y lleva a la ficha de ese aviso en
+Talento; nunca usa una dirección que llegó escrita en el pedido. (Cambio del
+20-dic-2026, R30, a aprobar por la fundadora: antes, entrar llevaba siempre a
+la cuenta y el aviso se perdía.)
 
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
@@ -401,6 +407,12 @@ del país.
   entonces queda una sola postulación.
 - Dado que se descubre a un menor, cuando el equipo lo marca, entonces se
   cierran sus postulaciones y se olvida todo lo suyo.
+- Dado una persona sin sesión que toca Postular en un aviso, cuando entra con
+  Google, entonces vuelve a ese aviso y sigue el paso de postular; si su perfil
+  está incompleto, va al perfil y de ahí al mismo aviso.
+- Dado una entrada que recibe, en lugar del número de un aviso, una dirección
+  u otro texto, cuando termina, entonces la persona va a su cuenta y nunca a
+  lo que venía escrito.
 
 ## RF-TAL-09 Mis postulaciones y retirar
 
@@ -415,6 +427,12 @@ tal como estaban, aunque el negocio corrija, cierre o retire el aviso, y el
 negocio del aviso con su nombre público; el de un RUC de persona natural
 nunca sale (RF-TAL-07). (Cambio del 17-dic-2026, R26, a aprobar por la
 fundadora: antes, la postulación no decía ni el pago ni el negocio.)
+En la lista, sin abrir cada una, la persona ve si tiene una entrevista
+propuesta por responder o una aceptada, con su día y su hora, y si el último
+mensaje de la conversación es del negocio. Una conversación silenciada no
+marca sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
+20-dic-2026, R30, a aprobar por la fundadora: antes, la lista decía solo la
+situación y había que abrir cada postulación para ver una invitación.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -431,6 +449,14 @@ fundadora: antes, la postulación no decía ni el pago ni el negocio.)
   viendo el pago y las horas de la opción a la que postuló.
 - Dado un aviso de un negocio con RUC de persona natural, cuando la persona
   abre su postulación, entonces ve «Negocio de una persona» y nunca un nombre.
+- Dado una postulación con una entrevista propuesta, cuando la persona abre
+  Mis postulaciones, entonces esa fila dice que tiene una entrevista por
+  responder, con su día y su hora en el huso del local.
+- Dado una entrevista aceptada, entonces la fila dice su día y su hora; dado
+  una cancelada, la fila ya no la marca.
+- Dado una conversación cuyo último mensaje es del negocio, entonces la fila
+  lo marca; cuando la persona responde, deja de marcarlo. Si la conversación
+  está silenciada, no lo marca.
 
 ## RF-TAL-10 El negocio ve la copia, nunca el perfil
 
@@ -1944,3 +1970,35 @@ a aprobar por la fundadora.)
 - Dado alguien que no es del equipo, o del equipo sin el segundo paso o sin la
   parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
   cuando pide la cola de pedidos o decide uno, entonces se rechaza.
+
+## RF-TAL-39 El negocio ve qué espera su respuesta
+
+Ola: 5
+
+**La regla.** En Mis avisos, cada aviso dice, sin abrir nada, cuántas
+postulaciones esperan su primera respuesta y en cuántas conversaciones
+abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
+dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
+persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
+vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
+integrante ve los números solo de los avisos de los locales donde publica o
+revisa (RF-TAL-18). Lo retirado y lo olvidado no se cuenta. Los números nunca
+dejan saber si una persona silenció la conversación o bloqueó al negocio
+(RF-TAL-13). (Escrito el 20-dic-2026, R30, a aprobar por la fundadora.)
+
+**De fábrica.** Nada: es igual para todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso con tres postulaciones sin respuesta, cuando el negocio abre
+  Mis avisos, entonces ese aviso dice 3, y su cupo de lecturas del día no
+  baja ni se anota ninguna vista.
+- Dado que el negocio responde una de ellas, cuando vuelve a Mis avisos,
+  entonces dice 2.
+- Dado una persona que retira su postulación, entonces deja de contar.
+- Dado una conversación en Me interesa cuyo último mensaje es de la persona,
+  entonces cuenta en su aviso; cuando el negocio responde, deja de contar.
+- Dado una persona que silenció la conversación o bloqueó al negocio,
+  entonces los números son los mismos que si no lo hubiera hecho.
+- Dado un integrante con permiso en un solo local, entonces no ve los números
+  de los avisos de otro local, ni pasando su número en el pedido.
