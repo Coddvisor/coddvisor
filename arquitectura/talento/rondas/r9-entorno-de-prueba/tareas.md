@@ -208,13 +208,13 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
 - [x] T43 El flujo manual `preparar-talento.yml`, que corre T40, T41
   y el guion de T17. Necesita: T17, T41. Cumple: RNF-PRO-05. Hecho cuando:
   en modo ensayo corre en verde contra la imagen. (hecha por FE, 2026-12-15)
-- [ ] T44 La copia de cada noche de la base de Talento, sin los datos del
+- [x] T44 La copia de cada noche de la base de Talento, sin los datos del
   padrón ni de su carga, con su ensayo en las solicitudes. Con la organización
   Pro (decisión 16, 15-dic-2026) ya hay copia diaria de Supabase por 7 días:
   se propone que T44 se quede por el Art. 51 (comprobar que se puede
   recuperar) y la fundadora decide si se achica. Necesita: T35.
   Cumple: RNF-PRI-04. Hecho cuando: el ensayo copia, restaura, cifra y abre,
-  y la base restaurada no responde en la consulta.
+  y la base restaurada no responde en la consulta. (hecha por FA, 2026-12-21)
 - [x] T45 El asistente de IA solo lee: la prueba que falla, y después
   `.mcp.json` y `.claude/settings.json`. Cumple: RNF-SEG-05. Hecho cuando:
   `conector-solo-lectura.test.ts` pasa, y falla si se quita `--read-only`. (hecha por FE, 2026-12-16)
