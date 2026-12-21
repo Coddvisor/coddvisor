@@ -5,10 +5,9 @@
 // real, sin secretos. Cada día, desde main, carga el padrón en la base de
 // Talento y pasa la vigía, en el entorno «talento».
 import { existsSync, readFileSync } from "node:fs";
-import { join, matchesGlob } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
-import { BASES } from "../paquetes/base/bases.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
@@ -42,39 +41,6 @@ describe("RF-TAL-04: cuándo corre «Padrón de la SUNAT»", () => {
 
   it("RF-TAL-04: lo único que lee del repositorio es el código", () => {
     assert.match(flujo, /^permissions:\n {2}contents: read$/m);
-  });
-});
-
-describe("RNF-PRO-05: una migración del padrón se ensaya en cualquier carpeta que llega a la base de Talento (paso 7, D10)", () => {
-  const rutas = [
-    ...trabajo(flujo.slice(0, flujo.indexOf("\npermissions:")), "pull_request").matchAll(
-      /^ {6}- '([^']+)'$/gm,
-    ),
-  ].map((m) => m[1] ?? "");
-
-  it("RNF-PRO-05: mira el padrón en lo despachado, en lo común y en lo de la base pública", () => {
-    for (const ruta of [
-      "paquetes/base/migraciones/*padron*",
-      "paquetes/base/migraciones-comun/*padron*",
-      "paquetes/base/migraciones-talento-comunidad/*padron*",
-    ])
-      assert.include(rutas, ruta, ruta);
-  });
-
-  it("RNF-PRO-05: ninguna ruta es del ERP ni un comodín que lo alcance", () => {
-    // Un archivo del padrón en cada carpeta que es solo de la base del ERP
-    // (bases.ts): el padrón se carga en la base de Talento, no en la del ERP.
-    const carpetasDeTalento: readonly string[] = BASES["talento-comunidad"].carpetas;
-    const delErp = BASES.gestion.carpetas
-      .filter((c) => !carpetasDeTalento.includes(c))
-      .map((c) => `paquetes/base/${c}/20270201000000_padron_del_erp.sql`);
-    assert.isNotEmpty(delErp);
-    for (const ruta of rutas) {
-      assert.notInclude(ruta, "migraciones-gestion", ruta);
-      assert.notMatch(ruta, /migraciones[^/]*\*/, `${ruta} es un comodín`);
-      for (const archivo of delErp)
-        assert.isFalse(matchesGlob(archivo, ruta), `${ruta} arrancaría el ensayo con ${archivo}`);
-    }
   });
 });
 

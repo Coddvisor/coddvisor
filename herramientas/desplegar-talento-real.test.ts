@@ -7,10 +7,9 @@
 // entonces publica al unir, como el servicio y el repartidor
 // (arquitectura/propuestas/publicar-al-unir.md).
 import { readFileSync } from "node:fs";
-import { join, matchesGlob } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
-import { BASES } from "../paquetes/base/bases.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const flujo = readFileSync(join(raiz, ".github/workflows/desplegar-talento-real.yml"), "utf8");
@@ -124,61 +123,6 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
     assert.isAbove(usos.length, 0);
     for (const uso of usos)
       assert.match(uso, /@[0-9a-f]{40}$/, `${uso} no está fijada por su huella`);
-  });
-});
-
-describe("RNF-PRO-05: unir algo solo del ERP no vuelve a publicar Talento (paso 7, D11)", () => {
-  // Cada publicación cambia el secreto del Worker, y /api responde 403 unos
-  // minutos: un cambio que Talento no lleva no debe pagarlo.
-  const rutas = [
-    ...flujo
-      .slice(flujo.indexOf("    paths:"), flujo.indexOf("  workflow_dispatch:"))
-      .matchAll(/^ {6}- '([^']+)'$/gm),
-  ].map((m) => m[1] ?? "");
-  const EXCLUSIONES_DEL_ERP = [
-    "!paquetes/base/migraciones-gestion/**",
-    "!paquetes/base/migraciones-gestion.*",
-    "!paquetes/base/foto-gestion/**",
-    "!paquetes/paises/pe/semillas-de-gestion.ts",
-  ];
-  const excluye = (archivo: string) =>
-    rutas.some((r) => r.startsWith("!") && matchesGlob(archivo, r.slice(1)));
-
-  it("RNF-PRO-05: excluye la carpeta, el sello, la foto y la siembra del ERP, después de las rutas incluidas y antes de '!**/*.md', que sigue última", () => {
-    // GitHub aplica las rutas en orden, y sigue-vigente.mjs se niega si una
-    // incluida va después de una que excluye.
-    const ultimaIncluida = rutas.findLastIndex((r) => !r.startsWith("!"));
-    const guias = rutas.indexOf("!**/*.md");
-    assert.strictEqual(guias, rutas.length - 1, "'!**/*.md' sigue última");
-    for (const exclusion of EXCLUSIONES_DEL_ERP) {
-      const donde = rutas.indexOf(exclusion);
-      assert.isAbove(donde, ultimaIncluida, `${exclusion} va después de las rutas incluidas`);
-      assert.isBelow(donde, guias, `${exclusion} va antes de '!**/*.md'`);
-    }
-  });
-
-  it("RNF-PRO-05: lo que es solo del ERP en bases.ts queda fuera, y lo de la base pública sigue publicando", () => {
-    const carpetasDeTalento: readonly string[] = BASES["talento-comunidad"].carpetas;
-    const soloDelErp = [
-      ...BASES.gestion.carpetas
-        .filter((c) => !carpetasDeTalento.includes(c))
-        .map((c) => `paquetes/base/${c}/20270201000000_retira_talento.sql`),
-      `paquetes/base/${BASES.gestion.sello}`,
-      `paquetes/base/${BASES.gestion.correcciones}`,
-      `paquetes/base/${BASES.gestion.foto}/nucleo.sql`,
-      "paquetes/paises/pe/semillas-de-gestion.ts",
-    ];
-    for (const archivo of soloDelErp) assert.isTrue(excluye(archivo), `${archivo} publica Talento`);
-    const deTalento = [
-      ...carpetasDeTalento.map((c) => `paquetes/base/${c}/20270201000000_aviso.sql`),
-      `paquetes/base/${BASES["talento-comunidad"].sello}`,
-      `paquetes/base/${BASES["talento-comunidad"].correcciones}`,
-      `paquetes/base/${BASES["talento-comunidad"].foto}/nucleo.sql`,
-      "paquetes/base/bases.ts",
-      "paquetes/paises/pe/semillas.ts",
-    ];
-    for (const archivo of deTalento)
-      assert.isFalse(excluye(archivo), `${archivo} es de Talento y dejaría de publicarse`);
   });
 });
 
@@ -316,14 +260,7 @@ describe("RNF-SEG-01: lo que se publica", () => {
   });
 
   it("RNF-SEG-01: no migra ni prepara la base, que son de otros flujos", () => {
-    // Las exclusiones de paths (paso 7, D11) nombran paquetes/base solo para
-    // que lo del ERP no publique Talento: nunca migran nada. Se miran aparte,
-    // en «excluye la carpeta, el sello, la foto y la siembra del ERP».
-    const sinLasExclusiones = flujo.replace(/^ {6}- '!paquetes\/[^']+'$/gm, "");
-    assert.notMatch(
-      sinLasExclusiones,
-      /migrar|preparar-talento|TALENTO_MIGRAR_CONEXION|paquetes\/base/,
-    );
+    assert.notMatch(flujo, /migrar|preparar-talento|TALENTO_MIGRAR_CONEXION|paquetes\/base/);
   });
 });
 

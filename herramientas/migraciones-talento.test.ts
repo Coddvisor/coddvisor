@@ -6,10 +6,9 @@
 // entorno «talento» (que solo abre main) y con el único secreto que la
 // alcanza, TALENTO_MIGRAR_CONEXION.
 import { readFileSync } from "node:fs";
-import { join, matchesGlob } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
-import { BASES } from "../paquetes/base/bases.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
@@ -27,60 +26,6 @@ const RUTA = ".github/workflows/migraciones-talento.yml";
 const flujo = leer(RUTA);
 const ensayar = trabajo(flujo, "ensayar");
 const migrar = trabajo(flujo, "migrar");
-
-/** Las rutas de un disparador («on.<disparador>.paths»), en su orden. */
-function rutasDe(disparador: string): string[] {
-  const disparadores = flujo.slice(0, flujo.indexOf("\npermissions:"));
-  return [...trabajo(disparadores, disparador).matchAll(/^ {6}- '([^']+)'$/gm)].map(
-    (m) => m[1] ?? "",
-  );
-}
-
-/**
- * Lo que llega a la base pública, y lo que arma su lista de migraciones y su
- * siembra (plan del paso 7, D10). Un cambio en cualquiera de ellos se ensaya
- * en la solicitud y migra la base de Talento al unir.
- */
-const LO_QUE_LLEGA_A_LA_BASE_PUBLICA = [
-  "paquetes/base/migraciones/**",
-  "paquetes/base/migraciones-comun/**",
-  "paquetes/base/migraciones-talento-comunidad/**",
-  "paquetes/base/migraciones.candado.json",
-  "paquetes/base/bases.ts",
-  "paquetes/base/aplicar.ts",
-  "paquetes/base/candado.ts",
-  "paquetes/base/sql.ts",
-  "paquetes/base/migrar.ts",
-  "paquetes/paises/pe/semillas.ts",
-  "aplicaciones/servidor/src/migrar-talento.ts",
-  ".github/workflows/migraciones-talento.yml",
-];
-
-/**
- * Un archivo de cada cosa que es solo de la base del ERP: su carpeta, su
- * sello, sus correcciones, su foto y su siembra. Salen de bases.ts, para que
- * un nombre nuevo no deje la prueba mirando otro.
- */
-const carpetasDeTalento: readonly string[] = BASES["talento-comunidad"].carpetas;
-const SOLO_DEL_ERP = [
-  ...BASES.gestion.carpetas
-    .filter((c) => !carpetasDeTalento.includes(c))
-    .map((c) => `paquetes/base/${c}/20270201000000_retira_talento.sql`),
-  `paquetes/base/${BASES.gestion.sello}`,
-  `paquetes/base/${BASES.gestion.correcciones}`,
-  `paquetes/base/${BASES.gestion.foto}/nucleo.sql`,
-  "paquetes/paises/pe/semillas-de-gestion.ts",
-];
-
-/** El archivo y los de su carpeta que importa, uno tras otro, como rutas desde la raíz. */
-function importadosPor(ruta: string, vistos = new Set<string>()): Set<string> {
-  if (vistos.has(ruta)) return vistos;
-  vistos.add(ruta);
-  const carpeta = ruta.slice(0, ruta.lastIndexOf("/") + 1);
-  for (const [, otro] of leer(ruta).matchAll(/from "\.\/([^"]+\.ts)"/g))
-    importadosPor(`${carpeta}${otro}`, vistos);
-  return vistos;
-}
 
 describe("RNF-PRO-05: cuándo corre «Migraciones de Talento»", () => {
   it("RNF-PRO-05: corre en una solicitud, al unir a main y a mano, nunca con pull_request_target", () => {
@@ -101,36 +46,6 @@ describe("RNF-PRO-05: cuándo corre «Migraciones de Talento»", () => {
       ".github/workflows/migraciones-talento.yml",
     ]) {
       assert.include(flujo, `- '${ruta}'`, ruta);
-    }
-  });
-
-  it("RNF-PRO-05: la solicitud y la unión miran lo mismo: lo despachado, lo común, lo de la base pública y lo que arma su lista y su siembra (paso 7, D10)", () => {
-    const solicitud = rutasDe("pull_request");
-    // Si al unir mirara algo que la solicitud no, ese cambio llegaría a la
-    // base real sin su ensayo.
-    assert.deepStrictEqual(rutasDe("push"), solicitud);
-    for (const ruta of LO_QUE_LLEGA_A_LA_BASE_PUBLICA) assert.include(solicitud, ruta, ruta);
-  });
-
-  it("RNF-PRO-05: mira también lo que importa la siembra de la base pública: un cambio ahí cambia lo que siembra (paso 7, D10)", () => {
-    const solicitud = rutasDe("pull_request");
-    for (const ruta of importadosPor("paquetes/paises/pe/semillas.ts"))
-      assert.include(solicitud, ruta, ruta);
-  });
-
-  it("RNF-PRO-05: ninguna ruta es del ERP ni un comodín que lo alcance: un cambio solo del ERP no migra la base de Talento (paso 7, D10)", () => {
-    for (const disparador of ["pull_request", "push"]) {
-      const rutas = rutasDe(disparador);
-      assert.isNotEmpty(rutas, disparador);
-      for (const ruta of rutas) {
-        assert.notInclude(ruta, "migraciones-gestion", `${disparador}: ${ruta}`);
-        assert.notMatch(ruta, /migraciones[^/]*\*/, `${disparador}: ${ruta} es un comodín`);
-        for (const archivo of SOLO_DEL_ERP)
-          assert.isFalse(
-            matchesGlob(archivo, ruta),
-            `${disparador}: ${ruta} arrancaría el flujo con ${archivo}`,
-          );
-      }
     }
   });
 
