@@ -41,6 +41,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { fecha, frase } from "../formato.ts";
 import { misPermisos, puede, puedeEnTodo, sinNegocio, veSuEquipo } from "../negocio.ts";
 import { zonas } from "../pais.ts";
+import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
 import { raiz } from "./raiz.tsx";
 
 type Integrante = Integrantes["integrantes"][number];
@@ -111,7 +112,7 @@ function Hecho({ mensaje }: { mensaje: string | null }) {
  */
 function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["situacion"] }) {
   const router = useRouter();
-  const [clave, setClave] = useState<string | null>(null);
+  const [direccion, setDireccion] = useState<string | null>(null);
   const [preparada, setPreparada] = useState(situacion !== "sin_anotar");
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -126,7 +127,7 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
     // Ya la tenía preparada: falta solo el código.
     if (!r.ok && r.estado === 409) return setPreparada(true);
     if (!r.ok) return setError(texto(r.clave));
-    setClave(new URL(r.datos.direccion).searchParams.get("secret"));
+    setDireccion(r.datos.direccion);
     setPreparada(true);
   }
 
@@ -152,15 +153,12 @@ function SegundoPaso({ situacion }: { situacion: MisPermisos["segundoPaso"]["sit
       <Parrafo>{texto("talento.integrantes.segundo_paso_por_que")}</Parrafo>
       {preparada ? (
         <>
-          {clave ? (
-            <>
-              <Parrafo>{texto("talento.equipo.anotar_texto")}</Parrafo>
-              <ListaDeDatos datos={[{ etiqueta: texto("talento.equipo.clave"), valor: clave }]} />
-            </>
+          {direccion ? (
+            <ClaveParaLaApp direccion={direccion} />
           ) : (
             <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
           )}
-          {situacion === "pendiente" && !clave ? (
+          {situacion === "pendiente" && !direccion ? (
             // La preparó y no la confirmó: si perdió la clave, la prepara de nuevo.
             <>
               <Parrafo tono="suave">{texto("talento.integrantes.preparar_de_nuevo_texto")}</Parrafo>

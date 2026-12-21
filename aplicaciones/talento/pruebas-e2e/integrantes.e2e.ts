@@ -172,9 +172,17 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await page.getByRole("button", { name: texto("talento.integrantes.invitar") }).click();
   const panel = page.getByRole("dialog", { name: texto("talento.integrantes.invitar") });
   await panel.getByRole("button", { name: texto("talento.equipo.anotar") }).click();
+  // En el mismo celular, la app se abre de un toque o la clave se copia: no
+  // se teclea a mano (RF-TAL-18).
+  await expect(
+    panel.getByRole("link", { name: texto("talento.equipo.abrir_app") }),
+  ).toHaveAttribute("href", /^otpauth:\/\/totp\//);
+  await expect(
+    panel.getByRole("button", { name: texto("talento.equipo.copiar_clave") }),
+  ).toBeVisible();
   const clave = await panel
-    .locator("dt", { hasText: texto("talento.equipo.clave") })
-    .locator("xpath=following-sibling::dd")
+    .getByText(texto("talento.equipo.clave"), { exact: true })
+    .locator("xpath=following-sibling::p[1]")
     .textContent();
   await panel
     .getByRole("textbox", { name: texto("talento.equipo.codigo") })

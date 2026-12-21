@@ -121,7 +121,7 @@
       titulo: 'Mis avisos', corto: 'Mis avisos',
       html: `<div class="pagina">
         <div class="enc"><div><h1>Mis avisos</h1></div></div>
-        <div class="vacio">${ic('maletin', 'ic-24')}<p><b>Todavía no tiene avisos</b><br>Cuente qué puesto busca y cuánto paga. Lo ven quienes buscan trabajo cerca de su local.</p><a class="btn btn-1" href="#publicar">Publicar un aviso</a></div>
+        <div class="vacio">${ic('maletin', 'ic-24')}<p><b>Todavía no tiene avisos</b><br>Cuente qué puesto busca y cuánto paga. Lo ven quienes buscan trabajo.</p><a class="btn btn-1" href="#publicar">Publicar un aviso</a></div>
       </div>`,
     };
     return {

@@ -90,6 +90,10 @@ cambia seguía abierta.)
 - Dado que Google no responde, cuando la persona intenta entrar, entonces la
   pantalla se lo dice en palabras del dueño y le deja reintentar, sin ofrecer
   correo y contraseña.
+- Dado quien abre Talento dentro de otra aplicación (Facebook, Instagram y
+  parecidos), cuando está por entrar, entonces lee que desde ahí no se entra
+  con Google, con el enlace para copiarlo, y el botón de Google sigue. (21-dic-2026,
+  a aprobar por la fundadora.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 - Dado un pedido que cambia algo sin el origen de Talento, entonces se
@@ -370,6 +374,9 @@ distrito, y dos ciudades podían verse iguales.)
   publicación más largos de cualquier plan.
 - Dado un aviso publicado con los días más largos de cualquier plan, entonces
   sigue en la lista hasta su último día.
+- Dado que la lista no filtra por lugar, entonces los textos que hablan de
+  ella no prometen trabajos cercanos. (21-dic-2026, a aprobar por la
+  fundadora.)
 
 ## RF-TAL-08 Postular
 
@@ -837,6 +844,9 @@ decía nada de la postulación propia.)
   responde, propone o cancela una entrevista, ve el celular, escribe o lee la
   conversación o mira su seguimiento, entonces se rechaza con 403; y la lista
   del aviso le marca la suya, y solo la suya.
+- Dado quien prepara su app de códigos, entonces puede abrirla de un toque,
+  copiar la clave o leerla para escribirla en otro equipo. (21-dic-2026, a
+  aprobar por la fundadora.)
 
 ## RF-TAL-19 Coddvisor Talento en cada página
 
@@ -1195,6 +1205,11 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
   librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
 - Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
   entonces la prueba falla y dice por dónde entró.
+- Dado un archivo de la web que lleva la huella de su contenido en el nombre,
+  cuando se sirve entero, entonces el celular lo guarda un año sin volver a
+  preguntar; la página y lo que no se sirvió entero, no. Quien ya lo tenía
+  guardado sin ese plazo lo recibe una vez más. (21-dic-2026, a aprobar por la
+  fundadora.)
 
 ## RF-TAL-28 Entrar en la app del teléfono
 
