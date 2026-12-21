@@ -368,3 +368,43 @@ test("RF-TAL-03: las tareas se escriben una por línea: Enter no publica, y el a
   // biome-ignore lint/performance/useDomNodeTextContent: textContent trae el salto aunque no se vea
   await expect.poll(() => dicho.innerText()).toBe("Atender el mostrador\nOrdenar el almacén");
 });
+
+test("RF-TAL-04: si «Publicar otra vez» pide cambiar el aviso, se dice que hay que cerrarlo primero", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await entrarComo(page, PERSONAS.duenaOtraVez);
+  await abrirNegocio(page, "Lavandería de Otra Vez S.A.C.");
+  await page.goto("/avisos/nuevo");
+  await campo(page, "talento.editor.puesto").fill("Planchadora");
+  await boton(page, "talento.editor.guardar").click();
+  await expect(page.getByText(texto("talento.editor.guardado"))).toBeVisible();
+  await volver(page);
+
+  // Un pausado que ya venció vuelve a revisar el tope y el mínimo. Aquí se responde lo que
+  // diría el servidor: lo que revisa la base tiene sus propias pruebas.
+  let fallo = { clave: "talento.errores.bajo_el_minimo", detalle: ["1"] };
+  await page.route(UN_AVISO, async (r) => {
+    if (r.request().method() !== "GET") return r.fallback();
+    const respuesta = await r.fetch();
+    await r.fulfill({
+      response: respuesta,
+      json: { ...(await respuesta.json()), situacion: "pausado" },
+    });
+  });
+  await page.route(PUBLICAR, (r) => r.fulfill({ status: 422, json: fallo }));
+  await enlace(page, "Planchadora").click();
+  const otraVez = boton(page, "talento.editor.publicar_otra_vez");
+  await otraVez.click();
+  await expect(page.getByRole("alert")).toHaveText(texto("talento.editor.otra_vez.bajo_el_minimo"));
+  fallo = { clave: "talento.errores.demasiadas_opciones", detalle: ["2"] };
+  await otraVez.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    texto("talento.editor.otra_vez.demasiadas_opciones", { tope: "2" }),
+  );
+  fallo = { clave: "talento.errores.opcion_incompleta", detalle: ["1:sueldo"] };
+  await otraVez.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    texto("talento.editor.otra_vez.opcion_incompleta"),
+  );
+});

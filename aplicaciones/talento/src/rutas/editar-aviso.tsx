@@ -138,6 +138,16 @@ export function olvidarBorradoresDeAvisos() {
   borradores.clear();
 }
 
+/**
+ * Un pausado no se cambia. Si al volver a publicarlo (ya vencido, se revisa otra vez) el
+ * fallo pide cambiar algo, se dice que primero se cierra.
+ */
+const OTRA_VEZ: Readonly<Record<string, string>> = {
+  "talento.errores.bajo_el_minimo": "talento.editor.otra_vez.bajo_el_minimo",
+  "talento.errores.demasiadas_opciones": "talento.editor.otra_vez.demasiadas_opciones",
+  "talento.errores.opcion_incompleta": "talento.editor.otra_vez.opcion_incompleta",
+};
+
 const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazado", "cerrado"]);
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
 /** Pausado por el RUC: el negocio lo vuelve a publicar cuando su RUC está al día (RF-TAL-04). */
@@ -476,7 +486,8 @@ function Editor({
         metodo: "POST",
         cuerpo: { opId: opOtraVez, desde },
       });
-      if (!r.ok) return setError(texto(r.clave));
+      if (!r.ok)
+        return setError(texto(OTRA_VEZ[r.clave] ?? r.clave, { tope: r.detalle?.[0] ?? "" }));
       await router.invalidate();
       await router.navigate({ to: "/avisos" });
     } finally {
