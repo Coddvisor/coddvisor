@@ -10,7 +10,10 @@ packages:
 # Una sola versión de cada herramienta para todo el monorepo. Un paquete la
 # pide con "catalog:" y nunca escribe su propio número.
 catalog:
-  "@biomejs/biome": 2.6.11
+  # Biome se queda en 2.6.10: la 2.6.11 escribe en una línea las uniones de tipos
+  # que caben en ella y pide reformatear archivos del candado. Esa subida va en
+  # su propia solicitud, con el formato nuevo, a la vista.
+  "@biomejs/biome": 2.6.10
   # PostgreSQL 17 dentro de las pruebas, el mismo de Supabase: la 0.5 ya es la 18.
   "@electric-sql/pglite": 0.4.6
   "@types/node": 26.6.12
