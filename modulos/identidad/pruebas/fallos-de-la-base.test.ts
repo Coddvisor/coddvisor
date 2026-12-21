@@ -8,6 +8,7 @@
 // Drizzle (DrizzleQueryError, en las consultas de Better Auth) o envuelto
 // además por Better Auth (APIError, al leer la sesión): tres niveles. Ninguno
 // de los dos envoltorios trae el código: se lee en cada nivel.
+import { readdirSync, readFileSync } from "node:fs";
 import { BASE_ERROR_CODES } from "@better-auth/core/error";
 import { APIError } from "better-auth/api";
 import { DrizzleQueryError } from "drizzle-orm/errors";
@@ -100,5 +101,42 @@ describe("RNF-DIS-03: resumenDelFallo termina con cualquier cadena de causas", (
     expect(resumenDelFallo(deBetterAuth(deDrizzle(deLaBase("57014"))))).toBe(
       "APIError (por Error (por Error 57014))",
     );
+  });
+});
+
+describe("RNF-DIS-03: la lista vive en un solo lugar", () => {
+  const raiz = new URL("../../../", import.meta.url);
+
+  it("RNF-DIS-03: ningún módulo traduce los cinco códigos: solo los nombra fallos-de-la-base.ts", () => {
+    const repiten: string[] = [];
+    for (const modulo of readdirSync(new URL("modulos/", raiz))) {
+      const servidor = new URL(`modulos/${modulo}/servidor/`, raiz);
+      let archivos: string[];
+      try {
+        archivos = readdirSync(servidor).filter((a) => a.endsWith(".ts"));
+      } catch {
+        continue;
+      }
+      for (const archivo of archivos) {
+        if (modulo === "identidad" && archivo === "fallos-de-la-base.ts") continue;
+        const codigo = readFileSync(new URL(archivo, servidor), "utf8");
+        for (const code of CINCO)
+          if (codigo.includes(`case "${code}"`)) repiten.push(`${modulo}/${archivo}: ${code}`);
+      }
+    }
+    expect(repiten).toEqual([]);
+  });
+
+  it("EX-04: el texto de Talento para el 503 se retiró: queda uno solo, el de identidad", () => {
+    const catalogo = new URL("paquetes/textos/catalogo/es-PE/", raiz);
+    const talento = JSON.parse(readFileSync(new URL("talento.json", catalogo), "utf8")) as Record<
+      string,
+      string
+    >;
+    const identidad = JSON.parse(
+      readFileSync(new URL("identidad.json", catalogo), "utf8"),
+    ) as Record<string, string>;
+    expect(talento).not.toHaveProperty(["talento.errores.intente_de_nuevo"]);
+    expect(identidad).toHaveProperty(["identidad.errores.intente_de_nuevo"]);
   });
 });
