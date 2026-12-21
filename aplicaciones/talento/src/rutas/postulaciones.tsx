@@ -442,15 +442,17 @@ export const postulacion = createRoute({
     }
     // El puesto nombra la página; si no llega, la página se nombra igual. La
     // entrevista y la conversación, desde «Me interesa»; leerlas no gasta lecturas.
-    const [aviso, seguimiento] = await Promise.all([
+    // Si lo leído ya dice «Me interesa», los mensajes van a la vez que lo demás.
+    const conversacion = () => primerosMensajes(rutaDeMensajes(params.id));
+    const [aviso, seguimiento, aLaVez] = await Promise.all([
       pedir<Aviso>(`/api/talento/avisos/${r.datos.avisoId}`),
       pedir<Seguimiento>(`/api/talento/negocio/postulaciones/${params.id}/seguimiento`, {
         sinCache: true,
       }),
+      r.datos.situacion === "me_interesa" ? conversacion() : null,
     ]);
     const situacion = seguimiento.ok ? seguimiento.datos.situacion : r.datos.situacion;
-    const mensajes =
-      situacion === "me_interesa" ? await primerosMensajes(rutaDeMensajes(params.id)) : null;
+    const mensajes = situacion === "me_interesa" ? (aLaVez ?? (await conversacion())) : null;
     return {
       leida: r.datos,
       cat,
