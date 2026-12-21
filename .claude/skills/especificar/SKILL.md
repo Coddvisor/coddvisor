@@ -12,9 +12,9 @@ código espera a que el plan de esta función esté unido a `main`, y el gancho
 
 ## 1. Quién la hace
 
-Pregunte con AskUserQuestion «¿Quién hace esta especificación?», con las
-iniciales activas de `arquitectura/funciones/equipo.json`. Unas iniciales
-nuevas («Otra») se agregan a `equipo.json` en esta misma solicitud.
+No lo pregunte: saque las iniciales como dice «Cómo pregunta cada skill», en
+`arquitectura/funciones/LEEME.md`. Unas iniciales nuevas se agregan a
+`equipo.json` en esta misma solicitud.
 
 ## 2. Lea lo que ya está decidido
 
@@ -78,11 +78,10 @@ Corra `pnpm funciones` y corrija lo que diga.
 
 ## 6. Apruebe y siga
 
-Muestre la especificación y pregunte con AskUserQuestion si se aprueba y
-quién la aprueba, con las iniciales activas de `arquitectura/funciones/equipo.json`
-(en una ronda de Talento la aprueba la fundadora:
+Muestre la especificación y pregunte con AskUserQuestion solo si se aprueba,
+no quién: aprueba quien responde (en Talento también:
 `arquitectura/talento/rondas/LEEME.md`). Con el sí, agregue a la cabecera
-`Aprobó: XX, AAAA-MM-DD`, con esas iniciales y la fecha de hoy. La fase
+`Aprobó: XX, AAAA-MM-DD`, con sus iniciales y la fecha de hoy. La fase
 siguiente es `/aclarar`, en la misma rama: las fases 2 a 5 van en una sola
 solicitud.
 

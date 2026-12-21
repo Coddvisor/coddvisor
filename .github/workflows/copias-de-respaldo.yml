@@ -1,21 +1,27 @@
-# La copia de respaldo semanal de las dos bases de Supabase: coddvisor-web (el
-# sitio) y coddvisor-sistema (el sistema). El reglamento de la Ley 29733
+# La copia de respaldo de las tres bases de Supabase: coddvisor-web (el sitio) y
+# coddvisor-sistema (el sistema), cada semana, y coddvisor-talento-comunidad (la
+# de Talento), cada noche (plan de R9, O y T44). El reglamento de la Ley 29733
 # (D.S. 016-2024-JUS) pide copias al menos cada semana (art. 51.1) y verificar
 # que se pueden recuperar (art. 51.2). La propuesta que lo decide es
 # arquitectura/propuestas/copias-de-respaldo.md; la guía para la fundadora,
 # sistema/herramientas/copias/LEEME.md.
 #
-# Dos trabajos:
+# Tres trabajos:
 #   1. «ensayo», sin secretos, en cada solicitud que toca las copias o las
-#      migraciones del sistema (las del sitio viven en Coddvisor/web desde el
-#      2-dic-2026 y se bajan de su main): llena una base igual a la de
-#      Supabase con las migraciones de verdad (y una versión de Supabase Auth
-#      más nueva que la de la imagen, como la real), la copia, la restaura en
-#      otra, cifra con una llave de prueba y la vuelve a abrir. Y hace la prueba de cada trimestre tal como dice la guía.
-#   2. «copiar», cada domingo y a mano, solo desde main y en el entorno «copias»:
-#      lo mismo con la base real, y guarda la copia cifrada en el repositorio
-#      privado de las copias. No hace nada mientras la fundadora no cargue los
-#      secretos de ese entorno.
+#      migraciones del sistema o de Talento (las del sitio viven en
+#      Coddvisor/web desde el 2-dic-2026 y se bajan de su main): llena una base
+#      igual a la de Supabase con las migraciones de verdad (y una versión de
+#      Supabase Auth más nueva que la de la imagen, como la real), la copia, la
+#      restaura en otra, cifra con una llave de prueba y la vuelve a abrir. Y
+#      hace la prueba de cada trimestre tal como dice la guía. La de Talento,
+#      además, con su reloj programado y un padrón cargado: la base restaurada
+#      no responde en la consulta del padrón.
+#   2. «cuales», en cada corrida de main: qué bases le tocan a este reloj
+#      (herramientas/copias/configuracion.mjs, RELOJES).
+#   3. «copiar», con cada reloj y a mano, solo desde main y en el entorno
+#      «copias»: lo mismo con cada base real que le toca, y guarda la copia
+#      cifrada en el repositorio privado de las copias. No hace nada mientras la
+#      fundadora no cargue los secretos de ese entorno.
 #
 # Nada se guarda como artefacto de este repositorio, que es público: la copia
 # sale cifrada, solo hacia el repositorio privado. El registro de cada corrida es
@@ -26,10 +32,12 @@
 name: Copias de respaldo
 
 on:
-  # Cada domingo a las 9:17 UTC (4:17 en Lima), cuando nadie une cambios. El
-  # minuto no es redondo: a la hora en punto GitHub atrasa o salta corridas.
+  # Los mismos de configuracion.mjs (RELOJES), que dice qué base copia cada uno:
+  # cada domingo a las 9:17 UTC (4:17 en Lima) el sitio y el sistema, y cada día
+  # a las 8:47 UTC (3:47 en Lima) Talento.
   schedule:
     - cron: '17 9 * * 0'
+    - cron: '47 8 * * *'
   workflow_dispatch:
   # Una migración nueva puede dejar algo que la copia todavía no sabe restaurar
   # (así salieron los arreglos de portero.marca y portero.contexto): el ensayo
@@ -40,6 +48,10 @@ on:
       - 'sistema/herramientas/copias/**'
       - 'sistema/herramientas/migrador/psql.mjs'
       - 'sistema/base-de-datos/migraciones/**'
+      - 'paquetes/base/migraciones/**'
+      - 'aplicaciones/servidor/src/migrar-talento.ts'
+      - 'aplicaciones/servidor/src/preparar-talento.ts'
+      - 'aplicaciones/servidor/src/programar-trabajos.ts'
 
 permissions:
   contents: read
@@ -54,6 +66,7 @@ concurrency:
 # La imagen de las bases de prueba: la misma que el ensayo de las migraciones,
 # igual a la base real (PostgreSQL 17.12), fijada por su huella.
 env:
+  COREPACK: corepack@0.36.0
   CODDVISOR_COPIA_IMAGEN: ghcr.io/supabase/postgres:17.12.0.005@sha256:df59ef0172dec80053ea186542ba12c8719bb5ca38abbecffd6b7cd6b4075994
 
 jobs:
@@ -65,7 +78,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: [sitio, sistema]
+        # La de Talento necesita pg_cron, que solo se carga con el archivo de
+        # configuración de la imagen: la arranca un paso, en otro puerto, igual
+        # que las que reciben la copia. Las otras dos usan el servicio.
+        include:
+          - base: sitio
+            puerto: 5432
+          - base: sistema
+            puerto: 5432
+          - base: talento
+            puerto: 5435
     # La base que se copia vive solo dentro del runner, con datos de prueba: su
     # registro puede publicarse. Las que reciben la copia las arranca un paso.
     services:
@@ -85,8 +107,10 @@ jobs:
         working-directory: sistema
     env:
       PGHOST: localhost
+      PGPORT: ${{ matrix.puerto }}
       PGPASSWORD: ensayo-dentro-del-runner
       CODDVISOR_COPIA_CLAVE_DE_PRUEBA: ensayo-dentro-del-runner
+      BASE: ${{ matrix.base }}
     steps:
       # Las acciones van fijadas a una versión exacta por su huella.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,12 +134,13 @@ jobs:
         run: |
           node herramientas/copias/base-de-prueba.mjs restaurada 5433
           node herramientas/copias/base-de-prueba.mjs trimestral 5434
+          if [ "$BASE" = talento ]; then node herramientas/copias/base-de-prueba.mjs origen-talento 5435; fi
       # La base real tiene Supabase Auth más nuevo que la imagen: columnas, una
       # función y una tabla que la imagen no trae (las migraciones del sitio ya
       # usan algunas). Y una cuenta de prueba.
       - name: Un Auth más nuevo que el de la imagen, y una cuenta de prueba
         run: |
-          psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -p 5432 <<'SQL'
+          psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -p "$PGPORT" <<'SQL'
           alter table auth.users add column if not exists email_confirmed_at timestamptz;
           create or replace function auth.jwt() returns jsonb language sql stable as $$
             select coalesce(nullif(current_setting('request.jwt.claim', true), ''), nullif(current_setting('request.jwt.claims', true), ''))::jsonb
@@ -146,8 +171,57 @@ jobs:
         if: matrix.base == 'sitio'
         run: |
           for archivo in ../web/supabase/migraciones/*.sql; do
-            psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U postgres -d postgres -p 5432 -f "$archivo" > /dev/null
+            psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U postgres -d postgres -p "$PGPORT" -f "$archivo" > /dev/null
           done
+      # Talento: Node y pnpm del monorepo, y la base como la deja el camino de
+      # producción: migrada, preparada y con el reloj programado (pg_cron y
+      # pg_net), como en preparar-talento.yml. Personas inventadas: nadie real.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.base == 'talento'
+        with:
+          node-version-file: .nvmrc
+      - name: Instalar lo que usa el servidor de Talento
+        if: matrix.base == 'talento'
+        working-directory: .
+        run: |
+          npm install --global --ignore-scripts "$COREPACK"
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts --filter "@coddvisor/servidor..."
+      - name: Llenar la base de Talento, prepararla y programar su reloj
+        if: matrix.base == 'talento'
+        working-directory: .
+        env:
+          TALENTO_MIGRAR_CONEXION: postgresql://postgres:ensayo-dentro-del-runner@localhost:5435/postgres?sslmode=disable
+          TALENTO_CUENTAS_INVITADAS: ana-ensayo@example.com, luis-ensayo@example.com
+          TALENTO_CORREO_COLA: cola-ensayo@example.com
+          BASE_DE_DATOS_URL_PADRON: postgresql://coddvisor_entrada_padron:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@localhost:5435/postgres
+          BASE_DE_DATOS_URL_TRABAJOS: postgresql://coddvisor_entrada_vigia:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210@localhost:5435/postgres
+          BASE_DE_DATOS_URL_PLATAFORMA: postgresql://postgres:ensayo-dentro-del-runner@localhost:5435/postgres?sslmode=disable
+          TRABAJOS_FUNCION_URL: https://ensayo.invalid/functions/v1/trabajos
+          TRABAJOS_SECRETO: secreto-del-ensayo-que-no-protege-nada-0123456789
+          TRABAJOS_REGION: sa-east-1
+        run: |
+          node aplicaciones/servidor/src/migrar-talento.ts --ensayo > /dev/null
+          node aplicaciones/servidor/src/preparar-talento.ts --ensayo > /dev/null
+          node aplicaciones/servidor/src/programar-trabajos.ts > /dev/null
+      # Un padrón vigente con un solo bloque inventado, para que la consulta
+      # responda antes de copiar. Sin eso, que no responda después no probaría
+      # nada.
+      - name: Un padrón cargado, que la consulta lee
+        if: matrix.base == 'talento'
+        run: |
+          psql --no-psqlrc --quiet -v ON_ERROR_STOP=1 -U supabase_admin -d postgres <<'SQL'
+          set session_replication_role = replica;
+          insert into control.padron_bloque (pais_codigo, tramo, bloque, bits)
+            values ('PE', '20', 0, decode(repeat('55', 8192), 'hex'));
+          insert into control.padron_carga (id, pais_codigo, fecha_del_padron, vigente_hasta, huella, filas, sin_reconocer, publicado_en)
+            values (gen_random_uuid(), 'PE', current_date, current_date + 3, repeat('a', 64), 1, 0, now());
+          SQL
+          responde=$(psql --no-psqlrc -U supabase_admin -d postgres -Atc "select nucleo.situacion_en_padron('PE', '20', 1) is not null")
+          if [ "$responde" != "t" ]; then
+            echo "::error::La consulta del padrón no responde en la base que se copia: el ensayo no probaría nada."
+            exit 1
+          fi
       - name: Una llave de prueba, que se tira al terminar
         id: llave
         run: |
@@ -156,7 +230,7 @@ jobs:
       - name: Copiar, restaurar, cifrar y abrir
         env:
           SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
-          CODDVISOR_COPIA_CONEXION: postgresql://postgres:ensayo-dentro-del-runner@localhost:5432/postgres?sslmode=disable
+          CODDVISOR_COPIA_CONEXION: postgresql://postgres:ensayo-dentro-del-runner@localhost:${{ matrix.puerto }}/postgres?sslmode=disable
           CODDVISOR_COPIA_RESTAURAR_ADMINISTRADOR: postgresql://supabase_admin:ensayo-dentro-del-runner@localhost:5433/postgres?sslmode=disable
           CODDVISOR_COPIA_RESTAURAR: postgresql://postgres:ensayo-dentro-del-runner@localhost:5433/postgres?sslmode=disable
           CODDVISOR_COPIA_DESTINATARIOS: ${{ steps.llave.outputs.publica }}
@@ -172,10 +246,48 @@ jobs:
           mkdir -m 700 "$RUNNER_TEMP/abierta"
           age --decrypt --identity "$RUNNER_TEMP/llave-de-ensayo.txt" "$RUNNER_TEMP"/copia/coddvisor-*.tar.gz.age | tar -xz -C "$RUNNER_TEMP/abierta"
           node herramientas/copias/restaurar.mjs --carpeta "$RUNNER_TEMP/abierta" --es-una-base-de-prueba
+      # Plan de R9, decisión 10: restaurada, la consulta del padrón no responde
+      # hasta la carga siguiente. En las dos bases donde se restauró.
+      - name: La base restaurada no responde en la consulta del padrón
+        if: matrix.base == 'talento'
+        run: |
+          for puerto in 5433 5434; do
+            responde=$(psql --no-psqlrc -U supabase_admin -d postgres -p "$puerto" -Atc "select nucleo.situacion_en_padron('PE', '20', 1) is null")
+            if [ "$responde" != "t" ]; then
+              echo "::error::La base restaurada en el puerto $puerto responde en la consulta del padrón: la copia trajo el padrón."
+              exit 1
+            fi
+          done
+          echo "La base restaurada no responde en la consulta del padrón."
+
+  cuales:
+    name: Qué bases se copian
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      bases: ${{ steps.cuales.outputs.bases }}
+    defaults:
+      run:
+        working-directory: sistema
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: sistema/.nvmrc
+      # El reloj que lanzó la corrida; vacío, a mano: se copian todas.
+      - name: ¿Qué bases copia esta corrida?
+        id: cuales
+        env:
+          CODDVISOR_COPIA_RELOJ: ${{ github.event.schedule }}
+        run: node herramientas/copias/cuales.mjs
 
   copiar:
     name: Copiar ${{ matrix.base }}
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: cuales
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.cuales.outputs.bases != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # El entorno «copias»: solo main llega a él (LEEME.md, paso 4). Sin
@@ -183,12 +295,9 @@ jobs:
     environment: copias
     strategy:
       fail-fast: false
+      # La base y el nombre de su secreto, de configuracion.mjs (BASES).
       matrix:
-        include:
-          - base: sitio
-            secreto: CODDVISOR_COPIA_SITIO_CONEXION
-          - base: sistema
-            secreto: CODDVISOR_COPIA_SISTEMA_CONEXION
+        include: ${{ fromJSON(needs.cuales.outputs.bases) }}
     # Sin «services»: GitHub publicaría lo que anota la base donde se restaura
     # la copia de verdad.
     defaults:
@@ -213,7 +322,9 @@ jobs:
           CODDVISOR_COPIA_TOKEN: ${{ secrets.CODDVISOR_COPIA_TOKEN != '' && 'cargado' || '' }}
           CODDVISOR_COPIA_REPOSITORIO: ${{ vars.CODDVISOR_COPIA_REPOSITORIO != '' && 'cargado' || '' }}
           CODDVISOR_COPIA_DESTINATARIOS: ${{ secrets.CODDVISOR_COPIA_DESTINATARIOS != '' && 'cargado' || '' }}
-        run: node herramientas/copias/encendidas.mjs CODDVISOR_COPIA_CONEXION CODDVISOR_COPIA_TOKEN CODDVISOR_COPIA_REPOSITORIO CODDVISOR_COPIA_DESTINATARIOS
+          # Si falta la conexión, el aviso dice el nombre de su secreto.
+          SECRETO_DE_LA_CONEXION: ${{ matrix.secreto }}
+        run: node herramientas/copias/encendidas.mjs "CODDVISOR_COPIA_CONEXION=$SECRETO_DE_LA_CONEXION" CODDVISOR_COPIA_TOKEN CODDVISOR_COPIA_REPOSITORIO CODDVISOR_COPIA_DESTINATARIOS
       - if: steps.encendidas.outputs.encendidas == 'true'
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:

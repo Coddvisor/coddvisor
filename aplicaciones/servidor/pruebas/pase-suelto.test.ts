@@ -1,6 +1,6 @@
 // RF-TAL-01: «La verificación de entrada se usa una vez». En la web se entra
 // solo por el flujo con código de Google y PKCE: el state y el code_verifier
-// se guardan una vez y se gastan al volver. Better Auth 1.7.29 abre además
+// se guardan una vez y se gastan al volver. Better Auth 1.7.30 abre además
 // POST /api/auth/sign-in/social con un pase de Google suelto (idToken): un
 // pase válido, para el cliente de Coddvisor y de menos de una hora, sirve
 // tantas veces como se mande, sin PKCE ni nada que se gaste. Lo encontró el

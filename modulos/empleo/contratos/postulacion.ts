@@ -4,32 +4,10 @@
 // celular ni la fecha de nacimiento de la persona.
 import { z } from "@hono/zod-openapi";
 import { EntrevistaDelNegocio, MiEntrevista, SituacionDeEntrevista } from "./entrevista.ts";
+import { CELULAR, LIMITES_DEL_PERFIL } from "./valores.ts";
 
 const Codigo = z.string().regex(/^[a-z_]+$/);
 const Fecha = z.string();
-
-/**
- * Los límites del perfil, con nombre: los usan el contrato y la pantalla, y son
- * los mismos de los checks de empleo.perfil_postulante (una prueba del servidor
- * revisa que la base acepte lo mismo que el contrato).
- */
-export const LIMITES_DEL_PERFIL = {
-  nombre: 120,
-  distrito: 120,
-  presentacion: 500,
-  experiencia: 500,
-  oficios: 10,
-} as const;
-
-/**
- * El celular: cómo se guarda (solo números, con un + al inicio si lo tiene) y
- * cuánto se deja escribir en el campo, con los espacios y guiones que la
- * pantalla perdona antes de guardarlo (EX-13). Lo usan el contrato y la pantalla.
- */
-export const CELULAR = {
-  forma: /^\+?\d{6,15}$/,
-  largoAlEscribir: 20,
-} as const;
 
 /** El perfil como lo escribe la persona. Puede guardarse a medias; postular lo pide completo. */
 export const PerfilParaGuardar = z

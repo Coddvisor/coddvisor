@@ -1,8 +1,8 @@
 {
   "integrantes": [
     { "iniciales": "DR", "estado": "activo" },
-    { "iniciales": "DN", "estado": "activo" },
-    { "iniciales": "FE", "estado": "activo" },
+    { "iniciales": "DN", "estado": "inactivo" },
+    { "iniciales": "FE", "estado": "inactivo" },
     { "iniciales": "FA", "estado": "activo" }
   ]
 }

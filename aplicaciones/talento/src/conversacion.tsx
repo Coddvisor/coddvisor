@@ -5,14 +5,14 @@
 // que se ve). Sin tiempo real: «Ver si hay mensajes nuevos» y, al enviar, se
 // traen los que siguen. Un mensaje lleva su op_id: reenviarlo tras una falla de
 // red no lo escribe dos veces (operar, en paquetes/cliente-web).
-import {
-  type Conversacion as ConversacionLeida,
-  LARGO_DEL_MENSAJE,
-  type Mensaje,
-  type MensajeEscrito,
+import type {
+  Conversacion as ConversacionLeida,
+  Mensaje,
+  MensajeEscrito,
 } from "@coddvisor/empleo/contratos";
+import { LARGO_DEL_MENSAJE } from "@coddvisor/empleo/contratos/valores";
 import { texto } from "@coddvisor/textos";
-import { AvisoDeError, Boton, Conversacion } from "@coddvisor/ui-web";
+import { Anuncio, AvisoDeError, Boton, Conversacion, Parrafo } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { operar, pedir } from "./cliente.ts";
 import { type Fallo, textoDelFallo } from "./fallo.ts";
@@ -75,6 +75,8 @@ export function ConversacionDeLaPostulacion({
   const [trayendo, setTrayendo] = useState(false);
   const [falloAlTraer, setFalloAlTraer] = useState<Fallo | null>(inicial.ok ? null : inicial.fallo);
   const [valor, setValor] = useState("");
+  // Cuántas veces seguidas se buscó sin que hubiera nada: cada una se dice.
+  const [sinNuevos, setSinNuevos] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [errorAlEnviar, setErrorAlEnviar] = useState<string | null>(null);
   // Al volver a la página, el enrutador puede traer los datos de nuevo: la lista empieza otra vez.
@@ -84,6 +86,8 @@ export function ConversacionDeLaPostulacion({
     setMensajes(inicial.ok ? inicial.datos.mensajes : []);
     setHayMas(inicial.ok && inicial.datos.siguiente !== null);
     setFalloAlTraer(inicial.ok ? null : inicial.fallo);
+    // Lo que se dijo de la búsqueda anterior no vale para la lista nueva.
+    setSinNuevos(0);
   }
 
   /** Los que siguen al último que se ve: la página siguiente o los nuevos. */
@@ -96,6 +100,8 @@ export function ConversacionDeLaPostulacion({
     setTrayendo(false);
     if (!r.ok) return setFalloAlTraer(r);
     setFalloAlTraer(null);
+    const hayAlgo = r.datos.mensajes.some((m) => !mensajes.some((v) => v.id === m.id));
+    setSinNuevos((n) => (hayAlgo ? 0 : n + 1));
     setMensajes((antes) => {
       const ya = new Set(antes.map((m) => m.id));
       return [...antes, ...r.datos.mensajes.filter((m) => !ya.has(m.id))];
@@ -133,6 +139,13 @@ export function ConversacionDeLaPostulacion({
       despues={
         <>
           {falloAlTraer ? <AvisoDeError>{textoDelFallo(falloAlTraer)}</AvisoDeError> : null}
+          <Anuncio>
+            {sinNuevos > 0 && !falloAlTraer ? (
+              <Parrafo key={sinNuevos} tono="suave">
+                {texto("talento.conversacion.sin_nuevos")}
+              </Parrafo>
+            ) : null}
+          </Anuncio>
           <Boton intent="enlace" cargando={trayendo} onClick={() => void traerLosQueSiguen()}>
             {texto(hayMas ? "talento.conversacion.mas" : "talento.conversacion.nuevos")}
           </Boton>

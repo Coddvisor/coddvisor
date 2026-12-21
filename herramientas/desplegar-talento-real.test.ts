@@ -6,6 +6,7 @@
 // mano. Hasta el 17-dic-2026 corría solo a mano (decisión 17 de R9); desde
 // entonces publica al unir, como el servicio y el repartidor
 // (arquitectura/propuestas/publicar-al-unir.md).
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -350,6 +351,98 @@ describe("RNF-SEG-01: la comprobación al terminar", () => {
     assert.match(paso, /x-robots-tag: noindex/i);
     assert.match(paso, /data-producto="talento"/);
     assert.match(paso, /prototipo/);
+  });
+
+  // La portada responde bien aunque la función que arma la cabecera falle: un
+  // aviso que no existe prueba a la vez la función, la ruta y las dos marcas.
+  it("RF-TAL-31: el enlace de un aviso que no existe responde 404, con noindex y diciendo que ya no está", () => {
+    const catalogo = JSON.parse(
+      readFileSync(join(raiz, "paquetes/textos/catalogo/es-PE/talento.json"), "utf8"),
+    ) as Record<string, string>;
+    const noEsta = catalogo["talento.enlace.no_esta"] ?? "";
+    assert.notStrictEqual(noEsta, "");
+    assert.match(paso, /\$TALENTO_ORIGEN\/aviso\/no-existe/);
+    assert.match(paso, /\[ "\$aviso" = 404 \]/);
+    assert.match(paso, /noindex' "\$RUNNER_TEMP\/cabeceras-del-aviso"/);
+    assert.include(paso, `grep -q '${noEsta}' "$RUNNER_TEMP/pagina-del-aviso"`);
+    // Con --fail, curl no dejaría el cuerpo de un 404 para leerlo.
+    const pedido = paso.split("\n").find((l) => l.includes("/aviso/no-existe")) ?? "";
+    assert.notMatch(pedido, /--fail/);
+  });
+
+  /**
+   * Corre el último paso tal cual, con un «curl» y un «sleep» de mentira: nada
+   * sale de la computadora. `salud` y `aviso` son los estados que responden;
+   * `cuerpoDelAviso`, lo que trae la página del aviso.
+   */
+  function comprobar(salud: number, aviso: number, cuerpoDelAviso = "Este aviso ya no está") {
+    const guion = (paso.split(/\n {8}run: \|\n/)[1] ?? "").split("\n\n")[0] ?? "";
+    assert.notStrictEqual(guion, "");
+    const de_mentira = `
+      RUNNER_TEMP="$(mktemp -d)"
+      trap 'rm -rf "$RUNNER_TEMP"' EXIT
+      sleep() { :; }
+      curl() {
+        local salida=/dev/null cabeceras=/dev/null url="\${@: -1}" estado=200 cuerpo="" decir=""
+        while [ $# -gt 1 ]; do
+          case "$1" in --output) salida="$2" ;; --dump-header) cabeceras="$2" ;; --write-out) decir=si ;; esac
+          shift
+        done
+        case "$url" in
+          */functions/v1/*) estado=403 ;;
+          */api/salud) estado=${salud}; cuerpo='{"ok":true}' ;;
+          */aviso/no-existe) estado=${aviso}; cuerpo='${cuerpoDelAviso}' ;;
+          *) cuerpo='data-producto="talento"' ;;
+        esac
+        printf 'x-robots-tag: noindex\\n' > "$cabeceras"
+        printf '%s' "$cuerpo" > "$salida"
+        [ -z "$decir" ] || printf '%s' "$estado"
+      }
+    `;
+    const r = spawnSync("bash", ["-c", `${de_mentira}\n${guion}`], {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        TALENTO_ORIGEN: "https://talento.coddvisor.test",
+        TALENTO_SUPABASE_PROYECTO: "proyecto-de-prueba",
+      },
+    });
+    return { estado: r.status, dicho: r.stdout };
+  }
+
+  it("RF-TAL-31: con todo bien, la corrida termina en verde", () => {
+    assert.strictEqual(comprobar(200, 404).estado, 0);
+  });
+
+  // La versión anterior del Worker no cambia la función que arma la cabecera.
+  it("RF-TAL-31: si falla solo el enlace del aviso, pide revisar la función y no volver atrás", () => {
+    const { estado, dicho } = comprobar(200, 200);
+    assert.strictEqual(estado, 1);
+    assert.match(dicho, /::error::.*aviso.*No vuelva a la versión anterior.*función talento/);
+  });
+
+  // Revisión adversaria: la puerta nunca responde un 5xx porque la función
+  // falle (sale la web con 200), y un 404 sin el texto es la web sin sus
+  // marcas. Las dos cosas son del Worker o de la web recién publicados, que la
+  // versión anterior sí cambia: decir «no vuelva» dejaría roto el enlace que más
+  // se toca, el que llega por Facebook o WhatsApp.
+  it("RF-TAL-31: si el aviso falla por la puerta o la web (5xx, o 404 sin su texto), pide volver a la versión anterior", () => {
+    for (const [aviso, cuerpo] of [
+      [500, ""],
+      [502, ""],
+      [404, "<title>Talento</title>"],
+    ] as const) {
+      const { estado, dicho } = comprobar(200, aviso, cuerpo);
+      assert.strictEqual(estado, 1, String(aviso));
+      assert.notMatch(dicho, /No vuelva a la versión anterior/, `${String(aviso)} ${cuerpo}`);
+      assert.match(dicho, /::error::.*Vuelva a la versión anterior/, `${String(aviso)} ${cuerpo}`);
+    }
+  });
+
+  it("RNF-SEG-01: si falla la web o la salud, se sigue pidiendo volver a la versión anterior", () => {
+    const { estado, dicho } = comprobar(500, 404);
+    assert.strictEqual(estado, 1);
+    assert.match(dicho, /::error::Talento no responde como debe\. Vuelva a la versión anterior/);
   });
 });
 

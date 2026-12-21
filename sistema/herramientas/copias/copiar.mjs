@@ -7,17 +7,22 @@
 // Uso: node herramientas/copias/copiar.mjs --base sistema --carpeta <carpeta> [--ensayo]
 //
 // Pasos, y por qué cada uno:
-//   1. Mira la base: que sea la que dice --base (su tabla marca), que el rol
+//   1. Mira la base: que sea la que dice --base (su tabla marca, y ninguna marca
+//      de otra base en un esquema que esta no tiene), que el rol
 //      que copia vea todas las filas (se salta la seguridad por fila) y qué
 //      tablas tiene en los esquemas que la copia tiene que traer.
 //   2. Copia con la herramienta de Supabase los tres archivos de su guía
-//      (roles, esquema y datos), más la estructura de Auth y Storage.
+//      (roles, esquema y datos), más la estructura de Auth y Storage y los
+//      esquemas de proveedor de la base. Los datos, sin las tablas que la base
+//      no copia (sinDatos y datosDelGuion, en configuracion.mjs).
 //   3. Cuenta las filas de cada tabla en la copia y exige que estén todas las
-//      tablas de la base: una tabla sin su bloque es una copia que no sirve.
+//      tablas de la base: una tabla sin su bloque es una copia que no sirve. Y
+//      que no esté ninguna de las que no se copian.
 //   4. La restaura en la base desechable del runner, cuenta otra vez y compara
 //      la forma de los esquemas propios (dueños, permisos, seguridad por fila y
 //      políticas) con la de la base. Si algo no coincide, se detiene: una copia
 //      que no se restaura no cuenta (reglamento de la Ley 29733, art. 51.2).
+//      Las tablas que no se copian tienen que quedar vacías.
 //   5. Empaqueta, cifra con age para las llaves públicas, anota las dos huellas
 //      y borra lo que no va cifrado del paquete. Con --ensayo, además abre lo
 //      cifrado con la llave de prueba y exige que sea idéntico.
@@ -38,6 +43,7 @@ import {
   filasDeLaCopia,
   leerDestinatarios,
   tablasQueFaltan,
+  tablasQueNoDebeTraer,
   textoPublico,
   textoSql,
   totalDeFilas,
@@ -91,16 +97,31 @@ function exigir(nombre) {
   return valor;
 }
 
+// Las marcas de las otras bases que caen en un esquema que esta base no tiene:
+// si una existe, la conexión es de otra base. La de un esquema que las dos
+// tienen no dice nada (Talento tiene control.migracion_aplicada, la marca del
+// sistema).
+export function marcasAjenas(base) {
+  const { esquemas, marca } = BASES[base];
+  return [...new Set(Object.values(BASES).map((b) => b.marca))]
+    .filter((m) => m !== marca && !esquemas.includes(m.split('.')[0]))
+    .sort();
+}
+
 // 1. La base: que sea la que se pidió, que quien copia vea todo y qué tablas tiene.
 export function consultaDeLaBase(base) {
   const { esquemas, marca } = BASES[base];
   const lista = [...esquemas, ESQUEMA_DE_LAS_CUENTAS].map(textoSql).join(', ');
+  const ajenas = marcasAjenas(base)
+    .map((m) => `select 'ajena', ${textoSql(m)} where to_regclass(${textoSql(m)}) is not null\nunion all\n`)
+    .join('');
   return `select 'version', current_setting('server_version')
 union all
 select 've_todo', (select (rolsuper or rolbypassrls)::text from pg_catalog.pg_roles where rolname = current_user)
 union all
 select 'marca', (to_regclass(${textoSql(marca)}) is not null)::text
 union all
+${ajenas}
 select case when exists (select 1 from pg_catalog.pg_attribute a
                           where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)
             then 'tabla' else 'sin_columnas' end,
@@ -116,6 +137,11 @@ export function leerLaBase(filas, base) {
   if (unico('marca') !== 'true') {
     throw new Error(`La base no tiene ${BASES[base].marca}: la conexión no es de ${BASES[base].proyecto}. Revise el secreto ${BASES[base].secreto}.`);
   }
+  const ajena = filas.find(([k]) => k === 'ajena')?.[1];
+  if (ajena) {
+    const deQuien = Object.values(BASES).find((b) => b.marca === ajena)?.proyecto;
+    throw new Error(`La base tiene ${ajena}, que es de ${deQuien}: la conexión no es de ${BASES[base].proyecto}. Revise el secreto ${BASES[base].secreto}.`);
+  }
   if (unico('ve_todo') !== 'true') {
     throw new Error('El rol de la conexión no se salta la seguridad por fila: la copia saldría sin las filas de los negocios. Use el rol postgres (LEEME.md, paso 2).');
   }
@@ -128,7 +154,16 @@ export function leerLaBase(filas, base) {
   };
 }
 
-function copiarConSupabase(conexion, carpeta, registro) {
+// Lo que recibe la herramienta de Supabase para copiar los datos: cada tabla que
+// la base no copia va con su --exclude.
+export function argumentosDeLosDatos(base) {
+  const { sinDatos, datosDelGuion } = BASES[base];
+  return ['--data-only', '--use-copy', ...[...sinDatos, ...datosDelGuion].flatMap((t) => ['--exclude', t])];
+}
+
+const SIN_ESQUEMAS_DE_PROVEEDOR = '-- Esta base no tiene esquemas de proveedor (copias/configuracion.mjs).\n';
+
+function copiarConSupabase(base, conexion, carpeta, registro) {
   // La herramienta de Supabase corre pg_dump en un contenedor y baja su imagen
   // del registro que diga esta variable. El flujo la pone en ghcr.io, como el
   // ensayo de las migraciones: el registro de Amazon frena a quien baja sin cuenta.
@@ -145,7 +180,16 @@ function copiarConSupabase(conexion, carpeta, registro) {
   dump('roles', ARCHIVOS.roles, ['--role-only', '--keep-comments']);
   dump('esquema', ARCHIVOS.esquema, ['--keep-comments']);
   dump('estructura-de-supabase', ARCHIVOS.estructuraDeSupabase, ['--schema', 'auth,storage', '--keep-comments']);
-  dump('datos', ARCHIVOS.datos, ['--data-only', '--use-copy']);
+  // La herramienta deja fuera de la copia del esquema los que se llaman como uno
+  // de la plataforma (pgmq, entre otros). Los nuestros se copian aparte, con
+  // sus permisos: con --schema no tapa ninguno.
+  const proveedor = BASES[base].esquemasDeProveedor;
+  if (proveedor.length > 0) {
+    dump('esquemas-de-proveedor', ARCHIVOS.esquemasDeProveedor, ['--schema', proveedor.join(','), '--keep-comments']);
+  } else {
+    writeFileSync(join(carpeta, ARCHIVOS.esquemasDeProveedor), SIN_ESQUEMAS_DE_PROVEEDOR, { mode: 0o600 });
+  }
+  dump('datos', ARCHIVOS.datos, argumentosDeLosDatos(base));
 }
 
 const LEEME_DE_LA_COPIA = (resumen) => `Copia de respaldo de ${resumen.proyecto} (${resumen.base}), del ${resumen.creada} (UTC).
@@ -155,8 +199,11 @@ Qué trae:
   ${ARCHIVOS.esquema}                  las tablas, funciones, permisos y reglas
   ${ARCHIVOS.estructuraDeSupabase}    la forma de Supabase Auth y Storage (solo para restaurar en una base de prueba)
   ${ARCHIVOS.datos}                    las filas, incluidas las cuentas de Supabase Auth
+  ${ARCHIVOS.esquemasDeProveedor}   los esquemas nuestros que se llaman como uno de Supabase (pgmq)
   ${ARCHIVOS.conteo}                  cuántas filas trae cada tabla
-
+${resumen.sinDatos.length > 0 ? `
+Sin sus filas: ${resumen.sinDatos.join(', ')}. Se vuelven a llenar solas.
+` : ''}
 Qué no trae: las contraseñas de los roles, la bóveda de Supabase (la clave de
 Resend), los secretos de las funciones, los archivos de Storage ni la
 configuración de Auth. Se vuelven a poner después de restaurar.
@@ -197,9 +244,14 @@ export function copiar({ base, carpeta, ensayo }) {
   }
 
   paso('Copiar con la herramienta de Supabase');
-  copiarConSupabase(conexion, carpeta, registro);
+  copiarConSupabase(base, conexion, carpeta, registro);
   const filas = filasDeLaCopia(readFileSync(join(carpeta, ARCHIVOS.datos), 'utf8'));
-  const faltan = tablasQueFaltan(laBase.tablas, filas, TABLAS_QUE_SUPABASE_NO_COPIA);
+  const { sinDatos, datosDelGuion } = BASES[base];
+  const deMas = tablasQueNoDebeTraer(filas, [...sinDatos, ...datosDelGuion]);
+  if (deMas.length > 0) {
+    throw new Error(`La copia trae ${deMas.join(', ')}, que no se copia${deMas.length === 1 ? '' : 'n'}. No se guarda.`);
+  }
+  const faltan = tablasQueFaltan(laBase.tablas, filas, [...TABLAS_QUE_SUPABASE_NO_COPIA, ...sinDatos]);
   if (faltan.length > 0) {
     throw new Error(`La copia no trae ${faltan.length} tabla${faltan.length === 1 ? '' : 's'} de la base: ${faltan.join(', ')}. No se guarda.`);
   }
@@ -215,6 +267,7 @@ export function copiar({ base, carpeta, ensayo }) {
     herramienta: `copias de Coddvisor ${process.env.GITHUB_SHA?.slice(0, 12) ?? 'local'}, ${correr('supabase', ['--version'], { registro, nombre: 'version' }).trim().split('\n').at(-1)}`,
     tablas: filas.size,
     filas: totalDeFilas(filas),
+    sinDatos,
   };
   // conteo.json va dentro de la copia: cuántas filas trae cada tabla, para
   // comparar al restaurarla (restaurar.mjs).
@@ -224,6 +277,12 @@ export function copiar({ base, carpeta, ensayo }) {
 
   paso('Restaurar en una base de prueba y contar');
   exigirQueCoincida(restaurarYComparar({ carpeta, administrador, destino, esUnaBaseDePrueba: true }), ' No se guarda.');
+  // Lo que no se copia queda vacío: con el padrón vacío, la consulta no responde
+  // hasta la carga siguiente (plan de R9, decisión 10).
+  const conFilasRestauradas = [...contarFilas(administrador, VARIABLES.restaurarAdministrador, sinDatos)].filter(([, n]) => n > 0).map(([t]) => t);
+  if (conFilasRestauradas.length > 0) {
+    throw new Error(`${conFilasRestauradas.join(', ')} quedó con filas en la base de prueba, y no se copia. No se guarda.`);
+  }
   console.log(`Se restauró entera: ${filas.size} tablas con las mismas filas que la copia, y los mismos dueños, permisos y reglas que la base.`);
 
   paso('Cifrar');
@@ -245,7 +304,7 @@ export function copiar({ base, carpeta, ensayo }) {
 
   // Lo que no va cifrado no sale de aquí, y no queda ni en el runner.
   rmSync(paquete);
-  for (const nombre of [ARCHIVOS.roles, ARCHIVOS.esquema, ARCHIVOS.estructuraDeSupabase, ARCHIVOS.datos]) {
+  for (const nombre of [ARCHIVOS.roles, ARCHIVOS.esquema, ARCHIVOS.estructuraDeSupabase, ARCHIVOS.datos, ARCHIVOS.esquemasDeProveedor]) {
     rmSync(join(carpeta, nombre));
   }
 

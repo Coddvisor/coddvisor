@@ -11,6 +11,11 @@
 // detalle de un error de COPY trae la fila entera: un correo, un nombre. Un
 // contenedor que arranca el propio paso no se publica. Y además, antes de
 // usarla, la base se apaga el registro y se comprueba que quedó apagado.
+//
+// Arranca con el archivo de configuración de la imagen, como un proyecto de
+// Supabase: sin él no se cargan pg_cron ni pg_net, y la copia de una base que
+// los tiene (la de Talento, por su reloj) no se podría restaurar. Con él la
+// imagen se levanta dos veces al empezar: se espera la segunda.
 
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +33,18 @@ export const SIN_REGISTRO = {
 };
 
 const ESPERA = { vueltas: 90, cadaMs: 2000 };
+
+// El archivo de configuración que trae la imagen, el de un proyecto de Supabase.
+export const CONFIGURACION_DE_LA_IMAGEN = '/etc/postgresql/postgresql.conf';
+// Cuántas veces dice la imagen que está lista antes de estarlo de verdad.
+const ARRANQUES = 2;
+
+// Cuántas veces arrancó. Lee lo que anotó la imagen al arrancar, antes de recibir
+// nada, y no lo muestra: solo cuenta.
+function arranques(nombre) {
+  const r = spawnSync('docker', ['logs', nombre], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return `${r.stdout ?? ''}${r.stderr ?? ''}`.split('database system is ready to accept connections').length - 1;
+}
 
 function esperar(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -50,14 +67,16 @@ export function arrancar(nombre, puerto, { imagen, clave }) {
     // Solo se alcanza desde el mismo runner.
     '--publish', `127.0.0.1:${puerto}:5432`,
     imagen,
+    'postgres', '-c', `config_file=${CONFIGURACION_DE_LA_IMAGEN}`,
   ], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`No arrancó la base de prueba ${nombre} (docker terminó con el código ${String(r.status)}).`);
 
-  // Lista cuando ya corrieron sus guiones de arranque: existe el rol de Auth.
+  // Lista cuando ya arrancó por segunda vez y corrieron sus guiones de arranque:
+  // existe el rol de Auth.
   let lista = false;
   for (let i = 0; i < ESPERA.vueltas && !lista; i += 1) {
-    const q = psql(puerto, clave, "select count(*) from pg_roles where rolname = 'supabase_auth_admin'");
-    lista = q.status === 0 && q.stdout.trim() === '1';
+    const q = arranques(nombre) >= ARRANQUES ? psql(puerto, clave, "select count(*) from pg_roles where rolname = 'supabase_auth_admin'") : null;
+    lista = q?.status === 0 && q.stdout.trim() === '1';
     if (!lista) esperar(ESPERA.cadaMs);
   }
   if (!lista) throw new Error(`La base de prueba ${nombre} no quedó lista en ${(ESPERA.vueltas * ESPERA.cadaMs) / 1000} segundos.`);
