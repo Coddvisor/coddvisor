@@ -30,11 +30,11 @@ R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
   Hecho cuando: la maqueta muestra «Sus locales» y el distrito de la lista a
   375 píxeles, las pruebas de la maqueta pasan y la fundadora la aprobó (la
   solicitud lo dice).
-- [ ] T4 Catálogo de distritos y la regla que arma «Distrito, Provincia», en
+- [x] T4 Catálogo de distritos y la regla que arma «Distrito, Provincia», en
   la primera migración del núcleo, probados con una lista chica. Cumple:
   RF-TAL-32, RF-TAL-02.
   Hecho cuando: pasan las pruebas de un código que no existe, uno retirado y
-  dos distritos con el mismo nombre.
+  dos distritos con el mismo nombre. (hecha por FA, 2026-12-21)
 - [x] T5 La búsqueda de distritos, como función aparte. Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas sin tildes, por una parte, por nombre
   conocido y sin resultados. (hecha por FA, 2026-12-20)

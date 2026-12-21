@@ -442,6 +442,24 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.match(cabeza, /Panadería/);
     assert.match(cabeza, /RUC verificado/);
   });
+  test('RF-TAL-31: el cartel lleva el nombre del negocio, salvo con RUC de persona natural', async () => {
+    await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1');
+    const nombreEnElCartel = await computadora.evaluar(() => {
+      const { C, D } = window;
+      // Un aviso de cada negocio: el nombre sale según su RUC, no según si ya se verificó.
+      return D.negocios.map((n) => {
+        const aviso = D.avisos.find((a) => a.negocio === n.id);
+        if (!aviso) return null;
+        C.A.cartel({ dataset: { id: aviso.id } });
+        const lleva = Boolean([...document.querySelectorAll('#cartel')].at(-1)?.querySelector('.cartel__nombre'));
+        return { negocio: n.id, personaNatural: Boolean(n.rucDePersonaNatural), lleva };
+      }).filter(Boolean);
+    });
+    // Los datos de la maqueta traen los dos casos, para que la regla se vea.
+    assert.ok(nombreEnElCartel.some((c) => c.personaNatural));
+    assert.ok(nombreEnElCartel.some((c) => !c.personaNatural));
+    assert.deepEqual(nombreEnElCartel.filter((c) => c.lleva === c.personaNatural), []);
+  });
   test('RF-TAL-07, control: una tarjeta que dice el negocio es una falta', async () => {
     await abrirMaqueta(computadora, servidor.origen, 'visita', 'avisos');
     await computadora.evaluar(() => document.querySelector('.av').append(`Sea parte de ${window.D.negocios[0].nombre}`));

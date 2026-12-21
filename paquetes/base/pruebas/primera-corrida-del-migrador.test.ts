@@ -9,7 +9,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { migrar } from "../migrar.ts";
-import { listarMigraciones, type Migracion, revisarCatalogo } from "../publico.ts";
+import { type Migracion, migracionesDe, revisarCatalogo } from "../publico.ts";
 import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import { baseSinMigrar, candadoDe, ejecutorDePGlite, ROL } from "./migrar-apoyo.ts";
 
@@ -97,7 +97,7 @@ describe("RNF-PRO-05 (BD-15, BD-18): lo que pide la regla y el registro no cumpl
   it("toda migración fija su lock_timeout en el archivo (no solo en el guion del migrador)", async () => {
     // Las 58 anteriores empiezan con «set local lock_timeout». El aplicador de
     // las pruebas y cualquier otro camino no pasan por el guion del migrador.
-    const sin = (await listarMigraciones())
+    const sin = (await migracionesDe("talento-comunidad"))
       .filter((m) => !/^\s*set\s+local\s+lock_timeout\b/im.test(m.sql))
       .map((m) => m.nombre);
     assert.deepStrictEqual(sin, []);

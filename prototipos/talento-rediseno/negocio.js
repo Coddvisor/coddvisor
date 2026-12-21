@@ -703,7 +703,7 @@
   }
   C.A.cartel = (el) => {
     // RF-TAL-31: lo que viaja en el papel no se puede retirar. Si el puesto trae un celular, un documento, un
-    // correo o un enlace, sale el oficio; el distrito que los traiga no sale. Con RUC de persona natural, sin nombre.
+    // correo o un enlace, sale el oficio; el distrito que los traiga no sale. Con RUC de persona natural (empieza con 10), sin nombre.
     const a = C.aviso(el.dataset.id) || C.aviso('a1');
     if (a.estado) { C.toast('Ese aviso no está a la vista: no tiene cartel.', { icono: 'info' }); return; }
     const n = C.neg(a.negocio), direccion = C.direccion(a);
@@ -722,7 +722,7 @@
           <p class="cartel__dir">${esc(direccion).replace('/aviso/', '/aviso/<wbr>')}</p>
           <p class="cartel__legal">Postular no le cuesta nada. Servicio privado de Coddvisor. No es del Estado. La dirección verdadera empieza con talento.coddvisor.com.</p>
           <div class="cartel__franja"></div>
-          <div class="cartel__pie"><span>${esc(n.personaNatural ? 'Coddvisor Talento' : n.nombre)}</span></div>
+          <div class="cartel__pie">${n.rucDePersonaNatural ? '<span>Coddvisor Talento</span>' : `<span class="cartel__nombre">${esc(n.nombre)}</span>`}</div>
         </div>
         <div class="cartel-op">
           <p>Péguelo en la puerta o en la vitrina. Quien lo escanea llega directo a este aviso. El papel no cambia solo: si corrige el aviso, imprímalo otra vez.</p>
