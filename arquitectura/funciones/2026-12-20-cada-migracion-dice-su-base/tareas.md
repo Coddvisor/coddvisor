@@ -129,11 +129,11 @@ trae el resto.
 - [x] T27 `lock_timeout` en las cuatro carpetas, y la prueba del catálogo de
   textos recorre las nuevas. Necesita: T3. Cumple: BD-15.
   Hecho cuando: un archivo sin `lock_timeout` en `migraciones-gestion/` falla. (hecha por FA, 2026-12-20)
-- [ ] T28 02: la frase de `rol_de_puertas` en BD-14; BD-01, con la excepción
+- [x] T28 02: la frase de `rol_de_puertas` en BD-14; BD-01, con la excepción
   del registro; y BD-15 por base, con el retiro y su excepción. Necesita: T17,
   T24. Cumple: BD-01, BD-14, BD-15.
   Hecho cuando: cada frase nombra la prueba que la cumple y `pnpm verificar`
-  pasa.
+  pasa. (hecha por FA, 2026-12-20)
 - [ ] T29 02: BD-16 y la regla 6 pasan a la máquina. La regla 6 dice que una
   fila de permisos común puede nombrar una acción del ERP, y que lo común
   lleva las funciones de las cuentas (`nucleo`, `identidad`, `portero`,

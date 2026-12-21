@@ -8,7 +8,8 @@ En el monorepo nuevo, el núcleo de la base vive en `paquetes/base` (desde el
 6-dic-2026). Su verificador (`paquetes/base/verificador.ts`) recorre el catálogo
 de PostgreSQL y hoy revisa BD-01, BD-05, BD-07 y BD-13; crece con cada regla que
 una tabla nueva pueda romper. Sus migraciones van selladas por
-`paquetes/base/candado.ts` (BD-15), que además compara con el candado de `main`.
+`paquetes/base/candado.ts` (BD-15), con un sello por base, y cada sello se
+compara además con el suyo de `main`.
 
 Estas reglas son las más caras de cambiar del proyecto, porque se copian en
 cada fila de cada cliente. Por eso se fijan antes de la primera tabla de negocio.
@@ -769,7 +770,8 @@ registro `nucleo.tabla_registrada`. No existe una lista de tablas escrita a
 mano en ningún programa.
 
 El registro solo se anexa, como un libro: una fila registrada no se edita, no
-se borra y la tabla no se vacía, ni siquiera por quien migra. De la clase
+se borra y la tabla no se vacía, ni siquiera por quien migra, salvo la
+excepción de abajo. De la clase
 registrada sale todo lo que se le exige a una tabla; si una migración pudiera
 pasar una tabla de custodia a negocio y después darle a la aplicación permiso de
 escribir, todas las reglas pasarían. La revisión exige los dos disparadores del
@@ -777,6 +779,26 @@ registro encendidos, y una migración que actualice el registro (o que cambie
 `session_replication_role`, que apaga los disparadores) es destructiva para
 BD-15. Si una tabla tuviera que cambiar de clase, se crea otra y se mueven sus
 datos. (Cambio del 26-nov-2026, auditoría de seguridad de la identidad.)
+
+Una sola excepción: una migración que empieza con `-- contraer:` y retira
+tablas borra del registro las filas de esas mismas tablas, y de ninguna otra.
+Apaga el candado del registro (`inmutable`), borra y lo vuelve a encender con
+`enable always trigger`, en la misma migración, con la forma de la excepción
+de olvido de BD-10. Si las filas quedaran, el registro afirmaría tablas que no
+existen, y `nucleo.preparar_tabla` no dejaría volver a usar sus nombres
+(CV003). La primera que lo hace es el retiro de Talento en la base del ERP
+(BD-15, «La base del ERP nace sin Talento»), que quita 42 filas; la que sigue
+será el paso 11, que retira de la base pública las 9 tablas del ERP que esperan
+ahí. En cada base lo cuidan dos reglas del verificador: «no está registrada»
+frena si se borra la fila de una tabla que sigue existiendo, y «está
+registrada y no existe» frena si queda una fila sin su tabla. Además, el
+registro está en `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`
+(`paquetes/base/verificador.ts`): el verificador exige en las dos bases que su
+candado siga siempre encendido. Lo prueban
+`paquetes/base/pruebas/registro-de-tablas.test.ts` y
+`retiro-de-talento.test.ts`. (Cambio del 20-dic-2026, plan «Cada migración
+dice para qué base es», D13: antes, una fila registrada no se borraba nunca, y
+en el monorepo nuevo el verificador no miraba el candado del registro.)
 
 **Esquemas de proveedor.** (Pendiente de la aprobación de un administrador del
 repositorio; plan de R5 de Talento, decisión D10, 7-dic-2026; desde el
@@ -1235,7 +1257,15 @@ El dueño de una puerta es el rol de puertas de su área:
 `coddvisor_puertas_identidad`, `coddvisor_puertas_empleo`,
 `coddvisor_puertas_configuracion` o `coddvisor_puertas_tesoreria` (los dos
 últimos, desde el 12-dic-2026). El área de cada
-esquema la dice `nucleo.rol_de_puertas`, en un solo lugar. La migración que
+esquema la dice `nucleo.rol_de_puertas`, en un solo lugar de cada base. Cada
+base tiene la suya: la de la base pública nombra `empleo`, y la de la base del
+ERP, que escribe el retiro de Talento (BD-15), no lo conoce, porque ahí no hay
+Talento ni su rol. Las dos coinciden en los esquemas que comparten: lo exige
+`paquetes/base/pruebas/deriva.test.ts`. Una migración común no la reemplaza,
+porque le daría a una base la lista de la otra (lo frena
+`regla-6-en-el-texto.test.ts`): cada base escribe su versión en su carpeta.
+(Cambio del 20-dic-2026, plan «Cada migración dice para qué base es», D5:
+antes había una sola, la de la base pública.) La migración que
 crea la puerta llama a `nucleo.preparar_puerta('esquema.funcion(argumentos)')`,
 que le pone ese dueño y le quita el permiso a PUBLIC; un `create or replace`
 posterior conserva el dueño. El porqué: PostgreSQL decide si una puerta se
@@ -1259,7 +1289,9 @@ Ningún rol de la aplicación lo hereda, lo toma ni lo administra. Sobre una
 tabla solo lee, agrega y cambia, y un libro solo lo anexa. Lo que cada uno
 lee, escribe y ejecuta, tabla por tabla, está en la foto del esquema (BD-15).
 Un área nueva suma su línea a `nucleo.rol_de_puertas` en la migración que crea
-su rol. El verificador revisa todo esto en cada `pnpm verificar`
+su rol, en cada base donde vive el área: un área del ERP, solo en la versión
+de la base del ERP (`paquetes/base/migraciones-gestion/`). El verificador revisa
+todo esto en cada `pnpm verificar`, en las dos bases
 (`paquetes/base/verificador.ts`).
 
 **BD-15. Las migraciones llevan fecha, solo agregan y no se editan después de aceptadas.**
@@ -1270,8 +1302,71 @@ empieza con `-- contraer: motivo`. Cambiar el cuerpo de algo que ya existe
 `-- reemplaza: qué y por qué`. Borrar filas de una tabla temporal de la
 transacción (`pg_temp`) no borra datos y no cuenta como quitar algo: así cierra
 el portero el negocio que abrió una puerta de identidad. (Cambio del
-26-nov-2026, tramo 2a de la identidad.) `migraciones.candado.json` guarda la
-huella de cada archivo. Nadie ejecuta SQL a mano en producción.
+26-nov-2026, tramo 2a de la identidad.) El sello de cada base guarda la huella
+de cada archivo que recibe: en `sistema/`, `migraciones.candado.json`; en el
+monorepo nuevo, uno por base (abajo). Nadie ejecuta SQL a mano en producción.
+
+**Una carpeta y un sello por base.** Desde el 20-dic-2026 el ERP vive en su
+propia base, `coddvisor-gestion`, aparte de la base pública,
+`coddvisor-talento-comunidad`, donde viven las cuentas, Talento y la comunidad
+(`../propuestas/bases-por-producto.md`). La base del ERP todavía no existe en
+Supabase: se crea en el paso 11 de esa propuesta, y hasta entonces vive solo en
+las pruebas. En el monorepo nuevo, la carpeta donde se guarda una migración
+dice a qué base llega (`paquetes/base/bases.ts`):
+
+| Carpeta de `paquetes/base/` | Llega a | Se sella en |
+|---|---|---|
+| `migraciones/` | Las dos bases. Es lo ya despachado: las 64 migraciones selladas antes de este cambio. Está cerrada: no recibe ningún archivo más, ni nuevo ni de fecha vieja | Los dos sellos |
+| `migraciones-comun/` | Las dos bases | Los dos sellos, con la misma huella |
+| `migraciones-talento-comunidad/` | Solo la base pública | `migraciones.candado.json` |
+| `migraciones-gestion/` | Solo la base del ERP | `migraciones-gestion.candado.json` |
+
+Cada base junta sus tres carpetas y aplica los archivos por la fecha del
+nombre, no por la carpeta. Qué va en cada carpeta lo dice la regla 6 (abajo).
+Un archivo nuevo en lo ya despachado, una carpeta `migraciones*` que no es de
+ninguna base y una subcarpeta, que nadie lee, son faltas, y el mensaje nombra
+la carpeta correcta (`paquetes/base/pruebas/bases.test.ts`).
+
+Cada base tiene su sello y sus correcciones: la pública,
+`migraciones.candado.json` y `migraciones.correcciones.json`; la del ERP,
+`migraciones-gestion.candado.json` y `migraciones-gestion.correcciones.json`.
+`pnpm candado` sella las dos: una común queda en los dos sellos con la misma
+huella, y una de una sola base, solo en el suyo. Lo que está en los dos sellos
+es exactamente lo ya despachado más lo común, con la misma huella. La revisión
+automática compara cada base con su sello de `main`; si `main` todavía no
+tiene el del ERP, usa el de la base pública sin lo que es solo de ella
+(`sellos-por-base.test.ts`). El sello de la base pública no cambió ni un byte
+con este cambio: es la prueba de que recibe lo mismo que antes, nombre por
+nombre y huella por huella (`bases.test.ts`). (Cambio del 20-dic-2026, plan
+«Cada migración dice para qué base es», D2 y D3: antes la cadena de
+`paquetes/base/migraciones/` era una sola, con un solo sello, y todo lo que se
+unía a `main` llegaba a la base pública.)
+
+**La base del ERP nace sin Talento.** Recibe lo ya despachado, igual que la
+pública, y el primer archivo de `migraciones-gestion/`
+(`20270102090000_el_erp_nace_sin_talento.sql`, que empieza con
+`-- contraer:`) le retira en seguida lo de Talento: el esquema `empleo` con
+todo lo suyo, las 13 tablas de control de Talento, sus 42 filas del registro
+de tablas (la excepción de BD-01) y el rol `coddvisor_puertas_empleo` con sus
+permisos. Después escribe su versión de `nucleo.rol_de_puertas`, sin `empleo`
+(BD-14). Así lo que comparten las dos bases sale del mismo texto, sin
+escribirlo dos veces. Se quedan `cola` y `pgmq`, que no son de Talento. Las
+cuentas y los negocios llegan vacíos, y los planes, los roles y los permisos,
+con sus filas de fábrica, hasta que la ficha (pasos 9 y 12 de la propuesta)
+decida cómo llegan de verdad.
+
+Antes de tocar nada, su guardia se niega (CV191) si hay una fila en
+`control.cuenta`, en `control.llave_del_portero` o en cualquier tabla
+registrada de Talento que no sea un catálogo: solo corre en una base recién
+nacida. Si por error llegara a la base pública, se detiene sin tocar nada. Lo
+prueba `paquetes/base/pruebas/retiro-de-talento.test.ts`. Y
+`nace-gestion.test.ts` arma la base del ERP con el migrador de verdad: anota
+cada archivo en su registro desde el primero, queda sin nada de Talento ni de
+la comunidad, y una segunda corrida no aplica nada. Su carrera
+(`aplicaciones/servidor/pruebas/carreras/nace-gestion.test.ts`) hace lo mismo
+en la imagen de Supabase. (Cambio del 20-dic-2026, D1: la propuesta dejaba
+este retiro para el paso 11. Se adelantó porque hoy la base del ERP no existe
+y cuesta poco.)
 
 El cuerpo de una función o de un `DO` va entre `$$` (o `$etiqueta$`), nunca
 entre comillas simples (`as '…'`, `E'…'`, `U&'…'`, `do '…'`). Entre comillas
@@ -1324,7 +1419,8 @@ cerradas de `configuracion.olvidar` del verificador de `sistema/`:
   (`columnasQueSeVacian`, todas `[personal]`: una prueba lo exige);
 - apagar el candado de un libro de los que se vacían (`librosQueSeVacian`,
   hoy solo `configuracion.detalle_del_rubro`) y volver a encenderlo después en
-  la misma migración. Nunca el del registro de clases ni el de migraciones;
+  la misma migración. Nunca el del registro de clases (ese lo apaga solo una
+  migración que contrae y retira tablas, BD-01) ni el de migraciones;
 - borrar las huellas vencidas (`tablasDeHuellas`, siempre con su condición) y
   las cuentas del proveedor (`tablasDeCuentasDelProveedor`: `auth.users` y lo
   que Supabase Auth guarda de ellas sin una clave que borre en cascada).
@@ -1340,40 +1436,75 @@ rechaza todo eso; si la suma, el candado del libro vuelve con
 `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`: antes solo existía
 `-- contraer:`, que deja hacer cualquier cosa.)
 
-Las migraciones son la historia; la foto del esquema es su resultado.
-`paquetes/base/foto/` tiene un archivo por esquema que dice cómo queda la base
-después de todas las migraciones: cada tabla con sus columnas, reglas,
+Las migraciones son la historia; la foto del esquema es su resultado. Cada
+base tiene la suya: `paquetes/base/foto/` es la de la base pública, y
+`paquetes/base/foto-gestion/`, la del ERP. Cada una tiene un archivo por
+esquema que dice cómo queda su base después de todas sus migraciones: cada
+tabla con sus columnas, reglas,
 índices, disparadores, políticas y permisos, y cada función en su versión
 vigente, con su dueño y quién la ejecuta. Los roles van en `roles.sql`. Para
 saber qué hace hoy una función se lee la foto, no la última migración que la
-reemplazó. La foto no se ejecuta ni se edita: la escribe `pnpm foto` desde una
-base de prueba migrada, y una prueba de `paquetes/base`, dentro de
-`pnpm verificar`, falla si no dice lo mismo que las migraciones. Quien agrega
-una migración rehace la foto en la misma solicitud, y la revisión lee su
+reemplazó. La foto no se ejecuta ni se edita: `pnpm foto` rehace las dos, cada
+una desde una base de prueba migrada con lo que recibe su base, y
+`paquetes/base/pruebas/foto.test.ts`, dentro de `pnpm verificar`, falla si
+una no dice lo mismo que las migraciones de su base. Quien agrega una
+migración rehace las dos fotos en la misma solicitud, y la revisión lee su
 diferencia, que muestra lo que la migración cambió de verdad. Deja fuera los
 esquemas de proveedor y lo que trae una extensión. (Cambio del 9-dic-2026, R10
-de Talento.)
+de Talento. Cambio del 20-dic-2026, D7: antes había una sola foto.)
 
-Una migración nueva va después de todas las que `main` ya tiene selladas: la
-fecha y hora de su nombre es posterior a la de la última. El migrador aplica
+Las dos fotos se comparan entre sí (`paquetes/base/deriva.ts`). Lo común, lo
+de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
+11 dicen lo mismo en las dos, salvo una lista cerrada con su porqué
+(`DERIVA_PERMITIDA`; hoy solo `nucleo.rol_de_puertas`, BD-14). Los permisos
+del rol de Talento, que el retiro quita, no cuentan como diferencia. Si una
+foto dice distinto que la otra, alguien escribió algo de las dos bases en la
+carpeta de una sola, y la otra base no lo va a recibir
+(`paquetes/base/pruebas/deriva.test.ts`). Una tabla nueva de las cuentas nace
+en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
+el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
+(Cambio del 20-dic-2026, D7.)
+
+Una migración nueva va después de todas las que `main` ya tiene selladas en
+cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
+última. En el monorepo nuevo, una común va después de lo último de las dos
+bases, y una de una sola base, después de lo último de la suya: una pública
+puede llevar una fecha anterior a la de una del ERP, porque nunca llegan a la
+misma base. El migrador aplica
 en orden de nombre y se niega a aplicar una nueva que va antes de la última
 que la base ya tiene; desde ese momento tampoco se despliega el servicio, y
 sacar el archivo de `main` no se puede, porque lo aceptado no desaparece. Por
 eso se revisa antes de unir: CT-01 compara cada migración de la solicitud que
-`main` todavía no tiene con la última sellada en `main`. Si mientras una
-solicitud espera entra a `main` una migración posterior, la de la solicitud se
-cambia de nombre con una fecha después de esa, se quita su línea vieja de
-`migraciones.candado.json` y se vuelve a sellar con `npm run candado`. No hace
+`main` todavía no tiene con la última sellada en `main`, en el sello de cada
+base que la recibe. Si mientras una solicitud espera entra a `main` una
+migración posterior en una de sus bases, la de la solicitud se cambia de
+nombre con una fecha después de esa, se quita su línea vieja de cada sello y
+se vuelve a sellar (`pnpm candado` en el monorepo nuevo, `npm run candado` en
+`sistema/`). No hace
 falta exigir que toda solicitud esté al día con `main`: dos solicitudes que
-sellan una migración nueva cada una siempre chocan en las últimas líneas del
-candado, así que la segunda tiene que traer `main` y su revisión vuelve a
-correr. Una prueba de CT-01 lo comprueba con git. Eso vale mientras el
-candado tenga una línea por migración, en orden, como lo escribe
-`npm run candado`: escrito a mano fuera de orden, dos solicitudes se podrían
-unir sin chocar. Por eso BD-15 rechaza un candado que no está escrito así. La corrección que permite la
+sellan una migración nueva para una misma base siempre chocan en las últimas
+líneas de su sello, así que la segunda tiene que traer `main` y su revisión
+vuelve a correr. En el monorepo nuevo, una común y una del ERP chocan en el
+sello del ERP; una común y una pública, en el de la base pública; dos del ERP,
+en el del ERP; y dos comunes, en los dos. Una pública y una del ERP no chocan:
+nunca llegan a la misma base. Una prueba de CT-01 lo comprueba con git, en los
+cinco pares (`paquetes/base/pruebas/choque-de-sellos.test.ts`), y otra, con el
+migrador de verdad, que la base del ERP se niega a recibir una común o una del
+ERP fuera de orden (`nace-gestion.test.ts`). Eso vale mientras cada
+sello tenga una línea por migración, en orden, como lo escribe
+`pnpm candado` (o `npm run candado`): escrito a mano fuera de orden, dos
+solicitudes se podrían unir sin chocar. Por eso BD-15 rechaza un sello que no
+está escrito así. La corrección que permite la
 excepción de abajo no cuenta como nueva: el archivo ya está en `main`. (Cambio
 del 29-nov-2026, por la revisión de la solicitud que abre la comunidad para
-leer. Pendiente de aprobación.)
+leer. Pendiente de aprobación. Cambio del 20-dic-2026, D2: antes había un solo
+sello, y dos solicitudes con una migración cada una chocaban siempre.)
+
+Ninguna común se une sin aplicarse antes en las bases de pruebas de las dos,
+armadas como nacerán (`nace-gestion.test.ts` y su carrera). Qué se hace si
+una común falla en una base real después de llegar a la otra lo escribe el
+paso 11 de la propuesta, antes del primer cambio real del ERP: hasta entonces,
+la base del ERP solo existe en las pruebas.
 
 Hay una sola excepción: corregir una migración aceptada que **nunca llegó a
 una base real y que no se puede aplicar**. Que no se puede aplicar lo demuestra
@@ -1383,7 +1514,10 @@ sirve, porque el que falla va antes y seguiría fallando. Se corrige el archivo
 y se vuelve a sellar con `npm run candado -- --rehacer archivo.sql`. El cambio
 de huella se anota en `migraciones.correcciones.json`, en la misma solicitud:
 qué archivo, la huella de antes y la de después, la fecha, el motivo y quién lo
-aprobó. Las correcciones solo se agregan y las aprueba un administrador del
+aprobó. En el monorepo nuevo cada base tiene sus correcciones, y el cambio se
+anota en las de cada base que recibe el archivo: uno de lo ya despachado o
+uno común, en `migraciones.correcciones.json` y en
+`migraciones-gestion.correcciones.json`. (Cambio del 20-dic-2026, D2.) Las correcciones solo se agregan y las aprueba un administrador del
 repositorio (`06-antes-de-unir.md`, «Quién aprueba»). Antes de aprobar una,
 corre «Migraciones a la base real» con «solo mirar» y
 confirma que el archivo aparece como «se aplicaría», es decir, que la base real
