@@ -98,13 +98,18 @@ describe("RNF-PRO-05, BD-16: la base del ERP nace en la imagen de Supabase", () 
     try {
       const consultarPglite: Consultar = async (q) => (await pglite.query<{ n: string }>(q)).rows;
       // Los esquemas de Coddvisor son los que tiene la base de PGlite; los de
-      // la imagen (auth, storage y los demás) no entran.
+      // la imagen (auth, storage y los demás) no entran. Tampoco extensions
+      // ni pgmq: son de las extensiones y del proveedor (02, «Extensiones de
+      // la base»), y la imagen de Supabase pone en extensions funciones
+      // suyas, sin extensión dueña, que PGlite no tiene.
       const esquemas = (
         await consultarPglite(
           `select nspname as n from pg_namespace
-            where nspname not like 'pg\\_%' and nspname not in ('information_schema', 'public')`,
+            where nspname not like 'pg\\_%'
+              and nspname not in ('information_schema', 'public', 'extensions', 'pgmq')`,
         )
       ).map((f) => f.n);
+      expect(esquemas).toContain("nucleo");
       expect(esquemas).not.toContain("empleo");
       const consultarSupabase: Consultar = async (q) => [
         ...(await dueno.unsafe<{ n: string }[]>(q)),
