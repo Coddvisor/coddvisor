@@ -48,8 +48,8 @@ prueba.
 
 - [ ] T15 Los contratos de opciones en `ui-recetas` (`PropsComunesDeBoton`, `DeCampoDeTexto`, `DeTitulo`, `DeParrafo`, `DeTema`, `DeMarcoConMenu`, `DeEstadoDeLaPantalla` y `DeTabla`), sin eventos, con los tipos de modo, esquinas y producto que dan los tokens. Necesita: T6. Cumple: EX-17.
   Hecho cuando: la prueba de tipos «los componentes de la web cumplen su contrato» pasa con `Boton`, `CampoDeTexto`, `Titulo` y `Parrafo`.
-- [ ] T16 La pestaña marcada, en `ui-recetas/logica/`: siempre una y solo una; un grupo sin pestaña, Ajustes y Ayuda marcan «Más». Cumple: EX-26.
-  Hecho cuando: la prueba «siempre hay una pestaña marcada, y solo una» pasa, y su caso de control, que quita la marca de «Más», la hace fallar.
+- [ ] T16 La pestaña marcada, en `ui-recetas/logica/`: siempre una y solo una; una fila o un grupo sin pestaña (Ajustes y Ayuda, cuando no caben en la barra) marcan «Más»; una pantalla sin fila marca la cuenta si la barra la tiene, y «Más» si no. Espera a T3 de «La web arranca», que pone al día EX-26 en `04-experiencia.md`. Cumple: EX-26.
+  Hecho cuando: la prueba «siempre hay una pestaña marcada, y solo una» pasa con y sin la cuenta en la barra, y sus dos casos de control, uno que quita la marca de «Más» y otro que quita la de la cuenta en una pantalla sin fila, la hacen fallar.
 - [ ] T17 El modelo de la tabla, en `ui-recetas/logica/`: la tabla entera con su total repartido y la tabla por páginas con su total de la fuente; el ancho de la primera columna, a lo más el 40 %; lo anulado no cuenta; cuántas filas lleva una página es un dato. Necesita: T4. Cumple: EX-29.
   Hecho cuando: la prueba «una tabla entera de S/ 100.00 en tres filas muestra 33.34 + 33.33 + 33.33» pasa, y la de tipos frena una tabla por páginas con total calculado de su página.
 - [ ] T18 Las recetas nuevas `tema`, `marcoConMenu`, `estadoDeLaPantalla` y `tabla`, con su parte común, su capa de la web y su capa del toque (con la variante `movimiento`). Necesita: T12, T14. Cumple: EX-17, EX-26, EX-29.
