@@ -1,7 +1,7 @@
 // Abrir un aviso y volver no pierde lo cargado con «Ver más» (RF-TAL-07). Antes, la lista volvía con las
 // primeras veinte y había que pedir las demás otra vez, por cada aviso que se miraba.
 import { texto } from "@coddvisor/textos";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const aviso = (n: number) => ({
   id: `0190f1f0-0000-7000-8000-${String(n).padStart(12, "0")}`,
@@ -14,15 +14,17 @@ const aviso = (n: number) => ({
 });
 const veinte = (desde: number) => Array.from({ length: 20 }, (_, i) => aviso(desde + i));
 
-test("RF-TAL-07: al abrir un aviso de la segunda página y volver, la lista sigue donde estaba", async ({
-  page,
-}) => {
+/** Dos páginas cargadas y la ficha del 37 abierta; la ficha responde con este estado. */
+async function abrirElDe37(page: Page, fichaResponde: 404 | 503): Promise<string[]> {
   const pedidas: string[] = [];
   await page.route("**/api/talento/publico/avisos**", async (ruta) => {
     const direccion = new URL(ruta.request().url());
     // La ficha no importa aquí: basta con salir de la lista.
     if (!direccion.pathname.endsWith("/avisos"))
-      return ruta.fulfill({ status: 404, json: { clave: "identidad.errores.no_encontrado" } });
+      return ruta.fulfill({
+        status: fichaResponde,
+        json: { clave: "identidad.errores.no_encontrado" },
+      });
     const sigue = direccion.searchParams.has("cursor");
     pedidas.push(direccion.search);
     await ruta.fulfill({
@@ -34,21 +36,39 @@ test("RF-TAL-07: al abrir un aviso de la segunda página y volver, la lista sigu
 
   await page.goto("/");
   await page.getByRole("button", { name: texto("talento.publico.mas") }).click();
-  const titulo = page.getByRole("heading", { name: "Puesto 37", exact: true });
-  await expect(titulo).toBeVisible();
+  await expect(puesto(page, 37)).toBeVisible();
   await page
     .getByRole("link", { name: texto("talento.publico.ver") })
     .nth(36)
     .click();
   await expect(page).toHaveURL(/\/aviso\/puesto-37$/);
+  return pedidas;
+}
+
+const puesto = (page: Page, n: number) =>
+  page.getByRole("heading", { name: `Puesto ${n}`, exact: true });
+
+test("RF-TAL-07: al abrir un aviso de la segunda página y volver, la lista sigue donde estaba", async ({
+  page,
+}) => {
+  const pedidas = await abrirElDe37(page, 503);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.error.titulo"));
+
+  await page.goBack();
+  await expect(puesto(page, 37)).toBeInViewport();
+  expect(
+    pedidas.filter((p) => p.includes("cursor")),
+    "la segunda página se pidió una vez",
+  ).toHaveLength(1);
+});
+
+test("RF-TAL-31: si el aviso ya no existe, al volver ya no está en la lista", async ({ page }) => {
+  await abrirElDe37(page, 404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     texto("talento.no_existe.titulo"),
   );
 
   await page.goBack();
-  await expect(titulo).toBeInViewport();
-  expect(
-    pedidas.filter((p) => p.includes("cursor")),
-    "la segunda página se pidió una vez",
-  ).toHaveLength(1);
+  await expect(puesto(page, 38)).toBeVisible();
+  await expect(puesto(page, 37)).toHaveCount(0);
 });

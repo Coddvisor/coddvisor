@@ -24,7 +24,7 @@ import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
-import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
+import { listaConLoCargado, olvidarAviso, recordarLista } from "../lo-cargado.ts";
 import { detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "./perfil.tsx";
@@ -332,7 +332,10 @@ async function pedirFicha(
   );
   if (r.ok) return r.datos;
   // Lo que el servidor no acepta como referencia tampoco es un aviso.
-  if ([400, 404, 422].includes(r.estado)) throw notFound();
+  if ([400, 404, 422].includes(r.estado)) {
+    olvidarAviso(referencia);
+    throw notFound();
+  }
   throw new Error(r.clave);
 }
 
