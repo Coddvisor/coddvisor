@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 
 /**
  * El rol que aplica las migraciones en las pruebas. Como el «postgres» de
@@ -50,7 +50,7 @@ export function sqlDelMigrador(base: string): string {
  * copias; solo una prueba que necesita empezar sin copias la cambia.
  */
 export async function baseMigrada(carpeta = join(tmpdir(), "coddvisor-pruebas")): Promise<PGlite> {
-  const migraciones = await listarMigraciones();
+  const migraciones = await migracionesDe("talento-comunidad");
   const archivo = join(carpeta, `base-${await huella(migraciones)}.tar.gz`);
   const guardada = await readFile(archivo).catch(() => null);
   if (guardada) return baseVacia(new Blob([guardada]));

@@ -36,7 +36,7 @@
 // de 20261228110000 no tiene (BD-08, R10). El negocio que la transacción
 // abierta intenta firmar nace así; el negocio B, el que guarda avisos por el
 // servidor, nace por el servidor después de migrar.
-import { listarMigraciones } from "@coddvisor/base";
+import { migracionesDe } from "@coddvisor/base";
 import { cuentaDePrueba } from "@coddvisor/base/pruebas";
 import { negocioNuevo, sembrarTalento } from "@coddvisor/base/pruebas/talento";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
@@ -125,7 +125,7 @@ let migracion: string;
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
-  const todas = await listarMigraciones();
+  const todas = await migracionesDe("talento-comunidad");
   expect(todas.some((m) => m.nombre === NUEVA)).toBe(true);
   entorno = entornoDePrueba();
   b = await baseDeSupabase(
