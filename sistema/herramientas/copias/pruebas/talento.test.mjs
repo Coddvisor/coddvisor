@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { BASES, RELOJES } from '../configuracion.mjs';
-import { basesDelReloj, esquemasDeLasMigraciones, filasDeLaCopia, tablasQueNoDebeTraer } from '../copia.mjs';
+import { basesDelReloj, consultaDeLaEstructura, esquemasDeLasMigraciones, filasDeLaCopia, tablasQueNoDebeTraer } from '../copia.mjs';
 import { argumentosDeLosDatos, consultaDeLaBase, leerLaBase } from '../copiar.mjs';
 
 const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -116,5 +116,16 @@ describe('cuándo se copia cada base', () => {
 
   test('un reloj que no se conoce no copia a ciegas: se detiene', () => {
     assert.throws(() => basesDelReloj('0 0 * * *'), /no es ninguno/);
+  });
+});
+
+describe('la forma que se compara al restaurar', () => {
+  // El ensayo de Talento lo encontró: el «when» de control.postulacion_vista.inmutable
+  // vuelve de la copia con otros paréntesis, «((a OR b) OR c)» como «(a OR b OR c)»,
+  // que es la misma regla. Igual que las restricciones.
+  test('los disparadores se comparan sin sus paréntesis, como las restricciones', () => {
+    const sql = consultaDeLaEstructura(['control']);
+    assert.match(sql, /regexp_replace\(pg_catalog\.pg_get_triggerdef\(t\.oid\), '\[\(\)\]', '', 'g'\)/);
+    assert.match(sql, /regexp_replace\(pg_catalog\.pg_get_constraintdef\(r\.oid\), '\[\(\)\]', '', 'g'\)/);
   });
 });

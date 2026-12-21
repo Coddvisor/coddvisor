@@ -362,9 +362,10 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
 // por fila activa y forzada, y sus políticas; y los permisos por defecto de
 // postgres, en esos esquemas y en toda la base; el texto de cada función (su
 // huella), cada disparador, restricción e índice; y los roles de Coddvisor con
-// sus atributos y quién es miembro de quién. Las restricciones se comparan sin
-// sus paréntesis: Postgres guarda «((a AND b) AND c)» y, al restaurarla, la
-// escribe «(a AND b AND c)», que es la misma regla. Una copia que trae las filas pero
+// sus atributos y quién es miembro de quién. Las restricciones y los
+// disparadores se comparan sin sus paréntesis: Postgres guarda «((a AND b) AND
+// c)» y, al restaurarla, la escribe «(a AND b AND c)», que es la misma regla (el
+// «when» de un disparador de Talento lo mostró en su ensayo, 21-dic-2026). Una copia que trae las filas pero
 // pierde un permiso deja al servicio sin poder entrar.
 export function consultaDeLaEstructura(esquemas) {
   const lista = esquemas.map(textoSql).join(', ');
@@ -404,7 +405,7 @@ from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespa
 where n.nspname in (${lista}) and p.prokind in ('f', 'p')
 union all
 select 'disparador', n.nspname || '.' || c.relname || '.' || t.tgname, '',
-       pg_catalog.pg_get_triggerdef(t.oid) || ' activo=' || t.tgenabled::text
+       regexp_replace(pg_catalog.pg_get_triggerdef(t.oid), '[()]', '', 'g') || ' activo=' || t.tgenabled::text
 from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname in (${lista}) and not t.tgisinternal
 union all
