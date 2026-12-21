@@ -1,7 +1,7 @@
 // La revisión del equipo de Coddvisor (RF-TAL-06, decisión D4): primero el
 // código de su app (el segundo paso, obligatorio), después la cola de los
-// primeros avisos y cada caso, para aprobarlo o no publicarlo con un motivo de
-// la lista. Un caso de cancelaciones (RF-TAL-14) dice cuántas y cuándo, y solo
+// primeros avisos, en una tabla (EX-08), y cada caso, para aprobarlo o no
+// publicarlo con un motivo de la lista. Un caso de cancelaciones (RF-TAL-14) dice cuántas y cuándo, y solo
 // se marca como revisado. Un caso de reportes (RF-TAL-17) dice cuántos por
 // motivo y cuándo, nunca quién: se desestima, y el aviso sigue a la vista, o
 // se retira con un motivo de la lista. Quien no es del equipo no ve nada.
@@ -21,15 +21,21 @@ import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
+  AvisoFijo,
   Boton,
   CampoDeTexto,
+  Encabezado,
   Formulario,
+  IconoEscudo,
+  IconoMaletin,
   LineaDeTiempo,
   ListaDeDatos,
   Parrafo,
+  Pastilla,
   Selector,
+  Tabla,
   Tarjeta,
-  Titulo,
+  Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -56,6 +62,16 @@ const motivoDeEntrada = (m: string) => {
   const c = conocido(m);
   return texto(c ? CLAVE_DEL_MOTIVO_DE_ENTRADA[c] : "talento.equipo.motivo_de_entrada.otro");
 };
+
+/** Por qué entró, como estado con su ícono (EX-18): un reporte y las cancelaciones piden más cuidado. */
+function PorQueEntro({ motivo }: { readonly motivo: string }) {
+  const c = conocido(motivo);
+  return (
+    <Pastilla tono={c === "reporte" || c === "cancelaciones" ? "aviso" : "espera"} forma="texto">
+      {motivoDeEntrada(motivo)}
+    </Pastilla>
+  );
+}
 
 type Estado =
   | { paso: "fuera" }
@@ -96,6 +112,10 @@ const RESUELTO: Readonly<Record<Exclude<Caso["situacion"], "pendiente">, string>
   retirada_por_el_equipo: "talento.equipo.reporte_retirado",
   revisada: "talento.equipo.resuelto_revisada",
 };
+
+// El tono con que se dice: lo que quedó a la vista o revisado, o lo que no.
+const A_LA_VISTA: ReadonlySet<Caso["situacion"]> = new Set(["aprobada", "desestimada", "revisada"]);
+const tonoDe = (s: Caso["situacion"]) => (A_LA_VISTA.has(s) ? "correcto" : "aviso");
 
 // Lo que se dice al resolver, según cómo terminó el caso.
 const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
@@ -170,13 +190,16 @@ function Equipo() {
 
   return (
     <>
-      <Titulo>{texto("talento.equipo.titulo")}</Titulo>
+      <Encabezado
+        titulo={texto("talento.equipo.titulo")}
+        bajada={estado.paso === "cola" ? texto("talento.equipo.bajada") : undefined}
+      />
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {estado.paso === "fuera" ? (
-        <Parrafo>{texto("talento.equipo.no_es_del_equipo")}</Parrafo>
+        <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.no_es_del_equipo")} />
       ) : null}
       {estado.paso === "sin_la_cola" ? (
-        <Parrafo>{texto("talento.equipo.sin_la_cola")}</Parrafo>
+        <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.sin_la_cola")} />
       ) : null}
       {estado.paso === "anotar" ? (
         <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
@@ -194,41 +217,50 @@ function Equipo() {
           }}
         />
       ) : null}
-      {estado.paso === "cola" ? (
-        estado.cola.casos.length === 0 ? (
-          <Parrafo tono="suave">{texto("talento.equipo.cola_vacia")}</Parrafo>
-        ) : (
-          estado.cola.casos.map((c) => (
-            <Tarjeta key={c.id} titulo={c.puesto}>
-              <ListaDeDatos
-                datos={[
-                  { etiqueta: texto("talento.publico.distrito"), valor: c.distrito },
-                  {
-                    etiqueta: motivoDeEntrada(c.motivoDeEntrada),
-                    valor: frase(ENTRO, c.entroEn),
-                  },
-                  ...(c.reportes
-                    ? [
-                        {
-                          etiqueta: texto("talento.equipo.reportes_cuantos"),
-                          valor: numero(c.reportes),
-                        },
-                        {
-                          etiqueta: texto("talento.equipo.reportes_mas_grave"),
-                          valor: nombre(estado.cat.motivosDeReporte, c.motivoMasGrave ?? null),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-              <EnlaceALaPagina to="/equipo/$id" params={{ id: c.id }}>
-                {texto("talento.equipo.leer")}
-              </EnlaceALaPagina>
-            </Tarjeta>
-          ))
-        )
-      ) : null}
+      {estado.paso === "cola" ? <LaCola cola={estado.cola} cat={estado.cat} /> : null}
     </>
+  );
+}
+
+/** Los casos que esperan, del que llegó primero: cada fila lleva a su caso. */
+function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos }) {
+  if (cola.casos.length === 0)
+    return <Vacio icono={<IconoMaletin />} titulo={texto("talento.equipo.cola_vacia")} />;
+  return (
+    <Tabla
+      nombre={texto("talento.equipo.titulo")}
+      columnas={[
+        { clave: "aviso", titulo: texto("talento.avisos.aviso") },
+        { clave: "porque", titulo: texto("talento.equipo.por_que_entro") },
+        { clave: "distrito", titulo: texto("talento.publico.distrito"), secundaria: true },
+        { clave: "cuando", titulo: texto("talento.equipo.cuando"), secundaria: true },
+      ]}
+      filas={cola.casos.map((c) => ({
+        id: c.id,
+        // De un caso de reportes, cuántos son y el motivo más grave, a la vista sin abrirlo.
+        nota: c.reportes ? (
+          <ListaDeDatos
+            datos={[
+              { etiqueta: texto("talento.equipo.reportes_cuantos"), valor: numero(c.reportes) },
+              {
+                etiqueta: texto("talento.equipo.reportes_mas_grave"),
+                valor: nombre(cat.motivosDeReporte, c.motivoMasGrave ?? null),
+              },
+            ]}
+          />
+        ) : null,
+        celdas: {
+          aviso: (
+            <EnlaceALaPagina to="/equipo/$id" params={{ id: c.id }}>
+              {c.puesto}
+            </EnlaceALaPagina>
+          ),
+          porque: <PorQueEntro motivo={c.motivoDeEntrada} />,
+          distrito: c.distrito,
+          cuando: frase(ENTRO, c.entroEn),
+        },
+      }))}
+    />
   );
 }
 
@@ -271,15 +303,19 @@ function DireccionDelLocal({
           { etiqueta: texto("talento.equipo.direccion.direccion"), valor: direccion.direccion },
           {
             etiqueta: texto("talento.equipo.direccion.situacion"),
-            valor: direccion.verificadaEn
-              ? texto("talento.equipo.direccion.revisada_el", {
-                  fecha: momento(direccion.verificadaEn),
-                })
-              : texto("talento.equipo.direccion.sin_revisar"),
+            valor: (
+              <Pastilla tono={direccion.verificadaEn ? "correcto" : "espera"} forma="texto">
+                {direccion.verificadaEn
+                  ? texto("talento.equipo.direccion.revisada_el", {
+                      fecha: momento(direccion.verificadaEn),
+                    })
+                  : texto("talento.equipo.direccion.sin_revisar")}
+              </Pastilla>
+            ),
           },
         ]}
       />
-      <Parrafo tono="suave">{texto("talento.equipo.direccion.texto")}</Parrafo>
+      <AvisoFijo>{texto("talento.equipo.direccion.texto")}</AvisoFijo>
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {direccion.verificada ? (
         <Boton intent="enlace" cargando={ocupado} onClick={() => void marcar(false)}>
@@ -302,7 +338,7 @@ function DireccionDelLocal({
 export const equipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo",
-  staticData: { lado: "equipo", pestana: "revision", ancho: "columna" },
+  staticData: { lado: "equipo", pestana: "revision", ancho: "ancha" },
   loader: estadoDelEquipo,
   component: Equipo,
 });
@@ -310,7 +346,7 @@ export const equipo = createRoute({
 function CasoDelEquipo() {
   const { caso, cat } = casoDelEquipo.useLoaderData();
   const router = useRouter();
-  const [resultado, setResultado] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<Resuelto["situacion"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   // Para no publicar o retirar se elige el motivo: el negocio lo lee tal cual, y ninguno viene puesto.
@@ -330,19 +366,22 @@ function CasoDelEquipo() {
     // decisión 6): el panel vuelve a preguntar por el código.
     if (!r.ok && r.estado === 404) return router.navigate({ to: "/equipo" });
     if (!r.ok) return setError(texto(r.clave));
-    setResultado(texto(RESULTADO[r.datos.situacion]));
+    setResultado(r.datos.situacion);
     await router.invalidate();
   }
 
   return (
     <>
-      <Titulo>{caso.puesto}</Titulo>
+      <Encabezado
+        titulo={caso.puesto}
+        volver={{ texto: texto("talento.equipo.volver"), href: "/equipo" }}
+      />
       <Tarjeta>
         <ListaDeDatos
           datos={[
             {
               etiqueta: texto("talento.equipo.por_que_entro"),
-              valor: motivoDeEntrada(caso.motivoDeEntrada),
+              valor: <PorQueEntro motivo={caso.motivoDeEntrada} />,
             },
             { etiqueta: texto("talento.publico.negocio"), valor: caso.negocio },
             { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
@@ -379,7 +418,7 @@ function CasoDelEquipo() {
               pasos={caso.cancelaciones.fechas.map((f) => ({ titulo: momento(f) }))}
             />
           ) : null}
-          <Parrafo tono="suave">{texto("talento.equipo.cancelaciones_texto")}</Parrafo>
+          <AvisoFijo>{texto("talento.equipo.cancelaciones_texto")}</AvisoFijo>
         </Tarjeta>
       ) : null}
       {caso.reportes ? (
@@ -416,14 +455,18 @@ function CasoDelEquipo() {
                 : []),
             ]}
           />
-          <Parrafo tono="suave">{texto("talento.equipo.reportes_texto")}</Parrafo>
+          <AvisoFijo>{texto("talento.equipo.reportes_texto")}</AvisoFijo>
         </Tarjeta>
       ) : null}
       {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      {resultado ? (
-        <Parrafo>{resultado}</Parrafo>
-      ) : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
+      {/* La región está desde antes: así el lector de pantalla anuncia cómo quedó. */}
+      <div role="status">
+        {resultado ? (
+          <AvisoFijo tono={tonoDe(resultado)}>{texto(RESULTADO[resultado])}</AvisoFijo>
+        ) : null}
+      </div>
+      {resultado ? null : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
         // Solo se marca como revisado: no hay aviso que publicar ni que devolver.
         <Boton
           intent="principal"
@@ -434,7 +477,7 @@ function CasoDelEquipo() {
           {texto("talento.equipo.marcar_revisado")}
         </Boton>
       ) : caso.situacion === "pendiente" && tipo === null ? (
-        <Parrafo>{texto("talento.equipo.sin_acciones")}</Parrafo>
+        <AvisoFijo tono="aviso">{texto("talento.equipo.sin_acciones")}</AvisoFijo>
       ) : caso.situacion === "pendiente" ? (
         <>
           <Boton
@@ -472,9 +515,8 @@ function CasoDelEquipo() {
           </Formulario>
         </>
       ) : (
-        <Parrafo>{texto(RESUELTO[caso.situacion])}</Parrafo>
+        <AvisoFijo tono={tonoDe(caso.situacion)}>{texto(RESUELTO[caso.situacion])}</AvisoFijo>
       )}
-      <EnlaceALaPagina to="/equipo">{texto("talento.equipo.volver")}</EnlaceALaPagina>
     </>
   );
 }
@@ -482,7 +524,7 @@ function CasoDelEquipo() {
 export const casoDelEquipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo/$id",
-  staticData: { lado: "equipo", pestana: "revision", ancho: "columna" },
+  staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
   loader: async ({ params }): Promise<{ caso: Caso; cat: Catalogos }> => {
     const [r, cat] = await Promise.all([
       pedir<Caso>(`/api/equipo/talento/revisiones/${params.id}`),

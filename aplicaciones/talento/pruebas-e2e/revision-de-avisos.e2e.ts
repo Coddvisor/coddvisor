@@ -6,6 +6,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisar } from "./revisar.ts";
 
 type Persona = (typeof PERSONAS)[keyof typeof PERSONAS];
 
@@ -74,10 +75,10 @@ async function alEquipo(page: Page, persona: Persona, rol: "revisor" | "solo_cif
 }
 
 /** La dueña, en su propio navegador, con su negocio abierto. Entra una sola vez: una cuenta es un Google. */
-async function duenaConNegocio(browser: Browser): Promise<Page> {
+async function duenaConNegocio(browser: Browser, persona: Persona): Promise<Page> {
   const contexto = await browser.newContext({ baseURL: ORIGEN, locale: "es-PE" });
   const page = await contexto.newPage();
-  await entrarComo(page, PERSONAS.duenaRevision);
+  await entrarComo(page, persona);
   const abierto = await api(page, "/api/negocios", "POST", {
     opId: crypto.randomUUID(),
     nombre: "Pollería de la Revisión S.A.C.",
@@ -140,7 +141,7 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
 }) => {
   test.setTimeout(120_000);
   const primero = "Ayudante sin publicar";
-  const duena = await duenaConNegocio(browser);
+  const duena = await duenaConNegocio(browser, PERSONAS.duenaRevision);
   await mandarAPublicar(duena, primero);
   await entrarComo(page, PERSONAS.equipoRevision);
   await alEquipo(page, PERSONAS.equipoRevision, "revisor");
@@ -186,4 +187,60 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toBeVisible();
   expect(await casoDe(segundo)).toBeDefined();
   await duena.context().close();
+});
+
+test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, y quien no es del equipo no ve nada", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const puesto = "Ayudante que espera en la tabla";
+  const duena = await duenaConNegocio(browser, PERSONAS.duenaTablaDeRevision);
+  await mandarAPublicar(duena, puesto);
+  await duena.context().close();
+  await entrarComo(page, PERSONAS.equipoTablaDeRevision);
+  await alEquipo(page, PERSONAS.equipoTablaDeRevision, "revisor");
+
+  // La cola, en una tabla: cada fila lleva a su caso y dice por qué entró, con texto e ícono.
+  await page.goto("/equipo");
+  const tabla = page.getByRole("table", { name: texto("talento.equipo.titulo") });
+  const fila = tabla.getByRole("row").filter({ hasText: puesto });
+  const porQue = fila.getByRole("cell").filter({
+    hasText: texto("talento.equipo.motivo_de_entrada.primer_aviso"),
+  });
+  await expect(porQue.locator("svg")).toHaveCount(1);
+  // En el teléfono, cuándo llegó es secundario y se esconde; en la computadora se ve.
+  const cuando = tabla.getByRole("columnheader", { name: texto("talento.equipo.cuando") });
+  await expect(cuando).toBeHidden();
+  await revisar(page, "revisión de avisos");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(cuando).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  // El caso se abre desde la tabla, se vuelve desde arriba y, resuelto, dice cómo quedó en un aviso.
+  await fila.getByRole("link", { name: puesto }).click();
+  await expect(page.getByRole("heading", { level: 1, name: puesto })).toBeVisible();
+  await expect(page.getByRole("link", { name: texto("talento.equipo.volver") })).toBeVisible();
+  await revisar(page, "un caso de la revisión");
+  const caso = new URL(page.url()).pathname;
+  await page.getByRole("button", { name: texto("talento.equipo.aprobar") }).click();
+  const resuelto = page.getByRole("note").filter({
+    hasText: texto("talento.equipo.resuelto_aprobado"),
+  });
+  await expect(resuelto.locator("svg")).toHaveCount(1);
+  await revisar(page, "un caso resuelto");
+
+  // Quien no es del equipo no ve ni la tabla ni el caso, y no se le pide ningún código.
+  const fuera = await (await browser.newContext({ baseURL: ORIGEN, locale: "es-PE" })).newPage();
+  await entrarComo(fuera, PERSONAS.personaFueraDelEquipo);
+  for (const ruta of ["/equipo", caso]) {
+    await fuera.goto(ruta);
+    await expect(fuera.getByText(texto("talento.equipo.no_es_del_equipo"))).toBeVisible();
+    await expect(fuera.getByRole("table")).toHaveCount(0);
+    await expect(fuera.getByText(puesto)).toHaveCount(0);
+    await expect(fuera.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(
+      0,
+    );
+  }
+  await fuera.context().close();
 });
