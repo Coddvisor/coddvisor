@@ -182,7 +182,9 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         create function nucleo.entre_comillas() returns int language sql set search_path = 'pg_catalog, pg_temp' as 'select 1';
         create function nucleo.bien() returns int language sql set search_path = pg_catalog, pg_temp as 'select 1';
       `);
-      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) => f.includes("search_path"));
+      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) =>
+        f.includes("search_path"),
+      );
       assert.sameMembers(faltas, [
         "nucleo.entre_comillas: no fija search_path = pg_catalog, pg_temp",
         "nucleo.vacia: no fija search_path = pg_catalog, pg_temp",

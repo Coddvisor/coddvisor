@@ -250,7 +250,9 @@ describe("RF-TAL-09: la clase persona en el registro y en preparar_tabla", () =>
         { politica: "puerta_sin_negocio", roles: ["coddvisor_puertas_empleo"] },
       ]);
       const consultar = <T>(sql: string) => db.query<T>(sql).then((x) => x.rows);
-      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) => f.includes("nota_de_prueba"));
+      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) =>
+        f.includes("nota_de_prueba"),
+      );
       assert.deepStrictEqual(faltas, []);
       await comoRol(db, "coddvisor_app");
       const ve = async (sinNegocio: boolean) =>
