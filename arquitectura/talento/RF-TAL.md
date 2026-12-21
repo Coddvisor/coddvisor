@@ -1945,7 +1945,7 @@ a aprobar por la fundadora.)
   parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
   cuando pide la cola de pedidos o decide uno, entonces se rechaza.
 
-## RF-TAL-39 Buscar avisos por oficio y distrito, y ver todos los suyos
+## RF-TAL-40 Buscar avisos por oficio y distrito, y ver todos los suyos
 
 Ola: 5
 
@@ -1956,7 +1956,9 @@ entera para hallar lo que se busca.
   distrito o por los dos, uno de cada uno. Los dos se eligen de su lista: el
   oficio, del catálogo de oficios; el distrito, de la lista oficial del país
   (RF-TAL-32). Nunca se escriben a mano, para que dos distritos con el mismo
-  nombre no se mezclen. La lista filtrada es la misma de RF-TAL-07, con lo
+  nombre no se mezclen. El distrito se reconoce por su país y su código,
+  nunca por el código solo: dos países pueden usar el mismo código para
+  lugares distintos. La lista filtrada es la misma de RF-TAL-07, con lo
   mismo a la vista y lo mismo oculto: del más nuevo al más viejo, por cursor,
   y se puede guardar en el borde. El filtro queda en la dirección de la
   página: se comparte y «Atrás» lo conserva. Si no hay avisos con ese filtro,
@@ -1979,13 +1981,22 @@ Talento y los distritos, la lista del país.
 - Dado una lista filtrada con más avisos que una página, cuando se piden más,
   entonces llegan por cursor con el mismo filtro, y ninguno se repite ni se
   salta.
+- Dado una lista filtrada que se está leyendo por páginas, cuando un aviso ya
+  leído se renueva entre una página y la siguiente, entonces no vuelve a
+  llegar en las páginas que siguen.
 - Dado dos distritos con el mismo nombre en provincias distintas, cuando se
   filtra por uno, entonces no llegan los avisos del otro.
+- Dado dos países cuyas listas usan el mismo código para lugares distintos,
+  cuando se filtra por el distrito de uno, entonces no llegan los avisos del
+  otro.
 - Dado un oficio que no está en el catálogo o un distrito que no está en la
   lista del país, cuando se pide la lista, entonces se rechaza como dato
   inválido.
 - Dado un local que corrige su distrito (RF-TAL-32), cuando se filtra por el
   distrito nuevo, entonces su aviso publicado sale ahí y ya no en el de antes.
+- Dado un local que corrige su distrito al mismo tiempo que se publica un
+  aviso suyo, cuando terminan los dos, entonces el aviso publicado tiene el
+  nombre y el código del distrito nuevo, nunca uno del de antes.
 - Dado un aviso de un local sin distrito de la lista, entonces sale en la
   lista sin filtro y no sale al filtrar por ningún distrito.
 - Dado la lista filtrada, entonces lleva la misma orden de caché que la lista
@@ -1998,6 +2009,8 @@ Talento y los distritos, la lista del país.
 - Dado un encargado de un local, cuando pide más avisos en Mis avisos,
   entonces solo llegan los de su local.
 
-(Escrito el 20-dic-2026, R31, a aprobar por la fundadora. Antes, buscar y
+(Escrito el 20-dic-2026, R31, a aprobar por la fundadora. Se escribió como
+RF-TAL-39 y pasó a RF-TAL-40 el mismo día, porque la solicitud de R30 ya
+usaba el 39. Antes, buscar y
 filtrar estaba fuera de R12 como ronda propia, y Mis avisos traía a lo más
 200 avisos, sin decirlo.)

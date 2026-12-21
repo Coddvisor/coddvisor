@@ -2,10 +2,10 @@
 
 Autor: FA
 Fecha: 2026-12-20
-Cumple: RF-TAL-39, RF-TAL-07, RF-TAL-18, RF-TAL-27
+Cumple: RF-TAL-40, RF-TAL-07, RF-TAL-18, RF-TAL-27
 
 > Aprobó: pendiente. Falta la aprobación de la fundadora: esta especificación
-> y el requerimiento RF-TAL-39 se escribieron el 20-dic-2026, de noche, y
+> y el requerimiento RF-TAL-40 se escribieron el 20-dic-2026, de noche, y
 > tienen cuatro dudas abiertas («Dudas», abajo). Cuando ella responda, la
 > sesión que reciba la respuesta pasa cada duda a «Aclaraciones», escribe la
 > línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este párrafo.
@@ -41,7 +41,7 @@ Las trece preguntas de la brújula (sección 20):
 | 1. Ventaja | La 4, la red: quien busca trabajo halla el aviso de su distrito y postula; un negocio cuyos avisos se encuentran vuelve a publicar. Y la 3, la confianza: Mis avisos no esconde un aviso con gente esperando |
 | 2. Cuánto gana | No aplica: es Talento, no el sistema de gestión |
 | 3. Costo en Básico | Casi nada: una consulta con índice de unos 2 ms con 150 000 avisos, medida el 30-nov-2026 en una computadora (`../../propuestas/talento.md`, «Los números») [HIPÓTESIS: se repite en el servidor real antes de abrir]. La lista de distritos ya baja una vez al teléfono con R20 |
-| 4. Sin que nadie explique | Dos campos con su nombre, «Oficio» y «Distrito», y un resultado que dice cuántos y con qué filtro. Si no hay nada, lo dice y ofrece quitar el filtro. Se prueba con una persona sin contexto técnico |
+| 4. Sin que nadie explique | Dos campos con su nombre, «Oficio» y «Distrito», y un resultado que dice con qué filtro está («Cocina en Comas»). Si no hay nada, lo dice y ofrece quitar el filtro. Se prueba con una persona sin contexto técnico |
 | 5. Qué enseña | No aplica |
 | 6. Anotar más o menos | No premia nada |
 | 7. Qué mide | Nada nuevo. El contador de visitas de RF-TAL-24 cuenta la lista por tipo de página, como hoy, sin el filtro y sin persona |
@@ -65,20 +65,24 @@ Las trece preguntas de la brújula (sección 20):
    letras, como al registrar un local (R20). Los dos son optativos y se
    combinan.
 2. La lista muestra solo los avisos que cumplen el filtro, del más nuevo al
-   más viejo, y dice cuántos lleva y con qué filtro. «Ver más» trae la
-   siguiente página con el mismo filtro.
+   más viejo, y dice con qué filtro está («Cocina en Comas»). No dice cuántos
+   hay en total: contarlos costaría una lectura más en cada búsqueda. «Ver
+   más» trae los siguientes con el mismo filtro, sin repetir ninguno.
 3. El filtro queda en la dirección de la página. Quien la comparte por
    WhatsApp manda la lista ya filtrada, y «Atrás» vuelve a ella.
 4. Si no hay avisos con ese filtro, la página lo dice y ofrece «Quitar los
    filtros».
 5. Un oficio o un distrito que no existe (una dirección vieja o mal copiada)
    no rompe la página: muestra la lista sin ese filtro y lo dice.
-6. Mis avisos trae una página de avisos y «Ver más» hasta el último. Nada más
-   cambia en esa pantalla.
+6. Mis avisos trae una página de avisos y «Ver más» hasta el último. Esta
+   ronda no cambia nada más en esa pantalla (R30, en su propia solicitud, le
+   suma cuántas personas esperan respuesta en cada aviso).
+7. Un aviso que se publica o se renueva mientras alguien lee la lista aparece
+   arriba la próxima vez que la abre; «Ver más» no lo repite.
 
 ## Lo que cumple
 
-RF-TAL-39 (nuevo, a aprobar). RF-TAL-07 y RF-TAL-18 siguen igual y se
+RF-TAL-40 (nuevo, a aprobar). RF-TAL-07 y RF-TAL-18 siguen igual y se
 vuelven a probar con el filtro y con la paginación. RF-TAL-27, porque la
 página pública no puede pesar más. Los casos están en `../../RF-TAL.md`.
 
@@ -106,7 +110,7 @@ en una sección con su fecha.
 - Quien busca trabajo filtra por oficio, por distrito o por los dos, comparte
   la dirección y quien la abre ve la misma lista.
 - Un negocio con más de una página de avisos llega a todos desde Mis avisos.
-- Los casos de RF-TAL-39 pasan, y los de RF-TAL-07, RF-TAL-18 y RF-TAL-27
+- Los casos de RF-TAL-40 pasan, y los de RF-TAL-07, RF-TAL-18 y RF-TAL-27
   siguen pasando.
 - Una persona sin contexto técnico halla los avisos de un oficio en su
   distrito sin ayuda.
@@ -128,34 +132,43 @@ en una sección con su fecha.
    texto libre?] La maqueta dibuja texto libre («Puesto u oficio, por
    ejemplo: caja»).
    - **La lista de oficios ahora, el texto libre en su ronda (Recomendado).**
-     Ganas: sale sin índice de texto y sin el problema de las tildes
-     («panaderia» no halla «panadería»). Pagas: quien piensa en «ayudante de
+     Ganas: sale sin una búsqueda de palabras y sin el problema de las
+     tildes («panaderia» no halla «panadería»). Pagas: quien piensa en «ayudante de
      cocina» tiene que elegir «Cocina»; la maqueta cambia.
    - **Texto libre en esta ronda.** Ganas: se parece más a lo que la gente
-     escribe. Pagas: un índice de texto, sus pruebas con tildes y una ronda
-     más larga.
+     escribe. Pagas: una búsqueda de palabras que ignore las tildes, sus
+     pruebas y una ronda más larga.
 3. [NECESITA ACLARACIÓN: ¿En qué orden van los avisos de Mis avisos?]
    - **Como hoy, del creado más nuevo al más viejo (Recomendado).** Ganas: lo
      mismo que la persona ya conoce, y la paginación es simple. Pagas: un
      aviso publicado hace meses queda en las páginas de abajo.
    - **Primero los que están a la vista o esperan algo, después el resto.**
-     Ganas: lo urgente arriba. Pagas: un orden de dos partes que el cursor
-     tiene que recordar, y la tabla cambia de orden frente a hoy.
+     Ganas: lo urgente arriba. Pagas: más trabajo para que «Ver más» no
+     repita ni salte avisos cuando uno cambia de grupo, y la lista cambia de
+     orden frente a hoy.
 4. [NECESITA ACLARACIÓN: ¿El filtro de distrito es de un distrito o también
    de una provincia («toda Lima»)?]
    - **Un distrito, y sin filtro todo el país (Recomendado).** Ganas: una
-     sola regla, un solo índice. Pagas: quien busca en toda Lima no filtra; ve
-     todo, como hoy.
+     sola regla y una sola forma de buscar en la base. Pagas: quien busca en
+     toda Lima no filtra; ve todo, como hoy.
    - **También provincia.** Ganas: se parece a la maqueta («Toda Lima»).
-     Pagas: una columna y un índice más, y decidir qué es «Lima» en cada país.
+     Pagas: un dato más por aviso, y decidir qué es «Lima» en cada país.
 
 Si la fundadora no responde, el plan sigue la recomendada de cada una.
 
 ## Aclaraciones
 
+- Revisión del 20-dic-2026 (arquitectura, concurrencia, privacidad y estados
+  imposibles, sin aprobar): el requerimiento pasó de RF-TAL-39 a RF-TAL-40,
+  porque la solicitud de R30 ya usaba el 39; el distrito se reconoce por país
+  y código; la lista no dice el total, para no contar en cada búsqueda; y un
+  aviso renovado mientras se lee la lista no se repite. Ninguna de las cuatro
+  dudas se respondió: siguen abiertas para la fundadora.
+
 - Lo que se comprobó en el código antes de escribir (FA, 2026-12-20): la ruta
   pública acepta solo el cursor y el tamaño de la página; la lista pública
-  guarda el distrito por nombre, sin código; el local sí puede guardar su
+  guarda el distrito por nombre, sin código (si el local no tiene nombre de
+  distrito, hoy copia su código en ese mismo campo); el local sí puede guardar su
   código (R20 lo vuelve obligatorio al abrir); Mis avisos lee a lo más 200 y
   su respuesta no dice si hay más; el título de la lista dice «cerca de
   usted».
