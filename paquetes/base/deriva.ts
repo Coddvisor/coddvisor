@@ -126,6 +126,20 @@ function duenoDeUnidad(clave: string): Dueno | undefined {
 
 const nombreDe = (clave: string) => (clave.split(" ")[1] ?? "").replace(/\(.*$/, "");
 
+/**
+ * Dónde se escribe lo que derivó. Las funciones de las cuentas y lo común van
+ * en migraciones-comun/ (regla 6 de 02); una tabla, un esquema o un tipo de
+ * las cuentas cambia solo en la base pública, con su línea en la lista
+ * cerrada (D7); y las 9 que esperan al paso 11 se corrigen en lo común.
+ */
+function adondeVa(clave: string): string {
+  if (ESPERAN_AL_PASO_11.includes(nombreDe(clave)))
+    return "las 9 que esperan al paso 11 se corrigen en migraciones-comun/";
+  if (!clave.startsWith("funcion ") && duenoDeUnidad(clave) === "cuentas")
+    return "lo de las cuentas cambia solo en migraciones-talento-comunidad/ y suma su línea a DERIVA_PERMITIDA, con su porqué (D7)";
+  return "lo de las dos bases va en migraciones-comun/";
+}
+
 /** Si el objeto se compara entre las dos fotos. */
 function seCompara(clave: string): boolean {
   if (nombreDe(clave) in DERIVA_PERMITIDA) return false;
@@ -148,13 +162,9 @@ export function derivaEntreLasFotos(publica: Foto, erp: Foto): string[] {
     const p = dePublica.get(clave);
     const e = delErp.get(clave);
     if (e === undefined) {
-      faltas.push(
-        `${clave}: está en foto/ y falta en foto-gestion/; lo de las dos bases va en migraciones-comun/`,
-      );
+      faltas.push(`${clave}: está en foto/ y falta en foto-gestion/; ${adondeVa(clave)}`);
     } else if (p === undefined) {
-      faltas.push(
-        `${clave}: está en foto-gestion/ y falta en foto/; lo de las dos bases va en migraciones-comun/`,
-      );
+      faltas.push(`${clave}: está en foto-gestion/ y falta en foto/; ${adondeVa(clave)}`);
     } else {
       const lp = sinLosRolesDelRetiro(p).split("\n");
       const le = sinLosRolesDelRetiro(e).split("\n");
@@ -162,7 +172,7 @@ export function derivaEntreLasFotos(publica: Foto, erp: Foto): string[] {
       while (i < lp.length && i < le.length && lp[i] === le[i]) i++;
       if (i < lp.length || i < le.length) {
         faltas.push(
-          `${clave}: dice distinto en foto/ y en foto-gestion/ (línea ${i + 1}: «${lp[i] ?? ""}» y «${le[i] ?? ""}»); lo de las dos bases se cambia en migraciones-comun/, o se suma a DERIVA_PERMITIDA con su porqué`,
+          `${clave}: dice distinto en foto/ y en foto-gestion/ (línea ${i + 1}: «${lp[i] ?? ""}» y «${le[i] ?? ""}»); ${adondeVa(clave)}, o se suma a DERIVA_PERMITIDA con su porqué`,
         );
       }
     }

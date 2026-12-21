@@ -3,7 +3,7 @@
 // nombra. Es un solo dato con dos usos: revisarDestinos lee el texto de cada
 // migración nueva, y revisarDuenos mira el catálogo de cada base de pruebas.
 // La regla 6 de arquitectura/bases/02-base-de-datos.md dice lo mismo en
-// palabras, y pruebas/destinos-en-02.test.ts exige que nombren lo mismo.
+// palabras, y herramientas/destinos-en-02.test.ts exige que nombren lo mismo.
 //
 // Cuatro dueños:
 //   comun              lo que toda base necesita para nacer (llega a las dos)
@@ -127,7 +127,7 @@ export const ROLES: Readonly<Record<string, Dueno>> = {
 
 /**
  * Las filas de permisos: comunes aunque nombren una acción del ERP, porque el
- * registro de las cuentas las lee para dar accesos (regla 6 de 02, «De los dos»).
+ * registro de las cuentas las lee para dar accesos (regla 6 de 02, «Lo común»).
  */
 export const FILAS_DE_PERMISOS: readonly string[] = [
   "identidad.permiso",

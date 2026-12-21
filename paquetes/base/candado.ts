@@ -1,6 +1,7 @@
 // El candado de las migraciones (BD-15, RNF-PRO-05): una migración aceptada no
 // se edita ni se borra, y las migraciones solo agregan. Guarda la huella de cada
-// archivo en migraciones.candado.json. Portado de sistema/base-de-datos/verificador,
+// archivo en el sello de cada base que lo recibe (migraciones.candado.json, la
+// pública; migraciones-gestion.candado.json, la del ERP). Portado de sistema/base-de-datos/verificador,
 // con una diferencia: además se compara con el candado de main, para que nadie
 // edite una migración ya unida y vuelva a sellarla en la misma solicitud.
 import { createHash } from "node:crypto";

@@ -68,6 +68,17 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     );
   });
 
+  it("una tabla de las cuentas escrita solo en la pública pide su línea en DERIVA_PERMITIDA, no ir a lo común", () => {
+    const tabla = `-- tabla control.solo_en_la_publica (clase control; seguridad por fila: no): Una tabla nueva de las cuentas.
+create table control.solo_en_la_publica (
+  id uuid not null
+);
+`;
+    assert.deepStrictEqual(derivaEntreLasFotos(conAlFinal(publica, "control", tabla), erp), [
+      "tabla control.solo_en_la_publica: está en foto/ y falta en foto-gestion/; lo de las cuentas cambia solo en migraciones-talento-comunidad/ y suma su línea a DERIVA_PERMITIDA, con su porqué (D7)",
+    ]);
+  });
+
   it("una función de las cuentas que dice distinto en las dos la hace fallar", () => {
     const otra = cambiada(
       erp,
