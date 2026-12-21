@@ -122,7 +122,7 @@
   "talento.errores.panel_no_encontrado": "No encontramos lo que busca en la pantalla del equipo. Vuelva a esa pantalla e inténtelo otra vez.",
   "talento.errores.caso_resuelto": "Este caso ya no está pendiente: otra persona del equipo lo resolvió, o el negocio cerró el aviso.",
   "talento.errores.datos_invalidos": "Revise los datos e inténtelo otra vez.",
-  "talento.errores.perfil_cambio": "Usted cambió su perfil en otra pestaña hace un momento. Vuelva a abrirlo para ver lo último y guárdelo otra vez.",
+  "talento.errores.perfil_cambio": "Su perfil había cambiado y no se guardó. Ya le mostramos lo último, junto con lo que usted escribió. Revíselo y guárdelo otra vez.",
   "talento.errores.perfil_incompleto": "Para postular, complete su nombre, su fecha de nacimiento, su distrito y su celular en su perfil.",
   "talento.errores.menor_de_edad": "Según su fecha de nacimiento, aún no tiene la edad mínima para postular. Si la escribió mal, corríjala en su perfil.",
   "talento.errores.ya_postulo": "Ya postuló a este aviso. Vea en qué va desde «Mis postulaciones».",

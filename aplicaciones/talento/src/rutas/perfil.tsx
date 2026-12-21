@@ -7,8 +7,9 @@
 // ella. Lo demás de la maqueta (estudios, horarios, documentos, el CV)
 // necesita datos que el servidor no guarda: queda fuera.
 // Se guarda a medias; postular lo pide completo (nombre, fecha de nacimiento,
-// distrito y celular). Lleva la versión que se vio: si cambió en otra pestaña,
-// no la pisa. Si llegó desde un aviso, al completarlo vuelve a él.
+// distrito y celular). Lleva la versión que se vio: si cambió por otro lado, no
+// la pisa; relee, deja lo escrito sobre lo último y pide guardar otra vez
+// (perfil-escrito.ts). Si llegó desde un aviso, al completarlo vuelve a él.
 // Lo escrito no se pierde al salir y volver (EX-12): queda un borrador en la
 // memoria de la página mientras dure, nunca en el navegador (son datos
 // personales). Se borra al guardar, al salir de la cuenta y al olvidarla.
@@ -37,11 +38,12 @@ import {
   Tarjeta,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { lista } from "../formato.ts";
+import { type Escrito, type Guardado, sobreLoUltimo } from "../perfil-escrito.ts";
 import { raiz } from "./raiz.tsx";
 
 /** Lo que postular pide del perfil, por el nombre de su campo. */
@@ -71,12 +73,6 @@ export async function miPerfil(): Promise<Perfil | null> {
 const celular = (v: string) => v.replace(/[\s\-().]/g, "");
 const vacioANull = (v: string) => (v.trim() === "" ? null : v.trim());
 
-/** Lo que la persona escribió y todavía no guardó, con la versión del perfil que veía. */
-interface Borrador {
-  readonly version: number | null;
-  readonly valores: Readonly<Record<(typeof CAMPOS)[number], string>>;
-  readonly oficios: readonly string[];
-}
 const CAMPOS = [
   "nombre",
   "fechaNacimiento",
@@ -85,6 +81,14 @@ const CAMPOS = [
   "presentacion",
   "experiencia",
 ] as const;
+type Formulado = Escrito<(typeof CAMPOS)[number]>;
+type EnElServidor = Guardado<(typeof CAMPOS)[number]>;
+
+/** Lo que la persona escribió y todavía no guardó, con lo guardado sobre lo que escribía. */
+interface Borrador {
+  readonly escrito: Formulado;
+  readonly sobre: EnElServidor;
+}
 
 /** En la memoria de la página: un recargo o cerrar la pestaña lo borran, y nada queda en el navegador. */
 let borrador: Borrador | null = null;
@@ -94,7 +98,7 @@ export function olvidarBorrador() {
   borrador = null;
 }
 
-function leerFormulario(form: HTMLFormElement, version: number | null): Borrador {
+function leerFormulario(form: HTMLFormElement, version: number | null): Formulado {
   const f = new FormData(form);
   const valores = Object.fromEntries(CAMPOS.map((c) => [c, String(f.get(c) ?? "")])) as Record<
     (typeof CAMPOS)[number],
@@ -103,8 +107,9 @@ function leerFormulario(form: HTMLFormElement, version: number | null): Borrador
   return { version, valores, oficios: f.getAll("oficios").map(String) };
 }
 
-function desdeElPerfil(p: Perfil | null): Borrador {
+function desdeElPerfil(p: Perfil | null): EnElServidor {
   return {
+    id: p?.id ?? null,
     version: p?.version ?? null,
     valores: {
       nombre: p?.nombre ?? "",
@@ -122,13 +127,14 @@ function PaginaDelPerfil() {
   const { perfil, cat } = perfil_.useLoaderData();
   const { aviso } = perfil_.useSearch();
   const router = useRouter();
-  // Lo que se muestra: el borrador si quedó uno, o el perfil guardado. El
-  // borrador lleva la versión que se veía al escribirlo: si el perfil cambió
-  // en otra pestaña, guardar lo dice en vez de pisarlo.
-  const [inicial] = useState(() => borrador ?? desdeElPerfil(perfil));
+  // Lo guardado sobre lo que se escribe: lleva la versión que se vio. Con un
+  // borrador, la de cuando se escribió: si cambió, guardar lo dice.
+  const [sobre, setSobre] = useState(() => borrador?.sobre ?? desdeElPerfil(perfil));
+  // Con qué se armó el formulario: el borrador si quedó uno, o lo guardado. Sus
+  // campos no se controlan, así que `vez` los vuelve a armar.
+  const [armado, setArmado] = useState(() => ({ con: borrador?.escrito ?? sobre, vez: 0 }));
   // Lo que se ve al lado: lo escrito, aunque todavía no se guarde.
-  const [vista, setVista] = useState<Borrador>(inicial);
-  const [version, setVersion] = useState<number | null>(inicial.version);
+  const [vista, setVista] = useState<Formulado>(armado.con);
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   const [celularMalo, setCelularMalo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -137,6 +143,25 @@ function PaginaDelPerfil() {
 
   const enfocarError = (form: HTMLFormElement) =>
     requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+
+  function armar(con: Formulado, nuevo: EnElServidor) {
+    setSobre(nuevo);
+    setArmado((a) => ({ con, vez: a.vez + 1 }));
+    setVista(con);
+  }
+  // El enrutador relee al volver a la pestaña: sin nada escrito, se muestra lo último.
+  if (!borrador && perfil && perfil.version > (sobre.version ?? 0)) {
+    const ultimo = desdeElPerfil(perfil);
+    armar(ultimo, ultimo);
+  }
+
+  /** Cambió por otro lado: lo escrito queda sobre lo último, y el siguiente guardado ya vale. */
+  async function releer(form: HTMLFormElement) {
+    const ultimo = desdeElPerfil(await miPerfil());
+    const junto = sobreLoUltimo(sobre, leerFormulario(form, sobre.version), ultimo);
+    borrador = { escrito: junto, sobre: ultimo };
+    armar(junto, ultimo);
+  }
 
   async function guardar(form: HTMLFormElement) {
     const f = new FormData(form);
@@ -158,18 +183,30 @@ function PaginaDelPerfil() {
     if (malo) return enfocarError(form);
 
     setGuardando(true);
+    const enviado = leerFormulario(form, sobre.version);
     const r = await operar<PerfilGuardado>("perfil", "/api/talento/perfil", {
       metodo: "PUT",
-      cuerpo: { ...datos, version },
+      cuerpo: { ...datos, version: sobre.version },
     });
-    setGuardando(false);
     if (!r.ok) {
       if (r.estado === 401 || (r.estado === 403 && r.clave === "talento.errores.sin_sesion"))
         return router.navigate({ to: "/entrar" });
-      setError(texto(r.clave));
+      let clave = r.clave;
+      if (clave === "talento.errores.perfil_cambio") {
+        try {
+          await releer(form);
+        } catch (e) {
+          // miPerfil: sin sesión redirige; lo demás llega como error con su clave.
+          if (!(e instanceof Error)) return router.navigate({ to: "/entrar" });
+          clave = e.message;
+        }
+      }
+      setGuardando(false);
+      setError(texto(clave));
       return enfocarError(form);
     }
-    setVersion(r.datos.version);
+    setGuardando(false);
+    setSobre({ ...enviado, id: r.datos.id, version: r.datos.version });
     borrador = null;
     // Si vino a postular y ya está completo, vuelve al aviso; si no, marca lo que falta.
     const falta = new Set(PARA_POSTULAR.filter((c) => datos[c] === null));
@@ -237,8 +274,9 @@ function PaginaDelPerfil() {
       <Encabezado titulo={texto("talento.menu.mi_perfil")} bajada={texto("talento.perfil.texto")} />
       <Formulario
         onChange={(e) => {
-          borrador = leerFormulario(e.currentTarget, version);
-          setVista(borrador);
+          const escrito = leerFormulario(e.currentTarget, sobre.version);
+          borrador = { escrito, sobre };
+          setVista(escrito);
         }}
         onSubmit={(e) => {
           e.preventDefault();
@@ -246,69 +284,71 @@ function PaginaDelPerfil() {
         }}
       >
         <DosColumnas lado={lado} nombreDelLado={texto("talento.perfil.asi_le_ven")}>
-          <Tarjeta titulo={texto("talento.perfil.sus_datos")}>
-            <CampoDeTexto
-              name="nombre"
-              etiqueta={texto("talento.perfil.nombre")}
-              autoComplete="name"
-              defaultValue={inicial.valores.nombre}
-              maxLength={LIMITES_DEL_PERFIL.nombre}
-              error={falta("nombre")}
-            />
-            <CampoDeTexto
-              name="fechaNacimiento"
-              type="date"
-              etiqueta={texto("talento.perfil.fecha_nacimiento")}
-              ayuda={texto("talento.perfil.fecha_nacimiento_ayuda")}
-              autoComplete="bday"
-              defaultValue={inicial.valores.fechaNacimiento}
-              error={falta("fechaNacimiento")}
-            />
-            <CampoDeTexto
-              name="distrito"
-              etiqueta={texto("talento.perfil.distrito")}
-              ayuda={texto("talento.perfil.distrito_ayuda")}
-              defaultValue={inicial.valores.distrito}
-              maxLength={LIMITES_DEL_PERFIL.distrito}
-              error={falta("distrito")}
-            />
-            <CampoDeTexto
-              name="celular"
-              type="tel"
-              inputMode="tel"
-              etiqueta={texto("talento.perfil.celular")}
-              ayuda={texto("talento.perfil.celular_ayuda")}
-              autoComplete="tel"
-              defaultValue={inicial.valores.celular}
-              maxLength={CELULAR.largoAlEscribir}
-              error={celularMalo ? texto("talento.perfil.celular_no_vale") : falta("celular")}
-            />
-          </Tarjeta>
-          <Tarjeta titulo={texto("talento.perfil.lo_que_sabe")}>
-            <GrupoDeCasillas
-              leyenda={texto("talento.perfil.oficios")}
-              forma="fichas"
-              name="oficios"
-              opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
-              elegidas={inicial.oficios}
-            />
-          </Tarjeta>
-          <Tarjeta titulo={texto("talento.perfil.sobre_usted")}>
-            <AreaDeTexto
-              name="presentacion"
-              etiqueta={texto("talento.perfil.presentacion")}
-              ayuda={texto("talento.perfil.presentacion_ayuda")}
-              defaultValue={inicial.valores.presentacion}
-              maxLength={LIMITES_DEL_PERFIL.presentacion}
-            />
-            <AreaDeTexto
-              name="experiencia"
-              etiqueta={texto("talento.perfil.experiencia")}
-              ayuda={texto("talento.perfil.experiencia_ayuda")}
-              defaultValue={inicial.valores.experiencia}
-              maxLength={LIMITES_DEL_PERFIL.experiencia}
-            />
-          </Tarjeta>
+          <Fragment key={armado.vez}>
+            <Tarjeta titulo={texto("talento.perfil.sus_datos")}>
+              <CampoDeTexto
+                name="nombre"
+                etiqueta={texto("talento.perfil.nombre")}
+                autoComplete="name"
+                defaultValue={armado.con.valores.nombre}
+                maxLength={LIMITES_DEL_PERFIL.nombre}
+                error={falta("nombre")}
+              />
+              <CampoDeTexto
+                name="fechaNacimiento"
+                type="date"
+                etiqueta={texto("talento.perfil.fecha_nacimiento")}
+                ayuda={texto("talento.perfil.fecha_nacimiento_ayuda")}
+                autoComplete="bday"
+                defaultValue={armado.con.valores.fechaNacimiento}
+                error={falta("fechaNacimiento")}
+              />
+              <CampoDeTexto
+                name="distrito"
+                etiqueta={texto("talento.perfil.distrito")}
+                ayuda={texto("talento.perfil.distrito_ayuda")}
+                defaultValue={armado.con.valores.distrito}
+                maxLength={LIMITES_DEL_PERFIL.distrito}
+                error={falta("distrito")}
+              />
+              <CampoDeTexto
+                name="celular"
+                type="tel"
+                inputMode="tel"
+                etiqueta={texto("talento.perfil.celular")}
+                ayuda={texto("talento.perfil.celular_ayuda")}
+                autoComplete="tel"
+                defaultValue={armado.con.valores.celular}
+                maxLength={CELULAR.largoAlEscribir}
+                error={celularMalo ? texto("talento.perfil.celular_no_vale") : falta("celular")}
+              />
+            </Tarjeta>
+            <Tarjeta titulo={texto("talento.perfil.lo_que_sabe")}>
+              <GrupoDeCasillas
+                leyenda={texto("talento.perfil.oficios")}
+                forma="fichas"
+                name="oficios"
+                opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
+                elegidas={armado.con.oficios}
+              />
+            </Tarjeta>
+            <Tarjeta titulo={texto("talento.perfil.sobre_usted")}>
+              <AreaDeTexto
+                name="presentacion"
+                etiqueta={texto("talento.perfil.presentacion")}
+                ayuda={texto("talento.perfil.presentacion_ayuda")}
+                defaultValue={armado.con.valores.presentacion}
+                maxLength={LIMITES_DEL_PERFIL.presentacion}
+              />
+              <AreaDeTexto
+                name="experiencia"
+                etiqueta={texto("talento.perfil.experiencia")}
+                ayuda={texto("talento.perfil.experiencia_ayuda")}
+                defaultValue={armado.con.valores.experiencia}
+                maxLength={LIMITES_DEL_PERFIL.experiencia}
+              />
+            </Tarjeta>
+          </Fragment>
         </DosColumnas>
       </Formulario>
     </>
@@ -321,6 +361,8 @@ const perfil_ = createRoute({
   staticData: { lado: "persona", pestana: null, ancho: "ancha" },
   validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
     typeof s.aviso === "string" && /^[0-9a-f-]{36}$/i.test(s.aviso) ? { aviso: s.aviso } : {},
+  // Al salir no queda lo leído: el enrutador mostraría, al volver, el perfil de antes de guardar.
+  gcTime: 0,
   loader: async (): Promise<{ perfil: Perfil | null; cat: Catalogos }> => {
     const [perfil, cat] = await Promise.all([miPerfil(), catalogos()]);
     return { perfil, cat };

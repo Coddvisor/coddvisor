@@ -4,8 +4,8 @@
 // ni su celular, que el negocio no ve en la ficha (RF-TAL-08, RF-TAL-11).
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
-import { entrarComo, perfilDe } from "./escenario.ts";
-import { PERSONAS } from "./personas.ts";
+import { api, entrarComo, perfilDe } from "./escenario.ts";
+import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisar } from "./revisar.ts";
 
 const PERFIL = {
@@ -69,4 +69,113 @@ test("RF-TAL-08, EX-08: Mi perfil lleva sus tarjetas y, a su lado, cómo le ven 
   expect((await lado.boundingBox())?.y ?? 0).toBeGreaterThan((await datos.boundingBox())?.y ?? 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await revisar(page, "perfil-375");
+});
+
+// Guardar y volver sin recargar la página: el enrutador no muestra lo que leyó antes de guardar.
+test("RF-TAL-08, EX-12: al volver a Mi perfil se ve lo guardado y se puede guardar otra vez", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilVuelve));
+  await page.goto("/perfil");
+  const nombre = page.getByLabel(texto("talento.perfil.nombre"));
+  const guardar = page.getByRole("button", { name: texto("talento.perfil.guardar") });
+  const guardado = page.getByText(texto("talento.perfil.guardado"));
+  await nombre.fill(PERFIL.nombre);
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+
+  await page
+    .getByRole("link", { name: texto("talento.menu.avisos"), exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(`${ORIGEN}/`);
+  await expect(nombre).toHaveCount(0);
+  // Con señal lenta, lo que el enrutador tenga guardado de antes se vería mientras vuelve a leer.
+  await page.route("**/api/talento/perfil", async (ruta) => {
+    if (ruta.request().method() === "GET") await new Promise((ok) => setTimeout(ok, 1500));
+    await ruta.continue();
+  });
+  await page.goBack();
+
+  await expect(nombre).toHaveValue(PERFIL.nombre);
+  await page.getByLabel(texto("talento.perfil.distrito")).fill(PERFIL.distrito);
+  await guardar.click();
+  await expect(guardado).toBeVisible();
+
+  // Y lo escrito sin guardar sigue ahí al salir y volver.
+  await page.getByLabel(texto("talento.perfil.experiencia")).fill(PERFIL.experiencia);
+  await page
+    .getByRole("link", { name: texto("talento.menu.avisos"), exact: true })
+    .first()
+    .click();
+  await expect(nombre).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByLabel(texto("talento.perfil.experiencia"))).toHaveValue(
+    PERFIL.experiencia,
+  );
+});
+
+// El perfil cambió por otro lado (otra pestaña, o un guardado cuya respuesta se perdió).
+test("RF-TAL-08, EX-12: si el perfil cambió por otro lado, lo escrito se conserva y el segundo intento guarda", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilCambiado));
+  await page.goto("/perfil");
+  const nombre = page.getByLabel(texto("talento.perfil.nombre"));
+  const distrito = page.getByLabel(texto("talento.perfil.distrito"));
+  const guardar = page.getByRole("button", { name: texto("talento.perfil.guardar") });
+  await expect(nombre).toHaveValue("");
+
+  const porOtroLado = await api(page, "/api/talento/perfil", "PUT", {
+    opId: crypto.randomUUID(),
+    version: null,
+    nombre: PERFIL.nombre,
+    fechaNacimiento: null,
+    distrito: null,
+    celular: null,
+    presentacion: null,
+    oficios: ["cocina"],
+    experiencia: null,
+  });
+  expect(porOtroLado.estado).toBe(200);
+
+  await distrito.fill(PERFIL.distrito);
+  await guardar.click();
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.perfil_cambio"));
+  // Lo que escribió queda, junto a lo último que se guardó.
+  await expect(distrito).toHaveValue(PERFIL.distrito);
+  await expect(nombre).toHaveValue(PERFIL.nombre);
+  await expect(page.getByLabel(texto("talento.oficios.cocina"))).toBeChecked();
+
+  await guardar.click();
+  await expect(page.getByText(texto("talento.perfil.guardado"))).toBeVisible();
+  await page.reload();
+  await expect(nombre).toHaveValue(PERFIL.nombre);
+  await expect(distrito).toHaveValue(PERFIL.distrito);
+});
+
+// Al volver a la pestaña el enrutador relee: si no hay nada escrito, se muestra lo último.
+test("RF-TAL-08: sin nada escrito, al volver a la pestaña Mi perfil muestra lo último guardado", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.perfilDeOtraPestana));
+  await page.goto("/perfil");
+  const nombre = page.getByLabel(texto("talento.perfil.nombre"));
+  await expect(nombre).toHaveValue("");
+
+  const porOtroLado = await api(page, "/api/talento/perfil", "PUT", {
+    opId: crypto.randomUUID(),
+    version: null,
+    nombre: PERFIL.nombre,
+    fechaNacimiento: null,
+    distrito: null,
+    celular: null,
+    presentacion: null,
+    oficios: [],
+    experiencia: null,
+  });
+  expect(porOtroLado.estado).toBe(200);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  await expect(nombre).toHaveValue(PERFIL.nombre);
 });

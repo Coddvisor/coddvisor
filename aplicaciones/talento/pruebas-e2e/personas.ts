@@ -148,4 +148,17 @@ export const PERSONAS = {
   duenaQueRelee: { correo: "duena-que-relee-quien-mira@example.com", nombre: "Beto Barrios Ruiz" },
   // R12, solicitud 6a: la dueña que mira Mis avisos (mis-avisos.e2e.ts).
   duenaMisAvisos: { correo: "duena-de-mis-avisos@example.com", nombre: "Dueña de Prueba" },
+  // Mi perfil: quien guarda y vuelve, y quienes lo ven cambiar por otro lado.
+  perfilVuelve: {
+    correo: "persona-que-vuelve-a-su-perfil@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilCambiado: {
+    correo: "persona-con-perfil-cambiado@example.com",
+    nombre: "Persona de Prueba",
+  },
+  perfilDeOtraPestana: {
+    correo: "persona-con-otra-pestana@example.com",
+    nombre: "Persona de Prueba",
+  },
 } as const;
