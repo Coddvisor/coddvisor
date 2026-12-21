@@ -123,6 +123,7 @@ export async function servidorDeEmpleo({
     base,
     portero,
     sesion,
+    origenDeLaWeb: "https://talento.prueba",
     consultas: {},
     ...(segundosEnElBorde === undefined ? {} : { segundosEnElBorde }),
     frenoDeReportes: crearFrenoPorIp(1000),
