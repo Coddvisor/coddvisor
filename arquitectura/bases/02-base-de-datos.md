@@ -1282,7 +1282,7 @@ entre las marcas de proveedor (`paquetes/base/sql.ts`). (Cambio del
 14-dic-2026: antes, lo que borraba un cuerpo entre comillas pasaba sin aviso.)
 
 El SQL de un `EXECUTE` también se revisa. Su texto va fijo y simple: un
-`'…'`, o `format('…', …)` con la plantilla como primer argumento, y nada más
+`'…'`, o `pg_catalog.format('…', …)` con la plantilla como primer argumento, y nada más
 (ni `||`, ni `E'…'`, ni `U&'…'`, ni dos textos seguidos). Dentro de la
 plantilla, `%I` es un nombre y `%L` un valor, y solo valen donde va uno: `%I`
 va después de un punto, un paréntesis, una coma, un `=` o una palabra que pide
@@ -1296,7 +1296,19 @@ en el momento (`execute v_sql`, `execute 'drop ' || …`) o que lo mete con `%s`
 falta. `%s` solo vale dentro de `nucleo.preparar_tabla` y en lo ya unido a
 `main`, que ya se revisó y no cambia; en una migración nueva se usa `%I` o
 `%L`. Una política se crea solo en un `EXECUTE` de `nucleo.preparar_tabla`,
-con su firma `(p_tabla regclass, p_clase text)`. (Cambio del 14-dic-2026:
+con su firma `(p_tabla regclass, p_clase text)`. Todo esto cuenta con que
+corre el `format` de PostgreSQL, así que en una migración nueva se escribe
+`pg_catalog.format`: sin el esquema, un `public.format(text, text)` o un
+dominio llamado `format` le ganan, y ahí nadie puede crear nada. Tampoco vale un
+nombre `U&"…"`, que no se puede leer, ni un `set_config` cuyo ajuste no sea un
+texto `'…'` simple; y un nombre entre comillas dobles pegado a una palabra
+(`delete from"t"`) se lee como si tuviera su espacio. (Cambio del 16-dic-2026.) Se leen como
+PostgreSQL los nombres con tilde o ñ, el comentario que corta un retorno de
+carro y el texto `E'…'` que sigue en la línea de abajo. Quitar o vaciar una cola
+de pgmq y un `UPDATE` de `pg_settings` piden `-- contraer:`. El candado lee el
+texto de la migración: es una red contra descuidos, no reemplaza a quien revisa.
+(Cambio del 17-dic-2026.)
+(Cambio del 14-dic-2026:
 antes, en lo nuestro, el texto de un `EXECUTE` no lo leía nadie; entre las
 marcas de proveedor, sí. Cambio del 15-dic-2026, con la tercera
 vuelta de la revisión de la base: lo de arriba sobre el lugar de `%I` y `%L`, los
