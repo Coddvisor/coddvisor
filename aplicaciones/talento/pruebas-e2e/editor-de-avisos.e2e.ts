@@ -369,12 +369,26 @@ test("RF-TAL-03: lo escrito después de un guardado sin respuesta sigue ahí al 
   await guardar.click();
   await expect(guardado).toBeVisible();
 
-  // En el teléfono se cambia de aplicación y se vuelve: la página relee el aviso con el
-  // editor abierto, y tocar otra vez sigue sin acusar a nadie.
+  // En el teléfono se cambia de aplicación y se vuelve. Al volver, la web solo relee la
+  // página si cambió la cuenta o el negocio elegido, o si faltaban los permisos
+  // (al-volver.ts). Si la relee, es con el editor abierto, y tocar otra vez sigue sin
+  // acusar a nadie. Aquí la primera lectura de la cuenta dice otro negocio para forzarlo.
   await puesto.fill("Conductor de reparto");
   await perderLaRespuesta(page, "PUT", UN_AVISO);
   await guardar.click();
   await expect(sinRespuesta).toBeVisible();
+  await page.route(
+    (u) => u.pathname === "/api/cuenta",
+    async (r) => {
+      const real = await r.fetch();
+      const cuenta = (await real.json()) as Record<string, unknown>;
+      await r.fulfill({
+        response: real,
+        json: { ...cuenta, negocioActivo: crypto.randomUUID() },
+      });
+    },
+    { times: 1 },
+  );
   const releido = page.waitForResponse(
     (r) => r.request().method() === "GET" && UN_AVISO.test(r.url()),
   );

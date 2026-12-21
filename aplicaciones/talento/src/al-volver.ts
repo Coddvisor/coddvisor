@@ -1,0 +1,70 @@
+// Quien vuelve a esta pestaña puede haber cambiado de cuenta en otra: se lee quién mira, para que el marco
+// no siga diciendo el nombre de la primera (raiz.tsx). La página se vuelve a leer solo si cambió la cuenta o
+// el negocio elegido, o si el menú quedó sin lo del negocio porque los permisos fallaron y ya responden.
+//
+// Si no cambiaron, o la cuenta no responde, no se toca nada: volver a correr los cargadores gastaba una
+// lectura del día y anotaba un acceso a los datos de quien postuló que nadie hizo (RF-TAL-12), devolvía las
+// listas a la primera página y, sin red, cambiaba por un error lo que se estaba escribiendo. No sirve filtrar
+// qué rutas se invalidan: el enrutador vuelve a leer igual las demás.
+import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
+import { pedir, type Respuesta } from "./cliente.ts";
+
+/**
+ * Quién es y con qué negocio. Vacía si no hay sesión; null si la cuenta no respondió (sin red, caída, o un
+ * portal cautivo que contesta 200 con HTML): entonces no se sabe, y no es un cambio.
+ */
+export function huellaDe(r: Respuesta<CuentaActual>): string | null {
+  if (r.ok)
+    return typeof r.datos?.id === "string" ? `${r.datos.id} ${r.datos.negocioActivo}` : null;
+  return r.estado === 401 ? "" : null;
+}
+
+/** Si los permisos ya responden: con la lista, o con un 404 (ya no hay lado del negocio que ofrecer). */
+async function yaRespondenLosPermisos(): Promise<boolean> {
+  const r = await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true });
+  return r.ok ? Array.isArray(r.datos?.permisos) : r.estado === 404;
+}
+
+/** Lo que de `document` y de `window` se usa: la prueba pone los suyos. */
+export interface DeLaPagina {
+  readonly documento: EventTarget & { readonly visibilityState: string };
+  readonly ventana: EventTarget;
+}
+
+export interface EnrutadorDelMarco {
+  /** La primera ruta es la raíz: lo que leyó dice quién se está mostrando. */
+  readonly state: { readonly matches: readonly { readonly loaderData?: unknown }[] };
+  invalidate(): Promise<void>;
+}
+
+/** Escucha que la persona vuelve a la pestaña. Devuelve cómo dejar de escuchar. */
+export function seguirElRegreso(
+  router: EnrutadorDelMarco,
+  { documento, ventana }: DeLaPagina = { documento: document, ventana: window },
+): () => void {
+  // Volver avisa dos veces (se ve y recibe el foco): se pregunta una.
+  let preguntando = false;
+  const alVolver = async () => {
+    if (documento.visibilityState !== "visible" || preguntando) return;
+    preguntando = true;
+    try {
+      const hoy = huellaDe(await pedir<CuentaActual>("/api/cuenta", { sinCache: true }));
+      const marco = router.state.matches[0]?.loaderData as
+        | { huella?: string | null; faltanPermisos?: boolean }
+        | undefined;
+      // Si la primera página todavía carga, no hay nada a la vista con qué comparar.
+      if (!marco || hoy === null) return;
+      if (hoy !== marco.huella || (marco.faltanPermisos && (await yaRespondenLosPermisos())))
+        await router.invalidate();
+    } finally {
+      preguntando = false;
+    }
+  };
+  const escuchar = () => void alVolver();
+  documento.addEventListener("visibilitychange", escuchar);
+  ventana.addEventListener("focus", escuchar);
+  return () => {
+    documento.removeEventListener("visibilitychange", escuchar);
+    ventana.removeEventListener("focus", escuchar);
+  };
+}

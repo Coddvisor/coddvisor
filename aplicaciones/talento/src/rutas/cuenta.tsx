@@ -8,7 +8,15 @@
 import type { Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
-import { Boton, Confirmacion, Encabezado, ListaDeDatos, Parrafo, Tarjeta } from "@coddvisor/ui-web";
+import {
+  Anuncio,
+  Boton,
+  Confirmacion,
+  Encabezado,
+  ListaDeDatos,
+  Parrafo,
+  Tarjeta,
+} from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
@@ -132,9 +140,8 @@ function Cuenta() {
       </Tarjeta>
       <Tarjeta titulo={texto("talento.olvidarme.titulo")}>
         <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
-        {olvidada ? (
-          <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo>
-        ) : (
+        <Anuncio>{olvidada ? <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo> : null}</Anuncio>
+        {olvidada ? null : (
           <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando(true)}>
             {texto("talento.olvidarme.boton")}
           </Boton>

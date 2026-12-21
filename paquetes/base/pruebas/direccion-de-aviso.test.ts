@@ -3,7 +3,7 @@
 // por su código y no cambia después.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, expect, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import {
   baseMigrada,
   baseVacia,
@@ -228,7 +228,7 @@ describe("RF-TAL-31: la dirección de cada aviso", () => {
 
 describe("RF-TAL-31: lo que ya estaba publicado", () => {
   it("RF-TAL-31: recibe su dirección sin que cambie cuándo se actualizó", async () => {
-    const todas = await listarMigraciones();
+    const todas = await migracionesDe("talento-comunidad");
     const i = todas.findIndex((m) => m.nombre === MIGRACION);
     assert.isAtLeast(i, 0, "falta la migración");
     const vieja = await baseVacia();

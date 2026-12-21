@@ -100,12 +100,18 @@ como pendiente, y la tarea que la cumple le quita la marca.
 - [ ] T18 Los componentes `Interruptor` y `ListaOrdenable`, con sus historias.
   Cumple: RF-CAJ-01, RF-REG-03. Hecho cuando: se usan con el teclado y con un
   lector de pantalla, y pasan EX-17 y EX-18.
-- [ ] T19 Ajustes, «Medios de cobro». Necesita: T15, T18. Cumple: RF-CAJ-01,
+- [ ] T19 Ajustes, «Medios de cobro», con su fila `ajustes` en el catálogo del
+  menú, como dice la fila O del plan. Necesita: T15, T18. Cumple: RF-CAJ-01,
   RF-REG-01. Hecho cuando: la dueña agrega, renombra, apaga, mueve y ordena, el
-  efectivo no muestra lo que no puede, y el encargado solo mira.
-- [ ] T20 Ajustes, «Módulos», y el menú sin lo apagado. Necesita: T19. Cumple:
-  RF-REG-03. Hecho cuando: apagar tesorería la saca de todo menú y pantalla,
-  también al abrir su dirección, y el encargado no ve el interruptor.
+  efectivo no muestra lo que no puede, y el encargado solo mira;
+  `herramientas/menu-de-fabrica.test.ts` pasa con la fila; y la prueba de «La
+  web arranca» por fila (el `h1` y el título de la pestaña son el nombre de la
+  fila) pasa en Ajustes.
+- [ ] T20 Ajustes, «Módulos»: el interruptor apaga o enciende las filas del
+  menú con el filtro de «La web arranca», sin escribir otro. Necesita: T19.
+  Cumple: RF-REG-03. Hecho cuando: apagar tesorería la saca de todo menú y
+  pantalla, también al abrir su dirección (que responde «no disponible»), y el
+  encargado no ve el interruptor.
 - [ ] T21 Los casos de punta a punta en el navegador, en claro y en oscuro, a
   375 px y en escritorio. Necesita: T17, T20. Cumple: RF-CAJ-01, RF-REG-01,
   RF-REG-03, RF-PLA-03. Hecho cuando: cada caso marcado P en `plan.md` pasa.

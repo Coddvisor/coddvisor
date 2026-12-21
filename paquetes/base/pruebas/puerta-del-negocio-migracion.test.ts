@@ -4,7 +4,7 @@
 // con las puertas de antes, y después esta.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe } from "../publico.ts";
 import { baseVacia, crearMigrador, cuentaDePrueba, MIGRADOR } from "./apoyo.ts";
 import { dosNegocios, postulante } from "./salida.ts";
 import { avisoVisible, equipo, negocioNuevo, postularComo, sembrarTalento } from "./talento.ts";
@@ -22,7 +22,7 @@ const CON_NEGOCIO = [
 
 /** Una base con todas las migraciones de antes de esta. */
 async function baseDeAntes(): Promise<PGlite> {
-  const todas = await listarMigraciones();
+  const todas = await migracionesDe("talento-comunidad");
   assert.isTrue(
     todas.some((m) => m.nombre === ESTA),
     `no está ${ESTA}`,
@@ -39,7 +39,7 @@ async function baseDeAntes(): Promise<PGlite> {
 
 /** Aplica esta migración y las que siguen. */
 async function aplicarEsta(base: PGlite): Promise<void> {
-  const todas = await listarMigraciones();
+  const todas = await migracionesDe("talento-comunidad");
   await aplicarMigraciones(
     (sql) => base.exec(sql),
     todas.filter((m) => m.nombre >= ESTA),

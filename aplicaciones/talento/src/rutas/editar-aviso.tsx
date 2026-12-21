@@ -18,10 +18,11 @@ import {
   HORAS_DE_UN_DIA,
   horasCabenEnLosDias,
   LIMITES_DE_OPCION,
-} from "@coddvisor/empleo/contratos";
+} from "@coddvisor/empleo/contratos/valores";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AreaDeTexto,
   AvisoDeError,
   Boton,
@@ -161,9 +162,10 @@ export function olvidarBorradoresDeAvisos() {
 }
 
 /**
- * Los editores abiertos, por aviso («nuevo» el del formulario nuevo). El cargador corre otra vez
- * al volver a la pestaña: con su editor abierto no toca lo escrito, porque él mismo repite su
- * envío y, si se le adelantan, creería que otra persona cambió el aviso.
+ * Los editores abiertos, por aviso («nuevo» el del formulario nuevo). El cargador puede correr otra
+ * vez con el editor abierto (al volver a la pestaña, si al-volver.ts decide releer): entonces no
+ * toca lo escrito, porque el editor mismo repite su envío y, si se le adelantan, creería que otra
+ * persona cambió el aviso.
  */
 const abiertos = new Set<string>();
 
@@ -850,7 +852,7 @@ function Editor({
           {texto("talento.editor.agregar_opcion")}
         </Boton>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}
+        <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
         {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
             es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
         <Boton
