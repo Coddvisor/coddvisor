@@ -425,8 +425,17 @@ describe("ui-web: los componentes del catálogo", () => {
     );
     assert.match(h, /<button[^>]*type="button"/);
     assert.match(h, /aria-busy="true"/);
-    assert.match(h, /disabled=""/);
+    // No se toca (aria-disabled), pero no suelta el foco: no lleva disabled (WCAG 2.4.3).
+    assert.match(h, /aria-disabled="true"/);
+    assert.notMatch(h, /\sdisabled=""/);
     assert.include(h, "bg-primary");
+    // Tampoco si la pantalla lo apaga mientras trabaja.
+    const apagado = html(
+      <Boton cargando disabled>
+        Guardar
+      </Boton>,
+    );
+    assert.notMatch(apagado, /\sdisabled=""/);
     const secundario = html(<Boton type="submit">Guardar</Boton>);
     assert.notInclude(secundario, "bg-primary");
   });

@@ -178,13 +178,23 @@ function PieDelGrupo({
   );
 }
 
-/** Una casilla sola, como aceptar algo: su texto es la etiqueta y se toca en todo su ancho. */
+/**
+ * Una casilla sola, como aceptar algo: su texto es la etiqueta y se toca en todo su ancho.
+ * Con `cargando`, mientras su cambio viaja, no cambia otra vez ni suelta el foco, como el botón.
+ */
 export function Casilla({
   etiqueta,
   ayuda,
   error,
+  cargando = false,
+  disabled,
+  onClick,
+  onChange,
   ...resto
-}: Comunes & Omit<ComponentProps<"input">, "className" | "style" | "id" | "type">) {
+}: Comunes & { readonly cargando?: boolean } & Omit<
+    ComponentProps<"input">,
+    "className" | "style" | "id" | "type"
+  >) {
   const s = grupo();
   const d = useDescripcion(ayuda, error);
   return (
@@ -194,6 +204,16 @@ export function Casilla({
           {...resto}
           type="checkbox"
           id={d.id}
+          disabled={!cargando && disabled === true}
+          aria-disabled={cargando || undefined}
+          aria-busy={cargando || undefined}
+          onClick={(e) => {
+            if (cargando) return e.preventDefault();
+            onClick?.(e);
+          }}
+          onChange={(e) => {
+            if (!cargando) onChange?.(e);
+          }}
           aria-describedby={d.describe}
           aria-invalid={error ? true : undefined}
           className={s.control()}

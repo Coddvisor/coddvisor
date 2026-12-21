@@ -27,7 +27,7 @@ export const boton = tv({
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
-    "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-busy:cursor-progress",
+    "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) aria-disabled:not-aria-busy:cursor-not-allowed aria-busy:cursor-progress",
     "[&>svg]:size-icon-md [&>svg]:shrink-0",
     FOCO,
   ],
@@ -37,14 +37,14 @@ export const boton = tv({
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
         "px-6 bg-primary text-primary-foreground",
-        "enabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
+        "enabled:not-aria-disabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
-        "motion-safe:enabled:active:translate-y-(--line-primary-edge) enabled:active:shadow-none",
-        "motion-reduce:enabled:active:bg-primary-pressed",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--line-primary-edge) enabled:not-aria-disabled:active:shadow-none",
+        "motion-reduce:enabled:not-aria-disabled:active:bg-primary-pressed",
       ],
       secundario: [
         "px-6 bg-secondary text-secondary-foreground",
-        "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
         "bg-transparent text-link underline underline-offset-4 px-1",
