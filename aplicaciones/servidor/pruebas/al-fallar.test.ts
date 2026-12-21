@@ -77,6 +77,15 @@ describe("EX-04 y RNF-DIS-03: alFallar anota todo 5xx sin datos de nadie y no de
   app.get("/cortada", () => {
     throw deLaBase("CONNECTION_CLOSED");
   });
+  app.get("/aviso/:id", () => {
+    throw deLaBase("57014");
+  });
+  // Como exigirLaPestana del sistema: un intermediario que lee la sesión antes
+  // de la ruta, y es ahí donde falla la base.
+  app.use("/pestana/*", () => {
+    throw new Error("envoltorio de Better Auth", { cause: deLaBase("57014") });
+  });
+  app.get("/pestana/negocio/:id", (c) => c.json({}));
   app.onError(alFallar);
 
   /** Lo que el pedido dejó en la consola, como lo guarda el registro del motor. */
@@ -135,6 +144,21 @@ describe("EX-04 y RNF-DIS-03: alFallar anota todo 5xx sin datos de nadie y no de
         expect(linea).not.toContain("ana@correo.pe");
         expect(linea).not.toContain("select");
       }
+  });
+
+  it("RF-TAL-16: la línea lleva el patrón de la ruta, nunca el valor que vino en la dirección", async () => {
+    const r = await pedirYAnotar("/aviso/ana@correo.pe");
+    expect(r.status).toBe(503);
+    expect(r.lineas).toEqual(["[servidor] 503 GET /aviso/:id: PostgresError 57014"]);
+    expect(r.lineas.join("\n")).not.toContain("ana@correo.pe");
+  });
+
+  it("RNF-DIS-03: si falla un intermediario (leer la sesión antes de la ruta), la línea dice la ruta pedida, no «/*»", async () => {
+    const r = await pedirYAnotar("/pestana/negocio/ana@correo.pe");
+    expect(r.status).toBe(503);
+    expect(r.lineas).toEqual([
+      "[servidor] 503 GET /pestana/negocio/:id: Error (por PostgresError 57014)",
+    ]);
   });
 
   it("EX-04: un error de quien pide sale 400 sin caché y no cuenta como falla del servidor", async () => {
