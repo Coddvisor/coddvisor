@@ -521,6 +521,11 @@ cambia cambiando el requerimiento.
 - Dado una postulación en Me interesa, cuando el negocio responde Para la
   próxima o Esta vez no, entonces cambia y la persona lee el hecho; si tenía
   una entrevista vigente, se cancela en la misma operación.
+- Dado un cambio de situación que el catálogo no tiene, o un motivo en una
+  situación que no lo lleva, cuando llega a la base por cualquier camino (no
+  solo al responder o al retirarse), entonces la base lo rechaza; olvidar a la
+  persona sí la pasa a olvidada desde cualquier situación. (Caso nuevo del
+  20-dic-2026, R28, a aprobar.)
 
 ## RF-TAL-13 La conversación
 
@@ -533,7 +538,11 @@ sobre los mensajes. Los mensajes se vacían al olvidar a la persona. (Decisión
 D2 de la fundadora, del 6-dic-2026: entra al final de la ola.) La persona
 puede silenciar la conversación, y el negocio nunca lo sabe. También puede
 bloquear al negocio: desde entonces no le escribe ni le propone entrevistas, y
-su entrevista vigente con él queda cancelada por ella. Los mensajes no tienen
+su entrevista vigente con él queda cancelada por ella. Tampoco puede postular
+a los avisos de ese negocio, y el negocio deja de ver y de leer todas las
+postulaciones de ella a sus avisos, como si se hubiera retirado; lo que ella
+ve no cambia. (Cambio del 20-dic-2026, R28, a aprobar: antes, bloquear solo
+cortaba escribir y proponer.) Los mensajes no tienen
 un tope a la vista, pero un freno contra el abuso corta a cada lado en los
 mensajes del día por postulación, en el día del local. (Cambio del
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisión 4 de R4,
@@ -556,6 +565,10 @@ cada lado en una postulación (180).
 - Dado un negocio bloqueado, cuando le escribe a la persona o le propone una
   entrevista, entonces se rechaza; su entrevista vigente con ella quedó
   cancelada por ella.
+- Dado una persona que bloqueó a un negocio, cuando postula a otro aviso de
+  ese negocio, entonces se rechaza, lee que lo bloqueó y su cupo no cambia.
+- Dado una persona que bloqueó a un negocio y tenía otra postulación a otro
+  aviso suyo, entonces el negocio no la ve en su lista ni puede leer su copia.
 
 ## RF-TAL-14 Una entrevista vigente por postulación
 
@@ -707,7 +720,11 @@ reporte llega a la cola del equipo de Coddvisor (RF-TAL-06): un caso pendiente
 por aviso, que suma los reportes. Un reporte solo anota; el equipo lo
 desestima (el aviso sigue a la vista) o retira el aviso con un motivo del
 equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
-Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
+Coddvisor. Desde el retiro, el negocio ya no lee, no responde ni escribe en
+las postulaciones que el aviso recibió hasta ese momento, ni lee su
+conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
+vuelva a publicarse. (Cambio del 20-dic-2026, R28, a aprobar: antes, retirar
+no cortaba lo que el negocio leía ni su conversación.) Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
@@ -778,6 +795,11 @@ reporta demasiado.
 - Dado un caso desestimado, entonces el aviso sigue a la vista; retirado, deja
   de mostrarse con su motivo y sus entrevistas vigentes quedan canceladas por
   Coddvisor.
+- Dado un aviso retirado con una postulación en Me interesa, cuando el negocio
+  intenta leer su copia, responderla, leer o escribir en su conversación o ver
+  su seguimiento, entonces se rechaza y lee que el equipo retiró el aviso; y
+  si el aviso vuelve a publicarse, esa postulación sigue cerrada para el
+  negocio, mientras una que llega después se lee como siempre.
 - Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
 - Dado un reporte, entonces la fila del aviso, su cara pública y el motivo
   quedan como estaban: nada que lea el negocio cambia.
