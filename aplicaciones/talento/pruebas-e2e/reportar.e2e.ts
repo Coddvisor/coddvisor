@@ -246,11 +246,23 @@ test("RF-TAL-31: la lista y la dirección de antes llevan a la dirección que se
   await expect(anonima).toHaveURL(new RegExp(`${direccion.source}\\?de=cartel$`));
   await expect(anonima.getByRole("heading", { level: 1 })).toHaveText(puesto);
 
-  // Lo que no está dice lo mismo que hoy.
+  // Un aviso que no está lo dice así, como su vista previa en el chat, y sin datos suyos: no es una
+  // dirección mal escrita ni una estafa.
+  const yaNoEsta = anonima.getByRole("heading", { level: 1 });
   await anonima.goto("/aviso/no-existe");
-  await expect(anonima.getByText(texto("talento.no_existe.titulo"))).toBeVisible();
-  // Una dirección que no cabe en la ruta tampoco existe, y no es un error.
+  await expect(yaNoEsta).toHaveText(texto("talento.enlace.no_esta"));
+  await expect(anonima.getByText(texto("talento.enlace.no_esta_descripcion"))).toBeVisible();
+  await expect(
+    anonima.getByRole("link", { name: texto("talento.no_existe.ir_a_los_avisos") }),
+  ).toBeVisible();
+  // Una dirección que no cabe en la ruta tampoco es un aviso, y no es un error.
   await anonima.goto(`/aviso/${"a".repeat(201)}`);
-  await expect(anonima.getByText(texto("talento.no_existe.titulo"))).toBeVisible();
+  await expect(yaNoEsta).toHaveText(texto("talento.enlace.no_esta"));
+  // La dirección de antes de un aviso que no está dice lo mismo.
+  await anonima.goto(`/trabajos/${crypto.randomUUID()}`);
+  await expect(yaNoEsta).toHaveText(texto("talento.enlace.no_esta"));
+  // Lo demás que no existe sigue siendo una página que no existe.
+  await anonima.goto("/no-hay-tal-pagina");
+  await expect(yaNoEsta).toHaveText(texto("talento.no_existe.titulo"));
   await anonima.context().close();
 });

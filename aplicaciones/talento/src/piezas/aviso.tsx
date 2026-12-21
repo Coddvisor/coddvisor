@@ -32,6 +32,7 @@ import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
+import { olvidarAviso } from "../lo-cargado.ts";
 import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
@@ -157,7 +158,10 @@ export async function leerAviso(
   ]);
   if (!r.ok) {
     // Lo que el servidor no acepta como referencia tampoco es un aviso.
-    if ([400, 404, 422].includes(r.estado)) return null;
+    if ([400, 404, 422].includes(r.estado)) {
+      olvidarAviso(referencia);
+      return null;
+    }
     throw new Error(r.clave);
   }
   return { ficha: r.datos, cat };

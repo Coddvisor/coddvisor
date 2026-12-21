@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { temas } from "@coddvisor/tokens";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
+import * as paraImprimir from "../src/para-imprimir.ts";
 
 const SRC = new URL("../src/", import.meta.url);
 const PREVIEW = new URL("../.storybook/preview.tsx", import.meta.url);
@@ -37,9 +38,9 @@ function cambiaElModoComoLaWeb(preview: string): string[] {
 }
 
 describe("EX-17, EX-18: las historias", () => {
-  it("cada componente exportado tiene su historia", () => {
+  it("cada componente exportado, también los de para-imprimir, tiene su historia", () => {
     const texto = historias();
-    const componentes = Object.entries(catalogo)
+    const componentes = Object.entries({ ...catalogo, ...paraImprimir })
       .filter(([nombre, valor]) => /^[A-Z]/.test(nombre) && typeof valor !== "undefined")
       .map(([nombre]) => nombre);
     assert.isNotEmpty(componentes);

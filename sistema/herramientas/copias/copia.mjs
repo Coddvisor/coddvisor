@@ -2,6 +2,8 @@
 // Lo que habla con ellos está en copiar.mjs, restaurar.mjs y guardar.mjs, que
 // usan estas funciones. Así cada decisión tiene su prueba (pruebas/copia.test.mjs).
 
+import { BASES, RELOJES } from './configuracion.mjs';
+
 // --- Las filas que trae una copia -------------------------------------------
 
 // Un nombre de la copia: entre comillas dobles (la herramienta de Supabase los
@@ -72,17 +74,42 @@ export function totalDeFilas(filas) {
 
 // --- Los esquemas que tiene que traer cada base ------------------------------
 
-// Los esquemas que crean las migraciones de una base. La configuración los
-// repite (BASES[...].esquemas) y una prueba exige que coincidan: un esquema
-// nuevo entra a la copia en el mismo cambio que lo crea.
+// Los esquemas que crean las migraciones de una base y que siguen ahí: uno que
+// una migración posterior borra ya no cuenta. Los textos van en el orden en que
+// se aplican. La configuración los repite (BASES[...].esquemas) y una prueba
+// exige que coincidan: un esquema nuevo entra a la copia en el mismo cambio que
+// lo crea.
 export function esquemasDeLasMigraciones(textos) {
   const esquemas = new Set();
   for (const texto of textos) {
-    for (const m of texto.matchAll(/create schema(?: if not exists)? ([a-z_][a-z0-9_]*)/gi)) {
-      esquemas.add(m[1].toLowerCase());
+    for (const m of texto.matchAll(/(create|drop) schema(?: if (?:not )?exists)? ([a-z_][a-z0-9_]*)/gi)) {
+      if (m[1].toLowerCase() === 'create') esquemas.add(m[2].toLowerCase());
+      else esquemas.delete(m[2].toLowerCase());
     }
   }
   return [...esquemas].sort();
+}
+
+// Las tablas de `sinDatos` que la copia trae igual: la herramienta no las dejó
+// fuera (un nombre mal escrito, una versión que cambió). Una copia así no se
+// guarda.
+export function tablasQueNoDebeTraer(filas, sinDatos) {
+  return sinDatos.filter((t) => filas.has(t)).sort();
+}
+
+// --- Cuándo se copia cada base --------------------------------------------------
+
+// Las bases que copia una corrida, con el secreto de cada una. `reloj` es el que
+// la lanzó (github.event.schedule); vacío, la corrida es a mano y copia todas.
+// Un reloj que no está en RELOJES se detiene: copiar todo cada vez que alguien
+// agrega uno multiplicaría las copias sin que nadie lo decida.
+export function basesDelReloj(reloj, bases = BASES, relojes = RELOJES) {
+  const todas = Object.entries(bases).map(([base, { secreto, reloj: suyo }]) => ({ base, secreto, suyo }));
+  const limpio = String(reloj ?? '').trim();
+  if (limpio === '') return todas.map(({ base, secreto }) => ({ base, secreto }));
+  const nombre = Object.keys(relojes).find((n) => relojes[n] === limpio);
+  if (!nombre) throw new Error(`El reloj «${limpio}» no es ninguno de los de configuracion.mjs (RELOJES): no se copia nada.`);
+  return todas.filter((b) => b.suyo === nombre).map(({ base, secreto }) => ({ base, secreto }));
 }
 
 // --- Los nombres en SQL --------------------------------------------------------
@@ -255,6 +282,20 @@ export function estadoDeLasCopias(valores) {
   return { estado: 'a medias', faltan };
 }
 
+// Lo que mira la pregunta, de los argumentos de encendidas.mjs. Cada uno es el
+// nombre de una variable de entorno, o «VARIABLE=SECRETO» cuando el paso la llena
+// con un secreto de otro nombre (la conexión de cada base: CODDVISOR_COPIA_CONEXION
+// sale de CODDVISOR_COPIA_TALENTO_CONEXION, por ejemplo). Si falta, el aviso dice
+// el nombre que se carga en el entorno «copias», que es el del secreto.
+export function variablesDeLaPregunta(argumentos, entorno) {
+  return Object.fromEntries(
+    argumentos.map((argumento) => {
+      const [variable, secreto] = argumento.split('=', 2);
+      return [secreto || variable, entorno[variable]];
+    }),
+  );
+}
+
 // --- Los dueños, al final de la restauración ------------------------------------
 
 // pg_dump escribe cada objeto y enseguida le cambia el dueño. Después vienen sus
@@ -335,9 +376,10 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
 // por fila activa y forzada, y sus políticas; y los permisos por defecto de
 // postgres, en esos esquemas y en toda la base; el texto de cada función (su
 // huella), cada disparador, restricción e índice; y los roles de Coddvisor con
-// sus atributos y quién es miembro de quién. Las restricciones se comparan sin
-// sus paréntesis: Postgres guarda «((a AND b) AND c)» y, al restaurarla, la
-// escribe «(a AND b AND c)», que es la misma regla. Una copia que trae las filas pero
+// sus atributos y quién es miembro de quién. Las restricciones y los
+// disparadores se comparan sin sus paréntesis: Postgres guarda «((a AND b) AND
+// c)» y, al restaurarla, la escribe «(a AND b AND c)», que es la misma regla (el
+// «when» de un disparador de Talento lo mostró en su ensayo, 21-dic-2026). Una copia que trae las filas pero
 // pierde un permiso deja al servicio sin poder entrar.
 export function consultaDeLaEstructura(esquemas) {
   const lista = esquemas.map(textoSql).join(', ');
@@ -377,7 +419,7 @@ from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespa
 where n.nspname in (${lista}) and p.prokind in ('f', 'p')
 union all
 select 'disparador', n.nspname || '.' || c.relname || '.' || t.tgname, '',
-       pg_catalog.pg_get_triggerdef(t.oid) || ' activo=' || t.tgenabled::text
+       regexp_replace(pg_catalog.pg_get_triggerdef(t.oid), '[()]', '', 'g') || ' activo=' || t.tgenabled::text
 from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname in (${lista}) and not t.tgisinternal
 union all

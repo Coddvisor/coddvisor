@@ -13,7 +13,6 @@
 // Lo que antes decía la portada al negocio sigue al pie de la lista hasta que tenga su página, «Para
 // negocios» (R12, solicitud 4b).
 import type { Catalogos, ListaPublica } from "@coddvisor/empleo/contratos";
-import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { existe, texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -31,6 +30,7 @@ import { useEffect, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
+import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { raiz } from "./raiz.tsx";
@@ -82,8 +82,8 @@ function ListaDeAvisos({
   elegido: string | undefined;
   conCuenta: boolean;
 }) {
-  const [avisos, setAvisos] = useState(inicial.avisos);
-  const [siguiente, setSiguiente] = useState(inicial.siguiente);
+  // Quien abre un aviso y vuelve sigue donde estaba (lo-cargado.ts).
+  const [{ avisos, siguiente }, setLista] = useState(() => listaConLoCargado(inicial));
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ladoALado = useLadoALado();
@@ -104,8 +104,9 @@ function ListaDeAvisos({
     );
     setCargando(false);
     if (!r.ok) return setError(texto(r.clave));
-    setAvisos((a) => [...a, ...r.datos.avisos]);
-    setSiguiente(r.datos.siguiente);
+    setLista(
+      recordarLista({ avisos: [...avisos, ...r.datos.avisos], siguiente: r.datos.siguiente }),
+    );
   }
 
   return (
@@ -150,7 +151,9 @@ function ListaDeAvisos({
 }
 
 function Avisos() {
-  const { conCuenta, trabajos, cat } = avisosPublicos.useLoaderData();
+  const { trabajos, cat } = avisosPublicos.useLoaderData();
+  // Si entró ya lo leyó el marco (raiz.tsx): no se pregunta otra vez.
+  const conCuenta = raiz.useLoaderData().quien.entro;
   const { aviso } = avisosPublicos.useSearch();
   if (!trabajos || !cat)
     return (
@@ -171,12 +174,11 @@ export const avisosPublicos = createRoute({
     typeof s.aviso === "string" && s.aviso !== "" ? { aviso: s.aviso } : {},
   loader: async () => {
     // Si la lista no llega, el inicio igual se ve: entrar no depende de ella.
-    const [cuenta, trabajos, cat] = await Promise.all([
-      pedir<CuentaActual>("/api/cuenta"),
+    const [trabajos, cat] = await Promise.all([
       primeraPagina().catch(() => null),
       catalogos().catch(() => null),
     ]);
-    return { conCuenta: cuenta.ok, trabajos, cat };
+    return { trabajos, cat };
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,

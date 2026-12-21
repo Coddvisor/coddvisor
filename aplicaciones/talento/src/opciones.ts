@@ -7,7 +7,7 @@ import {
   opcionEnFrase,
   sueldoEnFrase,
   sueldoEnPartes,
-} from "@coddvisor/empleo/contratos";
+} from "@coddvisor/empleo/contratos/frases";
 import { monto } from "./formato.ts";
 
 /**

@@ -1,5 +1,6 @@
 // Las recetas del catálogo de componentes. La web las usa en paquetes/ui-web.
 export {
+  anuncio,
   areaDeTexto,
   avisoDeError,
   avisoFijo,
@@ -8,7 +9,9 @@ export {
   boton,
   botonDeGoogle,
   campo,
+  cartel,
   cifra,
+  codigoQR,
   confirmacion,
   conversacion,
   copiarEnlace,
