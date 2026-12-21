@@ -6,7 +6,7 @@ Cumple: RF-TAL-02, RF-TAL-04, RF-TAL-06, RF-TAL-38
 
 > Aprobó: pendiente. Esta especificación se escribió el 20-dic-2026 sin la
 > fundadora, sobre cuatro hallazgos de una revisión de seguridad y de negocio.
-> Las cuatro decisiones de producto quedan en «Dudas», con su opción
+> Las cinco decisiones de producto quedan en «Dudas», con su opción
 > recomendada. Cuando alguien del equipo la apruebe, la sesión que lo reciba
 > escribe la línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este
 > párrafo.
@@ -66,7 +66,7 @@ Las trece preguntas de la brújula (sección 20):
 | 4. Sin que nadie explique | El error del RUC sale junto al campo, al registrar, y dice qué revisar. La corrección está en Mi cuenta, en la tarjeta de su negocio. Se comprueba con alguien sin contexto técnico |
 | 5. Qué enseña | No aplica |
 | 6. Anotar más o menos | No premia nada |
-| 7. Qué mide | Cuántos registros frenó el formato y cuántos el tope, por día, sin cuenta ni RUC |
+| 7. Qué mide | Nada nuevo. Las correcciones quedan anotadas y se pueden contar. Cuántos registros frenó el formato o el tope no se guarda: hoy no hay dónde contarlo sin anotar la cuenta, y esta ronda no lo construye |
 | 8. Qué ve otro negocio | Nada nuevo. La razón social de una empresa es pública en la SUNAT. La de una persona natural nunca se guarda (RF-TAL-04) |
 | 9. Cortar una venta | No toca ventas. El tope frena abrir un negocio nuevo, nunca uno que ya existe |
 | 10. Valores a mano | Ninguno: el tope es una regla de identidad con fecha, y el formato del RUC y su dígito son del paquete del país |
@@ -101,29 +101,45 @@ Las trece preguntas de la brújula (sección 20):
    usa otro negocio, lee lo mismo que al registrar (RF-TAL-02 y RF-TAL-38).
    Queda anotado quién lo corrigió, cuándo y cuál era el anterior. Desde el
    primer aviso enviado, el RUC ya no se corrige aquí (duda 3).
+   Lo que se supo del RUC anterior no vale para el nuevo: una consulta a la
+   SUNAT hecha antes de corregir no sirve para publicar, y la razón social que
+   se guardó del RUC anterior se borra del negocio. Si alguien pidió ese
+   negocio por el camino de R27, corregir cierra su pedido (duda 5).
 3. **Una cuenta abre pocos negocios.** Una cuenta puede abrir hasta el tope de
    la regla de identidad (duda 1; la recomendación es 3). El tope cuenta los
-   negocios que esa cuenta abrió y siguen activos, no los negocios donde la
-   invitaron: un contador que trabaja con diez negocios entra por invitación y
-   el tope no lo toca. Llegado al tope, no se registra nada y Rosa lee que ya
+   negocios que esa cuenta abrió, siguen activos y donde ella sigue siendo la
+   dueña principal. No cuenta los negocios donde la invitaron: un contador que
+   trabaja con diez negocios entra por invitación y el tope no lo toca. Tampoco
+   cuenta el negocio que el equipo le pasó a su dueña real por R27: deja de
+   contar para quien lo abrió, y no cuenta para la dueña real, que no lo abrió.
+   Llegado al tope, no se registra nada y Rosa lee que ya
    registró los negocios que se permiten por cuenta, y que si necesita otro
    escriba al equipo. Dos pedidos de la misma cuenta a la vez no pasan el tope
    entre los dos.
-4. **La razón social viene de la SUNAT.** Para el RUC de una empresa (en el
-   Perú, el que empieza con 20), la carga diaria del padrón guarda la razón
-   social que dice la SUNAT, solo para los RUC que tienen un negocio en
-   Talento. Si la SUNAT la cambia, la carga del día siguiente la cambia. La del
-   RUC de una persona natural nunca se guarda (RF-TAL-04).
+4. **La razón social viene de la SUNAT.** Para el RUC de una empresa (el que
+   el catálogo del país marca de persona jurídica; en el Perú, hoy, el que
+   empieza con 20), la carga diaria del padrón guarda la razón social que dice
+   la SUNAT, solo para los RUC que tienen un negocio en Talento y ya se
+   consultaron al enviar un aviso. Si la SUNAT la cambia, la carga del día
+   siguiente la cambia. Si la línea de ese RUC no se puede leer, la carga anota
+   que la miró y no la pudo leer. La del RUC de una persona natural, y la de
+   cualquier prefijo que el catálogo no marca de persona jurídica, nunca se
+   guarda (RF-TAL-04).
 5. **Lo público muestra las dos.** La ficha del negocio de una empresa muestra
    el nombre que escribió el negocio y, debajo, «Razón social en la SUNAT:» con
    la del padrón (duda 2). La de una persona natural no cambia: la insignia sin
    número ni nombre.
 6. **El equipo ve el RUC y la razón social.** El caso del primer aviso de una
    empresa en la cola del equipo muestra, al lado del nombre escrito, el RUC y
-   la razón social del padrón. Si la razón social todavía no llegó (el negocio
-   se registró hoy y la carga corre mañana), el caso lo dice, y el equipo no
-   puede aprobarlo hasta que llegue (duda 4). Nada automático decide: la
-   persona compara y decide, como hoy.
+   la razón social del padrón. Si la carga todavía no la miró (el negocio
+   envió su aviso hoy y la carga corre mañana), el caso lo dice, y el equipo no
+   puede aprobarlo hasta que la carga la mire (duda 4). Si la carga la miró y
+   no la pudo leer, el caso lo dice y pide mirarla en la consulta pública de la
+   SUNAT: ahí el equipo sí puede aprobar, para que ningún aviso espere para
+   siempre. Nada automático decide: la persona compara y decide, como hoy.
+   La lista de negocios del panel sigue sin mostrar el RUC ni la razón social:
+   solo el caso del primer aviso de una empresa los muestra, y esa lectura
+   queda anotada como hoy.
 7. **El RUC que no existe se dice así.** Al publicar, si el padrón dice que el
    RUC no existe, Rosa lee «Ese RUC no figura en la SUNAT. Revíselo», con el
    enlace para corregirlo si todavía puede. El RUC de baja o no habido sigue
@@ -139,9 +155,14 @@ Las trece preguntas de la brújula (sección 20):
   dos pedidos a la vez.
 - Un RUC corregido en un negocio que ya envió un aviso a publicar.
 - Una corrección sin su anotación de quién, cuándo y el RUC anterior.
-- Una razón social guardada de un RUC de persona natural.
-- Un primer aviso de una empresa aprobado sin que el equipo haya tenido a la
-  vista la razón social del padrón.
+- Un aviso publicado con la consulta de un RUC que el negocio ya no tiene.
+- Una razón social guardada de un RUC de persona natural, o la de un RUC que
+  ya no es el del negocio.
+- Un pedido de R27 abierto sobre un negocio que ya cambió de RUC.
+- Un primer aviso de una empresa aprobado antes de que la carga mire su razón
+  social.
+- Un primer aviso que espera para siempre una razón social que la carga no
+  puede leer.
 
 ## Lo que cumple
 
@@ -152,8 +173,8 @@ Las trece preguntas de la brújula (sección 20):
   padrón y lo público la muestra; el RUC que no existe tiene su propio mensaje.
   Casos en `../../RF-TAL.md`, a aprobar.
 - **RF-TAL-06 cambia:** el caso del primer aviso de una empresa trae el RUC y la
-  razón social del padrón, y no se aprueba sin ella. Casos en `../../RF-TAL.md`,
-  a aprobar.
+  razón social del padrón, y no se aprueba antes de que la carga la mire.
+  Casos en `../../RF-TAL.md`, a aprobar.
 - **RF-TAL-38 no cambia:** usa la misma revisión del RUC que construye esta
   ronda.
 
@@ -184,8 +205,11 @@ Las trece preguntas de la brújula (sección 20):
   dos aperturas a la vez de una cuenta con 2 negocios dejan uno solo.
 - Tras la carga del padrón, la ficha de una empresa muestra su razón social de
   la SUNAT, y la de una persona natural no muestra ningún nombre.
-- El caso del primer aviso de una empresa muestra RUC y razón social, y sin
-  razón social no se aprueba.
+- El caso del primer aviso de una empresa muestra RUC y razón social; antes de
+  que la carga la mire no se aprueba, y si la carga no la pudo leer, el caso
+  lo dice y sí se aprueba.
+- Una dueña que consultó su RUC, lo corrige y publica sin volver a consultar
+  no publica: la consulta del RUC anterior no vale para el nuevo.
 - Pasan las pruebas de cada caso nuevo de RF-TAL-02, 04 y 06 sobre PostgreSQL,
   y una prueba de punta a punta que nombra RF-TAL-02 recorre el error del RUC y
   su corrección en la web.
@@ -212,11 +236,24 @@ Las trece preguntas de la brújula (sección 20):
   más margen para Rosa, pero un aviso en la cola cambiaría de RUC mientras se
   lee. (c) Siempre, con el equipo: es otro camino a mano, como R27.]
 - [NECESITA ACLARACIÓN: duda 4, el primer aviso de una empresa sin razón social
-  todavía. (a) El equipo espera a la carga del día siguiente (recomendada): la
-  cola ya tarda horas, y aprobar sin comparar es justo el hueco. Paga: un
-  negocio que se registró hoy publica, como pronto, mañana. (b) El equipo
-  aprueba igual y la ficha muestra la razón social cuando llegue: más rápido,
-  pero el primer aviso sale sin comparar.]
+  todavía. (a) El equipo espera a que la carga del día siguiente la mire
+  (recomendada): la cola ya tarda horas, y aprobar sin comparar es justo el
+  hueco. Paga: como la carga solo mira los RUC que ya se consultaron al enviar
+  un aviso, toda empresa nueva publica su primer aviso, como pronto, al día
+  siguiente de enviarlo. Si la carga no puede leer la línea, el equipo aprueba
+  mirando la consulta pública de la SUNAT. (b) El equipo aprueba igual y la
+  ficha muestra la razón social cuando llegue: más rápido, pero el primer
+  aviso sale sin comparar.]
+- [NECESITA ACLARACIÓN: duda 5, qué pasa con un pedido de R27 cuando el
+  negocio pedido corrige su RUC. (a) Corregir cierra el pedido con «ya no
+  hacía falta» y quien lo pidió lee que ese RUC ya no tiene negocio y puede
+  registrarlo (recomendada): la dueña real no espera al equipo. Paga: quien
+  registró el RUC ajeno se va sin que el equipo lo mire. (b) Mientras haya un
+  pedido abierto, «Corregir mi RUC» no se ofrece y decide el equipo: nada
+  escapa a la revisión, pero la dueña real espera al equipo aunque el otro ya
+  quería soltar el RUC. En las dos, nunca queda un pedido abierto sobre un
+  negocio que ya tiene otro RUC: el equipo pasaría a la dueña real un negocio
+  con un RUC que no es el suyo.]
 
 ## Aclaraciones
 
@@ -235,3 +272,21 @@ Las trece preguntas de la brújula (sección 20):
 - La numeración. R27 está en `main`. El número R29 lo dio quien planifica Talento
   esta noche, que reservó R28 para otra ronda; si R28 no llega a `main`, el
   número igual no se repite. FA, 2026-12-20.
+- La revisión independiente del 20-dic-2026 (arquitecto y revisores de
+  concurrencia y de privacidad, leyendo el código) cambió cinco cosas. (1)
+  Hoy publicar usa la consulta más reciente del negocio, sin mirar de qué RUC
+  era: si una corrección no la dejara sin valor, un RUC corregido publicaría
+  con la insignia del anterior. Por eso el punto 2 dice que lo sabido del RUC
+  anterior no vale. (2) La duda 4 tal como estaba dejaba un estado sin salida:
+  una línea del padrón que no se puede leer (la primera medición encontró
+  tres) no daba nunca la razón social, y el aviso esperaba para siempre. Por
+  eso el punto 6 separa «todavía no la miró» de «la miró y no la pudo leer».
+  (3) El tope contaba los negocios abiertos, y R27 puede pasarle uno a la
+  dueña real: ahora cuenta solo donde quien lo abrió sigue siendo la dueña
+  principal. (4) Corregir el RUC con un pedido de R27 abierto dejaba ese
+  pedido apuntando a un negocio con otro RUC: se suma la duda 5. R27 todavía
+  no tiene plan: la ronda que se construya segunda cumple esa regla. (5) El
+  contrato de hoy de la lista de negocios del panel dice «nunca el RUC, la
+  razón social ni la dirección». Esta ronda no cambia esa lista: suma el RUC y
+  la razón social solo al caso del primer aviso de una empresa, a propósito y
+  a la vista, y nunca para una persona natural. FA, 2026-12-20.
