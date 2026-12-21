@@ -6,10 +6,15 @@
 // (Dos casos no se prueban aquí porque no tienen arreglo en una sola transacción y el ensayo de
 // cada solicitud los hace saltar en voz alta: now() que no avanza, y un nombre de restricción
 // diferida que comparte otra que no lo es. Están dichos en migrar.ts.)
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { listarMigraciones } from "../aplicar.ts";
+import { CARPETAS_DE_MIGRACIONES, carpetaDe, RAIZ_DE_LA_BASE } from "../bases.ts";
 import { migrar } from "../migrar.ts";
-import { type Migracion, migracionesDe, revisarCatalogo } from "../publico.ts";
+import { type Migracion, revisarCatalogo } from "../publico.ts";
 import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import { baseSinMigrar, candadoDe, ejecutorDePGlite, ROL } from "./migrar-apoyo.ts";
 
@@ -93,14 +98,44 @@ describe("RNF-PRO-05 (BD-05, BD-16): lo que solo se anexa lo vigila el verificad
   }
 });
 
+/** Las migraciones de las cuatro carpetas que no fijan su lock_timeout en el archivo. */
+async function sinLockTimeout(raiz = RAIZ_DE_LA_BASE): Promise<string[]> {
+  const sin: string[] = [];
+  for (const carpeta of CARPETAS_DE_MIGRACIONES) {
+    for (const m of await listarMigraciones(carpetaDe(carpeta, raiz))) {
+      if (!/^\s*set\s+local\s+lock_timeout\b/im.test(m.sql)) sin.push(`${carpeta}/${m.nombre}`);
+    }
+  }
+  return sin;
+}
+
 describe("RNF-PRO-05 (BD-15, BD-18): lo que pide la regla y el registro no cumple", () => {
-  it("toda migración fija su lock_timeout en el archivo (no solo en el guion del migrador)", async () => {
+  it("toda migración de las cuatro carpetas fija su lock_timeout en el archivo (no solo en el guion del migrador)", async () => {
     // Las 58 anteriores empiezan con «set local lock_timeout». El aplicador de
     // las pruebas y cualquier otro camino no pasan por el guion del migrador.
-    const sin = (await migracionesDe("talento-comunidad"))
-      .filter((m) => !/^\s*set\s+local\s+lock_timeout\b/im.test(m.sql))
-      .map((m) => m.nombre);
-    assert.deepStrictEqual(sin, []);
+    // Desde el paso 7 se recorren las cuatro carpetas: lo despachado, lo
+    // común, lo de la base pública y lo del ERP.
+    assert.deepStrictEqual(await sinLockTimeout(), []);
+  });
+
+  it("un archivo sin lock_timeout en migraciones-gestion/ falla", async () => {
+    const raiz = `${await mkdtemp(join(tmpdir(), "coddvisor-lock-"))}/`;
+    try {
+      for (const c of CARPETAS_DE_MIGRACIONES) await mkdir(carpetaDe(c, raiz), { recursive: true });
+      await writeFile(
+        `${carpetaDe("migraciones-gestion", raiz)}20270201090000_sin_espera.sql`,
+        "select 1;\n",
+      );
+      await writeFile(
+        `${carpetaDe("migraciones-comun", raiz)}20270201080000_con_espera.sql`,
+        "set local lock_timeout = '1s';\nselect 1;\n",
+      );
+      assert.deepStrictEqual(await sinLockTimeout(raiz), [
+        "migraciones-gestion/20270201090000_sin_espera.sql",
+      ]);
+    } finally {
+      await rm(raiz, { recursive: true, force: true });
+    }
   });
 
   it("una tabla que solo se anexa acepta solo estado «activo» (BD-18: lo que se anexa no se desactiva ni se elimina)", async () => {

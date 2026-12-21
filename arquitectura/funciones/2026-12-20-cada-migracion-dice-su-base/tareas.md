@@ -126,9 +126,9 @@ trae el resto.
   Necesita: T12, T22. Cumple: BD-16.
   Hecho cuando: «todo o nada», «dos veces no cambia nada» y «los medios se
   leen igual» pasan. (hecha por FA, 2026-12-20)
-- [ ] T27 `lock_timeout` en las cuatro carpetas, y la prueba del catálogo de
+- [x] T27 `lock_timeout` en las cuatro carpetas, y la prueba del catálogo de
   textos recorre las nuevas. Necesita: T3. Cumple: BD-15.
-  Hecho cuando: un archivo sin `lock_timeout` en `migraciones-gestion/` falla.
+  Hecho cuando: un archivo sin `lock_timeout` en `migraciones-gestion/` falla. (hecha por FA, 2026-12-20)
 - [ ] T28 02: la frase de `rol_de_puertas` en BD-14; BD-01, con la excepción
   del registro; y BD-15 por base, con el retiro y su excepción. Necesita: T17,
   T24. Cumple: BD-01, BD-14, BD-15.
