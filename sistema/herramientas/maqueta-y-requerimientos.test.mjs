@@ -709,6 +709,15 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.equal(await texto(celular, '#pub-frases'), '');
   });
 
+  test('RF-TAL-21: ninguna frase le promete al negocio qué requisitos tiene cada persona', async () => {
+    for (const [rol, ruta] of [['negocio', 'panel'], ['visita', 'entrar-negocio']]) {
+      await abrirMaqueta(celular, servidor.origen, rol, ruta);
+      const dice = await texto(celular, '#app');
+      assert.ok(dice, ruta);
+      assert.doesNotMatch(dice, /tiene (los|todos los) (\d+ )?requisitos|postulantes con sus requisitos/i, ruta);
+    }
+  });
+
   test('RF-TAL-30: los avisos de ejemplo usan el catálogo de su oficio, con sus grupos y el tope', async () => {
     await abrirMaqueta(celular, servidor.origen, 'visita', 'avisos');
     assert.deepEqual(await celular.evaluar(() => {

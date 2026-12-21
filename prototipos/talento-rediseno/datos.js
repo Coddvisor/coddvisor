@@ -327,7 +327,7 @@ window.D = {
       { t: 'Valore a Bruno León', d: 'Dejó de trabajar con usted el 03/12/2026. Se publica cuando las dos partes valoren.', ir: 'mi-gente' },
     ],
     nuevas: [
-      { t: 'Jorge Rojas postuló a Ayudante de panadería', d: 'Tiene los 3 requisitos del aviso.', h: 'Ayer', ir: 'postulantes-a1' },
+      { t: 'Jorge Rojas postuló a Ayudante de panadería', d: 'Entre a ver su experiencia y sus respuestas.', h: 'Ayer', ir: 'postulantes-a1' },
       { t: 'Atención en tienda vence en 3 días', d: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien.', h: 'Hoy', ir: 'mis-avisos' },
     ],
   },
