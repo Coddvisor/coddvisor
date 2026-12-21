@@ -72,8 +72,8 @@ ola.
   Hecho cuando: `pnpm verificar` corre las pruebas de la app y su archivo de resultados llega al informe. (hecha por DR, 2026-12-15)
 - [x] T27 La pantalla de muestra: un importe, uno de millones, una fecha, «Hoy», «Ayer» y un dato que falta, con sus textos del catálogo de la app. Necesita: T19, T21, T26. Cumple: EX-19, PL-04.
   Hecho cuando: la prueba de la muestra con jest-expo pasa para el Perú y para Chile, con los mismos valores que la prueba de formatos. (hecha por DR, 2026-12-15)
-- [ ] T28 Los flujos de Maestro: la muestra abre, y los formatos con el Perú, con Chile y con el Perú en otra zona. Necesita: T12, T27. Cumple: EX-19, PL-04.
-  Hecho cuando: en la solicitud S3, el trabajo «App en Android» corre los tres flujos y el informe los muestra.
+- [x] T28 Los flujos de Maestro: la muestra abre, y los formatos con el Perú, con Chile y con el Perú en otra zona. Necesita: T12, T27. Cumple: EX-19, PL-04.
+  Hecho cuando: en la solicitud S3, el trabajo «App en Android» corre los tres flujos y el informe los muestra. (hecha por DR, 2026-12-20)
 - [x] T29 La tarea `revisar-tienda` revisa que la versión para las tiendas no lleve la muestra, ni Chile, ni textos de Talento. No toca el flujo de GitHub: el paso que la llama lo dejó T12. Necesita: T12, T27. Cumple: EX-19.
   Hecho cuando: la prueba de `revisar-tienda` frena una versión con la muestra, y en la solicitud S3 el trabajo de Android la corre y pasa. (hecha por DR, 2026-12-17)
 - [x] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
