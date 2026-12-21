@@ -64,9 +64,7 @@ test("RF-TAL-07: al abrir un aviso de la segunda página y volver, la lista sigu
 
 test("RF-TAL-31: si el aviso ya no existe, al volver ya no está en la lista", async ({ page }) => {
   await abrirElDe37(page, 404);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    texto("talento.no_existe.titulo"),
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.enlace.no_esta"));
 
   await page.goBack();
   await expect(puesto(page, 38)).toBeVisible();
