@@ -93,7 +93,8 @@ describe("RNF-PRO-05, BD-16: la guardia del retiro y una escritura a la vez", ()
       await visita.unsafe("commit");
 
       const resultado = await retiro;
-      expect(resultado).toMatch(/^negado: .*control\.visita_por_hora tiene filas/);
+      // El mensaje trae dos renglones: lo que pasó y lo que dijo la base.
+      expect(resultado).toMatch(/^negado: [\s\S]*control\.visita_por_hora tiene filas/);
       const [sigue] = await dueno<{ hay: boolean; empleo: boolean }[]>`
         select to_regclass('control.visita_por_hora') is not null as hay,
                to_regnamespace('empleo') is not null as empleo`;
