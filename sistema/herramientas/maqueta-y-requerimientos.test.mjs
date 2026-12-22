@@ -431,12 +431,17 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await abrirMaqueta(computadora, servidor.origen, 'visita', 'avisos');
     const halla = await computadora.evaluar(() => {
       const { C, D } = window;
-      const porNombre = D.negocios.flatMap((n) => [n.nombre, n.corto].flatMap((q) => C.filtrar({ ...C.E.filtro, atajos: [], q }).map((a) => `${q}: ${a.puesto}`)));
+      // Desde R31 la lista no se busca escribiendo: solo se elige un oficio y un distrito de su lista (RF-TAL-40). Ningún campo
+      // recibe un nombre de negocio, y si uno llega como oficio o como distrito, no es de la lista y no trae ningún aviso.
+      const campos = [...document.querySelectorAll('#app form[role="search"] input:not([type="hidden"]), #app form[role="search"] textarea')].map((c) => c.id);
+      const porNombre = D.negocios.flatMap((n) => [n.nombre, n.corto].flatMap((q) => [{ oficio: q }, { distrito: q }].flatMap((f) => C.filtrar(f).map((a) => `${q}: ${a.puesto}`))));
       C.A.paleta();
       const rapido = [...document.querySelectorAll('.paleta__item')].map((i) => i.innerText).filter((t) => D.negocios.some((n) => t.includes(n.nombre) && !/Negocio,/.test(t)));
-      return { porNombre, rapido, filas: document.querySelectorAll('.paleta__item').length };
+      return { campos, porNombre, rapido, filas: document.querySelectorAll('.paleta__item').length };
     });
     assert.ok(halla.filas > 0);
+    // El único campo que se escribe es el del distrito, y solo ofrece distritos de la lista oficial.
+    assert.deepEqual(halla.campos, ['bl-distrito']);
     assert.deepEqual([halla.porNombre, halla.rapido], [[], []]);
   });
   test('RF-TAL-07: el aviso abierto sí dice el negocio, con su insignia', async () => {
@@ -1121,8 +1126,11 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.doesNotMatch(await texto(celular, '#app .det'), /\d km/);
     await tocar(celular, '#app [data-accion="postular"]');
     assert.doesNotMatch(await texto(celular, '#capas .espejo'), /km del local/);
-    await celular.evaluar(async () => { const { C } = window; C.cerrarTodo(); C.E.filtro.atajos = ['cerca']; C.ir('avisos'); await globalThis.__ver.quieta(); });
-    assert.doesNotMatch(await texto(celular, '#app'), /Independencia, Huaraz/);
+    // Desde R31 no hay «Cerca de mi casa»: la lista se filtra por el distrito que se elige, con su provincia, y un local de
+    // Huaraz no sale en el filtro de Independencia, Lima ni lleva kilómetros de una casa de Lima.
+    await celular.evaluar(async () => { const { C } = window; C.cerrarTodo(); C.ir('avisos-distrito=independencia-lima'); await globalThis.__ver.quieta(); });
+    assert.doesNotMatch(await texto(celular, '#app .lista-av'), /Independencia, Huaraz|Ayudante de panadería/);
+    assert.doesNotMatch(await texto(celular, '#app .lista-av'), /\d km/);
   });
 
   test('«Cambiar» una frase dentro de un beneficio cambia también su ficha', async () => {
@@ -1529,6 +1537,351 @@ describe('el CV a toques de la maqueta (RF-TAL-29)', () => {
     assert.ok(tarjetas.length > 80);
     assert.deepEqual(tarjetas.filter((t) => /madre|padre|\bhij[oa]s?\b|abuel|famili|cuid[ée] a |\bniñ|enferm|\btío|\bprim[oa]\b/i.test(t)), []);
     assert.ok(tarjetas.every((t) => t.split(/\s+/).length <= 25), 'cada tarjeta cabe en 25 palabras');
+  });
+});
+
+/**
+ * RF-TAL-40 en la maqueta (R31 T1): la lista pública se busca con dos campos, «Oficio» y «Distrito», y Mis avisos
+ * trae una página y «Ver más avisos». Lo demás que dibujaba la maqueta (texto libre, «Toda Lima», atajos,
+ * «Más filtros», «Ordenar por», las pestañas de Mis avisos) sale de la pantalla: la especificación lo deja fuera.
+ * Se mira a 375 px, el ancho de la tarea, y en computadora. Ninguna espera es un tiempo fijo: se espera la condición.
+ */
+describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
+  // A 375 px. La barra de la maqueta (Ver como, Pantallas, Notas) no cabe en una ventana de 375: Chrome la ensancha a unos 420
+  // y la pantalla se vería más ancha de lo que es. Por eso el «celular» es la ventana de una computadora con el marco del
+  // celular de la maqueta, de 375 px de contenido, que es lo que la pantalla ve. Lo que mide el marco lo comprueba una prueba.
+  const ANCHO_DEL_CELULAR = 375;
+  let servidor, celular, computadora;
+  before(async () => {
+    servidor = await servirCarpeta(RAIZ);
+    celular = await abrirChrome({ ancho: 1024, alto: 900, antes: AYUDAS, zona: 'America/Lima' });
+    computadora = await abrirChrome({ ...COMPUTADORA, antes: AYUDAS, zona: 'America/Lima' });
+  });
+  after(async () => {
+    await celular?.cerrar();
+    await computadora?.cerrar();
+    await servidor?.cerrar();
+  });
+  const cadaUna = () => [celular, computadora];
+
+  /** Los avisos que la lista muestra, en su orden, por su identificador. */
+  const ids = (nav) => nav.evaluar(() => [...document.querySelectorAll('#app .lista-av .av .av__puesto a')].map((a) => a.dataset.id));
+  const texto = (nav, selector) => nav.evaluar((s) => {
+    const el = document.querySelector(s);
+    return el?.checkVisibility() ? globalThis.__ver.plano(el.innerText) : '';
+  }, selector);
+  const enQue = (nav) => nav.evaluar(() => location.hash);
+  /** Elige en el campo de oficio, como lo haría la persona. */
+  const elegirOficio = (nav, valor) => nav.evaluar(async (v) => {
+    const campo = document.querySelector('#bl-oficio');
+    if (!campo) throw new Error(`No está el campo «Oficio» en ${location.hash}.`);
+    campo.value = v;
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+    await globalThis.__ver.quieta();
+  }, valor);
+  /** Escribe unas letras en el campo de distrito y devuelve lo que la lista ofrece. */
+  const escribirDistrito = (nav, letras) => nav.evaluar(async (l) => {
+    const campo = document.querySelector('#bl-distrito');
+    if (!campo) throw new Error(`No está el campo «Distrito» en ${location.hash}.`);
+    campo.value = l;
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    await globalThis.__ver.quieta();
+    return [...document.querySelectorAll('#bl-distrito-lista [data-accion="lista-distrito"]')].map((b) => ({ id: b.dataset.id, texto: b.textContent.trim() }));
+  }, letras);
+  const elegirDistrito = async (nav, letras, id) => {
+    const ofrecidos = await escribirDistrito(nav, letras);
+    assert.ok(ofrecidos.some((o) => o.id === id), `«${letras}» no ofrece ${id}: ${JSON.stringify(ofrecidos)}`);
+    await tocar(nav, `#bl-distrito-lista [data-id="${id}"]`);
+  };
+  /** Abre la maqueta; en el celular, con el marco de 375 px de contenido. */
+  const abrir = async (nav, rol, ruta) => {
+    await abrirMaqueta(nav, servidor.origen, rol, ruta, nav === celular ? { vista: 'cel' } : {});
+    if (nav !== celular) return;
+    await nav.evaluar(async (ancho) => {
+      const marco = document.getElementById('marco');
+      marco.style.width = `${ancho}px`;
+      // El marco lleva borde: se le suma lo que haga falta para que su contenido mida lo pedido.
+      marco.style.width = `${ancho + (marco.offsetWidth - marco.clientWidth)}px`;
+      await globalThis.__ver.quieta();
+    }, ANCHO_DEL_CELULAR);
+  };
+  /** Abre la lista con una dirección: así la abre quien recibe el enlace. */
+  const abrirLista = (nav, direccion = 'avisos', rol = 'visita') => abrir(nav, rol, direccion);
+  const visibles = (nav) => nav.evaluar(() => window.C.E.avisos.filter((a) => !a.estado).map((a) => a.id));
+
+  test('RF-TAL-40: el buscador son dos campos con su nombre, «Oficio» y «Distrito», y ningún otro', async () => {
+    for (const nav of cadaUna()) for (const rol of ['visita', 'persona']) {
+      await abrirLista(nav, 'avisos', rol);
+      const buscador = await nav.evaluar(() => {
+        const f = document.querySelector('#app form[role="search"]');
+        if (!f) return null;
+        const campos = [...f.querySelectorAll('input:not([type="hidden"]), select, textarea')].filter(globalThis.__ver.visible);
+        const rotulo = (c) => globalThis.__ver.plano(f.querySelector(`label[for="${c.id}"]`)?.innerText);
+        return { campos: campos.map((c) => [c.tagName.toLowerCase(), c.id, rotulo(c)]), opciones: [...(f.querySelector('#bl-oficio')?.options ?? [])].map((o) => [o.value, o.textContent.trim()]) };
+      });
+      assert.ok(buscador, `${rol}: la lista no trae su buscador`);
+      assert.deepEqual(buscador.campos, [['select', 'bl-oficio', 'Oficio'], ['input', 'bl-distrito', 'Distrito']], `${rol}: ${JSON.stringify(buscador.campos)}`);
+      // Los oficios son los del catálogo (los nueve de Talento y «Otro oficio»), sin escribirlos a mano.
+      const catalogo = await nav.evaluar(() => [['', 'Todos los oficios'], ...window.D.cv.oficios.map((o) => [o.v, o.t]), ['otro', 'Otro oficio']]);
+      assert.deepEqual(buscador.opciones, catalogo);
+    }
+  });
+
+  test('RF-TAL-40: lo que la especificación deja fuera ya no está en la lista pública', async () => {
+    const fuera = ['Puesto u oficio', 'Toda Lima', 'Cerca de mi casa', 'Más filtros', 'Ordenar por', '¿Qué busca hoy?'];
+    for (const nav of cadaUna()) for (const rol of ['visita', 'persona']) {
+      await abrirLista(nav, 'avisos', rol);
+      const dice = await texto(nav, '#app');
+      assert.deepEqual(fuera.filter((t) => dice.includes(t)), [], `${rol}: la pantalla todavía dice lo que R31 deja fuera`);
+      const controles = await nav.evaluar(() => [...document.querySelectorAll('#app [data-accion="atajo"], #app [data-accion="mas-filtros"], #app [data-cambio="orden"], #app [data-cambio="tipo"], #app input[name="q"], #app input[type="search"]')].map((n) => n.outerHTML.slice(0, 60)));
+      assert.deepEqual(controles, [], `${rol}: quedan controles de lo que R31 deja fuera`);
+    }
+  });
+
+  test('RF-TAL-40: elegir un oficio deja solo sus avisos, del más nuevo al más viejo, y la dirección lo guarda', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLista(nav);
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos publicados');
+      assert.equal(await texto(nav, '#lista-resultado'), '', 'sin filtro no hay nada que decir');
+      await elegirOficio(nav, 'cocina');
+      assert.equal(await enQue(nav), '#avisos-oficio=cocina');
+      assert.deepEqual(await ids(nav), ['a15', 'a8']);
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos publicados', 'el oficio solo no cambia el título');
+      assert.equal(await texto(nav, '#lista-resultado b'), 'Cocina');
+      await elegirOficio(nav, 'otro');
+      assert.deepEqual(await ids(nav), ['a6', 'a10']);
+      assert.equal(await texto(nav, '#lista-resultado b'), 'Otro oficio');
+    }
+  });
+
+  test('RF-TAL-40: elegir un distrito de la lista deja solo sus avisos y el título lo dice', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLista(nav);
+      const ofrecidos = await escribirDistrito(nav, 'com');
+      assert.deepEqual(ofrecidos.map((o) => o.texto), ['Comas, Lima']);
+      await tocar(nav, '#bl-distrito-lista [data-id="comas"]');
+      assert.equal(await enQue(nav), '#avisos-distrito=comas');
+      assert.deepEqual(await ids(nav), ['a3', 'a4', 'a2']);
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos en Comas, Lima');
+      assert.equal(await texto(nav, '#lista-resultado b'), 'Todos los oficios en Comas, Lima');
+      assert.equal(await nav.evaluar(() => document.querySelector('#bl-distrito').value), 'Comas, Lima', 'el campo conserva lo elegido');
+    }
+  });
+
+  test('RF-TAL-40: el oficio y el distrito se combinan, y el resultado dice con qué filtro está', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLista(nav);
+      await elegirOficio(nav, 'cocina');
+      await elegirDistrito(nav, 'san mar', 'san-martin-de-porres');
+      assert.equal(await enQue(nav), '#avisos-oficio=cocina&distrito=san-martin-de-porres');
+      assert.deepEqual(await ids(nav), ['a15', 'a8']);
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos en San Martín de Porres, Lima');
+      assert.equal(await texto(nav, '#lista-resultado b'), 'Cocina en San Martín de Porres, Lima');
+      assert.match(await texto(nav, '#lista-resultado b'), /^[^\d]*$/, 'no dice cuántos hay en total');
+      // Quitar el distrito dejando escrito nada: queda el oficio.
+      await nav.evaluar(async () => {
+        const campo = document.querySelector('#bl-distrito');
+        campo.value = '';
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        await globalThis.__ver.quieta();
+      });
+      assert.equal(await enQue(nav), '#avisos-oficio=cocina');
+    }
+  });
+
+  test('RF-TAL-40: sin avisos con ese filtro, la página lo dice y «Quitar los filtros» devuelve la lista', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLista(nav, 'avisos-oficio=cocina&distrito=comas');
+      assert.deepEqual(await ids(nav), []);
+      assert.equal(await texto(nav, '#lista-resultado b'), 'Cocina en Comas, Lima', 'dice con qué filtro está');
+      const vacia = await texto(nav, '#lista-vacia');
+      assert.ok(vacia.includes('Todavía no hay avisos con ese filtro'), vacia);
+      assert.ok(vacia.includes('Quitar los filtros'), vacia);
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('#app [data-accion="quitar-filtros"]').length), 1, 'una sola salida, no dos botones iguales');
+      await tocar(nav, '#lista-vacia [data-accion="quitar-filtros"]');
+      assert.equal(await enQue(nav), '#avisos');
+      assert.deepEqual((await ids(nav)).sort(), (await visibles(nav)).sort());
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos publicados');
+      assert.equal(await nav.evaluar(() => [document.querySelector('#bl-oficio').value, document.querySelector('#bl-distrito').value]).then((v) => v.join('|')), '|');
+    }
+  });
+
+  test('RF-TAL-40: con avisos, «Quitar los filtros» también está a la mano', async () => {
+    await abrirLista(celular, 'avisos-oficio=cocina');
+    assert.deepEqual(await ids(celular), ['a15', 'a8']);
+    await tocar(celular, '#lista-resultado [data-accion="quitar-filtros"]');
+    assert.equal(await enQue(celular), '#avisos');
+  });
+
+  test('RF-TAL-40: dos distritos con el mismo nombre no se mezclan: la lista los distingue por su provincia', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLista(nav);
+      const ofrecidos = await escribirDistrito(nav, 'independ');
+      assert.deepEqual(ofrecidos.map((o) => o.texto).sort(), ['Independencia, Huaraz', 'Independencia, Lima']);
+      await tocar(nav, '#bl-distrito-lista [data-id="independencia-lima"]');
+      assert.deepEqual(await ids(nav), ['a9', 'a10']);
+      // El local pasa a Huaraz: el filtro de Lima ya no lo trae y el de Huaraz sí.
+      await nav.evaluar(async () => { Object.assign(window.C.sede('s7'), { provincia: 'Huaraz' }); window.C.ir('avisos-distrito=independencia-lima'); await globalThis.__ver.quieta(); });
+      assert.deepEqual(await ids(nav), []);
+      await nav.evaluar(async () => { window.C.ir('avisos-distrito=independencia-huaraz'); await globalThis.__ver.quieta(); });
+      assert.deepEqual(await ids(nav), ['a9', 'a10']);
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos en Independencia, Huaraz');
+    }
+  });
+
+  test('RF-TAL-40: un aviso cuyo local no tiene distrito de la lista sale sin filtro y no sale al filtrar por distrito', async () => {
+    await abrirLista(computadora);
+    await computadora.evaluar(async () => { Object.assign(window.C.sede('s5'), { distrito: 'Pueblo nuevo', provincia: '' }); window.C.ir('avisos'); await globalThis.__ver.quieta(); });
+    assert.ok((await ids(computadora)).includes('a7'));
+    await computadora.evaluar(async () => { window.C.ir('avisos-distrito=santiago-de-surco'); await globalThis.__ver.quieta(); });
+    assert.deepEqual(await ids(computadora), ['a5', 'a6']);
+  });
+
+  test('RF-TAL-40: un oficio o un distrito que no existe no rompe la lista: se muestra sin él y se dice', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLista(nav, 'avisos-oficio=zzz&distrito=nada');
+      assert.deepEqual((await ids(nav)).sort(), (await visibles(nav)).sort());
+      const dice = await texto(nav, '#lista-aviso');
+      assert.match(dice, /oficio/i);
+      assert.match(dice, /distrito/i);
+      assert.equal(await enQue(nav), '#avisos', 'la dirección queda sin lo que no existe');
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos publicados');
+      await abrirLista(nav, 'avisos-oficio=zzz&distrito=comas');
+      assert.deepEqual(await ids(nav), ['a3', 'a4', 'a2']);
+      assert.match(await texto(nav, '#lista-aviso'), /oficio/i);
+      assert.doesNotMatch(await texto(nav, '#lista-aviso'), /distrito/i);
+      assert.equal(await enQue(nav), '#avisos-distrito=comas');
+    }
+  });
+
+  test('RF-TAL-40: quien abre la dirección ve la misma lista, y «Atrás» vuelve a la que veía', async () => {
+    for (const nav of cadaUna()) {
+      await abrirLista(nav);
+      await elegirOficio(nav, 'cocina');
+      const soloOficio = await ids(nav);
+      await elegirDistrito(nav, 'san mar', 'san-martin-de-porres');
+      const direccion = await enQue(nav);
+      const completa = await ids(nav);
+      // Otra persona recibe el enlace por WhatsApp.
+      await abrirLista(nav, direccion.slice(1));
+      assert.deepEqual(await ids(nav), completa);
+      assert.equal(await nav.evaluar(() => [document.querySelector('#bl-oficio').value, document.querySelector('#bl-distrito').value].join('|')), 'cocina|San Martín de Porres, Lima');
+      // «Atrás»: espera la condición (que la dirección cambie), no un tiempo.
+      await abrirLista(nav);
+      await elegirOficio(nav, 'cocina');
+      await elegirDistrito(nav, 'san mar', 'san-martin-de-porres');
+      await nav.evaluar(async () => {
+        const cambio = new Promise((listo) => addEventListener('hashchange', () => listo(undefined), { once: true }));
+        history.back();
+        await cambio;
+        await globalThis.__ver.quieta();
+      });
+      assert.equal(await enQue(nav), '#avisos-oficio=cocina');
+      assert.deepEqual(await ids(nav), soloOficio);
+      assert.equal(await nav.evaluar(() => document.querySelector('#bl-oficio').value), 'cocina');
+    }
+  });
+
+  /** Lo que cabe en el marco: el marco mide lo pedido y ningún control de la pantalla se sale por un lado. */
+  const cabeEnElMarco = (selectores) => {
+    const marco = document.getElementById('marco'), m = marco.getBoundingClientRect(), { visible } = globalThis.__ver;
+    const fuera = [...document.querySelectorAll(selectores)].filter(visible).filter((n) => { const r = n.getBoundingClientRect(); return r.left < m.left - 0.5 || r.right > m.right + 0.5; });
+    return { ancho: marco.clientWidth, desborda: document.getElementById('app').scrollWidth > document.getElementById('app').clientWidth, fuera: fuera.map((n) => `${n.tagName.toLowerCase()}.${[...n.classList].join('.')}#${n.id}`) };
+  };
+
+  test('RF-TAL-40: a 375 px la lista cabe, y los dos campos se leen y se tocan', async () => {
+    for (const direccion of ['avisos', 'avisos-oficio=cocina&distrito=san-martin-de-porres', 'avisos-oficio=cocina&distrito=comas', 'avisos-oficio=zzz&distrito=nada']) {
+      await abrirLista(celular, direccion);
+      const medidas = await celular.evaluar(cabeEnElMarco, '#app h1, #app h2, #app label, #app select, #app input, #app .av, #app .vacio, #app .aviso-s, #app [data-accion="quitar-filtros"], #app [data-accion="quitar-distrito"]');
+      assert.equal(medidas.ancho, ANCHO_DEL_CELULAR);
+      assert.deepEqual([medidas.desborda, medidas.fuera], [false, []], direccion);
+      const campos = await celular.evaluar(() => ['#bl-oficio', '#bl-distrito'].map((s) => { const c = document.querySelector(s), r = c.getBoundingClientRect(); return { visible: globalThis.__ver.visible(c), alto: r.height, ancho: r.width }; }));
+      for (const c of campos) assert.ok(c.visible && c.alto >= 48 && c.ancho > 200, `${direccion}: ${JSON.stringify(c)}`);
+    }
+    // La lista de distritos que se abre al escribir también cabe.
+    await abrirLista(celular);
+    await escribirDistrito(celular, 'san');
+    const abierta = await celular.evaluar(cabeEnElMarco, '#bl-distrito-lista .btn');
+    assert.deepEqual([abierta.desborda, abierta.fuera], [false, []]);
+  });
+
+  test('RF-TAL-40: al quitar los atajos de la lista, ninguna pantalla queda con un botón sin quien lo atienda', async () => {
+    await abrirLista(computadora);
+    const pantallas = await computadora.evaluar(() => Object.entries(window.C.RUTAS).flatMap(([ruta, r]) => r.roles.map((rol) => [rol, r.p ? `${ruta}-${r.p}` : ruta])));
+    const huerfanas = [];
+    // La postulación cerrada de la maqueta (p4) es la que ofrecía «Ver avisos sin experiencia», un atajo que ya no existe.
+    for (const [rol, ruta] of [...pantallas, ['persona', 'postulacion-p4']]) {
+      await irEnMaqueta(computadora, rol, ruta);
+      const sin = await computadora.evaluar(() => [...new Set([...document.querySelectorAll('#app [data-accion], #capas [data-accion]')].map((b) => b.dataset.accion))].filter((a) => !window.C.A[a]));
+      if (sin.length) huerfanas.push(`${rol} ${ruta}: ${sin.join(', ')}`);
+    }
+    assert.deepEqual(huerfanas, [], 'un botón que no hace nada: se dibuja una acción que ninguna parte de la maqueta atiende');
+  });
+
+  test('RF-TAL-40: la postulación cerrada lleva a la lista de avisos sin prometer un atajo que la lista ya no tiene', async () => {
+    for (const nav of cadaUna()) {
+      await abrir(nav, 'persona', 'postulacion-p4');
+      const salida = await nav.evaluar(() => {
+        const b = [...document.querySelectorAll('#app .tarjeta a.btn[href="#avisos"], #app .tarjeta button.btn')].find((x) => globalThis.__ver.visible(x) && x.closest('section')?.querySelector('h2')?.textContent.includes('se cerró'));
+        return b ? { etiqueta: globalThis.__ver.plano(b.textContent), enlace: b.getAttribute('href'), etiquetaDeAccion: b.dataset.accion ?? null } : null;
+      });
+      assert.ok(salida, 'la postulación cerrada no ofrece una salida a la lista');
+      assert.equal(salida.enlace, '#avisos', 'la salida es un enlace a la lista, no una acción que filtra');
+      assert.equal(salida.etiqueta, 'Ver los avisos');
+      await tocar(nav, '#app a.btn[href="#avisos"]');
+      assert.equal(await enQue(nav), '#avisos');
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos publicados');
+    }
+  });
+
+  // ---------- Mis avisos ----------
+  /** Los avisos de la tabla de Mis avisos, por su identificador. */
+  const filas = (nav) => nav.evaluar(() => [...document.querySelectorAll('#app tbody tr a[href^="#postulantes-"]')].map((a) => a.getAttribute('href').slice('#postulantes-'.length)));
+
+  test('RF-TAL-40: Mis avisos trae una página y «Ver más avisos» hasta el último, cada aviso una vez', async () => {
+    for (const nav of cadaUna()) {
+      await abrir(nav, 'negocio', 'mis-avisos');
+      const total = await nav.evaluar(() => window.C.E.avisos.filter((a) => a.negocio === window.D.negocioSesion).length);
+      const pagina = await nav.evaluar(() => window.D.paginaDeAvisos);
+      assert.ok(pagina >= 1 && pagina < total, `la maqueta necesita más avisos (${total}) que una página (${pagina}) para mostrar «Ver más»`);
+      const primera = await filas(nav);
+      assert.equal(primera.length, pagina);
+      assert.equal(await texto(nav, '#app [data-accion="mas-avisos"]'), 'Ver más avisos');
+      // Del más nuevo al más viejo.
+      assert.deepEqual(primera, ['a1', 'a12', 'a13']);
+      await tocar(nav, '#app [data-accion="mas-avisos"]');
+      const todos = await filas(nav);
+      assert.deepEqual(todos, ['a1', 'a12', 'a13', 'a2', 'a11']);
+      assert.equal(new Set(todos).size, total, 'cada aviso, una vez, también el más antiguo');
+      assert.equal(await texto(nav, '#app [data-accion="mas-avisos"]'), '', 'en la última página ya no hay «Ver más»');
+    }
+  });
+
+  test('RF-TAL-40: Mis avisos ya no se filtra por pestañas y vuelve a su primera página al volver', async () => {
+    for (const nav of cadaUna()) {
+      await abrir(nav, 'negocio', 'mis-avisos');
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('#app input[name="filtro-av"], #app .pildoras').length), 0, 'sin pestañas de situación');
+      assert.doesNotMatch(await texto(nav, '#app'), /Por vencer|Cerrados\s+\d|Abiertos\s+\d/);
+      await tocar(nav, '#app [data-accion="mas-avisos"]');
+      assert.equal((await filas(nav)).length, 5);
+      await irEnMaqueta(nav, 'negocio', 'panel');
+      await irEnMaqueta(nav, 'negocio', 'mis-avisos');
+      assert.equal((await filas(nav)).length, await nav.evaluar(() => window.D.paginaDeAvisos));
+    }
+  });
+
+  test('RF-TAL-40: a 375 px Mis avisos, con su «Ver más avisos», cabe y el botón se toca', async () => {
+    await abrir(celular, 'negocio', 'mis-avisos');
+    // La tabla se desliza de lado dentro de su caja, como en todo Mis avisos de hoy: se mide la caja, no cada columna.
+    const medir = () => celular.evaluar(cabeEnElMarco, '#app h1, #app [data-accion="mas-avisos"], #app .tabla-caja');
+    const antes = await medir();
+    assert.equal(antes.ancho, ANCHO_DEL_CELULAR);
+    assert.deepEqual([antes.desborda, antes.fuera], [false, []]);
+    const boton = await celular.evaluar(() => { const r = document.querySelector('#app [data-accion="mas-avisos"]').getBoundingClientRect(); return { alto: r.height, ancho: r.width }; });
+    assert.ok(boton.alto >= 48 && boton.ancho >= 48, JSON.stringify(boton));
+    await tocar(celular, '#app [data-accion="mas-avisos"]');
+    const despues = await medir();
+    assert.deepEqual([despues.desborda, despues.fuera], [false, []]);
   });
 });
 

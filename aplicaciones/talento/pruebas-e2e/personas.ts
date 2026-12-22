@@ -24,6 +24,8 @@ export const PERSONAS = {
   caido: { correo: "persona-de-google-caido@example.com", nombre: "Persona de Prueba" },
   soporte: { correo: "persona-de-soporte@example.com", nombre: "Persona de Prueba" },
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
+  // R12, T83: la persona con su perfil listo que todavía no postuló; mide «Quiero postular» (herramientas/medir.ts).
+  personaQueMide: { correo: "persona-que-mide@example.com", nombre: "Persona Mide" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
@@ -249,4 +251,8 @@ export const PERSONAS = {
     correo: "persona-retirada-de-postulantes@example.com",
     nombre: "Persona Retirada",
   },
+  // R29, RF-TAL-02: la que escribe mal su RUC, lee el error junto al campo y lo corrige.
+  rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
+  // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
+  rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
 } as const;

@@ -12,7 +12,7 @@
   // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
   // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
   // La 7 marca la dirección revisada de cada sede y las entrevistas que ya tuvo cada persona.
-  const CLAVE = 'talento-maqueta-8';
+  const CLAVE = 'talento-maqueta-9';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -217,8 +217,7 @@
       persona: copia(D.persona), alertas: copia(D.alertas), plan: D.planActual, usadas: D.publicacionesUsadas,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroAv: 'abiertos', filtroGente: 'todos', calc: 5,
-      filtro: { tipo: '', atajos: [], orden: 'recientes', q: '', donde: '', jornada: '', dias: '', pagoMin: '' },
+      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
       // El panel del equipo de Coddvisor: quién del equipo mira, si dio el código de su app y lo que decidió.
       eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
@@ -233,7 +232,8 @@
 
   // ---------- Rutas ----------
   const R = (C.RUTAS = {
-    avisos: { roles: ['visita', 'persona'], t: 'Avisos' },
+    // filtros: lo que sigue a «avisos-» es el filtro de la lista (RF-TAL-40), no otra pantalla: al elegirlo, la pantalla no sube ni vuelve a entrar.
+    avisos: { roles: ['visita', 'persona'], t: 'Avisos', filtros: true },
     aviso: { roles: ['visita', 'persona', 'negocio'], t: 'Un aviso', p: 'a1' },
     negocio: { roles: ['visita', 'persona', 'negocio'], t: 'La página de un negocio', p: 'trigo' },
     entrar: { roles: ['visita'], t: 'Entrar', p: 'persona' },
@@ -263,7 +263,9 @@
   const INICIO = { visita: 'avisos', persona: 'avisos', negocio: 'panel', equipo: 'cifras' };
   const NOMBRES = Object.keys(R).sort((a, b) => b.length - a.length);
   C.leer = (hash = location.hash.slice(1)) => {
-    const h = decodeURIComponent(hash);
+    // Una dirección mal copiada («%» suelto) no rompe la maqueta: se lee como viene.
+    let h = hash;
+    try { h = decodeURIComponent(hash); } catch { /* se lee tal cual */ }
     for (const n of NOMBRES) if (h === n || h.startsWith(n + '-')) return { ruta: n, param: h.slice(n.length + 1) || R[n].p || '' };
     return { ruta: INICIO[E.rol], param: R[INICIO[E.rol]].p || '' };
   };
@@ -395,7 +397,7 @@
     const { ruta, param } = C.leer();
     const r = R[ruta];
     if (!r.roles.includes(E.rol)) { E.rol = r.roles.includes('persona') ? 'persona' : r.roles[0]; C.guardar(); }
-    const clave = ruta + '-' + param + '-' + E.rol;
+    const clave = ruta + '-' + (r.filtros ? '' : param) + '-' + E.rol;
     const misma = clave === rutaAnterior;
     const antes = misma ? rollo() : null;
     const y = antes ? antes.scrollTop : 0;
