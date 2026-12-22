@@ -302,6 +302,10 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
 
   it("RNF-PRO-08: corre en macOS, compila para el simulador y corre los mismos flujos", () => {
     assert.match(iphone, /runs-on: macos-/);
+    // Expo 59 pide Swift 6.2, que llega con Xcode 26. En macos-15 el Xcode de
+    // fábrica es el 16.4, con Swift 6.1, y la compilación falla.
+    const macos = Number(/^ {4}runs-on: macos-(\d+)$/m.exec(iphone)?.[1]);
+    assert.isAtLeast(macos, 26, "la máquina del flujo trae un Xcode viejo para la app");
     assert.match(iphone, /PLATAFORMA: ios/);
     assert.match(iphone, /xcrun simctl boot/);
     assert.match(iphone, /node herramientas\/flujos-en-el-aparato\.mjs ios/);

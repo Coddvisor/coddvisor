@@ -47,7 +47,10 @@ concurrency:
 jobs:
   app-en-iphone:
     name: App en iPhone
-    runs-on: macos-15
+    # macos-26, y no una imagen más vieja: Expo 59 pide Swift 6.2, que llega con
+    # Xcode 26. En macos-15 el Xcode de fábrica es el 16.4, con Swift 6.1, y la
+    # compilación falla al resolver los paquetes («Swift tools version 6.2.0»).
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
