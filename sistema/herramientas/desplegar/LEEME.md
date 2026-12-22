@@ -59,8 +59,12 @@ Cambio del 2-dic-2026: antes esperaba la aprobación de un administrador,
       prueba la base.
    7. Por eso, después, pide por el Worker, como cualquiera, una página de la
       comunidad que lee la base (`/espacios`, con una cookie de Coddvisor para
-      que el Worker no la sirva de lo guardado). Tiene que salir como página,
-      con 200 (abierta) o 404 (cerrada) y desde la región de la base. Un 500 es
+      que el Worker no la sirva de lo guardado), y le pregunta en qué región
+      corrió la función (`x-coddvisor-que-region`): desde el 22-dic-2026 el
+      Worker quita de la comunidad lo que agrega Supabase, también
+      `x-sb-edge-region`, y la dice con la suya (`x-coddvisor-region`) solo a
+      quien la pregunta. Tiene que salir como página, con 200 (abierta) o 404
+      (cerrada) y desde la región de la base. Un 500 es
       la base que no responde: la corrida falla y dice qué revisar. Si la
       página no llega a la función (la dirección no responde, todavía no está
       conectada o la responde el Worker solo), si la función no atiende la

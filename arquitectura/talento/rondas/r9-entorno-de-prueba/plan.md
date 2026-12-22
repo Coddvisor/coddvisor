@@ -136,6 +136,12 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   `TALENTO_CUENTAS_INVITADAS`, `TALENTO_MIGRAR_CONEXION` y
   `TALENTO_TRABAJOS_SECRETO`. Faltan los dos del padrón. Solo se revisaron los
   nombres, no los valores. A2 queda a medias por esos dos.)
+  **Uno más (22-dic-2026):** `TALENTO_REPARTIDOR_SECRETO`, el secreto que
+  comparten la función y el Worker: 32 caracteres o más, solo letras, números,
+  guion y guion bajo. Lo genera y lo guarda un administrador, **antes** de unir
+  la solicitud que lo estrena. Sirve, por ejemplo,
+  este mandato, que lo genera y lo guarda sin mostrarlo:
+  `openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | gh secret set TALENTO_REPARTIDOR_SECRETO --env talento --repo Coddvisor/coddvisor`.
   **Dos secretos más (17-dic-2026):** `BASE_DE_DATOS_URL_PADRON`
   (`coddvisor_entrada_padron`) y `BASE_DE_DATOS_URL_TRABAJOS`
   (`coddvisor_entrada_vigia`), para «Padrón de la SUNAT». Su forma está en el
@@ -536,7 +542,8 @@ mismo cambio y al principio solo entra el equipo (14-dic-2026).**
     sale al público apenas se une, con diseños viejos y nuevos mezclados,
     mientras `noindex` y la lista de invitados la mantienen cerrada. Cada
     publicación rota el secreto compartido de la puerta, y `/api` responde 403
-    unos minutos en cada una.
+    unos minutos en cada una. (Cambio del 22-dic-2026: ya no. El secreto es el
+    del entorno, `TALENTO_REPARTIDOR_SECRETO`, y no cambia al publicar.)
   - **Se mantiene `noindex` (confirmado el 15-dic-2026).** La web real lleva `X-Robots-Tag: noindex` hasta
     abrir, como la maqueta, y la comprobación de T42 lo mira. La dirección
     ya no es una que no se anuncia: es la definitiva.

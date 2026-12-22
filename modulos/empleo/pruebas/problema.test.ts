@@ -67,3 +67,13 @@ describe("RF-TAL-23: lo que ya se lee cerrado no recibe respuesta", () => {
     });
   });
 });
+
+describe("RF-TAL-17 y RF-TAL-13: retirar y bloquear tienen cada uno su texto", () => {
+  it.each([
+    ["CV174", "talento.errores.aviso_retirado_por_el_equipo"],
+    ["CV175", "talento.errores.conversacion_cerrada_por_retiro"],
+    ["CV176", "talento.errores.usted_bloqueo_al_negocio"],
+  ])("RF-TAL-17 y RF-TAL-13: %s sale 409 con %s", (code, clave) => {
+    expect(falloDeLaBase({ code })).toEqual({ status: 409, clave });
+  });
+});

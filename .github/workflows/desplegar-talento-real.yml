@@ -22,10 +22,15 @@
 # uniones y más de una hora en una racha. Después espera a «Migraciones de
 # Talento», para que la función no salga antes que las tablas que usa, y mira
 # que no haya llegado a main otro cambio de lo que publica (si llegó, la corrida
-# se cancela y queda en gris: ese cambio trae la suya). Cada corrida cambia el
-# secreto que comparten la función y el Worker: desde que se guarda hasta que se
-# publica el Worker (unos minutos, porque en medio se arman las funciones), /api
-# responde 403.
+# se cancela y queda en gris: ese cambio trae la suya). El secreto que comparten
+# la función y el Worker es TALENTO_REPARTIDOR_SECRETO, del entorno «talento»:
+# cada corrida escribe el mismo en los dos lados, así que, salvo en el estreno o
+# el día que se cambie, una falla a medias no los desacompasa (cambio del 22-dic-2026: antes nacía uno nuevo en cada
+# corrida; ese día una falla de Docker después de guardarlo dejó /api en 403 por
+# 21 minutos). Lo genera y lo guarda un administrador, y el flujo nunca crea uno.
+# Cambiarlo es cambiar el secreto del entorno y correr este flujo: desde que se
+# guarda en la función hasta que se publica el Worker, /api responde 403, y si
+# la corrida falla en ese tramo sigue así hasta que otra termine.
 #
 # Antes de guardar un secreto o publicar algo, se niega si el proyecto de
 # Supabase no está en sa-east-1 (RNF-PRI-04). Al terminar comprueba, sin ningún
@@ -37,8 +42,9 @@
 # atrás: la versión anterior del Worker no cambia la función. Si falla otra
 # cosa, volver atrás es promover la versión anterior en el panel de Cloudflare
 # (Implementaciones): es la publicación anterior de la web, y
-# la dirección nunca queda vacía. Como cada corrida cambia el secreto, con esa
-# versión /api puede responder 403 hasta volver a correr el flujo.
+# la dirección nunca queda vacía. Pero si desde la última publicación buena se
+# estrenó o cambió el secreto, esa versión puede traer el anterior y /api
+# responder 403: entonces se corre el flujo otra vez.
 #
 # Cada paso ve solo lo que usa: el token de Supabase y el de Cloudflare nunca
 # están juntos en el mismo paso. Nada se escribe en el registro ni en el entorno
@@ -70,7 +76,7 @@ on:
       - '.github/workflows/desplegar-talento-real.yml'
       # Lo que es solo de la base del ERP no publica Talento: su carpeta de
       # migraciones, su sello y sus correcciones, su foto y su siembra (plan del
-      # paso 7, D11). Cada publicación deja /api en 403 unos minutos.
+      # paso 7, D11). Publicar lo que no cambió no sirve de nada.
       - '!paquetes/base/migraciones-gestion/**'
       - '!paquetes/base/migraciones-gestion.*'
       - '!paquetes/base/foto-gestion/**'
@@ -282,10 +288,61 @@ jobs:
         run: >-
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --dry-run
           --config "$RUNNER_TEMP/talento/wrangler.json" --outdir "$RUNNER_TEMP/talento/ensayo"
-      # El secreto que comparten la función y el Worker nace aquí, nuevo en cada
-      # corrida. Va primero a la función (desde ahí rechaza al Worker anterior) y
-      # queda en un archivo para el Worker. Si algo falla después de este paso,
-      # /api responde 403 hasta volver a correr el flujo; las páginas no cambian.
+      # Antes de publicar nada: un valor con comillas, barras, signos de dinero o
+      # saltos de línea rompería el archivo de variables de la función. El secreto
+      # del repartidor, además, lleva 32 caracteres o más, todos de los que caben
+      # en un encabezado y en un JSON. Se rechaza aquí, sin decir el valor y sin
+      # el token de Supabase.
+      - name: Revisar las llaves antes de publicar
+        if: steps.vigente.outputs.publicar == 'true'
+        env:
+          TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
+          GOOGLE_CLIENTE_ID: ${{ secrets.GOOGLE_CLIENTE_ID }}
+          GOOGLE_CLIENTE_SECRETO: ${{ secrets.GOOGLE_CLIENTE_SECRETO }}
+          TALENTO_REPARTIDOR_SECRETO: ${{ secrets.TALENTO_REPARTIDOR_SECRETO }}
+        run: |
+          set -euo pipefail
+          LC_ALL=C
+          if ! [[ "$TALENTO_REPARTIDOR_SECRETO" =~ ^[A-Za-z0-9_-]{32,}$ ]]; then
+            echo "::error::Falta TALENTO_REPARTIDOR_SECRETO en el entorno «talento», o no tiene 32 caracteres o más, solo letras, números, guion y guion bajo. No se publica nada."
+            exit 1
+          fi
+          for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN; do
+            case "${!nombre}" in
+              "") echo "::error::Falta $nombre. No se publica nada."; exit 1 ;;
+              *[\"\\$\`$'\n\r']*) echo "::error::$nombre trae un carácter que rompería el archivo de variables (comillas, barra, signo de dinero o salto de línea). No se publica nada."; exit 1 ;;
+            esac
+          done
+      # Antes de tocar el secreto: «trabajos» no tiene la puerta de /api (la suya
+      # es el secreto del reloj, que no nace aquí), así que desplegarla no cierra
+      # nada, y baja la imagen de Docker con que se arman las dos funciones. Si
+      # Docker no puede (el 22-dic-2026 respondió «toomanyrequests» y, con el
+      # secreto ya cambiado, /api quedó en 403 por 21 minutos), se reintenta; si
+      # tampoco, la corrida termina aquí sin haber tocado la puerta. Sin el pase de
+      # Supabase en el encabezado, como pide config.toml. La CLI arma cada función
+      # con Docker, que trae el runner.
+      - name: Desplegar la función trabajos, antes de tocar el secreto
+        if: steps.vigente.outputs.publicar == 'true'
+        working-directory: aplicaciones/servidor
+        env:
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -uo pipefail
+          for intento in 1 2 3 4 5; do
+            if supabase functions deploy trabajos --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes; then
+              exit 0
+            fi
+            # Después del último intento no se espera: la corrida dice ya que falló.
+            [ "$intento" -lt 5 ] || break
+            echo "Intento $intento: la función trabajos no se desplegó; se espera y se intenta otra vez."
+            sleep $((intento * 20))
+          done
+          echo "::error::La función trabajos no se pudo desplegar ni reintentando. El secreto no cambió en esta corrida: /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403. Vuelva a correr este flujo más tarde."
+          exit 1
+      # El secreto que comparten la función y el Worker es el del entorno: el mismo
+      # en cada corrida. Va primero a la función y queda en un archivo para el
+      # Worker. Solo el día que se cambia, /api responde 403 entre los dos.
       - name: Guardar el secreto compartido y las llaves de Google en Supabase
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -293,41 +350,41 @@ jobs:
           TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
           GOOGLE_CLIENTE_ID: ${{ secrets.GOOGLE_CLIENTE_ID }}
           GOOGLE_CLIENTE_SECRETO: ${{ secrets.GOOGLE_CLIENTE_SECRETO }}
+          TALENTO_REPARTIDOR_SECRETO: ${{ secrets.TALENTO_REPARTIDOR_SECRETO }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           umask 077
-          # Un valor con comillas, barras, signos de dinero o saltos de línea rompería el
-          # archivo de variables. Se rechaza sin decir el valor.
-          for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN; do
-            case "${!nombre}" in
-              "") echo "::error::Falta $nombre. No se publica nada."; exit 1 ;;
-              *[\"\\$\`$'\n\r']*) echo "::error::$nombre trae un carácter que rompería el archivo de variables (comillas, barra, signo de dinero o salto de línea). No se publica nada."; exit 1 ;;
-            esac
-          done
           carpeta="$RUNNER_TEMP/talento-secretos"
           mkdir -p "$carpeta"
           trap 'rm -f "$carpeta/funcion.env"' EXIT
-          SECRETO="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
-          printf '::add-mask::%s\n' "$SECRETO"
           printf 'REPARTIDOR_SECRETO="%s"\nTALENTO_ORIGEN="%s"\nGOOGLE_CLIENTE_ID="%s"\nGOOGLE_CLIENTE_SECRETO="%s"\n' \
-            "$SECRETO" "$TALENTO_ORIGEN" "$GOOGLE_CLIENTE_ID" "$GOOGLE_CLIENTE_SECRETO" > "$carpeta/funcion.env"
-          printf '{"CODDVISOR_TALENTO_SECRETO":"%s"}' "$SECRETO" > "$carpeta/worker.json"
+            "$TALENTO_REPARTIDOR_SECRETO" "$TALENTO_ORIGEN" "$GOOGLE_CLIENTE_ID" "$GOOGLE_CLIENTE_SECRETO" > "$carpeta/funcion.env"
+          printf '{"CODDVISOR_TALENTO_SECRETO":"%s"}' "$TALENTO_REPARTIDOR_SECRETO" > "$carpeta/worker.json"
           supabase secrets set --project-ref "$TALENTO_SUPABASE_PROYECTO" --env-file "$carpeta/funcion.env"
       # Sin el pase de Supabase en el encabezado, como pide config.toml: la puerta
-      # es el secreto del repartidor. La CLI arma cada función con Docker, que trae el runner.
-      # «talento» va al final: desde que arranca con el secreto nuevo, /api responde 403
-      # hasta que se publica el Worker, y así la espera es lo más corta posible.
-      - name: Desplegar las funciones talento y trabajos
+      # es el secreto del repartidor. Va al final, con la imagen de Docker ya
+      # bajada por el paso de «trabajos»: el día que el secreto se cambia, /api
+      # responde 403 hasta que sale el Worker, y así la espera es corta.
+      - name: Desplegar la función talento
         if: steps.vigente.outputs.publicar == 'true'
         working-directory: aplicaciones/servidor
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          set -euo pipefail
-          supabase functions deploy trabajos --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes
-          supabase functions deploy talento --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes
+          set -uo pipefail
+          for intento in 1 2 3 4 5; do
+            if supabase functions deploy talento --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes; then
+              exit 0
+            fi
+            # Después del último intento no se espera: la corrida dice ya que falló.
+            [ "$intento" -lt 5 ] || break
+            echo "Intento $intento: la función talento no se desplegó; se espera y se intenta otra vez."
+            sleep $((intento * 20))
+          done
+          echo "::error::La función talento no se pudo desplegar ni reintentando. /api sigue atendiendo con la versión anterior, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Vuelva a correr este flujo (pestaña Actions, desde main); si vuelve a fallar aquí, no es un tropiezo: revise el registro de este paso y avise."
+          exit 1
       # El único paso que ve el token de Cloudflare, y no ve el de Supabase.
       - name: Publicar el Worker coddvisor-talento
         if: steps.vigente.outputs.publicar == 'true'
@@ -336,9 +393,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           trap 'rm -f "$RUNNER_TEMP/talento-secretos/worker.json"' EXIT
-          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --config "$RUNNER_TEMP/talento/wrangler.json" --secrets-file "$RUNNER_TEMP/talento-secretos/worker.json"
+          for intento in 1 2 3; do
+            if "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --config "$RUNNER_TEMP/talento/wrangler.json" --secrets-file "$RUNNER_TEMP/talento-secretos/worker.json"; then
+              exit 0
+            fi
+            [ "$intento" -lt 3 ] || break
+            echo "Intento $intento: el Worker no se publicó; se espera y se intenta otra vez."
+            sleep $((intento * 20))
+          done
+          echo "::error::El Worker no se pudo publicar ni reintentando: sigue la versión anterior. /api atiende, salvo que ya respondiera 403, o que se haya estrenado o cambiado TALENTO_REPARTIDOR_SECRETO y ninguna corrida haya terminado bien desde entonces: en ese caso responde 403. Vuelva a correr este flujo (pestaña Actions, desde main)."
+          exit 1
       # Como cualquiera desde afuera, sin ningún secreto. Espera y reintenta,
       # porque la publicación tarda en llegar a todo Cloudflare. Si no responde
       # así, termina en rojo y dice qué hacer.
@@ -379,7 +445,7 @@ jobs:
             echo "::error::La web y /api responden, pero el enlace de un aviso no. No vuelva a la versión anterior: no cambia la función. Revise el registro de la función talento en Supabase y el del Worker, y vuelva a correr este flujo."
             exit 1
           fi
-          echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise."
+          echo "::error::Talento no responde como debe. Vuelva a la versión anterior en el panel de Cloudflare (Implementaciones) y avise. Ojo: si desde la última publicación buena se estrenó o cambió TALENTO_REPARTIDOR_SECRETO, la versión anterior puede responder 403 en /api; en ese caso corra este flujo otra vez en vez de volver atrás."
           exit 1
 
   # Cancela la corrida que quedó reemplazada por un cambio más nuevo: así queda

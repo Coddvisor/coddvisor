@@ -165,10 +165,14 @@ describe("RF-TAL-13: silenciar y bloquear, por las rutas", () => {
     expect(propone.status).toBe(409);
     expect((await problema(propone)).clave).toBe("talento.errores.no_recibe_del_negocio");
 
-    // El negocio ve una cancelación de la persona, nunca la palabra bloqueo.
-    const s = await (await seguimiento(c.g, c.id)).text();
+    // Desde R28 el negocio tampoco la sigue: responde igual que con una que no existe, y nunca dice bloqueo.
+    const suya = await seguimiento(c.g, c.id);
+    const ninguna = await seguimiento(c.g, crypto.randomUUID());
+    expect([suya.status, ninguna.status]).toEqual([404, 404]);
+    const s = await suya.text();
+    expect(s).toBe(await ninguna.text());
     expect(s).not.toContain("bloque");
-    expect(s).toContain(entrevista);
+    expect(s).not.toContain(entrevista);
   });
 
   it("RF-TAL-13: otra persona no silencia ni bloquea una postulación ajena (404)", async () => {
