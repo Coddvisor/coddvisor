@@ -301,14 +301,23 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
   });
 
   it("RNF-PRO-08: corre en macOS, compila para el simulador y corre los mismos flujos", () => {
-    assert.match(iphone, /runs-on: macos-/);
-    // Expo 59 pide Swift 6.2, que llega con Xcode 26. En macos-15 el Xcode de
-    // fábrica es el 16.4, con Swift 6.1, y la compilación falla.
-    const macos = Number(/^ {4}runs-on: macos-(\d+)$/m.exec(iphone)?.[1]);
-    assert.isAtLeast(macos, 26, "la máquina del flujo trae un Xcode viejo para la app");
+    // Una imagen con su número, no «latest»: el flujo no cambia de máquina solo.
+    assert.match(iphone, /^ {4}runs-on: macos-\d+$/m);
     assert.match(iphone, /PLATAFORMA: ios/);
     assert.match(iphone, /xcrun simctl boot/);
     assert.match(iphone, /node herramientas\/flujos-en-el-aparato\.mjs ios/);
+  });
+
+  it("RNF-PRO-08: elige un Xcode 26 antes de compilar, y dice si la máquina no lo trae", () => {
+    // Expo 59 pide Swift 6.2, que llega con Xcode 26. El Xcode de fábrica de
+    // una imagen puede ser más viejo (en macos-15, el 16.4, con Swift 6.1): el
+    // flujo no depende de él.
+    const elige = iphone.indexOf('sudo xcode-select -s "$xcode"');
+    const compila = iphone.indexOf("run construir");
+    assert.isAbove(elige, 0, "falta el paso que elige el Xcode");
+    assert.isBelow(elige, compila, "el Xcode se elige antes de compilar");
+    assert.match(iphone, /xcode=\$\(ls -d \/Applications\/Xcode_26\*\.app/);
+    assert.match(iphone, /no trae Xcode 26/);
   });
 
   it("RNF-PRO-08: sin app, dice que no hay app que probar y no hace nada más", () => {

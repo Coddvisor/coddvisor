@@ -47,10 +47,11 @@ concurrency:
 jobs:
   app-en-iphone:
     name: App en iPhone
-    # macos-26, y no una imagen más vieja: Expo 59 pide Swift 6.2, que llega con
-    # Xcode 26. En macos-15 el Xcode de fábrica es el 16.4, con Swift 6.1, y la
-    # compilación falla al resolver los paquetes («Swift tools version 6.2.0»).
-    runs-on: macos-26
+    # macos-15, y no macos-26: el 22-dic-2026 GitHub no tuvo una máquina de
+    # macos-26 libre en 16 minutos («capacity constraints»), y las de macos-15
+    # llegaron en 12. Trae el Xcode que pide la app, pero no de fábrica: lo elige
+    # el paso de abajo.
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,6 +65,19 @@ jobs:
             echo "No hay app que probar: aplicaciones/movil todavía no existe."
             echo "hay=no" >> "$GITHUB_OUTPUT"
           fi
+      # Expo 59 pide Swift 6.2, que llega con Xcode 26. El de fábrica de esta
+      # imagen es el 16.4, con Swift 6.1, y con él la compilación falla al
+      # resolver los paquetes («Swift tools version 6.2.0»). Se elige el 26 más
+      # nuevo que la máquina traiga, sin escribir su número menor.
+      - if: steps.app.outputs.hay == 'si'
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$xcode" ]; then
+            echo "Esta máquina no trae Xcode 26: con uno más viejo la app no compila."
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
       - if: steps.app.outputs.hay == 'si'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
