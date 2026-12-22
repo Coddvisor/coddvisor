@@ -396,7 +396,7 @@ corregido o anotado con su motivo en la solicitud de 4a.
   puede repetirla.
 - [x] T83 La medición del toque con `medir.ts`, y en un A16 o un A07 de
   verdad si hay uno. Cumple: EX-20. Hecho cuando: la mediana y el 95 % de
-  cada toque quedan anotados, con 200 ms como meta. (hecha por IA, 2026-12-22)
+  cada toque quedan anotados, con 200 ms como meta. (hecha por FA, 2026-12-22)
 - [ ] T84 La prueba sin ayuda: una persona postula desde el celular, y una
   dueña publica y responde. Se mira la barra de postular junto a la de
   pestañas a 360 px. Cumple: EX-18, EX-26. Hecho cuando: `postular.e2e.ts` y
