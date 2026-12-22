@@ -12,6 +12,7 @@
   D.regimenSimple = {
     nombre: 'Nuevo RUS', desde: '2017-01-01', avisaDesde: 80,
     categorias: [{ numero: 1, tope: 500000, cuota: 2000 }, { numero: 2, tope: 800000, cuota: 5000 }],
+    siguientes: 'el Régimen Especial, el MYPE Tributario o el General',
   };
   D.inicioEjemplo = {
     leDeben: { total: 18500, personas: 3 },
@@ -48,7 +49,7 @@
     let texto = `Este mes ${base} ${C.soles(usado)} de los ${C.soles(primera.tope)} de la categoría ${primera.numero}. Si sacara su RUC, pagaría ${C.soles(primera.cuota)} al mes.`;
     if (!toca) {
       icono = 'alert';
-      texto = `Este mes ${base} ${C.soles(usado)} y pasó el tope del ${r.nombre}. Le toca otro régimen.`;
+      texto = `Este mes ${base} ${C.soles(usado)} y pasó el tope del ${r.nombre}. Le toca otro régimen: ${r.siguientes}.`;
     } else if (toca !== primera) {
       icono = 'alert';
       texto = `Este mes ${base} ${C.soles(usado)}: pasó por ${C.soles(usado - primera.tope)} la categoría ${primera.numero}. Le toca la categoría ${toca.numero} y pagaría ${C.soles(toca.cuota)} al mes.`;
@@ -65,9 +66,10 @@
     const e = D.inicioEjemplo;
     const mes = C.inicioDelMes(C.ahora());
     const turno = C.regla('llevar-caja') ? C.turnoAbierto() : null;
-    const acciones = `<div class="inicio__acciones">${boton('btn-1', '#vender', 'shopping-cart', 'Vender')}${boton('btn-2', '#gastos/nuevo', 'minus', 'Registrar gasto')}${boton('btn-2', '#gastos/nuevo', 'shopping-bag', 'Anotar compra')}</div>`;
+    const acciones = `<div class="inicio__acciones">${boton('btn-1', '#vender', 'shopping-cart', 'Vender')}${boton('btn-2', '#gastos/nuevo-gasto', 'minus', 'Registrar gasto')}${boton('btn-2', '#gastos/nuevo', 'shopping-bag', 'Anotar compra')}</div>`;
     if (!hayVentas) {
-      return acciones + tarjeta(C.vacio({ icono: 'shopping-cart', titulo: 'Todavía no hay ventas', texto: 'Toque «Vender» para anotar la primera. Aquí verá lo que hay que hacer.' }));
+      const vacio = tarjeta(C.vacio({ icono: 'shopping-cart', titulo: 'Todavía no hay ventas', texto: 'Toque «Vender» para anotar la primera. Aquí verá lo que hay que hacer.' }));
+      return acciones + vacio + (comprado(mes) ? medidor(mes) : '');
     }
     const lleva = vendido(mes);
     const falta = e.meta - lleva;
@@ -85,7 +87,7 @@
   function vende(hayVentas) {
     const hoy = vendido(C.inicioDelDia(C.ahora()));
     return `${tarjeta(`${C.cifra({ etiqueta: 'Cobrado hoy', valor: hoy, grande: true })}${hayVentas ? '' : '<p class="texto-suave">Toque «Entró» para anotar la primera venta.</p>'}`)}
-      <div class="acciones-par">${boton('btn-1', '#vender', 'arrow-down-left', 'Entró')}${boton('btn-2', '#gastos/nuevo', 'arrow-up-right', 'Salió')}</div>
+      <div class="acciones-par">${boton('btn-1', '#vender', 'arrow-down-left', 'Entró')}${boton('btn-2', '#gastos/nuevo-gasto', 'arrow-up-right', 'Salió')}</div>
       ${hayVentas ? `<div class="rejilla">${tarjeta(`${C.cifra({ etiqueta: 'Le deben', valor: D.inicioEjemplo.leDeben.total, nota: C.propuesta() })}${pendiente('Ver quién')}`)}</div>` : ''}`;
   }
 

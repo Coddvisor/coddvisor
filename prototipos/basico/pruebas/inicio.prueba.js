@@ -51,6 +51,34 @@ export default [
     },
   },
   {
+    nombre: 'Propuesta: «Registrar gasto» y «Salió» abren el formulario con «Gasto» marcado, y «Anotar compra», con «Compra»',
+    async prueba(p) {
+      const marcado = () => document.querySelector('.contenido input[name="tipo"]:checked')?.value ?? null;
+      for (const [ruta, texto, tipo] of [['#inicio', 'Registrar gasto', 'gasto'], ['#inicio/vende', 'Salió', 'gasto'], ['#inicio', 'Anotar compra', 'compra']]) {
+        await p.abrir(ruta, { hoy: HOY });
+        await p.tocar(texto, '.contenido');
+        p.igual(await p.evaluar(marcado), tipo, `«${texto}»`);
+      }
+    },
+  },
+  {
+    nombre: 'RF-TRI-07: sin ventas y con S/ 5,600 comprados, el medidor usa lo comprado',
+    async prueba(p) {
+      const compra = { id: 'g-1', fecha: HOY_MS - 3_600_000, tipo: 'compra', categoria: 'Mercadería', proveedor: '', detalle: '', monto: 560000, medio: 'yape', turno: null, situacion: 'registrado', anulado: null, por: 'p1', estado: 'activo' };
+      await p.abrir('#inicio', { datos: { gastos: [compra] }, hoy: HOY });
+      const t = await p.evaluar(medidor);
+      for (const x of ['compró S/ 5,600.00', 'categoría 2']) p.cierto(t.includes(x), `El medidor no dice «${x}»: ${t}`);
+    },
+  },
+  {
+    nombre: 'RF-TRI-07: pasado el tope de la última categoría, dice qué régimen le toca',
+    async prueba(p) {
+      await p.abrir('#inicio', { datos: { ventas: [venta(900000)] }, hoy: HOY });
+      const t = await p.evaluar(medidor);
+      p.cierto(t.includes('Régimen Especial'), `El medidor no dice el régimen: ${t}`);
+    },
+  },
+  {
     nombre: 'Propuesta: sin nada anotado, el inicio dice cómo empezar y no inventa deudas (EX-14)',
     async prueba(p) {
       await p.abrir('#inicio', { datos: 'cero', hoy: HOY });
