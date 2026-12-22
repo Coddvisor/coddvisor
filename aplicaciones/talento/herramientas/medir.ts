@@ -9,13 +9,15 @@
 // pruebas-e2e/escenario.ts y abre la web en Chromium a 360 px, con pantalla táctil, la CPU frenada cuatro veces y
 // una red de 1,6 Mbps con 150 ms de ida y vuelta (herramientas/medicion.ts). Cada toque se repite el número de veces
 // pedido, recargando la página entre una y otra, y la primera vuelta de cada toque se descarta: calienta el navegador.
+// La caché del navegador se vacía antes de cada vuelta: cada vuelta es la primera vez que se piden los datos.
 // La página se carga sin freno; el freno se enciende un momento antes del toque y se apaga después de medirlo.
 //
 // De cada toque da dos tiempos, los dos desde que el dedo toca la pantalla:
 //   - el siguiente cuadro: cuándo la pantalla pudo pintar lo primero que cambió (la respuesta a un toque, EX-20);
 //   - el resultado a la vista: cuándo está en la pantalla lo que la persona esperaba (la página abierta, el menú, el
 //     mensaje escrito). Incluye ir a buscar los datos al servidor.
-// De cada uno, la mediana y el 95 %, frente a la meta de 200 ms.
+// De cada uno, la mediana y el 95 %, frente a la meta de 200 ms. También dice qué pedidos a la API hizo la última
+// vuelta de cada toque: lo que explica un tiempo que es un múltiplo de la ida y vuelta de la red.
 //
 // Un freno de CPU en una computadora no es un teléfono: pesimista para lo que cruza procesos y optimista para lo demás.
 // Solo la medición en un Galaxy A16 o A07 de verdad confirma estas cifras (plan de R12, decisión 13).
@@ -30,6 +32,7 @@ import {
   chromium,
   type Locator,
   type Page,
+  type Request,
 } from "@playwright/test";
 import {
   CONDICIONES,
@@ -245,6 +248,9 @@ function toquesDe(deLaSiembra: {
   ];
 }
 
+/** Un número con coma decimal, como se escribe en español. */
+const coma = (n: number) => String(n).replace(".", ",");
+
 /** Enciende o apaga el freno de la CPU y de la red de esta página. */
 async function frenar(cdp: Awaited<ReturnType<BrowserContext["newCDPSession"]>>, si: boolean) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: si ? CONDICIONES.frenoDeCpu : 1 });
@@ -374,35 +380,56 @@ async function main() {
     const alVer: ToqueMedido[] = [];
     const alCuadro: ToqueMedido[] = [];
     const crudas: string[] = [];
+    const pedidosPorToque: string[] = [];
     for (const toque of elegidos) {
       const contexto = await contextoMovil(toque.quien);
       const page = await contexto.newPage();
       const cdp = await contexto.newCDPSession(page);
       const medidas: Medida[] = [];
+      // Los pedidos a la API desde el toque hasta que se ve el resultado, con los identificadores como «:id».
+      let pedidos: string[] = [];
+      const alPedir = (pedido: Request) => {
+        const { pathname } = new URL(pedido.url());
+        if (pathname.startsWith("/api/"))
+          pedidos.push(
+            `${pedido.method()} ${pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ":id")}`,
+          );
+      };
+      page.on("request", alPedir);
+      let deLaUltima: string[] = [];
       for (let vuelta = 0; vuelta <= vueltas; vuelta++) {
         try {
           await frenar(cdp, false);
+          // Se vacía la caché del navegador: cada vuelta pide los datos por primera vez. Un aviso público que se
+          // guardó en la vuelta anterior no cuesta el viaje al servidor, y la primera vez de una persona sí.
+          await cdp.send("Network.clearBrowserCache");
           const { objetivo, listo } = await toque.preparar(page, vuelta);
           await objetivo.scrollIntoViewIfNeeded();
           await armar(page, listo);
           await frenar(cdp, true);
           await page.waitForTimeout(ASIENTO_EN_MS);
+          pedidos = [];
           await objetivo.tap();
           const medida = await page.evaluate(
             () => (window as unknown as { __toque: Promise<Medida> }).__toque,
           );
+          deLaUltima = [...pedidos];
           if (vuelta > 0) medidas.push(medida);
         } catch (error) {
           throw new Error(`${toque.nombre}, vuelta ${vuelta}: ${(error as Error).message}`);
         }
       }
       await frenar(cdp, false);
+      page.off("request", alPedir);
       await contexto.close();
       alVer.push({ nombre: toque.nombre, resumen: resumir(medidas.map((m) => m.listo)) });
       alCuadro.push({ nombre: toque.nombre, resumen: resumir(medidas.map((m) => m.cuadro)) });
       const enMs = (campo: keyof Medida) => medidas.map((m) => Math.round(m[campo])).join(" ");
       crudas.push(
         `- ${toque.nombre}\n  - resultado a la vista (ms): ${enMs("listo")}\n  - siguiente cuadro (ms): ${enMs("cuadro")}`,
+      );
+      pedidosPorToque.push(
+        `- ${toque.nombre}: ${deLaUltima.length ? deLaUltima.join(", ") : "ninguno"}`,
       );
     }
     carga.push(loadavg()[0] ?? 0);
@@ -414,13 +441,14 @@ async function main() {
         "## Condiciones",
         `- Fecha: ${hoy} (hora de Lima)`,
         `- Equipo: ${equipo[0]?.model ?? "?"}, ${equipo.length} núcleos, ${Math.round(totalmem() / 2 ** 30)} GiB, ${type()} ${release()} ${arch()}`,
-        `- Navegador: ${navegador.version()}${rutaDelNavegador ? ` (de ${rutaDelNavegador})` : " (el de Playwright)"}, con pantalla táctil`,
+        `- Navegador: ${navegador.version()}${rutaDelNavegador ? " (el que da TALENTO_NAVEGADOR)" : " (el de Playwright)"}, con pantalla táctil`,
         `- Pantalla: ${CONDICIONES.ancho} px de ancho, escala 1`,
         `- Freno de CPU: ${CONDICIONES.frenoDeCpu} veces, solo mientras se mide el toque`,
-        `- Red: ${CONDICIONES.red.megabitsPorSegundo} Mbps de ida y de vuelta, ${CONDICIONES.red.idaYVueltaEnMs} ms de ida y vuelta, solo mientras se mide el toque`,
+        `- Red: ${coma(CONDICIONES.red.megabitsPorSegundo)} Mbps de ida y de vuelta, ${CONDICIONES.red.idaYVueltaEnMs} ms de ida y vuelta, solo mientras se mide el toque`,
+        "- Caché del navegador: vaciada antes de cada vuelta, así que cada vuelta pide los datos por primera vez",
         `- Servidor: el de la prueba de punta a punta, en esta misma máquina, sobre PGlite, con datos inventados`,
         `- Vueltas: ${vueltas} por toque, más una de calentamiento que no cuenta; la página se recarga entre una y otra`,
-        `- Carga de la máquina (promedio de un minuto) al empezar y al terminar: ${carga.map((c) => Math.round(c * 100) / 100).join(" y ")}`,
+        `- Carga de la máquina (promedio de un minuto) al empezar y al terminar: ${carga.map((c) => coma(Math.round(c * 100) / 100)).join(" y ")}`,
         `- Meta: ${META_EN_MS} ms o menos`,
         "",
         "## Con el resultado a la vista",
@@ -428,6 +456,9 @@ async function main() {
         "",
         "## El siguiente cuadro después del toque",
         tablaDeResultados(alCuadro),
+        "",
+        "## Los pedidos a la API que hizo cada toque (la última vuelta)",
+        ...pedidosPorToque,
         "",
         "## Las medidas, vuelta por vuelta",
         ...crudas,
