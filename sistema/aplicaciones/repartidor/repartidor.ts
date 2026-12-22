@@ -78,7 +78,7 @@
  */
 import {
   API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
-  ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   GUARDAR_CON_HUELLA, SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
@@ -383,12 +383,11 @@ function conSeguridad(original: Response): Response {
 }
 
 /**
- * El cuerpo del pedido, con tope. null si pasa del tope. Se lee por trozos y se
- * corta apenas pasa: un largo declarado falso o un cuerpo sin largo no llenan la
- * memoria del Worker.
+ * El cuerpo del pedido, con el tope que se le pase: cada camino dice el suyo.
+ * null si pasa del tope. Se lee por trozos y se corta apenas pasa: un largo
+ * declarado falso o un cuerpo sin largo no llenan la memoria del Worker.
  */
-async function cuerpoConTope(pedido: Request): Promise<ArrayBuffer | null> {
-  const tope = LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido;
+async function cuerpoConTope(pedido: Request, tope: number): Promise<ArrayBuffer | null> {
   const declarado = Number(pedido.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > tope) return null;
   if (pedido.body === null) return new ArrayBuffer(0);
@@ -447,7 +446,7 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
 async function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
   const encabezados = encabezadosParaLaFuncion(pedido, configuracion, ip);
   const sinCuerpo = metodo === "GET" || metodo === "HEAD";
-  const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido);
+  const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
   if (!sinCuerpo && cuerpo === null) return null;
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
@@ -898,6 +897,7 @@ async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, opcion
       nombre: "talento", lugar: "de Talento", variableDelSecreto: VARIABLES.secretoDeTalento,
       funcion: talento.funcion, region: talento.region, secreto: talento.secreto, otroSecreto: null,
       entrada: "/", errores: ERRORES_DE_TALENTO, encabezados: SIN_BUSCADORES_HASTA_ABRIR,
+      tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeTalento, clave: ERRORES_DE_TALENTO.largo },
     }, anotar, pedirALaFuncion);
   }
   const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
@@ -1152,16 +1152,31 @@ interface DestinoDeLaApi {
   readonly errores: { readonly sinServidor: string; readonly demasiados: string };
   /** Lo que además lleva toda respuesta de esta /api, también un error. */
   readonly encabezados: Readonly<Record<string, string>>;
+  /**
+   * El cuerpo más largo que se reenvía, en bytes, con la clave de texto de lo
+   * que responde si pasa: el cuerpo se lee hasta ahí y lo que pasa no llega a la
+   * función. null: el cuerpo pasa tal cual, sin leerlo.
+   */
+  readonly tope: { readonly largo: number; readonly clave: string } | null;
+}
+
+/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE). */
+function quitarLoDeSupabase(encabezados: Headers): void {
+  const { comienzos, nombres } = ENCABEZADOS_DE_SUPABASE;
+  for (const nombre of [...encabezados.keys()]) {
+    if (nombres.includes(nombre) || comienzos.some((comienzo) => nombre.startsWith(comienzo))) encabezados.delete(nombre);
+  }
 }
 
 /**
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
- * a la función con su región, la IP de la persona y su propio secreto. Lo que
- * responde sale con SIN_GUARDAR_EN_EL_CAMINO y sin las cookies que el navegador
- * rechazaría. Si el freno corta, el freno o la función no responden, o responde
- * Supabase en su lugar con su propia falla (500 o más, sin ser un problema del
- * servidor), un error con su clave de texto.
+ * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
+ * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
+ * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
+ * el freno corta, el cuerpo pasa del tope o no se puede leer, el freno o la
+ * función no responden, o responde Supabase en su lugar con su propia falla
+ * (500 o más, sin ser un problema del servidor), un error con su clave de texto.
  */
 async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: DestinoDeLaApi, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
   const direccion = new URL(pedido.url);
@@ -1187,15 +1202,30 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
-  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
-  // cuerpo pasa tal cual, sin leerlo: el tope lo pone la función, con su propio error.
+  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. Con
+  // tope, el cuerpo se lee hasta su largo y lo que pasa no sale del Worker; sin
+  // tope, pasa tal cual, sin leerlo.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
+  let cuerpo: { readonly body?: RequestInit["body"]; readonly duplex?: "half" } = {};
+  if (conCuerpo && destino.tope === null) cuerpo = { body: pedido.body, duplex: "half" };
+  if (conCuerpo && destino.tope !== null) {
+    let leido: ArrayBuffer | null;
+    try {
+      leido = await cuerpoConTope(pedido, destino.tope.largo);
+    } catch (falla) {
+      // Quien pidió cortó el envío a mitad: no tumba al Worker.
+      anotar(`El cuerpo de un pedido ${destino.lugar} no se pudo leer: ${nombreDelError(falla)}`);
+      return error(400, destino.tope.clave);
+    }
+    if (leido === null) return error(413, destino.tope.clave);
+    cuerpo = { body: leido };
+  }
   const reenviado = new Request(direccionEnLaFuncion(destino.funcion, pedida), {
     method: esHead ? "GET" : pedido.method,
     headers: encabezadosParaLaFuncion(pedido, { funcion: destino.funcion, region: destino.region, secreto }, ip),
     redirect: "manual",
-    ...(conCuerpo ? { body: pedido.body, duplex: "half" } : {}),
+    ...cuerpo,
   } as RequestInit);
   let respuesta: Response;
   try {
@@ -1220,6 +1250,7 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   if (esHead) await respuesta.body?.cancel();
   salida.headers.set("cache-control", SIN_GUARDAR_EN_EL_CAMINO);
   for (const nombre of ENCABEZADOS_DE_LAS_CACHES) salida.headers.delete(nombre);
+  quitarLoDeSupabase(salida.headers);
   // Lo que la función y el Worker se dicen no sale a la persona, ni aunque la función lo repita.
   salida.headers.delete(ENCABEZADOS.secreto);
   salida.headers.delete(ENCABEZADOS.ip);
@@ -1235,7 +1266,10 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     nombre: "gestion", lugar: "del panel", variableDelSecreto: VARIABLES.secretoDeGestion,
     funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
     otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
-    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
+    // Sin tope todavía: el servidor del sistema tampoco tiene el suyo, y ordenar
+    // los medios de cobro admite hasta 10 000 identificadores (unos 380 KB), más
+    // que el tope de Talento. Su tope llega en su propia solicitud.
+    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {}, tope: null,
   }, anotar, pedirALaFuncion);
 }
 

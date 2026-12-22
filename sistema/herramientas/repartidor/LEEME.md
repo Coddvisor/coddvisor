@@ -178,7 +178,7 @@ Con las dos variables, en `app.coddvisor.com`:
 
 | Lo que se pide | Qué responde |
 |---|---|
-| `/api/...` | La función `gestion`, con `x-region` (su región), `x-coddvisor-ip` (la IP de la persona) y `x-coddvisor-repartidor` con **su propio secreto**, `CODDVISOR_GESTION_SECRETO`, no el de la comunidad: quien tuviera uno no abre las dos (si fueran iguales, el Worker no lo usa). Antes, el freno de `/api` por IP (`FRENO_DE_LA_API`). Lo que la persona mande en esos encabezados se descarta, y de la consulta, el parámetro `forceFunctionRegion`, con que Supabase también deja elegir la región. El cuerpo pasa sin leerlo: el tope lo pone `gestion`, con su propio error. Un `HEAD` se pide como `GET`, porque Supabase no atiende `HEAD`. Todo sale con `cache-control: private, no-store`, también los errores, sin `CDN-Cache-Control` ni los otros encabezados de las cachés, sin la cookie de bots de Supabase y sin ninguna cookie con `Domain`: las del panel son solo de su dirección. Sin cifrar, lleva con 308 a la misma dirección por `https` |
+| `/api/...` | La función `gestion`, con `x-region` (su región), `x-coddvisor-ip` (la IP de la persona) y `x-coddvisor-repartidor` con **su propio secreto**, `CODDVISOR_GESTION_SECRETO`, no el de la comunidad: quien tuviera uno no abre las dos (si fueran iguales, el Worker no lo usa). Antes, el freno de `/api` por IP (`FRENO_DE_LA_API`). Lo que la persona mande en esos encabezados se descarta, y de la consulta, el parámetro `forceFunctionRegion`, con que Supabase también deja elegir la región. El cuerpo pasa sin leerlo: todavía no tiene tope, ni aquí ni en el servidor del sistema (el de Talento corta en 64 KB); llega en su propia solicitud. Un `HEAD` se pide como `GET`, porque Supabase no atiende `HEAD`. Todo sale con `cache-control: private, no-store`, también los errores, sin `CDN-Cache-Control` ni los otros encabezados de las cachés, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026), sin la cookie de bots de Supabase y sin ninguna cookie con `Domain`: las del panel son solo de su dirección. Sin cifrar, lleva con 308 a la misma dirección por `https` |
 | `/pronto`, `/inicio` y lo que cuelga de ellas | Llevan con 303 a la entrada, `/entrar`. Para eso, encendida, la carpeta de la espera corre el Worker; por la dirección de la comunidad sigue saliendo como hoy, la página fija aislada |
 | Un archivo fijo que existe (`/privacidad/`, la marca) | El mismo de hoy, con su seguridad |
 | `/` y toda otra página | El `index.html` de la web, de la carpeta `/web/` de lo publicado, con la política de seguridad de las páginas |
@@ -1118,15 +1118,16 @@ volvía atrás solo.
 
 ## Lo que no está confirmado
 
-- **Con la web nueva encendida**, dos cosas que dijo la revisión adversaria de
-  la solicitud 1 y que se miran antes de encender (tareas T11 y T14):
-  - Un camino de `/api` con una barra escrita como `%2F` llega a `gestion` tal
-    cual, con su secreto. Si el enrutador de Supabase la leyera como barra y
-    juntara los `..`, el pedido iría a otra función del mismo proyecto (Talento),
-    que lo rechaza porque su secreto es otro. No se sabe si lo hace.
-  - Lo que responde `gestion` pasa con los encabezados que pone Supabase, como
-    `x-sb-edge-region`. `GET /api/salud/base` (T6) no tiene que decir la región:
-    si hace falta, el Worker los quita.
+- **Con la web nueva encendida**, lo que dijo la revisión adversaria de la
+  solicitud 1 y que se mira antes de encender (tareas T11 y T14): un camino de
+  `/api` con una barra escrita como `%2F` llega a `gestion` tal cual, con su
+  secreto. Si el enrutador de Supabase la leyera como barra y juntara los `..`,
+  el pedido iría a otra función del mismo proyecto (Talento), que lo rechaza
+  porque su secreto es otro. No se sabe si lo hace. La otra cosa que dijo, los
+  encabezados que pone Supabase (como `x-sb-edge-region`), se cerró el
+  22-dic-2026: el Worker los quita de lo que responde `gestion` y Talento. Una
+  comprobación que necesite la región la lee directo de la función o por la
+  comunidad, que todavía los deja pasar, como «Desplegar el servicio».
 
 - Que la caché del centro de datos (`caches.default`) guarde de verdad lo que
   el Worker le pone en `comunidad.coddvisor.com`: las pruebas usan una caché de
