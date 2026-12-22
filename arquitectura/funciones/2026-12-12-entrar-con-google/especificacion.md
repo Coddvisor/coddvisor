@@ -223,3 +223,8 @@ Ninguna: las resolvió `/aclarar` el 12-dic-2026.
   equivocado: sale de RNF-SEG-01. Lo escribió la sesión, 2026-12-12.
 - Si la dueña acorta un tiempo, ¿alcanza a las sesiones abiertas? Sí: si no,
   acortarlo después de un robo no serviría. Lo escribió la sesión, 2026-12-12.
+- ¿El sistema y Talento comparten las llaves, ahora que cada uno tiene su base
+  (`../../propuestas/bases-por-producto.md`)? No, ninguna: tampoco el cliente de
+  Google, la llave del segundo paso ni las conexiones a la base, que el plan daba
+  por compartidas. La persona sigue teniendo una sola cuenta. Lo que hace la función
+  no cambia. FA, 2026-12-22 (modo cambio; se le avisa a DR, que lo escribió).

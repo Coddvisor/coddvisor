@@ -302,18 +302,24 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 1. **El secreto compartido.** La puerta agrega a cada pedido que pasa a la
    función una cabecera con un secreto que solo conocen ella y la función, y
    otra con la IP de la persona. Vive en los secretos de Cloudflare y de la
-   función, nunca en el repositorio (RNF-SEG-02). Hoy acepta un solo valor:
-   cada publicación pone uno nuevo, y entre que se guarda y se publica el
-   Worker `/api` responde 403: de 18 a 31 segundos en las publicaciones que
-   salieron bien hasta el 22-dic-2026, medidos con la hora de los pasos del
-   flujo. Si la publicación falla después de guardarlo, `/api` sigue en 403
-   hasta la siguiente que sale bien: el 17-dic-2026 fueron unos 15 minutos.
-   Cambiarlo sin corte, con dos valores vigentes a la vez, salió de la lista
+   función, nunca en el repositorio (RNF-SEG-02). Es siempre el mismo:
+   `TALENTO_REPARTIDOR_SECRETO`, del entorno «talento» de GitHub, que genera y
+   guarda un administrador; cada publicación lo escribe en los dos lados.
+   Desde el 22-dic-2026: antes nacía uno nuevo en cada publicación, `/api`
+   respondía 403 de 18 a 31 segundos en cada una y, si fallaba después de
+   guardarlo, hasta la siguiente (el 17-dic unos 15 minutos y el 22-dic, 21).
+   La puerta acepta un solo valor, así que el día que se cambie (por una fuga,
+   por ejemplo) `/api` responde 403 entre que se guarda y se publica el Worker.
+   Se cambia poniendo el nuevo en GitHub y corriendo «Desplegar Talento real»;
+   si no se corre, lo aplica la siguiente unión que publique, y si la corrida
+   no llega a publicar (main en rojo, por ejemplo), sigue valiendo el
+   anterior. El costo de que no cambie solo: uno filtrado vale hasta que
+   alguien lo cambie, y quien lo tenga puede llamar a la función diciendo la IP
+   que quiera.
+   Cambiarlo sin corte, con dos valores vigentes a la vez, sigue en la lista
    para abrir con su señal: antes de ponerle una fecha fija de cambio
    (`../talento/propuestas/talento.md`, lo decidido el 17-dic-2026 sobre la
-   apertura, punto 9). Esa señal no cuenta que, con la publicación al unir,
-   cada unión que toca la web, las funciones o el Worker ya cambia el secreto
-   y corta `/api` así. Si basta, lo decide un administrador.
+   apertura, punto 9).
 2. **La función rechaza lo que no trae la puerta.** Todo pedido a `/api` sin
    el secreto, o con uno que no coincide, responde 403 antes de abrir la base
    (`aplicaciones/servidor/src/puerta.ts`), como el servicio del sistema (R9,

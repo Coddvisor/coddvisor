@@ -39,7 +39,10 @@
  *   el suyo); si el freno mismo falla, nunca la página de error de Cloudflare.
  *   Con su política de seguridad y solo con cifrado. De la consulta pasa solo lo que lee cada página
  *   (PARAMETROS_DE_LA_COMUNIDAD). Lo que responde la función sale con el tipo
- *   que ella dice (ENCABEZADOS.tipo): Supabase cambia el de las páginas. Lo que
+ *   que ella dice (ENCABEZADOS.tipo): Supabase cambia el de las páginas. Sale
+ *   sin lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE), y así se guarda; a
+ *   quien la pregunta, el Worker le dice con lo suyo en qué región corrió la
+ *   función (ENCABEZADOS.preguntarRegion). Lo que
  *   marca como igual para todos (s-maxage, sin private ni no-store) se guarda
  *   hasta 60 segundos en el centro de datos, después de responder, y nunca para
  *   quien trae una cookie de Coddvisor; un HEAD también sale de ahí, y si no
@@ -79,7 +82,7 @@
 import {
   API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
   ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
-  PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
+  PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, REGION_DE_SUPABASE, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   GUARDAR_CON_HUELLA, SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
@@ -438,20 +441,16 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
 
 /**
  * Lo que se le manda a la función: el mismo pedido, con lo del contrato puesto
- * por el repartidor. `pedida` es la dirección que se reenvía (por omisión, la del
- * pedido; en la comunidad, la que dejó solo lo que cambia la página), y `metodo`
- * el método con que se pide (por omisión, el del pedido; en la comunidad, un
- * HEAD se pide como GET).
+ * por el repartidor y el cuerpo ya leído (null, sin cuerpo). `pedida` es la
+ * dirección que se reenvía (en la comunidad, la que dejó solo lo que cambia la
+ * página), y `metodo` el método con que se pide (en la comunidad, un HEAD se
+ * pide como GET).
  */
-async function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
-  const encabezados = encabezadosParaLaFuncion(pedido, configuracion, ip);
-  const sinCuerpo = metodo === "GET" || metodo === "HEAD";
-  const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
-  if (!sinCuerpo && cuerpo === null) return null;
+function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: ArrayBuffer | null): Request {
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
     method: metodo,
-    headers: encabezados,
+    headers: encabezadosParaLaFuncion(pedido, configuracion, ip),
     redirect: "manual",
     ...(cuerpo === null ? {} : { body: cuerpo }),
   });
@@ -514,13 +513,19 @@ const tipoDe = (nombre: string | null): string | undefined => Object.entries(TIP
 /**
  * La respuesta con lo que todo lo de la comunidad lleva: el tipo que dice la
  * función (si lo dice y está en la lista; si no, el que vino), sin el encabezado
- * con que lo dice, su política de seguridad y solo con cifrado.
+ * con que lo dice, sin lo que agrega Supabase ni lo que la función y el Worker se
+ * dicen (también en lo guardado, que se guarda y sale por aquí), su política de
+ * seguridad y solo con cifrado.
  */
 function deLaComunidad(respuesta: Response): Response {
   const copia = new Response(respuesta.body, respuesta);
   const tipo = tipoDe(copia.headers.get(ENCABEZADOS.tipo));
   if (tipo !== undefined) copia.headers.set("content-type", tipo);
   copia.headers.delete(ENCABEZADOS.tipo);
+  quitarLoDeSupabase(copia.headers);
+  // Lo que la función y el Worker se dicen no sale, ni aunque la función lo repita: como en /api de gestion y de Talento.
+  copia.headers.delete(ENCABEZADOS.secreto);
+  copia.headers.delete(ENCABEZADOS.ip);
   for (const [nombre, valor] of Object.entries({ ...SEGURIDAD_DE_LA_COMUNIDAD, ...SOLO_CON_CIFRADO })) copia.headers.set(nombre, valor);
   return copia;
 }
@@ -731,8 +736,19 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   // 405, leída el 28-nov-2026). Así la misma página responde igual a un HEAD, esté
   // guardada o no, y lo que trae se guarda como lo de un GET.
   const metodo = pedido.method === "HEAD" ? "GET" : pedido.method;
-  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal, metodo);
-  if (reenviado === null) return deLaComunidad(fallo(413, ERRORES.largo));
+  // El cuerpo se lee hasta su tope, y solo su lectura se atrapa: si quien pidió
+  // cortó el envío a mitad, no tumba al Worker, como en Talento.
+  let cuerpo: ArrayBuffer | null = null;
+  if (metodo !== "GET") {
+    try {
+      cuerpo = await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
+    } catch (error) {
+      opciones.anotar(`El cuerpo de un pedido de la comunidad no se pudo leer: ${nombreDelError(error)}`);
+      return deLaComunidad(fallo(400, ERRORES.largo));
+    }
+    if (cuerpo === null) return deLaComunidad(fallo(413, ERRORES.largo));
+  }
+  const reenviado = pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal, metodo, cuerpo);
   let respuesta: Response;
   try {
     respuesta = await opciones.pedirALaFuncion(reenviado);
@@ -748,6 +764,10 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     opciones.anotar(`La función respondió ${String(respuesta.status)} sin el tipo del servicio: se mostró el aviso ${AVISOS_DE_LA_COMUNIDAD.interno}.`);
     return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", respuesta.status, ERRORES.interno, opciones.anotar);
   }
+  // A quien la pregunta, la región en que corrió la función: se lee antes de quitar
+  // lo que agrega Supabase, y se dice con el encabezado del Worker después de
+  // guardar, para que lo guardado no la lleve.
+  const corrio = pedido.headers.has(ENCABEZADOS.preguntarRegion) ? respuesta.headers.get(REGION_DE_SUPABASE) : null;
   const pagina = deLaComunidad(respuesta);
   quitarLasCookiesAjenas(pagina.headers, direccion.hostname);
   // A un HEAD, la página sin su cuerpo; si se guarda, lo guardado lleva el cuerpo
@@ -762,6 +782,7 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     if (opciones.contexto === undefined) await guardar(guardado, clave, paraGuardar, opciones.anotar);
     else opciones.contexto.waitUntil(guardar(guardado, clave, paraGuardar, opciones.anotar));
   }
+  if (corrio !== null && REGION.test(corrio)) salida.headers.set(ENCABEZADOS.regionEnQueCorrio, corrio);
   return salida;
 }
 
@@ -1160,7 +1181,7 @@ interface DestinoDeLaApi {
   readonly tope: { readonly largo: number; readonly clave: string } | null;
 }
 
-/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE). */
+/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE): en /api de gestion y de Talento, y en la comunidad (deLaComunidad). */
 function quitarLoDeSupabase(encabezados: Headers): void {
   const { comienzos, nombres } = ENCABEZADOS_DE_SUPABASE;
   for (const nombre of [...encabezados.keys()]) {

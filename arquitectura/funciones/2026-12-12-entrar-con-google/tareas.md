@@ -8,6 +8,10 @@ empieza por la prueba que falla. T1 a T15 son la solicitud 1 (la base y la
 identidad) y T16 a T32, la solicitud 2 (la web). T16 y T18 a T21 no necesitan la
 base: pueden ir a la vez que la solicitud 1, en otra rama.
 
+El sistema tiene su propia base y sus propias llaves desde el 20-dic-2026. Ninguna
+tarea de aquí espera por eso, y ninguna cambia: el plan dice qué vive dónde («En qué
+base vive») y qué llaves no se comparten («Las llaves del servidor»).
+
 ## Solicitud 1: la base y la identidad
 
 - [x] T1 Las pruebas del acceso, que fallan: «con la llave del sistema, un negocio sin el sistema no se abre», «con la de Talento, el mismo negocio se abre», «dos períodos del mismo sistema no se cruzan» y «la aplicación no escribe el acceso». Cumple: RF-NEG-01, RNF-SEG-01.
