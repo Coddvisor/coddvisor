@@ -16,7 +16,10 @@ export interface PropsDeLaTarjetaDeCifra extends PropsDeTarjetaDeCifra {
   readonly unidad?: string | undefined;
   /** El nombre de la cosa: es el enlace que abre la tarjeta. */
   readonly titulo: string;
-  readonly href: string;
+  /** A dónde lleva. Una muestra no lleva a ningún lado. */
+  readonly href?: string | undefined;
+  /** Es una vista previa: se ve igual, y el título no es un enlace ni un título de la página. */
+  readonly muestra?: boolean;
   /** El nivel de su título en la página: 2 bajo el título de la página. */
   readonly nivel?: 2 | 3;
   /** Datos cortos que la acompañan, en una línea apagada: el lugar, cuándo. */
@@ -33,6 +36,7 @@ export function TarjetaDeCifra({
   unidad,
   titulo,
   href,
+  muestra = false,
   nivel = 2,
   datos = [],
   partes = [],
@@ -41,7 +45,8 @@ export function TarjetaDeCifra({
   alTocar,
 }: PropsDeLaTarjetaDeCifra) {
   const s = tarjetaDeCifra({ elegida });
-  const Titulo = nivel === 3 ? "h3" : "h2";
+  // Una muestra no suma títulos a la página: repetiría el de lo que muestra.
+  const Titulo = muestra ? "p" : nivel === 3 ? "h3" : "h2";
   return (
     <article className={s.raiz()}>
       <p className={s.cifra()}>
@@ -49,16 +54,20 @@ export function TarjetaDeCifra({
         {unidad ? <span className={s.unidad()}>{unidad}</span> : null}
       </p>
       <Titulo className={s.titulo()}>
-        <EnlaceDeLaPagina
-          href={href}
-          className={s.enlace()}
-          aria-current={elegida ? "true" : undefined}
-          onClick={(e) => {
-            if (esClicSimple(e)) alTocar?.(e);
-          }}
-        >
-          {titulo}
-        </EnlaceDeLaPagina>
+        {muestra || href === undefined ? (
+          titulo
+        ) : (
+          <EnlaceDeLaPagina
+            href={href}
+            className={s.enlace()}
+            aria-current={elegida ? "true" : undefined}
+            onClick={(e) => {
+              if (esClicSimple(e)) alTocar?.(e);
+            }}
+          >
+            {titulo}
+          </EnlaceDeLaPagina>
+        )}
       </Titulo>
       {datos.length > 0 ? (
         <p className={s.datos()}>

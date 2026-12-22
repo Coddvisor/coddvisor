@@ -477,6 +477,8 @@ export const barraDeAccion = tv({
         raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
       },
       panel: { raiz: "bg-card -mx-6 px-6" },
+      // Junto a otra columna (un formulario con su vista al lado) no corre hacia los lados: la pisaría.
+      columna: { raiz: "bg-background" },
     },
   },
   defaultVariants: { dentro: "pagina" },
