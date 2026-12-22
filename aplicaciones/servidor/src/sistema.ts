@@ -20,11 +20,11 @@ import {
 } from "@coddvisor/identidad/servidor";
 import { rutasDeTesoreria } from "@coddvisor/tesoreria/servidor";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { bodyLimit } from "hono/body-limit";
 import { alFallar } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import type { EntornoDelSistema } from "./entorno.ts";
 import { darLoDeFabrica } from "./gestion.ts";
+import { topeDelCuerpo } from "./tope-del-cuerpo.ts";
 
 /** El sistema en el catálogo control.sistema_del_equipo: el de su llave y sus sesiones. */
 export const SISTEMA = "sistema";
@@ -169,17 +169,10 @@ export function crearAppDelSistema({ entorno, conexion, ahora }: DependenciasDel
     await next();
   });
 
-  // Ningún cuerpo se lee más allá del tope, tampoco en las rutas de Better
-  // Auth: con su largo declarado de más ni se empieza a leer, y sin él se deja
-  // de leer apenas pasa. Va después del origen, que no lee el cuerpo, y antes
-  // de la pestaña, que pregunta a la base por la sesión.
-  app.use(
-    "*",
-    bodyLimit({
-      maxSize: LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA,
-      onError: () => respuestaDeProblema(413, "identidad.errores.datos_invalidos"),
-    }),
-  );
+  // Ningún cuerpo se lee más allá del tope (tope-del-cuerpo.ts). Va después
+  // del origen, que no lee el cuerpo, y antes de la pestaña, que pregunta a la
+  // base por la sesión.
+  app.use("*", topeDelCuerpo(LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA));
 
   // La persona y el negocio de la pestaña (decisión 5).
   app.use(
