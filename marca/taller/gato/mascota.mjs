@@ -1,13 +1,14 @@
 // El gato del ícono, entero: la mascota, dibujada desde el ícono de la app (C26). Es una propuesta para calcar y
 // corregir; el dibujo final lo hace la persona que lleva la app (C25 de la brújula).
 // Uso, desde la raíz del repositorio: node marca/taller/gato/mascota.mjs
-// Escribe mascota.svg, la hoja del proceso. Lienzo del gato: 240 x 260. Las reglas de luz y de unión están en LEEME.md.
+// Escribe mascota.svg, la hoja del proceso, y caras.svg, la de las caras. Lienzo del gato: 240 x 260. Las reglas de
+// luz y de unión están en LEEME.md.
 // Ningún color se escribe aquí: salen de marca/colores.css, de la paleta del ícono y de paleta.json. El blanco y el
 // negro de las máscaras no son colores: dicen qué se ve y qué no.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CABEZA, CABEZA_CAJA, OJOS, OJO, LUZ } from '../icono-app/fuente.mjs';
-import { forma, banda, mancha, dentro, aparece, recorte, filtros } from '../luz.mjs';
+import { CABEZA, CABEZA_CAJA, OJOS, OJO, LUZ, ojoConLuz } from '../icono-app/fuente.mjs';
+import { forma, banda, mancha, dentro, aparece, recorte, filtros, difuso, sinCopia } from '../luz.mjs';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const icono = JSON.parse(leer('../icono-app/paleta.json'));
@@ -21,7 +22,8 @@ const marca = (nombre, texto = css) => {
 };
 const COBALTO = marca('cobalto');
 const BLANCO = marca('blanco');
-const HOJA = { guia: marca('azul-real'), texto2: marca('texto-2'), borde: marca('borde'), superficie: marca('superficie'), tintaOscuro: marca('tinta', oscuroCss) };
+const AZUL = marca('azul-real');
+const HOJA = { guia: AZUL, texto2: marca('texto-2'), borde: marca('borde'), superficie: marca('superficie'), tintaOscuro: marca('tinta', oscuroCss) };
 
 // Los tres valores del gato. La base es el degradado del ícono. La sombra y la oclusión no son la base con gris: son
 // más oscuras y tiran al rojo. La luz es más clara y tira al amarillo.
@@ -60,19 +62,67 @@ const PATA_CERCA = 'M106 150C104 178 108 205 108 222C108 231 105 233 105 239C105
 // La cola nace debajo del anca, corre pegada a ella y sube afinándose.
 const COLA = 'M170 238C192 244 220 242 230 222C238 204 236 184 228 172C223 165 216 166 217 173C218 178 222 184 223 196C225 214 216 230 196 232C186 233 178 232 170 230Z';
 
+// Una cola a partir de su línea del medio: cada nudo lleva su ancho. Así el grosor no salta y la cola se corrige
+// moviendo nudos. Devuelve su contorno, con la punta redonda.
+const cinta = (nudos) => {
+  const ultimo = nudos.length - 1;
+  const hacia = nudos.map((_, i) => {
+    const a = nudos[Math.max(i - 1, 0)], b = nudos[Math.min(i + 1, ultimo)], largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return [(b[0] - a[0]) / largo, (b[1] - a[1]) / largo];
+  });
+  const lado = (signo) => nudos.map(([x, y, ancho], i) => [x - signo * hacia[i][1] * ancho / 2, y + signo * hacia[i][0] * ancho / 2]);
+  const xy = ([x, y]) => `${redondo(x)} ${redondo(y)}`;
+  // Una curva suave que pasa por todos los puntos.
+  const curva = (pts) => pts.slice(0, -1).map((p1, i) => {
+    const p0 = pts[Math.max(i - 1, 0)], p2 = pts[i + 1], p3 = pts[Math.min(i + 2, pts.length - 1)];
+    return `C${xy([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6])} ${xy([p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6])} ${xy(p2)}`;
+  }).join('');
+  const afuera = lado(1), adentro = lado(-1).reverse(), punta = redondo(nudos[ultimo][2] / 2);
+  return `M${xy(afuera[0])}${curva(afuera)}A${punta} ${punta} 0 0 0 ${xy(adentro[0])}${curva(adentro)}Z`;
+};
+// El recorrido de una cola, por tramos, desde un punto y un rumbo (en grados; 0 es hacia la derecha y los negativos
+// giran hacia arriba). Cada tramo dice cuánto mide, cuántos grados gira por unidad al empezar y al terminar, y su ancho
+// al terminar. El giro de un tramo empieza donde terminó el del anterior: si salta, la cola hace un quiebre, y un
+// tramo casi recto seguido de un gancho se ve como un bastón. Da un nudo cada cuatro unidades.
+const recorrido = (x, y, rumbo, ancho, tramos, cada = 4) => {
+  const nudos = [[x, y, ancho]];
+  let andado = 0;
+  for (const [largo, giroAlEmpezar, giroAlTerminar, anchoAlTerminar] of tramos) {
+    const anchoAlEmpezar = ancho;
+    for (let i = 1; i <= largo; i++) {
+      rumbo += giroAlEmpezar + (giroAlTerminar - giroAlEmpezar) * (i - 0.5) / largo;
+      x += Math.cos(rumbo * Math.PI / 180);
+      y += Math.sin(rumbo * Math.PI / 180);
+      ancho = anchoAlEmpezar + (anchoAlTerminar - anchoAlEmpezar) * i / largo;
+      if (++andado % cada === 0) nudos.push([x, y, ancho]);
+    }
+  }
+  return nudos;
+};
+// La cola en alto, con la punta curvada. Es la cola de siempre, levantada: nace en el suelo, detrás del anca, sube
+// pegada al lomo en una sola curva, se afina de a pocos y la punta se dobla un poco más hacia el cuerpo.
+const COLA_EN_ALTO = cinta(recorrido(180, 238, 0, 13, [[12, 0, 0, 13.5], [20, -3, -1.6, 14], [24, -1.6, -0.75, 13.4], [50, -0.75, -0.75, 11.6], [26, -0.75, -3.2, 7.5]]));
+
 // Los ánimos: lo que cambia de una cara a otra. El trazo de la cabeza y el cuerpo sentado no cambian: cambian los
 // ojos, cuánto se ladea la cabeza y la cola. Qué hace un gato de verdad en cada ánimo está en LEEME.md, «Las caras».
-// De la cola: su contorno, la franja de sombra de su lado de afuera y dónde oscurece el suelo.
+// De la cola: su contorno, dónde oscurece el suelo y, en la de la pose principal, la franja de sombra de su lado de
+// afuera. Las demás sacan su luz y su sombra de su propio contorno (../luz.mjs, «sinCopia»).
 export const ANIMOS = {
   atento: {
     giro: CAB.giro, ojos: 'abiertos',
     cola: { d: COLA, sombra: 'M170 241C192 247 223 245 233 223C241 205 239 185 231 172', suelo: [[204, 244.5, 8, 1.5, 0.26, 1.5], [220, 245.5, 13, 3, 0.1, 3.5]] },
   },
+  // Contento: los ojos se cierran en un arco, la cabeza se ladea un poco y la cola sube, con la punta curvada. Con la
+  // cabeza más ladeada que esto hacia la izquierda, asoma por la derecha la esquina de arriba del tronco.
+  contento: {
+    giro: -5, ojos: 'contentos',
+    cola: { d: COLA_EN_ALTO, suelo: [[206, 245.5, 8, 1.5, 0.14, 1.5], [214, 245.5, 12, 3, 0.1, 3.5]] },
+  },
 };
 const piezas = (animo) => [ANIMOS[animo].cola.d, TRONCO, PATA_LEJOS, PATA_ATRAS, ANCA, PATA_CERCA];
 
 // Los difuminados que usa el gato. Las herramientas de luz están en ../luz.mjs.
-const DIFUMINADOS = [0.5, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7];
+const DIFUMINADOS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7];
 // La luz del ícono, de arriba a la izquierda hacia abajo, extendida al gato entero para que todas las piezas la compartan.
 const luzDelIcono = (id, vuelve = '') => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${LIENZO[0] * LUZ.x1}" y1="${LIENZO[1] * LUZ.y1}" x2="${LIENZO[0] * LUZ.x2}" y2="${LIENZO[1] * LUZ.y2}"${vuelve && ` gradientTransform="${vuelve}"`}>` +
   BASE.map((c, i) => `<stop offset="${i / (BASE.length - 1)}" stop-color="${c}"/>`).join('') + '</linearGradient>';
@@ -81,6 +131,8 @@ const vuelveCabeza = (cab) => `translate(${CENTRO[0]} ${CENTRO[1]}) scale(${1 / 
 const defs = (p, cab, cola) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, vuelveCabeza(cab)) + filtros(p, DIFUMINADOS) +
   recorte(p, 'tronco', TRONCO) + recorte(p, 'cuerpo', TRONCO, ANCA, PATA_ATRAS) + recorte(p, 'anca', ANCA) + recorte(p, 'atras', PATA_ATRAS) +
   recorte(p, 'lejos', PATA_LEJOS) + recorte(p, 'pecho', TRONCO, PATA_LEJOS) + recorte(p, 'cerca', PATA_CERCA) + recorte(p, 'cola', cola.d) +
+  // El lado de la cola que no mira a la luz y el que sí: lo que queda de ella al correr su copia hacia la luz o al revés.
+  (cola.sombra ? '' : sinCopia(p, 'colaLejos', cola.d, [-5, -3.5]) + sinCopia(p, 'colaCerca', cola.d, [4.5, 3.2])) +
   // Las patas de adelante aparecen de a pocos desde el hombro; la sombra entre ellas y la que echa la de cerca, también.
   aparece(p, 'barbilla', [68, 0], [100, 0], 0.35) + aparece(p, 'hombroLejos', [0, 164], [0, 204]) + aparece(p, 'hombroCerca', [0, 158], [0, 178]) +
   aparece(p, 'entre', [0, 166], [0, 214], 0, [PATA_LEJOS, PATA_CERCA]) + aparece(p, 'echada', [0, 160], [0, 184], 0, [PATA_CERCA]) + aparece(p, 'despacio', [0, 166], [0, 214]) +
@@ -93,11 +145,30 @@ const defs = (p, cab, cola) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(
 const base = (p, d, mas = '') => `<path d="${d}" fill="url(#${p}base)" ${mas}/>`;
 // Los dedos: dos rayitas finas, una curvada hacia cada lado y sin difuminar. Son el único trazo del gato.
 const dedos = (p, xs, y, alto) => xs.map((x, i) => `<path d="M${x} ${y}q${i ? 1.2 : -1.2} ${alto / 2} 0 ${alto}" fill="none" stroke="${OCLUSION}" stroke-width="1.3" stroke-linecap="round" opacity=".28"/>`).join('');
-const LUZ_CABEZA = (p) => `<clipPath id="${p}cabeza"><path d="${CABEZA}"/></clipPath><g clip-path="url(#${p}cabeza)">` +
+const LUZ_CABEZA = (p) => `<clipPath id="${p}cabeza"><path d="${CABEZA}"/></clipPath>${OJOS.map((x, i) => `<clipPath id="${p}ojo${i}"><circle cx="${x}" cy="${OJO.y}" r="${OJO.r}"/></clipPath>`).join('')}<g clip-path="url(#${p}cabeza)">` +
   mancha(p, 33, 41, 9, 13, BRILLO, 0.22, 5) + banda(p, 'M82 38V60C82 74 72 82 60 82H42', SOMBRA, 0.26, 9, 4) + '</g>';
 // Los ojos de cada ánimo, en el lienzo de la cabeza.
+// El ojo cerrado es el del gato de la entrada (prototipos/entrar/gato.js): una línea pareja, de puntas redondas, que
+// se arquea poco. Hacia arriba, contento. Lleva sus mismas proporciones, un quinto más grande: allá la cabeza se ve
+// en chico y aquí en grande, junto a unos ojos abiertos de 18 de ancho.
+const MAS_GRANDE = 1.2;
+const LINEA = { medio: 7 * MAS_GRANDE, ancho: redondo(2.7 * MAS_GRANDE), baja: redondo(2.7 * MAS_GRANDE), sube: redondo(-5.4 * MAS_GRANDE) };
+const linea = (x, dy = 0) => `M${redondo(x - LINEA.medio)} ${redondo(OJO.y + LINEA.baja + dy)}q${LINEA.medio} ${LINEA.sube} ${2 * LINEA.medio} 0`;
 const MIRADAS = {
-  abiertos: () => OJOS.map((x) => `<circle cx="${x}" cy="${OJO.y}" r="${OJO.r}" fill="${COBALTO}"/><circle cx="${x + OJO.luz.dx}" cy="${OJO.y + OJO.luz.dy}" r="${OJO.luz.r}" fill="${BLANCO}"/>`).join(''),
+  // Los ojos de los íconos de las apps (C30): echan una sombra muy chica sobre la cara y recogen algo de luz abajo.
+  abiertos: (p, conLuz) => OJOS.map((x, i) => ojoConLuz(p, x, i, conLuz, true)).join(''),
+  // Cerrados no son una línea encima: la línea se hunde en la cara. Arriba, el párpado recoge luz y tiene su pliegue,
+  // donde estaba el borde del ojo. Abajo, la mejilla sube, con su luz y su sombra. Alrededor de la línea la cara se
+  // oscurece apenas, y la línea misma recoge algo de luz abajo, como el ojo abierto.
+  contentos: (p, conLuz) => OJOS.map((x) =>
+    (conLuz ? dentro(p, 'cabeza',
+      banda(p, `M${redondo(x - 8.4)} ${OJO.y - 3.4}A9.2 9.2 0 0 1 ${redondo(x + 8.4)} ${OJO.y - 3.4}`, SOMBRA, 0.16, 1.8, 1) +
+      mancha(p, x - 1.5, OJO.y - 4.4, 6.4, 3, BRILLO, 0.3, 2) +
+      banda(p, linea(x), OCLUSION, 0.3, LINEA.ancho + 1.8, 1.5) +
+      mancha(p, x - 0.5, OJO.y + 6.4, 7.6, 2.8, BRILLO, 0.28, 2) +
+      banda(p, `M${redondo(x - 7)} ${OJO.y + 10.4}Q${x} ${redondo(OJO.y + 13.6)} ${redondo(x + 7.6)} ${OJO.y + 9.6}`, SOMBRA, 0.16, 2.6, 2)) : '') +
+    `<path d="${linea(x)}" fill="none" stroke="${COBALTO}" stroke-width="${LINEA.ancho}" stroke-linecap="round"/>` +
+    (conLuz ? banda(p, linea(x, 0.5), AZUL, 0.5, 1, 0.5) : '')).join(''),
 };
 const cabeza = (p, conLuz = false, cab = CAB, ojos = 'abiertos') => `<g transform="${enCabeza(cab)}"><path d="${CABEZA}" fill="url(#${p}cab)"/>${conLuz ? LUZ_CABEZA(p) : ''}` +
   MIRADAS[ojos](p, conLuz) + '</g>';
@@ -115,8 +186,9 @@ export const gato = (p = 'g', { cabezaConLuz = true, animo = 'atento' } = {}) =>
   return `<g transform="translate(${CORRE} 0)">${defs(p, cab, cola)}${suelo(p, cola)}` +
   // 1. La cola, detrás de todo. El cuerpo le echa sombra donde nace, y esa sombra se pierde al alejarse.
   base(p, cola.d) + dentro(p, 'cola',
+    (cola.sombra ? '' : difuso(p, 2, 0.34, `<path d="${cola.d}" fill="${BRILLO}" mask="url(#${p}colaCerca)"/>`) + difuso(p, 2.5, 0.46, `<path d="${cola.d}" fill="${SOMBRA}" mask="url(#${p}colaLejos)"/>`)) +
     forma(p, TRONCO, SOMBRA, 0.5, 4, 'transform="translate(6 2)"') + forma(p, ANCA, SOMBRA, 0.5, 4, 'transform="translate(6 2)"') +
-    banda(p, cola.sombra, SOMBRA, 0.36, 7, 2.5)) +
+    (cola.sombra ? banda(p, cola.sombra, SOMBRA, 0.36, 7, 2.5) : '')) +
   // 2. El tronco. Abajo gira hacia el suelo, el lomo se aleja de la luz y la cabeza le echa su sombra.
   base(p, TRONCO) + dentro(p, 'tronco',
     `<rect x="96" y="170" width="150" height="80" fill="url(#${p}panza)"/>` +
@@ -220,6 +292,70 @@ const hoja = () => {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>El gato del ícono, entero: proceso, uniones y reglas</title>${d}</svg>\n`;
 };
 
+// --- La hoja de las caras ---
+// Cada cara: su ánimo, su nombre, cuándo la pone la app (05-hoja-de-expresiones.svg) y qué cambia en el dibujo.
+const CARAS = [
+  ['atento', 'Atento', 'Esperando: mira a la persona.', 'Es la pose principal: ojos abiertos, orejas arriba y cola suelta.'],
+  ['contento', 'Contento', 'Algo salió bien.', 'Ojos cerrados en un arco, cabeza algo ladeada y cola en alto, con la punta curvada.'],
+];
+const FALTAN = [['Pensando', 'Mientras carga o calcula.'], ['Preocupado, sin asustar', 'Un aviso. Nunca miedo ni culpa.'], ['Dormido', 'Sin internet: la venta igual se guarda.'], ['Celebrando', 'Un hito que pasa pocas veces.']];
+const DE_VERDAD = [
+  ['Contento', 'Orejas arriba y al frente, ojos entrecerrados o cerrados y cola en alto, con la punta curvada.'],
+  ['Preocupado', 'Las orejas giran hacia afuera. Aplastadas o hacia atrás ya es miedo, y eso no se dibuja.'],
+  ['Pensando', 'La cola quieta. Una cola que se sacude es fastidio, no concentración.'],
+  ['Dormido', 'Suelto, con las patas y la cola sin apretar. Hecho una bolita apretada se lee como enfermo.'],
+];
+const hojaDeCaras = () => {
+  const W = 1440, H = 2190, alto = LIENZO[1] / LIENZO[0];
+  let d = `<rect width="${W}" height="${H}" fill="${BLANCO}"/>`;
+  d += texto(60, 70, 'Las caras del gato del ícono', { tam: 36, peso: 700 });
+  d += texto(60, 102, 'Propuesta para calcar y corregir (C25). El trazo de la cabeza y el cuerpo sentado no cambian: cambian los ojos, cuánto se ladea la cabeza y la cola.', { tam: 18, color: HOJA.texto2 });
+  CARAS.forEach(([animo, nombre, cuando, cambia], i) => {
+    const x = 40 + i * 700;
+    d += `<rect x="${x}" y="140" width="660" height="700" rx="20" fill="${HOJA.superficie}"/>` + en(x + 54, 150, 2.3, gato(`g${i}`, { animo })) +
+      texto(x + 24, 778, nombre, { peso: 700, tam: 22 }) + texto(x + 24, 802, cuando, { tam: 15, color: HOJA.texto2 }) + texto(x + 24, 824, cambia, { tam: 15, color: HOJA.texto2 });
+  });
+  // En chico y en silueta: si la cara no se lee ahí, la luz no la salva.
+  d += texto(60, 910, 'En chico y en silueta', { tam: 26, peso: 700 });
+  d += `<defs><linearGradient id="azul" x1="${LUZ.x1}" y1="${LUZ.y1}" x2="${LUZ.x2}" y2="${LUZ.y2}">${icono.fondo.claro.map((c, i) => `<stop offset="${i}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`;
+  d += `<rect x="40" y="940" width="300" height="340" rx="20" fill="url(#azul)"/>` + en(46, 950, 1.2, gato('az', { animo: 'contento' })) + texto(190, 1304, 'Sobre el azul del ícono', { ancla: 'middle', tam: 14, peso: 600 });
+  d += `<rect x="360" y="940" width="300" height="340" rx="20" fill="${HOJA.superficie}"/>` + en(366, 950, 1.2, silueta(COBALTO, 'contento')) + texto(510, 1304, 'La silueta sola', { ancla: 'middle', tam: 14, peso: 600 });
+  [[120, 720], [60, 1030], [40, 1230]].forEach(([lado, x], i) => {
+    CARAS.forEach(([animo], j) => { d += ventana(x + j * (lado + 20), 1280 - lado * alto - 20, lado, lado * alto, `0 0 ${LIENZO[0]} ${LIENZO[1]}`, gato(`ch${i}${j}`, { animo })); });
+    d += texto(x + lado + 10, 1304, `${lado} px`, { ancla: 'middle', tam: 14, peso: 600 });
+  });
+  // De cerca: los ojos no son una línea encima, y la cola no hace quiebres.
+  d += texto(60, 1370, 'De cerca', { tam: 26, peso: 700 });
+  const cerca = [
+    ['Los ojos', 'La línea se hunde en la cara: párpado arriba, mejilla abajo', '50 60 104 80'],
+    ['La cabeza sobre el pecho', 'Se ladea sobre el cuello, y su sombra la sigue', '24 36 143 110'],
+    ['La cola', 'Nace detrás del anca, se curva de a pocos y se afina', '112 124 143 110'],
+  ];
+  cerca.forEach(([titulo, nota, caja], i) => {
+    const x = 40 + i * 460;
+    d += `<rect x="${x}" y="1400" width="440" height="${440 * 100 / 130}" rx="20" fill="${HOJA.superficie}"/>` + ventana(x, 1400, 440, 440 * 100 / 130, caja, gato(`c${i}`, { animo: 'contento' })) +
+      texto(x + 4, 1770, titulo, { peso: 700, tam: 18 }) + texto(x + 4, 1792, nota, { tam: 14, color: HOJA.texto2 });
+  });
+  // Lo que se estudió antes de dibujar. Lo largo y las fuentes están en LEEME.md.
+  d += texto(60, 1870, 'Lo que hace un gato de verdad', { tam: 26, peso: 700 });
+  DE_VERDAD.forEach(([titulo, nota], i) => {
+    const x = 60 + (i % 2) * 690, y = 1916 + Math.floor(i / 2) * 76;
+    d += texto(x, y, titulo, { tam: 19, peso: 700 }) + texto(x, y + 25, nota, { tam: 15, color: HOJA.texto2 });
+  });
+  d += texto(60, 2100, 'Las que faltan', { tam: 26, peso: 700 });
+  FALTAN.forEach(([nombre, cuando], i) => { d += texto(60 + i * 340, 2140, nombre, { tam: 17, peso: 700 }) + texto(60 + i * 340, 2162, cuando, { tam: 14, color: HOJA.texto2 }); });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><title>Las caras del gato del ícono: atento y contento</title>${d}</svg>\n`;
+};
+
+// Una sombra que pide un difuminado, un recorte o una máscara que no existe sale sólida y nadie avisa: se comprueba
+// antes de escribir.
+const comprobada = (svg) => {
+  const definidos = new Set([...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  for (const [, nombre] of svg.matchAll(/url\(#([^)]+)\)/g)) if (!definidos.has(nombre)) throw new Error(`La hoja usa «${nombre}» y no lo define`);
+  return svg;
+};
+
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  writeFileSync(new URL('./mascota.svg', import.meta.url), hoja());
+  writeFileSync(new URL('./mascota.svg', import.meta.url), comprobada(hoja()));
+  writeFileSync(new URL('./caras.svg', import.meta.url), comprobada(hojaDeCaras()));
 }

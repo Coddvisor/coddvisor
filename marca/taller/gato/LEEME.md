@@ -8,7 +8,8 @@ final lo hace la persona que lleva la app (C25 de la brújula).
 | Archivo | Qué es |
 |---|---|
 | `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno |
-| `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). Por ahora, solo la pose principal |
+| `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). La pose principal y su proceso |
+| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, dos de las seis: atento y contento |
 | `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los tres valores de luz del gato del ícono |
 
 Para volver a dibujarlos, desde la raíz del repositorio:
@@ -21,8 +22,9 @@ node marca/taller/gato/fuente.mjs
 node marca/taller/gato/mascota.mjs
 ```
 
-El PNG de la hoja se saca del SVG con la orden de Chrome que está en
-`../RELEVO.md`, «Las herramientas».
+El PNG de cada hoja se saca de su SVG con la orden de Chrome que está en
+`../RELEVO.md`, «Las herramientas». La ventana mide lo que mide la hoja:
+1440 x 2010 la del gato y 1440 x 2190 la de las caras.
 
 ## El gato del ícono
 
@@ -93,6 +95,85 @@ Dónde encaja cada pieza:
 - **Las patas de adelante** son de una pieza con su pie.
 - **La pata de atrás** asoma por debajo del anca.
 - **La cola** nace debajo del anca y sube afinándose.
+
+### Las caras
+
+La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
+preocupado sin asustar, dormido y celebrando. Están dibujadas dos, atento y
+contento. Las otras cuatro se dibujan una a la vez, y cada una espera el visto
+bueno de la anterior.
+
+**Qué cambia y qué no.** El trazo de la cabeza es el del ícono y no cambia. El
+cuerpo sentado tampoco, salvo en dormido y celebrando, que piden otra pose.
+Cambian los ojos, cuánto se ladea la cabeza y la cola. En `mascota.mjs` cada
+ánimo es una fila de `ANIMOS`.
+
+**Los ojos** son los de los íconos de las apps (C30): echan una sombra muy chica
+sobre la cara y recogen algo de luz abajo. Hablan el mismo idioma que el gato de
+la entrada (`prototipos/entrar/gato.js`), para que un ánimo se vea igual en todo
+el producto:
+
+- abiertos, con su punto blanco: atento;
+- cerrados con una línea que se arquea hacia arriba: contento;
+- cerrados con una línea que se arquea hacia abajo: dormido.
+
+La línea es la del gato de la entrada, con sus mismas proporciones: pareja, de
+puntas redondas y poco arqueada. Aquí va un quinto más grande, porque la cara se
+ve en grande.
+
+**El ojo cerrado no es una línea encima.** La primera versión lo era, y se veía
+como una calcomanía sobre una cara con volumen. La línea se hunde en la cara:
+
+- arriba, el párpado recoge luz y tiene su pliegue, donde estaba el borde del
+  ojo abierto;
+- abajo, la mejilla sube, con su luz y, más abajo, su sombra;
+- alrededor de la línea la cara se oscurece apenas, sin correrse hacia ningún
+  lado: una sombra corrida la despega de la cara;
+- la línea misma recoge algo de luz abajo, como el ojo abierto.
+
+Se probaron y se descartaron un arco grueso al centro y fino en las puntas (se
+leía como cejas sobre una cara sin ojos) y una media luna, con el ojo tapado a
+medias desde abajo (se leía como sueño o como picardía).
+
+**La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
+del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la
+izquierda dejan asomar la esquina de arriba del tronco.
+
+**La cola** en alto es la cola de siempre, levantada: nace en el suelo, detrás
+del anca, sube pegada al lomo en una sola curva y se afina de a pocos hasta la
+punta, que se dobla un poco más hacia el cuerpo. Se dibuja desde su línea del
+medio, con un ancho en cada punto y un giro que nunca salta: un tramo casi recto
+seguido de un gancho se ve como un bastón. Así se vieron las tres primeras.
+
+Su luz y su sombra salen de su propio contorno: lo que queda de la cola al
+quitarle su copia corrida hacia la luz es el lado que no la mira (`sinCopia`, en
+`../luz.mjs`). Dos franjas corridas una medida fija se cruzan donde la cola se
+dobla y dejan una mancha opaca.
+
+**Hasta qué tamaño.** El ánimo se lee hasta unos 60 px de ancho. A 40 px los
+ojos cerrados son dos rayitas y ya no dicen nada: más chico que 60 px va la
+cabeza sola, no el gato entero.
+
+**Cómo se distinguirán las que faltan.** Contento ya cierra los ojos y sube la
+cola, así que celebrando y dormido no pueden depender solo de los ojos: los dos
+llevan otra pose. Celebrando se levanta o estira una pata; dormido se echa. La
+dirección de la línea del ojo acompaña, pero a 60 px mide un píxel.
+
+**Lo que hace un gato de verdad.** Se estudió antes de dibujar, porque una cara
+que contradice al animal se lee mal aunque la luz esté bien:
+
+| Ánimo | Lo que hace el gato | Lo que no se dibuja |
+|---|---|---|
+| Atento | Orejas al frente, ojos abiertos | Los ojos más grandes que de costumbre: es miedo |
+| Contento | Orejas arriba y al frente, ojos entrecerrados o cerrados, cola en alto con la punta curvada, cuerpo suelto | La cola apretada contra el cuerpo |
+| Pensando | Mira a un lado, la cola quieta | Una cola que se sacude: es fastidio |
+| Preocupado, sin asustar | Las orejas giran hacia afuera, aparta un poco la cabeza, el cuerpo algo tieso, puede levantar apenas una pata | Orejas aplastadas o hacia atrás, ojos muy abiertos, el cuerpo agazapado, la cabeza más baja que los hombros: todo eso es miedo |
+| Dormido | Suelto, con las patas y la cola sin apretar | Hecho una bolita apretada, o encorvado con las patas metidas: se lee como enfermo |
+| Celebrando | Orejas arriba, ojos grandes, estira o levanta una pata, la cola en alto | El lomo arqueado y el pelo erizado |
+
+Las mismas orejas al frente con los ojos abiertos valen para atento y para
+ansioso: por eso preocupado necesita las orejas hacia afuera y la cabeza
+apartada, no solo otros ojos.
 
 ## El gato de perfil
 
@@ -176,11 +257,18 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
   <https://www.mdpi.com/2306-7381/11/11/522>
 - La cabeza en tres cuartos:
   <https://tips.clip-studio.com/en-us/articles/7379>
+- El lenguaje del cuerpo del gato, para las caras:
+  <https://vet.ed.ac.uk/sites/default/files/2024-09/Feline%20body%20language.pdf>,
+  <https://www.petmd.com/cat/behavior/how-cat-communicates> y
+  <https://bestfriends.org/node/546741>
+- Qué cambia en una cara con cada emoción (los párpados, las mejillas):
+  <https://openlab.citytech.cuny.edu/woolley-comd2313fa17/files/2016/12/ExpressionGuide.pdf>
 
 ## Lo que falta
 
 - Que la persona que lleva la app y la fundadora elijan entre los cuatro caminos.
-- Si se elige el gato del ícono: sus seis caras, la pose con la boleta y la del
-  maletín, con estas mismas reglas.
+- Si se elige el gato del ícono: las cuatro caras que faltan (pensando,
+  preocupado, dormido y celebrando), la pose con la boleta y la del maletín, con
+  estas mismas reglas.
 - Probar con personas si se reconoce como el gato del ícono.
 - Dibujarlo a mano sobre esta guía, y después animarlo.

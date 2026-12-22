@@ -19,5 +19,10 @@ export const aparece = (p, nombre, [x1, y1], [x2, y2], minimo = 0, huecos = []) 
 export const recorte = (p, nombre, ...ds) => `<clipPath id="${p}${nombre}">${ds.map((d) => `<path d="${d}"/>`).join('')}</clipPath>`;
 // Los filtros de difuminado que usa un dibujo, uno por medida. Cada uno se nombra con «p» y su medida.
 export const filtros = (p, medidas) => medidas.map((n) => `<filter id="${p}d${idDif(n)}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="340"><feGaussianBlur stdDeviation="${n}"/></filter>`).join('');
+// Lo que queda de una pieza al quitarle su propia copia, corrida. Corrida hacia la luz, queda el lado que no la mira;
+// corrida al otro lado, el que sí. Sirve para una pieza larga y curva, como una cola: el filo sale ancho donde la pieza
+// va de través a la luz y se pierde solo donde va hacia ella. Dos franjas de corrimiento fijo se cruzan en las curvas.
+export const sinCopia = (p, nombre, d, [dx, dy]) =>
+  `<mask id="${p}${nombre}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="300" height="300"><rect x="-20" y="-20" width="300" height="300" fill="white"/><path d="${d}" fill="black" transform="translate(${dx} ${dy})"/></mask>`;
 // Un grupo entero difuminado: para la sombra de un objeto hecho de varias piezas.
 export const difuso = (p, n, op, d, mas = '') => `<g opacity="${op}" filter="url(#${p}d${idDif(n)})" ${mas}>${d}</g>`;
