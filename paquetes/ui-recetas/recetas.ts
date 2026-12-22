@@ -555,6 +555,14 @@ export const grupo = tv({
         // hundía en el modo oscuro (revisión de pantallas, T56).
         fila: "items-center rounded-pill px-4 py-2",
       },
+      // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
+      // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
+      pildoras: {
+        opciones: "flex-row flex-wrap",
+        fila: "relative items-center rounded-pill px-4 py-2 text-foreground has-checked:bg-foreground has-checked:text-background",
+        control: "absolute inset-0 size-full m-0 opacity-0",
+        texto: "font-medium text-inherit",
+      },
     },
   },
   defaultVariants: { forma: "filas" },
@@ -885,13 +893,15 @@ export const panelLateral = tv({
   slots: {
     raiz: [
       "fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-column p-0",
-      "border-l border-border bg-card text-foreground",
+      "border-l border-border bg-card text-foreground open:flex flex-col",
       "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
       "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
       "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
     ],
     cabecera: "flex items-start justify-between gap-4 border-b border-border px-4 py-4",
-    cuerpo: "flex flex-col gap-6 px-4 py-6 overflow-y-auto",
+    cuerpo: "flex flex-1 min-h-0 flex-col gap-6 px-4 py-6 overflow-y-auto",
+    // El pie, a la vista mientras el cuerpo se corre: la acción y el aviso de lo que pasa (R12).
+    pie: "flex flex-col gap-3 border-t border-border px-4 py-3",
   },
 });
 

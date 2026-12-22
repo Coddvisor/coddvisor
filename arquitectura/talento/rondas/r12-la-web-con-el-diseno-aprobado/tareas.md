@@ -219,8 +219,8 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 4b: quien busca trabajo, 1b (Postular, Entrar y «Para negocios»)
 
-- [ ] T41 `PanelLateral` con su pie, y `Eleccion` en píldoras de 48 px.
-  Cumple: EX-08, EX-18. Hecho cuando: sus historias y sus pruebas pasan.
+- [x] T41 `PanelLateral` con su pie, y `Eleccion` en píldoras de 48 px.
+  Cumple: EX-08, EX-18. Hecho cuando: sus historias y sus pruebas pasan. (hecha por FA, 2026-12-22)
 - [ ] T42 Postular en el panel, encima del aviso. El panel no lleva botón
   ámbar, y la barra del aviso se esconde mientras está abierto. Necesita:
   T40, T41. Cumple: EX-08, EX-10. Hecho cuando: `postular.e2e.ts` pasa con

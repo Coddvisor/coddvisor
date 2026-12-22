@@ -17,13 +17,21 @@ export interface PropsDelPanelLateral {
   readonly cerrar: ReactNode;
   readonly alCerrar: () => void;
   readonly children: ReactNode;
+  /** Lo que queda al pie, a la vista mientras lo de arriba se corre. */
+  readonly pie?: ReactNode;
 }
 
 export function PanelLateral({ abierto, ...resto }: PropsDelPanelLateral) {
   return abierto ? <Abierto {...resto} /> : null;
 }
 
-function Abierto({ titulo, cerrar, alCerrar, children }: Omit<PropsDelPanelLateral, "abierto">) {
+function Abierto({
+  titulo,
+  cerrar,
+  alCerrar,
+  children,
+  pie,
+}: Omit<PropsDelPanelLateral, "abierto">) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const id = useId();
@@ -63,6 +71,7 @@ function Abierto({ titulo, cerrar, alCerrar, children }: Omit<PropsDelPanelLater
         </Boton>
       </div>
       <div className={s.cuerpo()}>{children}</div>
+      {pie ? <div className={s.pie()}>{pie}</div> : null}
     </dialog>
   );
 }
