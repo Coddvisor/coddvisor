@@ -178,6 +178,22 @@ async function toca(duena: Page, id: string, toque: string): Promise<void> {
   expect(r.estado, JSON.stringify(r.datos)).toBe(200);
 }
 
+/** Una persona del equipo, en su propio navegador, adentro y con su segundo paso dado. */
+export async function entrarComoEquipo(browser: Browser, persona: Persona): Promise<Page> {
+  const equipoPerfil = perfilDe(persona);
+  const equipo = await otraPagina(browser);
+  await entrarComo(equipo, equipoPerfil);
+  await alServidor("/__prueba/equipo", { correo: equipoPerfil.email });
+  const app = await api<{ direccion: string }>(equipo, "/api/equipo/segundo-paso/app", "POST");
+  expect(app.estado).toBe(201);
+  const secreto = deBase32(new URL(app.datos.direccion).searchParams.get("secret") ?? "");
+  const paso = await api(equipo, "/api/equipo/segundo-paso", "POST", {
+    codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
+  });
+  expect(paso.estado).toBe(204);
+  return equipo;
+}
+
 /** Quiénes siembran el escenario: la dueña, quien del equipo aprueba el aviso y una persona por situación. */
 export interface ElencoDelEscenario {
   readonly duena: Persona;
@@ -250,17 +266,7 @@ export async function sembrarEscenario(
   expect(publicado.datos.situacion).toBe("en_revision");
 
   // El equipo, en su propio navegador, aprueba el primer aviso del negocio.
-  const equipoPerfil = perfilDe(elenco.equipo);
-  const equipo = await otraPagina(browser);
-  await entrarComo(equipo, equipoPerfil);
-  await alServidor("/__prueba/equipo", { correo: equipoPerfil.email });
-  const app = await api<{ direccion: string }>(equipo, "/api/equipo/segundo-paso/app", "POST");
-  expect(app.estado).toBe(201);
-  const secreto = deBase32(new URL(app.datos.direccion).searchParams.get("secret") ?? "");
-  const paso = await api(equipo, "/api/equipo/segundo-paso", "POST", {
-    codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
-  });
-  expect(paso.estado).toBe(204);
+  const equipo = await entrarComoEquipo(browser, elenco.equipo);
   const cola = await api<{ casos: { id: string; puesto: string }[] }>(
     equipo,
     "/api/equipo/talento/revisiones",
