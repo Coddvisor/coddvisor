@@ -235,7 +235,7 @@ Pídalo por WhatsApp, para que quede escrito. Si no se lo dan, consulte a SUNAFI
 - [Medio tiempo: cuántas horas son y qué le toca](/talento/guias/medio-tiempo-cuantas-horas-y-que-le-toca/)
 - [Cuando deja un trabajo: liquidación y vacaciones](/talento/guias/liquidacion-y-vacaciones-al-dejar-un-trabajo/)
 - [El Certificado Único Laboral](/talento/guias/certificado-unico-laboral/)
-- [Revise una oferta antes de responder](/talento/herramientas/revise-una-oferta/)
+- [Revise una oferta antes de responder](/herramientas/revise-una-oferta/)
 
 <!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
 <!-- Cuando Talento abra: «Mire los avisos de temporada con sueldo y horario a la vista en Coddvisor Talento. Postular no le cuesta nada.» -->

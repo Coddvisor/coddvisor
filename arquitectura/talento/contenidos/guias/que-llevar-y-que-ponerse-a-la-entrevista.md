@@ -144,7 +144,7 @@ Si la entrevista es en una casa, de noche o en un lugar que no queda claro, pida
 ## Errores comunes
 
 - **Pagar antes de ser contratado:** por un curso «obligatorio», un uniforme, una cita o una «inscripción». Si se lo piden, no pague. El Ministerio de Trabajo avisa que una oportunidad laboral legítima no debe exigir pagos para acceder a un puesto. La Autoridad de Protección de Datos Personales advierte de estafas que piden dinero por «cursos obligatorios».
-- **Mandar fotos del DNI o datos por enlaces desconocidos** antes de la entrevista. Lleve el DNI para mostrarlo en persona.
+- **Mandar fotos del DNI por chat o por enlaces, o datos por enlaces desconocidos.** Lleve el DNI para mostrarlo en persona.
 - **Salir sin avisar a nadie.** Un mensaje de dos minutos basta.
 
 ## Preguntas frecuentes
@@ -167,7 +167,7 @@ SUNAFIL es la entidad del Estado que vigila que se cumplan las normas del trabaj
 ## Qué sigue
 
 - [Su CV en el celular, paso a paso, sin experiencia](/talento/guias/cv-en-el-celular-sin-experiencia/)
-- [Herramienta: el CV sin cuenta](/talento/herramientas/cv-sin-cuenta/)
+- [Herramienta: el CV sin cuenta](/herramientas/cv-sin-cuenta/)
 - [El Certificado Único Laboral: certiadulto y certijoven](/talento/guias/certificado-unico-laboral/)
 - [Carnet de sanidad en su ciudad](/talento/guias/carnet-de-sanidad/)
 - [Cómo responder "hábleme de usted" y otras preguntas](/talento/guias/hableme-de-usted-como-responder/)
