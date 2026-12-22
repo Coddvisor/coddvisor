@@ -174,12 +174,12 @@ cuenta como código: no puede ir con los flujos. La revisan
   27. Necesita: T9. Cumple: RF-TAL-16, RNF-PRI-04.
   Hecho cuando: el paso 2 nombra el plan Team, la decisión 13 y el registro
   apagado, y la fila de la copia de cada noche en `lugares` dice lo mismo. (hecha por FA, 2026-12-22)
-- [ ] T11 La prueba que falla de la marca por el nombre (fila 17):
+- [x] T11 La prueba que falla de la marca por el nombre (fila 17):
   `paquetes/base/pruebas/marca-por-el-nombre.test.ts`. Si el nombre de una
   columna sugiere un dato de una persona (un celular, un correo, una
   dirección) y la columna no lleva `[personal]`, `[sensible]` ni
   `[no personal]`, el verificador la señala. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque el verificador no tiene la regla.
+  Hecho cuando: la prueba falla porque el verificador no tiene la regla. (hecha por FA, 2026-12-22)
 - [ ] T12 La marca del nombre del local (fila 18, decisión 12). Su fila va
   primero en `tablas`, y la prueba que falla,
   `paquetes/base/pruebas/marcas-sin-resumen.test.ts` (en la imagen
