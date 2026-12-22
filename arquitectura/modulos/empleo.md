@@ -307,7 +307,11 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
    Worker `/api` responde 403: de 18 a 31 segundos en las publicaciones que
    salieron bien hasta el 22-dic-2026, medidos con la hora de los pasos del
    flujo. Si la publicación falla después de guardarlo, `/api` sigue en 403
-   hasta la siguiente que sale bien: el 17-dic-2026 fueron unos 15 minutos.
+   hasta la siguiente que sale bien: el 17-dic-2026 fueron unos 15 minutos y
+   el 22-dic-2026, 21, porque Docker no pudo bajar la imagen de las funciones.
+   Desde ese día `trabajos` se despliega antes de guardar el secreto y solo
+   `talento` va en medio, con reintentos: una falla de Docker ya no cierra
+   `/api`, y el corte de cada publicación es más corto.
    Cambiarlo sin corte, con dos valores vigentes a la vez, salió de la lista
    para abrir con su señal: antes de ponerle una fecha fija de cambio
    (`../talento/propuestas/talento.md`, lo decidido el 17-dic-2026 sobre la

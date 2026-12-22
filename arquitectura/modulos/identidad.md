@@ -567,6 +567,36 @@ código: llega con su solicitud S1.)
   - La web dice qué pantallas trae (cada ruta declara la suya), porque la web
     y la base no cambian a la vez. Cambios futuros: solo se agregan campos.
 
+## El identificador tributario se revisa en el servidor (R29, 22-dic-2026)
+
+(RF-TAL-02, RF-TAL-38. Plan: `../talento/rondas/r29-el-ruc-dice-la-verdad/`,
+decisión 1.)
+
+- **El puerto.** `contratos/identificador.ts` define
+  `ReglaDelIdentificadorTributario`: `revisar(escrito)` limpia lo escrito
+  (espacios, guiones) y dice si pasa, con el identificador limpio. Sin red y sin
+  base: no consulta a nadie. El servidor lo conecta por código de país
+  (`aplicaciones/servidor/src/identificadores.ts`), como `empleo` conecta la
+  consulta del padrón. Lo usan abrir un negocio y, después, corregir su RUC y
+  el reclamo de R27.
+- **Un país sin regla no abre negocios.** `revisarIdentificador` (en
+  `dominio/`) responde `pais_sin_regla`. El país lo manda quien pide y la base
+  no lo revisa (`nucleo.empresa.pais_codigo` no tiene llave a `nucleo.pais`):
+  dejar pasar lo escrito tal cual en un país sin regla sería cambiar el código
+  de país para esquivar la del RUC.
+- **La ruta** `POST /api/negocios` pasa el RUC por la regla antes de abrir la
+  transacción y guarda el limpio. Si no pasa, 422 con
+  `identidad.errores.ruc_mal_escrito` y `detalle: ["ruc"]` (el campo de la
+  pantalla); si el país no tiene regla, 422 con
+  `identidad.errores.pais_sin_regla_de_identificador`. En los dos, nada queda
+  escrito. La forma del pedido se revisa antes (400) y el RUC que ya tiene
+  negocio sigue respondiendo 409.
+- **Lo que no garantiza.** Que el RUC exista: eso lo dice el padrón al
+  publicar. Un RUC bien escrito de nadie registra el negocio igual.
+- **`crearApp({ identificadores })`.** Las pruebas del servidor pasan las de
+  verdad más la de «XA», un país de prueba que deja pasar cualquier texto
+  (`pruebas/apoyo.ts`).
+
 ## Lo que no hace
 
 - **No guarda los tokens de Google** ni pide más que el identificador, el

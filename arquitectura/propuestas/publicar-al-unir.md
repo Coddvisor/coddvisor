@@ -87,9 +87,11 @@ publica al unir, como el servicio y el repartidor:
 - Su entorno, «talento», no pide revisores: no hace falta ningún paso en
   GitHub.
 - Cada publicación cambia el secreto que comparten la función y el Worker, así
-  que /api responde 403 desde que se guarda hasta que sale el Worker: unos
-  minutos, porque en medio se arman las funciones. Con publicaciones más
-  seguidas, eso pasa más veces.
+  que /api responde 403 desde que se guarda hasta que sale el Worker: menos
+  de un minuto, porque en medio se arma solo la función `talento` (desde el
+  22-dic-2026 `trabajos` se despliega antes de guardarlo, para que una falla
+  de Docker no cierre /api). Con publicaciones más seguidas, eso pasa más
+  veces.
 
 ## Lo que se pierde
 

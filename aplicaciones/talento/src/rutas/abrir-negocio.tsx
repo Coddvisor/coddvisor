@@ -40,6 +40,8 @@ function Abrir() {
   const { elegida, opciones } = useMemo(zonas, []);
   const [faltan, setFaltan] = useState<ReadonlySet<Campo>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  // El texto que el servidor dio para el RUC: sale junto al campo, no abajo (R29).
+  const [errorDelRuc, setErrorDelRuc] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
@@ -53,6 +55,7 @@ function Abrir() {
     flushSync(() => {
       setFaltan(vacios);
       setError(null);
+      setErrorDelRuc(null);
     });
     if (vacios.size > 0) {
       // A 375 px el primer campo queda fuera de la vista: el foco la lleva ahí.
@@ -79,7 +82,12 @@ function Abrir() {
     }
     setEnviando(false);
     if (r.estado === 401) await router.navigate({ to: "/entrar" });
-    else setError(r.estado === 0 ? "talento.abrir.errores.sin_red" : r.clave);
+    else if (r.estado === 422 && r.detalle?.includes("ruc")) {
+      // El servidor revisó el RUC y no pasó: el error va junto al campo, y el foco
+      // vuelve a él para que la persona lo corrija sin buscar.
+      flushSync(() => setErrorDelRuc(r.clave));
+      formulario.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    } else setError(r.estado === 0 ? "talento.abrir.errores.sin_red" : r.clave);
   }
 
   const falta = (c: Campo) =>
@@ -94,10 +102,11 @@ function Abrir() {
           name="ruc"
           etiqueta={texto("talento.abrir.ruc")}
           ayuda={texto("talento.abrir.ruc_ayuda")}
-          error={falta("ruc")}
+          error={falta("ruc") ?? (errorDelRuc ? texto(errorDelRuc) : undefined)}
           inputMode="numeric"
           autoComplete="off"
           maxLength={40}
+          onChange={() => setErrorDelRuc(null)}
         />
         <CampoDeTexto
           name="razonSocial"

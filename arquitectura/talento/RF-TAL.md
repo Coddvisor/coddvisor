@@ -50,8 +50,8 @@ aquí, que son los principios 2, 8 y 9.)
    por escribir»; la prueba existe desde el 12-dic-2026, R10 T28.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
    número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
-   y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
-   todavía no se comprueba.
+   y el peso de cada página, RF-TAL-27. Lo que tarda un toque se mide aparte
+   (RF-TAL-41). El borrador que se guarda sin red todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
    llega con el primer día, en R12.
 9. La valoración y los motivos los ven solo la persona y ese negocio. Se
@@ -2366,3 +2366,40 @@ RF-TAL-39 y pasó a RF-TAL-40 el mismo día, porque la solicitud de R30 ya
 usaba el 39. Antes, buscar y
 filtrar estaba fuera de R12 como ronda propia, y Mis avisos traía a lo más
 200 avisos, sin decirlo.)
+
+## RF-TAL-41 Cuánto tarda la web en responder a un toque
+
+Ola: 5
+
+**La regla.** Lo que tarda Talento en responder a un toque se mide siempre
+igual, para poder comparar una medición con la siguiente (EX-20). La medición
+corre a 360 px, con la CPU frenada cuatro veces y una red de 1,6 Mbps con 150
+ms de ida y vuelta. De cada toque se dice la mediana y el 95 %, frente a una
+meta de 200 ms o menos, y un toque cumple solo si cumplen los dos. Se dan dos
+tiempos por separado: hasta el siguiente cuadro y hasta que se ve el
+resultado. Sin medidas no hay cifra: se dice, no se pone un cero.
+
+Este requerimiento comprueba que la cuenta esté bien hecha, no que la web
+llegue a la meta. La medición no corre en `pnpm verificar`, porque varía de
+una máquina a otra: se anota con su fecha y sus condiciones. Una computadora
+frenada no es un teléfono: solo lo confirma una medición en uno de verdad.
+
+**De fábrica.** Nada: es igual para todos. Las condiciones y la meta están en
+un solo lugar, `aplicaciones/talento/herramientas/medicion.ts`, y las cambia
+una solicitud revisada.
+
+**Casos que cubre su prueba:**
+
+- Dado las medidas de un toque en cualquier orden, cuando se resumen,
+  entonces salen su mediana y su 95 %, y la lista no cambia.
+- Dado un toque sin medidas, o con una que es negativa o no es un número,
+  entonces se rechaza y no se inventa una cifra.
+- Dado un toque de 200 ms justos, entonces cumple la meta; con 201 ms, no.
+- Dado un toque con la mediana dentro de la meta y el 95 % fuera, entonces
+  la tabla dice que no cumple.
+- Dado la medición, entonces usa las condiciones de esta regla, y la red se le
+  pasa al navegador en bytes por segundo, no en bits.
+
+(Escrito el 22-dic-2026, a aprobar por la fundadora: las pruebas de la
+medición del toque de R12, T83, no nombraban ningún requerimiento de Talento.
+Queda por decidir cuál de los dos tiempos se compara con la meta de EX-20.)
