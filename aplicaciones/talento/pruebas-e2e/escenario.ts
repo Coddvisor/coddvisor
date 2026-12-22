@@ -98,7 +98,8 @@ export const PUESTO_LARGO =
     ".",
   );
 
-const PERFIL = {
+/** Un perfil completo: con él una persona puede postular. */
+export const PERFIL = {
   fechaNacimiento: "1998-04-12",
   distrito: "San Juan de Lurigancho",
   celular: "987654321",
