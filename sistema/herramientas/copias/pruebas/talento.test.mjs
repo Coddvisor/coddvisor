@@ -6,19 +6,14 @@
 // una base de verdad.
 
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { BASES, RELOJES } from '../configuracion.mjs';
-import { basesDelReloj, consultaDeLaEstructura, esquemasDeLasMigraciones, filasDeLaCopia, tablasQueNoDebeTraer } from '../copia.mjs';
+import { basesDelReloj, consultaDeLaEstructura, esquemasDeLasMigraciones, filasDeLaCopia, tablasQueNoDebeTraer, textosDeLasMigraciones } from '../copia.mjs';
 import { argumentosDeLosDatos, consultaDeLaBase, leerLaBase } from '../copiar.mjs';
 
 const RAIZ = fileURLToPath(new URL('../../../../', import.meta.url));
-const migracionesDeTalento = () => {
-  const carpeta = join(RAIZ, BASES.talento.migraciones);
-  return readdirSync(carpeta).filter((a) => a.endsWith('.sql')).sort().map((a) => readFileSync(join(carpeta, a), 'utf8'));
-};
+const migracionesDeTalento = () => textosDeLasMigraciones(RAIZ, BASES.talento.migraciones);
 
 describe('RNF-PRI-04: la copia de Talento no lleva el padrón', () => {
   test('ni los bloques ni la carga: con solo los bloques fuera, la carga diría «vigente» con los bloques vacíos', () => {

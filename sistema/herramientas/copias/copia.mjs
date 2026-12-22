@@ -2,6 +2,8 @@
 // Lo que habla con ellos está en copiar.mjs, restaurar.mjs y guardar.mjs, que
 // usan estas funciones. Así cada decisión tiene su prueba (pruebas/copia.test.mjs).
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { BASES, RELOJES } from './configuracion.mjs';
 
 // --- Las filas que trae una copia -------------------------------------------
@@ -73,6 +75,15 @@ export function totalDeFilas(filas) {
 }
 
 // --- Los esquemas que tiene que traer cada base ------------------------------
+
+// El texto de cada migración de una base, de todas sus carpetas, en el orden en
+// que se aplican: por la fecha del nombre, no por la carpeta.
+export function textosDeLasMigraciones(raiz, carpetas) {
+  return carpetas
+    .flatMap((c) => readdirSync(join(raiz, c)).filter((a) => a.endsWith('.sql')).map((a) => ({ a, ruta: join(raiz, c, a) })))
+    .sort((x, y) => (x.a < y.a ? -1 : x.a > y.a ? 1 : 0))
+    .map(({ ruta }) => readFileSync(ruta, 'utf8'));
+}
 
 // Los esquemas que crean las migraciones de una base y que siguen ahí: uno que
 // una migración posterior borra ya no cuenta. Los textos van en el orden en que

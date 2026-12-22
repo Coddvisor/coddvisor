@@ -45,7 +45,7 @@ describe('cuándo corre', () => {
     assert.match(on, /^ {2}workflow_dispatch:\s*$/m);
     assert.match(on, /^ {2}pull_request:\n {4}paths:\n(?: {6}- .*\n)+/m);
     // También las migraciones: una nueva puede dejar algo que la copia no sabe restaurar.
-    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs', 'sistema/base-de-datos/migraciones/**', 'paquetes/base/migraciones/**', 'aplicaciones/servidor/src/migrar-talento.ts', 'aplicaciones/servidor/src/programar-trabajos.ts']) {
+    for (const ruta of ['.github/workflows/copias-de-respaldo.yml', 'sistema/herramientas/copias/**', 'sistema/herramientas/migrador/psql.mjs', 'sistema/base-de-datos/migraciones/**', 'paquetes/base/migraciones/**', 'paquetes/base/migraciones-comun/**', 'paquetes/base/migraciones-talento-comunidad/**', 'aplicaciones/servidor/src/migrar-talento.ts', 'aplicaciones/servidor/src/programar-trabajos.ts']) {
       assert.ok(on.includes(`- '${ruta}'`), ruta);
     }
   });

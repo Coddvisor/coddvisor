@@ -40,8 +40,9 @@ export const VARIABLES = {
 // La marca de otra base que cae en un esquema que esta no tiene también detiene
 // la copia (copiar.mjs, consultaDeLaBase): la base de Talento tiene la marca del
 // sistema, pero el sistema no tiene la de Talento.
-// `migraciones` va desde la raíz del repositorio de cada base: el del sitio es
-// Coddvisor/web desde el 2-dic-2026, y su copia la da herramientas/sitio.mjs.
+// `migraciones` son las carpetas de donde sale cada base, desde la raíz de su
+// repositorio: el del sitio es Coddvisor/web desde el 2-dic-2026, y su copia la
+// da herramientas/sitio.mjs.
 //
 // `reloj` dice cuándo se copia (RELOJES). `esquemasDeProveedor` son esquemas
 // nuestros que la herramienta de Supabase deja fuera de la copia del esquema
@@ -55,7 +56,7 @@ export const BASES = {
     proyecto: 'coddvisor-web',
     secreto: 'CODDVISOR_COPIA_SITIO_CONEXION',
     repositorio: 'Coddvisor/web',
-    migraciones: 'supabase/migraciones',
+    migraciones: ['supabase/migraciones'],
     esquemas: ['sitio'],
     marca: 'sitio.pedidos_contacto',
     reloj: 'semanal',
@@ -67,7 +68,7 @@ export const BASES = {
     proyecto: 'coddvisor-sistema',
     secreto: 'CODDVISOR_COPIA_SISTEMA_CONEXION',
     repositorio: 'Coddvisor/coddvisor',
-    migraciones: 'sistema/base-de-datos/migraciones',
+    migraciones: ['sistema/base-de-datos/migraciones'],
     esquemas: ['comunidad', 'configuracion', 'control', 'ganchos', 'identidad', 'nucleo', 'portero'],
     marca: 'control.migracion_aplicada',
     reloj: 'semanal',
@@ -76,12 +77,14 @@ export const BASES = {
     datosDelGuion: [],
   },
   // La base de Talento (R9, T44; plan de R9, O y decisión 10). Se copia cada
-  // noche. Sus migraciones son las del monorepo.
+  // noche. Sus migraciones son las del monorepo que llegan a la base pública:
+  // lo despachado, lo común y lo suyo, nunca lo del ERP (paquetes/base/bases.ts;
+  // una prueba exige que digan lo mismo).
   talento: {
     proyecto: 'coddvisor-talento-comunidad',
     secreto: 'CODDVISOR_COPIA_TALENTO_CONEXION',
     repositorio: 'Coddvisor/coddvisor',
-    migraciones: 'paquetes/base/migraciones',
+    migraciones: ['paquetes/base/migraciones', 'paquetes/base/migraciones-comun', 'paquetes/base/migraciones-talento-comunidad'],
     esquemas: ['cola', 'configuracion', 'control', 'empleo', 'identidad', 'nucleo', 'pgmq', 'portero', 'tesoreria'],
     marca: 'empleo.aviso',
     reloj: 'diario',

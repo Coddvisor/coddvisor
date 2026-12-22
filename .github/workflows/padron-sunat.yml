@@ -41,7 +41,11 @@ on:
       - 'aplicaciones/servidor/src/base-directa.ts'
       - 'aplicaciones/servidor/src/paises.ts'
       - 'paquetes/paises/pe/padron.ts'
+      # Una migración del padrón, en cualquier carpeta que llega a la base de
+      # Talento; ninguna del ERP (plan del paso 7, D10).
       - 'paquetes/base/migraciones/*padron*'
+      - 'paquetes/base/migraciones-comun/*padron*'
+      - 'paquetes/base/migraciones-talento-comunidad/*padron*'
   # 11:23 UTC, las 06:23 de Lima: antes de que abra un negocio.
   schedule:
     - cron: '23 11 * * *'

@@ -49,6 +49,8 @@ on:
       - 'sistema/herramientas/migrador/psql.mjs'
       - 'sistema/base-de-datos/migraciones/**'
       - 'paquetes/base/migraciones/**'
+      - 'paquetes/base/migraciones-comun/**'
+      - 'paquetes/base/migraciones-talento-comunidad/**'
       - 'aplicaciones/servidor/src/migrar-talento.ts'
       - 'aplicaciones/servidor/src/preparar-talento.ts'
       - 'aplicaciones/servidor/src/programar-trabajos.ts'
