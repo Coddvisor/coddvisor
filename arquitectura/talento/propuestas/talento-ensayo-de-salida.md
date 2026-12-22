@@ -28,7 +28,7 @@ ensayo no las repite:
 | Dos negocios no ven nada del otro ni a quien no les postuló | `paquetes/base/pruebas/salida-aislamiento.test.ts` |
 | Ninguna lectura de una postulación sale sin su vista anotada | `paquetes/base/pruebas/salida-vista-anotada.test.ts` |
 | Olvidar a una persona deja vacío lo suyo en todas las tablas del banco y en las operaciones guardadas | `paquetes/base/pruebas/salida-olvidar.test.ts` |
-| Cada RF-TAL tiene su prueba | `herramientas/requerimientos.mjs`, en `pnpm verificar`. El 14-dic-2026 dice «Ola 5 … 26 de 28 con prueba»: tienen prueba RF-TAL-11, 13 y 14, y RF-TAL-21 y 22 (los principios 2 y 6). Faltan RF-TAL-23, que llega con R8, y RNF-SEG-07, que todavía no obliga a nada. Ya no dice «22 de 22»: la ola sumó requerimientos |
+| Cada RF-TAL tiene su prueba | `herramientas/requerimientos.mjs`, en `pnpm verificar`. El 22-dic-2026 dice «Ola 5 … 31 de 39 con prueba». Faltan RF-TAL-30, que llega con R18; RF-TAL-33, 34 y 35, con R21; RF-TAL-36 y 37, con R22; RF-TAL-38, con R27; y RF-TAL-40, con R31. (Cambio del 22-dic-2026, papel al día: antes decía «26 de 28», del 14-dic-2026; la ola sumó requerimientos) |
 
 Las tres primeras leen las tablas y las funciones del catálogo de la base: una
 tabla o una puerta nueva entra sola en la prueba. Corren en PGlite. Falta la
@@ -77,6 +77,16 @@ cuenta de Google, y lo que escribe son sus datos: se cuidan como los de
 cualquier persona de Talento, y al terminar cada uno puede pedir que lo
 olviden.
 
+(Cambio del 22-dic-2026, papel al día: este documento no nombraba lo que se
+decidió después.) Antes de la primera persona de fuera del equipo van además
+la primera entrega de R21, decidida el 17-dic-2026
+(`../rondas/r21-la-apertura/especificacion.md`, «Primera entrega, antes de la
+primera persona de fuera del equipo»), y la copia de cada noche encendida con
+el plan Team de GitHub, decidida el 21-dic-2026 (`talento.md`, «Lo que se
+decidió el 21 de diciembre de 2026: la apertura, primera entrega (R21)»,
+punto 1). El segundo tiempo del ensayo espera también a eso. El primero, con
+las cuentas del equipo, no.
+
 Lo que se prueba es si las personas entienden y terminan, no sus datos.
 
 (Cambio del 10-dic-2026: antes había una segunda forma, con cuentas de prueba
@@ -118,7 +128,9 @@ solicitud). Los pasos, en orden, con lo que cambió:
    direcciones de los roles del padrón (`BASE_DE_DATOS_URL_PADRON` y
    `BASE_DE_DATOS_URL_TRABAJOS`), cada una con su propia clave. El 20-dic-2026
    el entorno tiene ocho de los diez secretos: faltan esos dos del padrón, y
-   por eso «Padrón de la SUNAT» falla cada día.
+   por eso «Padrón de la SUNAT» falla cada día. Seguía igual el 22-dic-2026:
+   ninguna carga salió bien desde el 17-dic, y sin padrón ningún negocio puede
+   publicar, porque publicar responde «No pudimos revisar su RUC».
 3. **El cliente de Google (A4)**, publicado, solo con `openid`, `email` y
    `profile`, con su origen y su regreso en talento.coddvisor.com. Ya no hay
    dirección provisional ni un segundo cliente.
@@ -212,7 +224,7 @@ después, una vuelta de 15):
    aprueba en la cola.
 2. «Ya le llegaron postulaciones. Revíselas y diga cuál le interesa y a cuál
    no esta vez.» Termina cuando respondió al menos dos.
-3. «Cite a la persona que le interesó a una entrevista mañana en su local.»
+3. «Cite a la persona que le interesó a una entrevista para mañana.»
    Termina cuando la entrevista queda propuesta.
 4. «La persona aceptó. Busque su celular para llamarla.» Termina cuando ve el
    celular.
@@ -223,13 +235,25 @@ después, una vuelta de 15):
    lo suyo cerca de su casa.»
 2. «Postule al que más le guste.» Termina cuando la postulación queda
    enviada, con su perfil y su consentimiento.
-3. «Le llegó una invitación a una entrevista. Mire cuándo y dónde es, y
-   acéptela.» Termina cuando la acepta y ve la dirección.
-4. «Escríbale al negocio que llegará cinco minutos tarde.» Termina cuando el
-   mensaje sale.
+3. «Le llegó una invitación a una entrevista. Mire cuándo es y cómo será, y
+   acéptela.» Termina cuando la acepta y ve el día, la hora y que será por
+   llamada.
+4. «Escríbale al negocio que a esa hora estará pendiente de su llamada.»
+   Termina cuando el mensaje sale.
 
 Para la tarea 3 de la persona, el facilitador le pide postular al aviso del
-negocio del equipo, y el equipo propone la entrevista apenas ella postula.
+negocio del equipo, y el equipo le propone la entrevista por llamada apenas
+ella postula.
+
+(Cambio del 22-dic-2026, papel al día: la tarea 3 del dueño pedía la
+entrevista «en su local», la tarea 3 de la persona terminaba al ver la
+dirección y la 4 le avisaba al negocio que llegaría tarde. Desde el
+12-dic-2026, RF-TAL-14 pide que la primera entrevista sea por llamada o
+videollamada, salvo en el local verificado de una persona jurídica activa y
+habida, y la base lo hace cumplir. Un negocio de persona natural, o con la
+dirección de su local sin revisar por el equipo, no puede citar la primera
+vez en su local, así que las tarjetas ya no nombran el lugar y sirven para
+cualquier negocio.)
 
 ## Cómo se mide «lo terminan al menos 4 de 5»
 

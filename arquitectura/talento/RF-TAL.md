@@ -27,16 +27,27 @@ aquí, que son los principios 2, 8 y 9.)
    `aplicaciones/talento/` o `modulos/empleo/` que no nombra un RF-TAL.
 2. Nada automático decide sobre personas. Ninguna regla ni inteligencia
    artificial ordena, filtra ni esconde a quien postula. Se comprueba:
-   RF-TAL-21, con su prueba todavía por escribir.
+   RF-TAL-21, en `aplicaciones/servidor/pruebas/nada-automatico.test.ts`.
+   (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
+   por escribir»; la prueba existe desde el 12-dic-2026, R10 T27.)
 3. Los datos son de la persona. El negocio ve solo lo que ella envió, y
    olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
 4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
    cualquiera lo reporta y el equipo lo retira (RF-TAL-17). Que no llegue a
-   publicarse llega en su propia ronda, antes de abrir. (Cambio del
-   17-dic-2026: antes decía R9, que no lo trae.)
+   publicarse llega con R22 (`rondas/r22-contra-el-abuso/`, RF-TAL-36), antes
+   de abrir al público. (Cambio del 17-dic-2026: antes decía R9, que no lo
+   trae. Cambio del 22-dic-2026, papel al día: decía «en su propia ronda»; esa
+   ronda es R22.)
 5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
+   Queda un hueco conocido, guardado como falla esperada en
+   `paquetes/base/pruebas/minimo-con-dias-migracion.test.ts`: si el mínimo
+   sube mientras el aviso espera al equipo, al aprobarlo queda visible por
+   debajo del mínimo nuevo. RF-TAL-03 todavía no tiene ese caso y ninguna
+   ronda lo cierra. (Nota del 22-dic-2026, papel al día.)
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
-   comprueba: RF-TAL-22, con su prueba todavía por escribir.
+   comprueba: RF-TAL-22, en `aplicaciones/servidor/pruebas/no-se-cobra.test.ts`.
+   (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
+   por escribir»; la prueba existe desde el 12-dic-2026, R10 T28.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
    número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
    y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
