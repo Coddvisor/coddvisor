@@ -44,7 +44,7 @@ de `../../propuestas/bases-por-producto.md`: antes este plan suponía una sola.)
 | La puerta de identidad con los nombres de los integrantes | La del ERP: solo la usa tesorería | `migraciones-gestion/`, y se suma a `FUNCIONES` de `destinos.ts` y a la regla 6 de BD-15 como del ERP |
 | Las categorías, las cuentas y las reglas de asiento del Perú | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts` |
 | La moneda de curso legal y el primer día de la semana | Las dos: son parámetros del país (`nucleo.parametro_legal`) | Semilla: `sembrarComunPeru`, en `paquetes/paises/pe/semillas.ts` |
-| La fila `gastos_y_compras` del menú | La del ERP, junto con el catálogo del menú | La carpeta donde nazca ese catálogo, en la T5 de «La web arranca». Se propone `migraciones-gestion/` |
+| La fila `gastos_y_compras` del menú | La del ERP, junto con el catálogo del menú | `migraciones-gestion/`, donde nace ese catálogo con la T5 de «La web arranca» |
 
 `tesoreria.operacion` ya existe, desde los medios de cobro. Es una de las 9 tablas
 que hasta el paso 11 no cambian de forma: esta función la usa como está.

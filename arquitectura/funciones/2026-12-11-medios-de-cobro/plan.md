@@ -41,7 +41,7 @@ este plan suponía una sola base.)
 | Los medios de fábrica del Perú | En la del ERP, y hasta el paso 11 también en la pública | Semilla: `sembrarMediosPeru`, que llaman `sembrarPeru` y `sembrarGestionPeru` |
 | Los medios y los módulos de cada negocio | En la del ERP. Se siembran cuando el negocio entra al ERP, no cuando nace (ver «Los medios nacen al entrar al ERP») | Los siembra la puerta, no una migración |
 | Lo que se ofrece al registrarse (parte L) | En el registro: se lee antes de que exista el negocio | `migraciones-talento-comunidad/`. La trae la T5 de «Dar acceso por invitación» |
-| La fila `ajustes` del menú (parte O) | En la del ERP, junto con el catálogo del menú | La carpeta donde nazca ese catálogo, en la T5 de «La web arranca». Se propone `migraciones-gestion/` |
+| La fila `ajustes` del menú (parte O) | En la del ERP, junto con el catálogo del menú | `migraciones-gestion/`, donde nace ese catálogo con la T5 de «La web arranca» |
 
 **Qué espera.** Lo hecho (T1 a T15) no cambia. T18, T19 y T20 no esperan a las
 dos bases. T17 sí: «Su plan» manda lo elegido a la ruta donde nace el negocio, la
