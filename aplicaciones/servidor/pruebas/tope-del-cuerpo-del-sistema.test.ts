@@ -60,6 +60,21 @@ function cuerpoQueCuenta(total: number): {
   return { cuerpo, leidos: () => entregados };
 }
 
+/** Un cuerpo por partes que se corta a mitad, como cuando quien pide cierra la conexión. */
+function cuerpoQueSeCorta(): ReadableStream<Uint8Array> {
+  let entregados = 0;
+  return new ReadableStream<Uint8Array>(
+    {
+      pull(control) {
+        entregados += 1;
+        if (entregados > 2) control.error(new TypeError("la conexión se cortó"));
+        else control.enqueue(new Uint8Array(TROZO).fill(0x61));
+      },
+    },
+    { highWaterMark: 0 },
+  );
+}
+
 /** Un POST sin sesión desde la web del sistema, con el cuerpo y los encabezados que se pasen. */
 function enviar(
   camino: string,
@@ -130,6 +145,19 @@ describe("RNF-DIS-03: el servidor del sistema no lee un cuerpo más largo que su
       const r = await enviar(camino, cuerpo);
       expect(await rechazo(r), camino).toEqual(DEMASIADO_LARGO);
       expect(leidos(), camino).toBeLessThanOrEqual(TOPE + 2 * TROZO);
+    }
+  });
+
+  it("RNF-DIS-03: un cuerpo por partes que se corta a mitad sale 400 con «revise los datos», no 500, y no deja una línea de error", async () => {
+    // Lo encontró la revisión de seguridad de este tope: el error de leer
+    // llegaba a alFallar como una falla del servidor.
+    const anotado = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const r = await enviar(ORDENAR, cuerpoQueSeCorta());
+      expect(await rechazo(r)).toEqual({ ...DEMASIADO_LARGO, estado: 400 });
+      expect(anotado).not.toHaveBeenCalled();
+    } finally {
+      anotado.mockRestore();
     }
   });
 

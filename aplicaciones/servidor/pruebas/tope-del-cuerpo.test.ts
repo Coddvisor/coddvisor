@@ -5,7 +5,7 @@
 // que el tope y sin guardarse en el camino, en toda ruta: también en las de
 // Better Auth, que leen el pedido por su cuenta.
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { LARGO_MAXIMO_DEL_CUERPO } from "../src/app.ts";
 import { ORIGEN, type Servidor, servidorEnPGlite } from "./apoyo.ts";
 
@@ -42,6 +42,21 @@ function cuerpoQueCuenta(total: number): {
     { highWaterMark: 0 },
   );
   return { cuerpo, leidos: () => entregados };
+}
+
+/** Un cuerpo por partes que se corta a mitad, como cuando quien pide cierra la conexión. */
+function cuerpoQueSeCorta(): ReadableStream<Uint8Array> {
+  let entregados = 0;
+  return new ReadableStream<Uint8Array>(
+    {
+      pull(control) {
+        entregados += 1;
+        if (entregados > 2) control.error(new TypeError("la conexión se cortó"));
+        else control.enqueue(new Uint8Array(TROZO).fill(0x61));
+      },
+    },
+    { highWaterMark: 0 },
+  );
 }
 
 /** Un POST desde la web de Talento, con el cuerpo y los encabezados que se pasen. */
@@ -117,6 +132,19 @@ describe("RNF-DIS-03: el servidor no lee un cuerpo más largo que su tope", () =
     const r = await enviar("/api/talento/visitas", cuerpo);
     expect(await rechazo(r)).toEqual(DEMASIADO_LARGO);
     expect(leidos()).toBeLessThanOrEqual(LARGO_MAXIMO_DEL_CUERPO + 2 * TROZO);
+  });
+
+  it("RNF-DIS-03: un cuerpo por partes que se corta a mitad sale 400 con «revise los datos», no 500, y no deja una línea de error", async () => {
+    // Lo encontró la revisión de seguridad del tope del sistema (22-dic-2026):
+    // el error de leer llegaba a alFallar como una falla del servidor.
+    const anotado = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const r = await enviar("/api/talento/visitas", cuerpoQueSeCorta());
+      expect(await rechazo(r)).toEqual({ ...DEMASIADO_LARGO, estado: 400 });
+      expect(anotado).not.toHaveBeenCalled();
+    } finally {
+      anotado.mockRestore();
+    }
   });
 
   it("RNF-DIS-03: lo que cabe en el tope sigue igual: una visita con su referente largo responde 204", async () => {
