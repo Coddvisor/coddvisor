@@ -193,6 +193,12 @@ la nariz, enojado.
 Los ojos no se agrandan, el cuerpo no se agazapa y la cabeza no baja: todo eso
 es miedo, y el aviso no debe asustar.
 
+En dos pruebas a ciegas se leyó primero como preocupado, con triste muy cerca.
+En una cara sin boca ni cejas, las dos se dibujan con el mismo párpado, y solo
+cambia cuánto cae. Ninguna prueba lo leyó como miedo ni como enfermedad, y las
+dos dijeron que acompaña bien un aviso suave, sin asustar ni culpar. A 60 px el
+párpado ya se ve parejo y el ánimo se pierde.
+
 **La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
 del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la
 izquierda dejan asomar la esquina de arriba del tronco.
