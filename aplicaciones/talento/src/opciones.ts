@@ -6,8 +6,16 @@ import {
   detalleEnFrase,
   opcionEnFrase,
   sueldoEnFrase,
+  sueldoEnPartes,
 } from "@coddvisor/empleo/contratos/frases";
 import { monto } from "./formato.ts";
+
+/**
+ * El sueldo de una opción en sus dos partes, para mostrarlas aparte, como la cifra grande de una tarjeta
+ * y su unidad al lado: «S/ 1,300.00» y «al mes». Null si falta el sueldo o la unidad.
+ */
+export const partesDelSueldo = (o: DeOpcion): { monto: string; unidad: string } | null =>
+  sueldoEnPartes(o, monto);
 
 /** «S/ 1,300.00 al mes», o null si falta el sueldo o la unidad. */
 export const sueldoDeOpcion = (o: DeOpcion): string | null => sueldoEnFrase(o, monto);

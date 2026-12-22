@@ -77,6 +77,26 @@ describe("ui-recetas: solo clases de token", () => {
     assert.deepStrictEqual(aMano, []);
   });
 
+  it("EX-17: toda medida con número es un paso de la escala que el tema genera", () => {
+    // El tema borra la escala de Tailwind (--*: initial): una medida fuera de
+    // la escala de los tokens no da error, simplemente no existe en el CSS y
+    // el relleno queda en cero sin que nadie lo note.
+    const TEMA = readFileSync(
+      new URL(import.meta.resolve("@coddvisor/tokens/tema.web.css")),
+      "utf8",
+    );
+    const pasos = new Set([...TEMA.matchAll(/--spacing-([0-9.]+):/g)].map((m) => m[1]));
+    assert.isNotEmpty(pasos);
+    const fuera = clases.filter((c) => {
+      const m =
+        /^(?:[a-z-]+:)*-?(?:p[xytbserl]?|m[xytbserl]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|bottom|start|end|left|right|size|w|h|min-[wh]|max-[wh]|translate-[xy])-([0-9.]+)$/.exec(
+          c,
+        );
+      return m !== null && !pasos.has(m[1] as string);
+    });
+    assert.deepStrictEqual(fuera, []);
+  });
+
   it("RF-TAL-31: el cartel escribe a mano solo fracciones del ancho del papel, y ningún color", () => {
     const delCartel = clasesDe(RECETA_DEL_CARTEL.exec(FUENTE)?.[0] ?? "");
     assert.isNotEmpty(delCartel);

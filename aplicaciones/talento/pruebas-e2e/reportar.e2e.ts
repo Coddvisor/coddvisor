@@ -234,11 +234,10 @@ test("RF-TAL-31: la lista y la dirección de antes llevan a la dirección que se
   const direccion = /\/aviso\/ayudante-del-aviso[a-z0-9-]*-[2-9a-hjkmnp-z]{6}/;
 
   const anonima = await otraPagina(browser);
+  // En el teléfono la tarjeta lleva a la página del aviso; en la computadora lo abre al lado (EX-08).
+  await anonima.setViewportSize({ width: 375, height: 812 });
   await anonima.goto("/");
-  await anonima
-    .getByRole("region", { name: puesto })
-    .getByRole("link", { name: texto("talento.publico.ver") })
-    .click();
+  await anonima.getByRole("listitem").getByRole("link", { name: puesto }).click();
   await expect(anonima).toHaveURL(direccion);
   await expect(anonima.getByRole("heading", { level: 1 })).toHaveText(puesto);
 

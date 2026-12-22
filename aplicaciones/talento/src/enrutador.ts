@@ -8,7 +8,7 @@ import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
 import { casoDelEquipo, equipo } from "./rutas/equipo.tsx";
-import { inicio } from "./rutas/inicio.tsx";
+import { avisosPublicos, inicio } from "./rutas/inicio.tsx";
 import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
@@ -20,7 +20,7 @@ import { miPostulacion } from "./rutas/una-postulacion.tsx";
 
 export const router = createRouter({
   routeTree: raiz.addChildren([
-    inicio,
+    avisosPublicos.addChildren([inicio]),
     entrar,
     cuenta,
     abrirNegocio,
