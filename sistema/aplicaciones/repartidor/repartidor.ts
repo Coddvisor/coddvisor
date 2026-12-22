@@ -1270,8 +1270,8 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
     otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
     entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
-    // El tope del servidor del sistema, más ancho que el de Talento: ordenar los
-    // medios de cobro admite hasta 10 000 identificadores, unos 381 KB.
+    // El tope del servidor del sistema, más ancho que el de Talento: por qué, en
+    // LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA (aplicaciones/servidor/src/sistema.ts).
     tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion, clave: ERRORES_DE_LA_WEB.largo },
   }, anotar, pedirALaFuncion);
 }

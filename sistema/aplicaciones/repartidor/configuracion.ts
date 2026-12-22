@@ -295,8 +295,9 @@ export const ERRORES_DE_LA_WEB = {
   /**
    * El cuerpo pasa del tope (largoMaximoDelPedidoDeGestion) o se cortó a mitad:
    * «revise los datos» (identidad.json), el mismo que da el servidor del sistema
-   * a un cuerpo de más de su tope. Una prueba de la raíz exige su frase en el
-   * catálogo (herramientas/repartidor-de-talento.test.ts).
+   * a un cuerpo de más de su tope. Una prueba de la raíz exige que sea la del
+   * servidor y que tenga su frase en el catálogo
+   * (herramientas/repartidor-de-talento.test.ts).
    */
   largo: "identidad.errores.datos_invalidos",
 } as const;
@@ -510,10 +511,9 @@ export const LIMITES_DEL_REPARTIDOR = {
   /**
    * El cuerpo más largo que se reenvía a la función gestion, en bytes: el mismo
    * tope del servidor del sistema (LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA, en
-   * aplicaciones/servidor/src/sistema.ts), para que lo que el servidor no leería
-   * ni salga del Worker. Es más ancho que el de Talento porque ordenar los medios
-   * de cobro admite 10 000 identificadores, unos 381 KB. Una prueba de la raíz
-   * los mantiene iguales (herramientas/repartidor-de-talento.test.ts).
+   * aplicaciones/servidor/src/sistema.ts, que dice por qué es más ancho que el de
+   * Talento), para que lo que el servidor no leería ni salga del Worker. Una
+   * prueba de la raíz los mantiene iguales (herramientas/repartidor-de-talento.test.ts).
    */
   largoMaximoDelPedidoDeGestion: 524_288,
   /** Cuántos segundos se le pide a la persona que espere cuando el freno corta. Es el periodo del freno. */

@@ -43,14 +43,16 @@ const DIAS_DE_LA_COOKIE = 400;
  * El cuerpo más largo que lee el servidor del sistema, en bytes (512 KB). El
  * pedido más largo de hoy es ordenar los medios de cobro con todos los
  * identificadores que admite su contrato (OrdenarMedios, 10 000): 390 130 bytes
- * con la versión más larga, unos 381 KB. Los demás no pasan de 13 KB, aunque
- * cada letra viaje escapada. 512 KB le deja un tercio de holgura. No cabe en el
- * tope de Talento (LARGO_MAXIMO_DEL_CUERPO, 64 KB, en app.ts): por eso el
- * sistema tiene el suyo. Lo que pasa de aquí no se lee: sale 413 (revisión
- * independiente de la solicitud 634, 22-dic-2026). El Worker corta /api del
- * panel en el mismo largo, y una prueba de la raíz los mantiene iguales
- * (herramientas/repartidor-de-talento.test.ts). Una ruta o un contrato que
- * necesite más cambia este tope con él.
+ * con la versión más larga, unos 381 KB. Los demás, como los arma la web, no
+ * pasan de 13 KB aunque cada letra viaje escapada. 512 KB le deja un tercio de
+ * holgura. No cabe en el tope de Talento (LARGO_MAXIMO_DEL_CUERPO, 64 KB, en
+ * app.ts): por eso el sistema tiene el suyo. Lo que pasa de aquí no se lee:
+ * sale 413 (revisión independiente de la solicitud 634, 22-dic-2026). El Worker
+ * corta /api del panel en el mismo largo, y una prueba de la raíz los mantiene
+ * iguales (herramientas/repartidor-de-talento.test.ts). Una prueba del servidor
+ * lee el máximo del contrato: si sube, falla hasta que el tope alcance. Si una
+ * ruta necesita mucho más (archivos, lotes del teléfono), se decide con ella si
+ * sube este tope para todas o si esa ruta lleva el suyo.
  */
 export const LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA = 524_288;
 

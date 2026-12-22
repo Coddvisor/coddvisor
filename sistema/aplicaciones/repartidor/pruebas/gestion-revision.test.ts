@@ -2,8 +2,10 @@
 // (arquitectura/funciones/2026-12-12-la-web-se-publica-sola, solicitud 1). Cada
 // prueba nació de un hallazgo de un revisor y falló con el commit 8e41ee89;
 // quedan como pruebas permanentes. Las del tope de gestion llegaron después, de
-// la revisión independiente de la solicitud 634, y fallaron con el commit
-// 97ca696a.
+// la revisión independiente de la solicitud 634: las que piden cortar fallaron
+// con el commit 97ca696a, y la de los trozos, con el Worker de antes de su
+// arreglo. Las que piden que lo que cabe siga llegando (un cuerpo justo del
+// tope, un POST sin cuerpo) cuidan que el tope no corte de más.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -190,24 +192,23 @@ describe("RNF-DIS-03: /api del panel no lee ni reenvía un cuerpo más largo que
     assert.equal(m.funcion.length, 0);
   });
 
-  it("RNF-DIS-03: el pedido más largo de hoy (ordenar los 10 000 medios de cobro que admite su contrato) y un cuerpo justo del tope llegan enteros a gestion", async () => {
-    // OrdenarMedios, en modulos/tesoreria/contratos/medios.ts, con la versión más larga.
-    const uno = (): string => crypto.randomUUID();
-    const mayor = JSON.stringify({ opId: uno(), negocioId: uno(), version: 2 ** 31 - 1, medios: Array.from({ length: 10_000 }, uno) });
-    for (const cuerpo of [mayor, "x".repeat(TOPE)]) {
-      const m = encendida();
-      const r = await m.pedir(enviar(cuerpo));
-      assert.equal(r.status, 200);
-      const [p] = m.funcion;
-      assert.ok(p);
-      assert.equal(await p.text(), cuerpo);
-    }
+  it("RNF-DIS-03: un cuerpo justo del tope llega entero a gestion", async () => {
+    // Que el pedido más largo del sistema cabe en el tope lo prueba el servidor,
+    // con el máximo de su contrato (tope-del-cuerpo-del-sistema.test.ts), y una
+    // prueba de la raíz ata este tope con el suyo.
+    const cuerpo = "x".repeat(TOPE);
+    const m = encendida();
+    const r = await m.pedir(enviar(cuerpo));
+    assert.equal(r.status, 200);
+    const [p] = m.funcion;
+    assert.ok(p);
+    assert.equal(await p.text(), cuerpo);
   });
 
   const trozo = 16 * 1024;
   for (const [nombre, encabezados, comoMucho] of [
-    ["con un largo declarado falso", { "content-length": "10" }, TOPE + 2 * trozo],
-    ["sin largo declarado", {}, TOPE + 2 * trozo],
+    ["con un largo declarado falso", { "content-length": "10" }, TOPE + trozo],
+    ["sin largo declarado", {}, TOPE + trozo],
     ["con su largo declarado de más", { "content-length": String(20 * TOPE) }, 0],
   ] as const) {
     it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope (lee ${comoMucho === 0 ? "nada" : "el tope y un trozo, como mucho"})`, async () => {

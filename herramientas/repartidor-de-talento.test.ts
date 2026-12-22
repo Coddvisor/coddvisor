@@ -66,12 +66,25 @@ describe("RNF-DIS-03: el Worker y el servidor cortan el cuerpo en el mismo largo
     assert.strictEqual(delWorker, delServidor);
   });
 
-  it("RNF-DIS-03: la clave con que el Worker corta el cuerpo de gestion tiene su frase en el catálogo", () => {
-    const bloqueDeLaWeb =
-      /export const ERRORES_DE_LA_WEB = \{([\s\S]*?)\} as const;/.exec(configuracion)?.[1] ?? "";
-    const clave = /largo:\s*"([a-z_.]+)"/.exec(bloqueDeLaWeb)?.[1] ?? "";
-    assert.isString(catalogo[clave], `falta «${clave}» en paquetes/textos/catalogo/es-PE`);
-    assert.notStrictEqual(catalogo[clave], "");
+  it("RNF-DIS-03: el Worker corta el cuerpo de Talento y el de gestion con la clave del servidor, que tiene su frase en el catálogo", () => {
+    // La web ve la misma frase corte quien corte: el Worker o el servidor.
+    const largoDe = (errores: string) =>
+      /largo:\s*"([a-z_.]+)"/.exec(
+        new RegExp(`export const ${errores} = \\{([\\s\\S]*?)\\} as const;`).exec(
+          configuracion,
+        )?.[1] ?? "",
+      )?.[1];
+    const delServidor =
+      /respuestaDeProblema\(413, "([a-z_.]+)"\)/.exec(
+        readFileSync(join(raiz, "aplicaciones/servidor/src/tope-del-cuerpo.ts"), "utf8"),
+      )?.[1] ?? "";
+    assert.isString(
+      catalogo[delServidor],
+      `falta «${delServidor}» en paquetes/textos/catalogo/es-PE`,
+    );
+    assert.notStrictEqual(catalogo[delServidor], "");
+    assert.strictEqual(largoDe("ERRORES_DE_TALENTO"), delServidor);
+    assert.strictEqual(largoDe("ERRORES_DE_LA_WEB"), delServidor);
   });
 });
 
