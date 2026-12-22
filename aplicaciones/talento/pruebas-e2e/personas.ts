@@ -142,6 +142,39 @@ export const PERSONAS = {
     nombre: "Dueño de Prueba",
   },
   duenaRedLenta: { correo: "duena-de-la-red-lenta@example.com", nombre: "Dueña de Prueba" },
+  // R28: el escenario otra vez, para el aviso retirado y el negocio bloqueado (y-se-corto-el-acceso.e2e.ts).
+  duenaDelCorte: {
+    correo: "duena-del-corte@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoDelCorte: {
+    correo: "equipo-del-corte@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  equipoQueRetira: {
+    correo: "equipo-que-retira@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  enviadaDelCorte: {
+    correo: "persona-enviada-del-corte@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaDelCorte: {
+    correo: "persona-interesa-del-corte@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaDelCorte: {
+    correo: "persona-proxima-del-corte@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSigueDelCorte: {
+    correo: "persona-no-sigue-del-corte@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaDelCorte: {
+    correo: "persona-retirada-del-corte@example.com",
+    nombre: "Persona Retirada",
+  },
   // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
   // (una-postulacion-al-retirar.e2e.ts).
   duenaConversacionYRetirar: {
