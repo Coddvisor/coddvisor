@@ -1,6 +1,7 @@
-// Publicar o cambiar un aviso (RF-TAL-03 a 06): el puesto, qué hará la
-// persona y una o más opciones con su sueldo, cada cuánto paga, sus horas y
-// cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
+// Publicar o cambiar un aviso (RF-TAL-03 a 06), con el armado de la maqueta (R12, EX-08): tres pasos en
+// una pantalla (el puesto; el pago y el horario; dónde se trabaja) y, al lado, «Así se verá» con la misma
+// tarjeta de la lista pública. Lleva el puesto, qué hará la persona y una o más opciones con su sueldo,
+// cada cuánto paga, sus horas y cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
 // sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso
 // nace aquí y cada envío repite su op_id mientras no llegue la respuesta
 // (operar): reintentar no guarda, publica ni cierra dos veces. Solo se
@@ -25,22 +26,24 @@ import {
   Anuncio,
   AreaDeTexto,
   AvisoDeError,
+  BarraDeAccion,
   Boton,
   CampoDeTexto,
+  DosColumnas,
+  Encabezado,
   Formulario,
   ListaDeDatos,
   Parrafo,
   Pila,
   Selector,
   Tarjeta,
-  Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { dia } from "../formato.ts";
+import { dia, monedaDelPais } from "../formato.ts";
 import {
   misPermisos,
   PUBLICAR_AVISOS,
@@ -49,6 +52,7 @@ import {
   sinNegocio,
 } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
+import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { claveSegunCantidad } from "../plural.ts";
 import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
@@ -267,6 +271,35 @@ const sueldo = (v: string): string | null => {
   const numero = deMiles ? `${entera}${resto}` : `${entera}.${resto}`;
   return /^\d{1,9}(\.\d{1,2})?$/.test(numero) ? numero : null;
 };
+
+/** Con los decimales de la moneda, como lo mostrará la lista: «1500» es «1500.00». */
+const conDecimales = (valor: string, decimales: number) => {
+  const [entera = "", resto = ""] = valor.split(".");
+  return decimales > 0 ? `${entera}.${resto.padEnd(decimales, "0")}` : entera;
+};
+
+/**
+ * Lo escrito como lo mostrará la tarjeta pública. Una opción sin sueldo que se entienda o sin unidad no
+ * sale todavía: la tarjeta dice que falta el sueldo, nunca un cero.
+ */
+function opcionesDeMuestra(opciones: readonly OpcionEnPantalla[]) {
+  const moneda = monedaDelPais();
+  if (!moneda) return [];
+  return opciones.flatMap((o) => {
+    const s = sueldo(o.sueldo);
+    if (s === null || !o.unidad) return [];
+    return [
+      {
+        sueldo: conDecimales(s, moneda.decimales),
+        moneda: moneda.codigo,
+        unidad: o.unidad,
+        horasPorSemana: entero(o.horas),
+        diasPorSemana: entero(o.dias),
+        personas: entero(o.personas),
+      },
+    ];
+  });
+}
 
 function Editor({
   negocio: todoElNegocio,
@@ -627,6 +660,10 @@ function Editor({
       ? texto("talento.editor.bajo_el_minimo")
       : falta(`${i + 1}:${campo}`));
 
+  const volver = { texto: texto("talento.editor.volver"), href: "/avisos" };
+  const distritoDe = (localId: string) =>
+    todoElNegocio.locales.find((l) => l.id === localId)?.distrito ?? "";
+
   // Publicado, en revisión o pausado: se ve tal cual; para cambiarlo, se cierra.
   // El pausado por el RUC, además, se publica otra vez cuando el RUC está al día.
   // Sin permiso de publicar en su local, también se ve tal cual.
@@ -634,79 +671,96 @@ function Editor({
     const nota = notaDelAviso(aviso, publica);
     return (
       <>
-        <Titulo>{aviso.puesto}</Titulo>
-        <Tarjeta>
-          <ListaDeDatos
-            datos={[
-              {
-                etiqueta: texto("talento.avisos.estado"),
-                valor: texto(SITUACIONES[aviso.situacion]),
-              },
-              // La tabla de Mis avisos la esconde en el teléfono: aquí se lee siempre.
-              {
-                etiqueta: texto("talento.avisos.vence"),
-                valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
-              },
-              {
-                etiqueta: texto("talento.editor.local"),
-                valor: localDelAviso(todoElNegocio.locales, aviso),
-              },
-              {
-                etiqueta: texto("talento.editor.oficio"),
-                valor: nombre(cat.oficios, aviso.oficio),
-              },
-              { etiqueta: texto("talento.editor.tareas"), valor: aviso.tareas },
-              {
-                etiqueta: texto("talento.editor.experiencia"),
-                valor: texto(
-                  aviso.pideExperiencia
-                    ? "talento.editor.experiencia_si"
-                    : "talento.editor.experiencia_no",
-                ),
-              },
-              ...aviso.opciones.map((o) => ({
-                etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
-                valor: resumenDeOpcion(o),
-              })),
-            ].filter((d) => d.valor !== "")}
-          />
-          {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
-        </Tarjeta>
-        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {/* Una cosa a la vez, como en el editor: mientras publica o cierra, el otro
+        <Encabezado titulo={aviso.puesto} volver={volver} />
+        <DosColumnas
+          nombreDelLado={texto("talento.editor.asi_se_ve")}
+          lado={
+            <Tarjeta titulo={texto("talento.editor.asi_se_ve")}>
+              <TarjetaDeAviso
+                muestra
+                cat={cat}
+                aviso={{
+                  puesto: aviso.puesto,
+                  oficio: aviso.oficio,
+                  distrito: distritoDe(aviso.establecimientoId),
+                  opciones: aviso.opciones,
+                }}
+              />
+            </Tarjeta>
+          }
+        >
+          <Tarjeta>
+            <ListaDeDatos
+              datos={[
+                {
+                  etiqueta: texto("talento.avisos.estado"),
+                  valor: texto(SITUACIONES[aviso.situacion]),
+                },
+                // La tabla de Mis avisos la esconde en el teléfono: aquí se lee siempre.
+                {
+                  etiqueta: texto("talento.avisos.vence"),
+                  valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
+                },
+                {
+                  etiqueta: texto("talento.editor.local"),
+                  valor: localDelAviso(todoElNegocio.locales, aviso),
+                },
+                {
+                  etiqueta: texto("talento.editor.oficio"),
+                  valor: nombre(cat.oficios, aviso.oficio),
+                },
+                { etiqueta: texto("talento.editor.tareas"), valor: aviso.tareas },
+                {
+                  etiqueta: texto("talento.editor.experiencia"),
+                  valor: texto(
+                    aviso.pideExperiencia
+                      ? "talento.editor.experiencia_si"
+                      : "talento.editor.experiencia_no",
+                  ),
+                },
+                ...aviso.opciones.map((o) => ({
+                  etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
+                  valor: resumenDeOpcion(o),
+                })),
+              ].filter((d) => d.valor !== "")}
+            />
+            {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
+          </Tarjeta>
+          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+          {/* Una cosa a la vez, como en el editor: mientras publica o cierra, el otro
             espera, y solo el que trabaja dice que está trabajando. */}
-        {publica && SE_PUBLICA_OTRA_VEZ.has(aviso.situacion) ? (
-          <Boton
-            intent="principal"
-            ancho="completo"
-            cargando={ocupado === "publicar"}
-            disabled={ocupado !== null}
-            onClick={() => publicarOtraVez(aviso.situacion)}
-          >
-            {texto(
-              ocupado === "publicar"
-                ? "talento.editor.publicando"
-                : "talento.editor.publicar_otra_vez",
-            )}
-          </Boton>
-        ) : null}
-        {publica && SE_CIERRA.has(aviso.situacion) ? (
-          <Boton
-            intent="secundario"
-            ancho="completo"
-            cargando={ocupado === "cerrar"}
-            disabled={ocupado !== null}
-            onClick={cerrar}
-          >
-            {texto("talento.editor.cerrar")}
-          </Boton>
-        ) : null}
-        {revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
-          <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
-            {texto("talento.postulantes.ver")}
-          </EnlaceALaPagina>
-        ) : null}
-        <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
+          {publica && SE_PUBLICA_OTRA_VEZ.has(aviso.situacion) ? (
+            <Boton
+              intent="principal"
+              ancho="completo"
+              cargando={ocupado === "publicar"}
+              disabled={ocupado !== null}
+              onClick={() => publicarOtraVez(aviso.situacion)}
+            >
+              {texto(
+                ocupado === "publicar"
+                  ? "talento.editor.publicando"
+                  : "talento.editor.publicar_otra_vez",
+              )}
+            </Boton>
+          ) : null}
+          {publica && SE_CIERRA.has(aviso.situacion) ? (
+            <Boton
+              intent="secundario"
+              ancho="completo"
+              cargando={ocupado === "cerrar"}
+              disabled={ocupado !== null}
+              onClick={cerrar}
+            >
+              {texto("talento.editor.cerrar")}
+            </Boton>
+          ) : null}
+          {revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
+            <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
+              {texto("talento.postulantes.ver")}
+            </EnlaceALaPagina>
+          ) : null}
+        </DosColumnas>
       </>
     );
   }
@@ -715,175 +769,208 @@ function Editor({
   if (!publica)
     return (
       <>
-        <Titulo>{texto("talento.editor.titulo_nuevo")}</Titulo>
+        <Encabezado titulo={texto("talento.editor.titulo_nuevo")} volver={volver} />
         <AvisoDeError>{texto("talento.errores.sin_permiso")}</AvisoDeError>
-        <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
       </>
     );
 
   const unidades = cat.unidades.map((u) => ({ valor: u.codigo, texto: texto(u.clave) }));
+  const unLocal = negocio.locales.length > 1 ? null : negocio.locales[0];
   return (
     <>
-      <Titulo>
-        {texto(aviso ? "talento.editor.titulo_editar" : "talento.editor.titulo_nuevo")}
-      </Titulo>
-      {aviso && notaDelAviso(aviso, publica) ? (
-        <Parrafo tono="suave">{notaDelAviso(aviso, publica)}</Parrafo>
-      ) : null}
-      {recuperado && huella(campos, opciones) !== guardada.current ? (
-        <>
-          <Parrafo tono="suave">{texto("talento.editor.sin_guardar")}</Parrafo>
-          <Boton type="button" intent="enlace" onClick={descartar}>
-            {texto("talento.editor.descartar")}
-          </Boton>
-        </>
-      ) : null}
-      <Formulario
-        key={descartes}
-        onChange={(e) => {
-          const form = e.currentTarget;
-          setCampos((antes) => leerCampos(form, antes));
-        }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void guardar(e.currentTarget, true);
-        }}
-      >
-        {negocio.locales.length > 1 ? (
-          <Selector
-            name="local"
-            etiqueta={texto("talento.editor.local")}
-            defaultValue={inicial.local}
-            opciones={negocio.locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
-          />
-        ) : null}
-        <Selector
-          name="oficio"
-          etiqueta={texto("talento.editor.oficio")}
-          defaultValue={inicial.oficio}
-          opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
-        />
-        <CampoDeTexto
-          name="puesto"
-          etiqueta={texto("talento.editor.puesto")}
-          ayuda={texto("talento.editor.puesto_ayuda")}
-          defaultValue={inicial.puesto}
-          error={falta("puesto")}
-          maxLength={120}
-        />
-        <AreaDeTexto
-          name="tareas"
-          etiqueta={texto("talento.editor.tareas")}
-          ayuda={texto("talento.editor.tareas_ayuda")}
-          defaultValue={inicial.tareas}
-          maxLength={2000}
-        />
-        <Selector
-          name="experiencia"
-          etiqueta={texto("talento.editor.experiencia")}
-          defaultValue={inicial.experiencia}
-          opciones={[
-            { valor: "no", texto: texto("talento.editor.experiencia_no") },
-            { valor: "si", texto: texto("talento.editor.experiencia_si") },
-          ]}
-        />
-        <Parrafo tono="suave">{texto("talento.editor.opciones_ayuda")}</Parrafo>
-        {opciones.map((o, i) => (
-          <Tarjeta key={o.clave} titulo={texto("talento.editor.opcion", { numero: String(i + 1) })}>
-            <Pila>
-              <CampoDeTexto
-                etiqueta={texto("talento.editor.sueldo")}
-                ayuda={texto("talento.editor.sueldo_ayuda")}
-                inputMode="decimal"
-                value={o.sueldo}
-                onChange={(e) => cambiar(i, "sueldo", e.currentTarget.value)}
-                error={errorDeOpcion(i, "sueldo")}
-                maxLength={14}
-              />
-              <Selector
-                etiqueta={texto("talento.editor.unidad")}
-                value={o.unidad}
-                onChange={(e) => cambiar(i, "unidad", e.currentTarget.value)}
-                error={errorDeOpcion(i, "unidad")}
-                opciones={unidades}
-              />
-              <CampoDeTexto
-                etiqueta={texto("talento.editor.horas")}
-                ayuda={texto("talento.editor.horas_ayuda")}
-                inputMode="numeric"
-                value={o.horas}
-                onChange={(e) => cambiar(i, "horas", e.currentTarget.value)}
-                error={errorDeOpcion(i, "horasPorSemana")}
-                maxLength={3}
-              />
-              <CampoDeTexto
-                etiqueta={texto("talento.editor.dias")}
-                inputMode="numeric"
-                value={o.dias}
-                onChange={(e) => cambiar(i, "dias", e.currentTarget.value)}
-                error={errorDeOpcion(i, "diasPorSemana")}
-                maxLength={1}
-              />
-              <CampoDeTexto
-                etiqueta={texto("talento.editor.personas")}
-                inputMode="numeric"
-                value={o.personas}
-                onChange={(e) => cambiar(i, "personas", e.currentTarget.value)}
-                error={errorDeOpcion(i, "personas")}
-                maxLength={3}
-              />
-              {opciones.length > 1 ? (
-                <Boton
-                  type="button"
-                  intent="enlace"
-                  onClick={() => setOpciones((os) => os.filter((_, j) => j !== i))}
-                >
-                  {texto("talento.editor.quitar_opcion")}
-                </Boton>
-              ) : null}
-            </Pila>
+      <Encabezado
+        titulo={texto(aviso ? "talento.editor.titulo_editar" : "talento.editor.titulo_nuevo")}
+        bajada={texto("talento.editor.bajada")}
+        volver={volver}
+      />
+      <DosColumnas
+        nombreDelLado={texto("talento.editor.asi_se_vera")}
+        lado={
+          <Tarjeta titulo={texto("talento.editor.asi_se_vera")}>
+            <TarjetaDeAviso
+              muestra
+              cat={cat}
+              aviso={{
+                puesto: campos.puesto.trim() || texto("talento.editor.puesto_por_definir"),
+                oficio: campos.oficio,
+                distrito: distritoDe(campos.local),
+                publicadoEn: new Date().toISOString(),
+                opciones: opcionesDeMuestra(opciones),
+              }}
+            />
           </Tarjeta>
-        ))}
-        <Boton
-          type="button"
-          intent="secundario"
-          onClick={() => setOpciones((os) => [...os, opcionVacia(unidadInicial)])}
-        >
-          {texto("talento.editor.agregar_opcion")}
-        </Boton>
-        {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
-        {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
-            es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
-        <Boton
-          type="submit"
-          intent="principal"
-          ancho="completo"
-          cargando={ocupado === "publicar"}
-          disabled={ocupado !== null}
-        >
-          {texto(ocupado === "publicar" ? "talento.editor.publicando" : "talento.editor.publicar")}
-        </Boton>
-        <Boton
-          type="button"
-          intent="secundario"
-          ancho="completo"
-          cargando={ocupado === "guardar"}
-          disabled={ocupado !== null}
-          onClick={(e) => {
-            const form = e.currentTarget.form;
-            if (form) void guardar(form, false);
+        }
+      >
+        {aviso && notaDelAviso(aviso, publica) ? (
+          <Parrafo tono="suave">{notaDelAviso(aviso, publica)}</Parrafo>
+        ) : null}
+        {recuperado && huella(campos, opciones) !== guardada.current ? (
+          <Pila espacio="chico">
+            <Parrafo tono="suave">{texto("talento.editor.sin_guardar")}</Parrafo>
+            <Boton type="button" intent="enlace" onClick={descartar}>
+              {texto("talento.editor.descartar")}
+            </Boton>
+          </Pila>
+        ) : null}
+        <Formulario
+          key={descartes}
+          onChange={(e) => {
+            const form = e.currentTarget;
+            setCampos((antes) => leerCampos(form, antes));
+          }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guardar(e.currentTarget, true);
           }}
         >
-          {texto(ocupado === "guardar" ? "talento.editor.guardando" : "talento.editor.guardar")}
-        </Boton>
-      </Formulario>
-      {aviso && revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
-        <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
-          {texto("talento.postulantes.ver")}
-        </EnlaceALaPagina>
-      ) : null}
-      <EnlaceALaPagina to="/avisos">{texto("talento.editor.volver")}</EnlaceALaPagina>
+          <Tarjeta paso={1} titulo={texto("talento.editor.paso_puesto")}>
+            <Selector
+              name="oficio"
+              etiqueta={texto("talento.editor.oficio")}
+              defaultValue={inicial.oficio}
+              opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
+            />
+            <CampoDeTexto
+              name="puesto"
+              etiqueta={texto("talento.editor.puesto")}
+              ayuda={texto("talento.editor.puesto_ayuda")}
+              defaultValue={inicial.puesto}
+              error={falta("puesto")}
+              maxLength={120}
+            />
+            <AreaDeTexto
+              name="tareas"
+              etiqueta={texto("talento.editor.tareas")}
+              ayuda={texto("talento.editor.tareas_ayuda")}
+              defaultValue={inicial.tareas}
+              maxLength={2000}
+            />
+            <Selector
+              name="experiencia"
+              etiqueta={texto("talento.editor.experiencia")}
+              defaultValue={inicial.experiencia}
+              opciones={[
+                { valor: "no", texto: texto("talento.editor.experiencia_no") },
+                { valor: "si", texto: texto("talento.editor.experiencia_si") },
+              ]}
+            />
+          </Tarjeta>
+          <Tarjeta paso={2} titulo={texto("talento.editor.paso_pago")}>
+            <Parrafo tono="suave">{texto("talento.editor.opciones_ayuda")}</Parrafo>
+            {opciones.map((o, i) => (
+              <Tarjeta
+                key={o.clave}
+                titulo={texto("talento.editor.opcion", { numero: String(i + 1) })}
+              >
+                <Pila>
+                  <CampoDeTexto
+                    etiqueta={texto("talento.editor.sueldo")}
+                    ayuda={texto("talento.editor.sueldo_ayuda")}
+                    inputMode="decimal"
+                    value={o.sueldo}
+                    onChange={(e) => cambiar(i, "sueldo", e.currentTarget.value)}
+                    error={errorDeOpcion(i, "sueldo")}
+                    maxLength={14}
+                  />
+                  <Selector
+                    etiqueta={texto("talento.editor.unidad")}
+                    value={o.unidad}
+                    onChange={(e) => cambiar(i, "unidad", e.currentTarget.value)}
+                    error={errorDeOpcion(i, "unidad")}
+                    opciones={unidades}
+                  />
+                  <CampoDeTexto
+                    etiqueta={texto("talento.editor.horas")}
+                    ayuda={texto("talento.editor.horas_ayuda")}
+                    inputMode="numeric"
+                    value={o.horas}
+                    onChange={(e) => cambiar(i, "horas", e.currentTarget.value)}
+                    error={errorDeOpcion(i, "horasPorSemana")}
+                    maxLength={3}
+                  />
+                  <CampoDeTexto
+                    etiqueta={texto("talento.editor.dias")}
+                    inputMode="numeric"
+                    value={o.dias}
+                    onChange={(e) => cambiar(i, "dias", e.currentTarget.value)}
+                    error={errorDeOpcion(i, "diasPorSemana")}
+                    maxLength={1}
+                  />
+                  <CampoDeTexto
+                    etiqueta={texto("talento.editor.personas")}
+                    inputMode="numeric"
+                    value={o.personas}
+                    onChange={(e) => cambiar(i, "personas", e.currentTarget.value)}
+                    error={errorDeOpcion(i, "personas")}
+                    maxLength={3}
+                  />
+                  {opciones.length > 1 ? (
+                    <Boton
+                      type="button"
+                      intent="enlace"
+                      onClick={() => setOpciones((os) => os.filter((_, j) => j !== i))}
+                    >
+                      {texto("talento.editor.quitar_opcion")}
+                    </Boton>
+                  ) : null}
+                </Pila>
+              </Tarjeta>
+            ))}
+            <Boton
+              type="button"
+              intent="secundario"
+              onClick={() => setOpciones((os) => [...os, opcionVacia(unidadInicial)])}
+            >
+              {texto("talento.editor.agregar_opcion")}
+            </Boton>
+          </Tarjeta>
+          <Tarjeta paso={3} titulo={texto("talento.editor.paso_donde")}>
+            {unLocal ? (
+              <Parrafo>{unLocal.nombre}</Parrafo>
+            ) : (
+              <Selector
+                name="local"
+                etiqueta={texto("talento.editor.local")}
+                defaultValue={inicial.local}
+                opciones={negocio.locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
+              />
+            )}
+          </Tarjeta>
+          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+          <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
+          {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
+              es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
+          <BarraDeAccion dentro="columna">
+            <Boton
+              type="button"
+              intent="secundario"
+              cargando={ocupado === "guardar"}
+              disabled={ocupado !== null}
+              onClick={(e) => {
+                const form = e.currentTarget.form;
+                if (form) void guardar(form, false);
+              }}
+            >
+              {texto(ocupado === "guardar" ? "talento.editor.guardando" : "talento.editor.guardar")}
+            </Boton>
+            <Boton
+              type="submit"
+              intent="principal"
+              cargando={ocupado === "publicar"}
+              disabled={ocupado !== null}
+            >
+              {texto(
+                ocupado === "publicar" ? "talento.editor.publicando" : "talento.editor.publicar",
+              )}
+            </Boton>
+          </BarraDeAccion>
+        </Formulario>
+        {aviso && revisa && CON_POSTULACIONES.has(aviso.situacion) ? (
+          <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: aviso.id }}>
+            {texto("talento.postulantes.ver")}
+          </EnlaceALaPagina>
+        ) : null}
+      </DosColumnas>
     </>
   );
 }
@@ -891,7 +978,7 @@ function Editor({
 export const nuevoAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/nuevo",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha" },
   loader: async () => {
     const datos = await cargar(null);
     await abrirElQueYaSeCreo(datos.permisos.membresiaId);
@@ -910,7 +997,7 @@ export const nuevoAviso = createRoute({
 export const editarAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id",
-  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
+  staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha" },
   // Recién guardado desde «Publicar un aviso»: la página lo dice al abrir.
   validateSearch: (s: Record<string, unknown>): { guardado?: true } =>
     s.guardado === true ? { guardado: true } : {},

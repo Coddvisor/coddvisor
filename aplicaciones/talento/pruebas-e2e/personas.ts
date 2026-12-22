@@ -7,6 +7,11 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R12, T64 a T67: Publicar un aviso con el armado de la maqueta (publicar.e2e.ts). Cada caso abre su negocio.
+  duenaPublicarPasos: { correo: "duena-de-los-pasos@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarEnCelular: { correo: "duena-del-limite-360@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarLectura: { correo: "duena-de-solo-lectura@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarAncho: { correo: "duena-del-limite-1280@example.com", nombre: "Dueña de Prueba" },
   // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
   // del equipo, y la dueña y quien revisa del caso que se decide.
   equipoSoloCifras: { correo: "equipo-de-solo-cifras@example.com", nombre: "Equipo de Prueba" },
