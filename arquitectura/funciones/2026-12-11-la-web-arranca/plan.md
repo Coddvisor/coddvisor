@@ -42,7 +42,8 @@ FA confirmó D4, D8, D10 y D12 el 20-dic-2026 y aprobó el plan.
   `desktop`) y `EstadoDeLaPantalla` (T21). **Este plan no crea un marco ni un
   componente de estados propios** (un componente, un diseño): usa esos y suma
   lo que a la web de oficina le falta (filas 10 a 12). Las filas de UI de S1
-  esperan a T16, T18, T20 y T21 de ese plan; la base y la ruta no esperan.
+  esperan a T16, T18, T20 y T21 de ese plan. La base no espera a nadie, y la
+  ruta espera solo a lo que dice «En qué base vive».
 - **Lo que falta y bloquea la parte web.** `aplicaciones/web` no existe: su
   armazón es T22 de «Entrar con Google»
   (`../2026-12-12-entrar-con-google/tareas.md`), que necesita T17. Hoy están
@@ -59,8 +60,8 @@ FA confirmó D4, D8, D10 y D12 el 20-dic-2026 y aprobó el plan.
   acceso por invitación» (`configuracion.situacion_tributaria`,
   `situacion_de_la_empresa` y `anotar_situacion`), y nace solo en el registro.
   La prueba de «cambiar de régimen no cambia el menú» espera a esa tarea y al
-  paso 12 de la propuesta de las bases, que crea esas tablas también en la del
-  ERP, donde vive el menú («En qué base vive»). Mientras no estén, S1 prueba que
+  paso 12 de la propuesta de las bases. Ese paso crea esas tablas también en la
+  del ERP, donde vive el menú («En qué base vive»). Mientras no estén, S1 prueba que
   el menú no lee ni nombra el régimen.
 - **`configuracion` no tiene carpeta en `modulos/`.** Sus reglas viven en la
   base y sus rutas en `modulos/identidad/servidor/` (porque identidad revisa
@@ -132,8 +133,8 @@ pedido siguiente.
   de «Abrir y cerrar la caja» (`../2026-12-12-abrir-y-cerrar-la-caja/tareas.md`). Si
   esta función llega antes, lo trae ella.
 - **T24 y T55, el cambio de régimen:** esperan a la T4 de «Dar acceso por invitación»
-  y además al paso 12. La situación tributaria nace solo en el registro, y el paso 12
-  la crea también en el ERP. Hasta entonces lo cubre T17, que prueba que el menú no
+  y además al paso 12. La situación tributaria nace solo en el registro. El paso 12
+  crea sus tablas también en el ERP, y ahí la cambia la ficha. Hasta entonces lo cubre T17, que prueba que el menú no
   lee el régimen.
 - Llegar a una base real espera al paso 11. Publicar la web, al paso 10.
 
@@ -147,7 +148,7 @@ pedido siguiente.
 | 2 | La tabla `configuracion.fila_del_menu`, de clase `catalogo` (sin `tenant_id`, la cambia solo una migración), versionada por `(codigo, vigente_desde)` como `modulo_de_fabrica`. Con `nucleo.preparar_tabla`, `nucleo.prohibir_borrado` y un disparador `inmutable` de solo anexar (el que `preparar_tabla` ya pone a los libros, `nucleo.rechazar_cambio_en_libro()`), comentario en cada columna, la foto del ERP rehecha con `pnpm foto` y su candado sellado. Su dueño, y el de sus funciones, en `destinos.ts` y en la regla 6 de BD-15. Migración nueva, posterior a la última de la base del ERP en `main`. Columnas en «Datos» | `paquetes/base/migraciones-gestion/`, `paquetes/base/foto-gestion/configuracion.sql` y `identidad.sql`, `migraciones-gestion.candado.json`, `paquetes/base/destinos.ts`, `arquitectura/bases/02-base-de-datos.md`. La lista de `paquetes/base/pruebas/preparar-tabla.test.ts` es la de la base pública y no cambia | RNF-CFG-01, RF-REG-03, RF-NEG-05, EX-05, EX-22 |
 | 3 | `configuracion.filas_del_menu(p_pantallas text[])`: función de lectura común, sin `security definer`, con `search_path = pg_catalog, pg_temp` (BD-14). Empieza con `if nucleo.tenant_actual() is null then raise … CV090`, antes de cualquier consulta. Por cada `codigo` toma la última fila con `vigente_desde <= now()` y después descarta las inactivas (el orden de `modulos_del_plan`); deja las de un módulo encendido (o sin módulo) cuyo `codigo` esté en la lista, ordenadas. **Una lista nula o vacía devuelve cero filas, sin error**, para que el barrido de salida de la base la llame. La ejecuta `coddvisor_app` | la misma migración | RF-REG-03, RF-PLA-01, RNF-CFG-01, RNF-POR-03 |
 | 4 | `identidad.menu_de_la_persona(p_pantallas text[])`: la puerta del menú. Empieza con `if identidad.membresia_vigente() is null then raise … CV090` (el mismo cuerpo que `identidad.mis_permisos`), llama a la 3 y deja solo las filas sin permisos o con alguno que la persona tiene (`identidad.tiene_permiso(p, null)`). Más de 100 pantallas o un código mal formado, un error nuevo (el siguiente `CV` libre, buscado al escribir la migración). Lista nula o vacía: cero filas | la misma migración | RF-NEG-05, RF-PLA-01, RNF-POR-03 |
-| 5 | El barrido de salida de la base: se amplía `valor()` y `Camino` de `paquetes/base/pruebas/salida.ts` con un valor para `text[]` (los códigos de las filas de ensayo del recorrido), y una prueba nueva lo corre en la base del ERP: dos negocios puestos sin nada de Talento, las dos funciones con filas de ensayo, y con A abierto no sale nada de B. `salida-aislamiento.test.ts` y `salida-vista-anotada.test.ts` corren sobre la base pública, con avisos y postulaciones, y ahí el menú no existe: siguen igual | `paquetes/base/pruebas/salida.ts`, `paquetes/base/pruebas/salida-aislamiento-gestion.test.ts` | RF-NEG-05 |
+| 5 | El barrido de salida de la base: se amplía `valor()` y `Camino` de `paquetes/base/pruebas/salida.ts` con un valor para `text[]` (los códigos de las filas de ensayo del recorrido), y una prueba nueva lo corre en la base del ERP, con dos negocios puestos sin nada de Talento. Recorre todas las tablas y funciones que la aplicación alcanza ahí, leídas del catálogo como hoy: las dos del menú, con filas de ensayo, y las que traigan después los demás módulos, que entran solas. Con A abierto no sale nada de B. `salida-aislamiento.test.ts` y `salida-vista-anotada.test.ts` corren sobre la base pública, con avisos y postulaciones, y ahí el menú no existe: siguen igual | `paquetes/base/pruebas/salida.ts`, `paquetes/base/pruebas/salida-aislamiento-gestion.test.ts` | RF-NEG-05 |
 | 6 | Los contratos Zod `PantallasQueTrae` y `MenuDeLaPersona` | `modulos/identidad/contratos/menu.ts` y `publico.ts` | RNF-CFG-01, RNF-POR-03 |
 | 7 | La ruta `GET /api/menu?pantallas=a,b,c`, montada en el servidor del sistema (no en el de Talento). El error nuevo de la base se traduce en `falloDeIdentidad` (o en un `falloDeMenu`), con su caso en `modulos/identidad/pruebas/fallos-de-identidad.test.ts` | `modulos/identidad/servidor/rutas-de-menu.ts`, `publico.ts`, `aplicaciones/servidor/src/sistema.ts` | RF-NEG-05, RF-REG-03, RNF-POR-01 |
 | 8 | La convención de filas de fábrica: cada módulo siembra la suya en la migración que trae su pantalla y la nombra en `menu: [...]` de su `registro.ts`. **Declara la fila el módulo de la carpeta donde vive su pantalla** (`modulo_codigo` es otra cosa: el módulo que la apaga). Las filas sin módulo (Inicio, Ajustes) se declaran en el `registro.ts` de `identidad`, dueño de la puerta del menú y del catálogo. Se suma `menu: []`, con un tipo común, al `registro.ts` de los cuatro módulos que hay hoy. La prueba exige que toda fila de la base la declare un registro y viceversa, y corre vacía hasta la primera fila real: mientras tanto la cubre una pareja buena y una rota, de ensayo. Lee la base del ERP, que es donde están las filas. Se agrega a `herramientas/fronteras-de-modulos.test.ts`, que hoy mira solo la base pública, que mire también la del ERP, y que las tablas ajenas donde una migración de módulo inserta son solo `configuracion.fila_del_menu`, `configuracion.modulo`, `configuracion.modulo_de_fabrica`, `identidad.permiso` e `identidad.permiso_de_rol`. **Esta función no siembra filas reales** (arriba) | `modulos/*/registro.ts`, `herramientas/menu-de-fabrica.test.ts`, `herramientas/fronteras-de-modulos.test.ts` | RNF-CFG-01, RF-NEG-05 |
@@ -492,7 +493,7 @@ arma la pública, que no tiene el menú. Los casos con permisos usan filas de en
 
 | Código | Caso | Con qué |
 |---|---|---|
-| RNF-CFG-01 | La tabla es de clase `catalogo`, sin `tenant_id`, con `preparar_tabla` aplicado; la migración de esta función no inserta ninguna fila en `configuracion.fila_del_menu` (se revisa el texto de la migración). Una fila de ensayo agregada por migración aparece sin tocar código | PGlite, `paquetes/base/pruebas/` |
+| RNF-CFG-01 | La tabla es de clase `catalogo`, sin `tenant_id`, con `preparar_tabla` aplicado; la migración de esta función no inserta ninguna fila en `configuracion.fila_del_menu` (se revisa el texto de la migración). Una fila de ensayo que inserta la prueba aparece sin tocar código | PGlite, `paquetes/base/pruebas/` |
 | RNF-CFG-01 | Dos filas con el mismo `codigo` y distinta fecha: rige la última; una fila inactiva la quita | PGlite |
 | RNF-CFG-01 | Un `update` de `codigo`, `permisos` o `modulo_codigo` de una fila falla (disparador `inmutable`); agregar otra con más `vigente_desde` sí funciona | PGlite |
 | RNF-CFG-01 | Toda `clave_de_texto` de una fila existe en `menu.json`; los permisos tienen la forma `modulo.concepto`, sin repetidos | PGlite y vitest |
@@ -504,10 +505,10 @@ arma la pública, que no tiene el menú. Los casos con permisos usan filas de en
 | RF-NEG-05 | «Alguno de»: la fila con dos permisos sale para quien tiene cualquiera de los dos y no para quien no tiene ninguno | PGlite |
 | RF-NEG-05 | Se le quita el rol a la persona: la fila desaparece en el siguiente pedido. Con el permiso solo en un local, la fila sale (cualquier local); sin el permiso en ningún local, no sale | PGlite |
 | RF-NEG-05 | Para cada fila de fábrica (y de ensayo), todo permiso de `permisos` existe en `identidad.permiso` activo y lo tiene algún rol activo en `permiso_de_rol`; el dueño ve toda fila de trabajo cuyo módulo está encendido | PGlite |
-| RF-NEG-05 | El barrido de salida llama a las dos funciones con `text[]` nulo y con filas de ensayo: con A abierto no sale nada de B | `salida-aislamiento-gestion.test.ts` |
+| RF-NEG-05 | El barrido de salida del ERP recorre todo lo que la aplicación alcanza, y llama a las dos funciones con `text[]` nulo y con filas de ensayo: con A abierto no sale nada de B | `salida-aislamiento-gestion.test.ts` |
 | RF-PLA-01 | Cambiar el plan (`configuracion.plan_del_negocio`) o apagar y encender un módulo no cambia nada que dependa del régimen; las funciones no leen ninguna tabla de situación ni `nucleo.empresa` | PGlite |
 | RF-PLA-01 | Ni `configuracion.filas_del_menu` ni `identidad.menu_de_la_persona` ni `rutas-de-menu.ts` nombran el régimen ni el plan por su nombre | revisión de texto |
-| RF-PLA-01 | Un negocio que pasa de sin RUC al Nuevo RUS (`configuracion.anotar_situacion`) recibe el mismo menú y el mismo plan. **Espera a T4 de «Dar acceso por invitación» y al paso 12** | PGlite |
+| RF-PLA-01 | Un negocio que pasa de sin RUC al Nuevo RUS (en el ERP, la situación nueva llega con la ficha) recibe el mismo menú y el mismo plan. **Espera a T4 de «Dar acceso por invitación» y al paso 12** | PGlite |
 | RNF-POR-03 | La misma puerta, con otra lista de pantallas (la de la app que vendrá), devuelve otras filas: el catálogo no depende de la web | PGlite |
 | EX-22 | Con los datos de fábrica y los de ensayo: no hay dos filas activas con el mismo `clave_de_texto` ni dos con el mismo `codigo` vigente | PGlite |
 | EX-05 | Con cada rol y con el plan de fábrica, el menú de cada rol no pasa de nueve filas de trabajo (EX-25; hoy no hay grupos, con grupos será por grupo). Se vuelve a correr con las filas reales de cada función | PGlite |
@@ -617,8 +618,9 @@ que la especificación pide distinto».
   S2 a T27 de «Entrar con Google» (T22 a T24 y T27 sin hacer), y las filas
   reales llegan con las funciones que siembran `inicio`, `ajustes` y
   `gastos_y_compras`. Si alguna se atrasa, esta función se comprueba solo con
-  las filas y pantallas de ensayo. La base y la ruta (filas 2 a 9) se pueden
-  adelantar. Con el recuento de las filas, salen unas 50 a 55 tareas de unos 30
+  las filas y pantallas de ensayo. La base (filas 2 a 5) se puede adelantar, y
+  también la ruta si trae el cambio de las pruebas del servidor («En qué base
+  vive»). Con el recuento de las filas, salen unas 50 a 55 tareas de unos 30
   minutos; `/tareas` fija la cifra.
 
 ### Lo que no se sabe y cómo se averigua

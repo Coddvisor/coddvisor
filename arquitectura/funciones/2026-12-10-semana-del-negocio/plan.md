@@ -51,13 +51,13 @@ suponía una sola base, y el esquema `constancia` no tenía dueño.)
 |---|---|---|
 | El esquema `constancia`, con `hecho_del_dia`, `dia_cerrado`, `feriado_de_sede`, `jornada`, `semana_cumplida` y `total_de_sede`, sus puertas y, si hiciera falta, `constancia.regla` (B, C, E, F, G y H) | La del ERP | `migraciones-gestion/`. El esquema se suma a `DESTINOS` de `paquetes/base/destinos.ts`, como del ERP, y a la regla 6 de BD-15 (`../../bases/02-base-de-datos.md`), en la solicitud que lo crea (T9) |
 | `nucleo.rol_de_puertas` con el rol de la constancia, `coddvisor_puertas_constancia` | La del ERP. Cada base tiene la suya (BD-14) | `migraciones-gestion/`, nunca una común. El rol se suma a `ROLES` de `destinos.ts`, como del ERP, y a la regla 6 |
-| Lo que ese rol necesita leer de las cuentas y del país: la sede y su zona (`nucleo.establecimiento`), el país de la empresa y el primer día de la semana (`nucleo.parametro_vigente`) | La del ERP: el rol existe solo ahí | `migraciones-gestion/` |
+| Lo que ese rol necesita leer. De la sede: negocio, id, empresa, zona y estado. De la empresa: negocio, id, país y estado. Enteras: `nucleo.feriado` y `nucleo.parametro_legal`, con permiso para ejecutar `nucleo.parametro_vigente`, que corre como quien la llama | La del ERP: el rol existe solo ahí | `migraciones-gestion/`, columna por columna: la dirección, el RUC y la razón social no los lee |
 | `nucleo.feriado` (F) | La del ERP (decisión 11) | `migraciones-gestion/`. El esquema `nucleo` es de las cuentas: la tabla se suma con su nombre a `DESTINOS`, como del ERP, y a la regla 6 |
 | Los feriados del Perú (F) | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts`, nunca una migración |
 | El día en que empieza la semana | Las dos: es un parámetro del país (`nucleo.parametro_legal`) | Semilla: `sembrarComunPeru`, en `paquetes/paises/pe/semillas.ts`. Lo trae también la T6 de «Gastos y compras»: quien llegue primero |
 | Los tres permisos (K) | Las dos: el registro los lee para dar accesos | `migraciones-comun/`. Escritos en `migraciones-gestion/` son una falta |
-| Los nombres del detalle por persona (T20) | La del ERP, desde la copia que trae la ficha | Los da la puerta de identidad que trae la T14 de «Gastos y compras». Aquí solo se le da permiso al rol de la constancia, en `migraciones-gestion/` |
-| La hora de la sede, con su historia | El registro: la sede nace ahí, y Talento también la usa | Ninguna tarea la crea todavía: este plan se la pide a la ola 1 (decisión 3). Es una tabla de las cuentas, y llega al ERP con la ficha |
+| Los nombres del detalle por persona (T20) | La del ERP, desde la copia que trae la ficha | Los da la puerta de identidad que trae la T14 de «Gastos y compras». Aquí se le da permiso al rol de la constancia y se le suma recibir las cuentas que se buscan, para que su tope de 50 no deje a nadie sin nombre. Todo en `migraciones-gestion/` |
+| La hora de la sede, con su historia | El registro: la sede nace ahí, y Talento también la usa | Ningún plan la crea todavía. Es una tabla de las cuentas y llega al ERP con la ficha: la nombra el paso 9 y la crea el paso 12. Hoy nada cambia la hora de una sede ya creada |
 
 **Nada de lo que escribe este plan se parte en dos.** El cierre de la caja, su evento, la
 cola que lo lleva (cada base tiene la suya), el hecho, la jornada y la semana cumplida
@@ -65,22 +65,23 @@ viven en la del ERP: T13 y T14 siguen siendo una transacción cada una. El alta 
 sede es su primera venta o su primera caja, que también están ahí.
 
 **Lo que llega de la otra base llega con un plazo**, el de la ficha: una sede nueva, un
-cambio de su hora, un nombre o un permiso (valor de trabajo, como máximo 5 minutos). Un
-cambio de hora puede llegar pasada la medianoche del día en que empieza a regir. No
-mueve ningún día: el turno y la venta guardan la fecha y la zona con que se
-registraron (decisión 3).
+nombre o un permiso (valor de trabajo, como máximo 5 minutos). Quitar un acceso desde el
+ERP vale desde el pedido siguiente. Quitarlo desde Talento espera a la ficha, y con el
+registro caído, a que vuelva: para no esperar, se quita desde el ERP. Un cambio de hora
+rige desde el día siguiente al que llega al ERP, para no partir un día en dos.
 
 **Qué espera.** Todo se construye y se prueba con la base de pruebas del ERP,
 `baseMigrada("gestion")`, cuando estén la caja y las ventas. Por las dos bases esperan
 solo estas partes:
 
-- **La fila «la hora de la sede» del panel (T12 y T30), a los pasos 9 y 12.** El original
-  vive en el registro, y hoy ningún camino lleva un cambio del ERP hacia allá, salvo el
-  corte de un acceso. La especificación de la ficha dice desde dónde se cambia. Las
-  demás reglas no esperan.
+- **La hora de la sede en el panel (T33), a los pasos 9 y 12.** El original vive en el
+  registro, y hoy ningún camino lleva un cambio del ERP hacia allá, salvo el corte de un
+  acceso. La especificación de la ficha dice desde dónde se cambia. Tiene su propia tarea
+  para no frenar a las demás.
 - **Ver de verdad los nombres en el detalle por persona (T20), al paso 12.** La puerta se
-  construye y se prueba antes. Falta decidir en la ficha si viaja el nombre de quien ya
-  no trabaja ahí: el detalle muestra días pasados.
+  construye y se prueba antes. El detalle muestra días pasados, también de quien ya no
+  trabaja ahí o pidió que lo olviden. Si su nombre no está, dice «Alguien que ya no
+  trabaja aquí». Se recomienda a la ficha que ese nombre no viaje.
 - **Que el barrido corra solo (T15), al paso 11**, que crea la función de trabajos del ERP
   con su reloj.
 - **Las rutas (T17 a T20)** se prueban sobre la base del ERP con lo que trae la T9 de
@@ -118,7 +119,7 @@ solo estas partes:
 | `constancia.dias_de_atencion` | Lunes a sábado | sistema, rubro, negocio, sede | El dueño |
 | `constancia.dias_de_reserva` (el panel la muestra como «días para cumplir la semana») | 1; el umbral es el mayor entre 1 y los días que atiende menos la reserva | sistema, rubro, negocio, sede | El dueño |
 | `constancia.hora_de_corte` | 5:00 | sistema, rubro, sede | El dueño |
-| La hora de la sede, con historia y vigencia desde el día siguiente. Vive en el registro («En qué base vive») | La del país | sede | El dueño |
+| La hora de la sede, con historia y vigencia desde el día siguiente. Vive en el registro, y su fila del panel es T33 («En qué base vive») | La del país | sede | El dueño |
 | Feriados regionales (`constancia.feriado_de_sede`) | Ninguno | sede | El dueño |
 | Días cerrados (`constancia.dia_cerrado`) | Ninguno | sede | El dueño |
 | `constancia.reconocimientos` | Encendidos | negocio | El dueño |
@@ -163,6 +164,7 @@ De las olas 1 y 6, con un pedido a su diseño (decisiones 3 y 10):
 - Varias cajas por sede (RF-CAJ-05), que es de las olas 1 y 6.
 - `paquetes/sincronizacion`, `aplicaciones/movil` y la caja web; el `op_id`
   en las tablas (`02-base-de-datos.md`).
+- La puerta de identidad con los nombres de los integrantes (T14 de «Gastos y compras»).
 - RF-REP-04, RF-REP-05 y RF-CAT-11, con un módulo dueño de los reportes en la
   tabla de `05-modulos.md`.
 
@@ -447,7 +449,7 @@ bandera de los reconocimientos no se retira sin ella.
 - `personalizacion` para las reglas del panel y los datos de Coddvisor.
 - `pantalla`, `sistema-de-diseno` y `design-taste-frontend` para las pantallas
   y los siete componentes nuevos; `textos` para todo lo que se lee.
-- Pide `/revision-adversaria`: trae tablas, una migración, permisos, datos de
+- Pide `/revision-adversaria`: trae tablas, migraciones, permisos, datos de
   personas (el detalle por persona) y sincronización. Los cuatro revisores,
   con atención a dos cierres a la vez (`revisor-concurrencia`) y a que el
   vendedor no reciba nombres ni la meta (`revisor-privacidad`).

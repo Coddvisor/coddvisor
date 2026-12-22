@@ -19,9 +19,11 @@ muestra.
 
 Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP, salvo los
 tres permisos de T17, que van en `migraciones-comun/`. Toda prueba de base usa
-`baseMigrada("gestion")`. El plan dice en «En qué base vive» por qué, y qué parte de T12,
-T15, T20, T30 y T32 espera a los pasos 9 a 13 de
-`../../propuestas/bases-por-producto.md`. (Cambio del 22-dic-2026.)
+`baseMigrada("gestion")`. El plan dice en «En qué base vive» por qué, y qué espera a los
+pasos 9 a 13 de `../../propuestas/bases-por-producto.md`: T33 entera, y una parte de T15,
+T20 y T32. Toda puerta nueva entra sola al barrido de aislamiento del ERP
+(`salida-aislamiento-gestion.test.ts`), que trae la T18 de «La web arranca». Si esta
+función llega antes, lo trae ella. (Cambio del 22-dic-2026.)
 
 ## Solicitud 1: el módulo y el dominio
 
@@ -71,8 +73,8 @@ T15, T20, T30 y T32 espera a los pasos 9 a 13 de
   RF-CST-02, RF-CST-07. Hecho cuando: corren y fallan como falla esperada.
 - [ ] T9 El esquema `constancia` con su dueño, el ERP, en `DESTINOS` de
   `paquetes/base/destinos.ts`, su rol `coddvisor_puertas_constancia` en `ROLES` y en la
-  versión del ERP de `nucleo.rol_de_puertas`, y los dos en la regla 6 de BD-15. Y la
-  migración con `constancia.hecho_del_dia` y
+  versión del ERP de `nucleo.rol_de_puertas`, y los dos en la regla 6 de BD-15, en su
+  propio commit. Después, la migración con `constancia.hecho_del_dia` y
   `constancia.dia_cerrado` (libros) y `constancia.feriado_de_sede`
   (negocio), preparadas con `nucleo.preparar_tabla`, con comentarios,
   índices que empiezan por `tenant_id` y sus políticas, con la skill
@@ -88,13 +90,12 @@ T15, T20, T30 y T32 espera a los pasos 9 a 13 de
   BD-15 (decisión 11), y los feriados del Perú con su norma y su vigencia, sembrados
   desde `paquetes/paises/pe/semillas-de-gestion.ts`; el día en que empieza la semana en
   `nucleo.parametro_legal`, desde `sembrarComunPeru`, si no lo trajo ya la T6 de
-  «Gastos y compras». Necesita: T9. Cumple: RF-CST-03,
+  «Gastos y compras». El rol de la constancia los lee. Necesita: T9. Cumple: RF-CST-03,
   RNF-CFG-01. Hecho cuando: la prueba del paquete lee los feriados del año y
   ninguno está escrito en el módulo.
 - [ ] T12 Las reglas y los datos de la tabla del plan, declarados en
   `modulos/constancia/registro.ts` con su valor de fábrica y sus niveles, con
-  la skill `personalizacion`. La hora de la sede espera a los pasos 9 y 12: su original
-  vive en el registro. Necesita: T10. Cumple: RNF-CFG-01, RF-CST-02,
+  la skill `personalizacion`. Menos la hora de la sede, que es T33. Necesita: T10. Cumple: RNF-CFG-01, RF-CST-02,
   RF-CST-03, RF-CST-07. Hecho cuando: el panel genérico de RF-REG-01 las
   lista y cambiar una no pide tocar código.
 
@@ -141,9 +142,12 @@ T15, T20, T30 y T32 espera a los pasos 9 a 13 de
   RF-CST-03 del plan pasan.
 - [ ] T20 `GET /api/negocio/constancia/personas` y el ajuste que pide la
   confirmación al encender: días en que cada persona abrió y cerró una caja,
-  sin ventas ni orden. Los nombres salen de la puerta de identidad que trae la T14 de
-  «Gastos y compras». Necesita: T18. Cumple: RF-CST-07. Hecho cuando: los
-  casos 3, 4 y 5 de RF-CST-07 del plan pasan.
+  sin ventas ni orden. Lo entrega una puerta propia de `constancia`, que en la base revisa
+  el permiso y que el detalle esté encendido antes de pedir un solo nombre. Los nombres
+  salen de la puerta de identidad que trae la T14 de «Gastos y compras». Necesita: T18.
+  Cumple: RF-CST-07. Hecho cuando: los casos 3, 4 y 5 de RF-CST-07 del plan pasan, y
+  también «sin su nombre, dice «Alguien que ya no trabaja aquí»» y «con 51 integrantes,
+  todos salen con su nombre».
 
 ## Solicitud 5: lo que baja al teléfono
 
@@ -192,8 +196,8 @@ T15, T20, T30 y T32 espera a los pasos 9 a 13 de
   app y en la web. Necesita: T28. Cumple: RF-CST-03, RF-CST-07, RNF-POR-03.
   Hecho cuando: «9 de 12» se ve en las dos, y sin conexión la app pide
   conectarse para declarar.
-- [ ] T30 Las reglas de la constancia en el panel genérico (la hora de la sede, cuando
-  esté el paso 12) y el detalle por persona del dueño. Necesita: T29. Cumple: RF-CST-07, RNF-CFG-01. Hecho
+- [ ] T30 Las reglas de la constancia en el panel genérico (la hora de la sede es T33) y
+  el detalle por persona del dueño. Necesita: T29. Cumple: RF-CST-07, RNF-CFG-01. Hecho
   cuando: el vendedor y el contador no ven ningún nombre en ninguna pantalla,
   y el detalle aparece solo después de la confirmación.
 - [ ] T31 La revisión adversaria de la función, con sus cuatro revisores y
@@ -204,3 +208,10 @@ T15, T20, T30 y T32 espera a los pasos 9 a 13 de
   quitar la bandera de los reconocimientos solo con ella. Necesita: T31.
   Cumple: RF-CST-09. Hecho cuando: `pnpm verificar` muestra RF-CST-09 con
   su constancia y la función se ve en una tienda.
+
+## Aparte: la hora de la sede
+
+- [ ] T33 La hora de la sede en el panel del dueño, en su propia solicitud. Espera a los
+  pasos 9 y 12: la ficha trae su historia con fecha y dice desde dónde se cambia. Necesita:
+  T30. Cumple: RF-CST-02, RNF-CFG-01. Hecho cuando: la prueba «el cambio de hora rige desde
+  el día siguiente y no vuelve a contar los días pasados» pasa con una ficha que lo trae.

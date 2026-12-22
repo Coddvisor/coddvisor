@@ -386,8 +386,9 @@ Ola: 3
 creérselo. Un grupo chico de negocios nuevos, elegido al azar y que no cambia,
 no ve la semana, los primeros pasos, la meta de constancia ni los avisos de la
 semana y de primeros pasos; sí ve el resumen al cerrar la caja y el aviso de
-cierre. Entran al sorteo solo los negocios que empiezan a vender desde que
-empieza la medición, y el sorteo se puede repetir para auditarlo. La política de privacidad dice
+cierre. Entran al sorteo solo los negocios que recibieron el sistema desde que
+empieza la medición, aunque entren por primera vez días después, y el sorteo se
+puede repetir para auditarlo. La política de privacidad dice
 que Coddvisor prueba sus funciones con grupos de negocios. La medida principal
 es la de la prueba de salida de la ola 3, y por dentro, la proporción de días
 completos sobre los días de atención, por sede y por semana, mirada también en
@@ -396,7 +397,9 @@ las medidas de alerta: ventas mínimas seguidas en el mismo minuto, anulaciones
 después de un hito, diferencias de cierre, avisos apagados por tipo y negocios
 que apagan los reconocimientos. Un día con ventas mínimas seguidas queda en las
 medidas de alerta y no cuenta para los hitos de cantidad (RF-CST-04). La
-medición compara negocios, nunca personas.
+medición compara negocios, nunca personas. (Cambio del 22-dic-2026: antes,
+entraban «los que empiezan a vender desde que empieza la medición». Con el
+sistema en su propia base, nada avisa de eso.)
 
 **De fábrica.** El grupo es el 10 % de los negocios nuevos. Un día queda en
 las medidas de alerta con 10 ventas o más de menos de S/ 1 dentro del mismo
@@ -410,6 +413,10 @@ minuto en una caja. Los cambia Coddvisor, no la tienda.
   siguiente.
 - Dado un negocio que ya existía cuando empieza la medición, entonces no entra
   al sorteo.
+- Dado un negocio que recibió el sistema después de que empezó la medición y
+  entra por primera vez 5 días después, entonces entra al sorteo.
+- Dado un negocio que ya existía, perdió el sistema y lo recuperó después de que
+  empezó la medición, entonces no entra al sorteo.
 - Dado una semana con 5 días completos de 6, entonces la medida de esa sede y
   esa semana es 5 de 6.
 - Dado 12 ventas de S/ 0.10 en el mismo minuto en una caja, entonces ese día
