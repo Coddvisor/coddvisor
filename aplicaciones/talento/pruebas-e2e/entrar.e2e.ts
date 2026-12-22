@@ -46,7 +46,7 @@ for (const lado of LADOS) {
       );
       await expect(tarjeta).toContainText(texto(lado.lema));
       await expect(tarjeta).toContainText(texto(lado.bajada));
-      await expect(tarjeta).toContainText(texto("talento.entrar.solo_google"));
+      await expect(tarjeta).toContainText(texto("talento.entrar.texto"));
       await expect(
         tarjeta.getByRole("button", { name: texto("talento.entrar.boton") }),
       ).toBeVisible();
