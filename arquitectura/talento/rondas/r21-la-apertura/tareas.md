@@ -115,12 +115,12 @@ cuenta como código: no puede ir con los flujos. La revisan
 - [x] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
   Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`. (hecha por FA, 2026-12-22)
-- [ ] T5 Las filas de `tablas` de `empleo`, como en T3. En qué bases existe
+- [x] T5 Las filas de `tablas` de `empleo`, como en T3. En qué bases existe
   cada columna lo dice `main` al implementar: sin #578, las dos; con #578,
   solo la de Talento. Necesita: T2. Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `empleo` y,
   con T3 y T4, `inventario-de-datos-personales.test.ts` pasa con las bases
-  que `main` tiene ese día.
+  que `main` tiene ese día. (hecha por FA, 2026-12-22)
 - [ ] T6 La prueba que falla de los lugares (fila 15):
   `herramientas/inventario-de-datos-personales.test.ts`, con los casos de
   RNF-PRI-06: un lugar sin para qué, plazo, país, empresa o estado (encendido

@@ -157,6 +157,172 @@
       "al_olvidar": "No se vacía. Si nunca fue integrante de un negocio, sus sesiones se cierran (identidad.olvidar_cuenta)."
     },
     {
+      "columna": "empleo.aviso_publicado.distrito",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: el distrito de su local, que puede ser el de la casa de su dueña.",
+      "para": "Mostrar en el aviso público dónde queda el trabajo, sin la dirección.",
+      "plazo": {
+        "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía: es del negocio, y olvidar a una persona no lo toca. El local olvidado de R21 cierra los avisos del negocio y su cara pública (plan de R21, fila 30)."
+    },
+    {
+      "columna": "empleo.aviso_publicado.nombre_publico",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: su nombre, copia de nucleo.tenant. Vacío si el RUC es de una persona natural.",
+      "para": "Mostrar en la ficha del aviso qué negocio ofrece el trabajo (RF-TAL-04).",
+      "plazo": {
+        "regla": "Mientras el aviso exista: un aviso cerrado deja de mostrarse y la fila no se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía: es del negocio, y olvidar a una persona no lo toca. El local olvidado de R21 cierra los avisos del negocio y su cara pública (plan de R21, fila 30)."
+    },
+    {
+      "columna": "empleo.direccion_de_aviso.palabras",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: el puesto y el distrito del primer día en que se publicó el aviso, solo lo que puede viajar.",
+      "para": "Que la dirección del aviso se pueda leer (talento.coddvisor.com/aviso/<palabras>-<código>). Se busca solo por el código (RF-TAL-31).",
+      "plazo": {
+        "regla": "No cambia mientras el aviso exista (RF-TAL-31)."
+      },
+      "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacían las palabras de todo aviso del negocio, y el enlace sigue abriendo por su código (plan de R21, decisión 17 y fila 30)."
+    },
+    {
+      "columna": "empleo.mensaje.texto",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien escribió en la conversación de una postulación: la persona que postula o el negocio.",
+      "para": "La conversación entre la persona y el negocio sobre una postulación (RF-TAL-13).",
+      "plazo": {
+        "politica": "talento.dias_para_anonimizar_postulacion",
+        "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."
+      },
+      "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.celular",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Que un negocio la llame, solo con una entrevista aceptada (RF-TAL-11).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.distrito",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: el distrito donde vive.",
+      "para": "Que el negocio sepa de dónde es quien postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.experiencia",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Contar su experiencia a los negocios donde postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.fecha_nacimiento",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Saber si cumple la edad mínima (talento.edad_minima). Nunca se copia ni la ve un negocio.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Presentarse a los negocios donde postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.oficios",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Decir qué oficios busca, del catálogo empleo.oficio.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.perfil_postulante.presentacion",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo.",
+      "para": "Lo que cuenta de sí a los negocios donde postula.",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía y el perfil queda eliminado (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "empleo.postulacion.celular_enviado",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que postuló: el celular que envió.",
+      "para": "Que el negocio la llame después de una entrevista aceptada (RF-TAL-11). Ninguna puerta lo entrega antes.",
+      "plazo": {
+        "politica": "talento.dias_para_anonimizar_postulacion",
+        "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."
+      },
+      "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
+    },
+    {
+      "columna": "empleo.postulacion.copia",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que postuló: lo que envió (nombre, distrito, oficios, experiencia y presentación). Nunca la fecha de nacimiento.",
+      "para": "Que el negocio vea la postulación como se envió.",
+      "plazo": {
+        "politica": "talento.dias_para_anonimizar_postulacion",
+        "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."
+      },
+      "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
+    },
+    {
       "columna": "identidad.invitacion.correo",
       "bases": [
         "coddvisor-talento-comunidad",
