@@ -155,6 +155,15 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV094":
       // La persona ya leyó que el aviso se cerró o venció: no recibe respuesta después.
       return { status: 409, clave: "talento.errores.postulacion_terminada" };
+    case "CV174":
+      // El equipo retiró el aviso: el negocio ya no abre lo que recibió (R28).
+      return { status: 409, clave: "talento.errores.aviso_retirado_por_el_equipo" };
+    case "CV175":
+      // Lo mismo, dicho a la persona que escribe en su conversación.
+      return { status: 409, clave: "talento.errores.conversacion_cerrada_por_retiro" };
+    case "CV176":
+      // La persona bloqueó a este negocio: no postula a sus avisos.
+      return { status: 409, clave: "talento.errores.usted_bloqueo_al_negocio" };
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.
