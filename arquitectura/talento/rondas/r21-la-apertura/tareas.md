@@ -121,7 +121,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `empleo` y,
   con T3 y T4, `inventario-de-datos-personales.test.ts` pasa con las bases
   que `main` tiene ese día. (hecha por FA, 2026-12-22)
-- [ ] T6 La prueba que falla de los lugares (fila 15):
+- [x] T6 La prueba que falla de los lugares (fila 15):
   `herramientas/inventario-de-datos-personales.test.ts`, con los casos de
   RNF-PRI-06: un lugar sin para qué, plazo, país, empresa o estado (encendido
   o apagado, con su condición); un plazo que cita una política que no está
@@ -133,7 +133,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   como destino de su registro, sin lugar en el inventario; una empresa de un
   lugar que no está en `destinatarios.json`, y una de la lista sin lugar; y un
   lugar encendido cuya empresa la lista no nombra. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque las comprobaciones no existen.
+  Hecho cuando: la prueba falla porque las comprobaciones no existen. (hecha por FA, 2026-12-22)
 - [ ] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T6 pasan, y el del inventario real falla
   con los lugares que faltan.
