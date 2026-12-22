@@ -475,7 +475,7 @@ const rutaDeMensajes = (id: string) => `/api/talento/negocio/postulaciones/${id}
 /** Lo que se está haciendo: qué toque se envía, o a cuál se le está eligiendo motivo. */
 type Toque = PostulacionLeida["pasos"][number]["toque"];
 
-/** La dirección de antes que no se pudo abrir: sin lecturas hoy o sin permiso. */
+/** La dirección de antes que no se pudo abrir: sin lecturas hoy, sin permiso o con el aviso retirado. */
 function NoSeAbrio({ fallo }: { fallo: Fallo }) {
   return (
     <>
@@ -809,8 +809,9 @@ export const postulacionDeAntes = createRoute({
     const r = await leer(params.id);
     if (!r.ok) {
       await aOtraPagina(r);
-      // Sin lecturas hoy o sin permiso: se dice en la página, porque sin leerla no se sabe de qué aviso es.
-      if (r.estado === 422 || r.estado === 403) return r;
+      // Sin lecturas hoy, sin permiso o con el aviso retirado por el equipo (409): se dice en la página, porque
+      // sin leerla no se sabe de qué aviso es.
+      if ([403, 409, 422].includes(r.estado)) return r;
       throw new Error(r.clave);
     }
     recienLeida = r.datos;
