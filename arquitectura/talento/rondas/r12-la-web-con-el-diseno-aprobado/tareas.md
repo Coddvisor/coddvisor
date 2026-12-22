@@ -221,10 +221,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 - [x] T41 `PanelLateral` con su pie, y `Eleccion` en píldoras de 48 px.
   Cumple: EX-08, EX-18. Hecho cuando: sus historias y sus pruebas pasan. (hecha por FA, 2026-12-22)
-- [ ] T42 Postular en el panel, encima del aviso. El panel no lleva botón
+- [x] T42 Postular en el panel, encima del aviso. El panel no lleva botón
   ámbar, y la barra del aviso se esconde mientras está abierto. Necesita:
   T40, T41. Cumple: EX-08, EX-10. Hecho cuando: `postular.e2e.ts` pasa con
-  el mismo número de `expect`.
+  el mismo número de `expect`. (hecha por FA, 2026-12-22)
 - [ ] T43 Entrar: la tarjeta centrada, solo con Google, con el error dicho en
   palabras del dueño y el mismo botón para reintentar. Cumple: RF-TAL-19,
   EX-08. Hecho cuando: las pruebas de entrar pasan.

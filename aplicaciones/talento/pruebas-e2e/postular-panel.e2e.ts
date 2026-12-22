@@ -1,0 +1,88 @@
+// Postular en el panel (R12, T42): encima del aviso, con su pie y su «Cerrar». Mientras está abierto no
+// hay botón ámbar ni barra del aviso, y al cerrarlo el foco vuelve a «Quiero postular». El aviso, el
+// perfil y la respuesta van simulados: el recorrido de verdad lo prueba postular.e2e.ts.
+import type { FichaPublica } from "@coddvisor/empleo/contratos";
+import { texto } from "@coddvisor/textos";
+import { expect, type Page, test } from "@playwright/test";
+
+const ID = crypto.randomUUID();
+const FICHA: FichaPublica = {
+  id: ID,
+  direccion: ID,
+  puesto: "Ayudante de cocina",
+  oficio: "cocina",
+  distrito: "Comas",
+  publicadoEn: new Date().toISOString(),
+  venceEn: new Date().toISOString(),
+  numeroDeVersion: 1,
+  tareas: "Ayudar en la cocina.",
+  pideExperiencia: false,
+  nombrePublico: "Negocio de Prueba",
+  rucActivoYHabido: true,
+  opciones: [1300, 60].map((sueldo, i) => ({
+    id: crypto.randomUUID(),
+    sueldo: `${sueldo}.00`,
+    moneda: "PEN",
+    unidad: i === 0 ? ("mes" as const) : ("dia" as const),
+    horasPorSemana: 48,
+    diasPorSemana: 6,
+    personas: 1,
+  })),
+};
+
+async function abrirElPanel(page: Page) {
+  await page.route(`**/api/talento/publico/avisos/${ID}`, (r) => r.fulfill({ json: FICHA }));
+  await page.route("**/api/talento/perfil", (r) =>
+    r.fulfill({
+      json: {
+        perfil: {
+          id: crypto.randomUUID(),
+          nombre: "Rosa",
+          fechaNacimiento: "1990-01-01",
+          distrito: "Comas",
+          celular: "987654321",
+          presentacion: null,
+          oficios: [],
+          experiencia: null,
+          version: 1,
+        },
+      },
+    }),
+  );
+  await page.goto(`/aviso/${ID}`);
+  const quiero = page.getByRole("button", { name: texto("talento.postular.boton") });
+  await quiero.click();
+  const panel = page.getByRole("dialog", {
+    name: texto("talento.postular.titulo", { puesto: FICHA.puesto }),
+  });
+  await expect(panel).toBeVisible();
+  return { panel, quiero };
+}
+
+test("EX-08, EX-10: el panel va encima del aviso, sin ámbar y sin la barra del aviso", async ({
+  page,
+}) => {
+  const { panel, quiero } = await abrirElPanel(page);
+  await expect(page.getByRole("heading", { level: 1, name: FICHA.puesto })).toBeVisible();
+  await expect(quiero).toHaveCount(0);
+  await expect(page.locator("[data-barra-de-accion]")).toHaveCount(0);
+  await expect(panel.locator(".bg-primary")).toHaveCount(0);
+  await expect(panel.getByRole("radio")).toHaveCount(2);
+  await expect(
+    panel.getByRole("button", { name: texto("talento.postular.enviar") }),
+  ).toBeInViewport();
+});
+
+test("EX-08: «Cerrar» y Escape cierran el panel y el foco vuelve a «Quiero postular»", async ({
+  page,
+}) => {
+  const { panel, quiero } = await abrirElPanel(page);
+  await panel.getByRole("button", { name: texto("talento.postular.cerrar") }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(quiero).toBeFocused();
+  await quiero.click();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(quiero).toBeFocused();
+});

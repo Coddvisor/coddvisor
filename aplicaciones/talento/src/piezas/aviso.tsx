@@ -19,6 +19,7 @@ import {
   IconoLista,
   IconoMaletin,
   ListaDeDatos,
+  PanelLateral,
   Parrafo,
   Pastilla,
   Pila,
@@ -26,7 +27,7 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
@@ -176,8 +177,9 @@ function vigenteDelDetalle(detalle: readonly string[] | undefined): Vigente | nu
 }
 
 /**
- * Postular: la hoja que se abre en la misma ficha, sin perder el aviso de vista. Cerrada, es la barra del
- * pie con «Quiero postular»; abierta, la barra no se ve (R12, decisión 9).
+ * Postular: el panel que se abre encima del aviso, sin perderlo (R12, decisión 9). Cerrado, es la barra del
+ * pie con «Quiero postular»; abierto, la barra no está y el panel no lleva botón ámbar: el envío va en su
+ * pie, junto a lo que haya salido mal.
  */
 function Postular({
   ficha: a,
@@ -195,7 +197,9 @@ function Postular({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ texto: string; salida?: string } | null>(null);
   const [faltan, setFaltan] = useState<ReadonlySet<"opcion" | "acepto">>(new Set());
-  const titulo = useRef<HTMLHeadingElement>(null);
+  const formulario = useId();
+  const quiero = useRef<HTMLButtonElement>(null);
+  const seCerro = useRef(false);
   const unaSola = a.opciones.length === 1 ? (a.opciones[0]?.id ?? null) : null;
 
   async function abrir() {
@@ -215,12 +219,10 @@ function Postular({
     setAbierta(true);
   }
 
-  // Abierta, la hoja se lleva a la vista y el foco cae en su título, con su anillo.
+  // Al cerrar, el foco vuelve a «Quiero postular», que vuelve a estar.
   useEffect(() => {
-    if (!abierta) return;
-    const t = titulo.current;
-    t?.scrollIntoView({ block: "start" });
-    t?.focus({ preventScroll: true });
+    if (!abierta && seCerro.current) quiero.current?.focus();
+    seCerro.current = abierta;
   }, [abierta]);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
@@ -291,50 +293,71 @@ function Postular({
     </AvisoDeError>
   ) : null;
 
-  if (!abierta)
-    return (
-      <>
-        {aviso}
-        <BarraDeAccion
-          dentro={compacto ? "panel" : "pagina"}
-          nota={texto("talento.postular.gratis")}
-        >
-          <Boton intent="principal" ancho="completo" cargando={revisando} onClick={abrir}>
-            {texto("talento.postular.boton")}
-          </Boton>
-        </BarraDeAccion>
-      </>
-    );
-
   return (
-    <Tarjeta titulo={texto("talento.postular.titulo")} refDelTitulo={titulo}>
-      {cat.consentimiento ? (
-        <Formulario onSubmit={enviar}>
-          <Eleccion
-            key={a.numeroDeVersion}
-            leyenda={texto("talento.postular.opcion")}
-            name="opcion"
-            elegida={unaSola}
-            opciones={a.opciones.map((o) => ({ valor: o.id, texto: resumenDeOpcion(o) }))}
-            error={faltan.has("opcion") ? texto("talento.postular.elija_opcion") : undefined}
-          />
-          <Casilla
-            key={cat.consentimiento.numero}
-            name="acepto"
-            etiqueta={texto(cat.consentimiento.clave)}
-            error={faltan.has("acepto") ? texto("talento.postular.acepte") : undefined}
-          />
+    <>
+      {abierta ? null : (
+        <>
           {aviso}
-          <Boton type="submit" intent="principal" ancho="completo" cargando={enviando}>
-            {texto(enviando ? "talento.postular.enviando" : "talento.postular.enviar")}
-          </Boton>
-          <Boton intent="enlace" onClick={() => setAbierta(false)}>
-            {texto("talento.postular.cancelar")}
-          </Boton>
-        </Formulario>
-      ) : (
-        <AvisoDeError>{texto("talento.errores.postular_no_disponible")}</AvisoDeError>
+          <BarraDeAccion
+            dentro={compacto ? "panel" : "pagina"}
+            nota={texto("talento.postular.gratis")}
+          >
+            <Boton
+              ref={quiero}
+              intent="principal"
+              ancho="completo"
+              cargando={revisando}
+              onClick={abrir}
+            >
+              {texto("talento.postular.boton")}
+            </Boton>
+          </BarraDeAccion>
+        </>
       )}
-    </Tarjeta>
+      <PanelLateral
+        abierto={abierta}
+        titulo={texto("talento.postular.titulo", { puesto: a.puesto })}
+        cerrar={texto("talento.postular.cerrar")}
+        alCerrar={() => setAbierta(false)}
+        pie={
+          cat.consentimiento ? (
+            <>
+              {aviso}
+              <Boton
+                type="submit"
+                form={formulario}
+                intent="secundario"
+                ancho="completo"
+                cargando={enviando}
+              >
+                {texto(enviando ? "talento.postular.enviando" : "talento.postular.enviar")}
+              </Boton>
+            </>
+          ) : null
+        }
+      >
+        {cat.consentimiento ? (
+          <Formulario id={formulario} onSubmit={enviar}>
+            <Eleccion
+              key={a.numeroDeVersion}
+              forma="pildoras"
+              leyenda={texto("talento.postular.opcion")}
+              name="opcion"
+              elegida={unaSola}
+              opciones={a.opciones.map((o) => ({ valor: o.id, texto: resumenDeOpcion(o) }))}
+              error={faltan.has("opcion") ? texto("talento.postular.elija_opcion") : undefined}
+            />
+            <Casilla
+              key={cat.consentimiento.numero}
+              name="acepto"
+              etiqueta={texto(cat.consentimiento.clave)}
+              error={faltan.has("acepto") ? texto("talento.postular.acepte") : undefined}
+            />
+          </Formulario>
+        ) : (
+          <AvisoDeError>{texto("talento.errores.postular_no_disponible")}</AvisoDeError>
+        )}
+      </PanelLateral>
+    </>
   );
 }

@@ -289,7 +289,9 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
 
   // 3. La hoja de postular: se lleva a la vista, con el foco en su título y su anillo.
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
-  const tituloDeLaHoja = page.getByRole("heading", { name: texto("talento.postular.titulo") });
+  const tituloDeLaHoja = page.getByRole("heading", {
+    name: texto("talento.postular.titulo", { puesto: "Ayudante de cocina" }),
+  });
   await expect(tituloDeLaHoja).toBeFocused();
   await expect(tituloDeLaHoja).toBeInViewport();
   expect(await tituloDeLaHoja.evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe("none");
