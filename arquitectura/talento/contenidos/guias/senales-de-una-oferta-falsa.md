@@ -58,7 +58,7 @@ Ninguna lista puede decirle que una oferta es buena. Esta solo le ayuda a ver la
 
 ## Lo que advierten las autoridades
 
-- **Ministerio de Trabajo (10 y 11-dic-2026).** La señal principal es que pidan depósitos de dinero para darle el puesto. También avisa de convocatorias que no explican qué hará la persona y de pedidos de datos por enlaces sospechosos.
+- **Ministerio de Trabajo (10 y 11-dic-2026).** Una de las principales señales es que pidan depósitos de dinero para darle el puesto. También avisa de convocatorias que no explican qué hará la persona y de pedidos de datos por enlaces sospechosos.
 - **Autoridad Nacional de Protección de Datos Personales, del Ministerio de Justicia (28-may-2025).** Advierte de quienes se hacen pasar por una institución o un negocio conocido y piden dinero por un «curso obligatorio» antes de contratar.
 - **SUNAFIL, la Superintendencia Nacional de Fiscalización Laboral (25-sep-2026).** Avisa que un sueldo atractivo para quien no tiene experiencia puede ser el primer paso de una red de trabajo forzoso. Trabajo forzoso es que lo obliguen a trabajar y no lo dejen irse.
 
@@ -102,7 +102,7 @@ Si cree que corre peligro ahora, no espere: llame al 105 de la Policía Nacional
 
 ## Preguntas frecuentes
 
-**¿Es normal que me pidan una foto de mi DNI?** Un negocio real puede pedirle datos cuando ya lo contrata o lo cita. Antes, no los envíe a quien no ha comprobado. Es un criterio de prudencia, no una norma.
+**¿Es normal que me pidan una foto de mi DNI?** No mande fotos de su DNI por chat ni por enlaces. Muéstrelo en persona, en el local, cuando ya haya una oferta. Es un criterio de prudencia, no una norma.
 
 **¿Qué hago si ya pagué o di mis datos?** Guarde las capturas y denuncie en la línea 1818. Avise a su banco o billetera digital, y cambie sus contraseñas si las compartió.
 
@@ -112,8 +112,8 @@ Si cree que corre peligro ahora, no espere: llame al 105 de la Policía Nacional
 
 ## Qué sigue
 
-- [Revise una oferta antes de responder](/talento/herramientas/revise-una-oferta/): las siete preguntas en su teléfono, sin cuenta.
-- [Su CV en el celular, sin cuenta](/talento/herramientas/cv-sin-cuenta/): arme su hoja de vida sin dar más datos de los necesarios.
+- [Revise una oferta antes de responder](/herramientas/revise-una-oferta/): las siete preguntas en su teléfono, sin cuenta.
+- [Su CV en el celular, sin cuenta](/herramientas/cv-sin-cuenta/): arme su hoja de vida sin dar más datos de los necesarios.
 - [Cómo leer un aviso de trabajo: sueldo, horario y días](/talento/guias/como-leer-un-aviso-de-trabajo/)
 - [Todas las guías para quien busca trabajo](/talento/guias/)
 

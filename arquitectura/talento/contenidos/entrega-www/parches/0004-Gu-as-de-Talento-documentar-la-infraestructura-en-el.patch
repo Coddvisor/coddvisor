@@ -1,0 +1,70 @@
+From e63f3ae649e8be498218ce69125fcb1e90f6ef95 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:38:39 +0000
+Subject: [PATCH 04/22] =?UTF-8?q?Gu=C3=ADas=20de=20Talento:=20documentar?=
+ =?UTF-8?q?=20la=20infraestructura=20en=20el=20LEEME?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ LEEME.md | 41 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 41 insertions(+)
+
+diff --git a/LEEME.md b/LEEME.md
+index eca28ff..2e58fe9 100644
+--- a/LEEME.md
++++ b/LEEME.md
+@@ -1256,6 +1256,47 @@ verificada; una página sin fecha va sin ella.
+ `pruebas/mapa-del-sitio.test.mjs` compara el mapa con las páginas armadas: que no falte ninguna que
+ se deja guardar, que no entre ninguna con «noindex» y que cada dirección sea su canonical.
+ 
++## Guías para buscar trabajo: `/talento/guias/` (infraestructura, 20-dic-2026)
++
++Las guías de Talento (talento.coddvisor.com) se leen aquí, en el sitio, porque aquí está el lector
++cómodo, el mapa del sitio y las pruebas. Se escriben en `arquitectura/talento/contenidos/guias/`
++(repositorio del sistema) y se **copian tal cual** a `src/talento/guias/`, una por archivo. Esta
++sección es solo la infraestructura: ninguna pieza se publica hasta que su estado lo permita.
++
++**Qué se publica.** Solo las piezas con estado `verificado`, `con revisor` o `publicado en www`
++(lista en `src/datos/talento-guias.ts`, `estadosPublicables`). Una pieza con `revision` distinta de
++`ninguna` pide además `revisor` y `revisado` (AAAA-MM-DD) en su encabezado. Si ninguna se puede
++publicar, no se arma ni el índice ni nada bajo `/talento/` y nada de eso entra al mapa del sitio.
++Hoy las cuatro copiadas están en `borrador`: no se publica ninguna.
++
++**Verlas antes (vista previa).** `TALENTO_VER_BORRADORES=1 npx astro build --outDir <carpeta>` arma
++también los borradores, con la franja «Borrador: no publicar» y `noindex`. Es solo para mirar: no
++se sube.
++
++**`cierto_hasta`.** Una pieza publicable con `cierto_hasta` vencido hace fallar la publicación. La
++primera fecha del campo es la que cuenta («2027-06-30, o antes si…» vence el 30 de junio). Las
++fechas del encabezado deben ir entre comillas; las piezas actuales las traen sin comillas y el sitio
++las entiende igual, pero hay una prueba pendiente (marcada «todo») que pide que Talento las cite.
++
++**La plantilla no inventa un sello.** Dice el grado de revisión real (borrador, sin revisión
++externa, revisada por abogado, por abogado y contador), «Cierto hasta» con su fecha y las fuentes con
++su fecha de lectura. «Verificada contra la norma» es del blog y no se usa aquí.
++
++**Datos y enlaces.** `[texto]{dato=clave}` se vuelve el texto con la marca `data-dato`; la clave debe
++estar declarada en `datos:` y la misma clave debe decir lo mismo en toda la pieza. Un enlace a una
++página de Talento que todavía no existe va en `src/datos/talento-pendientes.ts`: mientras tanto se
++muestra solo su texto, sin enlace. Cuando la página exista, se quita de esa lista.
++
++**La puerta.** `src/datos/talento.ts` (`abierto` y `href`) es el único lugar que dice si Talento ya
++abrió. Apagada, el pie dice «Talento» en gris con «En desarrollo» y no se pinta ninguna invitación.
++Prendida, el pie enlaza y cada guía invita una sola vez, con `?de=herramienta`. Los textos están en
++`src/datos/talento-guias.ts`.
++
++**Pruebas.** `pruebas/talento-guias.test.mjs` (con `pruebas/talento-apoyo.mjs` y los ejemplos de
++`pruebas/talento-guias/`). La página usa `src/components/LecturaLarga.astro`, una copia hecha a
++propósito del molde del blog: tres pruebas (`lectura`, `calma`, `tablas`) leen el código de
++`blog/[slug].astro`, y unir los dos moldes pide cambiarlas en otra solicitud.
++
+ ## El logotipo
+ 
+ El gato y la palabra «coddvisor» están dibujados dentro de la página (el
+-- 
+2.43.0
+

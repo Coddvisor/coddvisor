@@ -17,19 +17,19 @@ fuentes:
   - titulo: Ministerio de Trabajo, alerta sobre ofertas falsas (El Peruano)
     url: https://elperuano.pe/noticia/310717
     fecha_norma: 2026-12-10
-    fecha_lectura: 2026-12-16
-  - titulo: Ministerio de Trabajo, segunda alerta sobre ofertas falsas (El Peruano)
+    fecha_lectura: 2026-12-21
+  - titulo: Ministerio de Trabajo, la misma alerta repetida (El Peruano)
     url: https://elperuano.pe/noticia/310843
     fecha_norma: 2026-12-11
-    fecha_lectura: 2026-12-16
+    fecha_lectura: 2026-12-21
   - titulo: Autoridad Nacional de Protección de Datos, alerta por falsos cursos obligatorios
     url: https://www.gob.pe/institucion/minjus/noticias/1177029
     fecha_norma: 2025-05-28
-    fecha_lectura: 2026-12-16
+    fecha_lectura: 2026-12-21
   - titulo: Fiscalía, convocatoria falsa que cobraba una capacitación
     url: https://www.gob.pe/institucion/mpfn/noticias/1361552
     fecha_norma: 2026-03-04
-    fecha_lectura: 2026-12-16
+    fecha_lectura: 2026-12-21
 ---
 
 # Cómo pedir trabajo por WhatsApp: mensajes para copiar
@@ -54,7 +54,7 @@ Cambie lo que está entre corchetes y borre los corchetes. Por ejemplo, donde di
 
 Si ya pasó el mediodía, escriba «Buenas tardes» en vez de «Buenos días».
 
-No escriba solo «hola, ¿hay trabajo?»: quien lee no sabe qué puesto pide. El mensaje base es corto a propósito. Quien contrata recibe muchos mensajes y lee solo los primeros segundos.
+No escriba solo «hola, ¿hay trabajo?»: quien lee no sabe qué puesto pide. El mensaje base es corto a propósito. Quien contrata puede recibir muchos mensajes: uno corto y claro se entiende de una mirada.
 
 ## Paso 3. Elija el mensaje de su oficio
 
@@ -112,7 +112,7 @@ Vaya a la entrevista de día, a un local de negocio abierto al público. Avise a
 
 Un CV en PDF, un archivo que se abre en cualquier celular, está bien. Debe llevar su nombre, teléfono, distrito y lo que sabe hacer. Los trabajos anteriores, solo si los tiene. Puede armarlo en su teléfono con la guía [su CV en el celular](/talento/guias/cv-en-el-celular-sin-experiencia/).
 
-## Cómo reconocer que le piden dinero
+## Señales para dejar de responder
 
 Estas señales salen de alertas del Ministerio de Trabajo, de la Autoridad de Protección de Datos y de la Fiscalía. Sospeche si:
 
@@ -131,7 +131,7 @@ Nuestro consejo: no entregue dinero a quien ofrece el trabajo para tramitarle un
 ## Preguntas frecuentes
 
 **¿Puedo escribir a varios negocios con el mismo mensaje?**
-Sí. Cambie el puesto en cada uno y escriba el nombre del negocio si lo sabe. Un mensaje igual para todos se nota y suele ignorarse.
+Sí. Cambie el puesto en cada uno y escriba el nombre del negocio si lo sabe. Así se nota que lo escribió para ese negocio.
 
 **Me piden la foto de mi DNI para «registrarme». ¿Qué hago?**
 No la mande. Para postular, basta su nombre completo. Pregunte quién la pide y para qué. Si no responden con claridad, deje de escribir.
@@ -161,7 +161,7 @@ No. Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos 
 
 No pide revisión externa: no trae cifras ni normas de ley. Una persona de Coddvisor lee estas afirmaciones antes de publicar.
 
-1. «No le cobran por postular» y las señales de alerta salen de cuatro fuentes leídas el 16-dic-2026. Son las dos notas del Ministerio de Trabajo (10 y 11-dic-2026), la de Protección de Datos (28-may-2025) y la de la Fiscalía (4-mar-2026).
+1. «No le cobran por postular» y las señales de alerta salen de tres fuentes, releídas el 21-dic-2026: la alerta del Ministerio de Trabajo (El Peruano, 10-dic-2026, repetida el 11-dic con el mismo texto), la de Protección de Datos (28-may-2025) y la de la Fiscalía (4-mar-2026).
 2. La nota de la Fiscalía cuenta un solo caso: cobraban una supuesta capacitación por un puesto electoral.
 3. Son consejo de Coddvisor, no de una autoridad: desconfiar de un sueldo muy atractivo, pedir el contrato y leerlo, y no entregar dinero para trámites. También la hora de escribir, el plazo de espera, ir de día y no mandar el DNI.
 4. El sueldo mínimo no se escribe aquí. Se enlaza [la página del blog](https://www.coddvisor.com/blog/sueldo-minimo/), que respondió 200 el 16-dic-2026 y está escrita para dueños de negocio.

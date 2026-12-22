@@ -18,11 +18,11 @@ fuentes:
   - titulo: Ministerio de Trabajo, alerta sobre ofertas de trabajo falsas (El Peruano)
     url: https://elperuano.pe/noticia/310717
     fecha_norma: 2026-12-10
-    fecha_lectura: 2026-12-16
+    fecha_lectura: 2026-12-21
   - titulo: Autoridad Nacional de Protección de Datos Personales, alerta sobre falsas ofertas de trabajo
     url: https://www.gob.pe/institucion/minjus/noticias/1177029
     fecha_norma: 2025-05-28
-    fecha_lectura: 2026-12-16
+    fecha_lectura: 2026-12-21
 ---
 
 # Su CV en el celular, paso a paso, sin experiencia
@@ -57,7 +57,7 @@ El perfil dice cómo es usted para ese trabajo. Va debajo de sus datos. En la pr
 
 Ejemplo inventado: «Me gusta atender y explicar con paciencia. Llego a la hora y llevo bien la cuenta del vuelto.»
 
-Escriba solo cualidades ciertas. En el paso 7 hay un perfil para cada oficio, y antes, una hoja completa.
+Escriba solo cualidades ciertas. Más abajo está la hoja completa y, en el paso 7, un perfil para cada oficio.
 
 ## Paso 3: Diga qué busca y cuándo puede trabajar
 
@@ -77,7 +77,7 @@ Todo lo que ya hace cuenta. Hay tres lugares donde buscar:
 
 ## Paso 5: Ponga sus referencias
 
-Una referencia es una persona que conoce cómo trabaja usted y puede contarlo. No necesita haber tenido contrato. Puede ser alguien a quien ayuda en su negocio o quien dictó su curso.
+Una referencia es una persona que conoce cómo trabaja usted y puede contarlo. No tiene que ser de un trabajo con contrato. Puede ser alguien a quien ayuda en su negocio o quien dictó su curso.
 
 Escriba su nombre, de dónde le conoce y su celular. Con una o dos basta.
 
@@ -167,14 +167,14 @@ Son ejemplos inventados. Cambie los datos por los suyos y no copie lo que no sea
 2. En Documentos de Google, toque los tres puntos (arriba a la derecha), luego «Compartir y exportar», «Guardar como» y elija **PDF**. Los nombres cambian según la versión: también puede decir «Enviar una copia» o «Descargar».
 3. Póngale un nombre claro: «CV», su nombre y apellido, y el trabajo que busca. Ejemplo: «CV [su nombre y apellido] ayudante de cocina». Cambie lo que está entre corchetes.
 
-Guárdelo en la carpeta «Descargas» o «Documentos». Envíese una copia por WhatsApp a su propio número: así no la pierde si cambia de celular. Si el celular es compartido, borre el archivo después de enviarlo.
+Guárdelo en la carpeta «Descargas» o «Documentos». Envíese una copia por WhatsApp a su propio número: así la tiene a mano en su chat. Si va a cambiar de celular, haga antes una copia de seguridad de WhatsApp. Si el celular es compartido, borre el archivo y el mensaje después de enviarlo.
 
 ## Paso 9: Envíelo por WhatsApp
 
-Envíelo solo si el número salió en un aviso publicado, en un cartel del local o se lo dio alguien de confianza. Si duda, pase por el local. Si le piden un pago, no envíe nada.
+Envíelo cuando sepa qué negocio es: lo vio en un cartel del local, en un aviso que dice quién contrata o se lo dio alguien de confianza. Un aviso publicado también puede ser falso. Si duda, pase por el local. Si le piden un pago, no envíe nada.
 
 1. Abra el chat con el número del aviso.
-2. Toque el clip (en Android) o el «+» (en iPhone) y elija **Documento**.
+2. Toque el clip o el signo «+», según su celular, y elija **Documento**.
 3. Escoja su PDF y toque enviar.
 4. Escriba un mensaje con su nombre y el puesto: «Buenas tardes, soy [nombre]. Postulo al puesto de [puesto]. Adjunto mi CV.»
 
@@ -191,7 +191,7 @@ Los menús cambian según la versión de WhatsApp. Si no encuentra «Documento»
 
 **¿Necesito un CV para cualquier trabajo?** No siempre. Muchos negocios aceptan un mensaje de WhatsApp con su nombre, oficio y horario. Pero tener el CV listo le ahorra tiempo.
 
-**¿Pongo foto?** No hace falta. Si el puesto exige verle la cara, el negocio lo pedirá en la entrevista.
+**¿Pongo foto?** No hace falta. En la entrevista le van a conocer en persona.
 
 **¿Qué hago si no tengo correo?** Puede postular por WhatsApp sin correo. Para Documentos de Google y para muchos trámites sí conviene crear uno.
 
@@ -199,9 +199,9 @@ Los menús cambian según la versión de WhatsApp. Si no encuentra «Documento»
 
 ## Qué sigue
 
-- [Cómo pedir trabajo por WhatsApp, con ejemplos](../pedir-trabajo-por-whatsapp/)
-- [Cómo responder «hábleme de usted» en una entrevista](../hableme-de-usted-como-responder/)
-- [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles](../preguntas-dificiles-de-entrevista/)
+- [Cómo pedir trabajo por WhatsApp, con ejemplos](/talento/guias/pedir-trabajo-por-whatsapp/)
+- [Cómo responder «hábleme de usted» en una entrevista](/talento/guias/hableme-de-usted-como-responder/)
+- [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles](/talento/guias/preguntas-dificiles-de-entrevista/)
 
 <!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados)
 Cuando tenga su CV listo, postule a avisos con sueldo en Coddvisor Talento: postular no le cuesta nada.
@@ -215,5 +215,5 @@ No pide revisión externa: no trae cifras ni normas de ley. Una persona de Coddv
 2. La nota de Protección de Datos no menciona el DNI. No enviarlo es consejo de Coddvisor.
 3. Todo lo demás es consejo de Coddvisor, no de una autoridad: qué poner y qué no, el perfil, las referencias y pedir permiso.
 4. Los ejemplos son inventados. Las referencias van con corchetes, sin nombres ni números.
-5. Los pasos de WhatsApp (clip o «+», «Documento») y de Documentos de Google se describen de memoria. Comprobar en una versión actual de Android y de iPhone.
+5. Los pasos de WhatsApp (clip o «+», «Documento») y de Documentos de Google se redactaron de memoria. En la segunda lectura del 21-dic-2026, el «+» y «Documento» en iPhone se vieron en la ayuda de WhatsApp; el clip en Android, solo en el resumen de una búsqueda de esa ayuda. De Documentos de Google se vio que exporta en PDF, no los nombres «Compartir y exportar» ni «Guardar como». Falta probarlo en un teléfono antes de publicar.
 6. Los enlaces van solo a las otras tres guías que se publican juntas con esta. `preguntas-dificiles-de-entrevista` se escribió a la vez que esta revisión: las cuatro deben publicarse juntas.

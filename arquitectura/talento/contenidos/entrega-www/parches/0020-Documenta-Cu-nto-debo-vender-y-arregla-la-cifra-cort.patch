@@ -1,0 +1,192 @@
+From a63c67785d77f100356c3c78219d4917b8123202 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:37 +0000
+Subject: [PATCH 20/22] =?UTF-8?q?Documenta=20=C2=BFCu=C3=A1nto=20debo=20ve?=
+ =?UTF-8?q?nder=3F=20y=20arregla=20la=20cifra=20cortada=20de=20la=20imagen?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ pruebas/cuanto-debo-vender.test.mjs           | 54 +++++++++++++++++++
+ .../herramientas/cuanto-debo-vender-cuenta.js | 21 ++++++--
+ public/herramientas/cuanto-debo-vender.js     | 10 ++--
+ .../herramientas/cuanto-debo-vender.astro     |  2 +-
+ 4 files changed, 77 insertions(+), 10 deletions(-)
+
+diff --git a/pruebas/cuanto-debo-vender.test.mjs b/pruebas/cuanto-debo-vender.test.mjs
+index 92c365c..d425591 100644
+--- a/pruebas/cuanto-debo-vender.test.mjs
++++ b/pruebas/cuanto-debo-vender.test.mjs
+@@ -289,6 +289,60 @@ test('dibujar escribe la meta con un contexto de dibujo y no carga nada de afuer
+   assert.ok(pintados.length > 0 && pintados.every((v) => Object.values(colores).includes(v)), 'ningún color a mano: todos vienen de colores.css');
+ });
+ 
++// Un contexto de dibujo que mide como una letra de verdad: cada carácter ocupa `ancho` veces el tamaño de la letra
++// puesta en ese momento (0.62 es lo que ocupa el dígito más ancho de una letra de palo seco en negrita).
++const contextoMedido = (ancho) => {
++  const hechas = [];
++  let letra = '';
++  const ctx = new Proxy({}, {
++    get: (_, k) => {
++      if (k === 'measureText') return (t) => ({ width: String(t).length * ancho * Number(/(\d+)px/.exec(letra)[1]) });
++      return (...a) => { hechas.push({ k, letra, a }); };
++    },
++    set: (_, k, v) => { if (k === 'font') letra = v; return true; },
++  });
++  return { ctx, hechas };
++};
++const colores = { fondo: 'F', tinta: 'T', acento: 'A', suave: 'S' };
++
++test('la cifra de la imagen cabe aunque sea enorme, con los montos más grandes que la herramienta acepta', () => {
++  const ancho = V.IMAGEN.ancho - 180; // lo que queda entre los márgenes de la imagen
++  // Alquiler y otros de S/ 100,000,000, un margen de 0.01 % y un solo día: «S/ 2,000,000,000,000».
++  const grande = caso({ gastos: [100000000, null, null, 100000000], margen: 0.01, dias: 1 });
++  assert.equal(grande.estado, 'listo');
++  assert.equal(V.imagen(grande, TEXTOS).meta, 'S/ 2,000,000,000,000');
++  // Los cuatro casilleros al tope: la meta más larga que puede salir, «S/ 4,000,000,000,000».
++  const tope = caso({ gastos: [100000000, 100000000, 100000000, 100000000], margen: 0.01, dias: 1 });
++  // Desde unos S/ 10,000,000,000 por día ya no cabía con la letra de 120 puntos.
++  const medio = caso({ gastos: [1000000], margen: 0.01, dias: 1 });
++  [grande, tope, medio].forEach((r) => {
++    const { ctx, hechas } = contextoMedido(0.62);
++    const im = V.imagen(r, TEXTOS);
++    assert.equal(V.dibujar(ctx, im, colores), true, `dibuja ${im.meta}`);
++    const cifra = hechas.find((h) => h.k === 'fillText' && h.a[0] === im.meta);
++    assert.ok(cifra, `escribe ${im.meta}`);
++    const px = Number(/(\d+)px/.exec(cifra.letra)[1]);
++    assert.ok(im.meta.length * 0.62 * px <= ancho, `${im.meta} a ${px}px mide ${im.meta.length * 0.62 * px} y solo hay ${ancho}`);
++  });
++  // Una cifra normal sigue saliendo grande: bajar el mínimo no achica lo de siempre.
++  const normal = contextoMedido(0.62);
++  V.dibujar(normal.ctx, V.imagen(caso({ gastos: [2500, 3000, 500], margen: 30, dias: 26 }), TEXTOS), colores);
++  const letraNormal = Number(/(\d+)px/.exec(normal.hechas.find((h) => h.k === 'fillText' && h.a[0] === 'S/ 770').letra)[1]);
++  assert.ok(letraNormal >= 200, `S/ 770 sale a ${letraNormal} puntos, no a la mínima`);
++});
++
++test('si la cifra no cabe ni con la letra mínima, no se dibuja la imagen: nunca una cifra cortada', () => {
++  const { ctx, hechas } = contextoMedido(5); // una letra imposible de ancha
++  const im = V.imagen(caso({ gastos: [100000000, null, null, 100000000], margen: 0.01, dias: 1 }), TEXTOS);
++  assert.equal(V.dibujar(ctx, im, colores), false);
++  assert.equal(hechas.length, 0, 'no pinta nada: ni fondo ni texto');
++});
++
++test('la meta escrita junto a la imagen se parte en renglones en vez de salirse de la pantalla', () => {
++  // A 375 puntos, «S/ 2,000,000,000,000» en letra de 36 puntos no cabe en una línea y quedaba cortada.
++  assert.match(PAGINA(), /\.vm-meta-p b \{[^}]*overflow-wrap:\s*anywhere/);
++});
++
+ test('el botón de WhatsApp abre wa.me con el texto y sin número', () => {
+   const r = caso({ gastos: [2500, 3000, 500], margen: 30, dias: 26, ticket: 25 });
+   const url = V.whatsapp(r, TEXTOS);
+diff --git a/public/herramientas/cuanto-debo-vender-cuenta.js b/public/herramientas/cuanto-debo-vender-cuenta.js
+index c0cf485..c0bbda5 100644
+--- a/public/herramientas/cuanto-debo-vender-cuenta.js
++++ b/public/herramientas/cuanto-debo-vender-cuenta.js
+@@ -47,7 +47,9 @@
+   var ESCALA = 10000n;             // un margen de 30 % es 3000 de 10000
+   V.TOPES = { dias: DIAS_MAX, margen: MARGEN_MAX, centimos: MAX_CENTIMOS };
+   /* El tamaño de la imagen «Meta del día», en puntos: 4 de ancho por 5 de alto, como una foto para el celular. */
+-  V.IMAGEN = { ancho: 1080, alto: 1350 };
++  V.IMAGEN = { ancho: 1080, alto: 1350, cifra: { max: 360, min: 60 } };
++  /* La cifra de la imagen baja de `max` a `min` puntos hasta caber. Con los topes de arriba la meta más larga
++     es «S/ 4,000,000,000,000» (20 caracteres), que a 60 puntos mide unos 750 de los 900 que hay entre márgenes. */
+ 
+   /* ---------- Leer lo escrito ---------- */
+   /** Un monto → céntimos; vacío → null; lo que no es un monto → NaN. El de la ganancia del mes. */
+@@ -204,13 +206,21 @@
+     while (tam > min && ctx.measureText(texto).width > ancho) { tam -= 2; ctx.font = peso + tam + 'px ' + familia; }
+   }
+ 
++  /* Pone en el contexto la letra de la cifra y dice si cabe en `ancho` con ella. */
++  function cabe(ctx, texto, ancho, sans) {
++    ajustar(ctx, texto, '700 ', V.IMAGEN.cifra.max, V.IMAGEN.cifra.min, ancho, sans);
++    return ctx.measureText(texto).width <= ancho;
++  }
++
+   /** Dibuja la imagen en el contexto de un canvas de V.IMAGEN. `colores` trae fondo, tinta, acento y suave
+       (y, si quiere, sans y mono): la página los lee de colores.css, aquí no se escribe ninguno. No carga
+-      nada de afuera: solo rectángulos y texto. */
++      nada de afuera: solo rectángulos y texto. Devuelve true si la dibujó. Si la cifra no cabe ni con la
++      letra mínima no dibuja nada y devuelve false: nunca una cifra cortada en una imagen que se comparte. */
+   V.dibujar = function (ctx, im, colores) {
+-    if (!im) return;
++    if (!im) return false;
+     var W = V.IMAGEN.ancho, H = V.IMAGEN.alto, X = W / 2, margen = 90, ancho = W - margen * 2;
+     var sans = colores.sans || 'sans-serif', mono = colores.mono || 'monospace';
++    if (!cabe(ctx, im.meta, ancho, sans)) return false;
+     ctx.fillStyle = colores.fondo; ctx.fillRect(0, 0, W, H);
+     ctx.fillStyle = colores.acento; ctx.fillRect(0, 0, W, 28);
+     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+@@ -222,8 +232,8 @@
+     var y = 330;
+     envolver(ctx, im.antes, ancho).forEach(function (l) { ctx.fillText(l, X, y); y += 70; });
+ 
+-    // La cifra, tan grande como quepa.
+-    ajustar(ctx, im.meta, '700 ', 360, 120, ancho, sans);
++    // La cifra, tan grande como quepa (ya se comprobó arriba que cabe).
++    cabe(ctx, im.meta, ancho, sans);
+     ctx.fillStyle = colores.tinta;
+     ctx.fillText(im.meta, X, 700);
+ 
+@@ -238,6 +248,7 @@
+     ctx.fillText(im.marca, X, H - 110);
+     ajustar(ctx, im.enlace, '700 ', 32, 18, ancho, sans);
+     ctx.fillText(im.enlace, X, H - 62);
++    return true;
+   };
+ 
+   raiz.CoddvisorVender = V;
+diff --git a/public/herramientas/cuanto-debo-vender.js b/public/herramientas/cuanto-debo-vender.js
+index 29ac7b2..cfc84f4 100644
+--- a/public/herramientas/cuanto-debo-vender.js
++++ b/public/herramientas/cuanto-debo-vender.js
+@@ -53,15 +53,16 @@
+     var v = function (n) { return c ? c.getPropertyValue(n).trim() : ''; };
+     return { fondo: v('--blanco'), tinta: v('--cobalto'), acento: v('--ambar'), suave: v('--texto-2'), sans: v('--sans'), mono: v('--mono') };
+   }
++  /* Dibuja la imagen; devuelve false si no pudo dibujarla (la cifra no cabe): entonces no se ofrece. */
+   function pintar(im) {
+-    if (!im || !lienzo || !lienzo.getContext) return;
++    if (!im || !lienzo || !lienzo.getContext) return true;
+     lienzo.width = V.IMAGEN.ancho;
+     lienzo.height = V.IMAGEN.alto;
+     var ctx = lienzo.getContext('2d');
+-    if (ctx) V.dibujar(ctx, im, colores());
++    return ctx ? V.dibujar(ctx, im, colores()) : true;
+   }
+   // Las letras de la página pueden llegar después del primer dibujo: se dibuja otra vez con ellas.
+-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { pintar(ultima); });
++  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (ultima && !pintar(ultima)) $('[data-meta]').hidden = true; });
+ 
+   function conImagen(hacer) {
+     if (!lienzo || !lienzo.toBlob) return;
+@@ -137,10 +138,11 @@
+     // La imagen «Meta del día» y el botón de WhatsApp: solo cuando hay cuenta.
+     var im = V.imagen(r, T);
+     ultima = im;
++    // Si la cifra no cabe ni con la letra mínima, no se ofrece la imagen ni el botón de WhatsApp.
++    if (im && !pintar(im)) im = ultima = null;
+     $('[data-meta]').hidden = !im;
+     escribe(r$('meta-sol'), im ? im.meta : '—');
+     if (im) {
+-      pintar(im);
+       lienzo.setAttribute('aria-label', im.descripcion);
+       $('[data-wa]').setAttribute('href', V.whatsapp(r, T));
+     }
+diff --git a/src/pages/herramientas/cuanto-debo-vender.astro b/src/pages/herramientas/cuanto-debo-vender.astro
+index 02f818e..e81dda4 100644
+--- a/src/pages/herramientas/cuanto-debo-vender.astro
++++ b/src/pages/herramientas/cuanto-debo-vender.astro
+@@ -286,7 +286,7 @@ const datos = {
+   .vm-meta-in { margin-top:18px; display:grid; grid-template-columns:minmax(0, 240px) minmax(0, 1fr); gap:clamp(18px, 3vw, 36px); align-items:start; }
+   .vm-lienzo { display:block; width:100%; height:auto; aspect-ratio:4 / 5; border-radius:14px; border:1px solid var(--borde); background:var(--tarjeta); }
+   .vm-meta-p { font-size:16px; color:var(--texto-2); }
+-  .vm-meta-p b { display:block; margin-top:2px; font:700 36px/1.1 var(--mono); color:var(--cobalto); }
++  .vm-meta-p b { display:block; margin-top:2px; overflow-wrap:anywhere; font:700 36px/1.1 var(--mono); color:var(--cobalto); }
+   .vm-meta-d { margin-top:10px; font-size:15px; line-height:1.55; color:var(--texto-2); max-width:52ch; }
+   .vm-acc { margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; }
+   .vm-acc .boton-claro { display:inline-flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; }
+-- 
+2.43.0
+

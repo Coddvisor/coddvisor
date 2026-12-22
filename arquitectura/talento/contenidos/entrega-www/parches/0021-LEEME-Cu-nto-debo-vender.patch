@@ -1,0 +1,39 @@
+From fdb71485153d98752f78818694d4ad859f1b92e2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:44 +0000
+Subject: [PATCH 21/22] =?UTF-8?q?LEEME:=20=C2=BFCu=C3=A1nto=20debo=20vende?=
+ =?UTF-8?q?r=3F?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ LEEME.md | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/LEEME.md b/LEEME.md
+index 9476107..9094ea6 100644
+--- a/LEEME.md
++++ b/LEEME.md
+@@ -307,6 +307,18 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/` de
+   cliente, con las palabras del cuaderno del fiado de `anotar-ventas.md` (Fecha, Fió, Pagó, Debe) más lo
+   que se llevó y la firma. No hace cuentas ni guarda nada: por eso no está en `src/datos/herramientas.ts`
+   ni en el menú. La lleva la guía `src/articulos/fiado.md`. Sus columnas viven en la lista de la página;
++- **¿Cuánto debo vender?** (`/herramientas/cuanto-debo-vender/`, 20-dic-2026, fichas C13 y C14): gastos fijos
++  del mes (o solo el alquiler que le piden) ÷ el margen sobre el precio, por mes, por día y en ventas del
++  tamaño promedio. Todo para arriba y desde la fracción exacta, con enteros (BigInt): la cuenta, con sus topes
++  (1 a 31 días, margen hasta 100 %), en `public/herramientas/cuanto-debo-vender-cuenta.js`, que toma el lector
++  de montos de `cuanto-gano-cuenta.js` y no escribe ninguna dirección. Los enlaces y los textos que se comparten
++  (la imagen «Meta del día», dibujada en la página con los colores de `colores.css`, y el mensaje de
++  WhatsApp, `wa.me` sin número) viven en `src/datos/vender.ts`. La cifra de la imagen baja de 360 a 60 puntos
++  hasta caber (la meta más larga, S/ 4,000,000,000,000, cabe); si ni así cabe, no se dibuja la imagen ni se
++  ofrece el botón de WhatsApp: nunca una cifra cortada. **Esta herramienta no guarda lo escrito en el
++  navegador** (a diferencia de las otras, que lo guardan para no perderlo): nada se guarda sin que la persona lo
++  pida. Pruebas: `pruebas/cuanto-debo-vender.test.mjs`, con los casos de la ficha comprobados aparte con
++  fracciones exactas. Sin datos de ley: no tiene fecha de revisión.
+   el botón de imprimir lo prende `public/herramientas/imprimir.js`, que sirve para cualquier hoja con un
+   botón `data-imprimir`. `pruebas/fiado.test.mjs` revisa las columnas y los enlaces.
+ <<<<<<< ours
+-- 
+2.43.0
+

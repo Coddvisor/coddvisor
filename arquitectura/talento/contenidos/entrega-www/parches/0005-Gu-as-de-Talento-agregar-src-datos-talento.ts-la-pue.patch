@@ -1,0 +1,30 @@
+From 869bea83f01eee215d0a13ccac6e55044d7fd1f8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:53:39 +0000
+Subject: [PATCH 05/22] =?UTF-8?q?Gu=C3=ADas=20de=20Talento:=20agregar=20sr?=
+ =?UTF-8?q?c/datos/talento.ts,=20la=20puerta,=20que=20qued=C3=B3=20sin=20s?=
+ =?UTF-8?q?eguir=20en=20git?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+navegacion.ts y InvitacionTalento.astro lo importan; sin este archivo un clon
+limpio no compila. No cambia lo que hace: solo lo sube al repositorio.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ src/datos/talento.ts | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 src/datos/talento.ts
+
+diff --git a/src/datos/talento.ts b/src/datos/talento.ts
+new file mode 100644
+index 0000000..e362d1f
+--- /dev/null
++++ b/src/datos/talento.ts
+@@ -0,0 +1 @@
++export const talento = { abierto: false, href: 'https://talento.coddvisor.com/' }
+-- 
+2.43.0
+

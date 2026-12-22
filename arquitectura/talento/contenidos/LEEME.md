@@ -1,7 +1,21 @@
 # Contenidos de Talento: guías y artículos
 
-Estado: borradores. Puesto al día el 16-dic-2026. Las guías salen desde enero
-de 2027. Ninguna pieza está publicada y ninguna tiene revisión externa.
+Estado: borradores. Puesto al día el 21-dic-2026. Las guías salen desde enero
+de 2027. Ninguna guía está publicada y ninguna pieza tiene revisión externa.
+
+**Lo que hay en el sitio (`Coddvisor/web`).** Desde el 21-dic-2026 (hora
+universal; la noche del 20 en Lima) están publicadas la sección
+`/talento/guias/`, sin ninguna guía a la vista porque siguen en borrador, y tres
+herramientas: «Compare dos ofertas de trabajo», «Aviso a un familiar antes de
+ir» y «¿Cuánto debo vender?».
+
+**Escrito el 21-dic-2026 en una rama del sitio, todavía sin publicar:** cinco
+herramientas (`/herramientas/cv-sin-cuenta/`,
+`/herramientas/mensaje-para-pedir-trabajo/`, `/herramientas/revise-una-oferta/`,
+`/herramientas/prepare-su-entrevista/` y `/herramientas/arme-su-aviso/`), las
+cinco guías nuevas (en borrador) y los cinco artículos del dueño TAL-N-13 a 17
+en `src/articulos/`. El blog no tiene estado de borrador: esos cinco artículos
+se publican al unir la rama, así que la lectura interna va **antes** de unirla.
 
 ## 1. Qué es esta carpeta
 
@@ -15,7 +29,7 @@ artículos para el dueño).
 |---|---|
 | Guías para quien busca trabajo (público: persona) | `guias/` |
 | Artículos para el dueño del negocio (público: negocio) | `negocios/` |
-| Cuatro documentos de síntesis del equipo | Los de la sección 9, en esta misma carpeta |
+| Documentos de síntesis del equipo | Los de la sección 9, en esta misma carpeta |
 | Informes de trabajo privados (demanda y hechos, inventario de www y otros) | `_trabajo/`. Son `*.local.md`: el repositorio los ignora y no se citan aquí |
 
 El repositorio es público. Aquí no hay llaves, contraseñas ni documentos
@@ -26,7 +40,7 @@ explicar cómo se usan. Las instituciones del Estado sí se nombran.
 Las guías viven en una sección `/talento/` de www.coddvisor.com y los artículos
 del dueño en `/blog/`: es la decisión 1 de
 [decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md), tomada el
-16-dic-2026. La sección todavía no está construida en el repositorio del sitio.
+16-dic-2026. La sección está en el sitio desde el 21-dic-2026.
 
 ## 2. Cómo se lee el encabezado de una pieza
 
@@ -80,7 +94,7 @@ El campo `estado` dice una de estas cuatro frases, tal cual.
 | Estado | Qué quiere decir | Para pasar al siguiente |
 |---|---|---|
 | `borrador` | Escrita, con las fuentes leídas por quien la redactó | Cada cifra de ley con su clave de dato. Ninguna fuente sin fecha de lectura. Ningún `[POR CONFIRMAR]` en el cuerpo: lo que no se confirmó se saca del texto o se pasa a «Para quien revisa». Enlaces internos que llegan a una pieza que existe. Una segunda lectura de quien no la escribió, con alguien sin contexto técnico |
-| `verificado` | Cada afirmación se contrastó con su fuente oficial y la pieza cumple las reglas de la sección 7 | La firma de quien corresponde según la sección 6. Las piezas que no piden revisor (hoy TAL-G-01, TAL-G-03, TAL-G-04 y TAL-G-16) pueden publicarse con la línea «Sin revisión externa todavía» |
+| `verificado` | Cada afirmación se contrastó con su fuente oficial y la pieza cumple las reglas de la sección 7 | La firma de quien corresponde según la sección 6. Las piezas que no piden revisor (hoy TAL-G-01, -03, -04, -16 y -18 a -22, y TAL-N-13 a -17) pueden publicarse con la línea «Sin revisión externa todavía» |
 | `con revisor` | Una persona real (abogado o contador) la firmó, con su nombre y la fecha. El sello exacto es la decisión 4 de [decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md). | Publicarla |
 | `publicado en www` | Está en www.coddvisor.com, con su fecha de verificación a la vista | Fin: las guías no se mudan (decisión 1) |
 
@@ -142,13 +156,20 @@ catálogo único de datos, las piezas solo citarán la clave.
 
 | Riesgo | Qué trae | Quién lo revisa | Piezas |
 |---|---|---|---|
-| Bajo | Consejo práctico con pocas cifras de ley | Una persona de Coddvisor lee las afirmaciones. Si trae alguna cifra de ley o una recomendación de SUNAFIL, una revisión ligera de abogado | TAL-G-01, TAL-G-03, TAL-G-04, TAL-G-06, TAL-G-16, TAL-N-01, TAL-N-02 |
+| Bajo | Consejo práctico con pocas cifras de ley | Una persona de Coddvisor lee las afirmaciones. Si trae alguna cifra de ley o una recomendación de SUNAFIL, una revisión ligera de abogado | TAL-G-01, TAL-G-03, TAL-G-04, TAL-G-06, TAL-G-16, TAL-G-18 a 22, TAL-N-01, TAL-N-02, TAL-N-13 a 17 |
 | Medio | Cita normas o plazos con fuente oficial leída | Abogado laboral, con nombre y fecha | TAL-G-02, TAL-G-05, TAL-G-07, TAL-G-10, TAL-G-11, TAL-G-13, TAL-G-14, TAL-G-15 |
 | Alto | Dice lo que le toca a la persona por ley, depende del tamaño del negocio, de una ley sin reglamento o de una reforma que empieza | Abogado laboral y contador. No se publica sin ambos | TAL-G-08, TAL-G-09, TAL-G-12 |
 
 Desde el 16-dic-2026, TAL-G-01, -03, -04 y -16 no traen cifras ni normas de
-ley ni recomendaciones de SUNAFIL, y por eso no piden revisor. Para publicar
-una cifra en ellas, la pieza vuelve a pedir abogado.
+ley ni recomendaciones de SUNAFIL, y por eso no piden revisor. TAL-G-18 a 22 y
+TAL-N-13 a 17 (21-dic-2026) se escribieron igual: son consejo de Coddvisor, sin
+cifras de ley ni normas. Para publicar una cifra en cualquiera de ellas, la
+pieza vuelve a pedir abogado.
+
+La segunda lectura de TAL-G-01, -03, -04 y -16 (21-dic-2026) la hizo un modelo,
+no una persona, y sus correcciones ya están en las piezas. **Antes de pasar una
+guía a `verificado`, una persona la lee**: la plantilla del sitio afirma que el
+equipo la leyó. TAL-G-18 a 22 y TAL-N-13 a 17 no tienen segunda lectura.
 
 El riesgo está declarado en la sección «Para quien revisa» de algunas piezas. En las demás lo asignó la revisión del
 15-dic-2026 con el criterio de la tabla y lleva un asterisco en el índice:
@@ -185,15 +206,15 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 
 | Código | Título | Ruta de destino | Riesgo | Revisión que necesita | Palabras | Estado | Cierto hasta |
 |---|---|---|---|---|---|---|---|
-| TAL-G-01 | [Cómo pedir trabajo por WhatsApp: mensajes para copiar](guias/pedir-trabajo-por-whatsapp.md) | `/talento/guias/pedir-trabajo-por-whatsapp/` | bajo* | Ninguna externa (lectura interna) | 1,166 | borrador | 2027-06-30 |
+| TAL-G-01 | [Cómo pedir trabajo por WhatsApp: mensajes para copiar](guias/pedir-trabajo-por-whatsapp.md) | `/talento/guias/pedir-trabajo-por-whatsapp/` | bajo* | Ninguna externa (lectura interna) | 1,168 | borrador | 2027-06-30 |
 | TAL-G-02 | [Señales de una oferta de trabajo falsa](guias/senales-de-una-oferta-falsa.md) | `/talento/guias/senales-de-una-oferta-falsa/` | medio* | Abogado | 1,072 | borrador | 2027-03-31 |
-| TAL-G-03 | [Su CV en el celular, paso a paso, sin experiencia](guias/cv-en-el-celular-sin-experiencia.md) | `/talento/guias/cv-en-el-celular-sin-experiencia/` | bajo* | Ninguna externa (lectura interna) | 1,601 | borrador | 2027-06-30 |
-| TAL-G-04 | [Cómo responder «hábleme de usted» en una entrevista](guias/hableme-de-usted-como-responder.md) | `/talento/guias/hableme-de-usted-como-responder/` | bajo* | Ninguna externa (lectura interna) | 1,131 | borrador | 2027-06-30 |
+| TAL-G-03 | [Su CV en el celular, paso a paso, sin experiencia](guias/cv-en-el-celular-sin-experiencia.md) | `/talento/guias/cv-en-el-celular-sin-experiencia/` | bajo* | Ninguna externa (lectura interna) | 1,630 | borrador | 2027-06-30 |
+| TAL-G-04 | [Cómo responder «hábleme de usted» en una entrevista](guias/hableme-de-usted-como-responder.md) | `/talento/guias/hableme-de-usted-como-responder/` | bajo* | Ninguna externa (lectura interna) | 1,133 | borrador | 2027-06-30 |
 | TAL-G-05 | [Qué le preguntarán en la entrevista, según su oficio](guias/preguntas-de-entrevista-por-oficio.md) | `/talento/guias/preguntas-de-entrevista-por-oficio/` | medio* | Abogado | 1,246 | borrador | 2027-06-30 |
 | TAL-G-06 | [Qué llevar y qué ponerse para la entrevista de trabajo](guias/que-llevar-y-que-ponerse-a-la-entrevista.md) | `/talento/guias/que-llevar-y-que-ponerse-a-la-entrevista/` | bajo | Abogado (ligera) | 1,324 | borrador | 2027-06-30 |
 | TAL-G-07 | [Certijoven y Certiadulto: qué es el CUL y cómo sacarlo](guias/certificado-unico-laboral.md) | `/talento/guias/certificado-unico-laboral/` | medio | Abogado | 1,235 | borrador | 2027-06-15 |
 | TAL-G-08 | [Su primer trabajo en planilla: boleta, descuentos, AFP u ONP](guias/primer-trabajo-en-planilla-boleta-y-descuentos.md) | `/talento/guias/primer-trabajo-en-planilla-boleta-y-descuentos/` | alto* | Abogado y contador | 1,371 | borrador | 2027-05-31 |
-| TAL-G-09 | [Cuando deja un trabajo: liquidación y vacaciones truncas](guias/liquidacion-y-vacaciones-al-dejar-un-trabajo.md) | `/talento/guias/liquidacion-y-vacaciones-al-dejar-un-trabajo/` | alto* | Abogado y contador | 1,363 | borrador | **2026-12-31** |
+| TAL-G-09 | [Cuando deja un trabajo: liquidación y vacaciones truncas](guias/liquidacion-y-vacaciones-al-dejar-un-trabajo.md) | `/talento/guias/liquidacion-y-vacaciones-al-dejar-un-trabajo/` | alto* | Abogado y contador | 1,363 | borrador | 2027-06-30 |
 | TAL-G-10 | [Certificado de trabajo: qué es y cómo pedirlo](guias/certificado-de-trabajo.md) | `/talento/guias/certificado-de-trabajo/` | medio* | Abogado | 1,123 | borrador | 2027-06-30 |
 | TAL-G-11 | [Medio tiempo: cuántas horas son y qué le toca](guias/medio-tiempo-cuantas-horas-y-que-le-toca.md) | `/talento/guias/medio-tiempo-cuantas-horas-y-que-le-toca/` | medio* | Abogado | 1,261 | borrador | 2027-06-30 |
 | TAL-G-12 | [Microempresa o pequeña empresa: lo que le toca](guias/trabaja-en-una-microempresa-lo-que-le-toca.md) | `/talento/guias/trabaja-en-una-microempresa-lo-que-le-toca/` | alto | Abogado y contador | 1,370 | borrador | 2027-03-15 |
@@ -202,11 +223,31 @@ encabezado, sin «Para quien revisa» y sin los comentarios.
 | TAL-G-15 | [Cómo leer un aviso de trabajo: sueldo, horario y días](guias/como-leer-un-aviso-de-trabajo.md) | `/talento/guias/como-leer-un-aviso-de-trabajo/` | medio* | Abogado | 1,299 | borrador | 2027-06-30 |
 | TAL-N-01 | [Cómo escribir un aviso de trabajo que traiga a la persona correcta](negocios/escribir-un-aviso-de-trabajo.md) | `/blog/escribir-un-aviso-de-trabajo/` | bajo* | Abogado (ligera) | 1,267 | borrador | 2027-06-30 |
 | TAL-N-02 | [Qué preguntar en una entrevista de trabajo y qué no](negocios/que-preguntar-en-una-entrevista-y-que-no.md) | `/blog/que-preguntar-en-una-entrevista/` | bajo* | Abogado (ligera) | 1,369 | borrador | 2027-06-30 |
-| TAL-G-16 | [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista](guias/preguntas-dificiles-de-entrevista.md) | `/talento/guias/preguntas-dificiles-de-entrevista/` | bajo | Ninguna externa (lectura interna) | 1,163 | borrador | 2027-12-31 |
+| TAL-G-16 | [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista](guias/preguntas-dificiles-de-entrevista.md) | `/talento/guias/preguntas-dificiles-de-entrevista/` | bajo | Ninguna externa (lectura interna) | 1,171 | borrador | 2027-12-31 |
+| TAL-G-17 | [Carta de renuncia: cómo escribirla y entregarla](guias/carta-de-renuncia.md) | `/talento/guias/carta-de-renuncia/` | medio* | Abogado | 1,403 | borrador | 2027-06-30 |
+| TAL-N-03 | [Periodo de prueba: cuánto dura y cómo terminarlo bien](negocios/periodo-de-prueba.md) | `/blog/periodo-de-prueba/` | medio* | Abogado | 1,546 | borrador | 2027-06-30 |
+| TAL-N-04 | [Su primer trabajador, paso a paso](negocios/su-primer-trabajador.md) | `/blog/su-primer-trabajador/` | medio* | Abogado y contador | 1,608 | borrador | 2027-06-30 |
+| TAL-N-05 | [Cómo fijar el sueldo de su aviso](negocios/sueldo-de-su-aviso.md) | `/blog/sueldo-de-su-aviso/` | medio | Abogado y contador | 1,628 | borrador | 2027-06-30 |
+| TAL-N-06 | [Sueldo mínimo por día y por hora (sección para ampliar el artículo existente)](negocios/sueldo-minimo-por-dia-y-por-hora.md) | `amplía `/blog/sueldo-minimo/`` | medio* | Abogado y contador | 1,461 | borrador | 2027-06-30 |
+| TAL-N-07 | [Contrato de trabajo para su negocio: cuál usar y qué debe decir](negocios/contrato-de-trabajo-para-su-negocio.md) | `/blog/contrato-de-trabajo/` | medio* | Abogado | 1,729 | borrador | 2027-06-30 |
+| TAL-N-08 | [¿Planilla o recibo por honorarios? Cuándo es cada uno](negocios/planilla-o-recibo-por-honorarios.md) | `/blog/planilla-o-recibo-por-honorarios/` | medio* | Abogado y contador | 1,714 | borrador | 2027-06-30 |
+| TAL-N-09 | [¿Puedo estar en el Nuevo RUS si tengo trabajadores?](negocios/nuevo-rus-con-trabajadores.md) | `/blog/nuevo-rus-con-trabajadores/` | medio* | Abogado y contador | 1,736 | borrador | 2027-06-30 |
+| TAL-N-10 | [Contratar para Navidad u otra temporada: contrato, plazos y qué pagar al terminar](negocios/contratar-para-navidad-o-temporada.md) | `/blog/contratar-para-navidad-o-temporada/` | medio* | Abogado y contador | 1,724 | borrador | 2027-06-30 |
+| TAL-N-11 | [Practicantes en su negocio: convenio, pago y cuándo es trabajador](negocios/practicantes-en-su-negocio.md) | `/blog/practicantes-en-su-negocio/` | medio* | Abogado y contador | 1,717 | borrador | 2027-06-30 |
+| TAL-N-12 | [¿Su negocio necesita SCTR? Qué es, quién lo paga y cómo se contrata](negocios/sctr-su-negocio-lo-necesita.md) | `/blog/sctr-su-negocio-lo-necesita/` | medio* | Abogado y contador | 1,732 | borrador | 2027-06-30 |
+| TAL-G-18 | [Cómo organizar su búsqueda de trabajo en una semana](guias/organizar-la-busqueda-en-una-semana.md) | `/talento/guias/organizar-la-busqueda-en-una-semana/` | bajo* | Ninguna externa (lectura interna) | 808 | borrador | 2027-12-31 |
+| TAL-G-19 | [Qué hacer si no le contestan cuando pide trabajo](guias/que-hacer-si-no-le-contestan.md) | `/talento/guias/que-hacer-si-no-le-contestan/` | bajo* | Ninguna externa (lectura interna) | 847 | borrador | 2027-12-31 |
+| TAL-G-20 | [Su primer día de trabajo: qué hacer y qué preguntar](guias/primer-dia-de-trabajo.md) | `/talento/guias/primer-dia-de-trabajo/` | bajo* | Ninguna externa (lectura interna) | 845 | borrador | 2027-12-31 |
+| TAL-G-21 | [La entrevista por llamada, videollamada o audios](guias/entrevista-por-llamada-videollamada-o-audios.md) | `/talento/guias/entrevista-por-llamada-videollamada-o-audios/` | bajo* | Ninguna externa (lectura interna) | 779 | borrador | 2027-12-31 |
+| TAL-G-22 | [Cómo pedir una referencia y contar lo que hizo sin trabajo formal](guias/referencia-y-experiencia-sin-trabajo-formal.md) | `/talento/guias/referencia-y-experiencia-sin-trabajo-formal/` | bajo* | Ninguna externa (lectura interna) | 852 | borrador | 2027-12-31 |
+| TAL-N-13 | [El cartel «Se necesita personal» que sí trae gente](negocios/cartel-se-necesita-personal.md) | `/blog/cartel-se-necesita-personal/` | bajo* | Ninguna externa (lectura interna) | 942 | borrador | 2027-12-31 |
+| TAL-N-14 | [Cómo responder a quienes le escriben para postular](negocios/responder-a-quienes-postulan.md) | `/blog/responder-a-quienes-postulan/` | bajo* | Ninguna externa (lectura interna) | 855 | borrador | 2027-12-31 |
+| TAL-N-15 | [Cómo hacer una entrevista de trabajo corta y justa](negocios/entrevista-corta-y-justa.md) | `/blog/entrevista-corta-y-justa/` | bajo* | Ninguna externa (lectura interna) | 833 | borrador | 2027-12-31 |
+| TAL-N-16 | [El primer día de su nuevo integrante: qué preparar y qué hacer](negocios/primer-dia-de-su-nuevo-integrante.md) | `/blog/primer-dia-de-su-nuevo-integrante/` | bajo* | Ninguna externa (lectura interna) | 807 | borrador | 2027-12-31 |
+| TAL-N-17 | [Cómo lograr que su nuevo integrante se quede pasado el primer mes](negocios/que-se-quede-despues-del-primer-mes.md) | `/blog/que-se-quede-despues-del-primer-mes/` | bajo* | Ninguna externa (lectura interna) | 797 | borrador | 2027-12-31 |
 
-Total: 18 piezas, unas 23,000 palabras. TAL-G-09 vence el 31-dic-2026, antes de
-que salgan las guías: su sección sobre la CTS (compensación por tiempo de
-servicios) hay que reescribirla con lo que rija desde el 1-ene-2027.
+Total: 39 piezas, unas 49,500 palabras. La sección sobre la CTS de TAL-G-09
+se reescribió el 20-dic-2026 con lo que rige desde el 1-ene-2027.
 
 ## 9. Documentos de síntesis
 
@@ -218,6 +259,8 @@ encabezado.
 | [decisiones-para-la-fundadora.md](decisiones-para-la-fundadora.md) | Las decisiones que solo la fundadora puede tomar para que el contenido avance, cada una con su opción recomendada y lo que se ejecuta si no responde |
 | [apuestas-12-semanas.md](apuestas-12-semanas.md) | Las apuestas de las primeras 12 semanas desde el 4-ene-2027, quién las hace, cuándo se abandonan y con qué dato se miden |
 | [arreglos-www.md](arreglos-www.md) | El pedido para el repositorio `Coddvisor/web`: diez arreglos, la decisión sobre el cierre de los 25 artículos y la sección `/talento/` |
+| [entrega-www/LEEME.md](entrega-www/LEEME.md) | Registro de la primera entrega al sitio (la sección `/talento/guias/` y tres herramientas), que viajó como 22 parches. Ya está unida en `Coddvisor/web`: no hay que aplicarlos de nuevo |
+| [paquete-para-el-revisor.md](paquete-para-el-revisor.md) | Lo que se manda a cotizar al abogado laboral y al contador: las dudas de las 25 piezas que piden revisor, agrupadas por norma y en tandas |
 | [herramientas-gratuitas.md](herramientas-gratuitas.md) | Las herramientas que no le cuestan nada a quien las usa: cuáles hacer, cuáles no y en qué orden |
 
 ## 10. Cobertura frente al plan
@@ -226,7 +269,7 @@ Se comparó con `../propuestas/talento-contenidos.md` y con el mapa de demanda
 de los informes privados. La comparación de temas con las páginas de www se
 hizo por tema, no línea por línea.
 
-### Guías para quien busca trabajo: 13 de las 14 existen, más 3 que el plan no numera
+### Guías para quien busca trabajo: 13 de las 14 existen, más 9 que el plan no numera
 
 | N.º del plan | Tema | Pieza |
 |---|---|---|
@@ -247,23 +290,34 @@ hizo por tema, no línea por línea.
 | sin número | Señales de una oferta falsa | TAL-G-02 (del plan de «las primeras semanas» y de la guía contra estafas) |
 | sin número | Cómo leer un aviso de trabajo | TAL-G-15 (de «las primeras semanas») |
 | sin número | Preguntas difíciles de entrevista | TAL-G-16 (pedida el 16-dic-2026) |
+| sin número | Carta de renuncia | TAL-G-17 (20-dic-2026) |
+| sin número | Organizar la búsqueda en una semana | TAL-G-18 (21-dic-2026) |
+| sin número | Qué hacer si no le contestan | TAL-G-19 (21-dic-2026) |
+| sin número | El primer día de trabajo | TAL-G-20 (21-dic-2026) |
+| sin número | Entrevista por llamada, videollamada o audios | TAL-G-21 (21-dic-2026) |
+| sin número | Pedir una referencia y contar experiencia sin trabajo formal | TAL-G-22 (21-dic-2026) |
 
-### Artículos para el dueño: 2 de los 12 existen
+### Artículos para el dueño: los 12 existen (TAL-N-06 es una sección, no una página), más 5 fuera del plan
 
 | N.º del plan | Tema | Pieza |
 |---|---|---|
-| 1 | Su primer trabajador, paso a paso | Falta. TAL-N-01 y TAL-N-02 ya lo enlazan |
+| 1 | Su primer trabajador, paso a paso | TAL-N-04 |
 | 2 | Cómo escribir un aviso de trabajo | TAL-N-01 |
-| 3 | Cómo fijar el sueldo de su aviso | Falta. Ya lo enlazan TAL-N-01 y TAL-N-02. Sin sueldos de mercado hasta tener datos propios |
-| 4 | Contrato de trabajo para su negocio | Falta. El modelo para firmar solo sale si lo revisa un abogado |
-| 5 | ¿Planilla o recibo por honorarios? | Falta |
-| 6 | Periodo de prueba | Falta (la cifra ya está declarada como `periodo_prueba` en TAL-G-15) |
-| 7 | ¿Nuevo RUS con trabajadores? | Falta. Lo revisa un contador |
-| 8 | Contratar para Navidad u otra temporada | Falta. Se publica para la campaña de 2027 |
+| 3 | Cómo fijar el sueldo de su aviso | TAL-N-05. Sin sueldos de mercado hasta tener datos propios |
+| 4 | Contrato de trabajo para su negocio | TAL-N-07. Sin modelo para firmar: ese solo sale si lo revisa un abogado |
+| 5 | ¿Planilla o recibo por honorarios? | TAL-N-08 |
+| 6 | Periodo de prueba | TAL-N-03 |
+| 7 | ¿Nuevo RUS con trabajadores? | TAL-N-09. Lo revisa un contador |
+| 8 | Contratar para Navidad u otra temporada | TAL-N-10. Se publica para la campaña de 2027 |
 | 9 | Qué preguntar en una entrevista, y qué no | TAL-N-02 |
-| 10 | Practicantes en su negocio | Falta |
-| 11 | ¿Su negocio necesita SCTR? | Falta. Sin precios |
-| 12 | Cuánto es lo mínimo por día o por hora | Falta. No como página nueva: se amplía el artículo de sueldo mínimo que ya existe en www |
+| 10 | Practicantes en su negocio | TAL-N-11 |
+| 11 | ¿Su negocio necesita SCTR? | TAL-N-12. Sin precios |
+| 12 | Cuánto es lo mínimo por día o por hora | TAL-N-06: una sección para pegar en el artículo de sueldo mínimo que ya existe en www, no una página nueva |
+
+Fuera del plan, sin ley (21-dic-2026): el cartel «Se necesita personal»
+(TAL-N-13), cómo responder a quienes postulan (TAL-N-14), la entrevista corta y
+justa (TAL-N-15), el primer día del nuevo integrante (TAL-N-16) y que se quede
+pasado el primer mes (TAL-N-17).
 
 ### Temas fuera del plan que la demanda muestra
 
@@ -293,18 +347,17 @@ mayores de 18 años.
   cada guía recibe al menos un enlace de otra. El `/talento/guias/` que
   aparece en TAL-G-02 y TAL-G-11 es la página de índice de la sección, que
   todavía no existe.
-- TAL-G-01, -03, -04 y -16 se publican juntas: enlazan solo entre sí y al
-  artículo de sueldo mínimo de www. Sus enlaces a otras guías y a herramientas
-  vuelven cuando esas existan.
-- Enlaces a herramientas que todavía no existen (se prenden cuando se
-  construyan): `/talento/herramientas/revise-una-oferta/` (TAL-G-02, -11, -13,
-  -15), `/talento/herramientas/cv-sin-cuenta/` (TAL-G-02, -06) y
-  `/talento/herramientas/pida-su-certificado-de-trabajo/` (TAL-G-10). Esta
-  última no está en la lista de herramientas del plan: es una idea de
+- TAL-G-01, -03, -04 y -16 se publican juntas: enlazan entre sí y al artículo
+  de sueldo mínimo de www. TAL-G-18 a 22 las enlazan: se publican con ellas o
+  después. TAL-N-13 a 17 se enlazan entre sí y van juntos.
+- Las herramientas quedaron en `/herramientas/…`, no en
+  `/talento/herramientas/…`, y los enlaces de las guías ya apuntan ahí (cambio
+  del 21-dic-2026). La única que falta construir es
+  `/talento/herramientas/pida-su-certificado-de-trabajo/` (TAL-G-10): no está en
+  la lista de herramientas del plan, es una idea de
   [herramientas-gratuitas.md](herramientas-gratuitas.md).
-- Enlaces de TAL-N-01 y TAL-N-02 a artículos y a una herramienta que todavía
-  no existen: `/blog/su-primer-trabajador/`, `/blog/sueldo-de-su-aviso/` y
-  `/herramientas/arme-su-aviso/`.
+- Enlaces de TAL-N-01 y TAL-N-02 a artículos que todavía no existen en el
+  sitio: `/blog/su-primer-trabajador/` y `/blog/sueldo-de-su-aviso/`.
 - Faltan enlaces de las guías a los artículos de www que tratan lo mismo desde
   el lado del dueño, y de esos artículos a las guías. Entran con la invitación
   a Talento ([arreglos-www.md](arreglos-www.md)).

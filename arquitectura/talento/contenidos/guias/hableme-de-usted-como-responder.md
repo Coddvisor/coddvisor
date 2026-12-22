@@ -1,7 +1,7 @@
 ---
 codigo: TAL-G-04
 titulo: Cómo responder «hábleme de usted» en una entrevista
-descripcion: Responda «hábleme de usted» en menos de un minuto con tres ejemplos de oficios, y prepare sus pretensiones salariales, motivo y disponibilidad.
+descripcion: Responda «hábleme de usted» en menos de un minuto con tres ejemplos de oficios, y prepare qué decir del sueldo, por qué quiere el puesto y su horario.
 busca:
   - hábleme de usted
   - qué responder en una entrevista de trabajo
@@ -18,11 +18,11 @@ fuentes:
   - titulo: Alerta del Ministerio de Trabajo sobre ofertas de trabajo falsas (El Peruano)
     url: https://elperuano.pe/noticia/310717
     fecha_norma: 2026-12-10
-    fecha_lectura: 2026-12-16
-  - titulo: Alerta del Ministerio de Trabajo sobre ofertas de trabajo falsas, segunda nota (El Peruano)
+    fecha_lectura: 2026-12-21
+  - titulo: Alerta del Ministerio de Trabajo sobre ofertas de trabajo falsas, la misma alerta repetida (El Peruano)
     url: https://elperuano.pe/noticia/310843
     fecha_norma: 2026-12-11
-    fecha_lectura: 2026-12-16
+    fecha_lectura: 2026-12-21
 ---
 
 # Cómo responder «hábleme de usted» en una entrevista
@@ -51,7 +51,7 @@ Practique en voz alta, con un reloj. Si pasa de un minuto, quite algo.
 
 ## Tres ejemplos
 
-Son modelos. Cambie los datos por los suyos y use sus propias palabras.
+Son ejemplos inventados. Cambie los datos por los suyos y use sus propias palabras.
 
 **Ayudante de cocina.**
 «Me llamo Mario, vivo en Comas y me gusta que la cocina esté ordenada. Trabajé dos años ayudando en el negocio de comida de mi familia: picaba, dejaba listos los ingredientes y mantenía todo limpio. Sé seguir una receta y trabajar rápido en el almuerzo. Este negocio me queda a veinte minutos de mi casa. Busco una cocina estable donde pueda aprender más.»
@@ -80,7 +80,7 @@ Antes de ir, mire cuánto es el sueldo mínimo en [nuestra página sobre el suel
 
 - Si lo dice y le parece bien, responda: «Vi el sueldo del aviso y me interesa.»
 - Si no lo dice, pregunte: «¿Cuál es el sueldo del puesto y cómo se paga?»
-- Si le piden un número, averigüe antes cuánto pagan puestos parecidos en su zona.
+- Por si le piden un número, vaya sabiendo cuánto pagan puestos parecidos en su zona.
 
 Pregunte siempre cuántas horas son y cómo calculan el pago.
 
@@ -144,7 +144,7 @@ Diga con calma: «No lo he hecho, pero puedo aprenderlo.» Es mejor que inventar
 
 No pide revisión externa: no trae cifras ni normas de ley. Una persona de Coddvisor lee estas afirmaciones antes de publicar.
 
-1. «Una oferta legítima no exige pagos» sale de las notas del Ministerio de Trabajo del 10 y 11-dic-2026, leídas el 16-dic-2026.
+1. «Una oferta legítima no exige pagos» sale de la alerta del Ministerio de Trabajo que El Peruano publicó el 10-dic-2026 y repitió el 11-dic con el mismo texto, releída el 21-dic-2026.
 2. Son consejo de Coddvisor, no de una autoridad: la fórmula, los tiempos, las respuestas sobre sueldo y vida privada, y los errores comunes.
 3. El sueldo mínimo no se escribe aquí. Se enlaza [la página del blog](https://www.coddvisor.com/blog/sueldo-minimo/), que respondió 200 el 16-dic-2026 y está escrita para dueños de negocio.
 4. La explicación de «planilla» y de «boleta» es la de uso común, dicha en simple.

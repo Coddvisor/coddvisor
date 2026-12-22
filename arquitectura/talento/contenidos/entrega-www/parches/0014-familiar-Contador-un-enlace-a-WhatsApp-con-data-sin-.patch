@@ -1,0 +1,94 @@
+From 00530041222603304fef254122d777f3878f1114 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:12 +0000
+Subject: [PATCH 14/22] familiar:
+ Contador-un-enlace-a-WhatsApp-con-data-sin-contacto-.pa
+
+---
+ pruebas/contador.test.mjs | 16 +++++++++++++++-
+ public/contador.js        | 14 +++++++++++---
+ 2 files changed, 26 insertions(+), 4 deletions(-)
+
+diff --git a/pruebas/contador.test.mjs b/pruebas/contador.test.mjs
+index 5c9412b..ceaf54a 100644
+--- a/pruebas/contador.test.mjs
++++ b/pruebas/contador.test.mjs
+@@ -62,7 +62,7 @@ test('dispositivo, dominio y campaña', () => {
+ });
+ 
+ // Fase 2: las señales de cada página (migración 20261128234500).
+-const { seMide, esWhatsApp, cronometro, QUIETO_MS } = espacio.CoddvisorContador;
++const { seMide, esWhatsApp, esContacto, cronometro, QUIETO_MS } = espacio.CoddvisorContador;
+ 
+ test('la página de error no se cuenta como visita, pero sí se mide (la dirección que no existe)', () => {
+   assert.equal(visita(base({ noEncontrada: true })), null);
+@@ -84,6 +84,20 @@ test('enlaces a WhatsApp', () => {
+   }
+ });
+ 
++// Un enlace a WhatsApp cuenta como «Tocaron WhatsApp» (contacto con Coddvisor), salvo el que lleva
++// data-sin-contacto: el de una herramienta que manda un mensaje de la persona a otra, no a nosotros.
++const enlace = (href, sinContacto = false) => ({
++  getAttribute: (n) => (n === 'href' ? href : null),
++  closest: (sel) => (sel === '[data-sin-contacto]' && sinContacto ? {} : null),
++});
++
++test('un enlace a WhatsApp es contacto, salvo el marcado con data-sin-contacto', () => {
++  assert.equal(esContacto(enlace('https://wa.me/51987654321?text=Hola')), true);
++  assert.equal(esContacto(enlace('https://wa.me/?text=Hola', true)), false, 'el aviso a un familiar no es un contacto con Coddvisor');
++  assert.equal(esContacto(enlace('/contacto/')), false);
++  assert.equal(esContacto(null), false);
++});
++
+ test('tiempo a la vista: corre mientras la persona se mueve, y cada pausa cuenta hasta el tope', () => {
+   const c = cronometro(QUIETO_MS);
+   c.mover(0);
+diff --git a/public/contador.js b/public/contador.js
+index f5a94ce..7177b5d 100644
+--- a/public/contador.js
++++ b/public/contador.js
+@@ -10,7 +10,7 @@
+    Además, señales de cómo se usa cada página (función sitio_anotar_senal), que la base suma por día:
+    - si llegó al final de una guía (lo marcado con data-fin-lectura) y con cuántos segundos a la vista;
+    - cuánto tiempo estuvo la página a la vista mientras la persona la usaba;
+-   - si tocó un enlace a WhatsApp, y si escribió algo en la calculadora (data-calculadora), sin
++   - si tocó un enlace a WhatsApp (menos los marcados con data-sin-contacto), y si escribió algo en la calculadora (data-calculadora), sin
+      mandar lo que escribió;
+    - cuánto tardó en verse lo principal de la página;
+    - y, en la página de error, la dirección que no existe (en vez de contarla como visita).
+@@ -67,6 +67,14 @@
+ 
+   function esWhatsApp(href) { return WHATSAPP.test(href || ''); }
+ 
++  // ¿Este enlace es un contacto con Coddvisor? Un enlace a WhatsApp, salvo el marcado con data-sin-contacto:
++  // el de una herramienta que arma un mensaje de la persona para otra (hoy, «Aviso a un familiar»), que no
++  // nos escribe a nosotros y no debe sumar en «Tocaron WhatsApp».
++  function esContacto(a) {
++    if (!a || !esWhatsApp(a.getAttribute('href'))) return false;
++    return !(a.closest && a.closest('[data-sin-contacto]'));
++  }
++
+   // Tiempo a la vista: corre mientras la página se ve y la persona se movió hace poco. Cada pausa
+   // larga cuenta hasta `quieto` milisegundos, no más.
+   function cronometro(quieto) {
+@@ -82,7 +90,7 @@
+ 
+   raiz.CoddvisorContador = {
+     visita: visita, seMide: seMide, dispositivo: dispositivo, dominioDe: dominioDe, campanaDe: campanaDe,
+-    esWhatsApp: esWhatsApp, cronometro: cronometro, QUIETO_MS: QUIETO_MS,
++    esWhatsApp: esWhatsApp, esContacto: esContacto, cronometro: cronometro, QUIETO_MS: QUIETO_MS,
+   };
+ 
+   if (typeof document === 'undefined' || !document.body) return;
+@@ -187,7 +195,7 @@
+     // Tocó un enlace a WhatsApp (cada vez) o escribió en la calculadora (una vez).
+     document.addEventListener('click', function (ev) {
+       var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+-      if (a && esWhatsApp(a.getAttribute('href'))) senal('clic_whatsapp', null, false);
++      if (esContacto(a)) senal('clic_whatsapp', null, false);
+     }, true);
+     var usoCalculadora = function (ev) {
+       if (ev.isTrusted && ev.target && ev.target.closest && ev.target.closest('[data-calculadora]')) senal('calculo', null, true);
+-- 
+2.43.0
+

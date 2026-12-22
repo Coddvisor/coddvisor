@@ -190,7 +190,7 @@ SUNAFIL advierte que un aviso no debe decir «se busca varón» o «solo mujeres
 - [Medio tiempo: cuántas horas son y qué le toca](../medio-tiempo-cuantas-horas-y-que-le-toca/)
 - [Trabajos de temporada: verano, escolar y Navidad](../trabajos-de-temporada/)
 - [Su primer trabajo en planilla: boleta, descuentos, AFP u ONP](../primer-trabajo-en-planilla-boleta-y-descuentos/)
-- [Revise una oferta antes de responder](/talento/herramientas/revise-una-oferta/)
+- [Revise una oferta antes de responder](/herramientas/revise-una-oferta/)
 
 Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos dinero para postular.
 

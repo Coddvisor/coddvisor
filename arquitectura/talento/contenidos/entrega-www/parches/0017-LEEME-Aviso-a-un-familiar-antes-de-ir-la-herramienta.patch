@@ -1,0 +1,28 @@
+From 2a4cb037043a52dc91b3166be1b2f88f446206fc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:18 +0000
+Subject: [PATCH 17/22] =?UTF-8?q?LEEME:=20Aviso=20a=20un=20familiar=20ante?=
+ =?UTF-8?q?s=20de=20ir=20(la=20herramienta,=20su=20calendario=20de=20revis?=
+ =?UTF-8?q?i=C3=B3n)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ LEEME.md.rej | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/LEEME.md.rej b/LEEME.md.rej
+index 8cbfeb1..31b3a53 100644
+--- a/LEEME.md.rej
++++ b/LEEME.md.rej
+@@ -1,4 +1,5 @@
+-diff a/LEEME.md b/LEEME.md	(rejected hunks)
++--- LEEME.md
+++++ LEEME.md
+ @@ -55,6 +55,8 @@ estas piezas, primero se une el lado que acepta la forma vieja y la nueva, y des
+  | `servidor/sello.js`      | El sello del sitio: le prueba a la base que una hoja del libro pasó por el sitio (solo entonces sale la copia), y le dice desde qué dirección de internet |
+  | `servidor/firma.js`      | Cómo se presenta quien pregunta: roles, rubros, regiones y tamaños, en un solo lugar |
+-- 
+2.43.0
+

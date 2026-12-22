@@ -248,7 +248,7 @@ No. Un negocio que ofrece trabajo de verdad no cobra por postular. Postular no l
 - [Cómo leer un aviso de trabajo: sueldo, horario y días](/talento/guias/como-leer-un-aviso-de-trabajo/)
 - [Microempresa o pequeña empresa: lo que le toca](/talento/guias/trabaja-en-una-microempresa-lo-que-le-toca/)
 - [Trabajos de temporada: verano, escolar y Navidad](/talento/guias/trabajos-de-temporada/)
-- [Revise una oferta antes de responder](/talento/herramientas/revise-una-oferta/)
+- [Revise una oferta antes de responder](/herramientas/revise-una-oferta/)
 - [Todas las guías para quien busca trabajo](/talento/guias/)
 - Si tiene un negocio y piensa contratar: [¿Medio tiempo o tiempo completo? Lo que cuesta cada jornada](/blog/medio-tiempo/)
 

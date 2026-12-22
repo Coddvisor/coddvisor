@@ -1,0 +1,464 @@
+From fac878ad492b13808f26635787ece7afca31583e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:38:39 +0000
+Subject: [PATCH 02/22] =?UTF-8?q?Gu=C3=ADas=20de=20Talento:=20p=C3=A1ginas?=
+ =?UTF-8?q?,=20mapa=20del=20sitio=20y=20entrada=20del=20pie=20con=20su=20p?=
+ =?UTF-8?q?uerta?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Solo se arma lo publicable; con TALENTO_VER_BORRADORES=1 se ven los borradores con noindex. El pie y la invitación dependen de src/datos/talento.ts.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ astro.config.mjs                          |   4 +-
+ src/components/InvitacionTalento.astro    |  31 +++++
+ src/components/LecturaLarga.astro         | 145 ++++++++++++++++++++++
+ src/datos/navegacion.ts                   |   5 +-
+ src/pages/sitemap.xml.ts                  |  22 +++-
+ src/pages/talento/guias/[...indice].astro |  36 ++++++
+ src/pages/talento/guias/[slug].astro      |  98 +++++++++++++++
+ 7 files changed, 335 insertions(+), 6 deletions(-)
+ create mode 100644 src/components/InvitacionTalento.astro
+ create mode 100644 src/components/LecturaLarga.astro
+ create mode 100644 src/pages/talento/guias/[...indice].astro
+ create mode 100644 src/pages/talento/guias/[slug].astro
+
+diff --git a/astro.config.mjs b/astro.config.mjs
+index 3013226..87943be 100644
+--- a/astro.config.mjs
++++ b/astro.config.mjs
+@@ -7,6 +7,8 @@ import { defineConfig } from 'astro/config';
+ // Sätteri es el programa con el que Astro 7 convierte el markdown de los artículos en HTML. Viene
+ // con Astro: package.json lo nombra en la misma versión que pide Astro (pruebas/tablas.test.mjs).
+ import { satteri } from '@astrojs/markdown-satteri';
++// El cuerpo de las guías de Talento (src/talento/guias/*.md): lo que se quita y lo que se resuelve al armarlas.
++import { pluginsDeTalento } from './src/talento/cuerpo.ts';
+ 
+ // Cada tabla de un artículo (src/articulos/*.md) sale dentro de una caja que se desliza de lado:
+ // <div class="tabla-caja"><table>…</table></div>. Una tabla más ancha que la columna se mueve
+@@ -87,5 +89,5 @@ export default defineConfig({
+   // Cada página se publica como /producto/ y no como /producto.html.
+   trailingSlash: 'ignore',
+   build: { format: 'directory' },
+-  markdown: { processor: satteri({ hastPlugins: [envolverTablas] }) },
++  markdown: { processor: satteri({ mdastPlugins: pluginsDeTalento, hastPlugins: [envolverTablas] }) },
+ });
+diff --git a/src/components/InvitacionTalento.astro b/src/components/InvitacionTalento.astro
+new file mode 100644
+index 0000000..67e50d5
+--- /dev/null
++++ b/src/components/InvitacionTalento.astro
+@@ -0,0 +1,31 @@
++---
++// La invitación a Talento. No pinta nada mientras la bandera esté apagada (src/datos/talento.ts,
++// `abierto: false`): una invitación a un aviso que todavía no se puede publicar gasta la confianza que la
++// guía acaba de ganar. Con la bandera prendida pinta, una vez, su texto y un enlace con ?de= (de dónde viene
++// la visita). El texto y la dirección viven en un solo lugar: src/datos/talento-guias.ts y src/datos/talento.ts.
++// La decide src/talento/enlaces.ts, que las pruebas prenden sin tocar el archivo de datos.
++import { talento } from '../datos/talento';
++import { rotulos } from '../datos/talento-guias';
++import { invitacion } from '../talento/enlaces';
++
++interface Props {
++  /** De dónde viene la visita (?de=). Si no se da, el de src/datos/talento-guias.ts. */
++  de?: string;
++}
++const { de } = Astro.props;
++const inv = invitacion(talento, de);
++---
++{inv && (
++  <aside class="talento-invitacion" aria-label={rotulos.invitacion.nombre}>
++    <p>{inv.texto}</p>
++    <p><a href={inv.href}>{inv.enlace}</a></p>
++  </aside>
++)}
++
++<style>
++  .talento-invitacion { margin-top:32px; padding:18px 20px; border-radius:16px; background:var(--superficie); border:1px solid var(--borde); }
++  .talento-invitacion p { margin:0; color:var(--tinta); font-size:17px; line-height:1.5; }
++  .talento-invitacion p + p { margin-top:10px; }
++  .talento-invitacion a { display:inline-flex; align-items:center; min-height:44px; color:var(--enlace); text-decoration:underline; text-underline-offset:4px; font-weight:500; }
++  .talento-invitacion a:focus-visible { outline:3px solid var(--enlace); outline-offset:3px; border-radius:4px; }
++</style>
+diff --git a/src/components/LecturaLarga.astro b/src/components/LecturaLarga.astro
+new file mode 100644
+index 0000000..0c10264
+--- /dev/null
++++ b/src/components/LecturaLarga.astro
+@@ -0,0 +1,145 @@
++---
++// La lectura larga de las guías de Talento: la portada partida, el texto con su índice «En esta página» y,
++// debajo, lo que la página ponga (guía de marca, versión 6, sección 11). Es la misma lectura que arma
++// src/pages/blog/[slug].astro, con las mismas clases (.art-*, .guia-indice): la portada, la columna del
++// texto y el índice se ven igual en las dos.
++// OJO, dos copias: el blog trae esta lectura escrita dentro de su página porque tres pruebas leen ese
++// archivo (lectura.test.mjs, calma.test.mjs y tablas.test.mjs). Un cambio de aspecto de la lectura se
++// hace en las dos hasta que una solicitud aparte lleve el blog a este componente y cambie esas pruebas.
++// - una portada clara partida en dos: a un lado la etiqueta, el título, la bajada y la fecha; al otro, el
++//   dibujo del tema (src/datos/ilustraciones.ts);
++// - el texto con su índice, armado con los h2 de la lectura. En la computadora va al lado y acompaña la
++//   lectura (sticky); en el celular es una barra que se abre. Sin programa ya funciona como lista de
++//   enlaces; public/indice.js marca la sección que se lee. No hay barra de avance de lectura;
++// - la tabla que no cabe recibe el foco del teclado (public/tablas.js) y el índice marca la sección que
++//   se lee (public/indice.js): los dos programas van en toda lectura.
++// Ranuras: «dato» (la línea bajo la bajada), la de siempre (lo que va dentro de la columna del texto) y
++// «despues» (lo que sigue al texto: «Siga leyendo»).
++import Ilustracion from './Ilustracion.astro';
++import { conVersion } from '../layouts/version';
++
++interface Props {
++  etiqueta: string;
++  titulo: string;
++  bajada: string;
++  /** El tema de temas.ts que elige el dibujo de la portada. */
++  tema: string;
++  volver: { href: string; texto: string };
++  /** Los h2 de la lectura, con el id que les pone el markdown. */
++  indice: { slug: string; text: string }[];
++}
++const { etiqueta, titulo, bajada, tema, volver, indice } = Astro.props;
++---
++<section class="seccion seccion--alterna art-portada" aria-labelledby="art-t">
++  <div class="col art-portada-in">
++    <div>
++      <p class="art-volver"><a href={volver.href}>{volver.texto}</a></p>
++      <span class="etiqueta">{etiqueta}</span>
++      <h1 class="titular art-h1" id="art-t">{titulo}</h1>
++      <p class="bajada art-bajada">{bajada}</p>
++      <p class="art-dato"><slot name="dato" /></p>
++    </div>
++    <figure class="art-dibujo" aria-hidden="true"><Ilustracion tema={tema} /></figure>
++  </div>
++</section>
++
++<!-- data-lectura: en esta lectura larga la cabecera se aparta al bajar y vuelve al subir (public/sitio.js, EX-17). -->
++<article class="seccion art-lectura" aria-labelledby="art-t" data-lectura>
++  <div class="col art-rejilla">
++    {indice.length > 0 && (
++      <nav class="guia-indice" aria-label="En esta página" data-indice>
++        <details class="indice-barra">
++          <summary><span class="indice-rot">En esta página</span><b class="indice-actual" data-indice-actual>Introducción</b></summary>
++          <ol class="indice-lista">
++            {indice.map((h) => <li><a href={'#' + h.slug}>{h.text}</a></li>)}
++          </ol>
++        </details>
++        <div class="indice-lado">
++          <p class="indice-rot">En esta página</p>
++          <ol class="indice-lista">
++            {indice.map((h) => <li><a href={'#' + h.slug}>{h.text}</a></li>)}
++          </ol>
++        </div>
++      </nav>
++    )}
++    <div class="art-texto">
++      <slot />
++    </div>
++  </div>
++</article>
++
++<slot name="despues" />
++
++<!-- La tabla que no cabe recibe el foco del teclado y un nombre, también en Safari: public/tablas.js.
++     Va en toda lectura: sin tablas no hace nada, y es el mismo archivo guardado para todos. -->
++<script is:inline src={conVersion('/tablas.js')} defer></script>
++<!-- El índice marca la sección que se lee y cierra su barra en el celular. Solo va en la lectura. -->
++<script is:inline src={conVersion('/indice.js')} defer></script>
++
++<style is:global>
++
++  /* ---------- La portada partida ---------- */
++  .art-portada-in { display:grid; grid-template-columns:minmax(0, 1fr); gap:32px; align-items:center; }
++  .art-volver { margin-bottom:24px; font-size:15px; }
++  .art-volver a { color:var(--enlace); text-decoration:underline; text-underline-offset:4px; }
++  /* El título de una lectura va en la escala de portada (guía v6, sección 5): 40, 52 y 62 por escalones. */
++  .art-h1 { margin-top:16px; max-width:24ch; font-size:var(--letra-portada); font-weight:500; line-height:1.05; letter-spacing:-.03em; }
++  .art-bajada { max-width:52ch; }
++  .art-dato { margin-top:16px; font-size:14px; color:var(--texto-3); }
++  .art-dibujo { display:none; margin:0; aspect-ratio:16 / 10; border-radius:20px; background:var(--contrario); color:var(--tinta); place-items:center; }
++  .art-dibujo svg { width:56%; height:auto; }
++  @media (min-width:48rem) {
++    .art-dibujo { display:grid; max-width:480px; }
++  }
++  @media (min-width:64rem) {
++    .art-portada-in { grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:48px; }
++    .art-dibujo { max-width:none; }
++  }
++
++  /* ---------- El texto y su índice ---------- */
++  .art-rejilla { display:grid; grid-template-columns:minmax(0, 1fr); gap:32px; }
++  .art-texto { min-width:0; max-width:720px; }
++  .art-texto .art-cuerpo { margin-top:0; }
++  .indice-rot { flex:none; font-size:14px; color:var(--texto-3); }
++  .indice-lista { list-style:none; margin:0; padding:0; }
++  .indice-lista a { display:flex; align-items:center; color:var(--texto-2); text-decoration:none; }
++  .indice-lista a:hover { color:var(--tinta); text-decoration:underline; text-underline-offset:4px; }
++  .indice-lista a[aria-current="location"] { color:var(--tinta); font-weight:500; }
++
++  /* En el celular y la tableta: una barra que acompaña la lectura bajo la cabecera y se abre. */
++  .guia-indice { position:sticky; top:var(--cab-h); z-index:5; margin-inline:calc(-1 * var(--gutter)); padding-inline:var(--gutter); background:var(--seccion); border-block:1px solid var(--borde); }
++  /* Cuando la cabecera se aparta (public/sitio.js), la barra sube con ella y queda pegada arriba.
++     Con «reducir movimiento» sube igual, sin transición. */
++  body.cab-fuera .guia-indice { transform:translateY(calc(-1 * var(--cab-h))); }
++  @media (prefers-reduced-motion: no-preference) { .guia-indice { transition:transform var(--duracion-panel) var(--curva-salida); } }
++  .indice-lado { display:none; }
++  .indice-barra { position:relative; }
++  .indice-barra summary { display:flex; align-items:center; gap:12px; min-height:56px; cursor:pointer; list-style:none; }
++  .indice-barra summary::-webkit-details-marker { display:none; }
++  .indice-barra summary::after { content:""; flex:none; width:8px; height:8px; margin-left:auto; border:solid var(--tinta); border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); }
++  .indice-barra[open] summary::after { transform:translateY(2px) rotate(-135deg); }
++  .indice-barra summary:focus-visible { outline:3px solid var(--enlace); outline-offset:2px; border-radius:8px; }
++  .indice-actual { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:16px; font-weight:500; color:var(--tinta); }
++  .indice-barra .indice-lista { position:absolute; top:calc(100% + 8px); left:0; right:0; max-height:70vh; overflow:auto; padding:8px; background:var(--seccion); border:1px solid var(--borde); border-radius:12px; box-shadow:var(--sombra-menu); }
++  .indice-barra .indice-lista a { min-height:48px; padding:0 16px; border-radius:8px; color:var(--tinta); text-decoration:underline; text-underline-offset:4px; }
++  .indice-barra .indice-lista a[aria-current="location"] { border-radius:0 8px 8px 0; box-shadow:inset 4px 0 0 var(--tinta); }
++  @media (prefers-reduced-motion: no-preference) {
++    .indice-barra[open] .indice-lista { animation:indice-abre var(--duracion-panel) var(--curva-salida); }
++  }
++  @keyframes indice-abre { from { opacity:0; transform:translateY(-4px); } }
++  /* El h2 al que se salta no queda tapado por la cabecera ni por la barra (WCAG 2.4.11). */
++  @media (max-width:63.99rem) { html { scroll-padding-top:calc(var(--cab-h) + 64px); } }
++
++  /* En la computadora: el índice va al lado y acompaña la lectura. */
++  @media (min-width:64rem) {
++    .art-rejilla { grid-template-columns:220px minmax(0, 720px); gap:64px; }
++    .guia-indice { position:static; margin-inline:0; padding-inline:0; background:none; border:0; transform:none; }
++    body.cab-fuera .guia-indice { transform:none; }
++    .indice-barra { display:none; }
++    .indice-lado { display:block; position:sticky; top:calc(var(--cab-h) + 32px); max-height:calc(100vh - var(--cab-h) - 64px); overflow:auto; }
++    .indice-lado .indice-lista { margin-top:12px; border-left:1px solid var(--borde); }
++    .indice-lado .indice-lista a { min-height:40px; padding:6px 0 6px 16px; margin-left:-1px; border-left:2px solid transparent; font-size:15px; line-height:1.35; }
++    .indice-lado .indice-lista a[aria-current="location"] { border-left-color:var(--tinta); }
++    .indice-lado .indice-lista a:focus-visible { outline:3px solid var(--enlace); outline-offset:2px; border-radius:4px; }
++  }
++</style>
+diff --git a/src/datos/navegacion.ts b/src/datos/navegacion.ts
+index 50db025..b58be05 100644
+--- a/src/datos/navegacion.ts
++++ b/src/datos/navegacion.ts
+@@ -11,6 +11,8 @@
+ import { herramientas } from './herramientas';
+ import { caminos } from './caminos';
+ import { rubros, hrefDeRubro } from './rubros';
++import { talento } from './talento';
++import { entradaDelPie } from '../talento/enlaces';
+ 
+ export type Enlace = {
+   texto: string;
+@@ -100,7 +102,8 @@ export const pie: { titulo: string; enlaces: EntradaPie[]; conLibro?: boolean }[
+       { texto: 'En qué etapa estamos', href: '/#etapa' },
+       { texto: 'Preguntas frecuentes', href: '/#preguntas' },
+       { texto: 'Nosotros', href: '/nosotros/' },
+-      { texto: 'Talento', enDesarrollo: true },
++      // Talento: «En desarrollo» mientras la bandera esté apagada; un enlace cuando abra (src/datos/talento.ts).
++      entradaDelPie(talento),
+       { texto: 'Manifiesto', href: '/manifiesto/' },
+       { texto: 'Constitución', href: '/constitucion/' },
+       { texto: 'Privacidad', href: '/privacidad/' },
+diff --git a/src/pages/sitemap.xml.ts b/src/pages/sitemap.xml.ts
+index d6a8747..7c031dc 100644
+--- a/src/pages/sitemap.xml.ts
++++ b/src/pages/sitemap.xml.ts
+@@ -5,7 +5,9 @@
+ //   fuera /pregunta/, la página de error y lo que todavía no se muestra, como el inventario por talla y
+ //   color. El panel del equipo (/equipo/) usa su propio molde, que no es Base: tampoco entra;
+ // - cada artículo de src/articulos (el mismo que arma /blog/<nombre>/);
+-// - cada rubro de src/datos/rubros.ts.
++// - cada rubro de src/datos/rubros.ts;
++// - las guías de Talento que se publican y su índice (src/talento/piezas.ts). Un borrador no entra, ni siquiera
++//   con TALENTO_VER_BORRADORES=1: esas páginas llevan «noindex». Sin guías publicables no hay nada de /talento/.
+ // La fecha de cada página (<lastmod>) es la más nueva entre la publicada y la verificada contra la
+ // norma: la del encabezado del artículo o la de src/datos/herramientas.ts. Si el artículo trae fecha
+ // de fin (vence) y ya pasó, cuenta también: desde ese día la página muestra el aviso de que terminó, y
+@@ -18,6 +20,8 @@ import type { APIRoute } from 'astro';
+ import { herramientas } from '../datos/herramientas';
+ import { rubros, hrefDeRubro } from '../datos/rubros';
+ import { ultimoCambio } from '../datos/vence';
++import { seccion } from '../datos/talento-guias';
++import { cargarPiezas } from '../talento/piezas';
+ 
+ type Entrada = { ruta: string; fecha?: string };
+ 
+@@ -31,7 +35,7 @@ const USA_BASE = /<Base\b/;
+ 
+ const fuentes = import.meta.glob('./**/*.astro', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+ const fijas: Entrada[] = Object.entries(fuentes)
+-  // Las páginas con [corchetes] se arman con su lista (artículos y rubros), más abajo.
++  // Las páginas con [corchetes] se arman con su lista (artículos, rubros y guías de Talento), más abajo.
+   .filter(([archivo, fuente]) => !archivo.includes('[') && USA_BASE.test(fuente) && !FUERA.test(fuente))
+   .map(([archivo]) => {
+     const ruta = rutaDe(archivo);
+@@ -47,10 +51,20 @@ const articulos: Entrada[] = Object.entries(md).map(([archivo, { frontmatter: a
+ 
+ const deRubros: Entrada[] = rubros.map((r) => ({ ruta: hrefDeRubro(r) }));
+ 
++// Las guías de Talento: solo las que se publican, con la fecha en que se redactó o se revisó por última vez.
++async function deTalento(): Promise<Entrada[]> {
++  const { armadas, indiceEnMapa } = await cargarPiezas();
++  const publicadas = armadas.filter((p) => p.publicable).map((p) => ({
++    ruta: p.ruta,
++    fecha: ultimoCambio({ publicada: p.encabezado.redactado, verificada: p.encabezado.revisado }),
++  }));
++  return indiceEnMapa ? [{ ruta: seccion.ruta, fecha: publicadas.map((p) => p.fecha).filter(Boolean).sort().pop() }, ...publicadas] : publicadas;
++}
++
+ const escapar = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+ 
+-export const GET: APIRoute = ({ site }) => {
+-  const entradas = [...fijas, ...articulos, ...deRubros].sort((x, y) => x.ruta.localeCompare(y.ruta));
++export const GET: APIRoute = async ({ site }) => {
++  const entradas = [...fijas, ...articulos, ...deRubros, ...(await deTalento())].sort((x, y) => x.ruta.localeCompare(y.ruta));
+   const urls = entradas.map((e) => {
+     const loc = escapar(new URL(e.ruta, site).href);
+     return e.fecha ? `  <url><loc>${loc}</loc><lastmod>${e.fecha}</lastmod></url>` : `  <url><loc>${loc}</loc></url>`;
+diff --git a/src/pages/talento/guias/[...indice].astro b/src/pages/talento/guias/[...indice].astro
+new file mode 100644
+index 0000000..620d3c1
+--- /dev/null
++++ b/src/pages/talento/guias/[...indice].astro
+@@ -0,0 +1,36 @@
++---
++// El índice de las guías para quien busca trabajo (/talento/guias/): una tarjeta por guía que se arma.
++// Es una ruta con «[...indice]» y no un index.astro a propósito: Astro arma siempre una página fija, aunque
++// no haya nada que mostrar, y sin ninguna guía publicable no debe haber índice ni nada de /talento/
++// (src/talento/piezas.ts). Con una lista vacía, getStaticPaths no devuelve ninguna dirección y la página
++// no se arma. Con TALENTO_VER_BORRADORES=1 se arman también los borradores, con «noindex».
++// El único h1 es el de EncabezadoInterior. Sin cierre cobalto ni botón ámbar.
++import Base from '../../../layouts/Base.astro';
++import EncabezadoInterior from '../../../components/EncabezadoInterior.astro';
++import TarjetaLectura from '../../../components/TarjetaLectura.astro';
++import { rotulos, seccion } from '../../../datos/talento-guias';
++import { cargarPiezas } from '../../../talento/piezas';
++
++export async function getStaticPaths() {
++  const { armadas } = await cargarPiezas();
++  return armadas.length > 0 ? [{ params: { indice: undefined } }] : [];
++}
++
++const { armadas, indiceEnMapa } = await cargarPiezas();
++---
++<Base titulo={seccion.titulo + ' | Coddvisor'} descripcion={seccion.descripcion} sinIndice={!indiceEnMapa}>
++
++<EncabezadoInterior rotulo={seccion.rotulo} titulo={seccion.titulo} id="guias-t" alterna>
++  <p class="bajada">{seccion.bajada}</p>
++</EncabezadoInterior>
++
++<section class="seccion" aria-label={seccion.titulo}>
++  <div class="col">
++    <ul class="lecturas">
++      {armadas.map((x) => (
++        <TarjetaLectura href={x.ruta} titulo={x.encabezado.titulo} tema={seccion.dibujoDe} etiqueta={x.publicable ? seccion.etiquetaTarjeta : rotulos.borradorEtiqueta} resumen={x.encabezado.descripcion} publicada={x.encabezado.redactado} lectura={x.minutos} />
++      ))}
++    </ul>
++  </div>
++</section>
++</Base>
+diff --git a/src/pages/talento/guias/[slug].astro b/src/pages/talento/guias/[slug].astro
+new file mode 100644
+index 0000000..4630c25
+--- /dev/null
++++ b/src/pages/talento/guias/[slug].astro
+@@ -0,0 +1,98 @@
++---
++// Una guía para quien busca trabajo. Cada una es un archivo de texto en src/talento/guias/<nombre>.md,
++// con el mismo encabezado que en el repositorio de Talento, y se publica en /talento/guias/<nombre>/.
++// Solo se arma lo que su estado deja publicar; un borrador no sale (src/talento/piezas.ts). El cuerpo llega
++// ya limpio: sin «# título», sin «Para quien revisa», sin comentarios y con sus claves de dato resueltas
++// (src/talento/cuerpo.ts).
++//
++// La plantilla dice el grado de revisión que de verdad tiene la pieza (grado(): «Sin revisión externa
++// todavía», o quién la revisó y cuándo) y hasta cuándo es cierta. Nunca usa la frase del blog sobre la norma:
++// aquí no hay sello que no sea cierto. La invitación a Talento va donde la pieza la pide y no pinta nada mientras la bandera
++// esté apagada (src/components/InvitacionTalento.astro). Sin cierre cobalto ni botón ámbar: estas guías
++// no venden el sistema.
++// Con TALENTO_VER_BORRADORES=1 se arman también los borradores, con su franja y «noindex».
++import Base from '../../../layouts/Base.astro';
++import LecturaLarga from '../../../components/LecturaLarga.astro';
++import TarjetaLectura from '../../../components/TarjetaLectura.astro';
++import InvitacionTalento from '../../../components/InvitacionTalento.astro';
++import { fechaLarga } from '../../../datos/herramientas';
++import { rotulos, seccion } from '../../../datos/talento-guias';
++import { cargarPiezas } from '../../../talento/piezas';
++import { ciertoHastaTexto, grado } from '../../../talento/reglas';
++
++export async function getStaticPaths() {
++  const { armadas } = await cargarPiezas();
++  return armadas.map((pieza) => ({ params: { slug: pieza.slug }, props: { pieza } }));
++}
++
++const { pieza } = Astro.props;
++const e = pieza.encabezado;
++const { texto: gradoTexto } = grado(e);
++const fuentes: { titulo: string; url: string; fecha_lectura?: string }[] = e.fuentes ?? [];
++// «Siga leyendo»: las otras guías que se arman, en su orden, empezando por las que siguen a esta.
++const { armadas } = await cargarPiezas();
++const i = armadas.findIndex((x) => x.ruta === pieza.ruta);
++const siga = [...armadas.slice(i + 1), ...armadas.slice(0, i)].slice(0, 3);
++---
++<Base titulo={e.titulo + ' | Coddvisor'} descripcion={e.descripcion} sinIndice={!pieza.publicable}>
++
++{!pieza.publicable && (
++  <div class="talento-franja" role="note">
++    <div class="col"><p><b>{rotulos.franja}</b>. {rotulos.franjaExplicacion} Motivo: {pieza.motivo}.</p></div>
++  </div>
++)}
++
++<LecturaLarga etiqueta={seccion.rotulo} titulo={e.titulo} bajada={e.descripcion} tema={seccion.dibujoDe} volver={{ href: seccion.ruta, texto: rotulos.volver }} indice={pieza.indice}>
++  <Fragment slot="dato">{seccion.autor}, <time datetime={e.redactado}>{fechaLarga(e.redactado)}</time>, {pieza.minutos} min de lectura</Fragment>
++
++  <div class="guia-cuerpo art-cuerpo">
++    <Fragment set:html={pieza.antes} />
++    {pieza.despues !== null && <InvitacionTalento />}
++    {pieza.despues !== null && <Fragment set:html={pieza.despues} />}
++  </div>
++
++  <div class="verificada talento-sello">
++    <p><b>{gradoTexto}</b></p>
++    <p>{rotulos.cierto} {ciertoHastaTexto(e)}.</p>
++    {fuentes.length > 0 && (
++      <>
++        <p class="talento-sello-t">{rotulos.fuentes}</p>
++        <ul>
++          {fuentes.map((f) => (
++            <li><a href={f.url} rel="noopener" target="_blank">{f.titulo}</a>{f.fecha_lectura && <>, {rotulos.leida} {fechaLarga(f.fecha_lectura)}</>}</li>
++          ))}
++        </ul>
++      </>
++    )}
++  </div>
++
++  <Fragment slot="despues">
++    {siga.length > 0 && (
++      <section class="seccion" aria-labelledby="siga-t">
++        <div class="col">
++          <div class="seccion-cab">
++            <h2 class="titular" id="siga-t">{rotulos.siga}</h2>
++          </div>
++          <ul class="lecturas">
++            {siga.map((x) => (
++              <TarjetaLectura href={x.ruta} titulo={x.encabezado.titulo} tema={seccion.dibujoDe} etiqueta={x.publicable ? seccion.etiquetaTarjeta : rotulos.borradorEtiqueta} publicada={x.encabezado.redactado} lectura={x.minutos} />
++            ))}
++          </ul>
++        </div>
++      </section>
++    )}
++  </Fragment>
++</LecturaLarga>
++
++<style is:global>
++  /* El aviso «Sin revisión externa todavía»: lo arma src/talento/cuerpo.ts dentro del cuerpo. */
++  .talento-aviso { display:inline-block; margin:0 0 20px; padding:6px 14px; border-radius:999px; background:var(--superficie); border:1px solid var(--borde-control); color:var(--tinta); font-size:15px; font-weight:500; line-height:1.4; }
++  .talento-sello p + p { margin-top:8px; }
++  .talento-sello .talento-sello-t { margin-top:16px; color:var(--texto-2); font-size:14px; }
++  .talento-sello a { color:var(--enlace); text-decoration:underline; text-underline-offset:4px; }
++  /* La franja de la vista previa: nunca sale en producción. */
++  .talento-franja { padding:12px 0; background:var(--aviso-fondo); color:var(--aviso); font-size:15px; line-height:1.5; }
++  .talento-franja p { margin:0; }
++  .talento-franja p::before { content:"! "; font-weight:700; }
++</style>
++</Base>
+-- 
+2.43.0
+
