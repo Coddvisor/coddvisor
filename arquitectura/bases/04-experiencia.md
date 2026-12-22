@@ -297,9 +297,10 @@ mueve. (Regla nueva del 9-dic-2026, a partir de esa pregunta. Lleva el número
 **EX-26. El menú siempre marca dónde está usted, también en el celular.** En
 la computadora se marca la fila de la pantalla y se abre su grupo. En el
 celular, la barra de abajo marca la pestaña de ese grupo. Si el grupo no tiene
-pestaña, o la pantalla no tiene fila (Ajustes, Ayuda), marca «Más». Siempre
-hay una pestaña marcada, y solo una. Una pantalla que ocupa todo, como la caja
-del punto de venta, no lleva la barra.
+pestaña, marca «Más». Si la pantalla no tiene fila (en la maqueta del ERP,
+Ajustes y Ayuda), marca la cuenta cuando la barra la tiene, y «Más» cuando no.
+Siempre hay una pestaña marcada, y solo una. Una pantalla que ocupa todo, como
+la caja del punto de venta, no lleva la barra.
 
 En la maqueta, la barra del celular solo marcaba Inicio, Ventas, Compras y
 Productos. En Dinero, Reportes, Personal, Control, Canales y Clientes no
@@ -308,6 +309,11 @@ se quedaron sin marca. Quien llegaba desde un aviso o desde el buscador no
 sabía en qué parte estaba. (Regla nueva del 9-dic-2026, a pedido de la
 fundadora. Lleva el número 26 aunque vive aquí, porque los códigos no se
 renumeran.)
+
+(Cambio del 22-dic-2026, «La web arranca»: antes, una pantalla sin fila
+marcaba siempre «Más». La web del sistema lleva la cuenta como último lugar de
+la barra, como Talento, y lo que no tiene fila es casi siempre de la cuenta.
+La maqueta del ERP no tiene cuenta en la barra y conserva «Más».)
 
 **EX-23. El dinero dice cómo entró.** Donde se resumen las ventas de un turno
 o de un día, van por medio de cobro: uno por cada medio con que se cobró,
@@ -685,7 +691,9 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
   cuatro planes y cuatro personas, y revisa que la barra del celular marque una
   sola pestaña: la del grupo de la fila marcada, o «Más» (EX-26). Con la dueña
   revisa además Ajustes, Ayuda y la ficha de algo de cada grupo. Un control
-  quita la marca de «Más» en Traslados, y la revisión tiene que avisar.
+  quita la marca de «Más» en Traslados, y la revisión tiene que avisar. La
+  barra de la maqueta no tiene cuenta: por eso Ajustes y Ayuda siguen
+  marcando «Más» (EX-26, cambio del 22-dic-2026).
 - Desde el 9-dic-2026, la prueba `tr` (`prototipos/erp/pruebas/tr/`) revisa
   que cada traba venga apagada de fábrica y se pueda prender en «Reglas de su
   tienda» (EX-27). Recorre cada una sin prepararla: nadie pide autorización y

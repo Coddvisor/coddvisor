@@ -64,11 +64,24 @@ publica al unir, como el servicio y el repartidor:
 
 - Arranca si el cambio toca la web, las funciones, los módulos, los paquetes o
   el Worker (sus rutas de «push»). Una guía sola no publica.
-- Espera a toda corrida de «Migraciones de Talento» en `main` que no haya
-  terminado, sea de su versión o de otra (`esperar-al-flujo.mjs --todas`), para
-  que la función no salga antes que sus tablas. Si la última migración falló o
-  se canceló, no publica. La espera va fuera de la fila «talento-real», que
-  comparte con las migraciones: si hiciera fila, se trabaría con ellas.
+- Primero espera a «Cimientos del monorepo» de su misma versión
+  (`esperar-al-flujo.mjs --en-verde`) y publica solo si terminó en verde. Cuenta
+  solo la corrida que dejó la unión a `main`, no la de una solicitud con el
+  mismo commit. Si falló, se canceló o no terminó, no publica, termina en rojo
+  y dice qué hacer. Por eso publicar tarda unos 15 minutos más que antes, lo que
+  tardan los cimientos en `main`: de 5 a 9 minutos un día tranquilo, unos 20
+  con muchas uniones (el 21 y el 22-dic) y hasta 84 en una racha. Espera una
+  sola corrida a la vez: la más nueva cancela la espera de la anterior, que
+  queda en gris, para no ocupar máquinas ni gastar el cupo de pedidos del token,
+  que es de todo el repositorio. Para volver a publicar se lanza una corrida
+  nueva: volver a correr una vieja cancelaría la espera de la más nueva.
+  (Cambio del 22-dic-2026: ese día publicó #598 y #608 con `main` en rojo,
+  porque solo esperaba a las migraciones.)
+- Después espera a toda corrida de «Migraciones de Talento» en `main` que no
+  haya terminado, sea de su versión o de otra (`esperar-al-flujo.mjs --todas`),
+  para que la función no salga antes que sus tablas. Si la última migración
+  falló o se canceló, no publica. La espera va fuera de la fila «talento-real»,
+  que comparte con las migraciones: si hiciera fila, se trabaría con ellas.
 - No pisa un cambio más nuevo (`sigue-vigente.mjs`): si llegó otro, se cancela
   en gris.
 - Su entorno, «talento», no pide revisores: no hace falta ningún paso en
@@ -99,6 +112,14 @@ sigue igual.
   tocan la función.
 - **Una migración que tiene que llegar en un momento preciso** (por ejemplo, la
   que abre la comunidad) llega cuando se une. El momento se elige al unir.
+- **Solo Talento espera a que su versión esté en verde.** Las migraciones, el
+  servicio y el repartidor todavía corren al unir sin mirar si `main` quedó en
+  verde (22-dic-2026).
+- **Las máquinas de GitHub son pocas.** La organización tiene 20 a la vez, y
+  cada corrida de los cimientos usa 9. Con muchas uniones seguidas, todo hace
+  fila: el 21-dic, con veinte uniones en ocho minutos, los cimientos tardaron
+  hasta 84 minutos, cerca del límite de 90 de la espera de Talento. Si se pasa,
+  Talento no publica y lo dice.
 
 ## El paso en GitHub
 

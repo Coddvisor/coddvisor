@@ -568,8 +568,22 @@
     return fila ? fila.nombre : '';
   };
   const primeraRuta = () => (menuVisible()[0] || D.menu[0]).ruta;
-  // En la barra de abajo del celular caben cuatro filas y «Más» (EX-26).
+  // En la barra de abajo del celular caben cuatro filas y un lugar más: «Más», o la cuenta si no hay «Más» (EX-26).
   const LUGARES_ABAJO = 4;
+
+  /* C.repartirEnLaBarra(filas) → { abajo, resto }. Qué filas van en la barra de abajo y cuáles en «Más», en el orden del
+     menú. Con cuatro o menos van todas abajo, también la del pie, y no hay «Más». Con más de cuatro, las marcadas para
+     el celular (las cuatro primeras, si son más) y, si son menos, las siguientes de trabajo (no del pie) hasta cuatro.
+     Es el reparto de «La web arranca» (plan, fila 11). Ejemplo: con siete filas y cuatro marcadas, esas cuatro abajo. */
+  C.repartirEnLaBarra = function (filas) {
+    if (filas.length <= LUGARES_ABAJO) return { abajo: filas.slice(), resto: [] };
+    const elegidas = filas.filter((m) => m.celular).slice(0, LUGARES_ABAJO);
+    for (const m of filas) {
+      if (elegidas.length >= LUGARES_ABAJO) break;
+      if (!m.pie && !elegidas.includes(m)) elegidas.push(m);
+    }
+    return { abajo: filas.filter((m) => elegidas.includes(m)), resto: filas.filter((m) => !elegidas.includes(m)) };
+  };
 
   function pintarMenu() {
     const { base } = rutaActual();
@@ -584,21 +598,39 @@
     }
     const barra = document.querySelector('.barra');
     if (barra) {
-      const marcadas = items.filter((m) => m.celular);
-      const abajo = (marcadas.length ? marcadas : items.filter((m) => !m.pie)).slice(0, LUGARES_ABAJO);
-      const resto = items.filter((m) => !abajo.includes(m));
-      const enResto = resto.some((m) => m.ruta === base);
+      const { abajo, resto } = C.repartirEnLaBarra(items);
+      // La cuenta es el último lugar de la barra. Con «Más», va al final de «Más»: con seis lugares, a 375 px «Historial
+      // de ventas» no cabe en dos renglones (medido el 22-dic-2026; plan de «La web arranca», D10).
+      const cuentaAbajo = resto.length === 0;
+      // Una pantalla sin fila a la vista marca la cuenta, o «Más» si la cuenta está adentro: siempre una, y solo una (EX-26)
+      const sinFila = !items.some((m) => m.ruta === base);
+      const enResto = resto.some((m) => m.ruta === base) || (sinFila && !cuentaAbajo);
+      const abrirCuenta = () => {
+        C.modal({
+          titulo: 'Su cuenta',
+          // La maqueta no tiene cuentas: el panel dice qué va ahí en el sistema
+          cuerpo: `<p>${C.esc(C.negocio().nombre)}</p><p>En el sistema, aquí van su nombre, «Cambiar de negocio» si trabaja en dos o más, y «Salir». La maqueta no tiene cuentas.</p>`,
+        });
+      };
       // Con el mismo nombre de su fila (EX-22): si no cabe en un renglón, va en dos (estilo.css, .barra__item)
       barra.innerHTML = abajo.map((m) => `<a href="${m.ruta}" class="barra__item"${marca(m)}>${C.icono(m.icono)}<span>${C.esc(m.nombre)}</span></a>`).join('')
-        + (resto.length ? `<button type="button" class="barra__item" data-accion="mas"${enResto ? ' aria-current="page"' : ''}>${C.icono('menu')}<span>Más</span></button>` : '');
+        + (resto.length ? `<button type="button" class="barra__item" data-accion="mas"${enResto ? ' aria-current="page"' : ''}>${C.icono('menu')}<span>Más</span></button>` : '')
+        + (cuentaAbajo ? `<button type="button" class="barra__item" data-accion="cuenta" aria-haspopup="dialog"${sinFila ? ' aria-current="page"' : ''}>${C.icono('circle-user')}<span>Cuenta</span></button>` : '');
+      const cuenta = barra.querySelector('[data-accion="cuenta"]');
+      if (cuenta) cuenta.onclick = abrirCuenta;
       const mas = barra.querySelector('[data-accion="mas"]');
       if (mas) {
         mas.onclick = () => {
           const m = C.modal({
             titulo: 'Más',
-            cuerpo: `<nav class="lista-mas" aria-label="Más">${resto.map((x) => `<a href="${x.ruta}" class="fila fila--enlace"${marca(x)}><span class="fila__ico">${C.icono(x.icono)}</span><span class="fila__texto"><strong>${C.esc(x.nombre)}</strong></span>${C.icono('chevron-right')}</a>`).join('')}</nav>`,
+            cuerpo: `<nav class="lista-mas" aria-label="Más">${resto.map((x) => `<a href="${x.ruta}" class="fila fila--enlace"${marca(x)}><span class="fila__ico">${C.icono(x.icono)}</span><span class="fila__texto"><strong>${C.esc(x.nombre)}</strong></span>${C.icono('chevron-right')}</a>`).join('')}`
+              + `<button type="button" class="fila" data-accion="cuenta"${sinFila ? ' aria-current="page"' : ''}><span class="fila__ico">${C.icono('circle-user')}</span><span class="fila__texto"><strong>Cuenta</strong></span>${C.icono('chevron-right')}</button></nav>`,
           });
           m.el.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => m.cerrar()));
+          m.el.querySelector('[data-accion="cuenta"]').addEventListener('click', () => {
+            m.cerrar();
+            abrirCuenta();
+          });
         };
       }
     }

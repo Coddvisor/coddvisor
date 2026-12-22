@@ -157,7 +157,10 @@ también revisa que ningún grupo pase de nueve filas con ningún plan.
 a pedido de la fundadora). Marca Inicio, Ventas, Compras o Productos cuando la
 pantalla es de ese grupo, y «Más» cuando es de un grupo que está dentro de
 «Más», o de Ajustes o Ayuda. Antes, en esas pantallas no se marcaba nada. La
-prueba `cm` revisa que siempre haya una pestaña marcada, y solo una.
+prueba `cm` revisa que siempre haya una pestaña marcada, y solo una. Desde el
+22-dic-2026, EX-26 pide marcar la cuenta en una pantalla sin fila cuando la
+barra la tiene. Esta barra no tiene cuenta, así que Ajustes y Ayuda siguen
+marcando «Más».
 
 **Las trabas vienen apagadas** (EX-27, cambio del 9-dic-2026, a pedido de la
 fundadora). Una traba es lo que espera a otra persona antes de hacerse: su

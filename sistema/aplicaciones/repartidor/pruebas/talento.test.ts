@@ -151,6 +151,26 @@ describe("RNF-SEG-01, RNF-PRI-04: /api de Talento va a su función, con su secre
     assert.deepEqual(r.headers.getSetCookie(), ["__Host-coddvisor-sesion=abc; Path=/; Secure; HttpOnly"]);
   });
 
+  it("RNF-SEG-01: lo que Supabase agrega (su proyecto, su región, su versión, los números del pedido) no sale a la persona, ni uno nuevo con la misma forma; lo del servidor sí", async () => {
+    // Los que traía una respuesta de la función el 22-dic-2026 (revisión de seguridad).
+    const vistos = ["sb-project-ref", "sb-request-id", "sb-gateway-version", "x-deno-execution-id", "x-served-by", "x-sb-edge-region", "endpoint-load-metrics"];
+    const nuevos = ["sb-otro", "x-sb-otro", "x-deno-otro"];
+    const deSupabase = [...vistos, ...nuevos];
+    const para = (estado: number): Promise<Response> => Promise.resolve(Response.json({ ok: estado < 400 }, {
+      status: estado,
+      headers: { ...Object.fromEntries(deSupabase.map((nombre) => [nombre, "x"])), vary: "accept-encoding" },
+    }));
+    for (const estado of [200, 404]) {
+      const m = montar({ responde: () => para(estado) });
+      const r = await m.pedir(new Request(`${WEB}/api/talento/publico/catalogos`));
+      assert.equal(r.status, estado);
+      for (const nombre of deSupabase) assert.equal(r.headers.has(nombre), false, `${String(estado)}: ${nombre}`);
+      assert.equal(r.headers.get("content-type"), "application/json");
+      assert.equal(r.headers.get("vary"), "accept-encoding");
+      assert.deepEqual(await r.json(), { ok: estado < 400 });
+    }
+  });
+
   it("RNF-SEG-01: sin cifrar, /api va a la misma dirección por https sin leer nada", async () => {
     const m = montar();
     const r = await m.pedir(new Request(`http://${DIRECCION}/api/avisos?q=1`, { method: "POST", body: "x" }));
@@ -158,6 +178,91 @@ describe("RNF-SEG-01, RNF-PRI-04: /api de Talento va a su función, con su secre
     assert.equal(r.headers.get("location"), `${WEB}/api/avisos?q=1`);
     assert.equal(m.funcion.length, 0);
     assert.equal(m.claves.length, 0);
+  });
+});
+
+// Revisión de seguridad del 22-dic-2026: el Worker reenviaba el cuerpo de
+// Talento sin tope, y el servidor lo leía entero antes de responder. Ahora
+// corta en el mismo largo que el servidor (LARGO_MAXIMO_DEL_CUERPO), y la
+// función no recibe lo que no leería.
+describe("RNF-DIS-03: /api de Talento no lee ni reenvía un cuerpo más largo que el tope del servidor", () => {
+  const TOPE = LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeTalento;
+  const enviar = (cuerpo: RequestInit["body"], encabezados: Readonly<Record<string, string>> = {}): Request =>
+    new Request(`${WEB}/api/talento/visitas`, {
+      method: "POST",
+      headers: { "cf-connecting-ip": IP, "content-type": "application/json", ...encabezados },
+      body: cuerpo,
+      duplex: "half",
+    } as RequestInit);
+
+  it("RNF-DIS-03: un byte más que el tope no llega a la función: 413 con «revise los datos», sin guardarse en el camino y sin buscadores", async () => {
+    const m = montar();
+    const r = await m.pedir(enviar("x".repeat(TOPE + 1)));
+    assert.equal(r.headers.get("cache-control"), SIN_GUARDAR_EN_EL_CAMINO);
+    assert.equal(r.headers.get("strict-transport-security"), SOLO_CON_CIFRADO["strict-transport-security"]);
+    assert.equal(r.headers.get("x-robots-tag"), "noindex");
+    assert.deepEqual(await problemaDe(r), { estado: 413, clave: ERRORES_DE_TALENTO.largo, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(m.funcion.length, 0);
+  });
+
+  it("RNF-DIS-03: un cuerpo justo del tope llega entero a la función", async () => {
+    const m = montar();
+    const r = await m.pedir(enviar("x".repeat(TOPE)));
+    assert.equal(r.status, 200);
+    assert.equal((await (m.funcion[0] as Request).text()).length, TOPE);
+  });
+
+  const trozo = 16 * 1024;
+  for (const [nombre, encabezados, comoMucho] of [
+    ["con un largo declarado falso", { "content-length": "10" }, TOPE + 2 * trozo],
+    ["sin largo declarado", {}, TOPE + 2 * trozo],
+    ["con su largo declarado de más", { "content-length": String(20 * TOPE) }, 0],
+  ] as const) {
+    it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope (lee ${comoMucho === 0 ? "nada" : "el tope y un trozo, como mucho"})`, async () => {
+      const total = 20 * TOPE;
+      let entregados = 0;
+      const cuerpo = new ReadableStream<Uint8Array>({
+        pull(control) {
+          if (entregados * trozo >= total) {
+            control.close();
+            return;
+          }
+          entregados += 1;
+          control.enqueue(new Uint8Array(trozo));
+        },
+      }, { highWaterMark: 0 });
+      const m = montar();
+      const r = await m.pedir(enviar(cuerpo, encabezados));
+      assert.equal(r.status, 413);
+      assert.equal(m.funcion.length, 0);
+      assert.ok(entregados * trozo <= comoMucho, `leyó ${String(entregados)} trozos`);
+    });
+  }
+
+  it("RNF-DIS-03: un cuerpo que se corta a mitad de la lectura no tumba al Worker: 400 con «revise los datos», y el registro solo lleva el nombre del error", async () => {
+    let entregados = 0;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(control) {
+        entregados += 1;
+        if (entregados > 2) control.error(new TypeError("la conexión se cortó con 1.2.3.4"));
+        else control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+    const m = montar();
+    const r = await m.pedir(enviar(cuerpo));
+    assert.deepEqual(await problemaDe(r), { estado: 400, clave: ERRORES_DE_TALENTO.largo, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(r.headers.get("x-robots-tag"), "noindex");
+    assert.equal(m.funcion.length, 0);
+    assert.equal(m.anotado.length, 1);
+    assert.match(m.anotado[0] ?? "", /TypeError/);
+    assert.doesNotMatch(m.anotado[0] ?? "", /1\.2\.3\.4|se cortó/);
+  });
+
+  it("RNF-DIS-03: un POST sin cuerpo llega sin cuerpo, como antes", async () => {
+    const m = montar();
+    const r = await m.pedir(enviar(null));
+    assert.equal(r.status, 200);
+    assert.equal((m.funcion[0] as Request).body, null);
   });
 });
 

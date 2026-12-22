@@ -33,6 +33,12 @@ inventario, contabilidad. Cada módulo tiene:
    suya, cada tabla apunta a la cuenta que está en su propia base, que en el
    ERP es la copia de la ficha (`../propuestas/bases-por-producto.md`).
    (Cambio del 20-dic-2026.)
+   **Las filas de fábrica no cuentan como usar a otro módulo.** Una migración
+   puede sembrar las filas que su módulo trae a un catálogo de `configuracion`
+   o de `identidad` (sus módulos, sus filas del menú, sus permisos y los roles
+   que los tienen), sin clave foránea ni función de ese módulo. Es lo que ya se
+   hacía con los permisos. El código en marcha nunca escribe en tablas
+   ajenas. (Cambio del 22-dic-2026, «La web arranca».)
 3. **Las dependencias no hacen círculos.** Si ventas usa inventario,
    inventario no usa ventas. Se revisa de forma automática.
 4. **El núcleo no conoce a los módulos**, ni a los países, ni a los rubros.

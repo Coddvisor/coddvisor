@@ -27,16 +27,27 @@ aquí, que son los principios 2, 8 y 9.)
    `aplicaciones/talento/` o `modulos/empleo/` que no nombra un RF-TAL.
 2. Nada automático decide sobre personas. Ninguna regla ni inteligencia
    artificial ordena, filtra ni esconde a quien postula. Se comprueba:
-   RF-TAL-21, con su prueba todavía por escribir.
+   RF-TAL-21, en `aplicaciones/servidor/pruebas/nada-automatico.test.ts`.
+   (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
+   por escribir»; la prueba existe desde el 12-dic-2026, R10 T27.)
 3. Los datos son de la persona. El negocio ve solo lo que ella envió, y
    olvidarla se cumple entero. Se comprueba: RF-TAL-10, 11, 16 y 20.
 4. Un aviso que discrimina no se publica. Se comprueba en parte: hoy
    cualquiera lo reporta y el equipo lo retira (RF-TAL-17). Que no llegue a
-   publicarse llega en su propia ronda, antes de abrir. (Cambio del
-   17-dic-2026: antes decía R9, que no lo trae.)
+   publicarse llega con R22 (`rondas/r22-contra-el-abuso/`, RF-TAL-36), antes
+   de abrir al público. (Cambio del 17-dic-2026: antes decía R9, que no lo
+   trae. Cambio del 22-dic-2026, papel al día: decía «en su propia ronda»; esa
+   ronda es R22.)
 5. El sueldo, a la vista y nunca bajo el mínimo. Se comprueba: RF-TAL-03.
+   Queda un hueco conocido, guardado como falla esperada en
+   `paquetes/base/pruebas/minimo-con-dias-migracion.test.ts`: si el mínimo
+   sube mientras el aviso espera al equipo, al aprobarlo queda visible por
+   debajo del mínimo nuevo. RF-TAL-03 todavía no tiene ese caso y ninguna
+   ronda lo cierra. (Nota del 22-dic-2026, papel al día.)
 6. A quien busca trabajo nunca se le cobra; paga el negocio. Se
-   comprueba: RF-TAL-22, con su prueba todavía por escribir.
+   comprueba: RF-TAL-22, en `aplicaciones/servidor/pruebas/no-se-cobra.test.ts`.
+   (Cambio del 22-dic-2026, papel al día: antes decía «con su prueba todavía
+   por escribir»; la prueba existe desde el 12-dic-2026, R10 T28.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
    número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
    y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
@@ -70,6 +81,12 @@ cambiarlos: ni Talento ni el sistema, que comparten la cuenta, tienen una
 puerta para editarlos. (Cambio del 20-dic-2026, a aprobar por la fundadora:
 antes, la regla no lo decía, y la ruta de la librería de cuentas que los
 cambia seguía abierta.)
+Lo que deja empezar a entrar no dura en la base más que la entrada. Empezar a
+entrar tiene su propio tope por conexión, y una IPv6 cuenta por su red /64:
+pasado el tope, la base no guarda nada. Unir otra cuenta de Google no existe.
+(Cambio del 22-dic-2026, R32, a aprobar: antes, la verificación de entrada
+quedaba en la base para siempre, y solo el freno general acotaba cuántas veces
+se empezaba a entrar.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -85,6 +102,17 @@ cambia seguía abierta.)
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
 - Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
   vez, entonces no abre la sesión.
+- Dado una entrada que empezó y no terminó, o que ya se usó, cuando pasa el
+  rato que sigue a su vencimiento, entonces la base no guarda nada de ella; y
+  quien vuelve de Google antes de que venza termina de entrar.
+- Dado una conexión que ya empezó a entrar tantas veces como su tope, cuando
+  empieza otra vez, entonces la persona lee que hay demasiados intentos y
+  cuánto esperar, y la base no guarda nada; desde otra conexión se entra como
+  siempre.
+- Dadas dos direcciones IPv6 de la misma red /64, cuando empiezan a entrar,
+  entonces comparten el tope.
+- Dado una persona con la sesión abierta, cuando pide unir otra cuenta de
+  Google, entonces no existe la ruta y la base no guarda nada.
 - Dado un regreso que apunta a otro sitio, cuando termina la entrada, entonces
   la persona vuelve al origen de Talento.
 - Dado que Google no responde, cuando la persona intenta entrar, entonces la
@@ -456,6 +484,12 @@ su número, y ese número tiene que seguir diciendo lo que la persona aceptó.
 Cambiar el texto es crear una versión nueva. (Cambio del 20-dic-2026, a aprobar
 por la fundadora: antes, la regla no lo decía y nada impedía cambiar el texto
 de una versión ya aceptada.)
+Quien toca Postular sin sesión entra (RF-TAL-01) y vuelve al mismo aviso, en
+el mismo paso: la entrada le dice a qué puesto va a postular. El regreso se
+arma solo con el número de un aviso y lleva a la ficha de ese aviso en
+Talento; nunca usa una dirección que llegó escrita en el pedido. (Cambio del
+20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, entrar llevaba
+siempre a la cuenta y el aviso se perdía.)
 
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
@@ -482,6 +516,13 @@ del país.
 - Dado una versión del consentimiento que ya existe, cuando cambia su texto
   sin crear una versión nueva, entonces la prueba falla; y toda versión del
   catálogo tiene su texto congelado.
+- Dado una persona sin sesión que toca Postular en un aviso, cuando entra con
+  Google, entonces vuelve a ese aviso y sigue el paso de postular; si su perfil
+  está incompleto, va al perfil y de ahí al mismo aviso; si ya había
+  postulado a ese aviso, la ficha lo dice y no le pide postular otra vez.
+- Dado una entrada que recibe, en lugar del número de un aviso, una dirección
+  u otro texto, cuando termina, entonces la persona va a su cuenta y nunca a
+  lo que venía escrito.
 
 ## RF-TAL-09 Mis postulaciones y retirar
 
@@ -496,6 +537,15 @@ tal como estaban, aunque el negocio corrija, cierre o retire el aviso, y el
 negocio del aviso con su nombre público; el de un RUC de persona natural
 nunca sale (RF-TAL-07). (Cambio del 17-dic-2026, R26, a aprobar por la
 fundadora: antes, la postulación no decía ni el pago ni el negocio.)
+En la lista, sin abrir cada una, la persona ve si tiene una entrevista
+propuesta por responder o una aceptada, con su día y su hora, y si el último
+mensaje de la conversación es del negocio. Cada fila dice una sola cosa, en
+este orden: la entrevista por responder, el mensaje del negocio, la
+entrevista aceptada. Una entrevista cuya hora ya pasó no se marca. Una
+conversación silenciada, o con un negocio que la persona bloqueó, no marca
+sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
+20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, la lista decía solo
+la situación y había que abrir cada postulación para ver una invitación.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -512,6 +562,17 @@ fundadora: antes, la postulación no decía ni el pago ni el negocio.)
   viendo el pago y las horas de la opción a la que postuló.
 - Dado un aviso de un negocio con RUC de persona natural, cuando la persona
   abre su postulación, entonces ve «Negocio de una persona» y nunca un nombre.
+- Dado una postulación con una entrevista propuesta, cuando la persona abre
+  Mis postulaciones, entonces esa fila dice que tiene una entrevista por
+  responder, con su día y su hora en el huso del local.
+- Dado una entrevista aceptada, entonces la fila dice su día y su hora; dado
+  una cancelada, o una propuesta o aceptada cuya hora ya pasó, la fila ya no
+  la marca.
+- Dado una entrevista propuesta y un mensaje del negocio sin responder,
+  entonces la fila dice la entrevista.
+- Dado una conversación cuyo último mensaje es del negocio, entonces la fila
+  lo marca; cuando la persona responde, deja de marcarlo. Si la conversación
+  está silenciada, no lo marca.
 
 ## RF-TAL-10 El negocio ve la copia, nunca el perfil
 
@@ -2194,6 +2255,47 @@ a aprobar por la fundadora.)
 - Dado alguien que no es del equipo, o del equipo sin el segundo paso o sin la
   parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
   cuando pide la cola de pedidos o decide uno, entonces se rechaza.
+
+## RF-TAL-39 El negocio ve qué espera su respuesta
+
+Ola: 5
+
+**La regla.** En Mis avisos, cada aviso dice, sin abrir nada, cuántas
+postulaciones esperan su primera respuesta y en cuántas conversaciones
+abiertas (Me interesa, RF-TAL-13) el último mensaje es de la persona. Son solo
+dos números por aviso: ningún nombre, ninguna copia y ningún dato de una
+persona. Contar no es leer: no pasa por la puerta de RF-TAL-10, no anota
+vistas ni gasta lecturas del día, porque no entrega ninguna postulación. Cada
+integrante ve los números solo de los avisos de los locales donde revisa
+postulantes (RF-TAL-18); quien solo publica no los ve. Los números cuentan
+las mismas postulaciones que muestra la lista de quienes postulan a ese
+aviso, con la misma regla, ni una más ni una menos: lo que sale de la lista
+(lo retirado, lo olvidado) deja de contar al mismo tiempo. Así nunca dejan
+saber algo que la lista no diga, como si una persona silenció la
+conversación o bloqueó al negocio (RF-TAL-13). (Escrito el 20-dic-2026, R30,
+aprobado por FA el 22-dic-2026.)
+
+**De fábrica.** Nada: es igual para todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso con tres postulaciones sin respuesta, cuando el negocio abre
+  Mis avisos, entonces ese aviso dice 3, y su cupo de lecturas del día no
+  baja ni se anota ninguna vista.
+- Dado que el negocio responde una de ellas, cuando vuelve a Mis avisos,
+  entonces dice 2.
+- Dado una persona que retira su postulación, entonces deja de contar.
+- Dado una conversación en Me interesa cuyo último mensaje es de la persona,
+  entonces cuenta en su aviso; cuando el negocio responde, deja de contar.
+- Dado una persona que silenció la conversación, entonces los números son los
+  mismos que si no lo hubiera hecho.
+- Dado cualquier aviso, entonces cada número es igual a lo que muestra la
+  lista de quienes postulan a ese aviso, también cuando la persona bloqueó al
+  negocio.
+- Dado un integrante con permiso en un solo local, entonces no ve los números
+  de los avisos de otro local, ni pasando su número en el pedido.
+- Dado un integrante que publica en un local pero no revisa postulantes,
+  entonces no ve los números de los avisos de ese local.
 
 ## RF-TAL-40 Buscar avisos por oficio y distrito, y ver todos los suyos
 

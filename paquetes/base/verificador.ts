@@ -229,6 +229,16 @@ const PERMISOS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 // lo pedido). Para agregar una se cambia la lista con su porqué en
 // 02-base-de-datos.md («Lo que sale solo por una puerta»).
 const CUSTODIA_SIN_LECTURA: readonly string[] = ["identidad.invitacion", "identidad.operacion"];
+// La lista cerrada de las tablas de negocio que la aplicación solo lee: las
+// escribe una puerta que pide su permiso, y una sentencia directa se lo
+// saltaría. Es solo para dos tablas que ya existían: una tabla nueva así es de
+// custodia (02-base-de-datos.md, BD-05, «Lo que cambia solo por una puerta»).
+export const NEGOCIO_SOLO_POR_PUERTA: Readonly<Record<string, string>> = {
+  "nucleo.empresa":
+    "la empresa nace solo por identidad.abrir_negocio; editarla espera a su puerta, con identidad.administrar",
+  "nucleo.establecimiento":
+    "un local se suma solo por las puertas de identidad (agregar_local pide identidad.administrar); editarlo espera a su puerta",
+};
 // BD-16: la lista cerrada del plano de control. Una tabla de clase control que
 // no figura aquí es una falta; para agregar una se cambia la lista con su
 // porqué en 02-base-de-datos.md, y lo aprueba un administrador.
@@ -426,15 +436,34 @@ export async function revisarCatalogo(consultar: Consultar, base: Base): Promise
                       where x.grantee = (select oid from pg_roles where rolname = r.rol)), '') as tiene
      ${registradas} cross join (values ('coddvisor_app'), ('coddvisor_libros')) r(rol)`,
   )) {
+    const soloPorPuerta =
+      f.clase === "negocio" &&
+      f.rol === "coddvisor_app" &&
+      Object.hasOwn(NEGOCIO_SOLO_POR_PUERTA, f.donde);
     const debe =
       f.clase === "custodia" && CUSTODIA_SIN_LECTURA.includes(f.donde)
         ? ""
-        : (PERMISOS[f.clase]?.[f.rol] ?? "");
+        : soloPorPuerta
+          ? "SELECT"
+          : (PERMISOS[f.clase]?.[f.rol] ?? "");
     if (f.tiene !== debe)
       faltas.push(
-        `${f.donde}: ${f.rol} tiene ${f.tiene || "nada"} y su clase le da ${debe || "nada"}`,
+        `${f.donde}: ${f.rol} tiene ${f.tiene || "nada"} y ${soloPorPuerta ? "NEGOCIO_SOLO_POR_PUERTA" : "su clase"} le da ${debe || "nada"}`,
       );
   }
+  // La lista cerrada sigue viva: cada tabla que nombra existe y es de negocio.
+  const negocioVivas = new Set(
+    (
+      await consultar<{ donde: string }>(
+        `select ${NOMBRE} as donde ${registradas} where t.clase = 'negocio'`,
+      )
+    ).map((f) => f.donde),
+  );
+  for (const tabla of Object.keys(NEGOCIO_SOLO_POR_PUERTA))
+    if (!negocioVivas.has(tabla))
+      faltas.push(
+        `${tabla}: está en NEGOCIO_SOLO_POR_PUERTA y no es una tabla registrada de clase negocio; quítela de la lista`,
+      );
   await regla(
     `select ${NOMBRE} as donde from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where c.relkind in ('r', 'p', 'v', 'm') and ${PROPIO("n")}
