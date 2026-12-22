@@ -509,6 +509,14 @@ export const pila = tv({
 });
 export type PropsDePila = VariantProps<typeof pila>;
 
+/**
+ * Los botones de un bloque (EX-08): en el teléfono, uno debajo de otro y a todo el ancho; desde el corte
+ * «tablet», cada uno mide lo suyo y van en una fila, desde donde empieza el texto. Dos como máximo.
+ */
+export const filaDeBotones = tv({
+  base: "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center",
+});
+
 /** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
 export const anuncio = tv({
   variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },

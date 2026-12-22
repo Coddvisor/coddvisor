@@ -20,6 +20,7 @@ export {
   type EstadoDelPaso,
   encabezado,
   escenaDeEntrada,
+  filaDeBotones,
   graficoDeBarras,
   grupo,
   iniciales,

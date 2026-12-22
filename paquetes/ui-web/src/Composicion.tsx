@@ -2,6 +2,7 @@
 // la lista de datos, la pila y el formulario. Una pantalla no escribe clases:
 // elige estas piezas.
 import {
+  filaDeBotones,
   listaDeDatos,
   type PropsDePila,
   pila,
@@ -121,6 +122,11 @@ export function ListaDeDatos({ datos }: { readonly datos: readonly Dato[] }) {
 
 export function Pila({ espacio, children }: { readonly children: ReactNode } & PropsDePila) {
   return <div className={pila({ espacio })}>{children}</div>;
+}
+
+/** Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. */
+export function FilaDeBotones({ children }: { readonly children: ReactNode }) {
+  return <div className={filaDeBotones()}>{children}</div>;
 }
 
 /**
