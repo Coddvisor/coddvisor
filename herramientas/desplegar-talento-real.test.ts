@@ -574,7 +574,12 @@ describe("RNF-SEG-01: lo que la revisión adversaria encontró en el flujo", () 
   });
 
   it("RNF-SEG-01: un valor que rompería el archivo de variables se rechaza antes de escribirlo, sin decir su valor", () => {
-    const paso = pasos[indice(/supabase secrets set/)] ?? "";
+    // En su propio paso, antes de publicar nada: si no, «No se publica nada» sería falso.
+    const donde = indice(/for nombre in GOOGLE_CLIENTE_ID/);
+    assert.isAbove(donde, -1);
+    assert.isBelow(donde, indice(/supabase functions deploy|supabase secrets set/));
+    const paso = pasos[donde] ?? "";
+    assert.notMatch(paso, /SUPABASE_ACCESS_TOKEN|CLOUDFLARE/);
     assert.match(paso, /for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN/);
     assert.match(paso, /rompería el archivo de variables/);
     assert.match(paso, /GOOGLE_CLIENTE_ID/);
@@ -625,25 +630,44 @@ describe("RNF-SEG-01: una falla pasajera de Docker no deja /api cerrada", () => 
     assert.notStrictEqual(guion, "");
     const de_mentira = `
       cuenta="$(mktemp)"
-      trap 'printf "intentos=%s" "$(wc -c < "$cuenta" | tr -d " ")"; rm -f "$cuenta"' EXIT
-      sleep() { :; }
+      trap 'printf "intentos=%s esperas=%s" "$(wc -c < "$cuenta" | tr -d " ")" "$(cat "$esperas")"; rm -f "$cuenta" "$esperas"' EXIT
+      esperas="$(mktemp)"
+      sleep() { printf '%s ' "$1" >> "$esperas"; }
       supabase() {
         printf 'x' >> "$cuenta"
         [ "$(wc -c < "$cuenta")" -gt ${String(fallas)} ]
       }
     `;
-    const r = spawnSync("bash", ["-c", `${de_mentira}\n${guion}`], {
+    // Con tope: un bucle sin fin hace fallar la prueba, no la cuelga.
+    const r = spawnSync("bash", ["-e", "-c", `${de_mentira}\n${guion}`], {
       encoding: "utf8",
+      timeout: 10_000,
       env: { PATH: process.env.PATH, TALENTO_SUPABASE_PROYECTO: "proyecto-de-prueba" },
     });
     return { estado: r.status, dicho: r.stdout };
   }
 
+  it("RNF-SEG-01: entre guardar el secreto y publicar el Worker va solo el despliegue de talento", () => {
+    assert.strictEqual(talento, guardar + 1);
+    assert.strictEqual(indice(/--secrets-file/), talento + 1);
+  });
+
+  // Después del último intento, cada segundo de espera es un segundo más de
+  // /api en 403 antes de que la corrida se ponga roja.
+  it("RNF-SEG-01: tras el último intento no espera ni promete otro: dice ya que falló", () => {
+    for (const i of [trabajos, talento]) {
+      const { estado, dicho } = correr(pasos[i] ?? "", 99);
+      assert.strictEqual(estado, 1);
+      assert.match(dicho, /intentos=5 esperas=20 40 60 80 $/);
+      assert.strictEqual(dicho.match(/se intenta otra vez/g)?.length, 4);
+    }
+  });
+
   it("RNF-SEG-01: un tropiezo pasajero al desplegar se reintenta, en los dos pasos, y la corrida sigue", () => {
     for (const i of [trabajos, talento]) {
       const { estado, dicho } = correr(pasos[i] ?? "", 2);
       assert.strictEqual(estado, 0, dicho);
-      assert.match(dicho, /intentos=3$/);
+      assert.match(dicho, /intentos=3 esperas=20 40 $/);
     }
   });
 

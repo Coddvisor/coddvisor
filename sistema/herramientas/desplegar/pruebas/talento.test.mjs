@@ -89,6 +89,7 @@ describe('RNF-SEG-01: el flujo que publica Talento', () => {
     assert.deepEqual(ven, {
       'Comprobar que el proyecto está en sa-east-1': ['SUPABASE_ACCESS_TOKEN'],
       'Revisar que las llaves de la función ya estén en Supabase': ['SUPABASE_ACCESS_TOKEN'],
+      'Revisar las llaves de Google y la dirección antes de publicar': ['GOOGLE_CLIENTE_ID', 'GOOGLE_CLIENTE_SECRETO'],
       // «trabajos» va antes de cambiar el secreto y «talento» después (22-dic-2026).
       'Desplegar la función trabajos, antes de cambiar el secreto': ['SUPABASE_ACCESS_TOKEN'],
       'Guardar el secreto compartido y las llaves de Google en Supabase': ['GOOGLE_CLIENTE_ID', 'GOOGLE_CLIENTE_SECRETO', 'SUPABASE_ACCESS_TOKEN'],

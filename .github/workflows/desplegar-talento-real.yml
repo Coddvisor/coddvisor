@@ -73,7 +73,7 @@ on:
       - '.github/workflows/desplegar-talento-real.yml'
       # Lo que es solo de la base del ERP no publica Talento: su carpeta de
       # migraciones, su sello y sus correcciones, su foto y su siembra (plan del
-      # paso 7, D11). Cada publicación deja /api en 403 unos minutos.
+      # paso 7, D11). Cada publicación deja /api en 403 un momento.
       - '!paquetes/base/migraciones-gestion/**'
       - '!paquetes/base/migraciones-gestion.*'
       - '!paquetes/base/foto-gestion/**'
@@ -285,6 +285,23 @@ jobs:
         run: >-
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --dry-run
           --config "$RUNNER_TEMP/talento/wrangler.json" --outdir "$RUNNER_TEMP/talento/ensayo"
+      # Antes de publicar nada: un valor con comillas, barras, signos de dinero o
+      # saltos de línea rompería el archivo de variables de la función. Se rechaza
+      # aquí, sin decir el valor y sin el token de Supabase.
+      - name: Revisar las llaves de Google y la dirección antes de publicar
+        if: steps.vigente.outputs.publicar == 'true'
+        env:
+          TALENTO_ORIGEN: ${{ vars.TALENTO_ORIGEN }}
+          GOOGLE_CLIENTE_ID: ${{ secrets.GOOGLE_CLIENTE_ID }}
+          GOOGLE_CLIENTE_SECRETO: ${{ secrets.GOOGLE_CLIENTE_SECRETO }}
+        run: |
+          set -euo pipefail
+          for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN; do
+            case "${!nombre}" in
+              "") echo "::error::Falta $nombre. No se publica nada."; exit 1 ;;
+              *[\"\\$\`$'\n\r']*) echo "::error::$nombre trae un carácter que rompería el archivo de variables (comillas, barra, signo de dinero o salto de línea). No se publica nada."; exit 1 ;;
+            esac
+          done
       # Antes de cambiar el secreto: «trabajos» no tiene la puerta de /api (la suya
       # es el secreto del reloj, que no nace aquí), así que desplegarla no cierra
       # nada, y baja la imagen de Docker con que se arman las dos funciones. Si
@@ -305,6 +322,8 @@ jobs:
             if supabase functions deploy trabajos --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes; then
               exit 0
             fi
+            # Después del último intento no se espera: la corrida dice ya que falló.
+            [ "$intento" -lt 5 ] || break
             echo "Intento $intento: la función trabajos no se desplegó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
@@ -326,14 +345,6 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          # Un valor con comillas, barras, signos de dinero o saltos de línea rompería el
-          # archivo de variables. Se rechaza sin decir el valor.
-          for nombre in GOOGLE_CLIENTE_ID GOOGLE_CLIENTE_SECRETO TALENTO_ORIGEN; do
-            case "${!nombre}" in
-              "") echo "::error::Falta $nombre. No se publica nada."; exit 1 ;;
-              *[\"\\$\`$'\n\r']*) echo "::error::$nombre trae un carácter que rompería el archivo de variables (comillas, barra, signo de dinero o salto de línea). No se publica nada."; exit 1 ;;
-            esac
-          done
           carpeta="$RUNNER_TEMP/talento-secretos"
           mkdir -p "$carpeta"
           trap 'rm -f "$carpeta/funcion.env"' EXIT
@@ -361,10 +372,12 @@ jobs:
             if supabase functions deploy talento --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes; then
               exit 0
             fi
+            # Después del último intento no se espera: la corrida dice ya que falló.
+            [ "$intento" -lt 5 ] || break
             echo "Intento $intento: la función talento no se desplegó; se espera y se intenta otra vez."
             sleep $((intento * 20))
           done
-          echo "::error::La función talento no se pudo desplegar ni reintentando, y el secreto ya cambió: /api responde 403. Vuelva a correr este flujo ahora (pestaña Actions, desde main)."
+          echo "::error::La función talento no se pudo desplegar ni reintentando, y el secreto ya cambió: /api responde 403. Vuelva a correr este flujo ahora (pestaña Actions, desde main): tarda lo que tarden las esperas, y /api sigue en 403 hasta que termine. Si vuelve a fallar aquí, no es un tropiezo: revise el registro de este paso y avise."
           exit 1
       # El único paso que ve el token de Cloudflare, y no ve el de Supabase.
       - name: Publicar el Worker coddvisor-talento
