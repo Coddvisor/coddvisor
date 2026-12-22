@@ -278,6 +278,39 @@ describe("la cadena entera: el Worker, Supabase y las páginas del servicio", ()
     }
   });
 
+  it("lo que la comunidad no atiende recibe del Worker, sin llegar a Supabase, la misma respuesta que antes le llegaba del servicio", async () => {
+    const carpeta = await mkdtemp(path.join(tmpdir(), "coddvisor-cadena-metodos-"));
+    try {
+      const armado = await leerLoArmado(await armarElDespliegue({
+        salida: carpeta, proyecto: new URL(FUNCION).hostname.split(".")[0] ?? "", region: "sa-east-1", panel: `https://${String(ENTORNO[VARIABLES.panel])}`, ...ORIGENES_DE_PRUEBA_DEL_ARMADO,
+      }));
+      const metodos = [...METODOS_DE_SUPABASE].filter((metodo) => !METODOS_DEL_WORKER.includes(metodo));
+      assert.ok(metodos.length > 0, "hay métodos que la comunidad no atiende");
+      for (const metodo of metodos) {
+        for (const camino of [CAMINOS.inicio, CAMINOS.espacios, `${CAMINOS.hilo}${hilo}`, `${CAMINOS.buscar}?q=yape`, CAMINOS.robots, "/no-es-ninguna-pagina"]) {
+          const lado = `${metodo} ${camino}`;
+          const pedir = (llamadas: string[], metodosDeLaComunidad?: readonly string[]): Promise<Response> =>
+            cloudflareDePrueba({ armado, conectadas: [COMUNIDAD], funcion: supabase(m.atender, llamadas), ...(metodosDeLaComunidad === undefined ? {} : { metodosDeLaComunidad }) })(
+              `https://${COMUNIDAD}${camino}`, { method: metodo, body: "{}" },
+            );
+          const llamadas: string[] = [];
+          const delWorker = await pedir(llamadas);
+          assert.deepEqual(llamadas, [], `${lado}: no llega a la función`);
+          // Como hasta hoy: el Worker se lo pasaba a la función, y el servicio respondía su 405.
+          const antes: string[] = [];
+          const delServicio = await pedir(antes, [...METODOS_DEL_WORKER, metodo]);
+          assert.deepEqual(antes, [`${metodo} ${PREFIJO_DEL_SERVICIO}${camino}`], `${lado}: antes llegaba`);
+          assert.equal(delServicio.status, 405, lado);
+          assert.equal(delWorker.status, delServicio.status, lado);
+          assert.deepEqual([...delWorker.headers].sort(), [...delServicio.headers].sort(), lado);
+          assert.equal(await delWorker.text(), await delServicio.text(), lado);
+        }
+      }
+    } finally {
+      await rm(carpeta, { recursive: true, force: true });
+    }
+  });
+
   it("el Worker deja pasar un parámetro a una página justo cuando la página cambia con él", async () => {
     const paginas = [CAMINOS.inicio, CAMINOS.espacios, `${CAMINOS.espacio}caja`, `${CAMINOS.hilo}${hilo}`, CAMINOS.buscar, CAMINOS.mapa, CAMINOS.robots];
     // Un valor que cambia la página si la página lo lee: otra vista, un cursor que no sirve, algo que buscar.
