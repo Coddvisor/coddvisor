@@ -18,9 +18,12 @@ import {
   revisarLugares,
 } from "./inventario-de-datos-personales.ts";
 
-/** Un lugar completo y encendido. */
-function lugar(cambios: Partial<Lugar> = {}): Lugar {
-  return {
+/** Lo que una prueba cambia de un lugar; un campo en undefined se quita. */
+type Cambios = { -readonly [K in keyof Lugar]?: Lugar[K] | undefined };
+
+/** Un lugar completo y encendido, con los cambios de la prueba. */
+function lugar(cambios: Cambios = {}): Lugar {
+  const armado: Cambios = {
     lugar: "La base de Talento",
     que: "Las tablas de la base.",
     para: "Guardar lo de Talento.",
@@ -32,6 +35,10 @@ function lugar(cambios: Partial<Lugar> = {}): Lugar {
     region: "sa-east-1",
     ...cambios,
   };
+  for (const campo of Object.keys(armado) as (keyof Lugar)[]) {
+    if (armado[campo] === undefined) delete armado[campo];
+  }
+  return armado as Lugar;
 }
 
 /** Lo que rodea a los lugares armados: todo en orden. */
@@ -71,7 +78,7 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
   });
 
   it("RNF-PRI-06: un lugar sin para qué, plazo, país, empresa o estado es una falta", () => {
-    const incompleto = { ...lugar({ lugar: "La copia", region: undefined }) } as Partial<Lugar>;
+    const incompleto: Cambios = { ...lugar({ lugar: "La copia", region: undefined }) };
     delete incompleto.para;
     delete incompleto.pais;
     delete incompleto.encendido;

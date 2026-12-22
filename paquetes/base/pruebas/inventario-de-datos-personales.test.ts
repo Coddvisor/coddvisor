@@ -136,9 +136,11 @@ describe("RNF-PRI-06: el inventario real, contra cada base migrada", () => {
   }, 300_000);
 
   it("RNF-PRI-06: lee las marcas de verdad: la base de Talento tiene columnas marcadas", () => {
-    assert.include(marcadas[TALENTO], "empleo.perfil_postulante.celular");
-    assert.include(marcadas[GESTION], "nucleo.tenant.nombre");
-    assert.notInclude(marcadas[GESTION], "empleo.perfil_postulante.celular");
+    const deTalento = marcadas[TALENTO] ?? [];
+    const delErp = marcadas[GESTION] ?? [];
+    assert.include(deTalento, "empleo.perfil_postulante.celular");
+    assert.include(delErp, "nucleo.tenant.nombre");
+    assert.notInclude(delErp, "empleo.perfil_postulante.celular");
   });
 
   it("RNF-PRI-06: el inventario nombra cada columna marcada de cada base, y nada más", async () => {

@@ -22,20 +22,20 @@ const marcas = marcasDe("talento-comunidad");
 const nombre = (m: MarcaNueva) => `${m.esquema}.${m.tabla}.${m.columna}`;
 
 let b: BaseDeSupabase;
-const antes = new Map<string, Partial<EstadoDeLaColumna>>();
+const antes = new Map<string, EstadoDeLaColumna>();
 
-const estado = async (m: MarcaNueva) => {
+const estado = async (m: MarcaNueva): Promise<EstadoDeLaColumna> => {
   const filas = await b.dueno.unsafe<EstadoDeLaColumna[]>(SQL_DE_LA_COLUMNA, [
     `${m.esquema}.${m.tabla}`,
     m.columna,
   ]);
-  expect(filas, `${nombre(m)} existe`).toHaveLength(1);
   const [fila] = filas;
+  if (filas.length !== 1 || !fila) throw new Error(`${nombre(m)} no existe`);
   return {
-    resumenes: fila?.resumenes,
-    estadisticas: fila?.estadisticas,
-    marcada: fila?.marcada,
-    archivo: fila?.archivo,
+    resumenes: fila.resumenes,
+    estadisticas: fila.estadisticas,
+    marcada: fila.marcada,
+    archivo: fila.archivo,
   };
 };
 
