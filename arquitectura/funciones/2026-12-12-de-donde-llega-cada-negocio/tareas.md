@@ -3,11 +3,14 @@
 Autor: FA
 Fecha: 2026-12-12
 
-Las tareas T1 a T16 no dependen de nadie: se prueban con dobles de las puertas
-de identidad. T17, T19 y T20 esperan a que esté en `main` el código de «Dar acceso
-por invitación» (su plan ya está unido), y T19 también al de «La web arranca» (el
-plan, «Lo que se construye»). T18, T21 y T22 no lo esperan. Cada tabla entra a `TABLAS_DE_CONTROL` en
-la misma tarea que la crea, para que cada commit pase la verificación.
+Las tareas T1 a T6 y T18 no dependen de nadie: se prueban con dobles de las puertas
+de identidad. T7, y con ella T8 a T16, T21 y T22, espera a la T7 de «Dar acceso por
+invitación», que crea la parte `invitaciones`; T16 espera además a la T26 de «Entrar con
+Google», que trae el aviso. T17, T19 y T20 esperan a que esté en `main` el resto del
+código de «Dar acceso por invitación» (su plan ya está unido), y T19 también al de «La
+web arranca» (el plan, «Lo que se construye»). (Cambio del 22-dic-2026: antes decía que
+T1 a T16 no dependían de nadie.) Cada tabla entra a `TABLAS_DE_CONTROL` en la misma
+tarea que la crea, para que cada commit pase la verificación.
 
 Las migraciones van en `paquetes/base/migraciones-talento-comunidad/`, la base del
 registro, y cada tabla entra a `DESTINOS` en la tarea que la crea. El plan lo dice en
@@ -19,7 +22,7 @@ registro, y cada tabla entra a `DESTINOS` en la tarea que la crea. El plan lo di
   Hecho cuando: el párrafo nombra las cinco tablas con su porqué, y lo marca pendiente de la aprobación de un administrador.
 - [ ] T3 Escribir los textos de `llegada` en `paquetes/textos/catalogo/es-PE/llegada.json`: las opciones de la pregunta, los canales y cada error. Necesita: T1. Cumple: RNF-USA-01, EX-04.
   Hecho cuando: la prueba del catálogo de textos acepta las claves.
-- [ ] T4 Crear `control.canal_de_llegada` y `control.opcion_de_como_conocio`, con sus siete canales y opciones de fábrica para el Perú y su vigencia en `sembrarPeru`, el rol `coddvisor_puertas_llegada` en la versión pública de `nucleo.rol_de_puertas` y en `ROLES`, la puerta `llegada.opciones_de_la_pregunta`, las dos tablas en `TABLAS_DE_CONTROL`, y el esquema `llegada` en `DESTINOS` y en la regla 6 de BD-15. Necesita: T2, T3. Cumple: RNF-CFG-01, RF-NEG-14.
+- [ ] T4 Crear `control.canal_de_llegada` y `control.opcion_de_como_conocio`, con sus siete canales y opciones de fábrica para el Perú y su vigencia en `sembrarPeru`, el rol `coddvisor_puertas_llegada` en la versión pública de `nucleo.rol_de_puertas`, en `ROLES` y en la lista de `deriva.test.ts`, que hoy solo deja a `empleo`, la puerta `llegada.opciones_de_la_pregunta`, las dos tablas en `TABLAS_DE_CONTROL`, y el esquema `llegada` en `DESTINOS` y en la regla 6 de BD-15. Necesita: T2, T3. Cumple: RNF-CFG-01, RF-NEG-14.
   Hecho cuando: pasa «RNF-CFG-01: retirar una opción no cambia lo ya respondido; una opción de otro país no vale».
 - [ ] T5 Crear `control.codigo_de_enlace`, con la forma del código y la pieza sin contacto como `check`, el disparador que no deja cambiar el código ni su canal, la puerta `llegada.registrar_codigo`, y la tabla en `TABLAS_DE_CONTROL`. Necesita: T4. Cumple: RF-NEG-14.
   Hecho cuando: pasa «RF-NEG-14: un código con correo, teléfono o nombre no se guarda, y v-12 choca con V12».

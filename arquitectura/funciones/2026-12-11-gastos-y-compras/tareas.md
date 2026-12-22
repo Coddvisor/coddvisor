@@ -11,6 +11,9 @@ la prueba que falla.
 Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP,
 salvo los seis permisos y lo que las puertas de tesorería leen de las cuentas y del
 país (T12), que van en `migraciones-comun/`. El plan lo dice en «En qué base vive».
+Antes de T20, y con ella T24, tiene que estar la T9 de la caja
+(`../2026-12-12-abrir-y-cerrar-la-caja/tareas.md`), que pasa las pruebas del servidor a la
+base del ERP.
 
 - [x] T1 Las páginas de `tesoreria`, `contabilidad` y `terceros` en `arquitectura/modulos/`, y la fila de tesorería en 05 con «nucleo, identidad, terceros, contabilidad». Cumple: RF-CAJ-08, RF-CON-01, RNF-PRI-01.
   Hecho cuando: las tres páginas dicen sus tablas, su puerta y de quién dependen, y `pnpm verificar` pasa. (hecha por FE, 2026-12-12)

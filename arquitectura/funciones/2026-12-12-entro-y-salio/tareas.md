@@ -20,6 +20,8 @@ Lo que esperan de afuera:
 - **Antes de T23:** la T6 de Gastos, con la constancia del contador asesor
   (D13 del plan).
 - **Antes de T34:** las T15 a T17 de Gastos (registrar y anular un pago).
+- **Antes de T40, T41 y T42:** la T9 de la caja, que pasa las pruebas del servidor a la
+  base del ERP.
 - **Antes de T45:** las T25 a T27 de Gastos (sus componentes).
 - **Antes de T48:** la entrada nueva y «La web arranca».
 - **Antes de T60:** la sincronización y la app.

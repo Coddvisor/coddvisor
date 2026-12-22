@@ -147,8 +147,8 @@ negocios.)
 **Casos que cubre su prueba:**
 
 - Dado una tienda recién registrada en el sistema, cuando termina el alta,
-  entonces existen una empresa y una sede, y cuando su dueño entra por primera vez,
-  una caja, aunque nunca las haya nombrado.
+  entonces existen una empresa y una sede, y cuando alguien de la tienda entra por
+  primera vez, una caja, aunque nunca las haya nombrado.
 - Dado un negocio que nace al publicar su primer aviso en Coddvisor Talento,
   entonces existen su empresa y su local, y no tiene caja hasta que active
   vender.

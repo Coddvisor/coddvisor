@@ -246,9 +246,9 @@ transacción que la sede. Con dos bases, esa transacción no existe.
   transacción en que se escribe la sede nueva en el ERP: así la sede y su caja
   llegan juntas. La llama el servidor y no la puerta de la ficha, que es de
   identidad: tesorería ya usa a identidad, y sería un círculo (05). Por eso
-  `sembrar_cajas()` pide un negocio abierto y no una membresía, y T9 dice qué autor
-  queda en la fila cuando no hay nadie adentro. Hasta entonces, una sede agregada recibe la suya la próxima vez
-  que alguien entra al negocio. Si alguien llega antes, `caja_para_cobrar`
+  `sembrar_cajas()` pide un negocio abierto y no una membresía. Qué autor queda en la
+  fila cuando no hay nadie adentro lo dice el paso 12, con la ficha. Hasta entonces, una
+  sede agregada recibe la suya la próxima vez que alguien entra al negocio. Si alguien llega antes, `caja_para_cobrar`
   responde que no hay caja (parte N).
 - Se descartó: que el registro escriba la caja en la base del ERP al crear la
   sede. Talento no puede tener ninguna llave del ERP, y con el ERP caído no se
