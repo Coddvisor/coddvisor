@@ -1086,6 +1086,11 @@ no pueden saltarse la seguridad por fila. Además:
   función ni vista lee `identidad.permiso_de_rol` salvo las tres de su lista,
   cada una con su porqué; así lo grave no se salta (ver «Lo grave»). (Cambio
   del 28-nov-2026.)
+- Una lectura que solo esconde lo que la persona no puede usar, como el menú
+  (`identidad.menu_de_la_persona`), puede preguntar con
+  `identidad.tiene_permiso`. Esconder no es decidir: quien decide si la
+  operación se hace sigue siendo `identidad.exigir_permiso`, en la puerta de
+  cada operación. (Cambio del 22-dic-2026, «La web arranca».)
 - Un solo rol que no es de Coddvisor figura en esa lista: `supabase_auth_admin`,
   con el que Supabase Auth ejecuta su gancho «antes de crear una cuenta»
   (`ganchos.antes_de_crear_cuenta`). No recibe ninguna tabla: solo ejecutar esa
