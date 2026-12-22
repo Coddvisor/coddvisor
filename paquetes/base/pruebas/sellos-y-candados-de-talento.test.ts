@@ -57,7 +57,9 @@ describe("RF-TAL-10 y RF-TAL-16: sellos y candados de las tablas de Talento", ()
         comment on column prueba.nota.estado is 'Estado.';
       `);
       const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
-      const antes = (await revisarCatalogo(consultar)).filter((f) => f.startsWith("prueba."));
+      const antes = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) =>
+        f.startsWith("prueba."),
+      );
       assert.deepStrictEqual(
         antes,
         [],
@@ -66,7 +68,9 @@ describe("RF-TAL-10 y RF-TAL-16: sellos y candados de las tablas de Talento", ()
       await db.exec(
         "drop trigger sin_borrar on prueba.nota; drop trigger sin_vaciar on prueba.nota;",
       );
-      const despues = (await revisarCatalogo(consultar)).filter((f) => f.startsWith("prueba."));
+      const despues = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) =>
+        f.startsWith("prueba."),
+      );
       assert.isNotEmpty(
         despues,
         "una tabla de la persona sin sin_borrar ni sin_vaciar pasa el verificador",

@@ -49,6 +49,10 @@ del módulo, nunca su base ni su servidor.
 - **Formularios.** React Hook Form con el esquema Zod del contrato del módulo.
   Los campos propios del negocio se dibujan con el registro de tipos de campo
   (`CampoPropio`), que elige el componente del catálogo para cada tipo.
+  En la web de Talento el esquema no se importa, porque traería Zod
+  (RF-TAL-27): los valores de un contrato que la web usa se importan de
+  `@coddvisor/empleo/contratos/valores`, y los tipos, con `import type { … }`.
+  (Cambio del 20-dic-2026.)
 - **Listas.** Una lista de registros es una tabla (EX-29), también en el
   teléfono: TanStack Table en la web; en la app, FlashList para las filas,
   con la primera columna fija, la del importe principal fija a la derecha y

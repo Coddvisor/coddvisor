@@ -111,6 +111,18 @@ Las rutas de `identidad` en el servidor son `/api/auth/*`, `GET /api/cuenta`,
 `POST /api/sesion/negocio`, `POST /api/negocios`, las del segundo paso y las
 de integrantes e invitaciones («Integrantes (R6)»). Las reglas de todas las rutas están en `empleo.md`, «Las rutas».
 
+Del código del servidor, `aplicaciones/servidor` importa de
+`@coddvisor/identidad/servidor` (su `publico.ts`), además de las rutas, dos
+funciones sobre los fallos: `resumenDelFallo`, que anota un error sin su
+mensaje, y `seRepite`, que dice si un fallo de la base es uno de los cinco que
+se pueden repetir (40P01, 40001, 55P03, 57014 y QUEUE_TIMEOUT). Las usa
+`alFallar`, el último lugar donde el servidor atrapa un fallo, y `seRepite`
+también la usan las rutas de identidad que responden distinto ante un cruce
+(entrar al único negocio, abrir uno). Viven aquí porque identidad ya conoce
+esos códigos y el servidor ya importa de aquí; empleo y tesorería no las
+importan: sueltan el error y `alFallar` lo traduce (RNF-DIS-03, decisión 1 de
+`arquitectura/funciones/2026-12-20-errores-de-la-base-en-un-lugar/plan.md`).
+
 ## Entrar: Better Auth solo para entrar
 
 (Decisión C8 del 6-dic-2026, anotada en

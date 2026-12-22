@@ -131,6 +131,30 @@ describe("EX-04: operar con su op_id", () => {
     assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
   });
 
+  it("un 5xx sin clave propia no es una respuesta: no se sabe si se hizo y lleva el mismo op_id", async () => {
+    const { operar, quedoSinSaberse } = crearClienteWeb({
+      claves: CLAVES,
+      rutaDeEntrar: "/entrar",
+    });
+    respuestas.push(() => Promise.resolve(new Response("<html>", { status: 504 })), json(200, {}));
+    const primera = await operar("retirar:1", "/api/retirar", { cuerpo: {} });
+    await operar("retirar:1", "/api/retirar", { cuerpo: {} });
+    assert.equal(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
+    assert.isTrue(quedoSinSaberse(primera));
+  });
+
+  it("un 503 con la clave del servidor sí es una respuesta", async () => {
+    const { operar, quedoSinSaberse } = crearClienteWeb({
+      claves: CLAVES,
+      rutaDeEntrar: "/entrar",
+    });
+    respuestas.push(json(503, { clave: "x.intente_de_nuevo" }), json(200, {}));
+    const primera = await operar("retirar:1", "/api/retirar", { cuerpo: {} });
+    await operar("retirar:1", "/api/retirar", { cuerpo: {} });
+    assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
+    assert.isFalse(quedoSinSaberse(primera));
+  });
+
   it("si cambió lo que envía, es otro intento y lleva otro op_id", async () => {
     const { operar } = crearClienteWeb({ claves: CLAVES, rutaDeEntrar: "/entrar" });
     respuestas.push(sinRed(), json(200, {}));

@@ -47,11 +47,14 @@ const olvidarme = (p: Persona) =>
     method: "POST",
     body: JSON.stringify({ opId: crypto.randomUUID() }),
   });
-const retirar = (p: Persona, id: string, opId = crypto.randomUUID()) =>
+/** Retira desde lo que la persona vio (RF-TAL-23): sin «desde», la ruta responde 400. */
+const retirar = (p: Persona, id: string, desde: string, opId = crypto.randomUUID()) =>
   p.n.pedir(`/api/talento/mis-postulaciones/${id}/retirar`, {
     method: "POST",
-    body: JSON.stringify({ opId }),
+    body: JSON.stringify({ opId, desde }),
   });
+/** Lo que respondió cada lado empieza por su código: un 400 no pasa en silencio. */
+const codigo = (r: string | undefined) => r?.slice(0, 3);
 
 /** La primera entra antes en la fila de la postulación; la segunda, después. */
 async function enOrden(
@@ -168,9 +171,12 @@ describe("RF-TAL-09: retirar contra responder", () => {
     const [a, b] = await enOrden(
       id,
       () => responder(g, id, "me_interesa", version),
-      () => retirar(p, id),
+      () => retirar(p, id, "enviada"),
     );
     console.log("responder->retirar", a, b, await regla(id));
+    expect(codigo(a)).toBe("200");
+    // La persona vio «enviada» y el negocio ya respondió: no se retira, responde cómo está.
+    expect(b).toMatch(/^200 .*me_interesa/);
     expect((await regla(id))?.malas).toBe(0);
   });
   it("RF-TAL-09: retirar primero y responder después", async () => {
@@ -181,10 +187,13 @@ describe("RF-TAL-09: retirar contra responder", () => {
     const { version } = (await (await leer(g, id)).json()) as { version: number };
     const [a, b] = await enOrden(
       id,
-      () => retirar(p, id),
+      () => retirar(p, id, "enviada"),
       () => responder(g, id, "me_interesa", version),
     );
     console.log("retirar->responder", a, b, await regla(id));
+    expect(a).toMatch(/^200 .*retirada/);
+    // Retirada, ya no existe para el negocio (CV064).
+    expect(codigo(b)).toBe("404");
     expect((await regla(id))?.malas).toBe(0);
   });
   it("RF-TAL-09: escribir y retirar a la vez, escribir primero", async () => {
@@ -192,9 +201,10 @@ describe("RF-TAL-09: retirar contra responder", () => {
     const [a, b] = await enOrden(
       id,
       () => escribir(g, "negocio", id, "¿Puede el lunes?"),
-      () => retirar(p, id),
+      () => retirar(p, id, "me_interesa"),
     );
     console.log("escribir->retirar", a, b, await regla(id));
+    expect(b).toMatch(/^200 .*retirada/);
     expect(await regla(id)).toMatchObject({ malas: 0, con_texto: 0 });
   });
 });
@@ -254,7 +264,10 @@ describe("RF-TAL-10: la misma operación dos veces a la vez", () => {
   it("RF-TAL-09: la persona retira dos veces con el mismo op_id a la vez", async () => {
     const { p, id } = await postulacionCon(t);
     const op = crypto.randomUUID();
-    const [a, b] = await Promise.all([retirar(p, id, op), retirar(p, id, op)]);
+    const [a, b] = await Promise.all([
+      retirar(p, id, "me_interesa", op),
+      retirar(p, id, "me_interesa", op),
+    ]);
     const ja = `${a.status} ${await a.text()}`;
     const jb = `${b.status} ${await b.text()}`;
     const [n] = await t.dueno<{ n: number }>(
@@ -262,6 +275,7 @@ describe("RF-TAL-10: la misma operación dos veces a la vez", () => {
       [id],
     );
     console.log("mismo op retirar", ja, jb, n, await regla(id));
+    expect(codigo(ja)).toBe("200");
     expect(ja).toBe(jb);
     expect(n?.n).toBe(1);
   });

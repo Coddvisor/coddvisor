@@ -1,0 +1,233 @@
+// La deriva entre las dos fotos (plan del paso 7, D7). Las dos bases nacen
+// de lo mismo (lo despachado y lo común) y después cada una suma lo suyo. Lo
+// que la lista de destinos marca común o de las cuentas, y las 9 tablas que
+// esperan al paso 11, tiene que decir lo mismo en foto/ (la base pública) y en
+// foto-gestion/ (la del ERP). Si no, alguien escribió algo de las dos bases en
+// la carpeta de una sola, y la otra base real no lo va a recibir.
+//
+// Compara la foto, no las migraciones: es el resultado, y ya la revisa
+// foto.test.ts contra las migraciones de cada base.
+import {
+  DESTINOS,
+  type Dueno,
+  duenoDe,
+  duenoDeFuncion,
+  ESPERAN_AL_PASO_11,
+  ROLES as ROLES_DE_UNA_BASE,
+} from "./destinos.ts";
+import type { Foto } from "./foto.ts";
+
+/**
+ * La lista cerrada de la deriva: lo de las dos bases que puede decir distinto
+ * en sus fotos, con su porqué. Una entrada más se suma aquí, con su porqué, en
+ * la misma solicitud. Es a propósito el inventario de lo que el paso 12 tendrá
+ * que resolver.
+ */
+export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
+  "nucleo.rol_de_puertas":
+    "cada base tiene la suya (D5): la del ERP no conoce empleo. Que las dos coincidan en los esquemas que comparten lo exige pruebas/deriva.test.ts",
+  // Las dos de 20270104090000_distritos_del_pais.sql (R20 T4, RF-TAL-32): se
+  // unió a main antes del paso 7 y ya está en la base pública. Una migración
+  // aceptada no se parte ni se edita, así que su tabla, su función y su
+  // disparador viven solo en la base pública (D3).
+  "nucleo.division_territorial":
+    "el catálogo de distritos lo escribió una migración de Talento unida antes del paso 7 (D3); la base del ERP lo recibe cuando el paso 12 decida dónde viven las cuentas",
+  "nucleo.distrito_de_la_lista":
+    "la función del disparador de distritos llegó en la misma migración que su catálogo, y una migración aceptada no se parte (D3); va con su tabla. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
+};
+
+/**
+ * Los roles que el retiro de Talento quita de la base del ERP, con sus
+ * permisos. Antes de comparar se quitan de las dos fotos: su nombre, no la
+ * línea, porque la foto junta varios roles en una línea.
+ */
+export const ROLES_QUE_EL_RETIRO_QUITA: Readonly<Record<string, string>> = {
+  coddvisor_puertas_empleo:
+    "es el rol de las puertas de Talento; el retiro lo quita con drop owned by, y con él sus permisos en nucleo, identidad, configuracion y control",
+};
+
+/** Lo que se compara: lo de las dos bases y lo de las cuentas, que hoy también está en las dos. */
+const SE_COMPARA: readonly Dueno[] = ["comun", "cuentas"];
+
+/** El archivo de los roles en la foto. */
+const ROLES = "roles";
+
+const INICIO_DE_TABLA = /^-- tabla ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*) \(/;
+const INICIO_DE_OTRA = /^-- (vista|dominio|tipo) ([a-z_][a-z0-9_]*)\b/;
+const INICIO_DE_ESQUEMA = /^-- esquema ([a-z_][a-z0-9_]*)\b/;
+const DUENO_DE_FUNCION = /^-- dueño: [^;]*; la ejecutan: /;
+const CREA_FUNCION =
+  /^CREATE OR REPLACE (?:FUNCTION|PROCEDURE) ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\((.*)\)$/;
+
+/**
+ * Parte una foto en sus objetos: «esquema x», «tabla x.y», «funcion x.y(args)»,
+ * «vista x.y», «dominio x.y» y «tipo x.y», cada uno con su texto. Una función
+ * empieza en la línea de su comentario, la que va antes de «-- dueño:». El
+ * archivo de los roles no entra: se compara aparte, línea por línea.
+ */
+export function unidadesDe(foto: Foto): Map<string, string> {
+  const unidades = new Map<string, string>();
+  for (const [esquema, texto] of foto) {
+    if (esquema === ROLES) continue;
+    const lineas = texto.split("\n");
+    const inicios: { i: number; clave: string }[] = [];
+    lineas.forEach((l, i) => {
+      const tabla = INICIO_DE_TABLA.exec(l);
+      const otra = INICIO_DE_OTRA.exec(l);
+      const delEsquema = INICIO_DE_ESQUEMA.exec(l);
+      const crea = DUENO_DE_FUNCION.test(l) ? CREA_FUNCION.exec(lineas[i + 1] ?? "") : null;
+      if (tabla) inicios.push({ i, clave: `tabla ${tabla[1]}` });
+      else if (otra) inicios.push({ i, clave: `${otra[1]} ${esquema}.${otra[2]}` });
+      else if (delEsquema) inicios.push({ i, clave: `esquema ${delEsquema[1]}` });
+      else if (crea) inicios.push({ i: i - 1, clave: `funcion ${crea[1]}(${crea[2]})` });
+    });
+    inicios.forEach(({ i, clave }, n) => {
+      const fin = inicios[n + 1]?.i ?? lineas.length;
+      unidades.set(clave, lineas.slice(i, fin).join("\n").trimEnd());
+    });
+  }
+  return unidades;
+}
+
+/**
+ * Los roles que no se comparan: los que el retiro quita y los de una sola
+ * base (ROLES de destinos.ts). Cada base tiene los suyos, con sus permisos.
+ */
+const sinComparar = (deUnaBase: readonly string[]) => [
+  ...new Set([...Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ...deUnaBase]),
+];
+
+/**
+ * Un texto de la foto sin los disparadores que ejecutan una función de la
+ * lista cerrada: el disparador de una función permitida no hace derivar la
+ * tabla donde vive, y lo demás de esa tabla se sigue comparando. Otra línea que
+ * nombra esa función sí cuenta, y un nombre que solo empieza igual
+ * (nucleo.distrito_de_la_lista_vieja) no es el de la lista.
+ */
+function sinLosDisparadoresPermitidos(texto: string): string {
+  return texto
+    .split("\n")
+    .filter((linea) => {
+      const llama =
+        /^CREATE TRIGGER .* EXECUTE FUNCTION ([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\(/.exec(linea);
+      return !(llama?.[1] !== undefined && llama[1] in DERIVA_PERMITIDA);
+    })
+    .join("\n");
+}
+
+/** Un texto de la foto sin los roles que no se comparan (D7). */
+function sinLosRolesDelRetiro(texto: string, roles: readonly string[]): string {
+  const salida: string[] = [];
+  for (const linea of texto.split("\n")) {
+    // Una línea que da permisos solo a uno de ellos sale entera.
+    if (
+      roles.some(
+        (r) =>
+          linea.startsWith(`-- permisos de ${r}:`) ||
+          linea.startsWith(`-- permisos de ${r} sobre `),
+      )
+    )
+      continue;
+    const esquema = /^(-- permisos del esquema: )(.*)$/.exec(linea);
+    if (esquema) {
+      const quedan = [...(esquema[2] ?? "").matchAll(/([a-z_][a-z0-9_]*): ([A-Z]+(?:, [A-Z]+)*)/g)]
+        .filter((m) => !roles.includes(m[1] ?? ""))
+        .map((m) => m[0]);
+      salida.push(`${esquema[1]}${quedan.length > 0 ? quedan.join(", ") : "nadie"}`);
+      continue;
+    }
+    const ejecutan = /^(-- dueño: [^;]*; la ejecutan: )(.*)$/.exec(linea);
+    if (ejecutan) {
+      const quedan = (ejecutan[2] ?? "").split(", ").filter((q) => !roles.includes(q));
+      salida.push(`${ejecutan[1]}${quedan.length > 0 ? quedan.join(", ") : "solo su dueño"}`);
+      continue;
+    }
+    salida.push(linea);
+  }
+  return salida.join("\n");
+}
+
+/** El archivo de los roles sin los que no se comparan: un bloque por rol, sin los que los nombran. */
+function rolesSinLosDelRetiro(texto: string, roles: readonly string[]): string[] {
+  return texto
+    .split("\n")
+    .filter((l) => l.trim() !== "" && !roles.some((r) => new RegExp(String.raw`\b${r}\b`).test(l)));
+}
+
+/** De quién es un objeto de la foto, según la lista de destinos. */
+function duenoDeUnidad(clave: string): Dueno | undefined {
+  const [tipo = "", nombre = ""] = clave.split(" ");
+  if (tipo === "esquema") return DESTINOS[nombre]?.dueno;
+  const [esquema = "", resto = ""] = nombre.split(".");
+  if (tipo === "funcion") return duenoDeFuncion(esquema, resto.slice(0, resto.indexOf("(")));
+  return duenoDe(esquema, resto);
+}
+
+const nombreDe = (clave: string) => (clave.split(" ")[1] ?? "").replace(/\(.*$/, "");
+
+/**
+ * Dónde se escribe lo que derivó. Las funciones de las cuentas y lo común van
+ * en migraciones-comun/ (regla 6 de 02); una tabla, un esquema o un tipo de
+ * las cuentas cambia solo en la base pública, con su línea en la lista
+ * cerrada (D7); y las 9 que esperan al paso 11 se corrigen en lo común.
+ */
+function adondeVa(clave: string): string {
+  if (ESPERAN_AL_PASO_11.includes(nombreDe(clave)))
+    return "las 9 que esperan al paso 11 se corrigen en migraciones-comun/";
+  if (!clave.startsWith("funcion ") && duenoDeUnidad(clave) === "cuentas")
+    return "lo de las cuentas cambia solo en migraciones-talento-comunidad/ y suma su línea a DERIVA_PERMITIDA, con su porqué (D7)";
+  return "lo de las dos bases va en migraciones-comun/";
+}
+
+/** Si el objeto se compara entre las dos fotos. */
+function seCompara(clave: string): boolean {
+  if (nombreDe(clave) in DERIVA_PERMITIDA) return false;
+  const d = duenoDeUnidad(clave);
+  return (
+    (d !== undefined && SE_COMPARA.includes(d)) || ESPERAN_AL_PASO_11.includes(nombreDe(clave))
+  );
+}
+
+/**
+ * Lo que deriva entre la foto de la base pública y la del ERP, un renglón por
+ * objeto. Vacío si lo de las dos bases dice lo mismo en las dos. `deUnaBase`
+ * son los roles de una sola base; solo una prueba la cambia.
+ */
+export function derivaEntreLasFotos(
+  publica: Foto,
+  erp: Foto,
+  deUnaBase: readonly string[] = Object.keys(ROLES_DE_UNA_BASE),
+): string[] {
+  const faltas: string[] = [];
+  const roles = sinComparar(deUnaBase);
+  const dePublica = unidadesDe(publica);
+  const delErp = unidadesDe(erp);
+  const claves = [...new Set([...dePublica.keys(), ...delErp.keys()])].filter(seCompara).sort();
+  for (const clave of claves) {
+    const p = dePublica.get(clave);
+    const e = delErp.get(clave);
+    if (e === undefined) {
+      faltas.push(`${clave}: está en foto/ y falta en foto-gestion/; ${adondeVa(clave)}`);
+    } else if (p === undefined) {
+      faltas.push(`${clave}: está en foto-gestion/ y falta en foto/; ${adondeVa(clave)}`);
+    } else {
+      const lp = sinLosDisparadoresPermitidos(sinLosRolesDelRetiro(p, roles)).split("\n");
+      const le = sinLosDisparadoresPermitidos(sinLosRolesDelRetiro(e, roles)).split("\n");
+      let i = 0;
+      while (i < lp.length && i < le.length && lp[i] === le[i]) i++;
+      if (i < lp.length || i < le.length) {
+        faltas.push(
+          `${clave}: dice distinto en foto/ y en foto-gestion/ (línea ${i + 1}: «${lp[i] ?? ""}» y «${le[i] ?? ""}»); ${adondeVa(clave)}, o se suma a DERIVA_PERMITIDA con su porqué`,
+        );
+      }
+    }
+  }
+  const rolesP = rolesSinLosDelRetiro(publica.get(ROLES) ?? "", roles);
+  const rolesE = rolesSinLosDelRetiro(erp.get(ROLES) ?? "", roles);
+  const sumarlo = "si el rol es de una sola base, súmelo a ROLES de destinos.ts con su dueño";
+  for (const l of rolesP.filter((x) => !rolesE.includes(x)))
+    faltas.push(`roles: «${l}» está en foto/ y falta en foto-gestion/; ${sumarlo}`);
+  for (const l of rolesE.filter((x) => !rolesP.includes(x)))
+    faltas.push(`roles: «${l}» está en foto-gestion/ y falta en foto/; ${sumarlo}`);
+  return faltas;
+}
