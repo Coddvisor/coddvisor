@@ -232,6 +232,12 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
   hecha cuando se une #515 y esa corrida sale en verde. T47 ya no espera a
   T46, y T49 sí. (Las tareas van numeradas de corrido, así que no se
   renumeran como T46a y T46b: se dicen aquí.)
+  (Cambio del 22-dic-2026, papel al día) #515 se unió el 20-dic-2026, así que
+  la parte b ya está en `main`, pero el flujo nunca corrió desde `main`: sus
+  corridas son todas de solicitudes, contra la imagen. Según el plan de R21
+  (`../r21-la-apertura/plan.md`, A2), no se lanza a mano contra la base real
+  hasta que se contrate el plan Team de GitHub. T46 sigue sin marcar hasta esa
+  corrida en verde.
 - [x] T47 La guía del administrador, `aplicaciones/servidor/supabase/LEEME.md`,
   con las llaves limitadas al proyecto de Talento y los pasos A9 y A10; ahí
   mismo, el flujo de aislamiento (T46, parte b) como pendiente de #515, y A6
@@ -283,11 +289,11 @@ ellos la carga diaria del padrón falla desde el 17-dic-2026.
 
 ## Solicitud 6: lo que esperó a otra solicitud (20-dic-2026)
 
-- [ ] T50 `empleo.md` dice la verdad de dónde corre el servidor: en Supabase,
+- [x] T50 `empleo.md` dice la verdad de dónde corre el servidor: en Supabase,
   no en Fly en São Paulo, y la puerta de Cloudflare ya está construida y acepta
   un solo secreto, no dos (la sección «La puerta de Cloudflare: el diseño
   escrito»). Necesita: T47. Cumple: RNF-PRO-05, RNF-SEG-05. Hecho cuando:
   `arquitectura/modulos/empleo.md` no dice «Fly», ni «cuando exista el entorno
   alojado», ni promete dos secretos vigentes a la vez, y `pnpm verificar`
   pasa. Espera a que se una la solicitud #552, que también edita ese archivo.
-  Era la tercera parte de T47.
+  Era la tercera parte de T47. (hecha por FA, 2026-12-22)

@@ -223,8 +223,9 @@ muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 (`identidad.locales_con_permiso`): un vendedor no ve ninguno, ni los
 borradores, y un encargado, los de su local (R6).
 
-Público: `GET /api/talento/publico/avisos` (por cursor, con caché en el
-borde), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
+Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
+para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
+«La puerta de Cloudflare», punto 5), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
 `GET /api/talento/publico/cabeceras/{referencia}` (lo que se lee al compartir
 el enlace, ver «La dirección») y
 `POST /api/talento/publico/avisos/{id}/reportes` (con sesión o sin ella,
@@ -287,34 +288,61 @@ texto: eso lo hace el servidor, que escapa todo.
 
 ## La puerta de Cloudflare: el diseño escrito
 
-Se escribe ahora (crítica C6) y se construye cuando exista el entorno alojado.
-Su construcción es condición para abrir, no para construir la ola.
+Está construida desde R9 (T37, T38 y T42) y publica la web real desde el
+16-dic-2026. (Cambio del 22-dic-2026, R9 T50: antes decía que se escribía
+ahora, por la crítica C6, y se construiría más adelante, con el servidor en
+otro proveedor, lo público guardado en el borde, el origen revisado también en
+la puerta y el secreto cambiado sin corte.)
 
 `coddvisor-talento` es un Worker de Cloudflare delante de
-talento.coddvisor.com. Sirve la web de `aplicaciones/talento` y pasa `/api` al
-servidor de Fly en São Paulo.
+talento.coddvisor.com. Sirve la web de `aplicaciones/talento` y pasa `/api` a
+la función «talento» de Supabase, en São Paulo (sa-east-1): «Desplegar
+Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 
-1. **El secreto compartido.** La puerta agrega a cada pedido que pasa al
-   servidor una cabecera con un secreto que solo conocen ella y el servidor.
-   Vive en los secretos de Cloudflare y de Fly, nunca en el repositorio
-   (RNF-SEG-02), y se puede rotar con dos valores vigentes a la vez.
-2. **El servidor rechaza lo que no trae la puerta.** Todo pedido a `/api` sin
-   el secreto, o con uno que no coincide, responde 403 antes de abrir la base,
-   como el servicio del sistema (R9, decisión 2).
-   Así nadie llega al servidor saltándose la puerta, sus frenos y su caché.
+1. **El secreto compartido.** La puerta agrega a cada pedido que pasa a la
+   función una cabecera con un secreto que solo conocen ella y la función, y
+   otra con la IP de la persona. Vive en los secretos de Cloudflare y de la
+   función, nunca en el repositorio (RNF-SEG-02). Hoy acepta un solo valor:
+   cada publicación pone uno nuevo, y entre que se guarda y se publica el
+   Worker `/api` responde 403: de 18 a 31 segundos en las publicaciones que
+   salieron bien hasta el 22-dic-2026, medidos con la hora de los pasos del
+   flujo. Si la publicación falla después de guardarlo, `/api` sigue en 403
+   hasta la siguiente que sale bien: el 17-dic-2026 fueron unos 15 minutos.
+   Cambiarlo sin corte, con dos valores vigentes a la vez, salió de la lista
+   para abrir con su señal: antes de ponerle una fecha fija de cambio
+   (`../talento/propuestas/talento.md`, lo decidido el 17-dic-2026 sobre la
+   apertura, punto 9). Esa señal no cuenta que, con la publicación al unir,
+   cada unión que toca la web, las funciones o el Worker ya cambia el secreto
+   y corta `/api` así. Si basta, lo decide un administrador.
+2. **La función rechaza lo que no trae la puerta.** Todo pedido a `/api` sin
+   el secreto, o con uno que no coincide, responde 403 antes de abrir la base
+   (`aplicaciones/servidor/src/puerta.ts`), como el servicio del sistema (R9,
+   decisión 2). Así nadie llega a la función por su dirección pública de
+   Supabase saltándose la puerta y sus frenos.
 3. **La cookie.** `__Host-coddvisor-talento`: HttpOnly, Secure, SameSite=Lax,
    `Path=/` y sin `Domain`, así queda atada a talento.coddvisor.com y ningún
    otro subdominio de Coddvisor la recibe ni la pisa. La puerta no la lee ni la
    cambia: pasa.
 4. **El origen revisado.** Todo pedido que cambia algo (POST, PUT, PATCH,
-   DELETE) trae `Origin` igual al de Talento, o se rechaza en la puerta y otra
-   vez en el servidor. El regreso de Google solo vuelve a ese origen.
-5. **La caché.** Solo `/api/talento/publico/*` se guarda en el borde. Lo
-   demás pasa sin guardarse, y el servidor responde `private, no-store`.
+   DELETE) trae `Origin` igual al de Talento, o la función lo rechaza con 403
+   (`aplicaciones/servidor/src/app.ts`). La puerta no lo revisa: lo pasa tal
+   cual. Revisarlo también en la puerta quedó fuera de R21, porque ya lo hace
+   la función (`../talento/rondas/r21-la-apertura/especificacion.md`, «Fuera
+   de alcance»). El regreso de Google solo vuelve a ese origen.
+5. **La caché.** Hoy la puerta no guarda en el borde nada de lo que se pide a
+   `/api`, y a todo lo que sale de ahí le pone `private, no-store`, también a
+   lo público. La función responde `public, max-age=60, s-maxage=60` a lo
+   público que salió bien, y `private, no-store` a todo lo privado y a todo
+   error. La puerta solo guarda 60 segundos la cabecera de un aviso
+   compartido, que pide ella misma para armar la página (arriba). Guardar
+   `/api/talento/publico/*` en el borde salió de la lista para abrir con su
+   señal: cuando las llamadas del mes pasen de la mitad de lo que incluye el
+   plan (el mismo punto 9 del 17-dic-2026).
 6. **Lo que la puerta no guarda.** No anota cuerpos de pedidos, cookies ni
-   cabeceras de autorización en sus registros. Cuenta en la lista de quién
-   recibe datos (RNF-PRI-03) y en el inventario de dónde quedan datos de una
-   persona.
+   cabeceras de autorización en sus registros. Cloudflare está en la lista de
+   quién recibe datos (RNF-PRI-03). El inventario de dónde quedan datos de una
+   persona todavía no existe: lo trae la primera entrega de R21 (RNF-PRI-06), y
+   la puerta entra en él.
 
 ## Lo que se decidió al construir R2 (7-dic-2026)
 
