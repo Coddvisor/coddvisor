@@ -76,8 +76,8 @@ Las preguntas de la brújula (sección 20):
    cuenta. Así el número nunca deja saber algo que la lista no diga.
    Los ve solo quien puede responder: el integrante que revisa postulantes en
    el local del aviso. Quien solo publica ve el aviso como hoy, sin números
-   (ver «Aclaraciones», quién ve los números). Si el aviso ya tiene una nota (en revisión, pausado o
-   rechazado), los números van después de ella.
+   (ver «Aclaraciones», quién ve los números). Si el aviso ya tiene una nota
+   (en revisión, pausado o rechazado), los números van después de ella.
 2. **Los números bajan al responder.** Cuando el negocio responde una
    postulación, o escribe en la conversación, ese aviso cuenta una menos la
    próxima vez que se abre Mis avisos. Lo que sale de la lista (lo retirado,
@@ -138,8 +138,8 @@ Los cambios a RF-TAL-08 y RF-TAL-09 y el nuevo RF-TAL-39 están escritos en
 - **Avisar por fuera de Talento** (correo). Está decidido en
   `../../propuestas/talento-avisos.md`, pero pide contratar un proveedor de
   correo, el consentimiento de la Ley 29733 y la revisión de la ley del
-  correo no solicitado. Es la siguiente ronda (ver «Aclaraciones», el correo). Por WhatsApp,
-  no: esa propuesta lo descartó.
+  correo no solicitado. Es la siguiente ronda (ver «Aclaraciones», el
+  correo). Por WhatsApp, no: esa propuesta lo descartó.
 - **La campana y la página Novedades** de la maqueta. Son su propia ronda.
 - **Ordenar Mis avisos o Mis postulaciones** por lo pendiente, y las
   pestañas por etapa de Postulantes.
