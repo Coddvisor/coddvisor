@@ -24,8 +24,11 @@
 # que no haya llegado a main otro cambio de lo que publica (si llegó, la corrida
 # se cancela y queda en gris: ese cambio trae la suya). Cada corrida cambia el
 # secreto que comparten la función y el Worker: desde que se guarda hasta que se
-# publica el Worker (unos minutos, porque en medio se arman las funciones), /api
-# responde 403.
+# publica el Worker (menos de un minuto, lo que tarda en armarse «talento»), /api
+# responde 403. Antes de cambiarlo despliega «trabajos», que no tiene esa puerta:
+# si Docker no puede armar una función, la corrida termina sin haber cerrado
+# /api (cambio del 22-dic-2026: ese día falló después de cambiarlo y /api quedó
+# en 403 por 21 minutos, hasta la publicación siguiente).
 #
 # Antes de guardar un secreto o publicar algo, se niega si el proyecto de
 # Supabase no está en sa-east-1 (RNF-PRI-04). Al terminar comprueba, sin ningún
@@ -282,10 +285,36 @@ jobs:
         run: >-
           "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy --dry-run
           --config "$RUNNER_TEMP/talento/wrangler.json" --outdir "$RUNNER_TEMP/talento/ensayo"
+      # Antes de cambiar el secreto: «trabajos» no tiene la puerta de /api (la suya
+      # es el secreto del reloj, que no nace aquí), así que desplegarla no cierra
+      # nada, y baja la imagen de Docker con que se arman las dos funciones. Si
+      # Docker no puede (el 22-dic-2026 respondió «toomanyrequests» y, con el
+      # secreto ya cambiado, /api quedó en 403 por 21 minutos), se reintenta; si
+      # tampoco, la corrida termina aquí sin haber tocado la puerta. Sin el pase de
+      # Supabase en el encabezado, como pide config.toml. La CLI arma cada función
+      # con Docker, que trae el runner.
+      - name: Desplegar la función trabajos, antes de cambiar el secreto
+        if: steps.vigente.outputs.publicar == 'true'
+        working-directory: aplicaciones/servidor
+        env:
+          TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -uo pipefail
+          for intento in 1 2 3 4 5; do
+            if supabase functions deploy trabajos --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes; then
+              exit 0
+            fi
+            echo "Intento $intento: la función trabajos no se desplegó; se espera y se intenta otra vez."
+            sleep $((intento * 20))
+          done
+          echo "::error::La función trabajos no se pudo desplegar ni reintentando. El secreto no cambió: /api sigue atendiendo con la versión anterior. Vuelva a correr este flujo más tarde."
+          exit 1
       # El secreto que comparten la función y el Worker nace aquí, nuevo en cada
       # corrida. Va primero a la función (desde ahí rechaza al Worker anterior) y
       # queda en un archivo para el Worker. Si algo falla después de este paso,
       # /api responde 403 hasta volver a correr el flujo; las páginas no cambian.
+      # Por eso lo que puede fallar por Docker ya se probó en el paso de arriba.
       - name: Guardar el secreto compartido y las llaves de Google en Supabase
         if: steps.vigente.outputs.publicar == 'true'
         env:
@@ -315,19 +344,28 @@ jobs:
           printf '{"CODDVISOR_TALENTO_SECRETO":"%s"}' "$SECRETO" > "$carpeta/worker.json"
           supabase secrets set --project-ref "$TALENTO_SUPABASE_PROYECTO" --env-file "$carpeta/funcion.env"
       # Sin el pase de Supabase en el encabezado, como pide config.toml: la puerta
-      # es el secreto del repartidor. La CLI arma cada función con Docker, que trae el runner.
-      # «talento» va al final: desde que arranca con el secreto nuevo, /api responde 403
-      # hasta que se publica el Worker, y así la espera es lo más corta posible.
-      - name: Desplegar las funciones talento y trabajos
+      # es el secreto del repartidor. Desde que «talento» arranca con el secreto
+      # nuevo, /api responde 403 hasta que se publica el Worker: por eso va al
+      # final, con la imagen de Docker ya bajada por el paso de «trabajos», y así
+      # la espera es lo más corta posible. Un tropiezo se reintenta, porque aquí
+      # el secreto ya cambió.
+      - name: Desplegar la función talento
         if: steps.vigente.outputs.publicar == 'true'
         working-directory: aplicaciones/servidor
         env:
           TALENTO_SUPABASE_PROYECTO: ${{ vars.TALENTO_SUPABASE_PROYECTO }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          set -euo pipefail
-          supabase functions deploy trabajos --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes
-          supabase functions deploy talento --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes
+          set -uo pipefail
+          for intento in 1 2 3 4 5; do
+            if supabase functions deploy talento --project-ref "$TALENTO_SUPABASE_PROYECTO" --no-verify-jwt --use-docker --yes; then
+              exit 0
+            fi
+            echo "Intento $intento: la función talento no se desplegó; se espera y se intenta otra vez."
+            sleep $((intento * 20))
+          done
+          echo "::error::La función talento no se pudo desplegar ni reintentando, y el secreto ya cambió: /api responde 403. Vuelva a correr este flujo ahora (pestaña Actions, desde main)."
+          exit 1
       # El único paso que ve el token de Cloudflare, y no ve el de Supabase.
       - name: Publicar el Worker coddvisor-talento
         if: steps.vigente.outputs.publicar == 'true'
