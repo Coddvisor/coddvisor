@@ -24,7 +24,7 @@ node marca/taller/gato/mascota.mjs
 
 El PNG de cada hoja se saca de su SVG con la orden de Chrome que está en
 `../RELEVO.md`, «Las herramientas». La ventana mide lo que mide la hoja:
-1440 x 2010 la del gato y 1440 x 2190 la de las caras.
+1440 x 2010 la del gato y 1440 x 2220 la de las caras.
 
 ## El gato del ícono
 
@@ -115,20 +115,24 @@ el producto:
 
 - abiertos, con su punto blanco: atento;
 - cerrados con una línea que se arquea hacia arriba: contento;
-- cerrados con una línea que se arquea hacia abajo: dormido.
+- cerrados con una línea que se arquea hacia abajo: ojos cerrados, sin más. El
+  gato de la entrada los pone así para no mirar la clave; aquí serán los de
+  dormido.
 
 La línea es la del gato de la entrada, con sus mismas proporciones: pareja, de
-puntas redondas y poco arqueada. Aquí va un quinto más grande, porque la cara se
-ve en grande.
+puntas redondas y poco arqueada. Aquí mide, con sus puntas, lo que mide de ancho
+el ojo abierto, para que cerrado ocupe el mismo lugar.
 
 **El ojo cerrado no es una línea encima.** La primera versión lo era, y se veía
-como una calcomanía sobre una cara con volumen. La línea se hunde en la cara:
+como una calcomanía sobre una cara con volumen. La línea está grabada en la
+cara:
 
-- arriba, el párpado recoge luz y tiene su pliegue, donde estaba el borde del
-  ojo abierto;
-- abajo, la mejilla sube, con su luz y, más abajo, su sombra;
-- alrededor de la línea la cara se oscurece apenas, sin correrse hacia ningún
-  lado: una sombra corrida la despega de la cara;
+- alrededor de ella la cara se oscurece apenas, sin correrse hacia ningún lado:
+  una sombra corrida la despega de la cara;
+- el borde de abajo del surco recoge un filo de luz;
+- el párpado y la mejilla llevan una luz muy tenue, menor que la de la frente.
+  Más fuerte, o con un pliegue marcado arriba, se lee como ojeras o como
+  anteojos;
 - la línea misma recoge algo de luz abajo, como el ojo abierto.
 
 Se probaron y se descartaron un arco grueso al centro y fino en las puntas (se
@@ -140,15 +144,32 @@ del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia l
 izquierda dejan asomar la esquina de arriba del tronco.
 
 **La cola** en alto es la cola de siempre, levantada: nace en el suelo, detrás
-del anca, sube pegada al lomo en una sola curva y se afina de a pocos hasta la
-punta, que se dobla un poco más hacia el cuerpo. Se dibuja desde su línea del
-medio, con un ancho en cada punto y un giro que nunca salta: un tramo casi recto
-seguido de un gancho se ve como un bastón. Así se vieron las tres primeras.
+del anca, sube en una sola curva, se afina a lo largo de todo el tramo alto y la
+punta se inclina hacia el cuerpo. Se dibuja desde su línea del medio, con un
+ancho en cada punto y un giro que nunca salta. Lo que se descartó, y por qué:
+
+- un tramo casi recto seguido de un gancho se ve como un bastón;
+- del mismo grosor de punta a punta, y con la punta roma, se ve como un tubo;
+- separada del anca, se ve como un asa. Tiene que salir de atrás de ella.
 
 Su luz y su sombra salen de su propio contorno: lo que queda de la cola al
 quitarle su copia corrida hacia la luz es el lado que no la mira (`sinCopia`, en
 `../luz.mjs`). Dos franjas corridas una medida fija se cruzan donde la cola se
-dobla y dejan una mancha opaca.
+dobla y dejan una mancha opaca. La luz no entra en la sombra que el cuerpo le
+echa a la cola: luz sobre sombra se ve sucia.
+
+**Cómo se revisa una cara antes de mostrarla.** Con dos miradas que no vieron
+el proceso:
+
+- una prueba a ciegas: alguien que ve solo el dibujo, sin ningún texto, dice qué
+  animal es, qué ánimo lee y qué le parece pegado, tieso o raro. Encontró lo que
+  la otra mirada pasó por alto: los ojos como calcomanías y la cola como bastón;
+- una dirección de arte, que juzga primero la silueta y la anatomía contra el
+  animal, y después la luz, las uniones y los tamaños chicos.
+
+Contento pasó dos rondas de cada una. Lo que señalaron del dibujo de base (la
+cabeza de frente sobre un cuerpo en tres cuartos, las patas de adelante como dos
+columnas) es de la pose principal, que ya estaba aprobada, y no se tocó aquí.
 
 **Hasta qué tamaño.** El ánimo se lee hasta unos 60 px de ancho. A 40 px los
 ojos cerrados son dos rayitas y ya no dicen nada: más chico que 60 px va la
@@ -169,7 +190,7 @@ que contradice al animal se lee mal aunque la luz esté bien:
 | Pensando | Mira a un lado, la cola quieta | Una cola que se sacude: es fastidio |
 | Preocupado, sin asustar | Las orejas giran hacia afuera, aparta un poco la cabeza, el cuerpo algo tieso, puede levantar apenas una pata | Orejas aplastadas o hacia atrás, ojos muy abiertos, el cuerpo agazapado, la cabeza más baja que los hombros: todo eso es miedo |
 | Dormido | Suelto, con las patas y la cola sin apretar | Hecho una bolita apretada, o encorvado con las patas metidas: se lee como enfermo |
-| Celebrando | Orejas arriba, ojos grandes, estira o levanta una pata, la cola en alto | El lomo arqueado y el pelo erizado |
+| Celebrando | Orejas arriba y al frente, estira o levanta una pata, la cola en alto | El lomo arqueado y el pelo erizado. Tampoco los ojos más grandes: un gato que juega los abre, pero en el dibujo se confunden con miedo |
 
 Las mismas orejas al frente con los ojos abiertos valen para atento y para
 ansioso: por eso preocupado necesita las orejas hacia afuera y la cabeza
