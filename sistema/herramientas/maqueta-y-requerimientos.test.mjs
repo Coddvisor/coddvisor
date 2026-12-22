@@ -117,12 +117,15 @@ const AYUDAS = `globalThis.__ver = {
     return true;
   },
   plano: (t) => String(t ?? '').replace(/\\s+/g, ' ').trim(),
+  // Quieta: la ruta ya no cambia y ningún panel sigue saliendo. Un panel que se cierra tarda hasta 160 ms en irse
+  // del todo; si la prueba sigue antes, el panel nuevo convive con el viejo y sus mismos «id» se leen del viejo.
+  // Se espera la condición (que no quede ninguno), no un tiempo.
   quieta: async () => {
     for (;;) {
       const antes = location.hash;
       await new Promise((r) => setTimeout(r, 0));
       await new Promise((r) => requestAnimationFrame(() => r()));
-      if (location.hash === antes) return;
+      if (location.hash === antes && !document.querySelector('.cerrando')) return;
     }
   },
 };`;
@@ -943,6 +946,18 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     assert.deepEqual((await locales(celular))[0], { id: 's1', nombre: 'La panadería', direccion: 'Av. Los Trigales 245', distrito: 'Comas', provincia: 'Lima', estado: '', revisada: false });
     await irEnMaqueta(celular, 'persona', 'postulacion-p1');
     assert.match(await texto(celular, '#app'), /El distrito de este puesto cambió\. Antes: Los Olivos, Lima\. Ahora: Comas, Lima\./);
+  });
+
+  test('RF-TAL-32, la prueba espera: tras guardar un local, el panel que se cierra ya salió antes de abrir el siguiente', async () => {
+    // Un panel que se cierra tarda en salir (sale por la derecha). Si la prueba sigue sin esperarlo, el siguiente panel
+    // convive con él y «#sd-dist», «#sd-dir» y «#sd-antes» se leen del viejo: la prueba toca lo que ya se fue.
+    await abrirLocales(celular);
+    await editarLocal(celular, 's1');
+    await elegir(celular, '#sd-nombre', 'La panadería');
+    await guardarLocal(celular);
+    assert.equal(await celular.evaluar(() => document.querySelectorAll('#capas .cerrando').length), 0, 'el panel que se cerró sigue en pantalla');
+    await editarLocal(celular, 's1');
+    assert.equal(await celular.evaluar(() => document.querySelectorAll('#capas #sd-dist').length), 1, 'dos paneles de local a la vez');
   });
 
   test('RF-TAL-32: quitar dice todo lo que lo impide; el quitado sigue a la vista y vuelve', async () => {

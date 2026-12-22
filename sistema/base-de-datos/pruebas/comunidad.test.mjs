@@ -691,12 +691,8 @@ describe('los catálogos', () => {
     const visibles = (await db.query('select codigo from comunidad.tamano where es_visible')).rows.map((r) => r.codigo).sort();
     assert.deepEqual(visibles, listas.tamanos.filter((x) => x.muestra).map((x) => x.codigo).sort());
     const delBlog = [...temas.matchAll(/^\s*id: '([a-z]+)',$/gm)].map((m) => m[1]).sort();
-    // «Buscar trabajo» (20261220120000) llega primero a la base y después al sitio: mientras el
-    // main del sitio no lo traiga, se espera igual. Cuando el sitio lo una, esta línea se quita y
-    // queda la igualdad exacta con el sitio (arquitectura/propuestas/sitio-en-su-repositorio.md).
-    const esperados = [...new Set([...delBlog, 'trabajo'])].sort();
-    assert.equal(esperados.length, 10);
-    assert.deepEqual(await codigos(`select codigo from comunidad.espacio where pais_codigo = 'PE' and tipo_codigo = 'tema'`), esperados);
+    assert.equal(delBlog.length, 10);
+    assert.deepEqual(await codigos(`select codigo from comunidad.espacio where pais_codigo = 'PE' and tipo_codigo = 'tema'`), delBlog);
   });
 
   test('un espacio por tema, por rubro y por región, y un solo «Oportunidades»', async () => {

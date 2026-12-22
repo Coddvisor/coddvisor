@@ -12,7 +12,7 @@ ruta: /talento/guias/liquidacion-y-vacaciones-al-dejar-un-trabajo/
 estado: borrador
 revision: abogado y contador
 redactado: 2026-12-15
-cierto_hasta: "2026-12-31, porque ese día vence la libre disposición de la CTS de la Ley 32322 y la sección sobre la CTS hay que reescribirla con lo que rija desde el 1-ene-2027; o antes si se publica el reglamento de la Ley 32353 (régimen de la micro y pequeña empresa), si el Congreso aprueba ampliar la libre disposición de la CTS o si el Ministerio de Trabajo actualiza su calculadora o su página de servicios"
+cierto_hasta: "2027-06-30, o antes si una ley nueva cambia el retiro de la CTS (al 20-dic-2026 hay un proyecto para volver al 100 % hasta 2028, sin aprobar), si se publica el reglamento de la Ley 32353 (régimen de la micro y pequeña empresa) o si SUNAFIL cambia los plazos que informa"
 datos:
   - clave: plazo_liquidacion
     valor: "48 horas desde el cese"
@@ -80,7 +80,7 @@ datos:
     vigente_desde: "[POR CONFIRMAR]"
     url: "https://www.gob.pe/institucion/sunafil/noticias/1396896-conoce-los-pagos-y-documentos-que-debe-darte-tu-empleador-tras-cesarte"
   - clave: cts_libre_disposicion_hasta
-    valor: "31-dic-2026: hasta esa fecha se puede disponer libremente del 100 % de los depósitos de CTS"
+    valor: "el retiro libre del 100 % de la CTS rigió solo hasta el 31-dic-2026"
     norma: "Ley 32322, disposición complementaria transitoria única (publicada el 9-may-2025; texto leído el 15-dic-2026)"
     vigente_desde: "2025-05-10 (día siguiente de su publicación; la ley no fija otra fecha)"
     url: "https://leyes.congreso.gob.pe/Documentos/2021_2026/ADLP/Texto_Consolidado/32322-TXM.pdf"
@@ -144,6 +144,8 @@ fuentes:
     fecha_lectura: 2026-12-15
   - titulo: "El Peruano, proyecto para ampliar la libre disponibilidad de la CTS hasta 2028"
     url: "https://elperuano.pe/noticia/308663--congreso-proponen-ampliar-libre-disposicion-de-la-cts-hasta-diciembre-de-2028"
+  - titulo: "El Peruano, la última CTS que se puede retirar al 100 % y las reglas desde 2027"
+    url: "https://www.elperuano.pe/noticia/308646-la-ultima-cts-que-podras-retirar-al-100-cinco-decisiones-que-debes-tomar-antes-de-que-cambien-las-reglas-en-2027"
     fecha_norma: 2026-11-09
     fecha_lectura: 2026-12-15
 ---
@@ -201,15 +203,15 @@ Si no sabe cuál es su caso, pregunte por escrito al negocio si está inscrito e
 
 Las notas de SUNAFIL sobre el plazo de pago no separan por tamaño de negocio: falta confirmar si es igual en micro y pequeña empresa. [POR CONFIRMAR]
 
-Una ley nueva (Ley 32353) reemplazaría este régimen, pero [entra en vigencia al día siguiente de que se publique su reglamento]{dato=ley_32353_vigencia}. Al 15-dic-2026 no se encontró ninguno. [POR CONFIRMAR]
+Una ley nueva (Ley 32353) reemplazaría este régimen, pero [entra en vigencia al día siguiente de que se publique su reglamento]{dato=ley_32353_vigencia}. Al 20-dic-2026 no se encontró ninguno.
 
 ## Su CTS: cuándo puede retirarla
 
 **Si ya dejó el trabajo,** retira su CTS ya depositada con la constancia de cese. No necesita ninguna ley especial.
 
-**Si sigue trabajando,** una ley temporal, la Ley 32322, permite retirar la CTS sin haber dejado el trabajo **hasta el 31 de diciembre de 2026**: [hasta esa fecha se puede disponer libremente del 100 % de los depósitos de CTS]{dato=cts_libre_disposicion_hasta}. Quedan pocos días.
+**Si sigue trabajando,** desde el 1 de enero de 2027 rige la regla de la Ley 32322: [retiros parciales de libre disposición de hasta el 50 % del depósito CTS y sus intereses; el 100 % si hay diagnóstico de cáncer o enfermedad terminal acreditados]{dato=cts_retiro_parcial_regla}. Lo que quede en su cuenta lo cuida si un día se queda sin trabajo.
 
-Después, según la misma ley, la regla es la de [retiros parciales de libre disposición de hasta el 50 % del depósito CTS y sus intereses; el 100 % si hay diagnóstico de cáncer o enfermedad terminal acreditados]{dato=cts_retiro_parcial_regla}. Antes de retirar, pregunte a su banco qué rige hoy.
+Quizá escuchó que se podía sacar toda la CTS: [el retiro libre del 100 % de la CTS rigió solo hasta el 31-dic-2026]{dato=cts_libre_disposicion_hasta}. Si el Congreso aprueba otra ley, esto puede cambiar. Antes de retirar, pregunte a su banco cuánto puede sacar hoy.
 
 ## Si no le pagan: paso a paso
 
@@ -254,7 +256,7 @@ Este texto no es asesoría legal. Un abogado y un contador deben confirmar:
 1. Que las 48 horas aplican por igual a todos los regímenes, incluida la micro y pequeña empresa, y a toda causa de cese, y su norma de origen (se leyeron las notas de SUNAFIL de 2022 y 2026, no la norma; la guía MYPE de 2021 no se pudo reabrir el 15-dic-2026 por bloqueo del sitio). [POR CONFIRMAR]
 2. Cómo se calculan las vacaciones truncas en micro y pequeña empresa (15 días por año): el ejemplo es del régimen general. La fórmula de dozavos y treintavos, el mes de servicios y la remuneración computable sí se leyeron en el DL 713 (arts. 15 y 22) y en el DS 012-92-TR (art. 23).
 3. La tabla MYPE viene de una guía de 2021 y de las cifras que repite la Ley 32353 (arts. 44.3 y 49), que aún no rige. Ley 32353: sin reglamento hasta el 15-dic-2026 (búsqueda, sin hallar ninguno). Falta confirmar la regla de quien ya trabajaba antes de la inscripción en el REMYPE y la indemnización por despido en micro y pequeña empresa. [POR CONFIRMAR]
-4. CTS de libre disposición (Ley 32322): se leyó el texto (100 % hasta el 31-dic-2026; regla permanente de 50 %). Falta confirmar qué rige desde el 1-ene-2027, si se aprobó la prórroga y cómo lo aplican los bancos. Esta sección debe reescribirse antes de publicar. [POR CONFIRMAR]
+4. CTS (Ley 32322): la sección se reescribió el 20-dic-2026 para lo que rige desde el 1-ene-2027 (retiro parcial de hasta 50 %; 100 % solo por cáncer o enfermedad terminal). Al 20-dic-2026, el proyecto que amplía el retiro del 100 % hasta el 31-dic-2028 solo estaba admitido en la Comisión de Trabajo de la Cámara de Diputados, sin aprobar (notas de Infobae del 10-dic-2026 y de Altavoz). Si se aprueba, hay que cambiar esta sección y la clave `cts_libre_disposicion_hasta`. Falta confirmar cómo aplican los bancos el 50 % (sobre el saldo o sobre cada depósito). [POR CONFIRMAR]
 5. Plazo para reclamar los beneficios pendientes (prescripción; la Ley 27321 lo fijaría en cuatro años desde el cese, no se leyó su texto ni se confirmó que siga igual) y derechos de quien trabajó sin planilla. El plazo de 30 días para demandar un despido (TUO del DL 728, art. 36) sí se leyó, pero no se confirmó si fue modificado. [POR CONFIRMAR]
 6. Que los servicios del Centro de Servicios Laborales y sus requisitos siguen vigentes, y su equivalente fuera de Lima. La calculadora oficial para micro y pequeña empresa no se pudo abrir. [POR CONFIRMAR]
 7. La denuncia en línea y la línea 0 800 16872: la página de SUNAFIL tiene último cambio de 2020 (no se pudo reabrir el 15-dic-2026 por bloqueo del sitio; los datos se contrastaron con notas de El Peruano y de SUNAFIL).

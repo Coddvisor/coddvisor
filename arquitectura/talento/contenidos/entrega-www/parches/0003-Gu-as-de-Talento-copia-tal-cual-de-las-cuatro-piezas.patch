@@ -1,0 +1,767 @@
+From a4d1a9ec4a36ac38003a420190328a91e5801b90 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:38:39 +0000
+Subject: [PATCH 03/22] =?UTF-8?q?Gu=C3=ADas=20de=20Talento:=20copia=20tal?=
+ =?UTF-8?q?=20cual=20de=20las=20cuatro=20piezas=20en=20borrador?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Ninguna se publica: su estado sigue en borrador.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ .../guias/cv-en-el-celular-sin-experiencia.md | 219 ++++++++++++++++++
+ .../guias/hableme-de-usted-como-responder.md  | 153 ++++++++++++
+ .../guias/pedir-trabajo-por-whatsapp.md       | 168 ++++++++++++++
+ .../preguntas-dificiles-de-entrevista.md      | 176 ++++++++++++++
+ 4 files changed, 716 insertions(+)
+ create mode 100644 src/talento/guias/cv-en-el-celular-sin-experiencia.md
+ create mode 100644 src/talento/guias/hableme-de-usted-como-responder.md
+ create mode 100644 src/talento/guias/pedir-trabajo-por-whatsapp.md
+ create mode 100644 src/talento/guias/preguntas-dificiles-de-entrevista.md
+
+diff --git a/src/talento/guias/cv-en-el-celular-sin-experiencia.md b/src/talento/guias/cv-en-el-celular-sin-experiencia.md
+new file mode 100644
+index 0000000..065f575
+--- /dev/null
++++ b/src/talento/guias/cv-en-el-celular-sin-experiencia.md
+@@ -0,0 +1,219 @@
++---
++codigo: TAL-G-03
++titulo: Su CV en el celular, paso a paso, sin experiencia
++descripcion: "Arme su CV en el celular aunque no tenga experiencia: qué poner, qué no, un ejemplo por oficio y cómo enviarlo en PDF por WhatsApp."
++busca:
++  - cv sin experiencia
++  - como hacer un cv en el celular
++  - cv sin experiencia ejemplos peru
++  - como enviar mi cv por whatsapp en pdf
++publico: persona
++ruta: /talento/guias/cv-en-el-celular-sin-experiencia/
++estado: borrador
++revision: ninguna
++redactado: 2026-12-15
++cierto_hasta: 2027-06-30, o antes si cambian los pasos de WhatsApp o de Documentos de Google, o salen nuevas alertas sobre ofertas falsas
++datos: []
++fuentes:
++  - titulo: Ministerio de Trabajo, alerta sobre ofertas de trabajo falsas (El Peruano)
++    url: https://elperuano.pe/noticia/310717
++    fecha_norma: 2026-12-10
++    fecha_lectura: 2026-12-16
++  - titulo: Autoridad Nacional de Protección de Datos Personales, alerta sobre falsas ofertas de trabajo
++    url: https://www.gob.pe/institucion/minjus/noticias/1177029
++    fecha_norma: 2025-05-28
++    fecha_lectura: 2026-12-16
++---
++
++# Su CV en el celular, paso a paso, sin experiencia
++
++*Sin revisión externa todavía.*
++
++**La respuesta corta:** su CV (la hoja donde cuenta quién es y qué sabe hacer) cabe en una página. Lo escribe en el celular y lo envía por WhatsApp en PDF, un archivo que se ve igual en todos los celulares.
++Sin experiencia, llénelo con lo que ya sabe hacer: estudios, cursos o ayuda en el negocio familiar. Ponga también los días y horas que puede trabajar.
++
++## Si solo tiene un minuto
++
++1. Arriba: su nombre, su celular con WhatsApp y su distrito.
++2. Un perfil de dos líneas: cómo trabaja usted.
++3. Una línea: qué trabajo busca, en qué turno y desde cuándo puede empezar.
++4. Lo que sabe hacer, con ejemplos y con el tiempo que lo hace.
++5. Sus estudios o cursos.
++6. Una o dos referencias, con permiso de cada persona.
++7. No ponga el número de DNI (documento de identidad), ni foto, ni edad, ni estado civil.
++8. Guárdelo en PDF y envíelo solo a un número en el que pueda confiar.
++
++## Paso 1: Ponga solo lo que el negocio necesita para escribirle
++
++- Nombre y apellidos.
++- Celular con WhatsApp.
++- Distrito donde vive, por ejemplo «Comas». No hace falta la dirección completa.
++
++Con eso el negocio ya puede escribirle o llamarle. Póngalo arriba, con letra grande.
++
++## Paso 2: Escriba su perfil en dos líneas
++
++El perfil dice cómo es usted para ese trabajo. Va debajo de sus datos. En la primera línea, cuente qué le gusta o qué hace bien. En la segunda, una cualidad que pueda demostrar.
++
++Ejemplo inventado: «Me gusta atender y explicar con paciencia. Llego a la hora y llevo bien la cuenta del vuelto.»
++
++Escriba solo cualidades ciertas. En el paso 7 hay un perfil para cada oficio, y antes, una hoja completa.
++
++## Paso 3: Diga qué busca y cuándo puede trabajar
++
++Escriba una línea con tres datos: el puesto, el turno y desde cuándo puede empezar.
++
++Ejemplo: «Busco trabajo en atención de mesas, turno tarde o noche. Puedo empezar la próxima semana.»
++
++Quien lee muchos CV mira rápido. Esta línea le dice si usted encaja.
++
++## Paso 4: Qué poner cuando no hay experiencia
++
++Todo lo que ya hace cuenta. Hay tres lugares donde buscar:
++
++1. **Estudios y cursos.** Secundaria, instituto, CETPRO (centro de educación técnico-productiva, donde se aprende un oficio) o un curso corto. Con el año. Ejemplo: «Secundaria completa, [año].»
++2. **Ayuda en la casa o en el negocio familiar.** Atender la tienda, cocinar para varias personas, cuidar el almacén, hacer repartos. Escríbalo tal como fue, con el tiempo que lleva: «Atiendo la bodega de mi familia por las tardes, desde hace dos años.» No escriba que trabajó en una empresa si no fue así. En la entrevista le piden detalles.
++3. **Disponibilidad.** Los días, las horas, y si puede trabajar fines de semana o feriados.
++
++## Paso 5: Ponga sus referencias
++
++Una referencia es una persona que conoce cómo trabaja usted y puede contarlo. No necesita haber tenido contrato. Puede ser alguien a quien ayuda en su negocio o quien dictó su curso.
++
++Escriba su nombre, de dónde le conoce y su celular. Con una o dos basta.
++
++**Pida permiso antes de dar el número de otra persona.** Pregúntele si acepta que le llamen. Si no acepta o no le responde, no ponga sus datos.
++
++Si prefiere no escribir números ajenos, ponga: «Referencias: se las doy si me las piden».
++
++## Paso 6: Qué NO poner
++
++- **El número de DNI.** Puede escribir «Tengo DNI». Nuestro consejo: dé el número cuando el negocio ya le ofrezca el trabajo y usted haya comprobado que existe. Nunca lo envíe a quien se lo pide por un enlace ni a un número que no pueda comprobar.
++- **Foto.** No es necesaria para postular. Si un aviso la pide como obligatoria, pregunte para qué.
++- **Estado civil, hijos o planes de tenerlos, religión, edad, enfermedades.** Nuestro consejo: no los escriba. No dicen cómo trabaja usted.
++- **Fecha de nacimiento y dirección exacta.**
++- **Sueldo que espera**, si no se lo piden. Se conversa después.
++
++## Así queda la hoja completa
++
++Copie este orden. Cambie lo que está entre corchetes.
++
++> **[Nombre y apellidos]**
++>
++> Celular con WhatsApp: [número]
++>
++> Distrito: [distrito]
++>
++> **Perfil:** [dos líneas sobre cómo trabaja usted]
++>
++> **Busco:** [puesto], turno [mañana, tarde o noche]. Puedo empezar [fecha].
++>
++> **Sé hacer:** [lo que hace, y desde cuándo]
++>
++> **Estudios:** [secundaria, instituto o curso, con el año]
++>
++> **Disponibilidad:** [días y horas]
++>
++> **Referencia:** [nombre], [de dónde le conoce], [celular]
++
++## Paso 7: Un ejemplo por oficio
++
++Son ejemplos inventados. Cambie los datos por los suyos y no copie lo que no sea cierto. Lo que está entre corchetes se cambia y los corchetes se borran. Borre lo que no tenga: un curso, la bicicleta o la licencia.
++
++**Ayudante de cocina**
++- Perfil: Me gusta la cocina y tener todo en orden. Llego a la hora.
++- Busco: ayudante de cocina, turno mañana. Puedo empezar el lunes.
++- Sé hacer: pelar y cortar verduras, lavar y ordenar la cocina. Ayudo en el negocio de menús de mi familia los fines de semana desde hace [dos años].
++- Estudios: secundaria completa. [Curso de manipulación de alimentos, año].
++- Referencia: [nombre y apellido], quien compra menús para su equipo cada semana, [celular].
++
++**Ventas**
++- Perfil: Me gusta atender y explicar con paciencia. Llevo bien la cuenta del vuelto.
++- Busco: ventas en tienda, de lunes a sábado. Puedo empezar [fecha].
++- Sé hacer: atender a clientes, cobrar y dar vuelto, ordenar mercadería. Atiendo la bodega de mi familia por las tardes.
++- Estudios: secundaria completa. [Curso de atención al cliente, año].
++- Referencia: [nombre y apellido], quien dictó mi curso de atención al cliente, [celular].
++
++**Atención de mesas**
++- Perfil: Trato bien a quien atiendo. Mantengo la calma cuando hay mucha gente.
++- Busco: atención de mesas, turno tarde o noche, incluso feriados. Puedo empezar [fecha].
++- Sé hacer: tomar pedidos, llevar platos, limpiar mesas. Apoyo en reuniones familiares de [30] personas.
++- Referencia: [nombre y apellido], en cuyas reuniones ayudo a servir, [celular].
++
++**Almacén**
++- Perfil: Cuento dos veces antes de anotar. Cuido las cajas y los productos.
++- Busco: almacén, jornada completa. Puedo empezar [fecha].
++- Sé hacer: contar, ordenar y rotular cajas, llevar un cuaderno de entradas y salidas. Puedo estar de pie y mover cajas con cuidado.
++- Estudios: secundaria completa.
++- Referencia: [nombre y apellido], quien me enseñó a llevar el cuaderno de almacén, [celular].
++
++**Reparto**
++- Perfil: Conozco bien mi zona. Aviso a tiempo si hay una demora.
++- Busco: reparto en moto o bicicleta, zona norte. Puedo empezar [fecha].
++- Sé hacer: entregar pedidos a tiempo, cuidar el producto y llevar la cuenta del dinero. Hago los mandados del negocio familiar.
++- [Tengo bicicleta o moto propia.]
++- [Tengo licencia de conducir.]
++- Referencia: [nombre y apellido], a quien hago entregas cada semana, [celular].
++
++**Limpieza**
++- Perfil: Dejo cada lugar limpio y ordenado. Cumplo el horario que me dan.
++- Busco: limpieza de locales u oficinas, turno mañana. Puedo empezar [fecha].
++- Sé hacer: barrer, trapear, limpiar baños y ordenar. Me encargo de la limpieza del taller de mi familia.
++- Disponibilidad: lunes a sábado desde las 6 a. m.
++- Referencia: [nombre y apellido], de un local que he limpiado, [celular].
++
++## Paso 8: Guárdelo en PDF
++
++1. Abra una aplicación para escribir documentos y escriba su CV. Por ejemplo, Documentos de Google, que pide una cuenta de Google (Gmail).
++2. En Documentos de Google, toque los tres puntos (arriba a la derecha), luego «Compartir y exportar», «Guardar como» y elija **PDF**. Los nombres cambian según la versión: también puede decir «Enviar una copia» o «Descargar».
++3. Póngale un nombre claro: «CV», su nombre y apellido, y el trabajo que busca. Ejemplo: «CV [su nombre y apellido] ayudante de cocina». Cambie lo que está entre corchetes.
++
++Guárdelo en la carpeta «Descargas» o «Documentos». Envíese una copia por WhatsApp a su propio número: así no la pierde si cambia de celular. Si el celular es compartido, borre el archivo después de enviarlo.
++
++## Paso 9: Envíelo por WhatsApp
++
++Envíelo solo si el número salió en un aviso publicado, en un cartel del local o se lo dio alguien de confianza. Si duda, pase por el local. Si le piden un pago, no envíe nada.
++
++1. Abra el chat con el número del aviso.
++2. Toque el clip (en Android) o el «+» (en iPhone) y elija **Documento**.
++3. Escoja su PDF y toque enviar.
++4. Escriba un mensaje con su nombre y el puesto: «Buenas tardes, soy [nombre]. Postulo al puesto de [puesto]. Adjunto mi CV.»
++
++Los menús cambian según la versión de WhatsApp. Si no encuentra «Documento», busque el ícono del clip.
++
++## Errores comunes
++
++- Mandar el CV en foto del papel: se lee mal y pesa mucho.
++- Enviarlo a un número que no sabe de quién es.
++- Poner experiencia inventada: en la entrevista le piden detalles.
++- Hacer un CV de tres páginas. Una basta.
++
++## Preguntas frecuentes
++
++**¿Necesito un CV para cualquier trabajo?** No siempre. Muchos negocios aceptan un mensaje de WhatsApp con su nombre, oficio y horario. Pero tener el CV listo le ahorra tiempo.
++
++**¿Pongo foto?** No hace falta. Si el puesto exige verle la cara, el negocio lo pedirá en la entrevista.
++
++**¿Qué hago si no tengo correo?** Puede postular por WhatsApp sin correo. Para Documentos de Google y para muchos trámites sí conviene crear uno.
++
++**¿Y si el aviso me pide dinero o fotos del DNI?** No siga y no envíe nada. El Ministerio de Trabajo advierte que una oferta legítima no exige pagos. La autoridad de datos personales pide no dar datos por enlaces desconocidos.
++
++## Qué sigue
++
++- [Cómo pedir trabajo por WhatsApp, con ejemplos](../pedir-trabajo-por-whatsapp/)
++- [Cómo responder «hábleme de usted» en una entrevista](../hableme-de-usted-como-responder/)
++- [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles](../preguntas-dificiles-de-entrevista/)
++
++<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados)
++Cuando tenga su CV listo, postule a avisos con sueldo en Coddvisor Talento: postular no le cuesta nada.
++-->
++
++## Para quien revisa
++
++No pide revisión externa: no trae cifras ni normas de ley. Una persona de Coddvisor lee estas afirmaciones antes de publicar.
++
++1. «Una oferta legítima no exige pagos» sale de la nota del Ministerio de Trabajo del 10-dic-2026. No dar datos por enlaces desconocidos sale de la de Protección de Datos (28-may-2025). Ambas se leyeron el 16-dic-2026.
++2. La nota de Protección de Datos no menciona el DNI. No enviarlo es consejo de Coddvisor.
++3. Todo lo demás es consejo de Coddvisor, no de una autoridad: qué poner y qué no, el perfil, las referencias y pedir permiso.
++4. Los ejemplos son inventados. Las referencias van con corchetes, sin nombres ni números.
++5. Los pasos de WhatsApp (clip o «+», «Documento») y de Documentos de Google se describen de memoria. Comprobar en una versión actual de Android y de iPhone.
++6. Los enlaces van solo a las otras tres guías que se publican juntas con esta. `preguntas-dificiles-de-entrevista` se escribió a la vez que esta revisión: las cuatro deben publicarse juntas.
+diff --git a/src/talento/guias/hableme-de-usted-como-responder.md b/src/talento/guias/hableme-de-usted-como-responder.md
+new file mode 100644
+index 0000000..f76bc82
+--- /dev/null
++++ b/src/talento/guias/hableme-de-usted-como-responder.md
+@@ -0,0 +1,153 @@
++---
++codigo: TAL-G-04
++titulo: Cómo responder «hábleme de usted» en una entrevista
++descripcion: Responda «hábleme de usted» en menos de un minuto con tres ejemplos de oficios, y prepare sus pretensiones salariales, motivo y disponibilidad.
++busca:
++  - hábleme de usted
++  - qué responder en una entrevista de trabajo
++  - entrevista de trabajo preguntas y respuestas sin experiencia
++  - pretensiones salariales
++publico: persona
++ruta: /talento/guias/hableme-de-usted-como-responder/
++estado: borrador
++revision: ninguna
++redactado: 2026-12-15
++cierto_hasta: 2027-06-30, o antes si salen nuevas alertas oficiales sobre cobros a quien postula
++datos: []
++fuentes:
++  - titulo: Alerta del Ministerio de Trabajo sobre ofertas de trabajo falsas (El Peruano)
++    url: https://elperuano.pe/noticia/310717
++    fecha_norma: 2026-12-10
++    fecha_lectura: 2026-12-16
++  - titulo: Alerta del Ministerio de Trabajo sobre ofertas de trabajo falsas, segunda nota (El Peruano)
++    url: https://elperuano.pe/noticia/310843
++    fecha_norma: 2026-12-11
++    fecha_lectura: 2026-12-16
++---
++
++# Cómo responder «hábleme de usted» en una entrevista
++
++*Sin revisión externa todavía.*
++
++**La respuesta corta.** Diga tres cosas en menos de un minuto: quién es, qué sabe hacer y qué trabajo busca. Por ejemplo: «Me llamo Luis. Atendí una bodega dos años. Busco un puesto en ventas.»
++
++**Copie y complete:** «Me llamo ___. Sé hacer ___ y ___. Busco ___, porque ___.»
++
++Para el sueldo, el motivo y la disponibilidad (los días y horas en que puede trabajar), prepare una frase de cada uno antes de ir. Más abajo las tiene.
++
++## Por qué se lo preguntan
++
++«Hábleme de usted» no es una trampa. Quien entrevista quiere saber, en poco tiempo, si usted puede hacer el trabajo y si le sirve su horario.
++
++Quien responde sin orden cuenta cosas que no sirven. Quien responde en tres partes se hace entender.
++
++## La fórmula: tres partes
++
++1. **Quién soy.** Su nombre, el distrito donde vive y una frase que lo describe. Una sola.
++2. **Qué sé hacer.** Dos cosas concretas que se parezcan al puesto. Si ya trabajó, diga qué hacía. Si es su primer trabajo, diga qué ha hecho en casa, en un negocio familiar o en un curso.
++3. **Qué busco.** El tipo de trabajo que quiere y por qué en este negocio. Termine con esto: es lo que más se recuerda.
++
++Practique en voz alta, con un reloj. Si pasa de un minuto, quite algo.
++
++## Tres ejemplos
++
++Son modelos. Cambie los datos por los suyos y use sus propias palabras.
++
++**Ayudante de cocina.**
++«Me llamo Mario, vivo en Comas y me gusta que la cocina esté ordenada. Trabajé dos años ayudando en el negocio de comida de mi familia: picaba, dejaba listos los ingredientes y mantenía todo limpio. Sé seguir una receta y trabajar rápido en el almuerzo. Este negocio me queda a veinte minutos de mi casa. Busco una cocina estable donde pueda aprender más.»
++
++**Ventas, sin experiencia con contrato.**
++«Soy Rosa y vivo en Ate. Todavía no he tenido un trabajo formal. Atendí la bodega de mis tíos los fines de semana: cobraba, daba vuelto y avisaba cuando algo se acababa. Me llevo bien con la gente y soy puntual. Busco un puesto en ventas donde me enseñen el producto y pueda crecer en el negocio.»
++
++**Reparto.**
++«Mi nombre es Carmen y conozco bien los distritos de Lima Norte. Hace un año hago reparto de pedidos con mi moto. Cuido el pedido y, si voy a demorar, aviso. También llevo la cuenta de lo que entrego. Busco un negocio que reparta todos los días y algo estable.»
++
++Fíjese en lo que tienen en común: cada una se dice en menos de un minuto, usa un dato concreto y termina con lo que la persona busca.
++
++## Las otras preguntas más frecuentes
++
++### «¿Por qué quiere este trabajo?»
++
++Responda con algo del negocio y algo suyo. Antes de ir, mire el aviso y el lugar: qué venden y qué horario piden. Por ejemplo: «Vi que atienden hasta tarde y necesito un horario de tarde. Además me gusta tratar con clientes.»
++
++Evite «porque necesito el dinero». Es cierto, pero no explica por qué quiere este negocio.
++
++### «¿Cuánto espera ganar?» (pretensiones salariales)
++
++También lo preguntan así: «¿Cuáles son sus pretensiones salariales?». Quiere decir cuánto espera ganar.
++
++Antes de ir, mire cuánto es el sueldo mínimo en [nuestra página sobre el sueldo mínimo](https://www.coddvisor.com/blog/sueldo-minimo/). Está escrita para dueños de negocio. Después mire si el aviso ya dice el sueldo.
++
++- Si lo dice y le parece bien, responda: «Vi el sueldo del aviso y me interesa.»
++- Si no lo dice, pregunte: «¿Cuál es el sueldo del puesto y cómo se paga?»
++- Si le piden un número, averigüe antes cuánto pagan puestos parecidos en su zona.
++
++Pregunte siempre cuántas horas son y cómo calculan el pago.
++
++Cuando le ofrezcan el puesto, y antes de aceptar, pregunte: «¿Voy a estar en planilla y me darán boleta de pago?». Estar en planilla es que el negocio le anote como parte de su personal. La boleta es el papel con lo que le pagan y le descuentan.
++
++### «¿Qué disponibilidad tiene?»
++
++Quieren saber qué días y a qué horas puede venir. Dígalo con claridad: «Puedo de lunes a sábado, de 8 de la mañana a 5 de la tarde. Los domingos no.»
++
++Si estudia o cuida a un familiar, dígalo en una frase, sin pedir disculpas. Es mejor que lo sepan hoy a que lo descubran al mes.
++
++### «¿Por qué dejó su último trabajo?»
++
++Diga el hecho y mire hacia adelante: «El negocio cerró» o «Buscaba un horario fijo». No hable mal de nadie. Aunque tenga razón, suena a que hablará igual de este negocio.
++
++## Si le preguntan por sus hijos, su estado civil, su salud o su religión
++
++Son temas de su vida privada. Nuestro consejo: cuente solo lo que usted quiera contar.
++
++Puede responder con amabilidad: «Prefiero no entrar en eso. Sí le aseguro que puedo cumplir el horario del aviso.» Diga lo del horario solo si es cierto.
++
++Si le preguntan su edad o si ya es mayor de edad, contéstelo sin problema.
++
++## Errores comunes
++
++- **Aprender el texto de memoria.** Suena duro. Aprenda las tres ideas, no las palabras.
++- **Contar toda la vida.** Con dos cosas que sabe hacer es suficiente.
++- **Decir «lo que sea» o «cualquier cosa».** Parece que no le importa el puesto. Elija una cosa.
++- **Mentir en lo que sabe hacer.** En la práctica del primer día se nota. Diga lo que sí hizo, aunque sea poco.
++- **Hablar mal del trabajo anterior.**
++- **Llegar sin saber a qué negocio va.** Dos minutos mirando el aviso y la dirección cambian la entrevista.
++- **Pagar por la entrevista o por un «curso obligatorio».** El Ministerio de Trabajo advierte que una oferta legítima no exige pagos. No pague.
++
++## Preguntas frecuentes
++
++**¿Cuánto debe durar mi respuesta a «hábleme de usted»?**
++Entre 30 segundos y un minuto. Si quien entrevista quiere más, lo pedirá con otra pregunta.
++
++**¿Y si es mi primer trabajo y no tengo experiencia?**
++Cuente lo que ha hecho aunque no le hayan pagado: ayudar en un negocio familiar, un curso, el colegio o un voluntariado. Lo importante es que se parezca a lo que el puesto necesita.
++
++**¿Debo hablar de mi familia o de mis problemas?**
++No hace falta. Diga solo lo que afecta su horario o su disponibilidad, en una frase.
++
++**¿Puedo llevar mis respuestas escritas?**
++Puede llevar notas con las tres ideas, pero mire a la persona al hablar. Lo mejor es practicar hasta que no las necesite.
++
++**¿Qué hago si no sé responder una pregunta?**
++Diga con calma: «No lo he hecho, pero puedo aprenderlo.» Es mejor que inventar.
++
++## Qué sigue
++
++- [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles](/talento/guias/preguntas-dificiles-de-entrevista/)
++- [Cómo pedir trabajo por WhatsApp, con ejemplos](/talento/guias/pedir-trabajo-por-whatsapp/)
++- [Su CV en el celular, paso a paso, sin experiencia](/talento/guias/cv-en-el-celular-sin-experiencia/)
++
++<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
++<!-- Cuando tenga su respuesta lista, vea los avisos con sueldo y horario en Coddvisor Talento: postular no le cuesta nada. -->
++
++## Para quien revisa
++
++No pide revisión externa: no trae cifras ni normas de ley. Una persona de Coddvisor lee estas afirmaciones antes de publicar.
++
++1. «Una oferta legítima no exige pagos» sale de las notas del Ministerio de Trabajo del 10 y 11-dic-2026, leídas el 16-dic-2026.
++2. Son consejo de Coddvisor, no de una autoridad: la fórmula, los tiempos, las respuestas sobre sueldo y vida privada, y los errores comunes.
++3. El sueldo mínimo no se escribe aquí. Se enlaza [la página del blog](https://www.coddvisor.com/blog/sueldo-minimo/), que respondió 200 el 16-dic-2026 y está escrita para dueños de negocio.
++4. La explicación de «planilla» y de «boleta» es la de uso común, dicha en simple.
++5. Los ejemplos de respuesta son inventados y no citan a ninguna persona ni negocio real.
++6. Los enlaces van solo a las otras tres guías que se publican juntas con esta. `preguntas-dificiles-de-entrevista` se escribió a la vez que esta revisión: las cuatro deben publicarse juntas.
++7. La invitación a Talento sigue apagada hasta que Talento abra del todo, sin lista de invitados.
+diff --git a/src/talento/guias/pedir-trabajo-por-whatsapp.md b/src/talento/guias/pedir-trabajo-por-whatsapp.md
+new file mode 100644
+index 0000000..b8d2050
+--- /dev/null
++++ b/src/talento/guias/pedir-trabajo-por-whatsapp.md
+@@ -0,0 +1,168 @@
++---
++codigo: TAL-G-01
++titulo: "Cómo pedir trabajo por WhatsApp: mensajes para copiar"
++descripcion: Mensajes cortos por oficio para pedir trabajo por WhatsApp, qué preguntar, qué no mandar y por qué no debe pagar por postular.
++busca:
++  - mensaje para pedir trabajo por whatsapp
++  - como pedir trabajo por whatsapp
++  - que escribir para pedir trabajo por whatsapp
++publico: persona
++ruta: /talento/guias/pedir-trabajo-por-whatsapp/
++estado: borrador
++revision: ninguna
++redactado: 2026-12-15
++cierto_hasta: 2027-06-30, o antes si salen nuevas alertas oficiales sobre cobros a quien postula
++datos: []
++fuentes:
++  - titulo: Ministerio de Trabajo, alerta sobre ofertas falsas (El Peruano)
++    url: https://elperuano.pe/noticia/310717
++    fecha_norma: 2026-12-10
++    fecha_lectura: 2026-12-16
++  - titulo: Ministerio de Trabajo, segunda alerta sobre ofertas falsas (El Peruano)
++    url: https://elperuano.pe/noticia/310843
++    fecha_norma: 2026-12-11
++    fecha_lectura: 2026-12-16
++  - titulo: Autoridad Nacional de Protección de Datos, alerta por falsos cursos obligatorios
++    url: https://www.gob.pe/institucion/minjus/noticias/1177029
++    fecha_norma: 2025-05-28
++    fecha_lectura: 2026-12-16
++  - titulo: Fiscalía, convocatoria falsa que cobraba una capacitación
++    url: https://www.gob.pe/institucion/mpfn/noticias/1361552
++    fecha_norma: 2026-03-04
++    fecha_lectura: 2026-12-16
++---
++
++# Cómo pedir trabajo por WhatsApp: mensajes para copiar
++
++*Sin revisión externa todavía.*
++
++**La respuesta corta:** escriba cuatro líneas: su nombre, el puesto que pide, su distrito y cuándo puede empezar. No mande su DNI (documento de identidad) ni la dirección de su casa.
++
++**Una regla para todo:** un negocio que ofrece trabajo de verdad no le cobra por postular. Si le piden dinero, no pague y deje de responder.
++
++## Paso 1. Escriba de día
++
++Escriba cuando el negocio está abierto. Por ejemplo, entre las 9 de la mañana y las 5 de la tarde. Es un consejo nuestro, no una norma. Un mensaje a media noche parece apurado y se pierde entre otros.
++
++Si el aviso dice a qué hora llamar o escribir, haga lo que dice el aviso.
++
++## Paso 2. Copie el mensaje base
++
++Cambie lo que está entre corchetes y borre los corchetes. Por ejemplo, donde dice [distrito], escriba «Comas».
++
++> Buenos días. Me llamo [nombre y apellido]. Vi su aviso de [puesto]. Vivo en [distrito] y puedo empezar [esta semana / el lunes]. ¿Me indica cómo postular? Gracias.
++
++Si ya pasó el mediodía, escriba «Buenas tardes» en vez de «Buenos días».
++
++No escriba solo «hola, ¿hay trabajo?»: quien lee no sabe qué puesto pide. El mensaje base es corto a propósito. Quien contrata recibe muchos mensajes y lee solo los primeros segundos.
++
++## Paso 3. Elija el mensaje de su oficio
++
++Escriba solo lo que sea cierto. Si no tiene experiencia, dígalo con confianza. Antes de enviar, lea el texto: no debe quedar ningún corchete.
++
++**Ayudante de cocina**
++
++> Buenos días. Soy [nombre]. Vi su aviso de ayudante de cocina. Sé [cortar, lavar y ordenar: ponga lo que de verdad sabe]. Puedo trabajar [turno] y empezar [fecha]. Vivo en [distrito]. ¿Cuándo puedo ir a conversar?
++
++**Ventas**
++
++> Buenos días. Soy [nombre]. Me interesa el puesto de ventas que publicó. [He atendido clientes en la tienda de mi familia / Me gusta atender y aprendo rápido]. Puedo trabajar [fines de semana / turno tarde] y empezar [fecha]. Vivo en [distrito]. ¿Me indica cómo postular?
++
++**Atención de mesas**
++
++> Buenos días. Soy [nombre]. Vi su aviso de atención de mesas. Puedo trabajar [noches / fines de semana] y empezar [fecha]. Vivo en [distrito]. ¿Me puede decir cuándo hacen entrevistas?
++
++**Almacén**
++
++> Buenos días. Soy [nombre]. Vi su aviso de almacén. Sé [ordenar y contar mercadería]. Puedo empezar [fecha]. Vivo en [distrito]. ¿Me indica cómo postular?
++
++**Reparto**
++
++> Buenos días. Soy [nombre]. Vi su aviso de reparto. Conozco [distritos] y tengo [moto / bicicleta / licencia, solo si la tiene]. Puedo empezar [fecha]. ¿Me indica cómo postular?
++
++**Limpieza**
++
++> Buenos días. Soy [nombre]. Vi su aviso de limpieza. Puedo trabajar [turno] y empezar [fecha]. Vivo en [distrito]. [Puedo dar referencias.] ¿Me indica cómo postular?
++
++**Si es su primer trabajo**, agregue: «Es mi primer trabajo, pero aprendo rápido y llego puntual».
++
++Si una frase entre corchetes no es cierta, bórrela.
++
++## Paso 4. Si le responden, pregunte lo básico
++
++Antes de ir a una entrevista, averigüe lo que el aviso no dice. Copie este mensaje y borre lo que ya sepa:
++
++> Gracias por responder. ¿Me indica la dirección del local y a qué hora voy? ¿Me podría contar el horario, los días y el pago?
++
++También conviene saber el nombre del negocio y quién le va a atender.
++
++Antes de aceptar un sueldo, mire cuánto es el mínimo en [nuestra página sobre el sueldo mínimo](https://www.coddvisor.com/blog/sueldo-minimo/). Está escrita para dueños de negocio. Pregunte siempre cuántas horas son y cómo calculan el pago.
++
++Si le ofrecen el trabajo, le aconsejamos pedir el contrato por escrito y leerlo antes de firmar. No firme hojas en blanco y guarde una copia.
++
++Vaya a la entrevista de día, a un local de negocio abierto al público. Avise a alguien de su familia adónde va. Si la cita es en una casa o un cuarto, pida más datos y no vaya sin compañía.
++
++## Qué no mandar
++
++- **Foto de su DNI.** Mande solo su nombre completo. Nuestro consejo: muestre el DNI en persona, en el local, cuando ya haya una oferta.
++- **La dirección de su casa.** Mande solo el distrito.
++- **Fotos de sus recibos, de su tarjeta o de su cuenta.** No mande nada. Nadie las necesita para postular.
++- **Datos de su familia o de otras personas.** No los mande. Una referencia en su CV (su hoja de vida) va solo con permiso de esa persona.
++- **Un código que le llegó al celular.** No lo mande a nadie. Es la llave de su cuenta.
++
++Un CV en PDF, un archivo que se abre en cualquier celular, está bien. Debe llevar su nombre, teléfono, distrito y lo que sabe hacer. Los trabajos anteriores, solo si los tiene. Puede armarlo en su teléfono con la guía [su CV en el celular](/talento/guias/cv-en-el-celular-sin-experiencia/).
++
++## Cómo reconocer que le piden dinero
++
++Estas señales salen de alertas del Ministerio de Trabajo, de la Autoridad de Protección de Datos y de la Fiscalía. Sospeche si:
++
++- Le piden un depósito o un pago antes de contratarlo.
++- Le cobran un «curso obligatorio» o una «capacitación» para entrar.
++- Le piden sus datos personales por un enlace sospechoso.
++
++Nuestro consejo: desconfíe también de un sueldo muy atractivo por un puesto que no pide experiencia.
++
++Si ve una de estas señales, no pague y no abra el enlace. Deje de responder.
++
++También es señal de alerta que no quieran decir qué negocio es ni qué haría usted. Muchos avisos cortos no lo ponen: pregunte primero. Si no se lo quieren decir, deje de responder.
++
++Nuestro consejo: no entregue dinero a quien ofrece el trabajo para tramitarle un carnet u otro documento. Haga usted el trámite, donde se emite.
++
++## Preguntas frecuentes
++
++**¿Puedo escribir a varios negocios con el mismo mensaje?**
++Sí. Cambie el puesto en cada uno y escriba el nombre del negocio si lo sabe. Un mensaje igual para todos se nota y suele ignorarse.
++
++**Me piden la foto de mi DNI para «registrarme». ¿Qué hago?**
++No la mande. Para postular, basta su nombre completo. Pregunte quién la pide y para qué. Si no responden con claridad, deje de escribir.
++
++**Me dicen que debo pagar un curso para entrar. ¿Es normal?**
++No. La Autoridad de Protección de Datos, la entidad del Estado que cuida sus datos personales, alerta de cobros por «cursos obligatorios». El Ministerio de Trabajo advierte que una oferta legítima no exige pagos. Deje de responder.
++
++**¿Qué hago si no me responden?**
++Espere dos o tres días. Escriba una sola vez más, con una frase corta. Si sigue sin respuesta, siga con otro aviso.
++
++**¿Puedo mandar mi CV por WhatsApp?**
++Sí, en PDF, con su nombre, teléfono y distrito. No ponga su número de DNI, su dirección exacta, su fecha de nacimiento ni su edad.
++
++**¿Coddvisor Talento me va a escribir por WhatsApp para pedirme dinero?**
++No. Coddvisor Talento es un servicio privado, no del Estado. Nunca le pediremos dinero para postular.
++
++## Qué sigue
++
++- [Su CV en el celular, paso a paso, sin experiencia](/talento/guias/cv-en-el-celular-sin-experiencia/)
++- [Cómo responder «hábleme de usted» en una entrevista](/talento/guias/hableme-de-usted-como-responder/)
++- [«¿Por qué deberíamos contratarlo?» y otras preguntas difíciles](/talento/guias/preguntas-dificiles-de-entrevista/)
++
++<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
++<!-- Cuando Talento abra: «Postule a avisos con sueldo y horario a la vista en Coddvisor Talento. Postular no le cuesta nada.» -->
++
++## Para quien revisa
++
++No pide revisión externa: no trae cifras ni normas de ley. Una persona de Coddvisor lee estas afirmaciones antes de publicar.
++
++1. «No le cobran por postular» y las señales de alerta salen de cuatro fuentes leídas el 16-dic-2026. Son las dos notas del Ministerio de Trabajo (10 y 11-dic-2026), la de Protección de Datos (28-may-2025) y la de la Fiscalía (4-mar-2026).
++2. La nota de la Fiscalía cuenta un solo caso: cobraban una supuesta capacitación por un puesto electoral.
++3. Son consejo de Coddvisor, no de una autoridad: desconfiar de un sueldo muy atractivo, pedir el contrato y leerlo, y no entregar dinero para trámites. También la hora de escribir, el plazo de espera, ir de día y no mandar el DNI.
++4. El sueldo mínimo no se escribe aquí. Se enlaza [la página del blog](https://www.coddvisor.com/blog/sueldo-minimo/), que respondió 200 el 16-dic-2026 y está escrita para dueños de negocio.
++5. Los enlaces van solo a las otras tres guías que se publican juntas con esta. `preguntas-dificiles-de-entrevista` se escribió a la vez que esta revisión: las cuatro deben publicarse juntas.
+diff --git a/src/talento/guias/preguntas-dificiles-de-entrevista.md b/src/talento/guias/preguntas-dificiles-de-entrevista.md
+new file mode 100644
+index 0000000..a1c0b34
+--- /dev/null
++++ b/src/talento/guias/preguntas-dificiles-de-entrevista.md
+@@ -0,0 +1,176 @@
++---
++codigo: TAL-G-16
++titulo: «¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista
++descripcion: Qué responder en la entrevista si le preguntan por qué contratarlo, sus debilidades o un tiempo sin trabajar. Con ejemplos para quien no tiene experiencia.
++busca:
++  - por qué deberíamos contratarte
++  - por qué deberíamos contratarte como responder
++  - cuáles son tus debilidades y fortalezas
++  - cuáles son tus debilidades ejemplos
++publico: persona
++ruta: /talento/guias/preguntas-dificiles-de-entrevista/
++estado: borrador
++revision: ninguna
++redactado: 2026-12-16
++cierto_hasta: 2027-12-31, o antes si cambia alguna de las guías que se publican con esta
++datos: []
++fuentes: []
++---
++
++# «¿Por qué deberíamos contratarlo?» y otras preguntas difíciles de entrevista
++
++*Sin revisión externa todavía.*
++
++**La respuesta corta.** Conteste con algo que usted ya hizo y únalo con el puesto. No hace falta haber tenido un trabajo pagado: sirve lo de su casa, su estudio o su barrio.
++
++**Copie y complete:** «Puedo hacer ___. Lo sé porque ___. Aquí me serviría para ___.»
++
++Los ejemplos de esta guía son inventados. Úselos como molde y cambie todo por lo que sea verdad en su caso.
++
++## «¿Por qué deberíamos contratarlo?»
++
++**Qué quieren saber:** qué gana el negocio si le da el puesto a usted.
++
++**Complete:** «Porque sé ___. Lo he hecho cuando ___. Además, puedo ___.»
++
++- **Ayudante de cocina:** «Porque sé mantener limpia la cocina mientras se cocina. En casa lavo y ordeno cuando preparamos el almuerzo familiar. Además, aprendo rápido si me muestran una vez.»
++- **Almacén:** «Porque reviso antes de dar algo por terminado. En una actividad del colegio conté las donaciones y anoté cada caja. Además, puedo empezar temprano.»
++
++**Evite:** «Porque necesito trabajar» o «porque soy lo mejor que va a encontrar». La primera habla solo de usted. La segunda no se puede comprobar.
++
++## «¿Cuáles son sus fortalezas y sus debilidades?»
++
++**Qué quieren saber:** si usted se conoce y si hace algo por mejorar.
++
++### Fortalezas
++
++Elija dos que sirvan para el puesto y ponga una prueba de cada una.
++
++**Complete:** «Soy bueno o buena para ___. Por ejemplo, ___.»
++
++- **Atención de mesas:** «Anoto para no olvidar. Cuando ayudo a vender en una feria, apunto los pedidos y no los confundo.»
++- **Limpieza:** «Termino lo que empiezo. En casa dejo el baño y la cocina terminados, sin que me lo repitan.»
++
++### Debilidades
++
++Elija una verdadera, que se pueda mejorar y que no sea lo principal del puesto. Diga qué está haciendo con ella.
++
++**Complete:** «Todavía me cuesta ___. Para mejorar, ___.»
++
++- **Ventas:** «Todavía me demoro en aprender precios nuevos. Para mejorar, los anoto y los repaso antes de empezar.»
++- **Almacén:** «Todavía no sé llevar cuentas en la computadora. Anoto bien en cuaderno y ahora practico hojas de cálculo en el celular.»
++
++**Evite:** «No tengo debilidades» y «soy demasiado perfeccionista». Suenan a respuesta copiada. Evite también contar problemas de salud o de familia que no cambian su trabajo.
++
++## «¿Por qué quiere trabajar aquí?»
++
++Esta ya tiene su respuesta, junto con la del sueldo y la del horario. Véala en [Cómo responder «hábleme de usted»](/talento/guias/hableme-de-usted-como-responder/).
++
++## «¿Dónde se ve en unos años?»
++
++**Qué quieren saber:** si le interesa aprender y si sus planes calzan con este trabajo.
++
++**Complete:** «Primero quiero aprender bien ___. Más adelante me gustaría ___.»
++
++- **Ayudante de cocina:** «Primero quiero aprender bien las preparaciones de la casa. Más adelante me gustaría encargarme de una parte de la cocina.»
++- **Limpieza:** «Primero quiero hacer bien mi turno y conocer los productos. Más adelante me gustaría enseñar a quien recién entre.»
++
++**Evite:** «No sé», «en otro sitio» o «quiero su puesto». Tampoco prometa quedarse para siempre. Hable de lo que quiere aprender, que eso sí lo puede cumplir.
++
++## «¿Qué hace si una persona reclama o hay mucha presión?»
++
++**Qué quieren saber:** si usted mantiene la calma, escucha y sabe cuándo pedir ayuda.
++
++**Complete:** «Primero ___. Después ___. Si no puedo resolverlo, aviso a ___.»
++
++- **Reparto:** «Primero escucho sin discutir. Después reviso el pedido con la persona. Si falta algo, llamo al negocio antes de irme.»
++- **Ventas:** «Primero dejo que me explique qué pasó. Después repito lo que entendí, para no equivocarme. Si piden un cambio, aviso a la persona encargada.»
++- **Cocina o almacén con todo junto:** «Primero pregunto qué es lo más urgente. Termino eso antes de empezar otra cosa. Si no llego, lo aviso a tiempo.»
++
++Si puede, agregue un caso real: un reclamo en la feria, una discusión en un trabajo de grupo. Cuente qué hizo usted.
++
++**Evite:** «Nunca me estreso» o «si me hablan mal, respondo igual». Si alguien insulta o amenaza, lo correcto es apartarse y avisar. También puede decirlo así.
++
++## «¿Por qué estuvo tiempo sin trabajar?»
++
++**Qué quieren saber:** qué hizo en ese tiempo y si ahora puede cumplir.
++
++**Complete:** «En ese tiempo ___. Ahora puedo ___ y busco ___.»
++
++- **Atención de mesas:** «En ese tiempo terminé mis estudios. Ahora puedo trabajar en las tardes y busco mi primer puesto atendiendo público.»
++- **Reparto:** «En ese tiempo busqué trabajo y ayudé a un familiar con sus entregas. Ahora puedo cumplir turno completo y busco algo estable.»
++- **Limpieza:** «En ese tiempo cuidé a un familiar. Ya organizamos su cuidado y ahora puedo cumplir un horario fijo.»
++
++Diga solo lo que sea cierto. Consejo de Coddvisor: no hace falta contar detalles privados. Si le preguntan más por su familia o su salud, [aquí hay una salida](/talento/guias/hableme-de-usted-como-responder/).
++
++**Evite:** inventar un trabajo, hablar mal de quien no lo llamó o pedir perdón por ese tiempo.
++
++## «¿Tiene alguna pregunta para nosotros?»
++
++**Qué quieren saber:** si le interesa el puesto y si pensó en cómo sería hacerlo.
++
++**Lleve dos preguntas anotadas.** Elija las que de verdad quiera saber:
++
++- «¿Cómo es un día de mucho movimiento en este puesto?»
++- «¿Quién me enseñaría los primeros días?»
++- **Cocina:** «¿Qué tendría que aprender primero?»
++- **Limpieza:** «¿Cómo les gusta que quede el local al terminar?»
++- **Para cerrar:** «¿Cuál es el paso que sigue y por dónde avisan?»
++
++**Evite:** «No, ninguna», preguntar qué vende el negocio o hablar solo de días libres. Lo que venden se mira antes de ir.
++
++## Preguntas frecuentes
++
++**¿Y si me quedo en blanco?**
++Pida un momento: «Déjeme pensarlo un segundo.» Después cuente su ejemplo.
++
++**¿Puedo usar los ejemplos tal cual?**
++No. Son inventados. Cambie todo por lo que sea verdad.
++
++**¿Y si nunca ayudé en ningún negocio?**
++Sirve lo que hizo en su casa, estudiando o en su barrio.
++
++## Práctica de 10 minutos
++
++Hágala a solas, frente al celular, o con un familiar.
++
++1. **Dos minutos.** Anote tres cosas que ya hizo: en casa, estudiando o ayudando a alguien.
++2. **Dos minutos.** Complete las fórmulas de las preguntas que más le asustan.
++3. **Cuatro minutos.** Su familiar pregunta en desorden y usted contesta en voz alta. A solas, grábese.
++4. **Dos minutos.** Escuche o pregunte: ¿se entendió?, ¿di un ejemplo?, ¿hablé mal de alguien? Repita la peor respuesta.
++
++No memorice el texto. Recuerde el ejemplo y cuéntelo con sus palabras.
++
++## Para guardar o enviar por WhatsApp
++
++Copie este mensaje y envíelo a quien tenga una entrevista, o guárdelo en su propio chat.
++
++> **Antes de la entrevista, complete:**
++> 1. Pueden contar conmigo porque sé ___. Lo he hecho cuando ___.
++> 2. Soy bueno o buena para ___. Por ejemplo, ___.
++> 3. Todavía me cuesta ___. Para mejorar, ___.
++> 4. Primero quiero aprender ___.
++> 5. Si alguien reclama, primero ___. Después ___.
++> 6. En el tiempo sin trabajar ___. Ahora puedo ___.
++> 7. Mis dos preguntas: ___ y ___.
++>
++> Practique 10 minutos en voz alta. Todo debe ser verdad.
++
++## Qué sigue
++
++- [Cómo responder «hábleme de usted»](/talento/guias/hableme-de-usted-como-responder/)
++- [Su CV en el celular, paso a paso, sin experiencia](/talento/guias/cv-en-el-celular-sin-experiencia/)
++- [Cómo pedir trabajo por WhatsApp: mensajes para copiar](/talento/guias/pedir-trabajo-por-whatsapp/)
++
++<!-- invitacion:talento (apagada hasta que Talento abra del todo, sin lista de invitados) -->
++<!-- Con sus respuestas listas, vea los avisos de su oficio en Coddvisor Talento: postular no le cuesta nada. -->
++
++## Para quien revisa
++
++Riesgo bajo. Basta una lectura interna.
++
++1. Todo es criterio de Coddvisor. No se leyó ni se cita ninguna fuente, y la guía no usa cifras de ley ni habla de lo que la ley dispone.
++2. Los ejemplos son inventados. No citan a ninguna persona ni negocio real y no prometen que alguien consiga el puesto.
++3. «Pueden contar conmigo porque...» y «soy bueno o buena para...» son moldes para ensayar. Confirmar que se entienden con alguien sin contexto.
++4. Las frases de `busca` vienen del autocompletado de Google. Van con «tus» porque así se escriben; el texto trata de usted.
++5. Las cuatro guías enlazadas se publican juntas. Si cambia una ruta, se corrige aquí.
+-- 
+2.43.0
+

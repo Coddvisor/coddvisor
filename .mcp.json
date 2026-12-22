@@ -2,7 +2,7 @@
   "mcpServers": {
     "rea": {
       "command": "npx",
-      "args": ["-y", "rea-agents@7.0.0", "mcp"]
+      "args": ["-y", "rea-agents@7.1.0", "mcp"]
     },
     "base-de-talento": {
       "command": "npx",

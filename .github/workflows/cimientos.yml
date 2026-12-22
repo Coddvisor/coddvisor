@@ -160,13 +160,16 @@ jobs:
       # obligatorio, aquí se detiene.
       - run: pnpm install --frozen-lockfile
       # Lo que entra en la huella de Turbo sin estar en ningún archivo: la
-      # versión exacta de Node (.nvmrc dice solo «26») y el candado de las
-      # migraciones en origin/main, con el que compara la prueba del candado de
-      # paquetes/base. Si main une una migración, esa prueba vuelve a correr.
+      # versión exacta de Node (.nvmrc dice solo «26») y los sellos de las
+      # migraciones en origin/main, uno por base, con los que compara la prueba
+      # del candado de paquetes/base. Si main une una migración de cualquier
+      # base, esa prueba vuelve a correr. Toma todos los *candado.json sueltos
+      # en paquetes/base: uno que main todavía no tiene no la hace fallar
+      # (plan del paso 7, D12; herramientas/candado-de-main.test.ts).
       # La imagen de la máquina ya la da GitHub (ImageOS, ImageVersion).
       - run: |
           echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
-          echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
+          echo "CANDADO_DE_MAIN=$(git ls-tree origin/main -- paquetes/base/ | grep 'candado.json' | git hash-object --stdin)" >> "$GITHUB_ENV"
       # La memoria de Turbo de la corrida de main más nueva de las últimas 24
       # horas. Viaja como artefacto de esa corrida: una solicitud la baja, pero
       # no la puede escribir (en el caché compartido de GitHub, una solicitud sí
@@ -388,7 +391,7 @@ jobs:
       # RNF-POR-01. Maestro se sube a mano: su versión y su suma, juntas.
       - run: |
           echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
-          echo "CANDADO_DE_MAIN=$(git rev-parse origin/main:paquetes/base/migraciones.candado.json)" >> "$GITHUB_ENV"
+          echo "CANDADO_DE_MAIN=$(git ls-tree origin/main -- paquetes/base/ | grep 'candado.json' | git hash-object --stdin)" >> "$GITHUB_ENV"
           echo "API_DEL_EMULADOR=29" >> "$GITHUB_ENV"
           echo "VERSION_DE_MAESTRO=2.13.0" >> "$GITHUB_ENV"
           echo "SUMA_DE_MAESTRO=ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff" >> "$GITHUB_ENV"

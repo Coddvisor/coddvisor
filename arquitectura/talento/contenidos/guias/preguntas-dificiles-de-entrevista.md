@@ -12,7 +12,7 @@ ruta: /talento/guias/preguntas-dificiles-de-entrevista/
 estado: borrador
 revision: ninguna
 redactado: 2026-12-16
-cierto_hasta: 2027-12-31, o antes si cambia alguna de las guías que se publican con esta
+cierto_hasta: "2027-12-31"
 datos: []
 fuentes: []
 ---
@@ -85,11 +85,11 @@ Esta ya tiene su respuesta, junto con la del sueldo y la del horario. Véala en 
 
 - **Reparto:** «Primero escucho sin discutir. Después reviso el pedido con la persona. Si falta algo, llamo al negocio antes de irme.»
 - **Ventas:** «Primero dejo que me explique qué pasó. Después repito lo que entendí, para no equivocarme. Si piden un cambio, aviso a la persona encargada.»
-- **Cocina o almacén con todo junto:** «Primero pregunto qué es lo más urgente. Termino eso antes de empezar otra cosa. Si no llego, lo aviso a tiempo.»
+- **Cocina o almacén, cuando se junta todo:** «Primero pregunto qué es lo más urgente. Termino eso antes de empezar otra cosa. Si no llego, lo aviso a tiempo.»
 
 Si puede, agregue un caso real: un reclamo en la feria, una discusión en un trabajo de grupo. Cuente qué hizo usted.
 
-**Evite:** «Nunca me estreso» o «si me hablan mal, respondo igual». Si alguien insulta o amenaza, lo correcto es apartarse y avisar. También puede decirlo así.
+**Evite:** «Nunca me estreso» o «si me hablan mal, respondo igual». Si alguien insulta o amenaza, lo correcto es apartarse y avisar. Eso mismo puede contestar en la entrevista.
 
 ## «¿Por qué estuvo tiempo sin trabajar?»
 
@@ -101,7 +101,7 @@ Si puede, agregue un caso real: un reclamo en la feria, una discusión en un tra
 - **Reparto:** «En ese tiempo busqué trabajo y ayudé a un familiar con sus entregas. Ahora puedo cumplir turno completo y busco algo estable.»
 - **Limpieza:** «En ese tiempo cuidé a un familiar. Ya organizamos su cuidado y ahora puedo cumplir un horario fijo.»
 
-Diga solo lo que sea cierto. Consejo de Coddvisor: no hace falta contar detalles privados. Si le preguntan más por su familia o su salud, [aquí hay una salida](/talento/guias/hableme-de-usted-como-responder/).
+Diga solo lo que sea cierto. Consejo de Coddvisor: no hace falta contar detalles privados. Si le preguntan más por su familia o su salud, [vea cómo responder preguntas sobre su vida privada](/talento/guias/hableme-de-usted-como-responder/).
 
 **Evite:** inventar un trabajo, hablar mal de quien no lo llamó o pedir perdón por ese tiempo.
 

@@ -1,0 +1,184 @@
+From 1f3e0f5fdb2b7f3f65da59f481f2381010d78b56 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:54:50 +0000
+Subject: [PATCH 06/22] =?UTF-8?q?Gu=C3=ADas=20de=20Talento:=20la=20prueba?=
+ =?UTF-8?q?=20de=20fechas=20entre=20comillas=20queda=20activa=20y=20las=20?=
+ =?UTF-8?q?copias=20las=20traen=20citadas?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+La prueba estaba marcada «todo» y se mostraba pasando sin cumplirse. Ahora corre
+y detiene el armado. Las 20 fechas del encabezado de las cuatro piezas van entre
+comillas en la copia; el cuerpo no se toca. Se actualiza el LEEME.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ LEEME.md                                       |  9 ++++++---
+ pruebas/talento-guias.test.mjs                 |  9 +++++----
+ .../guias/cv-en-el-celular-sin-experiencia.md  | 10 +++++-----
+ .../guias/hableme-de-usted-como-responder.md   | 10 +++++-----
+ .../guias/pedir-trabajo-por-whatsapp.md        | 18 +++++++++---------
+ .../guias/preguntas-dificiles-de-entrevista.md |  2 +-
+ 6 files changed, 31 insertions(+), 27 deletions(-)
+
+diff --git a/LEEME.md b/LEEME.md
+index 2e58fe9..64dacb7 100644
+--- a/LEEME.md
++++ b/LEEME.md
+@@ -1260,7 +1260,8 @@ se deja guardar, que no entre ninguna con «noindex» y que cada dirección sea
+ 
+ Las guías de Talento (talento.coddvisor.com) se leen aquí, en el sitio, porque aquí está el lector
+ cómodo, el mapa del sitio y las pruebas. Se escriben en `arquitectura/talento/contenidos/guias/`
+-(repositorio del sistema) y se **copian tal cual** a `src/talento/guias/`, una por archivo. Esta
++(repositorio del sistema) y se **copian** a `src/talento/guias/`, una por archivo, sin tocar el cuerpo
++y con una sola diferencia en el encabezado: toda fecha va entre comillas. Esta
+ sección es solo la infraestructura: ninguna pieza se publica hasta que su estado lo permita.
+ 
+ **Qué se publica.** Solo las piezas con estado `verificado`, `con revisor` o `publicado en www`
+@@ -1275,8 +1276,10 @@ se sube.
+ 
+ **`cierto_hasta`.** Una pieza publicable con `cierto_hasta` vencido hace fallar la publicación. La
+ primera fecha del campo es la que cuenta («2027-06-30, o antes si…» vence el 30 de junio). Las
+-fechas del encabezado deben ir entre comillas; las piezas actuales las traen sin comillas y el sitio
+-las entiende igual, pero hay una prueba pendiente (marcada «todo») que pide que Talento las cite.
++fechas del encabezado van entre comillas (`redactado: "2026-12-15"`), para que ningún lector de YAML las
++vuelva Date. La prueba «las piezas traen todas sus fechas entre comillas» está activa y detiene el
++armado si una copia nueva trae una fecha sin ellas; además, el sitio normaliza las fechas al leerlas.
++Al copiar una pieza de Talento, ponga las comillas en la copia (y, si puede, también en el original).
+ 
+ **La plantilla no inventa un sello.** Dice el grado de revisión real (borrador, sin revisión
+ externa, revisada por abogado, por abogado y contador), «Cierto hasta» con su fecha y las fuentes con
+diff --git a/pruebas/talento-guias.test.mjs b/pruebas/talento-guias.test.mjs
+index 372ff2b..61f8dbe 100644
+--- a/pruebas/talento-guias.test.mjs
++++ b/pruebas/talento-guias.test.mjs
+@@ -79,10 +79,11 @@ test('las fechas de una pieza llegan a la página como texto AAAA-MM-DD, nunca c
+   }
+ });
+ 
+-// Las piezas se copian tal cual del repositorio del sistema. Hoy traen fechas sin comillas: el sitio las
+-// lee igual (normalizarEncabezado). Lo pendiente es que Talento las escriba entre comillas, para que
+-// ningún lector de YAML las vuelva Date. Mientras no sea así, esta prueba queda como pendiente a la vista.
+-test('las piezas traen todas sus fechas entre comillas', { todo: 'copiadas tal cual de Talento: falta que allá las escriban entre comillas' }, () => {
++// Las piezas se copian del repositorio del sistema con una sola diferencia: en la copia, toda fecha del
++// encabezado va entre comillas, para que ningún lector de YAML la vuelva Date. El sitio igual las
++// normaliza (normalizarEncabezado), pero esta prueba es la barrera que detiene el armado si una copia
++// nueva trae una fecha sin comillas.
++test('las piezas traen todas sus fechas entre comillas', () => {
+   const sin = reales.flatMap((p) => fechasSinComillas(separar(p.texto).yaml).map((l) => `${p.archivo}: ${l}`));
+   assert.deepEqual(sin, []);
+ });
+diff --git a/src/talento/guias/cv-en-el-celular-sin-experiencia.md b/src/talento/guias/cv-en-el-celular-sin-experiencia.md
+index 065f575..2ee9a83 100644
+--- a/src/talento/guias/cv-en-el-celular-sin-experiencia.md
++++ b/src/talento/guias/cv-en-el-celular-sin-experiencia.md
+@@ -11,18 +11,18 @@ publico: persona
+ ruta: /talento/guias/cv-en-el-celular-sin-experiencia/
+ estado: borrador
+ revision: ninguna
+-redactado: 2026-12-15
++redactado: "2026-12-15"
+ cierto_hasta: 2027-06-30, o antes si cambian los pasos de WhatsApp o de Documentos de Google, o salen nuevas alertas sobre ofertas falsas
+ datos: []
+ fuentes:
+   - titulo: Ministerio de Trabajo, alerta sobre ofertas de trabajo falsas (El Peruano)
+     url: https://elperuano.pe/noticia/310717
+-    fecha_norma: 2026-12-10
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2026-12-10"
++    fecha_lectura: "2026-12-16"
+   - titulo: Autoridad Nacional de Protección de Datos Personales, alerta sobre falsas ofertas de trabajo
+     url: https://www.gob.pe/institucion/minjus/noticias/1177029
+-    fecha_norma: 2025-05-28
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2025-05-28"
++    fecha_lectura: "2026-12-16"
+ ---
+ 
+ # Su CV en el celular, paso a paso, sin experiencia
+diff --git a/src/talento/guias/hableme-de-usted-como-responder.md b/src/talento/guias/hableme-de-usted-como-responder.md
+index f76bc82..0f1f782 100644
+--- a/src/talento/guias/hableme-de-usted-como-responder.md
++++ b/src/talento/guias/hableme-de-usted-como-responder.md
+@@ -11,18 +11,18 @@ publico: persona
+ ruta: /talento/guias/hableme-de-usted-como-responder/
+ estado: borrador
+ revision: ninguna
+-redactado: 2026-12-15
++redactado: "2026-12-15"
+ cierto_hasta: 2027-06-30, o antes si salen nuevas alertas oficiales sobre cobros a quien postula
+ datos: []
+ fuentes:
+   - titulo: Alerta del Ministerio de Trabajo sobre ofertas de trabajo falsas (El Peruano)
+     url: https://elperuano.pe/noticia/310717
+-    fecha_norma: 2026-12-10
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2026-12-10"
++    fecha_lectura: "2026-12-16"
+   - titulo: Alerta del Ministerio de Trabajo sobre ofertas de trabajo falsas, segunda nota (El Peruano)
+     url: https://elperuano.pe/noticia/310843
+-    fecha_norma: 2026-12-11
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2026-12-11"
++    fecha_lectura: "2026-12-16"
+ ---
+ 
+ # Cómo responder «hábleme de usted» en una entrevista
+diff --git a/src/talento/guias/pedir-trabajo-por-whatsapp.md b/src/talento/guias/pedir-trabajo-por-whatsapp.md
+index b8d2050..11510b1 100644
+--- a/src/talento/guias/pedir-trabajo-por-whatsapp.md
++++ b/src/talento/guias/pedir-trabajo-por-whatsapp.md
+@@ -10,26 +10,26 @@ publico: persona
+ ruta: /talento/guias/pedir-trabajo-por-whatsapp/
+ estado: borrador
+ revision: ninguna
+-redactado: 2026-12-15
++redactado: "2026-12-15"
+ cierto_hasta: 2027-06-30, o antes si salen nuevas alertas oficiales sobre cobros a quien postula
+ datos: []
+ fuentes:
+   - titulo: Ministerio de Trabajo, alerta sobre ofertas falsas (El Peruano)
+     url: https://elperuano.pe/noticia/310717
+-    fecha_norma: 2026-12-10
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2026-12-10"
++    fecha_lectura: "2026-12-16"
+   - titulo: Ministerio de Trabajo, segunda alerta sobre ofertas falsas (El Peruano)
+     url: https://elperuano.pe/noticia/310843
+-    fecha_norma: 2026-12-11
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2026-12-11"
++    fecha_lectura: "2026-12-16"
+   - titulo: Autoridad Nacional de Protección de Datos, alerta por falsos cursos obligatorios
+     url: https://www.gob.pe/institucion/minjus/noticias/1177029
+-    fecha_norma: 2025-05-28
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2025-05-28"
++    fecha_lectura: "2026-12-16"
+   - titulo: Fiscalía, convocatoria falsa que cobraba una capacitación
+     url: https://www.gob.pe/institucion/mpfn/noticias/1361552
+-    fecha_norma: 2026-03-04
+-    fecha_lectura: 2026-12-16
++    fecha_norma: "2026-03-04"
++    fecha_lectura: "2026-12-16"
+ ---
+ 
+ # Cómo pedir trabajo por WhatsApp: mensajes para copiar
+diff --git a/src/talento/guias/preguntas-dificiles-de-entrevista.md b/src/talento/guias/preguntas-dificiles-de-entrevista.md
+index a1c0b34..870169d 100644
+--- a/src/talento/guias/preguntas-dificiles-de-entrevista.md
++++ b/src/talento/guias/preguntas-dificiles-de-entrevista.md
+@@ -11,7 +11,7 @@ publico: persona
+ ruta: /talento/guias/preguntas-dificiles-de-entrevista/
+ estado: borrador
+ revision: ninguna
+-redactado: 2026-12-16
++redactado: "2026-12-16"
+ cierto_hasta: 2027-12-31, o antes si cambia alguna de las guías que se publican con esta
+ datos: []
+ fuentes: []
+-- 
+2.43.0
+

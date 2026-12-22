@@ -125,7 +125,22 @@ empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 oficial del país, y la pantalla dice que es el primer local y que los demás se
 suman después (RF-TAL-32). Antes, el distrito se escribía.)
 
-**De fábrica.** Nada: es igual en todo negocio.
+El RUC se revisa al escribirlo con la regla del país (en el Perú, once
+números, un prefijo conocido y su dígito verificador), sin consultar a la
+SUNAT; si no pasa, no nace nada y el error sale junto al campo. La dueña
+principal lo corrige mientras el negocio no haya enviado ningún aviso a
+publicar, con la misma revisión y la misma regla de un RUC, un negocio, y la
+corrección queda anotada con quién, cuándo y el RUC anterior. Lo que se supo
+del RUC anterior (su consulta, su razón social) no vale para el nuevo. Una
+cuenta abre negocios hasta un tope: cuentan los que abrió y donde sigue siendo
+la dueña principal; los negocios donde la invitaron no cuentan. (Cambio
+del 20-dic-2026, R29, aprobado por FA el 22-dic-2026: antes, el RUC entraba sin
+revisar, no se podía corregir y una cuenta abría negocios sin límite.)
+
+**De fábrica.** Con fecha, como regla de identidad: los negocios que abre una
+cuenta (3, confirmado por FA el 22-dic-2026 en la duda 1 de R29). La regla
+del RUC es del paquete
+del país.
 
 **Casos que cubre su prueba:**
 
@@ -155,6 +170,24 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
   último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
   y postular no piden elegir. Puede cambiar de negocio sin volver a entrar.
   (R24; se cumple cuando se construya: hasta entonces rige el caso anterior.)
+- Dado un RUC con espacios o guiones, cuando se registra, entonces se guarda
+  solo con sus números. (R29, aprobado por FA el 22-dic-2026.)
+- Dado un RUC con el dígito verificador mal, con menos números o con un
+  prefijo que el país no conoce, cuando se registra, entonces no nace ningún
+  negocio y el error sale junto al campo del RUC. (R29, aprobado por FA el 22-dic-2026.)
+- Dado una cuenta que ya abrió los negocios de su tope, cuando abre otro,
+  entonces no nace nada y lee a quién escribir. Dos aperturas a la vez de una
+  cuenta a un negocio del tope dejan una sola. Repetir una apertura con su
+  número de operación no choca con el tope. Un negocio que abrió y donde ya
+  no es la dueña principal no cuenta. (R29, aprobado por FA el 22-dic-2026.)
+- Dado una cuenta invitada a varios negocios, cuando abre el suyo, entonces
+  esas invitaciones no cuentan para el tope. (R29, aprobado por FA el 22-dic-2026.)
+- Dado la dueña principal de un negocio sin ningún aviso enviado a publicar,
+  cuando corrige su RUC, entonces el negocio queda con el RUC nuevo y la
+  corrección queda anotada. Con un aviso enviado, o sin ser la dueña
+  principal, no se corrige. Si el RUC nuevo ya tiene un negocio, lee lo mismo
+  que al registrar. Una consulta del RUC anterior no sirve para publicar con
+  el nuevo. (R29, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 
@@ -233,6 +266,14 @@ que no responde. Ningún RUC publica sin pasar por el padrón. (Cambio del
 10-dic-2026, R9: salió la regla que daba por activo un RUC que empieza con
 99 en una base marcada de prueba, porque ya no hay base de prueba.)
 
+Para el RUC de una empresa, la carga del padrón guarda la razón social que
+dice la SUNAT, solo de los RUC que tienen un negocio, y lo público la muestra
+debajo del nombre que escribió el negocio. Al publicar, el RUC que no está en
+el padrón se dice así («no figura en la SUNAT, revíselo»), distinto del RUC de
+baja o no habido. (Cambio del 20-dic-2026, R29, aprobado por FA el 22-dic-2026:
+antes, lo público mostraba solo el nombre escrito y nadie lo comparaba con la
+SUNAT, y el RUC que no existe leía el mismo texto que el de baja.)
+
 **De fábrica.** Con fecha, en la política de empleo: las horas entre una
 consulta del RUC y la siguiente (24). Con fecha, como dato del país que
 siembra su paquete: los días que puede tener el padrón antes de que la
@@ -265,6 +306,14 @@ consulta cuente como que no responde (3 en el Perú).
   Con un padrón dentro del plazo, la consulta responde con ese padrón.
 - Dado un RUC que no está en el padrón, empiece con lo que empiece, cuando
   se publica, entonces se rechaza como un RUC que no existe.
+- Dado ese rechazo, entonces el negocio lee que el RUC no figura en la SUNAT y
+  que lo revise, y si todavía puede corregirlo (RF-TAL-02), el enlace para
+  hacerlo. (R29, aprobado por FA el 22-dic-2026.)
+- Dado un negocio con RUC de empresa, cuando corre la carga del padrón,
+  entonces queda su razón social de la SUNAT y su ficha pública la muestra
+  debajo del nombre escrito. Con un RUC que el catálogo del país no marca de
+  persona jurídica (en el Perú, por ejemplo, el que empieza con 10), no se
+  guarda ni se muestra ninguna razón social. (R29, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-05 Las publicaciones salen del plan
 
@@ -315,7 +364,11 @@ motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 (Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
 También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
-aprobar por la fundadora.)
+aprobar por la fundadora.) El caso del primer aviso de una empresa muestra, al
+lado del nombre escrito, su RUC y la razón social del padrón (RF-TAL-04), y no
+se aprueba antes de que la carga del padrón la mire; si la miró y no la pudo
+leer, el caso lo dice y el equipo la mira en la consulta pública de la SUNAT. (Cambio del 20-dic-2026,
+R29, aprobado por FA el 22-dic-2026: antes, el equipo veía solo el nombre escrito.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -339,6 +392,11 @@ de entrar al equipo.)
   cola.
 - Dado un aviso rechazado sin su motivo, cuando se guarda, entonces la base
   lo impide, aunque el programa lo intente.
+- Dado el primer aviso de una empresa, cuando el equipo abre su caso,
+  entonces ve el RUC y la razón social del padrón al lado del nombre escrito;
+  si la carga todavía no la miró, el caso lo dice y aprobar se niega; si la
+  miró y no la pudo leer, el caso pide mirarla en la consulta pública de la
+  SUNAT y aprobar se puede. (R29, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-07 La lista pública se ve sin cuenta
 
@@ -577,6 +635,11 @@ cambia cambiando el requerimiento.
 - Dado una postulación en Me interesa, cuando el negocio responde Para la
   próxima o Esta vez no, entonces cambia y la persona lee el hecho; si tenía
   una entrevista vigente, se cancela en la misma operación.
+- Dado un cambio de situación que el catálogo no tiene, o un motivo en una
+  situación que no lo lleva, cuando llega a la base por cualquier camino (no
+  solo al responder o al retirarse), entonces la base lo rechaza; olvidar a la
+  persona sí la pasa a olvidada desde cualquier situación. (Caso nuevo del
+  20-dic-2026, R28, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-13 La conversación
 
@@ -589,7 +652,11 @@ sobre los mensajes. Los mensajes se vacían al olvidar a la persona. (Decisión
 D2 de la fundadora, del 6-dic-2026: entra al final de la ola.) La persona
 puede silenciar la conversación, y el negocio nunca lo sabe. También puede
 bloquear al negocio: desde entonces no le escribe ni le propone entrevistas, y
-su entrevista vigente con él queda cancelada por ella. Los mensajes no tienen
+su entrevista vigente con él queda cancelada por ella. Tampoco puede postular
+a los avisos de ese negocio, y el negocio deja de ver y de leer todas las
+postulaciones de ella a sus avisos, como si se hubiera retirado; lo que ella
+ve no cambia. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026:
+antes, bloquear solo cortaba escribir y proponer.) Los mensajes no tienen
 un tope a la vista, pero un freno contra el abuso corta a cada lado en los
 mensajes del día por postulación, en el día del local. (Cambio del
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisión 4 de R4,
@@ -612,6 +679,10 @@ cada lado en una postulación (180).
 - Dado un negocio bloqueado, cuando le escribe a la persona o le propone una
   entrevista, entonces se rechaza; su entrevista vigente con ella quedó
   cancelada por ella.
+- Dado una persona que bloqueó a un negocio, cuando postula a otro aviso de
+  ese negocio, entonces se rechaza, lee que lo bloqueó y su cupo no cambia.
+- Dado una persona que bloqueó a un negocio y tenía otra postulación a otro
+  aviso suyo, entonces el negocio no la ve en su lista ni puede leer su copia.
 
 ## RF-TAL-14 Una entrevista vigente por postulación
 
@@ -846,7 +917,12 @@ reporte llega a la cola del equipo de Coddvisor (RF-TAL-06): un caso pendiente
 por aviso, que suma los reportes. Un reporte solo anota; el equipo lo
 desestima (el aviso sigue a la vista) o retira el aviso con un motivo del
 equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
-Coddvisor. Si el negocio vuelve a publicar un aviso retirado, espera otra
+Coddvisor. Desde el retiro, el negocio ya no lee, no responde ni escribe en
+las postulaciones que el aviso recibió hasta ese momento, ni lee su
+conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
+vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el
+22-dic-2026: antes, retirar no cortaba lo que el negocio leía ni su
+conversación.) Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
@@ -922,6 +998,11 @@ dirección aparte.)
 - Dado un caso desestimado, entonces el aviso sigue a la vista; retirado, deja
   de mostrarse con su motivo y sus entrevistas vigentes quedan canceladas por
   Coddvisor.
+- Dado un aviso retirado con una postulación en Me interesa, cuando el negocio
+  intenta leer su copia, responderla, leer o escribir en su conversación o ver
+  su seguimiento, entonces se rechaza y lee que el equipo retiró el aviso; y
+  si el aviso vuelve a publicarse, esa postulación sigue cerrada para el
+  negocio, mientras una que llega después se lee como siempre.
 - Dado un caso, cuando el equipo lo lee, entonces no sabe quién reportó.
 - Dado un reporte, entonces la fila del aviso, su cara pública y el motivo
   quedan como estaban: nada que lea el negocio cambia.
@@ -2187,3 +2268,73 @@ aprobado por FA el 22-dic-2026.)
   de los avisos de otro local, ni pasando su número en el pedido.
 - Dado un integrante que publica en un local pero no revisa postulantes,
   entonces no ve los números de los avisos de ese local.
+
+## RF-TAL-40 Buscar avisos por oficio y distrito, y ver todos los suyos
+
+Ola: 5
+
+**La regla.** Ninguna lista de avisos se corta en silencio ni obliga a leerla
+entera para hallar lo que se busca.
+
+- Quien busca trabajo filtra la lista pública (RF-TAL-07) por oficio, por
+  distrito o por los dos, uno de cada uno. Los dos se eligen de su lista: el
+  oficio, del catálogo de oficios; el distrito, de la lista oficial del país
+  (RF-TAL-32). Nunca se escriben a mano, para que dos distritos con el mismo
+  nombre no se mezclen. El distrito se reconoce por su país y su código,
+  nunca por el código solo: dos países pueden usar el mismo código para
+  lugares distintos. La lista filtrada es la misma de RF-TAL-07, con lo
+  mismo a la vista y lo mismo oculto: del más nuevo al más viejo, por cursor,
+  y se puede guardar en el borde. El filtro queda en la dirección de la
+  página: se comparte y «Atrás» lo conserva. Si no hay avisos con ese filtro,
+  la página lo dice y ofrece quitarlo. Un aviso cuyo local todavía no tiene
+  distrito de la lista sale sin filtro y no sale al filtrar por distrito.
+- El filtro elige avisos, nunca personas. No ordena por parecido, no puntúa y
+  no esconde nada que no pida quien busca (principio 2).
+- El negocio ve todos sus avisos en Mis avisos, de los locales donde publica
+  o revisa (RF-TAL-18), por páginas y con «Ver más», del más nuevo al más
+  viejo. Ninguno desaparece porque el negocio tenga muchos.
+
+**De fábrica.** Nada: es igual para todos. Los oficios son el catálogo de
+Talento y los distritos, la lista del país.
+
+**Casos que cubre su prueba:**
+
+- Dado avisos de cocina en dos distritos y uno de caja, cuando se filtra por
+  cocina y uno de esos distritos, entonces llegan solo los de cocina de ese
+  distrito, del más nuevo al más viejo.
+- Dado una lista filtrada con más avisos que una página, cuando se piden más,
+  entonces llegan por cursor con el mismo filtro, y ninguno se repite ni se
+  salta.
+- Dado una lista filtrada que se está leyendo por páginas, cuando un aviso ya
+  leído se renueva entre una página y la siguiente, entonces no vuelve a
+  llegar en las páginas que siguen.
+- Dado dos distritos con el mismo nombre en provincias distintas, cuando se
+  filtra por uno, entonces no llegan los avisos del otro.
+- Dado dos países cuyas listas usan el mismo código para lugares distintos,
+  cuando se filtra por el distrito de uno, entonces no llegan los avisos del
+  otro.
+- Dado un oficio que no está en el catálogo o un distrito que no está en la
+  lista del país, cuando se pide la lista, entonces se rechaza como dato
+  inválido.
+- Dado un local que corrige su distrito (RF-TAL-32), cuando se filtra por el
+  distrito nuevo, entonces su aviso publicado sale ahí y ya no en el de antes.
+- Dado un local que corrige su distrito al mismo tiempo que se publica un
+  aviso suyo, cuando terminan los dos, entonces el aviso publicado tiene el
+  nombre y el código del distrito nuevo, nunca uno del de antes.
+- Dado un aviso de un local sin distrito de la lista, entonces sale en la
+  lista sin filtro y no sale al filtrar por ningún distrito.
+- Dado la lista filtrada, entonces lleva la misma orden de caché que la lista
+  sin filtro.
+- Dados miles de avisos a la vista, cuando se filtra por un distrito o por un
+  oficio, entonces la base lee con un índice y no recorre la tabla.
+- Dado un negocio con más avisos que una página, cuando abre Mis avisos y
+  pide «Ver más» hasta el final, entonces ve cada aviso una vez, también los
+  más antiguos.
+- Dado un encargado de un local, cuando pide más avisos en Mis avisos,
+  entonces solo llegan los de su local.
+
+(Escrito el 20-dic-2026, R31, aprobado por FA el 22-dic-2026. Se escribió como
+RF-TAL-39 y pasó a RF-TAL-40 el mismo día, porque la solicitud de R30 ya
+usaba el 39. Antes, buscar y
+filtrar estaba fuera de R12 como ronda propia, y Mis avisos traía a lo más
+200 avisos, sin decirlo.)

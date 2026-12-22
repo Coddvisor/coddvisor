@@ -1,0 +1,1371 @@
+From 2e8bb546a6493cf0d85550e146dd2d02554bce89 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:33 +0000
+Subject: [PATCH 19/22] =?UTF-8?q?Agrega=20la=20herramienta=20=C2=BFCu?=
+ =?UTF-8?q?=C3=A1nto=20debo=20vender=3F=20(fichas=20C13=20y=20C14)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ pruebas/cuanto-debo-vender.test.mjs           | 475 ++++++++++++++++++
+ pruebas/montos.test.mjs                       |   5 +-
+ pruebas/paginas-interiores.test.mjs           |   1 +
+ .../herramientas/cuanto-debo-vender-cuenta.js | 244 +++++++++
+ public/herramientas/cuanto-debo-vender.js     | 193 +++++++
+ src/datos/herramientas.ts                     |  11 +
+ src/datos/vender.ts                           |  43 ++
+ .../herramientas/cuanto-debo-vender.astro     | 299 +++++++++++
+ 8 files changed, 1270 insertions(+), 1 deletion(-)
+ create mode 100644 pruebas/cuanto-debo-vender.test.mjs
+ create mode 100644 public/herramientas/cuanto-debo-vender-cuenta.js
+ create mode 100644 public/herramientas/cuanto-debo-vender.js
+ create mode 100644 src/datos/vender.ts
+ create mode 100644 src/pages/herramientas/cuanto-debo-vender.astro
+
+diff --git a/pruebas/cuanto-debo-vender.test.mjs b/pruebas/cuanto-debo-vender.test.mjs
+new file mode 100644
+index 0000000..92c365c
+--- /dev/null
++++ b/pruebas/cuanto-debo-vender.test.mjs
+@@ -0,0 +1,475 @@
++// La herramienta «¿Cuánto debo vender?» (fichas C13 y C14): su cuenta
++// (public/herramientas/cuanto-debo-vender-cuenta.js), su pantalla (public/herramientas/cuanto-debo-vender.js)
++// y lo que dice la página (src/pages/herramientas/cuanto-debo-vender.astro, con sus textos en
++// src/datos/vender.ts).
++//
++// La cuenta es una sola división: lo que se vende al mes = los gastos fijos ÷ el margen. El margen es el
++// de la venta sobre el precio (costo 70 y precio 100 dejan 30 %, no 43 %). Todo se redondea para arriba,
++// porque redondear para abajo deja una pérdida, y se saca de la fracción exacta con enteros (BigInt),
++// nunca de un valor ya redondeado ni con decimales de máquina.
++//
++// Cada número esperado de abajo se comprobó aparte, con una cuenta independiente (Fraction de Python),
++// y es el de la ficha 8 de arquitectura/talento/contenidos/herramientas-gratuitas.md de Coddvisor/coddvisor.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { cargar, paginaFalsa, faltanEnLaPagina } from './pagina-falsa.mjs';
++import { herramientas } from '../src/datos/herramientas.ts';
++import { temas } from '../src/datos/temas.ts';
++import { vender } from '../src/datos/vender.ts';
++
++const ARCHIVOS = ['montos.js', 'cuenta-del-dia.js', 'cuanto-gano-cuenta.js', 'cuanto-debo-vender-cuenta.js'];
++const TEXTOS = { enlace: 'https://www.coddvisor.com/herramientas/cuanto-debo-vender/?de=compartido', imagen: vender.imagen, whatsapp: vender.whatsapp };
++const VENTANA = { CODDVISOR_VENDER: TEXTOS };
++const w = cargar(ARCHIVOS, { ...VENTANA });
++const V = w.CoddvisorVender;
++const S = (soles) => Math.round(soles * 100);
++const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
++const PAGINA = () => leer('src/pages/herramientas/cuanto-debo-vender.astro');
++const plano = (x) => JSON.parse(JSON.stringify(x));
++
++// Un caso: los montos en soles, el margen y los días como los escribe la persona.
++const caso = ({ gastos, margen, dias, ticket, modo = 'todos' }) => V.cuenta({
++  gastos: gastos.map((g) => (g == null ? null : S(g))), margen: margen == null ? null : Math.round(margen * 100),
++  dias, ticket: ticket == null ? null : S(ticket), modo,
++});
++
++/* ---------- La cuenta: los casos de la ficha ---------- */
++
++test('caso 1: 2,500 + 3,000 + 500 al 30 %, 26 días, ticket de 25.00', () => {
++  const r = caso({ gastos: [2500, 3000, 500], margen: 30, dias: 26, ticket: 25 });
++  assert.equal(r.estado, 'listo');
++  assert.equal(r.gastos, S(6000));
++  assert.equal(r.mes, S(20000), 'al mes: 20,000.00');
++  assert.equal(r.dia, S(769.24), 'por día: 769.24 (6,000 ÷ 0.30 ÷ 26 = 769.2307…, sube)');
++  assert.equal(r.diaSol, 770, 'la imagen muestra S/ 770');
++  assert.equal(r.ventasMes, 800, '800 ventas de 25.00 al mes');
++  assert.equal(r.ventasDia, 31, '30.77 por día, sube a 31');
++});
++
++test('caso 2 (C14): solo el alquiler, 1,800 al 25 %, 30 días: 7,200.00 al mes y 240.00 por día', () => {
++  const r = caso({ gastos: [1800], margen: 25, dias: 30, modo: 'alquiler' });
++  assert.equal(r.mes, S(7200));
++  assert.equal(r.dia, S(240));
++  assert.equal(r.diaSol, 240, 'si ya es un sol entero, no sube');
++  assert.equal(r.ventasMes, null, 'sin ticket no se inventa uno');
++  assert.equal(r.ventasDia, null);
++});
++
++test('caso 3: el mismo alquiler con otros gastos de 900: 2,700 ÷ 0.25 = 10,800.00 y 360.00 por día', () => {
++  const r = caso({ gastos: [1800, 900], margen: 25, dias: 30, modo: 'alquiler' });
++  assert.equal(r.gastos, S(2700));
++  assert.equal(r.mes, S(10800));
++  assert.equal(r.dia, S(360));
++});
++
++test('caso 4: siempre para arriba: 1,000 al 33 %, 30 días da 3,030.31 (no 3,030.30) y 101.02 por día', () => {
++  const r = caso({ gastos: [1000], margen: 33, dias: 30 });
++  assert.equal(r.mes, S(3030.31), '1,000 ÷ 0.33 = 3,030.3030…, sube al céntimo');
++  assert.equal(r.dia, S(101.02), '101.0101…, sube');
++  assert.equal(r.diaSol, 102);
++});
++
++test('caso 5: margen 100 %: 1,000 en 30 días da 1,000.00 y 33.34 por día (33.33 perdería un céntimo)', () => {
++  const r = caso({ gastos: [1000], margen: 100, dias: 30 });
++  assert.equal(r.estado, 'listo');
++  assert.equal(r.mes, S(1000));
++  assert.equal(r.dia, S(33.34));
++  assert.ok(r.dia * 30 >= r.mes, 'los días abiertos juntan lo del mes');
++});
++
++test('caso 6: margen cero o negativo no da ninguna cuenta, y nunca sale Infinity ni NaN', () => {
++  const cero = caso({ gastos: [1000], margen: 0, dias: 30 });
++  assert.equal(cero.estado, 'margen-cero');
++  assert.equal(V.veredicto(cero).v, 'Con margen cero no hay venta que alcance');
++  const negativo = caso({ gastos: [1000], margen: -10, dias: 30 });
++  assert.equal(negativo.estado, 'margen-negativo');
++  assert.match(V.veredicto(negativo).v, /no hay venta que alcance/);
++  for (const r of [cero, negativo]) {
++    for (const k of ['mes', 'dia', 'diaSol', 'ventasMes', 'ventasDia']) assert.equal(r[k], null, `${r.estado}: ${k}`);
++    assert.doesNotMatch(JSON.stringify(V.veredicto(r)), /Infinity|NaN|undefined/);
++  }
++  // Un margen de más de 100 % no existe: se rechaza.
++  const alto = caso({ gastos: [1000], margen: 100.01, dias: 30 });
++  assert.equal(alto.estado, 'margen-alto');
++  assert.equal(alto.mes, null);
++  assert.match(V.veredicto(alto).l, /100/);
++  // Los días: de 1 a 31.
++  for (const dias of [0, 32, 365, -1]) {
++    const r = caso({ gastos: [1000], margen: 30, dias });
++    assert.equal(r.estado, 'dias-fuera', `${dias} días`);
++    assert.equal(r.mes, null);
++  }
++  for (const dias of [1, 31]) assert.equal(caso({ gastos: [1000], margen: 30, dias }).estado, 'listo', `${dias} días`);
++});
++
++test('caso 7: sin decimales de máquina: gastos de 0.10 + 0.20 con margen 100 % dan exactamente 0.30', () => {
++  const r = V.cuenta({ gastos: [V.monto('0.10'), V.monto('0.20')], margen: 10000, dias: 1, ticket: null, modo: 'todos' });
++  assert.equal(r.gastos, 30);
++  assert.equal(r.mes, 30);
++  assert.equal(r.dia, 30);
++  assert.equal(w.CoddvisorMontos.soles(r.mes), 'S/ 0.30');
++  // La suma con «+» del lector del sitio también es entera.
++  assert.equal(V.monto('0.10 + 0.20'), 30);
++});
++
++test('lo que cuesta y lo que se vende no es lo mismo: costo 70 y precio 100 dejan 30 %, no 43 %', () => {
++  // La herramienta pide el margen sobre el precio. Con 30 %, S/ 300 de gastos piden S/ 1,000 de venta;
++  // con 43 % (el recargo sobre el costo) pediría S/ 700 y no alcanzaría.
++  assert.equal(caso({ gastos: [300], margen: 30, dias: 30 }).mes, S(1000));
++  assert.ok(caso({ gastos: [300], margen: 43, dias: 30 }).mes < S(700) + 1);
++  assert.ok(caso({ gastos: [300], margen: 43, dias: 30 }).mes > S(697));
++});
++
++test('sin ticket no hay «ventas del tamaño promedio»; con un ticket de cero, se explica', () => {
++  const r = caso({ gastos: [1000], margen: 30, dias: 30 });
++  assert.equal(r.ventasMes, null);
++  assert.equal(r.ventasDia, null);
++  const cero = caso({ gastos: [1000], margen: 30, dias: 30, ticket: 0 });
++  assert.equal(cero.estado, 'ticket-cero');
++  assert.equal(cero.mes, null);
++  // Un ticket mayor que lo que hay que vender: una venta basta.
++  assert.equal(caso({ gastos: [10], margen: 100, dias: 1, ticket: 50 }).ventasMes, 1);
++});
++
++test('los conteos salen de la fracción exacta, no de un valor ya redondeado', () => {
++  // 1,000 ÷ 0.33 = 3,030.3030…; por ticket de 7.00: 432.9004… → 433. Con el mes ya redondeado (3,030.31)
++  // saldría lo mismo aquí, pero en este otro caso no: 500 ÷ 0.07 = 7,142.857…, ticket de 0.01 y 3 días.
++  const r = caso({ gastos: [500], margen: 7, dias: 3, ticket: 0.01 });
++  // exacto: 500 × 10000 ÷ (700 × 3 × 1) con céntimos = 50000 × 10000 ÷ (700 × 3 × 1) = 238,095.238… → 238,096
++  assert.equal(r.ventasDia, 238096);
++  // Desde el valor ya redondeado al céntimo (714,286 céntimos ÷ 3 ÷ 1) daría 238,096 también; este otro no:
++  const q = caso({ gastos: [1000], margen: 33, dias: 30, ticket: 1 });
++  assert.equal(q.ventasMes, 3031);
++  assert.equal(q.ventasDia, 102, '3,030.3030… ÷ 1.00 ÷ 30 = 101.0101…, sube a 102');
++});
++
++test('verificada contra una cuenta independiente con fracciones exactas (Fraction de Python)', () => {
++  // Tabla escrita a partir de python3: fractions.Fraction, techo con math.ceil, sin flotantes.
++  // [gastos en soles, margen en %, días, ticket en soles | null, mes, día, día en soles enteros, ventas al mes | null, ventas por día | null]
++  const tabla = [
++    [6000, 30, 26, 25, 20000, 769.24, 770, 800, 31],
++    [1800, 25, 30, null, 7200, 240, 240, null, null],
++    [2700, 25, 30, null, 10800, 360, 360, null, null],
++    [1000, 33, 30, null, 3030.31, 101.02, 102, null, null],
++    [1000, 100, 30, null, 1000, 33.34, 34, null, null],
++    [1234.56, 12.5, 27, 18.9, 9876.48, 365.8, 366, 523, 20],
++    [89.99, 0.01, 31, 3, 899900, 29029.04, 29030, 299967, 9677],
++    [5000, 45.55, 22, 12.35, 10976.95, 498.96, 499, 889, 41],
++  ];
++  for (const [g, m, d, t, mes, dia, sol, vm, vd] of tabla) {
++    const r = caso({ gastos: [g], margen: m, dias: d, ticket: t });
++    assert.equal(r.estado, 'listo', `${g} ${m} ${d}`);
++    assert.equal(r.mes, S(mes), `mes de ${g} al ${m} %`);
++    assert.equal(r.dia, S(dia), `día de ${g} al ${m} %`);
++    assert.equal(r.diaSol, sol, `sol de ${g} al ${m} %`);
++    assert.equal(r.ventasMes, vm, `ventas al mes de ${g} al ${m} %`);
++    assert.equal(r.ventasDia, vd, `ventas por día de ${g} al ${m} %`);
++  }
++});
++
++test('con los topes de la herramienta la cuenta sigue siendo exacta y nunca sale un número perdido', () => {
++  // Gastos al tope (S/ 100,000,000) y margen mínimo (0.01 %): el mes es 10^12 soles. Cabe exacto.
++  const r = caso({ gastos: [100000000], margen: 0.01, dias: 31 });
++  assert.equal(r.estado, 'listo');
++  assert.equal(r.mes, 100000000 * 10000 * 100);
++  assert.ok(Number.isSafeInteger(r.mes) && Number.isSafeInteger(r.dia));
++  // Un monto más grande que el tope se rechaza antes de calcular.
++  const demasiado = caso({ gastos: [100000000.01], margen: 30, dias: 30 });
++  assert.equal(demasiado.estado, 'demasiado');
++  assert.equal(demasiado.mes, null);
++});
++
++/* ---------- Lo escrito, cómo se lee ---------- */
++
++test('los montos se leen con el lector del sitio, no con otro', () => {
++  assert.equal(V.monto, w.CoddvisorGanancia.monto, 'es el de la ganancia del mes, que lee con montos.js');
++  assert.equal(V.monto('S/ 2,500'), S(2500));
++  assert.equal(V.monto('1500,50'), S(1500.5));
++  assert.equal(V.monto('1,500.50'), S(1500.5));
++  assert.equal(V.monto('2500 + 300'), S(2800), 'varios recibos se suman con +');
++  assert.equal(V.monto(''), null);
++  assert.ok(Number.isNaN(V.monto('mucho')));
++  assert.ok(Number.isNaN(V.monto('-100')));
++  const programa = leer('public/herramientas/cuanto-debo-vender-cuenta.js');
++  assert.doesNotMatch(programa, /parseFloat|toLocaleString|minimumFractionDigits|\\d\{1,3\}/, 'no trae su lector ni su formato de soles');
++});
++
++test('el margen se lee como lo escribe la persona, con hasta dos decimales, y no se suma', () => {
++  for (const [escrito, leido] of [['30', 3000], ['30 %', 3000], ['30%', 3000], ['33,5', 3350], ['12.25', 1225], ['100', 10000], ['0', 0], ['', null]]) {
++    assert.equal(V.porcentaje(escrito), leido, `«${escrito}»`);
++  }
++  assert.equal(V.porcentaje('-10'), -1000, 'el signo se lee, para decir que un margen negativo no alcanza');
++  assert.equal(V.porcentaje('−10'), -1000);
++  for (const malo of ['mucho', '33.333', '30+5', '1.500,50']) assert.ok(Number.isNaN(V.porcentaje(malo)), `«${malo}»`);
++});
++
++test('el margen se escribe como lo escribió la persona', () => {
++  for (const [centesimas, escrito] of [[3000, '30 %'], [3350, '33.5 %'], [1225, '12.25 %'], [3005, '30.05 %'], [10000, '100 %'], [1, '0.01 %'], [50, '0.5 %']]) {
++    assert.equal(V.porciento(centesimas), escrito, String(centesimas));
++  }
++  assert.equal(V.ventas(1), '1 venta');
++  assert.equal(V.ventas(299967), '299,967 ventas');
++});
++
++test('los días son un número entero', () => {
++  for (const [escrito, leido] of [['26', 26], [' 26 ', 26], ['1', 1], ['31', 31], ['0', 0], ['32', 32], ['-3', -3], ['', null]]) {
++    assert.equal(V.dias(escrito), leido, `«${escrito}»`);
++  }
++  for (const malo of ['26.5', '26,5', 'veintiséis', '2 6', '26 días']) assert.ok(Number.isNaN(V.dias(malo)), `«${malo}»`);
++});
++
++test('lo que falta o no se entiende se pide, sin adivinar', () => {
++  const base = { gastos: [1000], margen: 30, dias: 30, ticket: null, modo: 'todos' };
++  assert.equal(V.cuenta({ ...base, gastos: [null, null], margen: null, dias: null }).estado, 'vacio');
++  assert.equal(V.cuenta({ ...base, gastos: [null], margen: 3000 }).estado, 'falta-gastos');
++  assert.equal(V.cuenta({ ...base, margen: null }).estado, 'falta-margen');
++  assert.equal(V.cuenta({ ...base, dias: null }).estado, 'falta-dias');
++  assert.equal(V.cuenta({ ...base, gastos: [0] }).estado, 'sin-gastos');
++  assert.equal(V.cuenta({ ...base, gastos: [NaN] }).estado, 'no-es-monto');
++  assert.equal(V.cuenta({ ...base, margen: NaN }).estado, 'no-es-monto');
++  assert.equal(V.cuenta({ ...base, dias: NaN }).estado, 'no-es-monto');
++  assert.equal(V.cuenta({ ...base, ticket: NaN }).estado, 'no-es-monto');
++  // Un margen que no sirve se dice aunque falte lo demás.
++  assert.equal(V.cuenta({ ...base, gastos: [null], margen: 0 }).estado, 'margen-cero');
++  // Cada estado tiene su palabra y ninguna dice undefined.
++  for (const e of ['vacio', 'falta-gastos', 'falta-margen', 'falta-dias', 'sin-gastos', 'no-es-monto', 'margen-cero', 'margen-negativo', 'margen-alto', 'dias-fuera', 'demasiado', 'ticket-cero']) {
++    const v = V.veredicto({ estado: e, modo: 'todos' });
++    assert.ok(v.v && v.l, e);
++    assert.doesNotMatch(v.v + v.l, /undefined|NaN|Infinity/, e);
++  }
++});
++
++test('el resultado en palabras', () => {
++  const r = caso({ gastos: [2500, 3000, 500], margen: 30, dias: 26, ticket: 25 });
++  const v = V.veredicto(r);
++  assert.equal(v.v, 'Venda S/ 20,000.00 al mes');
++  assert.equal(v.monto, S(20000));
++  assert.match(v.l, /S\/ 769\.24 por día/);
++  assert.match(v.l, /26 días/);
++  const alquiler = V.veredicto(caso({ gastos: [1800], margen: 25, dias: 30, modo: 'alquiler' }));
++  assert.equal(alquiler.v, 'Venda S/ 7,200.00 al mes');
++  assert.match(alquiler.l, /alquiler/);
++  assert.match(V.veredicto(caso({ gastos: [1000], margen: 30, dias: 1 })).l, /1 día abierto/);
++});
++
++/* ---------- La imagen «Meta del día» y el botón de WhatsApp ---------- */
++
++test('la imagen muestra el por día subido al sol entero, con su línea al pie y el enlace compartido', () => {
++  const r = caso({ gastos: [2500, 3000, 500], margen: 30, dias: 26, ticket: 25 });
++  const im = V.imagen(r, TEXTOS);
++  assert.equal(im.meta, 'S/ 770');
++  assert.equal(im.rotulo, 'Meta del día');
++  assert.ok(im.lineas.some((l) => l.includes('31 ventas')), 'dice cuántas ventas del tamaño promedio');
++  assert.ok(im.pie.length >= 1, 'una línea al pie');
++  assert.ok(im.enlace.endsWith('/herramientas/cuanto-debo-vender/?de=compartido'));
++  assert.doesNotMatch(im.enlace, /^https?:/, 'el enlace se lee sin el https://');
++  // Sin ticket no dice «ventas».
++  const sin = V.imagen(caso({ gastos: [1800], margen: 25, dias: 30 }), TEXTOS);
++  assert.equal(sin.meta, 'S/ 240');
++  assert.ok(!sin.lineas.some((l) => /venta/.test(l)));
++  // Si no hay cuenta, no hay imagen.
++  assert.equal(V.imagen(caso({ gastos: [1000], margen: 0, dias: 30 }), TEXTOS), null);
++});
++
++test('dibujar escribe la meta con un contexto de dibujo y no carga nada de afuera', () => {
++  const llamadas = [];
++  const ctx = new Proxy({}, {
++    get: (_, k) => (k === 'measureText' ? (t) => ({ width: String(t).length * 10 }) : (...a) => { llamadas.push([k, ...a]); }),
++    set: (_, k, v) => { llamadas.push(['set', k, v]); return true; },
++  });
++  const r = caso({ gastos: [2500, 3000, 500], margen: 30, dias: 26, ticket: 25 });
++  const colores = { fondo: 'F', tinta: 'T', acento: 'A', suave: 'S' };
++  V.dibujar(ctx, V.imagen(r, TEXTOS), colores);
++  const textos = llamadas.filter(([k]) => k === 'fillText').map(([, t]) => t);
++  assert.ok(textos.includes('S/ 770'), `escribió: ${textos.join(' | ')}`);
++  assert.ok(textos.some((t) => /cuanto-debo-vender\/\?de=compartido/.test(t)), 'escribe el enlace');
++  assert.ok(!llamadas.some(([k]) => k === 'drawImage'), 'ninguna imagen de afuera');
++  const pintados = llamadas.filter(([k, nombre]) => k === 'set' && /Style$/.test(nombre)).map(([, , v]) => v);
++  assert.ok(pintados.length > 0 && pintados.every((v) => Object.values(colores).includes(v)), 'ningún color a mano: todos vienen de colores.css');
++});
++
++test('el botón de WhatsApp abre wa.me con el texto y sin número', () => {
++  const r = caso({ gastos: [2500, 3000, 500], margen: 30, dias: 26, ticket: 25 });
++  const url = V.whatsapp(r, TEXTOS);
++  assert.ok(url.startsWith('https://wa.me/?text='), url);
++  assert.doesNotMatch(url.slice(0, 20), /\d/, 'sin número de teléfono: la persona elige a quién');
++  const texto = decodeURIComponent(url.slice('https://wa.me/?text='.length));
++  assert.match(texto, /S\/ 770/);
++  assert.match(texto, /cuanto-debo-vender\/\?de=compartido/);
++  assert.equal(V.whatsapp(caso({ gastos: [1000], margen: 0, dias: 30 }), TEXTOS), null);
++});
++
++/* ---------- La pantalla ---------- */
++
++// La pantalla une «S/» y «%» con su número con un espacio que no se parte; aquí se lee como espacio común.
++const pagina = (opciones = {}) => conEspacios(paginaFalsa({
++  archivos: [...ARCHIVOS, 'cuanto-debo-vender.js'], formulario: 'vender', hoy: '2026-12-20T12:00:00',
++  campos: { alquiler: '', sueldos: '', servicios: '', otros: '', margen: '', dias: '', ticket: '' }, elegidos: { que: 'todos' },
++  ocultos: ['[data-meta]', '[data-solo="alquiler"]', '[data-fila="promedio"]'],
++  ventana: { ...VENTANA }, ...opciones,
++}));
++const conEspacios = (p) => { const r = p.r; p.r = (clave) => r(clave).replace(/\u00a0/g, ' '); p.crudo = r; return p; };
++const ejemplo = (p) => p.de('[data-accion="ejemplo"]').oyentes.click[0]();
++
++test('vacía al abrir: pide los gastos y no muestra la imagen', () => {
++  const p = pagina();
++  assert.equal(p.r('veredicto'), 'Escriba sus gastos fijos');
++  assert.equal(p.r('mes'), '—');
++  assert.equal(p.de('[data-meta]').hidden, true);
++  assert.equal(p.de('[data-barra]').atributos['data-e'], 'vacio');
++});
++
++test('el ejemplo de la guía: 2,500 + 3,000 + 500 al 30 %, 26 días y ticket de 25.00', () => {
++  const p = pagina();
++  ejemplo(p);
++  assert.equal(p.r('veredicto'), 'Venda S/ 20,000.00 al mes');
++  assert.equal(p.r('gastos'), 'S/ 6,000.00');
++  assert.equal(p.r('margen'), '30 %');
++  assert.equal(p.r('mes'), 'S/ 20,000.00');
++  assert.equal(p.r('dia'), 'S/ 769.24');
++  assert.equal(p.r('ventas-mes'), '800 ventas');
++  assert.equal(p.r('ventas-dia'), '31 ventas');
++  assert.equal(p.de('[data-fila="promedio"]').hidden, false);
++  assert.equal(p.de('[data-barra] [data-barra-n]').textContent.replace(/\u00a0/g, ' '), 'S/ 20,000.00');
++  assert.equal(p.de('[data-meta]').hidden, false, 'sale la imagen');
++  assert.equal(p.r('meta-sol'), 'S/ 770');
++  assert.match(p.de('[data-wa]').atributos.href, /^https:\/\/wa\.me\/\?text=/);
++  // La guía de abajo cuenta el mismo ejemplo con las mismas cifras.
++  const guia = PAGINA().replace(/<[^>]+>/g, '');
++  for (const cifra of ['S/ 2,500', 'S/ 3,000', 'S/ 500', 'S/ 6,000', '30 %', '26 días', 'S/ 20,000', 'S/ 769.24', 'S/ 770', '800 ventas', '31 ventas']) {
++    assert.ok(guia.includes(cifra), `la guía de la herramienta no dice ${cifra}`);
++  }
++});
++
++test('solo el alquiler que le piden: lo demás no cuenta, aunque esté escrito', () => {
++  const p = pagina();
++  ejemplo(p);
++  p.elegir({ que: 'alquiler' });
++  // En este modo solo cuentan el alquiler y los otros gastos: sueldos y servicios quedan fuera.
++  p.escribir({ alquiler: '1800', otros: '', margen: '25', dias: '30', ticket: '' });
++  assert.equal(p.r('veredicto'), 'Venda S/ 7,200.00 al mes');
++  assert.equal(p.r('dia'), 'S/ 240.00');
++  assert.equal(p.de('[data-fila="promedio"]').hidden, true, 'sin ticket no sale la sección de ventas promedio');
++  assert.equal(p.de('[data-solo="alquiler"]').hidden, false);
++  assert.equal(p.de('[data-solo="todos"]').hidden, true);
++  p.escribir({ otros: '900' });
++  assert.equal(p.r('veredicto'), 'Venda S/ 10,800.00 al mes');
++  assert.equal(p.r('dia'), 'S/ 360.00');
++  // Al volver a todos los gastos, lo escrito sigue ahí.
++  p.elegir({ que: 'todos' });
++  assert.equal(p.r('gastos'), 'S/ 6,200.00', '1,800 + 3,000 + 500 + 900 con lo que dejó escrito');
++});
++
++test('«S/» y el «%» no se parten al final de una línea', () => {
++  const p = pagina();
++  ejemplo(p);
++  assert.equal(p.crudo('veredicto'), 'Venda S/\u00a020,000.00 al mes');
++  assert.equal(p.crudo('margen'), '30\u00a0%');
++  assert.equal(p.crudo('meta-sol'), 'S/\u00a0770');
++});
++
++test('margen cero: lo dice, no hay imagen ni número perdido', () => {
++  const p = pagina();
++  ejemplo(p);
++  p.escribir({ margen: '0' });
++  assert.equal(p.r('veredicto'), 'Con margen cero no hay venta que alcance');
++  assert.equal(p.r('mes'), '—');
++  assert.equal(p.de('[data-meta]').hidden, true);
++  for (const e of p.elementos.values()) assert.doesNotMatch(e.textContent, /Infinity|NaN/);
++  p.escribir({ margen: '101' });
++  assert.equal(p.r('veredicto'), 'Ese margen no existe');
++  p.escribir({ margen: '30', dias: '0' });
++  assert.match(p.r('veredicto'), /días/i);
++  p.escribir({ dias: '32' });
++  assert.match(p.r('veredicto'), /días/i);
++});
++
++test('el casillero que no se entiende se marca, y solo ese', () => {
++  const p = pagina();
++  ejemplo(p);
++  p.escribir({ sueldos: 'mucho' });
++  assert.equal(p.de('campo sueldos').getAttribute('aria-invalid'), 'true');
++  assert.equal(p.de('campo alquiler').getAttribute('aria-invalid'), 'false');
++  assert.equal(p.r('veredicto'), 'Revise un casillero');
++  // En el modo del alquiler, un sueldos mal escrito no cuenta: no se ve y no se usa.
++  p.elegir({ que: 'alquiler' });
++  assert.equal(p.de('campo sueldos').getAttribute('aria-invalid'), 'false');
++  assert.equal(p.r('veredicto'), 'Venda S/ 8,333.34 al mes', '2,500 de alquiler ÷ 0.30, para arriba');
++  p.escribir({ margen: 'treinta' });
++  assert.equal(p.de('campo margen').getAttribute('aria-invalid'), 'true');
++});
++
++test('nada se guarda ni se envía: lo escrito se queda en la página', () => {
++  const guardado = { datos: {}, getItem: () => null, setItem(k, v) { this.datos[k] = v; }, removeItem() {} };
++  const p = pagina({ guardado });
++  ejemplo(p);
++  p.escribir({ alquiler: '2600' });
++  assert.deepEqual(guardado.datos, {}, 'no guarda nada en el navegador sin que la persona lo pida');
++  for (const archivo of ['cuanto-debo-vender-cuenta.js', 'cuanto-debo-vender.js']) {
++    const programa = leer(`public/herramientas/${archivo}`);
++    assert.doesNotMatch(programa, /localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image\(|\.src\s*=/, `${archivo} no guarda ni envía nada`);
++  }
++  // La imagen se hace en la página y se baja con un enlace a un archivo de la misma página (blob:), no con una dirección de afuera.
++  const pantalla = leer('public/herramientas/cuanto-debo-vender.js');
++  assert.match(pantalla, /URL\.createObjectURL/);
++  for (const archivo of ['cuanto-debo-vender-cuenta.js', 'cuanto-debo-vender.js']) {
++    assert.doesNotMatch(leer(`public/herramientas/${archivo}`), /https?:\/\//, `${archivo}: ninguna dirección escrita, salen de src/datos/vender.ts`);
++  }
++  assert.ok(pantalla.length > 0);
++});
++
++test('si no cargó la cuenta, dice qué hacer', () => {
++  const p = pagina({ archivos: ['cuanto-debo-vender.js'] });
++  assert.equal(p.r('veredicto'), 'No cargó la cuenta');
++  assert.equal(p.r('linea'), 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.');
++});
++
++test('todo lo que el programa busca existe en la página', () => {
++  const p = pagina();
++  ejemplo(p);
++  p.elegir({ que: 'alquiler' });
++  p.escribir({ margen: '0' });
++  p.escribir({ margen: '30' });
++  p.elegir({ que: 'todos' });
++  assert.deepEqual(faltanEnLaPagina(p.pedidos, 'cuanto-debo-vender.astro'), []);
++});
++
++/* ---------- En el sitio ---------- */
++
++test('está en la lista de herramientas, en su tema, sin dato de ley', () => {
++  const h = herramientas.find((x) => x.href === vender.href);
++  assert.ok(h, 'falta en src/datos/herramientas.ts');
++  assert.equal(vender.href, '/herramientas/cuanto-debo-vender/');
++  assert.equal(h.nombre, '¿Cuánto debo vender?');
++  assert.equal(h.categoria, 'Finanzas del negocio');
++  assert.ok(temas.find((t) => t.nombre === h.categoria).subtemas.includes(h.subtema));
++  assert.equal(h.verificada, undefined, 'no usa ningún dato de ley: es aritmética con lo que la persona escribe');
++});
++
++test('la página lleva «lo que no es» tal cual, el enlace a Precio y margen y un solo cierre', () => {
++  assert.equal(vender.noEs, 'Es una cuenta de arranque con lo que usted escribió. No incluye impuestos si usted no los puso, ni es un plan financiero.');
++  const pagina = PAGINA();
++  assert.ok(pagina.includes('{vender.noEs}'), 'la página lo toma de src/datos/vender.ts');
++  assert.equal(vender.enlaces.precioYMargen, '/herramientas/precio-y-margen/');
++  assert.ok(herramientas.some((h) => h.href === vender.enlaces.precioYMargen), 'la herramienta a la que enlaza existe');
++  assert.ok(pagina.includes('href={vender.enlaces.precioYMargen}'), 'el enlace sale de los datos');
++  assert.doesNotMatch(pagina, /\/herramientas\/precio-y-margen\//, 'la dirección no se escribe a mano en la página');
++  assert.equal((pagina.match(/<CierreFuerte\b/g) ?? []).length, 1);
++  assert.doesNotMatch(pagina, /<h1\b/, 'el título lo pone EncabezadoInterior');
++  // La invitación es el cierre de siempre, con las palabras de la ficha.
++  assert.match(pagina, /titulo="Que su caja le diga cada noche si llegó a la meta\."/);
++  assert.match(pagina, /<PreguntasGuia variante="herramienta" \/>/);
++});
++
++test('el margen se explica sobre el precio, y la guía lo dice con el ejemplo del costo 70 y el precio 100', () => {
++  const guia = PAGINA().replace(/<[^>]+>/g, '');
++  assert.match(guia, /30 %, no 43 %/);
++  assert.match(guia, /costo[^.]*70[^.]*100/i);
++});
++
++test('los textos no repiten la convención: «días» y «margen» salen de la cuenta, y los enlaces de los datos', () => {
++  const pagina = PAGINA().replace(/^---[\s\S]*?^---$/m, '');
++  assert.doesNotMatch(pagina, /https?:\/\/(?!www\.coddvisor\.com)/, 'ningún enlace a otro sitio');
++  assert.doesNotMatch(pagina, /<script[^>]*src="https?:/, 'no carga nada de afuera');
++});
+diff --git a/pruebas/montos.test.mjs b/pruebas/montos.test.mjs
+index 4e25b2f..c12e854 100644
+--- a/pruebas/montos.test.mjs
++++ b/pruebas/montos.test.mjs
+@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
+ import { readFileSync, readdirSync } from 'node:fs';
+ import { minimas, pensiones, costo, periodos } from '../src/datos/laboral.ts';
+ import { tasasIgv } from '../src/datos/igv.ts';
++import { vender } from '../src/datos/vender.ts';
+ import { cargar, paginaFalsa } from './pagina-falsa.mjs';
+ 
+ const CARPETA = new URL('../public/herramientas/', import.meta.url);
+@@ -127,9 +128,11 @@ const HERRAMIENTAS = [
+   { nombre: 'ganancia del mes', archivos: ['montos.js', 'cuenta-del-dia.js', 'cuanto-gano-cuenta.js', 'cuanto-gano.js'], formulario: 'gano', cuenta: 'CoddvisorGanancia', dice: ['veredicto', 'No cargó la cuenta'] },
+   // El precio toma el lector de la ganancia del mes y el IGV de su calculadora: sin montos.js, ninguna se registra.
+   { nombre: 'precio y margen', archivos: ['montos.js', 'cuenta-del-dia.js', 'cuanto-gano-cuenta.js', 'igv-cuenta.js', 'precio-y-margen-cuenta.js', 'precio-y-margen.js'], formulario: 'precio', cuenta: 'CoddvisorPrecio', dice: ['veredicto', 'No cargó la cuenta'] },
++  // ¿Cuánto debo vender? toma el lector de la ganancia del mes; la página le deja sus textos en CODDVISOR_VENDER.
++  { nombre: 'cuánto debo vender', archivos: ['montos.js', 'cuenta-del-dia.js', 'cuanto-gano-cuenta.js', 'cuanto-debo-vender-cuenta.js', 'cuanto-debo-vender.js'], formulario: 'vender', cuenta: 'CoddvisorVender', dice: ['veredicto', 'No cargó la cuenta'], ventana: { CODDVISOR_VENDER: { enlace: 'https://www.coddvisor.com/herramientas/cuanto-debo-vender/?de=compartido', imagen: vender.imagen, whatsapp: vender.whatsapp } } },
+ ];
+ const abrir = (h, archivos) => paginaFalsa({ archivos, formulario: h.formulario, hoy: '2026-11-28T10:00:00',
+-  ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_TASAS_IGV: tasasIgv, CODDVISOR_COSTO: { pensiones, costo }, ...(h.periodo ? { CODDVISOR_PERIODO: h.periodo } : {}) } });
++  ventana: { CODDVISOR_MINIMAS: minimas, CODDVISOR_TASAS_IGV: tasasIgv, CODDVISOR_COSTO: { pensiones, costo }, ...(h.periodo ? { CODDVISOR_PERIODO: h.periodo } : {}), ...(h.ventana || {}) } });
+ // Lo que pintó la página, elemento por elemento, y lo que guardó en el navegador.
+ const pintado = (p) => ({
+   elementos: Object.fromEntries([...p.elementos].map(([k, e]) => [k, [e.textContent, e.innerHTML, e.hidden, e.disabled,
+diff --git a/pruebas/paginas-interiores.test.mjs b/pruebas/paginas-interiores.test.mjs
+index 76586f1..cdcf083 100644
+--- a/pruebas/paginas-interiores.test.mjs
++++ b/pruebas/paginas-interiores.test.mjs
+@@ -21,6 +21,7 @@ const INTERIORES = [
+   'src/pages/404.astro',
+   'src/pages/herramientas/aviso-a-un-familiar.astro',
+   'src/pages/herramientas/cierre-de-caja.astro',
++  'src/pages/herramientas/cuanto-debo-vender.astro',
+   'src/pages/herramientas/compare-dos-ofertas.astro',
+   'src/pages/herramientas/costo-real-de-un-integrante.astro',
+   'src/pages/herramientas/cuanto-gano-este-mes.astro',
+diff --git a/public/herramientas/cuanto-debo-vender-cuenta.js b/public/herramientas/cuanto-debo-vender-cuenta.js
+new file mode 100644
+index 0000000..c0cf485
+--- /dev/null
++++ b/public/herramientas/cuanto-debo-vender-cuenta.js
+@@ -0,0 +1,244 @@
++/* Coddvisor, herramientas gratis: la cuenta de «¿Cuánto debo vender?», en UN solo lugar.
++
++   Es una sola división, la de la ficha 8 (C13 y C14): si cada venta le deja un margen, para juntar sus
++   gastos fijos tiene que vender
++
++     al mes      V = gastos ÷ margen
++     por día     V ÷ días abiertos
++     ventas      V ÷ ticket promedio, y por día V ÷ ticket ÷ días
++
++   El margen es el de la venta sobre el precio, no sobre el costo: costo 70 y precio 100 dejan 30 %, no 43 %.
++   Con un margen de 30 %, S/ 300 de gastos piden S/ 1,000 de venta; con 43 % pedirían S/ 700 y no alcanzarían.
++
++   Convenciones, aquí y solo aquí (la herramienta no escribe ninguna en su pantalla ni en su página):
++   - SIEMPRE para arriba. Redondear para abajo deja una pérdida, aunque sea de un céntimo. El mes y el día se
++     suben al céntimo, los conteos al entero, y la meta de la imagen al sol entero.
++   - Se calcula desde la fracción exacta, con enteros (BigInt): nunca desde un valor ya redondeado, y nunca
++     con decimales de máquina. El margen entra en centésimas de punto (30 % = 3000), los montos en céntimos
++     y los gastos se suman como céntimos: 0.10 + 0.20 es 0.30, exacto.
++   - Los topes: de 1 a 31 días, un margen de más de 0 y hasta 100 %, y montos de hasta S/ 100,000,000. Con
++     esos topes todo resultado cabe exacto en un número de JavaScript (hasta 10^14 céntimos).
++   - Margen cero o negativo, o más de 100 %: ninguna cuenta. Nunca sale Infinity ni NaN.
++
++   Lo que no es suyo se toma de otras cuentas, sin copia:
++   - Cómo se lee un monto (con «+», el «S/» y la coma decimal), de cuanto-gano-cuenta.js (CoddvisorGanancia),
++     que lee con montos.js y cuenta-del-dia.js. Cómo se escribe en soles, de montos.js. Por eso la página
++     carga montos.js, cuenta-del-dia.js, cuanto-gano-cuenta.js y esta, en ese orden. Sin alguno, esta
++     cuenta no se registra y la pantalla dice «No cargó la cuenta».
++   - Las direcciones y las frases de lo que se comparte, de src/datos/vender.ts: la página se las deja en
++     window.CODDVISOR_VENDER. Aquí no se escribe ninguna dirección.
++
++   Promete:
++   - No toca la página, no lee el reloj y no guarda nada: recibe datos y devuelve datos. Dibujar la imagen
++     recibe un contexto de dibujo que le dan y no carga nada de afuera.
++   - Un casillero vacío es null y lo que no es un número es NaN: la cuenta no sale a medias.
++   - Las pruebas (pruebas/cuanto-debo-vender.test.mjs) corren con ella los casos de la ficha, comprobados
++     aparte con fracciones exactas. */
++(function (raiz) {
++  'use strict';
++  var M = raiz.CoddvisorMontos, G = raiz.CoddvisorGanancia;
++  if (!M || !G) return;
++  var V = {};
++
++  /* ---------- Los topes ---------- */
++  var DIAS_MAX = 31;
++  var MARGEN_MAX = 10000;          // 100 %, en centésimas de punto
++  var MAX_CENTIMOS = 10000000000;  // S/ 100,000,000
++  var ESCALA = 10000n;             // un margen de 30 % es 3000 de 10000
++  V.TOPES = { dias: DIAS_MAX, margen: MARGEN_MAX, centimos: MAX_CENTIMOS };
++  /* El tamaño de la imagen «Meta del día», en puntos: 4 de ancho por 5 de alto, como una foto para el celular. */
++  V.IMAGEN = { ancho: 1080, alto: 1350 };
++
++  /* ---------- Leer lo escrito ---------- */
++  /** Un monto → céntimos; vacío → null; lo que no es un monto → NaN. El de la ganancia del mes. */
++  V.monto = G.monto;
++  /** Un margen → centésimas de punto: «30», «30 %», «33,5» y «12.25». Vacío → null; lo demás, NaN. Lleva
++      hasta dos decimales (más sería redondear un margen que la persona escribió) y no se suma con «+».
++      El signo menos se lee: un margen negativo es un error que se explica, no un casillero que no se entiende. */
++  V.porcentaje = function (texto) {
++    var s = M.sinSimbolo(String(texto == null ? '' : texto).replace(/%\s*$/, ''));
++    if (s === '') return null;
++    var menos = /^[-−–]/.test(s);
++    if (menos) s = s.slice(1);
++    s = M.conPunto(s);
++    if (!/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(s)) return NaN;
++    var partes = s.split('.');
++    var c = (parseInt(partes[0] || '0', 10) * 100) + parseInt(((partes[1] || '') + '00').slice(0, 2), 10);
++    return menos && c > 0 ? -c : c;
++  };
++  /** Los días abiertos: un número entero. Vacío → null; lo demás, NaN. Si está entre 1 y 31, lo dice la cuenta. */
++  V.dias = function (texto) {
++    var s = String(texto == null ? '' : texto).trim();
++    if (s === '') return null;
++    if (!/^[-−–]?\d+$/.test(s)) return NaN;
++    return parseInt(s.replace(/^[−–]/, '-'), 10);
++  };
++
++  /* ---------- Escribir ---------- */
++  /** 1234 → «1,234», sin decimales. */
++  V.entero = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
++  /** 800 → «800 ventas»; 1 → «1 venta». */
++  V.ventas = function (n) { return V.entero(n) + (n === 1 ? ' venta' : ' ventas'); };
++  /** 3000 → «30 %»; 3350 → «33.5 %»; 1225 → «12.25 %». El margen, como lo escribió la persona. */
++  V.porciento = function (c) {
++    var dec = String(c % 100 + 100).slice(1).replace(/0+$/, '');
++    return Math.floor(c / 100) + (dec ? '.' + dec : '') + ' %';
++  };
++  function llenar(plantilla, valores) {
++    return String(plantilla).replace(/\{(\w+)\}/g, function (todo, k) { return valores[k] == null ? todo : valores[k]; });
++  }
++
++  /* a ÷ b redondeado para arriba, con a ≥ 0 y b > 0, enteros grandes. */
++  function arriba(a, b) { return (a + b - 1n) / b; }
++  function escrito(x) { return x != null; }
++  function malo(x) { return Number.isNaN(x); }
++
++  /* La cuenta. Recibe:
++       gastos   los gastos fijos del mes, en céntimos, uno por casillero (null si está vacío, NaN si no se
++                entiende): el alquiler, los sueldos, los servicios y los otros. Se suman.
++       margen   lo que le deja cada venta, en centésimas de punto (30 % = 3000)
++       dias     los días que abre al mes
++       ticket   lo que vende en promedio cada vez, en céntimos (si quiere)
++       modo     'todos' o 'alquiler': solo cambia lo que se dice
++     Devuelve el estado y, si está 'listo', los montos:
++       gastos      la suma, en céntimos
++       mes, dia    lo que tiene que vender al mes y por día, en céntimos, subidos al céntimo
++       diaSol      lo que tiene que vender por día, subido al sol entero (el de la imagen)
++       ventasMes, ventasDia   cuántas ventas del tamaño del ticket son, subidas al entero (null sin ticket) */
++  V.cuenta = function (d) {
++    var gastos = d.gastos || [];
++    var r = { estado: 'listo', modo: d.modo || 'todos', dias: d.dias, margen: d.margen, ticket: d.ticket == null ? null : d.ticket,
++      gastos: null, mes: null, dia: null, diaSol: null, ventasMes: null, ventasDia: null };
++    var hayGastos = gastos.some(escrito);
++    var suma = gastos.reduce(function (t, g) { return t + (g || 0); }, 0);
++
++    if (gastos.some(malo) || malo(d.margen) || malo(d.dias) || malo(d.ticket)) r.estado = 'no-es-monto';
++    else if (!hayGastos && !escrito(d.margen) && !escrito(d.dias) && !escrito(d.ticket)) r.estado = 'vacio';
++    // Lo que está escrito y no sirve se dice, aunque falte lo demás.
++    else if (escrito(d.margen) && d.margen === 0) r.estado = 'margen-cero';
++    else if (escrito(d.margen) && d.margen < 0) r.estado = 'margen-negativo';
++    else if (escrito(d.margen) && d.margen > MARGEN_MAX) r.estado = 'margen-alto';
++    else if (escrito(d.dias) && (d.dias < 1 || d.dias > DIAS_MAX)) r.estado = 'dias-fuera';
++    else if (!hayGastos) r.estado = 'falta-gastos';
++    else if (!escrito(d.margen)) r.estado = 'falta-margen';
++    else if (!escrito(d.dias)) r.estado = 'falta-dias';
++    else if (suma === 0) r.estado = 'sin-gastos';
++    else if (gastos.some(function (g) { return g > MAX_CENTIMOS; }) || d.ticket > MAX_CENTIMOS) r.estado = 'demasiado';
++    else if (d.ticket === 0) r.estado = 'ticket-cero';
++    if (r.estado !== 'listo') return r;
++
++    // Todo desde la fracción exacta: gastos × 10000 ÷ (margen × lo que divide).
++    var tope = BigInt(suma) * ESCALA, m = BigInt(d.margen), dias = BigInt(d.dias);
++    r.gastos = suma;
++    r.mes = Number(arriba(tope, m));
++    r.dia = Number(arriba(tope, m * dias));
++    r.diaSol = Number(arriba(tope, m * dias * 100n));
++    if (d.ticket) {
++      var t = BigInt(d.ticket);
++      r.ventasMes = Number(arriba(tope, m * t));
++      r.ventasDia = Number(arriba(tope, m * t * dias));
++    }
++    return r;
++  };
++
++  /* El resultado en palabras. «e» es el color: cuadra (hay cuenta), vacio (falta algo) o sobra (algo que
++     revisar, en ámbar). «monto» es el número grande de la barra del celular. */
++  V.veredicto = function (r) {
++    var alquiler = r.modo === 'alquiler';
++    switch (r.estado) {
++      case 'no-es-monto': return { e: 'sobra', v: 'Revise un casillero', l: 'Escriba solo números: los gastos como 1500 o 1,500.50 (con + para sumar recibos), el margen como 30 o 33.5 y los días como 26.', monto: null };
++      case 'vacio': return { e: 'vacio', v: alquiler ? 'Escriba el alquiler que le piden' : 'Escriba sus gastos fijos', l: 'Cuando escriba ' + (alquiler ? 'el alquiler' : 'sus gastos del mes') + ', su margen y los días que abre, aquí verá cuánto tiene que vender.', monto: null };
++      case 'falta-gastos': return { e: 'vacio', v: alquiler ? 'Falta el alquiler' : 'Faltan sus gastos fijos', l: alquiler ? 'Escriba el alquiler que le piden al mes (paso 2).' : 'Escriba lo que paga cada mes: alquiler, sueldos, servicios u otros (paso 2).', monto: null };
++      case 'falta-margen': return { e: 'vacio', v: 'Falta el margen', l: 'Escriba cuánto le queda de cada S/ 100 que vende, ya pagado lo que le costó, como 30 (paso 3).', monto: null };
++      case 'falta-dias': return { e: 'vacio', v: 'Faltan los días', l: 'Escriba cuántos días abre al mes, de 1 a ' + DIAS_MAX + ' (paso 3).', monto: null };
++      case 'sin-gastos': return { e: 'vacio', v: 'Sus gastos son cero', l: 'Con gastos de cero no hay nada que cubrir. Escriba lo que paga cada mes.', monto: null };
++      case 'margen-cero': return { e: 'sobra', v: 'Con margen cero no hay venta que alcance', l: 'Si cada venta le deja cero, por mucho que venda no junta sus gastos. Revise el margen: es lo que le queda de cada S/ 100 que vende, ya pagado lo que le costó.', monto: null };
++      case 'margen-negativo': return { e: 'sobra', v: 'Con un margen negativo no hay venta que alcance', l: 'Si cada venta le hace perder, vender más lo hace perder más. Revise sus precios antes de hacer esta cuenta.', monto: null };
++      case 'margen-alto': return { e: 'sobra', v: 'Ese margen no existe', l: 'El margen es lo que le queda de cada venta: no puede pasar de 100 %. Escriba un número de 1 a 100.', monto: null };
++      case 'dias-fuera': return { e: 'sobra', v: 'Revise los días abiertos', l: 'Escriba cuántos días del mes abre, de 1 a ' + DIAS_MAX + '.', monto: null };
++      case 'demasiado': return { e: 'sobra', v: 'Ese monto es demasiado grande', l: 'Escriba montos de hasta ' + M.soles(MAX_CENTIMOS) + '.', monto: null };
++      case 'ticket-cero': return { e: 'sobra', v: 'El ticket no puede ser cero', l: 'Escriba lo que cobra en una venta típica, como 25. O deje el casillero vacío si no lo sabe.', monto: null };
++    }
++    var abiertos = r.dias === 1 ? '1 día abierto' : r.dias + ' días abiertos';
++    return { e: 'cuadra', v: 'Venda ' + M.soles(r.mes) + ' al mes', monto: r.mes,
++      l: 'Son ' + M.soles(r.dia) + ' por día, en ' + abiertos + '. ' + (alquiler
++        ? 'Con eso, lo que le deja cada venta paga ese alquiler y queda en cero: ni gana ni pierde.'
++        : 'Con eso paga sus gastos fijos y queda en cero: ni gana ni pierde.') };
++  };
++
++  /* ---------- Lo que se comparte ---------- */
++  /** La imagen «Meta del día»: lo que dice, línea por línea, o null si no hay cuenta. `t` es lo que la
++      página deja en window.CODDVISOR_VENDER (src/datos/vender.ts). La meta es la de cada día, subida al sol
++      entero: S/ 769.24 se escribe S/ 770, para que el mostrador diga una cifra redonda y nunca de menos. */
++  V.imagen = function (r, t) {
++    if (!r || r.estado !== 'listo' || !t || !t.imagen) return null;
++    var im = t.imagen, meta = M.solesCortos(r.diaSol * 100);
++    var lineas = [im.cubre];
++    if (r.ventasDia != null) lineas.push(llenar(im.promedio, { n: V.ventas(r.ventasDia) }));
++    return { rotulo: im.rotulo, antes: im.antes, meta: meta, lineas: lineas, pie: [im.pie], marca: im.marca,
++      enlace: String(t.enlace || '').replace(/^https?:\/\//, ''), descripcion: llenar(im.descripcion, { meta: meta }), archivo: im.archivo };
++  };
++
++  /** El enlace de WhatsApp con el texto y sin número: la persona elige a quién se lo manda. null si no hay cuenta. */
++  V.whatsapp = function (r, t) {
++    if (!r || r.estado !== 'listo' || !t || !t.whatsapp) return null;
++    var texto = llenar(t.whatsapp.texto, { meta: M.solesCortos(r.diaSol * 100), mes: M.soles(r.mes), enlace: t.enlace });
++    return t.whatsapp.base + '?text=' + encodeURIComponent(texto);
++  };
++
++  /* Parte un texto en renglones que quepan en `ancho`. */
++  function envolver(ctx, texto, ancho) {
++    var palabras = String(texto).split(' '), renglones = [], actual = '';
++    palabras.forEach(function (p) {
++      var prueba = actual ? actual + ' ' + p : p;
++      if (actual && ctx.measureText(prueba).width > ancho) { renglones.push(actual); actual = p; } else actual = prueba;
++    });
++    if (actual) renglones.push(actual);
++    return renglones;
++  }
++
++  /* Pone en el contexto la letra más grande, de `max` a `min`, con que `texto` cabe en `ancho`. */
++  function ajustar(ctx, texto, peso, max, min, ancho, familia) {
++    var tam = max;
++    ctx.font = peso + tam + 'px ' + familia;
++    while (tam > min && ctx.measureText(texto).width > ancho) { tam -= 2; ctx.font = peso + tam + 'px ' + familia; }
++  }
++
++  /** Dibuja la imagen en el contexto de un canvas de V.IMAGEN. `colores` trae fondo, tinta, acento y suave
++      (y, si quiere, sans y mono): la página los lee de colores.css, aquí no se escribe ninguno. No carga
++      nada de afuera: solo rectángulos y texto. */
++  V.dibujar = function (ctx, im, colores) {
++    if (!im) return;
++    var W = V.IMAGEN.ancho, H = V.IMAGEN.alto, X = W / 2, margen = 90, ancho = W - margen * 2;
++    var sans = colores.sans || 'sans-serif', mono = colores.mono || 'monospace';
++    ctx.fillStyle = colores.fondo; ctx.fillRect(0, 0, W, H);
++    ctx.fillStyle = colores.acento; ctx.fillRect(0, 0, W, 28);
++    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
++
++    ctx.fillStyle = colores.suave; ctx.font = '700 46px ' + mono;
++    ctx.fillText(im.rotulo.toUpperCase(), X, 190);
++
++    ctx.fillStyle = colores.tinta; ctx.font = '600 56px ' + sans;
++    var y = 330;
++    envolver(ctx, im.antes, ancho).forEach(function (l) { ctx.fillText(l, X, y); y += 70; });
++
++    // La cifra, tan grande como quepa.
++    ajustar(ctx, im.meta, '700 ', 360, 120, ancho, sans);
++    ctx.fillStyle = colores.tinta;
++    ctx.fillText(im.meta, X, 700);
++
++    ctx.font = '500 46px ' + sans; ctx.fillStyle = colores.suave;
++    y = 810;
++    im.lineas.forEach(function (linea) { envolver(ctx, linea, ancho).forEach(function (l) { ctx.fillText(l, X, y); y += 62; }); y += 14; });
++
++    ctx.fillStyle = colores.suave; ctx.font = '500 32px ' + sans;
++    y = H - 200;
++    im.pie.forEach(function (linea) { envolver(ctx, linea, ancho).forEach(function (l) { ctx.fillText(l, X, y); y += 44; }); });
++    ctx.fillStyle = colores.tinta; ctx.font = '700 30px ' + sans;
++    ctx.fillText(im.marca, X, H - 110);
++    ajustar(ctx, im.enlace, '700 ', 32, 18, ancho, sans);
++    ctx.fillText(im.enlace, X, H - 62);
++  };
++
++  raiz.CoddvisorVender = V;
++})(window);
+diff --git a/public/herramientas/cuanto-debo-vender.js b/public/herramientas/cuanto-debo-vender.js
+new file mode 100644
+index 0000000..29ac7b2
+--- /dev/null
++++ b/public/herramientas/cuanto-debo-vender.js
+@@ -0,0 +1,193 @@
++/* Herramienta gratis: ¿Cuánto debo vender?
++   Todo ocurre en el navegador de la persona: no se envía nada a ningún servidor, y no se guarda nada.
++
++   La cuenta vive en cuanto-debo-vender-cuenta.js (CoddvisorVender), con lo que hay que decir de cada
++   resultado. Las direcciones y las frases de lo que se comparte, en src/datos/vender.ts, que la página
++   deja en window.CODDVISOR_VENDER. Este archivo solo lee los casilleros, pide la cuenta y la muestra:
++   - lo que tiene que vender al mes y por día, y cuántas ventas del tamaño promedio son (si escribió el ticket);
++   - el casillero que no es un número, marcado (aria-invalid) hasta que se arregle;
++   - la imagen «Meta del día», dibujada en la página con los colores de colores.css, que la persona
++     descarga, comparte o manda por WhatsApp. Se hace aquí mismo: no sale a ningún lado;
++   - «Probar con un ejemplo», con el de la guía de abajo.
++
++   A diferencia de otras herramientas, aquí lo escrito NO se guarda en el navegador: nada se guarda sin que
++   la persona lo pida, y lo único que pide es bajar la imagen. Al cerrar la página, se empieza de nuevo. */
++(function () {
++  'use strict';
++  var form = document.getElementById('vender');
++  if (!form) return;
++  var V = window.CoddvisorVender, M = window.CoddvisorMontos, T = window.CODDVISOR_VENDER;
++  // Se busca en toda la página, no solo en el formulario: la imagen «Meta del día» y sus botones van debajo de él.
++  var $ = function (s) { return document.querySelector(s); };
++  var varios = function (s) { return document.querySelectorAll(s); };
++  var r$ = function (k) { return document.querySelector('[data-r="' + k + '"]'); };
++  if (!V || !M || !T) {
++    // La cuenta llega en otros archivos. Si no llegó alguno, la herramienta no puede responder: se dice qué hacer.
++    r$('veredicto').textContent = 'No cargó la cuenta';
++    r$('linea').textContent = 'Revise su conexión a internet y vuelva a cargar la página. Lo que escribió no se pierde.';
++    return;
++  }
++
++  var GASTOS = { todos: ['alquiler', 'sueldos', 'servicios', 'otros'], alquiler: ['alquiler', 'otros'] };
++  var CAMPOS = ['alquiler', 'sueldos', 'servicios', 'otros', 'margen', 'dias', 'ticket'];
++  // El ejemplo de la guía de abajo: una bodega que abre 26 días, con 30 % de margen y ventas de 25 en promedio.
++  var EJEMPLO = { que: 'todos', alquiler: '2500', sueldos: '3000', servicios: '500', otros: '', margen: '30', dias: '26', ticket: '25' };
++  var barra = document.querySelector('[data-barra]');
++  var lienzo = $('[data-lienzo]');
++  var ultima = null;
++
++  function elegido() { var el = $('input[name="que"]:checked'); return el ? el.value : 'todos'; }
++  function elegir(v) { var el = $('input[name="que"][value="' + v + '"]'); if (el) el.checked = true; }
++  function valor(nombre) { return form.elements[nombre].value; }
++  /* «S/» y su número, y el número y su «%», no se parten al final de una línea: el espacio entre ellos no se
++     parte. Es lo mismo que hace el armado del sitio con el texto de la página (astro.config.mjs), para lo
++     que este programa escribe después. */
++  function unido(t) { return String(t).replace(/(S\/) /g, '$1\u00a0').replace(/(\d) %/g, '$1\u00a0%'); }
++  function escribe(el, t) { el.textContent = unido(t); }
++  function solesO(c) { return c == null ? '—' : M.soles(c); }
++
++  /* ---------- La imagen ---------- */
++  /* Los colores salen de colores.css, por su nombre: la imagen lleva los de la marca y no escribe ninguno. */
++  function colores() {
++    var c = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
++    var v = function (n) { return c ? c.getPropertyValue(n).trim() : ''; };
++    return { fondo: v('--blanco'), tinta: v('--cobalto'), acento: v('--ambar'), suave: v('--texto-2'), sans: v('--sans'), mono: v('--mono') };
++  }
++  function pintar(im) {
++    if (!im || !lienzo || !lienzo.getContext) return;
++    lienzo.width = V.IMAGEN.ancho;
++    lienzo.height = V.IMAGEN.alto;
++    var ctx = lienzo.getContext('2d');
++    if (ctx) V.dibujar(ctx, im, colores());
++  }
++  // Las letras de la página pueden llegar después del primer dibujo: se dibuja otra vez con ellas.
++  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { pintar(ultima); });
++
++  function conImagen(hacer) {
++    if (!lienzo || !lienzo.toBlob) return;
++    lienzo.toBlob(function (blob) { if (blob) hacer(blob); }, 'image/png');
++  }
++  function descargar() {
++    conImagen(function (blob) {
++      var direccion = URL.createObjectURL(blob);
++      var a = document.createElement('a');
++      a.href = direccion;
++      a.download = T.imagen.archivo;
++      document.body.appendChild(a);
++      a.click();
++      a.remove();
++      setTimeout(function () { URL.revokeObjectURL(direccion); }, 10000);
++    });
++  }
++  function compartir() {
++    conImagen(function (blob) {
++      var archivo = new File([blob], T.imagen.archivo, { type: 'image/png' });
++      // Si la persona cierra el menú de compartir, no es un error.
++      navigator.share({ files: [archivo], title: T.imagen.rotulo }).catch(function () {});
++    });
++  }
++  /* El botón de compartir la imagen sale solo donde el teléfono sabe compartir archivos. */
++  var compartirBoton = $('[data-accion="compartir"]');
++  try {
++    if (typeof File === 'function' && navigator.share && navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })) compartirBoton.hidden = false;
++  } catch (e) {}
++
++  /* ---------- La cuenta ---------- */
++  function calcular() {
++    var modo = elegido();
++    var activos = GASTOS[modo] || GASTOS.todos;
++    var lectura = {
++      alquiler: V.monto(valor('alquiler')), sueldos: V.monto(valor('sueldos')), servicios: V.monto(valor('servicios')), otros: V.monto(valor('otros')),
++      margen: V.porcentaje(valor('margen')), dias: V.dias(valor('dias')), ticket: V.monto(valor('ticket')),
++    };
++    var d = { gastos: activos.map(function (k) { return lectura[k]; }), margen: lectura.margen, dias: lectura.dias, ticket: lectura.ticket, modo: modo };
++    var r = V.cuenta(d);
++
++    // El casillero que no es un número se marca, para que la persona sepa cuál revisar. Los gastos que el
++    // modo no usa no cuentan ni se marcan: no se ven.
++    CAMPOS.forEach(function (k) {
++      var cuenta = GASTOS.todos.indexOf(k) < 0 || activos.indexOf(k) >= 0;
++      var malo = cuenta && Number.isNaN(lectura[k]);
++      if (k === 'margen' && /^margen-/.test(r.estado)) malo = true;
++      if (k === 'dias' && r.estado === 'dias-fuera') malo = true;
++      form.elements[k].setAttribute('aria-invalid', malo ? 'true' : 'false');
++    });
++
++    // Lo que se pide según lo que quiere saber.
++    varios('[data-solo="todos"]').forEach(function (el) { el.hidden = modo !== 'todos'; });
++    varios('[data-solo="alquiler"]').forEach(function (el) { el.hidden = modo !== 'alquiler'; });
++    r$('et-alquiler').textContent = modo === 'alquiler' ? 'El alquiler que le piden al mes' : 'Alquiler del local';
++    r$('et-otros').textContent = modo === 'alquiler' ? 'Otros gastos fijos al mes (si quiere)' : 'Otros gastos fijos (si quiere)';
++
++    var ver = V.veredicto(r);
++    $('.ver-estado').setAttribute('data-e', ver.e);
++    escribe(r$('veredicto'), ver.v);
++    escribe(r$('linea'), ver.l);
++
++    var listo = r.estado === 'listo';
++    escribe(r$('gastos'), solesO(r.gastos));
++    escribe(r$('margen'), listo ? V.porciento(r.margen) : '—');
++    escribe(r$('mes'), solesO(r.mes));
++    escribe(r$('dia'), solesO(r.dia));
++    var promedio = listo && r.ventasMes != null;
++    $('[data-fila="promedio"]').hidden = !promedio;
++    escribe(r$('ventas-mes'), promedio ? V.ventas(r.ventasMes) : '—');
++    escribe(r$('ventas-dia'), promedio ? V.ventas(r.ventasDia) : '—');
++
++    // La imagen «Meta del día» y el botón de WhatsApp: solo cuando hay cuenta.
++    var im = V.imagen(r, T);
++    ultima = im;
++    $('[data-meta]').hidden = !im;
++    escribe(r$('meta-sol'), im ? im.meta : '—');
++    if (im) {
++      pintar(im);
++      lienzo.setAttribute('aria-label', im.descripcion);
++      $('[data-wa]').setAttribute('href', V.whatsapp(r, T));
++    }
++
++    // Barra del celular: el mismo resultado de arriba y su monto.
++    if (barra) {
++      barra.setAttribute('data-e', ver.e);
++      escribe(barra.querySelector('[data-barra-tx]'), ver.monto == null ? ver.v : 'Venda al mes');
++      escribe(barra.querySelector('[data-barra-n]'), ver.monto == null ? '' : M.soles(ver.monto));
++    }
++  }
++
++  function poner(datos) {
++    Object.keys(datos).forEach(function (k) {
++      if (k === 'que') elegir(datos[k]);
++      else if (CAMPOS.indexOf(k) >= 0) form.elements[k].value = datos[k];
++    });
++  }
++  function hayAlgo() { return CAMPOS.some(function (k) { return String(valor(k)).trim() !== ''; }); }
++  function limpiar() { CAMPOS.forEach(function (k) { form.elements[k].value = ''; }); elegir('todos'); }
++
++  /* La barra del celular se ve solo mientras se llena la hoja y el resultado no está en pantalla. */
++  if (barra && 'IntersectionObserver' in window) {
++    var enHoja = false, enRes = false;
++    var pintarBarra = function () { barra.classList.toggle('ve', enHoja && !enRes); };
++    new IntersectionObserver(function (es) { enHoja = es[0].isIntersecting; pintarBarra(); }, { rootMargin: '0px 0px -30% 0px' }).observe($('.hoja'));
++    new IntersectionObserver(function (es) { enRes = es[0].isIntersecting; pintarBarra(); }, { threshold: 0.2 }).observe($('.veredicto'));
++  }
++
++  calcular();
++
++  form.addEventListener('input', calcular);
++  form.addEventListener('change', calcular);
++  form.addEventListener('submit', function (e) { e.preventDefault(); });
++
++  $('[data-accion="borrar"]').addEventListener('click', function () {
++    if (!window.confirm('¿Borrar todo lo escrito y empezar de nuevo?')) return;
++    limpiar();
++    calcular();
++    form.elements.alquiler.focus();
++  });
++  $('[data-accion="ejemplo"]').addEventListener('click', function () {
++    if (hayAlgo() && !window.confirm('¿Reemplazar lo escrito con un ejemplo?')) return;
++    limpiar();
++    poner(EJEMPLO);
++    calcular();
++  });
++  $('[data-accion="descargar"]').addEventListener('click', descargar);
++  compartirBoton.addEventListener('click', compartir);
++})();
+diff --git a/src/datos/herramientas.ts b/src/datos/herramientas.ts
+index ab91d65..e7e3e90 100644
+--- a/src/datos/herramientas.ts
++++ b/src/datos/herramientas.ts
+@@ -149,6 +149,17 @@ export const herramientas: Herramienta[] = [
+     publicada: '2026-12-20',
+     lectura: 3,
+   },
++  {
++    nombre: '¿Cuánto debo vender?',
++    frase: 'Cuánto vender al mes y por día para pagar sus gastos o el alquiler que le piden',
++    href: '/herramientas/cuanto-debo-vender/',
++    guia: '¿Cuánto debo vender al mes para pagar mis gastos y el alquiler?',
++    resumen: 'Divida sus gastos fijos entre lo que le deja cada venta y sepa cuánto vender al mes y por día. Con una imagen «Meta del día» para el mostrador.',
++    categoria: 'Finanzas del negocio',
++    subtema: '¿Su negocio gana?',
++    publicada: '2026-12-20',
++    lectura: 4,
++  },
+ ];
+ 
+ export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+diff --git a/src/datos/vender.ts b/src/datos/vender.ts
+new file mode 100644
+index 0000000..160e607
+--- /dev/null
++++ b/src/datos/vender.ts
+@@ -0,0 +1,43 @@
++// «¿Cuánto debo vender?» (fichas C13 y C14): lo que puede cambiar y no es la cuenta, en UN solo lugar.
++//
++// Promete: los enlaces de la herramienta, su frase de «lo que no es», y los textos de lo que la persona
++// comparte (la imagen «Meta del día» y el mensaje de WhatsApp). La página los toma de aquí, y le pasa
++// al programa los que él escribe (window.CODDVISOR_VENDER): ni la página ni el programa repiten una
++// dirección ni una frase. La cuenta, sus topes (31 días, 100 % de margen) y lo que dice de cada
++// resultado viven en public/herramientas/cuanto-debo-vender-cuenta.js.
++// Asume: «{meta}», «{mes}», «{n}» y «{enlace}» los llena la cuenta con lo que la persona calculó.
++// Pruebas: pruebas/cuanto-debo-vender.test.mjs.
++
++export const vender = {
++  /** Dónde vive la herramienta, y lo que se le pega al enlace que se comparte para saber que vino de ahí. */
++  href: '/herramientas/cuanto-debo-vender/',
++  compartido: '?de=compartido',
++
++  /** Las herramientas y guías a las que lleva. Se leen por dirección: si una cambia, cambia aquí. */
++  enlaces: {
++    precioYMargen: '/herramientas/precio-y-margen/',
++    cuantoGano: '/herramientas/cuanto-gano-este-mes/',
++    poner: '/blog/poner-precio/',
++  },
++
++  /** Lo que la herramienta no es. Va debajo del resultado, tal cual lo escribió la ficha 8. */
++  noEs: 'Es una cuenta de arranque con lo que usted escribió. No incluye impuestos si usted no los puso, ni es un plan financiero.',
++
++  /** La imagen «Meta del día», para pegar en el mostrador. Se lee de lejos: pocas palabras. */
++  imagen: {
++    rotulo: 'Meta del día',
++    antes: 'Hoy, al menos, hay que vender',
++    cubre: 'Con eso se pagan los gastos fijos.',
++    promedio: 'Eso es {n} del tamaño promedio.',
++    pie: 'Cuenta de arranque con lo que escribí. No es un plan financiero.',
++    marca: '¿Cuánto debo vender? Haga la suya en',
++    descripcion: 'Meta del día: vender {meta} cada día abierto, para pagar los gastos fijos del mes.',
++    archivo: 'meta-del-dia.png',
++  },
++
++  /** El botón de WhatsApp: abre wa.me con el texto y sin número, para que la persona elija a quién. */
++  whatsapp: {
++    base: 'https://wa.me/',
++    texto: 'Meta del día: vender {meta}. Es lo que hace falta cada día abierto para pagar los gastos fijos del mes ({mes}). Haga la cuenta del suyo: {enlace}',
++  },
++} as const;
+diff --git a/src/pages/herramientas/cuanto-debo-vender.astro b/src/pages/herramientas/cuanto-debo-vender.astro
+new file mode 100644
+index 0000000..02f818e
+--- /dev/null
++++ b/src/pages/herramientas/cuanto-debo-vender.astro
+@@ -0,0 +1,299 @@
++---
++// Herramienta gratis: ¿Cuánto debo vender? (fichas C13 y C14). La herramienta arriba y su guía debajo.
++// Promesa: la persona escribe sus gastos fijos del mes (o solo el alquiler que le piden), el margen que le
++// deja cada venta y los días que abre, y sabe cuánto tiene que vender al mes y por día para no perder.
++// Si además escribe lo que vende en promedio cada vez, sabe cuántas ventas son. Se lleva la imagen «Meta del
++// día» para el mostrador. Se usa sin registrarse, nada sale de su computadora y nada se guarda.
++//
++// La cuenta vive en public/herramientas/cuanto-debo-vender-cuenta.js y la pantalla, en
++// public/herramientas/cuanto-debo-vender.js. Los enlaces y los textos que se comparten, en
++// src/datos/vender.ts: esta página los toma de allí y se los deja al programa en window.CODDVISOR_VENDER.
++// Pruebas: pruebas/cuanto-debo-vender.test.mjs.
++//
++// La invitación del cierre es la de siempre (CierreFuerte). Con qué palabras invita, y si cada herramienta
++// lleva a Coddvisor o a Talento, lo decide la fundadora (decisión 6, pendiente): esta página no lo cambia.
++import Base from '../../layouts/Base.astro';
++import EncabezadoInterior from '../../components/EncabezadoInterior.astro';
++import CierreFuerte from '../../components/CierreFuerte.astro';
++import PreguntasGuia from '../../components/PreguntasGuia.astro';
++import { herramientas, autor, fechaLarga } from '../../datos/herramientas';
++import { vender } from '../../datos/vender';
++import { conVersion } from '../../layouts/version';
++
++const h = herramientas.find((x) => x.href === vender.href)!;
++
++// Lo que el programa necesita saber de la página: el enlace que se comparte y las frases de lo que se comparte.
++const datos = {
++  enlace: new URL(vender.href + vender.compartido, Astro.site).href,
++  imagen: vender.imagen,
++  whatsapp: vender.whatsapp,
++};
++---
++<Base
++  titulo="¿Cuánto debo vender al mes para pagar mis gastos? | Coddvisor"
++  descripcion="Sepa cuánto vender al mes y por día para pagar sus gastos o el alquiler que le piden. Con la imagen «Meta del día» para el mostrador. Gratis y sin registrarse.">
++<link slot="cabeza" rel="stylesheet" href={conVersion('/herramientas/herramienta.css')}>
++
++<EncabezadoInterior rotulo="Herramienta gratis" titulo="¿Cuánto debo vender para pagar mis gastos?" id="vm-t">
++  <p class="bajada">Escriba sus gastos del mes, o el alquiler que le piden, y lo que le deja cada venta. Sabrá cuánto vender al mes y por día para no perder.</p>
++  <ul class="confianza">
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Gratis y sin registrarse</li>
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No le pedimos su correo</li>
++    <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lo que escribe no sale de su computadora ni se guarda</li>
++  </ul>
++</EncabezadoInterior>
++
++<section class="her-sec" aria-label="Calculadora de cuánto debo vender">
++  <div class="col col--ancho">
++    <div class="lienzo">
++      <form class="cierre" id="vender" autocomplete="off" novalidate data-calculadora>
++        <div class="hoja">
++          <fieldset class="paso">
++            <legend><i>1</i>Lo que quiere saber</legend>
++            <div class="seg seg--2 vm-seg" role="radiogroup" aria-label="Lo que quiere saber">
++              <span class="seg-ficha" aria-hidden="true"></span>
++              <input type="radio" name="que" id="vm-todos" value="todos" checked><label for="vm-todos">Mis gastos</label>
++              <input type="radio" name="que" id="vm-alquiler" value="alquiler"><label for="vm-alquiler">Un alquiler</label>
++            </div>
++            <p class="paso-ayuda" data-solo="todos">Cuánto vender para pagar todo lo que paga cada mes, venda o no venda.</p>
++            <p class="paso-ayuda" data-solo="alquiler" hidden>Cuánto vender para pagar el alquiler que le piden, antes de firmar. Si quiere, sume otros gastos fijos.</p>
++          </fieldset>
++
++          <fieldset class="paso">
++            <legend><i>2</i>Sus gastos fijos al mes</legend>
++            <div class="paso-campos paso-campos--2">
++              <div class="campo">
++                <label for="vm-alquiler-c" data-r="et-alquiler">Alquiler del local</label>
++                <div class="monto"><span>S/</span><input id="vm-alquiler-c" name="alquiler" type="text" inputmode="decimal" aria-describedby="vm-g-n"></div>
++              </div>
++              <div class="campo" data-solo="todos">
++                <label for="vm-sueldos">Sueldos y pagos al equipo</label>
++                <div class="monto"><span>S/</span><input id="vm-sueldos" name="sueldos" type="text" inputmode="decimal" aria-describedby="vm-g-n"></div>
++              </div>
++              <div class="campo" data-solo="todos">
++                <label for="vm-servicios">Luz, agua, internet y otros servicios</label>
++                <div class="monto"><span>S/</span><input id="vm-servicios" name="servicios" type="text" inputmode="decimal" aria-describedby="vm-g-n"></div>
++              </div>
++              <div class="campo">
++                <label for="vm-otros" data-r="et-otros">Otros gastos fijos (si quiere)</label>
++                <div class="monto"><span>S/</span><input id="vm-otros" name="otros" type="text" inputmode="decimal" placeholder="0.00" aria-describedby="vm-g-n"></div>
++              </div>
++            </div>
++            <p class="campo-nota vm-nota" id="vm-g-n">Lo que paga cada mes aunque no venda. Para sumar varios recibos en un casillero, use +: 120 + 80.</p>
++          </fieldset>
++
++          <fieldset class="paso">
++            <legend><i>3</i>Lo que le deja cada venta y cuánto abre</legend>
++            <div class="paso-campos paso-campos--2">
++              <div class="campo">
++                <label for="vm-margen">Margen medio</label>
++                <div class="monto vm-pct"><input id="vm-margen" name="margen" type="text" inputmode="decimal" aria-describedby="vm-margen-n"><span>%</span></div>
++                <small class="campo-nota" id="vm-margen-n">Lo que le queda de cada S/ 100 que vende, ya pagado lo que le costó. Del precio, no del costo. ¿No lo sabe? <a href={vender.enlaces.precioYMargen}>Sáquelo aquí</a>.</small>
++              </div>
++              <div class="campo">
++                <label for="vm-dias">Días que abre al mes</label>
++                <input id="vm-dias" name="dias" type="text" inputmode="numeric" aria-describedby="vm-dias-n">
++                <small class="campo-nota" id="vm-dias-n">De 1 a 31. Si abre de lunes a sábado, son unos 26.</small>
++              </div>
++              <div class="campo campo--ancho">
++                <label for="vm-ticket">Lo que vende en promedio cada vez <small>(si quiere)</small></label>
++                <div class="monto"><span>S/</span><input id="vm-ticket" name="ticket" type="text" inputmode="decimal" aria-describedby="vm-ticket-n"></div>
++                <small class="campo-nota" id="vm-ticket-n">Lo que paga un cliente en una compra típica. Con eso le decimos cuántas ventas son.</small>
++              </div>
++            </div>
++          </fieldset>
++        </div>
++
++        <aside class="veredicto" aria-labelledby="res-t">
++          <p class="igv-et" id="res-t">Lo que tiene que vender</p>
++          <div class="ver-estado" data-e="vacio" role="status" aria-live="polite">
++            <p class="ver-v" data-r="veredicto">Escriba sus gastos fijos</p>
++            <p class="ver-l" data-r="linea">Cuando escriba sus gastos del mes, su margen y los días que abre, aquí verá cuánto tiene que vender.</p>
++          </div>
++          <div class="ver-desglose">
++            <p><span>Gastos fijos al mes</span><b data-r="gastos">—</b></p>
++            <p><span>Margen</span><b data-r="margen">—</b></p>
++            <p><span>Vender al mes</span><b data-r="mes">—</b></p>
++            <p><span>Vender por día</span><b data-r="dia">—</b></p>
++            <div data-fila="promedio" hidden>
++              <p><span>Ventas promedio al mes</span><b data-r="ventas-mes">—</b></p>
++              <p><span>Ventas promedio por día</span><b data-r="ventas-dia">—</b></p>
++            </div>
++          </div>
++          <div class="ver-acc">
++            <button type="button" class="boton-claro" data-accion="ejemplo">Probar con un ejemplo</button>
++            <button type="button" class="enlace-boton" data-accion="borrar">Empezar de nuevo</button>
++          </div>
++          <p class="ver-nota">{vender.noEs} Lo que escribe no se envía ni se guarda: al cerrar la página, se borra.</p>
++        </aside>
++      </form>
++
++      <section class="vm-meta" data-meta aria-labelledby="vm-meta-t" hidden>
++        <h2 class="vm-meta-t" id="vm-meta-t">Su meta del día, para el mostrador</h2>
++        <div class="vm-meta-in">
++          <canvas class="vm-lienzo" data-lienzo role="img" aria-label="Meta del día"></canvas>
++          <div class="vm-meta-txt">
++            <p class="vm-meta-p">Hoy, al menos: <b data-r="meta-sol">—</b></p>
++            <p class="vm-meta-d">Es lo que hace falta cada día abierto, subido al sol entero. Descargue la imagen e imprímala, o mándela por WhatsApp. La imagen se hace en su teléfono: no se envía a ningún lado.</p>
++            <div class="vm-acc">
++              <button type="button" class="boton-claro" data-accion="descargar">Descargar la imagen</button>
++              <button type="button" class="boton-claro" data-accion="compartir" hidden>Compartir la imagen</button>
++              <a class="boton-claro" data-wa target="_blank" rel="noopener">Enviar por WhatsApp</a>
++            </div>
++          </div>
++        </div>
++      </section>
++    </div>
++  </div>
++  <a class="barra-movil" href="#res-t" data-barra data-e="vacio"><span data-barra-tx>Escriba sus gastos fijos</span><b data-barra-n></b></a>
++</section>
++
++<!-- Guía: cómo usar la herramienta. Las cifras son las del ejemplo que sale al tocar «Probar con un ejemplo»
++     (los gastos de una bodega) y las de dos alquileres, comprobadas en pruebas/cuanto-debo-vender.test.mjs. -->
++<article class="guia guia-nueva" aria-labelledby="guia-t">
++  <div class="col">
++    <header class="guia-cab guia-in">
++      <p class="rotulo">Guía: {h.categoria}</p>
++      <h2 class="titular guia-t" id="guia-t">{h.guia}</h2>
++      <p class="guia-meta">{autor}, <time datetime={h.publicada}>{fechaLarga(h.publicada)}</time>, {h.lectura} min de lectura</p>
++    </header>
++
++    <nav class="guia-indice" aria-label="En esta guía">
++      <a href="#g-resumen" data-ind="g-resumen">En 30 segundos</a>
++      <a href="#g-cuanto" data-ind="g-cuanto">Cuánto vender</a>
++      <a href="#g-pasos" data-ind="g-pasos">Paso a paso</a>
++      <a href="#g-alquiler" data-ind="g-alquiler">Un alquiler</a>
++      <a href="#g-margen" data-ind="g-margen">El margen</a>
++      <a href="#g-preguntas" data-ind="g-preguntas">Preguntas</a>
++    </nav>
++
++    <div class="resumen30 guia-sec" id="g-resumen">
++      <b class="r">EN 30 SEGUNDOS</b>
++      <p>Divida lo que paga cada mes entre el margen que le deja cada venta. Con S/ 6,000 de gastos y un margen de 30 %, son S/ 6,000 ÷ 0.30 = S/ 20,000 de ventas al mes. Use el margen sobre el precio, no sobre el costo. Escriba sus números arriba y la cuenta sale sola.</p>
++    </div>
++
++    <section class="guia-sec" id="g-cuanto" aria-labelledby="g-cuanto-t">
++      <h3 class="guia-sec-t" id="g-cuanto-t">¿Cuánto tengo que vender para pagar mis gastos?</h3>
++      <div class="guia-texto">
++        <p>Lo que le queda de cada venta, después de pagar lo que le costó el producto, es su margen. Con eso se pagan los gastos fijos: el alquiler, los sueldos, los servicios. Por eso, para saber cuánto tiene que vender, divida sus gastos fijos entre su margen. En los libros se llama punto de equilibrio: es la venta con la que ni gana ni pierde.</p>
++        <p><b>Un ejemplo.</b> Julia tiene una bodega y abre 26 días al mes. Paga S/ 2,500 de alquiler, S/ 3,000 de sueldos y S/ 500 de servicios: son S/ 6,000. De cada venta le queda el 30 %. La cuenta: 6,000 ÷ 0.30 = <b>S/ 20,000 al mes</b>. Por día: 20,000 ÷ 26 = 769.23…, que sube a <b>S/ 769.24</b>. Si en promedio cada cliente le compra S/ 25, son 800 ventas al mes, y 31 ventas por día (30.77 sube a 31). En el letrero del mostrador queda <b>S/ 770</b>. Es el ejemplo que sale al tocar «Probar con un ejemplo».</p>
++        <p>Es lo mínimo, no una meta de ganar. Con esas ventas queda en cero: ni gana ni pierde. Si quiere llevarse plata a su casa, súmela a los gastos.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-pasos" aria-labelledby="g-pasos-t">
++      <h3 class="guia-sec-t" id="g-pasos-t">¿Cómo calculo cuánto debo vender?</h3>
++      <div class="guia-pro">
++        <ol class="pasos-pro" data-pasos>
++          <li data-paso="0"><span class="n">PASO 1</span><h4>Escriba lo que paga cada mes.</h4><p>El alquiler, los sueldos, los servicios y lo demás que paga aunque no venda. Se suman solos.</p></li>
++          <li data-paso="1"><span class="n">PASO 2</span><h4>Escriba su margen.</h4><p>Lo que le queda de cada S/ 100 que vende, ya pagado lo que le costó. Si no lo sabe, la herramienta de precio y margen lo saca.</p></li>
++          <li data-paso="2"><span class="n">PASO 3</span><h4>Escriba los días que abre.</h4><p>De 1 a 31. De lunes a sábado son unos 26.</p></li>
++          <li data-paso="3"><span class="n">PASO 4</span><h4>Lleve su meta del día.</h4><p>Descargue la imagen para el mostrador. Sube al sol entero: nunca le queda corta.</p></li>
++        </ol>
++        <div class="escena" aria-hidden="true">
++          <p class="igv-et">La bodega de Julia</p>
++          <div class="ecu">
++            <p class="ecu-l ecu-fila" data-l="0"><span>Gastos fijos</span><span>2,500 + 3,000 + 500 = 6,000</span></p>
++            <p class="ecu-l ecu-fila" data-l="1"><span>Al mes, con 30 %</span><span>6,000 ÷ 0.30 = 20,000</span></p>
++            <p class="ecu-l ecu-fila" data-l="2"><span>Por día, en 26 días</span><span>769.24</span></p>
++            <p class="ecu-l ecu-fila tot" data-l="3"><span>Meta del mostrador</span><span class="ok">S/ 770 ✓</span></p>
++          </div>
++        </div>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-alquiler" aria-labelledby="g-alquiler-t">
++      <h3 class="guia-sec-t" id="g-alquiler-t">¿Cuánto tengo que vender para pagar un alquiler?</h3>
++      <div class="guia-texto">
++        <p>Haga esta cuenta antes de firmar, no después. Elija «Un alquiler» y escriba lo que le piden.</p>
++        <p>Si le piden S/ 1,800 al mes y su margen es 25 %, necesita vender 1,800 ÷ 0.25 = <b>S/ 7,200 al mes</b>, o <b>S/ 240 por día</b> si abre 30 días. Si además paga S/ 900 de otros gastos fijos, la cuenta es 2,700 ÷ 0.25 = <b>S/ 10,800 al mes</b>, o <b>S/ 360 por día</b>.</p>
++        <p>Pregúntese si su local vende eso hoy. Si no, ese alquiler es más grande de lo que el negocio aguanta.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-margen" aria-labelledby="g-margen-t">
++      <h3 class="guia-sec-t" id="g-margen-t">¿Qué margen pongo? ¿El del precio o el del costo?</h3>
++      <div class="guia-texto">
++        <p>El del precio. El margen es lo que le queda de lo que cobra, no de lo que pagó. Si el costo de un producto es S/ 70 y lo vende a S/ 100, le quedan S/ 30: es un margen de 30 %, no 43 %. El 43 % sería sobre el costo (30 ÷ 70).</p>
++        <p>Importa porque la cuenta cambia mucho: con 30 %, S/ 300 de gastos se pagan con S/ 1,000 de ventas. Con 43 % parecerían bastar S/ 700, y le faltaría plata. Si no sabe su margen, sáquelo con <a href={vender.enlaces.precioYMargen}>«Precio de venta y margen»</a>. Use el promedio de lo que más vende.</p>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-preguntas" aria-labelledby="g-preguntas-t">
++      <h3 class="guia-sec-t" id="g-preguntas-t">Preguntas frecuentes</h3>
++      <div class="faq guia-faq">
++        <details>
++          <summary>¿Por qué siempre sube el número?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Porque redondear para abajo deja una pérdida, aunque sea de un céntimo. Con S/ 1,000 de gastos y 33 % de margen, vender S/ 3,030.30 no alcanza: hacen falta S/ 3,030.31. Por eso la herramienta siempre sube: el mes y el día al céntimo, las ventas al entero y la meta del mostrador al sol.</p>
++        </details>
++        <details>
++          <summary>¿Qué hago con la imagen «Meta del día»?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Descárguela, imprímala y péguela donde su equipo la vea, o mándela por WhatsApp. Se hace en su teléfono con lo que usted escribió. No se envía a ningún lado hasta que usted la manda.</p>
++        </details>
++        <details>
++          <summary>¿Incluye impuestos?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>Solo si usted los puso en sus gastos o en su margen. Es una cuenta de arranque, no un plan financiero.</p>
++        </details>
++        <details>
++          <summary>¿Alguien ve mis números?<span class="mas" aria-hidden="true">+</span></summary>
++          <p>No. La cuenta se hace en su navegador y lo que escribe no se envía ni se guarda: al cerrar la página, se borra. No le pedimos registrarse ni su correo.</p>
++        </details>
++      </div>
++    </section>
++
++    <section class="guia-sec" id="g-siga" aria-labelledby="g-siga-t">
++      <h3 class="guia-sec-t" id="g-siga-t">Para seguir</h3>
++      <div class="guia-texto">
++        <ul class="guia-lista">
++          <li><a href={vender.enlaces.precioYMargen}>Precio de venta y margen</a>: saque el margen de lo que vende.</li>
++          <li><a href={vender.enlaces.cuantoGano}>¿Cuánto ganó este mes?</a>: si lo que vendió le alcanzó.</li>
++          <li><a href={vender.enlaces.poner}>Cómo ponerle precio a lo que vende, sin perder plata</a>: cuánto tiene que dejarle cada venta.</li>
++        </ul>
++      </div>
++    </section>
++  </div>
++</article>
++
++<!-- «¿Le sirvió?» y las preguntas de otros dueños: src/components/PreguntasGuia.astro. -->
++<PreguntasGuia variante="herramienta" />
++
++<CierreFuerte
++  id="vm-cta-t"
++  titulo="Que su caja le diga cada noche si llegó a la meta."
++  texto="Pruebe Coddvisor."
++  secundario={{ texto: 'Ver más herramientas gratis', href: '/herramientas/' }}
++/>
++
++<script is:inline define:vars={{ datos }}>window.CODDVISOR_VENDER = datos;</script>
++<script is:inline src={conVersion('/herramientas/montos.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/cuenta-del-dia.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/cuanto-gano-cuenta.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/cuanto-debo-vender-cuenta.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/cuanto-debo-vender.js')} defer></script>
++<script is:inline src={conVersion('/herramientas/guia.js')} defer></script>
++</Base>
++
++<style>
++  .vm-seg { width:100%; margin-top:10px; }
++  .vm-nota { margin-top:12px; }
++  /* El «%» va después del número. */
++  .monto.vm-pct span { left:auto; right:14px; }
++  .monto.vm-pct input { padding-left:14px !important; padding-right:40px !important; }
++  /* La imagen «Meta del día» y sus botones, debajo de la hoja y el resultado. */
++  .vm-meta { margin-top:clamp(24px, 3vw, 36px); padding-top:clamp(20px, 3vw, 32px); border-top:1px solid var(--borde); }
++  .vm-meta[hidden] { display:none; }
++  .vm-meta-t { font-size:22px; font-weight:500; letter-spacing:-.01em; line-height:1.25; }
++  .vm-meta-in { margin-top:18px; display:grid; grid-template-columns:minmax(0, 240px) minmax(0, 1fr); gap:clamp(18px, 3vw, 36px); align-items:start; }
++  .vm-lienzo { display:block; width:100%; height:auto; aspect-ratio:4 / 5; border-radius:14px; border:1px solid var(--borde); background:var(--tarjeta); }
++  .vm-meta-p { font-size:16px; color:var(--texto-2); }
++  .vm-meta-p b { display:block; margin-top:2px; font:700 36px/1.1 var(--mono); color:var(--cobalto); }
++  .vm-meta-d { margin-top:10px; font-size:15px; line-height:1.55; color:var(--texto-2); max-width:52ch; }
++  .vm-acc { margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; }
++  .vm-acc .boton-claro { display:inline-flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; }
++  .vm-acc [hidden] { display:none; }
++  @media (max-width:36rem) {
++    .vm-meta-in { grid-template-columns:minmax(0, 1fr); }
++    .vm-lienzo { max-width:280px; margin:0 auto; }
++    .vm-acc .boton-claro { width:100%; }
++  }
++</style>
+-- 
+2.43.0
+

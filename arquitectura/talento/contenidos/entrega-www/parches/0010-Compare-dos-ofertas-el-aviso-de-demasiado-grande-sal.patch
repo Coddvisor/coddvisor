@@ -1,0 +1,333 @@
+From ce0b4db1ee1c1ce13e7bc7a988775315ed9fbdfd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:53:12 +0000
+Subject: [PATCH 10/22] =?UTF-8?q?Compare=20dos=20ofertas:=20el=20aviso=20d?=
+ =?UTF-8?q?e=20=C2=ABdemasiado=20grande=C2=BB=20sale=20del=20dato=20y=20ha?=
+ =?UTF-8?q?bla=20del=20per=C3=ADodo=20de=20cada=20casillero?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Los topes ya venían de src/datos/ofertas.ts, pero las frases que los explicaban
+(siete días, 168 horas, 1,440 minutos, dos decimales) y el límite de 12 cifras
+estaban escritos en la cuenta: si cambiaba el dato, el aviso decía la cifra
+vieja. Ahora el aviso se arma con D.maximo, y las cifras y los decimales que se
+leen son D.maximo.cifras y D.maximo.decimales. El pasaje y la comida, que son
+montos por día, ya no dicen «para un mes».
+
+Pruebas: el texto del aviso se cruza con el dato (el de hoy y otro distinto), lo
+que el aviso dice que cabe, cabe, y las cifras del ejemplo de la guía se cruzan
+con la cuenta corrida sobre el ejemplo del dato.
+Una prueba existente cambia a la vista: el comentario de «dias:mucho» ya no dice
+«una semana tiene siete días» (la aserción es la misma).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ LEEME.md                                      |  6 +-
+ pruebas/compare-dos-ofertas-pantalla.test.mjs | 39 ++++++++-
+ pruebas/compare-dos-ofertas.test.mjs          | 83 ++++++++++++++++++-
+ public/herramientas/ofertas-cuenta.js         | 48 ++++++-----
+ src/datos/ofertas.ts                          |  9 +-
+ 5 files changed, 160 insertions(+), 25 deletions(-)
+
+diff --git a/LEEME.md b/LEEME.md
+index cafecee..9d8ae11 100644
+--- a/LEEME.md
++++ b/LEEME.md
+@@ -315,7 +315,8 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/` de
+   dice cuál elegir. Su cuenta está en `public/herramientas/ofertas-cuenta.js` y su pantalla en
+   `ofertas.js`. **Lo que puede variar vive en `src/datos/ofertas.ts`**: la convención de 52 ÷ 12 semanas
+   por mes (nuestra, no de una ley; la página la dice desde ese dato), los minutos de la hora, los topes de
+-  cada casillero, el enlace de WhatsApp y el ejemplo. La página se lo pasa al programa en
++  cada casillero (también las cifras y los decimales que se leen; el aviso de «demasiado grande» dice el
++  tope desde ese dato y habla del mes o del día según el casillero), el enlace de WhatsApp y el ejemplo. La página se lo pasa al programa en
+   `window.CODDVISOR_OFERTAS`; sin él, la cuenta no se registra. Compartir abre `https://wa.me/?text=` con
+   el resumen y, al pie, el enlace de la herramienta con `?de=compartido`: sin número, y nada pasa por
+   nuestro servidor. Lo escrito no se guarda solo: solo con «Guardar en este teléfono».
+@@ -325,7 +326,8 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/` de
+   `/talento/...` mientras las guías de Talento no existan. Su guía está en el tema «Planilla y beneficios»
+   por no haber uno para quien busca trabajo: un tema nuevo pide una migración en el sistema (los espacios
+   de la comunidad son uno por tema). Pruebas: `pruebas/compare-dos-ofertas.test.mjs` (la cuenta y sus
+-  casos) y `pruebas/compare-dos-ofertas-pantalla.test.mjs` (la pantalla y la página).
++  casos) y `pruebas/compare-dos-ofertas-pantalla.test.mjs` (la pantalla y la página; cruza las cifras del ejemplo de la guía con la cuenta
++  corrida sobre `ofertas.ejemplo`, y revisa que todo lo que la página importa esté subido a Git).
+ - **La guía conserva todo su texto** (es lo que posiciona en Google). Arriba, «En 30 segundos» y
+   un índice que marca la parte que se lee. El paso a paso muestra la cuenta entera desde el principio,
+   en la tarjeta de al lado (`data-paso` y `data-l`): no se arma al bajar.
+diff --git a/pruebas/compare-dos-ofertas-pantalla.test.mjs b/pruebas/compare-dos-ofertas-pantalla.test.mjs
+index 73cba26..4cbac04 100644
+--- a/pruebas/compare-dos-ofertas-pantalla.test.mjs
++++ b/pruebas/compare-dos-ofertas-pantalla.test.mjs
+@@ -9,7 +9,7 @@ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { readFileSync, existsSync, statSync } from 'node:fs';
+ import { execFileSync } from 'node:child_process';
+-import { paginaFalsa, faltanEnLaPagina, guardadoFalso } from './pagina-falsa.mjs';
++import { paginaFalsa, faltanEnLaPagina, guardadoFalso, cargar } from './pagina-falsa.mjs';
+ import { ofertas } from '../src/datos/ofertas.ts';
+ import { herramientas } from '../src/datos/herramientas.ts';
+ import { temas } from '../src/datos/temas.ts';
+@@ -65,6 +65,43 @@ test('todo lo que la página y sus pruebas importan de src/ está subido a Git,
+   assert.ok(vistos.has('src/datos/talento.ts'), 'la página lee la bandera de Talento de src/datos/talento.ts');
+ });
+ 
++/* ---------- La guía cuenta lo mismo que la herramienta ---------- */
++
++// La guía escribe el ejemplo de Ana con sus cifras (el texto de una guía no se arma con la cuenta). Para que no se
++// separe de lo que hace la herramienta, cada cifra que dice se cruza aquí con la cuenta, corrida sobre el
++// ejemplo del dato (ofertas.ejemplo), el mismo que sale al tocar «Probar con un ejemplo».
++test('las cifras del ejemplo de la guía son las que da la cuenta con el ejemplo del dato', () => {
++  const P = cargar(['montos.js', 'ofertas-cuenta.js'], { CODDVISOR_OFERTAS: { ...ofertas, enlace: ENLACE } }).CoddvisorOfertas;
++  const [e1, e2] = ofertas.ejemplo;
++  const a = P.oferta(e1), b = P.oferta(e2);
++  const dif = P.diferencia(a, b);
++  const guia = leer(PAGINA).replace(/<!--[\s\S]*?-->/g, '').replace(/\{diasAlMes\(\d+\)\}/g, (m) => String(((+m.match(/\d+/)[0]) * ofertas.convencion.semanas) / ofertas.convencion.meses));
++  const dice = (texto, que) => assert.ok(guia.includes(texto), `la guía debe decir «${texto}» (${que})`);
++  const miles = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
++  const dosDecimales = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
++  // Oferta A
++  dice(`S/ ${miles(e1.sueldo)}`, 'el sueldo de A');
++  dice(`${e1.dias === '6' ? 'seis' : e1.dias} días a la semana, ${e1.horas} horas`, 'días y horas de A');
++  dice(`S/ ${dosDecimales(+e1.pasaje * 100)} al día`, 'el pasaje de A');
++  dice(`la comida S/ ${dosDecimales(+e1.comida * 100)}`, 'la comida de A');
++  dice(`${e1.viaje} minutos`, 'el viaje de A');
++  dice(`${a.diasMes / 10000} días`, 'los días al mes de A');
++  dice(`S/ ${dosDecimales(a.gasto)}`, 'lo que se le va a A');
++  dice(`S/ ${dosDecimales(a.neto)}`, 'lo que le queda a A');
++  dice(`${P.horasEn(a.horas).replace(/\.00$/, '')} horas`, 'las horas de A');
++  dice(`S/ ${dosDecimales(a.horaReal)}`, 'la hora real de A');
++  dice(`S/ ${miles(a.neto / 100)}`, 'el neto de A, en la sección de 30 segundos');
++  dice(`${dosDecimales(a.horaReal)} ✓`, 'la hora real de A, en la tarjeta');
++  // Oferta B
++  dice(`S/ ${miles(e2.sueldo)}`, 'el sueldo de B');
++  dice(`S/ ${dosDecimales(b.neto)}`, 'lo que le queda a B');
++  dice(`${P.horasEn(b.horas)} horas`, 'las horas de B');
++  dice(`S/ ${dosDecimales(b.horaReal)}`, 'la hora real de B');
++  // La diferencia
++  dice(`S/ ${dosDecimales(Math.abs(dif.neto))} más`, 'cuánto más le deja B');
++  dice(`${Math.abs(dif.horas) / 10} horas menos`, 'cuántas horas menos le toma B');
++});
++
+ /* ---------- La pantalla ---------- */
+ 
+ const NOMBRES = ['sueldo', 'dias', 'horas', 'pasaje', 'viaje', 'comida', 'otros'];
+diff --git a/pruebas/compare-dos-ofertas.test.mjs b/pruebas/compare-dos-ofertas.test.mjs
+index 35f3614..d7b07f8 100644
+--- a/pruebas/compare-dos-ofertas.test.mjs
++++ b/pruebas/compare-dos-ofertas.test.mjs
+@@ -200,7 +200,7 @@ test('lo que no es un número, lo que tiene demasiados decimales y lo que es dem
+   assert.deepEqual(problemas(con(A, { sueldo: 'Infinity' })), ['sueldo:no-es-numero']);
+   assert.deepEqual(problemas(con(A, { pasaje: '3.505' })), ['pasaje:centimos'], 'un monto lleva dos decimales como mucho');
+   assert.deepEqual(problemas(con(A, { horas: '40.123' })), ['horas:decimales']);
+-  assert.deepEqual(problemas(con(A, { dias: '8' })), ['dias:mucho'], 'una semana tiene siete días');
++  assert.deepEqual(problemas(con(A, { dias: '8' })), ['dias:mucho'], 'más de siete días a la semana no cabe');
+   assert.deepEqual(problemas(con(A, { horas: '169' })), ['horas:mucho'], 'una semana tiene 168 horas');
+   assert.deepEqual(problemas(con(A, { viaje: '1441' })), ['viaje:mucho'], 'un día tiene 1,440 minutos');
+   assert.deepEqual(problemas(con(A, { sueldo: '9'.repeat(40) })), ['sueldo:grande']);
+@@ -263,6 +263,87 @@ test('si cambia la convención, cambia la cuenta: 4 semanas por mes (48 ÷ 12) d
+   assert.equal(otra.oferta(A).neto, S(1500 - 24 * 14));
+ });
+ 
++/* ---------- Los topes, en un solo lugar: lo que dice el aviso sale del dato ---------- */
++
++const CAMPOS_TOPE = {
++  sueldo: { tope: 'dineroMes', frase: /S\/ 1,000,000 al mes/ },
++  dias: { tope: 'diasSemana', frase: /\b7 días a la semana/ },
++  horas: { tope: 'horasSemana', frase: /\b168 horas a la semana/ },
++  pasaje: { tope: 'dineroDia', frase: /S\/ 1,000 por día/ },
++  viaje: { tope: 'minutosDia', frase: /\b1,440 minutos de viaje por día/ },
++  comida: { tope: 'dineroDia', frase: /S\/ 1,000 por día/ },
++  otros: { tope: 'dineroMes', frase: /S\/ 1,000,000 al mes/ },
++};
++const OTRO_DATO = { dineroMes: 5_000, dineroDia: 50, diasSemana: 6, horasSemana: 100, minutosDia: 600, cifras: 5, decimales: 3 };
++const dichos = (cuenta, entrada) => plano(cuenta.oferta(entrada).problemas).map((p) => `${p.campo}:${p.tipo}`);
++const cuentaCon = (maximo) => cargar(ARCHIVOS, { CODDVISOR_OFERTAS: { ...ofertas, maximo: { ...ofertas.maximo, ...maximo } } }).CoddvisorOfertas;
++
++test('el aviso de «demasiado grande» dice el tope de cada casillero, el que trae el dato', () => {
++  for (const [campo, { frase }] of Object.entries(CAMPOS_TOPE)) {
++    assert.match(P.mensaje({ campo, tipo: 'mucho' }), frase, campo);
++  }
++});
++
++test('el aviso de los montos habla del período del casillero: el pasaje y la comida son por día, no por mes', () => {
++  for (const campo of ['pasaje', 'comida']) {
++    const m = P.mensaje({ campo, tipo: 'mucho' });
++    assert.match(m, /por día/, campo);
++    assert.doesNotMatch(m, /mes/, `${campo}: «${m}» no habla de un mes`);
++  }
++  for (const campo of ['sueldo', 'otros']) assert.match(P.mensaje({ campo, tipo: 'mucho' }), /al mes/, campo);
++});
++
++test('si cambian los topes en el dato, cambia lo que dice el aviso y lo que se acepta', () => {
++  const otra = cuentaCon(OTRO_DATO);
++  const dicho = (campo) => otra.mensaje({ campo, tipo: 'mucho' });
++  assert.match(dicho('sueldo'), /S\/ 5,000 al mes/);
++  assert.match(dicho('otros'), /S\/ 5,000 al mes/);
++  assert.match(dicho('pasaje'), /S\/ 50 por día/);
++  assert.match(dicho('comida'), /S\/ 50 por día/);
++  assert.match(dicho('dias'), /\b6 días a la semana/);
++  assert.match(dicho('horas'), /\b100 horas a la semana/);
++  assert.match(dicho('viaje'), /\b600 minutos de viaje por día/);
++  for (const campo of Object.keys(CAMPOS_TOPE)) assert.doesNotMatch(dicho(campo), /1,000,000|1,440|\b168\b|\b7 días|S\/ 1,000\b/, `${campo}: ya no dice la cifra vieja`);
++  // Y lo que el aviso dice es lo que la cuenta hace: 6 días caben; 7, no.
++  assert.deepEqual(dichos(otra, con(A, { dias: '6' })), []);
++  assert.deepEqual(dichos(otra, con(A, { dias: '7' })), ['dias:mucho']);
++  assert.deepEqual(dichos(otra, con(A, { pasaje: '51' })), ['pasaje:mucho']);
++});
++
++test('el aviso del tope es verdad para cada casillero: lo que dice que cabe, cabe; un poco más, no', () => {
++  const casos = [['sueldo', '1000000', '1000001'], ['dias', '7', '7.01'], ['horas', '168', '168.01'], ['pasaje', '1000', '1000.01'],
++    ['viaje', '1440', '1441'], ['comida', '1000', '1000.01'], ['otros', '1000000', '1000000.01'], ['otros', '-1000000', '-1000000.01']];
++  for (const [campo, cabe, no] of casos) {
++    assert.deepEqual(dichos(P, con(A, { [campo]: cabe })), [], `${campo}=${cabe}`);
++    assert.deepEqual(dichos(P, con(A, { [campo]: no })), [`${campo}:mucho`], `${campo}=${no}`);
++  }
++});
++
++test('los decimales y las cifras que se leen también salen del dato, y el aviso lo dice', () => {
++  assert.match(P.mensaje({ campo: 'pasaje', tipo: 'centimos' }), /\b2 decimales/);
++  assert.match(P.mensaje({ campo: 'horas', tipo: 'decimales' }), /\b2 decimales/);
++  const otra = cuentaCon(OTRO_DATO);
++  assert.match(otra.mensaje({ campo: 'pasaje', tipo: 'centimos' }), /\b3 decimales/);
++  assert.match(otra.mensaje({ campo: 'horas', tipo: 'decimales' }), /\b3 decimales/);
++  assert.deepEqual(dichos(otra, con(A, { pasaje: '3.505' })), [], 'con tres decimales, 3.505 se lee');
++  assert.deepEqual(dichos(otra, con(A, { pasaje: '3.5051' })), ['pasaje:centimos']);
++  // Más cifras enteras que las del dato: «grande», sin leerlo.
++  assert.deepEqual(dichos(otra, con(A, { sueldo: '123456' })), ['sueldo:grande']);
++  assert.deepEqual(dichos(otra, con(A, { sueldo: '12345' })), ['sueldo:mucho']);
++  assert.equal(P.oferta(con(A, { sueldo: '1'.repeat(12) })).problemas[0].tipo, 'mucho', 'con el dato de hoy, 12 cifras aún se leen');
++  assert.equal(P.oferta(con(A, { sueldo: '1'.repeat(13) })).problemas[0].tipo, 'grande');
++});
++
++test('la cuenta no trae escrito ningún tope ni límite: ni «siete días», ni 168, ni 1,440, ni «dos decimales», ni 12 cifras', () => {
++  const cuenta = leer('public/herramientas/ofertas-cuenta.js').replace(/\/\*[\s\S]*?\*\//g, '');
++  assert.doesNotMatch(cuenta, /\b168\b|1,?440\b|\bsiete\b|\bdos decimales\b|\b7 días|\b12\b|demasiado grande para un mes/i);
++  assert.match(cuenta, /\.cifras\b/);
++  assert.match(cuenta, /\.decimales\b/);
++  for (const k of ['cifras', 'decimales', 'dineroMes', 'dineroDia', 'diasSemana', 'horasSemana', 'minutosDia']) {
++    assert.equal(Number.isInteger(ofertas.maximo[k]), true, `src/datos/ofertas.ts: maximo.${k}`);
++  }
++});
++
+ test('sin sus datos (CODDVISOR_OFERTAS) o sin montos.js, la cuenta no se registra, ni a medias', () => {
+   assert.equal(cargar(ARCHIVOS, {}).CoddvisorOfertas, undefined);
+   assert.equal(cargar(['ofertas-cuenta.js'], { ...VENTANA }).CoddvisorOfertas, undefined);
+diff --git a/public/herramientas/ofertas-cuenta.js b/public/herramientas/ofertas-cuenta.js
+index a5a4370..259b706 100644
+--- a/public/herramientas/ofertas-cuenta.js
++++ b/public/herramientas/ofertas-cuenta.js
+@@ -33,6 +33,7 @@
+   'use strict';
+   var M = raiz.CoddvisorMontos, D = raiz.CODDVISOR_OFERTAS;
+   if (!M || !D || !D.convencion || !D.maximo) return;
++  var MAX = D.maximo;
+   var P = {};
+   var SEMANAS = BigInt(D.convencion.semanas), MESES = BigInt(D.convencion.meses), MIN_HORA = BigInt(D.minutosPorHora);
+   var CERO = 0n, UNO = 1n;
+@@ -68,7 +69,8 @@
+   /** Lo escrito → { vacio: true } | { error } | { valor: fracción }. Se lee como lo escribe una persona:
+       «1500.5», «1,500.50», «1500,50» y «S/ 1,500.50» son lo mismo; el signo puede ser «+», «-» o «−».
+       `dinero`: hasta dos decimales (céntimos); si no, hasta dos decimales también, con otro aviso.
+-      `negativo`: si puede ser menor que cero. Un cero con signo («-0») es cero. */
++      `negativo`: si puede ser menor que cero. Un cero con signo («-0») es cero.
++      Cuántas cifras enteras y cuántos decimales se leen: D.maximo.cifras y D.maximo.decimales. */
+   function leer(texto, dinero, negativo) {
+     var t = M.sinSimbolo(texto == null ? '' : texto);
+     if (t === '') return { vacio: true };
+@@ -78,8 +80,8 @@
+     var d = /^(\d*)(?:\.(\d+))?$/.exec(M.conPunto(t));
+     if (!d || (d[1] === '' && d[2] === undefined)) return { error: 'no-es-numero' };
+     var entera = d[1] || '', decimal = d[2] || '';
+-    if (entera.length > 12) return { error: 'grande' };
+-    if (decimal.length > 2) return { error: dinero ? 'centimos' : 'decimales' };
++    if (entera.length > MAX.cifras) return { error: 'grande' };
++    if (decimal.length > MAX.decimales) return { error: dinero ? 'centimos' : 'decimales' };
+     var n = BigInt((entera + decimal) || '0');
+     if (n === CERO) signo = UNO;
+     if (signo < CERO && !negativo) return { error: 'negativo' };
+@@ -87,15 +89,17 @@
+   }
+ 
+   /* Los casilleros, en el orden en que se piden. `requerido`: sin él no hay cuenta. `positivo`: no puede ser
+-     cero. `tope`: lo más que cabe, de src/datos/ofertas.ts. Los vacíos que no se piden cuentan como cero. */
++     cero. `tope`: lo más que cabe, de src/datos/ofertas.ts. `cabe`: cómo se dice ese tope en el aviso (lo que
++     va antes y después de la cifra). Los vacíos que no se piden cuentan como cero. */
++  var SOLES_MES = { antes: 'S/ ', despues: ' al mes' }, SOLES_DIA = { antes: 'S/ ', despues: ' por día' };
+   var CAMPOS = [
+-    { k: 'sueldo', dinero: true, requerido: true, tope: D.maximo.dineroMes },
+-    { k: 'dias', requerido: true, positivo: true, tope: D.maximo.diasSemana },
+-    { k: 'horas', requerido: true, positivo: true, tope: D.maximo.horasSemana },
+-    { k: 'pasaje', dinero: true, tope: D.maximo.dineroDia },
+-    { k: 'viaje', tope: D.maximo.minutosDia },
+-    { k: 'comida', dinero: true, tope: D.maximo.dineroDia },
+-    { k: 'otros', dinero: true, negativo: true, tope: D.maximo.dineroMes }
++    { k: 'sueldo', dinero: true, requerido: true, tope: MAX.dineroMes, cabe: SOLES_MES },
++    { k: 'dias', requerido: true, positivo: true, tope: MAX.diasSemana, cabe: { antes: '', despues: ' días a la semana' } },
++    { k: 'horas', requerido: true, positivo: true, tope: MAX.horasSemana, cabe: { antes: '', despues: ' horas a la semana' } },
++    { k: 'pasaje', dinero: true, tope: MAX.dineroDia, cabe: SOLES_DIA },
++    { k: 'viaje', tope: MAX.minutosDia, cabe: { antes: '', despues: ' minutos de viaje por día' } },
++    { k: 'comida', dinero: true, tope: MAX.dineroDia, cabe: SOLES_DIA },
++    { k: 'otros', dinero: true, negativo: true, tope: MAX.dineroMes, cabe: SOLES_MES }
+   ];
+ 
+   /* ---------- Las palabras ---------- */
+@@ -108,11 +112,17 @@
+     comida: { el: 'la comida de cada día', nombre: 'La comida de cada día' },
+     otros: { el: 'lo que escribió en «otros»', nombre: 'Lo que escribió en «otros»' }
+   };
+-  var TOPE_EN_PALABRAS = {
+-    dias: 'Una semana tiene siete días.',
+-    horas: 'Una semana tiene 168 horas.',
+-    viaje: 'Un día tiene 1,440 minutos.'
+-  };
++  /** Una cifra con su separador de miles: 1440 → «1,440». */
++  function miles(n) { return n.toLocaleString('en-US'); }
++  /** Lo más que cabe en un casillero, dicho con el tope del dato: «S/ 1,000,000 al mes», «7 días a la semana». */
++  function loQueCabe(campo) {
++    var c = CAMPOS.filter(function (x) { return x.k === campo; })[0];
++    return c ? c.cabe.antes + miles(c.tope) + c.cabe.despues : null;
++  }
++  /** «2 decimales», «un decimal»: los que se leen, según el dato. */
++  function decimalesEnPalabras() { return MAX.decimales === 1 ? 'un decimal' : MAX.decimales + ' decimales'; }
++  /** Un monto con esos decimales, como ejemplo del aviso: 6.50 con dos, 6.5 con uno. */
++  function ejemploDeMonto() { return MAX.decimales < 1 ? '6' : '6.5' + '0'.repeat(MAX.decimales - 1); }
+   /** El aviso de un casillero que no sirve, en palabras sencillas. */
+   P.mensaje = function (p) {
+     var c = DE[p.campo] || DE.sueldo;
+@@ -123,9 +133,9 @@
+       case 'cero': return p.campo === 'dias'
+         ? 'Escriba cuántos días a la semana va: no puede ser cero.'
+         : 'Escriba cuántas horas a la semana trabaja: no puede ser cero.';
+-      case 'mucho': return (TOPE_EN_PALABRAS[p.campo] || 'Ese monto es demasiado grande para un mes.') + ' Revise ' + c.el + '.';
+-      case 'centimos': return c.nombre + ' lleva dos decimales como mucho, como 6.50.';
+-      case 'decimales': return c.nombre + ' lleva dos decimales como mucho, como 44.5.';
++      case 'mucho': return 'Lo más que cabe es ' + (loQueCabe(p.campo) || loQueCabe('sueldo')) + '. Revise ' + c.el + '.';
++      case 'centimos': return c.nombre + ' lleva ' + decimalesEnPalabras() + ' como mucho, como ' + ejemploDeMonto() + '.';
++      case 'decimales': return c.nombre + ' lleva ' + decimalesEnPalabras() + ' como mucho, como 44.5.';
+       default: return 'Ese número es demasiado grande. Revise ' + c.el + '.';
+     }
+   };
+diff --git a/src/datos/ofertas.ts b/src/datos/ofertas.ts
+index d46581e..17dc069 100644
+--- a/src/datos/ofertas.ts
++++ b/src/datos/ofertas.ts
+@@ -13,8 +13,13 @@ export const ofertas = {
+   minutosPorHora: 60,
+   /** Hasta cuántas ofertas se comparan. */
+   cuantas: 3,
+-  /** Lo más que cabe en cada casillero. Más que esto es un error de escritura, no un dato. Los montos van en soles. */
+-  maximo: { dineroMes: 1_000_000, dineroDia: 1_000, diasSemana: 7, horasSemana: 168, minutosDia: 1_440 },
++  /**
++   * Lo más que cabe en cada casillero. Más que esto es un error de escritura, no un dato. Los montos van en soles.
++   * El aviso de la pantalla dice estas mismas cifras: se arma desde aquí, no las trae escritas.
++   * `cifras`: cuántas cifras enteras se leen antes de decir «demasiado grande» sin ni siquiera calcularlo.
++   * `decimales`: cuántos decimales se leen en un monto, en los días y en las horas.
++   */
++  maximo: { dineroMes: 1_000_000, dineroDia: 1_000, diasSemana: 7, horasSemana: 168, minutosDia: 1_440, cifras: 12, decimales: 2 },
+   /** Cómo se comparte: nada pasa por nuestro servidor, la persona elige el contacto en WhatsApp. */
+   compartir: { abre: 'https://wa.me/?text=', parametro: 'de', alCompartir: 'compartido', alTalento: 'herramienta' },
+   /** «Probar con un ejemplo»: las ofertas A y B de la guía de la página. */
+-- 
+2.43.0
+

@@ -21,7 +21,11 @@ base (los dos cierran HAB-05); `textos/`; `tokens/`, con los colores, las
 medidas y el tema de la web (el tema de la app llega con T5); y, con la web de
 Coddvisor Talento (ola 5), `ui-recetas/` y `ui-web/`. `base/` y `ui-web/`
 llegaron antes que su capa porque el importe exacto y Talento las necesitaban;
-los demás nacen con su capa. `cliente-web/` salió de Talento con «Entrar con
+los demás nacen con su capa, o con un habilitador de una ola que los necesita
+antes de abrirla, como los cimientos de la app (HAB-07). `textos/` tiene tres
+entradas: la de la web, la de la app (`@coddvisor/textos/movil`, sin los
+textos de Talento) y la de las pruebas (`@coddvisor/textos/pruebas`, con
+Chile, que no llega al producto). `cliente-web/` salió de Talento con «Entrar con
 Google», para que las dos webs pidan igual: cada web le pasa con qué claves de
 texto se dicen sus errores y a qué entrada vuelve Google, porque un paquete no
 usa un módulo ni conoce las rutas de una aplicación. Los componentes de `ui-web/` se ven en Storybook

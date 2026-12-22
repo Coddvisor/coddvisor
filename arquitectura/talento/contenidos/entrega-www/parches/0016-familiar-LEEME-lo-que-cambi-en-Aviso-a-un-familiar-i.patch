@@ -1,0 +1,59 @@
+From d7e387739e28f56dabfb7c7ca697b539da8c944b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:16:12 +0000
+Subject: [PATCH 16/22] familiar:
+ LEEME-lo-que-cambi-en-Aviso-a-un-familiar-invitaci-n.pa
+
+---
+ LEEME.md | 25 +++++++++++++++++++------
+ 1 file changed, 19 insertions(+), 6 deletions(-)
+
+diff --git a/LEEME.md b/LEEME.md
+index ec22b26..9476107 100644
+--- a/LEEME.md
++++ b/LEEME.md
+@@ -355,14 +355,26 @@ con capturas de cómo estaban antes, está en `docs/propuestas-herramientas/` de
+   - **No lleva «Preguntas de otros dueños» (`PreguntasGuia`) ni el cierre de Coddvisor**, a propósito:
+     esas preguntas guardan lo que la persona escribe, y esta herramienta no puede guardar nada. La
+     única invitación es la de Talento.
+-  - **La invitación a Talento** («Busque avisos de su ciudad en Talento. No le cuesta nada.», con el
+-    enlace marcado con su origen) la pinta `src/components/InvitacionTalento.astro` solo si
+-    `talento.abierto` es `true` en `src/datos/talento.ts`. Hoy está en `false`: no aparece ni el texto
+-    ni el enlace. Para prenderla, cambiar esa línea y volver a publicar; `pruebas/aviso-familiar-pagina.test.mjs`
+-    prueba las dos cosas.
++  - **La invitación a Talento es la de las guías de Talento**, la misma de todo el sitio: la pinta
++    `src/components/InvitacionTalento.astro` (sin propiedades; el componente lee su bandera y su
++    texto), con el texto en `src/datos/talento-guias.ts` y la decisión en `src/talento/enlaces.ts`, y
++    el enlace marcado con `?de=herramienta`. Solo sale si `talento.abierto` es `true` en
++    `src/datos/talento.ts`. Hoy está en `false`: no aparece ni el texto ni el enlace. Para prenderla,
++    cambiar esa línea y volver a publicar; `pruebas/aviso-familiar-pagina.test.mjs` prueba las dos
++    cosas. Esta herramienta ya no tiene una invitación propia (tenía otra, con otro texto, y chocaba).
+   - **El botón «Enviar a mi familiar» no lleva `data-wa`.** Ese nombre lo usa `public/sitio.js` para
+     ponerle el WhatsApp de Coddvisor a los botones de contacto; si lo llevara, el mensaje iría a
+     Coddvisor. Por eso se llama `data-enviar` (hay una prueba).
++  - **El botón de enviar no suma en «Tocaron WhatsApp».** Lleva `data-sin-contacto`, que
++    `public/contador.js` (`esContacto`) respeta: ese clic manda un mensaje de la persona a su familiar,
++    no un contacto con Coddvisor. Lo que el contador sí suma en esta página: la visita, el tiempo a la
++    vista y que se escribió algo (`data-calculadora`), nunca lo escrito. La respuesta «¿Alguien ve lo
++    que escribo?» dice exactamente eso (hay una prueba).
++  - **De dónde sale cada alerta.** Debajo de cada pregunta dice «Alerta oficial: autoridad, fecha»
++    (`fuenteDe`, en `src/datos/aviso-familiar.ts`): sin artículo, porque «del Ministerio», «de la
++    Autoridad» y «de SUNAFIL» no caben en una sola plantilla. Cada detalle repite lo que dice la
++    alerta y no más: la pregunta del sueldo no habla de «un lugar lejos de su casa» porque SUNAFIL no lo
++    dice.
+   - **Su tema del blog** es nuevo: «Buscar trabajo» (`src/datos/temas.ts`), el primero que no es para
+     quien lleva un negocio. Mientras tenga menos de tres guías, la suya sale en «Más guías».
+   - Pruebas: `pruebas/aviso-familiar.test.mjs` (la cuenta, los casos de la ficha, el largo del enlace,
+@@ -1164,7 +1176,8 @@ cookies, ni lo que alguien escribe.
+     «¿Le sirvió?») y estuvo al menos el mínimo de segundos con la página a la vista.
+   - *Tiempo a la vista:* corre mientras la página se ve y la persona se movió en los últimos 30
+     segundos (`QUIETO_MS` en `contador.js`).
+-  - *Tocaron WhatsApp:* cada clic en un enlace a WhatsApp.
++  - *Tocaron WhatsApp:* cada clic en un enlace a WhatsApp, salvo los marcados con `data-sin-contacto`
++    (el botón de enviar de «Aviso a un familiar»: ese mensaje no es para Coddvisor).
+   - *Usaron la calculadora:* escribió o eligió algo en un formulario con `data-calculadora`.
+   - *Qué tan rápido se vio:* cuánto tardó en verse lo principal de la página.
+   - *Dirección que no existe:* la página de error ya no se suma como visita: anota la dirección
+-- 
+2.43.0
+

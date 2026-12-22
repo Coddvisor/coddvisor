@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 import { leerCvDePais } from "../aplicaciones/talento/src/cv/datos.ts";
+import { BASES, carpetaDe } from "../paquetes/base/bases.ts";
 import { ARCHIVO_GENERADO, cvDeLosPaises, juntarCv } from "./cv-de-paises.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
@@ -16,12 +17,16 @@ const peru = leerCvDePais(
   "pe",
 );
 
-/** Los oficios de la base: lo que las migraciones siembran en empleo.oficio. */
+/** Los oficios de la base pública: lo que sus migraciones siembran en empleo.oficio, de todas sus carpetas. */
 function oficiosDeLaBase(): string[] {
-  const carpeta = join(raiz, "paquetes/base/migraciones");
+  const rutas = BASES["talento-comunidad"].carpetas.flatMap((c) =>
+    readdirSync(carpetaDe(c))
+      .filter((n) => n.endsWith(".sql"))
+      .map((n) => join(carpetaDe(c), n)),
+  );
   const codigos = new Set<string>();
-  for (const nombre of readdirSync(carpeta).filter((n) => n.endsWith(".sql"))) {
-    const sql = readFileSync(join(carpeta, nombre), "utf8");
+  for (const ruta of rutas) {
+    const sql = readFileSync(ruta, "utf8");
     const bloque = /insert into empleo\.oficio \([^)]*\) values([\s\S]*?);/g;
     for (const [, valores] of sql.matchAll(bloque)) {
       for (const [, codigo] of (valores ?? "").matchAll(/\(\s*'([a-z_]+)'\s*,/g)) {

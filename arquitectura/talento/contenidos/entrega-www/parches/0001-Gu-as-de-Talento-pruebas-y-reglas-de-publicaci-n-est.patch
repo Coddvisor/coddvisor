@@ -1,0 +1,1227 @@
+From da95a3d3623c67f59447cbded3ba93fab255b0dc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 18:38:39 +0000
+Subject: [PATCH 01/22] =?UTF-8?q?Gu=C3=ADas=20de=20Talento:=20pruebas=20y?=
+ =?UTF-8?q?=20reglas=20de=20publicaci=C3=B3n=20(estados,=20cierto=5Fhasta,?=
+ =?UTF-8?q?=20datos,=20enlaces)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Las pruebas van con sus reglas puras, los textos en un solo lugar y el
+procesador del cuerpo de la pieza. Lo demás (páginas, mapa, pie) va en la
+siguiente confirmación.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Rn7oWXasdr6N7TDkLb3sKH
+---
+ pruebas/talento-apoyo.mjs            |  48 +++
+ pruebas/talento-guias.test.mjs       | 470 +++++++++++++++++++++++++++
+ pruebas/talento-guias/con-trampas.md |  56 ++++
+ pruebas/talento-guias/limpia.md      |  45 +++
+ src/datos/talento-guias.ts           |  67 ++++
+ src/datos/talento-pendientes.ts      |  14 +
+ src/talento/cuerpo.ts                |  79 +++++
+ src/talento/enlaces.ts               |  19 ++
+ src/talento/piezas.ts                |  71 ++++
+ src/talento/reglas.ts                | 238 ++++++++++++++
+ src/talento/rutas.ts                 |  10 +
+ 11 files changed, 1117 insertions(+)
+ create mode 100644 pruebas/talento-apoyo.mjs
+ create mode 100644 pruebas/talento-guias.test.mjs
+ create mode 100644 pruebas/talento-guias/con-trampas.md
+ create mode 100644 pruebas/talento-guias/limpia.md
+ create mode 100644 src/datos/talento-guias.ts
+ create mode 100644 src/datos/talento-pendientes.ts
+ create mode 100644 src/talento/cuerpo.ts
+ create mode 100644 src/talento/enlaces.ts
+ create mode 100644 src/talento/piezas.ts
+ create mode 100644 src/talento/reglas.ts
+ create mode 100644 src/talento/rutas.ts
+
+diff --git a/pruebas/talento-apoyo.mjs b/pruebas/talento-apoyo.mjs
+new file mode 100644
+index 0000000..c21b3e0
+--- /dev/null
++++ b/pruebas/talento-apoyo.mjs
+@@ -0,0 +1,48 @@
++// Apoyo para las pruebas de las guías de Talento (pruebas/talento-guias.test.mjs): leer una pieza como
++// la lee el sitio, armar su cuerpo con el mismo programa y la misma configuración que usa el sitio, y
++// juntar las rutas que existen. Es un apoyo, no una prueba: node --test no lo corre.
++import { readdirSync, readFileSync } from 'node:fs';
++import { parseYaml } from '@astrojs/internal-helpers/yaml';
++import config from '../astro.config.mjs';
++
++const SITIO = new URL('../', import.meta.url);
++export const CARPETA_PIEZAS = new URL('src/talento/guias/', SITIO);
++export const CARPETA_FIXTURES = new URL('pruebas/talento-guias/', SITIO);
++
++/** Separa una pieza en su encabezado (el texto entre los dos ---) y su cuerpo. */
++export function separar(texto) {
++  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(texto);
++  if (!m) throw new Error('la pieza no empieza con un encabezado entre dos líneas ---');
++  return { yaml: m[1], cuerpo: m[2] };
++}
++
++/** El encabezado como lo lee el sitio: el mismo lector de YAML que usa Astro (las fechas sin comillas
++    salen como Date). */
++export const leerEncabezado = (texto) => parseYaml(separar(texto).yaml);
++
++const procesador = await config.markdown.processor.createRenderer({ syntaxHighlight: false });
++
++/** El HTML de una pieza armado como lo arma el sitio, con su encabezado ya leído. */
++export async function armar(texto) {
++  const { cuerpo } = separar(texto);
++  const frontmatter = leerEncabezado(texto);
++  return (await procesador.render(cuerpo, { frontmatter })).code;
++}
++
++/** Cada pieza de una carpeta: su nombre, su texto, su encabezado leído y su HTML armado. */
++export async function piezasDe(carpeta) {
++  const nombres = readdirSync(carpeta).filter((n) => n.endsWith('.md')).sort();
++  return Promise.all(nombres.map(async (archivo) => {
++    const texto = readFileSync(new URL(archivo, carpeta), 'utf8');
++    return { archivo, texto, encabezado: leerEncabezado(texto), html: await armar(texto) };
++  }));
++}
++
++/** Los artículos del blog: su nombre, su titulo y su resumen (para ver que una consulta no se repita). */
++export function articulos() {
++  const carpeta = new URL('src/articulos/', SITIO);
++  return readdirSync(carpeta).filter((n) => n.endsWith('.md')).map((archivo) => {
++    const encabezado = leerEncabezado(readFileSync(new URL(archivo, carpeta), 'utf8'));
++    return { ruta: `/blog/${archivo.replace(/\.md$/, '')}/`, titulo: encabezado.titulo, resumen: encabezado.resumen };
++  });
++}
+diff --git a/pruebas/talento-guias.test.mjs b/pruebas/talento-guias.test.mjs
+new file mode 100644
+index 0000000..372ff2b
+--- /dev/null
++++ b/pruebas/talento-guias.test.mjs
+@@ -0,0 +1,470 @@
++// La sección /talento/guias/ (guías para quien busca trabajo). Las piezas viven en src/talento/guias/
++// con el mismo encabezado que en el repositorio del sistema (arquitectura/talento/contenidos/): copiar
++// una pieza es copiar el archivo, sin convertir. El sitio solo arma lo que su estado deja publicar.
++//
++// Lo que esta prueba cuida, de lo que no se puede dejar a la memoria de nadie:
++// - un borrador no sale: sin pieza publicable no hay /talento/ ni mapa de /talento/. Con
++//   TALENTO_VER_BORRADORES=1 se arman también, con «noindex» y su franja, para ver cómo quedan;
++// - el cuerpo sale limpio: sin «# título», sin «Para quien revisa», sin comentarios, sin «[POR CONFIRMAR]»
++//   ni «{dato=» sin resolver;
++// - cada cifra de ley lleva su clave, cada clave declarada se usa y un mismo hecho se lee igual en todas;
++// - la fecha de «cierto_hasta» no ha pasado (el armado de producción falla si pasó);
++// - los enlaces internos llegan a algo que existe;
++// - una consulta, una página;
++// - la bandera de Talento (src/datos/talento.ts) apaga el enlace del pie y la invitación.
++// Cada revisión trae primero un ejemplo, para que se vea qué atrapa y qué deja pasar. Prueban contra las
++// piezas de verdad y contra pruebas/talento-guias/ (una pieza limpia y una «con trampas»).
++
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { existsSync, readdirSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
++import { spawnSync } from 'node:child_process';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import {
++  fechaIso, ciertoHastaTexto, normalizarEncabezado, fechasSinComillas, primeraFecha, vencida, verificarVigencia,
++  esPublicable, motivoNoPublicable, grado, rutaDeSlug, problemasDeEncabezado, elegir,
++  enlacesInternos, enlacesDelMarkdown, clavesUsadas, textosPorClave, problemasDeCuerpo, minutosDeLectura, frase, choquesDeConsulta,
++  destinoConocido,
++} from '../src/talento/reglas.ts';
++import { entradaDelPie, invitacion } from '../src/talento/enlaces.ts';
++import { destinosPendientes } from '../src/datos/talento-pendientes.ts';
++import { talento } from '../src/datos/talento.ts';
++import { rotulos } from '../src/datos/talento-guias.ts';
++import { articulos, armar, leerEncabezado, piezasDe, CARPETA_PIEZAS, CARPETA_FIXTURES, separar } from './talento-apoyo.mjs';
++
++const SITIO = fileURLToPath(new URL('../', import.meta.url));
++const DIST = join(SITIO, 'dist');
++const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
++const fixture = (nombre) => readFileSync(new URL(nombre, CARPETA_FIXTURES), 'utf8');
++const HOY = '2026-12-20';
++const MARCA_INVITACION = /<div data-marca-invitacion-talento><\/div>/g;
++
++const reales = await piezasDe(CARPETA_PIEZAS);
++const fixtures = await piezasDe(CARPETA_FIXTURES);
++const limpia = fixtures.find((p) => p.archivo === 'limpia.md');
++const trampas = fixtures.find((p) => p.archivo === 'con-trampas.md');
++
++// ---------- Las fechas del encabezado ----------
++
++test('ejemplo: una fecha sin comillas es una fecha de YAML; con comillas es texto', () => {
++  const sin = leerEncabezado('---\nredactado: 2026-12-15\n---\n');
++  const con = leerEncabezado('---\nredactado: "2026-12-15"\n---\n');
++  assert.ok(sin.redactado instanceof Date, 'YAML vuelve Date la fecha sin comillas');
++  assert.equal(con.redactado, '2026-12-15');
++  assert.equal(fechaIso(sin.redactado), '2026-12-15');
++  assert.equal(fechaIso(con.redactado), '2026-12-15');
++  assert.equal(fechaIso('2026-12-15T00:00:00.000Z'), '2026-12-15', 'así llega a la página una fecha sin comillas, ya pasada por JSON');
++  assert.equal(fechaIso('2026-12-15T10:30:00.000Z'), undefined, 'una hora no es una fecha de encabezado');
++  assert.equal(fechaIso('no es fecha'), undefined);
++  assert.deepEqual(normalizarEncabezado(leerEncabezado('---\nredactado: 2026-12-15\nfuentes:\n  - fecha_lectura: 2026-12-16\n---\n')),
++    { redactado: '2026-12-15', fuentes: [{ fecha_lectura: '2026-12-16' }] });
++});
++
++test('ejemplo: fechasSinComillas dice qué líneas del encabezado dejarían una fecha de YAML', () => {
++  assert.deepEqual(fechasSinComillas('redactado: 2026-12-15\nfecha_norma: "2026-12-10"\ncierto_hasta: 2027-06-30, o antes si cambia\nurl: https://x.pe/2026-12-10'),
++    ['redactado: 2026-12-15']);
++  assert.deepEqual(fechasSinComillas(separar(fixture('limpia.md')).yaml), []);
++  assert.ok(fechasSinComillas(separar(fixture('con-trampas.md')).yaml).length >= 5);
++});
++
++test('las fechas de una pieza llegan a la página como texto AAAA-MM-DD, nunca como Date', () => {
++  for (const p of [...reales, ...fixtures]) {
++    const e = normalizarEncabezado(p.encabezado);
++    const fechas = [e.redactado, e.revisado, ...(e.datos ?? []).map((d) => d.vigente_desde),
++      ...(e.fuentes ?? []).flatMap((f) => [f.fecha_norma, f.fecha_lectura])].filter((f) => f !== undefined);
++    for (const f of fechas) assert.match(f, /^\d{4}-\d{2}-\d{2}$/, `${p.archivo}: ${f}`);
++    assert.match(e.redactado, /^\d{4}-\d{2}-\d{2}$/, `${p.archivo}: redactado`);
++  }
++});
++
++// Las piezas se copian tal cual del repositorio del sistema. Hoy traen fechas sin comillas: el sitio las
++// lee igual (normalizarEncabezado). Lo pendiente es que Talento las escriba entre comillas, para que
++// ningún lector de YAML las vuelva Date. Mientras no sea así, esta prueba queda como pendiente a la vista.
++test('las piezas traen todas sus fechas entre comillas', { todo: 'copiadas tal cual de Talento: falta que allá las escriban entre comillas' }, () => {
++  const sin = reales.flatMap((p) => fechasSinComillas(separar(p.texto).yaml).map((l) => `${p.archivo}: ${l}`));
++  assert.deepEqual(sin, []);
++});
++
++// ---------- cierto_hasta ----------
++
++test('ejemplo: la primera fecha de «cierto_hasta» y el día en que vence', () => {
++  assert.equal(primeraFecha('2027-06-30, o antes si salen nuevas alertas'), '2027-06-30');
++  assert.equal(primeraFecha('hasta 2027-03-15 o 2027-01-01'), '2027-03-15');
++  assert.equal(primeraFecha('cuando salga la norma'), undefined);
++  assert.equal(ciertoHastaTexto({ cierto_hasta: '2027-06-30, o antes si salen nuevas alertas' }), '30 de junio de 2027, o antes si salen nuevas alertas');
++  const e = { cierto_hasta: '2027-06-30, o antes si cambia' };
++  assert.equal(vencida(e, '2027-06-30'), false, 'el último día todavía es cierto');
++  assert.equal(vencida(e, '2027-07-01'), true);
++  assert.equal(vencida({ cierto_hasta: 'sin fecha' }, HOY), true, 'sin fecha no hay quién vigile: cuenta como vencida');
++});
++
++test('el armado de producción falla si una pieza publicable ya pasó su «cierto_hasta»', () => {
++  const publicable = { ...limpia.encabezado, cierto_hasta: '2026-12-19, o antes si cambia' };
++  assert.throws(() => verificarVigencia({ archivo: 'x.md', encabezado: publicable }, HOY), /cierto_hasta/);
++  assert.doesNotThrow(() => verificarVigencia({ archivo: 'x.md', encabezado: { ...publicable, cierto_hasta: '2026-12-20' } }, HOY));
++  // Un borrador no se publica: su fecha vencida no corta el armado.
++  assert.doesNotThrow(() => verificarVigencia({ archivo: 'x.md', encabezado: { ...publicable, estado: 'borrador' } }, HOY));
++  assert.throws(() => elegir([{ archivo: 'x.md', encabezado: normalizarEncabezado(publicable), html: '<p>x</p>' }], { verBorradores: false, hoy: HOY }), /cierto_hasta/);
++});
++
++test('ninguna pieza publicable ha pasado su «cierto_hasta» ni se queda sin fecha', () => {
++  for (const p of reales) {
++    const e = normalizarEncabezado(p.encabezado);
++    assert.ok(primeraFecha(e.cierto_hasta), `${p.archivo}: «cierto_hasta» no trae una fecha AAAA-MM-DD`);
++    assert.doesNotThrow(() => verificarVigencia({ archivo: p.archivo, encabezado: e }, HOY));
++  }
++});
++
++// ---------- Estado, revisión y publicación ----------
++
++test('ejemplo: solo «verificado», «con revisor» y «publicado en www» se arman en producción', () => {
++  const base = { revision: 'ninguna' };
++  assert.equal(esPublicable({ ...base, estado: 'borrador' }), false);
++  assert.equal(esPublicable({ ...base, estado: 'verificado' }), true);
++  assert.equal(esPublicable({ estado: 'con revisor', revision: 'abogado', revisor: 'Ana Pérez', revisado: '2027-01-05' }), true);
++  assert.equal(esPublicable({ estado: 'publicado en www', revision: 'abogado y contador', revisor: 'Ana Pérez y Luis Ríos', revisado: '2027-01-05' }), true);
++  // Lo que pide abogado o contador no sale con solo «verificado»: la regla de Talento es que no se publica sin revisor.
++  assert.equal(esPublicable({ estado: 'verificado', revision: 'abogado' }), false);
++  assert.match(motivoNoPublicable({ estado: 'verificado', revision: 'abogado' }), /revisor/);
++  assert.equal(esPublicable({ estado: 'con revisor', revision: 'abogado' }), false, 'un sello sin nombre ni fecha no vale');
++  assert.equal(motivoNoPublicable({ estado: 'verificado', revision: 'ninguna' }), null);
++});
++
++test('ejemplo: la plantilla dice el grado de revisión que de verdad tiene la pieza', () => {
++  assert.match(grado({ estado: 'verificado', revision: 'ninguna' }).texto, /Sin revisión externa todavía/);
++  assert.equal(grado({ estado: 'verificado', revision: 'ninguna' }).externa, false);
++  const con = grado({ estado: 'con revisor', revision: 'abogado', revisor: 'Ana Pérez', revisado: '2027-01-05' });
++  assert.match(con.texto, /Ana Pérez/);
++  assert.match(con.texto, /5 de enero de 2027/);
++  assert.equal(con.externa, true);
++  assert.doesNotMatch(con.texto, /Sin revisión externa/);
++  assert.match(grado({ estado: 'borrador', revision: 'ninguna' }).texto, /Borrador/);
++  for (const e of [{ estado: 'verificado', revision: 'ninguna' }, { estado: 'con revisor', revision: 'abogado', revisor: 'A', revisado: '2027-01-05' }]) {
++    assert.doesNotMatch(grado(e).texto, /Verificada contra la norma/, 'esa frase es del blog, no de estas guías');
++  }
++});
++
++test('la plantilla de la guía no dice «Verificada contra la norma» ni inventa un sello', () => {
++  for (const ruta of ['src/pages/talento/guias/[slug].astro', 'src/pages/talento/guias/[...indice].astro', 'src/components/InvitacionTalento.astro']) {
++    assert.doesNotMatch(leer(ruta), /Verificada contra la norma/, ruta);
++  }
++  assert.match(leer('src/pages/talento/guias/[slug].astro'), /grado\(/, 'el grado sale de grado(), según el estado y la revisión');
++});
++
++test('ninguna pieza de verdad pide revisor sin tenerlo y a la vez se publica', () => {
++  for (const p of reales) {
++    const e = normalizarEncabezado(p.encabezado);
++    if (esPublicable(e)) assert.ok(e.revision === 'ninguna' || (e.revisor && e.revisado), `${p.archivo}`);
++  }
++});
++
++// ---------- El encabezado ----------
++
++test('ejemplo: los campos que faltan y la ruta que no es la dirección armada', () => {
++  const e = normalizarEncabezado(limpia.encabezado);
++  assert.deepEqual(problemasDeEncabezado(e, 'limpia.md'), []);
++  assert.deepEqual(problemasDeEncabezado({ ...e, ruta: '/talento/guias/otra/' }, 'limpia.md'),
++    [`«ruta» dice /talento/guias/otra/ y la dirección armada es ${rutaDeSlug('limpia')}`]);
++  assert.match(problemasDeEncabezado({ ...e, estado: 'listo' }, 'limpia.md').join(), /estado/);
++  assert.match(problemasDeEncabezado({ ...e, revision: 'notario' }, 'limpia.md').join(), /revision/);
++  assert.match(problemasDeEncabezado({ ...e, publico: 'negocio' }, 'limpia.md').join(), /blog/);
++  assert.match(problemasDeEncabezado({ ...e, titulo: undefined }, 'limpia.md').join(), /titulo/);
++  assert.match(problemasDeEncabezado({ ...e, estado: 'con revisor', revision: 'abogado' }, 'limpia.md').join(), /revisor/);
++  assert.match(problemasDeEncabezado({ ...e, estado: 'con revisor', revision: 'ninguna' }, 'limpia.md').join(), /ninguna/);
++});
++
++test('cada pieza trae su encabezado completo y su «ruta» es la dirección armada con su nombre de archivo', () => {
++  assert.ok(reales.length > 0, 'no hay piezas en src/talento/guias/');
++  for (const p of reales) {
++    assert.deepEqual(problemasDeEncabezado(normalizarEncabezado(p.encabezado), p.archivo), [], p.archivo);
++  }
++});
++
++test('el título no lleva cifras y la descripción cabe en lo que muestra Google', () => {
++  for (const p of reales) {
++    assert.ok(p.encabezado.titulo && !/\d/.test(p.encabezado.titulo), `${p.archivo}: el título debe sobrevivir a un cambio de cifra`);
++    assert.ok(p.encabezado.descripcion.length <= 165, `${p.archivo}: la descripción tiene ${p.encabezado.descripcion.length} letras`);
++  }
++});
++
++// ---------- El cuerpo ----------
++
++test('ejemplo: el cuerpo sale limpio de la pieza «con trampas»', async () => {
++  const html = await armar(fixture('con-trampas.md'));
++  assert.doesNotMatch(html, /<h1/, 'el título lo pone la página');
++  assert.doesNotMatch(html, /Para quien revisa|Un subtítulo de quien revisa|También se va/);
++  assert.doesNotMatch(html, /<!--/, 'ningún comentario HTML');
++  assert.doesNotMatch(html.replace(MARCA_INVITACION, ''), /invitacion/i, 'la invitación se resuelve en la página, no queda su rastro');
++  assert.match(html, /<span data-dato="rmv">S\/ 1,130<\/span>/, 'la clave resuelta deja el texto y la marca data-dato');
++  assert.doesNotMatch(html, /\{dato=rmv\}/);
++  // Lo que el plugin no puede resolver queda a la vista, para que la prueba y el armado lo atrapen.
++  assert.deepEqual(problemasDeCuerpo(html).sort(), ['«[POR CONFIRMAR]» a la vista', '«{dato=» sin resolver'].sort());
++});
++
++test('ejemplo: el cuerpo de la pieza limpia, tal cual debe quedar', async () => {
++  const html = limpia.html;
++  assert.deepEqual(problemasDeCuerpo(html.replace(MARCA_INVITACION, '')), []);
++  assert.doesNotMatch(html, /<h1|Para quien revisa|<!--|POR CONFIRMAR|\{dato=/);
++  assert.match(html, /<div class="talento-aviso"[^>]*>Sin revisión externa todavía\.<\/div>/, 'la línea se vuelve un aviso con estilo');
++  assert.equal((html.match(/data-marca-invitacion-talento/g) ?? []).length, 1, 'una sola invitación aunque haya dos comentarios');
++  assert.deepEqual(clavesUsadas(html), ['rmv']);
++  assert.deepEqual([...textosPorClave(html)], [['rmv', new Set(['S/ 1,130'])]]);
++});
++
++test('la línea «Sin revisión externa todavía» solo sale en una pieza que de verdad no tiene revisión externa', async () => {
++  const con = (revision) => fixture('limpia.md').replace('revision: ninguna', `revision: ${revision}`);
++  assert.match(await armar(con('ninguna')), /Sin revisión externa todavía/);
++  assert.doesNotMatch(await armar(con('abogado')), /Sin revisión externa todavía/, 'una pieza revisada no lo dice: lo dice su sello');
++});
++
++test('el plugin del cuerpo no toca los artículos del blog ni el markdown sin encabezado de Talento', async () => {
++  const procesador = await (await import('../astro.config.mjs')).default.markdown.processor.createRenderer({ syntaxHighlight: false });
++  const md = '# Un título\n\n<!-- un comentario -->\n\n[S/ 1]{dato=x}\n\n## Para quien revisa\n\nTexto.\n';
++  const articulo = (await procesador.render(md, { frontmatter: { titulo: 'x' } })).code;
++  assert.match(articulo, /<h1/);
++  assert.match(articulo, /<!-- un comentario -->/);
++  assert.match(articulo, /\{dato=x\}/);
++  assert.match(articulo, /Para quien revisa/);
++  const sin = (await procesador.render(md)).code;
++  assert.match(sin, /<h1/, 'sin encabezado tampoco se transforma');
++});
++
++test('un enlace a un destino que todavía no existe sale como texto, sin enlace', async () => {
++  const html = limpia.html;
++  assert.match(html, /Una herramienta que aún no existe/);
++  assert.doesNotMatch(html, /href="\/talento\/herramientas\/revise-una-oferta\/"/);
++  assert.match(html, /href="\.\.\/vecina\/"/, 'un enlace a una pieza queda como está');
++});
++
++test('el cuerpo armado de cada pieza de verdad no deja trampas', () => {
++  for (const p of reales) {
++    assert.deepEqual(problemasDeCuerpo(p.html.replace(MARCA_INVITACION, '')), [], p.archivo);
++    assert.doesNotMatch(p.html, /<h1/, `${p.archivo}: dos títulos`);
++    assert.doesNotMatch(p.html, /<!--/, p.archivo);
++    assert.doesNotMatch(p.html, /Para quien revisa/, p.archivo);
++    assert.ok((p.html.match(/data-marca-invitacion-talento/g) ?? []).length <= 1, `${p.archivo}: más de una invitación`);
++  }
++});
++
++test('cada pieza tiene lectura, un solo h2 por tema y no pasa de un largo de lectura razonable', () => {
++  for (const p of reales) {
++    const minutos = minutosDeLectura(p.html);
++    assert.ok(minutos >= 1 && minutos <= 15, `${p.archivo}: ${minutos} min`);
++    assert.ok((p.html.match(/<h2[\s>]/g) ?? []).length >= 2, `${p.archivo}: el índice «En esta página» necesita al menos dos subtítulos`);
++  }
++});
++
++// ---------- Las claves de los datos ----------
++
++test('ejemplo: cada clave usada está declarada y cada declarada está usada', () => {
++  const declaradas = (e) => (e.datos ?? []).map((d) => d.clave).sort();
++  assert.deepEqual(clavesUsadas(limpia.html), declaradas(limpia.encabezado), 'la pieza limpia cumple');
++  // La pieza con trampas declara jornada_maxima y no la usa bien («8 horas{dato=…}» sin corchetes), y usa «rmv».
++  assert.deepEqual(declaradas(trampas.encabezado), ['jornada_maxima', 'rmv']);
++  assert.deepEqual(clavesUsadas(trampas.html), ['rmv']);
++});
++
++test('cada clave de dato usada en una pieza está declarada, y cada declarada está usada', () => {
++  for (const p of reales) {
++    const declaradas = (p.encabezado.datos ?? []).map((d) => d.clave).sort();
++    assert.deepEqual(clavesUsadas(p.html), declaradas, p.archivo);
++  }
++});
++
++test('un mismo hecho (misma clave) se lee igual en todas las piezas', () => {
++  const visto = new Map();
++  for (const p of [...reales]) {
++    for (const [clave, textos] of textosPorClave(p.html)) {
++      for (const t of textos) {
++        const antes = visto.get(clave);
++        if (antes) assert.equal(frase(t), frase(antes.texto), `«${clave}» dice «${t}» en ${p.archivo} y «${antes.texto}» en ${antes.archivo}`);
++        else visto.set(clave, { texto: t, archivo: p.archivo });
++      }
++    }
++  }
++});
++
++test('ejemplo: dos piezas que dicen distinto un mismo hecho se atrapan', () => {
++  const a = '<p><span data-dato="rmv">S/ 1,130</span></p>';
++  const b = '<p><span data-dato="rmv">S/ 1,025</span></p>';
++  const visibles = (...htmls) => [...new Set(htmls.flatMap((h) => [...(textosPorClave(h).get('rmv') ?? [])].map(frase)))];
++  assert.equal(visibles(a, a).length, 1);
++  assert.equal(visibles(a, b).length, 2);
++});
++
++// ---------- Una consulta, una página ----------
++
++test('ejemplo: una frase repetida entre piezas o con un artículo se atrapa', () => {
++  const piezas = [
++    { archivo: 'a.md', encabezado: { busca: ['Cómo pedir trabajo por WhatsApp', 'mensaje para pedir trabajo'] } },
++    { archivo: 'b.md', encabezado: { busca: ['como pedir trabajo por whatsapp'] } },
++  ];
++  assert.equal(choquesDeConsulta(piezas, []).length, 1, 'la misma frase en dos piezas, sin importar tildes ni mayúsculas');
++  assert.equal(choquesDeConsulta([piezas[0]], [{ ruta: '/blog/x/', titulo: 'Mensaje para pedir trabajo: lo que escribe un dueño' }]).length, 1, 'una frase dentro del título de un artículo');
++  assert.equal(choquesDeConsulta([piezas[0]], [{ ruta: '/blog/x/', titulo: 'Sueldo mínimo' }]).length, 0);
++  assert.equal(frase('¿Cómo   pedir trabajo?'), 'como pedir trabajo');
++});
++
++test('ninguna frase de «busca» se repite entre piezas ni con un artículo del blog', () => {
++  const choques = choquesDeConsulta(reales, articulos());
++  assert.deepEqual(choques, []);
++  for (const p of reales) assert.ok(Array.isArray(p.encabezado.busca) && p.encabezado.busca.length > 0, `${p.archivo}: «busca» vacía`);
++});
++
++// ---------- Enlaces internos ----------
++
++const RUTAS_FIJAS = () => {
++  const paginas = readdirSync(new URL('../src/pages/', import.meta.url), { recursive: true })
++    .filter((n) => n.endsWith('.astro') && !n.includes('['))
++    .map((n) => ('/' + n.replace(/\.astro$/, '').replace(/(^|\/)index$/, '') + '/').replace(/\/+/g, '/'));
++  const herramientas = [...leer('src/datos/herramientas.ts').matchAll(/href: '(\/herramientas\/[^']+)'/g)].map((m) => m[1]);
++  return new Set([...paginas, ...herramientas, ...articulos().map((a) => a.ruta)]);
++};
++
++test('ejemplo: los enlaces internos de un cuerpo, resueltos contra la ruta de la pieza', () => {
++  const html = '<a href="../vecina/">a</a><a href="/talento/guias/otra/">b</a><a href="https://www.coddvisor.com/blog/sueldo-minimo/">c</a>'
++    + '<a href="https://elperuano.pe/x">d</a><a href="#paso-1">e</a><a href="mailto:equipo@coddvisor.com">f</a><a href="/blog/x/#fin">g</a>';
++  assert.deepEqual(enlacesInternos(html, '/talento/guias/esta/'),
++    ['/talento/guias/vecina/', '/talento/guias/otra/', '/blog/sueldo-minimo/', '/blog/x/']);
++  assert.equal(destinoConocido('/talento/guias/a/', { rutas: new Set(['/talento/guias/a/']), pendientes: [] }), true);
++  assert.equal(destinoConocido('/talento/guias/b/', { rutas: new Set(), pendientes: ['/talento/guias/b/'] }), true);
++  assert.equal(destinoConocido('/talento/guias/c/', { rutas: new Set(), pendientes: [] }), false);
++});
++
++test('cada enlace interno de cada pieza llega a una pieza, a una página que existe o a un destino de la lista de pendientes', async () => {
++  const rutas = RUTAS_FIJAS();
++  for (const p of reales) rutas.add(rutaDeSlug(p.archivo.replace(/\.md$/, '')));
++  rutas.add('/talento/guias/');
++  // Los enlaces se leen del texto armado SIN quitar los destinos pendientes: el plugin los deja como texto.
++  for (const p of reales) {
++    const crudo = enlacesDelMarkdown(separar(p.texto).cuerpo, rutaDeSlug(p.archivo.replace(/\.md$/, '')));
++    for (const destino of crudo) {
++      assert.ok(destinoConocido(destino, { rutas, pendientes: destinosPendientes }), `${p.archivo} enlaza a ${destino}, que no existe ni está en la lista de pendientes`);
++    }
++  }
++});
++
++test('la lista de destinos pendientes no guarda lo que ya existe', () => {
++  const rutas = RUTAS_FIJAS();
++  for (const p of reales) rutas.add(rutaDeSlug(p.archivo.replace(/\.md$/, '')));
++  for (const d of destinosPendientes) {
++    assert.match(d, /^\/[a-z0-9/-]+\/$/, d);
++    assert.ok(!rutas.has(d), `${d} ya existe: sáquelo de src/datos/talento-pendientes.ts`);
++  }
++  assert.equal(new Set(destinosPendientes).size, destinosPendientes.length, 'hay un destino repetido');
++});
++
++const deArchivo = (archivo, estado, html = '<p>x</p>') => ({ archivo, encabezado: { ...normalizarEncabezado(limpia.encabezado), estado }, html });
++
++test('una pieza que se publica solo enlaza a piezas que también se publican', () => {
++  const a = deArchivo('a.md', 'verificado', '<a href="/talento/guias/b/">b</a> <a href="/talento/guias/">todas</a> <a href="/blog/sueldo-minimo/">c</a>');
++  assert.throws(() => elegir([a, deArchivo('b.md', 'borrador')], { verBorradores: false, hoy: HOY }), /enlaza a \/talento\/guias\/b\//);
++  assert.doesNotThrow(() => elegir([a, deArchivo('b.md', 'verificado')], { verBorradores: false, hoy: HOY }));
++});
++
++// ---------- Elegir qué se arma ----------
++
++test('ejemplo: un borrador no se arma; con la vista previa sí, y no entra al mapa', () => {
++  const cuenta = (r) => [r.armadas.length, r.publicables.length, r.indiceEnMapa];
++  assert.deepEqual(cuenta(elegir([deArchivo('a.md', 'borrador')], { verBorradores: false, hoy: HOY })), [0, 0, false], 'ni índice ni páginas');
++  assert.deepEqual(cuenta(elegir([deArchivo('a.md', 'borrador')], { verBorradores: true, hoy: HOY })), [1, 0, false], 'se arma, pero el mapa no lo ve');
++  assert.deepEqual(cuenta(elegir([deArchivo('a.md', 'verificado')], { verBorradores: false, hoy: HOY })), [1, 1, true]);
++  // Con la vista previa y una pieza publicable junto a un borrador, el índice lista un borrador: va con «noindex», fuera del mapa.
++  assert.deepEqual(cuenta(elegir([deArchivo('a.md', 'verificado'), deArchivo('b.md', 'borrador')], { verBorradores: true, hoy: HOY })), [2, 1, false]);
++  assert.equal(elegir([deArchivo('a.md', 'verificado')], { verBorradores: true, hoy: HOY }).armadas[0].ruta, '/talento/guias/a/');
++});
++
++// ---------- La bandera de Talento ----------
++
++test('src/datos/talento.ts es solo la bandera, y está apagada', () => {
++  assert.deepEqual(talento, { abierto: false, href: 'https://talento.coddvisor.com/' });
++  assert.equal(leer('src/datos/talento.ts').trim(), "export const talento = { abierto: false, href: 'https://talento.coddvisor.com/' }");
++});
++
++test('el pie dice «En desarrollo» con la bandera apagada y es un enlace con la bandera prendida', () => {
++  const apagada = entradaDelPie({ abierto: false, href: 'https://talento.coddvisor.com/' });
++  assert.deepEqual(apagada, { texto: 'Talento', enDesarrollo: true });
++  assert.ok(!('href' in apagada));
++  const prendida = entradaDelPie({ abierto: true, href: 'https://talento.coddvisor.com/' });
++  assert.deepEqual(prendida, { texto: 'Coddvisor Talento', href: 'https://talento.coddvisor.com/' });
++  // El pie de verdad usa esa función con la bandera de verdad.
++  const nav = leer('src/datos/navegacion.ts');
++  assert.match(nav, /entradaDelPie\(talento\)/);
++  assert.doesNotMatch(nav, /texto: 'Talento'/, 'la entrada de Talento no se escribe a mano en la lista del pie');
++});
++
++test('la invitación no se pinta con la bandera apagada y aparece una vez, con ?de=herramienta, con la prendida', () => {
++  assert.equal(invitacion({ abierto: false, href: 'https://talento.coddvisor.com/' }), null);
++  const abierta = invitacion({ abierto: true, href: 'https://talento.coddvisor.com/' });
++  assert.equal(abierta.href, 'https://talento.coddvisor.com/?de=herramienta');
++  assert.match(abierta.texto, /Coddvisor Talento/);
++  assert.equal(invitacion({ abierto: true, href: 'https://talento.coddvisor.com/' }, 'articulo').href, 'https://talento.coddvisor.com/?de=articulo');
++  // El componente no tiene texto propio: lo toma de invitacion() y de src/datos/talento-guias.ts.
++  const componente = leer('src/components/InvitacionTalento.astro');
++  assert.match(componente, /invitacion\(talento/);
++  assert.doesNotMatch(componente, /Coddvisor Talento|talento\.coddvisor\.com/, 'el texto y la dirección viven en un solo lugar');
++  assert.match(componente, /\{inv && /, 'sin invitación no pinta nada');
++  assert.ok(rotulos.invitacion.texto.length > 0);
++});
++
++// ---------- La página armada ----------
++
++const sinDist = !existsSync(join(DIST, 'sitemap.xml')) && 'sin dist/: corra npm run build';
++const paginasHtml = (carpeta, base = '') => (existsSync(carpeta) ? readdirSync(carpeta, { withFileTypes: true }) : []).flatMap((e) =>
++  e.isDirectory() ? paginasHtml(join(carpeta, e.name), base + e.name + '/') : e.name.endsWith('.html') ? [base + e.name] : []);
++
++test('el armado normal (producción) no trae nada de /talento/ si ninguna pieza se puede publicar', { skip: sinDist }, () => {
++  const hayPublicables = reales.some((p) => esPublicable(normalizarEncabezado(p.encabezado)));
++  if (hayPublicables) return; // con piezas publicables sí habrá páginas: lo prueba la vista previa y elegir()
++  assert.equal(existsSync(join(DIST, 'talento')), false, 'dist/talento/ existe con puros borradores');
++  const mapa = readFileSync(join(DIST, 'sitemap.xml'), 'utf8');
++  assert.doesNotMatch(mapa, /\/talento\//);
++  for (const p of reales) assert.doesNotMatch(mapa, new RegExp(p.archivo.replace(/\.md$/, '')));
++});
++
++test('con la bandera apagada, ninguna página armada enlaza a Talento ni lo invita; el pie dice «En desarrollo»', { skip: sinDist }, () => {
++  for (const archivo of paginasHtml(DIST)) {
++    const html = readFileSync(join(DIST, archivo), 'utf8');
++    assert.doesNotMatch(html, /talento\.coddvisor\.com/, archivo);
++    assert.doesNotMatch(html, /data-marca-invitacion-talento|talento-invitacion/, archivo);
++  }
++  const portada = readFileSync(join(DIST, 'index.html'), 'utf8');
++  assert.match(portada, /Talento <span class="menu-etq">En desarrollo<\/span>/);
++});
++
++test('con TALENTO_VER_BORRADORES=1 se arman las guías, con su franja y «noindex», y no entran al mapa', { skip: sinDist, timeout: 240000 }, () => {
++  const salida = mkdtempSync(join(tmpdir(), 'talento-vista-'));
++  try {
++    const r = spawnSync(process.execPath, [join(SITIO, 'node_modules/astro/bin/astro.mjs'), 'build', '--outDir', salida],
++      { cwd: SITIO, env: { ...process.env, TALENTO_VER_BORRADORES: '1' }, encoding: 'utf8' });
++    assert.equal(r.status, 0, (r.stdout + r.stderr).slice(-1500));
++    const guias = paginasHtml(join(salida, 'talento'));
++    assert.ok(guias.includes('guias/index.html'), 'falta el índice');
++    for (const p of reales) {
++      const slug = p.archivo.replace(/\.md$/, '');
++      assert.ok(guias.includes(`guias/${slug}/index.html`), `falta la página de ${slug}`);
++      const html = readFileSync(join(salida, 'talento', 'guias', slug, 'index.html'), 'utf8');
++      // «ruta» del encabezado = dirección armada = canonical.
++      assert.match(html, new RegExp(`<link rel="canonical" href="https://www\\.coddvisor\\.com${p.encabezado.ruta}">`));
++      assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
++      assert.match(html, /Borrador: no publicar/);
++      assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1, `${slug}: un solo h1`);
++      assert.doesNotMatch(html, /POR CONFIRMAR|\{dato=|<!--\s*invitacion|Para quien revisa|Verificada contra la norma/, slug);
++      assert.doesNotMatch(html, /data-marca-invitacion-talento|talento\.coddvisor\.com/, `${slug}: con la bandera apagada no hay invitación`);
++      assert.match(html, /Cierto hasta/);
++      assert.match(html, /Sin revisión externa todavía/);
++      // Nada que cargue de otro sitio: solo enlaces.
++      assert.doesNotMatch(html, /<(script|img|iframe|link|source|video|audio)\b[^>]*\b(src|href)="https?:\/\/(?!www\.coddvisor\.com\/)/, `${slug}: carga algo de otro sitio`);
++    }
++    const indice = readFileSync(join(salida, 'talento', 'guias', 'index.html'), 'utf8');
++    assert.match(indice, /<meta name="robots" content="noindex, nofollow">/);
++    assert.equal((indice.match(/<h1[\s>]/g) ?? []).length, 1);
++    for (const p of reales) assert.match(indice, new RegExp(`href="${p.encabezado.ruta}"`));
++    const mapa = readFileSync(join(salida, 'sitemap.xml'), 'utf8');
++    assert.doesNotMatch(mapa, /\/talento\//, 'un borrador no entra al mapa del sitio');
++  } finally {
++    rmSync(salida, { recursive: true, force: true });
++  }
++});
+diff --git a/pruebas/talento-guias/con-trampas.md b/pruebas/talento-guias/con-trampas.md
+new file mode 100644
+index 0000000..002b464
+--- /dev/null
++++ b/pruebas/talento-guias/con-trampas.md
+@@ -0,0 +1,56 @@
++---
++codigo: TAL-G-91
++titulo: "Una guía de prueba con trampas"
++descripcion: "Una guía de prueba que lleva un comentario, una sección para quien revisa, una marca de dato sin cerrar y un por confirmar."
++busca:
++  - guía de prueba con trampas
++publico: persona
++ruta: /talento/guias/con-trampas/
++estado: borrador
++revision: abogado
++redactado: 2026-12-15
++cierto_hasta: 2026-12-31
++datos:
++  - clave: rmv
++    valor: "S/ 1,130 al mes"
++    norma: "Norma de prueba"
++    vigente_desde: 2022-05-01
++    url: https://www.gob.pe/prueba
++  - clave: jornada_maxima
++    valor: "8 horas"
++    norma: "Norma de prueba"
++    vigente_desde: 2022-05-01
++    url: https://www.gob.pe/prueba
++fuentes:
++  - titulo: Fuente de prueba
++    url: https://www.gob.pe/prueba
++    fecha_norma: 2026-12-10
++    fecha_lectura: 2026-12-16
++---
++
++# Una guía de prueba con trampas
++
++*Sin revisión externa todavía.*
++
++<!-- un comentario que no se debe publicar -->
++
++El sueldo es [S/ 1,130]{dato=rmv} y la jornada, 8 horas{dato=jornada_maxima} (sin corchetes) y {dato=} (sin clave).
++
++Falta confirmar esto: [POR CONFIRMAR].
++
++Texto con <!-- un comentario en medio --> de la línea.
++
++## Qué sigue
++
++- [Una guía que no existe](/talento/guias/no-existe/)
++
++<!-- invitacion:talento -->
++<!-- invitacion:talento -->
++
++## Para quien revisa
++
++Esto no se publica: [POR CONFIRMAR] y [S/ 1]{dato=otra}.
++
++### Un subtítulo de quien revisa
++
++También se va.
+diff --git a/pruebas/talento-guias/limpia.md b/pruebas/talento-guias/limpia.md
+new file mode 100644
+index 0000000..1c92c13
+--- /dev/null
++++ b/pruebas/talento-guias/limpia.md
+@@ -0,0 +1,45 @@
++---
++codigo: TAL-G-90
++titulo: "Una guía de prueba que sale limpia"
++descripcion: "Una guía de prueba con una cifra de ley, un enlace a otra guía y un enlace a un destino que todavía no existe."
++busca:
++  - guía de prueba limpia
++publico: persona
++ruta: /talento/guias/limpia/
++estado: verificado
++revision: ninguna
++redactado: "2026-12-15"
++cierto_hasta: "2027-06-30, o antes si cambia la norma de prueba"
++datos:
++  - clave: rmv
++    valor: "S/ 1,130 al mes"
++    norma: "Norma de prueba"
++    vigente_desde: "2022-05-01"
++    url: https://www.gob.pe/prueba
++fuentes:
++  - titulo: Fuente de prueba
++    url: https://www.gob.pe/prueba
++    fecha_norma: "2026-12-10"
++    fecha_lectura: "2026-12-16"
++---
++
++# Una guía de prueba que sale limpia
++
++*Sin revisión externa todavía.*
++
++**La respuesta corta:** el sueldo mínimo es [S/ 1,130]{dato=rmv}.
++
++## Primer paso
++
++Lea [la guía vecina](../vecina/) y [el artículo del blog](https://www.coddvisor.com/blog/sueldo-minimo/).
++
++## Qué sigue
++
++- [Una herramienta que aún no existe](/talento/herramientas/revise-una-oferta/)
++
++<!-- invitacion:talento (apagada hasta que Talento abra del todo) -->
++<!-- Cuando Talento abra: texto que no se publica. -->
++
++## Para quien revisa
++
++1. Esto no se publica. [POR CONFIRMAR]
+diff --git a/src/datos/talento-guias.ts b/src/datos/talento-guias.ts
+new file mode 100644
+index 0000000..495e6aa
+--- /dev/null
++++ b/src/datos/talento-guias.ts
+@@ -0,0 +1,67 @@
++// Las guías para quien busca trabajo (/talento/guias/): lo que se decide y lo que se dice, en UN solo lugar.
++// Las piezas viven en src/talento/guias/*.md con el mismo encabezado que en el repositorio del sistema
++// (arquitectura/talento/contenidos/LEEME.md, secciones 2 a 4). Aquí están los estados que dejan
++// publicar, las frases de la plantilla y la invitación a Talento. La bandera que la prende está
++// aparte, en src/datos/talento.ts.
++
++/** Dónde vive la sección. Una pieza se publica en `${seccion.ruta}<su nombre de archivo>/`. */
++export const seccion = {
++  ruta: '/talento/guias/',
++  /** El tema de temas.ts cuyo dibujo ilustra las tarjetas y la portada (las guías no son del blog, no tienen tema propio). */
++  dibujoDe: 'Su equipo',
++  rotulo: 'Para quien busca trabajo',
++  titulo: 'Guías para buscar trabajo',
++  descripcion: 'Guías cortas y claras para quien busca trabajo en el Perú: cómo pedirlo, armar su CV, responder en la entrevista y no caer en ofertas falsas.',
++  bajada: 'Cómo pedir trabajo, armar su CV y contestar en la entrevista, con ejemplos por oficio. Sin jerga.',
++  autor: 'Equipo Coddvisor',
++  /** La píldora de cada tarjeta. */
++  etiquetaTarjeta: 'Guía',
++} as const;
++
++/** Las cuatro frases de `estado`, tal cual (LEEME de Talento, sección 4). */
++export const estados = ['borrador', 'verificado', 'con revisor', 'publicado en www'] as const;
++/** Solo estas se arman en producción. Un borrador no sale. */
++export const estadosPublicables: readonly string[] = ['verificado', 'con revisor', 'publicado en www'];
++/** Estados que dicen que una persona de fuera la firmó: piden `revisor` y `revisado`. */
++export const estadosConSello: readonly string[] = ['con revisor', 'publicado en www'];
++/** Lo que pide `revision` (LEEME de Talento, sección 6). */
++export const revisiones = ['ninguna', 'abogado', 'abogado y contador'] as const;
++
++/** Los campos que toda pieza trae en su encabezado. `revisor` y `revisado` (AAAA-MM-DD) se suman cuando alguien la firma. */
++export const camposDelEncabezado = [
++  'codigo', 'titulo', 'descripcion', 'busca', 'publico', 'ruta', 'estado', 'revision', 'redactado', 'cierto_hasta', 'datos', 'fuentes',
++] as const;
++
++/** Lo que lee la persona en la plantilla y en las franjas. */
++export const rotulos = {
++  /** La línea del cuerpo que el plugin vuelve un aviso (src/talento/cuerpo.ts). Debe ser igual a la de las piezas. */
++  sinRevision: 'Sin revisión externa todavía.',
++  /** La franja de la vista previa (TALENTO_VER_BORRADORES=1). Nunca sale en producción. */
++  franja: 'Borrador: no publicar',
++  borradorEtiqueta: 'Borrador',
++  franjaExplicacion: 'Vista previa: esta guía no está publicada y los buscadores no la guardan.',
++  cierto: 'Cierto hasta',
++  fuentes: 'Fuentes que leímos',
++  leida: 'leída el',
++  volver: 'Volver a las guías',
++  siga: 'Siga leyendo',
++  enEstaPagina: 'En esta página',
++  /** Lo que dice la plantilla de cada grado de revisión (src/talento/reglas.ts, grado()). */
++  grado: {
++    borrador: 'Borrador. Todavía nadie la contrastó con sus fuentes ni la revisó.',
++    sinRevision: 'Sin revisión externa todavía. La leyó el equipo de Coddvisor contra las fuentes de abajo; no la ha firmado un abogado ni un contador.',
++    revisionLegal: 'Revisión legal de',
++    revisionLegalYContable: 'Revisión legal y contable de',
++  },
++  /** La invitación a Talento: se pinta solo con la bandera prendida (src/datos/talento.ts). */
++  invitacion: {
++    texto: 'Postule a avisos con sueldo y horario a la vista en Coddvisor Talento. Postular no le cuesta nada.',
++    enlace: 'Ver los avisos en Coddvisor Talento',
++    /** Cómo la nombra un lector de pantalla. */
++    nombre: 'Invitación a Coddvisor Talento',
++    /** De dónde viene la visita que llega a Talento, para medirla. */
++    de: 'herramienta',
++  },
++  /** La entrada del pie. Con la bandera apagada es texto «En desarrollo»; prendida, un enlace. */
++  pie: { apagada: 'Talento', prendida: 'Coddvisor Talento' },
++} as const;
+diff --git a/src/datos/talento-pendientes.ts b/src/datos/talento-pendientes.ts
+new file mode 100644
+index 0000000..58b65ee
+--- /dev/null
++++ b/src/datos/talento-pendientes.ts
+@@ -0,0 +1,14 @@
++// Destinos que las guías de Talento enlazan y que todavía no se construyen. Mientras estén aquí, el enlace
++// sale como texto sin enlace (src/talento/cuerpo.ts) y las pruebas no lo cuentan como roto
++// (pruebas/talento-guias.test.mjs). Cuando una página se construya, se saca de esta lista: la prueba falla
++// si una dirección de aquí ya existe.
++export const destinosPendientes: string[] = [
++  '/talento/',
++  '/talento/herramientas/',
++  '/talento/herramientas/revise-una-oferta/',
++  '/talento/herramientas/cv-sin-cuenta/',
++  '/talento/herramientas/pida-su-certificado-de-trabajo/',
++  '/blog/su-primer-trabajador/',
++  '/blog/sueldo-de-su-aviso/',
++  '/herramientas/arme-su-aviso/',
++];
+diff --git a/src/talento/cuerpo.ts b/src/talento/cuerpo.ts
+new file mode 100644
+index 0000000..9f6335b
+--- /dev/null
++++ b/src/talento/cuerpo.ts
+@@ -0,0 +1,79 @@
++// Cómo se arma el cuerpo de una guía de Talento (src/talento/guias/*.md). La pieza se copia del repositorio
++// de Talento tal cual, con cosas que son para quien revisa y no para quien lee; el sitio las quita al armar:
++// - el «# título» (el título lo pone la página);
++// - desde «## Para quien revisa» hasta el final;
++// - los comentarios HTML, salvo «invitacion:talento», que deja una marca (MARCA_INVITACION) donde la
++//   página pinta la invitación, si la bandera de Talento está prendida (src/components/InvitacionTalento.astro);
++// - la línea «Sin revisión externa todavía.» se vuelve un aviso con estilo, y se quita de una pieza que sí tiene revisión;
++// - «[texto]{dato=clave}» queda en «texto» dentro de un <span data-dato="clave">;
++// - un enlace a un destino que todavía no existe (src/datos/talento-pendientes.ts) queda como texto, sin enlace.
++// Son dos pasos seguidos del procesador de markdown de astro.config.mjs: el primero quita y el segundo
++// resuelve lo que queda, así el segundo no toca lo que el primero ya quitó. Solo actúan sobre una pieza con
++// encabezado de Talento (un `codigo` que empieza con «TAL-»): los artículos del blog salen como siempre.
++import { rotulos, seccion } from '../datos/talento-guias.ts';
++import { destinosPendientes } from '../datos/talento-pendientes.ts';
++import { rutaInterna } from './rutas.ts';
++
++/** Donde la página pinta la invitación a Talento (o nada). Es un elemento vacío, no un comentario. */
++export const MARCA_INVITACION = '<div data-marca-invitacion-talento></div>';
++
++const esDeTalento = (ctx: any): boolean => /^TAL-/.test(String(ctx?.data?.astro?.frontmatter?.codigo ?? ''));
++const escapar = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
++const sinPunto = (t: string) => t.trim().replace(/\.$/, '');
++
++// Se visita en el orden del documento; cada paso es un recorrido aparte.
++export const estructuraDeTalento = {
++  name: 'talento-estructura',
++  heading(nodo: any, ctx: any) {
++    if (!esDeTalento(ctx)) return;
++    if (nodo.depth === 1) return ctx.removeNode(nodo);
++    if (nodo.depth === 2 && /^para quien revisa$/i.test(ctx.textContent(nodo).trim())) {
++      const padre = ctx.parent(nodo);
++      const desde = ctx.indexOf(nodo);
++      for (const hermano of padre.children.slice(desde)) ctx.removeNode(hermano);
++    }
++  },
++  html(nodo: any, ctx: any) {
++    if (!esDeTalento(ctx) || !/^\s*<!--[\s\S]*-->\s*$/.test(nodo.value)) return;
++    // Solo la primera invitación deja su marca; las demás, y todo otro comentario, se van.
++    const invitacion = /^\s*<!--\s*invitacion:talento\b/.test(nodo.value);
++    if (invitacion && !ctx.data.talentoInvitacionPuesta) {
++      ctx.data.talentoInvitacionPuesta = true;
++      return ctx.replaceNode(nodo, { type: 'html', value: MARCA_INVITACION });
++    }
++    ctx.removeNode(nodo);
++  },
++  paragraph(nodo: any, ctx: any) {
++    if (!esDeTalento(ctx) || sinPunto(ctx.textContent(nodo)) !== sinPunto(rotulos.sinRevision)) return;
++    const revision = ctx.data.astro?.frontmatter?.revision;
++    if (revision && revision !== 'ninguna') return ctx.removeNode(nodo);
++    ctx.replaceNode(nodo, { type: 'html', value: `<div class="talento-aviso" role="note">${escapar(rotulos.sinRevision)}</div>` });
++  },
++};
++
++const DATO = /\[([^[\]]+)\]\{dato=([a-z][a-z0-9_]*)\}/g;
++export const textoDeTalento = {
++  name: 'talento-texto',
++  text(nodo: any, ctx: any) {
++    if (!esDeTalento(ctx)) return;
++    const valor: string = nodo.value;
++    const partes: any[] = [];
++    let desde = 0;
++    for (const m of valor.matchAll(DATO)) {
++      if (m.index! > desde) partes.push({ type: 'text', value: valor.slice(desde, m.index) });
++      partes.push({ type: 'html', value: `<span data-dato="${m[2]}">` }, { type: 'text', value: m[1] }, { type: 'html', value: '</span>' });
++      desde = m.index! + m[0].length;
++    }
++    if (partes.length === 0) return;
++    if (desde < valor.length) partes.push({ type: 'text', value: valor.slice(desde) });
++    ctx.replaceNode(nodo, partes);
++  },
++  link(nodo: any, ctx: any) {
++    if (!esDeTalento(ctx)) return;
++    const destino = rutaInterna(nodo.url, ctx.data.astro?.frontmatter?.ruta ?? seccion.ruta);
++    if (!destino || !destinosPendientes.includes(destino)) return;
++    ctx.replaceNode(nodo, nodo.children);
++  },
++};
++
++export const pluginsDeTalento = [estructuraDeTalento, textoDeTalento];
+diff --git a/src/talento/enlaces.ts b/src/talento/enlaces.ts
+new file mode 100644
+index 0000000..45aef86
+--- /dev/null
++++ b/src/talento/enlaces.ts
+@@ -0,0 +1,19 @@
++// Lo que la bandera de Talento (src/datos/talento.ts) prende o apaga, como funciones puras: así una prueba
++// puede prender la bandera sin tocar el archivo de datos. Las usan src/datos/navegacion.ts (el pie) y
++// src/components/InvitacionTalento.astro (la invitación). Los textos viven en src/datos/talento-guias.ts.
++import { rotulos } from '../datos/talento-guias.ts';
++
++export type Bandera = { abierto: boolean; href: string };
++
++/** La entrada del pie: texto con la marca «En desarrollo» mientras Talento no abra; un enlace cuando abra. */
++export function entradaDelPie(t: Bandera): { texto: string; enDesarrollo: true } | { texto: string; href: string } {
++  return t.abierto ? { texto: rotulos.pie.prendida, href: t.href } : { texto: rotulos.pie.apagada, enDesarrollo: true };
++}
++
++/** La invitación a Talento: nada mientras la bandera esté apagada; con ella prendida, su texto y su enlace con la marca ?de= de dónde viene la visita. */
++export function invitacion(t: Bandera, de: string = rotulos.invitacion.de): { texto: string; enlace: string; href: string } | null {
++  if (!t.abierto) return null;
++  const url = new URL(t.href);
++  url.searchParams.set('de', de);
++  return { texto: rotulos.invitacion.texto, enlace: rotulos.invitacion.enlace, href: url.href };
++}
+diff --git a/src/talento/piezas.ts b/src/talento/piezas.ts
+new file mode 100644
+index 0000000..574cd63
+--- /dev/null
++++ b/src/talento/piezas.ts
+@@ -0,0 +1,71 @@
++// Las guías de Talento, leídas de src/talento/guias/*.md y elegidas para armar (qué se publica, qué se ve
++// solo en la vista previa). Es lo único que lee los archivos; las reglas viven en src/talento/reglas.ts, que
++// las pruebas cargan sin Astro. Las usan las dos páginas de src/pages/talento/guias/ y el mapa del sitio.
++//
++// El armado de producción se detiene, con el nombre de la pieza y lo que falta, si una pieza que se publica:
++// tiene un encabezado incompleto, pasó su «cierto_hasta», enlaza a una guía que no se publica, deja a la vista
++// un «[POR CONFIRMAR]» o un «{dato=», o usa una clave de dato que no declaró (o declara una que no usa).
++// Con TALENTO_VER_BORRADORES=1 se arman también los borradores, para ver cómo quedan; esas páginas
++// llevan «noindex» y su franja, y no entran al mapa.
++import { hoyISO } from '../datos/vence';
++import { seccion } from '../datos/talento-guias';
++import { MARCA_INVITACION } from './cuerpo';
++import {
++  clavesUsadas, elegir, minutosDeLectura, normalizarEncabezado, problemasDeCuerpo, problemasDeEncabezado, slugDeArchivo,
++} from './reglas';
++
++export type PiezaArmada = {
++  archivo: string;
++  slug: string;
++  ruta: string;
++  encabezado: Record<string, any>;
++  /** El cuerpo, en dos mitades: la invitación a Talento va en medio, si la pieza la trae. `despues` es null si no hay marca. */
++  antes: string;
++  despues: string | null;
++  indice: { slug: string; text: string }[];
++  minutos: number;
++  publicable: boolean;
++  motivo: string | null;
++};
++
++export const verBorradores = (): boolean => process.env.TALENTO_VER_BORRADORES === '1';
++
++let memoria: Promise<{ armadas: PiezaArmada[]; indiceEnMapa: boolean; publicables: string[] }> | undefined;
++
++export function cargarPiezas() {
++  memoria ??= armar();
++  return memoria;
++}
++
++async function armar() {
++  const archivos = import.meta.glob('./guias/*.md', { eager: true }) as Record<string, any>;
++  const todas = await Promise.all(Object.entries(archivos).map(async ([ruta, md]) => {
++    const archivo = ruta.split('/').pop()!;
++    const encabezado = normalizarEncabezado(md.frontmatter);
++    const faltas = problemasDeEncabezado(encabezado, archivo);
++    if (faltas.length > 0) throw new Error(`${archivo}: ${faltas.join('; ')}.`);
++    return { archivo, encabezado, html: (await md.compiledContent()) as string, indice: md.getHeadings().filter((h: { depth: number }) => h.depth === 2) as { slug: string; text: string }[] };
++  }));
++  const { armadas, publicables, indiceEnMapa } = elegir(todas, { verBorradores: verBorradores(), hoy: hoyISO() });
++  const piezas = armadas.map((p): PiezaArmada => {
++    const resto = todas.find((t) => t.archivo === p.archivo)!;
++    if (p.publicable) revisarCuerpo(p.archivo, p.encabezado, p.html);
++    const [antes, ...otras] = p.html.split(MARCA_INVITACION);
++    return {
++      archivo: p.archivo, slug: slugDeArchivo(p.archivo), ruta: p.ruta, encabezado: p.encabezado,
++      antes, despues: otras.length > 0 ? otras.join('') : null,
++      indice: resto.indice, minutos: minutosDeLectura(p.html), publicable: p.publicable, motivo: p.motivo,
++    };
++  }).sort((a, b) => String(a.encabezado.codigo).localeCompare(String(b.encabezado.codigo)));
++  return { armadas: piezas, publicables, indiceEnMapa };
++}
++
++/** Lo que una pieza que se publica no puede traer en su cuerpo armado ni en sus claves de dato. */
++function revisarCuerpo(archivo: string, encabezado: Record<string, any>, html: string) {
++  const faltas = problemasDeCuerpo(html);
++  const declaradas = ((encabezado.datos ?? []) as { clave: string }[]).map((d) => d.clave).sort();
++  const usadas = clavesUsadas(html);
++  for (const c of usadas.filter((u) => !declaradas.includes(u))) faltas.push(`usa la clave «${c}» y no la declaró en «datos»`);
++  for (const c of declaradas.filter((d) => !usadas.includes(d))) faltas.push(`declara la clave «${c}» y el texto no la usa`);
++  if (faltas.length > 0) throw new Error(`${archivo} no puede publicarse: ${faltas.join('; ')}. Corrija la pieza en el repositorio de Talento y cópiela de nuevo (${seccion.ruta}).`);
++}
+diff --git a/src/talento/reglas.ts b/src/talento/reglas.ts
+new file mode 100644
+index 0000000..50326ea
+--- /dev/null
++++ b/src/talento/reglas.ts
+@@ -0,0 +1,238 @@
++// Las reglas de las guías de Talento (/talento/guias/), sin Astro y sin leer archivos: funciones que reciben
++// el encabezado y el HTML de una pieza y dicen si se publica, qué grado de revisión tiene, si sigue
++// vigente y si su cuerpo salió limpio. Las usan el armado del sitio (src/talento/piezas.ts) y las pruebas
++// (pruebas/talento-guias.test.mjs). Lo que dice y lo que decide cada cosa vive en src/datos/talento-guias.ts.
++//
++// Este archivo solo importa con la extensión `.ts` y solo usa lo que Node entiende sin compilar, porque las
++// pruebas lo cargan tal cual.
++import { camposDelEncabezado, estados, estadosConSello, estadosPublicables, revisiones, rotulos, seccion } from '../datos/talento-guias.ts';
++import { destinosPendientes } from '../datos/talento-pendientes.ts';
++import { yaVencio } from '../datos/vence.ts';
++import { fechaLarga } from '../datos/herramientas.ts';
++import { rutaInterna } from './rutas.ts';
++
++export type Encabezado = Record<string, any>;
++export type Pieza = { archivo: string; encabezado: Encabezado; html: string };
++
++// ---------- Fechas ----------
++
++const ISO = /^\d{4}-\d{2}-\d{2}$/;
++const FECHA_EN_TEXTO = /\b(\d{4}-\d{2}-\d{2})\b/;
++
++// Astro entrega el encabezado de un .md ya pasado por JSON: una fecha de YAML sin comillas llega como
++// «2026-12-15T00:00:00.000Z», no como Date.
++const FECHA_DE_JSON = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.0+)?Z$/;
++
++/** Una fecha como texto AAAA-MM-DD. YAML vuelve Date una fecha escrita sin comillas (y Astro la entrega como «…T00:00:00.000Z»): aquí vuelve a ser texto. */
++export function fechaIso(valor: unknown): string | undefined {
++  if (valor instanceof Date && !Number.isNaN(valor.getTime())) return valor.toISOString().slice(0, 10);
++  if (typeof valor === 'string' && ISO.test(valor)) return valor;
++  if (typeof valor === 'string') return FECHA_DE_JSON.exec(valor)?.[1];
++  return undefined;
++}
++
++/** El encabezado con toda fecha de YAML vuelta texto AAAA-MM-DD, a cualquier profundidad. */
++export function normalizarEncabezado<T>(valor: T): T {
++  if (valor instanceof Date) return (fechaIso(valor) ?? String(valor)) as T;
++  if (typeof valor === 'string') return (fechaIso(valor) ?? valor) as T;
++  if (Array.isArray(valor)) return valor.map(normalizarEncabezado) as T;
++  if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, normalizarEncabezado(v)])) as T;
++  return valor;
++}
++
++/** Las líneas del encabezado (el texto entre los dos ---) con una fecha AAAA-MM-DD sin comillas: YAML las vuelve Date. */
++export function fechasSinComillas(yaml: string): string[] {
++  return yaml.split('\n').filter((l) => /^\s*(?:- )?\w+:\s+\d{4}-\d{2}-\d{2}\s*(?:#.*)?$/.test(l)).map((l) => l.trim());
++}
++
++/** La primera fecha AAAA-MM-DD de un texto («2027-06-30, o antes si…» → «2027-06-30»). */
++export const primeraFecha = (texto: unknown): string | undefined => FECHA_EN_TEXTO.exec(String(texto ?? ''))?.[1];
++
++/** «cierto_hasta» como lo lee la persona: su primera fecha en palabras («2027-06-30, o antes si…» → «30 de junio de 2027, o antes si…»). */
++export function ciertoHastaTexto(e: Encabezado): string {
++  const texto = String(e.cierto_hasta ?? '');
++  const fecha = primeraFecha(texto);
++  return fecha ? texto.replace(fecha, fechaLarga(fecha)) : texto;
++}
++
++/** Si lo que dice la pieza ya dejó de ser cierto: su «cierto_hasta» pasó. Sin fecha no hay quién la vigile: cuenta como vencida. */
++export function vencida(encabezado: Encabezado, hoy: string): boolean {
++  const hasta = primeraFecha(encabezado.cierto_hasta);
++  return !hasta || yaVencio(hasta, hoy);
++}
++
++/** El armado de producción se detiene si una pieza que se publica ya pasó su «cierto_hasta». */
++export function verificarVigencia(pieza: { archivo: string; encabezado: Encabezado }, hoy: string): void {
++  if (!esPublicable(pieza.encabezado)) return;
++  if (!vencida(pieza.encabezado, hoy)) return;
++  throw new Error(
++    `${pieza.archivo}: su «cierto_hasta» (${pieza.encabezado.cierto_hasta}) ya pasó o no trae una fecha AAAA-MM-DD. `
++    + 'Léala de nuevo con sus fuentes y ponga la fecha nueva, o quítela de las publicadas (estado: borrador).');
++}
++
++// ---------- Estado y revisión ----------
++
++/** Por qué una pieza no se publica, o null si se publica. Una pieza que pide abogado o contador no sale sin su firma. */
++export function motivoNoPublicable(e: Encabezado): string | null {
++  if (!estadosPublicables.includes(e.estado)) return `su estado es «${e.estado}»`;
++  if (e.revision !== 'ninguna' && !(estadosConSello.includes(e.estado) && e.revisor && fechaIso(e.revisado))) {
++    return `pide revisión de ${e.revision} y falta su revisor y la fecha (campos «revisor» y «revisado»)`;
++  }
++  return null;
++}
++export const esPublicable = (e: Encabezado): boolean => motivoNoPublicable(e) === null;
++
++/** El grado de revisión tal como es: lo que dice la plantilla, nunca «Verificada contra la norma». */
++export function grado(e: Encabezado): { texto: string; externa: boolean } {
++  if (e.estado === 'borrador') return { texto: rotulos.grado.borrador, externa: false };
++  const sello = estadosConSello.includes(e.estado) && e.revision !== 'ninguna' && e.revisor && fechaIso(e.revisado);
++  if (sello) {
++    const quien = e.revision === 'abogado y contador' ? rotulos.grado.revisionLegalYContable : rotulos.grado.revisionLegal;
++    return { texto: `${quien} ${e.revisor}, el ${fechaLarga(fechaIso(e.revisado)!)}.`, externa: true };
++  }
++  return { texto: rotulos.grado.sinRevision, externa: false };
++}
++
++// ---------- Rutas y encabezado ----------
++
++export const slugDeArchivo = (archivo: string): string => archivo.replace(/^.*\//, '').replace(/\.md$/, '');
++export const rutaDeSlug = (slug: string): string => `${seccion.ruta}${slug}/`;
++
++/** Lo que está mal en el encabezado de una pieza (lista vacía si está bien). `ruta` debe ser la dirección armada con el nombre del archivo. */
++export function problemasDeEncabezado(e: Encabezado, archivo: string): string[] {
++  const salida: string[] = [];
++  for (const campo of camposDelEncabezado) {
++    if (e[campo] === undefined || e[campo] === null || e[campo] === '') salida.push(`falta el campo «${campo}»`);
++  }
++  if (e.estado !== undefined && !estados.includes(e.estado)) salida.push(`«estado» dice «${e.estado}»: debe ser ${estados.join(', ')}`);
++  if (e.revision !== undefined && !revisiones.includes(e.revision)) salida.push(`«revision» dice «${e.revision}»: debe ser ${revisiones.join(', ')}`);
++  if (e.publico !== undefined && e.publico !== 'persona') salida.push(`«publico» dice «${e.publico}»: las guías son para «persona»; lo de «negocio» va en el blog`);
++  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slugDeArchivo(archivo))) salida.push('el nombre del archivo debe ir en minúsculas, sin tildes y con guiones');
++  if (e.ruta !== undefined && e.ruta !== rutaDeSlug(slugDeArchivo(archivo))) {
++    salida.push(`«ruta» dice ${e.ruta} y la dirección armada es ${rutaDeSlug(slugDeArchivo(archivo))}`);
++  }
++  for (const campo of ['redactado', 'revisado']) {
++    if (e[campo] !== undefined && !fechaIso(e[campo])) salida.push(`«${campo}» no es una fecha AAAA-MM-DD`);
++  }
++  if (e.cierto_hasta !== undefined && !primeraFecha(e.cierto_hasta)) salida.push('«cierto_hasta» no trae una fecha AAAA-MM-DD');
++  if (e.estado === 'con revisor' || e.estado === 'publicado en www') {
++    if (e.revision === 'ninguna') salida.push(`«estado» dice «${e.estado}» y «revision» dice «ninguna»: ¿quién la revisó?`);
++    else if (!e.revisor || !fechaIso(e.revisado)) salida.push(`«estado» dice «${e.estado}» y falta el revisor (campo «revisor») o su fecha (campo «revisado»)`);
++  }
++  if (e.datos !== undefined && !Array.isArray(e.datos)) salida.push('«datos» debe ser una lista (vacía si no hay cifras de ley)');
++  if (e.fuentes !== undefined && !Array.isArray(e.fuentes)) salida.push('«fuentes» debe ser una lista');
++  return salida;
++}
++
++// ---------- El cuerpo armado ----------
++
++/** Lo que no debe quedar en el cuerpo de una pieza que se muestra. */
++export function problemasDeCuerpo(html: string): string[] {
++  const salida: string[] = [];
++  if (/\[POR CONFIRMAR/i.test(html)) salida.push('«[POR CONFIRMAR]» a la vista');
++  if (/\{dato=/.test(html)) salida.push('«{dato=» sin resolver');
++  if (/<!--/.test(html)) salida.push('un comentario HTML');
++  if (/<h1[\s>]/.test(html)) salida.push('un título «# » en el cuerpo: el título lo pone la página');
++  return salida;
++}
++
++const DATO_EN_HTML = /<span data-dato="([^"]+)">([\s\S]*?)<\/span>/g;
++/** Las claves de dato que usa un cuerpo armado, ordenadas y sin repetir. */
++export const clavesUsadas = (html: string): string[] => [...new Set([...html.matchAll(DATO_EN_HTML)].map((m) => m[1]))].sort();
++/** Para cada clave, lo que se lee en la página (el texto entre corchetes). */
++export function textosPorClave(html: string): Map<string, Set<string>> {
++  const salida = new Map<string, Set<string>>();
++  for (const m of html.matchAll(DATO_EN_HTML)) {
++    const texto = m[2].replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&#x2F;|&#47;/g, '/');
++    salida.set(m[1], (salida.get(m[1]) ?? new Set()).add(texto));
++  }
++  return salida;
++}
++
++/** Minutos de lectura: unas 200 palabras por minuto, mínimo uno. */
++export function minutosDeLectura(html: string): number {
++  const palabras = html.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
++  return Math.max(1, Math.round(palabras / 200));
++}
++
++/** Una frase para comparar: sin tildes, sin mayúsculas, sin signos y con un solo espacio. */
++export const frase = (texto: string): string =>
++  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
++
++/** Frases de «busca» que dos páginas se disputan: entre piezas o dentro del título de un artículo. */
++export function choquesDeConsulta(
++  piezas: { archivo: string; encabezado: Encabezado }[],
++  articulos: { ruta: string; titulo: string }[],
++): string[] {
++  const salida: string[] = [];
++  const dueño = new Map<string, string>();
++  for (const p of piezas) {
++    for (const f of (p.encabezado.busca ?? []) as string[]) {
++      const clave = frase(f);
++      const otro = dueño.get(clave);
++      if (otro && otro !== p.archivo) salida.push(`«${f}» la buscan ${otro} y ${p.archivo}`);
++      dueño.set(clave, p.archivo);
++      for (const a of articulos) {
++        if (` ${frase(a.titulo)} `.includes(` ${clave} `)) salida.push(`«${f}» (${p.archivo}) está dentro del título de ${a.ruta}`);
++      }
++    }
++  }
++  return salida;
++}
++
++// ---------- Enlaces ----------
++
++/** Las direcciones internas de un HTML armado, resueltas contra la ruta de la pieza: sin # ni ?, sin repetir. */
++export function enlacesInternos(html: string, rutaDeLaPieza: string): string[] {
++  return destinosDe([...html.matchAll(/<a\s[^>]*?href="([^"]*)"/g)].map((m) => m[1]), rutaDeLaPieza);
++}
++
++/** Lo mismo, leído del markdown de una pieza (antes de que el plugin deje sin enlace lo que aún no existe). */
++export function enlacesDelMarkdown(markdown: string, rutaDeLaPieza: string): string[] {
++  const cuerpo = markdown.split(/^## Para quien revisa\s*$/m)[0].replace(/<!--[\s\S]*?-->/g, '');
++  return destinosDe([...cuerpo.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]), rutaDeLaPieza);
++}
++
++function destinosDe(hrefs: string[], rutaDeLaPieza: string): string[] {
++  const salida: string[] = [];
++  for (const h of hrefs) {
++    const ruta = rutaInterna(h, rutaDeLaPieza);
++    if (ruta && !salida.includes(ruta)) salida.push(ruta);
++  }
++  return salida;
++}
++
++/** Si una dirección interna lleva a algo que existe o a algo que la lista de pendientes dice que todavía no existe. */
++export function destinoConocido(destino: string, { rutas, pendientes = destinosPendientes }: { rutas: Set<string>; pendientes?: string[] }): boolean {
++  return rutas.has(destino) || pendientes.includes(destino);
++}
++
++// ---------- Elegir qué se arma ----------
++
++export type Elegidas = { armadas: (Pieza & { ruta: string; publicable: boolean; motivo: string | null })[]; publicables: string[]; indiceEnMapa: boolean };
++
++/**
++ * De todas las piezas, las que se arman. En producción, solo las que su estado deja publicar; con
++ * `verBorradores` (la vista previa: TALENTO_VER_BORRADORES=1), todas. Una pieza que se publica no puede
++ * haber pasado su «cierto_hasta» ni enlazar a otra guía que no se publica. El índice entra al mapa del sitio
++ * solo si hay una pieza publicable y ninguna de las que arma es un borrador.
++ */
++export function elegir(piezas: Pieza[], { verBorradores, hoy }: { verBorradores: boolean; hoy: string }): Elegidas {
++  const conRuta = piezas.map((p) => ({ ...p, ruta: rutaDeSlug(slugDeArchivo(p.archivo)), motivo: motivoNoPublicable(p.encabezado), publicable: esPublicable(p.encabezado) }));
++  const publicables = conRuta.filter((p) => p.publicable);
++  for (const p of publicables) verificarVigencia(p, hoy);
++  const rutasPublicas = new Set(publicables.map((p) => p.ruta));
++  for (const p of publicables) {
++    for (const destino of enlacesInternos(p.html, p.ruta)) {
++      if (destino.startsWith(seccion.ruta) && destino !== seccion.ruta && !rutasPublicas.has(destino)) {
++        throw new Error(`${p.archivo} enlaza a ${destino}, que no se publica (es un borrador, no existe o falta su revisor). Publíquelas juntas.`);
++      }
++    }
++  }
++  const armadas = verBorradores ? conRuta : publicables;
++  return {
++    armadas,
++    publicables: publicables.map((p) => p.ruta),
++    indiceEnMapa: publicables.length > 0 && armadas.every((p) => p.publicable),
++  };
++}
+diff --git a/src/talento/rutas.ts b/src/talento/rutas.ts
+new file mode 100644
+index 0000000..ade6da2
+--- /dev/null
++++ b/src/talento/rutas.ts
+@@ -0,0 +1,10 @@
++// De un enlace escrito en una pieza a la dirección interna a la que lleva, o null si es de otro sitio, un ancla,
++// un correo o un teléfono. Lo comparten el armado del cuerpo (src/talento/cuerpo.ts) y las reglas (src/talento/reglas.ts).
++export const SITIO = 'https://www.coddvisor.com';
++
++export function rutaInterna(href: string, rutaDeLaPieza: string): string | null {
++  if (/^(#|mailto:|tel:)/.test(href)) return null;
++  if (/^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith(SITIO + '/')) return null;
++  if (href.startsWith('//')) return null;
++  try { return new URL(href, SITIO + rutaDeLaPieza).pathname; } catch { return null; }
++}
+-- 
+2.43.0
+

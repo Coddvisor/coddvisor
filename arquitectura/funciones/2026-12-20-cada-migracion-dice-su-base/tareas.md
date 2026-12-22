@@ -53,17 +53,17 @@ código» no deja que una solicitud con código cambie un flujo (D10).
   Necesita: T5. Cumple: RNF-PRO-05.
   Hecho cuando: con un archivo en `migraciones-gestion/`, la carrera anota
   exactamente el sello de la base pública y `empleo` sigue. (hecha por FA, 2026-12-20)
-- [ ] T9 Las rutas del flujo de Talento y del padrón, con sus pruebas en
+- [x] T9 Las rutas del flujo de Talento y del padrón, con sus pruebas en
   `herramientas/`. Necesita: T3. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba exige las rutas nuevas y ninguna de
-  `migraciones-gestion`.
-- [ ] T10 `CANDADO_DE_MAIN` con `git ls-tree` en `cimientos.yml`, y su
+  `migraciones-gestion`. (hecha por FA, 2026-12-20)
+- [x] T10 `CANDADO_DE_MAIN` con `git ls-tree` en `cimientos.yml`, y su
   prueba. Necesita: T5. Cumple: RNF-PRO-05.
-  Hecho cuando: la prueba falla si la línea nombra un solo archivo.
-- [ ] T11 Las exclusiones del ERP en `desplegar-talento-real.yml`.
+  Hecho cuando: la prueba falla si la línea nombra un solo archivo. (hecha por FA, 2026-12-20)
+- [x] T11 Las exclusiones del ERP en `desplegar-talento-real.yml`.
   Necesita: T3. Cumple: RNF-PRO-05.
   Hecho cuando: la prueba de `herramientas/` exige las cuatro después de las
-  rutas incluidas y antes de `'!**/*.md'`, que sigue última.
+  rutas incluidas y antes de `'!**/*.md'`, que sigue última. (hecha por FA, 2026-12-20)
 - [x] T12 La siembra partida: `sembrarComunPeru`, `sembrarMediosPeru` y
   `sembrarPeru`, que sigue igual. Cumple: BD-16.
   Hecho cuando: «15 sentencias, con la misma huella» pasa antes y después del

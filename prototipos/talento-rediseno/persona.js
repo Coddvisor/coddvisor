@@ -529,7 +529,7 @@
     return {
       titulo: 'Mi perfil', corto: 'Mi perfil',
       html: `<div class="pagina">
-        <div class="enc"><div><h1>Mi perfil</h1><p class="enc__bajada">Lo que ven los negocios cuando usted postula.</p></div></div>
+        <div class="enc"><div><h1>Mi perfil</h1><p class="enc__bajada">Cuando usted postula, el negocio ve lo que guardó de «Así le ven los negocios». Su celular, solo si usted acepta una entrevista.</p></div></div>
         <div class="dos-col">
           <form id="perfil-form" class="bloque" data-enviar="perfil">
             <section class="tarjeta bloque"><h2>Sus datos</h2><div class="rejilla-2">
@@ -574,6 +574,7 @@
               <div class="persona-f"><span class="avatar avatar-56">${p.inicial}</span><div class="doble"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}. ${esc(p.estudios)}.</span></div></div>
               <div class="etiquetas">${p.oficios.map((o) => `<span class="etiqueta">${esc(o)}</span>`).join('')}</div>
               <p class="chico medio">Puede trabajar: ${esc(p.horarios.join(', ').toLowerCase() || 'sin marcar')}. Tiene ${p.tiene.length} requisitos marcados.</p>
+              <p class="chico medio">Dónde trabajó antes: ${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}.</p>
             </section>
             <section class="tarjeta bloque">${C.barraMeta(comp.con, comp.de, 'Perfil completo')}<p class="chico">${comp.falta ? `<b>Ya completó ${comp.con} de ${comp.de}.</b> Lo que sigue: ${comp.falta}.` : '<b>Su perfil está completo.</b>'}</p>
               <button class="btn btn-1 btn-ancho" type="submit" form="perfil-form">Guardar cambios</button></section>

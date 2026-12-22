@@ -60,7 +60,7 @@ datos:
     norma: "Nota del Ministerio de Trabajo del 24-abr-2026: con ese promedio hay derecho a CTS. Qué más toca al tiempo parcial viene de una opinión de un estudio de abogados y de fuentes que se contradicen en las vacaciones [POR CONFIRMAR]"
     vigente_desde: "no leída [POR CONFIRMAR]"
     url: https://www.gob.pe/institucion/mtpe/noticias/1383535-mtpe-trabajadores-del-regimen-privado-que-laboren-4-horas-diarias-en-promedio-tienen-derecho-a-cts
-  - clave: liquidacion_plazo
+  - clave: plazo_liquidacion
     valor: "48 horas desde el cese (para la liquidación de beneficios y el certificado de trabajo)"
     norma: "Notas de SUNAFIL del 17-oct-2022 y del 25-may-2026"
     vigente_desde: "no leída [POR CONFIRMAR la norma que lo fija]"
@@ -75,7 +75,7 @@ datos:
     norma: "Página de orientación de SUNAT sobre el T-Registro. La fecha de la norma no se leyó [POR CONFIRMAR]"
     vigente_desde: "no leída [POR CONFIRMAR]"
     url: https://orientacion.sunat.gob.pe/03-obligaciones-del-empleador-t-registro
-  - clave: tregistro_constancia_baja
+  - clave: plazo_constancia_baja_t_registro
     valor: "2 días calendario (la constancia de baja se pide y se entrega)"
     norma: "Nota de SUNAFIL del 25-may-2026"
     vigente_desde: "no leída [POR CONFIRMAR]"
@@ -395,7 +395,7 @@ Cada ficha de abajo dice lo que entra, lo que sale, el texto de lo que la herram
 - **Lo que no es.** «Estimación referencial con las normas de esta fecha. No es una liquidación firmada ni asesoría legal: la cifra final la fija su contador. Esta calculadora todavía no tiene revisión externa.»
 - **Lleva a.** Al dueño: «Coddvisor guarda cada mes lo que ya devengó cada integrante». A quien se va: «Busque su próximo trabajo en Talento. No le cuesta nada».
 - **Cómo se mide.** Visitas, cálculos terminados (sin cifras) y toques en la invitación de cada lado.
-- **Datos de ley que usa.** `liquidacion_plazo`: la liquidación y el certificado de trabajo se entregan dentro de [48 horas]{dato=liquidacion_plazo} del cese. `mype_beneficios_vigentes`: la microempresa inscrita en el REMYPE no paga CTS ni gratificaciones; la pequeña paga CTS y dos gratificaciones de media remuneración (ver el dato en el encabezado). `vacaciones_dias`: [30 días calendario por año completo]{dato=vacaciones_dias}. `gratificacion_fechas` y `cts_depositos`. `ley_mype_2025_estado`: la Ley 32353 todavía no rige porque falta su reglamento.
+- **Datos de ley que usa.** `plazo_liquidacion`: la liquidación y el certificado de trabajo se entregan dentro de [48 horas]{dato=plazo_liquidacion} del cese. `mype_beneficios_vigentes`: la microempresa inscrita en el REMYPE no paga CTS ni gratificaciones; la pequeña paga CTS y dos gratificaciones de media remuneración (ver el dato en el encabezado). `vacaciones_dias`: [30 días calendario por año completo]{dato=vacaciones_dias}. `gratificacion_fechas` y `cts_depositos`. `ley_mype_2025_estado`: la Ley 32353 todavía no rige porque falta su reglamento.
 - **Qué cambió al cruzar con los hechos.** La frase «una microempresa inscrita no paga CTS ni gratificación y una pequeña paga la mitad» es correcta hoy, pero debe llevar la fecha («vigente al 15-dic-2026») y la advertencia de que la Ley 32353 está pendiente de reglamento. Quien fue contratado antes de inscribirse en el REMYPE conserva sus derechos, según una nota de El Peruano del 26-oct-2026 [POR CONFIRMAR con abogado]. Por eso la calculadora pregunta primero el régimen y dice la fecha de la norma que usó.
 - **Revisión.** Sí (REV), con abogado y con contador, antes de decirse «revisada». También porque el Gobierno pidió facultades para un régimen laboral único (28-ago-2026) y no se confirmó el resultado [POR CONFIRMAR].
 - **Por qué sí.** La persona que se va a otro trabajo en enero es el mejor lector de Talento, y la búsqueda «calculadora de liquidación» es de las más repetidas. Reutiliza los motores de gratificación, vacaciones y CTS que ya están en la web de Coddvisor; por eso no es tan difícil. Cierto hasta: el 30-jun-2027 o hasta que salga el reglamento de la Ley 32353, lo que ocurra primero.
@@ -705,7 +705,7 @@ Caja, precios, impuestos, planilla, inventario, cobranza, crédito y marca. Es e
 | A38 y B28 | Dónde cobrar el sueldo, para quien trabaja y para el dueño | Una ley de 2026 dice que la persona elige la entidad financiera o la billetera digital donde cobra, y limitarlo es una infracción muy grave. Nadie escribe todavía sobre esto: la frase «pago de sueldo por billetera digital» no tiene sugerencias | El decreto no se abrió: se leyó una nota de El Peruano. No dice cuál entidad elegir ni nombra ninguna |
 | A39 | Medio tiempo: ¿qué me toca? | El Ministerio de Trabajo dice que con [4 horas diarias en promedio]{dato=medio_tiempo_umbral} hay derecho a CTS. «Part time cuántas horas son» sí tiene sugerencias | Qué más toca al tiempo parcial viene de una opinión de abogados, y las vacaciones están en disputa: por eso es (REV) |
 | A40 | Recordatorio de sus papeles | El CUL dura [3 meses]{dato=cul_vigencia}; el carnet de sanidad, [6 meses]{dato=carnet_vigencia_alimentos} o [1 año]{dato=carnet_vigencia_otros}. Es la guía con más frases reales del plan | El carnet depende de cada municipalidad. La herramienta solo cuenta tiempo; no da precios |
-| B29 | Calendario de salida: cuando alguien se va | La liquidación y el certificado van dentro de [48 horas]{dato=liquidacion_plazo}; la baja en el T-Registro es al día siguiente y su constancia se entrega en [2 días calendario]{dato=tregistro_constancia_baja}. Completa el calendario del T-Registro del alta: el alta se hace [el mismo día en que la persona empieza]{dato=tregistro_alta}, y las [modificaciones y la baja]{dato=tregistro_cambios} tienen sus propios plazos | Las fechas de las normas no se leyeron: se leyeron páginas de orientación de la SUNAT y notas de SUNAFIL |
+| B29 | Calendario de salida: cuando alguien se va | La liquidación y el certificado van dentro de [48 horas]{dato=plazo_liquidacion}; la baja en el T-Registro es al día siguiente y su constancia se entrega en [2 días calendario]{dato=plazo_constancia_baja_t_registro}. Completa el calendario del T-Registro del alta: el alta se hace [el mismo día en que la persona empieza]{dato=tregistro_alta}, y las [modificaciones y la baja]{dato=tregistro_cambios} tienen sus propios plazos | Las fechas de las normas no se leyeron: se leyeron páginas de orientación de la SUNAT y notas de SUNAFIL |
 | C62 | BonoMYPE: ¿le tocó? | El Decreto de Urgencia 017-2026 dio [S/ 100 por trabajador]{dato=bonomype_monto} a ciertas microempresas, con cierre el [31-dic-2026]{dato=bonomype_cierre} | Ver la sección 4: solo vale si sale antes del cierre, y nunca pide el RUC |
 
 Dos cosas más que salen del cruce y que no son una herramienta nueva sino un cambio a una existente:
@@ -828,8 +828,8 @@ Las guías y las herramientas salen desde enero de 2027. Esta tabla dice hasta c
 | `valor_hora_formula`, `horas_extra_recargo` y `jornada_maxima` | 30-jun-2027, o antes si se publica una norma nueva. La guía oficial no tiene fecha leída |
 | `gratificacion_fechas` | Cada primera quincena de julio y de diciembre, hasta que cambie la ley. Plazo de diciembre de 2026: vence el 15-dic-2026 |
 | `cts_depositos` y `medio_tiempo_umbral` | 30-jun-2027, y antes de cada depósito de mayo y noviembre se vuelve a confirmar la regla |
-| `liquidacion_plazo` | 30-jun-2027, o antes si SUNAFIL publica una guía nueva |
-| `tregistro_alta`, `tregistro_cambios` y `tregistro_constancia_baja` | 30-jun-2027, o antes si la SUNAT cambia su página |
+| `plazo_liquidacion` | 30-jun-2027, o antes si SUNAFIL publica una guía nueva |
+| `tregistro_alta`, `tregistro_cambios` y `plazo_constancia_baja_t_registro` | 30-jun-2027, o antes si la SUNAT cambia su página |
 | `periodo_prueba` | Hasta que cambie el decreto; revisar cada seis meses |
 | `vacaciones_dias` y `mype_beneficios_vigentes` | 30-jun-2027, o antes de que salga el reglamento de la Ley 32353 |
 | `ley_mype_2025_estado` | El día en que se publique el reglamento de la Ley 32353 |
