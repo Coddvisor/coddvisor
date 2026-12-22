@@ -8,11 +8,20 @@
 import type { Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
-import { Boton, Confirmacion, Encabezado, ListaDeDatos, Parrafo, Tarjeta } from "@coddvisor/ui-web";
+import {
+  Anuncio,
+  Boton,
+  Confirmacion,
+  Encabezado,
+  ListaDeDatos,
+  Parrafo,
+  Tarjeta,
+} from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
+import { olvidarBorradoresDeAvisos } from "./editar-aviso.tsx";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -58,6 +67,7 @@ function Cuenta() {
     // Nada de lo olvidado queda en la memoria de la página: ni el borrador del
     // perfil ni lo que el enrutador guardó (el perfil, las postulaciones).
     olvidarBorrador();
+    olvidarBorradoresDeAvisos();
     olvidarOperaciones();
     await router.invalidate();
     if (r.datos.sesionCerrada) return void (await router.navigate({ to: "/" }));
@@ -68,6 +78,7 @@ function Cuenta() {
     setSaliendo(true);
     await pedir("/api/auth/sign-out", { metodo: "POST", cuerpo: {} });
     olvidarBorrador();
+    olvidarBorradoresDeAvisos();
     olvidarOperaciones();
     await router.invalidate();
     await router.navigate({ to: "/" });
@@ -129,9 +140,8 @@ function Cuenta() {
       </Tarjeta>
       <Tarjeta titulo={texto("talento.olvidarme.titulo")}>
         <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
-        {olvidada ? (
-          <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo>
-        ) : (
+        <Anuncio>{olvidada ? <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo> : null}</Anuncio>
+        {olvidada ? null : (
           <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando(true)}>
             {texto("talento.olvidarme.boton")}
           </Boton>

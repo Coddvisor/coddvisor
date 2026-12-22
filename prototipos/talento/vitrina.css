@@ -10,7 +10,7 @@
    Al final, lo poco que solo producción necesita. */
 
 /* ---------- Copia de la maqueta: la escribe sistema/herramientas/vitrina-de-talento.mjs, no se edita a mano ---------- */
-.vitrina, .vitrina [data-tema] { --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --t-label: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-h2: 20px; --t-h1: 30px; --t-cifra: 24px; --t-portada: 48px; --alto-control: 48px; --alto-chip: 48px; --alto-fila: 56px; --bajo-cabecera: 88px; --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-panel: 200ms; --m-cerrar: 120ms; --m-slide: 200ms; --m-nada: 1ms; --ease: cubic-bezier(.2, .8, .2, 1); --boton-hover: color-mix(in srgb, var(--boton) 86%, var(--fondo)); --boton-2-hover: color-mix(in srgb, var(--boton-2-texto) 8%, var(--boton-2)); --fila-hover: color-mix(in srgb, var(--tinta) 3%, var(--tarjeta)); --fila-elegida: color-mix(in srgb, var(--enlace) 8%, var(--tarjeta)); --nav-hover: color-mix(in srgb, var(--tinta) 6%, var(--superficie)); --borde-control: color-mix(in srgb, var(--tinta) 48%, var(--tarjeta)); --halo: color-mix(in srgb, var(--enlace) 22%, transparent); --velo: color-mix(in srgb, var(--cobalto) 42%, transparent); --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 8%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--cobalto) 32%, transparent); --sombra-hover: 0 1px 2px color-mix(in srgb, var(--cobalto) 6%, transparent), 0 14px 32px -18px color-mix(in srgb, var(--cobalto) 22%, transparent); --f-texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-cifra: "Space Mono", ui-monospace, Menlo, monospace; --f-mono: "Space Mono", ui-monospace, Menlo, monospace; --r-control: 8px; --r-panel: 12px; --r-card: 20px; --r-boton: 8px; --r-chico: 6px; --peso-titulo: 500; --track-titulo: -0.02em; --filete: 4px; --franja: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
+.vitrina, .vitrina [data-tema] { --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --t-label: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-h2: 20px; --t-h1: 30px; --t-cifra: 24px; --t-portada: 48px; --alto-control: 48px; --alto-chip: 48px; --alto-fila: 56px; --bajo-cabecera: 88px; --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-panel: 200ms; --m-cerrar: 120ms; --m-slide: 200ms; --m-nada: 1ms; --ease: cubic-bezier(.2, .8, .2, 1); --boton-hover: color-mix(in srgb, var(--boton) 86%, var(--fondo)); --boton-2-hover: color-mix(in srgb, var(--boton-2-texto) 8%, var(--boton-2)); --fila-hover: color-mix(in srgb, var(--tinta) 3%, var(--tarjeta)); --fila-elegida: color-mix(in srgb, var(--enlace) 8%, var(--tarjeta)); --nav-hover: color-mix(in srgb, var(--tinta) 6%, var(--superficie)); --borde-control: color-mix(in srgb, var(--tinta) 48%, var(--tarjeta)); --halo: color-mix(in srgb, var(--enlace) 22%, transparent); --velo: color-mix(in srgb, var(--cobalto) 42%, transparent); --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 8%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--cobalto) 32%, transparent); --sombra-hover: 0 1px 2px color-mix(in srgb, var(--cobalto) 6%, transparent), 0 14px 32px -18px color-mix(in srgb, var(--cobalto) 22%, transparent); --f-texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --f-cifra: "Space Grotesk", system-ui, sans-serif; --f-mono: "Space Mono", ui-monospace, Menlo, monospace; --r-control: 8px; --r-panel: 12px; --r-card: 20px; --r-boton: 8px; --r-chico: 6px; --peso-titulo: 500; --track-titulo: -0.02em; --filete: 4px; --franja: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
 :root[data-tema="claro"] { --cl-tinta: var(--tinta); --cl-texto-2: var(--texto-2); --cl-texto-3: var(--texto-3); --cl-borde-fuerte: var(--borde-fuerte); --cl-borde: var(--borde); --cl-superficie: var(--superficie); --cl-fondo: var(--fondo); --cl-tarjeta: var(--tarjeta); --cl-hielo: var(--hielo); --cl-boton-2: var(--boton-2); --cl-correcto: var(--correcto); --cl-correcto-fondo: var(--correcto-fondo); --cl-aviso: var(--aviso); --cl-aviso-fondo: var(--aviso-fondo); --cl-error: var(--error); --cl-error-fondo: var(--error-fondo); --cl-enlace: var(--enlace); --cl-resalte: var(--resalte); --cl-boton-2-texto: var(--boton-2-texto); --cl-grafico: var(--grafico); --cl-grafico-hoy: var(--grafico-hoy); }
 .vitrina [data-tema="oscuro"] [data-tema="claro"] { --tinta: var(--cl-tinta); --texto-2: var(--cl-texto-2); --texto-3: var(--cl-texto-3); --borde-fuerte: var(--cl-borde-fuerte); --borde: var(--cl-borde); --superficie: var(--cl-superficie); --fondo: var(--cl-fondo); --tarjeta: var(--cl-tarjeta); --hielo: var(--cl-hielo); --boton-2: var(--cl-boton-2); --correcto: var(--cl-correcto); --correcto-fondo: var(--cl-correcto-fondo); --aviso: var(--cl-aviso); --aviso-fondo: var(--cl-aviso-fondo); --error: var(--cl-error); --error-fondo: var(--cl-error-fondo); --enlace: var(--cl-enlace); --resalte: var(--cl-resalte); --boton-2-texto: var(--cl-boton-2-texto); --grafico: var(--cl-grafico); --grafico-hoy: var(--cl-grafico-hoy); color-scheme: light; }
 .vitrina [data-tema="oscuro"] { --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 40%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--superficie) 90%, transparent); --sombra-hover: 0 14px 32px -18px color-mix(in srgb, var(--superficie) 90%, transparent); --velo: color-mix(in srgb, var(--superficie) 72%, transparent); }
@@ -108,7 +108,7 @@
 .vitrina .enc__bajada { grid-column: 1 / -1; color: var(--texto-2); }
 .vitrina .volver { display: inline-flex; align-items: center; gap: var(--s-1); width: fit-content; min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); color: var(--texto-2); text-underline-offset: 3px; font-weight: 500; font-size: var(--t-small); }
 .vitrina .volver:hover { color: var(--tinta); }
-.vitrina .cifra { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-weight: 500; }
+.vitrina .cifra { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-weight: 700; }
 .vitrina .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--s-5); }
 .vitrina .tarjeta-plana { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); overflow: hidden; }
 .vitrina .bloque { display: flex; flex-direction: column; gap: var(--s-4); }
@@ -119,7 +119,7 @@
 .vitrina .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); overflow: hidden; }
 .vitrina .cifra-c { padding: var(--s-4) var(--s-5); display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--borde); }
 .vitrina .cifra-c:first-child { border-left: 0; }
-.vitrina .cifra-c b { font-size: var(--t-cifra); font-weight: 500; line-height: 1.2; }
+.vitrina .cifra-c b { font-size: var(--t-cifra); font-weight: 700; line-height: 1.2; }
 .vitrina .cifra-c .estado { margin-top: 2px; }
 .vitrina .cifra-c .enlace { margin-top: auto; font-size: var(--t-small); }
 .vitrina .dos-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
@@ -218,13 +218,11 @@
 .vitrina .foto span { position: relative; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--cobalto) 70%, transparent); }
 .vitrina .bloques { display: grid; gap: var(--s-3); }
 .vitrina .bl { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--s-1) var(--s-3); padding: var(--s-4) var(--s-5); border: 1px solid var(--borde); border-radius: var(--r-panel); background: var(--tarjeta); }
-.vitrina .bl > .ic { margin-top: 3px; color: var(--texto-2); }
-.vitrina .bl h3 { font-size: 16px; }
+.vitrina .bl > .ic { margin-top: 0; color: var(--texto-2); }
+.vitrina .bl h3 { font: 700 var(--t-label)/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-2); }
 .vitrina .bl > div { display: grid; gap: var(--s-2); }
 .vitrina .escalera { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-2) var(--s-3); align-items: center; font-size: var(--t-small); }
 .vitrina .escalera i { height: 2px; background: var(--borde-fuerte); border-radius: 999px; }
-.vitrina .req { display: flex; align-items: center; gap: var(--s-3); justify-content: space-between; min-height: 40px; }
-.vitrina .req .estado { flex: 1; }
 .vitrina .pie-det { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; background: var(--fondo); border-top: 1px solid var(--borde); }
 .vitrina .pie-det .fin { margin-left: auto; display: flex; gap: var(--s-2); }
 .vitrina .hitos-mini { display: flex; align-items: center; gap: 0; }
@@ -314,18 +312,15 @@
 .vitrina .gato-error__gato { width: var(--gato-w); color: var(--ambar); }
 .vitrina .gato-error__giro { transform: scaleX(var(--dir, 1)); }
 .vitrina .gato-error__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.vitrina .gato-error__sombra { fill: var(--superficie); }
-.vitrina .gato-error__cuerpo, .vitrina .gato-error__cara, .vitrina .gato-error__pata--cerca, .vitrina .gato-error__parpados circle { fill: currentColor; }
-.vitrina .gato-error__cara { stroke: currentColor; stroke-width: 4.2; stroke-linejoin: round; }
-.vitrina .gato-error__pata--lejos { fill: color-mix(in srgb, currentColor 62%, var(--tarjeta)); }
-.vitrina .gato-error__cola, .vitrina .gato-error__cola-echada { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
-.vitrina .gato-error__cola { transform-box: fill-box; transform-origin: 100% 100%; }
-.vitrina .gato-error__cola-echada { opacity: 0; }
-.vitrina .gato-error__cabeza { transform: translate(58px, -14px) scale(1.25); }
-.vitrina .gato-error__pata { transform-box: fill-box; transform-origin: 50% 0; }
-.vitrina .gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 2.6; stroke-linecap: round; }
+.vitrina .gato-error__sombra, .vitrina .gato-error__apoyo { fill: var(--superficie); }
+.vitrina .gato-error__sombra { transform: translateY(var(--salto, 0px)); }
+.vitrina .gato-error--en-pausa * { animation-play-state: paused !important; }
+.vitrina .gato-error__cola { transform-box: fill-box; transform-origin: 100% 88%; }
+.vitrina .gato-error__cabeza { transform-box: fill-box; transform-origin: 30% 85%; }
+.vitrina .gato-error__echado { opacity: 0; }
+.vitrina .gato-error__parpados path { fill: none; stroke: var(--cobalto); stroke-width: 4; stroke-linecap: round; }
 .vitrina .gato-error__parpados { opacity: 0; }
-.vitrina .gato-error__zzz { position: absolute; right: -10%; top: -38%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
+.vitrina .gato-error__zzz { position: absolute; right: -10%; top: -12%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
 .vitrina .gato-error__zzz span { display: inline-block; }
 .vitrina .gato-error__zzz span:nth-child(1) { font-size: 15px; }
 .vitrina .gato-error__zzz span:nth-child(2) { font-size: 18px; }
@@ -335,37 +330,43 @@
 .vitrina .gato-error__ala { fill: color-mix(in srgb, var(--blanco) 75%, transparent); transform-box: fill-box; transform-origin: 50% 100%; }
 .vitrina .gato-error__luz { fill: var(--blanco); }
 .vitrina .gato-error__bicho--ve { opacity: 1; filter: drop-shadow(0 0 4px var(--celeste)) drop-shadow(0 0 12px color-mix(in srgb, var(--celeste) 60%, transparent)); }
-.vitrina .gato-error__gato--echado .gato-error__pata { transform: scaleY(.18); }
-.vitrina .gato-error__gato--echado .gato-error__arriba { transform: translateY(19px); }
-.vitrina .gato-error__gato--echado .gato-error__cabeza { transform: translate(58px, -10px) scale(1.25) rotate(-5deg); }
+.vitrina .gato-error__gato--echado .gato-error__pata, .vitrina .gato-error__gato--echado .gato-error__de-pie { opacity: 0; }
+.vitrina .gato-error__gato--anda .gato-error__apoyo, .vitrina .gato-error__gato--corre .gato-error__apoyo { opacity: 0; }
+.vitrina .gato-error__gato--echado .gato-error__arriba { transform: translateY(25px); }
+.vitrina .gato-error__gato--echado .gato-error__cabeza { transform: translateY(2px) rotate(-4deg); }
 .vitrina .gato-error__gato--echado .gato-error__cola { opacity: 0; }
-.vitrina .gato-error__gato--echado .gato-error__cola-echada { opacity: 1; }
+.vitrina .gato-error__gato--echado .gato-error__echado { opacity: 1; }
 .vitrina .gato-error__gato--duerme .gato-error__parpados, .vitrina .gato-error__gato--parpadea .gato-error__parpados { opacity: 1; }
 .vitrina .gato-error__gato--duerme .gato-error__zzz { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .vitrina .gato-error__giro { transition: transform .38s cubic-bezier(.34, 1.36, .64, 1); }
   .vitrina .gato-error__arriba, .vitrina .gato-error__cabeza { transition: transform 1.1s cubic-bezier(.16, 1, .3, 1); }
-  .vitrina .gato-error__pata { transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
-  .vitrina .gato-error__cola, .vitrina .gato-error__cola-echada, .vitrina .gato-error__zzz { transition: opacity .6s; }
+  .vitrina .gato-error__pata, .vitrina .gato-error__de-pie, .vitrina .gato-error__apoyo, .vitrina .gato-error__cola { transition: opacity .3s .55s; }
+  .vitrina .gato-error__echado { transition: opacity .12s; }
+  .vitrina .gato-error__gato--echado .gato-error__pata, .vitrina .gato-error__gato--echado .gato-error__de-pie, .vitrina .gato-error__gato--echado .gato-error__apoyo, .vitrina .gato-error__gato--echado .gato-error__cola { transition: opacity .12s; }
+  .vitrina .gato-error__gato--echado .gato-error__echado { transition: opacity .4s .35s; }
+  .vitrina .gato-error__zzz { transition: opacity .6s; }
   .vitrina .gato-error__parpados { transition: opacity .35s; }
   .vitrina .gato-error__bicho { transition: opacity .8s; }
-  .vitrina .gato-error__gato--anda .gato-error__pata--a { animation: v-gato-paso .56s ease-in-out infinite; }
-  .vitrina .gato-error__gato--anda .gato-error__pata--b { animation: v-gato-paso .56s ease-in-out infinite -.28s; }
-  .vitrina .gato-error__gato--corre .gato-error__pata--a { animation: v-gato-paso .3s ease-in-out infinite; }
-  .vitrina .gato-error__gato--corre .gato-error__pata--b { animation: v-gato-paso .3s ease-in-out infinite -.15s; }
-  .vitrina .gato-error__gato--anda .gato-error__arriba { animation: v-gato-trote .28s ease-in-out infinite alternate; }
-  .vitrina .gato-error__gato--corre .gato-error__arriba { animation: v-gato-trote .15s ease-in-out infinite alternate; }
+  .vitrina .gato-error__gato--anda { --paso: .8s; }
+  .vitrina .gato-error__gato--corre { --paso: .4s; }
+  .vitrina .gato-error__gato--anda .gato-error__paso, .vitrina .gato-error__gato--corre .gato-error__paso { animation: v-gato-paso var(--paso) infinite; }
+  .vitrina .gato-error__pata--2 .gato-error__paso { animation-delay: calc(var(--paso) * -.75); }
+  .vitrina .gato-error__pata--3 .gato-error__paso { animation-delay: calc(var(--paso) * -.5); }
+  .vitrina .gato-error__pata--4 .gato-error__paso { animation-delay: calc(var(--paso) * -.25); }
+  .vitrina .gato-error__gato--anda .gato-error__arriba { animation: v-gato-trote .2s ease-in-out infinite alternate; }
+  .vitrina .gato-error__gato--corre .gato-error__arriba { animation: v-gato-trote .1s ease-in-out infinite alternate; }
   .vitrina .gato-error__gato .gato-error__cola { animation: v-gato-cola 2.4s ease-in-out infinite; }
-  .vitrina .gato-error__gato--duerme .gato-error__cuerpo { animation: v-gato-sueno 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  .vitrina .gato-error__gato--duerme .gato-error__cuerpo { animation: v-gato-sueno 3.6s ease-in-out infinite; transform-box: view-box; transform-origin: 70px 77px; }
   .vitrina .gato-error__gato--duerme .gato-error__zzz span { animation: v-gato-zeta 3.6s ease-in-out infinite; }
   .vitrina .gato-error__gato--duerme .gato-error__zzz span:nth-child(2) { animation-delay: .6s; }
   .vitrina .gato-error__gato--duerme .gato-error__zzz span:nth-child(3) { animation-delay: 1.2s; }
   .vitrina .gato-error__ala { animation: v-gato-aleteo .09s linear infinite alternate; }
   .vitrina .gato-error__luz { animation: v-gato-brilla 1.4s ease-in-out infinite; }
 }
-@keyframes v-gato-paso { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
-@keyframes v-gato-trote { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
-@keyframes v-gato-cola { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+@keyframes v-gato-paso { 0%, 100% { transform: translateY(3.4px) rotate(-22deg); animation-timing-function: linear; } 32% { transform: translateY(0) rotate(0deg); animation-timing-function: linear; } 65% { transform: translateY(2.8px) rotate(20deg); animation-timing-function: ease-in-out; } 83% { transform: translateY(-2px) rotate(-2deg); animation-timing-function: ease-in-out; } }
+@keyframes v-gato-trote { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+@keyframes v-gato-cola { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
 @keyframes v-gato-sueno { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.06); } }
 @keyframes v-gato-zeta { 0% { opacity: 0; transform: translate(0, 8px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); } }
 @keyframes v-gato-aleteo { from { transform: scaleY(1); } to { transform: scaleY(.25); } }

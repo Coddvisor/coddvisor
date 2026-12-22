@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-15
-Aprobó: DR, 2026-12-15
+Aprobó: FA, 2026-12-20
 
 El plan de `especificacion.md`. Sale de la revisión del subagente `arquitecto`
 sobre el código de `main` del 15-dic-2026. Lo marcado «por confirmar» es
@@ -189,10 +189,15 @@ en `ui-web`.
 **9. El Marco con la barra de abajo se llama `MarcoConMenu`.**
 - Se decidió: `MarcoConMenu`, con `barra` (`pestanas` o `ninguna`) y `aqui`,
   la pantalla donde está la persona, obligatoria. Con barra, siempre marca una
-  pestaña, y solo una: la del grupo, o «Más» si el grupo no tiene pestaña o la
-  pantalla no tiene fila. En la web, bajo `tablet`, la barra va abajo; desde
-  `desktop`, el menú va al costado con la fila marcada y su grupo abierto. El
-  `Marco` de Talento, el marco de página, no cambia.
+  pestaña, y solo una: la de la fila o su grupo; «Más» si la fila o el grupo
+  no tienen pestaña; y una pantalla sin fila marca la cuenta cuando la barra
+  la tiene, o «Más» si no (cambio del 20-dic-2026, por «La web arranca»). Lo
+  que la web de oficina le suma al marco (el negocio arriba, la cuenta con su
+  menú, las filas del pie y el reparto de la barra) lo trae «La web arranca»
+  (`../2026-12-11-la-web-arranca/`, filas 10 y 11) sobre este componente.
+  En la web, bajo `tablet`, la barra va abajo; desde `desktop`, el menú va al
+  costado con la fila marcada y su grupo abierto. El `Marco` de Talento, el
+  marco de página, no cambia.
 - Se descartó: renombrar el de Talento a `MarcoDePagina`, más limpio pero toca
   ocho usos de Talento sin que haga falta.
 - Se rompe si: Talento en el teléfono necesita su marco de página. Lo trae R16
@@ -286,7 +291,7 @@ sistema: viven en `bench/` y no nombran código.
 | 8 | La parte común no lleva nada que solo sirve en la web; la lista es un dato | EX-17, EX-08 | Recetas compartidas |
 | 9 | Cada receta compartida declara sus parejas de texto y fondo, y cada una llega a AA en claro y en oscuro; ningún color de texto queda sin pareja; nada lleva sombra en reposo | EX-18, EX-17 | Contraste AA |
 | 10 | La letra al máximo: ninguna parte con texto tiene alto fijo (solo alto mínimo), ningún `allowFontScaling={false}` y ningún tope de letra fuera de un token | EX-18 | La letra al máximo |
-| 11 | La pestaña marcada: siempre una y solo una; un grupo sin pestaña, Ajustes o Ayuda marcan «Más»; un caso de control quita la marca de «Más» y la prueba falla | EX-26 | Siempre una pestaña marcada |
+| 11 | La pestaña marcada: siempre una y solo una; una fila o un grupo sin pestaña (Ajustes o Ayuda, cuando no caben en la barra) marcan «Más»; una pantalla sin fila marca la cuenta si la barra la tiene, y «Más» si no; un caso de control quita la marca de «Más» y otro la de la cuenta en una pantalla sin fila, y la prueba falla con cada uno | EX-26 | Siempre una pestaña marcada |
 | 12 | `ui-web`: el Marco con barra a 375 y con el menú al costado a 1280; la forma sin barra; los cuatro estados; la tabla por páginas con 5,000 filas pide una página y dibuja solo las que se ven; `th scope`; las fijas a 375; la tabla entera reparte; axe en claro y en oscuro | EX-26, EX-29, EX-18 | Los componentes en la web; 5,000 filas; sin barra |
 | 13 | La misma lista: lo de `ui-movil` está en `ui-web` o en `paridad.json`, y las opciones cumplen `PropsComunesDe*` en los dos | EX-08, EX-17 | La prueba de la misma lista |
 | 14 | jest-expo en `ui-movil`: `Tema` pide claro antes de dibujar; «aparato» con el teléfono en oscuro da oscuro; cambiar las esquinas sin desmontar llama `updateCSSVariables`; con «reducir movimiento» el botón usa `reducido`; la tabla con 5,000 filas pide una página y dibuja menos de las que tiene; tocar una fila la abre; los estados se anuncian | EX-17, EX-18, EX-29 | Claro de fábrica; oscuro; esquinas sin cerrar; 5,000 filas |

@@ -2,6 +2,7 @@
 // invitar, aceptar, cambiar el rol o la situación de un integrante, sumar un
 // local y leer los permisos de la cuenta en el negocio activo.
 import { z } from "@hono/zod-openapi";
+import { FORMA_DEL_CODIGO_DE_INVITACION } from "./valores.ts";
 
 const Texto = z.string().trim().min(1).max(200);
 const Codigo = z.string().regex(/^[a-z][a-z_]*$/);
@@ -101,7 +102,7 @@ export const ConOperacion = z.object({ opId: z.uuid() }).openapi("OperacionDeIde
 
 /** Lo que va después de «#» en el enlace: el negocio y el token. */
 export const CodigoDeInvitacion = z
-  .object({ codigo: z.string().regex(/^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$/) })
+  .object({ codigo: z.string().regex(FORMA_DEL_CODIGO_DE_INVITACION) })
   .openapi("CodigoDeInvitacion");
 
 export const InvitacionVista = z

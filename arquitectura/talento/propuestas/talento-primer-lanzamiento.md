@@ -75,9 +75,14 @@ Estos puntos de «La lista para abrir», y los que el plan de R9 deja para
 antes de abrir, no están en ninguna ronda. Se propone juntarlos en una sola
 ronda, la de apertura, con su especificación:
 
-- Sacar Zod de la web real, para bajar a los 300 KiB de EX-20.
+- Sacar Zod de la web real. Es R23 (`../rondas/r23-la-web-sin-zod/`): la web
+  pasa de 905,6 a 516,1 KiB (medido el 20-dic-2026) y el techo, a 570. Los 300
+  de EX-20 quedan como meta sin fecha. (Cambio del 20-dic-2026: antes decía que
+  con esto se llegaba a 300.)
 - El camino para que el dueño real de un RUC lo reclame si otro lo registró
-  primero.
+  primero. (Cambio del 20-dic-2026: es R27, `../rondas/r27-reclamo-del-ruc/`;
+  ya tiene su especificación, a aprobar por la fundadora, y antes no estaba en
+  ninguna ronda.)
 - La partición de `postulacion_vista`.
 - Lo que falta de la puerta `coddvisor-talento` (`../../modulos/empleo.md`)
   después de R9: la caché del borde para lo público y rotar el secreto con

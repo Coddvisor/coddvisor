@@ -29,7 +29,10 @@ inventario, contabilidad. Cada módulo tiene:
    ya se refiere a una cuenta, empezando por quién creó y modificó cada fila,
    y sin clave foránea la integridad quedaba en manos del programa. Antes: la
    cuenta era de `identidad`, y apuntarle desde otro módulo no llevaba clave
-   foránea.)
+   foránea.) Una clave foránea no sale de su base: cuando el ERP tenga la
+   suya, cada tabla apunta a la cuenta que está en su propia base, que en el
+   ERP es la copia de la ficha (`../propuestas/bases-por-producto.md`).
+   (Cambio del 20-dic-2026.)
 3. **Las dependencias no hacen círculos.** Si ventas usa inventario,
    inventario no usa ventas. Se revisa de forma automática.
 4. **El núcleo no conoce a los módulos**, ni a los países, ni a los rubros.
@@ -312,8 +315,17 @@ que lo use la primera caja real.
   renombrar o borrar la carpeta también. Publicar y editar van en cambios distintos. Lo
   mismo vale para las migraciones selladas, salvo la corrección que permite
   BD-15: una migración que nunca llegó a una base real, anotada en
-  `migraciones.correcciones.json`. Y toda migración que `main` todavía no
-  tiene va después de la última que `main` ya tiene sellada (BD-15).
+  las correcciones de cada base que la recibe (`migraciones.correcciones.json`;
+  en el monorepo nuevo, también `migraciones-gestion.correcciones.json`). Y
+  toda migración que `main` todavía no tiene va después de la última que `main`
+  ya tiene sellada en cada base que la recibe (BD-15): una común, después de lo
+  último de las dos bases; una de una sola base, después de lo último de la
+  suya. Dos solicitudes que llegan a una misma base chocan en su sello y se
+  ordenan antes de unirse; una de la base pública y una del ERP no se estorban
+  (`paquetes/base/pruebas/choque-de-sellos.test.ts`, y con el migrador de
+  verdad, `nace-gestion.test.ts`). (Cambio del 20-dic-2026, plan «Cada
+  migración dice para qué base es», D2: antes había un solo sello, y lo
+  último de `main` era uno solo.)
 
 ## Cuándo nace un módulo nuevo
 

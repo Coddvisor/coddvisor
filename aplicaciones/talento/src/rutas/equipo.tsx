@@ -1,50 +1,53 @@
 // La revisión del equipo de Coddvisor (RF-TAL-06, decisión D4): primero el
 // código de su app (el segundo paso, obligatorio), después la cola de los
-// primeros avisos y cada caso, para aprobarlo o no publicarlo con un motivo de
-// la lista. Un caso de cancelaciones (RF-TAL-14) dice cuántas y cuándo, y solo
-// se marca como revisado. Un caso de reportes (RF-TAL-17) dice cuántos por
-// motivo y cuándo, nunca quién: se desestima, y el aviso sigue a la vista, o
-// se retira con un motivo de la lista. Quien no es del equipo no ve nada.
+// primeros avisos, en una tabla (EX-08), y cada caso, para aprobarlo o no
+// publicarlo con un motivo de la lista. Un caso de cancelaciones (RF-TAL-14)
+// dice cuántas y cuándo, y solo se marca como revisado. Un caso de reportes
+// (RF-TAL-17) dice cuántos por motivo y cuándo, nunca quién: se desestima, y
+// el aviso sigue a la vista, o se retira con un motivo de la lista. Quien no es
+// del equipo no ve nada.
 // En el primer aviso de una persona jurídica, el equipo ve la dirección del
 // local y la marca como revisada o le quita la marca: sin ella, la primera
 // entrevista del negocio es por llamada (decisión del 12-dic-2026).
-import {
-  type Caso,
-  type Catalogos,
-  CLAVE_DEL_MOTIVO_DE_ENTRADA,
-  type Cola,
-  type DireccionMarcada,
-  type MotivoDeEntrada,
-  type Resuelto,
+import type {
+  Caso,
+  Catalogos,
+  Cola,
+  DireccionMarcada,
+  MotivoDeEntrada,
+  Resuelto,
 } from "@coddvisor/empleo/contratos";
+import { CLAVE_DEL_MOTIVO_DE_ENTRADA } from "@coddvisor/empleo/contratos/valores";
+import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
+  AvisoFijo,
   Boton,
   CampoDeTexto,
+  Encabezado,
   Formulario,
+  IconoEscudo,
+  IconoMaletin,
   LineaDeTiempo,
   ListaDeDatos,
   Parrafo,
+  Pastilla,
   Selector,
+  Tabla,
   Tarjeta,
-  Titulo,
+  Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
-import { frase, momento, numero } from "../formato.ts";
+import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
+import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
 import { raiz } from "./raiz.tsx";
-
-/** Cuándo llegó un caso a la cola, junto a él: una clave para cada caso (EX-19). */
-const ENTRO = {
-  hoy: "talento.equipo.entro_hoy",
-  ayer: "talento.equipo.entro_ayer",
-  otro: "talento.equipo.entro",
-} as const;
 
 /** El motivo de entrada, si la pantalla lo conoce; uno nuevo no se confunde con otro. */
 const conocido = (m: string): MotivoDeEntrada | null =>
@@ -56,27 +59,43 @@ const motivoDeEntrada = (m: string) => {
   return texto(c ? CLAVE_DEL_MOTIVO_DE_ENTRADA[c] : "talento.equipo.motivo_de_entrada.otro");
 };
 
+/** Por qué entró, como estado con su ícono (EX-18): un reporte y las cancelaciones piden más cuidado. */
+function PorQueEntro({ motivo }: { readonly motivo: string }) {
+  const c = conocido(motivo);
+  return (
+    <Pastilla tono={c === "reporte" || c === "cancelaciones" ? "aviso" : "espera"} forma="texto">
+      {motivoDeEntrada(motivo)}
+    </Pastilla>
+  );
+}
+
 type Estado =
   | { paso: "fuera" }
+  | { paso: "sin_la_cola" }
   | { paso: "anotar" }
-  | { paso: "codigo"; clave: string | null }
+  | { paso: "codigo"; direccion: string | null }
   | { paso: "cola"; cola: Cola; cat: Catalogos };
 
 async function estadoDelEquipo(): Promise<Estado> {
   const cola = await pedir<Cola>("/api/equipo/talento/revisiones");
   if (cola.ok) return { paso: "cola", cola: cola.datos, cat: await catalogos() };
   // Sin el segundo paso, sin ser del equipo o con un rol que no ve la cola, la
-  // cola responde que no existe (R13, decisión 6). El segundo paso dice si falta
-  // el código; el menú según el rol llega con las pantallas del panel (R13, T25).
+  // cola responde que no existe (R13, decisión 6). El segundo paso dice si es del
+  // equipo, y la cuenta, qué partes ve su rol.
   if (cola.estado !== 404) throw new Error(cola.clave);
   const app = await pedir<{ situacion: "sin_anotar" | "pendiente" | "activo" }>(
     "/api/equipo/segundo-paso",
   );
   if (app.estado === 401) throw redirect({ to: "/entrar" });
   if (!app.ok) return { paso: "fuera" };
+  // Es del equipo. Si su rol no ve la cola, el código no se la abre: se dice y no
+  // se le pide, o lo pediría sin fin. Si la cuenta no responde, se sigue al código.
+  const cuenta = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+  if (cuenta.ok && cuenta.datos.partesDelEquipo?.includes("cola") === false)
+    return { paso: "sin_la_cola" };
   return app.datos.situacion === "sin_anotar"
     ? { paso: "anotar" }
-    : { paso: "codigo", clave: null };
+    : { paso: "codigo", direccion: null };
 }
 
 // Lo que dice un caso ya resuelto, según la palabra con que terminó, que ya
@@ -90,6 +109,10 @@ const RESUELTO: Readonly<Record<Exclude<Caso["situacion"], "pendiente">, string>
   revisada: "talento.equipo.resuelto_revisada",
 };
 
+// El tono con que se dice: lo que quedó a la vista o revisado, o lo que no.
+const A_LA_VISTA: ReadonlySet<Caso["situacion"]> = new Set(["aprobada", "desestimada", "revisada"]);
+const tonoDe = (s: Caso["situacion"]) => (A_LA_VISTA.has(s) ? "correcto" : "aviso");
+
 // Lo que se dice al resolver, según cómo terminó el caso.
 const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
   aprobada: "talento.equipo.resuelto_aprobado",
@@ -100,10 +123,10 @@ const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
 };
 
 function SegundoPaso({
-  clave,
+  direccion,
   alTerminar,
 }: {
-  clave: string | null;
+  direccion: string | null;
   alTerminar: () => Promise<void>;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -119,11 +142,8 @@ function SegundoPaso({
   }
   return (
     <Tarjeta titulo={texto("talento.equipo.segundo_paso_titulo")}>
-      {clave ? (
-        <>
-          <Parrafo>{texto("talento.equipo.anotar_texto")}</Parrafo>
-          <ListaDeDatos datos={[{ etiqueta: texto("talento.equipo.clave"), valor: clave }]} />
-        </>
+      {direccion ? (
+        <ClaveParaLaApp direccion={direccion} />
       ) : (
         <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
       )}
@@ -158,15 +178,21 @@ function Equipo() {
     });
     setAnotando(false);
     if (!r.ok) return setError(texto(r.clave));
-    setEstado({ paso: "codigo", clave: new URL(r.datos.direccion).searchParams.get("secret") });
+    setEstado({ paso: "codigo", direccion: r.datos.direccion });
   }
 
   return (
     <>
-      <Titulo>{texto("talento.equipo.titulo")}</Titulo>
+      <Encabezado
+        titulo={texto("talento.equipo.titulo")}
+        bajada={estado.paso === "cola" ? texto("talento.equipo.bajada") : undefined}
+      />
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {estado.paso === "fuera" ? (
-        <Parrafo>{texto("talento.equipo.no_es_del_equipo")}</Parrafo>
+        <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.no_es_del_equipo")} />
+      ) : null}
+      {estado.paso === "sin_la_cola" ? (
+        <Vacio icono={<IconoEscudo />} titulo={texto("talento.equipo.sin_la_cola")} />
       ) : null}
       {estado.paso === "anotar" ? (
         <Tarjeta titulo={texto("talento.equipo.anotar_titulo")}>
@@ -177,48 +203,57 @@ function Equipo() {
       ) : null}
       {estado.paso === "codigo" ? (
         <SegundoPaso
-          clave={estado.clave}
+          direccion={estado.direccion}
           alTerminar={async () => {
             setEstado(await estadoDelEquipo());
             await router.invalidate();
           }}
         />
       ) : null}
-      {estado.paso === "cola" ? (
-        estado.cola.casos.length === 0 ? (
-          <Parrafo tono="suave">{texto("talento.equipo.cola_vacia")}</Parrafo>
-        ) : (
-          estado.cola.casos.map((c) => (
-            <Tarjeta key={c.id} titulo={c.puesto}>
-              <ListaDeDatos
-                datos={[
-                  { etiqueta: texto("talento.publico.distrito"), valor: c.distrito },
-                  {
-                    etiqueta: motivoDeEntrada(c.motivoDeEntrada),
-                    valor: frase(ENTRO, c.entroEn),
-                  },
-                  ...(c.reportes
-                    ? [
-                        {
-                          etiqueta: texto("talento.equipo.reportes_cuantos"),
-                          valor: numero(c.reportes),
-                        },
-                        {
-                          etiqueta: texto("talento.equipo.reportes_mas_grave"),
-                          valor: nombre(estado.cat.motivosDeReporte, c.motivoMasGrave ?? null),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-              <EnlaceALaPagina to="/equipo/$id" params={{ id: c.id }}>
-                {texto("talento.equipo.leer")}
-              </EnlaceALaPagina>
-            </Tarjeta>
-          ))
-        )
-      ) : null}
+      {estado.paso === "cola" ? <LaCola cola={estado.cola} cat={estado.cat} /> : null}
     </>
+  );
+}
+
+/** Los casos que esperan, del que llegó primero: cada fila lleva a su caso. */
+function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos }) {
+  if (cola.casos.length === 0)
+    return <Vacio icono={<IconoMaletin />} titulo={texto("talento.equipo.cola_vacia")} />;
+  return (
+    <Tabla
+      nombre={texto("talento.equipo.titulo")}
+      columnas={[
+        { clave: "aviso", titulo: texto("talento.avisos.aviso") },
+        { clave: "porque", titulo: texto("talento.equipo.por_que_entro") },
+        { clave: "distrito", titulo: texto("talento.publico.distrito"), secundaria: true },
+        { clave: "cuando", titulo: texto("talento.equipo.cuando"), secundaria: true },
+      ]}
+      filas={cola.casos.map((c) => ({
+        id: c.id,
+        // De un caso de reportes, cuántos son y el motivo más grave, a la vista sin abrirlo.
+        nota: c.reportes ? (
+          <ListaDeDatos
+            datos={[
+              { etiqueta: texto("talento.equipo.reportes_cuantos"), valor: numero(c.reportes) },
+              {
+                etiqueta: texto("talento.equipo.reportes_mas_grave"),
+                valor: nombre(cat.motivosDeReporte, c.motivoMasGrave ?? null),
+              },
+            ]}
+          />
+        ) : null,
+        celdas: {
+          aviso: (
+            <EnlaceALaPagina to="/equipo/$id" params={{ id: c.id }}>
+              {c.puesto}
+            </EnlaceALaPagina>
+          ),
+          porque: <PorQueEntro motivo={c.motivoDeEntrada} />,
+          distrito: c.distrito,
+          cuando: dia(c.entroEn),
+        },
+      }))}
+    />
   );
 }
 
@@ -261,15 +296,19 @@ function DireccionDelLocal({
           { etiqueta: texto("talento.equipo.direccion.direccion"), valor: direccion.direccion },
           {
             etiqueta: texto("talento.equipo.direccion.situacion"),
-            valor: direccion.verificadaEn
-              ? texto("talento.equipo.direccion.revisada_el", {
-                  fecha: momento(direccion.verificadaEn),
-                })
-              : texto("talento.equipo.direccion.sin_revisar"),
+            valor: (
+              <Pastilla tono={direccion.verificadaEn ? "correcto" : "espera"} forma="texto">
+                {direccion.verificadaEn
+                  ? texto("talento.equipo.direccion.revisada_el", {
+                      fecha: momento(direccion.verificadaEn),
+                    })
+                  : texto("talento.equipo.direccion.sin_revisar")}
+              </Pastilla>
+            ),
           },
         ]}
       />
-      <Parrafo tono="suave">{texto("talento.equipo.direccion.texto")}</Parrafo>
+      <AvisoFijo>{texto("talento.equipo.direccion.texto")}</AvisoFijo>
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       {direccion.verificada ? (
         <Boton intent="enlace" cargando={ocupado} onClick={() => void marcar(false)}>
@@ -292,7 +331,8 @@ function DireccionDelLocal({
 export const equipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo",
-  staticData: { lado: "equipo", pestana: "revision", ancho: "columna" },
+  // Angosta, como en la maqueta: anotar la app y dar el código se llenan, y la cola entra en ese ancho.
+  staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
   loader: estadoDelEquipo,
   component: Equipo,
 });
@@ -300,9 +340,11 @@ export const equipo = createRoute({
 function CasoDelEquipo() {
   const { caso, cat } = casoDelEquipo.useLoaderData();
   const router = useRouter();
-  const [resultado, setResultado] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<Resuelto["situacion"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // Para no publicar o retirar se elige el motivo: el negocio lo lee tal cual, y ninguno viene puesto.
+  const [faltaMotivo, setFaltaMotivo] = useState(false);
   const tipo = conocido(caso.motivoDeEntrada);
 
   async function resolver(
@@ -318,20 +360,25 @@ function CasoDelEquipo() {
     // decisión 6): el panel vuelve a preguntar por el código.
     if (!r.ok && r.estado === 404) return router.navigate({ to: "/equipo" });
     if (!r.ok) return setError(texto(r.clave));
-    setResultado(texto(RESULTADO[r.datos.situacion]));
+    setResultado(r.datos.situacion);
     await router.invalidate();
   }
 
   return (
     <>
-      <Titulo>{caso.puesto}</Titulo>
+      <Encabezado
+        titulo={caso.puesto}
+        volver={{ texto: texto("talento.equipo.volver"), href: "/equipo" }}
+      />
       <Tarjeta>
         <ListaDeDatos
           datos={[
             {
               etiqueta: texto("talento.equipo.por_que_entro"),
-              valor: motivoDeEntrada(caso.motivoDeEntrada),
+              valor: <PorQueEntro motivo={caso.motivoDeEntrada} />,
             },
+            // La cola lo esconde en el teléfono: aquí se ve siempre.
+            { etiqueta: texto("talento.equipo.cuando"), valor: dia(caso.entroEn) },
             { etiqueta: texto("talento.publico.negocio"), valor: caso.negocio },
             { etiqueta: texto("talento.publico.distrito"), valor: caso.distrito },
             { etiqueta: texto("talento.publico.oficio"), valor: nombre(cat.oficios, caso.oficio) },
@@ -367,7 +414,7 @@ function CasoDelEquipo() {
               pasos={caso.cancelaciones.fechas.map((f) => ({ titulo: momento(f) }))}
             />
           ) : null}
-          <Parrafo tono="suave">{texto("talento.equipo.cancelaciones_texto")}</Parrafo>
+          <AvisoFijo>{texto("talento.equipo.cancelaciones_texto")}</AvisoFijo>
         </Tarjeta>
       ) : null}
       {caso.reportes ? (
@@ -404,14 +451,17 @@ function CasoDelEquipo() {
                 : []),
             ]}
           />
-          <Parrafo tono="suave">{texto("talento.equipo.reportes_texto")}</Parrafo>
+          <AvisoFijo>{texto("talento.equipo.reportes_texto")}</AvisoFijo>
         </Tarjeta>
       ) : null}
       {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-      {resultado ? (
-        <Parrafo>{resultado}</Parrafo>
-      ) : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
+      <Anuncio>
+        {resultado ? (
+          <AvisoFijo tono={tonoDe(resultado)}>{texto(RESULTADO[resultado])}</AvisoFijo>
+        ) : null}
+      </Anuncio>
+      {resultado ? null : caso.situacion === "pendiente" && tipo === "cancelaciones" ? (
         // Solo se marca como revisado: no hay aviso que publicar ni que devolver.
         <Boton
           intent="principal"
@@ -422,7 +472,7 @@ function CasoDelEquipo() {
           {texto("talento.equipo.marcar_revisado")}
         </Boton>
       ) : caso.situacion === "pendiente" && tipo === null ? (
-        <Parrafo>{texto("talento.equipo.sin_acciones")}</Parrafo>
+        <AvisoFijo tono="aviso">{texto("talento.equipo.sin_acciones")}</AvisoFijo>
       ) : caso.situacion === "pendiente" ? (
         <>
           <Boton
@@ -437,7 +487,9 @@ function CasoDelEquipo() {
             onSubmit={(e) => {
               e.preventDefault();
               const motivo = String(new FormData(e.currentTarget).get("motivo") ?? "");
-              void resolver({ decision: "rechazar", motivo });
+              setFaltaMotivo(motivo === "");
+              if (motivo === "") e.currentTarget.querySelector("select")?.focus();
+              else void resolver({ decision: "rechazar", motivo });
             }}
           >
             <Selector
@@ -445,10 +497,12 @@ function CasoDelEquipo() {
               etiqueta={texto(
                 tipo === "reporte" ? "talento.equipo.motivo_para_retirar" : "talento.equipo.motivo",
               )}
-              opciones={cat.motivosDelEquipo.map((m) => ({
-                valor: m.codigo,
-                texto: texto(m.clave),
-              }))}
+              opciones={[
+                { valor: "", texto: texto("talento.equipo.motivo_sin_elegir") },
+                ...cat.motivosDelEquipo.map((m) => ({ valor: m.codigo, texto: texto(m.clave) })),
+              ]}
+              error={faltaMotivo ? texto("talento.equipo.elija_motivo") : undefined}
+              onChange={() => setFaltaMotivo(false)}
             />
             <Boton type="submit" intent="secundario" ancho="completo" cargando={ocupado}>
               {texto(tipo === "reporte" ? "talento.equipo.retirar" : "talento.equipo.rechazar")}
@@ -456,9 +510,8 @@ function CasoDelEquipo() {
           </Formulario>
         </>
       ) : (
-        <Parrafo>{texto(RESUELTO[caso.situacion])}</Parrafo>
+        <AvisoFijo tono={tonoDe(caso.situacion)}>{texto(RESUELTO[caso.situacion])}</AvisoFijo>
       )}
-      <EnlaceALaPagina to="/equipo">{texto("talento.equipo.volver")}</EnlaceALaPagina>
     </>
   );
 }
@@ -466,7 +519,7 @@ function CasoDelEquipo() {
 export const casoDelEquipo = createRoute({
   getParentRoute: () => raiz,
   path: "/equipo/$id",
-  staticData: { lado: "equipo", pestana: "revision", ancho: "columna" },
+  staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
   loader: async ({ params }): Promise<{ caso: Caso; cat: Catalogos }> => {
     const [r, cat] = await Promise.all([
       pedir<Caso>(`/api/equipo/talento/revisiones/${params.id}`),

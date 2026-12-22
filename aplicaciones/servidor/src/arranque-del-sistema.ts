@@ -12,7 +12,10 @@ export async function arrancarElSistema(
   const conexion = await conexionPostgres(
     entorno.BASE_DE_DATOS_URL,
     entorno.BASE_DE_DATOS_URL_AUTENTICACION,
-    { conexiones: entorno.BASE_DE_DATOS_CONEXIONES },
+    {
+      conexiones: entorno.BASE_DE_DATOS_CONEXIONES,
+      segundosPorConsulta: entorno.BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA,
+    },
   );
   try {
     await revisarLaLlaveDelSistema(conexion, entorno.GESTION_PORTERO_LLAVE);

@@ -48,6 +48,7 @@ export const ARCHIVOS = [
   'prototipos/talento-rediseno/datos.js',
   'prototipos/talento-rediseno/nucleo.js',
   'prototipos/talento-rediseno/persona.js',
+  'prototipos/talento-rediseno/cv.js',
   'prototipos/talento-rediseno/negocio.js',
   'prototipos/talento-rediseno/equipo.js',
   'prototipos/talento-rediseno/index.html',

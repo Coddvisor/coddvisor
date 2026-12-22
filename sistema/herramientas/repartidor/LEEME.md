@@ -162,7 +162,12 @@ nombre. Ninguna es un secreto:
   es el valor escrito en ese archivo: el sitio puede reemplazarlo en Cloudflare
   con su variable `SUPABASE_URL`, y eso el armado no lo ve. Quien enciende
   confirma, en el paso de la guía, que la función es del proyecto
-  `coddvisor-talento`.
+  `coddvisor-talento-comunidad`, que hasta el 20-dic-2026 se llamó
+  `coddvisor-talento`. (Cambio del 20-dic-2026: según
+  `arquitectura/propuestas/bases-por-producto.md`, la función `gestion` va en
+  `coddvisor-gestion`, la base del ERP, que todavía no existe. Este paso espera
+  a que se corrija su plan, pasos 8 y 10 de esa propuesta, y no se enciende
+  así.)
 - Si alguien pusiera a mano en Cloudflare una sola de las dos, o una mal
   escrita, el Worker sigue como hoy y anota en su registro cuál falta, sin su
   valor.

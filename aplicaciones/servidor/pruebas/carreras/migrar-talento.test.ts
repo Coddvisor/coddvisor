@@ -6,7 +6,7 @@
 //
 // La entrada es la misma que corre el flujo (migrarTalento). La conexión es
 // la de un contenedor que se tira al terminar: nada de esto toca una base real.
-import { listarMigraciones } from "@coddvisor/base";
+import { leerCandado, migracionesDe } from "@coddvisor/base";
 import postgres from "postgres";
 import { GenericContainer, type StartedTestContainer, Wait } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -83,14 +83,14 @@ describe("RNF-PRO-05: el migrador de Talento en la imagen de Supabase", () => {
       dicho.push(l),
     );
     expect(aplicadas).toEqual([]);
-    const todas = await listarMigraciones();
+    const todas = await migracionesDe("talento-comunidad");
     for (const m of todas) expect(dicho).toContain(`  se aplicaría: ${m.nombre}`);
     const [r] = await dueno`select to_regnamespace('nucleo') is not null as hay`;
     expect(r?.hay).toBe(false);
   });
 
   it("RNF-PRO-05: la primera vez aplica todas y las anota; la segunda no aplica nada", async () => {
-    const todas = (await listarMigraciones()).map((m) => m.nombre);
+    const todas = (await migracionesDe("talento-comunidad")).map((m) => m.nombre);
     const dicho: string[] = [];
     const primera = await migrarTalento({ conexion, ensayo: true, soloMirar: false }, (l) =>
       dicho.push(l),
@@ -101,6 +101,19 @@ describe("RNF-PRO-05: el migrador de Talento en la imagen de Supabase", () => {
     );
     expect(anotadas.map((a) => a.nombre)).toEqual(todas);
     expect(new Set(anotadas.map((a) => a.rol))).toEqual(new Set(["postgres"]));
+    // T8 (plan «Cada migración dice para qué base es»): con lo del ERP en
+    // migraciones-gestion/ (el retiro de Talento, por lo menos), la corrida
+    // anota exactamente el sello de la base pública, nada del ERP, y Talento
+    // sigue entero.
+    const sello = await leerCandado("talento-comunidad");
+    expect(anotadas.map((a) => a.nombre)).toEqual(Object.keys(sello).sort());
+    const delErp = (await migracionesDe("gestion")).filter((m) => sello[m.nombre] === undefined);
+    expect(delErp.length).toBeGreaterThan(0);
+    for (const m of delErp) expect(anotadas.map((a) => a.nombre)).not.toContain(m.nombre);
+    const [talento] = await dueno`select to_regnamespace('empleo') is not null as hay,
+      to_regclass('control.cuenta') is not null as cuenta,
+      to_regclass('control.visita_por_hora') is not null as visitas`;
+    expect(talento).toEqual({ hay: true, cuenta: true, visitas: true });
 
     const segunda: string[] = [];
     expect(
@@ -133,7 +146,7 @@ describe("RNF-PRO-05: el migrador de Talento en la imagen de Supabase", () => {
     const { contenedor: otro, base } = await arrancar();
     const otroDueno = await conectar(`postgres://supabase_admin:postgres@${base}`);
     try {
-      await migrarComoPostgres(base, await listarMigraciones());
+      await migrarComoPostgres(base, await migracionesDe("talento-comunidad"));
       expect(await retrato(dueno)).toEqual(await retrato(otroDueno));
     } finally {
       await otroDueno.end();

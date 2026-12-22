@@ -2,26 +2,10 @@
 // ve el negocio, lo que ve cualquiera sin entrar y lo que lee el equipo.
 // El sueldo viaja como texto exacto («1300.50»), nunca como número.
 import { z } from "@hono/zod-openapi";
+import { horasCabenEnLosDias, LIMITES_DE_OPCION } from "./valores.ts";
 
 /** Un monto exacto escrito con punto, hasta 4 decimales. La base revisa los de su moneda. */
 export const Monto = z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
-
-/** Los límites de cada número de una opción, con nombre: los usan el contrato y la pantalla. */
-export const LIMITES_DE_OPCION = {
-  horasPorSemana: { desde: 1, hasta: 168 },
-  diasPorSemana: { desde: 1, hasta: 7 },
-  personas: { desde: 1, hasta: 999 },
-} as const;
-
-/** Las horas de un día: las horas por semana caben en los días que se trabaja. */
-export const HORAS_DE_UN_DIA = 24;
-
-/** Si las horas por semana caben en los días por semana. Sin uno de los dos, todavía no se sabe. */
-export const horasCabenEnLosDias = (
-  horas: number | null,
-  dias: number | null | undefined,
-): boolean =>
-  horas === null || dias === null || dias === undefined || horas <= HORAS_DE_UN_DIA * dias;
 
 /** Una opción como la escribe el negocio. En un borrador puede faltar algo; publicar lo exige todo. */
 export const OpcionParaGuardar = z
@@ -125,6 +109,8 @@ export const Aviso = z
     publicadoEn: z.string().nullable(),
     venceEn: z.string().nullable(),
     opciones: z.array(Opcion),
+    /** Lo que va tras /aviso/ al compartirlo. Vacío hasta que se publica (RF-TAL-31). */
+    direccion: z.string().nullable(),
   })
   .openapi("Aviso");
 export type Aviso = z.infer<typeof Aviso>;
@@ -172,6 +158,8 @@ export const AvisoPublico = z
     distrito: z.string(),
     publicadoEn: z.string(),
     opciones: z.array(OpcionPublica),
+    /** Lo que va tras /aviso/ al compartirlo (RF-TAL-31). */
+    direccion: z.string(),
   })
   .openapi("AvisoPublico");
 export type AvisoPublico = z.infer<typeof AvisoPublico>;

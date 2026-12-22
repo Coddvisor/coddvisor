@@ -1,22 +1,16 @@
 // RNF-PRO-05: las migraciones solo agregan, no se editan después de aceptadas
 // y van selladas. La revisión automática frena la que edita una ya aceptada o
 // no va sellada.
-import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { assert, describe, it } from "vitest";
 import type { Migracion } from "../aplicar.ts";
 import {
-  ARCHIVO_CANDADO,
-  ARCHIVO_CORRECCIONES,
   type Candado,
   type Correccion,
   huella,
-  leerJson,
   revisarCandado,
   sellar,
   textoDelCandado,
 } from "../candado.ts";
-import { listarMigraciones } from "../publico.ts";
 
 const A: Migracion = { nombre: "20261207120000_a.sql", sql: "create schema a;\n" };
 const B: Migracion = { nombre: "20261208120000_b.sql", sql: "create schema b;\n" };
@@ -123,32 +117,8 @@ describe("RNF-PRO-05: la revisión de las migraciones", () => {
   });
 });
 
-describe("RNF-PRO-05: las migraciones de verdad", () => {
-  it("están selladas, solo agregan y no cambian lo que ya está en main", async () => {
-    let deMain: string;
-    try {
-      deMain = execFileSync("git", ["show", "origin/main:paquetes/base/migraciones.candado.json"], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-    } catch (e) {
-      const texto = String((e as { stderr?: unknown }).stderr ?? e);
-      // Antes de que el candado llegue a main, main no tiene uno: no hay nada unido que proteger.
-      if (!/does not exist|exists on disk, but not in/.test(texto)) {
-        throw new Error(`No se pudo leer el candado de origin/main (¿falta git fetch?): ${texto}`);
-      }
-      deMain = "{}";
-    }
-    const faltas = revisarCandado({
-      migraciones: await listarMigraciones(),
-      candado: await leerJson<Candado>(ARCHIVO_CANDADO, {}),
-      textoDelArchivo: await readFile(ARCHIVO_CANDADO, "utf8"),
-      candadoDeMain: JSON.parse(deMain) as Candado,
-      correcciones: await leerJson<Correccion[]>(ARCHIVO_CORRECCIONES, []),
-    });
-    assert.deepStrictEqual(faltas, []);
-  });
-});
+// «Las migraciones de verdad» (están selladas, solo agregan y no cambian lo de
+// main) corre ahora una vez por base: pruebas/sellos-por-base.test.ts (paso 7, D2).
 
 describe("RNF-PRO-05: lo que el candado no se deja esconder (revisión adversaria del 6-dic-2026)", () => {
   const frena = (sql: string) => {

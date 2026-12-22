@@ -40,8 +40,9 @@ toda la web y en toda la app, porque hay un solo campo de texto.
    (`size.control`, `radius.control`), nunca primitivos (`palette.*`,
    `radius-scale.*`). Los únicos primitivos que se usan directo son la escala
    de espacios (`p-4`, `gap-2`; su número es el de Tailwind, en pasos de 4 px),
-   las dos letras (`font-sans`, `font-mono`) y los dos pesos (`font-regular`,
-   `font-medium`). Un
+   las dos letras (`font-sans`, `font-mono`) y los tres pesos (`font-regular`,
+   `font-medium` y `font-bold`, este solo para la cifra grande y el rótulo,
+   como en coddvisor.com; cambio del 17-dic-2026). Un
    color nuevo entra también en `marca/colores.css`: una prueba exige que
    digan lo mismo. Después se corre `pnpm --filter @coddvisor/tokens generar`.
 2. **Receta.** En `ui-recetas`: `tv({ base, variants, defaultVariants })` con

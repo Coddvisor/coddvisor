@@ -1,0 +1,12 @@
+{
+  "comentario": "Los topes del CV a toques (RF-TAL-29): iguales en todo país, así que van en un solo dato sin país. Los cambia una solicitud revisada; la hoja del PDF tiene que seguir alcanzando para el CV más largo.",
+  "trabajos": 3,
+  "tareasPorTrabajo": 6,
+  "propiasPorTrabajo": 2,
+  "letrasPorPropia": 120,
+  "letrasDelNombre": 120,
+  "letrasDelDistrito": 120,
+  "letrasDelLugar": 60,
+  "numerosDelCelular": 15,
+  "oficiosQueBusca": 10
+}

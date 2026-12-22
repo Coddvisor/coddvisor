@@ -37,7 +37,10 @@
   ];
   // Lo que da al mes, para filtrar y ordenar: la misma cuenta que el mínimo legal (C.alMes).
   const mensual = (a) => C.alMes(a.pago.min, a.pago.por, a.horasSemana, a.dias);
-  const km = (a) => D.kmDesdeCasa[C.lugar(a).distrito] ?? 30;
+  // Las distancias y los distritos cercanos de la maqueta son de Lima: un nombre repetido en otra provincia no vale.
+  const kmDe = (s) => (s.provincia === 'Lima' ? D.kmDesdeCasa[s.distrito] ?? null : null);
+  const km = (a) => kmDe(C.lugar(a)) ?? Infinity;
+  const estaCerca = (a, cerca) => C.lugar(a).provincia === 'Lima' && cerca.includes(C.lugar(a).distrito);
   function filtrar(f = C.E.filtro) {
     const E = C.E, cerca = D.distritosCerca[E.persona.distrito] || [];
     let l = E.avisos.filter((a) => !a.estado);
@@ -48,7 +51,7 @@
     if (f.dias) l = l.filter((a) => a.hace <= +f.dias);
     if (f.pagoMin) l = l.filter((a) => mensual(a) >= +f.pagoMin);
     for (const k of f.atajos) {
-      if (k === 'cerca' && E.rol === 'persona') l = l.filter((a) => cerca.includes(C.lugar(a).distrito));
+      if (k === 'cerca' && E.rol === 'persona') l = l.filter((a) => estaCerca(a, cerca));
       if (k === 'sinexp') l = l.filter((a) => a.sinExperiencia);
       if (k === 'medio') l = l.filter((a) => a.jornada === 'Medio tiempo');
       if (k === 'dia') l = l.filter((a) => a.pago.por === 'dia');
@@ -78,7 +81,7 @@
       <h3 class="av__puesto"><a href="#aviso-${a.id}" data-accion="sel" data-id="${a.id}">${esc(a.puesto)}</a></h3>
       ${a.resumen ? `<p class="av__resumen">${esc(a.resumen)}</p>` : ''}
       ${n.responde ? `<p class="av__neg"><span class="sello-mini">${ic('rayo', 'ic-16')}Responde en ${n.responde.dias} días</span></p>` : ''}
-      <p class="av__meta"><span>${esc(C.lugar(a).distrito)}. ${meta}</span><span>${C.hace(a.hace)}</span></p>
+      <p class="av__meta"><span>${esc(C.donde(C.lugar(a)))}. ${meta}</span><span>${C.hace(a.hace)}</span></p>
       ${senal.length ? `<div class="av__senal">${senal.join('')}</div>` : ''}
       ${E.rol === 'negocio' ? '' : `<div class="av__acc"><button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button></div>`}
     </article>`;
@@ -106,18 +109,18 @@
       ${sellos.length ? `<ul class="sellos">${sellos.join('')}</ul>` : '<p class="chico medio">Todavía no tiene sellos. Los sellos salen de lo que confirman las personas que trabajaron aquí.</p>'}
       <a class="enlace chico" href="#negocio-${n.id}">Ver la página de ${esc(n.corto)}${ic('der', 'ic-16')}</a>`;
   }
+  // RF-TAL-30: lo que pide el aviso, en sus tres grupos, sin cruzarlo con la persona (RF-TAL-21). «No pido nada
+  // en especial» se dice; lo publicado antes, sin respuesta, no dice nada.
   function requisitos(a) {
-    const E = C.E, persona = E.rol === 'persona', tiene = E.persona.tiene;
-    const filas = a.requisitos.map((r) => (persona
-      ? `<div class="req">${tiene.includes(r) ? C.estado('ok', 'checkCirculo', `${esc(r)}. Ya lo tiene.`) : `<span class="estado neutro">${ic('documento')}<span>${esc(r)}</span></span><button class="btn btn-3 btn-chico" data-accion="tengo" data-req="${esc(r)}">Ya lo tengo</button>`}</div>`
-      : `<div class="req">${C.estado('neutro', 'check', esc(r))}</div>`)).join('');
-    if (!persona) return filas;
-    const con = a.requisitos.filter((r) => tiene.includes(r)).length, falta = a.requisitos.find((r) => !tiene.includes(r));
-    return `<p class="chico">${falta ? `<b>Ya completó ${con} de ${a.requisitos.length}.</b> Lo que sigue: ${esc(falta.charAt(0).toLowerCase() + falta.slice(1))}.` : '<b>Tiene todo lo que piden.</b>'}</p>${filas}`;
+    if (a.noPide) return '<p class="medio">No pide requisitos en especial.</p>';
+    return D.gruposDeRequisito.map((g) => {
+      const suyos = a.requisitos.filter((x) => x.g === g.clave);
+      return suyos.length ? `<div class="req-grupo"><h4>${g.texto}</h4><ul class="req-lista">${suyos.map((x) => `<li>${esc(C.requisito(x.r).nombre)}</li>`).join('')}</ul></div>` : '';
+    }).join('');
   }
   function zona(a) {
-    const s = C.lugar(a), persona = C.E.rol === 'persona', k = D.kmDesdeCasa[s.distrito], radio = C.tipoLocal(s.tipoLocal).radio;
-    const cerca = `${esc(s.distrito)}${persona && k != null ? `, a unos ${k} km de su casa en ${esc(C.E.persona.distrito)}` : ''}.`;
+    const s = C.lugar(a), persona = C.E.rol === 'persona', k = kmDe(s), radio = C.tipoLocal(s.tipoLocal).radio;
+    const cerca = `${esc(C.donde(s))}${persona && k != null ? `, a unos ${k} km de su casa en ${esc(C.E.persona.distrito)}` : ''}.`;
     if (!s.punto) return `<p class="chico medio">${cerca} La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>`;
     return `<div class="zona-caja">${C.mapaZona({ radio, etiqueta: `Zona aproximada del local, en ${s.distrito}, de ${radio} metros a la redonda` })}
       <div class="bloque" style="gap:8px"><p><b>${cerca}</b></p><p class="chico medio">El local queda dentro del círculo de ${radio} m, no necesariamente en el centro. Así usted ve si le queda cerca sin que se publique la puerta del negocio. La dirección exacta se ve cuando usted acepta una entrevista en el local.</p>
@@ -152,7 +155,7 @@
     return `<div class="det">
       <div class="det__cab">
         ${compacto ? '' : `<a class="volver" href="#${rol === 'negocio' ? 'mis-avisos' : 'avisos'}">${ic('izq', 'ic-16')}${rol === 'negocio' ? 'Mis avisos' : 'Volver a los avisos'}</a>`}
-        <a class="neg-mini" href="#negocio-${n.id}"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(n.rubro)}, ${esc(C.lugar(a).distrito)}${n.ruc ? ', RUC verificado' : ''}</small></span></a>
+        <a class="neg-mini" href="#negocio-${n.id}"><span class="avatar avatar-40">${C.iniciales(n.corto)}</span><span><b>${esc(n.nombre)}</b><small>${esc(n.rubro)}, ${esc(C.donde(C.lugar(a)))}${n.ruc ? ', RUC verificado' : ''}</small></span></a>
         <${H}>${esc(a.puesto)}</${H}>
         ${a.resumen ? `<p class="det__resumen">${esc(a.resumen)}</p>` : ''}
         <p class="medio">${esc(a.turno)}. ${esc(a.horario)}.${a.horasSemana ? ` ${C.jornada(a.horasSemana, a.dias)}.` : ''}</p>
@@ -162,9 +165,9 @@
       </div>
       ${C.fotos(n)}
       <div class="bloques">
-        ${bloque('maletin', 'Lo que hará', `<ul class="tareas">${a.funciones.map((x) => `<li>${ic('check', 'ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul><p class="chico medio">${esc(a.horario)}. ${esc(a.modalidad)}, en ${esc(C.lugar(a).distrito)}.</p>`)}
+        ${bloque('maletin', 'Lo que hará', `<ul class="tareas">${a.funciones.map((x) => `<li>${ic('check', 'ic-16')}<span>${esc(x)}</span></li>`).join('')}</ul><p class="chico medio">${esc(a.horario)}. ${esc(a.modalidad)}, en ${esc(C.donde(C.lugar(a)))}.</p>`)}
         ${bloque('moneda', 'Lo que se lleva a casa', llevaACasa(a))}
-        ${bloque('checkCirculo', 'Qué le piden', requisitos(a))}
+        ${requisitos(a) ? bloque('checkCirculo', 'Qué le piden', requisitos(a)) : ''}
         ${bloque('rayo', 'Cuándo le responden', responde)}
         ${bloque('subir', 'Su próximo paso aquí', escalera)}
         ${bloque('escudo', 'Cómo trata a su gente', trato(n))}
@@ -182,7 +185,7 @@
     const sel = l.find((a) => a.id === E.sel);
     const distritos = [...new Set(E.sedes.map((s) => s.distrito))].sort();
     const cerca = D.distritosCerca[E.persona.distrito] || [];
-    const nuevosCerca = E.avisos.filter((a) => !a.estado && a.hace <= 3 && cerca.includes(C.lugar(a).distrito)).length;
+    const nuevosCerca = E.avisos.filter((a) => !a.estado && a.hace <= 3 && estaCerca(a, cerca)).length;
     const titulo = persona ? `Buenos días, <span class="resalte">${esc(E.persona.nombre.split(' ')[0])}.</span>` : 'Trabajo cerca de su casa, <span class="resalte">con el sueldo a la vista.</span>';
     const bajada = persona
       ? `Hay ${nuevosCerca} avisos nuevos cerca de ${esc(E.persona.distrito)} desde el ${C.fecha(-3)}. Postular no le cuesta nada.`
@@ -201,7 +204,10 @@
     const extras = ['donde', 'jornada', 'dias', 'pagoMin'].filter((k) => f[k]).length;
     const ordenar = `<label class="chico medio nw" style="display:flex;gap:8px;align-items:center">Ordenar por <select class="entrada" data-cambio="orden" style="width:auto">${[['recientes', 'Más recientes'], ['pago', 'Mejor pagados'], ...(persona ? [['cerca', 'Más cerca']] : [])].map(([v, t]) => `<option value="${v}"${v === f.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
     const vacio = `<div class="vacio tarjeta">${ic('buscar', 'ic-24')}<p><b>No hay avisos con esos filtros.</b><br>Quite un filtro o busque en toda Lima.</p><button class="btn btn-2" data-accion="limpiar-filtros">Quitar los filtros</button></div>`;
+    // La puerta del CV a toques (RF-TAL-29): para quien no tiene CV y no quiere hacer una cuenta.
+    const puertaCv = `<section class="tarjeta puerta-cv" aria-labelledby="puerta-cv-t"><span class="puerta-cv__ico" aria-hidden="true">${ic('documento')}</span><div class="puerta-cv__texto"><h2 id="puerta-cv-t">Arme su CV sin cuenta. No le cuesta nada.</h2><p class="medio">Responda unas preguntas, toque lo que ha hecho y baje su CV en PDF.</p></div><a class="btn btn-3" href="#cv">Armar mi CV</a></section>`;
     const cuerpo = `
+      ${puertaCv}
       <div class="que-busca"><span class="rotulo">¿Qué busca hoy?</span><div class="fichas">${atajos.map((x) => `<button type="button" class="ficha-t" data-accion="atajo" data-v="${x.v}" aria-pressed="${f.atajos.includes(x.v)}">${ic(x.ic)}${x.t}</button>`).join('')}</div></div>
       <div class="filtros-fila">${C.pildoras('tipo', D.tipos.map((t) => ({ v: t.clave, t: t.texto })), f.tipo, { leyenda: 'Tipo de trabajo', cambio: 'tipo' })}
         <button class="btn btn-3 btn-chico" data-accion="mas-filtros">${ic('filtro')}Más filtros${extras ? ` (${extras})` : ''}</button></div>
@@ -246,14 +252,15 @@
       titulo: `Postular a ${a.puesto}`,
       cuerpo: `
         <div class="aviso-s info">${ic('info')}<span>${esc(n.duena)}, de ${esc(n.nombre)}, le responde a más tardar el <b>${C.fecha(D.plazoRespuesta)}</b>.</span></div>
+        ${requisitos(a) ? `<section class="bloque pide"><h3>Lo que pide el aviso</h3>${requisitos(a)}${a.noPide ? '' : '<p class="chico medio">Puede postular aunque no tenga alguno.</p>'}</section>` : ''}
         <section class="bloque">
           <div class="bloque__enc"><h3>Así le verá el negocio</h3><a class="enlace chico" href="#perfil">Cambiar en mi perfil</a></div>
           <div class="tarjeta espejo">
-            <div class="persona-f"><span class="avatar avatar-40">${p.inicial}</span><div class="doble"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}, a ${D.kmDesdeCasa[C.lugar(a).distrito] ?? '—'} km del local</span></div></div>
+            <div class="persona-f"><span class="avatar avatar-40">${p.inicial}</span><div class="doble"><b>${esc(p.nombre)}</b><span class="chico suave">${esc(p.distrito)}${kmDe(C.lugar(a)) != null ? `, a ${kmDe(C.lugar(a))} km del local` : ''}</span></div></div>
             <dl>
               <div class="dato"><dt>Experiencia</dt><dd>${p.trabajos.length ? esc(C.textoTrabajos(p)) : 'Busca su primer trabajo'}</dd></div>
               <div class="dato"><dt>Estudios</dt><dd>${esc(p.estudios)}</dd></div>
-              <div class="dato"><dt>Requisitos</dt><dd>${a.requisitos.map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
+              <div class="dato"><dt>Requisitos</dt><dd>${C.nombresPedidos(a).map((r) => (p.tiene.includes(r) ? esc(r) : `<span class="suave">${esc(r)}, por confirmar</span>`)).join(', ')}</dd></div>
               ${docsVivos(p).length ? `<div class="dato"><dt>Documentos</dt><dd>${esc(docsVivos(p).map((d) => d.tipo).join(', '))}</dd></div>` : ''}
               ${p.verSueldo ? `<div class="dato"><dt>Último sueldo</dt><dd>${soles(p.sueldoAnterior)} al mes</dd></div>` : ''}
             </dl>
@@ -314,7 +321,7 @@
     const quien = real ? n.nombre : 'El negocio';
     const cuerpo = `<div class="flota__cab"><i></i><i></i><i></i><span>${real ? 'Su postulación más avanzada' : 'Así ve su postulación'}</span></div>
       <div class="flota__cuerpo">
-        <div class="neg-mini"><span class="avatar avatar-40">${real ? C.iniciales(n.corto) : ic('tienda')}</span><span><b>${esc(quien)}</b><small>${esc(C.lugar(a).distrito)}</small></span></div>
+        <div class="neg-mini"><span class="avatar avatar-40">${real ? C.iniciales(n.corto) : ic('tienda')}</span><span><b>${esc(quien)}</b><small>${esc(C.donde(C.lugar(a)))}</small></span></div>
         <h3>${esc(a.puesto)}</h3>
         <p class="flota__pago"><b class="cifra">${pg.monto}</b> <span>${pg.por}</span></p>
         <span class="etiqueta ${cl === 'neutro' ? '' : cl}">${ic(icono)}${txt}</span>
@@ -337,7 +344,7 @@
   const filaPost = (p) => {
     const a = C.aviso(p.aviso), n = C.neg(a.negocio), [cl, icono, txt, k] = ETAPA[C.lectura(p)];
     return `<a class="fila-p" href="#postulacion-${p.id}">
-      <div><b>${esc(a.puesto)}</b><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. ${C.frase(-p.hace, { hoy: 'Postuló hoy.', ayer: 'Postuló ayer.', otro: (f) => `Postuló el ${f}.` })}</p></div>
+      <div><b>${esc(a.puesto)}</b><p class="chico medio">${esc(n.nombre)}, ${esc(C.donde(C.lugar(a)))}. ${C.frase(-p.hace, { hoy: 'Postuló hoy.', ayer: 'Postuló ayer.', otro: (f) => `Postuló el ${f}.` })}</p></div>
       <div class="fila-p__fin">${C.estado(cl, icono, txt)}${hitosMini(k)}</div>
       <p class="sigue">${siguePost(p)}</p></a>`;
   };
@@ -348,7 +355,7 @@
     const lista = [...grupos[f]].sort((a, b) => a.hace - b.hace);
     const ya = new Set(E.postulaciones.map((p) => p.aviso));
     const cerca = D.distritosCerca[E.persona.distrito] || [];
-    const paraUsted = E.avisos.filter((a) => !a.estado && !ya.has(a.id) && cerca.includes(C.lugar(a).distrito)).sort((a, b) => a.hace - b.hace).slice(0, 2);
+    const paraUsted = E.avisos.filter((a) => !a.estado && !ya.has(a.id) && estaCerca(a, cerca)).sort((a, b) => a.hace - b.hace).slice(0, 2);
     return {
       titulo: 'Mis postulaciones', corto: 'Postulaciones',
       html: `<div class="pagina">
@@ -399,15 +406,15 @@
         <form class="chat__escribir" data-enviar="mensaje-p" data-id="${p.id}"><label class="oculto" for="msg-p">Su mensaje</label><input class="entrada" id="msg-p" name="t" placeholder="Escriba su mensaje" autocomplete="off"><button class="btn btn-2" type="submit" aria-label="Enviar">${ic('enviar')}</button></form>`}
       </section>`;
     const citaT = p.etapa === 'entrevista'
-      ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(C.cita(p.cita))}</p><p class="chico medio">${esc(n.nombre)}, ${esc(C.lugar(a).distrito)}. Lleve su DNI.</p>
+      ? `<section class="tarjeta bloque"><h3>${ic('calendario')} Su entrevista</h3><p class="cifra" style="font-size:20px">${esc(C.cita(p.cita))}</p><p class="chico medio">${esc(n.nombre)}, ${esc(C.donde(C.lugar(a)))}. Lleve su DNI.</p>
           ${p.confirmada ? C.estado('ok', 'checkCirculo', 'Confirmó que va. El negocio ya lo sabe.') : `<button class="btn btn-1 btn-ancho" data-accion="confirmar-cita" data-id="${p.id}">Confirmar que voy</button><button class="btn btn-3 btn-ancho" data-accion="no-puedo" data-id="${p.id}">No puedo ir ese día</button>`}</section>` : '';
     return {
       titulo: a.puesto, corto: 'Postulación',
       html: `<div class="pagina">
         <div class="enc"><a class="volver" href="#postulaciones">${ic('izq', 'ic-16')}Mis postulaciones</a>
-          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada"><a class="enlace" href="#negocio-${n.id}">${esc(n.nombre)}</a>, ${esc(C.lugar(a).distrito)}. ${C.estado(...ETAPA[C.lectura(p)].slice(0, 3))}</p></div></div>
+          <div><h1>${esc(a.puesto)}</h1><p class="enc__bajada"><a class="enlace" href="#negocio-${n.id}">${esc(n.nombre)}</a>, ${esc(C.donde(C.lugar(a)))}. ${C.estado(...ETAPA[C.lectura(p)].slice(0, 3))}</p></div></div>
         <div class="dos-col">
-          <div class="bloque">${camino}${chat}</div>
+          <div class="bloque">${C.lugar(a).antes && !C.TERMINADAS.includes(lee) ? `<div class="aviso-s aviso">${ic('pin')}<span><b>El distrito de este puesto cambió.</b> Antes: ${esc(C.donde(C.lugar(a).antes))}. Ahora: ${esc(C.donde(C.lugar(a)))}.</span></div>` : ''}${camino}${chat}</div>
           <aside class="pegado">
             ${citaT}
             <section class="tarjeta bloque"><h3>El aviso</h3><p class="cifra" style="font-size:20px">${C.pagoLargo(a)}</p><p class="chico medio">${esc(a.horario)}.</p><a class="enlace chico" href="#aviso-${a.id}">Ver el aviso${ic('der', 'ic-16')}</a></section>
@@ -511,7 +518,9 @@
   }
   C.V.perfil = () => {
     const E = C.E, p = E.persona;
-    const reqs = [...new Set(E.avisos.flatMap((a) => a.requisitos))].sort();
+    // Lo que solo se enseña en el local no es algo que la persona pueda traer (RF-TAL-30).
+    const seTrae = (x) => C.requisito(x.r).grupos.some((g) => g !== 'ensena');
+    const reqs = [...new Set(E.avisos.flatMap((a) => C.nombresPedidos({ requisitos: a.requisitos.filter(seTrae) })))].sort();
     const oficios = [...new Set([...p.oficios, ...D.masPedidos])];
     const horarios = ['Mañanas', 'Tardes', 'Noches', 'Madrugadas', 'Fines de semana'];
     const distritos = [...new Set([...D.negocios.map((n) => n.distrito), 'Ate', 'Los Olivos'])].sort();
@@ -661,7 +670,7 @@
     return {
       titulo: 'Entrar', corto: 'Entrar',
       html: `<div class="pagina pagina-entrar"><div class="tarjeta bloque">
-        <div>${C.lema(tipo)}<h1>Entre a Talento</h1><p class="medio">${tipo === 'negocio' ? 'Publique hasta 3 avisos al mes sin pagar nada y reciba postulantes con sus requisitos a la vista.' : 'Postule con un toque, guarde avisos y vea en qué va cada postulación.'}</p></div>
+        <div>${C.lema(tipo)}<h1>Entre a Talento</h1><p class="medio">${tipo === 'negocio' ? 'Publique hasta 3 avisos al mes sin pagar nada y conozca a quienes postulan.' : 'Postule con un toque, guarde avisos y vea en qué va cada postulación.'}</p></div>
         ${C.pildoras('quien', [{ v: 'persona', t: 'Busco trabajo' }, { v: 'negocio', t: 'Busco gente' }], tipo, { leyenda: '¿Qué busca?', cambio: 'entrar-tipo' })}
         <form class="bloque" data-enviar="entrar" data-tipo="${tipo}">
           <div class="campo"><label for="en-cel">Su celular</label><div class="prefijo"><span>+51</span><input id="en-cel" class="entrada" inputmode="numeric" autocomplete="tel-national" value="${tipo === 'negocio' ? '912 345 678' : '987 654 321'}"></div><p class="ayuda">Le enviamos un código de 6 números. No necesita contraseña.</p></div>
@@ -692,8 +701,7 @@
       if (i >= 0) { E.guardados.splice(i, 1); C.render(); C.toast('Lo quitó de guardados.', { accion: 'Deshacer', fn: () => { E.guardados.push(id); C.render(); } }); }
       else { E.guardados.push(id); C.render(); C.toast('Guardado. Le avisamos si está por vencer.'); }
     },
-    compartir: (el) => { const url = `talento.coddvisor.com/${el.dataset.id}`; try { navigator.clipboard?.writeText('https://' + url); } catch { /* sin portapapeles */ } C.toast(`Enlace copiado: ${url}. Péguelo en WhatsApp.`); },
-    tengo: (el) => { const E = C.E; if (!E.persona.tiene.includes(el.dataset.req)) E.persona.tiene.push(el.dataset.req); C.render(); C.toast('Lo marcó en su perfil. Sirve para todos los avisos.'); },
+    compartir: (el) => { const url = C.direccion(C.aviso(el.dataset.id)); try { navigator.clipboard?.writeText('https://' + url); } catch { /* sin portapapeles */ } C.toast(`Enlace copiado: ${url}. Péguelo en WhatsApp.`); },
     postular: (el) => abrirPostular(el.dataset.id),
     'enviar-postulacion': (el) => {
       const E = C.E, panel = C.capaArriba(), a = C.aviso(el.dataset.id);
@@ -885,7 +893,7 @@
     },
     aviso: {
       mejora: ['Arriba, un resumen del puesto en una frase.', 'Seis bloques con la misma forma, en el orden en que se decide: lo que hará, lo que se lleva a casa, lo que piden, la respuesta, el paso siguiente y el trato.', 'La barra de abajo con «Quiero postular» queda a la vista mientras se lee.'],
-      nuevo: ['«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Ya lo tengo»: marca un requisito sin salir del aviso.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.'],
+      nuevo: ['«Lo que hará»: las tareas del día, una por línea, con el horario y el distrito.', '«Lo que se lleva a casa»: el sueldo, el pago por hora y los beneficios.', '«Qué le piden»: lo indispensable, lo que suma y lo que se enseña allí. Puede postular siempre.', 'La zona de la sede en un mapa: el círculo, nunca la dirección exacta.'],
       decidir: ['¿El descuento de pensión muestra ONP y AFP, o solo ONP como referencia?', 'Las fotos del local: ¿las sube el negocio o se toman en la verificación?'],
     },
     postulaciones: {

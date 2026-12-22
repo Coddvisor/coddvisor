@@ -57,10 +57,10 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "22P02":
       return DATOS_INVALIDOS;
     case "CV055":
-    case "40P01":
-    case "55P03":
-    case "40001":
-      // Se cruzó con otra operación: nada quedó a medias y se repite con el mismo op_id.
+      // La base frenó por su cuenta: nada quedó a medias y se repite con el
+      // mismo op_id. Los cinco fallos de la base que se repiten (40P01, 40001,
+      // 55P03, 57014, QUEUE_TIMEOUT) no se traducen aquí: suben a alFallar,
+      // que los traduce para todo el servidor.
       return { status: 503, clave: "identidad.errores.intente_de_nuevo" };
     default:
       return null;

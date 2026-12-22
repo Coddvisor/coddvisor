@@ -10,6 +10,14 @@ export type Navegar = (href: string) => void;
 
 export const NavegacionDelCatalogo = createContext<Navegar | undefined>(undefined);
 
+/**
+ * Si el clic es uno simple, de los que cambian de página aquí mismo: con el botón principal y sin
+ * Ctrl, Cmd, Mayúsculas ni Alt. Los demás abren otra pestaña o ventana, y eso lo decide el navegador.
+ */
+export function esClicSimple(e: MouseEvent<HTMLAnchorElement>): boolean {
+  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}
+
 export function EnlaceDeLaPagina({
   href,
   onClick,
@@ -21,11 +29,7 @@ export function EnlaceDeLaPagina({
     if (
       !navegar ||
       e.defaultPrevented ||
-      e.button !== 0 ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.shiftKey ||
-      e.altKey ||
+      !esClicSimple(e) ||
       (resto.target !== undefined && resto.target !== "_self")
     )
       return;

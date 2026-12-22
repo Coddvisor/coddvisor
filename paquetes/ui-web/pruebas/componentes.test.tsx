@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { confirmacion, marco, pagina, panelLateral } from "@coddvisor/ui-recetas";
+import type { MouseEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
@@ -12,10 +13,14 @@ import {
   AreaDeTexto,
   AvisoDeError,
   AvisoFijo,
+  BarraDeAccion,
+  BarraDeAvance,
   Boton,
   CampoDeTexto,
   Casilla,
+  Cifra,
   Confirmacion,
+  ConIniciales,
   Conversacion,
   CopiarEnlace,
   DosColumnas,
@@ -23,10 +28,12 @@ import {
   Encabezado,
   GrupoDeCasillas,
   IconoEntrar,
+  IconoMaletin,
   Iniciales,
   LineaDeTiempo,
   ListaDeDatos,
   ListaDeFilas,
+  ListaYDetalle,
   Marco,
   MensajePasajero,
   Menu,
@@ -38,9 +45,11 @@ import {
   ProveedorDeMensajes,
   Selector,
   Tarjeta,
+  TarjetaDeCifra,
   Titulo,
   Vacio,
 } from "../src/index.ts";
+import { esClicSimple } from "../src/navegacion.tsx";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
 
@@ -140,6 +149,18 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.strictEqual(sinNombre.replace(/<[^>]+>/g, ""), "");
   });
 
+  it("EX-08, EX-18: junto a sus iniciales va lo que se sabe de la persona, y las iniciales no se anuncian", () => {
+    const h = html(
+      <ConIniciales nombre="Rosa Quispe">
+        <span>Rosa Quispe (usted)</span>
+        <span>rosa@example.com</span>
+      </ConIniciales>,
+    );
+    assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>RQ<\/span>/);
+    assert.include(h, "Rosa Quispe (usted)");
+    assert.include(h, "rosa@example.com");
+  });
+
   it("EX-08, EX-11: el mensaje pasajero se anuncia como estado y «Deshacer» es optativo", () => {
     // Un estado se anuncia sin quitarle el foco a nadie: la región es status y polite, nunca alert.
     const region = html(<ProveedorDeMensajes>{null}</ProveedorDeMensajes>);
@@ -179,6 +200,117 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.isNotNull(region);
     assert.strictEqual(region?.[1], "");
     assert.lengthOf([...h.matchAll(/role="status"/g)], 1);
+  });
+
+  it("EX-08, EX-21: la tarjeta con su cifra lleva la cifra primero, el título como enlace de toda la tarjeta, sus datos y sus partes con cuántas más hay", () => {
+    const h = html(
+      <TarjetaDeCifra
+        cifra="S/ 1,300.00"
+        unidad="al mes"
+        titulo="Cajera"
+        href="/trabajos/1"
+        datos={["Comas", "Publicado hoy"]}
+        partes={["Una", "Dos", "Tres"]}
+        resto="y 17 opciones más"
+      />,
+    );
+    // La cifra va antes del título; el título es un h2 con el enlace dentro.
+    assert.match(
+      h,
+      /^<article[^>]*><p[^>]*><span[^>]*>S\/ 1,300\.00<\/span><span[^>]*>al mes<\/span><\/p><h2[^>]*><a[^>]*href="\/trabajos\/1"[^>]*>Cajera<\/a><\/h2>/,
+    );
+    // Toda la tarjeta se toca: el enlace la cubre, y la tarjeta muestra el anillo del foco.
+    assert.match(h, /<a[^>]*class="[^"]*after:absolute[^"]*after:inset-0/);
+    assert.match(h, /<article[^>]*class="[^"]*relative[^"]*has-\[a:focus-visible\]:outline-solid/);
+    // Los datos no son una lista: la lista es solo de las partes, y después cuántas más.
+    assert.equal(h.match(/<li>/g)?.length, 3);
+    assert.match(h, /<\/ul><p[^>]*>y 17 opciones más<\/p><\/article>$/);
+    // Ni una sombra en reposo: solo la luz hacia adentro.
+    assert.notMatch(h, /shadow-(sm|md|lg)\b/);
+  });
+
+  it("EX-08: la tarjeta elegida lo dice con aria-current y el borde del enlace; sin partes, no hay lista", () => {
+    const elegida = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" elegida />);
+    assert.match(elegida, /<a[^>]*aria-current="true"/);
+    assert.match(elegida, /<article[^>]*class="[^"]*border-link/);
+    assert.notMatch(elegida, /<ul|<li/);
+    const comun = html(<TarjetaDeCifra cifra="S/ 60.00" titulo="Cajera" href="/x" nivel={3} />);
+    assert.notMatch(comun, /aria-current/);
+    assert.match(comun, /<h3[^>]*><a/);
+  });
+
+  it("EX-08: solo un clic simple cambia de página aquí mismo; con Ctrl, Cmd, Mayúsculas, Alt o la rueda, el navegador abre otra pestaña", () => {
+    const clic = (c: Partial<MouseEvent<HTMLAnchorElement>>) =>
+      ({
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        ...c,
+      }) as MouseEvent<HTMLAnchorElement>;
+    assert.isTrue(esClicSimple(clic({})));
+    for (const c of [
+      { ctrlKey: true },
+      { metaKey: true },
+      { shiftKey: true },
+      { altKey: true },
+      { button: 1 },
+    ])
+      assert.isFalse(esClicSimple(clic(c)), JSON.stringify(c));
+  });
+
+  it("EX-08: la lista y el detalle: la lista nombrada, un elemento por fila, y el lado del detalle nombrado; sin nada elegido, dice qué hacer", () => {
+    const sin = html(
+      <ListaYDetalle
+        nombreDeLaLista="Avisos"
+        elementos={[
+          { clave: "1", nodo: "Cajera" },
+          { clave: "2", nodo: "Mozo" },
+        ]}
+        nombreDelDetalle="El aviso elegido"
+        detalle={null}
+        sinElegir="Elija un aviso de la lista para verlo aquí."
+      />,
+    );
+    assert.match(sin, /<ul[^>]*aria-label="Avisos"[^>]*><li>Cajera<\/li><li>Mozo<\/li><\/ul>/);
+    assert.match(
+      sin,
+      /<aside[^>]*aria-label="El aviso elegido"[^>]*>.*<h2[^>]*>Elija un aviso de la lista para verlo aquí\.<\/h2>/s,
+    );
+    // Sin nada elegido, el teléfono no muestra el lado del detalle; la lista, sí.
+    assert.match(sin, /<aside[^>]*class="[^"]*max-desktop:hidden/);
+    assert.notMatch(sin, /<div class="[^"]*max-desktop:hidden[^"]*"><ul/);
+  });
+
+  it("EX-08: con algo elegido, el detalle reemplaza al texto, y en el teléfono se ve solo él", () => {
+    const con = html(
+      <ListaYDetalle
+        nombreDeLaLista="Avisos"
+        elementos={[{ clave: "1", nodo: "Cajera" }]}
+        nombreDelDetalle="El aviso elegido"
+        detalle={<Titulo nivel={2}>Cajera</Titulo>}
+        sinElegir="Elija un aviso de la lista para verlo aquí."
+      />,
+    );
+    assert.notInclude(con, "Elija un aviso");
+    assert.match(con, /<div class="[^"]*max-desktop:hidden[^"]*"><ul/);
+    assert.notMatch(con, /<aside[^>]*class="[^"]*max-desktop:hidden/);
+  });
+
+  it("EX-08: una lista vacía muestra su pantalla vacía en lugar de una lista sin filas", () => {
+    const vacia = html(
+      <ListaYDetalle
+        nombreDeLaLista="Avisos"
+        elementos={[]}
+        vacio={<Vacio titulo="Todavía no hay avisos." />}
+        nombreDelDetalle="El aviso elegido"
+        detalle={null}
+        sinElegir="Elija un aviso."
+      />,
+    );
+    assert.include(vacia, "Todavía no hay avisos.");
+    assert.notMatch(vacia, /<ul/);
   });
 
   it("EX-08, EX-14: la pantalla vacía dice qué pasa con un título, un ícono decorativo y, si lo hay, el siguiente paso", () => {
@@ -276,6 +408,22 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
     );
+  });
+
+  it("EX-08, EX-17: la portada lleva su rótulo arriba del título, en la letra de máquina, y sin rótulo no deja nada", () => {
+    const h = html(
+      <Encabezado
+        portada
+        antetitulo="Muestre su talento"
+        titulo="Trabajos cerca de usted"
+        bajada="Sin pagar nada."
+      />,
+    );
+    assert.match(
+      h,
+      /<p[^>]*class="[^"]*font-mono[^"]*uppercase[^"]*"[^>]*>Muestre su talento<\/p>.*<h1/s,
+    );
+    assert.notInclude(html(<Encabezado portada titulo="Trabajos" />), "uppercase");
   });
 
   it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {
@@ -424,8 +572,17 @@ describe("ui-web: los componentes del catálogo", () => {
     );
     assert.match(h, /<button[^>]*type="button"/);
     assert.match(h, /aria-busy="true"/);
-    assert.match(h, /disabled=""/);
+    // No se toca (aria-disabled), pero no suelta el foco: no lleva disabled (WCAG 2.4.3).
+    assert.match(h, /aria-disabled="true"/);
+    assert.notMatch(h, /\sdisabled=""/);
     assert.include(h, "bg-primary");
+    // Tampoco si la pantalla lo apaga mientras trabaja.
+    const apagado = html(
+      <Boton cargando disabled>
+        Guardar
+      </Boton>,
+    );
+    assert.notMatch(apagado, /\sdisabled=""/);
     const secundario = html(<Boton type="submit">Guardar</Boton>);
     assert.notInclude(secundario, "bg-primary");
   });
@@ -446,6 +603,14 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(ocupado, 'data-icono="entrar"');
     assert.include(ocupado, 'data-icono="espera"');
     assert.include(ocupado, "disabled:not-aria-busy:opacity");
+  });
+
+  it("RF-TAL-19: la casilla que trabaja se ve trabajando, y quieta no lleva reloj", () => {
+    const quieta = html(<Casilla etiqueta="Silenciar" />);
+    const ocupada = html(<Casilla etiqueta="Silenciar" cargando />);
+    assert.notInclude(quieta, 'data-icono="espera"');
+    assert.include(ocupada, 'data-icono="espera"');
+    assert.include(ocupada, "has-aria-busy:cursor-progress");
   });
 
   // Hasta el 11-dic-2026 ningún componente llevaba el logo de otra empresa, y entrar con Google era el
@@ -523,6 +688,87 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, new RegExp(`<section[^>]*aria-labelledby="${id}"`));
   });
 
+  it("EX-08: la tarjeta con ícono lo pone antes de su título, decorativo, y la región sigue con su nombre", () => {
+    const h = html(
+      <Tarjeta titulo="Lo que hará" icono={<IconoMaletin />}>
+        <p>Cobrar</p>
+      </Tarjeta>,
+    );
+    const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Lo que hará<\/h2>/.exec(h)?.[1];
+    assert.isString(id);
+    assert.match(h, new RegExp(`<section[^>]*aria-labelledby="${id}"`));
+    // El ícono va antes del título y no se anuncia.
+    assert.isBelow(h.indexOf('data-icono="maletin"'), h.indexOf("Lo que hará"));
+    assert.match(h, /<svg[^>]*data-icono="maletin"[^>]*aria-hidden="true"/);
+    // Sin ícono, ni su columna.
+    assert.notMatch(html(<Tarjeta titulo="Su negocio">x</Tarjeta>), /grid-cols/);
+  });
+
+  it("EX-08: la tarjeta de un paso lleva su número antes del título, sin que el lector lo repita", () => {
+    const h = html(
+      <Tarjeta titulo="El puesto" paso={1}>
+        <p>Qué hará</p>
+      </Tarjeta>,
+    );
+    assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>1<\/span><h2[^>]*>El puesto<\/h2>/);
+  });
+
+  it("EX-08: la cifra grande dice su número y, al lado, su unidad; sin unidad, solo el número", () => {
+    assert.match(
+      html(<Cifra numero="S/ 1,130.00" unidad="al mes" />),
+      /^<p[^>]*><span[^>]*>S\/ 1,130.00<\/span><span[^>]*>al mes<\/span><\/p>$/,
+    );
+    assert.notInclude(html(<Cifra numero="S/ 60.00" />), "al mes");
+  });
+
+  // Como en coddvisor.com (17-dic-2026): el importe va en la letra del texto, en negrita; la de máquina
+  // queda para los rótulos chicos.
+  it("EX-17: la cifra grande y la de la tarjeta van en la letra del texto, en negrita, no en la de máquina", () => {
+    const numero = (h: string) => /<span class="([^"]*)">S\/ 1,130.00<\/span>/.exec(h)?.[1] ?? "";
+    for (const h of [
+      html(<Cifra numero="S/ 1,130.00" unidad="al mes" />),
+      html(<TarjetaDeCifra cifra="S/ 1,130.00" titulo="Cajera" href="/x" />),
+    ]) {
+      const c = numero(h).split(/\s+/);
+      assert.include(c, "font-sans", h);
+      assert.include(c, "font-bold", h);
+      assert.notInclude(c, "font-mono", h);
+    }
+  });
+
+  it("EX-08, EX-17: el título de una tarjeta con ícono es un rótulo: chico, en la letra de máquina y en mayúsculas", () => {
+    const h = html(
+      <Tarjeta titulo="Lo que hará" icono={<IconoMaletin />}>
+        <p>Cobrar</p>
+      </Tarjeta>,
+    );
+    const c = /<h2[^>]*class="([^"]*)"[^>]*>Lo que hará<\/h2>/.exec(h)?.[1]?.split(/\s+/) ?? [];
+    for (const clase of ["font-mono", "font-bold", "text-eyebrow", "uppercase"])
+      assert.include(c, clase);
+    // La de un paso sigue siendo un título.
+    const paso = html(
+      <Tarjeta titulo="El puesto" paso={1}>
+        x
+      </Tarjeta>,
+    );
+    assert.notMatch(paso, /<h2[^>]*uppercase/);
+  });
+
+  it("EX-08, EX-10: la barra de acción lleva su nota y la acción que recibe, y queda fija abajo", () => {
+    const h = html(
+      <BarraDeAccion nota="Postular no le cuesta nada.">
+        <Boton intent="principal">Quiero postular</Boton>
+      </BarraDeAccion>,
+    );
+    assert.match(
+      h,
+      /^<div data-barra-de-accion=""[^>]*class="[^"]*\bsticky\b[^"]*\bmax-desktop:bottom-tabbar\b/,
+    );
+    assert.isBelow(h.indexOf("Postular no le cuesta nada."), h.indexOf("Quiero postular"));
+    // Sin nota, solo la acción.
+    assert.notInclude(html(<BarraDeAccion>x</BarraDeAccion>), "<p");
+  });
+
   it("RF-TAL-08: el área de texto asocia su etiqueta y su error, y marca lo inválido", () => {
     const h = html(<AreaDeTexto etiqueta="Su experiencia" error="Es muy largo" />);
     const id = /<textarea[^>]*\sid="([^"]+)"/.exec(h)?.[1];
@@ -584,6 +830,24 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.lengthOf([...radios.matchAll(/aria-invalid="true"/g)], 2);
     for (const m of radios.matchAll(/<input[^>]*\sid="([^"]+)"/g))
       assert.include(radios, `for="${m[1]}"`);
+  });
+
+  it("EX-18: la pastilla, en sus dos formas, nunca dice su estado solo con el color: cada tono trae su ícono", () => {
+    const tonos = ["espera", "correcto", "aviso", "cerrado"] as const;
+    for (const forma of ["pastilla", "texto"] as const) {
+      const iconos = tonos.map((tono) => {
+        const h = html(
+          <Pastilla tono={tono} forma={forma}>
+            Situación
+          </Pastilla>,
+        );
+        assert.match(h, /<svg[^>]*aria-hidden="true"/, `${forma}, ${tono}`);
+        return /data-icono="([^"]+)"/.exec(h)?.[1];
+      });
+      assert.lengthOf(new Set(iconos), tonos.length, `${forma}: un ícono distinto por tono`);
+    }
+    // La forma de texto no lleva el fondo de la pastilla.
+    assert.notMatch(html(<Pastilla forma="texto">Enviada</Pastilla>), /bg-/);
   });
 
   it("RF-TAL-09: la pastilla dice la situación con ícono y texto, y la línea de tiempo es una lista ordenada", () => {
@@ -797,6 +1061,22 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /class="[^"]*\bgrid\b[^"]*desktop:grid-cols-/);
   });
 
+  it("EX-08: con algo arriba, el lado va justo después en el teléfono, y en la computadora a su lado", () => {
+    const h = html(
+      <DosColumnas
+        arriba={<p>El camino</p>}
+        lado={<p>Su entrevista</p>}
+        nombreDelLado="Su entrevista"
+      >
+        <p>La conversación</p>
+      </DosColumnas>,
+    );
+    // En el orden de la página (el del teléfono): lo de arriba, el lado y lo demás.
+    assert.match(h, /El camino.*<aside[^>]*>.*Su entrevista.*<\/aside>.*La conversación/s);
+    // En la computadora, el lado ocupa las dos filas de la segunda columna.
+    assert.match(h, /<aside[^>]*class="[^"]*desktop:row-span-2/);
+  });
+
   it("RF-TAL-13: la conversación es un registro con su nombre, en orden, y el texto va tal cual, sin enlaces", () => {
     const h = html(
       <Conversacion
@@ -900,6 +1180,57 @@ describe("ui-web: los componentes del catálogo", () => {
       /<li[^>]*>.*Lucía.*lucia@example.com.*Encargado en Comas.*Con acceso.*Abrir.*<\/li>/s,
     );
     assert.notInclude(h, "bg-primary");
+  });
+
+  it("EX-21: la barra de avance dice su texto antes, y la barra después no se lee", () => {
+    const h = html(
+      <BarraDeAvance valor={3} maximo={12}>
+        Tiene 3 de 12 postulaciones abiertas.
+      </BarraDeAvance>,
+    );
+    assert.match(h, /Tiene 3 de 12 postulaciones abiertas\..*<span[^>]*aria-hidden="true"/s);
+    assert.include(h, "width:25%");
+    // Nunca pasa de llena ni se rompe sin tope.
+    assert.include(
+      html(
+        <BarraDeAvance valor={15} maximo={12}>
+          Lleno
+        </BarraDeAvance>,
+      ),
+      "width:100%",
+    );
+    assert.include(
+      html(
+        <BarraDeAvance valor={2} maximo={0}>
+          Sin tope
+        </BarraDeAvance>,
+      ),
+      "width:0%",
+    );
+  });
+
+  it("EX-08: una fila con enlace se toca entera: su título es el enlace, y su nota va al final", () => {
+    const h = html(
+      <ListaDeFilas
+        nombre="Mis postulaciones"
+        filas={[
+          {
+            id: "a",
+            titulo: "Ayudante de cocina",
+            href: "/mis-postulaciones/a",
+            detalles: ["Postuló hoy"],
+            estado: <Pastilla>Esperando respuesta</Pastilla>,
+            nota: "Lo que sigue: el negocio le responde.",
+          },
+          { id: "b", titulo: "Cajera" },
+        ]}
+      />,
+    );
+    assert.match(h, /<a[^>]*href="\/mis-postulaciones\/a"[^>]*>Ayudante de cocina<\/a>/);
+    assert.lengthOf([...h.matchAll(/<a /g)], 1);
+    assert.match(h, /Esperando respuesta.*Lo que sigue: el negocio le responde\.<\/[a-z]+><\/li>/s);
+    // Lo que va encima del enlace (un botón o un enlace) se sigue tocando aparte.
+    assert.match(h, /\[&amp;_a\]:relative|\[&_a\]:relative/);
   });
 
   it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {

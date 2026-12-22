@@ -1,10 +1,12 @@
 // La escena de la bienvenida (EX-17, su segunda excepción): el gato de la marca que se asoma sobre la
-// tarjeta de la entrada. Es la cabeza del isotipo, la misma figura y los mismos ojos huecos, con
-// volumen: la propuesta de la maqueta prototipos/entrar/propuesta-icono/gato.svg. No reemplaza a
-// marca/: si se aprueba, la afina quien lleva el dibujo y entra allí en su propia solicitud.
+// tarjeta de la entrada. Es la cabeza del gato solo del logo (C29 de la brújula), con los ojos de los
+// íconos de las apps (el disco azul oscuro y su punto blanco) y con volumen: un degradado ámbar y un
+// brillo. Si el logo o los íconos cambian, cambia aquí también: dos pruebas comparan esta cabeza con
+// marca/logo/coddvisor-isotipo.svg y sus ojos con marca/logo/app/coddvisor-app-iphone-claro.svg.
 //
 // Qué hace, y para qué:
-// - mira lo que tiene el foco y, en la computadora, el puntero: la entrada se siente atendida;
+// - mira lo que tiene el foco y, en la computadora, el puntero: el punto blanco de cada ojo se corre
+//   hacia allí, y vuelve a su lugar del ícono cuando no hay nada que mirar. La entrada se siente atendida;
 // - parpadea cada tanto (scene.cycle.blink-min a blink-max) y flota unos píxeles: está despierto;
 // - cierra los ojos mientras se escribe una contraseña: su clave es privada;
 // - duda ante un error y se contenta al entrar: lo dice la pantalla con `animo`.
@@ -26,24 +28,41 @@ export interface PropsDeLaEscenaDeEntrada {
   readonly compacta?: boolean | undefined;
 }
 
-// El dibujo del isotipo, en su caja de 64: la cara, los ojos (centro y radio del hueco que se ve, que
-// el trazo de 4,2 achica) y la pupila. ALCANCE es cuánto puede correrse la pupila sin salir del hueco.
-const CARA =
-  "M11.5 14L26 26.17H38L52.5 14V40A13.5 13.5 0 0 1 39 53.5H25A13.5 13.5 0 0 1 11.5 40Z" +
-  "M14.6 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM33.4 39.2a8 8 0 1 0 16 0a8 8 0 1 0-16 0Z";
+// La cabeza del gato solo de la marca, tal como la dibuja marca/logo/coddvisor-isotipo.svg. MARCO es
+// su lienzo de 64 y LUGAR, dónde va la cabeza en él (SOLA, en marca/taller/logo/fuente.mjs). Dentro, todo
+// se mide en el lienzo de 100 del ícono de la app, de donde sale la cabeza
+// (marca/taller/icono-app/fuente.mjs): el contorno (CABEZA), el centro de cada ojo (OJOS), su radio
+// (OJO), y su punto blanco: dónde va (PUNTOS, arriba a la derecha del centro de cada ojo) y su radio
+// (PUNTO). Ninguno se inventa aquí.
+const MARCO = "translate(-11.52 -13.9) scale(1.36)";
+const LUGAR = "translate(-0.286 0.044) scale(0.6457)";
+const CABEZA =
+  "M15 59.5V27.5C15 20.5 21 18 26 22.2L39.5 33.7C42 35.8 43.5 36.3 46.5 36.3H53.5C56.5 36.3 58 35.8 60.5 33.7" +
+  "L74 22.2C79 18 85 20.5 85 27.5V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z";
+// La caja de esa cabeza en su lienzo, de oreja a mentón (CABEZA_CAJA en la misma fuente): con ella, el
+// párpado toma el degradado de la cara tal como cae sobre la cabeza entera, y no uno propio.
+const CAJA = "translate(15 19.9) scale(70 64.6)";
 const OJOS = [
-  { x: 22.6, y: 39.2 },
-  { x: 41.4, y: 39.2 },
+  { x: 36.2, y: 54 },
+  { x: 63.8, y: 54 },
 ] as const;
-const HUECO = 5.95;
-const PUPILA = 2.6;
-const ALCANCE = HUECO - PUPILA - 0.9;
+const OJO = 9;
+const PUNTOS = [
+  { x: 39.08, y: 50.94 },
+  { x: 66.68, y: 50.94 },
+] as const;
+const PUNTO = 2.3;
+// Lo que la escena le suma. DESCANSO: dónde queda el punto blanco desde el centro de su ojo cuando no
+// hay nada que mirar (su lugar del ícono). ALCANCE: cuánto puede alejarse de ese centro al mirar, sin
+// tocar el borde del ojo.
+const DESCANSO = { x: 2.88, y: -3.06 } as const;
+const ALCANCE = OJO - PUNTO - 1.2;
 /** La altura de los ojos, como parte del alto del gato: desde ahí mira. */
-const ALTURA_DE_LOS_OJOS = 0.62;
+const ALTURA_DE_LOS_OJOS = 0.52;
 
 /** Una línea de ojo: cerrado (curva hacia abajo) o contento (hacia arriba). */
 const linea = (o: { x: number; y: number }, curva: number) =>
-  `M${o.x - 4.6} ${o.y + (curva > 0 ? 0 : 1.8)}q4.6 ${curva} 9.2 0`;
+  `M${o.x - 7} ${o.y + (curva > 0 ? 0 : 2.7)}q7 ${curva} 14 0`;
 
 /** Un tiempo de los tokens («4s», «180ms») en milisegundos, o null si no llegó. */
 function milisegundos(valor: string): number | null {
@@ -62,7 +81,9 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
   const [menosMovimiento, setMenosMovimiento] = useState(false);
   const [tapa, setTapa] = useState(false);
   const [parpadea, setParpadea] = useState(false);
-  const [mira, setMira] = useState<readonly [number, number]>([0, 0]);
+  // Hacia dónde mira: cuánto se aleja el punto blanco del centro del ojo. Sin nada que mirar (null),
+  // el punto descansa donde lo pone el ícono.
+  const [mira, setMira] = useState<readonly [number, number] | null>(null);
 
   // Lo que se repite solo (parpadear, flotar) se detiene si no se ve, si la pestaña está oculta, si
   // la persona detuvo el fondo o pidió menos movimiento. Mirar solo se detiene en los tres primeros.
@@ -135,10 +156,11 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
     };
   }, []);
 
-  // Mira lo que tiene el foco y, en la computadora, el puntero. Con menos movimiento mira de frente.
+  // Mira lo que tiene el foco y, en la computadora, el puntero. Con menos movimiento no mira: el punto
+  // blanco se queda donde lo pone el ícono.
   useEffect(() => {
     if (menosMovimiento) {
-      setMira([0, 0]);
+      setMira(null);
       return;
     }
     if (!atenta) return;
@@ -157,7 +179,7 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
     function alFoco() {
       const activo = document.activeElement;
       if (!activo || activo === document.body) {
-        setMira([0, 0]);
+        setMira(null);
         return;
       }
       const caja = activo.getBoundingClientRect();
@@ -192,7 +214,9 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
   }, [atenta, menosMovimiento]);
 
   const s = escenaDeEntrada();
-  const [x, y] = animo === "contento" ? [0, 0] : mira;
+  // Lo que se corre el punto blanco desde su lugar del ícono.
+  const [x, y] =
+    animo === "contento" || !mira ? [0, 0] : [mira[0] - DESCANSO.x, mira[1] - DESCANSO.y];
   return (
     <div
       ref={raiz}
@@ -218,67 +242,73 @@ export function EscenaDeEntrada({ animo = "normal", compacta = false }: PropsDeL
             <stop offset="0" className={s.brillo()} />
             <stop offset="1" className={s.brilloFin()} />
           </radialGradient>
-          <radialGradient id={`${id}-cuenca`} cx="0.5" cy="0.38" r="0.6">
-            <stop offset="0" className={s.cuenca()} />
-            <stop offset="1" className={s.cuencaHonda()} />
-          </radialGradient>
-          <radialGradient id={`${id}-pupila`} cx="0.4" cy="0.35" r="0.7">
-            <stop offset="0" className={s.pupilaLuz()} />
-            <stop offset="1" className={s.pupila()} />
+          {/* La cara y su brillo, medidos en el lienzo de la cabeza: los pinta cada párpado. */}
+          <linearGradient
+            id={`${id}-cara-fija`}
+            href={`#${id}-cara`}
+            gradientUnits="userSpaceOnUse"
+            gradientTransform={CAJA}
+          />
+          <radialGradient
+            id={`${id}-brillo-fijo`}
+            href={`#${id}-brillo`}
+            gradientUnits="userSpaceOnUse"
+            gradientTransform={CAJA}
+          />
+          {/* El ojo recoge algo de luz abajo, al centro, como en los íconos. */}
+          <radialGradient id={`${id}-ojo`} cx="0.5" cy="0.82" r="0.45">
+            <stop offset="0" className={s.ojoLuz()} />
+            <stop offset="1" className={s.ojo()} />
           </radialGradient>
         </defs>
         <g className={s.cuerpo()}>
-          <g transform="translate(-11.52 -13.9) scale(1.36)">
+          <g transform={MARCO}>
             <g className={s.cabeza()}>
-              {/* El trazo redondea las puntas, como en el isotipo, y con el mismo degradado dibuja un borde de luz. */}
-              <path
-                d={CARA}
-                fillRule="evenodd"
-                fill={`url(#${id}-cara)`}
-                stroke={`url(#${id}-cara)`}
-                strokeWidth="4.2"
-                strokeLinejoin="round"
-              />
-              <path d={CARA} fillRule="evenodd" fill={`url(#${id}-brillo)`} />
-              {OJOS.map((o) => (
-                <circle key={o.x} cx={o.x} cy={o.y} r={HUECO} fill={`url(#${id}-cuenca)`} />
-              ))}
-              <g data-mirada="" className={s.mirada()} style={{ translate: `${x}px ${y}px` }}>
+              <g transform={LUGAR}>
+                {/* Sin borde: la cabeza ya trae sus puntas redondas, y un borde la engordaría. */}
+                <path d={CABEZA} fill={`url(#${id}-cara)`} />
+                <path d={CABEZA} fill={`url(#${id}-brillo)`} />
                 {OJOS.map((o) => (
-                  <g key={o.x}>
-                    <circle cx={o.x} cy={o.y} r={PUPILA} fill={`url(#${id}-pupila)`} />
-                    <circle cx={o.x - 0.9} cy={o.y - 0.9} r="0.8" className={s.chispa()} />
-                  </g>
+                  <circle key={o.x} cx={o.x} cy={o.y} r={OJO} fill={`url(#${id}-ojo)`} />
+                ))}
+                <g data-mirada="" className={s.mirada()} style={{ translate: `${x}px ${y}px` }}>
+                  {PUNTOS.map((o) => (
+                    <circle key={o.x} cx={o.x} cy={o.y} r={PUNTO} className={s.punto()} />
+                  ))}
+                </g>
+                {/* El párpado es la misma cara, con su brillo: cerrado, no deja un disco de otro tono. */}
+                {OJOS.flatMap((o) =>
+                  ["cara-fija", "brillo-fijo"].map((tono) => (
+                    <circle
+                      key={`${o.x}-${tono}`}
+                      cx={o.x}
+                      cy={o.y}
+                      r={OJO + 0.6}
+                      fill={`url(#${id}-${tono})`}
+                      className={s.parpado()}
+                      onAnimationEnd={() => setParpadea(false)}
+                    />
+                  )),
+                )}
+                {OJOS.map((o) => (
+                  <path
+                    key={o.x}
+                    d={linea(o, 4.8)}
+                    strokeWidth="2.7"
+                    strokeLinecap="round"
+                    className={s.lineaCerrada()}
+                  />
+                ))}
+                {OJOS.map((o) => (
+                  <path
+                    key={o.x}
+                    d={linea(o, -5.4)}
+                    strokeWidth="2.7"
+                    strokeLinecap="round"
+                    className={s.lineaContenta()}
+                  />
                 ))}
               </g>
-              {OJOS.map((o) => (
-                <circle
-                  key={o.x}
-                  cx={o.x}
-                  cy={o.y}
-                  r={HUECO + 0.4}
-                  className={s.parpado()}
-                  onAnimationEnd={() => setParpadea(false)}
-                />
-              ))}
-              {OJOS.map((o) => (
-                <path
-                  key={o.x}
-                  d={linea(o, 3.2)}
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  className={s.lineaCerrada()}
-                />
-              ))}
-              {OJOS.map((o) => (
-                <path
-                  key={o.x}
-                  d={linea(o, -3.6)}
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  className={s.lineaContenta()}
-                />
-              ))}
             </g>
           </g>
         </g>

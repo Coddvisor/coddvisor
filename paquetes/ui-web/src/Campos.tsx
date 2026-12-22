@@ -2,7 +2,7 @@
 // leídos con el campo, y lo inválido marcado (EX-18).
 import { areaDeTexto, campo, grupo, type PropsDeGrupo } from "@coddvisor/ui-recetas";
 import { type ComponentProps, type ReactNode, useId } from "react";
-import { IconoAlerta } from "./Iconos.tsx";
+import { IconoAlerta, IconoEspera } from "./Iconos.tsx";
 
 interface Comunes {
   readonly etiqueta: ReactNode;
@@ -178,13 +178,24 @@ function PieDelGrupo({
   );
 }
 
-/** Una casilla sola, como aceptar algo: su texto es la etiqueta y se toca en todo su ancho. */
+/**
+ * Una casilla sola, como aceptar algo: su texto es la etiqueta y se toca en todo su ancho.
+ * Con `cargando`, mientras su cambio viaja, no cambia otra vez ni suelta el foco, como el botón,
+ * y muestra su reloj (EX-20).
+ */
 export function Casilla({
   etiqueta,
   ayuda,
   error,
+  cargando = false,
+  disabled,
+  onClick,
+  onChange,
   ...resto
-}: Comunes & Omit<ComponentProps<"input">, "className" | "style" | "id" | "type">) {
+}: Comunes & { readonly cargando?: boolean } & Omit<
+    ComponentProps<"input">,
+    "className" | "style" | "id" | "type"
+  >) {
   const s = grupo();
   const d = useDescripcion(ayuda, error);
   return (
@@ -194,11 +205,22 @@ export function Casilla({
           {...resto}
           type="checkbox"
           id={d.id}
+          disabled={!cargando && disabled === true}
+          aria-disabled={cargando || undefined}
+          aria-busy={cargando || undefined}
+          onClick={(e) => {
+            if (cargando) return e.preventDefault();
+            onClick?.(e);
+          }}
+          onChange={(e) => {
+            if (!cargando) onChange?.(e);
+          }}
           aria-describedby={d.describe}
           aria-invalid={error ? true : undefined}
           className={s.control()}
         />
         <span className={s.texto()}>{etiqueta}</span>
+        {cargando ? <IconoEspera clase={s.espera()} /> : null}
       </label>
       <PieDelGrupo idAyuda={d.idAyuda} ayuda={ayuda} idError={d.idError} error={error} />
     </div>

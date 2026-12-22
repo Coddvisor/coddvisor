@@ -8,7 +8,7 @@
 // Corre con PGlite (PostgreSQL 17), con las migraciones de verdad y con un
 // conjunto pequeño que se les parece.
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { ARCHIVO_CANDADO, type Candado, leerJson } from "../candado.ts";
+import { type Candado, leerCandado } from "../candado.ts";
 import {
   confirmarProyecto,
   FaltaDelMigrador,
@@ -18,7 +18,7 @@ import {
   planear,
   SE_CERRO_LA_TRANSACCION,
 } from "../migrar.ts";
-import { listarMigraciones } from "../publico.ts";
+import { migracionesDe } from "../publico.ts";
 import { baseMigrada } from "./apoyo.ts";
 import {
   anotadas,
@@ -46,13 +46,13 @@ async function intentar(f: () => Promise<unknown>): Promise<Error> {
 
 describe("RNF-PRO-05: el migrador con las migraciones de verdad", () => {
   const dichas: string[] = [];
-  let migraciones: Awaited<ReturnType<typeof listarMigraciones>>;
+  let migraciones: Awaited<ReturnType<typeof migracionesDe>>;
   let candado: Candado;
   let db: Awaited<ReturnType<typeof baseSinMigrar>>;
   let primera: string[];
   beforeAll(async () => {
-    migraciones = await listarMigraciones();
-    candado = await leerJson<Candado>(ARCHIVO_CANDADO, {});
+    migraciones = await migracionesDe("talento-comunidad");
+    candado = await leerCandado("talento-comunidad");
     db = await baseSinMigrar();
     primera = await migrar({
       migraciones,

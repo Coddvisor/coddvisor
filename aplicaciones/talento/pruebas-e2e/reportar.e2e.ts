@@ -194,11 +194,13 @@ test("RF-TAL-17: alguien sin cuenta reporta un aviso desde la ficha y el equipo 
 
   // 3. El equipo lo ve en su cola: cuántos reportes y el motivo más grave.
   await equipo.goto("/equipo");
-  const enLaCola = equipo.getByRole("region", { name: puesto });
+  // Cada caso es una fila de la tabla, con lo de sus reportes en el renglón de debajo.
+  const enLaCola = equipo.getByRole("row").filter({ hasText: puesto });
+  const suNota = enLaCola.locator("xpath=following-sibling::tr[1]");
   await expect(enLaCola).toContainText(texto("talento.equipo.motivo_de_entrada.reporte"));
-  await expect(enLaCola).toContainText(texto("talento.equipo.reportes_cuantos"));
-  await expect(enLaCola).toContainText(texto("talento.reportes.motivos.cobra_a_quien_postula"));
-  await enLaCola.getByRole("link", { name: texto("talento.equipo.leer") }).click();
+  await expect(suNota).toContainText(texto("talento.equipo.reportes_cuantos"));
+  await expect(suNota).toContainText(texto("talento.reportes.motivos.cobra_a_quien_postula"));
+  await enLaCola.getByRole("link", { name: puesto }).click();
 
   // 4. El caso dice cuántos por motivo, nunca quién, y se desestima.
   const reportes = equipo.getByRole("region", {
@@ -214,4 +216,55 @@ test("RF-TAL-17: alguien sin cuenta reporta un aviso desde la ficha y el equipo 
   // 5. El aviso sigue a la vista.
   await page.goto(`/trabajos/${id}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(puesto);
+});
+
+test("RF-TAL-31: la lista y la dirección de antes llevan a la dirección que se lee", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const puesto = "Ayudante del aviso compartido";
+  const { id, equipo } = await avisoVisible(
+    browser,
+    page,
+    perfilDe(PERSONAS.duenaEnlace),
+    perfilDe(PERSONAS.equipoEnlace),
+    puesto,
+  );
+  await equipo.context().close();
+  // Las palabras se cortan entre palabra y palabra: solo se exige cómo empiezan.
+  const direccion = /\/aviso\/ayudante-del-aviso[a-z0-9-]*-[2-9a-hjkmnp-z]{6}/;
+
+  const anonima = await otraPagina(browser);
+  // En el teléfono la tarjeta lleva a la página del aviso; en la computadora lo abre al lado (EX-08).
+  await anonima.setViewportSize({ width: 375, height: 812 });
+  await anonima.goto("/");
+  await anonima.getByRole("listitem").getByRole("link", { name: puesto }).click();
+  await expect(anonima).toHaveURL(direccion);
+  await expect(anonima.getByRole("heading", { level: 1 })).toHaveText(puesto);
+
+  // La dirección de antes lleva a la nueva y conserva de dónde venía.
+  await anonima.goto(`/trabajos/${id}?de=cartel`);
+  await expect(anonima).toHaveURL(new RegExp(`${direccion.source}\\?de=cartel$`));
+  await expect(anonima.getByRole("heading", { level: 1 })).toHaveText(puesto);
+
+  // Un aviso que no está lo dice así, como su vista previa en el chat, y sin datos suyos: no es una
+  // dirección mal escrita ni una estafa.
+  const yaNoEsta = anonima.getByRole("heading", { level: 1 });
+  await anonima.goto("/aviso/no-existe");
+  await expect(yaNoEsta).toHaveText(texto("talento.enlace.no_esta"));
+  await expect(anonima.getByText(texto("talento.enlace.no_esta_descripcion"))).toBeVisible();
+  await expect(
+    anonima.getByRole("link", { name: texto("talento.no_existe.ir_a_los_avisos") }),
+  ).toBeVisible();
+  // Una dirección que no cabe en la ruta tampoco es un aviso, y no es un error.
+  await anonima.goto(`/aviso/${"a".repeat(201)}`);
+  await expect(yaNoEsta).toHaveText(texto("talento.enlace.no_esta"));
+  // La dirección de antes de un aviso que no está dice lo mismo.
+  await anonima.goto(`/trabajos/${crypto.randomUUID()}`);
+  await expect(yaNoEsta).toHaveText(texto("talento.enlace.no_esta"));
+  // Lo demás que no existe sigue siendo una página que no existe.
+  await anonima.goto("/no-hay-tal-pagina");
+  await expect(yaNoEsta).toHaveText(texto("talento.no_existe.titulo"));
+  await anonima.context().close();
 });

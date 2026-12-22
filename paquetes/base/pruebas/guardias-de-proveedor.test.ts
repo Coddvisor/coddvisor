@@ -163,7 +163,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
         grant usage on schema pgmq to coddvisor_autenticacion;
         grant select on pgmq.q_trabajos to coddvisor_autenticacion;
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(
         faltas.some((f) => f.startsWith("esquema pgmq:") && f.includes("esquema de proveedor")),
         JSON.stringify(faltas),
@@ -178,7 +178,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
   it("BD-01: una tabla en pgmq que pgmq no crea es una falta, aunque no diga qué guarda", async () => {
     await enTransaccion(db, async () => {
       await db.exec("create table pgmq.persona_suelta (dni text, celular text)");
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(
         faltas.some((f) => f.startsWith("pgmq.persona_suelta")),
         "el verificador acepta cualquier tabla en pgmq",
@@ -191,7 +191,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
       await db.exec(
         "create function pgmq.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function pgmq.puerta_trasera() from public;",
       );
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(faltas.some((f) => f.startsWith("pgmq.puerta_trasera")));
     });
   });
@@ -201,7 +201,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
       await db.exec(
         "comment on column pgmq.q_trabajos.message is '[personal] lo que lleva el trabajo'",
       );
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(
         faltas.some((f) => f.startsWith("pgmq.q_trabajos.message")),
         JSON.stringify(faltas),
@@ -216,7 +216,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
 const faltasCon = (sql: string, fn: (faltas: string[]) => void) =>
   enTransaccion(db, async () => {
     await db.exec(sql);
-    fn(await revisarCatalogo(consultar));
+    fn(await revisarCatalogo(consultar, "talento-comunidad"));
   });
 
 describe("BD-01 y BD-05: en pgmq, solo lo que crea pgmq y solo para coddvisor_trabajos", () => {
@@ -586,7 +586,7 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
     assert.deepStrictEqual(
       nuestra(
         "do $$ begin execute pg_catalog.format('alter table %I.%I enable always trigger t', 'nucleo', 'x'); end $$;",
-        "do $$ begin execute format('comment on table nucleo.x is %L', 'una tabla'); end $$;",
+        "do $$ begin execute pg_catalog.format('comment on table nucleo.x is %L', 'una tabla'); end $$;",
         "grant execute on function nucleo.f() to coddvisor_app;",
         "revoke execute on function nucleo.f() from public;",
       ),
@@ -616,7 +616,7 @@ describe("BD-15: en lo nuestro, el SQL de un EXECUTE se lee como el resto", () =
     assert.deepStrictEqual(
       nuestra(
         "-- reemplaza: un ejemplo, para la prueba",
-        "create or replace function nucleo.preparar_tabla(p_tabla regclass, p_clase text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute format('create policy p on %s for all using (%s)', p_tabla, 'true'); end $$;",
+        "create or replace function nucleo.preparar_tabla(p_tabla regclass, p_clase text) returns void language plpgsql set search_path = pg_catalog, pg_temp as $$ begin execute pg_catalog.format('create policy p on %s for all using (%s)', p_tabla, 'true'); end $$;",
       ),
       "",
     );

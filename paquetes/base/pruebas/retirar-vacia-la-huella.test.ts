@@ -45,7 +45,10 @@ describe("RF-TAL-13: retirar vacía también la huella de lo que la persona escr
     assert.strictEqual(antes.rows[0]?.n, 1, "control: su mensaje dejó su operación con huella");
 
     await enPersona(db, p.cuenta, () =>
-      db.query("select empleo.retirar_postulacion(gen_random_uuid(), $1)", [id]),
+      db.query(
+        "select empleo.retirar_postulacion(gen_random_uuid(), $1, empleo.mi_postulacion($1) ->> 'situacionALaVista')",
+        [id],
+      ),
     );
 
     const mensajes = await db.query<{ texto: string | null; cuenta_id: string | null }>(

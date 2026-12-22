@@ -3,7 +3,7 @@
 // le piden un pago ni un plan, y con el cupo lleno se le dice cuándo se libera,
 // nunca que pague para postular antes. Lo que se cobra es al negocio.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { texto } from "@coddvisor/textos";
+import { texto, todas } from "@coddvisor/textos";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { aceptar, escribir, miEntrevista, propuesta } from "./entrevistas-apoyo.ts";
 import {
@@ -144,5 +144,60 @@ describe("RF-TAL-22: a quien busca trabajo no se le cobra", () => {
       await p.n.pedir("/api/talento/mis-postulaciones?pais=PE"),
       "ver sus postulaciones",
     );
+  });
+
+  it("RF-TAL-22: ningún texto que lee la persona en el catálogo habla de pagar, de un plan ni de un precio", () => {
+    // Lo que lee el negocio o el equipo, no la persona: ahí «plan» es lo que el
+    // negocio contrata (RF-TAL-05). Todo lo demás del catálogo es de la persona,
+    // también lo que se agregue mañana: si una pantalla nueva de ella ofreciera
+    // «destacar» o «salir primero», esta prueba falla y obliga a decidirlo.
+    const DEL_NEGOCIO_O_DEL_EQUIPO = [
+      "talento.equipo.",
+      "talento.integrantes.",
+      "talento.editor.",
+      "talento.avisos.",
+      "talento.postulantes.",
+      "talento.postulante.",
+      "talento.entrevista_negocio.",
+      "talento.eventos_negocio.",
+      "talento.situacion_negocio.",
+      "talento.abrir.",
+      "talento.planes.",
+      "talento.motivos_del_equipo.",
+    ];
+    // Errores que solo recibe el negocio, por su plan.
+    const ERRORES_DEL_NEGOCIO = [
+      "talento.errores.demasiadas_opciones",
+      "talento.errores.sin_publicaciones",
+      "talento.errores.sin_lecturas",
+    ];
+    // La advertencia que le dice a la persona lo contrario de cobrar: «Nunca pague».
+    const ADVERTENCIAS = ["talento.conversacion.aviso_datos"];
+
+    const catalogo = Object.entries(todas());
+    const deLaPersona = catalogo.filter(
+      ([clave]) =>
+        clave.startsWith("talento.") &&
+        !DEL_NEGOCIO_O_DEL_EQUIPO.some((n) => clave.startsWith(n)) &&
+        !ERRORES_DEL_NEGOCIO.includes(clave),
+    );
+    // Hay mucho que revisar: si la lista quedara vacía por un cambio de nombres, no revisaría nada.
+    expect(deLaPersona.length).toBeGreaterThan(200);
+
+    const cobran = deLaPersona
+      .filter(([clave]) => !ADVERTENCIAS.includes(clave))
+      .map(([clave, frase]) => ({ clave, cobro: hablaDeCobro(frase) }))
+      .filter((f) => f.cobro.length > 0);
+    expect(cobran).toEqual([]);
+
+    // Controles: el detector ve un cobro de verdad, las excepciones existen y
+    // dicen lo contrario de cobrar, y lo del negocio sí habla de su plan.
+    expect(hablaDeCobro("Pague S/ 10 y salga primero con su plan premium")).not.toEqual([]);
+    for (const clave of ADVERTENCIAS) {
+      expect(hablaDeCobro(todas()[clave] ?? ""), clave).not.toEqual([]);
+      expect(todas()[clave], clave).toMatch(/Nunca pague/);
+    }
+    for (const clave of ERRORES_DEL_NEGOCIO)
+      expect(hablaDeCobro(todas()[clave] ?? ""), clave).toContain("plan");
   });
 });

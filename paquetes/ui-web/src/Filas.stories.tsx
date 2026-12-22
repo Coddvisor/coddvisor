@@ -31,6 +31,29 @@ const meta: Meta<typeof ListaDeFilas> = {
 export default meta;
 
 export const Personas: StoryObj<typeof ListaDeFilas> = {};
+/** Filas que se tocan enteras: el título es el enlace, y la nota dice lo que sigue. */
+export const ConEnlace: StoryObj<typeof ListaDeFilas> = {
+  args: {
+    nombre: "Mis postulaciones",
+    filas: [
+      {
+        id: "1",
+        titulo: "Ayudante de cocina",
+        href: "#1",
+        detalles: ["Pollería del Centro, Comas. Postuló hoy."],
+        estado: <Pastilla>Esperando respuesta</Pastilla>,
+        nota: "Lo que sigue: el negocio tiene hasta el 24/12/2026 para responderle.",
+      },
+      {
+        id: "2",
+        titulo: "Cajera de fin de semana",
+        href: "#2",
+        detalles: ["Bodega San Juan, Los Olivos. Postuló ayer."],
+        estado: <Pastilla tono="correcto">Le interesa al negocio</Pastilla>,
+      },
+    ],
+  },
+};
 export const UnPanelLateral: StoryObj<typeof PanelLateral> = {
   render: () => (
     <PanelLateral abierto titulo="Invitar a alguien" cerrar="Cerrar" alCerrar={() => {}}>

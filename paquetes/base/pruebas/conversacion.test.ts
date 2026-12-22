@@ -3,7 +3,7 @@
 // sobre el texto), cada lado tiene un tope de mensajes por día, y solo la
 // persona y ese negocio la leen.
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, assert, beforeAll, describe, it } from "vitest";
+import { afterAll, assert, beforeAll, describe, it, vi } from "vitest";
 import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   type Caso,
@@ -79,7 +79,10 @@ describe("RF-TAL-13: la conversación", () => {
     }
     const r = await postulacionCon(db, t);
     await enPersona(db, r.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), r.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), r.id],
+      ),
     );
     assert.strictEqual(await escribePersona(r, "Hola"), "CV074", "persona, retirada");
     assert.notStrictEqual(await escribeNegocio(r, "Hola"), null, "negocio, retirada");
@@ -126,11 +129,13 @@ describe("RF-TAL-13: la conversación", () => {
 
   it("RF-TAL-13: cada lado tiene un tope de mensajes por día (CV078)", async () => {
     const c = await postulacionCon(db, t);
+    // El tope que rige hoy en el país del local, el mismo que lee la base.
     const tope = (
-      await db.query<{ v: number }>(
-        "select valor as v from empleo.politica where clave = 'talento.mensajes_por_dia' and estado = 'activo' order by vigente_desde desc limit 1",
+      await db.query<{ v: number | null }>(
+        "select empleo.politica_de_hoy('PE', 'talento.mensajes_por_dia') as v",
       )
-    ).rows[0]?.v as number;
+    ).rows[0]?.v;
+    if (!tope) throw new Error("la política talento.mensajes_por_dia no rige hoy en PE");
     assert.isAbove(tope, 0);
     await enPersona(db, c.cuenta, async () => {
       for (let i = 0; i < tope; i++)
@@ -142,6 +147,59 @@ describe("RF-TAL-13: la conversación", () => {
     });
     assert.strictEqual(await escribePersona(c, "uno más"), "CV078");
     assert.isNull(await escribeNegocio(c, "El negocio sigue pudiendo escribir"));
+  });
+
+  it("RF-TAL-13: el tope es del día del local: a las 23:30 de Lima sigue frenando lo escrito en la tarde, y pasada la medianoche de Lima se libera (CV078)", async () => {
+    // El reloj de la base es el de esta prueba (PGlite lee la fecha del
+    // proceso): se fija en un día de 2030 para que las horas sean exactas. El
+    // local de esta prueba se pasa a Lima, 5 horas detrás de UTC todo el año.
+    const c = await postulacionCon(db, t);
+    await db.query("update nucleo.establecimiento set zona_horaria = $1 where tenant_id = $2", [
+      "America/Lima",
+      c.g.negocio,
+    ]);
+    // El tope que rige hoy en el país del local, el mismo que lee la base.
+    const tope = (
+      await db.query<{ v: number | null }>(
+        "select empleo.politica_de_hoy('PE', 'talento.mensajes_por_dia') as v",
+      )
+    ).rows[0]?.v;
+    if (!tope) throw new Error("la política talento.mensajes_por_dia no rige hoy en PE");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      // 6 de la tarde en Lima del 10 de marzo (23:00 UTC): la persona llena su día.
+      vi.setSystemTime(new Date("2030-03-10T23:00:00Z"));
+      await enPersona(db, c.cuenta, async () => {
+        for (let i = 0; i < tope; i++)
+          await db.query("select empleo.escribir_mi_mensaje($1, $2, $3)", [
+            crypto.randomUUID(),
+            c.id,
+            `m${i}`,
+          ]);
+      });
+      // 11:30 de la noche en Lima (04:30 UTC del 11): en UTC ya es otro día, en Lima no.
+      // Un tope que contara el día de UTC dejaría escribir aquí.
+      vi.setSystemTime(new Date("2030-03-11T04:30:00Z"));
+      assert.strictEqual(await escribePersona(c, "a las 23:30"), "CV078");
+      // Un segundo antes de la medianoche de Lima (04:59:59 UTC) sigue frenando.
+      vi.setSystemTime(new Date("2030-03-11T04:59:59Z"));
+      assert.strictEqual(await escribePersona(c, "23:59:59"), "CV078");
+      // El otro lado tiene su propia cuenta: el negocio escribe aunque la persona esté frenada.
+      assert.isNull(await escribeNegocio(c, "El negocio sigue pudiendo escribir"));
+      // A la medianoche de Lima (05:00:00 UTC) empieza el día: se libera.
+      vi.setSystemTime(new Date("2030-03-11T05:00:00Z"));
+      assert.isNull(await escribePersona(c, "pasada la medianoche"));
+      // Y vuelve a contar desde cero: el mensaje de la madrugada es el primero de su día.
+      const hoy = (
+        await db.query<{ n: number }>(
+          "select count(*)::int as n from empleo.mensaje where postulacion_id = $1 and quien = 'persona' and escrito_en >= empleo.inicio_de_hoy('America/Lima')",
+          [c.id],
+        )
+      ).rows[0]?.n;
+      assert.strictEqual(hoy, 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("RF-TAL-13: repetir el mismo op_id no escribe dos veces", async () => {
@@ -195,7 +253,10 @@ describe("RF-TAL-13: la conversación", () => {
     const otra = await postulacionCon(db, t);
     assert.isNull(await escribePersona(otra, "Esta conversación sigue"));
     await enPersona(db, c.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), c.id],
+      ),
     );
     const filas = await db.query<{ texto: string | null; olvidado: boolean; estado: string }>(
       "select texto, olvidado_en is not null as olvidado, estado from empleo.mensaje where postulacion_id = $1",

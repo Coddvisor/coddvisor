@@ -12,7 +12,7 @@
   // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
   // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
   // La 7 marca la dirección revisada de cada sede y las entrevistas que ya tuvo cada persona.
-  const CLAVE = 'talento-maqueta-7';
+  const CLAVE = 'talento-maqueta-8';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -96,11 +96,56 @@
   C.horasCaben = (horasSemana, dias) => horasSemana <= 24 * dias;
   C.neg = (id) => D.negocios.find((n) => n.id === id);
   C.aviso = (id) => C.E.avisos.find((a) => a.id === id);
+  // RF-TAL-30: un aviso guarda el código de cada requisito y su grupo; el nombre sale del catálogo.
+  C.requisito = (codigo) => D.requisitos.find((r) => r.codigo === codigo);
+  C.nombresPedidos = (a) => a.requisitos.map((x) => C.requisito(x.r).nombre);
+  // RF-TAL-31: lo que puede salir de Talento en un enlace o un cartel. La misma regla que la base
+  // (empleo.puede_viajar): no sale un texto vacío, ni con 7 cifras o más (una hora no cuenta), un correo,
+  // una cuenta o un enlace.
+  C.puedeViajar = (texto) => {
+    const v = String(texto || '').normalize('NFKC');
+    const sinHoras = v.replace(/(?<![0-9])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])/g, ' h ').replace(/[^\p{L}\p{N}]+/gu, ' ');
+    return v.trim() !== '' && !/([0-9] ?){6}[0-9]/.test(sinHoras) && !v.includes('@')
+      && !/(https?:|www\.|wa\.me|[a-z0-9]\.[a-z]{2,}\/|[a-z0-9]\.(com|pe|net|org|me|ly|io|app|info|biz|gl|co|link|site|online|store|xyz|ee|gle|be|gy|tv)($|[^a-z]))/i.test(v);
+  };
+  const enDireccion = (texto, largo) => {
+    const v = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return (v.length <= largo || v[largo] === '-' ? v.slice(0, largo) : v.slice(0, largo).replace(/-[^-]*$/, '')).replace(/^-+|-+$/g, '');
+  };
+  // Seis letras y cifras, sin 0, o, 1, l ni i. En producción salen al azar; aquí, del id, para no cambiar al recargar.
+  const codigoDe = (id) => {
+    const letras = '23456789abcdefghjkmnpqrstuvwxyz';
+    let h = [...id].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+    return Array.from({ length: 6 }, (_, i) => letras[(h = Math.imul(h ^ (i + 1), 16777619) >>> 0) % letras.length]).join('');
+  };
+  // La dirección que se lee, /aviso/<puesto y distrito>-<código>. Nace una vez: corregir el aviso no la cambia.
+  C.direccion = (a) => {
+    if (!a.direccion) {
+      const distrito = C.lugar(a).distrito;
+      let palabras = C.puedeViajar(a.puesto) ? enDireccion(a.puesto, 28) : '';
+      if (!palabras) palabras = !a.oficio || a.oficio === 'otro' ? 'personal' : enDireccion(a.oficio, 28);
+      if (C.puedeViajar(distrito) && C.puedeViajar(`${palabras}-${enDireccion(distrito, 22)}`.replace(/-/g, ' '))) palabras += `-${enDireccion(distrito, 22)}`;
+      a.direccion = `talento.coddvisor.com/aviso/${palabras}-${codigoDe(a.id)}`;
+    }
+    return a.direccion;
+  };
   // ---------- Sedes y mapa ----------
-  // Una sede quitada no se borra: queda con estado «eliminado» y deja de mostrarse.
-  C.sedes = (negocio) => C.E.sedes.filter((s) => s.negocio === negocio && s.estado !== 'eliminado');
+  // RF-TAL-32. Un local quitado no se borra: queda «inactivo», se sigue viendo y se puede volver a activar.
+  C.sedes = (negocio) => C.E.sedes.filter((s) => s.negocio === negocio && !s.estado);
   C.sede = (id) => C.E.sedes.find((s) => s.id === id);
-  C.lugar = (a) => C.sede(a.sede); // dónde se trabaja: todo aviso nace con su sede
+  // Dónde se trabaja. Solo un borrador puede no tener local: con dos o más, ninguno viene marcado.
+  const SIN_LOCAL = { distrito: 'Falta elegir el local', provincia: '', tipoLocal: 'calle' };
+  C.lugar = (a) => C.sede(a.sede) || SIN_LOCAL;
+  // El distrito va siempre con su provincia: hay nombres que se repiten.
+  C.donde = (s) => (s.provincia ? `${s.distrito}, ${s.provincia}` : s.distrito);
+  // Busca en la lista de distritos sin mirar tildes ni mayúsculas, por una parte del nombre o por un nombre
+  // conocido; los que empiezan por lo escrito van primero.
+  C.buscarDistritos = (letras) => {
+    const q = C.norm(letras).trim();
+    if (!q) return [];
+    const nivel = (d) => Math.min(...[d.nombre, ...(d.conocidos || [])].map((n) => { const x = C.norm(n); return x.startsWith(q) ? 0 : x.includes(q) ? 1 : 2; }));
+    return D.distritos.filter((d) => nivel(d) < 2 || C.norm(`${d.nombre}, ${d.provincia}`).includes(q)).sort((a, b) => nivel(a) - nivel(b)).slice(0, 8);
+  };
   C.tipoLocal = (clave) => D.tiposDeLocal.find((t) => t.clave === clave) || D.tiposDeLocal[0];
   const M_GRADO = 111320; // metros por grado de latitud
   C.metros = (a, b) => {
@@ -164,7 +209,7 @@
   // ---------- Estado: se guarda en este navegador ----------
   const copia = (x) => JSON.parse(JSON.stringify(x));
   // El aviso en blanco de «Publicar». Un solo lugar: lo usan el estado inicial y el aviso recién publicado.
-  C.borradorVacio = () => ({ puesto: '', turno: '', tipo: 'oficio', personas: 1, resumen: '', funciones: '', requisitos: [], preguntas: ['', ''], por: 'mes', min: '', max: '', noche: false, horario: '', horasSemana: '48', dias: '6', jornada: 'Tiempo completo', sede: '', modalidad: 'Presencial', beneficios: [] });
+  C.borradorVacio = () => ({ puesto: '', turno: '', tipo: 'oficio', personas: 1, resumen: '', funciones: '', oficio: '', experiencia: false, requisitos: [], noPide: false, preguntas: ['', ''], por: 'mes', min: '', max: '', noche: false, horario: '', horasSemana: '48', dias: '6', jornada: 'Tiempo completo', sede: '', modalidad: 'Presencial', beneficios: [] });
   function inicial() {
     return {
       rol: 'visita', tema: 'claro', vista: 'compu', bienvenida: true, despues: '',
@@ -192,6 +237,7 @@
     aviso: { roles: ['visita', 'persona', 'negocio'], t: 'Un aviso', p: 'a1' },
     negocio: { roles: ['visita', 'persona', 'negocio'], t: 'La página de un negocio', p: 'trigo' },
     entrar: { roles: ['visita'], t: 'Entrar', p: 'persona' },
+    cv: { roles: ['visita', 'persona'], t: 'Armar mi CV', p: 'inicio' },
     postulaciones: { roles: ['persona'], t: 'Mis postulaciones' },
     postulacion: { roles: ['persona'], t: 'Una postulación', p: 'p1' },
     camino: { roles: ['persona'], t: 'Mi camino' },
@@ -204,6 +250,7 @@
     publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
     'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
+    locales: { roles: ['negocio'], t: 'Sus locales' },
     planes: { roles: ['negocio'], t: 'Planes y pagos' },
     equipo: { roles: ['negocio'], t: 'Equipo' },
     // El panel del equipo de Coddvisor (equipo.js): cada pantalla pide además su parte del rol.
@@ -239,7 +286,7 @@
       cel: [['avisos', 'Avisos', 'buscar'], ['postulaciones', 'Postulaciones', 'enviar'], ['guardados', 'Guardados', 'corazon'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
     negocio: {
-      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
+      menu: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Mis avisos', 'maletin', 'avisos'], ['postulantes-a1', 'Postulantes', 'bandeja', 'nuevos'], ['mi-gente', 'Mi gente', 'libro'], ['mi-negocio', 'Mi negocio', 'tienda'], ['locales', 'Sus locales', 'pin'], ['planes', 'Planes y pagos', 'moneda'], ['equipo', 'Equipo', 'usuarios']],
       pie: [['negocio-trigo', 'Su página pública', 'ojo'], ['!salir', 'Salir', 'salir']],
       cel: [['panel', 'Inicio', 'casa'], ['mis-avisos', 'Avisos', 'maletin'], ['postulantes-a1', 'Postulantes', 'bandeja'], ['mi-gente', 'Mi gente', 'libro'], ['!menu-cuenta', 'Cuenta', 'usuario']],
     },
@@ -251,7 +298,7 @@
     },
   };
   const navEquipo = (items) => items.filter(([d]) => d.startsWith('!') || C.equipoPuede(d));
-  const PADRE = { publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
+  const PADRE = { cv: { visita: 'avisos', persona: 'avisos' }, publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
   function activo(item, ruta) {
     if (item.startsWith('!')) return false;
     const d = C.leer(item);
@@ -528,7 +575,7 @@
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
         { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
-        { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
+        { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
       ]) + '<hr>' + g('El equipo de Coddvisor', [
         { t: 'Cifras', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios', ic: 'escudo', ir: 'verificacion' },
         { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién lo ve', ic: 'usuarios', ir: 'quienes' },
@@ -539,7 +586,7 @@
       ? `<p class="menu__titulo">${C.esc(C.equipoYo().nombre)}, ${C.esc(D.equipoCoddvisor.roles[C.equipoYo().rol].nombre.toLowerCase())}</p>` + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
       : E.rol === 'persona'
       ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Mi camino', ic: 'camino', ir: 'camino' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
-      : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
+      : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
     novedades: () => {
       const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
       const fila = (x) => `<a class="fila-p" href="#${x.ir}"><div><b>${C.esc(x.t)}</b><p class="chico medio">${C.esc(x.d)}</p></div>${x.h ? `<span class="chico suave nw">${x.h}</span>` : C.ic('der', 'suave')}</a>`;
@@ -577,7 +624,7 @@
         ...E.avisos.filter((a) => a.negocio === D.negocioSesion).map((a) => ({ t: a.puesto, d: 'Su aviso', ic: 'maletin', ir: 'postulantes-' + a.id }))];
     }
     return [...pant,
-      ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `Aviso, ${C.lugar(a).distrito}`, ic: 'maletin', ir: 'aviso-' + a.id })),
+      ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `Aviso, ${C.donde(C.lugar(a))}`, ic: 'maletin', ir: 'aviso-' + a.id })),
       ...D.negocios.map((n) => ({ t: n.nombre, d: `Negocio, ${n.distrito}`, ic: 'tienda', ir: 'negocio-' + n.id }))];
   }
   function abrirPaleta() {

@@ -11,6 +11,13 @@ del plan Pro que ya se paga. Las decisiones 2, 3 y 4 de la versión anterior
 quedan reemplazadas. Su texto se conserva al final, en «Lo que se decidió
 antes», para que se vea qué había.
 
+**Cambio del 20 de diciembre de 2026.** Donde esta página habla de un solo
+proyecto de Supabase, manda `bases-por-producto.md`: el ERP nuevo va en su propia
+base, `coddvisor-gestion`, y las cuentas, Talento y la comunidad, en
+`coddvisor-talento-comunidad`, que antes se llamaba `coddvisor-talento`.
+También cambian el costo y el tamaño con que empieza la base (D4), y los dice
+esa página. Los proveedores y la región no cambian.
+
 Los datos de proveedores, precios y límites se revisaron el 25 y el 26 de
 noviembre de 2026, casi todos contra la documentación oficial. Los que salen de
 un cálculo propio, de un foro o de una búsqueda se marcan como tales. Los que

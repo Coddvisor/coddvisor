@@ -677,7 +677,7 @@ window.TALENTO_DATOS = {
         cerro: 'Cerró este aviso.', vencio: 'Este aviso venció el {fecha}.',
         siguen: 'Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.',
         corrigiendo: 'Lo está corrigiendo: publíquelo antes del {fecha} y no gasta. Nadie recibió nada.',
-        abrir: 'Las postulaciones más recientes van primero. Abrir usa una de sus lecturas de hoy.',
+        abrir: 'Las postulaciones más recientes van primero. Abrir una postulación cuenta para el tope de hoy de su plan.',
       },
       // Responder después de Me interesa cancela la entrevista que todavía no ocurre, como si el negocio la cancelara.
       citaSeCancela: 'Su entrevista del {cuando} se cancela y cuenta como cancelada por usted.',

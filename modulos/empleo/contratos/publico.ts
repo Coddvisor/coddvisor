@@ -2,9 +2,11 @@
 export * from "./aviso.ts";
 export * from "./entrevista.ts";
 export * from "./equipo.ts";
+export * from "./frases.ts";
 export * from "./mensaje.ts";
 export * from "./postulacion.ts";
 export * from "./problema.ts";
 export type * from "./puertos.ts";
 export * from "./reporte.ts";
+export * from "./valores.ts";
 export * from "./visita.ts";

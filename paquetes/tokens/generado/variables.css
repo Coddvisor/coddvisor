@@ -43,6 +43,7 @@
   --font-size-body: 1rem;
   --font-size-card-title: 1.125rem;
   --font-size-card-title-wide: 1.25rem;
+  --font-size-eyebrow: var(--font-size-label);
   --font-size-figure: 1.75rem;
   --font-size-h1: 1.875rem;
   --font-size-h1-wide: 3rem;
@@ -53,6 +54,7 @@
   --font-size-lead: 1.125rem;
   --font-size-lead-wide: 1.25rem;
   --font-size-small: 0.875rem;
+  --font-weight-bold: 700;
   --font-weight-medium: 500;
   --font-weight-regular: 400;
   --foreground: var(--palette-cobalt);
@@ -61,20 +63,18 @@
   --google-foreground: #1f1f1f;
   --google-hover: #f2f2f2;
   --google-pressed: #e3e3e3;
+  --illustration-cat-eye: var(--palette-cobalt);
+  --illustration-cat-eye-glow: var(--palette-night-800);
   --illustration-cat-face: var(--palette-amber);
   --illustration-cat-face-bottom: #d76d0f;
   --illustration-cat-face-top: #ffae5a;
-  --illustration-cat-lid: #f93;
   --illustration-cat-line: var(--palette-cobalt);
-  --illustration-cat-pupil: var(--palette-amber);
-  --illustration-cat-pupil-light: var(--palette-amber-light);
   --illustration-cat-shine: #ffffff80;
   --illustration-cat-shine-end: #fff0;
-  --illustration-cat-socket: var(--palette-night-800);
-  --illustration-cat-socket-deep: var(--palette-night-950);
   --illustration-cat-spark: var(--palette-white);
   --leading-body: 1.55;
   --leading-card-title: 1.3;
+  --leading-eyebrow: var(--leading-label);
   --leading-figure: 1.2;
   --leading-h1: 1.1;
   --leading-h2: 1.2;
@@ -252,6 +252,7 @@
   --success: var(--palette-green-800);
   --success-surface: var(--palette-green-100);
   --tracking-card-title: -0.01em;
+  --tracking-eyebrow: 0.08em;
   --tracking-figure: -0.02em;
   --tracking-label: 0.01em;
   --tracking-title: -0.035em;

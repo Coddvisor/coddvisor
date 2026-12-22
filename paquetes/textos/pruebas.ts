@@ -8,6 +8,7 @@ import formato from "./catalogo/es-PE/formato.json" with { type: "json" };
 import identidad from "./catalogo/es-PE/identidad.json" with { type: "json" };
 import movil from "./catalogo/es-PE/movil.json" with { type: "json" };
 import talento from "./catalogo/es-PE/talento.json" with { type: "json" };
+import talentoCv from "./catalogo/es-PE/talento-cv.json" with { type: "json" };
 import tesoreria from "./catalogo/es-PE/tesoreria.json" with { type: "json" };
 import { crearEntrada } from "./entrada.ts";
 import { leerFormatoDePais } from "./formato-de-pais.ts";
@@ -17,7 +18,11 @@ import chile from "./pruebas/formatos/cl.json" with { type: "json" };
 export type { ClavesDeFecha, Dia, Instante } from "./fechas.ts";
 export { cualDia, diaEn, fechaCompleta, hora, hoyEn } from "./fechas.ts";
 export { IDIOMA } from "./idioma.ts";
+export {
+  CONSENTIMIENTOS_CONGELADOS,
+  huellaDelTexto,
+} from "./pruebas/consentimientos-congelados.ts";
 export const { conFecha, existe, formatoDe, importe, numero, texto, todas } = crearEntrada(
-  [configuracion, identidad, talento, tesoreria, movil, formato],
+  [configuracion, identidad, talento, talentoCv, tesoreria, movil, formato],
   { ...FORMATOS_DEL_PRODUCTO, CL: leerFormatoDePais(chile, "cl") },
 );

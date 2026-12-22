@@ -3,33 +3,12 @@
 // lee y responde, y olvidarme. Lo que el negocio ve nunca trae la cuenta, el
 // celular ni la fecha de nacimiento de la persona.
 import { z } from "@hono/zod-openapi";
+import { Operacion } from "./aviso.ts";
 import { EntrevistaDelNegocio, MiEntrevista, SituacionDeEntrevista } from "./entrevista.ts";
+import { CELULAR, LIMITES_DEL_PERFIL } from "./valores.ts";
 
 const Codigo = z.string().regex(/^[a-z_]+$/);
 const Fecha = z.string();
-
-/**
- * Los límites del perfil, con nombre: los usan el contrato y la pantalla, y son
- * los mismos de los checks de empleo.perfil_postulante (una prueba del servidor
- * revisa que la base acepte lo mismo que el contrato).
- */
-export const LIMITES_DEL_PERFIL = {
-  nombre: 120,
-  distrito: 120,
-  presentacion: 500,
-  experiencia: 500,
-  oficios: 10,
-} as const;
-
-/**
- * El celular: cómo se guarda (solo números, con un + al inicio si lo tiene) y
- * cuánto se deja escribir en el campo, con los espacios y guiones que la
- * pantalla perdona antes de guardarlo (EX-13). Lo usan el contrato y la pantalla.
- */
-export const CELULAR = {
-  forma: /^\+?\d{6,15}$/,
-  largoAlEscribir: 20,
-} as const;
 
 /** El perfil como lo escribe la persona. Puede guardarse a medias; postular lo pide completo. */
 export const PerfilParaGuardar = z
@@ -180,6 +159,11 @@ export type EventoDePostulacion = z.infer<typeof EventoDePostulacion>;
 /** Una postulación de la persona, con su copia y su línea de tiempo. */
 export const MiPostulacion = MiPostulacionEnLista.extend({
   copia: Copia.nullable(),
+  /**
+   * Cómo se lee hoy (RF-TAL-23): la situación, o aviso_cerrado o aviso_vencido
+   * si el aviso terminó sin respuesta. Es lo que se manda al retirarla.
+   */
+  situacionALaVista: z.string(),
   /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
   sePuedeRetirar: z.boolean(),
   eventos: z.array(EventoDePostulacion),
@@ -196,8 +180,26 @@ export const MiPostulacion = MiPostulacionEnLista.extend({
 }).openapi("MiPostulacion");
 export type MiPostulacion = z.infer<typeof MiPostulacion>;
 
+/**
+ * Retirar desde lo que la persona vio (RF-TAL-23, R8): la situación en que se
+ * le mostró la postulación. Si ya cambió, no se hace nada y se responde cómo
+ * está. Nunca se retira a ciegas.
+ */
+export const PedidoDeRetirar = Operacion.extend({ desde: z.string().min(1) }).openapi(
+  "PedidoDeRetirar",
+);
+export type PedidoDeRetirar = z.infer<typeof PedidoDeRetirar>;
+
+/**
+ * Cómo quedó: retirada; la situación de ahora, si ya no estaba como la vio;
+ * o la de un aviso que terminó (cerrado o vencido), que se conserva al
+ * quitarla de su lista.
+ */
 export const PostulacionRetirada = z
-  .object({ id: z.uuid(), situacion: SituacionDePostulacion })
+  .object({
+    id: z.uuid(),
+    situacion: z.union([SituacionDePostulacion, z.enum(["aviso_cerrado", "aviso_vencido"])]),
+  })
   .openapi("PostulacionRetirada");
 export type PostulacionRetirada = z.infer<typeof PostulacionRetirada>;
 

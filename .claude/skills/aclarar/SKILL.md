@@ -10,9 +10,9 @@ el plan: aquí solo se aclara la especificación.
 
 ## 1. Cuál, y quién la hace
 
-Si hay más de una especificación en camino en la rama, pregunte cuál. Después,
-con AskUserQuestion, «¿Quién hace esta aclaración?», con las iniciales activas
-de `arquitectura/funciones/equipo.json`.
+Si hay más de una especificación en camino en la rama, pregunte cuál. Quién
+hace la aclaración no se pregunta: salga de «Cómo pregunta cada skill», en
+`arquitectura/funciones/LEEME.md`.
 
 ## 2. Primero detecte, sin resolver
 

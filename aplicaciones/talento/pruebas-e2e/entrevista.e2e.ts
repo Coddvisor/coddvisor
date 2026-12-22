@@ -5,7 +5,10 @@
 // modalidad antes de aceptar y la dirección exacta solo después (RF-TAL-11),
 // el negocio ve su celular y queda anotado, y los dos se escriben en la
 // conversación, con el aviso fijo arriba (RF-TAL-13). Cada página nueva, sin
-// faltas de axe en claro y en oscuro, y con las reglas visuales de 04.
+// faltas de axe en claro y en oscuro, y con las reglas visuales de 04. Si el equipo quita la marca de la
+// dirección con la entrevista ya propuesta, la persona ve que la dirección cambió y no puede aceptar, y el
+// negocio lo ve de su lado; si la quita con la entrevista ya aceptada, la dirección que la persona veía se
+// esconde (R15, revisión; 20-dic-2026).
 //
 // Lo que no es de la pantalla que se prueba se prepara como en
 // postular.e2e.ts, de donde vienen estas ayudas: el aviso aprobado por el
@@ -287,7 +290,6 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(
     direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }),
   ).toBeVisible();
-  await equipo.context().close();
 
   // Con la dirección revisada, la primera ya se puede proponer en el local; por
   // llamada sigue elegida y primero.
@@ -309,6 +311,21 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   await expect(page.getByLabel(texto("talento.entrevista_negocio.fecha"))).toBeFocused();
   await page.getByLabel(texto("talento.entrevista_negocio.fecha")).fill(enDias(2));
   await page.getByLabel(texto("talento.entrevista_negocio.hora")).fill("10:30");
+  // RF-TAL-27: sin modalidad no se manda nada; se marca el campo y va ahí el foco. La pantalla la
+  // trae elegida, así que la prueba la desmarca, como haría un navegador que no la respete.
+  const enviadas: string[] = [];
+  page.on("request", (pedido) => {
+    if (pedido.method() === "POST" && pedido.url().endsWith("/entrevistas"))
+      enviadas.push(pedido.url());
+  });
+  await opciones.evaluateAll((radios) => {
+    for (const radio of radios as HTMLInputElement[]) radio.checked = false;
+  });
+  await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
+  await expect(page.getByText(texto("talento.entrevista_negocio.falta_modalidad"))).toBeVisible();
+  await expect(opciones.first()).toHaveAttribute("aria-invalid", "true");
+  await expect(opciones.first()).toBeFocused();
+  expect(enviadas).toEqual([]);
   await page.getByLabel(texto("talento.entrevista_negocio.modalidad.en_local")).check();
   await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
   await expect(
@@ -340,6 +357,44 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   ).toBeVisible();
   await revisar(ella, "entrevista-por-aceptar");
 
+  // 3b. El equipo quita la marca de la dirección con la entrevista ya propuesta (R15, revisión): la
+  // persona ve que la dirección cambió y que Coddvisor no la ha revisado, sin poder aceptar, y el negocio ve
+  // lo mismo de su lado. Con la marca de nuevo, vuelve a poder aceptar. (Que la dirección no se muestre
+  // aquí no prueba nada: propuesta, nunca se muestra. El caso que sí lo prueba es el del paso 4b.)
+  await direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }).click();
+  await expect(
+    direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }),
+  ).toBeVisible();
+  await ella.reload();
+  // Tras recargar, la página vuelve a leer su postulación: con la máquina cargada tarda más de 5 s.
+  await expect(
+    suEntrevista.getByText(texto("talento.entrevista.direccion_por_revisar")),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
+  ).toHaveCount(0);
+  await expect(
+    suEntrevista.getByText(texto("talento.entrevista.direccion_al_aceptar")),
+  ).toHaveCount(0);
+  await revisar(ella, "entrevista-direccion-por-revisar");
+  await page.reload();
+  await expect(
+    page
+      .getByRole("region", { name: texto("talento.entrevista_negocio.titulo") })
+      .getByText(texto("talento.entrevista_negocio.direccion_por_revisar")),
+  ).toBeVisible({ timeout: 15_000 });
+  await direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }).click();
+  await expect(
+    direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }),
+  ).toBeVisible();
+  await ella.reload();
+  await expect(
+    suEntrevista.getByText(texto("talento.entrevista.direccion_por_revisar")),
+  ).toHaveCount(0);
+  await expect(
+    suEntrevista.getByRole("button", { name: texto("talento.entrevista.aceptar") }),
+  ).toBeVisible();
+
   // 4. Acepta: ahora ve la dirección exacta, y que el negocio todavía no vio su celular.
   //    Mientras la página vuelve a leer su postulación, los botones de la
   //    entrevista siguen esperando: no se acepta dos veces.
@@ -363,6 +418,25 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   ).toBeFocused();
   await expect(ella.getByText(texto("talento.celular_visto.ninguna"))).toBeVisible();
 
+  // 4b. Con la entrevista ya aceptada, el equipo quita la marca de la dirección: la dirección que la
+  // persona veía se esconde y en su lugar queda el aviso de que cambió. Con la marca de nuevo, vuelve.
+  await direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }).click();
+  await expect(
+    direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }),
+  ).toBeVisible();
+  await ella.reload();
+  await expect(
+    suEntrevista.getByText(texto("talento.entrevista.direccion_por_revisar")),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(ella.getByText("Calle de Prueba 123")).toHaveCount(0);
+  await direccion.getByRole("button", { name: texto("talento.equipo.direccion.marcar") }).click();
+  await expect(
+    direccion.getByRole("button", { name: texto("talento.equipo.direccion.quitar") }),
+  ).toBeVisible();
+  await ella.reload();
+  await expect(suEntrevista.getByText("Calle de Prueba 123")).toBeVisible({ timeout: 15_000 });
+  await equipo.context().close();
+
   // 5. El negocio ve la entrevista aceptada y el celular, que pide al servidor y queda anotado.
   await page.reload();
   const laEntrevista = page.getByRole("region", {
@@ -384,6 +458,13 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   });
   await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
   await expect(page.getByText(PERFIL.celular)).toBeVisible();
+  // RF-TAL-19: el número entra en un estado, que el lector de pantalla dice, y se puede llamar.
+  const elCelular = page.getByRole("status").filter({ hasText: PERFIL.celular });
+  await expect(elCelular).toHaveCount(1);
+  await expect(elCelular.getByRole("link", { name: PERFIL.celular })).toHaveAttribute(
+    "href",
+    `tel:${PERFIL.celular}`,
+  );
   await expect(page.getByRole("button", { name: texto("talento.celular.ver") })).toBeFocused();
   await page.evaluate((original) => {
     window.requestAnimationFrame = original;
@@ -435,7 +516,24 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace("HORA", "\\d{2}:\\d{2}");
   await expect(registroDelNegocio.getByRole("listitem").last()).toContainText(new RegExp(pieDeHoy));
+  // RF-TAL-19: si no hay nada nuevo, también se dice; y volver a pedir el celular lo dice otra vez.
+  await page.getByRole("button", { name: texto("talento.conversacion.nuevos") }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: texto("talento.conversacion.sin_nuevos") }),
+  ).toHaveCount(1);
+  await elCelular.locator("dl").evaluate((e) => e.setAttribute("data-de-antes", "si"));
+  await page.getByRole("button", { name: texto("talento.celular.ver") }).click();
+  await expect(elCelular.locator("dl:not([data-de-antes])")).toHaveCount(1);
+  // Volver a la pestaña ya no relee la conversación (RF-TAL-12, #591): la trae su botón, y con un
+  // mensaje nuevo a la vista la frase de «no hay nada nuevo» se va.
+  const otroDeElla = "Llego diez minutos antes.";
+  await ella.getByLabel(texto("talento.conversacion.su_mensaje")).fill(otroDeElla);
+  await ella.getByRole("button", { name: texto("talento.conversacion.enviar") }).click();
+  await expect(registroDeElla.getByText(otroDeElla)).toBeVisible();
   await ella.context().close();
+  await page.getByRole("button", { name: texto("talento.conversacion.nuevos") }).click();
+  await expect(registroDelNegocio.getByText(otroDeElla)).toBeVisible();
+  await expect(page.getByText(texto("talento.conversacion.sin_nuevos"))).toHaveCount(0);
 
   // 9. La lista de quienes postulan dice la entrevista de la fila.
   await page.goto(`/avisos/${aviso}/postulaciones`);

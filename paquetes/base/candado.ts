@@ -1,20 +1,18 @@
 // El candado de las migraciones (BD-15, RNF-PRO-05): una migración aceptada no
 // se edita ni se borra, y las migraciones solo agregan. Guarda la huella de cada
-// archivo en migraciones.candado.json. Portado de sistema/base-de-datos/verificador,
+// archivo en el sello de cada base que lo recibe (migraciones.candado.json, la
+// pública; migraciones-gestion.candado.json, la del ERP). Portado de sistema/base-de-datos/verificador,
 // con una diferencia: además se compara con el candado de main, para que nadie
 // edite una migración ya unida y vuelva a sellarla en la misma solicitud.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
+import { archivoDe, BASES, type Base, NOMBRES_DE_BASES } from "./bases.ts";
 import { cuerposEntreComillas, leerSql, type Texto, todoElCodigo } from "./sql.ts";
 
-export const ARCHIVO_CANDADO = fileURLToPath(
-  new URL("./migraciones.candado.json", import.meta.url),
-);
-export const ARCHIVO_CORRECCIONES = fileURLToPath(
-  new URL("./migraciones.correcciones.json", import.meta.url),
-);
+// Cada base tiene su sello y sus correcciones (plan del paso 7, D2): sus
+// nombres están en bases.ts. Un cambio común queda en los dos sellos, con la
+// misma huella.
 
 /** Nombre de archivo → huella sha256 de su contenido. */
 export type Candado = Readonly<Record<string, string>>;
@@ -74,7 +72,15 @@ const DESTRUCTIVAS: readonly [RegExp, string][] = [
     "un cambio de tipo de una columna",
   ],
   [/\btruncate\s+(?!on\b)\w/i, "TRUNCATE"],
-  [/\bdelete\s+from\s+(?!(only\s+)?pg_temp\s*\.)/i, "DELETE"],
+  [/\bdelete\s+from\s+(?!\s*(only\s+)?pg_temp\s*\.)/i, "DELETE"],
+  [
+    /(?<!\b(?:function|procedure|routine)\s+)\bpgmq\s*\.\s*(?:drop_queue|purge_queue)\s*\(/i,
+    "una llamada que quita o vacía una cola de pgmq",
+  ],
+  [
+    /\bupdate\s+(?:only\s+)?(?:pg_catalog\s*\.\s*)?pg_settings\b/i,
+    "un UPDATE de pg_settings, que cambia un ajuste",
+  ],
   [
     /\bdisable\s+(row\s+level\s+security|trigger|rule)\b/i,
     "DISABLE de la seguridad por fila, un disparador o una regla",
@@ -114,6 +120,36 @@ function ajustesEnTextos(sql: string): string[] {
     .filter((v) => AJUSTES_PELIGROSOS.has(v));
   for (const c of lectura.cuerpos) hallados.push(...ajustesEnTextos(c));
   return hallados;
+}
+
+/**
+ * Lo que no deja saber qué ajuste cambia un set_config: un nombre que no es un texto '…' simple
+ * (armado con ||, con escapes o puesto por un format), a cualquier profundidad de cuerpos.
+ */
+function ajustesArmados(sql: string): string[] {
+  const lectura = leerSql(sql);
+  const armados: string[] = [];
+  lectura.sentencias.forEach((sentencia, k) => {
+    // Solo las llamadas: en «function set_config(…)» (un permiso, un comentario) no se cambia nada.
+    for (const m of sentencia.matchAll(
+      /(?<!\b(?:function|procedure|routine)\s+(?:\w+\s*\.\s*)?)\bset_config\s*\(\s*/gi,
+    )) {
+      const desde = m.index + m[0].length;
+      const literal = sentencia.slice(desde).startsWith("''")
+        ? textoDeUnExecute(sentencia, desde, lectura.textos[k] ?? [])
+        : undefined;
+      if (!literal?.simple || !/^''\s*,/.test(sentencia.slice(desde)))
+        armados.push(sentencia.slice(m.index, m.index + 60));
+    }
+  });
+  for (const c of lectura.cuerpos) armados.push(...ajustesArmados(c));
+  return armados;
+}
+
+/** Los nombres U&"…" de un archivo y de sus cuerpos. */
+function nombresConEscapes(sql: string): string[] {
+  const lectura = leerSql(sql);
+  return [...lectura.nombresConEscapes, ...lectura.cuerpos.flatMap(nombresConEscapes)];
 }
 
 /**
@@ -201,7 +237,7 @@ function esAjena(sentencia: string, esquema: string): boolean {
 // El de un disparador es «execute function|procedure nombre(» y el de un permiso,
 // «grant|revoke execute on»; «function», «procedure» y «on» pueden ser también el
 // nombre de una variable (execute procedure;), y entonces sí es un EXECUTE.
-const EJECUTA = /\bexecute\b(?!\s*(?:function|procedure)\s+[\w".]+\s*\()/gi;
+const EJECUTA = /\bexecute\b(?!\s*(?:function|procedure)\s+\w+(?:\s*\.\s*\w+)*\s*\()/gi;
 
 /** Cada EXECUTE de una sentencia, con lo que sigue hasta el EXECUTE siguiente (un loop puede traer otro). */
 export function ejecuciones(
@@ -346,6 +382,8 @@ interface Ejecutados {
   readonly textos: string[];
   readonly armados: string[];
   readonly entreComillas: string[];
+  /** Un format sin decir de qué esquema, donde se exige. */
+  readonly sinEsquema: string[];
 }
 
 /**
@@ -355,14 +393,19 @@ interface Ejecutados {
  * se arma en el momento, o lleva escapes (E'…', U&'…'), no se puede leer: va
  * en armados. Un texto que sea el cuerpo de una función o de un DO entre
  * comillas simples va en entreComillas.
+ *
+ * Con exigeEsquema, el format se escribe pg_catalog.format: sin el esquema, una función propia o un
+ * dominio llamados format le ganan al de PostgreSQL y lo que corre no es lo que aquí se lee. Nadie
+ * puede crear nada en pg_catalog.
  */
-export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
+export function ejecutados(sql: string, aceptaS: boolean, exigeEsquema = false): Ejecutados {
   const lectura = leerSql(sql);
-  const salida: Ejecutados = { textos: [], armados: [], entreComillas: [] };
+  const salida: Ejecutados = { textos: [], armados: [], entreComillas: [], sinEsquema: [] };
   const sumar = (otro: Ejecutados) => {
     salida.textos.push(...otro.textos);
     salida.armados.push(...otro.armados);
     salida.entreComillas.push(...otro.entreComillas);
+    salida.sinEsquema.push(...otro.sinEsquema);
   };
   lectura.sentencias.forEach((sentencia, k) => {
     // Una sentencia puede traer más de un EXECUTE (un FOR … IN EXECUTE … LOOP EXECUTE …).
@@ -379,6 +422,8 @@ export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
         armado();
         continue;
       }
+      if (exigeEsquema && /^format\b/i.test(argumento))
+        salida.sinEsquema.push(sentencia.slice(index, index + 80));
       const plantilla = argumento.startsWith("''")
         ? literal.valor
         : leerPlantilla(literal.valor, aceptaS);
@@ -388,10 +433,10 @@ export function ejecutados(sql: string, aceptaS: boolean): Ejecutados {
       }
       salida.textos.push(plantilla);
       salida.entreComillas.push(...cuerposEntreComillas(plantilla));
-      sumar(ejecutados(plantilla, aceptaS));
+      sumar(ejecutados(plantilla, aceptaS, exigeEsquema));
     }
   });
-  for (const c of lectura.cuerpos) sumar(ejecutados(c, aceptaS));
+  for (const c of lectura.cuerpos) sumar(ejecutados(c, aceptaS, exigeEsquema));
   return salida;
 }
 
@@ -524,6 +569,8 @@ const REEMPLAZO = /\bcreate\s+or\s+replace\b/i;
 const MARCA_DE_REEMPLAZO = /^\s*--\s*reemplaza:\s*\S+/;
 
 export interface Revision {
+  /** La base que se revisa: sus mensajes nombran su sello y sus correcciones. Por omisión, la pública. */
+  readonly base?: Base;
   readonly migraciones: readonly Migracion[];
   readonly candado: Candado;
   /** El texto del archivo tal como está, para exigir que lo haya escrito «pnpm candado». */
@@ -536,9 +583,10 @@ export interface Revision {
 /** Cada falta en una línea. Vacío si las migraciones cumplen BD-15. */
 export function revisarCandado(r: Revision): string[] {
   const faltas: string[] = [];
+  const { sello, correcciones } = BASES[r.base ?? "talento-comunidad"];
   if (r.textoDelArchivo !== textoDelCandado(r.candado)) {
     faltas.push(
-      "migraciones.candado.json: no está escrito como lo escribe «pnpm candado»; córralo y suba el archivo",
+      `${sello}: no está escrito como lo escribe «pnpm candado»; córralo y suba el archivo`,
     );
   }
 
@@ -552,6 +600,11 @@ export function revisarCandado(r: Revision): string[] {
         `${m.nombre}: tiene un cuerpo de función o de DO entre comillas simples («${cuerpo.slice(0, 60)}»); escríbalo entre $$, que el candado sí lee`,
       );
     }
+    for (const nombre of nombresConEscapes(m.sql)) {
+      faltas.push(
+        `${m.nombre}: tiene un nombre con escapes (U&"${nombre.slice(0, 60)}"), que no se puede leer; escríbalo tal cual`,
+      );
+    }
     // Lo que corre un EXECUTE se revisa como el resto (02, BD-15). Lo de
     // nucleo.preparar_tabla, aparte: allí sí se crean las políticas.
     const deArriba = leerSql(propio);
@@ -563,7 +616,12 @@ export function revisarCandado(r: Revision): string[] {
     const yaEnMain = r.candadoDeMain[m.nombre] !== undefined;
     deArriba.crudas.forEach((cruda, k) => {
       const deLaFuncion = CREA_PREPARAR_TABLA.test(deArriba.sentencias[k] ?? "");
-      const e = ejecutados(cruda, yaEnMain || deLaFuncion);
+      const e = ejecutados(cruda, yaEnMain || deLaFuncion, !yaEnMain);
+      for (const sinEsquema of e.sinEsquema) {
+        faltas.push(
+          `${m.nombre}: un EXECUTE usa format sin su esquema («${sinEsquema}»); escríbalo pg_catalog.format('…', …). Sin el esquema, algo propio llamado format le gana al de PostgreSQL y el candado leería otro SQL`,
+        );
+      }
       for (const armado of e.armados) {
         faltas.push(
           `${m.nombre}: contiene un EXECUTE que arma su SQL en el momento («${armado}»); escríbalo como un texto '…' o format('…', …) simples, con %I para un nombre y %L para un valor, que el candado lee`,
@@ -578,6 +636,13 @@ export function revisarCandado(r: Revision): string[] {
     });
     const codigos = [...todoElCodigo(propio), ...ejecutadosAfuera.flatMap(todoElCodigo)];
     const codigosEnPreparar = ejecutadosEnPreparar.flatMap(todoElCodigo);
+    for (const armado of [m.sql, ...ejecutadosAfuera, ...ejecutadosEnPreparar].flatMap(
+      ajustesArmados,
+    )) {
+      faltas.push(
+        `${m.nombre}: un set_config no dice qué ajuste cambia («${armado}»); escriba su nombre como un texto '…' simple`,
+      );
+    }
     const comentarios = leerSql(propio).comentariosDeLinea;
     if (!comentarios.some((c) => CONTRAER.test(c))) {
       // Un ajuste que se nombra en un texto (set_config('session_replication_role', …), también como argumento de un format) no se ve en el código.
@@ -632,7 +697,7 @@ export function revisarCandado(r: Revision): string[] {
       );
     if (!anotada) {
       faltas.push(
-        `${nombre}: ya estaba sellada en main con otra huella. Una migración unida no se edita; la única excepción va en migraciones.correcciones.json`,
+        `${nombre}: ya estaba sellada en main con otra huella. Una migración unida no se edita; la única excepción va en ${correcciones}`,
       );
     }
   }
@@ -662,5 +727,72 @@ export async function leerJson<T>(archivo: string, siNoExiste: T): Promise<T> {
   }
 }
 
-/** El candado sellado de este repositorio; vacío si aún no hay. */
-export const leerCandado = (): Promise<Candado> => leerJson<Candado>(ARCHIVO_CANDADO, {});
+/** El sello de una base en este repositorio; vacío si aún no hay. */
+export const leerCandado = (base: Base): Promise<Candado> =>
+  leerJson<Candado>(archivoDe(BASES[base].sello), {});
+
+/** Las correcciones del sello de una base; vacías si aún no hay. */
+export const leerCorrecciones = (base: Base): Promise<Correccion[]> =>
+  leerJson<Correccion[]>(archivoDe(BASES[base].correcciones), []);
+
+/**
+ * El sello de main contra el que se revisa una base (D2). Si main todavía no
+ * tiene el sello de esa base (la primera solicitud del ERP), se usa el de la
+ * base pública sin lo que vive en una carpeta que esta base no recibe: así lo
+ * primero del ERP va después de todo lo despachado. `deMain` lee un sello de
+ * main por su nombre; `carpetaDe`, la carpeta de cada migración de hoy.
+ */
+export function selloDeMain(
+  base: Base,
+  deMain: (sello: string) => Candado | undefined,
+  carpetaDe: ReadonlyMap<string, string>,
+): Candado {
+  const propio = deMain(BASES[base].sello);
+  if (propio !== undefined) return propio;
+  const publico = deMain(BASES["talento-comunidad"].sello) ?? {};
+  const recibe: readonly string[] = BASES[base].carpetas;
+  return Object.fromEntries(
+    Object.entries(publico).filter(([n]) => {
+      const c = carpetaDe.get(n);
+      return c === undefined || recibe.includes(c);
+    }),
+  );
+}
+
+/**
+ * Lo que está en todos los sellos es exactamente lo de las dos bases (lo
+ * despachado y lo común), con la misma huella en cada uno (D2). `deLasDos`
+ * son los nombres de las migraciones de las carpetas que reciben todas las
+ * bases.
+ */
+export function revisarSellos(
+  sellos: Readonly<Record<Base, Candado>>,
+  deLasDos: ReadonlySet<string>,
+): string[] {
+  const faltas: string[] = [];
+  for (const nombre of [...deLasDos].sort()) {
+    for (const base of NOMBRES_DE_BASES) {
+      if (sellos[base][nombre] === undefined)
+        faltas.push(
+          `${nombre}: es de las dos bases y no está en ${BASES[base].sello}; corra «pnpm candado»`,
+        );
+    }
+  }
+  const [primera, ...otras] = NOMBRES_DE_BASES;
+  if (primera === undefined) return faltas;
+  for (const [nombre, h] of Object.entries(sellos[primera]).sort(porPuntoDeCodigo)) {
+    if (!otras.every((b) => sellos[b][nombre] !== undefined)) continue;
+    if (!deLasDos.has(nombre)) {
+      faltas.push(
+        `${nombre}: está en los dos sellos y no es de las dos bases; una migración de una sola base va en un solo sello`,
+      );
+    }
+    for (const b of otras) {
+      if (sellos[b][nombre] !== h)
+        faltas.push(
+          `${nombre}: tiene otra huella en ${BASES[b].sello} que en ${BASES[primera].sello}; un cambio común lleva la misma en los dos`,
+        );
+    }
+  }
+  return faltas;
+}

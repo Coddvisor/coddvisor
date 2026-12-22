@@ -22,7 +22,7 @@
 //      Supabase, aplicaciones/servidor/pruebas/carreras/pg-temp-que-sobrevive-a-la-migracion.test.ts.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { aplicarMigraciones, listarMigraciones, revisarCatalogo } from "../publico.ts";
+import { aplicarMigraciones, migracionesDe, revisarCatalogo } from "../publico.ts";
 import { ESQUEMAS_DE_PROVEEDOR } from "../verificador.ts";
 import {
   baseMigrada,
@@ -182,7 +182,9 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         create function nucleo.entre_comillas() returns int language sql set search_path = 'pg_catalog, pg_temp' as 'select 1';
         create function nucleo.bien() returns int language sql set search_path = pg_catalog, pg_temp as 'select 1';
       `);
-      const faltas = (await revisarCatalogo(consultar)).filter((f) => f.includes("search_path"));
+      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) =>
+        f.includes("search_path"),
+      );
       assert.sameMembers(faltas, [
         "nucleo.entre_comillas: no fija search_path = pg_catalog, pg_temp",
         "nucleo.vacia: no fija search_path = pg_catalog, pg_temp",
@@ -193,7 +195,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
     enTransaccion(db, async () => {
       await db.query(`grant temporary on database ${await nombreDeLaBase()} to coddvisor_libros`);
       assert.include(
-        await revisarCatalogo(consultar),
+        await revisarCatalogo(consultar, "talento-comunidad"),
         "coddvisor_libros: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
     }));
@@ -206,7 +208,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         grant prueba_servicio to coddvisor_app with inherit false, set true;
       `);
       assert.include(
-        await revisarCatalogo(consultar),
+        await revisarCatalogo(consultar, "talento-comunidad"),
         "prueba_servicio: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
     }));
@@ -225,7 +227,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
           set local search_path = empleo;
         end $f$;
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       for (const f of ["nucleo.cambia_por_dentro", "nucleo.con_set"]) {
         assert.include(
           faltas,
@@ -242,7 +244,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         grant temporary on database ${await nombreDeLaBase()} to prueba_entrada;
       `);
       assert.include(
-        await revisarCatalogo(consultar),
+        await revisarCatalogo(consultar, "talento-comunidad"),
         "prueba_entrada: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
     }));
@@ -261,7 +263,11 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
         create function prueba_plataforma.suya() returns int language sql set search_path = '' as 'select 1';
         alter function prueba_plataforma.suya() owner to prueba_servicio_de_la_plataforma;
       `);
-      await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
+      await aplicarMigraciones(
+        (sql) => vacia.exec(sql),
+        await migracionesDe("talento-comunidad"),
+        MIGRADOR,
+      );
       const r = await vacia.query<{ servicio: boolean; publico: boolean; suya: string[] }>(
         `select has_database_privilege('prueba_servicio_de_la_plataforma', current_database(), 'TEMPORARY') as servicio,
                 exists (select 1 from pg_database d, aclexplode(d.datacl) x
@@ -288,7 +294,11 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
       await vacia.exec(
         `alter database ${base} owner to postgres; grant create on database ${base} to ${MIGRADOR};`,
       );
-      await aplicarMigraciones((sql) => vacia.exec(sql), await listarMigraciones(), MIGRADOR);
+      await aplicarMigraciones(
+        (sql) => vacia.exec(sql),
+        await migracionesDe("talento-comunidad"),
+        MIGRADOR,
+      );
     } catch (e) {
       codigo = ((e as Error).cause as { code?: unknown } | undefined)?.code;
     } finally {
@@ -302,7 +312,7 @@ describe("BD-05: quitarle TEMPORARY a PUBLIC no se lo quita a la plataforma", ()
     let codigo: unknown;
     try {
       await crearMigrador(vacia);
-      const todas = await listarMigraciones();
+      const todas = await migracionesDe("talento-comunidad");
       const mia = "20261223090000_nada_antes_que_pg_catalog.sql";
       await aplicarMigraciones(
         (sql) => vacia.exec(sql),

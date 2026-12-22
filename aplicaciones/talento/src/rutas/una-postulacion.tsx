@@ -45,6 +45,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista, momento, numero } from "../formato.ts";
 import { Camino, etapaDeHoy } from "../piezas/camino.tsx";
+import { HorasDelCelular } from "../piezas/horas-del-celular.tsx";
 import { MODALIDAD, PARA_LA_PERSONA, pasoDeLaLinea, TONO } from "../postulaciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { raiz } from "./raiz.tsx";
@@ -90,10 +91,17 @@ function situacionDeLaEntrevista(e: MiEntrevista): {
 
 const rutaDeMensajes = (id: string) => `/api/talento/mis-postulaciones/${id}/mensajes`;
 
+/** Las lecturas de un aviso que terminó sin respuesta: se quitan de la lista, no se retiran. */
+const AVISO_TERMINADO: ReadonlySet<string> = new Set(["aviso_cerrado", "aviso_vencido"]);
+
 function Detalle() {
   const { postulacion: p, cat, mensajes } = miPostulacion.useLoaderData();
   const router = useRouter();
   const avisar = useMensajePasajero();
+  // El aviso ya terminó sin respuesta (RF-TAL-23): no se retira, se quita de la
+  // lista, y la pregunta lo dice así. La pastilla sigue con la situación
+  // guardada hasta que la pantalla muestre la lectura (solicitud 5).
+  const terminado = AVISO_TERMINADO.has(p.situacionALaVista);
   const [preguntando, setPreguntando] = useState<Pregunta | null>(null);
   const [ocupado, setOcupado] = useState<Accion | null>(null);
   // El error se dice donde se tocó: en la pregunta, en la tarjeta de la
@@ -101,6 +109,8 @@ function Detalle() {
   const [fallo, setFallo] = useState<{ que: Accion; texto: string } | null>(null);
   const errorDe = (que: Accion) => (fallo?.que === que ? fallo.texto : null);
   const tituloDeLaEntrevista = useRef<HTMLHeadingElement>(null);
+  const tituloDelAviso = useRef<HTMLHeadingElement>(null);
+  const tituloDeLaConversacion = useRef<HTMLHeadingElement>(null);
 
   /**
    * Una operación de la persona: al terminar bien, la página se vuelve a leer.
@@ -113,32 +123,61 @@ function Detalle() {
     clave: string,
     ruta: string,
     cuerpo: Record<string, unknown>,
-  ): Promise<boolean> {
+    // Si la página se vuelve a leer: no, cuando lo hecho la quita de la lista.
+    releer: (datos: T) => boolean = () => true,
+  ): Promise<T | null> {
     setOcupado(que);
     setFallo(null);
     try {
       const r = await operar<T>(clave, ruta, { cuerpo });
       if (!r.ok) {
         setFallo({ que, texto: textoDelFallo(r) });
-        return false;
+        return null;
       }
       setPreguntando(null);
+      if (!releer(r.datos)) return r.datos;
       await router.invalidate({ sync: true });
-      // El botón que se tocó ya no está: el foco va al título de la entrevista, no se pierde.
+      // El botón que se tocó ya no está: el foco va al título de su tarjeta, no se pierde.
       if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
-      return true;
+      if (que === "retirar") tituloDelAviso.current?.focus();
+      if (que === "bloquear") tituloDeLaConversacion.current?.focus();
+      return r.datos;
     } finally {
       setOcupado(null);
     }
   }
 
-  const retirar = () =>
-    hacer<PostulacionRetirada>(
+  // Retirar ya se lo dijo al negocio: el mensaje lo cuenta, sin «Deshacer» (decisión 10 del plan), y
+  // promete un lugar del cupo solo si la postulación lo ocupaba.
+  const retirar = async () => {
+    // Se lee antes: después de retirar, la postulación ya no ocupa cupo.
+    const liberaCupo = p.ocupaCupo;
+    const hecho = await hacer<PostulacionRetirada>(
       "retirar",
       `retirar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
-      {},
+      // Se retira desde lo que la persona vio: si ya cambió, la base no hace
+      // nada y responde cómo está, y la página se vuelve a leer (RF-TAL-23).
+      { desde: p.situacionALaVista },
+      // Lo que se quitó de la lista ya no existe para ella: no se vuelve a leer.
+      (d) => !(terminado && d.situacion === p.situacionALaVista),
     );
+    if (!hecho) return;
+    if (hecho.situacion === "retirada")
+      return avisar({
+        texto: texto(
+          liberaCupo
+            ? "talento.mis_postulaciones.retirada"
+            : "talento.mis_postulaciones.retirada_sin_cupo",
+        ),
+      });
+    if (terminado && hecho.situacion === p.situacionALaVista) {
+      avisar({ texto: texto("talento.mis_postulaciones.quitada") });
+      return void (await router.navigate({ to: "/mis-postulaciones" }));
+    }
+    // Cambió mientras la tenía abierta: la página ya se volvió a leer.
+    avisar({ texto: texto("talento.mis_postulaciones.cambio_al_retirar") });
+  };
   const bloquear = () =>
     hacer<NegocioBloqueado>(
       "bloquear",
@@ -201,7 +240,7 @@ function Detalle() {
   const conConversacion = hayConversacion(p, mensajes);
   const situacion = e ? situacionDeLaEntrevista(e) : null;
   // Las horas de la ventana del celular: sin política vigente no se dice un número.
-  const horas = e?.horasCelularDespues == null ? null : numero(e.horasCelularDespues);
+  const horas = e?.horasCelularDespues ?? null;
   const escribible = p.situacion === "me_interesa" && !p.negocioBloqueado;
   // Lo que dice cada hito del camino, debajo de su nombre.
   const detalles = {
@@ -245,9 +284,7 @@ function Detalle() {
             </Parrafo>
           ) : null}
           {vigente?.situacion === "propuesta" && horas ? (
-            <Parrafo tono="suave">
-              {texto("talento.entrevista.celular_al_aceptar", { horas })}
-            </Parrafo>
+            <HorasDelCelular clave="talento.entrevista.celular_al_aceptar" horas={horas} />
           ) : null}
           {errorDe("aceptar") ? <AvisoDeError>{errorDe("aceptar")}</AvisoDeError> : null}
           {vigente?.situacion === "propuesta" && !vigente.direccionPorRevisar ? (
@@ -288,19 +325,19 @@ function Detalle() {
               pasos={p.celularVistoEn.map((v) => ({ titulo: momento(v) }))}
             />
           ) : null}
-          {horas ? (
-            <Parrafo tono="suave">{texto("talento.celular_visto.texto", { horas })}</Parrafo>
-          ) : null}
+          {horas ? <HorasDelCelular clave="talento.celular_visto.texto" horas={horas} /> : null}
         </Tarjeta>
       ) : null}
-      <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")}>
+      <Tarjeta titulo={texto("talento.mis_postulaciones.el_aviso")} refDelTitulo={tituloDelAviso}>
         <EnlaceALaPagina to="/trabajos/$id" params={{ id: p.avisoId }}>
           {texto("talento.mis_postulaciones.ver_aviso")}
         </EnlaceALaPagina>
       </Tarjeta>
       {p.sePuedeRetirar ? (
         <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando("retirar")}>
-          {texto("talento.mis_postulaciones.retirar")}
+          {texto(
+            terminado ? "talento.mis_postulaciones.quitar" : "talento.mis_postulaciones.retirar",
+          )}
         </Boton>
       ) : null}
       <ReportarAviso
@@ -322,17 +359,27 @@ function Detalle() {
           </>
         }
       />
-      <DosColumnas lado={lado} nombreDelLado={texto("talento.mis_postulaciones.al_lado")}>
-        {etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
-          <Tarjeta titulo={texto("talento.camino.titulo")}>
-            <Camino
-              postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
-              detalles={detalles}
-            />
-          </Tarjeta>
-        ) : null}
+      {/* El camino va arriba: en el teléfono, la entrevista, con lo que hay que decidir, va justo después
+          y no al fondo (T59). */}
+      <DosColumnas
+        lado={lado}
+        nombreDelLado={texto("talento.mis_postulaciones.al_lado")}
+        arriba={
+          etapaDeHoy({ situacion: p.situacion, entrevista: e?.situacion ?? null }) ? (
+            <Tarjeta titulo={texto("talento.camino.titulo")}>
+              <Camino
+                postulacion={{ situacion: p.situacion, entrevista: e?.situacion ?? null }}
+                detalles={detalles}
+              />
+            </Tarjeta>
+          ) : null
+        }
+      >
         {conConversacion ? (
-          <Tarjeta titulo={texto("talento.conversacion.titulo")}>
+          <Tarjeta
+            titulo={texto("talento.conversacion.titulo")}
+            refDelTitulo={tituloDeLaConversacion}
+          >
             <ConversacionDeLaPostulacion
               ruta={rutaDeMensajes(p.id)}
               lado="persona"
@@ -354,6 +401,7 @@ function Detalle() {
                   etiqueta={texto("talento.conversacion.silenciar")}
                   ayuda={texto("talento.conversacion.silenciar_ayuda")}
                   checked={p.silenciada}
+                  cargando={ocupado === "silenciar"}
                   disabled={ocupado !== null}
                   onChange={(ev) => void silenciar(ev.currentTarget.checked)}
                 />
@@ -403,15 +451,31 @@ function Detalle() {
       </DosColumnas>
       <Confirmacion
         abierta={preguntando === "retirar"}
-        titulo={texto("talento.mis_postulaciones.retirar_titulo")}
-        confirmar={texto("talento.mis_postulaciones.retirar_si")}
+        titulo={texto(
+          terminado
+            ? "talento.mis_postulaciones.quitar_titulo"
+            : "talento.mis_postulaciones.retirar_titulo",
+        )}
+        confirmar={texto(
+          terminado
+            ? "talento.mis_postulaciones.quitar_si"
+            : "talento.mis_postulaciones.retirar_si",
+        )}
         volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
         alConfirmar={retirar}
         alVolver={volver}
         cargando={ocupado === "retirar"}
         error={errorDe("retirar") ?? undefined}
       >
-        <Parrafo>{texto("talento.mis_postulaciones.retirar_texto")}</Parrafo>
+        <Parrafo>
+          {texto(
+            terminado
+              ? "talento.mis_postulaciones.quitar_texto"
+              : p.ocupaCupo
+                ? "talento.mis_postulaciones.retirar_texto"
+                : "talento.mis_postulaciones.retirar_texto_sin_cupo",
+          )}
+        </Parrafo>
       </Confirmacion>
       <Confirmacion
         abierta={preguntando === "cancelar" && vigente !== null}

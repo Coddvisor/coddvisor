@@ -17,8 +17,10 @@ import type {
 } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   AvisoDeError,
   Boton,
+  Confirmacion,
   Eleccion,
   Formulario,
   LineaDeTiempo,
@@ -221,6 +223,10 @@ function Detalle() {
   const [ocupado, setOcupado] = useState<Toque | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [respondida, setRespondida] = useState(false);
+  // Una respuesta que cancelaría la entrevista vigente espera aquí a que se confirme.
+  const [confirmando, setConfirmando] = useState<{ toque: Toque; motivo: string | null } | null>(
+    null,
+  );
 
   if (!datos.leida)
     return (
@@ -236,9 +242,22 @@ function Detalle() {
   // Qué toques hay y si piden motivo lo dice el servidor, desde el catálogo de
   // pasos y la versión del aviso que aceptó la persona: la pantalla no lo decide.
   const pasos = p.pasos.filter((paso) => TOQUES[paso.toque] !== undefined);
-  const principal = pasos.find((paso) => !paso.requiereMotivo)?.toque;
+  // Desde Me interesa, toda respuesta cierra lo que se empezó con la persona:
+  // ninguna va como la principal, para que no se toque por costumbre.
+  const principal = enMeInteresa ? undefined : pasos.find((paso) => !paso.requiereMotivo)?.toque;
+  // Responder cancela la entrevista vigente (RF-TAL-14): se pregunta antes.
+  const entrevistaVigente =
+    seguimiento?.entrevista &&
+    (seguimiento.entrevista.situacion === "propuesta" ||
+      seguimiento.entrevista.situacion === "aceptada")
+      ? seguimiento.entrevista
+      : null;
 
-  async function responder(toque: Toque, motivo: string | null) {
+  async function responder(toque: Toque, motivo: string | null, confirmado = false) {
+    if (entrevistaVigente && !confirmado) {
+      setError(null);
+      return setConfirmando({ toque, motivo });
+    }
     setOcupado(toque);
     setError(null);
     try {
@@ -253,6 +272,7 @@ function Detalle() {
         return setError(texto(r.clave));
       }
       setPidiendoMotivo(null);
+      setConfirmando(null);
       setRespondida(true);
       // La situación nueva y los toques que quedan los dice el servidor: se vuelve a
       // leer la postulación (releerla hoy no gasta otra lectura). Hasta que llega,
@@ -304,7 +324,9 @@ function Detalle() {
           <Pastilla tono="aviso">{texto("talento.postulante.no_cumple_edad")}</Pastilla>
         )}
       </Tarjeta>
-      {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
+      <Anuncio>
+        {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
+      </Anuncio>
       {pasos.length > 0 ? (
         <Tarjeta titulo={texto("talento.postulante.responder")}>
           <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
@@ -401,6 +423,26 @@ function Detalle() {
       <EnlaceALaPagina to="/avisos/$id/postulaciones" params={{ id: p.avisoId }}>
         {texto("talento.postulante.volver")}
       </EnlaceALaPagina>
+      <Confirmacion
+        abierta={confirmando !== null && entrevistaVigente !== null}
+        titulo={texto("talento.postulante.cancela_entrevista_titulo")}
+        confirmar={texto("talento.postulante.cancela_entrevista_si")}
+        volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
+        alConfirmar={() =>
+          confirmando && void responder(confirmando.toque, confirmando.motivo, true)
+        }
+        alVolver={() => {
+          setConfirmando(null);
+          setError(null);
+        }}
+        cargando={ocupado !== null}
+        error={confirmando ? (error ?? undefined) : undefined}
+      >
+        <Parrafo>{texto("talento.entrevista_negocio.cancelar_texto")}</Parrafo>
+        {entrevistaVigente?.situacion === "aceptada" ? (
+          <Parrafo>{texto("talento.entrevista_negocio.cancelar_revision")}</Parrafo>
+        ) : null}
+      </Confirmacion>
     </>
   );
 }
@@ -442,15 +484,17 @@ export const postulacion = createRoute({
     }
     // El puesto nombra la página; si no llega, la página se nombra igual. La
     // entrevista y la conversación, desde «Me interesa»; leerlas no gasta lecturas.
-    const [aviso, seguimiento] = await Promise.all([
+    // Si lo leído ya dice «Me interesa», los mensajes van a la vez que lo demás.
+    const conversacion = () => primerosMensajes(rutaDeMensajes(params.id));
+    const [aviso, seguimiento, aLaVez] = await Promise.all([
       pedir<Aviso>(`/api/talento/avisos/${r.datos.avisoId}`),
       pedir<Seguimiento>(`/api/talento/negocio/postulaciones/${params.id}/seguimiento`, {
         sinCache: true,
       }),
+      r.datos.situacion === "me_interesa" ? conversacion() : null,
     ]);
     const situacion = seguimiento.ok ? seguimiento.datos.situacion : r.datos.situacion;
-    const mensajes =
-      situacion === "me_interesa" ? await primerosMensajes(rutaDeMensajes(params.id)) : null;
+    const mensajes = situacion === "me_interesa" ? (aLaVez ?? (await conversacion())) : null;
     return {
       leida: r.datos,
       cat,

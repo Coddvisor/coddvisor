@@ -6,6 +6,8 @@
   "exports": {
     ".": "./publico.ts",
     "./contratos": "./contratos/publico.ts",
+    "./contratos/frases": "./contratos/frases.ts",
+    "./contratos/valores": "./contratos/valores.ts",
     "./servidor": "./servidor/publico.ts"
   },
   "scripts": {
@@ -13,6 +15,8 @@
     "pruebas": "vitest run"
   },
   "dependencies": {
+    "@coddvisor/nucleo": "workspace:*",
+    "@coddvisor/textos": "workspace:*",
     "@hono/zod-openapi": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"

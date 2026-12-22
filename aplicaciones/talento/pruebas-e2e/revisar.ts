@@ -5,6 +5,7 @@
 // fila, que mide 48. Lo oculto hasta el foco («Ir al contenido») mide 1 px y no cuenta.
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { texto } from "@coddvisor/textos";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /** La «G» oficial de Google: el archivo del catálogo que solo usa BotonDeGoogle (EX-18). */
@@ -142,4 +143,13 @@ export async function revisarConAxe(page: Page, nombre: string) {
 export async function revisar(page: Page, nombre: string) {
   await revisarReglasVisuales(page, nombre);
   await revisarConAxe(page, nombre);
+}
+
+/** Lo que toda página dice (RF-TAL-19): el nombre, la línea de servicio privado y el enlace al libro. */
+export async function revisarMarco(page: Page) {
+  await expect(page.getByRole("banner")).toContainText(texto("talento.marco.nombre"));
+  await expect(page.getByRole("banner")).toContainText(texto("talento.marco.linea_privada"));
+  await expect(
+    page.getByRole("contentinfo").getByRole("link", { name: texto("talento.marco.libro") }),
+  ).toHaveAttribute("href", texto("talento.marco.libro_direccion"));
 }

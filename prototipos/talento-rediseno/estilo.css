@@ -30,7 +30,7 @@
   --sombra-flota: 0 1px 2px color-mix(in srgb, var(--cobalto) 8%, transparent), 0 18px 40px -16px color-mix(in srgb, var(--cobalto) 32%, transparent);
   --sombra-hover: 0 1px 2px color-mix(in srgb, var(--cobalto) 6%, transparent), 0 14px 32px -18px color-mix(in srgb, var(--cobalto) 22%, transparent);
   --f-texto: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --f-cifra: "Space Mono", ui-monospace, Menlo, monospace; --f-mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --f-cifra: "Space Grotesk", system-ui, sans-serif; /* Los importes, en la letra del texto y en negrita, como en coddvisor.com (17-dic-2026). */ --f-mono: "Space Mono", ui-monospace, Menlo, monospace;
   --r-control: 8px; --r-panel: 12px; --r-card: 20px; --r-boton: 8px; --r-chico: 6px;
   --peso-titulo: 500; --track-titulo: -0.02em; --filete: 4px;
   --franja: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%);
@@ -208,7 +208,7 @@ h3 { font-size: var(--t-lead); font-weight: 500; line-height: 1.3; letter-spacin
 .enc__bajada { grid-column: 1 / -1; color: var(--texto-2); }
 .volver { display: inline-flex; align-items: center; gap: var(--s-1); width: fit-content; min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); color: var(--texto-2); text-underline-offset: 3px; font-weight: 500; font-size: var(--t-small); }
 .volver:hover { color: var(--tinta); }
-.cifra { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-weight: 500; }
+.cifra { font-family: var(--f-cifra); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-weight: 700; }
 
 /* ---------- Tarjetas, cifras y avisos del sistema ---------- */
 .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); padding: var(--s-5); }
@@ -221,7 +221,7 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); overflow: hidden; }
 .cifra-c { padding: var(--s-4) var(--s-5); display: flex; flex-direction: column; gap: 4px; border-left: 1px solid var(--borde); }
 .cifra-c:first-child { border-left: 0; }
-.cifra-c b { font-size: var(--t-cifra); font-weight: 500; line-height: 1.2; }
+.cifra-c b { font-size: var(--t-cifra); font-weight: 700; line-height: 1.2; }
 .cifra-c .estado { margin-top: 2px; }
 .cifra-c .enlace { margin-top: auto; font-size: var(--t-small); }
 .dos-col { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
@@ -331,13 +331,17 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .foto span { position: relative; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--cobalto) 70%, transparent); }
 .bloques { display: grid; gap: var(--s-3); }
 .bl { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--s-1) var(--s-3); padding: var(--s-4) var(--s-5); border: 1px solid var(--borde); border-radius: var(--r-panel); background: var(--tarjeta); }
-.bl > .ic { margin-top: 3px; color: var(--texto-2); }
-.bl h3 { font-size: 16px; }
+.bl > .ic { margin-top: 0; color: var(--texto-2); }
+/* El nombre del bloque es un rótulo, como en coddvisor.com (17-dic-2026): letra de máquina, mayúsculas, apagado. */
+.bl h3 { font: 700 var(--t-label)/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-2); }
 .bl > div { display: grid; gap: var(--s-2); }
 .escalera { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-2) var(--s-3); align-items: center; font-size: var(--t-small); }
 .escalera i { height: 2px; background: var(--borde-fuerte); border-radius: 999px; }
-.req { display: flex; align-items: center; gap: var(--s-3); justify-content: space-between; min-height: 40px; }
-.req .estado { flex: 1; }
+.req-editor, .req-fila { display: grid; gap: var(--s-1); }
+.req-editor { gap: var(--s-3); }
+.req-fila > label { font-size: var(--t-small); font-weight: 500; }
+.req-grupo + .req-grupo { margin-top: var(--s-2); }
+.req-grupo h4 { margin: 0; font-size: var(--t-small); font-weight: 500; }
 .pie-det { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0; background: var(--fondo); border-top: 1px solid var(--borde); }
 .pie-det .fin { margin-left: auto; display: flex; gap: var(--s-2); }
 
@@ -422,19 +426,21 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .lista-chequeo { display: grid; gap: var(--s-2); font-size: var(--t-small); }
 
 /* ---------- El cartel para la puerta ---------- */
-.cartel { width: 100%; max-width: 360px; aspect-ratio: 148 / 210; margin: 0 auto; background: var(--blanco); color: var(--cobalto); border-radius: 6px; box-shadow: var(--sombra-flota); display: flex; flex-direction: column; padding: 26px 24px 0; font-family: "Space Grotesk", system-ui, sans-serif; overflow: hidden; }
-.cartel__se { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
-.cartel__puesto { font-weight: 700; font-size: 30px; line-height: 1.02; letter-spacing: -0.03em; margin-top: 4px; }
-.cartel__pago { font-family: "Space Mono", monospace; font-weight: 700; font-size: 20px; margin-top: 12px; }
-.cartel__pago small { display: block; font-family: var(--f-texto); font-weight: 500; font-size: 13px; margin-top: 2px; }
-.cartel__horario { font-size: 13px; margin-top: 4px; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
-.cartel__qr { display: flex; gap: 12px; align-items: center; margin-top: auto; padding: 12px 0; }
-.cartel__qr .qr { width: 104px; height: 104px; flex: none; background: var(--blanco); }
+.cartel { width: 100%; max-width: 360px; aspect-ratio: 148 / 210; margin: 0 auto; background: var(--blanco); color: var(--cobalto); border-radius: 6px; box-shadow: var(--sombra-flota); display: flex; flex-direction: column; padding: 26px 24px 0; font-family: "Space Grotesk", system-ui, sans-serif; overflow: hidden; container-type: inline-size; }
+.cartel__se { font-weight: 700; font-size: 4.8cqw; letter-spacing: -0.01em; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
+.cartel__puesto { font-weight: 700; font-size: 9.6cqw; line-height: 1.02; letter-spacing: -0.03em; margin-top: 1.3cqw; overflow-wrap: anywhere; }
+.cartel__pago { font-family: "Space Mono", monospace; font-weight: 700; font-size: 6.4cqw; margin-top: 3.8cqw; }
+.cartel__pago small { display: block; font-family: var(--f-texto); font-weight: 500; font-size: 4.2cqw; margin-top: 0.6cqw; }
+.cartel__dato { font-size: 4.2cqw; margin-top: 1.3cqw; color: color-mix(in srgb, var(--cobalto) 78%, var(--blanco)); }
+.cartel__qr { display: flex; gap: 3.8cqw; align-items: center; margin-top: auto; padding: 3.8cqw 0; }
+.cartel__qr .qr { width: 33cqw; height: 33cqw; flex: none; background: var(--blanco); }
 .cartel__qr .qr svg { width: 100%; height: 100%; }
-.cartel__qr p { font-size: 13px; line-height: 1.35; }
-.cartel__qr b { display: block; font-size: 15px; }
-.cartel__pie { margin: 0 -24px; padding: 10px 24px; background: var(--cobalto); color: var(--blanco); font-size: 12px; display: flex; justify-content: space-between; gap: 8px; }
-.cartel__franja { height: 6px; margin: 0 -24px; background: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
+.cartel__qr p { font-size: 4.2cqw; line-height: 1.35; }
+.cartel__qr b { display: block; font-size: 4.8cqw; }
+.cartel__dir { font-size: 3.85cqw; font-weight: 700; overflow-wrap: anywhere; }
+.cartel__legal { font-size: 3.5cqw; line-height: 1.3; margin: 1.3cqw 0 2.6cqw; }
+.cartel__pie { margin: 0 -24px; padding: 3.2cqw 24px; background: var(--cobalto); color: var(--blanco); font-size: 3.85cqw; display: flex; justify-content: space-between; gap: 2.6cqw; }
+.cartel__franja { height: 6px; margin: 0 -24px; flex: none; background: linear-gradient(90deg, var(--cobalto) 0 14.28%, var(--azul-real) 14.28% 28.57%, var(--celeste) 28.57% 42.85%, var(--celeste-claro) 42.85% 57.14%, var(--ambar-claro) 57.14% 71.42%, var(--ambar) 71.42% 85.71%, var(--ambar-tostado) 85.71%); }
 
 /* ---------- Planes ---------- */
 .planes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
@@ -491,6 +497,9 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .panel__cuerpo { flex: 1; overflow: auto; padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
 .panel__pie { padding: var(--s-3) var(--s-5); border-top: 1px solid var(--borde); display: flex; gap: var(--s-3); align-items: center; background: var(--fondo); }
 .panel__pie .btn-1 { flex: 1; }
+/* El pie del cartel trae dos botones largos: si no entran en una línea, bajan enteros. */
+.dialogo-ancho .panel__pie { flex-wrap: wrap; }
+.dialogo-ancho .panel__pie .btn-1 { flex-basis: auto; min-width: max-content; }
 .dialogo { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); width: min(600px, calc(100% - 32px)); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--r-card); box-shadow: var(--sombra-flota); display: flex; flex-direction: column; max-height: 84%; overflow: hidden; animation: baja var(--m-panel) var(--ease); font-family: var(--f-texto); }
 .dialogo .panel__enc { border-bottom: 1px solid var(--borde); }
 .dialogo-ancho { width: min(860px, calc(100% - 32px)); }
@@ -527,19 +536,22 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .gato-error__gato { width: var(--gato-w); color: var(--ambar); }
 .gato-error__giro { transform: scaleX(var(--dir, 1)); }
 .gato-error__svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gato-error__sombra { fill: var(--superficie); }
-.gato-error__cuerpo, .gato-error__cara, .gato-error__pata--cerca, .gato-error__parpados circle { fill: currentColor; }
-.gato-error__cara { stroke: currentColor; stroke-width: 4.2; stroke-linejoin: round; }
-/* Las patas de atrás, más oscuras: el ámbar mezclado con el fondo del recuadro. */
-.gato-error__pata--lejos { fill: color-mix(in srgb, currentColor 62%, var(--tarjeta)); }
-.gato-error__cola, .gato-error__cola-echada { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; }
-.gato-error__cola { transform-box: fill-box; transform-origin: 100% 100%; }
-.gato-error__cola-echada { opacity: 0; }
-.gato-error__cabeza { transform: translate(58px, -14px) scale(1.25); }
-.gato-error__pata { transform-box: fill-box; transform-origin: 50% 0; }
-.gato-error__parpados path { fill: none; stroke: var(--tarjeta); stroke-width: 2.6; stroke-linecap: round; }
+/* El gato trae sus tonos en el dibujo (gato-error.js): son los del taller de la marca, y aquí no se escribe ninguno.
+   Esta hoja pone solo lo que es de la página: la sombra en el piso, el ojo cerrado y lo que cada pose muestra. */
+.gato-error__sombra, .gato-error__apoyo { fill: var(--superficie); }
+/* La sombra del piso se queda en el piso cuando el gato salta (gato-error.js pone cuánto). */
+.gato-error__sombra { transform: translateY(var(--salto, 0px)); }
+/* Fuera de la vista o con la pestaña oculta, nada se mueve (EX-17). */
+.gato-error--en-pausa * { animation-play-state: paused !important; }
+/* La cola se mece desde donde nace, y la cabeza se inclina desde la nuca. */
+.gato-error__cola { transform-box: fill-box; transform-origin: 100% 88%; }
+.gato-error__cabeza { transform-box: fill-box; transform-origin: 30% 85%; }
+/* Echado, las patas se meten bajo el cuerpo: se ven el muslo apoyado, las manos y la cola por el piso. */
+.gato-error__echado { opacity: 0; }
+/* El ojo cerrado. Su ancho va en el lienzo de 100 de la cabeza (gato-error.js). */
+.gato-error__parpados path { fill: none; stroke: var(--cobalto); stroke-width: 4; stroke-linecap: round; }
 .gato-error__parpados { opacity: 0; }
-.gato-error__zzz { position: absolute; right: -10%; top: -38%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
+.gato-error__zzz { position: absolute; right: -10%; top: -12%; display: flex; align-items: flex-end; gap: 3px; font: 700 22px/1 var(--f-mono); color: var(--celeste); opacity: 0; }
 .gato-error__zzz span { display: inline-block; }
 .gato-error__zzz span:nth-child(1) { font-size: 15px; }
 .gato-error__zzz span:nth-child(2) { font-size: 18px; }
@@ -550,11 +562,12 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .gato-error__luz { fill: var(--blanco); }
 .gato-error__bicho--ve { opacity: 1; filter: drop-shadow(0 0 4px var(--celeste)) drop-shadow(0 0 12px color-mix(in srgb, var(--celeste) 60%, transparent)); }
 /* Echado: patas recogidas, cuerpo al piso, cola enroscada adelante. */
-.gato-error__gato--echado .gato-error__pata { transform: scaleY(.18); }
-.gato-error__gato--echado .gato-error__arriba { transform: translateY(19px); }
-.gato-error__gato--echado .gato-error__cabeza { transform: translate(58px, -10px) scale(1.25) rotate(-5deg); }
+.gato-error__gato--echado .gato-error__pata, .gato-error__gato--echado .gato-error__de-pie { opacity: 0; }
+.gato-error__gato--anda .gato-error__apoyo, .gato-error__gato--corre .gato-error__apoyo { opacity: 0; }
+.gato-error__gato--echado .gato-error__arriba { transform: translateY(25px); }
+.gato-error__gato--echado .gato-error__cabeza { transform: translateY(2px) rotate(-4deg); }
 .gato-error__gato--echado .gato-error__cola { opacity: 0; }
-.gato-error__gato--echado .gato-error__cola-echada { opacity: 1; }
+.gato-error__gato--echado .gato-error__echado { opacity: 1; }
 .gato-error__gato--duerme .gato-error__parpados, .gato-error__gato--parpadea .gato-error__parpados { opacity: 1; }
 .gato-error__gato--duerme .gato-error__zzz { opacity: 1; }
 /* Todo lo que cambia con el tiempo, solo si la persona no pidió menos movimiento: con «reducir
@@ -562,27 +575,39 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 @media (prefers-reduced-motion: no-preference) {
   .gato-error__giro { transition: transform .38s cubic-bezier(.34, 1.36, .64, 1); }
   .gato-error__arriba, .gato-error__cabeza { transition: transform 1.1s cubic-bezier(.16, 1, .3, 1); }
-  .gato-error__pata { transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
-  .gato-error__cola, .gato-error__cola-echada, .gato-error__zzz { transition: opacity .6s; }
+  /* Al echarse, las patas y la cola de pie se van enseguida y lo echado aparece cuando el cuerpo ya bajó. Al pararse,
+     al revés: lo echado se va enseguida y las patas aparecen cuando el cuerpo ya subió. Así nunca se ven las dos poses a la vez. */
+  .gato-error__pata, .gato-error__de-pie, .gato-error__apoyo, .gato-error__cola { transition: opacity .3s .55s; }
+  .gato-error__echado { transition: opacity .12s; }
+  .gato-error__gato--echado .gato-error__pata, .gato-error__gato--echado .gato-error__de-pie, .gato-error__gato--echado .gato-error__apoyo, .gato-error__gato--echado .gato-error__cola { transition: opacity .12s; }
+  .gato-error__gato--echado .gato-error__echado { transition: opacity .4s .35s; }
+  .gato-error__zzz { transition: opacity .6s; }
   .gato-error__parpados { transition: opacity .35s; }
   .gato-error__bicho { transition: opacity .8s; }
-  .gato-error__gato--anda .gato-error__pata--a { animation: gato-paso .56s ease-in-out infinite; }
-  .gato-error__gato--anda .gato-error__pata--b { animation: gato-paso .56s ease-in-out infinite -.28s; }
-  .gato-error__gato--corre .gato-error__pata--a { animation: gato-paso .3s ease-in-out infinite; }
-  .gato-error__gato--corre .gato-error__pata--b { animation: gato-paso .3s ease-in-out infinite -.15s; }
-  .gato-error__gato--anda .gato-error__arriba { animation: gato-trote .28s ease-in-out infinite alternate; }
-  .gato-error__gato--corre .gato-error__arriba { animation: gato-trote .15s ease-in-out infinite alternate; }
+  /* El gato camina en cuatro tiempos: atrás, adelante del mismo lado, atrás y adelante del otro. Cada pata hace el
+     mismo paso, un cuarto de ciclo después que la anterior. Si se movieran las diagonales juntas, sería un trote. */
+  .gato-error__gato--anda { --paso: .8s; }
+  .gato-error__gato--corre { --paso: .4s; }
+  .gato-error__gato--anda .gato-error__paso, .gato-error__gato--corre .gato-error__paso { animation: gato-paso var(--paso) infinite; }
+  .gato-error__pata--2 .gato-error__paso { animation-delay: calc(var(--paso) * -.75); }
+  .gato-error__pata--3 .gato-error__paso { animation-delay: calc(var(--paso) * -.5); }
+  .gato-error__pata--4 .gato-error__paso { animation-delay: calc(var(--paso) * -.25); }
+  .gato-error__gato--anda .gato-error__arriba { animation: gato-trote .2s ease-in-out infinite alternate; }
+  .gato-error__gato--corre .gato-error__arriba { animation: gato-trote .1s ease-in-out infinite alternate; }
   .gato-error__gato .gato-error__cola { animation: gato-cola 2.4s ease-in-out infinite; }
-  .gato-error__gato--duerme .gato-error__cuerpo { animation: gato-sueno 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  /* Respira desde la panza, que es lo que apoya en el piso (en el lienzo del gato, a 77 de alto). */
+  .gato-error__gato--duerme .gato-error__cuerpo { animation: gato-sueno 3.6s ease-in-out infinite; transform-box: view-box; transform-origin: 70px 77px; }
   .gato-error__gato--duerme .gato-error__zzz span { animation: gato-zeta 3.6s ease-in-out infinite; }
   .gato-error__gato--duerme .gato-error__zzz span:nth-child(2) { animation-delay: .6s; }
   .gato-error__gato--duerme .gato-error__zzz span:nth-child(3) { animation-delay: 1.2s; }
   .gato-error__ala { animation: gato-aleteo .09s linear infinite alternate; }
   .gato-error__luz { animation: gato-brilla 1.4s ease-in-out infinite; }
 }
-@keyframes gato-paso { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
-@keyframes gato-trote { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
-@keyframes gato-cola { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+/* El paso de una pata, desde que hace contacto: barre parejo hacia atrás mientras apoya (dos tercios del ciclo) y
+   vuelve rápido por el aire. Como la pata es una sola pieza, baja un poco en los extremos para que el pie toque el piso. */
+@keyframes gato-paso { 0%, 100% { transform: translateY(3.4px) rotate(-22deg); animation-timing-function: linear; } 32% { transform: translateY(0) rotate(0deg); animation-timing-function: linear; } 65% { transform: translateY(2.8px) rotate(20deg); animation-timing-function: ease-in-out; } 83% { transform: translateY(-2px) rotate(-2deg); animation-timing-function: ease-in-out; } }
+@keyframes gato-trote { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+@keyframes gato-cola { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
 @keyframes gato-sueno { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.06); } }
 @keyframes gato-zeta { 0% { opacity: 0; transform: translate(0, 8px) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -26px) scale(1.15); } }
 @keyframes gato-aleteo { from { transform: scaleY(1); } to { transform: scaleY(.25); } }
@@ -875,6 +900,9 @@ fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(
 .lista-sedes .fila-c + .fila-c { border-top: 1px solid var(--borde); }
 .sede-fila__nom { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-2); }
 .sede-fila__nom .etiqueta { height: 24px; }
+.lista-distritos { display: grid; gap: var(--s-2); }
+.lista-distritos .btn { justify-content: flex-start; }
+.lista-impide { display: grid; gap: var(--s-3); margin: 0; padding-left: var(--s-5); }
 .como summary { display: flex; align-items: center; min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); cursor: pointer; font-size: var(--t-small); color: var(--enlace); width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
 .como p { margin-top: var(--s-2); }
 .etiqueta.error { background: var(--error-fondo); color: var(--error); }
@@ -976,4 +1004,36 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .botones-eq { justify-content: stretch; } .botones-eq .btn { flex: 1 1 100%; }
   .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
   .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
+}
+
+/* ======================================================
+   El CV a toques (RF-TAL-29, ronda R17): una pregunta por pantalla
+   ====================================================== */
+.pagina-cv { max-width: 640px; padding-top: var(--s-6); }
+.cv-paso { display: flex; flex-direction: column; gap: var(--s-5); }
+.cv-cab { display: grid; gap: var(--s-2); justify-items: start; }
+.cv-cab .barra-meta { width: 100%; }
+.cv-pregunta { display: grid; gap: var(--s-2); }
+.cv-op { align-items: center; min-height: var(--alto-fila); padding: var(--s-2) var(--s-4); border: 1px solid var(--borde); border-radius: var(--r-panel); background: var(--tarjeta); }
+.cv-op:hover { border-color: var(--borde-control); }
+.cv-op:has(input:checked) { border-color: var(--enlace); background: var(--fila-elegida); }
+.cv-op:has(input:focus-visible) { outline: 2px solid var(--enlace); outline-offset: 2px; }
+.cv-op input { margin: 0; }
+.cv-puntos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.cv-puntos li { display: flex; align-items: center; gap: var(--s-2); min-height: var(--alto-control); }
+.cv-puntos .ic { color: var(--correcto); flex: none; }
+.cv-lista { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-1); }
+.cv-hoja { display: grid; gap: var(--s-5); }
+.cv-quien { display: grid; gap: var(--s-1); }
+.cv-nombre { font-size: var(--t-h1); font-weight: var(--peso-titulo); line-height: 1.12; letter-spacing: var(--track-titulo); overflow-wrap: anywhere; }
+.cv-seccion { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--borde); }
+.cv-seccion h2 { font-size: var(--t-lead); }
+.cv-trabajo { display: grid; gap: var(--s-2); }
+.puerta-cv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-4); align-items: center; }
+.puerta-cv__ico { display: grid; place-items: center; width: var(--alto-control); height: var(--alto-control); border-radius: var(--r-panel); background: var(--fila-elegida); color: var(--enlace); }
+.puerta-cv__texto { display: grid; gap: var(--s-1); }
+.puerta-cv__texto h2 { font-size: var(--t-lead); }
+@media (max-width: 760px) {
+  .puerta-cv { grid-template-columns: auto minmax(0, 1fr); }
+  .puerta-cv .btn { grid-column: 1 / -1; }
 }

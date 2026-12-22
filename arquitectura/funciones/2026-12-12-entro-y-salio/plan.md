@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-12
-Aprobó: FA, 2026-12-12
+Aprobó: FA, 2026-12-20
 
 Lo escribió la sesión con el subagente `arquitecto`, que leyó la
 especificación, sus requerimientos, los planes vecinos y el código de hoy. FA
@@ -38,8 +38,11 @@ Quien aprueba el plan aprueba también las demás decisiones de abajo.
   Este plan no se une a `main` hasta que esas tres estén unidas.
 - **La ola 1 está pendiente.** Los requerimientos nuevos son de la ola 1, que
   no se abre sin sus habilitadores (`../../bases/07-primer-alcance.md`). El
-  código de las entregas 1 y 2 espera a que se abra, o a que un administrador
-  la marque como habilitador, como se hizo con la caja (HAB-08).
+  código de las entregas 1 y 2 espera a que se abra, o a HAB-09, el habilitador
+  que desde el 20-dic-2026 adelanta su primer corte web (solo la parte
+  recortada, sin fiado, plata del dueño ni lo sin clasificar;
+  `../../propuestas/primer-corte-web-de-la-ola-1.md`), como se hizo con la caja
+  (HAB-08).
 - **El contador asesor confirma los asientos** (D13). Sin su constancia, las
   tareas de los asientos no se cierran.
 
@@ -62,7 +65,7 @@ Vender con prendas.
 | G | `tesoreria.plata_del_dueno` (libro): `sentido` (`pone` o `saca`), el motivo con clave compuesta `(tenant_id, motivo_id, clase)` y un `check` que ata el sentido a la clase, la versión del nombre del motivo (D10 de la caja), el medio con su foto, la fecha y el turno. `tesoreria.anulacion_de_plata_del_dueno` (libro, una por documento) | la misma | RF-CAJ-12 |
 | H | Lo sin clasificar: `tesoreria.pago` con el tipo `sin_clasificar` (corrección 2), `check ((tipo = 'sin_clasificar') = (categoria_id is null))`. `tesoreria.clasificacion_de_pago` (libro): clave compuesta al pago con `check (tipo = 'sin_clasificar')`, `numero`, `unique (tenant_id, pago_id, numero)`, el destino (`gasto`, `compra` o `casa`) con su categoría o su motivo y un `check` de esa combinación. `tesoreria.anulacion_de_clasificacion` (libro, una por clasificación). Un disparador exige que la número n > 1 tenga anulada la n − 1, y que solo se anule la última (D5) Un disparador rechaza clasificar un pago anulado y anular un pago con una clasificación vigente: primero se anula la clasificación. Las dos puertas traban la fila del pago. La categoría y el motivo del destino van con clave compuesta con su tipo y su clase, como en la fila G. | la misma | RF-CAJ-13 |
 | I | Los motivos con su clase (corrección 1): `pone_dueno`, `saca_dueno`, `sin_clasificar` u `otra`, con `check (clase = 'otra' or siempre_esta)` El movimiento de caja lleva la clase de su motivo con clave compuesta, y un `check` exige un documento de origen cuando la clase es de la plata del dueño o sin clasificar. | migración de la caja | RF-CAJ-03, RF-CAJ-12, RF-CAJ-13 |
-| J | Los permisos como filas: `ventas.vender`, `ventas.vender_por_monto`, `ventas.ver_lo_que_le_deben` (también anota el saldo de antes) y `tesoreria.anotar_plata_del_dueno`. `identidad.permiso_de_rol` suma `regla_clave`, que puede ser nula: la fila vale solo si esa regla del negocio está prendida. `identidad.tiene_permiso` y `exigir_permiso` se reemplazan para leerla (D7) Los libros y los saldos de `ventas`, el cobro y la plata del dueño entran en la lista de lo que sale solo por puertas, la que amplía la D5 de la caja: la aplicación no los lee directo (D18). | migración de identidad | RF-NEG-05, RF-REG-01, RNF-INT-01 |
+| J | Los permisos como filas: `ventas.vender`, `ventas.vender_por_monto`, `ventas.ver_lo_que_le_deben` (también anota el saldo de antes) y `tesoreria.anotar_plata_del_dueno`. `identidad.permiso_de_rol` suma `regla_clave`, que puede ser nula: la fila vale solo si esa regla del negocio está prendida. `identidad.tiene_permiso`, `exigir_permiso` e `identidad.mis_permisos()` se reemplazan para leerla (D7) Los libros y los saldos de `ventas`, el cobro y la plata del dueño entran en la lista de lo que sale solo por puertas, la que amplía la D5 de la caja: la aplicación no los lee directo (D18). | migración de identidad | RF-NEG-05, RF-REG-01, RNF-INT-01 |
 | K | Las reglas, en el libro de reglas de la caja: `tesoreria.encargado_anota_plata_del_dueno` (no), `ventas.vendedor_vende_por_monto` (sí), `ventas.dias_para_anotar_despues` (7, sin puerta para el negocio: la cambia Coddvisor) y `ventas.largo_de_la_nota` | semillas de `paquetes/paises/pe/` | RF-REG-01, RNF-CFG-01 |
 | L | `configuracion.opcion_para_anotar` (catálogo): país, sentido (`entro` o `salio`), un código de una lista cerrada que entiende el programa, su orden, si nace elegida, el permiso que pide (texto que valida una prueba, sin clave foránea entre módulos) y desde cuándo rige. Puerta `opciones_para_anotar()`, que filtra por permiso | migración de configuración, semillas | RF-CAJ-11, RNF-CFG-01 |
 | M | Las semillas del Perú: las opciones y su orden; los motivos con su clase; «Sin clasificar»; las cuentas y las reglas de asiento de la venta, del pago de lo fiado, del saldo de antes, del aporte, del retiro, de lo sin clasificar y de la clasificación, todas por confirmar con el contador (D13) | `paquetes/paises/pe/` | RNF-CFG-01 |
@@ -78,7 +81,7 @@ Con conexión, y con un borrador que guarda su `op_id`, como Gastos.
 
 | # | Qué | Patrón | Cumple |
 |---|---|---|---|
-| S | La pantalla de quien vende, en su versión mínima: lo cobrado hoy, «Entró» (el único ámbar) y «Salió», y la tarjeta de lo que le deben para quien puede verla | panel | RF-CAJ-06, RNF-REN-01, RNF-POR-03 |
+| S | La pantalla de quien vende, en su versión mínima: lo cobrado hoy, «Entró» (el único ámbar) y «Salió», y la tarjeta de lo que le deben para quien puede verla. Trae la fila `inicio` del catálogo del menú de «La web arranca», sembrada por una migración de esta función: sin módulo, `permisos` `{ventas.vender, ventas.vender_por_monto}` (alguno de), `orden` 10, la primera; ícono `inicio`; no es del pie; `esta_en_la_barra` sí; su `clave_de_texto` en `menu.json`, nombrada en `menu: [...]` del `registro.ts` de `identidad` (las filas sin módulo van ahí); la ruta declara `pantalla: "inicio"` | panel | RF-CAJ-06, RNF-REN-01, RNF-POR-03 |
 | T | La hoja de anotar: la opción ya elegida, el monto, el medio con el primero ya elegido, «Me debe», la nota, el día (hasta 7 atrás), el reparto entre medios y la pregunta de si el total incluye las sueltas | documento | RF-CAJ-11, RF-VEN-05, RF-VEN-07, RF-VEN-13, RF-VEN-14, RF-CAJ-12, RF-CAJ-13 |
 | U | El resumen del día, una idea por línea | ficha | RF-REP-07 |
 | V | La tarjeta del mes en su rama sin costo: lo vendido, lo gastado, lo comprado y lo que falta clasificar, con su camino. Nunca dice «ganó» | panel | RF-REP-09 |
@@ -200,7 +203,11 @@ en línea no la acepta.
   el código; y roles propios de cada negocio, mucho más grande y sin ola que
   lo pida.
 - Se rompe si: una regla prende un permiso que el rol no tiene en el catálogo.
-  La regla solo quita lo que el catálogo condiciona.
+  La regla solo quita lo que el catálogo condiciona. También si una lectura
+  sigue mirando `permiso_de_rol` sin la regla: `identidad.mis_permisos()`, que
+  la pantalla usa para esconder lo que no puede, se reemplaza junto con
+  `tiene_permiso`, y una prueba compara las dos con cada regla prendida y
+  apagada. El menú de «La web arranca» usa `tiene_permiso` y la hereda solo.
 
 **D8. Una venta fiada con pagos aplicados no se anula.**
 - Se decidió: primero se anula el pago y después la venta. Lo cuida un

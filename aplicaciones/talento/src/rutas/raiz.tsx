@@ -10,6 +10,7 @@
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Encabezado,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
@@ -27,6 +28,7 @@ import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-
 import { type ReactNode, useEffect } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
+import { huellaDe, seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
 import {
@@ -63,9 +65,13 @@ export interface DelMarco {
   /** El nombre de quien entró, o null si no entró. */
   readonly nombre: string | null;
   readonly quien: Quien;
+  /** Quién es y con qué negocio, para saber al volver si cambió (al-volver.ts); null si no respondió. */
+  readonly huella: string | null;
+  /** Hacían falta los permisos del negocio y no llegaron: al volver se preguntan otra vez (al-volver.ts). */
+  readonly faltanPermisos?: boolean;
 }
 
-const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA };
+const SIN_CUENTA: DelMarco = { nombre: null, quien: VISITA, huella: null };
 
 /**
  * Quién mira. Nunca falla: si la cuenta no responde (o responde algo que no es suyo), es la visita, y el menú es el de la visita. Con un
@@ -75,20 +81,23 @@ async function leerQuienMira(): Promise<DelMarco> {
   try {
     const c = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
     // Una respuesta que no es lo que se esperaba (un portal cautivo que contesta 200 con HTML) es «no respondió».
-    if (!c.ok || !c.datos) return SIN_CUENTA;
+    if (!c.ok || !c.datos) return { ...SIN_CUENTA, huella: huellaDe(c) };
     const permisos =
       c.datos.negocioActivo !== null
         ? await pedir<MisPermisos>("/api/negocio/permisos", { sinCache: true })
         : null;
     const permisosLeidos = permisos?.ok && permisos.datos ? permisos.datos : null;
+    // Un 404 es una respuesta: el negocio ya no es suyo. Lo demás sin lista es un fallo.
+    const sinLado = permisos !== null && !permisos.ok && permisos.estado === 404;
     return {
       nombre: c.datos.nombre,
+      huella: huellaDe(c),
+      faltanPermisos: permisos !== null && permisosLeidos === null && !sinLado,
       quien: {
         entro: true,
         // Con el negocio elegido pero un 404 (suspendida, dada de baja), no hay lado del negocio que ofrecer.
         // Una caída pasajera no se lo quita: el menú queda sin Su equipo ni «Publicar», pero con su negocio.
-        tieneNegocio:
-          c.datos.negocioActivo !== null && !(permisos && !permisos.ok && permisos.estado === 404),
+        tieneNegocio: c.datos.negocioActivo !== null && !sinLado,
         veSuEquipo: permisosLeidos ? veSuEquipo(permisosLeidos) : false,
         publica: permisosLeidos ? puede(permisosLeidos, PUBLICAR_AVISOS) : false,
         // Un servidor de antes no manda la lista: se queda sin el menú del equipo.
@@ -107,19 +116,7 @@ function Disposicion() {
   const { nombre, quien } = raiz.useLoaderData();
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
   useEffect(() => seguirLasVisitas(router), [router]);
-  // Quien vuelve a esta pestaña puede haber cambiado de cuenta en otra: se lee quién mira otra vez, para que
-  // el marco no siga diciendo el nombre de la primera.
-  useEffect(() => {
-    const alVolver = () => {
-      if (document.visibilityState === "visible") void router.invalidate();
-    };
-    document.addEventListener("visibilitychange", alVolver);
-    window.addEventListener("focus", alVolver);
-    return () => {
-      document.removeEventListener("visibilitychange", alVolver);
-      window.removeEventListener("focus", alVolver);
-    };
-  }, [router]);
+  useEffect(() => seguirElRegreso(router), [router]);
 
   const menu = menuDeLaRuta(datos, quien);
   const alNavegar = (href: string) => void router.navigate({ to: href });
@@ -203,6 +200,14 @@ function Disposicion() {
       }
       alNavegar={alNavegar}
     >
+      {datos.portada ? (
+        <Encabezado
+          portada
+          antetitulo={datos.portada.antetitulo ? texto(datos.portada.antetitulo) : undefined}
+          titulo={texto(datos.portada.titulo)}
+          bajada={texto(datos.portada.bajada)}
+        />
+      ) : null}
       <Pagina ancho={datos.ancho}>
         <Outlet />
       </Pagina>

@@ -117,9 +117,13 @@ create table empleo.aviso_publicado (
   actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  vaciado_en timestamp with time zone  -- Cuándo el trabajo anonimizar_vencidos terminó de vaciar sus postulaciones (RF-TAL-20). Vacío mientras quede algo por vaciar; volver a publicar lo deja vacío otra vez.
+  vaciado_en timestamp with time zone,  -- Cuándo el trabajo anonimizar_vencidos terminó de vaciar sus postulaciones (RF-TAL-20). Vacío mientras quede algo por vaciar; volver a publicar lo deja vacío otra vez.
+  corregir_hasta timestamp with time zone  -- Hasta cuándo el negocio puede volver a publicar sin gastar el aviso que cerró para corregir (RF-TAL-23): el cierre más los días de talento.dias_para_corregir, nunca después de vence_en. Vacío en cualquier otro caso: solo existe con la cara pública cerrada. Pasado el plazo, quien esperaba lee que el negocio cerró el aviso, sin un trabajo que pueda fallar.
 );
 -- regla aviso_publicado_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla aviso_publicado_corregir_antes_de_vencer: CHECK (((corregir_hasta IS NULL) OR (corregir_hasta <= vence_en)))
+-- regla aviso_publicado_corregir_despues_de_publicar: CHECK (((corregir_hasta IS NULL) OR (corregir_hasta > publicado_en)))
+-- regla aviso_publicado_corregir_solo_cerrado: CHECK (((corregir_hasta IS NULL) OR (situacion = 'cerrado'::text)))
 -- regla aviso_publicado_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla aviso_publicado_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla aviso_publicado_oficio_fkey: FOREIGN KEY (oficio_codigo) REFERENCES empleo.oficio(codigo) ON DELETE RESTRICT
@@ -132,6 +136,7 @@ CREATE INDEX aviso_publicado_oficio ON empleo.aviso_publicado USING btree (ofici
 CREATE UNIQUE INDEX aviso_publicado_pkey ON empleo.aviso_publicado USING btree (id);
 CREATE INDEX aviso_publicado_por_vaciar ON empleo.aviso_publicado USING btree (vence_en) WHERE (vaciado_en IS NULL);
 CREATE INDEX aviso_publicado_vence ON empleo.aviso_publicado USING btree (vence_en);
+CREATE TRIGGER direccion AFTER INSERT ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION empleo.direccion_al_publicar();
 CREATE TRIGGER identidad BEFORE UPDATE OF id ON empleo.aviso_publicado FOR EACH ROW WHEN ((old.id IS DISTINCT FROM new.id)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.aviso_publicado FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -254,6 +259,33 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.consentimiento_version FOR E
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
+
+-- tabla empleo.direccion_de_aviso (clase comun; seguridad por fila: no): La dirección que se lee de cada aviso publicado, /aviso/<palabras>-<código> (RF-TAL-31). Se busca solo por el código; las palabras son para leerla. Nace con el aviso y no cambia.
+create table empleo.direccion_de_aviso (
+  id uuid not null,  -- El id del aviso publicado.
+  codigo text not null,  -- 6 letras y cifras al azar, sin 0, o, 1, l ni i.
+  palabras text not null (estadísticas 0),  -- [personal] El puesto y el distrito del primer día en que se publicó, solo lo que puede viajar; si el puesto no puede, el oficio.
+  creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
+  creado_por uuid,  -- Quién publicó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  actualizado_por uuid,  -- Quién lo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla direccion_de_aviso_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla direccion_de_aviso_aviso_fkey: FOREIGN KEY (id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
+-- regla direccion_de_aviso_codigo_unico: UNIQUE (codigo)
+-- regla direccion_de_aviso_codigo_valido: CHECK ((codigo ~ '^[2-9a-hjkmnp-z]{6}$'::text))
+-- regla direccion_de_aviso_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla direccion_de_aviso_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla direccion_de_aviso_palabras_validas: CHECK ((palabras ~ '^([a-z0-9]+(-[a-z0-9]+)*)?$'::text))
+-- regla direccion_de_aviso_pkey: PRIMARY KEY (id)
+CREATE UNIQUE INDEX direccion_de_aviso_codigo_unico ON empleo.direccion_de_aviso USING btree (codigo);
+CREATE UNIQUE INDEX direccion_de_aviso_pkey ON empleo.direccion_de_aviso USING btree (id);
+CREATE TRIGGER identidad BEFORE UPDATE OF id ON empleo.direccion_de_aviso FOR EACH ROW WHEN ((old.id IS DISTINCT FROM new.id)) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.direccion_de_aviso FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila();
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
 -- tabla empleo.entrevista (clase persona; seguridad por fila: forzada): Las entrevistas de una postulación (RF-TAL-14): el negocio la propone desde Me interesa, en el local del aviso o por llamada, y la persona la acepta o la cancela. Una sola vigente (propuesta o aceptada) por postulación: entrevista_una_vigente. Aceptada, libera el celular al negocio hasta talento.horas_celular_despues horas después, y la dirección a la persona si es en el local (RF-TAL-11). La escriben solo las puertas de empleo. Qué integrante la propuso o la canceló no va aquí, donde la persona lee: queda en empleo.operacion del negocio (creado_por y resultado_id).
 create table empleo.entrevista (
@@ -640,9 +672,9 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.perfil_postulante FOR EACH S
 create table empleo.politica (
   id uuid not null,  -- UUIDv7.
   pais_codigo text,  -- El país donde rige, en ISO 3166-1 de dos letras. Vacío: rige en todo país que no tenga la suya.
-  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes o talento.anios_con_nombre_en_lo_anotado.
+  clave text not null,  -- El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado o talento.dias_para_corregir.
   vigente_desde date not null,  -- Primer día en que rige. Rige hasta el día anterior a la fila siguiente de la misma clave y país.
-  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día.
+  valor integer not null,  -- El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día.
   fuente text not null,  -- De dónde sale: la decisión o el documento que lo fija.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se cargó la fila.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
@@ -650,6 +682,7 @@ create table empleo.politica (
 -- regla politica_celular_y_cancelaciones_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.horas_celular_despues'::text, 'talento.cancelaciones_para_revisar'::text, 'talento.dias_de_cancelaciones'::text])) OR (valor >= 1)))
 -- regla politica_clave_valida: CHECK ((clave ~ '^[a-z][a-z_]*\.[a-z][a-z_]*$'::text))
 -- regla politica_dias_desde_uno: CHECK (((clave <> 'talento.dias_sin_respuesta'::text) OR (valor >= 1)))
+-- regla politica_dias_para_corregir_desde_uno: CHECK (((clave <> 'talento.dias_para_corregir'::text) OR (valor >= 1)))
 -- regla politica_entrevista_y_mensajes_desde_uno: CHECK (((clave <> ALL (ARRAY['talento.dias_maximos_para_entrevista'::text, 'talento.mensajes_por_dia'::text])) OR (valor >= 1)))
 -- regla politica_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
 -- regla politica_fuente_presente: CHECK ((btrim(fuente) <> ''::text))
@@ -677,7 +710,7 @@ create table empleo.postulacion (
   copia jsonb (estadísticas 0),  -- [personal] La copia de lo que envió: nombre, distrito, oficios, experiencia y presentación. Nunca la fecha de nacimiento. Se vacía al retirarse o al olvidarla.
   celular_enviado text (estadísticas 0),  -- [personal] El celular que envió. Ninguna puerta lo entrega antes de una entrevista aceptada (RF-TAL-11). Se vacía al retirarse o al olvidarla.
   tiene_la_edad_minima boolean not null,  -- Si cumplía la edad mínima al postular. Lo que ve el negocio, en lugar de la fecha de nacimiento.
-  situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada u olvidada. Cambia solo por empleo.transicion. Su ciclo de vida, aparte de estado.
+  situacion text not null default 'enviada'::text,  -- enviada, me_interesa, para_la_proxima, esta_vez_no, retirada, olvidada, aviso_cerrado (el negocio cerró el aviso sin responderle) o aviso_vencido (el aviso terminó su plazo sin responderle). Cambia solo por empleo.transicion (lo hace cumplir el disparador pasos_del_catalogo). Lo que se lee hoy lo dice empleo.postulacion_a_la_vista: una enviada de un aviso vencido ya se lee aviso_vencido, sin que nada la escriba. aviso_cerrado y aviso_vencido se escriben al cerrar el aviso porque terminó, cuando el aviso vuelve a mostrarse sobre lo que ya se leía terminado, y cuando la persona quita de su lista una enviada que ya se leía así (empleo.retirar_postulacion). Su ciclo de vida, aparte de estado.
   motivo_codigo text,  -- El motivo de Esta vez no, de la lista cerrada. Lo ven solo la persona y ese negocio.
   vista_primera_en timestamp with time zone,  -- Cuándo la leyó el negocio por primera vez.
   respondida_en timestamp with time zone,  -- Cuándo respondió el negocio por última vez.
@@ -688,7 +721,8 @@ create table empleo.postulacion (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base: responder pide la que se leyó.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  negocio_id uuid not null  -- El negocio dueño del aviso: lo pone la base desde control.aviso_publicado_de y no cambia. La puerta de ese negocio ve la fila; la de otro, no.
+  negocio_id uuid not null,  -- El negocio dueño del aviso: lo pone la base desde control.aviso_publicado_de y no cambia. La puerta de ese negocio ve la fila; la de otro, no.
+  quitada_en timestamp with time zone  -- Cuándo la persona quitó de su lista una postulación que ya se leía cerrada (aviso_cerrado o aviso_vencido), al retirarla (RF-TAL-23). Conserva su situación, con la copia y el celular vacíos, y puede volver a postular si el aviso vuelve (RF-TAL-08). Vacío mientras está en su lista.
 );
 -- regla postulacion_aviso_fkey: FOREIGN KEY (aviso_publicado_id) REFERENCES empleo.aviso_publicado(id) ON DELETE RESTRICT
 -- regla postulacion_consentimiento_fkey: FOREIGN KEY (consentimiento_version) REFERENCES empleo.consentimiento_version(numero) ON DELETE RESTRICT
@@ -699,7 +733,9 @@ create table empleo.postulacion (
 -- regla postulacion_olvido: CHECK ((((situacion = 'olvidada'::text) = (olvidado_en IS NOT NULL)) AND ((olvidado_en IS NULL) OR (cuenta_id IS NULL))))
 -- regla postulacion_opcion_fkey: FOREIGN KEY (opcion_publicada_id) REFERENCES empleo.opcion_publicada(id) ON DELETE RESTRICT
 -- regla postulacion_pkey: PRIMARY KEY (id)
--- regla postulacion_situacion_valida: CHECK ((situacion = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text])))
+-- regla postulacion_quitada_solo_terminada: CHECK (((quitada_en IS NULL) OR (situacion = ANY (ARRAY['aviso_cerrado'::text, 'aviso_vencido'::text, 'olvidada'::text]))))
+-- regla postulacion_quitada_vacia: CHECK (((quitada_en IS NULL) OR ((copia IS NULL) AND (celular_enviado IS NULL))))
+-- regla postulacion_situacion_valida: CHECK ((situacion = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text])))
 -- regla postulacion_vacia_al_salir: CHECK (((situacion <> ALL (ARRAY['retirada'::text, 'olvidada'::text])) OR ((copia IS NULL) AND (celular_enviado IS NULL))))
 -- regla postulacion_vencimiento: CHECK ((vence_en > enviada_en))
 -- regla postulacion_y_su_negocio: UNIQUE (id, negocio_id)
@@ -715,6 +751,7 @@ CREATE UNIQUE INDEX postulacion_una_por_aviso ON empleo.postulacion USING btree 
 CREATE UNIQUE INDEX postulacion_y_su_negocio ON empleo.postulacion USING btree (id, negocio_id);
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id, negocio_id ON empleo.postulacion FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)) OR (old.negocio_id IS DISTINCT FROM new.negocio_id))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER negocio BEFORE INSERT ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.poner_el_negocio_del_aviso();
+CREATE TRIGGER pasos_del_catalogo BEFORE UPDATE OF situacion ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION empleo.revisar_paso_de_postulacion();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.postulacion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.postulacion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -732,7 +769,7 @@ create table empleo.postulacion_evento (
   cuenta_id uuid,  -- La cuenta de quien postuló (no la de quien dio el paso): así la persona ve su línea de tiempo. Vacía al olvidarla.
   hacia text not null,  -- La situación a la que llegó la postulación, o el paso de su entrevista: entrevista_propuesta, entrevista_aceptada, entrevista_realizada (con la hora de la entrevista) o entrevista_cancelada.
   motivo_codigo text,  -- El motivo, si el paso lo lleva.
-  quien text not null,  -- Quién dio el paso: persona, negocio o coddvisor (el equipo retiró el aviso y canceló la entrevista). Nunca qué integrante.
+  quien text not null,  -- Quién dio el paso: persona, negocio, coddvisor (el equipo retiró el aviso y canceló la entrevista) o aviso (el aviso terminó: aviso_cerrado o aviso_vencido). Nunca qué integrante.
   ocurrido_en timestamp with time zone not null,  -- Cuándo se dio el paso.
   creado_en timestamp with time zone not null,  -- Cuándo nació. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
@@ -746,12 +783,12 @@ create table empleo.postulacion_evento (
 -- regla postulacion_evento_entrevista_fkey: FOREIGN KEY (entrevista_id) REFERENCES empleo.entrevista(id) ON DELETE RESTRICT
 -- regla postulacion_evento_entrevista_presente: CHECK (((hacia ~~ 'entrevista\_%'::text) = (entrevista_id IS NOT NULL)))
 -- regla postulacion_evento_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
--- regla postulacion_evento_hacia_valido: CHECK ((hacia = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'entrevista_propuesta'::text, 'entrevista_aceptada'::text, 'entrevista_realizada'::text, 'entrevista_cancelada'::text])))
+-- regla postulacion_evento_hacia_valido: CHECK ((hacia = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text, 'entrevista_propuesta'::text, 'entrevista_aceptada'::text, 'entrevista_realizada'::text, 'entrevista_cancelada'::text])))
 -- regla postulacion_evento_motivo_fkey: FOREIGN KEY (motivo_codigo) REFERENCES empleo.motivo_de_respuesta(codigo) ON DELETE RESTRICT
 -- regla postulacion_evento_negocio_de_la_postulacion_fkey: FOREIGN KEY (postulacion_id, negocio_id) REFERENCES empleo.postulacion(id, negocio_id) ON DELETE RESTRICT
 -- regla postulacion_evento_pkey: PRIMARY KEY (id)
 -- regla postulacion_evento_postulacion_fkey: FOREIGN KEY (postulacion_id) REFERENCES empleo.postulacion(id) ON DELETE RESTRICT
--- regla postulacion_evento_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text])))
+-- regla postulacion_evento_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'coddvisor'::text, 'aviso'::text])))
 CREATE INDEX postulacion_evento_cuenta ON empleo.postulacion_evento USING btree (cuenta_id);
 CREATE INDEX postulacion_evento_entrevista ON empleo.postulacion_evento USING btree (entrevista_id) WHERE (entrevista_id IS NOT NULL);
 CREATE INDEX postulacion_evento_motivo ON empleo.postulacion_evento USING btree (motivo_codigo) WHERE (motivo_codigo IS NOT NULL);
@@ -856,14 +893,17 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.tipo_de_pagina FOR EACH STAT
 create table empleo.transicion (
   desde text not null,  -- La situación de la postulación antes del paso.
   hacia text not null,  -- La situación después del paso.
-  quien text not null,  -- Quién lo da: persona o negocio.
+  quien text not null,  -- Quién lo da: persona, negocio o aviso (el aviso terminó: lo cerró el negocio porque terminó, venció o pasó su plazo para corregir; RF-TAL-23).
   requiere_motivo boolean not null default false,  -- Si el paso lleva un motivo de la lista cerrada (Esta vez no). Sin él, no lleva ninguno.
   creado_en timestamp with time zone not null default now(),  -- Cuándo entró al catálogo.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
 );
+-- regla transicion_a_otra_situacion: CHECK ((desde <> hacia))
+-- regla transicion_desde_valido: CHECK ((desde = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text])))
 -- regla transicion_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla transicion_hacia_valido: CHECK ((hacia = ANY (ARRAY['enviada'::text, 'me_interesa'::text, 'para_la_proxima'::text, 'esta_vez_no'::text, 'retirada'::text, 'olvidada'::text, 'aviso_cerrado'::text, 'aviso_vencido'::text])))
 -- regla transicion_pkey: PRIMARY KEY (desde, hacia, quien)
--- regla transicion_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text])))
+-- regla transicion_quien_valido: CHECK ((quien = ANY (ARRAY['persona'::text, 'negocio'::text, 'aviso'::text])))
 CREATE UNIQUE INDEX transicion_pkey ON empleo.transicion USING btree (desde, hacia, quien);
 CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.transicion FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.transicion FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
@@ -1380,28 +1420,42 @@ begin
   if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.now() then
     raise exception 'La entrevista ya pasó' using errcode = 'CV077', detail = 'ya_paso';
   end if;
-  -- Cancelar una que la persona ya aceptó cuenta para la cola del equipo. Se
-  -- anota con el candado que las cuenta tomado y con la hora del reloj: una
-  -- resolución del equipo a la vez queda antes o después, nunca en medio. Tras
-  -- esa espera se revisa otra vez el permiso.
-  if v_entrevista.situacion = 'aceptada' then
-    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || v_tenant::text, 0));
-    perform empleo.revisar_permiso('talento.revisar_postulantes', v_local.establecimiento_id);
-  end if;
-  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'negocio', cancelada_en = pg_catalog.now()
-    where id = p_entrevista;
-  insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
-    values (nucleo.uuid_nuevo(), v_postulacion.id, v_postulacion.cuenta_id, 'entrevista_cancelada', 'negocio',
-            pg_catalog.clock_timestamp(), p_entrevista);
-  if v_entrevista.situacion = 'aceptada' then
-    insert into control.cancelacion_del_negocio (entrevista_id, negocio_id, cancelada_en)
-      values (p_entrevista, v_tenant, pg_catalog.clock_timestamp());
-    perform empleo.revisar_cancelaciones(v_tenant, v_postulacion.aviso_publicado_id, v_local.pais_codigo);
-  end if;
+  perform empleo.cancelar_entrevista_por_el_negocio(v_tenant, v_postulacion, v_entrevista,
+    v_local.establecimiento_id, v_local.pais_codigo);
   perform nucleo.cerrar_puerta();
   perform empleo.anotar_operacion_del_negocio(p_op_id, 'cancelar_entrevista', p_entrevista, v_huella,
     pg_catalog.jsonb_build_object('situacion', 'cancelada'));
   return 'cancelada';
+end
+$function$
+;
+
+-- El núcleo de cancelar una entrevista del lado del negocio: la deja cancelada por el negocio y anota el paso en la línea de tiempo. Si la persona ya la había aceptado, con el candado empleo.cancelaciones del negocio revisa otra vez el permiso de revisar en el local, la anota en control.cancelacion_del_negocio con la hora del reloj y revisa si el negocio va a la cola del equipo (empleo.revisar_cancelaciones). Pide la puerta firmada abierta, la postulación y la entrevista trabadas, la entrevista vigente y, si es aceptada, que su hora no haya pasado. La llaman empleo.cancelar_entrevista_del_negocio y, desde R8, empleo.responder; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.cancelar_entrevista_por_el_negocio(p_tenant uuid, p_postulacion empleo.postulacion, p_entrevista empleo.entrevista, p_establecimiento uuid, p_pais_codigo text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Cancelar una que la persona ya aceptó cuenta para la cola del equipo. Se
+  -- anota con el candado que las cuenta tomado y con la hora del reloj: una
+  -- resolución del equipo a la vez queda antes o después, nunca en medio. Tras
+  -- esa espera se revisa otra vez el permiso.
+  if p_entrevista.situacion = 'aceptada' then
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.cancelaciones|' || p_tenant::text, 0));
+    perform empleo.revisar_permiso('talento.revisar_postulantes', p_establecimiento);
+  end if;
+  update empleo.entrevista set situacion = 'cancelada', lado_que_cancelo = 'negocio', cancelada_en = pg_catalog.now()
+    where id = p_entrevista.id;
+  insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+    values (nucleo.uuid_nuevo(), p_postulacion.id, p_postulacion.cuenta_id, 'entrevista_cancelada', 'negocio',
+            pg_catalog.clock_timestamp(), p_entrevista.id);
+  if p_entrevista.situacion = 'aceptada' then
+    insert into control.cancelacion_del_negocio (entrevista_id, negocio_id, cancelada_en)
+      values (p_entrevista.id, p_tenant, pg_catalog.clock_timestamp());
+    perform empleo.revisar_cancelaciones(p_tenant, p_postulacion.aviso_publicado_id, p_pais_codigo);
+  end if;
 end
 $function$
 ;
@@ -1741,7 +1795,7 @@ end
 $function$
 ;
 
--- Cuántas postulaciones de la cuenta a avisos de ese país ocupan cupo hoy (enviadas y no vencidas: lo vencido deja de contar al leer) y cuándo se libera la primera (RF-TAL-15).
+-- Cuántas postulaciones de la cuenta a avisos de ese país ocupan cupo hoy y cuándo se libera la primera (RF-TAL-15). Ocupa la que sigue enviada, no venció su espera y se lee enviada (empleo.postulacion_a_la_vista): la de un aviso vencido o fuera de su plazo para corregir ya no ocupa, sin un trabajo que la escriba (RF-TAL-23). Se libera en lo primero que llegue: su espera, el vencimiento del aviso o el fin del plazo para corregir.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.cupo_ocupado(p_cuenta uuid, p_pais_codigo text, OUT ocupadas integer, OUT se_libera_en timestamp with time zone)
  RETURNS record
@@ -1749,14 +1803,15 @@ CREATE OR REPLACE FUNCTION empleo.cupo_ocupado(p_cuenta uuid, p_pais_codigo text
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select count(*)::integer, min(p.vence_en) from empleo.postulacion p
+    select count(*)::integer, min(least(p.vence_en, a.vence_en, a.corregir_hasta)) from empleo.postulacion p
       join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
       where p.cuenta_id = p_cuenta and p.situacion = 'enviada' and p.vence_en > pg_catalog.now() and p.estado = 'activo'
         and a.pais_codigo = p_pais_codigo
+        and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada'
   $function$
 ;
 
--- Cada postulación pedida que es del negocio y sigue a la vista, con el día de hoy en el huso de su local y ese local. La usa solo empleo.leer_postulaciones, con la puerta abierta.
+-- Cada postulación pedida que es del negocio y sigue a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista), con el día de hoy en el huso de su local y ese local. La usa solo empleo.leer_postulaciones, con la puerta abierta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.dia_de_cada_postulacion(p_tenant uuid, p_ids uuid[])
  RETURNS TABLE(postulacion_id uuid, fecha date, establecimiento_id uuid)
@@ -1770,6 +1825,7 @@ AS $function$
     join empleo.aviso a on a.tenant_id = p_tenant and a.id = p.aviso_publicado_id
     join nucleo.establecimiento l on l.tenant_id = a.tenant_id and l.id = a.establecimiento_id
     where p.id = any(p_ids) and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+      and p.quitada_en is null
   $function$
 ;
 
@@ -1794,6 +1850,20 @@ begin
   end if;
   return v_dias;
 end;
+$function$
+;
+
+-- El disparador que le da su dirección a un aviso cuando se publica por primera vez.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.direccion_al_publicar()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  perform empleo.poner_direccion(new.id, new.puesto, new.distrito, new.oficio_codigo);
+  return null;
+end
 $function$
 ;
 
@@ -1822,6 +1892,25 @@ begin
   end if;
   raise exception 'La marca de la dirección solo se anexa: lo único que cambia es quién la puso, que se vacía pasados los años de la política' using errcode = 'CV002';
 end
+$function$
+;
+
+-- Un texto como se escribe en una dirección, de hasta p_largo letras.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.en_direccion(p_texto text, p_largo integer)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select pg_catalog.btrim(
+    case when pg_catalog.length(s.v) <= p_largo or pg_catalog.substr(s.v, p_largo + 1, 1) = '-'
+         then pg_catalog.left(s.v, p_largo)
+         else pg_catalog.regexp_replace(pg_catalog.left(s.v, p_largo), '-[^-]*$', '') end,
+    '-')
+  from (select pg_catalog.btrim(pg_catalog.regexp_replace(
+          pg_catalog.regexp_replace(normalize(pg_catalog.lower(coalesce(p_texto, '')), nfd), '[̀-ͯ]', '', 'g'),
+          '[^a-z0-9]+', '-', 'g'), '-') as v) s
 $function$
 ;
 
@@ -2414,10 +2503,10 @@ end
 $function$
 ;
 
--- Entrega hasta 20 postulaciones a un negocio abierto, en una sola transacción: revisa la membresía y el permiso de revisar en el local de cada aviso (CV042, CV044, CV043), que todas sean de sus avisos y sigan a la vista (CV064) y que ninguna sea de quien lee (CV093), traba y cuenta las lecturas del día de su plan (CV068, sin entregar ninguna), revisa otra vez la membresía y el permiso con el candado tomado, anota cada vista y recién entrega la copia, si cumple la edad, los toques que el negocio puede dar (empleo.transicion) y los motivos que respalda la versión del aviso que aceptó la persona. Releer la misma el mismo día no gasta otra lectura, y el mismo op_id repetido no gasta ni anota (con otras postulaciones, CV051). Nunca la cuenta, el celular ni la fecha de nacimiento.
+-- Entrega hasta 20 postulaciones a un negocio abierto, en una sola transacción: revisa la membresía y el permiso de revisar en el local de cada aviso (CV042, CV044, CV043), que todas sean de sus avisos y sigan a la vista (CV064) y que ninguna sea de quien lee (CV093), traba y cuenta las lecturas del día de su plan (CV068, sin entregar ninguna), revisa otra vez la membresía y el permiso con el candado tomado, anota cada vista y recién entrega la copia, si cumple la edad, cómo se lee hoy (empleo.postulacion_a_la_vista), los toques que el negocio puede dar desde esa lectura (empleo.transicion: ninguno sobre lo que ya se lee cerrado, RF-TAL-23) y los motivos que respalda la versión del aviso que aceptó la persona. Releer la misma el mismo día no gasta otra lectura, y el mismo op_id repetido no gasta ni anota (con otras postulaciones, CV051). Nunca la cuenta, el celular ni la fecha de nacimiento.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.leer_postulaciones(p_op_id uuid, p_ids uuid[])
- RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, copia jsonb, cumple_la_edad boolean, enviada_en timestamp with time zone, respondida_en timestamp with time zone, version integer, pasos jsonb, motivos jsonb)
+ RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, copia jsonb, cumple_la_edad boolean, enviada_en timestamp with time zone, respondida_en timestamp with time zone, version integer, pasos jsonb, motivos jsonb, situacion_a_la_vista text)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -2511,9 +2600,12 @@ begin
   return query
     select p.id, p.aviso_publicado_id, p.opcion_publicada_id, p.situacion, p.motivo_codigo, p.copia, p.tiene_la_edad_minima,
            p.enviada_en, p.respondida_en, p.version,
-           empleo.pasos_del_negocio(p.situacion),
-           empleo.motivos_respaldados(v_tenant, p.aviso_publicado_id, p.numero_de_version_del_aviso)
+           -- Sobre lo que ya se lee cerrado no hay toques (RF-TAL-23).
+           empleo.pasos_del_negocio(empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta)),
+           empleo.motivos_respaldados(v_tenant, p.aviso_publicado_id, p.numero_de_version_del_aviso),
+           empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta)
     from empleo.postulacion p
+    join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
     where p.id = any(v_ids)
       and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant)
     order by p.enviada_en desc, p.id desc;
@@ -2750,7 +2842,7 @@ end
 $function$
 ;
 
--- Una postulación de la persona abierta por el portero, con su copia, su motivo, si se puede retirar (del catálogo empleo.transicion), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.
+-- Una postulación de la persona abierta por el portero, con su copia, su motivo, cómo se lee hoy (empleo.postulacion_a_la_vista) y hasta cuándo se corrige su aviso si el negocio lo está corrigiendo (RF-TAL-23), si ocupa cupo (la regla de empleo.cupo_ocupado), si se puede retirar o quitar de su lista (con la misma lectura que empleo.retirar_postulacion: lo que se lee cerrado se quita; lo demás, si el catálogo empleo.transicion lo deja), la situación y el momento de su última entrevista, las últimas 20 veces que el negocio vio su celular y cuántas fueron, si silenció la conversación, si bloqueó al negocio y su línea de tiempo. La de otra persona, o la que quitó de su lista, no existe para ella (CV043). Nunca el número de la cuenta ni qué integrante vio el celular.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mi_postulacion(p_id uuid)
  RETURNS jsonb
@@ -2765,11 +2857,20 @@ begin
   select pg_catalog.jsonb_build_object(
       'id', p.id, 'avisoPublicadoId', p.aviso_publicado_id, 'opcionPublicadaId', p.opcion_publicada_id,
       'puesto', a.puesto, 'distrito', a.distrito, 'situacion', p.situacion, 'motivo', p.motivo_codigo,
+      'situacionALaVista', empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta),
+      'corregirHasta', case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end,
       'copia', p.copia, 'enviadaEn', p.enviada_en, 'venceEn', p.vence_en, 'respondidaEn', p.respondida_en,
-      'ocupaCupo', p.situacion = 'enviada' and p.vence_en > pg_catalog.now(),
-      'sePuedeRetirar', exists (select 1 from empleo.transicion t
-                                where t.desde = p.situacion and t.hacia = 'retirada' and t.quien = 'persona'
-                                  and t.estado = 'activo'),
+      'ocupaCupo', p.situacion = 'enviada' and p.vence_en > pg_catalog.now()
+                   and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada',
+      -- Con la misma lectura que usa retirar_postulacion: lo que ya se lee
+      -- cerrado se puede quitar de la lista, esté guardado así o solo se lea;
+      -- lo demás, si el catálogo deja retirarlo.
+      'sePuedeRetirar', empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta)
+                          in ('aviso_cerrado', 'aviso_vencido')
+                        or exists (select 1 from empleo.transicion t
+                                   where t.desde = empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en,
+                                                                                 a.corregir_hasta)
+                                     and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo'),
       'entrevistaSituacion', e.situacion, 'entrevistaEn', e.inicia_en,
       -- Las últimas 20 veces, en orden, y cuántas fueron en total.
       'celularVistoEn', coalesce((select pg_catalog.jsonb_agg(u.visto_en order by u.visto_en, u.id)
@@ -2793,7 +2894,7 @@ begin
     join control.aviso_publicado_de d on d.aviso_publicado_id = p.aviso_publicado_id
     left join lateral (select u.situacion, u.inicia_en from empleo.ultima_entrevista(p.id) u
                        where u.cuenta_id = v_cuenta) e on true
-    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo';
+    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null;
   if v_resultado is null then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
   end if;
@@ -2840,10 +2941,10 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una y si ocupa cupo.
+-- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23).
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
- RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean)
+ RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -2859,10 +2960,15 @@ begin
   return query
     select p.id, p.aviso_publicado_id, p.opcion_publicada_id, a.puesto, a.distrito, p.situacion, p.motivo_codigo,
            p.enviada_en, p.vence_en, p.respondida_en,
+           -- La misma regla que empleo.cupo_ocupado.
            p.situacion = 'enviada' and p.vence_en > pg_catalog.now()
+             and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada',
+           empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta),
+           -- Hasta cuándo se corrige, solo mientras corre: pasado, ya se lee cerrado.
+           case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end
     from empleo.postulacion p
     join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
-    where p.cuenta_id = v_cuenta and p.estado = 'activo'
+    where p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null
       and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
     order by p.enviada_en desc, p.id desc
     limit least(greatest(coalesce(p_limite, 50), 1), 50);
@@ -3361,6 +3467,45 @@ end
 $function$
 ;
 
+-- Le pone su dirección a un aviso publicado, con un código libre (CV190 si no halla uno en 20 intentos). La llaman el disparador de empleo.aviso_publicado y la migración que la crea.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.poner_direccion(p_aviso uuid, p_puesto text, p_distrito text, p_oficio text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_letras constant text := '23456789abcdefghjkmnpqrstuvwxyz';
+  v_palabras text;
+  v_codigo text;
+  v_azar bytea;
+begin
+  v_palabras := case when empleo.puede_viajar(p_puesto) then empleo.en_direccion(p_puesto, 28) else '' end;
+  if v_palabras = '' then
+    v_palabras := case when p_oficio = 'otro' then 'personal' else empleo.en_direccion(p_oficio, 28) end;
+  end if;
+  -- El distrito entra si puede viajar, solo y junto a lo anterior: dos mitades de un número no.
+  if empleo.puede_viajar(p_distrito)
+     and empleo.puede_viajar(pg_catalog.replace(
+           pg_catalog.concat_ws('-', nullif(v_palabras, ''), empleo.en_direccion(p_distrito, 22)), '-', ' ')) then
+    v_palabras := pg_catalog.concat_ws('-', nullif(v_palabras, ''), nullif(empleo.en_direccion(p_distrito, 22), ''));
+  end if;
+
+  for i in 1..20 loop
+    v_azar := pg_catalog.uuid_send(pg_catalog.gen_random_uuid());
+    select pg_catalog.string_agg(pg_catalog.substr(v_letras, pg_catalog.get_byte(v_azar, n) % pg_catalog.length(v_letras) + 1, 1), '' order by n)
+      into strict v_codigo from pg_catalog.generate_series(0, 5) n;
+    insert into empleo.direccion_de_aviso (id, codigo, palabras) values (p_aviso, v_codigo, v_palabras)
+      on conflict (codigo) do nothing;
+    if found then
+      return;
+    end if;
+  end loop;
+  raise exception 'No se halló un código libre para la dirección del aviso' using errcode = 'CV190';
+end
+$function$
+;
+
 -- Pone en una postulación nueva el negocio dueño de su aviso, aunque quien inserta mande otro.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION empleo.poner_el_negocio_del_aviso()
@@ -3394,10 +3539,30 @@ end
 $function$
 ;
 
--- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. No muestra las retiradas ni las olvidadas.
+-- Cómo se lee hoy una postulación (RF-TAL-23), de su situación y su estado, y del vencimiento y el plazo para corregir de su aviso público: una enviada se lee aviso_cerrado si el plazo para corregir ya pasó, aviso_vencido si el aviso ya venció, y enviada si no, a la hora p_ahora (de fábrica, la de la transacción; una puerta que decide tras esperar un candado pasa clock_timestamp()); las demás situaciones se leen como están. Vacío si la postulación está eliminado (lo vaciado y lo olvidado). No escribe nada: el vencimiento no necesita un trabajo que pueda fallar.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.postulacion_a_la_vista(p_situacion text, p_estado text, p_vence_aviso timestamp with time zone, p_corregir_hasta timestamp with time zone, p_ahora timestamp with time zone DEFAULT now())
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select case
+      -- Lo vaciado y lo olvidado queda eliminado desde R10: no se lee ni se cuenta.
+      when p_estado = 'eliminado' then null
+      when p_situacion <> 'enviada' then p_situacion
+      -- El negocio cerró para corregir y no volvió dentro del plazo: lo cerró.
+      when p_corregir_hasta is not null and p_corregir_hasta <= p_ahora then 'aviso_cerrado'
+      when p_vence_aviso <= p_ahora then 'aviso_vencido'
+      else 'enviada'
+    end
+  $function$
+;
+
+-- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación, cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), la de su entrevista (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. No muestra las retiradas, las olvidadas ni las que la persona quitó de su lista.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer)
- RETURNS TABLE(id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vista_primera_en timestamp with time zone, respondida_en timestamp with time zone, version integer, entrevista_situacion text, entrevista_en timestamp with time zone, es_suya boolean)
+ RETURNS TABLE(id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vista_primera_en timestamp with time zone, respondida_en timestamp with time zone, version integer, entrevista_situacion text, entrevista_en timestamp with time zone, es_suya boolean, situacion_a_la_vista text)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -3429,10 +3594,13 @@ begin
   return query
     select p.id, p.opcion_publicada_id, p.situacion, p.motivo_codigo, p.enviada_en, p.vista_primera_en,
            p.respondida_en, p.version, empleo.situacion_a_la_vista(e.situacion, e.inicia_en), e.inicia_en,
-           coalesce(p.cuenta_id = v_cuenta, false)
+           coalesce(p.cuenta_id = v_cuenta, false),
+           empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta)
     from empleo.postulacion p
+    join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
     left join lateral (select u.situacion, u.inicia_en from empleo.ultima_entrevista(p.id) u) e on true
     where p.aviso_publicado_id = p_aviso and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+      and p.quitada_en is null
       and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
     order by p.enviada_en desc, p.id desc
     limit least(greatest(coalesce(p_limite, 50), 1), 50);
@@ -3839,6 +4007,31 @@ end
 $function$
 ;
 
+-- Si un texto escrito por un negocio puede salir de Talento en un enlace o un cartel (RF-TAL-31): no, si está vacío o trae un celular o un documento (7 cifras o más), un correo, una cuenta o un enlace.
+-- dueño: migrador; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.puede_viajar(p_texto text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  -- Sin formas raras de escribir lo mismo (cifras de ancho completo, espacios duros).
+  select coalesce(
+    pg_catalog.btrim(t.v) <> ''
+    -- 7 cifras o más, aunque las separen los espacios o signos que sean: se juntan antes de contar,
+    -- porque así se juntan después en la dirección y en la cabecera. Una hora (8:00) corta.
+    and pg_catalog.regexp_replace(
+          pg_catalog.regexp_replace(t.v, '(?<![0-9])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])', ' h ', 'g'),
+          '[^[:alnum:]]+', ' ', 'g') !~ '([0-9] ?){6}[0-9]'
+    -- Un correo o una cuenta de una red.
+    and t.v !~ '@'
+    -- Cualquier dominio con camino (forms.gle/…), y sin él, las terminaciones conocidas.
+    and t.v !~* '(https?:|www\.|wa\.me|[a-z0-9]\.[a-z]{2,}/|[a-z0-9]\.(com|pe|net|org|me|ly|io|app|info|biz|gl|co|link|site|online|store|xyz|ee|gle|be|gy|tv)($|[^a-z]))',
+    false)
+  from (select normalize(p_texto, nfkc) as v) t
+$function$
+;
+
 -- Las personas con un rol vigente en Talento, para el panel del equipo (RF-TAL-25): su cuenta, su nombre (vacío si se olvidó), su rol, desde cuándo lo tiene y su última vez (su último segundo paso; vacía si nunca lo dio). Las de otro sistema no salen. Solo una persona del equipo abierta en Talento cuyo rol ve la parte «quienes» (CV052). No anota nada: no nombra a nadie de fuera del equipo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.quienes_ven_el_panel()
@@ -4164,7 +4357,7 @@ end
 $function$
 ;
 
--- El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no. Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.
+-- El negocio abierto responde una postulación a un aviso suyo (CV064) con un toque: me_interesa, para_la_proxima o esta_vez_no; desde Me interesa, Para la próxima o Esta vez no (RF-TAL-12). Pide el permiso de revisar en el local (CV044), que no sea la de quien responde (CV093), la versión que leyó (CV067), un paso del catálogo (CV065), el motivo que el paso pide y que el aviso respalda (CV066) y haberla leído antes (CV069). Lo que la persona ya lee cerrado (empleo.postulacion_a_la_vista: aviso_cerrado o aviso_vencido) no recibe respuesta (CV094, RF-TAL-23), leído con la hora de después de trabar la postulación. Desde Me interesa, cancela en la misma operación su entrevista vigente con empleo.cancelar_entrevista_por_el_negocio (una aceptada que todavía no ocurre cuenta como cancelación del negocio, RF-TAL-14; una aceptada cuya hora ya pasó queda realizada). Anota el paso en la línea de tiempo de la persona. Responder después de los días sin respuesta vale. El mismo op_id repetido devuelve el toque que dio la primera vez, aunque la persona se haya retirado u olvidado; con otra postulación, otro toque u otro motivo, CV051. Devuelve la situación.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.responder(p_op_id uuid, p_id uuid, p_toque text, p_motivo text, p_version integer)
  RETURNS text
@@ -4179,6 +4372,8 @@ declare
   v_transicion empleo.transicion;
   v_huella text;
   v_hecha jsonb;
+  v_entrevista empleo.entrevista;
+  v_lugar record;
 begin
   perform empleo.revisar_contexto();
   if not identidad.tiene_permiso('talento.revisar_postulantes', null) then
@@ -4201,6 +4396,18 @@ begin
   if p_version is distinct from v_postulacion.version then
     raise exception 'Otra persona de su equipo ya respondió' using errcode = 'CV067';
   end if;
+  -- Lo que la persona ya leyó cerrado queda cerrado: el negocio no le responde
+  -- después (RF-TAL-23). El aviso se lee sin trabarlo: trabarlo después de la
+  -- postulación chocaría con cerrar_aviso, que traba primero la cara pública.
+  -- Se lee con la hora de después de trabar la fila (clock_timestamp), no con
+  -- la de inicio de la transacción: si la espera cruzó el vencimiento, la
+  -- persona ya pudo leer «terminó su plazo» y no se le responde.
+  if (select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta,
+                                           pg_catalog.clock_timestamp())
+        from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id)
+     in ('aviso_cerrado', 'aviso_vencido') then
+    raise exception 'La postulación ya terminó' using errcode = 'CV094';
+  end if;
   select * into v_transicion from empleo.transicion t
     where t.desde = v_postulacion.situacion and t.hacia = p_toque and t.quien = 'negocio' and t.estado = 'activo';
   if not found then
@@ -4221,6 +4428,29 @@ begin
     raise exception 'El negocio no leyó la postulación' using errcode = 'CV069';
   end if;
 
+  -- Responder a quien está en Me interesa cierra su proceso: la entrevista
+  -- vigente se cancela en la misma operación, con el mismo núcleo que
+  -- cancelarla, y con ella deja de entregarse el celular (RF-TAL-11). Una
+  -- aceptada cuya hora ya pasó se hizo: queda realizada, como al proponer la
+  -- siguiente. Primero la postulación, después la entrevista: el orden de toda
+  -- puerta.
+  if v_postulacion.situacion = 'me_interesa' then
+    select e.* into v_entrevista from empleo.entrevista e
+      where e.postulacion_id = p_id and e.situacion in ('propuesta', 'aceptada') and e.estado = 'activo'
+      for update;
+    if found then
+      if v_entrevista.situacion = 'aceptada' and v_entrevista.inicia_en <= pg_catalog.now() then
+        update empleo.entrevista set situacion = 'realizada' where id = v_entrevista.id;
+        insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en, entrevista_id)
+          values (nucleo.uuid_nuevo(), p_id, v_postulacion.cuenta_id, 'entrevista_realizada', 'negocio',
+                  v_entrevista.inicia_en, v_entrevista.id);
+      else
+        select * into strict v_lugar from empleo.local_de_la_postulacion(v_tenant, v_postulacion.aviso_publicado_id);
+        perform empleo.cancelar_entrevista_por_el_negocio(v_tenant, v_postulacion, v_entrevista,
+          v_lugar.establecimiento_id, v_lugar.pais_codigo);
+      end if;
+    end if;
+  end if;
   update empleo.postulacion set situacion = p_toque, motivo_codigo = p_motivo, respondida_en = pg_catalog.now()
     where id = p_id;
   insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, motivo_codigo, quien, ocurrido_en)
@@ -4233,9 +4463,9 @@ end
 $function$
 ;
 
--- La persona abierta por el portero retira una postulación suya (otra no existe para ella: CV043), si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona (una aceptada cuya hora ya pasó queda realizada), vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.
+-- La persona abierta por el portero retira una postulación suya (otra, o una que ya quitó de su lista, no existe para ella: CV043) desde lo que vio (p_desde, como la lee empleo.postulacion_a_la_vista; vacío, 22004): si ya no está así, no hace nada y responde cómo está. Lo que ya se lee cerrado (aviso_cerrado o aviso_vencido) conserva su situación (si estaba enviada, la escribe primero con su paso dado por el aviso): retirarlo vacía la copia y el celular, anota quitada_en y devuelve esa situación; puede volver a postular si el aviso vuelve (RF-TAL-08, RF-TAL-23). Lo demás se retira si el catálogo lo permite (CV065). Cancela su entrevista vigente, por la persona (una aceptada cuya hora ya pasó queda realizada), vacía la copia, el celular y los mensajes de los dos lados (sin texto ni cuenta), y la huella del texto que cada lado guardó para repetir sus mensajes, y anota los pasos. El negocio deja de verla y la conversación se cierra. Con el candado tomado, la cuenta tiene que seguir activa (CV058). El mismo op_id repetido devuelve lo mismo; con otra postulación, CV051.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
-CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid)
+CREATE OR REPLACE FUNCTION empleo.retirar_postulacion(p_op_id uuid, p_id uuid, p_desde text)
  RETURNS text
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -4250,16 +4480,57 @@ declare
   v_entrevista uuid;
   v_pasada record;
   v_negocio uuid;
+  v_lectura text;
+  v_termino_en timestamptz;
 begin
   perform empleo.trabar_persona_viva(v_cuenta);
   v_hecha := empleo.operacion_de_persona_hecha(v_cuenta, p_op_id, 'retirar_postulacion', v_huella);
   if v_hecha is not null then
     return v_hecha ->> 'situacion';
   end if;
+  -- Se retira desde lo que la persona vio: sin eso no hay con qué comparar, y
+  -- nunca se retira a ciegas.
+  if nullif(p_desde, '') is null then
+    raise exception 'Falta la situación en que se vio la postulación' using errcode = '22004';
+  end if;
+  -- Lo que ya quitó de su lista no existe para ella.
   select * into v_postulacion from empleo.postulacion p
-    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo' for update;
+    where p.id = p_id and p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null for update;
   if not found then
     raise exception 'La postulación no existe para esta cuenta' using errcode = 'CV043';
+  end if;
+  -- Cómo se lee hoy, y cuándo terminó el aviso si ya terminó. El aviso se lee
+  -- sin trabarlo: del lado de la persona solo se traba su candado y su
+  -- postulación (decisión 9).
+  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta),
+         case when a.corregir_hasta is not null and a.corregir_hasta <= pg_catalog.now() then a.corregir_hasta
+              else a.vence_en end
+    into strict v_lectura, v_termino_en
+    from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
+  -- Ya no está como la vio (el negocio respondió, el aviso terminó, o se
+  -- retiró en otra pestaña): no se hace nada, no se anota la operación y se
+  -- responde cómo está. Si el negocio cerró en el mismo instante, vale lo que
+  -- llegó primero.
+  if v_lectura <> p_desde then
+    return v_lectura;
+  end if;
+  -- Lo que ya se lee cerrado conserva su situación (decisión 5): cómo terminó
+  -- el proceso y si la persona lo guarda en su lista son dos hechos. Retirarlo
+  -- vacía la copia y el celular y lo quita de su lista; puede volver a
+  -- postular si el aviso vuelve (RF-TAL-08). Lo que se lee cerrado por la hora,
+  -- todavía enviada, se escribe primero como terminó, con su paso dado por el
+  -- aviso cuando terminó.
+  if v_lectura in ('aviso_cerrado', 'aviso_vencido') then
+    if v_postulacion.situacion = 'enviada' then
+      update empleo.postulacion set situacion = v_lectura where id = p_id and cuenta_id = v_cuenta;
+      insert into empleo.postulacion_evento (id, postulacion_id, cuenta_id, hacia, quien, ocurrido_en)
+        values (nucleo.uuid_nuevo(), p_id, v_cuenta, v_lectura, 'aviso', v_termino_en);
+    end if;
+    update empleo.postulacion set copia = null, celular_enviado = null, quitada_en = pg_catalog.now()
+      where id = p_id and cuenta_id = v_cuenta;
+    perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'retirar_postulacion', p_id, v_huella,
+      pg_catalog.jsonb_build_object('situacion', v_lectura));
+    return v_lectura;
   end if;
   if not exists (select 1 from empleo.transicion t
                  where t.desde = v_postulacion.situacion and t.hacia = 'retirada' and t.quien = 'persona' and t.estado = 'activo') then
@@ -4341,7 +4612,7 @@ end
 $function$
 ;
 
--- Con el candado empleo.cancelaciones del negocio: si canceló talento.cancelaciones_para_revisar entrevistas aceptadas en los últimos talento.dias_de_cancelaciones días (desde la última revisión de cancelaciones resuelta), deja un caso cancelaciones en la cola del equipo, con el aviso de la última, si no tiene uno pendiente. La llama solo empleo.cancelar_entrevista_del_negocio.
+-- Con el candado empleo.cancelaciones del negocio: si canceló talento.cancelaciones_para_revisar entrevistas aceptadas en los últimos talento.dias_de_cancelaciones días (desde la última revisión de cancelaciones resuelta), deja un caso cancelaciones en la cola del equipo, con el aviso de la última, si no tiene uno pendiente. La llama solo empleo.cancelar_entrevista_por_el_negocio, el núcleo que usan empleo.cancelar_entrevista_del_negocio y empleo.responder (responder desde Me interesa cancela la entrevista vigente).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.revisar_cancelaciones(p_tenant uuid, p_aviso uuid, p_pais_codigo text)
  RETURNS void
@@ -4425,6 +4696,37 @@ begin
   if p_lote is null or p_lote < 1 or p_lote > 1000 then
     raise exception 'El lote de un trabajo va de 1 a 1000' using errcode = '22023';
   end if;
+end
+$function$
+;
+
+-- El disparador que hace cumplir los pasos de la postulación (RF-TAL-12, decisión 12 de R8): rechaza (23514) todo cambio de situación cuyo par (desde, hacia) no esté activo en empleo.transicion, y el paso que pide motivo sin motivo. Quedarse en la misma situación no es un paso.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.revisar_paso_de_postulacion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_requiere_motivo boolean;
+begin
+  -- Quedarse en la misma situación no es un paso: el vaciado vuelve a
+  -- escribir olvidada sobre lo ya olvidado.
+  if new.situacion = old.situacion then
+    return new;
+  end if;
+  -- Cualquiera de quienes pueden darlo: el catálogo dice qué pasos existen; quién los da lo revisa cada puerta.
+  select pg_catalog.bool_or(t.requiere_motivo) into v_requiere_motivo
+    from empleo.transicion t
+   where t.desde = old.situacion and t.hacia = new.situacion and t.estado = 'activo';
+  if v_requiere_motivo is null then
+    raise exception 'La postulación no puede pasar de % a %', old.situacion, new.situacion
+      using errcode = '23514';
+  end if;
+  if v_requiere_motivo and new.motivo_codigo is null then
+    raise exception 'El paso a % lleva su motivo', new.situacion using errcode = '23514';
+  end if;
+  return new;
 end
 $function$
 ;
@@ -4520,7 +4822,7 @@ end
 $function$
 ;
 
--- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (CV064) que no es de quien mira (CV093), si la entrevista que se propondría es la primera y si puede ser en el local (enLocal: permitido y su motivo, persona_natural o direccion_sin_verificar), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y si es una primera en el local cuyo local de hoy ya no la permite (direccionPorRevisar: la persona no la acepta ni recibe la dirección), y su línea de tiempo, con los pasos de la entrevista y quién los dio. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona), sin la dirección del local y sin gastar lecturas.
+-- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista: CV064), con cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), que no es de quien mira (CV093), si la entrevista que se propondría es la primera y si puede ser en el local (enLocal: permitido y su motivo, persona_natural o direccion_sin_verificar), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y si es una primera en el local cuyo local de hoy ya no la permite (direccionPorRevisar: la persona no la acepta ni recibe la dirección), y su línea de tiempo, con los pasos de la entrevista y quién los dio. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona), sin la dirección del local y sin gastar lecturas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.seguimiento_de_postulacion(p_id uuid)
  RETURNS jsonb
@@ -4543,6 +4845,7 @@ begin
   perform nucleo.abrir_puerta('empleo.seguimiento_de_postulacion');
   select p.* into v_postulacion from empleo.postulacion p
     where p.id = p_id and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+      and p.quitada_en is null
       and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = v_tenant);
   if not found then
     raise exception 'La postulación no existe para este negocio' using errcode = 'CV064';
@@ -4561,6 +4864,9 @@ begin
   -- persona silenció la conversación, ni la dirección del local. No gasta lecturas.
   select pg_catalog.jsonb_build_object(
       'id', v_postulacion.id, 'situacion', v_postulacion.situacion, 'motivo', v_postulacion.motivo_codigo,
+      'situacionALaVista', (select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado,
+                                     a.vence_en, a.corregir_hasta)
+                              from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id),
       'version', v_postulacion.version,
       'primeraEntrevista', v_primera,
       'enLocal', pg_catalog.jsonb_build_object('permitido', v_motivo is null, 'motivo', v_motivo),
@@ -5113,7 +5419,7 @@ end
 $function$
 ;
 
--- Traba con «for update» una postulación a un aviso del negocio que sigue a la vista (ni retirada ni olvidada), o CV064; si es de quien actúa (postuló y después se sumó al negocio), CV093. Se llama con la puerta firmada abierta; la usan solo las puertas del negocio.
+-- Traba con «for update» una postulación a un aviso del negocio que sigue a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista), o CV064; si es de quien actúa (postuló y después se sumó al negocio), CV093. Se llama con la puerta firmada abierta; la usan solo las puertas del negocio.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.trabar_postulacion_del_negocio(p_tenant uuid, p_postulacion uuid)
  RETURNS empleo.postulacion
@@ -5125,6 +5431,7 @@ declare
 begin
   select p.* into v_postulacion from empleo.postulacion p
     where p.id = p_postulacion and p.estado = 'activo' and p.situacion not in ('retirada', 'olvidada')
+      and p.quitada_en is null
       and p.aviso_publicado_id in (select d.aviso_publicado_id from control.aviso_publicado_de d where d.negocio_id = p_tenant)
     for update;
   if not found then

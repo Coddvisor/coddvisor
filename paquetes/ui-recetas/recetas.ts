@@ -27,7 +27,7 @@ export const boton = tv({
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
     // Ocupado (aria-busy) no se apaga: sigue a la vista, con su ícono de espera (EX-20).
-    "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:opacity-(--opacity-disabled) aria-disabled:cursor-not-allowed aria-busy:cursor-progress",
+    "disabled:not-aria-busy:opacity-(--opacity-disabled) disabled:cursor-not-allowed aria-disabled:not-aria-busy:opacity-(--opacity-disabled) aria-disabled:not-aria-busy:cursor-not-allowed aria-busy:cursor-progress",
     "[&>svg]:size-icon-md [&>svg]:shrink-0",
     FOCO,
   ],
@@ -37,14 +37,14 @@ export const boton = tv({
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
         "px-6 bg-primary text-primary-foreground",
-        "enabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
+        "enabled:not-aria-disabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
-        "motion-safe:enabled:active:translate-y-(--line-primary-edge) enabled:active:shadow-none",
-        "motion-reduce:enabled:active:bg-primary-pressed",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--line-primary-edge) enabled:not-aria-disabled:active:shadow-none",
+        "motion-reduce:enabled:not-aria-disabled:active:bg-primary-pressed",
       ],
       secundario: [
         "px-6 bg-secondary text-secondary-foreground",
-        "motion-safe:enabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:active:scale-(--motion-press-scale)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
         "bg-transparent text-link underline underline-offset-4 px-1",
@@ -93,9 +93,11 @@ export const botonDeGoogle = tv({
  * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
  */
 const PESTANA = [
-  "relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 min-h-control px-1",
+  // Sin min-w-0: la pestaña mide por lo menos su palabra más larga, y las otras le ceden sitio.
+  "relative flex flex-1 flex-col items-center justify-center gap-1 min-h-control px-1",
   "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
-  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:truncate",
+  // Un nombre largo, o con la letra grande, usa dos líneas: cortado no se entiende.
+  "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
@@ -123,11 +125,14 @@ export const marco = tv({
     privada: "mx-auto w-full max-w-content-wide px-4 pt-2 tablet:px-6 wide:px-8",
     lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
     cabeceraDentro: [
-      "mx-auto w-full max-w-content-wide flex items-center gap-2 tablet:gap-4",
+      // Si la firma y los botones no caben en una fila, como con la letra grande, los botones bajan.
+      "mx-auto w-full max-w-content-wide flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
       "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
     ],
     firma: [
-      "inline-flex items-center gap-2 shrink-0 min-h-control rounded-control",
+      // En el teléfono cede sitio: el nombre baja de línea, y los botones pasan abajo solo si no entra
+      // ni así (su palabra más larga). No depende de cuánto mida cada letra en cada teléfono.
+      "inline-flex items-center gap-2 flex-1 min-w-min max-w-max tablet:flex-none min-h-control rounded-control",
       "text-foreground no-underline",
       FOCO,
     ],
@@ -135,7 +140,7 @@ export const marco = tv({
     logotipo: "hidden tablet:block h-icon-lg w-auto shrink-0",
     isotipo: "size-icon-lg shrink-0",
     divisor: "hidden tablet:block self-center h-icon-md border-l border-muted-foreground",
-    nombre: "text-body font-medium whitespace-nowrap",
+    nombre: "text-body font-medium",
     producto:
       "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
     franja: "flex h-(--line-brand-stripe)",
@@ -286,14 +291,12 @@ export const escenaDeEntrada = tv({
     tonoAbajo: "[stop-color:var(--illustration-cat-face-bottom)]",
     brillo: "[stop-color:var(--illustration-cat-shine)]",
     brilloFin: "[stop-color:var(--illustration-cat-shine-end)]",
-    cuenca: "[stop-color:var(--illustration-cat-socket)]",
-    cuencaHonda: "[stop-color:var(--illustration-cat-socket-deep)]",
-    pupilaLuz: "[stop-color:var(--illustration-cat-pupil-light)]",
-    pupila: "[stop-color:var(--illustration-cat-pupil)]",
+    ojoLuz: "[stop-color:var(--illustration-cat-eye-glow)]",
+    ojo: "[stop-color:var(--illustration-cat-eye)]",
     mirada: "motion-safe:transition-[translate] motion-safe:duration-(--scene-reply-look) ease-ui",
-    chispa: "fill-(--illustration-cat-spark)",
+    punto: "fill-(--illustration-cat-spark)",
     parpado: [
-      "fill-(--illustration-cat-lid) [transform-box:fill-box] origin-top scale-y-0",
+      "[transform-box:fill-box] origin-top scale-y-0",
       "motion-safe:transition-[scale] motion-safe:duration-(--scene-reply-lid) ease-ui",
       "group-data-[tapa]/gato:[scale:1_1] group-data-[animo=contento]/gato:[scale:1_1]",
       "motion-safe:group-data-[parpadea]/gato:animate-gato-parpadea",
@@ -355,6 +358,28 @@ export const titulo = tv({
 });
 export type PropsDeTitulo = VariantProps<typeof titulo>;
 
+/**
+ * El rótulo (EX-17): un nombre chico en la letra de máquina, en mayúsculas y con las letras separadas, sobre
+ * un título o como nombre de un bloque, como en coddvisor.com (17-dic-2026). Va apagado: nombra, no llama.
+ */
+export const rotulo = tv({
+  base: "m-0 font-mono font-bold text-eyebrow uppercase text-muted-foreground wrap-anywhere",
+});
+
+/**
+ * Una cifra grande con su unidad (EX-08, R12 T40): lo que paga un aviso, arriba y lo primero que se lee, en
+ * la letra del texto y en negrita, como los importes de coddvisor.com (17-dic-2026); la letra de máquina
+ * queda para los rótulos. La unidad («al mes») va al lado, en el texto apagado.
+ */
+export const cifra = tv({
+  slots: {
+    // El tamaño va también en la caja: la cifra se lee grande entera, no solo su número.
+    raiz: "m-0 flex flex-wrap items-baseline gap-x-2 min-w-0 text-figure",
+    numero: "font-sans font-bold tabular-nums text-foreground wrap-anywhere",
+    unidad: "font-sans text-body text-muted-foreground",
+  },
+});
+
 export const parrafo = tv({
   base: "font-sans leading-body text-pretty",
   variants: {
@@ -391,22 +416,81 @@ export const campo = tv({
   },
 });
 
+/** La caja de una tarjeta, sin cómo acomoda lo de adentro. */
+const CAJA_DE_TARJETA = [
+  "rounded-card border border-border bg-card p-6",
+  // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
+  // adentro: no es una sombra en reposo (EX-17).
+  "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+];
+
 export const tarjeta = tv({
-  base: [
-    "flex flex-col gap-4 rounded-card border border-border bg-card p-6",
-    // La luz de 1 px arriba: en oscuro separa la tarjeta del fondo. Va hacia
-    // adentro: no es una sombra en reposo (EX-17).
-    "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
-  ],
+  base: ["flex flex-col gap-4", ...CAJA_DE_TARJETA],
 });
+
+/**
+ * Lo que una tarjeta lleva además de su título (EX-08, R12 T39): un ícono a la izquierda, en su propia
+ * columna, para los bloques de un aviso («Lo que hará», «Qué le piden»), o el número de su paso, en un
+ * círculo antes del título, para un formulario por pasos. El ícono va apagado: acompaña, no llama.
+ */
+export const tarjetaConExtras = tv({
+  slots: {
+    raiz: CAJA_DE_TARJETA,
+    icono: "",
+    cuerpo: "flex flex-col gap-4 min-w-0",
+    encabezado: "flex items-center gap-3",
+    paso: [
+      "grid place-items-center size-icon-xl shrink-0 rounded-full",
+      "bg-foreground text-background text-small font-medium tabular-nums",
+    ],
+  },
+  variants: {
+    conIcono: {
+      true: {
+        raiz: "grid grid-cols-[var(--size-icon-md)_minmax(0,1fr)] gap-x-3",
+        icono: "text-muted-foreground [&>svg]:size-icon-md",
+      },
+      false: { raiz: "flex flex-col gap-4" },
+    },
+  },
+  defaultVariants: { conIcono: false },
+});
+
+/**
+ * La barra de la acción de una página larga (EX-08, EX-10, R12 T39): «Quiero postular» al pie, fija abajo
+ * mientras se lee, sobre la barra de pestañas del teléfono. Lleva al lado una nota corta, que en el
+ * teléfono se esconde para que el botón vaya a todo el ancho. Corre hasta los bordes de lo que la
+ * contiene, para que lo que pasa debajo no se asome a los lados: la página o el panel del detalle.
+ */
+export const barraDeAccion = tv({
+  slots: {
+    raiz: [
+      "sticky bottom-0 max-desktop:bottom-tabbar z-1 flex items-center gap-3 min-h-actionbar py-3",
+      "border-t border-border",
+    ],
+    nota: "m-0 text-small text-muted-foreground text-pretty max-tablet:hidden",
+    acciones: "flex flex-1 items-center gap-2 tablet:flex-none tablet:ms-auto",
+  },
+  variants: {
+    dentro: {
+      pagina: {
+        raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
+      },
+      panel: { raiz: "bg-card -mx-6 px-6" },
+    },
+  },
+  defaultVariants: { dentro: "pagina" },
+});
+export type PropsDeBarraDeAccion = VariantProps<typeof barraDeAccion>;
 
 export const listaDeDatos = tv({
   slots: {
     raiz: "flex flex-col gap-3",
     fila: "flex flex-col gap-1",
     termino: "text-small text-muted-foreground",
-    // Un correo largo se parte donde haga falta, sin guion que parezca suyo.
-    valor: "text-body font-medium text-foreground wrap-anywhere",
+    // Un correo largo se parte donde haga falta, sin guion que parezca suyo. Lo escrito
+    // en varias líneas (las tareas de un aviso) se muestra con ellas.
+    valor: "text-body font-medium text-foreground wrap-anywhere whitespace-pre-line",
     // Un dato que falta: la raya, apagada (EX-19).
     falta: "text-body text-muted-foreground",
   },
@@ -421,6 +505,11 @@ export const pila = tv({
   defaultVariants: { espacio: "medio" },
 });
 export type PropsDePila = VariantProps<typeof pila>;
+
+/** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
+export const anuncio = tv({
+  variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },
+});
 
 /** Un área para escribir varias líneas: la forma del campo, con relleno arriba y abajo. */
 export const areaDeTexto = tv({
@@ -444,8 +533,13 @@ export const grupo = tv({
     fila: [
       "flex items-start gap-3 min-h-control py-3 px-3 rounded-control border border-border-control bg-card cursor-pointer",
       "has-checked:border-foreground has-focus-visible:outline-solid has-focus-visible:outline-(length:--focus-ring-width) has-focus-visible:outline-offset-(--focus-ring-offset) has-focus-visible:outline-ring",
+      // Trabajando no se apaga: el cursor de espera, como el botón (EX-20).
+      "has-aria-busy:cursor-progress",
     ],
-    control: "shrink-0 size-check accent-foreground cursor-pointer focus-visible:outline-none",
+    control:
+      "shrink-0 size-check accent-foreground cursor-pointer aria-busy:cursor-progress focus-visible:outline-none",
+    // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
+    espera: "ms-auto size-icon-md shrink-0",
     texto: "text-body leading-body text-foreground",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
@@ -470,20 +564,94 @@ export type PropsDeGrupo = VariantProps<typeof grupo>;
 /** La situación de algo en una pastilla: con ícono y texto, nunca solo con el color (EX-18). */
 export const pastilla = tv({
   base: [
-    "inline-flex items-center gap-2 self-start rounded-pill px-3 py-1",
+    "inline-flex items-center gap-2 self-start",
     "text-small leading-small font-medium [&>svg]:size-icon-sm [&>svg]:shrink-0",
   ],
   variants: {
-    tono: {
-      espera: "bg-muted text-foreground",
-      correcto: "bg-success-surface text-success",
-      aviso: "bg-warning-surface text-warning",
-      cerrado: "bg-muted text-muted-foreground",
-    },
+    tono: { espera: "", correcto: "", aviso: "", cerrado: "" },
+    forma: { pastilla: "rounded-pill px-3 py-1", texto: "" },
   },
-  defaultVariants: { tono: "espera" },
+  compoundVariants: [
+    { forma: "pastilla", tono: "espera", class: "bg-muted text-foreground" },
+    { forma: "pastilla", tono: "correcto", class: "bg-success-surface text-success" },
+    { forma: "pastilla", tono: "aviso", class: "bg-warning-surface text-warning" },
+    { forma: "pastilla", tono: "cerrado", class: "bg-muted text-muted-foreground" },
+    { forma: "texto", tono: "espera", class: "text-foreground" },
+    { forma: "texto", tono: "correcto", class: "text-success" },
+    { forma: "texto", tono: "aviso", class: "text-warning" },
+    { forma: "texto", tono: "cerrado", class: "text-muted-foreground" },
+  ],
+  defaultVariants: { tono: "espera", forma: "pastilla" },
 });
 export type PropsDePastilla = VariantProps<typeof pastilla>;
+
+/**
+ * Una tarjeta con su cifra (EX-08, EX-21): una cifra primero y grande, con su unidad al lado; el título, que
+ * es el enlace de la tarjeta entera; sus datos en una línea apagada; y, si la cosa trae varias partes, las
+ * primeras en una lista corta y cuántas más hay. Toda la tarjeta se toca: el enlace del título la cubre con
+ * su ::after, y el anillo del foco rodea la tarjeta. La elegida (la que se ve al lado de una lista) lleva el
+ * borde del enlace, hacia adentro: no es una sombra en reposo (EX-17).
+ */
+export const tarjetaDeCifra = tv({
+  slots: {
+    raiz: [
+      "relative flex flex-col gap-1 min-w-0 rounded-card border border-border bg-card p-4 tablet:px-6",
+      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+      "transition-[border-color] duration-(--duration-hover-out) ease-ui",
+      "hover:border-border-strong hover:duration-(--duration-hover-in)",
+      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
+    ],
+    cifra: "flex flex-wrap items-baseline gap-x-2 min-w-0",
+    numero: "font-sans text-card-title-wide font-bold tabular-nums text-foreground wrap-anywhere",
+    unidad: "text-small text-muted-foreground",
+    titulo: "m-0 min-w-0 text-body leading-body font-medium text-foreground wrap-anywhere",
+    enlace: [
+      "flex items-center min-h-control text-foreground no-underline hover:underline underline-offset-4",
+      "after:absolute after:inset-0 after:rounded-card focus-visible:outline-none",
+    ],
+    datos: "flex flex-wrap gap-x-3 gap-y-1 m-0 text-small text-muted-foreground wrap-anywhere",
+    lista: "flex flex-col gap-1 m-0 mt-2 ps-6 list-disc text-small text-foreground wrap-anywhere",
+    resto: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    elegida: {
+      true: { raiz: "border-link shadow-[inset_0_0_0_var(--line-width)_var(--link)]" },
+      false: {},
+    },
+  },
+  defaultVariants: { elegida: false },
+});
+export type PropsDeTarjetaDeCifra = VariantProps<typeof tarjetaDeCifra>;
+
+/**
+ * Una lista y, a su lado, lo que se eligió de ella (EX-08), desde la computadora: la lista en su ancho con
+ * nombre (master, más angosta antes de 1200 px) y el detalle en el resto, en una tarjeta que queda a la
+ * vista al bajar por la lista y se lee por su cuenta. Nada va elegido de entrada: el lado del detalle dice
+ * qué hacer. En el teléfono no hay lado: va la lista o, si hay algo elegido, solo el detalle.
+ */
+export const listaYDetalle = tv({
+  slots: {
+    raiz: [
+      "grid grid-cols-1 items-start gap-4",
+      "desktop:grid-cols-[minmax(0,var(--size-master-narrow))_minmax(0,1fr)] desktop:gap-6",
+      "wide:grid-cols-[minmax(0,var(--size-master))_minmax(0,1fr)]",
+    ],
+    lista: "flex flex-col gap-3 min-w-0",
+    elementos: "flex flex-col gap-3 m-0 p-0 list-none",
+    detalle: [
+      "min-w-0 flex flex-col",
+      "desktop:sticky desktop:top-0 desktop:max-h-dvh desktop:overflow-y-auto",
+      "desktop:rounded-card desktop:border desktop:border-border desktop:bg-card desktop:px-6 desktop:pt-6",
+    ],
+  },
+  variants: {
+    elegido: {
+      true: { lista: "max-desktop:hidden" },
+      false: { detalle: "max-desktop:hidden desktop:pb-6" },
+    },
+  },
+  defaultVariants: { elegido: false },
+});
 
 /**
  * Lo que pasó, en orden. Tiene tres formas:
@@ -607,9 +775,24 @@ export const dosColumnas = tv({
       "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
       "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
     ],
+    arriba: "flex flex-col gap-4 tablet:gap-6 min-w-0",
     principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
     lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
+  variants: {
+    // Con algo arriba: en el teléfono va primero, después el lado y después lo demás; en la computadora,
+    // arriba y lo demás van en la primera columna, y el lado ocupa las dos filas de la segunda.
+    conArriba: {
+      true: {
+        raiz: "desktop:grid-rows-[auto_1fr]",
+        arriba: "desktop:col-start-1 desktop:row-start-1",
+        principal: "desktop:col-start-1 desktop:row-start-2",
+        lado: "desktop:col-start-2 desktop:row-start-1 desktop:row-span-2",
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { conArriba: false },
 });
 
 /**
@@ -654,13 +837,40 @@ export const listaDeFilas = tv({
       "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
     ],
     fila: [
-      "flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
-      "desktop:flex-row desktop:items-center desktop:justify-between",
+      "relative flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
+      "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
+      // La fila con enlace se toca entera: se resalta al pasar y lleva el foco de su enlace.
+      "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+      "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+      "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
+      "first:rounded-t-card last:rounded-b-card",
     ],
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
+    // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
+    // lo que un control (EX-18), aunque el título sea corto.
+    enlace: [
+      "flex min-h-control items-center text-foreground no-underline",
+      "after:absolute after:inset-0 focus-visible:outline-none",
+    ],
     detalle: "text-small leading-small text-muted-foreground wrap-anywhere",
-    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0",
+    pie: "flex flex-col gap-2 desktop:flex-row desktop:items-center desktop:shrink-0 [&_a]:relative [&_button]:relative",
+    // La situación: la pastilla y lo que la acompaña, uno debajo del otro; en la web ancha, a la derecha.
+    estado: "flex flex-col items-start gap-2 desktop:items-end",
+    nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
+  },
+});
+
+/**
+ * Cuánto se avanzó hacia un tope (EX-21): el texto lo dice primero, con sus cifras, y la barra lo
+ * muestra después. La barra no se lee: repetiría el texto. Va en tinta sobre el gris, sin el ámbar.
+ */
+export const barraDeAvance = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    texto: "m-0 text-body text-foreground",
+    pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
+    relleno: "block h-full rounded-pill bg-foreground",
   },
 });
 
@@ -698,6 +908,52 @@ export const copiarEnlace = tv({
     acciones: "flex flex-col gap-2",
     hecho: "flex items-center gap-2 text-small text-success [&>svg]:size-icon-sm [&>svg]:shrink-0",
     noSePudo: "text-small text-foreground",
+  },
+});
+
+/**
+ * El código para escanear del cartel (RF-TAL-31): oscuro sobre claro en los dos modos, porque un
+ * lector de códigos no siempre lee uno invertido. Ocupa el ancho que le da quien lo usa y no se
+ * estira: el SVG guarda su proporción. Sus módulos pintan con el color del texto (`text-qr`).
+ */
+export const codigoQR = tv({
+  base: "block w-full h-auto aspect-square bg-qr-background text-qr",
+});
+
+/**
+ * El cartel para la puerta (RF-TAL-31, R19 decisión 6): un dibujo a escala del papel. Un solo diseño
+ * sirve para A4 y para A5, que tienen la misma proporción: cada medida es una fracción del ancho de la
+ * hoja (`cqw`), y por eso es la única receta que escribe sus medidas a mano. Los tokens no pueden
+ * decirlas: una medida de DTCG solo existe en px o rem, y el papel no se mide así. Oscuro sobre claro
+ * en los dos modos, con los colores del código (`qr`), porque es el dibujo de una hoja. Al imprimir
+ * sale entero, con su fondo y su franja (`print-color-adjust`).
+ */
+export const cartel = tv({
+  slots: {
+    raiz: "@container block w-full overflow-hidden bg-qr-background text-qr [print-color-adjust:exact]",
+    hoja: "flex size-full flex-col font-sans",
+    franja: "flex h-[2.4cqw] shrink-0",
+    papel1: "flex-1 bg-brand-stripe-1",
+    papel2: "flex-1 bg-brand-stripe-2",
+    papel3: "flex-1 bg-brand-stripe-3",
+    papel4: "flex-1 bg-brand-stripe-4",
+    papel5: "flex-1 bg-brand-stripe-5",
+    papel6: "flex-1 bg-brand-stripe-6",
+    papel7: "flex-1 bg-brand-stripe-7",
+    cuerpo: "flex min-h-0 flex-1 flex-col justify-between gap-[2cqw] px-[7cqw] py-[5.5cqw]",
+    encabezado: "text-[6cqw] leading-[1.1] font-medium",
+    puesto: "text-[8.5cqw] leading-[1.05] font-medium wrap-break-word line-clamp-2",
+    distrito: "mt-[1cqw] text-[4.5cqw] leading-[1.1]",
+    sueldos: "flex flex-col gap-[1cqw]",
+    sueldo: "text-[5cqw] leading-[1.15] font-medium tabular-nums",
+    codigo: "flex items-center gap-[5cqw]",
+    cuadro: "w-[33cqw] shrink-0",
+    llamado: "flex flex-col gap-[1.5cqw]",
+    llamadoTitulo: "text-[5cqw] leading-[1.1] font-medium",
+    instruccion: "text-[4cqw] leading-[1.25]",
+    direccion: "font-mono text-[3.8cqw] leading-[1.1] wrap-anywhere",
+    nombre: "text-[4.5cqw] leading-[1.1] font-medium",
+    pie: "flex flex-col gap-[0.6cqw] text-[2.8cqw] leading-[1.25]",
   },
 });
 
@@ -762,6 +1018,15 @@ export const iniciales = tv({
   defaultVariants: { tamano: "normal" },
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
+
+/** Las iniciales de una persona y, al lado, lo que se sabe de ella, en una fila de una tabla o de una lista. */
+export const conIniciales = tv({
+  slots: {
+    raiz: "flex items-center gap-3 min-w-0",
+    // Un nombre que es un enlace empieza donde los datos de abajo, también si baja de renglón.
+    cuerpo: "flex flex-col items-start min-w-0 wrap-anywhere [&>button]:px-0 [&>button]:text-left",
+  },
+});
 
 /**
  * Un menú (EX-08): un botón que dice si está abierto y una lista de enlaces o botones, con el patrón de
@@ -890,7 +1155,7 @@ export const encabezado = tv({
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
-    bajada: "m-0 text-pretty text-muted-foreground",
+    bajada: "m-0 text-pretty text-muted-foreground wrap-anywhere",
   },
   variants: {
     portada: {

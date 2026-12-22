@@ -1,10 +1,12 @@
 // Publicar o cambiar un aviso (RF-TAL-03 a 06): el puesto, qué hará la
 // persona y una o más opciones con su sueldo, cada cuánto paga, sus horas y
 // cuántas personas busca. «Publicar» guarda y publica; si falta un dato o un
-// sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso y
-// cada op_id nacen aquí: reintentar no guarda ni publica dos veces. Solo se
+// sueldo queda bajo el mínimo, la pantalla marca la opción. El id del aviso
+// nace aquí y cada envío repite su op_id mientras no llegue la respuesta
+// (operar): reintentar no guarda, publica ni cierra dos veces. Solo se
 // ofrece lo que el rol deja en el local del aviso (RF-TAL-18): publicar en los
-// locales donde publica, ver a quienes postulan donde revisa.
+// locales donde publica, ver a quienes postulan donde revisa. Lo escrito y sin
+// guardar queda en la memoria de la página: salir y volver no lo borra (EX-12).
 import type {
   Aviso,
   AvisoGuardado,
@@ -16,10 +18,12 @@ import {
   HORAS_DE_UN_DIA,
   horasCabenEnLosDias,
   LIMITES_DE_OPCION,
-} from "@coddvisor/empleo/contratos";
+} from "@coddvisor/empleo/contratos/valores";
 import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
+  AreaDeTexto,
   AvisoDeError,
   Boton,
   CampoDeTexto,
@@ -32,9 +36,9 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { createRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
-import { pedir, SIN_RED } from "../cliente.ts";
+import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { dia } from "../formato.ts";
 import {
@@ -45,7 +49,8 @@ import {
   sinNegocio,
 } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
-import { CON_POSTULACIONES, notaDelAviso, SITUACIONES } from "./avisos.tsx";
+import { claveSegunCantidad } from "../plural.ts";
+import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 import { raiz } from "./raiz.tsx";
 
 interface OpcionEnPantalla {
@@ -58,6 +63,48 @@ interface OpcionEnPantalla {
 }
 type CampoDeOpcion = "sueldo" | "unidad" | "horasPorSemana" | "diasPorSemana" | "personas";
 
+/** Un guardado que salió y no tuvo respuesta: puede que el servidor ya lo haya hecho. */
+interface Envio {
+  readonly metodo: "POST" | "PUT";
+  readonly ruta: string;
+  readonly cuerpo: Record<string, unknown>;
+  /** Lo que decía el aviso, para saber si ahora se manda otra cosa. */
+  readonly firma: string;
+  /** La huella de lo escrito al enviarlo, para saber si después se escribió más. */
+  readonly escrito: string;
+}
+
+/**
+ * Los guardados que van en camino, por aviso. Quien sale del editor y vuelve antes de que
+ * terminen espera a saber cómo quedaron: si no, el editor nuevo no sabría que el aviso quizá ya
+ * existe, guardaría encima con otro op_id y diría que otra persona lo cambió.
+ */
+const enCamino = new Map<string, Promise<void>>();
+
+/**
+ * Envía un guardado. Cada guardado sube una versión: si el servidor responde otra, alguien
+ * más cambió el aviso después, y esa versión no se toma por la nuestra (se pisaría).
+ */
+async function enviarGuardado(id: string, e: Envio): Promise<Respuesta<AvisoGuardado>> {
+  const enviado = operar<AvisoGuardado>(`guardar:${id}`, e.ruta, {
+    metodo: e.metodo,
+    cuerpo: e.cuerpo,
+  });
+  const fin = enviado.then(
+    () => {},
+    () => {},
+  );
+  enCamino.set(id, fin);
+  void fin.then(() => {
+    if (enCamino.get(id) === fin) enCamino.delete(id);
+  });
+  const r = await enviado;
+  const esperada = Number(e.cuerpo.version ?? 0) + 1;
+  if (r.ok && r.datos.version !== esperada)
+    return { ok: false, estado: 409, clave: "talento.errores.aviso_cambio" };
+  return r;
+}
+
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   clave: crypto.randomUUID(),
   sueldo: "",
@@ -66,6 +113,112 @@ const opcionVacia = (unidad: string): OpcionEnPantalla => ({
   dias: "",
   personas: "1",
 });
+
+/** Lo que se escribe fuera de las opciones, con el nombre de cada campo del formulario. */
+interface Campos {
+  readonly local: string;
+  readonly oficio: string;
+  readonly puesto: string;
+  readonly tareas: string;
+  readonly experiencia: string;
+}
+
+function leerCampos(form: HTMLFormElement, antes: Campos): Campos {
+  const f = new FormData(form);
+  // Con un solo local no hay campo de local: se queda el de antes.
+  const de = (n: keyof Campos) => String(f.get(n) ?? antes[n]);
+  return {
+    local: de("local"),
+    oficio: de("oficio"),
+    puesto: de("puesto"),
+    tareas: de("tareas"),
+    experiencia: de("experiencia"),
+  };
+}
+
+/** Lo escrito, para saber si ya es lo guardado. La clave de cada opción no cuenta. */
+const huella = (campos: Campos, opciones: readonly OpcionEnPantalla[]) =>
+  JSON.stringify([campos, opciones.map(({ clave: _, ...o }) => o)]);
+
+/** Lo escrito y sin guardar, con la versión del aviso que se veía al escribirlo. */
+interface Borrador {
+  readonly id: string;
+  readonly version: number | null;
+  readonly campos: Campos;
+  readonly opciones: OpcionEnPantalla[];
+  readonly sinGuardar: Envio | null;
+}
+
+/**
+ * En la memoria de la página, por membresía (una cuenta en un negocio) y aviso: un recargo lo
+ * borra y nada queda en el navegador. Si en otra pestaña entra otra cuenta, lo escrito por la
+ * primera no se le muestra a la segunda.
+ */
+const borradores = new Map<string, Borrador>();
+
+/** Al salir de la cuenta o al olvidarla: no queda nada escrito de ella. */
+export function olvidarBorradoresDeAvisos() {
+  borradores.clear();
+}
+
+/**
+ * Los editores abiertos, por aviso («nuevo» el del formulario nuevo). El cargador puede correr otra
+ * vez con el editor abierto (al volver a la pestaña, si al-volver.ts decide releer): entonces no
+ * toca lo escrito, porque el editor mismo repite su envío y, si se le adelantan, creería que otra
+ * persona cambió el aviso.
+ */
+const abiertos = new Set<string>();
+
+/**
+ * Un guardado sin respuesta que sí llegó deja el aviso en otra versión. Repetirlo con su
+ * op_id no escribe nada (el aviso ya pasó la versión que lleva) y dice si esa versión es la
+ * nuestra: entonces lo escrito después se conserva sobre ella; si no, guardó otra persona.
+ */
+async function ponerAlDiaElBorrador(membresiaId: string, aviso: Aviso) {
+  const clave = `${membresiaId}:${aviso.id}`;
+  const quedo = borradores.get(clave);
+  const envio = quedo?.sinGuardar;
+  // Si sigue en la versión sobre la que salió, no llegó: lo escrito vale tal cual.
+  if (abiertos.has(aviso.id) || !quedo || !envio) return;
+  if (aviso.version === Number(envio.cuerpo.version ?? 0)) return;
+  const r = await enviarGuardado(aviso.id, envio);
+  // Sin saberlo no se decide: se vuelve a intentar la página y lo escrito sigue.
+  if (!r.ok && quedoSinSaberse(r)) throw new Error(r.clave);
+  if (!r.ok) return;
+  if (huella(quedo.campos, quedo.opciones) === envio.escrito) borradores.delete(clave);
+  else borradores.set(clave, { ...quedo, version: r.datos.version, sinGuardar: null });
+}
+
+/**
+ * El aviso nuevo que quedó sin respuesta puede existir ya. Entonces no se escribe «otro»
+ * encima (al guardar se repetiría aquel envío y este lo pisaría): se abre el suyo, con lo
+ * escrito.
+ */
+async function abrirElQueYaSeCreo(membresiaId: string) {
+  const claveNueva = `${membresiaId}:nuevo`;
+  const antes = borradores.get(claveNueva);
+  if (antes) await enCamino.get(antes.id);
+  const quedo = borradores.get(claveNueva);
+  if (abiertos.has("nuevo") || !quedo?.sinGuardar) return;
+  const r = await pedir<Aviso>(`/api/talento/avisos/${quedo.id}`);
+  if (!r.ok) {
+    if (r.estado === 404) return;
+    throw new Error(r.clave);
+  }
+  borradores.delete(claveNueva);
+  borradores.set(`${membresiaId}:${quedo.id}`, quedo);
+  throw redirect({ to: "/avisos/$id", params: { id: quedo.id }, search: { guardado: true } });
+}
+
+/**
+ * Un pausado no se cambia. Si al volver a publicarlo (ya vencido, se revisa otra vez) el
+ * fallo pide cambiar algo, se dice que primero se cierra.
+ */
+const OTRA_VEZ: Readonly<Record<string, string>> = {
+  "talento.errores.bajo_el_minimo": "talento.editor.otra_vez.bajo_el_minimo",
+  "talento.errores.demasiadas_opciones": "talento.editor.otra_vez.demasiadas_opciones",
+  "talento.errores.opcion_incompleta": "talento.editor.otra_vez.opcion_incompleta",
+};
 
 const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazado", "cerrado"]);
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
@@ -82,6 +235,7 @@ async function cargar(id: string | null) {
   const permisos = await misPermisos();
   let aviso: Aviso | null = null;
   if (id) {
+    await enCamino.get(id);
     const r = await pedir<Aviso>(`/api/talento/avisos/${id}`);
     if (!r.ok) {
       if (r.estado === 403) throw redirect({ to: "/entrar" });
@@ -89,6 +243,7 @@ async function cargar(id: string | null) {
       throw new Error(r.clave);
     }
     aviso = r.datos;
+    await ponerAlDiaElBorrador(permisos.membresiaId, aviso);
   }
   return { negocio: negocio.datos, catalogos: cat, aviso, permisos };
 }
@@ -137,20 +292,47 @@ function Editor({
     : negocio.locales.length > 0;
   const revisa = aviso !== null && puede(permisos, REVISAR_POSTULANTES, aviso.establecimientoId);
   const router = useRouter();
-  const [id] = useState(() => aviso?.id ?? crypto.randomUUID());
+  const claveNueva = `${permisos.membresiaId}:nuevo`;
+  // Lo que quedó escrito, solo si el aviso sigue en la versión sobre la que se escribió:
+  // si otra persona lo guardó después, se muestra lo suyo.
+  const [borrador] = useState(() => {
+    const quedo = borradores.get(aviso ? `${permisos.membresiaId}:${aviso.id}` : claveNueva);
+    return quedo && quedo.version === (aviso?.version ?? null) ? quedo : null;
+  });
+  const [id] = useState(() => aviso?.id ?? borrador?.id ?? crypto.randomUUID());
   const unidadInicial = cat.unidades.at(-1)?.codigo ?? "";
-  const [opciones, setOpciones] = useState<OpcionEnPantalla[]>(() =>
-    aviso && aviso.opciones.length > 0
-      ? aviso.opciones.map((o) => ({
-          clave: crypto.randomUUID(),
-          sueldo: o.sueldo ?? "",
-          unidad: o.unidad ?? unidadInicial,
-          horas: o.horasPorSemana?.toString() ?? "",
-          dias: o.diasPorSemana?.toString() ?? "",
-          personas: o.personas?.toString() ?? "",
-        }))
-      : [opcionVacia(unidadInicial)],
+  /** Lo que muestra el aviso guardado, o el formulario vacío. */
+  const [partida] = useState(() => ({
+    campos: {
+      local: aviso?.establecimientoId ?? negocio.locales[0]?.id ?? "",
+      oficio: aviso?.oficio ?? cat.oficios[0]?.codigo ?? "",
+      puesto: aviso?.puesto ?? "",
+      tareas: aviso?.tareas ?? "",
+      experiencia: aviso?.pideExperiencia ? "si" : "no",
+    },
+    opciones:
+      aviso && aviso.opciones.length > 0
+        ? aviso.opciones.map((o) => ({
+            clave: crypto.randomUUID(),
+            sueldo: o.sueldo ?? "",
+            unidad: o.unidad ?? unidadInicial,
+            horas: o.horasPorSemana?.toString() ?? "",
+            dias: o.diasPorSemana?.toString() ?? "",
+            personas: o.personas?.toString() ?? "",
+          }))
+        : [opcionVacia(unidadInicial)],
+  }));
+  const [inicial, setInicial] = useState(() => borrador?.campos ?? partida.campos);
+  // Lo que se recuperó de antes se dice y se puede dejar; desde que se envía, ya no.
+  const [recuperado, setRecuperado] = useState(borrador !== null);
+  // Los campos no controlados vuelven a lo guardado montando el formulario otra vez.
+  const [descartes, setDescartes] = useState(0);
+  const [campos, setCampos] = useState<Campos>(inicial);
+  const [opciones, setOpciones] = useState<OpcionEnPantalla[]>(
+    () => borrador?.opciones ?? partida.opciones,
   );
+  // La huella de lo último guardado: lo que difiera de ella queda como borrador.
+  const guardada = useRef(huella(partida.campos, partida.opciones));
   const [faltan, setFaltan] = useState<ReadonlySet<string>>(new Set());
   // Lo escrito que no se entiende o queda fuera de los límites, con su mensaje.
   const [malos, setMalos] = useState<ReadonlyMap<string, string>>(new Map());
@@ -162,9 +344,26 @@ function Editor({
   const [ocupado, setOcupado] = useState<"guardar" | "publicar" | "cerrar" | null>(null);
   // La versión que se vio: cambiar el aviso la manda, para no pisar lo que otro guardó.
   const [version, setVersion] = useState<number | null>(aviso?.version ?? null);
+  // Lo que salió sin respuesta, para repetirlo tal cual antes de seguir.
+  const sinGuardar = useRef<Envio | null>(borrador?.sinGuardar ?? null);
+  const sinPublicar = useRef<{ readonly clave: string; readonly firma: string } | null>(null);
   // Un solo op_id para volver a publicar: si la respuesta se perdió, el reintento
   // no publica dos veces; un intento rechazado no quedó hecho y vuelve a consultar el RUC.
   const [opOtraVez] = useState(() => crypto.randomUUID());
+
+  const abierto = aviso?.id ?? "nuevo";
+  useEffect(() => {
+    abiertos.add(abierto);
+    return () => void abiertos.delete(abierto);
+  }, [abierto]);
+
+  // Un aviso nuevo deja de serlo al guardarse: desde ahí su borrador va con su id.
+  const clave = version === null ? claveNueva : `${permisos.membresiaId}:${id}`;
+  useEffect(() => {
+    if (version !== null && borradores.get(claveNueva)?.id === id) borradores.delete(claveNueva);
+    if (huella(campos, opciones) === guardada.current) borradores.delete(clave);
+    else borradores.set(clave, { id, version, campos, opciones, sinGuardar: sinGuardar.current });
+  }, [clave, claveNueva, id, version, campos, opciones]);
 
   const cambiar = (i: number, campo: keyof Omit<OpcionEnPantalla, "clave">, valor: string) =>
     setOpciones((os) => os.map((o, j) => (j === i ? { ...o, [campo]: valor } : o)));
@@ -204,9 +403,10 @@ function Editor({
         fuera.set(
           `${i + 1}:horasPorSemana`,
           texto(
-            d === 1
-              ? "talento.editor.horas_de_mas.un_dia"
-              : "talento.editor.horas_de_mas.varios_dias",
+            claveSegunCantidad(d, {
+              una: "talento.editor.horas_de_mas.un_dia",
+              varias: "talento.editor.horas_de_mas.varios_dias",
+            }),
             { dias: String(d), horas: String(HORAS_DE_UN_DIA * d) },
           ),
         );
@@ -233,6 +433,19 @@ function Editor({
     };
   }
 
+  function descartar() {
+    sinGuardar.current = null;
+    setInicial(partida.campos);
+    setCampos(partida.campos);
+    setOpciones(partida.opciones);
+    setFaltan(new Set());
+    setMalos(new Map());
+    setBajo(new Set());
+    setError(null);
+    setRecuperado(false);
+    setDescartes((n) => n + 1);
+  }
+
   async function guardar(form: HTMLFormElement, publicar: boolean) {
     const { datos, vacios, fuera } = leer(form);
     setFaltan(vacios);
@@ -247,19 +460,56 @@ function Editor({
       return;
     }
     setOcupado(publicar ? "publicar" : "guardar");
-    const cuerpo = { ...datos, opId: crypto.randomUUID() };
+    setRecuperado(false);
+    const firma = JSON.stringify(datos);
+    const escrito = huella(campos, opciones);
+    // La versión sobre la que se guarda: null mientras el aviso no existe.
+    let vista = version;
+    // Quedó un guardado sin respuesta y ahora va otra cosa: primero se repite aquel, con
+    // su op_id, para saber en qué versión quedó. Sin eso, el servidor vería un cambio ajeno.
+    const antes = sinGuardar.current;
+    if (antes && antes.firma !== firma) {
+      const r = await enviarGuardado(id, antes);
+      if (!r.ok && quedoSinSaberse(r)) return fallo(r, form, "talento.editor.sin_red");
+      sinGuardar.current = null;
+      if (r.ok) {
+        vista = r.datos.version;
+        setVersion(vista);
+      }
+    }
     // Ya guardado una vez (al abrirlo, o en este mismo editor): se cambia con su versión.
-    const guardado =
-      version !== null
-        ? await pedir<AvisoGuardado>(`/api/talento/avisos/${id}`, {
+    const envio: Envio =
+      vista !== null
+        ? {
             metodo: "PUT",
-            cuerpo: { ...cuerpo, version },
-          })
-        : await pedir<AvisoGuardado>("/api/talento/avisos", {
-            metodo: "POST",
-            cuerpo: { ...cuerpo, id },
-          });
-    if (!guardado.ok) return fallo(guardado, form);
+            ruta: `/api/talento/avisos/${id}`,
+            cuerpo: { ...datos, version: vista },
+            firma,
+            escrito,
+          }
+        : { metodo: "POST", ruta: "/api/talento/avisos", cuerpo: { ...datos, id }, firma, escrito };
+    const guardado = await enviarGuardado(id, envio);
+    sinGuardar.current = quedoSinSaberse(guardado) ? envio : null;
+    // Si se sale de la pantalla sin respuesta, el envío queda con lo escrito. Lo de un aviso
+    // nuevo puede haber pasado ya a su id, al saberse que el primer envío llegó.
+    for (const k of [claveNueva, `${permisos.membresiaId}:${id}`]) {
+      const quedo = borradores.get(k);
+      if (quedo?.id === id) borradores.set(k, { ...quedo, sinGuardar: sinGuardar.current });
+    }
+    if (!guardado.ok) {
+      // La publicación que no respondió sí salió, y por eso el aviso ya no se cambia.
+      // Si sigue diciendo lo mismo, repetirla responde cómo quedó.
+      const enviada = sinPublicar.current;
+      if (
+        publicar &&
+        guardado.clave === "talento.errores.aviso_no_se_cambia" &&
+        enviada?.firma === firma
+      )
+        return enviarAPublicar(enviada, form);
+      return fallo(guardado, form, "talento.editor.sin_red");
+    }
+    guardada.current = huella(campos, opciones);
+    borradores.delete(clave);
     setVersion(guardado.datos.version);
     if (!publicar) {
       // Un aviso nuevo abre su página, que trae otro editor. Mientras carga, este
@@ -278,20 +528,38 @@ function Editor({
       setAviso(texto("talento.editor.guardado"));
       return;
     }
-    const r = await pedir<ResultadoDePublicar>(`/api/talento/avisos/${id}/publicar`, {
-      metodo: "POST",
-      cuerpo: { opId: crypto.randomUUID() },
-    });
+    await enviarAPublicar({ clave: `publicar:${id}:${guardado.datos.version}`, firma }, form);
+  }
+
+  /**
+   * Publica lo guardado, que quedó en borrador: se dice, para que no renueve el aviso si
+   * otra pestaña ya lo publicó (RF-TAL-04). La clave lleva su versión: otra es otro pedido.
+   */
+  async function enviarAPublicar(
+    pedido: { readonly clave: string; readonly firma: string },
+    form: HTMLFormElement,
+  ) {
+    const r = await operar<ResultadoDePublicar>(
+      pedido.clave,
+      `/api/talento/avisos/${id}/publicar`,
+      {
+        metodo: "POST",
+        cuerpo: { desde: "borrador" },
+      },
+    );
+    sinPublicar.current = quedoSinSaberse(r) ? pedido : null;
     // Quedó guardado: si el error se corrige, se publica el mismo aviso desde aquí,
     // sin cambiar de página, para que el error quede a la vista.
-    if (!r.ok) return fallo(r, form);
+    if (!r.ok) return fallo(r, form, "talento.editor.sin_red_al_publicar");
     await router.invalidate();
     await router.navigate({ to: "/avisos" });
   }
 
   function fallo(
-    r: { estado: number; clave: string; detalle?: readonly string[] },
+    r: Extract<Respuesta<unknown>, { ok: false }>,
     form: HTMLFormElement,
+    /** Sin respuesta, no se sabe si llegó: lo dice según lo que se estaba haciendo. */
+    sinRed: string,
   ) {
     setOcupado(null);
     if (r.clave === "talento.errores.opcion_incompleta") setFaltan(new Set(r.detalle ?? []));
@@ -300,8 +568,8 @@ function Editor({
     setError(
       r.clave === "talento.errores.demasiadas_opciones"
         ? texto(r.clave, { tope: r.detalle?.[0] ?? "" })
-        : r.clave === SIN_RED
-          ? texto("talento.editor.sin_red")
+        : quedoSinSaberse(r)
+          ? texto(sinRed)
           : texto(r.clave),
     );
     requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -321,7 +589,12 @@ function Editor({
         metodo: "POST",
         cuerpo: { opId: opOtraVez, desde },
       });
-      if (!r.ok) return setError(texto(r.clave));
+      if (!r.ok)
+        return setError(
+          quedoSinSaberse(r)
+            ? texto("talento.editor.sin_red_al_publicar")
+            : texto(OTRA_VEZ[r.clave] ?? r.clave, { tope: r.detalle?.[0] ?? "" }),
+        );
       await router.invalidate();
       await router.navigate({ to: "/avisos" });
     } finally {
@@ -334,11 +607,12 @@ function Editor({
   async function cerrar() {
     setOcupado("cerrar");
     try {
-      const r = await pedir(`/api/talento/avisos/${id}/cerrar`, {
+      // La clave lleva la versión que se ve: cerrar lo que se volvió a publicar es otro pedido.
+      const r = await operar(`cerrar:${id}:${aviso?.version}`, `/api/talento/avisos/${id}/cerrar`, {
         metodo: "POST",
-        cuerpo: { opId: crypto.randomUUID() },
       });
-      if (!r.ok) return setError(texto(r.clave));
+      if (!r.ok)
+        return setError(texto(quedoSinSaberse(r) ? "talento.editor.sin_red_al_cerrar" : r.clave));
       await router.invalidate({ sync: true });
     } finally {
       setOcupado(null);
@@ -374,10 +648,22 @@ function Editor({
                 valor: aviso.venceEn && aviso.situacion === "publicado" ? dia(aviso.venceEn) : "",
               },
               {
+                etiqueta: texto("talento.editor.local"),
+                valor: localDelAviso(todoElNegocio.locales, aviso),
+              },
+              {
                 etiqueta: texto("talento.editor.oficio"),
                 valor: nombre(cat.oficios, aviso.oficio),
               },
               { etiqueta: texto("talento.editor.tareas"), valor: aviso.tareas },
+              {
+                etiqueta: texto("talento.editor.experiencia"),
+                valor: texto(
+                  aviso.pideExperiencia
+                    ? "talento.editor.experiencia_si"
+                    : "talento.editor.experiencia_no",
+                ),
+              },
               ...aviso.opciones.map((o) => ({
                 etiqueta: texto("talento.editor.opcion", { numero: String(o.orden) }),
                 valor: resumenDeOpcion(o),
@@ -444,7 +730,20 @@ function Editor({
       {aviso && notaDelAviso(aviso, publica) ? (
         <Parrafo tono="suave">{notaDelAviso(aviso, publica)}</Parrafo>
       ) : null}
+      {recuperado && huella(campos, opciones) !== guardada.current ? (
+        <>
+          <Parrafo tono="suave">{texto("talento.editor.sin_guardar")}</Parrafo>
+          <Boton type="button" intent="enlace" onClick={descartar}>
+            {texto("talento.editor.descartar")}
+          </Boton>
+        </>
+      ) : null}
       <Formulario
+        key={descartes}
+        onChange={(e) => {
+          const form = e.currentTarget;
+          setCampos((antes) => leerCampos(form, antes));
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           void guardar(e.currentTarget, true);
@@ -454,35 +753,35 @@ function Editor({
           <Selector
             name="local"
             etiqueta={texto("talento.editor.local")}
-            defaultValue={aviso?.establecimientoId ?? negocio.locales[0]?.id}
+            defaultValue={inicial.local}
             opciones={negocio.locales.map((l) => ({ valor: l.id, texto: l.nombre }))}
           />
         ) : null}
         <Selector
           name="oficio"
           etiqueta={texto("talento.editor.oficio")}
-          defaultValue={aviso?.oficio ?? cat.oficios[0]?.codigo}
+          defaultValue={inicial.oficio}
           opciones={cat.oficios.map((o) => ({ valor: o.codigo, texto: texto(o.clave) }))}
         />
         <CampoDeTexto
           name="puesto"
           etiqueta={texto("talento.editor.puesto")}
           ayuda={texto("talento.editor.puesto_ayuda")}
-          defaultValue={aviso?.puesto ?? ""}
+          defaultValue={inicial.puesto}
           error={falta("puesto")}
           maxLength={120}
         />
-        <CampoDeTexto
+        <AreaDeTexto
           name="tareas"
           etiqueta={texto("talento.editor.tareas")}
           ayuda={texto("talento.editor.tareas_ayuda")}
-          defaultValue={aviso?.tareas ?? ""}
+          defaultValue={inicial.tareas}
           maxLength={2000}
         />
         <Selector
           name="experiencia"
           etiqueta={texto("talento.editor.experiencia")}
-          defaultValue={aviso?.pideExperiencia ? "si" : "no"}
+          defaultValue={inicial.experiencia}
           opciones={[
             { valor: "no", texto: texto("talento.editor.experiencia_no") },
             { valor: "si", texto: texto("talento.editor.experiencia_si") },
@@ -553,7 +852,7 @@ function Editor({
           {texto("talento.editor.agregar_opcion")}
         </Boton>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-        {aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}
+        <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
         {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
             es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
         <Boton
@@ -593,9 +892,18 @@ export const nuevoAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/nuevo",
   staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "columna" },
-  loader: () => cargar(null),
+  loader: async () => {
+    const datos = await cargar(null);
+    await abrirElQueYaSeCreo(datos.permisos.membresiaId);
+    return datos;
+  },
+  // Sin mostrar antes la visita anterior: ese editor volvería a anotar lo escrito como
+  // de un aviso nuevo justo cuando se descubre que ya existe.
+  gcTime: 0,
+  // Otra cuenta, u otro negocio, es otro editor: lo escrito en este no pasa al de la otra.
   component: function NuevoAviso() {
-    return <Editor {...nuevoAviso.useLoaderData()} />;
+    const datos = nuevoAviso.useLoaderData();
+    return <Editor key={datos.permisos.membresiaId} {...datos} />;
   },
 });
 
@@ -607,12 +915,15 @@ export const editarAviso = createRoute({
   validateSearch: (s: Record<string, unknown>): { guardado?: true } =>
     s.guardado === true ? { guardado: true } : {},
   loader: ({ params }) => cargar(params.id),
+  // Al volver se lee de nuevo, sin mostrar antes lo de la visita anterior: el editor parte
+  // de la versión vigente y con ella decide si lo escrito todavía vale.
+  gcTime: 0,
   component: function EditarAviso() {
     const datos = editarAviso.useLoaderData();
     const { guardado } = editarAviso.useSearch();
     return (
       <Editor
-        key={`${datos.aviso?.id}-${datos.aviso?.situacion}`}
+        key={`${datos.permisos.membresiaId}-${datos.aviso?.id}-${datos.aviso?.situacion}`}
         {...datos}
         recienGuardado={guardado === true}
       />

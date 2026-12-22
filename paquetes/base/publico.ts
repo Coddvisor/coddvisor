@@ -7,7 +7,17 @@ export {
   listarMigraciones,
   revisarNombres,
 } from "./aplicar.ts";
-export { leerCandado } from "./candado.ts";
+export type { Base, DefinicionDeBase } from "./bases.ts";
+export {
+  BASES,
+  CARPETAS_DE_MIGRACIONES,
+  COMUN,
+  carpetaDe,
+  DESPACHADO,
+  migracionesDe,
+  NOMBRES_DE_BASES,
+} from "./bases.ts";
+export { leerCandado, leerCorrecciones } from "./candado.ts";
 export { importe } from "./dominios.ts";
 export { moneda, nucleo } from "./esquema/moneda.ts";
 export type { Ejecutor, Sembrar } from "./migrar.ts";

@@ -18,7 +18,7 @@ const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
 
 describe("HAB-05: el verificador de la base", () => {
   it("la base recién migrada no rompe ninguna regla", async () => {
-    assert.deepStrictEqual(await revisarCatalogo(consultar), []);
+    assert.deepStrictEqual(await revisarCatalogo(consultar, "talento-comunidad"), []);
   });
 
   it("una tabla bien hecha por un módulo tampoco", async () => {
@@ -43,7 +43,7 @@ describe("HAB-05: el verificador de la base", () => {
           .map((c) => `comment on column prueba.cobro.${c} is 'x';`)
           .join("\n")}
       `);
-      assert.deepStrictEqual(await revisarCatalogo(consultar), []);
+      assert.deepStrictEqual(await revisarCatalogo(consultar, "talento-comunidad"), []);
     });
   });
 
@@ -64,7 +64,7 @@ describe("HAB-05: el verificador de la base", () => {
         alter policy aislamiento on prueba.de_persona using (true) with check (true);
       `);
       // Línea por línea: cada regla se comprueba sola, no por un texto que otra falta también trae.
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       for (const esperada of [
         "public.suelta: vive en public; cada tabla va en el esquema de su módulo",
         "prueba.sin_registrar: no está registrada: toda tabla pasa por nucleo.preparar_tabla",

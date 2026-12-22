@@ -9,7 +9,10 @@ export async function arrancar(env: Readonly<Record<string, string | undefined>>
   const conexion = await conexionPostgres(
     entorno.BASE_DE_DATOS_URL,
     entorno.BASE_DE_DATOS_URL_AUTENTICACION,
-    { conexiones: entorno.BASE_DE_DATOS_CONEXIONES },
+    {
+      conexiones: entorno.BASE_DE_DATOS_CONEXIONES,
+      segundosPorConsulta: entorno.BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA,
+    },
   );
   const app = crearApp({ entorno, conexion });
   return serve({ fetch: app.fetch, port: entorno.PUERTO });

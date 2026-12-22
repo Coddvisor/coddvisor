@@ -15,6 +15,9 @@ import type {
 
 export const SIN_SESION: Fallo = { status: 403, clave: "talento.errores.sin_sesion" } as const;
 
+/** Los valores de Sec-Fetch-Site de un pedido que nació en otra página (RF-TAL-25). */
+const DE_OTRA_PAGINA: ReadonlySet<string> = new Set(["cross-site", "same-site"]);
+
 export const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { "application/json": { schema } },
   description,
@@ -47,6 +50,14 @@ export function crearContextos(d: Dependencias) {
     abrir: (tx: Transaccion, s: SesionDelPedido) => Promise<Fallo | null>,
     fn: (tx: Transaccion, s: SesionDelPedido) => Promise<T>,
   ): Promise<EnContexto<T>> => {
+    // Un pedido que el navegador marca como venido de otra página (un enlace o
+    // un formulario de otro sitio, o de otra dirección de Coddvisor, como
+    // comunidad o app, que llega «same-site») no cuenta con la sesión: la
+    // cookie Lax viaja en esa navegación, y algunas lecturas dejan huella
+    // (quién leyó un caso, que el negocio vio los mensajes). La web de Talento
+    // siempre pide desde su propio origen. Sin el encabezado (un navegador
+    // viejo, la app del teléfono) todo sigue igual (RF-TAL-25).
+    if (DE_OTRA_PAGINA.has(headers.get("sec-fetch-site") ?? "")) return { fallo: SIN_SESION };
     const s = await d.sesion(headers);
     if (!s) return { fallo: SIN_SESION };
     try {

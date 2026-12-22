@@ -7,6 +7,17 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
+  // del equipo, y la dueña y quien revisa del caso que se decide.
+  equipoSoloCifras: { correo: "equipo-de-solo-cifras@example.com", nombre: "Equipo de Prueba" },
+  personaFueraDelEquipo: {
+    correo: "persona-fuera-del-equipo@example.com",
+    nombre: "Persona de Prueba",
+  },
+  duenaRevision: { correo: "duena-en-revision@example.com", nombre: "Dueña de Prueba" },
+  equipoRevision: { correo: "equipo-de-la-revision@example.com", nombre: "Equipo de Prueba" },
+  duenaTablaDeRevision: { correo: "duena-de-la-tabla@example.com", nombre: "Dueña de Prueba" },
+  equipoTablaDeRevision: { correo: "equipo-de-la-tabla@example.com", nombre: "Equipo de Prueba" },
   // RF-TAL-02: la que abre su negocio, sale y vuelve a entrar.
   duenaQueVuelve: { correo: "duena-que-vuelve@example.com", nombre: "Dueña de Prueba" },
   recorrido: { correo: "duena-del-recorrido@example.com", nombre: "Dueña de Prueba" },
@@ -18,6 +29,8 @@ export const PERSONAS = {
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
   ilegible: { correo: "persona-de-negocio-ilegible@example.com", nombre: "Persona de Prueba" },
   sinRed: { correo: "persona-sin-red@example.com", nombre: "Persona de Prueba" },
+  // RNF-DIS-03: la que abre su cuenta con la base lenta y lo intenta otra vez.
+  baseLenta: { correo: "persona-de-la-base-lenta@example.com", nombre: "Persona de Prueba" },
   // R3: quien publica, quien del equipo lo aprueba y quien postula, en cada recorrido.
   duenaPostular: { correo: "duena-de-postular@example.com", nombre: "Dueña de Prueba" },
   equipoPostular: { correo: "equipo-de-postular@example.com", nombre: "Equipo de Prueba" },
@@ -35,6 +48,9 @@ export const PERSONAS = {
   // R5: el reporte de un aviso, desde la ficha y sin cuenta, y quien del equipo lo revisa.
   duenaReporte: { correo: "duena-reportada@example.com", nombre: "Dueña de Prueba" },
   equipoReporte: { correo: "equipo-de-reportes@example.com", nombre: "Equipo de Prueba" },
+  // RF-TAL-31: la dirección de un aviso, desde la lista y desde la de antes.
+  duenaEnlace: { correo: "duena-del-enlace@example.com", nombre: "Dueña de Prueba" },
+  equipoEnlace: { correo: "equipo-del-enlace@example.com", nombre: "Equipo de Prueba" },
   // R6: la dueña que suma un local e invita, y la encargada de ese local.
   duenaEquipo: { correo: "duena-con-equipo@example.com", nombre: "Dueña de Prueba" },
   encargadaEquipo: { correo: "encargada-de-local@example.com", nombre: "Encargada de Prueba" },
@@ -91,6 +107,67 @@ export const PERSONAS = {
   },
   retiradaUnaPostulacion: {
     correo: "persona-retirada-de-una-postulacion@example.com",
+    nombre: "Persona Retirada",
+  },
+  // RF-TAL-03 y 04: el editor con la respuesta perdida, lo escrito al volver, el local del aviso y
+  // las tareas por línea (editor-de-avisos.e2e.ts).
+  duenaReintentos: { correo: "duena-que-reintenta@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicaSinRespuesta: {
+    correo: "duena-que-publica-sin-respuesta@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaBorrador: { correo: "duena-que-vuelve-al-editor@example.com", nombre: "Dueña de Prueba" },
+  duenaDosLocales: { correo: "duena-de-dos-locales@example.com", nombre: "Dueña de Prueba" },
+  duenaTareas: { correo: "duena-de-las-tareas@example.com", nombre: "Dueña de Prueba" },
+  duenaOtraVez: { correo: "duena-que-publica-otra-vez@example.com", nombre: "Dueña de Prueba" },
+  duenaVuelveAlNuevo: {
+    correo: "duena-que-vuelve-al-nuevo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaSigueEscribiendo: {
+    correo: "duena-que-sigue-escribiendo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaIntermediario: { correo: "duena-del-intermediario@example.com", nombre: "Dueña de Prueba" },
+  duenaSaleDelEditor: {
+    correo: "duena-que-sale-del-editor@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  // Revisión adversaria de la 592: otra cuenta entra en otra pestaña con el editor abierto.
+  duenaDejaElEditor: { correo: "duena-que-deja-el-editor@example.com", nombre: "Dueña de Prueba" },
+  duenoQueEntraDespues: {
+    correo: "dueno-que-entra-despues@example.com",
+    nombre: "Dueño de Prueba",
+  },
+  duenaRedLenta: { correo: "duena-de-la-red-lenta@example.com", nombre: "Dueña de Prueba" },
+  // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
+  // (una-postulacion-al-retirar.e2e.ts).
+  duenaConversacionYRetirar: {
+    correo: "duena-de-conversacion-y-retirar@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoConversacionYRetirar: {
+    correo: "equipo-de-conversacion-y-retirar@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  enviadaConversacionYRetirar: {
+    correo: "persona-enviada-de-conversacion-y-retirar@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaConversacionYRetirar: {
+    correo: "persona-interesa-de-conversacion-y-retirar@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaConversacionYRetirar: {
+    correo: "persona-proxima-de-conversacion-y-retirar@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSigueConversacionYRetirar: {
+    correo: "persona-no-sigue-de-conversacion-y-retirar@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaConversacionYRetirar: {
+    correo: "persona-retirada-de-conversacion-y-retirar@example.com",
     nombre: "Persona Retirada",
   },
   // R12: el marco, con cada lado: quien busca trabajo, la dueña (que también puede buscar trabajo), la

@@ -3,7 +3,7 @@
 // y en postgres.js (conexion-de-talento.ts) cada consultar es una sentencia en
 // su propia transacción: no hay una transacción que envuelva la siembra.
 import { createHash } from "node:crypto";
-import { leerCandado, listarMigraciones, migrar } from "@coddvisor/base";
+import { leerCandado, migracionesDe, migrar } from "@coddvisor/base";
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import { sembrarPeru } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
@@ -22,8 +22,8 @@ const n = async (sql: string) => Number((await db.query<{ n: string }>(sql)).row
 describe("estado imposible: un país a medias tras una caída en medio de la siembra", () => {
   it("si la conexión se cae después de la moneda y los parámetros, la base no queda con un país sin sus medios de cobro", async () => {
     // La base ya está al día: se anota cada migración con su huella, como lo deja el migrador.
-    const candado = await leerCandado();
-    for (const m of await listarMigraciones())
+    const candado = await leerCandado("talento-comunidad");
+    for (const m of await migracionesDe("talento-comunidad"))
       await db.query(
         "insert into control.migracion_aplicada (nombre, huella) values ($1, decode($2, 'hex'))",
         [m.nombre, createHash("sha256").update(m.sql).digest("hex")],
@@ -42,7 +42,7 @@ describe("estado imposible: un país a medias tras una caída en medio de la sie
     let cayo = false;
     try {
       await migrar({
-        migraciones: await listarMigraciones(),
+        migraciones: await migracionesDe("talento-comunidad"),
         candado,
         ejecutor,
         sembrar: sembrarPeru,

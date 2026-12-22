@@ -1,4 +1,4 @@
-// Entrar con Google por Better Auth 1.7.29, sobre las tablas de verdad de la
+// Entrar con Google por Better Auth 1.7.30, sobre las tablas de verdad de la
 // base. Las pruebas que nombran RF-TAL-01 son las de la rebanada R1; las demás
 // son el contrato de Better Auth que salió del ensayo de seis condiciones
 // (identidad.md, «Entrar»): si una versión nueva lo rompe, falla aquí.
@@ -209,11 +209,11 @@ describe("RF-TAL-01: entrar con Google", () => {
   });
 });
 
-describe("Contrato de Better Auth 1.7.29 (el ensayo de las seis condiciones)", () => {
+describe("Contrato de Better Auth 1.7.30 (el ensayo de las seis condiciones)", () => {
   test("las versiones son las del ensayo", () => {
     expect(version("drizzle-orm")).toMatch(/^0\.45\./);
-    expect(version("better-auth")).toBe("1.7.29");
-    expect(version("@better-auth/core")).toBe("1.7.29");
+    expect(version("better-auth")).toBe("1.7.30");
+    expect(version("@better-auth/core")).toBe("1.7.30");
   });
 
   test("1. escribe solo en control, en tablas y columnas en español", async () => {

@@ -3,17 +3,18 @@
 // Solo los de los locales donde la cuenta publica o revisa (RF-TAL-18): publicar
 // se ofrece si su rol lo deja, y su equipo está en el menú del negocio (menu.ts); si ya no es parte del negocio, se dice.
 import type { Aviso, MisAvisos } from "@coddvisor/empleo/contratos";
-import type { MisPermisos } from "@coddvisor/identidad/contratos";
+import type { MiNegocio, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Encabezado,
+  IconoMaletin,
   IconoOpciones,
   Menu,
   Parrafo,
   Pastilla,
+  Pila,
   Tabla,
-  Tarjeta,
-  Titulo,
+  Vacio,
 } from "@coddvisor/ui-web";
 import { createRoute, redirect } from "@tanstack/react-router";
 import { pedir } from "../cliente.ts";
@@ -53,6 +54,12 @@ export async function misAvisos(): Promise<readonly Aviso[]> {
   throw new Error(r.clave);
 }
 
+/** El local de un aviso, si el negocio tiene más de uno: con uno solo no hace falta decirlo. */
+export function localDelAviso(locales: MiNegocio["locales"], a: Aviso): string {
+  if (locales.length < 2) return "";
+  return locales.find((l) => l.id === a.establecimientoId)?.nombre ?? "";
+}
+
 /** Lo que el negocio tiene que saber de un aviso que no está a la vista. */
 export function notaDelAviso(a: Aviso, publica: boolean): string | null {
   if (a.situacion === "en_revision") return texto("talento.avisos.en_revision_texto");
@@ -90,14 +97,15 @@ function opciones(a: Aviso, permisos: MisPermisos) {
 }
 
 function Avisos() {
-  const { avisos, permisos } = avisos_.useLoaderData();
+  const { avisos, permisos, locales } = avisos_.useLoaderData();
   const publica = puede(permisos, PUBLICAR_AVISOS);
   return (
     <>
       <Encabezado
         titulo={texto("talento.avisos.titulo")}
         acciones={
-          publica ? (
+          // Sin avisos, «Publicar» es el primer paso de la pantalla vacía: una sola acción principal (EX-10, EX-14).
+          publica && avisos.length > 0 ? (
             <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
               {texto("talento.avisos.nuevo")}
             </BotonALaPagina>
@@ -105,15 +113,20 @@ function Avisos() {
         }
       />
       {avisos.length === 0 ? (
-        <Tarjeta>
-          <Titulo nivel={2}>{texto("talento.avisos.vacio_titulo")}</Titulo>
-          <Parrafo>
-            {texto(
-              // Quien no publica no puede «contar qué puesto busca»: ve los de su local.
-              publica ? "talento.avisos.vacio_texto" : "talento.avisos.vacio_sin_publicar",
-            )}
-          </Parrafo>
-        </Tarjeta>
+        <Vacio
+          icono={<IconoMaletin />}
+          titulo={texto("talento.avisos.vacio_titulo")}
+          detalle={texto(
+            // Quien no publica no puede «contar qué puesto busca»: ve los de su local.
+            publica ? "talento.avisos.vacio_texto" : "talento.avisos.vacio_sin_publicar",
+          )}
+        >
+          {publica ? (
+            <BotonALaPagina to="/avisos/nuevo" intent="principal" ancho="completo">
+              {texto("talento.avisos.nuevo")}
+            </BotonALaPagina>
+          ) : null}
+        </Vacio>
       ) : (
         <Tabla
           nombre={texto("talento.avisos.titulo")}
@@ -129,14 +142,18 @@ function Avisos() {
           ]}
           filas={avisos.map((a) => {
             const nota = notaDelAviso(a, puede(permisos, PUBLICAR_AVISOS, a.establecimientoId));
+            const local = localDelAviso(locales, a);
             return {
               id: a.id,
               nota: nota ? <Parrafo tono="suave">{nota}</Parrafo> : null,
               celdas: {
                 aviso: (
-                  <EnlaceALaPagina to="/avisos/$id" params={{ id: a.id }}>
-                    {a.puesto}
-                  </EnlaceALaPagina>
+                  <Pila espacio="chico">
+                    <EnlaceALaPagina to="/avisos/$id" params={{ id: a.id }}>
+                      {a.puesto}
+                    </EnlaceALaPagina>
+                    {local ? <Parrafo tono="suave">{local}</Parrafo> : null}
+                  </Pila>
                 ),
                 vence:
                   a.venceEn && a.situacion === "publicado" ? (
@@ -169,7 +186,12 @@ const avisos_ = createRoute({
   staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha" },
   loader: async () => {
     const avisos = await misAvisos();
-    return { avisos, permisos: await misPermisos() };
+    // Sin los nombres de los locales, la lista se ve igual, solo que sin decirlos.
+    const [permisos, negocio] = await Promise.all([
+      misPermisos(),
+      pedir<MiNegocio>("/api/negocio"),
+    ]);
+    return { avisos, permisos, locales: negocio.ok ? negocio.datos.locales : [] };
   },
   component: Avisos,
 });
