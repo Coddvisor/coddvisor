@@ -236,11 +236,12 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
   /** Las rutas de una solicitud que lo arrancan, como las escribe el flujo. */
   const rutas = capturas(al, /^ {6}- (\S+)$/gm);
 
-  it("RNF-PRO-08: corre a mano y en la solicitud que cierra una ola o cambia la app, el flujo o el programa que corre los flujos, y en nada más", () => {
+  it("RNF-PRO-08: corre a mano y en la solicitud que cierra una ola o cambia la app, sus versiones, el flujo o el programa que corre los flujos, y en nada más", () => {
     assert.notStrictEqual(iphone, "", `falta ${ruta}`);
     const esperadas = [
       "arquitectura/requerimientos/olas.json",
       "aplicaciones/movil/**",
+      "pnpm-lock.yaml",
       ruta,
       "herramientas/flujos-en-el-aparato.mjs",
       "herramientas/flujos-en-el-aparato.ts",

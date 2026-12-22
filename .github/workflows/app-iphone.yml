@@ -6,11 +6,12 @@
 # cuando alguien la lanza a mano, y sola en dos casos. Uno, en la solicitud que
 # cambia arquitectura/requerimientos/olas.json, que es como se cierra una ola:
 # quien aprueba ese cierre revisa que pasó. Dos, en la solicitud que cambia la
-# carpeta de la app, este flujo o el programa que corre los flujos en el aparato
-# (cambio del 22-dic-2026: una sesión no lanza flujos, y cada corrida esperaba a
-# una persona). No la arranca lo que la app usa de fuera de su carpeta: ni otros
-# paquetes ni una subida de versiones del catálogo. Eso queda para el cierre de
-# la ola, o para quien la lance a mano en esa solicitud.
+# carpeta de la app, sus versiones, este flujo o el programa que corre los
+# flujos en el aparato (cambio del 22-dic-2026: una sesión no lanza flujos, y
+# cada corrida esperaba a una persona). Las versiones son pnpm-lock.yaml: la app
+# pide todas las suyas al catálogo, así que subir Expo no toca su carpeta. No la
+# arranca otro paquete que la app usa, como los textos o el núcleo: eso queda
+# para el cierre de la ola, o para quien la lance a mano en esa solicitud.
 #
 # Una prueba fija el bloque «on:» entero, y exige que cada ruta exista y que el
 # programa que corre, con todo lo que lee, esté entre ellas
@@ -29,6 +30,7 @@ on:
     paths:
       - arquitectura/requerimientos/olas.json
       - aplicaciones/movil/**
+      - pnpm-lock.yaml
       - .github/workflows/app-iphone.yml
       - herramientas/flujos-en-el-aparato.mjs
       - herramientas/flujos-en-el-aparato.ts
