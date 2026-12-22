@@ -122,9 +122,12 @@ describe("CT-01: el orden entre las dos bases, con migrar() (D2)", () => {
     const atrasada = comun("20270101150000_comun_atrasada.sql");
     assert.isTrue(atrasada.nombre < RETIRO);
     const antes = await anotadas(erp.db);
+    // El migrador nombra la última que la base ya aplicó: el retiro, o una común que vino después.
+    const ultimaDelErp = [...erp.aplicadas].sort().at(-1) ?? "";
+    assert.isTrue(ultimaDelErp >= RETIRO);
     const e = await intentar(() => migrarCon(erp, [atrasada]));
     assert.ok(e instanceof FaltaDelMigrador);
-    assert.include(e.message, `${atrasada.nombre} es nueva pero va antes de ${RETIRO}`);
+    assert.include(e.message, `${atrasada.nombre} es nueva pero va antes de ${ultimaDelErp}`);
     assert.deepStrictEqual(await anotadas(erp.db), antes);
   });
 
