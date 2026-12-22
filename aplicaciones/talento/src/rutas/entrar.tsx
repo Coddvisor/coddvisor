@@ -5,42 +5,30 @@
 // trabaja solo. Si la entrada vuelve con un error, se dice en palabras del dueño y
 // el mismo botón deja reintentar. Nunca se muestra el código.
 // Sin el resto de los contratos: la web no carga Zod para decir un error.
-import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos";
-import { AvisoDeError, BotonDeGoogle, Parrafo, Titulo } from "@coddvisor/ui-web";
+import { Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { entrarConGoogle } from "../cliente.ts";
+import { EntradaConGoogle } from "../piezas/entrada-con-google.tsx";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
 import { raiz } from "./raiz.tsx";
 
 function Entrar() {
   const { error } = entrar.useSearch();
-  const [clave, setClave] = useState<string | null>(
-    error === undefined ? null : claveDelErrorAlEntrar(error),
-  );
-
-  async function irAGoogle() {
-    setClave(null);
-    setClave(await entrarConGoogle("/cuenta"));
-  }
-
   return (
-    <>
+    <Tarjeta>
       <Titulo>{texto("talento.entrar.titulo")}</Titulo>
       <Parrafo>{texto("talento.entrar.texto")}</Parrafo>
       {/* Se llega aquí también desde «Postular»: el enlace no lleva al trabajo. */}
       <EntradaDesdeOtraApp camino="/entrar" nota={texto("talento.entrar.otra_app_trabajo")} />
-      {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
-      <BotonDeGoogle alTocar={irAGoogle}>{texto("talento.entrar.boton")}</BotonDeGoogle>
-    </>
+      <EntradaConGoogle errorDeVuelta={error} />
+    </Tarjeta>
   );
 }
 
 export const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
-  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   validateSearch: (s: Record<string, unknown>): { error?: string } =>
     typeof s.error === "string" ? { error: s.error } : {},
   component: Entrar,

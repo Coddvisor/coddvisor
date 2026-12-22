@@ -225,14 +225,14 @@ corregido o anotado con su motivo en la solicitud de 4a.
   ámbar, y la barra del aviso se esconde mientras está abierto. Necesita:
   T40, T41. Cumple: EX-08, EX-10. Hecho cuando: `postular.e2e.ts` pasa con
   el mismo número de `expect`. (hecha por FA, 2026-12-22)
-- [ ] T43 Entrar: la tarjeta centrada, solo con Google, con el error dicho en
+- [x] T43 Entrar: la tarjeta centrada, solo con Google, con el error dicho en
   palabras del dueño y el mismo botón para reintentar. Cumple: RF-TAL-19,
-  EX-08. Hecho cuando: las pruebas de entrar pasan.
-- [ ] T44 «Para negocios»: la página de Entrar en su versión para negocios,
+  EX-08. Hecho cuando: las pruebas de entrar pasan. (hecha por FA, 2026-12-22)
+- [x] T44 «Para negocios»: la página de Entrar en su versión para negocios,
   con lo que hoy dice la portada al negocio, en `rutas/para-negocios.tsx` y
   en el menú de la visita. Necesita: T43. Cumple: EX-08, EX-26. Hecho
   cuando: la visita llega desde el menú y, después de entrar, llega a donde
-  llega hoy.
+  llega hoy. (hecha por FA, 2026-12-22)
 - [ ] T45 La revisión de privacidad y la de pantallas de esta solicitud
   (la de RF-TAL-07 en Avisos y Un aviso ya la hizo 4a). Necesita: T42,
   T44. Cumple: RF-TAL-07, EX-18. Hecho cuando: cada
