@@ -401,6 +401,9 @@ window.D = {
   etiquetasSugeridas: ['Vive cerca', 'Puede empezar ya', 'Volver a llamar', 'Buen trato'],
 
   negocioSesion: 'trigo',
+  // RF-TAL-40: cuántos avisos trae Mis avisos por página antes de «Ver más avisos». En producción es el tamaño de página de
+  // las demás listas (20); aquí es 3 para que se vea «Ver más» con los 5 avisos de la panadería.
+  paginaDeAvisos: 3,
   miGente: [
     { nombre: 'Diego Ramos', inicial: 'DR', grupo: 'gente', d: 'Trabajó en la campaña de Navidad 2025. Confirmó: atención en mostrador.', acepto: 'Hasta junio de 2027' },
     { nombre: 'Sara Quispe', inicial: 'SQ', grupo: 'gente', d: 'Empieza el 14/12/2026 como ayudante de panadería.', acepto: 'Hasta diciembre de 2027' },
