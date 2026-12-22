@@ -76,13 +76,13 @@ lo que dejan (decisión 14 del plan).
   Cumple: RF-TAL-23.
   Hecho cuando: las dos pruebas nuevas pasan y `revisor-de-base` no deja
   hallazgos abiertos.
-- [ ] T11 Las situaciones `aviso_cerrado` y `aviso_vencido`, sus
+- [x] T11 Las situaciones `aviso_cerrado` y `aviso_vencido`, sus
   transiciones (`quien = 'aviso'`, que `transicion_quien_valido` admite desde
   ahora) y `empleo.postulacion_a_la_vista`, que deja fuera lo `eliminado`
   (lo vaciado y lo olvidado, desde R10). Prueba primero:
   `cupo-al-terminar.test.ts`, «vence solo: se lee terminó su plazo, sin
   trabajo». Necesita: T10. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
+  Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-20)
 - [ ] T12 La base hace cumplir los pasos (decisión 12): el disparador
   `before update of situacion` sobre `empleo.postulacion`, encendido siempre,
   que exige el par en `empleo.transicion` y el motivo cuando el paso lo pide;
@@ -93,25 +93,25 @@ lo que dejan (decisión 14 del plan).
   Cumple: RF-TAL-12, RF-TAL-23.
   Hecho cuando: las dos pruebas pasan y todas las de RF-TAL-08 a RF-TAL-16
   siguen pasando.
-- [ ] T13 El cupo con el fin del aviso: `cupo_ocupado` y `se_libera_en`.
+- [x] T13 El cupo con el fin del aviso: `cupo_ocupado` y `se_libera_en`.
   Prueba primero: `cupo-al-terminar.test.ts`, «vence solo libera el cupo» y
   «fuera del plazo para corregir libera el cupo». Necesita: T11.
   Cumple: RF-TAL-23.
-  Hecho cuando: las dos pruebas pasan y las de RF-TAL-15 siguen pasando.
-- [ ] T14 Lo que lee la persona: `mis_postulaciones` y `mi_postulacion`
+  Hecho cuando: las dos pruebas pasan y las de RF-TAL-15 siguen pasando. (hecha por FA, 2026-12-20)
+- [x] T14 Lo que lee la persona: `mis_postulaciones` y `mi_postulacion`
   devuelven la lectura a la vista y hasta cuándo se corrige, y calculan si
   ocupa cupo con `postulacion_a_la_vista`. Prueba primero:
   `cerrar-un-aviso.test.ts`, «la persona ve que el negocio lo está
   corrigiendo». Necesita: T11. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T15 El negocio no le responde a lo que ya se lee cerrado:
+  Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-20)
+- [x] T15 El negocio no le responde a lo que ya se lee cerrado:
   `responder` da CV094, y `leer_postulaciones`, `postulaciones_del_aviso` y
   `seguimiento_de_postulacion` leen `postulacion_a_la_vista` y no ofrecen
   toques sobre eso.
   Prueba primero: `cerrar-un-aviso.test.ts`, «lo que ya se lee cerrado no
   recibe respuesta». Necesita: T11. Cumple: RF-TAL-23.
-  Hecho cuando: esa prueba pasa.
-- [ ] T16 La salida de Me interesa: `me_interesa → para_la_proxima` y
+  Hecho cuando: esa prueba pasa. (hecha por FA, 2026-12-20)
+- [x] T16 La salida de Me interesa: `me_interesa → para_la_proxima` y
   `me_interesa → esta_vez_no` para el negocio, con su motivo, y la entrevista
   vigente cancelada en la misma operación con el núcleo de cancelar: una
   aceptada que todavía no ocurre se anota en `control.cancelacion_del_negocio`
@@ -120,8 +120,8 @@ lo que dejan (decisión 14 del plan).
   sobre una entrevista aceptada cuenta como cancelación; con las de la
   política, el negocio va a la cola». Necesita: T15, T12.
   Cumple: RF-TAL-12, RF-TAL-14.
-  Hecho cuando: esas pruebas pasan, y el celular deja de entregarse.
-- [ ] T17 Retirar con lo que vio la persona: `retirar_postulacion(op_id, id,
+  Hecho cuando: esas pruebas pasan, y el celular deja de entregarse. (hecha por FA, 2026-12-20)
+- [x] T17 Retirar con lo que vio la persona: `retirar_postulacion(op_id, id,
   desde)`, con la firma vieja eliminada en la misma migración (BD-14), y su
   ruta. Lo que ya se lee cerrado conserva su situación: retirarlo vacía la
   copia y el celular y anota `quitada_en` (columna nueva, nula, con la regla
@@ -129,7 +129,7 @@ lo que dejan (decisión 14 del plan).
   muestra. Prueba primero: «se quita de la lista una postulación cerrada y
   conserva su situación» y «si ya cambió, responde cómo está».
   Necesita: T11, T12. Cumple: RF-TAL-23, RF-TAL-08.
-  Hecho cuando: las dos pruebas pasan.
+  Hecho cuando: las dos pruebas pasan. (hecha por FA, 2026-12-20)
 - [ ] T18 `arquitectura/modulos/empleo.md` al día con las columnas, las
   transiciones y las puertas de esta solicitud. Necesita: T13, T14, T16, T17.
   Cumple: RF-TAL-23, RF-TAL-12.

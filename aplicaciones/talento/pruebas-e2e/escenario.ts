@@ -312,6 +312,7 @@ export async function sembrarEscenario(
     "POST",
     {
       opId: crypto.randomUUID(),
+      desde: "enviada",
     },
   );
   expect(retiro.estado, JSON.stringify(retiro.datos)).toBe(200);

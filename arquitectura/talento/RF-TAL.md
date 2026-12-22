@@ -90,6 +90,10 @@ cambia seguía abierta.)
 - Dado que Google no responde, cuando la persona intenta entrar, entonces la
   pantalla se lo dice en palabras del dueño y le deja reintentar, sin ofrecer
   correo y contraseña.
+- Dado quien abre Talento dentro de otra aplicación (Facebook, Instagram y
+  parecidos), cuando está por entrar, entonces lee que desde ahí no se entra
+  con Google, con el enlace para copiarlo, y el botón de Google sigue. (21-dic-2026,
+  a aprobar por la fundadora.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 - Dado un pedido que cambia algo sin el origen de Talento, entonces se
@@ -370,6 +374,9 @@ distrito, y dos ciudades podían verse iguales.)
   publicación más largos de cualquier plan.
 - Dado un aviso publicado con los días más largos de cualquier plan, entonces
   sigue en la lista hasta su último día.
+- Dado que la lista no filtra por lugar, entonces los textos que hablan de
+  ella no prometen trabajos cercanos. (21-dic-2026, a aprobar por la
+  fundadora.)
 
 ## RF-TAL-08 Postular
 
@@ -692,10 +699,49 @@ volver a olvidar después de restaurar una copia. Esa lista se guarda también
 fuera de la base, y restaurar una copia no termina hasta volver a olvidar a
 quien está en ella. (Cambio del 17-dic-2026, a aprobar por la fundadora.) Si
 quien lo pide es la única persona de su negocio, puede pedir además que se borre
-la dirección de sus locales: sus avisos se cierran y la dirección deja de leerse
-en todo Talento. Se le dice antes y lo confirma aparte. (Cambio del
-17-dic-2026, a aprobar por la fundadora.) Si tenía abierto un pedido de que le
-pasen un negocio (RF-TAL-38), se cierra como retirado por quien lo hizo y su
+la dirección de sus locales: sus avisos se cierran, se vacían la calle, el
+distrito, el código del distrito y el nombre de cada local, que queda eliminado
+con el día en que se olvidó, y ninguna pantalla muestra la dirección guardada
+del local. Los avisos ya cerrados guardan su distrito solo para quien postuló,
+sin mostrarlo al público, y sus enlaces siguen abriendo. Se vacían también las
+palabras del enlace de todo aviso del negocio, que sigue abriendo por su
+código (RF-TAL-31). (Cambio del 21-dic-2026, R21, decidido por la fundadora:
+antes, las palabras del enlace quedaban, y con ellas el distrito del local
+olvidado.) El negocio queda sin locales y, para volver a publicar, suma uno
+(RF-TAL-32). Se le dice antes, también lo que queda (la dirección sigue en
+las copias de cada noche, unos 57 días mientras las copias salgan cada noche y, si dejan de salir, hasta unas
+noches después de que vuelvan a salir; y en lo que ya se imprimió o se
+compartió fuera de Talento), y lo confirma aparte. (Cambio del 17-dic-2026, a
+aprobar por la fundadora.) (Cambio del 21-dic-2026, R21, decidido por la
+fundadora: antes decía que la dirección «deja de leerse en todo Talento», sin
+decir qué se vacía, y eso no se puede cumplir con las copias de cada noche ni
+con lo impreso.) Borrar la dirección pide haber pedido antes que la olviden.
+Al borrarla, se cancelan las invitaciones pendientes del negocio, y las citas
+en el local que todavía no pasaron se cancelan por el negocio y cuentan como
+cualquier cancelación (RF-TAL-14); las de llamada siguen. El local olvidado
+entra en la lista para volver a olvidar y se vuelve a olvidar al restaurar una
+copia, con sus avisos cerrados y sus citas canceladas. Si quien se vuelve a
+olvidar tiene en la copia un rol vigente del equipo de Coddvisor, se le cierra
+el rol y se la olvida. Restaurar una copia cierra todas las sesiones antes de
+que alguien pueda entrar. (Cambio del 21-dic-2026, R21, aprobado por FA
+el 22-dic-2026 con el plan de la ronda: antes no decía qué pasaba con las invitaciones, las citas, el
+rol del equipo ni las sesiones, y la copia de cada noche se describía «hasta
+57 días», que solo vale si las copias salen cada noche.) Restaurar una copia
+no devuelve el acceso que se quitó después de ella. Antes de que alguien
+pueda entrar, vuelve a quitar las bajas, las suspensiones y los cambios de
+rol de integrantes (RF-TAL-18), los roles del equipo de Coddvisor cerrados
+(RF-TAL-25), y las postulaciones retiradas (RF-TAL-09), las entrevistas
+canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; y
+cancela las invitaciones pendientes. Cada uno queda en la lista que se
+guarda fuera de la base, junto a los olvidados, con la huella de su
+identificador, su tipo y su día, y quien se dio de baja no recupera su
+membresía. Lo que se dio después de la copia (reactivar a alguien, un rol
+nuevo, volver a invitar) se pierde con ella, y quien administra el negocio
+lo vuelve a dar. (Cambio del 21-dic-2026, R21, decidido por la fundadora:
+antes, una restauración devolvía la membresía dada de baja y el rol cerrado
+después de la copia. La revisión del plan aplicó la misma decisión a los
+demás caminos que quitan acceso, aprobado por FA el 22-dic-2026 con el plan.) Si tenía abierto un pedido de
+que le pasen un negocio (RF-TAL-38), se cierra como retirado por quien lo hizo y su
 celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 
 **De fábrica.** Nada: es igual para toda persona.
@@ -716,9 +762,53 @@ celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 - Dado que la lista guardada fuera no se puede leer, cuando se restaura una
   copia, entonces nadie entra y la restauración dice por qué.
 - Dado la única persona de un negocio que pide borrar también su dirección,
-  entonces los avisos se cierran y ninguna pantalla muestra esa dirección.
+  entonces los avisos se cierran, la calle, el distrito, su código y el nombre
+  de cada local quedan vacíos, el local queda eliminado con el día en que se
+  olvidó, y ninguna pantalla muestra la dirección guardada del local.
+- Dado un aviso ya cerrado de un local olvidado, entonces su enlace sigue
+  abriendo, quien postuló ve su distrito y el público no.
+- Dado un local olvidado, cuando alguien intenta volver a escribir su dirección
+  o activarlo, entonces se rechaza.
 - Dado un negocio con otra persona, cuando una pide que la olviden, entonces no
   se le ofrece borrar la dirección y los locales siguen igual.
+- Dado la única persona de un negocio que no pidió que la olviden, cuando pide
+  borrar la dirección, entonces se rechaza y los locales siguen igual.
+- Dado un negocio con una invitación pendiente, cuando su única persona borra
+  la dirección, entonces la invitación queda cancelada.
+- Dado una cita en el local que todavía no pasó y otra por llamada, cuando se
+  borra la dirección, entonces la del local queda cancelada por el negocio,
+  quien postuló lo lee, y la de llamada sigue.
+- Dado un local olvidado después de la última copia, cuando se restaura esa
+  copia, entonces vuelve a quedar vacío, con sus avisos cerrados y sus citas
+  canceladas, antes de que alguien pueda entrar.
+- Dado una persona olvidada con un rol vigente del equipo en la copia, cuando
+  se restaura, entonces se le cierra el rol y queda olvidada otra vez.
+- Dado una sesión abierta en la copia, cuando se restaura, entonces esa sesión
+  ya no sirve.
+- Dado un aviso de un negocio cuya única persona borra la dirección de sus
+  locales, entonces las palabras de su enlace quedan vacías y el enlace sigue
+  abriendo.
+- Dado una integrante dada de baja después de la última copia, cuando se
+  restaura esa copia, entonces sigue de baja y sin sus roles antes de que
+  alguien pueda entrar.
+- Dado una integrante suspendida, o que cambió de rol, después de la última
+  copia, cuando se restaura esa copia, entonces sigue suspendida, o queda sin
+  rol, antes de que alguien pueda entrar.
+- Dado un rol del equipo de Coddvisor cerrado después de la última copia,
+  cuando se restaura esa copia, entonces sigue cerrado.
+- Dado una integrante dada de baja y vuelta a invitar antes de la copia, cuando
+  se restaura esa copia, entonces sigue activa.
+- Dado una postulación retirada después de la última copia, cuando se
+  restaura esa copia, entonces sigue retirada, y el negocio no ve su copia,
+  su celular ni la conversación.
+- Dado una entrevista cancelada, o un negocio bloqueado, después de la última
+  copia, cuando se restaura esa copia, entonces la entrevista sigue cancelada
+  por el mismo lado y el negocio sigue bloqueado.
+- Dado una invitación pendiente en la copia, cuando se restaura, entonces
+  queda cancelada y su enlace ya no sirve.
+- Dado una lista guardada fuera con una entrada sin tipo, con una huella mal
+  formada o con un día que no es fecha, cuando se restaura, entonces no se
+  aplica nada y nadie entra.
 - Dado una persona olvidada, entonces su postulación, sus entrevistas y sus
   mensajes quedan eliminados, y el aviso deja de contarla.
 - Dado una persona con un pedido de RF-TAL-38 abierto, cuando pide que la
@@ -859,6 +949,9 @@ decía nada de la postulación propia.)
   responde, propone o cancela una entrevista, ve el celular, escribe o lee la
   conversación o mira su seguimiento, entonces se rechaza con 403; y la lista
   del aviso le marca la suya, y solo la suya.
+- Dado quien prepara su app de códigos, entonces puede abrirla de un toque,
+  copiar la clave o leerla para escribirla en otro equipo. (21-dic-2026, a
+  aprobar por la fundadora.)
 
 ## RF-TAL-19 Coddvisor Talento en cada página
 
@@ -1147,14 +1240,17 @@ anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
 anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién, y
 tampoco dice quién resolvió el caso.
 (Decidido por la fundadora el 10-dic-2026.) Lo anotado prueba una lectura
-real: un pedido que el navegador marca como venido de otro sitio (un enlace o
-un formulario de otra página) no cuenta con la sesión en las rutas privadas de
+real: un pedido que el navegador marca como venido de otro sitio o de otra
+dirección de Coddvisor (un enlace o un formulario de otra página, también de
+la comunidad o del panel) no cuenta con la sesión en las rutas privadas de
 avisos y postulaciones, las del equipo, las del negocio y las de la persona.
 Responde como sin
 sesión y no deja huella: ni la lectura del equipo ni la vista del negocio a
 una conversación (RF-TAL-13). (Cambio del 20-dic-2026, a aprobar por la
 fundadora: antes, la cookie de la sesión viajaba en ese pedido y la lectura
-quedaba anotada.)
+quedaba anotada. El 21-dic-2026 se sumó la otra dirección de Coddvisor, que
+el navegador marca «same-site»: la web de Talento siempre pide desde su
+propio origen.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
 cambia un administrador del repositorio. Los 2 años del nombre en lo
@@ -1180,7 +1276,8 @@ anotado también son un dato.
   administrar, entonces no se acepta: solo se da por el flujo revisado.
 - Dado una persona del equipo con el rol de revisar, o una que se sumó desde el
   panel, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
-- Dado un pedido marcado como venido de otro sitio, con la cookie de una
+- Dado un pedido marcado como venido de otro sitio o de otra dirección de
+  Coddvisor, con la cookie de una
   persona del equipo, del negocio o de quien postula, cuando abre la cola o
   los mensajes del negocio o Mis postulaciones, entonces responde como sin
   sesión y no queda anotada ninguna lectura ni vista; el mismo pedido desde la
@@ -1217,6 +1314,11 @@ prueba. Lo cambia una solicitud revisada, y solo para bajarlo.
   librería, cuando se mide la página, entonces pasa el techo y la prueba falla.
 - Dado que algo de la web vuelve a traer Zod, cuando se comprueba lo que baja,
   entonces la prueba falla y dice por dónde entró.
+- Dado un archivo de la web que lleva la huella de su contenido en el nombre,
+  cuando se sirve entero, entonces el celular lo guarda un año sin volver a
+  preguntar; la página y lo que no se sirvió entero, no. Quien ya lo tenía
+  guardado sin ese plazo lo recibe una vez más. (21-dic-2026, a aprobar por la
+  fundadora.)
 
 ## RF-TAL-28 Entrar en la app del teléfono
 
@@ -1434,7 +1536,8 @@ Talento. Ningún requisito viene marcado.
 Ola: 5
 
 **La regla.** Cada aviso publicado tiene una dirección que se lee y se puede
-escribir a mano, y que no cambia mientras el aviso exista. Al compartirla, el
+escribir a mano, y que no cambia mientras el aviso exista, salvo en el caso
+que se dice abajo. Al compartirla, el
 chat muestra el puesto, el sueldo con su unidad y el distrito con su provincia,
 sin abrir la
 página y sin el nombre del negocio. Quien puede publicar saca de su aviso un
@@ -1449,7 +1552,13 @@ WhatsApp y la búsqueda de empleos de Google no entran aquí. (Escrito el
 16-dic-2026 con R19, a aprobar por la fundadora.)
 (Cambio del 16-dic-2026, R20: el distrito va con su provincia. La dirección del
 aviso no cambia al corregir su local y, desde que haya cartel, la pantalla dice
-que se vuelva a imprimir.)
+que se vuelva a imprimir.) Cuando la única persona de un negocio borra la
+dirección de sus locales (RF-TAL-16), la dirección de cada aviso del negocio
+pierde sus palabras y se queda con su código: el enlace de antes sigue
+abriendo, y la dirección nueva sale sin palabras. (Cambio del 21-dic-2026,
+R21, decidido por la fundadora: antes, la dirección no cambiaba nunca mientras
+el aviso existiera, y sus palabras seguían diciendo el distrito del local
+olvidado.)
 
 **De fábrica.** La imagen de la marca, la forma de la dirección y los textos
 del cartel son de Coddvisor, iguales para todos. Los tamaños de papel, la
@@ -1470,6 +1579,9 @@ moneda y la unidad del sueldo son datos del país.
 - Dado un aviso cerrado para corregir y publicado otra vez, entonces su
   dirección es la misma y muestra lo que dice ahora.
 - Dado la dirección anterior de un aviso, entonces lleva a la nueva.
+- Dado un aviso de un negocio que borró la dirección de sus locales, cuando se
+  pide su dirección de antes, con sus palabras, entonces abre por su código, y
+  la dirección nueva sale sin palabras.
 - Dado un aviso publicado, cuando quien puede publicar abre su cartel,
   entonces ve el código, la dirección en letras, el sueldo y que postular no
   cuesta.
@@ -1486,8 +1598,14 @@ Ola: 5
 
 **La regla.** Un negocio tiene uno o varios locales, cada uno con su nombre, su
 dirección y su distrito. Quien administra todo el negocio los ve, suma,
-corrige, quita y vuelve a activar en «Sus locales». El distrito se elige de la
-lista oficial del país, no se escribe, y donde se muestra va con su provincia.
+corrige, quita y vuelve a activar en «Sus locales». Un negocio queda sin
+locales en un solo caso: cuando su única persona pide que la olviden y borra la
+dirección de sus locales (RF-TAL-16). Entonces no publica ningún aviso hasta
+sumar uno, y lo suma en «Sus locales». En todo lo demás, quitar el último local
+activo sigue prohibido. (Cambio del 21-dic-2026, R21, decidido por la
+fundadora: antes, un negocio tenía siempre al menos un local.) El distrito se
+elige de la lista oficial del país, no se escribe, y donde se muestra va con su
+provincia.
 La búsqueda no mira tildes ni mayúsculas, halla por una parte del nombre y
 entiende los nombres conocidos que no son oficiales. Dos locales activos no
 llevan el mismo nombre, sin mirar mayúsculas ni espacios de más.
@@ -1565,6 +1683,9 @@ del país, con su fuente y su fecha.
 - Dado un local cuyo único aviso ya venció, entonces se puede quitar.
 - Dado dos pedidos a la vez que quitan los dos únicos locales, entonces queda
   al menos uno activo.
+- Dado un negocio cuya única persona borró la dirección de sus locales al pedir
+  que la olviden, entonces queda sin locales, puede sumar uno y no publica hasta
+  tenerlo; fuera de ese caso, quitar el último local activo se rechaza.
 - Dado un local quitado con un aviso cerrado con postulantes, entonces el aviso
   y sus postulantes se siguen viendo.
 - Dado un aviso con una entrevista pendiente en su local, cuando el negocio lo
@@ -1636,7 +1757,15 @@ trabajo la acepta cada persona; la del negocio, una vez por negocio, quien
 publica por él. Queda quién aceptó, qué versión y cuándo. Se pide la primera
 vez y después solo ante un cambio de fondo. Los textos los entrega el abogado y
 salen del catálogo de textos. (Escrito el 17-dic-2026, a aprobar por la
-fundadora.)
+fundadora.) Salen del catálogo de textos como documentos con versión: cada
+versión es un documento entero, tal como lo escribió el abogado, y una versión
+ya publicada no se edita. «Cada texto dice su versión» se lee por parte y por
+país: el aviso de privacidad, la parte de la persona y la del negocio llevan
+cada uno su versión en cada país, y un cambio de fondo en una parte se pide
+aceptar solo a quien acepta esa parte. (Cambio del 21-dic-2026, R21, aprobado
+por FA el 22-dic-2026 con el plan de la ronda: antes decía solo que salen del catálogo de textos, sin
+decir que cada versión es un documento entero ni que la versión se lleva por
+parte y por país.)
 
 **De fábrica.** Ningún texto, hasta que el abogado los entregue. Sin ellos no se
 invita a nadie de fuera del equipo ni se abre.
@@ -1656,6 +1785,9 @@ invita a nadie de fuera del equipo ni se abre.
   entonces no se le vuelven a pedir.
 - Dado una versión nueva con un cambio de fondo, cuando se vuelve a postular o a
   publicar, entonces se pide aceptar otra vez.
+- Dado un cambio de fondo solo en la parte del negocio, cuando una persona
+  vuelve a postular, entonces no se le pide aceptar otra vez; cuando el negocio
+  vuelve a publicar, sí.
 - Dado un texto que cambió sin subir su versión, entonces la prueba falla.
 
 ## RF-TAL-35 El equipo pausa un negocio

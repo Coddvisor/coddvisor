@@ -90,6 +90,8 @@ describe("el tema de la web en Tailwind 4", () => {
       ["text-body", "font-size: var(--font-size-body)"],
       ["font-sans", "font-family: var(--font-family-sans)"],
       ["font-medium", "font-weight: var(--font-weight-medium)"],
+      ["font-bold", "font-weight: var(--font-weight-bold)"],
+      ["text-eyebrow", "font-size: var(--font-size-eyebrow)"],
       ["ease-ui", "transition-timing-function: var(--ease-ui)"],
       ["shadow-menu", "var(--shadow-menu)"],
     ];
@@ -145,7 +147,7 @@ describe("el tema de la web en Tailwind 4", () => {
       "rounded-lg",
       "shadow-lg",
       "text-xl",
-      "font-bold",
+      "font-black",
       "md:p-4",
       "ease-out",
     ]) {

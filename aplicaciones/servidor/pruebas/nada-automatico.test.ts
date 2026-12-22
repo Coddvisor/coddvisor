@@ -123,7 +123,7 @@ describe("RF-TAL-21: nada automático ordena, filtra ni esconde a quien postula"
 
     const r = await quienRetira.n.pedir(`/api/talento/mis-postulaciones/${retirada}/retirar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), desde: "enviada" }),
     });
     expect(r.status, await r.clone().text()).toBe(200);
 

@@ -23,6 +23,7 @@ export const SoloElTitulo: Historia = {};
 export const Portada: Historia = {
   args: {
     portada: true,
+    antetitulo: "Muestre su talento y consiga trabajo cerca de casa",
     titulo: "Trabajos cerca de usted",
     bajada: "Postular no le cuesta nada. Usted elige a qué negocio le muestra su celular.",
   },
