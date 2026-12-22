@@ -4,7 +4,9 @@
 // 22-dic-2026, «revise los datos» a un cuerpo de más del tope. La web arma la
 // frase desde el catálogo de Talento. Si una clave no está, la persona vería la
 // clave y no una frase. Se lee la configuración como texto: el Worker vive en
-// sistema/, que usa npm, y esta prueba corre en la raíz.
+// sistema/, que usa npm, y esta prueba corre en la raíz. Aquí también se atan
+// los topes del cuerpo: el de Talento y, desde la revisión independiente de la
+// solicitud 634, el de gestion, cada uno con el de su servidor.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,6 +53,25 @@ describe("RNF-DIS-03: el Worker y el servidor cortan el cuerpo en el mismo largo
     );
     assert.isAbove(delServidor, 0);
     assert.strictEqual(delWorker, delServidor);
+  });
+
+  it("RNF-DIS-03: el tope del Worker para gestion es el del servidor del sistema", () => {
+    const delWorker = enBytes(/largoMaximoDelPedidoDeGestion: ([\d_]+),/.exec(configuracion)?.[1]);
+    const delServidor = enBytes(
+      /export const LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA = ([\d_]+);/.exec(
+        readFileSync(join(raiz, "aplicaciones/servidor/src/sistema.ts"), "utf8"),
+      )?.[1],
+    );
+    assert.isAbove(delServidor, 0);
+    assert.strictEqual(delWorker, delServidor);
+  });
+
+  it("RNF-DIS-03: la clave con que el Worker corta el cuerpo de gestion tiene su frase en el catálogo", () => {
+    const bloqueDeLaWeb =
+      /export const ERRORES_DE_LA_WEB = \{([\s\S]*?)\} as const;/.exec(configuracion)?.[1] ?? "";
+    const clave = /largo:\s*"([a-z_.]+)"/.exec(bloqueDeLaWeb)?.[1] ?? "";
+    assert.isString(catalogo[clave], `falta «${clave}» en paquetes/textos/catalogo/es-PE`);
+    assert.notStrictEqual(catalogo[clave], "");
   });
 });
 

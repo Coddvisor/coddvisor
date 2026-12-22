@@ -1266,10 +1266,10 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     nombre: "gestion", lugar: "del panel", variableDelSecreto: VARIABLES.secretoDeGestion,
     funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
     otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
-    // Sin tope todavía: el servidor del sistema tampoco tiene el suyo, y ordenar
-    // los medios de cobro admite hasta 10 000 identificadores (unos 380 KB), más
-    // que el tope de Talento. Su tope llega en su propia solicitud.
-    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {}, tope: null,
+    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
+    // El tope del servidor del sistema, más ancho que el de Talento: ordenar los
+    // medios de cobro admite hasta 10 000 identificadores, unos 381 KB.
+    tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion, clave: ERRORES_DE_LA_WEB.largo },
   }, anotar, pedirALaFuncion);
 }
 

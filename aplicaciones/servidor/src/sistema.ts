@@ -20,6 +20,7 @@ import {
 } from "@coddvisor/identidad/servidor";
 import { rutasDeTesoreria } from "@coddvisor/tesoreria/servidor";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { bodyLimit } from "hono/body-limit";
 import { alFallar } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import type { EntornoDelSistema } from "./entorno.ts";
@@ -37,6 +38,21 @@ export const COOKIE_DEL_SISTEMA = "__Host-coddvisor-gestion";
  * de su catálogo; la cookie no los copia.
  */
 const DIAS_DE_LA_COOKIE = 400;
+
+/**
+ * El cuerpo más largo que lee el servidor del sistema, en bytes (512 KB). El
+ * pedido más largo de hoy es ordenar los medios de cobro con todos los
+ * identificadores que admite su contrato (OrdenarMedios, 10 000): 390 130 bytes
+ * con la versión más larga, unos 381 KB. Los demás no pasan de 13 KB, aunque
+ * cada letra viaje escapada. 512 KB le deja un tercio de holgura. No cabe en el
+ * tope de Talento (LARGO_MAXIMO_DEL_CUERPO, 64 KB, en app.ts): por eso el
+ * sistema tiene el suyo. Lo que pasa de aquí no se lee: sale 413 (revisión
+ * independiente de la solicitud 634, 22-dic-2026). El Worker corta /api del
+ * panel en el mismo largo, y una prueba de la raíz los mantiene iguales
+ * (herramientas/repartidor-de-talento.test.ts). Una ruta o un contrato que
+ * necesite más cambia este tope con él.
+ */
+export const LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA = 524_288;
 
 /** Cómo monta identidad el sistema: su origen, su cookie, su sistema y lo que pide al entrar. */
 export function entradaDelSistema(
@@ -152,6 +168,18 @@ export function crearAppDelSistema({ entorno, conexion, ahora }: DependenciasDel
       return respuestaDeProblema(403, "identidad.errores.otro_origen_del_sistema");
     await next();
   });
+
+  // Ningún cuerpo se lee más allá del tope, tampoco en las rutas de Better
+  // Auth: con su largo declarado de más ni se empieza a leer, y sin él se deja
+  // de leer apenas pasa. Va después del origen, que no lee el cuerpo, y antes
+  // de la pestaña, que pregunta a la base por la sesión.
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA,
+      onError: () => respuestaDeProblema(413, "identidad.errores.datos_invalidos"),
+    }),
+  );
 
   // La persona y el negocio de la pestaña (decisión 5).
   app.use(

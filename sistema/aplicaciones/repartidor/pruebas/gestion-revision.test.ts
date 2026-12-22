@@ -1,12 +1,14 @@
 // Lo que encontró la revisión adversaria en el Worker encendido
 // (arquitectura/funciones/2026-12-12-la-web-se-publica-sola, solicitud 1). Cada
 // prueba nació de un hallazgo de un revisor y falló con el commit 8e41ee89;
-// quedan como pruebas permanentes.
+// quedan como pruebas permanentes. Las del tope de gestion llegaron después, de
+// la revisión independiente de la solicitud 634, y fallaron con el commit
+// 97ca696a.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  ENCABEZADOS, ENTRADA_DE_LA_WEB, ERRORES_DE_LA_WEB, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PREFIJO_DE_LA_COMUNIDAD, repartir, TIPO_DEL_PROBLEMA, VARIABLES,
+  ENCABEZADOS, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, LIMITES_DEL_REPARTIDOR, OFICINA_FUERA_DE_SU_DIRECCION, PREFIJO_DE_LA_COMUNIDAD, repartir, SIN_GUARDAR_EN_EL_CAMINO, TIPO_DEL_PROBLEMA, VARIABLES,
   type EntornoDelRepartidor, type Guardado,
 } from "../publico.ts";
 
@@ -155,17 +157,108 @@ describe("RNF-SEG-01: lo que la persona o gestion no pueden mover (revisión de 
   });
 });
 
-describe("RNF-DIS-03: los errores que ve la web, encendida (revisiones de reglas y de estados imposibles)", () => {
-  it("RNF-DIS-03: un cuerpo de más de 1 MB llega entero a gestion, que pone su propio tope: el Worker no inventa una clave fuera de las suyas", async () => {
-    const largo = "x".repeat(LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido + 1);
+/** Lo que trae un problema de la web: su estado, la clave de su texto y su tipo. */
+async function problemaDe(r: Response): Promise<{ estado: number; clave: unknown; tipo: string | null }> {
+  const cuerpo = await r.json() as { clave?: unknown; status?: unknown };
+  assert.equal(cuerpo.status, r.status, "el problema dice su estado");
+  return { estado: r.status, clave: cuerpo.clave, tipo: r.headers.get("content-type") };
+}
+
+// La revisión independiente de la solicitud 634 (22-dic-2026): el Worker
+// reenviaba a gestion el cuerpo sin leerlo, y el servidor del sistema lo leía
+// entero. Ahora el Worker corta en el mismo largo que el servidor del sistema
+// (LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA) y gestion no recibe lo que no leería.
+// Antes, esta prueba pedía que un cuerpo de más de 1 MB llegara entero, para que
+// el Worker no inventara una clave fuera de las de la web: la que pone ahora es
+// de la web, la misma que da el servidor, nunca la del JSON de la comunidad.
+describe("RNF-DIS-03: /api del panel no lee ni reenvía un cuerpo más largo que el tope del servidor del sistema", () => {
+  const TOPE = LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion;
+  const enviar = (cuerpo: RequestInit["body"], encabezados: Readonly<Record<string, string>> = {}): Request =>
+    new Request(`${APP}/api/tesoreria/medios/orden`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...encabezados },
+      body: cuerpo,
+      duplex: "half",
+    } as RequestInit);
+
+  it("RNF-DIS-03: un byte más que el tope no llega a gestion: 413 con la clave de la web («revise los datos»), no la de la comunidad, y sin guardarse en el camino", async () => {
     const m = encendida();
-    const r = await m.pedir(new Request(`${APP}/api/negocios`, { method: "POST", headers: { "content-type": "application/json" }, body: largo }));
-    assert.equal(r.status, 200);
-    const [p] = m.funcion;
-    assert.ok(p);
-    assert.equal((await p.text()).length, largo.length);
+    const r = await m.pedir(enviar("x".repeat(TOPE + 1)));
+    assert.equal(r.headers.get("cache-control"), SIN_GUARDAR_EN_EL_CAMINO);
+    assert.deepEqual(await problemaDe(r), { estado: 413, clave: ERRORES_DE_LA_WEB.largo, tipo: TIPO_DEL_PROBLEMA });
+    assert.notEqual(ERRORES_DE_LA_WEB.largo, ERRORES.largo);
+    assert.equal(m.funcion.length, 0);
   });
 
+  it("RNF-DIS-03: el pedido más largo de hoy (ordenar los 10 000 medios de cobro que admite su contrato) y un cuerpo justo del tope llegan enteros a gestion", async () => {
+    // OrdenarMedios, en modulos/tesoreria/contratos/medios.ts, con la versión más larga.
+    const uno = (): string => crypto.randomUUID();
+    const mayor = JSON.stringify({ opId: uno(), negocioId: uno(), version: 2 ** 31 - 1, medios: Array.from({ length: 10_000 }, uno) });
+    for (const cuerpo of [mayor, "x".repeat(TOPE)]) {
+      const m = encendida();
+      const r = await m.pedir(enviar(cuerpo));
+      assert.equal(r.status, 200);
+      const [p] = m.funcion;
+      assert.ok(p);
+      assert.equal(await p.text(), cuerpo);
+    }
+  });
+
+  const trozo = 16 * 1024;
+  for (const [nombre, encabezados, comoMucho] of [
+    ["con un largo declarado falso", { "content-length": "10" }, TOPE + 2 * trozo],
+    ["sin largo declarado", {}, TOPE + 2 * trozo],
+    ["con su largo declarado de más", { "content-length": String(20 * TOPE) }, 0],
+  ] as const) {
+    it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope (lee ${comoMucho === 0 ? "nada" : "el tope y un trozo, como mucho"})`, async () => {
+      const total = 20 * TOPE;
+      let entregados = 0;
+      const cuerpo = new ReadableStream<Uint8Array>({
+        pull(control) {
+          if (entregados * trozo >= total) {
+            control.close();
+            return;
+          }
+          entregados += 1;
+          control.enqueue(new Uint8Array(trozo));
+        },
+      }, { highWaterMark: 0 });
+      const m = encendida();
+      const r = await m.pedir(enviar(cuerpo, encabezados));
+      assert.equal(r.status, 413);
+      assert.equal(m.funcion.length, 0);
+      assert.ok(entregados * trozo <= comoMucho, `leyó ${String(entregados)} trozos`);
+    });
+  }
+
+  it("RNF-DIS-03: un cuerpo que se corta a mitad de la lectura no tumba al Worker: 400 con «revise los datos», y el registro solo lleva el nombre del error", async () => {
+    let entregados = 0;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(control) {
+        entregados += 1;
+        if (entregados > 2) control.error(new TypeError("la conexión se cortó con 1.2.3.4"));
+        else control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+    const m = encendida();
+    const r = await m.pedir(enviar(cuerpo));
+    assert.deepEqual(await problemaDe(r), { estado: 400, clave: ERRORES_DE_LA_WEB.largo, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(r.headers.get("cache-control"), SIN_GUARDAR_EN_EL_CAMINO);
+    assert.equal(m.funcion.length, 0);
+    assert.equal(m.anotado.length, 1);
+    assert.match(m.anotado[0] ?? "", /TypeError/);
+    assert.doesNotMatch(m.anotado[0] ?? "", /1\.2\.3\.4|se cortó/);
+  });
+
+  it("RNF-DIS-03: un POST sin cuerpo llega sin cuerpo, como antes", async () => {
+    const m = encendida();
+    const r = await m.pedir(enviar(null));
+    assert.equal(r.status, 200);
+    assert.equal((m.funcion[0] as Request).body, null);
+  });
+});
+
+describe("RNF-DIS-03: los errores que ve la web, encendida (revisiones de reglas y de estados imposibles)", () => {
   for (const [que, responde] of [
     ["la función no está publicada (404)", (): Response => Response.json({ code: "NOT_FOUND", message: "Requested function was not found" }, { status: 404 })],
     ["la función pide un JWT (401)", (): Response => Response.json({ code: 401, message: "Missing authorization header" }, { status: 401 })],

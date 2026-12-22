@@ -283,14 +283,22 @@ export const HACIA_LA_ENTRADA: readonly string[] = ["/pronto", "/inicio"];
 /**
  * Los errores que pone el Worker en /api del panel con la web encendida. Van como
  * los del servidor (problem+json, TIPO_DEL_PROBLEMA), con la clave de su texto:
- * la web arma la frase desde su catálogo (paquetes/textos; las suma la tarea T10
- * de la-web-se-publica-sola, con su frase de usted).
+ * la web arma la frase desde su catálogo (paquetes/textos). Las dos primeras las
+ * suma la tarea T10 de la-web-se-publica-sola, con su frase de usted; la
+ * tercera ya está.
  */
 export const ERRORES_DE_LA_WEB = {
   /** La función gestion no respondió, respondió Supabase en su lugar, o el freno mismo falló. */
   sinServidor: "oficina.errores.sin_servidor",
   /** El freno por IP cortó. */
   demasiados: "oficina.errores.demasiados_pedidos",
+  /**
+   * El cuerpo pasa del tope (largoMaximoDelPedidoDeGestion) o se cortó a mitad:
+   * «revise los datos» (identidad.json), el mismo que da el servidor del sistema
+   * a un cuerpo de más de su tope. Una prueba de la raíz exige su frase en el
+   * catálogo (herramientas/repartidor-de-talento.test.ts).
+   */
+  largo: "identidad.errores.datos_invalidos",
 } as const;
 
 /**
@@ -499,6 +507,15 @@ export const LIMITES_DEL_REPARTIDOR = {
    * (herramientas/repartidor-de-talento.test.ts).
    */
   largoMaximoDelPedidoDeTalento: 65_536,
+  /**
+   * El cuerpo más largo que se reenvía a la función gestion, en bytes: el mismo
+   * tope del servidor del sistema (LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA, en
+   * aplicaciones/servidor/src/sistema.ts), para que lo que el servidor no leería
+   * ni salga del Worker. Es más ancho que el de Talento porque ordenar los medios
+   * de cobro admite 10 000 identificadores, unos 381 KB. Una prueba de la raíz
+   * los mantiene iguales (herramientas/repartidor-de-talento.test.ts).
+   */
+  largoMaximoDelPedidoDeGestion: 524_288,
   /** Cuántos segundos se le pide a la persona que espere cuando el freno corta. Es el periodo del freno. */
   esperaTrasElFrenoS: 60,
   /** El secreto compartido más corto que se acepta (43 caracteres son 32 bytes en base64url). */
