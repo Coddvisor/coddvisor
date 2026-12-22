@@ -44,7 +44,7 @@ export function TarjetaDeCifra({
   elegida,
   alTocar,
 }: PropsDeLaTarjetaDeCifra) {
-  const s = tarjetaDeCifra({ elegida });
+  const s = tarjetaDeCifra({ elegida, muestra });
   // Una muestra no suma títulos a la página: repetiría el de lo que muestra.
   const Titulo = muestra ? "p" : nivel === 3 ? "h3" : "h2";
   return (

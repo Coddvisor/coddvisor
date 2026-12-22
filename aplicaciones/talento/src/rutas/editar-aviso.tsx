@@ -261,6 +261,8 @@ const dentro = (n: number, l: { desde: number; hasta: number }) => n >= l.desde 
  * cifras, es de miles. null si no se entiende.
  */
 const sueldo = (v: string): string | null => {
+  // Un monto con signo no se entiende: sin esto, «-1500» se guardaba como 1500.
+  if (v.includes("-")) return null;
   const limpio = v.replace(/[^\d.,]/g, "");
   const ultimo = Math.max(limpio.lastIndexOf("."), limpio.lastIndexOf(","));
   if (ultimo < 0) return /^\d{1,9}$/.test(limpio) ? limpio : null;
@@ -278,26 +280,31 @@ const conDecimales = (valor: string, decimales: number) => {
   return decimales > 0 ? `${entera}.${resto.padEnd(decimales, "0")}` : entera;
 };
 
+/** El número escrito, solo si el aviso se podría publicar con él. */
+const publicable = (v: string, l: { desde: number; hasta: number }) => {
+  const n = entero(v);
+  return n !== null && dentro(n, l) ? n : null;
+};
+
 /**
- * Lo escrito como lo mostrará la tarjeta pública. Una opción sin sueldo que se entienda o sin unidad no
- * sale todavía: la tarjeta dice que falta el sueldo, nunca un cero.
+ * Lo escrito como lo mostrará la tarjeta pública, con todas las opciones en su orden. Un sueldo que no se
+ * entiende o es cero, o unas horas que no caben, no salen: la tarjeta dice que falta, nunca un cero.
  */
 function opcionesDeMuestra(opciones: readonly OpcionEnPantalla[]) {
   const moneda = monedaDelPais();
-  if (!moneda) return [];
-  return opciones.flatMap((o) => {
+  return opciones.map((o) => {
     const s = sueldo(o.sueldo);
-    if (s === null || !o.unidad) return [];
-    return [
-      {
-        sueldo: conDecimales(s, moneda.decimales),
-        moneda: moneda.codigo,
-        unidad: o.unidad,
-        horasPorSemana: entero(o.horas),
-        diasPorSemana: entero(o.dias),
-        personas: entero(o.personas),
-      },
-    ];
+    const dias = publicable(o.dias, LIMITES_DE_OPCION.diasPorSemana);
+    const horas = publicable(o.horas, LIMITES_DE_OPCION.horasPorSemana);
+    return {
+      sueldo: moneda && s !== null && Number(s) > 0 ? conDecimales(s, moneda.decimales) : null,
+      moneda: moneda?.codigo ?? "",
+      unidad: o.unidad || null,
+      horasPorSemana:
+        horas !== null && (dias === null || horasCabenEnLosDias(horas, dias)) ? horas : null,
+      diasPorSemana: dias,
+      personas: publicable(o.personas, LIMITES_DE_OPCION.personas),
+    };
   });
 }
 
@@ -669,13 +676,17 @@ function Editor({
   // Sin permiso de publicar en su local, también se ve tal cual.
   if (aviso && (!EDITABLE.has(aviso.situacion) || !publica)) {
     const nota = notaDelAviso(aviso, publica);
+    // Solo lo publicado lo está viendo alguien.
+    const nombreDeLaMuestra = texto(
+      aviso.situacion === "publicado" ? "talento.editor.asi_se_ve" : "talento.editor.asi_se_vera",
+    );
     return (
       <>
         <Encabezado titulo={aviso.puesto} volver={volver} />
         <DosColumnas
-          nombreDelLado={texto("talento.editor.asi_se_ve")}
+          nombreDelLado={nombreDeLaMuestra}
           lado={
-            <Tarjeta titulo={texto("talento.editor.asi_se_ve")}>
+            <Tarjeta titulo={nombreDeLaMuestra}>
               <TarjetaDeAviso
                 muestra
                 cat={cat}
@@ -936,11 +947,18 @@ function Editor({
               />
             )}
           </Tarjeta>
-          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-          <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
           {/* Una cosa a la vez: mientras guarda o publica, los dos esperan. «Publicar»
               es el botón del formulario, y la tecla «Ir» de un campo lo toca. */}
-          <BarraDeAccion dentro="columna">
+          <BarraDeAccion
+            dentro="columna"
+            // Junto a los botones, que van fijos abajo: en otro lado quedaría fuera de la vista.
+            mensaje={
+              <>
+                {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+                <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
+              </>
+            }
+          >
             <Boton
               type="button"
               intent="secundario"
