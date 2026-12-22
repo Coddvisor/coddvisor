@@ -3,7 +3,8 @@
 // cifra. Sin base ni GitHub: el ensayo del flujo prueba lo demás.
 
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,7 @@ import {
   tablasQueFaltan,
   tablasQueNoCoinciden,
   textoPublico,
+  textosDeLasMigraciones,
   totalDeFilas,
   variablesDeLaPregunta,
 } from '../copia.mjs';
@@ -107,12 +109,32 @@ describe('los esquemas que tiene que traer cada base', () => {
     const raices = { 'Coddvisor/coddvisor': join(SISTEMA, '..'), 'Coddvisor/web': carpetaDelSitio() };
     for (const [base, { repositorio, migraciones, esquemas }] of Object.entries(BASES)) {
       assert.ok(Object.hasOwn(raices, repositorio), `${base}: no se sabe dónde está ${repositorio}`);
-      const carpeta = join(raices[repositorio], migraciones);
       // En el orden en que se aplican: un esquema que una posterior borra ya no cuenta.
-      const textos = readdirSync(carpeta).filter((a) => a.endsWith('.sql')).sort().map((a) => readFileSync(join(carpeta, a), 'utf8'));
+      const textos = textosDeLasMigraciones(raices[repositorio], migraciones);
       assert.ok(textos.length > 0, `no hay migraciones de ${base}`);
       const propios = esquemasDeLasMigraciones(textos).filter((e) => !ESQUEMAS_DE_LA_PLATAFORMA.includes(e));
       assert.deepEqual([...esquemas].sort(), propios, `los esquemas de ${base} en configuracion.mjs no son los de sus migraciones`);
+    }
+  });
+
+  // Las carpetas las reparte paquetes/base/bases.ts (paso 7 de las bases): si la
+  // base pública suma una, la copia de Talento también tiene que leerla.
+  test('las de Talento son las tres carpetas que llegan a la base pública, y ninguna del ERP', async () => {
+    const { BASES: DESTINOS } = await import('../../../../paquetes/base/bases.ts');
+    assert.deepEqual(BASES.talento.migraciones, DESTINOS['talento-comunidad'].carpetas.map((c) => `paquetes/base/${c}`));
+  });
+
+  test('junta las carpetas por la fecha del nombre, no por la carpeta', () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'coddvisor-copias-'));
+    try {
+      for (const [ruta, texto] of [['a/20270101000000_nace.sql', 'create schema uno;'], ['b/20270102000000_se_va.sql', 'drop schema uno;'], ['a/20270103000000_vuelve.sql', 'create schema dos;']]) {
+        mkdirSync(join(raiz, ruta, '..'), { recursive: true });
+        writeFileSync(join(raiz, ruta), texto);
+      }
+      writeFileSync(join(raiz, 'a/LEEME.md'), 'create schema no_cuenta;');
+      assert.deepEqual(textosDeLasMigraciones(raiz, ['a', 'b']), ['create schema uno;', 'drop schema uno;', 'create schema dos;']);
+    } finally {
+      rmSync(raiz, { recursive: true, force: true });
     }
   });
 
