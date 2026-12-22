@@ -164,7 +164,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   que sale del país dice adónde va. Necesita: T7, T8.
   Cumple: RNF-PRI-06, RNF-PRI-04.
   Hecho cuando: `herramientas/inventario-de-datos-personales.test.ts` pasa. (hecha por FA, 2026-12-22)
-- [ ] T10 El paso 2 de la guía del administrador
+- [x] T10 El paso 2 de la guía del administrador
   (`aplicaciones/servidor/supabase/LEEME.md`, «La copia de cada noche (A7)»)
   dice que A7 no se carga hasta que un administrador contrate el plan Team
   (A2): sin él, el envío a Estados Unidos no tiene la garantía que pide la ley
@@ -173,7 +173,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   entorno se carga cada conexión que piden los flujos (A3). Viene de la fila
   27. Necesita: T9. Cumple: RF-TAL-16, RNF-PRI-04.
   Hecho cuando: el paso 2 nombra el plan Team, la decisión 13 y el registro
-  apagado, y la fila de la copia de cada noche en `lugares` dice lo mismo.
+  apagado, y la fila de la copia de cada noche en `lugares` dice lo mismo. (hecha por FA, 2026-12-22)
 - [ ] T11 La prueba que falla de la marca por el nombre (fila 17):
   `paquetes/base/pruebas/marca-por-el-nombre.test.ts`. Si el nombre de una
   columna sugiere un dato de una persona (un celular, un correo, una

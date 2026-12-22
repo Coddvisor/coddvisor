@@ -122,7 +122,7 @@ nadie la comprobó restaurándola.
 | A4   | El cliente de Google publicado                          | Decidido el 15-dic-2026; se comprueba en T49        |
 | A5   | Quién atiende la cola y las cuentas del equipo          | Lo decide un administrador; no entra al repositorio |
 | A6   | La llave del asistente de IA, de solo lectura           | **Pregunta abierta** (abajo)                        |
-| A7   | La conexión de la copia de Talento en `copias`          | Falta (arriba)                                      |
+| A7   | La conexión de la copia de Talento en `copias`          | Espera al plan Team de GitHub (paso 2)              |
 | A8   | El mes siguiente: Spend cap, cómputo Micro, unos USD 10 | Mediados de enero de 2027                           |
 | A9   | El armado automático de Cloudflare, desconectado        | Confirmarlo (abajo)                                 |
 | A10  | La primera publicación de la web real                   | Hecha el 16-dic-2026                                |
@@ -145,6 +145,23 @@ ningún aviso.
 
 ### 2. La copia de cada noche (A7)
 
+**Espera al plan Team de GitHub.** A7 no se carga hasta que un administrador
+pase la organización al plan Team (US$ 16 al mes con 4 integrantes). Lo
+decidió la fundadora el 21-dic-2026 (decisión 13 del plan de R21,
+`arquitectura/talento/rondas/r21-la-apertura/plan.md`). La copia va a un
+repositorio de GitHub, en Estados Unidos, y el acuerdo de protección de datos
+de GitHub cubre el plan Team y no el gratuito: sin él, ese envío no tiene la
+garantía que pide la ley (`arquitectura/propuestas/copias-de-respaldo.md`,
+arriba). Contratarlo es decisión de un administrador; ninguna sesión contrata.
+
+**Antes de A7, apague el registro abierto de Supabase Auth.** En el proyecto,
+en **Authentication**: **Allow new users to sign up**, apagado. Talento entra
+por su propio servidor, no por Supabase Auth; con el registro abierto,
+cualquiera con la llave pública suma su correo a `auth.users`, y la copia de
+cada noche lo lleva (`arquitectura/propuestas/bases-por-producto.md`, paso 2).
+
+Con las dos cosas hechas:
+
 1. Pegue `CODDVISOR_COPIA_TALENTO_CONEXION` en el entorno `copias`.
 2. Encienda **Enforce SSL** en el proyecto.
 3. **Actions**, **Copias de respaldo**, **Run workflow**, rama `main`. A mano se
@@ -152,6 +169,16 @@ ningún aviso.
 4. Haga la prueba de cada trimestre con esa primera copia
    (`sistema/herramientas/copias/LEEME.md`): **hasta que no la abra con su
    llave, la copia no cuenta.**
+
+Cada conexión va en el entorno del flujo que la usa, y en ningún otro: la de
+la copia (`CODDVISOR_COPIA_TALENTO_CONEXION`), en `copias`; las del padrón y
+la vigía (`BASE_DE_DATOS_URL_PADRON` y `BASE_DE_DATOS_URL_TRABAJOS`, paso 1) y
+la de migrar (`TALENTO_MIGRAR_CONEXION`), en `talento`. Las que piden la lista
+de olvidados de afuera y el flujo que restaura (plan de R21, filas 21, 23 y
+25) se suman a esta guía cuando lleguen sus flujos.
+
+El inventario de datos personales (`arquitectura/consultas/datos-personales.json`)
+dice lo mismo: la copia de cada noche figura apagada, con esta condición.
 
 La copia de Talento no lleva el padrón ni su carga, ni el reloj de los
 trabajos. Si alguna vez se restaura, después se corre «Preparar la base de
