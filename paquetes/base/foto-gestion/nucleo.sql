@@ -36,7 +36,7 @@ CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON nucleo.empresa FOR EACH ROW EXEC
 CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.empresa FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
--- permisos de coddvisor_app: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 -- permisos de coddvisor_puertas_tesoreria sobre creado_en: SELECT
@@ -79,7 +79,7 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON nucleo.establecimiento FOR EACH ROW E
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.establecimiento FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 CREATE TRIGGER zona_horaria BEFORE INSERT OR UPDATE OF zona_horaria ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.revisar_zona_horaria();
 -- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
--- permisos de coddvisor_app: INSERT, SELECT, UPDATE
+-- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
 

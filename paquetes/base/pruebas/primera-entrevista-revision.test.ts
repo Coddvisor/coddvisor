@@ -190,13 +190,13 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
   it("RF-TAL-14: el negocio no muda la dirección después de proponer la primera en el local: aceptar falla (CV171)", async () => {
     const c = await postulacionCon(db, t);
     const e = await primeraEnElLocal(c);
-    // Con la entrevista ya propuesta, el negocio (coddvisor_app, su negocio
-    // abierto) cambia la dirección del local por una que nadie verificó.
-    await enNegocio(db, c.g, () =>
-      db.query(
-        "update nucleo.establecimiento set direccion = 'Casa sin verificar 123' where tenant_id = $1 and id = $2",
-        [c.g.negocio, c.g.local],
-      ),
+    // Con la entrevista ya propuesta, la dirección del local cambia por una que
+    // nadie verificó. La aplicación no escribe el local directo (BD-05, «Lo que
+    // cambia solo por una puerta»): lo cambia el dueño de la base, como lo
+    // cambiaría la puerta que algún día edite un local.
+    await db.query(
+      "update nucleo.establecimiento set direccion = 'Casa sin verificar 123' where tenant_id = $1 and id = $2",
+      [c.g.negocio, c.g.local],
     );
     const v = (
       await db.query<{ v: number }>("select version as v from empleo.entrevista where id = $1", [e])
@@ -316,12 +316,11 @@ describe("Revisión de R15: el equipo verifica la dirección que vio (RF-TAL-25)
     const c = await postulacionCon(db, t);
     const caso = (await leerCaso(c.g)) as { direccionDelLocal: { huella: string } };
     const vista = caso.direccionDelLocal.huella;
-    // Entre que el equipo lee el caso y pulsa «verificar», el negocio cambia la dirección.
-    await enNegocio(db, c.g, () =>
-      db.query(
-        "update nucleo.establecimiento set direccion = 'Casa sin verificar 456' where tenant_id = $1 and id = $2",
-        [c.g.negocio, c.g.local],
-      ),
+    // Entre que el equipo lee el caso y pulsa «verificar», la dirección cambia.
+    // La cambia el dueño de la base: la aplicación no escribe el local directo (BD-05).
+    await db.query(
+      "update nucleo.establecimiento set direccion = 'Casa sin verificar 456' where tenant_id = $1 and id = $2",
+      [c.g.negocio, c.g.local],
     );
     assert.strictEqual(await verificar(c.g, c.g.local, vista), "CV173");
     assert.strictEqual(await intentar(c), "CV171");

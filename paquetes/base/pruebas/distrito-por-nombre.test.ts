@@ -35,7 +35,7 @@ describe("RF-TAL-02: un local siempre dice dónde está", () => {
     }
   });
 
-  it("la aplicación no lo deja sin lugar al editarlo", async () => {
+  it("nadie lo deja sin lugar al editarlo, y la aplicación ni siquiera lo edita directo (BD-05)", async () => {
     const cuenta = await cuentaDePrueba(db);
     const op = crypto.randomUUID();
     await db.exec("begin");
@@ -44,7 +44,7 @@ describe("RF-TAL-02: un local siempre dice dónde está", () => {
     const negocio = (await db.query<{ n: string }>(NUEVE, [op, "Distrito", null])).rows[0]?.n;
     if (negocio === undefined) throw new Error("abrir el negocio no devolvió su id");
     await db.exec("commit");
-    const codigo = await enTransaccion(db, async () => {
+    const comoAplicacion = await enTransaccion(db, async () => {
       await comoRol(db, "coddvisor_app");
       await db.query("select portero.abrir_negocio($1, $2, $3)", [LLAVE, cuenta, negocio]);
       return codigoDeError(
@@ -52,7 +52,17 @@ describe("RF-TAL-02: un local siempre dice dónde está", () => {
         "update nucleo.establecimiento set distrito = null, division_territorial = ''",
       );
     });
-    assert.equal(codigo, "23514");
+    assert.equal(comoAplicacion, "42501");
+    // El dueño de la base, como lo haría la puerta que algún día edite un local:
+    // la regla de la tabla tampoco lo deja sin lugar.
+    const comoDueno = await enTransaccion(db, () =>
+      codigoDeError(
+        db,
+        "update nucleo.establecimiento set distrito = null, division_territorial = '' where tenant_id = $1",
+        [negocio],
+      ),
+    );
+    assert.equal(comoDueno, "23514");
   });
 });
 
