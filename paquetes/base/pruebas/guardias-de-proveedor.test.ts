@@ -163,7 +163,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
         grant usage on schema pgmq to coddvisor_autenticacion;
         grant select on pgmq.q_trabajos to coddvisor_autenticacion;
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(
         faltas.some((f) => f.startsWith("esquema pgmq:") && f.includes("esquema de proveedor")),
         JSON.stringify(faltas),
@@ -178,7 +178,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
   it("BD-01: una tabla en pgmq que pgmq no crea es una falta, aunque no diga qué guarda", async () => {
     await enTransaccion(db, async () => {
       await db.exec("create table pgmq.persona_suelta (dni text, celular text)");
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(
         faltas.some((f) => f.startsWith("pgmq.persona_suelta")),
         "el verificador acepta cualquier tabla en pgmq",
@@ -191,7 +191,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
       await db.exec(
         "create function pgmq.puerta_trasera() returns void language sql security definer as $$ select 1 $$; revoke all on function pgmq.puerta_trasera() from public;",
       );
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(faltas.some((f) => f.startsWith("pgmq.puerta_trasera")));
     });
   });
@@ -201,7 +201,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
       await db.exec(
         "comment on column pgmq.q_trabajos.message is '[personal] lo que lleva el trabajo'",
       );
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.isTrue(
         faltas.some((f) => f.startsWith("pgmq.q_trabajos.message")),
         JSON.stringify(faltas),
@@ -216,7 +216,7 @@ describe("BD-01 y BD-05: el esquema de proveedor en el verificador", () => {
 const faltasCon = (sql: string, fn: (faltas: string[]) => void) =>
   enTransaccion(db, async () => {
     await db.exec(sql);
-    fn(await revisarCatalogo(consultar));
+    fn(await revisarCatalogo(consultar, "talento-comunidad"));
   });
 
 describe("BD-01 y BD-05: en pgmq, solo lo que crea pgmq y solo para coddvisor_trabajos", () => {

@@ -27,7 +27,7 @@ describe("BD-01: el esquema extensions", () => {
       "select n.nspname as esquema from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'btree_gist'",
     );
     assert.equal(r.rows[0]?.esquema, "extensions");
-    assert.deepStrictEqual(await revisarCatalogo(consultar), []);
+    assert.deepStrictEqual(await revisarCatalogo(consultar, "talento-comunidad"), []);
   });
 
   it("BD-01: lo nuestro en extensions que no trae una extensión es una falta", async () => {
@@ -40,7 +40,7 @@ describe("BD-01: el esquema extensions", () => {
         create domain extensions.monto as double precision;
         create type extensions.par as (a integer, b integer);
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       const texto = "vive en extensions y no la trae una extensión de la lista";
       for (const nombre of ["atajo", "suelta", "color", "monto", "par"])
         assert.include(faltas, `extensions.${nombre}: ${texto}`);
@@ -53,21 +53,21 @@ describe("BD-01: el esquema extensions", () => {
         create function extensions.funcion_del_proveedor() returns integer language sql as 'select 1';
         grant create on schema extensions to ${MIGRADOR};
       `);
-      assert.deepStrictEqual(await revisarCatalogo(consultar), []);
+      assert.deepStrictEqual(await revisarCatalogo(consultar, "talento-comunidad"), []);
     });
   });
 
   it("BD-05: extensions no se da a la aplicación ni a PUBLIC para crear", async () => {
     await enTransaccion(db, async () => {
       await db.exec("grant create on schema extensions to coddvisor_app");
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.include(
         faltas,
         "esquema extensions: deja crear a la aplicación, a un rol de puertas o a PUBLIC",
       );
       await db.exec("revoke create on schema extensions from coddvisor_app");
       await db.exec("grant create on schema extensions to public");
-      const conPublic = await revisarCatalogo(consultar);
+      const conPublic = await revisarCatalogo(consultar, "talento-comunidad");
       assert.include(
         conPublic,
         "esquema extensions: deja crear a la aplicación, a un rol de puertas o a PUBLIC",

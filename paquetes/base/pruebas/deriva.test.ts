@@ -1,0 +1,229 @@
+// La deriva entre las dos fotos (plan del paso 7, D7; prueba 24). Lo que la
+// lista de destinos marca común o de las cuentas, y las 9 tablas que esperan
+// al paso 11, dice lo mismo en foto/ y en foto-gestion/, salvo una lista
+// cerrada con su porqué. Los permisos del rol de Talento, que el retiro quita,
+// no cuentan como diferencia. Así, una función común escrita en una sola
+// carpeta se nota antes de llegar a una base real.
+import { assert, beforeAll, describe, it } from "vitest";
+import {
+  DERIVA_PERMITIDA,
+  derivaEntreLasFotos,
+  ROLES_QUE_EL_RETIRO_QUITA,
+  unidadesDe,
+} from "../deriva.ts";
+import { carpetaDeLaFoto, type Foto, leerFoto } from "../foto.ts";
+
+let publica: Foto;
+let erp: Foto;
+beforeAll(async () => {
+  publica = await leerFoto(carpetaDeLaFoto("talento-comunidad"));
+  erp = await leerFoto(carpetaDeLaFoto("gestion"));
+});
+
+/** Una foto con un texto sumado al final de un esquema. */
+const conAlFinal = (foto: Foto, esquema: string, texto: string): Foto =>
+  new Map(foto).set(esquema, `${foto.get(esquema) ?? ""}\n${texto}`);
+
+/** Una foto con un reemplazo en el texto de un esquema. */
+function cambiada(foto: Foto, esquema: string, de: string, a: string): Foto {
+  const texto = foto.get(esquema) ?? "";
+  assert.include(texto, de);
+  return new Map(foto).set(esquema, texto.replace(de, a));
+}
+
+const FUNCION_SOLO_PUBLICA = `-- Una función de las cuentas escrita en una sola carpeta.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: solo su dueño
+CREATE OR REPLACE FUNCTION nucleo.solo_en_la_publica()
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$ select 1 $function$;
+`;
+
+/** La foto del ERP con un rol de puertas suyo, y el permiso que da sobre nucleo. */
+function conUnRolDelErp(foto: Foto): Foto {
+  const conRol = conAlFinal(
+    foto,
+    "roles",
+    "-- rol coddvisor_puertas_ventas\ncreate role coddvisor_puertas_ventas nologin inherit nobypassrls;",
+  );
+  return cambiada(
+    conRol,
+    "nucleo",
+    "coddvisor_puertas_tesoreria: USAGE, coddvisor_trabajos: USAGE",
+    "coddvisor_puertas_tesoreria: USAGE, coddvisor_puertas_ventas: USAGE, coddvisor_trabajos: USAGE",
+  );
+}
+
+describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
+  it("con el retiro de verdad, lo común y lo de las cuentas dice lo mismo en las dos", () => {
+    assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
+  });
+
+  it("la lista cerrada: rol_de_puertas y lo de la migración de distritos, unida antes del paso 7 (D3); y el rol de las puertas de Talento", () => {
+    assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
+      "nucleo.rol_de_puertas",
+      "nucleo.division_territorial",
+      "nucleo.distrito_de_la_lista",
+    ]);
+    assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
+  });
+
+  it("un rol de una sola base, con su dueño en ROLES de destinos.ts, no es deriva: ni él ni sus permisos", () => {
+    assert.deepStrictEqual(
+      derivaEntreLasFotos(publica, conUnRolDelErp(erp), ["coddvisor_puertas_ventas"]),
+      [],
+    );
+  });
+
+  it("un rol que está en una sola foto, sin dueño en ROLES, dice dónde sumarlo", () => {
+    const faltas = derivaEntreLasFotos(
+      publica,
+      conAlFinal(
+        erp,
+        "roles",
+        "-- rol coddvisor_puertas_ventas\ncreate role coddvisor_puertas_ventas nologin inherit nobypassrls;",
+      ),
+    );
+    assert.include(
+      faltas,
+      "roles: «create role coddvisor_puertas_ventas nologin inherit nobypassrls;» está en foto-gestion/ y falta en foto/; si el rol es de una sola base, súmelo a ROLES de destinos.ts con su dueño",
+    );
+  });
+
+  it("el disparador de una función de la lista cerrada no cuenta, y lo demás de su tabla se sigue comparando (el local y el disparador de distritos)", () => {
+    const local = (foto: Foto) => unidadesDe(foto).get("tabla nucleo.establecimiento") ?? "";
+    assert.include(local(publica), "EXECUTE FUNCTION nucleo.distrito_de_la_lista()");
+    assert.notInclude(local(erp), "distrito_de_la_lista");
+    assert.notInclude(derivaEntreLasFotos(publica, erp).join("\n"), "tabla nucleo.establecimiento");
+
+    const otraColumna = cambiada(
+      erp,
+      "nucleo",
+      "nombre text not null,  -- El nombre con que el dueño reconoce el local.",
+      "nombre text,  -- El nombre con que el dueño reconoce el local.",
+    );
+    assert.match(
+      derivaEntreLasFotos(publica, otraColumna).join("\n"),
+      /^tabla nucleo\.establecimiento: dice distinto en foto\/ y en foto-gestion\//m,
+    );
+
+    // Un disparador cuya función solo empieza igual no es el de la lista.
+    const otroNombre = cambiada(
+      erp,
+      "nucleo",
+      "create table nucleo.establecimiento (",
+      "CREATE TRIGGER viejo BEFORE INSERT ON nucleo.establecimiento FOR EACH ROW EXECUTE FUNCTION nucleo.distrito_de_la_lista_vieja();\ncreate table nucleo.establecimiento (",
+    );
+    assert.match(
+      derivaEntreLasFotos(publica, otroNombre).join("\n"),
+      /^tabla nucleo\.establecimiento: dice distinto/m,
+    );
+
+    // Otra línea que nombra la función de la lista sí cuenta.
+    const loNombra = cambiada(
+      erp,
+      "nucleo",
+      "create table nucleo.establecimiento (",
+      "create table nucleo.establecimiento (\n  -- lo revisa nucleo.distrito_de_la_lista()",
+    );
+    assert.match(
+      derivaEntreLasFotos(publica, loNombra).join("\n"),
+      /^tabla nucleo\.establecimiento: dice distinto/m,
+    );
+  });
+
+  it("compara de verdad: parte las fotos en sus tablas y sus funciones", () => {
+    const deLaPublica = unidadesDe(publica);
+    assert.isTrue(deLaPublica.has("tabla control.cuenta"));
+    assert.isTrue(deLaPublica.has("funcion nucleo.rol_de_puertas(p_esquema name)"));
+    assert.isTrue(deLaPublica.has("tabla tesoreria.medio_de_fabrica"));
+    assert.isAbove(unidadesDe(erp).size, 100);
+  });
+
+  it("una función común escrita solo en migraciones-talento-comunidad/ la hace fallar", () => {
+    assert.deepStrictEqual(
+      derivaEntreLasFotos(conAlFinal(publica, "nucleo", FUNCION_SOLO_PUBLICA), erp),
+      [
+        "funcion nucleo.solo_en_la_publica(): está en foto/ y falta en foto-gestion/; lo de las dos bases va en migraciones-comun/",
+      ],
+    );
+  });
+
+  it("una tabla de las cuentas escrita solo en la pública pide su línea en DERIVA_PERMITIDA, no ir a lo común", () => {
+    const tabla = `-- tabla control.solo_en_la_publica (clase control; seguridad por fila: no): Una tabla nueva de las cuentas.
+create table control.solo_en_la_publica (
+  id uuid not null
+);
+`;
+    assert.deepStrictEqual(derivaEntreLasFotos(conAlFinal(publica, "control", tabla), erp), [
+      "tabla control.solo_en_la_publica: está en foto/ y falta en foto-gestion/; lo de las cuentas cambia solo en migraciones-talento-comunidad/ y suma su línea a DERIVA_PERMITIDA, con su porqué (D7)",
+    ]);
+  });
+
+  it("una función de las cuentas que dice distinto en las dos la hace fallar", () => {
+    const otra = cambiada(
+      erp,
+      "nucleo",
+      "CREATE OR REPLACE FUNCTION nucleo.abrir_puerta(p_puerta text)",
+      "CREATE OR REPLACE FUNCTION nucleo.abrir_puerta(p_puerta text)\n -- cambió solo en la del ERP",
+    );
+    const faltas = derivaEntreLasFotos(publica, otra);
+    assert.lengthOf(faltas, 1);
+    assert.match(
+      faltas[0] ?? "",
+      /^funcion nucleo\.abrir_puerta\(p_puerta text\): dice distinto en foto\/ y en foto-gestion\//,
+    );
+  });
+
+  it("una de las 9 tablas que cambia de forma en una sola base la hace fallar", () => {
+    const otra = cambiada(
+      erp,
+      "tesoreria",
+      "create table tesoreria.medio_de_fabrica (",
+      "create table tesoreria.medio_de_fabrica (\n  nueva text,",
+    );
+    const faltas = derivaEntreLasFotos(publica, otra);
+    assert.lengthOf(faltas, 1);
+    assert.match(faltas[0] ?? "", /^tabla tesoreria\.medio_de_fabrica: dice distinto/);
+  });
+
+  it("los permisos del rol de Talento no cuentan como diferencia", () => {
+    const conPermiso = cambiada(
+      publica,
+      "control",
+      "-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE",
+      "-- permisos de coddvisor_puertas_identidad: INSERT, SELECT, UPDATE\n-- permisos de coddvisor_puertas_empleo: SELECT",
+    );
+    assert.deepStrictEqual(derivaEntreLasFotos(conPermiso, erp), []);
+  });
+
+  it("lo nuevo del ERP no se compara: una tabla nueva de tesoreria vive solo en su foto", () => {
+    const conCaja = conAlFinal(
+      erp,
+      "tesoreria",
+      "-- tabla tesoreria.caja (clase negocio; seguridad por fila: forzada): La caja.\ncreate table tesoreria.caja (\n  id uuid not null\n);\n",
+    );
+    assert.deepStrictEqual(derivaEntreLasFotos(publica, conCaja), []);
+  });
+
+  it("las dos versiones de nucleo.rol_de_puertas coinciden en los esquemas que comparten", () => {
+    const pares = (foto: Foto) =>
+      new Set(
+        [
+          ...(unidadesDe(foto).get("funcion nucleo.rol_de_puertas(p_esquema name)") ?? "").matchAll(
+            /when '([a-z_]+)' then '([a-z_]+)'/g,
+          ),
+        ].map((m) => `${m[1]} → ${m[2]}`),
+      );
+    const deLaPublica = pares(publica);
+    const delErp = pares(erp);
+    assert.isAbove(delErp.size, 0);
+    for (const p of delErp) assert.isTrue(deLaPublica.has(p), p);
+    assert.deepStrictEqual(
+      [...deLaPublica].filter((p) => !delErp.has(p)),
+      ["empleo → coddvisor_puertas_empleo"],
+    );
+  });
+});

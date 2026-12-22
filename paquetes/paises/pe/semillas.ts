@@ -186,8 +186,16 @@ export const MEDIOS_DE_COBRO: readonly MedioDeFabrica[] = (
 /** Ejecuta un texto SQL con parámetros, con el rol de quien migra. */
 export type EjecutarConParametros = (sql: string, params: readonly unknown[]) => Promise<unknown>;
 
-/** Siembra la moneda, los parámetros y los medios de cobro del Perú. Repetirla no cambia nada. */
-export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void> {
+// La siembra va en dos partes porque desde el 20-dic-2026 hay dos bases (plan
+// «Cada migración dice para qué base es», D4): la pública, de Talento y la
+// comunidad, y la del ERP. La moneda y los parámetros los necesitan las dos.
+// Los medios de cobro son del ERP, pero su tabla sigue en la base pública
+// hasta el paso 11, y hasta entonces llegan a las dos. Lo que sume el ERP va
+// solo en semillas-de-gestion.ts, nunca aquí: la corrida de Talento lo
+// sembraría en la base pública y, si fallara, frenaría su publicación.
+
+/** Siembra la moneda y los parámetros legales del Perú, lo que necesitan las dos bases. Repetirla no cambia nada. */
+export async function sembrarComunPeru(ejecutar: EjecutarConParametros): Promise<void> {
   for (const m of MONEDAS)
     await ejecutar(
       "insert into nucleo.moneda (codigo, simbolo, decimales) values ($1, $2, $3) on conflict do nothing",
@@ -199,6 +207,14 @@ export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void
        values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing`,
       [PAIS, p.clave, p.vigenteDesde, p.tipo, p.valor, p.monedaCodigo ?? null, p.normaFuente],
     );
+}
+
+/**
+ * Siembra los medios de cobro de fábrica del Perú. Necesita la moneda, que
+ * siembra sembrarComunPeru, y el plan de fábrica, que traen las migraciones:
+ * va después de las dos. Repetirla no cambia nada.
+ */
+export async function sembrarMediosPeru(ejecutar: EjecutarConParametros): Promise<void> {
   // Todos en una sola sentencia: la base no guarda un plan a medias, sin el
   // medio que da vuelto. Va como texto y la base lo lee como JSON: si el
   // parámetro fuera jsonb, el conector de PostgreSQL lo convertiría otra vez.
@@ -211,4 +227,14 @@ export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void
      on conflict do nothing`,
     [PAIS, MONEDA_DEL_PAIS.codigo, MONEDA_DEL_PAIS.decimales, JSON.stringify(MEDIOS_DE_COBRO)],
   );
+}
+
+/**
+ * Siembra la base pública: la moneda, los parámetros y los medios de cobro
+ * del Perú, las mismas sentencias en el mismo orden que antes de partirla.
+ * Repetirla no cambia nada.
+ */
+export async function sembrarPeru(ejecutar: EjecutarConParametros): Promise<void> {
+  await sembrarComunPeru(ejecutar);
+  await sembrarMediosPeru(ejecutar);
 }
