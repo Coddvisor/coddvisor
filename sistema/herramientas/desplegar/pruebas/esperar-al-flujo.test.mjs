@@ -3,8 +3,10 @@
 // nuevas no salen antes que la función que llaman.
 
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { ESPERA, crearPedir, esperarAlFlujo } from '../esperar-al-flujo.mjs';
 
@@ -34,6 +36,15 @@ function tiempo() {
 }
 
 const sinAvisos = () => {};
+
+/** El bloque de un trabajo del flujo: desde su nombre hasta el trabajo siguiente. */
+function trabajo(flujo, nombre) {
+  const desde = flujo.indexOf(`\n  ${nombre}:\n`);
+  if (desde < 0) return '';
+  const resto = flujo.slice(desde);
+  const siguiente = resto.slice(1).search(/\n {2}[a-z][\w-]*:\n/);
+  return siguiente < 0 ? resto : resto.slice(0, siguiente + 2);
+}
 
 describe('esperar al otro flujo del mismo cambio', () => {
   test('si el otro flujo no corre para esta versión, sigue sin esperar', async () => {
@@ -234,15 +245,162 @@ describe('esperar a todas las corridas del otro flujo en main («todas»)', () =
   });
 });
 
+// Talento espera además a «Cimientos del monorepo» de su misma versión, y solo
+// sigue si terminó en verde («en verde»). El 22-dic-2026 publicó #598 y #608 con
+// main en rojo: solo esperaba a sus migraciones. A diferencia de la espera sin
+// opción, una corrida cancelada o saltada no deja seguir: lo que sale tiene que
+// haber pasado la revisión. Y como los cimientos corren en cada unión a main,
+// si su corrida todavía no aparece, espera.
+describe('esperar a que el otro flujo termine en verde en esta misma versión («en verde»)', () => {
+  const EN_VERDE = { ...BASE, archivo: 'cimientos.yml', otroFlujo: 'Cimientos del monorepo', esteFlujo: 'Desplegar Talento real', enVerde: true };
+  const cimientos = (status, conclusion = null, extra = {}) => corrida(status, conclusion, { name: 'Cimientos del monorepo', head_sha: VERSION, event: 'push', head_branch: 'main', ...extra });
+
+  test('pide solo la corrida que dejó la unión a main de esta misma versión', async () => {
+    const g = github([[cimientos('completed', 'success')]]);
+    await esperarAlFlujo({ ...EN_VERDE, pedir: g.pedir, ...tiempo(), avisar: sinAvisos });
+    assert.equal(g.pedidos[0], `/repos/Coddvisor/coddvisor/actions/workflows/cimientos.yml/runs?head_sha=${VERSION}&event=push&branch=main&per_page=10`);
+  });
+
+  // Revisión del 22-dic-2026: GitHub devuelve por su commit también las
+  // corridas de una solicitud o de una corrida a mano en otra rama. Una en verde
+  // tapaba la de la unión en rojo, y una de un repositorio ajeno que espera
+  // aprobación frenaba. Aquí el GitHub de mentira no filtra: devuelve todo.
+  test('solo cuenta la corrida de la unión a main: una de una solicitud o de otra rama, con el mismo commit, no la tapa', async () => {
+    const union = (conclusion) => cimientos('completed', conclusion, { run_number: 30 });
+    const solicitud = (conclusion) => cimientos('completed', conclusion, { run_number: 31, event: 'pull_request', head_branch: 'claude/otra-rama' });
+    await assert.rejects(
+      esperarAlFlujo({ ...EN_VERDE, pedir: github([[union('failure'), solicitud('success')]]).pedir, ...tiempo(), avisar: sinAvisos }),
+      /«Cimientos del monorepo» #30 terminó en «failure»/,
+    );
+    const r = await esperarAlFlujo({ ...EN_VERDE, pedir: github([[union('success'), solicitud('action_required')]]).pedir, ...tiempo(), avisar: sinAvisos });
+    assert.equal(r.sigue, true);
+    const aMano = cimientos('completed', 'success', { run_number: 32, event: 'workflow_dispatch', head_branch: 'rea/al-dia-7.1.0' });
+    const t = tiempo();
+    const espera = await esperarAlFlujo({ ...EN_VERDE, pedir: github([[aMano], [aMano, union('success')]]).pedir, ...t, avisar: sinAvisos });
+    assert.match(espera.mensaje, /#30 terminó en verde/);
+    assert.equal(t.siestas.length, 1, 'la corrida a mano en otra rama no cuenta: espera la de la unión');
+  });
+
+  test('pregunta cada minuto: una espera larga no gasta el cupo de pedidos del token, que es de todo el repositorio', () => {
+    assert.ok(3600 / ESPERA.cadaSEnVerde <= 60, `cada ${ESPERA.cadaSEnVerde} s son ${3600 / ESPERA.cadaSEnVerde} pedidos por hora; el cupo es de 1.000 por hora para todas las corridas`);
+  });
+
+  test('espera mientras corre, y sigue cuando termina en verde', async () => {
+    const g = github([[cimientos('queued')], [cimientos('in_progress')], [cimientos('completed', 'success')]]);
+    const t = tiempo();
+    const r = await esperarAlFlujo({ ...EN_VERDE, pedir: g.pedir, ...t, avisar: sinAvisos });
+    assert.equal(r.sigue, true);
+    assert.equal(t.siestas.length, 2);
+    assert.ok(t.siestas.every((ms) => ms === ESPERA.cadaSEnVerde * 1000), 'pregunta cada minuto, no cada 20 segundos');
+    assert.match(r.mensaje, /«Cimientos del monorepo» #30 terminó en verde/);
+  });
+
+  for (const conclusion of ['failure', 'cancelled', 'skipped', 'timed_out', 'startup_failure']) {
+    test(`si terminó en «${conclusion}», no publica y lo dice, con su enlace y qué hacer`, async () => {
+      const g = github([[cimientos('completed', conclusion)]]);
+      await assert.rejects(
+        esperarAlFlujo({ ...EN_VERDE, pedir: g.pedir, ...tiempo(), avisar: sinAvisos }),
+        (e) => e.message.split('\n')[0].includes(`«Cimientos del monorepo» #30 terminó en «${conclusion}»`)
+          && /No se publicó «Desplegar Talento real»/.test(e.message.split('\n')[0])
+          && e.message.includes('https://github.com/Coddvisor/coddvisor/actions/runs/1')
+          && /Qué hacer: .*cambio más nuevo.*no haga nada.*vuelva a correr.*lance una corrida nueva: .*Run workflow, rama main/.test(e.message),
+      );
+    });
+  }
+
+  test('cuenta la corrida más nueva de esta versión: la que se volvió a correr', async () => {
+    const vieja = (conclusion) => cimientos('completed', conclusion, { run_number: 29 });
+    const nueva = (conclusion) => cimientos('completed', conclusion, { run_number: 30 });
+    const sigue = await esperarAlFlujo({ ...EN_VERDE, pedir: github([[vieja('failure'), nueva('success')]]).pedir, ...tiempo(), avisar: sinAvisos });
+    assert.equal(sigue.sigue, true);
+    await assert.rejects(
+      esperarAlFlujo({ ...EN_VERDE, pedir: github([[vieja('success'), nueva('failure')]]).pedir, ...tiempo(), avisar: sinAvisos }),
+      /terminó en «failure»/,
+    );
+  });
+
+  test('si su corrida todavía no aparece, la espera y lo dice: los cimientos corren en cada unión a main', async () => {
+    const g = github([[], [cimientos('in_progress')], [cimientos('completed', 'success')]]);
+    const t = tiempo();
+    const avisos = [];
+    const r = await esperarAlFlujo({ ...EN_VERDE, pedir: g.pedir, ...t, avisar: (a) => avisos.push(a) });
+    assert.equal(r.sigue, true);
+    assert.equal(t.siestas.length, 2);
+    assert.match(avisos[0] ?? '', /Esperando a que «Cimientos del monorepo» corra para esta versión \(aaaaaaa\)/);
+  });
+
+  test('si su corrida no aparece, o no termina, a tiempo, no publica', async () => {
+    const nunca = tiempo();
+    await assert.rejects(
+      esperarAlFlujo({ ...EN_VERDE, pedir: github([[]]).pedir, ...nunca, avisar: sinAvisos }),
+      (e) => new RegExp(`«Cimientos del monorepo» no corrió para esta versión en ${ESPERA.hastaMin} minutos`).test(e.message) && /No se publicó/.test(e.message),
+    );
+    assert.ok(nunca.reloj() >= ESPERA.hastaMin * 60_000);
+    await assert.rejects(
+      esperarAlFlujo({ ...EN_VERDE, pedir: github([[cimientos('in_progress')]]).pedir, ...tiempo(), avisar: sinAvisos }),
+      (e) => new RegExp(`no terminó en ${ESPERA.hastaMin} minutos`).test(e.message) && /No se publicó/.test(e.message),
+    );
+  });
+
+  // Revisión del 22-dic-2026: si lo que falla es leer GitHub, los cimientos no
+  // fallaron, y decir «vuelva a correr esa revisión» mandaba a otro lado.
+  test('si no puede leer GitHub, no publica y dice qué hacer con eso, no con los cimientos', async () => {
+    const sinPermiso = Object.assign(new Error('GitHub respondió 403: ¿tiene el trabajo el permiso «actions: read»?'), { definitivo: true });
+    await assert.rejects(
+      esperarAlFlujo({ ...EN_VERDE, pedir: github([sinPermiso]).pedir, ...tiempo(), avisar: sinAvisos }),
+      (e) => /^No se pudo leer en GitHub las corridas de «Cimientos del monorepo»/.test(e.message)
+        && /^Qué hacer: .*permiso «actions: read».*vuelva a correr esta corrida/.test(e.message.split('\n')[1] ?? '')
+        && !/termine en verde en main/.test(e.message),
+    );
+    await assert.rejects(
+      esperarAlFlujo({ ...EN_VERDE, pedir: github([new Error('GitHub respondió 503')]).pedir, ...tiempo(), avisar: sinAvisos }),
+      (e) => new RegExp(`durante ${ESPERA.hastaMin} minutos`).test(e.message) && /vuelva a correr esta corrida/.test(e.message) && !/termine en verde en main/.test(e.message),
+    );
+  });
+
+  test('«todas» y «en verde» no van juntas: no llega a GitHub', async () => {
+    const g = github([[cimientos('completed', 'success')]]);
+    await assert.rejects(esperarAlFlujo({ ...EN_VERDE, todas: true, pedir: g.pedir, ...tiempo(), avisar: sinAvisos }), /no van juntas/);
+    assert.equal(g.pedidos.length, 0);
+  });
+});
+
+// Lo que corre el flujo de verdad: la orden con su opción. Sin GITHUB_SHA se
+// detiene antes de llegar a GitHub, así que esto no sale de la computadora.
+describe('la orden', () => {
+  const guion = fileURLToPath(new URL('../esperar-al-flujo.mjs', import.meta.url));
+  const correr = (...argumentos) => spawnSync(process.execPath, [guion, ...argumentos], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+
+  test('entiende --en-verde y --todas, y se detiene sin la versión de la corrida', () => {
+    for (const opcion of ['--en-verde', '--todas']) {
+      const r = correr('cimientos.yml', opcion);
+      assert.equal(r.status, 1, opcion);
+      assert.match(r.stdout, /^::error::La versión de esta corrida \(GITHUB_SHA\)/m, opcion);
+    }
+  });
+
+  test('cualquier otra opción se rechaza y dice cuáles hay', () => {
+    const r = correr('cimientos.yml', '--verde');
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /^::error::No se entiende «--verde»\. Las opciones son --todas y --en-verde\./m);
+  });
+});
+
 describe('el flujo de Talento espera a sus migraciones', () => {
   const flujo = readFileSync(new URL('../../../../.github/workflows/desplegar-talento-real.yml', import.meta.url), 'utf8');
-  const espera = flujo.slice(flujo.indexOf('\n  esperar-a-las-migraciones:\n'), flujo.indexOf('\n  desplegar:\n'));
-  const desplegar = flujo.slice(flujo.indexOf('\n  desplegar:\n'), flujo.indexOf('\n  anotar:\n'));
+  const espera = trabajo(flujo, 'esperar-a-las-migraciones');
+  const desplegar = trabajo(flujo, 'desplegar');
   const arriba = flujo.slice(0, flujo.indexOf('\njobs:'));
 
   test('espera a todas las migraciones de main, no solo las de su versión', () => {
     assert.match(espera, /\n {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml --todas\n/);
-    assert.match(desplegar, /\n {4}needs: esperar-a-las-migraciones\n/);
+    assert.match(desplegar, /\n {4}needs: \[esperar-a-los-cimientos, esperar-a-las-migraciones\]\n/);
+  });
+
+  // Revisión del 22-dic-2026: a la par de los cimientos, el visto bueno de las
+  // migraciones quedaba hasta una hora antes de publicar.
+  test('mira las migraciones después de los cimientos: justo antes de publicar', () => {
+    assert.match(espera, /\n {4}needs: esperar-a-los-cimientos\n/);
   });
 
   test('la espera no hace fila con las migraciones: la fila «talento-real» es solo del trabajo que publica', () => {
@@ -258,5 +416,43 @@ describe('el flujo de Talento espera a sus migraciones', () => {
     assert.ok(!/environment:|secrets\.|vars\./.test(espera));
     assert.match(espera, /\n {4}permissions:\n {6}contents: read\n {6}actions: read\n {4}[a-z]/);
     assert.ok(Number(/\n {4}timeout-minutes: (\d+)\n/.exec(espera)?.[1]) >= ESPERA.hastaMin + 5);
+  });
+});
+
+// La espera a los cimientos va como la de las migraciones: aparte, sin secretos
+// y fuera de la fila «talento-real». Mira solo su misma versión, y solo sigue
+// con verde.
+describe('el flujo de Talento espera a que los cimientos de su versión terminen en verde', () => {
+  const flujo = readFileSync(new URL('../../../../.github/workflows/desplegar-talento-real.yml', import.meta.url), 'utf8');
+  const espera = trabajo(flujo, 'esperar-a-los-cimientos');
+  const desplegar = trabajo(flujo, 'desplegar');
+
+  test('publica solo después de que «Cimientos del monorepo» de esta misma versión termine en verde', () => {
+    assert.notEqual(espera, '', 'falta el trabajo «esperar-a-los-cimientos»');
+    assert.match(espera, /\n {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs cimientos\.yml --en-verde\n/);
+    assert.match(espera, /\n {4}if: github\.ref == 'refs\/heads\/main'\n/);
+    assert.match(desplegar, /\n {4}needs: \[esperar-a-los-cimientos, esperar-a-las-migraciones\]\n/);
+    assert.ok(!/continue-on-error/.test(espera), 'una espera que falla no se da por buena');
+  });
+
+  // Revisión del 22-dic-2026: en una racha de uniones, cada corrida esperaba a
+  // sus cimientos ocupando una máquina y preguntando a GitHub, y al final la
+  // cancelaba sigue-vigente.mjs igual. Ahora la espera más nueva cancela la de
+  // antes, que queda en gris.
+  test('la espera más nueva cancela la de una corrida anterior, en su propia fila y no en «talento-real»', () => {
+    assert.match(espera, /\n {4}concurrency:\n {6}group: talento-espera-a-los-cimientos-\$\{\{ github\.ref \}\}\n {6}cancel-in-progress: true\n/);
+    assert.ok(!/group: talento-real/.test(espera));
+  });
+
+  test('aparte, fuera del entorno y sin secretos: solo lee las corridas con el token de la corrida', () => {
+    assert.match(espera, /\n {10}GH_TOKEN: \$\{\{ github\.token \}\}\n/);
+    assert.ok(!/environment:|secrets\.|vars\./.test(espera), 'no ve el entorno, sus secretos ni sus variables');
+    assert.match(espera, /\n {4}permissions:\n {6}contents: read\n {6}actions: read\n {4}[a-z]/, 'solo leer');
+    assert.ok(!/npm (ci|install|run)/.test(espera), 'no instala ni corre nada del sistema');
+  });
+
+  test('el trabajo dura más que la espera más larga', () => {
+    const minutos = Number(/\n {4}timeout-minutes: (\d+)\n/.exec(espera)?.[1]);
+    assert.ok(minutos >= ESPERA.hastaMin + 5, `timeout-minutes ${minutos}: la espera puede durar ${ESPERA.hastaMin} minutos, y antes hay que bajar el repositorio`);
   });
 });

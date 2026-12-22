@@ -25,6 +25,16 @@ function trabajo(texto: string, nombre: string): string {
   return lineas.slice(desde, hasta < 0 ? undefined : hasta).join("\n");
 }
 
+/** Los trabajos que un trabajo espera («needs»), en una sola línea o entre corchetes. */
+function necesita(bloque: string): string[] {
+  const linea = /^ {4}needs: (.+)$/m.exec(bloque)?.[1] ?? "";
+  return linea
+    .replace(/^\[|\]$/g, "")
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);
+}
+
 const desplegar = trabajo(flujo, "desplegar");
 const pasos = desplegar.split(/\n {6}- /).slice(1);
 const indice = (patron: RegExp) => pasos.findIndex((p) => patron.test(p));
@@ -91,7 +101,7 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
       /run: node herramientas\/desplegar\/esperar-al-flujo\.mjs migraciones-talento\.yml --todas$/m,
     );
     assert.notMatch(esperar, /secrets\.|environment:/);
-    assert.match(desplegar, /^ {4}needs: esperar-a-las-migraciones$/m);
+    assert.include(necesita(desplegar), "esperar-a-las-migraciones");
   });
 
   it("RNF-SEG-01: el trabajo existe, solo corre desde main y en el entorno «talento»", () => {
@@ -125,6 +135,88 @@ describe("RNF-SEG-01: quién puede correr el flujo", () => {
     assert.isAbove(usos.length, 0);
     for (const uso of usos)
       assert.match(uso, /@[0-9a-f]{40}$/, `${uso} no está fijada por su huella`);
+  });
+});
+
+// El 22-dic-2026 publicó #598 y #608 con main en rojo: solo esperaba a sus
+// migraciones. Desde entonces espera también a «Cimientos del monorepo» de su
+// misma versión, y publica solo si terminó en verde (esperar-al-flujo.mjs
+// --en-verde). Por eso publicar tarda unos 15 minutos más. La revisión del
+// mismo día agregó tres cosas: la espera más nueva cancela la de antes, nada da
+// por buena una espera que falló, y las migraciones se miran al final.
+describe("RNF-SEG-01: publica solo si «Cimientos del monorepo» terminó en verde en esa misma versión", () => {
+  const esperar = trabajo(flujo, "esperar-a-los-cimientos");
+  const anotar = trabajo(flujo, "anotar");
+
+  const migraciones = trabajo(flujo, "esperar-a-las-migraciones");
+
+  it("RNF-SEG-01: un trabajo aparte espera a los cimientos de esta versión, sin secretos ni entorno, y fuera de la fila «talento-real»", () => {
+    assert.notStrictEqual(esperar, "", "falta el trabajo que espera a los cimientos");
+    assert.match(
+      esperar,
+      /^ {8}run: node herramientas\/desplegar\/esperar-al-flujo\.mjs cimientos\.yml --en-verde$/m,
+    );
+    assert.match(esperar, /^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+    assert.match(esperar, /^ {4}permissions:\n {6}contents: read\n {6}actions: read$/m);
+    assert.notMatch(esperar, /secrets\.|vars\.|environment:|actions: write|group: talento-real/);
+  });
+
+  // En una racha de uniones, cada corrida esperaba a sus cimientos ocupando una
+  // de las 20 máquinas de la organización y preguntando a GitHub con un cupo que
+  // es de todo el repositorio; al final, sigue-vigente.mjs la cancelaba igual.
+  it("RNF-SEG-01: la espera más nueva cancela la de una corrida anterior, que queda en gris sin ocupar una máquina", () => {
+    assert.match(
+      esperar,
+      /^ {4}concurrency:\n {6}group: talento-espera-a-los-cimientos-\$\{\{ github\.ref \}\}\n {6}cancel-in-progress: true$/m,
+    );
+  });
+
+  it("RNF-SEG-01: nada da por buena una espera que falló", () => {
+    // Con continue-on-error, la espera terminaría «bien» con los cimientos en
+    // rojo, y «desplegar» publicaría.
+    for (const [nombre, bloque] of [
+      ["esperar-a-los-cimientos", esperar],
+      ["esperar-a-las-migraciones", migraciones],
+      ["desplegar", desplegar],
+    ])
+      assert.notMatch(bloque, /continue-on-error/, nombre);
+  });
+
+  it("RNF-SEG-01: las migraciones se miran después de los cimientos, justo antes de publicar", () => {
+    assert.deepEqual(necesita(migraciones), ["esperar-a-los-cimientos"]);
+  });
+
+  it("RNF-SEG-01: «desplegar» corre solo si las dos esperas terminaron bien: si una falla, no publica", () => {
+    assert.sameMembers(necesita(desplegar), [
+      "esperar-a-las-migraciones",
+      "esperar-a-los-cimientos",
+    ]);
+    // Con always(), cancelled() o failure(), «desplegar» correría aunque una
+    // espera fallara.
+    assert.notMatch(desplegar, /always\(\)|cancelled\(\)|failure\(\)/);
+  });
+
+  it("RNF-SEG-01: «Cimientos del monorepo» corre en cada unión a main, sin filtrar por rutas: la espera siempre encuentra su corrida", () => {
+    const cimientos = readFileSync(join(raiz, ".github/workflows/cimientos.yml"), "utf8");
+    assert.match(cimientos, /^name: Cimientos del monorepo$/m);
+    const disparadores = cimientos.slice(
+      cimientos.indexOf("\non:"),
+      cimientos.indexOf("\npermissions:"),
+    );
+    assert.match(disparadores, /^ {2}push:\n {4}branches: \[main\]$/m);
+    assert.notMatch(disparadores, /paths|branches-ignore|tags/);
+  });
+
+  it("RNF-SEG-01: sigue cancelando en gris la corrida que reemplazó un cambio más nuevo", () => {
+    // Después de las esperas, y antes de cualquier efecto, sigue-vigente.mjs
+    // decide si publica; si no, «anotar» cancela la corrida.
+    assert.match(desplegar, /^ {6}publicar: \$\{\{ steps\.vigente\.outputs\.publicar \}\}$/m);
+    assert.deepEqual(necesita(anotar), ["desplegar"]);
+    assert.match(anotar, /^ {4}if: needs\.desplegar\.outputs\.publicar == 'false'$/m);
+    assert.match(
+      anotar,
+      /^ {8}run: gh run cancel "\$GITHUB_RUN_ID" --repo "\$GITHUB_REPOSITORY"$/m,
+    );
   });
 });
 
