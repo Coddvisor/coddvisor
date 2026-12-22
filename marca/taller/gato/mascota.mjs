@@ -38,7 +38,14 @@ const [CX0, CY0, CX1, CY1] = CABEZA_CAJA;
 const CENTRO = [(CX0 + CX1) / 2, (CY0 + CY1) / 2];
 // La cabeza del ícono: dónde va, cuánto mide y cuánto se ladea.
 const CAB = { x: 108, y: 91, escala: 1.45, giro: 3 };
-const enCabeza = (dx = 0, dy = 0) => `translate(${CAB.x + dx} ${CAB.y + dy}) rotate(${CAB.giro}) scale(${CAB.escala}) translate(${-CENTRO[0]} ${-CENTRO[1]})`;
+// El cuello: el punto sobre el que la cabeza se ladea, para que al ladearse no se despegue del pecho.
+const CUELLO = [108, 132];
+const redondo = (n) => +n.toFixed(2);
+const ladeada = (giro) => {
+  const a = (giro - CAB.giro) * Math.PI / 180, [dx, dy] = [CAB.x - CUELLO[0], CAB.y - CUELLO[1]];
+  return { ...CAB, giro, x: redondo(CUELLO[0] + dx * Math.cos(a) - dy * Math.sin(a)), y: redondo(CUELLO[1] + dx * Math.sin(a) + dy * Math.cos(a)) };
+};
+const enCabeza = (cab, dx = 0, dy = 0) => `translate(${cab.x + dx} ${cab.y + dy}) rotate(${cab.giro}) scale(${cab.escala}) translate(${-CENTRO[0]} ${-CENTRO[1]})`;
 
 // Las piezas. Todas llevan el mismo relleno, así que donde no hay sombra no se ve dónde termina una y empieza otra.
 // El tronco: el pecho se adelanta bajo la barbilla y el lomo nace detrás de la mejilla.
@@ -52,18 +59,28 @@ const PATA_LEJOS = 'M68 160C68 186 71 206 71 220C71 229 68 231 68 236C68 240 71 
 const PATA_CERCA = 'M106 150C104 178 108 205 108 222C108 231 105 233 105 239C105 243 108 246 112 246H145C149 246 152 243 152 239C152 233 149 231 149 222C149 205 150 180 146 152Z';
 // La cola nace debajo del anca, corre pegada a ella y sube afinándose.
 const COLA = 'M170 238C192 244 220 242 230 222C238 204 236 184 228 172C223 165 216 166 217 173C218 178 222 184 223 196C225 214 216 230 196 232C186 233 178 232 170 230Z';
-const PIEZAS = [COLA, TRONCO, PATA_LEJOS, PATA_ATRAS, ANCA, PATA_CERCA];
+
+// Los ánimos: lo que cambia de una cara a otra. El trazo de la cabeza y el cuerpo sentado no cambian: cambian los
+// ojos, cuánto se ladea la cabeza y la cola. Qué hace un gato de verdad en cada ánimo está en LEEME.md, «Las caras».
+// De la cola: su contorno, la franja de sombra de su lado de afuera y dónde oscurece el suelo.
+export const ANIMOS = {
+  atento: {
+    giro: CAB.giro, ojos: 'abiertos',
+    cola: { d: COLA, sombra: 'M170 241C192 247 223 245 233 223C241 205 239 185 231 172', suelo: [[204, 244.5, 8, 1.5, 0.26, 1.5], [220, 245.5, 13, 3, 0.1, 3.5]] },
+  },
+};
+const piezas = (animo) => [ANIMOS[animo].cola.d, TRONCO, PATA_LEJOS, PATA_ATRAS, ANCA, PATA_CERCA];
 
 // Los difuminados que usa el gato. Las herramientas de luz están en ../luz.mjs.
 const DIFUMINADOS = [0.5, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7];
 // La luz del ícono, de arriba a la izquierda hacia abajo, extendida al gato entero para que todas las piezas la compartan.
 const luzDelIcono = (id, vuelve = '') => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${LIENZO[0] * LUZ.x1}" y1="${LIENZO[1] * LUZ.y1}" x2="${LIENZO[0] * LUZ.x2}" y2="${LIENZO[1] * LUZ.y2}"${vuelve && ` gradientTransform="${vuelve}"`}>` +
   BASE.map((c, i) => `<stop offset="${i / (BASE.length - 1)}" stop-color="${c}"/>`).join('') + '</linearGradient>';
-const VUELVE_CABEZA = `translate(${CENTRO[0]} ${CENTRO[1]}) scale(${1 / CAB.escala}) rotate(${-CAB.giro}) translate(${-CAB.x} ${-CAB.y})`;
+const vuelveCabeza = (cab) => `translate(${CENTRO[0]} ${CENTRO[1]}) scale(${1 / cab.escala}) rotate(${-cab.giro}) translate(${-cab.x} ${-cab.y})`;
 
-const defs = (p) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, VUELVE_CABEZA) + filtros(p, DIFUMINADOS) +
+const defs = (p, cab, cola) => '<defs>' + luzDelIcono(`${p}base`) + luzDelIcono(`${p}cab`, vuelveCabeza(cab)) + filtros(p, DIFUMINADOS) +
   recorte(p, 'tronco', TRONCO) + recorte(p, 'cuerpo', TRONCO, ANCA, PATA_ATRAS) + recorte(p, 'anca', ANCA) + recorte(p, 'atras', PATA_ATRAS) +
-  recorte(p, 'lejos', PATA_LEJOS) + recorte(p, 'pecho', TRONCO, PATA_LEJOS) + recorte(p, 'cerca', PATA_CERCA) + recorte(p, 'cola', COLA) +
+  recorte(p, 'lejos', PATA_LEJOS) + recorte(p, 'pecho', TRONCO, PATA_LEJOS) + recorte(p, 'cerca', PATA_CERCA) + recorte(p, 'cola', cola.d) +
   // Las patas de adelante aparecen de a pocos desde el hombro; la sombra entre ellas y la que echa la de cerca, también.
   aparece(p, 'barbilla', [68, 0], [100, 0], 0.35) + aparece(p, 'hombroLejos', [0, 164], [0, 204]) + aparece(p, 'hombroCerca', [0, 158], [0, 178]) +
   aparece(p, 'entre', [0, 166], [0, 214], 0, [PATA_LEJOS, PATA_CERCA]) + aparece(p, 'echada', [0, 160], [0, 184], 0, [PATA_CERCA]) + aparece(p, 'despacio', [0, 166], [0, 214]) +
@@ -78,27 +95,33 @@ const base = (p, d, mas = '') => `<path d="${d}" fill="url(#${p}base)" ${mas}/>`
 const dedos = (p, xs, y, alto) => xs.map((x, i) => `<path d="M${x} ${y}q${i ? 1.2 : -1.2} ${alto / 2} 0 ${alto}" fill="none" stroke="${OCLUSION}" stroke-width="1.3" stroke-linecap="round" opacity=".28"/>`).join('');
 const LUZ_CABEZA = (p) => `<clipPath id="${p}cabeza"><path d="${CABEZA}"/></clipPath><g clip-path="url(#${p}cabeza)">` +
   mancha(p, 33, 41, 9, 13, BRILLO, 0.22, 5) + banda(p, 'M82 38V60C82 74 72 82 60 82H42', SOMBRA, 0.26, 9, 4) + '</g>';
-const cabeza = (p, conLuz = false) => `<g transform="${enCabeza()}"><path d="${CABEZA}" fill="url(#${p}cab)"/>${conLuz ? LUZ_CABEZA(p) : ''}` +
-  OJOS.map((x) => `<circle cx="${x}" cy="${OJO.y}" r="${OJO.r}" fill="${COBALTO}"/><circle cx="${x + OJO.luz.dx}" cy="${OJO.y + OJO.luz.dy}" r="${OJO.luz.r}" fill="${BLANCO}"/>`).join('') + '</g>';
+// Los ojos de cada ánimo, en el lienzo de la cabeza.
+const MIRADAS = {
+  abiertos: () => OJOS.map((x) => `<circle cx="${x}" cy="${OJO.y}" r="${OJO.r}" fill="${COBALTO}"/><circle cx="${x + OJO.luz.dx}" cy="${OJO.y + OJO.luz.dy}" r="${OJO.luz.r}" fill="${BLANCO}"/>`).join(''),
+};
+const cabeza = (p, conLuz = false, cab = CAB, ojos = 'abiertos') => `<g transform="${enCabeza(cab)}"><path d="${CABEZA}" fill="url(#${p}cab)"/>${conLuz ? LUZ_CABEZA(p) : ''}` +
+  MIRADAS[ojos](p, conLuz) + '</g>';
 
 // El suelo: una sombra ancha y suave, y bajo cada apoyo una corta que cae a la derecha con un núcleo fino justo debajo.
 const apoyo = (p, cx, y, rx) => mancha(p, cx + 3, y, rx, 1.8, COBALTO, 0.3, 1.5) + mancha(p, cx + 1, y - 0.6, rx * 0.8, 0.9, COBALTO, 0.4, 0.5);
-const suelo = (p) => mancha(p, 148, SUELO + 1.5, 88, 5, COBALTO, 0.16, 4) +
+const suelo = (p, cola) => mancha(p, 148, SUELO + 1.5, 88, 5, COBALTO, 0.16, 4) +
   apoyo(p, 87, 243.5, 17) + apoyo(p, 129, 246.5, 21) + apoyo(p, 176, 245.5, 19) +
   // La cola solo toca el suelo donde nace; más allá, su sombra es ancha y tenue.
-  mancha(p, 204, 244.5, 8, 1.5, COBALTO, 0.26, 1.5) + mancha(p, 220, 245.5, 13, 3, COBALTO, 0.1, 3.5);
+  cola.suelo.map(([cx, cy, rx, ry, op, n]) => mancha(p, cx, cy, rx, ry, COBALTO, op, n)).join('');
 
 // El gato terminado. «p» separa los nombres cuando hay varios gatos en una misma hoja.
-export const gato = (p = 'g', { cabezaConLuz = true } = {}) => `<g transform="translate(${CORRE} 0)">${defs(p)}${suelo(p)}` +
+export const gato = (p = 'g', { cabezaConLuz = true, animo = 'atento' } = {}) => {
+  const { cola, ojos } = ANIMOS[animo], cab = ladeada(ANIMOS[animo].giro);
+  return `<g transform="translate(${CORRE} 0)">${defs(p, cab, cola)}${suelo(p, cola)}` +
   // 1. La cola, detrás de todo. El cuerpo le echa sombra donde nace, y esa sombra se pierde al alejarse.
-  base(p, COLA) + dentro(p, 'cola',
+  base(p, cola.d) + dentro(p, 'cola',
     forma(p, TRONCO, SOMBRA, 0.5, 4, 'transform="translate(6 2)"') + forma(p, ANCA, SOMBRA, 0.5, 4, 'transform="translate(6 2)"') +
-    banda(p, 'M170 241C192 247 223 245 233 223C241 205 239 185 231 172', SOMBRA, 0.36, 7, 2.5)) +
+    banda(p, cola.sombra, SOMBRA, 0.36, 7, 2.5)) +
   // 2. El tronco. Abajo gira hacia el suelo, el lomo se aleja de la luz y la cabeza le echa su sombra.
   base(p, TRONCO) + dentro(p, 'tronco',
     `<rect x="96" y="170" width="150" height="80" fill="url(#${p}panza)"/>` +
     banda(p, 'M158 136C174 146 188 160 196 176', SOMBRA, 0.3, 14, 6)) +
-  dentro(p, 'tronco', forma(p, CABEZA, SOMBRA, 0.46, 5, `transform="${enCabeza(4, 9)}"`) + forma(p, CABEZA, OCLUSION, 0.34, 2, `transform="${enCabeza(1.5, 3.5)}"`), 'barbilla') +
+  dentro(p, 'tronco', forma(p, CABEZA, SOMBRA, 0.46, 5, `transform="${enCabeza(cab, 4, 9)}"`) + forma(p, CABEZA, OCLUSION, 0.34, 2, `transform="${enCabeza(cab, 1.5, 3.5)}"`), 'barbilla') +
   // 3. Entre las dos patas de adelante, la panza queda a oscuras. Arriba esa sombra se pierde: las patas salen del pecho.
   dentro(p, 'tronco', forma(p, 'M99 150C98 190 99 220 101 244H114C111 220 110 190 112 150Z', OCLUSION, 0.38, 3) + mancha(p, 153, 240, 6, 7, OCLUSION, 0.36, 2.5), 'entre') +
   // 4. La pata de lejos, con su lado derecho en sombra.
@@ -121,13 +144,14 @@ export const gato = (p = 'g', { cabezaConLuz = true } = {}) => `<g transform="tr
     banda(p, 'M108 168C107 188 109 206 110 224', BRILLO, 0.26, 8, 4) + banda(p, 'M148 164C151 184 150 206 150 226', SOMBRA, 0.3, 13, 4), 'despacio') +
   dedos(p, [121, 135], 238, 5.5) +
   // 10. La cabeza del ícono. Su trazo y sus ojos no cambian; recibe la misma luz suave que el cuerpo.
-  cabeza(p, cabezaConLuz) + '</g>';
+  cabeza(p, cabezaConLuz, cab, ojos) + '</g>';
+};
 
 // Los pasos del proceso, para la hoja.
-const todas = (color) => PIEZAS.map((d) => `<path d="${d}" fill="${color}"/>`).join('') + `<path d="${CABEZA}" transform="${enCabeza()}" fill="${color}"/>`;
-export const silueta = (color = COBALTO) => `<g transform="translate(${CORRE} 0)">${todas(color)}</g>`;
-export const plano = (p = 'pl') => `<g transform="translate(${CORRE} 0)"><defs>${luzDelIcono(`${p}base`)}${luzDelIcono(`${p}cab`, VUELVE_CABEZA)}</defs>` +
-  PIEZAS.map((d) => base(p, d)).join('') + cabeza(p) + '</g>';
+const todas = (color, animo) => piezas(animo).map((d) => `<path d="${d}" fill="${color}"/>`).join('') + `<path d="${CABEZA}" transform="${enCabeza(ladeada(ANIMOS[animo].giro))}" fill="${color}"/>`;
+export const silueta = (color = COBALTO, animo = 'atento') => `<g transform="translate(${CORRE} 0)">${todas(color, animo)}</g>`;
+export const plano = (p = 'pl') => `<g transform="translate(${CORRE} 0)"><defs>${luzDelIcono(`${p}base`)}${luzDelIcono(`${p}cab`, vuelveCabeza(CAB))}</defs>` +
+  piezas('atento').map((d) => base(p, d)).join('') + cabeza(p) + '</g>';
 export const construccion = () => silueta(HOJA.borde) +
   `<g fill="none" stroke="${HOJA.guia}" stroke-width="1.2" stroke-dasharray="4 3" transform="translate(${CORRE} 0)">` +
   `<rect x="${CAB.x - 51}" y="${CAB.y - 47}" width="102" height="94" rx="20" transform="rotate(${CAB.giro} ${CAB.x} ${CAB.y})"/>` +
