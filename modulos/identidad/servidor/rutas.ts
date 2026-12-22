@@ -4,8 +4,10 @@
 // responde 404, nunca 403.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { CuentaActual } from "../contratos/cuenta.ts";
+import type { ReglasDeIdentificadorPorPais } from "../contratos/identificador.ts";
 import { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "../contratos/negocio.ts";
 import { Problema } from "../contratos/problema.ts";
+import { revisarIdentificador } from "../dominio/identificador.ts";
 import type { Autenticacion } from "./autenticacion.ts";
 import { seRepite } from "./fallos-de-la-base.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
@@ -54,6 +56,12 @@ export interface DependenciasDeIdentidad {
    * falta, falso: el sistema muestra la lista y la persona elige.
    */
   readonly entraASuUnicoNegocio?: boolean;
+  /**
+   * La regla del identificador tributario de cada país (R29): abrir un negocio
+   * la pasa antes de tocar la base y guarda el identificador ya limpio. Un país
+   * sin regla no abre negocios. Si falta, ningún país tiene regla.
+   */
+  readonly identificadores?: ReglasDeIdentificadorPorPais;
   /** El origen de la aplicación: el enlace de una invitación lleva a su pantalla. */
   readonly origen: string;
   /** El segundo paso del equipo de Coddvisor: la llave que cifra los secretos y el nombre que ve la app de códigos. */
@@ -126,6 +134,9 @@ const rutaAbrirNegocio = createRoute({
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
     409: problema("Ese identificador tributario ya tiene un negocio activo en su país"),
+    422: problema(
+      "El identificador tributario no pasa la regla de su país (detalle: el campo), o el país no tiene regla",
+    ),
     503: problema("Se cruzó con otra operación: se puede repetir con el mismo op_id"),
   },
 });
@@ -331,7 +342,22 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       const s = await sesion(c.req.raw.headers);
       if (!s)
         return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
-      const pedido = c.req.valid("json");
+      const escrito = c.req.valid("json");
+      // R29: el identificador se revisa con la regla de su país antes de abrir
+      // ninguna transacción, sin consultar a nadie, y se guarda ya limpio.
+      const revision = revisarIdentificador(
+        d.identificadores ?? {},
+        escrito.empresa.paisCodigo,
+        escrito.empresa.identificadorTributario,
+      );
+      if (!revision.pasa)
+        return revision.motivo === "pais_sin_regla"
+          ? respuestaDeProblema(422, "identidad.errores.pais_sin_regla_de_identificador")
+          : respuestaDeProblema(422, "identidad.errores.ruc_mal_escrito", ["ruc"]);
+      const pedido = {
+        ...escrito,
+        empresa: { ...escrito.empresa, identificadorTributario: revision.identificador },
+      };
       type Resultado = { negocioId: string } | { estado: 400 | 404 | 409 | 503 };
       const resultado: Resultado = await d.base
         .enTransaccion(async (tx): Promise<Resultado> => {

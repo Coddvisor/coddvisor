@@ -46,7 +46,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
 import type { Entorno } from "../../src/entorno.ts";
-import { entornoDePrueba, negocioEnPeru } from "../apoyo.ts";
+import { entornoDePrueba, IDENTIFICADORES_DE_PRUEBA, negocioEnPeru } from "../apoyo.ts";
 import { type Escenario, entrar, type Persona } from "../postulaciones-apoyo.ts";
 import { type BaseComoPglite, baseComoPglite } from "./base-como-pglite.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./supabase.ts";
@@ -139,6 +139,7 @@ beforeAll(async () => {
   // da, uno tras otro, a pedidos de personas y negocios distintos.
   conexion = await conexionPostgres(url, urlAutenticacion, { conexiones: 1 });
   const app = crearApp({
+    identificadores: IDENTIFICADORES_DE_PRUEBA,
     entorno: {
       ...entorno,
       BASE_DE_DATOS_URL: url,

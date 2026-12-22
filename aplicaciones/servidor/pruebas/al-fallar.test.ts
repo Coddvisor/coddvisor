@@ -16,7 +16,7 @@ import { alFallar } from "../src/al-fallar.ts";
 import { crearApp } from "../src/app.ts";
 import type { Conexion } from "../src/conexion.ts";
 import { crearAppDelSistema } from "../src/sistema.ts";
-import { Navegador } from "./apoyo.ts";
+import { IDENTIFICADORES_DE_PRUEBA, Navegador } from "./apoyo.ts";
 import {
   abrirEnTalento,
   darElSistema,
@@ -188,7 +188,11 @@ beforeAll(async () => {
       return Promise.reject(fallaCon);
     },
   };
-  const talento = crearApp({ entorno: e.s.entorno, conexion });
+  const talento = crearApp({
+    identificadores: IDENTIFICADORES_DE_PRUEBA,
+    entorno: e.s.entorno,
+    conexion,
+  });
   const sistema = crearAppDelSistema({ entorno: e.s.entornoDelSistema, conexion });
   const persona = await personaConCuenta(e);
   // El sistema solo deja entrar a quien tiene un negocio con el sistema.
