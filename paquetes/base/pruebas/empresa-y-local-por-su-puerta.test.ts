@@ -97,7 +97,7 @@ describe("BD-05: la empresa y el local cambian solo por su puerta", () => {
   it("BD-05: si alguien vuelve a darle a la aplicación insert o update, el verificador lo dice", async () => {
     const consultar = <T>(sql: string) => db.query<T>(sql).then((x) => x.rows);
     const propias = async () =>
-      (await revisarCatalogo(consultar)).filter(
+      (await revisarCatalogo(consultar, "talento-comunidad")).filter(
         (f) => f.startsWith("nucleo.empresa:") || f.startsWith("nucleo.establecimiento:"),
       );
     assert.deepStrictEqual(await propias(), []);
@@ -118,7 +118,7 @@ describe("BD-05: la empresa y el local cambian solo por su puerta", () => {
     const consultar = <T>(sql: string) => db.query<T>(sql).then((x) => x.rows);
     await enTransaccion(db, async () => {
       await db.exec("alter table nucleo.establecimiento rename to establecimiento_de_antes");
-      const faltas = (await revisarCatalogo(consultar)).join("\n");
+      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).join("\n");
       assert.match(faltas, /nucleo\.establecimiento\b.*NEGOCIO_SOLO_POR_PUERTA/);
     });
   });

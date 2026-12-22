@@ -162,16 +162,14 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
     assert.strictEqual(r, "CV064");
   });
 
-  it("RF-TAL-11: fuera de Me interesa el celular no sale, aunque el catálogo llegara a dejar salir", async () => {
+  it("RF-TAL-11: fuera de Me interesa el celular no sale, también cuando el negocio sale de Me interesa", async () => {
     const c = await postulacionCon(db, t);
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     await enPersona(db, c.cuenta, () => aceptar(db, e));
-    // Un paso que hoy no está en el catálogo, solo dentro de esta transacción.
+    // Desde R8 el catálogo tiene la salida de Me interesa para el negocio
+    // (RF-TAL-12): antes esta prueba la agregaba solo dentro de su transacción.
     await db.exec("begin");
     try {
-      await db.query(
-        "insert into empleo.transicion (desde, hacia, quien, requiere_motivo) values ('me_interesa', 'para_la_proxima', 'negocio', false)",
-      );
       await comoRol(db, "coddvisor_app");
       await db.query("select portero.abrir_negocio($1, $2, $3)", [LLAVE, c.g.cuenta, c.g.negocio]);
       const v = (

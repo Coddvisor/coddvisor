@@ -189,28 +189,28 @@ aviso ya se pueden publicar solos. Postular sigue como hoy, dentro del
 aviso, hasta 4b. Lo que la portada le decía al negocio queda al pie de la
 lista hasta que 4b lo lleve a «Para negocios».
 
-- [ ] T35 Las pruebas de Avisos y de Un aviso, como falla esperada: la
+- [x] T35 Las pruebas de Avisos y de Un aviso, como falla esperada: la
   tarjeta no dice el negocio y el aviso sí, con su insignia; la lista y el
   aviso lado a lado desde 980 px, sin ninguno elegido de entrada; y el
   puesto de 120 caracteres con 20 opciones no se sale de su caja. Cumple:
-  RF-TAL-07, EX-08, EX-18. Hecho cuando: fallan por el armado de hoy.
-- [ ] T36 `TarjetaDeCifra` y la pieza `piezas/tarjeta-de-aviso.tsx`, que
+  RF-TAL-07, EX-08, EX-18. Hecho cuando: fallan por el armado de hoy. (hecha por FE, 2026-12-16)
+- [x] T36 `TarjetaDeCifra` y la pieza `piezas/tarjeta-de-aviso.tsx`, que
   muestra tres opciones y «y N más». Cumple: RF-TAL-07, EX-08. Hecho cuando:
-  su prueba pasa con una opción y con veinte.
-- [ ] T37 `ListaYDetalle`: sin un elegido de entrada, un texto cuando no hay
+  su prueba pasa con una opción y con veinte. (hecha por FE, 2026-12-16)
+- [x] T37 `ListaYDetalle`: sin un elegido de entrada, un texto cuando no hay
   nada elegido, y la lista como ruta madre. Cumple: EX-08. Hecho cuando: su
-  historia muestra la computadora y el celular.
-- [ ] T38 Avisos: la portada oscura con su título y su bajada, la lista con
+  historia muestra la computadora y el celular. (hecha por FE, 2026-12-16)
+- [x] T38 Avisos: la portada oscura con su título y su bajada, la lista con
   la tarjeta y «Ver más». Necesita: T36, T37. Cumple: RF-TAL-07, EX-08,
-  EX-10. Hecho cuando: los casos de la lista de T35 pasan sin la marca.
-- [ ] T39 `Tarjeta` con `icono` y `paso`, y `BarraDeAccion`. Cumple: EX-08,
-  EX-10. Hecho cuando: sus historias y sus pruebas pasan.
-- [ ] T40 Un aviso: «Volver a los avisos», el pago grande, un bloque con
+  EX-10. Hecho cuando: los casos de la lista de T35 pasan sin la marca. (hecha por FE, 2026-12-16)
+- [x] T39 `Tarjeta` con `icono` y `paso`, y `BarraDeAccion`. Cumple: EX-08,
+  EX-10. Hecho cuando: sus historias y sus pruebas pasan. (hecha por FE, 2026-12-17)
+- [x] T40 Un aviso: «Volver a los avisos», el pago grande, un bloque con
   ícono por cada cosa que el aviso trae y el pie con «Quiero postular».
   Siguen la insignia, «Negocio de una persona» y reportar sin cuenta.
   Necesita: T38, T39. Cumple: RF-TAL-07, RF-TAL-17, EX-08. Hecho cuando: los
   casos de T35 de un aviso pasan sin la marca, y las pruebas de reportar
-  siguen pasando.
+  siguen pasando. (hecha por FE, 2026-12-17)
 
 Antes de unir 4a corren su propia revisión de privacidad de RF-TAL-07 y la de
 pantallas de Avisos, el aviso elegido al lado y Un aviso. No lleva número de
@@ -360,21 +360,21 @@ corregido o anotado con su motivo en la solicitud de 4a.
 - [ ] T74 La conversación del negocio con el armado de la maqueta, solo
   desde «Me interesa». Necesita: T54. Cumple: EX-08. Hecho cuando: sus
   pruebas pasan.
-- [ ] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
+- [x] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
   «Invitar» arriba, los papeles por local, el segundo paso y las
   invitaciones pendientes. Necesita: T62. Cumple: EX-08. Hecho cuando: las
-  pruebas de invitar pasan.
+  pruebas de invitar pasan. (hecha por FA, 2026-12-21)
 - [ ] T76 Su equipo, 2: cada persona en su panel, con cambiar el papel,
   suspender, devolver el acceso, dar de baja y las notas, y sumar un local.
   Necesita: T75. Cumple: EX-08. Hecho cuando: sus pruebas pasan con el mismo
   número de `expect`.
-- [ ] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
-  Hecho cuando: las pruebas de aceptar una invitación pasan.
-- [ ] T78 Revisión de avisos, la cola del equipo de Coddvisor: la tabla, los
+- [x] T77 La invitación a un equipo en la tarjeta centrada. Cumple: EX-08.
+  Hecho cuando: las pruebas de aceptar una invitación pasan. (hecha por FA, 2026-12-21)
+- [x] T78 Revisión de avisos, la cola del equipo de Coddvisor: la tabla, los
   estados con ícono, los avisos con tono y su nombre nuevo. Si la tarea T24
   de R10 no se unió antes, esta tarea pasa a la solicitud 7. Necesita: T62.
   Cumple: EX-08. Hecho cuando: sus pruebas pasan, y quien no es del equipo
-  sigue sin ver nada.
+  sigue sin ver nada. (hecha por FA, 2026-12-21)
 - [ ] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
   RF-TAL-10 y RF-TAL-11. Necesita: T73, T74, T76, T77, T78. Cumple:
   RF-TAL-10, RF-TAL-11. Hecho cuando: cada hallazgo está corregido o anotado

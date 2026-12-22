@@ -1,8 +1,9 @@
-// La invitación a un equipo (RF-TAL-18): la ficha con el negocio, el rol y el
-// local, y «Aceptar la invitación». El enlace trae su código después de «#»,
-// que nunca llega al servidor en la dirección: la página lo lee, lo guarda en
-// esta pestaña y lo saca de la barra. Si no entró, entra con Google y vuelve
-// aquí; al aceptar, el negocio queda activo y va a sus avisos.
+// La invitación a un equipo (RF-TAL-18), en una tarjeta centrada (EX-08): la
+// ficha con el negocio, el rol y el local, y «Aceptar la invitación». El enlace
+// trae su código después de «#», que nunca llega al servidor en la dirección: la
+// página lo lee, lo guarda en esta pestaña y lo saca de la barra. Si no entró,
+// entra con Google y vuelve aquí; al aceptar, el negocio queda activo y va a
+// sus avisos.
 import type { InvitacionVista } from "@coddvisor/identidad/contratos";
 import { existe, texto } from "@coddvisor/textos";
 import {
@@ -20,13 +21,14 @@ import { entrarConGoogle, pedir } from "../cliente.ts";
 import { codigoDelEnlace, GUARDADO } from "../codigo-de-invitacion.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { momento } from "../formato.ts";
+import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
 import { raiz } from "./raiz.tsx";
 
 type Vista = (typeof InvitacionVista)["_output"];
 
 type Estado =
   | { paso: "sin_codigo" }
-  | { paso: "entrar" }
+  | { paso: "entrar"; codigo: string }
   | { paso: "fallo"; clave: string }
   | { paso: "ver"; codigo: string; vista: Vista };
 
@@ -38,7 +40,7 @@ async function cargar(): Promise<Estado> {
     cuerpo: { codigo },
   });
   if (r.ok) return { paso: "ver", codigo, vista: r.datos };
-  if (r.estado === 401) return { paso: "entrar" };
+  if (r.estado === 401) return { paso: "entrar", codigo };
   // Ya no vale o no existe: el código guardado no sirve para nada más.
   if (r.estado === 404 || r.estado === 410 || r.estado === 400) sessionStorage.removeItem(GUARDADO);
   if (r.estado === 400) return { paso: "sin_codigo" };
@@ -46,11 +48,15 @@ async function cargar(): Promise<Estado> {
 }
 
 /** Entrar desde la invitación: el botón de Google del catálogo, el mismo de «Entrar» (EX-18). */
-function Entrar() {
+function Entrar({ codigo }: { readonly codigo: string }) {
   const [clave, setClave] = useState<string | null>(null);
   return (
-    <Tarjeta titulo={texto("identidad.invitacion.entrar_titulo")}>
+    <>
+      <Titulo nivel={2}>{texto("identidad.invitacion.entrar_titulo")}</Titulo>
       <Parrafo>{texto("identidad.invitacion.entrar_texto")}</Parrafo>
+      {/* Con su código, a la vista: la barra ya no lo tiene y otro navegador no lo
+          guardó. El servidor solo se lo muestra al correo invitado. */}
+      <EntradaDesdeOtraApp camino={`/invitacion#${codigo}`} />
       {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
       <BotonDeGoogle
         alTocar={async () => {
@@ -60,7 +66,7 @@ function Entrar() {
       >
         {texto("talento.entrar.boton")}
       </BotonDeGoogle>
-    </Tarjeta>
+    </>
   );
 }
 
@@ -88,7 +94,7 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
 
   const aceptada = vista.situacion === "aceptada";
   return (
-    <Tarjeta>
+    <>
       <ListaDeDatos
         datos={[
           { etiqueta: texto("identidad.invitacion.negocio"), valor: vista.negocio },
@@ -118,30 +124,30 @@ function Ficha({ codigo, vista }: { codigo: string; vista: Vista }) {
           {texto("identidad.invitacion.aceptar")}
         </Boton>
       )}
-    </Tarjeta>
+    </>
   );
 }
 
 function Invitacion() {
   const estado = invitacion.useLoaderData();
   return (
-    <>
+    <Tarjeta>
       <Titulo>{texto("identidad.invitacion.titulo")}</Titulo>
       <Parrafo>{texto("identidad.invitacion.texto")}</Parrafo>
       {estado.paso === "sin_codigo" ? (
         <AvisoDeError>{texto("identidad.invitacion.sin_codigo")}</AvisoDeError>
       ) : null}
       {estado.paso === "fallo" ? <AvisoDeError>{texto(estado.clave)}</AvisoDeError> : null}
-      {estado.paso === "entrar" ? <Entrar /> : null}
+      {estado.paso === "entrar" ? <Entrar codigo={estado.codigo} /> : null}
       {estado.paso === "ver" ? <Ficha codigo={estado.codigo} vista={estado.vista} /> : null}
-    </>
+    </Tarjeta>
   );
 }
 
 export const invitacion = createRoute({
   getParentRoute: () => raiz,
   path: "/invitacion",
-  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   loader: cargar,
   component: Invitacion,
 });

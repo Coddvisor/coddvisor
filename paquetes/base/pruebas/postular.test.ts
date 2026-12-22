@@ -153,7 +153,10 @@ describe("RF-TAL-08: postular", () => {
     const params = async () => [crypto.randomUUID(), opcion, version, await consentimiento(db)];
     assert.strictEqual(await intento(cuenta, postularSql, await params()), "CV060");
     await enPersona(db, cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), id],
+      ),
     );
     assert.strictEqual(await intento(cuenta, postularSql, await params()), "CV060");
   });
@@ -430,10 +433,10 @@ describe("RF-TAL-09: mis postulaciones y retirar", () => {
       cuenta,
       async () =>
         (
-          await db.query<{ s: string }>("select empleo.retirar_postulacion($1, $2) as s", [
-            crypto.randomUUID(),
-            id,
-          ])
+          await db.query<{ s: string }>(
+            "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista') as s",
+            [crypto.randomUUID(), id],
+          )
         ).rows[0]?.s,
     );
     assert.strictEqual(s, "retirada");
@@ -456,7 +459,11 @@ describe("RF-TAL-09: mis postulaciones y retirar", () => {
     const b = await personaConPerfil(db);
     const deB = await postularComo(db, b, aviso(2));
     assert.strictEqual(
-      await intento(a, "select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), deB]),
+      await intento(
+        a,
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), deB],
+      ),
       "CV043",
     );
     assert.strictEqual((await fila(deB))?.situacion, "enviada");

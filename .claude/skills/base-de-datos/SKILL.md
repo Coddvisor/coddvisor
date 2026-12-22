@@ -68,10 +68,25 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 ## Migraciones
 
 - Hoy las migraciones de `paquetes/base` se escriben a mano en SQL, con el
-  nombre `AAAAMMDDHHMMSS_descripcion.sql` de BD-15, y se sellan con
-  `pnpm candado`. Después, `pnpm foto` rehace la foto del esquema
-  (`paquetes/base/foto/`, BD-15): para saber cómo está hoy una tabla o qué
-  hace una función, se lee la foto, no la cadena de migraciones. drizzle-kit entra con la primera tabla de un módulo; entonces
+  nombre `AAAAMMDDHHMMSS_descripcion.sql` de BD-15, en la carpeta de su base
+  (02, BD-15, regla 6; de quién es cada esquema y cada tabla lo dice
+  `paquetes/base/destinos.ts`):
+  - `migraciones-comun/` llega a las dos bases: lo común, las funciones de
+    las cuentas y las filas de permisos, aunque nombren una acción del ERP;
+  - `migraciones-talento-comunidad/` llega solo a la base pública: las tablas
+    nuevas de las cuentas, de Talento y de la comunidad;
+  - `migraciones-gestion/` llega solo a la base del ERP: medios de cobro, caja,
+    ventas, catálogo, inventario, contabilidad y lo demás del ERP;
+  - `migraciones/` es lo ya despachado y está cerrada: no recibe nada.
+
+  Si el archivo cae en la carpeta equivocada, `pnpm verificar` lo frena y dice
+  a cuál moverlo. `pnpm candado` sella las dos bases, y la fecha va después de
+  lo último de `main` en cada base que lo recibe. Después, `pnpm foto` rehace
+  las dos fotos del esquema (`paquetes/base/foto/`, la de la base pública, y
+  `paquetes/base/foto-gestion/`, la del ERP; BD-15): para saber cómo está hoy
+  una tabla o qué hace una función en una base, se lee su foto, no las
+  migraciones. (Cambio del 20-dic-2026: antes había una sola carpeta, un solo
+  sello y una sola foto.) drizzle-kit entra con la primera tabla de un módulo; entonces
   genera tablas, columnas, índices y claves, y lo que no genera va en una
   migración `--custom`: dominios, `comment on`, `force row level security`,
   disparadores, restricciones de exclusión y la llamada a `preparar_tabla`.
@@ -132,7 +147,8 @@ La plantilla en SQL y en Drizzle está en `references/tabla-nueva.md`.
 - Usar la misma versión que la base real: PGlite 0.4.x es PostgreSQL 17; la
   0.5.x ya es 18 y acepta lo que Supabase rechaza.
 - Las ayudas están en `paquetes/base/pruebas/apoyo.ts`: `baseMigrada()` aplica
-  las migraciones con un rol que, como el `postgres` de Supabase, no es
+  las migraciones de la base pública, y `baseMigrada("gestion")`, las de la del
+  ERP, con un rol que, como el `postgres` de Supabase, no es
   superusuario, se salta la seguridad por fila y es el dueño de la base (así
   le quita TEMPORARY a PUBLIC, BD-05). Una prueba que quiera ver una puerta sin
   esa barrera le devuelve el permiso a la aplicación dentro de su transacción,

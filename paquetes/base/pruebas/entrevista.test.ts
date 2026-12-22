@@ -239,7 +239,10 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     await enPersona(db, c.cuenta, () => aceptar(db, e));
     await enPersona(db, c.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), c.id],
+      ),
     );
     const x = await entrevista(db, e);
     assert.deepStrictEqual([x.situacion, x.lado_que_cancelo], ["cancelada", "persona"]);

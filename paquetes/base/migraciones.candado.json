@@ -64,5 +64,14 @@
   "20270101090000_la_cuenta_sabe_sus_partes_del_equipo.sql": "f2d519b3bc876e76fb21c334964abf4160c9f5ff4368733d070a103581698590",
   "20270101100000_direccion_del_aviso.sql": "9c6b2b0da5e4478ad0fd3c0dd5e04fa9cb19685a096a36f8a601b17ead62660f",
   "20270104090000_distritos_del_pais.sql": "6d1aad736129dff20b79d14c7c59ff4aa709b42b71d50d8958c9ded9f12e14e1",
-  "20270104100000_empresa_y_local_por_su_puerta.sql": "45366bfa6c02820ffe00e49fe1cb99ff2a553dda55def0b1a465d7a31938af14"
+  "20270105090000_plazo_para_corregir.sql": "13ea6ebde4200719697c9d920976eb3733d7a6223199bd3384e6ef9d6ce1ee19",
+  "20270105100000_cuando_el_aviso_termina.sql": "b15b58e2cfb638ee8851fd6c4c7911f200bc791a154bf78690981969276bb157",
+  "20270105110000_la_base_hace_cumplir_los_pasos.sql": "e967cff8d3e495feae267af8de94ae8086a14df9d6c5c07ad0cf86c9252f5980",
+  "20270105120000_el_cupo_con_el_fin_del_aviso.sql": "5234ff0b92fa2a060f49e220ae3d02a714245bbafed356ee214470eeb1e90b11",
+  "20270105130000_lo_que_lee_la_persona.sql": "e2d58d80df50dcfac35c911164f2334ae5f725dadd6f037ac0521b3cf8826889",
+  "20270105140000_lo_cerrado_no_recibe_respuesta.sql": "2f3b84513d7a9b3689aab0f6a98e96daf918f0d94d556fa265b6d7c71ab8f407",
+  "20270105150000_el_nucleo_de_cancelar.sql": "5039d26f11196e67d49cd5598768bf1a9db961deb501819fe2d03b96487e52fe",
+  "20270105160000_la_salida_de_me_interesa.sql": "c985eda09e4b9919cbbb33351412146378d7037bce8aec858049c89919effeb2",
+  "20270105170000_retirar_con_lo_que_vio.sql": "9d297c4ab4bdbf31d2380a8b3da1ab94dc9cb5c99be4f50648ababa0c9311ca8",
+  "20270106090000_empresa_y_local_por_su_puerta.sql": "45366bfa6c02820ffe00e49fe1cb99ff2a553dda55def0b1a465d7a31938af14"
 }

@@ -26,7 +26,7 @@ describe("BD-03: una tabla de control no apunta a lo que lee la aplicación", ()
         create table prueba.de_control (id uuid primary key, moneda text references nucleo.moneda (codigo));
         select nucleo.preparar_tabla('prueba.de_control', 'control');
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.include(
         faltas,
         "prueba.de_control: es de control y apunta a nucleo.moneda, un catálogo; lo que necesita de allí lo comprueba su puerta (BD-03)",
@@ -42,7 +42,7 @@ describe("BD-03: una tabla de control no apunta a lo que lee la aplicación", ()
           cuenta_id uuid references control.cuenta (id));
         select nucleo.preparar_tabla('prueba.de_control', 'control');
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.notInclude(faltas.join("\n"), "apunta a nucleo.tenant");
       assert.notInclude(faltas.join("\n"), "apunta a control.cuenta");
     });
@@ -53,7 +53,7 @@ describe("BD-03: una tabla de control no apunta a lo que lee la aplicación", ()
       await db.exec(
         "alter table control.aviso_publicado_de drop constraint aviso_publicado_de_aviso_fkey",
       );
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.include(
         faltas,
         "control.aviso_publicado_de.aviso_publicado_de_aviso_fkey: está en CONTROL_QUE_APUNTA_FUERA del verificador y la clave ya no existe; se quita de la lista",

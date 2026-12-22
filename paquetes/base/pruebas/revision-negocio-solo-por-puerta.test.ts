@@ -13,7 +13,7 @@ afterAll(async () => {
   await db.close();
 });
 const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
-const faltas = async () => (await revisarCatalogo(consultar)).join("\n");
+const faltas = async () => (await revisarCatalogo(consultar, "talento-comunidad")).join("\n");
 
 describe("BD-05: NEGOCIO_SOLO_POR_PUERTA en el verificador", () => {
   it("control: la base migrada no tiene faltas", async () => {

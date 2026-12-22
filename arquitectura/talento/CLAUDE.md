@@ -33,7 +33,7 @@ aquí se suma a eso; no lo reemplaza.
 | El módulo: avisos, postulaciones y la cola del equipo | `modulos/empleo/`, explicado en `../modulos/empleo.md` |
 | Las rutas del servidor | `aplicaciones/servidor/src/talento.ts` |
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json` |
-| Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones/` |
+| Las tablas | el esquema `empleo`, en las migraciones de `paquetes/base/migraciones-talento-comunidad/`, que llegan solo a la base de Talento (cambio del 20-dic-2026; antes, `paquetes/base/migraciones/`, que ya no recibe ninguna) |
 | El diseño aprobado | `prototipos/talento-rediseno/` |
 | La publicación de talento.coddvisor.com | `.github/workflows/desplegar-talento-real.yml`: publica sola al unir a `main` un cambio de la web, las funciones o el Worker, y también se puede lanzar a mano (cambio del 17-dic-2026; antes, solo a mano). La maqueta de `prototipos/talento/` ya no se publica |
 
@@ -56,9 +56,20 @@ ese nombre. Guarda el registro original de las cuentas y los negocios y lo de
 Talento; después guardará la comunidad. La del ERP es `coddvisor-gestion`, que
 todavía no existe.
 Así, si Talento se satura o se cae, las tiendas siguen vendiendo
-(`../propuestas/bases-por-producto.md`, RNF-DIS-04). Las 6 tablas de medios de
-cobro que hoy están en la de Talento salen cuando exista la otra. (Cambio del
-20-dic-2026: antes decía que Talento compartía la base con el sistema.)
+(`../propuestas/bases-por-producto.md`, RNF-DIS-04). Las 9 tablas del ERP que
+hoy están en la de Talento (6 de medios de cobro y 3 de los módulos) salen en
+el paso 11 de esa propuesta, cuando exista la otra. (Cambio del 20-dic-2026:
+antes decía que Talento compartía la base con el sistema.)
+
+Cada migración dice a qué base llega por su carpeta
+(`../bases/02-base-de-datos.md`, BD-15, regla 6). Lo de Talento va en
+`paquetes/base/migraciones-talento-comunidad/`. Lo que necesitan las dos
+bases, como una función de las cuentas o una fila de permisos, va en
+`paquetes/base/migraciones-comun/`. Si una migración de Talento cae en la
+carpeta equivocada, la máquina la frena y dice a cuál moverla. (Cambio del
+20-dic-2026, plan «Cada migración dice para qué base es»: antes todas iban en
+`paquetes/base/migraciones/`, una sola cadena que llegaba a la base de
+Talento.)
 
 ## Dónde estaban antes
 

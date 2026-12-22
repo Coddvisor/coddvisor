@@ -31,17 +31,29 @@ export type DeOpcion = Pick<Opcion, "sueldo" | "moneda" | "unidad" | "horasPorSe
 };
 const forma = (n: number) => (PLURAL.select(n) === "one" ? "una" : "varias");
 
+/**
+ * El sueldo de una opción en sus dos partes, para mostrarlas aparte, como la cifra grande de una tarjeta
+ * y su unidad al lado: «S/ 1,300.00» y «al mes». Null si falta el sueldo o la unidad.
+ */
+export function sueldoEnPartes(
+  o: DeOpcion,
+  monto: (valor: string, moneda: string) => string,
+): { monto: string; unidad: string } | null {
+  if (o.sueldo === null || o.unidad === null) return null;
+  const enFrase = EN_FRASE[o.unidad];
+  return {
+    monto: monto(o.sueldo, o.moneda),
+    unidad: texto(enFrase && existe(enFrase) ? enFrase : `talento.unidades.${o.unidad}`),
+  };
+}
+
 /** «S/ 1,300.00 al mes», o null si falta el sueldo o la unidad. */
 export function sueldoEnFrase(
   o: DeOpcion,
   monto: (valor: string, moneda: string) => string,
 ): string | null {
-  if (o.sueldo === null || o.unidad === null) return null;
-  const enFrase = EN_FRASE[o.unidad];
-  return texto("talento.publico.sueldo", {
-    monto: monto(o.sueldo, o.moneda),
-    unidad: texto(enFrase && existe(enFrase) ? enFrase : `talento.unidades.${o.unidad}`),
-  });
+  const partes = sueldoEnPartes(o, monto);
+  return partes ? texto("talento.publico.sueldo", partes) : null;
 }
 
 /** «48 horas por semana, en 6 días, para 2 personas», o null si faltan las horas. */

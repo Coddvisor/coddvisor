@@ -22,7 +22,7 @@ const n = async (sql: string) => Number((await db.query<{ n: string }>(sql)).row
 describe("estado imposible: un país a medias tras una caída en medio de la siembra", () => {
   it("si la conexión se cae después de la moneda y los parámetros, la base no queda con un país sin sus medios de cobro", async () => {
     // La base ya está al día: se anota cada migración con su huella, como lo deja el migrador.
-    const candado = await leerCandado();
+    const candado = await leerCandado("talento-comunidad");
     for (const m of await migracionesDe("talento-comunidad"))
       await db.query(
         "insert into control.migracion_aplicada (nombre, huella) values ($1, decode($2, 'hex'))",

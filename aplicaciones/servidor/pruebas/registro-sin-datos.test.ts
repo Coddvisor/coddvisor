@@ -88,7 +88,10 @@ describe("con la base caída, en el arranque del motor", () => {
       callbackURL: "/",
       disableRedirect: true,
     });
-    expect(r.status).toBe(500);
+    // Según el sistema operativo, la conexión cortada llega enseguida (500) o
+    // el pedido espera su turno hasta rendirse sin empezar (QUEUE_TIMEOUT,
+    // 503, RNF-DIS-03). En los dos casos el registro no lleva los secretos.
+    expect([500, 503]).toContain(r.status);
     expect(elRegistro()).not.toMatch(/codeVerifier/);
     expect(elRegistro()).not.toMatch(/oauthState/);
   });

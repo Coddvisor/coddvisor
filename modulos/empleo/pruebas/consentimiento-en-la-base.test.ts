@@ -1,0 +1,45 @@
+// RF-TAL-08: lo que dice qué texto aceptó la persona es la columna
+// clave_de_texto de empleo.consentimiento_version, no el nombre de la clave.
+// La prueba del catálogo (paquetes/textos) congela las claves que se llaman
+// talento.consentimiento.vN; una versión nueva con otro nombre (por ejemplo
+// talento.consentimiento.dos) se le escaparía, y después su texto se podría
+// corregir sin que nada falle. Esta prueba lee la tabla en la base migrada y
+// exige que cada clave que nombra, con cualquier estado, tenga su huella
+// congelada y el mismo texto en el catálogo.
+import { baseMigrada } from "@coddvisor/base/pruebas";
+import { CONSENTIMIENTOS_CONGELADOS, huellaDelTexto, todas } from "@coddvisor/textos/pruebas";
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, assert, beforeAll, describe, it } from "vitest";
+
+let pg: PGlite;
+
+beforeAll(async () => {
+  pg = await baseMigrada();
+});
+afterAll(async () => {
+  await pg?.close();
+});
+
+describe("RF-TAL-08: cada versión del consentimiento de la base tiene su texto congelado", () => {
+  it("RF-TAL-08: toda clave de empleo.consentimiento_version tiene su huella y el mismo texto en el catálogo", async () => {
+    const { rows } = await pg.query<{ numero: number; clave: string }>(
+      "select numero, clave_de_texto as clave from empleo.consentimiento_version order by numero",
+    );
+    assert.isAbove(rows.length, 0, "La base migrada no trae ninguna versión del consentimiento");
+    const catalogo = todas();
+    for (const { numero, clave } of rows) {
+      const esperada = CONSENTIMIENTOS_CONGELADOS[clave];
+      assert.isDefined(
+        esperada,
+        `La versión ${numero} usa la clave ${clave}, que no tiene su huella congelada en paquetes/textos/pruebas/consentimientos-congelados.ts`,
+      );
+      const t = catalogo[clave];
+      assert.isDefined(t, `La versión ${numero} usa la clave ${clave}, que no está en el catálogo`);
+      assert.strictEqual(
+        huellaDelTexto(t as string),
+        esperada,
+        `El texto de ${clave} (versión ${numero}) cambió. Una versión aceptada no se edita: escriba una versión nueva.`,
+      );
+    }
+  });
+});
