@@ -100,10 +100,10 @@ cuenta como código: no puede ir con los flujos. La revisan
   en la base de Talento, que no se exige en `coddvisor-gestion`. La falla
   nombra la columna y la base. Cumple: RNF-PRI-06.
   Hecho cuando: la prueba falla porque el comparador no existe. (hecha por FA, 2026-12-22)
-- [ ] T2 El comparador: lee las marcas de cada base migrada y las compara con
+- [x] T2 El comparador: lee las marcas de cada base migrada y las compara con
   `tablas`. Necesita: T1. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T1 pasan, y el del inventario real falla
-  con la lista de lo que falta.
+  con la lista de lo que falta. (hecha por FA, 2026-12-22)
 - [ ] T3 Las filas de `tablas` de `nucleo` e `identidad`. Cada fila dice en
   qué bases existe la columna, de quién es, para qué, cuánto tiempo (una clave
   de la política o una regla escrita) y qué pasa al olvidar. Lo que el
