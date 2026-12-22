@@ -228,16 +228,52 @@ describe("RNF-PRO-08: la verificación espera al trabajo de Android", () => {
 describe("RNF-PRO-08: el flujo del iPhone", () => {
   const ruta = ".github/workflows/app-iphone.yml";
   const iphone = existsSync(join(raiz, ruta)) ? leer(ruta) : "";
+  /** Cuándo arranca: desde «on:» hasta «permissions:». */
+  const al = iphone.slice(iphone.indexOf("\non:"), iphone.indexOf("\npermissions:"));
+  /** Lo que captura un patrón cada vez que aparece en un texto. */
+  const capturas = (texto: string, patron: RegExp): string[] =>
+    [...texto.matchAll(patron)].flatMap(([, captura]) => (captura === undefined ? [] : [captura]));
+  /** Las rutas de una solicitud que lo arrancan, como las escribe el flujo. */
+  const rutas = capturas(al, /^ {6}- (\S+)$/gm);
 
-  it("RNF-PRO-08: corre a mano y en la solicitud que cambia olas.json, y en nada más", () => {
+  it("RNF-PRO-08: corre a mano y en la solicitud que cierra una ola o cambia la app, el flujo o el programa que corre los flujos, y en nada más", () => {
     assert.notStrictEqual(iphone, "", `falta ${ruta}`);
-    const al = iphone.slice(iphone.indexOf("\non:"), iphone.indexOf("\npermissions:"));
     assert.match(al, /^ {2}workflow_dispatch:/m);
-    assert.match(
-      al,
-      /^ {2}pull_request:\n {4}paths:\n {6}- arquitectura\/requerimientos\/olas\.json\n/m,
-    );
-    assert.notMatch(al, /push:|schedule:/);
+    assert.match(al, /^ {2}pull_request:\n {4}paths:\n {6}- /m);
+    assert.deepStrictEqual(rutas, [
+      "arquitectura/requerimientos/olas.json",
+      "aplicaciones/movil/**",
+      ruta,
+      "herramientas/flujos-en-el-aparato.mjs",
+      "herramientas/flujos-en-el-aparato.ts",
+      "herramientas/flujos-corridos.ts",
+      "herramientas/corridas-de-flujos.json",
+    ]);
+    assert.notMatch(al, /push:|schedule:|pull_request_target:|workflow_run:/);
+  });
+
+  it("RNF-PRO-08: cada ruta que lo arranca existe: una lista vieja lo dejaría sin correr", () => {
+    assert.isAbove(rutas.length, 0);
+    for (const una of rutas) {
+      assert.isTrue(existsSync(join(raiz, una.replace(/\/\*\*$/, ""))), `no existe ${una}`);
+    }
+  });
+
+  it("RNF-PRO-08: el programa que corre y lo que ese programa lee también lo arrancan", () => {
+    const programas = capturas(iphone, /node (herramientas\/[\w./-]+)/g);
+    assert.isAbove(programas.length, 0);
+    for (const programa of programas) {
+      assert.include(rutas, programa);
+      const texto = leer(programa);
+      const leidos = [
+        ...capturas(texto, /(?:from |import\()"\.\/([\w.-]+)"/g).map(
+          (archivo) => `herramientas/${archivo}`,
+        ),
+        ...capturas(texto, /"(herramientas\/[\w./-]+\.json)"/g),
+      ];
+      assert.isAbove(leidos.length, 0, programa);
+      for (const leido of leidos) assert.include(rutas, leido, `${programa} lee ${leido}`);
+    }
   });
 
   it("RNF-PRO-08: corre en macOS, compila para el simulador y corre los mismos flujos", () => {
@@ -250,7 +286,11 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
   it("RNF-PRO-08: sin app, dice que no hay app que probar y no hace nada más", () => {
     assert.match(iphone, /\[ -d aplicaciones\/movil \]/);
     assert.match(iphone, /No hay app que probar/);
-    const pasos = iphone.split(/\n {6}- /).slice(1);
+    // Solo los pasos: las rutas de «on:» se escriben con la misma sangría.
+    const pasos = iphone
+      .slice(iphone.indexOf("\n    steps:\n"))
+      .split(/\n {6}- /)
+      .slice(1);
     const pesados = pasos.filter((p) =>
       /pnpm install|construir|simctl|maestro\.zip|flujos-en-el-aparato/.test(p),
     );

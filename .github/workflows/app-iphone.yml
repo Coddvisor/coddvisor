@@ -2,10 +2,16 @@
 # decisión 8). Corre los mismos flujos que el trabajo «App en Android» de
 # cimientos.yml, con las mismas tres corridas (herramientas/corridas-de-flujos.json).
 #
-# No es una revisión obligatoria: corre cuando alguien la lanza a mano, y en la
-# solicitud que cambia arquitectura/requerimientos/olas.json, que es como se
-# cierra una ola. Quien aprueba ese cierre revisa que pasó. Mientras no exista
-# aplicaciones/movil, no hace nada y lo dice.
+# No es una revisión obligatoria: ninguna solicitud espera por ella. Corre
+# cuando alguien la lanza a mano, y sola en dos casos. Uno, en la solicitud que
+# cambia arquitectura/requerimientos/olas.json, que es como se cierra una ola:
+# quien aprueba ese cierre revisa que pasó. Dos, en la solicitud que cambia la
+# app, este flujo o el programa que corre los flujos en el aparato (cambio del
+# 22-dic-2026: una sesión no lanza flujos, y cada corrida esperaba a una
+# persona). Lo que la app usa de otros paquetes no la arranca: queda para el
+# cierre de la ola. Una prueba exige que cada ruta de abajo exista
+# (herramientas/app-en-github.test.ts). Mientras no exista aplicaciones/movil,
+# no hace nada y lo dice.
 #
 # Lo que pide de la app (T26): la tarea «construir» con PLATAFORMA=ios deja
 # dist/ios/Coddvisor.app, compilada para el simulador, que no pide firma (por
@@ -18,6 +24,12 @@ on:
   pull_request:
     paths:
       - arquitectura/requerimientos/olas.json
+      - aplicaciones/movil/**
+      - .github/workflows/app-iphone.yml
+      - herramientas/flujos-en-el-aparato.mjs
+      - herramientas/flujos-en-el-aparato.ts
+      - herramientas/flujos-corridos.ts
+      - herramientas/corridas-de-flujos.json
 
 permissions:
   contents: read
