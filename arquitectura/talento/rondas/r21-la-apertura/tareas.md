@@ -134,9 +134,9 @@ cuenta como código: no puede ir con los flujos. La revisan
   lugar que no está en `destinatarios.json`, y una de la lista sin lugar; y un
   lugar encendido cuya empresa la lista no nombra. Cumple: RNF-PRI-06.
   Hecho cuando: la prueba falla porque las comprobaciones no existen. (hecha por FA, 2026-12-22)
-- [ ] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
+- [x] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T6 pasan, y el del inventario real falla
-  con los lugares que faltan.
+  con los lugares que faltan. (hecha por FA, 2026-12-22)
 - [ ] T8 `destinatarios.json` al día (fila 16), con la prueba primero en
   `herramientas/destinatarios.test.ts`. Sale Fly.io, también de esa prueba,
   que hoy lo exige. Entran GitHub, con lo que ya recibe hoy: las máquinas de

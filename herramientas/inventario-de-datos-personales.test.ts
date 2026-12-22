@@ -99,7 +99,10 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
       [...EN_ORDEN, apagado],
       contexto({ existe: (ruta) => ruta !== apagado.archivo }),
     );
-    assert.include(faltas, "La copia de cada noche: está apagado y no dice con qué condición se enciende");
+    assert.include(
+      faltas,
+      "La copia de cada noche: está apagado y no dice con qué condición se enciende",
+    );
     assert.include(
       faltas,
       `La copia de cada noche: el archivo que lo prueba, ${apagado.archivo}, no existe`,
@@ -125,7 +128,10 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
       faltas,
       "La base de Talento: dice la región us-east-1, y los datos solo pueden vivir en sa-east-1 (REGIONES_DE_LOS_DATOS)",
     );
-    assert.include(faltas, "ningún lugar dice la región sa-east-1, que REGIONES_DE_LOS_DATOS permite");
+    assert.include(
+      faltas,
+      "ningún lugar dice la región sa-east-1, que REGIONES_DE_LOS_DATOS permite",
+    );
   });
 
   it("RNF-PRI-06: un flujo con conexión a una base real que el inventario no nombra es una falta", () => {
@@ -192,14 +198,16 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
     );
   });
 
+  // Sin las llaves de GitHub alrededor (${{ … }}): lo que cuenta es el nombre del secreto.
   it("RNF-PRI-06: un flujo se conecta a una base real si lee un secreto de conexión, aunque su nombre se arme en la corrida", () => {
     const flujos = [
-      { nombre: "a.yml", texto: "env:\n  X: ${{ secrets.TALENTO_MIGRAR_CONEXION }}\n" },
-      { nombre: "b.yml", texto: "env:\n  X: ${{ secrets.BASE_DE_DATOS_URL_PADRON }}\n" },
-      { nombre: "c.yml", texto: "env:\n  X: ${{ secrets[matrix.secreto] }}\n" },
+      { nombre: "a.yml", texto: "env:\n  X: secrets.TALENTO_MIGRAR_CONEXION\n" },
+      { nombre: "b.yml", texto: "env:\n  X: secrets.BASE_DE_DATOS_URL_PADRON\n" },
+      { nombre: "c.yml", texto: "env:\n  X: secrets[matrix.secreto]\n" },
       {
         nombre: "d.yml",
-        texto: "env:\n  X: postgresql://postgres:clave@localhost:5432/postgres\n  Y: ${{ secrets.SUPABASE_ACCESS_TOKEN }}\n",
+        texto:
+          "env:\n  X: postgresql://postgres:clave@localhost:5432/postgres\n  Y: secrets.SUPABASE_ACCESS_TOKEN\n",
       },
     ];
     assert.deepStrictEqual(flujosConBaseReal(flujos), ["a.yml", "b.yml", "c.yml"]);
