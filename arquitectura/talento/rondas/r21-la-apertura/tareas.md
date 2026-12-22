@@ -145,7 +145,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   lista de afuera se le suman cuando se encienden (T76). Y Zoho, el buzón del
   equipo. Cumple: RNF-PRI-03.
   Hecho cuando: `destinatarios.test.ts` pasa sin Fly.io y con GitHub y Zoho. (hecha por FA, 2026-12-22)
-- [ ] T9 Las filas de `lugares`, cada una con el archivo que la prueba: la
+- [x] T9 Las filas de `lugares`, cada una con el archivo que la prueba: la
   base en São Paulo, lo que pasa por Cloudflare, Google, la copia diaria de
   Supabase, la copia de cada noche (apagada hasta el plan Team, decisión 13;
   su plazo, «unos 57 días mientras salgan cada noche», porque las 4 más
@@ -163,7 +163,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   solo con el registro abierto apagado (A3), y esa condición se escribe. Lo
   que sale del país dice adónde va. Necesita: T7, T8.
   Cumple: RNF-PRI-06, RNF-PRI-04.
-  Hecho cuando: `herramientas/inventario-de-datos-personales.test.ts` pasa.
+  Hecho cuando: `herramientas/inventario-de-datos-personales.test.ts` pasa. (hecha por FA, 2026-12-22)
 - [ ] T10 El paso 2 de la guía del administrador
   (`aplicaciones/servidor/supabase/LEEME.md`, «La copia de cada noche (A7)»)
   dice que A7 no se carga hasta que un administrador contrate el plan Team
