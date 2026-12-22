@@ -62,6 +62,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { catalogos, nombre } from "../catalogos.ts";
@@ -282,9 +283,13 @@ function Lista() {
     setSiguiente(r.datos.siguiente);
   }
 
+  // La ficha que se abrió tocando la lista: cerrarla es volver atrás, para que «Atrás» no la abra otra vez.
+  const abiertaDesdeLaLista = useRef<string | null>(null);
+
   function alTocar(e: MouseEvent<HTMLAnchorElement>, postulacionId: string) {
     if (!esClicSimple(e)) return;
     e.preventDefault();
+    abiertaDesdeLaLista.current = postulacionId;
     // La lista se queda donde estaba: elegir no la sube al principio.
     void navigate({
       to: "/avisos/$id/postulaciones/$postulacion",
@@ -293,8 +298,16 @@ function Lista() {
     });
   }
 
-  const cerrar = () =>
-    void navigate({ to: "/avisos/$id/postulaciones", params: { id }, resetScroll: false });
+  const cerrar = () => {
+    if (abiertaDesdeLaLista.current === elegida) return router.history.back();
+    // Se entró directo a la ficha: la lista toma su lugar en el historial.
+    void navigate({
+      to: "/avisos/$id/postulaciones",
+      params: { id },
+      resetScroll: false,
+      replace: true,
+    });
+  };
 
   const vacia = filas?.length === 0 && !hayFicha;
   return (
@@ -337,7 +350,9 @@ function Lista() {
       {fallo || vacia || !filas ? (
         // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
         enColumna ? (
-          <Outlet />
+          <Pila>
+            <Outlet />
+          </Pila>
         ) : null
       ) : (
         <ListaYDetalle
@@ -360,6 +375,7 @@ function Lista() {
           }
           nombreDelDetalle={texto("talento.postulantes.elegida")}
           detalle={enColumna ? <Outlet /> : null}
+          detalleEnPiezas
           sinElegir={texto("talento.postulantes.elija")}
           iconoSinElegir={<IconoUsuario />}
         />

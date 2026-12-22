@@ -41,7 +41,11 @@ test("RF-TAL-10: tras entrar otra cuenta en otra pestaña, «Atrás» no muestra
   browser,
 }) => {
   test.setTimeout(180_000);
-  const contexto = await browser.newContext({ baseURL: ORIGEN, locale: "es-PE" });
+  const contexto = await browser.newContext({
+    baseURL: ORIGEN,
+    locale: "es-PE",
+    viewport: { width: 1280, height: 800 },
+  });
   const a = await contexto.newPage();
   await entrarComo(a, e.duena);
   const { id, persona } = e.postulaciones.enviada;
@@ -49,7 +53,12 @@ test("RF-TAL-10: tras entrar otra cuenta en otra pestaña, «Atrás» no muestra
   await a.goto(`/avisos/${e.aviso}/postulaciones`);
   await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).click();
   await expect(a.getByText(persona.name)).toBeVisible();
-  await a.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
+  // La ficha queda en el historial: de ella se va a otra página por el menú, sin recargar.
+  await a
+    .getByRole("navigation")
+    .first()
+    .getByRole("link", { name: texto("talento.avisos.titulo") })
+    .click();
   await expect(a.getByText(persona.name)).toHaveCount(0);
 
   // La misma sesión del navegador pasa a ser de otra cuenta, en otra pestaña.
@@ -75,7 +84,11 @@ test("RF-TAL-10: tras «Salir» desde Mi cuenta, «Atrás» no muestra la ficha 
   browser,
 }) => {
   test.setTimeout(180_000);
-  const contexto = await browser.newContext({ baseURL: ORIGEN, locale: "es-PE" });
+  const contexto = await browser.newContext({
+    baseURL: ORIGEN,
+    locale: "es-PE",
+    viewport: { width: 1280, height: 800 },
+  });
   const a = await contexto.newPage();
   await entrarComo(a, e.duena);
   const { id, persona } = e.postulaciones.enviada;
@@ -83,9 +96,8 @@ test("RF-TAL-10: tras «Salir» desde Mi cuenta, «Atrás» no muestra la ficha 
   await a.goto(`/avisos/${e.aviso}/postulaciones`);
   await a.locator(`a[href="/avisos/${e.aviso}/postulaciones/${id}"]`).click();
   await expect(a.getByText(persona.name)).toBeVisible();
-  await a.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
   // Sin recargar la web: por el menú de la cuenta hasta Mi cuenta, y allí «Salir».
-  await a.getByRole("button", { name: texto("talento.menu.cuenta"), exact: true }).click();
+  await a.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
   await a.getByRole("link", { name: texto("talento.menu.mi_cuenta") }).click();
   await a
     .getByRole("main")
@@ -94,7 +106,7 @@ test("RF-TAL-10: tras «Salir» desde Mi cuenta, «Atrás» no muestra la ficha 
   await expect(a).toHaveURL(`${ORIGEN}/`);
 
   await redLenta(a);
-  // Atrás: Mi cuenta, la lista y la ficha.
+  // Atrás: Mi cuenta, la ficha y la lista.
   for (let i = 0; i < 3; i++) {
     await a.goBack();
     await a.waitForTimeout(400);

@@ -649,6 +649,8 @@ export const listaYDetalle = tv({
       true: { lista: "max-desktop:hidden" },
       false: { detalle: "max-desktop:hidden desktop:pb-6" },
     },
+    // El detalle hecho de varias piezas, sin barra al pie: van separadas y con aire abajo.
+    enPiezas: { true: { detalle: "gap-4 desktop:pb-6" } },
   },
   defaultVariants: { elegido: false },
 });
@@ -845,7 +847,7 @@ export const listaDeFilas = tv({
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
       "first:rounded-t-card last:rounded-b-card",
       // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
-      "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--color-foreground)]",
+      "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
     ],
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
@@ -891,9 +893,11 @@ export const panelLateral = tv({
       "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
       "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
       "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
+      // Solo abierto: la cabecera queda fija y lo que se desplaza es el cuerpo, así «Cerrar» no se va.
+      "open:flex open:flex-col",
     ],
-    cabecera: "flex items-start justify-between gap-4 border-b border-border px-4 py-4",
-    cuerpo: "flex flex-col gap-6 px-4 py-6 overflow-y-auto",
+    cabecera: "flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-4",
+    cuerpo: "flex min-h-0 flex-1 flex-col gap-6 px-4 py-6 overflow-y-auto",
   },
 });
 

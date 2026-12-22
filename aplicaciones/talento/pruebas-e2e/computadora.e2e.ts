@@ -196,3 +196,52 @@ test("RF-TAL-10: girar la tableta con una ficha abierta no la vuelve a leer", as
   await page.waitForTimeout(800);
   expect(leidas).toHaveLength(1);
 });
+
+test("EX-18: la fila elegida se marca con un filete, no solo con color", async ({ page }) => {
+  await enLaLista(page);
+  const enlace = page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`);
+  await enlace.click();
+  await expect(enlace).toHaveAttribute("aria-current", "true");
+  const sombra = () =>
+    enlace.evaluate((a) => getComputedStyle(a.closest("li") as HTMLElement).boxShadow);
+  await expect.poll(sombra).not.toBe("none");
+});
+
+test("EX-08: en la computadora, las piezas de la ficha al lado van separadas", async ({ page }) => {
+  await enLaLista(page);
+  await page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`).click();
+  const ficha = alLado(page);
+  const respuesta = ficha.getByRole("region", { name: texto("talento.postulante.responder") });
+  const estado = ficha.getByText(texto("talento.situacion_negocio.enviada"), { exact: true });
+  const caja = await respuesta.boundingBox();
+  const antes = await estado.boundingBox();
+  expect((caja?.y ?? 0) - ((antes?.y ?? 0) + (antes?.height ?? 0))).toBeGreaterThanOrEqual(8);
+});
+
+test("EX-08: en el teléfono, cerrar la ficha y volver atrás no la abre otra vez", async ({
+  page,
+}) => {
+  await entrarComo(page, e.duena);
+  const { id } = e.postulaciones.enviada;
+  await page.goto(`/avisos/${e.aviso}/postulaciones`);
+  await page.locator(`a[href="${fichaDe(id)}"]`).click();
+  const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
+  await expect(panel).toBeHidden();
+  await page.goBack();
+  await page.waitForTimeout(800);
+  await expect(page).not.toHaveURL(`${ORIGEN}${fichaDe(id)}`);
+  await expect(panel).toBeHidden();
+});
+
+test("EX-08: en el teléfono, «Cerrar» sigue a la vista al bajar por la ficha", async ({ page }) => {
+  await entrarComo(page, e.duena);
+  await page.goto(fichaDe(e.postulaciones.meInteresa.id));
+  const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
+  const cerrar = panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") });
+  await panel
+    .getByRole("heading", { name: texto("talento.mis_postulaciones.que_paso") })
+    .scrollIntoViewIfNeeded();
+  await expect(cerrar).toBeInViewport();
+});

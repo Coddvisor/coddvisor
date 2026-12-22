@@ -31,6 +31,8 @@ export interface PropsDeListaYDetalle {
   readonly nombreDelDetalle: string;
   /** Lo elegido, ya armado, o null si no hay nada elegido. */
   readonly detalle: ReactNode | null;
+  /** El detalle son varias piezas sueltas y no lleva barra al pie: van separadas y con aire abajo. */
+  readonly detalleEnPiezas?: boolean;
   /** Lo que dice el lado del detalle mientras no hay nada elegido. */
   readonly sinElegir: string;
   /** Un ícono del catálogo para el lado sin elegir; decorativo. */
@@ -45,10 +47,11 @@ export function ListaYDetalle({
   pie,
   nombreDelDetalle,
   detalle,
+  detalleEnPiezas,
   sinElegir,
   iconoSinElegir,
 }: PropsDeListaYDetalle) {
-  const s = listaYDetalle({ elegido: detalle !== null });
+  const s = listaYDetalle({ elegido: detalle !== null, enPiezas: detalleEnPiezas });
   return (
     <div className={s.raiz()}>
       <div className={s.lista()}>
