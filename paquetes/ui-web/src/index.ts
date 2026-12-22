@@ -67,6 +67,7 @@ export {
 } from "./ListaParaElegir.tsx";
 export {
   type ElementoDeLaLista,
+  hayLadoALado,
   ListaYDetalle,
   type PropsDeListaYDetalle,
   useLadoALado,

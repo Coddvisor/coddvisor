@@ -44,13 +44,14 @@ async function enLaLista(page: Page) {
   });
   await page.setViewportSize(COMPUTADORA);
   await page.goto(`/avisos/${e.aviso}/postulaciones`);
-  await expect(filas(page)).toHaveCount(5);
+  await expect(enlaces(page)).toHaveCount(4);
   return leidas;
 }
 
 const filas = (page: Page) =>
   page.getByRole("list", { name: texto("talento.postulantes.titulo") }).getByRole("listitem");
-const enlaces = (page: Page) => filas(page).getByRole("link");
+// Los enlaces a las fichas, por su dirección: valen con la lista armada de cualquier forma.
+const enlaces = (page: Page) => page.locator(`a[href^="/avisos/${e.aviso}/postulaciones/"]`);
 const alLado = (page: Page) =>
   page.getByRole("complementary", { name: texto("talento.postulantes.elegida") });
 const fichaDe = (id: string) => `/avisos/${e.aviso}/postulaciones/${id}`;
@@ -66,7 +67,6 @@ test("RF-TAL-10: a 1280 px ninguna ficha se abre sola", async ({ page }) => {
 test("RF-TAL-10: pasar el puntero por una fila no gasta una lectura; tocarla abre su ficha", async ({
   page,
 }) => {
-  test.fail();
   const leidas = await enLaLista(page);
   for (const enlace of await enlaces(page).all()) {
     await enlace.hover();
@@ -98,6 +98,33 @@ test("RF-TAL-21: de la más reciente a la más antigua, sin «Ordenar por», con
 
   await enlaces(page).first().click();
   await expect(alLado(page).getByRole("heading").first()).toBeVisible();
-  await expect(filas(page)).toHaveCount(5);
+  await expect(filas(page)).toHaveCount(4);
   await expect(filas(page).first()).toBeVisible();
+});
+
+test("RF-TAL-10: la dirección de antes lleva a la ficha de su aviso, pidiéndola una sola vez", async ({
+  page,
+}) => {
+  const leidas = await enLaLista(page);
+  const { id } = e.postulaciones.enviada;
+  await page.goto(`/postulaciones/${id}`);
+  await expect(page).toHaveURL(`${ORIGEN}${fichaDe(id)}`);
+  await expect(page.getByText(e.postulaciones.enviada.persona.name)).toBeVisible();
+  expect(leidas).toHaveLength(1);
+});
+
+test("RF-TAL-10: en el teléfono, entrar directo a una ficha no pide la lista; se pide al volver a ella", async ({
+  page,
+}) => {
+  await entrarComo(page, e.duena);
+  const listas: string[] = [];
+  page.on("request", (p) => {
+    if (p.url().includes(`/negocio/avisos/${e.aviso}/postulaciones`)) listas.push(p.url());
+  });
+  await page.goto(fichaDe(e.postulaciones.enviada.id));
+  await expect(page.getByText(e.postulaciones.enviada.persona.name)).toBeVisible();
+  expect(listas).toEqual([]);
+  await page.getByRole("link", { name: texto("talento.postulante.volver") }).click();
+  await expect(enlaces(page)).toHaveCount(4);
+  expect(listas).toHaveLength(1);
 });

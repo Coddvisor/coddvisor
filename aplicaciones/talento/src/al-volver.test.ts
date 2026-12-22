@@ -51,7 +51,9 @@ async function abierta(preparar: (s: ReturnType<typeof servidor>) => void = () =
   preparar(s);
   const router = createRouter({
     routeTree: base.routeTree,
-    history: createMemoryHistory({ initialEntries: [`/postulaciones/${POSTULACION}`] }),
+    history: createMemoryHistory({
+      initialEntries: [`/avisos/${AVISO}/postulaciones/${POSTULACION}`],
+    }),
   });
   await router.load();
   const documento = Object.assign(new EventTarget(), { visibilityState: "visible" });
@@ -110,7 +112,9 @@ describe("RF-TAL-10: volver mientras la primera página todavía carga", () => {
     const s = servidor();
     const router = createRouter({
       routeTree: base.routeTree,
-      history: createMemoryHistory({ initialEntries: [`/postulaciones/${POSTULACION}`] }),
+      history: createMemoryHistory({
+        initialEntries: [`/avisos/${AVISO}/postulaciones/${POSTULACION}`],
+      }),
     });
     const ventana = new EventTarget();
     seguirElRegreso(router, {

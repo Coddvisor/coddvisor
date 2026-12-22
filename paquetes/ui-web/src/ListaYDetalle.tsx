@@ -82,11 +82,15 @@ function suscribir(avisar: () => void): () => void {
   return () => consulta?.removeEventListener("change", avisar);
 }
 
+/**
+ * Lo mismo que useLadoALado, fuera de un componente: para el cargador de una ruta, que no pide la lista si
+ * no se va a ver (R12, decisión 8).
+ */
+export function hayLadoALado(): boolean {
+  return consultaDelLado()?.matches ?? false;
+}
+
 /** Si la pantalla tiene ancho para la lista y el detalle lado a lado. En el servidor, no. */
 export function useLadoALado(): boolean {
-  return useSyncExternalStore(
-    suscribir,
-    () => consultaDelLado()?.matches ?? false,
-    () => false,
-  );
+  return useSyncExternalStore(suscribir, hayLadoALado, () => false);
 }

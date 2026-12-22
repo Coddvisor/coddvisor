@@ -341,10 +341,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
   `/leer`, el orden va de la más reciente a la más antigua y no hay
   «Ordenar por». Cumple: RF-TAL-10, RF-TAL-21. Hecho cuando: fallan porque
   la lista y la ficha todavía no van lado a lado. (hecha por FA, 2026-12-22)
-- [ ] T70 La ficha como ruta hija, `/avisos/$id/postulaciones/$postulacion`,
+- [x] T70 La ficha como ruta hija, `/avisos/$id/postulaciones/$postulacion`,
   con `preload: false`, y `/postulaciones/$id` lleva ahí. Necesita: T37.
   Cumple: RF-TAL-10. Hecho cuando: el caso del puntero de T69 pasa sin la
-  marca.
+  marca. (hecha por FA, 2026-12-22)
 - [ ] T71 Postulantes, 1: la lista y la ficha lado a lado desde 980 px, y la
   ficha en un panel en el celular. Cada fila dice lo que la lista trae sin
   gastar lecturas. Necesita: T70. Cumple: RF-TAL-10, RF-TAL-21, EX-08. Hecho

@@ -56,7 +56,7 @@ afterEach(() => {
 describe("RF-TAL-13: la conversación se pide junto con el seguimiento", () => {
   it("RF-TAL-13: a la que le interesa, los mensajes no esperan al seguimiento, y se piden una vez", async () => {
     const s = servidor({ leida: "me_interesa", seguimiento: "me_interesa" });
-    const p = await abrir(`/postulaciones/${ID}`);
+    const p = await abrir(`/avisos/${AVISO}/postulaciones/${ID}`);
     expect(s.antesDelSeguimiento).toContain(MENSAJES);
     expect(s.veces(MENSAJES)).toBe(1);
     expect(p.mensajes()).not.toBeNull();
@@ -64,14 +64,14 @@ describe("RF-TAL-13: la conversación se pide junto con el seguimiento", () => {
 
   it("RF-TAL-13: sin «Me interesa» no se piden mensajes", async () => {
     const s = servidor({ leida: "enviada", seguimiento: "enviada" });
-    const p = await abrir(`/postulaciones/${ID}`);
+    const p = await abrir(`/avisos/${AVISO}/postulaciones/${ID}`);
     expect(s.veces(MENSAJES)).toBe(0);
     expect(p.mensajes()).toBeNull();
   });
 
   it("RF-TAL-13: si el seguimiento ya dice «Me interesa» y lo leído no, los mensajes se piden igual", async () => {
     const s = servidor({ leida: "enviada", seguimiento: "me_interesa" });
-    const p = await abrir(`/postulaciones/${ID}`);
+    const p = await abrir(`/avisos/${AVISO}/postulaciones/${ID}`);
     expect(s.veces(MENSAJES)).toBe(1);
     expect(p.mensajes()).not.toBeNull();
   });
