@@ -88,14 +88,35 @@ describe("RNF-PRO-05, BD-15: cada carpeta llega solo a su base (D3)", () => {
   // La base del ERP nace sin el esquema empleo: después de su retiro, una
   // migración que lo nombre la detiene. Pasó el 22-dic-2026: #594 (R8) y #578,
   // que cerró la carpeta, pasaron cada una por su lado y chocaron en main.
-  it("después del retiro, ninguna migración que nombra el esquema empleo llega al ERP", async () => {
-    const despues = (await migracionesDe("gestion")).filter((m) => m.nombre > RETIRO);
-    assert.deepStrictEqual(
-      despues
-        .filter((m) => todoElCodigo(m.sql).some((c) => /\bempleo\./i.test(c)))
-        .map((m) => m.nombre),
-      [],
+  const deEmpleoTrasElRetiro = async (raiz?: string) => {
+    const lista = await migracionesDe("gestion", raiz);
+    assert.include(
+      lista.map((m) => m.nombre),
+      RETIRO,
     );
+    return lista
+      .filter((m) => m.nombre > RETIRO)
+      .filter((m) => todoElCodigo(m.sql).some((c) => /\bempleo\./i.test(c)))
+      .map((m) => m.nombre);
+  };
+
+  it("después del retiro, ninguna migración que nombra el esquema empleo llega al ERP", async () => {
+    assert.deepStrictEqual(await deEmpleoTrasElRetiro(), []);
+  });
+
+  it("una de Talento en una carpeta que llega al ERP se ve, también dentro de una función; un comentario no cuenta", async () => {
+    const raiz = await raizCon({
+      [`migraciones-gestion/${RETIRO}`]: "drop schema empleo cascade;",
+      "migraciones/20270105000000_en_lo_despachado.sql": "alter table empleo.aviso add x int;",
+      "migraciones-comun/20270105000001_en_una_funcion.sql":
+        "create function nucleo.f() returns int language sql as $$ select 1 from empleo.aviso $$;",
+      "migraciones-comun/20270105000002_comentario.sql": "-- como empleo.aviso\nselect 1;",
+      "migraciones-talento-comunidad/20270105000003_en_su_carpeta.sql": "drop table empleo.aviso;",
+    });
+    assert.deepStrictEqual(await deEmpleoTrasElRetiro(raiz), [
+      "20270105000000_en_lo_despachado.sql",
+      "20270105000001_en_una_funcion.sql",
+    ]);
   });
 
   it("las carpetas de verdad no tienen faltas", async () => {
