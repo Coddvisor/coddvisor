@@ -452,7 +452,7 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
  * página), y `metodo` el método con que se pide (en la comunidad, un HEAD se
  * pide como GET).
  */
-function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: ArrayBuffer | null): Request {
+function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: Uint8Array<ArrayBuffer> | null): Request {
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
     method: metodo,
@@ -744,7 +744,7 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   const metodo = pedido.method === "HEAD" ? "GET" : pedido.method;
   // El cuerpo se lee hasta su tope, y solo su lectura se atrapa: si quien pidió
   // cortó el envío a mitad, no tumba al Worker, como en Talento.
-  let cuerpo: ArrayBuffer | null = null;
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
   if (metodo !== "GET") {
     try {
       cuerpo = await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
