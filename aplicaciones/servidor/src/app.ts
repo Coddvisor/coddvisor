@@ -13,7 +13,7 @@ import {
   rutasDeIdentidad,
 } from "@coddvisor/identidad/servidor";
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
+import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
@@ -64,15 +64,18 @@ export function crearApp({
   const portero = crearPortero(entorno.PORTERO_LLAVE);
   const app = new OpenAPIHono();
 
-  // Nada privado en caché (RF-TAL-01).
+  // Nada privado en caché (RF-TAL-01). De lo público, solo lo que salió bien:
+  // un error que una ruta pública devuelve (ese aviso ya no existe) tampoco se
+  // guarda en el camino (EX-04). Este intermediario corre después de alFallar,
+  // así que cubre lo lanzado y lo devuelto.
   app.use("*", async (c, next) => {
     await next();
-    if (c.req.path.startsWith(PUBLICO)) return;
+    if (c.req.path.startsWith(PUBLICO) && c.res.status < 400) return;
     try {
-      c.res.headers.set("cache-control", "private, no-store");
+      c.res.headers.set("cache-control", SIN_CACHE);
     } catch {
       const copia = new Response(c.res.body, c.res);
-      copia.headers.set("cache-control", "private, no-store");
+      copia.headers.set("cache-control", SIN_CACHE);
       c.res = copia;
     }
   });
@@ -120,12 +123,6 @@ export function crearApp({
   );
 
   app.notFound(() => respuestaDeProblema(404, "identidad.errores.no_encontrado"));
-  // Un error de quien pide (un cuerpo que no es JSON, por ejemplo) es 400, no
-  // un error del servidor: no cuenta en las alarmas de 5xx.
-  app.onError((e) => {
-    if (e instanceof HTTPException && e.status >= 400 && e.status < 500)
-      return respuestaDeProblema(400, "identidad.errores.datos_invalidos");
-    return respuestaDeProblema(500, "identidad.errores.algo_fallo");
-  });
+  app.onError(alFallar);
   return app;
 }

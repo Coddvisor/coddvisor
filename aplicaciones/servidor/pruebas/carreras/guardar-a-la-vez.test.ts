@@ -24,7 +24,7 @@ let t: TalentoEnSupabase;
 
 /** Lo que espera cada transacción de la prueba por un candado (ver arriba). */
 const ESPERA = "30s";
-const NO_SE_ARMO = "talento.errores.intente_de_nuevo";
+const NO_SE_ARMO = "identidad.errores.intente_de_nuevo";
 
 beforeAll(async () => {
   google = await iniciarGoogleFalso();

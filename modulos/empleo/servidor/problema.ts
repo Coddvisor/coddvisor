@@ -165,18 +165,10 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       if ((error.constraint_name ?? error.constraint) === "entrevista_una_vigente")
         return { status: 409, clave: "talento.errores.entrevista_vigente" };
       return null;
-    case "40P01":
-    case "55P03":
-    case "40001":
-    case "57014":
-    case "QUEUE_TIMEOUT":
-      // Dos operaciones se cruzaron sobre lo mismo (un bloqueo mutuo, un
-      // candado que no esperó, una serialización), una consulta pasó su tope
-      // de tiempo (BASE_DE_DATOS_SEGUNDOS_POR_CONSULTA), o el pedido esperó
-      // demasiado una conexión libre (QUEUE_TIMEOUT, de postgres.js, antes de
-      // empezar): la base deshizo esta o ni la empezó, y nada quedó a medias.
-      // Se puede repetir con el mismo op_id.
-      return { status: 503, clave: "talento.errores.intente_de_nuevo" };
+    // Los cinco fallos de la base que se repiten (40P01, 40001, 55P03, 57014,
+    // QUEUE_TIMEOUT) no se traducen aquí: devuelven null, la ruta vuelve a
+    // lanzar el error y alFallar, en el servidor, responde 503
+    // identidad.errores.intente_de_nuevo para todo Coddvisor (RNF-DIS-03).
     default:
       if (typeof error.code === "string" && DATOS_INVALIDOS.has(error.code))
         return { status: 400, clave: "talento.errores.datos_invalidos" };
