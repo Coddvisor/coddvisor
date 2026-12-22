@@ -1135,14 +1135,17 @@ anotadas con quién, cuándo y qué; mirar las cifras sumadas no se anota. Lo
 anotado solo se anexa. Pasados 2 años, la anotación sigue, sin quién, y
 tampoco dice quién resolvió el caso.
 (Decidido por la fundadora el 10-dic-2026.) Lo anotado prueba una lectura
-real: un pedido que el navegador marca como venido de otro sitio (un enlace o
-un formulario de otra página) no cuenta con la sesión en las rutas privadas de
+real: un pedido que el navegador marca como venido de otro sitio o de otra
+dirección de Coddvisor (un enlace o un formulario de otra página, también de
+la comunidad o del panel) no cuenta con la sesión en las rutas privadas de
 avisos y postulaciones, las del equipo, las del negocio y las de la persona.
 Responde como sin
 sesión y no deja huella: ni la lectura del equipo ni la vista del negocio a
 una conversación (RF-TAL-13). (Cambio del 20-dic-2026, a aprobar por la
 fundadora: antes, la cookie de la sesión viajaba en ese pedido y la lectura
-quedaba anotada.)
+quedaba anotada. El 21-dic-2026 se sumó la otra dirección de Coddvisor, que
+el navegador marca «same-site»: la web de Talento siempre pide desde su
+propio origen.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
 cambia un administrador del repositorio. Los 2 años del nombre en lo
@@ -1168,7 +1171,8 @@ anotado también son un dato.
   administrar, entonces no se acepta: solo se da por el flujo revisado.
 - Dado una persona del equipo con el rol de revisar, o una que se sumó desde el
   panel, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
-- Dado un pedido marcado como venido de otro sitio, con la cookie de una
+- Dado un pedido marcado como venido de otro sitio o de otra dirección de
+  Coddvisor, con la cookie de una
   persona del equipo, del negocio o de quien postula, cuando abre la cola o
   los mensajes del negocio o Mis postulaciones, entonces responde como sin
   sesión y no queda anotada ninguna lectura ni vista; el mismo pedido desde la
