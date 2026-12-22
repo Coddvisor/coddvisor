@@ -260,3 +260,9 @@ Aclaraciones del 11-dic-2026 que siguen o cambiaron:
 - ¿Cómo sabe la web nueva quién entró? Por la entrada nueva de
   app.coddvisor.com, con la identidad del monorepo, que construye «Entrar con
   Google». Sin puente con la sesión de `sistema/`. (FE, 2026-12-11)
+- Al corregir «Medios de cobro»: ¿qué permisos pide la fila «Ajustes»?
+  Ninguno (`'{}'`): el encargado, el vendedor y el contador ven los medios de
+  cobro y solo el dueño los cambia, así que todo integrante entra y cada parte
+  muestra lo que su rol puede. «Inicio» pide `ventas.vender` o
+  `ventas.vender_por_monto`. Cambia D8 del plan; lo que hace la función no
+  cambia. FA, 2026-12-20 (modo cambio).
