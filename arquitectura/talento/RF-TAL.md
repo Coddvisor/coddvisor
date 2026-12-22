@@ -125,7 +125,22 @@ empezaba ese día. La Ficha queda como no funcional, en RNF-SEG-07.)
 oficial del país, y la pantalla dice que es el primer local y que los demás se
 suman después (RF-TAL-32). Antes, el distrito se escribía.)
 
-**De fábrica.** Nada: es igual en todo negocio.
+El RUC se revisa al escribirlo con la regla del país (en el Perú, once
+números, un prefijo conocido y su dígito verificador), sin consultar a la
+SUNAT; si no pasa, no nace nada y el error sale junto al campo. La dueña
+principal lo corrige mientras el negocio no haya enviado ningún aviso a
+publicar, con la misma revisión y la misma regla de un RUC, un negocio, y la
+corrección queda anotada con quién, cuándo y el RUC anterior. Lo que se supo
+del RUC anterior (su consulta, su razón social) no vale para el nuevo. Una
+cuenta abre negocios hasta un tope: cuentan los que abrió y donde sigue siendo
+la dueña principal; los negocios donde la invitaron no cuentan. (Cambio
+del 20-dic-2026, R29, aprobado por FA el 22-dic-2026: antes, el RUC entraba sin
+revisar, no se podía corregir y una cuenta abría negocios sin límite.)
+
+**De fábrica.** Con fecha, como regla de identidad: los negocios que abre una
+cuenta (3, confirmado por FA el 22-dic-2026 en la duda 1 de R29). La regla
+del RUC es del paquete
+del país.
 
 **Casos que cubre su prueba:**
 
@@ -155,6 +170,24 @@ suman después (RF-TAL-32). Antes, el distrito se escribía.)
   último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
   y postular no piden elegir. Puede cambiar de negocio sin volver a entrar.
   (R24; se cumple cuando se construya: hasta entonces rige el caso anterior.)
+- Dado un RUC con espacios o guiones, cuando se registra, entonces se guarda
+  solo con sus números. (R29, aprobado por FA el 22-dic-2026.)
+- Dado un RUC con el dígito verificador mal, con menos números o con un
+  prefijo que el país no conoce, cuando se registra, entonces no nace ningún
+  negocio y el error sale junto al campo del RUC. (R29, aprobado por FA el 22-dic-2026.)
+- Dado una cuenta que ya abrió los negocios de su tope, cuando abre otro,
+  entonces no nace nada y lee a quién escribir. Dos aperturas a la vez de una
+  cuenta a un negocio del tope dejan una sola. Repetir una apertura con su
+  número de operación no choca con el tope. Un negocio que abrió y donde ya
+  no es la dueña principal no cuenta. (R29, aprobado por FA el 22-dic-2026.)
+- Dado una cuenta invitada a varios negocios, cuando abre el suyo, entonces
+  esas invitaciones no cuentan para el tope. (R29, aprobado por FA el 22-dic-2026.)
+- Dado la dueña principal de un negocio sin ningún aviso enviado a publicar,
+  cuando corrige su RUC, entonces el negocio queda con el RUC nuevo y la
+  corrección queda anotada. Con un aviso enviado, o sin ser la dueña
+  principal, no se corrige. Si el RUC nuevo ya tiene un negocio, lee lo mismo
+  que al registrar. Una consulta del RUC anterior no sirve para publicar con
+  el nuevo. (R29, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-03 Sueldo y unidad obligatorios, nunca bajo el mínimo
 
@@ -233,6 +266,14 @@ que no responde. Ningún RUC publica sin pasar por el padrón. (Cambio del
 10-dic-2026, R9: salió la regla que daba por activo un RUC que empieza con
 99 en una base marcada de prueba, porque ya no hay base de prueba.)
 
+Para el RUC de una empresa, la carga del padrón guarda la razón social que
+dice la SUNAT, solo de los RUC que tienen un negocio, y lo público la muestra
+debajo del nombre que escribió el negocio. Al publicar, el RUC que no está en
+el padrón se dice así («no figura en la SUNAT, revíselo»), distinto del RUC de
+baja o no habido. (Cambio del 20-dic-2026, R29, aprobado por FA el 22-dic-2026:
+antes, lo público mostraba solo el nombre escrito y nadie lo comparaba con la
+SUNAT, y el RUC que no existe leía el mismo texto que el de baja.)
+
 **De fábrica.** Con fecha, en la política de empleo: las horas entre una
 consulta del RUC y la siguiente (24). Con fecha, como dato del país que
 siembra su paquete: los días que puede tener el padrón antes de que la
@@ -265,6 +306,14 @@ consulta cuente como que no responde (3 en el Perú).
   Con un padrón dentro del plazo, la consulta responde con ese padrón.
 - Dado un RUC que no está en el padrón, empiece con lo que empiece, cuando
   se publica, entonces se rechaza como un RUC que no existe.
+- Dado ese rechazo, entonces el negocio lee que el RUC no figura en la SUNAT y
+  que lo revise, y si todavía puede corregirlo (RF-TAL-02), el enlace para
+  hacerlo. (R29, aprobado por FA el 22-dic-2026.)
+- Dado un negocio con RUC de empresa, cuando corre la carga del padrón,
+  entonces queda su razón social de la SUNAT y su ficha pública la muestra
+  debajo del nombre escrito. Con un RUC que el catálogo del país no marca de
+  persona jurídica (en el Perú, por ejemplo, el que empieza con 10), no se
+  guarda ni se muestra ninguna razón social. (R29, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-05 Las publicaciones salen del plan
 
@@ -315,7 +364,11 @@ motivo de una lista cerrada. (Decisión D4 de la fundadora, del 6-dic-2026.)
 (Cambio del 11-dic-2026: antes, desde R14 ese mismo día, el primer aviso de
 un negocio que abrió un cargo de apoyo no se aprobaba sin la Ficha RUC.)
 También esperan al equipo los avisos de RF-TAL-36. (Cambio del 17-dic-2026, a
-aprobar por la fundadora.)
+aprobar por la fundadora.) El caso del primer aviso de una empresa muestra, al
+lado del nombre escrito, su RUC y la razón social del padrón (RF-TAL-04), y no
+se aprueba antes de que la carga del padrón la mire; si la miró y no la pudo
+leer, el caso lo dice y el equipo la mira en la consulta pública de la SUNAT. (Cambio del 20-dic-2026,
+R29, aprobado por FA el 22-dic-2026: antes, el equipo veía solo el nombre escrito.)
 
 **De fábrica.** Quién forma el equipo es una lista que cambia un
 administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
@@ -339,6 +392,11 @@ de entrar al equipo.)
   cola.
 - Dado un aviso rechazado sin su motivo, cuando se guarda, entonces la base
   lo impide, aunque el programa lo intente.
+- Dado el primer aviso de una empresa, cuando el equipo abre su caso,
+  entonces ve el RUC y la razón social del padrón al lado del nombre escrito;
+  si la carga todavía no la miró, el caso lo dice y aprobar se niega; si la
+  miró y no la pudo leer, el caso pide mirarla en la consulta pública de la
+  SUNAT y aprobar se puede. (R29, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-07 La lista pública se ve sin cuenta
 
