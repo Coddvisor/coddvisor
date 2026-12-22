@@ -57,7 +57,6 @@ const alLado = (page: Page) =>
 const fichaDe = (id: string) => `/avisos/${e.aviso}/postulaciones/${id}`;
 
 test("RF-TAL-10: a 1280 px ninguna ficha se abre sola", async ({ page }) => {
-  test.fail();
   const leidas = await enLaLista(page);
   await expect(alLado(page)).toContainText(texto("talento.postulantes.elija"));
   await page.waitForTimeout(800);
@@ -82,7 +81,6 @@ test("RF-TAL-10: pasar el puntero por una fila no gasta una lectura; tocarla abr
 test("RF-TAL-21: de la más reciente a la más antigua, sin «Ordenar por», con la ficha al lado", async ({
   page,
 }) => {
-  test.fail();
   await enLaLista(page);
   const { datos } = await api<PostulacionesDelAviso>(
     page,
@@ -124,7 +122,31 @@ test("RF-TAL-10: en el teléfono, entrar directo a una ficha no pide la lista; s
   await page.goto(fichaDe(e.postulaciones.enviada.id));
   await expect(page.getByText(e.postulaciones.enviada.persona.name)).toBeVisible();
   expect(listas).toEqual([]);
-  await page.getByRole("link", { name: texto("talento.postulante.volver") }).click();
+  await page.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
   await expect(enlaces(page)).toHaveCount(4);
   expect(listas).toHaveLength(1);
+});
+
+test("RF-TAL-10: en el teléfono la ficha va en un panel, y Escape en su confirmación no lo cierra", async ({
+  page,
+}) => {
+  await entrarComo(page, e.duena);
+  await page.goto(`/avisos/${e.aviso}/postulaciones`);
+  await page.locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`).click();
+  const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
+  await expect(panel).toBeVisible();
+  // Con la entrevista aceptada, responder pregunta antes.
+  await panel.getByRole("button", { name: texto("talento.postulante.esta_vez_no") }).click();
+  await panel.getByRole("radio").first().check();
+  await panel.getByRole("button", { name: texto("talento.postulante.enviar_no") }).click();
+  const confirmacion = page.getByRole("heading", {
+    name: texto("talento.postulante.cancela_entrevista_titulo"),
+  });
+  await expect(confirmacion).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirmacion).toBeHidden();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(`${ORIGEN}/avisos/${e.aviso}/postulaciones`);
 });

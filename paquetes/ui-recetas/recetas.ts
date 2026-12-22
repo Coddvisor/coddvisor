@@ -844,6 +844,8 @@ export const listaDeFilas = tv({
       "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
       "first:rounded-t-card last:rounded-b-card",
+      // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
+      "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--color-foreground)]",
     ],
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",

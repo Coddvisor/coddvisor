@@ -93,6 +93,7 @@ export {
   useMensajePasajero,
 } from "./MensajePasajero.tsx";
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
+export { esClicSimple } from "./navegacion.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";

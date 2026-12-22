@@ -20,7 +20,9 @@ export interface ElementoDeLaLista {
 export interface PropsDeListaYDetalle {
   /** Cómo se llama la lista, para el lector de pantalla. */
   readonly nombreDeLaLista: string;
-  readonly elementos: readonly ElementoDeLaLista[];
+  readonly elementos?: readonly ElementoDeLaLista[];
+  /** En vez de los elementos, una lista ya armada con su nombre, como ListaDeFilas. */
+  readonly lista?: ReactNode;
   /** Lo que va si la lista no tiene nada: una pantalla vacía. */
   readonly vacio?: ReactNode;
   /** Lo que va al pie de la lista: «Ver más», un error al cargar más. */
@@ -37,7 +39,8 @@ export interface PropsDeListaYDetalle {
 
 export function ListaYDetalle({
   nombreDeLaLista,
-  elementos,
+  elementos = [],
+  lista,
   vacio,
   pie,
   nombreDelDetalle,
@@ -49,7 +52,9 @@ export function ListaYDetalle({
   return (
     <div className={s.raiz()}>
       <div className={s.lista()}>
-        {elementos.length === 0 && vacio ? (
+        {lista ? (
+          lista
+        ) : elementos.length === 0 && vacio ? (
           vacio
         ) : (
           <ul className={s.elementos()} aria-label={nombreDeLaLista}>

@@ -131,3 +131,17 @@ export const TOQUES: Readonly<Record<string, string>> = {
   para_la_proxima: "talento.postulante.para_la_proxima",
   esta_vez_no: "talento.postulante.esta_vez_no",
 };
+
+/**
+ * La lista tras leer de nuevo su primera página: lo recién leído manda, y lo cargado con «Ver más» sigue
+ * detrás. Una fila que ya no está dentro del tramo recién leído sale.
+ */
+export function unirPaginas<F extends { readonly id: string; readonly enviadaEn: string }>(
+  nuevas: readonly F[],
+  antes: readonly F[],
+): F[] {
+  const corte = nuevas.at(-1)?.enviadaEn;
+  if (corte === undefined || antes.length <= nuevas.length) return [...nuevas];
+  const leidas = new Set(nuevas.map((f) => f.id));
+  return [...nuevas, ...antes.filter((f) => !leidas.has(f.id) && f.enviadaEn < corte)];
+}
