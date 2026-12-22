@@ -18,6 +18,18 @@ describe("RF-TAL-02: la regla del RUC del Perú, como puerto", () => {
     expect(normalizarRuc("20\u2013131312955")).toBe("20131312955");
   });
 
+  it("RF-TAL-02: los signos que no se ven y que pega copiar de una página o un PDF también se quitan", () => {
+    // Espacio de ancho cero, marca de izquierda a derecha, guion blando y unión de palabras:
+    // la persona no los ve, y no puede corregir lo que no ve.
+    expect(normalizarRuc("20\u200b131312955")).toBe("20131312955");
+    expect(normalizarRuc("\u200e20131312955\u200f")).toBe("20131312955");
+    expect(normalizarRuc("2013\u00ad1312955")).toBe("20131312955");
+    expect(normalizarRuc("20\u2060131312955\u200d")).toBe("20131312955");
+    expect(revisarRuc("20\u200b131312955")).toEqual({ pasa: true, identificador: "20131312955" });
+    // Y quitarlos no vuelve válido a un RUC que no lo es.
+    expect(revisarRuc("20\u200b131312956")).toEqual({ pasa: false });
+  });
+
   it("RF-TAL-02: un dígito cambiado no pasa", () => {
     expect(revisarRuc("20131312956")).toEqual({ pasa: false });
     expect(revisarRuc("20 131312954")).toEqual({ pasa: false });

@@ -72,11 +72,13 @@ export function esDePersonaNatural(ruc: string): boolean {
 
 /**
  * Quita lo que la persona escribe de más en un RUC: espacios (también el que no
- * corta, que pega el teléfono), saltos de línea y guiones (también las rayas
- * largas). No cambia ningún número.
+ * corta, que pega el teléfono), saltos de línea, guiones (también las rayas
+ * largas) y los signos que no se ven (espacio de ancho cero, marcas de
+ * dirección, guion blando) y que trae copiar el número de una página o un PDF.
+ * No cambia ningún número.
  */
 export function normalizarRuc(escrito: string): string {
-  return escrito.replace(/[\s\-\u2010-\u2015\u2212]/g, "");
+  return escrito.replace(/[\s\-\u2010-\u2015\u2212\p{Cf}]/gu, "");
 }
 
 /** Lo que dice la regla: el RUC limpio si pasa, o que no pasa. Nunca guarda lo escrito. */
