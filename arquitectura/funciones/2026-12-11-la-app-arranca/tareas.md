@@ -8,7 +8,9 @@ porque S3 crea la carpeta de la app y sin S1 frenaría `pnpm install` en todas
 las solicitudes (plan, decisión 1). Ninguna tarea de S2 ni de S3 toca un flujo
 de GitHub: el candado no deja juntar código y flujos en una solicitud. Cada
 tarea empieza por su prueba. Las del taller cumplen RNF-PRO-08, el informe por
-ola.
+ola. S4 y S5 se suman el 22-dic-2026, por el cambio a la decisión 8 del plan:
+S4 toca el flujo de iPhone y ningún código; S5, solo la LEEME de
+`aplicaciones/`, que cuenta como código.
 
 ## S1, el taller
 
@@ -39,7 +41,7 @@ ola.
 - [x] T13 La verificación espera al trabajo de Android, falla si no terminó bien, y baja sus resultados antes del informe. Necesita: T3, T12. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba que lee el flujo comprueba que la verificación espera y falla si el trabajo de Android no terminó bien. (hecha por FA, 2026-12-12)
 - [ ] T14 El flujo `app-iphone.yml` en macOS: se lanza a mano y en la solicitud que cambia `olas.json`, compila para el simulador y corre los mismos flujos. Necesita: T7. Cumple: EX-19, PL-04, RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo comprueba cuándo corre, y lanzado a mano en la rama de S1 dice que no hay app que probar.
+  Hecho cuando: la prueba que lee el flujo comprueba cuándo corre, y en GitHub, sin la app, dice que no hay app que probar.
 
 ## S2, un solo formateador
 
@@ -79,4 +81,14 @@ ola.
 - [x] T30 `aplicaciones/LEEME.md` y `paquetes/LEEME.md`: las carpetas también nacen con un habilitador; `movil/` y cómo se prueba. Necesita: T25. Cumple: FR-01.
   Hecho cuando: las dos LEEME dicen lo que propone la propuesta, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-15)
 - [ ] T31 El trabajo de iPhone corre una vez con la muestra. Necesita: T14, T28. Cumple: EX-19, PL-04.
-  Hecho cuando: lanzado a mano en la rama de S3, corre los tres flujos en el simulador de iPhone y terminan bien.
+  Hecho cuando: en GitHub, lanzado a mano o por una solicitud, corre los tres flujos en el simulador de iPhone y terminan bien.
+
+## S4, el iPhone arranca solo
+
+- [ ] T32 El flujo `app-iphone.yml` arranca también en la solicitud que cambia la carpeta de la app, el propio flujo o el programa que corre los flujos en el aparato, sin ser una revisión obligatoria. No toca código. Necesita: T14. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, exige que cada ruta exista y que el programa que corre, con todo lo que lee, esté entre ellas, y en la solicitud S4 el flujo arranca solo.
+
+## S5, la LEEME
+
+- [ ] T33 `aplicaciones/LEEME.md` dice cuándo corren los flujos en el simulador de iPhone, como la decisión 8, y qué hacer si salen en rojo: no frenan la solicitud, y lo que arregla el flujo o su programa va en una solicitud sin código. Necesita: T32. Cumple: RNF-PRO-08.
+  Hecho cuando: la LEEME lo dice, y la revisión de reglas del proyecto no encuentra nada.
