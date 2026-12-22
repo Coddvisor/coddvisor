@@ -4,6 +4,7 @@
 
 import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
+import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
 import {
   crearAutenticacion,
   crearPortero,
@@ -18,6 +19,7 @@ import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
+import { identificadoresPorPais } from "./identificadores.ts";
 import { entradaDeTalento } from "./talento.ts";
 
 export interface DependenciasDelServidor {
@@ -32,6 +34,12 @@ export interface DependenciasDelServidor {
    * la del Perú, con el padrón de la SUNAT. Las pruebas pasan la falsa.
    */
   readonly consultas?: ConsultasPorPais;
+  /**
+   * La regla del identificador tributario de cada país (identificadores.ts, R29):
+   * abrir un negocio la pasa antes de tocar la base. Un país sin regla no abre
+   * negocios. Si falta, las de verdad: hoy la del RUC del Perú.
+   */
+  readonly identificadores?: ReglasDeIdentificadorPorPais;
   /** El reloj del segundo paso, para las pruebas. */
   readonly ahora?: () => number;
   /** El freno por IP de los reportes. Si falta, uno con el tope del entorno. */
@@ -60,6 +68,7 @@ export function crearApp({
   conexion,
   aplicacion = entradaDeTalento(entorno),
   consultas = consultasPorPais(conexion),
+  identificadores = identificadoresPorPais(),
   ahora,
   frenoDeReportes = crearFrenoPorIp(entorno.REPORTES_POR_IP_POR_HORA),
   frenoDeVisitas = crearFrenoPorIp(entorno.VISITAS_POR_IP_POR_HORA),
@@ -119,6 +128,7 @@ export function crearApp({
       auth,
       base: conexion,
       portero,
+      identificadores,
       origen: aplicacion.origen,
       // Talento no tiene pantalla para elegir negocio (RF-TAL-02).
       entraASuUnicoNegocio: true,

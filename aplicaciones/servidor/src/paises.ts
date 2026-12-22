@@ -11,6 +11,7 @@ import {
   leerLineaDelPadron,
   PAIS,
   RUC_QUE_SIEMPRE_ESTAN,
+  reglaDelRuc,
   rucEnPadron,
   ZONA_HORARIA,
 } from "@coddvisor/pais-pe";
@@ -32,4 +33,10 @@ export const PADRON = {
   /** En qué tramo y número cae un identificador, o null si está mal escrito. */
   donde: rucEnPadron,
   consulta: consultaDelPadron,
+} as const;
+
+/** La regla del identificador tributario del país: qué es un RUC bien escrito (R29). */
+export const IDENTIFICADOR_TRIBUTARIO = {
+  pais: PAIS,
+  regla: reglaDelRuc,
 } as const;

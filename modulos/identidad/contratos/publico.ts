@@ -1,6 +1,11 @@
 // Los contratos de identidad: lo que entra y sale, para el servidor, la web y la app.
 export { CuentaActual } from "./cuenta.ts";
 export { claveDelErrorAlEntrar } from "./errores.ts";
+export type {
+  ReglaDelIdentificadorTributario,
+  ReglasDeIdentificadorPorPais,
+  RevisionDelIdentificador,
+} from "./identificador.ts";
 export {
   CambiarRol,
   CambiarSituacion,

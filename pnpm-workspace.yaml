@@ -28,30 +28,30 @@ catalog:
   # D5 (arquitectura/consultas/stack.json): menor que 1.0 por el adaptador de PowerSync.
   drizzle-orm: 0.45.4
   # El servidor: Hono con sus rutas definidas una vez con Zod.
-  "@hono/node-server": 2.1.12
+  "@hono/node-server": 2.1.13
   "@hono/zod-openapi": 1.6.4
   hono: 5.0.3
   # El Google falso de las pruebas firma su id_token con jose.
   jose: 6.3.1
   # PostgreSQL de verdad: el cliente del servidor y Testcontainers en las pruebas.
   postgres: 4.3.0
-  testcontainers: 12.2.2
-  "@testcontainers/postgresql": 12.2.2
+  testcontainers: 12.2.3
+  "@testcontainers/postgresql": 12.2.3
   # La web de Coddvisor Talento (aplicaciones/talento) y sus componentes
   # (paquetes/ui-web): React con Vite, rutas de TanStack Router, Tailwind 4 con
   # las recetas de tailwind-variants, y las historias en Storybook.
   react: 19.3.1
   react-dom: 19.3.1
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
-  vite: 8.4.3
+  vite: 8.4.4
   "@vitejs/plugin-react": 6.3.1
   "@tanstack/react-router": 1.171.0
   tailwindcss: 4.3.5
   "@tailwindcss/vite": 4.3.5
   tailwind-variants: 4.1.0
-  storybook: 11.0.5
-  "@storybook/react-vite": 11.0.5
+  storybook: 11.0.6
+  "@storybook/react-vite": 11.0.6
   # La app del teléfono (aplicaciones/movil): Expo 58 con Expo Router, y sus
   # pruebas con jest-expo («La app arranca», decisión 5). Cada número es el que
   # pide Expo 58.1.1 (su bundledNativeModules.json), la más nueva de la línea 58
@@ -60,25 +60,25 @@ catalog:
   # versión. Lo que importa es que su mayor y su menor sean las del motor de
   # React Native, que lo revisa herramientas/version-de-react.test.ts. Expo,
   # React Native y React suben juntos (.github/dependabot.yml).
-  expo: 58.1.1
+  expo: 59.0.1
   expo-constants: 58.0.16
   expo-linking: 58.0.17
   expo-router: 58.0.34
-  expo-status-bar: 58.0.5
+  expo-status-bar: 58.0.6
   "@expo/fingerprint": 0.22.0
-  "@expo/metro-runtime": 58.0.18
+  "@expo/metro-runtime": 58.0.19
   # Arma la app con el JavaScript nuevo sobre lo nativo que ya compiló main, sin
   # volver a compilar lo nativo (aplicaciones/movil/herramientas/construir.ts).
-  "@expo/repack-app": 0.10.4
-  react-native: 0.88.1
+  "@expo/repack-app": 0.11.0
+  react-native: 0.89.1
   react-native-safe-area-context: 5.11.1
-  react-native-screens: 4.30.1
+  react-native-screens: 4.31.0
   jest: 30.5.2
   "@jest/globals": 30.5.2
-  jest-expo: 58.0.16
-  "@react-native/jest-preset": 0.88.1
+  jest-expo: 59.0.1
+  "@react-native/jest-preset": 0.89.1
   "@testing-library/react-native": 14.1.1
-  test-renderer: 1.3.0
+  test-renderer: 1.3.3
   # La prueba de punta a punta en un navegador de verdad, con axe.
   "@playwright/test": 1.66.0
   "@axe-core/playwright": 4.14.1
@@ -93,8 +93,8 @@ catalog:
   dependency-cruiser: 18.9.1
   # dependency-cruiser lee TypeScript con SWC: no sabe leer con TypeScript 7,
   # que no trae la interfaz de JavaScript de las versiones anteriores.
-  "@swc/core": 1.16.30
-  turbo: 2.11.14
+  "@swc/core": 1.16.31
+  turbo: 2.11.15
   typescript: 7.0.2
   vitest: 5.1.2
   zod: 4.6.7
