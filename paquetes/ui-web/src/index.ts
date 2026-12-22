@@ -19,6 +19,7 @@ export {
   Selector,
 } from "./Campos.tsx";
 export {
+  ConIcono,
   type Dato,
   FilaDeBotones,
   Formulario,

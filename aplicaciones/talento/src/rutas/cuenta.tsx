@@ -1,6 +1,6 @@
 // Mi cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
-// Va en la página angosta con su encabezado, como su par en la maqueta (R12,
-// T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
+// Va en una columna del ancho de la de entrar, con su encabezado, como su par
+// en la maqueta (R12, T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
 // Una tarjeta, un tema (EX-21): sus datos en una, el negocio en otra, buscar
 // trabajo en otra y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
 // antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
@@ -12,9 +12,10 @@ import {
   Anuncio,
   Boton,
   Confirmacion,
-  ConIniciales,
+  ConIcono,
   Encabezado,
   FilaDeBotones,
+  IconoEntrar,
   IconoEnviar,
   IconoSalir,
   IconoUsuario,
@@ -91,13 +92,16 @@ function Cuenta() {
 
   return (
     <>
-      <Encabezado titulo={texto("talento.menu.mi_cuenta")} />
+      <Encabezado
+        titulo={texto("talento.menu.mi_cuenta")}
+        bajada={texto("talento.cuenta.bajada")}
+      />
       <Tarjeta titulo={texto("talento.cuenta.como_entra")}>
-        <ConIniciales nombre={cuenta.nombre}>
+        <ConIcono icono={<IconoEntrar />} titulo={texto("talento.cuenta.con_google")}>
           <Parrafo>{cuenta.nombre}</Parrafo>
           <Parrafo tono="suave">{cuenta.correo}</Parrafo>
-        </ConIniciales>
-        <Parrafo tono="suave">{texto("talento.cuenta.con_google")}</Parrafo>
+          <Parrafo tono="suave">{texto("talento.cuenta.sin_contrasena")}</Parrafo>
+        </ConIcono>
       </Tarjeta>
       {negocio ? (
         <Tarjeta titulo={texto("talento.cuenta.su_negocio")}>
@@ -190,7 +194,7 @@ function Cuenta() {
 const cuenta_ = createRoute({
   getParentRoute: () => raiz,
   path: "/cuenta",
-  staticData: { lado: "ninguno", pestana: null, ancho: "angosta" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   loader: async () => {
     const cuenta = await cuentaOEntrar();
     return { cuenta, negocio: await negocioActivo(cuenta) };

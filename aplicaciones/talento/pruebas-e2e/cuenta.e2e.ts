@@ -36,11 +36,13 @@ test("EX-08, EX-18: en Mi cuenta los botones y los accesos van alineados, en el 
   const titulo = trabajo.getByRole("heading", { level: 2 });
 
   await page.setViewportSize({ width: 1280, height: 800 });
+  // Una columna angosta, como la maqueta: el texto no cruza la pantalla.
+  expect((await cajaDe(trabajo)).width).toBeLessThanOrEqual(520);
   const izquierda = (await cajaDe(titulo)).x;
   for (const boton of [registrar, miPerfil, olvidar]) {
     const caja = await cajaDe(boton);
     expect(caja.x).toBeCloseTo(izquierda, 0);
-    expect(caja.width).toBeLessThan((await cajaDe(titulo)).width / 2);
+    expect(caja.width).toBeLessThan((await cajaDe(titulo)).width * 0.75);
   }
   const uno = await cajaDe(miPerfil);
   const dos = await cajaDe(postulaciones);
