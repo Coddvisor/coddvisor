@@ -91,10 +91,17 @@ function situacionDeLaEntrevista(e: MiEntrevista): {
 
 const rutaDeMensajes = (id: string) => `/api/talento/mis-postulaciones/${id}/mensajes`;
 
+/** Las lecturas de un aviso que terminó sin respuesta: se quitan de la lista, no se retiran. */
+const AVISO_TERMINADO: ReadonlySet<string> = new Set(["aviso_cerrado", "aviso_vencido"]);
+
 function Detalle() {
   const { postulacion: p, cat, mensajes } = miPostulacion.useLoaderData();
   const router = useRouter();
   const avisar = useMensajePasajero();
+  // El aviso ya terminó sin respuesta (RF-TAL-23): no se retira, se quita de la
+  // lista, y la pregunta lo dice así. La pastilla sigue con la situación
+  // guardada hasta que la pantalla muestre la lectura (solicitud 5).
+  const terminado = AVISO_TERMINADO.has(p.situacionALaVista);
   const [preguntando, setPreguntando] = useState<Pregunta | null>(null);
   const [ocupado, setOcupado] = useState<Accion | null>(null);
   // El error se dice donde se tocó: en la pregunta, en la tarjeta de la
@@ -116,22 +123,25 @@ function Detalle() {
     clave: string,
     ruta: string,
     cuerpo: Record<string, unknown>,
-  ): Promise<boolean> {
+    // Si la página se vuelve a leer: no, cuando lo hecho la quita de la lista.
+    releer: (datos: T) => boolean = () => true,
+  ): Promise<T | null> {
     setOcupado(que);
     setFallo(null);
     try {
       const r = await operar<T>(clave, ruta, { cuerpo });
       if (!r.ok) {
         setFallo({ que, texto: textoDelFallo(r) });
-        return false;
+        return null;
       }
       setPreguntando(null);
+      if (!releer(r.datos)) return r.datos;
       await router.invalidate({ sync: true });
       // El botón que se tocó ya no está: el foco va al título de su tarjeta, no se pierde.
       if (que === "aceptar" || que === "cancelar") tituloDeLaEntrevista.current?.focus();
       if (que === "retirar") tituloDelAviso.current?.focus();
       if (que === "bloquear") tituloDeLaConversacion.current?.focus();
-      return true;
+      return r.datos;
     } finally {
       setOcupado(null);
     }
@@ -146,16 +156,27 @@ function Detalle() {
       "retirar",
       `retirar:${p.id}`,
       `/api/talento/mis-postulaciones/${p.id}/retirar`,
-      {},
+      // Se retira desde lo que la persona vio: si ya cambió, la base no hace
+      // nada y responde cómo está, y la página se vuelve a leer (RF-TAL-23).
+      { desde: p.situacionALaVista },
+      // Lo que se quitó de la lista ya no existe para ella: no se vuelve a leer.
+      (d) => !(terminado && d.situacion === p.situacionALaVista),
     );
-    if (hecho)
-      avisar({
+    if (!hecho) return;
+    if (hecho.situacion === "retirada")
+      return avisar({
         texto: texto(
           liberaCupo
             ? "talento.mis_postulaciones.retirada"
             : "talento.mis_postulaciones.retirada_sin_cupo",
         ),
       });
+    if (terminado && hecho.situacion === p.situacionALaVista) {
+      avisar({ texto: texto("talento.mis_postulaciones.quitada") });
+      return void (await router.navigate({ to: "/mis-postulaciones" }));
+    }
+    // Cambió mientras la tenía abierta: la página ya se volvió a leer.
+    avisar({ texto: texto("talento.mis_postulaciones.cambio_al_retirar") });
   };
   const bloquear = () =>
     hacer<NegocioBloqueado>(
@@ -314,7 +335,9 @@ function Detalle() {
       </Tarjeta>
       {p.sePuedeRetirar ? (
         <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando("retirar")}>
-          {texto("talento.mis_postulaciones.retirar")}
+          {texto(
+            terminado ? "talento.mis_postulaciones.quitar" : "talento.mis_postulaciones.retirar",
+          )}
         </Boton>
       ) : null}
       <ReportarAviso
@@ -428,8 +451,16 @@ function Detalle() {
       </DosColumnas>
       <Confirmacion
         abierta={preguntando === "retirar"}
-        titulo={texto("talento.mis_postulaciones.retirar_titulo")}
-        confirmar={texto("talento.mis_postulaciones.retirar_si")}
+        titulo={texto(
+          terminado
+            ? "talento.mis_postulaciones.quitar_titulo"
+            : "talento.mis_postulaciones.retirar_titulo",
+        )}
+        confirmar={texto(
+          terminado
+            ? "talento.mis_postulaciones.quitar_si"
+            : "talento.mis_postulaciones.retirar_si",
+        )}
         volver={texto("talento.mis_postulaciones.volver_sin_cambios")}
         alConfirmar={retirar}
         alVolver={volver}
@@ -438,9 +469,11 @@ function Detalle() {
       >
         <Parrafo>
           {texto(
-            p.ocupaCupo
-              ? "talento.mis_postulaciones.retirar_texto"
-              : "talento.mis_postulaciones.retirar_texto_sin_cupo",
+            terminado
+              ? "talento.mis_postulaciones.quitar_texto"
+              : p.ocupaCupo
+                ? "talento.mis_postulaciones.retirar_texto"
+                : "talento.mis_postulaciones.retirar_texto_sin_cupo",
           )}
         </Parrafo>
       </Confirmacion>

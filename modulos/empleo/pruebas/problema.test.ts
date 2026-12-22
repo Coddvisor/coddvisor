@@ -49,3 +49,12 @@ describe("RF-TAL-14: la primera entrevista por llamada, en palabras del dueño",
     });
   });
 });
+
+describe("RF-TAL-23: lo que ya se lee cerrado no recibe respuesta", () => {
+  it("RF-TAL-23: CV094 (la postulación ya terminó) sale 409 con su texto", () => {
+    expect(falloDeLaBase({ code: "CV094" })).toEqual({
+      status: 409,
+      clave: "talento.errores.postulacion_terminada",
+    });
+  });
+});

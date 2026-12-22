@@ -64,7 +64,7 @@ describe("RF-TAL-12: responder repetido después de que la persona se retiró", 
     const primera = await r1.json();
     const retirada = await p.n.pedir(`/api/talento/mis-postulaciones/${id}/retirar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), desde: "me_interesa" }),
     });
     expect(retirada.status).toBe(200);
 

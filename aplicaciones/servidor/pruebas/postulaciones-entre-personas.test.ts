@@ -45,7 +45,7 @@ describe("RF-TAL-09: una persona no ve lo de otra", () => {
     expect((await problema(ver)).clave).toBe("talento.errores.postulacion_no_encontrada");
     const retirar = await beto.n.pedir(`/api/talento/mis-postulaciones/${deAna}/retirar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), desde: "enviada" }),
     });
     expect(retirar.status).toBe(404);
     const lista = (await (await beto.n.pedir("/api/talento/mis-postulaciones?pais=PE")).json()) as {
