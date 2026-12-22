@@ -67,6 +67,18 @@
       "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacía y la marca lleva su fecha de olvido (plan de R21, fila 30)."
     },
     {
+      "columna": "control.olvido.resumen",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que pidió que la olviden: es el SHA-256, sin secreto, del id de su cuenta.",
+      "para": "Volver a olvidarla si se restaura una copia de antes del olvido (RF-TAL-16). Una integrante olvidada conserva su cuenta con su nombre y su correo (identidad.olvidar_cuenta): quien lee control.olvido y control.cuenta, o tiene una copia, calcula la huella de cada cuenta y sabe quién pidió que la olviden y cuándo. Por eso es un dato personal, seudónimo.",
+      "plazo": {
+        "regla": "No se borra: la lista solo se anexa (BD-16) y tiene que durar más que la copia más vieja que todavía nombre a la persona."
+      },
+      "al_olvidar": "Es lo que deja el olvido: no se vacía. Nace solo cuando la persona lo pide; el olvido por perfil sin uso no la anota (empleo.olvidar_persona_de)."
+    },
+    {
       "columna": "control.padron_bloque.bits",
       "bases": [
         "coddvisor-talento-comunidad",
@@ -204,6 +216,31 @@
         "desde": "Que el aviso venció o se cerró: el trabajo anonimizar_vencidos vacía la postulación."
       },
       "al_olvidar": "Se vacía al retirar la postulación y al olvidar a la persona (empleo.vaciar_postulacion)."
+    },
+    {
+      "columna": "empleo.operacion.huella",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio que hizo la operación. La de escribir un mensaje lleva el texto que le escribió a la persona; la de responder o proponer una entrevista, lo que decidió sobre su postulación.",
+      "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051). Es el SHA-256 sin secreto de lo pedido (empleo.huella): firmarla con el secreto de la base, como identidad.huella, queda para su propia solicitud (plan de R21, decisión 12).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de un mensaje a la persona, hasta que su postulación se vacía (talento.dias_para_anonimizar_postulacion después de que el aviso venció o se cerró, o antes si la persona retira la postulación o pide que la olviden)."
+      },
+      "al_olvidar": "La de un mensaje que el negocio le escribió se vacía con su postulación (empleo.vaciar_postulacion). Las demás siguen: lo que piden es del negocio."
+    },
+    {
+      "columna": "empleo.operacion_de_persona.huella",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De la persona que busca trabajo: el SHA-256, sin secreto, de lo que pidió (su perfil con el celular y la fecha de nacimiento, su postulación, sus mensajes).",
+      "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051).",
+      "plazo": {
+        "politica": "talento.dias_perfil_sin_uso",
+        "desde": "Su última entrada: el trabajo anonimizar_vencidos olvida el perfil sin uso, salvo si es integrante activa de un negocio o del equipo de Coddvisor."
+      },
+      "al_olvidar": "Se vacía con su resultado, y la fila queda eliminado y sin la cuenta (empleo.olvidar_persona_de)."
     },
     {
       "columna": "empleo.perfil_postulante.celular",

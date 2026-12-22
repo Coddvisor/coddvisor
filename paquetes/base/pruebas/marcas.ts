@@ -37,6 +37,37 @@ export const MARCAS_NUEVAS: readonly MarcaNueva[] = [
                    'Jr. Las Flores ' || g, 'Comas', 'America/Lima', now(), now(), 1
               from generate_series(1, 50) g`,
   },
+  {
+    esquema: "empleo",
+    tabla: "operacion",
+    columna: "huella",
+    bases: ["talento-comunidad"],
+    carga: `insert into empleo.operacion
+              (tenant_id, id, op_id, tipo, resultado_id, huella, creado_en, actualizado_en, version)
+            select gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'escribir_mensaje', gen_random_uuid(),
+                   encode(sha256(convert_to('Hola, la esperamos el lunes ' || g, 'UTF8')), 'hex'), now(), now(), 1
+              from generate_series(1, 50) g`,
+  },
+  {
+    esquema: "empleo",
+    tabla: "operacion_de_persona",
+    columna: "huella",
+    bases: ["talento-comunidad"],
+    carga: `insert into empleo.operacion_de_persona
+              (id, cuenta_id, op_id, tipo, resultado_id, huella, creado_en, actualizado_en, version)
+            select gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'guardar_perfil', gen_random_uuid(),
+                   encode(sha256(convert_to('987654' || lpad(g::text, 3, '0'), 'UTF8')), 'hex'), now(), now(), 1
+              from generate_series(1, 50) g`,
+  },
+  {
+    esquema: "control",
+    tabla: "olvido",
+    columna: "resumen",
+    bases: ["talento-comunidad"],
+    carga: `insert into control.olvido (id, resumen)
+            select gen_random_uuid(), encode(sha256(convert_to(gen_random_uuid()::text, 'UTF8')), 'hex')
+              from generate_series(1, 50) g`,
+  },
 ];
 
 /** Las marcas de una base. */
