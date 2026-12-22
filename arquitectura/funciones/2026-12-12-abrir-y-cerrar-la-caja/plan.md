@@ -27,6 +27,38 @@ los requerimientos y la base que cambian.
 - **La entrega 2 espera** a la entrada nueva, a «La web arranca» y a los
   componentes de Gastos (sus T25 a T27). Las tiendas la ven cuando exista Vender.
 
+## En qué base vive
+
+La caja es del ERP, que desde el 20-dic-2026 tiene su propia base,
+`coddvisor-gestion`. Los negocios y sus sedes nacen en la otra, la pública
+`coddvisor-talento-comunidad`, que es el registro de las cuentas
+(`../../propuestas/bases-por-producto.md`). El ERP trabaja con una copia numerada
+de cada negocio, la ficha. (Cambio del 22-dic-2026, paso 8: antes este plan
+suponía una sola base.)
+
+| Qué | Base | Carpeta de `paquetes/base/` |
+|---|---|---|
+| El libro de reglas y la traba (B y C), con las puertas `configuracion.regla_vigente` y `configuracion.anotar_regla`, las dos que cuelgan y retiran una traba, e `identidad.cambiar_regla` | La del ERP | `migraciones-gestion/`. Las tablas ya tienen su dueño en `paquetes/base/destinos.ts`; las cinco puertas, y toda función nueva de `configuracion`, se suman ahí en `FUNCIONES`, y a la regla 6 de BD-15, en la solicitud que las crea |
+| La traba dentro de `identidad.encender_modulo` (C) | La del ERP | `migraciones-gestion/`: ahí nacen sus próximas versiones |
+| Todo lo de la caja (D a N), también `tesoreria.nota` | La del ERP | `migraciones-gestion/` |
+| La clase de los saldos en `nucleo.preparar_tabla` (T11) | Las dos: es la forma de toda tabla | `migraciones-comun/`, sin nombrar ninguna tabla de la caja |
+| Los seis permisos (O) | Las dos: el registro los lee para dar accesos | `migraciones-comun/`. Escritos en `migraciones-gestion/` son una falta |
+| Lo que `coddvisor_puertas_tesoreria` y `coddvisor_puertas_configuracion` necesitan leer de las cuentas, como la sede y la empresa (`nucleo.establecimiento`, `nucleo.empresa`) | Las dos: esos roles están en las dos, y un permiso dado en una sola la hace distinta de la otra | `migraciones-comun/`, antes de la migración que lo usa |
+| Quitarle a la aplicación la lectura directa de `tesoreria.operacion` (D5, T12) | Las dos, porque es una de las 9 tablas. No cambia su forma | `migraciones-comun/` |
+| Las reglas de fábrica y los motivos del Perú (B e I) | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts`, nunca `sembrarPeru` |
+
+**Lo que ya no cabe en una transacción.** Agregar una sede escribe en el
+registro, y su caja nace en la base del ERP. Lo resuelve D13.
+
+**Qué espera.** Las tareas que crean tablas esperaban a que una migración pudiera
+decir su base (paso 7), y eso ya está hecho. Ninguna tarea espera a que exista
+`coddvisor-gestion`: se construye y se prueba con la base de pruebas del ERP. Las
+pruebas del servidor del sistema todavía corren sobre la pública: T9 las pasa antes de
+sumar la caja, y de eso dependen también las rutas de gastos y de ventas.
+Llegar a una base real espera al paso 11. Lo único que espera a la ficha (pasos 9
+y 12) es sembrar la caja en el momento en que llega una sede nueva, y mientras
+tanto nace al entrar (D13).
+
 ## Lo que se construye
 
 Entrega 1, en cuatro solicitudes:
@@ -34,20 +66,20 @@ Entrega 1, en cuatro solicitudes:
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
 | A | Las reglas puras: qué pasa de la tolerancia (solo en los medios que dan vuelto), la cuenta por medio, cuánto se deja y cuánto se guarda, si una salida alcanza en su medio, qué se puede anular y quién ve lo que debe haber. Usan `esperadoEnCaja` y `fotoDeCobro`, que ya existen. Manda la puerta de la base; el dominio la repite, y una prueba compara las dos | `modulos/tesoreria/dominio/` | RF-CAJ-03, RF-CAJ-04, RF-CAJ-05 |
-| B | El libro de reglas, uno para todas las funciones: `configuracion.regla_de_tienda` (catálogo: clave, tipo, módulo, la puerta que la cambia y sus topes), `regla_de_tienda_de_fabrica` (catálogo, por país y fecha) y `regla_de_tienda_del_negocio` (custodia, por tramos con fecha, como `modulo_del_negocio`). El valor va en una columna por tipo: un importe con su moneda (`nucleo.importe`, BD-07), sí o no, o un número, y un `check` exige la del tipo. Hoy sus niveles son el país y el negocio; la sede, el rubro y el plan se suman cuando una regla los pida. Puertas `regla_vigente(clave)` (sin fecha lee el tramo abierto, no `now()`), `regla_vigente(clave, en)` y `anotar_regla`, que rechaza una fecha futura y la clave que cambia otra puerta. `identidad.cambiar_regla` revisa el permiso | Migración nueva, `modulos/identidad/servidor/` | RF-REG-01, RNF-CFG-01, RNF-CFG-02 |
-| C | `configuracion.traba` (custodia), la tarjeta de D4: qué regla o qué módulo traba, quién la puso y por qué fila. `anotar_regla` y `encender_modulo` se niegan si hay una, y dicen de qué es | La misma migración | RF-CAJ-07, RF-REG-03 |
-| D | `tesoreria.caja` (custodia): una por sede, con su número. La siembra `tesoreria.sembrar_cajas()`, que se repite sin daño, al entrar al negocio y al agregar una sede: identidad suma `alAgregarLocal` a `DependenciasDeIdentidad`, como `alEntrarAlNegocio` | Migración de la caja, `aplicaciones/servidor/src/gestion.ts`, `modulos/identidad/servidor/` | RF-NEG-03, RF-CAJ-05 |
+| B | El libro de reglas, uno para todas las funciones: `configuracion.regla_de_tienda` (catálogo: clave, tipo, módulo, la puerta que la cambia y sus topes), `regla_de_tienda_de_fabrica` (catálogo, por país y fecha) y `regla_de_tienda_del_negocio` (custodia, por tramos con fecha, como `modulo_del_negocio`). El valor va en una columna por tipo: un importe con su moneda (`nucleo.importe`, BD-07), sí o no, o un número, y un `check` exige la del tipo. Hoy sus niveles son el país y el negocio; la sede, el rubro y el plan se suman cuando una regla los pida. Puertas `regla_vigente(clave, en)`, con una sola firma y la fecha opcional (sin fecha lee el tramo abierto, no `now()`), como `plan_vigente`; y `anotar_regla`, que rechaza una fecha futura y la clave que cambia otra puerta. `identidad.cambiar_regla` revisa el permiso | Migración nueva, `modulos/identidad/servidor/` | RF-REG-01, RNF-CFG-01, RNF-CFG-02 |
+| C | `configuracion.traba` (custodia), la tarjeta de D4: qué regla o qué módulo traba, quién la puso y por qué fila. Se cuelga y se retira por dos puertas de `configuracion`, que tesorería llama: nadie escribe la tabla de otro módulo (05). `anotar_regla` y `encender_modulo` se niegan si hay una, y dicen de qué es | La misma migración | RF-CAJ-07, RF-REG-03 |
+| D | `tesoreria.caja` (custodia): una por sede, con su número. La siembra `tesoreria.sembrar_cajas()`, que se repite sin daño, al entrar al negocio (`darLoDeFabrica`) y, cuando exista la ficha, al llegar una sede nueva. Ver D13 | Migración de la caja, `aplicaciones/servidor/src/gestion.ts` | RF-NEG-03, RF-CAJ-05 |
 | E | `tesoreria.turno` (custodia): su caja y su sede (clave compuesta con la caja), su `situacion`, su `fecha_jornada` y su `zona_horaria`. Quién y cuándo abrió y cerró lo pone la base (BD-09). Ver D12 | La misma migración | RF-CAJ-02, RF-CAJ-04, RF-CAJ-05 |
 | F | `tesoreria.movimiento_de_caja` (libro): su turno y su caja (clave compuesta con el turno), su medio con la copia de su destino y de si da vuelto, su tipo, su motivo y la versión de su nombre (D10), su importe con signo y moneda, a cuál revierte, de qué documento viene (tipo e id), su asiento y la hora del aparato y la de llegada | La misma migración | RF-CAJ-03, RNF-CFG-02 |
 | G | `tesoreria.saldo_de_turno` (saldo, la clase nueva de 02): lo que debe haber por turno y medio, con su versión, y lo que trajo del cierre anterior y de qué conteo (D1, D6) | La misma migración | RF-CAJ-03, RF-CAJ-04, RNF-INT-05 |
 | H | `tesoreria.conteo` (libro): cada vez que se contó, por medio y momento (apertura, cierre o de nuevo), con lo contado, lo que debía haber, la diferencia, la tolerancia de ese día, lo que se deja, lo que se guarda y si es el del cierre | La misma migración | RF-CAJ-04, RNF-CFG-02 |
-| I | `tesoreria.motivo_de_fabrica` (catálogo, por país: nombre, sentido, `siempre_esta`, `pide_detalle` y su concepto contable), `motivo_de_caja` (custodia) y `nombre_de_motivo` (custodia, `[personal]`: cada nombre que tuvo, D10). Sus puertas para agregar, renombrar, prender, apagar y eliminar uno sin usar. Las semillas del Perú, con el concepto de los motivos que agrega la dueña | La misma migración, `paquetes/paises/pe/` | RF-CAJ-03, RF-REG-01, RNF-CFG-01, RNF-PRI-01 |
+| I | `tesoreria.motivo_de_fabrica` (catálogo, por país: nombre, sentido, `siempre_esta`, `pide_detalle` y su concepto contable), `motivo_de_caja` (custodia) y `nombre_de_motivo` (custodia, `[personal]`: cada nombre que tuvo, D10). Sus puertas para agregar, renombrar, prender, apagar y eliminar uno sin usar. Las semillas del Perú, con el concepto de los motivos que agrega la dueña | La misma migración, `paquetes/paises/pe/semillas-de-gestion.ts` | RF-CAJ-03, RF-REG-01, RNF-CFG-01, RNF-PRI-01 |
 | J | `tesoreria.aviso_de_diferencia` (custodia): el id del conteo, sin montos, por ver o visto | La misma migración | RF-CAJ-02, RF-CAJ-04 |
 | K | `tesoreria.nota` (`[personal]`, con `SET STATISTICS 0`, BD-17): la explicación, el detalle de «Otro» y por qué se anuló | La misma migración, si Gastos no la creó antes | RNF-PRI-01 |
 | L | Las puertas de quien usa la caja: `abrir_turno`, `anotar_entrada`, `anotar_salida`, `anular_movimiento`, `contar`, `cerrar_turno`, `llevar_la_caja` y `marcar_diferencia_vista`. Todas con `op_id` y con su asiento en la misma transacción. `abrir_turno` manda el último cierre que vio; las demás, el turno que vieron. Ver D2, D3 y D5 | La misma migración | RF-CAJ-02, RF-CAJ-03, RF-CAJ-04, RF-CAJ-07, RF-CON-01, RNF-INT-01, RNF-DIS-02 |
 | M | Las puertas para leer, con el alcance de cada quien: la caja de hoy, las anteriores por cursor, una cerrada, las diferencias por ver y el día de la sede. Aceptan la membresía automática del barrido de la semana | La misma migración | RF-CAJ-04, RF-CAJ-05, RF-NEG-05 |
 | N | Lo que usan otras funciones: `caja_para_cobrar(sede)`, que no traba nada y con una sede sin caja responde que no hay; `anotar_en_caja(turno_visto, líneas)`, que traba el turno y decide el candado una sola vez; `hubo_turno_en_la_jornada(sede, fecha)` y `hay_turno_abierto(sede)`, para la futura baja de un local. Toman el negocio de `tenant_actual`. La aplicación no ejecuta `anotar_en_caja`: cada puerta que cobra o paga recibe ese permiso, como con `marcar_medio_usado` | La misma migración | RF-CAJ-02, RF-CAJ-03, RF-CAJ-05 |
-| O | Seis permisos como filas: abrir y anotar, cerrar la de otra persona, ver las anteriores, ver lo que debe haber, ver y marcar las diferencias, y cambiar las reglas | La misma migración | RF-NEG-05 |
+| O | Seis permisos como filas: abrir y anotar, cerrar la de otra persona, ver las anteriores, ver lo que debe haber, ver y marcar las diferencias, y cambiar las reglas | Una migración común, aparte de la de la caja | RF-NEG-05 |
 | P | Los contratos y las rutas bajo `/api/tesoreria/caja` y `/api/reglas`. El importe viaja como texto | `modulos/tesoreria/`, `modulos/identidad/servidor/` | RF-CAJ-02, RF-CAJ-03, RF-CAJ-04, RF-CAJ-07, RF-REG-01 |
 | Q | Los textos de la caja, de usted. «Lo que debe haber» o «lo esperado»: se elige uno con la skill `textos` | `paquetes/textos/` | RNF-USA-01 |
 | R | Las páginas de tesorería y configuración en `arquitectura/modulos/`, y la fila de tesorería en 05 | `arquitectura/` | RF-CON-01 |
@@ -205,6 +237,28 @@ antes del saldo.
   se deja.
 - Un aviso solo pasa de por ver a visto.
 
+**D13. La caja de una sede nace en el ERP, no con la sede.** Cambio del
+22-dic-2026: antes, identidad sumaba `alAgregarLocal` y la caja nacía en la misma
+transacción que la sede. Con dos bases, esa transacción no existe.
+- Se decidió: `sembrar_cajas()` crea la caja de toda sede activa del negocio que
+  no tenga una, y se puede repetir. Corre al entrar al negocio, como los medios.
+  Cuando exista la ficha, la llama también el servidor que la recibe, en la misma
+  transacción en que se escribe la sede nueva en el ERP: así la sede y su caja
+  llegan juntas. La llama el servidor y no la puerta de la ficha, que es de
+  identidad: tesorería ya usa a identidad, y sería un círculo (05). Por eso
+  `sembrar_cajas()` pide un negocio abierto y no una membresía. Qué autor queda en la
+  fila cuando no hay nadie adentro lo dice el paso 12, con la ficha. Hasta entonces, una
+  sede agregada recibe la suya la próxima vez que alguien entra al negocio. Si alguien llega antes, `caja_para_cobrar`
+  responde que no hay caja (parte N).
+- Se descartó: que el registro escriba la caja en la base del ERP al crear la
+  sede. Talento no puede tener ninguna llave del ERP, y con el ERP caído no se
+  podría agregar una sede. También sembrarla al abrir el primer turno: dos
+  aperturas a la vez en una sede nueva competirían por crearla, y la sede podría
+  verse sin caja en las listas.
+- Se rompe si: `sembrar_cajas()` deja de poder repetirse, o si dos entradas a la
+  vez crean dos cajas para una sede. Lo impide que la sede tenga una sola caja, en
+  la base y no en el programa, y lo prueba T9.
+
 ## Pruebas
 
 Niveles: D, reglas puras; B, base; R, ruta; C, carrera con PostgreSQL real; P,
@@ -216,11 +270,11 @@ un gasto van con un cobro y un pago de prueba.
 | RF-CAJ-02 | El fondo y el responsable; no hay dos turnos; propone lo que se dejó; la primera vez, vacío, y también al prenderla de nuevo; con S/ 80 en vez de S/ 100 pide explicar y avisa; si otro abrió y cerró mientras tanto, CV057; sin caja, nada la pide | D, B, R, C, P |
 | RF-CAJ-03 | La salida de S/ 15 con su motivo; sin motivo no; S/ 150 con S/ 120 no se guarda; con S/ 120, dos salidas de S/ 80 a la vez dejan una; la salida se compara con su medio; anular deja los dos registros; no se anula dos veces, ni una anulación, ni un cobro; una entrada ya gastada no se anula; un motivo apagado sigue en lo anotado y no se usa más | D, B, R, C, P |
 | RF-CAJ-04 | S/ 539.70 cierra sin explicar; S/ 520 pide explicación y avisa; el cajero ve lo que debe haber; oculto, no lo recibe en ninguna respuesta ni error; se cuenta de nuevo y la dueña y el encargado ven todos los conteos; deja S/ 100 y guarda S/ 34.70; no deja más de lo contado; un cobro mientras se cierra da CV057; a un turno cerrado no entra nada; no se reabre | D, B, R, C, P |
-| RF-CAJ-05 | Dos ayudantes, una sola caja; ninguna ruta agrega otra; una sede nueva nace con su caja; un cobro que llega con la caja ya cerrada pide abrir la siguiente; sin cerrar, el día sale incompleto | B, R, P |
+| RF-CAJ-05 | Dos ayudantes, una sola caja; ninguna ruta agrega otra; una sede nueva tiene su caja la próxima vez que se entra; un cobro que llega con la caja ya cerrada pide abrir la siguiente; sin cerrar, el día sale incompleto | B, R, P |
 | RF-CAJ-07 | Apagada de fábrica; con la tarjeta colgada no se apaga, tampoco si se abre a la vez; apagada, un gasto en efectivo no toca ninguna caja; prenderla a media jornada no toca lo de antes; solo la dueña | B, R, C, P |
 | RF-REG-03 | Con una caja abierta, tesorería no se apaga, por ningún camino, y dice quién la abrió | B, R, C |
 | RF-REG-01, RNF-CFG-01 y RNF-CFG-02 | Una regla nueva entra como fila; un día a cada lado de un cambio; la tolerancia es un importe con su moneda; otro país trae los suyos | B |
-| RF-NEG-03 | La sede nace con su caja, y un negocio de Talento no la tiene | B, R |
+| RF-NEG-03 | La primera sede tiene su caja al entrar al negocio; una agregada después, la recibe al volver a entrar; entrar dos veces a la vez no crea dos; un negocio de Talento no tiene caja en el registro | B, R, C |
 | RF-NEG-05 | Cada fila de la tabla, por rol y por sede; fuera de su alcance, 404 | B, R, P |
 | RF-CON-01 y RNF-INT-01 | Cada movimiento con su asiento, o nada; lo que pasa de un turno a otro no lleva asiento; cada día cuadra | B |
 | RNF-INT-05 | El saldo es igual al fondo que trajo más la suma de sus movimientos | B |
@@ -245,6 +299,7 @@ un gasto van con un cobro y un pago de prueba.
 ## Qué no cambia
 
 - Los medios de cobro y sus puertas.
+- Agregar una sede: la ruta y la puerta de identidad quedan como hoy (D13).
 - Lo que hacen Gastos y compras. Su plan solo cambia en que sus libros salen por
   puertas (D5), como ya los lee. La casilla «Lo pagué con dinero de la caja»
   llega cuando existan los dos.

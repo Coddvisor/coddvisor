@@ -18,13 +18,46 @@ maqueta del Básico sin RUC.
 - **«La web arranca» unida a `main`** (`../2026-12-11-la-web-arranca/`): el
   marco con su menú y el menú como dato. El régimen no decide el menú
   (RF-PLA-01): la fila de Gastos sale por su módulo y sus permisos.
-- **La base del monorepo en producción** (ronda R9 de Talento: A1, A2, T33 a
-  T35 y T42), que FE eligió como la base de la web nueva.
+- **La base del ERP, `coddvisor-gestion`,** para que las tiendas lo usen. La crea
+  un administrador en el paso 11 de `../../propuestas/bases-por-producto.md`.
+  Construir y probar no la espera. (Cambio del 22-dic-2026: antes decía la base de
+  la ronda R9 de Talento, que FE eligió cuando había una sola.)
 - **Los medios de cobro unidos a `main`.** Los especifica otra sesión
   (`2026-12-11-medios-de-cobro`), y Gastos usa su puerta, sin hacer su propia
   tabla (decisión D9). Mientras tanto avanzan T1 a T11, T21 y T25 a T28.
 - **El contador asesor** firma la constancia de las cuentas mínimas antes de
   unir T6 (RNF-CFG-02).
+
+## En qué base vive
+
+Todo lo de esta función es del ERP y vive en `coddvisor-gestion`. Las cuentas, los
+negocios y los accesos viven en la otra base, la pública
+`coddvisor-talento-comunidad`, que es el registro. (Cambio del 22-dic-2026, paso 8
+de `../../propuestas/bases-por-producto.md`: antes este plan suponía una sola.)
+
+| Qué | Base | Carpeta de `paquetes/base/` |
+|---|---|---|
+| Las tablas y las puertas de `contabilidad`, `terceros` y `tesoreria` (`…_contabilidad_basica.sql`, `…_terceros.sql`, `…_tesoreria_pagos.sql` y `…_tesoreria_repetidos.sql`) | La del ERP | `migraciones-gestion/` |
+| `nucleo.rol_de_puertas` con los roles de contabilidad y terceros | La del ERP. Cada base tiene la suya (BD-14) | `migraciones-gestion/`, nunca una común. Los dos roles se suman a `ROLES` de `paquetes/base/destinos.ts`, como roles del ERP, y a la regla 6 de BD-15. Son los primeros roles que son solo del ERP: la prueba de `deriva.test.ts` que compara las dos versiones pasa a mirar solo los esquemas que comparten |
+| Lo que las puertas de tesorería necesitan leer de las cuentas y del país: la zona de la sede (`nucleo.establecimiento`) y la moneda y el primer día de la semana (`nucleo.parametro_vigente`) | Las dos: ese rol está en las dos, y un permiso dado en una sola la hace distinta de la otra | `migraciones-comun/`, antes de la migración que lo usa |
+| Los seis permisos | Las dos: el registro los lee para dar accesos | `migraciones-comun/`. Escritos en `migraciones-gestion/` son una falta |
+| La puerta de identidad con los nombres de los integrantes | La del ERP: solo la usa tesorería | `migraciones-gestion/`, y se suma a `FUNCIONES` de `destinos.ts` y a la regla 6 de BD-15 como del ERP |
+| Las categorías, las cuentas y las reglas de asiento del Perú | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts` |
+| La moneda de curso legal y el primer día de la semana | Las dos: son parámetros del país (`nucleo.parametro_legal`) | Semilla: `sembrarComunPeru`, en `paquetes/paises/pe/semillas.ts` |
+| La fila `gastos_y_compras` del menú | La del ERP, junto con el catálogo del menú | La carpeta donde nazca ese catálogo, en la T5 de «La web arranca». Se propone `migraciones-gestion/` |
+
+`tesoreria.operacion` ya existe, desde los medios de cobro. Es una de las 9 tablas
+que hasta el paso 11 no cambian de forma: esta función la usa como está.
+
+**Ninguna operación cruza las dos bases.** El pago, su proveedor, su nota y su
+asiento viven en la del ERP: `registrar_pago` y `anular_pago` siguen siendo una
+sola transacción. Los nombres de los integrantes salen de la copia que trae la
+ficha (paso 12), que tiene que incluirlos; en las pruebas están en la misma base.
+
+**Qué espera.** Las tareas que crean tablas esperaban a que una migración pudiera
+decir su base (paso 7), y eso ya está hecho. Ninguna espera a la ficha para
+construirse. Las rutas se prueban sobre la base de pruebas del ERP, que trae la T9 de
+la caja.
 
 ## Lo que se construye
 
@@ -33,13 +66,13 @@ maqueta del Básico sin RUC.
 | Páginas de `tesoreria`, `contabilidad` y `terceros`. En 05, la fila de tesorería pasa a «nucleo, identidad, terceros, contabilidad»: pregunta el permiso y el nombre de quien anotó | `arquitectura/modulos/`, `arquitectura/bases/05-modulos.md` | RF-CAJ-08, RF-CON-01, RNF-PRI-01 |
 | Prueba de fronteras de la base: compara la tabla de 05 con quién ejecuta las puertas de cada esquema y con las claves foráneas entre esquemas. Hoy solo se revisa TypeScript | `paquetes/base/pruebas/fronteras-de-modulos.test.ts` | RF-CON-01 |
 | **Contabilidad básica.** Libros `contabilidad.asiento` (un asiento por hecho, `revierte_a_id` único) y `contabilidad.linea_de_asiento` (un solo lado mayor que cero). Catálogos por país y con vigencia: `cuenta`, `cuenta_por_clave` y `regla_de_asiento`. Un disparador diferido exige que cada asiento cuadre | migración `…_contabilidad_basica.sql`, `modulos/contabilidad/` | RF-CON-01, RNF-INT-01, RNF-INT-03 |
-| El reemplazo de `nucleo.rol_de_puertas` (con `-- reemplaza:`), para que conozca los roles de puertas de contabilidad, terceros y tesorería | la migración de la contabilidad básica | RF-CON-01 |
+| La versión del ERP de `nucleo.rol_de_puertas` (con `-- reemplaza:`), para que conozca los roles de puertas de contabilidad, terceros y tesorería | la migración de la contabilidad básica | RF-CON-01 |
 | Puertas `contabilidad.contabilizar` y `contabilidad.revertir`, que se pueden repetir sin daño. Solo las ejecuta el rol de puertas de tesorería, nunca la aplicación | la misma migración | RF-CON-01, RNF-DIS-02 |
 | **`terceros` mínimo.** `terceros.tercero` (custodia): el nombre `[personal]`, su forma para comparar y `olvidado_en`. Puertas para anotar un proveedor, sugerir hasta 10 nombres y dar nombres por id | `modulos/terceros/`, migración `…_terceros.sql` | RNF-PRI-01 |
-| **Los pagos en `tesoreria`.**<br>• `operacion` (custodia): el op_id, su huella y lo que respondió.<br>• `nota` (custodia): la nota, lo especificado en «Otros» y el motivo de una anulación, que pueden traer un nombre.<br>• Catálogo `categoria_de_fabrica` (país, rubro o todos, tipo, orden, vigencia) y `categoria_de_pago` (custodia) con las del negocio.<br>• Libro `pago`: tipo, sede, fecha del pago, importe y moneda, categoría, medio, y el nombre y el destino del medio congelados.<br>• Libro `anulacion_de_pago`, uno por pago.<br>• Índices que empiezan por `tenant_id` | migración `…_tesoreria_pagos.sql`, `modulos/tesoreria/` | RF-CAJ-08, RF-CAJ-10, RNF-PRI-01, RNF-INT-03, RNF-CFG-01 |
-| Permisos como filas de identidad: `tesoreria.anotar_gasto` (dueño; encargado y vendedor, en su local), `anotar_compra` (dueño, encargado), `anular_pago` (dueño, encargado), `ver_pagos` (dueño; encargado, en su local; contador) y `manejar_repetidos` (dueño, encargado) y `anadir_categoria` (solo el dueño, como dice RF-CAJ-08). Se siembran con una migración de identidad, como sus demás permisos, hasta que exista el registro de permisos por módulo (`modulos/identidad.md`) | la misma migración | RF-NEG-05 |
-| Puerta de lectura nueva en identidad: los nombres de los integrantes del negocio abierto, 50 como mucho, solo para el rol de tesorería | la misma migración | RF-NEG-05, RF-CAJ-08 |
-| Puertas de los pagos:<br>• `registrar_pago`: el pago, su tercero, su nota y su asiento, juntos;<br>• `anular_pago`: la anulación y el asiento inverso;<br>• `pagos`: por cursor, de a 50, con el total;<br>• `pagado_en(desde, hasta)`: lo vigente por tipo, medio y categoría, y cuántos anulados;<br>• `pago(id)` y `opciones_para_pagar()` | la misma migración | RF-CAJ-08, RF-CAJ-10, RF-CON-01, RF-NEG-05, RNF-INT-01, RNF-DIS-02 |
+| **Los pagos en `tesoreria`.**<br>• `operacion` ya existe, de los medios de cobro, y se usa como está.<br>• `nota` (custodia): la nota, lo especificado en «Otros» y el motivo de una anulación, que pueden traer un nombre.<br>• Catálogo `categoria_de_fabrica` (país, rubro o todos, tipo, orden, vigencia) y `categoria_de_pago` (custodia) con las del negocio.<br>• Libro `pago`: tipo, sede, fecha del pago, importe y moneda, categoría, medio, y el nombre y el destino del medio congelados.<br>• Libro `anulacion_de_pago`, uno por pago.<br>• Índices que empiezan por `tenant_id` | migración `…_tesoreria_pagos.sql`, `modulos/tesoreria/` | RF-CAJ-08, RF-CAJ-10, RNF-PRI-01, RNF-INT-03, RNF-CFG-01 |
+| Permisos como filas de identidad: `tesoreria.anotar_gasto` (dueño; encargado y vendedor, en su local), `anotar_compra` (dueño, encargado), `anular_pago` (dueño, encargado), `ver_pagos` (dueño; encargado, en su local; contador) y `manejar_repetidos` (dueño, encargado) y `anadir_categoria` (solo el dueño, como dice RF-CAJ-08). Se siembran con una migración de identidad, como sus demás permisos, hasta que exista el registro de permisos por módulo (`modulos/identidad.md`) | una migración común, aparte de la de los pagos | RF-NEG-05 |
+| Puerta de lectura nueva en identidad: los nombres de los integrantes del negocio abierto, 50 como mucho, solo para el rol de tesorería | una migración de `migraciones-gestion/` | RF-NEG-05, RF-CAJ-08 |
+| Puertas de los pagos:<br>• `registrar_pago`: el pago, su tercero, su nota y su asiento, juntos;<br>• `anular_pago`: la anulación y el asiento inverso;<br>• `pagos`: por cursor, de a 50, con el total;<br>• `pagado_en(desde, hasta)`: lo vigente por tipo, medio y categoría, y cuántos anulados;<br>• `pago(id)` y `opciones_para_pagar()` | migración `…_tesoreria_pagos.sql` | RF-CAJ-08, RF-CAJ-10, RF-CON-01, RF-NEG-05, RNF-INT-01, RNF-DIS-02 |
 | **Lo que se repite.**<br>• `gasto_que_se_repite` (custodia).<br>• Libro `version_de_gasto_que_se_repite` (desde qué mes rige, día de 1 a 31, importe, categoría, medio y lo que fue).<br>• Libro `mes_de_gasto_que_se_repite` (mes, número, «pagado» o «no pagado» y el pago).<br>• Puertas `recordatorios`, `confirmar_mes`, `descartar_mes`, `cambiar_repetido` y `quitar_repetido` | migración `…_tesoreria_repetidos.sql` | RF-CAJ-09, RNF-DIS-02 |
 | **Datos de fábrica del Perú**, que siembra el país (`paquetes/paises/pe/`) y no una migración. Cada uno lleva «por confirmar con el contador» donde corresponde:<br>• las categorías del rubro ropa y calzado: 7 de gasto (las de RF-CAJ-08) y 4 de compra;<br>• las cuentas mínimas, la regla de asiento de un pago y de su anulación;<br>• la moneda de curso legal y el primer día de la semana | `paquetes/paises/pe/` | RNF-CFG-01, RF-CON-01, RNF-INT-03 |
 | Reglas puras: los cinco períodos, los errores en su orden, la categoría que se quita al cambiar el tipo, el medio de fábrica, la página donde cae un pago y el cálculo de lo que se repite | `modulos/tesoreria/dominio/` | RF-CAJ-08, RF-CAJ-09, EX-13 |
@@ -50,7 +83,7 @@ maqueta del Básico sin RUC.
 | Textos `tesoreria` y `contabilidad` en es-PE, cada texto de la especificación con su clave | `paquetes/textos/` | RNF-CFG-01, EX-14 |
 | Pantallas, como el prototipo elegido:<br>• `/gastos`: «Registrar gasto» y «Registrar compra», cada uno con su línea; los pagos pendientes arriba; el consejero al guardar; el período, las tres cifras y la tabla.<br>• `/gastos/nuevo/gasto` y `/gastos/nuevo/compra`: el formulario con el selector «Gasto» y «Compra» en lugar del título, los cuadros de categorías y todos los campos a la vista; con «Otros», el cursor va a escribir la categoría nueva (la dueña) o a «Especifique cuál» (el encargado y el ayudante).<br>• `/gastos/:id`: la ficha, con la ventana de anular.<br>• `/gastos/mensuales`: los pagos mensuales | `aplicaciones/web/` | RF-CAJ-08, RF-CAJ-09, RF-CAJ-10, RNF-POR-03, EX-14, EX-29 |
 | El borrador del formulario, con su op_id, en el navegador. Sin red, «Guardar» lo dice | `aplicaciones/web/` | EX-12, RNF-DIS-02 |
-| La fila `gastos_y_compras` del catálogo `configuracion.fila_del_menu` de «La web arranca», sembrada por una migración de esta función: `modulo_codigo` `tesoreria`; `permisos` `{tesoreria.anotar_gasto, tesoreria.ver_pagos}` (alguno de: el vendedor tiene el primero y el contador el segundo); su `clave_de_texto` en `menu.json`; ícono `bolsa`; `orden` 20, después de Inicio; no es del pie; `esta_en_la_barra` sí; nombrada en `menu: [...]` del `registro.ts` de tesorería. La ruta `/gastos` declara `pantalla: "gastos_y_compras"` y sus subrutas no tienen fila. No la trae el régimen: sale en todo negocio con tesorería encendida | `paquetes/base/migraciones/`, `modulos/tesoreria/registro.ts`, `aplicaciones/web/` | RNF-POR-03, RF-NEG-05 |
+| La fila `gastos_y_compras` del catálogo `configuracion.fila_del_menu` de «La web arranca», sembrada por una migración de esta función: `modulo_codigo` `tesoreria`; `permisos` `{tesoreria.anotar_gasto, tesoreria.ver_pagos}` (alguno de: el vendedor tiene el primero y el contador el segundo); su `clave_de_texto` en `menu.json`; ícono `bolsa`; `orden` 20, después de Inicio; no es del pie; `esta_en_la_barra` sí; nombrada en `menu: [...]` del `registro.ts` de tesorería. La ruta `/gastos` declara `pantalla: "gastos_y_compras"` y sus subrutas no tienen fila. No la trae el régimen: sale en todo negocio con tesorería encendida | La carpeta donde nazca el catálogo del menú, `modulos/tesoreria/registro.ts`, `aplicaciones/web/` | RNF-POR-03, RF-NEG-05 |
 
 ### Las rutas
 
