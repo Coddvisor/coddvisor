@@ -66,9 +66,9 @@ y `control.sql`):
      retiro no la trabó porque todavía no existía, y quedaría abierta para el
      negocio retirado. También se descartó mirar solo
      `empleo.aviso.situacion = 'rechazado'`: el corte duraría lo que tarda el
-     negocio en volver a publicar, lo que la aclaración 1 descartó. Y una tabla aparte de cortes
-     por aviso, que también serviría al pase de R27: hoy sumaría una tabla
-     para un camino que todavía no está aprobado.
+     negocio en volver a publicar, lo que la aclaración 1 descartó. Y una
+     tabla aparte de cortes por aviso, que también serviría al pase de R27:
+     hoy sumaría una tabla para un camino que todavía no está aprobado.
    - Se rompe si: otro camino retira un aviso sin dejar su caso con la
      versión, por ejemplo el pase de un negocio de R27 («Cambió el dueño del
      negocio»), que pide justamente que lo enviado antes del pase no lo lea
@@ -82,7 +82,8 @@ y `control.sql`):
    - Se descartó: ponerlo en `trabar_postulacion_del_negocio`, que lo
      cubriría todo de una vez. Cambiaría CV080 por CV064 en escribir y
      proponer, y con eso los casos de RF-TAL-13 que ya pasan y la prueba de
-     carrera `bloquear-y-proponer-a-la-vez`. Es lo que la aclaración 5 deja para decidir con R30.
+     carrera `bloquear-y-proponer-a-la-vez`. Es lo que la aclaración 5 deja
+     para decidir con R30.
    - Se rompe si: una puerta nueva del negocio lee la postulación sin pasar
      por estas. La prueba de la revisión adversaria recorre todas las puertas
      del negocio con un bloqueo y un retiro.

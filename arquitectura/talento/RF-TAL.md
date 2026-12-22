@@ -564,8 +564,8 @@ bloquear al negocio: desde entonces no le escribe ni le propone entrevistas, y
 su entrevista vigente con él queda cancelada por ella. Tampoco puede postular
 a los avisos de ese negocio, y el negocio deja de ver y de leer todas las
 postulaciones de ella a sus avisos, como si se hubiera retirado; lo que ella
-ve no cambia. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026: antes, bloquear solo
-cortaba escribir y proponer.) Los mensajes no tienen
+ve no cambia. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026:
+antes, bloquear solo cortaba escribir y proponer.) Los mensajes no tienen
 un tope a la vista, pero un freno contra el abuso corta a cada lado en los
 mensajes del día por postulación, en el día del local. (Cambio del
 9-dic-2026, R10: la base ya lo hacía desde el 7-dic-2026, decisión 4 de R4,
@@ -829,8 +829,9 @@ equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
 Coddvisor. Desde el retiro, el negocio ya no lee, no responde ni escribe en
 las postulaciones que el aviso recibió hasta ese momento, ni lee su
 conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
-vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026: antes, retirar
-no cortaba lo que el negocio leía ni su conversación.) Si el negocio vuelve a publicar un aviso retirado, espera otra
+vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el
+22-dic-2026: antes, retirar no cortaba lo que el negocio leía ni su
+conversación.) Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
