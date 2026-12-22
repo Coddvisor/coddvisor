@@ -1,0 +1,6 @@
+{
+  "que_es": "El inventario de datos personales del monorepo nuevo (RNF-PRI-06): dónde está cada dato de una persona. «tablas» nombra cada columna marcada [personal] o [sensible] de las dos bases de paquetes/base/bases.ts, con las bases donde existe, de quién es, para qué se guarda, cuánto tiempo y qué pasa al olvidar a la persona. «lugares» nombra lo que está fuera de esas bases: copias, registros, servicios y flujos de GitHub, con para qué, cuánto tiempo, en qué país, qué empresa lo recibe, si está encendido y el archivo que lo prueba. Lo que el repositorio no confirma dice «por confirmar». Se cambia en el mismo cambio que guarda o manda un dato personal a un lugar nuevo (06-antes-de-unir.md). Lo comprueban paquetes/base/pruebas/inventario-de-datos-personales.test.ts (las columnas, en cada base migrada) y herramientas/inventario-de-datos-personales.test.ts (los lugares, cruzados con destinatarios.json). RNF-PRI-04 se acredita con su constancia, que cita este archivo.",
+  "fuera_de_alcance": "sistema/ (la base coddvisor-sistema) y el sitio (coddvisor-web, que vive en el repositorio Coddvisor/web) siguen en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md. De ellos aquí figuran solo los flujos de este repositorio que se conectan a su base, porque corren en máquinas de GitHub.",
+  "tablas": [],
+  "lugares": []
+}

@@ -88,7 +88,7 @@ paso 2 de la guía del administrador, que vive en `aplicaciones/` y el candado
 cuenta como código: no puede ir con los flujos. La revisan
 `revisor-privacidad` y `revisor-de-base`.
 
-- [ ] T1 La prueba que falla de las columnas (fila 14):
+- [x] T1 La prueba que falla de las columnas (fila 14):
   `paquetes/base/pruebas/inventario-de-datos-personales.test.ts` migra cada
   base de `BASES` (`paquetes/base/bases.ts`) y compara en los dos sentidos sus
   columnas marcadas `[personal]` o `[sensible]` con `tablas` de
@@ -99,7 +99,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   está marcada; una de las dos bases, nombrada con las dos; una que vive solo
   en la base de Talento, que no se exige en `coddvisor-gestion`. La falla
   nombra la columna y la base. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque el comparador no existe.
+  Hecho cuando: la prueba falla porque el comparador no existe. (hecha por FA, 2026-12-22)
 - [ ] T2 El comparador: lee las marcas de cada base migrada y las compara con
   `tablas`. Necesita: T1. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T1 pasan, y el del inventario real falla
