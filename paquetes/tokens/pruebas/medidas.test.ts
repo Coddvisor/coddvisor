@@ -103,12 +103,19 @@ describe("las letras (D10)", () => {
     assert.equal(valor<string[]>(t, "font.family.mono")[0], "Geist Mono");
   });
 
-  it("dos pesos, 400 y 500", async () => {
+  // El 700 entró el 17-dic-2026, para seguir a coddvisor.com: la cifra grande y el rótulo van en negrita.
+  it("tres pesos, 400, 500 y 700", async () => {
     const t = await tokens();
     assert.deepEqual(
       ids(t, "font.weight.").map((id) => valor(t, id)),
-      [500, 400],
+      [700, 500, 400],
     );
+  });
+
+  it("el rótulo: el tamaño del mínimo, con las letras separadas", async () => {
+    const t = await tokens();
+    assert.equal(px(t, "font.size.eyebrow"), px(t, "font.size.label"));
+    assert.isAtLeast(valor<number>(t, "tracking.eyebrow"), 0.06);
   });
 
   it("ningún texto baja de 13 px", async () => {

@@ -7,7 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
-import { aplicarMigraciones, migracionesDe } from "../publico.ts";
+import { aplicarMigraciones, type Base, migracionesDe } from "../publico.ts";
+
+/** El retiro de Talento, el primer archivo de migraciones-gestion/ (plan del paso 7, D1). */
+export { RETIRO } from "./retiro.ts";
 
 /**
  * El rol que aplica las migraciones en las pruebas. Como el «postgres» de
@@ -46,12 +49,19 @@ export function sqlDelMigrador(base: string): string {
  * seis veces más rápido). La copia se reconoce por una huella de las
  * migraciones, de cómo se aplican, de la versión de PGlite y del día UTC: si
  * cambia cualquiera, se migra de nuevo. plantilla.test.ts exige que la copia
- * sea la misma base que migrar de cero. `carpeta` es donde se guardan las
- * copias; solo una prueba que necesita empezar sin copias la cambia.
+ * sea la misma base que migrar de cero, en cada base.
+ *
+ * `base` es la base que se arma (plan del paso 7, D6): la pública,
+ * coddvisor-talento-comunidad, si no se dice otra, o la del ERP, gestion, cada
+ * una con sus migraciones y su copia. `carpeta` es donde se guardan las copias;
+ * solo una prueba que necesita empezar sin copias la cambia.
  */
-export async function baseMigrada(carpeta = join(tmpdir(), "coddvisor-pruebas")): Promise<PGlite> {
-  const migraciones = await migracionesDe("talento-comunidad");
-  const archivo = join(carpeta, `base-${await huella(migraciones)}.tar.gz`);
+export async function baseMigrada(
+  base: Base = "talento-comunidad",
+  carpeta = join(tmpdir(), "coddvisor-pruebas"),
+): Promise<PGlite> {
+  const migraciones = await migracionesDe(base);
+  const archivo = join(carpeta, `base-${base}-${await huella(migraciones)}.tar.gz`);
   const guardada = await readFile(archivo).catch(() => null);
   if (guardada) return baseVacia(new Blob([guardada]));
 

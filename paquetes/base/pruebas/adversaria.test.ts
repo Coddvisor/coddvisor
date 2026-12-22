@@ -25,7 +25,7 @@ afterAll(async () => {
 });
 
 const consultar = <T>(sql: string) => db.query<T>(sql).then((r) => r.rows);
-const faltas = async () => (await revisarCatalogo(consultar)).join("\n");
+const faltas = async () => (await revisarCatalogo(consultar, "talento-comunidad")).join("\n");
 const preparar = (tabla: string, clase: string) =>
   codigoDeError(db, "select nucleo.preparar_tabla($1::regclass, $2)", [tabla, clase]);
 const SELLOS =
@@ -313,7 +313,7 @@ describe("HAB-05 (BD-03, BD-04, BD-08, BD-14, BD-17): lo demás que el verificad
           cancelada_por text, pedido_id text
         );
       `);
-      const f = (await revisarCatalogo(consultar)).filter(
+      const f = (await revisarCatalogo(consultar, "talento-comunidad")).filter(
         (x) => x.startsWith("prueba.nombres.") && x.endsWith("(BD-08)"),
       );
       assert.sameMembers(f, [

@@ -1,20 +1,18 @@
 // El candado de las migraciones (BD-15, RNF-PRO-05): una migración aceptada no
 // se edita ni se borra, y las migraciones solo agregan. Guarda la huella de cada
-// archivo en migraciones.candado.json. Portado de sistema/base-de-datos/verificador,
+// archivo en el sello de cada base que lo recibe (migraciones.candado.json, la
+// pública; migraciones-gestion.candado.json, la del ERP). Portado de sistema/base-de-datos/verificador,
 // con una diferencia: además se compara con el candado de main, para que nadie
 // edite una migración ya unida y vuelva a sellarla en la misma solicitud.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import type { Migracion } from "./aplicar.ts";
+import { archivoDe, BASES, type Base, NOMBRES_DE_BASES } from "./bases.ts";
 import { cuerposEntreComillas, leerSql, type Texto, todoElCodigo } from "./sql.ts";
 
-export const ARCHIVO_CANDADO = fileURLToPath(
-  new URL("./migraciones.candado.json", import.meta.url),
-);
-export const ARCHIVO_CORRECCIONES = fileURLToPath(
-  new URL("./migraciones.correcciones.json", import.meta.url),
-);
+// Cada base tiene su sello y sus correcciones (plan del paso 7, D2): sus
+// nombres están en bases.ts. Un cambio común queda en los dos sellos, con la
+// misma huella.
 
 /** Nombre de archivo → huella sha256 de su contenido. */
 export type Candado = Readonly<Record<string, string>>;
@@ -571,6 +569,8 @@ const REEMPLAZO = /\bcreate\s+or\s+replace\b/i;
 const MARCA_DE_REEMPLAZO = /^\s*--\s*reemplaza:\s*\S+/;
 
 export interface Revision {
+  /** La base que se revisa: sus mensajes nombran su sello y sus correcciones. Por omisión, la pública. */
+  readonly base?: Base;
   readonly migraciones: readonly Migracion[];
   readonly candado: Candado;
   /** El texto del archivo tal como está, para exigir que lo haya escrito «pnpm candado». */
@@ -583,9 +583,10 @@ export interface Revision {
 /** Cada falta en una línea. Vacío si las migraciones cumplen BD-15. */
 export function revisarCandado(r: Revision): string[] {
   const faltas: string[] = [];
+  const { sello, correcciones } = BASES[r.base ?? "talento-comunidad"];
   if (r.textoDelArchivo !== textoDelCandado(r.candado)) {
     faltas.push(
-      "migraciones.candado.json: no está escrito como lo escribe «pnpm candado»; córralo y suba el archivo",
+      `${sello}: no está escrito como lo escribe «pnpm candado»; córralo y suba el archivo`,
     );
   }
 
@@ -696,7 +697,7 @@ export function revisarCandado(r: Revision): string[] {
       );
     if (!anotada) {
       faltas.push(
-        `${nombre}: ya estaba sellada en main con otra huella. Una migración unida no se edita; la única excepción va en migraciones.correcciones.json`,
+        `${nombre}: ya estaba sellada en main con otra huella. Una migración unida no se edita; la única excepción va en ${correcciones}`,
       );
     }
   }
@@ -726,5 +727,72 @@ export async function leerJson<T>(archivo: string, siNoExiste: T): Promise<T> {
   }
 }
 
-/** El candado sellado de este repositorio; vacío si aún no hay. */
-export const leerCandado = (): Promise<Candado> => leerJson<Candado>(ARCHIVO_CANDADO, {});
+/** El sello de una base en este repositorio; vacío si aún no hay. */
+export const leerCandado = (base: Base): Promise<Candado> =>
+  leerJson<Candado>(archivoDe(BASES[base].sello), {});
+
+/** Las correcciones del sello de una base; vacías si aún no hay. */
+export const leerCorrecciones = (base: Base): Promise<Correccion[]> =>
+  leerJson<Correccion[]>(archivoDe(BASES[base].correcciones), []);
+
+/**
+ * El sello de main contra el que se revisa una base (D2). Si main todavía no
+ * tiene el sello de esa base (la primera solicitud del ERP), se usa el de la
+ * base pública sin lo que vive en una carpeta que esta base no recibe: así lo
+ * primero del ERP va después de todo lo despachado. `deMain` lee un sello de
+ * main por su nombre; `carpetaDe`, la carpeta de cada migración de hoy.
+ */
+export function selloDeMain(
+  base: Base,
+  deMain: (sello: string) => Candado | undefined,
+  carpetaDe: ReadonlyMap<string, string>,
+): Candado {
+  const propio = deMain(BASES[base].sello);
+  if (propio !== undefined) return propio;
+  const publico = deMain(BASES["talento-comunidad"].sello) ?? {};
+  const recibe: readonly string[] = BASES[base].carpetas;
+  return Object.fromEntries(
+    Object.entries(publico).filter(([n]) => {
+      const c = carpetaDe.get(n);
+      return c === undefined || recibe.includes(c);
+    }),
+  );
+}
+
+/**
+ * Lo que está en todos los sellos es exactamente lo de las dos bases (lo
+ * despachado y lo común), con la misma huella en cada uno (D2). `deLasDos`
+ * son los nombres de las migraciones de las carpetas que reciben todas las
+ * bases.
+ */
+export function revisarSellos(
+  sellos: Readonly<Record<Base, Candado>>,
+  deLasDos: ReadonlySet<string>,
+): string[] {
+  const faltas: string[] = [];
+  for (const nombre of [...deLasDos].sort()) {
+    for (const base of NOMBRES_DE_BASES) {
+      if (sellos[base][nombre] === undefined)
+        faltas.push(
+          `${nombre}: es de las dos bases y no está en ${BASES[base].sello}; corra «pnpm candado»`,
+        );
+    }
+  }
+  const [primera, ...otras] = NOMBRES_DE_BASES;
+  if (primera === undefined) return faltas;
+  for (const [nombre, h] of Object.entries(sellos[primera]).sort(porPuntoDeCodigo)) {
+    if (!otras.every((b) => sellos[b][nombre] !== undefined)) continue;
+    if (!deLasDos.has(nombre)) {
+      faltas.push(
+        `${nombre}: está en los dos sellos y no es de las dos bases; una migración de una sola base va en un solo sello`,
+      );
+    }
+    for (const b of otras) {
+      if (sellos[b][nombre] !== h)
+        faltas.push(
+          `${nombre}: tiene otra huella en ${BASES[b].sello} que en ${BASES[primera].sello}; un cambio común lleva la misma en los dos`,
+        );
+    }
+  }
+  return faltas;
+}

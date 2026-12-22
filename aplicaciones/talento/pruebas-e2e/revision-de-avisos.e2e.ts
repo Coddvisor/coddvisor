@@ -1,0 +1,280 @@
+// La cola del equipo de Coddvisor, «Revisión de avisos», en Chromium a 375 px (RF-TAL-06, RF-TAL-17, RF-TAL-25):
+// quien del equipo tiene un rol que no la ve se entera, y no se le pide el código de su app sin fin; y para no
+// publicar o retirar un aviso se elige el motivo, que no viene puesto de fábrica.
+import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
+import { rucDePrueba } from "@coddvisor/pais-pe";
+import { texto } from "@coddvisor/textos";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
+import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisar } from "./revisar.ts";
+
+type Persona = (typeof PERSONAS)[keyof typeof PERSONAS];
+
+/** El tope de la página angosta, en píxeles: `--size-content-narrow`, 55rem. */
+const ANGOSTA = 880;
+
+async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
+  const r = await fetch(`${ORIGEN}${ruta}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  return r.json();
+}
+
+/** Entra con el Google falso: vuelve al servidor con un código de un solo uso. */
+async function entrarComo(page: Page, persona: Persona) {
+  const perfil = {
+    sub: `sub-${crypto.randomUUID()}`,
+    email: persona.correo,
+    email_verified: true,
+    name: persona.nombre,
+  };
+  await page.route("https://accounts.google.com/**", async (ruta) => {
+    const pedido = new URL(ruta.request().url());
+    const { codigo } = (await alServidor("/__prueba/codigo", perfil)) as { codigo: string };
+    const vuelta = new URL(pedido.searchParams.get("redirect_uri") ?? "");
+    vuelta.searchParams.set("code", codigo);
+    vuelta.searchParams.set("state", pedido.searchParams.get("state") ?? "");
+    await ruta.fulfill({ status: 302, headers: { location: vuelta.toString() } });
+  });
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+}
+
+/** Un pedido a la API desde la página, con la cookie de su sesión. */
+async function api<T>(
+  page: Page,
+  ruta: string,
+  metodo = "GET",
+  cuerpo?: unknown,
+): Promise<{ estado: number; datos: T }> {
+  return page.evaluate(
+    async ({ ruta, metodo, cuerpo }) => {
+      const r = await fetch(ruta, {
+        method: metodo,
+        credentials: "same-origin",
+        headers: cuerpo === undefined ? {} : { "content-type": "application/json" },
+        body: cuerpo === undefined ? null : JSON.stringify(cuerpo),
+      });
+      const t = await r.text();
+      return { estado: r.status, datos: t ? JSON.parse(t) : null };
+    },
+    { ruta, metodo, cuerpo },
+  );
+}
+
+/** Suma la cuenta al equipo con ese rol y da su segundo paso en esta sesión. */
+async function alEquipo(page: Page, persona: Persona, rol: "revisor" | "solo_cifras") {
+  await alServidor("/__prueba/equipo", { correo: persona.correo, rol });
+  const app = await api<{ direccion: string }>(page, "/api/equipo/segundo-paso/app", "POST");
+  expect(app.estado).toBe(201);
+  const secreto = deBase32(new URL(app.datos.direccion).searchParams.get("secret") ?? "");
+  const paso = await api(page, "/api/equipo/segundo-paso", "POST", {
+    codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
+  });
+  expect(paso.estado).toBe(204);
+}
+
+/** La dueña, en su propio navegador, con su negocio abierto. Entra una sola vez: una cuenta es un Google. */
+async function duenaConNegocio(browser: Browser, persona: Persona): Promise<Page> {
+  const contexto = await browser.newContext({ baseURL: ORIGEN, locale: "es-PE" });
+  const page = await contexto.newPage();
+  await entrarComo(page, persona);
+  const abierto = await api(page, "/api/negocios", "POST", {
+    opId: crypto.randomUUID(),
+    nombre: "Pollería de la Revisión S.A.C.",
+    empresa: { identificadorTributario: rucDePrueba(), paisCodigo: "PE" },
+    local: {
+      nombre: "Local principal",
+      direccion: "Calle de Prueba 123",
+      distrito: "Comas",
+      zonaHoraria: "America/Lima",
+    },
+  });
+  expect(abierto.estado, JSON.stringify(abierto.datos)).toBe(201);
+  return page;
+}
+
+/** Guarda un aviso y lo manda a publicar: el primero del negocio entra en revisión. */
+async function mandarAPublicar(page: Page, puesto: string): Promise<string> {
+  const negocio = await api<{ locales: { id: string }[] }>(page, "/api/negocio");
+  const id = crypto.randomUUID();
+  const guardado = await api(page, "/api/talento/avisos", "POST", {
+    id,
+    opId: crypto.randomUUID(),
+    establecimientoId: negocio.datos.locales[0]?.id,
+    oficio: "cocina",
+    puesto,
+    tareas: "Picar, lavar y ordenar la cocina.",
+    pideExperiencia: false,
+    opciones: [
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ],
+  });
+  expect(guardado.estado, JSON.stringify(guardado.datos)).toBe(201);
+  const publicado = await api(page, `/api/talento/avisos/${id}/publicar`, "POST", {
+    opId: crypto.randomUUID(),
+  });
+  expect(publicado.estado, JSON.stringify(publicado.datos)).toBe(200);
+  return id;
+}
+
+test("RF-TAL-25: quien del equipo solo ve las cifras, con su código ya dado, lee que la revisión no está en su rol y no se le pide el código otra vez", async ({
+  page,
+}) => {
+  await entrarComo(page, PERSONAS.equipoSoloCifras);
+  await alEquipo(page, PERSONAS.equipoSoloCifras, "solo_cifras");
+
+  await page.goto("/equipo");
+  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
+
+  // Con la dirección de un caso llega a lo mismo.
+  await page.goto(`/equipo/${crypto.randomUUID()}`);
+  await expect(page).toHaveURL(/\/equipo$/);
+  await expect(page.getByText(texto("talento.equipo.sin_la_cola"))).toBeVisible();
+  await expect(page.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(0);
+});
+
+test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el motivo; ninguno viene puesto", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const primero = "Ayudante sin publicar";
+  const duena = await duenaConNegocio(browser, PERSONAS.duenaRevision);
+  await mandarAPublicar(duena, primero);
+  await entrarComo(page, PERSONAS.equipoRevision);
+  await alEquipo(page, PERSONAS.equipoRevision, "revisor");
+  const casos = async () =>
+    (await api<{ casos: { id: string; puesto: string }[] }>(page, "/api/equipo/talento/revisiones"))
+      .datos.casos;
+  const casoDe = async (puesto: string) => (await casos()).find((c) => c.puesto === puesto)?.id;
+
+  // No publicar: sin motivo no se resuelve, y lo dice.
+  await page.goto(`/equipo/${await casoDe(primero)}`);
+  const motivo = page.getByRole("combobox", { name: texto("talento.equipo.motivo") });
+  await expect(motivo).toHaveValue("");
+  await page.getByRole("button", { name: texto("talento.equipo.rechazar") }).click();
+  await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toBeVisible();
+  await expect(motivo).toBeFocused();
+  expect(await casoDe(primero)).toBeDefined();
+  await motivo.selectOption("no_es_un_trabajo");
+  await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toHaveCount(0);
+  await page.getByRole("button", { name: texto("talento.equipo.rechazar") }).click();
+  await expect(page.getByText(texto("talento.equipo.resuelto_rechazado"))).toBeVisible();
+
+  // Retirar por un reporte: el mismo cuidado.
+  const segundo = "Ayudante que se reporta";
+  const aviso = await mandarAPublicar(duena, segundo);
+  const aprobado = await api(
+    page,
+    `/api/equipo/talento/revisiones/${await casoDe(segundo)}/resolver`,
+    "POST",
+    { decision: "aprobar" },
+  );
+  expect(aprobado.estado).toBe(200);
+  const reporte = await api(page, `/api/talento/publico/avisos/${aviso}/reportes`, "POST", {
+    opId: crypto.randomUUID(),
+    motivo: "cobra_a_quien_postula",
+  });
+  expect(reporte.estado, JSON.stringify(reporte.datos)).toBe(202);
+  await page.goto(`/equipo/${await casoDe(segundo)}`);
+  const paraRetirar = page.getByRole("combobox", {
+    name: texto("talento.equipo.motivo_para_retirar"),
+  });
+  await expect(paraRetirar).toHaveValue("");
+  await page.getByRole("button", { name: texto("talento.equipo.retirar") }).click();
+  await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toBeVisible();
+  expect(await casoDe(segundo)).toBeDefined();
+  await duena.context().close();
+});
+
+test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, y quien no es del equipo no ve nada", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const puesto = "Ayudante que espera en la tabla";
+  const duena = await duenaConNegocio(browser, PERSONAS.duenaTablaDeRevision);
+  await mandarAPublicar(duena, puesto);
+  await duena.context().close();
+  await entrarComo(page, PERSONAS.equipoTablaDeRevision);
+  await alServidor("/__prueba/equipo", {
+    correo: PERSONAS.equipoTablaDeRevision.correo,
+    rol: "revisor",
+  });
+
+  // Antes de la cola, anotar la app y dar el código van en la página angosta, como en la maqueta: en la
+  // computadora, ni el botón ni el campo cruzan la pantalla.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/equipo");
+  const anchoDe = async (l: Locator) => (await l.boundingBox())?.width ?? Number.NaN;
+  const anotar = page.getByRole("button", { name: texto("talento.equipo.anotar") });
+  expect(await anchoDe(anotar)).toBeLessThanOrEqual(ANGOSTA);
+  await anotar.click();
+  const campo = page.getByRole("textbox", { name: texto("talento.equipo.codigo") });
+  expect(await anchoDe(campo)).toBeLessThanOrEqual(ANGOSTA);
+  // La clave es lo que sigue a su nombre, se muestre como dato o como algo que se copia.
+  const clave = await page
+    .getByText(texto("talento.equipo.clave"), { exact: true })
+    .locator("xpath=following-sibling::*[1]")
+    .textContent();
+  await campo.fill(codigoDelPaso(deBase32((clave ?? "").trim()), pasoDe(Date.now())));
+  await page.getByRole("button", { name: texto("talento.equipo.dar_codigo") }).click();
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  // La cola, en una tabla: cada fila lleva a su caso y dice por qué entró, con texto e ícono.
+  const tabla = page.getByRole("table", { name: texto("talento.equipo.titulo") });
+  const fila = tabla.getByRole("row").filter({ hasText: puesto });
+  const porQue = fila.getByRole("cell").filter({
+    hasText: texto("talento.equipo.motivo_de_entrada.primer_aviso"),
+  });
+  await expect(porQue.locator("svg")).toHaveCount(1);
+  // En el teléfono, cuándo llegó es secundario y se esconde; en la computadora se ve.
+  const cuando = tabla.getByRole("columnheader", { name: texto("talento.equipo.cuando") });
+  await expect(cuando).toBeHidden();
+  await revisar(page, "revisión de avisos");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(cuando).toBeVisible();
+  // En su columna, la fecha como en toda tabla: «Hoy», «Ayer» o día, mes y año (EX-19).
+  await expect(
+    fila.getByRole("cell", { name: texto("talento.fecha.hoy"), exact: true }),
+  ).toHaveCount(1);
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  // El caso se abre desde la tabla, se vuelve desde arriba y, resuelto, dice cómo quedó en un aviso.
+  await fila.getByRole("link", { name: puesto }).click();
+  await expect(page.getByRole("heading", { level: 1, name: puesto })).toBeVisible();
+  await expect(page.getByRole("link", { name: texto("talento.equipo.volver") })).toBeVisible();
+  // En el teléfono la tabla esconde cuándo llegó: el caso lo dice.
+  await expect(
+    page
+      .locator("dt", { hasText: texto("talento.equipo.cuando") })
+      .locator("xpath=following-sibling::dd"),
+  ).toHaveText(texto("talento.fecha.hoy"));
+  await revisar(page, "un caso de la revisión");
+  const caso = new URL(page.url()).pathname;
+  await page.getByRole("button", { name: texto("talento.equipo.aprobar") }).click();
+  const resuelto = page.getByRole("note").filter({
+    hasText: texto("talento.equipo.resuelto_aprobado"),
+  });
+  await expect(resuelto.locator("svg")).toHaveCount(1);
+  await revisar(page, "un caso resuelto");
+
+  // Quien no es del equipo no ve ni la tabla ni el caso, y no se le pide ningún código.
+  const fuera = await (await browser.newContext({ baseURL: ORIGEN, locale: "es-PE" })).newPage();
+  await entrarComo(fuera, PERSONAS.personaFueraDelEquipo);
+  for (const ruta of ["/equipo", caso]) {
+    await fuera.goto(ruta);
+    await expect(fuera.getByText(texto("talento.equipo.no_es_del_equipo"))).toBeVisible();
+    await expect(fuera.getByRole("table")).toHaveCount(0);
+    await expect(fuera.getByText(puesto)).toHaveCount(0);
+    await expect(fuera.getByRole("textbox", { name: texto("talento.equipo.codigo") })).toHaveCount(
+      0,
+    );
+  }
+  await fuera.context().close();
+});

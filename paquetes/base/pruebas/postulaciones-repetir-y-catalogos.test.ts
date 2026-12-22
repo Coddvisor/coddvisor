@@ -89,11 +89,21 @@ describe("RF-TAL-08: el mismo op_id con otros datos", () => {
     const p2 = await postularComo(db, cuenta, await avisoVisible(db, g, t));
     const op = crypto.randomUUID();
     const r = await enPersona(db, cuenta, async () => {
-      await db.query("select empleo.retirar_postulacion($1, $2)", [op, p1]);
+      await db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [op, p1],
+      );
       const repetida = (
-        await db.query<{ s: string }>("select empleo.retirar_postulacion($1, $2) as s", [op, p1])
+        await db.query<{ s: string }>(
+          "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista') as s",
+          [op, p1],
+        )
       ).rows[0]?.s;
-      const otra = await codigoDeError(db, "select empleo.retirar_postulacion($1, $2)", [op, p2]);
+      const otra = await codigoDeError(
+        db,
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [op, p2],
+      );
       return { repetida, otra };
     });
     assert.deepEqual(r, { repetida: "retirada", otra: "CV051" });
@@ -196,7 +206,10 @@ describe("RF-TAL-12: los pasos y los motivos salen del catálogo", () => {
       );
     assert.isTrue(await puede());
     await enPersona(db, cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), id],
+      ),
     );
     assert.isFalse(await puede());
   });

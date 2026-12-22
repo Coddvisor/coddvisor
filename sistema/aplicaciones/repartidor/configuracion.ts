@@ -403,6 +403,17 @@ export const SEGURIDAD_DE_LAS_PAGINAS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Los archivos que arma la web de Talento (el programa, los estilos, las letras
+ * y las imágenes): Vite los deja en /assets/ con la huella de su contenido en el
+ * nombre (nombre-HUELLA.ext). Si el contenido cambia, cambia la dirección, así
+ * que el navegador los guarda un año sin volver a preguntar (RFC 8246). La
+ * página, que dice cuáles pedir, sigue con no-cache. Una prueba de la web exige
+ * que lo construido tenga esta forma (aplicaciones/talento/src/enlace-compartido.test.ts).
+ */
+export const ARCHIVO_CON_HUELLA = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
+export const GUARDAR_CON_HUELLA = "public, max-age=31536000, immutable";
+
+/**
  * Las páginas de la comunidad: sin programas, nada de afuera y solo sus estilos,
  * imágenes y letras (las de la marca, en diseno/fuentes). Las pone también el
  * servicio; el Worker las pone otra vez, por si una respuesta llega sin ellas.

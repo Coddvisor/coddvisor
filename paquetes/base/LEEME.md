@@ -61,17 +61,43 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
 
 ## Cómo se agrega una migración
 
-1. Un archivo `migraciones/AAAAMMDDHHMMSS_descripcion.sql`, con una fecha
-   posterior a la última. Sin `begin` ni `commit`: el aplicador corre cada
-   archivo en su transacción.
+Hay dos bases: la pública, `coddvisor-talento-comunidad` (las cuentas,
+Talento y la comunidad), y la del ERP, `coddvisor-gestion`, que hoy existe
+solo en las pruebas. La carpeta del archivo dice a cuál llega (02, BD-15,
+regla 6; `bases.ts` y `destinos.ts`):
+
+| Carpeta                          | Llega a    | Qué lleva                                                      |
+| -------------------------------- | ---------- | -------------------------------------------------------------- |
+| `migraciones/`                   | las dos    | lo ya despachado; está cerrada y no recibe nada                |
+| `migraciones-comun/`             | las dos    | lo común, las funciones de las cuentas y las filas de permisos |
+| `migraciones-talento-comunidad/` | la pública | las tablas nuevas de las cuentas, de Talento y de la comunidad |
+| `migraciones-gestion/`           | la del ERP | todo lo del ERP                                                |
+
+1. Un archivo `AAAAMMDDHHMMSS_descripcion.sql` en la carpeta de su base, con
+   una fecha posterior a lo último de cada base que lo recibe: una común,
+   después de lo último de las dos; una de una sola base, después de lo
+   último de la suya. Sin `begin` ni `commit`: el aplicador corre cada
+   archivo en su transacción. Si cae en la carpeta equivocada,
+   `pnpm verificar` lo frena y dice a cuál moverlo.
 2. Una tabla nueva sigue la plantilla de la skill `base-de-datos` y termina
    con `select nucleo.preparar_tabla('modulo.tabla', 'clase');`. Un importe
    nuevo en una tabla ya preparada termina con
-   `select nucleo.poner_moneda('modulo.tabla');`.
-3. `pnpm candado` en la raíz sella el archivo en `migraciones.candado.json`.
+   `select nucleo.poner_moneda('modulo.tabla');`. Un esquema nuevo suma su
+   dueño en `destinos.ts` y en la regla 6 de 02, en la misma solicitud.
+3. `pnpm candado` en la raíz sella las dos bases: la pública en
+   `migraciones.candado.json` y la del ERP en
+   `migraciones-gestion.candado.json`. Una común queda en los dos sellos.
+   Después, `pnpm foto` rehace las dos fotos del esquema: `foto/` (la
+   pública) y `foto-gestion/` (la del ERP).
 4. Si todavía no se unió a `main` y hay que corregirla: se corrige, se borra su
-   línea del candado y se vuelve a sellar. Una ya unida no se toca; la única
-   excepción es la de BD-15, anotada en `migraciones.correcciones.json`.
+   línea de cada sello y se vuelve a sellar. Una ya unida no se toca; la única
+   excepción es la de BD-15, anotada en las correcciones de cada base que la
+   recibe (`migraciones.correcciones.json` y
+   `migraciones-gestion.correcciones.json`).
+
+(Cambio del 20-dic-2026, plan «Cada migración dice para qué base es»: antes
+toda migración iba en `migraciones/`, con un solo sello, un solo archivo de
+correcciones y una sola foto.)
 
 ## Lo que todavía no hace
 
@@ -97,7 +123,12 @@ sola puerta: `@coddvisor/base` (`publico.ts`).
 `migrar.ts` es el migrador (HAB-06, RNF-PRO-05). Nadie ejecuta SQL a mano en
 una base real: las migraciones llegan por él, desde `migraciones-talento.yml`.
 
-- **Qué hace.** Comprueba cada archivo contra `migraciones.candado.json`, lee
+- **Qué lleva.** Hoy solo la base pública: las migraciones de
+  `migracionesDe("talento-comunidad")` (lo despachado, lo común y lo de
+  Talento y la comunidad) con su sello, `leerCandado("talento-comunidad")`.
+  La del ERP llega con el paso 11 de
+  `arquitectura/propuestas/bases-por-producto.md`.
+- **Qué hace.** Comprueba cada archivo contra el sello de su base, lee
   qué anotó `control.migracion_aplicada` y aplica solo lo nuevo, cada archivo en
   su transacción junto con la fila que lo anota. Se detiene ante una huella
   distinta, una migración nueva que va antes de la última aplicada, una

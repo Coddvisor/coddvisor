@@ -77,10 +77,10 @@
  * que llegan como opciones.
  */
 import {
-  API_RETIRADA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
+  API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
   ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
-  SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
+  GUARDAR_CON_HUELLA, SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
 /** Los archivos fijos del Worker (Workers static assets, el enlace ASSETS). */
@@ -903,13 +903,41 @@ async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, opcion
   const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
   const referencia = paraLeer ? referenciaDeUnAviso(direccion.pathname) : null;
   if (referencia !== null) return await paginaDeUnAviso(pedido, talento, referencia, opciones);
-  return paginaDeTalento(await talento.paginas.fetch(pedido));
+  const conHuella = paraLeer && ARCHIVO_CON_HUELLA.test(direccion.pathname);
+  return archivoDeTalento(direccion.pathname, await talento.paginas.fetch(conHuella ? sinCondiciones(pedido) : pedido));
+}
+
+/**
+ * Quien guardó un archivo con huella cuando salía con no-cache pregunta por él
+ * con su condición. Un 304 le dejaría esa orden (RFC 9111, 3.2): sin la
+ * condición recibe el archivo entero una vez, con la orden de guardarlo.
+ */
+function sinCondiciones(pedido: Request): Request {
+  const limpio = new Request(pedido);
+  limpio.headers.delete("if-none-match");
+  limpio.headers.delete("if-modified-since");
+  return limpio;
 }
 
 /** Toda respuesta de la web de Talento: con la seguridad de las páginas y sin buscadores. */
 function paginaDeTalento(original: Response): Response {
   const pagina = conSeguridad(original);
   for (const [nombre, valor] of Object.entries(SIN_BUSCADORES_HASTA_ABRIR)) pagina.headers.set(nombre, valor);
+  return pagina;
+}
+
+/**
+ * Lo que sale de los archivos fijos. Uno con huella en el nombre, servido entero,
+ * se guarda (ARCHIVO_CON_HUELLA). Uno que ya no existe responde la página de
+ * entrada con 200: esa nunca, o el navegador se quedaría un año con una página
+ * en el lugar del programa.
+ */
+function archivoDeTalento(camino: string, original: Response): Response {
+  const pagina = paginaDeTalento(original);
+  const tipo = original.headers.get("content-type") ?? "";
+  if (original.status === 200 && tipo !== "" && !tipo.startsWith("text/html") && ARCHIVO_CON_HUELLA.test(camino)) {
+    pagina.headers.set("cache-control", GUARDAR_CON_HUELLA);
+  }
   return pagina;
 }
 

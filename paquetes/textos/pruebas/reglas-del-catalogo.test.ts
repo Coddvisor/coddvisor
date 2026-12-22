@@ -14,10 +14,16 @@ const RAIZ = join(import.meta.dirname, "..", "..", "..");
 // lo que falta («formato.dato.falta») la pone el formateador de importes y de números.
 // También el repartidor de Cloudflare, que vive en sistema/: el Worker de Talento
 // responde con claves de este catálogo cuando no reenvía un pedido (R9, T37).
+// Las migraciones viven en cuatro carpetas desde el paso 7 (lo despachado, lo
+// común, lo de la base pública y lo del ERP): se recorren todas las
+// paquetes/base/migraciones*, también una que se sume después.
+const CARPETAS_DE_MIGRACIONES = readdirSync(join(RAIZ, "paquetes/base"))
+  .filter((n) => /^migraciones/.test(n) && statSync(join(RAIZ, "paquetes/base", n)).isDirectory())
+  .map((n) => `paquetes/base/${n}`);
 const DONDE_SE_USAN = [
   "modulos",
   "aplicaciones",
-  "paquetes/base/migraciones",
+  ...CARPETAS_DE_MIGRACIONES,
   "paquetes/textos",
   "sistema/aplicaciones/repartidor",
 ];
@@ -42,6 +48,16 @@ const CLAVE_USADA =
   /["'`]((?:configuracion|identidad|talento|tesoreria|formato|movil)(?:\.[a-z][a-z0-9_]*){2,})["'`]/g;
 
 describe("textos: las reglas del catálogo", () => {
+  it("BD-15: recorre las cuatro carpetas de migraciones", () => {
+    for (const c of [
+      "migraciones",
+      "migraciones-comun",
+      "migraciones-talento-comunidad",
+      "migraciones-gestion",
+    ])
+      assert.include(CARPETAS_DE_MIGRACIONES, `paquetes/base/${c}`);
+  });
+
   it("RF-TAL-19: ninguna frase pasa de 25 palabras ni lleva «·»", () => {
     for (const [clave, frase] of Object.entries(todas())) {
       assert.notInclude(frase, "·", clave);

@@ -1,7 +1,8 @@
 // Las iniciales de una persona en un círculo (EX-08): junto al menú de su cuenta y en las listas de
 // personas. Son un adorno y no se anuncian: el nombre ya está escrito al lado, o lo dice el botón que
 // las lleva (EX-18). Sin nombre, el círculo lleva el ícono de una persona.
-import { iniciales, type PropsDeIniciales } from "@coddvisor/ui-recetas";
+import { conIniciales, iniciales, type PropsDeIniciales } from "@coddvisor/ui-recetas";
+import type { ReactNode } from "react";
 import { IconoUsuario } from "./Iconos.tsx";
 
 export interface PropsDeLasIniciales extends PropsDeIniciales {
@@ -30,5 +31,22 @@ export function Iniciales({ nombre, tamano }: PropsDeLasIniciales) {
     <span aria-hidden="true" className={iniciales({ tamano })}>
       {letras || <IconoUsuario />}
     </span>
+  );
+}
+
+/** Las iniciales y, al lado, lo que se sabe de la persona: su nombre y sus datos, uno debajo de otro. */
+export function ConIniciales({
+  nombre,
+  children,
+}: {
+  readonly nombre: string;
+  readonly children: ReactNode;
+}) {
+  const s = conIniciales();
+  return (
+    <div className={s.raiz()}>
+      <Iniciales nombre={nombre} />
+      <div className={s.cuerpo()}>{children}</div>
+    </div>
   );
 }

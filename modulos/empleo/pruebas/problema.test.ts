@@ -16,13 +16,22 @@ describe("RF-TAL-14: el respaldo del índice de la entrevista vigente", () => {
   });
 });
 
+describe("RF-TAL-03: dos guardados del mismo aviso nuevo a la vez", () => {
+  it("RF-TAL-03: quien choca con la clave del aviso recibe «el aviso cambió», no un error del servidor", () => {
+    const cambio = { status: 409, clave: "talento.errores.aviso_cambio" };
+    expect(falloDeLaBase({ code: "23505", constraint_name: "aviso_pkey" })).toEqual(cambio);
+    expect(falloDeLaBase({ code: "23505", constraint: "aviso_pkey" })).toEqual(cambio);
+  });
+});
+
 describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () => {
-  it("RF-TAL-20: un bloqueo mutuo, un candado que no esperó o una serialización salen 503 intente_de_nuevo", () => {
-    for (const code of ["40P01", "55P03", "40001"])
-      expect(falloDeLaBase({ code }), code).toEqual({
-        status: 503,
-        clave: "talento.errores.intente_de_nuevo",
-      });
+  // Desde 2026-12-20 (RNF-DIS-03, «Los errores de la base se traducen en un
+  // solo lugar») empleo no traduce los cinco fallos de la base que se repiten:
+  // devuelve null, el error sube y alFallar, en el servidor, responde 503
+  // identidad.errores.intente_de_nuevo (base-lenta.test.ts).
+  it("RF-TAL-20: un bloqueo mutuo, un candado que no esperó, una serialización, una consulta cortada o sin conexión libre no los traduce empleo: suben a alFallar", () => {
+    for (const code of ["40P01", "55P03", "40001", "57014", "QUEUE_TIMEOUT"])
+      expect(falloDeLaBase({ code }), code).toBeNull();
   });
 });
 
@@ -46,6 +55,15 @@ describe("RF-TAL-14: la primera entrevista por llamada, en palabras del dueño",
     expect(falloDeLaBase({ code: "CV173" })).toEqual({
       status: 409,
       clave: "talento.errores.direccion_cambio",
+    });
+  });
+});
+
+describe("RF-TAL-23: lo que ya se lee cerrado no recibe respuesta", () => {
+  it("RF-TAL-23: CV094 (la postulación ya terminó) sale 409 con su texto", () => {
+    expect(falloDeLaBase({ code: "CV094" })).toEqual({
+      status: 409,
+      clave: "talento.errores.postulacion_terminada",
     });
   });
 });

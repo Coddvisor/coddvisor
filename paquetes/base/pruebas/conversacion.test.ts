@@ -79,7 +79,10 @@ describe("RF-TAL-13: la conversación", () => {
     }
     const r = await postulacionCon(db, t);
     await enPersona(db, r.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), r.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), r.id],
+      ),
     );
     assert.strictEqual(await escribePersona(r, "Hola"), "CV074", "persona, retirada");
     assert.notStrictEqual(await escribeNegocio(r, "Hola"), null, "negocio, retirada");
@@ -250,7 +253,10 @@ describe("RF-TAL-13: la conversación", () => {
     const otra = await postulacionCon(db, t);
     assert.isNull(await escribePersona(otra, "Esta conversación sigue"));
     await enPersona(db, c.cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), c.id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), c.id],
+      ),
     );
     const filas = await db.query<{ texto: string | null; olvidado: boolean; estado: string }>(
       "select texto, olvidado_en is not null as olvidado, estado from empleo.mensaje where postulacion_id = $1",

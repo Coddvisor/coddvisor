@@ -7,8 +7,10 @@ import { CuentaActual } from "../contratos/cuenta.ts";
 import { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "../contratos/negocio.ts";
 import { Problema } from "../contratos/problema.ts";
 import type { Autenticacion } from "./autenticacion.ts";
+import { seRepite } from "./fallos-de-la-base.ts";
 import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
 import { respuestaDeProblema } from "./problema.ts";
+import { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
 import {
   type Fallo,
   falloDeIdentidad,
@@ -61,6 +63,15 @@ export interface DependenciasDeIdentidad {
     /** El reloj, para las pruebas. */
     readonly ahora?: () => number;
   };
+}
+
+/**
+ * Si entrar al único negocio se deja para el pedido siguiente: lo que identidad
+ * conoce (CV090, la persona dejó de ser integrante) o un cruce con otra
+ * operación. La cuenta responde igual, sin negocio. Lo demás sube a alFallar.
+ */
+export function entrarAlUnicoEsperaOtroPedido(e: unknown): boolean {
+  return falloDeIdentidad(e) !== null || seRepite(e);
 }
 
 /** La sesión de Better Auth del pedido: la cuenta, el id de la sesión y el negocio activo. */
@@ -274,7 +285,12 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       if (!(await d.base.enTransaccion((tx) => entrar(tx, cuenta, negocio)))) return null;
       return await anotarSiSigueSinNegocio(token, negocio);
     } catch (e) {
-      if (falloDeIdentidad(e)) return null;
+      // La cuenta responde igual, sin negocio, pero la base lenta queda
+      // anotada como cualquier otra falla: si no, quien cuenta las fallas por
+      // el registro no la vería.
+      if (seRepite(e))
+        console.warn(`${PREFIJO_DEL_REGISTRO} entrar al único negocio: ${resumenDelFallo(e)}`);
+      if (entrarAlUnicoEsperaOtroPedido(e)) return null;
       throw e;
     }
   };
@@ -362,6 +378,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
               "empresa_un_negocio_por_identificador"
           )
             return { estado: 409 };
+          // Lo propio de identidad que se repite (CV041, CV055). Los cinco fallos
+          // de la base suben a alFallar, que responde el mismo 503 y lo anota.
           if (falloDeIdentidad(e)?.status === 503) return { estado: 503 };
           throw e;
         });

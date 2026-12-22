@@ -13,7 +13,8 @@
     "herramientas/corridas-de-flujos.json",
     "herramientas/puerto-libre.ts",
     "herramientas/revisar-tienda.ts",
-    "marca/**"
+    "marca/**",
+    "sistema/aplicaciones/repartidor/configuracion.ts"
   ],
   "globalEnv": ["VERSION_DE_NODE", "ImageOS", "ImageVersion"],
   "tasks": {

@@ -126,6 +126,7 @@ function postulacionAlLimite(oficios: readonly string[]): MiPostulacion {
         LETRAS.presentacion,
       ),
     },
+    situacionALaVista: "me_interesa",
     sePuedeRetirar: true,
     eventos: [
       { hacia: "enviada", quien: "persona", motivo: null, ocurridoEn: dia(1) },
