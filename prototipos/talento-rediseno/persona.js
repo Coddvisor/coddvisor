@@ -423,7 +423,7 @@
         <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla"><thead><tr><th><span class="oculto">Qué cambió</span></th><th>Lo que aceptó</th><th>Lo que dice ahora</th></tr></thead>
         <tbody>${cb.map((c) => `<tr><th scope="row">${c.que}</th><td>${esc(c.antes)}</td><td><b>${esc(c.ahora)}</b></td></tr>`).join('')}</tbody></table></div></div></section>` : '';
     const camino = lee === 'cerrada'
-      ? `<section class="tarjeta bloque"><h2>Esta postulación se cerró</h2><p><b>Lo que pasó.</b> ${esc(p.cierre)}</p>${p.paso ? `<p><b>Lo que puede hacer.</b> ${esc(p.paso)}</p>` : ''}<div><button class="btn btn-2" data-accion="ver-sinexp">${ic('buscar')}Ver avisos sin experiencia</button></div></section>`
+      ? `<section class="tarjeta bloque"><h2>Esta postulación se cerró</h2><p><b>Lo que pasó.</b> ${esc(p.cierre)}</p>${p.paso ? `<p><b>Lo que puede hacer.</b> ${esc(p.paso)}</p>` : ''}<div><a class="btn btn-2" href="#avisos">${ic('buscar')}Ver los avisos</a></div></section>`
       : LEE[lee] ? terminada : corrige + ladoALado + hitos;
     const msgs = p.chat.map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${esc(C.pie(m.de === 'yo' ? 'Usted' : n.duena.split(' ')[0], m))}</small></div>`).join('')
       || '<p class="chico suave">Todavía no hay mensajes. Si el negocio le escribe, lo verá aquí y en su celular.</p>';
