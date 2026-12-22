@@ -1011,7 +1011,14 @@ export default [
           D.menu = D.menu.filter((m) => quedan.includes(m.ruta));
           location.hash = '#gastos';
           await new Promise((r) => setTimeout(r, 300));
-          const barra = [...document.querySelectorAll('.barra .barra__item')].map((it) => it.getAttribute('href') || it.dataset.accion);
+          const items = [...document.querySelectorAll('.barra .barra__item')];
+          const barra = items.map((it) => it.getAttribute('href') || it.dataset.accion);
+          // Con la cuenta abajo, ningún nombre se corta ni pasa de dos renglones (plan, D10: la prueba lo mide)
+          const cortados = items
+            .map((it) => it.querySelector('span'))
+            .filter((s) => s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().height > 2 * parseFloat(getComputedStyle(s).lineHeight) + 1)
+            .map((s) => s.textContent);
+          if (cortados.length) return { barra, cortados };
           const mas = document.querySelector('.barra [data-accion="mas"]');
           if (!mas) return { barra, mas: null };
           mas.click();

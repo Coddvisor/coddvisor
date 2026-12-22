@@ -31,7 +31,7 @@ Nace con la rebanada R1 de la ola 5. Lo que pide está en
 | Usa a | Para qué |
 |---|---|
 | `nucleo` | La cuenta (`control.cuenta`), el negocio (`nucleo.tenant`), la empresa y el local, y el contexto de la transacción (`nucleo.tenant_actual()`, `nucleo.actor_actual()` y `nucleo.cuenta_actual()`) |
-| `configuracion` | Anotar el rubro y el plan del negocio que abre, y encender o apagar sus módulos (`configuracion.anotar_modulo`) |
+| `configuracion` | Anotar el rubro y el plan del negocio que abre, encender o apagar sus módulos (`configuracion.anotar_modulo`) y, con «La web arranca», leer las filas del menú (`configuracion.filas_del_menu`) |
 
 Lo usan `empleo` y los módulos de negocio que vengan. `identidad` no sabe que
 `empleo` existe. Es la fila que ya tiene `../bases/05-modulos.md`.

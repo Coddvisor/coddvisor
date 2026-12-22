@@ -36,9 +36,11 @@ siguientes de trabajo hasta cuatro, y el resto va en «Más». La cuenta es el
 último lugar de la barra; con «Más», va al final de «Más», porque con seis
 lugares, a 375 px, «Historial de ventas» no cabe en dos renglones (medido el
 22-dic-2026; plan, D10). Una pantalla sin fila marca la cuenta, o «Más» si la
-cuenta está adentro. Es el mismo reparto que tendrá la web del sistema
+cuenta está adentro. Las filas se reparten igual que en la web del sistema
 (`C.repartirEnLaBarra`; plan de
-`arquitectura/funciones/2026-12-11-la-web-arranca/`, fila 11). La maqueta no
+`arquitectura/funciones/2026-12-11-la-web-arranca/`, fila 11). Dónde va la
+cuenta en la web lo decide allá la medición de la fila 11, con sus propios
+nombres de fábrica: esta medición es solo la de la maqueta. La maqueta no
 tiene cuentas: su panel dice qué va ahí en el sistema. (Cambio del
 22-dic-2026: antes, la barra llevaba «Más» siempre que Ajustes no cabía, y no
 tenía cuenta.)
