@@ -55,7 +55,7 @@ async function migrador(
     const base = ejecutorDe(sql);
     const migraciones = [...(await migracionesDe("talento-comunidad")), ...extra];
     const candado = {
-      ...(await leerCandado()),
+      ...(await leerCandado("talento-comunidad")),
       ...Object.fromEntries(extra.map((m) => [m.nombre, sha(m.sql)])),
     };
     return await migrar({

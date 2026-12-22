@@ -260,7 +260,7 @@ describe("RF-TAL-09: mis postulaciones y retirar", () => {
     const retirar = () =>
       p.n.pedir(`/api/talento/mis-postulaciones/${id}/retirar`, {
         method: "POST",
-        body: JSON.stringify({ opId }),
+        body: JSON.stringify({ opId, desde: "enviada" }),
       });
     const r = await retirar();
     expect(r.status, await r.clone().text()).toBe(200);

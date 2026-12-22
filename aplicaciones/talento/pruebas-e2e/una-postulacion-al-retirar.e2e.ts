@@ -6,6 +6,8 @@
 // - Retirar ya se lo dijo al negocio: el mensaje lo dice sin «Deshacer», promete un lugar del cupo solo si
 //   lo liberó, y el foco no se pierde.
 // - En el teléfono, la entrevista, con lo que hay que decidir, va justo después del camino.
+// - Del lado del negocio, responder desde Me interesa con una entrevista aceptada pregunta antes de
+//   cancelarla (revisión de R8).
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 import { type Escenario, entrarComo, otraPagina, sembrarEscenario } from "./escenario.ts";
@@ -55,6 +57,32 @@ test("RF-TAL-09 y EX-08: en el teléfono, la entrevista va justo después del ca
   expect(await arriba(texto("talento.entrevista.titulo"))).toBeLessThan(
     await arriba(texto("talento.conversacion.titulo")),
   );
+  await page.context().close();
+});
+
+test("RF-TAL-14: desde Me interesa, responder con una entrevista aceptada pregunta antes de cancelarla", async ({
+  browser,
+}) => {
+  // Revisión de R8: la salida de Me interesa cancela la entrevista vigente, y
+  // una aceptada cuenta como cancelación del negocio. Un toque no lo hace sin
+  // preguntar, y ninguna respuesta va como la principal.
+  const page = await otraPagina(browser);
+  await entrarComo(page, e.duena);
+  await page.goto(`/postulaciones/${e.postulaciones.meInteresa.id}`);
+  const paraLaProxima = page.getByRole("button", {
+    name: texto("talento.postulante.para_la_proxima"),
+  });
+  await paraLaProxima.click();
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo).toContainText(texto("talento.postulante.cancela_entrevista_titulo"));
+  await expect(dialogo).toContainText(texto("talento.entrevista_negocio.cancelar_revision"));
+  // Volver no responde: la entrevista sigue y la postulación también.
+  await dialogo
+    .getByRole("button", { name: texto("talento.mis_postulaciones.volver_sin_cambios") })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(paraLaProxima).toBeVisible();
   await page.context().close();
 });
 

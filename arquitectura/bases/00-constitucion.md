@@ -40,10 +40,13 @@ una y qué la hace cumplir. Talento suma la suya, al inicio de
    La hace cumplir: la guardia de valores fijos (VF-01 a VF-06), en los dos lugares;
    VF-07 y VF-08 (los decimales de una moneda, PL-04), en el monorepo nuevo.
 8. **Módulos con fronteras.** Cada módulo toca solo sus tablas y habla con
-   los demás por su puerta.
-   Sale de: 05.
+   los demás por su puerta. Cada tabla vive en la base de su producto, y la
+   carpeta de su migración dice a qué base llega.
+   Sale de: 05; 02, BD-15, regla 6.
    La hace cumplir: las reglas FR y PU de `npm run verificar`; la prueba de
-   fronteras del monorepo.
+   fronteras del monorepo; la lista de destinos (`paquetes/base/destinos.ts`)
+   y los sellos de cada base, en `pnpm verificar`. (Cambio del 20-dic-2026:
+   antes no decía en qué base vive cada tabla.)
 9. **Lo entiende cualquiera.** El sistema habla de usted, en español, sin
    jerga, y cada control sale de un solo componente.
    Sale de: 04; `CLAUDE.md`, «Idioma y trato».
@@ -57,8 +60,8 @@ una y qué la hace cumplir. Talento suma la suya, al inicio de
     repositorio, las migraciones solo agregan, nadie ejecuta SQL a mano en una
     base real y solo un administrador une.
     Sale de: `CLAUDE.md`; 02, BD-15; 06, «Quién aprueba».
-    La hace cumplir: el candado de migraciones (CT-01), la pared de `.claude/`
-    y la protección de `main`.
+    La hace cumplir: los sellos de migraciones, uno por base (CT-01), la pared
+    de `.claude/` y la protección de `main`.
 12. **Una regla se cambia a la vista.** Ninguna es intocable: se cambia en
     una solicitud que trae su documento, su revisión y su prueba.
     Sale de: 06, «Cuándo se cambia una regla»; 01, principio 10.

@@ -4,19 +4,16 @@
 // pasarían a decir otra cosa, y ante un reclamo no se podría probar qué aceptó
 // la persona. Por eso el texto de cada versión queda congelado aquí por su
 // huella: cambiar la redacción exige una versión nueva (v2, v3...), con su
-// fila en la base, y sumar su huella abajo. Lo mismo pide RF-TAL-34 para la
+// fila en la base, y sumar su huella en consentimientos-congelados.ts. Lo mismo pide RF-TAL-34 para la
 // privacidad y los términos.
-import { createHash } from "node:crypto";
 import { assert, describe, it } from "vitest";
 import { todas } from "../publico.ts";
-
-/** La huella SHA-256 del texto de cada versión del consentimiento ya publicada. Solo se suman. */
-const CONGELADAS: Readonly<Record<string, string>> = {
-  "talento.consentimiento.v1": "20750fb0c4c28392d7f3ce681dd81ef3e4bf7b12b256c567d1e2e7c2c45c5fe4",
-};
+import {
+  CONSENTIMIENTOS_CONGELADOS as CONGELADAS,
+  huellaDelTexto as huella,
+} from "./consentimientos-congelados.ts";
 
 const VERSION = /^talento\.consentimiento\.v\d+$/;
-const huella = (t: string) => createHash("sha256").update(t, "utf8").digest("hex");
 
 describe("RF-TAL-08: el texto de cada versión del consentimiento no cambia", () => {
   const catalogo = todas();

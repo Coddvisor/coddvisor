@@ -107,7 +107,10 @@ describe("RF-TAL-12: los tres toques", () => {
     assert.strictEqual(await intentar(c, "olvidada", null), "CV065");
     assert.strictEqual(await intentar(c, "contratada", null), "CV065");
     await enNegocio(db, c.g, () => responder(db, c.id, "me_interesa"));
-    assert.strictEqual(await intentar(c, "esta_vez_no", "otra_persona"), "CV065");
+    // Desde Me interesa, el negocio ya puede responder Para la próxima o Esta
+    // vez no (RF-TAL-12, cambio del 8-dic-2026, R8): volver a esperar, no.
+    assert.strictEqual(await intentar(c, "enviada", null), "CV065");
+    assert.strictEqual(await intentar(c, "me_interesa", null), "CV065");
     assert.strictEqual((await situacion(c.id))?.s, "me_interesa");
   });
 

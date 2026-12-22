@@ -36,14 +36,27 @@ fundador.)
       fijos, candados, reglas de la base y pruebas).
 - [ ] `pnpm verificar` pasa en la raíz (el monorepo nuevo: formato, tipos,
       valores fijos, pruebas y el informe por ola de los requerimientos).
-- [ ] Si hay una migración nueva, está sellada con `npm run candado`, su
-      fecha va después de la última migración de `main` (CT-01) y la foto
-      del esquema está rehecha con `pnpm foto` (BD-15).
+- [ ] Si hay una migración nueva en `sistema/`, está sellada con
+      `npm run candado` y su fecha va después de la última migración de
+      `main` (CT-01).
+- [ ] Si hay una migración nueva en `paquetes/base`, está en la carpeta de
+      su base: `migraciones-comun/`, `migraciones-talento-comunidad/` o
+      `migraciones-gestion/`, nunca en `migraciones/`, que está cerrada (02,
+      BD-15, regla 6). `pnpm candado` selló las dos bases, su fecha va después
+      de lo último de `main` en cada base que la recibe (CT-01) y `pnpm foto`
+      rehízo las dos fotos del esquema (BD-15).
 - [ ] Si cambió un vector de un contrato en borrador, está sellado con
       `npm run contratos:sellar`. Publicar uno es un cambio aparte.
 - [ ] La revisión «Plan antes del código» pasa: si la solicitud cambia código
       de `aplicaciones/`, `paquetes/` o `modulos/`, nombra su plan (`Plan: …`)
       o su salida (`Sin plan: …`).
+
+(Cambio del 20-dic-2026, plan «Cada migración dice para qué base es»: antes
+había una sola casilla para toda migración nueva, con un solo sello y una sola
+foto, y «¿Cada tabla nueva va en la base de su producto?» la respondía entera
+una persona. Ahora la carpeta, los sellos y las fotos los revisa la máquina, y
+a la persona le queda si la lista de destinos le da a cada esquema el dueño
+correcto.)
 
 ## Lo que responde una persona
 
@@ -63,7 +76,8 @@ fundador.)
 - [ ] ¿Las pantallas esconden lo `eliminado` y los reportes cuentan solo lo `activo`?
 - [ ] ¿La operación ocurre entera en una transacción?
 - [ ] ¿Hay datos personales nuevos? ¿Están marcados?
-- [ ] ¿Cada tabla nueva va en la base de su producto (02, «Reglas que revisa una persona», 6)?
+- [ ] ¿Cada esquema o tabla nueva tiene en `paquetes/base/destinos.ts` el
+      dueño que escribe sus filas (02, BD-15, regla 6)?
 
 **Para la persona que lo usa**
 - [ ] ¿Lo entiende alguien que nunca usó un programa de gestión?
