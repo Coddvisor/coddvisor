@@ -226,4 +226,27 @@ export const PERSONAS = {
     correo: "persona-que-entra-mientras-guarda@example.com",
     nombre: "Persona de Prueba",
   },
+  // R12, solicitud 6b: el escenario otra vez, para Postulantes en la computadora (computadora.e2e.ts).
+  duenaPostulantes: { correo: "duena-de-postulantes@example.com", nombre: "Dueña de Prueba" },
+  equipoPostulantes: { correo: "equipo-de-postulantes@example.com", nombre: "Equipo de Prueba" },
+  enviadaPostulantes: {
+    correo: "persona-enviada-de-postulantes@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaPostulantes: {
+    correo: "persona-interesa-de-postulantes@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaPostulantes: {
+    correo: "persona-proxima-de-postulantes@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSiguePostulantes: {
+    correo: "persona-no-sigue-de-postulantes@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaPostulantes: {
+    correo: "persona-retirada-de-postulantes@example.com",
+    nombre: "Persona Retirada",
+  },
 } as const;

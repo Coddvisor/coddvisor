@@ -336,11 +336,11 @@ corregido o anotado con su motivo en la solicitud de 4a.
 
 ## Solicitud 6b: el negocio, 2
 
-- [ ] T69 Las pruebas de `computadora.e2e.ts`, como falla esperada: a 1280
+- [x] T69 Las pruebas de `computadora.e2e.ts`, como falla esperada: a 1280
   px ninguna ficha se abre sola, pasar el puntero por una fila no llama a
   `/leer`, el orden va de la más reciente a la más antigua y no hay
   «Ordenar por». Cumple: RF-TAL-10, RF-TAL-21. Hecho cuando: fallan porque
-  la lista y la ficha todavía no van lado a lado.
+  la lista y la ficha todavía no van lado a lado. (hecha por FA, 2026-12-22)
 - [ ] T70 La ficha como ruta hija, `/avisos/$id/postulaciones/$postulacion`,
   con `preload: false`, y `/postulaciones/$id` lleva ahí. Necesita: T37.
   Cumple: RF-TAL-10. Hecho cuando: el caso del puntero de T69 pasa sin la
