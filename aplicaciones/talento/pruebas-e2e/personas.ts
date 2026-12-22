@@ -255,4 +255,12 @@ export const PERSONAS = {
   rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
   // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
   rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
+  // RF-TAL-10: «Atrás» tras entrar otra cuenta en otra pestaña (atras-tras-cambiar-de-cuenta.e2e.ts).
+  duenaAtras: { correo: "duena-de-atras@example.com", nombre: "Dueña de Prueba" },
+  equipoAtras: { correo: "equipo-de-atras@example.com", nombre: "Equipo de Prueba" },
+  enviadaAtras: { correo: "persona-enviada-de-atras@example.com", nombre: "Persona Enviada" },
+  interesaAtras: { correo: "persona-interesa-de-atras@example.com", nombre: "Persona Interesa" },
+  proximaAtras: { correo: "persona-proxima-de-atras@example.com", nombre: "Persona Proxima" },
+  noSigueAtras: { correo: "persona-no-sigue-de-atras@example.com", nombre: "Persona No Sigue" },
+  retiradaAtras: { correo: "persona-retirada-de-atras@example.com", nombre: "Persona Retirada" },
 } as const;
