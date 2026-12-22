@@ -1805,6 +1805,35 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
     assert.deepEqual([abierta.desborda, abierta.fuera], [false, []]);
   });
 
+  test('RF-TAL-40: al quitar los atajos de la lista, ninguna pantalla queda con un botón sin quien lo atienda', async () => {
+    await abrirLista(computadora);
+    const pantallas = await computadora.evaluar(() => Object.entries(window.C.RUTAS).flatMap(([ruta, r]) => r.roles.map((rol) => [rol, r.p ? `${ruta}-${r.p}` : ruta])));
+    const huerfanas = [];
+    // La postulación cerrada de la maqueta (p4) es la que ofrecía «Ver avisos sin experiencia», un atajo que ya no existe.
+    for (const [rol, ruta] of [...pantallas, ['persona', 'postulacion-p4']]) {
+      await irEnMaqueta(computadora, rol, ruta);
+      const sin = await computadora.evaluar(() => [...new Set([...document.querySelectorAll('#app [data-accion], #capas [data-accion]')].map((b) => b.dataset.accion))].filter((a) => !window.C.A[a]));
+      if (sin.length) huerfanas.push(`${rol} ${ruta}: ${sin.join(', ')}`);
+    }
+    assert.deepEqual(huerfanas, [], 'un botón que no hace nada: se dibuja una acción que ninguna parte de la maqueta atiende');
+  });
+
+  test('RF-TAL-40: la postulación cerrada lleva a la lista de avisos sin prometer un atajo que la lista ya no tiene', async () => {
+    for (const nav of cadaUna()) {
+      await abrir(nav, 'persona', 'postulacion-p4');
+      const salida = await nav.evaluar(() => {
+        const b = [...document.querySelectorAll('#app .tarjeta a.btn[href="#avisos"], #app .tarjeta button.btn')].find((x) => globalThis.__ver.visible(x) && x.closest('section')?.querySelector('h2')?.textContent.includes('se cerró'));
+        return b ? { etiqueta: globalThis.__ver.plano(b.textContent), enlace: b.getAttribute('href'), etiquetaDeAccion: b.dataset.accion ?? null } : null;
+      });
+      assert.ok(salida, 'la postulación cerrada no ofrece una salida a la lista');
+      assert.equal(salida.enlace, '#avisos', 'la salida es un enlace a la lista, no una acción que filtra');
+      assert.equal(salida.etiqueta, 'Ver los avisos');
+      await tocar(nav, '#app a.btn[href="#avisos"]');
+      assert.equal(await enQue(nav), '#avisos');
+      assert.equal(await texto(nav, '#lista-titulo'), 'Trabajos publicados');
+    }
+  });
+
   // ---------- Mis avisos ----------
   /** Los avisos de la tabla de Mis avisos, por su identificador. */
   const filas = (nav) => nav.evaluar(() => [...document.querySelectorAll('#app tbody tr a[href^="#postulantes-"]')].map((a) => a.getAttribute('href').slice('#postulantes-'.length)));

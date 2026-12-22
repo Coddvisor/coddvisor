@@ -261,4 +261,8 @@ export const PERSONAS = {
     correo: "persona-que-entra-mientras-guarda@example.com",
     nombre: "Persona de Prueba",
   },
+  // R29, RF-TAL-02: la que escribe mal su RUC, lee el error junto al campo y lo corrige.
+  rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
+  // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
+  rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
 } as const;
