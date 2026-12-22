@@ -70,6 +70,12 @@ cambiarlos: ni Talento ni el sistema, que comparten la cuenta, tienen una
 puerta para editarlos. (Cambio del 20-dic-2026, a aprobar por la fundadora:
 antes, la regla no lo decía, y la ruta de la librería de cuentas que los
 cambia seguía abierta.)
+Lo que deja empezar a entrar no dura en la base más que la entrada. Empezar a
+entrar tiene su propio tope por conexión, y una IPv6 cuenta por su red /64:
+pasado el tope, la base no guarda nada. Unir otra cuenta de Google no existe.
+(Cambio del 22-dic-2026, R32, a aprobar: antes, la verificación de entrada
+quedaba en la base para siempre, y solo el freno general acotaba cuántas veces
+se empezaba a entrar.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -85,6 +91,17 @@ cambia seguía abierta.)
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
 - Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
   vez, entonces no abre la sesión.
+- Dado una entrada que empezó y no terminó, o que ya se usó, cuando pasa el
+  rato que sigue a su vencimiento, entonces la base no guarda nada de ella; y
+  quien vuelve de Google antes de que venza termina de entrar.
+- Dado una conexión que ya empezó a entrar tantas veces como su tope, cuando
+  empieza otra vez, entonces la persona lee que hay demasiados intentos y
+  cuánto esperar, y la base no guarda nada; desde otra conexión se entra como
+  siempre.
+- Dadas dos direcciones IPv6 de la misma red /64, cuando empiezan a entrar,
+  entonces comparten el tope.
+- Dado una persona con la sesión abierta, cuando pide unir otra cuenta de
+  Google, entonces no existe la ruta y la base no guarda nada.
 - Dado un regreso que apunta a otro sitio, cuando termina la entrada, entonces
   la persona vuelve al origen de Talento.
 - Dado que Google no responde, cuando la persona intenta entrar, entonces la
