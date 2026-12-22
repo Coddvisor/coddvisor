@@ -383,11 +383,11 @@ function conSeguridad(original: Response): Response {
 }
 
 /**
- * El cuerpo del pedido, con tope (por omisión, el de la comunidad). null si pasa
- * del tope. Se lee por trozos y se corta apenas pasa: un largo declarado falso o
- * un cuerpo sin largo no llenan la memoria del Worker.
+ * El cuerpo del pedido, con el tope que se le pase: cada camino dice el suyo.
+ * null si pasa del tope. Se lee por trozos y se corta apenas pasa: un largo
+ * declarado falso o un cuerpo sin largo no llenan la memoria del Worker.
  */
-async function cuerpoConTope(pedido: Request, tope: number = LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido): Promise<ArrayBuffer | null> {
+async function cuerpoConTope(pedido: Request, tope: number): Promise<ArrayBuffer | null> {
   const declarado = Number(pedido.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > tope) return null;
   if (pedido.body === null) return new ArrayBuffer(0);
@@ -446,7 +446,7 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
 async function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
   const encabezados = encabezadosParaLaFuncion(pedido, configuracion, ip);
   const sinCuerpo = metodo === "GET" || metodo === "HEAD";
-  const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido);
+  const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
   if (!sinCuerpo && cuerpo === null) return null;
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
