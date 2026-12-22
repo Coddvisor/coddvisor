@@ -1155,9 +1155,10 @@ interface DestinoDeLaApi {
   /**
    * El cuerpo más largo que se reenvía, en bytes, con la clave de texto de lo
    * que responde si pasa: el cuerpo se lee hasta ahí y lo que pasa no llega a la
-   * función. null: el cuerpo pasa tal cual, sin leerlo.
+   * función. Toda /api tiene el suyo, el de su servidor: ninguna pasa el cuerpo
+   * sin leerlo.
    */
-  readonly tope: { readonly largo: number; readonly clave: string } | null;
+  readonly tope: { readonly largo: number; readonly clave: string };
 }
 
 /** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE). */
@@ -1172,7 +1173,7 @@ function quitarLoDeSupabase(encabezados: Headers): void {
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
  * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
- * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
+ * hasta su tope. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
  * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
  * el freno corta, el cuerpo pasa del tope o no se puede leer, el freno o la
  * función no responden, o responde Supabase en su lugar con su propia falla
@@ -1202,31 +1203,27 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
-  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. Con
-  // tope, el cuerpo se lee hasta su largo y lo que pasa no sale del Worker; sin
-  // tope, pasa tal cual, sin leerlo.
+  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
+  // cuerpo se lee hasta su tope, y lo que pasa no sale del Worker.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
-  let cuerpo: { readonly body?: RequestInit["body"]; readonly duplex?: "half" } = {};
-  if (conCuerpo && destino.tope === null) cuerpo = { body: pedido.body, duplex: "half" };
-  if (conCuerpo && destino.tope !== null) {
-    let leido: ArrayBuffer | null;
+  let cuerpo: ArrayBuffer | null = null;
+  if (conCuerpo) {
     try {
-      leido = await cuerpoConTope(pedido, destino.tope.largo);
+      cuerpo = await cuerpoConTope(pedido, destino.tope.largo);
     } catch (falla) {
       // Quien pidió cortó el envío a mitad: no tumba al Worker.
       anotar(`El cuerpo de un pedido ${destino.lugar} no se pudo leer: ${nombreDelError(falla)}`);
       return error(400, destino.tope.clave);
     }
-    if (leido === null) return error(413, destino.tope.clave);
-    cuerpo = { body: leido };
+    if (cuerpo === null) return error(413, destino.tope.clave);
   }
   const reenviado = new Request(direccionEnLaFuncion(destino.funcion, pedida), {
     method: esHead ? "GET" : pedido.method,
     headers: encabezadosParaLaFuncion(pedido, { funcion: destino.funcion, region: destino.region, secreto }, ip),
     redirect: "manual",
-    ...cuerpo,
-  } as RequestInit);
+    ...(cuerpo === null ? {} : { body: cuerpo }),
+  });
   let respuesta: Response;
   try {
     respuesta = await pedirALaFuncion(reenviado);
