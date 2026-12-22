@@ -13,8 +13,16 @@ export {
   RUC_QUE_SIEMPRE_ESTAN,
   rucEnPadron,
 } from "./padron.ts";
-export type { ClaseDelRuc, ClaseDePrefijo } from "./ruc.ts";
-export { CLASES_DEL_RUC, digitoDelRuc, esDePersonaNatural, esRucValido } from "./ruc.ts";
+export type { ClaseDelRuc, ClaseDePrefijo, RevisionDelRuc } from "./ruc.ts";
+export {
+  CLASES_DEL_RUC,
+  digitoDelRuc,
+  esDePersonaNatural,
+  esRucValido,
+  normalizarRuc,
+  reglaDelRuc,
+  revisarRuc,
+} from "./ruc.ts";
 export type {
   EjecutarConParametros,
   MedioDeFabrica,

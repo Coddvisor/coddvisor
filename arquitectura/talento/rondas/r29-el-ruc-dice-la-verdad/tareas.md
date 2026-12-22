@@ -6,11 +6,11 @@ Fecha: 2026-12-20
 Estas tareas siguen el plan, aprobado el 22-dic-2026 con la opción recomendada
 de cada duda. Esperan a que el plan se una a `main`.
 
-- [ ] T1 El puerto del RUC del país: normaliza y dice si pasa; la implementación
+- [x] T1 El puerto del RUC del país: normaliza y dice si pasa; la implementación
   del Perú con `esRucValido`, y el servidor la conecta. Cumple: RF-TAL-02,
   RF-TAL-38.
   Hecho cuando: las pruebas «"20 131312955" se limpia a once números»,
-  «un dígito cambiado no pasa» y «un prefijo desconocido no pasa» pasan.
+  «un dígito cambiado no pasa» y «un prefijo desconocido no pasa» pasan. (hecha por FA, 2026-12-22)
 - [ ] T2 Abrir un negocio revisa el RUC con el puerto y responde 422 con el
   campo y su texto; la pantalla lo muestra junto al campo. Necesita: T1.
   Cumple: RF-TAL-02.
