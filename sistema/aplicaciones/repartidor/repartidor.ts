@@ -78,7 +78,7 @@
  */
 import {
   API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
-  ENCABEZADOS_DE_LAS_CACHES, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
+  ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
   PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   GUARDAR_CON_HUELLA, SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
@@ -1160,15 +1160,23 @@ interface DestinoDeLaApi {
   readonly tope: { readonly largo: number; readonly clave: string } | null;
 }
 
+/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE). */
+function quitarLoDeSupabase(encabezados: Headers): void {
+  const { comienzos, nombres } = ENCABEZADOS_DE_SUPABASE;
+  for (const nombre of [...encabezados.keys()]) {
+    if (nombres.includes(nombre) || comienzos.some((comienzo) => nombre.startsWith(comienzo))) encabezados.delete(nombre);
+  }
+}
+
 /**
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
  * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
- * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO
- * y sin las cookies que el navegador rechazaría. Si el freno corta, el cuerpo
- * pasa del tope, el freno o la función no responden, o responde Supabase en su
- * lugar con su propia falla (500 o más, sin ser un problema del servidor), un
- * error con su clave de texto.
+ * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
+ * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
+ * el freno corta, el cuerpo pasa del tope, el freno o la función no responden,
+ * o responde Supabase en su lugar con su propia falla (500 o más, sin ser un
+ * problema del servidor), un error con su clave de texto.
  */
 async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: DestinoDeLaApi, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
   const direccion = new URL(pedido.url);
@@ -1235,6 +1243,7 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   if (esHead) await respuesta.body?.cancel();
   salida.headers.set("cache-control", SIN_GUARDAR_EN_EL_CAMINO);
   for (const nombre of ENCABEZADOS_DE_LAS_CACHES) salida.headers.delete(nombre);
+  quitarLoDeSupabase(salida.headers);
   // Lo que la función y el Worker se dicen no sale a la persona, ni aunque la función lo repita.
   salida.headers.delete(ENCABEZADOS.secreto);
   salida.headers.delete(ENCABEZADOS.ip);

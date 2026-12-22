@@ -151,6 +151,26 @@ describe("RNF-SEG-01, RNF-PRI-04: /api de Talento va a su función, con su secre
     assert.deepEqual(r.headers.getSetCookie(), ["__Host-coddvisor-sesion=abc; Path=/; Secure; HttpOnly"]);
   });
 
+  it("RNF-SEG-01: lo que Supabase agrega (su proyecto, su región, su versión, los números del pedido) no sale a la persona, ni uno nuevo con la misma forma; lo del servidor sí", async () => {
+    // Los que traía una respuesta de la función el 22-dic-2026 (revisión de seguridad).
+    const vistos = ["sb-project-ref", "sb-request-id", "sb-gateway-version", "x-deno-execution-id", "x-served-by", "x-sb-edge-region", "endpoint-load-metrics"];
+    const nuevos = ["sb-otro", "x-sb-otro", "x-deno-otro"];
+    const deSupabase = [...vistos, ...nuevos];
+    const para = (estado: number): Promise<Response> => Promise.resolve(Response.json({ ok: estado < 400 }, {
+      status: estado,
+      headers: { ...Object.fromEntries(deSupabase.map((nombre) => [nombre, "x"])), vary: "accept-encoding" },
+    }));
+    for (const estado of [200, 404]) {
+      const m = montar({ responde: () => para(estado) });
+      const r = await m.pedir(new Request(`${WEB}/api/talento/publico/catalogos`));
+      assert.equal(r.status, estado);
+      for (const nombre of deSupabase) assert.equal(r.headers.has(nombre), false, `${String(estado)}: ${nombre}`);
+      assert.equal(r.headers.get("content-type"), "application/json");
+      assert.equal(r.headers.get("vary"), "accept-encoding");
+      assert.deepEqual(await r.json(), { ok: estado < 400 });
+    }
+  });
+
   it("RNF-SEG-01: sin cifrar, /api va a la misma dirección por https sin leer nada", async () => {
     const m = montar();
     const r = await m.pedir(new Request(`http://${DIRECCION}/api/avisos?q=1`, { method: "POST", body: "x" }));

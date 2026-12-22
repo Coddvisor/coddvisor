@@ -309,6 +309,19 @@ export const PARAMETRO_DE_LA_REGION = "forceFunctionRegion";
 export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control", "cloudflare-cdn-cache-control", "surrogate-control"];
 
 /**
+ * Lo que Supabase agrega a lo que responde una función: su proyecto, su región,
+ * su versión y los números de cada pedido. No lo pone el servidor ni le sirve a
+ * la web, y dice detrás de qué proyecto está la función: lo que responde gestion
+ * o Talento sale sin ellos (revisión de seguridad del 22-dic-2026). Se
+ * reconocen por cómo empiezan, para que uno nuevo con la misma forma tampoco
+ * salga; los que no empiezan así, por su nombre.
+ */
+export const ENCABEZADOS_DE_SUPABASE: { readonly comienzos: readonly string[]; readonly nombres: readonly string[] } = {
+  comienzos: ["sb-", "x-sb-", "x-deno-"],
+  nombres: ["x-served-by", "endpoint-load-metrics"],
+};
+
+/**
  * Las claves de texto de lo que dice el Worker de Talento cuando no reenvía. La
  * primera es el texto de «falla de nuestro lado, inténtelo otra vez» que ya
  * tiene la entrada de cuentas (identidad.json); la segunda, el de «demasiados
