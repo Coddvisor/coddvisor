@@ -16,6 +16,14 @@ describe("RF-TAL-14: el respaldo del índice de la entrevista vigente", () => {
   });
 });
 
+describe("RF-TAL-03: dos guardados del mismo aviso nuevo a la vez", () => {
+  it("RF-TAL-03: quien choca con la clave del aviso recibe «el aviso cambió», no un error del servidor", () => {
+    const cambio = { status: 409, clave: "talento.errores.aviso_cambio" };
+    expect(falloDeLaBase({ code: "23505", constraint_name: "aviso_pkey" })).toEqual(cambio);
+    expect(falloDeLaBase({ code: "23505", constraint: "aviso_pkey" })).toEqual(cambio);
+  });
+});
+
 describe("RF-TAL-20: un cruce con los trabajos de fondo se puede repetir", () => {
   // Desde 2026-12-20 (RNF-DIS-03, «Los errores de la base se traducen en un
   // solo lugar») empleo no traduce los cinco fallos de la base que se repiten:

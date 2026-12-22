@@ -224,7 +224,7 @@ test("RF-TAL-04: la dueña vuelve a publicar su aviso pausado cuando su RUC vuel
   await expect(otraVez).not.toHaveAttribute("aria-busy");
   await otraVez.click({ force: true });
   soltarCierre();
-  await expect(page.getByText(texto("identidad.errores.sin_red"))).toBeVisible();
+  await expect(page.getByText(texto("talento.editor.sin_red_al_cerrar"))).toBeVisible();
   await page.unroute(`**${ruta}/cerrar`);
   expect(escrituras).toEqual([`${ruta}/cerrar`]);
   expect((await api<{ situacion: string }>(page, ruta)).datos.situacion).toBe("pausado");

@@ -109,6 +109,37 @@ export const PERSONAS = {
     correo: "persona-retirada-de-una-postulacion@example.com",
     nombre: "Persona Retirada",
   },
+  // RF-TAL-03 y 04: el editor con la respuesta perdida, lo escrito al volver, el local del aviso y
+  // las tareas por línea (editor-de-avisos.e2e.ts).
+  duenaReintentos: { correo: "duena-que-reintenta@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicaSinRespuesta: {
+    correo: "duena-que-publica-sin-respuesta@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaBorrador: { correo: "duena-que-vuelve-al-editor@example.com", nombre: "Dueña de Prueba" },
+  duenaDosLocales: { correo: "duena-de-dos-locales@example.com", nombre: "Dueña de Prueba" },
+  duenaTareas: { correo: "duena-de-las-tareas@example.com", nombre: "Dueña de Prueba" },
+  duenaOtraVez: { correo: "duena-que-publica-otra-vez@example.com", nombre: "Dueña de Prueba" },
+  duenaVuelveAlNuevo: {
+    correo: "duena-que-vuelve-al-nuevo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaSigueEscribiendo: {
+    correo: "duena-que-sigue-escribiendo@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  duenaIntermediario: { correo: "duena-del-intermediario@example.com", nombre: "Dueña de Prueba" },
+  duenaSaleDelEditor: {
+    correo: "duena-que-sale-del-editor@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  // Revisión adversaria de la 592: otra cuenta entra en otra pestaña con el editor abierto.
+  duenaDejaElEditor: { correo: "duena-que-deja-el-editor@example.com", nombre: "Dueña de Prueba" },
+  duenoQueEntraDespues: {
+    correo: "dueno-que-entra-despues@example.com",
+    nombre: "Dueño de Prueba",
+  },
+  duenaRedLenta: { correo: "duena-de-la-red-lenta@example.com", nombre: "Dueña de Prueba" },
   // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
   // (una-postulacion-al-retirar.e2e.ts).
   duenaConversacionYRetirar: {

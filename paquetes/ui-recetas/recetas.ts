@@ -488,8 +488,9 @@ export const listaDeDatos = tv({
     raiz: "flex flex-col gap-3",
     fila: "flex flex-col gap-1",
     termino: "text-small text-muted-foreground",
-    // Un correo largo se parte donde haga falta, sin guion que parezca suyo.
-    valor: "text-body font-medium text-foreground wrap-anywhere",
+    // Un correo largo se parte donde haga falta, sin guion que parezca suyo. Lo escrito
+    // en varias líneas (las tareas de un aviso) se muestra con ellas.
+    valor: "text-body font-medium text-foreground wrap-anywhere whitespace-pre-line",
     // Un dato que falta: la raya, apagada (EX-19).
     falta: "text-body text-muted-foreground",
   },

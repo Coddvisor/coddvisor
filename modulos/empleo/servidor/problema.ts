@@ -161,9 +161,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
       return { status: 503, clave: "talento.errores.publicar_no_disponible" };
     case "23505":
       // Respaldo: si dos propuestas pasaran la revisión a la vez, el índice
-      // entrevista_una_vigente frena la segunda. Otra unicidad es del servidor.
+      // entrevista_una_vigente frena la segunda; y si dos guardados crean a la vez
+      // el mismo aviso, aviso_pkey frena al que llega después. Otra unicidad es del servidor.
       if ((error.constraint_name ?? error.constraint) === "entrevista_una_vigente")
         return { status: 409, clave: "talento.errores.entrevista_vigente" };
+      if ((error.constraint_name ?? error.constraint) === "aviso_pkey")
+        return { status: 409, clave: "talento.errores.aviso_cambio" };
       return null;
     // Los cinco fallos de la base que se repiten (40P01, 40001, 55P03, 57014,
     // QUEUE_TIMEOUT) no se traducen aquí: devuelven null, la ruta vuelve a
