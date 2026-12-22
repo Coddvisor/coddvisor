@@ -506,9 +506,11 @@ curl -s -D - -H 'cookie: __Host-coddvisor-comprobacion=1' https://comunidad.codd
 ```
 
 Tiene que responder como página (`text/html`), 200, o 404 con la comunidad
-cerrada, y sin ningún encabezado de Supabase (`sb-*`, `x-sb-*`, `x-deno-*`):
-desde el 22-dic-2026 el Worker los quita, también `x-sb-edge-region`. La cookie
-hace que el Worker no la sirva de lo guardado. Para ver la región, pregúntela:
+cerrada, y sin ninguno de los encabezados que agrega Supabase (`sb-*`,
+`x-sb-*`, `x-deno-*`, `x-served-by` ni `endpoint-load-metrics`, la lista
+`ENCABEZADOS_DE_SUPABASE`): desde el 22-dic-2026 el Worker los quita, también
+`x-sb-edge-region`. La cookie hace que el Worker no la sirva de lo guardado.
+Para ver la región, pregúntela:
 
 ```bash
 curl -s -D - -H 'cookie: __Host-coddvisor-comprobacion=1' -H 'x-coddvisor-que-region: si' https://comunidad.coddvisor.com/espacios -o /dev/null
@@ -525,8 +527,10 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<ref>.supabase.co/functions/v1/
 La página de la comunidad lee la base: si responde así, la función llega a ella
 por el Worker. Lo mismo hace la comprobación del final del flujo «Desplegar el
 servicio» (`herramientas/desplegar/LEEME.md`, «Qué hace el flujo», paso 2,
-puntos 7 y 8). Supabase Auth ya no se prueba por el Worker: desde que se retiró
-la entrada vieja, ninguna ruta pública llega a él.
+puntos 7 y 8), salvo una cosa: que no salga lo de Supabase no lo mira ninguna
+comprobación, ni esa ni «Comprobar» (paso 8.6). Se mira a mano, con la primera
+orden de arriba. Supabase Auth ya no se prueba por el Worker: desde que se
+retiró la entrada vieja, ninguna ruta pública llega a él.
 
 ### 8. La comunidad, para abrirla a la lectura
 
