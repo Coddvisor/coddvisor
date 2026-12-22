@@ -15,6 +15,12 @@ tarea que la cumple le quita la marca. Cada commit deja `pnpm verificar` y
 `npm run verificar` en verde. Un commit ordena o cambia lo que hace, nunca
 los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
 
+Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP, y toda
+prueba de base usa `baseMigrada("gestion")`. El plan lo dice en «En qué base vive». Por
+las dos bases, T22 espera a los pasos 9 y 12 de
+`../../propuestas/bases-por-producto.md`; que los barridos de T17, T19 y T20 corran
+solos, al paso 11. (Cambio del 22-dic-2026.)
+
 ## Solicitud 1: el dominio
 
 - [x] T1 Las pruebas de los primeros pasos en el dominio: la lista con «crear
@@ -64,23 +70,25 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
 
 ## Solicitud 2: la base
 
-- [ ] T10 Las pruebas de base en PGlite: el mismo paso desde dos teléfonos a
-  la vez, dos primeras ventas casi a la vez, el evento de inicio entregado dos
-  veces, un negocio que ya existía que no entra al sorteo, la huella de la
+- [ ] T10 Las pruebas de base en PGlite, sobre la base de pruebas del ERP: el mismo
+  paso desde dos teléfonos a la vez, dos primeras ventas casi a la vez, el inicio
+  anotado dos veces, un negocio que ya existía que no entra al sorteo, la huella de la
   cubeta con el valor esperado, y un libro que rechaza un `update`. Necesita:
   T9. Cumple: RF-CST-04, RF-CST-08. Hecho cuando: corren y fallan como falla
   esperada.
 - [ ] T11 La migración con `constancia.lista_de_pasos` y
-  `constancia.paso_de_lista` (catálogos) y la siembra de PE versión 1 con los
-  8 pasos, con la skill `base-de-datos`. Necesita: T10. Cumple: RF-CST-04,
+  `constancia.paso_de_lista` (catálogos), y la siembra de PE versión 1 con los
+  8 pasos en `paquetes/paises/pe/semillas-de-gestion.ts`, con la skill `base-de-datos`. Necesita: T10. Cumple: RF-CST-04,
   RNF-CFG-01. Hecho cuando: la prueba «la lista de fábrica de PE tiene los 8
   pasos» pasa y las dieciocho reglas de la base pasan.
 - [ ] T12 `constancia.inicio_del_negocio` (custodia) y
-  `constancia.paso_reconocido` (libro), con la puerta
-  `constancia.reconocer_paso`. Necesita: T11. Cumple: RF-CST-04. Hecho
+  `constancia.paso_reconocido` (libro), con las puertas
+  `constancia.reconocer_paso` y `constancia.anotar_inicio` (decisión 11). Necesita: T11. Cumple: RF-CST-04. Hecho
   cuando: las pruebas de T10 de los pasos pasan sin marca.
 - [ ] T13 `constancia.experimento` (catálogo) y `constancia.grupo_del_negocio`
-  (libro), con el sorteo por huella al empezar a vender. Necesita: T12.
+  (libro), con el sorteo por huella dentro de `anotar_inicio`, y la lectura de
+  identidad que dice desde cuándo tiene el negocio el sistema, sumada a `FUNCIONES` de
+  `paquetes/base/destinos.ts` y a la regla 6 de BD-15 como del ERP. Necesita: T12.
   Cumple: RF-CST-08. Hecho cuando: las pruebas de T10 del grupo pasan sin
   marca.
 - [ ] T14 `constancia.dia_en_alerta`, `constancia.hora_de_cierre_de_sede` y
@@ -95,11 +103,13 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
 
 ## Solicitud 3: los eventos y los barridos
 
-- [ ] T16 Los manejadores del inicio del negocio, el catálogo, la primera
-  venta, el cierre de caja y la semana cumplida, que llaman a
-  `reconocer_paso`. Necesita: T15. Cumple: RF-CST-04. Hecho cuando: las
-  pruebas de base de los pasos por evento pasan, también con el evento
-  repetido.
+- [ ] T16 La llamada a `anotar_inicio` al entrar al negocio, en `darLoDeFabrica`
+  (`aplicaciones/servidor/src/gestion.ts`), con su propio punto de guardado, y los
+  manejadores del catálogo, la primera venta, el cierre de caja y la semana cumplida,
+  que llaman a `reconocer_paso`. Necesita: T15. Cumple: RF-CST-04. Hecho cuando: las
+  pruebas de base de los pasos por evento pasan, también con el evento repetido, y las
+  del servidor «entrar por primera vez anota el inicio una sola vez» y «si anotar el
+  inicio falla, la persona entra igual» pasan.
 - [ ] T17 El barrido de los hitos de cantidad al terminar el día de la sede,
   con `ventas.contar_ventas_netas`, que repasa los días con ventas tardías y
   deja de correr con los dos hitos. Necesita: T16. Cumple: RF-CST-04. Hecho
@@ -126,12 +136,14 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
   vendedor que no ve la meta del mes no la ve» pasa en la ruta.
 - [ ] T22 La lectura firmada del equipo de Coddvisor,
   `GET /api/equipo/constancia/medicion`, con seudónimos, la lectura anotada y
-  el mínimo de negocios por corte. Necesita: T21. Cumple: RF-CST-08. Hecho
+  el mínimo de negocios por corte. Espera a los pasos 9 y 12: la especificación de la
+  ficha dice si el equipo entra al ERP y con qué permiso. Dónde se anota cada lectura
+  nace aquí, en `migraciones-gestion/`. Necesita: T21. Cumple: RF-CST-08. Hecho
   cuando: la prueba «la lectura no trae nombres ni ids reales» pasa.
 - [ ] T23 Los Sync Streams de los pasos, la lista, la hora de cierre, las
   jornadas del mes (solo a quien ve la meta) y la configuración efectiva con
-  el grupo y los ajustes de avisos, con la skill `sin-conexion`. Necesita:
-  T21. Cumple: RF-CST-04, RF-CST-05, RF-CST-06. Hecho cuando: la prueba «la
+  el grupo y los ajustes de avisos, con la skill `sin-conexion`, leídos solo de la base
+  del ERP. Necesita: T21. Cumple: RF-CST-04, RF-CST-05, RF-CST-06. Hecho cuando: la prueba «la
   meta no baja al vendedor que no la ve» pasa en el stream.
 
 ## Solicitud 5: los avisos en el teléfono

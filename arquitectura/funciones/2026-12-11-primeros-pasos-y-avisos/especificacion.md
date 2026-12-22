@@ -161,3 +161,14 @@ parte.
   devolución parcial no la saca. El permiso para avisar se pide en cada
   teléfono después del primer cierre de caja del negocio, así también lo
   recibe quien solo abre. Lo decidió la sesión. (DR, 2026-12-11)
+- ¿En qué base viven los pasos y la medición, ahora que el ERP tiene la suya
+  (`../../propuestas/bases-por-producto.md`)? En la del ERP, `coddvisor-gestion`. La
+  lectura de la medición por el equipo de Coddvisor espera a que se decida cómo entra el
+  equipo a esa base (paso 9); la medida se guarda mientras tanto. (FA, 2026-12-22, modo
+  cambio; se le avisa a DR, que lo escribió)
+- ¿Cuándo empieza a vender un negocio, si ya no hay un evento que lo avise? La primera vez
+  que alguien entra a él en el sistema: ahí se fija su lista, se marca «crear la cuenta» y
+  se sortea. **Esto precisa un punto de lo que hace la función:** entra al sorteo el
+  negocio que recibió el sistema desde que empezó la medición, aunque entre días después,
+  y no el que ya lo tenía. (FA, 2026-12-22, modo cambio; se le avisa a DR, que lo
+  escribió)

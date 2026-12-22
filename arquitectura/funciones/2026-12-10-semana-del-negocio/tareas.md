@@ -17,6 +17,12 @@ tarea que la cumple le quita la marca. Cada commit deja `pnpm verificar` y
 los dos. Los textos nuevos van al catálogo con su clave en la tarea que los
 muestra.
 
+Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP, salvo los
+tres permisos de T17, que van en `migraciones-comun/`. Toda prueba de base usa
+`baseMigrada("gestion")`. El plan dice en «En qué base vive» por qué, y qué parte de T12,
+T15, T20, T30 y T32 espera a los pasos 9 a 13 de
+`../../propuestas/bases-por-producto.md`. (Cambio del 22-dic-2026.)
+
 ## Solicitud 1: el módulo y el dominio
 
 - [x] T1 Crear el módulo `constancia` con la skill `modulo`: su carpeta, su
@@ -57,29 +63,38 @@ muestra.
 
 ## Solicitud 2: la base
 
-- [ ] T8 Las pruebas de base de RF-CST-02 y RF-CST-07 en PGlite: el evento
+- [ ] T8 Las pruebas de base de RF-CST-02 y RF-CST-07 en PGlite, sobre la base de
+  pruebas del ERP: el evento
   entregado dos veces, dos cierres a la vez de una sede, el cambio de hora con
   zona congelada, la venta sin conexión de un negocio sin caja que sube al
   día siguiente, y un negocio que no ve a otro. Necesita: T7. Cumple:
   RF-CST-02, RF-CST-07. Hecho cuando: corren y fallan como falla esperada.
-- [ ] T9 La migración con `constancia.hecho_del_dia` y
+- [ ] T9 El esquema `constancia` con su dueño, el ERP, en `DESTINOS` de
+  `paquetes/base/destinos.ts`, su rol `coddvisor_puertas_constancia` en `ROLES` y en la
+  versión del ERP de `nucleo.rol_de_puertas`, y los dos en la regla 6 de BD-15. Y la
+  migración con `constancia.hecho_del_dia` y
   `constancia.dia_cerrado` (libros) y `constancia.feriado_de_sede`
   (negocio), preparadas con `nucleo.preparar_tabla`, con comentarios,
   índices que empiezan por `tenant_id` y sus políticas, con la skill
   `base-de-datos`. Necesita: T8. Cumple: RF-CST-02, RF-CST-03. Hecho cuando:
-  las dieciocho reglas de la base pasan y un libro rechaza un `update`.
+  las dieciocho reglas de la base pasan, un libro rechaza un `update`, y
+  `herramientas/destinos-en-02.test.ts` y la prueba de la deriva entre las dos bases
+  pasan.
 - [ ] T10 En la misma serie, `constancia.jornada`, `constancia.semana_cumplida`
   y `constancia.total_de_sede`, con sus claves únicas. Necesita: T9. Cumple:
   RF-CST-02, RF-CST-03. Hecho cuando: una segunda semana cumplida igual no
   hace nada.
-- [ ] T11 `nucleo.feriado` y los feriados del Perú con su norma y su
-  vigencia, sembrados desde `paquetes/paises/pe`; el día en que empieza la
-  semana en `nucleo.parametro_legal`. Necesita: T9. Cumple: RF-CST-03,
+- [ ] T11 `nucleo.feriado`, con su dueño, el ERP, en `DESTINOS` y en la regla 6 de
+  BD-15 (decisión 11), y los feriados del Perú con su norma y su vigencia, sembrados
+  desde `paquetes/paises/pe/semillas-de-gestion.ts`; el día en que empieza la semana en
+  `nucleo.parametro_legal`, desde `sembrarComunPeru`, si no lo trajo ya la T6 de
+  «Gastos y compras». Necesita: T9. Cumple: RF-CST-03,
   RNF-CFG-01. Hecho cuando: la prueba del paquete lee los feriados del año y
   ninguno está escrito en el módulo.
 - [ ] T12 Las reglas y los datos de la tabla del plan, declarados en
   `modulos/constancia/registro.ts` con su valor de fábrica y sus niveles, con
-  la skill `personalizacion`. Necesita: T10. Cumple: RNF-CFG-01, RF-CST-02,
+  la skill `personalizacion`. La hora de la sede espera a los pasos 9 y 12: su original
+  vive en el registro. Necesita: T10. Cumple: RNF-CFG-01, RF-CST-02,
   RF-CST-03, RF-CST-07. Hecho cuando: el panel genérico de RF-REG-01 las
   lista y cambiar una no pide tocar código.
 
@@ -98,7 +113,9 @@ muestra.
   pasa en la base.
 - [ ] T15 El barrido: turnos de más de un día cerrados en las últimas 72
   horas, la semana que terminó y la semana en curso después de un cambio de
-  regla o un día cerrado. Necesita: T14. Cumple: RF-CST-02, RF-CST-03. Hecho
+  regla o un día cerrado. Que corra solo espera a la función de trabajos del ERP, del
+  paso 11; aquí se construye y se prueba. Necesita: T14. Cumple: RF-CST-02,
+  RF-CST-03. Hecho
   cuando: la prueba «el barrido corrido dos veces da lo mismo» pasa.
 - [ ] T16 Las puertas de lectura `constancia.dias_del_periodo` y
   `constancia.semanas_cumplidas`, que usará la segunda parte. Necesita: T14.
@@ -109,7 +126,7 @@ muestra.
 
 - [ ] T17 Los permisos `constancia.ver_semana`,
   `constancia.declarar_dia_cerrado` y `constancia.ver_detalle_por_persona`,
-  como filas para cada rol, y las pruebas de ruta de RF-CST-07 (vendedor,
+  como filas para cada rol, en `migraciones-comun/`, y las pruebas de ruta de RF-CST-07 (vendedor,
   encargado y contador sin nombres; el detalle apagado). Necesita: T16.
   Cumple: RF-CST-07. Hecho cuando: las pruebas fallan como falla esperada
   y los permisos están en la base.
@@ -124,15 +141,16 @@ muestra.
   RF-CST-03 del plan pasan.
 - [ ] T20 `GET /api/negocio/constancia/personas` y el ajuste que pide la
   confirmación al encender: días en que cada persona abrió y cerró una caja,
-  sin ventas ni orden. Necesita: T18. Cumple: RF-CST-07. Hecho cuando: los
+  sin ventas ni orden. Los nombres salen de la puerta de identidad que trae la T14 de
+  «Gastos y compras». Necesita: T18. Cumple: RF-CST-07. Hecho cuando: los
   casos 3, 4 y 5 de RF-CST-07 del plan pasan.
 
 ## Solicitud 5: lo que baja al teléfono
 
 - [ ] T21 Los Sync Streams de la jornada, los días cerrados, el total, los
   feriados de la sede y del país y la configuración efectiva, por sede y
-  según el rol, con la skill `sin-conexion`; la meta no baja al vendedor que
-  no la ve. Necesita: T20. Cumple: RF-CST-02, RF-CST-03, RF-CST-07. Hecho
+  según el rol, con la skill `sin-conexion`, leídos solo de la base del ERP; la meta no
+  baja al vendedor que no la ve. Necesita: T20. Cumple: RF-CST-02, RF-CST-03, RF-CST-07. Hecho
   cuando: la prueba «un negocio no ve a otro en el stream» y «la meta no baja
   al vendedor» pasan.
 - [ ] T22 El día provisional en el teléfono, con las mismas funciones del
@@ -174,8 +192,8 @@ muestra.
   app y en la web. Necesita: T28. Cumple: RF-CST-03, RF-CST-07, RNF-POR-03.
   Hecho cuando: «9 de 12» se ve en las dos, y sin conexión la app pide
   conectarse para declarar.
-- [ ] T30 Las reglas de la constancia en el panel genérico y el detalle por
-  persona del dueño. Necesita: T29. Cumple: RF-CST-07, RNF-CFG-01. Hecho
+- [ ] T30 Las reglas de la constancia en el panel genérico (la hora de la sede, cuando
+  esté el paso 12) y el detalle por persona del dueño. Necesita: T29. Cumple: RF-CST-07, RNF-CFG-01. Hecho
   cuando: el vendedor y el contador no ven ningún nombre en ninguna pantalla,
   y el detalle aparece solo después de la confirmación.
 - [ ] T31 La revisión adversaria de la función, con sus cuatro revisores y

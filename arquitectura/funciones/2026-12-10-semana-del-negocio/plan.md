@@ -38,6 +38,56 @@ Lo que encontró el recorrido del código antes de planear:
 Por eso esta función se construye en la ola 3, cuando las olas 1 y 6 ya
 estén. Lo que este plan les pide va en «Lo que debe existir antes».
 
+## En qué base vive
+
+La constancia es del ERP y vive en su base, `coddvisor-gestion`, junto a la caja y las
+ventas que la alimentan. Las sedes, las personas y sus accesos nacen en la otra, la
+pública `coddvisor-talento-comunidad`, que es el registro de las cuentas. El ERP
+trabaja con una copia numerada de cada negocio, la ficha
+(`../../propuestas/bases-por-producto.md`). (Cambio del 22-dic-2026: antes este plan
+suponía una sola base, y el esquema `constancia` no tenía dueño.)
+
+| Qué | Base | Carpeta de `paquetes/base/` |
+|---|---|---|
+| El esquema `constancia`, con `hecho_del_dia`, `dia_cerrado`, `feriado_de_sede`, `jornada`, `semana_cumplida` y `total_de_sede`, sus puertas y, si hiciera falta, `constancia.regla` (B, C, E, F, G y H) | La del ERP | `migraciones-gestion/`. El esquema se suma a `DESTINOS` de `paquetes/base/destinos.ts`, como del ERP, y a la regla 6 de BD-15 (`../../bases/02-base-de-datos.md`), en la solicitud que lo crea (T9) |
+| `nucleo.rol_de_puertas` con el rol de la constancia, `coddvisor_puertas_constancia` | La del ERP. Cada base tiene la suya (BD-14) | `migraciones-gestion/`, nunca una común. El rol se suma a `ROLES` de `destinos.ts`, como del ERP, y a la regla 6 |
+| Lo que ese rol necesita leer de las cuentas y del país: la sede y su zona (`nucleo.establecimiento`), el país de la empresa y el primer día de la semana (`nucleo.parametro_vigente`) | La del ERP: el rol existe solo ahí | `migraciones-gestion/` |
+| `nucleo.feriado` (F) | La del ERP (decisión 11) | `migraciones-gestion/`. El esquema `nucleo` es de las cuentas: la tabla se suma con su nombre a `DESTINOS`, como del ERP, y a la regla 6 |
+| Los feriados del Perú (F) | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts`, nunca una migración |
+| El día en que empieza la semana | Las dos: es un parámetro del país (`nucleo.parametro_legal`) | Semilla: `sembrarComunPeru`, en `paquetes/paises/pe/semillas.ts`. Lo trae también la T6 de «Gastos y compras»: quien llegue primero |
+| Los tres permisos (K) | Las dos: el registro los lee para dar accesos | `migraciones-comun/`. Escritos en `migraciones-gestion/` son una falta |
+| Los nombres del detalle por persona (T20) | La del ERP, desde la copia que trae la ficha | Los da la puerta de identidad que trae la T14 de «Gastos y compras». Aquí solo se le da permiso al rol de la constancia, en `migraciones-gestion/` |
+| La hora de la sede, con su historia | El registro: la sede nace ahí, y Talento también la usa | Ninguna tarea la crea todavía: este plan se la pide a la ola 1 (decisión 3). Es una tabla de las cuentas, y llega al ERP con la ficha |
+
+**Nada de lo que escribe este plan se parte en dos.** El cierre de la caja, su evento, la
+cola que lo lleva (cada base tiene la suya), el hecho, la jornada y la semana cumplida
+viven en la del ERP: T13 y T14 siguen siendo una transacción cada una. El alta de una
+sede es su primera venta o su primera caja, que también están ahí.
+
+**Lo que llega de la otra base llega con un plazo**, el de la ficha: una sede nueva, un
+cambio de su hora, un nombre o un permiso (valor de trabajo, como máximo 5 minutos). Un
+cambio de hora puede llegar pasada la medianoche del día en que empieza a regir. No
+mueve ningún día: el turno y la venta guardan la fecha y la zona con que se
+registraron (decisión 3).
+
+**Qué espera.** Todo se construye y se prueba con la base de pruebas del ERP,
+`baseMigrada("gestion")`, cuando estén la caja y las ventas. Por las dos bases esperan
+solo estas partes:
+
+- **La fila «la hora de la sede» del panel (T12 y T30), a los pasos 9 y 12.** El original
+  vive en el registro, y hoy ningún camino lleva un cambio del ERP hacia allá, salvo el
+  corte de un acceso. La especificación de la ficha dice desde dónde se cambia. Las
+  demás reglas no esperan.
+- **Ver de verdad los nombres en el detalle por persona (T20), al paso 12.** La puerta se
+  construye y se prueba antes. Falta decidir en la ficha si viaja el nombre de quien ya
+  no trabaja ahí: el detalle muestra días pasados.
+- **Que el barrido corra solo (T15), al paso 11**, que crea la función de trabajos del ERP
+  con su reloj.
+- **Las rutas (T17 a T20)** se prueban sobre la base del ERP con lo que trae la T9 de
+  «Abrir y cerrar la caja», que de todos modos va antes.
+- Llegar a una base real espera al paso 11. Que se vea en una tienda (T32), también a los
+  pasos 10, 12 y 13.
+
 ## Lo que se construye
 
 | # | Qué | Dónde | Cumple |
@@ -47,7 +97,7 @@ estén. Lo que este plan les pide va en «Lo que debe existir antes».
 | C | El día de cada sede, rehecho entero desde el libro bajo candado: completo o pendiente, cuadrado o no, por arrastre | `constancia.jornada` (custodia), migración nueva | RF-CST-02 |
 | D | Las funciones puras del día y la semana: `evaluarDia`, `evaluarSemana`, el umbral, los días neutros, la hora de corte, la llegada tardía y el día sin caja. Corren igual en el servidor, la web y el teléfono | `modulos/constancia/dominio/` | RF-CST-02, RF-CST-03 |
 | E | Los días cerrados que declara el dueño y su retiro, con la marca de los tardíos | `constancia.dia_cerrado` (libro), migración nueva | RF-CST-03 |
-| F | Los feriados del país, con su norma y su vigencia, y los feriados regionales de cada sede | `nucleo.feriado` (catálogo, lo siembra `paquetes/paises/pe`), `constancia.feriado_de_sede` (negocio) | RF-CST-03, RNF-CFG-01 |
+| F | Los feriados del país, con su norma y su vigencia, y los feriados regionales de cada sede | `nucleo.feriado` (catálogo de la base del ERP, lo siembra `paquetes/paises/pe/semillas-de-gestion.ts`), `constancia.feriado_de_sede` (negocio) | RF-CST-03, RNF-CFG-01 |
 | G | Las semanas cumplidas, que solo crecen, y su total por sede | `constancia.semana_cumplida` (libro), `constancia.total_de_sede` (custodia) | RF-CST-03, RF-CST-07 |
 | H | Las reglas del panel y los datos de Coddvisor, cada uno con su valor de fábrica (tabla de abajo) | `modulos/constancia/registro.ts`, libro de ajustes de RF-REG-01 | RNF-CFG-01, RF-CST-02, RF-CST-03, RF-CST-07 |
 | I | El trabajo de barrido: turnos de más de un día, la semana que terminó y la semana en curso después de un cambio de regla o un día cerrado | `modulos/constancia/servidor/trabajos.ts` | RF-CST-02, RF-CST-03 |
@@ -68,7 +118,7 @@ estén. Lo que este plan les pide va en «Lo que debe existir antes».
 | `constancia.dias_de_atencion` | Lunes a sábado | sistema, rubro, negocio, sede | El dueño |
 | `constancia.dias_de_reserva` (el panel la muestra como «días para cumplir la semana») | 1; el umbral es el mayor entre 1 y los días que atiende menos la reserva | sistema, rubro, negocio, sede | El dueño |
 | `constancia.hora_de_corte` | 5:00 | sistema, rubro, sede | El dueño |
-| La hora de la sede, con historia y vigencia desde el día siguiente | La del país | sede | El dueño |
+| La hora de la sede, con historia y vigencia desde el día siguiente. Vive en el registro («En qué base vive») | La del país | sede | El dueño |
 | Feriados regionales (`constancia.feriado_de_sede`) | Ninguno | sede | El dueño |
 | Días cerrados (`constancia.dia_cerrado`) | Ninguno | sede | El dueño |
 | `constancia.reconocimientos` | Encendidos | negocio | El dueño |
@@ -222,6 +272,17 @@ De las olas 1 y 6, con un pedido a su diseño (decisiones 3 y 10):
       caja (la mayoría de los negocios se quedaría sin ella).
     - Se rompe si: una venta anulada después deja el día en duda; no lo
       retira, igual que un hito, y lo mide RF-CST-08.
+11. **Los feriados del país viven solo en la base del ERP.** (Cambio del
+    22-dic-2026, FA.)
+    - Se decidió: `nucleo.feriado` sigue siendo el catálogo del país, y en la lista de
+      dueños es del ERP. Hoy solo lo lee la constancia.
+    - Se descartó: hacerlo común, como `nucleo.parametro_legal`. La base de las cuentas
+      tendría una tabla que nadie lee ahí, y cada cambio suyo pasaría por la base
+      abierta al público. Tampoco se muda a `constancia`: la planilla y los
+      vencimientos también lo van a necesitar, y ningún módulo lee las tablas de otro.
+    - Se rompe si: Talento tiene que contar días hábiles, por ejemplo para un plazo
+      legal. Ahí pasa a ser común, con su cambio en la lista. No hay datos que mudar,
+      porque sus filas salen de la semilla del país.
 
 ## Pruebas
 
@@ -356,8 +417,8 @@ bandera de los reconocimientos no se retira sin ella.
   tocar la jornada.
 - **Un segundo país.** Los feriados, el inicio de la semana y las zonas son
   filas de su paquete; ninguna línea de código cambia.
-- **Un feriado por decreto con pocos días de aviso.** El catálogo cambia por
-  migración; mientras llega, el dueño declara el día cerrado.
+- **Un feriado por decreto con pocos días de aviso.** El catálogo cambia con la
+  semilla del país, en una solicitud; mientras llega, el dueño declara el día cerrado.
 - **Trampas.** Un reloj atrasado a propósito tiene el tope de 72 horas. Abrir
   y cerrar la caja vacía cuenta, por diseño; como no hay premio con valor, el
   daño es bajo, y lo mide RF-CST-08 en la segunda parte.
@@ -380,7 +441,7 @@ bandera de los reconocimientos no se retira sin ella.
 ## Skills y revisores
 
 - `modulo` para crear `constancia` y su página.
-- `base-de-datos` para las cinco tablas, la migración y las políticas.
+- `base-de-datos` para las siete tablas, sus migraciones y las políticas.
 - `sin-conexion` para los streams y el día provisional del teléfono.
 - `ruta-de-api` para las rutas y sus permisos.
 - `personalizacion` para las reglas del panel y los datos de Coddvisor.
