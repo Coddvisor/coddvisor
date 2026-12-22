@@ -55,14 +55,16 @@ export function sqlDeLaCarga(marcas: readonly MarcaNueva[]): string {
 
 /**
  * Lo que dice la base de una columna: cuántas filas tiene en pg_statistic
- * (solo la ve un superusuario), su objetivo de estadísticas y si su
- * comentario la marca. Parámetros: $1 la tabla con su esquema, $2 la columna.
+ * (solo la ve un superusuario), su objetivo de estadísticas, si su
+ * comentario la marca y el archivo de su tabla en disco, que cambia si la
+ * tabla se reescribe. Parámetros: $1 la tabla con su esquema, $2 la columna.
  */
 export const SQL_DE_LA_COLUMNA = `
   select (select count(*)::int from pg_catalog.pg_statistic s
            where s.starelid = a.attrelid and s.staattnum = a.attnum) as resumenes,
          a.attstattarget as estadisticas,
-         coalesce(pg_catalog.col_description(a.attrelid, a.attnum), '') ~ '^\\[(personal|sensible)\\]' as marcada
+         coalesce(pg_catalog.col_description(a.attrelid, a.attnum), '') ~ '^\\[(personal|sensible)\\]' as marcada,
+         pg_catalog.pg_relation_filenode(a.attrelid)::text as archivo
     from pg_catalog.pg_attribute a
    where a.attrelid = ($1)::regclass and a.attname = $2 and not a.attisdropped`;
 
@@ -70,4 +72,5 @@ export interface EstadoDeLaColumna {
   resumenes: number;
   estadisticas: number | null;
   marcada: boolean;
+  archivo: string;
 }

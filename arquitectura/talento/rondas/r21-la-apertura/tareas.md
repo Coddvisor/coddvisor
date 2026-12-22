@@ -180,7 +180,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   dirección) y la columna no lleva `[personal]`, `[sensible]` ni
   `[no personal]`, el verificador la señala. Cumple: RNF-PRI-06.
   Hecho cuando: la prueba falla porque el verificador no tiene la regla. (hecha por FA, 2026-12-22)
-- [ ] T12 La marca del nombre del local (fila 18, decisión 12). Su fila va
+- [x] T12 La marca del nombre del local (fila 18, decisión 12). Su fila va
   primero en `tablas`, y la prueba que falla,
   `paquetes/base/pruebas/marcas-sin-resumen.test.ts` (en la imagen
   `supabase/postgres` 17), analiza la tabla con datos, aplica la migración y
@@ -191,7 +191,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   Cumple: RNF-PRI-06.
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con la fila
   nueva y pasa con la migración, en las dos bases, y `marcas-sin-resumen.test.ts`
-  pasa.
+  pasa. (hecha por FA, 2026-12-22)
 - [ ] T13 Las marcas que faltan en la base de Talento (fila 18). Las filas de
   las huellas van primero en `tablas`, y `marcas-sin-resumen.test.ts` suma sus
   tres columnas. Después, una migración de Talento vacía el resumen de cada

@@ -62,14 +62,16 @@ describe.each(BASES)("RNF-PRI-06: las marcas nuevas en la base %s", (base) => {
   });
 
   it.each(marcas.map((m) => [nombre(m), m] as const))(
-    "RNF-PRI-06: %s queda con [personal], estadísticas 0 y sin el resumen que ya tenía",
+    "RNF-PRI-06: %s queda con [personal], estadísticas 0 y sin el resumen que ya tenía, sin reescribir la tabla",
     async (_, m) => {
       // Sin resumen antes, la prueba no mediría nada.
       assert.isAbove(antes.get(nombre(m))?.resumenes ?? 0, 0, "antes tenía resumen");
+      // El mismo archivo: la migración no reescribió la tabla.
       assert.deepStrictEqual(await estado(m.esquema, m.tabla, m.columna), {
         resumenes: 0,
         estadisticas: 0,
         marcada: true,
+        archivo: antes.get(nombre(m))?.archivo,
       });
     },
   );

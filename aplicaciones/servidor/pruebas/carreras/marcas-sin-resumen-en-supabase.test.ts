@@ -22,7 +22,7 @@ const marcas = marcasDe("talento-comunidad");
 const nombre = (m: MarcaNueva) => `${m.esquema}.${m.tabla}.${m.columna}`;
 
 let b: BaseDeSupabase;
-const antes = new Map<string, EstadoDeLaColumna>();
+const antes = new Map<string, Partial<EstadoDeLaColumna>>();
 
 const estado = async (m: MarcaNueva) => {
   const filas = await b.dueno.unsafe<EstadoDeLaColumna[]>(SQL_DE_LA_COLUMNA, [
@@ -31,7 +31,12 @@ const estado = async (m: MarcaNueva) => {
   ]);
   expect(filas, `${nombre(m)} existe`).toHaveLength(1);
   const [fila] = filas;
-  return { resumenes: fila?.resumenes, estadisticas: fila?.estadisticas, marcada: fila?.marcada };
+  return {
+    resumenes: fila?.resumenes,
+    estadisticas: fila?.estadisticas,
+    marcada: fila?.marcada,
+    archivo: fila?.archivo,
+  };
 };
 
 beforeAll(async () => {
@@ -56,11 +61,17 @@ afterAll(async () => {
 
 describe("RNF-PRI-06: las marcas nuevas en la imagen de Supabase", () => {
   it.each(marcas.map((m) => [nombre(m), m] as const))(
-    "RNF-PRI-06: %s queda con [personal], estadísticas 0 y sin el resumen que ya tenía",
+    "RNF-PRI-06: %s queda con [personal], estadísticas 0 y sin el resumen que ya tenía, sin reescribir la tabla",
     async (_, m) => {
       // Sin resumen antes, la prueba no mediría nada.
       expect(antes.get(nombre(m))?.resumenes).toBeGreaterThan(0);
-      expect(await estado(m)).toEqual({ resumenes: 0, estadisticas: 0, marcada: true });
+      // El mismo archivo: la migración no reescribió la tabla.
+      expect(await estado(m)).toEqual({
+        resumenes: 0,
+        estadisticas: 0,
+        marcada: true,
+        archivo: antes.get(nombre(m))?.archivo,
+      });
     },
   );
 });
