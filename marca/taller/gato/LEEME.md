@@ -9,7 +9,7 @@ final lo hace la persona que lleva la app (C25 de la brújula).
 |---|---|
 | `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno |
 | `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). La pose principal y su proceso |
-| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, tres de las seis: atento, contento y pensando |
+| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, cuatro de las seis: atento, contento, pensando y preocupado |
 | `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los tres valores de luz del gato del ícono |
 
 Para volver a dibujarlos, desde la raíz del repositorio:
@@ -100,15 +100,15 @@ Dónde encaja cada pieza:
 ### Las caras
 
 La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
-preocupado sin asustar, dormido y celebrando. Están dibujadas tres: atento,
-contento y pensando. Las otras tres se dibujan una a la vez, y cada una espera
-el visto bueno de la anterior. Contento lo aprobó quien lleva la app el
-22-dic-2026.
+preocupado sin asustar, dormido y celebrando. Están dibujadas cuatro: atento,
+contento, pensando y preocupado. Las otras dos se dibujan una a la vez, y cada
+una espera el visto bueno de la anterior. Contento y pensando los aprobó quien
+lleva la app el 22-dic-2026.
 
-**Qué cambia y qué no.** El trazo de la cabeza es el del ícono y no cambia. El
-cuerpo sentado tampoco, salvo en dormido y celebrando, que piden otra pose.
-Cambian los ojos, cuánto se ladea la cabeza y la cola. En `mascota.mjs` cada
-ánimo es una fila de `ANIMOS`.
+**Qué cambia y qué no.** El cuerpo sentado no cambia, salvo en dormido y
+celebrando, que piden otra pose. Cambian los ojos, la cola y cuánto se ladea la
+cabeza. El trazo de la cabeza es el del ícono y solo cambia en preocupado, y
+solo en las orejas. En `mascota.mjs` cada ánimo es una fila de `ANIMOS`.
 
 **Los ojos** son los de los íconos de las apps (C30): echan una sombra muy chica
 sobre la cara y recogen algo de luz abajo. Hablan el mismo idioma que el gato de
@@ -118,6 +118,7 @@ el producto:
 - abiertos, con su punto blanco en su lugar del ícono: atento;
 - abiertos y corridos hacia lo que mira, con el punto blanco en su tope:
   pensando;
+- abiertos, con el párpado de arriba caído por el lado de afuera: preocupado;
 - cerrados con una línea que se arquea hacia arriba: contento;
 - cerrados con una línea que se arquea hacia abajo: ojos cerrados, sin más. El
   gato de la entrada los pone así para no mirar la clave; aquí serán los de
@@ -167,10 +168,30 @@ pensando: las dos versiones con la cabeza ladeada se leyeron como curiosidad, y
 la de hoy, como espera tranquila, sin señal de error. Para una carga alcanza. Si
 hiciera falta más, tendría que venir del movimiento, cuando se anime.
 
-Se probó también bajar el párpado de arriba, y se descartó: con los párpados
-parejos el gato se ve aburrido, y con los párpados inclinados hacia la nariz,
-enojado. Sin boca ni cejas, un párpado bajado se lee como fastidio. El párpado
-inclinado al revés, alto hacia la nariz, queda por probar en preocupado.
+Para pensando se probó también bajar el párpado de arriba, y se descartó: con
+los párpados parejos el gato se ve aburrido, y con los párpados inclinados hacia
+la nariz, enojado.
+
+**Preocupado, sin asustar,** lleva tres señas, las tres suaves:
+
+- **Las orejas giran hacia afuera,** desde su base: la sien sigue recta, la
+  punta se corre hacia el costado y baja un poco, la oreja se angosta y el llano
+  entre las dos se ensancha. Es lo que hace un gato que duda. Aplastadas o hacia
+  atrás ya es miedo. La primera versión las abría desde la altura de los ojos, y
+  la cabeza se ensanchaba: parecía otro animal.
+- **El párpado de arriba** baja solo por el lado de afuera; hacia la nariz el
+  ojo queda abierto. La inclinación es lo que dice el ánimo: bajo hacia la nariz
+  es enojo, parejo es aburrimiento, y muy caído por fuera ya es tristeza. Si
+  baja también hacia la nariz, en chico se ve parejo. El párpado es la misma
+  cara, con su relleno y su luz; su borde se comba, porque cubre un bulto, y
+  echa sobre el ojo una sombra corta y clara: oscura y ancha se lee como una
+  ceja pesada. El gato mira a quien lo ve: le está avisando.
+- **La cola** queda en el suelo, suelta, y se afina hasta la punta, apenas
+  levantada. Con la punta bien arriba se ve alegre y contradice el ánimo. Metida
+  debajo o apretada contra el cuerpo ya es miedo.
+
+Los ojos no se agrandan, el cuerpo no se agazapa y la cabeza no baja: todo eso
+es miedo, y el aviso no debe asustar.
 
 **La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
 del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la
@@ -226,8 +247,9 @@ que contradice al animal se lee mal aunque la luz esté bien:
 | Celebrando | Orejas arriba y al frente, estira o levanta una pata, la cola en alto | El lomo arqueado y el pelo erizado. Tampoco los ojos más grandes: un gato que juega los abre, pero en el dibujo se confunden con miedo |
 
 Las mismas orejas al frente con los ojos abiertos valen para atento y para
-ansioso: por eso preocupado necesita las orejas hacia afuera y la cabeza
-apartada, no solo otros ojos.
+ansioso: por eso preocupado necesita más que otros ojos. Lleva las orejas hacia
+afuera y la cola baja. La cabeza no se aparta, aunque un gato lo haría: aquí el
+gato le está avisando a quien lo mira.
 
 ## El gato de perfil
 
@@ -321,8 +343,7 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
 ## Lo que falta
 
 - Que la persona que lleva la app y la fundadora elijan entre los cuatro caminos.
-- Si se elige el gato del ícono: las tres caras que faltan (preocupado, dormido
-  y celebrando), la pose con la boleta y la del maletín, con estas mismas
-  reglas.
+- Si se elige el gato del ícono: las dos caras que faltan (dormido y
+  celebrando), la pose con la boleta y la del maletín, con estas mismas reglas.
 - Probar con personas si se reconoce como el gato del ícono.
 - Dibujarlo a mano sobre esta guía, y después animarlo.
