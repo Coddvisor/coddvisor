@@ -1018,6 +1018,15 @@ export const iniciales = tv({
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
 
+/** Las iniciales de una persona y, al lado, lo que se sabe de ella, en una fila de una tabla o de una lista. */
+export const conIniciales = tv({
+  slots: {
+    raiz: "flex items-center gap-3 min-w-0",
+    // Un nombre que es un enlace empieza donde los datos de abajo, también si baja de renglón.
+    cuerpo: "flex flex-col items-start min-w-0 wrap-anywhere [&>button]:px-0 [&>button]:text-left",
+  },
+});
+
 /**
  * Un menú (EX-08): un botón que dice si está abierto y una lista de enlaces o botones, con el patrón de
  * divulgación: se recorre con Tab y se cierra con Escape. Con el atributo popover del navegador, va

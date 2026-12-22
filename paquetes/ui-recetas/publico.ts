@@ -13,6 +13,7 @@ export {
   cifra,
   codigoQR,
   confirmacion,
+  conIniciales,
   conversacion,
   copiarEnlace,
   dosColumnas,

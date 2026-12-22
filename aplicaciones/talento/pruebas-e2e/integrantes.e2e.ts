@@ -11,7 +11,7 @@
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { aLaMano, retenerLaLectura } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { revisarBotonDeGoogle, revisarConAxe, revisarReglasVisuales } from "./revisar.ts";
@@ -140,8 +140,23 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(
     page.getByRole("heading", { level: 1, name: texto("talento.integrantes.titulo") }),
   ).toBeVisible();
-  const personas = page.getByRole("list", { name: texto("talento.integrantes.lista") });
-  await expect(personas.getByRole("listitem")).toHaveCount(1);
+  // Una tabla, con las iniciales de cada persona, e «Invitar» arriba de ella (EX-08).
+  const personas = page.getByRole("table", { name: texto("talento.integrantes.lista") });
+  const filas = personas.locator("tbody").getByRole("row");
+  // Las columnas, con los nombres de la maqueta aprobada.
+  await expect(personas.getByRole("columnheader")).toHaveText([
+    texto("talento.integrantes.persona"),
+    texto("talento.integrantes.que_puede"),
+  ]);
+  await expect(filas).toHaveCount(1);
+  await expect(filas.first()).toContainText("DP");
+  const invitar = page.getByRole("button", { name: texto("talento.integrantes.invitar") });
+  const arriba = async (l: Locator) => (await l.boundingBox())?.y ?? Number.NaN;
+  expect(await arriba(invitar)).toBeLessThan(await arriba(personas));
+  // En el teléfono, el rol y la situación se ven sin correr la tabla.
+  expect(
+    await personas.evaluate((t) => t.scrollWidth - (t.parentElement?.clientWidth ?? 0)),
+  ).toBeLessThanOrEqual(0);
   await revisarReglasVisuales(page, "su equipo");
   await revisarConAxe(page, "su equipo");
 
@@ -223,8 +238,20 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await googleFalso(suya, encargada);
   await suya.goto(enlace);
   await expect(
-    suya.getByRole("region", { name: texto("identidad.invitacion.entrar_titulo") }),
+    suya.getByRole("heading", { level: 2, name: texto("identidad.invitacion.entrar_titulo") }),
   ).toBeVisible();
+  // Una sola tarjeta centrada (EX-08): el título de la página y lo que sigue van dentro de ella, así
+  // que empiezan en el mismo borde.
+  const borde = async (l: Locator) => (await l.boundingBox())?.x ?? Number.NaN;
+  const titulo = suya.getByRole("heading", {
+    level: 1,
+    name: texto("identidad.invitacion.titulo"),
+  });
+  expect(await borde(titulo)).toBe(
+    await borde(
+      suya.getByRole("heading", { level: 2, name: texto("identidad.invitacion.entrar_titulo") }),
+    ),
+  );
   await revisarReglasVisuales(suya, "la invitación sin entrar");
   await revisarConAxe(suya, "la invitación sin entrar");
   const conGoogle = suya.getByRole("button", { name: texto("talento.entrar.boton") });
@@ -235,6 +262,7 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
   await expect(ficha).toContainText("Pollería del Equipo S.A.C.");
   await expect(ficha).toContainText(texto("identidad.roles.encargado"));
   await expect(ficha).toContainText(local);
+  expect(await borde(titulo)).toBe(await borde(ficha));
   await revisarReglasVisuales(suya, "la invitación");
   await revisarConAxe(suya, "la invitación");
   await suya.getByRole("button", { name: texto("identidad.invitacion.aceptar") }).click();
@@ -261,6 +289,69 @@ test("RF-TAL-18: la dueña invita a una encargada de un local, ella acepta y ve 
     texto("talento.integrantes.suspendido", { nombre: PERSONAS.encargadaEquipo.nombre }),
   );
   await expect(personas).toContainText(texto("talento.integrantes.situacion.suspendida"));
+
+  // Con dos personas, los roles largos y una suspendida, la tabla sigue entera a 375 px.
+  expect(
+    await personas.evaluate((t) => t.scrollWidth - (t.parentElement?.clientWidth ?? 0)),
+  ).toBeLessThanOrEqual(0);
+  await revisarReglasVisuales(page, "su equipo con dos personas");
+  await revisarConAxe(page, "su equipo con dos personas");
+  // En la computadora, donde sobra ancho, cada papel con su local se lee en un renglón.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const papel = personas.getByText(local, { exact: false });
+  await expect.poll(async () => (await papel.boundingBox())?.height).toBeLessThan(32);
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  // Dos locales pueden llamarse igual: cada papel sigue siendo su renglón y, al volver a leer la lista, no
+  // queda ninguno viejo. La prueba cambia la respuesta: le pone a la encargada los papeles de cada paso.
+  const otro = await api(page, "/api/negocio/locales", "POST", {
+    opId: crypto.randomUUID(),
+    nombre: local,
+    direccion: "Jirón de Prueba 789",
+    distrito: "Comas",
+    zonaHoraria: "America/Lima",
+  });
+  expect(otro.estado, JSON.stringify(otro.datos)).toBe(201);
+  const tocayos = (
+    await api<{ locales: { id: string; nombre: string }[] }>(page, "/api/negocio")
+  ).datos.locales.filter((l) => l.nombre === local);
+  expect(tocayos).toHaveLength(2);
+  let susLocales = tocayos.map((l) => l.id);
+  await page.route(/\/api\/negocio\/integrantes\?/, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const lista = (await respuesta.json()) as {
+      integrantes: { correo: string; roles: { localId: string | null }[] }[];
+    };
+    const suyos = lista.integrantes.find((i) => i.correo === encargada.email);
+    const papel = suyos?.roles[0];
+    if (suyos && papel) suyos.roles = susLocales.map((localId) => ({ ...papel, localId }));
+    await ruta.fulfill({ response: respuesta, json: lista });
+  });
+  await page.reload();
+  const susPapeles = filas
+    .filter({ hasText: encargada.email })
+    .getByRole("cell")
+    .last()
+    .locator("div");
+  const encargadaEn = (nombre: string) =>
+    texto("talento.integrantes.rol_en_local", {
+      rol: texto("identidad.roles.encargado"),
+      local: nombre,
+    });
+  await expect(susPapeles).toHaveText([encargadaEn(local), encargadaEn(local)]);
+  // Ahora es de la casa matriz y nada más. Volver a la pestaña ya no lee la lista (RF-TAL-27): sumar otro
+  // local la lee otra vez sin armar de nuevo la pantalla, que es donde quedaría un papel viejo.
+  const casaMatriz = despues.datos.locales.find((l) => l.nombre !== local);
+  susLocales = [casaMatriz?.id ?? ""];
+  await page.getByRole("button", { name: texto("talento.integrantes.sumar_local") }).click();
+  await panelDelLocal.getByLabel(texto("talento.integrantes.local_nombre")).fill("Local de Ate");
+  await panelDelLocal.getByLabel(texto("talento.abrir.direccion")).fill("Calle de Prueba 12");
+  await panelDelLocal.getByLabel(texto("talento.abrir.distrito")).fill("Ate");
+  await panelDelLocal
+    .getByRole("button", { name: texto("talento.integrantes.guardar_local") })
+    .click();
+  await expect(susPapeles).toHaveText([encargadaEn(casaMatriz?.nombre ?? "")]);
+  await page.unroute(/\/api\/negocio\/integrantes\?/);
 
   // La pantalla siguiente de la encargada dice que ya no tiene acceso.
   await suya.getByRole("link", { name: avisoDelLocal }).click();
