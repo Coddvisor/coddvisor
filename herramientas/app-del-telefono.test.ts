@@ -220,3 +220,36 @@ describe("RNF-PRO-08: pnpm verificar no compila la app", () => {
     assert.notInclude(tareas, "@coddvisor/movil#construir");
   }, 60_000);
 });
+
+/** Los módulos de Node (node:…) que alcanza un archivo siguiendo sus importaciones relativas. */
+function modulosDeNode(archivo: string, vistos = new Set<string>()): string[] {
+  if (vistos.has(archivo)) return [];
+  vistos.add(archivo);
+  const codigo = readFileSync(archivo, "utf8");
+  const desde = [...codigo.matchAll(/(?:import|export)[^"';]*?from\s+"([^"]+)"/g)].map(
+    (m) => m[1] ?? "",
+  );
+  return desde.flatMap((d) =>
+    d.startsWith("node:")
+      ? [`${relative(raiz, archivo)} → ${d}`]
+      : d.startsWith(".") && /\.tsx?$/.test(d)
+        ? modulosDeNode(join(archivo, "..", d), vistos)
+        : [],
+  );
+}
+
+describe("EX-19: la app arma su JavaScript con Metro", () => {
+  it("EX-19: las entradas de textos que usa la app (la suya y la de pruebas, por la muestra) no traen módulos de Node", () => {
+    // Metro no resuelve «node:»: si la entrada de pruebas trae uno, la versión
+    // de pruebas no se arma y el trabajo «App en Android» se cae.
+    for (const entrada of ["paquetes/textos/movil.ts", "paquetes/textos/pruebas.ts"]) {
+      assert.deepStrictEqual(modulosDeNode(join(raiz, entrada)), [], entrada);
+    }
+  });
+
+  it("EX-19: el caso de control: un módulo de Node en una importación relativa se ve", () => {
+    assert.isNotEmpty(
+      modulosDeNode(join(raiz, "paquetes/textos/pruebas/consentimiento-congelado.test.ts")),
+    );
+  });
+});
