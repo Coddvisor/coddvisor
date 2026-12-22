@@ -40,8 +40,8 @@ S4 toca el flujo de iPhone y ningún código; S5, solo la LEEME de
   Hecho cuando: la prueba que lee el flujo comprueba las tres corridas, el reintento, la pausa y el paso de la tienda. (hecha por FA, 2026-12-12)
 - [x] T13 La verificación espera al trabajo de Android, falla si no terminó bien, y baja sus resultados antes del informe. Necesita: T3, T12. Cumple: RNF-PRO-08.
   Hecho cuando: la prueba que lee el flujo comprueba que la verificación espera y falla si el trabajo de Android no terminó bien. (hecha por FA, 2026-12-12)
-- [ ] T14 El flujo `app-iphone.yml` en macOS: se lanza a mano y en la solicitud que cambia `olas.json`, compila para el simulador y corre los mismos flujos. Necesita: T7. Cumple: EX-19, PL-04, RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo comprueba cuándo corre, y en GitHub, sin la app, dice que no hay app que probar.
+- [x] T14 El flujo `app-iphone.yml` en macOS: se lanza a mano y en la solicitud que cambia `olas.json`, compila para el simulador y corre los mismos flujos. Necesita: T7. Cumple: EX-19, PL-04, RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo comprueba cuándo corre, y en GitHub, sin la app, dice que no hay app que probar. (hecha por FA, 2026-12-15)
 
 ## S2, un solo formateador
 
