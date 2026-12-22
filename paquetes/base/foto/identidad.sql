@@ -329,7 +329,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sin_uso_permitido FOR EAC
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
--- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. Si el identificador tributario ya tiene un negocio activo en el país, CV095 y no abre nada (un RUC, un negocio). El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
+-- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local y su dueña principal, todo o nada. Repetirla con el mismo op_id devuelve el mismo negocio. Pasado identidad.negocios_abiertos_por_cuenta (cuentan los que abrió, siguen activos y donde sigue siendo la dueña principal), CV113 sin decir nada de otros negocios; un identificador con otro negocio activo en el país, CV095; una zona horaria que no existe, CV038; fuera de read committed, CV055. Deja abierto el negocio nuevo.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
@@ -344,6 +344,9 @@ declare
   v_local uuid := nucleo.uuid_nuevo();
   v_membresia uuid := nucleo.uuid_nuevo();
   v_restriccion text;
+  v_tope integer;
+  v_abiertos integer := 0;
+  v_abierto uuid;
 begin
   if v_cuenta is null or nucleo.tenant_actual() is not null then
     raise exception 'Abrir un negocio pide una cuenta abierta por el portero, sin negocio activo'
@@ -352,8 +355,14 @@ begin
   if p_op_id is null then
     raise exception 'Abrir un negocio pide su op_id' using errcode = '22004';
   end if;
-  -- Dos pedidos con el mismo op_id a la vez: el segundo espera al primero.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_cuenta::text || '|' || p_op_id::text, 0));
+  -- En repeatable read la foto es de antes del candado y el conteo del tope no
+  -- vería la apertura que lo hizo esperar.
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Identidad corre en read committed' using errcode = 'CV055';
+  end if;
+  -- Las aperturas de una cuenta van en fila. Es una clave propia: la de la
+  -- persona la toman olvidar y aceptar una invitación.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.abrir|' || v_cuenta::text, 0));
   select a.negocio_id into v_tenant from control.alta_de_negocio a
     where a.cuenta_id = v_cuenta and a.op_id = p_op_id and a.estado = 'activo';
   if found then
@@ -376,6 +385,28 @@ begin
   -- averiguar qué RUC tienen negocio (revisión adversaria de R10, solicitud 4).
   if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
     raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
+  end if;
+
+  -- El tope, también antes del RUC: pasado el tope la respuesta no dice nada de
+  -- otros negocios. Cada alta se mira con la seguridad por fila de su negocio.
+  v_tope := identidad.regla_de('identidad.negocios_abiertos_por_cuenta');
+  for v_abierto in
+    select a.negocio_id from control.alta_de_negocio a
+     where a.cuenta_id = v_cuenta and a.estado = 'activo'
+     order by a.negocio_id
+  loop
+    perform nucleo.firmar_contexto(v_abierto, v_cuenta);
+    if exists (select 1 from identidad.membresia m
+               join nucleo.tenant t on t.id = m.tenant_id
+               where m.tenant_id = v_abierto and m.cuenta_id = v_cuenta and m.es_principal
+                 and m.situacion = 'activa' and m.estado = 'activo' and t.estado = 'activo') then
+      v_abiertos := v_abiertos + 1;
+    end if;
+    exit when v_abiertos >= v_tope;
+  end loop;
+  perform nucleo.firmar_contexto(null, v_cuenta);
+  if v_abiertos >= v_tope then
+    raise exception 'La cuenta ya abrió los negocios que se permiten' using errcode = 'CV113';
   end if;
 
   v_tenant := nucleo.uuid_nuevo();

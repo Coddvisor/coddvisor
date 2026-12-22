@@ -74,5 +74,6 @@
   "20270105160000_la_salida_de_me_interesa.sql": "c985eda09e4b9919cbbb33351412146378d7037bce8aec858049c89919effeb2",
   "20270105170000_retirar_con_lo_que_vio.sql": "9d297c4ab4bdbf31d2380a8b3da1ab94dc9cb5c99be4f50648ababa0c9311ca8",
   "20270106090000_empresa_y_local_por_su_puerta.sql": "45366bfa6c02820ffe00e49fe1cb99ff2a553dda55def0b1a465d7a31938af14",
-  "20270107090000_retirar_y_bloquear_cortan_el_acceso.sql": "30a7c785ce9ac1f139048f5bb2a1b2e75ceb0a227da29ca535ab5e94ee3c8c45"
+  "20270107090000_retirar_y_bloquear_cortan_el_acceso.sql": "30a7c785ce9ac1f139048f5bb2a1b2e75ceb0a227da29ca535ab5e94ee3c8c45",
+  "20270108090000_tope_de_negocios_por_cuenta.sql": "014d75f23df0380c44062b8e7368afd03726b4655ba86c033564cdd8a98d6027"
 }
