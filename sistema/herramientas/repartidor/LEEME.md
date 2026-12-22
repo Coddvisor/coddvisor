@@ -15,7 +15,7 @@ existe.
 | `/` | El Worker: lleva a la página de espera, `/pronto/`, mientras se prepara la nueva entrada |
 | `/api/...` | El Worker: desde el 11-dic-2026 responde 410 «no_disponible», sin llamar a la función ni pasar por el freno, y a una navegación (como la vuelta de Google) la lleva a `/pronto/`. Hasta entonces, la frenaba por IP y la pasaba a la función `servicio` de Supabase, en São Paulo |
 | En `comunidad.coddvisor.com`, sus estilos, colores y logos (`/comunidad/`, `/marca/`, `/diseno/`) | Los archivos fijos, sin correr el Worker |
-| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. Un `HEAD` que no está guardado se lo pide a la función como `GET`, porque Supabase no nombra `HEAD` entre lo que atienden sus funciones: lo guarda igual y responde sin cuerpo. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
+| En `comunidad.coddvisor.com`, todo lo demás (las páginas, `/sitemap.xml`, `/robots.txt`) | El Worker: lo que tiene guardado lo sirve sin llamar a nadie, también a un pedido `HEAD`; si no, frena por IP (la búsqueda, además, por su freno) y lo pasa a la función con `/comunidad` delante. Un `HEAD` que no está guardado se lo pide a la función como `GET`, porque Supabase no nombra `HEAD` entre lo que atienden sus funciones: lo guarda igual y responde sin cuerpo. De la consulta pasa solo lo que lee cada página: `vista` y `desde` en el inicio y en cada espacio, `q` en la búsqueda, nada en las demás. Lo que la función marca como igual para todos se guarda hasta 60 segundos, después de responder (nadie espera a que se guarde), y nunca para quien trae una cookie de Coddvisor. Lo que responde sale, y se guarda, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026); a quien la pregunta con `x-coddvisor-que-region`, le dice la región con su propio encabezado, sin guardarla. Si un freno corta, la función no responde o Supabase responde en su lugar con su propia falla, quien lee ve un aviso de la comunidad, no un código. `/favicon.ico` responde que no existe, sin llamar a la función |
 | Cualquier otra dirección | El Worker responde que no existe (404) a todo lo que pasa por él (la raíz, `/api`, las páginas de la comunidad), sin llamar a nadie. Las carpetas de archivos fijos no pasan por el Worker y salen en cualquier dominio conectado: en la comunidad las aísla `_headers`, que solo conoce la dirección de su variable. Por eso un dominio se conecta después de poner su variable, y se quita antes que ella (paso 8) |
 
 Sin la variable de la comunidad (paso 8), el Worker atiende solo
@@ -67,15 +67,29 @@ abajo. Hasta el 11-dic-2026, también cada pedido a `/api/...` del panel, a
 | `x-coddvisor-ip` | La IP de la persona, leída de `cf-connecting-ip`. La función no puede leerla de ahí: en un pedido de un Worker a otro sitio de Cloudflare, `cf-connecting-ip` llega con la IP del Worker (developers.cloudflare.com/fundamentals/reference/http-headers/). La función la cree solo si el secreto vale |
 
 Si la persona manda alguno de esos tres, el Worker lo descarta y pone el suyo.
-Lo demás (las cookies, el `origin`, el cuerpo) pasa igual, y la respuesta vuelve
-igual: el Worker no sigue las redirecciones, las sigue el navegador. Hay una sola
-excepción: el Worker quita de la respuesta las cookies que el navegador
-rechazaría porque su `Domain` no es la dirección pedida ni una que la contiene.
-Hoy es la cookie de bots que pone el frente de Cloudflare de Supabase en cada
-respuesta de la función (`__cf_bm`, `Domain=supabase.co`). No es del servicio,
-ningún navegador la guarda, y como el Worker no guarda nada que ponga una cookie,
-con ella ninguna página de la comunidad se guardaba. Las cookies de Coddvisor
-(sin `Domain`, o con el de la dirección) pasan iguales y siguen impidiendo que se
+Lo demás (las cookies, el `origin`, el cuerpo) pasa igual. El cuerpo, hasta 1 MB
+(`largoMaximoDelPedido`): uno más largo recibe 413 «pedido_invalido» sin llegar
+a la función, y uno que se corta a mitad de la lectura, 400 con la misma clave,
+sin tumbar al Worker; el registro anota solo el nombre del error. La respuesta
+vuelve igual: el Worker no sigue las redirecciones, las sigue el navegador. Hay
+dos excepciones. La primera: el Worker quita de la respuesta lo que agrega
+Supabase (`sb-*`, `x-sb-*`, `x-deno-*`, `x-served-by` y `endpoint-load-metrics`:
+el proyecto, la región, la versión y los números de cada pedido), que no es del
+servicio y dice detrás de qué proyecto está la función. Como lo guardado se
+sirve a todos, también lo guardado sale sin ello (desde el 22-dic-2026, como ya
+lo hacía en `/api` de gestion y de Talento). La región tampoco: a quien la
+pregunta con `x-coddvisor-que-region`, el Worker le dice en qué región corrió la
+función con su propio encabezado, `x-coddvisor-region`, solo en lo que llegó de
+la función y sin guardarla. Así la comprueba «Desplegar el servicio»; no es
+reservada (este repositorio, que es público, la dice), y el proyecto no sale
+nunca. Si la función repitiera el secreto o la IP, tampoco salen. La segunda: el
+Worker quita de la respuesta las cookies que el navegador rechazaría porque su
+`Domain` no es la dirección pedida ni una que la contiene. Hoy es la cookie de
+bots que pone el frente de Cloudflare de Supabase en cada respuesta de la
+función (`__cf_bm`, `Domain=supabase.co`). No es del servicio, ningún navegador
+la guarda, y como el Worker no guarda nada que ponga una cookie, con ella
+ninguna página de la comunidad se guardaba. Las cookies de Coddvisor (sin
+`Domain`, o con el de la dirección) pasan iguales y siguen impidiendo que se
 guarde la página (corrección del 30-nov-2026).
 
 Y al revés: en lo que responde a la comunidad, la función dice su tipo en
@@ -491,10 +505,18 @@ comunidad:
 curl -s -D - -H 'cookie: __Host-coddvisor-comprobacion=1' https://comunidad.coddvisor.com/espacios -o /dev/null
 ```
 
-Tiene que traer `x-sb-edge-region: sa-east-1` (la función corrió en São Paulo)
-y responder 200, o 404 con la comunidad cerrada. La cookie hace que el Worker
-no la sirva de lo guardado. Y la función llamada directo, sin pasar por el
-Worker, tiene que responder 403:
+Tiene que responder como página (`text/html`), 200, o 404 con la comunidad
+cerrada, y sin ningún encabezado de Supabase (`sb-*`, `x-sb-*`, `x-deno-*`):
+desde el 22-dic-2026 el Worker los quita, también `x-sb-edge-region`. La cookie
+hace que el Worker no la sirva de lo guardado. Para ver la región, pregúntela:
+
+```bash
+curl -s -D - -H 'cookie: __Host-coddvisor-comprobacion=1' -H 'x-coddvisor-que-region: si' https://comunidad.coddvisor.com/espacios -o /dev/null
+```
+
+Tiene que traer `x-coddvisor-region: sa-east-1` (la función corrió en São
+Paulo). Y la función llamada directo, sin pasar por el Worker, tiene que
+responder 403:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://<ref>.supabase.co/functions/v1/servicio/api/negocios
@@ -1125,9 +1147,10 @@ volvía atrás solo.
   el pedido iría a otra función del mismo proyecto (Talento), que lo rechaza
   porque su secreto es otro. No se sabe si lo hace. La otra cosa que dijo, los
   encabezados que pone Supabase (como `x-sb-edge-region`), se cerró el
-  22-dic-2026: el Worker los quita de lo que responde `gestion` y Talento. Una
-  comprobación que necesite la región la lee directo de la función o por la
-  comunidad, que todavía los deja pasar, como «Desplegar el servicio».
+  22-dic-2026: el Worker los quita de lo que responde `gestion`, Talento y la
+  comunidad. En la comunidad, una comprobación que necesite la región se la
+  pregunta al Worker (`x-coddvisor-que-region`), como «Desplegar el servicio»;
+  en `gestion` y Talento, todavía no la dice.
 
 - Que la caché del centro de datos (`caches.default`) guarde de verdad lo que
   el Worker le pone en `comunidad.coddvisor.com`: las pruebas usan una caché de

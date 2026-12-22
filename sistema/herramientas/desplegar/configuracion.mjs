@@ -5,7 +5,7 @@
 //
 // La guía para el fundador está en LEEME.md, en esta misma carpeta.
 
-import { API_RETIRADA, ERRORES as DEL_WORKER, PREFIJO_DE_LAS_COOKIES } from '../../aplicaciones/repartidor/publico.ts';
+import { API_RETIRADA, ENCABEZADOS as ENCABEZADOS_DEL_WORKER, ERRORES as DEL_WORKER, PREFIJO_DE_LAS_COOKIES } from '../../aplicaciones/repartidor/publico.ts';
 import { CAMINOS as DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/comunidad/paginas.ts';
 import { VARIABLES, VARIABLES_DE_LA_COMUNIDAD } from '../../aplicaciones/servicio/configuracion.ts';
 import { RUTAS } from '../../aplicaciones/servicio/rutas/rutas.ts';
@@ -87,6 +87,10 @@ export const COMPROBACION = {
 //     («abre pronto»): las dos leen la base. Va con una cookie de Coddvisor,
 //     para que el Worker no la sirva de lo guardado y llegue a la función. Un 500
 //     o más es la base que no responde, una migración que falta o el certificado.
+//     Pregunta, además, en qué región corrió la función: desde el 22-dic-2026 el
+//     Worker quita de la comunidad lo que agrega Supabase, también su región
+//     (x-sb-edge-region), y la dice con la suya solo a quien la pregunta. Que
+//     la diga es también la señal de que la página llegó de la función.
 //   - panel: /api tiene que responder que se retiró. Si llega a la función, es
 //     el Worker de antes del corte: «Desplegar el repartidor» espera a este flujo
 //     para publicar, y exige el corte en su propia comprobación. Aquí es un
@@ -98,6 +102,8 @@ export const COMPROBACION_POR_EL_REPARTIDOR = {
     estados: [200, 404],
     tipo: 'text/html',
     cookie: `${PREFIJO_DE_LAS_COOKIES}comprobacion-del-despliegue=1`,
+    preguntarRegion: ENCABEZADOS_DEL_WORKER.preguntarRegion,
+    regionDelWorker: ENCABEZADOS_DEL_WORKER.regionEnQueCorrio,
   },
   panel: {
     ruta: RUTAS.negocios,
