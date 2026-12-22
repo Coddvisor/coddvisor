@@ -28,7 +28,7 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
       "select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'pgmq' and c.relkind in ('r', 'p')",
     );
     assert.strictEqual(r.rows[0]?.n, 3, "meta, q_trabajos y a_trabajos");
-    assert.deepStrictEqual(await revisarCatalogo(consultar), []);
+    assert.deepStrictEqual(await revisarCatalogo(consultar, "talento-comunidad"), []);
   });
 
   it("BD-01: la misma tabla sin registrar, en un esquema que no es de proveedor, sigue fallando", async () => {
@@ -38,7 +38,7 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
         create table otro.cola (id uuid primary key);
         create table pgmq.cola_de_prueba (id uuid primary key);
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       assert.include(
         faltas,
         "otro.cola: no está registrada: toda tabla pasa por nucleo.preparar_tabla",
@@ -59,7 +59,7 @@ describe("BD-01 y BD-05: los esquemas de proveedor", () => {
         grant select on pgmq.q_trabajos to coddvisor_libros;
         grant execute on function pgmq.format_table_name(text, text) to public;
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       const texto =
         "es de un esquema de proveedor y se le da a un rol que no es coddvisor_trabajos";
       assert.include(faltas, `esquema pgmq: ${texto}`);

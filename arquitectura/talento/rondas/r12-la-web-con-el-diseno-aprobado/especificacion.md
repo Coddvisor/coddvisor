@@ -207,8 +207,10 @@ la maqueta se corrige:
   (`../r8-cerrar-un-aviso/`). La que se una después usa las piezas de la
   otra.
 - **Cambiar una regla de Talento o lo que entrega el servidor.**
-- **Sacar Zod de la web** para que su JavaScript baje a lo que pide EX-20. Es
-  su propia ronda, antes de abrir.
+- **Sacar Zod de la web.** Es su propia ronda, antes de abrir: R23
+  (`../r23-la-web-sin-zod/`). Sin Zod la web pesa 516,1 KiB (medido el
+  20-dic-2026); los 300 de EX-20 quedan como meta sin fecha. (Cambio del
+  20-dic-2026: antes decía que con esta ronda se llegaba a lo que pide EX-20.)
 - **La aplicación del teléfono.**
 - **La etapa 3 del prototipo.** Sigue por su lado, salvo los puntos de la
   sección 5.

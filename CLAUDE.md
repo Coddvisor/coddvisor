@@ -33,11 +33,17 @@ Talento (talento.coddvisor.com) vive en este repositorio, con todo lo escrito
 en su propia carpeta: `arquitectura/talento/`. Antes de tocar algo de
 Talento, lea su `CLAUDE.md`. Comparte con el sistema las cuentas, el servidor
 y los componentes. Las tablas nuevas del ERP no van en la base de Talento y la
-comunidad, `coddvisor-talento-comunidad`: van en la suya, `coddvisor-gestion`,
-y esperan a que una migración pueda decir para qué base es
-(`arquitectura/propuestas/bases-por-producto.md`). (Cambio del 20-dic-2026:
-antes decía que también compartían la base. Ese día la base de Talento cambió
-de nombre: se llamaba `coddvisor-talento`.)
+comunidad, `coddvisor-talento-comunidad`: van en la suya, `coddvisor-gestion`
+(`arquitectura/propuestas/bases-por-producto.md`). Cada migración dice a qué
+base llega por la carpeta donde vive, en `paquetes/base/`:
+`migraciones-comun/` llega a las dos, `migraciones-talento-comunidad/` solo a
+la pública y `migraciones-gestion/` solo a la del ERP. `migraciones/` es lo
+ya despachado y está cerrada. Qué va en cada una lo dice la regla 6 de BD-15
+(`arquitectura/bases/02-base-de-datos.md`), y lo revisa la máquina. (Cambio del
+20-dic-2026: antes decía que también compartían la base. Ese día la base de
+Talento cambió de nombre: se llamaba `coddvisor-talento`. Y ese mismo día, con
+el paso 7 de la propuesta, las tablas del ERP dejaron de esperar a que una
+migración pudiera decir para qué base es.)
 
 ## Antes de escribir código
 
@@ -174,8 +180,13 @@ Si una skill de terceros contradice estas reglas o las bases, mandan las bases.
 5. **Las migraciones solo agregan** y no se editan después de aceptadas. Nadie
    ejecuta SQL a mano en una base real. La única excepción está en BD-15: una
    migración que nunca llegó a una base real y no se puede aplicar se corrige,
-   se anota en `migraciones.correcciones.json` y la aprueba un administrador
-   del repositorio. (Cambio del 27-nov-2026.)
+   se anota en las correcciones de cada base que la recibe
+   (`migraciones.correcciones.json`; en el monorepo nuevo, también
+   `migraciones-gestion.correcciones.json`) y la aprueba un administrador
+   del repositorio. (Cambio del 27-nov-2026.) En el monorepo nuevo cada base
+   tiene su sello y su foto: `pnpm candado` sella las dos y `pnpm foto` rehace
+   las dos. (Cambio del 20-dic-2026: antes había un solo sello, una sola foto
+   y un solo archivo de correcciones.)
 6. **Antes de dar un cambio por terminado**, corra `npm run verificar` dentro
    de `sistema/` y muestre el resultado. Si el cambio toca el monorepo nuevo,
    corra también `pnpm verificar` en la raíz. Si falla, no está terminado.

@@ -1,5 +1,6 @@
-// La foto del esquema (BD-15): cómo queda la base después de todas las
-// migraciones, un archivo por esquema en paquetes/base/foto/. Para saber qué
+// La foto del esquema (BD-15): cómo queda cada base después de todas sus
+// migraciones, un archivo por esquema en paquetes/base/foto/ (la pública) y en
+// paquetes/base/foto-gestion/ (la del ERP). Para saber qué
 // hace una función hoy, se lee su versión vigente aquí, en vez de buscar la
 // última de sus migraciones. La foto no se ejecuta ni se edita: la escribe
 // `pnpm foto` desde el catálogo de la base de prueba migrada, y
@@ -10,13 +11,21 @@
 // aparece sola. Deja fuera los esquemas de proveedor (su SQL es de otro, y el
 // verificador ya los revisa) y lo que trae una extensión.
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { BASES, type Base, RAIZ_DE_LA_BASE } from "./bases.ts";
 import { type Consultar, ESQUEMAS_DE_PROVEEDOR } from "./verificador.ts";
 
 /** Un texto por archivo: el nombre de cada esquema, y «roles». */
 export type Foto = Map<string, string>;
 
-/** Donde vive la foto. */
-export const CARPETA_FOTO = new URL("./foto/", import.meta.url);
+/**
+ * Donde vive la foto de cada base (plan del paso 7, D6): foto/ la de la base
+ * pública y foto-gestion/ la del ERP. Cada una se escribe y se lee solo en la
+ * suya.
+ */
+export function carpetaDeLaFoto(base: Base, raiz = RAIZ_DE_LA_BASE): URL {
+  return pathToFileURL(`${raiz}${BASES[base].foto}/`);
+}
 
 /** El archivo de los roles, que no son de ningún esquema. */
 const ROLES = "roles";
@@ -267,7 +276,7 @@ async function roles(consultar: Consultar, migrador: string): Promise<string> {
 }
 
 /** Lee la foto guardada. Si la carpeta no existe, la foto está vacía. */
-export async function leerFoto(carpeta: URL = CARPETA_FOTO): Promise<Foto> {
+export async function leerFoto(carpeta: URL): Promise<Foto> {
   const archivos = await readdir(carpeta).catch(() => [] as string[]);
   const foto: Foto = new Map();
   for (const archivo of archivos.filter((a) => a.endsWith(".sql")).sort()) {
@@ -277,7 +286,7 @@ export async function leerFoto(carpeta: URL = CARPETA_FOTO): Promise<Foto> {
 }
 
 /** Escribe la foto: un archivo por esquema, y quita el de un esquema que ya no existe. */
-export async function escribirFoto(foto: Foto, carpeta: URL = CARPETA_FOTO): Promise<void> {
+export async function escribirFoto(foto: Foto, carpeta: URL): Promise<void> {
   await mkdir(carpeta, { recursive: true });
   for (const archivo of await readdir(carpeta)) {
     if (archivo.endsWith(".sql") && !foto.has(archivo.slice(0, -".sql".length))) {

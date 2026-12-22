@@ -66,7 +66,7 @@ describe("BD-14: el revisor ve toda apertura sin negocio, también con el cuerpo
       );
       await db.exec("reset role");
 
-      const faltas = (await revisarCatalogo(consultar)).join("\n");
+      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).join("\n");
       assert.include(
         faltas,
         "empleo.cuarta_atomica: abre la puerta sin negocio y no está en APERTURAS_SIN_NEGOCIO",

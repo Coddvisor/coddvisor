@@ -531,6 +531,8 @@ async function textosDelCamino(
     "empleo.negocios_del_equipo.p_cursor": null,
     // Publicar desde lo que vio la persona: el aviso del recorrido está a la vista.
     "empleo.publicar_aviso.p_desde": "publicado",
+    // Retirar desde lo que vio la persona (R8): si ya cambió, responde cómo está.
+    "empleo.retirar_postulacion.p_desde": "enviada",
     p_toque: "me_interesa",
     p_modalidad: "por_llamada",
     p_permiso: "talento.revisar_postulantes",

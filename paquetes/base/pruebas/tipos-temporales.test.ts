@@ -182,7 +182,9 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         create function nucleo.entre_comillas() returns int language sql set search_path = 'pg_catalog, pg_temp' as 'select 1';
         create function nucleo.bien() returns int language sql set search_path = pg_catalog, pg_temp as 'select 1';
       `);
-      const faltas = (await revisarCatalogo(consultar)).filter((f) => f.includes("search_path"));
+      const faltas = (await revisarCatalogo(consultar, "talento-comunidad")).filter((f) =>
+        f.includes("search_path"),
+      );
       assert.sameMembers(faltas, [
         "nucleo.entre_comillas: no fija search_path = pg_catalog, pg_temp",
         "nucleo.vacia: no fija search_path = pg_catalog, pg_temp",
@@ -193,7 +195,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
     enTransaccion(db, async () => {
       await db.query(`grant temporary on database ${await nombreDeLaBase()} to coddvisor_libros`);
       assert.include(
-        await revisarCatalogo(consultar),
+        await revisarCatalogo(consultar, "talento-comunidad"),
         "coddvisor_libros: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
     }));
@@ -206,7 +208,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         grant prueba_servicio to coddvisor_app with inherit false, set true;
       `);
       assert.include(
-        await revisarCatalogo(consultar),
+        await revisarCatalogo(consultar, "talento-comunidad"),
         "prueba_servicio: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
     }));
@@ -225,7 +227,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
           set local search_path = empleo;
         end $f$;
       `);
-      const faltas = await revisarCatalogo(consultar);
+      const faltas = await revisarCatalogo(consultar, "talento-comunidad");
       for (const f of ["nucleo.cambia_por_dentro", "nucleo.con_set"]) {
         assert.include(
           faltas,
@@ -242,7 +244,7 @@ describe("BD-05 y BD-14: el verificador vigila las dos barreras", () => {
         grant temporary on database ${await nombreDeLaBase()} to prueba_entrada;
       `);
       assert.include(
-        await revisarCatalogo(consultar),
+        await revisarCatalogo(consultar, "talento-comunidad"),
         "prueba_entrada: puede crear en pg_temp (TEMPORARY en la base); lo quita el dueño de la base, que es quien migra",
       );
     }));
