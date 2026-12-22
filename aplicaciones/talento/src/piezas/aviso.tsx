@@ -37,6 +37,7 @@ import { olvidarAviso } from "../lo-cargado.ts";
 import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
+import { raiz } from "../rutas/raiz.tsx";
 import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
 
 type Opciones = ListaPublica["avisos"][number]["opciones"];
@@ -67,6 +68,7 @@ export function AvisoAbierto({
   cat: Catalogos;
   compacto?: boolean;
 }) {
+  const cuenta = useCuentaQueMira();
   const primera = a.opciones[0];
   const sueldo = primera ? partesDelSueldo(primera) : null;
   return (
@@ -116,9 +118,20 @@ export function AvisoAbierto({
         ruta={`/api/talento/publico/avisos/${a.id}/reportes`}
         cat={cat}
       />
-      <Postular ficha={a} cat={cat} compacto={compacto} />
+      <Postular key={cuenta} ficha={a} cat={cat} compacto={compacto} />
     </Pila>
   );
+}
+
+/**
+ * Quién mira, según el marco. Si en otra pestaña entra otra persona, o sale, cambia, y postular empieza de
+ * cero: lo que una marcó no se envía con la cuenta de la otra. Si la cuenta no responde, sigue la última.
+ */
+function useCuentaQueMira(): string {
+  const { huella } = raiz.useLoaderData();
+  const [cuenta, setCuenta] = useState(huella);
+  if (huella !== null && huella !== cuenta) setCuenta(huella);
+  return cuenta ?? "";
 }
 
 /** Lo que se ofrece después de un error al postular, según cuál fue. */
@@ -204,6 +217,7 @@ function Postular({
 
   async function abrir() {
     setError(null);
+    setFaltan(new Set());
     setRevisando(true);
     // Sin cuenta, a entrar (lo hace miPerfil); con el perfil incompleto, al perfil.
     try {
@@ -218,6 +232,15 @@ function Postular({
     setRevisando(false);
     setAbierta(true);
   }
+
+  // Lo que salió mal va al final de lo que se llena: se lleva a la vista.
+  useEffect(() => {
+    if (!error || !abierta) return;
+    document
+      .getElementById(formulario)
+      ?.querySelector('[role="alert"]')
+      ?.scrollIntoView({ block: "center" });
+  }, [error, abierta, formulario]);
 
   // Al cerrar, el foco vuelve a «Quiero postular», que vuelve a estar.
   useEffect(() => {
@@ -321,18 +344,15 @@ function Postular({
         alCerrar={() => setAbierta(false)}
         pie={
           cat.consentimiento ? (
-            <>
-              {aviso}
-              <Boton
-                type="submit"
-                form={formulario}
-                intent="secundario"
-                ancho="completo"
-                cargando={enviando}
-              >
-                {texto(enviando ? "talento.postular.enviando" : "talento.postular.enviar")}
-              </Boton>
-            </>
+            <Boton
+              type="submit"
+              form={formulario}
+              intent="secundario"
+              ancho="completo"
+              cargando={enviando}
+            >
+              {texto(enviando ? "talento.postular.enviando" : "talento.postular.enviar")}
+            </Boton>
           ) : null
         }
       >
@@ -353,6 +373,7 @@ function Postular({
               etiqueta={texto(cat.consentimiento.clave)}
               error={faltan.has("acepto") ? texto("talento.postular.acepte") : undefined}
             />
+            {aviso}
           </Formulario>
         ) : (
           <AvisoDeError>{texto("talento.errores.postular_no_disponible")}</AvisoDeError>

@@ -12,8 +12,9 @@ import { raiz } from "./raiz.tsx";
 function ParaNegocios() {
   // Si entró ya lo leyó el marco (raiz.tsx): no se pregunta otra vez.
   const conCuenta = raiz.useLoaderData().quien.entro;
+  const { error } = paraNegocios.useSearch();
   return (
-    <TarjetaDeEntrada lado="negocio" soloGoogle={!conCuenta}>
+    <TarjetaDeEntrada lado="negocio" yaEntro={conCuenta}>
       {conCuenta ? (
         <BotonALaPagina to="/cuenta" intent="secundario" ancho="completo">
           {texto("talento.para_negocios.ir_a_cuenta")}
@@ -21,7 +22,7 @@ function ParaNegocios() {
       ) : (
         <>
           <EntradaDesdeOtraApp camino="/para-negocios" />
-          <EntradaConGoogle />
+          <EntradaConGoogle errorDeVuelta={error} siFalla="/para-negocios" />
         </>
       )}
     </TarjetaDeEntrada>
@@ -32,5 +33,7 @@ export const paraNegocios = createRoute({
   getParentRoute: () => raiz,
   path: "/para-negocios",
   staticData: { lado: "persona", pestana: "para_negocios", ancho: "entrar" },
+  validateSearch: (s: Record<string, unknown>): { error?: string } =>
+    typeof s.error === "string" ? { error: s.error } : {},
   component: ParaNegocios,
 });

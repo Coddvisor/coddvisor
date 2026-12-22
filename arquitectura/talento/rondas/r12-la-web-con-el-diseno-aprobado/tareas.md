@@ -233,10 +233,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
   en el menú de la visita. Necesita: T43. Cumple: EX-08, EX-26. Hecho
   cuando: la visita llega desde el menú y, después de entrar, llega a donde
   llega hoy. (hecha por FA, 2026-12-22)
-- [ ] T45 La revisión de privacidad y la de pantallas de esta solicitud
+- [x] T45 La revisión de privacidad y la de pantallas de esta solicitud
   (la de RF-TAL-07 en Avisos y Un aviso ya la hizo 4a). Necesita: T42,
   T44. Cumple: RF-TAL-07, EX-18. Hecho cuando: cada
-  hallazgo está corregido o anotado con su motivo.
+  hallazgo está corregido o anotado con su motivo. (hecha por FA, 2026-12-22)
 
 ## Solicitud 5: quien busca trabajo, 2
 

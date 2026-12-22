@@ -80,3 +80,20 @@ test("RF-TAL-19: la portada ya no le habla al negocio al final de la lista; lo d
   await page.goto("/para-negocios");
   await expect(page.getByRole("main")).toContainText(texto("talento.entrar.bajada_negocio"));
 });
+
+test("RF-TAL-01, EX-04: si Google falla desde «Para negocios», se vuelve a ese lado y lo dice", async ({
+  page,
+}) => {
+  let pedido: { errorCallbackURL?: string } = {};
+  await page.route("**/api/auth/sign-in/social", (r) => {
+    pedido = r.request().postDataJSON();
+    return r.fulfill({ status: 500, body: "" });
+  });
+  await page.goto("/para-negocios");
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(pedido.errorCallbackURL).toBe("/para-negocios");
+
+  await page.goto("/para-negocios?error=access_denied");
+  await expect(page.getByRole("alert")).toBeVisible();
+});

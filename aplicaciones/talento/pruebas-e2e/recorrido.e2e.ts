@@ -134,7 +134,11 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   await expect(negocio).toContainText(texto("talento.cuenta.negocio_listo"));
   await page.getByRole("link", { name: texto("talento.marco.nombre") }).click();
   await page.goto("/para-negocios");
-  await page.getByRole("link", { name: texto("talento.para_negocios.ir_a_cuenta") }).click();
+  // Quien ya entró no tiene a qué lado pasar: no se le ofrece volver a entrar (R12, T44).
+  const aSuCuenta = page.getByRole("link", { name: texto("talento.para_negocios.ir_a_cuenta") });
+  await expect(aSuCuenta).toBeVisible();
+  await expect(page.getByRole("link", { name: texto("talento.entrar.persona") })).toHaveCount(0);
+  await aSuCuenta.click();
   await expect(negocio).toContainText("Bodega de Prueba S.A.C.");
 
   // 6. Sale: vuelve al inicio sin cuenta, y su cuenta ya no se abre.

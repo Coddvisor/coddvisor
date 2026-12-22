@@ -86,3 +86,50 @@ test("RF-TAL-08, EX-08: «Cerrar» y Escape cierran el panel y el foco vuelve a 
   await expect(panel).toHaveCount(0);
   await expect(quiero).toBeFocused();
 });
+
+test("RF-TAL-08, EX-04: al cerrar y abrir otra vez no quedan los errores de antes", async ({
+  page,
+}) => {
+  const { panel, quiero } = await abrirElPanel(page);
+  await panel.getByRole("button", { name: texto("talento.postular.enviar") }).click();
+  await expect(panel.getByText(texto("talento.postular.elija_opcion"))).toBeVisible();
+  await page.keyboard.press("Escape");
+  await quiero.click();
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText(texto("talento.postular.elija_opcion"))).toHaveCount(0);
+  await expect(panel.getByText(texto("talento.postular.acepte"))).toHaveCount(0);
+});
+
+test("RF-TAL-08: si en otra pestaña entra otra persona, lo marcado no se envía con su cuenta", async ({
+  page,
+}) => {
+  let cuenta = { id: "rosa", nombre: "Rosa" };
+  const enviados: unknown[] = [];
+  await page.route("**/api/cuenta", (r) =>
+    r.fulfill({ json: { ...cuenta, email: "a@ejemplo.pe", negocioActivo: null } }),
+  );
+  await page.route("**/api/talento/postulaciones", (r) => {
+    enviados.push(r.request().postDataJSON());
+    return r.fulfill({ status: 500, body: "" });
+  });
+  const { panel } = await abrirElPanel(page);
+  await panel.getByRole("checkbox").check();
+  cuenta = { id: "luis", nombre: "Luis" };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(panel).toHaveCount(0);
+  expect(enviados).toEqual([]);
+});
+
+test("RF-TAL-08, EX-18: en una pantalla muy baja, tras un error, las opciones se pueden ver", async ({
+  page,
+}) => {
+  await page.route("**/api/talento/postulaciones", (r) => r.fulfill({ status: 500, body: "" }));
+  await page.setViewportSize({ width: 320, height: 256 });
+  const { panel } = await abrirElPanel(page);
+  await panel.getByRole("radio").first().check();
+  await panel.getByRole("checkbox").check();
+  await panel.getByRole("button", { name: texto("talento.postular.enviar") }).click();
+  await expect(panel.getByRole("alert")).toBeInViewport();
+  await panel.getByRole("radio").first().scrollIntoViewIfNeeded();
+  await expect(panel.locator("fieldset label").first()).toBeInViewport({ ratio: 0.9 });
+});

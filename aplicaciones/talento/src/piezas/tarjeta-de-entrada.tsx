@@ -22,12 +22,12 @@ const LADOS = {
 
 export function TarjetaDeEntrada({
   lado,
-  soloGoogle = true,
+  yaEntro = false,
   children,
 }: {
   lado: keyof typeof LADOS;
-  /** Falso para quien ya entró: no necesita saber con qué se entra. */
-  soloGoogle?: boolean;
+  /** Quien ya entró no tiene a qué lado pasar ni necesita saber con qué se entra. */
+  yaEntro?: boolean;
   children: ReactNode;
 }) {
   const { lema, bajada } = LADOS[lado];
@@ -36,16 +36,18 @@ export function TarjetaDeEntrada({
       <Lema>{texto(lema)}</Lema>
       <Titulo>{texto("talento.entrar.titulo")}</Titulo>
       <Parrafo>{texto(bajada)}</Parrafo>
-      <PildorasDeEnlaces
-        nombre={texto("talento.entrar.quien")}
-        enlaces={Object.entries(LADOS).map(([clave, l]) => ({
-          texto: texto(l.pildora),
-          href: l.href,
-          actual: clave === lado,
-        }))}
-      />
+      {yaEntro ? null : (
+        <PildorasDeEnlaces
+          nombre={texto("talento.entrar.quien")}
+          enlaces={Object.entries(LADOS).map(([clave, l]) => ({
+            texto: texto(l.pildora),
+            href: l.href,
+            actual: clave === lado,
+          }))}
+        />
+      )}
       {children}
-      {soloGoogle ? <Parrafo tono="suave">{texto("talento.entrar.solo_google")}</Parrafo> : null}
+      {yaEntro ? null : <Parrafo tono="suave">{texto("talento.entrar.solo_google")}</Parrafo>}
     </Tarjeta>
   );
 }

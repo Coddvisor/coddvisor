@@ -8,14 +8,21 @@ import { AvisoDeError, BotonDeGoogle } from "@coddvisor/ui-web";
 import { useState } from "react";
 import { entrarConGoogle } from "../cliente.ts";
 
-export function EntradaConGoogle({ errorDeVuelta }: { errorDeVuelta?: string | undefined }) {
+export function EntradaConGoogle({
+  errorDeVuelta,
+  siFalla,
+}: {
+  errorDeVuelta?: string | undefined;
+  /** A dónde vuelve si Google falla, cuando no es Entrar. */
+  siFalla?: "/para-negocios";
+}) {
   const [clave, setClave] = useState<string | null>(
     errorDeVuelta === undefined ? null : claveDelErrorAlEntrar(errorDeVuelta),
   );
 
   async function irAGoogle() {
     setClave(null);
-    setClave(await entrarConGoogle("/cuenta"));
+    setClave(await entrarConGoogle("/cuenta", siFalla));
   }
 
   return (

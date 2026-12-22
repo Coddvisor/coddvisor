@@ -46,7 +46,7 @@ function Abierto({
       if (quienAbrio?.isConnected) quienAbrio.focus();
     };
   }, []);
-  const s = panelLateral();
+  const s = panelLateral({ conPie: Boolean(pie) });
   return (
     <dialog
       ref={ref}

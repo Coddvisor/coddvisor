@@ -106,3 +106,27 @@ test("EX-18: el texto de cada píldora se lee, elegida o no, en claro y en oscur
     }
   }
 });
+
+test("EX-18: en una pantalla muy baja el cuerpo del panel no se aplasta, y el pie sigue a la vista", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await abrir(page, PANEL, "UnPanelLateralConPie");
+  // Entre el título y el pie, el cuerpo conserva al menos la mitad del alto de la pantalla.
+  const alto = await page
+    .getByText("Línea 1", { exact: true })
+    .evaluate((p) => p.parentElement?.clientHeight ?? 0);
+  expect(alto).toBeGreaterThanOrEqual(127);
+  await expect(page.getByRole("button", { name: "Enviar" })).toBeInViewport();
+});
+
+test("EX-18: con los colores forzados, la píldora elegida se sigue distinguiendo", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await abrir(page, CAMPOS, "PildorasDeOpciones");
+  const pildoras = page.locator("fieldset label");
+  await pildoras.nth(0).click();
+  const borde = (n: number) => pildoras.nth(n).evaluate((e) => getComputedStyle(e).borderTopWidth);
+  expect(await borde(0)).not.toBe(await borde(1));
+});

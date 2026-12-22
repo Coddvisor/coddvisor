@@ -195,6 +195,25 @@ test("RF-TAL-07: «Enviar» en B no postula con el sí que se dio en A", async (
   expect(p.postulaciones).toEqual([]);
 });
 
+// Con «Atrás» el aviso cambia sin cerrar antes el panel: el de A no puede quedar abierto ni marcado.
+test("RF-TAL-07: volver al aviso A con el panel de B abierto no deja ningún panel", async ({
+  page,
+}) => {
+  await preparar(page);
+  await page.goto("/");
+  await tocar(page, "Ayudante de cocina");
+  await expect(elegido(page).getByRole("heading", { name: "Ayudante de cocina" })).toBeVisible();
+  await tocar(page, "Cajera");
+  await elegido(page)
+    .getByRole("button", { name: texto("talento.postular.boton") })
+    .click();
+  await elegido(page).getByRole("checkbox").check();
+
+  await page.goBack();
+  await expect(elegido(page).getByRole("heading", { name: "Ayudante de cocina" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("RF-TAL-07: el «Ya postuló a este aviso» de A no se queda escrito en el aviso B", async ({
   page,
 }) => {

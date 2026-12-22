@@ -559,7 +559,8 @@ export const grupo = tv({
       // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
       pildoras: {
         opciones: "flex-row flex-wrap",
-        fila: "relative items-center rounded-pill px-4 py-2 text-foreground has-checked:bg-foreground has-checked:text-background",
+        // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
+        fila: "relative items-center rounded-pill px-4 py-2 text-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
         control: "absolute inset-0 size-full m-0 opacity-0",
         texto: "font-medium text-inherit",
       },
@@ -899,10 +900,19 @@ export const panelLateral = tv({
       "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
     ],
     cabecera: "flex items-start justify-between gap-4 border-b border-border px-4 py-4",
-    cuerpo: "flex flex-1 min-h-0 flex-col gap-6 px-4 py-6 overflow-y-auto",
-    // El pie, a la vista mientras el cuerpo se corre: la acción y el aviso de lo que pasa (R12).
-    pie: "flex flex-col gap-3 border-t border-border px-4 py-3",
+    cuerpo: "flex flex-1 flex-col gap-6 px-4 py-6 overflow-y-auto",
+    // El pie, a la vista mientras lo de arriba se corre: la acción (R12).
+    pie: "sticky bottom-0 flex flex-col gap-3 border-t border-border bg-card px-4 py-3",
   },
+  variants: {
+    // Con pie, el cuerpo no baja de la mitad del alto: en una pantalla muy baja, entre el título y el pie
+    // se quedaba sin nada, y ahí se corre además el panel entero (EX-18).
+    conPie: {
+      false: { cuerpo: "min-h-0" },
+      true: { raiz: "overflow-y-auto", cuerpo: "min-h-1/2 shrink-0" },
+    },
+  },
+  defaultVariants: { conPie: false },
 });
 
 /**
@@ -1218,6 +1228,7 @@ export const pildorasDeEnlaces = tv({
       "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
       "bg-card text-body font-medium text-foreground no-underline",
       "aria-[current=page]:bg-foreground aria-[current=page]:border-foreground aria-[current=page]:text-background",
+      "forced-colors:aria-[current=page]:border-4",
       FOCO,
     ],
   },

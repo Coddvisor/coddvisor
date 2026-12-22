@@ -38,3 +38,13 @@ test("EX-18: el lema no se sale del teléfono y su franja no se lee", async ({ p
   await expect(page.locator("#storybook-root [aria-hidden='true']")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test("EX-18: con los colores forzados, el enlace actual se sigue distinguiendo", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await abrir(page, TITULO, "DosLados");
+  const borde = (nombre: string) =>
+    page.getByRole("link", { name: nombre }).evaluate((e) => getComputedStyle(e).borderTopWidth);
+  expect(await borde("Busco trabajo")).not.toBe(await borde("Busco gente"));
+});
