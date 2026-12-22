@@ -27,6 +27,10 @@ Lo que esperan de afuera:
 
 Cada tarea empieza por la prueba que falla, y cada prueba nombra su código.
 
+Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP, y
+las semillas en `semillas-de-gestion.ts`. La excepción es T20, que reparte lo suyo
+en tres carpetas. El plan lo dice en «En qué base vive».
+
 Entrega 1, la venta y la plata por dentro:
 
 - [ ] T1 Las páginas `ventas.md` (pensada ya con las líneas de producto) y `reportes.md` en `arquitectura/modulos/`; al día `tesoreria.md`, `terceros.md`, `contabilidad.md` y `configuracion.md`; y en `05-modulos.md` las dependencias de `ventas` y la fila de `reportes`. Cumple: RF-VEN-13, RF-CAJ-11.
@@ -45,7 +49,7 @@ Entrega 1, la venta y la plata por dentro:
   Hecho cuando: pasan «RF-REP-07: en efectivo le quedaron 800 con lo cobrado en 400», «RF-REP-07: los 60 por clasificar restan en su línea», «RF-REP-07: el depósito de 300 va en su línea», «RF-REP-07: el negativo se dice en palabras» y «RF-REP-07: las anotaciones por subir se avisan».
 - [ ] T8 La regla pura `cifraDelMes`: sin costo nunca dice «ganó»; sale incompleta con algo sin clasificar o con ventas por monto en un negocio con costo; muestra lo comprado sin costo; no cuenta la plata del dueño; y frente a un mes con pérdida dice cuánto ganó o perdió, sin porcentaje. Necesita: T2. Cumple: RF-REP-09, RF-REP-06.
   Hecho cuando: pasan «RF-REP-09: sin costo nunca dice ganó», «RF-REP-09: 90 sin clasificar la dejan incompleta y sin porcentaje», «RF-REP-09: sacar 300 para la casa no la cambia», «RF-REP-09: con un mes en pérdida dice cuánto ganó o perdió» y «RF-REP-06: S/ 120 por monto con costo la dejan incompleta».
-- [ ] T9 La migración `-- reemplaza:` de `nucleo.rol_de_puertas`, para que el rol de puertas de ventas ejecute `contabilidad.contabilizar`, `terceros.anotar_cliente` y `tesoreria.registrar_cobros`. Necesita: T2. Cumple: RNF-INT-01, RF-VEN-13.
+- [ ] T9 La versión del ERP de `nucleo.rol_de_puertas` (`-- reemplaza:`, en `migraciones-gestion/`, nunca en una común), con el rol de ventas sumado a `ROLES` de `destinos.ts` y a la regla 6 de BD-15 (si llega antes que la T4 de Gastos, corrige también la prueba de `deriva.test.ts` que esa tarea nombra), para que el rol de puertas de ventas ejecute `contabilidad.contabilizar`, `terceros.anotar_cliente` y `tesoreria.registrar_cobros`. Necesita: T2. Cumple: RNF-INT-01, RF-VEN-13.
   Hecho cuando: pasa «RNF-INT-01: el rol de ventas ejecuta sus tres puertas y la aplicación no» y la migración está sellada.
 - [ ] T10 Las pruebas del esquema de ventas, que fallan: la forma, el total del día que no se fía, el origen de la cuenta, el saldo entre cero y el importe, la aplicación atada a su tercero, los libros que no se editan ni se borran, la nota `[personal]` y que otro negocio no ve nada. Necesita: T2. Cumple: RF-VEN-01, RF-VEN-07, RF-VEN-08, RF-VEN-13, RF-VEN-14.
   Hecho cuando: las pruebas existen, nombran su código y fallan por lo que falta.
@@ -59,7 +63,7 @@ Entrega 1, la venta y la plata por dentro:
   Hecho cuando: pasan «RF-CAJ-11: lo aplicado, el vuelto y el sobrante suman lo recibido», «RF-VEN-07: no se aplica a una cuenta anulada» y «RF-VEN-07: el pago de una Rosa no va a la cuenta de la otra».
 - [ ] T15 `ventas.caso_por_resolver`, `ventas.caso_resuelto` y la puerta `ventas.resolver_caso`, con `unique` por caso y por origen (D19). Necesita: T14. Cumple: RF-VEN-11.
   Hecho cuando: pasan «RF-VEN-11: resolver un caso deja los dos registros», «RF-VEN-11: un caso no se resuelve dos veces» y «RF-VEN-11: un pago no abre dos casos».
-- [ ] T16 Las pruebas del esquema de tesorería, que fallan: el vuelto solo con un medio que lo da (clave compuesta al medio), la anulación de un cobro, el sentido de la plata del dueño atado a la clase de su motivo, el pago sin clasificar sin categoría, la clasificación numerada y el destino atado a su tipo. Necesita: T2. Cumple: RF-VEN-05, RF-CAJ-12, RF-CAJ-13.
+- [ ] T16 Las pruebas del esquema de tesorería, que fallan: el vuelto solo con un medio que lo da (un disparador lo compara con el medio, D20), la anulación de un cobro, el sentido de la plata del dueño atado a la clase de su motivo, el pago sin clasificar sin categoría, la clasificación numerada y el destino atado a su tipo. Necesita: T2. Cumple: RF-VEN-05, RF-CAJ-12, RF-CAJ-13.
   Hecho cuando: las pruebas existen, nombran su código y fallan por lo que falta.
 - [ ] T17 `tesoreria.cobro`, `tesoreria.anulacion_de_cobro` y la puerta `registrar_cobros`, que solo ejecuta el rol de ventas, marca el medio usado y, con turno, anota en la caja. Necesita: T9, T16. Cumple: RF-VEN-05, RF-CAJ-11, RNF-INT-01.
   Hecho cuando: pasan las pruebas de T16 del cobro y «RF-VEN-05: la aplicación no ejecuta registrar_cobros».
@@ -67,11 +71,11 @@ Entrega 1, la venta y la plata por dentro:
   Hecho cuando: pasan las pruebas de T16 de la plata del dueño, «RF-CAJ-12: el motivo renombrado sigue contando» y «RF-CAJ-03: un motivo de la plata del dueño no se apaga ni entra por la caja».
 - [ ] T19 El tipo sin clasificar de `tesoreria.pago`, `tesoreria.clasificacion_de_pago`, su anulación y sus disparadores: la numeración, no clasificar un pago anulado y no anular un pago con una clasificación vigente (D5, D17). Necesita: T16. Cumple: RF-CAJ-13, RF-CAJ-03.
   Hecho cuando: pasan las pruebas de T16 de lo sin clasificar, «RF-CAJ-13: no hay dos clasificaciones vigentes», «RF-CAJ-13: solo se anula la última», «RF-CAJ-13: un pago clasificado no se anula» y «RF-CAJ-03: Sin clasificar no se apaga».
-- [ ] T20 Los permisos con su regla: `permiso_de_rol.regla_clave`, y `tiene_permiso`, `exigir_permiso` y `mis_permisos` que la leen (D7), con las cuatro filas de permisos nuevos; y los libros y saldos de ventas, el cobro y la plata del dueño en la lista de lo que sale solo por puertas (D18). Necesita: T13, T14, T17, T18. Cumple: RF-NEG-05, RF-REG-01, RNF-INT-01.
-  Hecho cuando: pasan «RF-NEG-05: el vendedor no anota la plata del dueño», «RF-REG-01: el encargado la anota con la regla prendida», «RF-REG-01: el vendedor sin la regla no vende por monto», un día a cada lado del cambio, «RF-NEG-05: la aplicación no lee directo saldo_de_cuenta ni cuenta_por_cobrar», y «RF-REG-01: mis_permisos y tiene_permiso dicen lo mismo con cada regla prendida y apagada».
+- [ ] T20 Los permisos con su regla: `identidad.regla_prendida`, con su versión en `migraciones-talento-comunidad/` (responde que no) y en `migraciones-gestion/` (lee el libro de reglas); después, en `migraciones-comun/`, `permiso_de_rol.regla_clave`, y `tiene_permiso`, `tiene_permiso_en_todo` y `mis_permisos` que la usan (D7), con las cuatro filas de permisos nuevos; y los libros y saldos de ventas, el cobro y la plata del dueño en la lista de lo que sale solo por puertas (D18). Necesita: T13, T14, T17, T18. Cumple: RF-NEG-05, RF-REG-01, RNF-INT-01.
+  Hecho cuando: pasan «RF-NEG-05: el vendedor no anota la plata del dueño», «RF-REG-01: el encargado la anota con la regla prendida», «RF-REG-01: el vendedor sin la regla no vende por monto», un día a cada lado del cambio, «RF-NEG-05: la aplicación no lee directo saldo_de_cuenta ni cuenta_por_cobrar», y «RF-REG-01: mis_permisos y tiene_permiso dicen lo mismo con cada regla prendida y apagada», «RF-NEG-05: en la base pública, un permiso con regla no abre nada», «con un rol en todo el negocio y otro en su local, la regla apagada no lo deja pasar en todo» y «regla_prendida tiene la misma firma en las dos bases».
 - [ ] T21 Las cuatro reglas como semillas del Perú, con los 7 días sin puerta para el negocio y el largo de la nota. Necesita: T20. Cumple: RF-REG-01, RNF-CFG-01.
   Hecho cuando: pasan «RNF-CFG-01: los 7 días son una fila», «RNF-CFG-01: el negocio no cambia los 7 días» y «RNF-CFG-01: el largo de la nota es una fila».
-- [ ] T22 `configuracion.opcion_para_anotar`, su puerta `opciones_para_anotar()`, que filtra por permiso, y las opciones del Perú. Necesita: T20. Cumple: RF-CAJ-11, RNF-CFG-01.
+- [ ] T22 `configuracion.opcion_para_anotar` con su lectura, la puerta `identidad.opciones_para_anotar()`, que la filtra por permiso, las dos en `FUNCIONES` de `destinos.ts` y en la regla 6 de BD-15, como del ERP, y las opciones del Perú en `semillas-de-gestion.ts`. Necesita: T20. Cumple: RF-CAJ-11, RNF-CFG-01.
   Hecho cuando: pasan «RF-CAJ-11: el vendedor no ve Mercadería, Puse plata ni Para la casa», «RF-CAJ-11: Una venta nace elegida» y «RNF-CFG-01: otro país trae sus opciones».
 - [ ] T23 Las cuentas y las reglas de asiento de la venta, del pago de lo fiado, del saldo de antes, del aporte, del retiro, de lo sin clasificar y de la clasificación, con la constancia del contador asesor. Cumple: RNF-CFG-01, RF-VEN-13.
   Hecho cuando: la constancia está enlazada en `contabilidad.md` y pasa «RNF-CFG-01: cada asiento sale de su regla del país», llamando a `contabilizar` con cada regla sembrada.
@@ -126,7 +130,7 @@ Entrega 2, las pantallas en la web:
   Hecho cuando: pasan «RF-DAT-01: ofrece Otra persona» y «RF-NEG-05: sin permiso no muestra el saldo».
 - [ ] T47 Los componentes de la línea de resumen, la marca de anotado después y el selector de día acotado. Cumple: RF-REP-07, RF-CAJ-11.
   Hecho cuando: sus pruebas de catálogo pasan y el selector no ofrece más días que la regla.
-- [ ] T48 La pantalla de quien vende: lo cobrado hoy, «Entró», «Salió» y lo que le deben, con su fila `inicio` en el catálogo del menú, como dice la fila S del plan. Necesita: T47. Cumple: RF-CAJ-06, RNF-POR-03.
+- [ ] T48 La pantalla de quien vende: lo cobrado hoy, «Entró», «Salió» y lo que le deben, con su fila `inicio` en el catálogo del menú, como dice la fila S del plan, en la carpeta donde nazca ese catálogo. Necesita: T47. Cumple: RF-CAJ-06, RNF-POR-03.
   Hecho cuando: pasan «RF-CAJ-06: Entró es el único ámbar» y «RF-CAJ-06: la tarjeta de lo que le deben solo con permiso»; `herramientas/menu-de-fabrica.test.ts` pasa con la fila; y la prueba de «La web arranca» por fila (el `h1` y el título de la pestaña son el nombre de la fila) pasa en la pantalla.
 - [ ] T49 La hoja de «Entró» con «Una venta», su borrador y su `op_id`, pagada o fiada. Necesita: T45, T46, T48. Cumple: RF-CAJ-11, RF-VEN-13, RF-VEN-05, RF-VEN-07, RNF-DIS-02.
   Hecho cuando: pasan en Playwright «RF-VEN-13: S/ 25 en efectivo en 3 toques», «RF-VEN-05: solo salen los medios prendidos y el primero elegido», «RF-CAJ-11: Me debe con Rosa» y «RNF-DIS-02: tocar dos veces Guardar deja un solo registro».

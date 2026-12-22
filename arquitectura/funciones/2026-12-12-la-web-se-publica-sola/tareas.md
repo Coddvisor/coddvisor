@@ -8,10 +8,15 @@ apagado) y no esperan a nadie. T4 a T9 son la solicitud 2a (el servidor): espera
 la 1 y a la solicitud 1 de «Entrar con Google» en `main`. T10 a T12 son la 2b (la
 web en los flujos): esperan a la 2a y a «Entrar con Google» entera. (La 2 se partió
 el 14-dic-2026.) T13 a T15 son la solicitud 3 (encender). T14 y T15
-esperan además a lo que dice el plan: R10, los pasos A1 y A2 de R9, sus tareas T33 a
-T35 y T41, app.coddvisor.com en el acceso de Google y la revisión legal del aviso.
-R9 T36 a T38 tocan los mismos archivos del Worker: quien llegue segundo trae `main`
-antes de empezar.
+esperan además a app.coddvisor.com en el acceso de Google y a la revisión legal del
+aviso.
+
+El sistema tiene su propia base desde el 20-dic-2026
+(`../../propuestas/bases-por-producto.md`). T4 a T6 no la esperan. T7 y T8 esperan a
+que exista, con su entorno de GitHub y su flujo de migraciones (paso 11), y T9 a T15,
+además, a que el sistema tenga su propio programa en Cloudflare (paso 10), que corrige
+esas tareas antes de que empiecen. (Cambio del 22-dic-2026: antes esperaban a las
+rondas R10 y R9 de Talento.)
 
 ## Solicitud 1: el camino, apagado
 
@@ -30,11 +35,11 @@ antes de empezar.
   Hecho cuando: pasan «con el secreto de hoy o con el que sigue, abre», «con otro, 403» y, en la imagen del motor, «la función llamada directo responde 403, también con encabezados inventados».
 - [ ] T6 `GET /api/salud/base`: dice si el servidor llega a la base, sin decir nada más, y guarda su respuesta unos segundos en la memoria. Necesita: T4. Cumple: RNF-DIS-03.
   Hecho cuando: pasan «con la base caída dice que no llega, sin ningún detalle», «cien pedidos seguidos hacen una sola consulta» y «la respuesta no dice la versión, la región ni la base».
-- [ ] T7 «Desplegar la gestión»: espera a las migraciones con `esperar-al-flujo.mjs`; un trabajo sin llaves instala, revisa y arma el paquete con su huella; el que publica compara la huella, usa solo Node y Wrangler en la versión exacta de su candado, publica y comprueba que la función arranca y que, llamada directo, responde 403 (T11 lo amplía). No pone una versión vieja encima de una nueva (`sigue-vigente.mjs`). Sin las llaves de su entorno, que llegan con R9, no publica, termina en gris y lo dice, sin comentar ninguna solicitud. Necesita: T4. Cumple: RF-NEG-01, RNF-SEG-02, RNF-SEG-06.
-  Hecho cuando: pasan «ningún paso escribe una llave en el registro», «el trabajo que tiene las llaves no instala», «no publica fuera de `main` ni desde una solicitud», «se niega si el proyecto es el del sitio o el de la base vieja, o si la región no es la de São Paulo, leídos de la configuración», «un paquete con otra huella no se publica», «una versión más vieja que la que está en línea no se publica», «sin las llaves del entorno, termina en gris» y «una función que no arranca, o que responde sin el secreto, no pasa la comprobación».
+- [ ] T7 «Desplegar la gestión»: espera a las migraciones de la base del ERP con `esperar-al-flujo.mjs`; un trabajo sin llaves instala, revisa y arma el paquete con su huella; el que publica compara la huella, usa solo Node y Wrangler en la versión exacta de su candado, publica y comprueba que la función arranca y que, llamada directo, responde 403 (T11 lo amplía). No pone una versión vieja encima de una nueva (`sigue-vigente.mjs`). Sin las llaves de su entorno, que llegan con el paso 11, no publica, termina en gris y lo dice, sin comentar ninguna solicitud. El armado de la función y el del Worker (T1) rechazan también el proyecto de Talento, leído de la configuración. Necesita: T4. Cumple: RF-NEG-01, RNF-SEG-02, RNF-SEG-06.
+  Hecho cuando: pasan «ningún paso escribe una llave en el registro», «el trabajo que tiene las llaves no instala», «no publica fuera de `main` ni desde una solicitud», «se niega si el proyecto es el del sitio, el de la base vieja o el de Talento, o si la región no es la de São Paulo, leídos de la configuración», «un paquete con otra huella no se publica», «una versión más vieja que la que está en línea no se publica», «sin las llaves del entorno, termina en gris» y «una función que no arranca, o que responde sin el secreto, no pasa la comprobación».
 - [ ] T8 Volver atrás en la función: si la comprobación falla, arma otra vez el commit de la última corrida en verde, con sus mismas dependencias, y lo publica. Necesita: T7. Cumple: RNF-DIS-03.
   Hecho cuando: pasan «una versión que falla la comprobación deja en línea la anterior», «sin una corrida en verde, no publica nada y lo dice» y «si ya salió una versión más nueva, no vuelve atrás encima de ella».
-- [ ] T9 Cambiar el secreto: «Desplegar la gestión», a mano y con «nuevo», en el entorno `talento`, pone el valor nuevo como el que sigue en la función, después en el Worker, y al final lo deja como único. El paso que toca el Worker va en la fila `repartidor` y sube su versión en los dos pasos de T2. Necesita: T2, T5, T7. Cumple: RNF-SEG-01, RNF-SEG-02.
+- [ ] T9 Cambiar el secreto: «Desplegar la gestión», a mano y con «nuevo», en el entorno del ERP, pone el valor nuevo como el que sigue en la función, después en el Worker, y al final lo deja como único. El paso que toca el Worker va en la fila `repartidor` y sube su versión en los dos pasos de T2. Necesita: T2, T5, T7. Cumple: RNF-SEG-01, RNF-SEG-02.
   Hecho cuando: pasan «en cada paso, el Worker y la función se entienden», «el Worker con el secreto nuevo pasa por el 0 % antes del 100 %» y «el valor nuevo no sale en el registro ni en un archivo del trabajo».
 
 ## Solicitud 2b: la web en los flujos
@@ -50,7 +55,7 @@ antes de empezar.
 
 - [ ] T13 Las guías y lo que cambia en «Desplegar el servicio»: encender en cinco pasos, cada uno con cómo saber que salió bien; apagar; cambiar el secreto; y volver atrás, en `sistema/herramientas/repartidor/LEEME.md` y `aplicaciones/web/LEEME.md`. La comprobación de «Desplegar el servicio» deja de esperar el 410 de `/api` cuando la web está encendida. Necesita: T12. Cumple: RF-NEG-01.
   Hecho cuando: pasan «apagada, `/api` del panel tiene que responder 410» y «encendida, no se espera el 410 y `/api` no llega a la función `servicio`», y cada paso de la guía dice cómo saber que salió bien.
-- [ ] T14 La comprobación de verdad, encendida: con las dos variables puestas por un administrador en `base-real`, en app.coddvisor.com. Necesita: T13. Cumple: RF-NEG-01, RNF-POR-01, RNF-SEG-01.
+- [ ] T14 La comprobación de verdad, encendida: con las dos variables puestas por un administrador en el entorno que diga el paso 10, en app.coddvisor.com. Necesita: T13. Cumple: RF-NEG-01, RNF-POR-01, RNF-SEG-01.
   Hecho cuando: pasan, contra app.coddvisor.com y sin llaves, «la entrada abre en Chrome y Edge», «la función llamada directo responde 403, también con encabezados inventados», «nada de `/api` se guarda en el camino» y «lo que manda la persona no reemplaza la IP, la región ni el secreto». Además, una persona del equipo entra a mano con un Google que no tiene acceso, lee «Ese correo todavía no tiene acceso a Coddvisor» y lo anota en la solicitud; que no quede ninguna cuenta lo prueba «Entrar con Google» (su T10).
 - [ ] T15 Lo que deja de hacer falta: `/privacidad/` enlaza al aviso nuevo, como pide «Entrar con Google», y la guía de la página de espera dice que ya no es la raíz. Necesita: T14. Cumple: RF-NEG-01.
   Hecho cuando: pasan «`/privacidad/` enlaza al aviso nuevo y el nuevo al viejo» y, con el flujo de ensayo, «al unir un cambio de un texto de la entrada, se publica sin que nadie haga nada», y `npm run verificar` en `sistema/` y `pnpm verificar` en la raíz pasan.
