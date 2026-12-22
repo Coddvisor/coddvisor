@@ -212,13 +212,13 @@ describe("RNF-DIS-03: /api de Talento no lee ni reenvía un cuerpo más largo qu
     assert.equal((await (m.funcion[0] as Request).text()).length, TOPE);
   });
 
-  for (const [nombre, encabezados] of [
-    ["con un largo declarado falso", { "content-length": "10" }],
-    ["sin largo declarado", {}],
-    ["con su largo declarado de más", { "content-length": String(20 * TOPE) }],
+  const trozo = 16 * 1024;
+  for (const [nombre, encabezados, comoMucho] of [
+    ["con un largo declarado falso", { "content-length": "10" }, TOPE + 2 * trozo],
+    ["sin largo declarado", {}, TOPE + 2 * trozo],
+    ["con su largo declarado de más", { "content-length": String(20 * TOPE) }, 0],
   ] as const) {
-    it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope, sin leerlo entero`, async () => {
-      const trozo = 16 * 1024;
+    it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope (lee ${comoMucho === 0 ? "nada" : "el tope y un trozo, como mucho"})`, async () => {
       const total = 20 * TOPE;
       let entregados = 0;
       const cuerpo = new ReadableStream<Uint8Array>({
@@ -235,7 +235,7 @@ describe("RNF-DIS-03: /api de Talento no lee ni reenvía un cuerpo más largo qu
       const r = await m.pedir(enviar(cuerpo, encabezados));
       assert.equal(r.status, 413);
       assert.equal(m.funcion.length, 0);
-      assert.ok(entregados * trozo <= TOPE + 2 * trozo, `leyó ${String(entregados)} trozos`);
+      assert.ok(entregados * trozo <= comoMucho, `leyó ${String(entregados)} trozos`);
     });
   }
 

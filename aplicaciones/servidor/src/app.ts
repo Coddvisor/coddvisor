@@ -42,11 +42,12 @@ export interface DependenciasDelServidor {
 
 /**
  * El cuerpo más largo que lee el servidor, en bytes (64 KB). El pedido más
- * largo de hoy es un aviso con sus veinte opciones: unos 8 KB aunque cada
- * letra ocupe cuatro bytes. Lo que pasa de aquí no se lee: sale 413
- * (revisión de seguridad del 22-dic-2026). El Worker de Talento corta en el
- * mismo largo, y una prueba de la raíz los mantiene iguales
- * (herramientas/repartidor-de-talento.test.ts).
+ * largo de hoy es un aviso con sus veinte opciones: unos 12 KB en el peor caso,
+ * y menos de 16 KB aunque cada letra viaje escapada. Lo que pasa de aquí no se
+ * lee: sale 413 (revisión de seguridad del 22-dic-2026). El Worker de Talento
+ * corta en el mismo largo, y una prueba de la raíz los mantiene iguales
+ * (herramientas/repartidor-de-talento.test.ts). Una ruta que necesite más (la
+ * Ficha RUC en PDF de R14, en pausa) cambia este tope con ella.
  */
 export const LARGO_MAXIMO_DEL_CUERPO = 65_536;
 

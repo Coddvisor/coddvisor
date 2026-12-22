@@ -91,6 +91,20 @@ describe("RNF-DIS-03: el servidor no lee un cuerpo más largo que su tope", () =
     });
   }
 
+  it("RNF-DIS-03: el borde: un cuerpo de justo el tope se lee, y uno de un byte más no", async () => {
+    const conLargo = (largo: number): string => {
+      const vacio = JSON.stringify({ pagina: "avisos", relleno: "" });
+      return JSON.stringify({ pagina: "avisos", relleno: "a".repeat(largo - vacio.length) });
+    };
+    const justo = conLargo(LARGO_MAXIMO_DEL_CUERPO);
+    expect(new TextEncoder().encode(justo).byteLength).toBe(LARGO_MAXIMO_DEL_CUERPO);
+    const leido = await enviar("/api/talento/visitas", justo);
+    expect(leido.status).not.toBe(413);
+    await leido.body?.cancel();
+    const r = await enviar("/api/talento/visitas", conLargo(LARGO_MAXIMO_DEL_CUERPO + 1));
+    expect(await rechazo(r)).toEqual(DEMASIADO_LARGO);
+  });
+
   it("RNF-DIS-03: con un largo declarado de más, responde sin leer nada", async () => {
     const { cuerpo, leidos } = cuerpoQueCuenta(MUY_LARGO);
     const r = await enviar("/api/talento/visitas", cuerpo, { "content-length": String(MUY_LARGO) });
