@@ -383,12 +383,11 @@ function conSeguridad(original: Response): Response {
 }
 
 /**
- * El cuerpo del pedido, con tope. null si pasa del tope. Se lee por trozos y se
- * corta apenas pasa: un largo declarado falso o un cuerpo sin largo no llenan la
- * memoria del Worker.
+ * El cuerpo del pedido, con tope (por omisión, el de la comunidad). null si pasa
+ * del tope. Se lee por trozos y se corta apenas pasa: un largo declarado falso o
+ * un cuerpo sin largo no llenan la memoria del Worker.
  */
-async function cuerpoConTope(pedido: Request): Promise<ArrayBuffer | null> {
-  const tope = LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido;
+async function cuerpoConTope(pedido: Request, tope: number = LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido): Promise<ArrayBuffer | null> {
   const declarado = Number(pedido.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > tope) return null;
   if (pedido.body === null) return new ArrayBuffer(0);
@@ -898,6 +897,7 @@ async function atenderTalento(pedido: Request, lectura: LecturaDeTalento, opcion
       nombre: "talento", lugar: "de Talento", variableDelSecreto: VARIABLES.secretoDeTalento,
       funcion: talento.funcion, region: talento.region, secreto: talento.secreto, otroSecreto: null,
       entrada: "/", errores: ERRORES_DE_TALENTO, encabezados: SIN_BUSCADORES_HASTA_ABRIR,
+      tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeTalento, clave: ERRORES_DE_TALENTO.largo },
     }, anotar, pedirALaFuncion);
   }
   const paraLeer = pedido.method === "GET" || pedido.method === "HEAD";
@@ -1152,16 +1152,23 @@ interface DestinoDeLaApi {
   readonly errores: { readonly sinServidor: string; readonly demasiados: string };
   /** Lo que además lleva toda respuesta de esta /api, también un error. */
   readonly encabezados: Readonly<Record<string, string>>;
+  /**
+   * El cuerpo más largo que se reenvía, en bytes, con la clave de texto de lo
+   * que responde si pasa: el cuerpo se lee hasta ahí y lo que pasa no llega a la
+   * función. null: el cuerpo pasa tal cual, sin leerlo.
+   */
+  readonly tope: { readonly largo: number; readonly clave: string } | null;
 }
 
 /**
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
- * a la función con su región, la IP de la persona y su propio secreto. Lo que
- * responde sale con SIN_GUARDAR_EN_EL_CAMINO y sin las cookies que el navegador
- * rechazaría. Si el freno corta, el freno o la función no responden, o responde
- * Supabase en su lugar con su propia falla (500 o más, sin ser un problema del
- * servidor), un error con su clave de texto.
+ * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
+ * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO
+ * y sin las cookies que el navegador rechazaría. Si el freno corta, el cuerpo
+ * pasa del tope, el freno o la función no responden, o responde Supabase en su
+ * lugar con su propia falla (500 o más, sin ser un problema del servidor), un
+ * error con su clave de texto.
  */
 async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: DestinoDeLaApi, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
   const direccion = new URL(pedido.url);
@@ -1187,15 +1194,23 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
-  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
-  // cuerpo pasa tal cual, sin leerlo: el tope lo pone la función, con su propio error.
+  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. Con
+  // tope, el cuerpo se lee hasta su largo y lo que pasa no sale del Worker; sin
+  // tope, pasa tal cual, sin leerlo.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
+  let cuerpo: { readonly body?: RequestInit["body"]; readonly duplex?: "half" } = {};
+  if (conCuerpo && destino.tope === null) cuerpo = { body: pedido.body, duplex: "half" };
+  if (conCuerpo && destino.tope !== null) {
+    const leido = await cuerpoConTope(pedido, destino.tope.largo);
+    if (leido === null) return error(413, destino.tope.clave);
+    cuerpo = { body: leido };
+  }
   const reenviado = new Request(direccionEnLaFuncion(destino.funcion, pedida), {
     method: esHead ? "GET" : pedido.method,
     headers: encabezadosParaLaFuncion(pedido, { funcion: destino.funcion, region: destino.region, secreto }, ip),
     redirect: "manual",
-    ...(conCuerpo ? { body: pedido.body, duplex: "half" } : {}),
+    ...cuerpo,
   } as RequestInit);
   let respuesta: Response;
   try {
@@ -1235,7 +1250,7 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     nombre: "gestion", lugar: "del panel", variableDelSecreto: VARIABLES.secretoDeGestion,
     funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
     otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
-    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
+    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {}, tope: null,
   }, anotar, pedirALaFuncion);
 }
 

@@ -311,13 +311,16 @@ export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control"
 /**
  * Las claves de texto de lo que dice el Worker de Talento cuando no reenvía. La
  * primera es el texto de «falla de nuestro lado, inténtelo otra vez» que ya
- * tiene la entrada de cuentas (identidad.json); la otra, el de «demasiados pedidos»
- * (talento.json). Una prueba exige que las dos estén en el catálogo
- * (herramientas/repartidor-de-talento.test.ts, en la raíz).
+ * tiene la entrada de cuentas (identidad.json); la segunda, el de «demasiados
+ * pedidos» (talento.json); la tercera, el de «revise los datos» (identidad.json),
+ * el mismo que da el servidor a un cuerpo de más de su tope. Una prueba exige
+ * que las tres estén en el catálogo (herramientas/repartidor-de-talento.test.ts,
+ * en la raíz).
  */
 export const ERRORES_DE_TALENTO = {
   sinServidor: "identidad.errores.sin_repartidor",
   demasiados: "talento.errores.demasiados_pedidos",
+  largo: "identidad.errores.datos_invalidos",
 } as const;
 
 /**
@@ -475,6 +478,14 @@ export const LIMITES_DEL_REPARTIDOR = {
    * (100 sobres) cuando llegue. El tope fino lo pone el servicio.
    */
   largoMaximoDelPedido: 1_048_576,
+  /**
+   * El cuerpo más largo que se reenvía a la función de Talento, en bytes: el
+   * mismo tope del servidor (LARGO_MAXIMO_DEL_CUERPO, en
+   * aplicaciones/servidor/src/app.ts), para que lo que el servidor no leería ni
+   * salga del Worker. Una prueba de la raíz los mantiene iguales
+   * (herramientas/repartidor-de-talento.test.ts).
+   */
+  largoMaximoDelPedidoDeTalento: 65_536,
   /** Cuántos segundos se le pide a la persona que espere cuando el freno corta. Es el periodo del freno. */
   esperaTrasElFrenoS: 60,
   /** El secreto compartido más corto que se acepta (43 caracteres son 32 bytes en base64url). */

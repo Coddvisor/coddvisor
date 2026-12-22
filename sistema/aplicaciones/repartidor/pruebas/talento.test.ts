@@ -161,6 +161,72 @@ describe("RNF-SEG-01, RNF-PRI-04: /api de Talento va a su función, con su secre
   });
 });
 
+// Revisión de seguridad del 22-dic-2026: el Worker reenviaba el cuerpo de
+// Talento sin tope, y el servidor lo leía entero antes de responder. Ahora
+// corta en el mismo largo que el servidor (LARGO_MAXIMO_DEL_CUERPO), y la
+// función no recibe lo que no leería.
+describe("RNF-DIS-03: /api de Talento no lee ni reenvía un cuerpo más largo que el tope del servidor", () => {
+  const TOPE = LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeTalento;
+  const enviar = (cuerpo: RequestInit["body"], encabezados: Readonly<Record<string, string>> = {}): Request =>
+    new Request(`${WEB}/api/talento/visitas`, {
+      method: "POST",
+      headers: { "cf-connecting-ip": IP, "content-type": "application/json", ...encabezados },
+      body: cuerpo,
+      duplex: "half",
+    } as RequestInit);
+
+  it("RNF-DIS-03: un byte más que el tope no llega a la función: 413 con «revise los datos», sin guardarse en el camino y sin buscadores", async () => {
+    const m = montar();
+    const r = await m.pedir(enviar("x".repeat(TOPE + 1)));
+    assert.equal(r.headers.get("cache-control"), SIN_GUARDAR_EN_EL_CAMINO);
+    assert.equal(r.headers.get("strict-transport-security"), SOLO_CON_CIFRADO["strict-transport-security"]);
+    assert.equal(r.headers.get("x-robots-tag"), "noindex");
+    assert.deepEqual(await problemaDe(r), { estado: 413, clave: ERRORES_DE_TALENTO.largo, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(m.funcion.length, 0);
+  });
+
+  it("RNF-DIS-03: un cuerpo justo del tope llega entero a la función", async () => {
+    const m = montar();
+    const r = await m.pedir(enviar("x".repeat(TOPE)));
+    assert.equal(r.status, 200);
+    assert.equal((await (m.funcion[0] as Request).text()).length, TOPE);
+  });
+
+  for (const [nombre, encabezados] of [
+    ["con un largo declarado falso", { "content-length": "10" }],
+    ["sin largo declarado", {}],
+    ["con su largo declarado de más", { "content-length": String(20 * TOPE) }],
+  ] as const) {
+    it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope, sin leerlo entero`, async () => {
+      const trozo = 16 * 1024;
+      const total = 20 * TOPE;
+      let entregados = 0;
+      const cuerpo = new ReadableStream<Uint8Array>({
+        pull(control) {
+          if (entregados * trozo >= total) {
+            control.close();
+            return;
+          }
+          entregados += 1;
+          control.enqueue(new Uint8Array(trozo));
+        },
+      }, { highWaterMark: 0 });
+      const m = montar();
+      const r = await m.pedir(enviar(cuerpo, encabezados));
+      assert.equal(r.status, 413);
+      assert.equal(m.funcion.length, 0);
+      assert.ok(entregados * trozo <= TOPE + 2 * trozo, `leyó ${String(entregados)} trozos`);
+    });
+  }
+
+  it("RNF-DIS-03: un POST sin cuerpo llega sin cuerpo, como antes", async () => {
+    const m = montar();
+    const r = await m.pedir(enviar(null));
+    assert.equal(r.status, 200);
+    assert.equal((m.funcion[0] as Request).body, null);
+  });
+});
+
 describe("RNF-SEG-01: las páginas de Talento y el noindex hasta abrir", () => {
   it("RNF-SEG-01: la raíz y cualquier página salen de los archivos fijos, con la política de seguridad, el cifrado obligado y noindex; ninguna llega a la función ni al freno", async () => {
     const m = montar();

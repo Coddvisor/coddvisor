@@ -13,6 +13,7 @@ import {
   rutasDeIdentidad,
 } from "@coddvisor/identidad/servidor";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { bodyLimit } from "hono/body-limit";
 import { alFallar, SIN_CACHE } from "./al-fallar.ts";
 import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
@@ -38,6 +39,16 @@ export interface DependenciasDelServidor {
   /** El freno por IP de las visitas. Si falta, uno con el tope del entorno. */
   readonly frenoDeVisitas?: FrenoPorIp;
 }
+
+/**
+ * El cuerpo más largo que lee el servidor, en bytes (64 KB). El pedido más
+ * largo de hoy es un aviso con sus veinte opciones: unos 8 KB aunque cada
+ * letra ocupe cuatro bytes. Lo que pasa de aquí no se lee: sale 413
+ * (revisión de seguridad del 22-dic-2026). El Worker de Talento corta en el
+ * mismo largo, y una prueba de la raíz los mantiene iguales
+ * (herramientas/repartidor-de-talento.test.ts).
+ */
+export const LARGO_MAXIMO_DEL_CUERPO = 65_536;
 
 /** Lo único que puede guardarse en caché: lo que Talento muestra a todos. */
 const PUBLICO = "/api/talento/publico";
@@ -87,6 +98,17 @@ export function crearApp({
       return respuestaDeProblema(403, "identidad.errores.otro_origen");
     await next();
   });
+
+  // Ningún cuerpo se lee más allá del tope, tampoco en las rutas de Better
+  // Auth: con su largo declarado de más ni se empieza a leer, y sin él se deja
+  // de leer apenas pasa. Va después del origen, que no lee el cuerpo.
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: LARGO_MAXIMO_DEL_CUERPO,
+      onError: () => respuestaDeProblema(413, "identidad.errores.datos_invalidos"),
+    }),
+  );
 
   app.get("/api/salud", (c) => c.json({ ok: true }));
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
