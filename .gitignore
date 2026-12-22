@@ -50,6 +50,14 @@ next-env.d.ts
 coverage/
 # Lo que corrió Vitest, para el informe por ola (herramientas/pruebas-corridas.ts)
 .resultados/
+# La app del teléfono (aplicaciones/movil): lo nativo que Expo genera al
+# compilar (android/, ios/), lo nativo compilado que se guarda por su huella
+# (.nativo/, herramientas/construir.ts) y lo que deja Expo al trabajar.
+aplicaciones/movil/android/
+aplicaciones/movil/ios/
+aplicaciones/movil/.nativo/
+aplicaciones/movil/.expo/
+aplicaciones/movil/expo-env.d.ts
 # El paquete del servidor para el motor de Supabase (R9): lo arma `pnpm empaquetar-motor`.
 aplicaciones/servidor/supabase/functions/
 # Storybook construido y lo que deja Playwright (informes, trazas y capturas de

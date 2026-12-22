@@ -8,10 +8,8 @@
 // privacidad y los términos.
 import { assert, describe, it } from "vitest";
 import { todas } from "../publico.ts";
-import {
-  CONSENTIMIENTOS_CONGELADOS as CONGELADAS,
-  huellaDelTexto as huella,
-} from "./consentimientos-congelados.ts";
+import { CONSENTIMIENTOS_CONGELADOS as CONGELADAS } from "./consentimientos-congelados.ts";
+import { huellaDelTexto as huella } from "./huella-del-texto.ts";
 
 const VERSION = /^talento\.consentimiento\.v\d+$/;
 

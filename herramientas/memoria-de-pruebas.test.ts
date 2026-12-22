@@ -313,8 +313,23 @@ describe("la memoria de Turbo", () => {
   });
 
   it("la tarea de un paquete repite lo que pide la tarea general: la de un paquete la reemplaza entera", () => {
+    // Única forma distinta: un paquete sin el script de esa tarea puede dejarla
+    // sin dependencias, para que Turbo no le corra lo que la general pide antes.
+    // No corre nada, así que no tiene memoria que se quede vieja. La usa la app
+    // del teléfono, sin «e2e»: así «pnpm verificar» no compila Android.
+    const { paquetes } = repositorio();
+    const sinScript = (nombre: string) => {
+      const [paquete = "", cual = ""] = nombre.split("#");
+      const datos = paquetes.find((p) => p.name === paquete) as
+        | { scripts?: Record<string, string> }
+        | undefined;
+      return datos !== undefined && datos.scripts?.[cual] === undefined;
+    };
     const distintas = Object.entries(turbo.tasks)
       .filter(([nombre]) => nombre.includes("#"))
+      .filter(
+        ([nombre, tarea]) => !(sinScript(nombre) && JSON.stringify(tarea) === '{"dependsOn":[]}'),
+      )
       .filter(([nombre, tarea]) => {
         const general = turbo.tasks[nombre.split("#")[1] ?? ""] ?? {};
         const mismasDependencias =

@@ -12,6 +12,7 @@
     "herramientas/flujos-en-el-aparato.mjs",
     "herramientas/corridas-de-flujos.json",
     "herramientas/puerto-libre.ts",
+    "herramientas/revisar-tienda.ts",
     "marca/**",
     "sistema/aplicaciones/repartidor/configuracion.ts"
   ],
@@ -37,9 +38,17 @@
       "dependsOn": ["^tipos"],
       "outputs": ["dist/**"]
     },
+    "@coddvisor/movil#construir": {
+      "dependsOn": ["^tipos"],
+      "outputs": ["dist/**"],
+      "passThroughEnv": ["JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT"]
+    },
     "e2e": {
       "dependsOn": ["construir", "^pruebas"],
       "outputs": [".resultados/*-e2e.json"]
+    },
+    "@coddvisor/movil#e2e": {
+      "dependsOn": []
     },
     "flujos": {
       "dependsOn": ["construir", "^pruebas"],

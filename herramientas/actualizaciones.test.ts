@@ -131,3 +131,44 @@ describe("cuándo", () => {
     for (const e of entradas()) expect(e.dias, e.ecosistema).toBe(diasPnpm);
   });
 });
+
+describe("EX-19: Expo, React Native y React suben juntos", () => {
+  // «La app arranca», decisión 5: si React sube solo a otra versión menor, el
+  // motor de React Native queda en la anterior y la app se rompe al abrir.
+  const raiz = leer(".github/dependabot.yml").split(/^ {2}- package-ecosystem: /m)[1] ?? "";
+  const grupos = raiz.slice(raiz.indexOf("    groups:\n"), raiz.indexOf("    ignore:\n"));
+  const grupo = /^ {6}expo-y-react:\n((?: {8}.*\n)+)/m.exec(grupos)?.[1] ?? "";
+
+  it("EX-19: la entrada de la raíz tiene su propio grupo, antes que el de menores y parches", () => {
+    expect(grupo, "falta el grupo expo-y-react").not.toBe("");
+    // Dependabot pone cada paquete en el primer grupo que lo nombra.
+    expect(grupos.indexOf("expo-y-react:")).toBeLessThan(grupos.indexOf("menores-y-parches:"));
+  });
+
+  it("EX-19: el grupo junta todos los paquetes de Expo, React Native y React", () => {
+    const patrones = [...grupo.matchAll(/^ {10}- "?([^"\n]+)"?$/gm)].map((m) => m[1]);
+    for (const p of [
+      "expo",
+      "expo-*",
+      "@expo/*",
+      "jest-expo",
+      "react",
+      "react-dom",
+      "react-native",
+      "react-native-*",
+      "@react-native/*",
+      "@types/react",
+      "@types/react-dom",
+      "jest",
+      "@jest/*",
+      "@testing-library/react-native",
+      "test-renderer",
+    ]) {
+      expect(patrones, p).toContain(p);
+    }
+  });
+
+  it("EX-19: el grupo lleva también las versiones mayores: Expo sube de mayor con React Native", () => {
+    expect(grupo).not.toMatch(/update-types:/);
+  });
+});
