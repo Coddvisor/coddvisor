@@ -494,7 +494,11 @@
       },
       "medium": {
         "$value": 500,
-        "$description": "El único peso para resaltar: primero se sube el peso, después el tamaño (EX-17)."
+        "$description": "El peso para resaltar: primero se sube el peso, después el tamaño (EX-17)."
+      },
+      "bold": {
+        "$value": 700,
+        "$description": "La cifra grande y el rótulo, como en coddvisor.com (decisión del 17-dic-2026). No resalta un texto corrido: para eso está medium."
       }
     }
   }

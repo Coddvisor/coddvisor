@@ -129,7 +129,7 @@ describe("RF-TAL-13: la conversación", () => {
     expect((await escribir(p, "persona", id, "Sí.")).status).toBe(201);
     const r = await p.n.pedir(`/api/talento/mis-postulaciones/${id}/retirar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), desde: "me_interesa" }),
     });
     expect(r.status).toBe(200);
     const suya = (await (await mensajes(p, "persona", id)).json()) as Conversacion;

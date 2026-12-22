@@ -68,8 +68,8 @@ Arriba está la barra de la maqueta:
 | Avisos, con la lista y el aviso lado a lado | Inicio, con lo que hay por resolver |
 | Un aviso con su resumen, sus tareas y seis bloques | Mis avisos, en tabla, con su menú por fila |
 | Postular desde un panel, sin salir del aviso | Postulantes: lista y ficha, o columnas por etapa |
-| Mis postulaciones y cada una con su chat | Publicar en una pantalla, con la sede y el aviso a la vista |
-| Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio con sus sedes, Planes y pagos, Equipo |
+| Mis postulaciones y cada una con su chat | Publicar en una pantalla, con el local y el aviso a la vista |
+| Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
 
 ## El panel del equipo de Coddvisor
@@ -112,11 +112,17 @@ topes están al principio de `cv.js` (`D.cv`): en producción serán datos de
 Lo que la fundadora pidió conservar de `prototipos/talento/` está aquí con la
 estética del sitio: la luz y la tarjeta de la portada (solo en
 computadora), sus documentos y su CV, «Su local» con la zona del mapa (ahora
-una vez por sede), la tarjeta de Coddvisor ERP y los planes con su
-calculadora. La zona del mapa, la revisión cuando un local con avisos
-abiertos cambia de lugar y el precio de una publicación suelta se copiaron de
-allí. Lo nuevo: varias sedes por negocio, y que una sede nueva pase por
-revisión antes de usarse en un aviso.
+una vez por local), la tarjeta de Coddvisor ERP y los planes con su
+calculadora. La zona del mapa y el precio de una publicación suelta se
+copiaron de allí.
+
+«Sus locales» sigue RF-TAL-32 (R20), y falta que la fundadora apruebe cómo se
+ve. Cambia dos cosas de la maqueta anterior: un local nuevo ya no espera
+revisión para salir en un aviso, y corregir la dirección vale al instante,
+con el local sin revisar, en vez de quedar pendiente. Mover el punto del mapa
+más de un kilómetro, o poner uno donde no había, cuenta como cambiar la
+dirección: el mapa está fuera de R20, pero sin eso se revisaba un local y
+quedaba otro. La lista de distritos es una muestra chica.
 
 ## Archivos
 

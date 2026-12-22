@@ -227,7 +227,10 @@ describe("RF-TAL-10: el negocio ve la copia, nunca el perfil", () => {
     const cuenta = await personaConPerfil(db);
     const id = await postularComo(db, cuenta, aviso);
     await enPersona(db, cuenta, () =>
-      db.query("select empleo.retirar_postulacion($1, $2)", [crypto.randomUUID(), id]),
+      db.query(
+        "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+        [crypto.randomUUID(), id],
+      ),
     );
     const r = await enNegocio(db, g, async () => ({
       lista: (

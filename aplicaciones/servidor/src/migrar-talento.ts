@@ -54,7 +54,7 @@ export async function migrarTalento(
   try {
     return await migrar({
       migraciones: await migracionesDe("talento-comunidad"),
-      candado: await leerCandado(),
+      candado: await leerCandado("talento-comunidad"),
       ejecutor: ejecutorDe(sql),
       soloMirar: corrida.soloMirar,
       sembrar: sembrarPeru,

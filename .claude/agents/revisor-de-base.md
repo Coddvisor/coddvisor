@@ -26,10 +26,21 @@ migración o stream nuevo o cambiado, busque:
    índice, consultas sin límite.
 6. **Claridad.** Columnas sin comentario, datos personales sin marcar ni
    `set statistics 0`.
-7. **Permisos.** Lea las líneas de permisos en la diferencia de la foto
-   (`paquetes/base/foto/`): cada permiso nuevo de un rol lo usa una función de
-   verdad. Un rol de puertas con más de lo que tocan sus puertas, o una puerta
-   que no pasó por `nucleo.preparar_puerta` (BD-14), es un hallazgo.
+7. **Permisos.** Lea las líneas de permisos en la diferencia de las dos fotos
+   (`paquetes/base/foto/`, la de la base pública, y
+   `paquetes/base/foto-gestion/`, la del ERP): cada permiso nuevo de un rol lo
+   usa una función de verdad. Un rol de puertas con más de lo que tocan sus
+   puertas, o una puerta que no pasó por `nucleo.preparar_puerta` (BD-14), es
+   un hallazgo.
+8. **Base.** La migración está en la carpeta de su base (02, BD-15, regla 6):
+   `migraciones-comun/` llega a las dos, `migraciones-talento-comunidad/` solo
+   a la pública y `migraciones-gestion/` solo a la del ERP; `migraciones/`
+   está cerrada. La máquina frena la carpeta equivocada; usted revisa lo que
+   no ve: que un esquema nuevo tenga en `paquetes/base/destinos.ts` el dueño
+   que escribe sus filas, que una función común no lea una columna que existe
+   en una sola base, y que lo que la foto de una base suma lo sume también la
+   otra si es común (`pruebas/deriva.test.ts`). (Cambio del 20-dic-2026:
+   antes había una sola carpeta y una sola foto.)
 
 Corra Squawk y tbls si están. Para cada hallazgo escriba una prueba que falla:
 con PGlite 0.4.x (PostgreSQL 17) y `set local role` a un rol de la aplicación,

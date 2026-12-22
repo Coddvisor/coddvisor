@@ -423,6 +423,10 @@
           "unit": "rem"
         },
         "$description": "La cifra de una tarjeta (EX-21)."
+      },
+      "eyebrow": {
+        "$value": "{font.size.label}",
+        "$description": "El rótulo: en la letra de máquina y en mayúsculas, sobre un título o como nombre de un bloque, como en coddvisor.com (17-dic-2026). Mide lo que el mínimo."
       }
     }
   },
@@ -456,6 +460,9 @@
     },
     "figure": {
       "$value": 1.2
+    },
+    "eyebrow": {
+      "$value": "{leading.label}"
     }
   },
   "tracking": {
@@ -469,6 +476,10 @@
     },
     "figure": {
       "$value": -0.02
+    },
+    "eyebrow": {
+      "$value": 0.08,
+      "$description": "Las mayúsculas del rótulo, separadas como en coddvisor.com."
     },
     "title": {
       "$value": -0.035,

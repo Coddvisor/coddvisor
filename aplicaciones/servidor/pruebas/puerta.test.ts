@@ -4,7 +4,7 @@
 // secreto del repartidor, o con otro, responde 403 antes de abrir la base: la
 // "base" de esta prueba es un servidor que solo cuenta quién se conecta.
 import { createServer, type Server } from "node:net";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { atenderEnElMotor } from "../src/edge/servir.ts";
 import { ENCABEZADOS_DEL_REPARTIDOR } from "../src/puerta.ts";
 import { entornoDePrueba, ORIGEN } from "./apoyo.ts";
@@ -116,6 +116,14 @@ describe("lo que responde la puerta", () => {
     env.BASE_DE_DATOS_URL_AUTENTICACION = `postgres://autenticacion:clave@127.0.0.1:${puerto}/postgres`;
     env.REPARTIDOR_SECRETO = SECRETO;
     env.REPORTES_POR_IP_POR_HORA = "1";
+    // El freno cuenta por hora de reloj (freno.ts), y contra esta base falsa
+    // cada reporte que llega a ella puede tardar diez segundos: si la hora
+    // cambia en medio, la cuenta empieza de nuevo y el tercero da 503 en vez
+    // de 429. El reloj sigue corriendo, pero empieza a media hora.
+    const deVerdad = Date.now;
+    const corrido = Date.UTC(2026, 11, 21, 12, 30) - deVerdad();
+    const reloj = vi.spyOn(Date, "now").mockImplementation(() => deVerdad() + corrido);
+    onTestFinished(() => reloj.mockRestore());
     const conFreno = await atenderEnElMotor(env);
     const reportar = (ip: string) =>
       conFreno(
