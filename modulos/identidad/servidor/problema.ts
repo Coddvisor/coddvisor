@@ -2,18 +2,8 @@
 // arma la frase desde el catálogo; aquí nunca va el detalle interno.
 import type { Problema } from "../contratos/problema.ts";
 
-export function respuestaDeProblema(
-  status: number,
-  clave: string,
-  detalle?: readonly string[],
-): Response {
-  const cuerpo: Problema = {
-    type: "about:blank",
-    title: clave,
-    status,
-    clave,
-    ...(detalle ? { detalle: [...detalle] } : {}),
-  };
+export function respuestaDeProblema(status: number, clave: string): Response {
+  const cuerpo: Problema = { type: "about:blank", title: clave, status, clave };
   return new Response(JSON.stringify(cuerpo), {
     status,
     headers: { "content-type": "application/problem+json" },

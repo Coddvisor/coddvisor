@@ -109,11 +109,16 @@ const problema = (description: string) => ({
 
 const PROBLEM_JSON = { "content-type": "application/problem+json" } as const;
 /** Un problema tipado para la ruta: problem+json con su clave de texto. */
-const cuerpoDeProblema = <S extends number>(status: S, clave: string) => ({
+const cuerpoDeProblema = <S extends number>(
+  status: S,
+  clave: string,
+  detalle?: readonly string[],
+) => ({
   type: "about:blank",
   title: clave,
   status,
   clave,
+  ...(detalle ? { detalle: [...detalle] } : {}),
 });
 
 const rutaCuenta = createRoute({
@@ -352,8 +357,16 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       );
       if (!revision.pasa)
         return revision.motivo === "pais_sin_regla"
-          ? respuestaDeProblema(422, "identidad.errores.pais_sin_regla_de_identificador")
-          : respuestaDeProblema(422, "identidad.errores.ruc_mal_escrito", ["ruc"]);
+          ? c.json(
+              cuerpoDeProblema(422, "identidad.errores.pais_sin_regla_de_identificador"),
+              422,
+              PROBLEM_JSON,
+            )
+          : c.json(
+              cuerpoDeProblema(422, "identidad.errores.ruc_mal_escrito", ["ruc"]),
+              422,
+              PROBLEM_JSON,
+            );
       const pedido = {
         ...escrito,
         empresa: { ...escrito.empresa, identificadorTributario: revision.identificador },
