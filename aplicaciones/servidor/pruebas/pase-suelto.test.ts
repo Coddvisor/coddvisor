@@ -6,10 +6,10 @@
 // tantas veces como se mande, sin PKCE ni nada que se gaste. Lo encontró el
 // subagente arquitecto al planear R16 (plan.md, «Antes de esta ronda», 2).
 // Las dos entradas web, la de Talento y la del sistema, lo rechazan siempre.
-// La misma puerta existe en POST /api/auth/link-social, con una sesión
-// abierta: disableIdTokenSignIn cierra las dos, y esta prueba lo deja dicho
-// por si una versión nueva de Better Auth las separa (lo encontró la revisión
-// adversaria del arreglo).
+// La misma puerta existía en POST /api/auth/link-social, con una sesión
+// abierta (lo encontró la revisión adversaria del arreglo). Desde el
+// 22-dic-2026 esa ruta no existe (R32: unir otra cuenta de Google no existe,
+// unir-otra-cuenta.test.ts), y esta prueba lo deja dicho también con un pase.
 import {
   CLIENTE,
   type GoogleFalso,
@@ -131,8 +131,10 @@ describe("RF-TAL-01: la entrada web no acepta un pase de Google suelto", () => {
         method: "POST",
         body: JSON.stringify({ provider: "google", callbackURL: "/", idToken: { token: pase } }),
       });
+      // La ruta no existe: responde antes de leer el pase. Con la ruta
+      // abierta, el pase volvería con 404 ID_TOKEN_NOT_SUPPORTED.
       expect(r.status, `vez ${vez + 1}`).toBe(404);
-      expect(await r.json()).toMatchObject({ code: "ID_TOKEN_NOT_SUPPORTED" });
+      expect(await r.text()).toBe("Not Found");
     }
     expect(await contar("from control.sesion"), "no nace ninguna sesión").toBe(sesiones);
   });
