@@ -112,9 +112,9 @@ cuenta como código: no puede ir con los flujos. La revisan
   Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de esos dos
   esquemas. (hecha por FA, 2026-12-22)
-- [ ] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
+- [x] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
   Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`.
+  Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`. (hecha por FA, 2026-12-22)
 - [ ] T5 Las filas de `tablas` de `empleo`, como en T3. En qué bases existe
   cada columna lo dice `main` al implementar: sin #578, las dos; con #578,
   solo la de Talento. Necesita: T2. Cumple: RNF-PRI-06.

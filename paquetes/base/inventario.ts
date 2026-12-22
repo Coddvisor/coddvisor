@@ -17,6 +17,8 @@ import { BASES, NOMBRES_DE_BASES } from "./bases.ts";
 export interface Plazo {
   readonly politica?: string;
   readonly regla?: string;
+  /** Con una política: desde cuándo corre. */
+  readonly desde?: string;
 }
 
 /** Una fila de «tablas»: una columna con un dato personal. */

@@ -1,7 +1,161 @@
 {
-  "que_es": "El inventario de datos personales del monorepo nuevo (RNF-PRI-06): dónde está cada dato de una persona. «tablas» nombra cada columna marcada [personal] o [sensible] de las dos bases de paquetes/base/bases.ts, con las bases donde existe, de quién es, para qué se guarda, cuánto tiempo y qué pasa al olvidar a la persona. «lugares» nombra lo que está fuera de esas bases: copias, registros, servicios y flujos de GitHub, con para qué, cuánto tiempo, en qué país, qué empresa lo recibe, si está encendido y el archivo que lo prueba. Lo que el repositorio no confirma dice «por confirmar». Se cambia en el mismo cambio que guarda o manda un dato personal a un lugar nuevo (06-antes-de-unir.md). Lo comprueban paquetes/base/pruebas/inventario-de-datos-personales.test.ts (las columnas, en cada base migrada) y herramientas/inventario-de-datos-personales.test.ts (los lugares, cruzados con destinatarios.json). RNF-PRI-04 se acredita con su constancia, que cita este archivo.",
+  "que_es": "El inventario de datos personales del monorepo nuevo (RNF-PRI-06): dónde está cada dato de una persona. «tablas» nombra cada columna marcada [personal] o [sensible] de las dos bases de paquetes/base/bases.ts, con las bases donde existe, de quién es, para qué se guarda, cuánto tiempo y qué pasa al olvidar a la persona. «lugares» nombra lo que está fuera de esas bases: copias, registros, servicios y flujos de GitHub, con para qué, cuánto tiempo, en qué país, qué empresa lo recibe, si está encendido y el archivo que lo prueba. Lo que el repositorio no confirma dice «por confirmar». Se cambia en el mismo cambio que guarda o manda un dato personal a un lugar nuevo (06-antes-de-unir.md). Lo comprueban paquetes/base/pruebas/inventario-de-datos-personales.test.ts (las columnas, en cada base migrada) y herramientas/inventario-de-datos-personales.test.ts (los lugares, cruzados con destinatarios.json). RNF-PRI-04 se acredita con su constancia, que cita este archivo. coddvisor-gestion, la base del ERP, todavía no existe en Supabase (paso 11 de arquitectura/propuestas/bases-por-producto.md): lo que el inventario dice de ella vale desde que se cree.",
   "fuera_de_alcance": "sistema/ (la base coddvisor-sistema) y el sitio (coddvisor-web, que vive en el repositorio Coddvisor/web) siguen en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md. De ellos aquí figuran solo los flujos de este repositorio que se conectan a su base, porque corren en máquinas de GitHub.",
   "tablas": [
+    {
+      "columna": "control.alta_permitida.correo",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que puede crear una cuenta: la invitada a un negocio, o la que el equipo dejó entrar.",
+      "para": "Que solo nazca la cuenta de quien tiene un alta vigente con su correo verificado (RF-TAL-01).",
+      "plazo": {
+        "regla": "Mientras el alta esté vigente. La de una invitación pasa a un marcador sin el correo al aceptarla, cancelarla o vencer."
+      },
+      "al_olvidar": "Pasa a olvidado:<id> y la fila queda eliminado; la de una invitación pendiente, a vencida:<id> (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.cuenta.correo",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra. Lo da su proveedor (Google).",
+      "para": "Reconocer sus invitaciones y escribirle. No la identifica: la identifica control.proveedor_cuenta.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Pasa a olvidado:<id> si nunca fue integrante de un negocio. Si tiene o tuvo una membresía (activa, suspendida o de baja), se conserva: los libros del negocio la nombran (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.cuenta.imagen",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra: la dirección de la foto que da su proveedor.",
+      "para": "Mostrar su foto en su cuenta.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Se vacía si nunca fue integrante de un negocio; con una membresía se conserva (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.cuenta.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra. Lo da su proveedor (Google).",
+      "para": "Llamarla por su nombre y que su negocio sepa quién hizo qué.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Se vacía si nunca fue integrante de un negocio; con una membresía se conserva, porque los libros del negocio la nombran (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.direccion_verificada.huella_de_la_direccion",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "Del negocio: sale de la dirección del local, que puede ser la casa de su dueña. Va firmada con el secreto de la base.",
+      "para": "Saber si la dirección que el equipo marcó sigue siendo la de hoy: si cambia, la marca deja de valer (RF-TAL-14).",
+      "plazo": {
+        "regla": "Solo se anexa: cada marca queda mientras el local exista (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Con el local olvidado de R21 se vacía y la marca lleva su fecha de olvido (plan de R21, fila 30)."
+    },
+    {
+      "columna": "control.padron_bloque.bits",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De quienes tienen RUC de persona natural: cada número lleva un documento de identidad. No es de ningún negocio.",
+      "para": "Revisar el RUC antes de publicar (RF-TAL-04): 2 bits por número, sin nombres ni direcciones.",
+      "plazo": {
+        "regla": "Se reemplaza con cada carga diaria del padrón de la SUNAT. En coddvisor-gestion la tabla existe y nada la llena."
+      },
+      "al_olvidar": "No se olvida por persona: es el padrón público de la SUNAT y se reemplaza con la carga siguiente."
+    },
+    {
+      "columna": "control.proveedor_cuenta.id_en_proveedor",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que entra: su identificador en Google (el sub).",
+      "para": "Reconocerla cuando vuelve a entrar, sin depender de su correo.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Pasa a olvidado:<id> y la fila queda eliminado si nunca fue integrante de un negocio; con una membresía se conserva (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.reporte_contado_de_cuenta.cuenta_id",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien reportó un aviso pasado el tope del día, si había entrado.",
+      "para": "Contar su tope de reportes por día (talento.reportes_por_cuenta_al_dia). El equipo nunca la ve.",
+      "plazo": {
+        "regla": "Se vacía pasados 2 días de reportada, con el trabajo anonimizar_vencidos: el día que cuenta para su tope ya pasó."
+      },
+      "al_olvidar": "Se vacía (empleo.olvidar_persona_de)."
+    },
+    {
+      "columna": "control.reporte_de_aviso.cuenta_id",
+      "bases": [
+        "coddvisor-talento-comunidad"
+      ],
+      "de_quien": "De quien reportó un aviso, si había entrado.",
+      "para": "Contar su tope de reportes por día (talento.reportes_por_cuenta_al_dia). El equipo nunca la ve.",
+      "plazo": {
+        "politica": "talento.dias_de_reportes",
+        "desde": "Que se resuelve el caso del reporte; la vacía el trabajo anonimizar_vencidos."
+      },
+      "al_olvidar": "Se vacía (empleo.olvidar_persona_de); el reporte queda en su caso sin la cuenta."
+    },
+    {
+      "columna": "control.segundo_paso.secreto_cifrado",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona que anotó su app de códigos: el equipo de Coddvisor y quien da acceso en un negocio.",
+      "para": "Pedirle el código del segundo paso. Va cifrado con la llave del servidor, que no está en la base.",
+      "plazo": {
+        "regla": "Mientras la cuenta exista."
+      },
+      "al_olvidar": "Hoy no se vacía: identidad.olvidar_cuenta no lo toca. Sin la llave del servidor no sirve; por confirmar si se vacía al olvidar."
+    },
+    {
+      "columna": "control.sesion.agente",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona: el navegador con que abrió la sesión.",
+      "para": "Lo anota Better Auth al abrir la sesión (su userAgent). Ninguna pantalla de Talento lo muestra: por confirmar si hace falta guardarlo.",
+      "plazo": {
+        "regla": "Mientras la sesión exista: una sesión cerrada o vencida cambia de estado y no se borra (BD-10)."
+      },
+      "al_olvidar": "Se vacía en todas sus sesiones, también si fue integrante de un negocio (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "control.sesion.ultimo_uso_en",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona: cuándo usó la sesión por última vez.",
+      "para": "Cerrar la sesión del sistema de gestión que pasa un tiempo sin uso. Vacío en Talento.",
+      "plazo": {
+        "regla": "Mientras la sesión exista: una sesión cerrada o vencida no se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía. Si nunca fue integrante de un negocio, sus sesiones se cierran (identidad.olvidar_cuenta)."
+    },
     {
       "columna": "identidad.invitacion.correo",
       "bases": [
