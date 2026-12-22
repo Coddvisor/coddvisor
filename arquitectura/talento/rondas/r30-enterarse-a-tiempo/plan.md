@@ -2,19 +2,16 @@
 
 Autor: FA
 Fecha: 2026-12-20
+Aprobó: FA, 2026-12-22
 
-> Aprobó: pendiente. Falta aprobar primero la especificación. Cuando se
-> apruebe este plan, la sesión que lo reciba escribe la línea «Aprobó: XX,
-> AAAA-MM-DD» en la cabecera y quita este párrafo.
-
-Se planeó con las respuestas recomendadas de las cinco «Dudas» de la
-especificación. Si la fundadora elige otra, el plan cambia antes de aprobarse.
+Se planeó con las respuestas recomendadas de las cinco dudas de la
+especificación. FA las confirmó el 22-dic-2026 y están en sus «Aclaraciones».
 
 ## Lo que se construye
 
 | Qué | Dónde | Cubre |
 |---|---|---|
-| Una puerta nueva de la base, `empleo.lo_que_espera_al_negocio(uuid[])`: recibe los avisos que la ruta ya trajo (hasta 200; los avisos nunca se borran, y contar todos los de tres años sería leer por nada) y, de esos, solo por cada aviso de los locales donde la cuenta revisa postulantes hoy (`identidad.locales_con_permiso('talento.revisar_postulantes')`, Duda 5), cuántas postulaciones de las que muestra `empleo.postulaciones_del_aviso` siguen `enviada` y cuántas `me_interesa` tienen como último mensaje uno de la persona. Usa la misma condición que esa lista, escrita una sola vez (si R8 ya trajo `empleo.postulacion_a_la_vista`, esa), para que el número y la lista nunca digan cosas distintas. Es `security definer`, se registra con `nucleo.preparar_puerta` y abre y cierra la puerta firmada (`nucleo.abrir_puerta`, `nucleo.cerrar_puerta`) como `postulaciones_del_aviso`: sin ella, la seguridad por fila de las tablas de la persona le muestra cero filas sin dar error, y los dos números saldrían siempre 0. Si lee una tabla que ninguna puerta de empleo leía, la migración le da ese permiso al rol de puertas de empleo, tabla por tabla. Devuelve solo `(aviso_id, esperan_respuesta, le_escribieron)` y no toca `control.postulacion_vista` ni el cupo de lecturas | Migración nueva en `paquetes/base/migraciones/`, posterior a la última de `main` al construir | RF-TAL-39 |
+| Una puerta nueva de la base, `empleo.lo_que_espera_al_negocio(uuid[])`: recibe los avisos que la ruta ya trajo (hasta 200; los avisos nunca se borran, y contar todos los de tres años sería leer por nada) y, de esos, solo por cada aviso de los locales donde la cuenta revisa postulantes hoy (`identidad.locales_con_permiso('talento.revisar_postulantes')`, «Aclaraciones», quién ve los números), cuántas postulaciones de las que muestra `empleo.postulaciones_del_aviso` siguen `enviada` y cuántas `me_interesa` tienen como último mensaje uno de la persona. Usa la misma condición que esa lista, escrita una sola vez (si R8 ya trajo `empleo.postulacion_a_la_vista`, esa), para que el número y la lista nunca digan cosas distintas. Es `security definer`, se registra con `nucleo.preparar_puerta` y abre y cierra la puerta firmada (`nucleo.abrir_puerta`, `nucleo.cerrar_puerta`) como `postulaciones_del_aviso`: sin ella, la seguridad por fila de las tablas de la persona le muestra cero filas sin dar error, y los dos números saldrían siempre 0. Si lee una tabla que ninguna puerta de empleo leía, la migración le da ese permiso al rol de puertas de empleo, tabla por tabla. Devuelve solo `(aviso_id, esperan_respuesta, le_escribieron)` y no toca `control.postulacion_vista` ni el cupo de lecturas | Migración nueva en `paquetes/base/migraciones/`, posterior a la última de `main` al construir | RF-TAL-39 |
 | `empleo.mis_postulaciones` con más columnas: la entrevista vigente (`empleo.entrevista_vigente`, con su situación pasada por `empleo.situacion_a_la_vista`, `inicia_en` y el huso del local, sacado del mismo lugar que `empleo.mi_entrevista`) y quién escribió el último mensaje, vacío si la persona silenció esa conversación (`empleo.silencio.esta_silenciada`) o bloqueó al negocio (`empleo.negocio_bloqueado`). Como cambia lo que devuelve, no se puede reemplazar: la migración elimina la vieja y crea la nueva con `nucleo.preparar_puerta` y su permiso, como R8 con `cerrar_aviso` | La misma migración | RF-TAL-09 |
 | Contratos: `Aviso` suma `esperanRespuesta` y `leEscribieron`; `MiPostulacionEnLista` suma `entrevista` (o nulo) y `ultimoMensajeDe` (`persona`, `negocio` o nulo) | `modulos/empleo/contratos/aviso.ts`, `postulacion.ts` | RF-TAL-39, RF-TAL-09 |
 | `GET /api/talento/avisos` une los números a cada aviso en la misma respuesta; `GET /api/talento/mis-postulaciones` entrega los campos nuevos | `modulos/empleo/servidor/rutas.ts`, `rutas-de-postulaciones.ts` | RF-TAL-39, RF-TAL-09 |
@@ -45,7 +42,7 @@ especificación. Si la fundadora elige otra, el plan cambia antes de aprobarse.
      con su prueba de que cuadra.
 2. **«Le escribió» mira quién escribió el último mensaje, no qué se leyó.**
    - Se decidió: derivarlo de `empleo.mensaje.quien` del último mensaje de la
-     postulación, en las dos puntas (Duda 3).
+     postulación, en las dos puntas («Aclaraciones», los mensajes).
    - Se descartó: una marca de leído por cuenta. Pide una tabla nueva, una
      escritura cada vez que alguien abre una conversación, y decidir si un
      integrante que lee lo marca para todo el negocio.
@@ -56,7 +53,7 @@ especificación. Si la fundadora elige otra, el plan cambia antes de aprobarse.
    - Se decidió: `empleo.lo_que_espera_al_negocio(uuid[])` es la única que cuenta lo
      que espera al negocio. Cuando R8 construya T36 («cuántas siguen
      esperando» al cerrar), suma su columna a esta función en vez de crear
-     `empleo.quienes_esperan` (Duda 4). Ese cambio al plan de R8 va en su
+     `empleo.quienes_esperan` («Aclaraciones», una sola cuenta). Ese cambio al plan de R8 va en su
      propia solicitud.
    - Se descartó: dos funciones. Dos definiciones de «esperar» terminan
      diciendo números distintos para el mismo aviso.

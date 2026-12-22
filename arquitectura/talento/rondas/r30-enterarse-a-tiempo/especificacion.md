@@ -3,13 +3,7 @@
 Autor: FA
 Fecha: 2026-12-20
 Cumple: RF-TAL-39, RF-TAL-09, RF-TAL-08, RF-TAL-01, EX-19
-
-> Aprobó: pendiente. Esta especificación y los cambios de RF-TAL-39, RF-TAL-09,
-> RF-TAL-08 y RF-TAL-01 se escribieron el 20-dic-2026 y no tienen todavía las
-> iniciales de quien aprueba. Las «Dudas» de abajo esperan su respuesta.
-> Cuando la tengan, la sesión que las reciba las pasa a «Aclaraciones»,
-> escribe la línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este
-> párrafo.
+Aprobó: FA, 2026-12-22
 
 ## Para qué
 
@@ -82,7 +76,7 @@ Las preguntas de la brújula (sección 20):
    cuenta. Así el número nunca deja saber algo que la lista no diga.
    Los ve solo quien puede responder: el integrante que revisa postulantes en
    el local del aviso. Quien solo publica ve el aviso como hoy, sin números
-   (ver «Dudas», 5). Si el aviso ya tiene una nota (en revisión, pausado o
+   (ver «Aclaraciones», quién ve los números). Si el aviso ya tiene una nota (en revisión, pausado o
    rechazado), los números van después de ella.
 2. **Los números bajan al responder.** Cuando el negocio responde una
    postulación, o escribe en la conversación, ese aviso cuenta una menos la
@@ -137,21 +131,21 @@ Las preguntas de la brújula (sección 20):
 - **EX-19:** el día y la hora se dicen como en el resto de Talento.
 
 Los cambios a RF-TAL-08 y RF-TAL-09 y el nuevo RF-TAL-39 están escritos en
-`../../RF-TAL.md`, en su propio commit, a aprobar por la fundadora.
+`../../RF-TAL.md`, en su propio commit, aprobados por FA el 22-dic-2026.
 
 ## Fuera de alcance
 
 - **Avisar por fuera de Talento** (correo). Está decidido en
   `../../propuestas/talento-avisos.md`, pero pide contratar un proveedor de
   correo, el consentimiento de la Ley 29733 y la revisión de la ley del
-  correo no solicitado. Es la siguiente ronda (ver «Dudas», 1). Por WhatsApp,
+  correo no solicitado. Es la siguiente ronda (ver «Aclaraciones», el correo). Por WhatsApp,
   no: esa propuesta lo descartó.
 - **La campana y la página Novedades** de la maqueta. Son su propia ronda.
 - **Ordenar Mis avisos o Mis postulaciones** por lo pendiente, y las
   pestañas por etapa de Postulantes.
 - **El inicio del negocio con «Por resolver».**
 - **Marcar un mensaje como leído.** Esta ronda mira solo quién escribió el
-  último mensaje (ver «Dudas», 3).
+  último mensaje (ver «Aclaraciones», los mensajes).
 - **Tres hallazgos de la misma revisión que no son de enterarse:** el
   celular que queda como estaba al postular cuando la persona lo cambia
   después, la forma del celular según el país y retirar para corregir un
@@ -181,53 +175,42 @@ Los cambios a RF-TAL-08 y RF-TAL-09 y el nuevo RF-TAL-39 están escritos en
 
 ## Dudas
 
-Cada una tiene una respuesta por defecto, la recomendada, con la que se
-planeó. La fundadora la confirma o la cambia antes de aprobar.
-
-1. **¿El correo entra en esta ronda o en la siguiente?**
-   - **En la siguiente (recomendada).** Ganas: lo de esta ronda no cuesta nada,
-     no espera a contratar un proveedor y se puede unir esta semana. Pagas: el
-     negocio que no vuelve a entrar sigue sin enterarse hasta que llegue el
-     correo.
-   - En esta. Ganas: el hueco se cierra entero. Pagas: espera a que un
-     administrador contrate el proveedor y a la revisión legal del
-     consentimiento; mientras tanto, nada de lo de adentro se une.
-2. **¿Qué cuenta «esperan su respuesta»?**
-   - **Toda postulación sin respuesta, también la que pasó sus 10 días
-     (recomendada).** Ganas: la persona sigue esperando aunque ya no le ocupe
-     cupo, y el negocio todavía puede responderle. Pagas: un aviso viejo puede
-     mostrar un número alto que ya no apura.
-   - Solo las de los primeros 10 días. Ganas: el número dice lo urgente.
-     Pagas: quien esperó más de 10 días desaparece del número, y nadie le
-     responde.
-3. **¿Los mensajes se marcan por quién escribió el último, o por leído?**
-   - **Por quién escribió el último (recomendada).** Ganas: no guarda nada
-     nuevo, ni dice qué integrante leyó qué. Pagas: si el último mensaje es un
-     «gracias» que no pide respuesta, la marca queda hasta que el otro lado
-     escriba.
-   - Por leído. Ganas: la marca se va al abrir. Pagas: una tabla nueva, una
-     escritura cada vez que alguien abre una conversación, y decidir si leer
-     un integrante lo marca leído para todo el negocio.
-4. **¿Los números de R8 y los de esta ronda son una sola cuenta?** R8 planea
-   (T36, sin construir) cuántas personas siguen esperando cuando el negocio
-   cierra un aviso.
-   - **Una sola función que da los números de las dos rondas
-     (recomendada).** Ganas: un solo lugar decide qué es «esperar», y las
-     dos pantallas no se contradicen. Pagas: la que se construya primero hace
-     la función, y el plan de R8 cambia en su propia solicitud para usarla.
-   - Dos cuentas separadas. Ganas: ninguna ronda espera a la otra. Pagas: dos
-     definiciones de «esperar» que se pueden separar con el tiempo.
-5. **¿Quién ve los números de un aviso?**
-   - **Solo quien revisa postulantes en el local del aviso (recomendada).**
-     Ganas: el número le llega a quien puede responder, y tocarlo siempre
-     abre una lista que esa persona puede ver. Pagas: el integrante que solo
-     publica no sabe cuántos postularon a su aviso; tiene que preguntarle a
-     quien revisa.
-   - También quien solo publica. Ganas: quien escribió el aviso ve si
-     funciona. Pagas: ve «3 esperan su respuesta» y no puede abrir la lista
-     ni responder, y se entera de cuántas personas postularon sin tener el
-     permiso de revisarlas.
+Ninguna.
 
 ## Aclaraciones
 
-Ninguna todavía.
+- ¿El correo entra en esta ronda o en la siguiente? En la siguiente. Lo de
+  esta ronda no cuesta nada, no espera a contratar un proveedor y se puede
+  unir ya; el negocio que no vuelve a entrar sigue sin enterarse hasta que
+  llegue el correo. Se descartó sumarlo a esta ronda, que la dejaba esperando
+  a que un administrador contrate el proveedor y a la revisión legal del
+  consentimiento. FA, 2026-12-22.
+- ¿Qué cuenta «esperan su respuesta»? Toda postulación sin respuesta, también
+  la que pasó sus 10 días: la persona sigue esperando aunque ya no le ocupe
+  cupo, y el negocio todavía puede responderle. Un aviso viejo puede mostrar
+  un número alto que ya no apura. Se descartó contar solo las de los primeros
+  10 días, porque quien esperó más desaparecía del número y nadie le
+  respondía. FA, 2026-12-22.
+- ¿Los mensajes se marcan por quién escribió el último, o por leído? Por quién
+  escribió el último: no guarda nada nuevo ni dice qué integrante leyó qué.
+  Si el último mensaje es un «gracias» que no pide respuesta, la marca queda
+  hasta que el otro lado escriba. Se descartó marcar por leído, que pedía una
+  tabla nueva, una escritura cada vez que alguien abre una conversación y
+  decidir si un integrante que lee lo marca leído para todo el negocio. FA,
+  2026-12-22.
+- ¿Los números de R8 y los de esta ronda son una sola cuenta? Sí, una sola
+  función da los números de las dos rondas: un solo lugar decide qué es
+  «esperar», y las dos pantallas no se contradicen. La que se construya
+  primero hace la función, y el plan de R8 (su T36, sin construir, que cuenta
+  cuántas personas siguen esperando cuando el negocio cierra un aviso) cambia
+  en su propia solicitud para usarla. Se descartaron dos cuentas separadas,
+  con dos definiciones de «esperar» que se pueden separar con el tiempo. FA,
+  2026-12-22.
+- ¿Quién ve los números de un aviso? Solo quien revisa postulantes en el
+  local del aviso: el número le llega a quien puede responder, y tocarlo
+  siempre abre una lista que esa persona puede ver. El integrante que solo
+  publica no sabe cuántos postularon a su aviso y tiene que preguntarle a
+  quien revisa. Se descartó mostrarlos también a quien solo publica, que
+  vería «3 esperan su respuesta» sin poder abrir la lista ni responder, y se
+  enteraría de cuántas personas postularon sin tener el permiso de
+  revisarlas. FA, 2026-12-22.

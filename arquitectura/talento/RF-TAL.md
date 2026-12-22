@@ -395,8 +395,8 @@ Quien toca Postular sin sesión entra (RF-TAL-01) y vuelve al mismo aviso, en
 el mismo paso: la entrada le dice a qué puesto va a postular. El regreso se
 arma solo con el número de un aviso y lleva a la ficha de ese aviso en
 Talento; nunca usa una dirección que llegó escrita en el pedido. (Cambio del
-20-dic-2026, R30, a aprobar por la fundadora: antes, entrar llevaba siempre a
-la cuenta y el aviso se perdía.)
+20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, entrar llevaba
+siempre a la cuenta y el aviso se perdía.)
 
 **De fábrica.** La edad mínima de la política de Talento es un dato con fecha
 que cambia un administrador del repositorio; la de la ley viene del paquete
@@ -451,8 +451,8 @@ este orden: la entrevista por responder, el mensaje del negocio, la
 entrevista aceptada. Una entrevista cuya hora ya pasó no se marca. Una
 conversación silenciada, o con un negocio que la persona bloqueó, no marca
 sus mensajes en la lista; la entrevista se marca siempre. (Cambio del
-20-dic-2026, R30, a aprobar por la fundadora: antes, la lista decía solo la
-situación y había que abrir cada postulación para ver una invitación.)
+20-dic-2026, R30, aprobado por FA el 22-dic-2026: antes, la lista decía solo
+la situación y había que abrir cada postulación para ver una invitación.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -2032,7 +2032,7 @@ aviso, con la misma regla, ni una más ni una menos: lo que sale de la lista
 (lo retirado, lo olvidado) deja de contar al mismo tiempo. Así nunca dejan
 saber algo que la lista no diga, como si una persona silenció la
 conversación o bloqueó al negocio (RF-TAL-13). (Escrito el 20-dic-2026, R30,
-a aprobar por la fundadora.)
+aprobado por FA el 22-dic-2026.)
 
 **De fábrica.** Nada: es igual para todo negocio.
 
