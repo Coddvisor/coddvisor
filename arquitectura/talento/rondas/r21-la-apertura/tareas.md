@@ -192,7 +192,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con la fila
   nueva y pasa con la migración, en las dos bases, y `marcas-sin-resumen.test.ts`
   pasa. (hecha por FA, 2026-12-22)
-- [ ] T13 Las marcas que faltan en la base de Talento (fila 18). Las filas de
+- [x] T13 Las marcas que faltan en la base de Talento (fila 18). Las filas de
   las huellas van primero en `tablas`, y `marcas-sin-resumen.test.ts` suma sus
   tres columnas. Después, una migración de Talento vacía el resumen de cada
   una (BD-17, como en T12) y pone `[personal]` y estadísticas 0 en
@@ -204,7 +204,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   con ese porqué. Necesita: T4, T5. Cumple: RNF-PRI-06.
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con las filas
   nuevas y pasa con la migración, `marcas-sin-resumen.test.ts` pasa, y la foto
-  de la base de Talento muestra las tres marcas.
+  de la base de Talento muestra las tres marcas. (hecha por FA, 2026-12-22)
 - [ ] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
   como dato, igual que en `sistema/`
   (`sistema/base-de-datos/verificador/reglas.mjs:880-886`). Si señala una
