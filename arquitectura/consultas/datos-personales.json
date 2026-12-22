@@ -1,6 +1,111 @@
 {
   "que_es": "El inventario de datos personales del monorepo nuevo (RNF-PRI-06): dónde está cada dato de una persona. «tablas» nombra cada columna marcada [personal] o [sensible] de las dos bases de paquetes/base/bases.ts, con las bases donde existe, de quién es, para qué se guarda, cuánto tiempo y qué pasa al olvidar a la persona. «lugares» nombra lo que está fuera de esas bases: copias, registros, servicios y flujos de GitHub, con para qué, cuánto tiempo, en qué país, qué empresa lo recibe, si está encendido y el archivo que lo prueba. Lo que el repositorio no confirma dice «por confirmar». Se cambia en el mismo cambio que guarda o manda un dato personal a un lugar nuevo (06-antes-de-unir.md). Lo comprueban paquetes/base/pruebas/inventario-de-datos-personales.test.ts (las columnas, en cada base migrada) y herramientas/inventario-de-datos-personales.test.ts (los lugares, cruzados con destinatarios.json). RNF-PRI-04 se acredita con su constancia, que cita este archivo.",
   "fuera_de_alcance": "sistema/ (la base coddvisor-sistema) y el sitio (coddvisor-web, que vive en el repositorio Coddvisor/web) siguen en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md. De ellos aquí figuran solo los flujos de este repositorio que se conectan a su base, porque corren en máquinas de GitHub.",
-  "tablas": [],
+  "tablas": [
+    {
+      "columna": "identidad.invitacion.correo",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De la persona invitada a un negocio.",
+      "para": "Mandarle la invitación y reconocerla cuando entra a aceptarla.",
+      "plazo": {
+        "regla": "Solo mientras la invitación está pendiente (se acepta durante 7 días): se vacía al aceptarla, cancelarla o vencer."
+      },
+      "al_olvidar": "La invitación pendiente vence y su correo se vacía, con su alta permitida y la huella de invitar (identidad.olvidar_cuenta)."
+    },
+    {
+      "columna": "identidad.operacion.huella",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "De quien pidió una operación del negocio. La de invitar lleva el correo invitado; la de agregar un local, su dirección.",
+      "para": "Que repetir una operación con el mismo op_id no la haga dos veces, y que el mismo op_id con otros datos se rechace (CV051). Va firmada con el secreto de la base (identidad.huella).",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10). La de invitar deja de llevar el correo al aceptar, cancelar o vencer la invitación."
+      },
+      "al_olvidar": "La de invitar pasa a la huella sin el correo (identidad.olvidar_correo_de_invitacion). La de agregar un local sigue con su dirección hasta que llegue el local olvidado de R21 (plan de R21, fila 29)."
+    },
+    {
+      "columna": "nucleo.empresa.identificador_tributario",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. El RUC de una persona natural (en el Perú empieza con 10) lleva su documento de identidad.",
+      "para": "Revisar el RUC en el padrón antes de publicar (RF-TAL-04) y que un RUC sea un solo negocio.",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio, y un RUC es un solo negocio."
+    },
+    {
+      "columna": "nucleo.empresa.razon_social",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. En una persona natural es su nombre.",
+      "para": "Decir a nombre de quién está el RUC. Vacía hasta consultarla.",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona no toca los datos de un negocio."
+    },
+    {
+      "columna": "nucleo.establecimiento.direccion",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. El local de una microempresa suele ser la casa de su dueña.",
+      "para": "Saber dónde queda el local, para la entrevista en el local y para que el equipo marque la dirección (control.direccion_verificada). Nunca sale en lo público.",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Borrarla cuando la única persona de un negocio pide que la olviden llega con R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
+      "columna": "nucleo.establecimiento.distrito",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. Junto con la dirección, dice dónde vive la persona si el local es su casa.",
+      "para": "Lo público muestra el distrito, nunca la dirección: un aviso lo copia (empleo.aviso_publicado.distrito).",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
+      "columna": "nucleo.establecimiento.division_territorial",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. Junto con la dirección, dice dónde vive la persona si el local es su casa.",
+      "para": "El código del distrito (el ubigeo en el Perú), elegido del catálogo del país; de él sale el nombre del distrito.",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
+      "columna": "nucleo.tenant.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. Si su dueña es una persona natural, suele ser su propio nombre.",
+      "para": "Que la dueña y su equipo reconozcan su negocio. La ficha pública de un aviso lo copia (empleo.aviso_publicado.nombre_publico), salvo si el RUC es de una persona natural.",
+      "plazo": {
+        "regla": "Mientras el negocio exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "No se vacía: olvidar a una persona (empleo.olvidar_persona_de) no toca los datos de un negocio. Vaciar los datos de un negocio no está construido en el monorepo: por confirmar cuándo."
+    }
+  ],
   "lugares": []
 }

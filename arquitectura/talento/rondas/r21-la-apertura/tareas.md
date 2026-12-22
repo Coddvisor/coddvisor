@@ -104,14 +104,14 @@ cuenta como código: no puede ir con los flujos. La revisan
   `tablas`. Necesita: T1. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T1 pasan, y el del inventario real falla
   con la lista de lo que falta. (hecha por FA, 2026-12-22)
-- [ ] T3 Las filas de `tablas` de `nucleo` e `identidad`. Cada fila dice en
+- [x] T3 Las filas de `tablas` de `nucleo` e `identidad`. Cada fila dice en
   qué bases existe la columna, de quién es, para qué, cuánto tiempo (una clave
   de la política o una regla escrita) y qué pasa al olvidar. Lo que el
   repositorio no confirma dice «por confirmar». La cabecera del archivo dice
   qué abarca y deja fuera de alcance `sistema/` y el sitio. Necesita: T2.
   Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de esos dos
-  esquemas.
+  esquemas. (hecha por FA, 2026-12-22)
 - [ ] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
   Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`.
