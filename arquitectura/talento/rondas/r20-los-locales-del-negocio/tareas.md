@@ -38,11 +38,11 @@ R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
 - [x] T5 La búsqueda de distritos, como función aparte. Cumple: RF-TAL-32.
   Hecho cuando: pasan las pruebas sin tildes, por una parte, por nombre
   conocido y sin resultados. (hecha por FA, 2026-12-20)
-- [ ] T6 La ruta que entrega la lista de distritos: pública, sin sesión y con
+- [x] T6 La ruta que entrega la lista de distritos: pública, sin sesión y con
   caché, en `modulos/empleo/servidor/`. Necesita: T4. Cumple: RF-TAL-32.
   Hecho cuando: pasa la prueba del servidor, que comprueba la cabecera de
   caché de esa lista y que el resto de las rutas del local no se guardan, y un
-  país sin lista responde vacío.
+  país sin lista responde vacío. (hecha por FA, 2026-12-22)
 - [ ] T7 Elegir el distrito al registrar el negocio y al sumar un local; el
   texto del primer local; «Complete este dato» se va al escribir.
   Necesita: T2, T3, T5, T6. Cumple: RF-TAL-02, RF-TAL-32.

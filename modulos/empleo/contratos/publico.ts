@@ -1,5 +1,6 @@
 // Los contratos de empleo: lo que comparten el servidor y las pantallas.
 export * from "./aviso.ts";
+export * from "./distrito.ts";
 export * from "./entrevista.ts";
 export * from "./equipo.ts";
 export * from "./frases.ts";
