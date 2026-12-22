@@ -141,9 +141,9 @@ Lo que dicen sobre tiempos y costos de GitHub se confirma al especificar.
    espera. Corre solo cuando la app cambió, y guarda lo nativo ya compilado.
    El simulador de iPhone corre en GitHub, en macOS, cuando alguien lo pide
    y antes de cerrar cada ola. (Cambio del 22-dic-2026: también en la
-   solicitud que cambia la carpeta de la app o la forma de correr sus flujos,
-   sin ser obligatoria; `../funciones/2026-12-11-la-app-arranca/`, decisión
-   8.)
+   solicitud que cambia la carpeta de la app, sus versiones o la forma de
+   correr sus flujos, sin ser obligatoria. Lo dice la decisión 8 de
+   `../funciones/2026-12-11-la-app-arranca/`.)
    - Gana: el informe por ola ve los flujos de la app sin que nadie se
      acuerde de correrlos.
    - Paga: una solicitud que cambia la app espera más. `cimientos.yml` hoy

@@ -47,7 +47,7 @@ decisión 8:
 | S3 | `.github/dependabot.yml` | Expo, React Native y React se suben juntos, en su propia solicitud | — |
 | S3 | `.gitignore` | Lo que se genera dentro de la app | — |
 | S3 | `aplicaciones/LEEME.md` y `paquetes/LEEME.md` | Las carpetas también nacen con un habilitador; `movil/` y cómo se prueba | — |
-| S4 | `.github/workflows/app-iphone.yml` y `herramientas/app-en-github.test.ts` | El flujo de iPhone arranca solo en la solicitud que cambia la carpeta de la app, el propio flujo o el programa que corre los flujos en el aparato (decisión 8, cambio del 22-dic-2026) | RNF-PRO-08 |
+| S4 | `.github/workflows/app-iphone.yml` y `herramientas/app-en-github.test.ts` | El flujo de iPhone arranca solo en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato (decisión 8, cambio del 22-dic-2026) | RNF-PRO-08 |
 | S5 | `aplicaciones/LEEME.md` | Dice cuándo corren los flujos en el simulador de iPhone | RNF-PRO-08 |
 
 **Lo que deja listo para las otras dos funciones:**
@@ -198,8 +198,11 @@ decisión 8:
 - Se decidió: un flujo de GitHub en macOS que arranca de tres formas: a mano;
   cuando una solicitud cambia `arquitectura/requerimientos/olas.json`, que es
   como se cierra una ola; y cuando una solicitud cambia la carpeta de la app
-  (`aplicaciones/movil/`), el propio flujo o el programa que corre los flujos
-  en el aparato (cambio del 22-dic-2026). Su resultado queda a la vista en esa
+  (`aplicaciones/movil/`), sus versiones (`pnpm-lock.yaml`), el propio flujo o
+  el programa que corre los flujos en el aparato (cambio del 22-dic-2026). Las
+  versiones van aparte porque la app las pide todas al catálogo: subir Expo no
+  toca su carpeta. Con ellas, corre en cada solicitud que cambia una
+  dependencia, sea o no de la app. Su resultado queda a la vista en esa
   solicitud, y quien aprueba el cierre de una ola revisa que pasó. Compila
   para el simulador, que no pide firma (por confirmar), y corre los mismos
   tres flujos. No es una revisión obligatoria: ninguna solicitud espera por
@@ -208,17 +211,16 @@ decisión 8:
   a las demás solicitudes; dejarla solo a pedido, como estuvo hasta el
   22-dic-2026, porque una sesión no lanza flujos de GitHub y cada corrida
   esperaba a una persona (así quedaron sin probar T14 y T31); dejar que las
-  sesiones lancen flujos, que abre también los que llegan a la base real; y
-  arrancarla con la huella de Turbo, como en Android, que la correría por todo
-  lo que la app usa, también en casi cada solicitud de Talento, que cambia los
-  textos, y obliga a tocar `cimientos.yml`, donde vive la revisión
-  obligatoria.
-- Se rompe si: una diferencia que solo pasa en iOS entra por algo que la app
-  usa de fuera de su carpeta, que no arranca el flujo: otro paquete (los
-  textos, el núcleo) o una subida de versiones, que cambia solo el catálogo y
-  el candado de pnpm. Así entró Expo 59 el 22-dic-2026, con la solicitud 627.
-  Queda para quien aprueba el cierre de la ola, o para quien lance el flujo a
-  mano en esa solicitud. También si nace otra carpeta que es solo del teléfono
+  sesiones lancen flujos, que abre también los que llegan a la base real;
+  dejar fuera las versiones, porque así entró Expo 59 el 22-dic-2026, con la
+  solicitud 627, sin pasar por un iPhone; y arrancarla con la huella de Turbo,
+  como en Android, que la correría por todo lo que la app usa, también en casi
+  cada solicitud de Talento, que cambia los textos, y obliga a tocar
+  `cimientos.yml`, donde vive la revisión obligatoria.
+- Se rompe si: una diferencia que solo pasa en iOS entra por otro paquete que
+  la app usa (los textos, el núcleo), que no arranca el flujo. Queda para
+  quien aprueba el cierre de la ola, o para quien lance el flujo a mano en esa
+  solicitud. También si nace otra carpeta que es solo del teléfono
   (`paquetes/ui-movil`, o la app de Talento, en R16) y nadie suma su ruta: la
   suma una solicitud sin código, después de la que trae la carpeta, porque el
   candado no junta el flujo con código y la prueba exige que la ruta exista.
@@ -300,8 +302,8 @@ porque el informe lo contaría como probado en la ola 1.
   cambio de hora.
 - **Hermes distinto en Android y en iOS.** `Intl` queda solo para la hora del
   local. iOS corre a pedido y en las solicitudes que cambian la carpeta de la
-  app (decisión 8): lo que se escape por un paquete que la app usa o por una
-  subida de versiones queda para el cierre de la ola.
+  app o sus versiones (decisión 8): lo que se escape por otro paquete que la
+  app usa queda para el cierre de la ola.
 - **`Intl` con un texto en vez de un número.** No pasa: el importe nunca pasa
   por `Intl` (decisión 3). La prueba 3 avisa si cambia lo que muestra la web.
 - **Mover el formateador rompe Talento.** Talento conserva los nombres de sus
