@@ -25,3 +25,20 @@ SERVIDOR=8144 PUERTO=9444 node prototipos/basico/pruebas/correr.mjs caja ajustes
 ```bash
 node prototipos/basico/empaquetar.mjs maqueta.html
 ```
+
+## La barra de abajo del celular
+
+Debajo de 45 rem de ancho del marco (el contenedor, no la ventana), el menú
+pasa del costado a la barra de abajo (EX-26). Con cuatro filas o menos van
+todas abajo, también Ajustes, y no hay «Más». Con más de cuatro van las
+marcadas para el celular (`celular: true` en `datos.js`), completadas con las
+siguientes de trabajo hasta cuatro, y el resto va en «Más». La cuenta es el
+último lugar de la barra; con «Más», va al final de «Más», porque con seis
+lugares, a 375 px, «Historial de ventas» no cabe en dos renglones (medido el
+22-dic-2026; plan, D10). Una pantalla sin fila marca la cuenta, o «Más» si la
+cuenta está adentro. Es el mismo reparto que tendrá la web del sistema
+(`C.repartirEnLaBarra`; plan de
+`arquitectura/funciones/2026-12-11-la-web-arranca/`, fila 11). La maqueta no
+tiene cuentas: su panel dice qué va ahí en el sistema. (Cambio del
+22-dic-2026: antes, la barra llevaba «Más» siempre que Ajustes no cabía, y no
+tenía cuenta.)

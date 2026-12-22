@@ -965,7 +965,7 @@ export default [
         const items = [...barra.querySelectorAll('.barra__item')];
         const nombres = items.map((it) => {
           const fila = D.menu.find((m) => m.ruta === it.getAttribute('href'));
-          return [it.querySelector('span').textContent.trim(), fila ? fila.nombre : 'Más'];
+          return [it.querySelector('span').textContent.trim(), fila ? fila.nombre : { mas: 'Más', cuenta: 'Cuenta' }[it.dataset.accion]];
         });
         const cortados = items
           .map((it) => {
@@ -994,6 +994,70 @@ export default [
       p.cierto(r.alto >= 48, `Cada lugar de la barra mide 48 de alto o más: ${r.alto}`);
       p.cierto(r.dentro, 'La barra no se sale de lado');
       p.igual(r.marcadas, ['Historial de ventas'], 'Marca una sola: la de la pantalla (EX-26)');
+    },
+  },
+  {
+    /* «La web arranca» (T4, 22-dic-2026): con cuatro filas o menos van todas abajo, también la del pie, y no hay «Más»;
+       con más de cuatro van las marcadas para el celular, completadas con las siguientes de trabajo hasta cuatro, y el
+       resto en «Más». La cuenta es el último lugar. Con seis lugares, a 375 px «Historial de ventas» no cabe en dos
+       renglones (medido el 22-dic-2026): por eso, con «Más», la cuenta va dentro de «Más», al final (plan, D10). Se
+       cuentan los lugares con cuatro y con cinco filas. */
+    nombre: 'Base: la barra de abajo lleva cuatro filas, «Más» solo con más de cuatro, y la cuenta al final de la barra o de «Más» (EX-26)',
+    async prueba(p) {
+      const lugares = async (rutas) => {
+        await p.abrir('#ventas', { hoy: HOY });
+        await p.ancho(375);
+        return p.evaluar(async (quedan) => {
+          D.menu = D.menu.filter((m) => quedan.includes(m.ruta));
+          location.hash = '#gastos';
+          await new Promise((r) => setTimeout(r, 300));
+          const barra = [...document.querySelectorAll('.barra .barra__item')].map((it) => it.getAttribute('href') || it.dataset.accion);
+          const mas = document.querySelector('.barra [data-accion="mas"]');
+          if (!mas) return { barra, mas: null };
+          mas.click();
+          await new Promise((r) => setTimeout(r, 300));
+          const dentro = [...document.querySelectorAll('.lista-mas > *')].map((it) => it.getAttribute('href') || it.dataset.accion);
+          return { barra, mas: dentro };
+        }, rutas);
+      };
+      p.igual(
+        await lugares(['#vender', '#ventas', '#gastos', '#ajustes']),
+        { barra: ['#vender', '#ventas', '#gastos', '#ajustes', 'cuenta'], mas: null },
+        'Con cuatro filas van todas abajo, Ajustes incluida, sin «Más», y la cuenta al final',
+      );
+      p.igual(
+        await lugares(['#vender', '#ventas', '#gastos', '#productos', '#ajustes']),
+        { barra: ['#vender', '#ventas', '#gastos', '#productos', 'mas'], mas: ['#ajustes', 'cuenta'] },
+        'Con cinco, las tres marcadas para el celular más la siguiente de trabajo, y «Más» con Ajustes y la cuenta al final',
+      );
+      p.igual(
+        await p.evaluar(() => {
+          const f = (ruta, celular, pie) => ({ ruta, celular, pie });
+          const filas = [f('#a', true), f('#b', true), f('#c', true), f('#d', true), f('#e', true), f('#f', false, true)];
+          const { abajo, resto } = C.repartirEnLaBarra(filas);
+          return [abajo.map((m) => m.ruta), resto.map((m) => m.ruta)];
+        }),
+        [['#a', '#b', '#c', '#d'], ['#e', '#f']],
+        'Con cinco marcadas entran las cuatro primeras',
+      );
+    },
+  },
+  {
+    nombre: 'Base: una pantalla sin fila marca la cuenta si está en la barra, y «Más» si la cuenta está dentro de «Más» (EX-26)',
+    async prueba(p) {
+      const marcadas = async (rutas) => {
+        await p.abrir('#ventas', { hoy: HOY });
+        await p.ancho(375);
+        return p.evaluar(async (quedan) => {
+          if (quedan) D.menu = D.menu.filter((m) => quedan.includes(m.ruta));
+          C.ruta('#sin-fila', { titulo: 'Sin fila', dibujar: (el) => { el.textContent = 'Sin fila'; } });
+          location.hash = '#sin-fila';
+          await new Promise((r) => setTimeout(r, 300));
+          return [...document.querySelectorAll('.barra [aria-current]')].map((it) => it.getAttribute('href') || it.dataset.accion);
+        }, rutas);
+      };
+      p.igual(await marcadas(['#vender', '#ventas', '#gastos', '#ajustes']), ['cuenta'], 'Con la cuenta en la barra, marca una sola: la cuenta');
+      p.igual(await marcadas(null), ['mas'], 'Con la cuenta dentro de «Más», marca una sola: «Más»');
     },
   },
   {

@@ -29,8 +29,8 @@ Ninguna tarea siembra una fila real del menú: `inicio`, `ajustes` y
   Hecho cuando: `pnpm verificar:documentos` pasa y la constitución no contradice las dos líneas. (hecha por FA, 2026-12-22)
 - [x] T3 En `04-experiencia.md`, EX-26 dice que con la cuenta en la barra una pantalla sin fila marca la cuenta, y sin cuenta marca «Más»; su párrafo «cm» y `prototipos/erp/pruebas/cm/` se ponen al día, o dejan escrito que el ERP conserva «Más» porque su barra no tiene cuenta. Necesita: T2. Cumple: EX-26.
   Hecho cuando: las pruebas de `prototipos/erp/` pasan con el cambio. (hecha por FA, 2026-12-22)
-- [ ] T4 La maqueta `prototipos/basico/` usa el corte de 45 rem del contenedor, la cuenta como último lugar de la barra y «Más» solo con más de cuatro filas. Necesita: T3. Cumple: EX-26, RNF-POR-02.
-  Hecho cuando: las pruebas de `prototipos/basico/` pasan, con una nueva que cuenta los lugares de la barra con cuatro y con cinco filas.
+- [x] T4 La maqueta `prototipos/basico/` usa el corte de 45 rem del contenedor, la cuenta como último lugar de la barra y «Más» solo con más de cuatro filas. Necesita: T3. Cumple: EX-26, RNF-POR-02.
+  Hecho cuando: las pruebas de `prototipos/basico/` pasan, con una nueva que cuenta los lugares de la barra con cuatro y con cinco filas. (hecha por FA, 2026-12-22)
 
 ## S1, la base y la puerta (filas 2 a 5)
 
