@@ -308,14 +308,16 @@ export const responder = (
     body: JSON.stringify({ opId, toque, motivo, version }),
   });
 
-/** Alguien sin cuenta reporta el aviso y el equipo lo retira, por sus rutas. Devuelve la respuesta del retiro. */
-export async function retirarAviso(e: Escenario, aviso: string): Promise<Response> {
-  const caso = await reportado(e, aviso);
-  return (await equipo(e)).pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
+/** El equipo retira el aviso del caso, por su ruta. */
+export const resolverRetiro = async (e: Escenario, caso: string): Promise<Response> =>
+  (await equipo(e)).pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
     method: "POST",
     body: JSON.stringify({ decision: "rechazar", motivo: "no_es_un_trabajo" }),
   });
-}
+
+/** Alguien sin cuenta reporta el aviso y el equipo lo retira. Devuelve la respuesta del retiro. */
+export const retirarAviso = async (e: Escenario, aviso: string): Promise<Response> =>
+  resolverRetiro(e, await reportado(e, aviso));
 
 /** Alguien sin cuenta reporta el aviso, por su ruta. Devuelve el caso pendiente. */
 export async function reportado(e: Escenario, aviso: string): Promise<string> {
