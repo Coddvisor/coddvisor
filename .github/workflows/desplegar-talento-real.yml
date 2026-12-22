@@ -14,12 +14,18 @@
 # la base de Talento estuviera lista (decisión 17 de la ronda R9); esa primera
 # publicación se hizo el 16-dic.
 #
-# Antes de publicar espera a «Migraciones de Talento» de esa misma versión, para
-# que la función no salga antes que las tablas que usa, y mira que no haya
-# llegado a main otro cambio de lo que publica (si llegó, la corrida se cancela
-# y queda en gris: ese cambio trae la suya). Cada corrida cambia el secreto que
-# comparten la función y el Worker: desde que se guarda hasta que se publica el
-# Worker (unos minutos, porque en medio se arman las funciones), /api responde 403.
+# Antes de publicar espera a «Cimientos del monorepo» de esa misma versión, y
+# publica solo si terminó en verde: si falló, se canceló o no terminó, no publica
+# y lo dice (cambio del 22-dic-2026: ese día publicó #598 y #608 con main en
+# rojo). Por eso publicar tarda unos 15 minutos más que antes, lo que tardan los
+# cimientos en main: de 5 a 9 minutos un día tranquilo, unos 20 con muchas
+# uniones y más de una hora en una racha. Después espera a «Migraciones de
+# Talento», para que la función no salga antes que las tablas que usa, y mira
+# que no haya llegado a main otro cambio de lo que publica (si llegó, la corrida
+# se cancela y queda en gris: ese cambio trae la suya). Cada corrida cambia el
+# secreto que comparten la función y el Worker: desde que se guarda hasta que se
+# publica el Worker (unos minutos, porque en medio se arman las funciones), /api
+# responde 403.
 #
 # Antes de guardar un secreto o publicar algo, se niega si el proyecto de
 # Supabase no está en sa-east-1 (RNF-PRI-04). Al terminar comprueba, sin ningún
@@ -76,14 +82,56 @@ permissions:
   contents: read
 
 jobs:
+  # Espera a «Cimientos del monorepo» de esta misma versión y sigue solo si
+  # terminó en verde: lo que se publica pasó las pruebas. Si falló, se canceló o
+  # no terminó a tiempo, no publica y dice qué hacer (esperar-al-flujo.mjs
+  # --en-verde). Solo cuenta la corrida que dejó la unión a main: los cimientos
+  # corren en cada una, sin filtrar por carpetas, así que siempre aparece. Va
+  # aparte, sin el entorno ni ningún secreto, y fuera de la fila «talento-real»,
+  # por lo mismo que la espera de las migraciones.
+  esperar-a-los-cimientos:
+    name: Esperar a los cimientos de esta versión
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    # Una sola espera a la vez: la más nueva cancela la de una corrida anterior,
+    # que queda en gris. Esa ya no publicaría (sigue-vigente.mjs la cancelaría al
+    # final), y así no ocupa una de las máquinas de la organización ni gasta el
+    # cupo de pedidos del token, que es de todo el repositorio. Por lo mismo, para
+    # volver a publicar se lanza una corrida nueva: volver a correr una vieja
+    # cancelaría la espera de la más nueva.
+    concurrency:
+      group: talento-espera-a-los-cimientos-${{ github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        working-directory: sistema
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: sistema/.nvmrc
+      - name: Esperar a que «Cimientos del monorepo» de esta misma versión termine en verde
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/desplegar/esperar-al-flujo.mjs cimientos.yml --en-verde
+
   # Espera a toda corrida de «Migraciones de Talento» en main que no haya
   # terminado, sea de esta versión o de otra: así la función no sale antes que
   # las tablas que usa. Si la última migración no terminó bien (falló o se
-  # canceló), no publica y lo dice (esperar-al-flujo.mjs --todas). Va aparte, sin
-  # el entorno ni ningún secreto, y fuera de la fila «talento-real»: si hiciera
-  # fila, esperaría detrás de las mismas migraciones a las que espera.
+  # canceló), no publica y lo dice (esperar-al-flujo.mjs --todas). Corre después
+  # de la espera de los cimientos, para mirarlas justo antes de publicar; casi
+  # siempre ya terminaron. Va aparte, sin el entorno ni ningún secreto, y fuera
+  # de la fila «talento-real»: si hiciera fila, esperaría detrás de las mismas
+  # migraciones a las que espera.
   esperar-a-las-migraciones:
     name: Esperar a las migraciones de Talento
+    needs: esperar-a-los-cimientos
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -107,7 +155,9 @@ jobs:
 
   desplegar:
     name: Desplegar Talento
-    needs: esperar-a-las-migraciones
+    # Solo si las dos esperas terminaron bien: si una falla, este trabajo se
+    # salta y no se publica nada.
+    needs: [esperar-a-los-cimientos, esperar-a-las-migraciones]
     # A mano también se puede elegir otra rama: aquí no pasa.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
