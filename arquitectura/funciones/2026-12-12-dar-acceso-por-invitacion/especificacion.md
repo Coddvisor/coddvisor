@@ -100,12 +100,15 @@ correo. Alguien del equipo habló con ella y decide darle acceso.
    (RF-PLA-03), que construye «Medios de cobro». Recién al terminar nace el
    negocio, porque el plan dice con qué nace. Hasta que exista ese paso, nace con
    lo único que hoy se puede elegir: el plan Básico, sin RUC.
-   - Nace con su empresa, su sede y su caja, aunque ella no las nombre
-     (RF-NEG-03), y ella queda como dueña principal (RF-NEG-04).
+   - Nace con su empresa y su sede, aunque ella no las nombre (RF-NEG-03), y su caja
+     llega al preparar su tienda. Ella queda como dueña principal (RF-NEG-04).
    - Nace sin RUC y sin dirección, que hoy el sistema exige. Su situación «sin
      RUC» rige desde ese día (RF-TRI-02). Cuando tenga RUC, lo suma en la función
      que lo pida, y no empieza de nuevo.
-   - Nace entero o no nace. Si cierra la página antes de terminar, no queda un
+   - Nace entero o no nace, y después se prepara su tienda: sus medios, sus módulos
+     y su caja. Si eso tarda o falla, ella lee que su tienda se está preparando,
+     nunca entra a una a medias, y al volver a entrar se completa. (Cambio del
+     22-dic-2026: antes las dos cosas eran una sola.) Si cierra la página antes de terminar, no queda un
      negocio a medias, la invitación sigue valiendo y al volver sigue donde
      estaba. Si la invitación vence sin que termine, y no
      tenía otra cosa en Coddvisor, su cuenta se olvida.
@@ -130,8 +133,8 @@ correo. Alguien del equipo habló con ella y decide darle acceso.
 - **RF-NEG-01,** los casos de la invitación: crear el acceso con ella, la vencida
   y la usada, quién del equipo puede darla, y que quede anotado. La regla cambia
   en esta misma solicitud para decir quién la da.
-- **RF-NEG-03 y RF-NEG-04:** el negocio nace con su empresa, su sede y su caja, y
-  con un dueño principal.
+- **RF-NEG-03 y RF-NEG-04:** el negocio nace con su empresa, su sede y un dueño
+  principal, y tiene su caja la primera vez que la dueña entra.
 - **RF-TRI-02:** nace con su situación tributaria y la fecha desde la que rige.
 - **RNF-SEG-01:** invitar no abre los datos del negocio.
 - **RNF-PRI-03:** Resend entra a la lista de quién recibe datos antes del primer
@@ -177,9 +180,11 @@ correo. Alguien del equipo habló con ella y decide darle acceso.
 - Con el plan «con RUC» habilitado en un ensayo, la dueña de un negocio de Talento
   recibe el sistema en ese mismo negocio. Sin habilitarlo, el equipo lo lee y no
   sale la invitación.
-- Una falla a mitad de camino, o cerrar la página, no deja un negocio a medias, y
-  la invitación sigue valiendo.
-- El negocio nace sin RUC ni dirección, con su empresa, su sede y su caja.
+- Una falla mientras nace, o cerrar la página, no deja un negocio a medias, y la
+  invitación sigue valiendo. Si falla la preparación de su tienda, el negocio
+  existe, ella lee que se está preparando y al volver a entrar se completa.
+- El negocio nace sin RUC ni dirección, con su empresa y su sede, y al entrar por
+  primera vez tiene su caja.
 - Quien tiene una invitación pendiente y entra por la entrada con el Google
   invitado llega a su invitación.
 - Cada acceso creado dice qué aviso de privacidad vio esa persona.
@@ -231,3 +236,11 @@ espera.
   módulos encendidos y los permisos, y que cambiar de régimen no lo cambia
   (RF-PLA-01). Lo que hace esta función no cambia; cambia una línea del plan.
   FA, 2026-12-20 (modo cambio; se le avisa a DR, que lo escribió).
+- ¿El negocio y su tienda nacen a la vez, ahora que las cuentas y el sistema viven en
+  dos bases (`../../propuestas/bases-por-producto.md`)? No pueden. Primero nace el
+  negocio, entero, y la invitación queda usada; después se preparan los medios, los
+  módulos y la caja, que se pueden repetir. **Esto cambia un punto de lo que hace la
+  función:** si falla la segunda parte, antes no quedaba nada; ahora queda el negocio,
+  y la dueña lee que su tienda se está preparando. Quién atiende su invitación y con
+  qué sesión la mira lo dice la especificación de la ficha. FA, 2026-12-22 (modo
+  cambio; se le avisa a DR, que lo escribió).
