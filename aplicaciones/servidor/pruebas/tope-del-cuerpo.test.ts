@@ -47,7 +47,7 @@ function cuerpoQueCuenta(total: number): {
 /** Un POST desde la web de Talento, con el cuerpo y los encabezados que se pasen. */
 function enviar(
   camino: string,
-  cuerpo: BodyInit,
+  cuerpo: RequestInit["body"],
   encabezados: Record<string, string> = {},
 ): Promise<Response> {
   return Promise.resolve(
