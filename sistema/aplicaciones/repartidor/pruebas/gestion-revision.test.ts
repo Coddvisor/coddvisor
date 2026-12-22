@@ -256,6 +256,31 @@ describe("RNF-DIS-03: /api del panel no lee ni reenvía un cuerpo más largo que
     assert.equal(r.status, 200);
     assert.equal((m.funcion[0] as Request).body, null);
   });
+
+  it("RNF-DIS-03: el Worker copia cada trozo apenas lo lee, sin guardarlo: lo que retiene depende de los bytes, no de cuántos trozos lleguen", async () => {
+    // Lo encontró la revisión de seguridad de este tope: guardar cada trozo
+    // por separado, con trozos de un byte, ocupaba unas 200 veces el cuerpo.
+    // Aquí quien manda reusa el mismo trozo: si el Worker guardara los trozos,
+    // todos dirían lo último que se escribió en él.
+    const letras = "abcdefghijklmnopqrstuvwxyz";
+    const trozo = new Uint8Array(1);
+    let dadas = 0;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(control) {
+        if (dadas === letras.length) {
+          control.close();
+          return;
+        }
+        trozo[0] = letras.charCodeAt(dadas);
+        dadas += 1;
+        control.enqueue(trozo);
+      },
+    }, { highWaterMark: 0 });
+    const m = encendida();
+    const r = await m.pedir(enviar(cuerpo));
+    assert.equal(r.status, 200);
+    assert.equal(await (m.funcion[0] as Request).text(), letras);
+  });
 });
 
 describe("RNF-DIS-03: los errores que ve la web, encendida (revisiones de reglas y de estados imposibles)", () => {

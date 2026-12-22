@@ -385,32 +385,38 @@ function conSeguridad(original: Response): Response {
 /**
  * El cuerpo del pedido, con el tope que se le pase: cada camino dice el suyo.
  * null si pasa del tope. Se lee por trozos y se corta apenas pasa: un largo
- * declarado falso o un cuerpo sin largo no llenan la memoria del Worker.
+ * declarado falso o un cuerpo sin largo no llenan la memoria del Worker. Cada
+ * trozo se copia apenas llega a un solo búfer, que crece al doble hasta el
+ * tope: lo que se retiene depende de los bytes que llegaron, no de cuántos
+ * trozos. Guardar cada trozo por separado, con trozos de un byte, ocupaba unas
+ * 200 veces el cuerpo (revisión de seguridad del 22-dic-2026). El búfer no se
+ * reserva por el largo declarado: quien pide podría declarar el tope y no
+ * mandar nada.
  */
-async function cuerpoConTope(pedido: Request, tope: number): Promise<ArrayBuffer | null> {
+async function cuerpoConTope(pedido: Request, tope: number): Promise<Uint8Array<ArrayBuffer> | null> {
   const declarado = Number(pedido.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > tope) return null;
-  if (pedido.body === null) return new ArrayBuffer(0);
+  if (pedido.body === null) return new Uint8Array(0);
   const lector = pedido.body.getReader();
-  const trozos: Uint8Array[] = [];
+  let cuerpo = new Uint8Array(0);
   let largo = 0;
   for (;;) {
     const { done, value } = await lector.read();
     if (done) break;
-    largo += value.byteLength;
-    if (largo > tope) {
+    const hasta = largo + value.byteLength;
+    if (hasta > tope) {
       await lector.cancel();
       return null;
     }
-    trozos.push(value);
+    if (hasta > cuerpo.byteLength) {
+      const mayor = new Uint8Array(Math.min(tope, Math.max(hasta, 2 * cuerpo.byteLength)));
+      mayor.set(cuerpo.subarray(0, largo));
+      cuerpo = mayor;
+    }
+    cuerpo.set(value, largo);
+    largo = hasta;
   }
-  const cuerpo = new Uint8Array(largo);
-  let desde = 0;
-  for (const trozo of trozos) {
-    cuerpo.set(trozo, desde);
-    desde += trozo.byteLength;
-  }
-  return cuerpo.buffer;
+  return cuerpo.subarray(0, largo);
 }
 
 /** Pregunta a un freno sin dejar que su falla tumbe al Worker: null si el freno falló. */
@@ -1207,7 +1213,7 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   // cuerpo se lee hasta su tope, y lo que pasa no sale del Worker.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
-  let cuerpo: ArrayBuffer | null = null;
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
   if (conCuerpo) {
     try {
       cuerpo = await cuerpoConTope(pedido, destino.tope.largo);
