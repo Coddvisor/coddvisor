@@ -182,7 +182,7 @@
     { ruta: '#vender', nombre: 'Punto de venta', icono: 'shopping-cart', funcion: 'vender', celular: true },
     { ruta: '#ventas', nombre: 'Historial de ventas', icono: 'receipt', funcion: 'historial', celular: true },
     { ruta: '#reportes', nombre: 'Reportes', icono: 'chart', funcion: 'reportes' },
-    { ruta: '#caja', nombre: 'Caja', icono: 'wallet', funcion: 'caja', regla: 'llevar-caja', celular: true },
+    { ruta: '#caja', nombre: 'Caja', icono: 'wallet', funcion: 'caja', regla: 'llevar-caja' },
     { ruta: '#gastos', nombre: 'Gastos y compras', icono: 'shopping-bag', funcion: 'gastos', celular: true },
     { ruta: '#productos', nombre: 'Productos', icono: 'package', funcion: 'productos' },
     { ruta: '#ajustes', nombre: 'Ajustes', icono: 'settings', funcion: 'ajustes', pie: true },
