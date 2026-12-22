@@ -261,13 +261,14 @@
     return Number.isFinite(ms) && diaDelCampo(ms) === valor ? ms : null;
   }
 
-  function nuevo(el) {
+  // tipoPedido: el que llega marcado («#gastos/nuevo-gasto», desde «Registrar gasto» y «Salió» del inicio)
+  function nuevo(el, tipoPedido) {
     llegada = 'otra';
     // Los medios prendidos, en su orden (RF-CAJ-01). De fábrica, el que cae en la caja; si no hay, el primero.
     const medios = C.medios();
     const deLaCaja = medios.find((m) => m.caeEn === 'caja') || medios[0];
     // De fábrica, el primer tipo de la base (la compra)
-    const f = { tipo: (tipos()[0] || {}).id, categoria: null, medio: deLaCaja ? deLaCaja.id : null };
+    const f = { tipo: (tipos().find((t) => t.id === tipoPedido) || tipos()[0] || {}).id, categoria: null, medio: deLaCaja ? deLaCaja.id : null };
     const proveedores = [...new Set(C.lista('gastos').map((g) => g.proveedor).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const hoyTexto = diaDelCampo(C.ahora());
     // Una píldora por tipo, con su nombre corto, que cabe en el celular; la ayuda de abajo dice el largo
@@ -523,5 +524,5 @@
 
   // EX-29: la lista es una tabla (lista: true); registrar y el registro son pantallas aparte, sin lista
   C.ruta(RUTA, { titulo: nombreFila(), dibujar: (el) => lista(el), lista: true });
-  C.ruta(`${RUTA}/:id`, { titulo: nombreFila(), dibujar: (el, p) => (p.id === 'nuevo' ? nuevo(el) : detalle(el, p.id)) });
+  C.ruta(`${RUTA}/:id`, { titulo: nombreFila(), dibujar: (el, p) => (/^nuevo(-|$)/.test(p.id) ? nuevo(el, p.id.split('-')[1]) : detalle(el, p.id)) });
 })();
