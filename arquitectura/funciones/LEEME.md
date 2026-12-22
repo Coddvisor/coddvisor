@@ -105,7 +105,9 @@ que cumple**, **Fuera de alcance**, **Terminado cuando**, **Dudas** y
   archivos van en el plan.
 - Lo que no se sabe se marca `[NECESITA ACLARACIÓN: la pregunta]`. Nunca se
   inventa: un hueco a la vista es información, una suposición callada es
-  deuda.
+  deuda. Si la pregunta llega con el plan ya aprobado y frena solo algunas
+  tareas, va en **Dudas** sin la marca, que las frenaría todas: dice para quién
+  es y qué tareas esperan, y las tareas lo repiten. (Cambio del 22-dic-2026.)
 - **Aclaraciones** guarda cada pregunta de `/aclarar`, su respuesta, las
   iniciales de quien respondió y la fecha.
 - Lo que sobrevive al plan (una regla, un precio, un criterio legal) va a la

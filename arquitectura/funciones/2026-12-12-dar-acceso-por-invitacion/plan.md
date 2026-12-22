@@ -23,6 +23,9 @@ de datos.
 
 - T1 empieza cuando este plan y la solicitud 1 de «Entrar con Google» están en
   `main`.
+- T16, T28, T29, T32 y T34 a T37 esperan a la ficha, los pasos 9 y 12 de
+  `../../propuestas/bases-por-producto.md`: son las que tocan las dos bases («En qué
+  base vive», abajo). Las demás no esperan por eso.
 - La caja del negocio nuevo la siembra tesorería al entrar al negocio
   (`tesoreria.sembrar_cajas()`, la T9 de `../2026-12-12-abrir-y-cerrar-la-caja/`),
   por el mismo `alEntrarAlNegocio` que siembra los medios. Esta función no crea
@@ -73,16 +76,82 @@ Lo que se encontró en el código, y que el plan resuelve:
 - **`control.alta_de_negocio (cuenta_id, op_id)`** ya hace que repetir un alta dé el
   mismo negocio.
 
+## En qué base vive
+
+Este plan se escribió con una sola base. Desde el 20-dic-2026 son dos
+(`../../propuestas/bases-por-producto.md`): la pública `coddvisor-talento-comunidad`,
+que es el registro de las cuentas, y la del ERP, `coddvisor-gestion`, que trabaja con
+una copia numerada de cada negocio, la ficha. La invitación y el negocio nacen en el
+registro. Su tienda (los medios, los módulos, la caja y los tiempos de sesión) nace en
+el ERP. (Cambio del 22-dic-2026, paso 8.)
+
+| Qué | Base | Carpeta de `paquetes/base/` |
+|---|---|---|
+| El negocio cabe sin RUC ni dirección (T2) | Las dos: la copia del ERP tiene que admitir las mismas filas | `migraciones-comun/`, con `-- contraer:` |
+| Ordenar la parte común de `identidad.abrir_negocio` (T12) | El registro. Escribe en tablas de las cuentas, y la revisión de la regla 6 frena una común que las llena, también desde el cuerpo de una función. La del ERP queda como está: ahí no nace ningún negocio | `migraciones-talento-comunidad/`. `abrir_negocio` y la función interna llevan su línea en `DERIVA_PERMITIDA` |
+| La situación tributaria y lo que se ofrece al registrarse (T4 y T5) | El registro | `migraciones-talento-comunidad/`. Las tablas ya tienen dueño en `paquetes/base/destinos.ts`; `anotar_situacion`, `oferta_del_registro` y `revisar_oferta` se suman a `FUNCIONES`, como de las cuentas, y a la regla 6 de BD-15 |
+| La invitación, lo anotado, la bandeja del correo, las claves de `identidad.regla` y la parte `invitaciones` (T7) | El registro | `migraciones-talento-comunidad/` |
+| Las puertas del equipo y de la dueña, la puerta del alta, vencer, olvidar y la bandeja (T8 a T10 y T13 a T18) | El registro: nombran la invitación, que solo existe ahí | `migraciones-talento-comunidad/` |
+| Las situaciones y la oferta del Perú | El registro | Semilla: `sembrarPeru`, en `paquetes/paises/pe/semillas.ts`, y no la del ERP |
+| Las columnas nuevas de tablas que están en las dos (`control.alta_permitida`, y en `control.sistema_del_negocio` por qué invitación se dio) | Las dos, vacías en el ERP | `migraciones-comun/`, sin clave hacia la invitación, como ya está `invitacion_id` |
+| Los permisos que un rol de las dos bases necesita sobre algo de las cuentas: que las puertas de identidad anexen en `control.sistema_del_negocio` (T14), que las de configuración lean la empresa y la sede (T4), y que los trabajos usen el esquema `identidad` (T18) | Las dos: dados en una sola, la hacen distinta de la otra | `migraciones-comun/`, antes de la migración que los usa |
+
+Cada tabla o función que queda solo en el registro lleva su línea y su porqué en
+`DERIVA_PERMITIDA` (`paquetes/base/deriva.ts`). Las que están en las dos y aquí se
+reemplazan solo en el registro (`identidad.entrada_al_sistema`, la función del
+disparador de la sesión e `identidad.olvidar_cuenta`) van además en `DE_CADA_BASE`
+(`paquetes/base/destinos.ts`) y en la regla 6 de BD-15: así ninguna común las pisa
+después y borra la parte de la invitación.
+
+**Lo que deja de caber en una transacción.** Dos cosas:
+
+- Que nazca el negocio y su tienda. La decisión 7 dice cómo se parte.
+- Olvidar a una persona que ya está en el ERP. `identidad.olvidar_cuenta` vacía lo del
+  registro, y el ERP vacía su copia y sus sesiones, repitiendo el pedido hasta que se
+  confirme (el punto 10 de la ficha). A quien solo tuvo una invitación se la olvida entera
+  en el registro (T17), porque nunca llegó al ERP.
+
+**Lo que este plan le deja a la especificación de la ficha:**
+
+- **Qué servidor atiende `/acceso`,** que escribe en el registro. Se recomienda uno del
+  registro, **en su propia dirección y nunca bajo app.coddvisor.com**, con su cookie y su
+  cliente de Google. A app.coddvisor.com el navegador le manda la cookie de la sesión del
+  ERP: si ahí respondiera un servidor del registro, el más expuesto, quien lo tome
+  entraría a la caja con ella. La otra salida es que la atienda `gestion`, con un rol que
+  en el registro solo ejecuta las puertas de la dueña. Con cualquiera de las dos, ningún
+  pedido que lleve la cookie del ERP llega a un servidor del registro.
+- **Cómo sabe `/entrar` que hay una invitación o un negocio en camino.** La base del ERP
+  no conoce ninguno de los dos hasta que llega la ficha. Tiene que preguntarle al
+  registro, con un tiempo máximo y sin frenar a quien ya tiene negocio. Con eso se
+  reescribe la decisión 6.
+- **Con qué sesión mira la dueña su invitación.** Todavía no tiene negocio, y la base
+  del ERP rechaza su sesión. Cuando su negocio llega al ERP, entra con Google otra vez,
+  porque el registro no puede fabricarle la entrada.
+- **Qué ve mientras su tienda se prepara,** y qué lee si tarda. Son dos casos: si la
+  ficha no llegó, solo lo sabe el registro, y lo dice `/acceso`; si llegó y falló la
+  siembra, lo dice el ERP.
+- **El plan del negocio tiene que viajar.** Sin él, la siembra toma los módulos y los
+  medios del plan gratuito, y volver a entrar no los corrige. La puerta que recibe la
+  ficha rechaza una sin plan, sin empresa con su país o sin sede.
+- **La situación tributaria tiene que viajar.** `GET /api/negocio` la responde, y vender
+  la va a necesitar para sus asientos. Sus dos tablas nacen solo en el registro: el paso
+  12 las crea también en el ERP. La situación de una empresa es un dato personal, porque
+  la de una persona natural deja ver en qué rango están sus ingresos: su columna va
+  marcada `[personal]`, viaja con su finalidad escrita y se vacía en las dos bases.
+- **Dónde corre el envío del correo.** La bandeja vive en el registro, y en Supabase las
+  llaves son de todo el proyecto: quien tome el servidor de Talento podría mandar
+  correos con el remitente del sistema (ver «Riesgos»).
+
 ## Lo que se construye
 
 | Qué | Dónde | Cumple |
 |---|---|---|
-| **El negocio cabe sin RUC ni dirección.** El identificador de la empresa y la dirección de la sede admiten vacío, y sale la regla «distrito o ubigeo». Va en una migración `-- contraer:` que solo afloja. Una prueba de `empleo` comprueba que un negocio sin ellos no publica | Una migración nueva en `paquetes/base/migraciones/`; `modulos/empleo/pruebas/` | RF-TRI-02, RF-NEG-03, RF-TAL-04 |
+| **El negocio cabe sin RUC ni dirección.** El identificador de la empresa y la dirección de la sede admiten vacío, y sale la regla «distrito o ubigeo». Va en una migración `-- contraer:` que solo afloja. Una prueba de `empleo` comprueba que un negocio sin ellos no publica | Una migración nueva en `paquetes/base/migraciones-comun/`; `modulos/empleo/pruebas/` | RF-TRI-02, RF-NEG-03, RF-TAL-04 |
 | **La situación tributaria con fecha.** `configuracion.situacion_tributaria` es un catálogo por país (código, clave de texto, orden y si pide identificador), sembrado por el paquete del Perú con sin RUC, Nuevo RUS y con RUC. `configuracion.situacion_de_la_empresa` (custodia) guarda tramos por empresa, por día en la zona de su sede, sin cruces. La puerta `configuracion.anotar_situacion` la ejecuta solo identidad. Una situación que pide identificador no se anota a una empresa que no lo tiene | Migración nueva; `paquetes/paises/pe/semillas.ts` | RF-TRI-02, RNF-CFG-01 |
 | **Qué se ofrece al registrarse.** `configuracion.pais_ofrecido`, `plan_en_el_registro` y `situacion_en_el_registro`: catálogos con fecha, orden y `disponible` o `proximamente`, con la forma que pide la T16 de «Medios de cobro». Puertas `oferta_del_registro(pais)` y `revisar_oferta`. De fábrica: el Perú, el Básico y sin RUC disponibles, y lo demás próximamente. Es esa T16, adelantada; su pantalla sigue en su T17 | La misma migración | RF-PLA-03, RNF-CFG-01, RF-NEG-01 |
 | **La invitación.** `control.invitacion_al_sistema` (control, de identidad) guarda el correo y la nota (`[personal]`, solo mientras está pendiente), el país, el negocio de Talento si lo hay, la huella del enlace, el número de envío, `vence_en` y la situación (pendiente, usada, vencida o cancelada). Al usarse suma la cuenta que la usó, el negocio que nació o se encendió, la versión del aviso que vio y de dónde venía la cuenta. Hay un solo pendiente por correo. Da un alta permitida (`control.alta_permitida.invitacion_al_sistema_id`), que vence y se vacía con ella | Migración nueva; `paquetes/base/verificador.ts` (BD-16); `02-base-de-datos.md` | RF-NEG-01, RNF-CFG-01 |
 | **Lo anotado.** `control.anotacion_de_invitacion` solo se anexa: revisó (solo quién y cuándo, nunca el correo revisado), invitó, reenvió, canceló, se usó y venció, con quién y cuándo. El quién se vacía pasados `identidad.anos_de_retencion_del_equipo` | La misma | RF-NEG-01, RNF-SEG-01 |
-| **La bandeja del correo.** `control.envio_de_correo` (control) guarda cada correo que manda identidad: su motivo (invitación, código o aviso), la invitación o la cuenta a quien va, el número de envío, la situación (por enviar, enviado, entregado, rebotó, queja, no salió o cancelado), los intentos, el próximo intento, una parte cifrada opcional y el id de Resend (`[personal]`, se vacía al terminar). No guarda el correo ni el enlace: salen de la invitación o de la cuenta al enviar. La parte cifrada no la usa esta función: es para los códigos de «Correo y contraseña», y se vacía al enviarse o al vencer | La misma | RF-NEG-01 |
+| **La bandeja del correo.** `control.envio_de_correo` (control) guarda cada correo que manda identidad: su motivo (hoy, solo invitación), la invitación a la que va, el número de envío, la situación (por enviar, enviado, entregado, rebotó, queja, no salió o cancelado), los intentos, el próximo intento y el id de Resend (`[personal]`, se vacía al terminar). No guarda el correo ni el enlace: salen de la invitación al enviar. Nace solo con lo que esta función usa: los códigos y la parte cifrada los trae «Correo y contraseña», en la bandeja que diga su pregunta pendiente (cambio del 22-dic-2026) | La misma | RF-NEG-01 |
 | **Los datos de Coddvisor.** En `identidad.regla`, claves nuevas: `dias_de_la_invitacion_al_sistema` (7), `invitaciones_al_sistema_por_dia` (20) y `largo_del_nombre_del_negocio` (80). `dias_de_la_invitacion` (R6) sigue siendo de las invitaciones de un negocio. En `control.parte_del_rol_del_equipo`: la parte `invitaciones`, solo del rol que administra. Un rol que se ofrece por pedido no la puede llevar | La misma | RNF-CFG-01, RF-NEG-01, RF-TAL-25 |
 | **Las puertas del equipo.** `revisar_correo_para_invitar`, `invitar_al_sistema`, `reenviar_invitacion_al_sistema` y `cancelar_invitacion_al_sistema` (las dos sobre la versión que vio la pantalla), `invitaciones_del_equipo` (por cursor y sin el negocio) y `cifras_de_invitaciones` (solo sumas). Todas piden `identidad.equipo_puede('invitaciones')` | La misma | RF-NEG-01, RNF-SEG-01, RNF-CFG-01, RF-TAL-25 |
 | **Las puertas de la dueña.** `ver_acceso(huella)`, sin sesión. `mi_acceso()`, con la persona abierta. `usar_invitacion_al_sistema(op_id, invitacion, nombre, plan, situacion, aviso)` hace en una transacción el negocio nuevo (empresa, sede, dueña principal, situación de la empresa y acceso) o, si es de Talento, el acceso y la situación de su empresa | La misma | RF-NEG-01, RF-NEG-03, RF-NEG-04, RF-TRI-02, RF-PLA-03, EX-13 |
@@ -92,7 +161,7 @@ Lo que se encontró en el código, y que el plan resuelve:
 | **Enviar.** Identidad arma el correo desde el catálogo y lo manda con `enviarCorreosPendientes`. En el servidor de trabajos corren `enviar_correos` y `vencer_invitaciones` | `modulos/identidad/servidor/correo.ts`, `aplicaciones/servidor/src/trabajos.ts` | RF-NEG-01, RNF-USA-01 |
 | **Los avisos de Resend.** `POST /api/correo/avisos` es la única ruta que no pide el origen: pide la firma | `modulos/identidad/servidor/rutas-del-correo.ts`, `aplicaciones/servidor/src/app.ts` | RF-NEG-01, RNF-SEG-01 |
 | **Las rutas del equipo,** en el servidor de Talento: `POST /api/equipo/invitaciones/revisar`, `POST /api/equipo/invitaciones`, `.../{id}/reenviar`, `.../{id}/cancelar`, `GET /api/equipo/invitaciones` y `GET /api/equipo/invitaciones/cifras` | `modulos/identidad/contratos/invitaciones.ts`, `servidor/rutas-de-invitaciones.ts` | RF-NEG-01, RNF-SEG-01, EX-04 |
-| **Las rutas de la dueña,** en el servidor del sistema: `POST /api/acceso/ver` (sin sesión, con el freno por IP), `GET /api/acceso` y `POST /api/acceso/{id}/negocio`. Al nacer, el servidor llama a `alEntrarAlNegocio` en la misma transacción: siembra los medios, los módulos y, desde la T9 de la caja, su caja | Los mismos archivos; `aplicaciones/servidor/src/gestion.ts` | RF-NEG-01, RF-NEG-03, EX-13 |
+| **Las rutas de la dueña,** en el servidor que diga la ficha: `POST /api/acceso/ver` (sin sesión, con el freno por IP), `GET /api/acceso` y `POST /api/acceso/{id}/negocio`. El negocio nace en el registro. Después, al entrar al sistema, `alEntrarAlNegocio` siembra en la base del ERP los medios, los módulos y, desde la T9 de la caja, su caja (decisión 7) | Los mismos archivos; `aplicaciones/servidor/src/gestion.ts` | RF-NEG-01, RF-NEG-03, EX-13 |
 | **`GET /api/negocio`** responde con el RUC y la dirección que pueden faltar, y con la situación tributaria vigente de su empresa. La cuenta de Talento muestra «Sin RUC» | `modulos/identidad/contratos/negocio.ts`, `servidor/rutas.ts`; `aplicaciones/talento/src/rutas/cuenta.tsx` | RF-TRI-02, RF-TAL-02 |
 | **Resend, en la lista y en el aviso** | `arquitectura/consultas/destinatarios.json`, `herramientas/destinatarios.test.ts`, el aviso del sistema en `paquetes/textos/catalogo/es-PE/` | RNF-PRI-03 |
 | **Textos:** `identidad.acceso.*`, `identidad.equipo.invitaciones.*`, el correo y los errores | `paquetes/textos/catalogo/es-PE/identidad.json` | RNF-USA-01, EX-04 |
@@ -122,10 +191,10 @@ skill `sistema-de-diseno`.
 
 | Llave | Dónde | Por qué |
 |---|---|---|
-| `GESTION_CORREO_LLAVE` | Solo en los trabajos | Envía. El servidor de Talento no la tiene |
+| `GESTION_CORREO_LLAVE` | En los trabajos del registro, donde está la bandeja | Envía. Es una llave que solo envía y solo desde el subdominio del sistema: el programa de Talento no la lee, pero vive en su mismo proyecto (ver «Riesgos») |
 | `GESTION_CORREO_REMITENTE` | En los trabajos. No es secreta | La dirección que firma, del subdominio propio del sistema |
-| `GESTION_CORREO_AVISOS_SECRETO` | En el servidor del sistema | Comprueba la firma de los avisos de Resend |
-| `GESTION_ORIGEN` | Ya existe. Ahora también en los trabajos | El enlace del correo |
+| `GESTION_CORREO_AVISOS_SECRETO` | En el servidor de Talento, que es el del registro (T26) | Comprueba la firma de los avisos de Resend |
+| `ACCESO_ORIGEN` (nombre por confirmar) | En los trabajos del registro. No es secreta | La dirección de `/acceso`, que va en el enlace del correo. Su valor lo dice la ficha. (Cambio del 22-dic-2026: antes era `GESTION_ORIGEN`, la dirección del ERP) |
 
 **Lo que cambia el negocio:** nada. **Lo que cambia Coddvisor sin tocar el programa,**
 con una migración que aprueba un administrador: los días que vale la invitación, el
@@ -207,10 +276,10 @@ Resend** (DR, 12-dic-2026).
     PO-01), la firma de los avisos, el correo falso y la plantilla. No tiene tablas ni
     conoce módulos.
   - La bandeja `control.envio_de_correo` es de identidad, que hoy es la única que
-    envía. Nace con lo que piden los dos planes de la entrada: su motivo
-    (invitación, código o aviso), la invitación o la cuenta, y una parte cifrada
-    opcional para los códigos, así «Correo y contraseña» no le suma columnas
-    después. Invitar anota el envío en su misma transacción (principio 6). El trabajo lo
+    envía. Nace solo con lo que pide esta función. (Cambio del 22-dic-2026: antes
+    traía ya el motivo «código» y una parte cifrada para «Correo y contraseña». Con
+    dos bases, sus códigos pueden salir de una bandeja propia del ERP, y aquí
+    quedarían sin uso.) Invitar anota el envío en su misma transacción (principio 6). El trabajo lo
     toma con `for update skip locked`, arma el correo con la dirección y el enlace de
     la invitación, lo envía con la llave `invitacion:{id}:{envio}` y anota el id de
     Resend. Si Resend no responde, reintenta con esperas que crecen, que son límites
@@ -224,11 +293,11 @@ Resend** (DR, 12-dic-2026).
   - Va aparte del sitio y de la comunidad: otro equipo de Resend, un subdominio propio,
     su remitente y su llave. Si la comunidad agota su cupo o pierde su llave, las
     invitaciones siguen saliendo.
-  - «Correo y contraseña» reusa el paquete, la bandeja (con el motivo código o
-    aviso), la ruta de avisos y el trabajo.
+  - «Correo y contraseña» reusa el paquete. Que reuse también la bandeja, la ruta de
+    avisos y el trabajo depende de en qué base viva la contraseña (su «Dudas»).
 - Se descartó: un módulo `correo` con su esquema, porque cambia 05 y el enlace tendría
   que vivir en su tabla. También enviar dentro del pedido: con Resend caído no habría
-  reintento, y el servidor de Talento tendría la llave. Y la cuenta de la comunidad,
+  reintento. Y la cuenta de la comunidad,
   con la que se comparten cupo y reputación.
 - Se rompe si: un segundo módulo manda correos. Entonces la bandeja pasa a un módulo
   `correo`, en su propia función. También si el reloj de los trabajos tarda: una
@@ -244,9 +313,9 @@ Resend** (DR, 12-dic-2026).
   con el Google invitado llega a su invitación, porque la web la busca antes de decir
   que no tiene acceso. Quien ya tiene cuenta entra con la misma, porque Google la
   reconoce por su identificador y un Google distinto no se une por el correo.
-  «Correo y contraseña» suma otra forma de probar el buzón, con un código o con este
-  mismo enlace, que le pone una contraseña a esa cuenta sin unirle otro Google (su
-  decisión 10). Después de Google el enlace ya no hace falta: la
+  «Correo y contraseña» suma otra forma de probar el buzón, con un código, sin unirle
+  otro Google a la cuenta (su decisión 10). Si también sirve este enlace depende de en
+  qué base viva la contraseña (su «Dudas»). Después de Google el enlace ya no hace falta: la
   invitación se encuentra por el correo de la cuenta. Con otro Google se vuelve a
   `/acceso` con el correo invitado a la vista.
 - Se descartó: pedir el enlace para crear la cuenta, porque quien entra por `/entrar`
@@ -255,8 +324,15 @@ Resend** (DR, 12-dic-2026).
 - Se rompe si: Google devuelve un correo distinto del que escribió el equipo, como un
   Gmail con puntos. Se compara exacto y en minúsculas. La pantalla lo dice, y el equipo
   reenvía al correo de su Google.
+- **Con dos bases se reescribe en la ficha** (cambio del 22-dic-2026). Las sesiones del
+  sistema viven en la base del ERP, que no conoce la invitación: ahí no puede nacer «esa
+  sesión sin negocio», ni la web encontrarla al entrar por `/entrar`. Lo que se mantiene
+  es la regla: sin una invitación vigente del mismo correo no se crea la cuenta. Con qué
+  sesión la mira y quién le avisa a `/entrar` está en «En qué base vive».
 
-**7. Nacer el negocio es una puerta, una transacción y una invitación.**
+**7. Nacer el negocio es una puerta, una transacción y una invitación; su tienda viene
+después.** (Cambio del 22-dic-2026: antes el negocio y su tienda nacían en la misma
+transacción, y si la siembra fallaba no quedaba ninguno.)
 - Se decidió: `identidad.usar_invitacion_al_sistema` toma primero el candado de la
   invitación. Dos toques o dos equipos esperan en fila, y el segundo recibe el mismo
   negocio aunque traiga otro `op_id` u otro nombre. El `op_id` va a
@@ -267,9 +343,17 @@ Resend** (DR, 12-dic-2026).
   - el acceso, en `control.sistema_del_negocio`, que dice quién invitó y por qué
     invitación.
 
-  Después, en la misma transacción, el servidor llama a `alEntrarAlNegocio`, que
-  siembra los medios, los módulos y la caja de su sede (la T9 de la caja). Si algo
-  falla no queda nada, y la invitación sigue pendiente. El plan y la situación llegan
+  Esa transacción es toda del registro: si algo falla no queda nada, y la invitación
+  sigue pendiente. Lo que sigue pasa en la base del ERP, en otra:
+  - la ficha lleva el negocio, su plan, su empresa, su sede, su gente y su acceso.
+    Mientras no llega, `/acceso` le dice a la dueña que su tienda se está preparando;
+  - al entrar, `alEntrarAlNegocio` siembra los medios, los módulos, los tiempos de
+    sesión y la caja de su sede (la T9 de la caja). Se puede repetir: si falla, la
+    dueña lee lo mismo en el sistema y volver a entrar la completa.
+    Nunca entra a una tienda sin medios ni caja, y la invitación ya usada no hace falta
+    otra vez.
+
+  El plan y la situación llegan
   de «Su plan». Mientras esa pantalla no exista, y solo hasta entonces, el servidor
   toma la única combinación disponible de la oferta, sin nombrarla en el código, y con
   más de una pide elegir. Se prueba en el servidor y no en la pantalla, porque
@@ -282,9 +366,14 @@ Resend** (DR, 12-dic-2026).
   quedaría a medias y nadie lo podría abrir. Usar `identidad.abrir_negocio` tal cual
   tampoco sirve: pide RUC y dirección, y es de Talento. Su parte común se ordena en una
   función interna que llaman las dos. Y crear la caja aquí: el plan de la caja ya la
-  siembra en tesorería, una por sede.
+  siembra en tesorería, una por sede. También que el registro escriba la tienda en la
+  base del ERP al nacer el negocio: pondría una llave del ERP en el servidor más
+  expuesto. Y esperar a que la tienda esté lista para dar por usada la invitación: con
+  el ERP caído, la dueña no podría ni crear su negocio.
 - Se rompe si: «Su plan» manda un plan o una situación que ya no se ofrecen. La base lo
-  revisa con `configuracion.revisar_oferta` y la pantalla pide elegir otra vez.
+  revisa con `configuracion.revisar_oferta` y la pantalla pide elegir otra vez. O si la
+  ficha no llega: el negocio existe y nadie lo puede abrir. Lo cuida la alarma de la
+  ficha, y la dueña lee qué pasa, no un error.
 
 **8. La situación tributaria y la oferta, en configuracion, y las construye esta
 función** (DR, 12-dic-2026).
@@ -303,9 +392,8 @@ función** (DR, 12-dic-2026).
   dueña entraría antes. También una columna `situacion` en `nucleo.empresa`, porque no
   tendría fecha (RF-TRI-02), y guardarla por negocio, porque el perfil fiscal es de la
   empresa.
-- Se rompe si: «Medios de cobro» construye su T16 por su lado. Por eso DN lo confirma
-  en esta solicitud antes de unirla, y en una solicitud propia cambia su T16 para
-  decir que la trae esta función, antes de que se construya la T5 de aquí.
+- Se rompe si: «Medios de cobro» construye su T16 por su lado. Lo impide que su T16 ya
+  dice que la trae la T5 de aquí. (Cambio del 22-dic-2026.)
 
 **9. Al negocio de Talento se le enciende el sistema solo si cabe en la oferta.**
 - Se decidió: si el correo es dueño principal de un negocio activo sin el sistema, la
@@ -340,8 +428,8 @@ función** (DR, 12-dic-2026).
   maqueta, así que cambia en la misma solicitud que su pantalla. El orden de 02
   («primero deja de usarse en el programa y después se quita») se cumple aunque la
   migración que afloja vaya en la solicitud 1: ningún negocio nace
-  sin RUC hasta la ruta de la dueña (T28), y esa ruta y la pantalla de Talento (T30)
-  van juntas en la solicitud 2. Mientras tanto, una prueba de `empleo` comprueba que
+  sin RUC hasta la ruta de la dueña (T28), y la pantalla de Talento (T30) va antes
+  que esa ruta. Mientras tanto, una prueba de `empleo` comprueba que
   un negocio sin RUC o sin dirección no publica (RF-TAL-04).
 - Se descartó: un valor de relleno, como un RUC vacío o una dirección «por completar»,
   que sería un dato falso.
@@ -357,8 +445,8 @@ el tope).
   contando los reenvíos y por el día UTC: alcanza para la meta de hoy (unos 16
   negocios al mes) y frena a una cuenta robada.
 - Se descartó: tomar el país del servidor, que sería una constante. Un tope de 50, que
-  deja a una cuenta robada gastar la mitad del cupo gratis del día, que comparten los
-  códigos de «Correo y contraseña».
+  deja a una cuenta robada gastar la mitad del cupo gratis del día, que compartirían los
+  códigos de «Correo y contraseña» si usan esta misma bandeja.
 - Se rompe si: un país se ofrece sin su paquete sembrado. La oferta lo revisa al
   habilitarlo.
 
@@ -393,14 +481,15 @@ Playwright; H, las herramientas del repositorio.
 | RF-NEG-01 | Un rebote firmado se ve en la lista. Sin firma, o con más de 5 minutos, 401 y nada cambia | S |
 | RF-NEG-01 | Resend no responde: queda por enviar, se reintenta y sale una sola vez | S |
 | RF-NEG-01 | Vence sin usarse: la cuenta que nació con ella y no tiene nada más queda olvidada; la que venía de Talento no | B |
-| RF-NEG-01 | Si la siembra falla a mitad de camino, no queda negocio ni acceso, y la invitación sigue pendiente | S |
+| RF-NEG-01 | Si nacer falla a mitad de camino, no queda negocio ni acceso, y la invitación sigue pendiente | S |
+| RF-NEG-01 | Si lo que falla es sembrar la tienda, el negocio existe, la dueña lee que se está preparando y volver a entrar la completa, una sola vez | S |
 | RF-NEG-01 | Cada acceso creado dice qué versión del aviso vio y si la cuenta venía de Talento | B |
 | RF-NEG-01 | Dos toques, o dos equipos a la vez: nace un solo negocio y los dos reciben el mismo | C |
 | RF-NEG-01 | Cancelar o vencer mientras nace: nace entero o no nace, y la invitación queda en una sola situación | C |
 | RF-NEG-01 | Dos personas reenvían a la vez: una gana y la otra lee que ya cambió | C |
 | RF-NEG-01 | Dos invitaciones al mismo correo a la vez: queda una pendiente | C |
 | RF-NEG-03 | Nace con una empresa sin identificador y una sede sin dirección con la zona de su país | B |
-| RF-NEG-03 | Al nacer por la ruta, su sede tiene su caja | De «Abrir y cerrar la caja» (su T9), por el mismo `alEntrarAlNegocio` |
+| RF-NEG-03 | Al entrar por primera vez, su sede tiene su caja | De «Abrir y cerrar la caja» (su T9), por el mismo `alEntrarAlNegocio` |
 | RF-NEG-04 | Ella queda como dueña principal. El negocio de Talento conserva a su principal | B |
 | RF-TRI-02 | Nace «sin RUC» desde ese día en la zona de su sede. La base impide dos tramos que se cruzan. Una situación con identificador no se anota a una empresa sin él | B |
 | RF-TRI-02 | `GET /api/negocio` responde sin RUC ni dirección, con la situación de su empresa | S |
@@ -445,9 +534,21 @@ igual.
   Si Resend vuelve, sale una sola vez, gracias a la llave de idempotencia. Si pasan los
   7 días, vence, y el equipo puede reenviar mientras tanto. Lo que vence sin salir no
   deja correo guardado.
+- **El negocio nace y su tienda no.** Son dos bases: entre una y otra puede caerse
+  algo. La siembra se repite sin daño, y la ficha avisa si no llega.
+- **La llave del correo vive junto a Talento.** Los trabajos corren en el proyecto del
+  registro, y ahí las llaves son de todo el proyecto. Quien tome el servidor de Talento
+  podría escribirle a una dueña como si fuera el sistema y llevarla a una página falsa. Se
+  reduce con una llave que solo envía y solo desde ese subdominio. La ficha decide si el
+  envío se muda.
+- **Un enlace fabricado.** El de alguien de afuera no abre nada, porque se compara con su
+  huella. Pero la huella y la firma viven en el registro: quien lo tome puede fabricar una
+  invitación buena a cualquier correo. Con ella solo nace un negocio nuevo. El ERP nunca la
+  acepta como prueba de que alguien recibe ese correo, ni le abre con ella una cuenta que
+  ya existe.
 - **Google caído.** La dueña lee en `/acceso` que Google no respondió y puede
-  reintentar. Cuando exista «Correo y contraseña», crea una contraseña desde el mismo
-  enlace.
+  reintentar. Cuando exista «Correo y contraseña», podrá entrar con una; cómo la crea
+  depende de en qué base viva (su «Dudas»).
 - **Un correo que ya salió y se cancela.** El correo llega, pero el enlace dice que se
   canceló.
 - **Una persona sin ayuda.** Si la dueña entra con otro Google, ve cuál es el correo
@@ -460,10 +561,11 @@ igual.
   con los primeros 20.
 - **Cien mil negocios.** Es una invitación por negocio, uno a tres envíos cada una, y lo
   anotado crece con cada acción. Todo va por cursor, con índices parciales sobre lo
-  pendiente. Con los códigos y los avisos de «Correo y contraseña», la bandeja suma
+  pendiente. Si los códigos y los avisos de «Correo y contraseña» usan esta bandeja, suma
   unos 4 millones de envíos al año (unos 350 000 al mes). Sus filas no guardan nada
-  personal después de vaciarse, y se parte por fecha cuando pase el millón de filas. El tope por día es un freno: con cientos de negocios al mes, hay que
-  volver a mirar esta función (sección 15 de la brújula).
+  personal después de vaciarse, y se parte por fecha cuando pase el millón de filas. El
+  tope por día es un freno: con cientos de negocios al mes, hay que volver a mirar esta
+  función (sección 15 de la brújula).
 - **Un segundo país.** Trae sus situaciones, su zona y su catálogo de textos. Se ofrece
   con una fila. El enlace, la huella y el tope no dependen del país.
 
@@ -481,12 +583,19 @@ igual.
 
 | Solicitud | Qué trae | Espera a |
 |---|---|---|
-| 1. La base | El negocio sin RUC, la situación, la oferta, la invitación, la bandeja, las puertas, la puerta del alta, vencer y olvidar, y las carreras | Este plan en `main` y la solicitud 1 de «Entrar con Google» |
-| 2. El correo y las rutas | `paquetes/correo`, los trabajos, la ruta de avisos, las rutas, `GET /api/negocio`, Resend en la lista y el aviso, y los textos | La 1. El aviso espera además la solicitud 2 de «Entrar con Google» |
-| 3. La web de la dueña | `/acceso`, `/acceso/negocio`, y los cambios en `/entrar` y `/elegir-negocio` | La 2 y la solicitud 2 de «Entrar con Google» |
-| 4. La pestaña del equipo | Invitar, la lista y las cifras | La 2, y la solicitud 4 de R13 (la tabla, las píldoras y el marco de R12) |
+| 1a. La base | El negocio sin RUC, la situación, la oferta, la invitación, la bandeja, las puertas, vencer y olvidar, y las carreras (T1 a T15 y T17 a T20) | Este plan en `main` y la solicitud 1 de «Entrar con Google» |
+| 1b. La puerta del alta | La sesión de quien trae una invitación (T16) | La 1a y la ficha (pasos 9 y 12) |
+| 2a. El correo y el equipo | `paquetes/correo`, los trabajos, la ruta de avisos, las rutas del equipo, `GET /api/negocio` y Resend en la lista y el aviso (T21 a T27, T30 y T31) | La 1a. El aviso espera además la solicitud 2 de «Entrar con Google» |
+| 2b. Las rutas de la dueña | Las rutas de la dueña, los ganchos y la revisión de los textos (T28, T29 y T32) | La 1b, la 2a y la ficha |
+| 3. La web de la dueña | `/acceso`, `/acceso/negocio`, y los cambios en `/entrar` y `/elegir-negocio` (T33 a T37) | La 2b y la solicitud 2 de «Entrar con Google» |
+| 4. La pestaña del equipo | Invitar, la lista y las cifras (T38 a T42) | La 2a, y la solicitud 4 de R13 (la tabla, las píldoras y el marco de R12) |
 
-El paquete `paquetes/correo` no necesita la base y puede ir a la vez que la 1, en
+(Cambio del 22-dic-2026: la 1 y la 2 se partieron, para que lo que toca una sola base no
+espere a la ficha. No se invita a nadie de verdad hasta que la 3 esté en línea: la
+pestaña del equipo se puede unir antes, y la llave del correo la pone un administrador al
+final.)
+
+El paquete `paquetes/correo` no necesita la base y puede ir a la vez que la 1a, en
 otra rama.
 
 ## Lo que esto le cambia a otras funciones
@@ -498,17 +607,13 @@ otra rama.
 - **«Medios de cobro» (DN):** su T16 (la oferta del registro y la situación) la
   construye la T5 de esta función, con la forma que pide su plan. Su T17 queda con la
   pantalla «Su plan», que lee `configuracion.oferta_del_registro` y manda el plan y la
-  situación a `POST /api/acceso/{id}/negocio`. Antes de unir esta solicitud, DN
-  confirma la aclaración «la dueña elige su plan al crear su acceso» y que su T16 pasa
-  aquí; en una solicitud propia cambia su T16 para decirlo, antes de que se construya
-  la T5.
+  situación a `POST /api/acceso/{id}/negocio`. Su T16 ya lo dice.
 - **«Abrir y cerrar la caja» (DN):** nada cambia. Su T9 siembra la caja del negocio que
-  nace aquí, por `alEntrarAlNegocio`, y su prueba lo cubre.
-- **«Correo y contraseña»:** reusa `paquetes/correo`, la bandeja (con el motivo código
-  o aviso, la cuenta y la parte cifrada que ya trae),
-  `POST /api/correo/avisos` y el trabajo. Crea la contraseña desde la invitación con el
-  enlace como prueba del buzón. Por eso el enlace no queda en el navegador: `/acceso`
-  lo borra al salir.
+  nace aquí cuando entra al sistema, por `alEntrarAlNegocio`, y su prueba lo cubre.
+- **«Correo y contraseña»:** reusa `paquetes/correo`. Si crea la contraseña con el
+  enlace como prueba del buzón, y si reusa esta bandeja, `POST /api/correo/avisos` y el
+  trabajo, depende de en qué base viva la contraseña (su «Dudas»). Con cualquier
+  respuesta el enlace no queda en el navegador: `/acceso` lo borra al salir.
 - **R13 y RF-TAL-25:** la pestaña de accesos suma las invitaciones. La parte
   `invitaciones` entra al catálogo de partes y las cifras de invitaciones al panel.
   RF-TAL-25 lo dice desde esta solicitud, a aprobar por la fundadora, y las pruebas de
@@ -517,8 +622,9 @@ otra rama.
   `invitaciones`.
 - **R9:** el servidor de trabajos suma `enviar_correos` y `vencer_invitaciones`, con sus
   llaves. Quien una segundo trae `main`.
-- **«La web se publica sola»:** el aviso de Resend pasa por el Worker hacia la función
-  `gestion`, que suma `GESTION_CORREO_AVISOS_SECRETO`.
+- **«La web se publica sola»:** los avisos de Resend los atiende el servidor del registro, y la
+  invitación también si la ficha lo decide. Esas direcciones no pasan por el programa de
+  app.coddvisor.com, que solo lleva a la función `gestion`.
 - **Talento:** `GET /api/negocio` puede venir sin RUC ni dirección. Un negocio nacido
   en el sistema que quiera publicar en Talento completa antes su RUC y su dirección.
   `empleo.trabajo_ruc_de` responde «sin RUC» cuando no hay identificador, y una prueba
@@ -526,7 +632,9 @@ otra rama.
 - **«La web arranca» (FE y FA):** la situación tributaria de la empresa ya existe como dato
   con fecha, y el menú no la lee: sale por los módulos encendidos y los permisos
   (RF-PLA-01). Sus pruebas de que pasar de sin RUC al Nuevo RUS no cambia el menú
-  (T24 y T55 de su `tareas.md`) usan `configuracion.anotar_situacion` y esperan a T4.
+  (T24 y T55 de su `tareas.md`) usan `configuracion.anotar_situacion` y esperan a T4. Si
+  el menú nace en la base del ERP, como se propone, esperan además al paso 12, que lleva
+  ahí la situación tributaria.
 
 ## Skills y revisores
 

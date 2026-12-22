@@ -17,6 +17,11 @@ desde otra computadora.
 
 ## Antes de empezar
 
+**Una respuesta de la fundadora (22-dic-2026): ¿en qué base vive la contraseña?** Este
+plan se escribió con una sola base y ahora son dos. La pregunta, con sus opciones, está
+en `especificacion.md`, «Dudas», y «En qué base vive» dice qué cambia. Hasta que
+responda, solo se pueden construir T12 a T14 y T26 a T28.
+
 **Lo que necesita, y de quién.**
 
 - **«Entrar con Google», solicitud 1:** la sesión por sistema y sus ganchos;
@@ -62,12 +67,81 @@ Lo que se encontró en el código, y que el plan resuelve:
   sal que se revierte.
 - **El servidor corre en el motor de Supabase:** 256 MB y 2 segundos de CPU por pedido,
   «por confirmar» (`propuestas/donde-corre-el-sistema.md`).
-- **La bandeja de «Dar acceso» nace con lo que pide un código:** su motivo (código o
-  aviso), la cuenta a quien va y una parte cifrada opcional. Pero la vuelta de los
-  trabajos tarda hasta 5 minutos (R9), y un código vale 10.
+- **La bandeja de «Dar acceso» no sirve tal cual para un código:** la vuelta de los
+  trabajos tarda hasta 5 minutos (R9), y un código vale 10. (Cambio del 22-dic-2026:
+  tampoco trae ya el motivo «código», la cuenta ni la parte cifrada. Los suma esta
+  función, en la bandeja que toque.)
 - **El segundo paso de lo grave es la app de códigos** (`control.segundo_paso`, 02
   «Lo grave»).
 - **`account_not_linked` lleva hoy a «escríbanos a soporte».**
+
+## En qué base vive
+
+Desde el 20-dic-2026 son dos bases (`../../propuestas/bases-por-producto.md`): la
+pública `coddvisor-talento-comunidad`, que es el registro de las cuentas, y la del ERP,
+`coddvisor-gestion`, con una copia numerada de sus negocios y su gente, la ficha. La
+contraseña es la única forma de entrar que usa solo el ERP: Talento entra solo con
+Google (RF-NEG-01). (Cambio del 22-dic-2026, paso 8.)
+
+**Dónde vive cada cosa depende de la respuesta** (`especificacion.md`, «Dudas»). La tabla
+cubre la 1 y la 2; la 3, una tercera base, pediría otro plan:
+
+| Qué | Con la opción 1, la recomendada: solo en el ERP | Con la opción 2: original en el registro y copia en la ficha |
+|---|---|---|
+| `control.contrasena`, `navegador_reconocido` y `codigo_al_correo`, y sus puertas | `migraciones-gestion/`, nombradas en `paquetes/base/destinos.ts` y en la regla 6 de BD-15 como del ERP | En las dos bases, `migraciones-comun/`, registradas como comunes: el registro guarda el original y el ERP comprueba con su copia |
+| La columna `control.sesion.credencial_verificada_en` | `migraciones-comun/`, porque la tabla está en las dos. La revisión que la usa, en un disparador del ERP, aparte del de «Entrar con Google» | `migraciones-comun/` |
+| Los topes: `control.cupo_usado` e `identidad.tope_de_cupo` | `migraciones-gestion/`, nombradas también como del ERP | En las dos, registradas como comunes: cada servidor cuenta sus intentos |
+| Los números de la entrada («Las claves») y quién pide el código (`identidad.rol.pide_codigo_en_navegador_nuevo`) | Los lee el ERP. Hoy la regla 6 de BD-15 no deja que una migración suya, ni una común, llene `identidad.regla` ni cambie una fila de `identidad.rol`: o van en un catálogo propio del ERP, o la regla cambia a la vista | El mismo problema: el original se llena en la pública, y al ERP no le llega ninguna fila |
+| `CONTRASENAS_LLAVE` | Solo en el servidor del ERP | En los dos servidores |
+| La cuenta de la persona, su nombre y su correo | El registro, y su copia en el ERP | Lo mismo |
+| La bandeja de los códigos y los avisos | Una tabla propia del ERP, con otro nombre que `control.envio_de_correo`, en `migraciones-gestion/` y nombrada como del ERP | La de «Dar acceso», en el registro, que suma aquí el motivo «código», la cuenta y la parte cifrada |
+
+**Lo que deja de caber en una transacción, con cualquiera de las dos:**
+
+- **Cerrar las sesiones «en los dos sistemas»** (decisión 9, T9). Las del ERP se cierran
+  en la misma transacción que cambia la contraseña. Con la opción 1, la puerta nace en
+  `migraciones-gestion/`, y ahí la regla 6 frena una función que escribe en
+  `control.sesion`: o llama a una de identidad que ya las cierre, o la regla cambia a la
+  vista. Las de Talento viven en la otra base
+  y esperan al camino de vuelta de la ficha. Con la opción 1 se puede preguntar si hace
+  falta: la contraseña no abre Talento.
+- **Crear el acceso con contraseña desde la invitación** (decisión 18, T10, T18 y T32). La
+  invitación y la cuenta nacen en el registro. Con la opción 1, además, el enlace **deja de
+  probar el buzón**: lo firma el registro, y quien lo tome fabrica uno bueno al correo de
+  una dueña que ya existe y le pone una contraseña. Por eso el enlace solo sirve para nacer
+  el negocio. La contraseña se elige después, en el ERP, con un código a su correo, que es
+  el camino que ya existe para crearla (decisión 9).
+- **Olvidar a una persona** (decisión 14, T24). Cada base vacía lo suyo, y el pedido se
+  repite hasta que las dos confirmen (el punto 10 de la ficha).
+
+**La bandeja y el cupo de correos** (decisiones 16 y 17, T5, T20 y T34). La bandeja de «Dar
+acceso» vive en el registro. Un código no puede depender de ella: con Talento caído nadie
+podría entrar desde un equipo nuevo, que es justo lo que la separación evita. Por eso, con
+la opción 1, el ERP tiene su propia bandeja y su propio equipo de Resend, con su llave, su
+subdominio, su remitente y su cupo, como la comunidad tiene los suyos. Con un cupo
+repartido no alcanza: quien tenga la llave que vive junto a Talento gastaría los correos
+del día, y ninguna dueña entraría desde un equipo nuevo. Con una llave compartida, además,
+mandaría «su código» desde el remitente de verdad. La reserva para códigos sobra: el cupo
+entero es de la entrada. Lo crea un administrador, y comprueba que ese cupo sea aparte.
+
+**Un correo que cambia.** Quien tome el servidor de Talento alcanza el registro. Si cambia
+el correo de una dueña, la ficha lo llevaría al ERP, y con él podría pedir un código y
+elegir una contraseña. Con cualquiera de las dos opciones, un correo que llega distinto en
+la ficha **no recibe códigos hasta que la dueña lo confirme** (el punto 9 de la ficha).
+Se confirma desde una sesión que ya tiene abierta en el sistema o con un código al correo
+anterior, nunca con el dato que acaba de llegar.
+
+**El asunto del correo** nunca lleva el código.
+
+**La limpieza y el reintento** (`limpiar_la_entrada` y `enviar_correos`). Con la opción 1
+corren en un servidor de trabajos del ERP, no en el de Talento, que no puede tener una
+conexión a esta base. Lo crea el paso 11. Sin él, las huellas, los
+navegadores y los códigos se guardarían sin fin.
+
+**Qué espera.** T12 a T14 y T26 a T28 no esperan a nada de esto. Las otras 31 esperan la
+respuesta. Con ella se corrigen este plan y sus tareas, en otra solicitud, y ahí se
+cuenta cuáles esperan además a la ficha (pasos 9 y 12): con la opción 1 son, por lo menos,
+T10, T18, T24, T32 y T34, y la parte de T9 y de T11 que toca el registro.
 
 ## Lo que se construye
 
@@ -147,7 +221,7 @@ límites técnicos con nombre en `servidor/limites.ts`.
 | Llave | Propia o compartida | Por qué |
 |---|---|---|
 | `GESTION_ENTRADA_SECRETO` | Propia | De ella salen, por HKDF, las llaves de las huellas de correos e IP, la del código y la que cifra el código en la bandeja |
-| `CONTRASENAS_LLAVE` | Compartida | Cifra la huella de cada contraseña. La cuenta es una para los dos sistemas; Talento no la usa hoy |
+| `CONTRASENAS_LLAVE` | Depende de la respuesta. Con la opción 1, propia del ERP, y nunca se carga en el proyecto de Talento. Con la 2, en los dos servidores | Cifra la huella de cada contraseña. (Cambio del 22-dic-2026: antes decía «Compartida») |
 
 **Lo que el negocio cambia:** nada. RF-NEG-02 es igual en toda tienda.
 
@@ -467,6 +541,10 @@ correo probado.**
 **15. Talento no cambia, y la base lo hace cumplir.**
 - Se decidió: el complemento se monta solo si la aplicación pasa `contrasena`, y Talento
   no la pasa. Además, las puertas de la entrada exigen la llave del portero del sistema.
+- Con dos bases (22-dic-2026), Talento ya no tiene ninguna llave del ERP. Con la opción 1
+  la regla se cumple sola: en la base de Talento no hay contraseñas que abrir. Con la
+  opción 2 están ahí, y esta decisión no alcanza: quien tome ese servidor llega a la
+  tabla y a la llave que la cifra.
 - Se rompe si: alguien la pasa en Talento. La puerta de la base igual se niega, y una
   prueba lo comprueba.
 
@@ -499,6 +577,8 @@ correo probado.**
   su código hasta las 7 de la noche, cuando empieza el día de Resend.
 - Se rompe si: los códigos solos llenan el día. Entonces se paga el plan de Resend que
   sigue, y el cupo cambia con una fila.
+- **Con la opción 1 de «Dudas» sobra la reserva** (22-dic-2026): el ERP tiene su propio
+  cupo, solo para códigos y avisos.
 
 **18. Crear el acceso con contraseña desde la invitación, con su nombre** (DR,
 12-dic-2026, el nombre).
@@ -520,6 +600,11 @@ correo probado.**
 - Se rompe si: alguien reenvía el correo de la invitación a otra persona. Esa persona
   crea el acceso. Es el mismo riesgo que con Google y el correo invitado: el enlace es de
   quien tiene el buzón.
+- **Con la opción 1 de «Dudas» cambia** (22-dic-2026), y con ella T10, T18 y T32. El enlace
+  ya no pone una contraseña («En qué base vive»). El orden pasa a ser: escribe el nombre de
+  su negocio, nace, llega a la base del ERP, pide un código a su correo y elige su
+  contraseña. Quien cerró la página la crea desde `/entrar`, con «Crear una contraseña» y
+  un código (decisión 9).
 
 ## Pruebas
 
@@ -627,7 +712,7 @@ prueba.
 
 | Solicitud | Qué trae | Espera a |
 |---|---|---|
-| 1. La base y el servidor | Las tablas, las puertas, los topes, lo que suma la bandeja, la contraseña, las robadas, el complemento, crear desde la invitación, los correos, la limpieza y los documentos | Este plan en `main`, la solicitud 1 de «Entrar con Google» y la solicitud 1 de «Dar acceso». El envío de verdad y la ruta de la invitación, a la solicitud 2 de «Dar acceso» |
+| 1. La base y el servidor | Las tablas, las puertas, los topes, lo que suma la bandeja, la contraseña, las robadas, el complemento, crear desde la invitación, los correos, la limpieza y los documentos | La respuesta de la fundadora (salvo T12 a T14), este plan en `main`, la solicitud 1 de «Entrar con Google» y la solicitud 1 de «Dar acceso». El envío de verdad y la ruta de la invitación, a la solicitud 2 de «Dar acceso» |
 | 2. La web | Los componentes, los textos, los pasos de `/entrar`, crear con contraseña en `/acceso` y el cupo en la pestaña del equipo | La 1, la solicitud 2 de «Entrar con Google» y las solicitudes 3 y 4 de «Dar acceso» |
 
 ## Lo que esto le cambia a otras funciones
@@ -637,18 +722,21 @@ prueba.
   `control.entrada_por_dia` suma resultados; `/entrar` lleva el formulario bajo la línea
   «o»; en el sistema, `account_not_linked` cambia de texto; y «Salir» no borra la cookie
   del navegador.
-- **«Dar acceso por invitación»:** usa su bandeja con el motivo código o aviso, la
-  cuenta y la parte cifrada, que ya trae, y su cupo del día guarda una reserva para
-  códigos: una invitación que no cabe sale al día siguiente. `/acceso` suma «Crear mi
+- **«Dar acceso por invitación»:** con la opción 2 de «Dudas», usa su bandeja, le suma el
+  motivo «código», la cuenta y la parte cifrada, y su cupo del día guarda una reserva
+  para códigos: una invitación que no cabe sale al día siguiente. Con la 1, no la toca.
+  `/acceso` suma «Crear mi
   acceso con una contraseña». La pestaña de accesos dice el cupo del día (RF-TAL-25).
   La lista de RNF-PRI-03 dice que Resend recibe también los códigos y los avisos.
 - **Talento:** una dueña que creó su acceso con contraseña no entra a Talento con su
   Google (`account_not_linked`) hasta que exista «sumar Google a una cuenta».
 - **`empleo`:** `identidad.olvidar_cuenta`, que empleo llama, vacía además lo nuevo.
   Empleo no cambia.
+- **La ficha** (pasos 9 y 12 de `../../propuestas/bases-por-producto.md`): su punto 3
+  pregunta si la contraseña y el navegador reconocido viajan. Con la opción 1, no.
 - **«La web se publica sola»:** la función `gestion` recibe `GESTION_ENTRADA_SECRETO` y
   `CONTRASENAS_LLAVE`, y debe pasar la IP del Worker, porque los topes la usan.
-- **R9:** el servidor de trabajos suma el trabajo diario `limpiar_la_entrada`, y el
+- **R9** (con la opción 1, no el suyo sino el del ERP): el servidor de trabajos suma el trabajo diario `limpiar_la_entrada`, y el
   reintento de los códigos en `enviar_correos`. Quien una segundo trae `main`.
 - **Ajustes, cuando exista:** cambiar la contraseña y ver los navegadores usan
   `control.contrasena` y `control.navegador_reconocido`.
