@@ -541,7 +541,7 @@ cambia cambiando el requerimiento.
   situación que no lo lleva, cuando llega a la base por cualquier camino (no
   solo al responder o al retirarse), entonces la base lo rechaza; olvidar a la
   persona sí la pasa a olvidada desde cualquier situación. (Caso nuevo del
-  20-dic-2026, R28, a aprobar.)
+  20-dic-2026, R28, aprobado por FA el 22-dic-2026.)
 
 ## RF-TAL-13 La conversación
 
@@ -557,7 +557,7 @@ bloquear al negocio: desde entonces no le escribe ni le propone entrevistas, y
 su entrevista vigente con él queda cancelada por ella. Tampoco puede postular
 a los avisos de ese negocio, y el negocio deja de ver y de leer todas las
 postulaciones de ella a sus avisos, como si se hubiera retirado; lo que ella
-ve no cambia. (Cambio del 20-dic-2026, R28, a aprobar: antes, bloquear solo
+ve no cambia. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026: antes, bloquear solo
 cortaba escribir y proponer.) Los mensajes no tienen
 un tope a la vista, pero un freno contra el abuso corta a cada lado en los
 mensajes del día por postulación, en el día del local. (Cambio del
@@ -739,7 +739,7 @@ equipo: deja de mostrarse y sus entrevistas vigentes se cancelan por
 Coddvisor. Desde el retiro, el negocio ya no lee, no responde ni escribe en
 las postulaciones que el aviso recibió hasta ese momento, ni lee su
 conversación, y lee que el equipo retiró el aviso; eso sigue aunque el aviso
-vuelva a publicarse. (Cambio del 20-dic-2026, R28, a aprobar: antes, retirar
+vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el 22-dic-2026: antes, retirar
 no cortaba lo que el negocio leía ni su conversación.) Si el negocio vuelve a publicar un aviso retirado, espera otra
 vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.

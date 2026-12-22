@@ -2,10 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-20
-
-> Aprobó: pendiente. Falta aprobar primero la especificación. El plan sigue
-> la opción recomendada de cada duda; si se elige otra, cambia lo que dice
-> esa duda y nada más.
+Aprobó: FA, 2026-12-22
 
 Una sola solicitud de código. Cada hallazgo se comprobó en el código de
 `main` del 20-dic-2026, en la foto de la base (`paquetes/base/foto/empleo.sql`
@@ -26,7 +23,7 @@ y `control.sql`):
   `empleo.postulaciones_del_aviso` y `empleo.seguimiento_de_postulacion`
   tampoco.
 - `empleo.escribir_mi_mensaje` (la persona escribe) mira el bloqueo y la
-  situación de la postulación, pero no el retiro (duda 4).
+  situación de la postulación, pero no el retiro (aclaración 4).
 - `empleo.postular` revisa edad, perfil, integrante, versión, repetida y
   cupo, pero nunca `empleo.negocio_bloqueado`. Las lecturas del negocio
   tampoco lo miran: solo las puertas que escriben (CV080).
@@ -44,9 +41,9 @@ y `control.sql`):
 | **La versión retirada queda en el caso:** una columna nueva `numero_de_version_retirada` en `control.revision_del_equipo`, con su comentario, que `resolver_revision` llena al retirar con la versión que tenía la cara pública del aviso en ese momento. Una regla de la tabla la ata a la situación: llena si y solo si el caso es `retirada_por_el_equipo`. Los casos retirados que ya existan se rellenan en la misma migración con la versión más alta de sus reportes, antes de poner la regla | Una migración nueva, en la carpeta de migraciones de la base de Talento: hoy `paquetes/base/migraciones/`; si el paso 7 (#578) ya se unió, la que ese paso le dé a Talento. Fecha posterior a la última de `main` al rebasar. `-- reemplaza: empleo.resolver_revision` | RF-TAL-17 |
 | **Una sola pregunta para el retiro:** `empleo.retirada_por_el_equipo(p_negocio, p_aviso, p_numero_de_version)` dice si el equipo retiró ese aviso en esa versión o en una posterior. Lee `control.revision_del_equipo` con el índice que ya existe sobre `(negocio_id, aviso_id)` | La misma migración | RF-TAL-17 |
 | **Retirar corta:** `trabar_postulacion_del_negocio` frena con un código nuevo («aviso retirado por el equipo») cuando la postulación es de una versión retirada. Esa revisión va en una sentencia aparte, después de trabar la fila, para que vea el retiro que la hizo esperar. `seguimiento_de_postulacion` frena con el mismo código. `dia_de_cada_postulacion` deja fuera esas postulaciones, y `leer_postulaciones`, cuando alguna pedida es de una versión retirada, frena con el código nuevo antes de contar. `postulaciones_del_aviso` no las lista | La misma migración, con `-- reemplaza:` de cada función | RF-TAL-17, RF-TAL-10 |
-| **La persona tampoco escribe a un aviso retirado** (duda 4, a): `escribir_mi_mensaje` frena con un código nuevo («conversación cerrada por el retiro») | La misma migración | RF-TAL-17 |
+| **La persona tampoco escribe a un aviso retirado** (aclaración 4): `escribir_mi_mensaje` frena con un código nuevo («conversación cerrada por el retiro») | La misma migración | RF-TAL-17 |
 | **Bloquear frena postular:** `postular` frena con un código nuevo («la persona bloqueó a este negocio») si `negocio_bloqueado(cuenta, negocio del aviso)`, antes de tocar el cupo | La misma migración, `-- reemplaza: empleo.postular` | RF-TAL-13 |
-| **Bloquear esconde lo enviado:** `postulaciones_del_aviso` no lista las postulaciones de una cuenta que bloqueó al negocio; `dia_de_cada_postulacion` (y con ella `leer_postulaciones`), `seguimiento_de_postulacion`, `mensajes_del_negocio` y `responder` responden CV064, como a una retirada. Las puertas que escriben (`escribir_mensaje_del_negocio`, `proponer_entrevista`) siguen con CV080, como hoy (duda 5, a). `contacto_de_postulacion` y `cancelar_entrevista_del_negocio` no cambian: bloquear ya cancela o da por realizada cada entrevista vigente de ella con ese negocio, y sin una aceptada no hay contacto | La misma migración | RF-TAL-13, RF-TAL-10 |
+| **Bloquear esconde lo enviado:** `postulaciones_del_aviso` no lista las postulaciones de una cuenta que bloqueó al negocio; `dia_de_cada_postulacion` (y con ella `leer_postulaciones`), `seguimiento_de_postulacion`, `mensajes_del_negocio` y `responder` responden CV064, como a una retirada. Las puertas que escriben (`escribir_mensaje_del_negocio`, `proponer_entrevista`) siguen con CV080, como hoy (aclaración 5). `contacto_de_postulacion` y `cancelar_entrevista_del_negocio` no cambian: bloquear ya cancela o da por realizada cada entrevista vigente de ella con ese negocio, y sin una aceptada no hay contacto | La misma migración | RF-TAL-13, RF-TAL-10 |
 | **La base cuida el ciclo:** un disparador `ciclo` antes de insertar o cambiar `situacion` o `motivo_codigo` de `empleo.postulacion`. Al nacer: `enviada` y sin motivo. Si ni la situación ni el motivo cambian, pasa. Al cambiar: el par (antes, después) existe activo en `empleo.transicion`; si el paso pide motivo, lo trae (CV066); si no lo pide, el motivo no cambia. La única excepción es pasar a `olvidada`, que hace olvidar desde cualquier situación sin tocar el motivo. Fuera de eso, CV065, el mismo código que ya usan responder y retirar | La misma migración | RF-TAL-12 |
 | **El servidor dice el hecho:** los tres códigos nuevos en `problema.ts`, con 409, y su respuesta descrita en las rutas que los pueden dar | `modulos/empleo/servidor/problema.ts`, `rutas-de-postulaciones.ts` | RF-TAL-13, RF-TAL-17 |
 | **Los tres textos:** `talento.errores.aviso_retirado_por_el_equipo`: «Nuestro equipo retiró este aviso. Sus postulaciones ya no se pueden abrir.»; `talento.errores.conversacion_cerrada_por_retiro`: «Nuestro equipo retiró este aviso: la conversación quedó cerrada.»; y `talento.errores.usted_bloqueo_al_negocio`: «Usted bloqueó a este negocio. No puede postular a sus avisos.» | `paquetes/textos/catalogo/es-PE/talento.json` | RF-TAL-13, RF-TAL-17 |
@@ -69,7 +66,7 @@ y `control.sql`):
      retiro no la trabó porque todavía no existía, y quedaría abierta para el
      negocio retirado. También se descartó mirar solo
      `empleo.aviso.situacion = 'rechazado'`: el corte duraría lo que tarda el
-     negocio en volver a publicar (dudas, 1, b). Y una tabla aparte de cortes
+     negocio en volver a publicar, lo que la aclaración 1 descartó. Y una tabla aparte de cortes
      por aviso, que también serviría al pase de R27: hoy sumaría una tabla
      para un camino que todavía no está aprobado.
    - Se rompe si: otro camino retira un aviso sin dejar su caso con la
@@ -81,11 +78,11 @@ y `control.sql`):
      la usa R27.
 2. **Bloquear esconde en lo que lee el negocio, no en lo que escribe.**
    - Se decidió: las lecturas y responder ven la postulación como retirada
-     (CV064); escribir y proponer siguen con CV080 (duda 5, a).
+     (CV064); escribir y proponer siguen con CV080 (aclaración 5).
    - Se descartó: ponerlo en `trabar_postulacion_del_negocio`, que lo
      cubriría todo de una vez. Cambiaría CV080 por CV064 en escribir y
      proponer, y con eso los casos de RF-TAL-13 que ya pasan y la prueba de
-     carrera `bloquear-y-proponer-a-la-vez`. Es la opción b de la duda 5.
+     carrera `bloquear-y-proponer-a-la-vez`. Es lo que la aclaración 5 deja para decidir con R30.
    - Se rompe si: una puerta nueva del negocio lee la postulación sin pasar
      por estas. La prueba de la revisión adversaria recorre todas las puertas
      del negocio con un bloqueo y un retiro.
@@ -118,7 +115,7 @@ Primero cada prueba, que falla; después el código.
 
 | Capa | Archivo | Casos |
 |---|---|---|
-| Base | `paquetes/base/pruebas/retirar-corta-el-acceso.test.ts` (nuevo) | RF-TAL-17: retirado un aviso con una postulación en «Me interesa», el negocio recibe el código nuevo al leer la copia, responder, escribir, leer mensajes y ver el seguimiento, y su lista del aviso ya no la trae; vuelto a publicar y aprobado, lo de antes sigue cerrado y una postulación nueva se lee; un caso desestimado no corta nada; la persona no escribe en la conversación (duda 4, a). Retirar y escribir a la vez: el mensaje entra antes o no entra. Retirar y postular a la vez: la postulación que entra queda cortada. La regla de la tabla rechaza un caso retirado sin versión y uno no retirado con versión |
+| Base | `paquetes/base/pruebas/retirar-corta-el-acceso.test.ts` (nuevo) | RF-TAL-17: retirado un aviso con una postulación en «Me interesa», el negocio recibe el código nuevo al leer la copia, responder, escribir, leer mensajes y ver el seguimiento, y su lista del aviso ya no la trae; vuelto a publicar y aprobado, lo de antes sigue cerrado y una postulación nueva se lee; un caso desestimado no corta nada; la persona no escribe en la conversación (aclaración 4). Retirar y escribir a la vez: el mensaje entra antes o no entra. Retirar y postular a la vez: la postulación que entra queda cortada. La regla de la tabla rechaza un caso retirado sin versión y uno no retirado con versión |
 | Base | `paquetes/base/pruebas/bloqueo-y-su-postulacion.test.ts` | RF-TAL-13: bloqueado el negocio, postular a otro aviso suyo se rechaza con el código nuevo y el cupo no cambia; la otra postulación que ya tenía no sale en la lista del negocio ni se lee (CV064); escribir y proponer siguen con CV080 |
 | Base | `paquetes/base/pruebas/ciclo-de-la-postulacion.test.ts` (nuevo) | RF-TAL-12: con permiso de la puerta, pasar una retirada a «Me interesa» se rechaza (CV065); poner un motivo en «Me interesa», también; «Esta vez no» sin motivo, CV066; un paso del catálogo pasa; olvidar desde cualquier situación pasa y conserva el motivo; responder, retirar y olvidar siguen como hoy |
 | Servidor | `aplicaciones/servidor/pruebas/postulaciones.test.ts` | Los tres códigos llegan como 409 con su clave de texto y cumplen el contrato |
@@ -157,7 +154,7 @@ Primero cada prueba, que falla; después el código.
 - **R30 (enterarse a tiempo, en revisión):** sus números para el negocio
   tienen que dejar fuera, además de lo retirado y lo olvidado, lo cortado por
   un retiro y lo escondido por un bloqueo; si no, la cuenta delata el
-  bloqueo. La duda 5 se decide junto con ella.
+  bloqueo. Lo que la aclaración 5 dejó anotado se decide junto con ella.
 - **R31 (buscar y ver todo, en revisión):** la página con todos los avisos de
   un negocio sigue mostrándole a Rosa los avisos del negocio que bloqueó;
   con esta ronda, lo sabe al intentar postular (fuera de alcance de la
@@ -168,7 +165,7 @@ Primero cada prueba, que falla; después el código.
 ## Qué no cambia
 
 - Lo que ve la persona en Mis postulaciones y en una postulación, salvo que
-  no puede escribir en la conversación de un aviso retirado (duda 4).
+  no puede escribir en la conversación de un aviso retirado (aclaración 4).
 - Reportar, también desde una postulación con el negocio bloqueado.
 - Cerrar un aviso (RF-TAL-23) y pausar un negocio (RF-TAL-35).
 - El cupo y sus 10 días (RF-TAL-15).
