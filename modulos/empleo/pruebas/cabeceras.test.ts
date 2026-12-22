@@ -32,6 +32,8 @@ describe("RF-TAL-07: lo público dice cuánto se guarda en el borde", () => {
 
   for (const [que, ruta] of [
     ["los catálogos", () => "/api/talento/publico/catalogos"],
+    // RF-TAL-32: la lista de distritos de un país, aunque aún esté vacía.
+    ["la lista de distritos de un país", () => "/api/talento/publico/paises/XA/distritos"],
     ["la lista", () => "/api/talento/publico/avisos"],
     ["la ficha de un aviso a la vista", () => `/api/talento/publico/avisos/${visible}`],
   ] as const)
