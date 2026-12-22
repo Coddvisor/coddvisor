@@ -70,9 +70,8 @@ const COLA = 'M170 238C192 244 220 242 230 222C238 204 236 184 228 172C223 165 2
 const CABEZA_OREJAS_AFUERA = 'M15 59.5V37C15 33 13.2 30 12.6 27C11.8 22.4 15.8 19.8 19.8 22.4L35.5 33.2C38.6 35.4 40.5 36.3 43.5 36.3H56.5C59.5 36.3 61.4 35.4 64.5 33.2L80.2 22.4C84.2 19.8 88.2 22.4 87.4 27C86.8 30 85 33 85 37V59.5C85 75 74 84.5 60 84.5H40C26 84.5 15 75 15 59.5Z';
 
 // Una cola a partir de su línea del medio: cada nudo lleva su ancho. Así el grosor no salta y la cola se corrige
-// moviendo nudos. Devuelve su contorno, con la punta redonda. Su arranque queda recto, porque casi siempre va
-// escondido detrás del cuerpo; con «dosPuntas» también es redondo.
-const cinta = (nudos, { dosPuntas = false } = {}) => {
+// moviendo nudos. Devuelve su contorno, con la punta redonda. Su arranque queda recto: va escondido detrás del cuerpo.
+const cinta = (nudos) => {
   const ultimo = nudos.length - 1;
   const rumbo = (dx, dy) => { const largo = Math.hypot(dx, dy); return [dx / largo, dy / largo]; };
   const hacia = nudos.map((_, i) => rumbo(nudos[Math.min(i + 1, ultimo)][0] - nudos[Math.max(i - 1, 0)][0], nudos[Math.min(i + 1, ultimo)][1] - nudos[Math.max(i - 1, 0)][1]));
@@ -87,8 +86,7 @@ const cinta = (nudos, { dosPuntas = false } = {}) => {
     return `C${xy([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6])} ${xy([p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6])} ${xy(p2)}`;
   }).join('');
   const afuera = lado(1), adentro = lado(-1).reverse(), punta = redondo(nudos[ultimo][2] / 2);
-  const arranque = redondo(nudos[0][2] / 2);
-  return `M${xy(afuera[0])}${curva(afuera)}A${punta} ${punta} 0 0 0 ${xy(adentro[0])}${curva(adentro)}${dosPuntas ? `A${arranque} ${arranque} 0 0 0 ${xy(afuera[0])}` : ''}Z`;
+  return `M${xy(afuera[0])}${curva(afuera)}A${punta} ${punta} 0 0 0 ${xy(adentro[0])}${curva(adentro)}Z`;
 };
 // El recorrido de una cola, por tramos, desde un punto y un rumbo (en grados; 0 es hacia la derecha y los negativos
 // giran hacia arriba). Cada tramo dice cuánto mide, cuántos grados gira por unidad al empezar y al terminar, y su ancho
