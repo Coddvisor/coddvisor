@@ -279,7 +279,7 @@ el mismo día que se aprueba.
 | 7 | **Hecho el 20-dic-2026** (`../funciones/2026-12-20-cada-migracion-dice-su-base/`). Cada migración nueva dice para qué base es por la carpeta donde vive: `paquetes/base/migraciones/` queda cerrada con lo ya despachado, y lo nuevo va en `migraciones-comun/` (las dos bases), `migraciones-talento-comunidad/` (la pública) o `migraciones-gestion/` (la del ERP), con un sello por base. Se separaron también la siembra del país, la base de pruebas, la foto y el verificador, y la máquina revisa la regla 6 de BD-15. La base del ERP nace ya sin Talento: su primera migración le retira el esquema `empleo`, las 13 tablas de control de Talento y su rol de puertas, que el paso 11 iba a retirar. El migrador que hoy toca la base real lleva lo mismo que antes. (Cambio del 20-dic-2026: antes el plan era dejar `migraciones/` para la de Talento y lo común, y sumar una sola carpeta para el ERP) | Sesiones, con solicitud | La próxima tabla del ERP, y el paso 11 |
 | 8 | **Hecho el 22-dic-2026.** Los diez planes de «Planes aprobados que suponían una sola base» dicen en qué base vive cada cosa, en qué carpeta va cada migración, qué deja de caber en una transacción y qué tareas esperan. Queda una pregunta para la fundadora: en qué base vive la contraseña (`../funciones/2026-12-12-correo-y-contrasena/especificacion.md`, «Dudas») | Sesiones, con solicitud | Las tareas que esa lista nombra |
 | 9 | Ensayar si una cuenta puede nacer en otra base. Después, especificar y planear la ficha | Sesiones | El paso 12 |
-| 10 | Darle al ERP su propio programa en Cloudflare. Hoy `app.coddvisor.com` y `comunidad.coddvisor.com` comparten el mismo (`coddvisor-app`), y un error ahí puede tumbar a los dos. Cambia la decisión 1 del plan «La web se publica sola». Ahora cuesta menos: en app.coddvisor.com solo hay una página de espera | Sesiones; un administrador muda el dominio | La T10 de «La web se publica sola» |
+| 10 | Darle al ERP su propio programa en Cloudflare. Hoy `app.coddvisor.com` y `comunidad.coddvisor.com` comparten el mismo (`coddvisor-app`), y un error ahí puede tumbar a los dos. Cambió la decisión 1 del plan «La web se publica sola». Ahora cuesta menos: en app.coddvisor.com solo hay una página de espera | Sesiones; un administrador muda el dominio | La T9 de «La web se publica sola» |
 | 11 | Crear la organización del ERP y `coddvisor-gestion`, y preparar la base: su migrador (que lleve `migracionesDe("gestion")` con su sello), sus roles, sus secretos y sus flujos, y la salida para una migración común que se aplicó en una base real y falla en la otra. Retirar de la base pública las 9 tablas del ERP que esperan ahí (las 6 de medios de cobro y las 3 de los módulos), con `-- contraer:`, después de contar sus filas; dos de medios de cobro son libros, y BD-10 no deja retirarlos sin más. Crear también su función de trabajos con su reloj, que hoy existe solo en el proyecto de Talento: sin ella nadie va a buscar la ficha, ni reintenta un código, ni limpia lo vencido. Poner la llave de solo lectura del conector para esta base (RNF-SEG-05). Sumar la base a `banco-de-datos-personales.md`, a `datos-personales.md`, a `../consultas/destinatarios.json` y al aviso de privacidad del sistema. (Cambio del 20-dic-2026: el retiro de Talento de la base del ERP se adelantó al paso 7) | Administrador crea; sesiones preparan | Publicar `gestion` por primera vez |
 | 12 | Construir la ficha con su camino de vuelta, el pase, las llaves propias del ERP, lo que falta de «Dar acceso por invitación» y la pantalla para quitar un acceso, que hoy tiene su ruta pero no su pantalla | Sesiones, con revisión adversaria | El primer negocio en el ERP |
 | 13 | Encender en `coddvisor-gestion` la recuperación al minuto (RNF-SEG-04) y su copia propia de cada noche, y ensayar la restauración. Encender también la recuperación al minuto de `coddvisor-talento-comunidad`, que antes pasa a Small (decidido el 20-dic-2026). Ensayo general, con vender ya construido: se corta una hora la conexión del ERP con el registro, sin apagar Talento; después, el registro lento y una ficha que llega tarde, mientras otro programa entra y vende (RNF-DIS-04). Talento saturado se ensaya en una copia, nunca en la base abierta al público | Administrador enciende; sesiones ensayan; la fundadora aprueba el resultado | El primer negocio en el ERP |
@@ -436,8 +436,8 @@ del ERP, esperan además al paso 11.
 | `2026-12-12-abrir-y-cerrar-la-caja` | La caja se sembraba al nacer el negocio y al sumar un local, que quedan en la otra base. Ahora se siembra al entrar al ERP (su D13) | Ninguna. Esperaban al paso 7, ya hecho. Su T9 pasa antes las pruebas del servidor del sistema a la base del ERP, y de ella dependen las rutas de gastos y de ventas. Sembrar la caja de un local que se suma después espera a la ficha |
 | `2026-12-12-entro-y-salio` | En qué base van sus tablas. Un permiso que depende de una regla de la tienda se lee con una pieza propia de cada base (D7), y el vuelto se cuida sin cambiar una de las 9 tablas (D20) | Ninguna. Esperaban al paso 7, ya hecho |
 | `2026-12-11-gastos-y-compras` | En qué base van sus tablas, sus permisos y sus semillas | Ninguna. Esperaban al paso 7, ya hecho |
-| `2026-12-12-de-donde-llega-cada-negocio` | Nada de su base: sus tablas son del registro y anotan en la misma transacción en que nace el negocio. Solo su texto | Ninguna nueva. T17, T19 y T20 esperan con la T28 de «Dar acceso» |
-| `2026-12-12-correo-y-contrasena`, con su decisión 15 | Dónde vive la contraseña: es la pregunta para la fundadora. El plan dice qué cambia con cada opción | Todas menos T12 a T14 y T26 a T28, hasta que ella responda. Con su respuesta se cuenta cuáles esperan además a los pasos 9 y 12 |
+| `2026-12-12-de-donde-llega-cada-negocio` | Nada de su base: sus tablas son del registro y anotan en la misma transacción en que nace el negocio. Solo su texto | Por las dos bases, solo T17, T19 y T20, con la T28 de «Dar acceso». Casi todas las demás esperan a su T7, que no espera a la ficha |
+| `2026-12-12-correo-y-contrasena`, con su decisión 15 | Dónde vive la contraseña: es la pregunta para la fundadora. El plan dice qué cambia con la 1 y con la 2 | Todas menos T12 a T14 y T26 a T28, hasta que ella responda. Con su respuesta se cuenta cuáles esperan además a los pasos 9 y 12 |
 | `2026-12-10-acceso-entre-sistemas` | El equipo y sus pedidos viven en el registro. El pase no sirve para el equipo | Ninguna. Que un pedido abra de verdad el ERP espera a los pasos 9 y 12 |
 
 **Lo que el paso 8 le deja a la especificación de la ficha** (paso 9), además de
@@ -468,6 +468,10 @@ los 10 puntos de «La ficha»:
   (`identidad.regla`, `identidad.rol`, `configuracion.plan` y
   `configuracion.derecho`). Hoy la regla 6 de BD-15 no deja que las
   llenen ni una migración suya ni una común.
+- En qué carpeta nace la puerta que recibe la ficha, y cómo se corrige en el ERP una
+  función que escribe en una tabla de las cuentas. La misma regla frena hoy a las dos,
+  en la común y en la del ERP, porque lee también el cuerpo de cada función. La
+  especificación propone cómo cambia, a la vista.
 - Desde dónde se envían los correos del sistema: su bandeja y su llave viven en el
   registro, junto a Talento.
 
@@ -476,7 +480,8 @@ dicen su base. No se corrigieron aquí:
 
 - `2026-12-11-la-web-arranca`: su T5 crea `configuracion.fila_del_menu`, que no
   tiene dueño en `paquetes/base/destinos.ts`. Se propone que sea del ERP y nazca en
-  `migraciones-gestion/`. «Entró y salió» y «Gastos y compras» dependen de eso.
+  `migraciones-gestion/`. «Entró y salió», «Gastos y compras» y «Medios de cobro» dependen
+  de eso.
 - `2026-12-10-semana-del-negocio` y `2026-12-11-primeros-pasos-y-avisos`: crean el
   esquema `constancia`, que tampoco tiene dueño.
 

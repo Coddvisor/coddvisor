@@ -17,7 +17,7 @@ T32 y T34 a T37. T16 y T36 se reescriben con ella (el plan, decisión 6). Las de
 siguen. Por eso la solicitud 1 y la 2 van cada una en dos partes (el plan, «En qué
 solicitudes va»).
 
-**Dónde van las migraciones:** T2, T12, las columnas de T7 y T14 en tablas que están en
+**Dónde van las migraciones:** T2, las columnas de T7 y T14 en tablas que están en
 las dos bases y los permisos de T4, T14 y T18 sobre ellas, en
 `paquetes/base/migraciones-comun/`; las demás, en `migraciones-talento-comunidad/`, con
 su línea en `DERIVA_PERMITIDA` (el plan, «En qué base vive»). (Cambio del 22-dic-2026.)

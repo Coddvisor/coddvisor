@@ -83,7 +83,8 @@ pública `coddvisor-talento-comunidad`, que es el registro de las cuentas, y la 
 contraseña es la única forma de entrar que usa solo el ERP: Talento entra solo con
 Google (RF-NEG-01). (Cambio del 22-dic-2026, paso 8.)
 
-**Dónde vive cada cosa depende de la respuesta** (`especificacion.md`, «Dudas»):
+**Dónde vive cada cosa depende de la respuesta** (`especificacion.md`, «Dudas»). La tabla
+cubre la 1 y la 2; la 3, una tercera base, pediría otro plan:
 
 | Qué | Con la opción 1, la recomendada: solo en el ERP | Con la opción 2: original en el registro y copia en la ficha |
 |---|---|---|
@@ -98,7 +99,10 @@ Google (RF-NEG-01). (Cambio del 22-dic-2026, paso 8.)
 **Lo que deja de caber en una transacción, con cualquiera de las dos:**
 
 - **Cerrar las sesiones «en los dos sistemas»** (decisión 9, T9). Las del ERP se cierran
-  en la misma transacción que cambia la contraseña. Las de Talento viven en la otra base
+  en la misma transacción que cambia la contraseña. Con la opción 1, la puerta nace en
+  `migraciones-gestion/`, y ahí la regla 6 frena una función que escribe en
+  `control.sesion`: o llama a una de identidad que ya las cierre, o la regla cambia a la
+  vista. Las de Talento viven en la otra base
   y esperan al camino de vuelta de la ficha. Con la opción 1 se puede preguntar si hace
   falta: la contraseña no abre Talento.
 - **Crear el acceso con contraseña desde la invitación** (decisión 18, T10, T18 y T32). La
@@ -131,7 +135,7 @@ anterior, nunca con el dato que acaba de llegar.
 
 **La limpieza y el reintento** (`limpiar_la_entrada` y `enviar_correos`). Con la opción 1
 corren en un servidor de trabajos del ERP, no en el de Talento, que no puede tener una
-conexión a esta base. Hoy ningún paso lo crea: se suma al paso 11. Sin él, las huellas, los
+conexión a esta base. Lo crea el paso 11. Sin él, las huellas, los
 navegadores y los códigos se guardarían sin fin.
 
 **Qué espera.** T12 a T14 y T26 a T28 no esperan a nada de esto. Las otras 31 esperan la

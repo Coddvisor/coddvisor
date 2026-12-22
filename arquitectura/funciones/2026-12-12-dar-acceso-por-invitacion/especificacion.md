@@ -83,8 +83,9 @@ correo. Alguien del equipo habló con ella y decide darle acceso.
      nota. Queda que hubo una invitación, quién la envió, cuándo y cómo terminó.
 4. **Rosa abre la invitación.** Ve «Su acceso está listo», con su correo, y crea su
    acceso con el Google de ese correo. Cuando llegue «Correo y contraseña»,
-   también puede elegir una contraseña, sin otro código: el enlace ya probó que
-   el correo es suyo.
+   también podrá usar una contraseña. Si la elige aquí mismo, o después con un código
+   a su correo, depende de en qué base viva la contraseña (la pregunta está en sus
+   «Dudas»).
    - Si entra con otro Google, no se crea nada. Le dice cuál es el correo invitado
      y le deja intentar otra vez.
    - Si la invitación venció, se usó o se canceló, el título lo dice y le ofrece

@@ -88,7 +88,7 @@ el ERP. (Cambio del 22-dic-2026, paso 8.)
 | Qué | Base | Carpeta de `paquetes/base/` |
 |---|---|---|
 | El negocio cabe sin RUC ni dirección (T2) | Las dos: la copia del ERP tiene que admitir las mismas filas | `migraciones-comun/`, con `-- contraer:` |
-| Ordenar la parte común de `identidad.abrir_negocio` (T12) | Las dos | `migraciones-comun/` |
+| Ordenar la parte común de `identidad.abrir_negocio` (T12) | El registro. Escribe en tablas de las cuentas, y la revisión de la regla 6 frena una común que las llena, también desde el cuerpo de una función. La del ERP queda como está: ahí no nace ningún negocio | `migraciones-talento-comunidad/`. `abrir_negocio` y la función interna llevan su línea en `DERIVA_PERMITIDA` |
 | La situación tributaria y lo que se ofrece al registrarse (T4 y T5) | El registro | `migraciones-talento-comunidad/`. Las tablas ya tienen dueño en `paquetes/base/destinos.ts`; `anotar_situacion`, `oferta_del_registro` y `revisar_oferta` se suman a `FUNCIONES`, como de las cuentas, y a la regla 6 de BD-15 |
 | La invitación, lo anotado, la bandeja del correo, las claves de `identidad.regla` y la parte `invitaciones` (T7) | El registro | `migraciones-talento-comunidad/` |
 | Las puertas del equipo y de la dueña, la puerta del alta, vencer, olvidar y la bandeja (T8 a T10 y T13 a T18) | El registro: nombran la invitación, que solo existe ahí | `migraciones-talento-comunidad/` |
@@ -193,8 +193,8 @@ skill `sistema-de-diseno`.
 |---|---|---|
 | `GESTION_CORREO_LLAVE` | En los trabajos del registro, donde está la bandeja | Envía. Es una llave que solo envía y solo desde el subdominio del sistema: el programa de Talento no la lee, pero vive en su mismo proyecto (ver «Riesgos») |
 | `GESTION_CORREO_REMITENTE` | En los trabajos. No es secreta | La dirección que firma, del subdominio propio del sistema |
-| `GESTION_CORREO_AVISOS_SECRETO` | En el servidor que atienda los avisos (lo dice la ficha) | Comprueba la firma de los avisos de Resend |
-| `GESTION_ORIGEN` | Ya existe. Ahora también en los trabajos | El enlace del correo |
+| `GESTION_CORREO_AVISOS_SECRETO` | En el servidor de Talento, que es el del registro (T26) | Comprueba la firma de los avisos de Resend |
+| `ACCESO_ORIGEN` (nombre por confirmar) | En los trabajos del registro. No es secreta | La dirección de `/acceso`, que va en el enlace del correo. Su valor lo dice la ficha. (Cambio del 22-dic-2026: antes era `GESTION_ORIGEN`, la dirección del ERP) |
 
 **Lo que cambia el negocio:** nada. **Lo que cambia Coddvisor sin tocar el programa,**
 con una migración que aprueba un administrador: los días que vale la invitación, el
@@ -313,9 +313,9 @@ Resend** (DR, 12-dic-2026).
   con el Google invitado llega a su invitación, porque la web la busca antes de decir
   que no tiene acceso. Quien ya tiene cuenta entra con la misma, porque Google la
   reconoce por su identificador y un Google distinto no se une por el correo.
-  «Correo y contraseña» suma otra forma de probar el buzón, con un código o con este
-  mismo enlace, que le pone una contraseña a esa cuenta sin unirle otro Google (su
-  decisión 10). Después de Google el enlace ya no hace falta: la
+  «Correo y contraseña» suma otra forma de probar el buzón, con un código, sin unirle
+  otro Google a la cuenta (su decisión 10). Si también sirve este enlace depende de en
+  qué base viva la contraseña (su «Dudas»). Después de Google el enlace ya no hace falta: la
   invitación se encuentra por el correo de la cuenta. Con otro Google se vuelve a
   `/acceso` con el correo invitado a la vista.
 - Se descartó: pedir el enlace para crear la cuenta, porque quien entra por `/entrar`
@@ -445,8 +445,8 @@ el tope).
   contando los reenvíos y por el día UTC: alcanza para la meta de hoy (unos 16
   negocios al mes) y frena a una cuenta robada.
 - Se descartó: tomar el país del servidor, que sería una constante. Un tope de 50, que
-  deja a una cuenta robada gastar la mitad del cupo gratis del día, que comparten los
-  códigos de «Correo y contraseña».
+  deja a una cuenta robada gastar la mitad del cupo gratis del día, que compartirían los
+  códigos de «Correo y contraseña» si usan esta misma bandeja.
 - Se rompe si: un país se ofrece sin su paquete sembrado. La oferta lo revisa al
   habilitarlo.
 
@@ -547,8 +547,8 @@ igual.
   acepta como prueba de que alguien recibe ese correo, ni le abre con ella una cuenta que
   ya existe.
 - **Google caído.** La dueña lee en `/acceso` que Google no respondió y puede
-  reintentar. Cuando exista «Correo y contraseña», crea una contraseña desde el mismo
-  enlace.
+  reintentar. Cuando exista «Correo y contraseña», podrá entrar con una; cómo la crea
+  depende de en qué base viva (su «Dudas»).
 - **Un correo que ya salió y se cancela.** El correo llega, pero el enlace dice que se
   canceló.
 - **Una persona sin ayuda.** Si la dueña entra con otro Google, ve cuál es el correo
@@ -561,10 +561,11 @@ igual.
   con los primeros 20.
 - **Cien mil negocios.** Es una invitación por negocio, uno a tres envíos cada una, y lo
   anotado crece con cada acción. Todo va por cursor, con índices parciales sobre lo
-  pendiente. Con los códigos y los avisos de «Correo y contraseña», la bandeja suma
+  pendiente. Si los códigos y los avisos de «Correo y contraseña» usan esta bandeja, suma
   unos 4 millones de envíos al año (unos 350 000 al mes). Sus filas no guardan nada
-  personal después de vaciarse, y se parte por fecha cuando pase el millón de filas. El tope por día es un freno: con cientos de negocios al mes, hay que
-  volver a mirar esta función (sección 15 de la brújula).
+  personal después de vaciarse, y se parte por fecha cuando pase el millón de filas. El
+  tope por día es un freno: con cientos de negocios al mes, hay que volver a mirar esta
+  función (sección 15 de la brújula).
 - **Un segundo país.** Trae sus situaciones, su zona y su catálogo de textos. Se ofrece
   con una fila. El enlace, la huella y el tope no dependen del país.
 
@@ -631,7 +632,9 @@ otra rama.
 - **«La web arranca» (FE y FA):** la situación tributaria de la empresa ya existe como dato
   con fecha, y el menú no la lee: sale por los módulos encendidos y los permisos
   (RF-PLA-01). Sus pruebas de que pasar de sin RUC al Nuevo RUS no cambia el menú
-  (T24 y T55 de su `tareas.md`) usan `configuracion.anotar_situacion` y esperan a T4.
+  (T24 y T55 de su `tareas.md`) usan `configuracion.anotar_situacion` y esperan a T4. Si
+  el menú nace en la base del ERP, como se propone, esperan además al paso 12, que lleva
+  ahí la situación tributaria.
 
 ## Skills y revisores
 

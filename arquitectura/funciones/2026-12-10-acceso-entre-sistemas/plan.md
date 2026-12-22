@@ -19,8 +19,9 @@ sola.)
 | Qué | Dónde vive | Carpeta de `paquetes/base/` |
 |---|---|---|
 | Las tablas del equipo, los sistemas, los pedidos, lo anotado y las operaciones (T2 a T6, hechas) | El original, en el registro. Se despacharon a las dos, y en la del ERP quedan vacías | `migraciones/`, ya cerrada |
-| Las puertas y las lecturas que faltan (T11 y T12) | Las dos, con el mismo texto: son funciones de las cuentas | `migraciones-comun/`. Si una nombra algo que solo existe en la pública, como `control.lectura_del_equipo`, va en `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA` |
-| Vaciar los pedidos y lo anotado (T15): una función de identidad, con sus permisos | Las dos, como sus tablas | `migraciones-comun/` |
+| Las lecturas que faltan (T12) | Las dos, con el mismo texto: son funciones de las cuentas | `migraciones-comun/`. Si una nombra algo que solo existe en la pública, como `control.lectura_del_equipo`, o si anota en una tabla de las cuentas, va en `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA` |
+| La puerta `suspender_en_todos` (T11) | El registro. Escribe en tablas de las cuentas, y la revisión de la regla 6 frena una común que las llena, también desde el cuerpo de una función | `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA` |
+| Vaciar los pedidos y lo anotado (T15): una función de identidad, con sus permisos | El registro, por lo mismo: ahí están las filas | `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA` |
 | La fase nueva de `empleo.anonimizar_vencidos`, que la llama, y el permiso de ejecutarla (T15) | El registro: `empleo` es de Talento, y su rol no existe en el ERP | `migraciones-talento-comunidad/` |
 
 **Ninguna tarea espera.** Hoy el único sistema con aplicación para el equipo es Talento, y
