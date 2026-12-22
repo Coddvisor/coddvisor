@@ -96,14 +96,14 @@ app.post("/__prueba/google-caido", async (c) => {
   return c.json({ caido: google.caido });
 });
 app.post("/__prueba/equipo", async (c) => {
-  const { correo } = (await c.req.json()) as { correo: string };
+  const { correo, rol = "revisor" } = (await c.req.json()) as { correo: string; rol?: string };
   // Solo las personas inventadas de la prueba, y como dueño de la base de prueba.
   if (!PERSONAS_DE_PRUEBA.some((p) => p.correo === correo)) return c.json({}, 400);
   await pg.exec("reset role");
   try {
     await pg.query(
-      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), id, 'revisor', now() - interval '1 minute', 'talento', 'piso' from control.cuenta where correo = $1",
-      [correo],
+      "insert into control.equipo_coddvisor (id, cuenta_id, rol_del_equipo, vigente_desde, sistema, origen) select nucleo.uuid_nuevo(), id, $2, now() - interval '1 minute', 'talento', 'piso' from control.cuenta where correo = $1",
+      [correo, rol],
     );
   } finally {
     await pg.exec("set role coddvisor_autenticacion");

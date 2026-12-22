@@ -52,6 +52,8 @@ export interface ClienteWeb {
   operar<T>(clave: string, ruta: string, opciones: OpcionesDeLaOperacion): Promise<Respuesta<T>>;
   /** Al salir u olvidar la cuenta: no queda nada de ella en la memoria de la página. */
   olvidarOperaciones(): void;
+  /** Sin respuesta, o un 5xx que no es del servidor (lo respondió el camino): no se sabe si se hizo. */
+  quedoSinSaberse(r: Respuesta<unknown>): boolean;
   /**
    * Entrar con Google y volver a una página de la web. Si sale bien, el navegador
    * se va a Google y no vuelve de aquí; si no, devuelve la clave del error para decirlo.
@@ -87,10 +89,14 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
     };
   }
 
+  function quedoSinSaberse(r: Respuesta<unknown>): boolean {
+    return !r.ok && (r.estado === 0 || (r.estado >= 500 && r.clave === claves.algoFallo));
+  }
+
   // El número se crea una vez por intento y se reusa hasta que el servidor
-  // responde. Cualquier respuesta, buena o mala, lo renueva; una falla de red
-  // no, porque el pedido pudo llegar y la respuesta perderse: el reintento lleva
-  // el mismo número y el servidor no lo hace otra vez.
+  // responde. Cualquier respuesta suya, buena o mala, lo renueva; una falla de red
+  // o un 502 o 504 del camino no, porque el pedido pudo llegar y la respuesta
+  // perderse: el reintento lleva el mismo número y el servidor no lo hace otra vez.
   //
   // Vive en la memoria de la página, no en un componente: sobrevive a salir y
   // volver a la pantalla, y a un cargador del enrutador que corre otra vez. Un
@@ -109,8 +115,8 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
     const opId = antes?.firma === firma ? antes.opId : crypto.randomUUID();
     pendientes.set(clave, { firma, opId });
     const r = await pedir<T>(ruta, { metodo, cuerpo: { ...cuerpo, opId } });
-    // Estado 0: el pedido ni salió o la respuesta no llegó. Se guarda para reintentar.
-    if (r.estado !== 0) pendientes.delete(clave);
+    // Sin saber si se hizo, el número se guarda para reintentar.
+    if (!quedoSinSaberse(r)) pendientes.delete(clave);
     return r;
   }
 
@@ -136,5 +142,5 @@ export function crearClienteWeb({ claves, rutaDeEntrar }: OpcionesDelCliente): C
     return r.ok ? claves.algoFallo : r.clave;
   }
 
-  return { pedir, operar, olvidarOperaciones, entrarConGoogle };
+  return { pedir, operar, olvidarOperaciones, entrarConGoogle, quedoSinSaberse };
 }

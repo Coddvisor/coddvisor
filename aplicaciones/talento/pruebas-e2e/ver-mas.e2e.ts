@@ -37,10 +37,8 @@ async function abrirElDe37(page: Page, fichaResponde: 404 | 503): Promise<string
   await page.goto("/");
   await page.getByRole("button", { name: texto("talento.publico.mas") }).click();
   await expect(puesto(page, 37)).toBeVisible();
-  await page
-    .getByRole("link", { name: texto("talento.publico.ver") })
-    .nth(36)
-    .click();
+  // En el teléfono no hay lado: tocar la tarjeta abre la página del aviso.
+  await page.getByRole("listitem").getByRole("link", { name: "Puesto 37", exact: true }).click();
   await expect(page).toHaveURL(/\/aviso\/puesto-37$/);
   return pedidas;
 }
@@ -64,9 +62,7 @@ test("RF-TAL-07: al abrir un aviso de la segunda página y volver, la lista sigu
 
 test("RF-TAL-31: si el aviso ya no existe, al volver ya no está en la lista", async ({ page }) => {
   await abrirElDe37(page, 404);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    texto("talento.no_existe.titulo"),
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.enlace.no_esta"));
 
   await page.goBack();
   await expect(puesto(page, 38)).toBeVisible();

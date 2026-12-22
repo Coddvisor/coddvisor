@@ -114,7 +114,7 @@ describe("RF-TAL-09 y RF-TAL-16: retirar y olvidarme", () => {
     expect(antes.sePuedeRetirar).toBe(true);
     const retirada = await p.n.pedir(`/api/talento/mis-postulaciones/${id}/retirar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), desde: "enviada" }),
     });
     expect(retirada.status).toBe(200);
     const despues = (await (await p.n.pedir(`/api/talento/mis-postulaciones/${id}`)).json()) as {
