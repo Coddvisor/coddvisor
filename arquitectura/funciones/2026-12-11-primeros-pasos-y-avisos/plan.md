@@ -43,7 +43,8 @@ del 22-dic-2026: antes este plan suponía una sola base.)
 | La lista de pasos del Perú, versión 1 (A, T11), y el importe de la alerta en soles (K, T15) | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts`. Antes decía «por migración», y ninguna fila de un país va en una (lo dice `paquetes/paises/pe/semillas.ts`) |
 | La fila del experimento (J, T34) | La del ERP | `migraciones-gestion/`: no es de un país |
 | `identidad.sistema_desde()`: desde cuándo tiene el negocio abierto el sistema, por su primer período en `control.sistema_del_negocio` (decisión 11) | El original, en el registro. El ERP lee la copia que trae la ficha | `migraciones-gestion/`, sumada a `FUNCIONES` de `paquetes/base/destinos.ts` y a la regla 6 de BD-15 (`../../bases/02-base-de-datos.md`) como del ERP. No recibe parámetros: toma el negocio abierto, porque esa tabla no tiene seguridad por fila. La ejecuta solo el rol de la constancia |
-| `constancia.lectura_de_la_medicion`: qué persona del equipo leyó la medición (T22) | La del ERP, junto a la medida | `migraciones-gestion/`, de clase control, sumada a la lista cerrada de BD-16. No sirve `control.lectura_del_equipo`: es de Talento, y la base del ERP no la tiene. Lleva sus mismas reglas: solo se anexa y la cuenta se vacía a los 2 años |
+| `constancia.lectura_de_la_medicion`: qué persona del equipo leyó la medición (T22) | La del ERP, junto a la medida | `migraciones-gestion/`, de clase control, sumada a la lista cerrada de BD-16. No sirve `control.lectura_del_equipo`: es de Talento, y la base del ERP no la tiene. Lleva sus mismas reglas: solo se anexa, y la cuenta se vacía pasado un plazo, que es un dato del ERP (2 años de fábrica) |
+| La llave de los seudónimos de la medición (T22) | La del ERP | `migraciones-gestion/`. La genera la base y la lee solo la puerta de la medición, como la llave del portero (`control.llave_del_portero`). No cambia: si cambiara, un negocio no se podría seguir de una semana a otra |
 
 No se crea ningún permiso. Del país, la lista lee el de la empresa, que viaja en la ficha.
 Hoy ninguna tabla guarda el rubro: si nace en el registro, tiene que viajar también. Un
@@ -64,21 +65,22 @@ esperan solo estas:
   equipo están vacías, y el pase de una base a la otra no sirve para el equipo. Si entra,
   cómo y con qué permiso, lo dice la especificación de la ficha. También cuánto se guarda
   la medida. Esperar no pierde nada: la medida de cada semana se guarda desde T19.
-- **Que los barridos corran solos (T17, T19 y T20), al paso 11**, que crea la función de
-  trabajos del ERP con su reloj. Construirlos y probarlos no espera.
+- **Que los eventos se entreguen solos (T16 y T18) y los barridos corran solos (T17, T19 y
+  T20), al paso 11**, que crea la función de trabajos del ERP con su reloj. Construirlos y
+  probarlos no espera.
 - **T16 y T21** se prueban sobre la base del ERP con lo que trae la T9 de «Abrir y cerrar
   la caja», que de todos modos va antes.
 - Llegar a una base real espera al paso 11, que además suma esta finalidad al aviso de
   privacidad y al banco de datos. En los negocios reales, el sorteo usa la fecha que trae
   la ficha, del paso 12. T34 espera además a que el aviso de privacidad anuncie la
-  medición.
+  medición y a la T32 de la primera parte.
 
 ## Lo que se construye
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
 | A | Los pasos como datos: la lista por país y rubro, con su versión, y sus pasos con un criterio de una lista cerrada (`al_iniciar`, `catalogo_cargado`, `primera_venta`, `primera_caja_cerrada`, `primer_cierre_honesto`, `ventas_netas`, `semana_cumplida`), su umbral y la función que pide (la caja) | `constancia.lista_de_pasos`, `constancia.paso_de_lista` (catálogo), sembrados para PE versión 1 por `paquetes/paises/pe/semillas-de-gestion.ts` | RF-CST-04, RNF-CFG-01 |
-| B | El inicio del negocio: cuándo se entró por primera vez a él en el sistema, con la versión de la lista que le toca, fijada (decisión 11) | `constancia.inicio_del_negocio` (custodia), `constancia.anotar_inicio()`, llamada desde `darLoDeFabrica` (`aplicaciones/servidor/src/gestion.ts`) | RF-CST-04, RF-CST-08 |
+| B | El inicio del negocio: cuándo se anotó y por qué (al entrar por primera vez, con un evento o en el repaso), con la versión de la lista que le toca, fijada (decisión 11) | `constancia.inicio_del_negocio` (custodia), `constancia.anotar_inicio()`, llamada desde `darLoDeFabrica` (`aplicaciones/servidor/src/gestion.ts`) | RF-CST-04, RF-CST-08 |
 | C | Los pasos reconocidos, una vez por negocio y por código | `constancia.paso_reconocido` (libro), clave única `(tenant_id, paso_codigo)` | RF-CST-04 |
 | D | Las reglas puras de los pasos: `evaluarPasos`, `pasosVisibles` (sin caja, sin los pasos de la caja) y `ventasNetas` | `modulos/constancia/dominio/pasos.ts` | RF-CST-04 |
 | E | La puerta `constancia.reconocer_paso` y los manejadores de los eventos de catálogo, ventas, tesorería y la propia semana cumplida; el barrido diario de los hitos de cantidad, al terminar el día de la sede | `modulos/constancia/servidor/` | RF-CST-04 |
@@ -135,8 +137,9 @@ grupo no cambia, y que ningún aviso usa los niveles urgentes del teléfono.
   (atiende, feriado, cerrado, antes del alta y situación), y `Celebracion`.
 - **De la ola 0:** el libro de ajustes de RF-REG-01 con ajustes por persona,
   bloqueables y con historia; el interruptor de la caja con fecha (RF-REG-02);
-  el módulo `catalogo` con su evento; la bandeja de salida; el permiso de ver la meta del mes como
-  fila (RF-NEG-05). Si el libro de ajustes no trae niveles solo para
+  el módulo `catalogo` con su evento; la bandeja de salida, con la puerta que abre el
+  negocio de un evento sin una persona (hoy solo existe la del portero, que la pide);
+  el permiso de ver la meta del mes como fila (RF-NEG-05). Si el libro de ajustes no trae niveles solo para
   Coddvisor, los datos van en un catálogo `constancia.regla` con la forma de
   `identidad.regla`.
 - **De las olas 1 y 6:** ventas con `venta_registrada.v1` (total, moneda,
@@ -246,19 +249,24 @@ grupo no cambia, y que ningún aviso usa los niveles urgentes del teléfono.
       repetir: la segunda vez no hace nada. La llama `darLoDeFabrica` cuando alguien entra
       al negocio, como los medios y la caja. También la llaman primero los manejadores de
       eventos y el repaso de lanzamiento (T20): así la regla del sorteo vive en un solo
-      lugar.
+      lugar. Por eso pide un negocio abierto y no una persona, a diferencia de la siembra
+      de los medios: un evento y un repaso corren sin nadie adentro.
     - **Quién entra al sorteo:** el negocio que recibió el sistema desde que empezó el
       experimento vigente, aunque entre por primera vez días después. Cuenta su primer
       período: quien perdió el sistema y lo recuperó no es nuevo. Sin experimento vigente
       se anota el inicio y no se sortea.
-    - **El experimento nace al lanzar (T34),** cuando el aviso de privacidad ya dice que se
-      prueba con grupos. Empieza ese día, nunca en una fecha pasada: así ningún negocio que
-      ya vende cae al sorteo. Su sal la genera la base, porque el repositorio es público.
+    - **El experimento nace al lanzar (T34).** Espera a que el aviso de privacidad diga que
+      se prueba con grupos, y a que los reconocimientos ya se vean (T32 de la primera
+      parte): antes, los dos grupos verían lo mismo. Empieza en el instante en que corre su
+      migración, nunca antes: así ningún negocio que ya vende cae al sorteo. Su sal la
+      genera la base, porque el repositorio es público. Hay uno solo vigente a la vez, y la
+      base lo exige.
     - **Si falla, la persona entra igual.** La función atrapa su error dentro de la base,
       deshace solo lo suyo y responde que no quedó; el servidor lo deja en su registro. Un
       punto de guardado escrito desde el servidor no sirve: postgres.js deshace la
       transacción entera aunque el error se atrape. Lo que pasa del tope de tiempo no se
-      atrapa: ese pedido responde «inténtelo de nuevo», como cualquier otro.
+      atrapa: ese pedido responde «inténtelo de nuevo», como cualquier otro. Si era la
+      entrada sola al único negocio, la cuenta responde sin negocio y se vuelve a intentar.
     - **Sin inicio todavía,** el negocio no ve reconocimientos, como si estuvieran apagados.
       Un manejador que no logra anotarlo se reintenta y no reconoce nada.
     - Se descartó: anotarlo con la primera venta. La lista se ve antes, con «crear la

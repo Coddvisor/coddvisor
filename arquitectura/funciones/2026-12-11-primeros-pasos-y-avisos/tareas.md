@@ -3,7 +3,8 @@
 Autor: DR
 Fecha: 2026-12-11
 
-Son siete solicitudes de código, una por una a `main`. La primera, la del
+Son siete solicitudes de código, una por una a `main`, y una más, aparte, para
+T34, el experimento. La primera, la del
 dominio, no necesita nada de las olas 0, 1 y 6 ni de la base de la primera
 parte, y puede empezar apenas esta solicitud del plan esté unida. Desde la
 segunda hacen falta las piezas de «Lo que debe existir antes» del plan. Si una
@@ -18,8 +19,8 @@ los dos. Ninguna prueba nombra RF-CST-09: se acredita con su constancia.
 Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP, y toda
 prueba de base usa `baseMigrada("gestion")`. El plan lo dice en «En qué base vive». Por
 las dos bases, T22 espera a los pasos 9 y 12 de
-`../../propuestas/bases-por-producto.md`; que los barridos de T17, T19 y T20 corran
-solos, al paso 11. Toda puerta nueva entra sola al barrido de aislamiento del ERP
+`../../propuestas/bases-por-producto.md`. Que los eventos de T16 y T18 se entreguen solos
+y los barridos de T17, T19 y T20 corran solos espera al paso 11. Toda puerta nueva entra sola al barrido de aislamiento del ERP
 (`salida-aislamiento-gestion.test.ts`, T18 de «La web arranca»). (Cambio del
 22-dic-2026.)
 
@@ -91,7 +92,9 @@ solos, al paso 11. Toda puerta nueva entra sola al barrido de aislamiento del ER
   (libro), con el sorteo por huella dentro de `anotar_inicio`. Y
   `identidad.sistema_desde()`, sin parámetros, que ejecuta solo el rol de la constancia,
   sumada a `FUNCIONES` de `paquetes/base/destinos.ts` y a la regla 6 de BD-15 como del
-  ERP. Las pruebas ponen su propio experimento: el de verdad llega con T34. Necesita: T12.
+  ERP. Un índice deja un solo experimento vigente. Las pruebas cierran el que haya y ponen
+  el suyo: el de verdad llega con T34. Se corrige también el comentario de
+  `modulos/constancia/dominio/grupo.ts`, que dice «al empezar a vender». Necesita: T12.
   Cumple: RF-CST-08. Hecho cuando: las pruebas de T10 del grupo pasan sin
   marca, y también «sin experimento vigente no se sortea», «el que perdió el sistema y lo
   recuperó no entra» y «con dos negocios, da solo lo del abierto».
@@ -148,10 +151,11 @@ solos, al paso 11. Toda puerta nueva entra sola al barrido de aislamiento del ER
   el mínimo de negocios por corte. Espera a los pasos 9 y 12: la especificación de la
   ficha dice si el equipo entra al ERP y con qué permiso. Si no llegaron al cerrar esta
   solicitud, va después en la suya, con el `revisor-privacidad`. Trae
-  `constancia.lectura_de_la_medicion`. Los seudónimos salen de un secreto propio, no de la
-  sal del experimento, que la aplicación lee. Necesita: T21. Cumple: RF-CST-08. Hecho
-  cuando: pasan las pruebas «la lectura no trae nombres ni ids reales», «sin anotarla no
-  hay lectura» y «un corte con 9 negocios no se muestra».
+  `constancia.lectura_de_la_medicion`, con el trabajo que vacía su cuenta pasado el plazo.
+  Los seudónimos salen de su propia llave, no de la sal del experimento, que la aplicación
+  lee. Necesita: T21. Cumple: RF-CST-08. Hecho cuando: pasan las pruebas «la lectura no
+  trae nombres ni ids reales», «sin anotarla no hay lectura», «un corte con 9 negocios no
+  se muestra» y «pasado el plazo, la lectura queda sin quién».
 - [ ] T23 Los Sync Streams de los pasos, la lista, la hora de cierre, las
   jornadas del mes (solo a quien ve la meta) y la configuración efectiva con
   el grupo y los ajustes de avisos, con la skill `sin-conexion`, leídos solo de la base
@@ -205,8 +209,9 @@ solos, al paso 11. Toda puerta nueva entra sola al barrido de aislamiento del ER
   verificador, y las correcciones que confirme. Necesita: T31, T32. Cumple:
   RF-CST-04, RF-CST-08. Hecho cuando: el verificador no deja ningún hallazgo
   abierto.
-- [ ] T34 La fila del experimento, en `migraciones-gestion/`: empieza el día en que llega a
-  la base real y su sal la genera la base. Espera a que el aviso de privacidad diga que
-  Coddvisor prueba sus funciones con grupos de negocios. Necesita: T33. Cumple: RF-CST-08.
-  Hecho cuando: el aviso de privacidad del sistema lo dice, y la prueba «el que recibió el
-  sistema antes de esa fecha no entra al sorteo» pasa con esa fila.
+- [ ] T34 La fila del experimento, en `migraciones-gestion/`: empieza en el instante en que
+  corre la migración, y su sal la genera la base. Va en su propia solicitud. Espera a la
+  T32 de «La semana del negocio», que muestra los reconocimientos, y a que el aviso de
+  privacidad diga que Coddvisor prueba sus funciones con grupos de negocios. Necesita: T33.
+  Cumple: RF-CST-08. Hecho cuando: el aviso de privacidad del sistema lo dice, y la prueba
+  «el que recibió el sistema antes de ese instante no entra al sorteo» pasa con esa fila.

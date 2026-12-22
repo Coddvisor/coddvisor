@@ -171,5 +171,6 @@ parte.
   sortea. **Esto cambia un punto de lo que hace la función:** entra al sorteo el negocio
   que recibió el sistema desde que empezó la medición, aunque entre días después, y no el
   que ya lo tenía. Antes decía «los que empiezan a vender». RF-CST-08 cambia igual. La
-  medición empieza al lanzar, cuando el aviso de privacidad ya la anuncia. (FA, 2026-12-22, modo cambio; se le avisa a DR, que lo
+  medición empieza al lanzar, cuando los reconocimientos ya se ven y el aviso de
+  privacidad ya la anuncia. (FA, 2026-12-22, modo cambio; se le avisa a DR, que lo
   escribió)

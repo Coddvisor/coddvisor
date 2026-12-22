@@ -3,7 +3,8 @@
 Autor: DR
 Fecha: 2026-12-11
 
-Son siete solicitudes de código, una por una a `main`. La primera, la del
+Son siete solicitudes de código, una por una a `main`, y una más, aparte, para
+T33, la hora de la sede. La primera, la del
 dominio, no necesita nada de las olas 1 y 6 y puede empezar apenas esta solicitud
 del plan esté unida. Desde la segunda hacen falta las piezas de «Lo que debe
 existir antes» del plan: el libro de ajustes de RF-REG-01, la caja con su
@@ -20,8 +21,8 @@ muestra.
 Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP, salvo los
 tres permisos de T17, que van en `migraciones-comun/`. Toda prueba de base usa
 `baseMigrada("gestion")`. El plan dice en «En qué base vive» por qué, y qué espera a los
-pasos 9 a 13 de `../../propuestas/bases-por-producto.md`: T33 entera, y una parte de T15,
-T20 y T32. Toda puerta nueva entra sola al barrido de aislamiento del ERP
+pasos 9 a 13 de `../../propuestas/bases-por-producto.md`: T33 entera, y una parte de T13
+a T15, T20 y T32. Toda puerta nueva entra sola al barrido de aislamiento del ERP
 (`salida-aislamiento-gestion.test.ts`), que trae la T18 de «La web arranca». Si esta
 función llega antes, lo trae ella. (Cambio del 22-dic-2026.)
 
@@ -144,7 +145,9 @@ función llega antes, lo trae ella. (Cambio del 22-dic-2026.)
   confirmación al encender: días en que cada persona abrió y cerró una caja,
   sin ventas ni orden. Lo entrega una puerta propia de `constancia`, que en la base revisa
   el permiso y que el detalle esté encendido antes de pedir un solo nombre. Los nombres
-  salen de la puerta de identidad que trae la T14 de «Gastos y compras». Necesita: T18.
+  salen de la puerta de identidad que trae la T14 de «Gastos y compras». Una migración de
+  `migraciones-gestion/` le da permiso al rol de la constancia y le suma recibir las
+  cuentas que se buscan. Necesita: T18.
   Cumple: RF-CST-07. Hecho cuando: los casos 3, 4 y 5 de RF-CST-07 del plan pasan, y
   también «sin su nombre, dice «Alguien que ya no trabaja aquí»» y «con 51 integrantes,
   todos salen con su nombre».

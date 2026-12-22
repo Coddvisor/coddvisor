@@ -82,8 +82,9 @@ solo estas partes:
   construye y se prueba antes. El detalle muestra días pasados, también de quien ya no
   trabaja ahí o pidió que lo olviden. Si su nombre no está, dice «Alguien que ya no
   trabaja aquí». Se recomienda a la ficha que ese nombre no viaje.
-- **Que el barrido corra solo (T15), al paso 11**, que crea la función de trabajos del ERP
-  con su reloj.
+- **Que los eventos se entreguen solos (T13 y T14) y el barrido corra solo (T15), al paso
+  11**, que crea la función de trabajos del ERP con su reloj. Construirlos y probarlos no
+  espera.
 - **Las rutas (T17 a T20)** se prueban sobre la base del ERP con lo que trae la T9 de
   «Abrir y cerrar la caja», que de todos modos va antes.
 - Llegar a una base real espera al paso 11. Que se vea en una tienda (T32), también a los
@@ -155,7 +156,8 @@ De las olas 1 y 6, con un pedido a su diseño (decisiones 3 y 10):
   `tesoreria.turno_cerrado.v1` llevan la hora del equipo y la de llegada. La
   puerta `tesoreria.hubo_turno_en_la_jornada(sede, fecha)`.
 - La bandeja de salida de eventos entre módulos, dentro de la misma
-  transacción del cierre.
+  transacción del cierre, con la puerta que abre el negocio de un evento sin una
+  persona. Hoy solo existe la del portero, que la pide.
 - Ventas sin conexión (RF-VEN-09) y la puerta
   `ventas.fechas_con_ventas_del_turno(turno_id, hora_de_corte)`.
 - La venta sin turno de un negocio sin caja (RF-CAJ-07) guarda su fecha local
@@ -201,7 +203,9 @@ De las olas 1 y 6, con un pedido a su diseño (decisiones 3 y 10):
    - Se decidió: tesorería guarda en el turno su `fecha_jornada` y su
      `zona_horaria`, y la zona de la sede pasa a tener historia con fecha.
      La caja, los reportes y la constancia usan la misma fecha. Es un pedido
-     al diseño de la ola 1.
+     al diseño de la ola 1. (Cambio del 22-dic-2026, FA: a la ola 1 le toca lo
+     del turno. La historia de la zona es del registro: la nombra el paso 9 y
+     la crea el paso 12, «En qué base vive».)
    - Se descartó: que solo `constancia` la fije al recibir (los reportes y la
      constancia podrían no coincidir en el día de una venta) y que cada
      módulo la calcule (caro y fácil de equivocar).
