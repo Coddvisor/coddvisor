@@ -1,5 +1,5 @@
 {
-  "que_es": "Quién recibe datos de las personas y de los negocios que usan el monorepo nuevo (hoy, Coddvisor Talento), con su país (RNF-PRI-03). Está propuesto: falta que lo apruebe un administrador del repositorio. Se revisa con cada dependencia o servicio nuevo que reciba datos; la prueba herramientas/destinatarios.test.ts lo exige. El detalle de sistema/ y del sitio sigue en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md.",
+  "que_es": "Quién recibe datos de las personas y de los negocios que usan el monorepo nuevo (hoy, Coddvisor Talento), con su país (RNF-PRI-03). Está propuesto: falta que lo apruebe un administrador del repositorio. Se revisa con cada dependencia o servicio nuevo que reciba datos; la prueba herramientas/destinatarios.test.ts lo exige. Dónde queda cada dato y cuánto tiempo lo dice el inventario, arquitectura/consultas/datos-personales.json, que nombra a cada empresa de esta lista en al menos un lugar (RNF-PRI-06). El detalle de sistema/ y del sitio sigue en arquitectura/propuestas/datos-personales.md y banco-de-datos-personales.md.",
   "situacion": "propuesta",
   "destinatarios": [
     {
@@ -19,20 +19,28 @@
       "desde": "R1 de la ola 5"
     },
     {
-      "empresa": "Fly.io",
-      "encargado": true,
-      "para": "Donde corre el servidor (aplicaciones/servidor).",
-      "que_recibe": "Cada pedido de la web, con la sesión, la cuenta y los datos del negocio; no los guarda fuera de la base.",
-      "pais": "Brasil (São Paulo); la empresa es de Estados Unidos",
-      "desde": "R1 de la ola 5"
-    },
-    {
       "empresa": "Supabase",
       "encargado": true,
-      "para": "La base de datos PostgreSQL.",
-      "que_recibe": "Las cuentas, las sesiones resumidas, los negocios, sus locales y quién trabaja en cada uno.",
+      "para": "La base de datos PostgreSQL y la función «talento», donde corre el servidor (aplicaciones/servidor).",
+      "que_recibe": "Las cuentas, las sesiones resumidas, los negocios, sus locales, quién trabaja en cada uno, los perfiles y las postulaciones. Cada pedido de la web pasa por su función, y su registro guarda la dirección de cada pedido (también la del enlace de un aviso) y lo que el servidor anota al fallar, sin datos de personas. Guarda además una copia diaria de la base, de 7 días por el plan Pro.",
       "pais": "Brasil (São Paulo)",
-      "desde": "R1 de la ola 5"
+      "desde": "R1 de la ola 5; el servidor, desde R9 de Talento"
+    },
+    {
+      "empresa": "GitHub",
+      "encargado": true,
+      "para": "Guarda el repositorio y corre sus flujos. Algunos se conectan a una base real desde una máquina de GitHub: el aislamiento contra la base de Talento, la carga del padrón, las migraciones y la preparación de la base.",
+      "que_recibe": "Lo que esas máquinas ven: los dos primeros negocios reales al probar el aislamiento, el padrón de la SUNAT (un RUC de persona natural lleva su documento) y los correos de las cuentas del equipo, que la preparación de la base lee de sus secretos. El registro de cada corrida no lleva datos de personas. Su acuerdo de protección de datos cubre el plan Team y no el gratuito: hasta que un administrador lo contrate (decisión 13 del plan de R21), la copia de cada noche y la lista de olvidados siguen apagadas y el aislamiento no se lanza contra la base real. Cuando se enciendan, esta lista suma lo que reciben.",
+      "pais": "Estados Unidos",
+      "desde": "R9 de Talento (las máquinas de los flujos); R21 lo anota"
+    },
+    {
+      "empresa": "Zoho",
+      "encargado": true,
+      "para": "Lleva el buzón del equipo, equipo@coddvisor.com.",
+      "que_recibe": "Los correos que una persona o un negocio le escribe al equipo, con lo que cuenten en ellos, también los pedidos sobre sus datos.",
+      "pais": "Por confirmar (el registro mx.zoho.com suele ser su centro de Estados Unidos)",
+      "desde": "Antes de Talento: el buzón es del equipo; R21 lo anota"
     }
   ],
   "despues": [

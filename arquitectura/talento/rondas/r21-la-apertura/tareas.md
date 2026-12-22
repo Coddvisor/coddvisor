@@ -137,14 +137,14 @@ cuenta como código: no puede ir con los flujos. La revisan
 - [x] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T6 pasan, y el del inventario real falla
   con los lugares que faltan. (hecha por FA, 2026-12-22)
-- [ ] T8 `destinatarios.json` al día (fila 16), con la prueba primero en
+- [x] T8 `destinatarios.json` al día (fila 16), con la prueba primero en
   `herramientas/destinatarios.test.ts`. Sale Fly.io, también de esa prueba,
   que hoy lo exige. Entran GitHub, con lo que ya recibe hoy: las máquinas de
   sus flujos que ven datos de la base real (`aislamiento-talento.yml`, la
   carga del padrón, las migraciones; decisión 11). La copia de cada noche y la
   lista de afuera se le suman cuando se encienden (T76). Y Zoho, el buzón del
   equipo. Cumple: RNF-PRI-03.
-  Hecho cuando: `destinatarios.test.ts` pasa sin Fly.io y con GitHub y Zoho.
+  Hecho cuando: `destinatarios.test.ts` pasa sin Fly.io y con GitHub y Zoho. (hecha por FA, 2026-12-22)
 - [ ] T9 Las filas de `lugares`, cada una con el archivo que la prueba: la
   base en São Paulo, lo que pasa por Cloudflare, Google, la copia diaria de
   Supabase, la copia de cada noche (apagada hasta el plan Team, decisión 13;
