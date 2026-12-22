@@ -199,6 +199,15 @@ export const PREFIJO_DE_LA_API = "/api/";
 export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
 
 /**
+ * Lo que atiende la comunidad: los métodos con que se piden sus páginas. Hoy
+ * solo se lee (comunidad-etapa-2.md, sección 3). Son los
+ * METODOS_DE_LA_COMUNIDAD del servicio (aplicaciones/servicio/comunidad/rutas.ts);
+ * una prueba exige que digan igual. Cuando la comunidad acepte escribir, el
+ * método entra en las dos.
+ */
+export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
+
+/**
  * Lo que la comunidad sirve de los archivos fijos, sin pasar por la función:
  * sus estilos, los colores y los logos. El resto de su dirección son páginas.
  */

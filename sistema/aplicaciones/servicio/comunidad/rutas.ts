@@ -6,7 +6,8 @@
  * app.coddvisor.com, ni una ruta de /api por la comunidad.
  *
  * Promete:
- *   - solo lee: GET y HEAD, y cada pedido lee en una sola transacción;
+ *   - solo lee: GET y HEAD (METODOS_DE_LA_COMUNIDAD), y cada pedido lee en una
+ *     sola transacción; a otro método, 405;
  *   - si el país está cerrado para leer, ninguna página muestra nada de la
  *     comunidad: todas dicen que abre pronto;
  *   - una dirección que no tiene forma (una vista, un cursor, un id, un espacio)
@@ -43,6 +44,17 @@ import { IDIOMA, TEXTOS, type Textos } from "./textos.ts";
 
 /** El camino con que el Worker le pasa al servicio lo de comunidad.coddvisor.com. */
 export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
+
+/**
+ * Lo que atiende la comunidad: los métodos con que se piden sus páginas. Hoy
+ * solo se lee (comunidad-etapa-2.md, sección 3), y HEAD responde lo mismo que
+ * GET, sin el cuerpo. A otro método le responde 405, con esta lista en `allow`
+ * y la página «no existe». El repartidor tiene la misma lista
+ * (aplicaciones/repartidor/configuracion.ts; una prueba exige que digan igual).
+ * Cuando la comunidad acepte escribir, el método entra en las dos, con sus
+ * rutas: las páginas de leer siguen solo con GET y HEAD.
+ */
+export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
 
 /**
  * El camino de la copia de las guías, detrás del prefijo. Lo pide solo el reloj
@@ -353,9 +365,9 @@ export function crearLaComunidad(opciones: OpcionesDeLaComunidad): AtenderLaComu
     if (camino === CAMINO_DE_LA_COPIA) return await copia(pedido);
     // HEAD responde lo mismo que GET, sin el cuerpo (RFC 9110): lo piden quienes revisan si un enlace sirve.
     const conCuerpo = pedido.method !== "HEAD";
-    if (pedido.method !== "GET" && pedido.method !== "HEAD") {
+    if (!METODOS_DE_LA_COMUNIDAD.includes(pedido.method)) {
       const respuesta = responder({ ...comoHtml(NO_EXISTE), estado: 405, guardar: false }, true);
-      respuesta.headers.set("allow", "GET, HEAD");
+      respuesta.headers.set("allow", METODOS_DE_LA_COMUNIDAD.join(", "));
       return respuesta;
     }
     const ruta = rutaDe(camino);
