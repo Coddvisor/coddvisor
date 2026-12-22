@@ -799,7 +799,20 @@ describe("lo que anota el Worker, que queda guardado en su registro", () => {
     guardadas: new Map(), match: () => Promise.reject(new Error(`sin memoria para ${BUSCADO}`)), put: () => Promise.reject(new Error(`sin espacio para ${BUSCADO}`)),
   });
 
+  /** Un cuerpo que se corta a mitad de la lectura, con un error que trae datos de la persona en su mensaje. */
+  const cortado = (): ReadableStream<Uint8Array> => {
+    let entregados = 0;
+    return new ReadableStream<Uint8Array>({
+      pull(control) {
+        entregados += 1;
+        if (entregados > 1) control.error(new TypeError(`la conexión de ${IP} se cortó: ${BUSCADO}`));
+        else control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+  };
+
   const casos: ReadonlyArray<readonly [string, () => Promise<string[]>]> = [
+    ["el cuerpo se corta a mitad", async () => { const m = montar(); await m.pedir("/hilo/abc", { method: "POST", body: cortado(), duplex: "half", ...conCookie } as RequestInit); return m.anotado; }],
     ["el freno ancho no responde", async () => { const m = montar({ frenoDeLaApi: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["el freno de la búsqueda no responde", async () => { const m = montar({ frenoDeBuscar: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["la función no responde", async () => { const m = montar({ respuesta: roto }); await m.pedir(busqueda, conCookie); return m.anotado; }],

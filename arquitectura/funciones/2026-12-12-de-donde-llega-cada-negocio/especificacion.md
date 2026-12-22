@@ -98,7 +98,7 @@ pedir acceso. Su mensaje llegó con el código del video.
      sola respuesta.
    - **El canal del negocio es un dato personal.** En un negocio sin RUC, el
      negocio es casi la persona. Por eso el aviso de privacidad del sistema lo
-     nombra (`../../propuestas/aviso-de-privacidad-del-sistema.md`), y si se
+     nombra (el de «Entrar con Google»), y si se
      olvida a Rosa, su canal, su código y su respuesta se vacían como sus demás datos
      personales. Los conteos que ya se hicieron no cambian, porque no la
      nombran.
@@ -196,3 +196,7 @@ Ninguna: las resolvió `/aclarar` el 12-dic-2026.
   país. Sale de las bases. Lo escribió la sesión, 2026-12-12.
 - ¿Una invitación reenviada conserva el canal? Sí. Lo escribió la sesión,
   2026-12-12.
+- ¿En qué base se anota de dónde llega cada negocio, ahora que hay dos
+  (`../../propuestas/bases-por-producto.md`)? En la del registro, donde nace el
+  negocio, y en su misma transacción. La base del ERP no lo guarda. Lo que hace la
+  función no cambia. FA, 2026-12-22 (modo cambio).

@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { leerConfiguracion, VARIABLES, VARIABLES_DE_LA_COMUNIDAD } from '../../../aplicaciones/servicio/configuracion.ts';
-import { API_RETIRADA, ERRORES as ERRORES_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, VARIABLES as DEL_WORKER } from '../../../aplicaciones/repartidor/publico.ts';
+import {
+  API_RETIRADA, ENCABEZADOS as ENCABEZADOS_DEL_WORKER, ERRORES as ERRORES_DEL_WORKER, PREFIJO_DE_LAS_COOKIES, REGION_DE_SUPABASE, VARIABLES as DEL_WORKER,
+} from '../../../aplicaciones/repartidor/publico.ts';
 import { CAMINOS as CAMINOS_DE_LA_COMUNIDAD } from '../../../aplicaciones/servicio/comunidad/paginas.ts';
 import { configuracionDeWrangler, SISTEMA } from '../../repartidor/despliegue.ts';
 import {
@@ -267,12 +269,19 @@ describe('la comprobación después de desplegar', () => {
 // panel y probaba también Supabase Auth. Desde que se retiró la entrada vieja
 // (arquitectura/propuestas/retirar-la-entrada-vieja.md), la base se prueba por
 // una página de la comunidad, y Supabase Auth ya no se prueba por el Worker.
+// Desde el 22-dic-2026 el Worker quita de la comunidad lo que agrega Supabase,
+// también su región (x-sb-edge-region): esta comprobación se la pregunta, y el
+// Worker la dice con su propio encabezado. El Worker de antes la dejaba pasar.
 describe('la comprobación por el Worker: la base, por la comunidad, y /api del panel retirada', () => {
   const ORIGEN = 'https://app.ejemplo.test';
   const COMUNIDAD_ = 'https://comunidad.ejemplo.test';
   const C = COMPROBACION_POR_EL_REPARTIDOR;
-  const json = (estado, cuerpo, region = null) => new Response(JSON.stringify(cuerpo), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', ...(region === null ? {} : { [SUPABASE.regionEnQueCorrio]: region }) } });
-  const html = (estado, region = REGION) => new Response('<!doctype html>', { status: estado, headers: { 'content-type': 'text/html; charset=utf-8', ...(region === null ? {} : { [SUPABASE.regionEnQueCorrio]: region }) } });
+  /** Donde viene la región: el Worker de hoy la dice con la suya a quien pregunta; el de antes dejaba pasar la de Supabase. */
+  const REGION_DEL_WORKER = ENCABEZADOS_DEL_WORKER.regionEnQueCorrio;
+  const DE_ANTES = SUPABASE.regionEnQueCorrio;
+  const conRegion = (region, donde) => (region === null ? {} : { [donde]: region });
+  const json = (estado, cuerpo, region = null, donde = REGION_DEL_WORKER) => new Response(JSON.stringify(cuerpo), { status: estado, headers: { 'content-type': 'application/json; charset=utf-8', ...conRegion(region, donde) } });
+  const html = (estado, region = REGION, donde = REGION_DEL_WORKER) => new Response('<!doctype html>', { status: estado, headers: { 'content-type': 'text/html; charset=utf-8', ...conRegion(region, donde) } });
   const retirada = () => json(C.panel.estado, { error: C.panel.error });
   const sinPrisa = async () => {};
   const callado = () => {};
@@ -287,18 +296,17 @@ describe('la comprobación por el Worker: la base, por la comunidad, y /api del 
     return { pedidos, pedir };
   };
 
-  test('pide la página de la comunidad que lee la base, con una cookie de Coddvisor para no recibirla de lo guardado, y /api del panel, sin secretos', async () => {
+  test('pide la página de la comunidad que lee la base, con una cookie de Coddvisor para no recibirla de lo guardado y preguntando la región, y /api del panel, sin secretos', async () => {
     const w = worker();
     const r = await con(w.pedir);
     assert.deepEqual(r, { region: REGION, cortada: true, avisos: [] });
     assert.deepEqual(w.pedidos.map((p) => `${p.init.method} ${p.direccion}`), [`GET ${COMUNIDAD_}${C.comunidad.ruta}`, `GET ${ORIGEN}${C.panel.ruta}`]);
     const [comunidad, panel] = w.pedidos;
     assert.ok(comunidad.init.headers.cookie.startsWith(PREFIJO_DE_LAS_COOKIES), 'el Worker no sirve de lo guardado a quien trae una cookie de Coddvisor');
-    for (const p of w.pedidos) {
-      assert.equal(p.init.redirect, 'manual');
-      // No lleva el secreto del Worker, una IP ni la región: eso lo pone el Worker.
-      assert.deepEqual(Object.keys(p.init.headers).filter((n) => n.startsWith('x-')), []);
-    }
+    for (const p of w.pedidos) assert.equal(p.init.redirect, 'manual');
+    // No llevan el secreto del Worker, una IP ni la región que se pide: eso lo pone el Worker. La comunidad, solo la pregunta.
+    assert.deepEqual(Object.keys(comunidad.init.headers).filter((n) => n.startsWith('x-')), [ENCABEZADOS_DEL_WORKER.preguntarRegion]);
+    assert.deepEqual(Object.keys(panel.init.headers).filter((n) => n.startsWith('x-')), []);
     assert.equal(panel.init.headers.accept, 'application/json');
     // La ruta lee la base: la de los espacios de la comunidad, abierta o cerrada.
     assert.equal(C.comunidad.ruta, CAMINOS_DE_LA_COMUNIDAD.espacios);
@@ -333,7 +341,9 @@ describe('la comprobación por el Worker: la base, por la comunidad, y /api del 
       ['no responde', () => { throw new Error('getaddrinfo ENOTFOUND'); }],
       ['el Worker no conoce su dirección', () => json(404, { error: 'no_existe' })],
       ['el aviso del Worker cuando la función no arranca', () => html(503, null)],
+      ['el aviso del Worker cuando Supabase responde su falla', () => html(546, null)],
       ['el desafío de Cloudflare', () => new Response('<html>desafío</html>', { status: 403, headers: { 'content-type': 'text/html' } })],
+      ['una página que no dice la región', () => html(200, null)],
     ]) {
       const r = await con(worker({ comunidad }).pedir);
       assert.equal(r.region, null, nombre);
@@ -345,6 +355,12 @@ describe('la comprobación por el Worker: la base, por la comunidad, y /api del 
 
   test('falla si el Worker pidió otra región', async () => {
     await assert.rejects(con(worker({ comunidad: () => html(200, 'us-east-1') }).pedir), /el Worker pide otra región/);
+  });
+
+  test('con el Worker de antes, que dejaba pasar la región de Supabase, comprueba igual: la base y la región', async () => {
+    assert.deepEqual(await con(worker({ comunidad: () => html(200, REGION, DE_ANTES) }).pedir), { region: REGION, cortada: true, avisos: [] });
+    await assert.rejects(con(worker({ comunidad: () => html(200, 'us-east-1', DE_ANTES) }).pedir), /el Worker pide otra región/);
+    await assert.rejects(con(worker({ comunidad: () => html(500, REGION, DE_ANTES) }).pedir), /no llega a la base/);
   });
 
   test('vuelve a intentar si no respondió o respondió 503, y se rinde después de los intentos, con un aviso', async () => {
@@ -359,7 +375,7 @@ describe('la comprobación por el Worker: la base, por la comunidad, y /api del 
   });
 
   test('con el Worker de antes del corte, /api del panel llega a la función: lo dice como aviso, sin rojo, porque el repartidor publica después', async () => {
-    const r = await con(worker({ panel: () => json(401, { error: 'sin_sesion' }, REGION) }).pedir);
+    const r = await con(worker({ panel: () => json(401, { error: 'sin_sesion' }, REGION, DE_ANTES) }).pedir);
     assert.equal(r.cortada, false);
     assert.equal(r.avisos.length, 1);
     assert.match(r.avisos[0], /todavía lleva .*\/api a la función.*Desplegar el repartidor/s);
@@ -392,6 +408,12 @@ describe('la comprobación por el Worker: la base, por la comunidad, y /api del 
   test('el 410 que espera es el que responde el Worker', () => {
     assert.equal(C.panel.estado, API_RETIRADA.estado);
     assert.equal(C.panel.error, ERRORES_DEL_WORKER.noDisponible);
+  });
+
+  test('la región la pregunta y la lee con los encabezados del Worker, y el Worker lee la de Supabase con el mismo nombre que este flujo', () => {
+    assert.equal(C.comunidad.preguntarRegion, ENCABEZADOS_DEL_WORKER.preguntarRegion);
+    assert.equal(C.comunidad.regionDelWorker, ENCABEZADOS_DEL_WORKER.regionEnQueCorrio);
+    assert.equal(REGION_DE_SUPABASE, SUPABASE.regionEnQueCorrio);
   });
 });
 

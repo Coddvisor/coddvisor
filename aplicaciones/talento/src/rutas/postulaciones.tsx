@@ -763,8 +763,8 @@ export const postulacion = createRoute({
     ]);
     if (!r.ok) {
       await aOtraPagina(r);
-      // Sin lecturas hoy o sin permiso: se dice en la página.
-      if (r.estado === 422 || r.estado === 403) return { leida: null, fallo: r };
+      // Sin lecturas hoy, sin permiso o con el aviso retirado por el equipo (409): se dice en la página.
+      if ([403, 409, 422].includes(r.estado)) return { leida: null, fallo: r };
       throw new Error(r.clave);
     }
     // Una ficha pedida bajo otro aviso va al suyo, sin pedirla otra vez.

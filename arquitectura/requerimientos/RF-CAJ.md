@@ -41,9 +41,12 @@ agregar medios, pero no apagarlos ni ordenarlos.)
 solo un dato del país, no se decía cuándo nacían, y la pantalla del dueño
 era de la ola 1. Hoy son un dato del país y del plan, nacen al abrir el
 negocio y todo es de la ola 0.)
+(Cambio del 22-dic-2026: las cuentas y el sistema viven en dos bases, y los medios
+nacen cuando el negocio entra por primera vez al sistema, con lo de fábrica de ese
+día. Antes: al abrir el negocio.)
 
 **De fábrica.** Los medios de fábrica son un dato del país y del plan, y
-nacen al abrir el negocio. Coddvisor agrega o quita medios de fábrica a cada
+nacen cuando el negocio entra por primera vez al sistema. Coddvisor agrega o quita medios de fábrica a cada
 plan, también al Básico, el gratuito, sin tocar el programa; lo ya nacido no
 cambia. En el Perú, en el Básico, la tienda nace con tres, prendidos y en este orden: efectivo, que cae en la caja;
 Yape y Plin, que caen en la cuenta del dueño, piden el número de operación y

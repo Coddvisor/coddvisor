@@ -9,17 +9,28 @@ import { baseMigrada, codigoDeError, enTransaccion, MIGRADOR } from "./apoyo.ts"
 import { comoNegocio, postulante } from "./salida.ts";
 import {
   avisoVisible,
+  bloquear,
+  consentimiento,
+  type Equipo,
+  enDias,
+  enNegocio,
   enPersona,
   equipo,
+  leer,
   type Negocio,
   negocioNuevo,
+  opcionDe,
+  postulacionCon,
   postularComo,
+  responder,
+  retirarAviso,
   sembrarTalento,
 } from "./talento.ts";
 
 let db: PGlite;
 let a: Negocio;
 let b: Negocio;
+let t: Equipo;
 /** Una persona que postuló solo a B. */
 let deB: { cuenta: string; id: string };
 /** Una persona que postuló a A y bloqueó a A desde esa postulación. */
@@ -28,7 +39,7 @@ let bloqueoDeA: { cuenta: string; id: string; bloqueo: string };
 beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
-  const t = await equipo(db);
+  t = await equipo(db);
   a = await negocioNuevo(db);
   b = await negocioNuevo(db);
   const avisoA = await avisoVisible(db, a, t);
@@ -138,5 +149,163 @@ describe("RNF-SEG-01: un bloqueo dice el negocio y la cuenta de su postulación"
       r.codigo,
       `la puerta de A anotó ${JSON.stringify(r.filas)}: un bloqueo de A sobre la postulación ${deB.id}, que es de B`,
     );
+  });
+});
+
+describe("RF-TAL-13: bloquear a un negocio frena postular y esconde lo que ya se le envió", () => {
+  const op = () => crypto.randomUUID();
+  /** Una persona con dos postulaciones en Me interesa a dos avisos del mismo negocio, y un tercer aviso. */
+  async function dosPostulaciones() {
+    const uno = await postulacionCon(db, t);
+    const avisoDos = await avisoVisible(db, uno.g, t);
+    const dos = await postularComo(db, uno.cuenta, avisoDos);
+    await enNegocio(db, uno.g, async () => {
+      await leer(db, [dos]);
+      await responder(db, dos, "me_interesa");
+    });
+    return { ...uno, avisoDos, dos, avisoTres: await avisoVisible(db, uno.g, t) };
+  }
+  const lista = (g: Negocio, aviso: string) =>
+    enNegocio(db, g, async () =>
+      (
+        await db.query<{ id: string }>(
+          "select id from empleo.postulaciones_del_aviso($1, null, 50)",
+          [aviso],
+        )
+      ).rows.map((f) => f.id),
+    );
+  const cupo = (cuenta: string) =>
+    enPersona(db, cuenta, async () =>
+      (await db.query("select * from empleo.mi_cupo('XA')")).rows.at(0),
+    );
+  const intentaPostular = (cuenta: string, aviso: string) =>
+    enPersona(db, cuenta, async () => {
+      const { opcion, version } = await opcionDe(db, aviso);
+      return codigoDeError(db, "select empleo.postular($1, $2, $3, $4)", [
+        op(),
+        opcion,
+        version,
+        await consentimiento(db),
+      ]);
+    });
+
+  it("RF-TAL-13: postular a otro aviso del negocio bloqueado se rechaza con su código y el cupo no cambia", async () => {
+    const c = await dosPostulaciones();
+    await bloquear(db, c.cuenta, c.id);
+    const antes = await cupo(c.cuenta);
+    assert.strictEqual(await intentaPostular(c.cuenta, c.avisoTres), "CV176");
+    assert.deepEqual(await cupo(c.cuenta), antes);
+    const n = await db.query<{ n: number }>(
+      "select count(*)::int as n from empleo.postulacion where aviso_publicado_id = $1",
+      [c.avisoTres],
+    );
+    assert.strictEqual(n.rows[0]?.n, 0);
+    // El bloqueo es de ella y de ese negocio: otra persona postula, y ella postula a otro negocio.
+    assert.isNull(await intentaPostular((await postulante(db)).cuenta, c.avisoTres));
+    assert.isNull(
+      await intentaPostular(c.cuenta, await avisoVisible(db, await negocioNuevo(db), t)),
+    );
+  });
+
+  it("RF-TAL-13 y RF-TAL-15: con el cupo lleno, lee que lo bloqueó y no que su cupo está lleno", async () => {
+    const c = await dosPostulaciones();
+    await bloquear(db, c.cuenta, c.id);
+    const politica = crypto.randomUUID();
+    await db.query(
+      "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values ($1, 'XA', 'talento.cupo_de_postulaciones', '2000-01-01', 1, 'prueba')",
+      [politica],
+    );
+    try {
+      const otro = await negocioNuevo(db);
+      await postularComo(db, c.cuenta, await avisoVisible(db, otro, t));
+      const segundo = await avisoVisible(db, otro, t);
+      assert.strictEqual(await intentaPostular(c.cuenta, segundo), "CV061", "control: cupo lleno");
+      assert.strictEqual(await intentaPostular(c.cuenta, c.avisoTres), "CV176");
+    } finally {
+      await db.query("update empleo.politica set estado = 'eliminado' where id = $1", [politica]);
+    }
+  });
+
+  it("RF-TAL-13 y RF-TAL-10: el negocio bloqueado deja de ver en su lista y de leer todas sus postulaciones, también la del otro aviso", async () => {
+    const c = await dosPostulaciones();
+    assert.deepEqual(await lista(c.g, c.avisoDos), [c.dos], "control: antes de bloquear la ve");
+    await bloquear(db, c.cuenta, c.id);
+    for (const [aviso, id] of [
+      [c.aviso, c.id],
+      [c.avisoDos, c.dos],
+    ] as const) {
+      assert.deepEqual(await lista(c.g, aviso), []);
+      const codigos = await enNegocio(db, c.g, async () => ({
+        leer: await codigoDeError(
+          db,
+          "select * from empleo.leer_postulaciones($1, array[$2]::uuid[])",
+          [op(), id],
+        ),
+        responder: await codigoDeError(
+          db,
+          "select empleo.responder($1, $2, 'para_la_proxima', null, 1)",
+          [op(), id],
+        ),
+        mensajes: await codigoDeError(
+          db,
+          "select * from empleo.mensajes_del_negocio($1, null, null)",
+          [id],
+        ),
+        seguimiento: await codigoDeError(db, "select empleo.seguimiento_de_postulacion($1)", [id]),
+        // Las que escriben siguen como antes de R28 (aclaración 5).
+        escribir: await codigoDeError(
+          db,
+          "select empleo.escribir_mensaje_del_negocio($1, $2, 'Hola')",
+          [op(), id],
+        ),
+        proponer: await codigoDeError(
+          db,
+          "select empleo.proponer_entrevista($1, $2, $3::date, '10:00', 'por_llamada')",
+          [op(), id, enDias(1)],
+        ),
+      }));
+      assert.deepEqual(codigos, {
+        leer: "CV064",
+        responder: "CV064",
+        mensajes: "CV064",
+        seguimiento: "CV064",
+        escribir: "CV080",
+        proponer: "CV080",
+      });
+    }
+  });
+
+  it("RF-TAL-13: del lado de la persona nada cambia: sigue viendo sus postulaciones con su copia", async () => {
+    const c = await dosPostulaciones();
+    await bloquear(db, c.cuenta, c.id);
+    const suyas = await enPersona(db, c.cuenta, async () => ({
+      ids: (
+        await db.query<{ id: string }>("select id from empleo.mis_postulaciones(null, null)")
+      ).rows.map((f) => f.id),
+      copia: (
+        await db.query<{ c: { nombre: string } | null }>(
+          "select empleo.mi_postulacion($1) -> 'copia' as c",
+          [c.dos],
+        )
+      ).rows[0]?.c,
+    }));
+    assert.sameMembers(suyas.ids, [c.id, c.dos]);
+    assert.isNotNull(suyas.copia);
+  });
+
+  it("RF-TAL-13 y RF-TAL-17: bloqueado y además retirado, el negocio lee que el equipo retiró el aviso, y nunca el bloqueo", async () => {
+    const c = await dosPostulaciones();
+    await bloquear(db, c.cuenta, c.id);
+    await retirarAviso(db, t, c.aviso);
+    const lee = (id: string) =>
+      enNegocio(db, c.g, () =>
+        codigoDeError(db, "select * from empleo.leer_postulaciones($1, array[$2]::uuid[])", [
+          op(),
+          id,
+        ]),
+      );
+    assert.strictEqual(await lee(c.id), "CV174");
+    // La del otro aviso, que nadie retiró, sigue escondida por el bloqueo.
+    assert.strictEqual(await lee(c.dos), "CV064");
   });
 });

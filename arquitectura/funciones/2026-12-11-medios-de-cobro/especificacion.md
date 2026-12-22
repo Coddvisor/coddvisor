@@ -43,13 +43,13 @@ que se puede cambiar como cualquier otro.
    RUS y con RUC salen deshabilitados hasta que estén construidos. Qué está
    disponible es un dato: cuando algo está listo, se habilita sin tocar el
    programa.
-2. **El negocio nace con sus medios.** Al abrir el negocio, nace con los
+2. **El negocio nace con sus medios.** Al entrar por primera vez al sistema, tiene los
    medios de fábrica de su país y de su plan, prendidos y en orden. En el
    Perú, en el Básico: efectivo, que cae en la caja; Yape y Plin, que caen en
    una cuenta. Es lo habitual en un negocio pequeño.
 3. **Coddvisor cambia los medios de fábrica de cada plan** sin tocar el
    programa: agrega o quita uno, por ejemplo la transferencia al plan del
-   RUC. Rige para los negocios que se abren después; los de antes no cambian.
+   RUC. Rige para los negocios que entran después; los de antes no cambian.
    Un segundo país trae los suyos igual.
 4. **Dónde cae el dinero de cada medio**, como en la maqueta: la caja, una
    cuenta o un aplicativo. Lo que no cae en la caja no suma a su efectivo.
@@ -133,7 +133,8 @@ donde entrar:
 
 Cambia RF-CAJ-01, con su nota de cambio del 11-dic-2026: los medios de
 fábrica son un dato del país y del plan, nacen al abrir el negocio, y todo
-pasa a la ola 0.
+pasa a la ola 0. (Desde el 22-dic-2026 nacen al entrar por primera vez al
+sistema, también con su nota.)
 
 Usa, sin cambiarlos: RF-NEG-05 (quién cambia qué), RF-PLA-02 (los derechos
 del plan son datos), RF-VEN-05 (cobrar con uno o varios medios) y RF-VEN-06 (por
@@ -226,3 +227,12 @@ Aclaró DN el 11-dic-2026.
   que su rol puede), y su T20 solo prueba que el interruptor apaga y enciende
   las filas. Lo que hace la función no cambia. FA, 2026-12-20 (modo
   cambio; se le avisa a DN, que lo escribió).
+- ¿En qué base viven los medios y cuándo se siembran, ahora que hay dos
+  (`../../propuestas/bases-por-producto.md`)? En la del ERP, y se siembran cuando
+  el negocio entra al ERP, después de nacer en el registro. Son dos
+  transacciones: si la segunda falla, volver a entrar la completa, y nadie entra
+  a una tienda sin medios. Lo que se ofrece al registrarse vive en el registro.
+  **Esto cambia un punto de lo que hace la función:** los medios nacen al entrar por
+  primera vez, no al abrir el negocio, así que rige lo que Coddvisor traía de fábrica
+  ese día. Reemplaza a «¿Cuándo nacen?», de arriba. FA, 2026-12-22 (modo cambio; lo
+  escribió DN, que ya no está en el equipo).

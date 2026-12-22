@@ -134,7 +134,9 @@ una sede admite varias cajas. La estructura es de la ola 0; agregar otra caja
 desde la pantalla es de la ola 6 (RF-CAJ-05). En Coddvisor Talento la sede se llama «local».
 (Cambio del 6-dic-2026: la caja nace cuando el negocio activa vender. Una
 tienda lo activa al registrarse en el sistema, y para ella nada cambia. Antes:
-todo negocio nacía con caja.) Un identificador tributario (el RUC en el Perú)
+todo negocio nacía con caja.) (Cambio del 22-dic-2026: las cuentas y el sistema
+viven en dos bases, y la caja de una tienda nace la primera vez que alguien entra a
+ella, justo después del alta. Antes: en el alta misma.) Un identificador tributario (el RUC en el Perú)
 tiene un solo negocio activo en cada país: quien registra un negocio con uno
 que ya usa otro no abre uno nuevo, y le pide a su dueño que lo invite.
 (Cambio del 9-dic-2026, R10 de Talento: antes, el mismo RUC podía abrir varios
@@ -145,8 +147,8 @@ negocios.)
 **Casos que cubre su prueba:**
 
 - Dado una tienda recién registrada en el sistema, cuando termina el alta,
-  entonces existen una empresa, una sede y una caja, aunque el dueño nunca las
-  haya nombrado.
+  entonces existen una empresa y una sede, y cuando alguien de la tienda entra por
+  primera vez, una caja, aunque nunca las haya nombrado.
 - Dado un negocio que nace al publicar su primer aviso en Coddvisor Talento,
   entonces existen su empresa y su local, y no tiene caja hasta que active
   vender.
