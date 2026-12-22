@@ -2,12 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-20
-
-> Aprobó: pendiente. La especificación todavía no está aprobada y tiene
-> cuatro dudas abiertas. Este plan sigue la opción recomendada de cada una; si
-> la fundadora elige otra, cambia la fila que la nombra. Cuando el plan se
-> apruebe, la sesión escribe la línea «Aprobó: XX, AAAA-MM-DD» y quita este
-> párrafo.
+Aprobó: FA, 2026-12-22
 
 No hay módulo nuevo y las dependencias entre módulos no cambian. Todo es de
 `empleo`, salvo leer el código de distrito del local, que es del núcleo y
@@ -46,10 +41,10 @@ No hay módulo nuevo y las dependencias entre módulos no cambian. Todo es de
 | `empleo.exponer_aviso` copia el código junto con el nombre, de la misma fila del local y en la misma sentencia; la propagación de R20 al corregir un local también. Ningún camino escribe uno sin el otro. Si algún día un camino vacía el nombre del distrito (olvidar a una persona), vacía también el código | La misma migración | RF-TAL-40, RF-TAL-07 |
 | `GET /api/talento/publico/avisos` acepta `oficio` y `distrito`, optativos. El distrito lleva país y código. Un oficio que no está activo en el catálogo, o un distrito que no está activo en la lista de su país, responde 400. La respuesta y su caché no cambian de forma | `modulos/empleo/servidor` | RF-TAL-40, RF-TAL-07 |
 | `GET /api/talento/avisos` (Mis avisos) acepta `cursor` y `limite`, como la lista pública. `MisAvisos` suma `siguiente`, vacío en la última página: un campo nuevo que no rompe a quien lo ignora | `modulos/empleo/servidor` y `contratos` | RF-TAL-40, RF-TAL-18 |
-| Los dos campos de filtro arriba de la lista, el resultado con su filtro, «Quitar los filtros» y el título (duda 1). El filtro vive en la dirección de la página. El de distrito usa la búsqueda de distritos de R20 y baja la lista al abrirse | `aplicaciones/talento` | RF-TAL-40, RF-TAL-27 |
+| Los dos campos de filtro arriba de la lista, el resultado con su filtro, «Quitar los filtros» y el título («Trabajos publicados» sin filtro, «Trabajos en» y el distrito con él). El filtro vive en la dirección de la página. El de distrito usa la búsqueda de distritos de R20 y baja la lista al abrirse | `aplicaciones/talento` | RF-TAL-40, RF-TAL-27 |
 | «Ver más avisos» en Mis avisos | `aplicaciones/talento` | RF-TAL-40, RF-TAL-18 |
 | Los textos nuevos | `paquetes/textos/catalogo/es-PE/talento.json` | RF-TAL-40 |
-| La maqueta: el buscador con la lista de oficios (duda 2) y el distrito, y «Ver más» en Mis avisos | `prototipos/talento-rediseno/` | RF-TAL-40 |
+| La maqueta: el buscador con la lista de oficios, sin texto libre, y el distrito, y «Ver más» en Mis avisos | `prototipos/talento-rediseno/` | RF-TAL-40 |
 | `../../modulos/empleo.md` (la fila de `aviso_publicado` y la búsqueda), `../../propuestas/talento-alcance.md` (sección 10, «Hoy la lista pública no filtra») y la decisión en `../../propuestas/talento.md` | Documentos | RF-TAL-40 |
 
 ## Decisiones

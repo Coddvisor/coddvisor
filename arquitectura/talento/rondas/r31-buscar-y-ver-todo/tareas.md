@@ -3,10 +3,6 @@
 Autor: FA
 Fecha: 2026-12-20
 
-> El plan todavía no está aprobado. Estas tareas siguen la opción recomendada
-> de cada duda de la especificación; si la fundadora elige otra, cambian las
-> tareas que la nombran.
-
 El orden entre rondas está en `plan.md`, «El orden de la ronda»: la base (T2
 y T3) espera al catálogo de distritos (R20 T4) y a la propagación del
 distrito (R20 T13, que espera a R26); T7 espera además a la búsqueda y la
@@ -16,8 +12,8 @@ empieza por su prueba, que falla.
 
 - [ ] T1 La maqueta cuenta lo nuevo, en `prototipos/talento-rediseno/`: el
   buscador con la lista de oficios y el distrito de la lista, el resultado con
-  su filtro, «Quitar los filtros», el título (duda 1) y «Ver más» en Mis
-  avisos. Cumple: RF-TAL-40.
+  su filtro, «Quitar los filtros», el título (el de «Aclaraciones») y «Ver
+  más» en Mis avisos. Cumple: RF-TAL-40.
   Hecho cuando: la maqueta lo muestra a 375 píxeles, sus pruebas pasan y la
   fundadora la aprobó (la solicitud lo dice).
 - [ ] T2 La columna del código de distrito en la lista pública, con su

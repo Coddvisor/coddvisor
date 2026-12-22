@@ -2178,7 +2178,7 @@ Talento y los distritos, la lista del país.
 - Dado un encargado de un local, cuando pide más avisos en Mis avisos,
   entonces solo llegan los de su local.
 
-(Escrito el 20-dic-2026, R31, a aprobar por la fundadora. Se escribió como
+(Escrito el 20-dic-2026, R31, aprobado por FA el 22-dic-2026. Se escribió como
 RF-TAL-39 y pasó a RF-TAL-40 el mismo día, porque la solicitud de R30 ya
 usaba el 39. Antes, buscar y
 filtrar estaba fuera de R12 como ronda propia, y Mis avisos traía a lo más

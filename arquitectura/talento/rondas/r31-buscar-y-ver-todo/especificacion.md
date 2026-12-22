@@ -3,12 +3,7 @@
 Autor: FA
 Fecha: 2026-12-20
 Cumple: RF-TAL-40, RF-TAL-07, RF-TAL-18, RF-TAL-27
-
-> Aprobó: pendiente. Falta la aprobación de la fundadora: esta especificación
-> y el requerimiento RF-TAL-40 se escribieron el 20-dic-2026, de noche, y
-> tienen cuatro dudas abiertas («Dudas», abajo). Cuando ella responda, la
-> sesión que reciba la respuesta pasa cada duda a «Aclaraciones», escribe la
-> línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este párrafo.
+Aprobó: FA, 2026-12-22
 
 ## Para qué
 
@@ -49,7 +44,7 @@ Las trece preguntas de la brújula (sección 20):
 | 9. Cortar una venta | No toca ventas |
 | 10. Valores a mano | Ninguno: los oficios son el catálogo de Talento, los distritos la lista del país, y el tamaño de la página es el de las demás listas |
 | 11. Bonito y rápido | Componentes del catálogo. El filtro de distrito baja su lista solo cuando la persona lo abre, así la primera página no pesa más (RF-TAL-27) |
-| 12. Asusta o promete | Corrige una promesa: «cerca de usted» sin saber dónde vive la persona (duda 1) |
+| 12. Asusta o promete | Corrige una promesa: «cerca de usted» sin saber dónde vive la persona (ver «Aclaraciones») |
 | 13. Trae o retiene | Retiene a quien busca trabajo (halla su aviso en segundos) y alimenta el canal Talento de la brújula (15.4) |
 
 ## Quién lo usa
@@ -67,7 +62,9 @@ Las trece preguntas de la brújula (sección 20):
 2. La lista muestra solo los avisos que cumplen el filtro, del más nuevo al
    más viejo, y dice con qué filtro está («Cocina en Comas»). No dice cuántos
    hay en total: contarlos costaría una lectura más en cada búsqueda. «Ver
-   más» trae los siguientes con el mismo filtro, sin repetir ninguno.
+   más» trae los siguientes con el mismo filtro, sin repetir ninguno. El
+   título es «Trabajos publicados» sin filtro y «Trabajos en Comas» con el
+   distrito elegido.
 3. El filtro queda en la dirección de la página. Quien la comparte por
    WhatsApp manda la lista ya filtrada, y «Atrás» vuelve a ella.
 4. Si no hay avisos con ese filtro, la página lo dice y ofrece «Quitar los
@@ -82,7 +79,7 @@ Las trece preguntas de la brújula (sección 20):
 
 ## Lo que cumple
 
-RF-TAL-40 (nuevo, a aprobar). RF-TAL-07 y RF-TAL-18 siguen igual y se
+RF-TAL-40 (nuevo). RF-TAL-07 y RF-TAL-18 siguen igual y se
 vuelven a probar con el filtro y con la paginación. RF-TAL-27, porque la
 página pública no puede pesar más. Los casos están en `../../RF-TAL.md`.
 
@@ -92,7 +89,8 @@ en una sección con su fecha.
 ## Fuera de alcance
 
 - Buscar por texto libre («caja», «ayudante»): pide un índice de texto en
-  español sin tildes y decidir cómo se parten los puestos. Es la duda 2.
+  español sin tildes y decidir cómo se parten los puestos. Va en su ronda
+  (ver «Aclaraciones»).
 - Filtrar por provincia o por «toda Lima», por sueldo, jornada, días, «sin
   experiencia» o cercanía, y ordenar por sueldo o por cercanía.
 - Las páginas por oficio y distrito para buscadores
@@ -117,44 +115,7 @@ en una sección con su fecha.
 
 ## Dudas
 
-1. [NECESITA ACLARACIÓN: ¿Qué título lleva la lista pública?] Hoy dice
-   «Trabajos cerca de usted», y Talento no sabe dónde vive la persona.
-   - **«Trabajos publicados» sin filtro y «Trabajos en Comas» con el distrito
-     elegido (Recomendado).** Ganas: el título dice la verdad y confirma el
-     filtro. Pagas: se pierde el tono cercano del diseño aprobado, y la
-     maqueta y la solicitud #526 se ajustan.
-   - **Dejar «Trabajos cerca de usted».** Ganas: no se toca el diseño.
-     Pagas: promete algo que la lista no hace, sobre todo sin filtro.
-   - **Pedir el distrito al entrar y filtrar por él de entrada.** Ganas: la
-     promesa se cumple. Pagas: una pregunta más antes de ver avisos, y un
-     dato de dónde vive la persona que hoy no se pide.
-2. [NECESITA ACLARACIÓN: ¿El campo «qué busca» es la lista de oficios o
-   texto libre?] La maqueta dibuja texto libre («Puesto u oficio, por
-   ejemplo: caja»).
-   - **La lista de oficios ahora, el texto libre en su ronda (Recomendado).**
-     Ganas: sale sin una búsqueda de palabras y sin el problema de las
-     tildes («panaderia» no halla «panadería»). Pagas: quien piensa en «ayudante de
-     cocina» tiene que elegir «Cocina»; la maqueta cambia.
-   - **Texto libre en esta ronda.** Ganas: se parece más a lo que la gente
-     escribe. Pagas: una búsqueda de palabras que ignore las tildes, sus
-     pruebas y una ronda más larga.
-3. [NECESITA ACLARACIÓN: ¿En qué orden van los avisos de Mis avisos?]
-   - **Como hoy, del creado más nuevo al más viejo (Recomendado).** Ganas: lo
-     mismo que la persona ya conoce, y la paginación es simple. Pagas: un
-     aviso publicado hace meses queda en las páginas de abajo.
-   - **Primero los que están a la vista o esperan algo, después el resto.**
-     Ganas: lo urgente arriba. Pagas: más trabajo para que «Ver más» no
-     repita ni salte avisos cuando uno cambia de grupo, y la lista cambia de
-     orden frente a hoy.
-4. [NECESITA ACLARACIÓN: ¿El filtro de distrito es de un distrito o también
-   de una provincia («toda Lima»)?]
-   - **Un distrito, y sin filtro todo el país (Recomendado).** Ganas: una
-     sola regla y una sola forma de buscar en la base. Pagas: quien busca en
-     toda Lima no filtra; ve todo, como hoy.
-   - **También provincia.** Ganas: se parece a la maqueta («Toda Lima»).
-     Pagas: un dato más por aviso, y decidir qué es «Lima» en cada país.
-
-Si la fundadora no responde, el plan sigue la recomendada de cada una.
+Ninguna.
 
 ## Aclaraciones
 
@@ -163,7 +124,8 @@ Si la fundadora no responde, el plan sigue la recomendada de cada una.
   porque la solicitud de R30 ya usaba el 39; el distrito se reconoce por país
   y código; la lista no dice el total, para no contar en cada búsqueda; y un
   aviso renovado mientras se lee la lista no se repite. Ninguna de las cuatro
-  dudas se respondió: siguen abiertas para la fundadora.
+  dudas se respondió ese día: las respondió la fundadora el 22-dic-2026
+  (abajo).
 
 - Lo que se comprobó en el código antes de escribir (FA, 2026-12-20): la ruta
   pública acepta solo el cursor y el tamaño de la página; la lista pública
@@ -172,3 +134,20 @@ Si la fundadora no responde, el plan sigue la recomendada de cada una.
   código (R20 lo vuelve obligatorio al abrir); Mis avisos lee a lo más 200 y
   su respuesta no dice si hay más; el título de la lista dice «cerca de
   usted».
+- ¿Qué título lleva la lista pública? «Trabajos publicados» sin filtro y
+  «Trabajos en Comas» con el distrito elegido: el título dice la verdad y
+  confirma el filtro. La maqueta y la solicitud #526 se ajustan. Se
+  descartaron dejar «Trabajos cerca de usted», que promete algo que la lista
+  no hace, y pedir el distrito al entrar, que suma una pregunta y un dato de
+  dónde vive la persona. FA, 2026-12-22.
+- ¿El campo «qué busca» es la lista de oficios o texto libre? La lista de
+  oficios ahora; el texto libre va en su ronda. Se descartó el texto libre en
+  esta ronda, que pide una búsqueda de palabras que ignore las tildes. FA,
+  2026-12-22.
+- ¿En qué orden van los avisos de Mis avisos? Como hoy, del creado más nuevo
+  al más viejo. Se descartó poner primero los que están a la vista o esperan
+  algo, que cambia el orden frente a hoy y complica «Ver más». FA, 2026-12-22.
+- ¿El filtro de distrito es de un distrito o también de una provincia («toda
+  Lima»)? Un distrito, y sin filtro todo el país. Se descartó sumar la
+  provincia, que pide un dato más por aviso y decidir qué es «Lima» en cada
+  país. FA, 2026-12-22.
