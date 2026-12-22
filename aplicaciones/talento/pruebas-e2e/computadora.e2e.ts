@@ -150,3 +150,29 @@ test("RF-TAL-10: en el teléfono la ficha va en un panel, y Escape en su confirm
   await expect(panel).toBeHidden();
   await expect(page).toHaveURL(`${ORIGEN}/avisos/${e.aviso}/postulaciones`);
 });
+
+test("RF-TAL-10: con varias opciones, cada fila dice a cuál postuló, sin gastar lecturas", async ({
+  page,
+}) => {
+  const leidas = await enLaLista(page);
+  await expect(filas(page)).toHaveCount(4);
+  for (const fila of await filas(page).all())
+    await expect(fila).toContainText("S/ 1,300.00 al mes");
+  expect(leidas).toEqual([]);
+});
+
+test("RF-TAL-10, EX-08: la ficha dice quién es, después su respuesta y después sus datos", async ({
+  page,
+}) => {
+  await enLaLista(page);
+  const { id, persona } = e.postulaciones.enviada;
+  await page.locator(`a[href="${fichaDe(id)}"]`).click();
+  const ficha = alLado(page);
+  const nombreDe = ficha.getByRole("heading", { name: persona.name });
+  const respuesta = ficha.getByRole("region", { name: texto("talento.postulante.responder") });
+  const experiencia = ficha.getByText(texto("talento.publico.experiencia"), { exact: true });
+  await expect(nombreDe).toBeVisible();
+  const arriba = async (l: typeof nombreDe) => (await l.boundingBox())?.y ?? Number.NaN;
+  expect(await arriba(nombreDe)).toBeLessThan(await arriba(respuesta));
+  expect(await arriba(respuesta)).toBeLessThan(await arriba(experiencia));
+});

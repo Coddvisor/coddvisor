@@ -12,6 +12,7 @@
 import type {
   Aviso,
   Catalogos,
+  FichaPublica,
   PostulacionEnLista,
   PostulacionesDelAviso,
   PostulacionLeida,
@@ -22,8 +23,10 @@ import { texto } from "@coddvisor/textos";
 import {
   Anuncio,
   AvisoDeError,
+  AvisoFijo,
   Boton,
   Confirmacion,
+  ConIniciales,
   Eleccion,
   Encabezado,
   esClicSimple,
@@ -148,11 +151,13 @@ const direccionDeLaFicha = (aviso: string, id: string) => `/avisos/${aviso}/post
 function filaDe(
   p: PostulacionEnLista,
   aviso: Aviso,
+  publicadas: FichaPublica["opciones"],
   elegida: string | undefined,
   alTocar: (e: MouseEvent<HTMLAnchorElement>, id: string) => void,
 ): FilaDeLista {
-  // El aviso del negocio no dice el identificador de cada opción: con varias, no se sabe cuál fue.
-  const opcion = aviso.opciones.length === 1 ? aviso.opciones[0] : undefined;
+  // El aviso del negocio no dice el identificador de cada opción; con varias lo dice su ficha pública.
+  const opcion =
+    aviso.opciones.length === 1 ? aviso.opciones[0] : publicadas.find((o) => o.id === p.opcionId);
   const resumen = opcion ? resumenDeOpcion(opcion) : "";
   return {
     id: p.id,
@@ -301,7 +306,7 @@ function Lista() {
           lista={
             <ListaDeFilas
               nombre={texto("talento.postulantes.titulo")}
-              filas={filas.map((p) => filaDe(p, datos.aviso, elegida, alTocar))}
+              filas={filas.map((p) => filaDe(p, datos.aviso, datos.publicadas, elegida, alTocar))}
             />
           }
           pie={
@@ -339,6 +344,16 @@ function Postulantes() {
   return <Lista key={id} />;
 }
 
+/**
+ * Solo hace falta con varias opciones, y la ficha pública solo existe con el aviso publicado: en los
+ * demás casos, o si no llega, la fila no dice la opción. No cuenta como visita ni gasta lecturas.
+ */
+async function opcionesPublicadas(aviso: Aviso): Promise<FichaPublica["opciones"]> {
+  if (aviso.opciones.length < 2 || aviso.situacion !== "publicado") return [];
+  const r = await pedir<FichaPublica>(`/api/talento/publico/avisos/${aviso.id}`);
+  return r.ok ? (r.datos.opciones ?? []) : [];
+}
+
 export const postulacionesDelAviso = createRoute({
   getParentRoute: () => raiz,
   path: "/avisos/$id/postulaciones",
@@ -352,6 +367,8 @@ export const postulacionesDelAviso = createRoute({
     fallo: Fallo | null;
     /** Si la lista se pidió: con una ficha abierta en el teléfono no se ve, y no se pide. */
     pedida: boolean;
+    /** Las opciones con su identificador, para decir a cuál postuló cada quien. */
+    publicadas: FichaPublica["opciones"];
   }> => {
     const conLista = hayLadoALado() || /\/postulaciones\/?$/u.test(location.pathname);
     const [aviso, pagina] = await Promise.all([
@@ -363,12 +380,19 @@ export const postulacionesDelAviso = createRoute({
       if (aviso.estado === 403) throw redirect({ to: "/entrar" });
       throw new Error(aviso.clave);
     }
-    if (!pagina) return { aviso: aviso.datos, pagina: null, fallo: null, pedida: false };
-    if (pagina.ok) return { aviso: aviso.datos, pagina: pagina.datos, fallo: null, pedida: true };
+    const base = { aviso: aviso.datos, publicadas: [] };
+    if (!pagina) return { ...base, pagina: null, fallo: null, pedida: false };
+    if (pagina.ok)
+      return {
+        ...base,
+        publicadas: await opcionesPublicadas(aviso.datos),
+        pagina: pagina.datos,
+        fallo: null,
+        pedida: true,
+      };
     await aOtraPagina(pagina);
     // Sin permiso de revisar en ese local: se dice en la página, no es un error de ella.
-    if (pagina.estado === 403)
-      return { aviso: aviso.datos, pagina: null, fallo: pagina, pedida: true };
+    if (pagina.estado === 403) return { ...base, pagina: null, fallo: pagina, pedida: true };
     throw new Error(pagina.clave);
   },
   // Elegir una ficha no pide la lista otra vez ni pierde lo cargado con «Ver más».
@@ -506,29 +530,19 @@ function Detalle() {
   const copia = p.copia;
   return (
     <>
-      <Titulo nivel={2}>{copia?.nombre ?? frase(TARJETA, p.enviadaEn)}</Titulo>
-      {copia ? <Parrafo tono="suave">{frase(TARJETA, p.enviadaEn)}</Parrafo> : null}
+      {copia?.nombre ? (
+        <ConIniciales nombre={copia.nombre}>
+          <Titulo nivel={2}>{copia.nombre}</Titulo>
+          {copia.distrito ? <Parrafo tono="suave">{copia.distrito}</Parrafo> : null}
+          <Parrafo tono="suave">{frase(TARJETA, p.enviadaEn)}</Parrafo>
+        </ConIniciales>
+      ) : (
+        <Titulo nivel={2}>{frase(TARJETA, p.enviadaEn)}</Titulo>
+      )}
       <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
-      <Tarjeta>
-        {copia ? (
-          <ListaDeDatos
-            datos={[
-              { etiqueta: texto("talento.publico.distrito"), valor: copia.distrito },
-              {
-                etiqueta: texto("talento.copia.oficios"),
-                valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
-              },
-              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
-              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
-            ]}
-          />
-        ) : (
-          <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
-        )}
-        {p.cumpleLaEdad ? null : (
-          <Pastilla tono="aviso">{texto("talento.postulante.no_cumple_edad")}</Pastilla>
-        )}
-      </Tarjeta>
+      {p.cumpleLaEdad ? null : (
+        <AvisoFijo tono="aviso">{texto("talento.postulante.no_cumple_edad")}</AvisoFijo>
+      )}
       <Anuncio>
         {respondida ? <Parrafo>{texto("talento.postulante.respondida")}</Parrafo> : null}
       </Anuncio>
@@ -588,6 +602,22 @@ function Detalle() {
       ) : error ? (
         <AvisoDeError>{error}</AvisoDeError>
       ) : null}
+      <Tarjeta>
+        {copia ? (
+          <ListaDeDatos
+            datos={[
+              {
+                etiqueta: texto("talento.copia.oficios"),
+                valor: lista(copia.oficios.map((o) => nombre(cat.oficios, o))),
+              },
+              { etiqueta: texto("talento.publico.experiencia"), valor: copia.experiencia },
+              { etiqueta: texto("talento.copia.presentacion"), valor: copia.presentacion },
+            ]}
+          />
+        ) : (
+          <Parrafo tono="suave">{texto("talento.postulante.sin_datos")}</Parrafo>
+        )}
+      </Tarjeta>
       {falloDelSeguimiento ? (
         <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
       ) : null}

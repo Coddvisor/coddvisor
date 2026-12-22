@@ -345,14 +345,14 @@ corregido o anotado con su motivo en la solicitud de 4a.
   con `preload: false`, y `/postulaciones/$id` lleva ahí. Necesita: T37.
   Cumple: RF-TAL-10. Hecho cuando: el caso del puntero de T69 pasa sin la
   marca. (hecha por FA, 2026-12-22)
-- [ ] T71 Postulantes, 1: la lista y la ficha lado a lado desde 980 px, y la
+- [x] T71 Postulantes, 1: la lista y la ficha lado a lado desde 980 px, y la
   ficha en un panel en el celular. Cada fila dice lo que la lista trae sin
   gastar lecturas. Necesita: T70. Cumple: RF-TAL-10, RF-TAL-21, EX-08. Hecho
-  cuando: los casos de T69 pasan sin la marca.
-- [ ] T72 Postulantes, 2: la ficha con la copia y «cumple la edad»,
+  cuando: los casos de T69 pasan sin la marca. (hecha por FA, 2026-12-22)
+- [x] T72 Postulantes, 2: la ficha con la copia y «cumple la edad»,
   responder con un motivo de la lista y «Para la próxima», sin «Deshacer».
   Necesita: T71. Cumple: RF-TAL-10, RF-TAL-12. Hecho cuando: las pruebas de
-  leer y responder pasan con el mismo número de `expect`.
+  leer y responder pasan con el mismo número de `expect`. (hecha por FA, 2026-12-22)
 - [ ] T73 La entrevista del negocio en un `Dialogo`: invitar, cancelar, ver
   el celular anotado cada vez y «Realizada». Necesita: T55, T72. Cumple:
   RF-TAL-11, RF-TAL-14. Hecho cuando: las pruebas de entrevista del negocio
