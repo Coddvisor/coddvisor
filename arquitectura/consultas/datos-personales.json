@@ -414,6 +414,19 @@
       "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
     },
     {
+      "columna": "nucleo.establecimiento.nombre",
+      "bases": [
+        "coddvisor-talento-comunidad",
+        "coddvisor-gestion"
+      ],
+      "de_quien": "Del negocio. El local de una microempresa suele llevar el nombre de su dueña, como la razón social de una persona natural.",
+      "para": "Que el dueño reconozca su local. Lo ven también la persona citada a una entrevista en el local, junto con la dirección (empleo.mi_entrevista), y el equipo que revisa la dirección de un aviso (empleo.leer_caso). La ficha pública del aviso no lo muestra.",
+      "plazo": {
+        "regla": "Mientras el local exista: nada se borra (BD-10)."
+      },
+      "al_olvidar": "Hoy no se vacía. Se vacía con la dirección del local, cuando llegue el local olvidado de R21 (RF-TAL-16; plan de R21, filas 28 a 30)."
+    },
+    {
       "columna": "nucleo.tenant.nombre",
       "bases": [
         "coddvisor-talento-comunidad",
