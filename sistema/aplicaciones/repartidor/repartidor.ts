@@ -1174,9 +1174,9 @@ function quitarLoDeSupabase(encabezados: Headers): void {
  * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
  * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
  * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
- * el freno corta, el cuerpo pasa del tope, el freno o la función no responden,
- * o responde Supabase en su lugar con su propia falla (500 o más, sin ser un
- * problema del servidor), un error con su clave de texto.
+ * el freno corta, el cuerpo pasa del tope o no se puede leer, el freno o la
+ * función no responden, o responde Supabase en su lugar con su propia falla
+ * (500 o más, sin ser un problema del servidor), un error con su clave de texto.
  */
 async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: DestinoDeLaApi, anotar: (mensaje: string) => void, pedirALaFuncion: (pedido: Request) => Promise<Response>): Promise<Response> {
   const direccion = new URL(pedido.url);
@@ -1210,7 +1210,14 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   let cuerpo: { readonly body?: RequestInit["body"]; readonly duplex?: "half" } = {};
   if (conCuerpo && destino.tope === null) cuerpo = { body: pedido.body, duplex: "half" };
   if (conCuerpo && destino.tope !== null) {
-    const leido = await cuerpoConTope(pedido, destino.tope.largo);
+    let leido: ArrayBuffer | null;
+    try {
+      leido = await cuerpoConTope(pedido, destino.tope.largo);
+    } catch (falla) {
+      // Quien pidió cortó el envío a mitad: no tumba al Worker.
+      anotar(`El cuerpo de un pedido ${destino.lugar} no se pudo leer: ${nombreDelError(falla)}`);
+      return error(400, destino.tope.clave);
+    }
     if (leido === null) return error(413, destino.tope.clave);
     cuerpo = { body: leido };
   }

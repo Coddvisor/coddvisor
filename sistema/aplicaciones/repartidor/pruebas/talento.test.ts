@@ -239,6 +239,25 @@ describe("RNF-DIS-03: /api de Talento no lee ni reenvía un cuerpo más largo qu
     });
   }
 
+  it("RNF-DIS-03: un cuerpo que se corta a mitad de la lectura no tumba al Worker: 400 con «revise los datos», y el registro solo lleva el nombre del error", async () => {
+    let entregados = 0;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(control) {
+        entregados += 1;
+        if (entregados > 2) control.error(new TypeError("la conexión se cortó con 1.2.3.4"));
+        else control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+    const m = montar();
+    const r = await m.pedir(enviar(cuerpo));
+    assert.deepEqual(await problemaDe(r), { estado: 400, clave: ERRORES_DE_TALENTO.largo, tipo: TIPO_DEL_PROBLEMA });
+    assert.equal(r.headers.get("x-robots-tag"), "noindex");
+    assert.equal(m.funcion.length, 0);
+    assert.equal(m.anotado.length, 1);
+    assert.match(m.anotado[0] ?? "", /TypeError/);
+    assert.doesNotMatch(m.anotado[0] ?? "", /1\.2\.3\.4|se cortó/);
+  });
+
   it("RNF-DIS-03: un POST sin cuerpo llega sin cuerpo, como antes", async () => {
     const m = montar();
     const r = await m.pedir(enviar(null));
