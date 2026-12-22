@@ -86,12 +86,12 @@ publica al unir, como el servicio y el repartidor:
   en gris.
 - Su entorno, «talento», no pide revisores: no hace falta ningún paso en
   GitHub.
-- Cada publicación cambia el secreto que comparten la función y el Worker, así
-  que /api responde 403 desde que se guarda hasta que sale el Worker: menos
-  de un minuto, porque en medio se arma solo la función `talento` (desde el
-  22-dic-2026 `trabajos` se despliega antes de guardarlo, para que una falla
-  de Docker no cierre /api). Con publicaciones más seguidas, eso pasa más
-  veces.
+- El secreto que comparten la función y el Worker es el del entorno
+  (`TALENTO_REPARTIDOR_SECRETO`) y no cambia al publicar, así que una
+  publicación que falla a medias no cierra /api, salvo en el estreno o el día
+  que se cambie. (Cambio del 22-dic-2026:
+  antes nacía uno nuevo en cada publicación y ese día /api quedó en 403 por
+  21 minutos.)
 
 ## Lo que se pierde
 
