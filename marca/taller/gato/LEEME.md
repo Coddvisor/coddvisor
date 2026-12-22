@@ -9,7 +9,7 @@ final lo hace la persona que lleva la app (C25 de la brújula).
 |---|---|
 | `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno |
 | `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). La pose principal y su proceso |
-| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, cuatro de las seis: atento, contento, pensando y preocupado |
+| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, cinco de las seis: atento, contento, pensando, preocupado y dormido |
 | `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los tres valores de luz del gato del ícono |
 
 Para volver a dibujarlos, desde la raíz del repositorio:
@@ -100,13 +100,13 @@ Dónde encaja cada pieza:
 ### Las caras
 
 La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
-preocupado sin asustar, dormido y celebrando. Están dibujadas cuatro: atento,
-contento, pensando y preocupado. Las otras dos se dibujan una a la vez, y cada
-una espera el visto bueno de la anterior. Contento y pensando los aprobó quien
+preocupado sin asustar, dormido y celebrando. Están dibujadas cinco: atento,
+contento, pensando, preocupado y dormido. Falta celebrando. Cada una espera el
+visto bueno de la anterior. Contento, pensando y preocupado los aprobó quien
 lleva la app el 22-dic-2026.
 
-**Qué cambia y qué no.** El cuerpo sentado no cambia, salvo en dormido y
-celebrando, que piden otra pose. Cambian los ojos, la cola y cuánto se ladea la
+**Qué cambia y qué no.** El cuerpo va sentado y no cambia, salvo en dormido, que
+va echado, y en celebrando, que pide otra pose. Cambian los ojos, la cola y cuánto se ladea la
 cabeza. El trazo de la cabeza es el del ícono y solo cambia en preocupado, y
 solo en las orejas. En `mascota.mjs` cada ánimo es una fila de `ANIMOS`.
 
@@ -198,6 +198,51 @@ En una cara sin boca ni cejas, las dos se dibujan con el mismo párpado, y solo
 cambia cuánto cae. Ninguna prueba lo leyó como miedo ni como enfermedad, y las
 dos dijeron que acompaña bien un aviso suave, sin asustar ni culpar. A 60 px el
 párpado ya se ve parejo y el ánimo se pierde.
+
+**Dormido** va echado sobre la panza, visto como el sentado: la cabeza adelante
+y a la izquierda, y el cuerpo que se aleja hacia la derecha. Es una pose nueva,
+así que primero se estudió y se construyó, y la luz vino al final.
+
+- **Es el mismo gato, echado:** su cuerpo mide lo que el del sentado. El tronco
+  es largo y el muslo, casi del ancho del anca. La primera versión tenía el
+  cuerpo corto y alto, detrás de la cabeza: parecía un animal más chico.
+- **El lomo tiene dos bultos,** que se ven a la derecha de la cabeza: el hombro
+  y, más alta y más ancha, la cadera. Entre los dos se hunde apenas, sin
+  quiebre.
+- **El pecho llena el hueco bajo el mentón,** y de él salen las dos manos. La de
+  lejos asoma más adelante y es más corta; la de cerca la pisa un poco. La
+  cabeza se hunde en ellas y les echa su sombra encima; también al cuerpo,
+  detrás. Sin pecho, las manos quedaban sueltas y se veía el fondo entre ellas.
+- **El muslo de cerca** se apoya en el suelo, con su pliegue contra el tronco.
+  De la mitad para abajo, él es el contorno de la grupa: apenas por dentro,
+  hacía doble borde. Por debajo de él asoma el pie de atrás: sin el pie, el
+  muslo se leía como un almohadón pegado.
+- **La cola** nace en la grupa, sale por su derecha y cae al suelo como una
+  coma, afinándose: su punta se apoya en el piso, a un costado, sin volver al
+  cuerpo. Sale de atrás del contorno, con un borde nítido, y el cuerpo le echa
+  sombra ahí.
+- **Los ojos** se cierran con la línea que se arquea hacia abajo. Las orejas
+  quedan arriba: orejas arriba con los ojos cerrados es un gato tranquilo.
+
+Lo que se descartó de la cola, para no repetirlo:
+
+- enroscada hasta volver a tocar el cuerpo, con las dos puntas pegadas a él, se
+  leía como un aro o como un asa;
+- tendida por el suelo delante del muslo, se leía como una pata o como una
+  salchicha apoyada, y en silueta el gato quedaba sin cola;
+- bajando pegada a la grupa por afuera, le hacía un doble contorno al cuerpo;
+- apareciendo de a pocos a través del cuerpo, se veía como un corte;
+- su sombra de contacto sobre el cuerpo, sin recortar, dejaba una mancha oscura
+  en la grupa.
+
+La silueta se juzgó sola, antes de pintarla y otra vez al final, en pruebas a
+ciegas: las dos veces se leyó como un gato echado. La primera señaló que las dos
+manos parecían una sola losa, que la oreja caía directo sobre el lomo y que el
+gato se veía agazapado; por eso las manos son distintas, hay un valle entre la
+cabeza y la cadera, y el lomo queda más bajo que la cabeza.
+
+Va suelto, no hecho una bola. Un gato encogido y tieso, con las patas metidas y
+la cabeza gacha, se lee como enfermo.
 
 **La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
 del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la
@@ -339,6 +384,9 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
   <https://www.mdpi.com/2306-7381/11/11/522>
 - La cabeza en tres cuartos:
   <https://tips.clip-studio.com/en-us/articles/7379>
+- Cómo se construye un gato echado y qué dice cada postura de sueño:
+  <https://medibangpaint.com/en/use/2020/08/how-to-draw-cat-2-body-and-poses> y
+  <https://www.petmd.com/cat/general-health/cat-sleeping-positions-and-what-they-mean>
 - El lenguaje del cuerpo del gato, para las caras:
   <https://vet.ed.ac.uk/sites/default/files/2024-09/Feline%20body%20language.pdf>,
   <https://www.petmd.com/cat/behavior/how-cat-communicates> y
@@ -349,7 +397,7 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
 ## Lo que falta
 
 - Que la persona que lleva la app y la fundadora elijan entre los cuatro caminos.
-- Si se elige el gato del ícono: las dos caras que faltan (dormido y
-  celebrando), la pose con la boleta y la del maletín, con estas mismas reglas.
+- Si se elige el gato del ícono: la cara que falta (celebrando), la pose con la
+  boleta y la del maletín, con estas mismas reglas.
 - Probar con personas si se reconoce como el gato del ícono.
 - Dibujarlo a mano sobre esta guía, y después animarlo.
