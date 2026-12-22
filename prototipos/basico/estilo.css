@@ -1463,3 +1463,15 @@ button.fila:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
      cierre de una caja anterior. */
   .caja__cuenta .tabla tbody tr > :first-child .doble > span:not(.insignia) { white-space: normal; overflow: visible; text-overflow: clip; }
 }
+
+/* ---------- El inicio ---------- */
+.inicio__acciones { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.inicio__acciones > .btn { flex: 1 1 calc(var(--space-32) + var(--space-8)); }
+.inicio__texto { color: var(--foreground); }
+.inicio__barra { width: 100%; height: var(--space-2); appearance: none; border: 0; border-radius: var(--radius-pill); overflow: hidden; background: var(--muted); }
+.inicio__barra::-webkit-progress-bar { background: var(--muted); }
+.inicio__barra::-webkit-progress-value { background: var(--foreground); }
+.inicio__barra::-moz-progress-bar { background: var(--foreground); }
+.inicio__pie { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
+.inicio__estado { display: flex; align-items: flex-start; gap: var(--space-2); }
+.inicio__estado .ic { flex: none; width: var(--size-icon-md); height: var(--size-icon-md); }

@@ -7,6 +7,13 @@ export const PUERTO = Number(process.env.TALENTO_E2E_PUERTO ?? 4319);
 export const ORIGEN = `http://localhost:${PUERTO}`;
 
 export const PERSONAS = {
+  // R12, T64 a T67: Publicar un aviso con el armado de la maqueta (publicar.e2e.ts). Cada caso abre su negocio.
+  duenaPublicarPasos: { correo: "duena-de-los-pasos@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarEnCelular: { correo: "duena-del-limite-360@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarLectura: { correo: "duena-de-solo-lectura@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarMensajes: { correo: "duena-de-los-mensajes@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarMuestra: { correo: "duena-de-la-muestra@example.com", nombre: "Dueña de Prueba" },
+  duenaPublicarAncho: { correo: "duena-del-limite-1280@example.com", nombre: "Dueña de Prueba" },
   // R12, T78: Revisión de avisos (revision-de-avisos.e2e.ts): quien del equipo solo ve las cifras, quien no es
   // del equipo, y la dueña y quien revisa del caso que se decide.
   equipoSoloCifras: { correo: "equipo-de-solo-cifras@example.com", nombre: "Equipo de Prueba" },
@@ -24,6 +31,8 @@ export const PERSONAS = {
   caido: { correo: "persona-de-google-caido@example.com", nombre: "Persona de Prueba" },
   soporte: { correo: "persona-de-soporte@example.com", nombre: "Persona de Prueba" },
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
+  // R12, T83: la persona con su perfil listo que todavía no postuló; mide «Quiero postular» (herramientas/medir.ts).
+  personaQueMide: { correo: "persona-que-mide@example.com", nombre: "Persona Mide" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
@@ -140,6 +149,39 @@ export const PERSONAS = {
     nombre: "Dueño de Prueba",
   },
   duenaRedLenta: { correo: "duena-de-la-red-lenta@example.com", nombre: "Dueña de Prueba" },
+  // R28: el escenario otra vez, para el aviso retirado y el negocio bloqueado (y-se-corto-el-acceso.e2e.ts).
+  duenaDelCorte: {
+    correo: "duena-del-corte@example.com",
+    nombre: "Dueña de Prueba",
+  },
+  equipoDelCorte: {
+    correo: "equipo-del-corte@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  equipoQueRetira: {
+    correo: "equipo-que-retira@example.com",
+    nombre: "Equipo de Prueba",
+  },
+  enviadaDelCorte: {
+    correo: "persona-enviada-del-corte@example.com",
+    nombre: "Persona Enviada",
+  },
+  interesaDelCorte: {
+    correo: "persona-interesa-del-corte@example.com",
+    nombre: "Persona Interesa",
+  },
+  proximaDelCorte: {
+    correo: "persona-proxima-del-corte@example.com",
+    nombre: "Persona Proxima",
+  },
+  noSigueDelCorte: {
+    correo: "persona-no-sigue-del-corte@example.com",
+    nombre: "Persona No Sigue",
+  },
+  retiradaDelCorte: {
+    correo: "persona-retirada-del-corte@example.com",
+    nombre: "Persona Retirada",
+  },
   // R12, S5: el escenario otra vez, para silenciar, retirar y el orden en el teléfono
   // (una-postulacion-al-retirar.e2e.ts).
   duenaConversacionYRetirar: {
@@ -226,4 +268,8 @@ export const PERSONAS = {
     correo: "persona-que-entra-mientras-guarda@example.com",
     nombre: "Persona de Prueba",
   },
+  // R29, RF-TAL-02: la que escribe mal su RUC, lee el error junto al campo y lo corrige.
+  rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
+  // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
+  rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
 } as const;

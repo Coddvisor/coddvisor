@@ -90,18 +90,22 @@ como pendiente, y la tarea que la cumple le quita la marca.
 ## Entrega 2, solicitud 4: lo que ve la dueña
 
 - [ ] T16 La migración de los planes y las situaciones que se ofrecen al
-  registrarse, y la puerta que los revisa al abrir. Necesita: T15. Cumple:
+  registrarse, y la puerta que los revisa al abrir. La construye la T5 de «Dar
+  acceso por invitación», en `migraciones-talento-comunidad/`. Necesita: T15. Cumple:
   RF-PLA-01, RF-PLA-03. Hecho cuando: un pedido con algo deshabilitado no abre
   el negocio, habilitar Nuevo RUS lo deja elegir, y cambiar de régimen no cambia
   el plan.
-- [ ] T17 El paso «Su plan» del registro, en la web. Necesita: T16. Cumple:
+- [ ] T17 El paso «Su plan» del registro, en la web. Espera a la T28 de «Dar
+  acceso por invitación», que espera a los pasos 9 y 12 de
+  `../../propuestas/bases-por-producto.md`. Necesita: T16. Cumple:
   RF-PLA-03, RNF-USA-01. Hecho cuando: a 375 px y en escritorio, el Básico sin
   RUC se elige y lo demás sale deshabilitado con «Próximamente».
 - [ ] T18 Los componentes `Interruptor` y `ListaOrdenable`, con sus historias.
   Cumple: RF-CAJ-01, RF-REG-03. Hecho cuando: se usan con el teclado y con un
   lector de pantalla, y pasan EX-17 y EX-18.
 - [ ] T19 Ajustes, «Medios de cobro», con su fila `ajustes` en el catálogo del
-  menú, como dice la fila O del plan. Necesita: T15, T18. Cumple: RF-CAJ-01,
+  menú, como dice la fila O del plan, en la carpeta donde nazca ese catálogo
+  («En qué base vive»). Necesita: T15, T18. Cumple: RF-CAJ-01,
   RF-REG-01. Hecho cuando: la dueña agrega, renombra, apaga, mueve y ordena, el
   efectivo no muestra lo que no puede, y el encargado solo mira;
   `herramientas/menu-de-fabrica.test.ts` pasa con la fila; y la prueba de «La

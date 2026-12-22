@@ -19,7 +19,14 @@ import { consultaFalsaDelRuc, rucDePrueba, sembrarPeru } from "@coddvisor/pais-p
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
-import { entornoDePrueba, Navegador, negocioEnPeru, perfil, permitirAlta } from "../apoyo.ts";
+import {
+  entornoDePrueba,
+  IDENTIFICADORES_DE_PRUEBA,
+  Navegador,
+  negocioEnPeru,
+  perfil,
+  permitirAlta,
+} from "../apoyo.ts";
 import { PERFIL_COMPLETO } from "../postulaciones-apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
@@ -82,6 +89,7 @@ function conLentitud(c: Conexion): Conexion {
 /** La app de Talento sobre esta conexión, con la consulta falsa del RUC (publicar no sale a la SUNAT). */
 const appSobre = (c: Conexion) =>
   crearApp({
+    identificadores: IDENTIFICADORES_DE_PRUEBA,
     entorno: {
       ...entorno,
       BASE_DE_DATOS_URL: url,

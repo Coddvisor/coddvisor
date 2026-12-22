@@ -23,6 +23,11 @@ export interface FormatoDePais {
   readonly importe: { readonly positivo: string; readonly negativo: string };
   /** El símbolo de cada moneda que usa el país, por su código: { "PEN": "S/" }. */
   readonly simbolos: Readonly<Record<string, string>>;
+  /**
+   * La moneda en que el país paga, con sus decimales: para mostrar un monto que todavía no llegó del
+   * servidor, como la muestra de un aviso mientras se escribe. Un país que no la dice no la muestra.
+   */
+  readonly moneda?: { readonly codigo: string; readonly decimales: number } | undefined;
   /** El orden de la fecha y su separador: día, mes y año con «/». */
   readonly fecha: { readonly orden: readonly ParteDeFecha[]; readonly separador: string };
   /** Cómo se redondea un importe al mostrarlo (paquetes/nucleo). */
@@ -78,6 +83,22 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
       throw falta("tiene un símbolo que no es de un código de moneda de tres mayúsculas");
     }
   }
+  const moneda = (datos as Record<string, unknown>).moneda;
+  let delPais: FormatoDePais["moneda"];
+  if (moneda !== undefined) {
+    const { codigo, decimales } = (moneda ?? {}) as Record<string, unknown>;
+    if (
+      typeof codigo !== "string" ||
+      !deMonedas.some(([c]) => c === codigo) ||
+      typeof decimales !== "number" ||
+      !Number.isInteger(decimales) ||
+      decimales < 0 ||
+      decimales > 4
+    ) {
+      throw falta("dice una moneda que no tiene símbolo, o sus decimales no son de 0 a 4");
+    }
+    delPais = Object.freeze({ codigo, decimales });
+  }
   const { orden, separador: separadorDeFecha } = (fecha ?? {}) as Record<string, unknown>;
   if (
     !Array.isArray(orden) ||
@@ -100,5 +121,6 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
       separador: separadorDeFecha,
     }),
     redondeo: redondeo as ModoDeRedondeo,
+    ...(delPais ? { moneda: delPais } : {}),
   });
 }

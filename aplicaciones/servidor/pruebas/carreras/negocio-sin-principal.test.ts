@@ -8,7 +8,14 @@ import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/prueb
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import { type Conexion, conexionPostgres } from "../../src/conexion.ts";
-import { entornoDePrueba, Navegador, negocioDePrueba, perfil, permitirAlta } from "../apoyo.ts";
+import {
+  entornoDePrueba,
+  IDENTIFICADORES_DE_PRUEBA,
+  Navegador,
+  negocioDePrueba,
+  perfil,
+  permitirAlta,
+} from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "./supabase.ts";
 
 let b: BaseDeSupabase;
@@ -25,6 +32,7 @@ beforeAll(async () => {
   const urlAutenticacion = `postgres://prueba_autenticacion:prueba@${b.base}`;
   conexion = await conexionPostgres(url, urlAutenticacion);
   app = crearApp({
+    identificadores: IDENTIFICADORES_DE_PRUEBA,
     entorno: {
       ...entorno,
       BASE_DE_DATOS_URL: url,

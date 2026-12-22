@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../src/app.ts";
 import type { Conexion } from "../src/conexion.ts";
 import { crearAppDelSistema } from "../src/sistema.ts";
-import { Navegador, negocioEnPeru, type QuienAtiende } from "./apoyo.ts";
+import { IDENTIFICADORES_DE_PRUEBA, Navegador, negocioEnPeru, type QuienAtiende } from "./apoyo.ts";
 import {
   abrirEnTalento,
   darElSistema,
@@ -76,7 +76,11 @@ beforeAll(async () => {
       return Promise.reject(deLaBase(fallaCon));
     },
   };
-  talento = crearApp({ entorno: e.s.entorno, conexion });
+  talento = crearApp({
+    identificadores: IDENTIFICADORES_DE_PRUEBA,
+    entorno: e.s.entorno,
+    conexion,
+  });
   const sistema = crearAppDelSistema({ entorno: e.s.entornoDelSistema, conexion });
   persona = await personaConCuenta(e);
   // El sistema solo deja entrar a quien tiene un negocio con el sistema.

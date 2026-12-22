@@ -50,8 +50,8 @@ aquí, que son los principios 2, 8 y 9.)
    por escribir»; la prueba existe desde el 12-dic-2026, R10 T28.)
 7. Rápido, y sin red no se pierde nada. Un pedido repetido con el mismo
    número de operación da lo mismo que uno. Se comprueba: RF-TAL-02, 08 y 16,
-   y el peso de cada página, RF-TAL-27. El borrador que se guarda sin red
-   todavía no se comprueba.
+   y el peso de cada página, RF-TAL-27. Lo que tarda un toque se mide aparte
+   (RF-TAL-41). El borrador que se guarda sin red todavía no se comprueba.
 8. El primer día no se cuenta fuera de Talento. Todavía no se comprueba:
    llega con el primer día, en R12.
 9. La valoración y los motivos los ven solo la persona y ese negocio. Se
@@ -2366,3 +2366,78 @@ RF-TAL-39 y pasó a RF-TAL-40 el mismo día, porque la solicitud de R30 ya
 usaba el 39. Antes, buscar y
 filtrar estaba fuera de R12 como ronda propia, y Mis avisos traía a lo más
 200 avisos, sin decirlo.)
+
+## RF-TAL-41 Cuánto tarda la web en responder a un toque
+
+Ola: 5
+
+**La regla.** Lo que tarda Talento en responder a un toque se mide siempre
+igual, para poder comparar una medición con la siguiente (EX-20). La medición
+corre a 360 px, con la CPU frenada cuatro veces y una red de 1,6 Mbps con 150
+ms de ida y vuelta. De cada toque se dice la mediana y el 95 %, frente a una
+meta de 200 ms o menos, y un toque cumple solo si cumplen los dos. Se dan dos
+tiempos por separado: hasta el siguiente cuadro y hasta que se ve el
+resultado. Sin medidas no hay cifra: se dice, no se pone un cero.
+
+Este requerimiento comprueba que la cuenta esté bien hecha, no que la web
+llegue a la meta. La medición no corre en `pnpm verificar`, porque varía de
+una máquina a otra: se anota con su fecha y sus condiciones. Una computadora
+frenada no es un teléfono: solo lo confirma una medición en uno de verdad.
+
+**De fábrica.** Nada: es igual para todos. Las condiciones y la meta están en
+un solo lugar, `aplicaciones/talento/herramientas/medicion.ts`, y las cambia
+una solicitud revisada.
+
+**Casos que cubre su prueba:**
+
+- Dado las medidas de un toque en cualquier orden, cuando se resumen,
+  entonces salen su mediana y su 95 %, y la lista no cambia.
+- Dado un toque sin medidas, o con una que es negativa o no es un número,
+  entonces se rechaza y no se inventa una cifra.
+- Dado un toque de 200 ms justos, entonces cumple la meta; con 201 ms, no.
+- Dado un toque con la mediana dentro de la meta y el 95 % fuera, entonces
+  la tabla dice que no cumple.
+- Dado la medición, entonces usa las condiciones de esta regla, y la red se le
+  pasa al navegador en bytes por segundo, no en bits.
+
+(Escrito el 22-dic-2026, a aprobar por la fundadora: las pruebas de la
+medición del toque de R12, T83, no nombraban ningún requerimiento de Talento.
+Queda por decidir cuál de los dos tiempos se compara con la meta de EX-20.)
+
+## RF-TAL-42 El negocio entra a Mis avisos con un saludo y «Publicar» a la mano
+
+Ola: 5
+
+**La regla.** Mis avisos abre con la portada oscura de Talento, como Avisos.
+Lleva un saludo a quien entró, con su primer nombre y según la hora del país
+del negocio; el título «Mis avisos», el mismo de su fila en el menú (EX-22),
+y «Publicar», si su papel le deja publicar y ya tiene algún aviso. Sin
+avisos, «Publicar» sigue en la pantalla vacía y la portada no lo repite: hay
+una sola acción principal (EX-10, EX-14). La portada no cambia qué avisos se
+ven ni qué puede hacer cada papel.
+
+**De fábrica.** «Buenos días» desde las 5:00, «Buenas tardes» desde las
+12:00 y «Buenas noches» desde las 19:00 hasta las 4:59. Las horas, la zona y
+las frases son datos y textos del catálogo, no se escriben en la pantalla.
+
+**Casos que cubre su prueba:**
+
+- Dado Rosa Quispe, que entra a las 9:00 de Lima, cuando abre Mis avisos,
+  entonces lee el título «Mis avisos» y debajo «Buenos días, Rosa».
+- Dado las 5:00 en punto, entonces dice «Buenos días»; a las 12:00, «Buenas
+  tardes», y a las 19:00 y a las 4:59, «Buenas noches».
+- Dado un celular con la hora de otro país, entonces el saludo sigue la hora
+  del país del negocio.
+- Dado una cuenta sin nombre, entonces saluda sin nombre y sin una coma
+  suelta.
+- Dado quien publica y ya tiene avisos, entonces «Publicar» está en la portada
+  y es la única acción principal de la página.
+- Dado un negocio sin avisos, entonces «Publicar» está en la pantalla vacía y
+  no en la portada.
+- Dado un encargado que solo revisa postulantes, entonces ve la portada sin
+  «Publicar».
+- Dado un celular de 360 px, entonces la portada no obliga a mover la página
+  hacia un lado y no tiene faltas de accesibilidad.
+
+(Escrito el 22-dic-2026 con R33. Entra a la ola 5, que está abierta: lo
+aprueba un administrador y la estimación de la ola se vuelve a calcular.)

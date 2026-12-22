@@ -10,6 +10,12 @@ antes de T28, su T12. Antes de T33 tienen que estar la entrada nueva, «La web
 arranca» y sus T25 a T27. T1 a T13 no esperan a nadie. Cada tarea empieza por
 la prueba que falla.
 
+Las migraciones van en `paquetes/base/migraciones-gestion/`, la base del ERP, con
+estas excepciones, que van en `migraciones-comun/`: la clase de los saldos (T11), los
+seis permisos (T7 y T16), lo que las puertas de tesorería y de configuración necesitan leer
+de las cuentas (T5 y T9), y quitar la lectura directa de `tesoreria.operacion` (T12).
+El plan lo dice en «En qué base vive».
+
 Entrega 1, la caja por dentro:
 
 - [ ] T1 Las páginas de `tesoreria` y `configuracion` en `arquitectura/modulos/`, y la fila de tesorería en 05 con configuración y contabilidad. Si Gastos ya hizo la de tesorería, se le suma la caja. Cumple: RF-CON-01.
@@ -20,29 +26,29 @@ Entrega 1, la caja por dentro:
   Hecho cuando: pasan «RF-CAJ-03: no se anula una anulación ni un cobro», «RF-CAJ-03: una entrada ya gastada no se anula» y «RF-CAJ-04: el cajero ve lo que debe haber de fábrica».
 - [ ] T4 Las pruebas del libro de reglas, que fallan: una regla nueva entra como fila, un día a cada lado de un cambio, la tolerancia es un importe con su moneda, otro país trae los suyos, sin fecha se lee el tramo abierto, una fecha futura se rechaza y la clave de otra puerta también. Cumple: RF-REG-01, RNF-CFG-01, RNF-CFG-02.
   Hecho cuando: las pruebas existen, nombran su código y fallan por lo que falta.
-- [ ] T5 La migración del libro de reglas: `regla_de_tienda`, `regla_de_tienda_de_fabrica` y `regla_de_tienda_del_negocio`, con una columna por tipo, y las puertas `regla_vigente` y `anotar_regla`. Necesita: T4. Cumple: RF-REG-01, RNF-CFG-01, RNF-CFG-02.
+- [ ] T5 La migración del libro de reglas: `regla_de_tienda`, `regla_de_tienda_de_fabrica` y `regla_de_tienda_del_negocio`, con una columna por tipo, y las puertas `regla_vigente`, de una sola firma, y `anotar_regla`, sumadas a `FUNCIONES` de `paquetes/base/destinos.ts` y a la regla 6 de BD-15, como del ERP. Necesita: T4. Cumple: RF-REG-01, RNF-CFG-01, RNF-CFG-02.
   Hecho cuando: las pruebas de T4 pasan y la migración está sellada.
-- [ ] T6 La tarjeta: `configuracion.traba`, y que `anotar_regla` y `encender_modulo` se nieguen mientras haya una. Necesita: T5. Cumple: RF-CAJ-07, RF-REG-03.
+- [ ] T6 La tarjeta: `configuracion.traba`, con las puertas que la cuelgan y la retiran, y que `anotar_regla` y `encender_modulo` se nieguen mientras haya una. Necesita: T5. Cumple: RF-CAJ-07, RF-REG-03.
   Hecho cuando: pasan «RF-REG-03: con una traba, tesorería no se apaga y dice quién la puso» y «RF-CAJ-07: con una traba, la caja no se apaga».
-- [ ] T7 `identidad.cambiar_regla` con su permiso, y la ruta `/api/reglas`. Necesita: T5. Cumple: RF-REG-01, RF-NEG-05.
+- [ ] T7 `identidad.cambiar_regla`, con el permiso de cambiar las reglas (el primero de los seis, en `migraciones-comun/`), y la ruta `/api/reglas`. La puerta se suma a `FUNCIONES` y a la regla 6, como del ERP. Necesita: T5. Cumple: RF-REG-01, RF-NEG-05.
   Hecho cuando: pasa «RF-REG-01: solo el dueño cambia una regla» en la base y en la ruta.
-- [ ] T8 Las pruebas del esquema de la caja, que fallan: la sede nace con su caja, un negocio de Talento no, un solo turno abierto por caja, un turno cerrado no cambia, a un turno cerrado no entra nada, las claves compuestas, ningún libro con `[personal]` y otro negocio no lo ve. Cumple: RF-CAJ-02, RF-CAJ-04, RF-CAJ-05, RF-NEG-03, RNF-PRI-01.
+- [ ] T8 Las pruebas del esquema de la caja, que fallan: la sede tiene su caja al entrar al negocio, la base pública no tiene ninguna, un solo turno abierto por caja, un turno cerrado no cambia, a un turno cerrado no entra nada, las claves compuestas, ningún libro con `[personal]` y otro negocio no lo ve. Cumple: RF-CAJ-02, RF-CAJ-04, RF-CAJ-05, RF-NEG-03, RNF-PRI-01.
   Hecho cuando: las pruebas existen, nombran su código y fallan por lo que falta.
-- [ ] T9 `tesoreria.caja`, `sembrar_cajas()` y su llamada al entrar al negocio y al agregar una sede (`alAgregarLocal`). Necesita: T8. Cumple: RF-NEG-03, RF-CAJ-05.
-  Hecho cuando: pasan «RF-NEG-03: la sede nace con su caja» y «RF-NEG-03: una sede nueva nace con su caja».
+- [ ] T9 `tesoreria.caja`, `sembrar_cajas()` y su llamada al entrar al negocio, en `darLoDeFabrica` (D13). Antes, en su propio commit, las pruebas del servidor del sistema (`aplicaciones/servidor/pruebas/sistema-apoyo.ts`) pasan a correr sobre `baseMigrada("gestion")`, sembrada con `sembrarGestionPeru` y con un negocio puesto como lo dejaría la ficha: hoy corren sobre la base pública, que no va a tener `sembrar_cajas()`. Llamarla cuando llega una sede nueva es del paso 12 de `../../propuestas/bases-por-producto.md`, con la ficha. Necesita: T8. Cumple: RF-NEG-03, RF-CAJ-05.
+  Hecho cuando: pasan «RF-NEG-03: la sede tiene su caja al entrar al negocio», «RF-NEG-03: una sede agregada después recibe su caja al volver a entrar» y «RF-NEG-03: entrar dos veces a la vez no crea dos cajas».
 - [ ] T10 `tesoreria.turno`, con lo que pone la base, sus `check`, su índice único y sus índices por sede y jornada y por quien abrió. Necesita: T9. Cumple: RF-CAJ-02, RF-CAJ-04, RF-CAJ-05.
   Hecho cuando: pasan las pruebas de T8 del turno.
 - [ ] T11 La clase de los saldos en la base: `nucleo.preparar_tabla` la acepta, y solo las puertas de su módulo la escriben. Cumple: RNF-INT-05.
   Hecho cuando: pasa «una tabla de saldo no la escribe la aplicación» y 02 dice la clase nueva.
 - [ ] T12 La lista de lo que sale solo por una puerta admite libros y saldos, y les quita la escritura directa. Necesita: T11. Cumple: RNF-PRI-01, RF-NEG-05.
   Hecho cuando: pasa «la aplicación no lee ni escribe un libro de la lista» y 02 lo dice en BD-05.
-- [ ] T13 Los motivos: `motivo_de_fabrica`, `motivo_de_caja` y `nombre_de_motivo`, sus puertas y las semillas del Perú. Necesita: T9. Cumple: RF-CAJ-03, RF-REG-01, RNF-CFG-01, RNF-PRI-01.
+- [ ] T13 Los motivos: `motivo_de_fabrica`, `motivo_de_caja` y `nombre_de_motivo`, sus puertas y las semillas del Perú, en `semillas-de-gestion.ts`. Necesita: T9. Cumple: RF-CAJ-03, RF-REG-01, RNF-CFG-01, RNF-PRI-01.
   Hecho cuando: pasan «RF-CAJ-03: un motivo apagado ya no se ofrece», «RF-CAJ-03: uno usado no se elimina» y «RNF-PRI-01: vaciar un nombre de motivo no toca cifras».
 - [ ] T14 `movimiento_de_caja` y `saldo_de_turno`, con sus disparadores (turno abierto, medio que cae en la caja, motivo activo, la anulación) y sus índices. Necesita: T10, T12, T13. Cumple: RF-CAJ-03, RF-CON-01, RNF-INT-05.
   Hecho cuando: pasan «RF-CAJ-03: no se anula dos veces» y «RNF-INT-05: el saldo es el fondo más la suma».
 - [ ] T15 `conteo`, `aviso_de_diferencia` y `nota` (si Gastos no la creó), con sus `check` y el disparador diferido del cierre. Necesita: T14. Cumple: RF-CAJ-04, RNF-PRI-01.
   Hecho cuando: pasan «RF-CAJ-04: no se deja más de lo contado» y «RF-CAJ-04: una diferencia sobre la tolerancia lleva nota y aviso».
-- [ ] T16 Los seis permisos de la caja como filas de identidad. Cumple: RF-NEG-05.
+- [ ] T16 Los otros cinco permisos de la caja como filas de identidad, en una migración común. Necesita: T7. Cumple: RF-NEG-05.
   Hecho cuando: pasa «RF-NEG-05: cada fila de la tabla, por rol y por sede» en la base.
 - [ ] T17 Las pruebas de las puertas, que fallan, con un cobro y un pago de prueba. Necesita: T15, T16. Cumple: RF-CAJ-02, RF-CAJ-03, RF-CAJ-04, RF-CAJ-07.
   Hecho cuando: las pruebas existen, nombran su código y fallan por lo que falta.

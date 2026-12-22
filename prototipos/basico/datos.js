@@ -63,7 +63,7 @@
   D.planes = {
     basico: {
       nombre: 'Básico',
-      funciones: ['vender', 'historial', 'reportes', 'caja', 'gastos', 'productos', 'ajustes', 'stock', 'entregar'],
+      funciones: ['inicio', 'vender', 'historial', 'reportes', 'caja', 'gastos', 'productos', 'ajustes', 'stock', 'entregar'],
     },
   };
 
@@ -178,10 +178,11 @@
   // menú, separada de los módulos. La barra de abajo usa el mismo «nombre», en
   // dos renglones si no cabe en uno: una pantalla tiene un solo nombre (EX-22).
   D.menu = [
+    { ruta: '#inicio', nombre: 'Inicio', icono: 'house', funcion: 'inicio', celular: true },
     { ruta: '#vender', nombre: 'Punto de venta', icono: 'shopping-cart', funcion: 'vender', celular: true },
     { ruta: '#ventas', nombre: 'Historial de ventas', icono: 'receipt', funcion: 'historial', celular: true },
     { ruta: '#reportes', nombre: 'Reportes', icono: 'chart', funcion: 'reportes' },
-    { ruta: '#caja', nombre: 'Caja', icono: 'wallet', funcion: 'caja', regla: 'llevar-caja', celular: true },
+    { ruta: '#caja', nombre: 'Caja', icono: 'wallet', funcion: 'caja', regla: 'llevar-caja' },
     { ruta: '#gastos', nombre: 'Gastos y compras', icono: 'shopping-bag', funcion: 'gastos', celular: true },
     { ruta: '#productos', nombre: 'Productos', icono: 'package', funcion: 'productos' },
     { ruta: '#ajustes', nombre: 'Ajustes', icono: 'settings', funcion: 'ajustes', pie: true },

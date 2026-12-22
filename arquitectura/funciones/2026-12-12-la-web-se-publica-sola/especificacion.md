@@ -17,15 +17,16 @@ Esta función la lleva a app.coddvisor.com y deja armado el camino: lo que se un
 a `main` sale publicado sin que nadie lo suba a mano. Lo usan después «La web
 arranca», «Gastos y compras» y cada pantalla nueva.
 
-Va aparte por dos motivos. Espera a la base real, que prepara la ronda R9 de
-Talento, y la entrada no tiene que esperarla para construirse. Y la construye
+Va aparte por dos motivos. Espera a la base real del sistema, que tiene la suya
+propia (`../../propuestas/bases-por-producto.md`, paso 11), y la entrada no tiene que esperarla para construirse. Y la construye
 otra sesión: esta página dice todo lo que esa sesión necesita saber.
 
 Las preguntas de la brújula (20.1) que pesan aquí:
 
 - **¿A qué ventaja suma?** A ninguna por sí sola: es un cimiento.
 - **¿Cuánto cuesta en el plan Básico?** No suma nada por negocio. Usa el mismo
-  servicio de páginas y la misma base que ya se van a pagar. No se contrata nada.
+  servicio de páginas y la base del sistema, que se contrata aparte, con la aprobación
+  de un administrador. Esta función no contrata nada.
 - **¿Qué mide?** Si cada publicación salió bien y si la web responde. Nada de las
   personas.
 - **¿Qué ve otro negocio?** Nada.
@@ -76,8 +77,8 @@ Las preguntas de la brújula (20.1) que pesan aquí:
   nada de un negocio queda guardado en el camino.
 - **RNF-SEG-02:** ninguna llave en el repositorio ni en el registro, y solo
   publica lo que está en `main`.
-- **RNF-SEG-06 y RNF-PRI-04:** la base del sistema no es la del sitio, y vive en
-  São Paulo. RNF-PRI-04 se acredita con su constancia, no con una prueba: aquí
+- **RNF-SEG-06 y RNF-PRI-04:** la base del sistema no es la del sitio ni la de
+  Talento, y vive en São Paulo. RNF-PRI-04 se acredita con su constancia, no con una prueba: aquí
   solo se asegura que la publicación se niegue a otra región.
 - **RNF-DIS-03:** dice qué pasa si falla el servicio de páginas, el servidor o la
   base.
@@ -85,15 +86,18 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 ## Fuera de alcance
 
 - **Las pantallas y el servidor de la entrada:** «Entrar con Google».
-- **Crear la base real y llevarle los cambios:** la ronda R9 de Talento
-  (`../../talento/rondas/r9-entorno-de-prueba/`). Aquí se usa.
-- **Publicar Talento:** tiene su propio camino en esa ronda. Los dos tocan lo
-  mismo, así que se coordinan.
+- **Crear la base real y llevarle los cambios:** el paso 11 de
+  `../../propuestas/bases-por-producto.md`. Aquí se usa.
+- **Darle al sistema su propio programa en Cloudflare:** el paso 10 de esa propuesta.
+- **Publicar Talento:** tiene su propio camino, sus propias llaves y su propia base
+  (`../../talento/rondas/r9-entorno-de-prueba/`).
 - **Una dirección de prueba para cada solicitud:** su propia función, si hace
   falta.
 - **La app del teléfono.**
 - **Que ningún asistente pueda cambiar la base real (RNF-SEG-05):** la llave de
-  solo lectura del conector la pone la ronda R9, en su paso A6.
+  solo lectura del conector la pone la ronda R9, en su paso A6, para la base de
+  Talento, y el paso 11 de `../../propuestas/bases-por-producto.md`, para la del
+  sistema.
 
 ## Terminado cuando
 
@@ -117,7 +121,9 @@ Encendida:
 Antes de encenderla hacen falta cinco cosas. Las da un administrador, o dependen
 de otra ronda:
 
-1. La base real del sistema nuevo (rondas R10 y R9).
+1. La base real del sistema nuevo, `coddvisor-gestion` (paso 11 de
+   `../../propuestas/bases-por-producto.md`), y su propio programa en Cloudflare (paso
+   10).
 2. Sus llaves, puestas donde van.
 3. La dirección app.coddvisor.com agregada al acceso de Google.
 4. La revisión legal del aviso de privacidad nuevo.
@@ -142,3 +148,10 @@ Ninguna.
   (el flujo de la web, la comprobación desde afuera y el aviso al equipo, T10 a T12),
   que sigue esperando la web. Lo que hace la función no cambia; cambian el plan y las
   tareas. DR, 2026-12-14 (al implementar, en modo cambio).
+- ¿Dónde se publica el sistema, ahora que tiene su propia base
+  (`../../propuestas/bases-por-producto.md`)? En su propio proyecto de Supabase, con
+  sus propias llaves y su propio entorno de GitHub, y en su propio programa de
+  Cloudflare, para que un error de Talento o de la comunidad no lo tumbe. Antes iba con
+  las llaves de Talento y en el programa de la comunidad. Lo que la función hace no
+  cambia; cambian a qué espera y con qué se publica. FA, 2026-12-22 (modo cambio; se le
+  avisa a DR, que lo escribió).

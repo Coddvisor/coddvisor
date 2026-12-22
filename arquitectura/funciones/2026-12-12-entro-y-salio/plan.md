@@ -46,6 +46,36 @@ Quien aprueba el plan aprueba también las demás decisiones de abajo.
 - **El contador asesor confirma los asientos** (D13). Sin su constancia, las
   tareas de los asientos no se cierran.
 
+## En qué base vive
+
+En `coddvisor-gestion`, la base del ERP, como respondió la propuesta que separó
+las bases (`../../propuestas/bases-por-producto.md`, «El primer corte web y sus
+pilotos»). Las cuentas, los negocios y los accesos viven en la otra, la pública
+`coddvisor-talento-comunidad`, que es el registro. (Cambio del 22-dic-2026, paso
+8: antes este plan no decía en qué base vivían sus tablas.)
+
+| Qué | Base | Carpeta de `paquetes/base/` |
+|---|---|---|
+| Las tablas y las puertas de `ventas`, `tesoreria`, `terceros` y `contabilidad` (B a I, O y P) | La del ERP | `migraciones-gestion/` |
+| `configuracion.opcion_para_anotar` y su puerta (L) | La del ERP | `migraciones-gestion/`. La tabla ya tiene su dueño en `paquetes/base/destinos.ts`; su lectura se suma ahí en `FUNCIONES` y a la regla 6 de BD-15. `configuracion` no puede usar a identidad (05): entrega la lista entera, y la puerta `opciones_para_anotar`, que la filtra por los permisos de quien la pide, es de `identidad`, sumada ahí como del ERP |
+| `nucleo.rol_de_puertas` con el rol de ventas (A) | La del ERP. Cada base tiene la suya (BD-14) | `migraciones-gestion/`, nunca una común. `coddvisor_puertas_ventas` se suma a `ROLES` de `destinos.ts`, como rol del ERP, y a la regla 6 de BD-15 |
+| Un esquema `reportes`, si las lecturas de P lo necesitan | La del ERP | `migraciones-gestion/`, con su dueño en `DESTINOS`, su rol de puertas en `ROLES` y los dos en la regla 6 de BD-15, en la misma solicitud |
+| Las cuatro filas de permisos y la columna `regla_clave` (J) | Las dos: el registro las lee para dar accesos | `migraciones-comun/` |
+| `identidad.tiene_permiso`, `tiene_permiso_en_todo` y `mis_permisos` (J), que son las que leen `permiso_de_rol` | Las dos, con el mismo texto | `migraciones-comun/` |
+| Lo que la aplicación deja de leer directo (D18) | La del ERP lo de `ventas` y lo nuevo de `tesoreria`; las dos, si es una de las 9 tablas | `migraciones-gestion/`, y `migraciones-comun/` para una de las 9 |
+| `identidad.regla_prendida`, la pieza que lee la regla (D7) | Cada base tiene la suya | Una versión en `migraciones-talento-comunidad/` y otra en `migraciones-gestion/` |
+| Las reglas, las opciones, los motivos, las cuentas y los asientos del Perú (K, L y M) | La del ERP | Semilla: `paquetes/paises/pe/semillas-de-gestion.ts`, nunca `sembrarPeru` |
+| La fila `inicio` del menú (S) | La del ERP, junto con el catálogo del menú | La carpeta donde nazca ese catálogo, en la T5 de «La web arranca». Se propone `migraciones-gestion/` |
+
+**Ninguna operación cruza las dos bases.** La venta, su cobro, lo fiado, la caja,
+la clienta y el asiento viven todos en la del ERP: D6 sigue igual, cada puerta en
+una sola transacción.
+
+**Qué espera.** Las tareas que crean tablas esperaban a que una migración pudiera
+decir su base (paso 7), y eso ya está hecho. Ninguna espera a la ficha para
+construirse: todo se prueba con la base de pruebas del ERP, y las rutas, con lo que trae la T9 de la caja. Llegar a una base real
+espera al paso 11, y el primer piloto, a la ficha (pasos 12 y 13).
+
 ## Lo que se construye
 
 Cuatro entregas. La 1 y la 2 se construyen con lo que dejen listo Gastos y la
@@ -56,19 +86,19 @@ Vender con prendas.
 
 | # | Qué | Dónde | Cumple |
 |---|---|---|---|
-| A | La página nueva `arquitectura/modulos/ventas.md`, escrita pensando ya en las líneas de producto, y la página nueva `reportes.md` (D2). Al día: `tesoreria.md`, `terceros.md`, `contabilidad.md` y `configuracion.md`. En `05-modulos.md`: `ventas` usa `nucleo`, `configuracion`, `identidad`, `terceros`, `tesoreria` y `contabilidad`; nace la fila de `reportes`. `nucleo.rol_de_puertas` se reemplaza (`-- reemplaza:`) para que el rol de puertas de ventas ejecute `contabilidad.contabilizar`, `terceros.anotar_cliente` y `tesoreria.registrar_cobros` Además, la migración `-- reemplaza:` de `nucleo.rol_de_puertas`, con su prueba: el rol de ventas ejecuta esas tres puertas y la aplicación no. | `arquitectura/`, migración | RF-VEN-13, RF-CAJ-11 |
+| A | La página nueva `arquitectura/modulos/ventas.md`, escrita pensando ya en las líneas de producto, y la página nueva `reportes.md` (D2). Al día: `tesoreria.md`, `terceros.md`, `contabilidad.md` y `configuracion.md`. En `05-modulos.md`: `ventas` usa `nucleo`, `configuracion`, `identidad`, `terceros`, `tesoreria` y `contabilidad`; nace la fila de `reportes`. `nucleo.rol_de_puertas` se reemplaza (`-- reemplaza:`) para que el rol de puertas de ventas ejecute `contabilidad.contabilizar`, `terceros.anotar_cliente` y `tesoreria.registrar_cobros` Además, la migración `-- reemplaza:` de `nucleo.rol_de_puertas`, con su prueba: el rol de ventas ejecuta esas tres puertas y la aplicación no. | `arquitectura/`, migración del ERP | RF-VEN-13, RF-CAJ-11 |
 | B | `ventas.venta` (libro): id UUIDv7 que crea el cliente, sede, fecha de la venta, `forma` (`check forma in ('por_monto', 'total_del_dia')`; Vender suma `con_productos` con `-- reemplaza:`), importe con su moneda y sus decimales (BD-07), hora del aparato, hora de llegada, el turno si cayó en uno, y `vendido_visto` (solo en un total que dice que incluye las sueltas, `check`). `unique (tenant_id, id, forma)` para las claves compuestas. La nota va aparte, en `ventas.nota` (custodia, `[personal]`, con su largo máximo como dato) Un disparador diferido exige que la venta cuadre: su importe es lo cobrado menos el vuelto más lo fiado, leídos por las puertas públicas de `tesoreria` y de `ventas`, y que tenga su asiento (D16). | migración de ventas, `modulos/ventas/` | RF-VEN-01, RF-VEN-13 |
 | C | `ventas.anulacion_de_venta` (libro, una por venta, `unique`). Un disparador rechaza anular una venta fiada con pagos aplicados vigentes (D8) Anular una venta anula en la misma transacción su cobro, su cuenta por cobrar y, con el turno abierto, su movimiento de caja; con el turno cerrado, la corrección entra al turno siguiente (D17). | la misma | RF-VEN-08, RF-VEN-13, RNF-INT-01 |
 | D | `ventas.cuenta_por_cobrar` (libro): `origen` (`venta` o `antes`), clave compuesta `(tenant_id, venta_id, forma)` hacia la venta con `check (forma <> 'total_del_dia')` (un total del día nunca se fía; una venta con prendas sí), el tercero, el importe, el «desde» y la promesa de pago, opcionales, y `check (num_nonnulls(venta_id) = (origen = 'venta')::int)`. `ventas.anulacion_de_cuenta` (libro) y `ventas.saldo_de_cuenta` (clase saldo, la que hace nacer la caja), con `check (pendiente >= 0 and pendiente <= importe)` La puerta `terceros.anotar_cliente`, con el cliente que no es único por su nombre y su nota para distinguirlo (D10), va en la migración de `terceros`. | la misma | RF-VEN-07, RF-VEN-13, RF-VEN-14, RF-DAT-01 |
 | E | `ventas.pago_de_saldo` (libro): quién pagó, lo recibido, lo aplicado y el sobrante; el vuelto vive solo en su cobro. `ventas.aplicacion_de_pago` (libro, importe mayor que cero), con el tercero en dos claves compuestas, hacia el pago y hacia la cuenta, y un disparador diferido que exige que lo aplicado más el vuelto más el sobrante sumen lo recibido, que un sobrante mayor que cero tenga su caso, y que no se aplique a una cuenta anulada. `ventas.caso_por_resolver` (libro, con su tipo de una lista cerrada: `pago_sobrante` o `total_que_puede_repetir`) y `ventas.caso_resuelto` (libro) `caso_resuelto` lleva `unique` por caso, y `caso_por_resolver`, `unique` por su origen. La puerta `ventas.resolver_caso` (autor, motivo y `op_id`) es la única que resuelve (D19). | la misma | RF-CAJ-11, RF-VEN-11, RF-VEN-14 |
-| F | `tesoreria.cobro` (libro): el documento de origen (tipo e id), el medio con su foto (como `tesoreria.operacion`), el importe, el vuelto y el turno. Un `check` permite vuelto solo si la foto del medio dice que lo da. Puerta `tesoreria.registrar_cobros(documento, líneas, turno_visto)`, que solo ejecuta el rol de ventas; llama a `marcar_medio_usado` y, con turno, a `anotar_en_caja` La clave compuesta `(tenant_id, medio_id, da_vuelto)` hacia el medio reemplaza la copia que llenaría la puerta. `tesoreria.anulacion_de_cobro` (libro, una por cobro). | migración de tesorería | RF-VEN-05, RF-VEN-13, RF-CAJ-11, RNF-INT-01 |
+| F | `tesoreria.cobro` (libro): el documento de origen (tipo e id), el medio con su foto (como `tesoreria.operacion`), el importe, el vuelto y el turno. Un `check` permite vuelto solo si la foto del medio dice que lo da. Puerta `tesoreria.registrar_cobros(documento, líneas, turno_visto)`, que solo ejecuta el rol de ventas; llama a `marcar_medio_usado` y, con turno, a `anotar_en_caja` Que la foto diga la verdad sobre el vuelto lo cuida un disparador, que la compara con el medio al guardar (D20). `tesoreria.anulacion_de_cobro` (libro, una por cobro). | migración de tesorería | RF-VEN-05, RF-VEN-13, RF-CAJ-11, RNF-INT-01 |
 | G | `tesoreria.plata_del_dueno` (libro): `sentido` (`pone` o `saca`), el motivo con clave compuesta `(tenant_id, motivo_id, clase)` y un `check` que ata el sentido a la clase, la versión del nombre del motivo (D10 de la caja), el medio con su foto, la fecha y el turno. `tesoreria.anulacion_de_plata_del_dueno` (libro, una por documento) | la misma | RF-CAJ-12 |
 | H | Lo sin clasificar: `tesoreria.pago` con el tipo `sin_clasificar` (corrección 2), `check ((tipo = 'sin_clasificar') = (categoria_id is null))`. `tesoreria.clasificacion_de_pago` (libro): clave compuesta al pago con `check (tipo = 'sin_clasificar')`, `numero`, `unique (tenant_id, pago_id, numero)`, el destino (`gasto`, `compra` o `casa`) con su categoría o su motivo y un `check` de esa combinación. `tesoreria.anulacion_de_clasificacion` (libro, una por clasificación). Un disparador exige que la número n > 1 tenga anulada la n − 1, y que solo se anule la última (D5) Un disparador rechaza clasificar un pago anulado y anular un pago con una clasificación vigente: primero se anula la clasificación. Las dos puertas traban la fila del pago. La categoría y el motivo del destino van con clave compuesta con su tipo y su clase, como en la fila G. | la misma | RF-CAJ-13 |
 | I | Los motivos con su clase (corrección 1): `pone_dueno`, `saca_dueno`, `sin_clasificar` u `otra`, con `check (clase = 'otra' or siempre_esta)` El movimiento de caja lleva la clase de su motivo con clave compuesta, y un `check` exige un documento de origen cuando la clase es de la plata del dueño o sin clasificar. | migración de la caja | RF-CAJ-03, RF-CAJ-12, RF-CAJ-13 |
-| J | Los permisos como filas: `ventas.vender`, `ventas.vender_por_monto`, `ventas.ver_lo_que_le_deben` (también anota el saldo de antes) y `tesoreria.anotar_plata_del_dueno`. `identidad.permiso_de_rol` suma `regla_clave`, que puede ser nula: la fila vale solo si esa regla del negocio está prendida. `identidad.tiene_permiso`, `exigir_permiso` e `identidad.mis_permisos()` se reemplazan para leerla (D7) Los libros y los saldos de `ventas`, el cobro y la plata del dueño entran en la lista de lo que sale solo por puertas, la que amplía la D5 de la caja: la aplicación no los lee directo (D18). | migración de identidad | RF-NEG-05, RF-REG-01, RNF-INT-01 |
-| K | Las reglas, en el libro de reglas de la caja: `tesoreria.encargado_anota_plata_del_dueno` (no), `ventas.vendedor_vende_por_monto` (sí), `ventas.dias_para_anotar_despues` (7, sin puerta para el negocio: la cambia Coddvisor) y `ventas.largo_de_la_nota` | semillas de `paquetes/paises/pe/` | RF-REG-01, RNF-CFG-01 |
-| L | `configuracion.opcion_para_anotar` (catálogo): país, sentido (`entro` o `salio`), un código de una lista cerrada que entiende el programa, su orden, si nace elegida, el permiso que pide (texto que valida una prueba, sin clave foránea entre módulos) y desde cuándo rige. Puerta `opciones_para_anotar()`, que filtra por permiso | migración de configuración, semillas | RF-CAJ-11, RNF-CFG-01 |
-| M | Las semillas del Perú: las opciones y su orden; los motivos con su clase; «Sin clasificar»; las cuentas y las reglas de asiento de la venta, del pago de lo fiado, del saldo de antes, del aporte, del retiro, de lo sin clasificar y de la clasificación, todas por confirmar con el contador (D13) | `paquetes/paises/pe/` | RNF-CFG-01 |
+| J | Los permisos como filas: `ventas.vender`, `ventas.vender_por_monto`, `ventas.ver_lo_que_le_deben` (también anota el saldo de antes) y `tesoreria.anotar_plata_del_dueno`. `identidad.permiso_de_rol` suma `regla_clave`, que puede ser nula: la fila vale solo si esa regla del negocio está prendida. `identidad.tiene_permiso`, `tiene_permiso_en_todo` e `identidad.mis_permisos()` se reemplazan para leerla, por medio de `identidad.regla_prendida` (D7). Los libros y los saldos de `ventas`, el cobro y la plata del dueño entran en la lista de lo que sale solo por puertas, la que amplía la D5 de la caja: la aplicación no los lee directo (D18). | migración común, y una de cada base para `regla_prendida` | RF-NEG-05, RF-REG-01, RNF-INT-01 |
+| K | Las reglas, en el libro de reglas de la caja: `tesoreria.encargado_anota_plata_del_dueno` (no), `ventas.vendedor_vende_por_monto` (sí), `ventas.dias_para_anotar_despues` (7, sin puerta para el negocio: la cambia Coddvisor) y `ventas.largo_de_la_nota` | `paquetes/paises/pe/semillas-de-gestion.ts` | RF-REG-01, RNF-CFG-01 |
+| L | `configuracion.opcion_para_anotar` (catálogo): país, sentido (`entro` o `salio`), un código de una lista cerrada que entiende el programa, su orden, si nace elegida, el permiso que pide (texto que valida una prueba, sin clave foránea entre módulos) y desde cuándo rige. Su lectura entrega la lista entera; la puerta `identidad.opciones_para_anotar()` la filtra por permiso, porque configuración no puede usar a identidad | migración de configuración, semillas | RF-CAJ-11, RNF-CFG-01 |
+| M | Las semillas del Perú: las opciones y su orden; los motivos con su clase; «Sin clasificar»; las cuentas y las reglas de asiento de la venta, del pago de lo fiado, del saldo de antes, del aporte, del retiro, de lo sin clasificar y de la clasificación, todas por confirmar con el contador (D13) | `paquetes/paises/pe/semillas-de-gestion.ts` | RNF-CFG-01 |
 | N | Las reglas puras, que corren igual en el servidor y en el teléfono. En `ventas/dominio`: `revisarVentaPorMonto`, `diferenciaDelTotal`, `aplicarPagoDelMasAntiguo`, `vuelto` y `fechaPermitida` (los 7 días y la marca de anotado después). En `reportes/dominio`: `resumenDelDia` y `cifraDelMes`, con su marca de incompleta | `modulos/ventas/dominio/`, `modulos/reportes/dominio/` | RF-VEN-13, RF-VEN-14, RF-CAJ-11, RF-REP-06, RF-REP-07, RF-REP-09 |
 | O | Las puertas que escriben, cada una en una sola transacción y con `op_id` (D6) | migraciones | RNF-INT-01, RNF-DIS-02 |
 | P | Las lecturas: `resumen_del_dia(sede, fecha)`, `mes(mes)`, `lo_que_le_deben` (por cursor), `buscar_quien_debe(empieza)` (los nombres, sin saldo), `ventas` (el historial, por cursor), `por_clasificar`, `por_resolver` (que suma los saldos con la fecha de pago vencida, calculados al leer) y `vendido_sin_producto(desde, hasta)` | migraciones | RF-REP-06, RF-REP-07, RF-REP-09, RF-VEN-11, RF-NEG-05 |
@@ -199,9 +229,28 @@ en línea no la acepta.
 - Se decidió: `permiso_de_rol.regla_clave`. «El encargado anota la plata del
   dueño» y «el vendedor vende solo con el monto» son filas, igual que el
   pendiente «el vendedor ve costo y ganancia» (RF-NEG-05).
+- Con dos bases (cambio del 22-dic-2026): los permisos son comunes y las reglas de
+  la tienda viven solo en la del ERP, así que las funciones que leen esos permisos
+  (`tiene_permiso`, `tiene_permiso_en_todo` y `mis_permisos`; `exigir_permiso` llama a
+  las dos primeras y no cambia) no pueden nombrar el libro de reglas. Le preguntan a
+  `identidad.regla_prendida(clave)`, una función pequeña que cada base escribe a
+  su manera, como `nucleo.rol_de_puertas`. La del ERP lee
+  `configuracion.regla_vigente`. La del registro responde siempre que no: ahí no
+  hay reglas de tienda, y un permiso condicionado no abre nada. Las dos versiones
+  van antes, por su fecha, que la común que las usa, y la del ERP después de la que
+  crea `regla_vigente` (la T5 de la caja). La función es de
+  `coddvisor_puertas_identidad`, `security definer`, y la ejecuta la aplicación,
+  porque `mis_permisos` corre como ella; en el ERP, ese rol recibe además el permiso
+  de ejecutar `configuracion.regla_vigente`. Entra en `DE_CADA_BASE`
+  (`paquetes/base/destinos.ts`), en la regla 6 de BD-15 y en `DERIVA_PERMITIDA`
+  (`paquetes/base/deriva.ts`, con la lista de su prueba). Dos pruebas más: la misma
+  firma en las dos bases, y que en la del ERP cada `regla_clave` exista y sea de sí o
+  no, porque la columna es común y no puede apuntar al catálogo de reglas.
 - Se descartó: un `if` con el nombre del rol en la puerta, que fija un rol en
   el código; y roles propios de cada negocio, mucho más grande y sin ola que
-  lo pida.
+  lo pida. También que el ERP tenga su propia versión de las funciones de
+  permisos: son la cerradura de todo el sistema, y dos copias se separan con el
+  primer arreglo que llegue a una sola.
 - Se rompe si: una regla prende un permiso que el rol no tiene en el catálogo.
   La regla solo quita lo que el catálogo condiciona. También si una lectura
   sigue mirando `permiso_de_rol` sin la regla: `identidad.mis_permisos()`, que
@@ -344,6 +393,20 @@ vez.**
   se resuelva con autor y motivo, también cuando se da por perdido.
 - Se rompe si: resolver mueve plata y la mueve en otra transacción. Resolver
   solo anota la decisión; lo que mueve plata se anota con su camino de siempre.
+
+**D20. El vuelto se compara con el medio en un disparador.** Cambio del
+22-dic-2026.
+- Se decidió: `tesoreria.cobro` apunta al medio con `(tenant_id, medio_id)`, y un
+  disparador, antes de guardar, rechaza la fila si lo que copió no coincide con
+  `medio_de_cobro.permite_vuelto`. No hay carrera: la base no deja cambiar ese dato
+  después de sembrar el medio (su `check` y el disparador `lo_que_no_vuelve`).
+- Se descartó: la clave compuesta con esa columna, que decía el plan. Pide un
+  índice único en `tesoreria.medio_de_cobro`, una de las 9 tablas que no cambian
+  de forma hasta el paso 11 (regla 6 de BD-15). Esperarlo pondría a T17, y con ella
+  a toda la venta, detrás de crear la base real. La columna, además, ya no se llama
+  `da_vuelto`.
+- Se rompe si: una puerta nueva deja cambiar si un medio da vuelto. Entonces la
+  tarea que la traiga suma el índice y la clave, ya después del paso 11.
 
 ## Pruebas
 

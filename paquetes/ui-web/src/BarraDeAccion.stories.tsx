@@ -46,3 +46,16 @@ export const EnElPanel: Historia = {
     </Tarjeta>
   ),
 };
+
+/** En una columna, con otra al lado: la barra no corre hacia los lados. */
+export const EnUnaColumna: Historia = {
+  render: () => (
+    <Pila>
+      {TEXTO_LARGO}
+      <BarraDeAccion dentro="columna">
+        <Boton intent="secundario">Guardar sin publicar</Boton>
+        <Boton intent="principal">Publicar el aviso</Boton>
+      </BarraDeAccion>
+    </Pila>
+  ),
+};
