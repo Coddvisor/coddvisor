@@ -28,40 +28,40 @@
   };
   C.fotos = (n) => `<div class="fotos">${n.fotos.slice(0, 3).map((x) => `<div class="foto">${C.dibujo(x)}<span>${esc(x)}</span></div>`).join('')}</div>`;
 
-  // ---------- Filtros de la lista ----------
-  const ATAJOS = [
-    { v: 'cerca', t: 'Cerca de mi casa', ic: 'pin', persona: true },
-    { v: 'sinexp', t: 'Sin experiencia', ic: 'check' },
-    { v: 'medio', t: 'Medio tiempo', ic: 'reloj' },
-    { v: 'dia', t: 'Pago por día', ic: 'moneda' },
-  ];
-  // Lo que da al mes, para filtrar y ordenar: la misma cuenta que el mínimo legal (C.alMes).
-  const mensual = (a) => C.alMes(a.pago.min, a.pago.por, a.horasSemana, a.dias);
-  // Las distancias y los distritos cercanos de la maqueta son de Lima: un nombre repetido en otra provincia no vale.
+  // ---------- La lista pública: se busca por oficio y por distrito (RF-TAL-40) ----------
+  // Son los dos únicos filtros de R31, y los dos se eligen de su lista: el oficio, del catálogo de Talento (los nueve
+  // del CV y «Otro oficio»); el distrito, de la lista oficial (RF-TAL-32). Nunca se escriben a mano. El texto libre, «Toda
+  // Lima», «Cerca de mi casa», los atajos, «Más filtros» y «Ordenar por» salieron de la pantalla: la especificación los deja
+  // fuera, y la fundadora no debe aprobar lo que no se hará. Las distancias y los distritos cercanos de la maqueta son de
+  // Lima: un nombre repetido en otra provincia no vale.
   const kmDe = (s) => (s.provincia === 'Lima' ? D.kmDesdeCasa[s.distrito] ?? null : null);
-  const km = (a) => kmDe(C.lugar(a)) ?? Infinity;
   const estaCerca = (a, cerca) => C.lugar(a).provincia === 'Lima' && cerca.includes(C.lugar(a).distrito);
-  function filtrar(f = C.E.filtro) {
-    const E = C.E, cerca = D.distritosCerca[E.persona.distrito] || [];
-    let l = E.avisos.filter((a) => !a.estado);
-    if (f.tipo) l = l.filter((a) => a.tipo === f.tipo);
-    if (f.q) { const q = C.norm(f.q); l = l.filter((a) => C.norm(`${a.puesto} ${a.area} ${a.turno}`).includes(q)); }
-    if (f.donde) l = l.filter((a) => C.lugar(a).distrito === f.donde);
-    if (f.jornada) l = l.filter((a) => a.jornada === f.jornada);
-    if (f.dias) l = l.filter((a) => a.hace <= +f.dias);
-    if (f.pagoMin) l = l.filter((a) => mensual(a) >= +f.pagoMin);
-    for (const k of f.atajos) {
-      if (k === 'cerca' && E.rol === 'persona') l = l.filter((a) => estaCerca(a, cerca));
-      if (k === 'sinexp') l = l.filter((a) => a.sinExperiencia);
-      if (k === 'medio') l = l.filter((a) => a.jornada === 'Medio tiempo');
-      if (k === 'dia') l = l.filter((a) => a.pago.por === 'dia');
-    }
-    if (f.orden === 'pago') l.sort((a, b) => mensual(b) - mensual(a));
-    else if (f.orden === 'cerca') l.sort((a, b) => km(a) - km(b));
-    else l.sort((a, b) => a.hace - b.hace);
-    return l;
+  const oficios = () => [...D.cv.oficios, { v: 'otro', t: 'Otro oficio' }];
+  const oficioDe = (v) => oficios().find((o) => o.v === v);
+  const distritoDe = (id) => D.distritos.find((d) => d.id === id);
+  // El distrito de la lista al que pertenece el local de un aviso. Un local sin distrito de la lista sale sin filtro y
+  // no sale al filtrar por distrito.
+  const distritoDelAviso = (a) => { const s = C.lugar(a); return D.distritos.find((d) => d.nombre === s.distrito && d.provincia === s.provincia)?.id ?? null; };
+  // La lista, del más nuevo al más viejo. Un código que no es de la lista no trae ningún aviso: quien lo suelta es la pantalla.
+  function filtrar(f = {}) {
+    let l = C.E.avisos.filter((a) => !a.estado);
+    if (f.oficio) l = l.filter((a) => a.oficio === f.oficio);
+    if (f.distrito) l = l.filter((a) => distritoDelAviso(a) === f.distrito);
+    return l.sort((a, b) => a.hace - b.hace);
   }
   C.filtrar = filtrar;
+  // El filtro vive en la dirección de la página, como en producción (?oficio=…&distrito=…): quien la comparte por WhatsApp
+  // manda la lista ya filtrada y «Atrás» vuelve a ella. Aquí: #avisos-oficio=cocina&distrito=comas.
+  const leerFiltro = (param) => { const p = new URLSearchParams(param); return { oficio: p.get('oficio') || '', distrito: p.get('distrito') || '' }; };
+  const direccionDe = (f) => { const p = new URLSearchParams(); if (f.oficio) p.set('oficio', f.oficio); if (f.distrito) p.set('distrito', f.distrito); const q = p.toString(); return q ? `avisos-${q}` : 'avisos'; };
+  // Lo que la dirección de ahora pide, ya sin lo que no existe: de ahí parte cada cambio del filtro.
+  const filtroActual = () => {
+    const { ruta, param } = C.leer(), f = leerFiltro(ruta === 'avisos' ? param : '');
+    return { oficio: oficioDe(f.oficio) ? f.oficio : '', distrito: distritoDe(f.distrito) ? f.distrito : '' };
+  };
+  const nombreDistrito = (d) => C.donde({ distrito: d.nombre, provincia: d.provincia });
+  // Qué enfocar al volver a dibujar la lista: el filtro la dibuja de nuevo y el foco no se pierde.
+  let enfocar = '';
 
   // ---------- La tarjeta de un aviso ----------
   // No dice qué negocio está detrás, y la búsqueda tampoco lo delata: su nombre y su insignia salen al
@@ -178,50 +178,79 @@
   };
 
   // ---------- Avisos ----------
-  C.V.avisos = () => {
-    const E = C.E, f = E.filtro, persona = E.rol === 'persona';
-    const l = filtrar();
+  C.V.avisos = (param) => {
+    const E = C.E, persona = E.rol === 'persona';
+    // Lo que trae la dirección. Un oficio o un distrito que no es de la lista (una dirección vieja o mal copiada) no rompe la
+    // página: se muestra la lista sin él, se dice, y la dirección se limpia al terminar de dibujar.
+    const bruto = leerFiltro(param);
+    const f = { oficio: oficioDe(bruto.oficio) ? bruto.oficio : '', distrito: distritoDe(bruto.distrito) ? bruto.distrito : '' };
+    const sueltos = [bruto.oficio && !f.oficio ? 'oficio' : '', bruto.distrito && !f.distrito ? 'distrito' : ''].filter(Boolean);
+    const l = filtrar(f);
     if (!l.some((a) => a.id === E.sel) && l[0]) E.sel = l[0].id;
     const sel = l.find((a) => a.id === E.sel);
-    const distritos = [...new Set(E.sedes.map((s) => s.distrito))].sort();
+    const oficio = f.oficio ? oficioDe(f.oficio) : null, distrito = f.distrito ? distritoDe(f.distrito) : null;
+    const dondeT = distrito ? nombreDistrito(distrito) : '';
+    // El título dice la verdad y confirma el filtro; el resultado dice con cuál está. No dice cuántos hay en total:
+    // contarlos costaría una lectura más en cada búsqueda.
+    const tituloLista = distrito ? `Trabajos en ${dondeT}` : 'Trabajos publicados';
+    const resultado = oficio || distrito ? `${oficio ? oficio.t : 'Todos los oficios'}${distrito ? ` en ${dondeT}` : ''}` : '';
     const cerca = D.distritosCerca[E.persona.distrito] || [];
     const nuevosCerca = E.avisos.filter((a) => !a.estado && a.hace <= 3 && estaCerca(a, cerca)).length;
     const titulo = persona ? `Buenos días, <span class="resalte">${esc(E.persona.nombre.split(' ')[0])}.</span>` : 'Trabajo cerca de su casa, <span class="resalte">con el sueldo a la vista.</span>';
     const bajada = persona
       ? `Hay ${nuevosCerca} avisos nuevos cerca de ${esc(E.persona.distrito)} desde el ${C.fecha(-3)}. Postular no le cuesta nada.`
       : 'Cada aviso dice cuánto paga, el horario y en cuántos días le responden. Postular no le cuesta nada.';
-    const buscador = `<form class="buscador" data-enviar="buscar" role="search">
-        <label class="con-ico"><span class="oculto">Qué trabajo busca</span>${ic('buscar')}<input class="entrada" type="search" name="q" value="${esc(f.q)}" placeholder="Puesto u oficio, por ejemplo: caja"></label>
-        <label class="con-ico"><span class="oculto">Dónde</span>${ic('pin')}<select class="entrada" name="donde"><option value="">Toda Lima</option>${distritos.map((d) => `<option${d === f.donde ? ' selected' : ''}>${d}</option>`).join('')}</select></label>
-        <button class="btn btn-2" type="submit">Buscar</button>
+    // Dos campos con su nombre. El oficio se elige de su lista; el distrito se busca en la lista oficial al escribir unas
+    // letras, como al registrar un local (RF-TAL-32). Los dos son optativos y se combinan.
+    const buscador = `<form class="buscador buscador-lista" id="buscador-avisos" role="search" aria-label="Buscar avisos" data-enviar="buscar-lista">
+        <div class="campo"><label for="bl-oficio">Oficio</label>
+          <select class="entrada" id="bl-oficio" name="oficio" data-cambio="lista-oficio"><option value="">Todos los oficios</option>${oficios().map((o) => `<option value="${o.v}"${o.v === f.oficio ? ' selected' : ''}>${esc(o.t)}</option>`).join('')}</select></div>
+        <div class="campo"><label for="bl-distrito">Distrito</label>
+          <div class="campo-con-salida"><input class="entrada" id="bl-distrito" name="distrito" type="text" autocomplete="off" placeholder="Escriba unas letras" value="${distrito ? esc(dondeT) : ''}" data-entrada="lista-distrito">${distrito ? `<button type="button" class="btn-ico" data-accion="quitar-distrito" aria-label="Quitar el distrito">${ic('x')}</button>` : ''}</div>
+          <div class="lista-distritos" id="bl-distrito-lista" aria-live="polite"></div></div>
       </form>`;
     const abiertas = C.abiertas();
     const cita = E.postulaciones.find((p) => p.etapa === 'entrevista');
     const cifrasV = persona
       ? `<div class="cifras-v"><div><b class="cifra">${abiertas.length} de ${D.cupo}</b><span>postulaciones abiertas</span></div>${cita ? `<div><b class="cifra">${esc(C.dia(cita.cita.dias))}</b><span>su entrevista, a las ${esc(cita.cita.hora)}</span></div>` : ''}<div><b class="cifra">${E.guardados.length}</b><span>avisos guardados</span></div></div>`
       : `<div class="cifras-v"><div><b class="cifra">${E.avisos.filter((a) => !a.estado).length}</b><span>avisos abiertos hoy</span></div><div><b class="cifra">${soles(D.minimo.mensual)}</b><span>el sueldo mínimo. Ningún aviso paga menos.</span></div><div><b class="cifra">${D.plazoRespuesta} días</b><span>como máximo para que le respondan</span></div></div>`;
-    const atajos = ATAJOS.filter((x) => !x.persona || persona);
-    const extras = ['donde', 'jornada', 'dias', 'pagoMin'].filter((k) => f[k]).length;
-    const ordenar = `<label class="chico medio nw" style="display:flex;gap:8px;align-items:center">Ordenar por <select class="entrada" data-cambio="orden" style="width:auto">${[['recientes', 'Más recientes'], ['pago', 'Mejor pagados'], ...(persona ? [['cerca', 'Más cerca']] : [])].map(([v, t]) => `<option value="${v}"${v === f.orden ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-    const vacio = `<div class="vacio tarjeta">${ic('buscar', 'ic-24')}<p><b>No hay avisos con esos filtros.</b><br>Quite un filtro o busque en toda Lima.</p><button class="btn btn-2" data-accion="limpiar-filtros">Quitar los filtros</button></div>`;
     // La puerta del CV a toques (RF-TAL-29): para quien no tiene CV y no quiere hacer una cuenta.
     const puertaCv = `<section class="tarjeta puerta-cv" aria-labelledby="puerta-cv-t"><span class="puerta-cv__ico" aria-hidden="true">${ic('documento')}</span><div class="puerta-cv__texto"><h2 id="puerta-cv-t">Arme su CV sin cuenta. No le cuesta nada.</h2><p class="medio">Responda unas preguntas, toque lo que ha hecho y baje su CV en PDF.</p></div><a class="btn btn-3" href="#cv">Armar mi CV</a></section>`;
+    const quitar = `<button class="btn btn-3 btn-chico" data-accion="quitar-filtros">Quitar los filtros</button>`;
+    const aviso = sueltos.length
+      ? `<div class="aviso-s info" id="lista-aviso">${ic('info')}<span>${sueltos.length === 2 ? 'Ese oficio y ese distrito no están en la lista.' : sueltos[0] === 'oficio' ? 'Ese oficio no está en la lista.' : 'Ese distrito no está en la lista.'} Le mostramos los avisos ${sueltos.length === 2 ? 'sin ellos' : 'sin él'}.</span></div>`
+      : '';
+    const vacio = `<div class="vacio tarjeta" id="lista-vacia">${ic('buscar', 'ic-24')}<p><b>Todavía no hay avisos con ese filtro.</b><br>Pruebe con otro oficio o con otro distrito.</p>${quitar}</div>`;
     const cuerpo = `
       ${puertaCv}
-      <div class="que-busca"><span class="rotulo">¿Qué busca hoy?</span><div class="fichas">${atajos.map((x) => `<button type="button" class="ficha-t" data-accion="atajo" data-v="${x.v}" aria-pressed="${f.atajos.includes(x.v)}">${ic(x.ic)}${x.t}</button>`).join('')}</div></div>
-      <div class="filtros-fila">${C.pildoras('tipo', D.tipos.map((t) => ({ v: t.clave, t: t.texto })), f.tipo, { leyenda: 'Tipo de trabajo', cambio: 'tipo' })}
-        <button class="btn btn-3 btn-chico" data-accion="mas-filtros">${ic('filtro')}Más filtros${extras ? ` (${extras})` : ''}</button></div>
-      <div class="resultado"><p><b>${l.length} ${l.length === 1 ? 'aviso' : 'avisos'}</b>${f.q ? ` para «${esc(f.q)}»` : ''}${f.donde ? ` en ${esc(f.donde)}` : ''}</p>${ordenar}</div>
-      <div class="maestro">
-        <div class="lista-av">${l.map((a) => C.tarjetaAviso(a, { sel: a.id === E.sel })).join('') || vacio}</div>
-        ${sel ? `<aside class="det-lado" aria-label="El aviso elegido">${C.detalle(sel, true)}</aside>` : ''}
-      </div>`;
+      <section class="bloque" aria-labelledby="lista-titulo">
+        <div class="resultado"><h2 id="lista-titulo" tabindex="-1">${esc(tituloLista)}</h2></div>
+        ${resultado ? `<div class="resultado" id="lista-resultado" role="status"><p><b>${esc(resultado)}</b></p>${l.length ? quitar : ''}</div>` : '<div id="lista-resultado" hidden></div>'}
+        ${aviso}
+        <div class="maestro">
+          <div class="lista-av">${l.map((a) => C.tarjetaAviso(a, { sel: a.id === E.sel })).join('') || vacio}</div>
+          ${sel ? `<aside class="det-lado" aria-label="El aviso elegido">${C.detalle(sel, true)}</aside>` : ''}
+        </div>
+      </section>`;
     return {
       titulo: 'Avisos', corto: 'Avisos',
       banda: `<section class="banda-v portada-v" data-tema="oscuro"><div class="banda-v__dentro portada-v__rejilla">
         <div class="portada-v__texto">${C.lema('persona')}<h1>${titulo}</h1><p class="bajada">${bajada}</p>${buscador}${cifrasV}</div>
         ${C.tarjetaFlotante(persona)}</div></section>`,
       html: `<div class="pagina">${cuerpo}</div>`,
+      despues: (raiz) => {
+        // La dirección guarda solo lo que existe: lo suelto se quita sin dejar otra entrada en el historial.
+        if (sueltos.length) history.replaceState(null, '', `#${direccionDe(f)}`);
+        if (!enfocar) return;
+        raiz.querySelector(enfocar)?.focus({ preventScroll: true });
+        enfocar = '';
+        // Los campos están arriba y la lista abajo: si lo que acaba de cambiar quedó fuera de la vista, se baja hasta ahí. Va después
+        // de dibujar, porque `C.render` devuelve la pantalla a donde estaba al terminar.
+        requestAnimationFrame(() => {
+          const t = document.getElementById('lista-titulo'), marco = document.getElementById('marco').getBoundingClientRect();
+          if (t && t.getBoundingClientRect().top > marco.top + marco.height * 0.55) t.scrollIntoView({ block: 'start', behavior: C.reducido() ? 'auto' : 'smooth' });
+        });
+      },
     };
   };
 
@@ -719,22 +748,10 @@
       C.render();
       C.toast(`Postulación enviada a ${C.neg(a.negocio).corto}.`, { accion: 'Ver', fn: () => C.ir('postulacion-' + id) });
     },
-    atajo: (el) => { const f = C.E.filtro, v = el.dataset.v, i = f.atajos.indexOf(v); if (i >= 0) f.atajos.splice(i, 1); else f.atajos.push(v); C.render(); },
-    'limpiar-filtros': () => { Object.assign(C.E.filtro, { tipo: '', atajos: [], q: '', donde: '', jornada: '', dias: '', pagoMin: '' }); C.cerrarTodo(); C.render(); },
-    'mas-filtros': () => {
-      const f = C.E.filtro;
-      const distritos = [...new Set(C.E.sedes.map((s) => s.distrito))].sort();
-      C.abrirPanel({
-        titulo: 'Más filtros',
-        cuerpo: `<form id="form-filtros" class="bloque" data-enviar="filtros">
-          <div class="campo"><label for="mf-donde">Distrito</label><select class="entrada" id="mf-donde" name="donde"><option value="">Toda Lima</option>${distritos.map((d) => `<option${d === f.donde ? ' selected' : ''}>${d}</option>`).join('')}</select></div>
-          <div class="campo"><span class="rotulo-campo">Jornada</span>${C.pildoras('jornada', [{ v: '', t: 'Todas' }, { v: 'Tiempo completo', t: 'Tiempo completo' }, { v: 'Medio tiempo', t: 'Medio tiempo' }, { v: 'Por días', t: 'Por días' }], f.jornada, { leyenda: 'Jornada' })}</div>
-          <div class="campo"><span class="rotulo-campo">Publicado</span>${C.pildoras('dias', [{ v: '', t: 'Cualquier día' }, { v: '3', t: 'Últimos 3 días' }, { v: '7', t: 'Última semana' }], f.dias, { leyenda: 'Publicado' })}</div>
-          <div class="campo"><label for="mf-pago">Pago mínimo al mes</label><div class="prefijo"><span>S/</span><input class="entrada" id="mf-pago" name="pagoMin" inputmode="numeric" value="${esc(f.pagoMin)}" placeholder="${D.minimo.mensual}"></div><p class="ayuda">Los pagos por día y por hora se cuentan con los días y las horas de cada aviso.</p></div>
-        </form>`,
-        pie: '<button class="btn btn-3" data-accion="limpiar-filtros">Quitar los filtros</button><button class="btn btn-1" type="submit" form="form-filtros">Ver avisos</button>',
-      });
-    },
+    // RF-TAL-40: cada cambio del filtro cambia la dirección, y la lista se dibuja desde ella.
+    'quitar-filtros': () => { enfocar = '#lista-titulo'; C.ir('avisos'); },
+    'quitar-distrito': () => { enfocar = '#bl-distrito'; C.ir(direccionDe({ ...filtroActual(), distrito: '' })); },
+    'lista-distrito': (el) => { enfocar = '#lista-titulo'; C.ir(direccionDe({ ...filtroActual(), distrito: el.dataset.id })); },
     'confirmar-cita': (el) => { const p = C.E.postulaciones.find((x) => x.id === el.dataset.id); p.confirmada = true; C.render(); C.toast('Confirmado. El negocio ya sabe que va.'); },
     'no-puedo': (el) => C.abrirDialogo({
       titulo: 'Proponer otro día',
@@ -779,7 +796,6 @@
       });
     },
     'quitar-p-si': (el) => { C.E.postulaciones.find((x) => x.id === el.dataset.id).quitada = true; C.cerrar(); C.ir('postulaciones'); C.toast('La quitamos de su lista.'); },
-    'ver-sinexp': () => { const f = C.E.filtro; if (!f.atajos.includes('sinexp')) f.atajos.push('sinexp'); C.ir('avisos'); },
     curso: () => C.toast('En la maqueta no se abre el curso.', { icono: 'info' }),
     'valorar-negocio': () => {
       const q = (k, t) => `<div class="campo"><span class="rotulo-campo">${t}</span>${C.pildoras(k, [{ v: 'si', t: 'Sí' }, { v: 'no', t: 'No' }, { v: 'ns', t: 'No sé' }], 'si', { leyenda: t })}</div>`;
@@ -833,8 +849,7 @@
     'entrar-google': (el) => entrarComo(el.dataset.tipo),
   });
   Object.assign(C.CAMBIOS, {
-    tipo: (el, e) => { C.E.filtro.tipo = e.target.value; C.render(); },
-    orden: (el) => { C.E.filtro.orden = el.value; C.render(); },
+    'lista-oficio': (el) => { enfocar = '#bl-oficio'; C.ir(direccionDe({ ...filtroActual(), oficio: el.value })); },
     'filtro-p': (el, e) => { C.E.filtroP = e.target.value; C.render(); },
     'entrar-tipo': (el, e) => C.ir(e.target.value === 'negocio' ? 'entrar-negocio' : 'entrar'),
     ajuste: (el) => { C.E.ajustes[el.dataset.k] = el.checked; C.guardar(); C.toast('Guardado.'); },
@@ -851,12 +866,27 @@
     'cv-subir': (el) => { const file = el.files[0]; el.value = ''; if (file) subirCv(file); },
     'quien-ve': (el, e) => { C.E.ajustes.quien = e.target.value; C.render(); C.toast('Guardado.'); },
   });
+  Object.assign(C.ENTRADAS, {
+    // El distrito se busca en la lista oficial al escribir unas letras. Escribir no cambia la lista: la cambia elegir uno. Borrar
+    // todo el campo quita el distrito.
+    'lista-distrito': (el) => {
+      const letras = el.value.trim(), lista = document.getElementById('bl-distrito-lista');
+      if (!letras) {
+        lista.innerHTML = '';
+        if (filtroActual().distrito) { enfocar = '#bl-distrito'; C.ir(direccionDe({ ...filtroActual(), distrito: '' })); }
+        return;
+      }
+      const hallados = C.buscarDistritos(letras);
+      lista.innerHTML = hallados.length
+        ? hallados.map((d) => `<button type="button" class="btn btn-3 btn-ancho" data-accion="lista-distrito" data-id="${d.id}">${esc(nombreDistrito(d))}</button>`).join('')
+        : '<p class="chico medio">No hallamos ese distrito. Pruebe con otra parte del nombre.</p>';
+    },
+  });
   Object.assign(C.ENVIOS, {
-    buscar: (f) => { const E = C.E; E.filtro.q = f.q.value.trim(); E.filtro.donde = f.donde.value; if (C.leer().ruta !== 'avisos') C.ir('avisos'); else C.render(); },
-    filtros: (f) => {
-      const E = C.E, fd = new FormData(f);
-      Object.assign(E.filtro, { donde: fd.get('donde') || '', jornada: fd.get('jornada') || '', dias: fd.get('dias') || '', pagoMin: (fd.get('pagoMin') || '').replace(/\D/g, '') });
-      C.cerrar(); C.render();
+    // Enter en el campo de distrito elige el primero que la lista ofrece, como tocarlo.
+    'buscar-lista': (f) => {
+      const primero = C.buscarDistritos(f.distrito.value)[0];
+      if (primero) { enfocar = '#lista-titulo'; C.ir(direccionDe({ ...filtroActual(), distrito: primero.id })); }
     },
     'mensaje-p': (f) => {
       const t = f.t.value.trim(); if (!t) return;
@@ -888,9 +918,9 @@
       nuevo: ['Una sola vista para los dos casos, con la cabecera y el pie de siempre. El servidor responde 404, para que los buscadores no la guarden.', 'La escena de la página de error del sitio: el gato persigue un ovillo, se duerme y se va detrás de una luciérnaga. Con «reducir movimiento», se queda dormido y quieto.'],
     },
     avisos: {
-      mejora: ['El sueldo va primero y en grande: es lo primero que se mira.', 'Lista y aviso lado a lado en la computadora: se revisan diez avisos sin perder la búsqueda.', 'Los filtros caben en una fila; los menos usados van en «Más filtros».'],
-      nuevo: ['«¿Qué busca hoy?»: atajos de un toque (cerca de casa, sin experiencia, medio tiempo, pago por día).', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'La tarjeta no dice qué negocio está detrás, y buscar su nombre no trae sus avisos: se sabe al abrir el aviso.', 'La portada queda quieta: conserva la luz y la tarjeta de hoy, sin brillo, sin flotar y sin cifras que cuentan.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
-      decidir: ['¿El orden de fábrica es «Más recientes» o «Más cerca»?', '¿Los avisos de negocios sin RUC verificado salen al mismo nivel?'],
+      mejora: ['El sueldo va primero y en grande: es lo primero que se mira.', 'Lista y aviso lado a lado en la computadora: se revisan diez avisos sin perder la búsqueda.', 'Dos campos con su nombre, «Oficio» y «Distrito», en lugar de un cuadro de texto, un filtro más y un menú de filtros: quien busca no tiene que adivinar qué escribir.'],
+      nuevo: ['RF-TAL-40: el oficio se elige de la lista de oficios de Talento y el distrito se busca en la lista oficial al escribir unas letras (entiende «sjl» o «surco»). Los dos son optativos y se combinan; el distrito lleva su provincia, porque hay dos Independencia.', 'El título dice «Trabajos publicados» y, con un distrito, «Trabajos en Comas, Lima»; debajo, con qué filtro está («Cocina en Comas, Lima»). No dice cuántos avisos hay en total.', 'El filtro queda en la dirección de la página: se comparte por WhatsApp y «Atrás» vuelve a la lista como estaba. Un oficio o un distrito que no existe se quita y se dice.', 'Sin avisos con ese filtro, la página lo dice y ofrece «Quitar los filtros».', 'Cada aviso dice en cuántos días responde el negocio y, en dos líneas, de qué trata el puesto.', 'La tarjeta no dice qué negocio está detrás, y buscar su nombre no trae sus avisos: se sabe al abrir el aviso.', 'La portada queda quieta: conserva la luz y la tarjeta de hoy, sin brillo, sin flotar y sin cifras que cuentan.', 'Arriba del título, la frase de producción con el sello de la franja: «Muestre su talento y consiga trabajo cerca de casa».', 'La lista sale completa al instante, sin aparecer al bajar.'],
+      decidir: ['R31 deja fuera de esta pantalla el texto libre, «Toda Lima», «Cerca de mi casa», los atajos, «Más filtros» y «Ordenar por», que antes dibujaba la maqueta: no se aprueba lo que no se hará. ¿Se aprueba así, o alguno se deja marcado como futuro?', '¿El título y el resultado llevan «Distrito, Provincia» (Comas, Lima), como todo Talento, o solo el distrito (Comas), como pone la especificación de ejemplo?', '¿Los avisos de negocios sin RUC verificado salen al mismo nivel?'],
     },
     aviso: {
       mejora: ['Arriba, un resumen del puesto en una frase.', 'Seis bloques con la misma forma, en el orden en que se decide: lo que hará, lo que se lleva a casa, lo que piden, la respuesta, el paso siguiente y el trato.', 'La barra de abajo con «Quiero postular» queda a la vista mientras se lee.'],
