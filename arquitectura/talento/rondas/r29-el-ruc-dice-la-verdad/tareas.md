@@ -6,16 +6,16 @@ Fecha: 2026-12-20
 Estas tareas siguen el plan, aprobado el 22-dic-2026 con la opción recomendada
 de cada duda. Esperan a que el plan se una a `main`.
 
-- [ ] T1 El puerto del RUC del país: normaliza y dice si pasa; la implementación
+- [x] T1 El puerto del RUC del país: normaliza y dice si pasa; la implementación
   del Perú con `esRucValido`, y el servidor la conecta. Cumple: RF-TAL-02,
   RF-TAL-38.
   Hecho cuando: las pruebas «"20 131312955" se limpia a once números»,
-  «un dígito cambiado no pasa» y «un prefijo desconocido no pasa» pasan.
-- [ ] T2 Abrir un negocio revisa el RUC con el puerto y responde 422 con el
+  «un dígito cambiado no pasa» y «un prefijo desconocido no pasa» pasan. (hecha por FA, 2026-12-22)
+- [x] T2 Abrir un negocio revisa el RUC con el puerto y responde 422 con el
   campo y su texto; la pantalla lo muestra junto al campo. Necesita: T1.
   Cumple: RF-TAL-02.
   Hecho cuando: la prueba «un RUC con el dígito mal no deja nada en la base y
-  el error nombra el campo RUC» pasa, en la ruta y en la pantalla.
+  el error nombra el campo RUC» pasa, en la ruta y en la pantalla. (hecha por FA, 2026-12-22)
 - [ ] T3 La regla del tope y el conteo dentro de `identidad.abrir_negocio`,
   en read committed, con su propio candado por cuenta y su código de error.
   Cumple: RF-TAL-02.
@@ -70,9 +70,9 @@ de cada duda. Esperan a que el plan se una a `main`.
   aprobar se niega y el panel dice por qué», «mirada y sin poder leerse, se
   aprueba mirando la consulta de la SUNAT» y «la lista de negocios sigue sin
   RUC ni razón social».
-- [ ] T11 El campo «Razón social» pasa a «Nombre de su negocio». Cumple:
+- [x] T11 El campo «Razón social» pasa a «Nombre de su negocio». Cumple:
   RF-TAL-02.
-  Hecho cuando: la prueba de la pantalla de registrar con su texto nuevo pasa.
+  Hecho cuando: la prueba de la pantalla de registrar con su texto nuevo pasa. (hecha por FA, 2026-12-22)
 - [ ] T12 La prueba de punta a punta: un RUC mal escrito, su error y su
   corrección, en la web real. Necesita: T2, T6, T11. Cumple: RF-TAL-02.
   Hecho cuando: la prueba que nombra RF-TAL-02 pasa en la web real.

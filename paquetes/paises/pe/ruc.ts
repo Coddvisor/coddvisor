@@ -69,3 +69,30 @@ export function esRucValido(ruc: string): boolean {
 export function esDePersonaNatural(ruc: string): boolean {
   return CLASE_POR_PREFIJO.get(ruc.slice(0, 2)) !== "persona_juridica";
 }
+
+/**
+ * Quita lo que la persona escribe de más en un RUC: espacios (también el que no
+ * corta, que pega el teléfono), saltos de línea y guiones (también las rayas
+ * largas). No cambia ningún número.
+ */
+export function normalizarRuc(escrito: string): string {
+  return escrito.replace(/[\s\-\u2010-\u2015\u2212]/g, "");
+}
+
+/** Lo que dice la regla: el RUC limpio si pasa, o que no pasa. Nunca guarda lo escrito. */
+export type RevisionDelRuc =
+  | { readonly pasa: true; readonly identificador: string }
+  | { readonly pasa: false };
+
+/**
+ * La regla del RUC del Perú, lista para el puerto «identificador tributario del
+ * país» de identidad (R29): limpia lo escrito y dice si pasa. No consulta a nadie:
+ * un RUC bien escrito que la SUNAT no conoce pasa aquí y lo dice el padrón al publicar.
+ */
+export function revisarRuc(escrito: string): RevisionDelRuc {
+  const identificador = normalizarRuc(escrito);
+  return esRucValido(identificador) ? { pasa: true, identificador } : { pasa: false };
+}
+
+/** La puerta con la forma que conecta el servidor (ReglaDelIdentificadorTributario, de identidad). */
+export const reglaDelRuc = { revisar: revisarRuc } as const;

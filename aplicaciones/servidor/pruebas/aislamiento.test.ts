@@ -27,7 +27,14 @@ import { crearApp } from "../src/app.ts";
 import { type Conexion, conexionPostgres } from "../src/conexion.ts";
 import { conexionDeTalento } from "../src/conexion-de-talento.ts";
 import { comprobarAislamiento, contraQueBase } from "./aislamiento-en-talento.ts";
-import { entornoDePrueba, Navegador, negocioDePrueba, perfil, permitirAlta } from "./apoyo.ts";
+import {
+  entornoDePrueba,
+  IDENTIFICADORES_DE_PRUEBA,
+  Navegador,
+  negocioDePrueba,
+  perfil,
+  permitirAlta,
+} from "./apoyo.ts";
 import { type BaseComoPglite, baseComoPglite } from "./carreras/base-como-pglite.ts";
 import { type BaseDeSupabase, baseDeSupabase, migrarComoPostgres } from "./carreras/supabase.ts";
 
@@ -95,6 +102,7 @@ describe.skipIf(contra)("RNF-SEG-01: un negocio nunca ve datos de otro", () => {
     urlAutenticacion.username = "prueba_autenticacion";
     conexion = await conexionPostgres(url.toString(), urlAutenticacion.toString());
     app = crearApp({
+      identificadores: IDENTIFICADORES_DE_PRUEBA,
       entorno: {
         ...entorno,
         BASE_DE_DATOS_URL: url.toString(),
