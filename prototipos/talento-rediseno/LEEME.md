@@ -65,12 +65,37 @@ Arriba está la barra de la maqueta:
 
 | Quien busca trabajo | Quien contrata |
 |---|---|
-| Avisos, con la lista y el aviso lado a lado | Inicio, con lo que hay por resolver |
-| Un aviso con su resumen, sus tareas y seis bloques | Mis avisos, en tabla, con su menú por fila |
+| Avisos, con la lista y el aviso lado a lado, que se busca por oficio y distrito | Inicio, con lo que hay por resolver |
+| Un aviso con su resumen, sus tareas y seis bloques | Mis avisos, en tabla, con su menú por fila y «Ver más avisos» |
 | Postular desde un panel, sin salir del aviso | Postulantes: lista y ficha, o columnas por etapa |
 | Mis postulaciones y cada una con su chat | Publicar en una pantalla, con el local y el aviso a la vista |
 | Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
+
+## Buscar avisos por oficio y distrito, y ver todos los suyos
+
+Para aprobar antes de programarlo (la ronda R31, RF-TAL-40, en
+`arquitectura/talento/rondas/r31-buscar-y-ver-todo/`):
+
+- **La lista pública** se busca con dos campos con su nombre, **Oficio** (los
+  nueve oficios de Talento y «Otro oficio») y **Distrito** (la lista oficial, con
+  su provincia: se escribe unas letras y se elige). Los dos son optativos y se
+  combinan. El título dice «Trabajos publicados» y, con un distrito, «Trabajos
+  en Comas, Lima»; debajo, con qué filtro está («Cocina en Comas, Lima»), sin
+  decir cuántos avisos hay. Sin avisos con ese filtro, lo dice y ofrece
+  «Quitar los filtros». El filtro vive en la dirección de la página
+  (`#avisos-oficio=cocina&distrito=comas`): se comparte y «Atrás» vuelve a la
+  lista como estaba. Un oficio o un distrito que no existe se quita y se dice.
+- **Mis avisos** trae una página y «Ver más avisos» hasta el último, del más
+  nuevo al más viejo. La maqueta trae 3 por página (`D.paginaDeAvisos`) para que
+  se vea con los 5 avisos de la panadería; en producción es el tamaño de página
+  de las demás listas.
+- **Lo que la maqueta dibujaba y R31 deja fuera salió de la pantalla**, para no
+  aprobar lo que no se hará: el texto libre «Puesto u oficio, por ejemplo:
+  caja», «Toda Lima», «Cerca de mi casa» y los demás atajos, el tipo de trabajo,
+  «Más filtros», «Ordenar por», el total de avisos de la lista y las pestañas
+  de Mis avisos (Abiertos, Por vencer, Cerrados, Todos). Cada una vuelve en su
+  propia ronda, si la fundadora la pide.
 
 ## El panel del equipo de Coddvisor
 

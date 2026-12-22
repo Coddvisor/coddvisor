@@ -24,6 +24,8 @@ export const PERSONAS = {
   caido: { correo: "persona-de-google-caido@example.com", nombre: "Persona de Prueba" },
   soporte: { correo: "persona-de-soporte@example.com", nombre: "Persona de Prueba" },
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
+  // R12, T83: la persona con su perfil listo que todavía no postuló; mide «Quiero postular» (herramientas/medir.ts).
+  personaQueMide: { correo: "persona-que-mide@example.com", nombre: "Persona Mide" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
