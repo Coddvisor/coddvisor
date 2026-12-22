@@ -30,11 +30,11 @@
     "rea:al-dia": "node herramientas/rea/al-dia.mjs"
   },
   "dependencies": {
-    "postgres": "3.4.10"
+    "postgres": "3.4.11"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.15",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "typescript": "6.0.3"
   }
 }

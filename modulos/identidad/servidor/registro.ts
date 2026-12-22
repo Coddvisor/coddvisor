@@ -5,12 +5,34 @@
 // un error de la base trae la consulta con sus parámetros (el correo, el
 // nombre, el identificador de Google). Lo encontró la revisión adversaria de R9.
 
+/**
+ * El comienzo de toda línea que deja en el registro un fallo del servidor. Es
+ * estable para contar las fallas por él: Better Auth deja otra línea propia al
+ * fallar la sesión («[autenticación] error: …»), que no se cuenta dos veces si
+ * se cuenta por este. Lo usan alFallar y entrar al único negocio, que no
+ * responde error pero sí anota.
+ */
+export const PREFIJO_DEL_REGISTRO = "[servidor]";
+
+/**
+ * Hasta cuántos errores de la cadena de causas se anotan. El más largo que se
+ * vio tiene tres; el tope corta una cadena circular, que si no dejaría al
+ * pedido sin respuesta (alFallar anota todo 5xx con este resumen).
+ */
+const NIVELES_EN_EL_REGISTRO = 8;
+
 /** El nombre y el código de un error, y los de su causa. Nunca el mensaje ni los datos. */
 export function resumenDelFallo(error: unknown): string {
+  return resumir(error, 1);
+}
+
+function resumir(error: unknown, nivel: number): string {
   if (!(error instanceof Error)) return typeof error;
   const codigo = (error as { code?: unknown }).code;
   const propio = typeof codigo === "string" ? `${error.name} ${codigo}` : error.name;
-  return error.cause instanceof Error ? `${propio} (por ${resumenDelFallo(error.cause)})` : propio;
+  if (!(error.cause instanceof Error)) return propio;
+  if (nivel >= NIVELES_EN_EL_REGISTRO) return `${propio} (por …)`;
+  return `${propio} (por ${resumir(error.cause, nivel + 1)})`;
 }
 
 /**

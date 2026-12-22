@@ -3,11 +3,69 @@
 // en su versión vigente. La escribe `pnpm foto`. Esta prueba falla si alguien
 // la edita a mano o si una migración cambia la base y nadie la rehízo.
 
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { PGlite } from "@electric-sql/pglite";
-import { beforeAll, describe, expect, it } from "vitest";
-import { diferencias, type Foto, fotografiar, leerFoto } from "../foto.ts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BASES, NOMBRES_DE_BASES } from "../bases.ts";
+import {
+  carpetaDeLaFoto,
+  diferencias,
+  escribirFoto,
+  type Foto,
+  fotografiar,
+  leerFoto,
+} from "../foto.ts";
 import { ESQUEMAS_DE_PROVEEDOR } from "../verificador.ts";
 import { baseMigrada, MIGRADOR } from "./apoyo.ts";
+
+// Una foto por base (plan del paso 7, D6): foto/ la de la base pública,
+// foto-gestion/ la del ERP. `pnpm foto` escribe las dos.
+for (const base of NOMBRES_DE_BASES) {
+  describe(`BD-15: la foto de la base ${base}`, () => {
+    let db: PGlite;
+    beforeAll(async () => {
+      db = await baseMigrada(base);
+    });
+    afterAll(async () => {
+      await db?.close();
+    });
+
+    it(`BD-15: ${BASES[base].foto}/ dice lo mismo que las migraciones de la base`, async () => {
+      const actual = await fotografiar(
+        async (sql) => (await db.query(sql)).rows as never[],
+        MIGRADOR,
+      );
+      expect(diferencias(await leerFoto(carpetaDeLaFoto(base)), actual)).toEqual([]);
+    });
+  });
+}
+
+describe("BD-15: cada foto escribe solo en su carpeta (D6)", () => {
+  let raiz: string;
+  beforeAll(async () => {
+    raiz = `${await mkdtemp(join(tmpdir(), "coddvisor-fotos-"))}/`;
+  });
+  afterAll(async () => {
+    await rm(raiz, { recursive: true, force: true });
+  });
+
+  it("escribir la foto de una base no toca la de la otra", async () => {
+    const publica: Foto = new Map([
+      ["empleo", "-- de Talento\n"],
+      ["nucleo", "-- pública\n"],
+    ]);
+    const erp: Foto = new Map([["nucleo", "-- del ERP\n"]]);
+    await escribirFoto(publica, carpetaDeLaFoto("talento-comunidad", raiz));
+    await escribirFoto(erp, carpetaDeLaFoto("gestion", raiz));
+    // Escribir la del ERP otra vez, que no tiene empleo, no borra el empleo de la pública.
+    await escribirFoto(erp, carpetaDeLaFoto("gestion", raiz));
+    expect(await leerFoto(carpetaDeLaFoto("talento-comunidad", raiz))).toEqual(publica);
+    expect(await leerFoto(carpetaDeLaFoto("gestion", raiz))).toEqual(erp);
+    expect((await readdir(raiz)).sort()).toEqual(NOMBRES_DE_BASES.map((b) => BASES[b].foto).sort());
+  });
+});
 
 describe("BD-15: la foto del esquema", () => {
   let db: PGlite;
@@ -16,9 +74,8 @@ describe("BD-15: la foto del esquema", () => {
     db = await baseMigrada();
     actual = await fotografiar(async (sql) => (await db.query(sql)).rows as never[], MIGRADOR);
   });
-
-  it("BD-15: la foto del esquema dice lo mismo que las migraciones", async () => {
-    expect(diferencias(await leerFoto(), actual)).toEqual([]);
+  afterAll(async () => {
+    await db?.close();
   });
 
   it("BD-15: una línea editada a mano en la foto se nota, con su esquema y su línea", () => {

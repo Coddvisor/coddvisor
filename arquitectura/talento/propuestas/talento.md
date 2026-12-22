@@ -2641,3 +2641,57 @@ papel al día, a aprobar por la fundadora; la decisión es del 17-dic-2026, de F
 El primer aviso de cada negocio sigue sin salir al público sin la lectura del
 equipo (RF-TAL-06, D4 del 6-dic-2026). El segundo sale sin cola solo si no
 coincide con ninguna lista.
+
+## Lo que se decidió el 21 de diciembre de 2026: la apertura, primera entrega (R21)
+
+Decidió la fundadora (FA), al planear la primera entrega. La especificación y
+cada respuesta: `../rondas/r21-la-apertura/especificacion.md`, «Aclaraciones».
+Los casos: RF-TAL-16, RF-TAL-31 y RF-TAL-32.
+
+1. **La lista de quienes pidieron que los olviden se guarda también fuera de la
+   base, en GitHub, con la copia de cada noche.** La organización pasa al plan
+   Team (US$ 16 al mes con 4 integrantes, US$ 4 por integrante), que es la
+   condición del 29-nov-2026 para encender
+   copias en GitHub (`../../propuestas/copias-de-respaldo.md`). Lo contrata un
+   administrador; ninguna sesión contrata. Sin eso no se invita a nadie de fuera
+   del equipo. Se descartaron GitHub gratis, que dependía de que el abogado
+   dijera que la huella de la lista no es un dato personal, y Cloudflare, sin
+   comprobar si su almacén pide contratar.
+2. **Cuando la única persona de un negocio borra la dirección de sus locales,
+   se vacían la calle, el distrito, su código y el nombre de cada local,** que
+   queda eliminado con el día en que se olvidó. Los avisos ya cerrados guardan
+   su distrito solo para quien postuló, sin mostrarlo al público, y sus enlaces
+   siguen abriendo. El negocio queda sin locales y, para volver a publicar,
+   suma uno. Se descartaron borrar también el distrito de los avisos, que
+   dejaba sin abrir sus enlaces, y borrar solo la calle, porque el distrito y
+   el nombre juntos pueden decir dónde vive. (Corrección del 21-dic-2026, al
+   revisar el plan: borrar el distrito de los avisos no deja sin abrir sus
+   enlaces, que se buscan solo por su código. Su costo real es que quien
+   postuló pierde dónde postuló y que RF-TAL-31 no deja cambiar la dirección
+   del aviso mientras exista.) Con ese costo dicho, la fundadora decidió el
+   mismo día que **se vacían también las palabras del enlace** de todo aviso
+   del negocio, que llevan el puesto y el distrito: el enlace sigue abriendo
+   por su código, quien postuló sigue viendo el distrito en su postulación, y
+   el distrito de los avisos cerrados queda solo para quien postuló, nunca a
+   la vista del público. RF-TAL-31 suma esa excepción, con su caso. Se
+   descartó dejarlas, porque la razón para dejarlas («los enlaces dejan de
+   abrir») no era cierta.
+3. **Restaurar una copia no devuelve el acceso que se quitó después de ella.**
+   Las bajas de integrantes y los roles del equipo de Coddvisor cerrados
+   después de la copia se anotan con su tipo, la huella de su identificador y
+   su día, van en la lista que se guarda fuera de la base, junto a los
+   olvidados, y restaurar los vuelve a quitar antes de abrir, con el mismo
+   núcleo que la puerta de hoy. La comprobación de olvidos pendientes los
+   cuenta y el ensayo los prueba (RF-TAL-16). Se hace en esta entrega, no en
+   la segunda: sin eso, quien se dio de baja recupera su membresía al
+   restaurar, entra otra vez con Google y lee los celulares de quienes
+   postularon, y las tandas de invitados empiezan antes que la segunda
+   entrega. Se anotan en una tabla aparte de la de los olvidados, porque una
+   membresía se puede dar de baja más de una vez y la lista de los olvidados
+   es la que pide la ley (decisión 25 del plan). Al revisar el plan, la misma
+   decisión se aplicó igual a los demás caminos que quitan acceso: las
+   suspensiones y los cambios de rol, las postulaciones retiradas, las
+   entrevistas canceladas y los bloqueos se anotan en la misma tabla, y
+   restaurar cancela las invitaciones pendientes. Queda fuera, como pregunta
+   a la fundadora, el aviso que el equipo retiró después de la copia, que no
+   quita datos ya dados.

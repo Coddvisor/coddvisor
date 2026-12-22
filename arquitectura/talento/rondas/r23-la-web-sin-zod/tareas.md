@@ -81,7 +81,7 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   Cumple: RF-TAL-27, EX-20.
   Hecho cuando: las tres páginas pasan con 570 KiB y el caso de más JavaScript
   sigue frenando. (hecha por FA, 2026-12-20)
-- [ ] T8 Ordenar los documentos que no esperan a nadie: los textos que
+- [x] T8 Ordenar los documentos que no esperan a nadie: los textos que
   todavía prometen que sacar Zod baja a los 300 KiB o dicen otra cifra dicen lo
   medido. Son `propuestas/talento-primer-lanzamiento.md` (línea 78) y la fila de
   Zod de `r21-la-apertura/especificacion.md` (892 de 902 KiB), y una línea en
@@ -91,10 +91,10 @@ entrada, `@coddvisor/empleo/contratos/frases`; `valores.ts` no las lleva).
   de RF-TAL-27 no se toca: la quita quien la aprueba. Necesita: T7. Cumple:
   RF-TAL-27.
   Hecho cuando: los cuatro documentos dicen lo medido, y `pnpm funciones` y
-  `pnpm verificar` pasan.
-- [ ] T9 Ordenar los documentos de R12, después de que se una #550, que escribe
+  `pnpm verificar` pasan. (hecha por FA, 2026-12-20)
+- [x] T9 Ordenar los documentos de R12, después de que se una #550, que escribe
   en ese plan: `r12.../especificacion.md` (línea 210) y `r12.../plan.md`
   (líneas 29 y 275) dicen lo medido en vez de los 300 KiB. Si #550 no se ha
   unido, esta tarea espera y no se marca. Necesita: T8. Cumple: RF-TAL-27.
   Hecho cuando: `rg "300 KiB"` en `arquitectura/talento` solo encuentra la meta
-  sin fecha, y `pnpm funciones` y `pnpm verificar` pasan.
+  sin fecha, y `pnpm funciones` y `pnpm verificar` pasan. (hecha por FA, 2026-12-20)
