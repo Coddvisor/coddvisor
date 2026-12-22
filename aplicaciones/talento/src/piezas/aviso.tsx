@@ -123,6 +123,7 @@ export function AvisoAbierto({
 /** Lo que se ofrece después de un error al postular, según cuál fue. */
 const SALIDA: Readonly<Record<string, "perfil" | "postulaciones">> = {
   "talento.errores.perfil_incompleto": "perfil",
+  "talento.errores.menor_de_edad": "perfil",
   "talento.errores.ya_postulo": "postulaciones",
   "talento.errores.cupo_lleno": "postulaciones",
 };

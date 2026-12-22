@@ -508,3 +508,71 @@ test("RF-TAL-09 y RF-TAL-16: la persona retira su postulación con confirmación
     .click();
   await expect(page.getByRole("button", { name: texto("talento.olvidarme.boton") })).toBeFocused();
 });
+
+// El error por la edad pide corregir la fecha en el perfil, y lleva el enlace. El aviso, el perfil y la
+// respuesta van simulados: aquí se prueba solo lo que ofrece la pantalla (la regla la prueba el servidor).
+test("RF-TAL-08, EX-04: si la edad no alcanza, el error lleva a corregir la fecha en el perfil", async ({
+  page,
+}) => {
+  const id = crypto.randomUUID();
+  await page.route("**/api/talento/publico/avisos/puesto-de-la-edad", (ruta) =>
+    ruta.fulfill({
+      json: {
+        id,
+        puesto: "Puesto de la edad",
+        oficio: "cocina",
+        distrito: "Comas",
+        publicadoEn: "2026-12-01T12:00:00Z",
+        venceEn: "2027-01-15T12:00:00Z",
+        direccion: "puesto-de-la-edad",
+        numeroDeVersion: 1,
+        tareas: "Ayudar en la cocina.",
+        pideExperiencia: false,
+        nombrePublico: "Negocio de Prueba",
+        rucActivoYHabido: true,
+        opciones: [
+          {
+            id: crypto.randomUUID(),
+            sueldo: "1300.00",
+            moneda: "PEN",
+            unidad: "mes",
+            horasPorSemana: 48,
+            diasPorSemana: 6,
+            personas: 1,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/talento/perfil", (ruta) =>
+    ruta.fulfill({
+      json: {
+        perfil: {
+          id: crypto.randomUUID(),
+          nombre: "Persona de Prueba",
+          fechaNacimiento: "2015-01-01",
+          distrito: "Comas",
+          celular: "987654321",
+          presentacion: null,
+          oficios: [],
+          experiencia: null,
+          version: 1,
+        },
+      },
+    }),
+  );
+  await page.route("**/api/talento/postulaciones", (ruta) =>
+    ruta.fulfill({ status: 422, json: { clave: "talento.errores.menor_de_edad" } }),
+  );
+
+  await page.goto("/aviso/puesto-de-la-edad");
+  await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: texto("talento.postular.enviar") }).click();
+
+  const error = page.getByRole("alert");
+  await expect(error).toContainText(texto("talento.errores.menor_de_edad"));
+  await expect(
+    error.getByRole("link", { name: texto("talento.postular.ir_al_perfil") }),
+  ).toBeVisible();
+});
