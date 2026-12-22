@@ -1192,6 +1192,37 @@ const ESPACIO_DE_PAGINA = [
   "wide:px-8 wide:pt-8 wide:pb-16",
 ];
 
+/** El lema de una tarjeta de entrada (R12): la franja de la marca en pequeño y su rótulo al lado. */
+export const lema = tv({
+  slots: {
+    raiz: "flex items-center gap-3",
+    franja: "flex shrink-0 w-12 h-(--line-brand-stripe) overflow-hidden rounded-pill",
+    papel1: "flex-1 bg-brand-stripe-1",
+    papel2: "flex-1 bg-brand-stripe-2",
+    papel3: "flex-1 bg-brand-stripe-3",
+    papel4: "flex-1 bg-brand-stripe-4",
+    papel5: "flex-1 bg-brand-stripe-5",
+    papel6: "flex-1 bg-brand-stripe-6",
+    papel7: "flex-1 bg-brand-stripe-7",
+  },
+});
+
+/**
+ * Píldoras que llevan de una página a otra (R12): son enlaces, y la de la página se rellena en tinta.
+ * Miden lo que un control (EX-18).
+ */
+export const pildorasDeEnlaces = tv({
+  slots: {
+    raiz: "flex flex-row flex-wrap gap-2",
+    enlace: [
+      "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
+      "bg-card text-body font-medium text-foreground no-underline",
+      "aria-[current=page]:bg-foreground aria-[current=page]:border-foreground aria-[current=page]:text-background",
+      FOCO,
+    ],
+  },
+});
+
 /**
  * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las
  * listas con su detalle al lado; la angosta, para leer o llenar algo; y la de entrar, para una tarjeta

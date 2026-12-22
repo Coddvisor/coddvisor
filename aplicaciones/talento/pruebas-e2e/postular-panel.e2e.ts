@@ -59,7 +59,7 @@ async function abrirElPanel(page: Page) {
   return { panel, quiero };
 }
 
-test("EX-08, EX-10: el panel va encima del aviso, sin ámbar y sin la barra del aviso", async ({
+test("RF-TAL-08, EX-08, EX-10: el panel va encima del aviso, sin ámbar y sin la barra del aviso", async ({
   page,
 }) => {
   const { panel, quiero } = await abrirElPanel(page);
@@ -73,7 +73,7 @@ test("EX-08, EX-10: el panel va encima del aviso, sin ámbar y sin la barra del 
   ).toBeInViewport();
 });
 
-test("EX-08: «Cerrar» y Escape cierran el panel y el foco vuelve a «Quiero postular»", async ({
+test("RF-TAL-08, EX-08: «Cerrar» y Escape cierran el panel y el foco vuelve a «Quiero postular»", async ({
   page,
 }) => {
   const { panel, quiero } = await abrirElPanel(page);

@@ -1,6 +1,7 @@
-// Entrar y «Para negocios» (R12, T43 y T44): una tarjeta centrada, solo con Google, con el error dicho en
-// palabras del dueño y el mismo botón para reintentar (RF-TAL-19, EX-08). «Para negocios» dice lo que antes
-// decía la portada al negocio, y la lista de avisos ya no lo repite al final.
+// Entrar y «Para negocios» (R12, T43 y T44), con la tarjeta de la maqueta: una sola tarjeta centrada con el
+// lema de cada lado, «Entre a Talento», las píldoras «Busco trabajo» y «Busco gente» que llevan de una
+// página a la otra, y el botón de Google, que es la única forma de entrar (RF-TAL-01). La portada ya no le
+// habla al negocio al final de la lista (EX-08, RF-TAL-19).
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -17,25 +18,56 @@ async function centrada(page: Page) {
   expect(caja.width).toBeLessThanOrEqual(520);
 }
 
-for (const [ruta, titulo] of [
-  ["/entrar", "talento.entrar.titulo"],
-  ["/para-negocios", "talento.menu.para_negocios"],
-] as const) {
-  test(`EX-08: ${ruta} es una tarjeta centrada, con un solo botón para entrar`, async ({
+const LADOS = [
+  {
+    ruta: "/entrar",
+    lema: "talento.inicio.antetitulo",
+    bajada: "talento.entrar.bajada_persona",
+    pildora: "talento.entrar.persona",
+  },
+  {
+    ruta: "/para-negocios",
+    lema: "talento.entrar.antetitulo_negocio",
+    bajada: "talento.entrar.bajada_negocio",
+    pildora: "talento.entrar.negocio",
+  },
+] as const;
+
+for (const lado of LADOS) {
+  test(`RF-TAL-01, EX-08: ${lado.ruta} es una tarjeta centrada, con su lema y un solo botón para entrar`, async ({
     page,
   }) => {
     for (const ancho of [375, 1280]) {
       await page.setViewportSize({ width: ancho, height: 812 });
-      await page.goto(ruta);
+      await page.goto(lado.ruta);
       const tarjeta = laTarjeta(page);
-      await expect(tarjeta.getByRole("heading", { level: 1 })).toHaveText(texto(titulo));
+      await expect(tarjeta.getByRole("heading", { level: 1 })).toHaveText(
+        texto("talento.entrar.titulo"),
+      );
+      await expect(tarjeta).toContainText(texto(lado.lema));
+      await expect(tarjeta).toContainText(texto(lado.bajada));
+      await expect(tarjeta).toContainText(texto("talento.entrar.solo_google"));
       await expect(
         tarjeta.getByRole("button", { name: texto("talento.entrar.boton") }),
       ).toBeVisible();
+      await expect(tarjeta.getByRole("link", { name: texto(lado.pildora) })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
       await centrada(page);
     }
   });
 }
+
+test("RF-TAL-19, EX-26: las píldoras pasan de «Busco trabajo» a «Busco gente» y de vuelta", async ({
+  page,
+}) => {
+  await page.goto("/entrar");
+  await page.getByRole("link", { name: texto("talento.entrar.negocio") }).click();
+  await expect(page).toHaveURL(/\/para-negocios$/);
+  await page.getByRole("link", { name: texto("talento.entrar.persona") }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+});
 
 test("RF-TAL-19: la portada ya no le habla al negocio al final de la lista; lo dice «Para negocios»", async ({
   page,
@@ -43,9 +75,8 @@ test("RF-TAL-19: la portada ya no le habla al negocio al final de la lista; lo d
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(
-    page.getByRole("main").getByText(texto("talento.para_negocios.subtitulo")),
+    page.getByRole("main").getByText(texto("talento.entrar.bajada_negocio")),
   ).toHaveCount(0);
   await page.goto("/para-negocios");
-  await expect(page.getByRole("main")).toContainText(texto("talento.para_negocios.subtitulo"));
-  await expect(page.getByRole("main")).toContainText(texto("talento.para_negocios.texto"));
+  await expect(page.getByRole("main")).toContainText(texto("talento.entrar.bajada_negocio"));
 });

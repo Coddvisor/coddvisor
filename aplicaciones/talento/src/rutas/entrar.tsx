@@ -6,22 +6,20 @@
 // el mismo botón deja reintentar. Nunca se muestra el código.
 // Sin el resto de los contratos: la web no carga Zod para decir un error.
 import { texto } from "@coddvisor/textos";
-import { Parrafo, Tarjeta, Titulo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
 import { EntradaConGoogle } from "../piezas/entrada-con-google.tsx";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
+import { TarjetaDeEntrada } from "../piezas/tarjeta-de-entrada.tsx";
 import { raiz } from "./raiz.tsx";
 
 function Entrar() {
   const { error } = entrar.useSearch();
   return (
-    <Tarjeta>
-      <Titulo>{texto("talento.entrar.titulo")}</Titulo>
-      <Parrafo>{texto("talento.entrar.texto")}</Parrafo>
+    <TarjetaDeEntrada lado="persona">
       {/* Se llega aquí también desde «Postular»: el enlace no lleva al trabajo. */}
       <EntradaDesdeOtraApp camino="/entrar" nota={texto("talento.entrar.otra_app_trabajo")} />
       <EntradaConGoogle errorDeVuelta={error} />
-    </Tarjeta>
+    </TarjetaDeEntrada>
   );
 }
 
