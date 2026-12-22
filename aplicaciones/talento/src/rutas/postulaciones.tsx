@@ -186,6 +186,14 @@ function filaDe(
   };
 }
 
+/** Lo que la pantalla muestra de la lista: su primera página, o por qué no se puede ver. */
+interface LoLeido {
+  readonly pagina: PostulacionesDelAviso | null;
+  readonly fallo: Fallo | null;
+  /** Las opciones con su identificador, para decir a cuál postuló cada quien. */
+  readonly publicadas: FichaPublica["opciones"];
+}
+
 function Lista() {
   const datos = postulacionesDelAviso.useLoaderData();
   const { id } = postulacionesDelAviso.useParams();
@@ -202,27 +210,51 @@ function Lista() {
   if (abierta.ficha !== elegida) setAbierta({ ficha: elegida, enPanel: !ladoALado });
   const enPanel = hayFicha && abierta.enPanel;
   const enColumna = hayFicha && !abierta.enPanel;
-  // Quien entró directo a una ficha no pidió la lista: se pide cuando se va a ver.
-  const faltaLaLista = !datos.pedida && (ladoALado || !hayFicha);
+  // Quien entró directo a una ficha no pidió la lista: se pide cuando se va a ver. La pide la pantalla y no
+  // el enrutador, porque volver a correr la ruta abriría otra vez la ficha y anotaría un acceso que nadie
+  // pidió (RF-TAL-10).
+  const [traida, setTraida] = useState<(LoLeido & { para: typeof datos }) | null>(null);
+  const [pidiendo, setPidiendo] = useState<typeof datos | null>(null);
+  const leido: LoLeido | null = datos.pedida ? datos : traida?.para === datos ? traida : null;
+  const faltaLaLista = !leido && pidiendo !== datos && (ladoALado || !hayFicha);
+  const [errorDeLaLista, setErrorDeLaLista] = useState<string | null>(null);
+  const traer = useCallback(async () => {
+    setPidiendo(datos);
+    setErrorDeLaLista(null);
+    const pagina = await pedir<PostulacionesDelAviso>(rutaDeLaLista(id));
+    if (pagina.ok)
+      return setTraida({
+        para: datos,
+        pagina: pagina.datos,
+        fallo: null,
+        publicadas: await opcionesPublicadas(datos.aviso),
+      });
+    if (pagina.estado === 401) return void (await router.navigate({ to: "/entrar" }));
+    if (pagina.estado === 403)
+      return setTraida({ para: datos, pagina: null, fallo: pagina, publicadas: [] });
+    setErrorDeLaLista(texto(pagina.clave));
+  }, [datos, id, router]);
   useEffect(() => {
-    if (faltaLaLista)
-      void router.invalidate({ filter: (m) => m.routeId === postulacionesDelAviso.id });
-  }, [faltaLaLista, router]);
+    if (faltaLaLista) void traer();
+  }, [faltaLaLista, traer]);
 
-  const [filas, setFilas] = useState(datos.pagina?.postulaciones ?? null);
-  const [siguiente, setSiguiente] = useState(datos.pagina?.siguiente ?? null);
+  const [filas, setFilas] = useState(leido?.pagina?.postulaciones ?? null);
+  const [siguiente, setSiguiente] = useState(leido?.pagina?.siguiente ?? null);
+  const [publicadas, setPublicadas] = useState(leido?.publicadas ?? []);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Si la primera página se lee otra vez, lo cargado con «Ver más» sigue (unirPaginas).
-  const [desde, setDesde] = useState(datos);
-  if (desde !== datos) {
-    setDesde(datos);
-    if (datos.pagina) {
-      const unidas = unirPaginas(datos.pagina.postulaciones, filas ?? []);
+  const [desde, setDesde] = useState(leido);
+  if (leido && desde !== leido) {
+    setDesde(leido);
+    if (leido.pagina) {
+      const unidas = unirPaginas(leido.pagina.postulaciones, filas ?? []);
       setFilas(unidas);
-      if (unidas.length === datos.pagina.postulaciones.length) setSiguiente(datos.pagina.siguiente);
+      setPublicadas(leido.publicadas);
+      if (unidas.length === leido.pagina.postulaciones.length) setSiguiente(leido.pagina.siguiente);
     }
   }
+  const fallo = leido?.fallo ?? null;
 
   const anotar = useCallback((anotado: Anotado) => {
     setFilas(
@@ -278,8 +310,8 @@ function Lista() {
         }
       />
       {/* Sin permiso de revisar en ese local se dice aquí; con una ficha abierta lo dice ella. */}
-      {datos.fallo ? (
-        <AvisoDeError>{textoDelFallo(datos.fallo)}</AvisoDeError>
+      {fallo ? (
+        <AvisoDeError>{textoDelFallo(fallo)}</AvisoDeError>
       ) : vacia ? (
         <Tarjeta>
           <Parrafo>{texto("talento.postulantes.vacio")}</Parrafo>
@@ -292,10 +324,17 @@ function Lista() {
             <Parrafo tono="suave">{texto("talento.postulantes.gasta")}</Parrafo>
           ) : null}
         </>
-      ) : !datos.pedida && !hayFicha ? (
+      ) : errorDeLaLista ? (
+        <>
+          <AvisoDeError>{errorDeLaLista}</AvisoDeError>
+          <Boton intent="secundario" ancho="completo" onClick={() => void traer()}>
+            {texto("talento.error.reintentar")}
+          </Boton>
+        </>
+      ) : !hayFicha ? (
         <Cargando />
       ) : null}
-      {datos.fallo || vacia || !filas ? (
+      {fallo || vacia || !filas ? (
         // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
         enColumna ? (
           <Outlet />
@@ -306,7 +345,7 @@ function Lista() {
           lista={
             <ListaDeFilas
               nombre={texto("talento.postulantes.titulo")}
-              filas={filas.map((p) => filaDe(p, datos.aviso, datos.publicadas, elegida, alTocar))}
+              filas={filas.map((p) => filaDe(p, datos.aviso, publicadas, elegida, alTocar))}
             />
           }
           pie={

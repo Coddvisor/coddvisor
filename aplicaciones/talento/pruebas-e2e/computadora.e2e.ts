@@ -176,3 +176,23 @@ test("RF-TAL-10, EX-08: la ficha dice quién es, después su respuesta y despué
   expect(await arriba(nombreDe)).toBeLessThan(await arriba(respuesta));
   expect(await arriba(respuesta)).toBeLessThan(await arriba(experiencia));
 });
+
+const TABLETA_PARADA = { width: 820, height: 1180 } as const;
+const TABLETA_ECHADA = { width: 1180, height: 820 } as const;
+
+test("RF-TAL-10: girar la tableta con una ficha abierta no la vuelve a leer", async ({ page }) => {
+  await entrarComo(page, e.duena);
+  const leidas: string[] = [];
+  page.on("request", (p) => {
+    if (p.url().endsWith("/leer")) leidas.push(p.url());
+  });
+  await page.setViewportSize(TABLETA_PARADA);
+  await page.goto(fichaDe(e.postulaciones.enviada.id));
+  await expect(page.getByText(e.postulaciones.enviada.persona.name)).toBeVisible();
+  expect(leidas).toHaveLength(1);
+  await page.setViewportSize(TABLETA_ECHADA);
+  // La lista, que no se había pedido, llega; la ficha no se pide otra vez.
+  await expect(enlaces(page)).toHaveCount(4);
+  await page.waitForTimeout(800);
+  expect(leidas).toHaveLength(1);
+});
