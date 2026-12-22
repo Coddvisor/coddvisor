@@ -1,5 +1,6 @@
-// EX-20 (R12, T83): las cuentas de herramientas/medir.ts, que no necesitan navegador. La mediana y el 95 % de cada
-// toque, la meta de 200 ms y las condiciones en que se midió (decisión 13 del plan).
+// RF-TAL-41 y EX-20 (R12, T83): las cuentas de herramientas/medir.ts, que no necesitan navegador. La mediana y el
+// 95 % de cada toque, la meta de 200 ms y las condiciones en que se midió (decisión 13 del plan).
+
 import { describe, expect, it } from "vitest";
 import {
   CONDICIONES,
@@ -11,7 +12,7 @@ import {
   tablaDeResultados,
 } from "../herramientas/medicion.ts";
 
-describe("EX-20: la mediana y el 95 % de un toque", () => {
+describe("RF-TAL-41 y EX-20: la mediana y el 95 % de un toque", () => {
   it("EX-20: la mediana es el valor del medio, y con un número par de medidas, el promedio de los dos del medio", () => {
     expect(mediana([30, 10, 20])).toBe(20);
     expect(mediana([40, 10, 30, 20])).toBe(25);
@@ -46,7 +47,7 @@ describe("EX-20: la mediana y el 95 % de un toque", () => {
   });
 });
 
-describe("EX-20: el resumen frente a la meta de 200 ms", () => {
+describe("RF-TAL-41 y EX-20: el resumen frente a la meta de 200 ms", () => {
   it("EX-20: la meta son 200 ms o menos, y 200 justos la cumplen", () => {
     expect(META_EN_MS).toBe(200);
     const justa = resumir(Array.from({ length: 20 }, () => 200));
@@ -69,7 +70,7 @@ describe("EX-20: el resumen frente a la meta de 200 ms", () => {
   });
 });
 
-describe("EX-20: las condiciones de la medición", () => {
+describe("RF-TAL-41 y EX-20: las condiciones de la medición", () => {
   it("EX-20: Chromium a 360 px, la CPU frenada cuatro veces, a 1,6 Mbps y 150 ms de ida y vuelta (decisión 13)", () => {
     expect(CONDICIONES.ancho).toBe(360);
     expect(CONDICIONES.frenoDeCpu).toBe(4);
@@ -86,7 +87,7 @@ describe("EX-20: las condiciones de la medición", () => {
   });
 });
 
-describe("EX-20: la tabla que se anota", () => {
+describe("RF-TAL-41 y EX-20: la tabla que se anota", () => {
   const TOQUES = [
     { nombre: "Abrir un aviso", resumen: resumir([100, 120, 140]) },
     { nombre: "Enviar un mensaje", resumen: resumir([300, 320, 340]) },
