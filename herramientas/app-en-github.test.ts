@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 
@@ -238,9 +238,7 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
 
   it("RNF-PRO-08: corre a mano y en la solicitud que cierra una ola o cambia la app, el flujo o el programa que corre los flujos, y en nada más", () => {
     assert.notStrictEqual(iphone, "", `falta ${ruta}`);
-    assert.match(al, /^ {2}workflow_dispatch:/m);
-    assert.match(al, /^ {2}pull_request:\n {4}paths:\n {6}- /m);
-    assert.deepStrictEqual(rutas, [
+    const esperadas = [
       "arquitectura/requerimientos/olas.json",
       "aplicaciones/movil/**",
       ruta,
@@ -248,8 +246,22 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
       "herramientas/flujos-en-el-aparato.ts",
       "herramientas/flujos-corridos.ts",
       "herramientas/corridas-de-flujos.json",
-    ]);
-    assert.notMatch(al, /push:|schedule:|pull_request_target:|workflow_run:/);
+    ];
+    // El bloque entero, letra por letra: ni otro evento, ni otra clave de
+    // «pull_request:» (types, branches), ni una ruta escrita de otra forma.
+    assert.strictEqual(
+      al,
+      [
+        "",
+        "on:",
+        "  workflow_dispatch:",
+        "  pull_request:",
+        "    paths:",
+        ...esperadas.map((una) => `      - ${una}`),
+        "",
+      ].join("\n"),
+    );
+    assert.deepStrictEqual(rutas, esperadas);
   });
 
   it("RNF-PRO-08: cada ruta que lo arranca existe: una lista vieja lo dejaría sin correr", () => {
@@ -260,19 +272,30 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
   });
 
   it("RNF-PRO-08: el programa que corre y lo que ese programa lee también lo arrancan", () => {
+    /** Si un archivo cae en alguna ruta: la ruta entera, o lo de adentro de «carpeta/**». */
+    const arranca = (archivo: string) =>
+      rutas.some((una) =>
+        una.endsWith("/**") ? archivo.startsWith(una.slice(0, -2)) : archivo === una,
+      );
+    /** Lo que un programa lee: sus imports, de corrido, y los JSON que nombra. */
+    const loQueLee = (programa: string, vistos = new Set<string>()): Set<string> => {
+      if (vistos.has(programa)) return vistos;
+      vistos.add(programa);
+      const texto = leer(programa);
+      for (const relativa of capturas(texto, /\b(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+)"/g)) {
+        const leido = posix.join(posix.dirname(programa), relativa);
+        if (leido.endsWith(".json")) vistos.add(leido);
+        else loQueLee(leido, vistos);
+      }
+      for (const json of capturas(texto, /"(herramientas\/[\w./-]+\.json)"/g)) vistos.add(json);
+      return vistos;
+    };
     const programas = capturas(iphone, /node (herramientas\/[\w./-]+)/g);
     assert.isAbove(programas.length, 0);
     for (const programa of programas) {
-      assert.include(rutas, programa);
-      const texto = leer(programa);
-      const leidos = [
-        ...capturas(texto, /(?:from |import\()"\.\/([\w.-]+)"/g).map(
-          (archivo) => `herramientas/${archivo}`,
-        ),
-        ...capturas(texto, /"(herramientas\/[\w./-]+\.json)"/g),
-      ];
-      assert.isAbove(leidos.length, 0, programa);
-      for (const leido of leidos) assert.include(rutas, leido, `${programa} lee ${leido}`);
+      const leidos = [...loQueLee(programa)];
+      assert.isAbove(leidos.length, 1, programa);
+      for (const leido of leidos) assert.isTrue(arranca(leido), `${programa} lee ${leido}`);
     }
   });
 
