@@ -71,7 +71,7 @@ De `identidad`:
 | `identidad.invitacion` | `custodia` | Las invitaciones a sumarse a un negocio, con el token guardado resumido, su correo (solo mientras está pendiente) y su vencimiento. Es custodia, no `negocio`: la escriben solo las puertas de identidad (R6) |
 | `identidad.operacion` | `custodia` | Cada operación de identidad ya hecha en un negocio, por su `op_id`, con la huella de lo pedido y lo que respondió, sin datos de personas (R6) |
 | `identidad.rol_que_se_da` | `catalogo` | Qué rol da cada rol al invitar o cambiar un rol (RF-NEG-05). De fábrica, el dueño da los cuatro; el de dueño, solo el principal (R6) |
-| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6) |
+| `identidad.regla` | `catalogo` | Las reglas de identidad iguales en todo negocio, como números: días de la invitación, horas del segundo paso, intentos y minutos de bloqueo (R6), y los negocios que abre una cuenta (R29 de Talento) |
 | `identidad.entrada` | `libro` | Quién entró a qué negocio y cuándo, solo con identificadores |
 | `identidad.entrada_red` | `negocio` | La IP de cada entrada, fuera del libro y con plazo, para poder borrarla al vencer sin tocar el libro |
 | `control.alta_de_negocio` | `control` | Cada alta de negocio ya hecha, por cuenta y `op_id`, con solo el negocio que abrió: repetirla devuelve lo mismo. Reemplaza a `identidad.operacion` para el alta: antes del alta no hay negocio al que la fila pueda pertenecer |
@@ -94,7 +94,7 @@ y sesiones, y eliminar es cambiar el `estado` (RNF-INT-02).
 |---|---|---|
 | `portero.abrir_negocio` | El servidor, firmado, al empezar cada pedido de un negocio | Abre el negocio activo para la cuenta y revisa que su membresía esté vigente en ese momento. Si no, el pedido responde 404 |
 | `portero.abrir_persona` | El servidor, firmado, al empezar cada pedido de lo propio de una persona | Fija la cuenta de la transacción para la seguridad por fila de la clase `persona`, sin abrir ningún negocio |
-| `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id` |
+| `identidad.abrir_negocio` | El servidor, en la ruta que abre el negocio | Crea el negocio, la empresa, el local y la membresía del dueño principal, y anota el rubro y el plan en `configuracion`. Con su `op_id`. Pasado el tope de negocios de la cuenta (`identidad.negocios_abiertos_por_cuenta`: los que abrió, siguen activos y donde sigue siendo la dueña principal), CV113; fuera de read committed, CV055 (R29 de Talento) |
 | `identidad.quedan_duenos` | Las puertas que quitan o ceden | Dice si el negocio sigue con un dueño principal |
 | `identidad.invitar`, `identidad.cancelar_invitacion`, `identidad.cambiar_rol`, `identidad.cambiar_situacion`, `identidad.agregar_local` | El servidor, con el negocio abierto. Cada una revisa el permiso con `identidad.exigir_permiso` | Invitar con un rol, cancelar, cambiar el rol, suspender, reactivar o dar de baja, y sumar un local (RF-TAL-18, R6). Ver «Integrantes (R6)» |
 | `identidad.encender_modulo` | El servidor, con el negocio abierto. Revisa el permiso `configuracion.modulos` | Enciende o apaga un módulo del negocio (RF-REG-03). Ver «Encender y apagar módulos» |

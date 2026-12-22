@@ -16,17 +16,17 @@ de cada duda. Esperan a que el plan se una a `main`.
   Cumple: RF-TAL-02.
   Hecho cuando: la prueba «un RUC con el dígito mal no deja nada en la base y
   el error nombra el campo RUC» pasa, en la ruta y en la pantalla. (hecha por FA, 2026-12-22)
-- [ ] T3 La regla del tope y el conteo dentro de `identidad.abrir_negocio`,
+- [x] T3 La regla del tope y el conteo dentro de `identidad.abrir_negocio`,
   en read committed, con su propio candado por cuenta y su código de error.
   Cumple: RF-TAL-02.
   Hecho cuando: pasan «la cuarta apertura no deja nada», «dos aperturas a la
   vez con 2 negocios dejan una», «repetir el op_id no choca con el tope»,
   «las invitaciones no cuentan», «un negocio donde ya no es dueña principal
-  no cuenta» y «en repeatable read se niega», sobre PostgreSQL.
-- [ ] T4 La ruta y la pantalla dicen el tope con su texto. Necesita: T3.
+  no cuenta» y «en repeatable read se niega», sobre PostgreSQL. (hecha por FA, 2026-12-22)
+- [x] T4 La ruta y la pantalla dicen el tope con su texto. Necesita: T3.
   Cumple: RF-TAL-02.
   Hecho cuando: la prueba de la pantalla «llegado al tope, lee a quién
-  escribir» pasa.
+  escribir» pasa. (hecha por FA, 2026-12-22)
 - [ ] T5 La corrección del RUC en la base: la función de identidad, la de
   empleo con el candado de publicaciones, la tabla de anotaciones, y publicar
   y anotar una consulta que no creen en una consulta anterior a la última

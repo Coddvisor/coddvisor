@@ -272,4 +272,6 @@ export const PERSONAS = {
   rucMalEscrito: { correo: "duena-del-ruc-mal-escrito@example.com", nombre: "Dueña de Prueba" },
   // R29, RF-TAL-02: la que ve el rótulo «Nombre de su negocio» al registrar.
   rotuloDelNegocio: { correo: "duena-del-rotulo@example.com", nombre: "Dueña de Prueba" },
+  // R29, RF-TAL-02: la que ya abrió los negocios de su tope.
+  topeDeNegocios: { correo: "duena-con-tres-negocios@example.com", nombre: "Dueña de Prueba" },
 } as const;
