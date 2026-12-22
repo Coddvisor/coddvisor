@@ -491,3 +491,66 @@ export async function rucConsultado(
     ),
   );
 }
+
+// ---------------------------------------------------------------------------
+// R28: retirar un aviso y bloquear a un negocio (RF-TAL-13 y RF-TAL-17)
+// ---------------------------------------------------------------------------
+
+/** El caso pendiente de un aviso, por su motivo de entrada, leído sin puertas. */
+export async function casoPendiente(db: PGlite, aviso: string, motivo: string): Promise<string> {
+  const r = await db.query<{ id: string }>(
+    "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = $2 and situacion = 'pendiente'",
+    [aviso, motivo],
+  );
+  assert.isDefined(r.rows[0], `el aviso no tiene un caso pendiente de ${motivo}`);
+  return r.rows[0]?.id as string;
+}
+
+/** Alguien sin cuenta reporta el aviso. Devuelve el caso de la cola. */
+export async function reportado(db: PGlite, aviso: string): Promise<string> {
+  await enContexto(
+    db,
+    async () => {},
+    () =>
+      db.query("select empleo.reportar_aviso($1, $2, 'posible_trata')", [
+        crypto.randomUUID(),
+        aviso,
+      ]),
+  );
+  return casoPendiente(db, aviso, "reporte");
+}
+
+/** El equipo retira el aviso por un reporte. Devuelve el caso. */
+export async function retirarAviso(db: PGlite, t: Equipo, aviso: string): Promise<string> {
+  const caso = await reportado(db, aviso);
+  await enEquipo(db, t, () =>
+    db.query("select empleo.resolver_revision($1, false, 'no_es_un_trabajo')", [caso]),
+  );
+  return caso;
+}
+
+/** El negocio vuelve a publicar un aviso retirado y el equipo aprueba su vuelta. */
+export async function volverAPublicar(
+  db: PGlite,
+  g: Negocio,
+  t: Equipo,
+  aviso: string,
+): Promise<void> {
+  await enNegocio(db, g, () =>
+    db.query(
+      "select empleo.publicar_aviso($1, $2, (select a.situacion from empleo.aviso a where a.id = $2))",
+      [crypto.randomUUID(), aviso],
+    ),
+  );
+  const vuelta = await casoPendiente(db, aviso, "aviso_retirado");
+  await enEquipo(db, t, () =>
+    db.query("select empleo.resolver_revision($1, true, null)", [vuelta]),
+  );
+}
+
+/** La persona bloquea al negocio desde una postulación suya. */
+export function bloquear(db: PGlite, cuenta: string, postulacion: string) {
+  return enPersona(db, cuenta, () =>
+    db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), postulacion]),
+  );
+}
