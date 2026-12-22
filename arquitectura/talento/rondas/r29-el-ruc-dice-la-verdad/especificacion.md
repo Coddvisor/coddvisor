@@ -3,13 +3,7 @@
 Autor: FA
 Fecha: 2026-12-20
 Cumple: RF-TAL-02, RF-TAL-04, RF-TAL-06, RF-TAL-38
-
-> Aprobó: pendiente. Esta especificación se escribió el 20-dic-2026 sin la
-> fundadora, sobre cuatro hallazgos de una revisión de seguridad y de negocio.
-> Las cinco decisiones de producto quedan en «Dudas», con su opción
-> recomendada. Cuando alguien del equipo la apruebe, la sesión que lo reciba
-> escribe la línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este
-> párrafo.
+Aprobó: FA, 2026-12-22
 
 ## Para qué
 
@@ -106,7 +100,7 @@ Las trece preguntas de la brújula (sección 20):
    se guardó del RUC anterior se borra del negocio. Si alguien pidió ese
    negocio por el camino de R27, corregir cierra su pedido (duda 5).
 3. **Una cuenta abre pocos negocios.** Una cuenta puede abrir hasta el tope de
-   la regla de identidad (duda 1; la recomendación es 3). El tope cuenta los
+   la regla de identidad, que nace en 3 (duda 1). El tope cuenta los
    negocios que esa cuenta abrió, siguen activos y donde ella sigue siendo la
    dueña principal. No cuenta los negocios donde la invitaron: un contador que
    trabaja con diez negocios entra por invitación y el tope no lo toca. Tampoco
@@ -168,13 +162,13 @@ Las trece preguntas de la brújula (sección 20):
 
 - **RF-TAL-02 cambia:** el RUC se revisa con la regla del país al registrar,
   se corrige mientras no se publicó y cada cuenta abre negocios hasta su tope.
-  Los casos nuevos están en `../../RF-TAL.md`, a aprobar.
+  Los casos nuevos están en `../../RF-TAL.md`.
 - **RF-TAL-04 cambia:** para el RUC de una empresa se guarda la razón social del
   padrón y lo público la muestra; el RUC que no existe tiene su propio mensaje.
-  Casos en `../../RF-TAL.md`, a aprobar.
+  Casos en `../../RF-TAL.md`.
 - **RF-TAL-06 cambia:** el caso del primer aviso de una empresa trae el RUC y la
   razón social del padrón, y no se aprueba antes de que la carga la mire.
-  Casos en `../../RF-TAL.md`, a aprobar.
+  Casos en `../../RF-TAL.md`.
 - **RF-TAL-38 no cambia:** usa la misma revisión del RUC que construye esta
   ronda.
 
@@ -216,44 +210,7 @@ Las trece preguntas de la brújula (sección 20):
 
 ## Dudas
 
-- [NECESITA ACLARACIÓN: duda 1, el tope de negocios por cuenta. (a) 3
-  (recomendada): cubre a la dueña con su RUC de persona natural y el de su
-  empresa, y uno más; el contador entra por invitación y no cuenta. Paga: quien
-  de verdad maneja más de tres RUC escribe al equipo. (b) 1: lo más fuerte
-  contra el acaparamiento; paga quien tiene dos RUC de verdad, que no es raro.
-  (c) 10: casi no molesta a nadie; deja tomar diez RUC por cuenta, y crear
-  cuentas de Google cuesta poco.]
-- [NECESITA ACLARACIÓN: duda 2, qué nombre ve quien busca trabajo. (a) El nombre
-  escrito y, debajo, la razón social de la SUNAT (recomendada): la persona
-  reconoce la tienda por su letrero y puede comprobar quién está detrás. Paga
-  una línea más en la ficha. (b) Solo la razón social: lo más seguro, pero
-  «Inversiones Trigo E.I.R.L.» no dice que es la panadería de la esquina. (c)
-  Solo el nombre escrito, y la razón social solo para el equipo: lo de hoy en
-  lo público; deja el hueco abierto para los avisos que siguen al primero.]
-- [NECESITA ACLARACIÓN: duda 3, hasta cuándo se corrige el RUC. (a) Hasta enviar
-  el primer aviso a publicar (recomendada): quien busca trabajo nunca vio otro
-  RUC detrás de ese negocio. (b) Hasta que el equipo apruebe el primer aviso:
-  más margen para Rosa, pero un aviso en la cola cambiaría de RUC mientras se
-  lee. (c) Siempre, con el equipo: es otro camino a mano, como R27.]
-- [NECESITA ACLARACIÓN: duda 4, el primer aviso de una empresa sin razón social
-  todavía. (a) El equipo espera a que la carga del día siguiente la mire
-  (recomendada): la cola ya tarda horas, y aprobar sin comparar es justo el
-  hueco. Paga: como la carga solo mira los RUC que ya se consultaron al enviar
-  un aviso, toda empresa nueva publica su primer aviso, como pronto, al día
-  siguiente de enviarlo. Si la carga no puede leer la línea, el equipo aprueba
-  mirando la consulta pública de la SUNAT. (b) El equipo aprueba igual y la
-  ficha muestra la razón social cuando llegue: más rápido, pero el primer
-  aviso sale sin comparar.]
-- [NECESITA ACLARACIÓN: duda 5, qué pasa con un pedido de R27 cuando el
-  negocio pedido corrige su RUC. (a) Corregir cierra el pedido con «ya no
-  hacía falta» y quien lo pidió lee que ese RUC ya no tiene negocio y puede
-  registrarlo (recomendada): la dueña real no espera al equipo. Paga: quien
-  registró el RUC ajeno se va sin que el equipo lo mire. (b) Mientras haya un
-  pedido abierto, «Corregir mi RUC» no se ofrece y decide el equipo: nada
-  escapa a la revisión, pero la dueña real espera al equipo aunque el otro ya
-  quería soltar el RUC. En las dos, nunca queda un pedido abierto sobre un
-  negocio que ya tiene otro RUC: el equipo pasaría a la dueña real un negocio
-  con un RUC que no es el suyo.]
+Ninguna.
 
 ## Aclaraciones
 
@@ -290,3 +247,31 @@ Las trece preguntas de la brújula (sección 20):
   razón social ni la dirección». Esta ronda no cambia esa lista: suma el RUC y
   la razón social solo al caso del primer aviso de una empresa, a propósito y
   a la vista, y nunca para una persona natural. FA, 2026-12-20.
+- Duda 1, el tope de negocios por cuenta: ¿3, 1 o 10? 3: cubre a la dueña con
+  su RUC de persona natural y el de su empresa, y uno más; el contador entra
+  por invitación y no cuenta. Quien de verdad maneja más de tres RUC escribe
+  al equipo. Se descartaron 1, que deja fuera a quien tiene dos RUC de verdad,
+  y 10, que deja tomar diez RUC por cuenta. FA, 2026-12-22.
+- Duda 2, qué nombre ve quien busca trabajo: el nombre escrito y, debajo, la
+  razón social de la SUNAT. La persona reconoce la tienda por su letrero y
+  puede comprobar quién está detrás; cuesta una línea más en la ficha. Se
+  descartaron mostrar solo la razón social y mostrar solo el nombre escrito.
+  FA, 2026-12-22.
+- Duda 3, hasta cuándo se corrige el RUC: hasta enviar el primer aviso a
+  publicar. Quien busca trabajo nunca vio otro RUC detrás de ese negocio. Se
+  descartaron corregirlo hasta que el equipo apruebe el primer aviso y
+  corregirlo siempre con el equipo. FA, 2026-12-22.
+- Duda 4, el primer aviso de una empresa sin razón social todavía: el equipo
+  espera a que la carga del día siguiente la mire. Toda empresa nueva publica
+  su primer aviso, como pronto, al día siguiente de enviarlo. Si la carga no
+  puede leer la línea, el equipo aprueba mirando la consulta pública de la
+  SUNAT. Se descartó aprobar igual y mostrar la razón social cuando llegue.
+  FA, 2026-12-22.
+- Duda 5, qué pasa con un pedido de R27 cuando el negocio pedido corrige su
+  RUC: corregir cierra el pedido con «ya no hacía falta», y quien lo pidió lee
+  que ese RUC ya no tiene negocio y puede registrarlo. La dueña real no espera
+  al equipo; quien registró el RUC ajeno se va sin que el equipo lo mire. Se
+  descartó no ofrecer «Corregir mi RUC» mientras haya un pedido abierto. FA,
+  2026-12-22.
+- La especificación y el plan se aprobaron el 22-dic-2026 con la opción
+  recomendada de cada una de las cinco dudas. FA, 2026-12-22.

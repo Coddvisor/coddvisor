@@ -2,12 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-20
-
-> Aprobó: pendiente. Este plan espera a que se apruebe su especificación y se
-> contesten sus cinco dudas. Está escrito con la opción recomendada de cada
-> una; si la respuesta es otra, cambian las filas que la nombran. Cuando
-> alguien del equipo lo apruebe, la sesión que lo reciba escribe la línea
-> «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este párrafo.
+Aprobó: FA, 2026-12-22
 
 ## Lo que se construye
 

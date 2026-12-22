@@ -3,8 +3,8 @@
 Autor: FA
 Fecha: 2026-12-20
 
-Estas tareas siguen el plan con la opción recomendada de cada duda. Esperan a
-que el plan se apruebe y se una a `main`.
+Estas tareas siguen el plan, aprobado el 22-dic-2026 con la opción recomendada
+de cada duda. Esperan a que el plan se una a `main`.
 
 - [ ] T1 El puerto del RUC del país: normaliza y dice si pasa; la implementación
   del Perú con `esRucValido`, y el servidor la conecta. Cumple: RF-TAL-02,
