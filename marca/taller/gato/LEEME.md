@@ -9,7 +9,7 @@ final lo hace la persona que lleva la app (C25 de la brújula).
 |---|---|
 | `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno |
 | `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). La pose principal y su proceso |
-| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, dos de las seis: atento y contento |
+| `caras.svg` y `caras.png`, también de `mascota.mjs` | Las caras del gato del ícono. Hoy, tres de las seis: atento, contento y pensando |
 | `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los tres valores de luz del gato del ícono |
 
 Para volver a dibujarlos, desde la raíz del repositorio:
@@ -23,8 +23,9 @@ node marca/taller/gato/mascota.mjs
 ```
 
 El PNG de cada hoja se saca de su SVG con la orden de Chrome que está en
-`../RELEVO.md`, «Las herramientas». La ventana mide lo que mide la hoja:
-1440 x 2010 la del gato y 1440 x 2220 la de las caras.
+`../RELEVO.md`, «Las herramientas». La ventana mide lo que mide la hoja: 1440 x
+2010 la del gato; la de las caras crece con cada cara, y su medida está en el
+`width` y el `height` de `caras.svg`.
 
 ## El gato del ícono
 
@@ -99,9 +100,10 @@ Dónde encaja cada pieza:
 ### Las caras
 
 La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
-preocupado sin asustar, dormido y celebrando. Están dibujadas dos, atento y
-contento. Las otras cuatro se dibujan una a la vez, y cada una espera el visto
-bueno de la anterior.
+preocupado sin asustar, dormido y celebrando. Están dibujadas tres: atento,
+contento y pensando. Las otras tres se dibujan una a la vez, y cada una espera
+el visto bueno de la anterior. Contento lo aprobó quien lleva la app el
+22-dic-2026.
 
 **Qué cambia y qué no.** El trazo de la cabeza es el del ícono y no cambia. El
 cuerpo sentado tampoco, salvo en dormido y celebrando, que piden otra pose.
@@ -113,7 +115,9 @@ sobre la cara y recogen algo de luz abajo. Hablan el mismo idioma que el gato de
 la entrada (`prototipos/entrar/gato.js`), para que un ánimo se vea igual en todo
 el producto:
 
-- abiertos, con su punto blanco: atento;
+- abiertos, con su punto blanco en su lugar del ícono: atento;
+- abiertos y corridos hacia lo que mira, con el punto blanco en su tope:
+  pensando;
 - cerrados con una línea que se arquea hacia arriba: contento;
 - cerrados con una línea que se arquea hacia abajo: ojos cerrados, sin más. El
   gato de la entrada los pone así para no mirar la clave; aquí serán los de
@@ -138,6 +142,35 @@ cara:
 Se probaron y se descartaron un arco grueso al centro y fino en las puntas (se
 leía como cejas sobre una cara sin ojos) y una media luna, con el ojo tapado a
 medias desde abajo (se leía como sueño o como picardía).
+
+**La mirada.** En el gato de la entrada, el punto blanco se corre hacia lo que
+el gato mira. Ahí alcanza, porque se mueve. En un dibujo quieto no: el punto
+corrido se lee como una luz que cambió de lado, y el gato sigue mirando de
+frente. Aquí se corren los ojos enteros y, dentro de ellos, el punto blanco
+hasta su tope.
+
+Pensando mira hacia arriba y algo a la izquierda, lejos de quien lo ve. Va más
+hacia arriba que hacia el lado: de costado el ojo se pega al borde de la cara.
+El punto de atento descansa arriba a la derecha, así que hacia ese lado la
+mirada no se distinguiría. La cabeza no se ladea: queda como la de atento.
+
+Lo que dice «pensando» es la mirada, no la cabeza. Las dos primeras versiones
+ladeaban la cabeza, y las dos se leyeron como «¿eh?»: un gato curioso o
+confundido, como si no hubiera entendido. Es lo último que debe decir mientras
+la app calcula. Además, el gato de la entrada ladea la cabeza cuando duda, y
+contento también la ladea: la cabeza ladeada sola no puede ser la seña de
+ningún ánimo.
+
+Sin boca ni cejas, esta cara no llega a decir «estoy pensando»: dice «espero,
+mirando hacia arriba». En tres pruebas a ciegas nadie la leyó primero como
+pensando: las dos versiones con la cabeza ladeada se leyeron como curiosidad, y
+la de hoy, como espera tranquila, sin señal de error. Para una carga alcanza. Si
+hiciera falta más, tendría que venir del movimiento, cuando se anime.
+
+Se probó también bajar el párpado de arriba, y se descartó: con los párpados
+parejos el gato se ve aburrido, y con los párpados inclinados hacia la nariz,
+enojado. Sin boca ni cejas, un párpado bajado se lee como fastidio. El párpado
+inclinado al revés, alto hacia la nariz, queda por probar en preocupado.
 
 **La cabeza** se ladea sobre el cuello, no sobre su centro. Así no se despega
 del pecho, y la sombra que echa sobre él la sigue. Más de cinco grados hacia la
@@ -288,8 +321,8 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
 ## Lo que falta
 
 - Que la persona que lleva la app y la fundadora elijan entre los cuatro caminos.
-- Si se elige el gato del ícono: las cuatro caras que faltan (pensando,
-  preocupado, dormido y celebrando), la pose con la boleta y la del maletín, con
-  estas mismas reglas.
+- Si se elige el gato del ícono: las tres caras que faltan (preocupado, dormido
+  y celebrando), la pose con la boleta y la del maletín, con estas mismas
+  reglas.
 - Probar con personas si se reconoce como el gato del ícono.
 - Dibujarlo a mano sobre esta guía, y después animarlo.
