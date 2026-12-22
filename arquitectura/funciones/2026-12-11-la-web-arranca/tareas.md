@@ -27,8 +27,8 @@ Ninguna tarea siembra una fila real del menú: `inicio`, `ajustes` y
   Hecho cuando: `pnpm verificar:documentos` pasa con las dos páginas y sus enlaces. (hecha por FA, 2026-12-22)
 - [x] T2 En `05-modulos.md`, la línea de las filas de fábrica: una migración puede sembrar las filas que su módulo trae a un catálogo de `configuracion` o de `identidad`, sin clave foránea ni función, y el código en marcha no escribe en tablas ajenas. En `02-base-de-datos.md`, BD-05 aclara que una lectura para esconder una pantalla puede usar `identidad.tiene_permiso` y que quien decide sigue siendo `exigir_permiso`. Cumple: RNF-CFG-01.
   Hecho cuando: `pnpm verificar:documentos` pasa y la constitución no contradice las dos líneas. (hecha por FA, 2026-12-22)
-- [ ] T3 En `04-experiencia.md`, EX-26 dice que con la cuenta en la barra una pantalla sin fila marca la cuenta, y sin cuenta marca «Más»; su párrafo «cm» y `prototipos/erp/pruebas/cm/` se ponen al día, o dejan escrito que el ERP conserva «Más» porque su barra no tiene cuenta. Necesita: T2. Cumple: EX-26.
-  Hecho cuando: las pruebas de `prototipos/erp/` pasan con el cambio.
+- [x] T3 En `04-experiencia.md`, EX-26 dice que con la cuenta en la barra una pantalla sin fila marca la cuenta, y sin cuenta marca «Más»; su párrafo «cm» y `prototipos/erp/pruebas/cm/` se ponen al día, o dejan escrito que el ERP conserva «Más» porque su barra no tiene cuenta. Necesita: T2. Cumple: EX-26.
+  Hecho cuando: las pruebas de `prototipos/erp/` pasan con el cambio. (hecha por FA, 2026-12-22)
 - [ ] T4 La maqueta `prototipos/basico/` usa el corte de 45 rem del contenedor, la cuenta como último lugar de la barra y «Más» solo con más de cuatro filas. Necesita: T3. Cumple: EX-26, RNF-POR-02.
   Hecho cuando: las pruebas de `prototipos/basico/` pasan, con una nueva que cuenta los lugares de la barra con cuatro y con cinco filas.
 
