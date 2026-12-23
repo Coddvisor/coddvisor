@@ -14,11 +14,11 @@
 //      Y apaga los permisos por defecto del proyecto nuevo, que abrirían a anon
 //      lo que la base le había cerrado (APAGAR_LOS_PERMISOS_POR_DEFECTO).
 //   3. esquemas-de-proveedor.sql (pgmq, en la base de Talento) y esquema.sql,
-//      en ese orden, sin sus cambios de dueño a los roles de Coddvisor ni las líneas
-//      que dejan un disparador siempre encendido, y datos.sql
-//      (los datos sin disparadores, como pide Supabase). Mientras postgres es el
-//      dueño de todo, puede poner cada permiso, comentario y regla
-//      (copia.mjs, separarLosDuenos).
+//      en ese orden, sin sus cambios de dueño a los roles de Coddvisor ni las
+//      líneas que dejan un disparador siempre encendido, y datos.sql (los datos
+//      sin disparadores, como pide Supabase). Mientras postgres es el dueño de
+//      todo, puede poner cada permiso, comentario y regla (copia.mjs,
+//      separarLosDuenos).
 //   4. Enciende los disparadores «siempre» que la base tenía. Van después de los
 //      datos porque corren aunque se cargue sin disparadores: frenarían filas
 //      que ya estaban y cambiarían sus fechas (copia.mjs, separarLosSiempre).
@@ -326,8 +326,9 @@ export function leerLaEstructura(cadena, variable, esquemas, opciones) {
 }
 
 // Restaura y compara con lo que la copia trae adentro: las filas de cada tabla,
-// por cuántas son (conteo.json) y por lo que dicen (datos.sql), y la forma de los esquemas propios (dueños, permisos, seguridad
-// por fila y políticas). Devuelve lo que no coincide (vacío: la copia está entera).
+// por cuántas son (conteo.json) y por lo que dicen (datos.sql), y la forma de los
+// esquemas propios (dueños, permisos, seguridad por fila y políticas). Devuelve lo
+// que no coincide (vacío: la copia está entera).
 export function restaurarYComparar({ carpeta, administrador, destino, esUnaBaseDePrueba, heredado = process.env }) {
   const conteo = JSON.parse(readFileSync(join(carpeta, ARCHIVOS.conteo), 'utf8'));
   const filas = new Map(Object.entries(conteo.tablas));
