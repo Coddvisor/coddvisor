@@ -11,6 +11,8 @@ import type {
   MisPostulaciones,
   Postulado,
 } from "@coddvisor/empleo/contratos";
+import type { CuentaActual } from "@coddvisor/identidad/contratos";
+import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos";
 import {
   AvisoDeError,
@@ -34,6 +36,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { huellaDe } from "../al-volver.ts";
 import { catalogos, nombre } from "../catalogos.ts";
 import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
@@ -130,6 +133,7 @@ export function AvisoAbierto({
       />
       <Postular
         key={cuenta}
+        cuenta={cuenta}
         ficha={a}
         cat={cat}
         compacto={compacto}
@@ -227,11 +231,14 @@ function Postular({
   cat,
   compacto,
   seguirPostulando,
+  cuenta,
 }: {
   ficha: FichaPublica;
   cat: Catalogos;
   compacto: boolean;
   seguirPostulando: boolean;
+  /** Con qué cuenta se abrió (al-volver.ts, huellaDe). */
+  cuenta: string;
 }) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
@@ -326,6 +333,16 @@ function Postular({
     // mientras tanto, el botón no manda una segunda postulación.
     setEnviando(true);
     try {
+      // En otra pestaña pudo entrar otra persona, y tocar Enviar antes de que la página se entere: lo que
+      // marcó una no se envía con la cuenta de la otra. Si no se sabe quién es, tampoco se envía.
+      const quien = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+      const hoy = huellaDe(quien);
+      if (hoy === null) return fallo(quien.ok ? claveDelErrorAlEntrar(null) : quien.clave);
+      // Salió: a entrar, con su aviso. Entró otra: la página se vuelve a leer y postular empieza de cero.
+      if (hoy !== cuenta)
+        return void (await (hoy === ""
+          ? router.navigate({ to: "/entrar", search: { aviso: a.id } })
+          : router.invalidate()));
       const r = await operar<Postulado>(`postular:${a.id}`, "/api/talento/postulaciones", {
         cuerpo: {
           opcionId,
