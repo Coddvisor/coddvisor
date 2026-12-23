@@ -554,7 +554,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.operacion FOR EACH STATEMENT
 create table empleo.operacion_de_persona (
   id uuid not null,  -- UUIDv7.
   cuenta_id uuid,  -- La cuenta. Vacía al olvidarla.
-  op_id uuid not null,  -- El número de la operación, que manda el cliente: un uuid al azar, que sin la cuenta no dice de quién era. No se vacía al olvidarla: con él se reconoce un pedido de antes de olvidar y no se hace otra vez (empleo.operacion_de_persona_hecha).
+  op_id uuid not null,  -- El número de la operación, que manda el cliente. No se vacía al olvidarla: con él se reconoce un pedido de antes de olvidar y no se hace otra vez (empleo.operacion_de_persona_hecha). La fila olvidada no nombra a nadie, pero quien lee la base entera puede juntarla con su cuenta por la hora en que se olvidó (actualizado_en).
   tipo text not null,  -- Qué operación fue: guardar_perfil, postular, retirar_postulacion, aceptar_entrevista, cancelar_entrevista, escribir_mensaje, silenciar_conversacion o bloquear_negocio.
   resultado_id uuid not null,  -- El identificador de lo que resultó (el perfil o la postulación).
   huella text (estadísticas 0),  -- [personal] SHA-256 de lo que pidió la operación (empleo.huella): el mismo op_id con otros datos es CV051. Vacía al olvidarla. No lleva secreto, y lo pedido lleva el celular, la fecha de nacimiento o los mensajes de la persona: confirma el dato a quien lo adivine.
@@ -3548,7 +3548,7 @@ end
 $function$
 ;
 
--- Lo que respondió la primera vez la operación de la persona con ese op_id, o vacío si no se hizo. Con otro tipo u otros datos (otra huella), CV051. También CV051 si ese op_id es de un pedido que ya se olvidó (su fila quedó sin cuenta, RF-TAL-16): repetirlo no trae de vuelta lo olvidado. Para saberlo abre la puerta sin negocio solo en esa consulta, que da un sí o un no, y la cierra. Se llama con el candado de la persona tomado y sin una puerta abierta.
+-- Lo que respondió la primera vez la operación de la persona con ese op_id, o vacío si no se hizo. Con otro tipo u otros datos (otra huella), CV051. También CV051, sin distinguirse, si ese op_id es de un pedido que ya se olvidó o se vació (su fila quedó sin cuenta, RF-TAL-16): repetirlo no trae de vuelta lo olvidado. Para saberlo abre la puerta sin negocio solo en esa consulta, que da un sí o un no, y la cierra. Se llama con el candado de la persona tomado y sin una puerta abierta (CV099).
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.operacion_de_persona_hecha(p_cuenta uuid, p_op_id uuid, p_tipo text, p_huella text)
  RETURNS jsonb
@@ -3559,28 +3559,32 @@ declare
   v_tipo text;
   v_huella text;
   v_resultado jsonb;
-  v_olvidada boolean;
+  v_no_vale boolean;
 begin
   if p_op_id is null then
     raise exception 'Una operación de empleo pide su op_id' using errcode = '22004';
   end if;
+  if nucleo.hay_puerta() then
+    raise exception 'El op_id se busca sin una puerta abierta: al terminar quedaría cerrada' using errcode = 'CV099';
+  end if;
   select o.tipo, o.huella, o.resultado into v_tipo, v_huella, v_resultado from empleo.operacion_de_persona o
     where o.cuenta_id = p_cuenta and o.op_id = p_op_id and o.estado = 'activo';
-  if not found then
+  if found then
+    v_no_vale := v_tipo <> p_tipo or v_huella is distinct from p_huella;
+  else
     -- Un pedido de antes de olvidar (RF-TAL-16): su fila quedó con el op_id y
     -- sin la cuenta. Hacerlo otra vez traería de vuelta lo olvidado.
     perform nucleo.abrir_puerta_sin_negocio('empleo.operacion_de_persona_hecha');
-    v_olvidada := exists (select 1 from empleo.operacion_de_persona o
-                          where o.cuenta_id is null and o.op_id = p_op_id);
+    v_no_vale := exists (select 1 from empleo.operacion_de_persona o
+                         where o.cuenta_id is null and o.op_id = p_op_id);
     perform nucleo.cerrar_puerta();
-    if v_olvidada then
-      raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
-    end if;
-    return null;
   end if;
-  if v_tipo <> p_tipo or v_huella is distinct from p_huella then
-    raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
+  -- Un solo error para los dos casos, sin el op_id: el registro de la base no
+  -- distingue un pedido olvidado.
+  if v_no_vale then
+    raise exception 'El op_id ya se usó con otros datos' using errcode = 'CV051';
   end if;
+  -- Vacío si no se hizo.
   return v_resultado;
 end
 $function$

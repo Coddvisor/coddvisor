@@ -156,13 +156,16 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
 - **Un pedido de antes de olvidar no se hace otra vez.** Quien es o fue
   integrante conserva su cuenta activa, así que CV058 no la frena. Si llega el
   reintento de un pedido viejo, `empleo.operacion_de_persona_hecha` reconoce su
-  `op_id`, que quedó guardado sin la cuenta, y responde CV051. El `op_id` es un
-  número al azar: sin la cuenta no dice de quién era. Un pedido nuevo trae otro
-  y funciona. Lo que no reconoce es un pedido que nunca llegó a hacerse antes de
-  olvidar: llega como nuevo. Toda puerta de la persona que anota su operación
-  la busca antes con esa función
-  (`paquetes/base/pruebas/olvidar-y-reintentar.test.ts`). (Cambio del
-  23-dic-2026: antes el reintento la hacía otra vez y lo olvidado volvía.)
+  `op_id`, que quedó guardado sin la cuenta, y responde CV051, igual que con
+  otros datos. Un pedido nuevo trae otro y funciona. Vale también para una
+  postulación que vació el trabajo de cada noche, aunque la persona no se haya
+  olvidado. Toda puerta de la persona que anota su operación la busca antes con
+  esa función (`paquetes/base/pruebas/olvidar-y-reintentar.test.ts`). Los
+  límites: un pedido que nunca llegó a hacerse antes de olvidar llega como
+  nuevo; y quien lee la base entera puede juntar la fila vaciada con su cuenta
+  por la hora en que se olvidó, como en las demás tablas que se vacían a la vez.
+  (Cambio del 23-dic-2026: antes el reintento lo hacía otra vez y lo olvidado
+  volvía.)
 - **Postular se le niega a un integrante activo o suspendido** del negocio del
   aviso (CV071): membresía `activa` o `suspendida` y fila `activo`. Quien fue
   integrante y está de baja postula como cualquier persona.

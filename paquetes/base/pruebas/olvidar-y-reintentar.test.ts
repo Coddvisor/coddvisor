@@ -248,6 +248,61 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
   });
 });
 
+describe("RF-TAL-16: reconocer el pedido olvidado no delata ni deja nada abierto", () => {
+  it("RF-TAL-16: el error es el mismo que con otros datos, y no lleva el op_id", async () => {
+    const error = async (cuenta: string, p: Pedido) => {
+      try {
+        await mandar(cuenta, p);
+      } catch (e) {
+        // Lo que la base escribe en su registro: el mensaje y la línea que lo levanta.
+        const { code, message, where } = e as { code: string; message: string; where?: string };
+        return { code, message, linea: where?.split("\n")[0] };
+      }
+      return null;
+    };
+    const vivo = elPerfil();
+    const viva = await cuentaDePrueba(db);
+    await mandar(viva, vivo);
+    const conOtrosDatos = await error(viva, elPerfil(7, vivo.datos[0] as string));
+    const pedido = elPerfil();
+    const cuenta = await duenaOlvidada(async (c) => {
+      await mandar(c, pedido);
+    });
+    const olvidado = await error(cuenta, pedido);
+    assert.strictEqual(olvidado?.code, "CV051");
+    assert.include(olvidado?.linea ?? "", "operacion_de_persona_hecha");
+    assert.deepStrictEqual(olvidado, conOtrosDatos);
+    assert.notInclude(olvidado?.message ?? "", pedido.datos[0] as string);
+  });
+
+  it("BD-14: con una puerta ya abierta no busca (CV099): al terminar se la cerraría a quien la llama", async () => {
+    // Una puerta que la llama con la suya abierta: hoy ninguna lo hace.
+    await db.exec(`create function empleo.prueba_con_puerta() returns void language plpgsql security definer
+        set search_path = pg_catalog, pg_temp as $$
+      begin
+        perform nucleo.abrir_puerta_sin_negocio('empleo.prueba_con_puerta');
+        perform empleo.operacion_de_persona_hecha(nucleo.cuenta_actual(), nucleo.uuid_nuevo(), 'postular', null);
+        perform nucleo.cerrar_puerta();
+      end $$;
+      alter function empleo.prueba_con_puerta() owner to coddvisor_puertas_empleo;
+      grant execute on function empleo.prueba_con_puerta() to coddvisor_app;`);
+    try {
+      const cuenta = await cuentaDePrueba(db);
+      const pedido = { sql: "select empleo.prueba_con_puerta() as r", datos: [] };
+      assert.strictEqual(await rechazo(cuenta, pedido), "CV099");
+    } finally {
+      await db.exec("drop function empleo.prueba_con_puerta()");
+    }
+  });
+
+  it("BD-14: el comentario de nucleo.abrir_puerta_sin_negocio nombra la que reconoce el op_id", async () => {
+    const r = await db.query<{ c: string }>(
+      "select obj_description('nucleo.abrir_puerta_sin_negocio(text)'::regprocedure, 'pg_proc') as c",
+    );
+    assert.match(r.rows[0]?.c ?? "", /op_id/);
+  });
+});
+
 describe("RF-TAL-16: después de olvidar, Talento sigue funcionando", () => {
   it("RF-TAL-16: la integrante olvidada guarda un perfil y postula con pedidos nuevos, y repetirlos da lo mismo", async () => {
     const aviso = await avisoVisible(db, await negocioNuevo(db), t);
@@ -270,7 +325,7 @@ describe("RF-TAL-16: después de olvidar, Talento sigue funcionando", () => {
     });
   });
 
-  it("RF-TAL-16: el op_id que sigue guardado no dice de quién era", async () => {
+  it("RF-TAL-16: la fila que queda para reconocer el pedido no lleva la cuenta, la huella ni el resultado", async () => {
     const pedido = elPerfil();
     const cuenta = await duenaOlvidada(async (c) => {
       await mandar(c, pedido);

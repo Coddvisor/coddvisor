@@ -89,5 +89,6 @@
   "20270112120000_razon_social_del_padron.sql": "20fe29d9e46320942b81de47b580a9c487db99de7a884b8bfe126c9d096ac0fe",
   "20270112130000_razon_social_en_lo_publicado.sql": "60f3f53d28762cc9cfd1fbc0f9d028b278c64df8373ba11c13d04c1d0deca83c",
   "20270112140000_el_equipo_ve_la_razon_social.sql": "b6b92fb9a91d52c01f4cbccfc609e1ad1399a26eded093855bd57003f87e5b8e",
-  "20270112150000_lo_olvidado_no_vuelve_con_un_reintento.sql": "d1ad508a84eb0b06d8ceee7300643ac55023b5b91926bea6340d9ad79afbf882"
+  "20270112150000_lo_olvidado_no_vuelve_con_un_reintento.sql": "bed17202eb1ec3936f5c3f417e4ae0e47557961aca61f0c439664c70e78f1f8e",
+  "20270112160000_quien_abre_sin_negocio.sql": "d3022411d0aaef8cf27b38393b7a21f0f2baed84993b0ee2ba6fdffc87524d71"
 }
