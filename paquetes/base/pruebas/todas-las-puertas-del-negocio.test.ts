@@ -1,7 +1,9 @@
 // R28, T5 (RF-TAL-13 y RF-TAL-17): la revisión de todas las puertas. Las
 // funciones no se copian de una lista de memoria: salen del catálogo de la
-// base. Toda función de empleo que la aplicación puede llamar con un id tiene
-// que estar aquí, probada con un retiro y con un bloqueo, o dicha como de otro
+// base. Toda función de empleo que la aplicación puede llamar con un id, y toda
+// la que lee postulaciones, mensajes o entrevistas aunque no reciba ninguno
+// (una cuenta o una lista del negocio entero delataría un bloqueo), tiene que
+// estar aquí, probada con un retiro y con un bloqueo, o dicha como de otro
 // lado con su porqué. Una puerta nueva que nadie revisó hace fallar la prueba.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
@@ -105,7 +107,7 @@ const PUERTAS: Record<string, Puerta> = {
   },
 };
 
-/** Las que llaman con un id y no le entregan nada de una postulación al negocio. */
+/** Las que no le entregan nada de una postulación al negocio. */
 const DE_OTRO_LADO: Record<string, string> = {
   aceptar_entrevista: "la persona, sobre lo suyo",
   bloquear_negocio: "la persona, sobre lo suyo",
@@ -127,6 +129,7 @@ const DE_OTRO_LADO: Record<string, string> = {
   publicar_aviso: "el negocio, sobre su aviso: no entrega postulaciones",
   corregir_identificador_tributario: "la dueña, sobre su RUC: no entrega postulaciones",
   revisar_permiso: "revisa un permiso: no entrega filas",
+  cifras_de_talento: "el equipo de Coddvisor",
   leer_caso: "el equipo de Coddvisor",
   resolver_revision: "el equipo de Coddvisor",
   verificar_direccion_del_local: "el equipo de Coddvisor",
@@ -134,20 +137,21 @@ const DE_OTRO_LADO: Record<string, string> = {
 /** Recibe un aviso y entrega sus postulaciones: no rechaza, las quita de la lista. */
 const LISTA = "postulaciones_del_aviso";
 
-/** Las funciones de empleo que la aplicación puede llamar con un id, como están en la base. */
-const conUnId = async () =>
+/** Las funciones que la aplicación puede llamar con un id, o que leen lo de una postulación, como están en la base. */
+const porRevisar = async () =>
   (
     await db.query<{ nombre: string }>(
       `select distinct p.proname as nombre from pg_catalog.pg_proc p
-        where p.pronamespace = 'empleo'::regnamespace
-          and pg_catalog.has_function_privilege('coddvisor_app', p.oid, 'execute')
-          and p.proargtypes::oid[] && array['uuid'::regtype, 'uuid[]'::regtype]::oid[]
+        where pg_catalog.has_function_privilege('coddvisor_app', p.oid, 'execute')
+          and ((p.pronamespace = 'empleo'::regnamespace
+                and p.proargtypes::oid[] && array['uuid'::regtype, 'uuid[]'::regtype]::oid[])
+               or p.prosrc ~ 'empleo\\.(postulacion|postulacion_evento|mensaje|entrevista)\\M')
         order by 1`,
     )
   ).rows.map((f) => f.nombre);
 
 const sinRevisar = async () =>
-  (await conUnId()).filter((n) => !(n in PUERTAS) && !(n in DE_OTRO_LADO) && n !== LISTA);
+  (await porRevisar()).filter((n) => !(n in PUERTAS) && !(n in DE_OTRO_LADO) && n !== LISTA);
 
 /** Una postulación en Me interesa, con su entrevista aceptada si la puerta la necesita. */
 async function caso(p?: Puerta): Promise<CasoConEntrevista> {
@@ -181,8 +185,8 @@ afterAll(async () => {
 });
 
 describe("RF-TAL-13 y RF-TAL-17: toda puerta del negocio frena con un retiro y con un bloqueo", () => {
-  it("RF-TAL-13 y RF-TAL-17: toda función que la aplicación llama con un id está revisada, y ninguna revisada sobra", async () => {
-    const enLaBase = await conUnId();
+  it("RF-TAL-13 y RF-TAL-17: toda función que la aplicación llama con un id, o que lee postulaciones, está revisada, y ninguna revisada sobra", async () => {
+    const enLaBase = await porRevisar();
     assert.deepEqual(await sinRevisar(), []);
     assert.deepEqual(
       [...Object.keys(PUERTAS), ...Object.keys(DE_OTRO_LADO), LISTA].filter(
@@ -200,6 +204,13 @@ describe("RF-TAL-13 y RF-TAL-17: toda puerta del negocio frena con un retiro y c
         grant execute on function empleo.puerta_nueva(uuid) to coddvisor_app;`);
       assert.deepEqual(await sinRevisar(), ["puerta_nueva"]);
       await db.exec("drop function empleo.puerta_nueva(uuid)");
+      // Una cuenta del negocio entero no recibe ningún id: también tiene que verse.
+      await db.exec(`create function empleo.cuenta_nueva() returns bigint language sql security definer
+          set search_path = pg_catalog, pg_temp
+          as $$ select count(*) from empleo.postulacion $$;
+        grant execute on function empleo.cuenta_nueva() to coddvisor_app;`);
+      assert.deepEqual(await sinRevisar(), ["cuenta_nueva"]);
+      await db.exec("drop function empleo.cuenta_nueva()");
     });
   });
 

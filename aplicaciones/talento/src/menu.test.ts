@@ -136,10 +136,21 @@ describe("RF-TAL-19, EX-26: cada ruta declara su lado, su pestaña y su ancho", 
       expect(de(camino)).toMatchObject({ lado: "equipo", pestana: "revision" });
   });
 
-  it("EX-08: Mi cuenta va en la página angosta, como su par en la maqueta (R12, T58)", () => {
+  it("EX-08, EX-26: Entrar va en la página de entrar; «Para negocios» tiene su fila y también (R12, T43 y T44)", () => {
     const de = (camino: string) =>
       rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
-    expect(de("/cuenta")).toMatchObject({ ancho: "angosta" });
+    expect(de("/entrar")).toMatchObject({ ancho: "entrar", pestana: null });
+    expect(de("/para-negocios")).toMatchObject({
+      lado: "persona",
+      pestana: "para_negocios",
+      ancho: "entrar",
+    });
+  });
+
+  it("EX-08: Mi cuenta va en una columna del ancho de la de entrar, como su par en la maqueta (antes, R12 T58, en la angosta)", () => {
+    const de = (camino: string) =>
+      rutas.find((x) => x.id !== "__root__" && x.fullPath === camino)?.options.staticData;
+    expect(de("/cuenta")).toMatchObject({ ancho: "entrar" });
   });
 
   it("EX-08: Mi perfil va en la página ancha, con sus dos columnas (R12, T57)", () => {
@@ -161,7 +172,7 @@ describe("RF-TAL-19, EX-26: el menú sale del lado de la ruta y de quien entró"
     for (const lado of ["persona", "ninguno", "negocio", "equipo"] as const) {
       const m = menuDeLaRuta(ruta(lado), VISITA);
       expect(m.lado, lado).toBe("persona");
-      expect(hrefs(m), lado).toEqual(["/"]);
+      expect(hrefs(m), lado).toEqual(["/", "/para-negocios"]);
       expect(m.accion?.href, lado).toBe("/entrar");
     }
   });

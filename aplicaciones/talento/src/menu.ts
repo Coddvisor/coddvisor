@@ -36,6 +36,7 @@ export interface Pestana {
 
 export const PESTANAS = {
   avisos: { lado: "persona", href: "/", texto: "talento.menu.avisos" },
+  para_negocios: { lado: "persona", href: "/para-negocios", texto: "talento.menu.para_negocios" },
   mis_postulaciones: {
     lado: "persona",
     href: "/mis-postulaciones",
@@ -180,7 +181,7 @@ export function ladoDelMenu(lado: Lado, quien: Quien): LadoConMenu {
 function clavesDe(lado: LadoConMenu, quien: Quien): readonly ClaveDePestana[] {
   if (lado === "negocio") return quien.veSuEquipo ? ["mis_avisos", "su_equipo"] : ["mis_avisos"];
   if (lado === "equipo") return ["revision"];
-  return quien.entro ? ["avisos", "mis_postulaciones"] : ["avisos"];
+  return quien.entro ? ["avisos", "mis_postulaciones"] : ["avisos", "para_negocios"];
 }
 
 function accionDe(lado: LadoConMenu, quien: Quien): AccionDelMenu | null {

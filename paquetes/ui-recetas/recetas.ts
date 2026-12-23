@@ -509,6 +509,30 @@ export const pila = tv({
 });
 export type PropsDePila = VariantProps<typeof pila>;
 
+/**
+ * Los botones de un bloque (EX-08): en el teléfono, uno debajo de otro y a todo el ancho; desde el corte
+ * «tablet», cada uno mide lo suyo y van en una fila, desde donde empieza el texto. Dos como máximo.
+ */
+export const filaDeBotones = tv({
+  base: "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-4",
+});
+
+/**
+ * Una cosa con su ícono en un cuadro (EX-08), como «Cómo entra» en la maqueta: a la izquierda el cuadro y,
+ * al lado, su nombre con peso y sus datos debajo, apagados. El ícono acompaña: no se anuncia ni se toca.
+ */
+export const conIcono = tv({
+  slots: {
+    raiz: "flex items-start gap-3 min-w-0",
+    icono: [
+      "grid place-items-center size-control shrink-0 rounded-control bg-muted text-muted-foreground",
+      "[&>svg]:size-icon-md",
+    ],
+    cuerpo: "flex flex-col gap-1 min-w-0 wrap-anywhere",
+    titulo: "m-0 text-body font-medium text-foreground",
+  },
+});
+
 /** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
 export const anuncio = tv({
   variants: { vacio: { true: "sr-only", false: "flex flex-col gap-4" } },
@@ -557,6 +581,15 @@ export const grupo = tv({
         // La elegida se marca con su casilla y el borde en tinta, como las filas: un fondo propio se
         // hundía en el modo oscuro (revisión de pantallas, T56).
         fila: "items-center rounded-pill px-4 py-2",
+      },
+      // Las píldoras de una sola elección (R12): la elegida se rellena en tinta. El control sigue ahí,
+      // sin pintarse: se recorre con el teclado y el anillo lo lleva la píldora (EX-18).
+      pildoras: {
+        opciones: "flex-row flex-wrap",
+        // Con los colores forzados el relleno se pierde: la elegida se marca con el borde grueso.
+        fila: "relative items-center rounded-pill px-4 py-2 text-foreground has-checked:bg-foreground has-checked:text-background forced-colors:has-checked:border-4",
+        control: "absolute inset-0 size-full m-0 opacity-0",
+        texto: "font-medium text-inherit",
       },
     },
   },
@@ -890,14 +923,25 @@ export const panelLateral = tv({
   slots: {
     raiz: [
       "fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-column p-0",
-      "border-l border-border bg-card text-foreground",
+      "border-l border-border bg-card text-foreground open:flex flex-col",
       "transition-[opacity,translate] duration-(--duration-panel-open) ease-ui",
       "starting:open:opacity-0 motion-safe:starting:open:-translate-y-(--motion-panel-drop)",
       "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
     ],
     cabecera: "flex items-start justify-between gap-4 border-b border-border px-4 py-4",
-    cuerpo: "flex flex-col gap-6 px-4 py-6 overflow-y-auto",
+    cuerpo: "flex flex-1 flex-col gap-6 px-4 py-6 overflow-y-auto",
+    // El pie, a la vista mientras lo de arriba se corre: la acción (R12).
+    pie: "sticky bottom-0 flex flex-col gap-3 border-t border-border bg-card px-4 py-3",
   },
+  variants: {
+    // Con pie, el cuerpo no baja de la mitad del alto: en una pantalla muy baja, entre el título y el pie
+    // se quedaba sin nada, y ahí se corre además el panel entero (EX-18).
+    conPie: {
+      false: { cuerpo: "min-h-0" },
+      true: { raiz: "overflow-y-auto", cuerpo: "min-h-1/2 shrink-0" },
+    },
+  },
+  defaultVariants: { conPie: false },
 });
 
 /**
@@ -1186,6 +1230,38 @@ const ESPACIO_DE_PAGINA = [
   "tablet:px-6 tablet:pt-6 tablet:pb-12 tablet:gap-6",
   "wide:px-8 wide:pt-8 wide:pb-16",
 ];
+
+/** El lema de una tarjeta de entrada (R12): la franja de la marca en pequeño y su rótulo al lado. */
+export const lema = tv({
+  slots: {
+    raiz: "flex items-center gap-3",
+    franja: "flex shrink-0 w-12 h-(--line-brand-stripe) overflow-hidden rounded-pill",
+    papel1: "flex-1 bg-brand-stripe-1",
+    papel2: "flex-1 bg-brand-stripe-2",
+    papel3: "flex-1 bg-brand-stripe-3",
+    papel4: "flex-1 bg-brand-stripe-4",
+    papel5: "flex-1 bg-brand-stripe-5",
+    papel6: "flex-1 bg-brand-stripe-6",
+    papel7: "flex-1 bg-brand-stripe-7",
+  },
+});
+
+/**
+ * Píldoras que llevan de una página a otra (R12): son enlaces, y la de la página se rellena en tinta.
+ * Miden lo que un control (EX-18).
+ */
+export const pildorasDeEnlaces = tv({
+  slots: {
+    raiz: "flex flex-row flex-wrap gap-2",
+    enlace: [
+      "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
+      "bg-card text-body font-medium text-foreground no-underline",
+      "aria-[current=page]:bg-foreground aria-[current=page]:border-foreground aria-[current=page]:text-background",
+      "forced-colors:aria-[current=page]:border-4",
+      FOCO,
+    ],
+  },
+});
 
 /**
  * El ancho de una página (EX-08, EX-17), con las medidas con nombre de la maqueta: la ancha, para las

@@ -104,7 +104,7 @@ como pendiente, y la tarea que la cumple le quita la marca.
   Cumple: RF-CAJ-01, RF-REG-03. Hecho cuando: se usan con el teclado y con un
   lector de pantalla, y pasan EX-17 y EX-18.
 - [ ] T19 Ajustes, «Medios de cobro», con su fila `ajustes` en el catálogo del
-  menú, como dice la fila O del plan, en la carpeta donde nazca ese catálogo
+  menú, como dice la fila O del plan, en `migraciones-gestion/`
   («En qué base vive»). Necesita: T15, T18. Cumple: RF-CAJ-01,
   RF-REG-01. Hecho cuando: la dueña agrega, renombra, apaga, mueve y ordena, el
   efectivo no muestra lo que no puede, y el encargado solo mira;

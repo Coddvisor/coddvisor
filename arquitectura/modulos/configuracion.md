@@ -68,7 +68,8 @@ cambia Coddvisor con una migración, igual para todos los negocios. Cada negocio
 ve las suyas según sus módulos encendidos y los permisos de cada persona.
 
 **La tabla `configuracion.fila_del_menu`**, de clase catálogo: sin negocio y
-solo se agrega, como `modulo_de_fabrica`.
+solo se agrega, como `modulo_de_fabrica`. Vive solo en la base del ERP, igual que su
+función: su foto va en `paquetes/base/foto-gestion/configuracion.sql`.
 
 | Columna | Qué guarda |
 |---|---|

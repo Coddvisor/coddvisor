@@ -297,6 +297,32 @@ código sin usar.
 - **Se rompe si** se toma la máquina frenada por el teléfono. Solo lo
   confirma una medición en un A16 o un A07 de verdad.
 
+### 15. Publicar va en tres pasos dentro de la misma pantalla
+
+Cambio del 22-dic-2026 (especificación, «Publicar, en tres pasos»). Aprobó
+este cambio: FA, 2026-12-22.
+
+- **Se decidió:** un solo formulario y una sola ruta, como hoy. El paso es
+  estado de la pantalla: los tres siguen montados y se muestra uno. Así no se
+  pierde lo escrito, el envío sigue siendo uno con su `op_id` y su versión, y
+  lo guardado sin publicar no cambia. Nace en el catálogo `BarraDePasos`. El
+  oficio y cada cuánto paga usan `Eleccion` en píldoras, que llega con T41.
+  «Así se verá» sigue siendo `TarjetaDeAviso` en modo muestra.
+- **Se descartó** una ruta por paso: partiría el borrador y el aviso guardado
+  en tres y obligaría a repetir la carga. También traer los campos de la
+  maqueta que el servidor no guarda: escribirían datos que se pierden.
+- **Se rompe si** el servidor rechaza un campo de un paso que no se ve y la
+  pantalla no vuelve a él: la dueña lee un error sin saber dónde. La prueba
+  lo mira con el sueldo bajo el mínimo.
+- **Riesgos:** dos pestañas y la red caída se comportan como hoy, porque el
+  envío no cambia. Quien no conoce el sistema lee un paso a la vez y sabe
+  cuántos faltan. No pide `/revision-adversaria`: no hay tabla, ruta, permiso
+  ni dato nuevo, y el importe lo sigue validando el servidor.
+- **Pruebas:** `publicar.e2e.ts` cubre los tres pasos, el paso que no avanza,
+  la vuelta al paso del error y «Atrás» sin perder nada (RF-TAL-03, EX-04,
+  EX-12, EX-18). Las pruebas del editor de hoy pasan de paso en paso sin
+  perder ninguna comprobación.
+
 ### 14. «Coddvisor Talento» y la línea privada van en la cabecera
 
 - **Se decidió** (la fundadora, el 10-dic-2026, «manda la base»): la línea
@@ -326,6 +352,7 @@ Van una por una a `main`, sin apilarse. S4 se partió en S4a y S4b el
 | S5b | Reportar en un diálogo con píldoras: T55, y la revisión de esa pantalla | Unas 2 | Después de S4b: usa `Eleccion` en píldoras (T41) |
 | S6a | El negocio, 1: Abrir su negocio, Mis avisos y Publicar | Unas 10 | Después de S5 |
 | S6b | El negocio, 2: Postulantes, Su equipo, la invitación y Revisión de avisos | Unas 12 | Después de S6a |
+| S6c | Publicar en tres pasos (T87 a T91), por el cambio del 22-dic-2026 | Unas 5 | Después de S6a; las píldoras (T90) esperan a S4b |
 | S7 | El cierre: se quita `columna`, los datos al límite, las capturas, la medición y los documentos | Unas 7 | Al final |
 
 - **Con R8:** la parte web de su solicitud 5 espera a R10, así que lo más

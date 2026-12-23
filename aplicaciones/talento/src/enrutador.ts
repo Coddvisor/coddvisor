@@ -13,6 +13,7 @@ import { avisosPublicos, inicio } from "./rutas/inicio.tsx";
 import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
+import { paraNegocios } from "./rutas/para-negocios.tsx";
 import { perfil } from "./rutas/perfil.tsx";
 import { postulacion, postulacionesDelAviso } from "./rutas/postulaciones.tsx";
 import { raiz } from "./rutas/raiz.tsx";
@@ -23,6 +24,7 @@ export const router = createRouter({
   routeTree: raiz.addChildren([
     avisosPublicos.addChildren([inicio]),
     entrar,
+    paraNegocios,
     cuenta,
     abrirNegocio,
     corregirRuc,
