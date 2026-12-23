@@ -892,20 +892,11 @@ export const conversacion = tv({
  */
 export const listaDeFilas = tv({
   slots: {
-    raiz: [
-      "flex flex-col m-0 p-0 list-none rounded-card border border-border bg-card",
-      "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
-    ],
+    raiz: "flex flex-col m-0 p-0 list-none",
     fila: [
-      "relative flex flex-col gap-3 px-4 py-4 border-b border-border last:border-b-0",
-      "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
-      // La fila con enlace se toca entera: se resalta al pasar y lleva el foco de su enlace.
-      "transition-[background-color] duration-(--duration-hover-out) ease-ui",
-      "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+      // La fila con enlace se toca entera y lleva el foco de su enlace.
+      "relative flex border-border",
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
-      "first:rounded-t-card last:rounded-b-card",
-      // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
-      "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
     ],
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
@@ -921,6 +912,27 @@ export const listaDeFilas = tv({
     estado: "flex flex-col items-start gap-2 desktop:items-end",
     nota: "text-small leading-small text-muted-foreground wrap-anywhere desktop:basis-full",
   },
+  variants: {
+    forma: {
+      // Una tarjeta con una fila por cosa: se resalta al pasar.
+      caja: {
+        raiz: [
+          "rounded-card border border-border bg-card",
+          "shadow-[inset_0_var(--line-width)_0_var(--card-highlight)]",
+        ],
+        fila: [
+          "flex-col gap-3 px-4 py-4 border-b last:border-b-0",
+          "desktop:flex-row desktop:flex-wrap desktop:items-center desktop:justify-between",
+          "transition-[background-color] duration-(--duration-hover-out) ease-ui",
+          "has-[a:hover]:bg-muted has-[a:hover]:duration-(--duration-hover-in)",
+          "first:rounded-t-card last:rounded-b-card",
+          // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
+          "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
+        ],
+      },
+    },
+  },
+  defaultVariants: { forma: "caja" },
 });
 
 /**
