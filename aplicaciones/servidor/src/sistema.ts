@@ -6,6 +6,7 @@
 // empleo. Lo que es de un negocio pide la persona y el negocio de la pestaña
 // (RNF-SEG-01). Lo publica «La web se publica sola».
 import {
+  atenderLaEntrada,
   crearAutenticacion,
   crearPortero,
   DE_LA_PERSONA_EN_IDENTIDAD,
@@ -188,7 +189,7 @@ export function crearAppDelSistema({ entorno, conexion, ahora }: DependenciasDel
 
   app.get("/api/salud", (c) => c.json({ ok: true }));
   app.openapi(rutaEntrada, (c) => c.json({ pedirAcceso: entorno.GESTION_PEDIR_ACCESO }, 200));
-  app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+  app.on(["GET", "POST"], "/api/auth/*", atenderLaEntrada(auth));
   app.route(
     "/",
     rutasDeIdentidad({

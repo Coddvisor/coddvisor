@@ -14,6 +14,7 @@ const CAT: Catalogos = {
   motivosDeRespuesta: [],
   consentimiento: null,
   motivosDeReporte: [],
+  terminos: [],
 };
 
 const opciones = (n: number): AvisoPublico["opciones"] =>

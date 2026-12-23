@@ -30,6 +30,7 @@ import {
 import {
   avisoVisible,
   type Equipo,
+  enEquipo,
   enNegocio,
   enPersona,
   equipo,
@@ -39,6 +40,7 @@ import {
   responder,
   sembrarTalento,
 } from "./talento.ts";
+import { paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
 
 let db: PGlite;
 let t: Equipo;
@@ -71,6 +73,13 @@ async function recorridoCompleto(): Promise<Recorrido> {
     [p.cuenta, sha256(crypto.randomUUID()), agente],
   );
 
+  // Acepta los términos de Talento (R21, RF-TAL-34).
+  const pais = paisNuevo();
+  await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-1 day" });
+  await enPersona(db, p.cuenta, () =>
+    db.query("select empleo.aceptar_terminos_de_persona(gen_random_uuid(), $1, 1)", [pais]),
+  );
+
   // Un negocio la lee, la entrevista, conversan, ve su celular; ella silencia,
   // reporta el aviso y bloquea al negocio.
   const a = await negocioNuevo(db);
@@ -94,6 +103,23 @@ async function recorridoCompleto(): Promise<Recorrido> {
     await db.query("select empleo.bloquear_negocio(gen_random_uuid(), $1)", [conA.id]);
   });
 
+  // Le escribe a Coddvisor dos veces: el equipo lee y responde uno, y el otro espera (RF-TAL-47).
+  const mensajesACoddvisor = [marca("Escribe a Coddvisor"), marca("Espera respuesta")];
+  for (const texto of mensajesACoddvisor)
+    await enPersona(db, p.cuenta, () =>
+      db.query("select empleo.escribir_a_coddvisor(gen_random_uuid(), 'XA', 'una_consulta', $1)", [
+        texto,
+      ]),
+    );
+  const respondido = await db.query<{ id: string }>(
+    "select id from control.mensaje_a_coddvisor where cuenta_id = $1 and texto = $2",
+    [p.cuenta, mensajesACoddvisor[0]],
+  );
+  await enEquipo(db, t, async () => {
+    await db.query("select empleo.leer_mensaje_a_coddvisor($1)", [respondido.rows[0]?.id]);
+    await db.query("select empleo.responder_mensaje_a_coddvisor($1)", [respondido.rows[0]?.id]);
+  });
+
   // Otro negocio le responde Esta vez no.
   const c = await negocioNuevo(db);
   const avisoC = await avisoVisible(db, c, t);
@@ -112,7 +138,7 @@ async function recorridoCompleto(): Promise<Recorrido> {
     p,
     sub,
     marcas: [
-      ...marcasDe(p, conA.mensaje, mensajeDelNegocio, agente, sub),
+      ...marcasDe(p, conA.mensaje, mensajeDelNegocio, agente, sub, ...mensajesACoddvisor),
       // Una huella sin sal del correo o de lo que escribió lo confirmaría.
       sha256(p.correo),
       sha256(conA.mensaje),

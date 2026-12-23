@@ -23,6 +23,7 @@ import {
   resumen,
   sembrarTalento,
 } from "./talento.ts";
+import { negocioEn, paisNuevo, sembrarVersion } from "./terminos-apoyo.ts";
 
 let db: PGlite;
 let t: Equipo;
@@ -102,6 +103,45 @@ const fotoDeLaPersona = async (cuenta: string, ids: string[]) =>
   ).rows[0];
 
 describe("RF-TAL-16: olvidarme", () => {
+  it("RF-TAL-16, RF-TAL-34: lo que aceptó queda sin su cuenta y eliminado; lo que aceptó por su negocio no se toca", async () => {
+    const pais = paisNuevo();
+    const suya = await sembrarVersion(db, { parte: "persona", pais, numero: 1, desde: "-1 day" });
+    const delNegocio = await sembrarVersion(db, {
+      parte: "negocio",
+      pais,
+      numero: 1,
+      desde: "-1 day",
+    });
+    const g = await negocioEn(db, pais);
+    await enPersona(db, g.cuenta, () => guardarPerfil(db));
+    await enPersona(db, g.cuenta, () =>
+      db.query("select empleo.aceptar_terminos_de_persona(gen_random_uuid(), $1, 1)", [pais]),
+    );
+    await enNegocio(db, g, () =>
+      db.query("select empleo.aceptar_terminos_del_negocio(gen_random_uuid(), $1, 1)", [pais]),
+    );
+    const otra = await personaConPerfil(db);
+    await enPersona(db, otra, () =>
+      db.query("select empleo.aceptar_terminos_de_persona(gen_random_uuid(), $1, 1)", [pais]),
+    );
+    await olvidar(g.cuenta);
+    const aceptadas = await db.query(
+      `select cuenta_id as cuenta, estado, olvidado_en is not null as olvidada
+         from empleo.terminos_aceptados where terminos_version_id = $1 order by estado`,
+      [suya],
+    );
+    assert.deepStrictEqual(aceptadas.rows, [
+      { cuenta: otra, estado: "activo", olvidada: false },
+      { cuenta: null, estado: "eliminado", olvidada: true },
+    ]);
+    const libro = await db.query(
+      `select creado_por as quien, estado from empleo.terminos_aceptados_por_negocio
+        where terminos_version_id = $1`,
+      [delNegocio],
+    );
+    assert.deepStrictEqual(libro.rows, [{ quien: g.cuenta, estado: "activo" }]);
+  });
+
   it("RF-TAL-16: olvidada la persona, su postulación queda eliminada, como sus mensajes y entrevistas, y el aviso deja de contarla", async () => {
     const { cuenta, ids } = await personaConTodo();
     await olvidar(cuenta);

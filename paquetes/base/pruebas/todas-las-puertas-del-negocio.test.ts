@@ -109,6 +109,8 @@ const PUERTAS: Record<string, Puerta> = {
 
 /** Las que no le entregan nada de una postulación al negocio. */
 const DE_OTRO_LADO: Record<string, string> = {
+  aceptar_terminos_de_persona: "la persona, sobre lo suyo",
+  aceptar_terminos_del_negocio: "el negocio, sobre los términos: no entrega postulaciones",
   aceptar_entrevista: "la persona, sobre lo suyo",
   bloquear_negocio: "la persona, sobre lo suyo",
   cancelar_mi_entrevista: "la persona, sobre lo suyo",
@@ -130,7 +132,10 @@ const DE_OTRO_LADO: Record<string, string> = {
   corregir_identificador_tributario: "la dueña, sobre su RUC: no entrega postulaciones",
   revisar_permiso: "revisa un permiso: no entrega filas",
   cifras_de_talento: "el equipo de Coddvisor",
+  escribir_a_coddvisor: "la persona, sobre lo suyo",
   leer_caso: "el equipo de Coddvisor",
+  leer_mensaje_a_coddvisor: "el equipo de Coddvisor",
+  responder_mensaje_a_coddvisor: "el equipo de Coddvisor",
   resolver_revision: "el equipo de Coddvisor",
   verificar_direccion_del_local: "el equipo de Coddvisor",
   vista_del_cierre:

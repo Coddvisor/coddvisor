@@ -64,6 +64,7 @@ describe("RF-TAL-09: la clase persona en el registro y en preparar_tabla", () =>
         "empleo.postulacion",
         "empleo.postulacion_evento",
         "empleo.silencio",
+        "empleo.terminos_aceptados",
       ],
     );
   });

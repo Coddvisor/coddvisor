@@ -1187,6 +1187,24 @@ end
 $function$
 ;
 
+-- El nombre y el correo de una cuenta activa, para que el equipo de Coddvisor le responda lo que escribió (RF-TAL-47); vacíos si la cuenta no existe o se olvidó. Pide una persona del equipo abierta cuyo rol ve la parte «cola» (CV052). No anota: la llama solo la puerta que lee el mensaje, que sí anota la lectura. La aplicación no la ejecuta.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.contacto_para_responder(p_cuenta uuid, OUT nombre text, OUT correo text)
+ RETURNS record
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  if nucleo.equipo_actual() is null or not identidad.equipo_puede('cola') then
+    raise exception 'Solo el equipo de Coddvisor, con su segundo paso y el rol que revisa, ve a quién responde' using errcode = 'CV052';
+  end if;
+  select c.nombre, c.correo into nombre, correo
+    from control.cuenta c where c.id = p_cuenta and c.estado = 'activo';
+end
+$function$
+;
+
 -- Suma una entrada al sistema, en el día de hoy (UTC), con su resultado. No recibe ni guarda de quién. La llama la entrada del sistema con el rol de Better Auth.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_autenticacion
 CREATE OR REPLACE FUNCTION identidad.contar_entrada(p_sistema text, p_resultado text)

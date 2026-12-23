@@ -107,14 +107,16 @@ function Abierto({
       ocupado={ocupado}
     >
       <div className={s.cabecera()}>
-        <h2
-          ref={tituloRef}
-          id={id}
-          tabIndex={-1}
-          className={tituloDe({ nivel: 2, enfocable: true })}
-        >
-          {titulo}
-        </h2>
+        <div className={s.titular()}>
+          <h2
+            ref={tituloRef}
+            id={id}
+            tabIndex={-1}
+            className={tituloDe({ nivel: 2, enfocable: true })}
+          >
+            {titulo}
+          </h2>
+        </div>
         <Boton intent="enlace" disabled={ocupado} onClick={alVolver}>
           {volver}
         </Boton>

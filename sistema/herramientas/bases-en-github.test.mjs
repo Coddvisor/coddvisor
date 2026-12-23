@@ -34,13 +34,43 @@ function trabajosDe(texto) {
 
 // El paso de un trabajo que baja el sitio: lo que va bajo su «with:», o nada.
 function bajadaDelSitio(t) {
-  const bajada = /- uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n {8}with:\n((?: {10}.*\n)+)/g;
+  const bajada = /- (?:if: .*\n {8})?uses: actions\/checkout@[0-9a-f]{40} # v[\d.]+\n {8}with:\n((?: {10}.*\n)+)/g;
   return [...t.matchAll(bajada)].find((m) => /repository: Coddvisor\/web$/m.test(m[1]));
 }
 
 describe('lo que GitHub revisa en cada solicitud', () => {
   test('la revisión obligatoria conserva su nombre: con otro, ninguna solicitud se podría unir', () => {
     assert.match(trabajo('verificar'), /^\s+name: Reglas de la base, valores fijos y pruebas$/m);
+  });
+
+  test('la revisión obligatoria espera al sistema y al ensayo en Supabase, y falla si alguno no terminó bien', () => {
+    // Con la unión automática, GitHub une apenas pasan las obligatorias: lo que
+    // ninguna de ellas espera, no frena.
+    const t = trabajo('verificar');
+    const otros = trabajosDe(flujo).map(([id]) => id).filter((id) => id !== 'verificar');
+    assert.deepEqual(otros.sort(), ['ensayo-en-supabase', 'sistema']);
+    const espera = /^ {4}needs: \[([^\]]+)\]$/m.exec(t)?.[1].split(', ') ?? [];
+    assert.deepEqual(espera.sort(), otros);
+    // Sin always(), si algo falla este trabajo se salta, y GitHub lo da por bueno.
+    assert.match(t, /^ {4}if: \$\{\{ always\(\) \}\}$/m);
+    for (const id of otros) assert.ok(t.includes(`\${{ needs.${id}.result }}`), id);
+    assert.match(t, /!= success/);
+  });
+
+  test('una solicitud que no toca nada de lo que lee el sistema no lo corre; ante la duda, corre', () => {
+    const pasos = trabajo('sistema').split(/\n {6}(?=- )/).slice(1);
+    const [, decidir, ...resto] = pasos;
+    assert.match(decidir, /^- id: decidir$/m);
+    // Solo hacia main: la unión que arma GitHub se compara con la rama base.
+    assert.match(decidir, /if: github\.event_name == 'pull_request' && github\.base_ref == 'main'$/m);
+    assert.match(decidir, /continue-on-error: true/);
+    assert.match(decidir, /node herramientas\/lo-que-lee\.mjs decidir/);
+    // Todo lo demás corre salvo un «no» claro: vacío (main, o el paso falló) es sí.
+    for (const paso of resto) assert.match(paso, /^(- | {8})if: steps\.decidir\.outputs\.corre != 'no'$/m, paso);
+    // Y lo que la lista dice que no se lee se aparta antes de revisar.
+    const indice = (texto) => resto.findIndex((paso) => paso.includes(texto));
+    assert.ok(indice('lo-que-lee.mjs apartar') >= 0);
+    assert.ok(indice('lo-que-lee.mjs apartar') < indice('npm run verificar'));
   });
 
   test('corre en toda solicitud y en main, sin filtrar carpetas, para poder marcarla obligatoria', () => {
@@ -50,15 +80,15 @@ describe('lo que GitHub revisa en cada solicitud', () => {
     assert.ok(!/paths/.test(on), 'sin filtro de carpetas: una solicitud que no toca una carpeta esperaría para siempre');
   });
 
-  test('la revisión obligatoria baja el main del sitio en web/: sin él, los acuerdos con el sitio no se comparan', () => {
+  test('la revisión del sistema baja el main del sitio en web/: sin él, los acuerdos con el sitio no se comparan', () => {
     // La copia va donde la busca herramientas/sitio.mjs, sin credenciales.
-    const t = trabajo('verificar');
+    const t = trabajo('sistema');
     const delSitio = bajadaDelSitio(t)?.[1];
     assert.ok(delSitio, 'falta bajar Coddvisor/web');
     assert.match(delSitio, /^ {10}ref: main$/m);
     assert.match(delSitio, /^ {10}path: web$/m);
     assert.match(delSitio, /^ {10}persist-credentials: false$/m);
-    assert.match(t, /- run: npm run verificar$/m);
+    assert.match(t, /^ {8}run: npm run verificar$/m);
   });
 
   test('todo flujo que corre «npm run verificar» baja antes el main del sitio en web/', () => {
@@ -80,7 +110,7 @@ describe('lo que GitHub revisa en cada solicitud', () => {
         if (!bien) sinSitio.push(`${archivo}: ${id}`);
       }
     }
-    assert.ok(vistos.includes('bases.yml: verificar'), `no se encontró la revisión obligatoria entre ${vistos.join(', ')}`);
+    assert.ok(vistos.includes('bases.yml: sistema'), `no se encontró la revisión del sistema entre ${vistos.join(', ')}`);
     assert.deepEqual(sinSitio, [], 'estos trabajos corren «npm run verificar» sin bajar antes Coddvisor/web en web/');
   });
 

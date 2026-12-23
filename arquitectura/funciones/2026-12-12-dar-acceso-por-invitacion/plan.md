@@ -503,7 +503,7 @@ Playwright; H, las herramientas del repositorio.
 | RNF-CFG-01 | Con los días en 3, vence a los 3. Una fila le da la parte a otro rol. Con el tope en 2, la tercera no sale | B |
 | RNF-CFG-01 | Con el tope en 2, muchas invitaciones a la vez dejan solo dos | C |
 | RNF-CFG-01 | Un segundo país de ensayo en la lista sale para elegir, y su negocio nace con su zona | B |
-| RF-TAL-25 | Un rol que se suma desde el panel no lleva la parte `invitaciones`, y darla a otro rol es una fila | B |
+| RF-TAL-25 | Un rol que se da por un pedido no lleva la parte `invitaciones`, y darla a otro rol es una fila | B |
 | RF-TAL-25 | La pestaña de accesos solo aparece a quien tiene la parte; invitar, la lista, reenviar, cancelar y las cifras | W |
 | RNF-USA-01 | Todo texto, también el del correo, sale del catálogo, trata de usted y pasa su revisión | S, W |
 | EX-04 | Sin internet, o con Google o el servidor caídos, la pantalla dice qué pasó y qué hacer, y el nombre escrito sigue ahí | W |
