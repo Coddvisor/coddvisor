@@ -260,7 +260,8 @@ Ninguna.
   - **Quien tiene otro negocio puede leer que su propio RUC es de otro.** Si el
     RUC ya tiene un negocio, el registro mira si es el de su sesión, el único que
     dice su RUC. Con otro negocio suyo, responde «Ese RUC ya tiene un negocio
-    registrado. Pídale a quien lo maneja…» en dos casos, comprobados:
+    registrado. Pídale a quien lo maneja…» en dos casos, vistos en la
+    pantalla (el primero, dejando la sesión como quedaría tras el corte):
     - el segundo negocio quedó guardado, pero la base se cortó antes de anotarlo
       en la sesión, que sigue en el primero;
     - trabaja en dos o más, no eligió ninguno y vuelve a registrar uno que ya
