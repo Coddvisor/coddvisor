@@ -8,7 +8,7 @@ busca:
   - qué preguntar el primer día de trabajo
 publico: persona
 ruta: /talento/guias/primer-dia-de-trabajo/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: "2026-12-21"
 cierto_hasta: "2027-12-31, o antes si cambia alguna de las guías que enlaza"
