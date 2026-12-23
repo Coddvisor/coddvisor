@@ -2,8 +2,9 @@
 // con Google», decisiones 2, 3 y 6): los negocios donde trabaja la persona,
 // cuánto le queda a su sesión con las llaves de sus borradores, y el aviso de
 // que la usó. La lista de los negocios tiene su propio montaje
-// (rutasDeNegocios), que también usa Talento (R24). Ningún pedido alarga la sesión por sí solo: solo el aviso de uso.
-// Lo que es de otro, o lo que ya no es suyo, responde 404.
+// (rutasDeNegocios), que también usa Talento (R24). Ningún pedido alarga la
+// sesión por sí solo: solo el aviso de uso. Lo que es de otro, o lo que ya no
+// es suyo, responde 404.
 import { hkdfSync } from "node:crypto";
 import { createRoute, OpenAPIHono, type z } from "@hono/zod-openapi";
 import { Problema } from "../contratos/problema.ts";
