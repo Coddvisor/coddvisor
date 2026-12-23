@@ -232,6 +232,23 @@ export function partesDeVersion(version: string): [number, number, number] | und
 /** ¿Es un paquete de Expo? Por su nombre: «expo», «expo-router», «@expo/metro-runtime», «jest-expo». */
 export const esDeExpo = (nombre: string): boolean => /(^|[@/-])expo([/-]|$)/.test(nombre);
 
+/** Lo que el catálogo se aparta de Expo a propósito, y por qué. */
+export const SE_APARTA_DE_EXPO: Readonly<Record<string, string>> = {
+  react: "uno solo para la web y la app; su mayor y su menor las cuida version-de-react.test.ts",
+  "react-dom": "va con react",
+};
+
+/**
+ * ¿Es un paquete de la app del teléfono? Por su nombre (Expo, React Native y
+ * React), o porque Expo dice qué versión suya pide. «pideExpo» es el
+ * bundledNativeModules.json del Expo instalado. Lo que el catálogo se aparta
+ * de Expo a propósito solo cuenta por su nombre.
+ */
+export function esDeLaApp(nombre: string, pideExpo: Readonly<Record<string, string>>): boolean {
+  if (esDeExpo(nombre) || /^react(-dom|-native(-.+)?)?$|^@react-native\//.test(nombre)) return true;
+  return Object.hasOwn(pideExpo, nombre) && !Object.hasOwn(SE_APARTA_DE_EXPO, nombre);
+}
+
 /**
  * Paquetes de Expo que no llevan el número de su línea: por qué, y qué subidas
  * los sacarían de la línea en uso (ninguna, si no son de ninguna línea).

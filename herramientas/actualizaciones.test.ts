@@ -6,12 +6,14 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   alcanza,
   type Exigido,
+  esDeLaApp,
   faltasDeIgnore,
   fueraDeLaLinea,
   gruposDondeCabe,
@@ -206,9 +208,10 @@ describe("EX-19: todo Expo llega en una sola solicitud", () => {
   // («La app arranca», decisión 13).
   const grupos = entradaDeLaRaiz().grupos;
   const paquetes = [...leerCatalogo(leer("pnpm-workspace.yaml")).keys()];
-  /** Lo que es de la app por su nombre: Expo, React Native y React. */
-  const esDeLaApp = (paquete: string) =>
-    /(^|[@/-])expo([/-]|$)|^react(-dom|-native(-.+)?)?$|^@react-native\//.test(paquete);
+  /** Lo que pide el Expo instalado: su bundledNativeModules.json. */
+  const pideExpo = createRequire(path.join(RAIZ, "aplicaciones/movil/package.json"))(
+    "expo/bundledNativeModules.json",
+  ) as Record<string, string>;
 
   /** Los dos grupos como estaban el 22-dic-2026, cuando Expo llegó repartido. */
   const DEL_22_DIC = `version: 2
@@ -265,7 +268,7 @@ updates:
   });
 
   it("EX-19: el grupo de Expo lleva lo que es de la app, y el de menores y parches, lo demás", () => {
-    const deLaApp = paquetes.filter(esDeLaApp);
+    const deLaApp = paquetes.filter((paquete) => esDeLaApp(paquete, pideExpo));
     expect(deLaApp.length).toBeGreaterThan(4);
     for (const paquete of deLaApp) {
       expect(gruposDondeCabe(grupos, paquete), paquete).toEqual(["expo-y-react"]);
@@ -288,6 +291,37 @@ updates:
       ]);
       expect(gruposDondeCabe(grupos, paquete), paquete).toEqual(["expo-y-react"]);
     }
+  });
+
+  it("EX-19: es de la app lo que lleva su nombre y lo que Expo dice en qué versión lo pide", () => {
+    const pide = { "@shopify/flash-list": "2.0.2", "react-native-svg": "15.12.1", react: "19.3.0" };
+    for (const paquete of ["expo", "expo-camera", "@expo/metro-config", "babel-preset-expo"]) {
+      expect(esDeLaApp(paquete, {}), paquete).toBe(true);
+    }
+    for (const paquete of ["react", "react-dom", "react-native", "@react-native/jest-preset"]) {
+      expect(esDeLaApp(paquete, {}), paquete).toBe(true);
+    }
+    // Un paquete que no lleva su nombre es de la app solo si Expo dice qué versión pide.
+    expect(esDeLaApp("@shopify/flash-list", pide)).toBe(true);
+    expect(esDeLaApp("@shopify/flash-list", {})).toBe(false);
+    for (const paquete of [
+      "hono",
+      "@vitejs/plugin-react",
+      "@tanstack/react-router",
+      "exponential",
+    ]) {
+      expect(esDeLaApp(paquete, pide), paquete).toBe(false);
+    }
+  });
+
+  it("EX-19: un paquete nuevo que Expo nombra no pasa si queda en el grupo de menores y parches", () => {
+    // Lo que sumará «Tema y componentes» (T25): Expo dice qué versión pide de cada uno, así
+    // que viajan con Expo. Sin su patrón en los dos grupos, caen en el de menores y parches.
+    const pide = { ...pideExpo, "@shopify/flash-list": "2.0.2" };
+    expect(esDeLaApp("@shopify/flash-list", pide)).toBe(true);
+    expect(gruposDondeCabe(grupos, "@shopify/flash-list")).toEqual(["menores-y-parches"]);
+    // react-native-svg entra solo: lo alcanza «react-native-*» en los dos grupos.
+    expect(gruposDondeCabe(grupos, "react-native-svg")).toEqual(["expo-y-react"]);
   });
 
   it("EX-19: un patrón alcanza como en Dependabot: «*» vale por cualquier texto", () => {

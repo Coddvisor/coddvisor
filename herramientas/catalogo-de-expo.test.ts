@@ -16,16 +16,11 @@ import {
   faltasContraExpo,
   leerCatalogo,
   partesDeVersion,
+  SE_APARTA_DE_EXPO,
 } from "./actualizaciones.ts";
 
 const raiz = fileURLToPath(new URL("../", import.meta.url));
 const desdeLaApp = createRequire(join(raiz, "aplicaciones/movil/package.json"));
-
-/** Lo que el catálogo se aparta de Expo a propósito, y por qué. */
-const APARTE: Record<string, string> = {
-  react: "uno solo para la web y la app; su mayor y su menor las cuida version-de-react.test.ts",
-  "react-dom": "va con react",
-};
 
 /** La misma versión, una menor más arriba: «4.30.1» da «4.31.0». */
 function otraMenor(version: string): string {
@@ -43,7 +38,7 @@ describe("EX-19: el catálogo de la app es lo que pide Expo", () => {
   const pide = desdeLaApp("expo/bundledNativeModules.json") as Record<string, string>;
   const instalado = (desdeLaApp("expo/package.json") as { version: string }).version;
   const catalogo = leerCatalogo(readFileSync(join(raiz, "pnpm-workspace.yaml"), "utf8"));
-  const aparte = Object.keys(APARTE);
+  const aparte = Object.keys(SE_APARTA_DE_EXPO);
   /** Los paquetes del catálogo que Expo nombra y que no se apartan a propósito. */
   const nombrados = [...catalogo].filter(
     ([nombre]) => Object.hasOwn(pide, nombre) && !aparte.includes(nombre),
@@ -59,7 +54,7 @@ describe("EX-19: el catálogo de la app es lo que pide Expo", () => {
   });
 
   it("EX-19: lo que se aparta de Expo sigue en el catálogo y Expo lo sigue nombrando", () => {
-    for (const [nombre, motivo] of Object.entries(APARTE)) {
+    for (const [nombre, motivo] of Object.entries(SE_APARTA_DE_EXPO)) {
       expect(catalogo.has(nombre) && Object.hasOwn(pide, nombre), `${nombre} (${motivo})`).toBe(
         true,
       );
