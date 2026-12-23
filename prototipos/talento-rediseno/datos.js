@@ -33,7 +33,7 @@ window.D = {
 
   negocios: [
     { id: 'trigo', nombre: 'Panadería Trigo Dorado', corto: 'Trigo Dorado', rubro: 'Panadería', distrito: 'Los Olivos', duena: 'Rosa Quispe',
-      ruc: true, desde: 'marzo de 2026', responde: { pct: 93, dias: 2 }, gente: 12,
+      ruc: true, numeroDeRuc: '20123456789', desde: 'marzo de 2026', responde: { pct: 93, dias: 2 }, gente: 12,
       sellos: { responde: { dias: 2 }, puestos: { con: 5, de: 6 }, planilla: { con: 4 }, capacita: { con: 3 } },
       historia: 'Horneamos desde 2009 en Los Olivos y desde 2025 tenemos una tienda en Comas. Empezamos con un horno y hoy somos doce personas en dos turnos.',
       dia: 'El turno empieza a las 4:00 con la masa del pan francés. A las 6:00 sale la primera hornada y a las 9:00 se prepara el pan dulce.',
@@ -347,7 +347,8 @@ window.D = {
       { t: 'Valore a Bruno León', d: 'Dejó de trabajar con usted el 03/12/2026. Se publica cuando las dos partes valoren.', ir: 'mi-gente' },
     ],
     nuevas: [
-      { t: 'Jorge Rojas postuló a Ayudante de panadería', d: 'Entre a ver su experiencia y sus respuestas.', h: 'Ayer', ir: 'postulantes-a1' },
+      // No dice quién: el nombre se ve al abrir la postulación, y abrirla cuenta para el tope del día (RF-TAL-10).
+      { t: 'Una persona postuló a Ayudante de panadería', d: 'Abra su postulación para conocerla.', h: 'Ayer', ir: 'postulantes-a1' },
       { t: 'Atención en tienda vence en 3 días', d: 'Renuévelo si sigue buscando o ciérrelo si ya encontró a alguien.', h: 'Hoy', ir: 'mis-avisos' },
     ],
   },
@@ -391,6 +392,9 @@ window.D = {
     { id: 'q7', aviso: 'a1', opcion: 1, hora: '16:05', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8, abierta: 7,
       tiene: [], foco: '', cv: false, motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
   ],
+  // La postulación de quien mira, de antes de sumarse al negocio: está en la lista, pero no la abre ni la responde
+  // (RF-TAL-10). Aquí es de Rosa para que se vea; en el sistema la ve quien postuló y después entró al equipo.
+  postulacionPropia: { aviso: 'a1', opcion: 0, hora: '18:20', hace: 4 },
   motivos: [
     { clave: 'requisito', texto: 'Un requisito publicado en el aviso', persona: 'Pedían {requisito}. Cuando lo tenga, márquelo y podrá volver a postular aquí.' },
     { clave: 'horario', texto: 'El horario del puesto no coincide con el que marcó', persona: 'El horario del puesto no coincide con el que usted marcó. No es por algo suyo.' },
@@ -409,6 +413,11 @@ window.D = {
   // RF-TAL-40: cuántos avisos trae Mis avisos por página antes de «Ver más avisos». En producción es el tamaño de página de
   // las demás listas (20); aquí es 3 para que se vea «Ver más» con los 5 avisos de la panadería.
   paginaDeAvisos: 3,
+  // La lista pública y Quienes postulan, con la misma idea: chicas, para que «Ver más» se vea con estos ejemplos.
+  paginaDeTrabajos: 6,
+  paginaDePostulaciones: 6,
+  // Cuántas opciones de pago dice la tarjeta de un trabajo. Las demás se cuentan y se ven al abrir el aviso.
+  opcionesALaVista: 3,
   miGente: [
     { nombre: 'Diego Ramos', inicial: 'DR', grupo: 'gente', d: 'Trabajó en la campaña de Navidad 2025. Confirmó: atención en mostrador.', acepto: 'Hasta junio de 2027' },
     { nombre: 'Sara Quispe', inicial: 'SQ', grupo: 'gente', d: 'Empieza el 14/12/2026 como ayudante de panadería.', acepto: 'Hasta diciembre de 2027' },

@@ -31,8 +31,9 @@ producción, se cambia también aquí, para que no haya dos diseños de Talento.
 
 **Las medidas son las del sistema de diseño** desde el 11-dic-2026 (EX-08,
 EX-17, EX-18 y EX-26, la ronda R12): todo lo que se toca mide 48 px, los títulos
-van en 48, 30, 24 y 20, las tarjetas no llevan sombra, los enlaces van
-subrayados y siempre hay una pestaña marcada. Lo que se mueve responde a un
+van en 48, 30, 24 y 20, las tarjetas no llevan sombra, el enlace dentro de una
+frase va subrayado, el botón discreto lleva su ícono y no se subraya (desde el
+23-dic-2026), y siempre hay una pestaña marcada. Lo que se mueve responde a un
 toque: la portada no se anima sola. Lo revisa
 `sistema/herramientas/maqueta-y-requerimientos.test.mjs`, que abre cada
 pantalla y la compara con lo que pide cada requerimiento.
@@ -72,27 +73,41 @@ Arriba está la barra de la maqueta:
 | Mi camino, Guardados, Mi perfil, Mi cuenta y Registre su negocio | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
 
-## Las cinco pantallas del «después»
+## Las cinco pantallas de primer nivel
 
-Inicio (la lista de trabajos), el aviso, Mi cuenta, Registre su negocio y
-Quienes postulan se dibujan como el «después» del lienzo «Talento: antes y
-después», por pedido de la fundadora (22-dic-2026): una columna de 960 px,
-portada lisa y la franja debajo de la portada. La captura manda sobre lo que
-esta maqueta mostraba antes y sobre lo que dice la ronda R12 para Inicio y
-Quienes postulan. Lo que la captura no muestra y la maqueta sí (la búsqueda,
-las pestañas, las columnas, la ficha, los bloques del aviso y los ajustes de la
-cuenta) sigue, debajo o al lado. Se conserva el menú de la maqueta, no el de
-las capturas. «Nombre de su negocio» sigue en vez de «Razón social».
-La lista, las columnas y el buscador rápido de quien contrata no nombran a
-nadie antes de abrir su postulación (RF-TAL-10). Si el aviso tiene más de una
-opción de pago, cada fila de la lista y cada tarjeta de las columnas dice a
-cuál postuló la persona. No está en la captura: lo pidió FA (22-dic-2026).
-La portada no dice «cerca de su local», porque nada filtra ni avisa por
-cercanía (RF-TAL-07; aprobado por FA el 22-dic-2026).
+Inicio (la lista de trabajos), la ficha del trabajo, Mi cuenta, Registre su
+negocio y Quienes postulan siguen el lienzo «Talento: antes y después», como lo
+pide la ronda R36
+(`arquitectura/talento/rondas/r36-cinco-pantallas-de-primer-nivel/`). Si el
+lienzo y la especificación de R36 no dicen lo mismo, manda la especificación.
 
-Una diferencia queda a la vista. En el menú de quien contrata «Publicar» muestra solo el signo
-más y la página se llama «Postulantes» en el menú: con cinco enlaces no entra
-más en 960 px.
+- **El armado:** la firma, la portada, el contenido y el pie comparten sus
+  bordes, con 960 px de contenido. La portada termina en la franja, separada del
+  cobalto por una línea de 2 px. «Volver», «Salir de su cuenta», «Reportar este
+  aviso» y los enlaces del pie son botones discretos: su ícono y su palabra, sin
+  relleno ni subrayado (`C.discreto`).
+- **Lo que esta maqueta ya tenía sigue:** la búsqueda, las señales y «Guardar»
+  de cada tarjeta, los bloques del aviso, el saludo de quien busca trabajo, los
+  ajustes de la cuenta, y las pestañas, las columnas y la ficha de Quienes
+  postulan. También su menú, que no es el del lienzo. El resumen del aviso y su
+  turno se leen al abrirlo.
+- **Lo que decidió FA (22-dic-2026) y no está en el lienzo:** el título del
+  Inicio es «Encuentre gente para su negocio.», porque nada filtra ni avisa por
+  cercanía; el registro pide «Nombre de su negocio», no «Razón social»; Quienes
+  postulan dice a qué opción de pago postuló cada persona si el aviso tiene más
+  de una; y el botón de la portada lleva a «Para negocios» a quien no entró.
+- **Nadie sale con su nombre antes de abrir su postulación** (RF-TAL-10): ni en
+  la lista, ni en las columnas, ni en Novedades, ni al responder «No siguen».
+- **Páginas chicas a propósito:** la lista pública trae 6 trabajos
+  (`D.paginaDeTrabajos`) y Quienes postulan, 6 postulaciones
+  (`D.paginaDePostulaciones`), para que «Ver más» se vea con estos ejemplos.
+- **Los casos «con negocio»** se abren desde Pantallas: «Mi cuenta, con un
+  negocio», o con «Ver como», Rosa, en su menú.
+
+Dos diferencias quedan a la vista. En el menú de quien contrata «Publicar»
+muestra solo el signo más, porque con cinco enlaces no entra más en 960 px. Y
+los títulos de la portada miden 48 px, el paso de la escala, no los 40 del
+lienzo.
 
 ## Buscar avisos por oficio y distrito, y ver todos los suyos
 

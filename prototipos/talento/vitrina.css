@@ -492,6 +492,7 @@
 .vitrina .tareas li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-2); align-items: start; }
 .vitrina .tareas .ic { margin-top: 3px; color: var(--correcto); }
 .vitrina .fila-ayuda { display: flex; justify-content: space-between; gap: var(--s-3); }
+.vitrina .fila-ayuda > .nw { flex: none; }
 .vitrina fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
 .vitrina fieldset.campo > legend { padding: 0; margin-bottom: var(--s-2); font-size: var(--t-small); font-weight: 500; }
 .vitrina .ojo { font-family: var(--f-cifra); font-size: var(--t-label); letter-spacing: .08em; text-transform: uppercase; color: var(--texto-2); }
@@ -571,9 +572,6 @@
   .vitrina .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
   .vitrina .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
 }
-.vitrina .lista-av > .vacio { grid-column: 1 / -1; }
-.vitrina .det { gap: 0; }
-.vitrina #rn-ruc { max-width: 240px; }
 /* ---------- Fin de la copia ---------- */
 
 /* ---------- Lo que solo producción necesita ---------- */

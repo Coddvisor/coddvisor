@@ -105,6 +105,12 @@ body.ver-celular #marco { width: 390px; height: min(844px, 100%); border-radius:
 .btn-ico:active { transform: scale(.94); }
 .btn-ico[aria-pressed="true"] { color: var(--enlace); }
 .btn-ico[aria-pressed="true"] .ic { fill: currentColor; }
+/* El botón discreto (EX-18): acompaña, así que no lleva relleno ni subrayado. Lo hacen botón su ícono y sus 48 px. */
+.btn-discreto { display: inline-flex; align-items: center; gap: var(--s-2); width: fit-content; min-height: var(--alto-control); padding: 0; border: 0; background: none; color: var(--texto-2); font: 500 var(--t-body) / 1.25 var(--f-texto); text-align: left; text-decoration: none; cursor: pointer; transition: color var(--m-out) var(--ease), transform var(--m-press) var(--ease); }
+.btn-discreto .ic { flex: none; width: 20px; height: 20px; }
+.btn-discreto:hover { color: var(--tinta); }
+.btn-discreto:active { transform: translateY(1px) scale(.985); }
+.btn-discreto.lleno .ic { color: var(--enlace); fill: currentColor; }
 .enlace { display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); padding: 0; border: 0; background: none; color: var(--enlace); font-weight: 500; font-size: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .enlace:hover { text-decoration-thickness: 2px; }
 .enlace-peligro { color: var(--error); }
@@ -189,11 +195,7 @@ kbd { font: 500 13px/1 var(--f-mono); padding: 4px 6px; border-radius: 6px; bord
 .cuerpo-v { max-width: 1240px; margin: 0 auto; }
 .pie-v { margin-top: var(--s-7); background: var(--cobalto); color: var(--tinta); }
 .pie-v__dentro { max-width: 1240px; margin: 0 auto; padding: var(--s-6); display: flex; gap: var(--s-5); align-items: center; flex-wrap: wrap; font-size: var(--t-small); }
-.pie-v__dentro a { display: inline-flex; align-items: center; min-height: var(--alto-control); margin-block: calc(var(--s-2) * -1); color: var(--enlace); text-underline-offset: 3px; }
-.pie-v__dentro .fin { margin-left: auto; display: flex; gap: var(--s-4); flex-wrap: wrap; align-items: center; }
-.pie-v__dentro .enlace { color: var(--enlace); font-size: inherit; }
-.pie-v__dentro .libro { gap: 6px; }
-.pie-v__dentro .libro .ic { width: 16px; height: 16px; }
+.pie-v__dentro .fin { margin-left: auto; display: flex; gap: 0 var(--s-5); flex-wrap: wrap; align-items: center; }
 .banda-v { background: var(--cobalto); color: var(--tinta); }
 .banda-v__dentro { max-width: 1240px; margin: 0 auto; padding: var(--s-7) var(--s-6) var(--s-6); display: grid; gap: var(--s-5); }
 
@@ -409,7 +411,6 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .pl__texto { display: flex; flex-direction: column; line-height: 1.35; }
 .pl__texto b { font-weight: 500; }
 .pl__texto span { font-size: var(--t-label); color: var(--texto-3); }
-.pl__fin { font-size: var(--t-label); color: var(--texto-3); text-align: right; white-space: nowrap; }
 .barra-lote { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); background: var(--fila-elegida); border-bottom: 1px solid var(--borde); flex-wrap: wrap; font-size: var(--t-small); }
 .barra-lote b { font-weight: 500; margin-right: auto; }
 .ficha { display: flex; flex-direction: column; gap: var(--s-4); }
@@ -862,6 +863,7 @@ small { font-size: var(--t-label); }
 .tareas li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s-2); align-items: start; }
 .tareas .ic { margin-top: 3px; color: var(--correcto); }
 .fila-ayuda { display: flex; justify-content: space-between; gap: var(--s-3); }
+.fila-ayuda > .nw { flex: none; }
 
 /* ---------- Sedes y mapa ---------- */
 fieldset.campo { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -990,7 +992,7 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 /* Reducir movimiento: los colores siguen cambiando, nada sube, baja ni se encoge. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: var(--m-nada) !important; transition-property: color, background-color, border-color, box-shadow, opacity !important; }
-  .btn:hover, .btn:active, .av:hover, a.tarjeta:hover, .btn-ico:active, .ficha-t:active { transform: none !important; }
+  .btn:hover, .btn:active, .btn-discreto:active, .av:hover, a.tarjeta:hover, .btn-ico:active, .ficha-t:active { transform: none !important; }
   .btn-1:active { background: var(--boton-presionado, var(--boton)); }
 }
 
@@ -1050,30 +1052,34 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 }
 
 /* ======================================================
-   Las cinco pantallas del «después»: Inicio, el aviso, Mi cuenta, Registre su negocio y Quienes postulan.
-   Una columna de 960 px, portada lisa y la franja debajo de la portada.
+   Las cinco pantallas de primer nivel (R36): Inicio, la ficha del trabajo, Mi cuenta, Registre su negocio y
+   Quienes postulan. La firma, la portada, el contenido y el pie comparten sus bordes: 960 px de contenido.
    ====================================================== */
 .shell-cap .cab-v > .franja-v { display: none; }
 .shell-cap :is(.cab-v__privada, .cab-v__dentro, .pie-v__dentro, .banda-v__dentro, .pagina) { max-width: 1024px; }
-.portada-cap::before { display: none; }
-.portada-cap .banda-v__dentro { padding-block: var(--s-5); gap: var(--s-3); justify-items: start; }
+/* La franja cierra la portada. Su primer tono es el mismo cobalto: la separa una línea de 2 px (guía de marca). */
+.portada-cap + .franja-v { box-sizing: content-box; border-top: 2px solid var(--fondo); }
+:root[data-tema="oscuro"] .portada-cap + .franja-v { border-block: 2px solid var(--borde-control); }
+.portada-cap::before, .portada-cap::after { display: none; }
+.portada-cap .banda-v__dentro { padding-block: var(--s-4) var(--s-5); gap: var(--s-2); justify-items: start; }
 .portada-cap .banda-v__dentro > div { width: 100%; }
-.portada-cap h1 { font-size: var(--t-portada); line-height: 1.05; }
-.portada-cap .bajada { color: var(--texto-2); font-size: var(--t-lead); }
-.portada-pasos { display: grid; grid-template-columns: minmax(0, 1fr) 332px; gap: var(--s-6); align-items: center; padding-bottom: var(--s-3); }
-.portada-cap .portada-pasos h1 { max-width: none; text-wrap: balance; }
-.portada-cap::after { display: none; }
-.shell-cap .buscador { width: 100%; max-width: none; }
-.pasos-cap { list-style: none; margin: 0; padding: var(--s-2) 0 var(--s-2) var(--s-6); border-left: 1px solid var(--borde); display: grid; gap: var(--s-4); }
+.portada-cap h1 { font-size: var(--t-portada); line-height: 1.05; max-width: none; }
+.portada-cap p.bajada { color: var(--texto-2); font-size: var(--t-lead); max-width: 60ch; }
+.portada-cap.portada-v .banda-v__dentro { padding-block: var(--s-6) var(--s-7); }
+.portada-cap .portada-v__texto { display: grid; gap: var(--s-4); justify-items: start; min-width: 0; }
+.portada-cap .portada-v__texto > .ojo.con-sello { margin-bottom: 0; }
+.portada-pasos { display: grid; grid-template-columns: minmax(0, 1fr) 332px; gap: var(--s-7); align-items: center; }
+.pasos-cap { list-style: none; margin: 0; padding: var(--s-1) 0 var(--s-1) var(--s-6); border-left: 1px solid var(--borde-fuerte); display: grid; gap: var(--s-4); }
 .pasos-cap li { display: flex; gap: var(--s-5); font-size: var(--t-small); color: var(--texto-2); }
 .pasos-cap b { color: var(--tinta); font-weight: 500; }
+.shell-cap .buscador { width: 100%; max-width: none; }
 
 /* La tarjeta de un trabajo y sus formas de pago */
 .shell-cap .lista-av { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: stretch; }
-.lista-av > .vacio { grid-column: 1 / -1; }
+.shell-cap .lista-av > .vacio { grid-column: 1 / -1; }
 .av.av-cap { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); }
 .av-cap__cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); }
-.av-cap__cab > .av__puesto { grid-column: 1; font-size: var(--t-lead); }
+.av-cap__cab > .av__puesto { grid-column: 1; font-size: var(--t-h2); }
 .av-cap__cab > .av__acc { grid-column: 2; grid-row: 1 / span 2; }
 .av-cap__donde { grid-column: 1; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); font-size: var(--t-small); color: var(--texto-2); }
 .av-cap__donde > span { display: inline-flex; align-items: center; gap: var(--s-2); }
@@ -1081,13 +1087,16 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .ops { list-style: none; margin: 0; padding: 0; display: grid; }
 .op { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-1) var(--s-3); align-items: center; padding: var(--s-3) 0; border-top: 1px solid var(--borde); }
 .op__monto small { font-size: var(--t-small); color: var(--texto-3); }
-.op__monto .cifra { font-size: var(--t-h2); font-weight: var(--peso-titulo); }
+.op__monto .cifra { font-size: var(--t-cifra); font-weight: var(--peso-titulo); }
 .op__detalle { font-size: var(--t-small); color: var(--texto-2); }
+.av-cap__mas { padding-top: var(--s-3); border-top: 1px solid var(--borde); font-size: var(--t-small); font-weight: 500; }
+.av-cap .av__senal { align-items: center; gap: var(--s-2) var(--s-3); }
+.av-cap__responde { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--t-small); color: var(--texto-2); }
 .av-cap__pie { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--borde); font-size: var(--t-small); color: var(--texto-3); }
-.av-cap__ver { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--enlace); font-weight: 500; }
+.av-cap__ver { flex: none; display: inline-flex; align-items: center; gap: var(--s-1); color: var(--enlace); font-weight: 500; }
 
-/* El aviso abierto */
-.det { gap: 0; }
+/* La ficha del trabajo */
+.shell-cap .det { gap: 0; }
 .pagina.det-cap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-7); align-items: start; width: 100%; }
 .det-cap__izq { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
 .det-cap__der { position: sticky; top: var(--bajo-cabecera); border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); }
@@ -1102,96 +1111,159 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .det__oficio { display: grid; grid-template-columns: 180px minmax(0, 1fr); margin: 0; padding: var(--s-4) 0; border-block: 1px solid var(--borde); }
 .det__oficio dt { color: var(--texto-3); }
 .det__oficio dd { margin: 0; font-weight: 500; }
-.det__reportar .enlace { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--alto-control); color: var(--texto-2); }
+.det__oficio:has(+ .det__mas) { border-bottom: 0; }
+.det__discretos { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); }
 .det__mas { display: flex; flex-direction: column; gap: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--borde); }
 .det__opciones { padding: var(--s-5) 0 0; }
 .det__opciones > h2, .det__opciones > p { padding-inline: var(--s-5); }
-.det__opciones .ops { margin-top: var(--s-4); }
+/* Con más de tres opciones la lista se desplaza dentro del panel, con una cortada a la mitad para que se note:
+   «Postular» queda siempre a la vista. */
+.det__ops { margin-top: var(--s-4); }
+.det__ops[tabindex] { max-height: 320px; overflow-y: auto; }
+.det__ops:focus-visible { outline: 2px solid var(--enlace); outline-offset: -2px; }
 .det__opciones .op { grid-template-columns: minmax(0, 1fr); padding-inline: var(--s-5); }
 .det__opciones .op__monto .cifra { font-size: var(--t-h1); }
-.det-cap .pie-det { position: static; display: grid; gap: var(--s-3); margin: 0; padding: var(--s-5); border: 0; border-top: 1px solid var(--borde); background: transparent; }
-.pie-det__botones { display: flex; gap: var(--s-2); align-items: center; }
-.pie-det__botones .btn { flex: 1; justify-content: center; }
+.det__opciones :is(.op__monto small, .op__detalle) { font-size: var(--t-body); }
+.det-cap .pie-det { position: static; display: grid; gap: var(--s-3); margin: 0; padding: var(--s-4) var(--s-5); border: 0; border-top: 1px solid var(--borde); background: var(--tarjeta); }
+.det__notas { display: grid; gap: var(--s-2); padding: 0 var(--s-5) var(--s-5); }
+
+/* Al postular: la pregunta empieza en el mismo borde que sus opciones. */
+.opciones-cap { padding: 0; }
 
 /* Mi cuenta */
 .cuenta-cab { display: flex; gap: var(--s-4); align-items: center; }
-.cuenta-cab h1 { font-size: var(--t-h1); }
-.cuenta-cab h1 small { display: block; font-size: var(--t-label); font-weight: 500; color: var(--texto-2); }
+.cuenta-cab > div { min-width: 0; overflow-wrap: anywhere; }
+.portada-cap .cuenta-cab h1 { font-size: var(--t-h1); }
+.cuenta-cab h1 small { display: block; font-size: var(--t-label); font-weight: 500; letter-spacing: 0; color: var(--texto-2); }
 .cuenta-cab p { font-size: var(--t-small); color: var(--texto-2); }
+.cuenta-cab .avatar { background: var(--superficie); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--borde-fuerte); }
 .cuenta-cap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
 .cuenta-negocio { padding: var(--s-6); }
+.cuenta-cap__salir { padding-left: var(--s-5); }
 .a-la-mano { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); }
 .a-la-mano li { display: flex; align-items: center; gap: var(--s-2); }
 .filas-cap { list-style: none; margin: 0; padding: 0; }
-.filas-cap a { display: flex; align-items: center; gap: var(--s-3); min-height: var(--alto-fila); border-top: 1px solid var(--borde); color: inherit; font-weight: 500; text-underline-offset: 3px; }
+.filas-cap a { display: flex; align-items: center; gap: var(--s-3); min-height: var(--alto-fila); border-top: 1px solid var(--borde); color: inherit; font-weight: 500; text-decoration: none; }
+.filas-cap a:hover { background: var(--fila-hover); }
 .filas-cap a span { flex: 1; }
 .olvidar-cap { display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); padding-top: var(--s-6); border-top: 1px solid var(--borde); }
 .olvidar-cap p { max-width: 62ch; }
 
 /* Registre su negocio */
 .registro-cap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-5) var(--s-7); align-items: start; }
-.registro-cap__campos { display: grid; gap: var(--s-5); }
-.registro-cap__campos section { display: grid; gap: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--borde); }
+.registro-cap__campos { display: grid; gap: var(--s-6); min-width: 0; }
+.registro-cap__campos section { display: grid; gap: var(--s-5); padding-top: var(--s-6); border-top: 1px solid var(--borde); }
 .registro-cap__nota { display: flex; gap: var(--s-3); align-items: center; }
 .registro-cap__nota .ic { color: var(--enlace); flex: none; }
-#rn-ruc { max-width: 240px; }
-.registro-cap__vista { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: var(--s-3); }
-.registro-cap__vista > h2 { display: flex; align-items: center; gap: var(--s-2); font-size: 16px; }
-.registro-cap__nombre { font-size: var(--t-lead); font-weight: 500; color: var(--texto-3); }
+.shell-cap #rn-ruc { max-width: 240px; }
+.registro-cap__vista { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: var(--s-3); min-width: 0; }
+.registro-cap__vista > h2 { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-body); }
+.registro-cap__nombre { font-size: var(--t-lead); font-weight: 500; overflow-wrap: anywhere; }
+.registro-cap__vista .sin-escribir { color: var(--texto-3); }
 .registro-cap__candado { padding-top: var(--s-3); border-top: 1px solid var(--borde); }
 .registro-cap__enviar { grid-column: 1; padding-top: var(--s-5); border-top: 1px solid var(--borde); }
 
-/* Quienes postulan: la lista es una tabla; al abrir una, la lista se angosta y la ficha va al lado */
+/* Quienes postulan: la lista es una tabla sin caja; al abrir una, la lista se angosta y la ficha va al lado.
+   Las líneas de las filas sobresalen un paso a cada lado, para que el texto quede en el borde de la página. */
+.postulan-nota { color: var(--texto-2); }
+.postulan-nota .ic { color: var(--enlace); }
+.postulan-acciones { gap: 0 var(--s-5); }
 .bandeja.bandeja-cap { grid-template-columns: minmax(0, 1fr); }
-.bandeja.bandeja-cap.con-ficha { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
-.bandeja-cap > .tarjeta-plana { container: lista-q / inline-size; }
-.bandeja-cap .pl__btn.pl-cap, .pl-cab__cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) 72px; }
-.pl-cab__cols { flex: 1; display: grid; gap: var(--s-3); padding-right: var(--s-4); font-size: var(--t-label); color: var(--texto-3); }
-.pl__va, .pl__abierta { display: grid; gap: var(--s-1); font-size: var(--t-small); }
-.pl__va small { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-label); color: var(--texto-2); }
+.bandeja.bandeja-cap.con-ficha { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--s-6); }
+/* En la ficha, al lado o en su panel, cada respuesta mide lo que su texto y baja de renglón si no cabe. */
+:is(.ficha-lado, .panel) .tres { display: flex; flex-wrap: wrap; }
+:is(.ficha-lado, .panel) .tres > .btn { flex: 1 1 auto; }
+.lista-q { container: lista-q / inline-size; margin-inline: calc(var(--s-4) * -1); min-width: 0; }
+.lista-q .pl { padding-left: 0; }
+.lista-q .pl-cap { flex: 1; min-width: 0; padding: var(--s-4); }
+.lista-q .pl:has(.casilla) .pl-cap { padding-left: 0; }
+.lista-q .pl-cap, .lista-q .pl-cab { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) 72px; gap: var(--s-1) var(--s-3); align-items: start; }
+.lista-q .pl-cab { padding: var(--s-3) var(--s-4); background: none; font-size: var(--t-label); color: var(--texto-3); }
+.lista-q > .lista { border-bottom: 1px solid var(--borde); }
+.lista-q > .barra-lote { justify-content: space-between; }
+.pl__va, .pl__abierta, .pl__suya { display: grid; gap: var(--s-1); font-size: var(--t-small); }
+.pl__suya { grid-column: 3 / -1; color: var(--texto-2); }
+.pl__suya small, .pl__va small { font-size: var(--t-label); color: var(--texto-2); }
+:is(.pl__va, .tarjeta-q__va) small { display: flex; align-items: center; gap: var(--s-2); }
+:is(.pl__va, .tarjeta-q__va) small .ic { flex: none; }
 .va { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 500; }
+.va { font-size: var(--t-body); color: var(--tinta); }
+.va .ic { flex: none; }
+.va-espera .ic { color: var(--aviso); }
 .va-si .ic { color: var(--correcto); }
-.va-no { color: var(--texto-3); }
-.bandeja-cap .pl__rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.det__notas { display: grid; gap: var(--s-2); padding: 0 var(--s-5) var(--s-5); }
-.pl__abrir { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s-1); color: var(--enlace); font-weight: 500; font-size: var(--t-small); }
+.va.va-no { color: var(--texto-3); }
+.lista-q .pl__rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pl__abrir { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s-1); color: var(--enlace); font-weight: 500; }
+.lista-q .ver-mas { margin: var(--s-5) var(--s-4) 0; }
 @container lista-q (max-width: 560px) {
-  .pl-cab__cols { display: none; }
-  .bandeja-cap .pl__btn.pl-cap { grid-template-columns: minmax(0, 1fr) auto; }
+  .lista-q .pl-cab { display: none; }
+  .lista-q .pl-cap { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--s-2); }
   .pl-cap > :not(.pl__abrir) { grid-column: 1; }
-  .pl-cap > .pl__abrir { grid-column: 2; grid-row: 1 / span 3; }
+  .pl-cap > .pl__suya { grid-column: 1 / -1; }
+  .pl-cap > .pl__abrir { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .pl-cap > .pl__abrir > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pl-cap > .pl__texto { flex-direction: row; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
   .pl-cap .pl__opcion { flex-basis: 100%; }
-  .bandeja-cap .pl-cap .pl__rotulo { position: static; width: auto; height: auto; clip-path: none; }
-  .bandeja-cap .pl-cap .pl__rotulo.oculto { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-  .pl__abierta { display: block; }
+  .lista-q .pl-cap .pl__rotulo:not(.oculto) { position: static; width: auto; height: auto; clip-path: none; }
+  .pl__abierta { display: block; color: var(--texto-2); }
 }
 
+/* El pie, en una columna: empieza en el mismo borde que lo demás. */
+.shell-cap .pie-v__dentro { flex-direction: column; align-items: flex-start; gap: var(--s-3); }
+.shell-cap .pie-v__dentro .fin { margin-left: 0; }
+@container app (max-width: 1199px) { .shell-cap .pie-v__dentro { padding-inline: var(--s-5); } }
 @container app (max-width: 979px) {
   .portada-pasos { grid-template-columns: minmax(0, 1fr); }
   .pasos-cap { display: none; }
+  .portada-cap.portada-v .banda-v__dentro { padding-block: var(--s-6); }
   .pagina.det-cap { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
   .det-cap__izq, .det-cap__der { display: contents; }
-  .det__datos { order: 1; } .det__opciones { order: 2; } .det__exp { order: 3; } .det__hara { order: 4; } .det__oficio { order: 5; } .det__reportar { order: 6; } .det__mas { order: 7; } .det__notas { order: 2; padding: 0; }
-  .det__opciones { border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); }
-  .det-cap .pie-det { order: 8; position: sticky; bottom: 0; z-index: 3; margin-inline: calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4); background: var(--fondo); }
-  .cuenta-cap, .registro-cap { grid-template-columns: minmax(0, 1fr); }
+  .det__datos { order: 1; } .det__opciones { order: 2; } .det__notas { order: 3; padding: 0; } .det__exp { order: 4; }
+  .det__hara { order: 5; } .det__oficio { order: 6; } .det__discretos { order: 7; } .det__mas { order: 8; }
+  .det__opciones { padding: 0; }
+  .det__opciones > h2, .det__opciones > p, .det__opciones .op { padding-inline: 0; }
+  .det-cap__der:has(.det__notas) .ops { border-bottom: 1px solid var(--borde); }
+  .det__ops[tabindex] { max-height: none; overflow: visible; }
+  /* «Postular» queda fijo sobre la barra de abajo. */
+  .det-cap .pie-det { order: 9; position: sticky; bottom: 0; z-index: 3; margin-inline: calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); }
+  .cuenta-cap, .registro-cap, .bandeja.bandeja-cap.con-ficha, .enc:has(.postulan-acciones) { grid-template-columns: minmax(0, 1fr); }
+  .bandeja-cap .ficha-lado { display: none; }
+  .postulan-acciones { justify-content: flex-start; }
   .registro-cap__vista, .registro-cap__enviar { grid-column: 1; grid-row: auto; }
 }
+/* La rejilla de quien ya entró: su saludo y la tarjeta de un trabajo, dentro de los mismos 960 px. */
+@container app (min-width: 1100px) {
+  .portada-cap .flota__cuerpo { padding: var(--s-4); }
+  .portada-cap .flota .pasos-h { width: calc(100% + var(--s-4)); margin-inline: calc(var(--s-2) * -1); }
+  .portada-cap .portada-v__rejilla { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-6); align-items: center; }
+}
 @container app (max-width: 759px) {
+  .shell-cap .pie-v__dentro { padding-inline: var(--s-4); }
+  .shell-cap .pie-v__dentro .fin { flex-direction: column; align-items: flex-start; gap: 0; }
+  .portada-cap .banda-v__dentro { padding-block: var(--s-1) var(--s-4); gap: var(--s-1); }
+  .portada-cap.portada-v .banda-v__dentro { padding-block: var(--s-5); }
   .portada-cap h1 { font-size: var(--t-h1); }
-  .shell-cap .lista-av { grid-template-columns: minmax(0, 1fr); }
-  .op { grid-template-columns: minmax(0, 1fr); }
-  .cuenta-negocio .btn { width: 100%; justify-content: center; }
+  .portada-cap p.bajada { font-size: var(--t-body); }
+  .portada-cap .portada-v__texto > div:has(> .btn) { width: 100%; }
+  .portada-cap .btn, .cuenta-negocio .btn, .registro-cap__enviar .btn, .olvidar-cap .btn, .shell-cap .ver-mas .btn { width: 100%; }
+  .shell-cap .lista-av, .op { grid-template-columns: minmax(0, 1fr); }
+  .cuenta-negocio { padding: var(--s-5); }
   .olvidar-cap { flex-direction: column; align-items: stretch; }
   .det__oficio { grid-template-columns: 100px minmax(0, 1fr); }
+  .det-cap .pie-det { margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
+  .postulan-acciones { justify-content: space-between; }
 }
-/* En la columna de 960 px, el menú de quien contrata (cinco enlaces) va más junto. */
+/* En un teléfono muy angosto, la cuenta se abre desde la barra de abajo: arriba queda lugar para la firma. La línea
+   de servicio privado toma dos renglones, y cada pestaña mide lo que su palabra. */
+@container app (max-width: 359px) {
+  .shell-cap .cab-v__fin > [data-accion="menu-cuenta"] { display: none; }
+  .cab-v { --alto-privada: 36px; }
+  .shell-v .tabs-cel { grid-auto-columns: auto; }
+}
+/* En la columna de 960 px, el menú de quien contrata (cinco enlaces) va más junto, y de «Publicar» queda el signo
+   más, con su nombre para el lector. */
 @container app (min-width: 760px) { .shell-cap .cab-v__fin { flex: none; } }
-@container app (max-width: 1199px) { .shell-cap .cab-v__dentro { gap: var(--s-2); } .shell-cap .cab-v__nav { margin-left: 0; gap: 0; } .shell-cap .cab-v__nav a { padding-inline: var(--s-2); } }
+@container app (max-width: 1199px) { .shell-cap .cab-v__dentro { gap: var(--s-2); } }
 .shell-cap .cab-v__nav { margin-left: var(--s-2); }
-.shell-cap .cab-v__nav a { padding-inline: var(--s-2); }
-/* Con cinco enlaces, «Publicar» no entra entero en 960 px: queda el signo más, con su nombre para el lector. */
-.shell-cap .cab-v__nav a { flex: none; }
+.shell-cap .cab-v__nav a { flex: none; padding-inline: var(--s-2); }
 .shell-cap .btn-publicar span { display: none; }

@@ -16,9 +16,10 @@ vez.
   pantallas, como falla esperada. Necesita: T1. Cumple: EX-18.
   Hecho cuando: `maqueta-y-requerimientos.test.mjs` falla solo por la maqueta
   de hoy. (hecha por FA, 2026-12-23)
-- [ ] T3 La maqueta `prototipos/talento-rediseno/` recibe las piezas y las
+- [x] T3 La maqueta `prototipos/talento-rediseno/` recibe las piezas y las
   cinco pantallas del lienzo. Necesita: T2. Cumple: EX-08, EX-17.
   Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada.
+  (hecha por FA, 2026-12-23)
 - [ ] T4 Las medidas nuevas: el ancho común, el separador de la franja y el
   ancho del campo del RUC. Cumple: EX-17.
   Hecho cuando: `marca.test.ts` pasa con las tres medidas.

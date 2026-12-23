@@ -95,6 +95,10 @@
   // Las horas caben en los días: un día tiene 24.
   C.horasCaben = (horasSemana, dias) => horasSemana <= 24 * dias;
   C.neg = (id) => D.negocios.find((n) => n.id === id);
+  // Cómo se nombra un negocio ante quien busca trabajo. El RUC de una persona lleva su nombre: no se publica (RF-TAL-07).
+  C.DE_PERSONA = 'Negocio de una persona con RUC';
+  C.nombreDe = (n) => (n.rucDePersonaNatural ? C.DE_PERSONA : n.nombre);
+  C.marcaDe = (n) => (n.rucDePersonaNatural ? C.ic('tienda') : C.iniciales(n.corto));
   C.aviso = (id) => C.E.avisos.find((a) => a.id === id);
   // RF-TAL-30: un aviso guarda el código de cada requisito y su grupo; el nombre sale del catálogo.
   C.requisito = (codigo) => D.requisitos.find((r) => r.codigo === codigo);
@@ -204,7 +208,7 @@
   const PRIMERA = { hasta: 0, enfocar: '' };
   let pagina = PRIMERA;
   C.aLaVista = (lista, tamano) => lista.slice(0, Math.max(pagina.hasta, tamano));
-  C.verMas = (lista, tamano, accion, texto) => (lista.length > Math.max(pagina.hasta, tamano) ? `<div class="ver-mas"><button class="btn btn-3" data-accion="${accion}">${texto}</button></div>` : '');
+  C.verMas = (lista, tamano, accion, texto) => (lista.length > Math.max(pagina.hasta, tamano) ? `<div class="ver-mas"><button class="btn btn-2" data-accion="${accion}">${C.ic('mas')}${texto}</button></div>` : '');
   C.traerMas = (lista, tamano) => {
     const antes = Math.max(pagina.hasta, tamano);
     pagina = { hasta: antes + tamano, enfocar: lista[antes]?.id || '' };
@@ -250,7 +254,7 @@
   // ---------- Rutas ----------
   const R = (C.RUTAS = {
     // filtros: lo que sigue a «avisos-» es el filtro de la lista (RF-TAL-40), no otra pantalla: al elegirlo, la pantalla no sube ni vuelve a entrar.
-    avisos: { roles: ['visita', 'persona'], t: 'Avisos', filtros: true },
+    avisos: { roles: ['visita', 'persona', 'negocio'], t: 'Avisos', filtros: true },
     aviso: { roles: ['visita', 'persona', 'negocio'], t: 'Un aviso', p: 'a1' },
     negocio: { roles: ['visita', 'persona', 'negocio'], t: 'La página de un negocio', p: 'trigo' },
     entrar: { roles: ['visita'], t: 'Entrar', p: 'persona' },
@@ -260,7 +264,7 @@
     camino: { roles: ['persona'], t: 'Mi camino' },
     guardados: { roles: ['persona'], t: 'Guardados' },
     perfil: { roles: ['persona'], t: 'Mi perfil' },
-    cuenta: { roles: ['persona'], t: 'Mi cuenta' },
+    cuenta: { roles: ['persona', 'negocio'], t: 'Mi cuenta' },
     'registrar-negocio': { roles: ['persona'], t: 'Registre su negocio' },
     panel: { roles: ['negocio'], t: 'Inicio del negocio' },
     'mis-avisos': { roles: ['negocio'], t: 'Mis avisos' },
@@ -355,10 +359,15 @@
   const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-nombre">Coddvisor</span><span class="marca-producto">Talento</span>`;
   // La misma frase de la web (talento.marco.linea_privada, en el catálogo de textos).
   const LINEA_PRIVADA = 'Servicio privado de Coddvisor. No es del Estado.';
-  // La portada de las cinco pantallas del «después»: lisa, con «volver», y la franja debajo de ella.
-  C.portada = (dentro, { volver, clase = '' } = {}) => `<section class="banda-v portada-cap ${clase}" data-tema="oscuro"><div class="banda-v__dentro">${volver ? `<a class="volver" href="#${volver[0]}">${C.ic('flecha', 'ic-16')}${volver[1]}</a>` : ''}${dentro}</div></section><div class="franja-v"></div>`;
+  // El botón discreto (EX-18): su ícono y su palabra, sin relleno ni subrayado, 48 px de alto. Con `href`, un enlace.
+  C.discreto = (icono, texto, { href, accion, datos = '', clase = '' } = {}) => (href
+    ? `<a class="btn-discreto ${clase}" href="${href}" ${datos}>${C.ic(icono)}${texto}</a>`
+    : `<button type="button" class="btn-discreto ${clase}" data-accion="${accion}" ${datos}>${C.ic(icono)}${texto}</button>`);
+  // La portada de las cinco pantallas de primer nivel (R36): lisa, con «Volver», y la franja debajo de ella.
+  C.portada = (dentro, { volver, clase = '' } = {}) => `<section class="banda-v portada-cap ${clase}" data-tema="oscuro"><div class="banda-v__dentro">${volver ? C.discreto('flecha', volver[1], { href: `#${volver[0]}` }) : ''}${dentro}</div></section><div class="franja-v"></div>`;
 
   // ---------- El armazón: el del sitio, para los dos lados ----------
+  const AFUERA = 'target="_blank" rel="noopener"';
   function armazon(ruta, v) {
     const nav = E.rol === 'equipo' ? { ...NAV.equipo, cel: navEquipo(NAV.equipo.cel) } : NAV[E.rol];
     const enlaces = (E.rol === 'visita' ? [['avisos', 'Avisos'], ['entrar-negocio', 'Para negocios']]
@@ -383,7 +392,7 @@
         <main id="principal">${v.html}</main>
         <footer class="pie-v" data-tema="oscuro"><div class="pie-v__dentro">
           <span><b>Talento</b>, trabajo cerca de su casa. Una parte de Coddvisor.</span>
-          <span class="fin">${E.rol === 'negocio' || E.rol === 'equipo' ? '' : '<a href="#entrar-negocio">Para negocios</a>'}<button class="enlace" data-accion="escribanos">Escríbanos</button><button class="enlace" data-accion="no-maqueta">Términos</button><a href="${D.enlaces.privacidad}" target="_blank" rel="noopener">Privacidad</a><a class="libro" href="${D.enlaces.libro}" target="_blank" rel="noopener">${C.ic('libro')}Libro de reclamaciones</a></span>
+          <span class="fin">${E.rol === 'negocio' || E.rol === 'equipo' ? '' : C.discreto('tienda', 'Para negocios', { href: '#entrar-negocio' })}${C.discreto('correo', 'Escríbanos', { accion: 'escribanos' })}${C.discreto('documento', 'Términos', { accion: 'no-maqueta' })}${C.discreto('candado', 'Privacidad', { href: D.enlaces.privacidad, datos: AFUERA })}${C.discreto('libro', 'Libro de reclamaciones', { href: D.enlaces.libro, datos: AFUERA, clase: 'libro' })}</span>
         </div></footer>
       </div>
       ${E.rol === 'equipo' && !C.E.eq.codigo ? '' : `<nav class="tabs-cel" aria-label="Menú">${pestanasCel(nav.cel, ruta)}</nav>`}
@@ -590,28 +599,31 @@
     pantallas: (el) => {
       const g = (titulo, items) => `<p class="menu__titulo">${titulo}</p>` + items.map((i) => C.itemMenu(i)).join('');
       C.abrirMenu(el, g('Quien busca trabajo', [
-        { t: 'Avisos', ic: 'buscar', ir: 'avisos' }, { t: 'Un aviso', ic: 'documento', ir: 'aviso-a1' },
+        { t: 'Avisos', ic: 'buscar', accion: 'ver-como', datos: `data-rol="${E.rol === 'visita' ? 'visita' : 'persona'}" data-ir="avisos"` }, { t: 'Un aviso', ic: 'documento', ir: 'aviso-a1' },
         { t: 'Postular', ic: 'enviar', accion: 'ir-postular' }, { t: 'Mis postulaciones', ic: 'lista', ir: 'postulaciones' },
         { t: 'Una postulación', ic: 'chat', ir: 'postulacion-p5' }, { t: 'Mi camino', ic: 'camino', ir: 'camino' },
         { t: 'Guardados', ic: 'corazon', ir: 'guardados' }, { t: 'Mi perfil', ic: 'usuario', ir: 'perfil' },
-        { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }, { t: 'La página de un negocio', ic: 'tienda', ir: 'negocio-trigo' },
+        { t: 'Mi cuenta', ic: 'ajustes', accion: 'ver-como', datos: 'data-rol="persona" data-ir="cuenta"' }, { t: 'Registre su negocio', ic: 'tienda', ir: 'registrar-negocio' }, { t: 'La página de un negocio', ic: 'tienda', ir: 'negocio-trigo' },
         { t: 'Entrar', ic: 'salir', ir: 'entrar' },
       ]) + '<hr>' + g('Quien contrata', [
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
         { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
         { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
+        { t: 'Mi cuenta, con un negocio', ic: 'ajustes', accion: 'ver-como', datos: 'data-rol="negocio" data-ir="cuenta"' },
       ]) + '<hr>' + g('El equipo de Coddvisor', [
         { t: 'Cifras', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios', ic: 'escudo', ir: 'verificacion' },
         { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién lo ve', ic: 'usuarios', ir: 'quienes' },
       ]));
     },
+    // Una pantalla que ven dos papeles, abierta como el que se pidió.
+    'ver-como': (el) => { E.rol = el.dataset.rol; C.ir(el.dataset.ir); },
     'ir-postular': () => { E.rol = 'persona'; C.ir('aviso-a2'); setTimeout(() => C.A.postular({ dataset: { id: 'a2' } }), 60); },
     'menu-cuenta': (el) => C.abrirMenu(el, E.rol === 'equipo'
       ? `<p class="menu__titulo">${C.esc(C.equipoYo().nombre)}, ${C.esc(D.equipoCoddvisor.roles[C.equipoYo().rol].nombre.toLowerCase())}</p>` + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
       : E.rol === 'persona'
       ? [{ t: 'Mi perfil', ic: 'usuario', ir: 'perfil' }, { t: 'Mi camino', ic: 'camino', ir: 'camino' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })
-      : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
+      : [{ t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Su página pública', ic: 'ojo', ir: 'negocio-trigo' }, { t: 'Trabajos publicados', ic: 'buscar', ir: 'avisos' }, { t: 'Mi cuenta', ic: 'ajustes', ir: 'cuenta' }].map(C.itemMenu).join('') + '<hr>' + C.itemMenu({ t: 'Salir', ic: 'salir', accion: 'salir' })),
     novedades: () => {
       const N = E.rol === 'negocio' ? D.novedadesNegocio : D.novedades;
       const fila = (x) => `<a class="fila-p" href="#${x.ir}"><div><b>${C.esc(x.t)}</b><p class="chico medio">${C.esc(x.d)}</p></div>${x.h ? `<span class="chico suave nw">${x.h}</span>` : C.ic('der', 'suave')}</a>`;
@@ -649,7 +661,7 @@
     }
     return [...pant,
       ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `Aviso, ${C.donde(C.lugar(a))}`, ic: 'maletin', ir: 'aviso-' + a.id })),
-      ...D.negocios.map((n) => ({ t: n.nombre, d: `Negocio, ${n.distrito}`, ic: 'tienda', ir: 'negocio-' + n.id }))];
+      ...D.negocios.filter((n) => !n.rucDePersonaNatural).map((n) => ({ t: n.nombre, d: `Negocio, ${n.distrito}`, ic: 'tienda', ir: 'negocio-' + n.id }))];
   }
   function abrirPaleta() {
     const todos = itemsPaleta();

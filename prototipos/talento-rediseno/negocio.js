@@ -194,6 +194,11 @@
   }
   C.fichaQ = ficha;
   // De la postulación más reciente a la más antigua: nada las ordena de otro modo ni les pone puntaje (RF-TAL-21).
+  // La lista y el diálogo no dicen quién es: la llaman por su fecha (RF-TAL-10).
+  const deCuando = (p) => C.frase(-p.hace, { hoy: 'Postulación de hoy', ayer: 'Postulación de ayer', otro: (f) => `Postulación del ${f}` });
+  // Elegir varias para responderles juntas: las casillas salen al pedirlas y se van al cambiar de pantalla.
+  let eligiendo = false;
+  window.addEventListener('hashchange', () => { eligiendo = false; });
   const recientes = (l) => [...l].sort((x, y) => x.hace - y.hace || (y.hora || '').localeCompare(x.hora || ''));
   C.V.postulantes = (id) => {
     const E = C.E, a = C.aviso(id) || C.aviso('a1'), qs = recientes(deAviso(a.id)), pest = E.pestanaQ;
@@ -204,57 +209,70 @@
     const nuevos = qs.filter((x) => x.etapa === 'nuevo');
     const limite = nuevos.length ? Math.min(...nuevos.map((x) => D.plazoRespuesta - x.hace)) : null;
     E.elegidosQ = E.elegidosQ.filter((x) => lista.some((y) => y.id === x));
-    const el = E.elegidosQ.length;
+    const el = E.elegidosQ.length, conCasillas = eligiendo || el > 0;
+    // La postulación de quien mira, de antes de sumarse al negocio. Va en «Todos», por su fecha, y no se abre.
+    const propia = D.postulacionPropia, suya = propia.aviso === a.id && a.cifras.postulan > 0 ? propia : null;
+    const filas = recientes(suya && pest === 'todos' ? [...lista, suya] : lista);
     const modo = E.bandeja;
     // La lista no dice quién es nadie: el nombre y los datos salen al abrir la postulación (RF-TAL-10).
-    const deCuando = (p) => C.frase(-p.hace, { hoy: 'Postulación de hoy', ayer: 'Postulación de ayer', otro: (f) => `Postulación del ${f}` });
     // A qué opción de pago postuló: solo se dice si el aviso ofrece más de una, y no hace falta abrirla.
     const aCual = (p) => {
       const o = a.opciones?.length > 1 && a.opciones[p.opcion];
       return o ? `Postuló a ${C.pagoLargo({ pago: o })}, ${C.jornada(o.horasSemana, o.dias)}` : '';
     };
-    const va = (icono, texto, clase) => `<span class="va ${clase}">${ic(icono, 'ic-16')}${texto}</span>`;
+    const va = (icono, texto, clase) => `<span class="va ${clase}">${ic(icono)}${texto}</span>`;
     const enQueVa = (p) => (p.etapa === 'nuevo' ? va('reloj', 'Sin responder', 'va-espera')
       : p.etapa === 'interesa' ? va('checkCirculo', 'Me interesa', 'va-si')
         : p.etapa === 'entrevista' ? `${va('checkCirculo', 'Me interesa', 'va-si')}<small>${ic('calendario', 'ic-16')}Entrevista propuesta para el ${esc(C.cita(p.cita))}</small>`
-          : p.etapa === 'contratado' ? va('checkCirculo', 'Contratado', 'va-si') : va('x', 'Esta vez no', 'va-no'));
+          : p.etapa === 'contratado' ? va('checkCirculo', 'Contratado', 'va-si') : va('cerrado', 'Esta vez no', 'va-no'));
     const abiertaEl = (p) => (p.abierta == null ? va('correo', 'Sin abrir', '')
       : C.frase(-p.abierta, { hoy: 'Hoy', ayer: 'Ayer', otro: (f) => f }));
-    const fila = (p) => `<div class="pl"${p.id === E.selQ ? ' aria-current="true"' : ''}>
-        <label class="casilla"><input type="checkbox" data-cambio="elegir-q" data-id="${p.id}"${E.elegidosQ.includes(p.id) ? ' checked' : ''} aria-label="Elegir la ${deCuando(p).toLowerCase()}, ${p.hora || ''}"></label>
+    const cual = (p) => `<span class="pl__texto"><b>${deCuando(p)}</b><span>${p.hora || ''}${(E.reserva || []).includes(p.id) ? `, en su reserva` : ''}</span>${aCual(p) ? `<span class="pl__opcion">${aCual(p)}</span>` : ''}</span>`;
+    const filaSuya = (p) => `<div class="pl"><div class="pl__btn-suya pl-cap">${cual(p)}
+          <span class="pl__va"><span class="oculto">En qué va: </span>${va('reloj', 'Sin responder', 'va-espera')}</span>
+          <span class="pl__suya">${va('usuario', 'Es suya', '')}<small>Usted postuló a este aviso antes de sumarse al negocio. La atiende otra persona de su equipo.</small></span></div></div>`;
+    const fila = (p) => (p === suya ? filaSuya(p) : `<div class="pl"${p.id === E.selQ ? ' aria-current="true"' : ''}>
+        ${conCasillas ? `<label class="casilla"><input type="checkbox" data-cambio="elegir-q" data-id="${p.id}"${E.elegidosQ.includes(p.id) ? ' checked' : ''} aria-label="Elegir la ${deCuando(p).toLowerCase()}, ${p.hora || ''}"></label>` : ''}
         <button type="button" class="pl__btn pl-cap" data-accion="ver-q" data-id="${p.id}">
-          <span class="pl__texto"><b>${deCuando(p)}</b><span>${p.hora || ''}${(E.reserva || []).includes(p.id) ? `, en su reserva` : ''}</span>${aCual(p) ? `<span class="pl__opcion">${aCual(p)}</span>` : ''}</span>
+          ${cual(p)}
           <span class="pl__va"><span class="oculto">En qué va: </span>${enQueVa(p)}</span>
           <span class="pl__abierta"><span class="pl__rotulo${p.abierta == null ? ' oculto' : ''}">Abierta por primera vez: </span>${abiertaEl(p)}</span>
           <span class="pl__abrir"><span>Abrir</span>${ic('der', 'ic-16')}</span>
-        </button></div>`;
-    const pestanas = `<div class="pestanas" role="tablist" aria-label="Etapas">${[['todos', 'Todos'], ['nuevo', 'Nuevos'], ['interesa', 'Le interesan'], ['entrevista', 'Entrevista'], ['contratado', 'Contratados'], ['no', 'No siguen']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === pest}" data-accion="pestana-q" data-v="${k}">${t}<span class="cuenta">${k === 'todos' ? qs.length : cuenta(k)}</span></button>`).join('')}</div>`;
-    const bandeja = `${pestanas}
+        </button></div>`);
+    const pestanas = `<div class="pestanas" role="tablist" aria-label="Etapas">${[['todos', 'Todos'], ['nuevo', 'Nuevos'], ['interesa', 'Le interesan'], ['entrevista', 'Entrevista'], ['contratado', 'Contratados'], ['no', 'No siguen']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === pest}" data-accion="pestana-q" data-v="${k}">${t}<span class="cuenta">${k === 'todos' ? qs.length + (suya ? 1 : 0) : cuenta(k)}</span></button>`).join('')}</div>`;
+    // Sin nadie en ninguna etapa no hay qué ordenar: solo se dice qué falta. Un aviso con cifras y sin personas es de la maqueta.
+    const nadie = a.cifras.postulan ? 'Los postulantes de este aviso no están en la maqueta. Mire los de Ayudante de panadería.' : 'Todavía nadie postula a este aviso. Cuando alguien lo haga, aparecerá aquí.';
+    const vacia = `<div class="vacio">${ic('bandeja', 'ic-24')}<p>${qs.length ? 'Nadie en esta etapa.' : nadie}</p></div>`;
+    const bandeja = !qs.length ? vacia : `${pestanas}
       <div class="bandeja bandeja-cap${sel ? ' con-ficha' : ''}">
-        <div class="tarjeta-plana">
+        <div class="lista-q${conCasillas ? ' con-casillas' : ''}">
           ${el ? `<div class="barra-lote"><b>${el} ${el === 1 ? 'elegida' : 'elegidas'}</b><button class="btn btn-2 btn-chico" data-accion="lote-interesa">${ic('estrella')}Le interesan</button><button class="btn btn-3 btn-chico" data-accion="lote-no">${ic('x')}No siguen</button><button class="btn-ico" data-accion="lote-limpiar" aria-label="Quitar la selección">${ic('x')}</button></div>`
-            : `<div class="pl-cab"><label class="casilla chico"><input type="checkbox" data-cambio="elegir-todos"${lista.length ? '' : ' disabled'}><span class="medio">Todas</span></label><span class="pl-cab__cols" aria-hidden="true"><span>Postulación</span><span>En qué va</span><span>Abierta por primera vez</span><span></span></span></div>`}
-          <div class="lista">${lista.map(fila).join('') || `<div class="vacio">${ic('bandeja', 'ic-24')}<p>${qs.length ? 'Nadie en esta etapa.' : 'Los postulantes de este aviso no están en la maqueta. Mire los de Ayudante de panadería.'}</p></div>`}</div>
+            : conCasillas ? `<div class="barra-lote"><label class="casilla"><input type="checkbox" data-cambio="elegir-todos"${lista.length ? '' : ' disabled'}><span>Todas las que ve</span></label><button class="btn-ico" data-accion="lote-limpiar" aria-label="Dejar de elegir">${ic('x')}</button></div>`
+              : filas.length ? '<div class="pl-cab" aria-hidden="true"><span>Postulación</span><span>En qué va</span><span>Abierta por primera vez</span></div>' : ''}
+          <div class="lista">${C.aLaVista(filas, D.paginaDePostulaciones).map(fila).join('') || vacia}</div>
+          ${C.verMas(filas, D.paginaDePostulaciones, 'mas-postulaciones', 'Ver más postulaciones')}
         </div>
-        ${sel ? `<div class="ficha-lado ocultar-cel">${ficha(sel, a)}</div>` : ''}
+        ${sel ? `<div class="ficha-lado">${ficha(sel, a)}</div>` : ''}
       </div>`;
     const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${deCuando(p)}</b><span class="chico suave">${p.hora || ''}</span>${aCual(p) ? `<span class="chico suave">${aCual(p)}</span>` : ''}<span class="chico tarjeta-q__va">${enQueVa(p)}</span></button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
-      <p><button class="enlace" data-accion="pestana-lista" data-v="no">Ver a quienes no siguen (${cuenta('no')})</button></p>`;
+      <div>${C.discreto('cerrado', `Ver a quienes no siguen (${cuenta('no')})`, { accion: 'pestana-lista', datos: 'data-v="no"' })}</div>`;
     return {
       titulo: `Quienes postulan: ${a.puesto}`, corto: 'Postulantes', angosta: true,
       banda: C.portada(`<h1>Quienes postulan</h1><p class="bajada">${esc(a.puesto)}</p>`, { volver: [`aviso-${a.id}`, 'Volver al aviso'] }),
       html: `<div class="pagina">
-        ${qs.length ? `<p class="nota-ico medio">${ic('info', 'ic-16')}<span>Aquí no ve datos personales. Abra una postulación para conocer a la persona. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}
+        ${qs.length ? `<p class="nota-ico postulan-nota">${ic('info')}<span>Aquí no ve datos personales. Abra una postulación para conocer a la persona. Abrir una postulación cuenta para el tope de hoy de su plan.</span></p>` : ''}
         <div class="enc">
-          <div><p class="enc__bajada">${esc(a.turno)}. ${qs.length} postulantes, ${nuevos.length} ${nuevos.length === 1 ? 'nuevo' : 'nuevos'}.${limite != null ? ` ${C.frase(limite, { hoy: 'Tiene hasta hoy para responder a los nuevos.', otro: (f) => `Tiene hasta el ${f} para responder a los nuevos.` })}` : ''}</p></div>
-          <div class="enc__acciones"><div class="seg seg-grande" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>
-          <a class="btn btn-3 btn-chico" href="#mis-avisos">${ic('maletin')}Mis avisos</a></div></div>
+          <div><p class="enc__bajada">${esc(a.turno)}.${qs.length ? ` ${qs.length} ${qs.length === 1 ? 'postulante' : 'postulantes'}, ${nuevos.length} ${nuevos.length === 1 ? 'nuevo' : 'nuevos'}.` : ''}${limite != null ? ` ${C.frase(limite, { hoy: 'Tiene hasta hoy para responder a los nuevos.', otro: (f) => `Tiene hasta el ${f} para responder a los nuevos.` })}` : ''}</p></div>
+          <div class="enc__acciones postulan-acciones">${qs.length ? `${modo === 'lista' && !conCasillas ? C.discreto('checkCirculo', 'Elegir varias', { accion: 'elegir-varias' }) : ''}<div class="seg seg-grande" role="group" aria-label="Cómo ver"><button type="button" data-accion="modo-bandeja" data-v="lista" aria-pressed="${modo === 'lista'}">${ic('lista', 'ic-16')}Lista</button><button type="button" data-accion="modo-bandeja" data-v="columnas" aria-pressed="${modo === 'columnas'}">${ic('columnas', 'ic-16')}Columnas</button></div>` : ''}${C.discreto('maletin', 'Mis avisos', { href: '#mis-avisos' })}</div></div>
         ${a.estado === 'pausado' ? `<div class="aviso-s">${ic('alerta')}<span>${PAUSADO}</span></div><div><button type="button" class="btn btn-1" data-accion="publicar-otra-vez" data-id="${a.id}">Publicar otra vez</button></div>` : ''}
         ${a.estado === 'cerrado' || a.estado === 'vencido' ? `<div class="aviso-s info">${ic('info')}<span>${a.estado === 'cerrado' ? 'Cerró este aviso.' : C.frase(a.vence, { hoy: 'Este aviso venció hoy.', ayer: 'Este aviso venció ayer.', otro: (f) => `Este aviso venció el ${f}.` })} Quienes le interesan siguen: puede conversar, invitar a una entrevista y responder.</span></div>` : ''}
         ${a.estado === 'corrigiendo' ? `<div class="aviso-s">${ic('nota')}<span>${C.frase(a.corregirHasta, { hoy: 'Lo está corrigiendo: publíquelo hoy y no gasta.', otro: (f) => `Lo está corrigiendo: publíquelo antes del ${f} y no gasta.` })} Nadie recibió nada.</span></div><div><button type="button" class="btn btn-1" data-accion="corregir-aviso" data-id="${a.id}">Corregir y publicar</button></div>` : ''}
-        ${modo === 'columnas' ? columnas : bandeja}
+        ${modo === 'columnas' && qs.length ? columnas : bandeja}
       </div>`,
-      despues: (r) => { const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight; },
+      despues: (r) => {
+        C.enfocarLaNueva(r, (id) => `.pl__btn[data-id="${id}"]`);
+        const m = r.querySelector('#msgs-q'); if (m) m.scrollTop = m.scrollHeight;
+      },
     };
   };
 
@@ -262,19 +280,22 @@
   function dialogoNoSigue(ids) {
     const E = C.E, a = C.aviso('a1'), ps = ids.map(q);
     const uno = ps.length === 1 ? ps[0] : null;
+    // Sin abrir su postulación no se dice quién es ni qué le falta: eso cuenta para el tope del día (RF-TAL-10).
+    const abierta = uno && uno.abierta != null;
     // RF-TAL-30: lo que suma o se enseña allí no deja a nadie fuera, así que no puede ser el motivo.
     const exigidos = C.nombresPedidos({ requisitos: a.requisitos.filter((x) => x.g === 'indispensable') });
-    const faltan = uno ? exigidos.filter((r) => !uno.tiene.includes(r)) : exigidos;
-    const elegido = faltan.length && uno ? 'requisito' : 'otra';
+    const faltan = abierta ? exigidos.filter((r) => !uno.tiene.includes(r)) : [];
+    const elegido = faltan.length ? 'requisito' : 'otra';
     // Responder a quien ya tiene entrevista la cancela, igual que si el negocio la cancelara (RF-TAL-14).
     const citas = ps.filter((x) => x.etapa === 'entrevista');
     C.abrirDialogo({
-      titulo: uno ? `Responder a ${uno.nombre}` : `Responder a ${ps.length} personas`,
+      titulo: abierta ? `Responder a ${uno.nombre}` : uno ? `Responder a la ${deCuando(uno).toLowerCase()}` : `Responder a ${ps.length} personas`,
       cuerpo: `<p class="medio">Elija el motivo. ${uno ? 'La persona lee' : 'Cada persona lee'} el hecho y un paso que puede dar, nunca un juicio sobre ella.</p>
         ${citas.length ? `<div class="aviso-s">${ic('calendario')}<span>${uno ? C.frase(uno.cita.dias, { hoy: 'Su entrevista de hoy se cancela', ayer: 'Su entrevista de ayer se cancela', otro: (f) => `Su entrevista del ${f} se cancela` }) : `${citas.length === 1 ? 'Una entrevista se cancela' : `${citas.length} entrevistas se cancelan`}`} y cuenta como cancelada por usted.</span></div>` : ''}
-        <fieldset class="opciones" data-cambio="motivo-q"><legend class="oculto">Motivo</legend>${D.motivos.map((m) => `<label class="casilla"><input type="radio" name="motivo" value="${m.clave}"${m.clave === elegido ? ' checked' : ''}${m.clave === 'requisito' && (!faltan.length || !uno) ? ' disabled' : ''}><span>${esc(m.texto)}</span></label>`).join('')}</fieldset>
+        <fieldset class="opciones" data-cambio="motivo-q"><legend class="oculto">Motivo</legend>${D.motivos.map((m) => `<label class="casilla"><input type="radio" name="motivo" value="${m.clave}"${m.clave === elegido ? ' checked' : ''}${m.clave === 'requisito' && !faltan.length ? ' disabled' : ''}><span>${esc(m.texto)}</span></label>`).join('')}</fieldset>
+        ${uno && !abierta ? '<p class="chico medio">Para responder por un requisito, abra antes su postulación.</p>' : ''}
         <div class="campo" id="campo-req" hidden><label for="req-q">¿Cuál requisito?</label><select class="entrada" id="req-q" data-cambio="motivo-q">${faltan.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
-        <div class="tarjeta lee"><span class="rotulo">Lo que ${uno ? `leerá ${esc(primero(uno.nombre))}` : 'leerán'}</span><p id="lee-q"></p></div>
+        <div class="tarjeta lee"><span class="rotulo">Lo que ${abierta ? `leerá ${esc(primero(uno.nombre))}` : uno ? 'leerá la persona' : 'leerán'}</span><p id="lee-q"></p></div>
         <label class="casilla"><input type="checkbox" id="reserva-tb"><span>Guardar en mi reserva para otro puesto<br><span class="chico suave">Le pedimos permiso antes. Si acepta, aparece en «Mi gente».</span></span></label>`,
       pie: `<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="no-sigue-si" data-ids="${ids.join(',')}">Enviar respuesta</button>`,
     });
@@ -878,13 +899,18 @@
       C.cerrarTodo(); C.render();
       C.toast('Su aviso está otra vez a la vista por 30 días.');
     },
+    'elegir-varias': () => { eligiendo = true; C.render(); document.querySelector('[data-cambio="elegir-todos"]')?.focus({ preventScroll: true }); },
+    'mas-postulaciones': () => {
+      const E = C.E, a = C.aviso(C.leer().param) || C.aviso('a1'), propia = D.postulacionPropia;
+      C.traerMas(recientes(E.pestanaQ === 'todos' ? [...deAviso(a.id), ...(propia.aviso === a.id ? [propia] : [])] : deAviso(a.id).filter((x) => x.etapa === E.pestanaQ)), D.paginaDePostulaciones);
+    },
     'pestana-q': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.E.elegidosQ = []; C.render(); },
     'pestana-lista': (el) => { C.E.pestanaQ = el.dataset.v; C.E.selQ = null; C.E.bandeja = 'lista'; C.render(); },
     'modo-bandeja': (el) => { C.E.bandeja = el.dataset.v; C.render(); },
     'ver-q': (el) => {
       C.E.selQ = el.dataset.id;
       q(el.dataset.id).abierta ??= 0;
-      if (C.ancho() < 760) { C.A['ver-q-panel'](el); return; }
+      if (C.ancho() < 980) { C.A['ver-q-panel'](el); return; } // sin lugar para la ficha al lado, se abre en un panel
       C.render();
       // Si estaba leyendo abajo, la ficha nueva se muestra desde su nombre.
       const f = document.querySelector('.ficha-lado');
@@ -908,9 +934,9 @@
       const v = c.querySelector('input[name=motivo]:checked')?.value || 'otra', m = D.motivos.find((x) => x.clave === v);
       const reserva = c.querySelector('#reserva-tb')?.checked;
       ids.forEach((id) => { const p = q(id); p.etapa = 'no'; p.motivo = m.texto; if (reserva) { E.reserva = E.reserva || []; if (!E.reserva.includes(id)) E.reserva.push(id); } });
-      E.elegidosQ = [];
+      E.elegidosQ = []; eligiendo = false;
       C.cerrarTodo(); C.render();
-      C.toast(ids.length === 1 ? `Respuesta enviada a ${primero(q(ids[0]).nombre)}.` : `Respuesta enviada a ${ids.length} personas.`);
+      C.toast(ids.length === 1 ? (q(ids[0]).abierta == null ? 'Respuesta enviada.' : `Respuesta enviada a ${primero(q(ids[0]).nombre)}.`) : `Respuesta enviada a ${ids.length} personas.`);
     },
     invitar: (el) => {
       const p = q(el.dataset.id), nom = primero(p.nombre);
@@ -968,9 +994,9 @@
     'plantilla-q': (el) => { const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); if (i) { i.value = el.dataset.m; i.focus(); } },
     'escribir-q': () => (C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'))?.focus(),
     'ver-cv': () => C.toast('En la maqueta no se abre el CV.', { icono: 'info' }),
-    'lote-interesa': () => { const E = C.E, ids = [...E.elegidosQ]; ids.forEach((id) => { if (q(id).etapa === 'nuevo') q(id).etapa = 'interesa'; }); E.elegidosQ = []; C.render(); C.toast(`Les avisamos a ${ids.length} personas que le interesan.`); },
+    'lote-interesa': () => { const E = C.E, ids = [...E.elegidosQ]; ids.forEach((id) => { if (q(id).etapa === 'nuevo') q(id).etapa = 'interesa'; }); E.elegidosQ = []; eligiendo = false; C.render(); C.toast(ids.length === 1 ? 'Le avisamos a 1 persona que le interesa.' : `Les avisamos a ${ids.length} personas que le interesan.`); },
     'lote-no': () => dialogoNoSigue([...C.E.elegidosQ]),
-    'lote-limpiar': () => { C.E.elegidosQ = []; C.render(); },
+    'lote-limpiar': () => { C.E.elegidosQ = []; eligiendo = false; C.render(); },
     'frase-cambio': (el) => {
       const b = C.E.borrador, f = el.dataset.f, c = el.dataset.c, re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
       // Se cambia en todo lo que la revisión mira: los campos escritos, los beneficios y las preguntas.
@@ -1092,7 +1118,8 @@
   Object.assign(C.CAMBIOS, {
     'filtro-gente': (el, e) => { C.E.filtroGente = e.target.value; C.render(); },
     'elegir-q': (el) => { const E = C.E, id = el.dataset.id, i = E.elegidosQ.indexOf(id); if (el.checked && i < 0) E.elegidosQ.push(id); if (!el.checked && i >= 0) E.elegidosQ.splice(i, 1); C.render(); },
-    'elegir-todos': (el) => { const E = C.E, a = C.aviso(C.leer().param) || C.aviso('a1'), qs = deAviso(a.id); E.elegidosQ = el.checked ? (E.pestanaQ === 'todos' ? qs : qs.filter((x) => x.etapa === E.pestanaQ)).map((x) => x.id) : []; C.render(); },
+    // Elige las que están a la vista: nadie responde a una postulación que todavía no salió con «Ver más».
+    'elegir-todos': (el) => { C.E.elegidosQ = el.checked ? [...document.querySelectorAll('#app [data-cambio="elegir-q"]')].map((x) => x.dataset.id) : []; C.render(); },
     'motivo-q': () => actualizarLee(),
     'motivo-cierre': (el, e) => {
       const c = C.capaArriba(), caja = c.querySelector('#cierre-lee'), a = C.aviso(caja.dataset.id), b = c.querySelector('#cierre-si');
@@ -1276,7 +1303,7 @@
     },
     postulantes: {
       mejora: ['La lista no muestra nombres ni datos: cada fila dice cuándo postuló, en qué va y si ya se abrió. Ninguna ficha se abre sola: abrir una usa una lectura del día, y la pantalla lo dice antes.', 'Tres decisiones por persona: No sigue, Le interesa e Invitar a entrevista.'],
-      nuevo: ['Las postulaciones más recientes van primero. No hay otro orden, ni se cuentan los requisitos de nadie.', 'Responder no se deshace: le llega a la persona.', 'Vista en columnas por etapa.', 'Elegir varias personas y responder a todas.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
+      nuevo: ['Las postulaciones más recientes van primero. No hay otro orden, ni se cuentan los requisitos de nadie.', 'Responder no se deshace: le llega a la persona.', 'Vista en columnas por etapa.', '«Elegir varias» saca las casillas para responder a varias personas juntas. Solo elige las que están a la vista, y nadie sin abrir sale con su nombre.', '«Es suya»: la postulación que hizo quien mira antes de sumarse al negocio. La ve, pero la atiende otra persona de su equipo.', 'Trae una página y «Ver más postulaciones» hasta la última.', 'Si el aviso tiene más de una opción de pago, cada fila dice a cuál postuló.', 'Notas privadas y etiquetas.', '«Cuántas tenía abiertas»: dice qué tan enfocada está la persona.', 'El motivo de «No sigue» sale de una lista y se ve la frase exacta que leerá.', 'El chat frena cualquier pedido de pago.'],
       decidir: ['¿Las notas privadas las ve todo el equipo o solo quien las escribe?'],
     },
     publicar: {
