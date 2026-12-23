@@ -8,6 +8,8 @@
 //   «no pudimos mostrar esta página» ni la de «esta página no existe» (esas también llevan el Marco y un
 //   título, y pasarían la revisión sin que nadie viera que la ruta no cargó);
 // - dice Coddvisor Talento, la línea de servicio privado y el enlace al libro, y tiene un título;
+// - tiene una sola franja de siete tonos a la vista: al pie de la portada, si la página la pone, o de la
+//   cabecera; y la firma, la portada, la página y el pie empiezan en el mismo borde (R36);
 // - pasa axe en claro y en oscuro.
 //
 // Que `DONDE` tenga TODAS las rutas del enrutador, y solo esas, lo comprueba src/rutas-por-quien.test.ts
@@ -20,7 +22,7 @@
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import { api, entrarComo, otraPagina, type Perfil } from "./escenario.ts";
 import { ORIGEN } from "./personas.ts";
 import { PERSONAS_DE_LAS_RUTAS as PERSONAS } from "./personas-de-las-rutas.ts";
@@ -179,6 +181,59 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
   };
 }
 
+/**
+ * La franja y la portada (RF-TAL-19, EX-17, R36). La portada la pone la página, no la raíz: una que la
+ * olvide, que la ponga dentro de su columna o que deje la franja de la cabecera a la vista se ve rota.
+ */
+async function revisarPortada(page: Page, ponePortada: boolean, donde: string) {
+  await expect(page.getByRole("heading", { level: 1 }), `${donde}: un solo título`).toHaveCount(1);
+  const franjas = page.locator("[aria-hidden='true']:has(> span:nth-child(7)):visible");
+  const deArriba = await franjas.evaluateAll((es) =>
+    es
+      .filter((e) => e.closest("header, [data-portada]"))
+      .map((e) => ({
+        dePortada: e.closest("[data-portada]") !== null,
+        tonos: new Set([...e.children].map((c) => getComputedStyle(c).backgroundColor)).size,
+      })),
+  );
+  expect(deArriba, `${donde}: una sola franja`).toEqual([{ dePortada: ponePortada, tonos: 7 }]);
+  if (!ponePortada) return;
+  const borde = (l: Locator) =>
+    l.evaluate((e) => {
+      const { left } = e.getBoundingClientRect();
+      return left + Number.parseFloat(getComputedStyle(e).paddingLeft);
+    });
+  const portada = page.locator("main > [data-portada]");
+  const ancho = page.viewportSize()?.width;
+  expect((await portada.boundingBox())?.width, `${donde}: la portada va a todo el ancho`).toBe(
+    ancho,
+  );
+  // El borde común es el de la caja de la portada, no el del título: en la de una persona van primero sus
+  // iniciales. Lo primero que se ve en ella (el título, «Volver» o las iniciales) empieza justo ahí.
+  const caja = portada.locator("[data-tema='oscuro'] > div");
+  const comun = await borde(caja);
+  const loPrimero = await caja.evaluate((e) =>
+    Math.min(
+      ...[...e.querySelectorAll("*")]
+        .filter(
+          (x) =>
+            x.matches("svg") ||
+            [...x.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
+        )
+        .map((x) => x.getBoundingClientRect())
+        .filter((c) => c.width > 0)
+        .map((c) => c.left),
+    ),
+  );
+  expect(loPrimero, `${donde}: la portada empieza en el borde de la página`).toBe(comun);
+  for (const [cual, elemento] of [
+    ["la firma", page.getByRole("banner").getByRole("link").first()],
+    ["la página", page.locator("main > [data-portada] + div")],
+    ["el libro", page.getByRole("contentinfo").getByRole("link").first()],
+  ] as const)
+    expect(await borde(elemento), `${donde}: ${cual} empieza donde la portada`).toBe(comun);
+}
+
 /** Abre una página y revisa el Marco a los dos anchos y axe en claro y en oscuro. */
 async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: string) {
   const direccion = direccionDe(visita.camino, datos);
@@ -211,6 +266,7 @@ async function revisarLaRuta(page: Page, visita: Visita, datos: Datos, quien: st
     } catch (falta) {
       throw new Error(`${donde}, a ${ancho}: falta algo del Marco. ${String(falta)}`);
     }
+    await revisarPortada(page, DONDE[visita.camino]?.portada === true, `${donde}, a ${ancho}`);
   }
   await revisarConAxe(page, donde);
 }

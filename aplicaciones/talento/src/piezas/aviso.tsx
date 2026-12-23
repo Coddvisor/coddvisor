@@ -35,7 +35,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { textoDelFallo } from "../fallo.ts";
 import { frase } from "../formato.ts";
 import { olvidarAviso } from "../lo-cargado.ts";
-import { detalleDeOpcion, partesDelSueldo, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
+import { cifraDelSueldo, detalleDeOpcion, resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { ReportarAviso } from "../reportar.tsx";
 import { miPerfil, perfilCompleto } from "../rutas/perfil.tsx";
 import { PUBLICADO } from "./tarjeta-de-aviso.tsx";
@@ -70,7 +70,7 @@ export function AvisoAbierto({
 }) {
   const cuenta = useCuentaQueMira();
   const primera = a.opciones[0];
-  const sueldo = primera ? partesDelSueldo(primera) : null;
+  const sueldo = primera ? cifraDelSueldo(primera) : null;
   return (
     <Pila>
       {compacto ? (
@@ -81,7 +81,7 @@ export function AvisoAbierto({
           volver={{ texto: texto("talento.publico.volver"), href: "/" }}
         />
       )}
-      {sueldo ? <Cifra numero={sueldo.monto} unidad={sueldo.unidad} /> : null}
+      {sueldo ? <Cifra {...sueldo} /> : null}
       <Pila espacio="chico">
         <Parrafo>{a.nombrePublico ?? texto("talento.publico.negocio_persona")}</Parrafo>
         {a.razonSocial ? (

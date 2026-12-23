@@ -16,6 +16,15 @@ const caminos = [
   ),
 ];
 
+/** Las que dicen que ponen su portada (menu.ts). */
+const conPortada = [
+  ...new Set(
+    Object.values(router.routesById)
+      .filter((r) => r.options.staticData?.portada === true)
+      .map((r) => r.fullPath),
+  ),
+];
+
 describe("RF-TAL-19: la tabla de quién mira cada ruta coincide con el enrutador", () => {
   it("RF-TAL-19: se leyó el enrutador entero", () => {
     for (const camino of ["/", "/entrar", "/cuenta", "/avisos", "/mis-postulaciones", "/equipo"])
@@ -24,7 +33,7 @@ describe("RF-TAL-19: la tabla de quién mira cada ruta coincide con el enrutador
   });
 
   it("RF-TAL-19: cada ruta del enrutador dice quién la ve, y la tabla no trae rutas que ya no existen", () => {
-    expect(faltasDeLaTabla(caminos)).toEqual([]);
+    expect(faltasDeLaTabla(caminos, conPortada)).toEqual([]);
   });
 
   it("RF-TAL-19, control: una ruta nueva sin declarar, y una que ya no existe, se frenan y dicen cuál", () => {
@@ -36,6 +45,10 @@ describe("RF-TAL-19: la tabla de quién mira cada ruta coincide con el enrutador
       expect.stringContaining("IDENTIFICADOR"),
     ]);
     expect(faltasDeLaTabla(declaradas.filter((c) => c !== "/perfil"))).toEqual([
+      expect.stringContaining("/perfil"),
+    ]);
+    // Una página que estrena su portada y no lo dice en la tabla: la prueba de punta a punta no la mediría.
+    expect(faltasDeLaTabla(declaradas, ["/", "/perfil"])).toEqual([
       expect.stringContaining("/perfil"),
     ]);
   });

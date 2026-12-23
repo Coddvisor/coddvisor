@@ -60,6 +60,7 @@ const SOLO_EN_LOS_TOKENS = new Set([
   // La franja de la marca, de izquierda a derecha: siete papeles que apuntan a los valores de la paleta.
   // La marca la dice como un solo degradado (--franja), no como siete colores con nombre.
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => `color.brand-stripe-${n}`),
+  "color.brand-stripe-line", // la línea que la separa de un bloque cobalto: el fondo o el borde de control
   // La noche de las pantallas de entrada (EX-17, EX-18): la luz del cielo, el vidrio de la tarjeta y el
   // halo del gato. Son valores de la paleta con transparencia, y cada uno dice de cuál sale
   // ($extensions.coddvisor.de): la marca no nombra la luz, como no nombra la franja.
@@ -182,6 +183,42 @@ describe("EX-17: los tokens y marca/colores.css dicen lo mismo", () => {
       });
     }
     assert.equal(px(await tokens(), "line.brand-stripe"), 4);
+  });
+
+  // R36: la franja al pie de una portada cobalto. Su primer tono es el mismo cobalto: sin una línea que lo
+  // separe del bloque, la franja se ve de seis.
+  it("la línea que separa la franja de un bloque cobalto tiene su medida, y es más delgada que la franja", async () => {
+    const t = await tokens();
+    assert.equal(px(t, "line.brand-stripe-gap"), 2);
+    assert.isBelow(px(t, "line.brand-stripe-gap"), px(t, "line.brand-stripe"));
+  });
+
+  it("la línea de la franja es el fondo de la página en claro y el borde de control en oscuro", async () => {
+    // En oscuro el fondo de la página casi iguala al cobalto: con él la línea no se vería.
+    assert.deepEqual(
+      Object.fromEntries(
+        await Promise.all(
+          temas.map(async (tema) => {
+            const t = await tokens(tema);
+            const linea = hex(t, "color.brand-stripe-line");
+            return [
+              tema,
+              ["background", "border-control"].filter((c) => hex(t, `color.${c}`) === linea),
+            ];
+          }),
+        ),
+      ),
+      { claro: ["background"], oscuro: ["border-control"] },
+    );
+  });
+
+  it("el ancho común de las pantallas y el del campo del número de contribuyente tienen su nombre", async () => {
+    const t = await tokens();
+    // 960 px de contenido y 32 a cada lado: entre la página angosta y la ancha.
+    assert.equal(px(t, "size.content-common"), 1024);
+    assert.isAbove(px(t, "size.content-common"), px(t, "size.content-narrow"));
+    assert.isBelow(px(t, "size.content-common"), px(t, "size.content-wide"));
+    assert.equal(px(t, "size.tax-id-field"), 240);
   });
 
   it("las sombras y la luz de la tarjeta, que la marca no tiene, cambian en el modo oscuro", async () => {

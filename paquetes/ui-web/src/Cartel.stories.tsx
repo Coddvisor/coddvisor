@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { Cartel } from "./Cartel.tsx";
+import { IconoLibro } from "./Iconos.tsx";
 import { Marco } from "./Marco.tsx";
 import { Pagina } from "./Pagina.tsx";
 import { Parrafo, Titulo } from "./Texto.tsx";
@@ -36,7 +37,7 @@ const meta: Meta<typeof Cartel> = {
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
         textoSaltar="Ir al contenido"
         hrefInicio="#inicio"
-        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "#libro" }]}
+        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "#libro", icono: <IconoLibro /> }]}
       >
         <Pagina>
           <Titulo>El cartel para su puerta</Titulo>

@@ -1,6 +1,13 @@
 // La carga, el error y lo que no existe: dentro del Marco, en palabras del
 // dueño y con un paso que la persona puede tocar (EX-04). Cada uno es una
 // pantalla vacía (Vacio) con su ícono, y el título es el h1 de la página.
+//
+// Ninguno lleva portada: lo que ella dice (un nombre, un puesto) es justo lo que
+// no llegó, y la franja vuelve a la cabecera (R36). Por eso cada uno va en una
+// Pagina con el ancho de su ruta: una página con portada pone la suya, y al fallar
+// no alcanzó a ponerla. Si ya están dentro de una, manda esa. La página cuya
+// portada no depende de lo que se pide la pone también mientras carga, en su
+// `pendingComponent`, como el inicio: así nada salta al llegar los datos.
 import { existe, texto } from "@coddvisor/textos";
 import {
   Anuncio,
@@ -9,18 +16,28 @@ import {
   IconoAlerta,
   IconoBuscar,
   IconoEscudo,
+  Pagina,
   Parrafo,
   Vacio,
 } from "@coddvisor/ui-web";
-import { useRouter } from "@tanstack/react-router";
+import { useMatches, useRouter } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { BotonALaPagina } from "./enlaces.ts";
 import { YA_NO_TIENE_ACCESO } from "./negocio.ts";
 
+/** La Pagina de la ruta donde está la persona, con su ancho. */
+function EnSuPagina({ children }: { readonly children: ReactNode }) {
+  const ancho = useMatches({ select: (m) => m.at(-1)?.staticData?.ancho });
+  return <Pagina ancho={ancho}>{children}</Pagina>;
+}
+
 export function Cargando() {
   return (
-    <Anuncio>
-      <Parrafo tono="suave">{texto("talento.cargando")}</Parrafo>
-    </Anuncio>
+    <EnSuPagina>
+      <Anuncio>
+        <Parrafo tono="suave">{texto("talento.cargando")}</Parrafo>
+      </Anuncio>
+    </EnSuPagina>
   );
 }
 
@@ -34,20 +51,24 @@ export function ErrorDeLaPagina({ error }: { error: unknown }) {
   // La cuenta ya no es parte del negocio activo: no hay qué reintentar, se va a su cuenta.
   if (clave === YA_NO_TIENE_ACCESO)
     return (
-      <Vacio nivel={1} icono={<IconoEscudo />} titulo={texto("talento.sin_acceso.titulo")}>
-        <AvisoDeError>{texto(clave)}</AvisoDeError>
-        <BotonALaPagina to="/cuenta" intent="secundario" ancho="completo">
-          {texto("talento.sin_acceso.elegir_otro")}
-        </BotonALaPagina>
-      </Vacio>
+      <EnSuPagina>
+        <Vacio nivel={1} icono={<IconoEscudo />} titulo={texto("talento.sin_acceso.titulo")}>
+          <AvisoDeError>{texto(clave)}</AvisoDeError>
+          <BotonALaPagina to="/cuenta" intent="secundario" ancho="completo">
+            {texto("talento.sin_acceso.elegir_otro")}
+          </BotonALaPagina>
+        </Vacio>
+      </EnSuPagina>
     );
   return (
-    <Vacio nivel={1} icono={<IconoAlerta />} titulo={texto("talento.error.titulo")}>
-      <AvisoDeError>{texto(clave)}</AvisoDeError>
-      <Boton intent="secundario" ancho="completo" onClick={() => router.invalidate()}>
-        {texto("talento.error.reintentar")}
-      </Boton>
-    </Vacio>
+    <EnSuPagina>
+      <Vacio nivel={1} icono={<IconoAlerta />} titulo={texto("talento.error.titulo")}>
+        <AvisoDeError>{texto(clave)}</AvisoDeError>
+        <Boton intent="secundario" ancho="completo" onClick={() => router.invalidate()}>
+          {texto("talento.error.reintentar")}
+        </Boton>
+      </Vacio>
+    </EnSuPagina>
   );
 }
 
@@ -57,22 +78,26 @@ export function ErrorDeLaPagina({ error }: { error: unknown }) {
  */
 export function AvisoNoEsta() {
   return (
-    <Vacio nivel={1} icono={<IconoBuscar />} titulo={texto("talento.enlace.no_esta")}>
-      <Parrafo>{texto("talento.enlace.no_esta_descripcion")}</Parrafo>
-      <BotonALaPagina to="/" intent="secundario" ancho="completo">
-        {texto("talento.no_existe.ir_a_los_avisos")}
-      </BotonALaPagina>
-    </Vacio>
+    <EnSuPagina>
+      <Vacio nivel={1} icono={<IconoBuscar />} titulo={texto("talento.enlace.no_esta")}>
+        <Parrafo>{texto("talento.enlace.no_esta_descripcion")}</Parrafo>
+        <BotonALaPagina to="/" intent="secundario" ancho="completo">
+          {texto("talento.no_existe.ir_a_los_avisos")}
+        </BotonALaPagina>
+      </Vacio>
+    </EnSuPagina>
   );
 }
 
 export function NoExiste() {
   return (
-    <Vacio nivel={1} icono={<IconoBuscar />} titulo={texto("talento.no_existe.titulo")}>
-      <AvisoDeError>{texto("identidad.errores.no_encontrado")}</AvisoDeError>
-      <BotonALaPagina to="/" intent="secundario" ancho="completo">
-        {texto("talento.no_existe.ir_a_los_avisos")}
-      </BotonALaPagina>
-    </Vacio>
+    <EnSuPagina>
+      <Vacio nivel={1} icono={<IconoBuscar />} titulo={texto("talento.no_existe.titulo")}>
+        <AvisoDeError>{texto("identidad.errores.no_encontrado")}</AvisoDeError>
+        <BotonALaPagina to="/" intent="secundario" ancho="completo">
+          {texto("talento.no_existe.ir_a_los_avisos")}
+        </BotonALaPagina>
+      </Vacio>
+    </EnSuPagina>
   );
 }
