@@ -132,7 +132,7 @@ export const papelesDeLaFranja = [
  */
 export const marco = tv({
   slots: {
-    raiz: "min-h-dvh flex flex-col bg-background text-foreground font-sans text-body leading-body",
+    raiz: "group/marco min-h-dvh flex flex-col bg-background text-foreground font-sans text-body leading-body",
     // «Ir al contenido»: oculto hasta que llega el foco del teclado.
     saltar: [
       "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-10",
@@ -162,7 +162,9 @@ export const marco = tv({
     nombre: "text-body font-medium",
     producto:
       "hidden tablet:inline text-card-title-wide font-medium tracking-card-title whitespace-nowrap",
-    franja: "flex h-(--line-brand-stripe)",
+    // La franja cierra el bloque oscuro de arriba. Si la página trae su portada, el bloque sigue hasta el pie
+    // de la portada y la franja es la de ella. En un navegador sin `:has()` se ven las dos.
+    franja: "flex h-(--line-brand-stripe) group-has-[[data-portada]]/marco:hidden",
     // El menú del lado en la cabecera, desde la computadora; en el teléfono va en la barra de abajo.
     menu: "max-desktop:hidden flex items-center gap-1",
     enlaceDelMenu: [
@@ -1059,7 +1061,7 @@ export const listaConBarras = tv({
  */
 export const iniciales = tv({
   base: [
-    "inline-grid place-items-center shrink-0 rounded-pill bg-foreground text-background",
+    "inline-grid place-items-center shrink-0 rounded-pill",
     "font-sans font-medium select-none [&>svg]:shrink-0",
   ],
   variants: {
@@ -1067,8 +1069,13 @@ export const iniciales = tv({
       normal: "size-control-sm text-label [&>svg]:size-icon-sm",
       grande: "size-control text-lead [&>svg]:size-icon-md",
     },
+    // La suave es para la portada: a la vista ya está la fuerte, la del menú de la cuenta.
+    tono: {
+      fuerte: "bg-foreground text-background",
+      suave: "border border-border-strong bg-secondary text-foreground",
+    },
   },
-  defaultVariants: { tamano: "normal" },
+  defaultVariants: { tamano: "normal", tono: "fuerte" },
 });
 export type PropsDeIniciales = VariantProps<typeof iniciales>;
 
@@ -1193,34 +1200,65 @@ export const vacio = tv({
 /**
  * El encabezado de una página (EX-08): «Volver» arriba, si lo hay; el título y, a su lado, las acciones;
  * debajo, la bajada. En el teléfono, una columna, y las acciones a todo el ancho. La portada es un bloque
- * oscuro a todo el ancho, con el título grande, que sigue a la cabecera.
+ * oscuro a todo el ancho, con el título grande, que sigue a la cabecera y termina en la franja de la marca:
+ * una línea fina la separa del bloque, porque su primer tono es el mismo cobalto (RF-TAL-19, EX-17).
  */
 export const encabezado = tv({
   slots: {
     raiz: "flex flex-col gap-2",
-    dentro: "flex flex-col gap-2",
+    // La portada: el bloque oscuro (data-tema="oscuro") y, al pie, la franja. La franja queda fuera del
+    // bloque para que su línea siga el modo de la página.
+    bloque: "bg-card text-foreground",
+    dentro: [
+      "mx-auto w-full max-w-content-wide px-4 tablet:px-6 wide:px-8",
+      "desktop:flex desktop:items-center desktop:gap-12",
+    ],
+    cuerpo: "flex flex-col min-w-0 flex-1",
+    franja: [
+      "flex box-content h-(--line-brand-stripe)",
+      "border-y-(length:--line-brand-stripe-gap) border-brand-stripe-line",
+    ],
     // «Volver» es un botón discreto: aquí solo va su lugar.
     volver: "-my-2",
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
+    // La persona de la página: sus iniciales, si hay sitio, junto a qué página es y su nombre.
+    conPersona: "flex items-center gap-4 min-w-0",
+    iniciales: "max-tablet:hidden",
+    persona: "flex flex-col min-w-0",
+    pagina: "m-0 text-label text-subtle-foreground",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
-    bajada: "m-0 text-pretty text-muted-foreground wrap-anywhere",
+    bajada: "m-0 text-pretty wrap-anywhere",
+    // Lo que explica la portada alta, tras una línea. En el teléfono no va: la página empieza antes.
+    lado: "max-desktop:hidden shrink-0 w-aside border-l border-border-strong ps-8",
   },
   variants: {
     portada: {
-      false: { titulo: "text-h1", bajada: "text-body leading-body" },
-      true: {
-        raiz: "bg-card text-foreground",
-        dentro: [
-          "mx-auto w-full max-w-content-wide gap-4",
-          "px-4 pt-6 pb-4 tablet:px-6 tablet:pt-8 tablet:pb-6 wide:px-8 wide:pt-12 wide:pb-8",
-        ],
+      no: { titulo: "text-h1", bajada: "text-body leading-body text-muted-foreground" },
+      baja: {
+        dentro: "pt-2 pb-3 tablet:pt-4 tablet:pb-6",
+        cuerpo: "gap-1 tablet:gap-2",
+        bajada: "text-subtle-foreground",
+      },
+      alta: {
+        dentro: "pt-3 pb-6 tablet:pt-6 tablet:pb-8 desktop:pt-8 desktop:pb-12",
+        cuerpo: "gap-4",
         titulo: "text-h1 desktop:text-h1-wide",
-        bajada: "text-lead desktop:text-lead-wide",
+        bajada: "text-lead desktop:text-lead-wide text-subtle-foreground",
       },
     },
+    // El nombre de una persona va en el tamaño de un título, no en el de un anuncio.
+    dePersona: { true: {}, false: {} },
   },
-  defaultVariants: { portada: false },
+  compoundVariants: [
+    { portada: "baja", dePersona: true, class: { titulo: "text-h1", bajada: "text-small" } },
+    {
+      portada: "baja",
+      dePersona: false,
+      class: { titulo: "text-h1 desktop:text-h1-wide", bajada: "text-body desktop:text-lead" },
+    },
+  ],
+  defaultVariants: { portada: "no", dePersona: false },
 });
 export type PropsDeEncabezado = VariantProps<typeof encabezado>;
 

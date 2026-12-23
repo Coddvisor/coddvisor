@@ -504,21 +504,29 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(solo, "<p");
   });
 
-  it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada", () => {
-    const h = html(
-      <Encabezado portada titulo="Trabajos cerca de usted" bajada="Sin pagar nada." />,
-    );
-    assert.match(h, /^<div[^>]*data-tema="oscuro"[^>]*class="[^"]*bg-card/);
-    assert.match(
-      h,
-      /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
-    );
+  it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada, baja y alta", () => {
+    for (const portada of ["baja", "alta"] as const) {
+      const h = html(
+        <Encabezado portada={portada} titulo="Trabajos cerca de usted" bajada="Sin pagar nada." />,
+      );
+      assert.match(
+        h,
+        new RegExp(
+          `^<div data-portada="${portada}"[^>]*><div[^>]*data-tema="oscuro"[^>]*class="[^"]*bg-card`,
+        ),
+      );
+      assert.match(
+        h,
+        /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
+      );
+      assert.match(h, /<p[^>]*>Sin pagar nada\.<\/p>/);
+    }
   });
 
   it("EX-08, EX-17: la portada lleva su rótulo arriba del título, en la letra de máquina, y sin rótulo no deja nada", () => {
     const h = html(
       <Encabezado
-        portada
+        portada="alta"
         antetitulo="Muestre su talento"
         titulo="Trabajos cerca de usted"
         bajada="Sin pagar nada."
@@ -528,7 +536,57 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<p[^>]*class="[^"]*font-mono[^"]*uppercase[^"]*"[^>]*>Muestre su talento<\/p>.*<h1/s,
     );
-    assert.notInclude(html(<Encabezado portada titulo="Trabajos" />), "uppercase");
+    assert.notInclude(html(<Encabezado portada="alta" titulo="Trabajos" />), "uppercase");
+  });
+
+  it("EX-17, RF-TAL-19: la franja de siete papeles cierra la portada por abajo, fuera del bloque oscuro, para que su línea siga el modo de la página", () => {
+    const h = html(<Encabezado portada="baja" titulo="Quienes postulan" />);
+    const papeles = [...h.matchAll(/bg-brand-stripe-(\d)/g)].map((m) => m[1]);
+    assert.deepEqual(papeles, ["1", "2", "3", "4", "5", "6", "7"]);
+    // El bloque oscuro se cierra antes de la franja, que es lo último y solo decora.
+    assert.match(
+      h,
+      /<\/h1>(?:<\/div>){4}<div aria-hidden="true" class="[^"]*border-brand-stripe-line/,
+    );
+    assert.notInclude(html(<Encabezado titulo="Quienes postulan" />), "bg-brand-stripe");
+  });
+
+  it("RF-TAL-19, EX-17: con una portada en la página, la cabecera suelta su franja, para que haya una sola", () => {
+    // La cabecera la esconde sola, con lo que hay en la página: nadie se lo avisa (`:has()`).
+    const h = marcoNuevo(<Encabezado portada="baja" titulo="Quienes postulan" />);
+    const franja = /<header.*?(<div aria-hidden="true"[^>]*>)<span[^>]*bg-brand-stripe-1/s.exec(h);
+    assert.include(franja?.[1] ?? "", "group-has-[[data-portada]]/marco:hidden");
+    assert.match(h, /<div class="group\/marco /);
+  });
+
+  it("EX-08, EX-18: la portada de una persona dice qué página es, su nombre y su dato, con sus iniciales, que no se anuncian", () => {
+    const h = html(
+      <Encabezado
+        portada="baja"
+        persona="Ana Flores Rojas"
+        antetitulo="Mi cuenta"
+        titulo="Ana Flores Rojas"
+        bajada="ana@ejemplo.pe"
+      />,
+    );
+    assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>AF<\/span>/);
+    assert.match(h, /Mi cuenta<\/p><h1[^>]*>Ana Flores Rojas<\/h1>.*<p[^>]*>ana@ejemplo\.pe<\/p>/s);
+    // El nombre no va en el tamaño del título de una portada: no es un anuncio, es quién es.
+    assert.notInclude(h, "text-h1-wide");
+    assert.notInclude(h, "uppercase");
+  });
+
+  it("EX-08: la portada alta lleva a un lado lo que explica la página, después del título y sus botones", () => {
+    const h = html(
+      <Encabezado
+        portada="alta"
+        titulo="Encuentre gente para su negocio."
+        bajada="Registre su negocio."
+        acciones={<Boton>Entrar</Boton>}
+        lado={<p>Tres pasos</p>}
+      />,
+    );
+    assert.match(h, /<\/h1>.*Registre su negocio\..*Entrar<\/button>.*<p>Tres pasos<\/p>/s);
   });
 
   it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {

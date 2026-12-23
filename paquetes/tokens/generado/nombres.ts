@@ -16,6 +16,7 @@ export const variables = [
   "--brand-stripe-5",
   "--brand-stripe-6",
   "--brand-stripe-7",
+  "--brand-stripe-line",
   "--card",
   "--card-foreground",
   "--card-highlight",

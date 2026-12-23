@@ -45,6 +45,25 @@ test("EX-17: la cabecera y el pie son oscuros también en el modo claro, y la fr
   await expect(franja.locator("span")).toHaveCount(7);
 });
 
+test("EX-17, RF-TAL-19: hay una sola franja a la vista: la de la cabecera o, si la página tiene portada, la de la portada", async ({
+  page,
+}) => {
+  const aLaVista = page.locator("[aria-hidden='true']:has(> span:nth-child(7)):visible");
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await abrir(page, TITULO, "ConContenido");
+    await expect(aLaVista).toHaveCount(1);
+    await abrir(page, TITULO, "ConPortada");
+    await expect(aLaVista).toHaveCount(1);
+    // La cabecera y la portada quedan como un solo bloque, sin nada en medio.
+    const cabecera = await page.locator("header").boundingBox();
+    const portada = await page.locator("[data-portada]").boundingBox();
+    expect(portada?.y).toBe((cabecera?.y ?? 0) + (cabecera?.height ?? 0));
+    const franja = await aLaVista.boundingBox();
+    expect(franja?.y ?? 0).toBeGreaterThan(portada?.y ?? 0);
+  }
+});
+
 test("RF-TAL-19: la firma dice «Coddvisor Talento» en texto en el teléfono, y el logotipo y «Talento» en la computadora", async ({
   page,
 }) => {

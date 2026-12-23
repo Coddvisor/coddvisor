@@ -212,7 +212,7 @@ describe("ui-recetas: el texto de una persona parte sus palabras largas", () => 
   // (EX-18). La prueba de punta a punta de Talento lo mide en una pantalla; esta lo guarda en el catálogo,
   // donde lo comparten las demás aplicaciones, en las dos formas del encabezado.
   it("EX-18: el título y la bajada del encabezado, normal y de portada, parten palabras largas", () => {
-    for (const portada of [false, true]) {
+    for (const portada of ["no", "baja", "alta"] as const) {
       const e = encabezado({ portada });
       for (const slot of ["titulo", "bajada"] as const)
         assert.include(e[slot]().split(/\s+/), "wrap-anywhere", `${slot}, portada=${portada}`);

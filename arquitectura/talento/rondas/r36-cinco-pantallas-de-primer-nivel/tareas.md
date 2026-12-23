@@ -26,9 +26,9 @@ vez.
   el libro del pie lo usan. Cumple: EX-18, EX-08.
   Hecho cuando: en `componentes.test.tsx` mide 48 px, lleva ícono y no
   subraya. (hecha por FA, 2026-12-23)
-- [ ] T6 La portada: baja, alta, con persona y con la franja al pie.
+- [x] T6 La portada: baja, alta, con persona y con la franja al pie.
   Necesita: T4, T5. Cumple: RF-TAL-19, EX-08, EX-17.
-  Hecho cuando: `encabezado.e2e.ts` ve los siete tonos en claro y en oscuro.
+  Hecho cuando: `encabezado.e2e.ts` ve los siete tonos en claro y en oscuro. (hecha por FA, 2026-12-23)
 - [ ] T7 `Cifra` con partes, para el sueldo. Cumple: EX-08.
   Hecho cuando: un monto de nueve cifras no se sale a 320 px, en su prueba.
 - [ ] T8 `ListaDeFilas` de acceso, con ícono y flecha. Cumple: EX-08, EX-18.

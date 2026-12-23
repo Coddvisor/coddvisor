@@ -13,6 +13,7 @@
   --brand-stripe-5: var(--palette-amber-light);
   --brand-stripe-6: var(--palette-amber);
   --brand-stripe-7: var(--palette-amber-toasted);
+  --brand-stripe-line: var(--background);
   --breakpoint-desktop: 61.25rem;
   --breakpoint-tablet: 47.5rem;
   --breakpoint-wide: 75rem;
@@ -277,6 +278,7 @@
     --brand-stripe-5: var(--palette-amber-light);
     --brand-stripe-6: var(--palette-amber);
     --brand-stripe-7: var(--palette-amber-toasted);
+    --brand-stripe-line: var(--border-control);
     --card: var(--palette-cobalt);
     --card-foreground: var(--foreground);
     --card-highlight: #ffffff0f;
@@ -338,6 +340,7 @@
   --brand-stripe-5: var(--palette-amber-light);
   --brand-stripe-6: var(--palette-amber);
   --brand-stripe-7: var(--palette-amber-toasted);
+  --brand-stripe-line: var(--border-control);
   --card: var(--palette-cobalt);
   --card-foreground: var(--foreground);
   --card-highlight: #ffffff0f;

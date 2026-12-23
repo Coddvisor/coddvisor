@@ -80,6 +80,23 @@ export const ConContenido: StoryObj<typeof Marco> = {
   },
 };
 
+/** Una página con portada: la cabecera y la portada son un solo bloque, con una sola franja, al pie. */
+export const ConPortada: StoryObj<typeof Marco> = {
+  render: () => (
+    <Marco {...BASE}>
+      <Encabezado
+        portada="baja"
+        volver={{ texto: "Volver a los trabajos", href: "#trabajos" }}
+        titulo="Ayudante de cocina"
+        bajada="Pollería El Buen Sabor"
+      />
+      <Pagina>
+        <Parrafo>Lo que dice la página, debajo de su portada.</Parrafo>
+      </Pagina>
+    </Marco>
+  ),
+};
+
 export const LaVisita: StoryObj<typeof Marco> = {
   render: () => (
     <ConNavegacion

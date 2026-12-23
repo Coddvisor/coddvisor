@@ -203,7 +203,7 @@ function Disposicion() {
     >
       {datos.portada ? (
         <Encabezado
-          portada
+          portada="alta"
           antetitulo={datos.portada.antetitulo ? texto(datos.portada.antetitulo) : undefined}
           titulo={texto(datos.portada.titulo)}
           bajada={texto(datos.portada.bajada)}
