@@ -259,7 +259,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   vacía: la siembra llega con los textos (T99). Necesita: T16.
   Cumple: RF-TAL-34.
   Hecho cuando: los casos de versiones de T16 pasan. (hecha por FA, 2026-12-23)
-- [ ] T18 Las aceptaciones (fila 5): `empleo.terminos_aceptados`, de clase
+- [x] T18 Las aceptaciones (fila 5): `empleo.terminos_aceptados`, de clase
   `persona` (la cuenta en vez del negocio, clave `(id)`, sellos sin
   `creado_por`), guarda versión, cuándo y `olvidado_en`;
   `empleo.terminos_aceptados_por_negocio`, un libro, guarda negocio, versión
@@ -269,7 +269,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   una regla exige que se aceptó cuando la versión ya regía. Necesita: T17.
   Cumple: RF-TAL-34.
   Hecho cuando: `terminos-estados-imposibles.test.ts` pasa y sus columnas
-  marcadas están en el inventario.
+  marcadas están en el inventario. (hecha por FA, 2026-12-23)
 - [ ] T19 La prueba que falla de aceptar:
   `paquetes/base/pruebas/terminos.test.ts`. Aceptar una versión que no rige
   se rechaza. Aceptar dos veces, con el mismo `op_id` o con otro, deja una

@@ -870,6 +870,75 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.silencio FOR EACH STATEMENT 
 -- permisos de coddvisor_app: SELECT
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
 
+-- tabla empleo.terminos_aceptados (clase persona; seguridad por fila: forzada): La parte de los términos que aceptó cada persona que busca trabajo (RF-TAL-34): una por cuenta y versión. La escribe solo empleo.aceptar_terminos_de_persona. Al olvidarla queda sin su cuenta y eliminado.
+create table empleo.terminos_aceptados (
+  id uuid not null,  -- UUIDv7.
+  cuenta_id uuid,  -- La cuenta de quien aceptó. Vacía al olvidarla.
+  terminos_version_id uuid not null,  -- La versión que aceptó.
+  parte text not null,  -- Siempre persona: su llave no deja apuntar a una versión de la parte del negocio.
+  version_vigente_desde timestamp with time zone not null,  -- Desde cuándo rige la versión que aceptó. Es la de la versión: lo exige su llave.
+  olvidado_en timestamp with time zone,  -- Cuándo se olvidó a la persona.
+  creado_en timestamp with time zone not null,  -- Cuándo aceptó. Lo pone la base.
+  actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
+  version integer not null,  -- Sube en cada cambio. La pone la base.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla terminos_aceptados_cuenta_fkey: FOREIGN KEY (cuenta_id) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla terminos_aceptados_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla terminos_aceptados_estado_y_olvido: CHECK ((estado =
+CASE
+    WHEN (olvidado_en IS NULL) THEN 'activo'::text
+    ELSE 'eliminado'::text
+END))
+-- regla terminos_aceptados_olvido: CHECK (((olvidado_en IS NOT NULL) = (cuenta_id IS NULL)))
+-- regla terminos_aceptados_parte_fija: CHECK ((parte = 'persona'::text))
+-- regla terminos_aceptados_pkey: PRIMARY KEY (id)
+-- regla terminos_aceptados_version_fkey: FOREIGN KEY (terminos_version_id, parte, version_vigente_desde) REFERENCES empleo.terminos_version(id, parte, vigente_desde) ON DELETE RESTRICT
+-- regla terminos_aceptados_ya_regia: CHECK ((creado_en >= version_vigente_desde))
+CREATE UNIQUE INDEX terminos_aceptados_pkey ON empleo.terminos_aceptados USING btree (id);
+CREATE UNIQUE INDEX terminos_aceptados_una_por_version ON empleo.terminos_aceptados USING btree (cuenta_id, terminos_version_id) WHERE (cuenta_id IS NOT NULL);
+CREATE INDEX terminos_aceptados_version ON empleo.terminos_aceptados USING btree (terminos_version_id, parte, version_vigente_desde);
+CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.terminos_aceptados FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER lo_aceptado_no_cambia BEFORE UPDATE OF terminos_version_id, parte, version_vigente_desde ON empleo.terminos_aceptados FOR EACH ROW WHEN ((((old.terminos_version_id IS DISTINCT FROM new.terminos_version_id) OR (old.parte IS DISTINCT FROM new.parte)) OR (old.version_vigente_desde IS DISTINCT FROM new.version_vigente_desde))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
+CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.terminos_aceptados FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON empleo.terminos_aceptados FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON empleo.terminos_aceptados FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- política aislamiento (todo) para public usando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual))) revisando ((NOT ( SELECT nucleo.hay_puerta() AS hay_puerta)) AND (cuenta_id = ( SELECT nucleo.cuenta_actual() AS cuenta_actual)))
+-- política puerta_sin_negocio (todo) para coddvisor_puertas_empleo usando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio) revisando ( SELECT nucleo.puerta_sin_negocio() AS puerta_sin_negocio)
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT, UPDATE
+
+-- tabla empleo.terminos_aceptados_por_negocio (clase libro; seguridad por fila: forzada): La parte de los términos que aceptó cada negocio, con la cláusula de encargo de sus datos (RF-TAL-34): una por negocio y versión, y vale para todos sus integrantes. Libro: solo se anexa. La escribe solo empleo.aceptar_terminos_del_negocio.
+create table empleo.terminos_aceptados_por_negocio (
+  tenant_id uuid not null,  -- El negocio que aceptó.
+  id uuid not null,  -- UUIDv7.
+  terminos_version_id uuid not null,  -- La versión que aceptó.
+  parte text not null,  -- Siempre negocio: su llave no deja apuntar a una versión de la parte de la persona.
+  version_vigente_desde timestamp with time zone not null,  -- Desde cuándo rige la versión que aceptó. Es la de la versión: lo exige su llave.
+  creado_en timestamp with time zone not null,  -- Cuándo aceptó. Lo pone la base.
+  creado_por uuid,  -- Quién aceptó por el negocio. Lo pone la base, y nunca falta.
+  estado text not null default 'activo'::text  -- Siempre activo: un libro solo se anexa. Un error se corrige con un movimiento inverso.
+);
+-- regla terminos_aceptados_por_negocio_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla terminos_aceptados_por_negocio_estado_valido: CHECK ((estado = 'activo'::text))
+-- regla terminos_aceptados_por_negocio_negocio_fkey: FOREIGN KEY (tenant_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla terminos_aceptados_por_negocio_parte_fija: CHECK ((parte = 'negocio'::text))
+-- regla terminos_aceptados_por_negocio_pkey: PRIMARY KEY (tenant_id, id)
+-- regla terminos_aceptados_por_negocio_quien: CHECK ((creado_por IS NOT NULL))
+-- regla terminos_aceptados_por_negocio_una_por_version: UNIQUE (tenant_id, terminos_version_id)
+-- regla terminos_aceptados_por_negocio_version_fkey: FOREIGN KEY (terminos_version_id, parte, version_vigente_desde) REFERENCES empleo.terminos_version(id, parte, vigente_desde) ON DELETE RESTRICT
+-- regla terminos_aceptados_por_negocio_ya_regia: CHECK ((creado_en >= version_vigente_desde))
+CREATE UNIQUE INDEX terminos_aceptados_por_negocio_pkey ON empleo.terminos_aceptados_por_negocio USING btree (tenant_id, id);
+CREATE UNIQUE INDEX terminos_aceptados_por_negocio_una_por_version ON empleo.terminos_aceptados_por_negocio USING btree (tenant_id, terminos_version_id);
+CREATE INDEX terminos_aceptados_por_negocio_version ON empleo.terminos_aceptados_por_negocio USING btree (terminos_version_id, parte, version_vigente_desde);
+CREATE TRIGGER inmutable BEFORE DELETE OR UPDATE ON empleo.terminos_aceptados_por_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON empleo.terminos_aceptados_por_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sello BEFORE INSERT ON empleo.terminos_aceptados_por_negocio FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_libro();
+-- política aislamiento (todo) para public usando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual)) revisando (tenant_id = ( SELECT nucleo.tenant_actual() AS tenant_actual))
+-- permisos de coddvisor_app: SELECT
+-- permisos de coddvisor_libros: INSERT, SELECT
+-- permisos de coddvisor_puertas_empleo: INSERT, SELECT
+
 -- tabla empleo.terminos_version (clase catalogo; seguridad por fila: no): Cada versión de los términos de Coddvisor Talento (RF-TAL-34), por parte y por país. Rige la de fecha más reciente que ya llegó. El texto, tal como lo escribió el abogado, es un documento del catálogo de textos. Una versión no cambia después de nacer, salvo su estado: toda corrección es una versión nueva. La carga una migración.
 create table empleo.terminos_version (
   id uuid not null,  -- UUIDv7.
