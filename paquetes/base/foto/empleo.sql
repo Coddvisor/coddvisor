@@ -521,8 +521,8 @@ create table empleo.operacion (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   op_id uuid not null,  -- El número de la operación, que manda el cliente.
-  tipo text not null,  -- Qué operación fue: guardar_aviso, publicar_aviso, cerrar_aviso, leer_postulaciones, responder, proponer_entrevista, cancelar_entrevista, contacto o escribir_mensaje.
-  resultado_id uuid not null,  -- El identificador de lo que resultó (el aviso).
+  tipo text not null,  -- Qué operación fue: guardar_aviso, publicar_aviso, cerrar_aviso, leer_postulaciones, responder, proponer_entrevista, cancelar_entrevista, contacto, escribir_mensaje o aceptar_terminos.
+  resultado_id uuid not null,  -- El identificador de lo que resultó: el aviso en las operaciones de un aviso, la aceptación en aceptar_terminos y, en las demás, lo que dejó su puerta.
   creado_en timestamp with time zone not null,  -- Cuándo se hizo. Lo pone la base.
   creado_por uuid,  -- Quién la hizo. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió. Lo pone la base.
@@ -1136,6 +1136,47 @@ begin
   end if;
   v_hecha := pg_catalog.jsonb_build_object('id', v_id, 'numero', v_version.numero, 'aceptadoEn', v_cuando);
   perform empleo.anotar_operacion_de_persona(v_cuenta, p_op_id, 'aceptar_terminos', v_id, v_huella, v_hecha);
+  return v_hecha;
+end
+$function$
+;
+
+-- Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país (RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no escribe nada: devuelve la primera aceptación (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.aceptar_terminos_del_negocio(p_op_id uuid, p_pais_codigo text, p_numero integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_huella text := empleo.huella(pg_catalog.jsonb_build_object('pais', p_pais_codigo, 'numero', p_numero));
+  v_hecha jsonb;
+  v_version empleo.terminos_version;
+  v_id uuid;
+  v_cuando timestamptz;
+begin
+  perform empleo.revisar_contexto();
+  -- El permiso, antes de responder un op_id ya hecho (como publicar_aviso).
+  perform empleo.revisar_permiso('talento.publicar_avisos', null);
+  v_hecha := empleo.operacion_del_negocio_hecha(p_op_id, 'aceptar_terminos', v_huella);
+  if v_hecha is not null then
+    return v_hecha;
+  end if;
+  v_version := empleo.version_de_los_terminos('negocio', p_pais_codigo);
+  if p_numero is distinct from v_version.numero then
+    raise exception 'La versión que se acepta no es la que rige' using errcode = 'CV194',
+      detail = v_version.numero::text;
+  end if;
+  insert into empleo.terminos_aceptados_por_negocio (tenant_id, id, terminos_version_id, parte, version_vigente_desde)
+    values (v_tenant, nucleo.uuid_nuevo(), v_version.id, v_version.parte, v_version.vigente_desde)
+    on conflict (tenant_id, terminos_version_id) do nothing;
+  -- La suya o la de quien llegó antes: esta orden ya ve lo que el choque esperó.
+  select a.id, a.creado_en into strict v_id, v_cuando from empleo.terminos_aceptados_por_negocio a
+    where a.tenant_id = v_tenant and a.terminos_version_id = v_version.id;
+  v_hecha := pg_catalog.jsonb_build_object('id', v_id, 'numero', v_version.numero, 'aceptadoEn', v_cuando);
+  perform empleo.anotar_operacion_del_negocio(p_op_id, 'aceptar_terminos', v_id, v_huella, v_hecha);
   return v_hecha;
 end
 $function$

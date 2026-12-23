@@ -289,10 +289,10 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   `supabase/postgres` 17. Necesita: T19. Cumple: RF-TAL-34.
   Hecho cuando: los casos de la persona de T19 y la carrera pasan: ninguna
   aceptación queda activa con la cuenta de una persona olvidada.
-- [ ] T21 `empleo.aceptar_terminos_del_negocio(op_id, pais, numero)` (fila 6),
+- [x] T21 `empleo.aceptar_terminos_del_negocio(op_id, pais, numero)` (fila 6),
   que pide `talento.publicar_avisos` (decisión 9) y busca el `op_id` antes de
   revisar si la versión rige. Necesita: T19. Cumple: RF-TAL-34.
-  Hecho cuando: los casos del negocio de T19 pasan.
+  Hecho cuando: los casos del negocio de T19 pasan. (hecha por FA, 2026-12-23)
 - [ ] T22 La carrera
   `aplicaciones/servidor/pruebas/carreras/aceptar-terminos-a-la-vez.test.ts`:
   dos integrantes aceptan a la vez por el negocio, y la misma persona acepta
