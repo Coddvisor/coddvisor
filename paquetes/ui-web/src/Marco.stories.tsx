@@ -31,6 +31,7 @@ const BASE = {
   producto: "Talento",
   logo: gato,
   logotipo,
+  medidasDelLogotipo: { width: 445, height: 67 },
   lineaPrivada: "Servicio privado de Coddvisor. No es del Estado.",
   textoSaltar: "Ir al contenido",
   hrefInicio: "#inicio",

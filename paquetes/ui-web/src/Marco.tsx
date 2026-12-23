@@ -72,6 +72,8 @@ export interface PropsDelMarco {
   readonly logo?: string | undefined;
   /** El logotipo horizontal para fondo oscuro, que reemplaza al gato y al nombre desde la tableta. */
   readonly logotipo?: string | undefined;
+  /** Lo que mide el archivo del logotipo: con eso guarda su sitio mientras llega, y el menú no se corre. */
+  readonly medidasDelLogotipo?: { readonly width: number; readonly height: number } | undefined;
   readonly hrefInicio: string;
   readonly enlacesDelPie: readonly EnlaceDelPieDelMarco[];
   /** El nombre del menú para quien no lo ve: «Menú». */
@@ -102,6 +104,7 @@ export function Marco({
   textoSaltar,
   logo,
   logotipo,
+  medidasDelLogotipo,
   hrefInicio,
   enlacesDelPie,
   nombreDelMenu,
@@ -133,7 +136,9 @@ export function Marco({
             </div>
             <div className={s.cabeceraDentro()}>
               <EnlaceDeLaPagina href={hrefInicio} aria-label={nombre} className={s.firma()}>
-                {conLogotipo ? <img src={logotipo} alt="" className={s.logotipo()} /> : null}
+                {conLogotipo ? (
+                  <img src={logotipo} {...medidasDelLogotipo} alt="" className={s.logotipo()} />
+                ) : null}
                 {logo ? <img src={logo} alt="" className={s.isotipo()} /> : null}
                 {conLogotipo ? <span aria-hidden="true" className={s.divisor()} /> : null}
                 <span className={s.nombre()}>{nombre}</span>

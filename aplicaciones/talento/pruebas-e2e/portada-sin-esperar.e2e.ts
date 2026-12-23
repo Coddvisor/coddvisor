@@ -7,7 +7,7 @@ import type { AvisoPublico, Catalogos } from "@coddvisor/empleo/contratos";
 import { texto } from "@coddvisor/textos";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
-import { retenerLaLectura } from "./mientras-carga.ts";
+import { retenerLaLectura, yaCargo } from "./mientras-carga.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 
 const CUENTA = /\/api\/cuenta(\?|$)/;
@@ -233,6 +233,25 @@ test("EX-20, EX-22, RF-TAL-08: tocar un aviso antes de que llegue la cuenta la e
     menuALaVista(page).getByText(texto("talento.mis_postulaciones.titulo"), { exact: true }),
   ).toBeVisible();
   await contexto.close();
+});
+
+test("EX-20: en la computadora, el logotipo guarda su sitio mientras llega: el menú no se corre", async ({
+  page,
+}) => {
+  await page.setViewportSize(COMPUTADORA);
+  const logotipo = await retenerLaLectura(page, /coddvisor-logotipo-horizontal[^/]*\.svg$/);
+  await page.goto("/", { waitUntil: "commit" });
+  await logotipo.llego;
+  await yaCargo(page);
+  await page.evaluate(() => document.fonts.ready);
+  const izquierda = async () => (await menuALaVista(page).boundingBox())?.x ?? 0;
+  const antes = await izquierda();
+  logotipo.soltar();
+  const imagen = page.getByRole("banner").locator('img[src*="logotipo"]');
+  await expect
+    .poll(() => imagen.evaluate((i) => (i as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  expect(Math.abs((await izquierda()) - antes)).toBeLessThan(1);
 });
 
 /** Baja, para que haya qué desplazar: una pantalla de poco alto. */

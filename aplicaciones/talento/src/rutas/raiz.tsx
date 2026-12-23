@@ -157,6 +157,7 @@ function Disposicion() {
       textoSaltar={texto("talento.marco.saltar")}
       logo={logo}
       logotipo={logotipo}
+      medidasDelLogotipo={{ width: 445, height: 67 }}
       hrefInicio="/"
       enlacesDelPie={[
         {

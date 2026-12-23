@@ -869,6 +869,7 @@ describe("ui-web: los componentes del catálogo", () => {
         textoSaltar="Ir al contenido"
         logo="/gato-fondo-oscuro.svg"
         logotipo="/logotipo-fondo-oscuro.svg"
+        medidasDelLogotipo={{ width: 445, height: 67 }}
         hrefInicio="/"
         enlacesDelPie={[]}
       >
@@ -885,6 +886,8 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<img[^>]*src="\/logotipo-fondo-oscuro.svg"[^>]*class="[^"]*hidden tablet:block/,
     );
+    // Con sus medidas, el logotipo guarda su sitio mientras llega (EX-20).
+    assert.match(h, /<img[^>]*src="\/logotipo-fondo-oscuro.svg"[^>]*width="445" height="67"/);
   });
 
   it("RF-TAL-19: el marco empieza con un enlace para ir al contenido", () => {
