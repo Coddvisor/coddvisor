@@ -72,6 +72,8 @@ export function CampoDeTexto({
 export interface Opcion {
   readonly valor: string;
   readonly texto: string;
+  /** Cuántos hay de esta opción, al lado de su nombre: «Abiertos 3». Solo en Eleccion y GrupoDeCasillas. */
+  readonly cuenta?: string | undefined;
 }
 
 /** Elegir de una lista larga (la zona horaria). Para pocas opciones a la vista van píldoras. */
@@ -289,7 +291,15 @@ function Grupo({
               aria-invalid={error ? true : undefined}
               className={s.control()}
             />
-            <span className={s.texto()}>{o.texto}</span>
+            <span className={s.texto()}>
+              {o.texto}
+              {o.cuenta === undefined ? null : (
+                <>
+                  {" "}
+                  <span className={s.cuenta()}>{o.cuenta}</span>
+                </>
+              )}
+            </span>
           </label>
         ))}
       </div>

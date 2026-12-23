@@ -35,7 +35,11 @@ export {
   type MensajeDeLaConversacion,
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
-export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
+export {
+  CopiarEnlace,
+  copiarAlPortapapeles,
+  type PropsDeCopiarEnlace,
+} from "./CopiarEnlace.tsx";
 export { Dialogo, type PropsDelDialogo } from "./Dialogo.tsx";
 export { DosColumnas, EnElTelefono, type PropsDeDosColumnas } from "./DosColumnas.tsx";
 export { Encabezado, type PropsDelEncabezado } from "./Encabezado.tsx";
@@ -55,6 +59,7 @@ export {
   IconoAlerta,
   IconoBillete,
   IconoBuscar,
+  IconoCorrecto,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
@@ -113,7 +118,13 @@ export { esClicSimple } from "./navegacion.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";
-export { type ColumnaDeTabla, type FilaDeTabla, type PropsDeLaTabla, Tabla } from "./Tabla.tsx";
+export {
+  CeldaConDetalle,
+  type ColumnaDeTabla,
+  type FilaDeTabla,
+  type PropsDeLaTabla,
+  Tabla,
+} from "./Tabla.tsx";
 export { type PropsDeLaTarjetaDeCifra, TarjetaDeCifra } from "./TarjetaDeCifra.tsx";
 export {
   Cifra,

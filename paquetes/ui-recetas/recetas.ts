@@ -603,6 +603,8 @@ export const grupo = tv({
     // Solo en la casilla suelta que trabaja: su reloj, al final de la fila.
     espera: "ms-auto size-icon-md shrink-0",
     texto: "text-body leading-body text-foreground",
+    // Cuántos hay de cada opción. Hereda el color: en la píldora elegida el fondo es la tinta.
+    cuenta: "ms-1 font-regular tabular-nums",
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
   },
@@ -1427,6 +1429,19 @@ export type PropsDePagina = VariantProps<typeof pagina>;
 // La primera columna nunca se angosta más que su mínimo: antes, la tabla se desliza (EX-29). Desde el
 // corte «tablet», donde sobra ancho, solo ella baja de renglón: las demás van en uno, así un estado no
 // se parte. En el teléfono las demás sí bajan de renglón, para dejarle el ancho al nombre de la fila.
+/** Una celda con su dato y, debajo, lo que lo explica, más suave. */
+export const celdaConDetalle = tv({
+  slots: {
+    raiz: "flex flex-col items-start gap-1 text-left",
+    // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
+    dato: "min-w-0 [&>a]:-ms-1",
+    detalle: "text-small leading-small font-regular text-muted-foreground",
+    // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
+    telefono:
+      "[&>a]:-ms-1 tablet:hidden flex flex-col items-start gap-1 text-small leading-small font-regular text-muted-foreground",
+  },
+});
+
 export const tabla = tv({
   slots: {
     caja: ["overflow-x-auto rounded-card border border-border bg-card", FOCO],
