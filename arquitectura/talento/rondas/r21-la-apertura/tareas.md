@@ -239,7 +239,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
 `empleo.exigir_terminos` nace sin que nadie la llame. Pasa por
 `/revision-adversaria`, `revisor-concurrencia` y `revisor-estados-imposibles`.
 
-- [ ] T16 La prueba que falla de los estados imposibles:
+- [x] T16 La prueba que falla de los estados imposibles:
   `paquetes/base/pruebas/terminos-estados-imposibles.test.ts`. Cubre una
   versión 1 que no es de fondo; una versión nueva que rige antes que una
   anterior de su serie; cambiar una versión después de nacer (su fecha, su
@@ -248,7 +248,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   anterior a la fecha desde la que rige su versión; una aceptación sin cuenta
   que no está olvidada; y dos aceptaciones de la misma cuenta o del mismo
   negocio para la misma versión. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las tablas no existen.
+  Hecho cuando: la prueba falla porque las tablas no existen. (hecha por FA, 2026-12-23)
 - [ ] T17 `empleo.terminos_version` (fila 4), en una migración de Talento. Es
   de clase `catalogo`, como `empleo.consentimiento_version`, y guarda parte,
   país, número, desde cuándo rige, si es de fondo y la huella. Lleva la regla
