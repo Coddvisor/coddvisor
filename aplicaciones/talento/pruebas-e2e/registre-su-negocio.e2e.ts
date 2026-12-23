@@ -1,11 +1,13 @@
 // Registre su negocio como lo hace quien nunca lo hizo (R36, T12): en el teléfono, con el teclado abierto, dejando
 // datos sin llenar y con un RUC que ya tiene negocio (RF-TAL-02). La vista previa sigue lo que escribe y dice lo
 // mismo que dirá el aviso (RF-TAL-07). Lo escrito no se pierde cuando la conexión falla, y si se pierde la
-// respuesta no afirma lo que no sabe. Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
+// respuesta no afirma lo que no sabe. Lo que se llena baja en su propio archivo (RF-TAL-27): aquí se mira qué pasa
+// cuando demora, no llega o ya no existe. Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
+import { retenerLaLectura } from "./mientras-carga.ts";
 import { PERSONAS } from "./personas.ts";
 import { revisarConAxe } from "./revisar.ts";
 
@@ -269,6 +271,80 @@ test("RF-TAL-02, RNF-DIS-03: si la base se demora con el negocio ya guardado, to
   await enviar(page).click();
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(suNegocio(page)).toContainText(NOMBRE);
+});
+
+/** El archivo de lo que se llena, que solo baja al abrir el registro. */
+const SU_ARCHIVO = /\/assets\/registro-de-negocio-[^/]+\.js$/;
+const titulo = (page: Page, clave = "talento.abrir.titulo") =>
+  page.getByRole("heading", { level: 1, name: texto(clave) });
+const alRegistro = (page: Page) =>
+  page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") });
+
+/** Cuántas veces se cargó la página entera desde ahora. */
+function cuentaDeCargas(page: Page): () => number {
+  let cargas = 0;
+  page.on("load", () => {
+    cargas += 1;
+  });
+  return () => cargas;
+}
+
+test("RF-TAL-19, RF-TAL-27: mientras baja lo que se llena ya está la portada, no se mueve al llegar, y el foco queda en el título", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroMientrasBaja));
+  const cargando = page.getByText(texto("talento.cargando"));
+  const portada = page.locator("[data-portada]").filter({ visible: true });
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 812 });
+    // Con la página recién abierta, ese archivo todavía no bajó.
+    await page.goto("/cuenta");
+    const archivo = await retenerLaLectura(page, SU_ARCHIVO);
+    await alRegistro(page).click();
+    await archivo.llego;
+    await expect(cargando).toBeVisible();
+    await expect(titulo(page)).toBeVisible();
+    const antes = await portada.boundingBox();
+    // Lo que se espera sale donde después empieza la página, con sus márgenes.
+    expect((await cargando.boundingBox())?.x).toBe((await titulo(page).boundingBox())?.x);
+    archivo.soltar();
+    await expect(campo(page, "ruc")).toBeVisible();
+    await expect(cargando).toHaveCount(0);
+    expect(await portada.boundingBox(), `a ${width}: la portada no se movió`).toEqual(antes);
+    await expect(titulo(page)).toBeFocused();
+    await page.unroute(SU_ARCHIVO);
+  }
+});
+
+test("RF-TAL-02, RF-TAL-27: sin conexión lo dice sin recargar, y lo ya escrito sigue ahí hasta poder enviarlo", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroSinConexion));
+  const cargas = cuentaDeCargas(page);
+  await page.context().setOffline(true);
+  await alRegistro(page).click();
+  await expect(mensaje(page)).toHaveText(texto("identidad.errores.sin_red"));
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: texto("talento.error.reintentar") }).click();
+  await campo(page, "ruc").fill(rucDePrueba());
+
+  // Con el registro abierto, ni quedarse sin conexión ni que salga otra versión le quitan lo escrito.
+  await page.route(SU_ARCHIVO, (ruta) => ruta.fulfill({ status: 404, body: "" }));
+  await page.context().setOffline(true);
+  for (const [clave, valor] of [
+    ["razon_social", NOMBRE],
+    ["direccion", "Calle de Prueba 123"],
+    ["distrito", "Comas"],
+  ] as const)
+    await campo(page, clave).fill(valor);
+  await enviar(page).click();
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  await expect(campo(page, "distrito")).toHaveValue("Comas");
+  await page.context().setOffline(false);
+  await enviar(page).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(suNegocio(page)).toContainText(NOMBRE);
+  expect(cargas()).toBe(0);
 });
 
 test("RF-TAL-07, EX-17: en la vista previa manda el nombre, y lo que la explica va fuera de lo que se verá", async ({
