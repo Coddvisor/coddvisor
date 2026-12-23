@@ -456,6 +456,28 @@ export const campo = tv({
   },
 });
 
+/**
+ * La lista de un campo que sugiere (CampoConSugerencias): flota debajo, sobre lo que sigue, y la opción
+ * activa se pinta. Cada opción mide lo que un control, para el dedo (EX-18).
+ */
+export const sugerencias = tv({
+  slots: {
+    caja: "relative",
+    lista: [
+      "absolute top-full z-20 mt-1 max-h-suggestions w-full overflow-auto",
+      "rounded-control border border-border bg-popover text-popover-foreground shadow-menu",
+    ],
+    opcion: [
+      "flex min-h-control cursor-pointer flex-col justify-center px-3 py-2 text-body text-foreground",
+      "hover:bg-muted aria-selected:bg-muted aria-selected:font-medium",
+    ],
+    detalle: "text-small font-regular text-muted-foreground",
+    // Lo que dio la búsqueda: con la lista a la vista solo se oye.
+    seOye: "sr-only",
+    seLee: "text-small text-muted-foreground",
+  },
+});
+
 /** La caja de una tarjeta, sin cómo acomoda lo de adentro. */
 const CAJA_DE_TARJETA = [
   "rounded-card border border-border bg-card p-6",

@@ -11,7 +11,11 @@ import {
 } from "@coddvisor/identidad/servidor";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { DE_LA_PERSONA_EN_TALENTO, LIBRES_DE_TALENTO } from "../src/talento.ts";
+import {
+  DE_LA_PERSONA_CON_SU_CUENTA,
+  DE_LA_PERSONA_EN_TALENTO,
+  LIBRES_DE_TALENTO,
+} from "../src/talento.ts";
 import { negocioEnPeru, servidorEnPGlite } from "./apoyo.ts";
 import { conPlan, darSegundoPaso } from "./integrantes-apoyo.ts";
 import {
@@ -285,11 +289,12 @@ describe("RF-TAL-02: lo que no es de un negocio no se compara", () => {
 });
 
 describe("RNF-SEG-01: cada ruta de Talento dice de quién es", () => {
-  /** Lo que cuelga de estas tres es de un negocio, y nace comparado. */
+  /** Lo que cuelga de estas es de un negocio, y nace comparado. */
   const DE_UN_NEGOCIO: readonly Ruta[] = [
     { camino: /^\/api\/negocio(\/|$)/ },
     { camino: /^\/api\/talento\/avisos(\/|$)/ },
     { camino: /^\/api\/talento\/negocio\// },
+    { camino: /^\/api\/talento\/para-publicar$/ },
   ];
   it("RNF-SEG-01: cada una está en un solo grupo, y ninguna regla quedó sin ruta", async () => {
     const s = await servidorEnPGlite();
@@ -310,6 +315,7 @@ describe("RNF-SEG-01: cada ruta de Talento dice de quién es", () => {
         [
           ...(coincide(libres, r) ? ["libre"] : []),
           ...(coincide(DE_LA_PERSONA_EN_TALENTO, r) ? ["persona"] : []),
+          ...(coincide(DE_LA_PERSONA_CON_SU_CUENTA, r) ? ["persona con su cuenta"] : []),
           ...(coincide(DE_UN_NEGOCIO, r) ? ["negocio"] : []),
         ],
       ]),
@@ -320,9 +326,12 @@ describe("RNF-SEG-01: cada ruta de Talento dice de quién es", () => {
     expect(grupos["POST /api/negocios"]).toEqual(["libre"]);
     expect(grupos["GET /api/negocio"]).toEqual(["negocio"]);
     expect(grupos["POST /api/talento/postulaciones"]).toEqual(["persona"]);
-    const sinRuta = [...LIBRES_DE_TALENTO, ...DE_LA_PERSONA_EN_TALENTO, ...DE_UN_NEGOCIO].filter(
-      (regla) => !rutas.some((r) => coincide([regla], r)),
-    );
+    const sinRuta = [
+      ...LIBRES_DE_TALENTO,
+      ...DE_LA_PERSONA_EN_TALENTO,
+      ...DE_LA_PERSONA_CON_SU_CUENTA,
+      ...DE_UN_NEGOCIO,
+    ].filter((regla) => !rutas.some((r) => coincide([regla], r)));
     expect(sinRuta).toEqual([]);
   });
 });

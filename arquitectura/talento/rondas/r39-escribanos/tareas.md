@@ -28,15 +28,15 @@ S3, la web (T10 a T14). La S1 y la S2 no cambian nada a la vista.
   adversaria de la S1. Necesita: T4, T5. Cumple: RF-TAL-47, RF-TAL-25. Hecho
   cuando: dos marcas a la vez dejan una, ningún negocio ve un mensaje y cada
   hallazgo está corregido o anotado. (hecha por FA, 2026-12-23)
-- [ ] T7 La ruta de enviar y los asuntos en los catálogos públicos. Necesita:
+- [x] T7 La ruta de enviar y los asuntos en los catálogos públicos. Necesita:
   T2. Cumple: RF-TAL-47. Hecho cuando: sin haber entrado se rechaza, y pasado el
-  tope responde 429 con la hora.
-- [ ] T8 Las rutas del equipo, y los mensajes en la lista de la cola. Necesita:
+  tope responde 429 con la hora. (hecha por FA, 2026-12-23)
+- [x] T8 Las rutas del equipo, y los mensajes en la lista de la cola. Necesita:
   T3, T7. Cumple: RF-TAL-47, RF-TAL-25. Hecho cuando: `panel-del-equipo` las
-  recorre con cada rol y `ninguna-ruta-sin-puerta` pasa.
-- [ ] T9 El pedido desde otro sitio y la revisión adversaria de la S2. Necesita:
+  recorre con cada rol y `ninguna-ruta-sin-puerta` pasa. (hecha por FA, 2026-12-23)
+- [x] T9 El pedido desde otro sitio y la revisión adversaria de la S2. Necesita:
   T8. Cumple: RF-TAL-25. Hecho cuando: `pedido-de-otro-sitio` incluye las rutas
-  nuevas y cada hallazgo está corregido o anotado.
+  nuevas y cada hallazgo está corregido o anotado. (hecha por FA, 2026-12-23)
 - [ ] T10 `AreaDeTexto` cuenta sus letras, sin que el lector de pantalla la lea
   en cada tecla. Cumple: EX-08. Hecho cuando: su prueba en el navegador ve «12 de
   1000» y axe pasa.

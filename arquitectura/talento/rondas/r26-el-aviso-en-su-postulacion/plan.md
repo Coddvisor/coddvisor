@@ -57,7 +57,10 @@ ronda.
      postulaciones.
    - Una sola foto para «lo que aceptó» (cambio del 20-dic-2026): los
      requisitos de R18 viajan en una columna de esta tabla. No hay una segunda
-     puerta que lea la versión del aviso.
+     puerta que lea la versión del aviso. (Nota del 23-dic-2026: R8, en su T33,
+     sí la lee, con `empleo.lo_que_cambio`, solo para comparar lo aceptado con
+     lo de ahora. La que se una después parte del cuerpo de `mi_postulacion`
+     que dejó la otra.)
 2. **El relleno usa el nombre de hoy.** Ninguna tabla guarda el nombre que
    tenía cada versión vieja. Se rompe si un negocio cambió su nombre antes
    de esta ronda: su postulación vieja dice el nombre nuevo. Es lo mismo

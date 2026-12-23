@@ -9,6 +9,18 @@ export const ORIGEN = `http://localhost:${PUERTO}`;
 export const PERSONAS = {
   // EX-20: quien abre la portada con su cuenta demorada (portada-sin-esperar.e2e.ts).
   personaDeLaPortada: { correo: "persona-de-la-portada@example.com", nombre: "Persona de Prueba" },
+  // R30, T4: postular sin cuenta vuelve al aviso (postular-al-volver.e2e.ts).
+  postulaAlVolver: { correo: "postula-al-volver@example.com", nombre: "Persona de Prueba" },
+  postulaSinPerfil: { correo: "postula-sin-perfil@example.com", nombre: "Persona de Prueba" },
+  yaPostulo: { correo: "ya-postulo-al-aviso@example.com", nombre: "Persona de Prueba" },
+  sesionVencidaAlEnviar: {
+    correo: "sesion-vencida-al-enviar@example.com",
+    nombre: "Persona de Prueba",
+  },
+  entraConOtraCosa: { correo: "entra-con-otra-cosa@example.com", nombre: "Persona de Prueba" },
+  // R30, revisión: un enlace armado en otro sitio (enlace-de-otro-sitio.e2e.ts).
+  equipoDelEnlace: { correo: "equipo-del-enlace-ajeno@example.com", nombre: "Equipo de Prueba" },
+  personaDelEnlace: { correo: "persona-del-enlace@example.com", nombre: "Persona de Prueba" },
   // R12, T64 a T67: Publicar un aviso con el armado de la maqueta (publicar.e2e.ts). Cada caso abre su negocio.
   duenaPublicarPasos: { correo: "duena-de-los-pasos@example.com", nombre: "Dueña de Prueba" },
   duenaPublicarEnCelular: { correo: "duena-del-limite-360@example.com", nombre: "Dueña de Prueba" },

@@ -94,7 +94,10 @@ un panel lateral. Quien aprende una pantalla ya sabe usar las demás.
   las demás corren hacia el lado, así el nombre de la fila no se pierde. Si
   lleva la casilla para elegir filas, la casilla queda fija junto a la primera
   columna. (Cambio del 4-dic-2026. Cambio del 10-dic-2026: antes, solo una
-  tabla ancha era tabla en el celular.)
+  tabla ancha era tabla en el celular.) Hay una sola excepción: «Quienes
+  postulan», de Talento, que en una caja angosta es de filas (EX-29). (Cambio
+  del 23-dic-2026, ronda R36 de Talento: EX-29 ya lo decía y esta línea la
+  contradecía.)
 - **Documento:** un solo formulario. Los valores salen del cliente, luego del
   producto, luego de la empresa. Se guarda solo como borrador.
 - **Estado:** una sola frase por documento («Por cobrar, vence en 3 días»). Por
@@ -135,6 +138,17 @@ En Talento, la tabla del teléfono esconde primero sus columnas secundarias
 cabe, se desliza como las demás. (Cambio del 17-dic-2026, decisión de la
 fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento.)
+
+Una sola lista es distinta en el teléfono: «Quienes postulan», también de
+Talento. En la computadora es una tabla; en el teléfono, o donde su caja sea
+angosta, cada postulación es una fila que se toca entera y dice los mismos
+datos que la tabla: cuándo llegó, en qué va, si ya se abrió y, si el aviso
+tiene más de una opción de pago, a cuál postuló. No es una lista de tarjetas:
+las filas van de borde a borde, separadas por una línea. Una
+postulación no es un registro que el negocio anota y no lleva un importe que se
+compare fila con fila; al correr las columnas quedaría escondido justo lo que
+se busca, cuál falta abrir. (Cambio del 23-dic-2026, ronda R36 de Talento,
+aprobada por FA.)
 
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la
@@ -671,7 +685,11 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
 - Desde el 4-dic-2026 revisa también, en las hojas de la oficina y de la
   comunidad (`sistema/aplicaciones/servicio/comunidad/pruebas/paginas.test.ts`),
   que nada lleve sombra en reposo (EX-17), que los colores de estado solo
-  marquen un estado y que todo enlace vaya subrayado (EX-18).
+  marquen un estado y que todo enlace vaya subrayado (EX-18). Esas dos hojas no
+  tienen botón discreto. En la maqueta de Talento lo revisa
+  `sistema/herramientas/maqueta-y-requerimientos.test.mjs`: sin subrayado solo
+  pasa lo que lleva su ícono, su palabra, el gris del texto y 48 px de alto.
+  (Cambio del 23-dic-2026, ronda R36.)
 - Desde el 6-dic-2026, en las mismas dos hojas: que los tiempos sean los de
   `medidas.css`, ninguno de más de 200 ms y con una sola curva; que solo se
   muevan la forma, la opacidad y el color; que todo lo que se desplaza viva

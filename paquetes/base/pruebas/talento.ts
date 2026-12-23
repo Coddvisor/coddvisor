@@ -323,7 +323,23 @@ export async function leer(db: PGlite, ids: string[]) {
   ).rows;
 }
 
-/** Responde una postulación con su versión de ahora, con el negocio abierto. */
+/** La entrevista que ve el negocio y su versión: lo que manda al responder (RF-TAL-14). */
+export interface EntrevistaVista {
+  id: string;
+  version: number;
+}
+
+/** La entrevista que el negocio abierto ve hoy en el seguimiento, o null. */
+export async function entrevistaALaVista(db: PGlite, id: string): Promise<EntrevistaVista | null> {
+  const r = await db.query<{ e: EntrevistaVista | null }>(
+    "select empleo.seguimiento_de_postulacion($1) -> 'entrevista' as e",
+    [id],
+  );
+  const e = r.rows[0]?.e;
+  return e ? { id: e.id, version: e.version } : null;
+}
+
+/** Responde una postulación con su versión y su entrevista de ahora, con el negocio abierto. */
 export async function responder(
   db: PGlite,
   id: string,
@@ -339,14 +355,13 @@ export async function responder(
         [[id]],
       )
     ).rows[0]?.version;
+  const vista = await entrevistaALaVista(db, id);
+  // Sin entrevista a la vista no se dice: así también siembra una base de antes de la firma nueva.
   return (
-    await db.query<{ s: string }>("select empleo.responder($1, $2, $3, $4, $5) as s", [
-      crypto.randomUUID(),
-      id,
-      toque,
-      motivo,
-      v,
-    ])
+    await db.query<{ s: string }>(
+      `select empleo.responder($1, $2, $3, $4, $5${vista ? ", $6, $7" : ""}) as s`,
+      [crypto.randomUUID(), id, toque, motivo, v, ...(vista ? [vista.id, vista.version] : [])],
+    )
   ).rows[0]?.s;
 }
 

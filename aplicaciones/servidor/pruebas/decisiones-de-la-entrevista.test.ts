@@ -114,7 +114,11 @@ describe("RF-TAL-11: el rastro del celular, por las rutas", () => {
     for (let i = 0; i < 2; i++) {
       const r = await contacto(c.g, c.id);
       expect(r.status, await r.clone().text()).toBe(200);
-      expect(await r.json()).toEqual({ celular: PERFIL_COMPLETO.celular });
+      expect(await r.json()).toEqual({
+        celular: PERFIL_COMPLETO.celular,
+        visibleHasta: expect.any(String),
+        vistoEn: expect.any(String),
+      });
     }
     const vista = await miPostulacion(c);
     expect(vista.celularVistoEn).toHaveLength(2);
