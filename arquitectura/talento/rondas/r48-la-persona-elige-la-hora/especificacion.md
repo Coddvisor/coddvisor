@@ -35,7 +35,9 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
    no pasa de la medianoche.
 2. **También puede ofrecer una sola hora.** Rosa solo puede el martes a las 10:
    ofrece esa, y se dice «una sola hora». Dice también cuánto dura, para que no se
-   le cruce con otra.
+   le cruce con otra. Si todas las horas que ofrece ya están ocupadas en ese local, la
+   invitación no se envía: el diálogo lo dice y ella elige otras. Si solo algunas lo
+   están, se envía con las que quedan.
 3. **La persona ve las horas y elige una.** Antes de elegir ve el día, cómo será
    la entrevista y las horas que quedan libres. Toca una, y con «Aceptar esta hora»
    la entrevista queda aceptada. Desde ahí todo sigue como hoy: el celular y la
@@ -59,8 +61,9 @@ dibuja la maqueta `prototipos/talento/`. FA pidió construirlo el 23-dic-2026.
 7. **Mientras nadie elige**, el negocio ve qué ofreció y que espera a que la
    persona elija. Puede cancelar la invitación, como hoy, y eso no cuenta como una
    entrevista aceptada que se canceló.
-8. **Si a esa hora la persona ya tiene otra entrevista aceptada**, con cualquier
-   negocio, se le dice, y puede elegirla igual. El negocio no se entera.
+8. **Si a esa hora la persona ya tiene otra entrevista aceptada** en otro local, del
+   mismo negocio o de otro, se le dice, y puede elegirla igual. El negocio no se
+   entera. Si es en el mismo local, esa hora no se le ofrece.
 9. **Si la invitación cambió mientras la persona elegía** (el negocio la canceló o
    le ofreció otras horas), lee que cambió y ve lo que hay ahora.
 10. **Lo que ya estaba propuesto sigue igual.** Una entrevista propuesta a una hora
@@ -118,6 +121,14 @@ Ninguna.
   acomoda»; «Cancelar la entrevista» vuelve con la hora elegida. FA, 2026-12-23.
 - ¿Y si a esa hora ya tiene otra entrevista? Se le avisa y ella decide; el negocio no
   se entera. FA, 2026-12-23.
+- ¿Y si esa otra entrevista es en el mismo local, por otro aviso? No se le ofrece: el
+  local ya la recibe a esa hora. FA, 2026-12-23.
+- ¿Se envía una invitación con todas sus horas ocupadas? No: se le dice al negocio en
+  el diálogo. FA, 2026-12-23.
+- ¿Y una sin horas libres que ya se envió? Se cierra sola cuando el negocio ofrece
+  otras, sin que tenga que cancelarla. Lo dice el plan, decisión 5.
+- ¿Cuánto dura una entrevista aceptada antes de esta ronda? Los minutos de fábrica.
+  Lo dice el plan, decisión 3.
 - ¿Y si el negocio cambia la invitación mientras ella elige? Lee que cambió, como hoy
   con una entrevista que cambió (RF-TAL-14). Lo responde la regla.
 - ¿Y si el toque se repite por mala señal? No elige dos veces: lleva el mismo número

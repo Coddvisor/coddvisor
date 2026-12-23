@@ -775,7 +775,8 @@ Ola: 5
 y su lugar, y la persona la acepta eligiendo una hora (RF-TAL-56), o la cancela.
 (Cambio del 23-dic-2026, R48: antes decía «con día, hora y lugar», y la hora era
 una sola, la del negocio.) Hay una sola entrevista vigente por
-postulación: para proponer otra, la anterior se cancela. Al proponerla, el
+postulación: para proponer otra, la anterior se cancela; una que se quedó sin horas
+libres se cierra sola al ofrecer otras (RF-TAL-56). Al proponerla, el
 negocio elige la modalidad: en el local del aviso o por llamada al celular de
 la persona. Nadie escribe enlaces ni direcciones a mano, y la persona ve la
 modalidad antes de aceptar. Si un negocio cancela 3 entrevistas aceptadas en
@@ -3170,17 +3171,17 @@ persona ve las que quedan libres y elige una: con eso la acepta. Las horas se
 cuentan en el huso del local.
 
 Cada entrevista ocupa los minutos con que se ofreció. Una hora que otra persona ya
-aceptó en ese local, o que se le cruza, no se ofrece a nadie más; las de otro local del
-negocio van aparte. Si dos la eligen a la
-vez, es de la primera, y la segunda lee que se acaba de ocupar y elige otra. Una
-hora que ya pasó no se puede elegir.
+aceptó en ese local, o que se le cruza, no se ofrece a nadie más; las de otro local
+del negocio van aparte. Si dos la eligen a la vez, es de la primera, y la segunda lee
+que se acaba de ocupar y elige otra. Una hora que ya pasó no se puede elegir.
 
 La persona puede decir que ninguna le acomoda. La invitación termina, no cuenta en
-contra de nadie, la postulación sigue en Me interesa y el negocio puede ofrecer
-otras horas. Mientras no elige, no se le ofrece cancelar: esa salida es para una hora ya
-elegida. Si a una hora ya tiene otra entrevista aceptada, se le avisa a ella sola y puede
-elegirla igual. Si la invitación se queda sin horas libres, los dos lo leen y el
-negocio puede hacer lo mismo.
+contra de nadie, la postulación sigue en Me interesa y el negocio puede ofrecer otras
+horas. Mientras no elige, no se le ofrece cancelar: esa salida es para una hora ya
+elegida. Si a una hora ya tiene otra entrevista aceptada en otro local, se le avisa a
+ella sola y puede elegirla igual. Una invitación con todas sus horas ocupadas no se
+envía. Si la invitación se queda sin horas libres, los dos lo leen y el negocio puede
+hacer lo mismo.
 
 **De fábrica.** Datos de Coddvisor: cada cuántos minutos se puede ofrecer (15, 20,
 30 o 60) y el valor con que abre (20).
@@ -3199,9 +3200,13 @@ negocio puede hacer lo mismo.
   entrevista se cancela, vuelve a ofrecerse.
 - Dada una entrevista aceptada a las 15:20 por 20 minutos, entonces a otra persona de
   ese local no se le ofrecen las 15:30.
-- Dada una persona con otra entrevista aceptada a esa hora, cuando va a elegirla,
-  entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del negocio deja
-  saberlo.
+- Dado un negocio que ofrece solo horas ya ocupadas en ese local, entonces la invitación
+  no se envía y se le dice; si alguna está libre, se envía con las que quedan.
+- Dada una persona con otra entrevista aceptada a esa hora en otro local, cuando va a
+  elegirla, entonces lee que ya tiene una, puede elegirla igual y ninguna puerta del
+  negocio deja saberlo.
+- Dada una persona con otra entrevista aceptada a esa hora en el mismo local, por otro
+  aviso, entonces esa hora no se le ofrece.
 - Dada una invitación que el negocio cambió mientras la persona elegía, entonces su
   elección se rechaza y ve lo que hay ahora.
 - Dada una hora tomada en un local, entonces en otro local del mismo negocio se sigue
