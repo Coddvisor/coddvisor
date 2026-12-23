@@ -101,8 +101,12 @@ entrar.)
   identificador de Google, entonces no se une a ella.
 - Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
-- Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
-  vez, entonces no abre la sesión.
+- Dado una vuelta de Google que ya entró, cuando la misma vuelta se presenta
+  otra vez, con el navegador o con la cookie copiada, entonces no abre otra
+  sesión. (Cambio del 22-dic-2026, R32, aprobado por FA el 23-dic-2026: antes
+  decía «una verificación de entrada ya usada».)
+- Dado una entrada que empezó hace más de 10 minutos, cuando la persona vuelve
+  de Google, entonces no abre la sesión.
 - Dado una entrada que empezó, termine o no, entonces la base no guarda ninguna
   verificación de ella; y quien vuelve de Google antes de que venza termina de
   entrar.

@@ -19,13 +19,14 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   Cumple: RF-TAL-01.
   Hecho cuando: esa prueba pasa y las demás de `modulos/identidad` también.
   (hecha por FA, 2026-12-23)
-- [ ] T2 La entrada usada y la vencida, sin la fila: la misma vuelta dos veces,
+- [x] T2 La entrada usada y la vencida, sin la fila: la misma vuelta dos veces,
   con el navegador y con la cookie copiada, no abre otra sesión; a los 9 minutos
   se entra y a los 11 no. El caso de RF-TAL-01 sobre la verificación ya usada se
   precisa en `../../RF-TAL.md`. Necesita: T1. Cumple: RF-TAL-01.
   Hecho cuando: pasan `entrar.test.ts` y `entrar-verificacion-vencida.test.ts`
   del servidor, RF-TAL-01 dice lo mismo que la prueba, y la solicitud dice por
   qué cambió la prueba de «dos veces» (plan, decisión 2).
+  (hecha por FA, 2026-12-23)
 - [ ] T3 Las pruebas que usaban empezar a entrar para tocar la base:
   `puerta.test.ts`, `registro-sin-datos.test.ts` y
   `motor/registro-del-motor.test.ts`. Necesita: T1. Cumple: RF-TAL-01.
