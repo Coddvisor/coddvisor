@@ -172,3 +172,26 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
     expect(grupo).not.toMatch(/update-types:/);
   });
 });
+
+/** Los paquetes del catálogo que llevan el número de la línea de Expo (58, 59…), con ese número. */
+function deLaLineaDeExpo(): { paquete: string; linea: string }[] {
+  const catalogo = leer("pnpm-workspace.yaml");
+  return [
+    ...catalogo.matchAll(/^ {2}"?(expo|expo-[a-z-]+|jest-expo|@expo\/metro-runtime)"?: (\d+)\./gm),
+  ].map((m) => ({ paquete: m[1] ?? "", linea: m[2] ?? "" }));
+}
+
+describe("EX-19: la app usa una sola línea de Expo", () => {
+  // «La app arranca», decisión 5: la app usa la línea de Expo que eligió el
+  // plan, entera. El 22-dic-2026 main quedó con expo, jest-expo y expo-router
+  // en la 59 y el resto de Expo en la 58: llegaron en tres solicitudes, y cada
+  // una pasó sus revisiones.
+  it("EX-19: todo lo de Expo en el catálogo es de una misma línea", () => {
+    const paquetes = deLaLineaDeExpo();
+    const linea = paquetes.find(({ paquete }) => paquete === "expo")?.linea;
+    expect(linea, "pnpm-workspace.yaml no tiene expo en el catálogo").toBeDefined();
+    expect(paquetes.length).toBeGreaterThan(4);
+    const deOtraLinea = paquetes.filter((p) => p.linea !== linea);
+    expect(deOtraLinea.map((p) => `${p.paquete}: ${p.linea}`)).toEqual([]);
+  });
+});
