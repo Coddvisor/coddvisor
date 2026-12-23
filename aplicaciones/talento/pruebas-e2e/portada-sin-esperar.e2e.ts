@@ -145,8 +145,8 @@ for (const [donde, tamano] of [
   }
 }
 
-/** La misma cuenta de Google cada vez que entra. */
-const PERSONA = perfilDe(PERSONAS.personaDeLaPortada);
+/** La misma cuenta de Google cada vez que entra, también si la prueba se repite. */
+const PERSONA = { ...perfilDe(PERSONAS.personaDeLaPortada), sub: "sub-persona-de-la-portada" };
 
 /** Una página nueva con la sesión de la persona, sin nada retenido todavía. */
 async function conSesion(browser: Browser, viewport: { width: number; height: number }) {
@@ -256,7 +256,8 @@ test("EX-20, EX-22: desde otra página ya bajada, la portada se ve desde arriba 
   expect(await desplazada(page)).toBe(0);
 
   lista.soltar();
-  await expect(page.getByText(texto("talento.cargando"))).toHaveCount(0);
+  // La portada terminó de abrirse: la pestaña ya lleva su nombre.
+  await expect(page).toHaveTitle(texto("talento.marco.nombre"));
   await page.goBack();
   await expect(titular(page)).not.toHaveText(texto("talento.inicio.titulo"));
   await expect.poll(() => desplazada(page)).toBe(200);
