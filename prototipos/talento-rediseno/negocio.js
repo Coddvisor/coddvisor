@@ -1376,9 +1376,9 @@
       C.cerrar(); C.guardar(); C.render(); C.toast('Local guardado.');
     },
     'msg-q': (f) => {
-      const E = C.E, t = f.t.value.trim(), err = f.parentElement.querySelector('#err-q');
+      const E = C.E, t = f.t.value.trim();
       if (!t) return;
-      if (PEDIDOS(t).length) { err.hidden = false; err.innerHTML = `${ic('alerta', 'ic-16')}Talento no deja pedir pagos a quien postula. Quite «${esc(PEDIDOS(t)[0])}» del mensaje.`; f.t.setAttribute('aria-invalid', 'true'); f.t.focus(); return; }
+      if (PEDIDOS(t).length) { C.errorDelMensaje(f, `Talento no deja pedir pagos a quien postula. Quite «${esc(PEDIDOS(t)[0])}» del mensaje.`); return; }
       (E.chatsQ[f.dataset.id] = E.chatsQ[f.dataset.id] || []).push({ de: 'yo', t, ahora: true });
       refrescar();
       const i = C.capaArriba()?.querySelector('#msg-q') || document.getElementById('msg-q'); i?.focus();

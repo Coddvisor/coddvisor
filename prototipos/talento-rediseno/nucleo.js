@@ -225,6 +225,12 @@
       .map((o) => `<label><input type="radio" name="${nombre}" value="${C.esc(o.v)}"${o.v === elegida ? ' checked' : ''}>${C.esc(o.t)}${o.n != null ? ` <span class="cuenta">${o.n}</span>` : ''}</label>`)
       .join('')}</fieldset>`;
   C.estado = (cl, icono, texto) => `<span class="estado ${cl}">${C.ic(icono)}<span>${texto}</span></span>`;
+  // El mensaje de una conversación que no puede salir: por qué, debajo de su campo, y el foco en él.
+  C.errorDelMensaje = (f, porQue) => {
+    const err = f.parentElement.querySelector('.error-campo');
+    err.hidden = false; err.innerHTML = `${C.ic('alerta', 'ic-16')}${porQue}`;
+    f.t.setAttribute('aria-invalid', 'true'); f.t.focus();
+  };
   C.barraMeta = (v, de, etiqueta) => `<div class="barra-meta" role="meter" aria-valuemin="0" aria-valuemax="${de}" aria-valuenow="${v}" aria-label="${C.esc(etiqueta)}"><i style="width:${Math.min(100, (v / de) * 100)}%"></i></div>`;
 
   // ---------- Estado: se guarda en este navegador ----------
