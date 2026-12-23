@@ -358,13 +358,20 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
   // sesiones reconozcan la sesión propia (servidor/adaptador.ts).
   const handler = auth.handler;
   const cancelo = `${a.urlDeError}?error=access_denied`;
+  const vuelveDeGoogle = (pedido: Request) =>
+    new URL(pedido.url).pathname.endsWith("/callback/google");
+  /** Entró solo si nació su sesión: la cookie de la sesión vuelve con valor. */
+  const nacioLaSesion = (respuesta: Response): boolean =>
+    respuesta.headers
+      .getSetCookie()
+      .some((c) => c.startsWith(`${a.cookie.nombre}=`) && !c.startsWith(`${a.cookie.nombre}=;`));
   /**
    * Cuántos entran (RF-NEG-01): donde se pide el acceso, cada vuelta de Google
    * suma uno a su resultado en el día, sin decir de quién. Si contar falla, la
    * entrada sigue igual.
    */
   const contar = async (pedido: Request, respuesta: Response): Promise<void> => {
-    if (!a.pideAcceso || !new URL(pedido.url).pathname.endsWith("/callback/google")) return;
+    if (!a.pideAcceso || !vuelveDeGoogle(pedido)) return;
     const destino = respuesta.headers.get("location") ?? "";
     const error = destino.startsWith(a.urlDeError)
       ? new URL(destino).searchParams.get("error")
@@ -373,15 +380,10 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     // cookie que no se puede abrir) no es una entrada: no se cuenta.
     if (error !== null && SIN_ENTRADA.has(error)) return;
     const redirige = respuesta.status >= 300 && respuesta.status < 400 && destino !== "";
-    // Entró solo si nació su sesión: la cookie de la sesión vuelve con valor.
-    const nombre = a.cookie.nombre;
-    const nacio = respuesta.headers
-      .getSetCookie()
-      .some((c) => c.startsWith(`${nombre}=`) && !c.startsWith(`${nombre}=;`));
     const resultado = !redirige
       ? "google_fallo"
       : error === null
-        ? nacio
+        ? nacioLaSesion(respuesta)
           ? "entro"
           : "google_fallo"
         : error === "sin_acceso" || error === "sin_negocio"
@@ -395,16 +397,18 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       registroSinDatos("warn", "", e);
     }
   };
-  const fallo = `${a.urlDeError}?error=internal_server_error`;
   /**
    * La vuelta de Google que falla por la base termina en un 302, no en un error
    * que llegue a la app: se anota aquí, con el comienzo por el que se cuentan
-   * las fallas y sin nada del pedido. Su causa ya la anotó Better Auth. Si el
-   * error venía escrito en la dirección, no falló nada.
+   * las fallas y sin nada del pedido. Su causa ya la anotó Better Auth. No falló
+   * nada si la persona entró, o si el error ya venía escrito en la dirección. El
+   * destino puede llegar completo o solo con su ruta, como lo manda la web.
    */
   const anotarSiFallo = (pedido: Request, respuesta: Response): void => {
-    if (respuesta.headers.get("location") !== fallo) return;
+    if (!vuelveDeGoogle(pedido) || nacioLaSesion(respuesta)) return;
     if (new URL(pedido.url).searchParams.has("error")) return;
+    const destino = new URL(respuesta.headers.get("location") ?? "", a.origen);
+    if (destino.searchParams.get("error") !== "internal_server_error") return;
     console.error(`${PREFIJO_DEL_REGISTRO} volver de Google: internal_server_error`);
   };
   const manejar = async (pedido: Request): Promise<Response> => {

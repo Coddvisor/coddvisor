@@ -71,8 +71,8 @@ correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
 vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
 17-dic-2026, a aprobar por la fundadora). En los dos casos el correo viene
 verificado por Google. Una vuelta de Google abre una sola sesión, y la entrada
-vence a los 10 minutos. (Cambio del 23-dic-2026, R32, aprobado por FA el
-23-dic-2026: antes decía «la verificación de entrada se usa una vez y vence».)
+vence a los 10 minutos. (Cambio del 23-dic-2026, R32, a aprobar
+por FA en su solicitud: antes decía «la verificación de entrada se usa una vez y vence».)
 Después de entrar, el regreso solo va al origen de Talento. No se
 guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del

@@ -85,13 +85,19 @@ export async function pedirEntrada(
   auth: Autenticacion,
   callbackURL = "/",
   entrada: EntradaDeLaAplicacion = TALENTO,
+  errorCallbackURL?: string,
 ) {
   const origen = entrada.origen;
   const inicio = await auth.handler(
     new Request(`${origen}/api/auth/sign-in/social`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: origen },
-      body: JSON.stringify({ provider: "google", callbackURL, disableRedirect: true }),
+      body: JSON.stringify({
+        provider: "google",
+        callbackURL,
+        errorCallbackURL,
+        disableRedirect: true,
+      }),
     }),
   );
   return inicio;
@@ -103,8 +109,9 @@ export async function entrar(
   google: GoogleFalso,
   perfil: Perfil,
   entrada: EntradaDeLaAplicacion = TALENTO,
+  regreso: { readonly bien?: string; readonly siFalla?: string } = {},
 ): Promise<Entrada> {
-  const inicio = await pedirEntrada(auth, "/", entrada);
+  const inicio = await pedirEntrada(auth, regreso.bien ?? "/", entrada, regreso.siFalla);
   if (inicio.status !== 200)
     throw new Error(`sign-in/social: ${inicio.status} ${await inicio.text()}`);
   const { url } = (await inicio.json()) as { url: string };

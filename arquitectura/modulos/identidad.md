@@ -176,7 +176,7 @@ resumida. Lo decide el equipo.
     dirección a la que vuelve un error, suma dos a la cookie. Si los dos pasan
     de unos 1700 caracteres en total, la cookie pasa de 4096, el navegador la
     descarta y nadie termina de entrar. Hoy la cookie más larga que deja la web,
-    con su nombre, mide 671.
+    con su nombre, mide unos 660.
   - **Límite: salir en otra pestaña.** Salir de la cuenta quita también la
     cookie de la entrada (`deleteSessionCookie`, en Better Auth 1.7.30). Si en
     una pestaña se está entrando y en otra se sale, en la misma aplicación, esa

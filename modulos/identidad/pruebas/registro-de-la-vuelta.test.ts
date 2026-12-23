@@ -15,6 +15,7 @@ import {
   perfil,
   permitirAlta,
   SISTEMA,
+  TALENTO,
 } from "./apoyo.ts";
 import { type GoogleFalso, iniciarGoogleFalso } from "./google-falso.ts";
 
@@ -52,6 +53,24 @@ describe("RNF-DIS-03: la vuelta de Google al sistema y la línea que cuenta las 
     const r = await entrar(sistema, google, perfil(), SISTEMA);
     expect(errorDe(r.ubicacion)).toBe("internal_server_error");
     expect(lasQueSeCuentan(), registro.join("\n")).toHaveLength(1);
+  });
+
+  test("RNF-DIS-03: también si la web dice adónde volver con error, como lo hace: solo la ruta", async () => {
+    const talento = autenticacionDePrueba(pg);
+    await pg.close();
+    await entrar(talento, google, perfil(), TALENTO, { bien: "/cuenta", siFalla: "/entrar" });
+    expect(lasQueSeCuentan(), registro.join("\n")).toHaveLength(1);
+  });
+
+  test("RNF-DIS-03: quien entra bien no la deja, aunque su regreso lleve escrito nuestro error", async () => {
+    const p = perfil();
+    await permitirAlta(pg, p.email);
+    const r = await entrar(autenticacionDePrueba(pg), google, p, TALENTO, {
+      bien: `${TALENTO.urlDeError}?error=internal_server_error`,
+    });
+    expect(r.cookieDeSesion).not.toBeNull();
+    expect(errorDe(r.ubicacion)).toBe("internal_server_error");
+    expect(lasQueSeCuentan()).toEqual([]);
   });
 
   test("RNF-DIS-03: quien no tiene acceso al sistema no deja ninguna", async () => {
