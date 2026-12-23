@@ -8,7 +8,7 @@ import { expect, type Page, test } from "@playwright/test";
 /** El máximo de JavaScript de una página, sin comprimir, en bytes. */
 const TECHO = 570 * 1024;
 
-/** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo el editor de avisos (R12, S6c). */
+/** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo el editor de avisos (R12, S6c) y Mis avisos (R43). */
 const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
@@ -52,6 +52,19 @@ for (const ruta of PAGINAS) {
     ).toBe(true);
   });
 }
+
+test("RF-TAL-27: quien busca trabajo no descarga Mis avisos, que viaja en su propio archivo", async ({
+  browser,
+}) => {
+  const contexto = await browser.newContext();
+  const page = await contexto.newPage();
+  const { archivos } = await jsDe(page, "/");
+  await contexto.close();
+  expect(archivos.filter((a) => a.includes("lista-de-mis-avisos"))).toEqual([]);
+  expect(
+    readdirSync("dist/assets").filter((a) => /^lista-de-mis-avisos-.*\.js$/.test(a)),
+  ).toHaveLength(1);
+});
 
 test("RF-TAL-27: los textos de la caja del sistema no bajan con Talento", async ({ page }) => {
   const archivos: string[] = [];

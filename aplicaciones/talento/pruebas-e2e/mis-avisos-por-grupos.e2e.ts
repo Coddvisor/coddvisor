@@ -133,6 +133,51 @@ test("RF-TAL-51: tocar filtros no deja páginas para volver, y uno que no existe
   await expect(page).toHaveURL(/\/cuenta$/);
 });
 
+test("RF-TAL-51, EX-20: con la red lenta, cambiar de filtro no saca la pantalla ni el foco, y dice que espere", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await page.goto("/avisos");
+  await expect(filtro(page, "abiertos", 2)).toBeChecked();
+  let soltar = () => {};
+  const suelta = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route(
+    (u) => u.pathname === "/api/talento/avisos" && u.searchParams.get("grupo") === "cerrados",
+    async (r) => {
+      await suelta;
+      await r.fallback();
+    },
+  );
+  await filtro(page, "cerrados", 2).check();
+  await expect(filtro(page, "cerrados", 2)).toBeFocused();
+  await expect(page.getByRole("main").getByText(texto("talento.cargando"))).toBeVisible();
+  // Más de lo que el enrutador espera antes de poner su «Un momento» en lugar de la página.
+  await page.waitForTimeout(1_500);
+  await expect(page.getByRole("heading", { name: texto("talento.avisos.titulo") })).toBeVisible();
+  await expect(filtro(page, "cerrados", 2)).toBeFocused();
+  soltar();
+  await expect(page.getByRole("link", { name: "Hornero" })).toBeVisible();
+  await expect(page.getByRole("main").getByText(texto("talento.cargando"))).toHaveCount(0);
+  await expect(filtro(page, "cerrados", 2)).toBeFocused();
+});
+
+test("RF-TAL-51, EX-04: si el otro filtro no llega, lo dice, y la lista y su filtro quedan como estaban", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await page.goto("/avisos");
+  await page.route(
+    (u) => u.pathname === "/api/talento/avisos" && u.searchParams.has("grupo"),
+    (r) => r.abort(),
+  );
+  await filtro(page, "cerrados", 2).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(filtro(page, "abiertos", 2)).toBeChecked();
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+});
+
 test("RF-TAL-51, EX-14: un filtro sin avisos lo dice y deja los botones", async ({ page }) => {
   await simular(page, PUBLICA_Y_REVISA, (q) => ({
     avisos: (q.get("grupo") ?? "abiertos") === "abiertos" ? [abierto] : [],
@@ -161,10 +206,18 @@ test("RF-TAL-39: cada aviso dice cuántas personas postularon, cuántas esperan 
   await expect(
     conGente.getByRole("cell").getByText(texto("talento.avisos.escribio_una")),
   ).toBeVisible();
-  await expect(conGente.getByRole("link", { name: "8", exact: true })).toHaveAttribute(
-    "href",
-    `/avisos/${abierto.id}/postulaciones`,
-  );
+  await expect(
+    conGente.getByRole("link", {
+      name: texto("talento.avisos.postularon", { n: "8" }),
+      exact: true,
+    }),
+  ).toHaveAttribute("href", `/avisos/${abierto.id}/postulaciones`);
+  // Lo que se toca mide 24 px o más, también con una sola cifra (EX-18).
+  const cifra = await conGente
+    .getByRole("cell")
+    .getByRole("link", { name: texto("talento.avisos.postularon", { n: "8" }) })
+    .boundingBox();
+  expect(cifra?.width).toBeGreaterThanOrEqual(24);
   // Sin nadie, un cero, y nada que esperar.
   const sinGente = fila(page, "Cajera de fin de semana");
   await expect(sinGente.getByRole("cell", { name: "0", exact: true })).toBeVisible();
@@ -185,6 +238,11 @@ test("RF-TAL-39, EX-08: en el teléfono, los postulantes van debajo del puesto, 
     conGente.getByRole("link", { name: texto("talento.avisos.postularon", { n: "8" }) }),
   ).toBeVisible();
   await expect(conGente.getByText(texto("talento.avisos.esperan", { n: "4" }))).toBeVisible();
+  await expect(
+    fila(page, "Cajera")
+      .getByRole("rowheader")
+      .getByText(texto("talento.avisos.postularon", { n: "0" })),
+  ).toBeVisible();
 });
 
 test("RF-TAL-39: ve 3 que esperan, responde una y, al volver, ve 2", async ({ page }) => {
@@ -267,6 +325,8 @@ test("RF-TAL-40: «Ver más avisos» llega hasta el último, sin repetir, y los 
   await expect(page.getByRole("link", { name: "Hornero" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Repartidor" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: texto("talento.avisos.mas") })).toHaveCount(0);
+  // El botón ya no está: el foco va al primero de los que llegaron, no al comienzo de la página.
+  await expect(page.getByRole("link", { name: "Hornero" })).toBeFocused();
   await expect(filtro(page, "cerrados", 2)).toBeChecked();
   expect(pedidos.at(-1)).toBe("grupo=cerrados&cursor=c1");
 });

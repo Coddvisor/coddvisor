@@ -1434,7 +1434,7 @@ export const celdaConDetalle = tv({
   slots: {
     raiz: "flex flex-col items-start gap-1 text-left",
     // Un enlace trae aire a los lados para tocarlo: sin esto, su texto no empieza donde el de abajo.
-    dato: "min-w-0 [&>a]:-ms-1",
+    dato: "min-w-0 [&>a]:-ms-1 [&>a]:min-w-8 [&>a]:justify-start",
     detalle: "text-small leading-small font-regular text-muted-foreground",
     // Lo que en la tabla ancha va en una columna secundaria: el mismo corte que la esconde.
     telefono:

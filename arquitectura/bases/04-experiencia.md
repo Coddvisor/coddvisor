@@ -131,10 +131,13 @@ fue y cuánto sin correr nada. La primera columna mide como mucho el 40 % del
 ancho, y su texto baja a un segundo renglón en vez de cortarse.
 
 En Talento, la tabla del teléfono esconde primero sus columnas secundarias
-(en Mis avisos, «Vence»); si aun así no
-cabe, se desliza como las demás. (Cambio del 17-dic-2026, decisión de la
+(en Mis avisos, «Vence» y «Postulantes»); si aun así no
+cabe, se desliza como las demás. Lo que la persona necesita para actuar no se
+pierde al esconderse: baja a la primera columna, con su palabra («8
+postulantes»). (Cambio del 17-dic-2026, decisión de la
 fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
-Talento.)
+Talento. Cambio del 23-dic-2026, R43: «Postulantes» también se esconde y baja;
+con su columna, el puesto se partía a media palabra.)
 
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la
