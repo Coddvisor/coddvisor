@@ -101,7 +101,10 @@ describe("RF-TAL-31: lo que puede viajar fuera de Talento", () => {
 
 async function corregir(g: Awaited<ReturnType<typeof negocioNuevo>>, id: string, puesto: string) {
   await enNegocio(db, g, async () => {
-    await db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), id]);
+    await db.query(
+      "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+      [crypto.randomUUID(), id],
+    );
     const v = await db.query<{ v: number }>("select version as v from empleo.aviso where id = $1", [
       id,
     ]);

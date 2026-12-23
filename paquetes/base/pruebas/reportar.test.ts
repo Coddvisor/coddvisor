@@ -179,7 +179,10 @@ describe("RF-TAL-17: reportar un aviso", () => {
     const g = await negocioNuevo(db);
     const cerrado = await avisoVisible(db, g, t);
     await enNegocio(db, g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), cerrado]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), cerrado],
+      ),
     );
     assert.strictEqual(await reportarSinCuenta(cerrado, "discrimina"), "CV043");
     const vencido = await avisoVisible(db, g, t);
@@ -340,7 +343,10 @@ describe("RF-TAL-17: reportar un aviso", () => {
       db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), c.id]),
     );
     await enNegocio(db, c.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      ),
     );
     assert.isNull(await reportarDesdePostulacion(c.cuenta, c.id, "pide_datos_sensibles"));
     const [caso] = await casoDeReporte(c.aviso);
@@ -371,7 +377,10 @@ describe("RF-TAL-17: reportar un aviso", () => {
       db.query("select empleo.bloquear_negocio($1, $2)", [crypto.randomUUID(), c.id]),
     );
     await enNegocio(db, c.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      ),
     );
     assert.isNull(await reportarDesdePostulacion(c.cuenta, c.id, "posible_trata"));
     const otra = await personaConPerfil(db);
@@ -549,7 +558,10 @@ describe("RF-TAL-17: reportar un aviso", () => {
     assert.lengthOf(vuelta.rows, 1);
     // Cerrarlo mientras espera retira ese caso.
     await enNegocio(db, g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), aviso],
+      ),
     );
     const r = await db.query<{ situacion: string }>(
       "select situacion from control.revision_del_equipo where id = $1",
@@ -645,7 +657,10 @@ describe("RF-TAL-17: cada caso de la cola dice cómo terminó (R10, decisión 12
   it("RF-TAL-17: un caso que se cerró porque el negocio cerró su aviso queda cerrada_por_el_negocio y no cuenta como retirado por el equipo", async () => {
     const { g, aviso } = await avisoQueEspera();
     await enNegocio(db, g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), aviso],
+      ),
     );
     assert.deepStrictEqual(await casosDe(aviso), ["primer_aviso cerrada_por_el_negocio"]);
     // Publicarlo otra vez es otro primer aviso: nadie del equipo lo retiró.

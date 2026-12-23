@@ -25,8 +25,9 @@ const APP = `https://${PANEL}`;
 const TIPOS: Readonly<Record<string, string>> = TIPOS_DE_LA_COMUNIDAD;
 const HTML = TIPOS_DE_LA_COMUNIDAD.html;
 /**
- * Los métodos de la comunidad cuando acepte escribir. Hoy lo que lleva cuerpo no
- * llega a la función (comunidad-metodos.test.ts): con esta lista, sí.
+ * Los métodos de la comunidad cuando el servicio tenga rutas que escriben. Hoy
+ * lo que lleva cuerpo no llega a la función (comunidad-metodos.test.ts): con
+ * esta lista, sí.
  */
 const PARA_ESCRIBIR: readonly string[] = [...METODOS_DE_LA_COMUNIDAD, "POST"];
 
@@ -480,9 +481,11 @@ describe("lo que se guarda", () => {
       ["un error", () => new Response("x", { status: 500, headers: { "cache-control": "public, s-maxage=60" } }), {}],
       ["un POST", () => new Response("x", { headers: { "cache-control": "public, s-maxage=60" } }), { method: "POST", body: "{}" }],
     ] as const) {
-      // El POST, como cuando la comunidad acepte escribir: hoy ni llega a la función.
+      // El POST, como cuando el servicio tenga rutas que escriben: hoy ni llega a la función.
       const m = montar({ respuesta, metodosDeLaComunidad: PARA_ESCRIBIR });
       await m.pedir("/pagina", init);
+      // Llegó a la función: si no, no guardar no diría nada.
+      assert.equal(m.pedidos.length, 1, `${nombre}: llegó a la función`);
       assert.equal(m.guardado.guardadas.size, 0, nombre);
     }
   });
@@ -821,7 +824,7 @@ describe("lo que anota el Worker, que queda guardado en su registro", () => {
   };
 
   const casos: ReadonlyArray<readonly [string, () => Promise<string[]>]> = [
-    ["el cuerpo se corta a mitad, cuando la comunidad acepte escribir", async () => { const m = montar({ metodosDeLaComunidad: PARA_ESCRIBIR }); await m.pedir("/hilo/abc", { method: "POST", body: cortado(), duplex: "half", ...conCookie } as RequestInit); return m.anotado; }],
+    ["el cuerpo se corta a mitad, con un método que escribe en la lista", async () => { const m = montar({ metodosDeLaComunidad: PARA_ESCRIBIR }); await m.pedir("/hilo/abc", { method: "POST", body: cortado(), duplex: "half", ...conCookie } as RequestInit); return m.anotado; }],
     ["el freno ancho no responde", async () => { const m = montar({ frenoDeLaApi: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["el freno de la búsqueda no responde", async () => { const m = montar({ frenoDeBuscar: frenoRoto() }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["la función no responde", async () => { const m = montar({ respuesta: roto }); await m.pedir(busqueda, conCookie); return m.anotado; }],
@@ -835,6 +838,7 @@ describe("lo que anota el Worker, que queda guardado en su registro", () => {
     ["lo guardado no responde, y guardar falla", async () => { const m = montar({ guardado: guardadoRoto() }); await m.pedir(busqueda, sinCookie); return m.anotado; }],
     ["la variable de la comunidad está mal escrita", async () => { const m = montar({ comunidad: "Comunidad Coddvisor" }); await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["falta el secreto", async () => { const m = montar(); delete m.env[VARIABLES.secreto]; await m.pedir(busqueda, conCookie); return m.anotado; }],
+    ["el secreto lleva un salto de línea", async () => { const m = montar(); m.env[VARIABLES.secreto] = `${SECRETO}\n${SECRETO}`; await m.pedir(busqueda, conCookie); return m.anotado; }],
     ["la copia de las guías se corta", async () => { const m = montar({ respuesta: roto }); await pedirLaCopia(m.env as EntornoDelRepartidor, m.opciones); return m.anotado; }],
   ];
   for (const [nombre, anotar] of casos) {

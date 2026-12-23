@@ -17,6 +17,9 @@ const cliente = crearClienteWeb({
 
 export const { pedir, operar, olvidarOperaciones, quedoSinSaberse } = cliente;
 
-/** Entrar con Google y volver a su cuenta, o a la invitación que se estaba abriendo. */
-export const entrarConGoogle = (volverA: "/cuenta" | "/invitacion") =>
-  cliente.entrarConGoogle(volverA);
+/**
+ * Entrar con Google y volver a su cuenta, o a la invitación que se estaba abriendo. Si Google falla, se
+ * vuelve a Entrar, o a «Para negocios» si de ahí se salió.
+ */
+export const entrarConGoogle = (volverA: "/cuenta" | "/invitacion", siFalla?: "/para-negocios") =>
+  cliente.entrarConGoogle(volverA, siFalla);

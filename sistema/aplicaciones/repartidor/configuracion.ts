@@ -200,15 +200,18 @@ export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
 
 /**
  * Lo que atiende la comunidad: los métodos con que se piden sus páginas. Hoy
- * solo se lee (comunidad-etapa-2.md, sección 3). Son los
- * METODOS_DE_LA_COMUNIDAD del servicio (aplicaciones/servicio/comunidad/rutas.ts);
- * una prueba exige que digan igual. A otro método, el Worker le responde lo
- * mismo que el servicio (405, esta lista en `allow` y el aviso «no existe»,
- * AVISOS_DE_LA_COMUNIDAD.noExiste), sin leer el cuerpo, sin el freno y sin
- * llamar a la función: el servicio lo rechazaría siempre (revisión de seguridad
- * de la #651). Cuando la comunidad acepte escribir, el método entra en las dos,
- * y el Worker lo reenvía con su cuerpo, hasta
- * LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido.
+ * el servicio solo tiene páginas para leer (comunidad-etapa-2.md, sección 3).
+ * Son los METODOS_DE_LA_COMUNIDAD del servicio
+ * (aplicaciones/servicio/comunidad/rutas.ts); una prueba exige que digan igual.
+ * A otro método, el Worker le responde lo mismo que el servicio (405, esta
+ * lista en `allow` y el aviso «no existe», AVISOS_DE_LA_COMUNIDAD.noExiste), sin
+ * leer el cuerpo, sin el freno y sin llamar a la función: el servicio lo
+ * rechazaría siempre (revisión de seguridad de la #651). Cuando el servicio
+ * tenga rutas que escriben (secciones 2 y 18), su método entra en las dos
+ * listas, y el Worker lo reenvía con su cuerpo, hasta
+ * LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido. La lista dice qué sabe atender el
+ * código, no dónde se puede escribir: abrir cada país sigue siendo una fila de
+ * comunidad.apertura (sección 3).
  */
 export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
 

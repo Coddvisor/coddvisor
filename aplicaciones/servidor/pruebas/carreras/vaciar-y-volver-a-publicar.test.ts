@@ -46,7 +46,7 @@ describe("RF-TAL-20: vaciar y volver a publicar a la vez", () => {
     const id = await postulada(t, await personaConPerfil(t), aviso);
     const cerrado = await g.n.pedir(`/api/talento/avisos/${aviso}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "publicado" }),
     });
     expect(cerrado.status, await cerrado.clone().text()).toBe(200);
     // Se cerró hace 731 días: pasó el plazo para vaciar.

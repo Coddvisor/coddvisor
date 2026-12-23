@@ -170,6 +170,37 @@ describe("lo que aguanta", () => {
     expect(((await (await uno).json()) as { negocioActivo: string }).negocioActivo).toBe(primero);
   });
 
+  it("RF-TAL-02: la cuenta y algo del negocio a la vez: los dos responden, sin importar cuál termina primero", async () => {
+    const p = await personaNueva();
+    const primero = await abrir(await entrarDeNuevo(p));
+    for (const [queEspera, queSigue] of [
+      ["/api/cuenta", "/api/talento/avisos"],
+      ["/api/talento/avisos", "/api/cuenta"],
+    ] as const) {
+      const n = await entrarDeNuevo(p);
+      const alto = detenerAlQueElige();
+      const detenido = n.pedir(queEspera);
+      await alto.llegado;
+      expect((await n.pedir(queSigue)).status, queSigue).toBe(200);
+      alto.soltar();
+      expect((await detenido).status, queEspera).toBe(200);
+      expect(await activo(n)).toBe(primero);
+    }
+  });
+
+  it("RF-TAL-02: pedir algo del negocio a la vez que abrir otro responde el de antes y no pisa el recién abierto", async () => {
+    const p = await personaNueva();
+    const primero = await abrir(await entrarDeNuevo(p));
+    const n = await entrarDeNuevo(p);
+    const alto = detenerAlQueElige();
+    const mio = n.pedir("/api/negocio");
+    await alto.llegado;
+    const segundo = await abrir(n);
+    alto.soltar();
+    expect(await (await mio).json()).toMatchObject({ id: primero });
+    expect(await activo(n)).toBe(segundo);
+  });
+
   it("salir mientras el GET elige: la sesión cerrada no revive", async () => {
     const p = await personaNueva();
     await abrir(await entrarDeNuevo(p));

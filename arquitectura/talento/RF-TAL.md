@@ -81,12 +81,13 @@ cambiarlos: ni Talento ni el sistema, que comparten la cuenta, tienen una
 puerta para editarlos. (Cambio del 20-dic-2026, a aprobar por la fundadora:
 antes, la regla no lo decía, y la ruta de la librería de cuentas que los
 cambia seguía abierta.)
-Lo que deja empezar a entrar no dura en la base más que la entrada. Empezar a
-entrar tiene su propio tope por conexión, y una IPv6 cuenta por su red /64:
-pasado el tope, la base no guarda nada. Unir otra cuenta de Google no existe.
-(Cambio del 22-dic-2026, R32, a aprobar: antes, la verificación de entrada
-quedaba en la base para siempre, y solo el freno general acotaba cuántas veces
-se empezaba a entrar.)
+Empezar a entrar no escribe en la base: la verificación de entrada viaja
+cifrada en una cookie del navegador que vence con ella. Empezar a entrar tiene
+su propio tope, 30 veces por minuto por conexión, y una IPv6 cuenta por su red
+/64. Unir otra cuenta de Google no existe. (Cambio del 22-dic-2026, R32,
+aprobado por FA el 22-dic-2026: antes, la verificación de entrada quedaba en la
+base para siempre, y solo el freno general acotaba cuántas veces se empezaba a
+entrar.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -102,9 +103,9 @@ se empezaba a entrar.)
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
 - Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
   vez, entonces no abre la sesión.
-- Dado una entrada que empezó y no terminó, o que ya se usó, cuando pasa el
-  rato que sigue a su vencimiento, entonces la base no guarda nada de ella; y
-  quien vuelve de Google antes de que venza termina de entrar.
+- Dado una entrada que empezó, termine o no, entonces la base no guarda ninguna
+  verificación de ella; y quien vuelve de Google antes de que venza termina de
+  entrar.
 - Dado una conexión que ya empezó a entrar tantas veces como su tope, cuando
   empieza otra vez, entonces la persona lee que hay demasiados intentos y
   cuánto esperar, y la base no guarda nada; desde otra conexión se entra como
@@ -193,6 +194,10 @@ del país.
   pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
   17-dic-2026: antes, la sesión nueva nacía sin
   negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien acaba de entrar y trabaja en un solo negocio, cuando lo primero
+  que abre es el enlace de algo de su negocio (una postulación, un aviso, sus
+  avisos o su equipo), entonces lo ve, responda o no antes su cuenta. (Cambio
+  del 23-dic-2026: antes, si su cuenta tardaba, leía que no existe.)
 - Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
   de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
   último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
@@ -632,6 +637,10 @@ ve el celular después de la entrevista (24).
   el celular en ese momento.
 - Dado que el negocio ve el celular, entonces queda anotado, y la persona ve en
   Mis postulaciones cuándo lo vio.
+- Dado un aviso que cambia de local, cuando ya tenía una entrevista, entonces
+  la entrevista sigue en el suyo.
+- Dado un aviso pausado por el RUC, cuando el negocio lo cierra, entonces no
+  recibe el celular.
 
 ## RF-TAL-12 Me interesa, Para la próxima y Esta vez no
 
@@ -757,7 +766,9 @@ la clase de cada prefijo del RUC, con su fuente.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
 - Dado una entrevista propuesta, cuando la persona la lee, entonces ve su
-  modalidad antes de aceptar; en el local, el lugar es el local del aviso.
+  modalidad antes de aceptar; en el local, el lugar es el local que tenía el
+  aviso cuando el negocio la propuso. (Cambio del 22-dic-2026, R8: antes, el
+  del aviso, que podía cambiar después.)
 - Dado un negocio que canceló 2 entrevistas aceptadas en 30 días, cuando
   cancela la tercera, entonces entra en la cola del equipo.
 - Dado un negocio con RUC de persona natural, cuando propone la primera
@@ -956,7 +967,7 @@ retirarlo corta lo mismo. El caso le muestra el texto que se reportó, y si
 reporta quien postuló, también el que aceptó al postular, aunque el negocio lo
 haya cambiado después, y dice cómo está el aviso ahora. Un
 reporte a un aviso ya retirado se suma al caso que lo retiró. (Cambio del
-22-dic-2026, R34, a aprobar por la fundadora: antes, un aviso cerrado solo se
+22-dic-2026, R34, aprobado por FA el 22-dic-2026: antes, un aviso cerrado solo se
 podía desestimar, y cerrar a tiempo evitaba el corte.) Si el negocio vuelve a
 publicar un aviso retirado, espera otra vez al equipo, como un primer aviso.
 «Posible trata» va primero en la cola.
@@ -1153,7 +1164,7 @@ en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
   su historia, y una postulación reciente no cambia.
 - Dado un aviso cerrado antes de vencer, entonces el plazo cuenta desde que
   se cerró, también si el equipo lo retira después (cambio del 22-dic-2026,
-  R34, a aprobar por la fundadora).
+  R34, aprobado por FA el 22-dic-2026).
 - Dado un plazo distinto para un país desde una fecha, entonces vale para los
   avisos de ese país desde esa fecha.
 - Dada una postulación vista hace más que el plazo, entonces la vista deja de
@@ -1265,8 +1276,7 @@ vez.
 - Cerrar no evita ni deshace un retiro del equipo (RF-TAL-17): un aviso
   retirado sigue retirado aunque el negocio lo cierre, y retirarlo termina su
   plazo para corregir. Quien ya había leído «El aviso se cerró» lo sigue
-  leyendo. (Cambio del 22-dic-2026, R34, a aprobar por la
-  fundadora: antes, la regla no lo decía.)
+  leyendo. (Cambio del 22-dic-2026, R34, aprobado por FA el 22-dic-2026: antes, la regla no lo decía.)
 
 Cambia tres reglas de R4 para quien sigue en Me interesa en un aviso cerrado o
 vencido: el negocio sigue viendo esas postulaciones, la conversación sigue y
@@ -1346,7 +1356,7 @@ www.coddvisor.com: una herramienta, una guía o un artículo, la portada, el
 menú o el pie del sitio, y un enlace que se compartió. Una marca que no está en
 el catálogo no rompe nada: la visita se reconoce por el dominio, como antes.
 La vuelta de Google después de entrar no es una visita nueva y no se cuenta.
-(Cambio del 22-dic-2026, R36, a aprobar: antes solo se reconocía el cartel, y
+(Cambio del 22-dic-2026, R38, a aprobar: antes solo se reconocía el cartel, y
 una visita desde www con su marca se contaba como «Otro sitio».)
 
 **De fábrica.** Qué cuenta como robot es una lista que cambia un
@@ -1374,13 +1384,13 @@ con fecha, que cambia una migración revisada.
 - Dado una visita que llega desde www.coddvisor.com con la marca
   `herramienta`, `articulo`, `sitio` o `compartido`, cuando el equipo mira de
   dónde llegan, entonces la ve con el nombre de esa marca y no como «Otro
-  sitio». (R36, a aprobar.)
+  sitio». (R38, a aprobar.)
 - Dado una visita con una marca que no está en el catálogo, entonces se
-  reconoce por el dominio de donde viene, como si no trajera marca. (R36, a
+  reconoce por el dominio de donde viene, como si no trajera marca. (R38, a
   aprobar.)
 - Dado una persona que vuelve de Google después de entrar, cuando se pinta la
   página a la que vuelve, entonces esa apertura no se cuenta, ni como visita
-  ni como llegada desde los buscadores. (R36, a aprobar.)
+  ni como llegada desde los buscadores. (R38, a aprobar.)
 
 ## RF-TAL-25 Quién ve el panel del equipo, y lo que leyó
 
@@ -2461,53 +2471,89 @@ Queda por decidir cuál de los dos tiempos se compara con la meta de EX-20.)
 (RF-TAL-42, la portada en Mis avisos, se descartó el 23-dic-2026 con R33 en
 pausa, y no se vuelve a usar.)
 
-## RF-TAL-44 Después de entrar, vuelve adonde estaba
+## RF-TAL-43 Elegir cómo se ve Talento
 
 Ola: 5
 
-**La regla.** Quien tiene que entrar con Google para seguir lo que estaba
-haciendo vuelve, después de entrar, a la página de donde salió: quien tocó
-«Quiero postular» en un aviso vuelve a ese aviso, y quien vino a publicar
-vuelve a «Publicar un aviso». Si para publicar le falta registrar su negocio,
-lo registra y vuelve a «Publicar un aviso». Se vuelve solo a una lista
-cerrada de páginas de Talento: la página de un aviso, por su dirección, y
-«Publicar un aviso». Cualquier otra vuelta, sea de otro sitio, de otra página
-de Talento o mal escrita, no se sigue: la persona llega a su cuenta, como
-antes. Si Google falla o la persona cancela, vuelve a la página de entrar y la
-vuelta se conserva para el siguiente intento. Volver nunca envía nada solo: la
-postulación sigue pidiendo su toque. En la dirección solo viaja la página a la
-que se vuelve, nunca un dato de la persona. (Escrito el 22-dic-2026 con R36, a
-aprobar.)
+**La regla.** Quien tiene cuenta elige en «Mi cuenta» si ve Talento claro,
+oscuro o igual que su dispositivo. La elección se aplica al tocarla, sin botón
+de guardar, y vale en todas las páginas, también sin haber entrado. Se guarda
+solo en ese dispositivo: no se manda al servidor, no dice nada de la persona y
+sigue ahí al salir de la cuenta y al olvidar los datos (RF-TAL-16). Cada página
+abre ya con lo elegido, sin pasar antes por el otro color. Lo que siempre es
+oscuro (la cabecera, el pie, una portada) no cambia, y el cartel impreso sale
+siempre claro. «Entrar» sigue lo elegido: es la excepción de Talento a las
+pantallas de entrada que abren de noche (EX-18).
 
-**De fábrica.** Nada: es igual para todos. La lista de páginas a las que se
-vuelve está en un solo lugar del código y la cambia una solicitud revisada,
-porque es una defensa, no una preferencia.
+**De fábrica.** Claro, para quien nunca eligió (EX-18), aunque su dispositivo
+esté en oscuro.
 
 **Casos que cubre su prueba:**
 
-- Dado una persona sin sesión en la página de un aviso, cuando toca «Quiero
-  postular» y entra con Google, entonces vuelve a la página de ese mismo aviso.
-- Dado una persona sin sesión que mira un aviso al lado de la lista, cuando
-  toca «Quiero postular» y entra, entonces vuelve a la página de ese aviso.
+- Dado alguien que nunca eligió, con su dispositivo en oscuro, cuando abre
+  Talento, entonces lo ve claro y en «Mi cuenta» está marcado «Claro».
+- Dado que elige «Oscuro», entonces la página cambia en ese momento, y al
+  recargar, al pasar a otra página y al salir de la cuenta sigue oscura.
+- Dado que eligió «Oscuro», cuando abre una página, entonces nunca se ve clara
+  antes de verse oscura.
+- Dado que elige «Igual que mi dispositivo», cuando el dispositivo pasa de
+  claro a oscuro, entonces la página cambia con él, sin recargar.
+- Dado que elige, entonces ningún pedido al servidor lleva la elección.
+- Dado que olvida sus datos, entonces la elección de ese dispositivo sigue.
+- Dado un navegador que no deja guardar, cuando elige, entonces la página
+  cambia hasta que se recargue o se cierre, y la tarjeta dice que no se pudo
+  guardar.
+- Dado Talento abierto en dos pestañas, cuando elige en una, entonces la otra
+  cambia sin recargar.
+- Dado un valor guardado que no es de la lista, entonces se ve claro.
+- Dado cada una de las tres opciones, entonces se elige con el teclado y la
+  revisión de accesibilidad no encuentra faltas.
+
+(Escrito el 23-dic-2026 con R35, según la maqueta de «Mi cuenta».)
+
+## RF-TAL-44 Quien viene a publicar vuelve a «Publicar un aviso»
+
+Ola: 5
+
+**La regla.** Quien abre «Publicar un aviso» sin sesión entra con Google y,
+después de entrar, vuelve a «Publicar un aviso», no a su cuenta. Si la cuenta
+todavía no tiene negocio, va a registrarlo y, al terminar, vuelve a «Publicar
+un aviso». La acción de «Para negocios» lleva al mismo lugar. El regreso lo
+arma la propia página con el mismo mecanismo de la vuelta al aviso de
+RF-TAL-08 (R30): la dirección solo lleva una marca fija que dice «venía a
+publicar», y la página la cambia por un destino de una lista cerrada; nunca
+usa una dirección que llegó escrita en el pedido. Una marca que no es esa se
+ignora y la persona llega a su cuenta, como antes. Si Google falla o la
+persona cancela, vuelve a la página de entrar con la misma marca, para el
+siguiente intento. Quien registra un negocio desde su cuenta sigue llegando a
+su cuenta. Volver a postular a un aviso es de RF-TAL-08, no de esta regla.
+(Escrito el 22-dic-2026 con R38, a aprobar; cambio del 23-dic-2026: la vuelta
+al aviso salió de aquí porque ya la decidió R30, y esta regla usa su mismo
+mecanismo.)
+
+**De fábrica.** Nada: es igual para todos. Los destinos a los que se vuelve
+están en un solo lugar del código (`regreso.ts`, el de R30) y los cambia una
+solicitud revisada, porque son una defensa, no una preferencia.
+
+**Casos que cubre su prueba:**
+
 - Dado una persona sin sesión, cuando abre «Publicar un aviso» y entra con
   Google, entonces vuelve a «Publicar un aviso».
 - Dado una cuenta sin negocio, cuando abre «Publicar un aviso», entonces va a
   registrar su negocio y, al terminar, vuelve a «Publicar un aviso».
 - Dado una cuenta con negocio, cuando registra otro desde su cuenta, entonces
   sigue llegando a su cuenta, como antes.
-- Dado una vuelta a otro sitio, a una dirección que empieza con dos barras, a
-  una página de Talento fuera de la lista, con «..», con otra búsqueda o con
-  un ancla, cuando la persona entra, entonces llega a su cuenta.
+- Dado una persona sin sesión, cuando toca la acción de «Para negocios» y
+  entra con Google, entonces llega a «Publicar un aviso».
+- Dado una entrada o un registro de negocio que reciben, en lugar de la marca
+  de publicar, otra palabra, una dirección u otro texto, cuando terminan,
+  entonces la persona llega a su cuenta y nunca a lo que venía escrito.
 - Dado que Google falla o la persona cancela, cuando vuelve a la página de
-  entrar y reintenta, entonces después de entrar llega a la página de donde
-  salió.
-- Dado Talento cerrado y una persona sin alta, cuando entra desde un aviso,
-  entonces lee por qué no puede entrar, como en RF-TAL-33, y el aviso sigue a
-  un toque.
-- Dado una persona que abrió el aviso dentro de otra aplicación, cuando copia
-  el enlace desde la página de entrar, entonces copia la dirección del aviso.
+  entrar y reintenta, entonces después de entrar llega a «Publicar un aviso».
+- Dado Talento cerrado y una persona sin alta, cuando entra para publicar,
+  entonces lee por qué no puede entrar, como en RF-TAL-33.
 - Dado la vuelta después de entrar, entonces la dirección no lleva ningún dato
-  de la persona.
+  de la persona ni del negocio.
 
 ## RF-TAL-45 Talento y www.coddvisor.com se enlazan
 
@@ -2526,7 +2572,7 @@ una marca fija de campaña, la misma para todos, para que www sepa que llegó
 desde Talento: nunca un dato de la persona, de un aviso ni de un negocio. Se
 abre en la misma pestaña. Esto no cambia nada de www: lo que www enlaza a
 Talento lo decide su bandera, en su propio repositorio. (Escrito el
-22-dic-2026 con R36, a aprobar.)
+22-dic-2026 con R38, a aprobar.)
 
 **De fábrica.** Los textos y las direcciones de destino, en el catálogo de
 textos del país.
@@ -2542,9 +2588,115 @@ textos del país.
   pide RF-TAL-19.
 - Dado los enlaces hacia www, entonces su texto y su destino salen del
   catálogo de textos, y el destino no lleva más que la marca fija de campaña.
-- Dado una persona sin sesión, cuando toca la acción de «Para negocios» y
-  entra con Google, entonces llega a «Publicar un aviso».
 - Dado una persona con sesión, cuando abre «Para negocios», entonces su acción
-  lleva a «Publicar un aviso».
+  lleva a «Publicar un aviso». (Sin sesión, lo cubre RF-TAL-44.)
 - Dado la página con el enlace de vuelta, cuando la revisa la prueba de
   accesibilidad, entonces no encuentra faltas.
+
+## RF-TAL-46 Avisos por correo
+
+Ola: 5
+
+**La regla.** Talento avisa por correo tres cosas y ninguna más: al equipo de
+Coddvisor, que hay casos en su cola; a cada integrante que revisa postulantes en
+un local, que alguien espera su respuesta; y, de la entrevista, a la persona
+cuando se la proponen o se la cancelan, y a quien revisa en ese local cuando la
+persona la acepta o la cancela. El correo dice que hay algo y manda a entrar. Ni
+el asunto ni el texto llevan un nombre, un puesto, un negocio, un local, un día,
+una hora, un motivo o una cantidad, y no llevan enlaces ni nada que cuente quién
+lo abrió. Va solo a la dirección de la cuenta. Justo antes de enviar se mira
+otra vez: si ya no hace falta, o si quien lo recibe ya no puede ver lo que
+avisa, no sale. Los de las postulaciones se agrupan: uno por persona y negocio
+hasta que pase el plazo entre dos correos. Los de la cola, uno hasta que alguien
+del equipo la abra o pase el plazo; un reporte grave no espera, una vez por
+caso. Si la persona retira su postulación, bloquea al negocio o pide el olvido,
+al negocio no le sale ningún correo en ninguno de los tres casos, para que no
+deduzca cuál fue. Los de postulaciones salen dentro de las horas del día, en el
+huso del local; los de la entrevista, a cualquier hora, y los de quien busca
+trabajo, con un tope en 24 horas y otro más bajo por negocio. Cada persona apaga
+cada clase en «Mi cuenta» o con la baja de un toque, sin entrar, y vale desde
+ese momento. A una dirección que no existe, o cuyo dueño marcó el correo como no
+deseado, no se le escribe más, y «Mi cuenta» se lo dice. El otro lado nunca sabe
+si a alguien le llegan los correos. Repetir un pedido o un trabajo no manda dos
+correos. Lo que la persona hizo nunca espera al correo ni falla por él: si el
+proveedor no responde, se reintenta hasta un plazo y después se da por no
+enviado. Restaurar una copia no manda correos viejos ni vuelve a prender lo que
+alguien apagó después de ella. Sin proveedor configurado no sale ni se junta
+nada. Antes del primer correo, el proveedor está en la lista de quién recibe
+datos (RNF-PRI-03), en el inventario (RNF-PRI-06) y en el aviso de privacidad
+(RF-TAL-34). (Escrito el 22-dic-2026 con R37, a aprobar.)
+
+**De fábrica.** Propuesto, a aprobar con R37. Con fecha, en la política de
+empleo: las horas entre dos correos agrupados (24), las horas del día en que
+salen los de postulaciones (de 8:00 a 20:00), los correos de entrevista a quien
+busca trabajo en 24 horas (5) y los que de ellos puede causar un mismo negocio
+(3), las horas de reintentos (20, siempre menos de lo que el proveedor recuerda
+un correo repetido) y los días que se guarda lo anotado de cada envío (30). Los
+del equipo salen de 8:00 a 20:00 en un huso que también es un dato, salvo un
+reporte grave (gravedad 2 o más), que sale a cualquier hora y a lo sumo uno por
+hora. Los del equipo y los del negocio vienen prendidos; los de quien
+busca trabajo, apagados hasta que los pida. Los textos, en el catálogo del país.
+
+**Casos que cubre su prueba:**
+
+- Dado un caso que entra a la cola, entonces recibe un correo cada persona del
+  equipo que hoy puede ver la cola, y nadie más.
+- Dado tres casos más antes de que alguien abra la cola y dentro del plazo,
+  entonces no sale otro.
+- Dado un reporte de posible trata de noche, con otro igual de grave ya avisado
+  y sin atender, entonces sale su correo sin esperar a la mañana; otro reporte
+  del mismo caso no manda otro.
+- Dado una postulación nueva, entonces recibe un correo quien revisa postulantes
+  en el local del aviso; no lo reciben quien revisa en otro local, quien solo
+  publica ni quien está suspendido.
+- Dado nueve postulaciones más dentro del plazo, entonces no sale otro correo;
+  pasado el plazo sale uno, solo si queda por responder alguna que llegó
+  después del último.
+- Dado una postulación que llega fuera de las horas del día del local, entonces
+  el correo sale al empezar esas horas en el huso del local, no en el del
+  servidor.
+- Dado una entrevista propuesta de noche, entonces el correo de la persona no
+  espera a la mañana.
+- Dado una entrevista propuesta y cancelada antes de que salga el correo,
+  entonces no sale ninguno; cancelada después, sale otro.
+- Dado una entrevista que la persona acepta o cancela, entonces recibe un correo
+  quien revisa en ese local.
+- Dado una entrevista que cancela Coddvisor al retirar el aviso, o el negocio al
+  responderle a la persona, entonces recibe un correo la persona.
+- Dado una persona con una entrevista aceptada que retira su postulación,
+  bloquea al negocio o pide el olvido, entonces en los tres casos el negocio no
+  recibe ningún correo.
+- Dado un negocio que propone y cancela hasta su tope, cuando otro negocio le
+  propone una entrevista a la misma persona, entonces ese correo sí sale.
+- Dado una persona que ya recibió los correos de entrevista de su tope, cuando
+  le proponen otra, entonces no sale el correo y la entrevista queda igual.
+- Dado una postulación que el negocio ya respondió, que la persona retiró, de
+  una persona que bloqueó al negocio, o de un aviso que se cerró, venció o fue
+  retirado y ya no espera respuesta, entonces el correo que estaba por salir no
+  sale.
+- Dado un integrante que postuló a un aviso de su negocio, entonces no recibe un
+  correo por su propia postulación.
+- Dado nombres, puestos, negocios, locales, fechas y motivos puestos a
+  propósito, entonces ninguno aparece en el asunto ni en el texto de ningún
+  correo, y ningún correo lleva enlaces, imágenes de fuera ni píxeles.
+- Dado una persona que busca trabajo y no pidió los correos, entonces no recibe
+  ninguno.
+- Dado una persona que apaga una clase con un correo por salir, entonces no
+  sale, y las otras clases siguen.
+- Dado la baja de un toque, entonces apaga sin entrar; y un programa que solo
+  abre su dirección no apaga nada.
+- Dado un rebote definitivo o una queja, entonces no se le escribe más a esa
+  dirección, «Mi cuenta» lo dice y el otro lado no lo ve en ninguna parte; dado
+  un rebote pasajero, se le sigue escribiendo.
+- Dado un aviso de rebote sin la firma del proveedor, entonces no cambia nada.
+- Dado el mismo pedido con el mismo número de operación, o dos trabajos a la
+  vez, entonces sale un solo correo.
+- Dado un proveedor que no responde, cuando la persona postula, entonces la
+  postulación queda y el correo espera; al volver sale a lo sumo uno por
+  persona, clase y negocio, y pasado el plazo se da por no enviado.
+- Dado que no hay proveedor configurado, entonces todo funciona igual, y al
+  configurarlo no sale ningún aviso de antes.
+- Dado una copia restaurada con correos por salir, entonces no sale ninguno, y
+  quien se dio de baja o rebotó después de esa copia sigue sin recibir.
+- Dado una persona olvidada con un correo por salir, entonces no sale, y no
+  queda nada suyo de estos avisos.

@@ -41,11 +41,17 @@ interface Dependencias {
   readonly base: BaseDeEmpleo;
   readonly portero: PorteroDeEmpleo;
   readonly sesion: LeerSesion;
+  /**
+   * La sesión para lo que pide un negocio: donde nadie lo elige en una pantalla,
+   * con el único de la persona. Si falta, la misma de arriba.
+   */
+  readonly sesionConNegocio?: LeerSesion;
 }
 
 export function crearContextos(d: Dependencias) {
   /** Corre fn en una transacción después de abrir; traduce los errores de la base. */
   const correr = async <T>(
+    leer: LeerSesion,
     headers: Headers,
     abrir: (tx: Transaccion, s: SesionDelPedido) => Promise<Fallo | null>,
     fn: (tx: Transaccion, s: SesionDelPedido) => Promise<T>,
@@ -58,7 +64,7 @@ export function crearContextos(d: Dependencias) {
     // siempre pide desde su propio origen. Sin el encabezado (un navegador
     // viejo, la app del teléfono) todo sigue igual (RF-TAL-25).
     if (DE_OTRA_PAGINA.has(headers.get("sec-fetch-site") ?? "")) return { fallo: SIN_SESION };
-    const s = await d.sesion(headers);
+    const s = await leer(headers);
     if (!s) return { fallo: SIN_SESION };
     try {
       return await d.base.enTransaccion(async (tx): Promise<EnContexto<T>> => {
@@ -77,6 +83,7 @@ export function crearContextos(d: Dependencias) {
     /** Con el negocio activo de la sesión; sin uno, o sin membresía vigente, 404. */
     conNegocio<T>(headers: Headers, fn: (tx: Transaccion) => Promise<T>) {
       return correr(
+        d.sesionConNegocio ?? d.sesion,
         headers,
         async (tx, s) =>
           s.negocioActivo && (await d.portero.abrirNegocio(tx, s.cuenta, s.negocioActivo))
@@ -93,6 +100,7 @@ export function crearContextos(d: Dependencias) {
      */
     conEquipo<T>(headers: Headers, fn: (tx: Transaccion) => Promise<T>) {
       return correr(
+        d.sesion,
         headers,
         async (tx, s) =>
           (await d.portero.abrirEquipo(tx, s.cuenta, s.sesion)) ? null : NO_ESTA_EN_EL_PANEL,
@@ -102,6 +110,7 @@ export function crearContextos(d: Dependencias) {
     /** Con la persona de la sesión, sin negocio. Una cuenta que no está activa no entra. */
     conPersona<T>(headers: Headers, fn: (tx: Transaccion, cuenta: string) => Promise<T>) {
       return correr(
+        d.sesion,
         headers,
         async (tx, s) => ((await d.portero.abrirPersona(tx, s.cuenta)) ? null : SIN_SESION),
         (tx, s) => fn(tx, s.cuenta),

@@ -168,7 +168,8 @@ distintas:
    desechable igual a la de Supabase (la misma imagen que el ensayo de las
    migraciones, PostgreSQL 17.12), con el rol `postgres`, que no es
    superusuario, como en un proyecto nuevo. Después se comparan las filas de
-   cada tabla entre la copia y lo restaurado (y se exige que la copia traiga
+   cada tabla entre la copia y lo restaurado, por lo que dicen y no solo por
+   cuántas son (cambio del 22-dic-2026) (y se exige que la copia traiga
    todas las tablas de la base real, y que quien copia vea todas las filas). Y
    se compara con la base real su forma: de cada esquema, tabla, función y tipo
    propio, su dueño y sus permisos; la seguridad por fila y sus políticas; el

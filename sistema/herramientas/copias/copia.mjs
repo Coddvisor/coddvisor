@@ -2,6 +2,7 @@
 // Lo que habla con ellos está en copiar.mjs, restaurar.mjs y guardar.mjs, que
 // usan estas funciones. Así cada decisión tiene su prueba (pruebas/copia.test.mjs).
 
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASES, RELOJES } from './configuracion.mjs';
@@ -11,39 +12,59 @@ import { BASES, RELOJES } from './configuracion.mjs';
 // Un nombre de la copia: entre comillas dobles (la herramienta de Supabase los
 // escribe todos así) o sin ellas. Dentro de las comillas, "" es una comilla.
 const NOMBRE = String.raw`(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)`;
-const INICIO_DE_COPY = new RegExp(`^COPY (${NOMBRE})\\.(${NOMBRE})(?: \\(.*\\))? FROM stdin;$`);
+const INICIO_DE_COPY = new RegExp(`^COPY ((${NOMBRE})\\.(${NOMBRE})(?: \\(.*\\))?) FROM stdin;$`);
 
 function sinComillas(nombre) {
   return nombre.startsWith('"') ? nombre.slice(1, -1).replaceAll('""', '"') : nombre;
 }
 
-// Cuántas filas trae cada tabla en datos.sql: una línea por fila entre
-// «COPY ... FROM stdin;» y «\.». En el formato de COPY un salto de línea dentro
-// de un valor se escribe \n, así que cada fila es una línea. Una tabla vacía
-// aparece igual, con cero filas: pg_dump escribe el bloque de toda tabla que
+// Cada tabla de datos.sql con sus filas, tal como están escritas: una línea por
+// fila entre «COPY ... FROM stdin;» y «\.». En el formato de COPY un salto de línea
+// dentro de un valor se escribe \n, así que cada fila es una línea. Una tabla
+// vacía aparece igual, sin filas: pg_dump escribe el bloque de toda tabla que
 // copia. Si el archivo termina a mitad de un bloque, la copia está cortada y no
 // sirve.
-export function filasDeLaCopia(texto) {
-  const filas = new Map();
-  let tabla = null;
-  let cuenta = 0;
+function* bloquesDeLaCopia(texto) {
+  const vistas = new Set();
+  let bloque = null;
   for (const linea of texto.split('\n')) {
-    if (tabla === null) {
+    if (bloque === null) {
       const m = INICIO_DE_COPY.exec(linea);
       if (m) {
-        tabla = `${sinComillas(m[1])}.${sinComillas(m[2])}`;
-        if (filas.has(tabla)) throw new Error(`La copia trae dos veces la tabla ${tabla}.`);
-        cuenta = 0;
+        bloque = { tabla: `${sinComillas(m[2])}.${sinComillas(m[3])}`, deDonde: m[1], filas: [] };
+        if (vistas.has(bloque.tabla)) throw new Error(`La copia trae dos veces la tabla ${bloque.tabla}.`);
+        vistas.add(bloque.tabla);
       }
     } else if (linea === '\\.') {
-      filas.set(tabla, cuenta);
-      tabla = null;
+      yield bloque;
+      bloque = null;
     } else {
-      cuenta += 1;
+      bloque.filas.push(linea);
     }
   }
-  if (tabla !== null) throw new Error(`La copia termina a mitad de la tabla ${tabla}: está cortada.`);
+  if (bloque !== null) throw new Error(`La copia termina a mitad de la tabla ${bloque.tabla}: está cortada.`);
+}
+
+// Cuántas filas trae cada tabla en datos.sql.
+export function filasDeLaCopia(texto) {
+  const filas = new Map();
+  for (const bloque of bloquesDeLaCopia(texto)) filas.set(bloque.tabla, bloque.filas.length);
   return filas;
+}
+
+// La huella de las filas de una tabla, escritas como las escribe COPY. Se
+// ordenan antes: Postgres no promete en qué orden las devuelve. Lleva cuántas son,
+// porque ninguna fila y una sola vacía dan el mismo texto.
+export function huellaDeLasFilas(filas) {
+  return `${filas.length} ${createHash('sha256').update([...filas].sort().join('\n')).digest('hex')}`;
+}
+
+// De cada tabla de datos.sql, la huella de sus filas y `deDonde`: la tabla con
+// las columnas que trae la copia, para volver a leer las mismas al restaurarla.
+export function contenidoDeLaCopia(texto) {
+  const contenido = new Map();
+  for (const { tabla, deDonde, filas } of bloquesDeLaCopia(texto)) contenido.set(tabla, { deDonde, huella: huellaDeLasFilas(filas) });
+  return contenido;
 }
 
 // Las tablas que la base real tiene y la copia no trae. `excluidas` son las que
@@ -54,9 +75,9 @@ export function tablasQueFaltan(enLaBase, filas, excluidas = []) {
   return [...new Set(enLaBase)].filter((t) => !filas.has(t) && !fuera.has(t)).sort();
 }
 
-// Las tablas cuyas filas no coinciden entre la copia y la base donde se
-// restauró. Devuelve solo los nombres: cuántas filas tiene cada tabla no va al
-// registro público de la corrida.
+// Las tablas que no coinciden entre la copia y la base donde se restauró, por
+// cuántas filas tienen o por la huella de sus filas. Devuelve solo los nombres:
+// cuántas filas tiene cada tabla no va al registro público de la corrida.
 export function tablasQueNoCoinciden(filas, restauradas) {
   const malas = [];
   for (const [tabla, n] of filas) {
@@ -328,6 +349,19 @@ const CAMBIO_DE_DUENO = /^ALTER ([A-Z][A-Z ]* .+) OWNER TO ("(?:[^"]|"")+"|[a-z_
 const UN_PERMISO = /^(?:GRANT|REVOKE) .*? ON (.+) (?:TO|FROM) (?:"(?:[^"]|"")+"|PUBLIC|[a-z_][a-z0-9_$]*)(?: WITH GRANT OPTION)?;$/;
 const MARCA_DE_CUERPO = /\$([A-Za-z_][A-Za-z0-9_]*)?\$/g;
 
+// Cada línea de un esquema y si está dentro del cuerpo de una función: lo que
+// hay ahí es de la función, aunque parezca una orden.
+function* lineasDelEsquema(texto) {
+  let cuerpo = null;
+  for (const linea of texto.split('\n')) {
+    yield { linea, enUnCuerpo: cuerpo !== null };
+    for (const [marca] of linea.matchAll(MARCA_DE_CUERPO)) {
+      if (cuerpo === null) cuerpo = marca;
+      else if (marca === cuerpo) cuerpo = null;
+    }
+  }
+}
+
 // «VIEW "a"."b"» en el cambio de dueño es «TABLE "a"."b"» en sus permisos.
 function mismoObjeto(objeto) {
   return objeto
@@ -341,9 +375,8 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
   const roles = new Set();
   const duenoDe = new Map();
   const permisosDe = new Map();
-  let cuerpo = null;
-  for (const linea of texto.split('\n')) {
-    if (cuerpo === null) {
+  for (const { linea, enUnCuerpo } of lineasDelEsquema(texto)) {
+    if (!enUnCuerpo) {
       const m = CAMBIO_DE_DUENO.exec(linea);
       const rol = m ? sinComillas(m[2]) : null;
       if (rol !== null && rol !== quienRestaura) {
@@ -360,10 +393,6 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
       }
     }
     resto.push(linea);
-    for (const [marca] of linea.matchAll(MARCA_DE_CUERPO)) {
-      if (cuerpo === null) cuerpo = marca;
-      else if (marca === cuerpo) cuerpo = null;
-    }
   }
   const permisos = [];
   for (const [objeto, dueno] of duenoDe) {
@@ -376,6 +405,30 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
     permisos: `${permisos.join('\n')}\n`,
     roles: [...roles].sort(),
   };
+}
+
+// --- Los disparadores que están siempre encendidos ------------------------------
+
+// La copia carga las filas «sin disparadores» (session_replication_role = replica),
+// para que cada una entre como estaba. Pero un disparador «enable always» corre
+// igual: es lo que lo hace una protección. Al restaurar, unos rechazan la fila
+// (control.cuenta pide un alta que todavía no se cargó o que ya venció), otros
+// agregan una (empleo.aviso_publicado pone su dirección) y los sellos cambian
+// fechas y versiones sin avisar. Por eso las líneas que los encienden se apartan,
+// y se aplican después de los datos en la misma transacción: esas filas ya
+// pasaron por sus protecciones al nacer. Si alguna no se aplicara, la forma de
+// la base no coincidiría (consultaDeLaEstructura, «activo=»).
+// Uno «enable replica» corre justamente en ese modo: se aparta igual. Ninguna
+// base tiene uno hoy.
+const SIEMPRE_ENCENDIDO = /^ALTER TABLE .+ ENABLE (?:ALWAYS|REPLICA) TRIGGER (?:"(?:[^"]|"")+"|[a-z_][a-z0-9_$]*);$/;
+
+export function separarLosSiempre(texto) {
+  const resto = [];
+  const siempre = [];
+  for (const { linea, enUnCuerpo } of lineasDelEsquema(texto)) {
+    (!enUnCuerpo && SIEMPRE_ENCENDIDO.test(linea) ? siempre : resto).push(linea);
+  }
+  return { resto: resto.join('\n'), siempre: `${siempre.join('\n')}\n` };
 }
 
 // --- La forma de la base -----------------------------------------------------------

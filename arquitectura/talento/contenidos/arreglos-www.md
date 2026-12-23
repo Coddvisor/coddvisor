@@ -30,13 +30,13 @@ fuentes:
 
 **Qué es esto.** Es el pedido para quien trabaja en el repositorio del sitio, `Coddvisor/web`. Dice qué hay hoy, qué cambiar primero, qué decidir antes de seguir y cómo se comprueba cada cosa. Se midió el 15-dic-2026.
 
-**Puesto al día el 22-dic-2026 (R36).** Tres cosas de este pedido ya no son así, y se corrigen donde aparecen:
+**Puesto al día el 22-dic-2026 (R38).** Tres cosas de este pedido ya no son así, y se corrigen donde aparecen:
 
 - La bandera de Talento vive en `src/datos/talento.ts` de `Coddvisor/web` (`talento = { abierto: false, href: 'https://talento.coddvisor.com/' }`), no en `src/datos/navegacion.ts`. Sigue apagada.
 - Las herramientas para quien busca trabajo viven en `/herramientas/<nombre>/`, no en `/talento/herramientas/`, y se quedan ahí: ya están en el mapa del sitio y mudarlas costaría la posición ganada.
 - Las seis herramientas de quien busca trabajo (CV sin cuenta, mensaje para pedir trabajo, revise una oferta, prepare su entrevista, aviso a un familiar y compare dos ofertas) y «Arme su aviso» están publicadas y responden 200. `/talento/` y `/talento/guias/` de www todavía responden 404.
 
-El orden de lo que sigue, del lado de www y del lado de Talento, está en el plan de tráfico que aprobó la fundadora el 22-dic-2026 (fase 0). La parte de Talento es la ronda R36, `../rondas/r36-puentes-con-www/`.
+El orden de lo que sigue, del lado de www y del lado de Talento, está en el plan de tráfico que aprobó la fundadora el 22-dic-2026 (fase 0). La parte de Talento es la ronda R38, `../rondas/r38-puentes-con-www/`.
 
 **Cómo leerla.** La sección 1 es el estado. La 2 son los diez arreglos, en el orden en que conviene hacerlos. La 3 es un hallazgo que no es de posicionamiento sino de coherencia, y pide una decisión de la fundadora. La 4 propone la sección `/talento/`. La 5 dice lo que no se pudo comprobar. La última, «Para quien revisa», junta lo que depende de una decisión o de una norma.
 
@@ -138,7 +138,7 @@ Cubierto para quien tiene un negocio: sueldo mínimo, medio tiempo, horas extra,
 - **Qué cambia.** Un solo componente, con un solo texto, en los 11 artículos de «Planilla y beneficios» y en las 4 calculadoras laborales. Texto propuesto: «¿Necesita gente para su negocio? Publique su aviso en Coddvisor Talento.» El enlace lleva la marca `?de=articulo` para medir de dónde vino la visita. La propuesta anterior pedía la invitación en solo seis páginas; conviene sumar `horas-extra`, `feriado-trabajado`, `bonos-movilidad` y `remype`, que también las lee quien está por contratar.
 - **Por qué apagada.** Una invitación a un aviso que todavía no se puede publicar gasta la confianza que la guía acaba de ganar. Se prende el día que Talento abra del todo, sin lista de invitados, con una sola solicitud de una línea.
 - **Costo.** 3 horas.
-- **Depende de algo fuera de este repositorio.** Antes de prender, confirmar que `articulo` esté en el catálogo `empleo.origen_de_visita` de Talento. Hoy no está: lo agrega la ronda R36, junto con `herramienta`, `sitio` y `compartido` (`../rondas/r36-puentes-con-www/`, solicitud 1). Ese cambio es del repositorio del sistema.
+- **Depende de algo fuera de este repositorio.** Antes de prender, confirmar que `articulo` esté en el catálogo `empleo.origen_de_visita` de Talento. Hoy no está: lo agrega la ronda R38, junto con `herramienta`, `sitio` y `compartido` (`../rondas/r38-puentes-con-www/`, solicitud 1). Ese cambio es del repositorio del sistema.
 - **Cómo se comprueba.** Con la bandera apagada, ninguna de las 15 páginas contiene el recuadro. Con la bandera prendida (en la prueba), las 15 lo contienen, el texto sale de un único lugar y el enlace termina en `?de=articulo`. Ninguna otra página lo contiene.
 
 ### Arreglo 5. Datos estructurados en los artículos
@@ -322,7 +322,7 @@ talento = { abierto: false, href: <dirección de Talento> }
 
 **Qué pasa con la bandera prendida.** Los tres puntos aparecen a la vez. Se prende con una solicitud de una línea.
 
-**Condiciones para prenderla (las confirma un administrador, no quien programa):** que Talento esté abierto del todo, sin lista de invitados; que las marcas `herramienta`, `articulo`, `sitio` y `compartido` estén en `empleo.origen_de_visita` de la base real (si no, las visitas llegan como «Otro sitio»; R36, solicitud 1); que la vuelta después de entrar esté en producción (R36, solicitud 2); que el recuadro de confianza esté en todas las guías.
+**Condiciones para prenderla (las confirma un administrador, no quien programa):** que Talento esté abierto del todo, sin lista de invitados; que las marcas `herramienta`, `articulo`, `sitio` y `compartido` estén en `empleo.origen_de_visita` de la base real (si no, las visitas llegan como «Otro sitio»; R38, solicitud 1); que la vuelta después de entrar esté en producción (al aviso, R30, #671; a «Publicar un aviso», R38, solicitud 2); que el recuadro de confianza esté en todas las guías.
 
 **Si Talento no responde.** www es estático y solo enlaza, así que no se cae: el botón llevaría a una página que no abre. Se degrada así: apagar la bandera quita todos los enlaces y todos los recuadros en una solicitud, y las guías siguen funcionando. No se pierde ningún dato, porque www no guarda nada de quien postula.
 

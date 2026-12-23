@@ -18,8 +18,9 @@ la fundadora el 22-dic-2026).
 **La bandera que prende las invitaciones a Talento** vive en
 `src/datos/talento.ts` de `Coddvisor/web` (`talento.abierto`), no en
 `src/datos/navegacion.ts`, y sigue apagada. Lo que pide del lado de Talento
-antes de prenderla está en la ronda R36
-(`../rondas/r36-puentes-con-www/`). (Puesto al día el 22-dic-2026: antes esta
+antes de prenderla está en la ronda R38
+(`../rondas/r38-puentes-con-www/`) y, para volver al aviso después de
+entrar, en la R30 (`../rondas/r30-enterarse-a-tiempo/`). (Puesto al día el 22-dic-2026: antes esta
 página decía que cinco herramientas y los cinco artículos estaban escritos en
 una rama sin publicar.)
 

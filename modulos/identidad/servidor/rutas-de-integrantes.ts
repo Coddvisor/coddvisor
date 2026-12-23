@@ -37,6 +37,8 @@ export interface DependenciasDeIntegrantes {
   readonly base: BaseDeLaApp;
   readonly portero: Portero;
   readonly sesion: (headers: Headers) => Promise<SesionDeIntegrantes | null>;
+  /** La misma sesión para lo que pide un negocio: donde nadie lo elige, con el único de la persona. */
+  readonly sesionConNegocio: (headers: Headers) => Promise<SesionDeIntegrantes | null>;
   /** Anota el negocio activo en la sesión, al aceptar una invitación. */
   readonly anotarNegocioActivo: (token: string, negocio: string) => Promise<void>;
   /** Abre el negocio y corre lo que hace la aplicación al entrar. */
@@ -300,11 +302,12 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
   });
 
   const correr = async <T>(
+    leer: DependenciasDeIntegrantes["sesion"],
     headers: Headers,
     abrir: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<boolean>,
     fn: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<T>,
   ): Promise<Resultado<T> & { s?: SesionDeIntegrantes }> => {
-    const s = await d.sesion(headers);
+    const s = await leer(headers);
     if (!s) return { fallo: SIN_SESION };
     try {
       return await d.base.enTransaccion(async (tx) => {
@@ -323,6 +326,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
     fn: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<T>,
   ) =>
     correr(
+      d.sesionConNegocio,
       headers,
       async (tx, s) =>
         s.negocioActivo !== null && (await d.portero.abrirNegocio(tx, s.cuenta, s.negocioActivo)),
@@ -332,7 +336,7 @@ export function rutasDeIntegrantes(d: DependenciasDeIntegrantes) {
   const enPersona = <T>(
     headers: Headers,
     fn: (tx: Transaccion, s: SesionDeIntegrantes) => Promise<T>,
-  ) => correr(headers, (tx, s) => d.portero.abrirPersona(tx, s.cuenta), fn);
+  ) => correr(d.sesion, headers, (tx, s) => d.portero.abrirPersona(tx, s.cuenta), fn);
   const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave) as never;
 
   app.openapi(rutaPermisos, async (c) => {
