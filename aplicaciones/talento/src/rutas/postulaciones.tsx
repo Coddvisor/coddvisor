@@ -741,36 +741,40 @@ function Detalle() {
         <Parrafo tono="suave">{texto("talento.postulante.responder_texto")}</Parrafo>
         {error ? <AvisoDeError>{error}</AvisoDeError> : null}
         {pidiendoMotivo && pasos.some((paso) => paso.toque === pidiendoMotivo) ? (
-          <Formulario ref={formularioDelMotivo} onSubmit={enviarConMotivo}>
-            <Eleccion
-              leyenda={texto("talento.postulante.motivo")}
-              name="motivo"
-              opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
-              error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
-            />
-            <Boton
-              type="submit"
-              intent="secundario"
-              ancho="completo"
-              cargando={ocupado === pidiendoMotivo}
-              disabled={ocupado !== null}
-            >
-              {texto("talento.postulante.enviar_no")}
-            </Boton>
-            <Boton
-              intent="enlace"
-              disabled={ocupado !== null}
-              onClick={() => {
-                flushSync(() => {
-                  setPidiendoMotivo(null);
-                  setFaltaMotivo(false);
-                });
-                botonDelMotivo.current?.focus();
-              }}
-            >
-              {texto("talento.postulante.cancelar")}
-            </Boton>
-          </Formulario>
+          <>
+            {/* «Invitar» sigue a la vista: al cancelar una entrevista, el foco vuelve a él. */}
+            {invitar ? <FilaDeBotones>{invitar}</FilaDeBotones> : null}
+            <Formulario ref={formularioDelMotivo} onSubmit={enviarConMotivo}>
+              <Eleccion
+                leyenda={texto("talento.postulante.motivo")}
+                name="motivo"
+                opciones={p.motivos.map((m) => ({ valor: m.codigo, texto: texto(m.clave) }))}
+                error={faltaMotivo ? texto("talento.postulante.elija_motivo") : undefined}
+              />
+              <Boton
+                type="submit"
+                intent="secundario"
+                ancho="completo"
+                cargando={ocupado === pidiendoMotivo}
+                disabled={ocupado !== null}
+              >
+                {texto("talento.postulante.enviar_no")}
+              </Boton>
+              <Boton
+                intent="enlace"
+                disabled={ocupado !== null}
+                onClick={() => {
+                  flushSync(() => {
+                    setPidiendoMotivo(null);
+                    setFaltaMotivo(false);
+                  });
+                  botonDelMotivo.current?.focus();
+                }}
+              >
+                {texto("talento.postulante.cancelar")}
+              </Boton>
+            </Formulario>
+          </>
         ) : (
           <FilaDeBotones>
             {invitar}
@@ -825,24 +829,23 @@ function Detalle() {
       {falloDelSeguimiento && !deAhora ? (
         <AvisoDeError>{textoDelFallo(falloDelSeguimiento)}</AvisoDeError>
       ) : null}
-      {seguimiento ? null : acciones(null)}
-      {seguimiento ? (
-        <EntrevistaDeLaPostulacion
-          acciones={acciones}
-          postulacion={p.id}
-          nombre={copia?.nombre ?? null}
-          entrevista={seguimiento.entrevista}
-          primeraEntrevista={seguimiento.primeraEntrevista}
-          enLocal={seguimiento.enLocal}
-          ponerAlDia={ponerAlDia}
-          siSeCerro={siSeCerro}
-          sinVerlo={() => setAlDia({ de: datos, seguimiento: null })}
-          sePuedeInvitar={
-            enMeInteresa &&
-            (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
-          }
-        />
-      ) : null}
+      {/* También sin saber en qué va: si llega después, lo elegido en las respuestas no se pierde. */}
+      <EntrevistaDeLaPostulacion
+        acciones={acciones}
+        postulacion={p.id}
+        nombre={copia?.nombre ?? null}
+        entrevista={seguimiento?.entrevista ?? null}
+        primeraEntrevista={seguimiento?.primeraEntrevista ?? false}
+        enLocal={seguimiento?.enLocal ?? { permitido: false, motivo: null }}
+        ponerAlDia={ponerAlDia}
+        siSeCerro={siSeCerro}
+        sinVerlo={() => setAlDia({ de: datos, seguimiento: null })}
+        sePuedeInvitar={
+          seguimiento !== null &&
+          enMeInteresa &&
+          (seguimiento.entrevista === null || seguimiento.entrevista.situacion === "realizada")
+        }
+      />
       <Tarjeta>
         {copia ? (
           <ListaDeDatos

@@ -191,11 +191,12 @@ llega como actualizaciones, cada una publicada al unirse:
 (Cambio del 22-dic-2026, papel al día.) El código del camino corto está
 unido: 52 de sus 54 tareas, y faltan T46 y T49 de R9, que son comprobaciones
 en la base real. Para el primer tiempo del ensayo, con las cuentas del equipo
-(`talento-ensayo-de-salida.md`, «Cuándo se hace»), falta además un paso de un
-administrador: los dos secretos del padrón (A2 de R9). Sin ellos, «Padrón de
-la SUNAT» no carga desde el 17-dic-2026 y ningún negocio puede publicar
-(`talento-ensayo-de-salida.md`, «La base», paso 2). Para la primera persona de
-fuera del equipo se sumaron dos condiciones después de escribir esta lista:
+(`talento-ensayo-de-salida.md`, «Cuándo se hace»), faltaba además un paso de un
+administrador, hecho el 23-dic-2026: los dos secretos del padrón (A2 de R9).
+Con ellos, «Padrón de la SUNAT» cargó ese día por primera vez y un negocio ya
+puede publicar (`talento-ensayo-de-salida.md`, «La base», paso 2). Para la
+primera persona de fuera del equipo se sumaron dos condiciones después de
+escribir esta lista:
 la primera entrega de R21, decidida el 17-dic-2026
 (`../rondas/r21-la-apertura/`), y la copia de cada noche con el
 plan Team de GitHub, decidida el 21-dic-2026 (`talento.md`, «Lo que se decidió

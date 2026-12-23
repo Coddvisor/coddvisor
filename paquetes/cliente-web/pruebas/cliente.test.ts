@@ -423,6 +423,22 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     assert.notEqual(despues, primero);
   });
 
+  it("RNF-DIS-03: olvidar una operación olvida la de quien mira, y la de otra persona sigue", async () => {
+    const c = conPestana(DE_BETO);
+    respuestas.push(sinRed(), sinRed(), json(201, {}), json(201, {}));
+    const invitar = () => c.operar("invitar:1", "/api/entrevistas", { cuerpo: { hora: "15:00" } });
+    await invitar();
+    c.pestana.cual = PANADERIA;
+    await invitar();
+    c.olvidarOperacion("invitar:1");
+    await invitar();
+    c.pestana.cual = DE_BETO;
+    await invitar();
+    const [deBeto, deAna, otraDeAna, reintentaBeto] = pedidos.map((x) => x.cuerpo?.opId);
+    assert.notEqual(otraDeAna, deAna);
+    assert.equal(reintentaBeto, deBeto);
+  });
+
   for (const [de, ruta] of [
     ["de un negocio", "/api/mensajes/1"],
     ["de la persona", "/api/mis/postulaciones/1/mensajes"],

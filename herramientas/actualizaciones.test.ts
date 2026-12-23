@@ -10,15 +10,19 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   alcanza,
+  dejaFuera,
   type Exigido,
   esDeLaApp,
   faltasDeIgnore,
+  faltasDeRutasFuera,
   fueraDeLaLinea,
   gruposDondeCabe,
   leerCatalogo,
   leerDependabot,
   leerYaml,
   loQueSeFrena,
+  PROPIOS,
+  pnpmDeArriba,
   type ReglaDeIgnore,
 } from "./actualizaciones.ts";
 
@@ -143,6 +147,401 @@ describe("cuándo", () => {
       sinComillas?.length,
       "«default-days» se escribe como un número, sin comillas, una vez por entrada",
     ).toBe(entradas().length);
+  });
+});
+
+describe("una carpeta de npm debajo de la raíz de pnpm no hereda su catálogo", () => {
+  // sistema/ y la carpeta de Wrangler usan npm, cada una con su
+  // package-lock.json, y no son parte del monorepo de pnpm. Dependabot no lo
+  // comprueba: si una carpeta no tiene pnpm-lock.yaml, lo busca en las de
+  // arriba, y con él trae pnpm-workspace.yaml. Entonces cree que los paquetes
+  // del catálogo de la raíz son dependencias de la carpeta, y:
+  // - Lo que está solo en el catálogo lo intenta subir desde ahí, y el trabajo
+  //   termina en rojo («Updating workspaces from inside a workspace
+  //   subdirectory is not supported», corridas 49274143891, 50788789747,
+  //   51110640698 y 51433499190 de «Dependabot Updates», del 14 al
+  //   23-dic-2026; antes, la del 3).
+  // - A lo que está en la carpeta y también en el catálogo le sube la versión
+  //   en package.json y no toca package-lock.json, y «npm ci» se niega a
+  //   instalar. Pasó con @types/node el 7-dic-2026 (solicitud 251) y con
+  //   postgres y @types/node el 21 (la 608): el candado se rehízo a mano. Las
+  //   corridas del 5, el 6 y el 7 que rehacían la solicitud abierta fallaron
+  //   con ese mismo mensaje, por @types/node.
+  // - Si el catálogo tiene una versión más baja que la de la carpeta, cree que
+  //   la carpeta usa esa. El 23-dic-2026 miró «@electric-sql/pglite 0.4.6» en
+  //   sistema/, que usa la 0.5.15, y no ofreció sus arreglos («All updates for
+  //   @electric-sql/pglite were ignored», corrida 51433499190).
+  // Por eso la entrada deja fuera esos dos archivos con «exclude-paths».
+
+  /** Los archivos que guarda el repositorio. Dependabot mira esos, no los que haya en una computadora. */
+  const GUARDADOS = new Set(
+    execFileSync("git", ["ls-files", ...PROPIOS.map((nombre) => `*${nombre}`)], {
+      cwd: RAIZ,
+      encoding: "utf8",
+    }).split("\n"),
+  );
+  const guardado = (ruta: string) => GUARDADOS.has(ruta);
+
+  /** Una muestra del repositorio: la raíz es de pnpm, con un paquete suyo, y sistema/ y la carpeta de Wrangler, de npm. */
+  const DE_MUESTRA = [
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "aplicaciones/movil/package.json",
+    "sistema/package.json",
+    "sistema/package-lock.json",
+    "sistema/herramientas/repartidor/wrangler/package.json",
+    "sistema/herramientas/repartidor/wrangler/package-lock.json",
+  ];
+  const enLaMuestra = (ruta: string) => DE_MUESTRA.includes(ruta);
+
+  /** Las tres entradas, sin lo que no hace al caso, con lo que se le escriba a cada una. */
+  const conEsto = (raiz: string, sistema: string, acciones = "") => `version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+${raiz}  - package-ecosystem: npm
+    directories:
+      - /sistema
+      - /sistema/herramientas/repartidor/wrangler
+${sistema}  - package-ecosystem: github-actions
+    directory: /
+${acciones}`;
+  /** Una sola entrada de npm, con las carpetas y los patrones que se le den. */
+  const unaEntrada = (carpetas: string[], patrones: string[]) =>
+    [
+      "version: 2",
+      "updates:",
+      "  - package-ecosystem: npm",
+      "    directories:",
+      ...carpetas.map((carpeta) => `      - ${carpeta}`),
+      ...(patrones.length > 0 ? ["    exclude-paths:"] : []),
+      ...patrones.map((patron) => `      - "${patron}"`),
+      "",
+    ].join("\n");
+  const LOS_DOS_PATRONES =
+    '    exclude-paths:\n      - "**/pnpm-lock.yaml"\n      - "**/pnpm-workspace.yaml"\n';
+  const faltasDe = (texto: string) =>
+    leerDependabot(texto).flatMap((entrada) => faltasDeRutasFuera(entrada, enLaMuestra));
+  const falta = (carpeta: string, traido: string) =>
+    `${carpeta}: falta dejar fuera «${traido}», que Dependabot trae de una carpeta de arriba: escriba «**/${traido.split("/").at(-1)}» en «exclude-paths»`;
+  const propio = (carpeta: string, patron: string) =>
+    `${carpeta}: «${patron}» deja fuera su propio «${patron.slice(3)}», y sin él Dependabot no actualiza bien la carpeta. Quite ese patrón de esta entrada`;
+  const sobra = (carpetas: string, patron: string) =>
+    `${carpetas}: «${patron}» no hace falta: no deja fuera nada que Dependabot traiga de una carpeta de arriba. Quítelo, o enséñeles a estas pruebas qué revisar de él`;
+  const WRANGLER = "/sistema/herramientas/repartidor/wrangler";
+
+  it("el archivo de verdad deja fuera lo que Dependabot trae de arriba, y nada más", () => {
+    const leidas = entradas();
+    expect(leidas.length).toBeGreaterThan(0);
+    for (const e of leidas) {
+      expect(
+        faltasDeRutasFuera(e, guardado),
+        `${e.ecosistema} en ${e.carpetas.join(", ")}`,
+      ).toEqual([]);
+    }
+  });
+
+  it("a las dos carpetas de sistema/ Dependabot les trae pnpm-lock.yaml y pnpm-workspace.yaml de la raíz", () => {
+    // Si un día no les trae nada (sistema/ ya no está, o la raíz dejó pnpm), la
+    // prueba de arriba pasa sin revisar nada: esta lo dice.
+    expect(pnpmDeArriba("/sistema", guardado)).toEqual([
+      "../pnpm-lock.yaml",
+      "../pnpm-workspace.yaml",
+    ]);
+    expect(pnpmDeArriba(WRANGLER, guardado)).toEqual([
+      "../../../../pnpm-lock.yaml",
+      "../../../../pnpm-workspace.yaml",
+    ]);
+    expect(pnpmDeArriba("/", guardado)).toEqual([]);
+  });
+
+  it("ninguna carpeta de npm tiene un package.json donde Dependabot buscaría los paquetes del monorepo", () => {
+    // «exclude-paths» saca los dos archivos de lo que Dependabot usa después,
+    // pero mientras busca sigue leyendo pnpm-workspace.yaml de la raíz, y toma
+    // sus grupos («aplicaciones/*», «paquetes/*»…) por carpetas de sistema/
+    // (NpmAndYarn::FileFetcher#fetch_pnpm_workspace_package_jsons). sistema/
+    // tiene carpetas con esos nombres. Un package.json en una de ellas, por
+    // ejemplo en sistema/aplicaciones/comunidad/, entraría al trabajo de
+    // sistema/ como un paquete suyo, sin que nada avise.
+    const tomadasPorPaquetes = (deNpm: string[], grupos: string[], conPaquetes: string[]) =>
+      conPaquetes.filter((carpeta) =>
+        deNpm.some((npm) =>
+          grupos.some((grupo) => {
+            const debajo = `${npm}${grupo}`;
+            return carpeta.startsWith(debajo) && !carpeta.slice(debajo.length).includes("/");
+          }),
+        ),
+      );
+    const deNpm = entradas()
+      .filter((e) => e.ecosistema === "npm")
+      .flatMap((e) => e.carpetas)
+      .filter((carpeta) => pnpmDeArriba(carpeta, guardado).length > 0);
+    expect(deNpm).toContain("/sistema");
+    const grupos = gruposDelMonorepo();
+    expect(grupos).toContain("/aplicaciones/");
+    expect(tomadasPorPaquetes(deNpm, grupos, carpetasConPaquetes())).toEqual([]);
+    // El caso de control: con un package.json ahí, lo dice.
+    expect(
+      tomadasPorPaquetes(
+        ["/sistema"],
+        ["/aplicaciones/", "/paquetes/paises/"],
+        [
+          "/sistema",
+          "/aplicaciones/movil",
+          "/sistema/aplicaciones/comunidad",
+          "/sistema/aplicaciones/comunidad/adentro",
+          "/sistema/paquetes/paises/pe",
+          "/sistema/herramientas/repartidor/wrangler",
+        ],
+      ),
+    ).toEqual(["/sistema/aplicaciones/comunidad", "/sistema/paquetes/paises/pe"]);
+  });
+
+  it("sin «exclude-paths», como estaba hasta el 23-dic-2026, faltaba dejar fuera los dos archivos de la raíz", () => {
+    expect(faltasDe(conEsto("", ""))).toEqual([
+      falta("/sistema", "../pnpm-lock.yaml"),
+      falta("/sistema", "../pnpm-workspace.yaml"),
+      falta(WRANGLER, "../../../../pnpm-lock.yaml"),
+      falta(WRANGLER, "../../../../pnpm-workspace.yaml"),
+    ]);
+    // El mensaje completo, una vez: dice qué archivo, de dónde sale y qué escribir.
+    expect(falta("/sistema", "../pnpm-lock.yaml")).toBe(
+      "/sistema: falta dejar fuera «../pnpm-lock.yaml», que Dependabot trae de una carpeta de arriba: escriba «**/pnpm-lock.yaml» en «exclude-paths»",
+    );
+  });
+
+  it("con los dos patrones no falta nada; con uno solo, falta el otro", () => {
+    // Hacen falta los dos. Con pnpm-workspace.yaml adentro, Dependabot sigue
+    // viendo el catálogo. Y con solo el candado afuera ya no falla: propondría
+    // cambiar el catálogo de la raíz desde sistema/, sin su candado.
+    expect(faltasDe(conEsto("", LOS_DOS_PATRONES))).toEqual([]);
+    const soloElCandado = '    exclude-paths:\n      - "**/pnpm-lock.yaml"\n';
+    expect(faltasDe(conEsto("", soloElCandado))).toEqual([
+      falta("/sistema", "../pnpm-workspace.yaml"),
+      falta(WRANGLER, "../../../../pnpm-workspace.yaml"),
+    ]);
+    const soloElCatalogo = '    exclude-paths:\n      - "**/pnpm-workspace.yaml"\n';
+    expect(faltasDe(conEsto("", soloElCatalogo))).toEqual([
+      falta("/sistema", "../pnpm-lock.yaml"),
+      falta(WRANGLER, "../../../../pnpm-lock.yaml"),
+    ]);
+  });
+
+  it("la entrada de la raíz no los deja fuera: ahí esos archivos son el monorepo", () => {
+    // Copiar la clave a la entrada de la raíz la dejaría sin catálogo: Dependabot
+    // no propondría nada para el monorepo, y no avisaría.
+    expect(faltasDe(conEsto(LOS_DOS_PATRONES, LOS_DOS_PATRONES))).toEqual([
+      propio("/", "**/pnpm-lock.yaml"),
+      propio("/", "**/pnpm-workspace.yaml"),
+      sobra("/", "**/pnpm-lock.yaml"),
+      sobra("/", "**/pnpm-workspace.yaml"),
+    ]);
+    expect(propio("/", "**/pnpm-lock.yaml")).toBe(
+      "/: «**/pnpm-lock.yaml» deja fuera su propio «pnpm-lock.yaml», y sin él Dependabot no actualiza bien la carpeta. Quite ese patrón de esta entrada",
+    );
+  });
+
+  it("con la raíz y sistema/ en una sola entrada, como el 3-dic-2026, no hay forma: van en entradas aparte", () => {
+    // La primera versión del archivo tenía las tres carpetas juntas. Lo que
+    // sistema/ necesita dejar fuera es lo que la raíz necesita adentro.
+    const juntas = ["/", "/sistema", WRANGLER];
+    expect(faltasDe(unaEntrada(juntas, []))).toEqual([
+      falta("/sistema", "../pnpm-lock.yaml"),
+      falta("/sistema", "../pnpm-workspace.yaml"),
+      falta(WRANGLER, "../../../../pnpm-lock.yaml"),
+      falta(WRANGLER, "../../../../pnpm-workspace.yaml"),
+    ]);
+    expect(faltasDe(unaEntrada(juntas, ["**/pnpm-lock.yaml", "**/pnpm-workspace.yaml"]))).toEqual([
+      propio("/", "**/pnpm-lock.yaml"),
+      propio("/", "**/pnpm-workspace.yaml"),
+    ]);
+  });
+
+  it("ninguna entrada deja fuera el package.json ni el candado de sus carpetas", () => {
+    expect(
+      faltasDe(
+        unaEntrada(
+          ["/sistema", WRANGLER],
+          [
+            "**/pnpm-lock.yaml",
+            "**/pnpm-workspace.yaml",
+            "**/package.json",
+            "**/package-lock.json",
+          ],
+        ),
+      ),
+    ).toEqual([
+      propio("/sistema", "**/package.json"),
+      propio("/sistema", "**/package-lock.json"),
+      propio(WRANGLER, "**/package.json"),
+      propio(WRANGLER, "**/package-lock.json"),
+      sobra(`/sistema, ${WRANGLER}`, "**/package.json"),
+      sobra(`/sistema, ${WRANGLER}`, "**/package-lock.json"),
+    ]);
+  });
+
+  it("un patrón que no deja fuera nada de lo que Dependabot trae de arriba no pasa: sobra", () => {
+    // Dejar fuera un «.npmrc», un «.nvmrc» o una carpeta entera cambia lo que
+    // Dependabot mira, y aquí nadie decidió qué se revisa de eso.
+    for (const patron of ["**/.npmrc", "**/.nvmrc", "**/aplicaciones", "**/viejo.json"]) {
+      expect(
+        faltasDe(unaEntrada(["/sistema"], ["**/pnpm-lock.yaml", "**/pnpm-workspace.yaml", patron])),
+        patron,
+      ).toEqual([sobra("/sistema", patron)]);
+    }
+    expect(sobra("/sistema", "**/.npmrc")).toBe(
+      "/sistema: «**/.npmrc» no hace falta: no deja fuera nada que Dependabot traiga de una carpeta de arriba. Quítelo, o enséñeles a estas pruebas qué revisar de él",
+    );
+  });
+
+  it("una carpeta sin package-lock.json no es de npm: si es del monorepo, la cubre la raíz", () => {
+    // Para un paquete del monorepo, dejarle fuera el candado de la raíz no es
+    // la salida: se quedaría sin candado. El error de Dependabot pide lo mismo
+    // que este mensaje: «Dependabot should only update from the root workspace».
+    const mensaje =
+      "/aplicaciones/movil: no guarda un package-lock.json y Dependabot le trae «../../pnpm-lock.yaml» de una carpeta de arriba: la cree un paquete de ese monorepo de pnpm. Si lo es, la cubre la entrada de su raíz: quítela de esta entrada. Si es de npm, guarde su candado";
+    expect(faltasDe(unaEntrada(["/aplicaciones/movil"], []))).toEqual([mensaje]);
+    // Con los patrones tampoco pasa, y además sobran: no hay carpeta de npm que los necesite.
+    expect(
+      faltasDe(
+        unaEntrada(["/aplicaciones/movil"], ["**/pnpm-lock.yaml", "**/pnpm-workspace.yaml"]),
+      ),
+    ).toEqual([
+      mensaje,
+      sobra("/aplicaciones/movil", "**/pnpm-lock.yaml"),
+      sobra("/aplicaciones/movil", "**/pnpm-workspace.yaml"),
+    ]);
+  });
+
+  it("«exclude-paths» en una entrada que no es de npm no se sabe revisar: falla", () => {
+    expect(
+      faltasDe(conEsto("", LOS_DOS_PATRONES, '    exclude-paths:\n      - "**/viejo.yml"\n')),
+    ).toEqual([
+      "github-actions en /: usa «exclude-paths», que estas pruebas saben revisar solo en una entrada de npm. Quítela, o enséñeles a revisarla ahí, con su prueba",
+    ]);
+  });
+
+  it("Dependabot busca pnpm-lock.yaml hacia arriba, y con él trae pnpm-workspace.yaml", () => {
+    const con =
+      (...archivos: string[]) =>
+      (ruta: string) =>
+        archivos.includes(ruta);
+    const deLaRaiz = con("pnpm-lock.yaml", "pnpm-workspace.yaml");
+    expect(pnpmDeArriba("/", deLaRaiz)).toEqual([]);
+    expect(pnpmDeArriba("/sistema", deLaRaiz)).toEqual([
+      "../pnpm-lock.yaml",
+      "../pnpm-workspace.yaml",
+    ]);
+    expect(pnpmDeArriba("/a/b/c", deLaRaiz)).toEqual([
+      "../../../pnpm-lock.yaml",
+      "../../../pnpm-workspace.yaml",
+    ]);
+    // Una barra al final no cambia la carpeta.
+    expect(pnpmDeArriba("/sistema/", deLaRaiz)).toEqual(pnpmDeArriba("/sistema", deLaRaiz));
+    // Trae el de la carpeta de arriba más cercana que lo tiene.
+    expect(pnpmDeArriba("/a/b", con("pnpm-lock.yaml", "a/pnpm-lock.yaml"))).toEqual([
+      "../pnpm-lock.yaml",
+    ]);
+    expect(
+      pnpmDeArriba("/a/b", con("pnpm-lock.yaml", "pnpm-workspace.yaml", "a/pnpm-workspace.yaml")),
+    ).toEqual(["../../pnpm-lock.yaml", "../pnpm-workspace.yaml"]);
+    // Sin un candado de pnpm arriba no la cree de pnpm: no trae nada.
+    expect(pnpmDeArriba("/sistema", con("pnpm-workspace.yaml"))).toEqual([]);
+    expect(pnpmDeArriba("/sistema", con())).toEqual([]);
+    // Con su propio pnpm-workspace.yaml, trae solo el candado.
+    expect(
+      pnpmDeArriba("/a", con("pnpm-lock.yaml", "pnpm-workspace.yaml", "a/pnpm-workspace.yaml")),
+    ).toEqual(["../pnpm-lock.yaml"]);
+    // Con su propio candado de pnpm, la carpeta es de pnpm: aquí no cuenta.
+    expect(
+      pnpmDeArriba("/a", con("pnpm-lock.yaml", "pnpm-workspace.yaml", "a/pnpm-lock.yaml")),
+    ).toEqual([]);
+  });
+
+  it("«**/nombre» deja fuera ese archivo en cualquier carpeta, y ningún otro", () => {
+    // Como lo compara Dependabot (FileFiltering.exclude_path?), probado con su
+    // misma versión de Ruby, la 4.0.10, el 23-dic-2026. Hoy compara el nombre
+    // del archivo visto desde la carpeta («../pnpm-lock.yaml»); en Terraform ya
+    // pasó a compararlo visto desde la raíz («pnpm-lock.yaml»). El patrón
+    // alcanza las dos formas.
+    for (const archivo of [
+      "../pnpm-lock.yaml",
+      "../../../../pnpm-lock.yaml",
+      "pnpm-lock.yaml",
+      "sistema/pnpm-lock.yaml",
+      ".oculta/pnpm-lock.yaml",
+    ]) {
+      expect(dejaFuera("**/pnpm-lock.yaml", archivo), archivo).toBe(true);
+    }
+    for (const archivo of [
+      "../pnpm-workspace.yaml",
+      "package.json",
+      "package-lock.json",
+      ".npmrc",
+      "../../../.npmrc",
+      "mi-pnpm-lock.yaml",
+      "a/mi-pnpm-lock.yaml",
+      "pnpm-lock.yaml.viejo",
+      "pnpm-lock.yaml/otro",
+      "PNPM-LOCK.YAML",
+    ]) {
+      expect(dejaFuera("**/pnpm-lock.yaml", archivo), archivo).toBe(false);
+    }
+    expect(dejaFuera("**/.npmrc", "../../../.npmrc")).toBe(true);
+    expect(dejaFuera("**/@raro_1-b.c", "a/@raro_1-b.c")).toBe(true);
+  });
+
+  it("un patrón de otra forma no se sabe leer: falla y dice cuál", () => {
+    // «../pnpm-lock.yaml» y «pnpm-lock.yaml» quieren decir cosas distintas según
+    // desde dónde compare Dependabot, y un patrón con más comodines puede dejar
+    // fuera más de lo que parece. Quien necesite otra forma se la enseña aquí.
+    for (const patron of [
+      "../pnpm-lock.yaml",
+      "pnpm-lock.yaml",
+      "/pnpm-lock.yaml",
+      "**/pnpm-*.yaml",
+      "**/pnpm-lock.yam?",
+      "**/[p]npm-lock.yaml",
+      "**/{pnpm-lock,pnpm-workspace}.yaml",
+      "**/a/pnpm-lock.yaml",
+      "sistema/**",
+      "../**",
+      "**",
+      "**/",
+      "**/.",
+      "**/..",
+      "*.yaml",
+      "",
+    ]) {
+      expect(() => dejaFuera(patron, "../pnpm-lock.yaml"), `«${patron}»`).toThrow(
+        /«exclude-paths» no se sabe leer.*una sola forma, «\*\*\/nombre-del-archivo»/,
+      );
+    }
+    expect(() => dejaFuera("../pnpm-lock.yaml", "../pnpm-lock.yaml")).toThrow(
+      "el patrón «../pnpm-lock.yaml» de «exclude-paths» no se sabe leer",
+    );
+    // También falla al revisar una entrada que lo usa, aunque no le falte nada más.
+    expect(() => faltasDe(conEsto("", `${LOS_DOS_PATRONES}      - "../pnpm-lock.yaml"\n`))).toThrow(
+      /«\.\.\/pnpm-lock\.yaml».*no se sabe leer/,
+    );
+  });
+
+  it("el lector lee «exclude-paths» como una lista de textos, y null si la entrada no la escribe", () => {
+    const leidas = leerDependabot(conEsto("", LOS_DOS_PATRONES));
+    expect(leidas.map((e) => e.rutasFuera)).toEqual([
+      null,
+      ["**/pnpm-lock.yaml", "**/pnpm-workspace.yaml"],
+      null,
+    ]);
+    // Dependabot pide una lista: un texto suelto no pasa.
+    expect(() => leerDependabot(conEsto("", '    exclude-paths: "**/pnpm-lock.yaml"\n'))).toThrow(
+      /entrada 2: «exclude-paths» tiene que ser una lista/,
+    );
+    // Sin comillas, YAML toma el «*» del principio por otra cosa: el lector lo dice.
+    expect(() =>
+      leerDependabot(conEsto("", "    exclude-paths:\n      - **/pnpm-lock.yaml\n")),
+    ).toThrow(/renglón 10.*no es un texto simple/);
   });
 });
 
@@ -667,6 +1066,7 @@ updates:
         ecosistema: "npm",
         carpetas: ["/"],
         dias: null,
+        rutasFuera: null,
         grupos: [
           { nombre: "uno", patrones: ["expo", "@expo/*"], fuera: null, tipos: null },
           { nombre: "otro", patrones: null, fuera: ["expo"], tipos: ["minor", "patch"] },

@@ -1,6 +1,8 @@
 // La prueba de punta a punta de Coddvisor Talento: Chromium a 375 px, contra
 // la web construida y el servidor de verdad sobre PGlite, con el Google falso
-// (pruebas-e2e/servidor.ts). Una sola base, así que corre de a una prueba.
+// (pruebas-e2e/servidor.ts). Una sola base, así que corre de a una prueba. «pnpm
+// e2e» la corre en dos trozos a la vez, cada uno con su servidor y su base
+// (herramientas/e2e-en-trozos.ts): un archivo no puede contar con lo que otro dejó.
 // Lo que corrió lo deja herramientas/reporter-playwright.ts en .resultados/,
 // para el informe por ola.
 import { defineConfig, devices } from "@playwright/test";

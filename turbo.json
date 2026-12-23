@@ -5,6 +5,8 @@
     "pnpm-workspace.yaml",
     "herramientas/pruebas-corridas.ts",
     "herramientas/reporter-playwright.ts",
+    "herramientas/e2e-en-trozos.ts",
+    "herramientas/e2e-en-trozos.mjs",
     "herramientas/reporter-jest.ts",
     "herramientas/flujos-corridos.ts",
     "herramientas/flujos-corridos.mjs",
@@ -15,6 +17,7 @@
     "herramientas/revisar-tienda.ts",
     "arquitectura/consultas/datos-personales.json",
     "marca/**",
+    "!marca/taller/**",
     "sistema/aplicaciones/repartidor/configuracion.ts"
   ],
   "globalEnv": ["VERSION_DE_NODE", "ImageOS", "ImageVersion"],
