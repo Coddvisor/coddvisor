@@ -238,7 +238,7 @@ function Postular({
   const [vigente, setVigente] = useState<Vigente | null>(null);
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<{ texto: string; salida?: string } | null>(null);
+  const [error, setError] = useState<{ texto: string; salida?: string; ya?: boolean } | null>(null);
   const [faltan, setFaltan] = useState<ReadonlySet<"opcion" | "acepto">>(new Set());
   const formulario = useId();
   const quiero = useRef<HTMLButtonElement>(null);
@@ -268,7 +268,11 @@ function Postular({
   /** El error en palabras, con la salida que le toca. */
   function fallo(clave: string, dicho = texto(clave)) {
     const salida = SALIDA[clave];
-    setError({ texto: dicho, ...(salida ? { salida } : {}) });
+    setError({
+      texto: dicho,
+      ya: clave === "talento.errores.ya_postulo",
+      ...(salida ? { salida } : {}),
+    });
   }
 
   // Al volver de entrar o del perfil, el mismo paso que el botón, una sola vez: el pedido se saca de la
@@ -368,12 +372,14 @@ function Postular({
   return (
     <>
       {abierta ? null : (
-        <>
-          {aviso}
-          <BarraDeAccion
-            dentro={compacto ? "panel" : "pagina"}
-            nota={texto("talento.postular.gratis")}
-          >
+        // Lo que salió mal va en la barra, que siempre está a la vista (EX-04). Si ya postuló a este aviso, no
+        // se le pide otra vez (RF-TAL-08).
+        <BarraDeAccion
+          dentro={compacto ? "panel" : "pagina"}
+          mensaje={aviso}
+          nota={error?.ya ? undefined : texto("talento.postular.gratis")}
+        >
+          {error?.ya ? null : (
             <Boton
               ref={quiero}
               intent="principal"
@@ -383,8 +389,8 @@ function Postular({
             >
               {texto("talento.postular.boton")}
             </Boton>
-          </BarraDeAccion>
-        </>
+          )}
+        </BarraDeAccion>
       )}
       <PanelLateral
         abierto={abierta}

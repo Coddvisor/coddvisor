@@ -39,14 +39,12 @@ export const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
   staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
-  // Lo que no es el número de un aviso se deja caer aquí: nunca llega a la pantalla ni al regreso.
-  validateSearch: (s: Record<string, unknown>): { error?: string; aviso?: string } => {
-    const aviso = avisoPedido(s.aviso);
-    return {
-      ...(typeof s.error === "string" ? { error: s.error } : {}),
-      ...(aviso ? { aviso } : {}),
-    };
-  },
+  // Lo que no es el número de un aviso se cambia aquí por vacío, siempre escrito: el enrutador completa lo
+  // que falte con lo que llegó en la dirección, y ese texto terminaría en el pedido al servidor.
+  validateSearch: (s: Record<string, unknown>): { error?: string; aviso?: string | undefined } => ({
+    ...(typeof s.error === "string" ? { error: s.error } : {}),
+    aviso: avisoPedido(s.aviso),
+  }),
   loaderDeps: ({ search }) => ({ aviso: search.aviso }),
   loader: async ({ deps: { aviso } }): Promise<{ puesto: string | null }> => {
     if (!aviso) return { puesto: null };

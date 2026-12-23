@@ -67,11 +67,11 @@ const CLAVE_DE_LO_QUE_FALTA = {
 export const perfilCompleto = (p: Perfil | null): p is Perfil =>
   p !== null && PARA_POSTULAR.every((c) => p[c] !== null && p[c] !== "");
 
-/** El perfil de la persona (null si todavía no lo arma), o a entrar si no hay sesión. */
-export async function miPerfil(): Promise<Perfil | null> {
+/** El perfil de la persona (null si todavía no lo arma), o a entrar si no hay sesión, con su aviso. */
+export async function miPerfil(aviso?: string): Promise<Perfil | null> {
   const r = await pedir<MiPerfil>("/api/talento/perfil");
   if (r.ok) return r.datos.perfil;
-  if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar" });
+  if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar", search: { aviso } });
   throw new Error(r.clave);
 }
 
@@ -238,7 +238,7 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
       : quien;
     if (!r.ok) {
       if (r.estado === 401 || (r.estado === 403 && r.clave === "talento.errores.sin_sesion"))
-        return router.navigate({ to: "/entrar" });
+        return router.navigate({ to: "/entrar", search: { aviso } });
       // Sin respuesta del servidor, pudo haberse guardado: se recuerda qué se envió.
       if (quien.ok && (r.estado === 0 || r.estado >= 500)) {
         const conEnvio = { ...sobre, sinRespuesta: [...(sobre.sinRespuesta ?? []), enviado] };
@@ -252,7 +252,7 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
           if (!(await releer(form))) return router.invalidate();
         } catch (e) {
           // miPerfil: sin sesión redirige; lo demás llega como error con su clave.
-          if (!(e instanceof Error)) return router.navigate({ to: "/entrar" });
+          if (!(e instanceof Error)) return router.navigate({ to: "/entrar", search: { aviso } });
           clave = e.message;
         }
       }
@@ -423,14 +423,17 @@ const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
   staticData: { lado: "persona", pestana: null, ancho: "ancha" },
-  validateSearch: (s: Record<string, unknown>): { aviso?: string } => {
-    const aviso = avisoPedido(s.aviso);
-    return aviso ? { aviso } : {};
-  },
+  // Siempre escrito, aunque vacío: si falta, el enrutador deja pasar lo que llegó en la dirección.
+  validateSearch: (s: Record<string, unknown>): { aviso?: string | undefined } => ({
+    aviso: avisoPedido(s.aviso),
+  }),
+  loaderDeps: ({ search }) => ({ aviso: search.aviso }),
   // Al salir no queda lo leído: el enrutador mostraría, al volver, el perfil de antes de guardar.
   gcTime: 0,
-  loader: async (): Promise<{ cuenta: string; perfil: Perfil | null; cat: Catalogos }> => {
-    const [quien, perfil, cat] = await Promise.all([quienEntro(), miPerfil(), catalogos()]);
+  loader: async ({
+    deps: { aviso },
+  }): Promise<{ cuenta: string; perfil: Perfil | null; cat: Catalogos }> => {
+    const [quien, perfil, cat] = await Promise.all([quienEntro(), miPerfil(aviso), catalogos()]);
     if (!quien.ok) throw new Error(quien.clave);
     // Lo escrito es de quien lo escribió: si entró otra cuenta, no queda.
     if (borrador && borrador.cuenta !== quien.datos.id) borrador = null;

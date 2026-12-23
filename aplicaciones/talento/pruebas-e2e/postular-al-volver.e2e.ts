@@ -161,7 +161,11 @@ test("RF-TAL-08: si ya había postulado, la ficha lo dice y no abre el panel", a
   await conGoogle(page, persona);
   await page.goto(`/entrar?aviso=${ID}`);
   await google(page).click();
-  await expect(page.getByText(texto("talento.errores.ya_postulo"))).toBeVisible();
+  // Lo dice en la barra del pie, a la vista, con el enlace a lo suyo; y no le pide postular otra vez.
+  const aviso = page.getByRole("alert");
+  await expect(aviso).toContainText(texto("talento.errores.ya_postulo"));
+  await expect(aviso).toBeInViewport({ ratio: 1 });
+  await expect(quiero(page)).toHaveCount(0);
   await expect(panel(page)).toHaveCount(0);
 });
 
@@ -193,6 +197,33 @@ test("RF-TAL-01, RF-TAL-08: con otra cosa que un número de aviso, la entrada es
   await expect(page.getByText(/^Para postular a/)).toHaveCount(0);
   await google(page).click();
   await expect(page).toHaveURL(`${ORIGEN}/cuenta`);
+});
+
+test("RF-TAL-01, RF-TAL-08: un enlace armado no le hace pedir a la entrada una ruta que otro escribió", async ({
+  page,
+}) => {
+  const pedidos: string[] = [];
+  page.on("request", (r) => {
+    const { pathname } = new URL(r.url());
+    if (pathname.startsWith("/api/")) pedidos.push(pathname);
+  });
+  await page.goto("/entrar");
+  await expect(google(page)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const deSiempre = new Set(pedidos.splice(0));
+  await page.goto(`/entrar?aviso=${encodeURIComponent("../../mis-postulaciones?pais=PE")}`);
+  await expect(google(page)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(pedidos.filter((p) => !deSiempre.has(p))).toEqual([]);
+});
+
+test("RF-TAL-08: si la sesión se venció en su perfil, la entrada conserva el aviso", async ({
+  page,
+}) => {
+  await conElAviso(page);
+  await page.goto(`/perfil?aviso=${ID}`);
+  await expect(page).toHaveURL(new RegExp(`/entrar\\?aviso=${ID}$`));
+  await expect(paraPostular(page)).toBeVisible();
 });
 
 test("RF-TAL-08: con el número de un aviso que no está a la vista, la entrada dice lo de siempre", async ({
