@@ -48,7 +48,7 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   siendo 400». Necesita: T4. Cumple: RNF-SEG-01.
   Hecho cuando: esa prueba pasa y las que ya tenía el sistema de gestión siguen
   igual. (hecha por FA, 2026-12-23)
-- [ ] T6 Montarla en Talento, después del tope del cuerpo, con sus rutas libres
+- [x] T6 Montarla en Talento, después del tope del cuerpo, con sus rutas libres
   anotadas; lo no anotado es de negocio (plan, decisión 4). Prueba primero:
   «con otro negocio, invitar, sumar un local, guardar y publicar un aviso y
   responder una postulación dan 409 y la base queda igual; postular, el perfil
@@ -57,7 +57,7 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   fuera de las de negocio. Necesita: T5.
   Cumple: RNF-SEG-01, EX-12.
   Hecho cuando: las dos pasan, y la carrera «cambia de negocio entre la
-  comprobación y el guardado» no guarda en el otro.
+  comprobación y el guardado» no guarda en el otro. (hecha por FA, 2026-12-23)
 - [ ] T7 `pedir` manda la persona y el negocio de la pestaña y entrega aparte
   el 409 de otro negocio y el de otra persona. Si la T17 de «Entrar con
   Google» ya lo trajo, solo se usa; se corrige ahí su «Talento sigue sin

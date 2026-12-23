@@ -344,8 +344,8 @@ esto.
   nada. Quien lo anota sigue siendo `GET /api/cuenta`. Ninguna decisión cambia.
 - **El orden después del tope del cuerpo es obligatorio** (T4, T6), no una
   costumbre: si el cuerpo llega sin su largo, el tope arma un pedido nuevo y lo
-  recordado antes se pierde. Comprobado en Node; en la función publicada (Deno)
-  falta comprobarlo.
+  recordado antes se pierde. Comprobado en Node y, al construir (23-dic-2026),
+  en la imagen del motor de la función publicada (Deno).
 - **Decisión 1 (T3).** Se cuentan los negocios que devuelve
   `negociosDeLaCuenta`. `unicoNegocio` responde vacío tanto con ninguno como
   con dos.

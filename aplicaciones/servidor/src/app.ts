@@ -10,6 +10,8 @@ import {
   crearAutenticacion,
   crearPortero,
   type EntradaDeLaAplicacion,
+  exigirLaPestana,
+  LIBRES_DE_IDENTIDAD,
   lectorConSuNegocio,
   lectorDeSesion,
   respuestaDeProblema,
@@ -22,7 +24,7 @@ import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
 import { identificadoresPorPais } from "./identificadores.ts";
-import { entradaDeTalento } from "./talento.ts";
+import { DE_LA_PERSONA_EN_TALENTO, entradaDeTalento, LIBRES_DE_TALENTO } from "./talento.ts";
 import { topeDelCuerpo } from "./tope-del-cuerpo.ts";
 
 export interface DependenciasDelServidor {
@@ -116,6 +118,22 @@ export function crearApp({
   // del origen, que no lee el cuerpo.
   app.use("*", topeDelCuerpo(LARGO_MAXIMO_DEL_CUERPO));
 
+  // La persona y el negocio de la pestaña, si los dice (R24, decisión 4). Va
+  // después del tope del cuerpo, que a veces cambia el pedido por otro: la
+  // sesión que lee aquí es la misma que usa la ruta. Lo de la persona va con lo
+  // libre: tampoco compara quién es.
+  const sesion = lectorDeSesion(auth);
+  const sesionConNegocio = lectorConSuNegocio({ base: conexion, portero, leer: sesion });
+  app.use(
+    "*",
+    exigirLaPestana({
+      sesion: sesionConNegocio,
+      libres: [...LIBRES_DE_IDENTIDAD, ...LIBRES_DE_TALENTO, ...DE_LA_PERSONA_EN_TALENTO],
+      deLaPersona: [],
+      soloSiLaDice: true,
+    }),
+  );
+
   app.get("/api/salud", (c) => c.json({ ok: true }));
   app.on(["GET", "POST"], "/api/auth/*", atenderLaEntrada(auth));
   app.route(
@@ -135,7 +153,6 @@ export function crearApp({
       },
     }),
   );
-  const sesion = lectorDeSesion(auth);
   // La lista para elegir en qué negocio entrar (R24).
   app.route("/", rutasDeNegocios({ base: conexion, portero, sesion }));
   app.route(
@@ -144,7 +161,7 @@ export function crearApp({
       base: conexion,
       portero,
       sesion,
-      sesionConNegocio: lectorConSuNegocio({ base: conexion, portero, leer: sesion }),
+      sesionConNegocio,
       consultas,
       origenDeLaWeb: aplicacion.origen,
       frenoDeReportes,
