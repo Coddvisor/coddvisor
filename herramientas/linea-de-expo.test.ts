@@ -7,6 +7,11 @@
 // lleva el número de la línea está en CON_SU_PROPIO_NUMERO
 // (actualizaciones.ts), con su motivo: así uno nuevo no queda fuera de la
 // cuenta sin que alguien lo decida.
+//
+// La línea son tres números que se eligen juntos (decisión 13): la versión
+// mayor de Expo, la menor de React Native y la menor de React. Dependabot no
+// ofrece otra, pero una persona puede escribirla a mano: por eso se revisa
+// también que React Native y React vayan enteros.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -39,6 +44,35 @@ describe("EX-19: la app usa una sola línea de Expo", () => {
       .filter(([, version]) => lineaDe(version) !== linea)
       .map(([nombre, version]) => `${nombre}: ${version}`);
     expect(deOtraLinea).toEqual([]);
+  });
+
+  it("EX-19: los paquetes de React Native llevan su menor, y React DOM y los tipos, la de React", () => {
+    const tiene = new Map(catalogo());
+    const menorDe = (nombre: string) => partesDeVersion(tiene.get(nombre) ?? "")?.slice(0, 2);
+    const reactNative = menorDe("react-native");
+    const react = menorDe("react");
+    expect(
+      reactNative,
+      "pnpm-workspace.yaml no tiene react-native con una versión exacta",
+    ).toBeDefined();
+    expect(react, "pnpm-workspace.yaml no tiene react con una versión exacta").toBeDefined();
+    const igual = (a: number[] | undefined, b: number[] | undefined) =>
+      a?.join(".") === b?.join(".");
+    /** Los tipos pueden ir detrás de React; delante describirían funciones que ese React no tiene. */
+    const porDelante = (a: number[] | undefined, b: number[] | undefined) =>
+      !a || !b || (a[0] ?? 0) !== (b[0] ?? 0) || (a[1] ?? 0) > (b[1] ?? 0);
+    const deOtraLinea = [...tiene.keys()]
+      .filter(
+        (nombre) =>
+          (nombre.startsWith("@react-native/") && !igual(menorDe(nombre), reactNative)) ||
+          (nombre === "react-dom" && !igual(menorDe(nombre), react)) ||
+          (/^@types\/react(-dom)?$/.test(nombre) && porDelante(menorDe(nombre), react)),
+      )
+      .map((nombre) => `${nombre}: ${tiene.get(nombre)}`);
+    expect(
+      deOtraLinea,
+      `React Native va en ${tiene.get("react-native")} y React en ${tiene.get("react")}`,
+    ).toEqual([]);
   });
 
   it("EX-19: lo que se deja fuera de la línea sigue en el catálogo", () => {
