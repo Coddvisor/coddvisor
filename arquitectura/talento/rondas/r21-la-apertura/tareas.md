@@ -88,7 +88,7 @@ paso 2 de la guía del administrador, que vive en `aplicaciones/` y el candado
 cuenta como código: no puede ir con los flujos. La revisan
 `revisor-privacidad` y `revisor-de-base`.
 
-- [ ] T1 La prueba que falla de las columnas (fila 14):
+- [x] T1 La prueba que falla de las columnas (fila 14):
   `paquetes/base/pruebas/inventario-de-datos-personales.test.ts` migra cada
   base de `BASES` (`paquetes/base/bases.ts`) y compara en los dos sentidos sus
   columnas marcadas `[personal]` o `[sensible]` con `tablas` de
@@ -99,29 +99,29 @@ cuenta como código: no puede ir con los flujos. La revisan
   está marcada; una de las dos bases, nombrada con las dos; una que vive solo
   en la base de Talento, que no se exige en `coddvisor-gestion`. La falla
   nombra la columna y la base. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque el comparador no existe.
-- [ ] T2 El comparador: lee las marcas de cada base migrada y las compara con
+  Hecho cuando: la prueba falla porque el comparador no existe. (hecha por FA, 2026-12-22)
+- [x] T2 El comparador: lee las marcas de cada base migrada y las compara con
   `tablas`. Necesita: T1. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T1 pasan, y el del inventario real falla
-  con la lista de lo que falta.
-- [ ] T3 Las filas de `tablas` de `nucleo` e `identidad`. Cada fila dice en
+  con la lista de lo que falta. (hecha por FA, 2026-12-22)
+- [x] T3 Las filas de `tablas` de `nucleo` e `identidad`. Cada fila dice en
   qué bases existe la columna, de quién es, para qué, cuánto tiempo (una clave
   de la política o una regla escrita) y qué pasa al olvidar. Lo que el
   repositorio no confirma dice «por confirmar». La cabecera del archivo dice
   qué abarca y deja fuera de alcance `sistema/` y el sitio. Necesita: T2.
   Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de esos dos
-  esquemas.
-- [ ] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
+  esquemas. (hecha por FA, 2026-12-22)
+- [x] T4 Las filas de `tablas` de `control`, como en T3. Necesita: T2.
   Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`.
-- [ ] T5 Las filas de `tablas` de `empleo`, como en T3. En qué bases existe
+  Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `control`. (hecha por FA, 2026-12-22)
+- [x] T5 Las filas de `tablas` de `empleo`, como en T3. En qué bases existe
   cada columna lo dice `main` al implementar: sin #578, las dos; con #578,
   solo la de Talento. Necesita: T2. Cumple: RNF-PRI-06.
   Hecho cuando: la prueba de T1 ya no nombra ninguna columna de `empleo` y,
   con T3 y T4, `inventario-de-datos-personales.test.ts` pasa con las bases
-  que `main` tiene ese día.
-- [ ] T6 La prueba que falla de los lugares (fila 15):
+  que `main` tiene ese día. (hecha por FA, 2026-12-22)
+- [x] T6 La prueba que falla de los lugares (fila 15):
   `herramientas/inventario-de-datos-personales.test.ts`, con los casos de
   RNF-PRI-06: un lugar sin para qué, plazo, país, empresa o estado (encendido
   o apagado, con su condición); un plazo que cita una política que no está
@@ -133,19 +133,19 @@ cuenta como código: no puede ir con los flujos. La revisan
   como destino de su registro, sin lugar en el inventario; una empresa de un
   lugar que no está en `destinatarios.json`, y una de la lista sin lugar; y un
   lugar encendido cuya empresa la lista no nombra. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque las comprobaciones no existen.
-- [ ] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
+  Hecho cuando: la prueba falla porque las comprobaciones no existen. (hecha por FA, 2026-12-22)
+- [x] T7 Las comprobaciones de los lugares. Necesita: T6. Cumple: RNF-PRI-06.
   Hecho cuando: los casos armados de T6 pasan, y el del inventario real falla
-  con los lugares que faltan.
-- [ ] T8 `destinatarios.json` al día (fila 16), con la prueba primero en
+  con los lugares que faltan. (hecha por FA, 2026-12-22)
+- [x] T8 `destinatarios.json` al día (fila 16), con la prueba primero en
   `herramientas/destinatarios.test.ts`. Sale Fly.io, también de esa prueba,
   que hoy lo exige. Entran GitHub, con lo que ya recibe hoy: las máquinas de
   sus flujos que ven datos de la base real (`aislamiento-talento.yml`, la
   carga del padrón, las migraciones; decisión 11). La copia de cada noche y la
   lista de afuera se le suman cuando se encienden (T76). Y Zoho, el buzón del
   equipo. Cumple: RNF-PRI-03.
-  Hecho cuando: `destinatarios.test.ts` pasa sin Fly.io y con GitHub y Zoho.
-- [ ] T9 Las filas de `lugares`, cada una con el archivo que la prueba: la
+  Hecho cuando: `destinatarios.test.ts` pasa sin Fly.io y con GitHub y Zoho. (hecha por FA, 2026-12-22)
+- [x] T9 Las filas de `lugares`, cada una con el archivo que la prueba: la
   base en São Paulo, lo que pasa por Cloudflare, Google, la copia diaria de
   Supabase, la copia de cada noche (apagada hasta el plan Team, decisión 13;
   su plazo, «unos 57 días mientras salgan cada noche», porque las 4 más
@@ -163,8 +163,8 @@ cuenta como código: no puede ir con los flujos. La revisan
   solo con el registro abierto apagado (A3), y esa condición se escribe. Lo
   que sale del país dice adónde va. Necesita: T7, T8.
   Cumple: RNF-PRI-06, RNF-PRI-04.
-  Hecho cuando: `herramientas/inventario-de-datos-personales.test.ts` pasa.
-- [ ] T10 El paso 2 de la guía del administrador
+  Hecho cuando: `herramientas/inventario-de-datos-personales.test.ts` pasa. (hecha por FA, 2026-12-22)
+- [x] T10 El paso 2 de la guía del administrador
   (`aplicaciones/servidor/supabase/LEEME.md`, «La copia de cada noche (A7)»)
   dice que A7 no se carga hasta que un administrador contrate el plan Team
   (A2): sin él, el envío a Estados Unidos no tiene la garantía que pide la ley
@@ -173,14 +173,14 @@ cuenta como código: no puede ir con los flujos. La revisan
   entorno se carga cada conexión que piden los flujos (A3). Viene de la fila
   27. Necesita: T9. Cumple: RF-TAL-16, RNF-PRI-04.
   Hecho cuando: el paso 2 nombra el plan Team, la decisión 13 y el registro
-  apagado, y la fila de la copia de cada noche en `lugares` dice lo mismo.
-- [ ] T11 La prueba que falla de la marca por el nombre (fila 17):
+  apagado, y la fila de la copia de cada noche en `lugares` dice lo mismo. (hecha por FA, 2026-12-22)
+- [x] T11 La prueba que falla de la marca por el nombre (fila 17):
   `paquetes/base/pruebas/marca-por-el-nombre.test.ts`. Si el nombre de una
   columna sugiere un dato de una persona (un celular, un correo, una
   dirección) y la columna no lleva `[personal]`, `[sensible]` ni
   `[no personal]`, el verificador la señala. Cumple: RNF-PRI-06.
-  Hecho cuando: la prueba falla porque el verificador no tiene la regla.
-- [ ] T12 La marca del nombre del local (fila 18, decisión 12). Su fila va
+  Hecho cuando: la prueba falla porque el verificador no tiene la regla. (hecha por FA, 2026-12-22)
+- [x] T12 La marca del nombre del local (fila 18, decisión 12). Su fila va
   primero en `tablas`, y la prueba que falla,
   `paquetes/base/pruebas/marcas-sin-resumen.test.ts` (en la imagen
   `supabase/postgres` 17), analiza la tabla con datos, aplica la migración y
@@ -191,8 +191,8 @@ cuenta como código: no puede ir con los flujos. La revisan
   Cumple: RNF-PRI-06.
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con la fila
   nueva y pasa con la migración, en las dos bases, y `marcas-sin-resumen.test.ts`
-  pasa.
-- [ ] T13 Las marcas que faltan en la base de Talento (fila 18). Las filas de
+  pasa. (hecha por FA, 2026-12-22)
+- [x] T13 Las marcas que faltan en la base de Talento (fila 18). Las filas de
   las huellas van primero en `tablas`, y `marcas-sin-resumen.test.ts` suma sus
   tres columnas. Después, una migración de Talento vacía el resumen de cada
   una (BD-17, como en T12) y pone `[personal]` y estadísticas 0 en
@@ -212,16 +212,16 @@ cuenta como código: no puede ir con los flujos. La revisan
   Hecho cuando: `inventario-de-datos-personales.test.ts` falla con las filas
   nuevas y pasa con la migración, `marcas-sin-resumen.test.ts` pasa, la foto
   de la base de Talento muestra las tres marcas, y la foto muestra
-  `[no personal]` en los dos sueldos.
-- [ ] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
+  `[no personal]` en los dos sueldos. (hecha por FA, 2026-12-23)
+- [x] T14 La regla en `paquetes/base/verificador.ts`, con la lista de nombres
   como dato, igual que en `sistema/`
   (`sistema/base-de-datos/verificador/reglas.mjs:880-886`). Si señala una
   columna que no está en T12 ni en T13, la tarea se detiene y, en modo
   cambio, se amplía T13, a la vista. Necesita: T11, T12, T13.
   Cumple: RNF-PRI-06.
   Hecho cuando: `marca-por-el-nombre.test.ts` pasa y el verificador no señala
-  ninguna columna de las bases de hoy.
-- [ ] T15 Los papeles (fila 19): la pregunta nueva en
+  ninguna columna de las bases de hoy. (hecha por FA, 2026-12-23)
+- [x] T15 Los papeles (fila 19): la pregunta nueva en
   `arquitectura/bases/06-antes-de-unir.md` («¿guarda o manda un dato personal
   a un lugar nuevo? El inventario lo dice en el mismo cambio»), copiada igual
   en `.github/pull_request_template.md`, que una prueba de `sistema/` exige
@@ -230,7 +230,7 @@ cuenta como código: no puede ir con los flujos. La revisan
   `empleo.md:282` («servidor de Fly») y `:286` («secretos de Cloudflare y de
   Fly») dejan de nombrar a Fly. Necesita: T9. Cumple: RNF-PRI-06.
   Hecho cuando: `pnpm verificar` en la raíz y `npm run verificar` en
-  `sistema/` pasan, y `empleo.md` enlaza el inventario sin nombrar a Fly.
+  `sistema/` pasan, y `empleo.md` enlaza el inventario sin nombrar a Fly. (hecha por FA, 2026-12-23)
 
 ### Solicitud 2: la base de los términos (filas 4 a 6, 8 y 9, y la función de la fila 7)
 

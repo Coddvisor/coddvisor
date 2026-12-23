@@ -11,7 +11,9 @@
 // y sin confirmar, detiene la lectura en la primera fila de la cola que mira
 // (pausa.ts) y la confirma mientras está detenida. Cada caso afirma lo que
 // había al empezar la llamada: si la escritura cayera fuera de ella, lo dice.
+
 import { createHash } from "node:crypto";
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -181,6 +183,7 @@ describe("RF-TAL-04: la lista de negocios, en una sola llamada, mientras cambia 
       select id from control.revision_del_equipo where negocio_id = ${espera.negocio} and situacion = 'pendiente'`;
     const caso = c?.id as string;
 
+    await b.dueno.unsafe(MIRAR_RAZONES_SOCIALES);
     // Otra persona del equipo resuelve el caso mientras la lista se arma.
     const confirmar = await escrituraAbierta(async (tx) => {
       await tx`select portero.abrir_equipo(${LLAVE}, ${decide.cuenta}, ${decide.sesion})`;

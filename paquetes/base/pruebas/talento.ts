@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { assert } from "vitest";
-import { columnaVigente, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import { columnaVigente, comoRol, cuentaDePrueba, MIRAR_RAZONES_SOCIALES } from "./apoyo.ts";
 
 export const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 export const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -215,6 +215,7 @@ export async function avisoVisible(
         [id],
       )
     ).rows[0]?.id;
+    await db.exec(MIRAR_RAZONES_SOCIALES);
     await enContexto(
       db,
       async () => {

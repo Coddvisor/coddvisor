@@ -12,6 +12,7 @@ import type {
   Aviso,
   AvisoGuardado,
   Catalogos,
+  CorreccionDelIdentificador,
   DatosDelAviso,
   ResultadoDeCerrar,
   ResultadoDePublicar,
@@ -229,6 +230,26 @@ const EDITABLE: ReadonlySet<Aviso["situacion"]> = new Set(["borrador", "rechazad
 const SE_CIERRA: ReadonlySet<Aviso["situacion"]> = new Set(["publicado", "pausado"]);
 /** Pausado por el RUC: el negocio lo vuelve a publicar cuando su RUC está al día (RF-TAL-04). */
 const SE_PUBLICA_OTRA_VEZ: ReadonlySet<Aviso["situacion"]> = new Set(["pausado"]);
+
+/**
+ * Lleva a corregir el RUC solo a quien todavía puede: la dueña principal, sin avisos enviados. A los demás
+ * esa página los devolvería a su cuenta sin decir por qué.
+ */
+function EnlaceParaCorregir() {
+  const [sePuede, setSePuede] = useState(false);
+  useEffect(() => {
+    let sigue = true;
+    pedir<CorreccionDelIdentificador>("/api/negocio/identificador").then((r) => {
+      if (sigue) setSePuede(r.ok && r.datos.sePuedeCorregir);
+    });
+    return () => {
+      sigue = false;
+    };
+  }, []);
+  return sePuede ? (
+    <EnlaceALaPagina to="/corregir-ruc">{texto("talento.cuenta.corregir_ruc")}</EnlaceALaPagina>
+  ) : null;
+}
 
 async function cargar(id: string | null) {
   const [negocio, cat] = await Promise.all([pedir<MiNegocio>("/api/negocio"), catalogos()]);
@@ -673,6 +694,14 @@ function Editor({
     }
   }
 
+  // R29: con un RUC que no está en la lista, el error lleva a corregirlo. El
+  // enlace va dentro del aviso: quien lo escucha se entera de que está.
+  const elError = error ? (
+    <AvisoDeError>
+      {error}
+      {error === texto("talento.errores.ruc_no_encontrado") ? <EnlaceParaCorregir /> : null}
+    </AvisoDeError>
+  ) : null;
   const falta = (campo: string) =>
     faltan.has(campo) ? texto("talento.editor.obligatorio") : undefined;
   const errorDeOpcion = (i: number, campo: CampoDeOpcion) =>
@@ -751,7 +780,7 @@ function Editor({
             />
             {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
           </Tarjeta>
-          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+          {elError}
           {/* Una cosa a la vez, como en el editor: mientras publica o cierra, el otro
             espera, y solo el que trabaja dice que está trabajando. */}
           {publica && SE_PUBLICA_OTRA_VEZ.has(aviso.situacion) ? (
@@ -968,7 +997,7 @@ function Editor({
             // Junto a los botones, que van fijos abajo: en otro lado quedaría fuera de la vista.
             mensaje={
               <>
-                {error ? <AvisoDeError>{error}</AvisoDeError> : null}
+                {elError}
                 <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
               </>
             }
