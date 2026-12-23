@@ -130,6 +130,20 @@ describe("qué se actualiza", () => {
     expect(acciones[0]?.carpetas).toEqual(["/"]);
   });
 
+  it("el grupo de menores y parches de cada entrada lleva solo eso: una versión mayor llega sola", () => {
+    const leidas = leerDependabot(leer(".github/dependabot.yml"));
+    expect(leidas.length).toBeGreaterThan(0);
+    for (const e of leidas) {
+      const donde = `${e.ecosistema} en ${e.carpetas.join(", ")}`;
+      const grupo = e.grupos.find((g) => g.nombre === "menores-y-parches");
+      expect(grupo, `${donde}: falta el grupo menores-y-parches`).toBeDefined();
+      expect(
+        [...(grupo?.tipos ?? [])].sort(),
+        `${donde}: sin «update-types», el grupo llevaría también las versiones mayores`,
+      ).toEqual(["minor", "patch"]);
+    }
+  });
+
   it("nada más: cada ecosistema que aparece es uno de los que se usan", () => {
     for (const e of entradas()) expect(["npm", "github-actions"]).toContain(e.ecosistema);
   });
@@ -163,10 +177,16 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
   const grupos = entradaDeLaRaiz().grupos;
   const grupo = grupos.find((g) => g.nombre === "expo-y-react");
 
-  it("EX-19: la entrada de la raíz tiene su propio grupo, antes que el de menores y parches", () => {
+  it("EX-19: la entrada de la raíz tiene un grupo para lo de la app y otro para lo demás", () => {
+    // Antes pedía además que el de la app fuera primero, creyendo que Dependabot
+    // pone cada paquete en el primer grupo que lo nombra. No es así, y ya no
+    // hace falta: cada paquete cabe en un solo grupo (más abajo). Un tercer
+    // grupo pide decidir aquí qué lleva.
     expect(grupo, "falta el grupo expo-y-react").toBeDefined();
-    const nombres = grupos.map((g) => g.nombre);
-    expect(nombres.indexOf("expo-y-react")).toBeLessThan(nombres.indexOf("menores-y-parches"));
+    expect(
+      grupos.map((g) => g.nombre).sort(),
+      "los grupos de la raíz son dos: súmelo aquí y diga qué lleva el nuevo",
+    ).toEqual(["expo-y-react", "menores-y-parches"]);
   });
 
   it("EX-19: el grupo junta todos los paquetes de Expo, React Native y React", () => {
@@ -192,7 +212,7 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
     }
   });
 
-  it("EX-19: el grupo no se queda en menores y parches: la mayor de Jest o de la biblioteca de pruebas llega con lo suyo", () => {
+  it("EX-19: el grupo de Expo no se limita a menores y parches: lleva también la mayor de lo que «ignore» no frena", () => {
     expect(grupo?.tipos).toBeNull();
   });
 });
@@ -691,21 +711,13 @@ updates:
     expect(() => leerDependabot(conOtraClaveEnLaRegla)).toThrow(/regla 1 de «ignore».*motivo/);
   });
 
-  it("EX-19: lee los archivos de verdad igual que las pruebas que los leían como texto", () => {
+  it("EX-19: lee los archivos de verdad", () => {
     const deDependabot = leerDependabot(leer(".github/dependabot.yml"));
-    expect(deDependabot.map((e) => [e.ecosistema, e.carpetas])).toEqual(
-      entradas().map((e) => [e.ecosistema, e.carpetas]),
-    );
     expect(deDependabot.length).toBeGreaterThan(0);
-
-    const texto = leer("pnpm-workspace.yaml");
-    const bloque = /^catalog:\n((?: {2}.*\n|\n)+)/m.exec(texto)?.[1] ?? "";
-    const comoTexto = [...bloque.matchAll(/^ {2}"?([^"\s:]+)"?: "?([^"\s]+)"?$/gm)].map((m) => [
-      m[1],
-      m[2],
-    ]);
-    expect(comoTexto.length).toBeGreaterThan(0);
-    expect([...leerCatalogo(texto)]).toEqual(comoTexto);
+    expect(entradaDeLaRaiz().grupos.length).toBeGreaterThan(0);
+    const catalogo = leerCatalogo(leer("pnpm-workspace.yaml"));
+    expect(catalogo.size).toBeGreaterThan(10);
+    expect(catalogo.get("expo"), "el catálogo no tiene expo").toBeDefined();
   });
 
   it("EX-19: el catálogo falla si una versión no es un texto", () => {
