@@ -8,7 +8,7 @@ busca:
   - cómo contar experiencia de trabajo informal
 publico: persona
 ruta: /talento/guias/referencia-y-experiencia-sin-trabajo-formal/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: "2026-12-21"
 cierto_hasta: "2027-12-31, o antes si cambia alguna de las guías o herramientas que enlaza"
