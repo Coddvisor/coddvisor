@@ -27,9 +27,12 @@ import {
   equipo,
   escenarioEnPGlite,
   integrante,
+  leer,
+  type Negocio,
   negocio,
   PERFIL_COMPLETO,
   problema,
+  responder,
 } from "./postulaciones-apoyo.ts";
 
 let google: GoogleFalso;
@@ -210,7 +213,96 @@ describe("RF-TAL-14: proponer, aceptar y cancelar la entrevista", () => {
   });
 });
 
+describe("RF-TAL-14: responder no cancela una entrevista que quien responde no vio", () => {
+  const abierta = async (g: Negocio, id: string) => {
+    const { version } = (await (await leer(g, id)).json()) as { version: number };
+    const { entrevista } = (await (await seguimiento(g, id)).json()) as Seguimiento;
+    return { version, vista: entrevista && { id: entrevista.id, version: entrevista.version } };
+  };
+  const enQueVa = async (g: Negocio, id: string) =>
+    (await (await seguimiento(g, id)).json()) as Seguimiento;
+
+  it("RF-TAL-14: otra persona del equipo la propuso justo antes: 409, y la entrevista sigue", async () => {
+    const { g, id } = await postulacionCon(e);
+    const antes = await abierta(g, id);
+    expect(antes.vista).toBeNull();
+    const socio = await integrante(e, g, "dueno");
+    const entrevista = await propuesta(socio, id);
+    const r = await responder(g, id, "esta_vez_no", antes.version, "otra_persona");
+    expect(r.status, await r.clone().text()).toBe(409);
+    expect((await problema(r)).clave).toBe("talento.errores.no_se_respondio");
+    expect(await enQueVa(g, id)).toMatchObject({
+      situacion: "me_interesa",
+      entrevista: { id: entrevista, situacion: "propuesta" },
+    });
+    // Con la entrevista a la vista, la misma respuesta sí sale y la cancela.
+    const ahora = await abierta(g, id);
+    const otra = await responder(
+      g,
+      id,
+      "esta_vez_no",
+      ahora.version,
+      "otra_persona",
+      undefined,
+      ahora.vista,
+    );
+    expect(otra.status, await otra.clone().text()).toBe(200);
+    expect((await enQueVa(g, id)).entrevista).toBeNull();
+  });
+
+  it("RF-TAL-14: la persona la aceptó después de verla propuesta: 409, y sigue aceptada", async () => {
+    const { g, p, id } = await postulacionCon(e);
+    const entrevista = await propuesta(g, id);
+    const antes = await abierta(g, id);
+    expect((await aceptar(p, entrevista, antes.vista?.version ?? 0)).status).toBe(200);
+    const r = await responder(
+      g,
+      id,
+      "para_la_proxima",
+      antes.version,
+      null,
+      undefined,
+      antes.vista,
+    );
+    expect(r.status, await r.clone().text()).toBe(409);
+    expect((await enQueVa(g, id)).entrevista?.situacion).toBe("aceptada");
+  });
+
+  it("RF-TAL-14: quien no dice qué entrevista vio no cancela ninguna", async () => {
+    const { g, id } = await postulacionCon(e);
+    const { version } = await abierta(g, id);
+    await propuesta(g, id);
+    const r = await g.n.pedir(`/api/talento/negocio/postulaciones/${id}/toques`, {
+      method: "POST",
+      body: JSON.stringify({
+        opId: crypto.randomUUID(),
+        toque: "para_la_proxima",
+        motivo: null,
+        version,
+      }),
+    });
+    expect(r.status, await r.clone().text()).toBe(409);
+    expect((await enQueVa(g, id)).entrevista?.situacion).toBe("propuesta");
+  });
+});
+
 describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada", () => {
+  it("RF-TAL-11: con el celular viene hasta cuándo se puede ver, según la política, y la hora en que se entregó", async () => {
+    const { g, p, id } = await postulacionCon(e);
+    const entrevista = await aceptada(g, p, id);
+    const r = await contacto(g, id);
+    expect(r.status, await r.clone().text()).toBe(200);
+    const datos = (await r.json()) as { visibleHasta: string; vistoEn: string };
+    const [f] = await e.dueno<{ hasta: string; visto: string }>(
+      `select (e.inicia_en + make_interval(hours => empleo.politica_vigente('PE', 'talento.horas_celular_despues', current_date)))::text as hasta,
+              (select max(v.visto_en) from empleo.celular_visto v where v.postulacion_id = e.postulacion_id)::text as visto
+         from empleo.entrevista e where e.id = $1`,
+      [entrevista],
+    );
+    expect(new Date(datos.visibleHasta).getTime()).toBe(new Date(f?.hasta ?? "").getTime());
+    expect(new Date(datos.vistoEn).getTime()).toBe(new Date(f?.visto ?? "").getTime());
+  });
+
   it("RF-TAL-11: sin entrevista o con la entrevista propuesta no hay celular (CV079) ni dirección", async () => {
     const { g, p, id } = await postulacionCon(e);
     const sin = await contacto(g, id);
@@ -234,7 +326,11 @@ describe("RF-TAL-11: el celular y la dirección, solo con la entrevista aceptada
     const r = await contacto(g, id);
     expect(r.status, await r.clone().text()).toBe(200);
     expect(r.headers.get("cache-control")).toBe("private, no-store");
-    expect(await r.json()).toEqual({ celular: PERFIL_COMPLETO.celular });
+    expect(await r.json()).toEqual({
+      celular: PERFIL_COMPLETO.celular,
+      visibleHasta: expect.any(String),
+      vistoEn: expect.any(String),
+    });
     const vista = await miEntrevista(p, id);
     expect(vista).toMatchObject({ situacion: "aceptada", direccion: DIRECCION });
 

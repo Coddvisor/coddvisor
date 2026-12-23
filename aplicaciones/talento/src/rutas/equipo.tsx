@@ -38,7 +38,7 @@ async function estadoDelEquipo(): Promise<Estado> {
     return { paso: "sin_la_cola" };
   return app.datos.situacion === "sin_anotar"
     ? { paso: "anotar" }
-    : { paso: "codigo", direccion: null };
+    : { paso: "codigo", direccion: null, pendiente: app.datos.situacion === "pendiente" };
 }
 
 export const equipo = createRoute({

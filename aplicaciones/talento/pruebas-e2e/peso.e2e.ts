@@ -8,8 +8,15 @@ import { expect, type Page, test } from "@playwright/test";
 /** El máximo de JavaScript de una página, sin comprimir, en bytes. */
 const TECHO = 570 * 1024;
 
-/** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo el editor de avisos (R12, S6c) y lo del equipo (R39). */
+/** Las páginas que se abren sin cuenta. La web sale de un archivo, salvo lo de APARTE. */
 const PAGINAS = ["/", "/entrar", "/no-existe"] as const;
+
+/** Lo que usa solo quien tiene un negocio, o lo registra, o es del equipo de Coddvisor: baja en su propio archivo, junto con los datos de su página. */
+const APARTE = [
+  { que: "el editor de avisos", archivo: "editor-de-aviso" }, // R12, S6c
+  { que: "el registro de un negocio", archivo: "registro-de-negocio" }, // R36, T12
+  { que: "las pantallas del equipo de Coddvisor", archivo: "pantallas-del-equipo" }, // R39
+] as const;
 
 /** El JavaScript que baja una página, sin comprimir, con el peso de cada archivo. */
 async function jsDe(page: Page, ruta: string): Promise<{ total: number; archivos: string[] }> {
@@ -63,32 +70,22 @@ test("RF-TAL-27: los textos de la caja del sistema no bajan con Talento", async 
   expect(archivos.filter((a) => a.includes("tesoreria.errores"))).toEqual([]);
 });
 
-test("RF-TAL-27: quien busca trabajo no descarga el editor de avisos, que viaja en su propio archivo", async ({
-  browser,
-}) => {
-  const contexto = await browser.newContext();
-  const page = await contexto.newPage();
-  const { archivos } = await jsDe(page, "/");
-  await contexto.close();
-  expect(archivos.filter((a) => a.includes("editor-de-aviso"))).toEqual([]);
-  // El editor existe aparte: si vuelve a quedar dentro del programa, esto lo dice.
-  expect(readdirSync("dist/assets").filter((a) => /^editor-de-aviso-.*\.js$/.test(a))).toHaveLength(
-    1,
-  );
-});
-
-test("RF-TAL-27: las pantallas del equipo de Coddvisor viajan en su propio archivo, y nadie más las descarga", async ({
-  browser,
-}) => {
-  const contexto = await browser.newContext();
-  const page = await contexto.newPage();
-  const { archivos } = await jsDe(page, "/");
-  await contexto.close();
-  expect(archivos.filter((a) => a.includes("pantallas-del-equipo"))).toEqual([]);
-  expect(
-    readdirSync("dist/assets").filter((a) => /^pantallas-del-equipo-.*\.js$/.test(a)),
-  ).toHaveLength(1);
-});
+for (const { que, archivo } of APARTE) {
+  test(`RF-TAL-27: quien busca trabajo no descarga ${que}, que viaja en su propio archivo`, async ({
+    browser,
+  }) => {
+    const contexto = await browser.newContext();
+    const page = await contexto.newPage();
+    const { archivos } = await jsDe(page, "/");
+    await contexto.close();
+    expect(archivos.filter((a) => a.includes(archivo))).toEqual([]);
+    // Existe aparte: si vuelve a quedar dentro del programa, esto lo dice.
+    const suyos = readdirSync("dist/assets").filter(
+      (a) => a.startsWith(`${archivo}-`) && a.endsWith(".js"),
+    );
+    expect(suyos, que).toHaveLength(1);
+  });
+}
 
 test("RF-TAL-27 y EX-20: 100 KiB de JavaScript de más pasan el techo, así que la prueba frena el peso", async ({
   browser,
