@@ -38,10 +38,11 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   Cumple: RF-TAL-01.
   Hecho cuando: ese caso pasa en `revision-reglas-conteo.test.ts`.
   (hecha por FA, 2026-12-23)
-- [ ] T5 `arquitectura/modulos/identidad.md` al día (la tabla, lo que se guardaba
+- [x] T5 `arquitectura/modulos/identidad.md` al día (la tabla, lo que se guardaba
   en claro y su retención pendiente) y la revisión adversaria de S1. Necesita:
   T2, T3, T4. Cumple: RF-TAL-01.
   Hecho cuando: no quedan hallazgos abiertos y `pnpm verificar` pasa.
+  (hecha por FA, 2026-12-23)
 
 ## Solicitud 2: el freno de empezar a entrar
 
