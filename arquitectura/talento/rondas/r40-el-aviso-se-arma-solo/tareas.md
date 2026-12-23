@@ -23,9 +23,9 @@ pantalla.
 - [x] T4 El generador que deja un archivo por país para la web, y la revisión de
   que lo generado está al día. Necesita: T2. Cumple: RF-TAL-48, RF-TAL-27.
   Hecho cuando: cambiar un puesto sin generar de nuevo hace fallar la revisión. (hecha por FA, 2026-12-23)
-- [ ] T5 Ordenar: el buscador sin tildes sale de `distritos.ts` a su archivo.
+- [x] T5 Ordenar: el buscador sin tildes sale de `distritos.ts` a su archivo.
   Cumple: RF-TAL-48.
-  Hecho cuando: las pruebas de los distritos pasan sin cambiarlas.
+  Hecho cuando: las pruebas de los distritos pasan sin cambiarlas. (hecha por FA, 2026-12-23)
 - [ ] T6 Buscar puestos por su nombre y por sus otros nombres. Necesita: T3, T5.
   Cumple: RF-TAL-48.
   Hecho cuando: «caj», «CAJ» y «vendedora» encuentran lo suyo en la prueba.
