@@ -38,8 +38,8 @@ empieza por su prueba, que falla.
   cursor con filtro, del aviso renovado entre dos páginas, de los distritos
   con el mismo nombre, de dos países con el mismo código, del código
   desconocido (400) y de la misma orden de caché.
-- [ ] T5 (La hace R40 en su T5, cambio del 23-dic-2026, FA: el filtro, su
-  número y la página son la misma consulta. R40 la marca.) Mis avisos por cursor, y `siguiente` en su contrato. Si R30 (#583)
+- [ ] T5 (La hace R43 en su T5, cambio del 23-dic-2026, FA: el filtro, su
+  número y la página son la misma consulta. R43 la marca.) Mis avisos por cursor, y `siguiente` en su contrato. Si R30 (#583)
   ya está unida, sus cuentas por aviso se calculan solo para la página.
   Cumple: RF-TAL-40, RF-TAL-18.
   Hecho cuando: pasan las pruebas de servidor «un negocio con más de una
@@ -60,7 +60,7 @@ empieza por su prueba, que falla.
   Hecho cuando: pasan las pruebas de navegador «sin avisos, lo dice y quita
   los filtros» y «una dirección con un distrito que no existe muestra la lista
   sin él y lo dice».
-- [ ] T9 (La hace R40 en su T9, cambio del 23-dic-2026, FA. R40 la marca.)
+- [ ] T9 (La hace R43 en su T9, cambio del 23-dic-2026, FA. R43 la marca.)
   «Ver más avisos» en Mis avisos. Antes: #526 unida. Necesita: T1, T5,
   T6. Cumple: RF-TAL-40,
   RF-TAL-18.

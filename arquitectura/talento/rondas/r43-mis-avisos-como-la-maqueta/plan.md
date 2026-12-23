@@ -1,4 +1,4 @@
-# R40 Mis avisos como la maqueta: el plan
+# R43 Mis avisos como la maqueta: el plan
 
 Autor: FA
 Fecha: 2026-12-23
@@ -14,17 +14,17 @@ El dueño es `empleo`. No hay tablas nuevas ni nada baja al teléfono.
 
 | Qué | Dónde | Cumple | Solicitud |
 |---|---|---|---|
-| La política `talento.dias_por_vencer`, de fábrica 5, para todo país | Una migración en `paquetes/base/migraciones-talento-comunidad/` | RF-TAL-48 | 1 |
+| La política `talento.dias_por_vencer`, de fábrica 5, para todo país | Una migración en `paquetes/base/migraciones-talento-comunidad/` | RF-TAL-51 | 1 |
 | `empleo.lo_que_espera_al_negocio` suma `postularon`, cuántas personas muestra la lista de ese aviso. Cambia lo que devuelve, así que se elimina y se crea con sus mismos permisos | La misma migración | RF-TAL-39 | 1 |
-| `GET /api/talento/avisos` acepta `grupo`, `cursor` y `limite`. Responde el grupo que muestra, las cuatro cuentas (en la primera página) y `siguiente`. Cada aviso suma `postularon`, `vencido`, `diasParaVencer` y `zonaHoraria` | `modulos/empleo/servidor/rutas.ts`, `contratos/aviso.ts` | RF-TAL-48, RF-TAL-40, RF-TAL-18 | 1 |
-| Mis avisos: los filtros, la tabla, el estado, el menú y «Ver más avisos» | `aplicaciones/talento/src/rutas/avisos.tsx` | RF-TAL-48, RF-TAL-39, RF-TAL-40, RF-TAL-18, EX-08, EX-14, EX-18, EX-19 | 1 |
+| `GET /api/talento/avisos` acepta `grupo`, `cursor` y `limite`. Responde el grupo que muestra, las cuatro cuentas (en la primera página) y `siguiente`. Cada aviso suma `postularon`, `vencido`, `diasParaVencer` y `zonaHoraria` | `modulos/empleo/servidor/rutas.ts`, `contratos/aviso.ts` | RF-TAL-51, RF-TAL-40, RF-TAL-18 | 1 |
+| Mis avisos: los filtros, la tabla, el estado, el menú y «Ver más avisos» | `aplicaciones/talento/src/rutas/avisos.tsx` | RF-TAL-51, RF-TAL-39, RF-TAL-40, RF-TAL-18, EX-08, EX-14, EX-18, EX-19 | 1 |
 | La píldora puede llevar un número, y copiar un enlace sale de `CopiarEnlace` a una función que usan los dos | `paquetes/ui-web`, `paquetes/ui-recetas` | EX-08, EX-18 | 1 |
 | La maqueta vuelve a llevar los cuatro filtros y deja «Vistas» para su ronda | `prototipos/talento-rediseno/` | EX-08 | 1 |
 | `empleo.publicaciones_del_mes`, cuántas usó y cuántas trae el plan, y `publicar_aviso` la usa para decidir | Una migración | RF-TAL-05 | 2 |
-| `GET /api/talento/publicaciones-del-mes`, solo para quien publica en algún local | `modulos/empleo/servidor` | RF-TAL-48, RF-TAL-05, RF-TAL-18 | 2 |
-| La frase del plan y su barra | `avisos.tsx` | RF-TAL-48, RF-TAL-05 | 2 |
+| `GET /api/talento/publicaciones-del-mes`, solo para quien publica en algún local | `modulos/empleo/servidor` | RF-TAL-51, RF-TAL-05, RF-TAL-18 | 2 |
+| La frase del plan y su barra | `avisos.tsx` | RF-TAL-51, RF-TAL-05 | 2 |
 | Los textos | `paquetes/textos/catalogo/es-PE/talento.json` | todos | 1 y 2 |
-| «Lo que se decidió en R40» | `arquitectura/modulos/empleo.md` | todos | 1 y 2 |
+| «Lo que se decidió en R43» | `arquitectura/modulos/empleo.md` | todos | 1 y 2 |
 
 ## Decisiones
 
@@ -92,20 +92,20 @@ Cada una se escribe antes que su código y falla.
 | Prueba | Cumple |
 |---|---|
 | Base: el total es igual a las filas de la lista, también con un retiro, un bloqueo y un olvido; sin permiso en el local, no llega | RF-TAL-39, RF-TAL-18 |
-| Servidor: un abierto y tres cerrados dan 1, 0, 3 y 4 | RF-TAL-48 |
-| Servidor: vence hoy, vence mañana, ya venció y el cambio de día a la hora del local | RF-TAL-48 |
-| Servidor: el borrador (también con una fecha vieja), en revisión, pausado y no publicado van en «Abiertos»; el pausado vencido, en «Cerrados» | RF-TAL-48 |
-| Servidor: sin abiertos, llegan todos | RF-TAL-48 |
-| Servidor: con más de una página por filtro, cada aviso llega una vez; un cursor que no vale es 400 | RF-TAL-48, RF-TAL-40 |
-| Servidor: el encargado no ve ni cuenta los de otro local, ni pidiéndolos | RF-TAL-48, RF-TAL-18 |
+| Servidor: un abierto y tres cerrados dan 1, 0, 3 y 4 | RF-TAL-51 |
+| Servidor: vence hoy, vence mañana, ya venció y el cambio de día a la hora del local | RF-TAL-51 |
+| Servidor: el borrador (también con una fecha vieja), en revisión, pausado y no publicado van en «Abiertos»; el pausado vencido, en «Cerrados» | RF-TAL-51 |
+| Servidor: sin abiertos, llegan todos | RF-TAL-51 |
+| Servidor: con más de una página por filtro, cada aviso llega una vez; un cursor que no vale es 400 | RF-TAL-51, RF-TAL-40 |
+| Servidor: el encargado no ve ni cuenta los de otro local, ni pidiéndolos | RF-TAL-51, RF-TAL-18 |
 | Componentes: la píldora dice su nombre y su número, también al lector de pantalla | EX-08, EX-18 |
-| Navegador: el filtro sigue al abrir un aviso y volver, y al recargar; un filtro sin avisos lo dice; copiar, y copiar sin permiso; el enlace abre sin cuenta | RF-TAL-48 |
+| Navegador: el filtro sigue al abrir un aviso y volver, y al recargar; un filtro sin avisos lo dice; copiar, y copiar sin permiso; el enlace abre sin cuenta | RF-TAL-51 |
 | Navegador: ve 3 que esperan, responde una y ve 2; quien solo publica no ve números | RF-TAL-39, RF-TAL-18 |
 | Navegador: 375 px y computadora, claro y oscuro, con el puesto más largo; sin avisos, la pantalla de hoy; las fechas, 17/01/2027 | EX-08, EX-14, EX-18, EX-19 |
 | Base: publicar y la pantalla dan el mismo número; las pruebas y las carreras de publicar siguen pasando | RF-TAL-05 |
-| Servidor: 2 de 3, luego 3 de 3 y cuándo vuelven; el primer día del mes, 0; dos locales con zonas distintas | RF-TAL-48, RF-TAL-05 |
-| Servidor: quien solo revisa no recibe el uso del plan | RF-TAL-48, RF-TAL-18 |
-| Navegador: si el uso del plan falla, la lista se ve sin la frase | RF-TAL-48 |
+| Servidor: 2 de 3, luego 3 de 3 y cuándo vuelven; el primer día del mes, 0; dos locales con zonas distintas | RF-TAL-51, RF-TAL-05 |
+| Servidor: quien solo revisa no recibe el uso del plan | RF-TAL-51, RF-TAL-18 |
+| Navegador: si el uso del plan falla, la lista se ve sin la frase | RF-TAL-51 |
 
 ## Riesgos
 

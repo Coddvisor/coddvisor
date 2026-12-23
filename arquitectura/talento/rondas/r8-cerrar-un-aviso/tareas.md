@@ -218,7 +218,8 @@ lo que dejan (decisión 14 del plan).
   de él, renueva y fija lo que se leía. Su `op_id` guarda la huella, como las
   demás puertas. Prueba primero: `volver-a-publicar.test.ts`, «corregido
   dentro del plazo no gasta», «fuera del plazo gasta una renovación» y «el
-  mismo op_id con otro aviso da CV051». Necesita: T28.
+  mismo op_id con otro aviso da CV051». Si R40 ya entró, cambia también la frase
+  del último paso del editor, que dice que publicar gasta una. Necesita: T28.
   Cumple: RF-TAL-05, RF-TAL-23.
   Hecho cuando: las tres pruebas pasan.
 - [ ] T30 Volver a postular: el índice único parcial y CV060 en `postular`.

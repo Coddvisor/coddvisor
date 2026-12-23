@@ -1,8 +1,8 @@
-# R40 Mis avisos como la maqueta
+# R43 Mis avisos como la maqueta
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-48, RF-TAL-39, RF-TAL-40, RF-TAL-05, RF-TAL-18, EX-08, EX-14, EX-18, EX-19
+Cumple: RF-TAL-51, RF-TAL-39, RF-TAL-40, RF-TAL-05, RF-TAL-18, EX-08, EX-14, EX-18, EX-19
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -98,7 +98,7 @@ Las preguntas de la brújula (sección 20):
 
 ## Lo que cumple
 
-- **RF-TAL-48 (nuevo):** los cuatro filtros con su cuenta, el uso del plan y
+- **RF-TAL-51 (nuevo):** los cuatro filtros con su cuenta, el uso del plan y
   las dos acciones del menú.
 - **RF-TAL-39:** los números de quienes esperan, ahora en la columna
   «Postulantes». Esta ronda reemplaza cómo los iba a mostrar la T6 de R30 (una
