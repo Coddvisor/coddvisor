@@ -1,4 +1,4 @@
-// Restaurar una copia de respaldo en una base, y contar lo que quedó.
+// Restaurar una copia de respaldo en una base, y comparar lo que quedó.
 //
 // Es el mismo camino en la prueba de cada semana (copiar.mjs restaura cada copia
 // en una base desechable del runner antes de guardarla) y en la prueba de cada
@@ -48,8 +48,10 @@ import { ARCHIVOS, LIMITES, VARIABLES } from './configuracion.mjs';
 import {
   consultaDeConteo,
   consultaDeLaEstructura,
+  contenidoDeLaCopia,
   estructuraDe,
   estructurasQueNoCoinciden,
+  huellaDeLasFilas,
   separarLosDuenos,
   separarLosSiempre,
   tablasQueNoCoinciden,
@@ -235,6 +237,21 @@ export function contarFilas(cadena, variable, tablas, opciones) {
   return restauradas;
 }
 
+// La huella de las filas de cada tabla de la base restaurada, leídas con COPY y
+// las mismas columnas que la copia. Los ajustes son los que pone pg_dump, y la
+// zona horaria la de la base copiada: con otra, la misma hora se escribe
+// distinto y toda tabla parecería cambiada. Una llamada por tabla, para no tener
+// la base entera en memoria.
+function huellasRestauradas(cadena, variable, contenido, zonaHoraria, opciones) {
+  const ajustes = `set search_path = ''; set datestyle = ISO; set intervalstyle = postgres; set extra_float_digits = 3; set timezone = ${textoSql(zonaHoraria)}`;
+  const huellas = new Map();
+  for (const [tabla, { deDonde }] of contenido) {
+    const salida = psql(cadena, variable, ['--command', ajustes, '--command', `COPY ${deDonde} TO STDOUT`], opciones);
+    huellas.set(tabla, huellaDeLasFilas(salida.split('\n').slice(0, -1)));
+  }
+  return huellas;
+}
+
 // Los esquemas de los objetos cuyo dueño se aparta: «ALTER FUNCTION "portero"."f"(...)».
 function esquemasDe(lineas) {
   const esquemas = new Set();
@@ -308,19 +325,23 @@ export function leerLaEstructura(cadena, variable, esquemas, opciones) {
   return estructuraDe(leer(cadena, variable, consultaDeLaEstructura(esquemas), opciones));
 }
 
-// Restaura y compara con conteo.json, el que la copia trae adentro: las filas
-// de cada tabla y la forma de los esquemas propios (dueños, permisos, seguridad
+// Restaura y compara con lo que la copia trae adentro: las filas de cada tabla,
+// por cuántas son (conteo.json) y por lo que dicen (datos.sql), y la forma de los esquemas propios (dueños, permisos, seguridad
 // por fila y políticas). Devuelve lo que no coincide (vacío: la copia está entera).
 export function restaurarYComparar({ carpeta, administrador, destino, esUnaBaseDePrueba, heredado = process.env }) {
   const conteo = JSON.parse(readFileSync(join(carpeta, ARCHIVOS.conteo), 'utf8'));
   const filas = new Map(Object.entries(conteo.tablas));
   restaurar({ carpeta, administrador, destino, esUnaBaseDePrueba, heredado });
   const restauradas = contarFilas(administrador, VARIABLES.restaurarAdministrador, [...filas.keys()], { heredado });
+  const contenido = contenidoDeLaCopia(readFileSync(join(carpeta, ARCHIVOS.datos), 'utf8'));
+  // Una copia de antes del 22-dic-2026 no dice su zona: es la de Supabase, UTC.
+  const huellas = huellasRestauradas(administrador, VARIABLES.restaurarAdministrador, contenido, conteo.zonaHoraria ?? 'UTC', { heredado });
+  const cambiadas = tablasQueNoCoinciden(new Map([...contenido].map(([tabla, { huella }]) => [tabla, huella])), huellas);
   const estructura = leerLaEstructura(administrador, VARIABLES.restaurarAdministrador, conteo.esquemasDeLaEstructura, { heredado });
   const distintas = estructurasQueNoCoinciden(conteo.estructura, estructura);
   return {
     filas,
-    malas: tablasQueNoCoinciden(filas, restauradas),
+    malas: [...new Set([...tablasQueNoCoinciden(filas, restauradas), ...cambiadas])].sort(),
     distintas,
     // Cómo quedó cada objeto distinto, en las dos bases: dueños, permisos y
     // reglas, que son públicos (los escriben las migraciones del repositorio).

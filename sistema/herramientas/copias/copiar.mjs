@@ -18,8 +18,8 @@
 //   3. Cuenta las filas de cada tabla en la copia y exige que estén todas las
 //      tablas de la base: una tabla sin su bloque es una copia que no sirve. Y
 //      que no esté ninguna de las que no se copian.
-//   4. La restaura en la base desechable del runner, cuenta otra vez y compara
-//      la forma de los esquemas propios (dueños, permisos, seguridad por fila y
+//   4. La restaura en la base desechable del runner, compara las filas de cada
+//      tabla con las de la copia (cuántas son y qué dicen) y compara la forma de los esquemas propios (dueños, permisos, seguridad por fila y
 //      políticas) con la de la base. Si algo no coincide, se detiene: una copia
 //      que no se restaura no cuenta (reglamento de la Ley 29733, art. 51.2).
 //      Las tablas que no se copian tienen que quedar vacías.
@@ -117,6 +117,8 @@ export function consultaDeLaBase(base) {
     .join('');
   return `select 'version', current_setting('server_version')
 union all
+select 'zona_horaria', current_setting('TimeZone')
+union all
 select 've_todo', (select (rolsuper or rolbypassrls)::text from pg_catalog.pg_roles where rolname = current_user)
 union all
 select 'marca', (to_regclass(${textoSql(marca)}) is not null)::text
@@ -147,6 +149,7 @@ export function leerLaBase(filas, base) {
   }
   return {
     version,
+    zonaHoraria: unico('zona_horaria'),
     tablas: filas.filter(([k]) => k === 'tabla').map(([, t]) => t),
     // Una tabla sin columnas (portero.marca: el portero solo la traba) no tiene
     // nada que copiar, y pg_dump no escribe su bloque. Se exige que esté vacía.
@@ -269,13 +272,14 @@ export function copiar({ base, carpeta, ensayo }) {
     filas: totalDeFilas(filas),
     sinDatos,
   };
-  // conteo.json va dentro de la copia: cuántas filas trae cada tabla, para
-  // comparar al restaurarla (restaurar.mjs).
-  const conteo = { ...resumen, tablas: Object.fromEntries([...filas].sort()), esquemasDeLaEstructura, estructura };
+  // conteo.json va dentro de la copia: cuántas filas trae cada tabla y en qué
+  // zona horaria están escritas sus fechas, para comparar al restaurarla
+  // (restaurar.mjs).
+  const conteo = { ...resumen, zonaHoraria: laBase.zonaHoraria, tablas: Object.fromEntries([...filas].sort()), esquemasDeLaEstructura, estructura };
   writeFileSync(join(carpeta, ARCHIVOS.conteo), `${JSON.stringify(conteo, null, 2)}\n`, { mode: 0o600 });
   writeFileSync(join(carpeta, ARCHIVOS.leeme), LEEME_DE_LA_COPIA(resumen), { mode: 0o600 });
 
-  paso('Restaurar en una base de prueba y contar');
+  paso('Restaurar en una base de prueba y comparar');
   exigirQueCoincida(restaurarYComparar({ carpeta, administrador, destino, esUnaBaseDePrueba: true }), ' No se guarda.');
   // Lo que no se copia queda vacío: con el padrón vacío, la consulta no responde
   // hasta la carga siguiente (plan de R9, decisión 10).
