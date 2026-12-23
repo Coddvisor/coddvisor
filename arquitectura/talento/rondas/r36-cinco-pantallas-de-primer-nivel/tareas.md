@@ -42,8 +42,9 @@ vez.
 - [x] T11 Mi cuenta, sin negocio y con negocio, con la tarjeta «Apariencia»
   de R35 si ya llegó. Necesita: T8, T10.
   Cumple: EX-10, EX-18.
-  Hecho cuando: sus casos de T10 pasan, y olvidar y salir siguen pasando en
-  `recorrido.e2e.ts`. (hecha por FA, 2026-12-23)
+  Hecho cuando: sus casos de T10 pasan, salir sigue pasando en
+  `recorrido.e2e.ts` y olvidar en `postular.e2e.ts` (corregido el 23-dic-2026:
+  decía que las dos se prueban en `recorrido.e2e.ts`). (hecha por FA, 2026-12-23)
 - [x] T12 Registre su negocio, con los dos grupos y la vista previa.
   Necesita: T10. Cumple: EX-08.
   Hecho cuando: la vista cambia al escribir, dice «Negocio de una persona con

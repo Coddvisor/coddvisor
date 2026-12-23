@@ -212,6 +212,36 @@ Ninguna.
   - **El botón se llama «Postular»** y el formulario de hoy no cambia por
     dentro: el panel lateral lo trae R12 (T42). Se descartó el diálogo del
     lienzo, que lleva un segundo botón ámbar.
+- Lo que se resolvió al construir Mi cuenta y Registre su negocio (T11 y T12,
+  23-dic-2026), sin preguntarlo, porque el lienzo no lo dibuja o dice otra
+  cosa. FA lo confirma al revisar la solicitud:
+  - **«Cómo entra» se queda, en una línea** encima de «Salir de su cuenta»:
+    «Entra con su cuenta de Google. Su correo se cambia en Google.» El lienzo
+    no la dibuja. Sin ella, la portada muestra un correo y nada dice dónde se
+    cambia. Se descartó conservar la tarjeta entera: es un dato, no algo que
+    se haga ahí. La maqueta (T3) todavía la dibuja como tarjeta.
+  - **Si el registro se queda sin respuesta, la pantalla dice que no lo sabe**
+    y conserva lo escrito. Repetirlo igual no crea otro negocio. Si la persona
+    cambió algo y el primero sí se guardó, lo dice el aviso del RUC ya
+    registrado. Si lo que cambió es el RUC, quedan dos negocios, y los dos se
+    ven en Mi cuenta.
+  - **El rótulo de la vista previa va fuera de la tarjeta**, chico, como en el
+    lienzo, pero sin el ojo. La nota de la dirección también va fuera, con su
+    candado: la explica, y quien busca trabajo no la ve.
+  - **Con la letra del teléfono al doble, la barra de abajo dice un solo
+    nombre**, el de la página donde está la persona. Las otras pestañas quedan
+    con su ícono, y el lector de pantalla las nombra. Vale para todo Talento.
+  - **Estas medidas siguen la escala del catálogo y no el lienzo.** Cambiarlas
+    ahí cambia las demás pantallas:
+    - Los títulos de las tarjetas y de los grupos miden todos 24 px. En el
+      lienzo el del negocio es el más grande y «Olvidar mis datos», el más
+      chico; los grupos y los nombres de los campos van un paso más chicos.
+    - Los textos de apoyo van en tinta. En el lienzo son un poco más claros.
+    - Las dos columnas se separan 24 px y la del lado mide 360. En el lienzo
+      son 48 y 340.
+    - La tarjeta del negocio lleva 24 px de relleno, no 32. «Si busca trabajo»
+      deja más aire abajo que arriba, por el alto de sus filas.
+    - Ninguna línea separa el botón del registro de su formulario.
 - «Trabajos publicados» ya está en el catálogo de textos: ese punto de la
   sección 3 ya se cumple.
 - Lo que `main` trajo el mismo 22-dic-2026, mientras se escribía este plan:
