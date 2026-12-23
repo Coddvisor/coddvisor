@@ -413,6 +413,7 @@ export const cifra = tv({
 });
 
 export const parrafo = tv({
+  // Una palabra más larga que su caja (un distrito, un correo) se parte antes que salirse (EX-18).
   base: "font-sans leading-body text-pretty wrap-anywhere",
   variants: {
     tono: {
@@ -852,6 +853,9 @@ export const avisoFijo = tv({
 });
 export type PropsDeAvisoFijo = VariantProps<typeof avisoFijo>;
 
+/** Lo que solo va en el teléfono (R12, T89): en la computadora está en el lado. */
+export const soloEnElTelefono = tv({ base: "desktop:hidden" });
+
 /**
  * Dos columnas (R12): lo principal y, a su lado, lo que acompaña, como «Así le ven los negocios» o la cita
  * de una postulación. En el teléfono, una sola columna, con el lado después; desde el corte de la
@@ -880,8 +884,10 @@ export const dosColumnas = tv({
       },
       false: {},
     },
+    // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
+    ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
   },
-  defaultVariants: { conArriba: false },
+  defaultVariants: { conArriba: false, ladoSoloEnComputadora: false },
 });
 
 /**
@@ -988,6 +994,24 @@ export const barraDeAvance = tv({
     pista: "block h-2 w-full overflow-hidden rounded-pill bg-muted",
     relleno: "block h-full rounded-pill bg-foreground",
   },
+});
+
+/** Lo que se hace por pasos (R12, T88): un tramo por paso, los hechos en tinta, y en cuál va, en texto. */
+export const barraDePasos = tv({
+  slots: {
+    raiz: "flex flex-col gap-2",
+    tramos: "flex gap-2",
+    tramo: "block h-2 flex-1 rounded-pill",
+    texto: "m-0 text-small text-muted-foreground",
+  },
+  variants: {
+    hecho: {
+      // Con los colores forzados el relleno se pierde: el hecho se marca con su borde.
+      true: { tramo: "bg-foreground forced-colors:border-4" },
+      false: { tramo: "bg-border-strong forced-colors:border" },
+    },
+  },
+  defaultVariants: { hecho: false },
 });
 
 /**

@@ -52,14 +52,15 @@ catalog:
   tailwind-variants: 4.1.0
   storybook: 11.0.6
   "@storybook/react-vite": 11.0.6
-  # La app del teléfono (aplicaciones/movil): Expo 58 con Expo Router, y sus
+  # La app del teléfono (aplicaciones/movil): Expo con Expo Router, y sus
   # pruebas con jest-expo («La app arranca», decisión 5). Cada número es el que
-  # pide Expo 58.1.1 (su bundledNativeModules.json), la más nueva de la línea 58
-  # con los siete días cumplidos el 15-dic-2026. React se queda en 19.3.1, la de
-  # la web: Expo pide 19.3.0, y entre las dos solo cambia el texto de la
+  # pide el Expo de este catálogo (su bundledNativeModules.json): lo revisa
+  # herramientas/catalogo-de-expo.test.ts. React se queda en la versión de la
+  # web: Expo pide otro parche, y entre los dos solo cambia el texto de la
   # versión. Lo que importa es que su mayor y su menor sean las del motor de
-  # React Native, que lo revisa herramientas/version-de-react.test.ts. Expo,
-  # React Native y React suben juntos (.github/dependabot.yml).
+  # React Native, que lo revisa herramientas/version-de-react.test.ts. Los
+  # arreglos de la línea en uso llegan juntos por Dependabot; otra línea se
+  # sube a mano y entera (.github/dependabot.yml; decisión 13).
   expo: 58.1.1
   expo-constants: 58.0.16
   expo-linking: 58.0.17

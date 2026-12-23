@@ -23,10 +23,13 @@ const LADOS = {
 
 export function TarjetaDeEntrada({
   lado,
+  camino = LADOS[lado].href,
   yaEntro = false,
   children,
 }: {
   lado: keyof typeof LADOS;
+  /** La dirección de esta página con lo que lleva, como el aviso al que se vuelve: tocar su píldora no lo pierde. */
+  camino?: string;
   /** Quien ya entró no tiene a qué lado pasar ni necesita saber con qué se entra. */
   yaEntro?: boolean;
   children: ReactNode;
@@ -42,7 +45,7 @@ export function TarjetaDeEntrada({
           nombre={texto("talento.entrar.quien")}
           enlaces={Object.entries(LADOS).map(([clave, l]) => ({
             texto: texto(l.pildora),
-            href: l.href,
+            href: clave === lado ? camino : l.href,
             actual: clave === lado,
           }))}
         />

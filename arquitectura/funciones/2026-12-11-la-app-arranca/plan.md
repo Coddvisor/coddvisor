@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-11
-Aprobó: DR, 2026-12-22
+Aprobó: DR, 2026-12-23
 
 El plan de `especificacion.md`. Lo marcado «por confirmar» es conocimiento
 general que su tarea comprueba primero; lo demás se comprobó en el repositorio
@@ -25,6 +25,11 @@ decisión 8:
   `aplicaciones/`, `paquetes/` ni `modulos/`.
 - **S5, la LEEME:** `aplicaciones/LEEME.md`, que cuenta como código y por eso
   no va con el flujo (decisión 1).
+
+Desde el 23-dic-2026 se suma una más, por la decisión 13:
+
+- **S6, las versiones nuevas de Expo:** el archivo de Dependabot, sus pruebas
+  y la guía, sin tocar `aplicaciones/`, `paquetes/` ni `modulos/`.
 
 | Solicitud | Qué se toca | Qué cambia | Cumple |
 |---|---|---|---|
@@ -49,6 +54,9 @@ decisión 8:
 | S3 | `aplicaciones/LEEME.md` y `paquetes/LEEME.md` | Las carpetas también nacen con un habilitador; `movil/` y cómo se prueba | — |
 | S4 | `.github/workflows/app-iphone.yml` y `herramientas/app-en-github.test.ts` | El flujo de iPhone arranca solo en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato (decisión 8, cambio del 22-dic-2026) | RNF-PRO-08 |
 | S5 | `aplicaciones/LEEME.md` | Dice cuándo corren los flujos en el simulador de iPhone | RNF-PRO-08 |
+| S6 | `.github/dependabot.yml` | El grupo de Expo junta todos sus paquetes en una solicitud, y Dependabot deja de ofrecer otra línea de Expo, de React Native y de React (decisión 13) | EX-19 |
+| S6 | `herramientas/` | El lector del archivo de Dependabot y del catálogo; la prueba del grupo y de las reglas; y la prueba de que el catálogo es lo que pide el Expo instalado | EX-19 |
+| S6 | `herramientas/LEEME.md` y `pnpm-workspace.yaml` | La guía y el comentario del catálogo dicen cómo llegan las versiones nuevas | — |
 
 **Lo que deja listo para las otras dos funciones:**
 
@@ -146,7 +154,9 @@ decisión 8:
   (entre las dos solo cambia el texto de la versión); dos versiones de React,
   que contradice el catálogo único; y Expo 59, que sigue en prueba.
 - Se rompe si: una actualización sube React a 19.4 con el motor en 19.3. Lo
-  frenan la prueba de la versión y Dependabot, que no sube React solo.
+  frenan la prueba de la versión y Dependabot, que no ofrece otra versión
+  menor de React (decisión 13). (Cambio del 23-dic-2026: antes decía «que no
+  sube React solo». Cómo llegan las versiones nuevas lo dice la decisión 13.)
 
 **6. Los resultados de jest-expo y de Maestro llegan al informe.**
 - Se decidió: un reporter de jest-expo que cumple el mismo contrato que
@@ -269,6 +279,69 @@ decisión 8:
 - Se rompe si: alguien importa la entrada de la web desde la app. Lo frena la
   regla de Biome de la app.
 
+**13. Los arreglos de Expo llegan solos y juntos; una línea nueva, a mano.**
+(Decisión del 23-dic-2026.)
+- Se decidió: Dependabot ofrece las versiones de la línea en uso (sus arreglos
+  y sus mejoras menores), y nada más.
+  - **La línea** son tres números que se eligen juntos: la versión mayor de
+    Expo (58), la menor de React Native que esa línea pide (0.88) y la menor
+    de React que trae el motor de React Native (19.3). Pasar a otra línea
+    cambia la decisión 5: se hace a mano, entera y en su propia solicitud,
+    cuando Expo la publica como estable.
+  - **Lo que Dependabot no ofrece** se escribe en «ignore», con su motivo.
+    Sus arreglos siguen llegando.
+    - De `expo`, `expo-*`, `jest-expo` y `@expo/metro-runtime`, que llevan el
+      número de la línea: la versión mayor.
+    - De `@expo/fingerprint`, que lleva su propio número y cambia con la
+      línea: la menor y la mayor.
+    - De React Native y de `@react-native/*`: la menor y la mayor.
+    - De React, de React DOM y de sus tipos: la menor y la mayor.
+    - De un paquete de otros que Expo pide en una versión exacta: todo. Se
+      mueve a mano cuando Expo pide otra. Hoy el catálogo no tiene ninguno.
+  - **Todo Expo en una solicitud.** El grupo `expo-y-react` junta sus
+    paquetes, y el grupo de menores y parches los deja fuera con los mismos
+    patrones («exclude-patterns»). Así cada paquete cabe en un solo grupo, y
+    el resultado no depende de cómo desempata Dependabot.
+  - **El catálogo es lo que pide Expo.** Cada versión de Expo dice, en su
+    `bundledNativeModules.json`, qué React Native pide y qué versión de cada
+    paquete suyo. Una prueba compara con esa lista cada paquete del catálogo
+    que Expo nombra. Una solicitud que sube medio Expo sale en rojo y dice
+    qué paquete no coincide, llegue de Dependabot o de una persona.
+  - Lo que sume después otra función (`2026-12-11-tema-y-componentes-de-la-app`,
+    T25) entra con la misma regla. Es de la app lo que lleva su nombre (Expo,
+    React Native, React) y lo que Expo nombra en su lista: va en el grupo de
+    Expo. Si ningún patrón lo alcanza, su patrón se suma a los dos grupos. La
+    prueba lo exige.
+- Se descartó:
+  - dejarlo como estaba y confiar en la prueba de la línea, que ya frena la
+    59. Deja pasar medio Expo dentro de la 58, y cada lunes Dependabot
+    volvería a ofrecer la 59 en rojo, tapando los arreglos;
+  - nombrar en el grupo cada paquete, uno por uno. Funciona hoy, pero cada
+    paquete nuevo de Expo pediría acordarse de sumarlo;
+  - quitarle a Expo la espera de siete días. Es la que da tiempo a descubrir
+    un paquete envenenado;
+  - sacar Expo de Dependabot y subirlo siempre a mano. Los arreglos dejarían
+    de llegar solos.
+- Se rompe si:
+  - React Native publica un parche antes de que Expo lo pida, o un paquete de
+    Expo cumple la espera unos días antes que otro. La solicitud del grupo
+    sale en rojo y dice qué paquete no coincide: se espera a la semana
+    siguiente o se ajusta a mano.
+  - Dependabot cambia cómo arma los grupos. Lo muestra su registro, y la
+    prueba del catálogo frena igual lo que llegue a medias.
+  - Otro paquete publica su línea de prueba con un número corriente mientras
+    su versión estable está en la espera. Dependabot la ofrecería, como hizo
+    con Expo. Se anota en «ignore» cuando pase.
+  - Un paquete de otros que Expo pide con «~» (`react-native-screens`)
+    publica una versión menor que esa línea de Expo no pide. La solicitud del
+    grupo sale en rojo cada semana hasta frenarle la menor en «ignore»; desde
+    entonces se mueve a mano. Hoy coincide.
+  - Llega una versión mayor de Jest que el `jest-expo` de la línea no acepta.
+    La solicitud del grupo sale en rojo en las pruebas de la app: se frena en
+    «ignore», con su motivo.
+  - Un arreglo de React que espera la web viaja en la solicitud del grupo. Si
+    esa sale en rojo por Expo, el arreglo espera con ella.
+
 ## Pruebas
 
 Se escriben antes del código, en este orden. Las del taller nombran
@@ -293,6 +366,10 @@ porque el informe lo contaría como probado en la ola 1.
 | 14 | Maestro: los formatos, con el Perú, con Chile y con el Perú en otra zona | EX-19, PL-04 | Lima, otra zona y Chile, en Android y en iPhone |
 | 15 | La versión para las tiendas no tiene la muestra, Chile ni Talento | EX-19 | La muestra no llega a una dueña |
 | 16 | El flujo de iPhone: su bloque «on:» entero, letra por letra, para que no arranque con nada más; que cada ruta que lo arranca exista; y que el programa que corre, con todo lo que lee, esté entre ellas | RNF-PRO-08 | El iPhone arranca solo |
+| 17 | El catálogo de la app contra el Expo instalado: cada paquete que Expo nombra está en la versión que pide; y los paquetes de React Native y de React llevan su misma menor. Falla con React Native de otra línea, con un paquete en otra versión menor y con el catálogo que quedó en `main` el 22-dic-2026 | EX-19 | Una subida a medias sale en rojo |
+| 18 | Los grupos de Dependabot: cada paquete del catálogo cabe en un solo grupo, y el de Expo junta todos los suyos. Falla con el archivo del 22-dic-2026, que dejaba once fuera | EX-19 | Lo de la app llega en una sola solicitud |
+| 19 | Las reglas de «ignore»: frenan otra línea de Expo, de React Native y de React, y ninguna frena sus arreglos. Falla sin cada regla, con una regla sin tipos y con una que nombra versiones. Lo que Expo pide en una versión exacta y no es de la línea se frena entero | EX-19 | Solo llegan versiones de la línea en uso |
+| 20 | El lector del archivo de Dependabot y del catálogo: acepta comentarios y comillas, y falla ante lo que no sabe leer, diciendo el renglón. También ante una clave que no conoce y ante un espacio que no es el común | EX-19 | Las tres pruebas anteriores no pasan por error |
 
 ## Riesgos
 
@@ -325,6 +402,11 @@ porque el informe lo contaría como probado en la ola 1.
 - **Una persona sin ayuda.** Quien trabaja en la web solo ve un aviso que dice
   que es para la app. Quien trabaja en la app tiene la guía en
   `herramientas/LEEME.md`.
+- **Dependabot no se puede probar antes de unir.** Lo que hace con las reglas
+  nuevas se ve en su primera corrida, que arranca en el momento en que se une
+  un cambio a su archivo. Hasta entonces vale lo leído en su código y en su
+  registro del 22-dic-2026. Si algo sale distinto, la prueba 17 frena lo que
+  llegue a medias, y la tarea T39 lo deja a la vista (decisión 13).
 
 ## Qué no cambia
 
@@ -339,6 +421,8 @@ porque el informe lo contaría como probado en la ola 1.
 - La tarea `e2e`, la memoria de 24 horas de las demás tareas y el código de
   `preparar.mjs`, que solo cambia en sus datos.
 - El tipo `Moneda` del núcleo y `nucleo.moneda`.
+- La espera de siete días, y cómo llegan las versiones nuevas de lo que no es
+  de la app.
 
 ## Skills y revisores
 
@@ -351,4 +435,9 @@ porque el informe lo contaría como probado en la ola 1.
 - **`/revision-adversaria`:** sí. En S1, porque cambia una revisión obligatoria
   y en qué resultados confía el informe. En S2, porque toca dinero. En S4 y
   S5, no: no cambian una revisión obligatoria ni los resultados en que confía
-  el informe. Las revisa `revisor-reglas-del-proyecto`.
+  el informe. Las revisa `revisor-reglas-del-proyecto`. En S6, tampoco: no
+  toca código de producto ni datos. Sí cambia cómo leen las pruebas de
+  Dependabot que ya había, sin cambiar lo que comprueban, y suma un lector y
+  pruebas que frenan una solicitud. Por eso `revisor-reglas-del-proyecto` la
+  revisa con el encargo de romper el lector y esas pruebas, con casos de
+  control.
