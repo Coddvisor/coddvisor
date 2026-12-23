@@ -588,7 +588,7 @@ es del equipo, su panel se cierra. Desde ese momento la persona ve a quién se l
 acceso con esa app, negocio por negocio. Quitar un acceso, vender y cobrar no
 esperan nunca. El sistema y Coddvisor Talento tienen cada uno su app, con las mismas
 reglas, y los avisos llegan también al correo cuando exista quien los entregue.
-(Requerimiento nuevo del 23-dic-2026, a aprobar en su solicitud. Antes bastaba una
+(Requerimiento nuevo del 23-dic-2026, aprobado por FA ese día. Antes bastaba una
 sesión abierta para anotar la primera app, y no estaba construido cómo recuperarla.)
 
 **De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los

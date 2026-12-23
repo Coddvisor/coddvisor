@@ -388,7 +388,11 @@ fundadora puede cambiarlos:
 Quien pierde el teléfono con su app de códigos la recupera con «entrar con
 correo y clave», cuando se construya. Hasta entonces, la recupera el equipo
 de Coddvisor revisando la identidad de la persona; nunca por un pedido que
-llega sin esa revisión.
+llega sin esa revisión. (Cambio del 23-dic-2026, aprobado por FA: la recupera
+siempre el equipo, también cuando exista entrar con correo y clave, porque quien
+usa el correo abierto de la persona podría crear esa clave.
+`../../funciones/2026-12-23-estrenar-el-segundo-paso/especificacion.md`,
+«Aclaraciones».)
 
 ## Lo que se decidió el 8 de diciembre de 2026: cerrar un aviso (R8)
 
