@@ -42,10 +42,9 @@ Lo aprueba quien una esa solicitud; el `Aprobó:` de arriba es de lo demás.
 
   Ya no usa su bandeja, su trabajo de envío, su ruta de avisos ni su pestaña del equipo.
   (Cambio del 22-dic-2026.)
-- **«Abrir y cerrar la caja»:** las pruebas del servidor del sistema corren hoy sobre la
-  base pública, que no va a tener estas tablas. Su T9 las pasa a la del ERP. Si T15 llega
-  antes, lo hace ella, en su propio commit. También lo espera la T21 de «La web arranca»:
-  conviene una solicitud aparte que solo ordene eso.
+- **Ya no espera a «Abrir y cerrar la caja»:** las pruebas del servidor del sistema corren
+  sobre la base del ERP, la que va a tener estas tablas, desde el 23-dic-2026. Lo hizo una
+  solicitud aparte que solo ordena, la 690, y sirve también a la T21 de «La web arranca».
 
 Nada de esto se publica: llevarlo a app.coddvisor.com es de «La web se publica sola».
 
@@ -117,9 +116,9 @@ tablas en lo común, una función que cierra sesiones y una que cuenta entradas 
 regla 6 en las dos carpetas; sin el cambio, se frenan. Y sin los cuatro permisos, las
 puertas y el trabajo responden «permission denied». Hay que ajustar además dos pruebas: la que
 fija lo que dice `DERIVA_PERMITIDA`, y `paquetes/base/pruebas/retiro-de-talento.test.ts`,
-que hoy exige que la base del ERP no tenga tablas, funciones, registros ni filas que la
-pública no tenga. Esta última la ajusta la primera migración propia del ERP, de este plan o
-de otro.
+que ese día exigía que la base del ERP no tuviera tablas, funciones, registros ni filas que
+la pública no tenga. Esta última ya está ajustada (solicitud 690, 23-dic-2026): deja pasar
+de más solo lo que `destinos.ts` dice que es del ERP.
 
 **Lo que no cabe en una transacción:**
 

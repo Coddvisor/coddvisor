@@ -25,10 +25,10 @@ export function letrasDe(nombre: string): string {
     .toLocaleUpperCase();
 }
 
-export function Iniciales({ nombre, tamano }: PropsDeLasIniciales) {
+export function Iniciales({ nombre, tamano, tono }: PropsDeLasIniciales) {
   const letras = letrasDe(nombre);
   return (
-    <span aria-hidden="true" className={iniciales({ tamano })}>
+    <span aria-hidden="true" className={iniciales({ tamano, tono })}>
       {letras || <IconoUsuario />}
     </span>
   );

@@ -60,11 +60,12 @@ export function autenticacionDePrueba(
   pg: PGlite,
   envolverAdaptador = true,
   aplicacion: EntradaDeLaAplicacion = TALENTO,
+  secreto = "secreto-de-prueba-que-no-es-de-nadie-0123456789",
 ): Autenticacion {
   return crearAutenticacion({
     db: drizzle({ client: pg, schema: esquema }),
     aplicacion,
-    secreto: "secreto-de-prueba-que-no-es-de-nadie-0123456789",
+    secreto,
     google: { clienteId: CLIENTE, clienteSecreto: "secreto-del-cliente-de-prueba" },
     envolverAdaptador,
   });
@@ -79,18 +80,24 @@ export interface Entrada {
   cookieDeSesion: string | null;
 }
 
-/** La cookie de inicio (el state firmado) que deja pedir la entrada. */
+/** Empieza a entrar: la respuesta trae la cookie de la entrada, con el state cifrado (R32). */
 export async function pedirEntrada(
   auth: Autenticacion,
   callbackURL = "/",
   entrada: EntradaDeLaAplicacion = TALENTO,
+  errorCallbackURL?: string,
 ) {
   const origen = entrada.origen;
   const inicio = await auth.handler(
     new Request(`${origen}/api/auth/sign-in/social`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: origen },
-      body: JSON.stringify({ provider: "google", callbackURL, disableRedirect: true }),
+      body: JSON.stringify({
+        provider: "google",
+        callbackURL,
+        errorCallbackURL,
+        disableRedirect: true,
+      }),
     }),
   );
   return inicio;
@@ -102,8 +109,9 @@ export async function entrar(
   google: GoogleFalso,
   perfil: Perfil,
   entrada: EntradaDeLaAplicacion = TALENTO,
+  regreso: { readonly bien?: string; readonly siFalla?: string } = {},
 ): Promise<Entrada> {
-  const inicio = await pedirEntrada(auth, "/", entrada);
+  const inicio = await pedirEntrada(auth, regreso.bien ?? "/", entrada, regreso.siFalla);
   if (inicio.status !== 200)
     throw new Error(`sign-in/social: ${inicio.status} ${await inicio.text()}`);
   const { url } = (await inicio.json()) as { url: string };

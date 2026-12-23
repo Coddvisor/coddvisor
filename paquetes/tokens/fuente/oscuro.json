@@ -29,6 +29,9 @@
     "border-control": {
       "$value": "{palette.steel-400}"
     },
+    "brand-stripe-line": {
+      "$value": "{color.border-control}"
+    },
     "secondary": {
       "$value": "{palette.night-800}"
     },

@@ -35,6 +35,8 @@ const PAREJAS: [string, string, number][] = [
   ["color.ring", "color.card", NO_TEXTO],
   ["color.border-control", "color.card", NO_TEXTO],
   ["color.border-control", "color.background", NO_TEXTO],
+  // La línea que separa la franja del bloque cobalto: sin ella, su primer tono, también cobalto, se pierde.
+  ["color.brand-stripe-line", "color.brand-stripe-1", NO_TEXTO],
   ["color.chart", "color.card", NO_TEXTO],
   ["color.chart-today", "color.card", NO_TEXTO],
 ];

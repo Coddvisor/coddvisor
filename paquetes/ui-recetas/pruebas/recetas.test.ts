@@ -167,7 +167,7 @@ describe("ui-recetas: solo clases de token", () => {
 
 describe("ui-recetas: el botón sin clases que se pisan", () => {
   it("RF-TAL-19: cada variante del botón lleva un solo relleno de los lados (la del enlace no compite con la base)", () => {
-    for (const intent of ["principal", "secundario", "enlace"] as const) {
+    for (const intent of ["principal", "secundario", "enlace", "discreto"] as const) {
       const rellenos = boton({ intent })
         .split(/\s+/)
         .filter((c) => /^px-/.test(c));
@@ -180,7 +180,7 @@ describe("ui-recetas: cada botón con el radio de los botones", () => {
   // El negocio elige su escala de radios (EX-17): en la redonda, el botón es una píldora y el campo
   // no. Si un botón usara el radio del campo, en esa escala se vería distinto del botón de al lado.
   it("EX-17: el botón y el de Google usan radius.button, no el del campo", () => {
-    for (const intent of ["principal", "secundario", "enlace"] as const) {
+    for (const intent of ["principal", "secundario", "enlace", "discreto"] as const) {
       const clases = boton({ intent }).split(/\s+/);
       assert.include(clases, "rounded-button", intent);
       assert.notInclude(clases, "rounded-control", intent);
@@ -212,7 +212,7 @@ describe("ui-recetas: el texto de una persona parte sus palabras largas", () => 
   // (EX-18). La prueba de punta a punta de Talento lo mide en una pantalla; esta lo guarda en el catálogo,
   // donde lo comparten las demás aplicaciones, en las dos formas del encabezado.
   it("EX-18: el título y la bajada del encabezado, normal y de portada, parten palabras largas", () => {
-    for (const portada of [false, true]) {
+    for (const portada of ["no", "baja", "alta"] as const) {
       const e = encabezado({ portada });
       for (const slot of ["titulo", "bajada"] as const)
         assert.include(e[slot]().split(/\s+/), "wrap-anywhere", `${slot}, portada=${portada}`);

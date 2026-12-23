@@ -329,7 +329,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON identidad.sin_uso_permitido FOR EAC
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_identidad: SELECT
 
--- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local (con el nombre de su distrito y, si lo hay, su código) y su membresía de dueño principal, enteros o nada. Si el identificador tributario ya tiene un negocio activo en el país, CV095 y no abre nada (un RUC, un negocio). El mismo op_id devuelve el mismo negocio, abierto, solo si la cuenta sigue con una membresía activa en él y el negocio sigue activo; si no, CV037 y no abre nada.
+-- Abre un negocio para la cuenta abierta por el portero: el negocio, su empresa, su local y su dueña principal, todo o nada. Repetirla con el mismo op_id devuelve el mismo negocio. Pasado identidad.negocios_abiertos_por_cuenta (cuentan los que abrió, siguen activos y donde sigue siendo la dueña principal), CV113 sin decir nada de otros negocios; un identificador con otro negocio activo en el país, CV095; una zona horaria que no existe, CV038; fuera de read committed, CV055. Deja abierto el negocio nuevo.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)
  RETURNS uuid
@@ -344,6 +344,9 @@ declare
   v_local uuid := nucleo.uuid_nuevo();
   v_membresia uuid := nucleo.uuid_nuevo();
   v_restriccion text;
+  v_tope integer;
+  v_abiertos integer := 0;
+  v_abierto uuid;
 begin
   if v_cuenta is null or nucleo.tenant_actual() is not null then
     raise exception 'Abrir un negocio pide una cuenta abierta por el portero, sin negocio activo'
@@ -352,8 +355,14 @@ begin
   if p_op_id is null then
     raise exception 'Abrir un negocio pide su op_id' using errcode = '22004';
   end if;
-  -- Dos pedidos con el mismo op_id a la vez: el segundo espera al primero.
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_cuenta::text || '|' || p_op_id::text, 0));
+  -- En repeatable read la foto es de antes del candado y el conteo del tope no
+  -- vería la apertura que lo hizo esperar.
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'Identidad corre en read committed' using errcode = 'CV055';
+  end if;
+  -- Las aperturas de una cuenta van en fila. Es una clave propia: la de la
+  -- persona la toman olvidar y aceptar una invitación.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('identidad.abrir|' || v_cuenta::text, 0));
   select a.negocio_id into v_tenant from control.alta_de_negocio a
     where a.cuenta_id = v_cuenta and a.op_id = p_op_id and a.estado = 'activo';
   if found then
@@ -376,6 +385,28 @@ begin
   -- averiguar qué RUC tienen negocio (revisión adversaria de R10, solicitud 4).
   if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_zona_horaria) then
     raise exception 'La zona horaria % no existe', p_zona_horaria using errcode = 'CV038';
+  end if;
+
+  -- El tope, también antes del RUC: pasado el tope la respuesta no dice nada de
+  -- otros negocios. Cada alta se mira con la seguridad por fila de su negocio.
+  v_tope := identidad.regla_de('identidad.negocios_abiertos_por_cuenta');
+  for v_abierto in
+    select a.negocio_id from control.alta_de_negocio a
+     where a.cuenta_id = v_cuenta and a.estado = 'activo'
+     order by a.negocio_id
+  loop
+    perform nucleo.firmar_contexto(v_abierto, v_cuenta);
+    if exists (select 1 from identidad.membresia m
+               join nucleo.tenant t on t.id = m.tenant_id
+               where m.tenant_id = v_abierto and m.cuenta_id = v_cuenta and m.es_principal
+                 and m.situacion = 'activa' and m.estado = 'activo' and t.estado = 'activo') then
+      v_abiertos := v_abiertos + 1;
+    end if;
+    exit when v_abiertos >= v_tope;
+  end loop;
+  perform nucleo.firmar_contexto(null, v_cuenta);
+  if v_abiertos >= v_tope then
+    raise exception 'La cuenta ya abrió los negocios que se permiten' using errcode = 'CV113';
   end if;
 
   v_tenant := nucleo.uuid_nuevo();
@@ -853,6 +884,54 @@ AS $function$
       p_creada + pg_catalog.make_interval(mins => p_minutos_de_tope)
         + pg_catalog.make_interval(mins => identidad.regla_de('identidad.minutos_de_mas_al_tope')))
   $function$
+;
+
+-- Cambia el identificador tributario de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089) y sigue siendo el que vio (CV116): vacía la razón social guardada y su mirada, y anota quién, cuándo, el anterior y el nuevo. Uno que ya tiene negocio activo en el país, CV095; el mismo de hoy no anota nada. La llama empleo.corregir_identificador_tributario, que revisa que no haya avisos enviados.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.cambiar_identificador_tributario(p_op_id uuid, p_visto text, p_identificador text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_empresa uuid;
+  v_anterior text;
+  v_restriccion text;
+begin
+  perform identidad.revisar_contexto();
+  if not identidad.es_la_duena_principal() then
+    raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
+  end if;
+  select e.id, e.identificador_tributario into strict v_empresa, v_anterior from nucleo.empresa e
+    where e.tenant_id = v_tenant and e.estado = 'activo'
+    order by e.creado_en, e.id limit 1 for update;
+  if v_anterior is distinct from p_visto then
+    raise exception 'El identificador ya no es el que la persona vio' using errcode = 'CV116';
+  end if;
+  if v_anterior = p_identificador then
+    return;
+  end if;
+  -- La razón social y su mirada eran del identificador anterior.
+  begin
+    update nucleo.empresa set identificador_tributario = p_identificador,
+        razon_social = null, razon_social_mirada_en = null
+      where tenant_id = v_tenant and id = v_empresa;
+  exception when unique_violation then
+    get stacked diagnostics v_restriccion = constraint_name;
+    if v_restriccion = 'empresa_un_negocio_por_identificador' then
+      raise exception 'Ese identificador tributario ya tiene un negocio activo en el país'
+        using errcode = 'CV095';
+    end if;
+    raise;
+  end;
+  insert into control.correccion_del_identificador
+      (id, negocio_id, op_id, corregido_por, corregido_en, identificador_anterior, identificador_nuevo)
+    values (nucleo.uuid_nuevo(), v_tenant, p_op_id, v_cuenta, pg_catalog.clock_timestamp(), v_anterior, p_identificador);
+end
+$function$
 ;
 
 -- La cuenta con identidad.administrar, con su segundo paso en esta sesión (CV088), le da a otro integrante un rol que puede dar (CV087, CV089) en lugar del que tenía, sobre la versión que vio (CV057). Nunca la propia ni la del principal; a otro dueño, solo el principal (revisar_sobre). Devuelve la versión nueva de la membresía. El mismo op_id devuelve lo mismo.
@@ -1441,6 +1520,19 @@ AS $function$
     select exists (select 1 from control.membresia_de_cuenta m
                    where m.cuenta_id = p_cuenta and m.situacion_de_la_membresia = 'activa')
   $function$
+;
+
+-- Si la cuenta abierta es la dueña principal, con su membresía vigente en este momento, del negocio abierto.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app, coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.es_la_duena_principal()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select exists (select 1 from identidad.membresia m
+                  where m.id = identidad.membresia_vigente() and m.es_principal)
+$function$
 ;
 
 -- Si la membresía es la del dueño principal activo del negocio abierto.

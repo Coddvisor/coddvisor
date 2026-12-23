@@ -125,6 +125,34 @@ CREATE TRIGGER sin_borrar BEFORE DELETE ON control.cancelacion_del_negocio FOR E
 CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.cancelacion_del_negocio FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
 -- permisos de coddvisor_puertas_empleo: INSERT, SELECT
 
+-- tabla control.correccion_del_identificador (clase control; seguridad por fila: no): Cada corrección del identificador tributario de un negocio: quién, cuándo, cuál era y cuál quedó (RF-TAL-02). Lo consultado antes de la última ya no vale. Solo se anexa.
+create table control.correccion_del_identificador (
+  id uuid not null,  -- UUIDv7.
+  negocio_id uuid not null,  -- El negocio. No se llama tenant_id: esta tabla es del plano de control.
+  op_id uuid not null,  -- La operación que la pidió: repetirla se compara con lo que pidió, no con el identificador de hoy.
+  corregido_por uuid not null,  -- La cuenta que lo corrigió.
+  corregido_en timestamp with time zone not null default now(),  -- Cuándo se corrigió, con el candado de las publicaciones del negocio tomado.
+  identificador_anterior text not null (estadísticas 0),  -- [personal] El que tenía. El de una persona natural lleva su documento de identidad.
+  identificador_nuevo text not null (estadísticas 0),  -- [personal] El que quedó. El de una persona natural lleva su documento de identidad.
+  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+);
+-- regla correccion_del_identificador_cuenta_fkey: FOREIGN KEY (corregido_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
+-- regla correccion_del_identificador_estado_valido: CHECK ((estado = ANY (ARRAY['activo'::text, 'inactivo'::text, 'eliminado'::text])))
+-- regla correccion_del_identificador_negocio_fkey: FOREIGN KEY (negocio_id) REFERENCES nucleo.tenant(id) ON DELETE RESTRICT
+-- regla correccion_del_identificador_pkey: PRIMARY KEY (id)
+CREATE INDEX correccion_del_identificador_cuenta ON control.correccion_del_identificador USING btree (corregido_por);
+CREATE UNIQUE INDEX correccion_del_identificador_pkey ON control.correccion_del_identificador USING btree (id);
+CREATE INDEX correccion_del_identificador_ultima ON control.correccion_del_identificador USING btree (negocio_id, corregido_en DESC);
+CREATE TRIGGER inmutable BEFORE UPDATE ON control.correccion_del_identificador FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_cambio_en_libro();
+CREATE TRIGGER sin_borrar BEFORE DELETE ON control.correccion_del_identificador FOR EACH ROW EXECUTE FUNCTION nucleo.rechazar_borrado();
+CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.correccion_del_identificador FOR EACH STATEMENT EXECUTE FUNCTION nucleo.rechazar_borrado();
+-- permisos de coddvisor_puertas_identidad: INSERT
+-- permisos de coddvisor_puertas_empleo sobre corregido_en: SELECT
+-- permisos de coddvisor_puertas_empleo sobre estado: SELECT
+-- permisos de coddvisor_puertas_empleo sobre identificador_nuevo: SELECT
+-- permisos de coddvisor_puertas_empleo sobre negocio_id: SELECT
+-- permisos de coddvisor_puertas_empleo sobre op_id: SELECT
+
 -- tabla control.cuenta (clase control; seguridad por fila: no): La persona: una sola cuenta para todo Coddvisor. No guarda su identificador en el proveedor ni sus tokens. Es parte del núcleo: toda tabla puede apuntarle.
 create table control.cuenta (
   id uuid not null,  -- UUIDv7 que crea el servidor.
@@ -415,7 +443,7 @@ CREATE TRIGGER inmutable_al_vaciar BEFORE TRUNCATE ON control.migracion_aplicada
 -- tabla control.olvido (clase control; seguridad por fila: no): Cada persona olvidada, solo por el resumen (SHA-256) del id de su cuenta, para volver a olvidarla después de restaurar una copia (RF-TAL-16). Se guarda también fuera de la base. Solo se anexa.
 create table control.olvido (
   id uuid not null,  -- UUIDv7.
-  resumen text not null,  -- SHA-256 en hexadecimal del id de la cuenta olvidada.
+  resumen text not null (estadísticas 0),  -- [personal] SHA-256 en hexadecimal del id de la cuenta olvidada. Es un dato personal seudónimo: una integrante olvidada conserva su cuenta con su nombre y su correo (identidad.olvidar_cuenta), y quien lee esta lista y control.cuenta, o tiene una copia, calcula la huella de cada cuenta y sabe quién pidió que la olviden y cuándo.
   olvidado_en timestamp with time zone not null default now(),  -- Cuándo se olvidó por primera vez.
   creado_en timestamp with time zone not null default now(),  -- Cuándo se anotó.
   estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.

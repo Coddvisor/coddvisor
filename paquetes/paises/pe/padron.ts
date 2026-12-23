@@ -7,7 +7,8 @@
 // - Una línea se lee como «RUC|nombre|estado|condición|…», con 16 columnas y la
 //   última vacía. Un «|» de más corre las columnas: dentro del nombre, el estado
 //   se toma contando desde el final; dentro de la dirección, desde el principio.
-//   El nombre nunca se guarda.
+//   El nombre lo lee aparte leerRazonSocialDelPadron, y la carga lo pide solo
+//   para las empresas con negocio (R29); el de una persona natural, nunca.
 // - Una línea partida, cortada o pegada a la siguiente está rota: la carga las
 //   cuenta y, si son muchas, no entra.
 // - Cerrado por defecto: solo «ACTIVO» y «HABIDO» publican. Un estado que el
@@ -145,4 +146,19 @@ export function esLineaRota(linea: string): boolean {
   if (linea === "") return false;
   const c = linea.split("|");
   return c.length < COLUMNAS || estanPegadas(c.length) || !/^\d{11}$/.test(c[0] ?? "");
+}
+
+/**
+ * El RUC de una línea sin partirla entera: la carga lo mira en cada línea del
+ * archivo antes de decidir si le importa el nombre.
+ */
+export const rucDeLaLinea = (linea: string): string => linea.slice(0, linea.indexOf("|"));
+
+/**
+ * La razón social de la línea, o null si no se sabe dónde termina: con un «|»
+ * de más no se distingue el nombre de lo que sigue.
+ */
+export function leerRazonSocialDelPadron(linea: string): string | null {
+  const c = linea.split("|");
+  return c.length === COLUMNAS ? c[1]?.trim() || null : null;
 }

@@ -4,7 +4,13 @@
 import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import {
+  baseMigrada,
+  codigoDeError,
+  comoRol,
+  cuentaDePrueba,
+  MIRAR_RAZONES_SOCIALES,
+} from "./apoyo.ts";
 
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -136,6 +142,7 @@ const casoPendiente = async (db: PGlite, aviso: string) =>
 async function aprobar(db: PGlite, t: Equipo, aviso: string): Promise<void> {
   const rev = await casoPendiente(db, aviso);
   assert.isDefined(rev, "el aviso no está en la cola");
+  await db.exec(MIRAR_RAZONES_SOCIALES);
   await enEquipo(db, t, () => db.query("select empleo.resolver_revision($1, true, null)", [rev]));
 }
 

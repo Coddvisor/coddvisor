@@ -84,7 +84,7 @@ const LUCES = {
 export const DIFUMINADOS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 7];
 // Un ojo. Con luz: echa una sombra muy chica sobre la cara y, por dentro, recoge algo de luz abajo, al centro.
 // «puntos» son los puntos blancos: los íconos de las apps los llevan; el ícono del logo, no.
-const ojoConLuz = (id, x, i, conLuz, puntos, modo) =>
+export const ojoConLuz = (id, x, i, conLuz, puntos, modo = 'claro') =>
   (conLuz ? dentro(id, 'cabeza', mancha(id, +(x + 0.6).toFixed(2), OJO.y + 0.9, OJO.r + 0.6, OJO.r + 0.6, LUCES[modo].sombra, 0.16, 1)) : '') +
   circulo(x, OJO.y, OJO.r, MODOS[modo].ojo) +
   (conLuz ? dentro(id, `ojo${i}`, mancha(id, x, OJO.y + 5.2, 5, 2.6, LUCES[modo].rebote, 0.3, 2)) : '') +
