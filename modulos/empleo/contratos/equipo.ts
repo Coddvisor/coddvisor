@@ -1,6 +1,7 @@
 // Lo que lee y decide el equipo de Coddvisor (RF-TAL-06): la cola, un caso y
 // su resolución, y su app de códigos.
 import { z } from "@hono/zod-openapi";
+import { MensajeEnLaCola } from "./escribanos.ts";
 import { ReportesDelCaso } from "./reporte.ts";
 import { MOTIVOS_DE_ENTRADA } from "./valores.ts";
 
@@ -21,7 +22,13 @@ export const CasoDeLaCola = z.object({
   reportes: z.number().int().min(0).optional(),
   motivoMasGrave: z.string().nullable().optional(),
 });
-export const Cola = z.object({ casos: z.array(CasoDeLaCola) }).openapi("ColaDelEquipo");
+export const Cola = z
+  .object({
+    casos: z.array(CasoDeLaCola),
+    /** Desde R39: los mensajes a Coddvisor que esperan respuesta, el más antiguo primero (RF-TAL-47). */
+    mensajes: z.array(MensajeEnLaCola).optional(),
+  })
+  .openapi("ColaDelEquipo");
 export type Cola = z.infer<typeof Cola>;
 
 export const Caso = z
@@ -282,9 +289,11 @@ export const LoAnotado = z
         /** Quién, mientras la fila lo guarde (los años de talento.anios_con_nombre_en_lo_anotado); después, vacío. */
         cuentaId: z.uuid().nullable(),
         nombre: z.string().nullable(),
-        /** cola, caso, negocios o decision. */
+        /** cola, caso, negocios, decision, mensaje o mensaje_respondido. */
         puerta: z.string(),
         revisionId: z.uuid().nullable(),
+        /** Desde R39: el mensaje a Coddvisor que leyó o marcó. */
+        mensajeId: z.uuid().nullable().optional(),
         cuando: z.string(),
       }),
     ),

@@ -234,6 +234,9 @@ muestran solo los avisos de los locales donde la cuenta publica o revisa hoy
 (`identidad.locales_con_permiso`): un vendedor no ve ninguno, ni los
 borradores, y un encargado, los de su local (R6).
 
+`GET /api/talento/para-publicar` dice lo que hay que saber antes de publicar
+(R40, abajo).
+
 Público: `GET /api/talento/publico/avisos` (por cursor; la función la marca
 para guardarse 60 segundos, pero hoy la puerta no la guarda en el borde: vea
 «La puerta de Cloudflare», punto 5), `GET /api/talento/publico/avisos/{id}` (acepta también la dirección),
@@ -801,6 +804,31 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
   entrada con el mismo aviso. `postular=1` abre la hoja una sola vez, sale de
   la dirección y nunca envía nada; si ya postuló, la ficha lo dice y la hoja no
   se abre.
+
+## Lo que se sabe antes de publicar (R40, 23-dic-2026)
+
+Plan: `../talento/rondas/r40-el-aviso-se-arma-solo/`. No agrega tablas ni cambia
+la base.
+
+- **La ruta.** `GET /api/talento/para-publicar` entrega, para los locales donde
+  la persona publica, las publicaciones del mes (las del plan, las usadas y las
+  que quedan), los días que se ve un aviso y los parámetros del sueldo mínimo.
+  Los locales van en grupos de un mismo país y una misma fecha, porque el mes y
+  el mínimo son los del día del local, como en `empleo.publicar_aviso`. Sin
+  ningún local donde publicar, 403; sin negocio activo, 404. No se guarda en
+  caché.
+- **Si falta un parámetro**, el mínimo va vacío y lo demás sigue. La pantalla no
+  dice nada de él: vacío es «no se sabe», no «llega».
+- **El mínimo se calcula dos veces.** `revisarMinimo` (`dominio/minimo.ts`) lo
+  dice mientras el negocio escribe; `empleo.publicar_aviso` decide. Quien cambie
+  una cambia la otra: `aplicaciones/servidor/pruebas/minimo-antes-de-publicar.test.ts`
+  manda las mismas opciones a las dos y falla si no coinciden.
+- **Los puestos no pasan por la base.** Son datos de cada país
+  (`paquetes/paises/<país>/puestos.json`) que
+  `herramientas/puestos-de-paises.mjs` deja, uno por país, en la web de Talento.
+  Cada puesto nombra un oficio de `empleo.oficio`, y su prueba exige que esté
+  sembrado. Quien sume o retire un oficio revisa además esa lista: la prueba no
+  ve un oficio nuevo sin puestos ni uno que se desactivó.
 
 ## Los términos, aceptados (R21, 23-dic-2026)
 

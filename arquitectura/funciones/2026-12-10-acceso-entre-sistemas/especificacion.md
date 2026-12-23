@@ -45,7 +45,7 @@ leer la cola de Talento.
    elige el rol que Talento ofrece. Nunca se copia el rol del origen.
 3. **Aceptar la persona.** A la persona le llega el aviso. Hasta que ella
    acepta, no entra. Si ya usa la app de códigos, da el código al aceptar; si
-   no la tiene, la anota en ese momento. Puede rechazar, y queda anotado.
+   no la tiene, la prepara antes, en la misma pantalla. Puede rechazar, y queda anotado.
 4. **Entrar.** Con las dos partes, la persona entra a Talento con el rol
    elegido, por la misma puerta que ya usa el equipo, con su segundo paso.
 5. **Verlo todo.** Cada persona tiene «Mis accesos»: a qué sistemas entra, con
@@ -126,3 +126,7 @@ Ninguna.
   equipo la hace esa ronda, así que T12 ya no la incluye. El rol de administrar se
   puede dar allá por invitación; por un pedido sigue sin poder darse. T15 vacía
   también lo que esa ronda anota. FA, 2026-12-23 (modo cambio).
+- ¿Qué cambia con «Estrenar el segundo paso»
+  (`../2026-12-23-estrenar-el-segundo-paso/`)? Quien no tiene app la prepara y da su
+  primer código antes de aceptar, en la misma pantalla, y entra cuando otra persona la
+  confirma. Vale para T16 a T19 y T21. FA, 2026-12-23 (modo cambio).

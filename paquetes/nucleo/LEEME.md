@@ -32,7 +32,8 @@ decisión, en el comentario de `dinero.ts`.
 
 - Frenar `<`, `===`, `Number()`, `Object.assign` u `Object.values` sobre un
   Dinero: compilan y no lanzan. Lo hará la guardia de la plata (PL-01).
-- Multiplicar por una cantidad, aplicar una tasa y separar un impuesto: llegan
+- Multiplicar por una cantidad, aplicar una tasa y separar un impuesto (por una
+  fracción, hacia arriba, ya está: `fraccionHaciaArriba`): llegan
   con su primer uso, con el modo de redondeo a la vista.
 - Repartir a cuatro decimales, como el costo de un lote (RF-CAT-09): llega con
   RF-CAT.
