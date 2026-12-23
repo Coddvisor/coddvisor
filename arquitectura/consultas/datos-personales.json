@@ -489,6 +489,7 @@
       "empresa": "Supabase",
       "encendido": true,
       "archivo": "aplicaciones/servidor/src/despliegue/region.ts",
+      "base": "coddvisor-talento-comunidad",
       "region": "sa-east-1"
     },
     {
@@ -502,7 +503,8 @@
       "empresa": "Supabase",
       "encendido": false,
       "condicion": "Se crea en el paso 11 de arquitectura/propuestas/bases-por-producto.md. Hasta entonces vive solo en las pruebas.",
-      "archivo": "paquetes/base/bases.ts"
+      "archivo": "paquetes/base/bases.ts",
+      "base": "coddvisor-gestion"
     },
     {
       "lugar": "La puerta de Cloudflare (el Worker coddvisor-talento)",
@@ -557,7 +559,7 @@
     },
     {
       "lugar": "El esquema auth de Supabase Auth",
-      "que": "auth.users y lo que Supabase Auth guarda de quien se registra: su correo y sus fechas. Talento no lo usa: entra por su propio servidor (control.cuenta).",
+      "que": "auth.users y lo que Supabase Auth guarda de quien se registra: su correo, sus fechas y, en auth.audit_log_entries, su IP en cada alta, entrada y salida. Talento no lo usa: entra por su propio servidor (control.cuenta).",
       "para": "Nada de Talento: viene con todo proyecto de Supabase.",
       "plazo": {
         "regla": "Mientras el proyecto exista. La copia diaria y la de cada noche lo llevan."
@@ -570,7 +572,7 @@
     },
     {
       "lugar": "El registro de Supabase (la función, la base y la pasarela)",
-      "que": "Lo que el servidor anota al fallar (el nombre y el código del error, nunca su mensaje ni sus datos) y lo que Supabase anota de cada pedido, también su dirección: /aviso/<palabras>-<código> y /api/talento/publico/cabeceras/{referencia} llevan las palabras del enlace de un aviso.",
+      "que": "Lo que el servidor anota al fallar (el nombre y el código del error, nunca su mensaje ni sus datos) y lo que Supabase anota de cada pedido, también su dirección: /aviso/<palabras>-<código> y /api/talento/publico/cabeceras/{referencia} llevan las palabras del enlace de un aviso. La puerta le pasa a la función la IP de la persona (x-coddvisor-ip) y los encabezados de su navegador; falta confirmar en el panel si el registro de la función los guarda.",
       "para": "Saber qué falló y cuándo.",
       "plazo": {
         "regla": "Según el plan y el país: por confirmar. Olvidar a una persona no llega ahí."
@@ -638,7 +640,7 @@
       "que": "La conexión de migrar de la base de Talento y los correos de las cuentas del equipo (TALENTO_CUENTAS_INVITADAS y TALENTO_CORREO_COLA), que crea en la base.",
       "para": "Crear los roles de la base y dejar entrar al equipo.",
       "plazo": {
-        "regla": "Lo que dura la corrida: la máquina se borra al terminar."
+        "regla": "En la máquina, lo que dura la corrida: se borra al terminar. Los correos quedan además en los secretos del repositorio (TALENTO_CUENTAS_INVITADAS y TALENTO_CORREO_COLA) hasta que un administrador los cambie: olvidar a una persona no llega ahí, y hay que cambiarlos a mano."
       },
       "pais": "Estados Unidos",
       "empresa": "GitHub",

@@ -5,9 +5,12 @@
 // una base real, el registro del servidor y el cruce con la lista de quién
 // recibe datos (RNF-PRI-03). Las columnas de la base las revisa
 // paquetes/base/pruebas/inventario-de-datos-personales.test.ts.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { assert, beforeAll, describe, it } from "vitest";
 import { REGIONES_DE_LOS_DATOS } from "../aplicaciones/servidor/src/despliegue/region.ts";
+import { BASES, NOMBRES_DE_BASES } from "../paquetes/base/bases.ts";
 import { leerInventario, politicasSembradas } from "../paquetes/base/inventario.ts";
 import { baseMigrada } from "../paquetes/base/pruebas/apoyo.ts";
 import {
@@ -32,6 +35,7 @@ function lugar(cambios: Cambios = {}): Lugar {
     empresa: "Supabase",
     encendido: true,
     archivo: "aplicaciones/servidor/src/despliegue/region.ts",
+    base: "coddvisor-talento-comunidad",
     region: "sa-east-1",
     ...cambios,
   };
@@ -45,6 +49,7 @@ function lugar(cambios: Cambios = {}): Lugar {
 function contexto(cambios: Partial<Contexto> = {}): Contexto {
   return {
     empresas: ["Supabase", "GitHub"],
+    bases: ["coddvisor-talento-comunidad"],
     regiones: ["sa-east-1"],
     politicas: ["talento.dias_perfil_sin_uso"],
     flujos: ["aislamiento-talento.yml", "plan-antes-del-codigo.yml"],
@@ -63,11 +68,13 @@ const EN_ORDEN: readonly Lugar[] = [
     empresa: "GitHub",
     flujo: "aislamiento-talento.yml",
     ve_datos_personales: true,
+    base: undefined,
     region: undefined,
   }),
   lugar({
     lugar: "El registro del servidor",
     archivo: REGISTRO_DEL_SERVIDOR,
+    base: undefined,
     region: undefined,
   }),
 ];
@@ -78,7 +85,9 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
   });
 
   it("RNF-PRI-06: un lugar sin para qué, plazo, país, empresa o estado es una falta", () => {
-    const incompleto: Cambios = { ...lugar({ lugar: "La copia", region: undefined }) };
+    const incompleto: Cambios = {
+      ...lugar({ lugar: "La copia", base: undefined, region: undefined }),
+    };
     delete incompleto.para;
     delete incompleto.pais;
     delete incompleto.encendido;
@@ -100,6 +109,7 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
       lugar: "La copia de cada noche",
       encendido: false,
       archivo: "sistema/herramientas/copias/no-existe.mjs",
+      base: undefined,
       region: undefined,
     });
     const faltas = revisarLugares(
@@ -119,8 +129,9 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
   it("RNF-PRI-06: un plazo que cita una política que no está sembrada en empleo.politica es una falta", () => {
     const conPolitica = lugar({
       lugar: "La copia diaria",
+      base: undefined,
       region: undefined,
-      plazo: { politica: "talento.dias_inventados" },
+      plazo: { politica: "talento.dias_inventados", desde: "Su última entrada." },
     });
     assert.include(
       revisarLugares([...EN_ORDEN, conPolitica], contexto()),
@@ -159,6 +170,7 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
       lugar: "La carga del padrón",
       empresa: "GitHub",
       flujo: "padron-viejo.yml",
+      base: undefined,
       region: undefined,
     });
     const faltas = revisarLugares([...EN_ORDEN, sinDecir], contexto());
@@ -181,6 +193,7 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
       empresa: "Zoho",
       encendido: false,
       condicion: "Cuando se abra.",
+      base: undefined,
       region: undefined,
     });
     const faltas = revisarLugares(
@@ -198,11 +211,92 @@ describe("RNF-PRI-06: los lugares fuera de la base, con inventarios armados", ()
   });
 
   it("RNF-PRI-06: un lugar encendido cuya empresa la lista no nombra es una falta", () => {
-    const encendido = lugar({ lugar: "El buzón del equipo", empresa: "Zoho", region: undefined });
+    const encendido = lugar({
+      lugar: "El buzón del equipo",
+      empresa: "Zoho",
+      base: undefined,
+      region: undefined,
+    });
     assert.include(
       revisarLugares([...EN_ORDEN, encendido], contexto()),
       "El buzón del equipo: está encendido y su empresa, Zoho, no está en arquitectura/consultas/destinatarios.json",
     );
+  });
+
+  it("RNF-PRI-06: cada base de bases.ts tiene un solo lugar, y si está encendida dice su región", () => {
+    const sinRegion = [lugar({ region: undefined, pais: "Estados Unidos" }), ...EN_ORDEN.slice(1)];
+    assert.include(
+      revisarLugares(sinRegion, contexto()),
+      "La base de Talento: es una base encendida y no dice su región («region»)",
+    );
+    const faltas = revisarLugares(
+      [...EN_ORDEN, lugar({ lugar: "Otra base de Talento" })],
+      contexto({ bases: ["coddvisor-talento-comunidad", "coddvisor-gestion"] }),
+    );
+    assert.include(faltas, "coddvisor-talento-comunidad: la nombra más de un lugar («base»)");
+    assert.include(
+      faltas,
+      "coddvisor-gestion: está en paquetes/base/bases.ts y ningún lugar la nombra («base»)",
+    );
+    const ajena = lugar({ lugar: "La base vieja", base: "coddvisor-sistema", region: undefined });
+    assert.include(
+      revisarLugares([...EN_ORDEN, ajena], contexto()),
+      "La base vieja: nombra la base coddvisor-sistema, que no está en paquetes/base/bases.ts",
+    );
+    const regionSinBase = lugar({ lugar: "La copia diaria", base: undefined });
+    assert.include(
+      revisarLugares([...EN_ORDEN, regionSinBase], contexto()),
+      "La copia diaria: dice una región y no nombra su base («base»)",
+    );
+  });
+
+  it("RNF-PRI-06: el mismo flujo en dos lugares es una falta: un flujo, un lugar", () => {
+    const otraVez = lugar({
+      lugar: "El aislamiento, otra vez",
+      empresa: "GitHub",
+      flujo: "aislamiento-talento.yml",
+      ve_datos_personales: false,
+      base: undefined,
+      region: undefined,
+    });
+    assert.include(
+      revisarLugares([...EN_ORDEN, otraVez], contexto()),
+      ".github/workflows/aislamiento-talento.yml: lo nombra más de un lugar",
+    );
+  });
+
+  it("RNF-PRI-06: el archivo que prueba un lugar es una ruta dentro del repositorio", () => {
+    for (const archivo of ["/etc/hosts", "../../etc/hosts", "herramientas/../../etc/hosts"]) {
+      const afuera = lugar({ lugar: "La copia", archivo, base: undefined, region: undefined });
+      assert.include(
+        revisarLugares([...EN_ORDEN, afuera], contexto()),
+        `La copia: el archivo que lo prueba, ${archivo}, no es una ruta dentro del repositorio`,
+      );
+    }
+  });
+
+  it("RNF-PRI-06: un flujo se conecta a una base real con el secreto en minúsculas, con todos los secretos o con la dirección de Supabase", () => {
+    const flujos = [
+      { nombre: "a.yml", texto: "env:\n  X: secrets.talento_migrar_conexion\n" },
+      { nombre: "b.yml", texto: "env:\n  TODOS: toJSON( secrets )\n" },
+      {
+        nombre: "c.yml",
+        texto: "jobs:\n  x:\n    uses: ./.github/workflows/y.yml\n    secrets: inherit\n",
+      },
+      {
+        nombre: "d.yml",
+        texto: "env:\n  PGHOST: aws-0-sa-east-1.pooler.supabase.com\n  PGPASSWORD: secrets.CLAVE\n",
+      },
+      { nombre: "e.yml", texto: "env:\n  PGHOST: db.abcdefghijklmnop.supabase.co\n" },
+      { nombre: "f.yml", texto: "env:\n  URL: https://coddvisor.com\n" },
+    ];
+    assert.deepStrictEqual(flujosConBaseReal(flujos), [
+      "a.yml",
+      "b.yml",
+      "c.yml",
+      "d.yml",
+      "e.yml",
+    ]);
   });
 
   // Sin las llaves de GitHub alrededor (${{ … }}): lo que cuenta es el nombre del secreto.
@@ -235,8 +329,9 @@ describe("RNF-PRI-06: los lugares del inventario real", () => {
   it("RNF-PRI-06: cada lugar está completo, cruzado con destinatarios.json, la región y los flujos", async () => {
     const raiz = new URL("../", import.meta.url);
     const carpeta = new URL(".github/workflows/", raiz);
+    // GitHub corre los dos: .yml y .yaml.
     const flujos = readdirSync(carpeta)
-      .filter((n) => n.endsWith(".yml"))
+      .filter((n) => n.endsWith(".yml") || n.endsWith(".yaml"))
       .map((nombre) => ({ nombre, texto: readFileSync(new URL(nombre, carpeta), "utf8") }));
     const destinatarios = JSON.parse(
       readFileSync(new URL("arquitectura/consultas/destinatarios.json", raiz), "utf8"),
@@ -244,11 +339,17 @@ describe("RNF-PRI-06: los lugares del inventario real", () => {
     const { lugares } = await leerInventario();
     const faltas = revisarLugares(lugares as Lugar[], {
       empresas: destinatarios.destinatarios.map((d) => d.empresa),
+      bases: NOMBRES_DE_BASES.map((b) => BASES[b].proyecto),
       regiones: REGIONES_DE_LOS_DATOS,
       politicas,
       flujos: flujos.map((f) => f.nombre),
       flujosConBaseReal: flujosConBaseReal(flujos),
-      existe: (ruta) => existsSync(new URL(ruta, raiz)),
+      // Un archivo, no una carpeta, y dentro del repositorio.
+      existe: (ruta) => {
+        const url = new URL(ruta, raiz);
+        if (relative(fileURLToPath(raiz), fileURLToPath(url)).startsWith("..")) return false;
+        return statSync(url, { throwIfNoEntry: false })?.isFile() === true;
+      },
     });
     assert.deepStrictEqual(faltas, []);
   });

@@ -6,8 +6,9 @@
 // Promete: revisarLugares devuelve una falta por línea, que empieza por el
 // lugar (o el flujo, el archivo o la empresa) y dice qué le falta; vacío si
 // todo cuadra. Revisa solo lo que la máquina puede ver (decisión 11 del plan
-// de R21): que cada lugar esté completo; la región de la base contra
-// REGIONES_DE_LOS_DATOS; cada flujo de GitHub que lee un secreto de conexión;
+// de R21): que cada lugar esté completo; un lugar por cada base, y la región de
+// la encendida contra REGIONES_DE_LOS_DATOS; un lugar por cada flujo de GitHub
+// que recibe la conexión a una base real;
 // el registro del servidor; y el cruce con destinatarios.json en los dos
 // sentidos. Lo que no ve (un servicio que se enciende en un panel) lo pregunta
 // 06-antes-de-unir.md.
@@ -35,7 +36,9 @@ export interface Lugar {
   readonly flujo?: string;
   /** Si es un flujo: si la máquina de GitHub ve datos personales. */
   readonly ve_datos_personales?: boolean;
-  /** Si es la base: la región del proyecto de Supabase. */
+  /** Si es una base: su proyecto de Supabase, como lo nombra paquetes/base/bases.ts. */
+  readonly base?: string;
+  /** Si es una base: la región del proyecto de Supabase. Obligatoria si está encendida. */
   readonly region?: string;
 }
 
@@ -43,6 +46,8 @@ export interface Lugar {
 export interface Contexto {
   /** Las empresas de arquitectura/consultas/destinatarios.json. */
   readonly empresas: readonly string[];
+  /** Los proyectos de las bases de paquetes/base/bases.ts: cada una tiene su lugar. */
+  readonly bases: readonly string[];
   /** REGIONES_DE_LOS_DATOS, importada, no copiada. */
   readonly regiones: readonly string[];
   /** Las claves sembradas en empleo.politica. */
@@ -51,7 +56,7 @@ export interface Contexto {
   readonly flujos: readonly string[];
   /** Los que se conectan a una base real (flujosConBaseReal). */
   readonly flujosConBaseReal: readonly string[];
-  /** Si existe un archivo del repositorio, por su ruta desde la raíz. */
+  /** Si existe un archivo (no una carpeta) del repositorio, por su ruta desde la raíz. */
   readonly existe: (ruta: string) => boolean;
 }
 
@@ -66,19 +71,32 @@ const LISTA = "arquitectura/consultas/destinatarios.json";
 const TEXTOS = ["lugar", "que", "para", "pais", "empresa", "archivo"] as const;
 
 /**
- * Un secreto de conexión a una base: su nombre lo dice (CONEXION,
- * BASE_DE_DATOS_URL), o se arma en la corrida (secrets[...]), como en las
- * copias de respaldo. Una dirección escrita en el flujo es la de una base
- * dentro de la máquina, no una real; una llave de la cuenta de Supabase no es
- * una conexión a la base.
+ * Cómo un flujo recibe la conexión a una base real:
+ * - un secreto cuyo nombre lo dice (CONEXION, BASE_DE_DATOS_URL), en
+ *   mayúsculas o minúsculas, porque GitHub no las distingue en los secretos;
+ * - un secreto cuyo nombre se arma en la corrida (secrets[...]), como en las
+ *   copias de respaldo;
+ * - todos los secretos a la vez: toJSON(secrets), o secrets: inherit al
+ *   llamar a otro flujo;
+ * - la dirección de un proyecto de Supabase escrita en el flujo (db.….supabase.co
+ *   o el pooler de supabase.com), con la clave en un secreto de otro nombre.
+ * Otra dirección escrita en el flujo es la de una base dentro de la máquina,
+ * no una real; una llave de la cuenta de Supabase no es una conexión a la base.
  */
-const SECRETO_DE_CONEXION = /secrets\s*(?:\.\s*[A-Z0-9_]*(?:CONEXION|BASE_DE_DATOS_URL)|\[)/;
+const SECRETO_DE_CONEXION = [
+  /secrets\s*(?:\.\s*[A-Z0-9_]*(?:CONEXION|BASE_DE_DATOS_URL)|\[)/i,
+  /toJSON\s*\(\s*secrets\s*\)/i,
+  /^\s*secrets\s*:\s*inherit\b/im,
+  /\b(?:db\.[a-z0-9]+\.supabase\.co|[a-z0-9.-]*pooler\.supabase\.com)\b/i,
+];
 
-/** Los flujos que leen un secreto de conexión a una base real. */
+/** Los flujos que reciben la conexión a una base real. */
 export function flujosConBaseReal(
   flujos: readonly { readonly nombre: string; readonly texto: string }[],
 ): string[] {
-  return flujos.filter((f) => SECRETO_DE_CONEXION.test(f.texto)).map((f) => f.nombre);
+  return flujos
+    .filter((f) => SECRETO_DE_CONEXION.some((patron) => patron.test(f.texto)))
+    .map((f) => f.nombre);
 }
 
 /** Revisa los lugares del inventario. Vacío si todo cuadra. */
@@ -98,14 +116,26 @@ export function revisarLugares(lugares: readonly Lugar[], c: Contexto): string[]
       faltas.push(`${nombre}: está apagado y no dice con qué condición se enciende`);
     const plazo = faltaDelPlazo(l.plazo, c.politicas);
     if (plazo) faltas.push(`${nombre}: ${plazo}`);
-    if (l.archivo?.trim() && !c.existe(l.archivo))
-      faltas.push(`${nombre}: el archivo que lo prueba, ${l.archivo}, no existe`);
+    if (l.archivo?.trim()) {
+      if (l.archivo.startsWith("/") || l.archivo.split("/").includes(".."))
+        faltas.push(
+          `${nombre}: el archivo que lo prueba, ${l.archivo}, no es una ruta dentro del repositorio`,
+        );
+      else if (!c.existe(l.archivo))
+        faltas.push(`${nombre}: el archivo que lo prueba, ${l.archivo}, no existe`);
+    }
     if (l.empresa?.trim() && !c.empresas.includes(l.empresa))
       faltas.push(
         l.encendido === true
           ? `${nombre}: está encendido y su empresa, ${l.empresa}, no está en ${LISTA}`
           : `${nombre}: nombra a ${l.empresa}, que no está en ${LISTA}`,
       );
+    if (l.base !== undefined && !c.bases.includes(l.base))
+      faltas.push(`${nombre}: nombra la base ${l.base}, que no está en paquetes/base/bases.ts`);
+    if (l.base !== undefined && l.encendido === true && l.region === undefined)
+      faltas.push(`${nombre}: es una base encendida y no dice su región («region»)`);
+    if (l.base === undefined && l.region !== undefined)
+      faltas.push(`${nombre}: dice una región y no nombra su base («base»)`);
     if (l.region !== undefined && !c.regiones.includes(l.region))
       faltas.push(
         `${nombre}: dice la región ${l.region}, y los datos solo pueden vivir en ${c.regiones.join(", ")} (REGIONES_DE_LOS_DATOS)`,
@@ -119,6 +149,15 @@ export function revisarLugares(lugares: readonly Lugar[], c: Contexto): string[]
         );
     }
   }
+  for (const b of c.bases) {
+    const suyos = lugares.filter((l) => l.base === b).length;
+    if (suyos === 0)
+      faltas.push(`${b}: está en paquetes/base/bases.ts y ningún lugar la nombra («base»)`);
+    if (suyos > 1) faltas.push(`${b}: la nombra más de un lugar («base»)`);
+  }
+  const flujos = lugares.flatMap((l) => (l.flujo === undefined ? [] : [l.flujo]));
+  for (const [i, f] of flujos.entries())
+    if (flujos.indexOf(f) !== i) faltas.push(`.github/workflows/${f}: lo nombra más de un lugar`);
   for (const r of c.regiones)
     if (!lugares.some((l) => l.region === r))
       faltas.push(`ningún lugar dice la región ${r}, que REGIONES_DE_LOS_DATOS permite`);
