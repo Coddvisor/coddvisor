@@ -285,7 +285,8 @@ export const CON_SU_PROPIO_NUMERO: Readonly<
   Record<string, { readonly motivo: string; readonly cambiaConLaLinea: readonly Subida[] }>
 > = {
   "@expo/fingerprint": {
-    motivo: "lleva su propio número: Expo 58 pide el 0.22 y Expo 59, el 0.23",
+    motivo:
+      "lleva su propio número, que cambia con la línea: por ejemplo, Expo 58 pide el 0.22 y Expo 59, el 0.23",
     cambiaConLaLinea: ["minor", "major"],
   },
   "@expo/repack-app": {

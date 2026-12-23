@@ -155,15 +155,34 @@ la del grupo `expo-y-react`.
   `herramientas/catalogo-de-expo.test.ts`, que compara el catálogo con lo que
   pide el Expo instalado. Su mensaje dice qué paquete no coincide: se espera a
   la semana siguiente o se ajusta a mano.
+- **Un paquete de otros que Expo fija.** Expo pide algunos paquetes que no son
+  suyos en una versión exacta, o con `~` (`react-native-screens`). Dependabot
+  ofrece la más nueva de cada uno, sin saber qué pide Expo.
+  - Si Expo lo pide exacto, la prueba exige frenarlo entero en `ignore`.
+  - Si lo pide con `~` y la solicitud del grupo sale en rojo por él, frénele
+    la menor y la mayor en `ignore`, con su motivo.
+  - Desde entonces se mueve a mano, cuando Expo pida otra versión: la prueba
+    del catálogo dice cuál.
+- **Jest va con `jest-expo`,** que acepta solo ciertas versiones mayores de
+  Jest. Hoy no se frena. Si llega una mayor que no acepta, la solicitud del
+  grupo sale en rojo en las pruebas de la app: se frena en `ignore`, con su
+  motivo.
+- **Los arreglos de React llegan en esa misma solicitud,** también para la
+  web. Si sale en rojo por Expo, esperan con ella.
 - **Un paquete nuevo de la app** es el que lleva su nombre (Expo, React
   Native, React) o el que Expo nombra en su lista
   (`bundledNativeModules.json`). Entra solo al grupo si un patrón alcanza su
   nombre (`expo-*`, `react-native-*`). Si no, su patrón se suma a los dos
   grupos: a `patterns` de `expo-y-react` y a `exclude-patterns` de
   `menores-y-parches`. La prueba lo exige.
-- **Una clave nueva en un grupo o en `ignore`** hace fallar las pruebas hasta
-  que `herramientas/actualizaciones.ts` aprende a leerla: una clave nueva
-  cambia lo que hace Dependabot, y alguien decide qué se revisa de ella.
+- **Una clave nueva** en el archivo, en una entrada, en su horario, en su
+  espera, en un grupo o en `ignore` hace fallar las pruebas hasta que
+  `herramientas/actualizaciones.ts` aprende a leerla. Una clave nueva cambia
+  lo que hace Dependabot (`allow`, `open-pull-requests-limit`), y alguien
+  decide qué se revisa de ella.
+- **El archivo se escribe con espacios comunes.** Un espacio duro o un
+  tabulador, que entran al pegar desde una página, hacen fallar las pruebas:
+  para Dependabot serían parte del nombre.
 
 (23-dic-2026.)
 
