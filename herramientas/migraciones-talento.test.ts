@@ -118,6 +118,17 @@ describe("RNF-PRO-05: cuándo corre «Migraciones de Talento»", () => {
       assert.include(solicitud, ruta, ruta);
   });
 
+  it("RNF-PRO-05: la puerta del Perú que usa el migrador de Talento no carga la siembra del ERP, que va por la suya", () => {
+    // Un error al cargar esa siembra frenaría la migración de Talento, y ni su
+    // flujo ni su ensayo miran ese archivo.
+    const { exports: puertas } = JSON.parse(leer("paquetes/paises/pe/package.json"));
+    assert.strictEqual(puertas["./gestion"], "./semillas-de-gestion.ts");
+    assert.notInclude(
+      [...importadosPor("paquetes/paises/pe/publico.ts")],
+      "paquetes/paises/pe/semillas-de-gestion.ts",
+    );
+  });
+
   it("RNF-PRO-05: ninguna ruta es del ERP ni un comodín que lo alcance: un cambio solo del ERP no migra la base de Talento (paso 7, D10)", () => {
     for (const disparador of ["pull_request", "push"]) {
       const rutas = rutasDe(disparador);

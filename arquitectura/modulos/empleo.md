@@ -292,6 +292,12 @@ Los toma en orden de id, igual que `empleo.anotar_verificacion_de` al pausarlos
 (`pruebas/carreras/carga-y-negocios-a-la-vez.test.ts` y
 `razon-social-y-pausa-a-la-vez.test.ts`).
 
+Esta tabla es la parte del padrón. Todo dato personal de las dos bases y todo
+lugar fuera de ellas que los guarda o los ve está en el inventario de datos
+personales, [`datos-personales.json`](../consultas/datos-personales.json)
+(RNF-PRI-06, R21), y una prueba lo compara con cada base. Si los dos dicen
+distinto, manda el inventario y esta tabla se corrige.
+
 | Dónde queda | Qué | Para qué | Cuánto |
 |---|---|---|---|
 | `control.padron_bloque.bits` (marcada `[personal]`) | Si el número existe, y si está activo y habido | Revisar el RUC antes de publicar (RF-TAL-04) | Se reemplaza con cada carga |

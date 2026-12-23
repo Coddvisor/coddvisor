@@ -11,7 +11,7 @@ import {
   type StartedTestContainer,
   Wait,
 } from "testcontainers";
-import type { Entorno } from "../../src/entorno.ts";
+import type { Entorno, EntornoDelSistema } from "../../src/entorno.ts";
 
 /**
  * La versión de la base real, la misma que el ensayo en Supabase y las copias
@@ -48,12 +48,14 @@ export interface BaseDeSupabase {
  * Levanta la imagen de Supabase, aplica las migraciones con su «postgres»
  * (entra desde fuera del contenedor y migra, medido en R10 T9), pone la llave
  * del portero y crea los dos roles de entrada del servidor: prueba_servidor
- * (coddvisor_app) y prueba_autenticacion (coddvisor_autenticacion). Con
- * migraciones, aplica solo esas: una prueba de antes y después aplica el
- * resto con migrarComoPostgres.
+ * (coddvisor_app) y prueba_autenticacion (coddvisor_autenticacion). La llave es
+ * la de Talento o, con el entorno del sistema, la del sistema. Sin
+ * migraciones, es la base pública entera. Con migraciones, aplica solo esas:
+ * las de la base del ERP (sistema-en-supabase.ts), o las de antes de una
+ * migración, y la prueba aplica el resto con migrarComoPostgres.
  */
 export async function baseDeSupabase(
-  entorno: Entorno,
+  entorno: Entorno | EntornoDelSistema,
   red?: StartedNetwork,
   migraciones?: readonly Migracion[],
 ): Promise<BaseDeSupabase> {
@@ -68,9 +70,12 @@ export async function baseDeSupabase(
   const base = `${contenedor.getHost()}:${contenedor.getMappedPort(5432)}/postgres`;
   const dueno = await conectar(`postgres://supabase_admin:postgres@${base}`);
   await migrarComoPostgres(base, migraciones ?? (await migracionesDe("talento-comunidad")));
-  await dueno.unsafe("select portero.poner_llave($1)", [
-    createHash("sha256").update(entorno.PORTERO_LLAVE).digest("hex"),
-  ]);
+  const resumen = (llave: string) => createHash("sha256").update(llave).digest("hex");
+  if ("GESTION_PORTERO_LLAVE" in entorno)
+    await dueno.unsafe("select portero.poner_llave_de($1, 'sistema')", [
+      resumen(entorno.GESTION_PORTERO_LLAVE),
+    ]);
+  else await dueno.unsafe("select portero.poner_llave($1)", [resumen(entorno.PORTERO_LLAVE)]);
   await dueno.unsafe(
     "create role prueba_servidor login password 'prueba' nosuperuser nobypassrls; grant coddvisor_app to prueba_servidor",
   );

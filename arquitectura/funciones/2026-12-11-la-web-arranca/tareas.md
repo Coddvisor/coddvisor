@@ -11,9 +11,8 @@ plan van entre paréntesis.
 Lo que esperan de otros planes, dicho en cada tarea:
 
 - Las tareas de la base y de los contratos (T5 a T20) y T25 a T28 no esperan a nadie.
-- Las de la ruta (T21 a T23) esperan a que las pruebas del servidor del sistema corran
-  sobre la base del ERP: es el primer commit de la T9 de «Abrir y cerrar la caja»
-  (`../2026-12-12-abrir-y-cerrar-la-caja/tareas.md`). Quien llegue primero lo hace.
+- Las de la ruta (T21 a T23) tampoco: esperaban a que las pruebas del servidor del
+  sistema corrieran sobre la base del ERP, y ya corren ahí (solicitud 690, 23-dic-2026).
 - Las de los componentes (T29 a T37) esperan a T16, T18, T20 y T21 de «El
   tema y los primeros componentes de la app».
 - Las de la web (T38 a T56) esperan a T22, T23, T24 o T27 de «Entrar con
@@ -77,7 +76,7 @@ Ninguna tarea siembra una fila real del menú: `inicio`, `ajustes` y
 
 - [ ] T20 Los contratos Zod `PantallasQueTrae` (de 0 a 100 códigos `^[a-z][a-z_]{0,59}$`, separados por coma, opcional) y `MenuDeLaPersona` (`negocioId` y `filas` con `codigo`, `clave`, `icono`, `delPie`, `enLaBarra`), exportados en `publico.ts`. Cumple: RNF-CFG-01, RNF-POR-03.
   Hecho cuando: la prueba de los contratos pasa: 101 códigos y un código con mayúscula no pasan, la lista ausente da cero códigos, y una fila con un campo de más no pasa.
-- [ ] T21 La ruta `GET /api/menu` en `rutas-de-menu.ts`, montada en el servidor del sistema detrás de `exigirLaPestana`: 200 con `{negocioId, filas}`, y sin parámetro, 200 con `filas: []`. Espera al primer commit de la T9 de «Abrir y cerrar la caja», que pasa las pruebas del servidor a la base del ERP, o lo trae ella. Necesita: T13, T20. Cumple: RF-NEG-05, RNF-POR-03.
+- [ ] T21 La ruta `GET /api/menu` en `rutas-de-menu.ts`, montada en el servidor del sistema detrás de `exigirLaPestana`: 200 con `{negocioId, filas}`, y sin parámetro, 200 con `filas: []`. Se prueba sobre la base del ERP, donde ya corren las pruebas del servidor del sistema. Necesita: T13, T20. Cumple: RF-NEG-05, RNF-POR-03.
   Hecho cuando: las pruebas «RNF-POR-03: sin parámetro, 200 con filas vacías; los códigos desconocidos se ignoran» y la del recorrido de `servidor-del-sistema.test.ts` pasan.
 - [ ] T22 Los errores de la ruta: 400 (lista mal formada o de más de 100, y `pestana_sin_datos`), 401, 404 y 409 (`otro_negocio_activo`, `otra_persona`), con el error nuevo de la base traducido en `falloDeIdentidad` y su caso en `fallos-de-identidad.test.ts`, y `cache-control: private, no-store` en todas. Necesita: T21. Cumple: RF-NEG-05, RNF-CFG-01.
   Hecho cuando: las pruebas de cada estado pasan y comprueban la cabecera en el 200, el 400, el 401, el 404 y el 409.

@@ -106,8 +106,8 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     const otraColumna = cambiada(
       erp,
       "nucleo",
-      "nombre text not null,  -- El nombre con que el dueño reconoce el local.",
-      "nombre text,  -- El nombre con que el dueño reconoce el local.",
+      "zona_horaria text not null,  -- La zona horaria IANA del local: de ella sale el día de cada hecho.",
+      "zona_horaria text,  -- La zona horaria IANA del local: de ella sale el día de cada hecho.",
     );
     assert.match(
       derivaEntreLasFotos(publica, otraColumna).join("\n"),

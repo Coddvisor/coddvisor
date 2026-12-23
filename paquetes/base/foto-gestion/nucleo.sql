@@ -57,7 +57,7 @@ create table nucleo.establecimiento (
   tenant_id uuid not null,  -- El negocio.
   id uuid not null,  -- UUIDv7.
   empresa_id uuid not null,  -- La empresa a la que pertenece.
-  nombre text not null,  -- El nombre con que el dueño reconoce el local.
+  nombre text not null (estadísticas 0),  -- [personal] El nombre con que el dueño reconoce el local. El de una microempresa suele llevar el nombre de su dueña. Lo ven la persona citada a una entrevista en el local y el equipo que revisa la dirección; lo público no lo muestra.
   direccion text not null (estadísticas 0),  -- [personal] La dirección exacta. Nunca sale en lo público: el local de una microempresa suele ser la casa de la persona.
   division_territorial text (estadísticas 0),  -- [personal] El código de su división territorial (el ubigeo en el Perú), si se eligió del catálogo del paquete del país. Vacío mientras ese catálogo no llega (R2). Junto con la dirección, dice dónde vive la persona.
   zona_horaria text not null,  -- La zona horaria IANA del local: de ella sale el día de cada hecho.

@@ -995,7 +995,7 @@ export const sinExcepciones = (hallados: string[], cuenta: string) =>
  */
 export const GUARDAN_SU_RESUMEN: Readonly<Record<string, string>> = {
   "control.olvido.resumen":
-    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04)",
+    "el resumen de la cuenta olvidada, para volver a olvidarla después de restaurar una copia (RF-TAL-16, RNF-SEG-04). Es [personal] desde la decisión 12 del plan de R21: una integrante olvidada conserva su cuenta con su nombre y su correo, y con el id de la cuenta cualquiera calcula este resumen. Se queda igual: sin él, una copia restaurada la devolvería",
 };
 
 /** Cada columna de cada tabla, con su tipo y si su comentario la marca personal o sensible. */
@@ -1034,21 +1034,30 @@ export async function dondeAparece(
   return hallados;
 }
 
-/** Los restos en columnas marcadas [personal] o [sensible]. */
+/**
+ * Los restos en columnas marcadas [personal] o [sensible]: sus datos y el
+ * resumen de su cuenta. El resumen en una columna de GUARDAN_SU_RESUMEN, que
+ * es [personal] y lo guarda a propósito, no es resto; que no guarde nada más
+ * lo revisa restosDeTexto.
+ */
 export async function restosMarcados(
   db: PGlite,
   todas: readonly Columna[],
   cuenta: string,
   marcas: readonly string[],
 ): Promise<string[]> {
+  const resumen = sha256(cuenta);
   return sinExcepciones(
     await dondeAparece(
       db,
       todas.filter((c) => c.marcada),
-      marcas,
+      [...marcas, resumen],
     ),
     cuenta,
-  );
+  ).filter((h) => {
+    const [columna, valor] = h.split(": ");
+    return !(valor === resumen && (columna ?? "") in GUARDAN_SU_RESUMEN);
+  });
 }
 
 /**

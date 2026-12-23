@@ -1946,11 +1946,21 @@ deja estimar cuántas filas tiene otro negocio.
 
 `SET STATISTICS 0` no borra el resumen que ya existe: solo deja de rehacerlo.
 Una columna que se marca personal después de nacer, y que la base quizá ya
-resumió, se vacía o se rehace su resumen antes de apagarlo; si sus valores
-quedan, el resumen viejo queda con ellos hasta PostgreSQL 18
-(`pg_clear_attribute_stats`), o hasta que lo borre un superusuario. Por eso la
-marca va desde que la columna nace. (Cambio del 11-dic-2026: lo encontró la
-revisión de `../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`.)
+resumió, pierde su resumen en la misma migración que la marca: se cambia a su
+mismo tipo (`ALTER COLUMN x TYPE text, ALTER COLUMN x SET STATISTICS 0`). En
+PostgreSQL 17 eso borra su fila de `pg_statistic` sin reescribir la tabla ni
+rehacer sus índices, y lo puede hacer el dueño de la tabla, sin superusuario.
+Pero traba la tabla mientras vuelve a comprobar, fila por fila, cada regla de
+esa columna: la migración fija su `lock_timeout`. El candado lo lee como un
+cambio de tipo, así que la migración empieza con `-- contraer:` y su motivo,
+aunque no quita nada. `marcas-sin-resumen.test.ts` lo comprueba en PGlite, y
+su carrera, en la imagen de Supabase. Por eso la marca va desde que la columna
+nace: después cuesta una migración que traba la tabla. (Cambio del
+11-dic-2026: lo encontró la revisión de
+`../propuestas/borrar-las-cuentas-de-la-entrada-vieja.md`. Cambio del
+23-dic-2026: R21 midió cómo vaciar el resumen sin superusuario; antes decía
+que el resumen viejo quedaba hasta PostgreSQL 18 o hasta que lo borrara un
+superusuario.)
 
 ### Estado de cada fila
 
