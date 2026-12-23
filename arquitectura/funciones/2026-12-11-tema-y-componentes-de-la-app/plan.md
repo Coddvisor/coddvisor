@@ -227,9 +227,12 @@ en `ui-web`.
 - Se descartó: sumar las cinco piezas de R16 aquí, que vuelve a aprobar una
   especificación diez piezas más grande y mete la entrada de Talento (el logo
   de Google, la noche con el gato) en los cimientos del ERP.
-- Se rompe si: R16 empieza antes de que S3 esté en `main`. Su plan ya lo
-  impide: espera a esta función. Además, R16 está en pausa desde el
-  15-dic-2026, y al retomarse revisa que estos cimientos sigan como los espera.
+- Se rompe si: la tarea T27 de R16, que trae esas cinco piezas, empieza antes
+  de que S3 esté en `main`. Su plan lo impide: T27 y sus pantallas esperan a
+  esta función. (Cambio del 23-dic-2026: decía que toda R16 esperaba y que
+  estaba en pausa. R16 se retomó ese día, y lo suyo que no dibuja nada en el
+  teléfono empieza antes: `../../talento/rondas/r16-entrar-en-la-app/plan.md`,
+  «Antes de esta ronda».)
 
 **12. «Reducir movimiento» en el teléfono.**
 - Se decidió: la capa del toque tiene la variante `movimiento` (`normal` o

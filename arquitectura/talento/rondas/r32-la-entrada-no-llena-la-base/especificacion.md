@@ -108,8 +108,10 @@ espere, y la base no guarda nada de esos intentos.
   por lo que hace uno.
 - Frenar la vuelta de Google o salir de la cuenta: no guardan nada que crezca.
 - Cambiar el freno general de Talento.
-- La entrada de la app del teléfono (R16, en pausa): también guarda en esa
-  tabla. Al retomarse, sigue lo que decida esta ronda.
+- La entrada de la app del teléfono (R16): también guarda en esa tabla. Al
+  retomarse, sigue lo que decida esta ronda. (Cambio del 23-dic-2026: decía
+  «en pausa». R16 se retomó ese día, y su plan ya no guarda nada al empezar a
+  entrar: su decisión B.)
 - El freno y la regla del borde del sistema de gestión. Lo que cambie en el
   código de identidad (puntos 1 y 4) le llega igual, porque su entrada usa el
   mismo, y lo cubre su prueba (RF-NEG-01).

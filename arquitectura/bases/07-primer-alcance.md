@@ -34,7 +34,11 @@ citan sus secciones «Módulos y tablas» o «El orden» hablan de esa versión.
    15-dic-2026, propuesto con R16 de Talento y a aprobar por la fundadora: la
    ola 7, Talento en el teléfono, corre al lado de las demás. Empieza cuando
    están hechos los cimientos de la app (HAB-07), con las olas 0 y 5 abiertas
-   o cerradas, no frena a ninguna y ninguna la espera.)
+   o cerradas, no frena a ninguna y ninguna la espera. Cambio del 23-dic-2026,
+   al retomar R16 (`../talento/rondas/r16-entrar-en-la-app/`): de su primera
+   ronda empieza antes lo que no se ve en el teléfono y no usa esos cimientos,
+   que son el taller, el servidor y la base. Sus pantallas siguen esperando a
+   HAB-07.)
 3. **Ninguna ola tiene fecha comprometida ni límite.** Sus fechas son
    estimaciones (abajo, «Las fechas»). No se corta nada para llegar a una
    fecha: lo que entra en una ola no sale de ella para llegar antes. Sí puede
