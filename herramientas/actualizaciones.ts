@@ -67,7 +67,12 @@ function suelto(crudo: string, archivo: string, r: Renglon): string {
   if (doble) return doble[1] ?? "";
   const simple = /^'([^']*)'$/.exec(t);
   if (simple) return simple[1] ?? "";
-  if (t === "" || /^[&*!|>%@`{}[\],?]/.test(t) || /["']|:\s|\s#/.test(t) || t.endsWith(":"))
+  if (
+    t === "" ||
+    /^[&*!|>%@`{}[\],?]|^-(\s|$)/.test(t) ||
+    /["']|:\s|\s#/.test(t) ||
+    t.endsWith(":")
+  )
     throw noSeLee(archivo, r, `el valor «${t}» no es un texto simple`);
   return t;
 }

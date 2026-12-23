@@ -535,6 +535,8 @@ updates:
       ["una comilla suelta", "a: it's\n", /renglón 1/],
       ["un renglón que no es clave ni guion", "a:\n  b: 1\n  suelto\n", /renglón 3/],
       ["un guion sin nada", "a:\n  -\n", /renglón 2/],
+      ["una lista dentro de un guion", "a:\n  - - b\n", /renglón 2/],
+      ["un guion como valor", "a: - b\n", /renglón 1/],
       ["otro documento", "a: 1\n---\nb: 2\n", /renglón 2/],
     ];
     for (const [nombre, texto, mensaje] of casos) {
