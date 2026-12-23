@@ -4560,10 +4560,10 @@ end
 $function$
 ;
 
--- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación, cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), la de su entrevista (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. Muestra solo las que ve el negocio (empleo.la_ve_el_negocio): ni las retiradas, ni las olvidadas, ni las que la persona quitó de su lista, ni las de una versión que el equipo retiró, ni las de quien bloqueó al negocio.
+-- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local (CV044): todas o las de una etapa (empleo.etapa_de_postulacion), las más recientes primero, hasta 50 por vez desde el cursor (el id de la última que vio; 22023 si no es de este aviso). Cada una con la situación guardada y cómo se lee hoy (empleo.postulacion_a_la_vista), su etapa, el momento de su última entrevista (realizada si era aceptada y su hora ya pasó) y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093). De la persona entrega solo el nombre, y solo si el negocio ya abrió esa postulación por empleo.leer_postulaciones y no es de quien mira (RF-TAL-10): ni el resto de su copia, ni el celular, ni la dirección, ni la cuenta. se_puede_responder dice si ya se abrió y le queda un toque del negocio (empleo.pasos_del_negocio). No gasta lecturas ni anota vistas. No muestra lo que el negocio no ve (empleo.la_ve_el_negocio): lo retirado, lo olvidado, lo de quien lo bloqueó y lo de un aviso que retiró el equipo.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
-CREATE OR REPLACE FUNCTION empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer)
- RETURNS TABLE(id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vista_primera_en timestamp with time zone, respondida_en timestamp with time zone, version integer, entrevista_situacion text, entrevista_en timestamp with time zone, es_suya boolean, situacion_a_la_vista text)
+CREATE OR REPLACE FUNCTION empleo.postulaciones_del_aviso(p_aviso uuid, p_cursor uuid, p_limite integer, p_etapa text DEFAULT NULL::text)
+ RETURNS TABLE(id uuid, opcion_publicada_id uuid, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vista_primera_en timestamp with time zone, respondida_en timestamp with time zone, version integer, entrevista_situacion text, entrevista_en timestamp with time zone, es_suya boolean, situacion_a_la_vista text, etapa text, nombre text, se_puede_responder boolean)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
@@ -4587,23 +4587,28 @@ begin
     return;
   end if;
   perform nucleo.abrir_puerta('empleo.postulaciones_del_aviso');
+  -- Se sigue desde su envío, que no cambia: sirve aunque ya haya pasado a otra etapa o se haya retirado.
   if p_cursor is not null then
     select p.enviada_en into v_desde from empleo.postulacion p where p.id = p_cursor and p.aviso_publicado_id = p_aviso;
+    if not found then
+      raise exception 'No se puede seguir desde una postulación que no es de este aviso' using errcode = '22023';
+    end if;
   end if;
-  -- Sin datos personales: sin la copia, sin el celular y sin la cuenta. No gasta
-  -- lecturas. es_suya dice solo si es de quien mira: nunca de quién es otra.
+  -- De la persona, solo el nombre, y solo si el negocio ya la abrió por empleo.leer_postulaciones, que pone
+  -- vista_primera_en (RF-TAL-10). No gasta lecturas. es_suya dice solo si es de quien mira: nunca de quién es otra.
   return query
     select p.id, p.opcion_publicada_id, p.situacion, p.motivo_codigo, p.enviada_en, p.vista_primera_en,
            p.respondida_en, p.version, empleo.situacion_a_la_vista(e.situacion, e.inicia_en), e.inicia_en,
-           coalesce(p.cuenta_id = v_cuenta, false),
-           empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta)
-    from empleo.postulacion p
-    join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+           s.es_suya, x.a_la_vista, x.etapa,
+           case when p.vista_primera_en is not null and not s.es_suya then p.copia ->> 'nombre' end,
+           p.vista_primera_en is not null and not s.es_suya
+             and pg_catalog.jsonb_array_length(empleo.pasos_del_negocio(x.a_la_vista)) > 0
+    from empleo.postulaciones_con_etapa(v_tenant, p_aviso, p_etapa, v_desde, p_cursor,
+           least(greatest(coalesce(p_limite, 50), 1), 50)) x
+    join empleo.postulacion p on p.id = x.id
+    cross join lateral (select coalesce(p.cuenta_id = v_cuenta, false) as es_suya) s
     left join lateral (select u.situacion, u.inicia_en from empleo.ultima_entrevista(p.id) u) e on true
-    where p.aviso_publicado_id = p_aviso and empleo.la_ve_el_negocio(v_tenant, p)
-      and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
-    order by p.enviada_en desc, p.id desc
-    limit least(greatest(coalesce(p_limite, 50), 1), 50);
+    order by p.enviada_en desc, p.id desc;
   perform nucleo.cerrar_puerta();
 end
 $function$

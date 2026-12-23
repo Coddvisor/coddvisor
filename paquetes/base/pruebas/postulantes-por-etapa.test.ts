@@ -1,4 +1,4 @@
-// R41, T1 a T3 (RF-TAL-49, RF-TAL-21): quienes postulan a un aviso, agrupados por lo que el negocio ya
+// R41, T1 a T3 (RF-TAL-49, RF-TAL-10, RF-TAL-21): quienes postulan a un aviso, agrupados por lo que el negocio ya
 // les respondió. La etapa se calcula en un solo lugar, y de ahí salen la lista y las cantidades. Todo lo que
 // entrega algo se llama con el rol de la aplicación y el negocio abierto por el portero, como el servidor.
 import type { PGlite } from "@electric-sql/pglite";
@@ -7,14 +7,17 @@ import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import {
   aceptar,
   avisoVisible,
+  bloquear,
   type Equipo,
   enNegocio,
   enPersona,
   entrevista,
   equipo,
+  integrante,
   leer,
   type Negocio,
   negocioNuevo,
+  PERFIL_COMPLETO,
   personaConPerfil,
   postularComo,
   proponer,
@@ -47,6 +50,10 @@ async function conPostulaciones(cuantas: number) {
   }
   return { g, aviso, personas };
 }
+interface P {
+  cuenta: string;
+  id: string;
+}
 type ConPostulaciones = Awaited<ReturnType<typeof conPostulaciones>>;
 const persona = (c: ConPostulaciones, i: number) => {
   const p = c.personas[i];
@@ -67,6 +74,13 @@ const cancela = async (g: Negocio, e: string) => {
     db.query("select empleo.cancelar_entrevista_del_negocio($1, $2, $3)", [op(), e, version]),
   );
 };
+const retira = (p: P) =>
+  enPersona(db, p.cuenta, () =>
+    db.query(
+      "select empleo.retirar_postulacion($1, $2, empleo.mi_postulacion($2) ->> 'situacionALaVista')",
+      [op(), p.id],
+    ),
+  );
 /** La hora de una entrevista aceptada ya pasó: se lee realizada. */
 const yaPaso = (e: string) =>
   db.query(
@@ -83,6 +97,60 @@ async function etapas(c: ConPostulaciones): Promise<Record<string, string>> {
   );
   return Object.fromEntries(r.rows.map((f) => [f.id, f.etapa]));
 }
+
+/** Suma al equipo del negocio a una cuenta que ya existe: quien había postulado antes. */
+async function sumarAlNegocio(g: Negocio, cuenta: string) {
+  const m = crypto.randomUUID();
+  await db.query("insert into identidad.membresia (tenant_id, id, cuenta_id) values ($1, $2, $3)", [
+    g.negocio,
+    m,
+    cuenta,
+  ]);
+  await db.query(
+    "insert into identidad.asignacion (tenant_id, id, membresia_id, rol_codigo) values ($1, gen_random_uuid(), $2, 'encargado')",
+    [g.negocio, m],
+  );
+}
+
+interface Fila {
+  id: string;
+  situacion: string;
+  etapa: string;
+  nombre: string | null;
+  se_puede_responder: boolean;
+  es_suya: boolean;
+  version: number;
+}
+/** La lista del aviso por su puerta: toda, o la de una etapa. */
+const lista = (
+  c: ConPostulaciones,
+  { etapa = null as string | null, cursor = null as string | null, limite = 50 } = {},
+  cuenta = c.g.cuenta,
+) =>
+  enNegocio(
+    db,
+    c.g,
+    async () =>
+      (
+        await db.query<Fila>("select * from empleo.postulaciones_del_aviso($1, $2, $3, $4)", [
+          c.aviso,
+          cursor,
+          limite,
+          etapa,
+        ])
+      ).rows,
+    cuenta,
+  );
+const ids = (filas: readonly { id: string }[]) => filas.map((f) => f.id);
+/** Lo que gastó y anotó el negocio al leer. */
+const huella = async (g: Negocio) =>
+  (
+    await db.query(
+      `select (select count(*)::int from control.postulacion_vista where negocio_id = $1) as vistas,
+              (select count(*)::int from empleo.operacion where tenant_id = $1) as operaciones`,
+      [g.negocio],
+    )
+  ).rows[0];
 
 describe("RF-TAL-49: cada postulación está en una sola etapa", () => {
   it("RF-TAL-49 y RF-TAL-21: toda situación que el negocio puede ver tiene su etapa, y lo que no ve, ninguna", async () => {
@@ -184,5 +252,141 @@ describe("RF-TAL-49: cada postulación está en una sola etapa", () => {
     assert.strictEqual((await etapas(c))[persona(c, 0).id], "nuevos");
     await corregirHasta("-1 minute");
     assert.strictEqual((await etapas(c))[persona(c, 0).id], "cerradas");
+  });
+});
+
+describe("RF-TAL-10: la lista dice el nombre de quien el negocio ya abrió, y de nadie más", () => {
+  it("RF-TAL-10: sin abrirla no entrega ningún dato de la persona ni deja responderla", async () => {
+    const c = await conPostulaciones(1);
+    const [f] = await lista(c);
+    assert.strictEqual(f?.nombre, null);
+    assert.isFalse(f?.se_puede_responder);
+    const todo = JSON.stringify(f);
+    for (const dato of [PERFIL_COMPLETO.nombre, PERFIL_COMPLETO.celular, persona(c, 0).cuenta])
+      assert.notInclude(todo, dato as string);
+  });
+
+  it("RF-TAL-10: abierta, otro integrante que revisa en ese local lee el nombre, y no se anota otra vista ni baja el cupo", async () => {
+    const c = await conPostulaciones(2);
+    await enNegocio(db, c.g, () => leer(db, [persona(c, 0).id]));
+    const antes = await huella(c.g);
+    const encarga = await integrante(db, c.g, "encargado");
+    for (const cuenta of [c.g.cuenta, encarga]) {
+      const filas = await lista(c, {}, cuenta);
+      assert.deepEqual(
+        filas.map((f) => [f.id, f.nombre, f.se_puede_responder]),
+        [
+          [persona(c, 1).id, null, false],
+          [persona(c, 0).id, PERFIL_COMPLETO.nombre, true],
+        ],
+      );
+      // Solo el nombre: ni el celular, ni la cuenta, ni el resto de lo que envió.
+      const claves = Object.keys(filas[1] ?? {});
+      for (const k of ["copia", "cuenta_id", "celular_enviado"]) assert.notInclude(claves, k);
+      assert.notInclude(JSON.stringify(filas), PERFIL_COMPLETO.celular as string);
+    }
+    assert.deepEqual(await huella(c.g), antes);
+  });
+
+  it("RF-TAL-10: al retirarse, bloquear al negocio o pedir el olvido, el nombre sale de la lista", async () => {
+    const c = await conPostulaciones(4);
+    const [a, b, d, queda] = [0, 1, 2, 3].map((i) => persona(c, i)) as [P, P, P, P];
+    await enNegocio(db, c.g, () => leer(db, ids(c.personas)));
+    assert.lengthOf(
+      (await lista(c)).filter((f) => f.nombre),
+      4,
+    );
+    await retira(a);
+    await bloquear(db, b.cuenta, b.id);
+    await enPersona(db, d.cuenta, () => db.query("select empleo.olvidar_persona($1)", [op()]));
+    assert.deepEqual(ids(await lista(c)), [queda.id]);
+  });
+
+  it("RF-TAL-10 y RF-TAL-18: quien postuló antes de sumarse al negocio no lee su nombre ni se responde", async () => {
+    const c = await conPostulaciones(1);
+    const p = persona(c, 0);
+    await enNegocio(db, c.g, () => leer(db, [p.id]));
+    await sumarAlNegocio(c.g, p.cuenta);
+    const [suya] = await lista(c, {}, p.cuenta);
+    assert.deepEqual([suya?.es_suya, suya?.nombre, suya?.se_puede_responder], [true, null, false]);
+    const [otra] = await lista(c);
+    assert.deepEqual([otra?.es_suya, otra?.nombre], [false, PERFIL_COMPLETO.nombre]);
+  });
+
+  it("RF-TAL-49 y RF-TAL-12: se puede responder si está abierta y le queda una respuesta posible", async () => {
+    const c = await conPostulaciones(3);
+    await daElToque(c.g, persona(c, 0).id, "me_interesa");
+    await daElToque(c.g, persona(c, 1).id, "esta_vez_no");
+    await enNegocio(db, c.g, () => leer(db, [persona(c, 2).id]));
+    const puede = async () =>
+      Object.fromEntries((await lista(c)).map((f) => [f.id, f.se_puede_responder]));
+    assert.deepEqual(await puede(), {
+      [persona(c, 0).id]: true,
+      [persona(c, 1).id]: false,
+      [persona(c, 2).id]: true,
+    });
+    await db.query(
+      "update empleo.aviso_publicado set publicado_en = now() - interval '40 days', vence_en = now() - interval '1 minute' where id = $1",
+      [c.aviso],
+    );
+    // Lo que la persona ya leyó cerrado no recibe respuesta (RF-TAL-23); quien está en Me interesa, sí.
+    assert.deepEqual(await puede(), {
+      [persona(c, 0).id]: true,
+      [persona(c, 1).id]: false,
+      [persona(c, 2).id]: false,
+    });
+  });
+});
+
+describe("RF-TAL-49 y RF-TAL-21: la lista de una etapa", () => {
+  it("RF-TAL-49 y RF-TAL-21: trae solo las suyas, la más reciente primero, por páginas y sin repetir ni saltar aunque se responda en medio", async () => {
+    const c = await conPostulaciones(6);
+    await daElToque(c.g, persona(c, 2).id, "me_interesa");
+    const nuevas = [5, 4, 3, 1, 0].map((i) => persona(c, i).id);
+    assert.deepEqual(ids(await lista(c, { etapa: "nuevos" })), nuevas);
+    assert.deepEqual(ids(await lista(c, { etapa: "me_interesan" })), [persona(c, 2).id]);
+    assert.deepEqual(ids(await lista(c, { etapa: "cerradas" })), []);
+    const primera = ids(await lista(c, { etapa: "nuevos", limite: 2 }));
+    assert.deepEqual(primera, nuevas.slice(0, 2));
+    // Otra persona del equipo responde la última de la página: el cursor ya no está en la etapa y sigue sirviendo.
+    await daElToque(c.g, primera[1] as string, "para_la_proxima");
+    const segunda = ids(
+      await lista(c, { etapa: "nuevos", limite: 2, cursor: primera[1] as string }),
+    );
+    assert.deepEqual(segunda, nuevas.slice(2, 4));
+    const tercera = ids(
+      await lista(c, { etapa: "nuevos", limite: 2, cursor: segunda[1] as string }),
+    );
+    assert.deepEqual(tercera, nuevas.slice(4));
+  });
+
+  it("RF-TAL-49: seguir desde una postulación de otro aviso se rechaza, y desde una que se retiró sigue", async () => {
+    const c = await conPostulaciones(3);
+    const otro = await conPostulaciones(1);
+    const codigo = (cursor: string) =>
+      enNegocio(db, c.g, () =>
+        codigoDeError(db, "select * from empleo.postulaciones_del_aviso($1, $2, 50)", [
+          c.aviso,
+          cursor,
+        ]),
+      );
+    assert.strictEqual(await codigo(persona(otro, 0).id), "22023");
+    assert.strictEqual(await codigo(op()), "22023");
+    const p = persona(c, 1);
+    await retira(p);
+    assert.deepEqual(ids(await lista(c, { cursor: p.id })), [persona(c, 0).id]);
+  });
+
+  it("RF-TAL-49: el servidor de antes, que la llama con tres datos, recibe todas", async () => {
+    const c = await conPostulaciones(2);
+    await daElToque(c.g, persona(c, 0).id, "me_interesa");
+    const r = await enNegocio(db, c.g, () =>
+      db.query<{ id: string }>("select id from empleo.postulaciones_del_aviso($1, $2, $3)", [
+        c.aviso,
+        null,
+        50,
+      ]),
+    );
+    assert.deepEqual(ids(r.rows), [persona(c, 1).id, persona(c, 0).id]);
   });
 });

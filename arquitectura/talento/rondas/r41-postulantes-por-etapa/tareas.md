@@ -11,10 +11,10 @@ que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
   `postulantes-por-etapa.test.ts`. Cumple: RF-TAL-49, RF-TAL-21. Hecho cuando:
   cada situación del catálogo está en una sola etapa, y pasan los casos de la
   entrevista cancelada y del aviso cerrado o vencido. (hecha por FA, 2026-12-23)
-- [ ] T2 La lista con su etapa, el nombre de lo ya abierto y el rechazo a seguir
+- [x] T2 La lista con su etapa, el nombre de lo ya abierto y el rechazo a seguir
   desde otro aviso. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: sin
   abrir no trae nombre, abierta lo trae para otro integrante sin otra vista, y
-  `salida-vista-anotada` acepta solo eso.
+  `salida-vista-anotada` acepta solo eso. (hecha por FA, 2026-12-23)
 - [ ] T3 Las primeras de cada etapa y cuántas son. Necesita: T2. Cumple:
   RF-TAL-49, RF-TAL-21. Hecho cuando: las cantidades suman la lista, ninguna se
   repite ni falta al pasar de página, y retirarse o bloquear baja la cantidad.
