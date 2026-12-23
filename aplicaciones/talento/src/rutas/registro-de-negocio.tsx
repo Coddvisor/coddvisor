@@ -117,6 +117,7 @@ export function Registro() {
     let r: Respuesta<unknown> = await operar("abrir-negocio", "/api/negocios", { cuerpo });
     // Un 409 no dice de quién es el negocio que frena, y puede ser el suyo: se guardó en un intento anterior y no
     // le llegó la respuesta. Si lo es, ya está registrado. Si no se pudo preguntar, dice eso y no que es de otro.
+    // Solo se sabe el RUC del negocio en que está: lo que falta para los demás está en las «Aclaraciones» de R36.
     if (r.estado === 409) {
       const suyo = await pedir<MiNegocio>("/api/negocio", { sinCache: true });
       const esSuyo =
@@ -124,6 +125,8 @@ export function Registro() {
       if (esSuyo || (!suyo.ok && suyo.estado !== 404)) r = suyo;
     }
     if (r.ok) {
+      // La sesión pasó al nuevo: si ya tenía otro negocio, lo leído de ese no vuelve a la vista (como en al-volver.ts).
+      router.clearCache();
       await router.invalidate();
       await router.navigate({ to: "/cuenta" });
       return;

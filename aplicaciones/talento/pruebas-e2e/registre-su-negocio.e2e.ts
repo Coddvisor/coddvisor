@@ -3,10 +3,11 @@
 // mismo que dirá el aviso (RF-TAL-07). Lo escrito no se pierde cuando la conexión falla, y si se pierde la
 // respuesta no afirma lo que no sabe. Lo que se llena baja en su propio archivo (RF-TAL-27): aquí se mira qué pasa
 // cuando demora, no llega o ya no existe. Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
+import type { MiNegocio } from "@coddvisor/identidad/contratos";
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
-import { entrarComo, perfilDe } from "./escenario.ts";
+import { api, entrarComo, perfilDe } from "./escenario.ts";
 import { retenerLaLectura } from "./mientras-carga.ts";
 import { PERSONAS } from "./personas.ts";
 import { revisarConAxe } from "./revisar.ts";
@@ -271,6 +272,70 @@ test("RF-TAL-02, RNF-DIS-03: si la base se demora con el negocio ya guardado, to
   await enviar(page).click();
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(suNegocio(page)).toContainText(NOMBRE);
+});
+
+test("RF-TAL-02: con un negocio ya registrado, registrar otro deja la pestaña en el nuevo, también si la respuesta se pierde", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroDelSegundo));
+  await page.goto("/abrir-negocio");
+  await llenar(page, rucDePrueba(), "La Primera");
+  await enviar(page).click();
+  await expect(suNegocio(page)).toContainText("La Primera");
+  const { datos: primera } = await api<MiNegocio>(page, "/api/negocio");
+  const PUESTO = "Puesto de la Primera";
+  const borrador = await api(page, "/api/talento/avisos", "POST", {
+    id: crypto.randomUUID(),
+    opId: crypto.randomUUID(),
+    establecimientoId: primera.locales[0]?.id,
+    oficio: "caja",
+    puesto: PUESTO,
+    tareas: "Cobrar y cuadrar la caja.",
+    pideExperiencia: false,
+    opciones: [
+      { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+    ],
+  });
+  expect(borrador.estado, JSON.stringify(borrador.datos)).toBe(201);
+  const aMisAvisos = page.getByRole("link", { name: texto("talento.cuenta.ir_a_avisos") });
+  await aMisAvisos.click();
+  await expect(page.getByRole("link", { name: PUESTO })).toBeVisible();
+
+  // Vuelve atrás hasta el registro y registra el segundo, sin recargar la página.
+  await page.goBack();
+  await expect(suNegocio(page)).toBeVisible();
+  await page.goBack();
+  const ruc = rucDePrueba();
+  await llenar(page, ruc, "La Segunda");
+  await enviar(page).click();
+  await expect(suNegocio(page)).toContainText("La Segunda");
+  await expect(suNegocio(page)).toContainText(ruc);
+  // Mientras se leen los avisos del nuevo, no se ven los del otro.
+  const avisos = await retenerLaLectura(page, /\/api\/talento\/avisos(\?|$)/);
+  await aMisAvisos.click();
+  await avisos.llego;
+  await expect(page.getByText(texto("talento.cargando"))).toBeVisible();
+  await expect(page.getByRole("link", { name: PUESTO })).toHaveCount(0);
+  avisos.soltar();
+  await expect(page.getByText(texto("talento.avisos.vacio_titulo"))).toBeVisible();
+
+  // El tercero se guarda, su respuesta se pierde, y lo repite con el nombre cambiado: lo reconoce como suyo.
+  await page.goto("/abrir-negocio");
+  await llenar(page, rucDePrueba(), "La Tercera");
+  await page.route(
+    "**/api/negocios",
+    async (ruta) => {
+      await ruta.fetch();
+      await ruta.abort();
+    },
+    { times: 1 },
+  );
+  await enviar(page).click();
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  await campo(page, "razon_social").fill("La Tercera con Otro Nombre");
+  await enviar(page).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+  await expect(suNegocio(page)).toContainText("La Tercera");
 });
 
 /** El archivo de lo que se llena, que solo baja al abrir el registro. */

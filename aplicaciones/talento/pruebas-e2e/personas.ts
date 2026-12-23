@@ -60,6 +60,7 @@ export const PERSONAS = {
   },
   registroSinConexion: { correo: "duena-sin-conexion@example.com", nombre: "Dueña de Prueba" },
   registroMientrasBaja: { correo: "duena-mientras-baja@example.com", nombre: "Dueña de Prueba" },
+  registroDelSegundo: { correo: "duena-de-dos-negocios@example.com", nombre: "Dueña de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
