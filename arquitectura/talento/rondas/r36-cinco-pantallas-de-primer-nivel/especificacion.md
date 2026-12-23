@@ -227,9 +227,10 @@ Ninguna.
     cambió otro dato, vale lo que se guardó primero, y ningún mensaje se lo
     dice: haría falta un texto nuevo, y lo decide FA. Si lo que cambió es el
     RUC, quedan dos negocios: elegir entre ellos llega con R24 (RF-TAL-02).
-  - **El rótulo de la vista previa va fuera de la tarjeta**, chico, como en el
-    lienzo, pero sin el ojo. La nota de la dirección también va fuera, con su
-    candado: la explica, y quien busca trabajo no la ve.
+  - **El rótulo de la vista previa va fuera de la tarjeta**, con el peso del
+    nombre de un campo, como en el lienzo, pero sin el ojo. La nota de la
+    dirección también va fuera, con su candado: la explica, y quien busca
+    trabajo no la ve.
   - **Con la letra del teléfono agrandada, la barra de abajo de quien busca
     trabajo dice un solo nombre**, el de la página donde está la persona,
     porque «Mis postulaciones» no deja lugar a los otros dos. Las otras
@@ -244,6 +245,8 @@ Ninguna.
     - Los textos de apoyo van en tinta. En el lienzo son un poco más claros.
     - Las dos columnas se separan 24 px y la del lado mide 360. En el lienzo
       son 48 y 340.
+    - En el teléfono, la vista previa y el botón se separan 24 px de lo que
+      tienen encima, como un campo de otro. En el lienzo es algo más.
     - Ninguna línea separa el botón del registro de su formulario.
 - «Trabajos publicados» ya está en el catálogo de textos: ese punto de la
   sección 3 ya se cumple.

@@ -297,3 +297,37 @@ test("RF-TAL-07, EX-17: en la vista previa manda el nombre, y lo que la explica 
   ])
     await expect(vista(page)).toContainText(nota);
 });
+
+test("EX-08, EX-18: en el teléfono, la vista previa y el botón se separan de los campos como un campo de otro, y su rótulo pesa como el de un campo", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroEnElTelefono));
+  await page.goto("/abrir-negocio");
+  const dice = (clave: string, donde: Page | Locator = page) =>
+    donde.getByText(texto(`talento.abrir.${clave}`), { exact: true });
+  const rotulo = dice("vista", vista(page));
+  const separacion = async (arriba: Locator, abajo: Locator) => {
+    const [a, b] = [await arriba.boundingBox(), await abajo.boundingBox()];
+    if (!a || !b) throw new Error("no está a la vista");
+    return Math.round(b.y - a.y - a.height);
+  };
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    const entreCampos = await separacion(dice("direccion_ayuda"), dice("distrito"));
+    expect(entreCampos).toBe(24);
+    expect(
+      await separacion(dice("distrito_ayuda"), rotulo),
+      `a ${width}: del último campo a la vista previa`,
+    ).toBeGreaterThanOrEqual(entreCampos);
+    expect(
+      await separacion(vista(page), enviar(page)),
+      `a ${width}: de la vista previa al botón`,
+    ).toBeGreaterThanOrEqual(entreCampos);
+  }
+  const letra = (l: Locator) =>
+    l.evaluate((e) => {
+      const { fontSize, fontWeight, color } = getComputedStyle(e);
+      return { fontSize, fontWeight, color };
+    });
+  expect(await letra(rotulo)).toEqual(await letra(dice("distrito")));
+});

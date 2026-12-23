@@ -70,7 +70,7 @@ function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
   const seVe = esRucDePersona(ruc, prefijo) ? persona : razonSocial;
   return (
     <>
-      <Parrafo>{texto("talento.abrir.vista")}</Parrafo>
+      <Parrafo tono="rotulo">{texto("talento.abrir.vista")}</Parrafo>
       <Tarjeta>
         <Parrafo tono={seVe ? "destacado" : "porEscribir"}>
           {seVe || texto("talento.abrir.vista_nombre")}
@@ -223,6 +223,7 @@ function Abrir() {
       <Pagina ancho={DATOS.ancho}>
         <Formulario onSubmit={enviar} onChange={alEscribir}>
           <DosColumnas
+            espacio="grande"
             arriba={campos}
             lado={<VistaPrevia {...escrito} />}
             nombreDelLado={texto("talento.abrir.vista")}

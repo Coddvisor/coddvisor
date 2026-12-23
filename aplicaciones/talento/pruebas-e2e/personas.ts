@@ -52,6 +52,7 @@ export const PERSONAS = {
   registroSesionVencida: { correo: "duena-sin-sesion@example.com", nombre: "Dueña de Prueba" },
   registroSinRespuesta: { correo: "duena-sin-respuesta@example.com", nombre: "Dueña de Prueba" },
   registroConDemora: { correo: "duena-con-la-base-lenta@example.com", nombre: "Dueña de Prueba" },
+  registroEnElTelefono: { correo: "duena-en-el-telefono@example.com", nombre: "Dueña de Prueba" },
   registroVistaPrevia: { correo: "duena-de-la-vista@example.com", nombre: "Dueña de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },

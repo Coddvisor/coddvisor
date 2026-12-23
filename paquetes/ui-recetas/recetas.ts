@@ -424,6 +424,8 @@ export const parrafo = tv({
     tono: {
       normal: "text-body text-foreground",
       suave: "text-small text-muted-foreground",
+      // El rótulo de algo que no es un campo ni una sección: pesa como el nombre de un campo, que tiene al lado.
+      rotulo: "text-body font-medium text-foreground",
       // Lo que se lee primero de una tarjeta sin ser su título, y su lugar mientras la persona no lo escribe
       // (la vista previa del registro, R36). Del mismo tamaño: al escribirlo, nada salta.
       destacado: "text-lead font-medium text-foreground",
@@ -884,15 +886,21 @@ export const soloEnElTelefono = tv({ base: "desktop:hidden" });
 export const dosColumnas = tv({
   slots: {
     raiz: [
-      "grid grid-cols-1 items-start gap-4 tablet:gap-6",
+      "grid grid-cols-1 items-start tablet:gap-6",
       "desktop:grid-cols-[minmax(0,1fr)_var(--size-aside-narrow)]",
       "wide:grid-cols-[minmax(0,1fr)_var(--size-aside)]",
     ],
-    arriba: "flex flex-col gap-4 tablet:gap-6 min-w-0",
-    principal: "flex flex-col gap-4 tablet:gap-6 min-w-0",
+    arriba: "flex flex-col tablet:gap-6 min-w-0",
+    principal: "flex flex-col tablet:gap-6 min-w-0",
     lado: "flex flex-col gap-4 min-w-0 desktop:sticky desktop:top-4",
   },
   variants: {
+    // Lo que separa a los bloques en el teléfono; desde la tableta, igual en los dos. El grande es para un
+    // formulario: lo que sigue a un campo se separa de él como otro campo, y no se lee como parte suya.
+    espacio: {
+      medio: { raiz: "gap-4", arriba: "gap-4", principal: "gap-4" },
+      grande: { raiz: "gap-6", arriba: "gap-6", principal: "gap-6" },
+    },
     // Con algo arriba: en el teléfono va primero, después el lado y después lo demás; en la computadora,
     // arriba y lo demás van en la primera columna, y el lado ocupa las dos filas de la segunda.
     conArriba: {
@@ -907,7 +915,7 @@ export const dosColumnas = tv({
     // El lado solo acompaña en la computadora: en el teléfono se guarda para cuando toca.
     ladoSoloEnComputadora: { true: { lado: "max-desktop:hidden" }, false: {} },
   },
-  defaultVariants: { conArriba: false, ladoSoloEnComputadora: false },
+  defaultVariants: { espacio: "medio", conArriba: false, ladoSoloEnComputadora: false },
 });
 
 /**
