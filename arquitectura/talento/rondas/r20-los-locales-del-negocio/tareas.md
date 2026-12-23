@@ -76,7 +76,12 @@ R8 T23, y T13 a R26. Cada tarea empieza por su prueba, que falla.
   cambios.
 - [ ] T13 Al corregir el distrito, pasa al aviso publicado y a las
   postulaciones en curso, con el de antes. Parte del cuerpo de
-  `empleo.mi_postulacion` que deja R26, no del de hoy. Antes: R26 unida.
+  `empleo.mi_postulacion` que deja R26, no del de hoy. Alcanza también a quien
+  aceptó una versión con ese local aunque el aviso ya esté en otro, y
+  `empleo.lo_que_cambio` muestra como «aceptado» ese distrito de antes, no el
+  de hoy del local (R8, decisión 7). Prueba: «el aviso pasa de Comas a Ate y
+  después Comas se corrige a Surco, o a Ate: lee que aceptó Comas y que ahora
+  es Ate». Antes: R26 y la T33 de R8 unidas.
   Necesita: T9. Cumple: RF-TAL-32, RF-TAL-07, RF-TAL-31.
   Hecho cuando: pasan las pruebas de lo público con provincia, sin gastar
   publicación, y del antes y ahora, y las de R26 siguen pasando.

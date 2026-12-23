@@ -112,7 +112,10 @@ lista y sus nombres conocidos son datos del país.
 
 - **Se decidió:** dos columnas en la postulación. El «antes» se conserva en
   correcciones seguidas y, si el distrito vuelve al original, no se muestra
-  nada.
+  nada. (Nota del 23-dic-2026: R8 guarda en cada versión cuál local, no su
+  distrito, y lee el de hoy. Por eso el «antes» lo guarda también quien aceptó
+  ese local en un aviso que ya pasó a otro, y es lo que R8 muestra como
+  aceptado. Está en la T13.)
 - **Se descartó:** una tabla de historial.
 - **Se rompe si:** el negocio tenía esa postulación abierta al corregir: su
   primer toque responde «cambió» una vez.

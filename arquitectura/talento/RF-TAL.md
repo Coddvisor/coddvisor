@@ -1261,8 +1261,10 @@ vez.
   del plazo para corregir y antes de su fecha de vencimiento, no gasta una
   publicación (RF-TAL-05), conserva esa fecha y quien esperaba sigue
   esperando. Si la corrección cambia lo que la persona aceptó (el puesto, las tareas,
-  el lugar o su opción), ella ve lo que aceptó y lo que dice ahora. Si el
-  negocio decide no volver a publicarlo, lo termina y quien esperaba recibe el
+  el lugar o su opción), ella ve lo que aceptó y lo que dice ahora. El lugar es
+  el distrito: pasar a otro local del mismo distrito no se anuncia. (Cambio del
+  23-dic-2026, R8, a aprobar por FA en su solicitud: antes no decía qué es el
+  lugar.) Si el negocio decide no volver a publicarlo, lo termina y quien esperaba recibe el
   cierre en ese momento. Si no vuelve dentro del plazo, su postulación se lee
   como cerrada, sin un trabajo que pueda fallar. El plazo nunca pasa de la
   fecha de vencimiento del aviso.
@@ -1314,6 +1316,9 @@ cambia un administrador del repositorio.
 - Dado un aviso corregido que cambió sus tareas, o al que se le borró la
   opción que la persona eligió, entonces ella lo ve, y si se reordenaron las
   opciones, compara con la suya y no con otra.
+- Dado un aviso corregido que pasó a un local de otro distrito, entonces quien
+  postuló ve el distrito que aceptó y el de ahora; si pasó a otro local del
+  mismo distrito, no se le anuncia nada.
 - Dado un aviso que se corrige, cuando el negocio decide no volver a
   publicarlo, entonces quien esperaba recibe el cierre en ese momento.
 - Dado una postulación que ya se lee como cerrada, cuando el negocio intenta

@@ -8,6 +8,10 @@ Aprobó: FE, 2026-12-08
 fundadora. La línea «Aprobó» de arriba es de la versión del 8-dic-2026. Lo
 cambiado es la decisión 13, al final de «Cambios del 20-dic-2026».)
 
+(Cambio del 23-dic-2026: la decisión 7, el lugar. FA decidió guardar cuál
+local; cómo quedó escrito se aprueba al unir su solicitud. Está en «Cambios
+del 23-dic-2026».)
+
 La especificación está en `especificacion.md`, junto a este archivo. El
 recorrido del código lo hizo el subagente `arquitecto` el 8-dic-2026, y sus
 cuatro hallazgos de más peso se comprobaron a mano:
@@ -54,7 +58,7 @@ módulos, y la tabla de `../../../bases/05-modulos.md` no cambia.
 | H | Me interesa sigue con el aviso cerrado o vencido: proponer y aceptar una entrevista, entregar el celular y conversar. Lo decide una sola regla, `empleo.el_proceso_sigue`, que mira el RUC y el retiro por el equipo, no solo la situación del aviso (decisión 6). El trabajo que revisa el RUC suma los negocios con Me interesa o una entrevista vigente en avisos que ya no se ven | `empleo.el_proceso_sigue`, `empleo.proponer_entrevista`, `empleo.aceptar_entrevista`, `empleo.contacto_de_postulacion`, `empleo.trabajo_negocios_por_revisar` | RF-TAL-23, RF-TAL-04, RF-TAL-11 |
 | I | `postular` traba solo la fila del aviso público para leerlo (`for share of`), y el índice único deja volver a postular a quien recibió el cierre sin respuesta | `empleo.postular`, índice `postulacion_una_por_aviso` | RF-TAL-08, RF-TAL-23 |
 | J | Volver a publicar dentro del plazo no gasta y conserva sus fechas; fuera de él, es una renovación que fija lo que se leía cerrado. Lo público se escribe sin la cuenta de quien publica, y `publicar_aviso` guarda la huella de su `op_id` | `empleo.publicar_aviso`, `empleo.exponer_aviso_hasta`, `empleo.fijar_lo_que_se_leia` | RF-TAL-05, RF-TAL-23, RF-TAL-04 |
-| K | Lo aceptado frente a lo de ahora: cada opción conserva su id al corregir, y la versión guarda también el distrito (el oficio ya va). `guardar_aviso` toma el candado del negocio antes que el aviso y guarda la huella de su `op_id` (decisiones 7 y 9) | `empleo.guardar_aviso`, `empleo.aviso_version`, `empleo.mi_postulacion` | RF-TAL-23 |
+| K | Lo aceptado frente a lo de ahora: cada opción conserva su id al corregir, y la versión guarda también cuál local (el oficio ya va), nunca su distrito. `guardar_aviso` toma el candado del negocio antes que el aviso y guarda la huella de su `op_id` (decisiones 7 y 9) | `empleo.guardar_aviso`, `empleo.publicar_aviso`, `empleo.aviso_version`, `empleo.lo_que_cambio`, `empleo.mi_postulacion` | RF-TAL-23, RNF-PRI-01 |
 | L | Cuántas siguen esperando, por aviso, para Mis avisos | `empleo.quienes_esperan` | RF-TAL-12, RF-TAL-23 |
 | M | Las lecturas de la persona en Mis postulaciones y avisos parecidos (mismo oficio, mismo país). Si ocupa cupo se calcula con `postulacion_a_la_vista`, y lo quitado de su lista no se muestra | `empleo.mis_postulaciones`, `empleo.mi_postulacion`, `GET /api/talento/publico/avisos?oficio=` | RF-TAL-23 |
 | N | Los contratos y la web: cerrar con motivo y confirmación, Mis avisos, Mis postulaciones, la lista del negocio y los textos | `modulos/empleo/contratos/`, `aplicaciones/talento/src/rutas/` (`editar-aviso.tsx`, `avisos.tsx`, `mis-postulaciones.tsx`), `aplicaciones/talento/src/postulaciones.ts`, `paquetes/textos/catalogo/es-PE/talento.json` | RF-TAL-23, RF-TAL-12 |
@@ -201,18 +205,52 @@ lectura.**
   ese id, marca `eliminado` las que faltan y crea las nuevas. Una opción que
   vuelve de `eliminado` vuelve con su id, como ya hace `exponer_aviso`. El
   índice único del orden se cuida como hoy: primero se apartan todas y
-  después se escriben en su orden. Desde R8 la versión guarda también el
-  distrito; el oficio ya iba. El sueldo se compara como importe con su
-  moneda, nunca como texto. Si su opción ya no está, se le dice.
+  después se escriben en su orden. El oficio ya iba en la versión. El sueldo
+  se compara como importe con su moneda, nunca como texto. Si su opción ya no
+  está, se le dice.
+- El lugar (cambiado el 23-dic-2026, lo decidió FA): la versión guarda el id
+  del local, `establecimientoId`, y nunca su distrito. `lo_que_cambio` lee del
+  local lo mismo que muestra lo público, el distrito o, si no hay, su código,
+  como ya hace `empleo.lugar_de_la_entrevista`. Lo lee también de un local que
+  el negocio ya quitó.
+  - Se anuncia solo si el aviso pasó a otro local **y** es otro distrito: el
+    distrito es lo único del lugar que lee quien postula. Si los dos locales
+    tienen código, se comparan su país y su código. Si no, los nombres, sin
+    mirar mayúsculas ni espacios; y si solo uno tiene código, el nombre escrito
+    en el otro vale como igual si es cualquiera de los dos que da la lista
+    (`nombre` o `nombre_a_la_vista`): «Miraflores» y «Miraflores, Lima» son el
+    mismo.
+  - No se anuncia si una de las dos versiones no guarda el local (las de antes
+    de la solicitud 4) ni si uno de los dos quedó sin distrito y sin código,
+    que solo pasa al olvidar a una persona.
+  - Los dos distritos van en la respuesta solo si «distrito» está entre los
+    cambios; si no, van vacíos, aunque haya cambiado otra cosa. El id del local
+    no sale nunca.
 - Se descartó: un `linaje_id` aparte, como decía este plan el 8-dic. Eran
   dos números para lo mismo, dos columnas, un índice y una tarea, y dos
   verdades que mantener iguales. Se descartó también emparejar las opciones
   por su orden: si el negocio borra la primera, quien eligió la primera
   vería el sueldo de otra, una mentira sobre el sueldo. Y copiar la opción a
   la postulación, que duplica un importe fuera del libro del negocio.
+- Se descartó también guardar el distrito en la versión, como decía este plan
+  hasta el 23-dic-2026. Es un dato personal
+  (`nucleo.establecimiento.distrito`: el local de una microempresa suele ser
+  la casa de la persona), y BD-10 y RNF-PRI-01 no dejan poner en un libro nuevo
+  un dato que se pueda tener que olvidar. Vaciarlo borraría además la versión
+  entera, porque va dentro de `contenido`.
 - Se rompe si: el editor no manda el id de una opción que se queda. La
   persona leería «su opción ya no está» sin que sea cierto. La prueba de la
   web lo cubre.
+- Se rompe también si: el negocio corrige el distrito de un local después de
+  que alguien postuló. Lo leído del local ya no es lo que esa persona leyó: si
+  aceptó Comas, el aviso pasó a Ate y Comas se corrigió a Surco, leería que
+  aceptó Surco. Hoy no puede pasar, porque ninguna puerta corrige un local. La
+  abre R20 en su T9, y su T13 trae el arreglo: el lado «aceptado» sale del
+  distrito de antes que guarda la postulación.
+- Límite aceptado: pasar a otro local del mismo distrito no se anuncia. Quien
+  está en Me interesa con una entrevista ya leyó el nombre de su local y, si la
+  aceptó, la dirección. Su cita sigue en ese local (decisión 13), pero nada le
+  dice que el puesto ahora es en otro.
 
 **8. Una sola consulta cuenta para la confirmación y para el cierre.**
 
@@ -402,6 +440,8 @@ PGlite; las carreras, sobre PostgreSQL 17.
 | RF-TAL-23 | Corregido y publicado dentro del plazo: no gasta, conserva sus fechas y siguen esperando | `paquetes/base/pruebas/volver-a-publicar.test.ts` |
 | RF-TAL-23 | Cambió el sueldo de una opción: ve lo que aceptó y lo de ahora | `paquetes/base/pruebas/lo-que-acepto.test.ts` |
 | RF-TAL-23 | Cambiaron las tareas, se borró su opción o se reordenaron: lo ve, y compara con la suya | `lo-que-acepto.test.ts` |
+| RF-TAL-23 | El aviso pasó a un local de otro distrito: lo ve, y el id del local no sale. A otro del mismo distrito, no se anuncia | `lo-que-acepto.test.ts` |
+| RNF-PRI-01 | La versión guarda cuál local y ningún dato del local | `lo-que-acepto.test.ts` |
 | RF-TAL-23 | El negocio decide no publicarlo: el cierre llega en ese momento | `cerrar-un-aviso.test.ts` |
 | RF-TAL-23 | Lo que ya se lee cerrado no recibe respuesta (CV094); Me interesa sí | `cerrar-un-aviso.test.ts` |
 | RF-TAL-23 | Sin volver dentro del plazo: se lee cerrado y libera el cupo, sin trabajo | `cerrar-un-aviso.test.ts` y `paquetes/base/pruebas/cupo-al-terminar.test.ts` |
@@ -548,3 +588,17 @@ Después, con R10 aprobada:
   necesita que esté hecha, porque sin ella mover un aviso movería la cita.
   Por defecto, hasta que la fundadora lo confirme: la pregunta está abierta y
   su respuesta no consta por escrito.
+
+## Cambios del 23-dic-2026
+
+- **Decisión 7, la versión guarda cuál local y no su distrito.** Lo encontró
+  la revisión adversaria de la solicitud 4: el plan pedía copiar un dato
+  personal en un libro que no se corrige. Lo decidió FA. Cambian la fila K, las
+  pruebas, la T32 y la T33. La solicitud 4 no se había unido, así que ninguna
+  base guarda el distrito en una versión.
+- **RF-TAL-23** dice qué es «el lugar», con su caso.
+- **El id de cada opción se adelanta de la T36 a la T32:** el editor no puede
+  mandarlo si `GET /api/talento/avisos` no se lo entrega.
+- **Otros planes que contaban con la forma vieja,** corregidos a la vez: R20
+  (T13 y «Antes y ahora, en la postulación»), R34 (decisión 6) y «Copias que
+  cuida la base» (decisión 4).
