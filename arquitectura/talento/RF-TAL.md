@@ -2728,3 +2728,68 @@ cuenten de los avisos publicados.
 - Dado cada puesto de la lista, entonces su oficio existe en el catálogo de
   Talento, tiene al menos una tarea y cabe en lo que admite un aviso.
 - Dado quien busca trabajo, entonces no descarga la lista de puestos.
+
+## RF-TAL-53 El perfil se arma a toques
+
+Ola: 5
+
+**La regla.** Quien busca trabajo arma su perfil eligiendo de listas: los
+oficios que busca, sus estudios, sus años de experiencia, dónde trabajó antes
+(qué hizo, en qué tipo de negocio y cuánto tiempo, nunca el nombre del
+negocio), cuándo puede, qué jornada busca, a qué distritos puede ir y lo que
+sabe hacer. Lo que sabe hacer sale de la lista de requisitos de los avisos
+(RF-TAL-30), según los oficios que busca, sin lo que solo se enseña en el local.
+Un solo cuadro de texto, corto, queda para lo que no entra en las listas.
+Todo eso es opcional: postular pide lo mismo que siempre (RF-TAL-08). La
+pantalla muestra cómo la verá el negocio mientras elige, y es lo mismo que el
+negocio recibe en la copia (RF-TAL-10): nunca el correo, el celular ni la fecha
+de nacimiento. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
+del perfil lo ve solo la persona: no llega al negocio ni cambia nada para ella.
+Nada de esto se compara con lo que pide el aviso, ni ordena, filtra, puntúa o
+esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45, a aprobar.)
+
+**De fábrica.** Las listas son datos de cada país, que cambia Coddvisor con una
+solicitud: estudios, experiencia, tiempos, tipos de negocio, horarios y
+jornadas. Los estudios, los tiempos y los horarios son los mismos del CV a
+toques (RF-TAL-29). Con fecha, en la política de Talento: cuántos oficios se
+buscan (5), cuántos trabajos anteriores (3), cuántos distritos (5) y los días
+que dura «Puedo empezar ya» (14).
+
+**Casos que cubre su prueba:**
+
+- Dado un perfil con solo el nombre, la fecha de nacimiento, el distrito y el
+  celular, cuando la persona postula, entonces la postulación sale.
+- Dado una persona que elige de cada lista y guarda, cuando vuelve a entrar,
+  entonces todo sigue como lo dejó.
+- Dado ese perfil, cuando postula, entonces el negocio lee en la copia lo mismo
+  que ella vio en «Así le ven los negocios», y la copia no lleva su correo, su
+  celular ni su fecha de nacimiento.
+- Dado una postulación enviada, cuando la persona cambia su perfil, entonces la
+  copia no cambia.
+- Dado una postulación de antes de este cambio, entonces el negocio la lee como
+  se envió, sin espacios vacíos por lo nuevo.
+- Dado una persona que aceptó el texto anterior, cuando postula otra vez,
+  entonces acepta la versión nueva, y sus postulaciones de antes conservan la
+  suya.
+- Dado más oficios, trabajos anteriores o distritos que su tope, cuando se
+  guarda, entonces la pantalla dice cuál es el máximo, y la base lo rechaza
+  aunque llegue sin pasar por la pantalla.
+- Dado un valor que no está en su lista, cuando se guarda, entonces se rechaza.
+  Dado uno que Coddvisor retiró después, entonces quien ya lo tenía lo sigue
+  viendo y puede guardar lo demás, y nadie más lo puede marcar.
+- Dado una persona que cambia los oficios que busca, entonces lo que sabe hacer
+  ofrece lo de sus oficios nuevos, y lo que ya había marcado no se pierde sin que
+  ella lo quite.
+- Dado «Puedo empezar ya» marcado hace más de su plazo, entonces su perfil ya no
+  lo dice, y una postulación nueva tampoco.
+- Dado un distrito escrito a mano antes de este cambio, entonces la persona puede
+  postular con él, y la pantalla le pide elegirlo de la lista.
+- Dado una persona que marca «Sin experiencia», entonces su perfil puede quedar
+  completo sin trabajos anteriores.
+- Dado un perfil al que le falta algo para postular, entonces el avance lo dice
+  antes que lo opcional.
+- Dado un aviso con tres postulaciones, una con el perfil completo y dos con lo
+  mínimo, cuando el negocio pide la lista, entonces ve las tres de la más
+  reciente a la más antigua, sin marcas ni avance.
+- Dado una persona olvidada, entonces no queda nada de lo que eligió, ni en su
+  perfil ni en sus copias.
