@@ -294,6 +294,8 @@ export const CON_SU_PROPIO_NUMERO: Readonly<
   },
 };
 
+const ES_DE_REACT_O_DE_REACT_NATIVE = /^react-native$|^@react-native\/|^(@types\/)?react(-dom)?$/;
+
 /**
  * Las subidas que sacarían a un paquete de la línea en uso: esas no las debe
  * ofrecer Dependabot. La línea son tres números que se eligen juntos («La app
@@ -316,9 +318,44 @@ export function fueraDeLaLinea(
     if (linea !== undefined && partesDeVersion(version)?.[0] === linea) return ["major"];
     return CON_SU_PROPIO_NUMERO[nombre]?.cambiaConLaLinea;
   }
-  if (/^react-native$|^@react-native\/|^(@types\/)?react(-dom)?$/.test(nombre))
-    return ["minor", "major"];
+  if (ES_DE_REACT_O_DE_REACT_NATIVE.test(nombre)) return ["minor", "major"];
   return [];
+}
+
+/**
+ * Lo que «ignore» debe frenar de un paquete de la app. undefined si es un
+ * paquete de Expo con su propio número y nadie decidió qué lo saca de la línea.
+ * - **De la línea** (Expo, React Native, React): lo que dice fueraDeLaLinea, y
+ *   nada más. Así llegan sus arreglos y nada frena de más.
+ * - **De otros, que Expo pide en una versión exacta:** todo. Dependabot
+ *   ofrecería la más nueva, que Expo no pide, y la solicitud del grupo saldría
+ *   en rojo cada semana. Se mueve a mano cuando Expo pide otra.
+ * - **De lo demás, nada.** Si alguien suma una regla (frenar la menor de un
+ *   paquete que Expo pide con «~», o la mayor de Jest), es su decisión, con su
+ *   motivo escrito en el archivo.
+ */
+export function loQueSeFrena(
+  nombre: string,
+  version: string,
+  expo: string,
+  pideExpo: Readonly<Record<string, string>>,
+): Exigido | undefined {
+  const subidas = fueraDeLaLinea(nombre, version, expo);
+  if (subidas === undefined) return undefined;
+  if (esDeExpo(nombre) || ES_DE_REACT_O_DE_REACT_NATIVE.test(nombre))
+    return { paquete: nombre, subidas, deLaLinea: true };
+  const pedido = pideExpo[nombre];
+  const exacto =
+    pedido !== undefined &&
+    partesDeVersion(pedido) !== undefined &&
+    !Object.hasOwn(SE_APARTA_DE_EXPO, nombre);
+  if (!exacto) return { paquete: nombre, subidas: [], deLaLinea: false };
+  return {
+    paquete: nombre,
+    subidas: ["patch", "minor", "major"],
+    deLaLinea: false,
+    motivo: `Expo lo pide en una versión exacta, la ${pedido}: se frena entero y se mueve a mano cuando Expo pida otra`,
+  };
 }
 
 /**
@@ -495,18 +532,27 @@ const TIPO_DE_IGNORE: Readonly<Record<string, Subida>> = {
   "version-update:semver-patch": "patch",
 };
 
-/** Lo que una entrada le pide a «ignore» para un paquete: las subidas que no debe ofrecer. */
+/** Lo que una entrada le pide a «ignore» para un paquete. */
 export interface Exigido {
   readonly paquete: string;
+  /** Las subidas que no debe ofrecer. */
   readonly subidas: readonly Subida[];
+  /**
+   * Si es de la línea, «ignore» frena esas subidas y ninguna otra, y cada regla
+   * que lo alcanza se tiene que saber leer. Si no lo es, una regla de más es
+   * decisión de quien la escribe.
+   */
+  readonly deLaLinea: boolean;
+  /** Por qué se le exige, cuando no es por la línea. */
+  readonly motivo?: string;
 }
 
 /**
  * Lo que les falta a las reglas de «ignore» para que Dependabot no ofrezca las
- * subidas exigidas de cada paquete y sí sus arreglos.
+ * subidas exigidas de cada paquete y, de los de la línea, sí sus arreglos.
  * - Una regla sin «update-types» ni «versions» frena todas las versiones.
  * - Una regla con «versions» frena lo que diga su lista, que aquí no se sabe
- *   leer: para estos paquetes se pide escribirla con «update-types».
+ *   leer: para un paquete de la línea se pide escribirla con «update-types».
  * - Un tipo mal escrito no frena nada, y Dependabot no avisa.
  */
 export function faltasDeIgnore(
@@ -514,14 +560,18 @@ export function faltasDeIgnore(
   exigidos: readonly Exigido[],
 ): string[] {
   const faltas: string[] = [];
-  for (const { paquete, subidas } of exigidos) {
+  for (const { paquete, subidas, deLaLinea, motivo } of exigidos) {
     const frenadas = new Set<Subida>();
+    let todas = false;
     for (const regla of reglas.filter((r) => alcanza(r.paquete, paquete))) {
       const cual = `la regla «${regla.paquete}»`;
       if (regla.versiones !== null) {
-        faltas.push(`${paquete}: ${cual} usa «versions»; escríbala con «update-types»`);
+        if (deLaLinea)
+          faltas.push(`${paquete}: ${cual} usa «versions»; escríbala con «update-types»`);
       } else if (regla.tipos === null || regla.tipos.length === 0) {
-        faltas.push(`${paquete}: ${cual} no dice «update-types» y frena todas sus versiones`);
+        todas = true;
+        if (deLaLinea)
+          faltas.push(`${paquete}: ${cual} no dice «update-types» y frena todas sus versiones`);
       }
       for (const tipo of regla.tipos ?? []) {
         const subida = TIPO_DE_IGNORE[tipo];
@@ -530,8 +580,10 @@ export function faltasDeIgnore(
       }
     }
     for (const subida of subidas) {
-      if (!frenadas.has(subida)) faltas.push(`${paquete}: falta frenar «${subida}»`);
+      if (!todas && !frenadas.has(subida))
+        faltas.push(`${paquete}: falta frenar «${subida}»${motivo ? ` (${motivo})` : ""}`);
     }
+    if (!deLaLinea) continue;
     if (frenadas.has("patch")) faltas.push(`${paquete}: una regla frena sus arreglos («patch»)`);
     for (const subida of frenadas) {
       if (subida !== "patch" && !subidas.includes(subida))

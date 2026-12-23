@@ -20,6 +20,7 @@ import {
   leerCatalogo,
   leerDependabot,
   leerYaml,
+  loQueSeFrena,
   type ReglaDeIgnore,
 } from "./actualizaciones.ts";
 
@@ -160,6 +161,11 @@ describe("cuándo", () => {
   });
 });
 
+/** Lo que pide el Expo instalado: su bundledNativeModules.json. */
+const PIDE_EXPO = createRequire(path.join(RAIZ, "aplicaciones/movil/package.json"))(
+  "expo/bundledNativeModules.json",
+) as Record<string, string>;
+
 /** La entrada de la raíz del monorepo: la de npm que cubre «/». */
 function entradaDeLaRaiz() {
   const raiz = leerDependabot(leer(".github/dependabot.yml")).find(
@@ -228,10 +234,6 @@ describe("EX-19: todo Expo llega en una sola solicitud", () => {
   // («La app arranca», decisión 13).
   const grupos = entradaDeLaRaiz().grupos;
   const paquetes = [...leerCatalogo(leer("pnpm-workspace.yaml")).keys()];
-  /** Lo que pide el Expo instalado: su bundledNativeModules.json. */
-  const pideExpo = createRequire(path.join(RAIZ, "aplicaciones/movil/package.json"))(
-    "expo/bundledNativeModules.json",
-  ) as Record<string, string>;
 
   /** Los dos grupos como estaban el 22-dic-2026, cuando Expo llegó repartido. */
   const DEL_22_DIC = `version: 2
@@ -288,7 +290,7 @@ updates:
   });
 
   it("EX-19: el grupo de Expo lleva lo que es de la app, y el de menores y parches, lo demás", () => {
-    const deLaApp = paquetes.filter((paquete) => esDeLaApp(paquete, pideExpo));
+    const deLaApp = paquetes.filter((paquete) => esDeLaApp(paquete, PIDE_EXPO));
     expect(deLaApp.length).toBeGreaterThan(4);
     for (const paquete of deLaApp) {
       expect(gruposDondeCabe(grupos, paquete), paquete).toEqual(["expo-y-react"]);
@@ -337,7 +339,7 @@ updates:
   it("EX-19: un paquete nuevo que Expo nombra no pasa si queda en el grupo de menores y parches", () => {
     // Lo que sumará «Tema y componentes» (T25): Expo dice qué versión pide de cada uno, así
     // que viajan con Expo. Sin su patrón en los dos grupos, caen en el de menores y parches.
-    const pide = { ...pideExpo, "@shopify/flash-list": "2.0.2" };
+    const pide = { ...PIDE_EXPO, "@shopify/flash-list": "2.0.2" };
     expect(esDeLaApp("@shopify/flash-list", pide)).toBe(true);
     expect(gruposDondeCabe(grupos, "@shopify/flash-list")).toEqual(["menores-y-parches"]);
     // react-native-svg entra solo: lo alcanza «react-native-*» en los dos grupos.
@@ -383,12 +385,11 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
     gruposDondeCabe(raiz.grupos, nombre).includes("expo-y-react"),
   );
   const sinDecidir = deLaApp
-    .filter(([nombre, version]) => fueraDeLaLinea(nombre, version, expo) === undefined)
+    .filter(([nombre, version]) => loQueSeFrena(nombre, version, expo, PIDE_EXPO) === undefined)
     .map(([nombre]) => nombre);
-  const exigidos: Exigido[] = deLaApp.map(([paquete, version]) => ({
-    paquete,
-    subidas: fueraDeLaLinea(paquete, version, expo) ?? [],
-  }));
+  const exigidos: Exigido[] = deLaApp.flatMap(
+    ([nombre, version]) => loQueSeFrena(nombre, version, expo, PIDE_EXPO) ?? [],
+  );
   const mayor = "version-update:semver-major";
   const menor = "version-update:semver-minor";
   const parche = "version-update:semver-patch";
@@ -498,9 +499,62 @@ describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más
     expect(con({ paquete: "expo-*", tipos: [menor] })).toContain(
       "expo-router: una regla frena «minor», y no hace falta",
     );
-    expect(con({ paquete: "*", tipos: [mayor] })).toContain(
-      "jest: una regla frena «major», y no hace falta",
+    expect(con({ paquete: "*", tipos: [menor] })).toContain(
+      "expo-router: una regla frena «minor», y no hace falta",
     );
+  });
+
+  it("EX-19: de lo que no es de la línea, una regla de más es decisión de quien la escribe", () => {
+    // Un paquete de otros que Expo pide con «~», o Jest, que jest-expo acepta
+    // solo en ciertas versiones mayores: frenarlos no es de la línea, y su
+    // motivo va escrito en el archivo.
+    expect(con({ paquete: "react-native-screens", tipos: [menor, mayor] })).toEqual([]);
+    expect(con({ paquete: "jest", tipos: [mayor] })).toEqual([]);
+    expect(con({ paquete: "test-renderer" })).toEqual([]);
+    expect(con({ paquete: "react-native-safe-area-context", versiones: ["6.x"] })).toEqual([]);
+    // Un tipo mal escrito no pasa en ninguna regla: no frenaría nada.
+    expect(con({ paquete: "jest", tipos: ["version-update:semver-mayor"] })).toEqual([
+      "jest: la regla «jest» tiene el tipo «version-update:semver-mayor», que no existe",
+    ]);
+  });
+
+  it("EX-19: lo que Expo pide en una versión exacta y no es de la línea se frena entero", () => {
+    // Lo que sumará «Tema y componentes» (T25): Expo 58 pide react-native-reanimated
+    // 4.7.1 exacta. Dependabot ofrecería la más nueva, y la solicitud del grupo
+    // saldría en rojo cada semana.
+    const pide = {
+      ...PIDE_EXPO,
+      "react-native-reanimated": "4.7.1",
+      "lottie-react-native": "~7.5.0",
+    };
+    const exacto = loQueSeFrena("react-native-reanimated", "4.7.1", "58.1.1", pide);
+    expect(exacto?.deLaLinea).toBe(false);
+    expect(exacto?.subidas).toEqual(["patch", "minor", "major"]);
+    const lista = exacto ? [exacto] : [];
+    expect(faltasDeIgnore(raiz.ignore, lista)).toEqual(
+      ["patch", "minor", "major"].map(
+        (subida) =>
+          `react-native-reanimated: falta frenar «${subida}» (Expo lo pide en una versión exacta, la 4.7.1: se frena entero y se mueve a mano cuando Expo pida otra)`,
+      ),
+    );
+    const entero = { paquete: "react-native-reanimated", tipos: null, versiones: null };
+    expect(faltasDeIgnore([...raiz.ignore, entero], lista)).toEqual([]);
+    const porTipos = { ...entero, tipos: [parche, menor, mayor] };
+    expect(faltasDeIgnore([...raiz.ignore, porTipos], lista)).toEqual([]);
+    const aMedias = { ...entero, tipos: [menor, mayor] };
+    expect(faltasDeIgnore([...raiz.ignore, aMedias], lista)).toHaveLength(1);
+    // Con «~», Expo acepta sus arreglos: no se exige nada. Y React queda con su propia regla.
+    expect(loQueSeFrena("lottie-react-native", "7.5.0", "58.1.1", pide)).toEqual({
+      paquete: "lottie-react-native",
+      subidas: [],
+      deLaLinea: false,
+    });
+    expect(loQueSeFrena("react", "19.3.1", "58.1.1", pide)).toEqual({
+      paquete: "react",
+      subidas: ["minor", "major"],
+      deLaLinea: true,
+    });
+    expect(loQueSeFrena("@expo/metro-config", "0.21.0", "58.1.1", pide)).toBeUndefined();
   });
 });
 
