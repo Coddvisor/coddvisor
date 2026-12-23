@@ -465,6 +465,10 @@ interface FilaDeMiPostulacion {
   vence_en: Date | string;
   respondida_en: Date | string | null;
   ocupa_cupo: boolean;
+  entrevista_situacion: "propuesta" | "aceptada" | null;
+  entrevista_en: Date | string | null;
+  entrevista_zona: string | null;
+  ultimo_mensaje_de: "persona" | "negocio" | null;
 }
 interface JsonDeMiPostulacion {
   id: string;
@@ -661,6 +665,15 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
           venceEn: iso(f.vence_en),
           respondidaEn: fecha(f.respondida_en),
           ocupaCupo: f.ocupa_cupo,
+          entrevista:
+            f.entrevista_situacion && f.entrevista_en && f.entrevista_zona
+              ? {
+                  situacion: f.entrevista_situacion,
+                  iniciaEn: iso(f.entrevista_en),
+                  zonaHoraria: f.entrevista_zona,
+                }
+              : null,
+          ultimoMensajeDe: f.ultimo_mensaje_de,
         })),
         siguiente: siguienteDe(filas, limite),
         cupo: {

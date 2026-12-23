@@ -28,11 +28,11 @@ amplía esa función en vez de crear otra (plan, decisión 3).
   Necesita: T1. Cumple: RF-TAL-09.
   Hecho cuando: esa prueba de base pasa y la anterior de `mis_postulaciones`
   sigue pasando. (hecha por FA, 2026-12-23)
-- [ ] T3 Contratos y rutas: `Aviso` con `esperanRespuesta` y `leEscribieron`
+- [x] T3 Contratos y rutas: `Aviso` con `esperanRespuesta` y `leEscribieron`
   en `GET /api/talento/avisos`; `MiPostulacionEnLista` con `entrevista` y
   `ultimoMensajeDe` en `GET /api/talento/mis-postulaciones`.
   Necesita: T1, T2. Cumple: RF-TAL-39, RF-TAL-09.
-  Hecho cuando: las pruebas de las dos rutas pasan con los campos nuevos.
+  Hecho cuando: las pruebas de las dos rutas pasan con los campos nuevos. (hecha por FA, 2026-12-23)
 - [ ] T4 La entrada con `aviso`: dice el puesto, acepta solo un número de
   aviso y arma el regreso a `/trabajos/<número>?postular=1`; la ficha con
   `postular=1` corre el mismo paso que el botón, salvo si ya postuló o el

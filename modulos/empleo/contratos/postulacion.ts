@@ -94,21 +94,36 @@ export const Copia = z
 export type Copia = z.infer<typeof Copia>;
 
 /** Una postulación en la lista de la persona. */
-export const MiPostulacionEnLista = z
-  .object({
-    id: z.uuid(),
-    avisoId: z.uuid(),
-    opcionId: z.uuid(),
-    puesto: z.string(),
-    distrito: z.string(),
-    situacion: SituacionDePostulacion,
-    motivo: z.string().nullable(),
-    enviadaEn: Fecha,
-    venceEn: Fecha,
-    respondidaEn: Fecha.nullable(),
-    ocupaCupo: z.boolean(),
-  })
-  .openapi("MiPostulacionEnLista");
+const DatosDeMiPostulacion = z.object({
+  id: z.uuid(),
+  avisoId: z.uuid(),
+  opcionId: z.uuid(),
+  puesto: z.string(),
+  distrito: z.string(),
+  situacion: SituacionDePostulacion,
+  motivo: z.string().nullable(),
+  enviadaEn: Fecha,
+  venceEn: Fecha,
+  respondidaEn: Fecha.nullable(),
+  ocupaCupo: z.boolean(),
+});
+
+/**
+ * Una postulación en Mis postulaciones, con lo que se ve sin abrirla (RF-TAL-09). La pantalla de una
+ * postulación dice su entrevista y su conversación con más detalle (MiPostulacion).
+ */
+export const MiPostulacionEnLista = DatosDeMiPostulacion.extend({
+  /** La entrevista por responder o aceptada cuya hora no pasó, con el huso del local (RF-TAL-09). */
+  entrevista: z
+    .object({
+      situacion: z.enum(["propuesta", "aceptada"]),
+      iniciaEn: Fecha,
+      zonaHoraria: z.string(),
+    })
+    .nullable(),
+  /** Vacío si no hay mensajes, o si la persona silenció la conversación o bloqueó al negocio. */
+  ultimoMensajeDe: z.enum(["persona", "negocio"]).nullable(),
+}).openapi("MiPostulacionEnLista");
 export type MiPostulacionEnLista = z.infer<typeof MiPostulacionEnLista>;
 
 /** El cupo de la persona (RF-TAL-15): cuántas puede tener esperando, cuántas ocupa y cuándo se libera la primera. */
@@ -157,7 +172,7 @@ export const EventoDePostulacion = z
 export type EventoDePostulacion = z.infer<typeof EventoDePostulacion>;
 
 /** Una postulación de la persona, con su copia y su línea de tiempo. */
-export const MiPostulacion = MiPostulacionEnLista.extend({
+export const MiPostulacion = DatosDeMiPostulacion.extend({
   copia: Copia.nullable(),
   /**
    * Cómo se lee hoy (RF-TAL-23): la situación, o aviso_cerrado o aviso_vencido

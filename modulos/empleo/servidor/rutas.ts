@@ -415,6 +415,12 @@ interface FilaDeAviso {
   opciones: Aviso["opciones"] | null;
 }
 
+interface FilaDeLoQueEspera {
+  aviso_id: string;
+  esperan_respuesta: number;
+  le_escribieron: number;
+}
+
 /** Un monto de la base («1300.0000») con los decimales de su moneda («1300.00»). */
 export function conDecimales(monto: string | null, decimales: number): string | null {
   if (monto === null) return null;
@@ -832,11 +838,29 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
   });
 
   app.openapi(rutaMisAvisos, async (c) => {
-    const r = await conNegocio(c.req.raw.headers, (tx) =>
-      tx.consultar<FilaDeAviso>(`${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`),
-    );
+    const r = await conNegocio(c.req.raw.headers, async (tx) => {
+      const filas = await tx.consultar<FilaDeAviso>(
+        `${SELECT_AVISO} order by a.creado_en desc, a.id desc limit 200`,
+      );
+      // Lo que espera al negocio, solo de los avisos que se traen (RF-TAL-39). Contar no gasta lecturas.
+      const espera = await tx.consultar<FilaDeLoQueEspera>(
+        "select * from empleo.lo_que_espera_al_negocio($1::uuid[])",
+        [filas.map((f) => f.id)],
+      );
+      return { filas, espera };
+    });
     if ("fallo" in r) return respuesta(r.fallo) as never;
-    return c.json({ avisos: r.ok.map(aAviso) }, 200);
+    const deCada = new Map(r.ok.espera.map((n) => [n.aviso_id, n]));
+    return c.json(
+      {
+        avisos: r.ok.filas.map((f) => ({
+          ...aAviso(f),
+          esperanRespuesta: deCada.get(f.id)?.esperan_respuesta ?? 0,
+          leEscribieron: deCada.get(f.id)?.le_escribieron ?? 0,
+        })),
+      },
+      200,
+    );
   });
 
   /** Guarda y devuelve la versión con la que quedó (o la de antes, si el op_id ya se hizo). */

@@ -115,7 +115,19 @@ export const Aviso = z
   .openapi("Aviso");
 export type Aviso = z.infer<typeof Aviso>;
 
-export const MisAvisos = z.object({ avisos: z.array(Aviso) }).openapi("MisAvisos");
+/**
+ * Un aviso en Mis avisos, con lo que espera al negocio (RF-TAL-39): solo dos números, y cero si no revisa
+ * postulantes en su local.
+ */
+export const AvisoEnLista = Aviso.extend({
+  /** Postulaciones sin su primera respuesta, que todavía se pueden responder. */
+  esperanRespuesta: z.number().int().min(0),
+  /** Conversaciones en Me interesa cuyo último mensaje es de la persona. */
+  leEscribieron: z.number().int().min(0),
+}).openapi("AvisoEnLista");
+export type AvisoEnLista = z.infer<typeof AvisoEnLista>;
+
+export const MisAvisos = z.object({ avisos: z.array(AvisoEnLista) }).openapi("MisAvisos");
 export type MisAvisos = z.infer<typeof MisAvisos>;
 
 export const AvisoGuardado = z
