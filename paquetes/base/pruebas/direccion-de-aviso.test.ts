@@ -11,6 +11,7 @@ import {
   crearMigrador,
   enTransaccion,
   MIGRADOR,
+  MIRAR_RAZONES_SOCIALES,
 } from "./apoyo.ts";
 import {
   avisoVisible,
@@ -160,6 +161,7 @@ async function publicadoPorPrimeraVez(puesto: string, distrito = "Los Olivos", o
     [id],
   );
   if (rev.rows[0]) {
+    await db.exec(MIRAR_RAZONES_SOCIALES);
     await db.exec("begin");
     await comoRol(db, "coddvisor_app");
     await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);

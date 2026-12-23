@@ -1119,7 +1119,12 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
     });
     if ("fallo" in r) return respuesta(r.fallo) as never;
     if (!r.ok) return respuesta(NO_ENCONTRADO) as never;
-    const { cancelaciones = null, reportes = null, direccionDelLocal = null } = r.ok;
+    const {
+      cancelaciones = null,
+      reportes = null,
+      direccionDelLocal = null,
+      empresa = null,
+    } = r.ok;
     const iso = (v: string | null) => (v === null ? null : new Date(v).toISOString());
     return c.json(
       {
@@ -1128,6 +1133,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           ...direccionDelLocal,
           verificadaEn: iso(direccionDelLocal.verificadaEn),
         },
+        empresa: empresa && { ...empresa, miradaEn: iso(empresa.miradaEn) },
         entroEn: new Date(r.ok.entroEn).toISOString(),
         cancelaciones: cancelaciones && {
           veces: cancelaciones.veces,

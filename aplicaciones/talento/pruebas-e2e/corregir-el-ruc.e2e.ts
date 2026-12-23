@@ -7,6 +7,7 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
+import { revisar } from "./revisar.ts";
 
 async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   const r = await fetch(`${ORIGEN}${ruta}`, {
@@ -59,6 +60,8 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
 
   await page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") }).click();
   await expect(page).toHaveURL(/\/corregir-ruc$/);
+  await expect(page.getByLabel(texto("talento.corregir_ruc.campo"))).toBeVisible();
+  await revisar(page, "corregir el RUC");
   const bueno = rucDePrueba();
   const campo = page.getByLabel(texto("talento.corregir_ruc.campo"));
   await campo.fill(`${bueno.slice(0, 10)}${(Number(bueno[10]) + 1) % 10}`);

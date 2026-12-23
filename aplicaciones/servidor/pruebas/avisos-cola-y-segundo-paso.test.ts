@@ -3,6 +3,7 @@
 // Coddvisor y la lista pública sin cuenta (RF-TAL-03 a 07). La carrera de dos
 // publicaciones a la vez va en carreras/, sobre PostgreSQL de verdad.
 
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
@@ -118,6 +119,7 @@ const publicar = (g: Negocio, id: string, opId = crypto.randomUUID()) =>
 
 /** Aprueba en la base el primer aviso del negocio, como lo haría el equipo. */
 async function aprobarPrimero(g: Negocio) {
+  await consultar(MIRAR_RAZONES_SOCIALES);
   const equipo = await personaDelEquipo();
   const cola = (await (await equipo.pedir("/api/equipo/talento/revisiones")).json()) as {
     casos: { id: string }[];

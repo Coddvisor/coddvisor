@@ -79,5 +79,6 @@
   "20270108100000_mirada_de_la_razon_social.sql": "129bcbe059fc7c070ef87bb2772bd6fe0c107fdfb1f6bd889337c04438b03139",
   "20270108110000_corregir_el_identificador.sql": "bda245f418c674e6bfc69391e240e327a4442e842bacf9b910f331b7115227f0",
   "20270108120000_razon_social_del_padron.sql": "b841063728e05cb4a4f6ff20366f4c25af46cc5d38e4726caf2ba73c00276e2d",
-  "20270108130000_razon_social_en_lo_publicado.sql": "b570e44d8ec30b170ff0b1d36c48606b3ac04cd82dd4faf632fc73da2ce5d152"
+  "20270108130000_razon_social_en_lo_publicado.sql": "b570e44d8ec30b170ff0b1d36c48606b3ac04cd82dd4faf632fc73da2ce5d152",
+  "20270108140000_el_equipo_ve_la_razon_social.sql": "6d9a5ab1ec8dffae7c3ed947eff99cb526df7e4b4ded4b292f372e146c17558b"
 }

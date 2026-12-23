@@ -169,6 +169,17 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   // Retirar por un reporte: el mismo cuidado.
   const segundo = "Ayudante que se reporta";
   const aviso = await mandarAPublicar(duena, segundo);
+  // Aprobar espera a la razón social de la empresa: hasta la carga del día no hay botón, y la tarjeta dice por qué.
+  await page.goto(`/equipo/${await casoDe(segundo)}`);
+  const aprobar = page.getByRole("button", { name: texto("talento.equipo.aprobar") });
+  await expect(page.getByText(texto("talento.equipo.empresa.sin_mirar"))).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.espere"))).toBeVisible();
+  await expect(aprobar).toHaveCount(0);
+  await alServidor("/__prueba/razones-sociales", {});
+  await page.reload();
+  await expect(page.getByText("EMPRESA INVENTADA S.A.C.")).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.comparar"))).toBeVisible();
+  await expect(aprobar).toBeVisible();
   const aprobado = await api(
     page,
     `/api/equipo/talento/revisiones/${await casoDe(segundo)}/resolver`,
@@ -200,6 +211,7 @@ test("EX-08 y RF-TAL-06: la revisión es una tabla con cada estado y su ícono, 
   const puesto = "Ayudante que espera en la tabla";
   const duena = await duenaConNegocio(browser, PERSONAS.duenaTablaDeRevision);
   await mandarAPublicar(duena, puesto);
+  await alServidor("/__prueba/razones-sociales", {});
   await duena.context().close();
   await entrarComo(page, PERSONAS.equipoTablaDeRevision);
   await alServidor("/__prueba/equipo", {

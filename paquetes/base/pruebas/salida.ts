@@ -628,6 +628,8 @@ export async function funcionesDeLaApp(db: PGlite): Promise<Firma[]> {
  * se le busque el camino feliz o se diga aquí por qué no lo tiene.
  */
 export const NO_RESPONDEN: Readonly<Record<string, string>> = {
+  "empleo.corregir_identificador_tributario":
+    "RF-TAL-02 (R29): solo la responde el negocio que no envió ningún aviso, y los dos del recorrido ya enviaron el suyo (CV114). Su camino feliz, su rechazo por cuenta y su repetición los prueban corregir-el-ruc.test.ts y carreras/corregir-el-ruc.test.ts del servidor. No devuelve nada: escribe solo en el negocio abierto.",
   "empleo.equipo_ve":
     "RF-TAL-25 y la decisión 6 de R13: responde nada solo a la persona del equipo abierta en Talento con un rol que ve la parte que se le pasa; el barrido no le pasa una parte. Su camino feliz y su rechazo los prueban panel-del-equipo-fugas.test.ts y panel-del-equipo.test.ts del servidor. No lee ni escribe nada: es del plano de control.",
   "empleo.lo_anotado":

@@ -255,6 +255,11 @@ Equipo: `GET /api/equipo/talento/revisiones`,
 `POST /api/equipo/talento/negocios/{negocio}/locales/{local}/direccion`
 (marca o revoca la dirección del local, `{verificada}`).
 
+El caso del primer aviso de una empresa trae `empresa` (R29): su RUC, su razón
+social y cuándo la miró la carga del padrón. Hasta que la mire, aprobar
+responde 409 (`talento.errores.falta_razon_social`, CV115); no publicar no
+espera. De una persona natural, `empresa` es siempre null.
+
 ## El padrón en el inventario de datos personales (R9, 16-dic-2026)
 
 Un RUC que empieza con 10 lleva el DNI de su dueño, así que lo guardado del

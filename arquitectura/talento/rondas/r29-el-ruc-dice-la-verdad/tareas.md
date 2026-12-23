@@ -64,12 +64,12 @@ de cada duda. Esperan a que el plan se una a `main`.
   Hecho cuando: pasan «la ficha de una empresa muestra su razón social y la de
   una persona natural ningún nombre» y «la carga cambia la razón social y la
   ficha publicada la muestra cambiada». (hecha por FA, 2026-12-22)
-- [ ] T10 El caso del primer aviso de una empresa trae el RUC y la razón social,
+- [x] T10 El caso del primer aviso de una empresa trae el RUC y la razón social,
   y aprobar espera a que la carga la mire. Necesita: T8. Cumple: RF-TAL-06.
   Hecho cuando: pasan «el caso trae RUC y razón social», «antes de la mirada,
   aprobar se niega y el panel dice por qué», «mirada y sin poder leerse, se
   aprueba mirando la consulta de la SUNAT» y «la lista de negocios sigue sin
-  RUC ni razón social».
+  RUC ni razón social». (hecha por FA, 2026-12-22)
 - [x] T11 El campo «Razón social» pasa a «Nombre de su negocio». Cumple:
   RF-TAL-02.
   Hecho cuando: la prueba de la pantalla de registrar con su texto nuevo pasa. (hecha por FA, 2026-12-22)

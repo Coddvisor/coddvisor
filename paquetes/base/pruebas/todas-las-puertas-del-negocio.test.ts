@@ -125,6 +125,7 @@ const DE_OTRO_LADO: Record<string, string> = {
   cerrar_aviso: "el negocio, sobre su aviso: no entrega postulaciones",
   guardar_aviso: "el negocio, sobre su aviso: no entrega postulaciones",
   publicar_aviso: "el negocio, sobre su aviso: no entrega postulaciones",
+  corregir_identificador_tributario: "la dueña, sobre su RUC: no entrega postulaciones",
   revisar_permiso: "revisa un permiso: no entrega filas",
   leer_caso: "el equipo de Coddvisor",
   resolver_revision: "el equipo de Coddvisor",
