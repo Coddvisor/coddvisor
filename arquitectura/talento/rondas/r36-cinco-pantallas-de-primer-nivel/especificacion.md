@@ -275,13 +275,16 @@ Ninguna.
     achicarlos a 40 px. En menos de 400 px, quien contrata abre su cuenta
     desde la barra de abajo. En menos de 360 px, todos, y quien contrata
     tampoco ve «Buscar».
-  - «Reportar este aviso» abre en la maqueta el diálogo con los motivos y los
-    textos que ya están en el catálogo (RF-TAL-17). En la web ya lo trae R12
-    (T55), como dice arriba.
+  - «Reportar este aviso» abre en la maqueta el mismo diálogo que R12 ya puso
+    en la web (T55): los textos del catálogo, los motivos en píldoras y ningún
+    botón ámbar dentro (RF-TAL-17).
+  - «Apariencia» (R35) va en Mi cuenta con negocio y sin él, antes de
+    «Escríbanos», que solo está en la maqueta.
   - Los botones que en el sistema borran los datos o cierran la cuenta dicen,
     en la maqueta, que no se borró ni se cerró nada.
   - El registro de la maqueta manda a «Sus locales» para sumar los demás,
     porque ahí están en la maqueta. En la web se suman en «Su equipo», y T12
     lo dice así, como el lienzo.
   - El total de Quienes postulan cuenta también la postulación de quien mira,
-    igual en la bajada, en «Todos», en Mis avisos y en Inicio.
+    igual en la bajada, en «Todos», en Mis avisos y en Inicio. En «Columnas»,
+    donde no tiene tarjeta, una línea debajo dice que una más es suya.
