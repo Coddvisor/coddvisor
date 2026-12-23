@@ -433,7 +433,7 @@ describe("ui-web: los componentes del catálogo", () => {
     }
   });
 
-  it("EX-18: el botón discreto no se puede escribir sin su ícono: es lo que dice que se toca", () => {
+  it("EX-18: el botón discreto no se puede escribir sin su ícono, que es lo que dice que se toca, ni a todo el ancho", () => {
     // Lo frena el compilador (`tipos`): si un día dejara de hacerlo, sobraría la marca y la revisión fallaría.
     // Con el enlace del enrutador no lo ve: eso lo mira herramientas/pantallas-sin-estilos.test.ts.
     // @ts-expect-error El discreto sin ícono no existe.
@@ -444,8 +444,15 @@ describe("ui-web: los componentes del catálogo", () => {
         Libro
       </BotonEnlace>
     );
+    const aTodoElAncho = (
+      // @ts-expect-error Ni a todo el ancho: mide lo de su palabra.
+      <Boton intent="discreto" ancho="completo" icono={<IconoSalir />}>
+        Salir
+      </Boton>
+    );
     assert.isObject(sinIcono);
     assert.isObject(enlaceSinIcono);
+    assert.isObject(aTodoElAncho);
     // Los demás siguen con su ícono opcional.
     assert.isObject(<Boton intent="enlace">Cancelar</Boton>);
   });
