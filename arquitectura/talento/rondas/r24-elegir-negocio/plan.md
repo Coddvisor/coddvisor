@@ -315,6 +315,60 @@ a la vista; la segunda, la maqueta y las pantallas.
   como hoy. Esta ronda no lo cambia: es de quien busca trabajo. El mismo
   control lo cerraría si se decide.
 
+## Lo que encontró el arquitecto (23-dic-2026)
+
+La T1. El subagente `arquitecto` contrastó el plan con `main` (964f3a2d) y otro
+agente revisó cada punto. Ninguna decisión aprobada cambia. Lo que sigue
+precisa cómo se construye; donde dice otra cosa que el texto de arriba, vale
+esto.
+
+- **El arreglo de la entrada va primero.** La rama
+  `claude/angry-margulis-e22d6b` hace que cualquier ruta de negocio pueda
+  anotar el único negocio de quien recién entra (`lectorConSuNegocio`, en
+  `unico-negocio.ts`). Cambia los mismos archivos que la solicitud 1. T3, T4 y
+  T5 empiezan cuando esté en `main`.
+- **Decisión 4 (T5, T6).** Con la opción nueva, `exigirLaPestana` mira los
+  encabezados antes de leer la sesión; hoy la lee primero (`pestana.ts:65-69`).
+  Si no llegan, pasa sin leer nada: leerla anotaría un negocio en un pedido que
+  nació en otra página. Si llegan, compara con la sesión ya resuelta
+  (`sesionConNegocio`), o quien tiene un solo negocio y la sesión todavía vacía
+  recibiría un 409.
+- **Decisión 5 (T4).** Publicar lee la sesión tres veces. Lo que se recuerda
+  tiene que incluir el negocio recién anotado, no solo la sesión cruda, y se
+  guarda aparte por cada aplicación.
+- **El orden después del tope del cuerpo es obligatorio** (T4, T6), no una
+  costumbre: si el cuerpo llega sin su largo, el tope arma un pedido nuevo y lo
+  recordado antes se pierde. Comprobado en Node; en la función publicada (Deno)
+  falta comprobarlo.
+- **Decisión 1 (T3).** Se cuentan los negocios que devuelve
+  `negociosDeLaCuenta`. `unicoNegocio` responde vacío tanto con ninguno como
+  con dos.
+- **Decisión 2 (T12, T14).** Falta en la lista
+  `/avisos/<número>/postulaciones/<número>`, que llegó con R12: son siete
+  pantallas de negocio y Mi cuenta. `/postulaciones/<número>` se queda, porque
+  lleva a la nueva. Cada cargador pasa la dirección completa que se abrió, no
+  la de su ruta: en la ficha corren dos a la vez. También la recibe
+  `aOtraPagina` (`postulaciones.tsx`).
+- **Decisión 6 (T10, T18, T21).** En el teléfono, la ficha vive ahora en un
+  panel modal: el aviso de dos pestañas se ve y se toca encima de él.
+- **Decisión 6 (T18).** En Postulantes el 409 llega por tres caminos: la página
+  de error al entrar, dentro de la ficha al tocar una fila y en la lista del
+  teléfono. Los tres reconocen la clave
+  `identidad.errores.otro_negocio_activo`, no el número, y vuelven a leer
+  después de «Seguir en».
+- **Decisión 6 (T19).** Se conserva el vaciado de lo guardado al volver a la
+  pestaña (`al-volver.ts:75-80`) y se quita solo la relectura.
+- **Decisión 7 (T17).** El enrutador guarda la página que se deja: se vacía
+  después de salir de ella. Si «Ir a» se toca estando ya en Mis avisos, esa
+  página se relee sin mostrar lo anterior.
+- **Decisión 9 (T7).** Ni R30 ni la T17 de «Entrar con Google» traen los
+  encabezados: los escribe esta ronda. La S2 de R32 (#679) cambia los mismos
+  dos archivos (`paquetes/cliente-web/cliente.ts` y
+  `aplicaciones/talento/src/cliente.ts`): no se construyen a la vez.
+- **R36** tiene su plan en `main`, no su código. Va a cambiar Mi cuenta y el
+  marco: la que llegue segunda suma lo de la otra, con un solo botón principal
+  (EX-10).
+
 ## Qué no cambia
 
 - Quien trabaja en un solo negocio entra directo, y no ve lista ni nombre

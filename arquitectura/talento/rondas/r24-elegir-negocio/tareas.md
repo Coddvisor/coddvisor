@@ -9,11 +9,12 @@ plan, aprobado el 23-dic-2026, esté en `main`.
 
 ## Solicitud 1: el servidor y el cliente
 
-- [ ] T1 Pasar el plan por el subagente `arquitecto` y mirar qué cambió en
+- [x] T1 Pasar el plan por el subagente `arquitecto` y mirar qué cambió en
   `main` desde el 22-dic-2026: R30 (#671) en el cliente y la T17 de «Entrar
   con Google». Lo que cambie una decisión se escribe en el plan y se vuelve a
   aprobar. Cumple: RNF-SEG-01.
   Hecho cuando: el plan dice qué encontró el arquitecto y qué se hizo.
+  (hecha por FA, 2026-12-23)
 - [ ] T2 `GET /api/negocios` en su propio montaje, que `rutasDeLaSesion`
   reutiliza, y montada en Talento. Prueba primero: «con dos negocios vienen
   los dos, con el rol de cada uno y el último usado primero, también después
@@ -30,18 +31,22 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   hoy. Necesita: T1. Cumple: RF-TAL-02.
   Hecho cuando: esas pruebas pasan, con la carrera en `pruebas/carreras/`.
 - [ ] T4 `lectorDeSesion` lee la sesión una sola vez por pedido, también entre
-  dos lectores de la misma aplicación (plan, decisión 5). Prueba primero: «dos
-  llamadas en el mismo pedido, desde dos lectores, hacen una consulta; en el
-  pedido siguiente a una baja, ya no entra». Necesita: T1. Cumple: RNF-SEG-01,
-  RF-TAL-18.
+  dos lectores de la misma aplicación, y recuerda el negocio recién anotado
+  (plan, decisión 5 y «Lo que encontró el arquitecto»). Empieza cuando el
+  arreglo de la entrada esté en `main`. Prueba primero: «dos llamadas en el
+  mismo pedido, desde dos lectores, hacen una consulta; en el pedido siguiente
+  a una baja, ya no entra; publicar como primer pedido de una sesión nueva, con
+  un solo negocio, lee una vez y anota una vez». Necesita: T1. Cumple:
+  RNF-SEG-01, RF-TAL-18.
   Hecho cuando: esa prueba pasa y también las de elegir, abrir un negocio y
   aceptar una invitación.
 - [ ] T5 `exigirLaPestana` con la opción de comparar solo si los encabezados
-  llegan. Prueba primero: «sin encabezados pasa; con otro negocio, 409; con
-  otra persona, 409 con su texto; sin la opción, faltar sigue siendo 400».
-  Necesita: T4. Cumple: RNF-SEG-01.
-  Hecho cuando: esa prueba pasa y las que ya tenía el sistema de gestión
-  siguen igual.
+  llegan. Prueba primero: «sin encabezados pasa y no lee la sesión; con otro
+  negocio, 409; con otra persona, 409 con su texto; con un solo negocio y la
+  sesión vacía, el encabezado de ese negocio pasa; sin la opción, faltar sigue
+  siendo 400». Necesita: T4. Cumple: RNF-SEG-01.
+  Hecho cuando: esa prueba pasa y las que ya tenía el sistema de gestión siguen
+  igual.
 - [ ] T6 Montarla en Talento, después del tope del cuerpo, con sus rutas libres
   anotadas; lo no anotado es de negocio (plan, decisión 4). Prueba primero:
   «con otro negocio, invitar, sumar un local, guardar y publicar un aviso y
@@ -86,7 +91,7 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   Hecho cuando: la revisión de textos pasa y ninguna pantalla nueva escribe un
   texto a mano.
 - [ ] T12 El regreso con lista cerrada en `src/negocio.ts`, y los cargadores
-  que dicen qué pantalla se pidió. Prueba primero: «acepta las seis pantallas
+  que dicen qué pantalla se pidió. Prueba primero: «acepta las siete pantallas
   de negocio y Mi cuenta; con otra dirección, otro sitio o un
   número mal escrito va a `/avisos`», y otra que recorre las rutas de negocio y
   exige que estén en la lista. Necesita: T9. Cumple: RF-TAL-02.
