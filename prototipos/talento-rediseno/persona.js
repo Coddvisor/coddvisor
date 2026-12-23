@@ -93,6 +93,7 @@
   const cifra = (n) => `<b class="cifra">${Math.trunc(n).toLocaleString('en-US')}</b><small>.${(n % 1).toFixed(2).slice(2)}</small>`;
   const monto = (o) => `<span class="op__monto"><small>S/</small> ${cifra(o.min)}${o.max ? ` <small>a</small> ${cifra(o.max)}` : ''} <small>${C.POR[o.por]}</small></span>`;
   const detalleDe = (o) => `${o.horasSemana ? `${C.jornada(o.horasSemana, o.dias)}, ` : ''}para ${o.personas === 1 ? '1 persona' : `${o.personas} personas`}`;
+  const opsDe = (lista) => `<ul class="ops">${lista.map((o) => `<li class="op">${monto(o)}<span class="op__detalle">${detalleDe(o)}</span></li>`).join('')}</ul>`;
   const publicado = (a) => C.frase(-a.hace, { hoy: 'Publicado hoy', ayer: 'Publicado ayer', otro: (f) => `Publicado el ${f}` });
   // Como C.tarjetaAviso, no dice qué negocio está detrás (RF-TAL-07).
   C.tarjetaTrabajo = (a) => {
@@ -106,7 +107,7 @@
       <div class="av-cap__cab"><h3 class="av__puesto"><a href="#aviso-${a.id}" data-id="${a.id}">${esc(a.puesto)}</a></h3>
         <p class="av-cap__donde"><span>${ic('pin', 'ic-16')}<b>${esc(C.donde(C.lugar(a)))}</b></span><span>${esc(oficioDe(a.oficio)?.t || a.area)}</span></p>
         ${E.rol === 'persona' ? `<div class="av__acc"><button class="btn-ico" data-accion="guardar" data-id="${a.id}" aria-pressed="${guardado}" aria-label="${guardado ? 'Quitar de guardados' : 'Guardar el aviso'}">${ic('corazon')}</button></div>` : ''}</div>
-      <ul class="ops">${opcionesDe(a).map((o) => `<li class="op">${monto(o)}<span class="op__detalle">${detalleDe(o)}</span></li>`).join('')}</ul>
+      ${opsDe(opcionesDe(a))}
       ${senal.length ? `<div class="av__senal">${senal.join('')}</div>` : ''}
       <p class="av-cap__pie"><span>${publicado(a)}</span><span class="av-cap__ver" aria-hidden="true">Ver el aviso${ic('der', 'ic-16')}</span></p>
     </article>`;
@@ -202,7 +203,7 @@
         </div>
         <aside class="det-cap__der">
           <section class="det__opciones" aria-labelledby="op-t"><h2 id="op-t">Opciones de pago</h2><p class="chico medio">${opcionesDe(a).length > 1 ? 'Usted elige la opción al postular.' : 'Esto es lo que paga el puesto.'}</p>
-            <ul class="ops">${opcionesDe(a).map((o) => `<li class="op">${monto(o)}<span class="op__detalle">${detalleDe(o)}</span></li>`).join('')}</ul></section>
+            ${opsDe(opcionesDe(a))}</section>
           <div class="pie-det">${accion}</div>
           ${notas}
         </aside>

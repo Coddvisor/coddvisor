@@ -114,15 +114,9 @@
   // RF-TAL-40: Mis avisos trae una página y «Ver más avisos» hasta el último. Ya no se corta en silencio ni se filtra por
   // situación (Abiertos, Por vencer, Cerrados, Todos): el estado de cada aviso se lee en su fila, y filtrar Mis avisos y sus
   // cifras está fuera de R31. Del más nuevo al más viejo, como hoy; un aviso recién publicado sale arriba.
-  let mostrados = 0; // cuántos lleva a la vista quien pidió «Ver más»; 0 es la primera página
-  let aEnfocar = ''; // la primera fila que trajo «Ver más»: el foco sigue ahí
   const ordenados = () => [...misAvisos()].sort((x, y) => x.hace - y.hace);
-  // Al salir de Mis avisos, la próxima vez que se abre vuelve a su primera página (nucleo.js corre antes y dibuja primero).
-  window.addEventListener('hashchange', () => { if (C.leer().ruta !== 'mis-avisos') mostrados = 0; });
   C.V['mis-avisos'] = () => {
     const E = C.E, todos = ordenados(), p = plan();
-    const pagina = D.paginaDeAvisos, vistos = Math.max(mostrados, pagina);
-    const lista = todos.slice(0, vistos);
     // Sin ningún aviso (no es un filtro sin resultados), la pantalla enseña qué hacer: el ícono, lo que verá aquí y
     // «Publicar un aviso» como su primer paso y su única acción principal, así que el encabezado no la repite
     // (EX-10, EX-14, RF-TAL-06). Es la misma forma que `Vacio` en producción (regla 4 de arquitectura/talento/CLAUDE.md,
@@ -143,21 +137,14 @@
         ${C.barraMeta(E.usadas, p.publicaciones, 'Publicaciones usadas')}
         <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
           <thead><tr><th>Aviso</th><th>Postulantes</th><th class="ocultar-cel">Vistas</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
-          <tbody>${lista.map(filaAviso).join('')}</tbody>
+          <tbody>${C.aLaVista(todos, D.paginaDeAvisos).map(filaAviso).join('')}</tbody>
         </table></div></div>
-        ${todos.length > vistos ? `<div class="ver-mas"><button class="btn btn-3" data-accion="mas-avisos">Ver más avisos</button></div>` : ''}
+        ${C.verMas(todos, D.paginaDeAvisos, 'mas-avisos', 'Ver más avisos')}
       </div>`,
-      despues: (raiz) => { if (aEnfocar) { raiz.querySelector(`tbody a[href="#postulantes-${aEnfocar}"]`)?.focus(); aEnfocar = ''; } },
+      despues: (raiz) => C.enfocarLaNueva(raiz, (id) => `tbody a[href="#postulantes-${id}"]`),
     };
   };
-  Object.assign(C.A, {
-    'mas-avisos': () => {
-      const antes = Math.max(mostrados, D.paginaDeAvisos);
-      mostrados = antes + D.paginaDeAvisos;
-      aEnfocar = ordenados()[antes]?.id || '';
-      C.render();
-    },
-  });
+  Object.assign(C.A, { 'mas-avisos': () => C.traerMas(ordenados(), D.paginaDeAvisos) });
 
   // ---------- Postulantes: la bandeja ----------
   function ficha(p, a) {

@@ -198,6 +198,23 @@
   C.ancho = () => document.getElementById('marco').clientWidth;
   C.reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // ---------- «Ver más»: una página de la lista y el botón que trae la siguiente ----------
+  // hasta: cuántas lleva a la vista quien lo pidió. enfocar: la primera que trajo el último toque; el foco sigue ahí.
+  // Al ir a otra pantalla o a otro filtro se vuelve a la primera página: C.render lo olvida antes de dibujar.
+  const PRIMERA = { hasta: 0, enfocar: '' };
+  let pagina = PRIMERA;
+  C.aLaVista = (lista, tamano) => lista.slice(0, Math.max(pagina.hasta, tamano));
+  C.verMas = (lista, tamano, accion, texto) => (lista.length > Math.max(pagina.hasta, tamano) ? `<div class="ver-mas"><button class="btn btn-3" data-accion="${accion}">${texto}</button></div>` : '');
+  C.traerMas = (lista, tamano) => {
+    const antes = Math.max(pagina.hasta, tamano);
+    pagina = { hasta: antes + tamano, enfocar: lista[antes]?.id || '' };
+    C.render();
+  };
+  C.enfocarLaNueva = (raiz, selectorDe) => {
+    if (pagina.enfocar) raiz.querySelector(selectorDe(pagina.enfocar))?.focus();
+    pagina = { ...pagina, enfocar: '' };
+  };
+
   // Píldoras: un selector de pocas opciones con una marca que viaja.
   C.pildoras = (nombre, opciones, elegida, { leyenda = nombre, cambio = '' } = {}) =>
     `<fieldset class="pildoras"${cambio ? ` data-cambio="${cambio}"` : ''}><legend>${C.esc(leyenda)}</legend>${opciones
@@ -394,7 +411,7 @@
   }
 
   // ---------- Pintar ----------
-  let rutaAnterior = '';
+  let rutaAnterior = '', lugarAnterior = '';
   const app = () => document.getElementById('app');
   const rollo = () => { const a = app(); const r = a.querySelector('[data-rollo]'); if (!r) return null; return r.scrollHeight > r.clientHeight + 1 || getComputedStyle(r).overflowY === 'auto' ? r : a.querySelector('.shell-v') || r; };
   C.render = () => {
@@ -405,6 +422,8 @@
     const misma = clave === rutaAnterior;
     const antes = misma ? rollo() : null;
     const y = antes ? antes.scrollTop : 0;
+    const lugar = `${ruta}-${param}-${E.rol}`;
+    if (lugar !== lugarAnterior) { pagina = PRIMERA; lugarAnterior = lugar; }
     let v;
     try { v = C.V[ruta](param); } catch (err) {
       console.error(err);
