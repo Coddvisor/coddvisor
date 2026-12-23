@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
+Aprobó: FA, 2026-12-23
 
 Lo armó la sesión leyendo el código de `main` del 23-dic-2026. La regla de la base se ensayó en
 una copia fuera del repositorio, con PGlite y todas las migraciones («Lo que se ensayó»). La

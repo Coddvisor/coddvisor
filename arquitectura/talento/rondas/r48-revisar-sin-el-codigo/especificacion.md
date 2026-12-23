@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-TAL-06, RF-TAL-14, RF-TAL-24, RF-TAL-25, RF-TAL-47, RF-TAL-52, RF-TAL-54, RF-NEG-15, RNF-USA-01, EX-04
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 
@@ -166,9 +167,11 @@ Ninguna abierta.
 - ¿Y para administrar o dar accesos? El código sigue siendo obligatorio. FA, 2026-12-23.
 - ¿Cuánto vale entrar con Google? 12 horas. FA, 2026-12-23.
 - ¿Hasta cuándo? Hasta antes de abrir Talento al público. FA, 2026-12-23.
-- Leer los mensajes de «Escríbanos» no estaba en lo que se preguntó. La sesión lo deja con
-  el código, porque es lo único de la revisión que nombra a una persona y su correo.
-  2026-12-23.
+- Leer los mensajes de «Escríbanos» no estaba en lo que se preguntó. La sesión propuso
+  dejarlo con el código, porque es lo único de la revisión que nombra a una persona y su
+  correo. FA, 2026-12-23.
+- ¿Se acepta que quien administra y no tiene su app lista quede expuesto hasta que RF-NEG-15
+  esté construido? Sí: ya pasa hoy. FA, 2026-12-23.
 - «Estrenar el segundo paso» (RF-NEG-15) dice que el panel no se abre hasta que otra persona
   confirma la app. Vale para lo que pide el código. Lo que se abre con Google no usa ninguna
   app. Una cuenta con un caso abierto no entra al panel por ningún camino. 2026-12-23.
