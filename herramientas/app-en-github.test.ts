@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assert, describe, it } from "vitest";
 
@@ -228,29 +228,113 @@ describe("RNF-PRO-08: la verificación espera al trabajo de Android", () => {
 describe("RNF-PRO-08: el flujo del iPhone", () => {
   const ruta = ".github/workflows/app-iphone.yml";
   const iphone = existsSync(join(raiz, ruta)) ? leer(ruta) : "";
+  /** Cuándo arranca: desde «on:» hasta «permissions:». */
+  const al = iphone.slice(iphone.indexOf("\non:"), iphone.indexOf("\npermissions:"));
+  /** Lo que captura un patrón cada vez que aparece en un texto. */
+  const capturas = (texto: string, patron: RegExp): string[] =>
+    [...texto.matchAll(patron)].flatMap(([, captura]) => (captura === undefined ? [] : [captura]));
+  /** Las rutas de una solicitud que lo arrancan, como las escribe el flujo. */
+  const rutas = capturas(al, /^ {6}- (\S+)$/gm);
 
-  it("RNF-PRO-08: corre a mano y en la solicitud que cambia olas.json, y en nada más", () => {
+  it("RNF-PRO-08: corre a mano y en la solicitud que cierra una ola o cambia la app, sus versiones, el flujo o el programa que corre los flujos, y en nada más", () => {
     assert.notStrictEqual(iphone, "", `falta ${ruta}`);
-    const al = iphone.slice(iphone.indexOf("\non:"), iphone.indexOf("\npermissions:"));
-    assert.match(al, /^ {2}workflow_dispatch:/m);
-    assert.match(
+    const esperadas = [
+      "arquitectura/requerimientos/olas.json",
+      "aplicaciones/movil/**",
+      "pnpm-lock.yaml",
+      ruta,
+      "herramientas/flujos-en-el-aparato.mjs",
+      "herramientas/flujos-en-el-aparato.ts",
+      "herramientas/flujos-corridos.ts",
+      "herramientas/corridas-de-flujos.json",
+    ];
+    // El bloque entero, letra por letra: ni otro evento, ni otra clave de
+    // «pull_request:» (types, branches), ni una ruta escrita de otra forma.
+    assert.strictEqual(
       al,
-      /^ {2}pull_request:\n {4}paths:\n {6}- arquitectura\/requerimientos\/olas\.json\n/m,
+      [
+        "",
+        "on:",
+        "  workflow_dispatch:",
+        "  pull_request:",
+        "    paths:",
+        ...esperadas.map((una) => `      - ${una}`),
+        "",
+      ].join("\n"),
     );
-    assert.notMatch(al, /push:|schedule:/);
+    assert.deepStrictEqual(rutas, esperadas);
+  });
+
+  it("RNF-PRO-08: cada ruta que lo arranca existe: una lista vieja lo dejaría sin correr", () => {
+    assert.isAbove(rutas.length, 0);
+    for (const una of rutas) {
+      assert.isTrue(existsSync(join(raiz, una.replace(/\/\*\*$/, ""))), `no existe ${una}`);
+    }
+  });
+
+  it("RNF-PRO-08: el programa que corre y lo que ese programa lee también lo arrancan", () => {
+    /** Si un archivo cae en alguna ruta: la ruta entera, o lo de adentro de «carpeta/**». */
+    const arranca = (archivo: string) =>
+      rutas.some((una) =>
+        una.endsWith("/**") ? archivo.startsWith(una.slice(0, -2)) : archivo === una,
+      );
+    /** Lo que un programa lee: sus imports, de corrido, y los JSON que nombra. */
+    const loQueLee = (programa: string, vistos = new Set<string>()): Set<string> => {
+      if (vistos.has(programa)) return vistos;
+      vistos.add(programa);
+      const texto = leer(programa);
+      for (const relativa of capturas(texto, /\b(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+)"/g)) {
+        const leido = posix.join(posix.dirname(programa), relativa);
+        if (leido.endsWith(".json")) vistos.add(leido);
+        else loQueLee(leido, vistos);
+      }
+      for (const json of capturas(texto, /"(herramientas\/[\w./-]+\.json)"/g)) vistos.add(json);
+      return vistos;
+    };
+    const programas = capturas(iphone, /node (herramientas\/[\w./-]+)/g);
+    assert.isAbove(programas.length, 0);
+    for (const programa of programas) {
+      const leidos = [...loQueLee(programa)];
+      assert.isAbove(leidos.length, 1, programa);
+      for (const leido of leidos) assert.isTrue(arranca(leido), `${programa} lee ${leido}`);
+    }
   });
 
   it("RNF-PRO-08: corre en macOS, compila para el simulador y corre los mismos flujos", () => {
-    assert.match(iphone, /runs-on: macos-/);
+    // Una imagen con su número, no «latest»: el flujo no cambia de máquina solo.
+    assert.match(iphone, /^ {4}runs-on: macos-\d+$/m);
     assert.match(iphone, /PLATAFORMA: ios/);
     assert.match(iphone, /xcrun simctl boot/);
     assert.match(iphone, /node herramientas\/flujos-en-el-aparato\.mjs ios/);
   });
 
+  it("RNF-PRO-08: elige el Xcode más nuevo antes de compilar, y frena con un mensaje si es viejo para la app", () => {
+    // La tabla de versiones de Expo pide Xcode 26.4 o más nuevo. Con el 26.3, el
+    // más nuevo de macos-15, la compilación falla a los 3 minutos con un error
+    // de Swift que no dice nada de esto: el flujo lo comprueba antes y lo dice.
+    const elige = iphone.indexOf('sudo xcode-select -s "$xcode"');
+    const comprueba = iphone.indexOf('sort -V | head -1)" != "$minimo"');
+    const compila = iphone.indexOf("run construir");
+    assert.isAbove(elige, 0, "falta el paso que elige el Xcode");
+    assert.isAbove(comprueba, 0, "falta comprobar que el Xcode alcanza");
+    assert.isBelow(comprueba, elige, "se comprueba antes de elegirlo");
+    assert.isBelow(elige, compila, "el Xcode se elige antes de compilar");
+    assert.match(iphone, /xcode=\$\(ls -d \/Applications\/Xcode_26\*\.app/);
+    assert.match(iphone, /^ {10}minimo=26\.4$/m);
+    assert.match(iphone, /La app pide Xcode \$minimo o más nuevo/);
+    // macos-15 trae hasta el Xcode 26.3: la imagen tiene que ser una más nueva.
+    const macos = Number(/^ {4}runs-on: macos-(\d+)$/m.exec(iphone)?.[1]);
+    assert.isAtLeast(macos, 26, "esta imagen no trae el Xcode que pide la app");
+  });
+
   it("RNF-PRO-08: sin app, dice que no hay app que probar y no hace nada más", () => {
     assert.match(iphone, /\[ -d aplicaciones\/movil \]/);
     assert.match(iphone, /No hay app que probar/);
-    const pasos = iphone.split(/\n {6}- /).slice(1);
+    // Solo los pasos: las rutas de «on:» se escriben con la misma sangría.
+    const pasos = iphone
+      .slice(iphone.indexOf("\n    steps:\n"))
+      .split(/\n {6}- /)
+      .slice(1);
     const pesados = pasos.filter((p) =>
       /pnpm install|construir|simctl|maestro\.zip|flujos-en-el-aparato/.test(p),
     );

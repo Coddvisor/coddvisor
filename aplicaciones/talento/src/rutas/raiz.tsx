@@ -28,12 +28,14 @@ import {
   Pagina,
 } from "@coddvisor/ui-web";
 import { createRootRoute, Outlet, useMatches, useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import logo from "../../../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg";
 import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg";
-import { huellaDe, seguirElRegreso } from "../al-volver.ts";
+import { avisarQueCambia, huellaDe, seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
+import { Cargando } from "../estados.tsx";
+import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import {
   type AccionDelMenu,
   type ClaveDePestana,
@@ -120,7 +122,17 @@ function Disposicion() {
   const { nombre, quien } = raiz.useLoaderData();
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
   useEffect(() => seguirLasVisitas(router), [router]);
-  useEffect(() => seguirElRegreso(router), [router]);
+  // Entró otra cuenta en otra pestaña: hasta que llega lo suyo, no se ve nada de la primera (RF-TAL-10).
+  const [cambiando, setCambiando] = useState(false);
+  useEffect(
+    () =>
+      seguirElRegreso(router, undefined, (si) => {
+        avisarQueCambia(si);
+        if (si) olvidarMensajesAMedias();
+        setCambiando(si);
+      }),
+    [router],
+  );
 
   const menu = menuDeLaRuta(datos, quien);
   const alNavegar = (href: string) => void router.navigate({ to: href });
@@ -205,7 +217,11 @@ function Disposicion() {
       ancho={datos.ancho}
       alNavegar={alNavegar}
     >
-      {datos.portada ? (
+      {cambiando && !datos.diceSiCambio ? (
+        <Pagina ancho={datos.ancho}>
+          <Cargando />
+        </Pagina>
+      ) : datos.portada ? (
         // La página pone su portada y, debajo, su Pagina.
         <Outlet />
       ) : (
