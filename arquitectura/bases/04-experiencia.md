@@ -136,6 +136,16 @@ cabe, se desliza como las demás. (Cambio del 17-dic-2026, decisión de la
 fundadora al revisar Mis avisos; lo pedía la especificación de R12 de
 Talento.)
 
+Una sola lista es distinta en el teléfono: «Quienes postulan», también de
+Talento. En la computadora es una tabla; en el teléfono, o donde su caja sea
+angosta, cada postulación es una fila que se toca entera y dice los mismos
+datos que la tabla: cuándo llegó, en qué va y si ya se abrió. No es una lista
+de tarjetas: las filas van de borde a borde, separadas por una línea. Una
+postulación no es un registro que el negocio anota y no lleva un importe que se
+compare fila con fila; al correr las columnas quedaría escondido justo lo que
+se busca, cuál falta abrir. (Cambio del 23-dic-2026, ronda R36 de Talento,
+aprobada por FA.)
+
 Un registro anulado sigue en su tabla, para que se vea qué pasó, y se
 distingue sin leer. Su estado va en la columna Estado, antes del importe: la
 palabra en su pastilla roja, con su ícono (EX-18). Los demás dicen su estado
@@ -559,8 +569,16 @@ página»; la cabecera que se aparta vive en el sitio, con su prueba en
 Un estado nunca depende solo del color: lleva ícono y texto. Los colores de
 estado (correcto, aviso, error) solo marcan un estado: nunca pintan un botón,
 un título ni un adorno, para que el rojo siempre quiera decir lo mismo. Un
-enlace suelto o dentro de una frase va subrayado; un botón o una tarjeta se
-reconocen por su forma. La tarjeta de lectura del sitio y de la marca (imagen,
+enlace dentro de una frase va subrayado; un botón, una tarjeta o una fila se
+reconocen por su forma. El botón discreto es un ícono con su palabra, sin
+relleno y sin subrayado, de 48 px de alto: se reconoce por su ícono y su alto,
+como una fila. Es para lo que acompaña sin pedir atención, como volver, salir o
+reportar. Sin su ícono no vale: un enlace suelto que solo es una palabra sigue
+subrayado, porque nada más dice que se toca. (Cambio del 23-dic-2026, ronda R36
+de Talento, aprobada por FA. Antes, todo enlace suelto iba subrayado: «Volver»,
+«Salir de su cuenta» y «Reportar este aviso» quedaban como renglones azules
+sueltos, se leían como un menú sin terminar y competían con el botón ámbar.) La
+tarjeta de lectura del sitio y de la marca (imagen,
 etiqueta, título y fecha) no lleva caja: se reconoce por su imagen y su título,
 un solo enlace la cubre entera, y su título se subraya al pasar el puntero y al
 recibir el foco. (Cambio del 12-dic-2026, decisión de la fundadora al refinar
@@ -659,7 +677,11 @@ con usuarios el trato de usted, porque otras aplicaciones peruanas de pagos tute
 - Desde el 4-dic-2026 revisa también, en las hojas de la oficina y de la
   comunidad (`sistema/aplicaciones/servicio/comunidad/pruebas/paginas.test.ts`),
   que nada lleve sombra en reposo (EX-17), que los colores de estado solo
-  marquen un estado y que todo enlace vaya subrayado (EX-18).
+  marquen un estado y que todo enlace vaya subrayado (EX-18). Esas dos hojas no
+  tienen botón discreto. En la maqueta de Talento lo revisa
+  `sistema/herramientas/maqueta-y-requerimientos.test.mjs`: sin subrayado solo
+  pasa lo que lleva su ícono, su palabra y 48 px de alto. (Cambio del
+  23-dic-2026, ronda R36.)
 - Desde el 6-dic-2026, en las mismas dos hojas: que los tiempos sean los de
   `medidas.css`, ninguno de más de 200 ms y con una sola curva; que solo se
   muevan la forma, la opacidad y el color; que todo lo que se desplaza viva
