@@ -40,6 +40,8 @@ construye le dice qué hacer cuando llega.
 | Un caso entra a la cola por un reporte, por un primer aviso o un aviso retirado que vuelve, o por cancelar entrevistas. Ninguno avisa a nadie | `paquetes/base/foto/empleo.sql:1131`, `:4037` y `:4700` |
 | Postular guarda la postulación y su línea de tiempo, y nada más | `paquetes/base/foto/empleo.sql:3738` |
 | Proponer, aceptar y cancelar una entrevista anotan su paso en la línea de tiempo | `paquetes/base/foto/empleo.sql:3838`, `:985` y `:1491` |
+| Una entrevista también se cancela sola: cuando la persona retira su postulación o bloquea al negocio, cuando el negocio le responde y cuando el equipo retira el aviso | `paquetes/base/foto/empleo.sql:4616`, `:1374`, `:4498` y `:4376` |
+| Queda anotado cada vez que alguien del equipo abre la cola | `control.lectura_del_equipo`, en `paquetes/base/foto/control.sql:314` |
 | La cola de trabajos existe y se despierta cada 5 minutos si hay pendientes. La aplicación no puede encolar: solo el rol de los trabajos | `aplicaciones/servidor/src/programar-trabajos.ts:29`; `paquetes/base/migraciones/20261226100000_cola.sql:17` |
 | Un trabajo que falla se intenta 3 veces, con esperas que empiezan en 30 segundos, y después se abandona. No alcanza para un proveedor caído una tarde | `aplicaciones/servidor/src/trabajos.ts:102`, `:251` y `:322` |
 | La cuenta ya tiene un correo que Google dio por verificado, y «Mi cuenta» lo muestra | `paquetes/base/foto/control.sql:132` y `:133`; `aplicaciones/talento/src/rutas/cuenta.tsx:102` |
@@ -52,6 +54,9 @@ construye le dice qué hacer cuando llega.
   detalles y sin enlaces (`../../propuestas/talento-avisos.md`, «Cómo es cada
   canal»). Nunca lleva promociones, y dice que Coddvisor no pide plata, claves
   ni documentos (la misma página, «Cuidados»).
+- Cada correo repite la regla contra las copias falsas: Coddvisor Talento nunca
+  pide dinero ni escribe primero por WhatsApp (`../../propuestas/talento.md`,
+  «Lo que falta antes de construir», punto 17).
 - Nada de píxeles que cuenten quién abrió el correo
   (`../../propuestas/talento.md`, «Lo que falta antes de construir», punto 17).
 - Por WhatsApp, no.
@@ -91,9 +96,9 @@ Las trece preguntas de la brújula (sección 20):
 
    | Clase | A quién | Cuándo |
    |---|---|---|
-   | Hay casos en la cola | Al equipo | Entra un caso y ese integrante no tenía ya un aviso sin atender |
+   | Hay casos en la cola | Al equipo | Entra un caso y no hay ya un aviso sin atender (punto 2) |
    | Tiene postulaciones por responder | Al integrante que revisa postulantes en ese local | Llega una postulación que la lista le muestra |
-   | La entrevista | A la persona, cuando el negocio la propone o la cancela, o cuando la cancela Coddvisor al retirar el aviso. Al negocio, cuando la persona la acepta o la cancela | En los minutos siguientes, a cualquier hora |
+   | La entrevista | A la persona, cuando el negocio la propone o la cancela (también si la cancela al responderle), o cuando la cancela Coddvisor al retirar el aviso o al pausar al negocio (RF-TAL-35, sin construir). Al negocio, cuando la persona la acepta o la cancela | En los minutos siguientes, a cualquier hora |
 
 2. **Se agrupa para no llenar la bandeja.**
    - **Postulaciones:** la primera sale en unos minutos. Las que siguen no
@@ -101,14 +106,21 @@ Las trece preguntas de la brújula (sección 20):
      por responder que llegó después del último correo. Un negocio con tres
      avisos y veinte postulaciones en un día recibe uno, no veinte. Quien
      revisa en dos negocios recibe uno de cada uno.
-   - **La cola del equipo:** igual, y además vuelve a avisar solo después de que
-     alguien abrió la cola o pasaron 24 horas. Un caso más grave que los ya
-     avisados no espera.
+   - **La cola del equipo:** un aviso queda atendido cuando alguien del equipo
+     abre la cola o pasan 24 horas. Hasta entonces, los casos nuevos no mandan
+     otro. **Un reporte grave no espera** ni a que se atienda el anterior ni a
+     la mañana: si llegan dos reportes de posible trata la misma noche, el
+     segundo también avisa. Desde qué gravedad no se espera es un dato. Cada
+     caso avisa así una sola vez, y a lo sumo sale un correo por hora, para que
+     nadie llene la bandeja del equipo reportando aviso tras aviso.
    - **La entrevista** no se agrupa por día, porque tiene fecha. Lo que pasa en
      los mismos minutos sale en un solo correo: si el negocio propone y cancela
-     enseguida, la persona no recibe nada. Hay un tope de correos de entrevista
-     por persona y por día, para que nadie use a Talento para molestar; lo que
-     pase del tope se ve al entrar.
+     enseguida, la persona no recibe nada. Quien busca trabajo tiene un tope de
+     correos de entrevista cada 24 horas, para que nadie use a Talento para
+     molestar. Un solo negocio no puede gastarlo entero: tiene su propio tope,
+     más bajo. Si no, uno que propone y cancela sin parar taparía la entrevista
+     de otro. Lo que pase del tope se ve al entrar. El negocio no tiene tope:
+     solo recibe correos por entrevistas que él propuso.
 
 3. **El correo no dice nada de nadie.** Ni en el asunto, ni en la línea que
    muestra el celular bloqueado, ni en el texto: ningún nombre, puesto,
@@ -123,74 +135,105 @@ Las trece preguntas de la brújula (sección 20):
    | Persona, le proponen | Coddvisor Talento: tiene algo por responder | Tiene algo por responder, y tiene fecha. Entre hoy a Coddvisor Talento y abra Mis postulaciones |
    | Persona, le cancelan | Coddvisor Talento: tiene una novedad | Hay una novedad en Mis postulaciones. Entre a Coddvisor Talento para verla |
 
-   Todos terminan igual: «Este correo no lleva enlaces. Escriba usted
-   talento.coddvisor.com. Coddvisor nunca le pide dinero, claves ni documentos.
-   Si ya no quiere estos avisos, apáguelos en Mi cuenta.» No se puede
-   responder, y lo dice.
+   Todos terminan igual: «Escriba usted talento.coddvisor.com en su navegador.
+   Este correo no le pide dinero, claves ni documentos. Coddvisor Talento nunca
+   le pide dinero ni le escribe primero por WhatsApp. Si ya no quiere estos
+   avisos, apáguelos en Mi cuenta.» No se puede responder, y lo dice. No dice
+   «Coddvisor nunca le pide documentos», porque R27 pide la Ficha RUC, ni «este
+   correo no lleva enlaces», porque algunos programas de correo convierten solos
+   la dirección escrita en uno.
+
+   Lo que no se puede esconder es el remitente: quien mire el celular ve que a
+   esa persona le escribe Coddvisor Talento. Por eso la casilla de quien busca
+   trabajo lo dice (duda 3).
 
 4. **Se mira otra vez justo antes de enviar.** Un correo sale solo si, en ese
    momento, lo que avisa sigue siendo verdad y esa persona todavía lo puede ver.
    No sale si el negocio ya respondió, si la entrevista cambió o ya pasó, si la
-   persona retiró su postulación o bloqueó al negocio, si al integrante le
-   quitaron el permiso o lo suspendieron, o si alguien del equipo ya no lo es.
-   Quien postuló a un aviso y después se sumó al negocio no recibe nada por su
-   propia postulación.
+   persona retiró su postulación o bloqueó al negocio, si el aviso se cerró,
+   venció o lo retiró el equipo y el negocio ya no ve esa postulación, si al
+   integrante le quitaron el permiso o lo suspendieron, si la cuenta está
+   suspendida, o si alguien del equipo ya no lo es. Lo que «espera respuesta» es
+   lo mismo que cuenta Mis avisos (RF-TAL-39), así el correo nunca trae a la
+   dueña a una pantalla vacía. Retirar, bloquear y pedir el olvido dan lo mismo:
+   ningún correo al negocio. Si uno avisara y otro no, el negocio deduciría el
+   bloqueo, que RF-TAL-13 y R28 no le dicen (duda 2). Quien postuló a un aviso y
+   después se sumó al negocio no recibe nada por su propia postulación.
 
 5. **La hora es la del local.** El primer correo de postulaciones de la noche
    espera a la mañana: esa clase sale entre las 8:00 y las 20:00 del huso del
-   local del aviso. La entrevista sale a cualquier hora, porque puede ser para
-   mañana temprano. El equipo no tiene huso guardado: sus horas y su huso son
-   datos de su configuración (duda 5). Las 24 horas se cuentan como horas corridas, no
-   por día del calendario.
+   local del aviso. Si la tanda junta locales con husos distintos, vale el
+   primero que abra. Un reintento también respeta esas horas. La entrevista sale
+   a cualquier hora, porque puede ser para mañana temprano. El equipo no tiene
+   huso guardado: sus horas y su huso son datos de su configuración (duda 5).
+   Las 24 horas se cuentan como horas corridas, no por día del calendario.
 
 6. **Dejar de recibir.** En «Mi cuenta», cada persona prende y apaga cada clase
    que le toca, y ve a qué dirección llegan: la de su cuenta de Google. No se
    escribe otra. Además, el correo trae la baja de un toque que muestran los
-   programas de correo, que funciona sin entrar. Esa baja solo apaga: no
-   prende, no muestra nada de la cuenta y no se activa porque un programa abra
-   el correo para revisarlo. Apagar vale desde ese momento, también para lo que
-   estaba por salir. Lo que se ve dentro de Talento no cambia.
+   programas de correo, que funciona sin entrar. Esa baja apaga solo la clase de
+   ese correo: no prende, no muestra nada de la cuenta y no se activa porque un
+   programa abra el correo para revisarlo. Su dirección no se puede adivinar ni
+   dice de quién es. Apagar vale desde ese momento, también para lo que
+   estaba por salir; lo que ya se le entregó al proveedor no se puede detener.
+   Lo que se ve dentro de Talento no cambia.
 
 7. **Un correo que rebota.** Si el proveedor dice que la dirección no existe, o
    si la persona marcó el correo como no deseado, Talento deja de escribirle a
    esa dirección, a todas sus clases. «Mi cuenta» se lo dice, sin alarma: «No
    pudimos escribirle a su correo. Los avisos siguen aquí, en Talento», con un
    botón para volver a intentar. Un buzón lleno o un servidor apagado no la dan
-   de baja: el proveedor reintenta. Ni el negocio ni la persona del otro lado
+   de baja: el proveedor reintenta. Lo de «no deseado» casi no va a llegar: las
+   cuentas entran con Google, y Gmail no le dice al proveedor quién lo marcó
+   (`../../../propuestas/comunidad-etapa-3.md`). Por eso importan la baja de un
+   toque y los topes. Si la cuenta cambia de dirección, la nueva
+   empieza limpia. Ni el negocio ni la persona del otro lado
    se enteran de un rebote ni de una baja.
 
-8. **Repetir no duplica.** Cada correo tiene una identidad fija: para quién,
-   de qué clase y por qué hecho o por qué tanda. Si la persona repite su pedido
-   con el mismo `op_id`, si dos trabajos corren a la vez o si un trabajo se
-   repite, sale uno solo. Si el proveedor recibió el pedido y la respuesta se
-   perdió, se repite con la misma identidad. Que en ese caso tampoco salga dos
-   veces depende de que el proveedor la reconozca (duda 1); con uno que no, el
-   peor caso es un correo repetido, nunca una postulación o una entrevista
+8. **Repetir no duplica.** Cada correo tiene una identidad fija: para quién, de
+   qué clase y por qué hecho o por qué tanda. Si la persona repite su pedido con
+   el mismo `op_id`, si dos trabajos corren a la vez o si un trabajo se repite,
+   sale uno solo. Si el proveedor recibió el pedido y la respuesta se perdió, se
+   repite con la misma identidad y el mismo texto. Que en ese caso tampoco salga
+   dos veces depende de que el proveedor la reconozca (duda 1); con uno que no,
+   el peor caso es un correo repetido, nunca una postulación o una entrevista
    repetida.
 
 9. **Si el proveedor se cae, Talento sigue.** Postular, proponer y publicar no
    esperan al correo ni fallan por él: lo que hay que avisar se anota junto con
    lo que pasó, o no se anota nada. El correo se reintenta con esperas que
-   crecen, hasta 24 horas. Después se da por no enviado y se dice en los
-   conteos. Cuando el proveedor vuelve no llega una avalancha: vale el punto 4,
-   y sale a lo sumo un correo por persona y clase. Si pasan dos horas sin que
-   salga ninguno habiendo pendientes, el equipo se entera por la vigía de
-   Talento, que avisa por GitHub y no por este correo
-   (`aplicaciones/servidor/src/vigia.ts:3`).
+   crecen, hasta 20 horas: siempre menos de lo que el proveedor recuerda un
+   correo repetido, porque un reintento posterior podría salir dos veces.
+   Después se da por no enviado y se dice en los conteos. Cuando el proveedor
+   vuelve no llega una avalancha: vale el punto 4, y sale a lo sumo un correo
+   por persona, clase y negocio; los de entrevista, uno por cada entrevista que
+   siga en pie. Si hay correos que esperan hace más de dos horas sin salir, la
+   vigía de Talento lo dice: avisa por GitHub y no por este correo
+   (`aplicaciones/servidor/src/vigia.ts:3`). Hoy corre una vez al día, a las
+   6:23 de Lima (`.github/workflows/padron-sunat.yml:51`), y no mira correos: el
+   plan se lo suma. Así, una caída que empieza después puede tardar un día en
+   saberse.
 
 10. **Sin proveedor contratado no sale nada, y nada se junta.** Todo se puede
-    construir y probar antes de contratar, con un correo falso. Mientras falte la
-    llave, Talento no guarda avisos por enviar, y al ponerla no sale nada viejo.
-    El entorno de prueba nunca le escribe a una persona real.
+    construir y probar antes de contratar, con un correo falso. Mientras falte
+    la llave, Talento no guarda avisos por enviar, y al ponerla no sale nada
+    viejo. El entorno de prueba nunca le escribe a una persona real.
 
 11. **Lo que se guarda y quién lo recibe.** El proveedor recibe la dirección, el
-    asunto y el texto genérico: nada más, porque el correo no dice nada más.
-    Entra a la lista de quién recibe datos y al inventario, con su país y
-    cuántos días guarda, y el aviso de privacidad de Talento lo nombra. Las tres
-    cosas van antes del primer correo. No se cuentan aperturas ni toques. Al
-    olvidar a la persona no le sale nada más, y se vacía lo suyo: qué apagó, qué
-    rebotó y qué se le envió. Lo que guarda el proveedor vence en sus días, y el
-    aviso de privacidad lo dice.
+    asunto, el texto genérico y la dirección de la baja, que no dice de quién
+    es. Entra a la lista de quién recibe datos y al inventario, con su país y
+    cuántos días guarda, y el aviso de privacidad de Talento lo nombra: es una
+    versión nueva, que escribe el abogado (RF-TAL-34). Las tres cosas van antes
+    del primer correo. Lo que Talento anota de cada envío también vence (duda
+    4). No se cuentan aperturas ni toques. Al olvidar a la persona no le sale
+    nada más, y se vacía lo suyo: qué apagó, qué rebotó y qué se le envió. Lo
+    que guarda el proveedor vence en sus días, y el aviso de privacidad lo dice.
+
+12. **Restaurar una copia no escribe a nadie.** Al volver a una copia vieja, los
+    correos que en ella estaban por salir se dan por no enviados, y nadie que
+    apagó un aviso, se dio de baja o rebotó después de esa copia vuelve a
+    recibirlo. Es la misma regla que R21 puso para lo olvidado y los accesos
+    quitados (RF-TAL-16).
 
 Ejemplo de un fin de semana, con lo recomendado en las dudas: la dueña de la
 panadería publica su primer aviso el viernes a las 18:00, alguien del equipo
@@ -212,6 +255,8 @@ correo en unos minutos, entra y acepta, y la dueña se entera.
 
 ## Fuera de alcance
 
+- **Volver a recordar** un caso o una postulación que sigue sin atender y ya se
+  avisó. Solo algo nuevo manda otro correo.
 - **Contratar el proveedor, preparar el dominio y poner la llave.** Lo hace FA.
 - **El recordatorio** de una entrevista el día antes (duda 2).
 - **«Me interesa» y el resultado** de la postulación por correo.
@@ -238,17 +283,24 @@ correo en unos minutos, entra y acepta, y la dueña se entera.
 - Una postulación de las 23:00 avisa a las 8:00 del huso del local, con un local
   en un huso distinto al del servidor.
 - A Rosa, que pidió los correos, le proponen una entrevista a las 21:30 y el
-  suyo sale en la vuelta siguiente de los trabajos. Si la cancelan antes de esa vuelta, no sale
-  ninguno.
+  suyo sale en la vuelta siguiente de los trabajos. Si la cancelan antes de esa
+  vuelta, no sale ninguno.
 - Una prueba revisa todos los textos, con datos de personas y negocios
   puestos a propósito, y ninguno aparece en el asunto ni en el cuerpo. Ningún
   correo lleva enlaces, imágenes de fuera ni píxeles.
 - El mismo pedido repetido, y dos trabajos a la vez, dejan un solo correo.
 - Con el proveedor apagado, postular termina bien y no tarda más. Al volver,
-  sale a lo sumo uno por persona y clase, y lo que ya no hace falta no sale.
+  sale a lo sumo uno por persona, clase y negocio, y lo que ya no hace falta no
+  sale.
 - Un rebote definitivo apaga los correos a esa dirección y «Mi cuenta» lo dice.
   Un aviso del proveedor sin firma válida no cambia nada.
 - La baja de un toque apaga sin entrar, y abrir el correo no apaga nada.
+- Dos reportes de posible trata de noche, de dos avisos, mandan los dos su
+  correo, aunque nadie haya abierto la cola.
+- Rosa bloquea al negocio, o retira su postulación, con una entrevista aceptada:
+  en los dos casos el negocio no recibe ningún correo.
+- Tras restaurar una copia no sale ningún correo viejo, y quien se dio de baja
+  después de la copia sigue de baja.
 - Una persona olvidada con un correo por salir no lo recibe, y no queda nada
   suyo de esta ronda.
 - Sin la llave del proveedor, Talento funciona igual y no se junta ningún aviso.
@@ -260,46 +312,62 @@ correo en unos minutos, entra y acepta, y la dueña se entera.
 
 1. [NECESITA ACLARACIÓN: qué proveedor manda los correos. Lo decide y lo
    contrata FA; ninguna sesión contrata. Los hechos están en la tabla de abajo.
-   **Recomendado: Resend.** Es el que ya eligió el sistema para sus
-   invitaciones (`../../../funciones/2026-12-12-dar-acceso-por-invitacion/plan.md`,
-   decisión 5, DR, 12-dic-2026) y el que usa la comunidad: así Coddvisor hace un
-   solo paquete de correo y no suma otra empresa que reciba datos. Reconoce un
-   correo repetido durante 24 horas, que es lo que piden los puntos 8 y 9. Paga:
-   guarda los datos en Estados Unidos, y con 1 000 negocios cuesta unos 20 USD
-   al mes. **Cambia lo decidido el 30-nov-2026,** que nombraba a Amazon SES
+   **Recomendado: Resend.** Es el que ya eligió el sistema para sus invitaciones
+   (`../../../funciones/2026-12-12-dar-acceso-por-invitacion/plan.md`, decisión
+   5, DR, 12-dic-2026) y el que usa la comunidad: así Coddvisor hace un solo
+   paquete de correo y no suma otra empresa que reciba datos. Reconoce un correo
+   repetido durante 24 horas, que es lo que piden los puntos 8 y 9. Paga: guarda
+   los datos en Estados Unidos, y con 1 000 negocios cuesta unos 20 USD al mes.
+   **Cambia lo decidido el 30-nov-2026,** que nombraba a Amazon SES
    (`../../propuestas/talento.md`, «Lo que falta antes de construir», punto 16):
    con SES el mes cuesta menos y se puede enviar desde São Paulo, pero hay que
    evitar el repetido por nuestra cuenta, tener dos proveedores y pedir la
    salida del modo de prueba. La recomendación se vuelve a mirar si Talento pasa
-   de 50 000 correos al mes.]
+   de 50 000 correos al mes: para el tercer año, `../../propuestas/talento.md`
+   («La estructura de la plataforma») ya estimó entre 335 000 y 560 000.]
 2. [NECESITA ACLARACIÓN: qué abarca «la entrevista». Recomendado: proponerla y
    cancelarla le avisan a la persona; aceptarla y cancelarla le avisan al
    negocio. El recordatorio del día anterior queda para después: es el que más
    ayudaría a que la gente llegue, pero suma un correo por entrevista y pide un
-   trabajo que mire las fechas.]
+   trabajo que mire las fechas. Paga: si la persona retira su postulación o
+   bloquea al negocio con una entrevista aceptada, al negocio no le llega nada y
+   puede quedarse esperándola. Avisarle solo del retiro dejaría ver el bloqueo.
+   Alternativa: el mismo correo en los dos casos, «Una entrevista ya no va», que
+   le evita la espera y no dice por qué.]
 3. [NECESITA ACLARACIÓN: si los avisos vienen prendidos. Recomendado: al equipo
-   y al negocio, prendidos, con su forma de apagarlos; es el trabajo que
-   pidieron hacer. A quien busca trabajo, apagados: se le pregunta con una
-   casilla sin marcar al postular y en «Mi cuenta», porque así está decidido («si
-   la persona lo pide») y es un permiso aparte
-   (`../../propuestas/talento-terminos-privacidad-y-libro.md`, «Qué debe
-   llevar»). Paga: quien no marque la casilla sigue sin enterarse de su
-   entrevista.]
+   y al negocio, prendidos, con su forma de apagarlos: quien publica espera
+   respuesta. **Para el negocio, eso cambia lo decidido el 30-nov-2026,** que
+   dice «si la persona lo pide» para todos
+   (`../../propuestas/talento-avisos.md`, «Cómo es cada canal»), y con Amazon
+   SES choca con su pedido de salida del modo de prueba. La alternativa es una
+   casilla sin marcar al registrar el negocio. A quien busca trabajo, apagados:
+   se le pregunta con una casilla sin marcar al postular y en «Mi cuenta», que
+   avisa que el remitente se ve en el celular, porque así está decidido y es un
+   permiso aparte (`../../propuestas/talento-terminos-privacidad-y-libro.md`,
+   «Qué debe llevar»). Paga: quien no marque la casilla sigue sin enterarse de
+   su entrevista.]
 4. [NECESITA ACLARACIÓN: los números de fábrica, todos datos que se cambian sin
    tocar el programa. Recomendado: 24 horas entre dos correos de la misma clase
-   de tanda, de 8:00 a 20:00 para las postulaciones, 5 correos de entrevista por
-   persona y por día, y 24 horas de reintentos.]
+   de tanda, de 8:00 a 20:00 para las postulaciones, 5 correos de entrevista
+   cada 24 horas a quien busca trabajo y 3 de ellos como mucho de un mismo
+   negocio (los que pide mover una cita: propone, cancela y propone otra), 20
+   horas de reintentos, y 30 días para lo que Talento anota de cada envío. Paga:
+   el cuarto cambio del mismo negocio en un día no llega; se ve al entrar.]
 5. [NECESITA ACLARACIÓN: a quién del equipo le llega y a qué hora. Recomendado:
    a todos los que hoy pueden ver la cola, cada uno con su interruptor; entre
-   las 8:00 y las 20:00 de Lima, salvo un caso de gravedad mayor, que sale a
-   cualquier hora. Alternativa: un solo buzón compartido, que no se apaga por
-   persona y sigue recibiendo aunque alguien deje el equipo.]
+   las 8:00 y las 20:00 de Lima, salvo un reporte grave, que sale a cualquier
+   hora. Grave es, de fábrica, el posible trata, cobrar a quien postula y pedir
+   datos sensibles (gravedad 2 o más en la lista de motivos,
+   `paquetes/base/migraciones/20261211090000_empleo_reportes.sql:62`). Paga: si
+   todos apagan el suyo, nadie se entera. Alternativa: un solo buzón compartido,
+   que no se apaga por persona y sigue recibiendo aunque alguien deje el
+   equipo.]
 6. [NECESITA ACLARACIÓN: la revisión legal, que
-   `../../propuestas/talento-avisos.md` dejó pendiente: el consentimiento para el
-   correo (Ley 29733), si un aviso de estado cae bajo la ley del correo no
+   `../../propuestas/talento-avisos.md` dejó pendiente: el consentimiento para
+   el correo (Ley 29733), si un aviso de estado cae bajo la ley del correo no
    solicitado (Ley 28493, no verificada) y el envío a otro país. La responde el
-   abogado. Recomendado: planear y construir sin esperarla, y no mandar un correo
-   a nadie de fuera del equipo hasta tenerla.]
+   abogado. Recomendado: planear y construir sin esperarla, y no mandar un
+   correo a nadie de fuera del equipo hasta tenerla.]
 7. [NECESITA ACLARACIÓN: desde qué dirección salen. Recomendado: un subdominio
    solo para Talento, aparte del de la comunidad y del sistema, para que un
    problema de uno no frene a los otros. Pide que un administrador agregue sus
@@ -316,7 +384,7 @@ leídas; se confirma antes de contratar.
 | Gratis | 3 000 correos al mes, con un tope de 100 al día | No publica una cantidad propia: una cuenta nueva de AWS recibe hasta 200 USD de crédito, que vence a los 12 meses | 3 000 al mes incluidos, dentro del plan pagado Workers Paid. En el plan gratis solo se escribe a direcciones confirmadas a mano |
 | Precio | 20 USD al mes por 50 000; 35 USD por 100 000; 0,90 USD por cada 1 000 de más en esos planes | 0,16 USD por cada 1 000 en el plan Essentials, con el que empiezan las cuentas nuevas; 0,10 USD si se cambia a pago por uso | 5 USD al mes de Workers Paid y 0,35 USD por cada 1 000 después de los 3 000 |
 | Dónde guarda los datos | Estados Unidos, aunque se envíe desde São Paulo | Se elige la región. Hay una en São Paulo, y AWS dice que no mueve el contenido fuera de la región elegida salvo para dar el servicio o por ley | No lo dice |
-| Cuánto los guarda | 30 días | No lo dice | Cerca de 7 días la vista previa del correo, si está prendida, y 31 días las cifras |
+| Cuánto los guarda | 30 días | No lo dice | Cerca de 7 días la vista previa del correo, si está prendida, y 31 días las cifras y los eventos, que llevan el destinatario y el asunto |
 | Reconoce un correo repetido | Sí, durante 24 horas, con una llave | No lo dice | No lo dice |
 | Límites al empezar | 100 al día en el plan gratis | 200 al día y solo a direcciones confirmadas, hasta que AWS apruebe la salida del modo de prueba. El pedido declara que solo se escribe a quien lo pidió | Un tope diario que sube con el uso; no publica la cifra |
 | Estado | No lo marca como prueba | No lo marca como prueba | Beta |
@@ -336,8 +404,9 @@ Cloudflare,
 [precios del correo](https://developers.cloudflare.com/email-service/platform/pricing/),
 [precio de Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/),
 [límites](https://developers.cloudflare.com/email-service/platform/limits/),
-[estado](https://developers.cloudflare.com/email-service/) y
-[cifras](https://developers.cloudflare.com/email-service/observability/metrics-analytics/).
+[estado](https://developers.cloudflare.com/email-service/),
+[cifras](https://developers.cloudflare.com/email-service/observability/metrics-analytics/) y
+[vista previa](https://developers.cloudflare.com/email-service/observability/logs/).
 
 **Cuánto costaría con 1 000 negocios** [HIPÓTESIS: el uso es supuesto y se mide
 con las primeras tandas]:
@@ -352,11 +421,16 @@ con las primeras tandas]:
 | Amazon SES, plan Essentials | 3,50 USD | 10,40 USD |
 | Cloudflare, con los 5 USD de su plan | 11,65 USD | 26,70 USD |
 
-Los precios no incluyen impuestos. Con pocos negocios, el plan gratis de Resend
+Los precios no incluyen impuestos. Si Talento usa su propio equipo en Resend,
+como planea el sistema para el suyo, tiene su propio plan y su propio cupo; se
+confirma antes de contratar. Con pocos negocios, el plan gratis de Resend
 alcanza hasta 100 correos al día. Los dos usos quedan bajo los 5 000 correos al
 día con que Gmail empieza a tratar a un dominio como remitente masivo
-([sus reglas](https://support.google.com/a/answer/81126?hl=es)), pero ahí suma
-todo lo que manda `coddvisor.com`.
+([sus reglas](https://support.google.com/a/answer/81126?hl=es)). Ahí suma todo
+lo que manda `coddvisor.com` con sus subdominios (`../../propuestas/talento.md`,
+«La estructura de la plataforma»). Pasado ese número, Gmail pide además un
+enlace de baja a la vista en el texto de los correos de suscripción, que choca
+con «sin enlaces»: se revisa antes de llegar.
 
 ### Antes de planear
 
@@ -368,6 +442,16 @@ No frena la aprobación, pero el plan tiene que resolverlo:
   correos», y que entonces la bandeja pasa a un módulo propio. Esta ronda es ese
   segundo módulo: el subagente `arquitecto` decide quién construye qué, para que
   no nazcan dos.
+- El trabajo que falla tres veces se abandona y la aplicación no puede encolar
+  («Lo que hay hoy»): los correos por salir se anotan en una tabla, con lo que
+  pasó, y el trabajo los recoge. La cola de trabajos sola no alcanza.
+- El proveedor también guarda su lista de direcciones que rebotaron, y no les
+  escribe aunque Talento quiera
+  ([la de Resend](https://resend.com/docs/dashboard/emails/email-suppressions)
+  vale para todo el equipo de esa cuenta). El botón para volver a intentar tiene
+  que quitarla también ahí, con un límite de veces.
+- R8 y RF-TAL-35 (pausar un negocio) están sin terminar. La que se construya
+  después respeta el punto 4.
 - R30 está en construcción. La cuenta de «esperan su respuesta» es una sola
   (R30, «Aclaraciones»), y el correo usa esa misma.
 
