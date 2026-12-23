@@ -9,7 +9,7 @@
 import { pedirLaCopia, repartir, type ContextoDelWorker, type EntornoDelRepartidor, type Guardado, type OpcionesDelRepartidor } from "./repartidor.ts";
 
 export {
-  claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esCookieAjena, esNombreDeDireccion, leerEntorno, leerEntornoDeTalento, parametrosDe, pedirLaCopia, repartir, type ArchivosFijos,
+  claveDelFreno, direccionDeLaComunidad, direccionEnLaFuncion, esCookieAjena, esDeSupabase, esNombreDeDireccion, leerEntorno, leerEntornoDeTalento, parametrosDe, pedirLaCopia, repartir, type ArchivosFijos,
   type Configuracion, type ConfiguracionDeTalento, type ContextoDelWorker, type EntornoDelRepartidor, type Freno, type Gestion, type Guardado, type LecturaDeTalento, type LecturaDelEntorno, type OpcionesDelRepartidor,
 } from "./repartidor.ts";
 export {

@@ -1181,11 +1181,21 @@ interface DestinoDeLaApi {
   readonly tope: { readonly largo: number; readonly clave: string } | null;
 }
 
-/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE): en /api de gestion y de Talento, y en la comunidad (deLaComunidad). */
-function quitarLoDeSupabase(encabezados: Headers): void {
+/**
+ * Si un encabezado es de lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE), por
+ * su nombre, escrito como sea. La misma regla la usa «Comprobar» para ver que no
+ * sale por la comunidad.
+ */
+export function esDeSupabase(nombre: string): boolean {
   const { comienzos, nombres } = ENCABEZADOS_DE_SUPABASE;
+  const enMinusculas = nombre.toLowerCase();
+  return nombres.includes(enMinusculas) || comienzos.some((comienzo) => enMinusculas.startsWith(comienzo));
+}
+
+/** Quita de lo que responde una función lo que agrega Supabase (esDeSupabase): en /api de gestion y de Talento, y en la comunidad (deLaComunidad). */
+function quitarLoDeSupabase(encabezados: Headers): void {
   for (const nombre of [...encabezados.keys()]) {
-    if (nombres.includes(nombre) || comienzos.some((comienzo) => nombre.startsWith(comienzo))) encabezados.delete(nombre);
+    if (esDeSupabase(nombre)) encabezados.delete(nombre);
   }
 }
 
