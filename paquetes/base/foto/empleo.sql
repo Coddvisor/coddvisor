@@ -2393,16 +2393,18 @@ AS $function$ select pg_catalog.date_trunc('day', pg_catalog.now() at time zone 
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.la_ve_el_negocio(p_negocio uuid, p_postulacion empleo.postulacion)
  RETURNS boolean
- LANGUAGE sql
+ LANGUAGE plpgsql
  STABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-    select p_postulacion.estado = 'activo' and p_postulacion.situacion not in ('retirada', 'olvidada')
-      and p_postulacion.quitada_en is null
-      and not empleo.retirada_por_el_equipo(p_negocio, p_postulacion.aviso_publicado_id,
-                                            p_postulacion.numero_de_version_del_aviso)
-      and not empleo.negocio_bloqueado(p_postulacion.cuenta_id, p_negocio)
-  $function$
+begin
+  return p_postulacion.estado = 'activo' and p_postulacion.situacion not in ('retirada', 'olvidada')
+    and p_postulacion.quitada_en is null
+    and not empleo.retirada_por_el_equipo(p_negocio, p_postulacion.aviso_publicado_id,
+                                          p_postulacion.numero_de_version_del_aviso)
+    and not empleo.negocio_bloqueado(p_postulacion.cuenta_id, p_negocio);
+end
+$function$
 ;
 
 -- Lo anotado nace con quién, y frena todo cambio de control.lectura_del_equipo que no sea vaciar su cuenta pasados los años de talento.anios_con_nombre_en_lo_anotado (R13).
