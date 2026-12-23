@@ -99,14 +99,16 @@ Coddvisor:
 
 - la contraseña tiene de 15 a 128 caracteres, contando los espacios;
 - el código tiene 6 números, vale 10 minutos y deja 5 intentos, y se puede
-  pedir otro pasado 1 minuto;
+  pedir otro pasado 1 minuto. Para confirmar un equipo, hasta 1 hora después de
+  poner bien la contraseña;
 - salen como mucho 5 códigos por hora y 10 por día para un correo, y 10 por
   hora y 30 por día para una dirección de internet;
 - tras 5 contraseñas que no coinciden se esperan 15 minutos, y tras 100 en un
   día, hasta el día siguiente. Desde un equipo que esa cuenta ya conoce, porque
   entró bien ahí en los últimos 30 días, cuenta un freno propio con los mismos
   números: quien prueba desde otra parte no la deja afuera;
-- una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día;
+- una dirección de internet espera tras 30 fallos en 5 minutos o 200 en un día,
+  y también tras elegir contraseñas esa misma cantidad de veces;
 - el código confirma el equipo por 30 días, y un código se vacía a los 30 días.
 
 (Cambio del 12-dic-2026, aprobado por DR al planear «Correo y contraseña»:
@@ -114,7 +116,8 @@ antes, solo los 30 días del equipo eran un dato escrito aquí. Se suman el larg
 de la contraseña, el tope de intentos de un código, la espera para pedir otro,
 cuántos códigos se piden para un correo y para una dirección de internet, los
 frenos a las contraseñas que no coinciden, cuánto dura un equipo conocido y
-cuándo se vacía un código.)
+cuándo se vacía un código. Cambio del 22-dic-2026, a aprobar en su solicitud: se
+suman la hora para pedir otro y el freno al elegir contraseñas.)
 
 **Casos que cubre su prueba:**
 
@@ -136,6 +139,10 @@ cuándo se vacía un código.)
 - Dado una persona que creó su acceso con Google, cuando Google no responde y
   pide una contraseña, entonces le llega un código a su correo, elige su
   contraseña y entra.
+- Dado que la base del sistema se restauró a una hora anterior, cuando cualquier
+  persona entra con la contraseña de entonces, entonces confirma con un código en
+  cada equipo, también si no es dueño, hasta que la cambie. (Cambio del
+  22-dic-2026.)
 
 ## RF-NEG-03 Nacer con empresa, sede y caja
 

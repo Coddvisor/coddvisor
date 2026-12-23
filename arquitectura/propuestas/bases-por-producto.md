@@ -187,7 +187,7 @@ lo deja abierto:
    un despido nuevo. Cada restauración necesita una marca propia. Si se restaura
    el ERP, se cierran todas las sesiones y se revisan los cortes que no llegaron
    a entregarse. También vuelven las contraseñas de esa hora, quizá una que se
-   cambió porque la robaron: se pone la hora en `codigo_para_lo_anterior_a`, y todos
+   cambió porque la robaron: se corre `identidad.pedir_codigo_a_todos`, y todos
    entran con un código, tengan el rol que tengan («Correo y contraseña»,
    22-dic-2026).
 7. Conservar el autor de cada fila trae cuentas de personas que ya no están. Hay

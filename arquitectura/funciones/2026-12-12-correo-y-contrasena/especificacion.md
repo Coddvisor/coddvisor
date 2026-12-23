@@ -273,11 +273,11 @@ la ficha. Cuáles son, y a quién esperan las otras 9, lo dice `tareas.md`, arri
   tope. La pestaña vive en Talento, y toda prueba de Talento nombra un RF-TAL: por
   eso suma RF-TAL-25. DR, 2026-12-12.
 - ¿Dónde vive la contraseña, ahora que el sistema y Talento tienen cada uno su base?
-  «Solo en el sistema». Quien llevaba la sesión de trabajo, 2026-12-22. Lo descartado y
-  cuándo se rompe están en «Dudas».
+  «Solo en el sistema». Lo descartado y cuándo se rompe están en «Dudas». FA, 2026-12-22
+  (modo cambio; se le avisa a DR, que escribió la función).
 - Por esa respuesta cambian tres puntos de lo que se ve, que nadie respondió uno por uno:
   quien no usa Google abre primero su negocio y después elige su contraseña, con un código a
   su correo; al cambiarla, lo que tiene abierto en Talento se cierra unos minutos después; y
   la pestaña del equipo ya no dice cuántos correos salieron en el día, porque los códigos y
-  las invitaciones dejan de compartir cupo. Por eso sale RF-TAL-25. Lo escribió la sesión.
-  FA, 2026-12-22 (modo cambio; se le avisa a DR, que escribió la función).
+  las invitaciones dejan de compartir cupo. Por eso sale RF-TAL-25. Lo escribió la sesión
+  el 2026-12-22, y lo aprueba quien une la solicitud.
