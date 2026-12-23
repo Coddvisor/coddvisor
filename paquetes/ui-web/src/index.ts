@@ -68,7 +68,12 @@ export {
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { Lema } from "./Lema.tsx";
-export { type FilaDeLista, ListaDeFilas } from "./ListaDeFilas.tsx";
+export {
+  type FilaDeAcceso,
+  type FilaDeLista,
+  ListaDeFilas,
+  type PropsDeListaDeFilas,
+} from "./ListaDeFilas.tsx";
 export {
   ListaParaElegir,
   type OpcionParaElegir,

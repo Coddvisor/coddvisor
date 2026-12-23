@@ -898,6 +898,8 @@ export const listaDeFilas = tv({
       "relative flex border-border",
       "has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-(length:--focus-ring-width) has-[a:focus-visible]:outline-offset-(--focus-ring-offset) has-[a:focus-visible]:outline-ring",
     ],
+    icono: "contents [&>svg]:shrink-0 [&>svg]:size-icon-md",
+    flecha: "shrink-0 size-icon-md text-muted-foreground",
     cuerpo: "flex flex-col gap-1 min-w-0",
     titulo: "text-body font-medium text-foreground wrap-anywhere",
     // El enlace cubre la fila: lo que está encima de él (la acción) se sigue tocando aparte. Él mismo mide
@@ -929,6 +931,14 @@ export const listaDeFilas = tv({
           // La elegida no se dice solo con color (EX-18): lleva además un filete grueso a la izquierda.
           "has-[a[aria-current=true]]:bg-muted has-[a[aria-current=true]]:shadow-[inset_var(--focus-ring-width)_0_0_var(--foreground)]",
         ],
+      },
+      // Los accesos a otras pantallas (R36): van dentro de una tarjeta, de borde a borde y separados por
+      // una línea, también de lo que tienen encima. El ícono, el nombre y la flecha dicen que se tocan
+      // (EX-18); al pasar, el nombre se subraya, como en las tarjetas que se tocan enteras.
+      accesos: {
+        fila: "items-center gap-3 py-1 border-t",
+        cuerpo: "flex-1",
+        enlace: "hover:underline underline-offset-4",
       },
     },
   },

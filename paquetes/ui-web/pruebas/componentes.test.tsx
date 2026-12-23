@@ -29,9 +29,11 @@ import {
   Encabezado,
   GrupoDeCasillas,
   IconoEntrar,
+  IconoEnviar,
   IconoLibro,
   IconoMaletin,
   IconoSalir,
+  IconoUsuario,
   Iniciales,
   LineaDeTiempo,
   ListaDeDatos,
@@ -1435,6 +1437,42 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /Esperando respuesta.*Lo que sigue: el negocio le responde\.<\/[a-z]+><\/li>/s);
     // Lo que va encima del enlace (un botón o un enlace) se sigue tocando aparte.
     assert.match(h, /\[&amp;_a\]:relative|\[&_a\]:relative/);
+  });
+
+  it("EX-08, EX-18: una lista de accesos lleva su ícono, su nombre y su flecha en cada fila, sin caja propia, y solo se lee el nombre", () => {
+    const h = html(
+      <ListaDeFilas
+        forma="accesos"
+        nombre="Si busca trabajo"
+        filas={[
+          { id: "perfil", titulo: "Mi perfil", href: "/perfil", icono: <IconoUsuario /> },
+          {
+            id: "postulaciones",
+            titulo: "Mis postulaciones",
+            href: "/mis-postulaciones",
+            icono: <IconoEnviar />,
+          },
+        ]}
+      />,
+    );
+    assert.match(h, /<ul[^>]*aria-label="Si busca trabajo"/);
+    const filas = [...h.matchAll(/<li.*?<\/li>/gs)].map((m) => m[0]);
+    assert.lengthOf(filas, 2);
+    assert.match(
+      filas[0] ?? "",
+      /data-icono="usuario".*<a[^>]*href="\/perfil"[^>]*>Mi perfil<\/a>.*data-icono="ir"/s,
+    );
+    for (const [svg] of h.matchAll(/<svg[^>]*>/g)) assert.include(svg, 'aria-hidden="true"');
+    // Va dentro de una tarjeta: no repite su borde ni su fondo. Y no es un enlace suelto subrayado (EX-18).
+    assert.notMatch(/<ul[^>]*>/.exec(h)?.[0] ?? "", /bg-card|rounded-card/);
+    const clases = (/<a[^>]*class="([^"]*)"/.exec(h)?.[1] ?? "").split(/\s+/);
+    assert.include(clases, "no-underline");
+    assert.include(clases, "min-h-control");
+    // Las demás listas no ganan una flecha: las ven otras pantallas.
+    assert.notInclude(
+      html(<ListaDeFilas nombre="Otra" filas={[{ id: "a", titulo: "Una", href: "/a" }]} />),
+      'data-icono="ir"',
+    );
   });
 
   it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {
