@@ -299,7 +299,7 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   consulta (R9, decidido el 8-dic-2026).
 - Quién atiende la cola del equipo, con segundo paso. Desde R48 (23-dic-2026) la cola
   se abre sin él mientras Talento está cerrado: antes de abrir se cierra esa regla
-  (`../rondas/r48-revisar-sin-el-codigo/tareas.md`, T15) y cada persona del equipo
+  (`../rondas/r48-revisar-sin-el-codigo/tareas.md`, T16) y cada persona del equipo
   prepara su app una semana antes.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
 - El plan Team de GitHub (US$ 16 al mes con 4 integrantes), antes de la

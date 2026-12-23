@@ -1526,6 +1526,8 @@ anotado también son un dato.
   panel, entonces su menú y sus pedidos solo llegan a las cifras.
 - Dado una persona del equipo que revisa, cuando pide quién ve el panel,
   entonces no lo recibe; un administrador del equipo, sí.
+- Dada una persona que entró solo con Google, cuando quien administra mira quién ve
+  el panel, entonces lee la hora en que entró. (R48.)
 - Dado un administrador del equipo que entró con Google sin dar el segundo paso,
   cuando pide quién ve el panel, lo que leyó cada uno o dar un acceso, entonces se
   rechaza, aunque lo pida sin la pantalla; con el segundo paso, no. (R48.)
@@ -2019,8 +2021,9 @@ FA.)
   cuenta, entonces no recibe esa orden.
 - Dado que no se puede leer si está abierto, cuando entra una persona sin alta,
   entonces no nace la cuenta.
-- Dada la revisión de avisos abierta sin el segundo paso (RF-TAL-06), cuando se pide
-  abrir Talento, entonces no se abre y dice qué falta. (R48; lo construye la segunda
+- Dada la revisión de avisos abierta sin el segundo paso (RF-TAL-06), hoy o con una
+  fecha que todavía no llega, cuando se pide abrir Talento, entonces no se abre y dice
+  qué falta. (R48; lo construye la segunda
   entrega de R21.)
 
 ## RF-TAL-34 La privacidad y los términos, a la vista y aceptados
@@ -2076,7 +2079,9 @@ invita a nadie de fuera del equipo ni se abre.
 Ola: 5
 
 **La regla.** Una persona del equipo de Coddvisor, con segundo paso, pausa un
-negocio con un motivo de una lista cerrada, y lo vuelve a activar. Mientras
+negocio con un motivo de una lista cerrada, y lo vuelve a activar. Es una parte
+propia del panel, distinta de la cola, y pide siempre el segundo paso (RF-TAL-25;
+cambio del 23-dic-2026, R48, aprobado por FA). Mientras
 está pausado, sus avisos no se ven ni reciben postulaciones, no publica,
 renueva ni vuelve a la vista ninguno, no propone entrevistas ni escribe, y sus
 entrevistas vigentes se cancelan por Coddvisor, como al retirar un aviso
@@ -2733,7 +2738,7 @@ copia que queda en ese correo se borra a los mismos días que el mensaje, por un
 regla de ese buzón que cuida quien lo administra, y Privacidad lo dice. Abrir un mensaje y marcarlo quedan anotados, como toda lectura del
 equipo que nombra a una persona. Abrirlo pide siempre el segundo paso, aunque la
 cola se abra sin él (RF-TAL-06): la lista dice solo el asunto y cuándo llegó.
-(Cambio del 23-dic-2026, R48, a aprobar.) Un mensaje no es un reporte (RF-TAL-17) ni un
+(Cambio del 23-dic-2026, R48, aprobado por FA.) Un mensaje no es un reporte (RF-TAL-17) ni un
 reclamo formal: la tarjeta lleva al libro de reclamaciones, y un mensaje sobre un
 aviso sospechoso no lo retira ni lo pausa. Enviarlo dos veces con el mismo
 número de operación guarda uno solo. Ningún negocio ve que alguien escribió.
@@ -2765,9 +2770,11 @@ uno que nadie respondió (365), pendientes de confirmar con el abogado.
   desde cuándo puede volver a escribir.
 - Dado una persona del equipo con el rol de solo cifras, entonces no recibe los
   mensajes ni pidiéndolos al servidor.
-- Dado quien revisa sin el segundo paso, entonces ve en la lista el asunto y cuándo
-  llegó, y no puede abrir el mensaje ni marcarlo, tampoco pidiéndolo al servidor, y
-  no queda anotada ninguna lectura. (R48.)
+- Dado quien revisa, que entró con Google hace menos de 12 horas y no dio el segundo
+  paso, mientras la cola se abra así (RF-TAL-06), entonces ve en la lista el asunto y
+  cuándo llegó, y no puede abrir el mensaje ni marcarlo, tampoco pidiéndolo al
+  servidor, y no queda anotada ninguna lectura; sin esa entrada, tampoco ve la lista.
+  (R48.)
 - Dado quien revisa, cuando abre un mensaje, entonces queda anotada su lectura.
 - Dadas dos personas del equipo que marcan el mismo mensaje a la vez, entonces
   vale la primera y la otra ve que ya se respondió.
@@ -2964,7 +2971,9 @@ mientras esa confirmación no exista. A quien se le devuelve el acceso se le
 confirma la app otra vez; a quien se le cambia el rol, no. Al restaurar una
 copia, las invitaciones pendientes se cancelan. El correo y el nombre de quien
 no aceptó se vacían al vencer o cancelar su invitación. (Escrito el 23-dic-2026
-con R44, aprobado por FA ese día.)
+con R44, aprobado por FA ese día.) Mientras revisar se abra sin el segundo paso
+(RF-TAL-06), lo que se abre así se ve al aceptar, y la confirmación de la app hace
+falta para lo demás. (Cambio del 23-dic-2026, R48, aprobado por FA.)
 
 **De fábrica.** La invitación vale 7 días y el tope es de 10 por día, contando
 las que se envían otra vez. Las personas y las invitaciones se ven de 10 en 10,
@@ -2978,7 +2987,8 @@ datos, y los textos están en el catálogo.
   entonces sale un correo para ella y se ve el enlace una vez.
 - Dado una persona invitada que entró con la cuenta de ese correo, preparó su app
   y aceptó, cuando otra persona que administra confirma su app, entonces ve lo
-  que su rol deja, y nada más; antes de eso no ve nada del panel.
+  que su rol deja, y nada más; antes de eso ve solo lo que se abre sin el segundo paso
+  (RF-TAL-06, R48).
 - Dado que la confirmación de la app no existe todavía, cuando alguien invita,
   cambia un rol o devuelve un acceso, también sin la pantalla, entonces se
   rechaza.
@@ -3118,7 +3128,8 @@ antes de abrir).
   se guarda y dice por qué.
 - Dado un integrante dado de baja con la sesión abierta, cuando pide la ficha,
   entonces responde 404; y cancelar el cambio de otro negocio, también.
-- Dado una persona del equipo sin el rol de revisar o sin el segundo paso,
+- Dado una persona del equipo sin el rol de revisar, o sin el segundo paso ni una
+  entrada con Google de hace menos de 12 horas (RF-TAL-06, R48),
   entonces no ve ni resuelve el cambio; con ellos, su lectura queda anotada.
 - Dado la única persona de un negocio que pide borrar su dirección (RF-TAL-16),
   entonces su frase queda vacía, también en sus avisos, y el cambio en espera,

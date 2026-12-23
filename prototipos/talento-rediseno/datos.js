@@ -515,6 +515,7 @@ window.D = {
     segundoPaso: { digitos: 6, horas: 12 },
     // Lo que se abre entrando con Google, y por cuántas horas (R48). Lo que no está aquí pide el código. Es hasta
     // antes de abrir Talento al público: con la lista vacía, todo vuelve a pedirlo.
+    cuentaDeAfuera: 'lucia.ejemplo@gmail.com',
     sinCodigo: { partes: ['cifras', 'verificacion', 'cola'], horas: 12 },
     registroAnios: 2, // cuánto guarda lo anotado el nombre de quien leyó o decidió (aclarado el 10-dic-2026)
     // El mismo dato del prototipo. Desde el 11-dic-2026 la Ficha es opcional (RNF-SEG-07): sin plazo ni avisos

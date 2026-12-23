@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-06, RF-TAL-14, RF-TAL-24, RF-TAL-25, RF-TAL-47, RNF-USA-01, EX-04
+Cumple: RF-TAL-06, RF-TAL-14, RF-TAL-24, RF-TAL-25, RF-TAL-47, RF-TAL-52, RF-TAL-54, RF-NEG-15, RNF-USA-01, EX-04
 
 ## Para qué
 
@@ -20,14 +20,19 @@ dejó abierta, o tenga su cuenta de Google, puede revisar como si fuera ella:
 
 - aprobar un aviso falso, y después los siguientes de ese negocio salen casi todos
   sin que nadie los lea;
-- descartar un reporte, también uno grave, o retirar un aviso verdadero, que cancela
-  sus entrevistas. Lo resuelto no se deshace;
-- marcar como revisada la dirección de un local;
+- marcar como revisada la dirección de un local, y con eso la primera entrevista puede
+  ser ahí, en persona; o quitarle la marca a una buena;
+- rechazar o retirar un aviso verdadero, que cancela sus entrevistas, o descartar un
+  reporte, también uno grave. Lo resuelto no se deshace;
 - ver el RUC, la razón social y la dirección de las empresas, la lista de negocios y
   las cifras.
 
-No puede ver celulares, CV ni postulaciones, ni dar accesos. Todo queda anotado con
-el nombre de Lucía, como hoy. Se acepta porque Talento está cerrado, el equipo es de
+No puede ver celulares, CV ni postulaciones. Tampoco dar accesos ni leer mensajes, **si
+Lucía ya tiene su app preparada.** Si no la tiene, quien usa su Google puede preparar
+una propia y hacer con ella lo que pide el código. Eso ya pasa hoy; lo cierra «Estrenar
+el segundo paso» (RF-NEG-15), y hasta entonces conviene que quien administra tenga su
+app lista. Lo que se lee de un negocio y lo que se decide queda anotado con el nombre de
+Lucía. Mirar las cifras o la lista de mensajes no se anota, como hoy. Se acepta porque Talento está cerrado, el equipo es de
 pocas personas y la regla se quita antes de abrir.
 
 Las preguntas de la brújula (20.1) que pesan aquí:
@@ -59,15 +64,15 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 2. **Vale 12 horas desde que entró,** lo mismo que hoy vale un código. Usar la página
    no las alarga.
 3. **Después, entra otra vez.** La página dice «Entre otra vez con Google» y, al
-   volver, Lucía sigue en la revisión. Debajo está la segunda opción: «Prefiero usar
+   volver, Lucía sigue donde estaba. Debajo está la segunda opción: «Prefiero usar
    mi app de códigos». Con ella sigue como hoy: escribe el código o prepara su app.
 4. **Administrar sigue pidiendo el código.** Marta entra con Google y revisa. Para
    esto escribe además su código, que vale 12 horas:
    - ver quién entra al panel y lo que cada uno leyó;
    - dar accesos. Invitar, cambiar un rol o devolver un acceso (RF-TAL-52) sigue
      pidiendo un código en ese momento;
-   - pausar un negocio (RF-TAL-35) y los reclamos de un RUC (RF-TAL-38), cuando
-     existan;
+   - pausar un negocio (RF-TAL-35), los reclamos de un RUC (RF-TAL-38) y confirmar la app
+     de otra persona (RF-NEG-15), cuando existan;
    - **leer un mensaje de «Escríbanos»** (RF-TAL-47): trae el nombre y el correo de
      una persona. Lucía ve en la revisión que llegó un mensaje y de qué asunto, y para
      abrirlo o marcarlo como respondido escribe su código;
@@ -75,11 +80,16 @@ Las preguntas de la brújula (20.1) que pesan aquí:
      escrita la saca de ahí.
 5. **La página dice con qué cuenta entró.** Quien entra con un Google que no está en
    el equipo lee: «Entró con lucia@example.com, y esa cuenta no está en el equipo de
-   Coddvisor», con el botón «Entrar con otra cuenta». Hoy dice solo que la página es
-   del equipo, y no se sabe si falta el permiso o si entró con otro correo.
-6. **Solo cuenta entrar con Google.** Cuando se pueda entrar con el correo y un código
+   Coddvisor», con el botón «Entrar con otra cuenta». Google le
+   deja elegir cuál. Hoy dice solo que la página es del equipo, y no se sabe si falta el
+   permiso o si entró con otro correo.
+6. **«Quién ve el panel» dice cuándo entró cada uno,** también si entró solo con Google.
+   Así Marta nota una entrada que no fue de Lucía.
+7. **Quien acepta una invitación** (RF-TAL-52) revisa apenas la acepta. Que otra persona
+   confirme su app hace falta para lo que pide el código.
+8. **Solo cuenta entrar con Google.** Cuando se pueda entrar con el correo y un código
    (RF-TAL-55), esa entrada no abre el panel, como ya está decidido.
-7. **Vuelve a ser obligatorio antes de abrir.** Un administrador del repositorio cierra
+9. **Vuelve a ser obligatorio antes de abrir.** Un administrador del repositorio cierra
    la regla con un cambio revisado, y desde ese momento todas las partes piden el
    código. Talento no se abre al público con la regla puesta: está en «La lista para
    abrir» y lo exige RF-TAL-33. Una semana antes, cada persona prepara su app.
@@ -104,6 +114,9 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 - **RF-TAL-25** (cambia): qué partes del panel piden siempre el código.
 - **RF-TAL-14 y RF-TAL-24** (cambian): marcar la dirección de un local y ver las cifras
   siguen la regla de RF-TAL-06.
+- **RF-TAL-52 y RF-TAL-54** (cambian): quien acepta una invitación revisa sin esperar a que
+  confirmen su app, y el cambio de la ficha de un negocio se revisa como un aviso.
+- **RF-NEG-15** (cambia): lo que pide una app confirmada es lo que pide el código.
 - **RF-TAL-47** (cambia): abrir un mensaje y marcarlo siguen pidiendo el código.
 - **RF-TAL-33** (cambia): Talento no se abre con la regla puesta. Lo construye la segunda
   entrega de R21, que hace el flujo de abrir.

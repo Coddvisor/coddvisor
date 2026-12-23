@@ -3,9 +3,9 @@
 Autor: FA
 Fecha: 2026-12-23
 
-Lo armó la sesión leyendo el código de `main` del 23-dic-2026 (`215b7d66`). La regla de la
-base se ensayó en una copia fuera del repositorio, con PGlite y todas las migraciones
-(«Lo que se ensayó»). La pantalla no se ensayó con esta forma.
+Lo armó la sesión leyendo el código de `main` del 23-dic-2026. La regla de la base se ensayó en
+una copia fuera del repositorio, con PGlite y todas las migraciones («Lo que se ensayó»). La
+pantalla no se ensayó. Tres revisores independientes lo leyeron, y sus hallazgos están adentro.
 
 **En palabras de Lucía:** entra con su Google y revisa. Si pasaron 12 horas, entra otra vez.
 Su app de códigos sigue ahí para quien la prefiera y para administrar.
@@ -20,15 +20,16 @@ Todo es de `identidad`, menos la página. La tabla de dependencias de
 
 | Qué | Dónde | Cumple |
 |---|---|---|
-| 1. `control.entrada_sin_codigo`: qué parte del panel se abre con la entrada, en qué sistema, por cuántas horas y desde cuándo hasta cuándo. Dos filas: `cola` y `cifras` de Talento, 12 horas, sin fecha de fin | `paquetes/base/migraciones-talento-comunidad/` | RF-TAL-06, RF-TAL-24 |
-| 2. El portero abre al equipo con el código, como hoy, o con una entrada reciente, y firma qué partes quedaron abiertas: todas con el código; sin él, las de la tabla. `portero.abrir_equipo_de`, `nucleo.firmar_partes_del_equipo`, `nucleo.partes_abiertas_del_equipo` | La misma | RF-TAL-06, RF-TAL-25 |
-| 3. `identidad.equipo_puede(parte)` pide las dos cosas: que el rol tenga la parte y que esté abierta | La misma | RF-TAL-06, RF-TAL-14, RF-TAL-24, RF-TAL-25 |
-| 4. La parte `mensajes`, de quien revisa y de quien administra: abrir un mensaje y marcarlo como respondido la piden. No está en la tabla de la fila 1, así que pide el código. La lista, con el asunto y la hora, sigue en `cola` | La misma | RF-TAL-47 |
-| 5. `identidad.mis_partes_sin_codigo()`: de lo que ve mi rol, qué se abre con Google. Solo dice qué ofrecer | La misma | RF-TAL-25, EX-04 |
-| 6. El verificador de la base frena una función que mira a la persona del equipo y no pregunta la parte | `paquetes/base/verificador.ts` | RF-TAL-25 |
-| 7. `GET /api/equipo/segundo-paso` suma `partesSinCodigo`, un campo optativo | `modulos/identidad/servidor/rutas.ts` | RF-TAL-25 |
-| 8. La página: «Entre otra vez con Google», la segunda opción, y con qué cuenta entró | `aplicaciones/talento/src/rutas/equipo.tsx`, `regreso.ts` y los textos | RF-TAL-06, RNF-USA-01, EX-04 |
-| 9. La maqueta, ya dibujada con este plan | `prototipos/talento-rediseno/` | RF-TAL-25 |
+| 1. El portero abre al equipo con el código, como hoy, o con lo que diga `identidad.partes_de_la_entrada(cuenta, sesion, sistema)`, y firma qué partes quedaron abiertas: todas con el código; sin él, solo esas. En lo común esa función no devuelve ninguna. `portero.abrir_equipo_de`, `nucleo.firmar_partes_del_equipo`, `nucleo.partes_abiertas_del_equipo` | `paquetes/base/migraciones-comun/` | RF-TAL-25 |
+| 2. `identidad.equipo_puede(parte)` pide las dos cosas: que el rol tenga la parte y que esté abierta | La misma | RF-TAL-25 |
+| 3. La parte `mensajes`, de quien revisa y de quien administra: abrir un mensaje, marcarlo y leer a quién se responde (`identidad.contacto_para_responder`) la piden. La lista sigue en `cola` | La misma, y `migraciones-talento-comunidad/` para lo de `empleo` | RF-TAL-47 |
+| 4. «Quién ve el panel»: la última vez es lo más reciente entre su último código y su última entrada (`identidad.vigentes_del_equipo`) | La común | RF-TAL-25 |
+| 5. `control.entrada_sin_codigo`: qué parte se abre con la entrada, en qué sistema, por cuántas horas y desde cuándo hasta cuándo. Dos filas: `cola` y `cifras` de Talento, 12 horas, sin fecha de fin | `migraciones-talento-comunidad/`; `TABLAS_DE_CONTROL` en `paquetes/base/verificador.ts` y su porqué en BD-16 de `../../../bases/02-base-de-datos.md` | RF-TAL-06, RF-TAL-24 |
+| 6. `identidad.partes_de_la_entrada`, que en Talento lee esa tabla y la hora en que nació la sesión; y `identidad.mis_partes_sin_codigo()`, que dice qué ofrecer en la página y en lo común no dice nada | `migraciones-talento-comunidad/` | RF-TAL-06, RF-TAL-14, RF-TAL-24, EX-04 |
+| 7. El verificador frena una función que mira a la persona del equipo sin preguntar la parte, y una que pide `cola` o `cifras` y no está en una lista cerrada, cada una con su porqué | `paquetes/base/verificador.ts` | RF-TAL-25 |
+| 8. `GET /api/equipo/segundo-paso` suma `partesSinCodigo`, un campo optativo | `modulos/identidad/servidor/rutas.ts` | RF-TAL-25 |
+| 9. La página: «Entre otra vez con Google», la segunda opción, y con qué cuenta entró. «Entrar con otra cuenta» le pide a Google que deje elegir (`prompt=select_account`), solo desde ese botón | `aplicaciones/talento/src/rutas/equipo.tsx`, `regreso.ts`, `paquetes/cliente-web/cliente.ts` y los textos | RF-TAL-06, RNF-USA-01, EX-04 |
+| 10. La maqueta, ya dibujada con este plan | `prototipos/talento-rediseno/` | RF-TAL-25 |
 
 **Lo que la base impide en `control.entrada_sin_codigo`:** otra parte que no sea `cola` o
 `cifras`; otro sistema que no sea Talento; menos de 1 hora o más de 24; dos reglas abiertas
@@ -46,9 +47,9 @@ sigue llamando al portero, y lo que no está abierto responde 404, como hoy (R13
      Marta administra y también revisa: revisa sin el código y administra con él.
    - Se descartó: por rol. A Marta se le pediría el código hasta para revisar, o se le
      quitaría también para dar accesos.
-   - Se rompe si: una función mira a la persona del equipo y no pregunta la parte: se
-     abriría sin el código. Hoy no hay ninguna (se buscó en las dos fotos), y el
-     verificador frena la próxima (fila 6).
+   - Se rompe si: una función nueva no pregunta la parte, o pregunta la equivocada: pausar un
+     negocio con `empleo.revisar_equipo()` se abriría solo con Google. Hoy no hay ninguna, y el
+     verificador frena la próxima (fila 7).
 2. **El portero firma qué partes abrió.**
    - Se decidió: una firma más en la transacción, igual a la del sistema
      (`nucleo.firmar_equipo_de`). Sin firma, o cambiada a mano, no hay ninguna parte abierta.
@@ -70,10 +71,13 @@ sigue llamando al portero, y lo que no está abierto responde 404, como hoy (R13
    - Se descartó: `actualizado_en`, que se mueve con el uso y no vencería nunca.
    - Se rompe si: una versión nueva de Better Auth reusa la sesión al entrar otra vez. Una
      prueba lo cuida.
-5. **Vive solo en la base de Talento.**
-   - Se decidió: es de las cuentas (BD-15, regla 6). Suma sus líneas a `DERIVA_PERMITIDA`. La
-     base del sistema de gestión sigue pidiendo el código siempre, y su foto no cambia.
-   - Se descartó: una migración común. Llevaría la excepción a una base que no la necesita.
+5. **El portero es uno solo; la excepción vive en la base de Talento.**
+   - Se decidió: el portero y las firmas van en lo común (BD-15, regla 6). Lo propio de Talento es
+     la tabla y dos funciones que la leen; son las tres líneas nuevas de `DERIVA_PERMITIDA`. La
+     base del sistema de gestión recibe el portero nuevo y sigue pidiendo el código siempre.
+   - Se descartó: cambiar el portero solo en Talento. R47 y RF-NEG-15 lo cambian en lo común, y la
+     que llegara después borraría la firma: el panel quedaría cerrado para todos. Además obligaba a
+     dejar de comparar `control.sesion` entre las dos bases.
    - Se rompe si: el paso 12 junta las cuentas sin mirar esa lista.
 6. **Primero la base, después la pantalla.**
    - Se decidió: el servidor de la segunda solicitud llama una función que trae la primera.
@@ -82,7 +86,7 @@ sigue llamando al portero, y lo que no está abierto responde 404, como hoy (R13
    - Se descartó: una sola solicitud. En los minutos en que el servidor ya está y la base no,
      la página del equipo fallaría.
    - Se rompe si: se publica la segunda sin haber aplicado la primera en la base real. Por eso
-     T9 necesita T8.
+     T10 necesita T9.
 7. **El correo de la cuenta se muestra solo a ella misma,** con lo que ya da `GET /api/cuenta`.
    - Se descartó: decir «pida su acceso a…» con el nombre de quien administra.
    - Se rompe si: se guarda en el registro del servidor. No se guarda.
@@ -92,14 +96,15 @@ sigue llamando al portero, y lo que no está abierto responde 404, como hoy (R13
 Con la regla de las filas 1 a 4 escrita como borrador y aplicada sobre la base de Talento:
 
 - 13 casos nuevos pasan: quien revisa, quien administra con y sin código, solo cifras, 11 y 12
-  horas, la sesión renovada, vencida, cerrada, de otra persona o de otro sistema, la firma
-  cambiada a mano, los permisos, abrir y marcar un mensaje, los estados que la base impide y el
-  cierre de la regla.
-- Sin las filas de la tabla, esos casos fallan, como debe ser, y las 269 pruebas de hoy sobre el
-  equipo, su cola y los pedidos pasan sin tocarlas, salvo una, que pide los comentarios que al
-  borrador le faltan.
-- Con las filas, cambian de respuesta cinco pruebas de hoy. Son las que decían «sin el código
-  no se ve nada» («Pruebas»).
+  horas, la sesión renovada, vencida, cerrada, de otra persona o de otro sistema, la firma cambiada
+  a mano, los permisos, abrir y marcar un mensaje, los estados que la base impide y el cierre de la
+  regla.
+- Sin las filas de la tabla, las 100 pruebas de hoy sobre la cola, los roles, los mensajes, la
+  dirección y el segundo paso pasan sin tocarlas.
+- Con las filas, cambian de respuesta siete pruebas de hoy de la base. Son las que decían «sin el
+  código no se ve nada» («Pruebas»).
+
+No se ensayó el servidor con esta forma, ni el verificador, ni la última vez de cada persona.
 
 ## Pruebas
 
@@ -119,10 +124,17 @@ Con la regla de las filas 1 a 4 escrita como borrador y aplicada sobre la base d
 | Quien pierde su lugar en el equipo deja de entrar en su siguiente pedido | Base `entrada-sin-codigo` |
 | La página: entrar otra vez y volver a la revisión, la segunda opción, Google que falla, otra cuenta | Web `revision-de-avisos` |
 
-**Pruebas que cambian a la vista:** en Base, `roles-del-equipo`, `panel-del-equipo-fugas`,
-`mensajes-a-coddvisor`, `primera-entrevista` y `segundo-paso-en-el-sistema-de-la-llave` tienen
-un caso «sin segundo paso, nada». Ninguno se borra. Cada uno queda dos veces: con una entrada
-de hace 13 horas sigue sin ver nada, y con una reciente ve solo lo que dice la regla.
+**Pruebas que cambian a la vista.** Ninguna se borra. Cada caso «sin segundo paso, nada» queda dos
+veces: con una entrada de hace 13 horas sigue sin ver nada, y con una reciente ve solo lo que dice
+la regla.
+
+- **Base:** `roles-del-equipo`, `panel-del-equipo-fugas`, `mensajes-a-coddvisor`,
+  `primera-entrevista`, `segundo-paso-en-el-sistema-de-la-llave`, `cifras` y `decidir-pedido`. En la
+  última, con una entrada reciente el portero abre, y decidir un acceso sigue respondiendo CV052.
+- **Servidor:** `avisos`, `panel-del-equipo` y `avisos-cola-y-segundo-paso`, que además escribe la
+  lista exacta de partes y ahora lleva `mensajes`.
+- **Web:** `revision-de-avisos`. Su servidor de prueba suma una ruta para envejecer una sesión.
+- **Listas exactas:** `deriva.test.ts` y `preparar-tabla.test.ts`.
 
 ## Riesgos
 
@@ -130,8 +142,11 @@ de hace 13 horas sigue sin ver nada, y con una reciente ve solo lo que dice la r
   las 12 horas, que todo queda anotado y que los accesos piden el código. Entrar otra vez con
   un Google ya abierto son dos toques: las 12 horas frenan una sesión copiada, no a quien tiene
   la computadora.
+- **Quien administra y no tiene app.** Quien use su Google prepara una propia y da accesos. Ya pasa
+  hoy, y lo cierra RF-NEG-15. Hasta entonces, T9 dice en su solicitud quién administra sin tener su
+  app lista, para que la prepare ese día. Una prueba deja escrito el caso.
 - **La regla se queda puesta para siempre.** Está en «La lista para abrir», en RF-TAL-33 y en
-  T15. El flujo que abre Talento se niega con una fila vigente.
+  T16. El flujo que abre Talento se niega con una fila activa cuyo fin no llegó, haya empezado o no.
 - **El día que se cierra, alguien no tiene app.** Lee «Prepare su app de códigos», como hoy. Si
   RF-NEG-15 ya pide que otra persona la confirme, queda afuera hasta entonces: por eso se
   prepara una semana antes.
@@ -143,11 +158,11 @@ de hace 13 horas sigue sin ver nada, y con una reciente ve solo lo que dice la r
 
   | Quien llegue después | Qué hace |
   |---|---|
-  | R47 | Su `entro_con = 'google'` vale para los dos caminos |
-  | RF-NEG-15 | «App confirmada» va solo en el camino del código; «sin un caso», en los dos |
+  | R47 | Su `entro_con = 'google'` vale para los dos caminos, en el mismo portero común |
+  | RF-NEG-15 | «App confirmada» va solo en el camino del código; «sin un caso», en los dos, y con un caso abierto `mis_partes_sin_codigo` no dice nada, para que la página no pida entrar otra vez sin fin |
   | R48, si es la última | Conserva lo que encuentre, con un caso de prueba por cada una |
-- **R39 llega antes o después.** Si su pantalla de mensajes ya está, T13 le suma el código. Si no,
-  lo hace R39.
+- **R39 llega antes o después.** Si su pantalla de mensajes ya está, T14 le suma el código. Si no,
+  lo hace R39 en su T12, que ya lo dice.
 - **R44 nace con partes nuevas** (`sumar_al_equipo`) y RF-NEG-15 con `apps`: piden el código sin
   hacer nada, porque no están en la tabla.
 
@@ -163,8 +178,10 @@ de hace 13 horas sigue sin ver nada, y con una reciente ve solo lo que dice la r
 
 ## Skills y revisores
 
-- **Al construir:** `base-de-datos` (T1 a T7), `ruta-de-api` (T9), `pantalla`,
-  `sistema-de-diseno`, `design-taste-frontend` y `textos` (T10 a T13).
+- **Al planear:** seguridad de la base, `arquitecto` y reglas del proyecto, con agentes generales que
+  leyeron cada ficha.
+- **Al construir:** `base-de-datos` (T1 a T8), `ruta-de-api` (T10), `pantalla`,
+  `sistema-de-diseno`, `design-taste-frontend` y `textos` (T11 a T14).
 - **`/revision-adversaria` en las dos solicitudes:** cambia quién entra. En la primera, con el
   revisor de seguridad de la base.
 - **La migración la aplica un administrador** por el flujo de siempre, con su ensayo en la imagen

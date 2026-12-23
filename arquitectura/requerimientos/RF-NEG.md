@@ -627,7 +627,8 @@ guarda 2 años.
   accesos por primera vez, entonces la espera se cuenta desde ese momento y el aviso
   vuelve a salir.
 - Dada una persona nueva del equipo de Coddvisor, cuando nadie confirmó su app,
-  entonces no abre el panel aunque pasen las 48 horas, ni con una app que ya valía.
+  entonces no abre lo que pide el código aunque pasen las 48 horas, ni con una app que
+  ya valía. (R48 de Talento.)
   Nadie se confirma a sí mismo. Si antes hubo otra app, quien confirma lo lee. Con
   «No fue él», la app se quita si todavía espera, o se abre un caso si ya valía.
 - Dada una app del equipo confirmada que todavía espera, cuando intenta confirmar a
@@ -650,7 +651,8 @@ guarda 2 años.
 - Dada una copia de respaldo que se restaura, entonces una app quitada no vuelve a
   valer.
 - Dada una app anotada antes de esta regla, entonces sigue valiendo y su aviso queda
-  7 días. Si es de una persona del equipo, el panel espera a que se la confirmen. Si
+  7 días. Si es de una persona del equipo, lo que pide el código espera a que
+  se la confirmen. Si
   nunca recibió su primer código, se quita.
 - Dada una cuenta con el código bloqueado por equivocaciones, cuando la dueña toca «No
   fui yo» o pide ayuda, entonces puede.

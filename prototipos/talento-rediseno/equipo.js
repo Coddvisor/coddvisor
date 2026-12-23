@@ -39,11 +39,19 @@
   function otraVez() {
     return {
       titulo: 'Entre otra vez',
-      html: `<div class="pagina pagina-angosta"><div class="enc"><div><h1>Entre otra vez con Google</h1><p class="enc__bajada">Entró hace más de ${Q.sinCodigo.horas} horas. Para cuidar a los negocios, se vuelve a entrar.</p></div></div>
+      html: `<div class="pagina pagina-angosta"><div class="enc"><div><h1>Entre otra vez con Google</h1><p class="enc__bajada">Para cuidar a los negocios, cada cierto tiempo se vuelve a entrar. Sigue donde estaba.</p></div></div>
         <div class="tarjeta bloque">
           <button class="btn btn-3 btn-ancho" data-accion="eq-google">${ic('google')}Seguir con Google</button>
           <button class="btn btn-2 btn-ancho" data-accion="eq-con-codigo">Prefiero usar mi app de códigos</button>
         </div></div>`,
+    };
+  }
+  // Entró con un Google que no tiene lugar en el equipo: se le dice con cuál.
+  function otraCuenta() {
+    return {
+      titulo: 'Esta cuenta no está en el equipo',
+      html: `<div class="pagina pagina-angosta"><div class="enc"><div><h1>Esta cuenta no está en el equipo</h1><p class="enc__bajada">Entró con ${esc(Q.cuentaDeAfuera)}, y esa cuenta no está en el equipo de Coddvisor.</p></div></div>
+        <div class="tarjeta bloque"><button class="btn btn-3 btn-ancho" data-accion="eq-google">${ic('google')}Entrar con otra cuenta</button></div></div>`,
     };
   }
   // Lo que se muestra sin el código, o sin el rol que hace falta.
@@ -65,6 +73,7 @@
   }
   // Cada pantalla pide su parte del rol. Lo de revisar se abre con Google; lo de administrar, con el código.
   const pantalla = (parte, titulo, fn) => (param) => {
+    if (eq().entrada === 'afuera') return otraCuenta();
     if (!C.equipoPuede(parte)) return sinRol(titulo);
     if (eq().codigo || conGoogle(parte)) return fn(param);
     return Q.sinCodigo.partes.includes(parte) && !eq().prefiereCodigo ? otraVez() : codigo();
@@ -257,7 +266,7 @@
     },
   });
   Object.assign(C.A, {
-    'eq-google': () => { eq().entrada = 'reciente'; eq().prefiereCodigo = false; C.render(); C.toast('Entró otra vez con Google.'); },
+    'eq-google': () => { eq().entrada = 'reciente'; eq().prefiereCodigo = false; C.render(); C.toast('Entró con Google.'); },
     'eq-con-codigo': () => { eq().prefiereCodigo = true; C.render(); },
   });
   Object.assign(C.CAMBIOS, {
