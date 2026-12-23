@@ -270,8 +270,8 @@ describe("BD-15, BD-16: la regla 6 de 02 y la lista de destinos dicen lo mismo (
 
   it("BD-15: los números que dice 02 son los de la lista", () => {
     assert.deepStrictEqual(
-      diferencias(cambiar("13 tablas de control de Talento", "12 tablas de control de Talento")),
-      ["la regla 6 no dice «13 tablas de control de Talento», como la lista de destinos.ts"],
+      diferencias(cambiar("14 tablas de control de Talento", "13 tablas de control de Talento")),
+      ["la regla 6 no dice «14 tablas de control de Talento», como la lista de destinos.ts"],
     );
   });
 });

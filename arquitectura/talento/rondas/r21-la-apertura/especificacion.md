@@ -355,3 +355,8 @@ Ninguna.
   necesitarla. Así se hizo en R10, cuando BD-08 señaló columnas que su plan
   no tenía (#410 y #441 ampliaron T22 y T23). La escribió FA; la aprobó FA el
   22-dic-2026, con el plan.
+- (Cambio del 23-dic-2026, R44.) Al restaurar, el flujo cancela también las
+  invitaciones pendientes al equipo de Coddvisor: no son de ningún negocio, y
+  recorrer los negocios no las ve. La función la trae R44, en su T15
+  (`../r44-el-equipo-se-invita/tareas.md`); si el flujo se construye antes, la
+  suma esa ronda.

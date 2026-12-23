@@ -3,7 +3,7 @@
 // producción sea idéntica a la maqueta, salvo los datos: esta herramienta es la forma de mirarlo.
 // No es una prueba ni corre en «npm run verificar»: se usa al rehacer una pantalla (etapas 2b, 2c y 3).
 //
-// Uso, desde sistema/ (necesita Chrome, como pantallas-de-talento.test.mjs):
+// Uso, desde sistema/ (necesita Chrome, como maqueta-y-requerimientos.test.mjs):
 //
 //   node herramientas/comparar-talento.mjs capturas <carpeta> [aviso,postular]
 //     La página entera de producción y de la maqueta, a 360 y a 1280 px, y las dos lado a lado

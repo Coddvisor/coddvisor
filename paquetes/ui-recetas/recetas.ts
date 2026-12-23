@@ -944,6 +944,7 @@ export const conversacion = tv({
     frase: [
       "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
       "bg-card text-small font-medium text-foreground text-start cursor-pointer",
+      "disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed",
       FOCO,
     ],
   },

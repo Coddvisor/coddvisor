@@ -157,9 +157,11 @@ cada carpeta los cuatro que escriben resultados: Vitest
   que depende y los mismos archivos compartidos (`globalDependencies`) que en
   una corrida que pasó, Turbo no vuelve a correr sus pruebas y devuelve el
   archivo que dejaron entonces. En GitHub, una solicitud usa la memoria de la
-  corrida de `main` más nueva de las últimas 24 horas, y `main` corre siempre
-  todo de nuevo. Lo que la memoria no ve (la fecha de hoy, otra versión de
-  PostgreSQL en Docker) lo comprueba esa corrida de `main`. Las pruebas de
+  corrida de `main` más nueva, y `main` también, al
+  unir. Lo que la memoria no ve (la fecha de hoy, otra versión de PostgreSQL en
+  Docker) lo comprueba la corrida diaria de `main`, que corre todo de nuevo: una
+  memoria no sirve más de 26 horas desde la última vez que se corrió todo.
+  (Cambio del 23-dic-2026: antes, `main` corría todo en cada unión.) Las pruebas de
   `paquetes/textos` corren siempre, sin memoria: leen todo el repositorio. En su computadora, `TURBO_FORCE=true pnpm
   verificar` corre todo sin memoria. (Cambio del 8-dic-2026: antes, todo
   corría en cada verificación.)

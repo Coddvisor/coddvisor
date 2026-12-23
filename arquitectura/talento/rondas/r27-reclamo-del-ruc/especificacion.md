@@ -70,8 +70,9 @@ Las trece preguntas de la brújula (sección 20):
 - **El equipo de Coddvisor**: la persona con la parte «reclamos de un RUC» del
   panel y el segundo paso (RF-TAL-25), que lee el pedido y la Ficha, y decide.
   De fábrica la parte es solo del rol de administrar, no del de revisar: pasar
-  un negocio es más que leer un aviso, y quien se suma al equipo desde el panel
-  (RF-NEG-12) nunca la recibe.
+  un negocio es más que leer un aviso, y quien se suma al equipo por un pedido
+  (RF-NEG-12) nunca la recibe. (Cambio del 23-dic-2026, R44: antes decía «desde el
+  panel»; ahora también se suma por invitación, y ahí «Administra» sí la trae.)
 - **Un administrador del repositorio**, que cambia el modo entre «a mano» y
   «con plazo» cuando el panel avisa que pasaron del tope.
 
@@ -308,7 +309,7 @@ intenta provocarlo por la puerta pública:
   terminado, que deja de decir qué cuenta lo hizo. Nota en `../../RF-TAL.md`.
 - **RF-TAL-25** cambia: el panel suma una parte aparte, «reclamos de un RUC», con
   la cola de pedidos y la facultad de pasar un negocio, que de fábrica es solo
-  del rol de administrar y nunca de un rol que se suma desde el panel, como la
+  del rol de administrar y nunca de un rol que se da por un pedido, como la
   parte de accesos. Antes, lo que veía el rol de revisar eran RF-TAL-06, 14 y 17.
   La lectura y la decisión de un pedido se anotan como las demás, y los 2 años
   del nombre valen igual. Nota en `../../RF-TAL.md`.

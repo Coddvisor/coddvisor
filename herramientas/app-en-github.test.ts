@@ -51,6 +51,23 @@ describe("RNF-PRO-08: el trabajo «App en Android»", () => {
     assert.match(guardar ?? "", /github\.event_name == 'push'/);
   });
 
+  it("RNF-PRO-08: main también usa lo nativo que ya compiló, y lo guarda solo si lo compiló", () => {
+    // Compilarlo de nuevo con la misma huella le costaba 10 minutos.
+    // Como no se vuelve a guardar, vence a los 7 días y main lo compila entero.
+    const pasos = android.split(/\n {6}- /);
+    const bajar = pasos.find((p) => p.includes('--name "$NOMBRE"')) ?? "";
+    assert.match(bajar, /^id: nativo-de-main\n/);
+    assert.notMatch(bajar.split("run: |")[0] ?? "", /github\.event_name/);
+    assert.match(bajar, /echo "bajado=si" >> "\$GITHUB_OUTPUT"/);
+    const guardar = pasos.find((p) => p.includes("name: nativo-")) ?? "";
+    assert.match(guardar, /steps\.nativo-de-main\.outputs\.bajado != 'si'/);
+  });
+
+  it("RNF-PRO-08: una solicitud de solo documentos no arranca el emulador", () => {
+    assert.match(android, /^ {4}needs: antes$/m);
+    assert.match(android, /^ {4}if: needs\.antes\.outputs\.documentos != 'si'$/m);
+  });
+
   it("RNF-PRO-08: si correr-flujos.mjs se cae, el paso que decide falla", () => {
     const paso = android.split(/\n {6}- /).find((p) => p.startsWith("id: decidir")) ?? "";
     assert.match(paso, /set -o pipefail/);
@@ -200,8 +217,20 @@ describe("RNF-PRO-08: la verificación espera al trabajo de Android", () => {
     const revisar = pasos.findIndex((p) => p.includes("needs.app-en-android.result"));
     assert.isAbove(revisar, 0);
     assert.isAbove(informe, revisar);
-    assert.match(pasos[revisar] ?? "", /!= success/);
-    assert.match(pasos[revisar] ?? "", /exit 1/);
+    // El guion del paso, corrido de verdad.
+    const guion = (pasos[revisar] ?? "").split("run: |\n")[1] ?? "";
+    const responde = (ANDROID: string, DOCUMENTOS = "") =>
+      spawnSync("bash", ["-e", "-c", guion], {
+        env: { PATH: process.env.PATH, ANDROID, DOCUMENTOS },
+      }).status;
+    assert.strictEqual(responde("success"), 0);
+    for (const mal of ["failure", "cancelled", "skipped", ""]) {
+      assert.strictEqual(responde(mal), 1, `Android: «${mal}»`);
+    }
+    // Solo documentos: el trabajo se salta a propósito. Si corrió y falló, frena igual.
+    assert.strictEqual(responde("skipped", "si"), 0);
+    assert.strictEqual(responde("failure", "si"), 1);
+    assert.strictEqual(responde("cancelled", "si"), 1);
   });
 
   it("RNF-PRO-08: baja los resultados de los flujos antes del informe y los nombra", () => {
