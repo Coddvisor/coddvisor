@@ -116,7 +116,11 @@ export const Aviso = z
   .openapi("Aviso");
 export type Aviso = z.infer<typeof Aviso>;
 
-/** Un aviso en Mis avisos: con lo que espera al negocio (RF-TAL-39). */
+/** Los filtros de Mis avisos (RF-TAL-51). «Por vencer» sale también en «Abiertos». */
+export const GrupoDeAvisos = z.enum(["abiertos", "por_vencer", "cerrados", "todos"]);
+export type GrupoDeAvisos = z.infer<typeof GrupoDeAvisos>;
+
+/** Un aviso en Mis avisos: con lo que espera al negocio (RF-TAL-39) y cuánto le queda (RF-TAL-51). */
 export const AvisoEnMisAvisos = Aviso.extend({
   /**
    * Cuántas postulaciones esperan su primera respuesta. null si la cuenta no
@@ -125,10 +129,39 @@ export const AvisoEnMisAvisos = Aviso.extend({
   esperanRespuesta: z.number().int().min(0).nullable(),
   /** En cuántas conversaciones el último mensaje es de la persona, o null como el anterior. */
   leEscribieron: z.number().int().min(0).nullable(),
+  /** Cuántas personas muestra su lista de quienes postulan, o null como los anteriores. */
+  postularon: z.number().int().min(0).nullable(),
+  /** Estuvo a la vista, o pausado, y su fecha ya pasó. */
+  vencido: z.boolean(),
+  /** Los días de calendario que le quedan, a la hora de su local: 0 vence hoy. null si no está a la vista. */
+  diasParaVencer: z.number().int().min(0).nullable(),
+  /** La zona de su local: con ella se escribe el día en que vence (EX-19). */
+  zonaHoraria: z.string(),
 }).openapi("AvisoEnMisAvisos");
 export type AvisoEnMisAvisos = z.infer<typeof AvisoEnMisAvisos>;
 
-export const MisAvisos = z.object({ avisos: z.array(AvisoEnMisAvisos) }).openapi("MisAvisos");
+/** Cuántos avisos tiene cada filtro, contados todos y no solo los de la página. */
+export const CuentasDeAvisos = z
+  .object({
+    abiertos: z.number().int().min(0),
+    porVencer: z.number().int().min(0),
+    cerrados: z.number().int().min(0),
+    todos: z.number().int().min(0),
+  })
+  .openapi("CuentasDeAvisos");
+export type CuentasDeAvisos = z.infer<typeof CuentasDeAvisos>;
+
+export const MisAvisos = z
+  .object({
+    avisos: z.array(AvisoEnMisAvisos),
+    /** El filtro que muestra: el pedido o, sin pedirlo, los abiertos si hay alguno y si no todos. */
+    grupo: GrupoDeAvisos,
+    /** Solo en la primera página; en las demás, null: los números no cambian al pedir más. */
+    cuentas: CuentasDeAvisos.nullable(),
+    /** El cursor de la página siguiente, o null en la última (RF-TAL-40). */
+    siguiente: z.string().nullable(),
+  })
+  .openapi("MisAvisos");
 export type MisAvisos = z.infer<typeof MisAvisos>;
 
 export const AvisoGuardado = z

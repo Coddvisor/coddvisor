@@ -43,6 +43,7 @@ interface Numeros {
   aviso_id: string;
   esperan_respuesta: number;
   le_escribieron: number;
+  postularon: number;
 }
 const numeros = (g: Negocio, avisos: string[], cuenta = g.cuenta) =>
   enNegocio(db, g, async () => (await db.query<Numeros>(CONTAR, [avisos])).rows, cuenta);
@@ -173,7 +174,7 @@ describe("RF-TAL-39: cuántas personas esperan su respuesta", () => {
     await db.exec("set track_functions = 'pl'");
     const revisadas = await enNegocio(db, c.g, async () => {
       assert.deepEqual((await db.query<Numeros>(CONTAR, [[c.aviso]])).rows, [
-        { aviso_id: c.aviso, esperan_respuesta: 1, le_escribieron: 0 },
+        { aviso_id: c.aviso, esperan_respuesta: 1, le_escribieron: 0, postularon: 4 },
       ]);
       const r = await db.query<{ n: number | null }>(
         "select pg_stat_get_xact_function_calls('empleo.la_ve_el_negocio(uuid, empleo.postulacion)'::regprocedure)::int as n",
@@ -339,6 +340,64 @@ describe("RF-TAL-39: el número es la lista, contada", () => {
   });
 });
 
+// R43, T3: el total de la columna «Postulantes». Se cuenta de un solo golpe, sin preguntar por cada postulación
+// (la prueba de arriba lo cuida), así que aquí se compara con la lista de verdad en cada forma de salir de ella.
+describe("RF-TAL-39: cuántas personas postularon es lo que muestra la lista", () => {
+  /** El total que dice la puerta y el que da la lista, contada entera. */
+  const totales = async (g: Negocio, aviso: string) => {
+    const [f] = await numeros(g, [aviso]);
+    const lista = await enNegocio(
+      db,
+      g,
+      async () =>
+        (await db.query("select id from empleo.postulaciones_del_aviso($1, null, 50)", [aviso]))
+          .rows.length,
+    );
+    return [f?.postularon, lista];
+  };
+
+  it("RF-TAL-39: cuenta a quien ya recibió respuesta, y a nadie dos veces", async () => {
+    const c = await conPostulaciones(4);
+    await daElToque(c.g, persona(c, 0).id, "me_interesa");
+    await escribeLaPersona(persona(c, 0));
+    await daElToque(c.g, persona(c, 1).id, "para_la_proxima");
+    assert.deepEqual(await totales(c.g, c.aviso), [4, 4]);
+  });
+
+  it("RF-TAL-39: un retiro, un bloqueo y un olvido bajan el total a la vez que la lista", async () => {
+    const c = await conPostulaciones(4);
+    await enPersona(db, persona(c, 0).cuenta, () =>
+      db.query("select empleo.retirar_postulacion($1, $2, 'enviada')", [op(), persona(c, 0).id]),
+    );
+    assert.deepEqual(await totales(c.g, c.aviso), [3, 3], "retiro");
+    await bloquear(db, persona(c, 1).cuenta, persona(c, 1).id);
+    assert.deepEqual(await totales(c.g, c.aviso), [2, 2], "bloqueo");
+    await enPersona(db, persona(c, 2).cuenta, () =>
+      db.query("select empleo.olvidar_persona($1)", [op()]),
+    );
+    assert.deepEqual(await totales(c.g, c.aviso), [1, 1], "olvido");
+  });
+
+  it("RF-TAL-39 y RF-TAL-17: lo que retiró el equipo no suma; vuelto a publicar, solo lo nuevo", async () => {
+    const c = await conPostulaciones(2);
+    await retirarAviso(db, t, c.aviso);
+    assert.deepEqual(await totales(c.g, c.aviso), [0, 0]);
+    await volverAPublicar(db, c.g, t, c.aviso);
+    await postularComo(db, await personaConPerfil(db), c.aviso);
+    assert.deepEqual(await totales(c.g, c.aviso), [1, 1]);
+  });
+
+  it("RF-TAL-39: cerrado o vencido, quienes postularon siguen contando: la lista los sigue mostrando", async () => {
+    const c = await conPostulaciones(2);
+    await db.query(
+      `update empleo.aviso_publicado set publicado_en = now() - interval '40 days', vence_en = now() - interval '1 day'
+         where id = $1`,
+      [c.aviso],
+    );
+    assert.deepEqual(await totales(c.g, c.aviso), [2, 2]);
+  });
+});
+
 describe("RF-TAL-39 y RF-TAL-18: quién ve los números", () => {
   const conRol = async (g: Negocio, rol: string, local: string | null) => {
     const cuenta = await cuentaDePrueba(db);
@@ -367,7 +426,7 @@ describe("RF-TAL-39 y RF-TAL-18: quién ve los números", () => {
     await postularComo(db, await personaConPerfil(db), avisoDelOtro);
     const encargada = await conRol(c.g, "encargado", otro);
     assert.deepEqual(await numeros(c.g, [c.aviso, avisoDelOtro], encargada), [
-      { aviso_id: avisoDelOtro, esperan_respuesta: 1, le_escribieron: 0 },
+      { aviso_id: avisoDelOtro, esperan_respuesta: 1, le_escribieron: 0, postularon: 1 },
     ]);
     assert.lengthOf(await numeros(c.g, [c.aviso, avisoDelOtro]), 2, "la dueña ve los dos");
   });
