@@ -34,6 +34,15 @@ export function alNoCoincidirLaPestana(hacer: (motivo: NoCoincide) => void): voi
   avisar = hacer;
 }
 
+/**
+ * Lo que es de un negocio, y no de quien busca trabajo ni de cualquiera: lo que
+ * cuelga de estas tres. El servidor lo dice al revés, con lo que no lo es
+ * (aplicaciones/servidor/src/talento.ts), y
+ * pruebas/pestana-contra-el-servidor.test.ts exige que digan lo mismo de cada ruta.
+ */
+export const esDeUnNegocio = (ruta: string): boolean =>
+  /^\/api\/(negocio|talento\/avisos|talento\/negocio)([/?]|$)/.test(ruta);
+
 const cliente = crearClienteWeb({
   // Lo desconocido es nuestro: «Algo falló de nuestro lado».
   claves: { sinRed: SIN_RED, algoFallo: claveDelErrorAlEntrar(null) },
@@ -42,6 +51,7 @@ const cliente = crearClienteWeb({
     cual: () => pestana,
     encabezados: { cuenta: ENCABEZADO_DE_LA_CUENTA, negocio: ENCABEZADO_DEL_NEGOCIO },
     esPublica: (ruta) => ruta.startsWith("/api/talento/publico/"),
+    esDeUnNegocio,
     claves: { otroNegocio: CLAVE_DE_OTRO_NEGOCIO, otraPersona: CLAVE_DE_OTRA_PERSONA },
     alNoCoincidir: (motivo) => avisar(motivo),
   },

@@ -237,6 +237,7 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
         cual: () => pestana.cual,
         encabezados: ENCABEZADOS,
         esPublica: (ruta) => ruta.startsWith("/api/publico/"),
+        esDeUnNegocio: (ruta) => !/^\/api\/(publico|mis)\//.test(ruta),
         claves: DE_LA_PESTANA,
         alNoCoincidir: (motivo) => avisos.push(motivo),
       },
@@ -342,6 +343,70 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     assert.equal(ids[1], ids[0]);
     assert.notEqual(ids[2], ids[0]);
   });
+
+  const DE_BETO = { cuenta: "beto", negocio: "panaderia" } as const;
+  const mensaje = { cuerpo: { texto: "Hola" } };
+  /** Manda lo mismo desde cada pestaña, en orden, y dice qué op_id llevó cada vez. */
+  async function desdeCada(
+    c: ReturnType<typeof conPestana>,
+    ruta: string,
+    pestanas: readonly (typeof PANADERIA | typeof BOUTIQUE | typeof DE_BETO | null)[],
+  ) {
+    const desde = pedidos.length;
+    for (const pestana of pestanas) {
+      c.pestana.cual = pestana;
+      await c.operar(`mensaje:${ruta}`, ruta, mensaje);
+    }
+    return pedidos.slice(desde).map((p) => p.cuerpo?.opId);
+  }
+
+  for (const [de, ruta] of [
+    ["de la persona", "/api/mis/postulaciones/1/mensajes"],
+    ["público", "/api/publico/avisos/1/reportar"],
+  ] as const)
+    it(`RNF-DIS-03: lo ${de} conserva su número si la pestaña pasa a otro negocio, a ninguno, o vuelve`, async () => {
+      const c = conPestana(null);
+      respuestas.push(sinRed(), sinRed(), sinRed(), json(201, {}));
+      const ids = await desdeCada(c, ruta, [PANADERIA, BOUTIQUE, null, PANADERIA]);
+      assert.lengthOf(ids, 4);
+      assert.lengthOf(new Set(ids), 1);
+    });
+
+  it("RNF-DIS-03: lo de un negocio conserva su número si la pestaña deja de saber cuál es y vuelve", async () => {
+    const c = conPestana(null);
+    respuestas.push(sinRed(), sinRed(), json(201, {}));
+    const ids = await desdeCada(c, "/api/locales", [PANADERIA, null, PANADERIA]);
+    assert.lengthOf(new Set(ids), 1);
+  });
+
+  for (const [de, ruta] of [
+    ["de un negocio", "/api/mensajes/1"],
+    ["de la persona", "/api/mis/postulaciones/1/mensajes"],
+  ] as const) {
+    it(`RNF-SEG-01: lo ${de}, tras el 409 de otra persona: quien entró no manda el número de la anterior, y ella lo conserva si vuelve`, async () => {
+      const c = conPestana(null);
+      respuestas.push(json(409, { clave: DE_LA_PESTANA.otraPersona }), sinRed(), json(201, {}));
+      const [deAna, deBeto, otraVezAna] = await desdeCada(c, ruta, [PANADERIA, DE_BETO, PANADERIA]);
+      assert.notEqual(deBeto, deAna);
+      assert.equal(otraVezAna, deAna);
+    });
+
+    it(`RNF-SEG-01: lo ${de}, tras ese 409, tampoco lo hereda quien lo intenta antes de que la pestaña sepa quién es`, async () => {
+      const c = conPestana(null);
+      respuestas.push(json(409, { clave: DE_LA_PESTANA.otraPersona }), sinRed(), json(201, {}));
+      const [deAna, sinSaber, deBeto] = await desdeCada(c, ruta, [PANADERIA, null, DE_BETO]);
+      assert.notEqual(sinSaber, deAna);
+      assert.equal(deBeto, sinSaber);
+    });
+
+    it(`EX-12: lo ${de} que quedó pendiente antes de saber quién era es de la primera persona que lo reintenta, y de nadie más`, async () => {
+      const c = conPestana(null);
+      respuestas.push(sinRed(), sinRed(), json(201, {}));
+      const [sinSaber, deAna, deBeto] = await desdeCada(c, ruta, [null, PANADERIA, DE_BETO]);
+      assert.equal(deAna, sinSaber);
+      assert.notEqual(deBeto, deAna);
+    });
+  }
 
   it("RNF-SEG-01: al salir u olvidar la cuenta no queda nada de ningún negocio", async () => {
     const c = conPestana(PANADERIA);
