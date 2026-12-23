@@ -15,6 +15,7 @@
     "herramientas/revisar-tienda.ts",
     "arquitectura/consultas/datos-personales.json",
     "marca/**",
+    "!marca/taller/**",
     "sistema/aplicaciones/repartidor/configuracion.ts"
   ],
   "globalEnv": ["VERSION_DE_NODE", "ImageOS", "ImageVersion"],

@@ -21,8 +21,13 @@
 # marcar como obligatoria (la misma razón que bases.yml). En una solicitud no
 # repite lo que no cambió: las pruebas de un paquete con el mismo código que en
 # la última corrida de main devuelven el resultado que Turbo guardó entonces (la
-# memoria de turbo.json). En main corre todo de nuevo y guarda la memoria nueva,
-# que una solicitud usa solo si tiene menos de un día.
+# memoria de turbo.json). Main hace lo mismo en cada unión: corre lo que cambió
+# y pasa la memoria a la siguiente. Una vez al día corre todo de nuevo, y la
+# memoria no sirve más de 26 horas desde entonces (VIGENCIA_H, en
+# herramientas/reparto.ts). La diaria no repite los flujos de la app: esos tienen
+# su propia huella («App en Android»). (Cambio del 23-dic-2026: antes main corría todo en
+# cada unión, unos 39 minutos de máquina, hasta 72 veces en un día, y las
+# solicitudes esperaban una máquina libre.)
 # Así, una solicitud que solo cambia documentos no paga las pruebas de la base,
 # y una que cambia Talento paga solo las de Talento.
 # Una solicitud de solo documentos no espera esa memoria: recién unido un cambio
@@ -35,6 +40,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Todo de nuevo, una vez al día, a las 3:13 en Lima: lo que la memoria no ve
+  # (la fecha de hoy, otra versión de PostgreSQL en Docker).
+  schedule:
+    - cron: "13 8 * * *"
   # Para la solicitud que abre «REA al día» (rea-al-dia.yml): GitHub no arranca
   # esta revisión en una solicitud que abre un flujo, así que ese flujo la lanza
   # a mano en su rama. Es obligatoria en main: sin esto, esa solicitud no se
@@ -72,6 +81,7 @@ jobs:
     outputs:
       partes: ${{ steps.partes.outputs.partes }}
       documentos: ${{ steps.documentos.outputs.listo }}
+      memoria: ${{ steps.memoria.outputs.corrida }}
     steps:
       # Las acciones van fijadas a una versión exacta por su huella.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,7 +102,7 @@ jobs:
       # solo llenan el informe por ola, y pueden ser de un código algo anterior al
       # de main: la memoria de Turbo pide el mismo código, esto no. Es a propósito:
       # los documentos no cambian cómo funciona el código, y la corrida de main
-      # comprueba todo al unir. Solo hacia main: una solicitud apilada sobre otra
+      # los comprueba al unir. Solo hacia main: una solicitud apilada sobre otra
       # rama trae también el código de esa rama. Este paso nunca frena: si algo no
       # termina bien o tarda de más, las partes revisan todo.
       - id: documentos
@@ -108,13 +118,19 @@ jobs:
           pnpm install --frozen-lockfile
           corridas="$RUNNER_TEMP/corridas-buenas-de-main.txt"
           gh run list --repo "$GITHUB_REPOSITORY" --workflow cimientos.yml --branch main \
-            --event push --status success --limit 20 --json databaseId,headSha,createdAt \
-            --jq '.[] | select((.createdAt | fromdateiso8601) > (now - 86400)) | "\(.databaseId) \(.headSha)"' \
+            --status success --limit 20 --json databaseId,headSha,createdAt,event \
+            --jq '.[] | select(.event == "push" or .event == "schedule") | select((.createdAt | fromdateiso8601) > (now - 86400)) | "\(.databaseId) \(.headSha)"' \
             > "$corridas" || : > "$corridas"
           while read -r corrida commit; do
             if git merge-base --is-ancestor "$commit" origin/main &&
               gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name resultados-de-pruebas --dir .turbo/resultados-de-main; then
               echo "Resultados de la corrida $corrida de main (commit $commit)."
+              # Los de los flujos de la app, de la misma corrida: el informe por
+              # ola los exige. Si main los tiene en pausa, no hay qué bajar y el
+              # informe lo sabe por la pausa.
+              if gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name resultados-de-flujos --dir .turbo/flujos; then
+                export RESULTADOS_DE_FLUJOS=.turbo/flujos
+              fi
               if pnpm verificar:documentos; then
                 echo "listo=si" >> "$GITHUB_OUTPUT"
               else
@@ -124,6 +140,40 @@ jobs:
             fi
           done < "$corridas"
           echo "No hay resultados de main de las últimas 24 horas: se revisa todo."
+      # La memoria de Turbo que usan las partes: la de la corrida de main más
+      # nueva que todavía sirva (reparto.mjs vigente). Se elige aquí una sola vez:
+      # si cada máquina la buscara, varias solicitudes a la vez agotarían los
+      # pedidos por hora que GitHub le da al repositorio. La corrida diaria no usa
+      # ninguna: por eso corre todo. Viaja como artefacto de esa corrida: una
+      # solicitud la baja, pero no la puede escribir (en el caché compartido de
+      # GitHub, una solicitud sí podía guardar uno suyo y volver a leerlo
+      # después). Solo vale una corrida de este flujo por un push a main, o la
+      # diaria, cuyo commit está en la historia de main: no una solicitud que sale
+      # de main, ni una etiqueta que se llame main, ni una corrida lanzada a mano.
+      # Este paso nunca frena: sin memoria, todo corre de nuevo.
+      - id: memoria
+        if: github.event_name != 'schedule' && steps.documentos.outputs.listo != 'si'
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          corridas="$RUNNER_TEMP/corridas-con-memoria.txt"
+          # 28 horas: algo más que lo que dura una memoria (VIGENCIA_H).
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow cimientos.yml --branch main \
+            --status completed --limit 5 --json databaseId,headSha,createdAt,event \
+            --jq '.[] | select(.event == "push" or .event == "schedule") | select((.createdAt | fromdateiso8601) > (now - 100800)) | "\(.databaseId) \(.headSha)"' \
+            > "$corridas"
+          while read -r corrida commit; do
+            if git merge-base --is-ancestor "$commit" origin/main &&
+              gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name memoria-de-turbo --dir "$RUNNER_TEMP/memoria-$corrida" &&
+              node herramientas/reparto.mjs vigente "$RUNNER_TEMP/memoria-$corrida"; then
+              echo "Memoria de la corrida $corrida de main (commit $commit)."
+              echo "corrida=$corrida" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done < "$corridas"
+          echo "Ninguna memoria de main sirve: todo corre de nuevo."
 
   partes:
     name: "Pruebas: ${{ matrix.parte.nombre }}"
@@ -170,68 +220,49 @@ jobs:
       - run: |
           echo "VERSION_DE_NODE=$(node --version)" >> "$GITHUB_ENV"
           echo "CANDADO_DE_MAIN=$(git ls-tree origin/main -- paquetes/base/ | grep 'candado.json' | git hash-object --stdin)" >> "$GITHUB_ENV"
-      # La memoria de Turbo de la corrida de main más nueva de las últimas 24
-      # horas. Viaja como artefacto de esa corrida: una solicitud la baja, pero
-      # no la puede escribir (en el caché compartido de GitHub, una solicitud sí
-      # podía guardar uno suyo y volver a leerlo después). Solo vale una corrida
-      # de este flujo por un push a main cuyo commit está en la historia de
-      # main: no una solicitud que sale de main, ni una etiqueta que se llame
-      # main, ni una corrida lanzada a mano. Si una no tiene memoria, se prueba
-      # la siguiente; sin ninguna, todo corre de nuevo.
-      - if: github.event_name != 'push'
-        env:
+      # La memoria de Turbo de la corrida de main que eligió «Qué hay que
+      # revisar». Si no eligió ninguna, o no se puede bajar, todo corre de nuevo
+      # y «nacio» anota que lo de esta máquina se corrió ahora.
+      - env:
           GH_TOKEN: ${{ github.token }}
+          CORRIDA: ${{ needs.antes.outputs.memoria }}
         run: |
-          corridas="$RUNNER_TEMP/corridas-de-main.txt"
-          gh run list --repo "$GITHUB_REPOSITORY" --workflow cimientos.yml --branch main \
-            --event push --status completed --limit 20 --json databaseId,headSha,createdAt \
-            --jq '.[] | select((.createdAt | fromdateiso8601) > (now - 86400)) | "\(.databaseId) \(.headSha)"' \
-            > "$corridas" || : > "$corridas"
-          bajada=no
-          while read -r corrida commit; do
-            if git merge-base --is-ancestor "$commit" origin/main &&
-              gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name memoria-de-turbo --dir .turbo/cache; then
-              echo "Memoria de la corrida $corrida de main (commit $commit)."
-              bajada=si
-              break
-            fi
-          done < "$corridas"
-          if [ "$bajada" = no ]; then
-            echo "No hay memoria de main de las últimas 24 horas: todo corre de nuevo."
+          mkdir -p .turbo
+          bajada="$RUNNER_TEMP/memoria"
+          if [ -n "$CORRIDA" ] &&
+            gh run download "$CORRIDA" --repo "$GITHUB_REPOSITORY" --name memoria-de-turbo --dir "$bajada" &&
+            node herramientas/reparto.mjs vigente "$bajada"; then
+            echo "Memoria de la corrida $CORRIDA de main."
+            mv "$bajada" .turbo/cache
+          else
+            echo "Sin memoria de main: todo corre de nuevo."
+            mkdir .turbo/cache
+            date +%s > .turbo/cache/nacio
           fi
-      # El navegador solo lo usa la parte de la punta a punta, y solo si va a
-      # correr: en main, siempre; en una solicitud, si la memoria no tiene su
-      # resultado. Ante cualquier duda (Turbo falla, no se entiende su
-      # respuesta), se instala. Turbo lista «e2e» también en los paquetes que no
-      # la tienen («<NONEXISTENT>»): esos no cuentan. Así, una descarga lenta de
+      # El navegador solo lo usan las partes de la punta a punta, y solo si van a
+      # correr: si la memoria no tiene su resultado. Ante cualquier duda (Turbo
+      # falla, no se entiende su respuesta), se instala. Así, una descarga lenta de
       # lo que pide Ubuntu (8 min 34 s el 8-dic-2026) solo frena a las
       # solicitudes que tocan Talento o los componentes de la web.
       - id: navegador
-        if: matrix.parte.id == 'navegador'
+        if: startsWith(matrix.parte.id, 'navegador')
         run: |
-          turbo="$(node herramientas/reparto.mjs turbo)"
-          if [ "$GITHUB_EVENT_NAME" != push ] &&
-            pnpm exec turbo run e2e --root-turbo-json="$turbo" --dry=json |
-            jq -e 'all(.tasks[] | select(.task == "e2e" and .command != "<NONEXISTENT>"); .cache.status == "HIT")' >/dev/null; then
-            echo "falta=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "falta=si" >> "$GITHUB_OUTPUT"
-          fi
-      # Con el instalador oficial de Playwright y lo que pide Ubuntu para correrlo.
-      # Tarda menos de un minuto; si pasa de 5, el servidor de descargas de Ubuntu
-      # anda lento: vuelva a correr la revisión.
+          falta="$(pnpm exec node herramientas/reparto.mjs falta-navegador "$PARTE")"
+          echo "falta=$falta" >> "$GITHUB_OUTPUT"
+      # Con el instalador oficial de Playwright. Lo que Chromium pide a Ubuntu ya
+      # viene en la máquina de GitHub, con su Chrome: se intenta poner al día,
+      # con tope, y si el servidor de descargas de Ubuntu anda lento se sigue sin
+      # eso. Si de verdad faltara algo, Chromium no abre y la prueba lo dice.
+      # (Cambio del 23-dic-2026: antes esa espera dejaba la revisión en rojo.)
       - if: steps.navegador.outputs.falta == 'si'
         timeout-minutes: 5
-        run: pnpm --dir aplicaciones/talento exec playwright install --with-deps chromium
-      - if: github.event_name != 'push'
-        run: pnpm verificar:parte "$PARTE"
-      # En main, todo de nuevo (TURBO_FORCE): lo que la memoria no ve (la fecha
-      # de hoy, otra versión de PostgreSQL en Docker) se comprueba en cada unión,
-      # y una solicitud nunca repite un resultado de hace más de un día.
-      - if: github.event_name == 'push'
-        run: pnpm verificar:parte "$PARTE"
-        env:
-          TURBO_FORCE: "true"
+        run: |
+          pnpm --dir aplicaciones/talento exec playwright install chromium
+          # Como administrador desde el principio: si no, el tope no alcanza a
+          # cortar lo que instala Ubuntu y seguiría durante las pruebas.
+          sudo env "PATH=$PATH" timeout 90 aplicaciones/talento/node_modules/.bin/playwright install-deps chromium ||
+            echo "::warning::Ubuntu no terminó a tiempo: Chromium corre con lo que trae la máquina."
+      - run: pnpm verificar:parte "$PARTE"
       # Lo que corrió en esta máquina, para el informe por ola. Al volver a
       # correr solo las partes que fallaron, las demás conservan lo suyo.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -245,7 +276,7 @@ jobs:
       # Su trozo de la memoria de Turbo; la revisión obligatoria los junta. Se
       # sube aunque algo falle: Turbo nunca guarda una tarea que falló. No se
       # sube si la corrida se canceló: Turbo pudo quedar a medio escribir.
-      - if: (success() || failure()) && github.event_name == 'push'
+      - if: (success() || failure()) && (github.event_name == 'push' || github.event_name == 'schedule')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: memoria-de-turbo-de-parte-${{ matrix.parte.id }}
@@ -275,12 +306,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      # La memoria nueva, para las solicitudes de las próximas 24 horas: la de
+      # La memoria nueva, para las solicitudes y las uniones que siguen: la de
       # todas las partes en un solo artefacto. Va primero, para que se guarde
       # aunque una parte haya fallado. Si falta la de alguna (cortada por
       # tiempo), no se arma ni se sube nada, y las solicitudes siguen con la
       # anterior. Lo de Turbo ya viene comprimido: no se vuelve a comprimir.
-      - if: github.event_name == 'push'
+      - if: (github.event_name == 'push' || github.event_name == 'schedule')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -288,7 +319,7 @@ jobs:
             --pattern 'memoria-de-turbo-de-parte-*' --dir "$RUNNER_TEMP/memorias" ||
             echo "No se pudo bajar la memoria de ninguna parte."
           node herramientas/reparto.mjs memoria "$RUNNER_TEMP/memorias"
-      - if: github.event_name == 'push'
+      - if: (github.event_name == 'push' || github.event_name == 'schedule')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: memoria-de-turbo
@@ -314,10 +345,14 @@ jobs:
             exit 1
           fi
       # Un trabajo saltado o fallido no se da por bueno: la app también cuenta.
+      # Única excepción: con solo documentos se salta a propósito.
       - env:
           ANDROID: ${{ needs.app-en-android.result }}
+          DOCUMENTOS: ${{ needs.antes.outputs.documentos }}
         run: |
-          if [ "$ANDROID" != success ]; then
+          if [ "$DOCUMENTOS" = si ] && [ "$ANDROID" = skipped ]; then
+            echo "Solo documentos: la app no cambió."
+          elif [ "$ANDROID" != success ]; then
             echo "El trabajo «App en Android» terminó «$ANDROID»: la verificación no pasa."
             exit 1
           fi
@@ -344,7 +379,7 @@ jobs:
       # solicitud de solo documentos. Solo los de una corrida buena. Una línea por
       # grupo de pnpm-workspace.yaml. Si no hay nada que subir, main no falla: esa
       # solicitud revisa todo.
-      - if: success() && github.event_name == 'push'
+      - if: success() && (github.event_name == 'push' || github.event_name == 'schedule')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: resultados-de-pruebas
@@ -367,9 +402,12 @@ jobs:
   # Lima, Chile, y el Perú con el aparato en otra zona. Mientras no exista
   # aplicaciones/movil, no hace nada y lo dice. Lo que pide de la app (T26): la
   # tarea «construir» con PLATAFORMA=android deja dist/android/app.apk, y lo
-  # nativo ya compilado en .nativo/, que se guarda por su huella.
+  # nativo ya compilado en .nativo/, que se guarda por su huella. Si la solicitud
+  # solo cambia documentos y el camino corto terminó bien, no corre.
   app-en-android:
     name: App en Android
+    needs: antes
+    if: needs.antes.outputs.documentos != 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -417,8 +455,12 @@ jobs:
         if: steps.decidir.outputs.corre == 'true'
         run: echo "huella=$(pnpm --dir aplicaciones/movil exec fingerprint fingerprint:generate | jq -r .hash)" >> "$GITHUB_OUTPUT"
       # Solo de una corrida de un push a main de este repositorio, cuyo commit
-      # está en la historia de main: un fork también tiene una rama «main».
-      - if: steps.decidir.outputs.corre == 'true' && github.event_name != 'push'
+      # está en la historia de main: un fork también tiene una rama «main». Main
+      # también lo usa (cambio del 23-dic-2026: antes lo compilaba de nuevo, 10
+      # minutos, cada vez que corría los flujos). No lo vuelve a guardar: vence a
+      # los 7 días y main lo compila entero otra vez, como control.
+      - id: nativo-de-main
+        if: steps.decidir.outputs.corre == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           NOMBRE: nativo-${{ steps.nativo.outputs.huella }}
@@ -432,6 +474,7 @@ jobs:
             if [ "$evento" = push ] && [ "$rama" = main ] && git merge-base --is-ancestor "$commit" origin/main &&
               gh run download "$corrida" --repo "$GITHUB_REPOSITORY" --name "$NOMBRE" --dir aplicaciones/movil/.nativo; then
               echo "Lo nativo de la corrida $corrida de main."
+              echo "bajado=si" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done < "$RUNNER_TEMP/nativo-de-main.txt"
@@ -440,7 +483,7 @@ jobs:
         run: pnpm --dir aplicaciones/movil run construir
         env:
           PLATAFORMA: android
-      - if: steps.decidir.outputs.corre == 'true' && github.event_name == 'push'
+      - if: steps.decidir.outputs.corre == 'true' && github.event_name == 'push' && steps.nativo-de-main.outputs.bajado != 'si'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nativo-${{ steps.nativo.outputs.huella }}

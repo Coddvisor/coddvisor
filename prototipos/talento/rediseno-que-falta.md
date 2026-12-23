@@ -3,6 +3,9 @@
 Esta página es para quien retome el trabajo en otra sesión. Se borra cuando el rediseño esté
 publicado entero.
 
+**Desde el 23-dic-2026 la red de pantallas ya no existe**, ni la prueba de los requerimientos de
+este prototipo: ya no se publica. Los pasos de abajo que la nombran no se pueden correr.
+
 ## Dónde estamos (8-dic-2026; lo de R12, 11-dic-2026)
 
 La fundadora aprobó el 7-dic-2026 llevar la maqueta del rediseño (`prototipos/talento-rediseno/`)
