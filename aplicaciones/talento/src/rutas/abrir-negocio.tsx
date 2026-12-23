@@ -29,7 +29,7 @@ import { createRoute, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
 import { pedir } from "../cliente.ts";
 import { Cargando } from "../estados.tsx";
-import { esRucDePersona, paisDelCatalogo, zonas } from "../pais.ts";
+import { esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
 import { cuentaOEntrar } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -62,7 +62,8 @@ function PortadaDelRegistro() {
 /** Lo que se está escribiendo, como lo dirá el aviso (RF-TAL-07): el RUC de una persona no muestra su nombre. */
 function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
   const persona = texto("talento.publico.negocio_persona");
-  const seVe = esRucDePersona(ruc) ? persona : razonSocial;
+  const prefijo = prefijoDeEmpresa();
+  const seVe = esRucDePersona(ruc, prefijo) ? persona : razonSocial;
   return (
     <>
       <Tarjeta titulo={texto("talento.abrir.vista")}>
@@ -76,12 +77,9 @@ function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
           {texto("talento.abrir.texto")}
         </Parrafo>
       </Tarjeta>
-      <Parrafo tono="suave">
-        {texto("talento.abrir.vista_persona", {
-          prefijo: texto("talento.abrir.ruc_de_empresa"),
-          persona,
-        })}
-      </Parrafo>
+      {prefijo ? (
+        <Parrafo tono="suave">{texto("talento.abrir.vista_persona", { prefijo, persona })}</Parrafo>
+      ) : null}
     </>
   );
 }

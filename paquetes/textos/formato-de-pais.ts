@@ -1,5 +1,5 @@
-// Cómo escribe un país un importe y una fecha, como dato («La app arranca»,
-// decisión 2). Cada país lo escribe en su paquete (paquetes/paises/<país>/
+// Cómo escribe un país un importe y una fecha, y con qué empieza el número de
+// una empresa, como dato («La app arranca», decisión 2). Cada país lo escribe en su paquete (paquetes/paises/<país>/
 // formato.json); una herramienta los junta en un archivo generado de este
 // paquete, y el formateador lo lee sin importar el paquete de ningún país (FR-01).
 //
@@ -28,6 +28,11 @@ export interface FormatoDePais {
    * servidor, como la muestra de un aviso mientras se escribe. Un país que no la dice no la muestra.
    */
   readonly moneda?: { readonly codigo: string; readonly decimales: number } | undefined;
+  /**
+   * Con qué cifras empieza el número tributario de una empresa: para mostrar, mientras se escribe, si el
+   * negocio es de una empresa o de una persona. Un país que no lo dice no muestra la diferencia.
+   */
+  readonly prefijoDeEmpresa?: string | undefined;
   /** El orden de la fecha y su separador: día, mes y año con «/». */
   readonly fecha: { readonly orden: readonly ParteDeFecha[]; readonly separador: string };
   /** Cómo se redondea un importe al mostrarlo (paquetes/nucleo). */
@@ -58,8 +63,15 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
   const falta = (que: string) =>
     new Error(`El formato del país «${pais}» ${que} (paquetes/paises/${pais}/formato.json).`);
   if (typeof datos !== "object" || datos === null) throw falta("no es un objeto");
-  const { separadorDeMiles, separadorDecimal, importe, simbolos, fecha, redondeo } =
-    datos as Record<string, unknown>;
+  const {
+    separadorDeMiles,
+    separadorDecimal,
+    importe,
+    simbolos,
+    prefijoDeEmpresa,
+    fecha,
+    redondeo,
+  } = datos as Record<string, unknown>;
   if (!separador(separadorDeMiles) || !separador(separadorDecimal)) {
     throw falta("no dice sus separadores, o uno de ellos tiene una cifra");
   }
@@ -99,6 +111,12 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     }
     delPais = Object.freeze({ codigo, decimales });
   }
+  if (
+    prefijoDeEmpresa !== undefined &&
+    !(typeof prefijoDeEmpresa === "string" && /^\d+$/.test(prefijoDeEmpresa))
+  ) {
+    throw falta("dice con qué empieza el número de una empresa, y no son solo cifras");
+  }
   const { orden, separador: separadorDeFecha } = (fecha ?? {}) as Record<string, unknown>;
   if (
     !Array.isArray(orden) ||
@@ -122,5 +140,6 @@ export function leerFormatoDePais(datos: unknown, pais: string): FormatoDePais {
     }),
     redondeo: redondeo as ModoDeRedondeo,
     ...(delPais ? { moneda: delPais } : {}),
+    ...(prefijoDeEmpresa ? { prefijoDeEmpresa } : {}),
   });
 }

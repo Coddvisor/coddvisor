@@ -29,6 +29,15 @@ describe("EX-19: el formato del Perú, como dato", () => {
     assert.deepStrictEqual(peru.moneda, { codigo: "PEN", decimales: 2 });
     assert.deepStrictEqual(peru.fecha, { orden: ["dia", "mes", "anio"], separador: "/" });
     assert.strictEqual(peru.redondeo, "mitad-lejos-del-cero");
+    // R36: con qué empieza el RUC de una empresa, para la vista previa de «Registre su negocio».
+    assert.strictEqual(peru.prefijoDeEmpresa, "20");
+  });
+
+  it("FR-01, RF-TAL-07: un país que no dice con qué empieza el número de una empresa tampoco lo inventa", () => {
+    const { prefijoDeEmpresa: _, ...sinDecirlo } = leer(
+      "paquetes/paises/pe/formato.json",
+    ) as Record<string, unknown>;
+    assert.notProperty(leerFormatoDePais(sinDecirlo, "pe"), "prefijoDeEmpresa");
   });
 
   it("PL-04: un formato mal escrito frena, con el país en el error", () => {
@@ -43,6 +52,10 @@ describe("EX-19: el formato del Perú, como dato", () => {
       ["moneda", { codigo: "CLP", decimales: 2 }],
       ["moneda", { codigo: "PEN", decimales: 2.5 }],
       ["moneda", "PEN"],
+      // R36: se compara con las cifras que la persona escribe; con otra cosa, ninguna empresa lo sería.
+      ["prefijoDeEmpresa", 20],
+      ["prefijoDeEmpresa", ""],
+      ["prefijoDeEmpresa", "RUC 20"],
       ["fecha", { orden: ["dia", "mes"], separador: "/" }],
       ["fecha", { orden: ["dia", "dia", "anio"], separador: "/" }],
       ["redondeo", "truncar"],

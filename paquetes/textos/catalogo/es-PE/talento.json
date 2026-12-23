@@ -67,7 +67,6 @@
   "talento.abrir.vista_distrito": "Su distrito",
   "talento.abrir.vista_persona": "Si su RUC no empieza en {prefijo}, en vez del nombre verán «{persona}».",
   "talento.abrir.texto": "La dirección exacta solo la ve quien acepta una entrevista ahí.",
-  "talento.abrir.ruc_de_empresa": "20",
   "talento.abrir.ruc": "RUC",
   "talento.abrir.ruc_ayuda": "Los once números de su RUC.",
   "talento.abrir.razon_social": "Nombre de su negocio",
