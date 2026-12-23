@@ -198,6 +198,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV176":
       // La persona bloqueó a este negocio: no postula a sus avisos.
       return { status: 409, clave: "talento.errores.usted_bloqueo_al_negocio" };
+    case "CV193":
+      // Nadie postula ni publica sin aceptar los términos (RF-TAL-34): el detalle dice la versión que rige.
+      return con({ status: 409, clave: "talento.errores.faltan_terminos" });
+    case "CV194":
+      // La versión de los términos que se acepta no es la que rige: el detalle dice cuál.
+      return con({ status: 409, clave: "talento.errores.terminos_cambiaron" });
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.

@@ -109,6 +109,8 @@ const PUERTAS: Record<string, Puerta> = {
 
 /** Las que no le entregan nada de una postulación al negocio. */
 const DE_OTRO_LADO: Record<string, string> = {
+  aceptar_terminos_de_persona: "la persona, sobre lo suyo",
+  aceptar_terminos_del_negocio: "el negocio, sobre los términos: no entrega postulaciones",
   aceptar_entrevista: "la persona, sobre lo suyo",
   bloquear_negocio: "la persona, sobre lo suyo",
   cancelar_mi_entrevista: "la persona, sobre lo suyo",

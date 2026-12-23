@@ -161,6 +161,10 @@ const A_MANO: Record<
     cuerpo: { opId: UN_ID, pais: "PE", asunto: "una_consulta", texto: "Una consulta" },
   },
   "GET /api/talento/mis-postulaciones": { consulta: "pais=PE" },
+  "GET /api/talento/terminos": { consulta: "pais=PE" },
+  "POST /api/talento/terminos/aceptar": { cuerpo: { opId: UN_ID, pais: "PE", numero: 1 } },
+  "GET /api/talento/negocio/terminos": { consulta: "pais=PE" },
+  "POST /api/talento/negocio/terminos/aceptar": { cuerpo: { opId: UN_ID, pais: "PE", numero: 1 } },
   "POST /api/talento/negocio/postulaciones/:id/entrevistas": {
     cuerpo: { opId: UN_ID, fecha: "2030-03-10", hora: "10:00", modalidad: "por_llamada" },
   },

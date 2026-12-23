@@ -41,12 +41,15 @@ export const LIBRES_DE_TALENTO: readonly Ruta[] = [
 ];
 
 /**
- * Lo de quien busca trabajo: su perfil, postular, sus postulaciones, sus
- * entrevistas y olvidarse. No es de ningún negocio y en Talento no se compara
- * nada, tampoco quién es: quien busca trabajo no nota ningún cambio.
+ * Lo de quien busca trabajo: su perfil, sus términos, postular, sus
+ * postulaciones, sus entrevistas y olvidarse. No es de ningún negocio y en
+ * Talento no se compara nada, tampoco quién es: quien busca trabajo no nota
+ * ningún cambio. Los términos del negocio (/api/talento/negocio/terminos) sí se
+ * comparan.
  */
 export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
   { camino: /^\/api\/talento\/perfil$/ },
+  { camino: /^\/api\/talento\/terminos(\/aceptar)?$/ },
   { metodo: "POST", camino: /^\/api\/talento\/postulaciones$/ },
   { camino: /^\/api\/talento\/mis-postulaciones(\/|$)/ },
   { metodo: "POST", camino: /^\/api\/talento\/entrevistas\// },

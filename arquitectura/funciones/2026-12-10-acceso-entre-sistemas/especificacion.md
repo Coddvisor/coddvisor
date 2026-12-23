@@ -121,3 +121,8 @@ Ninguna.
 - Al leer lo construido por R13 (FE, 2026-12-11): R13 impide dos roles vigentes de la misma persona. Aquí una persona puede tener un rol en cada sistema, así que esa regla pasa a valer por persona y sistema, en la migración de esta función.
 - Al empezar a implementar (FE, 2026-12-11): T2 decía «Necesita: T1», pero solo marca como piso las filas que ya existen y no depende de cómo nazcan las nuevas. Se quitó esa dependencia para no esperar a R9 (tareas T40 y T43). T1 sigue siendo necesaria antes de validar: sin ella, el piso no se puede dar de alta en una base real.
 - ¿Qué cambia con dos bases (`../../propuestas/bases-por-producto.md`)? El equipo, sus pedidos y lo anotado viven en el registro, y ahí ocurre todo lo que esta función construye. Que un pedido abra de verdad el sistema de la tienda espera a la ficha. Lo que hace la función no cambia. FA, 2026-12-22 (modo cambio; lo escribió FE, que ya no está en el equipo).
+- ¿Qué cambia con R44 de Talento
+  (`../../talento/rondas/r44-el-equipo-se-invita/`)? La lista de personas del
+  equipo la hace esa ronda, así que T12 ya no la incluye. El rol de administrar se
+  puede dar allá por invitación; por un pedido sigue sin poder darse. T15 vacía
+  también lo que esa ronda anota. FA, 2026-12-23 (modo cambio).

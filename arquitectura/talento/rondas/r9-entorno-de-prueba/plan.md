@@ -153,6 +153,8 @@ hecho, A3 deja de hacer falta, A4 cambia y suman A9 y A10.
   revisa. Los carga un administrador, corre «Preparar la base de Talento» desde
   `main` y lanza «Padrón de la SUNAT» a mano hasta ver una corrida en verde. T49
   lo comprueba. Pendiente de la persona que administra.
+  (23-dic-2026) Hecho: los dos secretos están, «Preparar la base de Talento»
+  creó los dos roles y «Padrón de la SUNAT» salió en verde. A2 queda completo.
   DECIDÍ: la clave de un flujo la elige un administrador y sale de su secreto.
   DESCARTÉ: que la genere la preparación, como las del servidor, porque nadie
   podría copiarla sin que pase por un registro, y que la preparación escriba los
