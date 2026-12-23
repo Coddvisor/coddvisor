@@ -227,13 +227,49 @@ export function partesDeVersion(version: string): [number, number, number] | und
 /** ¿Es un paquete de Expo? Por su nombre: «expo», «expo-router», «@expo/metro-runtime», «jest-expo». */
 export const esDeExpo = (nombre: string): boolean => /(^|[@/-])expo([/-]|$)/.test(nombre);
 
-/** Paquetes de Expo que no llevan el número de su línea, y por qué. */
-export const CON_SU_PROPIO_NUMERO: Readonly<Record<string, { readonly motivo: string }>> = {
-  "@expo/fingerprint": { motivo: "lleva su propio número: Expo 58 pide el 0.22" },
+/**
+ * Paquetes de Expo que no llevan el número de su línea: por qué, y qué subidas
+ * los sacarían de la línea en uso (ninguna, si no son de ninguna línea).
+ */
+export const CON_SU_PROPIO_NUMERO: Readonly<
+  Record<string, { readonly motivo: string; readonly cambiaConLaLinea: readonly Subida[] }>
+> = {
+  "@expo/fingerprint": {
+    motivo: "lleva su propio número: Expo 58 pide el 0.22 y Expo 59, el 0.23",
+    cambiaConLaLinea: ["minor", "major"],
+  },
   "@expo/repack-app": {
     motivo: "no es de ninguna línea: Expo no lo nombra en su bundledNativeModules.json",
+    cambiaConLaLinea: [],
   },
 };
+
+/**
+ * Las subidas que sacarían a un paquete de la línea en uso: esas no las debe
+ * ofrecer Dependabot. La línea son tres números que se eligen juntos («La app
+ * arranca», decisión 13): la versión mayor de Expo, la menor de React Native
+ * que esa línea pide y la menor de React que trae el motor de React Native.
+ * - Un paquete de Expo con el número de la línea: su mayor.
+ * - Uno con su propio número: lo que diga CON_SU_PROPIO_NUMERO. Si no está
+ *   ahí, undefined: alguien tiene que decidirlo.
+ * - React Native y sus paquetes, y React, React DOM y sus tipos: su menor y su
+ *   mayor.
+ * - Lo demás no es de ninguna línea: ninguna.
+ */
+export function fueraDeLaLinea(
+  nombre: string,
+  version: string,
+  expo: string,
+): readonly Subida[] | undefined {
+  if (esDeExpo(nombre)) {
+    const linea = partesDeVersion(expo)?.[0];
+    if (linea !== undefined && partesDeVersion(version)?.[0] === linea) return ["major"];
+    return CON_SU_PROPIO_NUMERO[nombre]?.cambiaConLaLinea;
+  }
+  if (/^react-native$|^@react-native\/|^(@types\/)?react(-dom)?$/.test(nombre))
+    return ["minor", "major"];
+  return [];
+}
 
 /**
  * ¿La versión es la que pide Expo? Su bundledNativeModules.json pide de dos

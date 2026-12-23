@@ -10,10 +10,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   alcanza,
+  type Exigido,
+  faltasDeIgnore,
+  fueraDeLaLinea,
   gruposDondeCabe,
   leerCatalogo,
   leerDependabot,
   leerYaml,
+  type ReglaDeIgnore,
 } from "./actualizaciones.ts";
 
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
@@ -302,6 +306,144 @@ updates:
     expect(gruposDondeCabe([todos, casiTodos, unos], "hono")).toEqual(["todos", "casi"]);
     expect(gruposDondeCabe([todos, casiTodos, unos], "expo-linking")).toEqual(["todos", "unos"]);
     expect(gruposDondeCabe([todos, casiTodos, unos], "expo-router")).toEqual(["todos"]);
+  });
+});
+
+describe("EX-19: Dependabot ofrece los arreglos de la línea en uso, y nada más", () => {
+  // La línea de Expo (la 58, la 59…) la elige el plan («La app arranca»,
+  // decisiones 5 y 13) y se cambia a mano, entera. Dependabot sigue la etiqueta
+  // «latest» de npm, que es la estable. Pero si la versión que la lleva no
+  // cumplió los siete días, ofrece la más alta que sí los cumplió, de la línea
+  // que sea: el 22-dic-2026, con la 58.1.4 a 5.9 días, ofreció la 59.0.1 de
+  // expo, de jest-expo y de expo-router, que Expo publicaba como línea de
+  // prueba («Filtered out 6 versions due to cooldown» y «Latest version is
+  // 59.0.1», trabajo 51110639874 de «Dependabot Updates»).
+  const raiz = entradaDeLaRaiz();
+  const catalogo = leerCatalogo(leer("pnpm-workspace.yaml"));
+  const expo = catalogo.get("expo") ?? "";
+  /** Los paquetes de la app: los que lleva el grupo de Expo. */
+  const deLaApp = [...catalogo].filter(([nombre]) =>
+    gruposDondeCabe(raiz.grupos, nombre).includes("expo-y-react"),
+  );
+  const sinDecidir = deLaApp
+    .filter(([nombre, version]) => fueraDeLaLinea(nombre, version, expo) === undefined)
+    .map(([nombre]) => nombre);
+  const exigidos: Exigido[] = deLaApp.map(([paquete, version]) => ({
+    paquete,
+    subidas: fueraDeLaLinea(paquete, version, expo) ?? [],
+  }));
+  const mayor = "version-update:semver-major";
+  const menor = "version-update:semver-minor";
+  const parche = "version-update:semver-patch";
+  const con = (regla: Partial<ReglaDeIgnore> & { paquete: string }) =>
+    faltasDeIgnore([...raiz.ignore, { tipos: null, versiones: null, ...regla }], exigidos);
+
+  it("EX-19: cada paquete de Expo lleva el número de la línea, o dice qué subida lo saca de ella", () => {
+    expect(deLaApp.length).toBeGreaterThan(4);
+    expect(sinDecidir, "súmelo a CON_SU_PROPIO_NUMERO, en actualizaciones.ts").toEqual([]);
+  });
+
+  it("EX-19: no ofrece otra línea de Expo, de React Native ni de React, y sí sus arreglos", () => {
+    expect(faltasDeIgnore(raiz.ignore, exigidos)).toEqual([]);
+  });
+
+  it("EX-19: la línea son la mayor de Expo, la menor de React Native y la menor de React", () => {
+    const de = (nombre: string, version: string) => fueraDeLaLinea(nombre, version, "58.1.1");
+    for (const [nombre, version] of [
+      ["expo", "58.1.1"],
+      ["expo-router", "58.0.34"],
+      ["jest-expo", "58.0.16"],
+      ["@expo/metro-runtime", "58.0.18"],
+    ] as const) {
+      expect(de(nombre, version), nombre).toEqual(["major"]);
+    }
+    for (const [nombre, version] of [
+      ["@expo/fingerprint", "0.22.0"],
+      ["react-native", "0.88.1"],
+      ["@react-native/jest-preset", "0.88.1"],
+      ["react", "19.3.1"],
+      ["react-dom", "19.3.1"],
+      ["@types/react", "19.3.4"],
+      ["@types/react-dom", "19.3.0"],
+    ] as const) {
+      expect(de(nombre, version), nombre).toEqual(["minor", "major"]);
+    }
+    for (const [nombre, version] of [
+      ["@expo/repack-app", "0.10.4"],
+      ["react-native-screens", "4.30.1"],
+      ["react-native-safe-area-context", "5.11.1"],
+      ["jest", "30.5.2"],
+      ["@testing-library/react-native", "14.1.1"],
+      ["test-renderer", "1.3.0"],
+      ["@vitejs/plugin-react", "6.3.1"],
+    ] as const) {
+      expect(de(nombre, version), nombre).toEqual([]);
+    }
+    // Un paquete de Expo con otro número y sin decisión: nadie dijo qué lo saca de la línea.
+    expect(de("@expo/metro-config", "0.21.0")).toBeUndefined();
+    expect(de("expo-router", "59.0.1")).toBeUndefined();
+  });
+
+  it("EX-19: cada regla de la línea hace falta: sin una, falla", () => {
+    const deLaLinea = raiz.ignore.filter((regla) =>
+      deLaApp.some(([nombre]) => alcanza(regla.paquete, nombre)),
+    );
+    expect(deLaLinea.length).toBeGreaterThan(4);
+    for (const regla of deLaLinea) {
+      const sinElla = raiz.ignore.filter((otra) => otra !== regla);
+      expect(faltasDeIgnore(sinElla, exigidos), `sin la regla «${regla.paquete}»`).not.toEqual([]);
+    }
+  });
+
+  it("EX-19: con las reglas del 22-dic-2026 falta frenar cada número de la línea", () => {
+    const DEL_22_DIC: ReglaDeIgnore[] = [
+      { paquete: "@types/node", tipos: [mayor], versiones: null },
+      { paquete: "@electric-sql/pglite", tipos: [menor, mayor], versiones: null },
+    ];
+    const faltas = faltasDeIgnore(DEL_22_DIC, exigidos);
+    for (const falta of [
+      "expo: falta frenar «major»",
+      "expo-router: falta frenar «major»",
+      "jest-expo: falta frenar «major»",
+      "@expo/fingerprint: falta frenar «minor»",
+      "react-native: falta frenar «minor»",
+      "react: falta frenar «minor»",
+    ]) {
+      expect(faltas, falta).toContain(falta);
+    }
+  });
+
+  it("EX-19: una regla sin tipos, o con versiones, no pasa: frenaría todo, o no se sabe qué frena", () => {
+    expect(con({ paquete: "expo" })).toContain(
+      "expo: la regla «expo» no dice «update-types» y frena todas sus versiones",
+    );
+    expect(con({ paquete: "expo-*", tipos: [] })).toContain(
+      "expo-router: la regla «expo-*» no dice «update-types» y frena todas sus versiones",
+    );
+    expect(con({ paquete: "react-native", versiones: ["0.89.x"] })).toContain(
+      "react-native: la regla «react-native» usa «versions»; escríbala con «update-types»",
+    );
+  });
+
+  it("EX-19: un tipo mal escrito no pasa: Dependabot no frenaría nada y no avisa", () => {
+    expect(con({ paquete: "expo", tipos: ["version-update:semver-mayor"] })).toContain(
+      "expo: la regla «expo» tiene el tipo «version-update:semver-mayor», que no existe",
+    );
+    expect(con({ paquete: "expo", tipos: ["major"] })).toContain(
+      "expo: la regla «expo» tiene el tipo «major», que no existe",
+    );
+  });
+
+  it("EX-19: una regla que frena los arreglos, o más de lo que hace falta, no pasa", () => {
+    expect(con({ paquete: "expo", tipos: [parche] })).toContain(
+      "expo: una regla frena sus arreglos («patch»)",
+    );
+    expect(con({ paquete: "expo-*", tipos: [menor] })).toContain(
+      "expo-router: una regla frena «minor», y no hace falta",
+    );
+    expect(con({ paquete: "*", tipos: [mayor] })).toContain(
+      "jest: una regla frena «major», y no hace falta",
+    );
   });
 });
 
