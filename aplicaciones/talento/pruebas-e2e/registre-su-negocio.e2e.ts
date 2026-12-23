@@ -4,7 +4,7 @@
 // respuesta no afirma lo que no sabe. Cómo se arma la pantalla lo mide cinco-pantallas.e2e.ts.
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
 import { PERSONAS } from "./personas.ts";
 import { revisarConAxe } from "./revisar.ts";
@@ -207,4 +207,31 @@ test("RF-TAL-02: si la respuesta se pierde, no afirma que no se registró, y lo 
   expect(intentos[2]).not.toBe(intentos[0]);
   await page.goto("/cuenta");
   await expect(suNegocio(page)).toContainText(NOMBRE);
+});
+
+test("RF-TAL-07, EX-17: en la vista previa manda el nombre, y lo que la explica va fuera de lo que se verá", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroVistaPrevia));
+  await page.goto("/abrir-negocio");
+  await llenar(page, rucDePrueba(), NOMBRE);
+  const nombre = vista(page).getByText(NOMBRE, { exact: true });
+  const rotulo = vista(page).getByText(texto("talento.abrir.vista"), { exact: true });
+  const letra = (l: Locator) => l.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
+  expect(await letra(nombre), "el nombre, más grande que su rótulo").toBeGreaterThan(
+    await letra(rotulo),
+  );
+  // En la tarjeta va lo que dirá el aviso, y nada más.
+  const tarjeta = nombre.locator("..");
+  await expect(tarjeta).toContainText("Comas");
+  await expect(tarjeta).not.toContainText(texto("talento.abrir.vista"));
+  await expect(tarjeta).not.toContainText(texto("talento.abrir.texto"));
+  for (const nota of [
+    texto("talento.abrir.texto"),
+    texto("talento.abrir.vista_persona", {
+      prefijo: "20",
+      persona: texto("talento.publico.negocio_persona"),
+    }),
+  ])
+    await expect(vista(page)).toContainText(nota);
 });

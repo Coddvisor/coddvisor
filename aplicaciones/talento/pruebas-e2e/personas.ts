@@ -42,6 +42,7 @@ export const PERSONAS = {
   registroRepetido: { correo: "duena-del-ruc-repetido@example.com", nombre: "Dueña de Prueba" },
   registroOtraVez: { correo: "duena-que-abre-otra-vez@example.com", nombre: "Dueña de Prueba" },
   registroSinRespuesta: { correo: "duena-sin-respuesta@example.com", nombre: "Dueña de Prueba" },
+  registroVistaPrevia: { correo: "duena-de-la-vista@example.com", nombre: "Dueña de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },

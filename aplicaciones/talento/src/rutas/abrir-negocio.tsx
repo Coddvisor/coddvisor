@@ -60,24 +60,28 @@ function PortadaDelRegistro() {
   );
 }
 
-/** Lo que se está escribiendo, como lo dirá el aviso (RF-TAL-07): el RUC de una persona no muestra su nombre. */
+/**
+ * Lo que se está escribiendo, como lo dirá el aviso (RF-TAL-07): el RUC de una persona no muestra su nombre. En la
+ * tarjeta va solo lo que se verá; su rótulo y lo que la explica, fuera.
+ */
 function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
   const persona = texto("talento.publico.negocio_persona");
   const prefijo = prefijoDeEmpresa();
   const seVe = esRucDePersona(ruc, prefijo) ? persona : razonSocial;
   return (
     <>
-      <Tarjeta titulo={texto("talento.abrir.vista")}>
+      <Parrafo>{texto("talento.abrir.vista")}</Parrafo>
+      <Tarjeta>
         <Parrafo tono={seVe ? "destacado" : "porEscribir"}>
           {seVe || texto("talento.abrir.vista_nombre")}
         </Parrafo>
         <Parrafo tono="suave" icono={<IconoPin />}>
           {distrito || texto("talento.abrir.vista_distrito")}
         </Parrafo>
-        <Parrafo tono="suave" icono={<IconoCandado />}>
-          {texto("talento.abrir.texto")}
-        </Parrafo>
       </Tarjeta>
+      <Parrafo tono="suave" icono={<IconoCandado />}>
+        {texto("talento.abrir.texto")}
+      </Parrafo>
       {prefijo ? (
         <Parrafo tono="suave">{texto("talento.abrir.vista_persona", { prefijo, persona })}</Parrafo>
       ) : null}
