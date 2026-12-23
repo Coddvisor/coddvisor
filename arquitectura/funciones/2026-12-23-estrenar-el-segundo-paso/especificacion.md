@@ -115,7 +115,9 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
    - Con otra cuenta de Google no vale, y Rosa no cambia de cuenta: «Ese es otro Google. Entre
      con el que usa para abrir su tienda».
    - Quien no usa Google escribe el código que le llega a su correo. Vale desde que exista
-     «Correo y contraseña» (RF-NEG-02); hoy todos entran con Google.
+     «Correo y contraseña» (RF-NEG-02) y, en Talento, desde «Entrar con el correo y un código»
+     (RF-TAL-55), con un código pedido para eso. (Cambio del 23-dic-2026, R47: antes decía «hoy
+     todos entran con Google».)
    - **Vale en todas las puertas donde se anota una app:** la de quien tiene un negocio, la
      del equipo de Coddvisor y la de aceptar un pedido de acceso (RF-NEG-12).
 2. **La app nueva espera 48 horas antes de poder dar accesos.** Se cuentan desde su primer código

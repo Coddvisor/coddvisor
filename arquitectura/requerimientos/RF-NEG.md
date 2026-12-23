@@ -41,7 +41,8 @@ antes, la regla no decía quién del equipo, ni qué pasa con un negocio de
 Talento o con quien abre un segundo negocio.) Desde Coddvisor Talento no cambia: entrar con Google crea solo la
 cuenta, sin invitación, y el negocio nace al publicar su primer aviso
 (RF-TAL-02); si Google no responde, se dice en palabras del dueño y se deja
-reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
+reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.) A Talento se entra también
+con un código al correo, que crea solo la cuenta (RF-TAL-55; cambio del 23-dic-2026, R47).
 
 **De fábrica.** Nada: es igual en toda tienda.
 
