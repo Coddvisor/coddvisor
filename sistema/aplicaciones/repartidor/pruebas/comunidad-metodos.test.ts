@@ -10,7 +10,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
+import Worker, {
   AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, ENCABEZADOS, ERRORES, LIMITES_DEL_REPARTIDOR, METODOS_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, repartir, SEGURIDAD_DE_LA_COMUNIDAD,
   SOLO_CON_CIFRADO, TIPOS_DE_LA_COMUNIDAD, VARIABLES, type EntornoDelRepartidor, type Freno, type Guardado,
 } from "../publico.ts";
@@ -106,7 +106,7 @@ function montar({ avisos = true, metodos }: Montaje = {}) {
   };
   const pedir = (camino: string, init: RequestInit = {}, base = `https://${COMUNIDAD}`): Promise<Response> =>
     repartir(new Request(`${base}${camino}`, init), env as EntornoDelRepartidor, opciones);
-  return { pedir, pedidos, anotado, guardadas, frenoDeLaApi, frenoDeBuscar };
+  return { pedir, pedidos, anotado, guardadas, frenoDeLaApi, frenoDeBuscar, env };
 }
 
 describe("lo que la comunidad no atiende", () => {
@@ -178,6 +178,29 @@ describe("lo que la comunidad no atiende", () => {
     assert.ok((m.anotado[0] ?? "").includes(AVISOS_DE_LA_COMUNIDAD.noExiste), m.anotado.join("\n"));
     assert.ok(!(m.anotado[0] ?? "").includes(IP), m.anotado.join("\n"));
     assert.deepEqual(m.pedidos, []);
+  });
+
+  // Revisión de seguridad de esta rama: la lista solo se cambia en el código. La
+  // entrada que llama Cloudflare no pasa otra, ni la lee del entorno.
+  it("por la entrada que llama Cloudflare (publico.ts), tampoco sale a la red: ni con variables del entorno que se llamen como la lista", async () => {
+    const { env } = montar();
+    const conVariables = { ...env, metodosDeLaComunidad: [...METODOS_DE_LA_COMUNIDAD, "POST"], METODOS_DE_LA_COMUNIDAD: `${METODOS_DE_LA_COMUNIDAD.join(", ")}, POST` };
+    const original = globalThis.fetch;
+    const afuera: string[] = [];
+    globalThis.fetch = ((p: Request) => {
+      afuera.push(`${p.method} ${p.url}`);
+      return Promise.resolve(new Response("{}"));
+    }) as typeof fetch;
+    try {
+      for (const metodo of QUE_NO_ATIENDE) {
+        const r = await Worker.fetch(new Request(`https://${COMUNIDAD}/hilo/abc`, { method: metodo, body: "{}" }), conVariables as EntornoDelRepartidor);
+        assert.equal(r.status, 405, metodo);
+        assert.equal(r.headers.get("allow"), METODOS_DE_LA_COMUNIDAD.join(", "), metodo);
+      }
+    } finally {
+      globalThis.fetch = original;
+    }
+    assert.deepEqual(afuera, []);
   });
 
   it("cuando la comunidad acepte escribir, el método que entra en la lista llega a la función con su cuerpo, y el 405 de los demás dice la lista nueva", async () => {
