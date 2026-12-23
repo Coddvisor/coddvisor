@@ -306,7 +306,8 @@ export function Corregir({ actual }: { readonly actual: string }) {
     if (r.estado === 401) await router.navigate({ to: "/entrar" });
     else if (r.detalle?.includes("ruc") || r.clave === RUC_CON_OTRO_NEGOCIO)
       setErrorDelRuc(r.clave);
-    else setError(r.estado === 0 ? "talento.corregir_ruc.sin_red" : r.clave);
+    // Igual que al registrar: si la respuesta se perdió, no se sabe si se cambió.
+    else setError(quedoSinSaberse(r) ? "talento.corregir_ruc.sin_red" : r.clave);
   }
 
   return (

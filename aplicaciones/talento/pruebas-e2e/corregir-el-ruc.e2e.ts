@@ -5,7 +5,7 @@
 // que no está en la lista, el error lleva a corregirlo.
 import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
-import { expect, test } from "@playwright/test";
+import { expect, type Route, test } from "@playwright/test";
 import { ORIGEN, PERSONAS } from "./personas.ts";
 import { alPago, aRevisar } from "./publicar-ayudas.ts";
 import { revisar } from "./revisar.ts";
@@ -112,8 +112,27 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await expect(page.getByRole("alert")).toContainText(texto("talento.errores.ruc_cambio"));
   await page.unroute("**/api/negocio/identificador");
 
+  // Se guarda y la respuesta se pierde, por la red o en el camino: no afirma que no se cambió, y tocar otra vez lo
+  // termina.
+  expect(texto("talento.corregir_ruc.sin_red")).toContain("no sabemos si su RUC se cambió");
   await campo.fill(`${bueno.slice(0, 2)} ${bueno.slice(2)}`);
-  await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
+  const guardar = page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") });
+  for (const sePierde of [
+    (r: Route) => r.abort(),
+    (r: Route) => r.fulfill({ status: 502, contentType: "text/html", body: "<html></html>" }),
+  ]) {
+    await page.route(
+      "**/api/negocio/identificador",
+      async (r) => {
+        expect((await r.fetch()).status()).toBe(200);
+        await sePierde(r);
+      },
+      { times: 1 },
+    );
+    await guardar.click();
+    await expect(page.getByRole("alert")).toHaveText(texto("talento.corregir_ruc.sin_red"));
+  }
+  await guardar.click();
   await expect(page).toHaveURL(/\/cuenta$/);
   const negocio = page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
   await expect(negocio).toContainText(bueno);

@@ -90,7 +90,7 @@
   "talento.corregir_ruc.campo": "RUC correcto",
   "talento.corregir_ruc.guardar": "Guardar mi RUC",
   "talento.corregir_ruc.guardando": "Guardando su RUC",
-  "talento.corregir_ruc.sin_red": "No hay internet y su RUC no se cambió. Vuelva a intentarlo cuando tenga señal.",
+  "talento.corregir_ruc.sin_red": "No recibimos respuesta y no sabemos si su RUC se cambió. Toque otra vez cuando tenga señal.",
   "talento.abrir.errores.obligatorio": "Complete este dato.",
   "talento.abrir.errores.faltan": "Faltan datos. Complete los campos marcados.",
   "talento.abrir.errores.sin_red": "No recibimos respuesta y no sabemos si su negocio se registró. Sus datos siguen aquí: toque otra vez cuando tenga señal.",
