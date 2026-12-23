@@ -637,7 +637,7 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .pagina-entrar { max-width: 520px; padding-top: var(--s-7); }
 .doble { display: flex; flex-direction: column; line-height: 1.35; }
 .doble .chico { font-weight: 400; }
-.rejilla-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s-3); }
+.rejilla-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s-3); }
 .fila-botones { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
 .fichas-casillas { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
 .opciones { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
@@ -1126,7 +1126,7 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
 .det__opciones .op { grid-template-columns: minmax(0, 1fr); padding-inline: var(--s-5); }
 .det__opciones .op__monto .cifra { font-size: var(--t-h1); }
 .det__opciones :is(.op__monto small, .op__detalle) { font-size: var(--t-body); }
-.det-cap .pie-det { position: static; display: grid; gap: var(--s-3); margin: 0; padding: var(--s-4) var(--s-5); border: 0; border-top: 1px solid var(--borde); background: var(--tarjeta); }
+.det-cap .pie-det { position: static; display: grid; gap: var(--s-3); margin: 0; padding: var(--s-4) var(--s-5); border: 0; border-top: 1px solid var(--borde); background: none; }
 .det__notas { display: grid; gap: var(--s-2); padding: 0 var(--s-5) var(--s-5); }
 
 /* Al postular: la pregunta empieza en el mismo borde que sus opciones. */
@@ -1233,7 +1233,7 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .det-cap__der:has(.det__notas) .ops { border-bottom: 1px solid var(--borde); }
   .det__ops[tabindex] { max-height: none; overflow: visible; }
   /* «Postular» queda fijo sobre la barra de abajo. */
-  .det-cap .pie-det { order: 9; position: sticky; bottom: 0; z-index: 3; margin-inline: calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); }
+  .det-cap .pie-det { order: 9; position: sticky; bottom: 0; z-index: 3; margin-inline: calc(var(--s-5) * -1); padding: var(--s-3) var(--s-5); background: var(--tarjeta); }
   .cuenta-cap, .registro-cap, .bandeja.bandeja-cap.con-ficha, .enc:has(.postulan-acciones) { grid-template-columns: minmax(0, 1fr); }
   .bandeja-cap .ficha-lado { display: none; }
   .postulan-acciones { justify-content: flex-start; }

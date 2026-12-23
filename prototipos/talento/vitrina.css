@@ -379,7 +379,7 @@
 .vitrina .pagina-entrar { max-width: 520px; padding-top: var(--s-7); }
 .vitrina .doble { display: flex; flex-direction: column; line-height: 1.35; }
 .vitrina .doble .chico { font-weight: 400; }
-.vitrina .rejilla-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s-3); }
+.vitrina .rejilla-av { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s-3); }
 .vitrina .fila-botones { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
 .vitrina .fichas-casillas { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
 .vitrina .opciones { border: 0; padding: 0; margin: 0; display: grid; gap: var(--s-2); }

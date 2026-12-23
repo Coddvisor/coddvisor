@@ -2277,6 +2277,35 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  caso('EX-17: a 320 px, la página de cada negocio y Guardados caben, con sus tarjetas de aviso', {}, async () => {
+    const faltas = [];
+    for (const [rol, ruta] of [['visita', 'negocio-trigo'], ['visita', 'negocio-tornillo'], ['persona', 'guardados']]) {
+      await abrir(rol, ruta, { ancho: 320 });
+      assert.ok(await nav.evaluar(() => document.querySelectorAll('.rejilla-av .av').length), ruta);
+      faltas.push(...(await nav.evaluar(() => {
+        const limite = document.querySelector('.pagina').getBoundingClientRect().right - Number.parseFloat(getComputedStyle(document.querySelector('.pagina')).paddingRight);
+        return [...document.querySelectorAll('.rejilla-av > *')].map((x) => x.getBoundingClientRect().right - limite).filter((x) => x > 0.5).map((x) => `una tarjeta se sale ${Math.round(x)} px`);
+      })).map((f) => `${ruta}: ${f}`));
+    }
+    return faltas;
+  });
+
+  caso('EX-17, R36: la tarjeta de las opciones de pago tiene sus cuatro esquinas redondas, también para su negocio', {}, async () => {
+    const faltas = [];
+    for (const rol of ['visita', 'negocio']) {
+      await abrir(rol, 'aviso-a1');
+      // Lo que se pinta en la esquina de abajo: si el pie tapa la curva, ahí está el pie y no la página.
+      faltas.push(...(await nav.evaluar((r) => {
+        const caja = document.querySelector('.det-cap__der'), c = caja.getBoundingClientRect();
+        return [...caja.children].filter((h) => {
+          const e = getComputedStyle(h), b = h.getBoundingClientRect();
+          return Math.abs(b.bottom - c.bottom) < 2 && e.backgroundColor !== 'rgba(0, 0, 0, 0)' && Number.parseFloat(e.borderBottomLeftRadius) < 1;
+        }).map((h) => `${r}: «${h.className}» tapa las esquinas de abajo`);
+      }, rol)));
+    }
+    return faltas;
+  });
+
   caso('EX-17, R36: en la computadora «Publicar» conserva su palabra y no se pega al menú', {}, async () => {
     const faltas = [];
     for (const ancho of [760, 980, 1024, 1200, COMPU]) for (const ruta of ['postulantes-a1', 'mis-avisos', 'panel']) {
