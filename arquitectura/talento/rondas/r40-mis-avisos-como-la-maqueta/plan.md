@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
+Aprobó: FA, 2026-12-23
 
 Va en dos solicitudes. La primera trae casi todo lo que se ve: los filtros, la
 tabla, el menú y «Ver más avisos». La segunda trae la frase y la barra del
