@@ -97,16 +97,19 @@ export const botonDeGoogle = tv({
 
 /**
  * Una pestaña de la barra de abajo del teléfono (EX-26): su ícono sobre su nombre, a todo lo alto de la
- * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). La
- * comparten los enlaces de la barra y el botón de la cuenta, que es la última.
+ * barra. La marcada va en tinta y con su raya arriba, para no decirlo solo con el color (EX-18). Con la
+ * letra tan grande que los tres nombres no caben, solo se ve el de la marcada: las otras quedan con su
+ * ícono, y su nombre lo dice el lector de pantalla. La comparten los enlaces de la barra y el botón de la
+ * cuenta, que es la última.
  */
 const PESTANA = [
   // Sin min-w-0: la pestaña mide por lo menos su palabra más larga, y las otras le ceden sitio.
-  "relative flex flex-1 flex-col items-center justify-center gap-1 min-h-control px-1",
+  "relative flex flex-1 flex-col items-center justify-center gap-1 min-h-control px-1 max-tabbar:px-0",
   "border-0 bg-transparent text-label font-medium text-muted-foreground no-underline cursor-pointer select-none",
   // Un nombre largo, o con la letra grande, usa dos líneas: cortado no se entiende.
   "[&>svg]:size-icon-lg [&>svg]:shrink-0 [&>span]:max-w-full [&>span]:line-clamp-2 [&>span]:break-words [&>span]:text-center",
   "transition-[color,scale] duration-(--duration-press) ease-ui motion-safe:active:scale-(--motion-press-scale)",
+  "max-tabbar:not-aria-[current=page]:min-w-0 max-tabbar:not-aria-[current=page]:[&>span]:sr-only",
   "before:absolute before:inset-x-3 before:top-0 before:h-(--line-selected) before:rounded-pill before:bg-foreground before:hidden",
   "aria-[current=page]:text-foreground aria-[current=page]:before:block",
   FOCO,

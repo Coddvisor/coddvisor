@@ -51,8 +51,14 @@ export interface Medidas {
   readonly ambar: readonly BotonAmbar[];
 }
 
-/** Mide la página como está ahora. Lo que se sale se busca en toda ella o, con `main`, solo en la pantalla. */
-export async function medir(page: Page, donde: "body" | "main" = "body"): Promise<Medidas> {
+/** La pantalla y la barra de abajo del Marco, sin su cabecera ni su pie. */
+const PANTALLA_Y_BARRA = ":is(main, [data-barra-de-abajo])";
+
+/** Mide la página como está ahora. Lo que se sale se busca en toda ella o solo en una parte. */
+export async function medir(
+  page: Page,
+  donde: "body" | typeof PANTALLA_Y_BARRA = "body",
+): Promise<Medidas> {
   await quieta(page);
   return page.evaluate(
     ({ panel, donde }) => {
@@ -288,8 +294,9 @@ export async function letraDe(donde: Locator, dice: string): Promise<number> {
 /**
  * Lo que se sale o se corta en la pantalla con la letra del navegador al doble, en el teléfono y en la computadora
  * (EX-18). Se cambia el ajuste del navegador, como quien la agranda: también cambian los cortes de la pantalla, que
- * están en rem. Con el tamaño puesto en la página no cambiarían, y se mediría otra cosa. Mira la pantalla y no la
- * cabecera ni las barras, que son del Marco. Deja la página en la computadora.
+ * están en rem. Con el tamaño puesto en la página no cambiarían, y se mediría otra cosa. Mira la pantalla y la barra
+ * de abajo, que es por donde se navega en el teléfono; no la cabecera, que es del Marco. Deja la página en la
+ * computadora.
  */
 export async function loQueNoCabeAlDoble(page: Page): Promise<string[]> {
   const cdp = await page.context().newCDPSession(page);
@@ -304,7 +311,7 @@ export async function loQueNoCabeAlDoble(page: Page): Promise<string[]> {
     await poner(32, 26);
     for (const ancho of [TELEFONO, COMPUTADORA]) {
       await aLoAncho(page, ancho);
-      for (const f of (await medir(page, "main")).seSale)
+      for (const f of (await medir(page, PANTALLA_Y_BARRA)).seSale)
         faltas.push(`con la letra al doble, a ${ancho}: ${f}`);
     }
   } finally {

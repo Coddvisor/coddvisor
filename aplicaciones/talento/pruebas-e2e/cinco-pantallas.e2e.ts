@@ -171,6 +171,18 @@ test("EX-08, EX-10, EX-18: las medidas ven lo que está mal armado, y solo eso",
   expect(await letraDe(page.locator("main"), "No existe")).toBe(0);
   expect(await aLaDerecha(page.locator("h1"), page.getByText("No existe"))).toBe(false);
   expect(await unoDebajoDeOtro(page.locator(".fila"), page.locator("h1"))).toBe(false);
+
+  // La barra de abajo se mide con la pantalla: con la letra al doble, su última pestaña ya no cabe.
+  await pagina("<h1>Una página</h1>");
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<nav data-barra-de-abajo=""><button style="margin-left: 11rem">Cuenta</button></nav>',
+    ),
+  );
+  expect(await loQueNoCabeAlDoble(page)).toEqual([
+    "con la letra al doble, a 375: button «Cuenta» se sale de la pantalla",
+  ]);
 });
 
 // ------------------------------------------------------------------------------------------------ Mi cuenta

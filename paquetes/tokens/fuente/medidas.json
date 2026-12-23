@@ -683,6 +683,13 @@
   "breakpoint": {
     "$type": "dimension",
     "$description": "Los anchos donde cambia el diseño de la web. Son los únicos: Tailwind no trae los suyos.",
+    "tabbar": {
+      "$value": {
+        "value": 13.5,
+        "unit": "rem"
+      },
+      "$description": "Con menos que esto, la barra de abajo no alcanza para el nombre de sus tres pestañas, y solo lo dice la marcada. Pasa en un teléfono con la letra al doble, nunca con la letra normal (216 px)."
+    },
     "tablet": {
       "$value": {
         "value": 47.5,

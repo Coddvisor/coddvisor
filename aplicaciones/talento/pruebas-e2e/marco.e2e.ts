@@ -302,6 +302,55 @@ test("RF-TAL-19, EX-26: si la cuenta no responde, se ve el menú de la visita, c
   }
 });
 
+test("RF-TAL-19, EX-18: con la letra del navegador grande, ninguna pestaña de la barra se sale ni parte su palabra", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.letraGrandeMarco));
+  const cdp = await page.context().newCDPSession(page);
+  const barra = page.getByRole("navigation");
+  const faltas: string[] = [];
+  // Con la letra de verdad de la app, en los anchos donde «Mis postulaciones» llegó a empujar a las otras.
+  for (const [letra, width] of [
+    [16, 320],
+    [24, 320],
+    [24, 360],
+    [28, 375],
+    [30, 390],
+    [32, 320],
+    [32, 375],
+    [32, 430],
+  ] as const) {
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard: letra, fixed: letra } });
+    await page.setViewportSize({ width, height: 812 });
+    for (const ruta of ["/mis-postulaciones", "/cuenta"]) {
+      await page.goto(ruta);
+      await expect(pestanas(barra)).toHaveCount(3);
+      const ve = await pestanas(barra).evaluateAll((todas) =>
+        todas.flatMap((p) => {
+          const nombre = p.querySelector(":scope > span");
+          const dice = nombre?.textContent ?? "";
+          const { left, right } = p.getBoundingClientRect();
+          const texto = document.createRange();
+          if (nombre) texto.selectNodeContents(nombre);
+          const lineas = new Set([...texto.getClientRects()].map((c) => Math.round(c.top))).size;
+          const seVe = (nombre?.getBoundingClientRect().width ?? 0) > 1;
+          return [
+            ...(left < -0.5 || right > innerWidth + 0.5 ? [`«${dice}» se sale`] : []),
+            ...(seVe && lineas > dice.split(" ").length ? [`«${dice}» parte su palabra`] : []),
+            ...(!seVe && p.getAttribute("aria-current") ? [`«${dice}» no dice su nombre`] : []),
+          ];
+        }),
+      );
+      faltas.push(...ve.map((f) => `letra ${letra}, a ${width}, en ${ruta}: ${f}`));
+      // El nombre que no se ve se sigue oyendo.
+      await expect(
+        barra.getByRole("link", { name: texto("talento.mis_postulaciones.titulo"), exact: true }),
+      ).toBeVisible();
+    }
+  }
+  expect(faltas).toEqual([]);
+});
+
 test("RF-TAL-19, EX-18: el menú de la cuenta se maneja con el teclado, y Escape devuelve el foco", async ({
   page,
 }) => {

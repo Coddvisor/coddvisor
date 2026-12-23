@@ -230,6 +230,10 @@ export const PERSONAS = {
     nombre: "Persona del Marco",
   },
   personaTeclado: { correo: "persona-del-teclado@example.com", nombre: "Persona del Marco" },
+  letraGrandeMarco: {
+    correo: "persona-con-letra-grande@example.com",
+    nombre: "Persona del Marco",
+  },
   duenaMarco: { correo: "duena-del-marco@example.com", nombre: "Dueña del Marco" },
   duenaQueInvita: { correo: "duena-que-invita-en-el-marco@example.com", nombre: "Dueña del Marco" },
   duenaDosLados: { correo: "duena-con-los-dos-lados@example.com", nombre: "Dueña del Marco" },
