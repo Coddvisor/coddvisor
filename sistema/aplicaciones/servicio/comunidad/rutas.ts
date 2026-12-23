@@ -50,9 +50,10 @@ export const PREFIJO_DE_LA_COMUNIDAD = "/comunidad";
  * solo se lee (comunidad-etapa-2.md, sección 3), y HEAD responde lo mismo que
  * GET, sin el cuerpo. A otro método le responde 405, con esta lista en `allow`
  * y la página «no existe». El repartidor tiene la misma lista
- * (aplicaciones/repartidor/configuracion.ts; una prueba exige que digan igual).
- * Cuando la comunidad acepte escribir, el método entra en las dos, con sus
- * rutas: las páginas de leer siguen solo con GET y HEAD.
+ * (aplicaciones/repartidor/configuracion.ts; una prueba exige que digan igual)
+ * y responde ese mismo 405 sin llamar a la función; el de aquí queda por si un
+ * pedido así llega igual. Cuando la comunidad acepte escribir, el método entra
+ * en las dos, con sus rutas: las páginas de leer siguen solo con GET y HEAD.
  */
 export const METODOS_DE_LA_COMUNIDAD: readonly string[] = ["GET", "HEAD"];
 

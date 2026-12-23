@@ -1,8 +1,9 @@
 // El Worker y el servicio dicen lo mismo de la comunidad: son dos programas que
 // se despliegan aparte, y ninguno importa al otro (capas.json). Si uno cambia un
 // nombre y el otro no, la comunidad deja de llegar a sus páginas, sale como
-// texto en vez de página, o la memoria de Cloudflare arma una página por cada
-// enlace compartido. Esta prueba, fuera del producto, los pone lado a lado, y
+// texto en vez de página, la memoria de Cloudflare arma una página por cada
+// enlace compartido, o el Worker rechaza un método que el servicio ya atiende (o
+// le pasa uno que rechaza). Esta prueba, fuera del producto, los pone lado a lado, y
 // arma la cadena entera: el Worker de verdad, un «Supabase» que hace solo lo que
 // dice su documentación y las páginas de verdad del servicio, sobre la base en
 // memoria de sus pruebas.
