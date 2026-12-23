@@ -236,13 +236,10 @@ viaja».
 
 ## Dudas
 
-Las siete primeras las decide la persona. Cada una está en
+La 1 ya está respondida, en «Aclaraciones». Las demás las decide la persona. Cada una está en
 `../../propuestas/la-ficha-entre-las-dos-bases.md`, «Las siete decisiones», con sus opciones,
 lo que se gana y lo que se paga.
 
-1. [NECESITA ACLARACIÓN: ¿qué le cree el sistema a una copia? Se recomienda que pueda quitar un
-   acceso, pero no darlo. Si Ana llega desde Talento, la dueña la confirma. Sin eso, Ana entra
-   sola, y un intruso también.]
 2. [NECESITA ACLARACIÓN: ¿quién atiende la invitación de la dueña? Se recomienda el sistema:
    Rosa abre su negocio y elige su contraseña en un solo sitio. Si el registro está caído ese
    día, espera. La otra opción son dos direcciones y dos entradas. Cambia dos planes
@@ -271,4 +268,5 @@ Para el abogado, sin frenar el plan. Las lleva un administrador:
 
 ## Aclaraciones
 
-Ninguna todavía.
+- ¿Qué le cree el sistema a una copia? Que puede quitar un acceso, pero nunca darlo. A quien
+  llega desde Talento lo acepta alguien de la tienda. FA, 2026-12-23.

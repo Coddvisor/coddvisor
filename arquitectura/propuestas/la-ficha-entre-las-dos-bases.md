@@ -6,7 +6,7 @@ con bases de prueba, y no se unió.
 
 Lo que hace la función, dicho para una tienda, está en su especificación:
 `../funciones/2026-12-23-la-ficha-del-negocio/especificacion.md`. Aquí va lo que la
-sostiene: qué se ensayó, las siete decisiones que faltan y la respuesta a cada punto que
+sostiene: qué se ensayó, las siete decisiones y la respuesta a cada punto que
 la propuesta de las bases dejó abierto.
 
 Tres nombres se repiten:
@@ -28,8 +28,8 @@ Tres nombres se repiten:
 - **La invitación de la dueña la atiende el ERP,** no un servidor del registro.
 - **La regla 6 de BD-15 frena hoy a la ficha.** Se comprobó corriéndola, y se ensayó cómo
   cambiarla sin abrirle la puerta a nada más.
-- **Faltan siete decisiones.** Cinco cambian algo que se ve (1, 2, 3, 6 y 7). Dos son del
-  cómo (4 y 5) y no cambian nada que vea una tienda.
+- **Son siete decisiones.** La 1 está tomada (23-dic-2026) y faltan seis. Cuatro cambian algo
+  que se ve (2, 3, 6 y 7). Dos son del cómo (4 y 5) y no cambian nada que vea una tienda.
 
 ## El ensayo
 
@@ -113,7 +113,8 @@ ERP, con la sesión de la persona, y no llega por la ficha.
 
 ## Las siete decisiones
 
-**Ninguna está tomada.** Cada una dice qué se recomienda, qué se descarta y cuándo se rompe.
+**La 1 está tomada: la opción A** (FA, 23-dic-2026). Las otras seis, no. Cada una dice qué se
+recomienda, qué se descarta y cuándo se rompe.
 
 ### 1. Qué le cree el ERP a una ficha
 
@@ -574,7 +575,9 @@ Se corrigen al aprobar esta propuesta, antes del plan.
 - `2026-12-10-semana-del-negocio`: su decisión 3, «En qué base vive» y T33.
 - `2026-12-11-primeros-pasos-y-avisos`: T22, por un flujo y no por un panel.
 - `aviso-de-privacidad-del-sistema.md`, el aviso de Talento, `banco-de-datos-personales.md`,
-  `datos-personales.md` y `../consultas/destinatarios.json`: lo que viaja, con su para qué.
+  `../consultas/datos-personales.json` y `../consultas/destinatarios.json`: lo que viaja, con
+  su para qué. El lugar de `coddvisor-gestion` en ese inventario se enciende en el paso 11,
+  con su país y su región.
 
 ## De dónde sale
 
