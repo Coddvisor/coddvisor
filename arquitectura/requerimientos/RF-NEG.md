@@ -573,26 +573,25 @@ Ola: 0
 sin él nadie da accesos en un negocio ni abre el panel del equipo de Coddvisor.
 Anotar esa app pide probar otra vez quién es, en ese momento, aunque la sesión esté
 abierta, y con esa prueba empieza una sesión nueva. La app nueva espera antes de poder
-dar accesos, salvo la que se anota en la bienvenida, y la persona se entera por un
-aviso que nadie puede esconder. Mientras espera, «No fui yo» la quita y cierra todas
-las sesiones de la persona en ese sistema; a la segunda vez en 30 días, lo revisa el
-equipo de Coddvisor. En ese equipo, otra persona que administra puede confirmar una app
-antes de que termine su espera, solo para el panel. Una app que ya vale no se cambia
-por otra: la quita el equipo, revisando quién es la persona, y después se estrena otra
-como la primera vez. Mientras el equipo lo revisa, esa cuenta no da accesos, sus
-invitaciones sin aceptar quedan en pausa y, si es del equipo, su panel se cierra. Al
-quitarla, la persona ve a quién se le dio acceso con ella, negocio por negocio. Quitar
-un acceso, vender y cobrar no esperan nunca. El sistema y Coddvisor Talento tienen cada
-uno su app, con las mismas reglas, y los avisos llegan también al correo cuando exista
-quien los entregue. (Requerimiento nuevo del 23-dic-2026, a aprobar en su solicitud.
-Antes bastaba una sesión abierta para anotar la primera app, y no estaba construido
-cómo recuperarla.)
+dar accesos, siempre, y la persona se entera por un aviso que nadie puede esconder.
+Mientras espera, «No fui yo» la quita y cierra todas las sesiones de la persona en ese
+sistema. En el equipo de Coddvisor, además, el panel no se abre hasta que otra persona
+que administra confirma esa app. Una app que ya vale no se cambia por otra: la quita
+quien administra el equipo de Coddvisor, después de comprobar quién es la persona, y se
+estrena otra como la primera vez. Mientras lo revisa, esa cuenta no da accesos, sus
+invitaciones sin aceptar quedan en pausa y, si es del equipo, su panel se cierra. Desde
+ese momento la persona ve a quién se le dio acceso con esa app, negocio por negocio.
+Quitar un acceso, vender y cobrar no esperan nunca. El sistema y Coddvisor Talento
+tienen cada uno su app, con las mismas reglas, y los avisos llegan también al correo
+cuando exista quien los entregue. (Requerimiento nuevo del 23-dic-2026, a aprobar en su
+solicitud. Antes bastaba una sesión abierta para anotar la primera app, y no estaba
+construido cómo recuperarla.)
 
 **De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los
 cambia un administrador del repositorio: la prueba de quién es vale 10 minutos; la
-espera es de 48 horas; el aviso queda 7 días después; un pedido repetido no detiene la
-cuenta en los 30 días siguientes a uno que el equipo no aceptó; y a los 2 días sin
-respuesta suena la alarma del equipo.
+espera es de 48 horas; el aviso queda 7 días después; la alarma del equipo suena con el
+segundo «No fui yo» en 30 días y con un caso de 2 días sin respuesta; y lo anotado se
+guarda 2 años.
 
 **Casos que cubre su prueba:**
 
@@ -604,35 +603,41 @@ respuesta suena la alarma del equipo.
 - Dada una prueba de quién es de hace 11 minutos, ya usada, o usada desde la sesión de
   antes, entonces no sirve.
 - Dada una app anotada el lunes a las 10, cuando se invita a alguien el martes,
-  entonces no se puede y la pantalla dice desde cuándo. El miércoles a las 10 sí.
+  entonces no se puede y la pantalla dice desde cuándo, también en una cuenta creada
+  ese lunes. El miércoles a las 10 sí.
 - Dada una app que todavía espera, cuando la dueña vende, cobra o le quita el acceso a
   un integrante, entonces puede.
 - Dada una app que la dueña no anotó, cuando toca «No fui yo» antes de que termine la
-  espera, entonces la app se quita, se cierran sus sesiones y nadie recibió acceso.
-- Dado un segundo «No fui yo» en 30 días, entonces la app se quita y el caso llega al
-  equipo.
-- Dada una dueña que anota su app en la bienvenida, cuando invita a alguien, entonces
-  puede en ese momento. Si salió de esa pantalla, si su cuenta llegó copiada de otra
-  base o si es del equipo de Coddvisor, entonces espera.
+  espera, entonces la app se quita, se cierran sus sesiones y nadie recibió acceso. A
+  la segunda vez en 30 días suena la alarma del equipo.
 - Dado quien anotó la app de otra persona, cuando intenta esconder el aviso, entonces
   no puede. Si antes hubo otra app, el aviso lo dice.
-- Dada una persona nueva del equipo de Coddvisor, cuando otra que administra confirma
-  su app, entonces abre el panel, y para dar accesos en un negocio igual espera. Nadie
-  se confirma a sí mismo.
+- Dada una persona que tiene app desde antes de tener un negocio, cuando puede dar
+  accesos por primera vez, entonces el aviso vuelve a salir.
+- Dada una persona nueva del equipo de Coddvisor, cuando nadie confirmó su app,
+  entonces no abre el panel aunque pasen las 48 horas, ni con una app que ya valía.
+  Nadie se confirma a sí mismo, y con «No fue él» la app se quita.
+- Dada una app del equipo confirmada que todavía espera, cuando intenta confirmar a
+  otro, resolver un caso o dar un acceso, entonces no puede.
 - Dada una dueña que perdió su celular, cuando lo dice y el equipo comprueba quién es,
   entonces su app se quita y la que anota después espera como la primera.
 - Dado un caso abierto, cuando alguien intenta dar un acceso con esa cuenta o aceptar
   una invitación que ella envió, entonces no puede. Si la cuenta es del equipo, su
-  panel está cerrado.
-- Dada una persona del equipo, cuando el caso es de su propia cuenta, entonces no lo
-  resuelve.
-- Dada una app que se quitó, entonces la dueña ve a quién se le dio acceso con ella en
-  su negocio, a nadie de otro negocio, y a nadie se le quita solo.
-- Dada una persona que se olvida, entonces la clave de su app se vacía y su caso se
-  cierra. Dada una copia de respaldo que se restaura, entonces una app quitada no
-  vuelve a valer.
+  panel está cerrado. Si alguien vuelve a pedirlo, no se abre otro caso ni se cierra
+  ninguna sesión.
+- Dada una persona que administra el equipo, cuando resuelve un caso, entonces solo
+  puede quitar la app o dejarla, y no puede resolver el de su propia cuenta.
+- Dado un caso abierto, entonces la dueña ve a quién se le dio acceso con esa app en su
+  negocio, a nadie de otro negocio, y a nadie se le quita solo.
+- Dada una cuenta que se olvida entera, entonces la clave de su app se vacía, su caso
+  se cierra y sus invitaciones en pausa se cancelan. Si la cuenta sigue porque trabaja
+  en un negocio, su app y su caso quedan igual.
+- Dada una copia de respaldo que se restaura, entonces una app quitada no vuelve a
+  valer.
 - Dada una app anotada antes de esta regla, entonces sigue valiendo y su aviso queda 7
   días. Si nunca recibió su primer código, se quita.
+- Dada una cuenta con el código bloqueado por equivocaciones, cuando la dueña toca «No
+  fui yo» o pide ayuda, entonces puede.
 - Dado que Google no responde, entonces no se anota ninguna app y ninguna espera se
   acorta.
 - Dadas dos apps anotadas a la vez en una cuenta, entonces queda una sola.

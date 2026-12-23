@@ -25,7 +25,7 @@ todavía no la anotó, Luis puede hacerlo por ella en la computadora que dejó p
 
 Se comprobó el 23-dic-2026 en una base local, con pruebas que fallan. En Talento pasa igual
 con una sesión de hace seis días copiada a otra computadora; en el sistema de la tienda, la de
-una dueña dura 24 horas como mucho. También con una persona del equipo de Coddvisor, que así
+una dueña se cierra al día siguiente (RF-NEG-13). También con una persona del equipo de Coddvisor, que así
 abre el panel. A Rosa le queda quitarle el acceso al cómplice o cancelar su invitación, que no
 piden el segundo paso.
 
@@ -54,8 +54,17 @@ cuándo la escribió por última vez, pero no hacer que la escriba. Por eso esta
 deshacerlo.
 
 **La regla que ordena todo: una app se estrena siempre igual, y se cambia quitando la de antes
-y estrenando otra.** No hay un camino corto para cambiarla. Si alguien se equivoca al quitar
-una, la espera y el aviso protegen a Rosa otra vez.
+y estrenando otra.** No hay excepciones ni un camino corto. La app de una cuenta está siempre en
+una de cuatro situaciones:
+
+| Situación | ¿Da accesos? | Cómo sale de ahí |
+|---|---|---|
+| No tiene | No | Rosa anota una, probando quién es |
+| Espera | No | Pasan 48 horas, o alguien toca «No fui yo» y se quita |
+| Vale | Sí | Alguien abre un caso |
+| En un caso | No | El equipo de Coddvisor la quita o la deja |
+
+Si alguien se equivoca al quitar una, la espera y el aviso protegen a Rosa otra vez.
 
 Las preguntas de la brújula (20.1) que pesan aquí:
 
@@ -112,11 +121,8 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
    las 10:00 a. m.». Mientras tanto vende, cobra, publica sus avisos y quita accesos.
    - Son 48 horas para que alcance a verlo una tienda que cierra el domingo: lo que Luis haga
      el sábado a las 8 de la noche sigue sin servir el lunes en la mañana.
-   - **En la bienvenida no espera.** Si Rosa anota su app en la misma pantalla en que nace su
-     cuenta, sin salir de ella, puede invitar de inmediato. Puede saltarla, y entonces espera.
-     No vale para el panel del equipo ni para una cuenta que llegó copiada de otra base.
-   - **Se acepta un riesgo:** quien la ayude a abrir su cuenta podría anotar su propio celular
-     en ese momento. Por eso la pantalla pide usar el de ella.
+   - **Nadie se la salta, tampoco el primer día.** Por eso se ofrece anotar la app al abrir el
+     negocio: la espera corre mientras Rosa prepara su tienda.
 3. **Rosa se entera.** Todas sus sesiones de ese sistema muestran arriba: «Se preparó una app
    de códigos para dar accesos con su cuenta, el 21/12/2026 a las 10:00 a. m. Si fue usted, no
    haga nada: este mensaje se va solo el 30/12/2026».
@@ -124,7 +130,10 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
    - **Si antes hubo otra app, lo dice:** «Reemplaza a la del 19/12/2026, que se quitó ese
      día». Sin eso, Luis quitaría la de Rosa, anotaría la suya, y ella creería que el mensaje
      habla de la que preparó.
-   - **«Comprobar que es la mía»** le pide el código de su celular y le dice si es esa.
+   - **«Comprobar que es la mía»** le pide el código de su celular y le dice si es esa. No sirve
+     para dar accesos.
+   - **Vuelve a salir por 7 días cuando la cuenta puede dar accesos por primera vez.** Si no,
+     alguien le anotaría una app a Ana mientras busca trabajo, y esperaría a que abra su tienda.
    - No dice desde dónde ni desde qué equipo se anotó.
 4. **«No fui yo» la quita en el momento,** mientras dura la espera, y cierra todas las sesiones
    de Rosa en ese sistema, también la de quien lo tocó. Esa app no dio ningún acceso.
@@ -132,44 +141,52 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
      recordaba: pudo dejarlos Luis.
    - Al volver a entrar, Rosa lee qué hacer: cerrar su Google en las computadoras que otros
      usan, y revisar su gente, sus ventas y sus avisos de estos días.
-   - No pide ningún código. Si lo toca Luis, atrasa a Rosa. Por eso, **a la segunda vez en 30
-     días el caso pasa al equipo** (punto 6), y la cuenta no estrena otra hasta que alguien
-     hable con ella.
-   - Con la app de la bienvenida vale lo mismo durante 48 horas, y Rosa ve además a quién se le
-     dio acceso con ella.
-5. **En el equipo de Coddvisor, otra persona que administra la confirma.** El segundo paso abre
-   el panel, y esperar 48 horas dejaría afuera a quien recién llega. Marta lee «Diego preparó
-   su app de códigos hoy a las 10:12 a. m.», lo llama y toca «Sí, fue él», con su propio segundo
-   paso.
-   - Si nadie confirma, Diego espera las 48 horas.
-   - Nadie se confirma a sí mismo, ni confirma con una app que todavía espera.
-   - Confirma esa app exacta. Si cambió mientras tanto, se le pregunta otra vez.
-   - Vale solo para el panel. Si Diego además tiene una tienda, para dar accesos ahí espera.
-   - Si después se quita esa app, el panel se cierra y el equipo ve qué hizo esa cuenta desde
-     que se confirmó. El pedido de acceso que se aceptó con ella vuelve a esperar a la persona.
-   - Si Diego sale del equipo y vuelve, se le confirma otra vez.
+   - No pide ningún código. Si lo toca Luis, solo atrasa a Rosa. **A la segunda vez en 30 días
+     suena la alarma del equipo de Coddvisor,** que la llama.
+   - «Cambié o perdí mi celular», durante la espera, hace lo mismo.
+5. **En el equipo de Coddvisor, el panel no se abre hasta que otra persona que administra confirma
+   la app.** Marta lee «Diego preparó su app de códigos hoy a las 10:12 a. m.», lo llama y toca
+   «Sí, fue él» o «No fue él», con su propio segundo paso.
+   - «No fue él» hace lo mismo que «No fui yo».
+   - **Se confirma siempre al entrar al equipo,** también una app que ya valía, y otra vez si la
+     persona sale y vuelve. El día de este cambio se confirma la de cada persona del equipo, y la
+     primera la confirma un administrador del repositorio, por el flujo revisado.
+   - Confirma esa app exacta: si cambió mientras tanto, se le pregunta otra vez. Aceptar un pedido
+     de acceso no cuenta como confirmarla.
+   - Nadie se confirma a sí mismo.
+   - **Las 48 horas corren igual.** Hasta entonces, una app confirmada deja mirar el panel y
+     revisar avisos. No confirma a otros, no resuelve casos ni da accesos, tampoco en una tienda
+     que Diego tenga.
 6. **Una app que ya vale la quita el equipo de Coddvisor,** revisando quién es la persona. Es
    lo que decidió la fundadora el 12-dic-2026. Vale para quien perdió su celular y para quien
    encuentra una app que no es suya.
    - Hoy la pantalla le pide a Rosa el código de «su app», como si ella la hubiera preparado.
      Va a leer: «Su cuenta ya tiene una app de códigos, desde el 21/12/2026», con tres salidas:
      «Tengo esa app», «Cambié o perdí mi celular» y «No fui yo».
-   - Las dos últimas prueban otra vez quién es y abren un caso. Se cierran las demás sesiones, y
-     todas las que se abran muestran que hay un caso.
+   - Las dos últimas prueban otra vez quién es y abren un caso. Antes, la pantalla avisa: «Hasta
+     que lo revisemos, no podrá sumar gente a su tienda. Vender y cobrar siguen igual».
+   - Al abrirlo se cierran las demás sesiones, y todas las que se abran después muestran que hay
+     un caso. Una cuenta tiene un solo caso abierto: otro toque no cierra sesiones ni lo cambia.
    - **Mientras dura el caso, la cuenta no da accesos a nadie.** Las invitaciones que envió y
-     nadie aceptó quedan en pausa. Si es del equipo, su panel se cierra. Vender y cobrar siguen.
-   - **La persona del equipo solo puede quitar la app o dejarla.** No ve códigos, no anota una
-     app por nadie y no puede entrar como Rosa. Nadie resuelve su propio caso, y queda anotado
-     quién lo resolvió.
-   - **Si la quita,** se cierran las sesiones, se cancelan las invitaciones en pausa y Rosa
-     estrena otra como la primera vez, con su espera y su aviso. Por eso, si engañaron al
-     equipo, Rosa todavía tiene 48 horas para decir «No fui yo».
-   - **Si la deja,** todo sigue como antes. Otro pedido en los 30 días siguientes no detiene la
-     cuenta hasta que el equipo lo mire: así nadie deja a Rosa parada pidiéndolo una y otra vez.
-   - A los 2 días sin respuesta suena la alarma del equipo, y la pantalla le dice a Rosa que su
-     caso sigue abierto. Ningún caso se resuelve solo.
-7. **Al quitarla, Rosa ve a quién se le dio acceso con esa app,** tienda por tienda: «Con la app
-   anterior se le dio acceso a Pedro, como dueño. ¿Lo conoce?». Quitarlo es un toque.
+     nadie aceptó quedan en pausa. Si es del equipo, su panel se cierra.
+   - **Quien administra el equipo solo puede quitar la app o dejarla,** y para las dos cosas
+     comprueba antes quién es la persona. Tener el código no lo prueba: Luis también lo tiene. No
+     ve códigos, no anota una app por nadie y no puede entrar como Rosa. Nadie resuelve su propio
+     caso, y queda anotado quién lo resolvió.
+   - **Si la quita,** se cierran las sesiones, se cancelan las invitaciones en pausa, y dejan de
+     servir la contraseña de Coddvisor y los equipos recordados. Rosa estrena otra como la
+     primera vez. Por eso, si engañaron al equipo, todavía tiene 48 horas para decir «No fui yo».
+   - **Si la deja,** todo sigue como antes. Es lo que pasa si Rosa encontró su celular.
+   - **Nadie retira un caso desde la cuenta,** porque Luis haría lo mismo. Tampoco se resuelve
+     solo: a los 2 días sin respuesta suena la alarma del equipo.
+   - **En una cuenta del equipo:** si la app no era suya, el acceso que se aceptó con ella se
+     cierra, y el equipo ve qué se hizo en el panel desde que se confirmó. Si cambió de celular,
+     conserva sus accesos.
+   - **Se acepta un riesgo:** quien tenga el Google de Rosa puede abrir un caso tras otro. No gana
+     nada, solo la deja sin sumar gente hasta que el equipo la llame.
+7. **Desde que se abre el caso, Rosa ve a quién se le dio acceso con esa app,** tienda por tienda:
+   «Con esta app se le dio acceso a Pedro, como dueño. ¿Lo conoce?». Quitarlo es un toque, y puede
+   hacerlo ahí mismo.
    - Incluye a quienes invitó Pedro en esa misma tienda. Nunca a gente de otra tienda.
    - Nadie sale solo: pudo ser gente que Rosa sí invitó.
 8. **Las apps anotadas antes de este cambio siguen valiendo.** Su aviso queda 7 días, desde la
@@ -193,7 +210,7 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
 - **Muchos códigos equivocados** siguen bloqueando el código por unos minutos, y ahora cierran
   la sesión que los mandó. El bloqueo nunca impide «No fui yo» ni abrir un caso.
 - **Una tienda con una sola dueña** usa los mismos caminos. Ninguno necesita a otro dueño.
-- **En el equipo no queda nadie que pueda resolver un caso:** lo resuelve un administrador del
+- **En el equipo no queda nadie que pueda confirmar o resolver:** lo hace un administrador del
   repositorio, por el flujo revisado.
 
 ### Qué se guarda
@@ -206,8 +223,9 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
   tiendas trabaja, y cada lectura queda anotada (RF-TAL-25).
 - **Hasta cuándo:** 2 años, y después quedan solo los números, como las anotaciones del equipo
   (RF-NEG-12).
-- **Al olvidar a la persona** se vacía la clave de su app, su caso se cierra sin decisión y
-  queda sin su nombre. Hoy la clave no se vacía.
+- **Al olvidar la cuenta entera** se vacía la clave de su app, su caso se cierra sin su nombre y
+  se cancelan sus invitaciones en pausa. Hoy la clave no se vacía. Si la cuenta sigue, porque
+  trabaja en un negocio (RF-TAL-16), su app y su caso quedan igual.
 - **Al restaurar una copia de respaldo,** una app que se había quitado no vuelve a valer.
 
 ## Lo que cumple
@@ -216,9 +234,8 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
 - **RF-NEG-05 y RF-TAL-18:** quién da accesos no cambia. Cambia que ya no los da quien
   encuentra la computadora abierta.
 - **RF-NEG-12:** quien no tiene app la sigue anotando al aceptar un pedido, pero entra cuando
-  otra persona la confirma o termina la espera.
-- **RF-TAL-06 y RF-TAL-25:** al panel del equipo no se entra con una app que todavía espera y
-  nadie confirmó.
+  otra persona confirma su app.
+- **RF-TAL-06 y RF-TAL-25:** al panel del equipo no se entra con una app que nadie confirmó.
 - **RF-TAL-16 y RNF-PRI-06:** olvidar vacía también la app, restaurar no la devuelve, y lo nuevo
   que se guarda entra al inventario con su plazo.
 - **RNF-CFG-01:** los plazos son datos con fecha.
@@ -232,6 +249,9 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
   también en su propia tienda. Son los valores de fábrica de R6 y R2, y no cambian aquí.
 - **Cambiar de celular teniendo el de antes, sin pasar por el equipo.** Se pensó y se quitó: con
   un solo código que Luis viera en el celular de Rosa, se quedaba con su cuenta.
+- **No esperar el día que se abre la cuenta.** Se pensó y se quitó. Quien ayuda a Rosa a abrir su cuenta, o
+  encuentra esa pantalla abierta, anotaría su celular sin que ella tenga tiempo de verlo. Si las
+  primeras tiendas se quejan de la espera, se retoma con lo que pasó.
 - **Los códigos de respaldo.** Ayudan a quien pierde el celular, no a quien se lo anotaron. Se
   retoman si los casos son muchos.
 - **Que otra dueña acorte la espera.** Una persona puede trabajar en dos tiendas con la misma
@@ -250,26 +270,26 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
   de una dueña, ni en la del equipo de Coddvisor, ni al aceptar un pedido de acceso.
 - Quien tiene copiada la sesión de Rosa no puede usar la prueba que ella hizo.
 - La prueba de quién es no sirve pasados 10 minutos, ni dos veces, ni con otra cuenta de Google.
-- Una app anotada hoy no invita, no cambia un rol ni reactiva a nadie antes de 48 horas. Sí se
-  puede vender, cobrar y quitar un acceso.
+- Una app anotada hoy no invita, no cambia un rol ni reactiva a nadie antes de 48 horas, tampoco
+  en una cuenta recién creada. Sí se puede vender, cobrar y quitar un acceso.
 - El recorrido del ataque entero termina sin que el cómplice entre: Luis anota, Rosa toca «No
   fui yo», y la sesión de Luis está cerrada.
-- Quien anota su app en la bienvenida invita de inmediato. Quien salió de esa pantalla, una
-  cuenta copiada de otra base y una del equipo, no.
 - El aviso aparece en todas las sesiones de la cuenta en ese sistema, ninguna lo esconde, y dice
-  si antes hubo otra app.
-- Una persona nueva del equipo no abre el panel hasta que otra que administra la confirma o
-  pasan 48 horas. Esa confirmación no le deja dar accesos en una tienda.
+  si antes hubo otra app. Vuelve a salir cuando la cuenta puede dar accesos por primera vez.
+- Nadie abre el panel del equipo con una app que otra persona no confirmó, por más tiempo que
+  pase, y tampoco con una que ya valía antes de entrar al equipo. Con «No fue él», se quita.
+- Una app confirmada que todavía espera no confirma a otros, no resuelve casos ni da accesos.
 - Con un caso abierto, la cuenta no da accesos, nadie entra con una invitación que ella envió y,
   si es del equipo, su panel está cerrado. También si la invitación se acepta en el mismo
   instante en que se abre el caso.
-- La persona del equipo quita una app o la deja. No puede hacer otra cosa, ni con su propia
+- Quien administra el equipo quita una app o la deja. No puede hacer otra cosa, ni con su propia
   cuenta. Después de quitarla, la siguiente espera como la primera.
-- El segundo «No fui yo» en 30 días abre un caso. Un pedido repetido después de «la deja» no
-  detiene la cuenta.
-- Al quitarla, Rosa ve a quién se le dio acceso en su tienda, y a nadie de otra.
-- Una persona olvidada no deja la clave de su app ni un caso abierto. Una app quitada no vuelve
-  al restaurar una copia.
+- Un segundo «No fui yo» en 30 días hace sonar la alarma del equipo. Otro toque con un caso
+  abierto no cierra ninguna sesión.
+- Con un caso abierto, Rosa ve a quién se le dio acceso en su tienda con esa app, y a nadie de
+  otra.
+- Una cuenta olvidada no deja la clave de su app ni un caso abierto. Olvidar solo lo de quien
+  busca trabajo no cierra el caso. Una app quitada no vuelve al restaurar una copia.
 - Cada par de cosas a la vez (dos apps, «No fui yo» al terminar la espera, dar un acceso al
   abrirse un caso, confirmar una app que se quita, olvidar a media espera) se prueba con dos
   conexiones de verdad.
@@ -284,8 +304,8 @@ Las decide la persona, con `/aclarar`. La primera opción de cada una es la reco
 
 1. [NECESITA ACLARACIÓN: ¿basta con que Rosa vuelva a entrar, o además la app nueva espera?]
    - **A. Volver a entrar, aviso y espera (recomendada).** Gana: lo que haga Luis en la
-     computadora abierta se deshace antes de servir. Paga: quien no la anotó en la bienvenida
-     espera para sumar gente.
+     computadora abierta se deshace antes de servir. Paga: la primera persona que Rosa sume
+     entra dos días después de anotar su app.
    - **B. Volver a entrar y aviso, sin espera.** Gana: se invita en el momento. Paga: en la
      computadora de Rosa, con su Google abierto, Luis entra otra vez con un toque e invita a
      su cómplice antes de que ella lea el aviso.
@@ -301,8 +321,9 @@ Las decide la persona, con `/aclarar`. La primera opción de cada una es la reco
      tres días.
 3. [NECESITA ACLARACIÓN: ¿quién quita una app que ya vale?]
    - **A. El equipo, revisando quién es (recomendada).** Es lo que decidió la fundadora el
-     12-dic-2026. Gana: una persona mira cada caso, y si se equivoca, la espera protege. Paga:
-     Rosa depende de que la atiendan. Con cien mil negocios, si 1 de cada 100 pierde su celular
+     12-dic-2026 para ahora. Cambia la otra mitad: que se recupere con correo y contraseña cuando
+     existan. Luis puede crear esa contraseña desde el correo abierto de Rosa. Gana: una persona
+     mira cada caso, y si se equivoca, la espera protege. Paga: Rosa depende de que la atiendan. Con cien mil negocios, si 1 de cada 100 pierde su celular
      en un año, son unos 3 casos por día [HIPÓTESIS]. Si pasan de unos 20 al mes se revisa,
      como se decidió para los reclamos de un RUC.
    - **B. Se quita sola a las 72 horas si nadie se opone.** Gana: no depende de nadie. Paga:
@@ -311,10 +332,12 @@ Las decide la persona, con `/aclarar`. La primera opción de cada una es la reco
      cómplice al que Luis hizo dueño podría decidir.
 4. [NECESITA ACLARACIÓN: ¿con qué comprueba el equipo que es Rosa? Luis es su cajero: sabe sus
    ventas, sus proveedores y puede leer su correo.]
-   - **A. Algo que no está en esa computadora (recomendada).** Con RUC, su Ficha RUC recién
-     bajada de SUNAT con su propia clave, como en R27. Sin RUC, habla con ella la persona del
-     equipo que la invitó. Gana: no pide el DNI. Paga: lo segundo sirve solo mientras se entre
-     con invitación.
+   - **A. Hablar con ella y algo que no está en esa computadora (recomendada).** Se la llama por
+     un medio que el equipo conocía desde antes de esa app. Además, si es la dueña principal de
+     un negocio con RUC desde antes de esa app, manda su Ficha RUC recién bajada, como en R27: el
+     sistema solo dice si ese RUC es de ella. Gana: no pide el DNI, y si el equipo se equivoca,
+     la espera protege. Paga: conocer a cada una por fuera sirve mientras se entre con
+     invitación; antes de abrir al público hay que decidirlo de nuevo.
    - **B. Preguntas sobre su negocio.** Gana: es rápido. Paga: Luis también las contesta, y para
      saber si están bien el equipo tendría que mirar la tienda, que RF-NEG-11 no permite sin
      el permiso de la dueña.
@@ -328,6 +351,14 @@ Las decide la persona, con `/aclarar`. La primera opción de cada una es la reco
    - **C. Ninguna.** Gana: abrir antes. Paga: se abre sabiendo que este hueco existe, y sale de
      «La lista para abrir».
 
+**Lo que el plan tiene que fijar** (lo dejaron los revisores):
+
+- La lista cerrada de puertas que dan acceso, con aceptar una invitación o un pedido, y con las que
+  vienen: ceder el puesto principal, reconocer a alguien de una ficha, vincular un aparato y pasar
+  un negocio. El panel del equipo tiene su propia revisión.
+- Desde cuándo corren los 2 años: desde que se quita la app, no desde que se anota.
+- Qué pasa al restaurar una copia con un caso que estaba abierto: vuelve a detener la cuenta.
+
 **Lo que cambia en otros documentos si se aprueba,** junto con el plan:
 
 - `../../requerimientos/RF-NEG.md`: RF-NEG-12, sobre cuándo entra quien anota su app al aceptar.
@@ -337,7 +368,7 @@ Las decide la persona, con `/aclarar`. La primera opción de cada una es la reco
 - `../../propuestas/identidad-y-membresia.md`: decisiones 8 ter y 9, con una nota que lleve aquí.
 - `../../propuestas/la-ficha-entre-las-dos-bases.md`, decisión 1, y
   `../2026-12-23-la-ficha-del-negocio/especificacion.md`, punto 5: la espera, además de volver a
-  probar quién es, y que una cuenta copiada no cuenta como recién creada.
+  probar quién es.
 - `../../modulos/identidad.md` y `../../consultas/datos-personales.json`.
 - `../2026-12-10-acceso-entre-sistemas/`: su T16 a T19 y T21.
 
