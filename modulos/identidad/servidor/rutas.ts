@@ -20,6 +20,7 @@ import {
   rutasDeIntegrantes,
   SinMembresia,
 } from "./rutas-de-integrantes.ts";
+import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 import {
   cifrar,
   descifrar,
@@ -27,7 +28,7 @@ import {
   pasoDelCodigo,
   secretoNuevo,
 } from "./segundo-paso.ts";
-import { lectorConSuNegocio, unicoNegocio } from "./unico-negocio.ts";
+import { elUnico, lectorConSuNegocio } from "./unico-negocio.ts";
 
 /**
  * Lo que la aplicación hace cuando una cuenta abre, elige o acepta entrar a un
@@ -327,13 +328,14 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       const falta = d.entraASuUnicoNegocio && s.negocioActivo === null;
       return {
         partesDelEquipo: fila?.partes ?? [],
-        unico: falta ? await unicoNegocio(tx) : null,
+        negocios: falta ? await negociosDeLaCuenta(tx) : [],
       };
     });
     if (!abierta)
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
-    const negocioActivo = abierta.unico
-      ? await entrarAlUnico(s.token, s.cuenta.id, abierta.unico)
+    const unico = elUnico(abierta.negocios);
+    const negocioActivo = unico
+      ? await entrarAlUnico(s.token, s.cuenta.id, unico)
       : s.negocioActivo;
     return c.json(
       {
@@ -341,6 +343,11 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         nombre: s.cuenta.name,
         correo: s.cuenta.email,
         negocioActivo,
+        // También si iba a entrar al único y se cruzó con otra operación: quien
+        // trabaja en alguno nunca se queda como si no tuviera ninguno (R24).
+        ...(d.entraASuUnicoNegocio
+          ? { negocioPorElegir: negocioActivo === null && abierta.negocios.length > 0 }
+          : {}),
         partesDelEquipo: abierta.partesDelEquipo,
       },
       200,

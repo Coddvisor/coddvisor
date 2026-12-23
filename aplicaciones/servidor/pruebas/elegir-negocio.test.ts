@@ -3,7 +3,9 @@
 // gestión, con el rol de cada negocio y el último que usó primero.
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Navegador, perfil, permitirAlta } from "./apoyo.ts";
+import { crearApp } from "../src/app.ts";
+import type { Conexion } from "../src/conexion.ts";
+import { IDENTIFICADORES_DE_PRUEBA, Navegador, perfil, permitirAlta } from "./apoyo.ts";
 import {
   entrar,
   escenarioEnPGlite,
@@ -12,6 +14,13 @@ import {
   type Persona,
   problema,
 } from "./postulaciones-apoyo.ts";
+import {
+  abrirEnTalento,
+  alSistema,
+  darElSistema,
+  escenarioDelSistemaEnPGlite,
+  personaConCuenta,
+} from "./sistema-apoyo.ts";
 
 let google: GoogleFalso;
 let e: Awaited<ReturnType<typeof escenarioEnPGlite>>;
@@ -114,5 +123,91 @@ describe("RF-TAL-02: Talento sirve la lista de los negocios de la persona", () =
     expect(r.status).toBe(401);
     expect(r.headers.get("cache-control")).toBe("private, no-store");
     expect((await problema(r)).clave).toBe("identidad.errores.sin_sesion");
+  });
+});
+
+/** Lo que responde la cuenta de lo que toca elegir. */
+const laCuenta = async (n: Navegador) => {
+  const r = await n.pedir("/api/cuenta");
+  expect(r.status, await r.clone().text()).toBe(200);
+  const { negocioActivo, negocioPorElegir } = (await r.json()) as {
+    negocioActivo: string | null;
+    negocioPorElegir?: boolean;
+  };
+  return { negocioActivo, negocioPorElegir };
+};
+
+describe("RF-TAL-02: la cuenta dice si falta elegir el negocio", () => {
+  it("RF-TAL-02: con dos falta elegir y no se elige ninguno; al elegir ya no falta", async () => {
+    const [a, b] = [await negocio(e), await negocio(e)];
+    const ana = await persona();
+    await sumarA(a, ana.cuenta, "encargado");
+    await sumarA(b, ana.cuenta, "vendedor");
+    expect(await laCuenta(ana.n)).toEqual({ negocioActivo: null, negocioPorElegir: true });
+    // Preguntarlo otra vez tampoco elige.
+    expect(await laCuenta(ana.n)).toEqual({ negocioActivo: null, negocioPorElegir: true });
+    expect((await elegir(ana.n, b.negocioId)).status).toBe(200);
+    expect(await laCuenta(ana.n)).toEqual({ negocioActivo: b.negocioId, negocioPorElegir: false });
+  });
+
+  it("RF-TAL-02: con uno entra y no falta elegir; sin ninguno, tampoco", async () => {
+    const g = await negocio(e);
+    const ana = await persona();
+    expect(await laCuenta(ana.n)).toEqual({ negocioActivo: null, negocioPorElegir: false });
+    const enG = await sumarA(g, ana.cuenta, "vendedor");
+    expect(await laCuenta(ana.n)).toEqual({ negocioActivo: g.negocioId, negocioPorElegir: false });
+    // Suspendida en el único, una sesión nueva no tiene qué elegir.
+    await cambiarSituacion(g, enG, "suspendida");
+    expect(await laCuenta(await otraSesion(ana.p))).toEqual({
+      negocioActivo: null,
+      negocioPorElegir: false,
+    });
+  });
+
+  it("RF-TAL-02: a quien ya tiene un negocio activo no le suma ninguna consulta", async () => {
+    const real = e.s.conexion;
+    const deLaApp: string[] = [];
+    const contada: Conexion = {
+      autenticacion: real.autenticacion,
+      cerrar: () => real.cerrar(),
+      enTransaccion: (fn) =>
+        real.enTransaccion((tx) =>
+          fn({
+            consultar(sql, params) {
+              deLaApp.push(sql);
+              return tx.consultar(sql, params);
+            },
+          }),
+        ),
+    };
+    const app = crearApp({
+      identificadores: IDENTIFICADORES_DE_PRUEBA,
+      entorno: e.s.entorno,
+      conexion: contada,
+    });
+    const duena = await negocio({ ...e, app });
+    const deAutenticacion = vi.spyOn(e.s.pg, "query");
+    deLaApp.length = 0;
+    try {
+      expect((await laCuenta(duena.n)).negocioActivo).toBe(duena.negocioId);
+      // Las de antes de R24: abrir la persona y leer sus partes del equipo; y las
+      // dos de Better Auth, la sesión y su cuenta.
+      expect(deLaApp).toHaveLength(2);
+      expect(deAutenticacion).toHaveBeenCalledTimes(2);
+    } finally {
+      deAutenticacion.mockRestore();
+    }
+  });
+
+  it("RF-TAL-02: el sistema de gestión no lo dice: allí la cuenta no lee la lista", async () => {
+    const sistema = await escenarioDelSistemaEnPGlite(google);
+    const duena = await personaConCuenta(sistema);
+    for (let i = 0; i < 2; i++)
+      await darElSistema(sistema, (await abrirEnTalento(duena)).negocioId);
+    const r = await (await alSistema(sistema, duena)).pedir("/api/cuenta");
+    expect(r.status).toBe(200);
+    const cuenta = (await r.json()) as Record<string, unknown>;
+    expect(cuenta.negocioActivo).toBeNull();
+    expect(cuenta).not.toHaveProperty("negocioPorElegir");
   });
 });

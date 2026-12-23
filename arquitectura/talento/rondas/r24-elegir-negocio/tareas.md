@@ -23,13 +23,14 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   RNF-SEG-01.
   Hecho cuando: esa prueba pasa y las rutas de la sesión del sistema de
   gestión siguen pasando sin cambiarlas. (hecha por FA, 2026-12-23)
-- [ ] T3 `negocioPorElegir` en `GET /api/cuenta`, optativo: el sistema de
+- [x] T3 `negocioPorElegir` en `GET /api/cuenta`, optativo: el sistema de
   gestión no lo manda. Prueba primero: «con dos es
   verdadero y no se elige ninguno; con uno entra y es falso; sin ninguno es
   falso; si al entrar al único se cruza con otro pedido, es verdadero». Una
   prueba cuenta las consultas de quien ya tiene negocio activo: las mismas que
   hoy. Necesita: T1. Cumple: RF-TAL-02.
   Hecho cuando: esas pruebas pasan, con la carrera en `pruebas/carreras/`.
+  (hecha por FA, 2026-12-23)
 - [ ] T4 `lectorDeSesion` lee la sesión una sola vez por pedido, también entre
   dos lectores de la misma aplicación, y recuerda el negocio recién anotado
   (plan, decisión 5 y «Lo que encontró el arquitecto»). Empieza cuando el

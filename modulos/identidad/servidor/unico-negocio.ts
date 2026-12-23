@@ -1,12 +1,11 @@
 // El único negocio de una cuenta (RF-TAL-02), donde nadie lo elige en una
 // pantalla (Talento): una sesión sin negocio trabaja en el único donde trabaja
 // la persona; con dos o más no se elige.
-import type { BaseDeLaApp, Portero, Transaccion } from "./portero.ts";
+import type { BaseDeLaApp, Portero } from "./portero.ts";
 import { negociosDeLaCuenta } from "./rutas-de-la-sesion.ts";
 
-/** El único negocio donde trabaja la persona que el portero ya abrió; null con ninguno o con dos o más. */
-export async function unicoNegocio(tx: Transaccion): Promise<string | null> {
-  const [uno, otro] = await negociosDeLaCuenta(tx);
+/** El único negocio de la lista de la persona; null con ninguno o con dos o más. */
+export function elUnico([uno, otro]: readonly { readonly id: string }[]): string | null {
   return uno && !otro ? uno.id : null;
 }
 
@@ -32,7 +31,7 @@ export function lectorConSuNegocio<
     const s = await d.leer(headers);
     if (!s || s.negocioActivo !== null) return s;
     const negocioActivo = await d.base.enTransaccion(async (tx) =>
-      (await d.portero.abrirPersona(tx, s.cuenta)) ? unicoNegocio(tx) : null,
+      (await d.portero.abrirPersona(tx, s.cuenta)) ? elUnico(await negociosDeLaCuenta(tx)) : null,
     );
     return { ...s, negocioActivo };
   };
