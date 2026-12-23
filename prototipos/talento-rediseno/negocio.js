@@ -108,20 +108,27 @@
     return `<tr>
       <td><div class="doble"><a href="#postulantes-${a.id}">${esc(a.puesto)}</a><span>${C.sedes(a.negocio).length > 1 || C.lugar(a).estado ? `${esc(C.lugar(a).nombre)}${C.lugar(a).estado ? ' (quitado)' : ''}, ` : ''}${esc(C.donde(C.lugar(a)))}. ${esc(a.turno)}. ${C.pagoLargo(a)}</span></div></td>
       <td><div class="doble"><span class="cuenta-t">${total}</span><span>${linea}</span></div></td>
-      <td class="ocultar-cel num">${C.num(a.cifras.vistas)}</td>
       <td class="ocultar-cel">${a.estado === 'cerrado' ? '<span class="suave">—</span>' : `<span class="nw">${C.dia(a.vence)}</span>`}</td>
       <td>${estadoAviso(a)}</td>
       <td class="der"><button class="btn-ico" data-accion="menu-aviso" data-id="${a.id}" aria-label="Opciones de ${esc(a.puesto)}" aria-haspopup="menu">${ic('puntos')}</button></td>
     </tr>`;
   };
-  // RF-TAL-40: Mis avisos trae una página y «Ver más avisos» hasta el último. Ya no se corta en silencio ni se filtra por
-  // situación (Abiertos, Por vencer, Cerrados, Todos): el estado de cada aviso se lee en su fila, y filtrar Mis avisos y sus
-  // cifras está fuera de R31. Del más nuevo al más viejo, como hoy; un aviso recién publicado sale arriba.
+  // RF-TAL-40: Mis avisos trae una página y «Ver más avisos» hasta el último, del más nuevo al más viejo.
+  // RF-TAL-51: se filtra por abiertos, por vencer, cerrados o todos, y cada filtro dice cuántos tiene, contados todos y no
+  // solo los de la página. Un pausado sigue abierto: se puede terminar. «Por vencer» sale también en «Abiertos». (Cambio del
+  // 23-dic-2026, R43: R31 los había quitado y preguntaba si se aprobaba así.) Las vistas de cada aviso esperan su ronda.
+  const GRUPOS = {
+    abiertos: { t: 'Abiertos', es: abierto, sin: 'No tiene avisos abiertos. Los que cerró o vencieron están en «Cerrados».' },
+    por_vencer: { t: 'Por vencer', es: (a) => !a.estado && a.vence <= 5, sin: 'Ninguno de sus avisos está por vencer.' },
+    cerrados: { t: 'Cerrados', es: (a) => !abierto(a), sin: 'No tiene avisos cerrados.' },
+    todos: { t: 'Todos', es: () => true, sin: '' },
+  };
+  let grupo = ''; // el filtro tocado; vacío, los abiertos o, si no hay, todos
   let mostrados = 0; // cuántos lleva a la vista quien pidió «Ver más»; 0 es la primera página
   let aEnfocar = ''; // la primera fila que trajo «Ver más»: el foco sigue ahí
   const ordenados = () => [...misAvisos()].sort((x, y) => x.hace - y.hace);
   // Al salir de Mis avisos, la próxima vez que se abre vuelve a su primera página (nucleo.js corre antes y dibuja primero).
-  window.addEventListener('hashchange', () => { if (C.leer().ruta !== 'mis-avisos') mostrados = 0; });
+  window.addEventListener('hashchange', () => { if (C.leer().ruta !== 'mis-avisos') { mostrados = 0; grupo = ''; } });
   const sinAvisos = (titulo) => ({
     titulo, corto: titulo,
     html: `<div class="pagina">
@@ -131,8 +138,9 @@
   });
   C.V['mis-avisos'] = () => {
     const E = C.E, todos = ordenados(), p = plan();
+    const elegido = grupo || (todos.some(abierto) ? 'abiertos' : 'todos'), suyos = todos.filter(GRUPOS[elegido].es);
     const pagina = D.paginaDeAvisos, vistos = Math.max(mostrados, pagina);
-    const lista = todos.slice(0, vistos);
+    const lista = suyos.slice(0, vistos);
     // Sin ningún aviso (no es un filtro sin resultados), la pantalla enseña qué hacer: el ícono, lo que verá aquí y
     // «Publicar un aviso» como su primer paso y su única acción principal, así que el encabezado no la repite
     // (EX-10, EX-14, RF-TAL-06). Es la misma forma que `Vacio` en producción (regla 4 de arquitectura/talento/CLAUDE.md,
@@ -146,11 +154,13 @@
         <div class="enc"><div><h1>Mis avisos</h1><p class="enc__bajada">Plan ${p.nombre}: usó ${E.usadas} de ${p.publicaciones} publicaciones de diciembre.</p></div>
           <div class="enc__acciones"><a class="btn btn-1" href="#publicar">${ic('mas')}Publicar un aviso</a></div></div>
         ${C.barraMeta(E.usadas, p.publicaciones, 'Publicaciones usadas')}
-        <div class="tabla-caja"><div class="tabla-scroll"><table class="tabla">
-          <thead><tr><th>Aviso</th><th>Postulantes</th><th class="ocultar-cel">Vistas</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
+        ${C.pildoras('filtro-av', Object.entries(GRUPOS).map(([v, g]) => ({ v, t: g.t, n: todos.filter(g.es).length })), elegido, { leyenda: 'Mostrar', cambio: 'filtro-av' })}
+        ${suyos.length ? '' : `<p class="medio">${GRUPOS[elegido].sin}</p>`}
+        <div class="tabla-caja"${suyos.length ? '' : ' hidden'}><div class="tabla-scroll"><table class="tabla">
+          <thead><tr><th>Aviso</th><th>Postulantes</th><th class="ocultar-cel">Vence</th><th>Estado</th><th><span class="oculto">Opciones</span></th></tr></thead>
           <tbody>${lista.map(filaAviso).join('')}</tbody>
         </table></div></div>
-        ${todos.length > vistos ? `<div class="ver-mas"><button class="btn btn-3" data-accion="mas-avisos">Ver más avisos</button></div>` : ''}
+        ${suyos.length > vistos ? `<div class="ver-mas"><button class="btn btn-3" data-accion="mas-avisos">Ver más avisos</button></div>` : ''}
       </div>`,
       despues: (raiz) => { if (aEnfocar) { raiz.querySelector(`tbody a[href="#postulantes-${aEnfocar}"]`)?.focus(); aEnfocar = ''; } },
     };
@@ -159,7 +169,8 @@
     'mas-avisos': () => {
       const antes = Math.max(mostrados, D.paginaDeAvisos);
       mostrados = antes + D.paginaDeAvisos;
-      aEnfocar = ordenados()[antes]?.id || '';
+      const elegido = grupo || (misAvisos().some(abierto) ? 'abiertos' : 'todos');
+      aEnfocar = ordenados().filter(GRUPOS[elegido].es)[antes]?.id || '';
       C.render();
     },
   });
@@ -909,7 +920,7 @@
         a.estado === 'corrigiendo' ? C.itemMenu({ t: 'Corregir y publicar', ic: 'nota', accion: 'corregir-aviso', datos: d }) : '',
         a.estado === 'cerrado' || a.estado === 'vencido' ? C.itemMenu({ t: 'Publicar otra vez', ic: 'subir', accion: 'volver-a-publicar', datos: d }) : '',
         C.itemMenu({ t: 'Ver a quienes postulan', ic: 'bandeja', ir: 'postulantes-' + a.id }),
-        C.itemMenu({ t: 'Ver como lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
+        C.itemMenu({ t: 'Cómo lo ven', ic: 'ojo', ir: 'aviso-' + a.id }),
         !a.estado ? C.itemMenu({ t: 'Imprimir el cartel', ic: 'qr', accion: 'cartel', datos: d }) : '',
         C.itemMenu({ t: 'Copiar el enlace', ic: 'copiar', accion: 'compartir', datos: d }),
         C.itemMenu({ t: 'Duplicar', ic: 'documento', accion: 'duplicar', datos: d }),
@@ -1189,6 +1200,7 @@
     C.render();
   }
   Object.assign(C.CAMBIOS, {
+    'filtro-av': (el, e) => { grupo = e.target.value; mostrados = 0; C.render(); },
     'filtro-gente': (el, e) => { C.E.filtroGente = e.target.value; C.render(); },
     'elegir-q': (el) => { const E = C.E, id = el.dataset.id, i = E.elegidosQ.indexOf(id); if (el.checked && i < 0) E.elegidosQ.push(id); if (!el.checked && i >= 0) E.elegidosQ.splice(i, 1); C.render(); },
     'elegir-todos': (el) => { const E = C.E, a = C.aviso(C.leer().param) || C.aviso('a1'), qs = deAviso(a.id); E.elegidosQ = el.checked ? (E.pestanaQ === 'todos' ? qs : qs.filter((x) => x.etapa === E.pestanaQ)).map((x) => x.id) : []; C.render(); },
@@ -1413,9 +1425,9 @@
       decidir: ['¿Qué cifra mira primero la dueña: postulantes nuevos o tiempo de respuesta?'],
     },
     'mis-avisos': {
-      mejora: ['Tabla con filas de 56 px: aviso, postulantes, vistas, vencimiento y estado.', 'Un menú por fila con todo lo que se hace con un aviso.', 'RF-TAL-40: trae una página de avisos y «Ver más avisos» hasta el último, del más nuevo al más viejo. Antes se cortaba en 200 sin decirlo. La maqueta trae 3 por página para que se vea «Ver más» con 5 avisos; en producción es el tamaño de las demás listas.'],
+      mejora: ['Tabla con filas de 56 px: aviso, postulantes, vencimiento y estado.', 'RF-TAL-51: cuatro filtros con su número, Abiertos, Por vencer, Cerrados y Todos. Al entrar se ven los abiertos.', 'Un menú por fila con todo lo que se hace con un aviso.', 'RF-TAL-40: trae una página de avisos y «Ver más avisos» hasta el último, del más nuevo al más viejo. Antes se cortaba en 200 sin decirlo. La maqueta trae 3 por página para que se vea «Ver más» con 5 avisos; en producción es el tamaño de las demás listas.'],
       nuevo: ['Imprimir el cartel, copiar el enlace y duplicar.', 'Renovar con «Deshacer».', 'Cerrar pregunta por qué. Si ya terminó, avisa solo a quien sigue sin respuesta; si lo va a corregir, no avisa a nadie y lo publica sin gastar antes de su plazo. No se deshace.', 'Lo que no recibe postulaciones dice cuántas personas siguen esperando su respuesta.', 'El uso del plan arriba, como barra.', 'Pausado por el RUC: el aviso lo dice y ofrece «Publicar otra vez». Se ve en Pantallas, «Un aviso pausado por el RUC».'],
-      decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.', 'R31 quita de esta pantalla las pestañas Abiertos, Por vencer, Cerrados y Todos: filtrar Mis avisos por situación y sus cifras queda fuera de la ronda, y la pantalla de producción no las tiene. ¿Se aprueba así?'],
+      decidir: ['¿Renovar gasta una publicación del plan? La maqueta dice que no.'],
     },
     postulantes: {
       mejora: ['Bandeja de lista y ficha lado a lado. Ninguna ficha se abre sola: abrir una usa una lectura del día, y la pantalla lo dice antes.', 'Tres decisiones por persona: No sigue, Le interesa e Invitar a entrevista.'],
