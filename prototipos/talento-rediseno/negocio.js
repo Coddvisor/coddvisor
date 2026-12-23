@@ -235,9 +235,10 @@
     const cual = (p) => `<span class="pl__texto"><b>${deCuando(p)}</b><span>${p.hora || ''}${(E.reserva || []).includes(p.id) ? `, en su reserva` : ''}</span>${aCual(p) ? `<span class="pl__opcion">${aCual(p)}</span>` : ''}</span>`;
     // Sin casilla donde no hay qué responder: queda su lugar, para que las filas sigan alineadas.
     const sinCasilla = conCasillas ? '<span class="pl__sin-casilla"></span>' : '';
+    const NO_LA_ATIENDE = 'Usted postuló a este aviso antes de sumarse al negocio. La atiende otra persona de su equipo.';
     const filaSuya = (p) => `<div class="pl">${sinCasilla}<div class="pl__btn-suya pl-cap">${cual(p)}
           <span class="pl__va"><span class="oculto">En qué va: </span>${va('reloj', 'Sin responder', 'va-espera')}</span>
-          <span class="pl__suya">${va('usuario', 'Es suya', '')}<small>Usted postuló a este aviso antes de sumarse al negocio. La atiende otra persona de su equipo.</small></span></div></div>`;
+          <span class="pl__suya">${va('usuario', 'Es suya', '')}<small>${NO_LA_ATIENDE}</small></span></div></div>`;
     const fila = (p) => (p === suya ? filaSuya(p) : `<div class="pl"${p.id === E.selQ ? ' aria-current="true"' : ''}>
         ${conCasillas && esperaRespuesta(p) ? `<label class="casilla"><input type="checkbox" data-cambio="elegir-q" data-id="${p.id}"${E.elegidosQ.includes(p.id) ? ' checked' : ''} aria-label="Elegir la ${deCuando(p).toLowerCase()}, ${p.hora || ''}"></label>` : sinCasilla}
         <button type="button" class="pl__btn pl-cap" data-accion="ver-q" data-id="${p.id}">
@@ -261,8 +262,10 @@
         </div>
         ${sel ? `<div class="ficha-lado">${ficha(sel, a)}</div>` : ''}
       </div>`;
+    // En las columnas no está la suya: se nombra debajo, para que el total cuadre con lo que se ve.
     const columnas = `<div class="cols">${['nuevo', 'interesa', 'entrevista', 'contratado'].map((k) => `<section class="col"><h3>${ETQ[k][0]}<span class="cuenta">${cuenta(k)}</span></h3>${qs.filter((x) => x.etapa === k).map((p) => `<button type="button" class="tarjeta tarjeta-q" data-accion="ver-q-panel" data-id="${p.id}"><b>${deCuando(p)}</b><span class="chico suave">${p.hora || ''}</span>${aCual(p) ? `<span class="chico suave">${aCual(p)}</span>` : ''}<span class="chico tarjeta-q__va">${enQueVa(p)}</span></button>`).join('') || '<p class="chico suave" style="padding:8px">Nadie aquí.</p>'}</section>`).join('')}</div>
-      <div>${C.discreto('cerrado', `Ver a quienes no siguen (${cuenta('no')})`, { accion: 'pestana-lista', datos: 'data-v="no"' })}</div>`;
+      <div>${C.discreto('cerrado', `Ver a quienes no siguen (${cuenta('no')})`, { accion: 'pestana-lista', datos: 'data-v="no"' })}
+        ${suya ? `<p class="nota-ico medio">${ic('usuario')}<span>Una postulación más es suya. ${NO_LA_ATIENDE}</span></p>` : ''}</div>`;
     return {
       titulo: `Quienes postulan: ${a.puesto}`, corto: 'Quienes postulan', angosta: true,
       banda: C.portada(`<h1>Quienes postulan</h1><p class="bajada">${esc(a.puesto)}</p>`, { volver: [`aviso-${a.id}`, 'Volver al aviso'] }),

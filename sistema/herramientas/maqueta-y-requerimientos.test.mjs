@@ -2771,6 +2771,27 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     assert.deepEqual({ bajada, todos, enAvisos, enInicio }, { bajada: filas, todos: filas, enAvisos: filas, enInicio: filas });
   });
 
+  caso('R36: en «Columnas» el total también cuadra: las columnas, quienes no siguen y la suya, que se nombra', {}, async () => {
+    const faltas = [], ES_SUYA = TEXTOS['talento.postulantes.es_suya_texto'];
+    await abrir('negocio', 'postulantes-a1');
+    // La lista ya lo dice con esas palabras: las dos vistas dicen lo mismo.
+    assert.ok((await leer('#app .lista-q')).includes(ES_SUYA));
+    await tocar(nav, '#app [data-accion="modo-bandeja"][data-v="columnas"]');
+    const mirar = async () => ({
+      total: Number(/(\d+) postulantes/.exec(await leer('#app .enc__bajada'))?.[1]),
+      aLaVista: await nav.evaluar(() => [...document.querySelectorAll('#app .col h3 .cuenta')].reduce((t, c) => t + Number(c.textContent), 0) + Number(/no siguen \((\d+)\)/.exec(document.querySelector('#principal').innerText)[1])),
+      suya: (await leer('#principal')).includes(`Una postulación más es suya. ${ES_SUYA}`),
+    });
+    const con = await mirar();
+    if (!con.suya) faltas.push(`el total dice ${con.total}, se ven ${con.aLaVista} y nada dice cuál falta`);
+    assert.equal(con.total, con.aLaVista + 1);
+    // Control: si ninguna es suya, no se nombra y el total es lo que se ve.
+    await nav.evaluar(async () => { window.D.postulacionPropia.aviso = 'a2'; window.C.render(); await globalThis.__ver.quieta(); });
+    const sin = await mirar();
+    assert.deepEqual(sin, { total: con.aLaVista, aLaVista: con.aLaVista, suya: false });
+    return faltas;
+  });
+
   caso('R36: Quienes postulan trae «Es suya» sin poder abrirla, «Ver más postulaciones» y la pantalla vacía', {}, async () => {
     const faltas = [];
     await abrir('negocio', 'postulantes-a1');
