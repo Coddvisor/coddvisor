@@ -268,7 +268,9 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
   // que dice por qué; sin la dirección revisada no se ofrece en el local, y se
   // dice por qué (RF-TAL-14, decisión del 12-dic-2026).
   await invitar.click();
-  const hoja = page.getByRole("heading", { name: texto("talento.entrevista_negocio.invitar") });
+  const hoja = page.getByRole("heading", {
+    name: texto("talento.entrevista_negocio.invitar_a", { nombre: PERFIL.nombre }),
+  });
   await expect(hoja).toBeFocused();
   const porLlamada = page.getByLabel(texto("talento.entrevista_negocio.modalidad.por_llamada"));
   await expect(porLlamada).toBeChecked();
@@ -308,6 +310,9 @@ test("RF-TAL-14: el negocio invita a entrevista en el local, la persona acepta y
     page.getByText(texto("talento.entrevista_negocio.en_local_sin_verificar")),
   ).toHaveCount(0);
   await revisar(page, "invitar");
+  // Abre con un día y una hora propuestos (EX-13): sin ellos, dice qué falta.
+  await page.getByLabel(texto("talento.entrevista_negocio.fecha")).fill("");
+  await page.getByLabel(texto("talento.entrevista_negocio.hora")).fill("");
   await page.getByRole("button", { name: texto("talento.entrevista_negocio.enviar") }).click();
   await expect(page.getByText(texto("talento.entrevista_negocio.falta_fecha"))).toBeVisible();
   await expect(page.getByLabel(texto("talento.entrevista_negocio.fecha"))).toBeFocused();

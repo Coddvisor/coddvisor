@@ -87,8 +87,8 @@ código.
 
 ## S4, el iPhone arranca solo
 
-- [ ] T32 El flujo `app-iphone.yml` arranca también en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato, sin ser una revisión obligatoria. No toca código. Necesita: T14. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, exige que cada ruta exista y que el programa que corre, con todo lo que lee, esté entre ellas, y en la solicitud S4 el flujo arranca solo.
+- [x] T32 El flujo `app-iphone.yml` arranca también en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato, sin ser una revisión obligatoria. No toca código. Necesita: T14. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, exige que cada ruta exista y que el programa que corre, con todo lo que lee, esté entre ellas, y en la solicitud S4 el flujo arranca solo. (hecha por DR, 2026-12-22)
 
 ## S5, la LEEME
 
@@ -97,15 +97,15 @@ código.
 
 ## S6, las versiones nuevas de Expo
 
-- [ ] T34 El lector de `.github/dependabot.yml` y del catálogo de `pnpm-workspace.yaml`, para sus pruebas: acepta comentarios y comillas, y falla ante lo que no sabe leer. No toca código. Cumple: EX-19.
-  Hecho cuando: la prueba «el lector falla ante lo que no sabe leer y dice el renglón» pasa.
-- [ ] T35 El catálogo de la app es lo que pide el Expo instalado. Necesita: T34. Cumple: EX-19.
-  Hecho cuando: la prueba «cada paquete que Expo nombra está en la versión que pide» pasa con el catálogo de hoy, y falla con React Native de otra línea, con un paquete en otra versión menor y con el catálogo que quedó en `main` el 22-dic-2026.
-- [ ] T36 El grupo de Expo junta todos sus paquetes: el de menores y parches deja fuera lo que el de Expo junta. Necesita: T34. Cumple: EX-19.
-  Hecho cuando: la prueba «cada paquete del catálogo cabe en un solo grupo» pasa, y falla con el archivo del 22-dic-2026.
-- [ ] T37 Dependabot no ofrece otra línea de Expo, de React Native ni de React, y sigue ofreciendo sus arreglos. Necesita: T34. Cumple: EX-19.
-  Hecho cuando: la prueba de las reglas de «ignore» pasa, y falla sin cada regla, con una regla sin tipos y con una que nombra versiones.
-- [ ] T38 `herramientas/LEEME.md`, el comentario del catálogo y los del archivo de Dependabot dicen cómo llegan las versiones nuevas. Necesita: T36, T37. Cumple: EX-19.
-  Hecho cuando: lo dicen, y la revisión de reglas del proyecto no encuentra nada.
-- [ ] T39 La primera corrida de Dependabot con las reglas nuevas, que arranca al unir S6. Se marca en una solicitud aparte, después de unir S6. Si la corrida sale distinta, esa solicitud dice qué pasó, y el arreglo va en su propio cambio. Necesita: T36, T37. Cumple: EX-19.
-  Hecho cuando: en GitHub, su registro no saca ningún paquete del grupo de Expo ni ofrece otra línea; lo que ofrece de Expo llega en una sola solicitud; y esa solicitud pasa la prueba del catálogo, o la prueba dice qué paquete no coincide.
+- [x] T34 El lector de `.github/dependabot.yml` y del catálogo de `pnpm-workspace.yaml`, para sus pruebas: acepta comentarios y comillas, y falla ante lo que no sabe leer. No toca código. Cumple: EX-19.
+  Hecho cuando: la prueba «el lector falla ante lo que no sabe leer y dice el renglón» pasa. (hecha por DR, 2026-12-23)
+- [x] T35 El catálogo de la app es lo que pide el Expo instalado. Necesita: T34. Cumple: EX-19.
+  Hecho cuando: la prueba «cada paquete que Expo nombra está en la versión que pide» pasa con el catálogo de hoy, y falla con React Native de otra línea, con un paquete en otra versión menor y con el catálogo que quedó en `main` el 22-dic-2026. (hecha por DR, 2026-12-23)
+- [x] T36 El grupo de Expo junta todos sus paquetes: el de menores y parches deja fuera lo que el de Expo junta. Necesita: T34. Cumple: EX-19.
+  Hecho cuando: la prueba «cada paquete del catálogo cabe en un solo grupo» pasa, y falla con el archivo del 22-dic-2026. (hecha por DR, 2026-12-23)
+- [x] T37 Dependabot no ofrece otra línea de Expo, de React Native ni de React, y sigue ofreciendo sus arreglos. Necesita: T34. Cumple: EX-19.
+  Hecho cuando: la prueba de las reglas de «ignore» pasa, y falla sin cada regla, con una regla sin tipos y con una que nombra versiones. (hecha por DR, 2026-12-23)
+- [x] T38 `herramientas/LEEME.md`, el comentario del catálogo y los del archivo de Dependabot dicen cómo llegan las versiones nuevas. Necesita: T36, T37. Cumple: EX-19.
+  Hecho cuando: lo dicen, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-23)
+- [x] T39 La primera corrida de Dependabot con las reglas nuevas, que arranca al unir S6. Se marca en una solicitud aparte, después de unir S6. Si la corrida sale distinta, esa solicitud dice qué pasó, y el arreglo va en su propio cambio. Necesita: T36, T37. Cumple: EX-19.
+  Hecho cuando: en GitHub, su registro no saca ningún paquete del grupo de Expo ni ofrece otra línea; lo que ofrece de Expo llega en una sola solicitud; y esa solicitud pasa la prueba del catálogo, o la prueba dice qué paquete no coincide. (hecha por DR, 2026-12-23)

@@ -461,6 +461,8 @@ export const campo = tv({
     ],
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
+    // El control con su botón al lado, como el mensaje y «Enviar» en una conversación.
+    conBoton: "flex items-end gap-2 [&>textarea]:min-w-0 [&>textarea]:flex-1 [&>button]:shrink-0",
   },
   variants: {
     // El ancho dice cuánto se escribe: el número del contribuyente (el RUC) no se estira.
@@ -847,6 +849,8 @@ export const dialogo = tv({
     // Lo que recibe el foco no queda detrás del pie: el aire de abajo mide más que él.
     raiz: [...CAJA_DEL_DIALOGO, "p-0 scroll-pb-24 scroll-pt-16"],
     cabecera: "flex items-baseline justify-between gap-4 px-6 pt-6",
+    // Un nombre largo se parte aquí: no empuja «Volver» fuera de la vista.
+    titular: "min-w-0 wrap-anywhere",
     cuerpo: "flex flex-col gap-4 px-6 py-4",
     pie: "sticky bottom-0 border-t border-border bg-card px-6 py-4",
   },
@@ -935,12 +939,19 @@ export const conversacion = tv({
     // Quién y cuándo, sin partir la hora en dos líneas.
     pie: "text-small leading-small text-muted-foreground text-balance",
     vacio: "text-small leading-small text-muted-foreground",
+    // Las frases listas (R12): píldoras que escriben en el campo, del alto de un control (EX-18).
+    frases: "flex flex-row flex-wrap gap-2",
+    frase: [
+      "inline-flex items-center min-h-control px-4 py-2 rounded-pill border border-border-control",
+      "bg-card text-small font-medium text-foreground text-start cursor-pointer",
+      FOCO,
+    ],
   },
   variants: {
     propio: {
-      // El propio, en el papel de la tarjeta con su borde; el de la otra parte,
-      // en el apagado. Cada relleno con su pareja de texto (foreground).
-      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-card border border-border-strong" },
+      // El propio, a la derecha y en el papel secundario, como en la maqueta (R12, T74); el de la otra
+      // parte, a la izquierda y en el apagado. Cada relleno con su pareja de texto (foreground).
+      true: { mensaje: "self-end items-end ms-12", burbuja: "bg-secondary" },
       false: { mensaje: "self-start items-start me-12", burbuja: "bg-muted" },
     },
   },

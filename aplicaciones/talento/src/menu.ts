@@ -61,6 +61,8 @@ export interface DatosDeLaRuta {
    * El ancho «comun» es de estas páginas: la cabecera se angosta con él.
    */
   readonly portada?: true;
+  /** Ella misma dice que entró otra cuenta en otra pestaña (el perfil): no se esconde mientras llega lo suyo. */
+  readonly diceSiCambio?: boolean;
 }
 
 declare module "@tanstack/react-router" {

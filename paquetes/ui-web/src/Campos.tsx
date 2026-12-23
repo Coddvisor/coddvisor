@@ -125,23 +125,38 @@ export function AreaDeTexto({
   etiqueta,
   ayuda,
   error,
+  boton,
   ...resto
-}: Comunes & Omit<ComponentProps<"textarea">, "className" | "style" | "id">) {
+}: Comunes &
+  Omit<ComponentProps<"textarea">, "className" | "style" | "id"> & {
+    /** Un botón al lado del campo: el que envía lo escrito. */
+    readonly boton?: ReactNode;
+  }) {
   const s = campo();
   const d = useDescripcion(ayuda, error);
+  const area = (
+    <textarea
+      rows={4}
+      {...resto}
+      id={d.id}
+      aria-describedby={d.describe}
+      aria-invalid={error ? true : undefined}
+      className={areaDeTexto()}
+    />
+  );
   return (
     <div className={s.raiz()}>
       <label htmlFor={d.id} className={s.etiqueta()}>
         {etiqueta}
       </label>
-      <textarea
-        rows={4}
-        {...resto}
-        id={d.id}
-        aria-describedby={d.describe}
-        aria-invalid={error ? true : undefined}
-        className={areaDeTexto()}
-      />
+      {boton ? (
+        <div className={s.conBoton()}>
+          {area}
+          {boton}
+        </div>
+      ) : (
+        area
+      )}
       <Pie
         etiqueta={etiqueta}
         ayuda={ayuda}

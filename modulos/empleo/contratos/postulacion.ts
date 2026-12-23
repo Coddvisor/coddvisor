@@ -110,6 +110,26 @@ export const MiPostulacionEnLista = z
     venceEn: Fecha,
     respondidaEn: Fecha.nullable(),
     ocupaCupo: z.boolean(),
+    /**
+     * Su entrevista por responder o aceptada, o null. Una cancelada, o una cuya
+     * hora ya pasó, no viene (RF-TAL-09, R30). La completa, con la dirección, en
+     * la postulación abierta.
+     */
+    entrevista: z
+      .object({
+        situacion: z.enum(["propuesta", "aceptada"]),
+        iniciaEn: Fecha,
+        /** El huso del local, para mostrar el día y la hora de allá. */
+        zonaHoraria: z.string(),
+      })
+      .nullable(),
+    /**
+     * Quién escribió lo último en la conversación. null si no hay mensajes, si
+     * ya no se conversa, si la silenció o si bloqueó al negocio.
+     */
+    ultimoMensajeDe: z.enum(["persona", "negocio"]).nullable(),
+    /** Lo único que dice la fila, o null. El orden lo decide la base, igual para la web y la app. */
+    loPrimero: z.enum(["responder_entrevista", "leer_mensaje", "ir_a_la_entrevista"]).nullable(),
   })
   .openapi("MiPostulacionEnLista");
 export type MiPostulacionEnLista = z.infer<typeof MiPostulacionEnLista>;
@@ -163,27 +183,32 @@ export const EventoDePostulacion = z
 export type EventoDePostulacion = z.infer<typeof EventoDePostulacion>;
 
 /** Una postulación de la persona, con su copia y su línea de tiempo. */
-export const MiPostulacion = MiPostulacionEnLista.extend({
-  copia: Copia.nullable(),
-  /**
-   * Cómo se lee hoy (RF-TAL-23): la situación, o aviso_cerrado o aviso_vencido
-   * si el aviso terminó sin respuesta. Es lo que se manda al retirarla.
-   */
-  situacionALaVista: z.string(),
-  /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
-  sePuedeRetirar: z.boolean(),
-  eventos: z.array(EventoDePostulacion),
-  /** Su última entrevista, o null; la dirección, solo aceptada y en el local (RF-TAL-11 y 14). */
-  entrevista: MiEntrevista.nullable(),
-  /** Las últimas veces que el negocio vio su celular (hasta 20), en orden; nunca quién lo vio. */
-  celularVistoEn: z.array(Fecha),
-  /** Cuántas veces lo vio en total. */
-  celularVistoVeces: z.number().int().min(0),
-  /** Si silenció las notificaciones de la conversación. */
-  silenciada: z.boolean(),
-  /** Si bloqueó al negocio del aviso. */
-  negocioBloqueado: z.boolean(),
-}).openapi("MiPostulacion");
+export const MiPostulacion = MiPostulacionEnLista.omit({
+  ultimoMensajeDe: true,
+  loPrimero: true,
+})
+  .extend({
+    copia: Copia.nullable(),
+    /**
+     * Cómo se lee hoy (RF-TAL-23): la situación, o aviso_cerrado o aviso_vencido
+     * si el aviso terminó sin respuesta. Es lo que se manda al retirarla.
+     */
+    situacionALaVista: z.string(),
+    /** Si el catálogo de pasos deja retirarla desde su situación de hoy. */
+    sePuedeRetirar: z.boolean(),
+    eventos: z.array(EventoDePostulacion),
+    /** Su última entrevista, o null; la dirección, solo aceptada y en el local (RF-TAL-11 y 14). */
+    entrevista: MiEntrevista.nullable(),
+    /** Las últimas veces que el negocio vio su celular (hasta 20), en orden; nunca quién lo vio. */
+    celularVistoEn: z.array(Fecha),
+    /** Cuántas veces lo vio en total. */
+    celularVistoVeces: z.number().int().min(0),
+    /** Si silenció las notificaciones de la conversación. */
+    silenciada: z.boolean(),
+    /** Si bloqueó al negocio del aviso. */
+    negocioBloqueado: z.boolean(),
+  })
+  .openapi("MiPostulacion");
 export type MiPostulacion = z.infer<typeof MiPostulacion>;
 
 /**

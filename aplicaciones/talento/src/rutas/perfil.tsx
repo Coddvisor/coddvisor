@@ -49,6 +49,7 @@ import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { lista } from "../formato.ts";
 import { type Escrito, type Guardado, sinGuardar, sobreLoUltimo } from "../perfil-escrito.ts";
+import { conAviso } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
 /** Lo que postular pide del perfil, por el nombre de su campo. */
@@ -262,10 +263,14 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
     setGuardando(false);
     setSobre({ ...enviado, id: r.datos.id, version: r.datos.version });
     borrador = null;
-    // Si vino a postular y ya está completo, vuelve al aviso; si no, marca lo que falta.
+    // Si vino a postular y ya está completo, vuelve al aviso, con la hoja abierta (R30); si no, marca lo que falta.
     const falta = new Set(PARA_POSTULAR.filter((c) => datos[c] === null));
     if (aviso && falta.size === 0)
-      return router.navigate({ to: "/trabajos/$id", params: { id: aviso } });
+      return router.navigate({
+        to: "/trabajos/$id",
+        params: { id: aviso },
+        search: { postular: 1 },
+      });
     setGuardado(true);
     if (aviso) {
       setFaltan(falta);
@@ -417,9 +422,8 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
 const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
-  staticData: { lado: "persona", pestana: null, ancho: "ancha" },
-  validateSearch: (s: Record<string, unknown>): { aviso?: string } =>
-    typeof s.aviso === "string" && /^[0-9a-f-]{36}$/i.test(s.aviso) ? { aviso: s.aviso } : {},
+  staticData: { lado: "persona", pestana: null, ancho: "ancha", diceSiCambio: true },
+  validateSearch: (s: Record<string, unknown>): { aviso?: string | undefined } => conAviso(s.aviso),
   // Al salir no queda lo leído: el enrutador mostraría, al volver, el perfil de antes de guardar.
   gcTime: 0,
   loader: async (): Promise<{ cuenta: string; perfil: Perfil | null; cat: Catalogos }> => {
