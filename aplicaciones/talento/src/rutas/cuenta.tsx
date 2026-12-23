@@ -2,7 +2,7 @@
 // Va en una columna del ancho de la de entrar, con su encabezado, como su par
 // en la maqueta (R12, T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
 // Una tarjeta, un tema (EX-21): sus datos en una, el negocio en otra, buscar
-// trabajo en otra, cómo se ve Talento en otra (RF-TAL-43) y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
+// trabajo en otra, escribirle a Coddvisor en otra (RF-TAL-47), cómo se ve Talento en otra (RF-TAL-43) y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
 // antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
 // quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
 import type { CorreccionDelIdentificador, Olvidada } from "@coddvisor/empleo/contratos";
@@ -29,9 +29,11 @@ import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarBorradoresDeAvisos } from "../borradores-de-avisos.ts";
+import { catalogos } from "../catalogos.ts";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
 import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
+import { TarjetaEscribanos } from "../piezas/escribanos.tsx";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
 
@@ -100,7 +102,7 @@ function TarjetaDeApariencia() {
 }
 
 function Cuenta() {
-  const { cuenta, negocio, sePuedeCorregir } = cuenta_.useLoaderData();
+  const { cuenta, negocio, sePuedeCorregir, escribanos } = cuenta_.useLoaderData();
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
@@ -207,6 +209,9 @@ function Cuenta() {
           </BotonALaPagina>
         </FilaDeBotones>
       </Tarjeta>
+      {escribanos ? (
+        <TarjetaEscribanos key={cuenta.id} cuenta={cuenta} escribanos={escribanos} />
+      ) : null}
       <TarjetaDeApariencia />
       <Tarjeta titulo={texto("talento.olvidarme.titulo")}>
         <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
@@ -257,7 +262,14 @@ const cuenta_ = createRoute({
     const r = negocio
       ? await pedir<CorreccionDelIdentificador>("/api/negocio/identificador")
       : null;
-    return { cuenta, negocio, sePuedeCorregir: r?.ok === true && r.datos.sePuedeCorregir };
+    // R39: si los catálogos fallan, o el servidor todavía no trae los asuntos, la cuenta se ve sin «Escríbanos».
+    const cat = await catalogos().catch(() => null);
+    return {
+      cuenta,
+      negocio,
+      sePuedeCorregir: r?.ok === true && r.datos.sePuedeCorregir,
+      escribanos: cat?.escribanos ?? null,
+    };
   },
   component: Cuenta,
 });

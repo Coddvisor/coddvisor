@@ -16,6 +16,8 @@ import type {
   Catalogos,
   Cola,
   DireccionMarcada,
+  MensajeACoddvisor,
+  MensajeRespondido,
   MotivoDeEntrada,
   Resuelto,
 } from "@coddvisor/empleo/contratos";
@@ -26,9 +28,12 @@ import {
   AvisoDeError,
   AvisoFijo,
   Boton,
+  BotonEnlace,
   CampoDeTexto,
+  Confirmacion,
   Encabezado,
   Formulario,
+  IconoEnviar,
   IconoEscudo,
   IconoMaletin,
   LineaDeTiempo,
@@ -44,6 +49,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { nombre } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
+import { enOrden } from "../cola-en-orden.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
@@ -199,45 +205,180 @@ export function Equipo({
   );
 }
 
-/** Los casos que esperan, del que llegó primero: cada fila lleva a su caso. */
+/** Lo que espera: cada fila lleva a su caso o a su mensaje. */
 function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos }) {
-  if (cola.casos.length === 0)
+  const filas = enOrden(cola);
+  if (filas.length === 0)
     return <Vacio icono={<IconoMaletin />} titulo={texto("talento.equipo.cola_vacia")} />;
   return (
     <Tabla
       nombre={texto("talento.equipo.titulo")}
       columnas={[
-        { clave: "aviso", titulo: texto("talento.avisos.aviso") },
+        { clave: "aviso", titulo: texto("talento.equipo.que_espera") },
         { clave: "porque", titulo: texto("talento.equipo.por_que_entro") },
         { clave: "distrito", titulo: texto("talento.publico.distrito"), secundaria: true },
         { clave: "cuando", titulo: texto("talento.equipo.cuando"), secundaria: true },
       ]}
-      filas={cola.casos.map((c) => ({
-        id: c.id,
-        // De un caso de reportes, cuántos son y el motivo más grave, a la vista sin abrirlo.
-        nota: c.reportes ? (
-          <ListaDeDatos
-            datos={[
-              { etiqueta: texto("talento.equipo.reportes_cuantos"), valor: numero(c.reportes) },
-              {
-                etiqueta: texto("talento.equipo.reportes_mas_grave"),
-                valor: nombre(cat.motivosDeReporte, c.motivoMasGrave ?? null),
+      filas={filas.map((f) =>
+        f.que === "mensaje"
+          ? {
+              id: f.mensaje.id,
+              celdas: {
+                aviso: (
+                  <EnlaceALaPagina to="/equipo/mensaje/$id" params={{ id: f.mensaje.id }}>
+                    {nombre(cat.escribanos?.asuntos ?? [], f.mensaje.asunto)}
+                  </EnlaceALaPagina>
+                ),
+                porque: (
+                  <Pastilla tono="espera" forma="texto">
+                    {texto("talento.equipo.mensaje.nombre")}
+                  </Pastilla>
+                ),
+                distrito: null,
+                cuando: dia(f.cuando),
               },
-            ]}
-          />
-        ) : null,
-        celdas: {
-          aviso: (
-            <EnlaceALaPagina to="/equipo/$id" params={{ id: c.id }}>
-              {c.puesto}
-            </EnlaceALaPagina>
-          ),
-          porque: <PorQueEntro motivo={c.motivoDeEntrada} />,
-          distrito: c.distrito,
-          cuando: dia(c.entroEn),
-        },
-      }))}
+            }
+          : {
+              id: f.caso.id,
+              // De un caso de reportes, cuántos son y el motivo más grave, a la vista sin abrirlo.
+              nota: f.caso.reportes ? (
+                <ListaDeDatos
+                  datos={[
+                    {
+                      etiqueta: texto("talento.equipo.reportes_cuantos"),
+                      valor: numero(f.caso.reportes),
+                    },
+                    {
+                      etiqueta: texto("talento.equipo.reportes_mas_grave"),
+                      valor: nombre(cat.motivosDeReporte, f.caso.motivoMasGrave ?? null),
+                    },
+                  ]}
+                />
+              ) : null,
+              celdas: {
+                aviso: (
+                  <EnlaceALaPagina to="/equipo/$id" params={{ id: f.caso.id }}>
+                    {f.caso.puesto}
+                  </EnlaceALaPagina>
+                ),
+                porque: <PorQueEntro motivo={f.caso.motivoDeEntrada} />,
+                distrito: f.caso.distrito,
+                cuando: dia(f.cuando),
+              },
+            },
+      )}
     />
+  );
+}
+
+/**
+ * Un mensaje a Coddvisor (RF-TAL-47): lo que escribió, quién y a dónde responderle. La respuesta va por correo,
+ * fuera de Talento; después se marca, que pregunta antes porque no se deshace (EX-11).
+ */
+export function MensajeDelEquipo({
+  mensaje: m,
+  cat,
+}: {
+  readonly mensaje: MensajeACoddvisor;
+  readonly cat: Catalogos;
+}) {
+  const router = useRouter();
+  const [respondido, setRespondido] = useState(m.situacion === "respondido");
+  const [preguntando, setPreguntando] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function marcar() {
+    setOcupado(true);
+    setError(null);
+    const r = await pedir<MensajeRespondido>(`/api/equipo/talento/mensajes/${m.id}/respondido`, {
+      metodo: "POST",
+    });
+    setOcupado(false);
+    // Sin el segundo paso vigente, el panel vuelve a preguntar por el código.
+    if (!r.ok && r.clave === "talento.errores.panel_no_encontrado")
+      return router.navigate({ to: "/equipo" });
+    if (!r.ok) return setError(texto(r.clave));
+    setPreguntando(false);
+    // Sin volver a leerlo: cada lectura queda anotada, y esto ya se sabe.
+    setRespondido(true);
+  }
+
+  return (
+    <>
+      <Encabezado
+        titulo={nombre(cat.escribanos?.asuntos ?? [], m.asunto)}
+        volver={{ texto: texto("talento.equipo.volver"), href: "/equipo" }}
+      />
+      <Tarjeta>
+        <ListaDeDatos
+          datos={[
+            { etiqueta: texto("talento.equipo.mensaje.lo_que_escribio"), valor: m.texto },
+            { etiqueta: texto("talento.equipo.cuando"), valor: momento(m.enviadoEn) },
+          ]}
+        />
+      </Tarjeta>
+      <Tarjeta titulo={texto("talento.equipo.mensaje.quien")}>
+        <ListaDeDatos
+          datos={[
+            ...(m.nombre
+              ? [{ etiqueta: texto("talento.equipo.mensaje.persona"), valor: m.nombre }]
+              : []),
+            ...(m.correo
+              ? [{ etiqueta: texto("talento.equipo.mensaje.correo"), valor: m.correo }]
+              : []),
+            ...m.negocios.map((n) => ({
+              etiqueta: texto("talento.equipo.mensaje.negocio"),
+              valor: n,
+            })),
+          ]}
+        />
+        {respondido ? null : (
+          <AvisoFijo>
+            {texto(
+              m.correo ? "talento.equipo.mensaje.desde_cual" : "talento.equipo.mensaje.sin_correo",
+            )}
+          </AvisoFijo>
+        )}
+      </Tarjeta>
+      <Anuncio conFoco={respondido && m.situacion === "pendiente"}>
+        {respondido ? (
+          <AvisoFijo tono="correcto">{texto("talento.equipo.mensaje.listo")}</AvisoFijo>
+        ) : null}
+      </Anuncio>
+      {respondido ? null : (
+        <>
+          {m.correo ? (
+            <BotonEnlace
+              intent="principal"
+              ancho="completo"
+              icono={<IconoEnviar />}
+              href={`mailto:${encodeURIComponent(m.correo)}?subject=${encodeURIComponent(texto("talento.equipo.mensaje.asunto_del_correo"))}`}
+            >
+              {texto("talento.equipo.mensaje.responder")}
+            </BotonEnlace>
+          ) : null}
+          <Boton intent="secundario" ancho="completo" onClick={() => setPreguntando(true)}>
+            {texto("talento.equipo.mensaje.marcar")}
+          </Boton>
+        </>
+      )}
+      <Confirmacion
+        abierta={preguntando}
+        titulo={texto("talento.equipo.mensaje.confirmar_titulo")}
+        confirmar={texto("talento.equipo.mensaje.confirmar")}
+        volver={texto("talento.equipo.mensaje.volver")}
+        alConfirmar={marcar}
+        alVolver={() => {
+          setPreguntando(false);
+          setError(null);
+        }}
+        cargando={ocupado}
+        error={error ?? undefined}
+      >
+        <Parrafo>{texto("talento.equipo.mensaje.confirmar_texto")}</Parrafo>
+      </Confirmacion>
+    </>
   );
 }
 

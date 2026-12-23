@@ -175,9 +175,24 @@ async function sembrar(browser: Browser): Promise<{ paginas: Paginas; datos: Dat
   });
   expect(postulada.estado, JSON.stringify(postulada.datos)).toBe(201);
 
+  // Le escribe a Coddvisor: su mensaje queda en la cola del equipo (RF-TAL-47).
+  const escrito = await api(persona, "/api/talento/mensajes", "POST", {
+    opId: crypto.randomUUID(),
+    pais: "PE",
+    asunto: "una_consulta",
+    texto: "¿Cómo cambio mi correo?",
+  });
+  expect(escrito.estado, JSON.stringify(escrito.datos)).toBe(201);
+  const conMensaje = await api<{ mensajes: { id: string }[] }>(
+    equipo,
+    "/api/equipo/talento/revisiones",
+  );
+  const mensaje = conMensaje.datos.mensajes.at(-1)?.id ?? "";
+  expect(mensaje, "el mensaje, en la cola del equipo").not.toBe("");
+
   return {
     paginas: { visita, persona, duena, equipo },
-    datos: { aviso, postulacion: postulada.datos.id, caso },
+    datos: { aviso, postulacion: postulada.datos.id, caso, mensaje },
   };
 }
 

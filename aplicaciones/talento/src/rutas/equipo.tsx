@@ -1,6 +1,6 @@
 // Las rutas del equipo de Coddvisor (RF-TAL-06). Sus pantallas (pantallas-del-equipo.tsx) bajan aparte:
 // quien busca trabajo y quien contrata no las descargan (RF-TAL-27). Quien no es del equipo no ve nada.
-import type { Caso, Catalogos, Cola } from "@coddvisor/empleo/contratos";
+import type { Caso, Catalogos, Cola, MensajeACoddvisor } from "@coddvisor/empleo/contratos";
 import type { CuentaActual } from "@coddvisor/identidad/contratos";
 import { createRoute, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { catalogos } from "../catalogos.ts";
@@ -13,6 +13,10 @@ const Equipo = lazyRouteComponent(() => import("./pantallas-del-equipo.tsx"), "E
 const CasoDelEquipo = lazyRouteComponent(
   () => import("./pantallas-del-equipo.tsx"),
   "CasoDelEquipo",
+);
+const MensajeDelEquipo = lazyRouteComponent(
+  () => import("./pantallas-del-equipo.tsx"),
+  "MensajeDelEquipo",
 );
 
 async function estadoDelEquipo(): Promise<Estado> {
@@ -46,6 +50,8 @@ export const equipo = createRoute({
     const [estado] = await Promise.all([estadoDelEquipo(), Equipo.preload?.()]);
     return estado;
   },
+  // Al volver se lee de nuevo, sin mostrar antes la visita anterior: lo que se acaba de resolver ya no está.
+  gcTime: 0,
   component: function PaginaDelEquipo() {
     return <Equipo inicial={equipo.useLoaderData()} leer={estadoDelEquipo} />;
   },
@@ -71,5 +77,30 @@ export const casoDelEquipo = createRoute({
   },
   component: function PaginaDelCaso() {
     return <CasoDelEquipo {...casoDelEquipo.useLoaderData()} />;
+  },
+});
+
+export const mensajeDelEquipo = createRoute({
+  getParentRoute: () => raiz,
+  path: "/equipo/mensaje/$id",
+  staticData: { lado: "equipo", pestana: "revision", ancho: "angosta" },
+  loader: async ({ params }): Promise<{ mensaje: MensajeACoddvisor; cat: Catalogos }> => {
+    const [r, cat] = await Promise.all([
+      pedir<MensajeACoddvisor>(`/api/equipo/talento/mensajes/${params.id}`),
+      catalogos(),
+      MensajeDelEquipo.preload?.(),
+    ]);
+    if (!r.ok) {
+      // Sin el segundo paso vigente, o uno que ya se vació: la cola dice cuál es.
+      if (r.estado === 404) throw redirect({ to: "/equipo" });
+      throw new Error(r.clave);
+    }
+    return { mensaje: r.datos, cat };
+  },
+  // Lo que alguien escribió no se queda en la memoria de la página al salir de aquí.
+  gcTime: 0,
+  component: function PaginaDelMensaje() {
+    const datos = mensajeDelEquipo.useLoaderData();
+    return <MensajeDelEquipo key={datos.mensaje.id} {...datos} />;
   },
 });

@@ -312,6 +312,14 @@ export const PERSONAS = {
   },
   // EX-08: la que mira Mi cuenta en el teléfono y en la computadora (cuenta.e2e.ts).
   cuentaOrdenada: { correo: "persona-de-mi-cuenta@example.com", nombre: "Persona de Prueba" },
+  // R39, RF-TAL-47: las que le escriben a Coddvisor, y quien del equipo responde (escribanos.e2e.ts).
+  escribeUna: { correo: "persona-que-escribe@example.com", nombre: "Persona que Escribe" },
+  escribeSinRed: { correo: "persona-que-escribe-sin-red@example.com", nombre: "Persona de Prueba" },
+  escribeMucho: { correo: "persona-que-escribe-mucho@example.com", nombre: "Persona de Prueba" },
+  escribeRaro: { correo: "persona-que-escribe-codigo@example.com", nombre: "Persona con Código" },
+  escribeYEntraOtra: { correo: "persona-con-otra-pestana@example.com", nombre: "Persona Primera" },
+  escribeLaOtra: { correo: "persona-de-la-otra-pestana@example.com", nombre: "Persona Segunda" },
+  equipoResponde: { correo: "equipo-que-responde@example.com", nombre: "Equipo de Prueba" },
   // R35, RF-TAL-43: las que eligen cómo se ve Talento (apariencia.e2e.ts). Cada caso entra con la suya.
   aparienciaElige: { correo: "persona-que-elige-oscuro@example.com", nombre: "Persona de Prueba" },
   aparienciaDispositivo: {
