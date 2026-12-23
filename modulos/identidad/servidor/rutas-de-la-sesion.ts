@@ -1,8 +1,10 @@
 // Las rutas de la sesión del sistema (RF-NEG-13, RNF-SEG-01; plan de «Entrar
 // con Google», decisiones 2, 3 y 6): los negocios donde trabaja la persona,
 // cuánto le queda a su sesión con las llaves de sus borradores, y el aviso de
-// que la usó. Ningún pedido alarga la sesión por sí solo: solo el aviso de uso.
-// Lo que es de otro, o lo que ya no es suyo, responde 404.
+// que la usó. La lista de los negocios tiene su propio montaje
+// (rutasDeNegocios), que también usa Talento (R24). Ningún pedido alarga la
+// sesión por sí solo: solo el aviso de uso. Lo que es de otro, o lo que ya no
+// es suyo, responde 404.
 import { hkdfSync } from "node:crypto";
 import { createRoute, OpenAPIHono, type z } from "@hono/zod-openapi";
 import { Problema } from "../contratos/problema.ts";
@@ -19,10 +21,14 @@ import { type Fallo, falloDeIdentidad, NO_ENCONTRADO, SIN_SESION } from "./rutas
 /** Cuántos días se guarda un borrador: las llaves de esos días se entregan para abrirlo. */
 export const DIAS_DE_UN_BORRADOR = 30;
 
-export interface DependenciasDeLaSesion {
+export interface DependenciasDeNegocios {
   readonly base: BaseDeLaApp;
   readonly portero: Portero;
   /** La sesión de Better Auth del pedido. */
+  readonly sesion: (headers: Headers) => Promise<{ readonly cuenta: string } | null>;
+}
+
+export interface DependenciasDeLaSesion extends DependenciasDeNegocios {
   readonly sesion: (headers: Headers) => Promise<{
     readonly cuenta: string;
     readonly sesion: string;
@@ -75,7 +81,7 @@ const rutaNegocios = createRoute({
   responses: {
     200: json(
       NegociosDeLaCuenta,
-      "Los negocios con el sistema donde trabaja, el último usado primero",
+      "Los negocios donde trabaja y que tienen la aplicación que pregunta, el último usado primero",
     ),
     401: problema("Sin sesión, o la cuenta ya no está activa"),
   },
@@ -100,44 +106,56 @@ const rutaUso = createRoute({
   },
 });
 
-export function rutasDeLaSesion(d: DependenciasDeLaSesion) {
-  const app = new OpenAPIHono({
-    defaultHook: (r) =>
-      r.success ? undefined : respuestaDeProblema(400, "identidad.errores.datos_invalidos"),
-  });
-  const ahora = d.ahora ?? Date.now;
-  const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave) as never;
-  type Resultado<T> = { ok: T } | { fallo: Fallo };
-  /** Corre fn en una transacción; lo conocido de identidad pasa a su respuesta. */
-  const enTransaccion = async <T>(
-    fn: (tx: Transaccion) => Promise<Resultado<T>>,
-  ): Promise<Resultado<T>> => {
-    try {
-      return await d.base.enTransaccion(fn);
-    } catch (e) {
-      const fallo = falloDeIdentidad(e);
-      if (fallo) return { fallo };
-      throw e;
-    }
-  };
+const fallar = (f: Fallo) => respuestaDeProblema(f.status, f.clave) as never;
+type Resultado<T> = { ok: T } | { fallo: Fallo };
+/** Corre fn en una transacción; lo conocido de identidad pasa a su respuesta. */
+async function enTransaccion<T>(
+  base: BaseDeLaApp,
+  fn: (tx: Transaccion) => Promise<Resultado<T>>,
+): Promise<Resultado<T>> {
+  try {
+    return await base.enTransaccion(fn);
+  } catch (e) {
+    const fallo = falloDeIdentidad(e);
+    if (fallo) return { fallo };
+    throw e;
+  }
+}
 
+/**
+ * GET /api/negocios, sola: la monta Talento (R24), que no trae lo demás de la
+ * sesión ni su secreto de borradores, y la reutiliza rutasDeLaSesion.
+ */
+export function rutasDeNegocios(d: DependenciasDeNegocios) {
+  const app = new OpenAPIHono();
   app.openapi(rutaNegocios, async (c) => {
     const s = await d.sesion(c.req.raw.headers);
     if (!s) return fallar(SIN_SESION);
-    const r = await enTransaccion(async (tx) => {
+    const r = await enTransaccion(d.base, async (tx) => {
       if (!(await d.portero.abrirPersona(tx, s.cuenta))) return { fallo: SIN_SESION };
       return { ok: await negociosDeLaCuenta(tx) };
     });
     if ("fallo" in r) return fallar(r.fallo);
     return c.json({ negocios: r.ok }, 200);
   });
+  return app;
+}
+
+export function rutasDeLaSesion(d: DependenciasDeLaSesion) {
+  const app = new OpenAPIHono({
+    defaultHook: (r) =>
+      r.success ? undefined : respuestaDeProblema(400, "identidad.errores.datos_invalidos"),
+  });
+  const ahora = d.ahora ?? Date.now;
+
+  app.route("/", rutasDeNegocios(d));
 
   app.openapi(rutaSesion, async (c) => {
     const s = await d.sesion(c.req.raw.headers);
     if (!s) return fallar(SIN_SESION);
     const negocio = s.negocioActivo;
     if (negocio === null) return fallar(NO_ENCONTRADO);
-    const r = await enTransaccion(async (tx) => {
+    const r = await enTransaccion(d.base, async (tx) => {
       // Las llaves salen solo si el portero abre el negocio: quien ya no
       // trabaja ahí no recibe ninguna.
       if (!(await d.portero.abrirNegocio(tx, s.cuenta, negocio))) return { fallo: NO_ENCONTRADO };
@@ -172,7 +190,7 @@ export function rutasDeLaSesion(d: DependenciasDeLaSesion) {
     const { haceSegundos } = c.req.valid("json");
     const s = await d.sesion(c.req.raw.headers);
     if (!s) return fallar(SIN_SESION);
-    const r = await enTransaccion(async (tx) => {
+    const r = await enTransaccion(d.base, async (tx) => {
       if (!(await d.portero.abrirPersona(tx, s.cuenta))) return { fallo: SIN_SESION };
       const [p] = await tx.consultar<{
         vence_en: Date;

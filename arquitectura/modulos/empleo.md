@@ -207,6 +207,9 @@ Reglas de todas las rutas:
 - La sesión de Better Auth y el negocio activo salen de la sesión. Si todavía
   no tiene negocio, el pedido usa el único de la persona (`identidad.md`,
   «leer la cuenta elige el negocio»).
+- Una ruta de negocio responde 409, sin guardar nada, si la pestaña dice que
+  está en otro negocio o que es de otra persona ([`identidad.md`](identidad.md),
+  «La pestaña»; R24).
 - El portero se abre en cada pedido.
 - Todo pasa en una transacción, y toda escritura lleva `op_id`, también el PUT,
   olvidarme y leer una postulación (que gasta una lectura del día: es un POST,
