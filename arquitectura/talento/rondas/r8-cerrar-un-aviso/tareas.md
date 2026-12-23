@@ -279,7 +279,9 @@ lo que dejan (decisión 14 del plan).
   para corregir y lee que nadie recibe nada y que no le cuesta.
 - [ ] T39 Web, Mis avisos (`avisos.tsx`): vencido, corrigiendo hasta,
   «Ya no lo voy a publicar» y siguen esperando; las postulaciones se ven si el
-  aviso tiene cara pública, también en borrador. Necesita: T38.
+  aviso tiene cara pública, también en borrador. Con el motivo ya preguntado,
+  el que se corrige pasa del filtro «Cerrados» a «Abiertos»; el vencido y los
+  filtros los trae R43 (cambio del 23-dic-2026, FA). Necesita: T38.
   Cumple: RF-TAL-23, RF-TAL-12.
   Hecho cuando: su prueba de pantalla muestra cada línea.
 - [ ] T40 Web, la lista del negocio (`postulaciones.tsx`, `postulaciones.ts`):
