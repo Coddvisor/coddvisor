@@ -130,6 +130,8 @@ async function aprobarLaCola(browser: Browser) {
     codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
   });
   expect(paso.estado).toBe(204);
+  // La carga del día trae la razón social: sin ella, el primer aviso de una empresa no se aprueba.
+  await alServidor("/__prueba/razones-sociales", {});
   const cola = await api<{ casos: { id: string }[] }>(equipo, "/api/equipo/talento/revisiones");
   for (const caso of cola.datos.casos) {
     const r = await api(equipo, `/api/equipo/talento/revisiones/${caso.id}/resolver`, "POST", {

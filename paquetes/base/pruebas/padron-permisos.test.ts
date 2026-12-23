@@ -8,6 +8,9 @@ import { baseMigrada, codigoDeError, enTransaccion } from "./apoyo.ts";
 import { cargar, sembrarPaisDePrueba, situacion } from "./padron-apoyo.ts";
 
 const CARGA = [
+  "empleo.padron_anotar_razones_sociales",
+  "empleo.padron_identificadores_con_negocio",
+  "empleo.padron_publicar_razones_sociales",
   "nucleo.padron_anotar_carga",
   "nucleo.padron_huellas",
   "nucleo.padron_subir",

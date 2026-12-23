@@ -4,7 +4,12 @@
 // base con su llave; la sesión del pedido la dicen tres cabeceras de prueba.
 // Así el módulo se prueba por sí mismo, con sus propias fronteras.
 import { createHash } from "node:crypto";
-import { baseMigrada, comoRol, cuentaDePrueba } from "@coddvisor/base/pruebas";
+import {
+  baseMigrada,
+  comoRol,
+  cuentaDePrueba,
+  MIRAR_RAZONES_SOCIALES,
+} from "@coddvisor/base/pruebas";
 import type { PGlite } from "@electric-sql/pglite";
 import { crearFrenoPorIp } from "../servidor/freno.ts";
 import type {
@@ -267,6 +272,7 @@ export async function servidorDeEmpleo({
           [id],
         )
       ).rows[0]?.id;
+      await pg.exec(MIRAR_RAZONES_SOCIALES);
       await pg.exec("begin");
       await comoRol(pg, "coddvisor_app");
       await pg.query("select portero.abrir_equipo($1, $2, $3)", [

@@ -2,7 +2,9 @@
 // aprueba. Cerrar y aprobar toman el mismo candado del negocio, y cerrar retira
 // el caso: el aviso cerrado no sale al público. Lo encontró la revisión de base
 // de R2. Corre sobre la imagen de Supabase (PostgreSQL 17).
+
 import { createHash } from "node:crypto";
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -76,6 +78,7 @@ describe("RF-TAL-06: cerrar y aprobar a la vez", () => {
         ${JSON.stringify([{ sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 }])}::text::jsonb, null)`;
       await tx`select empleo.publicar_aviso(${crypto.randomUUID()}, ${aviso}, 'borrador')`;
     });
+    await b.dueno.unsafe(MIRAR_RAZONES_SOCIALES);
     const [rev] = await b.dueno<{ id: string }[]>`
       select id from control.revision_del_equipo where aviso_id = ${aviso} and situacion = 'pendiente'`;
 

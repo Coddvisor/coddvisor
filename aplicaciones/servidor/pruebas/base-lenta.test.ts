@@ -5,7 +5,8 @@
 // seguro. Una respuesta de error nunca queda guardada en el camino (EX-04),
 // tampoco la de un aviso público.
 //
-// Aquí se comprueba por HTTP, sobre PGlite, que el servidor traduce los errores
+// Aquí se comprueba por HTTP, sobre PGlite y con cada servidor sobre su base
+// (la pública y la del ERP), que el servidor traduce los errores
 // de tiempo de la base en las rutas que no los traducen (P2) y al leer quién
 // entró (P3); que la base de verdad los produce con su tope lo comprueba
 // carreras/tope-por-consulta.test.ts sobre la imagen de Supabase.
@@ -17,14 +18,15 @@ import { crearApp } from "../src/app.ts";
 import type { Conexion } from "../src/conexion.ts";
 import { crearAppDelSistema } from "../src/sistema.ts";
 import { IDENTIFICADORES_DE_PRUEBA, Navegador, negocioEnPeru, type QuienAtiende } from "./apoyo.ts";
+import { escenarioEnPGlite } from "./postulaciones-apoyo.ts";
 import {
-  abrirEnTalento,
-  darElSistema,
   escenarioDelSistemaEnPGlite,
   NavegadorDelSistema,
+  negocioDeLaFicha,
   type PersonaDelSistema,
   personaConCuenta,
 } from "./sistema-apoyo.ts";
+import { abrirEnTalento, personaDeTalento } from "./sistema-y-talento-apoyo.ts";
 
 /** Si dice un código, la siguiente transacción de la app falla con él. */
 let fallaCon: string | null = null;
@@ -35,16 +37,19 @@ let despuesFallaCon: string | null = null;
 const deLaBase = (code: string) => Object.assign(new Error(`${code}: la base tardó`), { code });
 
 let google: GoogleFalso;
-let pg: PGlite;
+/** Las bases de cada servidor: la pública y la del ERP. */
+let deTalento: PGlite;
+let delSistema: PGlite;
 let talento: QuienAtiende;
 let n: Navegador;
 let enElSistema: NavegadorDelSistema;
-let escenario: Awaited<ReturnType<typeof escenarioDelSistemaEnPGlite>>;
-/** La persona del escenario: tiene un solo negocio. */
+/** El escenario de Talento, donde nacen las cuentas y se abren los negocios. */
+let escenario: Awaited<ReturnType<typeof escenarioEnPGlite>>;
+/** La persona de los dos escenarios: tiene un solo negocio en cada base. */
 let persona: PersonaDelSistema;
 
-/** La base de PGlite rechaza toda consulta con code, como postgres.js con la base lenta. Devuelve cómo volverla. */
-function cortarLaBase(code: string): () => void {
+/** Esa base de PGlite rechaza toda consulta con code, como postgres.js con la base lenta. Devuelve cómo volverla. */
+function cortarLaBase(pg: PGlite, code: string): () => void {
   const query = pg.query.bind(pg);
   const transaction = pg.transaction.bind(pg);
   const falla = () => Promise.reject(Object.assign(deLaBase(code), { name: "PostgresError" }));
@@ -56,35 +61,42 @@ let volverLaBase: (() => void) | null = null;
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
   vi.stubGlobal("fetch", google.fetch);
+  escenario = await escenarioEnPGlite(google);
   const e = await escenarioDelSistemaEnPGlite(google);
-  escenario = e;
-  pg = e.s.pg;
-  const conexion: Conexion = {
-    ...e.s.conexion,
+  deTalento = escenario.s.pg;
+  delSistema = e.s.pg;
+  const quePuedeFallar = (conexion: Conexion, pg: PGlite): Conexion => ({
+    ...conexion,
     enTransaccion: async (fn) => {
       if (despuesFallaCon !== null) {
-        const r = await e.s.conexion.enTransaccion(fn);
-        volverLaBase = cortarLaBase(despuesFallaCon);
+        const r = await conexion.enTransaccion(fn);
+        volverLaBase = cortarLaBase(pg, despuesFallaCon);
         despuesFallaCon = null;
         return r;
       }
-      if (fallaCon === null) return e.s.conexion.enTransaccion(fn);
+      if (fallaCon === null) return conexion.enTransaccion(fn);
       if (pasanAntes > 0) {
         pasanAntes--;
-        return e.s.conexion.enTransaccion(fn);
+        return conexion.enTransaccion(fn);
       }
       return Promise.reject(deLaBase(fallaCon));
     },
-  };
+  });
   talento = crearApp({
     identificadores: IDENTIFICADORES_DE_PRUEBA,
-    entorno: e.s.entorno,
-    conexion,
+    entorno: escenario.s.entorno,
+    conexion: quePuedeFallar(escenario.s.conexion, deTalento),
   });
-  const sistema = crearAppDelSistema({ entorno: e.s.entornoDelSistema, conexion });
-  persona = await personaConCuenta(e);
+  const sistema = crearAppDelSistema({
+    entorno: e.s.entornoDelSistema,
+    conexion: quePuedeFallar(e.s.conexion, delSistema),
+  });
+  // La misma persona, con la misma cuenta, en las dos bases.
+  const nacida = await personaDeTalento(escenario);
+  await abrirEnTalento(nacida);
+  persona = await personaConCuenta(e, nacida);
   // El sistema solo deja entrar a quien tiene un negocio con el sistema.
-  await darElSistema(e, (await abrirEnTalento(persona)).negocioId);
+  await negocioDeLaFicha(e, persona);
   n = new Navegador(talento);
   await n.entrar(google, persona.p);
   enElSistema = new NavegadorDelSistema(sistema);
@@ -218,8 +230,8 @@ describe("RNF-DIS-03: una ruta que no traduce los fallos de la base también res
 });
 
 describe("RNF-DIS-03: si falla leer quién entró, también responde 503 (P3)", () => {
-  /** La base de PGlite rechaza toda consulta con code, como postgres.js con la base lenta. */
-  async function conLaSesionLenta(code: string, pedir: () => Promise<Response>) {
+  /** Esa base de PGlite rechaza toda consulta con code, como postgres.js con la base lenta. */
+  async function conLaSesionLenta(pg: PGlite, code: string, pedir: () => Promise<Response>) {
     const query = pg.query.bind(pg);
     const transaction = pg.transaction.bind(pg);
     const falla = () => Promise.reject(Object.assign(deLaBase(code), { name: "PostgresError" }));
@@ -234,9 +246,9 @@ describe("RNF-DIS-03: si falla leer quién entró, también responde 503 (P3)", 
   it.each(CODIGOS)(
     "RNF-DIS-03: %s al leer la sesión en Talento responde 503, no 500",
     async (code) => {
-      expect(await leer(await conLaSesionLenta(code, () => n.pedir("/api/cuenta")))).toEqual(
-        REPETIR,
-      );
+      expect(
+        await leer(await conLaSesionLenta(deTalento, code, () => n.pedir("/api/cuenta"))),
+      ).toEqual(REPETIR);
       expect((await n.pedir("/api/cuenta")).status).toBe(200);
     },
   );
@@ -245,7 +257,9 @@ describe("RNF-DIS-03: si falla leer quién entró, también responde 503 (P3)", 
     "RNF-DIS-03: %s al leer la sesión en el sistema responde 503, no 500",
     async (code) => {
       expect(
-        await leer(await conLaSesionLenta(code, () => enElSistema.pedir("/api/cuenta"))),
+        await leer(
+          await conLaSesionLenta(delSistema, code, () => enElSistema.pedir("/api/cuenta")),
+        ),
       ).toEqual(REPETIR);
       expect((await enElSistema.pedir("/api/cuenta")).status).toBe(200);
     },
@@ -263,7 +277,7 @@ describe("RNF-DIS-03: abrir un negocio y entrar al único también dejan su lín
   it.each(CODIGOS)(
     "RNF-DIS-03: %s al abrir un negocio responde 503 y deja una línea con el prefijo",
     async (code) => {
-      const dueña = await enEstaApp(await personaConCuenta(escenario));
+      const dueña = await enEstaApp(await personaDeTalento(escenario));
       const pedido = negocioEnPeru(rucDePrueba());
       const { r, lineas } = await conSusLineas(() =>
         conLaBaseLenta(code, () =>
@@ -278,7 +292,7 @@ describe("RNF-DIS-03: abrir un negocio y entrar al único también dejan su lín
   );
 
   it("RNF-DIS-03: si el negocio ya se abrió y falla anotarlo en la sesión, responde 503 y repetir con el mismo op_id da el mismo negocio", async () => {
-    const dueña = await enEstaApp(await personaConCuenta(escenario));
+    const dueña = await enEstaApp(await personaDeTalento(escenario));
     const ruc = rucDePrueba();
     const pedido = JSON.stringify(negocioEnPeru(ruc));
     despuesFallaCon = "57014";

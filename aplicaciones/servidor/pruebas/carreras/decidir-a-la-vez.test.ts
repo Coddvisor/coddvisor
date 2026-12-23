@@ -5,7 +5,9 @@
 // una sola anotación de la decisión. Plan:
 // arquitectura/talento/rondas/r13-el-panel-del-equipo. Corre sobre la imagen
 // de Supabase (PostgreSQL 17).
+
 import { createHash } from "node:crypto";
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { entornoDePrueba } from "../apoyo.ts";
@@ -71,6 +73,7 @@ async function casoPendiente(): Promise<string> {
     await tx`select empleo.publicar_aviso(${crypto.randomUUID()}, ${aviso}, 'borrador')`;
   });
   await s.end();
+  await b.dueno.unsafe(MIRAR_RAZONES_SOCIALES);
   const [rev] = await b.dueno<{ id: string }[]>`
     select id from control.revision_del_equipo where aviso_id = ${aviso} and situacion = 'pendiente'`;
   return rev?.id as string;

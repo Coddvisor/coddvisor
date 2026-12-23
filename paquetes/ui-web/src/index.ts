@@ -36,6 +36,7 @@ export {
   type PropsDeConversacion,
 } from "./Conversacion.tsx";
 export { CopiarEnlace, type PropsDeCopiarEnlace } from "./CopiarEnlace.tsx";
+export { Dialogo, type PropsDelDialogo } from "./Dialogo.tsx";
 export { DosColumnas, EnElTelefono, type PropsDeDosColumnas } from "./DosColumnas.tsx";
 export { Encabezado, type PropsDelEncabezado } from "./Encabezado.tsx";
 export {

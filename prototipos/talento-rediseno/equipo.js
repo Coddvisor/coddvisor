@@ -15,7 +15,7 @@
   const rol = () => Q.roles[yo().rol];
   C.equipoPuede = (parte) => rol().ve.includes(parte);
   C.equipoYo = yo;
-  const neg = (id) => C.neg(id);
+  const neg = (id) => C.neg(id) || Q.nuevos.find((n) => n.id === id);
   const persona = (id) => Q.personas.find((p) => p.id === id);
   const resuelto = (id) => eq().resueltos[id];
   C.casosPendientes = () => Q.casos.filter((k) => !resuelto(k.id));
@@ -139,10 +139,23 @@
   });
 
   // ---------- La cola ----------
+  // R29 (RF-TAL-06): en el primer aviso de una empresa, el nombre que escribió junto a su RUC y su razón social, para compararlos.
+  // Nada decide solo. Mientras la carga diaria de la SUNAT no pasa por su RUC, el caso espera y no se puede aprobar.
+  const esperaRazonSocial = (k) => !!k.empresa && !k.empresa.mirada;
+  function quienEs(k) {
+    const e = k.empresa;
+    const razon = e.razonSocial ? esc(e.razonSocial) : e.mirada ? C.estado('aviso', 'alerta', 'No se pudo leer') : C.estado('neutro', 'reloj', 'Todavía no llega');
+    const nota = !e.mirada ? 'La razón social llega una vez al día. Podrá aprobar este aviso cuando llegue; no publicarlo se puede desde ahora.'
+      : e.razonSocial ? 'Compare los dos nombres. No tienen que ser iguales, pero deben poder ser del mismo negocio.'
+        : 'Busque el RUC en la consulta pública de la SUNAT y compare los nombres antes de aprobar.';
+    return `<section class="bloque"><h3>Quién es el negocio</h3>
+      <dl class="datos"><div class="dato"><dt>Nombre que escribió</dt><dd>${esc(neg(k.negocio).nombre)}</dd></div><div class="dato"><dt>RUC</dt><dd>${esc(e.ruc)}</dd></div><div class="dato"><dt>Razón social en la SUNAT</dt><dd>${razon}</dd></div></dl>
+      <div class="aviso-s info">${ic('info')}<span>${nota}</span></div></section>`;
+  }
   function cuerpoCaso(k) {
     const n = neg(k.negocio);
     if (k.tipo === 'ficha') return `<p>${esc(k.detalle)}</p><p class="chico medio">Revise que sea la Ficha RUC de ${esc(n.nombre)}, enviada desde SUNAT y de las últimas ${Q.fichaRuc.horasDeVigencia} horas. No guardamos el documento.</p>`;
-    if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div></dl>`;
+    if (k.tipo === 'primer_aviso') return `<dl class="datos"><div class="dato"><dt>Puesto</dt><dd>${esc(k.puesto)}</dd></div><div class="dato"><dt>Tareas</dt><dd>${esc(k.tareas)}</dd></div><div class="dato"><dt>Sueldo</dt><dd>${esc(k.pago)}</dd></div></dl>${k.empresa ? quienEs(k) : ''}`;
     if (k.tipo === 'reporte') return `<p><b>${esc(k.puesto)}</b></p><ul class="lista-eq sin-barra">${k.reportes.map((r) => `<li><span>${esc(r.t)}</span><span class="cifra">${r.n}</span></li>`).join('')}</ul><p class="chico medio">Nadie ve quién reportó. Si lo retira, sale de la vista y se cancelan sus entrevistas pendientes.</p>`;
     return `<p>Canceló ${k.veces} entrevistas ya aceptadas: ${C.yLista(k.fechas.map((d) => C.elDia(d)))}.</p><p class="chico medio">Solo se marca como revisado. Si sigue, llámelo.</p>`;
   }
@@ -150,9 +163,9 @@
     const T = Q.tipos[k.tipo], n = neg(k.negocio);
     return `<section class="tarjeta bloque caso-eq" aria-labelledby="caso-${k.id}">
       <div class="bloque__enc"><h2 id="caso-${k.id}">${ic(T.ic)}${esc(T.t)}</h2><span class="chico medio">Llegó ${esc(C.elDia(-k.entro))}</span></div>
-      <p class="chico medio">${esc(n.nombre)}, ${esc(n.distrito)}</p>
+      <p class="chico medio">${k.empresa ? '' : `${esc(n.nombre)}, `}${esc(n.distrito)}</p>
       ${cuerpoCaso(k)}
-      <div class="botones-eq">${T.rechazar ? `<button class="btn btn-3" data-accion="rechazar-caso" data-id="${k.id}">${ic('x')}${esc(T.rechazar)}</button>` : ''}<button class="btn btn-2" data-accion="aprobar-caso" data-id="${k.id}">${ic('check')}${esc(T.aprobar)}</button></div>
+      <div class="botones-eq">${T.rechazar ? `<button class="btn btn-3" data-accion="rechazar-caso" data-id="${k.id}">${ic('x')}${esc(T.rechazar)}</button>` : ''}${esperaRazonSocial(k) ? '' : `<button class="btn btn-2" data-accion="aprobar-caso" data-id="${k.id}">${ic('check')}${esc(T.aprobar)}</button>`}</div>
     </section>`;
   }
   C.V.cola = pantalla('cola', 'La cola', () => {
@@ -246,7 +259,7 @@
     },
     cola: {
       mejora: ['La cola de producción (/equipo) con la estética del sitio: primeros avisos, reportes y cancelaciones.'],
-      nuevo: ['La Ficha RUC que no se pudo revisar sola entra a la cola, con su lista cerrada de motivos.', 'No aceptar o no publicar pide un motivo de la lista: el negocio lo lee tal cual.', 'Lo resuelto no vuelve a la cola: vale la primera decisión, y queda anotada.'],
+      nuevo: ['La Ficha RUC que no se pudo revisar sola entra a la cola, con su lista cerrada de motivos.', 'No aceptar o no publicar pide un motivo de la lista: el negocio lo lee tal cual.', 'Lo resuelto no vuelve a la cola: vale la primera decisión, y queda anotada.', 'RF-TAL-06 (R29): el primer aviso de una empresa trae «Quién es el negocio»: el nombre que escribió, su RUC y su razón social. Hay uno de cada caso: todavía no llega (no se puede aprobar, sí «No publicar»), llegó y no se pudo leer. El de un negocio sin RUC de empresa no la trae.'],
       decidir: ['Aclarado el 10-dic-2026: R13 trae el primer aviso, los reportes y las cancelaciones. El celular, el cambio de local, la revisión sin RUC y el cierre en disputa llegan con la ronda que los construya.'],
     },
     quienes: {
