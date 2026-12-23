@@ -261,9 +261,8 @@ Ninguna.
   - Los títulos de la portada baja miden 48 px, el paso de la escala; el
     lienzo usa 40, que no tiene medida con nombre.
   - Lo que la maqueta ya tenía sigue: la búsqueda del Inicio, los bloques del
-    aviso, los ajustes de Mi cuenta, y las pestañas, las columnas y la ficha
-    de Quienes postulan. Responder a varias personas juntas sale con «Elegir
-    varias».
+    aviso, y las pestañas, las columnas y la ficha de Quienes postulan.
+    Responder a varias personas juntas sale con «Elegir varias».
   - Con más de tres opciones de pago, la tarjeta dice cuántas más hay, y en
     la ficha la lista de opciones se desplaza para que «Postular» siga a la
     vista. Al postular, ninguna viene elegida.
@@ -284,8 +283,6 @@ Ninguna.
   - «Reportar este aviso» abre en la maqueta el mismo diálogo que R12 ya puso
     en la web (T55): los textos del catálogo, los motivos en píldoras y ningún
     botón ámbar dentro (RF-TAL-17).
-  - «Apariencia» (R35) va en Mi cuenta con negocio y sin él, antes de
-    «Escríbanos», que solo está en la maqueta.
   - Los botones que en el sistema borran los datos o cierran la cuenta dicen,
     en la maqueta, que no se borró ni se cerró nada.
   - El registro de la maqueta manda a «Sus locales» para sumar los demás,
@@ -309,7 +306,8 @@ Ninguna.
     mismo al corregir el RUC, y con «Volver a su cuenta».
   - **«Corregir mi RUC» sale en dos lugares**, solo mientras no haya enviado
     ningún aviso: en Mi cuenta, como en la web, y en Mi negocio, como lo dibujó
-    R29. Los dos son botones discretos (EX-18).
+    R29. Los dos son enlaces subrayados, como los dejó R29: son solo palabras,
+    sin su ícono (EX-18).
   - **El distrito del registro se elige de la lista oficial** (RF-TAL-32), y si
     solo se escribe, lo dice. En la maqueta de R29 y en la web de hoy es texto
     libre: T12 no lo cambia por sí sola.
@@ -320,3 +318,18 @@ Ninguna.
     que Mis avisos: qué hacer y «Publicar un aviso».
   - **La búsqueda rápida no nombra a quien postula**, aunque `main` la traía
     con nombres: es lo que R36 ya había corregido (RF-TAL-10).
+- Lo que se resolvió al sacar Mi cuenta de la maqueta (T3, 23-dic-2026), por
+  la decisión de FA de ese día (la primera de estas aclaraciones, y R39). FA lo
+  confirma al revisar la solicitud:
+  - **Quien busca trabajo ve la pantalla que ya estaba en `main`**, con las
+    mismas tarjetas, en el mismo orden y con los mismos textos. «Escríbanos»
+    va después de «Apariencia»: es la referencia de R39.
+  - **Quien tiene un negocio ve la pantalla de la web**, tarjeta por tarjeta.
+    La maqueta no la tenía, y desde que el registro vuelve a Mi cuenta hace
+    falta. No lleva «Escríbanos», porque la web todavía no lo tiene: lo suma
+    R39.
+  - **Un solo botón discreto en Mi cuenta: «Salir de su cuenta»**, en la de
+    quien tiene un negocio, porque EX-18 lo nombra. «Corregir mi RUC» y «Cerrar
+    mi cuenta» siguen como enlaces subrayados.
+  - **Cambiar un ajuste no borra lo escrito en «Escríbanos»** (EX-12). Mejora
+    la maqueta sin cambiar cómo se ve.

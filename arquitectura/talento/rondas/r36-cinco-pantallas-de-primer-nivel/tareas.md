@@ -16,10 +16,12 @@ T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
 - [x] T2 La prueba de la maqueta conoce el botón discreto y las cinco
   pantallas, como falla esperada. Necesita: T1. Cumple: EX-18.
   Hecho cuando: `maqueta-y-requerimientos.test.mjs` falla solo por la maqueta
-  de hoy. (hecha por FA, 2026-12-23)
+  de hoy. Quedan cuatro: Mi cuenta salió de esta ronda (FA, 2026-12-23, R39).
+  (hecha por FA, 2026-12-23)
 - [x] T3 La maqueta `prototipos/talento-rediseno/` recibe las piezas y las
   cinco pantallas del lienzo. Necesita: T2. Cumple: EX-08, EX-17.
-  Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada.
+  Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada. Quedan
+  cuatro: Mi cuenta volvió al diseño de producción (FA, 2026-12-23, R39).
   (hecha por FA, 2026-12-23)
 - [x] T4 Las medidas nuevas: el ancho común, el separador de la franja y el
   ancho del campo del RUC. Cumple: EX-17.
