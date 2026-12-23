@@ -6,7 +6,7 @@
 // computadora, a propósito: con el tabulador o el lector de pantalla, lo que hay que decidir llega antes
 // que la conversación. El lado es una región con su nombre, para que quien
 // usa un lector de pantalla sepa que está ahí.
-import { dosColumnas } from "@coddvisor/ui-recetas";
+import { dosColumnas, soloEnElTelefono } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";
 
 export interface PropsDeDosColumnas {
@@ -18,10 +18,26 @@ export interface PropsDeDosColumnas {
   readonly nombreDelLado: string;
   /** Lo primero de lo principal: en el teléfono va antes del lado; lo demás, después. */
   readonly arriba?: ReactNode;
+  /** En el teléfono el lado no se ve: la pantalla lo pone donde toca, con `EnElTelefono`. */
+  readonly ladoSoloEnComputadora?: boolean;
 }
 
-export function DosColumnas({ children, lado, nombreDelLado, arriba }: PropsDeDosColumnas) {
-  const s = dosColumnas({ conArriba: arriba != null });
+/**
+ * Lo que en la computadora va en el lado y en el teléfono, dentro de lo principal: así la barra de acción,
+ * que se queda en su columna, está a la vista desde el comienzo también en un teléfono bajo.
+ */
+export function EnElTelefono({ children }: { readonly children: ReactNode }) {
+  return <div className={soloEnElTelefono()}>{children}</div>;
+}
+
+export function DosColumnas({
+  children,
+  lado,
+  nombreDelLado,
+  arriba,
+  ladoSoloEnComputadora = false,
+}: PropsDeDosColumnas) {
+  const s = dosColumnas({ conArriba: arriba != null, ladoSoloEnComputadora });
   return (
     <div className={s.raiz()}>
       {arriba != null ? <div className={s.arriba()}>{arriba}</div> : null}

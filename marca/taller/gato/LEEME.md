@@ -3,12 +3,13 @@
 Aquí están las propuestas del gato entero, el que acompaña a la persona en la
 app: en la bienvenida, en las pantallas vacías, en los primeros pasos y en las
 celebraciones (brújula, 10.8). Son propuestas para calcar y corregir. El dibujo
-final lo hace la persona que lleva la app (C25 de la brújula).
+final lo hace la persona que lleva la app (C25 de la brújula). El 23-dic-2026
+esa persona eligió el gato del ícono (C31), y la fundadora lo confirmó ese día.
 
 | Archivo | Qué es |
 |---|---|
-| `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno |
-| `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26). La pose principal y su proceso |
+| `bocetos.svg`, de `fuente.mjs` | Los tres primeros caminos (A, B y C), con seis caras cada uno. Quedan como registro: se eligió el cuarto (C31) |
+| `mascota.svg` y `mascota.png`, de `mascota.mjs` | El gato del ícono, entero: el cuarto camino, que sale del ícono de la app (C26), y el elegido (C31). La pose principal y su proceso |
 | `caras.svg` y `caras.png`, también de `mascota.mjs` | Las seis caras del gato del ícono: atento, contento, pensando, preocupado, dormido y celebrando |
 | `paleta.json` | Los tonos que la marca no tiene: dos de los bocetos y los cuatro valores de luz del gato del ícono |
 
@@ -105,8 +106,9 @@ Dónde encaja cada pieza:
 La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
 preocupado sin asustar, dormido y celebrando. Están dibujadas las seis, una a la
 vez: cada una esperó el visto bueno de la anterior. Quien lleva la app aprobó
-las seis el 22-dic-2026; celebrando, en su segunda versión. Falta la aprobación
-de la fundadora, que aprueba lo que toca la identidad (`../RELEVO.md`).
+las seis el 22-dic-2026; celebrando, en su segunda versión. La fundadora, que
+aprueba lo que toca la identidad (`../RELEVO.md`), confirmó el gato elegido el
+23-dic-2026 (C31): la solicitud le mostraba el gato entero y estas seis caras.
 
 **Qué cambia y qué no.** El cuerpo va sentado y no cambia, salvo en dormido, que
 va echado, y en celebrando, que va erguido. Cambian los ojos, la cola y cuánto se ladea la
@@ -335,9 +337,9 @@ dobla y dejan una mancha opaca. La luz no entra en la sombra que el cuerpo le
 echa a la cola: luz sobre sombra se ve sucia.
 
 **Cómo se revisa una cara antes de mostrarla.** Con dos miradas que no vieron
-el proceso:
+el proceso. Las dos son de subagentes de Claude, no de personas:
 
-- una prueba a ciegas: alguien que ve solo el dibujo, sin ningún texto, dice qué
+- una prueba a ciegas: un subagente que ve solo el dibujo, sin ningún texto, dice qué
   animal es, qué ánimo lee y qué le parece pegado, tieso o raro. Encontró lo que
   la otra mirada pasó por alto: los ojos como calcomanías y la cola como bastón;
 - una dirección de arte, que juzga primero la silueta y la anatomía contra el
@@ -479,8 +481,7 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
 
 ## Lo que falta
 
-- Que la persona que lleva la app y la fundadora elijan entre los cuatro caminos.
-- Si se elige el gato del ícono: la pose con la boleta y la del maletín, con
-  estas mismas reglas.
+- La hoja de modelo, y la pose con la boleta y la del maletín, con estas mismas
+  reglas.
 - Probar con personas si se reconoce como el gato del ícono.
 - Dibujarlo a mano sobre esta guía, y después animarlo.

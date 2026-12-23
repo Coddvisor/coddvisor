@@ -6,8 +6,8 @@
 // a la cabecera y cerrado por abajo con la franja de la marca. La baja abre una página; la alta, el
 // inicio, con lugar para explicarse a un lado. La cabecera (Marco) suelta su franja cuando ve la de la
 // portada: quien pone una portada no avisa nada. Va antes de la Pagina, nunca dentro: tiene su propio ancho.
-import { boton, encabezado, rotulo } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import { boton, encabezado, rotulo, titulo as tituloDelPaso } from "@coddvisor/ui-recetas";
+import { type ReactNode, type Ref, useId } from "react";
 import { IconoVolver } from "./Iconos.tsx";
 import { Iniciales } from "./Iniciales.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
@@ -36,22 +36,43 @@ interface ConRotulo {
   readonly persona?: undefined;
 }
 
+/** Lo que se hace por pasos, uno por vez (R12, T89). Solo en el encabezado sin portada. */
+interface PorPasos {
+  /** En qué paso va: la `BarraDePasos`. */
+  readonly pasos?: ReactNode;
+  /**
+   * Lo que se pide en este paso, grande: «¿Qué puesto busca?». El nombre de la página pasa a rótulo y sigue
+   * siendo su título (EX-22).
+   */
+  readonly pregunta?: ReactNode;
+  /** Para llevar el foco a la pregunta al cambiar de paso. */
+  readonly refDeLaPregunta?: Ref<HTMLHeadingElement>;
+}
+interface SinPasos {
+  readonly pasos?: undefined;
+  readonly pregunta?: undefined;
+  readonly refDeLaPregunta?: undefined;
+}
+
 export type PropsDelEncabezado = LoDeTodoEncabezado &
   (
-    | (ConRotulo & {
-        readonly portada?: undefined;
-        readonly bajada?: ReactNode;
-        readonly lado?: undefined;
-      })
-    | (ConRotulo & EnPortada & { readonly portada: "baja"; readonly lado?: undefined })
-    | (EnPortada & {
-        readonly portada: "baja";
-        /** El nombre de la persona de quien es la página: va grande, con sus iniciales, bajo el título. */
-        readonly persona: string;
-        readonly antetitulo?: undefined;
-        readonly lado?: undefined;
-      })
     | (ConRotulo &
+        PorPasos & {
+          readonly portada?: undefined;
+          readonly bajada?: ReactNode;
+          readonly lado?: undefined;
+        })
+    | (ConRotulo & SinPasos & EnPortada & { readonly portada: "baja"; readonly lado?: undefined })
+    | (SinPasos &
+        EnPortada & {
+          readonly portada: "baja";
+          /** El nombre de la persona de quien es la página: va grande, con sus iniciales, bajo el título. */
+          readonly persona: string;
+          readonly antetitulo?: undefined;
+          readonly lado?: undefined;
+        })
+    | (ConRotulo &
+        SinPasos &
         EnPortada & {
           readonly portada: "alta";
           /** Lo que explica la página, a un lado del título. Solo se ve en la computadora. */
@@ -65,11 +86,15 @@ export function Encabezado({
   bajada,
   volver,
   acciones,
+  pasos,
+  pregunta,
+  refDeLaPregunta,
   portada,
   persona,
   lado,
 }: PropsDelEncabezado) {
   const s = encabezado({ portada, dePersona: persona !== undefined });
+  const idDeLosPasos = useId();
   const elVolver = volver ? (
     <EnlaceDeLaPagina
       href={volver.href}
@@ -86,11 +111,23 @@ export function Encabezado({
     persona === undefined ? (
       <>
         {elVolver}
+        {pasos ? <div id={idDeLosPasos}>{pasos}</div> : null}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
-          <h1 className={s.titulo()}>{titulo}</h1>
+          <h1 className={pregunta ? rotulo() : s.titulo()}>{titulo}</h1>
           {portada === "alta" ? null : lasAcciones}
         </div>
+        {pregunta ? (
+          <h2
+            ref={refDeLaPregunta}
+            tabIndex={refDeLaPregunta ? -1 : undefined}
+            // El foco llega aquí al cambiar de paso: se oye también en cuál va.
+            aria-describedby={pasos ? idDeLosPasos : undefined}
+            className={tituloDelPaso({ nivel: 1, enfocable: refDeLaPregunta !== undefined })}
+          >
+            {pregunta}
+          </h2>
+        ) : null}
         {laBajada}
         {portada === "alta" ? lasAcciones : null}
       </>
