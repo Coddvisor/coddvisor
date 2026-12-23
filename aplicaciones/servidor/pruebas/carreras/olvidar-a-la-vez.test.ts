@@ -42,18 +42,15 @@ afterAll(async () => {
   await google?.cerrar();
 });
 
-const olvidarme = (p: Persona) =>
-  p.n.pedir("/api/talento/olvidarme", {
-    method: "POST",
-    body: JSON.stringify({ opId: crypto.randomUUID() }),
-  });
+const olvidarme = (p: Persona, opId: string = crypto.randomUUID()) =>
+  p.n.pedir("/api/talento/olvidarme", { method: "POST", body: JSON.stringify({ opId }) });
 
 /** Olvidar entra primero en la fila del candado de la persona; la otra, después. */
-async function olvidarPrimero(p: Persona, otra: () => Promise<Response>) {
+async function olvidarPrimero(p: Persona, otra: () => Promise<Response>, opId?: string) {
   const candado = await t.b.dueno.reserve();
   await candado`begin`;
   await candado`select pg_advisory_xact_lock(hashtextextended(${`empleo.persona|${p.cuenta}`}, 0))`;
-  const olvido = olvidarme(p);
+  const olvido = olvidarme(p, opId);
   await t.esperarEsperas(1);
   const segunda = otra();
   await t.esperarEsperas(2);
@@ -129,5 +126,31 @@ describe("RF-TAL-16: olvidar mientras espera el reintento de un pedido de antes"
     // Su cuenta y su sesión siguen: un pedido nuevo funciona.
     expect((await guardarPerfil(g)).status).toBe(200);
     expect(await suyos()).toEqual([{ celular: PERFIL_COMPLETO.celular }]);
+  });
+});
+
+describe("RF-TAL-16: el mismo pedido de olvidar, dos veces", () => {
+  it("RF-TAL-16: a la vez responden lo mismo y queda anotado una sola vez; más tarde no borra lo nuevo", async () => {
+    const g = await negocio(t);
+    const op = crypto.randomUUID();
+    const [uno, dos] = await olvidarPrimero(g, () => olvidarme(g, op), op);
+    expect(uno.status).toBe(200);
+    expect(dos.status).toBe(200);
+    expect(await dos.json()).toEqual(await uno.json());
+    const anotados = await t.dueno<{ n: number }>(
+      "select count(*)::int as n from empleo.operacion_de_persona where op_id = $1",
+      [op],
+    );
+    expect(anotados).toEqual([{ n: 1 }]);
+
+    expect((await guardarPerfil(g)).status).toBe(200);
+    const tarde = await olvidarme(g, op);
+    expect(tarde.status).toBe(200);
+    expect(await tarde.json()).toEqual({ sesionCerrada: false });
+    const suyos = await t.dueno<{ celular: string | null }>(
+      "select celular from empleo.perfil_postulante where cuenta_id = $1",
+      [g.cuenta],
+    );
+    expect(suyos).toEqual([{ celular: PERFIL_COMPLETO.celular }]);
   });
 });

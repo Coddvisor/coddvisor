@@ -9,6 +9,9 @@
 // empleo.operacion_de_persona_hecha reconoce el pedido de antes y responde
 // CV051, como todo lo que ya se vació (empleo.retirar_postulacion). Un pedido
 // nuevo, con otro op_id, sigue funcionando.
+//
+// Olvidar tenía el mismo hueco al revés: no guardaba su op_id, y el mismo pedido
+// repetido más tarde borraba el perfil que la persona guardó después.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { baseMigrada, codigoDeError, cuentaDePrueba } from "./apoyo.ts";
@@ -68,13 +71,8 @@ const mandar = <T = string>(cuenta: string, p: Pedido): Promise<T> =>
 const rechazo = (cuenta: string, p: Pedido) =>
   enPersona(db, cuenta, () => codigoDeError(db, p.sql, p.datos));
 
-const olvidar = (cuenta: string) =>
-  enPersona(db, cuenta, async () => {
-    const r = await db.query<{ v: boolean }>(
-      "select empleo.olvidar_persona(gen_random_uuid()) as v",
-    );
-    return r.rows[0]?.v;
-  });
+const olvidar = (cuenta: string, op: string = crypto.randomUUID()) =>
+  mandar<boolean>(cuenta, { sql: "select empleo.olvidar_persona($1) as r", datos: [op] });
 
 /** Cuántas filas llevan su cuenta en cada tabla de la clase persona; solo las que tienen alguna. */
 async function conSuCuenta(cuenta: string): Promise<Record<string, number>> {
@@ -228,7 +226,8 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
 
   it("RF-TAL-16: toda puerta que anota una operación de la persona busca antes su op_id", async () => {
     // La regla vale para la puerta que venga: la que anota sin buscar antes
-    // volvería a hacer lo olvidado.
+    // volvería a hacer lo olvidado. Olvidar es la única que anota y busca por su
+    // cuenta: repetirla responde lo mismo, no CV051 (abajo).
     const puertas = await db.query<{ puerta: string; busca: number; anota: number }>(
       `select n.nspname || '.' || p.proname as puerta,
               strpos(p.prosrc, 'empleo.operacion_de_persona_hecha(') as busca,
@@ -236,7 +235,7 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where p.prosrc ~ '\\manotar_operacion_de_persona\\M'
            or (p.prosrc ~ 'insert into empleo\\.operacion_de_persona\\M'
-               and p.proname <> 'anotar_operacion_de_persona')
+               and p.proname not in ('anotar_operacion_de_persona', 'olvidar_persona'))
         order by 1`,
     );
     assert.isAtLeast(puertas.rows.length, 8);
@@ -245,6 +244,78 @@ describe("RF-TAL-16: un pedido de antes de olvidar, repetido después", () => {
         p.busca > 0 && p.busca < p.anota,
         `${p.puerta} anota sin buscar antes su op_id`,
       );
+  });
+});
+
+describe("RF-TAL-16: el pedido de olvidar, repetido", () => {
+  it("RF-TAL-16: repetir olvidar con el mismo op_id responde lo mismo y no toca lo que guardó después", async () => {
+    const aviso = await avisoVisible(db, await negocioNuevo(db), t);
+    const { cuenta } = await negocioNuevo(db);
+    await mandar(cuenta, elPerfil());
+    const op = crypto.randomUUID();
+    assert.isFalse(await olvidar(cuenta, op));
+    // Sigue siendo integrante: vuelve a usar Talento.
+    await mandar(cuenta, elPerfil());
+    await mandar(cuenta, await laPostulacion(aviso));
+    const antes = await conSuCuenta(cuenta);
+    assert.isFalse(await olvidar(cuenta, op), "la primera vez respondió que su cuenta sigue");
+    assert.deepStrictEqual(await conSuCuenta(cuenta), antes, "el reintento borró lo nuevo");
+    // Pedirlo de nuevo, con otro op_id, sí la olvida.
+    assert.isFalse(await olvidar(cuenta));
+    assert.deepStrictEqual(await conSuCuenta(cuenta), {});
+  });
+
+  it("RF-TAL-16: el op_id de olvidar queda sin la cuenta, y no vale para otro pedido", async () => {
+    const { cuenta } = await negocioNuevo(db);
+    const op = crypto.randomUUID();
+    await olvidar(cuenta, op);
+    const filas = await db.query<Record<string, unknown>>(
+      `select tipo, cuenta_id, huella, resultado, estado, resultado_id = id as de_nada
+         from empleo.operacion_de_persona where op_id = $1`,
+      [op],
+    );
+    assert.deepStrictEqual(filas.rows, [
+      {
+        tipo: "olvidar_persona",
+        cuenta_id: null,
+        huella: null,
+        resultado: null,
+        estado: "eliminado",
+        de_nada: true,
+      },
+    ]);
+    assert.strictEqual(await rechazo(cuenta, elPerfil(null, op)), "CV051");
+  });
+
+  it("RF-TAL-16: a quien nunca se olvidó, olvidar la olvida aunque el op_id ya se haya usado", async () => {
+    // Con el op_id del olvido de otra persona, o con el de un pedido suyo: el
+    // pedido de olvidar nunca se responde como hecho sin haberlo hecho.
+    const op = crypto.randomUUID();
+    await olvidar((await negocioNuevo(db)).cuenta, op);
+    const { cuenta } = await negocioNuevo(db);
+    await mandar(cuenta, elPerfil());
+    await olvidar(cuenta, op);
+    assert.deepStrictEqual(await conSuCuenta(cuenta), {}, "respondió sin olvidarla");
+
+    const otra = (await negocioNuevo(db)).cuenta;
+    const pedido = elPerfil();
+    await mandar(otra, pedido);
+    await olvidar(otra, pedido.datos[0] as string);
+    assert.deepStrictEqual(await conSuCuenta(otra), {}, "respondió sin olvidarla");
+  });
+
+  it("RF-TAL-16: si la primera vez no pudo (CV072), el mismo pedido la olvida cuando ya puede", async () => {
+    const e = await equipo(db);
+    await mandar(e.cuenta, elPerfil());
+    const op = crypto.randomUUID();
+    const pedido = { sql: "select empleo.olvidar_persona($1) as r", datos: [op] };
+    assert.strictEqual(await rechazo(e.cuenta, pedido), "CV072");
+    await db.query(
+      "update control.equipo_coddvisor set vigente_hasta = now() - interval '1 minute' where cuenta_id = $1",
+      [e.cuenta],
+    );
+    assert.isTrue(await olvidar(e.cuenta, op));
+    assert.deepStrictEqual(await conSuCuenta(e.cuenta), {});
   });
 });
 

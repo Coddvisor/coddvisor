@@ -91,7 +91,7 @@ Del plano de control:
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
 | `control.reportes_del_dia` | Los reportes de un aviso pasado el tope del día (`talento.reportes_por_aviso_al_dia`): solo se cuentan por motivo, sin fila propia, para que una avalancha no llene la base; su motivo sube igual la prioridad del caso |
 | `control.visita_por_hora` | Cuántas visitas tuvo Talento en cada hora del día del país, por tipo de página, origen y equipo (R13): solo suma, sin guardar a quién, qué aviso ni el instante de una visita |
-| `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: solo la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`). Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
+| `control.reporte_contado_de_cuenta` | De lo que solo se contó pasado el tope del aviso, si vino de una cuenta: la cuenta y la hora, para que cuente en el tope de la cuenta (`talento.reportes_por_cuenta_al_dia`), y el `op_id`, para no contarlo otra vez si se repite. Sin aviso, motivo ni IP; la cuenta se vacía al olvidarla y, pasado el día, con el trabajo `anonimizar_vencidos` |
 | `control.intento_de_revisar_ruc` | Cuándo el trabajo `revisar_ruc` planeó por última vez consultar el RUC de cada negocio: uno cuyo país no tiene consulta, o cuya consulta no responde, va al final de la fila y no tapa a los demás |
 | `control.padron_bloque` | El padrón de la SUNAT: 2 bits por número de RUC (no existe, activo y habido, no habido, de baja), en bloques de 8 KB. Ni nombres ni direcciones. De ningún negocio; lo escribe solo la carga de cada día |
 | `control.padron_carga` | Cada carga del padrón: de qué fecha es, hasta cuándo vale, su huella y cuántas filas trajo |
@@ -166,6 +166,13 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
   por la hora en que se olvidó, como en las demás tablas que se vacían a la vez.
   (Cambio del 23-dic-2026: antes el reintento lo hacía otra vez y lo olvidado
   volvía.)
+- **Olvidar repetido da lo mismo que uno.** `empleo.olvidar_persona` anota su
+  `op_id` en `empleo.operacion_de_persona`, sin la cuenta. El mismo pedido
+  repetido responde lo de la primera vez y no toca lo que la persona guardó
+  después; con otro `op_id`, la olvida otra vez. Solo se da por hecho si la
+  cuenta ya está en `control.olvido`: a quien nunca se olvidó, la olvida
+  siempre. (Cambio del 23-dic-2026: antes no guardaba el `op_id`, y el
+  reintento borraba el perfil nuevo.)
 - **Postular se le niega a un integrante activo o suspendido** del negocio del
   aviso (CV071): membresía `activa` o `suspendida` y fila `activo`. Quien fue
   integrante y está de baja postula como cualquier persona.
@@ -594,8 +601,9 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
-  postulación. Solo seis abren la puerta sin negocio
+  postulación. Solo siete abren la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
+  `olvidar_persona`, que reconoce su pedido repetido (RF-TAL-16),
   `olvidar_persona_de`, `trabajo_anonimizar_vencidos`,
   `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8),
   `cifras_de_talento`, que solo suma (R13), y `operacion_de_persona_hecha`,

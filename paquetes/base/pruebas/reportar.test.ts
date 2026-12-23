@@ -817,6 +817,121 @@ describe("RF-TAL-17: el día de los topes es el del local del aviso (R10, decisi
     });
   });
 
+  /** Un aviso que ya pasó su tope del día (uno) y lo que hay anotado de una cuenta que lo reporta. */
+  const deMas = async (aviso: string) =>
+    (
+      await db.query<{ n: number }>(
+        "select coalesce(sum(de_mas), 0)::int as n from control.reportes_del_dia where aviso_publicado_id = $1",
+        [aviso],
+      )
+    ).rows[0]?.n;
+  const conSuCuenta = async (cuenta: string) =>
+    (
+      await db.query<{ contados: number; guardados: number }>(
+        `select (select count(*)::int from control.reporte_contado_de_cuenta where cuenta_id = $1) as contados,
+                (select count(*)::int from control.reporte_de_aviso where cuenta_id = $1) as guardados`,
+        [cuenta],
+      )
+    ).rows[0];
+  const avisoEnSuTope = async () => {
+    const aviso = await avisoNuevo();
+    assert.isNull(await reportarSinCuenta(aviso, "discrimina"));
+    return aviso;
+  };
+
+  it("RF-TAL-17: con cuenta, repetir con el mismo op_id lo que solo se contó responde lo mismo y no suma otro", async () => {
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      const aviso = await avisoEnSuTope();
+      const { cuenta } = await negocioNuevo(db);
+      const op = crypto.randomUUID();
+      assert.isNull(await reportarCon(cuenta, aviso, "discrimina", op));
+      assert.isNull(await reportarCon(cuenta, aviso, "discrimina", op));
+      assert.strictEqual(await deMas(aviso), 1);
+      assert.deepStrictEqual(await conSuCuenta(cuenta), { contados: 1, guardados: 0 });
+      // Uno nuevo sí suma.
+      assert.isNull(await reportarCon(cuenta, aviso, "discrimina"));
+      assert.strictEqual(await deMas(aviso), 2);
+      assert.deepStrictEqual(await conSuCuenta(cuenta), { contados: 2, guardados: 0 });
+      // El op_id de una cuenta no vale para otra ni para quien reporta sin cuenta.
+      assert.strictEqual(
+        await reportarCon((await negocioNuevo(db)).cuenta, aviso, "discrimina", op),
+        "CV051",
+      );
+      assert.strictEqual(await reportarSinCuenta(aviso, "discrimina", op), "CV051");
+      assert.strictEqual(await deMas(aviso), 2);
+    });
+  });
+
+  it("RF-TAL-16, RF-TAL-17: repetido después de olvidar, lo que solo se contó no vuelve a anotar su cuenta, tampoco con el tope ya libre", async () => {
+    const { cuenta } = await negocioNuevo(db);
+    const op = crypto.randomUUID();
+    let aviso = "";
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      aviso = await avisoEnSuTope();
+      assert.isNull(await reportarCon(cuenta, aviso, "discrimina", op));
+      await enPersona(db, cuenta, () =>
+        db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+      );
+      assert.deepStrictEqual(await conSuCuenta(cuenta), { contados: 0, guardados: 0 }, "control");
+      assert.strictEqual(await reportarCon(cuenta, aviso, "discrimina", op), "CV051");
+    });
+    assert.strictEqual(await reportarCon(cuenta, aviso, "discrimina", op), "CV051");
+    assert.deepStrictEqual(await conSuCuenta(cuenta), { contados: 0, guardados: 0 });
+    assert.strictEqual(await deMas(aviso), 1);
+    // Sigue siendo integrante: un reporte nuevo sí se anota.
+    assert.isNull(await reportarCon(cuenta, aviso, "discrimina"));
+    assert.deepStrictEqual(await conSuCuenta(cuenta), { contados: 0, guardados: 1 });
+  });
+
+  it("RF-TAL-17: sin cuenta, lo que solo se contó no deja una fila con su número: repetirlo suma otra vez (D3)", async () => {
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      const aviso = await avisoEnSuTope();
+      const op = crypto.randomUUID();
+      const filas = async () =>
+        (
+          await db.query<{ n: number }>(
+            "select count(*)::int as n from control.reporte_contado_de_cuenta",
+          )
+        ).rows[0]?.n;
+      const antes = await filas();
+      assert.isNull(await reportarSinCuenta(aviso, "discrimina", op));
+      assert.isNull(await reportarSinCuenta(aviso, "discrimina", op));
+      assert.strictEqual(await deMas(aviso), 2);
+      assert.strictEqual(await filas(), antes);
+    });
+  });
+
+  it("RF-TAL-17: del reporte contado solo cambia su cuenta, que se vacía: su op_id no (CV002)", async () => {
+    await conPolitica("talento.reportes_por_aviso_al_dia", 1, async () => {
+      const { cuenta } = await negocioNuevo(db);
+      const op = crypto.randomUUID();
+      await reportarCon(cuenta, await avisoEnSuTope(), "discrimina", op);
+      await enTransaccion(db, async () => {
+        for (const cambio of [
+          "op_id = gen_random_uuid()",
+          "op_id = null",
+          "cuenta_id = null, op_id = null",
+        ])
+          assert.strictEqual(
+            await codigoDeError(
+              db,
+              `update control.reporte_contado_de_cuenta set ${cambio} where op_id = $1`,
+              [op],
+            ),
+            "CV002",
+            cambio,
+          );
+        assert.isNull(
+          await codigoDeError(
+            db,
+            "update control.reporte_contado_de_cuenta set cuenta_id = null where op_id = $1",
+            [op],
+          ),
+        );
+      });
+    });
+  });
+
   it("RF-TAL-17: lo que solo se contó con una cuenta se vacía a los dos días, porque un día puede durar 25 horas", async () => {
     const cuenta = await personaConPerfil(db);
     const [reciente, vieja] = [crypto.randomUUID(), crypto.randomUUID()];
