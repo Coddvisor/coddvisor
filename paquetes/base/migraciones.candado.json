@@ -88,5 +88,8 @@
   "20270112110000_corregir_el_identificador.sql": "66974a5a43e8a04320cf9719ce2b2983e3afabc1b916fad87df046c957aa89c0",
   "20270112120000_razon_social_del_padron.sql": "20fe29d9e46320942b81de47b580a9c487db99de7a884b8bfe126c9d096ac0fe",
   "20270112130000_razon_social_en_lo_publicado.sql": "60f3f53d28762cc9cfd1fbc0f9d028b278c64df8373ba11c13d04c1d0deca83c",
-  "20270112140000_el_equipo_ve_la_razon_social.sql": "b6b92fb9a91d52c01f4cbccfc609e1ad1399a26eded093855bd57003f87e5b8e"
+  "20270112140000_el_equipo_ve_la_razon_social.sql": "b6b92fb9a91d52c01f4cbccfc609e1ad1399a26eded093855bd57003f87e5b8e",
+  "20270113080000_la_ve_el_negocio_sin_reanalizar.sql": "25280a4b3c6be7cf8d007aebfb6456e10cf79b4490ae9bbee03b382a113e276d",
+  "20270113090000_lo_que_espera_al_negocio.sql": "19e5c997df49d40bfeb8c313cd780bd3bff5eab391f094e690e90f3330eb5712",
+  "20270113100000_mis_postulaciones_a_tiempo.sql": "2d9a470f01737761175d386453441342013e2bab7e84f18f2744ebf8d257647e"
 }
