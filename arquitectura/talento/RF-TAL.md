@@ -2611,15 +2611,17 @@ escribe a Coddvisor desde «Mi cuenta»: elige sobre qué, de una lista cerrada,
 escribe su mensaje. El mensaje llega a la cola del equipo (RF-TAL-25), a quien
 revisa y a quien administra. Quien lo atiende lee el mensaje, el nombre y el
 correo de la cuenta y, si tiene uno, el nombre de su negocio; le responde desde
-su propio correo y lo marca como respondido. Talento no manda la respuesta ni la
-guarda. Abrir un mensaje y marcarlo quedan anotados, como toda lectura del
+el correo de Coddvisor para esto y, después de confirmarlo, lo marca como
+respondido, que no se deshace. Talento no manda la respuesta ni la guarda: la
+copia que queda en ese correo se borra a los mismos días que el mensaje, por una
+regla de ese buzón que cuida quien lo administra, y Privacidad lo dice. Abrir un mensaje y marcarlo quedan anotados, como toda lectura del
 equipo que nombra a una persona. Un mensaje no es un reporte (RF-TAL-17) ni un
 reclamo formal: la tarjeta lleva al libro de reclamaciones, y un mensaje sobre un
 aviso sospechoso no lo retira ni lo pausa. Enviarlo dos veces con el mismo
 número de operación guarda uno solo. Ningún negocio ve que alguien escribió.
 
 El texto y quién lo escribió se vacían cuando pasa el plazo desde que se
-respondió (RF-TAL-20), y en el momento si la persona pide que la olviden
+respondió o, si nadie lo respondió, desde que llegó (RF-TAL-20), y en el momento si la persona pide que la olviden
 (RF-TAL-16): entonces el caso se cierra, aunque nadie lo haya respondido, y no
 vuelve al restaurar una copia.
 
@@ -2627,8 +2629,8 @@ vuelve al restaurar una copia.
 aviso o un negocio sospechoso, y cerrar mi negocio en Talento. Son un catálogo.
 Con fecha y por país, en la política de empleo: el largo del mensaje (de 5 a
 1000 letras), los mensajes por cuenta al día (5, con el día del calendario del
-país, como en RF-TAL-17) y los días que se guarda uno respondido (180,
-pendientes de confirmar con el abogado).
+país, como en RF-TAL-17), los días que se guarda uno respondido (180) y los de
+uno que nadie respondió (365), pendientes de confirmar con el abogado.
 
 **Casos que cubre su prueba:**
 
@@ -2650,6 +2652,10 @@ pendientes de confirmar con el abogado).
   vale la primera y la otra ve que ya se respondió.
 - Dado un mensaje respondido hace más que el plazo, cuando corre el trabajo,
   entonces quedan vacíos el texto y quién lo escribió, y uno reciente no cambia.
+- Dado un mensaje que nadie respondió y llegó hace más que su plazo, entonces
+  queda vacío y sale de la cola.
+- Dado quien toca «Marcar como respondido», entonces se le pregunta antes, y sin
+  confirmar el mensaje sigue en la cola.
 - Dado una persona que escribió y pide que la olviden, entonces su mensaje queda
   vacío y sale de la cola, y sigue así al restaurar una copia anterior.
 - Dado un mensaje con código dentro, cuando el equipo lo abre, entonces se ve
