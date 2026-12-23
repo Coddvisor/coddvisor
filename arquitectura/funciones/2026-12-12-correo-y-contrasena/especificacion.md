@@ -2,7 +2,7 @@
 
 Autor: DR
 Fecha: 2026-12-12
-Cumple: RF-NEG-01, RF-NEG-02, RNF-SEG-03, RNF-PRI-03, RNF-CFG-01, RNF-USA-01, RF-TAL-25, EX-04, EX-10, EX-12, EX-18
+Cumple: RF-NEG-01, RF-NEG-02, RNF-SEG-03, RNF-PRI-03, RNF-CFG-01, RNF-USA-01, EX-04, EX-10, EX-12, EX-18
 Aprobó: DR, 2026-12-12
 
 ## Para qué
@@ -18,7 +18,7 @@ muchas veces.
 Es la cuarta de cuatro. Va después de «Entrar con Google»
 (`../2026-12-12-entrar-con-google/especificacion.md`) y de «Dar acceso por
 invitación» (`../2026-12-12-dar-acceso-por-invitacion/especificacion.md`), de la
-que usa el envío de correos.
+que usa la invitación de la dueña y la pieza que envía correos.
 
 Las preguntas de la brújula (20.1) que pesan aquí:
 
@@ -39,7 +39,8 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 
 ## Quién lo usa
 
-- **La dueña que no usa Google:** crea su acceso y entra con su correo.
+- **La dueña que no usa Google:** abre su negocio desde su invitación, crea su
+  contraseña y entra con su correo.
 - **La dueña que usa Google,** el día que Google no responde.
 - **Su encargado, su vendedor o su contador,** si ya tiene cuenta: igual, sin el
   código.
@@ -48,12 +49,21 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 
 Ejemplo: Rosa, dueña de la Tienda Mery, no usa Google. Le llegó su invitación.
 
-1. **Crea su contraseña desde la invitación.** Necesita 15 letras o más, contando
-   los espacios, y la pantalla le sugiere una frase: «mi tienda abre a las ocho».
-   No se le piden mayúsculas, números ni signos, porque el largo protege más y se
-   recuerda mejor. Puede verla mientras la escribe, pegarla y guardarla en su
-   navegador. Le dice cuántas letras le faltan. La frase de ejemplo no se acepta
-   como contraseña: la ve todo el mundo.
+1. **Abre su negocio y después crea su contraseña.** En su invitación toca «No uso
+   Google» y escribe cómo se llama y cómo se llama su negocio. Cuando su tienda está
+   lista, la pantalla le ofrece crear su contraseña: le llega un código a su correo, lo
+   escribe y la elige. Si cerró la página, sigue desde la entrada, con «Crear una
+   contraseña». (Cambio del 22-dic-2026: antes la elegía al aceptar la invitación, en un
+   solo paso. El porqué está en «Dudas».)
+   - **El botón para crearla aparece recién cuando la tienda está lista.** Antes, el
+     código no le llegaría, y la pantalla no podría decirle por qué (parte 6).
+   - **El enlace de la invitación, solo, nunca pone una contraseña ni abre la sesión.**
+     Siempre hace falta el código que llega a su correo.
+   - **La contraseña** necesita 15 letras o más, contando los espacios, y la pantalla le
+     sugiere una frase: «mi tienda abre a las ocho». No se le piden mayúsculas, números
+     ni signos, porque el largo protege más y se recuerda mejor. Puede verla mientras la
+     escribe, pegarla y guardarla en su navegador. Le dice cuántas letras le faltan. La
+     frase de ejemplo no se acepta como contraseña: la ve todo el mundo.
    - **Si esa contraseña apareció en una filtración** de otra página, se rechaza y
      se le explica por qué (RNF-SEG-03). La contraseña nunca sale de Coddvisor
      para revisarla.
@@ -84,8 +94,9 @@ Ejemplo: Rosa, dueña de la Tienda Mery, no usa Google. Le llegó su invitación
      ella.
 4. **Olvidó su contraseña.** Escribe su correo, le llega un código, elige una nueva
    y entra. Ese código ya confirma el equipo: no se le pide otro.
-   - Las sesiones abiertas en los demás equipos se cierran, y los equipos
-     reconocidos dejan de estarlo.
+   - Las sesiones del sistema abiertas en los demás equipos se cierran en el acto, y
+     los equipos reconocidos dejan de estarlo. Lo que tenga abierto en Coddvisor
+     Talento se cierra unos minutos después.
    - Le llega un aviso de que su contraseña cambió, con qué hacer si no fue ella.
 5. **Google no responde.** La pantalla se lo dice y el correo que ya escribió sigue
    ahí. Si creó su acceso con Google y no tiene contraseña, crea una por el mismo
@@ -127,20 +138,20 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
   solicitud: antes, el código se pedía en cada entrada.
 - **RNF-SEG-03:** la contraseña se compara con las robadas, y un código vencido no
   abre la sesión.
-- **RF-NEG-01,** el caso de Google que no responde, y crear el acceso con una
-  contraseña desde la invitación.
+- **RF-NEG-01,** el caso de Google que no responde, y abrir el negocio desde la
+  invitación sin Google, con la contraseña después. La regla cambia en la solicitud del
+  22-dic-2026: antes, la contraseña se elegía en la misma invitación.
 - **RNF-PRI-03:** quien recibe el correo de la persona está en la lista.
 - **RNF-CFG-01:** el largo, los minutos, los días y los intentos son datos.
 - **RNF-USA-01, EX-04, EX-10, EX-12 y EX-18:** trato de usted, errores que dicen
   qué hacer, un botón ámbar por pantalla, nada escrito que se pierda, y el
   contraste y lo que se toca.
-- **RF-TAL-25:** la pestaña de accesos del panel del equipo, que vive en Talento,
-  dice cuántos correos salieron en el día cuando se acercan al tope, para que el
-  equipo sepa por qué una invitación sale mañana.
 
 ## Fuera de alcance
 
 - **Crear una cuenta sin invitación.** No existe (RF-NEG-01).
+- **Una contraseña para Coddvisor Talento.** Ahí se entra solo con Google. Si un día la
+  necesita, se decide otra vez dónde vive («Dudas»).
 - **Cambiar la contraseña desde Ajustes,** y ver los equipos reconocidos: su propia
   función, cuando exista Ajustes. Mientras tanto, «¿Olvidó su contraseña?» sirve
   para cambiarla.
@@ -157,7 +168,11 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
 
 ## Terminado cuando
 
-- Una persona invitada crea su contraseña, entra y llega a su negocio.
+- Una persona invitada que no usa Google abre su negocio, crea su contraseña con un
+  código a su correo, entra y llega a su negocio.
+- Con el enlace de la invitación y sin el código no se pone ninguna contraseña ni se
+  abre ninguna sesión, tampoco si ese correo ya tenía cuenta.
+- La base de Talento no guarda ninguna contraseña, ni la llave que las cifra.
 - Una dueña en una computadora nueva no entra sin el código. Al día siguiente, en
   la misma, entra sin él. A los 31 días se le pide otra vez.
 - Un vendedor entra sin código. A quien es dueño en un negocio y vendedor en otro
@@ -167,7 +182,9 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
 - Con el servicio de filtraciones caído, la contraseña no se guarda, la pantalla lo
   dice y no se pierde lo escrito.
 - Una contraseña que está en una lista de robadas se rechaza y se explica.
-- Recuperar la contraseña cierra las demás sesiones y envía el aviso.
+- Recuperar la contraseña cierra en el acto las demás sesiones del sistema y envía el
+  aviso. Las de Talento las cierra la ficha, cuando exista (paso 12 de
+  `../../propuestas/bases-por-producto.md`).
 - Con Google caído, quien creó su acceso con Google crea una contraseña y entra.
 - La respuesta, y lo que tarda, es igual para un correo con cuenta y sin ella.
 - Tras los intentos permitidos, un correo con cuenta y uno sin ella esperan igual,
@@ -182,37 +199,46 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
 
 ## Dudas
 
-Una, del 22-dic-2026, **para la fundadora: ¿en qué base vive la contraseña?** Las demás las
-resolvió `/aclarar` el 12-dic-2026.
+Ninguna abierta. Las del 12-dic-2026 las resolvió `/aclarar`. La del 22-dic-2026, en qué
+base vive la contraseña, estaba escrita para la fundadora y se respondió ese mismo día,
+con estas palabras: «Solo en el sistema».
 
-El sistema de la tienda y Talento tienen cada uno su base
-(`../../propuestas/bases-por-producto.md`). La lista de quién es quién, el registro, está
-en la de Talento. La contraseña solo sirve para entrar al sistema: en Talento se entra con
-Google.
+**Por qué había que preguntarlo.** El sistema de la tienda y Talento tienen cada uno su
+base (`../../propuestas/bases-por-producto.md`). La lista de quién es quién, el registro,
+está en la de Talento. La contraseña solo sirve para entrar al sistema: en Talento se
+entra con Google.
 
-| Opción | Gana | Paga |
-|---|---|---|
-| **1. Solo en la base del sistema** (recomendada) | Si alguien se mete al servidor de Talento, que recibe a desconocidos de internet, no encuentra ninguna contraseña. La dueña entra y la recupera aunque Talento esté caído. Nada de la contraseña viaja | Quien crea su acceso con contraseña lo hace en dos momentos: primero abre su negocio y, cuando su tienda está lista, pide un código a su correo y elige su contraseña. El sistema necesita su propio envío de correos, que crea un administrador. Si un día Talento acepta contraseña, se decide otra vez |
-| 2. El original en el registro, y una copia en el sistema | La contraseña se elige al aceptar la invitación, en un solo paso. Hay un solo original, por si Talento la usa algún día | Quien se meta al servidor de Talento no lee las contraseñas, pero puede llevarse lo que se guarda de ellas y probar en su propia computadora hasta acertar las fáciles. También puede cambiarlas, y por eso cada cambio se confirma antes de valer. Con Talento caído no se puede recuperar ni crear una, ni entrar desde un equipo nuevo, porque el código sale de ahí |
-| 3. Una tercera base, solo para las cuentas | Es la única en la que alguien metido en Talento no alcanza ni la contraseña, ni el correo, ni las cuentas | Otra base que pagar y cuidar. Si esa se cae, nadie entra con contraseña, salvo que el sistema guarde una copia. La propuesta ya la descartó por ahora y dice cuándo se vuelve a mirar |
+**Se decidió (22-dic-2026): la contraseña vive solo en la base del sistema.** Está donde
+está la caja que abre, y en ningún otro lugar.
 
-**Con la 1 y con la 2.** El correo de la dueña llega al sistema desde el registro.
-Alguien metido en Talento podría cambiarlo por el suyo y pedir una contraseña nueva. Lo
-frena que un correo cambiado no recibe códigos hasta que ella lo confirme.
+- **Lo que se gana:** si alguien se mete al servidor de Talento, que recibe a desconocidos
+  de internet, no encuentra ninguna contraseña. La dueña entra y la recupera aunque
+  Talento esté caído. Nada de la contraseña viaja de una base a la otra.
+- **Lo que se paga:** quien no usa Google empieza en dos momentos, primero su negocio y
+  después su contraseña. Y el sistema necesita su propio envío de correos, que crea un
+  administrador.
 
-**Con cualquiera de las tres.** Al cambiar su contraseña, lo que la dueña tiene abierto en
-la otra base se cierra unos minutos después, no en el acto.
+**Se descartó:**
 
-**Se recomienda la 1.** La contraseña abre la caja, y conviene que viva donde está la caja
-y en ningún otro lugar. Se rompe si Talento necesita contraseña: ahí se vuelve a decidir.
+| Opción | Su costo |
+|---|---|
+| El original en el registro, y una copia en el sistema | La contraseña se elegía en un solo paso. Pero quien se meta al servidor de Talento puede llevarse lo que se guarda de ellas y probar en su propia computadora hasta acertar las fáciles. También puede cambiarlas, y por eso cada cambio habría que confirmarlo. Con Talento caído no se podría crear ni recuperar una, ni entrar desde un equipo nuevo, porque el código saldría de ahí |
+| Una tercera base, solo para las cuentas | Es la única en la que alguien metido en Talento no alcanza ni la contraseña, ni el correo, ni las cuentas. Pero es otra base que pagar y cuidar, y si se cae nadie entra con contraseña, salvo que el sistema guarde una copia. La propuesta ya la descartó por ahora y dice cuándo se vuelve a mirar |
 
-Mientras no haya respuesta, se construye solo lo que no depende de ella: T12 a T14 y T26 a
-T28. Esta pregunta no lleva la marca de lo que falta aclarar, a propósito: frenaría
-también esas seis. A las otras 31 las frena lo que dicen las tareas, no la máquina
-(`../LEEME.md`, «La especificación»).
+**Se rompe si** Talento necesita contraseña, por ejemplo si un día deja entrar sin Google.
+Ese día se decide otra vez dónde vive: no se copia a la otra base «mientras tanto».
 
-Necesita Resend funcionando para el sistema, que pide «Dar acceso por
-invitación».
+**Lo que la decisión no resuelve sola:**
+
+- **El correo de la dueña llega al sistema desde el registro.** Alguien metido en Talento
+  podría cambiarlo por el suyo y pedir una contraseña nueva. Lo frena que un correo
+  cambiado no recibe códigos hasta que ella lo confirme. Es de la ficha (el punto 9 de la
+  propuesta), y va antes de que entre el primer negocio.
+- **Lo que la dueña tiene abierto en Talento** se cierra unos minutos después de cambiar
+  su contraseña, no en el acto. También es de la ficha.
+
+De las 31 tareas que esperaban esta respuesta, 17 ya no esperan a nadie y solo 3 esperan a
+la ficha. Cuáles son, y qué espera a las otras 11, lo dice `tareas.md`, arriba.
 
 ## Aclaraciones
 
@@ -232,9 +258,11 @@ invitación».
   códigos, y que la pestaña de accesos del equipo lo diga cuando se acerca al
   tope. La pestaña vive en Talento, y toda prueba de Talento nombra un RF-TAL: por
   eso suma RF-TAL-25. DR, 2026-12-12.
-- ¿Dónde vive la contraseña, ahora que el sistema y Talento tienen cada uno su base? Lo
-  decide la fundadora: la pregunta está en «Dudas». Mientras tanto, el plan dice qué
-  cambia con la 1 y con la 2, y qué tareas esperan; la 3 pediría otro plan. **Dos puntos de lo que ve la dueña
-  cambian:** con la opción recomendada, crear su acceso con contraseña desde la invitación
-  tiene dos momentos; y con cualquiera, al cambiar su contraseña lo que tiene abierto en
-  la otra base se cierra después, no en el acto. FA, 2026-12-22 (modo cambio; se le avisa a DR, que lo escribió).
+- ¿Dónde vive la contraseña, ahora que el sistema y Talento tienen cada uno su base?
+  «Solo en el sistema», respondida el 22-dic-2026. La decisión, lo descartado y cuándo se
+  rompe están en «Dudas». **Cambian tres puntos de lo que se ve:** quien no usa Google
+  abre primero su negocio y después elige su contraseña, con un código a su correo; al
+  cambiarla, lo que tiene abierto en Talento se cierra unos minutos después; y la pestaña
+  del equipo ya no dice cuántos correos salieron en el día, porque los códigos y las
+  invitaciones dejan de compartir cupo. Por eso sale RF-TAL-25. FA, 2026-12-22 (modo
+  cambio; se le avisa a DR, que lo escribió).

@@ -18,9 +18,13 @@ Ola: 0
 **La regla.** Al sistema nadie se registra solo. Quien quiere usar Coddvisor
 escribe al equipo de Coddvisor, y el equipo le da acceso: una invitación a su
 correo, con vigencia, que la base guarda como un alta permitida. Con ella, la
-persona crea su acceso con la cuenta de Google de ese correo, o con ese correo y
-una contraseña (RF-NEG-02), y entra. Al crearlo nace su negocio, y ella queda
-como dueño principal. Si ya tiene un negocio en Coddvisor Talento, la invitación
+persona crea su acceso con la cuenta de Google de ese correo, y con él nace su
+negocio. Si no usa Google, abre su negocio desde la invitación con su nombre, y
+cuando su tienda está lista elige una contraseña con un código a ese correo
+(RF-NEG-02). De las dos formas queda como dueño principal. (Cambio del
+22-dic-2026, a aprobar en su solicitud: antes, la contraseña se elegía al aceptar
+la invitación. Vive solo en la base del sistema, y la invitación, en la otra.)
+Si ya tiene un negocio en Coddvisor Talento, la invitación
 le enciende el sistema a ese mismo negocio, cuando su situación tributaria está
 disponible (RF-PLA-03). Quien ya usa el sistema abre otro negocio con otra
 invitación y su cuenta de siempre. Quien entra sin invitación no crea nada: la pantalla le
@@ -45,8 +49,12 @@ reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
   sistema, entonces no se crea ninguna cuenta ni ningún negocio, y la pantalla
   le dice cómo pedir acceso.
 - Dado que el equipo de Coddvisor invitó un correo, cuando esa persona abre su
-  invitación y crea su acceso con el Google de ese correo, o con ese correo y
-  una contraseña, entonces nace su negocio y ella queda como dueño principal.
+  invitación y crea su acceso con el Google de ese correo, o abre su negocio con
+  su nombre sin usar Google, entonces nace su negocio y ella queda como dueño
+  principal.
+- Dado que esa persona no usa Google, cuando su tienda está lista y pide una
+  contraseña, entonces le llega un código a su correo, la elige y entra. El
+  enlace de la invitación, solo, no pone una contraseña ni abre una sesión.
 - Dado que la invitación venció o ya se usó, cuando la abre, entonces no crea
   nada y la pantalla le dice que pida otra.
 - Dado alguien del equipo de Coddvisor que no lo administra, o que no dio su
@@ -79,7 +87,8 @@ primera vez que entra desde cada computadora o celular, y otra vez cuando pasan
 un código que le llega al correo. (Cambio del 12-dic-2026: antes, el dueño
 confirmaba con el código en cada entrada, y la regla no decía qué pasa con quien
 entró con Google. La sesión del dueño se cierra sola (RF-NEG-13), y pedirlo
-siempre era un correo y un paso más cada mañana.)
+siempre era un correo y un paso más cada mañana.) Quien abrió su negocio sin
+Google crea la suya por ese mismo camino (22-dic-2026, RF-NEG-01).
 
 **De fábrica.** Nada que cambie una tienda: es igual en todas. Son datos de
 Coddvisor:
