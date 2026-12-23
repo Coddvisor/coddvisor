@@ -7,6 +7,12 @@ export const CuentaActual = z
     nombre: z.string(),
     correo: z.string(),
     negocioActivo: z.uuid().nullable(),
+    /**
+     * Verdadero si quedó sin negocio activo y trabaja en alguno: le falta elegir
+     * (R24). Solo lo manda la aplicación que entra sola al único negocio
+     * (Talento). Si no llega, no se sabe: nunca quiere decir «no tiene negocio».
+     */
+    negocioPorElegir: z.boolean().optional(),
     /** Las partes del equipo de Coddvisor que tiene en este sistema: solo para saber qué menú ofrecer. */
     partesDelEquipo: z.array(z.string()),
   })

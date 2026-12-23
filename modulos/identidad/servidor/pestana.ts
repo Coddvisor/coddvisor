@@ -4,13 +4,17 @@
 // primera no tiene que caer donde no corresponde. Cada pestaña manda en qué
 // persona y en qué negocio cree estar; si no son los de la sesión, 409, al leer
 // y al guardar; si faltan, 400. Los encabezados solo comprueban: la persona y el
-// negocio siguen saliendo de la sesión. Lo monta la aplicación que lo pide (el
-// sistema); Talento no.
+// negocio siguen saliendo de la sesión. Lo montan las dos aplicaciones: el
+// sistema los exige; Talento compara solo si la pestaña los dice (soloSiLaDice,
+// R24).
 import type { MiddlewareHandler } from "hono";
+import {
+  CLAVE_DE_OTRA_PERSONA,
+  CLAVE_DE_OTRO_NEGOCIO,
+  ENCABEZADO_DE_LA_CUENTA,
+  ENCABEZADO_DEL_NEGOCIO,
+} from "../contratos/pestana.ts";
 import { respuestaDeProblema } from "./problema.ts";
-
-export const ENCABEZADO_DE_LA_CUENTA = "x-coddvisor-cuenta";
-export const ENCABEZADO_DEL_NEGOCIO = "x-coddvisor-negocio";
 
 /** Una ruta, por su método (si falta, cualquiera) y su camino. */
 export interface Ruta {
@@ -27,6 +31,13 @@ export interface ReglasDeLaPestana {
   readonly libres: readonly Ruta[];
   /** Lo que es de la persona y no de un negocio: pide solo la cuenta. */
   readonly deLaPersona: readonly Ruta[];
+  /**
+   * Verdadero donde la pestaña puede no decir quién es (Talento, plan de R24,
+   * decisión 4): su web pide lo suyo a la vez que la cuenta, antes de saberlo.
+   * Se compara lo que llega, y sin ningún encabezado se pasa sin leer la
+   * sesión. Si falta, falso: los dos se exigen.
+   */
+  readonly soloSiLaDice?: boolean;
 }
 
 /** Las rutas de identidad que no son de un negocio: entrar, la cuenta, elegir el negocio, una invitación. */
@@ -61,17 +72,19 @@ export function exigirLaPestana(reglas: ReglasDeLaPestana): MiddlewareHandler {
       coincide(reglas.libres, metodo, camino)
     )
       return next();
+    const pideNegocio = !coincide(reglas.deLaPersona, metodo, camino);
+    const cuenta = c.req.header(ENCABEZADO_DE_LA_CUENTA) ?? "";
+    const negocio = pideNegocio ? (c.req.header(ENCABEZADO_DEL_NEGOCIO) ?? "") : "";
+    if (reglas.soloSiLaDice && cuenta === "" && negocio === "") return next();
     // Sin sesión, la ruta responde lo suyo (401): no hay pestaña que comparar.
     const s = await reglas.sesion(c.req.raw.headers);
     if (s === null) return next();
-    const pideNegocio = !coincide(reglas.deLaPersona, metodo, camino);
-    const cuenta = c.req.header(ENCABEZADO_DE_LA_CUENTA) ?? "";
-    const negocio = c.req.header(ENCABEZADO_DEL_NEGOCIO) ?? "";
-    if (cuenta === "" || (pideNegocio && negocio === ""))
+    if (!reglas.soloSiLaDice && (cuenta === "" || (pideNegocio && negocio === "")))
       return respuestaDeProblema(400, "identidad.errores.pestana_sin_datos");
-    if (cuenta !== s.cuenta) return respuestaDeProblema(409, "identidad.errores.otra_persona");
-    if (pideNegocio && negocio !== s.negocioActivo)
-      return respuestaDeProblema(409, "identidad.errores.otro_negocio_activo");
+    if (cuenta !== "" && cuenta !== s.cuenta)
+      return respuestaDeProblema(409, CLAVE_DE_OTRA_PERSONA);
+    if (negocio !== "" && negocio !== s.negocioActivo)
+      return respuestaDeProblema(409, CLAVE_DE_OTRO_NEGOCIO);
     return next();
   };
 }
