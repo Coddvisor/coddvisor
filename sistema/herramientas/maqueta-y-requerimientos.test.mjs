@@ -2606,6 +2606,29 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  caso('RF-TAL-43, R36: Mi cuenta trae «Apariencia» con negocio y sin él, y la página cambia al tocarla', {}, async () => {
+    const T = (clave) => TEXTOS[`talento.apariencia.${clave}`];
+    const faltas = [];
+    const tarjeta = () => nav.evaluar(() => {
+      const { plano } = globalThis.__ver, caja = document.querySelector('#principal [name="apariencia"]')?.closest('section');
+      return caja && { titulo: plano(caja.querySelector('h2').innerText), leyenda: plano(caja.querySelector('legend').textContent), opciones: [...caja.querySelectorAll('label')].map((l) => plano(l.innerText)), elegida: caja.querySelector('input:checked').value, ayuda: plano(caja.querySelector('p').innerText), tema: document.documentElement.dataset.tema, foco: document.activeElement.value };
+    });
+    for (const rol of ['persona', 'negocio']) for (const ancho of [COMPU, TELEFONO]) {
+      await abrir(rol, 'cuenta', { ancho });
+      const alAbrir = await tarjeta();
+      if (!alAbrir) { faltas.push(`${rol}, a ${ancho} px: Mi cuenta no trae «${T('titulo')}»`); continue; }
+      const { foco: _, ...dice } = alAbrir;
+      assert.deepEqual(dice, { titulo: T('titulo'), leyenda: T('leyenda'), opciones: [T('claro'), T('oscuro'), T('dispositivo')], elegida: 'claro', ayuda: T('claro_ayuda'), tema: 'claro' }, rol);
+      // El dispositivo de la prueba está en claro.
+      for (const [valor, tema] of [['oscuro', 'oscuro'], ['dispositivo', 'claro']]) {
+        await tocar(nav, `#principal label:has([name="apariencia"][value="${valor}"])`);
+        const { elegida, ayuda, tema: puesto, foco } = await tarjeta();
+        assert.deepEqual({ elegida, ayuda, puesto, foco }, { elegida: valor, ayuda: T(`${valor}_ayuda`), puesto: tema, foco: valor }, rol);
+      }
+    }
+    return faltas;
+  });
+
   test('R36: a quien ya entró, la portada del Inicio le muestra su tarjeta al lado del saludo, sin tapar nada', async () => {
     await abrir('persona', 'avisos');
     const cajas = await nav.evaluar(() => ['.portada-cap', '.portada-cap .portada-v__texto', '.portada-cap .flota'].map((s) => {

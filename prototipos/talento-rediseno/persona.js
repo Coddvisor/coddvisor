@@ -694,6 +694,7 @@
             ${salida}
           </div>
         </div>
+        ${apariencia()}
         ${escribanos()}
         ${olvidar}
       </div>`,
