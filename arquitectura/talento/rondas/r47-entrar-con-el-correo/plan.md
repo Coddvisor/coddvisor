@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
+Aprobó: FA, 2026-12-23
 
 Lo armó el subagente `arquitecto` con la especificación aprobada, las bases, el plan de
 «Correo y contraseña» del ERP y el código de `main` del 23-dic-2026 (`0f95618d`). Lo
