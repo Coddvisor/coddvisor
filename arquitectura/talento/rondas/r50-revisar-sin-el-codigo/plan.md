@@ -164,6 +164,11 @@ la regla.
   | R50, si es la última | Conserva lo que encuentre, con un caso de prueba por cada una |
 - **R39 llega antes o después.** Si su pantalla de mensajes ya está, T14 le suma el código. Si no,
   lo hace R39 en su T12, que ya lo dice.
+- **R49** (Coddvisor/coddvisor#749, por unir) deja cambiar desde el panel qué partes tiene cada rol.
+  No choca: el rol dice qué puede, y esta ronda, con qué se abre. Sus partes nuevas (`negocios`,
+  `configurar`) piden el código. En su tabla, `mensajes` va en la fila «Revisar avisos», y si
+  `negocios` se separa de `cola`, la solicitud que llegue segunda dice si esa lista se abre con
+  Google, como hoy. La segunda lo escribe.
 - **R44 nace con partes nuevas** (`sumar_al_equipo`) y RF-NEG-15 con `apps`: piden el código sin
   hacer nada, porque no están en la tabla.
 
