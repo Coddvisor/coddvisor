@@ -47,6 +47,7 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { dia, momento, numero } from "../formato.ts";
 import { resumenDeOpcion } from "../opciones.ts";
 import { ClaveParaLaApp } from "../piezas/clave-para-la-app.tsx";
+import { PrepararDeNuevo } from "../piezas/preparar-de-nuevo.tsx";
 import { raiz } from "./raiz.tsx";
 
 /** El motivo de entrada, si la pantalla lo conoce; uno nuevo no se confunde con otro. */
@@ -73,7 +74,8 @@ type Estado =
   | { paso: "fuera" }
   | { paso: "sin_la_cola" }
   | { paso: "anotar" }
-  | { paso: "codigo"; direccion: string | null }
+  // `pendiente`: preparó su app y todavía no la confirmó con un código; puede preparar otra.
+  | { paso: "codigo"; direccion: string | null; pendiente: boolean }
   | { paso: "cola"; cola: Cola; cat: Catalogos };
 
 async function estadoDelEquipo(): Promise<Estado> {
@@ -95,7 +97,7 @@ async function estadoDelEquipo(): Promise<Estado> {
     return { paso: "sin_la_cola" };
   return app.datos.situacion === "sin_anotar"
     ? { paso: "anotar" }
-    : { paso: "codigo", direccion: null };
+    : { paso: "codigo", direccion: null, pendiente: app.datos.situacion === "pendiente" };
 }
 
 // Lo que dice un caso ya resuelto, según la palabra con que terminó, que ya
@@ -124,9 +126,15 @@ const RESULTADO: Readonly<Record<Resuelto["situacion"], string>> = {
 
 function SegundoPaso({
   direccion,
+  pendiente,
+  preparando,
+  alPreparar,
   alTerminar,
 }: {
   direccion: string | null;
+  pendiente: boolean;
+  preparando: boolean;
+  alPreparar: () => void;
   alTerminar: () => Promise<void>;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -147,6 +155,10 @@ function SegundoPaso({
       ) : (
         <Parrafo>{texto("talento.equipo.segundo_paso_texto")}</Parrafo>
       )}
+      {pendiente && !direccion ? (
+        // La clave se muestra una sola vez: si recargó sin guardarla, sin esto no tenía salida.
+        <PrepararDeNuevo cargando={preparando} alPreparar={alPreparar} />
+      ) : null}
       <Formulario onSubmit={enviar}>
         <CampoDeTexto
           name="codigo"
@@ -173,12 +185,16 @@ function Equipo() {
 
   async function anotar() {
     setAnotando(true);
+    setError(null);
     const r = await pedir<{ direccion: string }>("/api/equipo/segundo-paso/app", {
       metodo: "POST",
     });
     setAnotando(false);
+    // La confirmó en otra pestaña: ya no se cambia, falta solo el código.
+    if (!r.ok && r.estado === 409)
+      return setEstado({ paso: "codigo", direccion: null, pendiente: false });
     if (!r.ok) return setError(texto(r.clave));
-    setEstado({ paso: "codigo", direccion: r.datos.direccion });
+    setEstado({ paso: "codigo", direccion: r.datos.direccion, pendiente: true });
   }
 
   return (
@@ -203,7 +219,12 @@ function Equipo() {
       ) : null}
       {estado.paso === "codigo" ? (
         <SegundoPaso
+          // Con otra clave empieza de cero: el código y el error eran de la anterior.
+          key={estado.direccion ?? ""}
           direccion={estado.direccion}
+          pendiente={estado.pendiente}
+          preparando={anotando}
+          alPreparar={anotar}
           alTerminar={async () => {
             setEstado(await estadoDelEquipo());
             await router.invalidate();
