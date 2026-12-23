@@ -74,7 +74,7 @@ function TarjetaDeApariencia() {
           const cual = APARIENCIAS.find((a) => a === valor);
           if (cual) elegir(cual);
         }}
-        ayuda={texto(`talento.apariencia.${elegida}_ayuda`)}
+        ayuda={guardada ? texto(`talento.apariencia.${elegida}_ayuda`) : undefined}
       />
       <Anuncio>
         {guardada ? null : (

@@ -118,6 +118,10 @@ test("RF-TAL-43: si el navegador no deja guardar, cambia igual y la tarjeta lo d
   await pildora(page, "oscuro").check();
   await expect.poll(() => seVe(page)).toBe("dark");
   await expect(aviso).toBeVisible();
+  // La tarjeta no se contradice: ya no dice que se guarda.
+  await expect(page.getByText(texto("talento.apariencia.oscuro_ayuda"))).toHaveCount(0);
+  await revisarReglasVisuales(page, "Apariencia, sin guardar");
+  await revisarConAxe(page, "Apariencia, sin guardar");
   // Sigue al pasar a otra página sin recargar.
   await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).click();
   await expect(page).toHaveURL(/\/abrir-negocio$/);

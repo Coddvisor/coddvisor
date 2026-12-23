@@ -40,6 +40,6 @@ solicitud 660 estén en `main`.
 - [x] T9 La tarjeta en la maqueta `prototipos/talento-rediseno/`. Necesita: T6.
   Cumple: EX-08. Hecho cuando: «Mi cuenta» de la maqueta la muestra y las
   pruebas de la maqueta pasan. (hecha por FA, 2026-12-23)
-- [ ] T10 La revisión de pantallas, a 375 y a 1280 px, en claro y en oscuro.
+- [x] T10 La revisión de pantallas, a 375 y a 1280 px, en claro y en oscuro.
   Necesita: T7, T8, T9. Cumple: EX-18. Hecho cuando: cada hallazgo está
-  corregido o anotado con su motivo.
+  corregido o anotado con su motivo. (hecha por FA, 2026-12-23)

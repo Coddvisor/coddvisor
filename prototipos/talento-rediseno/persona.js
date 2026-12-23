@@ -868,7 +868,8 @@
       C.toast('Documento guardado.');
     },
     'cv-subir': (el) => { const file = el.files[0]; el.value = ''; if (file) subirCv(file); },
-    apariencia: (el, e) => C.ponerTema(e.target.value),
+    // Pintar rehace la página: el foco vuelve a la elegida, para seguir con las flechas.
+    apariencia: (el, e) => { C.ponerTema(e.target.value); document.querySelector('[name="apariencia"]:checked')?.focus(); },
     'quien-ve': (el, e) => { C.E.ajustes.quien = e.target.value; C.render(); C.toast('Guardado.'); },
   });
   Object.assign(C.ENTRADAS, {
