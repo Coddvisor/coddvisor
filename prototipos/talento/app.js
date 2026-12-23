@@ -1266,7 +1266,7 @@
     else if (persona && activo && A.avisoQueEspera(a)) senal.push(etiquetaV('', 'rayo', VT.todaviaEspera));
     var guardado = !!(s.postulante && A.estaGuardado(s.postulante.id, a.id));
     return '<article class="av"' + (elegido ? ' aria-current="true"' : '') + '>' +
-      '<div class="av__pago"><b class="cifra">' + h(pg.monto) + '</b><span>' + h(pg.por) + '</span></div>' +
+      '<div class="av__pago"><b class="cifra">' + h(pg.monto) + '</b><span>' + h(pg.por).replace(/ (?=\S+$)/, '&nbsp;') + '</span></div>' +
       '<h3 class="av__puesto"><a href="#/aviso/' + a.id + '" data-aviso="' + a.id + '">' + h(a.titulo) + '</a></h3>' +
       (a.descripcion ? '<p class="av__resumen">' + h(a.descripcion) + '</p>' : '') +
       // La lista es pública y no dice qué negocio está detrás: su nombre sale al abrir el aviso (RF-TAL-07).

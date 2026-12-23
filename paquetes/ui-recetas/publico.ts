@@ -62,6 +62,7 @@ export {
   pildorasDeEnlaces,
   rotulo,
   soloEnElTelefono,
+  sugerencias,
   tabla,
   tarjeta,
   tarjetaConExtras,

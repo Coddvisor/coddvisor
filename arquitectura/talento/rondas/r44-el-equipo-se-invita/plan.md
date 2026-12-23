@@ -46,7 +46,9 @@ cuenta, y no podría entrar a leerlo.
    descartó: usar el pedido de acceso, que pide una cuenta; la invitación a un
    negocio, que pide un negocio; y una sola tabla con la del sistema, que lleva
    país, nota y plan. Se rompe si: «Dar acceso» llega primero. Entonces esta
-   ronda suma su columna y no crea ni la bandeja ni el paquete.
+   ronda suma su columna y no crea ni la bandeja ni el paquete. R47 («Entrar con
+   el correo y un código») también crea `paquetes/correo` si llega primero, sin
+   la bandeja: entonces T21 y T22 solo suman lo que falte.
 2. **Cada cambio cierra una fila del equipo y abre otra.** Se decidió: cambiar
    el rol o devolver el acceso abre una fila que dice de cuál viene. La fila que
    vio la pantalla sirve de versión: si ya se cerró, la segunda persona lee que
@@ -127,7 +129,7 @@ cuenta, y no podría entrar a leerlo.
 | S1 | La base y el primer administrador | Un administrador del repositorio nombra a quien administra |
 | S2 | El correo y las rutas | Nada a la vista: se prueba sola |
 | S3 | Las pantallas | La lista, el historial y corregir nombres. Quitar sirve para quien entró por un pedido: hoy todos son del piso, que no se mueve desde aquí |
-| S4 | Encender | Invitar, cambiar roles y devolver el acceso. Espera la primera entrega de «Estrenar el segundo paso» en `main` |
+| S4 | Encender | Invitar, cambiar roles y devolver el acceso. Espera las solicitudes 1 a 5 de «Estrenar el segundo paso» en `main` |
 
 ## Pruebas
 

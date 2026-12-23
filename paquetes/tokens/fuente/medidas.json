@@ -266,6 +266,13 @@
       },
       "$description": "El lado angosto de una página de dos columnas, 320 px."
     },
+    "suggestions": {
+      "$value": {
+        "value": 320,
+        "unit": "px"
+      },
+      "$description": "Lo más alto de la lista de un campo que sugiere, 320 px: seis opciones y parte de la siguiente, para que se vea que sigue."
+    },
     "master": {
       "$value": {
         "value": 420,

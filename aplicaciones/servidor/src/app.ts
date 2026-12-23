@@ -25,7 +25,12 @@ import type { Conexion } from "./conexion.ts";
 import { consultasPorPais } from "./consultas.ts";
 import type { Entorno } from "./entorno.ts";
 import { identificadoresPorPais } from "./identificadores.ts";
-import { DE_LA_PERSONA_EN_TALENTO, entradaDeTalento, LIBRES_DE_TALENTO } from "./talento.ts";
+import {
+  DE_LA_PERSONA_CON_SU_CUENTA,
+  DE_LA_PERSONA_EN_TALENTO,
+  entradaDeTalento,
+  LIBRES_DE_TALENTO,
+} from "./talento.ts";
 import { topeDelCuerpo } from "./tope-del-cuerpo.ts";
 
 export interface DependenciasDelServidor {
@@ -122,7 +127,7 @@ export function crearApp({
   // La persona y el negocio de la pestaña, si los dice (R24, decisión 4). Va
   // después del tope del cuerpo, que a veces cambia el pedido por otro: la
   // sesión que lee aquí es la misma que usa la ruta. Lo de la persona va con lo
-  // libre: tampoco compara quién es.
+  // libre: tampoco compara quién es, salvo escribirle a Coddvisor.
   const sesion = lectorDeSesion(auth);
   const sesionConNegocio = lectorConSuNegocio({ base: conexion, portero, leer: sesion });
   app.use(
@@ -130,7 +135,7 @@ export function crearApp({
     exigirLaPestana({
       sesion: sesionConNegocio,
       libres: [...LIBRES_DE_IDENTIDAD, ...LIBRES_DE_TALENTO, ...DE_LA_PERSONA_EN_TALENTO],
-      deLaPersona: [],
+      deLaPersona: DE_LA_PERSONA_CON_SU_CUENTA,
       soloSiLaDice: true,
     }),
   );

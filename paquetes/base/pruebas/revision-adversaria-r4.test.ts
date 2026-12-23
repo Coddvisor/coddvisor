@@ -51,7 +51,7 @@ const celularCon = (c: Caso, op: string) =>
     async () =>
       (
         await db.query<{ celular: string }>(
-          "select empleo.contacto_de_postulacion($1, $2) as celular",
+          "select celular from empleo.celular_de_postulacion($1, $2)",
           [op, c.id],
         )
       ).rows[0]?.celular,

@@ -153,6 +153,9 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV082":
       // La cuenta llegó a su tope de reportes del día: el detalle dice cuándo se libera.
       return con({ status: 429, clave: "talento.errores.tope_de_reportes" });
+    case "CV340":
+      // La cuenta llegó a su tope de mensajes a Coddvisor del día: el detalle dice cuándo se libera.
+      return con({ status: 429, clave: "talento.errores.tope_de_mensajes_a_coddvisor" });
     case "CV170":
       // La primera entrevista es por llamada: el negocio no es persona jurídica.
       return { status: 422, clave: "talento.errores.primera_entrevista_por_llamada" };
@@ -195,6 +198,12 @@ export function falloDeLaBase(e: unknown): Fallo | null {
     case "CV176":
       // La persona bloqueó a este negocio: no postula a sus avisos.
       return { status: 409, clave: "talento.errores.usted_bloqueo_al_negocio" };
+    case "CV193":
+      // Nadie postula ni publica sin aceptar los términos (RF-TAL-34): el detalle dice la versión que rige.
+      return con({ status: 409, clave: "talento.errores.faltan_terminos" });
+    case "CV194":
+      // La versión de los términos que se acepta no es la que rige: el detalle dice cuál.
+      return con({ status: 409, clave: "talento.errores.terminos_cambiaron" });
     case "CV040":
     case "CV041":
       // El país o el plan no tienen el dato con fecha que hace falta: no lo arregla quien publica.

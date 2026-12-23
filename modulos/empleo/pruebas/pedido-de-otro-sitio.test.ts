@@ -63,4 +63,46 @@ describe("RF-TAL-25: un pedido de otro sitio no lee con la sesión ni deja huell
     const r = await s.pedir("/api/equipo/talento/revisiones", equipo);
     assert.strictEqual(r.status, 200);
   });
+
+  it("RF-TAL-47, RF-TAL-25: un mensaje a Coddvisor no se lee, no se marca ni se envía desde otro sitio, y no deja huella", async () => {
+    await s.pg.exec(`
+      insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente)
+      values ('XA', 'pais.zona_horaria', '2000-01-01', 'texto', 'America/Lima', null, 'zona de prueba') on conflict do nothing`);
+    const quien = await s.persona();
+    const cuerpo = {
+      opId: crypto.randomUUID(),
+      pais: "XA",
+      asunto: "una_consulta",
+      texto: "Una consulta",
+    };
+    const envio = { metodo: "POST", cuerpo };
+    assert.strictEqual((await s.pedir("/api/talento/mensajes", quien, envio)).status, 201);
+    const id = (
+      await s.pg.query<{ id: string }>(
+        "select id from control.mensaje_a_coddvisor where cuenta_id = $1",
+        [quien.cuenta],
+      )
+    ).rows[0]?.id;
+    const antes = await lecturas(equipo.cuenta);
+    for (const sitio of ["cross-site", "same-site"]) {
+      const cabeceras = { "sec-fetch-site": sitio };
+      const ruta = `/api/equipo/talento/mensajes/${id}`;
+      for (const r of [
+        await s.pedir(ruta, equipo, { cabeceras }),
+        await s.pedir(`${ruta}/respondido`, equipo, { metodo: "POST", cabeceras }),
+        await s.pedir("/api/talento/mensajes", quien, { ...envio, cabeceras }),
+      ]) {
+        assert.strictEqual(r.status, 403, sitio);
+        assert.strictEqual(
+          ((await r.json()) as { clave: string }).clave,
+          "talento.errores.sin_sesion",
+        );
+      }
+    }
+    assert.strictEqual(await lecturas(equipo.cuenta), antes);
+    const control = await s.pedir(`/api/equipo/talento/mensajes/${id}`, equipo, {
+      cabeceras: { "sec-fetch-site": "same-origin" },
+    });
+    assert.strictEqual(control.status, 200);
+  });
 });

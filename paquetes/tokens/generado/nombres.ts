@@ -227,6 +227,7 @@ export const variables = [
   "--size-radio",
   "--size-sidebar",
   "--size-sidebar-collapsed",
+  "--size-suggestions",
   "--size-tabbar",
   "--size-table-first",
   "--size-table-header",

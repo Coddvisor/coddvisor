@@ -180,6 +180,11 @@ Ninguna: se aclararon el 8-dic-2026.
 - ¿El negocio puede terminar un aviso que se está corrigiendo sin volver a
   publicarlo? Sí, «Ya no lo voy a publicar», y quien esperaba recibe el
   cierre en ese momento. FE, 2026-12-08.
+- ¿Cómo se guarda el lugar en cada versión del aviso? Se guarda cuál local, y
+  el distrito se lee de ahí: copiarlo dejaría un dato personal en un libro que
+  no se corrige. «El lugar» es el distrito, lo único que lee quien postula:
+  pasar a otro local del mismo distrito no se anuncia, y corregir el distrito
+  de un mismo local lo cuenta R20. FA, 2026-12-23.
 - Deducido al planear, sin preguntar, y se confirma al aprobar el plan
   (2026-12-08):
   - lo aceptado incluye el puesto, las tareas y el lugar, no solo la opción:
