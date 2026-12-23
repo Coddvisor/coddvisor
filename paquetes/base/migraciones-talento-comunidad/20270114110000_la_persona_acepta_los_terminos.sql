@@ -68,7 +68,7 @@ begin
   return v_hecha;
 end
 $$;
-comment on function empleo.aceptar_terminos_de_persona(uuid, text, integer) is 'La persona abierta por el portero acepta la versión de los términos que rige en su parte y en ese país (RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Toma el candado de la persona, y su cuenta tiene que seguir activa (CV058). Aceptar otra vez no escribe nada: devuelve la misma aceptación (id, numero y aceptadoEn). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.';
+comment on function empleo.aceptar_terminos_de_persona(uuid, text, integer) is 'La persona abierta por el portero acepta la versión de los términos que rige en su parte y en ese país (RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Toma el candado de la persona, y su cuenta tiene que seguir activa (CV058). Aceptar otra vez no deja otra aceptación: devuelve la misma (id, numero y aceptadoEn). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.';
 revoke all on function empleo.aceptar_terminos_de_persona(uuid, text, integer) from public;
 select nucleo.preparar_puerta('empleo.aceptar_terminos_de_persona(uuid, text, integer)');
 grant execute on function empleo.aceptar_terminos_de_persona(uuid, text, integer) to coddvisor_app;

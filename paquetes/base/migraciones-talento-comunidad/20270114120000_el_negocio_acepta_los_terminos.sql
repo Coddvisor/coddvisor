@@ -46,6 +46,9 @@ begin
   insert into empleo.terminos_aceptados_por_negocio (tenant_id, id, terminos_version_id, parte, version_vigente_desde)
     values (v_tenant, nucleo.uuid_nuevo(), v_version.id, v_version.parte, v_version.vigente_desde)
     on conflict (tenant_id, terminos_version_id) do nothing;
+  -- Otra vez después de la última espera (la clave única): esto es un libro, y a
+  -- quien suspendieron mientras esperaba no puede quedar como quien aceptó.
+  perform empleo.revisar_permiso('talento.publicar_avisos', null);
   -- La suya o la de quien llegó antes: esta orden ya ve lo que el choque esperó.
   select a.id, a.creado_en into strict v_id, v_cuando from empleo.terminos_aceptados_por_negocio a
     where a.tenant_id = v_tenant and a.terminos_version_id = v_version.id;
@@ -54,7 +57,7 @@ begin
   return v_hecha;
 end
 $$;
-comment on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) is 'Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país, que tiene que ser el de una empresa suya (22023 si no; RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no escribe nada: devuelve la primera aceptación (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.';
+comment on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) is 'Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país, que tiene que ser el de una empresa suya (22023 si no; RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no deja otra aceptación: devuelve la primera (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.';
 revoke all on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) from public;
 select nucleo.preparar_puerta('empleo.aceptar_terminos_del_negocio(uuid, text, integer)');
 grant execute on function empleo.aceptar_terminos_del_negocio(uuid, text, integer) to coddvisor_app;

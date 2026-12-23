@@ -105,6 +105,31 @@ describe("RF-TAL-34: aceptar los términos a la vez", () => {
     expect(filas).toHaveLength(0);
   });
 
+  it("RF-TAL-34: tampoco la acepta quien fue suspendida mientras esperaba a otra que no terminó", async () => {
+    const g = await negocioEnZA();
+    const encargada = await integrante(t, g, "encargado");
+    // La dueña acepta y todavía no confirma: la encargada espera la misma clave única.
+    const duena = await t.b.dueno.reserve();
+    await duena`begin`;
+    await duena`select nucleo.firmar_contexto(${g.negocioId}::uuid, ${g.cuenta}::uuid)`;
+    await duena`select empleo.aceptar_terminos_del_negocio(gen_random_uuid(), 'ZA', 1)`;
+    const pedido = aceptar(encargada, "/api/talento/negocio/terminos/aceptar");
+    await t.esperarEsperas(1);
+    await t.dueno(
+      "update identidad.membresia set situacion = 'suspendida' where tenant_id = $1 and cuenta_id = $2",
+      [g.negocioId, encargada.cuenta],
+    );
+    // Lo de la dueña se deshace: se le cortó la conexión.
+    await duena`rollback`;
+    duena.release();
+    expect((await pedido).status).toBe(404);
+    const filas = await t.dueno(
+      "select 1 from empleo.terminos_aceptados_por_negocio where tenant_id = $1",
+      [g.negocioId],
+    );
+    expect(filas).toHaveLength(0);
+  });
+
   it("RF-TAL-34: la misma persona dos veces deja una sola", async () => {
     const p = await entrar(t);
     const candado = await t.b.dueno.reserve();

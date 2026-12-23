@@ -54,7 +54,8 @@ alter table empleo.terminos_aceptados add constraint terminos_aceptados_estado_y
   check (estado = case when olvidado_en is null then 'activo' else 'eliminado' end);
 create unique index terminos_aceptados_una_por_version on empleo.terminos_aceptados (cuenta_id, terminos_version_id)
   where cuenta_id is not null;
-create index terminos_aceptados_version on empleo.terminos_aceptados (terminos_version_id, parte, version_vigente_desde);
+-- Sin índice por la versión, aquí y en la del negocio: una versión no se borra
+-- ni cambia de llave, y ninguna consulta busca por ella.
 -- Qué versión aceptó no cambia.
 create trigger lo_aceptado_no_cambia before update of terminos_version_id, parte, version_vigente_desde
   on empleo.terminos_aceptados for each row

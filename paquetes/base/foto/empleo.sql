@@ -897,7 +897,6 @@ END))
 -- regla terminos_aceptados_ya_regia: CHECK ((creado_en >= version_vigente_desde))
 CREATE UNIQUE INDEX terminos_aceptados_pkey ON empleo.terminos_aceptados USING btree (id);
 CREATE UNIQUE INDEX terminos_aceptados_una_por_version ON empleo.terminos_aceptados USING btree (cuenta_id, terminos_version_id) WHERE (cuenta_id IS NOT NULL);
-CREATE INDEX terminos_aceptados_version ON empleo.terminos_aceptados USING btree (terminos_version_id, parte, version_vigente_desde);
 CREATE TRIGGER identidad BEFORE UPDATE OF id, cuenta_id ON empleo.terminos_aceptados FOR EACH ROW WHEN (((old.id IS DISTINCT FROM new.id) OR ((new.cuenta_id IS NOT NULL) AND (old.cuenta_id IS DISTINCT FROM new.cuenta_id)))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER lo_aceptado_no_cambia BEFORE UPDATE OF terminos_version_id, parte, version_vigente_desde ON empleo.terminos_aceptados FOR EACH ROW WHEN ((((old.terminos_version_id IS DISTINCT FROM new.terminos_version_id) OR (old.parte IS DISTINCT FROM new.parte)) OR (old.version_vigente_desde IS DISTINCT FROM new.version_vigente_desde))) EXECUTE FUNCTION nucleo.rechazar_cambio_de_identidad();
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON empleo.terminos_aceptados FOR EACH ROW EXECUTE FUNCTION nucleo.sellar_fila_de_persona();
@@ -1100,7 +1099,7 @@ end
 $function$
 ;
 
--- La persona abierta por el portero acepta la versión de los términos que rige en su parte y en ese país (RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Toma el candado de la persona, y su cuenta tiene que seguir activa (CV058). Aceptar otra vez no escribe nada: devuelve la misma aceptación (id, numero y aceptadoEn). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.
+-- La persona abierta por el portero acepta la versión de los términos que rige en su parte y en ese país (RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Toma el candado de la persona, y su cuenta tiene que seguir activa (CV058). Aceptar otra vez no deja otra aceptación: devuelve la misma (id, numero y aceptadoEn). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.aceptar_terminos_de_persona(p_op_id uuid, p_pais_codigo text, p_numero integer)
  RETURNS jsonb
@@ -1141,7 +1140,7 @@ end
 $function$
 ;
 
--- Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país, que tiene que ser el de una empresa suya (22023 si no; RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no escribe nada: devuelve la primera aceptación (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.
+-- Quien puede publicar por el negocio abierto por el portero (talento.publicar_avisos, en todo el negocio o en un local; CV044 si no) acepta por él la versión de los términos que rige en la parte del negocio y en ese país, que tiene que ser el de una empresa suya (22023 si no; RF-TAL-34). Otra versión, CV194, con la que rige en el detalle; sin ninguna que rija, CV070. Vale para todo el negocio y queda quién aceptó. Aceptar otra vez, la misma persona u otra, no deja otra aceptación: devuelve la primera (id, numero y aceptadoEn, sin quién). El mismo op_id repetido devuelve lo mismo aunque esa versión ya no rija; con otros datos, CV051.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.aceptar_terminos_del_negocio(p_op_id uuid, p_pais_codigo text, p_numero integer)
  RETURNS jsonb
@@ -1179,6 +1178,9 @@ begin
   insert into empleo.terminos_aceptados_por_negocio (tenant_id, id, terminos_version_id, parte, version_vigente_desde)
     values (v_tenant, nucleo.uuid_nuevo(), v_version.id, v_version.parte, v_version.vigente_desde)
     on conflict (tenant_id, terminos_version_id) do nothing;
+  -- Otra vez después de la última espera (la clave única): esto es un libro, y a
+  -- quien suspendieron mientras esperaba no puede quedar como quien aceptó.
+  perform empleo.revisar_permiso('talento.publicar_avisos', null);
   -- La suya o la de quien llegó antes: esta orden ya ve lo que el choque esperó.
   select a.id, a.creado_en into strict v_id, v_cuando from empleo.terminos_aceptados_por_negocio a
     where a.tenant_id = v_tenant and a.terminos_version_id = v_version.id;

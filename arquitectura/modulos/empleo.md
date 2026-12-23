@@ -764,7 +764,7 @@ textos del abogado.
   la versión que se acepta ya no rige, CV194
   (`talento.errores.terminos_cambiaron`). Los dos dicen en el detalle la que
   rige. Sin ninguna, 503.
-- **Aceptar otra vez no escribe nada.** Responde la misma aceptación. El mismo
+- **Aceptar otra vez no deja otra aceptación.** Responde la misma. El mismo
   `op_id`, repetido cuando esa versión ya no rige, responde lo que hizo.
 - **Antes de encenderlo falta, además de los textos** (lo encontró la revisión
   adversaria del 23-dic-2026):
@@ -774,7 +774,10 @@ textos del abogado.
     `anonimizar_vencidos` busca a quién olvidar solo entre los perfiles
     (RF-TAL-20);
   - cargar la versión 1 con una fecha que ya llegó: con una futura y el freno
-    puesto, nadie podría postular ni publicar hasta ese día.
+    puesto, nadie podría postular ni publicar hasta ese día;
+  - que la prueba del registro (T98) ponga un tope a las fechas futuras: una
+    versión cargada con el año equivocado no deja entrar otra antes que ella,
+    ni retirada.
 
 ## Lo que no hace
 
