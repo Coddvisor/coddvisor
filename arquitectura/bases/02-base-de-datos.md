@@ -505,6 +505,13 @@ vale el segundo paso, cuántos códigos equivocados aguanta y cuántos minutos s
 bloquea son datos de `identidad.regla` (para el equipo, los de su fila). Lo de
 arriba (aal2, CV224) es del sistema de `sistema/`.
 
+**Lo que falta en el monorepo nuevo.** La fase 2, que en `sistema/` va antes de
+cualquier ruta que invite, no se cumplió al sumar estas rutas: anotar la primera app
+pide solo una sesión abierta, y no está construido cómo quitar una app que ya vale. Lo
+cerrará RF-NEG-15 si se aprueba y se construye
+(`../funciones/2026-12-23-estrenar-el-segundo-paso/`). Deja fuera, a propósito, los
+códigos de respaldo. (Nota del 23-dic-2026.)
+
 ## Las puertas de la comunidad
 
 Las tablas comunes (el perfil y su proyección desde la etapa 1; lo publicado,

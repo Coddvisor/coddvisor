@@ -2,7 +2,8 @@
 // pantalla la usa y unir cuentas por correo ya está apagado
 // (accountLinking), pero la ruta de Better Auth seguía abierta: con la sesión
 // abierta respondía 200 y dejaba una verificación de entrada, con el correo de
-// la persona, que nunca se borra. Talento y el sistema montan la misma
+// la persona, que nunca se borraba (desde R32, lo de una entrada va en una
+// cookie y no en la base). Talento y el sistema montan la misma
 // identidad: la ruta no existe en ninguno de los dos (el sistema lo cubre
 // RF-NEG-01, como dice R32). Cada servidor se prueba sobre su base, la pública
 // y la del ERP. Si una función une cuentas a propósito (el plan
@@ -39,7 +40,7 @@ afterAll(async () => {
 const verificaciones = (en: Escenario) =>
   en.dueno<{ valor: string }>("select valor from control.verificacion");
 
-/** Pide unir otra cuenta de Google con la sesión abierta y dice qué quedó en la base. */
+/** Pide unir otra cuenta de Google con la sesión abierta y dice qué quedó en la base y en el navegador. */
 async function unirOtraCuenta(en: Escenario, n: Navegador, correo: string) {
   const antes = (await verificaciones(en)).length;
   const r = await n.pedir("/api/auth/link-social", {
@@ -51,6 +52,9 @@ async function unirOtraCuenta(en: Escenario, n: Navegador, correo: string) {
     estado: r.status,
     nuevas: despues.length - antes,
     conSuCorreo: despues.filter((v) => v.valor.includes(correo)).length,
+    // Desde R32 lo de una entrada va en su cookie: si la ruta volviera a abrirse,
+    // la base no lo mostraría y la cookie sí.
+    empezo: r.headers.getSetCookie().some((c) => c.includes(".oauth_state=")),
   };
 }
 
@@ -63,7 +67,12 @@ describe("RF-TAL-01: unir otra cuenta de Google no existe", () => {
     expect((await n.entrar(google, p)).status).toBe(302);
     expect(n.cookies.has(COOKIE)).toBe(true);
 
-    expect(await unirOtraCuenta(t, n, p.email)).toEqual({ estado: 404, nuevas: 0, conSuCorreo: 0 });
+    expect(await unirOtraCuenta(t, n, p.email)).toEqual({
+      estado: 404,
+      nuevas: 0,
+      conSuCorreo: 0,
+      empezo: false,
+    });
   });
 });
 
@@ -78,6 +87,7 @@ describe("RF-NEG-01: en el sistema tampoco existe unir otra cuenta de Google", (
       estado: 404,
       nuevas: 0,
       conSuCorreo: 0,
+      empezo: false,
     });
   });
 });

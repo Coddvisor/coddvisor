@@ -3,8 +3,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { Casilla } from "./Campos.tsx";
+import { Tarjeta } from "./Composicion.tsx";
 import { CopiarEnlace } from "./CopiarEnlace.tsx";
 import { Pastilla } from "./Estados.tsx";
+import { IconoEnviar, IconoTienda, IconoUsuario } from "./Iconos.tsx";
 import { ListaDeFilas } from "./ListaDeFilas.tsx";
 import { PanelLateral } from "./PanelLateral.tsx";
 
@@ -77,6 +79,38 @@ export const ConUnaElegida: StoryObj<typeof ListaDeFilas> = {
       },
     ],
   },
+};
+/** Los accesos a otras pantallas, dentro de una tarjeta: cada fila se toca entera y lleva su flecha. */
+export const Accesos: StoryObj<typeof ListaDeFilas> = {
+  render: () => (
+    <Tarjeta titulo="Si busca trabajo">
+      <ListaDeFilas
+        forma="accesos"
+        nombre="Si busca trabajo"
+        filas={[
+          { id: "1", titulo: "Mi perfil", href: "#perfil", icono: <IconoUsuario /> },
+          { id: "2", titulo: "Mis postulaciones", href: "#postulaciones", icono: <IconoEnviar /> },
+        ]}
+      />
+    </Tarjeta>
+  ),
+};
+export const AccesosConNombreLargo: StoryObj<typeof ListaDeFilas> = {
+  render: () => (
+    <ListaDeFilas
+      forma="accesos"
+      nombre="Su negocio"
+      filas={[
+        {
+          id: "1",
+          titulo: "Restaurante y pollería Los Hermanos Quispe Huamán de San Juan de Lurigancho",
+          href: "#negocio",
+          icono: <IconoTienda />,
+          detalles: ["Con un dato debajo"],
+        },
+      ]}
+    />
+  ),
 };
 export const UnPanelLateral: StoryObj<typeof PanelLateral> = {
   render: () => (

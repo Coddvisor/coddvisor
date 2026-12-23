@@ -36,11 +36,13 @@ interface Entrada {
    * una dirección que empieza con esto, o se queda en ella si el enrutador todavía no tiene la nueva.
    */
   readonly llevaA?: string;
+  /** La página pone su portada oscura, con la franja al pie; en las demás, la franja es la de la cabecera. */
+  readonly portada?: true;
 }
 
 /** Cada ruta del enrutador. Una ruta que falte aquí frena `src/rutas-por-quien.test.ts`. */
 export const DONDE: Readonly<Record<string, Entrada>> = {
-  "/": { quien: ["visita", "persona"] },
+  "/": { quien: ["visita", "persona"], portada: true },
   "/entrar": { quien: ["visita"] },
   "/para-negocios": { quien: ["visita"] },
   "/invitacion": { quien: ["visita"] },
@@ -70,7 +72,11 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
  * Lo que falta o sobra entre las rutas del enrutador y esta tabla. Vacío si coinciden. Cada falta dice qué
  * hacer, para que quien agrega una ruta sepa dónde.
  */
-export function faltasDeLaTabla(caminosDelEnrutador: readonly string[]): string[] {
+export function faltasDeLaTabla(
+  caminosDelEnrutador: readonly string[],
+  /** Los que ponen su portada, según lo que declara cada ruta. */
+  conPortada: readonly string[] = Object.keys(DONDE).filter((c) => DONDE[c]?.portada),
+): string[] {
   const sinDeclarar = caminosDelEnrutador
     .filter((c) => !(c in DONDE))
     .map(
@@ -87,5 +93,8 @@ export function faltasDeLaTabla(caminosDelEnrutador: readonly string[]): string[
   const sinParametro = caminosDelEnrutador
     .filter((c) => c in DONDE && c.includes("$") && !(c in IDENTIFICADOR))
     .map((c) => `${c}: lleva un parámetro y no está en IDENTIFICADOR`);
-  return [...sinDeclarar, ...sobran, ...sobranIdentificadores, ...sinParametro];
+  const portadas = caminosDelEnrutador
+    .filter((c) => c in DONDE && conPortada.includes(c) !== (DONDE[c]?.portada === true))
+    .map((c) => `${c}: su portada en DONDE no es la que declara la ruta`);
+  return [...sinDeclarar, ...sobran, ...sobranIdentificadores, ...sinParametro, ...portadas];
 }

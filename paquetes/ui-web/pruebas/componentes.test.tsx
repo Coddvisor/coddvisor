@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { confirmacion, marco, pagina, panelLateral } from "@coddvisor/ui-recetas";
-import type { MouseEvent } from "react";
+import { isValidElement, type MouseEvent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
@@ -16,6 +16,7 @@ import {
   BarraDeAccion,
   BarraDeAvance,
   Boton,
+  BotonEnlace,
   CampoDeTexto,
   Casilla,
   Cifra,
@@ -28,7 +29,11 @@ import {
   Encabezado,
   GrupoDeCasillas,
   IconoEntrar,
+  IconoEnviar,
+  IconoLibro,
   IconoMaletin,
+  IconoSalir,
+  IconoUsuario,
   Iniciales,
   LineaDeTiempo,
   ListaDeDatos,
@@ -53,6 +58,21 @@ import { esClicSimple } from "../src/navegacion.tsx";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
 
+/** Lo que hace discreto a un botón o a un enlace (EX-18, R36): 48 px de alto, su ícono y nada de subrayado. */
+function esDiscreto(h: string, palabra: string) {
+  const control = new RegExp(`<(a|button)[^>]*>(?:(?!</\\1>).)*${palabra}</\\1>`, "s").exec(h)?.[0];
+  assert.isString(control, `no hay un botón ni un enlace «${palabra}»`);
+  const clases = (/class="([^"]*)"/.exec(control as string)?.[1] ?? "")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&gt;", ">")
+    .split(/\s+/);
+  assert.include(clases, "min-h-control", palabra);
+  assert.include(clases, "no-underline", palabra);
+  assert.notMatch(clases.join(" "), /(?:^|[\s:])underline(?:\s|$)/, palabra);
+  assert.include(clases, "[&>svg]:size-icon-md", palabra);
+  assert.match(control as string, /^<[^>]+><svg[^>]*aria-hidden="true"/, `${palabra}: su ícono`);
+}
+
 describe("ui-web: los componentes del catálogo", () => {
   it("RF-TAL-19: el Marco dice el nombre completo, la línea fija y el enlace al libro, en sus regiones", () => {
     const h = html(
@@ -61,7 +81,13 @@ describe("ui-web: los componentes del catálogo", () => {
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
         textoSaltar="Ir al contenido"
         hrefInicio="/"
-        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "https://libro.example/" }]}
+        enlacesDelPie={[
+          {
+            texto: "Libro de reclamaciones",
+            href: "https://libro.example/",
+            icono: <IconoLibro />,
+          },
+        ]}
       >
         <Titulo>Inicio</Titulo>
       </Marco>,
@@ -69,7 +95,10 @@ describe("ui-web: los componentes del catálogo", () => {
     // Los dos en la cabecera; desde R12, la línea privada va primero, en su fila delgada (decisión 14).
     assert.match(h, /<header[^>]*>.*Servicio privado de Coddvisor.*Coddvisor Talento.*<\/header>/s);
     assert.match(h, /<main[^>]*id="contenido"[^>]*>.*<h1[^>]*>Inicio<\/h1>/s);
-    assert.match(h, /<footer[^>]*>.*href="https:\/\/libro.example\/"[^>]*>Libro de reclamaciones/s);
+    assert.match(
+      h,
+      /<footer[^>]*>.*href="https:\/\/libro.example\/"[^>]*>.*Libro de reclamaciones/s,
+    );
   });
 
   // El marco nuevo (R12): nacieron como falla esperada en T22, y T27 les quitó la marca.
@@ -83,7 +112,13 @@ describe("ui-web: los componentes del catálogo", () => {
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
         textoSaltar="Ir al contenido"
         hrefInicio="/"
-        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "https://libro.example/" }]}
+        enlacesDelPie={[
+          {
+            texto: "Libro de reclamaciones",
+            href: "https://libro.example/",
+            icono: <IconoLibro />,
+          },
+        ]}
       >
         {hijos}
       </Marco>,
@@ -122,6 +157,8 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<footer[^>]*data-tema="oscuro"[^>]*>.*href="https:\/\/libro.example\/"[^>]*>.*Libro de reclamaciones/s,
     );
+    // Es un botón discreto (R36): con su ícono y sin subrayado.
+    esDiscreto(/<footer.*<\/footer>/s.exec(h)?.[0] ?? "", "Libro de reclamaciones");
   });
 
   it("EX-17: bajo la cabecera va la franja, con sus siete papeles de color en orden", () => {
@@ -376,6 +413,50 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(h, 'role="menu');
   });
 
+  it("EX-18, EX-08: el botón discreto mide 48 px, lleva su ícono y no va subrayado ni con relleno, como botón y como enlace", () => {
+    const boton = html(
+      <Boton intent="discreto" icono={<IconoSalir />}>
+        Salir de su cuenta
+      </Boton>,
+    );
+    const enlace = html(
+      <BotonEnlace intent="discreto" icono={<IconoLibro />} href="/libro">
+        Libro de reclamaciones
+      </BotonEnlace>,
+    );
+    esDiscreto(boton, "Salir de su cuenta");
+    esDiscreto(enlace, "Libro de reclamaciones");
+    for (const h of [boton, enlace]) {
+      assert.include(h, "bg-transparent");
+      // No compite con el principal ni con el tonal, y no se pinta como un enlace dentro de una frase.
+      assert.notMatch(h, /\b(?:bg-primary|bg-secondary|text-link)\b/);
+    }
+  });
+
+  it("EX-18: el botón discreto no se puede escribir sin su ícono, que es lo que dice que se toca, ni a todo el ancho", () => {
+    // Lo frena el compilador (`tipos`): si un día dejara de hacerlo, sobraría la marca y la revisión fallaría.
+    // Con el enlace del enrutador no lo ve: eso lo mira herramientas/pantallas-sin-estilos.test.ts.
+    // @ts-expect-error El discreto sin ícono no existe.
+    const sinIcono = <Boton intent="discreto">Salir</Boton>;
+    const enlaceSinIcono = (
+      // @ts-expect-error Tampoco como enlace.
+      <BotonEnlace intent="discreto" href="/libro">
+        Libro
+      </BotonEnlace>
+    );
+    const aTodoElAncho = (
+      // @ts-expect-error Ni a todo el ancho: mide lo de su palabra.
+      <Boton intent="discreto" ancho="completo" icono={<IconoSalir />}>
+        Salir
+      </Boton>
+    );
+    assert.isObject(sinIcono);
+    assert.isObject(enlaceSinIcono);
+    assert.isObject(aTodoElAncho);
+    // Los demás siguen con su ícono opcional.
+    assert.isObject(<Boton intent="enlace">Cancelar</Boton>);
+  });
+
   it("EX-08, EX-10: el encabezado lleva «Volver» antes del título, el título, su bajada y sus acciones", () => {
     const h = html(
       <Encabezado
@@ -389,8 +470,9 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<a[^>]*href="\/cuenta"[^>]*>.*Volver a su cuenta<\/a>.*<h1[^>]*>Mis avisos<\/h1>.*<p[^>]*>Lo que publicó su negocio.<\/p>/s,
     );
-    // «Volver» es un enlace: va subrayado (EX-18), con su ícono decorativo.
-    assert.match(h, /<a[^>]*class="[^"]*underline[^"]*"[^>]*><svg[^>]*aria-hidden="true"/);
+    // «Volver» es un botón discreto (R36; antes, un enlace subrayado): se reconoce por su ícono decorativo.
+    assert.match(h, /<a[^>]*href="\/cuenta"[^>]*><svg[^>]*aria-hidden="true"/);
+    esDiscreto(h, "Volver a su cuenta");
     assert.include(h, "Invitar");
     assert.notInclude(h, "data-tema");
     // Sin volver ni bajada, solo el título.
@@ -399,21 +481,46 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(solo, "<p");
   });
 
-  it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada", () => {
-    const h = html(
-      <Encabezado portada titulo="Trabajos cerca de usted" bajada="Sin pagar nada." />,
-    );
-    assert.match(h, /^<div[^>]*data-tema="oscuro"[^>]*class="[^"]*bg-card/);
-    assert.match(
-      h,
-      /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
-    );
+  it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada, baja y alta", () => {
+    const textos = { titulo: "Trabajos cerca de usted", bajada: "Sin pagar nada." };
+    for (const [portada, nodo] of [
+      ["baja", <Encabezado key="baja" portada="baja" {...textos} />],
+      ["alta", <Encabezado key="alta" portada="alta" {...textos} />],
+    ] as const) {
+      const h = html(nodo);
+      assert.match(
+        h,
+        new RegExp(
+          `^<div data-portada="${portada}"[^>]*><div[^>]*data-tema="oscuro"[^>]*class="[^"]*bg-card`,
+        ),
+      );
+      assert.match(
+        h,
+        /<h1[^>]*class="[^"]*desktop:text-h1-wide[^"]*"[^>]*>Trabajos cerca de usted<\/h1>/,
+      );
+      assert.match(h, /<p[^>]*>Sin pagar nada\.<\/p>/);
+    }
+  });
+
+  it("EX-08, RF-TAL-19: una portada no se puede escribir sin su bajada, la línea que dice de qué trata la página", () => {
+    // Lo frena el compilador (`tipos`), como al botón discreto sin su ícono.
+    // @ts-expect-error La baja, sin bajada.
+    const baja = <Encabezado portada="baja" titulo="Mi cuenta" />;
+    // @ts-expect-error La alta, sin bajada.
+    const alta = <Encabezado portada="alta" titulo="Trabajos" />;
+    // @ts-expect-error La de una persona, sin su dato.
+    const dePersona = <Encabezado portada="baja" titulo="Mi cuenta" persona="Ana Flores Rojas" />;
+    // @ts-expect-error Ni con una bajada que puede no llegar: quien la arma dice qué va en su lugar.
+    const talVez = <Encabezado portada="baja" titulo="Mi cuenta" bajada={undefined} />;
+    for (const nodo of [baja, alta, dePersona, talVez]) assert.isObject(nodo);
+    // Sin portada, la bajada es opcional.
+    assert.isObject(<Encabezado titulo="Mi cuenta" />);
   });
 
   it("EX-08, EX-17: la portada lleva su rótulo arriba del título, en la letra de máquina, y sin rótulo no deja nada", () => {
     const h = html(
       <Encabezado
-        portada
+        portada="alta"
         antetitulo="Muestre su talento"
         titulo="Trabajos cerca de usted"
         bajada="Sin pagar nada."
@@ -423,17 +530,124 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<p[^>]*class="[^"]*font-mono[^"]*uppercase[^"]*"[^>]*>Muestre su talento<\/p>.*<h1/s,
     );
-    assert.notInclude(html(<Encabezado portada titulo="Trabajos" />), "uppercase");
+    assert.notInclude(
+      html(<Encabezado portada="alta" titulo="Trabajos" bajada="Sin pagar nada." />),
+      "uppercase",
+    );
   });
 
-  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, angosta, de entrar o la columna de hoy", () => {
-    const ancho = (a: "ancha" | "angosta" | "entrar" | "columna") =>
+  it("EX-17, RF-TAL-19: la franja de siete papeles cierra la portada por abajo, fuera del bloque oscuro, para que su línea siga el modo de la página", () => {
+    const h = html(<Encabezado portada="baja" titulo="Quienes postulan" bajada="Su aviso." />);
+    const papeles = [...h.matchAll(/bg-brand-stripe-(\d)/g)].map((m) => m[1]);
+    assert.deepEqual(papeles, ["1", "2", "3", "4", "5", "6", "7"]);
+    // El bloque oscuro se cierra antes de la franja, que es lo último y solo decora.
+    assert.match(
+      h,
+      /Su aviso\.<\/p>(?:<\/div>){3}<div aria-hidden="true" class="[^"]*border-brand-stripe-line/,
+    );
+    assert.notInclude(html(<Encabezado titulo="Quienes postulan" />), "bg-brand-stripe");
+  });
+
+  it("RF-TAL-19, EX-17: con una portada en la página, la cabecera suelta su franja, para que haya una sola", () => {
+    // La cabecera la esconde sola, con lo que hay en la página: nadie se lo avisa (`:has()`).
+    const h = marcoNuevo(
+      <Encabezado portada="baja" titulo="Quienes postulan" bajada="Su aviso." />,
+    );
+    const franja = /<header.*?(<div aria-hidden="true"[^>]*>)<span[^>]*bg-brand-stripe-1/s.exec(h);
+    // React escapa las comillas de la clase. Una portada que React escondió no cuenta (marco.e2e.ts lo mide).
+    assert.include(
+      (franja?.[1] ?? "").replaceAll("&#x27;", "'"),
+      "group-has-[[data-portada]:not([style*='none'])]/marco:hidden",
+    );
+    assert.match(h, /<div[^>]*class="group\/marco /);
+  });
+
+  it("EX-08, EX-18, EX-22: el título de la portada de una persona es el de la página; debajo, su nombre y su dato, con sus iniciales, que no se anuncian", () => {
+    const h = html(
+      <Encabezado
+        portada="baja"
+        persona="Ana Flores Rojas"
+        titulo="Mi cuenta"
+        bajada="ana@ejemplo.pe"
+      />,
+    );
+    assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>AF<\/span>/);
+    // Del h1 salen el nombre de la pestaña y el foco (aplicaciones/talento, pagina-abierta.ts): con el nombre de
+    // la persona ahí, quedaría en el historial de un equipo prestado.
+    assert.match(
+      h,
+      /<h1[^>]*>Mi cuenta<\/h1><p[^>]*class="[^"]*text-h1[^"]*"[^>]*>Ana Flores Rojas<\/p>.*<p[^>]*>ana@ejemplo\.pe<\/p>/s,
+    );
+    // El nombre no va en el tamaño del título de una portada: no es un anuncio, es quién es.
+    assert.notInclude(h, "text-h1-wide");
+    assert.notInclude(h, "uppercase");
+  });
+
+  it("EX-08: la portada alta lleva a un lado lo que explica la página, después del título y sus botones", () => {
+    const h = html(
+      <Encabezado
+        portada="alta"
+        titulo="Encuentre gente para su negocio."
+        bajada="Registre su negocio."
+        acciones={<Boton>Entrar</Boton>}
+        lado={<p>Tres pasos</p>}
+      />,
+    );
+    assert.match(h, /<\/h1>.*Registre su negocio\..*Entrar<\/button>.*<p>Tres pasos<\/p>/s);
+  });
+
+  it("EX-08, EX-17: la página toma su ancho de una medida con nombre: ancha, común, angosta, de entrar o la columna de hoy", () => {
+    const ancho = (a: "ancha" | "comun" | "angosta" | "entrar" | "columna") =>
       /max-w-([a-z-]+)/.exec(html(<Pagina ancho={a}>Texto</Pagina>))?.[1];
     assert.strictEqual(ancho("ancha"), "content-wide");
+    assert.strictEqual(ancho("comun"), "content-common");
     assert.strictEqual(ancho("angosta"), "content-narrow");
     assert.strictEqual(ancho("entrar"), "content-entry");
     assert.strictEqual(ancho("columna"), "column");
     assert.match(html(<Pagina ancho="ancha">Texto</Pagina>), /^<div[^>]*>Texto<\/div>$/);
+  });
+
+  it("EX-08: una página dentro de otra no suma sus márgenes: lo que falla o carga se pone en su página sin saber si ya hay una", () => {
+    assert.strictEqual(
+      html(
+        <Pagina ancho="ancha">
+          <Pagina ancho="columna">
+            <p>Texto</p>
+          </Pagina>
+        </Pagina>,
+      ),
+      html(
+        <Pagina ancho="ancha">
+          <p>Texto</p>
+        </Pagina>,
+      ),
+    );
+  });
+
+  it("EX-26, EX-17: la cabecera, el pie y la portada siguen el ancho común de la página, y ningún otro", () => {
+    const anchos = (ancho: PropsDelMarco["ancho"]) => {
+      const h = html(
+        <Marco
+          nombre="Coddvisor Talento"
+          lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
+          textoSaltar="Ir al contenido"
+          hrefInicio="/"
+          enlacesDelPie={[]}
+          ancho={ancho}
+        >
+          <Encabezado portada="baja" titulo="Mi cuenta" bajada="ana@ejemplo.pe" />
+        </Marco>,
+      );
+      return {
+        comun: /^<div data-ancho="comun"/.test(h),
+        // La línea privada, la firma, la portada y el pie: los cuatro con la misma regla.
+        cajas: [...h.matchAll(/group-data-\[ancho=comun\]\/marco:max-w-content-common/g)].length,
+      };
+    };
+    assert.deepEqual(anchos("comun"), { comun: true, cajas: 4 });
+    // Una página de entrar o angosta va bajo la cabecera de siempre: solo la común la angosta.
+    for (const otro of ["ancha", "angosta", "entrar", "columna", undefined] as const)
+      assert.deepEqual(anchos(otro), { comun: false, cajas: 4 });
   });
 
   // El marco con su menú (R12, T28): el menú del lado, la cuenta y la barra de abajo del teléfono.
@@ -719,6 +933,74 @@ describe("ui-web: los componentes del catálogo", () => {
       /^<p[^>]*><span[^>]*>S\/ 1,130.00<\/span><span[^>]*>al mes<\/span><\/p>$/,
     );
     assert.notInclude(html(<Cifra numero="S/ 60.00" />), "al mes");
+  });
+
+  it("EX-08: con partes, solo los enteros van en grande; la moneda y los decimales, chicos, y el orden es el que llega", () => {
+    const SOLES = [
+      { tipo: "simbolo", texto: "S/" },
+      { tipo: "espacio", texto: " " },
+      { tipo: "entero", texto: "1,130" },
+      { tipo: "fraccion", texto: ".00" },
+    ] as const;
+    // La moneda puede ir detrás de la cifra: la pieza no la supone delante.
+    const DETRAS = [
+      { tipo: "signo", texto: "-" },
+      { tipo: "entero", texto: "1.130" },
+      { tipo: "fraccion", texto: ",00" },
+      { tipo: "espacio", texto: " " },
+      { tipo: "simbolo", texto: "€" },
+    ] as const;
+    for (const [partes, entero, chico] of [
+      [SOLES, "S/ 1,130.00", "S/ .00"],
+      [DETRAS, "-1.130,00 €", ",00 €"],
+    ] as const) {
+      const h = html(<Cifra numero={partes} unidad="al mes" />);
+      // Quien la oye o la copia lee el importe entero, y luego su unidad.
+      assert.strictEqual(h.replace(/<[^>]+>/g, "|").replace(/\|+/g, ""), `${entero}al mes`);
+      const chicas = [...h.matchAll(/<span class="[^"]*text-small[^"]*">([^<]*)<\/span>/g)]
+        .map((m) => m[1])
+        .filter((t) => t !== "al mes")
+        .join("");
+      assert.strictEqual(chicas, chico);
+    }
+  });
+
+  it("EX-08: una cifra con dos espacios, como «- 60,00 €», no repite la llave de ninguna de sus partes", () => {
+    // El formato de un país puede separar el signo y la moneda. Con una llave repetida, React puede repetir u
+    // omitir un pedazo del importe al actualizarlo; dibujado una sola vez, como aquí, no se ve.
+    const partes = [
+      { tipo: "signo", texto: "-" },
+      { tipo: "espacio", texto: "\u00a0" },
+      { tipo: "entero", texto: "60" },
+      { tipo: "fraccion", texto: ",00" },
+      { tipo: "espacio", texto: "\u00a0" },
+      { tipo: "simbolo", texto: "€" },
+    ] as const;
+    const llavesDe = (nodo: React.ReactNode): (string | null)[][] => {
+      if (Array.isArray(nodo))
+        return [
+          nodo.flatMap((n) => (isValidElement(n) ? [n.key] : [])),
+          ...nodo.flatMap((n) => llavesDe(n)),
+        ];
+      return isValidElement<{ children?: React.ReactNode }>(nodo)
+        ? llavesDe(nodo.props.children)
+        : [];
+    };
+    const conLlave = llavesDe(Cifra({ numero: partes })).map((ls) => ls.filter((l) => l !== null));
+    assert.lengthOf(conLlave.flat(), 4);
+    for (const llaves of conLlave) assert.lengthOf(new Set(llaves), llaves.length, llaves.join());
+    assert.include(html(<Cifra numero={partes} />).replace(/<[^>]+>/g, ""), "-\u00a060,00\u00a0€");
+  });
+
+  it("EX-08, EX-17: la cifra va en tres tamaños, que ya existen, y sin decirlo es la grande", () => {
+    const caja = (h: string) => /^<p class="([^"]*)"/.exec(h)?.[1]?.split(/\s+/) ?? [];
+    const letra = { chica: "text-card-title-wide", mediana: "text-h2", grande: "text-figure" };
+    for (const [tamano, clase] of Object.entries(letra))
+      assert.include(
+        caja(html(<Cifra numero="S/ 60.00" tamano={tamano as keyof typeof letra} />)),
+        clase,
+      );
+    assert.include(caja(html(<Cifra numero="S/ 60.00" />)), letra.grande);
   });
 
   // Como en coddvisor.com (17-dic-2026): el importe va en la letra del texto, en negrita; la de máquina
@@ -1231,6 +1513,42 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /Esperando respuesta.*Lo que sigue: el negocio le responde\.<\/[a-z]+><\/li>/s);
     // Lo que va encima del enlace (un botón o un enlace) se sigue tocando aparte.
     assert.match(h, /\[&amp;_a\]:relative|\[&_a\]:relative/);
+  });
+
+  it("EX-08, EX-18: una lista de accesos lleva su ícono, su nombre y su flecha en cada fila, sin caja propia, y solo se lee el nombre", () => {
+    const h = html(
+      <ListaDeFilas
+        forma="accesos"
+        nombre="Si busca trabajo"
+        filas={[
+          { id: "perfil", titulo: "Mi perfil", href: "/perfil", icono: <IconoUsuario /> },
+          {
+            id: "postulaciones",
+            titulo: "Mis postulaciones",
+            href: "/mis-postulaciones",
+            icono: <IconoEnviar />,
+          },
+        ]}
+      />,
+    );
+    assert.match(h, /<ul[^>]*aria-label="Si busca trabajo"/);
+    const filas = [...h.matchAll(/<li.*?<\/li>/gs)].map((m) => m[0]);
+    assert.lengthOf(filas, 2);
+    assert.match(
+      filas[0] ?? "",
+      /data-icono="usuario".*<a[^>]*href="\/perfil"[^>]*>Mi perfil<\/a>.*data-icono="ir"/s,
+    );
+    for (const [svg] of h.matchAll(/<svg[^>]*>/g)) assert.include(svg, 'aria-hidden="true"');
+    // Va dentro de una tarjeta: no repite su borde ni su fondo. Y no es un enlace suelto subrayado (EX-18).
+    assert.notMatch(/<ul[^>]*>/.exec(h)?.[0] ?? "", /bg-card|rounded-card/);
+    const clases = (/<a[^>]*class="([^"]*)"/.exec(h)?.[1] ?? "").split(/\s+/);
+    assert.include(clases, "no-underline");
+    assert.include(clases, "min-h-control");
+    // Las demás listas no ganan una flecha: las ven otras pantallas.
+    assert.notInclude(
+      html(<ListaDeFilas nombre="Otra" filas={[{ id: "a", titulo: "Una", href: "/a" }]} />),
+      'data-icono="ir"',
+    );
   });
 
   it("RF-TAL-18: el panel lateral solo existe abierto, nombrado por su título, con «Cerrar» y sin botón ámbar ni sombra", () => {
