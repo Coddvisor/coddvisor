@@ -773,9 +773,9 @@ small { font-size: var(--t-label); }
   .marca-nombre, .marca-producto { position: relative; top: calc(var(--alto-marca) * -2.28 / 64); margin-left: 6px; font-size: var(--t-body); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
   .marca-nombre + .marca-producto { margin-left: .25em; }
   .cab-v__fin .btn span { display: none; }
-  /* Cada botón mide 48 de ancho y, solo si no caben (cuatro y el nombre en 360 px), se angosta hasta 40. */
-  .cab-v__fin { gap: 0; flex: 0 1 auto; min-width: 0; }
-  .cab-v__fin .btn, .cab-v__fin .btn-ico { width: var(--alto-control); min-width: 40px; flex-shrink: 1; padding: 0; }
+  /* Cada botón mide 48 de ancho y no se angosta: el que no cabe se deja a la barra de abajo («En un teléfono angosto»). */
+  .cab-v__fin { gap: 0; }
+  .cab-v__fin .btn, .cab-v__fin .btn-ico { width: var(--alto-control); flex: none; padding: 0; }
   .pie-v__dentro { padding: var(--s-5) var(--s-4); flex-direction: column; align-items: flex-start; gap: var(--s-3); }
   .pie-v__dentro .fin { margin-left: 0; }
   .pagina { padding: var(--s-4) var(--s-4) var(--s-6); gap: var(--s-4); }
@@ -1253,12 +1253,18 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .det-cap .pie-det { margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
   .postulan-acciones { justify-content: space-between; }
 }
-/* En un teléfono muy angosto, la cuenta se abre desde la barra de abajo: arriba queda lugar para la firma. La línea
-   de servicio privado toma dos renglones, y cada pestaña mide lo que su palabra. */
+/* En un teléfono angosto la cabecera muestra menos botones, nunca más chicos (EX-18). Primero sale la cuenta, que está
+   en la barra de abajo: con cuatro botones (quien contrata) no cabe en menos de 400 px, y con tres, en menos de 360.
+   Ahí quien contrata tampoco lleva «Buscar»: lo que encuentra ya está en la barra y en la cuenta. La línea de
+   servicio privado toma dos renglones, y cada pestaña mide lo que su palabra. */
+@container app (max-width: 399px) {
+  .cab-v__fin:has(> .btn-publicar) > [data-accion="menu-cuenta"] { display: none; }
+}
 @container app (max-width: 359px) {
-  .shell-cap .cab-v__fin > [data-accion="menu-cuenta"] { display: none; }
+  .cab-v__fin:has(> [data-accion="novedades"]) > [data-accion="menu-cuenta"], .cab-v__fin:has(> .btn-publicar) > [data-accion="paleta"] { display: none; }
   .cab-v { --alto-privada: 36px; }
   .shell-v .tabs-cel { grid-auto-columns: auto; }
+  .shell-v .tabs-cel > * { min-width: var(--alto-control); }
 }
 /* En la columna de 960 px, el menú de quien contrata (cinco enlaces) va más junto, y de «Publicar» queda el signo
    más, con su nombre para el lector. */

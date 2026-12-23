@@ -2124,6 +2124,21 @@ function desbordes(donde) {
   });
 }
 
+/** Lo que se toca y mide menos de 48 px de ancho. Una palabra dentro de una frase mide lo que la frase (EX-18). */
+function controlesAngostos(donde, alto) {
+  const { visible, plano } = globalThis.__ver;
+  const enFrase = (el) => getComputedStyle(el).display === 'inline' && [...el.parentNode.childNodes].some((n) => n !== el && n.nodeType === 3 && n.textContent.trim());
+  const estirado = (el) => {
+    const e = getComputedStyle(el, '::after');
+    return e.content !== 'none' && e.position === 'absolute' ? el.offsetParent : el;
+  };
+  return [...document.querySelectorAll('#app :is(a, button, select, textarea, summary, input:not([type=checkbox]):not([type=radio]), label:has(input))')]
+    .filter((el) => visible(el) && !enFrase(el))
+    .map((el) => [el, estirado(el).getBoundingClientRect().width])
+    .filter(([, ancho]) => ancho < alto - 0.5)
+    .map(([el, ancho]) => `${donde}: «${el.ariaLabel || plano(el.innerText)}» mide ${ancho.toFixed(1)} px de ancho`);
+}
+
 /** El contraste AA de cada texto con el fondo que tiene detrás: 4,5 a 1, o 3 a 1 si es grande (EX-18). */
 function contrastesBajos(donde) {
   const { visible, plano } = globalThis.__ver;
@@ -2250,13 +2265,29 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
-  caso('EX-17, EX-18, R36: de 320 a 1440 px nada se sale, y a esos dos anchos las cinco cumplen las bases', {}, async () => {
+  caso('EX-17, EX-18, R36: de 320 a 1440 px nada se sale y lo que se toca mide 48 px; a 320, 375 y 1440 las cinco cumplen las bases', {}, async () => {
     const faltas = [];
-    for (const ancho of [320, TELEFONO, 768, 1024, COMPU]) faltas.push(...(await enLasCinco({ ancho }, async (donde) => [
+    for (const ancho of [320, 360, TELEFONO, 390, 768, 1024, COMPU]) faltas.push(...(await enLasCinco({ ancho }, async (donde) => [
       ...(await nav.evaluar(desbordes, donde)),
-      ...(ancho === 320 || ancho === COMPU ? Object.values(await nav.evaluar(faltasDeBases, donde, MEDIDAS)).flat() : []),
+      ...(await nav.evaluar(controlesAngostos, donde, MEDIDAS.alto)),
+      ...([320, TELEFONO, COMPU].includes(ancho) ? Object.values(await nav.evaluar(faltasDeBases, donde, MEDIDAS)).flat() : []),
     ])));
     return faltas;
+  });
+
+  test('R36: la cuenta sigue a un toque en la barra de abajo cuando la cabecera de un teléfono no la muestra', async () => {
+    for (const [rol, ancho] of [['persona', 320], ['negocio', 320], ['negocio', TELEFONO]]) {
+      await abrir(rol, 'cuenta', { ancho });
+      assert.equal(await nav.evaluar(() => [...document.querySelectorAll('.cab-v [data-accion="menu-cuenta"]')].some(globalThis.__ver.visible)), false, `${rol}, a ${ancho} px`);
+      await tocar(nav, '.tabs-cel [data-accion="menu-cuenta"]');
+      // El menú aparece de a poco: se espera a que termine de verse, no un tiempo.
+      const menu = await nav.evaluar(async () => {
+        const m = document.querySelector('.menu');
+        await Promise.all(m.getAnimations().map((x) => x.finished));
+        return globalThis.__ver.visible(m) ? globalThis.__ver.plano(m.innerText) : '';
+      });
+      assert.match(menu, /Mi cuenta.*Salir/, `${rol}, a ${ancho} px`);
+    }
   });
 
   caso('EX-18, R36: el contraste es AA en claro y en oscuro', {}, async () => {
@@ -2270,7 +2301,7 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     const malas = await nav.evaluar(() => {
       const principal = document.querySelector('#principal .pagina');
       principal.insertAdjacentHTML('beforeend', `<p><a class="mala" href="#avisos" style="text-decoration:underline">Un enlace suelto</a></p>
-        <button class="btn btn-1 mala" style="width:900px">Uno</button><button class="btn btn-1 mala">Dos</button>
+        <button class="btn btn-1 mala" style="width:900px">Uno</button><button class="btn btn-1 mala">Dos</button><button class="btn-ico mala" style="width:44px">X</button>
         <p class="mala" style="width:3000px;color:#ccc;background:#fff">Un texto que se sale y no se lee</p>`);
       document.querySelector('.portada-cap').insertAdjacentHTML('afterend', '<p>Algo entre la portada y la franja</p>');
       principal.style.paddingLeft = '3px';
@@ -2283,6 +2314,7 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     assert.match(await ve(losBotones, false), /botones ámbar[\s\S]*«Uno» mide 900 px, a todo el ancho/);
     assert.match(await ve(mismosBordes, 1440), /el contenido va de .* no comparte el borde/);
     assert.match(await ve(desbordes), /«Un texto que se sale y no se l» se sale de la pantalla/);
+    assert.match(await ve(controlesAngostos, MEDIDAS.alto), /«X» mide 44\.0 px de ancho/);
     assert.match(await ve(contrastesBajos), /«Un texto que se sale y no se l» tiene un contraste de 1\.6/);
     assert.match(await ve(seTocaEntera, 'p.mala'), /no se toca en 5 de 5 puntos/);
   });
