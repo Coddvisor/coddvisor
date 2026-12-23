@@ -4,7 +4,7 @@ Aquí están las propuestas del gato entero, el que acompaña a la persona en la
 app: en la bienvenida, en las pantallas vacías, en los primeros pasos y en las
 celebraciones (brújula, 10.8). Son propuestas para calcar y corregir. El dibujo
 final lo hace la persona que lleva la app (C25 de la brújula). El 23-dic-2026
-esa persona eligió el gato del ícono (C31); falta que la fundadora lo confirme.
+esa persona eligió el gato del ícono (C31), y la fundadora lo confirmó ese día.
 
 | Archivo | Qué es |
 |---|---|
@@ -106,8 +106,9 @@ Dónde encaja cada pieza:
 La app pide seis (`../05-hoja-de-expresiones.svg`): atento, contento, pensando,
 preocupado sin asustar, dormido y celebrando. Están dibujadas las seis, una a la
 vez: cada una esperó el visto bueno de la anterior. Quien lleva la app aprobó
-las seis el 22-dic-2026; celebrando, en su segunda versión. Falta la aprobación
-de la fundadora, que aprueba lo que toca la identidad (`../RELEVO.md`).
+las seis el 22-dic-2026; celebrando, en su segunda versión. La fundadora, que
+aprueba lo que toca la identidad (`../RELEVO.md`), confirmó el gato elegido el
+23-dic-2026 (C31): la solicitud le mostraba el gato entero y estas seis caras.
 
 **Qué cambia y qué no.** El cuerpo va sentado y no cambia, salvo en dormido, que
 va echado, y en celebrando, que va erguido. Cambian los ojos, la cola y cuánto se ladea la
@@ -480,8 +481,6 @@ de cada paso salieron de lecturas, no de láminas, y se afinaron a ojo.
 
 ## Lo que falta
 
-- Que la fundadora confirme el gato elegido, el del ícono (C31), con sus seis
-  caras.
 - La hoja de modelo, y la pose con la boleta y la del maletín, con estas mismas
   reglas.
 - Probar con personas si se reconoce como el gato del ícono.

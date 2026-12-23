@@ -22,6 +22,7 @@ import { codigoDelEnlace, GUARDADO } from "../codigo-de-invitacion.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { momento } from "../formato.ts";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
+import { A_LA_INVITACION } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
 type Vista = (typeof InvitacionVista)["_output"];
@@ -61,7 +62,7 @@ function Entrar({ codigo }: { readonly codigo: string }) {
       <BotonDeGoogle
         alTocar={async () => {
           setClave(null);
-          setClave(await entrarConGoogle("/invitacion"));
+          setClave(await entrarConGoogle(A_LA_INVITACION));
         }}
       >
         {texto("talento.entrar.boton")}
