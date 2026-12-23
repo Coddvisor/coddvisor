@@ -956,7 +956,7 @@ retirarlo corta lo mismo. El caso le muestra el texto que se reportó, y si
 reporta quien postuló, también el que aceptó al postular, aunque el negocio lo
 haya cambiado después, y dice cómo está el aviso ahora. Un
 reporte a un aviso ya retirado se suma al caso que lo retiró. (Cambio del
-22-dic-2026, R34, a aprobar por la fundadora: antes, un aviso cerrado solo se
+22-dic-2026, R34, aprobado por FA el 22-dic-2026: antes, un aviso cerrado solo se
 podía desestimar, y cerrar a tiempo evitaba el corte.) Si el negocio vuelve a
 publicar un aviso retirado, espera otra vez al equipo, como un primer aviso.
 «Posible trata» va primero en la cola.
@@ -1153,7 +1153,7 @@ en un caso resuelto (180) y los de la cuenta de un pedido de RF-TAL-38 resuelto
   su historia, y una postulación reciente no cambia.
 - Dado un aviso cerrado antes de vencer, entonces el plazo cuenta desde que
   se cerró, también si el equipo lo retira después (cambio del 22-dic-2026,
-  R34, a aprobar por la fundadora).
+  R34, aprobado por FA el 22-dic-2026).
 - Dado un plazo distinto para un país desde una fecha, entonces vale para los
   avisos de ese país desde esa fecha.
 - Dada una postulación vista hace más que el plazo, entonces la vista deja de
@@ -1265,8 +1265,7 @@ vez.
 - Cerrar no evita ni deshace un retiro del equipo (RF-TAL-17): un aviso
   retirado sigue retirado aunque el negocio lo cierre, y retirarlo termina su
   plazo para corregir. Quien ya había leído «El aviso se cerró» lo sigue
-  leyendo. (Cambio del 22-dic-2026, R34, a aprobar por la
-  fundadora: antes, la regla no lo decía.)
+  leyendo. (Cambio del 22-dic-2026, R34, aprobado por FA el 22-dic-2026: antes, la regla no lo decía.)
 
 Cambia tres reglas de R4 para quien sigue en Me interesa en un aviso cerrado o
 vencido: el negocio sigue viendo esas postulaciones, la conversación sigue y
