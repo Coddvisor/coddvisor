@@ -300,14 +300,14 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   Cumple: RF-TAL-34.
   Hecho cuando: la prueba pasa, queda una sola fila en cada caso, y las dos
   respuestas son 200 y nombran la misma aceptación (no un 23505 ni un 500).
-- [ ] T23 Olvidar las aceptaciones (fila 8). El caso va primero en
+- [x] T23 Olvidar las aceptaciones (fila 8). El caso va primero en
   `olvidar.test.ts`: `empleo.olvidar_persona_de` vacía la cuenta en sus
   aceptaciones, pone `olvidado_en` y las deja `eliminado`. Si R27 ya redefinió
   `empleo.olvidar_persona_de`, se parte de su cuerpo. Necesita: T18.
   Cumple: RF-TAL-34, RF-TAL-16.
   Hecho cuando: el caso nuevo pasa, y `olvidar-ninguna-columna.test.ts`,
   `salida-olvidar.test.ts` y `olvidar-integrantes-y-equipo.test.ts` pasan sin
-  cambios.
+  cambios. (hecha por FA, 2026-12-23)
 - [ ] T24 El freno como función, sin que nadie la llame todavía (fila 7):
   `empleo.exigir_terminos(parte, pais)` y su código CV nuevo, con la versión
   vigente en el detalle. Exige una aceptación igual o posterior a la última
