@@ -2368,6 +2368,31 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  caso('RF-TAL-07, R36: ninguna pantalla de quien busca trabajo ni sus novedades nombran a una persona con RUC', {}, async () => {
+    const faltas = [];
+    await abrir('persona', 'avisos');
+    const pantallas = await nav.evaluar(() => Object.entries(window.C.RUTAS).flatMap(([ruta, r]) => r.roles.filter((rol) => ['visita', 'persona'].includes(rol)).map((rol) => [rol, r.p ? `${ruta}-${r.p}` : ruta])));
+    assert.ok(pantallas.length > 12);
+    const suya = await nav.evaluar(() => window.C.E.postulaciones.find((p) => window.C.neg(window.C.aviso(p.aviso).negocio).rucDePersonaNatural)?.id);
+    assert.ok(suya, 'la maqueta trae una postulación al aviso de una persona con RUC');
+    const nombrada = () => nav.evaluar(() => {
+      const todo = ['#app', '#capas'].map((x) => document.querySelector(x)).filter(Boolean).map((x) => globalThis.__ver.plano(x.innerText)).join(' ');
+      return window.D.negocios.filter((n) => n.rucDePersonaNatural).flatMap((n) => [n.nombre, n.corto, n.duena, n.duena.split(' ')[0]]).filter((x) => new RegExp(`(^|\\P{L})${x}(\\P{L}|$)`, 'u').test(todo));
+    });
+    for (const [rol, ruta] of [...pantallas, ['persona', `postulacion-${suya}`], ['persona', 'novedades']]) {
+      await abrir(rol, ruta === 'novedades' ? 'avisos' : ruta);
+      if (ruta === 'novedades') await tocar(nav, '#app [data-accion="novedades"]');
+      // El mensaje que le escribió el negocio va firmado, y la firma tampoco lo nombra.
+      if (ruta === `postulacion-${suya}`) await nav.evaluar(async (id) => {
+        window.C.E.postulaciones.find((p) => p.id === id).chat = [{ de: 'negocio', t: 'Gracias por postular.', dias: 0, hora: '9:12' }];
+        window.C.render();
+        await globalThis.__ver.quieta();
+      }, suya);
+      faltas.push(...(await nombrada()).map((n) => `${rol}, ${ruta}: dice «${n}»`));
+    }
+    return faltas;
+  });
+
   test('RF-TAL-17, R36: «Reportar este aviso» pregunta el motivo de la lista cerrada, sin texto libre, y dice que se recibió', async () => {
     const T = (clave) => TEXTOS[`talento.reportes.${clave}`];
     const motivos = Object.keys(TEXTOS).filter((k) => k.startsWith('talento.reportes.motivos.')).map((k) => TEXTOS[k]);

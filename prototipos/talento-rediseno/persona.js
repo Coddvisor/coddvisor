@@ -469,10 +469,10 @@
     const camino = lee === 'cerrada'
       ? `<section class="tarjeta bloque"><h2>Esta postulación se cerró</h2><p><b>Lo que pasó.</b> ${esc(p.cierre)}</p>${p.paso ? `<p><b>Lo que puede hacer.</b> ${esc(p.paso)}</p>` : ''}<div><a class="btn btn-2" href="#avisos">${ic('buscar')}Ver los avisos</a></div></section>`
       : LEE[lee] ? terminada : corrige + ladoALado + hitos;
-    const msgs = p.chat.map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${esc(C.pie(m.de === 'yo' ? 'Usted' : n.duena.split(' ')[0], m))}</small></div>`).join('')
+    const msgs = p.chat.map((m) => `<div class="msg ${m.de === 'yo' ? 'mio' : ''}">${esc(m.t)}<small>${esc(C.pie(m.de === 'yo' ? 'Usted' : 'El negocio', m))}</small></div>`).join('')
       || '<p class="chico suave">Todavía no hay mensajes. Si el negocio le escribe, lo verá aquí y en su celular.</p>';
     const chat = `<section class="tarjeta bloque chat">
-        <h2>Conversación con ${esc(n.duena)}</h2>
+        <h2>Conversación con el negocio</h2>
         <div class="aviso-s">${ic('escudo')}<span><b>Nunca pague para postular ni para empezar.</b> Ningún negocio puede pedirle dinero. Si se lo piden, <button class="enlace" data-accion="reportar">repórtelo</button>.</span></div>
         <div class="chat__msgs" id="msgs">${msgs}</div>
         ${C.TERMINADAS.includes(lee) ? '' : `<div class="plantillas">${['Gracias, ahí estaré.', '¿Podemos cambiar la hora?', 'Tengo una pregunta sobre el horario.'].map((t) => `<button type="button" class="ficha-t" data-accion="plantilla-p" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>

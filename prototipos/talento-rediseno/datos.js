@@ -336,7 +336,7 @@ window.D = {
     nuevas: [
       { t: 'Panadería Trigo Dorado le escribió', d: '¿Podría venir a conocernos el jueves?', h: 'Hoy, 9:12', ir: 'postulacion-p1' },
       { t: 'Un aviso nuevo para usted', d: 'Caja en minimarket, medio tiempo, en Santiago de Surco.', h: 'Ayer', ir: 'aviso-a5' },
-      { t: 'Ferretería El Tornillo Feliz vio su postulación', d: 'Le responden a más tardar el 12/12/2026.', h: '05/12/2026', ir: 'postulacion-p2' },
+      { t: 'Un negocio vio su postulación', d: 'Ayudante de ferretería. Le responden a más tardar el 12/12/2026.', h: '05/12/2026', ir: 'postulacion-p2' },
     ],
   },
   // Las novedades de Rosa, del lado del negocio.
