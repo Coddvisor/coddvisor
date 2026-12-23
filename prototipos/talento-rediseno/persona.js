@@ -668,40 +668,33 @@
   };
 
   // ---------- Mi cuenta ----------
-  const cabCuenta = (p) => C.portada(`<div class="cuenta-cab"><span class="avatar avatar-40 ocultar-cel" aria-hidden="true">${p.inicial}</span><div><h1><small>Mi cuenta</small>${esc(p.nombre)}</h1><p>${esc(p.correo)}</p></div></div>`);
-  const accesos = (filas) => `<ul class="filas-cap">${filas.map(([href, icono, texto]) => `<li><a href="#${href}">${ic(icono)}<span>${texto}</span>${ic('der', 'ic-16')}</a></li>`).join('')}</ul>`;
-  const salida = `<div class="cuenta-cap__salir">${C.discreto('salir', 'Salir de su cuenta', { accion: 'salir' })}</div>`;
+  // Conserva el diseño de producción: una columna, una tarjeta por tema, sin portada (FA, 2026-12-23, R39).
   // Cómo se ve Talento en este dispositivo: la elige toda cuenta, con negocio y sin él (RF-TAL-43).
   const apariencia = () => `<section class="tarjeta bloque"><h2>Apariencia</h2>
     ${C.pildoras('apariencia', [{ v: 'claro', t: 'Claro' }, { v: 'oscuro', t: 'Oscuro' }, { v: 'dispositivo', t: 'Igual que mi dispositivo' }], C.E.tema, { leyenda: 'Cómo quiere ver Talento', cambio: 'apariencia' })}
     <p class="chico medio">${{ claro: 'Fondo claro.', oscuro: 'Fondo oscuro.', dispositivo: 'Cambia cuando su dispositivo pasa de claro a oscuro.' }[C.E.tema]} Se guarda en este dispositivo.</p>
   </section>`;
-  const escribanos = () => `<section class="tarjeta bloque"><h2>Escríbanos</h2>${C.formContacto('cuenta-contacto')}</section>`;
-  const olvidar = `<section class="olvidar-cap"><div><h2>Olvidar mis datos de Talento</h2><p class="medio">Borramos su perfil y lo que envió en sus postulaciones. Los negocios dejan de ver sus datos.</p></div>
-          <button class="btn btn-2" data-accion="olvidarme">${ic('borrador')}Olvidar mis datos</button></section>`;
-  // Quien ya registró su negocio ve sus datos y «Mis avisos», en vez de «Registrar mi negocio».
+  // Con un negocio, lo mismo que la web: sus tarjetas, en su orden y con sus textos (talento.cuenta y talento.olvidarme).
+  // «Escríbanos» todavía no está ahí: la suma R39.
   function cuentaDelNegocio() {
-    const n = C.neg(D.negocioSesion), local = C.sedes(n.id).find((s) => s.principal) || C.sedes(n.id)[0];
+    const n = C.neg(D.negocioSesion), duena = C.E.equipo.find((x) => x.nombre === n.duena);
     const dato = (rotulo, valor) => `<div class="dato"><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>`;
     return {
-      titulo: 'Mi cuenta', corto: 'Mi cuenta', angosta: true,
-      banda: cabCuenta(C.E.equipo.find((x) => x.nombre === n.duena)),
-      html: `<div class="pagina">
-        <div class="cuenta-cap">
-          <section class="tarjeta bloque cuenta-negocio"><h2>Su negocio</h2>
-            <dl class="datos">${dato('Nombre', n.nombre)}${dato('RUC', C.E.ruc)}${dato('Local', `${local.nombre}, ${local.direccion}`)}${dato('Distrito', C.donde(local))}</dl>
-            ${C.sePuedeCorregir() ? `<div>${C.CORREGIR_RUC}</div>` : ''}
-            <p class="medio">Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».</p>
-            <div><a class="btn btn-1" href="#mis-avisos">${ic('maletin')}Mis avisos</a></div></section>
-          <div class="bloque">
-            <section class="tarjeta bloque"><h2>Administre su negocio</h2><p class="chico medio">Lo que ven las personas, sus locales, quién más entra y su plan.</p>
-              ${accesos([['mi-negocio', 'tienda', 'Mi negocio'], ['locales', 'pin', 'Sus locales'], ['equipo', 'usuarios', 'Equipo'], ['planes', 'moneda', 'Planes y pagos']])}</section>
-            ${salida}
-          </div>
-        </div>
+      titulo: 'Mi cuenta', corto: 'Mi cuenta',
+      html: `<div class="pagina pagina-angosta">
+        <div class="enc"><div><h1>Mi cuenta</h1><p class="enc__bajada">Cómo entra, su negocio, cómo se ve Talento y sus datos.</p></div></div>
+        <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('entrar')}</span><div><b>Con su cuenta de Google</b><p class="chico">${esc(duena.nombre)}</p><p class="chico medio">${esc(duena.correo)}</p><p class="chico medio">No usa contraseña: menos cosas que olvidar y menos que le puedan robar. Su correo de Google se cambia en Google.</p></div></div></section>
+        <section class="tarjeta bloque"><h2>Su negocio</h2>
+          <dl class="datos">${dato('Razón social', n.nombre)}${dato('RUC', C.E.ruc)}${C.sedes(n.id).map((l) => dato('Local', `${l.nombre}, ${l.direccion}`) + dato('Distrito', C.donde(l))).join('')}</dl>
+          ${C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}
+          <p class="chico medio">Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».</p>
+          <div class="fila-botones"><a class="btn btn-1" href="#mis-avisos">Mis avisos</a></div></section>
+        <section class="tarjeta bloque"><h2>Si busca trabajo</h2><p>Arme su perfil una vez y postule a los trabajos que le interesen.</p>
+          <div class="fila-botones"><a class="btn btn-2" href="#perfil">${ic('usuario')}Mi perfil</a><a class="btn btn-2" href="#postulaciones">${ic('enviar')}Mis postulaciones</a></div></section>
         ${apariencia()}
-        ${escribanos()}
-        ${olvidar}
+        <section class="tarjeta bloque"><h2>Olvidar mis datos de Talento</h2><p>Borramos su perfil y lo que envió en sus postulaciones. Los negocios dejan de ver sus datos.</p>
+          <div class="fila-botones"><button class="btn btn-2" data-accion="olvidarme">Olvidar mis datos</button></div></section>
+        <div>${C.discreto('salir', 'Salir de su cuenta', { accion: 'salir' })}</div>
       </div>`,
     };
   }
@@ -710,20 +703,9 @@
     const E = C.E, a = (E.ajustes = E.ajustes || { msgWa: true, msgCorreo: true, nuevosCorreo: true, nuevosWa: false, quien: 'postulo' });
     const casilla = (k, t) => `<label class="casilla"><input type="checkbox" data-cambio="ajuste" data-k="${k}"${a[k] ? ' checked' : ''}><span>${t}</span></label>`;
     return {
-      titulo: 'Mi cuenta', corto: 'Mi cuenta', angosta: true,
-      banda: cabCuenta(E.persona),
-      html: `<div class="pagina">
-        <div class="cuenta-cap">
-          <section class="tarjeta bloque cuenta-negocio"><h2>¿Tiene un negocio?</h2><p class="medio">Regístrelo y publique avisos para buscar personal.</p>
-            <p class="chico suave">Tenga a la mano</p><ul class="a-la-mano"><li>${ic('documento')}Su RUC</li><li>${ic('pin')}La dirección de su local</li></ul>
-            <div><a class="btn btn-1" href="#abrir-negocio">${ic('tienda')}Registrar mi negocio</a></div></section>
-          <div class="bloque">
-            <section class="tarjeta bloque"><h2>Si busca trabajo</h2><p class="chico medio">Arme su perfil una vez y postule a los trabajos que le interesen.</p>
-              ${accesos([['perfil', 'usuario', 'Mi perfil'], ['postulaciones', 'enviar', 'Mis postulaciones']])}</section>
-            ${salida}
-          </div>
-        </div>
-        <p class="chico medio">Los cambios se guardan solos.</p>
+      titulo: 'Mi cuenta', corto: 'Mi cuenta',
+      html: `<div class="pagina pagina-angosta">
+        <div class="enc"><div><h1>Mi cuenta</h1><p class="enc__bajada">Los cambios se guardan solos.</p></div></div>
         <section class="tarjeta bloque"><h2>Cómo le avisamos</h2>
           <div class="campo"><span class="rotulo-campo">Cuando un negocio le escribe o le invita a una entrevista</span><div class="fichas-casillas">${casilla('msgWa', 'Por WhatsApp')}${casilla('msgCorreo', 'Por correo')}</div></div>
           <div class="campo"><span class="rotulo-campo">Cuando sale un aviso de sus búsquedas</span><div class="fichas-casillas">${casilla('nuevosCorreo', 'Por correo')}${casilla('nuevosWa', 'Por WhatsApp')}</div></div>
@@ -734,10 +716,9 @@
         </section>
         <section class="tarjeta bloque"><h2>Cómo entra</h2><div class="fila-c"><span class="cuadro">${ic('telefono')}</span><div><b>Con su celular, ${esc(E.persona.celular)}</b><p class="chico medio">Le llega un código cada vez. No usa contraseña.</p></div><button class="btn btn-3 btn-chico" data-accion="no-maqueta">Cambiar</button></div></section>
         ${apariencia()}
-        ${escribanos()}
+        <section class="tarjeta bloque"><h2>Escríbanos</h2>${C.formContacto('cuenta-contacto')}</section>
         <section class="tarjeta bloque"><h2>Sus datos</h2><p class="chico medio">Puede pedir una copia de todo lo que Talento guarda de usted, o cerrar su cuenta.</p>
-          <div class="fila-botones"><button class="btn btn-3" data-accion="descargar-datos">${ic('documento')}Pedir mis datos</button>${C.discreto('cerrado', 'Cerrar mi cuenta', { accion: 'cerrar-cuenta' })}</div></section>
-        ${olvidar}
+          <div class="fila-botones"><button class="btn btn-3" data-accion="descargar-datos">${ic('documento')}Pedir mis datos</button><button class="enlace enlace-peligro" data-accion="cerrar-cuenta">Cerrar mi cuenta</button></div></section>
       </div>`,
     };
   };
@@ -1085,8 +1066,8 @@
       decidir: ['¿Se pide foto? Puede abrir la puerta a que se elija por la apariencia. La maqueta no la pide.', '¿Coddvisor revisa los documentos o solo los guarda? La maqueta dice que no los verifica.'],
     },
     cuenta: {
-      mejora: ['Arriba, lo que más se busca: registrar su negocio, su perfil y sus postulaciones.', 'Los ajustes se guardan solos, sin botón.', 'Quien ya registró su negocio ve ahí sus datos y «Mis avisos».'],
-      nuevo: ['Quién ve su perfil, en dos opciones.', '«Apariencia»: claro, oscuro o igual que su dispositivo. Cambia al tocarla y se guarda en ese dispositivo (RF-TAL-43).', 'Pedir sus datos y cerrar la cuenta, como pide la ley de datos personales.', '«Escríbanos»: un mensaje a Coddvisor sin salir de Talento. También está en el pie de cada página.', 'El libro de reclamaciones, enlazado en el pie de todas las páginas.'],
+      mejora: ['Los ajustes se guardan solos, sin botón.'],
+      nuevo: ['Quién ve su perfil, en dos opciones.', '«Apariencia»: claro, oscuro o igual que su dispositivo. Cambia al tocarla y se guarda en ese dispositivo (RF-TAL-43).', 'Pedir sus datos y cerrar la cuenta, como pide la ley de datos personales.', '«Escríbanos»: un mensaje a Coddvisor sin salir de Talento. También está en el pie de cada página.', 'El libro de reclamaciones, enlazado en el pie de todas las páginas.', 'Con un negocio es la pantalla de la web, con sus mismas tarjetas. «Escríbanos» llega ahí con la ronda R39.'],
       decidir: ['¿Cuánto tiempo se guardan los datos después de cerrar la cuenta?'],
     },
     negocio: {

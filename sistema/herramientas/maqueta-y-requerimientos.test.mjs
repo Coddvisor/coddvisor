@@ -2015,18 +2015,20 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
   });
 });
 
-// ---------- Las cinco pantallas de primer nivel (R36) ----------
+// ---------- Las cuatro pantallas de primer nivel (R36) ----------
 
-/** Las cinco pantallas, con cada cuenta que las ve: su nombre, el papel, la ruta y sus botones discretos. */
-const CINCO_PANTALLAS = [
+/**
+ * Las cuatro pantallas, con cada cuenta que las ve: su nombre, el papel, la ruta y sus botones discretos.
+ * Eran cinco: «Mi cuenta» salió de la ronda y conserva el diseño de producción (FA, 2026-12-23, R39). Lo suyo se
+ * mira en su propio grupo, «Mi cuenta de la maqueta».
+ */
+const CUATRO_PANTALLAS = [
   ['Inicio, sin cuenta', 'visita', 'avisos', []],
   ['Inicio, de quien busca trabajo', 'persona', 'avisos', []],
   ['Inicio, de un negocio', 'negocio', 'avisos', []],
   ['La ficha del trabajo, sin cuenta', 'visita', 'aviso-a1', ['Volver a los trabajos', 'Reportar este aviso']],
   ['La ficha del trabajo, de quien ya postuló', 'persona', 'aviso-a3', ['Volver a los trabajos', 'Reportar este aviso']],
   ['La ficha del trabajo, para su negocio', 'negocio', 'aviso-a1', ['Volver a Mis avisos']],
-  ['Mi cuenta', 'persona', 'cuenta', ['Salir de su cuenta']],
-  ['Mi cuenta, con un negocio', 'negocio', 'cuenta', ['Salir de su cuenta']],
   ['Quienes postulan', 'negocio', 'postulantes-a1', ['Volver al aviso']],
   ['Quienes postulan, de otro aviso', 'negocio', 'postulantes-a2', ['Volver al aviso']],
   ['Registre su negocio', 'persona', 'abrir-negocio', ['Volver a su cuenta']],
@@ -2185,7 +2187,7 @@ function contrastesBajos(donde) {
   return [...new Set(faltas)];
 }
 
-describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
+describe('las cuatro pantallas de primer nivel de la maqueta (R36)', () => {
   let servidor, nav;
   before(async () => {
     servidor = await servirCarpeta(RAIZ);
@@ -2200,9 +2202,9 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
   const COMPU = 1440, TELEFONO = 375;
   const abrir = (rol, ruta, opciones) => abrirEnMarco(nav, servidor.origen, rol, ruta, opciones);
   /** Abre cada pantalla con cada cuenta y junta las faltas que `mirar` encuentra. */
-  const enLasCinco = async (opciones, mirar) => {
+  const enLasCuatro = async (opciones, mirar) => {
     const faltas = [];
-    for (const [nombre, rol, ruta, discretos] of CINCO_PANTALLAS) {
+    for (const [nombre, rol, ruta, discretos] of CUATRO_PANTALLAS) {
       await abrir(rol, ruta, opciones);
       const sigue = await nav.evaluar(() => window.C.E.rol);
       if (sigue !== rol) { faltas.push(`${nombre}: la maqueta no la dibuja para «${rol}»`); continue; }
@@ -2216,29 +2218,29 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
   caso('R36: cada pantalla abre con su portada, y la franja la cierra con la línea que la separa del cobalto', {}, async () => {
     const faltas = [];
     for (const tema of ['claro', 'oscuro']) for (const ancho of [COMPU, TELEFONO]) {
-      faltas.push(...(await enLasCinco({ ancho, tema }, (donde) => nav.evaluar(portadaConFranja, donde, tema === 'oscuro'))));
+      faltas.push(...(await enLasCuatro({ ancho, tema }, (donde) => nav.evaluar(portadaConFranja, donde, tema === 'oscuro'))));
     }
     return faltas;
   });
 
-  caso('EX-18, R36: volver, salir, reportar y el libro son botones discretos', {}, async () => {
+  caso('EX-18, R36: volver, reportar y el libro son botones discretos', {}, async () => {
     const faltas = [];
-    for (const ancho of [COMPU, TELEFONO]) faltas.push(...(await enLasCinco({ ancho }, (donde, discretos) => nav.evaluar(losDiscretos, donde, discretos, MEDIDAS))));
+    for (const ancho of [COMPU, TELEFONO]) faltas.push(...(await enLasCuatro({ ancho }, (donde, discretos) => nav.evaluar(losDiscretos, donde, discretos, MEDIDAS))));
     return faltas;
   });
 
-  caso('EX-18, R36: ninguna de las cinco pantallas tiene un enlace suelto subrayado', {}, () =>
-    enLasCinco({}, (donde) => nav.evaluar(enlacesSueltos, donde)));
+  caso('EX-18, R36: ninguna de las cuatro pantallas tiene un enlace suelto subrayado', {}, () =>
+    enLasCuatro({}, (donde) => nav.evaluar(enlacesSueltos, donde)));
 
   caso('EX-10, R36: un solo botón ámbar, del ancho de su texto en la computadora y a todo el ancho en el teléfono', {}, async () => [
-    ...(await enLasCinco({}, (donde) => nav.evaluar(losBotones, donde, false))),
-    ...(await enLasCinco({ ancho: TELEFONO }, (donde) => nav.evaluar(losBotones, donde, true))),
+    ...(await enLasCuatro({}, (donde) => nav.evaluar(losBotones, donde, false))),
+    ...(await enLasCuatro({ ancho: TELEFONO }, (donde) => nav.evaluar(losBotones, donde, true))),
   ]);
 
-  caso('R36: la tarjeta de un trabajo, una postulación y las filas de Mi cuenta se tocan enteras', {}, async () => {
+  caso('R36: la tarjeta de un trabajo y una postulación se tocan enteras', {}, async () => {
     const faltas = [];
     for (const ancho of [COMPU, TELEFONO]) {
-      for (const [rol, ruta, selector] of [['visita', 'avisos', '.av'], ['persona', 'cuenta', '.filas-cap a'], ['negocio', 'postulantes-a1', '.pl:has(.pl__btn)']]) {
+      for (const [rol, ruta, selector] of [['visita', 'avisos', '.av'], ['negocio', 'postulantes-a1', '.pl:has(.pl__btn)']]) {
         await abrir(rol, ruta, { ancho });
         faltas.push(...(await nav.evaluar(seTocaEntera, `${ruta}, a ${ancho} px`, selector)));
       }
@@ -2269,13 +2271,13 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
 
   caso('R36: la firma, la portada, el contenido y el pie comparten el borde', {}, async () => {
     const faltas = [];
-    for (const ancho of [COMPU, 768, TELEFONO]) faltas.push(...(await enLasCinco({ ancho }, (donde) => nav.evaluar(mismosBordes, donde, ancho))));
+    for (const ancho of [COMPU, 768, TELEFONO]) faltas.push(...(await enLasCuatro({ ancho }, (donde) => nav.evaluar(mismosBordes, donde, ancho))));
     return faltas;
   });
 
-  caso('EX-17, EX-18, R36: de 320 a 1440 px nada se sale y lo que se toca mide 48 px; a 320, 375 y 1440 las cinco cumplen las bases', {}, async () => {
+  caso('EX-17, EX-18, R36: de 320 a 1440 px nada se sale y lo que se toca mide 48 px; a 320, 375 y 1440 las cuatro cumplen las bases', {}, async () => {
     const faltas = [];
-    for (const ancho of [320, 360, TELEFONO, 390, 768, 1024, COMPU]) faltas.push(...(await enLasCinco({ ancho }, async (donde) => [
+    for (const ancho of [320, 360, TELEFONO, 390, 768, 1024, COMPU]) faltas.push(...(await enLasCuatro({ ancho }, async (donde) => [
       ...(await nav.evaluar(desbordes, donde)),
       ...(await nav.evaluar(controlesAngostos, donde, MEDIDAS.alto)),
       ...([320, TELEFONO, COMPU].includes(ancho) ? Object.values(await nav.evaluar(faltasDeBases, donde, MEDIDAS)).flat() : []),
@@ -2379,26 +2381,13 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     assert.equal(new Set(lados).size, 1, lados.join(', '));
   });
 
-  test('R36: los títulos de Trabajos publicados y del negocio, «Ver el aviso» y el avatar miden y se pintan como el lienzo', async () => {
-    const mira = (s) => nav.evaluar((x) => { const e = document.querySelector(x); return { letra: getComputedStyle(e).fontSize, fondo: getComputedStyle(e).backgroundColor }; }, s);
+  test('R36: el título de Trabajos publicados y «Ver el aviso» miden como el lienzo', async () => {
+    const letra = (s) => nav.evaluar((x) => getComputedStyle(document.querySelector(x)).fontSize, s);
     for (const [ancho, titulo] of [[COMPU, '24px'], [TELEFONO, '20px']]) {
       await abrir('visita', 'avisos', { ancho });
-      assert.equal((await mira('#lista-titulo')).letra, titulo);
-      assert.equal((await mira('.av-cap__ver')).letra, '16px');
-      for (const rol of ['persona', 'negocio']) {
-        await abrir(rol, 'cuenta', { ancho });
-        assert.equal((await mira('.cuenta-negocio h2')).letra, titulo, rol);
-      }
+      assert.equal(await letra('#lista-titulo'), titulo);
+      assert.equal(await letra('.av-cap__ver'), '16px');
     }
-    // El avatar se separa del cobalto de la portada con el azul de los botones de al lado.
-    const color = await nav.evaluar(() => {
-      const a = document.querySelector('.cuenta-cab .avatar'), i = a.parentNode.appendChild(document.createElement('i'));
-      i.style.backgroundColor = 'var(--boton-2)';
-      const esperado = getComputedStyle(i).backgroundColor;
-      i.remove();
-      return [getComputedStyle(a).backgroundColor, esperado];
-    });
-    assert.equal(color[0], color[1]);
   });
 
   test('R36: el registro manda a sumar locales donde la maqueta los tiene, «Sus locales»', async () => {
@@ -2424,7 +2413,7 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
 
   caso('EX-18, R36: el contraste es AA en claro y en oscuro', {}, async () => {
     const faltas = [];
-    for (const tema of ['claro', 'oscuro']) faltas.push(...(await enLasCinco({ tema }, (donde) => nav.evaluar(contrastesBajos, donde))));
+    for (const tema of ['claro', 'oscuro']) faltas.push(...(await enLasCuatro({ tema }, (donde) => nav.evaluar(contrastesBajos, donde))));
     return faltas;
   });
 
@@ -2589,7 +2578,7 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
 
   caso('EX-18, R36: a 320 y a 375 px ningún botón de un diálogo corta su texto', {}, async () => {
     const faltas = [];
-    for (const ancho of [320, TELEFONO]) for (const [rol, ruta, accion, id] of [['visita', 'aviso-a1', 'reportar-aviso'], ['persona', 'cuenta', 'olvidarme'], ['persona', 'cuenta', 'cerrar-cuenta'], ['negocio', 'postulantes-a1', 'no-sigue', 'q2'], ['negocio', 'postulantes-a1', 'invitar', 'q2'], ['negocio', 'postulantes-a1', 'contratar', 'q5']]) {
+    for (const ancho of [320, TELEFONO]) for (const [rol, ruta, accion, id] of [['visita', 'aviso-a1', 'reportar-aviso'], ['negocio', 'cuenta', 'olvidarme'], ['persona', 'cuenta', 'cerrar-cuenta'], ['negocio', 'postulantes-a1', 'no-sigue', 'q2'], ['negocio', 'postulantes-a1', 'invitar', 'q2'], ['negocio', 'postulantes-a1', 'contratar', 'q5']]) {
       await abrir(rol, ruta, { ancho });
       const cortados = await nav.evaluar(async (a, i) => {
         window.C.A[a]({ dataset: { id: i } });
@@ -2601,20 +2590,6 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
       faltas.push(...cortados.filter(([, corta]) => corta).map(([t]) => `a ${ancho} px, «${t}» no cabe en su botón`));
     }
     return faltas;
-  });
-
-  test('RF-TAL-16, R36: olvidar los datos y cerrar la cuenta terminan: el diálogo se cierra y dice qué pasaría', async () => {
-    for (const [rol, accion, boton] of [['persona', 'olvidarme', 'Sí, olvidar mis datos'], ['negocio', 'olvidarme', 'Sí, olvidar mis datos'], ['persona', 'cerrar-cuenta', 'Cerrar mi cuenta']]) {
-      await abrir(rol, 'cuenta');
-      await tocar(nav, `#app [data-accion="${accion}"]`);
-      const queda = await nav.evaluar(async (t) => {
-        [...document.querySelectorAll('#capas .dialogo button')].find((b) => globalThis.__ver.plano(b.innerText) === t).click();
-        await globalThis.__ver.quieta();
-        return !!document.querySelector('#capas .dialogo');
-      }, boton);
-      assert.equal(queda, false, `${rol}: «${boton}» deja el diálogo abierto`);
-      assert.match(await leer('#capas .toast span'), /^En la maqueta no se (borra|cierra) nada\. En el sistema, /);
-    }
   });
 
   caso('RF-TAL-08, R36: el panel de postular no elige por la persona y pide aceptar lo que el negocio verá', {}, async () => {
@@ -2689,23 +2664,25 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
-  test('R36, R29: hay una sola pantalla para registrar un negocio, y todos los enlaces llevan a ella', async () => {
-    await abrir('persona', 'cuenta');
+  test('R36, R29: hay una sola pantalla para registrar un negocio, y el menú «Pantallas» lleva a ella', async () => {
+    await abrir('persona', 'avisos');
     const rutas = await nav.evaluar(() => Object.entries(window.C.RUTAS).filter(([, r]) => /registr/i.test(r.t)).map(([ruta]) => ruta));
     assert.deepEqual(rutas, ['abrir-negocio']);
     // Quien escribe la pantalla la escribe una vez: un formulario, y el RUC con un solo nombre en los datos.
     const codigo = ['datos', 'nucleo', 'persona', 'negocio', 'equipo'].map((f) => readFileSync(`${RAIZ}prototipos/talento-rediseno/${f}.js`, 'utf8')).join('\n');
     assert.equal(codigo.match(/<form[^>]*data-enviar="(abrir|registrar)-negocio"/g)?.length, 1);
-    // Desde Mi cuenta, y desde el menú «Pantallas», donde aparece una vez (aparte, el caso del tope).
-    await tocar(nav, '#principal a.btn-1');
-    assert.equal(await nav.evaluar(() => location.hash), '#abrir-negocio');
-    assert.equal(await leer('h1'), TEXTOS['talento.abrir.titulo']);
+    // En el menú «Pantallas» aparece una vez (aparte, el caso del tope).
     const menu = await nav.evaluar(async () => {
       document.querySelector('[data-accion="pantallas"]').click();
       await globalThis.__ver.quieta();
-      return [...document.querySelectorAll('.menu a, .menu button')].filter((x) => x.getAttribute('href') === '#abrir-negocio' || x.dataset.ir === 'abrir-negocio').length;
+      const lleva = [...document.querySelectorAll('.menu a, .menu button')].filter((x) => x.getAttribute('href') === '#abrir-negocio' || x.dataset.ir === 'abrir-negocio');
+      lleva[0]?.click();
+      await globalThis.__ver.quieta();
+      return lleva.length;
     });
     assert.equal(menu, 1);
+    assert.equal(await nav.evaluar(() => location.hash), '#abrir-negocio');
+    assert.equal(await leer('h1'), TEXTOS['talento.abrir.titulo']);
     // Los rótulos son los de producción.
     await abrir('persona', 'abrir-negocio');
     const rotulos = await nav.evaluar(() => [...document.querySelectorAll('.registro-cap .campo > label')].map((x) => globalThis.__ver.plano(x.innerText)));
@@ -2867,13 +2844,8 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     }
   });
 
-  caso('R36: con un negocio, Mi cuenta trae sus datos con «Mis avisos» en ámbar, y el Inicio lleva a su cuenta', {}, async () => {
+  caso('R36: la portada del Inicio lleva a su cuenta a quien ya entró, y a «Para negocios» a quien no', {}, async () => {
     const faltas = [];
-    await abrir('negocio', 'cuenta');
-    const cuenta = await leer('#principal');
-    for (const dato of ['Su negocio', 'Panadería Trigo Dorado', 'RUC', 'Local', 'Distrito', 'Su negocio ya está registrado.']) if (!cuenta.includes(dato)) faltas.push(`con un negocio, Mi cuenta no dice «${dato}»`);
-    if (cuenta.includes('¿Tiene un negocio?')) faltas.push('con un negocio, Mi cuenta ofrece registrar otro');
-    if ((await leer('#principal .btn-1')) !== 'Mis avisos') faltas.push('con un negocio, el botón ámbar de Mi cuenta no es «Mis avisos»');
     for (const rol of ['negocio', 'persona']) {
       await abrir(rol, 'avisos');
       if (!(await nav.evaluar(() => [...document.querySelectorAll('.portada-cap a.btn')].some((b) => b.hash === '#cuenta' && globalThis.__ver.plano(b.innerText) === 'Ir a su cuenta')))) faltas.push(`${rol}: con un negocio o sin él, la portada no lleva a «Ir a su cuenta»`);
@@ -2883,51 +2855,6 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     assert.equal(await leer('.portada-cap h1'), 'Encuentre gente para su negocio.');
     const [portada, menu] = await nav.evaluar(() => [document.querySelector('.portada-cap a.btn-1').hash, [...document.querySelectorAll('.cab-v__nav a')].find((a) => a.textContent === 'Para negocios').hash]);
     assert.equal(portada, menu);
-    return faltas;
-  });
-
-  caso('RF-TAL-43, R36: Mi cuenta trae «Apariencia» con negocio y sin él, y la página cambia al tocarla', {}, async () => {
-    const T = (clave) => TEXTOS[`talento.apariencia.${clave}`];
-    const faltas = [];
-    const tarjeta = () => nav.evaluar(() => {
-      const { plano } = globalThis.__ver, caja = document.querySelector('#principal [name="apariencia"]')?.closest('section');
-      return caja && { titulo: plano(caja.querySelector('h2').innerText), leyenda: plano(caja.querySelector('legend').textContent), opciones: [...caja.querySelectorAll('label')].map((l) => plano(l.innerText)), elegida: caja.querySelector('input:checked').value, ayuda: plano(caja.querySelector('p').innerText), tema: document.documentElement.dataset.tema, foco: document.activeElement.value };
-    });
-    for (const rol of ['persona', 'negocio']) for (const ancho of [COMPU, TELEFONO]) {
-      await abrir(rol, 'cuenta', { ancho });
-      const alAbrir = await tarjeta();
-      if (!alAbrir) { faltas.push(`${rol}, a ${ancho} px: Mi cuenta no trae «${T('titulo')}»`); continue; }
-      const { foco: _, ...dice } = alAbrir;
-      assert.deepEqual(dice, { titulo: T('titulo'), leyenda: T('leyenda'), opciones: [T('claro'), T('oscuro'), T('dispositivo')], elegida: 'claro', ayuda: T('claro_ayuda'), tema: 'claro' }, rol);
-      // El dispositivo de la prueba está en claro.
-      for (const [valor, tema] of [['oscuro', 'oscuro'], ['dispositivo', 'claro']]) {
-        await tocar(nav, `#principal label:has([name="apariencia"][value="${valor}"])`);
-        const { elegida, ayuda, tema: puesto, foco } = await tarjeta();
-        assert.deepEqual({ elegida, ayuda, puesto, foco }, { elegida: valor, ayuda: T(`${valor}_ayuda`), puesto: tema, foco: valor }, rol);
-      }
-    }
-    return faltas;
-  });
-
-  caso('EX-12, R36: cambiar un ajuste de Mi cuenta no borra lo que ya escribió en «Escríbanos»', {}, async () => {
-    const faltas = [], MENSAJE = 'Hola, tengo una duda larga';
-    const ajustes = { 'la apariencia': '#principal label:has([name="apariencia"][value="oscuro"])', 'quién ve su perfil': '#principal label:has([name="quien-ve"][value="verificados"])', 'el modo, desde la franja': '#prueba [data-accion="tema"]' };
-    const carta = () => nav.evaluar(() => { const f = document.getElementById('cuenta-contacto'); return [f.mensaje.value, f.asunto.selectedIndex, globalThis.__ver.plano(f.querySelector('[data-cuenta]').textContent).split(' ')[0]]; });
-    for (const [rol, cuales] of [['persona', Object.keys(ajustes)], ['negocio', ['la apariencia', 'el modo, desde la franja']]]) for (const cual of cuales) {
-      await abrir(rol, 'cuenta');
-      await nav.evaluar((texto) => {
-        const f = document.getElementById('cuenta-contacto');
-        f.asunto.selectedIndex = 1;
-        f.mensaje.value = texto;
-        f.mensaje.dispatchEvent(new Event('input', { bubbles: true }));
-      }, MENSAJE);
-      await tocar(nav, ajustes[cual]);
-      const queda = await carta();
-      if (queda.join('|') !== [MENSAJE, 1, MENSAJE.length].join('|')) faltas.push(`${rol}: cambiar ${cual} deja «Escríbanos» en ${JSON.stringify(queda)}`);
-    }
-    // Lo escrito es de esa cuenta: quien entra con otra encuentra el cuadro vacío.
-    await irEnMaqueta(nav, 'persona', 'cuenta');
-    assert.deepEqual(await carta(), ['', 0, '0']);
     return faltas;
   });
 
@@ -3166,6 +3093,143 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     if ((await leer('#capas .dialogo')).includes('Trabajar sábados')) faltas.push('«No siguen»: nombra a la persona por el requisito que le falta');
     await tocar(nav, '[data-accion="no-sigue-si"]');
     await nombra('el mensaje de «No siguen»');
+    return faltas;
+  });
+});
+
+/** Cada tarjeta de la pantalla, con su título. */
+const titulosDeTarjetas = () => [...document.querySelectorAll('#principal > .pagina > section')].filter(globalThis.__ver.visible).map((t) => globalThis.__ver.plano(t.querySelector('h2')?.innerText));
+
+describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-12-23, R39)', () => {
+  let servidor, nav;
+  before(async () => {
+    servidor = await servirCarpeta(RAIZ);
+    nav = await abrirChrome({ ancho: 1500, alto: 900, antes: AYUDAS, zona: 'America/Lima', menosMovimiento: true });
+  });
+  after(async () => {
+    await nav?.cerrar();
+    await servidor?.cerrar();
+  });
+
+  const COMPU = 1440, TELEFONO = 375;
+  const abrir = (rol, ruta, opciones) => abrirEnMarco(nav, servidor.origen, rol, ruta, opciones);
+  const leer = (selector) => leerDe(nav, selector);
+
+  test('R39: sin portada, una tarjeta por tema y en una columna; «Escríbanos» va después de «Apariencia», con lo que pide', async () => {
+    for (const ancho of [COMPU, TELEFONO]) {
+      await abrir('persona', 'cuenta', { ancho });
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('.portada-cap').length), 0);
+      assert.equal(await leer('#principal h1'), TEXTOS['talento.menu.mi_cuenta']);
+      assert.deepEqual(await nav.evaluar(titulosDeTarjetas), ['Cómo le avisamos', 'Quién ve su perfil', TEXTOS['talento.cuenta.como_entra'], TEXTOS['talento.apariencia.titulo'], 'Escríbanos', 'Sus datos']);
+      const lados = await nav.evaluar(() => [...document.querySelectorAll('#principal > .pagina > section')].map((t) => { const r = t.getBoundingClientRect(); return `${Math.round(r.left)} a ${Math.round(r.right)}`; }));
+      assert.equal(new Set(lados).size, 1, lados.join(', '));
+    }
+    const carta = await nav.evaluar(() => {
+      const { plano } = globalThis.__ver, f = document.getElementById('cuenta-contacto');
+      return { rotulos: [...f.querySelectorAll('label')].map((l) => plano(l.innerText)), asuntos: [...f.asunto.options].map((o) => o.text), cuenta: plano(f.querySelector('[data-cuenta]').innerText), libro: plano(f.querySelector('a').innerText), boton: plano(f.querySelector('[type="submit"]').innerText) };
+    });
+    assert.deepEqual(carta, { rotulos: ['¿Sobre qué?', 'Su mensaje'], asuntos: ['Una consulta', 'Algo no funciona', 'Una sugerencia', 'Un aviso o un negocio sospechoso', 'Cerrar mi negocio en Talento'], cuenta: '0 de 1000', libro: 'libro de reclamaciones', boton: 'Enviar mensaje' });
+  });
+
+  test('RF-TAL-02, RF-TAL-16: con un negocio trae las tarjetas de la web, en su orden y con sus textos', async () => {
+    const T = (clave) => TEXTOS[`talento.${clave}`];
+    for (const ancho of [COMPU, TELEFONO]) {
+      await abrir('negocio', 'cuenta', { ancho });
+      assert.equal(await nav.evaluar(() => document.querySelectorAll('.portada-cap').length), 0);
+      assert.equal(await leer('#principal .enc'), `${T('menu.mi_cuenta')} ${T('cuenta.bajada')}`);
+      assert.deepEqual(await nav.evaluar(titulosDeTarjetas), ['cuenta.como_entra', 'cuenta.su_negocio', 'cuenta.busca_trabajo', 'apariencia.titulo', 'olvidarme.titulo'].map(T));
+      const [entra, negocio, busca, , olvidar] = await nav.evaluar(() => [...document.querySelectorAll('#principal > .pagina > section')].map((t) => globalThis.__ver.plano(t.innerText)));
+      const { correo, nombre, ruc, locales } = await nav.evaluar(() => {
+        const { C, D } = window, n = C.neg(D.negocioSesion);
+        return { correo: C.E.equipo.find((x) => x.nombre === n.duena).correo, nombre: n.nombre, ruc: C.E.ruc, locales: C.sedes(n.id).map((l) => [l.nombre, l.direccion, l.distrito]) };
+      });
+      for (const dice of [T('cuenta.con_google'), correo, T('cuenta.sin_contrasena')]) assert.ok(entra.includes(dice), dice);
+      assert.ok(locales.length > 1);
+      const datos = await nav.evaluar(() => [...document.querySelectorAll('#principal .datos .dato')].map((x) => [...x.children].map((y) => globalThis.__ver.plano(y.innerText))));
+      assert.deepEqual(datos.slice(0, 2), [[T('cuenta.razon_social'), nombre], [T('cuenta.ruc'), ruc]]);
+      assert.deepEqual(datos.slice(2).map(([rotulo, valor]) => [rotulo, valor.split(', Lima')[0]]), locales.flatMap(([l, direccion, distrito]) => [[T('cuenta.local'), T('cuenta.local_valor').replace('{nombre}', l).replace('{direccion}', direccion)], [T('cuenta.distrito'), distrito]]));
+      assert.ok(negocio.includes(T('cuenta.negocio_listo')));
+      assert.ok(!negocio.includes(T('cuenta.sin_negocio_titulo')));
+      // El único ámbar de la pantalla (EX-10).
+      assert.deepEqual(await nav.evaluar(() => [...document.querySelectorAll('#principal .btn-1')].map((b) => [globalThis.__ver.plano(b.innerText), b.hash])), [[T('cuenta.ir_a_avisos'), '#mis-avisos']]);
+      assert.equal(busca, [T('cuenta.busca_trabajo'), T('cuenta.busca_trabajo_texto'), T('cuenta.mi_perfil'), T('cuenta.mis_postulaciones')].join(' '));
+      assert.equal(olvidar, [T('olvidarme.titulo'), T('olvidarme.texto'), T('olvidarme.boton')].join(' '));
+      // «Salir» cierra la pantalla, después de las tarjetas. EX-18 lo nombra como botón discreto.
+      assert.equal(await leer('#principal > .pagina > :last-child'), T('cuenta.salir'));
+      assert.deepEqual(await nav.evaluar(losDiscretos, `a ${ancho} px`, [T('cuenta.salir')], MEDIDAS), []);
+    }
+    await tocar(nav, '#app [data-accion="olvidarme"]');
+    const pregunta = await leer('#capas .dialogo');
+    for (const clave of ['confirmar_titulo', 'se_borra', 'no_se_borra', 'no_se_deshace', 'si']) assert.ok(pregunta.includes(T(`olvidarme.${clave}`)), clave);
+  });
+
+  caso('EX-17 y EX-18: con negocio y sin él, cabe de 320 a 1440 px y se lee en claro y en oscuro', {}, async () => {
+    const faltas = [];
+    for (const rol of ['persona', 'negocio']) for (const ancho of [320, TELEFONO, 768, COMPU]) for (const tema of ['claro', 'oscuro']) {
+      await abrir(rol, 'cuenta', { ancho, tema });
+      const donde = `${rol}, a ${ancho} px, en ${tema}`;
+      faltas.push(...(await nav.evaluar(desbordes, donde)), ...(await nav.evaluar(controlesAngostos, donde, MEDIDAS.alto)), ...(await nav.evaluar(contrastesBajos, donde)), ...Object.values(await nav.evaluar(faltasDeBases, donde, MEDIDAS)).flat());
+    }
+    return faltas;
+  });
+
+  test('RF-TAL-16: olvidar los datos y cerrar la cuenta terminan: el diálogo se cierra y dice qué pasaría', async () => {
+    for (const [rol, accion, boton] of [['negocio', 'olvidarme', TEXTOS['talento.olvidarme.si']], ['persona', 'cerrar-cuenta', 'Cerrar mi cuenta']]) {
+      await abrir(rol, 'cuenta');
+      await tocar(nav, `#app [data-accion="${accion}"]`);
+      const queda = await nav.evaluar(async (t) => {
+        [...document.querySelectorAll('#capas .dialogo button')].find((b) => globalThis.__ver.plano(b.innerText) === t).click();
+        await globalThis.__ver.quieta();
+        return !!document.querySelector('#capas .dialogo');
+      }, boton);
+      assert.equal(queda, false, `${rol}: «${boton}» deja el diálogo abierto`);
+      assert.match(await leer('#capas .toast span'), /^En la maqueta no se (borra|cierra) nada\. En el sistema, /);
+    }
+  });
+
+  caso('RF-TAL-43: Mi cuenta trae «Apariencia» con negocio y sin él, y la página cambia al tocarla', {}, async () => {
+    const T = (clave) => TEXTOS[`talento.apariencia.${clave}`];
+    const faltas = [];
+    const tarjeta = () => nav.evaluar(() => {
+      const { plano } = globalThis.__ver, caja = document.querySelector('#principal [name="apariencia"]')?.closest('section');
+      return caja && { titulo: plano(caja.querySelector('h2').innerText), leyenda: plano(caja.querySelector('legend').textContent), opciones: [...caja.querySelectorAll('label')].map((l) => plano(l.innerText)), elegida: caja.querySelector('input:checked').value, ayuda: plano(caja.querySelector('p').innerText), tema: document.documentElement.dataset.tema, foco: document.activeElement.value };
+    });
+    for (const rol of ['persona', 'negocio']) for (const ancho of [COMPU, TELEFONO]) {
+      await abrir(rol, 'cuenta', { ancho });
+      const alAbrir = await tarjeta();
+      if (!alAbrir) { faltas.push(`${rol}, a ${ancho} px: Mi cuenta no trae «${T('titulo')}»`); continue; }
+      const { foco: _, ...dice } = alAbrir;
+      assert.deepEqual(dice, { titulo: T('titulo'), leyenda: T('leyenda'), opciones: [T('claro'), T('oscuro'), T('dispositivo')], elegida: 'claro', ayuda: T('claro_ayuda'), tema: 'claro' }, rol);
+      // El dispositivo de la prueba está en claro.
+      for (const [valor, tema] of [['oscuro', 'oscuro'], ['dispositivo', 'claro']]) {
+        await tocar(nav, `#principal label:has([name="apariencia"][value="${valor}"])`);
+        const { elegida, ayuda, tema: puesto, foco } = await tarjeta();
+        assert.deepEqual({ elegida, ayuda, puesto, foco }, { elegida: valor, ayuda: T(`${valor}_ayuda`), puesto: tema, foco: valor }, rol);
+      }
+    }
+    return faltas;
+  });
+
+  caso('EX-12: cambiar un ajuste de Mi cuenta no borra lo que ya escribió en «Escríbanos»', {}, async () => {
+    const faltas = [], MENSAJE = 'Hola, tengo una duda larga';
+    const ajustes = { 'la apariencia': '#principal label:has([name="apariencia"][value="oscuro"])', 'quién ve su perfil': '#principal label:has([name="quien-ve"][value="verificados"])', 'el modo, desde la franja': '#prueba [data-accion="tema"]' };
+    const carta = () => nav.evaluar(() => { const f = document.getElementById('cuenta-contacto'); return [f.mensaje.value, f.asunto.selectedIndex, globalThis.__ver.plano(f.querySelector('[data-cuenta]').textContent).split(' ')[0]]; });
+    for (const cual of Object.keys(ajustes)) {
+      await abrir('persona', 'cuenta');
+      await nav.evaluar((texto) => {
+        const f = document.getElementById('cuenta-contacto');
+        f.asunto.selectedIndex = 1;
+        f.mensaje.value = texto;
+        f.mensaje.dispatchEvent(new Event('input', { bubbles: true }));
+      }, MENSAJE);
+      await tocar(nav, ajustes[cual]);
+      const queda = await carta();
+      if (queda.join('|') !== [MENSAJE, 1, MENSAJE.length].join('|')) faltas.push(`cambiar ${cual} deja «Escríbanos» en ${JSON.stringify(queda)}`);
+    }
+    // Lo escrito es de esa visita a la pantalla: después de entrar con otra cuenta, el cuadro está vacío.
+    await irEnMaqueta(nav, 'negocio', 'cuenta');
+    await irEnMaqueta(nav, 'persona', 'cuenta');
+    assert.deepEqual(await carta(), ['', 0, '0']);
     return faltas;
   });
 });

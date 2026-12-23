@@ -633,7 +633,7 @@
           <form id="form-neg" class="bloque" data-enviar="mi-negocio">
             <section class="tarjeta bloque"><div class="bloque__enc"><h2>Verificación</h2>${verificado ? C.estado('ok', 'escudo', 'RUC verificado con SUNAT') : C.estado('aviso', 'escudo', 'Falta verificar el RUC')}</div>
               <dl class="datos"><div class="dato"><dt>RUC</dt><dd>${esc(C.E.ruc)}</dd></div></dl>
-              ${C.sePuedeCorregir() ? `<div>${C.CORREGIR_RUC}</div>` : ''}
+              ${C.sePuedeCorregir() ? C.CORREGIR_RUC : ''}
               ${verificado ? `<p class="chico medio">Desde ${esc(n.desde)}. Las personas ven la marca de verificado en cada aviso.</p>` : ''}</section>
             <section class="tarjeta bloque"><h2>Datos</h2><div class="rejilla-2">
               <div class="campo"><label for="mn-nombre">Nombre del negocio</label><input class="entrada" id="mn-nombre" name="nombre" value="${esc(n.nombre)}"></div>
@@ -659,7 +659,8 @@
 
   // ---------- El RUC: registrar el negocio y corregirlo (R29 y R36) ----------
   // Los mismos textos de producción (talento.abrir, talento.corregir_ruc e identidad.errores).
-  C.CORREGIR_RUC = C.discreto('nota', 'Corregir mi RUC', { href: '#corregir-ruc' });
+  // Un enlace suelto que solo es una palabra va subrayado (EX-18), como en la web.
+  C.CORREGIR_RUC = '<div><a class="enlace" href="#corregir-ruc">Corregir mi RUC</a></div>';
   const RUC_MAL_ESCRITO = 'Revise su RUC: son once números, sin espacios.';
   const RUC_DE_OTRO = 'Ese RUC ya tiene un negocio registrado. Pídale a quien lo maneja que le envíe una invitación a su equipo.';
   const errorS = (html) => `<div class="aviso-s error">${ic('alerta')}<span>${html}</span></div>`;
