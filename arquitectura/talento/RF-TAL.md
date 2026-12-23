@@ -2670,3 +2670,43 @@ uno que nadie respondió (365), pendientes de confirmar con el abogado.
   él.
 
 (Escrito el 23-dic-2026 con R39, según la maqueta de «Mi cuenta».)
+
+## RF-TAL-48 Mis avisos se filtra y dice cuánto queda del plan
+
+Ola: 5
+
+**La regla.** En Mis avisos, el negocio filtra sus avisos por abiertos, por
+vencer, cerrados o todos, y cada filtro dice cuántos tiene. La cuenta es de
+todos los avisos de los locales donde esa persona publica o revisa
+(RF-TAL-18), también los de las páginas que no se han cargado (RF-TAL-40), y
+nunca de otro local ni de otro negocio. «Por vencer» son los abiertos a los
+que les quedan pocos días, y salen también en «Abiertos». Al entrar se ven los
+abiertos; si no hay ninguno, todos. La pantalla dice además cuántas
+publicaciones del mes usó el negocio y cuántas trae su plan, con la misma
+cuenta que deja publicar o no (RF-TAL-05), y, si las usó todas, cuándo
+vuelven. De un aviso abierto se puede ver cómo lo ve quien busca trabajo y
+copiar su enlace (RF-TAL-31). (Escrito el 23-dic-2026, R40, a aprobar.)
+
+**De fábrica.** Los días que cuentan como «por vencer» son cinco: un dato que
+cambia un administrador del repositorio. Las publicaciones de cada plan son
+las de RF-TAL-05.
+
+**Casos que cubre su prueba:**
+
+- Dado un negocio con un aviso abierto y tres cerrados, cuando entra a Mis
+  avisos, entonces ve el abierto, y los filtros dicen 1, 0, 3 y 4.
+- Dado un aviso abierto que vence mañana, entonces sale en «Por vencer» y en
+  «Abiertos»; uno que ya venció no sale en ninguno de los dos.
+- Dado un negocio sin avisos abiertos y con cerrados, cuando entra, entonces
+  los ve todos.
+- Dado un negocio con más avisos que una página, entonces cada filtro cuenta
+  todos y «Ver más» trae solo los de ese filtro, sin repetir ni saltar.
+- Dado un encargado de un local, entonces los avisos de otro local no se
+  muestran ni se cuentan, ni pasando su número en el pedido.
+- Dado un negocio que usó dos de sus tres publicaciones del mes, entonces la
+  pantalla dice 2 de 3, y después de publicar otra dice 3 de 3 y cuándo
+  vuelven.
+- Dado el primer día de un mes nuevo, a la hora del negocio, entonces dice que
+  no usó ninguna.
+- Dado un aviso abierto, cuando se copia su enlace y se abre sin cuenta,
+  entonces se ve ese aviso.
