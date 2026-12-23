@@ -76,7 +76,7 @@ De la persona (clase `persona`):
 | `empleo.entrevista` | Las citas, en el local o por llamada. Una vigente por postulación, con un índice único parcial |
 | `empleo.celular_visto` | Cada vez que el negocio vio el celular: la persona lo ve en Mis postulaciones (decisión del 7-dic-2026) |
 | `empleo.silencio` | Si la persona silenció una conversación. El negocio no lo sabe |
-| `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe ni le propone entrevistas |
+| `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
 | `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
 
@@ -85,7 +85,7 @@ Del plano de control:
 | Tabla | Qué guarda |
 |---|---|
 | `control.verificacion_negocio` | Cómo se verificó el RUC del negocio y cuándo. Sin DNI |
-| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso |
+| `control.revision_del_equipo` | La cola del equipo: el primer aviso de cada negocio, el negocio que cancela demasiadas entrevistas aceptadas, los reportes y el aviso retirado que se vuelve a publicar, con su resolución, su gravedad (la del motivo más grave de sus reportes, para ordenar la cola) y su segundo paso. Un aviso retirado guarda además qué versión se retiró (desde R28) |
 | `control.direccion_verificada` | La marca del equipo de Coddvisor sobre la dirección de un local: revisada o revocada, con quién y cuándo, y la huella de la dirección que vio, firmada con el secreto de la base. Solo se anexa; vale la última, y solo si la dirección no cambió ni una consulta del RUC posterior la dejó sin valor. Quién marcó se vacía con el plazo de lo anotado. Sin ella, la primera entrevista es por llamada |
 | `control.cancelacion_del_negocio` | Cada entrevista aceptada que un negocio canceló, sin datos de la persona: cuenta las cancelaciones de la política sin recorrer postulaciones, que son de la persona |
 | `control.reporte_de_aviso` | Los reportes, con su motivo de una lista cerrada (`empleo.motivo_de_reporte`) y el caso de la cola al que se sumaron. Sin IP ni texto libre; la cuenta de quien reportó solo cuenta su tope y se vacía al olvidarla. El equipo nunca la ve |
@@ -609,6 +609,32 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
 - **Pendiente para la solicitud 5.** El contrato del servidor y la web
   todavía no conocen `aviso_cerrado` ni `aviso_vencido` en la lista de
   situaciones: la base ya entrega la lectura, la pantalla la muestra después.
+
+## Retirar y bloquear cortan el acceso (R28, 22-dic-2026)
+
+Plan: `../talento/rondas/r28-retirar-y-bloquear-cortan-el-acceso/`. Falta su
+T3 (lo que la base cuida del ciclo), que espera una decisión.
+
+- **El corte del retiro va por versión, no por hora.** Al retirar,
+  `resolver_revision` guarda en `control.revision_del_equipo` la versión que
+  estaba a la vista (`numero_de_version_retirada`). Lo enviado a esa versión o
+  a una anterior queda cerrado para el negocio para siempre, también lo que
+  entraba en ese momento. Volver a publicar es otra versión: lo nuevo se lee.
+- **Dos preguntas, cada una en un solo lugar.**
+  `empleo.retirada_por_el_equipo(negocio, aviso, versión)` dice si se retiró;
+  `empleo.la_ve_el_negocio(negocio, postulación)` es la condición entera de
+  toda lista o cuenta del negocio: ni retirada, ni olvidada, ni quitada, ni de
+  una versión retirada, ni de quien lo bloqueó. Una cuenta que no la use
+  delata el bloqueo.
+- **Qué responde cada puerta.** Con el aviso retirado, toda puerta del negocio
+  da CV174 y la persona que escribe, CV175. Con el negocio bloqueado, leer,
+  responder, los mensajes y el seguimiento dan CV064, como si no existiera;
+  escribir y proponer siguen con CV080. Postular a un negocio bloqueado da
+  CV176, antes de contar el cupo. Si pasan las dos cosas, el negocio lee el
+  retiro y la persona, que ella lo bloqueó (CV081).
+- **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
+  del catálogo de la base toda función que la aplicación llama con un id, o
+  que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
 
 ## Lo que no hace
 
