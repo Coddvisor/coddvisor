@@ -192,7 +192,7 @@ Con las dos variables, en `app.coddvisor.com`:
 
 | Lo que se pide | Qué responde |
 |---|---|
-| `/api/...` | La función `gestion`, con `x-region` (su región), `x-coddvisor-ip` (la IP de la persona) y `x-coddvisor-repartidor` con **su propio secreto**, `CODDVISOR_GESTION_SECRETO`, no el de la comunidad: quien tuviera uno no abre las dos (si fueran iguales, el Worker no lo usa). Antes, el freno de `/api` por IP (`FRENO_DE_LA_API`). Lo que la persona mande en esos encabezados se descarta, y de la consulta, el parámetro `forceFunctionRegion`, con que Supabase también deja elegir la región. El cuerpo pasa sin leerlo: todavía no tiene tope, ni aquí ni en el servidor del sistema (el de Talento corta en 64 KB); llega en su propia solicitud. Un `HEAD` se pide como `GET`, porque Supabase no atiende `HEAD`. Todo sale con `cache-control: private, no-store`, también los errores, sin `CDN-Cache-Control` ni los otros encabezados de las cachés, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026), sin la cookie de bots de Supabase y sin ninguna cookie con `Domain`: las del panel son solo de su dirección. Sin cifrar, lleva con 308 a la misma dirección por `https` |
+| `/api/...` | La función `gestion`, con `x-region` (su región), `x-coddvisor-ip` (la IP de la persona) y `x-coddvisor-repartidor` con **su propio secreto**, `CODDVISOR_GESTION_SECRETO`, no el de la comunidad: quien tuviera uno no abre las dos (si fueran iguales, el Worker no lo usa). Antes, el freno de `/api` por IP (`FRENO_DE_LA_API`). Lo que la persona mande en esos encabezados se descarta, y de la consulta, el parámetro `forceFunctionRegion`, con que Supabase también deja elegir la región. El cuerpo se lee hasta 512 KB, el tope del servidor del sistema (`largoMaximoDelPedidoDeGestion`, desde el 22-dic-2026): lo que pasa no llega a `gestion`. Es más ancho que los 64 KB de Talento por el pedido más largo del sistema, ordenar los medios de cobro; la cuenta está junto a `LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA`, en `aplicaciones/servidor/src/sistema.ts`. Un `HEAD` se pide como `GET`, porque Supabase no atiende `HEAD`. Todo sale con `cache-control: private, no-store`, también los errores, sin `CDN-Cache-Control` ni los otros encabezados de las cachés, sin lo que agrega Supabase (su proyecto, su región, su versión y los números de cada pedido: `ENCABEZADOS_DE_SUPABASE`, desde el 22-dic-2026), sin la cookie de bots de Supabase y sin ninguna cookie con `Domain`: las del panel son solo de su dirección. Sin cifrar, lleva con 308 a la misma dirección por `https` |
 | `/pronto`, `/inicio` y lo que cuelga de ellas | Llevan con 303 a la entrada, `/entrar`. Para eso, encendida, la carpeta de la espera corre el Worker; por la dirección de la comunidad sigue saliendo como hoy, la página fija aislada |
 | Un archivo fijo que existe (`/privacidad/`, la marca) | El mismo de hoy, con su seguridad |
 | `/` y toda otra página | El `index.html` de la web, de la carpeta `/web/` de lo publicado, con la política de seguridad de las páginas |
@@ -204,13 +204,15 @@ servidor, un problema (`application/problem+json`) con la clave de su texto:
 |---|---|---|
 | La función no respondió, respondió Supabase en su lugar (500 o más sin ser un problema del servidor), el freno mismo falló, o falta `CODDVISOR_GESTION_SECRETO` | El que corresponda (502, 503...) | `oficina.errores.sin_servidor` |
 | El freno cortó | 429, con `retry-after: 60` | `oficina.errores.demasiados_pedidos` |
+| El cuerpo pasa de 512 KB, o se cortó a mitad de la lectura | 413; 400 si se cortó | `identidad.errores.datos_invalidos`, la que da el servidor del sistema a un cuerpo de más de su tope |
 
 A una navegación (como la vuelta de Google), en vez del problema, y en vez de
 cualquier respuesta de 400 o más de `gestion` (la suya, o la que Supabase da en
 su lugar: 404 si la función no está, 401 si pide un JWT), la lleva a `/entrar`:
 una persona nunca ve un JSON. A lo que pide la web, un 4xx de `gestion` pasa
-como vino, porque Better Auth responde los suyos en JSON propio. Las dos claves
-entran al catálogo de textos, con su frase, en la tarea T10.
+como vino, porque Better Auth responde los suyos en JSON propio. Las dos
+primeras claves entran al catálogo de textos, con su frase, en la tarea T10; la
+de «revise los datos» ya está.
 
 **Lo que todavía falta para encender**, y por eso estas variables no se ponen
 antes de la solicitud 3: la web armada en `/web/` (T10), el secreto de `gestion`
