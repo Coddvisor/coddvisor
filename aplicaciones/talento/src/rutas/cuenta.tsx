@@ -1,9 +1,10 @@
 // Mi cuenta: quién entró y su negocio, si ya lo registró. Sin sesión, a entrar.
 // Abre con su portada (R36): el nombre de la persona y el correo con que entra; su título es el nombre de su
 // fila en el menú de la cuenta (EX-22). Una tarjeta, un tema (EX-21): el negocio en una, con el único botón
-// ámbar (EX-10), y a su lado lo de quien busca trabajo y «Salir»; debajo, cómo se ve Talento (RF-TAL-43) y, al
-// final y sin tarjeta, «Olvidar mis datos» (RF-TAL-16), que pregunta antes y dice qué se borra y qué no. Lo
-// demás de la maqueta (cómo le avisamos, quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
+// ámbar (EX-10), y a su lado lo de quien busca trabajo, con qué entra y «Salir»; debajo, cómo se ve Talento
+// (RF-TAL-43) y, al final, aparte y sin tarjeta, «Olvidar mis datos» (RF-TAL-16), que pregunta antes y dice qué se
+// borra y qué no. Lo demás de la maqueta (cómo le avisamos, quién ve su perfil) necesita datos que el servidor no
+// guarda: queda fuera.
 import type { CorreccionDelIdentificador, Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
@@ -196,7 +197,7 @@ function Cuenta() {
     </Tarjeta>
   );
   const buscaTrabajo = texto("talento.cuenta.busca_trabajo");
-  const suTrabajo = (
+  const alLado = (
     <>
       <Tarjeta titulo={buscaTrabajo}>
         <Parrafo>{texto("talento.cuenta.busca_trabajo_texto")}</Parrafo>
@@ -219,6 +220,7 @@ function Cuenta() {
           ]}
         />
       </Tarjeta>
+      <Parrafo tono="suave">{texto("talento.cuenta.como_entra")}</Parrafo>
       <Boton intent="discreto" icono={<IconoSalir />} cargando={saliendo} onClick={salir}>
         {texto("talento.cuenta.salir")}
       </Boton>
@@ -234,11 +236,12 @@ function Cuenta() {
         bajada={cuenta.correo}
       />
       <Pagina ancho={DATOS.ancho}>
-        <DosColumnas lado={suTrabajo} nombreDelLado={buscaTrabajo}>
+        <DosColumnas lado={alLado} nombreDelLado={texto("talento.menu.su_cuenta")}>
           {suNegocio}
         </DosColumnas>
         <TarjetaDeApariencia />
         <Apartado
+          aparte
           titulo={texto("talento.olvidarme.titulo")}
           accion={
             olvidada ? null : (

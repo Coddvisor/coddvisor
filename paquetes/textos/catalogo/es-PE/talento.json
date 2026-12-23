@@ -56,6 +56,7 @@
   "talento.cuenta.local_valor": "{nombre}, {direccion}",
   "talento.cuenta.distrito": "Distrito",
   "talento.cuenta.negocio_listo": "Su negocio ya está registrado. Publique sus avisos de trabajo desde «Mis avisos».",
+  "talento.cuenta.como_entra": "Entra con su cuenta de Google. Su correo se cambia en Google.",
   "talento.cuenta.salir": "Salir de su cuenta",
   "talento.abrir.titulo": "Registre su negocio",
   "talento.abrir.bajada": "Necesita su RUC y los datos de su local.",

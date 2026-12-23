@@ -34,6 +34,7 @@ test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alinea
   const registrar = negocio.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") });
   const olvidar = olvido.getByRole("button", { name: texto("talento.olvidarme.boton") });
   const salir = page.getByRole("button", { name: texto("talento.cuenta.salir") });
+  const apariencia = bloque("talento.apariencia.titulo");
   // La fila entera es el acceso: su enlace la cubre (cinco-pantallas.e2e.ts la toca en sus esquinas).
   const filaDe = (clave: Parameters<typeof texto>[0]) =>
     trabajo
@@ -71,6 +72,17 @@ test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alinea
   expect((await cajaDe(salir)).y).toBeGreaterThanOrEqual(delTrabajo.abajo);
 
   await page.setViewportSize({ width: 375, height: 812 });
+  // El lado se llama como lo que lleva, que no es solo lo de quien busca trabajo: también cómo entra y salir.
+  const lado = page.getByRole("complementary", {
+    name: texto("talento.menu.su_cuenta"),
+    exact: true,
+  });
+  await expect(lado).toContainText(texto("talento.cuenta.busca_trabajo"));
+  await expect(lado).toContainText(texto("talento.cuenta.como_entra"));
+  await expect(lado.getByRole("button")).toHaveText(texto("talento.cuenta.salir"));
+  // Lo que borra se lee como zona aparte: el triple del aire que hay entre dos tarjetas.
+  const aire = async () => (await cajaDe(olvido)).y - (await cajaDe(apariencia)).abajo;
+  expect(await aire()).toBeCloseTo(72, 0);
   for (const [boton, donde] of [
     [registrar, tituloDe(negocio)],
     [miPerfil, tituloDe(trabajo)],
@@ -82,5 +94,6 @@ test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alinea
   expect((await cajaDe(olvidar)).y).toBeGreaterThan((await cajaDe(tituloDe(olvido))).abajo);
 
   await revisarReglasVisuales(page, "Mi cuenta");
+  expect(await aire()).toBeCloseTo(48, 0);
   await revisarConAxe(page, "Mi cuenta");
 });
