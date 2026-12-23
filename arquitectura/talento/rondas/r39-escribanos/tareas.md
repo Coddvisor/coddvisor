@@ -6,28 +6,28 @@ Fecha: 2026-12-23
 Tres solicitudes, en orden: S1, la base (T1 a T6); S2, el servidor (T7 a T9), y
 S3, la web (T10 a T14). La S1 y la S2 no cambian nada a la vista.
 
-- [ ] T1 La tabla de los mensajes, el catálogo de asuntos y la política, con su
+- [x] T1 La tabla de los mensajes, el catálogo de asuntos y la política, con su
   dueño en `destinos.ts`, sus dos sellos y sus fotos. Primero, su prueba en
   `paquetes/base/pruebas/`. Cumple: RF-TAL-47. Hecho cuando: la base rechaza un
   mensaje fuera de largo, y las columnas personales están en
-  `datos-personales.test.ts`.
-- [ ] T2 La puerta de enviar: asunto, largo, número de operación y tope del día.
+  `datos-personales.test.ts`. (hecha por FA, 2026-12-23)
+- [x] T2 La puerta de enviar: asunto, largo, número de operación y tope del día.
   Necesita: T1. Cumple: RF-TAL-47. Hecho cuando: el sexto mensaje del día se
-  rechaza, se libera a la medianoche de Lima, y repetir uno no gasta el tope.
-- [ ] T3 Las puertas del equipo: la lista, leer uno y marcarlo, con lo anotado y
+  rechaza, se libera a la medianoche de Lima, y repetir uno no gasta el tope. (hecha por FA, 2026-12-23)
+- [x] T3 Las puertas del equipo: la lista, leer uno y marcarlo, con lo anotado y
   la puerta de `identidad`. Necesita: T2. Cumple: RF-TAL-47, RF-TAL-25. Hecho
-  cuando: leer y marcar quedan anotados, y quien solo ve cifras no recibe nada.
-- [ ] T4 Olvidar a la persona vacía sus mensajes, también los pendientes.
+  cuando: leer y marcar quedan anotados, y quien solo ve cifras no recibe nada. (hecha por FA, 2026-12-23)
+- [x] T4 Olvidar a la persona vacía sus mensajes, también los pendientes.
   Necesita: T2. Cumple: RF-TAL-16, RF-TAL-47. Hecho cuando: `salida-olvidar` y
-  `olvidar-ninguna-columna` envían un mensaje en su recorrido y pasan.
-- [ ] T5 El trabajo de cada noche vacía los respondidos y los que nadie
+  `olvidar-ninguna-columna` envían un mensaje en su recorrido y pasan. (hecha por FA, 2026-12-23)
+- [x] T5 El trabajo de cada noche vacía los respondidos y los que nadie
   respondió, cada uno con su plazo. Necesita: T3. Cumple: RF-TAL-20, RF-TAL-47.
   Hecho cuando: su prueba los vacía, deja uno reciente igual y sigue mientras
-  solo queden mensajes.
-- [ ] T6 Las carreras y el aislamiento, en una base de verdad, y la revisión
+  solo queden mensajes. (hecha por FA, 2026-12-23)
+- [x] T6 Las carreras y el aislamiento, en una base de verdad, y la revisión
   adversaria de la S1. Necesita: T4, T5. Cumple: RF-TAL-47, RF-TAL-25. Hecho
   cuando: dos marcas a la vez dejan una, ningún negocio ve un mensaje y cada
-  hallazgo está corregido o anotado.
+  hallazgo está corregido o anotado. (hecha por FA, 2026-12-23)
 - [ ] T7 La ruta de enviar y los asuntos en los catálogos públicos. Necesita:
   T2. Cumple: RF-TAL-47. Hecho cuando: sin haber entrado se rechaza, y pasado el
   tope responde 429 con la hora.
