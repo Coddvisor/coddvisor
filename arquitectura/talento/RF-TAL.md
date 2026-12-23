@@ -282,7 +282,7 @@ Con qué crece cada unidad (horas, días o ninguna) es un dato de su catálogo.
 - Dado una opción con su sueldo, su unidad, sus horas y sus días, cuando queda
   bajo el mínimo, entonces la pantalla lo dice antes de publicar, con el monto
   mínimo para esas horas, y no pasa al paso siguiente; guardar sin publicar sí
-  se puede. (R40, 23-dic-2026, a aprobar.)
+  se puede. (R40, 23-dic-2026.)
 - Dado cualquier opción, entonces lo que la pantalla dice del mínimo y lo que el
   servidor decide al publicar son lo mismo. (R40.)
 - Dado que el mínimo no se pudo leer, entonces la pantalla no dice nada de él, se
@@ -399,7 +399,7 @@ primero cuando se pasa un negocio (RF-TAL-38); no borra ninguno anterior.
 - Dado un negocio que usó 1 de sus 3 publicaciones del mes, cuando abre
   «Publicar un aviso», entonces lee que le quedan 2; con las 3 usadas, lee que
   no le queda ninguna y puede guardar el aviso sin publicarlo. (R40,
-  23-dic-2026, a aprobar.)
+  23-dic-2026.)
 - Dado un negocio, entonces solo quien puede publicar en alguno de sus locales
   lee cuántas le quedan, y nunca las de otro negocio. (R40.)
 
@@ -2695,8 +2695,8 @@ tareas, y todo se puede cambiar. Un puesto que no está en la lista se escribe a
 mano y se publica igual. Elegir otro puesto no borra lo que el negocio escribió:
 cambia solo lo que él no tocó y le ofrece las tareas nuevas. La lista no trae
 ningún criterio que discrimine (Ley 26772): ni sexo, ni edad, ni apariencia, y
-sus tareas no piden plata a quien postula. (Escrito el 23-dic-2026 con R40, a
-aprobar.)
+sus tareas no piden plata a quien postula. (Escrito el 23-dic-2026 con R40; lo
+aprobó FA.)
 
 **De fábrica.** Los puestos, sus otros nombres, su oficio, sus tareas y cuáles
 son los frecuentes son datos de cada país, que cambia Coddvisor con una
