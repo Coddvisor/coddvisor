@@ -18,12 +18,14 @@ let db: PGlite;
 let revisa: Equipo;
 let otra: Equipo;
 let cifras: Equipo;
+let sinPaso: Equipo;
 beforeAll(async () => {
   db = await baseMigrada();
   await sembrarTalento(db);
   revisa = await equipo(db);
   otra = await equipo(db);
   cifras = await equipo(db, "solo_cifras");
+  sinPaso = await equipo(db, "revisor", false);
 });
 afterAll(async () => {
   await db.close();
@@ -133,12 +135,14 @@ describe("RF-TAL-47: escribirle a Coddvisor", () => {
 
   it("RF-TAL-47: vacío, muy corto, muy largo, un asunto ajeno o un país sin Talento se rechazan", async () => {
     const quien = await cuentaDePrueba(db);
-    for (const texto of ["", "    ", "hola", "  hola  ", "a".repeat(1001)])
+    const enBlanco = ["\u00a0", "\u200b", "\u3000", "\u3164", "\f\v"].map((c) => c.repeat(6));
+    for (const texto of ["", "    ", "hola", "  hola  ", "a".repeat(1001), ...enBlanco])
       assert.strictEqual(await enviar(quien, { texto }), "22023", JSON.stringify(texto));
     assert.strictEqual(await enviar(quien, { asunto: "otra_cosa" }), "22023");
     assert.strictEqual(await enviar(quien, { pais: "ZZ" }), "CV040");
     assert.deepStrictEqual(await filasDe(quien), []);
     assert.isNull(await enviar(quien, { texto: "a".repeat(1000) }));
+    assert.isNull(await enviar(quien, { texto: "Hola!" }));
   });
 
   it("RF-TAL-47: repetir el mismo envío guarda uno; con otros datos se rechaza", async () => {
@@ -187,6 +191,69 @@ describe("RF-TAL-47: escribirle a Coddvisor", () => {
     assert.isNull(await enviar(quien));
   });
 
+  it("RF-TAL-47: cambiar de país no salta el tope: cuenta también lo de hoy en el país desde donde salió", async () => {
+    // XM lleva doce horas de su día; en XN acaba de empezar.
+    for (const [pais, hora] of [
+      ["XM", 12],
+      ["XN", 0],
+    ] as const)
+      await db.query(
+        `insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, moneda_codigo, norma_fuente)
+         select $1, 'pais.zona_horaria', '2000-01-01', 'texto', z.name, null, 'zona de prueba'
+           from pg_timezone_names z
+          where z.name like 'Etc/GMT%' and extract(hour from now() at time zone z.name) = $2 limit 1`,
+        [pais, hora],
+      );
+    const quien = await cuentaDePrueba(db);
+    for (let i = 0; i < 5; i++) assert.isNull(await enviar(quien, { pais: "XM" }));
+    await db.exec(`
+      begin;
+      alter table control.mensaje_a_coddvisor disable trigger solo_responde_o_vacia;
+      update control.mensaje_a_coddvisor set enviado_en = now() - interval '2 hours' where cuenta_id = '${quien}';
+      alter table control.mensaje_a_coddvisor enable always trigger solo_responde_o_vacia;
+      commit;`);
+    assert.strictEqual(await enviar(quien, { pais: "XM" }), "CV340");
+    assert.strictEqual(await enviar(quien, { pais: "XN" }), "CV340");
+  });
+
+  it("RF-TAL-47, RF-TAL-16: repetir un envío que ya se vació no vuelve a guardar el texto", async () => {
+    // Un integrante de un negocio conserva su cuenta al olvidarse: puede volver a pedirlo.
+    const g = await negocioNuevo(db);
+    const op = crypto.randomUUID();
+    assert.isNull(await enviar(g.cuenta, { op }));
+    await enPersona(db, g.cuenta, () =>
+      db.query("select empleo.olvidar_persona(gen_random_uuid())"),
+    );
+    assert.isNull(await enviar(g.cuenta, { op }));
+    assert.deepStrictEqual(await filasDe(g.cuenta), []);
+  });
+
+  it("RF-TAL-47: la política no acepta un largo que la tabla rechaza ni un plazo sin límite", async () => {
+    await enTransaccion(db, async () => {
+      for (const clave of [
+        "talento.letras_maximas_del_mensaje",
+        "talento.dias_de_mensajes_respondidos",
+      ])
+        for (const valor of [0, 10001])
+          assert.strictEqual(
+            await codigoDeError(
+              db,
+              "insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values (gen_random_uuid(), 'XA', $1, '2026-12-02', $2, 'prueba')",
+              [clave, valor],
+            ),
+            "23514",
+            `${clave} ${valor}`,
+          );
+    });
+  });
+
+  it("RF-TAL-47, BD-18: el equipo no ve el nombre de un negocio eliminado", async () => {
+    const g = await negocioNuevo(db, { nombre: "Bodega Eliminada", ruc: "2", direccion: "D" });
+    const id = await enviado(g.cuenta);
+    await db.query("update nucleo.tenant set estado = 'eliminado' where id = $1", [g.negocio]);
+    assert.deepStrictEqual((await leer(revisa, id)).negocios, []);
+  });
+
   it("RF-TAL-47: marcar lo saca de la cola y queda anotado; otra persona ve que ya se respondió", async () => {
     const id = await enviado(await cuentaDePrueba(db));
     assert.isNull(await responder(revisa, id));
@@ -210,6 +277,7 @@ describe("RF-TAL-47: escribirle a Coddvisor", () => {
     for (const [sql, params] of puertas) {
       const error = () => codigoDeError(db, sql, [...params]);
       assert.strictEqual(await enEquipo(db, cifras, error), "CV052", sql);
+      assert.strictEqual(await enEquipo(db, sinPaso, error), "CV052", sql);
       assert.strictEqual(await enNegocio(db, g, error), "CV052", sql);
       assert.strictEqual(await enPersona(db, quien, error), "CV052", sql);
     }
@@ -305,6 +373,7 @@ describe("RF-TAL-47: escribirle a Coddvisor", () => {
   it("RF-TAL-47: lo anotado nombra el mensaje, y su mensaje no cambia al vaciar quién", async () => {
     const administra = await equipo(db, "administrador");
     const id = await enviado(await cuentaDePrueba(db));
+    assert.strictEqual((await leer(administra, id)).texto, TEXTO);
     await leer(revisa, id);
     const filas = await enEquipo(
       db,

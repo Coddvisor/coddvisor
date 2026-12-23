@@ -363,6 +363,7 @@ create table control.lectura_del_equipo (
 CREATE INDEX lectura_del_equipo_con_quien ON control.lectura_del_equipo USING btree (creado_en) WHERE (cuenta_id IS NOT NULL);
 CREATE INDEX lectura_del_equipo_cuenta ON control.lectura_del_equipo USING btree (cuenta_id, creado_en);
 CREATE INDEX lectura_del_equipo_mensaje ON control.lectura_del_equipo USING btree (mensaje_id) WHERE (mensaje_id IS NOT NULL);
+CREATE UNIQUE INDEX lectura_del_equipo_mensaje_respondido_unico ON control.lectura_del_equipo USING btree (mensaje_id) WHERE (puerta = 'mensaje_respondido'::text);
 CREATE UNIQUE INDEX lectura_del_equipo_pkey ON control.lectura_del_equipo USING btree (id);
 CREATE INDEX lectura_del_equipo_revision ON control.lectura_del_equipo USING btree (revision_id);
 CREATE TRIGGER sello BEFORE INSERT OR UPDATE ON control.lectura_del_equipo FOR EACH ROW EXECUTE FUNCTION empleo.sellar_lo_anotado();
@@ -430,7 +431,7 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON control.membresia_de_cuenta FOR EAC
 -- tabla control.mensaje_a_coddvisor (clase control; seguridad por fila: no): Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (RF-TAL-47). Lo lee solo el equipo que revisa la cola, por su puerta, que anota la lectura. El texto no cambia: solo se responde o se vacía, al olvidar a la persona o a su plazo. Ningún negocio sabe que alguien escribió.
 create table control.mensaje_a_coddvisor (
   id uuid not null,  -- UUIDv7.
-  op_id uuid not null,  -- El número de la operación, que manda quien escribe: repetirlo con lo mismo no guarda otro; con otros datos, CV051. Es único por cuenta.
+  op_id uuid not null,  -- El número de la operación, que manda quien escribe: repetirlo con lo mismo no guarda otro; con otros datos, CV051. Es único por cuenta. Queda al vaciar, para que un reintento tardío no reviva el texto: es un número al azar, sin nombre.
   cuenta_id uuid (estadísticas 0),  -- [personal] La cuenta de quien escribió. Vacía al vaciar el mensaje.
   pais_codigo text not null,  -- El país de Talento desde donde escribió, en ISO 3166-1 de dos letras: dice qué política y qué día le tocan.
   asunto_codigo text not null,  -- Sobre qué escribió, de empleo.asunto_de_mensaje. Sin clave foránea: una tabla de control no apunta al catálogo de un módulo (BD-03); lo revisa la puerta.
@@ -438,7 +439,7 @@ create table control.mensaje_a_coddvisor (
   situacion text not null default 'pendiente'::text,  -- pendiente: espera al equipo. respondido: el equipo lo marcó. cerrado: se vació sin que nadie lo respondiera. Su ciclo de vida, aparte de estado.
   enviado_en timestamp with time zone not null,  -- Cuándo lo envió. De aquí corre el plazo del que nadie respondió.
   respondido_en timestamp with time zone,  -- Cuándo el equipo lo marcó como respondido. Quién lo marcó está en control.lectura_del_equipo.
-  vaciado_en timestamp with time zone,  -- Cuándo se vaciaron la cuenta y el texto. Vacío mientras los guarda.
+  vaciado_en timestamp with time zone,  -- Cuándo se vaciaron la cuenta y el texto. Vacío mientras los guarda. Al olvidar es la misma hora de control.olvido, que solo se lee con acceso directo a la base.
   creado_en timestamp with time zone not null,  -- Cuándo se anotó. Lo pone la base.
   creado_por uuid,  -- Siempre vacío: la puerta lo escribe sin cuenta, para que quién escribió esté en un solo lugar. Lo pone la base.
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
@@ -460,6 +461,7 @@ CASE
 END)
 CREATE INDEX mensaje_a_coddvisor_de_la_cuenta ON control.mensaje_a_coddvisor USING btree (cuenta_id, enviado_en) WHERE (cuenta_id IS NOT NULL);
 CREATE UNIQUE INDEX mensaje_a_coddvisor_op_id_unico ON control.mensaje_a_coddvisor USING btree (cuenta_id, op_id);
+CREATE INDEX mensaje_a_coddvisor_op_id_vaciado ON control.mensaje_a_coddvisor USING btree (op_id) WHERE (vaciado_en IS NOT NULL);
 CREATE INDEX mensaje_a_coddvisor_pendiente ON control.mensaje_a_coddvisor USING btree (enviado_en, id) WHERE (situacion = 'pendiente'::text);
 CREATE UNIQUE INDEX mensaje_a_coddvisor_pkey ON control.mensaje_a_coddvisor USING btree (id);
 CREATE INDEX mensaje_a_coddvisor_por_vaciar ON control.mensaje_a_coddvisor USING btree (respondido_en) WHERE ((situacion = 'respondido'::text) AND (vaciado_en IS NULL));

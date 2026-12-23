@@ -17,6 +17,11 @@
 set local lock_timeout = '1s';
 set local statement_timeout = '30s';
 
+-- En el orden en que las toma empleo.leer_caso (anota y después lee la política):
+-- al revés, una lectura del equipo y esta migración se esperarían la una a la otra.
+lock table control.lectura_del_equipo in access exclusive mode;
+lock table empleo.politica in access exclusive mode;
+
 -- ---------------------------------------------------------------------------
 -- Los asuntos y la política
 -- ---------------------------------------------------------------------------
@@ -48,6 +53,11 @@ alter table empleo.politica add constraint politica_mensajes_a_coddvisor_desde_u
                 'talento.dias_de_mensajes_sin_responder', 'talento.letras_minimas_del_mensaje',
                 'talento.letras_maximas_del_mensaje')
   or valor >= 1);
+-- Un largo mayor no entra en la tabla, y un plazo sin límite tumbaría la vuelta de la noche entera.
+alter table empleo.politica add constraint politica_mensajes_a_coddvisor_con_techo check (
+  clave not in ('talento.dias_de_mensajes_respondidos', 'talento.dias_de_mensajes_sin_responder',
+                'talento.letras_minimas_del_mensaje', 'talento.letras_maximas_del_mensaje')
+  or valor <= 10000);
 comment on column empleo.politica.clave is 'El nombre del valor: talento.cupo_de_postulaciones, talento.dias_sin_respuesta, talento.edad_minima, talento.dias_maximos_para_entrevista, talento.mensajes_por_dia, talento.horas_celular_despues, talento.cancelaciones_para_revisar, talento.dias_de_cancelaciones, talento.reportes_por_aviso_al_dia, talento.reportes_por_cuenta_al_dia, talento.dias_tras_desestimar, talento.horas_entre_revisiones_de_ruc, talento.dias_para_anonimizar_postulacion, talento.dias_de_vistas, talento.dias_perfil_sin_uso, talento.dias_de_reportes, talento.anios_con_nombre_en_lo_anotado, talento.dias_para_corregir, talento.mensajes_a_coddvisor_al_dia, talento.dias_de_mensajes_respondidos, talento.dias_de_mensajes_sin_responder, talento.letras_minimas_del_mensaje o talento.letras_maximas_del_mensaje.';
 comment on column empleo.politica.valor is 'El valor, un entero: cuántas postulaciones, cuántos días (sin respuesta, de plazo para la entrevista, de la ventana de cancelaciones, tras desestimar un reporte, para corregir un aviso cerrado, o hasta anonimizar una postulación, una vista, un perfil sin uso o la cuenta de un reporte resuelto), cuántos años, cuántos mensajes por día, cuántas horas (después de la entrevista se ve el celular, o entre dos revisiones del RUC), cuántas cancelaciones llevan a la cola del equipo o cuántos reportes por aviso y por cuenta en un día, o cuántos mensajes a Coddvisor en un día, cuántos días se guardan y cuántas letras llevan (RF-TAL-47).';
 insert into empleo.politica (id, pais_codigo, clave, vigente_desde, valor, fuente) values
@@ -86,7 +96,7 @@ create table control.mensaje_a_coddvisor (
 );
 comment on table control.mensaje_a_coddvisor is 'Lo que alguien con cuenta le escribió a Coddvisor desde «Mi cuenta» (RF-TAL-47). Lo lee solo el equipo que revisa la cola, por su puerta, que anota la lectura. El texto no cambia: solo se responde o se vacía, al olvidar a la persona o a su plazo. Ningún negocio sabe que alguien escribió.';
 comment on column control.mensaje_a_coddvisor.id is 'UUIDv7.';
-comment on column control.mensaje_a_coddvisor.op_id is 'El número de la operación, que manda quien escribe: repetirlo con lo mismo no guarda otro; con otros datos, CV051. Es único por cuenta.';
+comment on column control.mensaje_a_coddvisor.op_id is 'El número de la operación, que manda quien escribe: repetirlo con lo mismo no guarda otro; con otros datos, CV051. Es único por cuenta. Queda al vaciar, para que un reintento tardío no reviva el texto: es un número al azar, sin nombre.';
 comment on column control.mensaje_a_coddvisor.cuenta_id is '[personal] La cuenta de quien escribió. Vacía al vaciar el mensaje.';
 comment on column control.mensaje_a_coddvisor.pais_codigo is 'El país de Talento desde donde escribió, en ISO 3166-1 de dos letras: dice qué política y qué día le tocan.';
 comment on column control.mensaje_a_coddvisor.asunto_codigo is 'Sobre qué escribió, de empleo.asunto_de_mensaje. Sin clave foránea: una tabla de control no apunta al catálogo de un módulo (BD-03); lo revisa la puerta.';
@@ -94,7 +104,7 @@ comment on column control.mensaje_a_coddvisor.texto is '[personal] Lo que escrib
 comment on column control.mensaje_a_coddvisor.situacion is 'pendiente: espera al equipo. respondido: el equipo lo marcó. cerrado: se vació sin que nadie lo respondiera. Su ciclo de vida, aparte de estado.';
 comment on column control.mensaje_a_coddvisor.enviado_en is 'Cuándo lo envió. De aquí corre el plazo del que nadie respondió.';
 comment on column control.mensaje_a_coddvisor.respondido_en is 'Cuándo el equipo lo marcó como respondido. Quién lo marcó está en control.lectura_del_equipo.';
-comment on column control.mensaje_a_coddvisor.vaciado_en is 'Cuándo se vaciaron la cuenta y el texto. Vacío mientras los guarda.';
+comment on column control.mensaje_a_coddvisor.vaciado_en is 'Cuándo se vaciaron la cuenta y el texto. Vacío mientras los guarda. Al olvidar es la misma hora de control.olvido, que solo se lee con acceso directo a la base.';
 comment on column control.mensaje_a_coddvisor.creado_en is 'Cuándo se anotó. Lo pone la base.';
 comment on column control.mensaje_a_coddvisor.creado_por is 'Siempre vacío: la puerta lo escribe sin cuenta, para que quién escribió esté en un solo lugar. Lo pone la base.';
 comment on column control.mensaje_a_coddvisor.actualizado_en is 'Cuándo cambió por última vez. Lo pone la base.';
@@ -109,6 +119,8 @@ create trigger sello before insert or update on control.mensaje_a_coddvisor
   for each row execute function nucleo.sellar_fila_de_control();
 -- Repetir un envío, el tope del día y olvidar buscan por la cuenta.
 create unique index mensaje_a_coddvisor_op_id_unico on control.mensaje_a_coddvisor (cuenta_id, op_id);
+-- Repetir un envío que ya se vació se reconoce por su número, sin la cuenta.
+create index mensaje_a_coddvisor_op_id_vaciado on control.mensaje_a_coddvisor (op_id) where vaciado_en is not null;
 create index mensaje_a_coddvisor_de_la_cuenta on control.mensaje_a_coddvisor (cuenta_id, enviado_en) where cuenta_id is not null;
 -- La cola y el plazo del que nadie respondió; y el plazo del respondido.
 create index mensaje_a_coddvisor_pendiente on control.mensaje_a_coddvisor (enviado_en, id) where situacion = 'pendiente';
@@ -159,6 +171,8 @@ alter table control.lectura_del_equipo add constraint lectura_del_equipo_mensaje
   check ((puerta in ('mensaje', 'mensaje_respondido')) = (mensaje_id is not null));
 alter table control.lectura_del_equipo add constraint lectura_del_equipo_mensaje_fkey
   foreign key (mensaje_id) references control.mensaje_a_coddvisor (id) on delete restrict;
+-- Un mensaje se marca una sola vez.
+create unique index lectura_del_equipo_mensaje_respondido_unico on control.lectura_del_equipo (mensaje_id) where puerta = 'mensaje_respondido';
 create index lectura_del_equipo_mensaje on control.lectura_del_equipo (mensaje_id) where mensaje_id is not null;
 grant select (mensaje_id) on control.lectura_del_equipo to coddvisor_puertas_empleo;
 
@@ -248,6 +262,8 @@ declare
   v_cuenta uuid := empleo.revisar_persona();
   v_tenant uuid := nucleo.tenant_actual();
   v_texto text := pg_catalog.btrim(coalesce(p_texto, ''), E' \t\r\n');
+  -- Espacios y letras que no se ven: no cuentan para el largo mínimo.
+  c_no_se_ven constant text := '[\s\u0000-\u0020\u007F-\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFEFF\uFFA0]';
   v_hecho control.mensaje_a_coddvisor;
   v_zona text;
 begin
@@ -264,18 +280,28 @@ begin
     end if;
     raise exception 'El op_id % ya se usó con otros datos', p_op_id using errcode = 'CV051';
   end if;
+  -- Un reintento que llega después de vaciarlo (la persona se olvidó o venció su plazo) no lo revive.
+  if exists (select 1 from control.mensaje_a_coddvisor m where m.op_id = p_op_id and m.vaciado_en is not null) then
+    return 'recibido';
+  end if;
   if not exists (select 1 from empleo.asunto_de_mensaje a where a.codigo = p_asunto and a.estado = 'activo') then
     raise exception 'El asunto no es de la lista' using errcode = '22023';
   end if;
   -- El día es el del país: un país sin su zona horaria no tiene Talento (CV040).
   v_zona := (nucleo.parametro_vigente(p_pais, 'pais.zona_horaria', (pg_catalog.now() at time zone 'UTC')::date)).valor;
-  if pg_catalog.char_length(v_texto) not between empleo.politica_de_hoy(p_pais, 'talento.letras_minimas_del_mensaje')
-                                             and empleo.politica_de_hoy(p_pais, 'talento.letras_maximas_del_mensaje') then
+  if pg_catalog.char_length(pg_catalog.regexp_replace(v_texto, c_no_se_ven, '', 'g'))
+       < empleo.politica_de_hoy(p_pais, 'talento.letras_minimas_del_mensaje')
+     or pg_catalog.char_length(v_texto) > empleo.politica_de_hoy(p_pais, 'talento.letras_maximas_del_mensaje') then
     raise exception 'El mensaje no tiene el largo que pide la política' using errcode = '22023';
   end if;
-  -- El tope cuenta todos los de la cuenta, de cualquier país: cambiar de país no lo salta.
+  -- El tope cuenta todos los de la cuenta: los de hoy en el país que pide y los de
+  -- hoy en el país desde donde salieron, así cambiar de país no lo salta. Los dos
+  -- días de antes solo acotan la lectura: ningún día de hoy empezó hace más.
+  -- Olvidarse sí lo libera: también saca de la cola lo que envió.
   if (select count(*) from control.mensaje_a_coddvisor m
-       where m.cuenta_id = v_cuenta and m.enviado_en >= empleo.inicio_de_hoy(v_zona))
+       where m.cuenta_id = v_cuenta and m.enviado_en >= pg_catalog.now() - interval '2 days'
+         and m.enviado_en >= least(empleo.inicio_de_hoy(v_zona), empleo.inicio_de_hoy(
+               (nucleo.parametro_vigente(m.pais_codigo, 'pais.zona_horaria', (pg_catalog.now() at time zone 'UTC')::date)).valor)))
      >= empleo.politica_de_hoy(p_pais, 'talento.mensajes_a_coddvisor_al_dia') then
     raise exception 'La cuenta llegó al tope de mensajes a Coddvisor del día' using errcode = 'CV340',
       detail = pg_catalog.to_char((((pg_catalog.now() at time zone v_zona)::date + 1)::timestamp at time zone v_zona) at time zone 'UTC',
@@ -289,7 +315,7 @@ begin
   return 'recibido';
 end
 $$;
-comment on function empleo.escribir_a_coddvisor(uuid, text, text, text) is 'La persona abierta por el portero le escribe a Coddvisor (RF-TAL-47): un asunto de empleo.asunto_de_mensaje y un texto, sin los espacios de los lados, del largo que dice la política (22023). Repetir el op_id con lo mismo no guarda otro ni gasta el tope; con otros datos, CV051. Pasado talento.mensajes_a_coddvisor_al_dia en el día del país, CV340 con cuándo se libera. Un país sin zona horaria, CV040. Sin cuenta, CV058. Devuelve «recibido».';
+comment on function empleo.escribir_a_coddvisor(uuid, text, text, text) is 'La persona abierta por el portero le escribe a Coddvisor (RF-TAL-47): un asunto de empleo.asunto_de_mensaje y un texto, sin los espacios de los lados, del largo que dice la política; para el mínimo no cuentan los espacios ni lo que no se ve (22023). Repetir el op_id con lo mismo no guarda otro ni gasta el tope; con otros datos, CV051; uno que ya se vació no se guarda de nuevo. Pasado talento.mensajes_a_coddvisor_al_dia en el día del país, CV340 con cuándo se libera. Un país sin zona horaria, CV040. Sin cuenta, CV058. Devuelve «recibido».';
 select nucleo.preparar_puerta('empleo.escribir_a_coddvisor(uuid, text, text, text)');
 grant execute on function empleo.escribir_a_coddvisor(uuid, text, text, text) to coddvisor_app;
 
@@ -341,10 +367,11 @@ begin
   for v_negocio in
     select m.negocio_id from control.membresia_de_cuenta m
      where m.cuenta_id = v_mensaje.cuenta_id and m.situacion_de_la_membresia = 'activa'
+       and m.estado_de_la_membresia = 'activo'
      order by m.negocio_id limit 10
   loop
     perform nucleo.firmar_contexto(v_negocio, v_cuenta);
-    select t.nombre into v_nombre from nucleo.tenant t where t.id = v_negocio;
+    select t.nombre into v_nombre from nucleo.tenant t where t.id = v_negocio and t.estado <> 'eliminado';
     if v_nombre is not null then v_negocios := v_negocios || v_nombre; end if;
   end loop;
   perform nucleo.firmar_contexto(null, v_cuenta);
@@ -702,7 +729,7 @@ begin
           and x.respondido_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(x.pais_codigo, 'talento.dias_de_mensajes_respondidos'))
         order by x.respondido_en
         limit p_lote
-        for no key update of x skip locked);
+        for update of x skip locked);
   get diagnostics v_mensajes = row_count;
   v_hasta := v_ahora - pg_catalog.make_interval(days => empleo.plazo_menor_de_hoy('talento.dias_de_mensajes_sin_responder'));
   update control.mensaje_a_coddvisor m
@@ -713,7 +740,7 @@ begin
           and x.enviado_en < v_ahora - pg_catalog.make_interval(days => empleo.politica_de_hoy(x.pais_codigo, 'talento.dias_de_mensajes_sin_responder'))
         order by x.enviado_en, x.id
         limit p_lote
-        for no key update of x skip locked);
+        for update of x skip locked);
   get diagnostics v_mensajes_sin_responder = row_count;
   v_mensajes := v_mensajes + v_mensajes_sin_responder;
 

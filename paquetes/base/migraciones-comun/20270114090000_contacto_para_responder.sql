@@ -2,7 +2,7 @@
 --
 -- El nombre y el correo de una cuenta viven en control.cuenta, que solo leen las
 -- puertas de identidad. Esta puerta los da a quien revisa la cola, para que
--- responda un mensaje desde su correo. Va en una común porque es una función de
+-- responda un mensaje desde el correo de Coddvisor. Va en una común porque es una función de
 -- las cuentas; quién la ejecuta lo dice la migración de Talento que la usa.
 --
 -- Errores propios: ninguno (usa CV052).
