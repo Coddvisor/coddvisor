@@ -482,10 +482,12 @@ describe("ui-web: los componentes del catálogo", () => {
   });
 
   it("EX-08: la portada es un bloque oscuro, con el título grande y su bajada, baja y alta", () => {
-    for (const portada of ["baja", "alta"] as const) {
-      const h = html(
-        <Encabezado portada={portada} titulo="Trabajos cerca de usted" bajada="Sin pagar nada." />,
-      );
+    const textos = { titulo: "Trabajos cerca de usted", bajada: "Sin pagar nada." };
+    for (const [portada, nodo] of [
+      ["baja", <Encabezado key="baja" portada="baja" {...textos} />],
+      ["alta", <Encabezado key="alta" portada="alta" {...textos} />],
+    ] as const) {
+      const h = html(nodo);
       assert.match(
         h,
         new RegExp(
@@ -536,18 +538,22 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.match(h, /<div[^>]*class="group\/marco /);
   });
 
-  it("EX-08, EX-18: la portada de una persona dice qué página es, su nombre y su dato, con sus iniciales, que no se anuncian", () => {
+  it("EX-08, EX-18, EX-22: el título de la portada de una persona es el de la página; debajo, su nombre y su dato, con sus iniciales, que no se anuncian", () => {
     const h = html(
       <Encabezado
         portada="baja"
         persona="Ana Flores Rojas"
-        antetitulo="Mi cuenta"
-        titulo="Ana Flores Rojas"
+        titulo="Mi cuenta"
         bajada="ana@ejemplo.pe"
       />,
     );
     assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>AF<\/span>/);
-    assert.match(h, /Mi cuenta<\/p><h1[^>]*>Ana Flores Rojas<\/h1>.*<p[^>]*>ana@ejemplo\.pe<\/p>/s);
+    // Del h1 salen el nombre de la pestaña y el foco (aplicaciones/talento, pagina-abierta.ts): con el nombre de
+    // la persona ahí, quedaría en el historial de un equipo prestado.
+    assert.match(
+      h,
+      /<h1[^>]*>Mi cuenta<\/h1><p[^>]*class="[^"]*text-h1[^"]*"[^>]*>Ana Flores Rojas<\/p>.*<p[^>]*>ana@ejemplo\.pe<\/p>/s,
+    );
     // El nombre no va en el tamaño del título de una portada: no es un anuncio, es quién es.
     assert.notInclude(h, "text-h1-wide");
     assert.notInclude(h, "uppercase");

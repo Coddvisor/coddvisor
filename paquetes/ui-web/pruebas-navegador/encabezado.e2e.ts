@@ -40,6 +40,18 @@ test("EX-08: en el teléfono las acciones van a todo el ancho; en la computadora
   expect(a?.x ?? 0).toBeGreaterThan((t?.x ?? 0) + (t?.width ?? 0));
 });
 
+test("EX-22: la portada de una persona se titula como su página, y su nombre es lo que más se ve", async ({
+  page,
+}) => {
+  await abrir(page, TITULO, "PortadaDeUnaPersona");
+  const titulo = page.getByRole("heading");
+  await expect(titulo).toHaveCount(1);
+  await expect(titulo).toHaveText("Mi cuenta");
+  const nombre = page.getByText("Ana Flores Rojas", { exact: true });
+  const letra = (e: Element) => Number.parseFloat(getComputedStyle(e).fontSize);
+  expect(await nombre.evaluate(letra)).toBeGreaterThan(1.5 * (await titulo.evaluate(letra)));
+});
+
 test("EX-08: la portada es oscura también en el modo claro", async ({ page }) => {
   for (const nombre of PORTADAS) {
     await abrir(page, TITULO, nombre, { modo: "claro" });

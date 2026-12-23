@@ -49,8 +49,7 @@ export const PortadaDeUnaPersona: Historia = {
   args: {
     portada: "baja",
     persona: "Ana Flores Rojas",
-    antetitulo: "Mi cuenta",
-    titulo: "Ana Flores Rojas",
+    titulo: "Mi cuenta",
     bajada: "ana@ejemplo.pe",
   },
   parameters: { layout: "fullscreen" },

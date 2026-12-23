@@ -1265,7 +1265,8 @@ export const encabezado = tv({
     // «Volver» es un botón discreto: aquí solo va su lugar.
     volver: "-my-2",
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
-    // La persona de la página: sus iniciales, si hay sitio, junto a qué página es y su nombre.
+    // La persona de la página: sus iniciales, si hay sitio, junto a qué página es (el h1, chico) y su nombre,
+    // que lleva la letra del título.
     conPersona: "flex items-center gap-4 min-w-0",
     iniciales: "max-tablet:hidden",
     persona: "flex flex-col min-w-0",

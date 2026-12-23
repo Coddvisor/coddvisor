@@ -14,39 +14,40 @@ import { EnlaceDeLaPagina } from "./navegacion.tsx";
 import { Papeles } from "./Papeles.tsx";
 
 interface LoDeTodoEncabezado {
-  /** El nombre de la página: el mismo de su pestaña en el menú (EX-22). */
+  /**
+   * El nombre de la página: el mismo de su fila en el menú (EX-22). Es siempre el h1, también en la portada
+   * de una persona: de él salen el nombre de la pestaña y el foco al llegar.
+   */
   readonly titulo: ReactNode;
   readonly bajada?: ReactNode;
   /** A dónde vuelve: «Volver a los avisos». */
   readonly volver?: { readonly texto: string; readonly href: string } | undefined;
   /** Los botones de la página, como «Invitar» o «Publicar». En la portada alta van bajo la bajada. */
   readonly acciones?: ReactNode;
-  /**
-   * El rótulo sobre el título, en la letra de máquina: dice de qué trata la página, como en
-   * coddvisor.com. En la portada de una persona dice qué página es, en letra normal.
-   */
+}
+
+interface ConRotulo {
+  /** El rótulo sobre el título, en la letra de máquina: dice de qué trata la página, como en coddvisor.com. */
   readonly antetitulo?: ReactNode;
+  readonly persona?: undefined;
 }
 
 export type PropsDelEncabezado = LoDeTodoEncabezado &
   (
-    | {
-        readonly portada?: undefined;
-        readonly persona?: undefined;
-        readonly lado?: undefined;
-      }
+    | (ConRotulo & { readonly portada?: undefined; readonly lado?: undefined })
+    | (ConRotulo & { readonly portada: "baja"; readonly lado?: undefined })
     | {
         readonly portada: "baja";
-        /** El nombre de la persona, si la página es de ella: pone sus iniciales junto al título. */
-        readonly persona?: string | undefined;
+        /** El nombre de la persona de quien es la página: va grande, con sus iniciales, bajo el título. */
+        readonly persona: string;
+        readonly antetitulo?: undefined;
         readonly lado?: undefined;
       }
-    | {
+    | (ConRotulo & {
         readonly portada: "alta";
-        readonly persona?: undefined;
         /** Lo que explica la página, a un lado del título. Solo se ve en la computadora. */
         readonly lado?: ReactNode;
-      }
+      })
   );
 
 export function Encabezado({
@@ -69,7 +70,6 @@ export function Encabezado({
       {volver.texto}
     </EnlaceDeLaPagina>
   ) : null;
-  const elTitulo = <h1 className={s.titulo()}>{titulo}</h1>;
   const laBajada = bajada ? <p className={s.bajada()}>{bajada}</p> : null;
   const lasAcciones = acciones ? <div className={s.acciones()}>{acciones}</div> : null;
 
@@ -79,7 +79,7 @@ export function Encabezado({
         {elVolver}
         {antetitulo ? <p className={rotulo()}>{antetitulo}</p> : null}
         <div className={s.fila()}>
-          {elTitulo}
+          <h1 className={s.titulo()}>{titulo}</h1>
           {portada === "alta" ? null : lasAcciones}
         </div>
         {laBajada}
@@ -94,8 +94,8 @@ export function Encabezado({
               <Iniciales nombre={persona} tamano="grande" tono="suave" />
             </span>
             <div className={s.persona()}>
-              {antetitulo ? <p className={s.pagina()}>{antetitulo}</p> : null}
-              {elTitulo}
+              <h1 className={s.pagina()}>{titulo}</h1>
+              <p className={s.titulo()}>{persona}</p>
               {laBajada}
             </div>
           </div>
