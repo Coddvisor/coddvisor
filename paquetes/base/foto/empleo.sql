@@ -3033,37 +3033,68 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23).
+-- Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso del local; quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista, leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
- RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone)
+ RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone, entrevista_situacion text, entrevista_en timestamp with time zone, entrevista_zona_horaria text, ultimo_mensaje_de text, lo_primero text)
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
 #variable_conflict use_column
 declare
   v_cuenta uuid := empleo.revisar_persona();
+  v_tenant uuid := nucleo.tenant_actual();
   v_desde timestamptz;
 begin
   if p_cursor is not null then
     select p.enviada_en into v_desde from empleo.postulacion p where p.id = p_cursor and p.cuenta_id = v_cuenta;
   end if;
   return query
-    select p.id, p.aviso_publicado_id, p.opcion_publicada_id, a.puesto, a.distrito, p.situacion, p.motivo_codigo,
+    with pagina as materialized (
+      select p.id, p.aviso_publicado_id, p.opcion_publicada_id, a.puesto, a.distrito, p.situacion, p.motivo_codigo,
+             p.enviada_en, p.vence_en, p.respondida_en, p.negocio_id, p.numero_de_version_del_aviso,
+             empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) as a_la_vista,
+             -- Hasta cuándo se corrige, solo mientras corre: pasado, ya se lee cerrado.
+             case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end as corregir_hasta
+      from empleo.postulacion p
+      join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+      where p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null
+        and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
+      order by p.enviada_en desc, p.id desc
+      limit least(greatest(coalesce(p_limite, 50), 1), 50)
+    )
+    select p.id, p.aviso_publicado_id, p.opcion_publicada_id, p.puesto, p.distrito, p.situacion, p.motivo_codigo,
            p.enviada_en, p.vence_en, p.respondida_en,
            -- La misma regla que empleo.cupo_ocupado.
-           p.situacion = 'enviada' and p.vence_en > pg_catalog.now()
-             and empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta) = 'enviada',
-           empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta),
-           -- Hasta cuándo se corrige, solo mientras corre: pasado, ya se lee cerrado.
-           case when a.corregir_hasta > pg_catalog.now() then a.corregir_hasta end
-    from empleo.postulacion p
-    join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
-    where p.cuenta_id = v_cuenta and p.estado = 'activo' and p.quitada_en is null
-      and (v_desde is null or (p.enviada_en, p.id) < (v_desde, p_cursor))
-    order by p.enviada_en desc, p.id desc
-    limit least(greatest(coalesce(p_limite, 50), 1), 50);
+           p.situacion = 'enviada' and p.vence_en > pg_catalog.now() and p.a_la_vista = 'enviada',
+           p.a_la_vista, p.corregir_hasta,
+           e.situacion, e.inicia_en,
+           case when e.situacion is not null then
+             empleo.zona_del_aviso(p.negocio_id, p.aviso_publicado_id, v_cuenta, v_tenant) end,
+           m.quien,
+           case when e.situacion = 'propuesta' then 'responder_entrevista'
+                when m.quien = 'negocio' then 'leer_mensaje'
+                when e.situacion = 'aceptada' then 'ir_a_la_entrevista' end
+    from pagina p
+    -- La vigente cuya hora no llegó: una propuesta pasada ya no se acepta (CV077) y una aceptada pasada ya se realizó.
+    left join lateral (
+      select v.situacion, v.inicia_en from empleo.entrevista_vigente(p.id) v
+      where v.inicia_en > pg_catalog.now()
+    ) e on true
+    -- El último mensaje, solo donde la persona todavía conversa: en Me interesa, sin silenciar, sin
+    -- bloquear al negocio y sin que el equipo haya retirado el aviso.
+    left join lateral (
+      select x.quien from empleo.mensaje x
+      where p.situacion = 'me_interesa' and x.postulacion_id = p.id and x.estado = 'activo'
+        and not exists (select 1 from empleo.silencio s
+                        where s.postulacion_id = p.id and s.esta_silenciada and s.estado = 'activo')
+        and not empleo.negocio_bloqueado(v_cuenta, p.negocio_id)
+        and not empleo.retirada_por_el_equipo(p.negocio_id, p.aviso_publicado_id, p.numero_de_version_del_aviso)
+      order by x.escrito_en desc, x.id desc
+      limit 1
+    ) m on true
+    order by p.enviada_en desc, p.id desc;
 end
 $function$
 ;
