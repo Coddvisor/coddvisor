@@ -126,9 +126,11 @@ describe("RF-TAL-51: los filtros de Mis avisos y sus números", () => {
       [manana]: 1,
       [cinco]: 5,
     });
-    expect(l.avisos[0]?.zonaHoraria).toBe("America/Lima");
+    for (const a of l.avisos) expect([a.porVencer, a.zonaHoraria]).toEqual([true, "America/Lima"]);
     expect(l.cuentas).toMatchObject({ porVencer: 3, abiertos: 5 });
-    expect(ids(await lista(g))).toEqual([publicado, hoy, manana, cinco, seis].sort());
+    const abiertos = await lista(g);
+    expect(ids(abiertos)).toEqual([publicado, hoy, manana, cinco, seis].sort());
+    expect(abiertos.avisos.find((a) => a.id === seis)?.porVencer).toBe(false);
   });
 
   it("RF-TAL-51: el día se cuenta en la zona del local, no en la de otro lugar", async () => {

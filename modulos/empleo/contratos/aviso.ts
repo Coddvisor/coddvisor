@@ -135,6 +135,8 @@ export const AvisoEnMisAvisos = Aviso.extend({
   vencido: z.boolean(),
   /** Los días de calendario que le quedan, a la hora de su local: 0 vence hoy. null si no está a la vista. */
   diasParaVencer: z.number().int().min(0).nullable(),
+  /** Le quedan los días de «Por vencer» o menos (RF-TAL-51). */
+  porVencer: z.boolean(),
   /** La zona de su local: con ella se escribe el día en que vence (EX-19). */
   zonaHoraria: z.string(),
 }).openapi("AvisoEnMisAvisos");

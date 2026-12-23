@@ -505,6 +505,7 @@ type FilaDeMisAvisos = {
       zona_horaria: string;
       vencido: boolean;
       dias_para_vencer: number | null;
+      esta_por_vencer: boolean;
       cursor_en: string;
     })
 );
@@ -582,7 +583,7 @@ const CONSULTA_DE_MIS_AVISOS = `
      order by m.creado_en desc, m.id desc
      limit $4)
   select x.filtro, x.abiertos, x.por_vencer, x.cerrados, x.todos,
-         p.zona_horaria, p.vencido, p.dias_para_vencer,
+         p.zona_horaria, p.vencido, p.dias_para_vencer, p.grupo = 'por_vencer' as esta_por_vencer,
          to_char(p.creado_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_en,
          ${COLUMNAS_DEL_AVISO}
     from elegido x
@@ -1037,6 +1038,7 @@ export function rutasDeEmpleo(d: DependenciasDeEmpleo) {
           postularon: esperas.get(f.id)?.postularon ?? null,
           vencido: f.vencido,
           diasParaVencer: f.dias_para_vencer,
+          porVencer: f.esta_por_vencer,
           zonaHoraria: f.zona_horaria,
         })),
         grupo: primera.filtro,

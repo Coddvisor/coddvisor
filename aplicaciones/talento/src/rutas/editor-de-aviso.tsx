@@ -66,6 +66,7 @@ import { PUBLICAR_AVISOS, puede, REVISAR_POSTULANTES } from "../negocio.ts";
 import { resumenDeOpcion, sueldoDeOpcion } from "../opciones.ts";
 import { TarjetaDeAviso } from "../piezas/tarjeta-de-aviso.tsx";
 import { claveSegunCantidad } from "../plural.ts";
+import { vueltaAMisAvisos } from "../vuelta-a-mis-avisos.ts";
 import { CON_POSTULACIONES, localDelAviso, notaDelAviso, SITUACIONES } from "./avisos.tsx";
 
 const opcionVacia = (unidad: string): OpcionEnPantalla => ({
@@ -634,7 +635,7 @@ export function Editor({
       ? texto("talento.editor.bajo_el_minimo")
       : falta(`${i + 1}:${campo}`));
 
-  const volver = { texto: texto("talento.editor.volver"), href: "/avisos" };
+  const volver = { texto: texto("talento.editor.volver"), href: vueltaAMisAvisos() };
   const distritoDe = (localId: string) =>
     todoElNegocio.locales.find((l) => l.id === localId)?.distrito ?? "";
 

@@ -21,6 +21,19 @@ export const puesto = (s: string) => `Puesto ${s}`;
 const YA_SALIO: ReadonlySet<string> = new Set(["publicado", "pausado", "cerrado"]);
 export const MOTIVO = "no_es_un_trabajo";
 
+/** Lo que va tras /aviso/ en el aviso publicado. */
+export const DIRECCION = "ayudante-de-cocina-ab23cd";
+/** Sin nadie que espere, y sin plazo a la vista. */
+const SIN_NUMEROS = {
+  esperanRespuesta: null as number | null,
+  leEscribieron: null as number | null,
+  postularon: null as number | null,
+  vencido: false,
+  diasParaVencer: null as number | null,
+  porVencer: false,
+  zonaHoraria: "America/Lima",
+};
+
 const ids = SITUACIONES.map(() => crypto.randomUUID());
 export const local = crypto.randomUUID();
 
@@ -38,7 +51,16 @@ export const avisos = (puestoDe: (s: string) => string) =>
     publicadoEn: YA_SALIO.has(situacion) ? "2026-12-01T12:00:00Z" : null,
     venceEn: situacion === "publicado" ? "2027-01-15T12:00:00Z" : null,
     opciones: [],
+    direccion: situacion === "publicado" ? DIRECCION : null,
+    ...SIN_NUMEROS,
   }));
+
+/** Un aviso con lo que la prueba necesita, sobre el publicado. */
+export const avisoCon = (cambios: Record<string, unknown>) => ({
+  ...avisos(puesto).find((a) => a.situacion === "publicado"),
+  id: crypto.randomUUID(),
+  ...cambios,
+});
 
 export async function entrar(page: Page) {
   await page.route("https://accounts.google.com/**", async (ruta) => {
@@ -64,10 +86,26 @@ export async function entrar(page: Page) {
   await expect(page).toHaveURL(/\/cuenta$/);
 }
 
-/** Entra y deja a Mis avisos con la lista y los permisos que se le pasan, sin abrirlo todavía. */
-async function simular(page: Page, permisos: readonly string[], lista: readonly unknown[]) {
+/** Lo que responde Mis avisos según lo pedido: el filtro y el cursor. */
+export type Respuesta = (pedido: URLSearchParams) => unknown;
+
+/** Todos los avisos en una página, bajo el filtro que se pida. */
+const enUnaPagina =
+  (lista: readonly unknown[]): Respuesta =>
+  (q) => ({
+    avisos: lista,
+    grupo: q.get("grupo") ?? "todos",
+    cuentas: { abiertos: 0, porVencer: 0, cerrados: 0, todos: lista.length },
+    siguiente: null,
+  });
+
+/** Entra y deja a Mis avisos con lo que se le pasa, sin abrirlo todavía. */
+export async function simular(page: Page, permisos: readonly string[], responde: Respuesta) {
   await entrar(page);
-  await page.route("**/api/talento/avisos", (ruta) => ruta.fulfill({ json: { avisos: lista } }));
+  await page.route(
+    (u) => u.pathname === "/api/talento/avisos",
+    (ruta) => ruta.fulfill({ json: responde(new URL(ruta.request().url()).searchParams) }),
+  );
   await page.route("**/api/negocio/permisos", (ruta) =>
     ruta.fulfill({ json: { permisos: permisos.map((codigo) => ({ codigo, locales: null })) } }),
   );
@@ -79,14 +117,14 @@ export async function verMisAvisos(
   permisos: readonly string[],
   puestoDe: (s: string) => string = puesto,
 ) {
-  await simular(page, permisos, avisos(puestoDe));
+  await simular(page, permisos, enUnaPagina(avisos(puestoDe)));
   await page.goto("/avisos");
   await expect(page.getByRole("link", { name: puestoDe("publicado") })).toBeVisible();
 }
 
 /** Abre Mis avisos de un negocio que todavía no publicó ninguno. */
 export async function verMisAvisosSinAvisos(page: Page, permisos: readonly string[]) {
-  await simular(page, permisos, []);
+  await simular(page, permisos, enUnaPagina([]));
   await page.goto("/avisos");
   await expect(page.getByRole("heading", { name: texto("talento.avisos.titulo") })).toBeVisible();
 }
