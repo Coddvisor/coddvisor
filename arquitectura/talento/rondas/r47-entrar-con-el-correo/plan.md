@@ -30,20 +30,21 @@ cambia y nada baja al teléfono.
 | Qué | Dónde | Cumple |
 |---|---|---|
 | 1. `paquetes/correo`: el puerto, Resend por `fetch` con su llave de idempotencia, uno falso, uno apagado y `PlantillaDeCorreo` con los tokens. Lo escribe la primera ronda que llegue; las demás lo usan | `paquetes/correo/` | RF-TAL-55, RNF-USA-01 |
-| 2. Lo común a las dos bases: `control.sesion.entro_con` (`google`, `codigo`, `contrasena`); `portero.abrir_equipo_de` exige `google`; un solo Google por cuenta, con un índice único; `identidad.puede_nacer(correo)`, que usa también el disparador del alta; y los permisos que faltan | `paquetes/base/migraciones-comun/` | RF-TAL-55, RF-TAL-01 |
-| 3. `control.codigo_de_entrada`, de clase `control`, con sus puertas y sus números en `identidad.regla` | `paquetes/base/migraciones-talento-comunidad/`, `TABLAS_DE_CONTROL` y BD-16 | RF-TAL-55 |
+| 2. Lo común a las dos bases: `control.sesion.entro_con` (`google`, `codigo`, `contrasena`), y el servidor que lo escribe desde esa misma solicitud; `portero.abrir_equipo_de` exige `google`; un solo Google por cuenta, con un índice único; `identidad.puede_nacer(correo)`, que usa también el disparador del alta; y los permisos que faltan | `paquetes/base/migraciones-comun/`; `adaptador.ts`, `autenticacion.ts` y `base/esquema.ts` de `modulos/identidad` | RF-TAL-55, RF-TAL-01 |
+| 3. `control.codigo_de_entrada`, de clase `control`, con sus puertas, `identidad.sumar_google` y sus números en `identidad.regla`. Sus sellos no dicen quién, porque quien pide un código todavía no es nadie: es una excepción a BD-09, como la de `control.lectura_del_equipo` | `paquetes/base/migraciones-talento-comunidad/`; `TABLAS_DE_CONTROL`, `destinos.ts` y `DERIVA_PERMITIDA`; BD-09, BD-15 (regla 6) y BD-16 | RF-TAL-55 |
 | 4. Olvidar y limpiar: `identidad.olvidar_codigos_de`, que se llama antes de vaciar la cuenta (`paquetes/base/foto/empleo.sql:3815`), y el trabajo diario `limpiar_codigos` | La misma carpeta; `aplicaciones/servidor/src/trabajos.ts` y `programar-trabajos.ts` | RF-TAL-55 |
 | 5. El complemento de Better Auth: pedir, comprobar y decir el nombre; y sumar un Google a una cuenta que nació con un código | `modulos/identidad/servidor/` y `contratos/` | RF-TAL-55, RF-TAL-01 |
 | 6. La clave con que se cuenta una conexión (la IPv4, o la red /64 de una IPv6) pasa de `modulos/empleo/servidor/freno.ts` a `paquetes/nucleo`, en un commit que solo ordena | `paquetes/nucleo/` | RF-TAL-55 |
 | 7. Componentes: `CampoDeCodigo` (un solo campo, con el largo como dato), `Separador` y la espera del `Boton` | `paquetes/ui-recetas`, `paquetes/ui-web` | EX-10, EX-18 |
-| 8. Pantallas: una sola pieza para `/entrar`, `/para-negocios` e `/invitacion`, con sus tres pasos. Mi perfil llega con el nombre. `prototipos/talento-rediseno/` se pone igual | `aplicaciones/talento/src/` | RF-TAL-55, RF-TAL-18, EX-04, EX-12 |
+| 8. Pantallas: una sola pieza para `/entrar`, `/para-negocios` e `/invitacion`, con sus tres pasos. Mi perfil llega con el nombre. «Mi cuenta» dice con qué entra cada quien, y «Su equipo» deja de pedir un correo de Google. `prototipos/talento-rediseno/` se pone igual | `aplicaciones/talento/src/` | RF-TAL-55, RF-TAL-18, EX-04, EX-12 |
 | 9. Textos de la pantalla, los errores y el correo. Cambian los que dicen «con su cuenta de Google» | `paquetes/textos/catalogo/es-PE/` | RNF-USA-01, EX-02, EX-04 |
 | 10. Resend en la lista de quién recibe datos, y los códigos en el inventario | `arquitectura/consultas/destinatarios.json` y `datos-personales.json` | RNF-PRI-03, RNF-PRI-06 |
 | 11. La vigía dice cuántos códigos se pidieron, salieron, se acertaron y vencieron, sin decir de quién, y avisa si no salen | `aplicaciones/servidor/src/vigia.ts` | RF-TAL-55 |
 
 **`control.codigo_de_entrada` guarda** su `id` y su `op_id`; la huella del correo y la de
 la conexión, las dos `[personal]`; el resumen del código, `[sensible]`; su `situacion`
-(pendiente, acertado, usado, reemplazado o agotado); los intentos; si el correo salió; y sus
+(pendiente, acertado, usado, reemplazado o agotado); para qué se pidió (hoy, solo entrar:
+así un código para entrar nunca servirá para probar quién es, ni al revés); los intentos; si el correo salió; y sus
 fechas. **Nunca guarda** el correo, el código, el nombre ni la dirección de internet.
 
 **Las rutas**
@@ -109,13 +110,20 @@ acertarlo. Este último es nuevo.
   es por donde pasa todo el panel. Una sesión que no dice cómo nació tampoco lo abre.
 - Se descartó: revisarlo al dar el segundo paso. Esa ruta la usan también las dueñas y no
   pregunta quién es del equipo.
+- La invitación al equipo de Coddvisor (RF-TAL-52) se acepta solo con una sesión de Google.
+  Si no, alguien con un Hotmail y una cuenta nacida con un código quedaría dando vueltas: el
+  panel le pediría Google, y Google, el código.
 - Se rompe si: alguien del equipo entra en los minutos entre la migración y el servidor
-  nuevo. Vuelve a entrar una vez.
+  nuevo. Vuelve a entrar una vez. Por eso el servidor que escribe `google` va en la misma
+  solicitud que la columna.
 
 **6. Los topes se cuentan en la misma tabla, sin el correo ni la dirección.**
 - Se decidió: cada código pedido es una fila, y se cuentan las de la última hora y del último
-  día por cada huella. Lo rechazado no escribe, y lo que no pudo salir no gasta el tope. La
-  dirección la pone Cloudflare y la pasa el repartidor en `x-coddvisor-ip`, que borra la que
+  día por cada huella. Lo rechazado no escribe. Lo que no pudo salir no gasta el tope del
+  correo, y sí el de la conexión, para que una caída de Resend no deje pedir sin freno. La
+  huella del correo la calcula la base con su propio secreto: así puede encontrarla al
+  olvidar a la persona, también desde el trabajo que olvida solo. La de la conexión la calcula
+  el servidor, porque las direcciones se pueden probar todas. La dirección la pone Cloudflare y la pasa el repartidor en `x-coddvisor-ip`, que borra la que
   mande la persona. Su huella se vacía al día siguiente.
 - Se descartó: la tabla de cupos del plan del ERP. Obliga a borrar filas y a cambiar tres
   reglas de las bases.
@@ -164,7 +172,9 @@ está disponible.
 
 `../../../funciones/2026-12-12-correo-y-contrasena/plan.md` decía que Talento entra solo con
 Google. Su decisión 15 pasa a decir que Talento no tiene contraseña, y lo que comparten las
-dos entradas lo escribe la que llegue primero. Se le avisa a DR, que lo escribió.
+dos entradas lo escribe la que llegue primero. Se corrigen con su fecha las demás líneas que
+lo decían, allí, en RF-NEG-01 y en «Estrenar el segundo paso». La contraseña sigue viviendo
+solo en el ERP. Se le avisa a DR, que lo escribió.
 
 | Se comparte | No se comparte |
 |---|---|
@@ -190,7 +200,8 @@ Cada una empieza con su código. Los archivos nuevos: **B**
 | Cuenta de Google, entra con código | La misma cuenta | I |
 | Cuenta de código, llega un Google que Google asegura | La misma cuenta. Un segundo Google no entra | I, B |
 | Cuenta de código, llega un Google que no lo asegura | No se suma, y la pantalla pide el código | I, W |
-| Talento cerrado y sin alta | Pedir responde igual. Al acertar, 403 y no nace nada | S |
+| Talento cerrado y sin alta | Pedir responde igual. Al acertar, antes del nombre, 403 y no nace nada | S |
+| La cuenta suspendida | Al acertar, 403 con su texto y ninguna sesión | B, S |
 | Usado, vencido o reemplazado | No abre, con su texto | B, S, W |
 | Intentos gastados | Ni el correcto abre | B |
 | El mismo código a la vez | Cien vueltas en PostgreSQL real, una sola sesión | C |
@@ -225,7 +236,11 @@ Cada una empieza con su código. Los archivos nuevos: **B**
 - **Usar a Talento para molestar:** cualquiera puede hacer que le escriba a un correo ajeno.
   Lo frenan los topes, y puede bajar la reputación del dominio.
 - **La app de códigos de una dueña:** una sesión que nació con un código puede prepararla,
-  igual que hoy una de Google. Lo cierra «Estrenar el segundo paso».
+  igual que hoy una de Google. Lo cierra «Estrenar el segundo paso», que pide probar otra vez
+  quién es. Quien no usa Google lo hace con un código de esta ronda, pedido para eso.
+- **Los correos salen del país:** Resend guarda los datos en Estados Unidos. Antes del primer
+  correo a alguien de fuera del equipo hacen falta el aviso de privacidad y el trámite que ya
+  pide el plan del ERP.
 - **Un nombre mal escrito** queda así: ninguna ruta deja editar el nombre de la cuenta
   (RF-TAL-01).
 - **Cien mil negocios:** toda búsqueda va por huella con un índice parcial.

@@ -83,8 +83,8 @@ Lo que se encontró en el código, y que el plan resuelve:
 Desde el 20-dic-2026 son dos bases (`../../propuestas/bases-por-producto.md`): la
 pública `coddvisor-talento-comunidad`, que es el registro de las cuentas, y la del ERP,
 `coddvisor-gestion`, con una copia numerada de sus negocios y su gente, la ficha. La
-contraseña es la única forma de entrar que usa solo el ERP, porque Talento entra solo con
-Google (RF-NEG-01), y **vive solo en la base del ERP** (decisión 19). (Cambio del
+contraseña es la única forma de entrar que usa solo el ERP, porque a Talento se entra con
+Google o con un código al correo, sin contraseña (RF-TAL-55; cambio del 23-dic-2026, R47), y **vive solo en la base del ERP** (decisión 19). (Cambio del
 22-dic-2026, paso 8, con la respuesta a la pregunta de «Dudas».)
 
 | Qué | Base | Carpeta de `paquetes/base/` |
@@ -900,7 +900,9 @@ envío fuera del país, el mismo que pide «Dar acceso» (su decisión 13).
   en el camino sin Google, porque las dos rutas usan la misma función. Su T17 y su T19, y la
   T17 de «Medios de cobro», lo prueban si T18 y T32 ya están; si no, lo prueban T18 y T32.
 - **Talento:** una dueña que abrió su negocio sin Google no entra a Talento con su
-  Google (`account_not_linked`) hasta que exista «sumar Google a una cuenta».
+  Google (`account_not_linked`) hasta que exista «sumar Google a una cuenta». (Cambio del
+  23-dic-2026: esa pieza la trae R47 de Talento, `identidad.sumar_google`. También entra con un
+  código al correo.)
 - **`empleo`:** no cambia. Olvidar a la persona en el ERP es de la ficha, que llama a
   `identidad.olvidar_la_entrada`.
 - **La ficha** (pasos 9 y 12 de `../../propuestas/bases-por-producto.md`): ni la contraseña

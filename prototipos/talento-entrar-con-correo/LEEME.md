@@ -41,10 +41,20 @@ Los pasos son `#entrar`, `#codigo`, `#correo`, `#nombre` y `#listo`.
 - **El correo no lleva botón.** El código se escribe donde se pidió. Un enlace
   abriría otro navegador y ahí la persona perdería el aviso que estaba viendo.
 
+- **Un código que ya no sirve cambia el botón:** «Entrar» pasa a ser «Enviarme otro
+  código», porque es lo único que queda por hacer.
+
+## La revisión
+
+El 23-dic-2026 la miró `revisor-de-pantallas` a 320, 360, 375 y 1280 px, en claro y en
+oscuro. Halló diez problemas de esta maqueta y se corrigieron todos: el toque que se perdía
+con un correo mal escrito, los intentos que se gastaban repitiendo el mismo código, la barra
+que tapaba el botón, los avisos que quedaban fuera de la vista y seis más. Otros dos vienen de
+`../talento/` y siguen ahí: la marca de «Busco trabajo» salta en vez de viajar, y en oscuro la
+franja del lema pierde su primer tono.
+
 ## Lo más débil
 
-- En un celular bajo, el botón «Enviarme el código» queda al borde de la barra de
-  abajo.
 - El código correcto entra solo al sexto número: hay que ver con personas si el
   botón «Entrar» confunde.
 - El correo se revisó en Chrome. Falta verlo en Gmail y en el correo del iPhone,

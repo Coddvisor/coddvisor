@@ -113,6 +113,8 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 | Falla 5 veces | Ese código ya no sirve: se escribió mal 5 veces. Pida otro |
 | Pasaron 10 minutos | Ese código ya venció. Pida otro y escriba el nuevo |
 | El correo no pudo salir | No pudimos enviar el correo. Inténtelo otra vez en un momento o entre con Google |
+| No está invitado, con Talento cerrado | Por ahora a Talento se entra con invitación. Si recibió una, entre con ese mismo correo |
+| Su cuenta está suspendida | Su cuenta está suspendida y no puede entrar. Si cree que es un error, escríbanos a soporte |
 | Usa un Google cuyo correo Google no asegura | Para entrar con este correo, pídanos un código. Le llega ahí mismo |
 | No hay internet | No hay internet. Lo que escribió sigue aquí. Vuelva a intentarlo cuando tenga conexión |
 | Pidió demasiados códigos | Cuánto tiene que esperar, y que puede entrar con Google |
@@ -138,7 +140,10 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
   sí: cada servicio de correo los trata a su manera.
 - **Cambió el correo de su cuenta de Google.** Vale el que Talento tiene guardado, que es
   el que muestra «Mi cuenta».
-- **La cuenta está suspendida:** el código no la abre, igual que con Google.
+- **La cuenta está suspendida:** el código no abre la sesión, y se lo dice. Con Google hoy
+  la sesión nace, pero no ve nada suyo; eso no cambia en esta ronda.
+- **Con Talento cerrado, quien no está invitado** lo lee apenas acierta el código, antes de
+  escribir su nombre.
 - **El mismo código en dos pantallas a la vez:** abre una sola sesión.
 - **La persona pide que la olviden** (RF-TAL-16): su correo se vacía también de los
   códigos. Un código usado o vencido se vacía a los días que ya fijó RF-NEG-02.
@@ -160,7 +165,11 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 
 - **Una contraseña en Talento.** No hace falta.
 - **El código por mensaje de texto o por WhatsApp.**
-- **El equipo de Coddvisor.** Su panel sigue pidiendo Google y la app de códigos.
+- **El equipo de Coddvisor.** Su panel sigue pidiendo Google y la app de códigos. La
+  invitación a ese equipo (RF-TAL-52) se acepta solo entrando con Google: a quien no puede,
+  se le invita con otro correo.
+- **Probar quién es para anotar la app de códigos.** Es de «Estrenar el segundo paso»
+  (RF-NEG-15), que puede usar el código de esta ronda.
 - **La app del teléfono** (RF-TAL-28).
 - **Cambiar el correo de una cuenta.**
 - **Contratar el proveedor, preparar el dominio y poner la llave.** Lo hace un

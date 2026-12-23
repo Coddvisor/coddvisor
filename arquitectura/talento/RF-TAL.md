@@ -2747,8 +2747,9 @@ persona le llega un correo, y quien invita ve además el enlace una vez, para
 mandarlo por otro medio. La invitación vale por un plazo y una sola vez, y solo
 la acepta quien entra con la cuenta de ese correo: el enlace solo no alcanza, y
 a quien lo abre con otra no se le dice cuál se invitó. Mientras vale, permite
-crear la cuenta de ese correo, también con Talento abierto solo a invitados.
-Para aceptar, la persona prepara su propia app de códigos o escribe su código,
+crear la cuenta de ese correo, también con Talento abierto solo a invitados. Se acepta
+entrando con Google, no con un código al correo (RF-TAL-55; cambio del 23-dic-2026,
+R47). Para aceptar, la persona prepara su propia app de códigos o escribe su código,
 si ya la tiene. Un correo tiene una sola invitación pendiente. Quien administra
 puede enviarla otra vez, con un enlace nuevo que anula el anterior, o
 cancelarla; cambiar el nombre que se muestra y el rol de una persona, y quitarle
@@ -2830,7 +2831,8 @@ Ola: 5
 
 **La regla.** Quien no usa Google, o abrió Talento dentro de otra aplicación,
 entra escribiendo su correo y el código que le llega ahí. No hay contraseña. El
-código sirve una sola vez y para quien lo pidió, y pedir otro anula el anterior.
+código sirve una sola vez y en el navegador que lo pidió, y pedir otro ahí anula el
+anterior.
 Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
 existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
 después usa Google con él y Google asegura de quién es ese correo; si no lo asegura,
@@ -2839,7 +2841,7 @@ Google (RF-TAL-01 y RF-TAL-33), cuando la persona dice cómo se llama, que se le
 pregunta esa única vez. La invitación a un equipo (RF-TAL-18) se acepta igual con
 el correo invitado.
 La pantalla responde igual para cualquier correo: nunca dice si tiene cuenta o
-invitación antes de acertar el código. El correo lleva el código y qué hacer si
+invitación antes de acertar el código. Una cuenta suspendida no entra, y se le dice. El correo lleva el código y qué hacer si
 no se pidió, sin nombres, sin enlaces y sin contar quién lo abrió, y el asunto no
 lleva el código. Entrar así no abre el panel del equipo (RF-TAL-06). (Escrito el
 23-dic-2026 con R47; lo aprobó FA.)
@@ -2869,6 +2871,8 @@ por día, porque muchos celulares pueden compartir una dirección de internet.
   asegura, entonces no entra ni se une, y la persona lee que pida un código.
 - Dado Talento cerrado y un correo sin alta permitida, cuando pide el código,
   entonces ve la misma pantalla que cualquiera; y al acertarlo no nace la cuenta
+  y lee por qué, antes de escribir su nombre.
+- Dada una cuenta suspendida, cuando acierta el código, entonces no se abre la sesión
   y lee por qué.
 - Dado un código usado, vencido o reemplazado por otro, entonces no abre la
   sesión, y la persona lee qué hacer.
