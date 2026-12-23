@@ -371,6 +371,9 @@ esto.
   encabezados: los escribe esta ronda. La S2 de R32 (#679) cambia los mismos
   dos archivos (`paquetes/cliente-web/cliente.ts` y
   `aplicaciones/talento/src/cliente.ts`): no se construyen a la vez.
+  Nota del 23-dic-2026, de la revisión adversaria: por negocio se recuerda solo
+  lo que es de un negocio. Lo de la persona y lo público van sin negocio, y
+  todo, por persona cuando se sabe quién es.
 - **R36** tiene su plan en `main`, no su código. Va a cambiar Mi cuenta y el
   marco: la que llegue segunda suma lo de la otra, con un solo botón principal
   (EX-10).

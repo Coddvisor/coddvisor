@@ -228,10 +228,11 @@ resumida. Lo decide el equipo.
 - **La cuenta dice si falta elegir (R24, 23-dic-2026).** `GET /api/cuenta` de
   Talento suma `negocioPorElegir`: verdadero si quedó sin negocio activo y la
   persona trabaja en alguno, porque tiene dos o más o porque iba a entrar al
-  único y se cruzó con otra operación. Sale de la misma lectura de la lista,
-  que se hace solo si la sesión no tiene negocio. El sistema no lo manda: allí
-  la cuenta no lee la lista. `negocioActivo: null` no quiere decir que la
-  persona no tenga negocio.
+  único y se cruzó con otra operación. Si al entrar al único ya no es
+  integrante (le dieron de baja en ese momento), es falso. Sale de la misma
+  lectura de la lista, que se hace solo si la sesión no tiene negocio. El
+  sistema no lo manda: allí la cuenta no lee la lista. `negocioActivo: null` no
+  quiere decir que la persona no tenga negocio.
 - **La sesión se lee una vez por pedido (R24, 23-dic-2026).** `lectorDeSesion`
   recuerda lo leído mientras dura el pedido, aparte por cada aplicación, y
   `lectorConSuNegocio`, el único negocio que encontró. Así lo que se comprueba
@@ -551,7 +552,10 @@ parte F.)
   de quién es. Los nombres de los encabezados y las claves del 409 están en
   `contratos/pestana.ts`, que también usa la web. `paquetes/cliente-web` ya
   sabe mandarlos; la web de Talento los pone con las pantallas de la segunda
-  solicitud de R24.
+  solicitud de R24. Ese paquete recuerda el `op_id` de lo que quedó sin
+  respuesta por persona y, solo en lo que es de un negocio, también por negocio;
+  qué rutas lo son se lo dice cada web (`esDeUnNegocio`), y una prueba de la web
+  de Talento exige que coincida con las listas del servidor.
 - **Las llaves del servidor del sistema** llevan nombre propio, porque en
   Supabase las llaves son de todo el proyecto: `GESTION_ORIGEN`,
   `GESTION_ORIGENES_DE_CONFIANZA`, `GESTION_AUTENTICACION_SECRETO`,
