@@ -1,4 +1,4 @@
-// Better Auth 1.7.29 solo para entrar (identidad.md, «Entrar»): solo Google,
+// Better Auth 1.7.30 solo para entrar (identidad.md, «Entrar»): solo Google,
 // tablas en español en control, ids UUIDv7, sin unir cuentas por correo, sin
 // guardar los tokens de Google, la sesión resumida, nada se borra y el gancho
 // del alta dentro de la misma transacción en que nace la cuenta. La membresía,
@@ -28,7 +28,7 @@ export interface EntradaDeLaAplicacion {
   /**
    * La cookie de la sesión. Su nombre lleva el prefijo __Host-, que obliga al
    * navegador a Secure, Path=/ y ningún Domain. El prefijo va en las demás
-   * cookies de Better Auth (la del state, por ejemplo).
+   * cookies de Better Auth; la de la entrada lleva además __Host- (R32).
    */
   readonly cookie: { readonly nombre: string; readonly prefijo: string };
   /** Adónde vuelve un error de la entrada, con su código en ?error=. */
@@ -198,7 +198,13 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       disableCSRFCheck: false,
       useSecureCookies: false,
       cookiePrefix: o.aplicacion.cookie.prefijo,
-      cookies: { session_token: { name: o.aplicacion.cookie.nombre } },
+      cookies: {
+        session_token: { name: o.aplicacion.cookie.nombre },
+        // La de la entrada (storeStateStrategy, abajo): es lo único que ata la
+        // vuelta de Google al navegador que empezó, y con __Host- ninguna otra
+        // dirección del dominio puede poner una con ese nombre.
+        oauth_state: { name: `__Host-${o.aplicacion.cookie.prefijo}.oauth_state` },
+      },
       defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: "lax", path: "/" },
     },
     telemetry: { enabled: false },
@@ -252,6 +258,12 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       accountLinking: { enabled: false },
       updateAccountOnSignIn: false,
       storeAccountCookie: false,
+      // Lo que hace falta para terminar de entrar (el state, el código de PKCE
+      // y el regreso) va cifrado en una cookie de 10 minutos, no en la base:
+      // empezar a entrar no escribe ninguna fila (RF-TAL-01, R32). Que no se
+      // use dos veces lo cuidan el navegador, que la suelta al volver, y
+      // Google, que da cada código para una sola vez.
+      storeStateStrategy: "cookie",
     },
     verification: {
       modelName: "verificacion",
@@ -279,8 +291,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         clientId: o.google.clienteId,
         clientSecret: o.google.clienteSecreto,
         includeGrantedScopes: false,
-        // Solo el flujo con código y PKCE, cuyo state se gasta al volver
-        // (RF-TAL-01: la verificación de entrada se usa una vez). Encendida,
+        // Solo el flujo con código y PKCE: Google da cada código para una sola
+        // vez (RF-TAL-01: la verificación de entrada se usa una vez). Encendida,
         // POST /sign-in/social aceptaría un pase de Google suelto (idToken)
         // tantas veces como se mande mientras no venza, sin PKCE y sin nonce
         // que se gaste. Ninguna entrada web lo usa.

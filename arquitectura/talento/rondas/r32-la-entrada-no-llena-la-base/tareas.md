@@ -10,7 +10,7 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
 
 ## Solicitud 1: empezar a entrar no escribe en la base
 
-- [ ] T1 `storeStateStrategy: "cookie"` y la cookie `__Host-` en
+- [x] T1 `storeStateStrategy: "cookie"` y la cookie `__Host-` en
   `crearAutenticacion`. Prueba primero, en Talento y en el sistema: «empezar a
   entrar, termine o no, no deja ninguna verificación en la base», con los
   atributos y el largo de la cookie. En `modulos/identidad/pruebas` se corrigen
@@ -18,6 +18,7 @@ otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
   `estados-imposibles-de-la-entrada.test.ts` (plan, «Pruebas»).
   Cumple: RF-TAL-01.
   Hecho cuando: esa prueba pasa y las demás de `modulos/identidad` también.
+  (hecha por FA, 2026-12-23)
 - [ ] T2 La entrada usada y la vencida, sin la fila: la misma vuelta dos veces,
   con el navegador y con la cookie copiada, no abre otra sesión; a los 9 minutos
   se entra y a los 11 no. El caso de RF-TAL-01 sobre la verificación ya usada se
