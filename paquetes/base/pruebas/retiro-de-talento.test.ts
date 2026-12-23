@@ -299,9 +299,9 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.deepStrictEqual(
       cambiadas(antes, despues),
       [
+        "nucleo.rol_de_puertas(p_esquema name)",
         // El tope de negocios por cuenta es solo de Talento (R29, RF-TAL-02).
         "identidad.abrir_negocio(p_op_id uuid, p_nombre text, p_identificador_tributario text, p_pais_codigo text, p_local_nombre text, p_local_direccion text, p_distrito text, p_division_territorial text, p_zona_horaria text)",
-        "nucleo.rol_de_puertas(p_esquema name)",
       ],
       "una función dice algo distinto en cada base. Si un plan pide que el ERP tenga su versión, súmela a esta lista en la misma solicitud; si no, el cambio va en una migración común",
     );
