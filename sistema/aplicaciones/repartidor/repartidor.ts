@@ -72,10 +72,11 @@
  *
  * Si falta algo de su configuración, no reenvía nada (503 «interno») y anota
  * qué falta, sin escribir ningún valor. Así un despliegue a medias no deja la
- * función sin el secreto ni manda pedidos a otra región. La dirección de la
- * comunidad es opcional: mal escrita, o igual a la del panel, la comunidad no se
- * atiende y el panel sigue, como hace el servicio con sus variables de la
- * comunidad (comunidad-etapa-2.md, sección 22).
+ * función sin el secreto ni manda pedidos a otra región. Un secreto con algo
+ * que no es una letra visible de ASCII cuenta como uno que falta
+ * (faltaDelSecreto). La dirección de la comunidad es opcional: mal escrita, o
+ * igual a la del panel, la comunidad no se atiende y el panel sigue, como hace el
+ * servicio con sus variables de la comunidad (comunidad-etapa-2.md, sección 22).
  *
  * Es código portátil (PO-01): solo Request, Response, Headers y fetch. Lo
  * propio de Cloudflare son las piezas de `env` que se describen abajo, la caché
@@ -138,7 +139,7 @@ export interface Configuracion {
 export interface Gestion {
   readonly funcion: URL;
   readonly region: string;
-  /** null si falta o es corto: entonces /api del panel responde que no se pudo, y las páginas de la web siguen. */
+  /** null si falta, es corto o lleva algo que no es una letra visible de ASCII: entonces /api del panel responde que no se pudo, y las páginas de la web siguen. */
   readonly secreto: string | null;
 }
 
@@ -163,9 +164,32 @@ const texto = (valor: unknown): string => (typeof valor === "string" ? valor.tri
 const REGION = /^[a-z]{2}-[a-z]+-[0-9]$/;
 // Un nombre de dirección, en minúsculas y con al menos un punto (comunidad.coddvisor.com).
 const NOMBRE_DE_DIRECCION = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+// Un secreto viaja en un encabezado (ENCABEZADOS.secreto): solo letras visibles de
+// ASCII, sin espacios, las mismas que pide para el suyo la función del motor
+// (REPARTIDOR_SECRETO, en aplicaciones/servidor/src/entorno.ts). Con un salto de
+// línea, un retorno de carro o un carácter nulo adentro, armar los encabezados
+// para la función lanzaba un TypeError en cada pedido (en Node, también con una
+// letra que no cabe en un byte). Con otras letras el encabezado sale, pero
+// ninguna función lo reconocería, y por una que no es de ASCII Cloudflare puede
+// escribir el valor entero en un aviso (maybeWarnIfBadHeaderString, en workerd).
+// Pasan los que genera el despliegue (32 bytes al azar en base64url) y, desde el
+// largo mínimo, todos los que acepta la función del servicio (base64, base64url o
+// hex).
+const LETRAS_DEL_SECRETO = /^[!-~]+$/;
 
 /** Si un texto es el nombre de una dirección, como lo pide la variable de la comunidad. */
 export const esNombreDeDireccion = (texto: string): boolean => NOMBRE_DE_DIRECCION.test(texto);
+
+/**
+ * Por qué no sirve el secreto de una variable, ya sin los espacios de los
+ * extremos, o null si sirve. Lo que devuelve va al registro: nombra la variable,
+ * nunca su valor.
+ */
+function faltaDelSecreto(variable: string, secreto: string): string | null {
+  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) return `${variable}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`;
+  if (!LETRAS_DEL_SECRETO.test(secreto)) return `${variable}: lleva algo que no es una letra visible de ASCII, como un salto de línea, un espacio o una letra con tilde`;
+  return null;
+}
 
 /** Revisa el entorno. Las faltas nombran la variable, nunca su valor. */
 export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
@@ -184,9 +208,8 @@ export function leerEntorno(env: EntornoDelRepartidor): LecturaDelEntorno {
   if (!REGION.test(region)) faltas.push(`${VARIABLES.region}: falta, o no tiene la forma de una región (sa-east-1)`);
 
   const secreto = texto(env[VARIABLES.secreto]);
-  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) {
-    faltas.push(`${VARIABLES.secreto}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
-  }
+  const sinSecreto = faltaDelSecreto(VARIABLES.secreto, secreto);
+  if (sinSecreto !== null) faltas.push(sinSecreto);
 
   const panel = texto(env[VARIABLES.panel]);
   if (!NOMBRE_DE_DIRECCION.test(panel)) faltas.push(`${VARIABLES.panel}: falta, o no es el nombre de una dirección (app.ejemplo.test)`);
@@ -261,9 +284,8 @@ export function leerEntornoDeTalento(env: EntornoDelRepartidor): LecturaDeTalent
   const region = texto(env[VARIABLES.regionDeTalento]);
   if (!REGION.test(region)) faltas.push(`${VARIABLES.regionDeTalento}: falta, o no tiene la forma de una región (sa-east-1)`);
   const secreto = texto(env[VARIABLES.secretoDeTalento]);
-  if (secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto) {
-    faltas.push(`${VARIABLES.secretoDeTalento}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres`);
-  }
+  const sinSecreto = faltaDelSecreto(VARIABLES.secretoDeTalento, secreto);
+  if (sinSecreto !== null) faltas.push(sinSecreto);
   const delPanel = VARIABLES_DEL_PANEL.filter((nombre) => estaPuesta(env, nombre));
   if (delPanel.length > 0) {
     faltas.push(`${VARIABLES.talento}: este Worker es de Talento y también trae variables del panel (${delPanel.join(", ")}): un Worker es de uno o del otro`);
@@ -303,7 +325,7 @@ function leerGestion(env: EntornoDelRepartidor): { readonly gestion: Gestion | n
   if (region !== "" && !REGION.test(region)) avisos.push(`${VARIABLES.regionDeGestion}: no tiene la forma de una región (sa-east-1), y la web nueva sigue apagada`);
   if (avisos.length > 0 || funcion === null) return { gestion: null, avisosDeLaWeb: avisos };
   const secreto = texto(env[VARIABLES.secretoDeGestion]);
-  return { gestion: { funcion, region, secreto: secreto.length < LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto ? null : secreto }, avisosDeLaWeb: [] };
+  return { gestion: { funcion, region, secreto: faltaDelSecreto(VARIABLES.secretoDeGestion, secreto) === null ? secreto : null }, avisosDeLaWeb: [] };
 }
 
 const SIN_GUARDAR = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
@@ -1179,7 +1201,7 @@ const esenciaDelTipo = (respuesta: Response): string => (respuesta.headers.get("
  * sale al navegador) es lo mismo y vive en apiDeUnaFuncion.
  */
 interface DestinoDeLaApi {
-  /** La función, su región y su secreto: null si el secreto falta o es corto, y entonces /api responde que no se pudo. */
+  /** La función, su región y su secreto: null si el secreto falta, es corto o lleva algo que no es una letra visible de ASCII, y entonces /api responde que no se pudo. */
   readonly funcion: URL;
   readonly region: string;
   readonly secreto: string | null;
@@ -1234,7 +1256,7 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   }
   const secreto = destino.secreto;
   if (secreto === null) {
-    anotar(`${destino.variableDelSecreto}: falta, o tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres: /api ${destino.lugar} no llega a ${destino.nombre}.`);
+    anotar(`${destino.variableDelSecreto}: falta, tiene menos de ${String(LIMITES_DEL_REPARTIDOR.largoMinimoDelSecreto)} caracteres o lleva algo que no es una letra visible de ASCII: /api ${destino.lugar} no llega a ${destino.nombre}.`);
     return error(503, destino.errores.sinServidor);
   }
   if (destino.otroSecreto !== null && secreto === destino.otroSecreto.valor) {
