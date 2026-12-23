@@ -235,3 +235,8 @@ Ninguna abierta.
 - La web está casi en su límite de peso, ¿cómo se sigue? Primero R25. FA, 2026-12-23.
 - El número: nació como R44 y RF-TAL-52, y pasó a R47 y RF-TAL-55 el mismo día, porque
   «El equipo se invita desde el panel» ya usaba esos dos. Lo cambió la sesión, 2026-12-23.
+- (Cambio del 23-dic-2026, «Estrenar el segundo paso», RF-NEG-15.) El código para
+  probar quién es, distinto del de entrar, lo suma la que llegue segunda: esta ronda en
+  su solicitud 3, o esa función en su T17. Las dos cambian `portero.abrir_equipo_de`,
+  y la segunda conserva las dos condiciones: haber entrado con Google y tener la app
+  confirmada (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/plan.md`).

@@ -119,7 +119,9 @@ servidor, hasta que una Ficha real pruebe que un programa puede validarla.
 Talento no la pide» y que la firma se revisaría en el servidor.) (Cambio del 11-dic-2026: antes era el
 requerimiento funcional RF-TAL-26, que hacía obligatoria la Ficha RUC con un
 mes de plazo y pausaba los avisos; se descartó hasta ver una Ficha real, y su
-ronda, R14, queda en pausa.)
+ronda, R14, queda en pausa.) Se le pide también a la dueña principal de un negocio
+con RUC que pide quitar una app de códigos que ya vale (RF-NEG-15): el sistema solo
+dice si ese RUC es de ella, y no se guarda. (Cambio del 23-dic-2026, aprobado por FA.)
 
 **De fábrica.** Nada: no es una regla de la tienda. Cuando llegue la prueba,
 cuál es en cada país y los certificados con que firma serán datos del país,

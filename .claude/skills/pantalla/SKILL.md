@@ -58,8 +58,11 @@ del módulo, nunca su base ni su servidor.
   con la primera columna fija, la del importe principal fija a la derecha y
   las demás corriendo de lado juntas. Nunca tarjetas en su lugar. La fecha va
   en su columna, no como título de un grupo; los importes, a la derecha, y el
-  total, al pie. Siempre por cursor y con límite. El estado de la tabla
-  (columnas, orden, filtros) se guarda como vista con nombre. Una lista corta
+  total, al pie. La única excepción es «Quienes postulan», de Talento: en una
+  caja angosta es de filas que se tocan enteras (EX-29; cambio del
+  23-dic-2026, ronda R36 de Talento). Siempre por cursor y con límite. El
+  estado de la tabla (columnas, orden, filtros) se guarda como vista con
+  nombre. Una lista corta
   de cosas que se ajustan una por una con su botón (el equipo, los locales,
   los medios de cobro) es una lista de filas (`ListaDeFilas`), no una tabla.
 - **Textos.** Solo claves del catálogo (skill `textos`). Importes y fechas, con
@@ -70,8 +73,8 @@ del módulo, nunca su base ni su servidor.
   - error: qué pasó y qué hacer (EX-04);
   - sin red: «Guardado en este teléfono» (EX-12).
 - **Densidad.** En el teléfono, la página en una columna y una decisión; sus
-  tablas, con las mismas columnas que en el escritorio (EX-29). En el
-  escritorio, listas densas con acciones sobre varias filas.
+  tablas, con las mismas columnas que en el escritorio (EX-29, con su
+  excepción). En el escritorio, listas densas con acciones sobre varias filas.
 - **Lo reversible no pregunta:** se hace y se ofrece deshacer (EX-11).
 - **Menú.** Una pestaña separa lo que ya está en la pantalla: nunca lleva a
   otra fila del menú. El «…» no repite las filas de su grupo. Ni el menú ni el
