@@ -79,5 +79,7 @@
   "20270110090000_cerrar_con_motivo.sql": "905ba9fceb9421f6a6b037afff36022e14197da8428629b28994bd0ebe550c9c",
   "20270110100000_el_proceso_sigue.sql": "5bd299522ba727e319e185a19bb7f57a82e6e2aa5c73fc66a6ad79e711291801",
   "20270111090000_el_nombre_del_local_es_personal.sql": "770b63cee6b0dafe92b8c4721b4226b0fec9ed671af13d50e69d153f0c0586aa",
-  "20270111100000_las_huellas_son_personales.sql": "f2ed20669c06731b10c043d8a947d97f780bec4cbc5e18c0bee5cfb788ad6e90"
+  "20270111100000_la_huella_de_cada_operacion_es_personal.sql": "445e1089992aba4e418929ded3973ef4d34e5a7872fff165559b5da866ff27f5",
+  "20270111110000_la_huella_de_lo_que_pide_la_persona_es_personal.sql": "aacee19ba4a821fb5c56666f3f28d29e7e9d1e97d37bcb7820a10925ccc44adc",
+  "20270111120000_el_resumen_del_olvido_es_personal.sql": "c86a5b616edd2e3f1602761a36e52eac3ea6c385204e503dba4f02327fed70e9"
 }
