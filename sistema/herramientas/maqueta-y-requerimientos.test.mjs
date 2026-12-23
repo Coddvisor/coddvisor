@@ -632,6 +632,25 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     }
   });
 
+  test('RF-TAL-48: elegir un puesto llena su oficio y sus tareas, no borra las que se escribieron, y arriba dice cuántas quedan', async () => {
+    await abrirMaqueta(celular, servidor.origen, 'negocio', 'publicar');
+    assert.match(await texto(celular, '#pub-quedan'), /Le quedan? \d+ publicaci/);
+    await elegir(celular, '#pb-puesto', 'Cajero');
+    assert.equal(await valor(celular, '#pb-oficio'), 'caja');
+    assert.match(await valor(celular, '#pb-funciones'), /Cobrar y dar vuelto/);
+    assert.match(await celular.evaluar(() => document.querySelector('#pub-prev').textContent), /Cuadrar la caja al cierre/);
+    await elegir(celular, 'input[name="frecuente"][value="Almacenero"]');
+    assert.equal(await valor(celular, '#pb-puesto'), 'Almacenero');
+    assert.match(await valor(celular, '#pb-funciones'), /Recibir mercadería/);
+    await elegir(celular, '#pb-funciones', 'Abrir el almacén');
+    await elegir(celular, 'input[name="frecuente"][value="Cajero"]');
+    assert.equal(await valor(celular, '#pb-oficio'), 'caja');
+    assert.equal(await valor(celular, '#pb-funciones'), 'Abrir el almacén');
+    await tocar(celular, '#pub-tareas [data-accion="pub-usar-tareas"]');
+    assert.match(await valor(celular, '#pb-funciones'), /Cobrar y dar vuelto/);
+    assert.equal(await texto(celular, '#pub-tareas'), '');
+  });
+
   test('RF-TAL-30: el editor ofrece los requisitos del oficio y los comunes, cada uno en sus grupos, y no deja escribir otros', async () => {
     await abrirPublicar(celular, 'cocina');
     const cocina = await ofrecidos(celular);
