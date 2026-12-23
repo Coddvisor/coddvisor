@@ -1,8 +1,8 @@
-# R44 Entrar con el correo y un código
+# R47 Entrar con el correo y un código
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-52, RF-TAL-01, RF-TAL-18, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-02, EX-04, EX-10, EX-12, EX-18
+Cumple: RF-TAL-55, RF-TAL-01, RF-TAL-18, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-02, EX-04, EX-10, EX-12, EX-18
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -88,10 +88,13 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
    - **Quien va a leer el correo en otra aplicación vuelve al mismo paso.** Un celular de
      gama baja suele cerrar la página al cambiar de aplicación: al volver, la pantalla
      sigue pidiendo el código, con el correo ya puesto.
-5. **Es la misma cuenta que con Google** si el correo es el mismo, entre primero por
-   donde entre. Rosa no termina con dos perfiles por entrar un día de una forma y
-   otro día de otra. Dos cuentas de Google distintas con el mismo correo siguen sin
-   unirse (RF-TAL-01).
+5. **Es la misma cuenta que con Google** si el correo es el mismo. Rosa no termina con
+   dos perfiles por entrar un día de una forma y otro día de otra.
+   - Quien nació con Google entra a su cuenta con un código a ese correo.
+   - Quien nació con un código entra a su cuenta con Google si Google asegura de quién es
+     ese correo: los de Gmail y los de una organización. Con otro correo, como uno de
+     Hotmail, la pantalla le pide el código, y llega a la misma cuenta.
+   - Dos cuentas de Google distintas con el mismo correo siguen sin unirse (RF-TAL-01).
    - **Lo que se paga, aceptado por FA el 23-dic-2026:** quien llegue a tener el
      buzón de otra persona entra a su cuenta. Es el mismo riesgo que DR aceptó para
      el sistema el 12-dic-2026
@@ -110,6 +113,7 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 | Falla 5 veces | Ese código ya no sirve: se escribió mal 5 veces. Pida otro |
 | Pasaron 10 minutos | Ese código ya venció. Pida otro y escriba el nuevo |
 | El correo no pudo salir | No pudimos enviar el correo. Inténtelo otra vez en un momento o entre con Google |
+| Usa un Google cuyo correo Google no asegura | Para entrar con este correo, pídanos un código. Le llega ahí mismo |
 | No hay internet | No hay internet. Lo que escribió sigue aquí. Vuelva a intentarlo cuando tenga conexión |
 | Pidió demasiados códigos | Cuánto tiene que esperar, y que puede entrar con Google |
 
@@ -141,7 +145,7 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 
 ## Lo que cumple
 
-- **RF-TAL-52 (nuevo):** entrar con el correo y un código, con sus casos, en
+- **RF-TAL-55 (nuevo):** entrar con el correo y un código, con sus casos, en
   `../../RF-TAL.md`. Lo aprueba quien aprueba esta especificación. Entra a la ola 5.
 - **RF-TAL-01 (cambia):** deja de decir «solo con Google», y quien nace con su correo
   dice su nombre.
@@ -165,6 +169,7 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
   T87). Las dos rondas tocan la misma tarjeta: la segunda en llegar parte de lo que
   dejó la primera.
 - **Elegir en qué negocio entrar.** Es de R24.
+- **Que la web pese menos.** Es de R25, y va antes que estas pantallas.
 
 ## Terminado cuando
 
@@ -214,3 +219,10 @@ Ninguna abierta.
 - Volver al paso del código, el correo con mayúsculas, el Google que cambió de correo, la
   cuenta suspendida y los códigos gastados por otra persona salen de lo que ya dicen
   RF-TAL-01, EX-12 y RF-NEG-02. Los escribió la sesión, 2026-12-23.
+- Una cuenta nació con un código y llega un Google con el mismo correo, ¿entra? Solo si
+  Google asegura de quién es ese correo. A los demás se les pide el código. Ajusta lo
+  aprobado ese mismo día, que decía «sí» sin distinguir. FA, 2026-12-23.
+- ¿Con qué cuenta de Resend salen? Una solo para los códigos. FA, 2026-12-23.
+- La web está casi en su límite de peso, ¿cómo se sigue? Primero R25. FA, 2026-12-23.
+- El número: nació como R44 y RF-TAL-52, y pasó a R47 y RF-TAL-55 el mismo día, porque
+  «El equipo se invita desde el panel» ya usaba esos dos. Lo cambió la sesión, 2026-12-23.

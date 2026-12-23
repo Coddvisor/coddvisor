@@ -65,7 +65,7 @@ Cómo se lee, cómo se cambia y qué es cada parte:
 Ola: 5
 
 **La regla.** Se entra a Talento con Google o con un código que llega al correo
-(RF-TAL-52), con la misma cuenta de todo Coddvisor. (Cambio del 23-dic-2026, R44,
+(RF-TAL-55), con la misma cuenta de todo Coddvisor. (Cambio del 23-dic-2026, R47,
 aprobado por FA ese día: antes decía «solo con Google». Lo que sigue es de
 Google.) Entrar crea solo la cuenta, nunca un negocio (RF-NEG-01). A la
 persona se la reconoce por el identificador que le da Google, nunca por su
@@ -130,7 +130,8 @@ entrar.)
 - Dado quien abre Talento dentro de otra aplicación (Facebook, Instagram y
   parecidos), cuando está por entrar, entonces lee que desde ahí no se entra
   con Google, con el enlace para copiarlo, y el botón de Google sigue. (21-dic-2026,
-  a aprobar por la fundadora.)
+  a aprobar por la fundadora.) Si puede entrar con su correo (RF-TAL-55), eso va
+  primero, en lugar del enlace y del botón. (Cambio del 23-dic-2026, R47.)
 - Dado una entrada que terminó bien, entonces la base no guarda ningún token
   de Google y la sesión está guardada resumida.
 - Dado un pedido que cambia algo sin el origen de Talento, entonces se
@@ -1902,7 +1903,8 @@ Ola: 5
 cambia un administrador del repositorio por un flujo revisado. Cerrado, la
 cuenta nace solo con un alta permitida vigente (RF-TAL-01) y los buscadores no
 muestran ninguna página. Abierto, cualquiera con un correo verificado por
-Google crea su cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
+Google, o probado con un código (RF-TAL-55; cambio del 23-dic-2026, R47), crea su
+cuenta, y los buscadores pueden mostrar lo que se ve sin cuenta.
 Se puede volver a cerrar: nadie nuevo entra sin alta, y quien ya tiene cuenta
 sigue igual. Abrir y cerrar no borra ni mueve ningún dato, y no cambia ninguna
 otra regla: la edad mínima, el RUC, el primer aviso que lee el equipo y los
@@ -2731,7 +2733,7 @@ cuenten de los avisos publicados.
   Talento, tiene al menos una tarea y cabe en lo que admite un aviso.
 - Dado quien busca trabajo, entonces no descarga la lista de puestos.
 
-## RF-TAL-52 Entrar con el correo y un código
+## RF-TAL-55 Entrar con el correo y un código
 
 Ola: 5
 
@@ -2740,7 +2742,8 @@ entra escribiendo su correo y el código que le llega ahí. No hay contraseña. 
 código sirve una sola vez y para quien lo pidió, y pedir otro anula el anterior.
 Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
 existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
-después usa Google con él. Si no hay una, nace, con las mismas condiciones que con
+después usa Google con él y Google asegura de quién es ese correo; si no lo asegura,
+se le pide el código. Si no hay una, nace, con las mismas condiciones que con
 Google (RF-TAL-01 y RF-TAL-33), cuando la persona dice cómo se llama, que se le
 pregunta esa única vez. La invitación a un equipo (RF-TAL-18) se acepta igual con
 el correo invitado.
@@ -2748,7 +2751,7 @@ La pantalla responde igual para cualquier correo: nunca dice si tiene cuenta o
 invitación antes de acertar el código. El correo lleva el código y qué hacer si
 no se pidió, sin nombres, sin enlaces y sin contar quién lo abrió, y el asunto no
 lleva el código. Entrar así no abre el panel del equipo (RF-TAL-06). (Escrito el
-23-dic-2026 con R44; lo aprobó FA.)
+23-dic-2026 con R47; lo aprobó FA.)
 
 **De fábrica.** Datos de Coddvisor, con los números que ya fijó RF-NEG-02: el
 código tiene 6 números, vale 10 minutos y deja 5 intentos; se puede pedir otro
@@ -2770,7 +2773,9 @@ por día, porque muchos celulares pueden compartir una dirección de internet.
 - Dado un correo que ya tiene cuenta con Google, cuando la persona acierta el
   código, entonces entra a esa misma cuenta.
 - Dado una cuenta que nació con un código, cuando la persona entra con el Google de
-  ese mismo correo, entonces entra a esa misma cuenta.
+  ese mismo correo y Google asegura de quién es, entonces entra a esa misma cuenta.
+- Dado una cuenta que nació con un código, cuando llega un Google cuyo correo Google no
+  asegura, entonces no entra ni se une, y la persona lee que pida un código.
 - Dado Talento cerrado y un correo sin alta permitida, cuando pide el código,
   entonces ve la misma pantalla que cualquiera; y al acertarlo no nace la cuenta
   y lee por qué.

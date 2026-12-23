@@ -605,7 +605,11 @@ correo probado.**
   paso 11: el servidor de trabajos de Talento no tiene, ni debe tener, una conexión a
   esta base.
 
-**15. Talento no cambia, y la base lo hace cumplir.**
+**15. Talento no tiene contraseña, y la base lo hace cumplir.** (Cambio del 23-dic-2026,
+R47 de Talento: antes decía «Talento no cambia». Desde esa ronda, a Talento se entra
+también con un código al correo, sin contraseña. Lo que las dos entradas comparten,
+`paquetes/correo`, los componentes y `control.sesion.entro_con`, lo escribe la que llegue
+primero: `../../talento/rondas/r47-entrar-con-el-correo/plan.md`.)
 - Se decidió: el complemento se monta solo si la aplicación pasa `contrasena`, y Talento
   no la pasa. Además, las puertas de la entrada exigen la llave del portero del sistema.
 - Con dos bases (22-dic-2026) la regla se cumple además sola: en la base de Talento no
@@ -853,7 +857,8 @@ prueba.
 
 ## Qué no cambia
 
-- Talento: entra solo con Google, con sus rutas, su cookie y sus pruebas.
+- Talento: sigue sin contraseña, con sus rutas, su cookie y sus pruebas. (Cambio del
+  23-dic-2026, R47: antes decía «entra solo con Google».)
 - Entrar con Google en el sistema, salvo el texto de `account_not_linked`.
 - Un Google con otro identificador sigue sin unirse a la cuenta.
 - El segundo paso de lo grave: invitar sigue pidiendo la app de códigos. El código al

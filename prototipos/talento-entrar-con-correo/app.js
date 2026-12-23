@@ -1,4 +1,4 @@
-// La entrada de Talento con el correo y un código (propuesta de la ronda R44). No hay servidor ni se
+// La entrada de Talento con el correo y un código (propuesta de la ronda R47). No hay servidor ni se
 // envía nada: los controles de arriba deciden qué responde. El código que vale es el del correo.
 (function () {
   'use strict';

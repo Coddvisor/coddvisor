@@ -1,8 +1,8 @@
 # Entrar a Talento con el correo: maqueta
 
 La entrada de talento.coddvisor.com con dos caminos: Google, como hoy, o el
-correo y un código de 6 números. Es la propuesta de la ronda R44
-(`arquitectura/talento/rondas/r44-entrar-con-el-correo/especificacion.md`). FA dio
+correo y un código de 6 números. Es la propuesta de la ronda R47
+(`arquitectura/talento/rondas/r47-entrar-con-el-correo/especificacion.md`). FA dio
 el visto bueno a este diseño el 23-dic-2026.
 
 **No es el sistema ni se publica.** No hay servidor y no se envía ningún correo:
