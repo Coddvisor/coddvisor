@@ -12,7 +12,7 @@ import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
 import { enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
 import { ESPERA_POR_UN_CANDADO } from "./portero.ts";
-import { registroSinDatos } from "./registro.ts";
+import { PREFIJO_DEL_REGISTRO, registroSinDatos } from "./registro.ts";
 
 /**
  * Lo que pone la aplicación que monta identidad: identidad no sabe de Talento
@@ -182,7 +182,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     //   entrar, y los leen las listas de integrantes, el panel del equipo y lo
     //   anotado. Ninguna pantalla los edita.
     // - /link-social: unir otra cuenta de Google. Ninguna pantalla la usa, y
-    //   abierta dejaba una verificación de entrada que no se borra (R32).
+    //   abierta dejaba una verificación de entrada que no se borraba (R32).
     disabledPaths: ["/update-user", "/link-social"],
     // Un error de la entrada vuelve a la pantalla de entrar de la aplicación,
     // con su código. Un fallo que no es de la entrada (la base que no
@@ -301,7 +301,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         clientSecret: o.google.clienteSecreto,
         includeGrantedScopes: false,
         // Solo el flujo con código y PKCE: Google da cada código para una sola
-        // vez (RF-TAL-01: la verificación de entrada se usa una vez). Encendida,
+        // vez (RF-TAL-01: una vuelta de Google abre una sola sesión). Encendida,
         // POST /sign-in/social aceptaría un pase de Google suelto (idToken)
         // tantas veces como se mande mientras no venza, sin PKCE y sin nonce
         // que se gaste. Ninguna entrada web lo usa.
@@ -395,8 +395,21 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       registroSinDatos("warn", "", e);
     }
   };
+  const fallo = `${a.urlDeError}?error=internal_server_error`;
+  /**
+   * La vuelta de Google que falla por la base termina en un 302, no en un error
+   * que llegue a la app: se anota aquí, con el comienzo por el que se cuentan
+   * las fallas y sin nada del pedido. Su causa ya la anotó Better Auth. Si el
+   * error venía escrito en la dirección, no falló nada.
+   */
+  const anotarSiFallo = (pedido: Request, respuesta: Response): void => {
+    if (respuesta.headers.get("location") !== fallo) return;
+    if (new URL(pedido.url).searchParams.has("error")) return;
+    console.error(`${PREFIJO_DEL_REGISTRO} volver de Google: internal_server_error`);
+  };
   const manejar = async (pedido: Request): Promise<Response> => {
     const respuesta = await enUnPedido(() => handler(pedido));
+    anotarSiFallo(pedido, respuesta);
     await contar(pedido, respuesta);
     // Cancelar en Google no es un error: vuelve a la entrada sin mensaje.
     if (a.cancelarSinError && respuesta.headers.get("location") === cancelo) {

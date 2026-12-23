@@ -9,9 +9,20 @@ import { inspect } from "node:util";
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import { esquema } from "@coddvisor/identidad/base";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { PREFIJO_DEL_REGISTRO } from "@coddvisor/identidad/servidor";
 import type { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePGlite } from "drizzle-orm/pglite";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { crearApp } from "../src/app.ts";
 import { conexionPGlite } from "../src/conexion-pglite.ts";
 import { atenderEnElMotor } from "../src/edge/servir.ts";
@@ -32,6 +43,8 @@ let registro: string[] = [];
 
 /** Lo que llega a la consola, como lo escribiría el motor en su registro. */
 const elRegistro = () => registro.join("\n");
+/** Las líneas por las que se cuentan las fallas del servidor (identidad, registro.ts). */
+const lasQueSeCuentan = () => registro.filter((l) => l.startsWith(PREFIJO_DEL_REGISTRO));
 
 beforeAll(async () => {
   google = await iniciarGoogleFalso();
@@ -125,6 +138,55 @@ describe("con la base caída, en el arranque del motor", () => {
     expect(elRegistro()).toMatch(/\[autenticación\] error/);
     for (const secreto of ["codeVerifier", "oauthState", state, cookie, verificador, codigo])
       expect(elRegistro()).not.toContain(secreto);
+  });
+
+  it("RNF-DIS-03: volver de Google con la base caída deja una sola línea «[servidor]», la que cuenta las fallas, sin datos de la persona", async () => {
+    // Desde R32 la entrada falla al volver, con un 302: no pasa por alFallar,
+    // que es quien anota los demás fallos con ese comienzo.
+    const n = navegador();
+    const { state, cookie } = await empezar(n);
+    const p = perfil();
+    const codigo = google.codigoPara(p);
+    const r = await n.pedir(`/api/auth/callback/google?code=${codigo}&state=${state}`);
+    expect(new URL(r.headers.get("location") ?? "", ORIGEN).searchParams.get("error")).toBe(
+      "internal_server_error",
+    );
+    expect(lasQueSeCuentan(), elRegistro()).toHaveLength(1);
+    const verificador = google.pedidosDeToken.at(-1)?.get("code_verifier");
+    if (!verificador) throw new Error("la vuelta no llegó a Google con su code_verifier");
+    for (const dato of [state, cookie, codigo, verificador, p.sub, p.email, p.name])
+      expect(elRegistro()).not.toContain(dato);
+  });
+
+  it.each([
+    ["la persona cancela", "error=access_denied", "access_denied"],
+    // El código de nuestro fallo, escrito en la dirección: aquí no falló nada.
+    ["la dirección ya trae nuestro error", "error=internal_server_error", "internal_server_error"],
+  ])(
+    "RNF-DIS-03: si %s, la vuelta no deja la línea que cuenta las fallas",
+    async (_, trae, error) => {
+      const n = navegador();
+      const { state } = await empezar(n);
+      const r = await n.pedir(`/api/auth/callback/google?${trae}&state=${state}`);
+      expect(new URL(r.headers.get("location") ?? "", ORIGEN).searchParams.get("error")).toBe(
+        error,
+      );
+      expect(lasQueSeCuentan()).toEqual([]);
+    },
+  );
+
+  it("RNF-DIS-03: una entrada vencida no deja la línea que cuenta las fallas", async () => {
+    const n = navegador();
+    const { state } = await empezar(n);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 11 * 60_000 });
+    onTestFinished(() => void vi.useRealTimers());
+    const r = await n.pedir(
+      `/api/auth/callback/google?code=${google.codigoPara(perfil())}&state=${state}`,
+    );
+    expect(new URL(r.headers.get("location") ?? "", ORIGEN).searchParams.get("error")).toBe(
+      "state_mismatch",
+    );
+    expect(lasQueSeCuentan()).toEqual([]);
   });
 
   it("RF-TAL-16: una cookie de la entrada que no se puede abrir no deja en el registro la cookie ni el state", async () => {
