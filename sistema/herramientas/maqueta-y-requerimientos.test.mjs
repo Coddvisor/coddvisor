@@ -397,6 +397,15 @@ async function tocar(nav, ...selectores) {
   }, selectores);
 }
 
+/** Le da a la pantalla de la maqueta un ancho exacto, sin cambiar el de la ventana. Corre dentro de la página. */
+async function anchoDelMarco(ancho) {
+  const marco = document.getElementById('marco');
+  marco.style.width = `${ancho}px`;
+  // El marco lleva borde: se le suma lo que haga falta para que su contenido mida lo pedido.
+  marco.style.width = `${ancho + (marco.offsetWidth - marco.clientWidth)}px`;
+  await globalThis.__ver.quieta();
+}
+
 // ---------- Los casos ----------
 
 describe('la maqueta de Talento dice lo que los requerimientos', () => {
@@ -1629,14 +1638,7 @@ describe('la lista pública y Mis avisos de la maqueta (RF-TAL-40)', () => {
   /** Abre la maqueta; en el celular, con el marco de 375 px de contenido. */
   const abrir = async (nav, rol, ruta) => {
     await abrirMaqueta(nav, servidor.origen, rol, ruta, nav === celular ? { vista: 'cel' } : {});
-    if (nav !== celular) return;
-    await nav.evaluar(async (ancho) => {
-      const marco = document.getElementById('marco');
-      marco.style.width = `${ancho}px`;
-      // El marco lleva borde: se le suma lo que haga falta para que su contenido mida lo pedido.
-      marco.style.width = `${ancho + (marco.offsetWidth - marco.clientWidth)}px`;
-      await globalThis.__ver.quieta();
-    }, ANCHO_DEL_CELULAR);
+    if (nav === celular) await nav.evaluar(anchoDelMarco, ANCHO_DEL_CELULAR);
   };
   /** Abre la lista con una dirección: así la abre quien recibe el enlace. */
   const abrirLista = (nav, direccion = 'avisos', rol = 'visita') => abrir(nav, rol, direccion);
