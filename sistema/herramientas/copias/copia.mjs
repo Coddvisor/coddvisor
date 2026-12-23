@@ -17,32 +17,37 @@ function sinComillas(nombre) {
   return nombre.startsWith('"') ? nombre.slice(1, -1).replaceAll('""', '"') : nombre;
 }
 
-// Cuántas filas trae cada tabla en datos.sql: una línea por fila entre
-// «COPY ... FROM stdin;» y «\.». En el formato de COPY un salto de línea dentro
-// de un valor se escribe \n, así que cada fila es una línea. Una tabla vacía
-// aparece igual, con cero filas: pg_dump escribe el bloque de toda tabla que
+// Cada tabla de datos.sql con sus filas, tal como están escritas: una línea por
+// fila entre «COPY ... FROM stdin;» y «\.». En el formato de COPY un salto de línea
+// dentro de un valor se escribe \n, así que cada fila es una línea. Una tabla
+// vacía aparece igual, sin filas: pg_dump escribe el bloque de toda tabla que
 // copia. Si el archivo termina a mitad de un bloque, la copia está cortada y no
 // sirve.
-export function filasDeLaCopia(texto) {
-  const filas = new Map();
-  let tabla = null;
-  let cuenta = 0;
+function* bloquesDeLaCopia(texto) {
+  const vistas = new Set();
+  let bloque = null;
   for (const linea of texto.split('\n')) {
-    if (tabla === null) {
+    if (bloque === null) {
       const m = INICIO_DE_COPY.exec(linea);
       if (m) {
-        tabla = `${sinComillas(m[1])}.${sinComillas(m[2])}`;
-        if (filas.has(tabla)) throw new Error(`La copia trae dos veces la tabla ${tabla}.`);
-        cuenta = 0;
+        bloque = { tabla: `${sinComillas(m[1])}.${sinComillas(m[2])}`, filas: [] };
+        if (vistas.has(bloque.tabla)) throw new Error(`La copia trae dos veces la tabla ${bloque.tabla}.`);
+        vistas.add(bloque.tabla);
       }
     } else if (linea === '\\.') {
-      filas.set(tabla, cuenta);
-      tabla = null;
+      yield bloque;
+      bloque = null;
     } else {
-      cuenta += 1;
+      bloque.filas.push(linea);
     }
   }
-  if (tabla !== null) throw new Error(`La copia termina a mitad de la tabla ${tabla}: está cortada.`);
+  if (bloque !== null) throw new Error(`La copia termina a mitad de la tabla ${bloque.tabla}: está cortada.`);
+}
+
+// Cuántas filas trae cada tabla en datos.sql.
+export function filasDeLaCopia(texto) {
+  const filas = new Map();
+  for (const bloque of bloquesDeLaCopia(texto)) filas.set(bloque.tabla, bloque.filas.length);
   return filas;
 }
 
@@ -328,6 +333,19 @@ const CAMBIO_DE_DUENO = /^ALTER ([A-Z][A-Z ]* .+) OWNER TO ("(?:[^"]|"")+"|[a-z_
 const UN_PERMISO = /^(?:GRANT|REVOKE) .*? ON (.+) (?:TO|FROM) (?:"(?:[^"]|"")+"|PUBLIC|[a-z_][a-z0-9_$]*)(?: WITH GRANT OPTION)?;$/;
 const MARCA_DE_CUERPO = /\$([A-Za-z_][A-Za-z0-9_]*)?\$/g;
 
+// Cada línea de un esquema y si está dentro del cuerpo de una función: lo que
+// hay ahí es de la función, aunque parezca una orden.
+function* lineasDelEsquema(texto) {
+  let cuerpo = null;
+  for (const linea of texto.split('\n')) {
+    yield { linea, enUnCuerpo: cuerpo !== null };
+    for (const [marca] of linea.matchAll(MARCA_DE_CUERPO)) {
+      if (cuerpo === null) cuerpo = marca;
+      else if (marca === cuerpo) cuerpo = null;
+    }
+  }
+}
+
 // «VIEW "a"."b"» en el cambio de dueño es «TABLE "a"."b"» en sus permisos.
 function mismoObjeto(objeto) {
   return objeto
@@ -341,9 +359,8 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
   const roles = new Set();
   const duenoDe = new Map();
   const permisosDe = new Map();
-  let cuerpo = null;
-  for (const linea of texto.split('\n')) {
-    if (cuerpo === null) {
+  for (const { linea, enUnCuerpo } of lineasDelEsquema(texto)) {
+    if (!enUnCuerpo) {
       const m = CAMBIO_DE_DUENO.exec(linea);
       const rol = m ? sinComillas(m[2]) : null;
       if (rol !== null && rol !== quienRestaura) {
@@ -360,10 +377,6 @@ export function separarLosDuenos(texto, quienRestaura = 'postgres') {
       }
     }
     resto.push(linea);
-    for (const [marca] of linea.matchAll(MARCA_DE_CUERPO)) {
-      if (cuerpo === null) cuerpo = marca;
-      else if (marca === cuerpo) cuerpo = null;
-    }
   }
   const permisos = [];
   for (const [objeto, dueno] of duenoDe) {
