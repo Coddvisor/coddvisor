@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-52, RF-TAL-01, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-02, EX-04, EX-10, EX-12, EX-18
+Cumple: RF-TAL-52, RF-TAL-01, RF-TAL-18, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-02, EX-04, EX-10, EX-12, EX-18
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -79,9 +79,15 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 4. **Entra y sigue donde estaba.** Rosa vuelve al aviso de la pollería, a terminar
    de postular, igual que hoy con Google (R30). Quien no venía de un aviso va a su
    cuenta.
-   - Una cuenta que nace con el correo no trae nombre. Se lo pide Mi perfil, o el
-     registro del negocio, que ya lo piden hoy. Mientras tanto, el menú dice «Mi
-     cuenta».
+   - **La primera vez, dice cómo se llama.** Google da el nombre y el correo no. Al
+     acertar el código, quien no tiene cuenta lee «¿Cómo se llama?», lo escribe y
+     sigue. Se le pregunta una sola vez. Hasta que lo diga no nace la cuenta: si cierra
+     la página ahí, no queda nada a medias y empieza otra vez.
+   - Mi perfil sigue pidiendo el nombre con que se presenta a los negocios, como hoy, y
+     llega con el que acaba de escribir.
+   - **Quien va a leer el correo en otra aplicación vuelve al mismo paso.** Un celular de
+     gama baja suele cerrar la página al cambiar de aplicación: al volver, la pantalla
+     sigue pidiendo el código, con el correo ya puesto.
 5. **Es la misma cuenta que con Google** si el correo es el mismo, entre primero por
    donde entre. Rosa no termina con dos perfiles por entrar un día de una forma y
    otro día de otra. Dos cuentas de Google distintas con el mismo correo siguen sin
@@ -90,6 +96,10 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
      buzón de otra persona entra a su cuenta. Es el mismo riesgo que DR aceptó para
      el sistema el 12-dic-2026
      (`../../../funciones/2026-12-12-correo-y-contrasena/especificacion.md`, punto 5).
+
+6. **La invitación a un equipo se acepta igual** (RF-TAL-18). Marta invita a su ayudante,
+   que usa Hotmail. Él abre el enlace, pide el código a ese mismo correo y acepta. Con
+   otro correo lee lo mismo que hoy lee quien entra con otro Google.
 
 ### Lo que puede salir mal
 
@@ -108,14 +118,23 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
   código, y no nace ninguna cuenta. Así nadie averigua quién está invitado.
 - **Alguien pide códigos con el correo de otra persona.** No entra sin leer ese
   buzón, y los topes por correo y por conexión frenan la molestia. Los números son
-  los que ya se decidieron para el sistema (RF-NEG-02). Alcanzar el tope no cierra
-  la puerta de Google.
+  los que ya se decidieron para el sistema (RF-NEG-02), salvo el tope por conexión, que
+  es más alto: muchos celulares del mismo operador pueden salir a internet con una sola
+  dirección. Alcanzar el tope no cierra la puerta de Google.
 - **Alguien crea muchas cuentas con correos de un rato.** Con Google cuesta más. Los
   topes por conexión lo frenan en parte, y los cupos por cuenta siguen. Confirmar el
   celular en la primera entrevista ya está propuesto
   (`../../propuestas/talento-postular-con-criterio-y-sellos.md`, 8) y no es de esta
   ronda.
 - **Dos toques seguidos en «Enviarme el código»:** sale un solo correo.
+- **Alguien gasta a propósito los códigos del día de otra persona.** Esa persona no
+  recibe más códigos hasta el día siguiente. Si ya había entrado, su sesión sigue. Si usa
+  Google, entra por ahí. Es el límite que se paga por no dejar que la llenen de correos.
+- **Mayúsculas y espacios** en el correo no hacen otra cuenta. Un punto o un «+» de más
+  sí: cada servicio de correo los trata a su manera.
+- **Cambió el correo de su cuenta de Google.** Vale el que Talento tiene guardado, que es
+  el que muestra «Mi cuenta».
+- **La cuenta está suspendida:** el código no la abre, igual que con Google.
 - **El mismo código en dos pantallas a la vez:** abre una sola sesión.
 - **La persona pide que la olviden** (RF-TAL-16): su correo se vacía también de los
   códigos. Un código usado o vencido se vacía a los días que ya fijó RF-NEG-02.
@@ -124,7 +143,9 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 
 - **RF-TAL-52 (nuevo):** entrar con el correo y un código, con sus casos, en
   `../../RF-TAL.md`. Lo aprueba quien aprueba esta especificación. Entra a la ola 5.
-- **RF-TAL-01 (cambia):** deja de decir «solo con Google».
+- **RF-TAL-01 (cambia):** deja de decir «solo con Google», y quien nace con su correo
+  dice su nombre.
+- **RF-TAL-18:** la invitación también se acepta entrando con el correo invitado.
 - **RNF-PRI-03 y RNF-PRI-06:** el proveedor de correo entra a la lista de quién
   recibe datos, y el inventario dice qué se guarda de cada código, antes del primer
   correo a alguien de fuera del equipo.
@@ -157,6 +178,11 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 - Pasado el tope de códigos no sale otro correo, y con Google se sigue entrando.
 - Con el proveedor caído, la pantalla lo dice y entrar con Google funciona igual.
 - Alguien del equipo que entra con un código no ve el panel.
+- Quien entra por primera vez con su correo dice su nombre una sola vez, y su equipo lo
+  ve en la lista de integrantes.
+- Una persona invitada con un correo que no es de Google acepta la invitación con su
+  código.
+- La página cerrada por el celular mientras se lee el correo vuelve al paso del código.
 - El correo se lee bien en Gmail y en el correo del iPhone, en claro y en oscuro, y
   con las imágenes apagadas.
 - Se completa entero con el teclado y con un lector de pantalla, a 320 px de ancho.
@@ -178,3 +204,13 @@ Ninguna abierta.
   día (leído el 22-dic-2026): con Talento abierto no alcanza, y sin cupo nadie
   recibiría su código. Por eso los códigos no comparten cupo con los avisos de R37.
   FA, 2026-12-23.
+- ¿Cuándo dice su nombre quien entra con el correo? Apenas acierta el código, una sola
+  vez. La especificación aprobada decía que el registro del negocio ya lo pedía, y no lo
+  pide: lo halló la lectura del código. FA, 2026-12-23.
+- ¿La invitación a un equipo se acepta también con el correo y un código? Sí. FA,
+  2026-12-23.
+- ¿Qué tope de códigos por conexión? 100 por hora y 500 al día, más alto que el del
+  sistema (10 y 30). Por correo sigue en 5 por hora y 10 al día. FA, 2026-12-23.
+- Volver al paso del código, el correo con mayúsculas, el Google que cambió de correo, la
+  cuenta suspendida y los códigos gastados por otra persona salen de lo que ya dicen
+  RF-TAL-01, EX-12 y RF-NEG-02. Los escribió la sesión, 2026-12-23.

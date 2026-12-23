@@ -2741,7 +2741,9 @@ código sirve una sola vez y para quien lo pidió, y pedir otro anula el anterio
 Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
 existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
 después usa Google con él. Si no hay una, nace, con las mismas condiciones que con
-Google (RF-TAL-01 y RF-TAL-33), sin nombre hasta que la persona lo escriba.
+Google (RF-TAL-01 y RF-TAL-33), cuando la persona dice cómo se llama, que se le
+pregunta esa única vez. La invitación a un equipo (RF-TAL-18) se acepta igual con
+el correo invitado.
 La pantalla responde igual para cualquier correo: nunca dice si tiene cuenta o
 invitación antes de acertar el código. El correo lleva el código y qué hacer si
 no se pidió, sin nombres, sin enlaces y sin contar quién lo abrió, y el asunto no
@@ -2750,13 +2752,21 @@ lleva el código. Entrar así no abre el panel del equipo (RF-TAL-06). (Escrito 
 
 **De fábrica.** Datos de Coddvisor, con los números que ya fijó RF-NEG-02: el
 código tiene 6 números, vale 10 minutos y deja 5 intentos; se puede pedir otro
-pasado 1 minuto; salen como mucho 5 por hora y 10 por día para un correo, y 10
-por hora y 30 por día para una conexión; y se vacía a los 30 días.
+pasado 1 minuto; salen como mucho 5 por hora y 10 por día para un correo; y se
+vacía a los 30 días. El tope por conexión es propio de Talento, 100 por hora y 500
+por día, porque muchos celulares pueden compartir una dirección de internet.
 
 **Casos que cubre su prueba:**
 
 - Dado un correo sin cuenta y Talento abierto, cuando la persona acierta el
-  código, entonces nace solo su cuenta, sin ningún negocio, y queda adentro.
+  código y dice su nombre, entonces nace solo su cuenta, con ese nombre y sin
+  ningún negocio, y queda adentro. Si no llega a decirlo, no nace nada.
+- Dado quien ya tiene cuenta, cuando entra con el código, entonces no se le
+  pregunta el nombre.
+- Dada una invitación a un equipo, cuando la persona entra con el código del correo
+  invitado, entonces la acepta; con otro correo, no.
+- Dado que el celular cerró la página mientras leía el correo, cuando vuelve,
+  entonces sigue en el paso del código con su correo puesto.
 - Dado un correo que ya tiene cuenta con Google, cuando la persona acierta el
   código, entonces entra a esa misma cuenta.
 - Dado una cuenta que nació con un código, cuando la persona entra con el Google de
