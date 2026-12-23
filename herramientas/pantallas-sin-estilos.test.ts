@@ -41,16 +41,18 @@ export function faltasDeUnaHoja(hoja: string): string[] {
 export function discretosMalEscritos(codigo: string): string[] {
   return [...codigo.matchAll(/<[A-Z]\w*(?=\s)/g)].flatMap((m) => {
     // Lo de esta etiqueta y nada más: termina en el primer «>» fuera de unas llaves, y lo que va dentro de
-    // ellas (otra etiqueta, una función) no cuenta.
+    // ellas (otra etiqueta, una función) no cuenta. Salvo lo de intent: ahí puede ir el discreto con una condición.
     let llaves = 0;
+    let enIntent = false;
     let etiqueta = "";
     for (const letra of codigo.slice(m.index)) {
       if (letra === "}") llaves--;
-      if (llaves === 0) etiqueta += letra;
+      if (letra === "{" && llaves === 0) enIntent = /\sintent=$/.test(etiqueta);
+      if (llaves === 0 || enIntent) etiqueta += letra;
       if (letra === "{") llaves++;
       if (letra === ">" && llaves === 0) break;
     }
-    if (!/\sintent="discreto"/.test(etiqueta)) return [];
+    if (!/\sintent=(?:|\{[^}]*)"discreto"/.test(etiqueta)) return [];
     const mal = !/\sicono=/.test(etiqueta) || /\sancho=(?!"propio")/.test(etiqueta);
     return mal ? [etiqueta] : [];
   });
@@ -140,6 +142,15 @@ describe("EX-18: el botón discreto en las pantallas", () => {
     expect(mal('<Boton intent="discreto" ancho={ancho} icono={<I />}>Salir</B>')).toBe(1);
     expect(mal('<Boton onClick={() => a > b} intent="discreto" icono={<I />}>Salir</B>')).toBe(0);
     expect(mal('<Boton intent="discreto" ancho="propio" icono={<I />}>Salir</B>')).toBe(0);
+    // Pedido entre llaves o con una condición es el mismo botón: también lleva su ícono y su ancho.
+    expect(mal('<Boton intent={"discreto"}>Salir</B>')).toBe(1);
+    expect(mal('<Boton intent={a > b ? "discreto" : "enlace"}>Salir</B>')).toBe(1);
+    expect(
+      mal('<Boton icono={<I />} intent={a ? "enlace" : "discreto"} ancho="completo">S</B>'),
+    ).toBe(1);
+    expect(mal('<Boton intent={a ? "discreto" : "enlace"} icono={<I />}>Salir</B>')).toBe(0);
+    expect(mal('<Boton intent={a ? "principal" : "secundario"} ancho="completo">S</B>')).toBe(0);
+    expect(mal('<Boton intent={forma} titulo={"discreto"}>Salir</B>')).toBe(0);
     // Los demás botones van a todo el ancho y sin ícono, también al lado de un discreto.
     expect(mal('<Boton intent="principal" ancho="completo">Publicar</B>')).toBe(0);
     expect(
