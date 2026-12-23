@@ -3,7 +3,7 @@
 Autor: DR
 Fecha: 2026-12-11
 Cumple: EX-19, PL-04, FR-01, EX-08, RNF-PRO-08
-Aprobó: DR, 2026-12-22
+Aprobó: DR, 2026-12-23
 
 ## Para qué
 
@@ -78,6 +78,14 @@ Ejemplo: una persona del equipo cambia algo de la app y abre su solicitud.
    - Una solicitud que no cambia nada de eso no espera por ellas.
 6. **Nadie más tiene que instalar nada.** Quien trabaja solo en la web o en
    Talento sigue trabajando sin instalar lo que pide la app.
+7. **Las versiones nuevas no rompen la app.** La app se arma con piezas que
+   se publican juntas y se piden unas a otras en una versión exacta.
+   - Los arreglos de la línea en uso llegan solos, todos en una misma
+     solicitud, y pasan por las mismas pruebas.
+   - Pasar a una línea nueva de esas piezas lo decide una persona: no llega
+     sola.
+   - Una solicitud que sube solo una parte de esas piezas sale en rojo y dice
+     cuál no coincide con las demás.
 
 ## Lo que cumple
 
@@ -135,6 +143,10 @@ cada uno se pruebe en la app (RNF-POR-03).
 - En una solicitud que cambia la carpeta de la app o sus versiones, los flujos
   arrancan solos en el simulador de iPhone, sin que nadie los lance, y la
   solicitud no espera por ellos.
+- Una solicitud que sube solo una parte de las piezas de la app sale en rojo y
+  dice cuál no coincide con las demás.
+- Las versiones nuevas de esas piezas que llegan solas son arreglos de la
+  línea en uso, y llegan en una sola solicitud.
 
 ## Dudas
 
@@ -172,3 +184,16 @@ Ninguna.
   entraron con la solicitud 439, y el 15-dic-2026 corrió en GitHub, en la
   solicitud 464, y dijo «No hay app que probar» (corrida 49634691984). DR,
   2026-12-22 (modo cambio).
+- Al volver a Expo 58: ¿cómo llegan las versiones nuevas de Expo? El
+  22-dic-2026 las actualizaciones automáticas trajeron la 59, que Expo aún
+  publicaba como línea de prueba, repartida en tres solicitudes (627, 629 y
+  636). Cada una pasó sus revisiones, y `main` quedó con medio Expo en la 59 y
+  medio en la 58. La solicitud 684 lo devolvió a la 58. Pasó por dos cosas. La
+  versión más nueva de la 58 no había cumplido la espera de siete días, y
+  entonces se ofreció la más alta que sí la había cumplido, que era de la 59.
+  Y el grupo que debía traer todo Expo junto dejó fuera once paquetes. Desde
+  hoy llegan solos solo los arreglos de la línea en uso, en una sola
+  solicitud; una línea nueva se sube a mano, entera; y una prueba frena la
+  subida a medias (plan, decisión 13; tareas T34 a T39). Se suma el punto 7 de
+  «Lo que hace», con sus dos líneas en «Terminado cuando». DR, 2026-12-23
+  (modo cambio).
