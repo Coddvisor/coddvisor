@@ -310,6 +310,29 @@ describe("RF-TAL-20: la fase de los perfiles no vuelve a empezar en la misma cor
   });
 });
 
+describe("RF-TAL-47: los mensajes a Coddvisor, en el trabajo de cada noche", () => {
+  it("RF-TAL-47, RF-TAL-20: sigue dando vueltas mientras solo queden mensajes por vaciar, y los cuenta", async () => {
+    const nada = { postulaciones: 0, vistas: 0, perfiles: 0, reportes: 0, invitaciones: 0 };
+    const respuestas = [10, 3, 0].map((mensajes) => ({ ...nada, mensajes, cursor: null }));
+    let vuelta = 0;
+    const base: BaseDeEmpleo = {
+      async enTransaccion(fn) {
+        return fn({ consultar: async () => [{ r: respuestas[vuelta++] }] as never[] });
+      },
+    };
+    const lista = trabajosDeEmpleo({
+      base,
+      consultas: {},
+      cola: { encolar: async () => {} },
+      lotes: { negociosPorRevisar: 1, anonimizarPorVuelta: 10, vueltasDeAnonimizar: 5 },
+    });
+    const anonimizar = lista.find((t) => t.nombre === "anonimizar_vencidos") as DefinicionDeTrabajo;
+    expect(await anonimizar.manejar({}, "x")).toBe(
+      "vueltas 3: 0 postulaciones, 0 vistas, 0 perfiles, 0 reportes, 0 invitaciones, 0 del equipo, 13 mensajes a Coddvisor",
+    );
+  });
+});
+
 describe("RNF-SEG-02: la función trabajos lee su entorno", () => {
   // Hasta T18 (R9), estos casos eran del proceso de pg-boss.
   const url = "postgres://trabajos@base/postgres";
