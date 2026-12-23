@@ -126,11 +126,11 @@ solicitud). Los pasos, en orden, con lo que cambió:
    secreto de los trabajos de fondo (`TALENTO_TRABAJOS_SECRETO`), que pide
    «Preparar la base de Talento». Desde el 17-dic-2026 suma dos más, las
    direcciones de los roles del padrón (`BASE_DE_DATOS_URL_PADRON` y
-   `BASE_DE_DATOS_URL_TRABAJOS`), cada una con su propia clave. El 20-dic-2026
-   el entorno tiene ocho de los diez secretos: faltan esos dos del padrón, y
-   por eso «Padrón de la SUNAT» falla cada día. Seguía igual el 22-dic-2026:
-   ninguna carga salió bien desde el 17-dic, y sin padrón ningún negocio puede
-   publicar, porque publicar responde «No pudimos revisar su RUC».
+   `BASE_DE_DATOS_URL_TRABAJOS`), cada una con su propia clave. Un
+   administrador las cargó el 23-dic-2026, y ese día la primera carga de
+   «Padrón de la SUNAT» salió en verde. Hasta entonces faltaban, ninguna carga
+   salió bien desde el 17-dic, y ningún negocio podía publicar, porque publicar
+   respondía «No pudimos revisar su RUC».
 3. **El cliente de Google (A4)**, publicado, solo con `openid`, `email` y
    `profile`, con su origen y su regreso en talento.coddvisor.com. Ya no hay
    dirección provisional ni un segundo cliente.
