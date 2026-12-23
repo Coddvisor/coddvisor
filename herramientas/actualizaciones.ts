@@ -1,0 +1,410 @@
+// La lógica pura de las pruebas de las versiones nuevas: lee el catálogo de
+// pnpm-workspace.yaml y .github/dependabot.yml, y dice qué les falta. Recibe
+// textos y devuelve datos o faltas. La usan actualizaciones.test.ts,
+// catalogo-de-expo.test.ts y linea-de-expo.test.ts.
+//
+// Los dos archivos son YAML. Aquí se lee solo la parte de YAML que usan (mapas,
+// listas y textos, con comentarios y comillas), sin sumar un paquete al
+// repositorio para eso. Lo que este lector no entiende no lo adivina: falla y
+// dice el renglón. Así una prueba nunca pasa por haber leído mal.
+//
+// Lo que hace Dependabot con un grupo y con una regla de «ignore» se leyó en
+// su código (dependabot-core, el 23-dic-2026: DependencyGroup#contains?,
+// WildcardMatcher y Config::IgnoreCondition) y en su registro del 22-dic-2026.
+
+/** Un valor de YAML: un texto, una lista o un mapa. Los números se quedan como texto. */
+export type Valor = string | Valor[] | { [clave: string]: Valor };
+
+interface Renglon {
+  readonly numero: number;
+  readonly sangria: number;
+  readonly texto: string;
+}
+
+const noSeLee = (archivo: string, r: Renglon | undefined, porQue: string): Error =>
+  new Error(
+    r
+      ? `${archivo}, renglón ${r.numero}: ${porQue}. El lector de herramientas/actualizaciones.ts no lo sabe leer: escríbalo como los demás renglones del archivo, o enséñele a leerlo, con su prueba.`
+      : `${archivo}: ${porQue}.`,
+  );
+
+/** El renglón sin su comentario: «#» empieza uno al principio o después de un espacio, fuera de comillas. */
+function sinComentario(renglon: string): string {
+  let comilla = "";
+  for (let i = 0; i < renglon.length; i++) {
+    const letra = renglon[i] ?? "";
+    if (comilla) {
+      if (letra === comilla) comilla = "";
+    } else if (letra === '"' || letra === "'") {
+      comilla = letra;
+    } else if (letra === "#" && (i === 0 || /\s/.test(renglon[i - 1] ?? ""))) {
+      return renglon.slice(0, i);
+    }
+  }
+  return renglon;
+}
+
+function renglones(texto: string, archivo: string): Renglon[] {
+  const salida: Renglon[] = [];
+  for (const [i, crudo] of texto.split("\n").entries()) {
+    const limpio = sinComentario(crudo).trimEnd();
+    if (limpio.trim() === "") continue;
+    const sangria = limpio.length - limpio.trimStart().length;
+    const r = { numero: i + 1, sangria, texto: limpio.trimStart() };
+    if (limpio.slice(0, sangria).includes("\t")) throw noSeLee(archivo, r, "tiene un tabulador");
+    salida.push(r);
+  }
+  return salida;
+}
+
+const CLAVE = /^(?:"([^"\\]*)"|'([^']*)'|(\w[\w./@-]*))\s*:(?:\s+(.*))?$/;
+const esItem = (texto: string) => texto === "-" || texto.startsWith("- ");
+
+/** Un texto suelto: entre comillas, o sin ellas si no empieza con un signo que en YAML quiere decir otra cosa. */
+function suelto(crudo: string, archivo: string, r: Renglon): string {
+  const t = crudo.trim();
+  const doble = /^"([^"\\]*)"$/.exec(t);
+  if (doble) return doble[1] ?? "";
+  const simple = /^'([^']*)'$/.exec(t);
+  if (simple) return simple[1] ?? "";
+  if (t === "" || /^[&*!|>%@`{}[\],?]/.test(t) || /["']|:\s|\s#/.test(t) || t.endsWith(":"))
+    throw noSeLee(archivo, r, `el valor «${t}» no es un texto simple`);
+  return t;
+}
+
+/** Un valor escrito en el mismo renglón: un texto o una lista entre corchetes. */
+function enElRenglon(crudo: string, archivo: string, r: Renglon): Valor {
+  const t = crudo.trim();
+  if (!t.startsWith("[")) return suelto(t, archivo, r);
+  if (!t.endsWith("]"))
+    throw noSeLee(archivo, r, "la lista entre corchetes no cierra en el renglón");
+  const dentro = t.slice(1, -1).trim();
+  if (dentro === "") return [];
+  if (/[[\]{}]/.test(dentro)) throw noSeLee(archivo, r, "hay una lista dentro de otra");
+  return dentro.split(",").map((parte) => suelto(parte, archivo, r));
+}
+
+function leerNodo(rs: Renglon[], i: number, archivo: string): [Valor, number] {
+  const primero = rs[i];
+  if (!primero) throw noSeLee(archivo, rs[i - 1], "falta el valor de la clave");
+  return esItem(primero.texto)
+    ? leerLista(rs, i, primero.sangria, archivo)
+    : leerMapa(rs, i, primero.sangria, archivo);
+}
+
+function leerLista(
+  rs: Renglon[],
+  desde: number,
+  sangria: number,
+  archivo: string,
+): [Valor[], number] {
+  const lista: Valor[] = [];
+  let i = desde;
+  for (let r = rs[i]; r && r.sangria === sangria && esItem(r.texto); r = rs[i]) {
+    const resto = r.texto.slice(1).trimStart();
+    if (resto === "") {
+      const siguiente = rs[i + 1];
+      if (!siguiente || siguiente.sangria <= sangria)
+        throw noSeLee(archivo, r, "el guion no trae nada");
+      const [valor, sigue] = leerNodo(rs, i + 1, archivo);
+      lista.push(valor);
+      i = sigue;
+    } else if (CLAVE.test(resto)) {
+      // Un mapa que empieza en el renglón del guion: sus otras claves siguen debajo, alineadas con la primera.
+      const propio = { ...r, sangria: sangria + (r.texto.length - resto.length), texto: resto };
+      const [valor, sigue] = leerMapa(rs.with(i, propio), i, propio.sangria, archivo);
+      lista.push(valor);
+      i = sigue;
+    } else {
+      lista.push(enElRenglon(resto, archivo, r));
+      i++;
+    }
+  }
+  const sobra = rs[i];
+  if (sobra && sobra.sangria > sangria)
+    throw noSeLee(archivo, sobra, "la sangría no corresponde a nada");
+  return [lista, i];
+}
+
+function leerMapa(
+  rs: Renglon[],
+  desde: number,
+  sangria: number,
+  archivo: string,
+): [{ [clave: string]: Valor }, number] {
+  const mapa = new Map<string, Valor>();
+  let i = desde;
+  for (let r = rs[i]; r && r.sangria === sangria && !esItem(r.texto); r = rs[i]) {
+    const partes = CLAVE.exec(r.texto);
+    if (!partes) throw noSeLee(archivo, r, `«${r.texto}» no es «clave: valor»`);
+    const clave = partes[1] ?? partes[2] ?? partes[3] ?? "";
+    if (mapa.has(clave)) throw noSeLee(archivo, r, `la clave «${clave}» está dos veces`);
+    const resto = (partes[4] ?? "").trim();
+    const siguiente = rs[i + 1];
+    if (resto !== "") {
+      mapa.set(clave, enElRenglon(resto, archivo, r));
+      i++;
+    } else if (siguiente && siguiente.sangria > sangria) {
+      const [valor, sigue] = leerNodo(rs, i + 1, archivo);
+      mapa.set(clave, valor);
+      i = sigue;
+    } else if (siguiente && siguiente.sangria === sangria && esItem(siguiente.texto)) {
+      // YAML deja escribir la lista de una clave a su misma altura.
+      const [valor, sigue] = leerLista(rs, i + 1, sangria, archivo);
+      mapa.set(clave, valor);
+      i = sigue;
+    } else {
+      throw noSeLee(archivo, r, `la clave «${clave}» no tiene valor`);
+    }
+  }
+  const sobra = rs[i];
+  if (sobra && sobra.sangria > sangria)
+    throw noSeLee(archivo, sobra, "la sangría no corresponde a nada");
+  return [Object.fromEntries(mapa), i];
+}
+
+/** Lee un archivo YAML de los que usa este repositorio. Falla, con el renglón, ante lo que no sabe leer. */
+export function leerYaml(texto: string, archivo: string): Valor {
+  const rs = renglones(texto, archivo);
+  const primero = rs[0];
+  if (!primero) throw noSeLee(archivo, undefined, "está vacío");
+  if (primero.sangria !== 0) throw noSeLee(archivo, primero, "el archivo empieza con sangría");
+  const [valor, fin] = leerNodo(rs, 0, archivo);
+  const sobra = rs[fin];
+  if (sobra) throw noSeLee(archivo, sobra, "no sigue la forma de lo anterior");
+  return valor;
+}
+
+const esMapa = (valor: Valor | undefined): valor is { [clave: string]: Valor } =>
+  typeof valor === "object" && !Array.isArray(valor);
+
+/** La lista de textos de una clave, o null si la clave no está. Un texto suelto vale por una lista de uno. */
+function textos(
+  mapa: { [clave: string]: Valor },
+  clave: string,
+  donde: string,
+): readonly string[] | null {
+  const valor = mapa[clave];
+  if (valor === undefined) return null;
+  const lista = Array.isArray(valor) ? valor : [valor];
+  return lista.map((uno) => {
+    if (typeof uno !== "string") throw new Error(`${donde}: «${clave}» no es una lista de textos.`);
+    return uno;
+  });
+}
+
+function soloClaves(mapa: { [clave: string]: Valor }, conocidas: readonly string[], donde: string) {
+  for (const clave of Object.keys(mapa)) {
+    if (!conocidas.includes(clave))
+      throw new Error(
+        `${donde}: usa «${clave}», que las pruebas de herramientas/actualizaciones.ts no saben leer. Conocen: ${conocidas.join(", ")}.`,
+      );
+  }
+}
+
+const CATALOGO = "pnpm-workspace.yaml";
+
+/** El catálogo de pnpm-workspace.yaml: el nombre de cada paquete y su versión, como está escrita. */
+export function leerCatalogo(texto: string): Map<string, string> {
+  const raiz = leerYaml(texto, CATALOGO);
+  const catalogo = esMapa(raiz) ? raiz.catalog : undefined;
+  if (!esMapa(catalogo)) throw new Error(`${CATALOGO}: no tiene «catalog», o no es un mapa.`);
+  return new Map(
+    Object.entries(catalogo).map(([nombre, version]) => {
+      if (typeof version !== "string")
+        throw new Error(`${CATALOGO}: la versión de «${nombre}» no es un texto.`);
+      return [nombre, version];
+    }),
+  );
+}
+
+/** «58.0.16» da [58, 0, 16]. Lo que no es una versión exacta da undefined. */
+export function partesDeVersion(version: string): [number, number, number] | undefined {
+  const partes = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  return partes ? [Number(partes[1]), Number(partes[2]), Number(partes[3])] : undefined;
+}
+
+/**
+ * ¿La versión es la que pide Expo? Su bundledNativeModules.json pide de dos
+ * formas: la exacta («0.88.1» es esa y ninguna otra) y «~» («~58.0.16» es ese
+ * parche o uno posterior de la misma menor). Otra forma no se sabe leer, y no
+ * cumple.
+ */
+export function cumpleLoQuePideExpo(version: string, pedido: string): boolean {
+  if (!pedido.startsWith("~")) return partesDeVersion(pedido) !== undefined && version === pedido;
+  const tiene = partesDeVersion(version);
+  const pide = partesDeVersion(pedido.slice(1));
+  if (!tiene || !pide) return false;
+  return tiene[0] === pide[0] && tiene[1] === pide[1] && tiene[2] >= pide[2];
+}
+
+/**
+ * Los paquetes del catálogo que no están en la versión que pide Expo. «pide»
+ * es el bundledNativeModules.json del Expo instalado; «aparte», lo que el
+ * catálogo se aparta de Expo a propósito.
+ */
+export function faltasContraExpo(
+  catalogo: ReadonlyMap<string, string>,
+  pide: Readonly<Record<string, string>>,
+  aparte: readonly string[],
+): string[] {
+  return [...catalogo]
+    .filter(([nombre]) => Object.hasOwn(pide, nombre) && !aparte.includes(nombre))
+    .filter(([nombre, version]) => !cumpleLoQuePideExpo(version, pide[nombre] ?? ""))
+    .map(
+      ([nombre, version]) => `${nombre}: el catálogo tiene ${version} y Expo pide ${pide[nombre]}`,
+    );
+}
+
+/** Un grupo de Dependabot. null quiere decir que el archivo no escribe esa clave. */
+export interface Grupo {
+  readonly nombre: string;
+  readonly patrones: readonly string[] | null;
+  readonly fuera: readonly string[] | null;
+  readonly tipos: readonly string[] | null;
+}
+
+/** Una regla de «ignore». null quiere decir que el archivo no escribe esa clave. */
+export interface ReglaDeIgnore {
+  readonly paquete: string;
+  readonly tipos: readonly string[] | null;
+  readonly versiones: readonly string[] | null;
+}
+
+/** Una entrada de «updates»: de qué ecosistema y carpetas, con sus grupos y sus reglas. */
+export interface Entrada {
+  readonly ecosistema: string;
+  readonly carpetas: readonly string[];
+  readonly grupos: readonly Grupo[];
+  readonly ignore: readonly ReglaDeIgnore[];
+}
+
+const DEPENDABOT = ".github/dependabot.yml";
+
+/**
+ * Las entradas de .github/dependabot.yml, con sus grupos y sus reglas de
+ * «ignore». Falla si un grupo o una regla usa una clave que estas pruebas no
+ * conocen: una clave nueva cambia lo que hace Dependabot, y alguien tiene que
+ * decidir qué revisan de ella.
+ */
+export function leerDependabot(texto: string): Entrada[] {
+  const raiz = leerYaml(texto, DEPENDABOT);
+  const entradas = esMapa(raiz) ? raiz.updates : undefined;
+  if (!Array.isArray(entradas)) throw new Error(`${DEPENDABOT}: no tiene la lista «updates».`);
+  return entradas.map((entrada, i) => {
+    const donde = `${DEPENDABOT}, entrada ${i + 1}`;
+    if (!esMapa(entrada)) throw new Error(`${donde}: no es un mapa.`);
+    const ecosistema = entrada["package-ecosystem"];
+    if (typeof ecosistema !== "string") throw new Error(`${donde}: falta «package-ecosystem».`);
+    const carpetas = textos(entrada, "directory", donde) ?? textos(entrada, "directories", donde);
+    if (!carpetas) throw new Error(`${donde}: falta «directory» o «directories».`);
+    const grupos = entrada.groups ?? {};
+    if (!esMapa(grupos)) throw new Error(`${donde}: «groups» no es un mapa.`);
+    const ignore = entrada.ignore ?? [];
+    if (!Array.isArray(ignore)) throw new Error(`${donde}: «ignore» no es una lista.`);
+    return {
+      ecosistema,
+      carpetas,
+      grupos: Object.entries(grupos).map(([nombre, grupo]) => {
+        const aqui = `${donde}, grupo «${nombre}»`;
+        if (!esMapa(grupo)) throw new Error(`${aqui}: no es un mapa.`);
+        soloClaves(grupo, ["patterns", "exclude-patterns", "update-types"], aqui);
+        return {
+          nombre,
+          patrones: textos(grupo, "patterns", aqui),
+          fuera: textos(grupo, "exclude-patterns", aqui),
+          tipos: textos(grupo, "update-types", aqui),
+        };
+      }),
+      ignore: ignore.map((regla, j) => {
+        const aqui = `${donde}, regla ${j + 1} de «ignore»`;
+        if (!esMapa(regla)) throw new Error(`${aqui}: no es un mapa.`);
+        soloClaves(regla, ["dependency-name", "update-types", "versions"], aqui);
+        const paquete = regla["dependency-name"];
+        if (typeof paquete !== "string") throw new Error(`${aqui}: falta «dependency-name».`);
+        return {
+          paquete,
+          tipos: textos(regla, "update-types", aqui),
+          versiones: textos(regla, "versions", aqui),
+        };
+      }),
+    };
+  });
+}
+
+/** ¿El patrón alcanza al paquete? Como en Dependabot: «*» vale por cualquier texto, sin distinguir mayúsculas. */
+export function alcanza(patron: string, paquete: string): boolean {
+  const forma = patron
+    .toLowerCase()
+    .split("*")
+    .map((parte) => parte.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${forma}$`).test(paquete.toLowerCase());
+}
+
+/**
+ * Los grupos en los que cabe un paquete. Cabe si el grupo no lo deja fuera
+ * («exclude-patterns») y lo alcanza uno de sus patrones; un grupo sin patrones
+ * los alcanza a todos.
+ */
+export function gruposDondeCabe(grupos: readonly Grupo[], paquete: string): string[] {
+  return grupos
+    .filter((g) => !(g.fuera ?? []).some((patron) => alcanza(patron, paquete)))
+    .filter((g) => g.patrones === null || g.patrones.some((patron) => alcanza(patron, paquete)))
+    .map((g) => g.nombre);
+}
+
+/** Una subida de versión, como la cuenta Dependabot: de «1.2.3», «major» es 2.0.0; «minor», 1.3.0; «patch», 1.2.4. */
+export type Subida = "major" | "minor" | "patch";
+
+const TIPO_DE_IGNORE: Readonly<Record<string, Subida>> = {
+  "version-update:semver-major": "major",
+  "version-update:semver-minor": "minor",
+  "version-update:semver-patch": "patch",
+};
+
+/** Lo que una entrada le pide a «ignore» para un paquete: las subidas que no debe ofrecer. */
+export interface Exigido {
+  readonly paquete: string;
+  readonly subidas: readonly Subida[];
+}
+
+/**
+ * Lo que les falta a las reglas de «ignore» para que Dependabot no ofrezca las
+ * subidas exigidas de cada paquete y sí sus arreglos.
+ * - Una regla sin «update-types» ni «versions» frena todas las versiones.
+ * - Una regla con «versions» frena lo que diga su lista, que aquí no se sabe
+ *   leer: para estos paquetes se pide escribirla con «update-types».
+ * - Un tipo mal escrito no frena nada, y Dependabot no avisa.
+ */
+export function faltasDeIgnore(
+  reglas: readonly ReglaDeIgnore[],
+  exigidos: readonly Exigido[],
+): string[] {
+  const faltas: string[] = [];
+  for (const { paquete, subidas } of exigidos) {
+    const frenadas = new Set<Subida>();
+    for (const regla of reglas.filter((r) => alcanza(r.paquete, paquete))) {
+      const cual = `la regla «${regla.paquete}»`;
+      if (regla.versiones !== null) {
+        faltas.push(`${paquete}: ${cual} usa «versions»; escríbala con «update-types»`);
+      } else if (regla.tipos === null || regla.tipos.length === 0) {
+        faltas.push(`${paquete}: ${cual} no dice «update-types» y frena todas sus versiones`);
+      }
+      for (const tipo of regla.tipos ?? []) {
+        const subida = TIPO_DE_IGNORE[tipo];
+        if (subida) frenadas.add(subida);
+        else faltas.push(`${paquete}: ${cual} tiene el tipo «${tipo}», que no existe`);
+      }
+    }
+    for (const subida of subidas) {
+      if (!frenadas.has(subida)) faltas.push(`${paquete}: falta frenar «${subida}»`);
+    }
+    if (frenadas.has("patch")) faltas.push(`${paquete}: una regla frena sus arreglos («patch»)`);
+    for (const subida of frenadas) {
+      if (subida !== "patch" && !subidas.includes(subida))
+        faltas.push(`${paquete}: una regla frena «${subida}», y no hace falta`);
+    }
+  }
+  return faltas;
+}

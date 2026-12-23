@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { leerCatalogo, leerDependabot, leerYaml } from "./actualizaciones.ts";
 
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 const leer = (ruta: string) => readFileSync(path.join(RAIZ, ruta), "utf8");
@@ -170,5 +171,134 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
 
   it("EX-19: el grupo lleva también las versiones mayores: Expo sube de mayor con React Native", () => {
     expect(grupo).not.toMatch(/update-types:/);
+  });
+});
+
+describe("EX-19: el lector de los archivos de versiones", () => {
+  // Lo que usan las pruebas de arriba y las de catalogo-de-expo.test.ts y
+  // linea-de-expo.test.ts. Si leyera mal, esas pruebas pasarían por error.
+  const BASE = `version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    groups:
+      uno:
+        patterns:
+          - expo
+          - "@expo/*"
+      otro:
+        update-types:
+          - minor
+          - patch
+        exclude-patterns:
+          - expo
+    ignore:
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+`;
+
+  it("EX-19: lee los grupos y las reglas de cada entrada", () => {
+    expect(leerDependabot(BASE)).toEqual([
+      {
+        ecosistema: "npm",
+        carpetas: ["/"],
+        grupos: [
+          { nombre: "uno", patrones: ["expo", "@expo/*"], fuera: null, tipos: null },
+          { nombre: "otro", patrones: null, fuera: ["expo"], tipos: ["minor", "patch"] },
+        ],
+        ignore: [
+          { paquete: "@types/node", tipos: ["version-update:semver-major"], versiones: null },
+        ],
+      },
+    ]);
+  });
+
+  it("EX-19: lee lo mismo con comentarios, comillas, listas en un renglón y renglones en blanco", () => {
+    const DE_OTRA_FORMA = `# Un comentario arriba.
+version: 2
+
+updates:
+  - package-ecosystem: 'npm' # al final del renglón
+    directory: "/"
+    groups:
+      uno:
+        # entre la clave y su lista
+        patterns: [expo, "@expo/*"]
+      otro:
+        update-types:
+        - minor
+        - patch
+
+        exclude-patterns:
+          - 'expo'
+    ignore:
+      - dependency-name: '@types/node'
+        # entre el nombre y los tipos
+        update-types:
+          - "version-update:semver-major" # este tipo
+`;
+    expect(leerDependabot(DE_OTRA_FORMA)).toEqual(leerDependabot(BASE));
+  });
+
+  it("EX-19: un «#» entre comillas no empieza un comentario", () => {
+    expect(leerYaml('a: "uno # dos" # tres\n', "prueba.yml")).toEqual({ a: "uno # dos" });
+  });
+
+  it("EX-19: el lector falla ante lo que no sabe leer y dice el renglón", () => {
+    const casos: [string, string, RegExp][] = [
+      ["un ancla", "a: &x 1\n", /renglón 1/],
+      ["un alias", "a: 1\nb: *x\n", /renglón 2/],
+      ["un texto de varios renglones", "a: |\n  uno\n", /renglón 1/],
+      ["un mapa entre llaves", "a: {b: 1}\n", /renglón 1/],
+      ["una clave repetida", "a: 1\na: 2\n", /renglón 2.*dos veces/],
+      ["una clave sin valor", "a:\nb: 1\n", /renglón 1.*no tiene valor/],
+      ["una sangría de más", "a: 1\n  b: 2\n", /renglón 2/],
+      ["un tabulador", "a:\n\tb: 1\n", /renglón 2.*tabulador/],
+      ["una lista que no cierra", "a: [1, 2\n", /renglón 1/],
+      ["una comilla suelta", "a: it's\n", /renglón 1/],
+      ["un renglón que no es clave ni guion", "a:\n  b: 1\n  suelto\n", /renglón 3/],
+      ["un guion sin nada", "a:\n  -\n", /renglón 2/],
+      ["otro documento", "a: 1\n---\nb: 2\n", /renglón 2/],
+    ];
+    for (const [nombre, texto, mensaje] of casos) {
+      expect(() => leerYaml(texto, "prueba.yml"), nombre).toThrow(mensaje);
+    }
+    expect(() => leerYaml("# solo un comentario\n", "prueba.yml")).toThrow(/vacío/);
+  });
+
+  it("EX-19: falla ante una clave que no conoce en un grupo o en una regla", () => {
+    const conOtraClaveEnElGrupo = BASE.replace(
+      "      uno:\n",
+      "      uno:\n        dependency-type: production\n",
+    );
+    expect(() => leerDependabot(conOtraClaveEnElGrupo)).toThrow(/grupo «uno».*dependency-type/);
+    const conOtraClaveEnLaRegla = BASE.replace(
+      "        update-types:\n          - version-update",
+      "        motivo: uno\n        update-types:\n          - version-update",
+    );
+    expect(() => leerDependabot(conOtraClaveEnLaRegla)).toThrow(/regla 1 de «ignore».*motivo/);
+  });
+
+  it("EX-19: lee los archivos de verdad igual que las pruebas que los leían como texto", () => {
+    const deDependabot = leerDependabot(leer(".github/dependabot.yml"));
+    expect(deDependabot.map((e) => [e.ecosistema, e.carpetas])).toEqual(
+      entradas().map((e) => [e.ecosistema, e.carpetas]),
+    );
+    expect(deDependabot.length).toBeGreaterThan(0);
+
+    const texto = leer("pnpm-workspace.yaml");
+    const bloque = /^catalog:\n((?: {2}.*\n|\n)+)/m.exec(texto)?.[1] ?? "";
+    const comoTexto = [...bloque.matchAll(/^ {2}"?([^"\s:]+)"?: "?([^"\s]+)"?$/gm)].map((m) => [
+      m[1],
+      m[2],
+    ]);
+    expect(comoTexto.length).toBeGreaterThan(0);
+    expect([...leerCatalogo(texto)]).toEqual(comoTexto);
+  });
+
+  it("EX-19: el catálogo falla si una versión no es un texto", () => {
+    expect(() => leerCatalogo("catalog:\n  expo:\n    version: 58.1.1\n")).toThrow(/«expo»/);
+    expect(() => leerCatalogo("packages:\n  - a\n")).toThrow(/catalog/);
   });
 });
