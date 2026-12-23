@@ -123,6 +123,9 @@ export const papelesDeLaFranja = [
   "flex-1 bg-brand-stripe-7",
 ] as const;
 
+/** El ancho de lo que va de lado a lado: la cabecera, la portada y el pie. */
+const DE_LADO_A_LADO = "mx-auto w-full max-w-content-wide";
+
 /**
  * El marco de cada página (RF-TAL-19, EX-17): la cabecera, un bloque oscuro (data-tema="oscuro" y el
  * papel de la tarjeta, que en oscuro es el cobalto) que abre con la línea privada en su fila delgada y
@@ -141,11 +144,12 @@ export const marco = tv({
       FOCO,
     ],
     cabecera: "bg-card text-foreground",
-    privada: "mx-auto w-full max-w-content-wide px-4 pt-2 tablet:px-6 wide:px-8",
+    privada: [DE_LADO_A_LADO, "px-4 pt-2 tablet:px-6 wide:px-8"],
     lineaPrivada: "m-0 text-label leading-label text-subtle-foreground",
     cabeceraDentro: [
+      DE_LADO_A_LADO,
       // Si la firma y los botones no caben en una fila, como con la letra grande, los botones bajan.
-      "mx-auto w-full max-w-content-wide flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
+      "flex flex-wrap items-center gap-x-1 gap-y-2 tablet:gap-4",
       "min-h-masthead-phone tablet:min-h-masthead ps-4 pe-2 tablet:px-6 wide:px-8",
     ],
     firma: [
@@ -188,7 +192,8 @@ export const marco = tv({
     contenido: "flex-1 flex flex-col",
     pie: "mt-12 bg-card text-foreground",
     pieDentro: [
-      "mx-auto w-full max-w-content-wide px-4 py-6 tablet:px-6 wide:px-8",
+      DE_LADO_A_LADO,
+      "px-4 py-6 tablet:px-6 wide:px-8",
       "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
       "text-small text-subtle-foreground",
     ],
@@ -1243,7 +1248,8 @@ export const encabezado = tv({
     // bloque para que su línea siga el modo de la página.
     bloque: "bg-card text-foreground",
     dentro: [
-      "mx-auto w-full max-w-content-wide px-4 tablet:px-6 wide:px-8",
+      DE_LADO_A_LADO,
+      "px-4 tablet:px-6 wide:px-8",
       "desktop:flex desktop:items-center desktop:gap-12",
     ],
     cuerpo: "flex flex-col min-w-0 flex-1",
