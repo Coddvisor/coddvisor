@@ -2670,3 +2670,66 @@ uno que nadie respondió (365), pendientes de confirmar con el abogado.
   él.
 
 (Escrito el 23-dic-2026 con R39, según la maqueta de «Mi cuenta».)
+
+## RF-TAL-49 Sumar y quitar al equipo desde el panel
+
+Ola: 5
+
+**La regla.** Quien administra el equipo de Coddvisor en Talento invita a una
+persona por su correo, con su nombre y uno de los roles de RF-TAL-25. A la
+persona le llega un correo, y quien invita ve además el enlace una vez, para
+mandarlo por otro medio. La invitación vale por un plazo y una sola vez, y solo
+la acepta quien entra con la cuenta de ese correo: el enlace solo no alcanza, y
+a quien lo abre con otra no se le dice cuál se invitó. Para aceptar, la persona
+prepara su propia app de códigos o escribe su código, si ya la tiene. Un correo
+tiene una sola invitación pendiente. Quien administra puede enviarla otra vez o
+cancelarla, cambiar el rol de una persona, y quitarle o devolverle el acceso.
+Invitar, dar un rol y devolver el acceso piden un código nuevo de la app; quitar
+y cancelar, no. Lo que se quita deja de valer en el pedido siguiente. Quitar el
+acceso no toca la cuenta de la persona ni lo que tenga en Talento por su lado, y
+no borra nada. Nadie se cambia el rol ni se quita a sí mismo, y el piso fijo de
+RF-TAL-06 no se mueve desde aquí. Hay un tope de invitaciones por día. Si el
+correo no sale, la invitación queda hecha y la pantalla lo dice. Cada invitación
+y cada cambio quedan anotados con quién, a quién, qué y cuándo. Antes del primer
+correo, el servicio que lo manda está en la lista de quién recibe datos
+(RNF-PRI-03) y en el inventario (RNF-PRI-06). (Escrito el 23-dic-2026 con R41, a
+aprobar.)
+
+**De fábrica.** Propuesto, a aprobar con R41: la invitación vale 7 días y el
+tope es de 10 por día. Lo anotado guarda el quién por 2 años, como en RF-TAL-25.
+Un rol se ofrece solo si tiene una pantalla que ver. Los números son datos con
+fecha, y los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dado quien administra el equipo, cuando invita a una persona con un rol,
+  entonces sale un correo para ella y se ve el enlace una vez.
+- Dado una persona invitada, cuando entra con la cuenta de ese correo, prepara
+  su app y acepta, entonces ve lo que su rol deja, y nada más.
+- Dado alguien que abre el enlace con otra cuenta, entonces no entra y no lee
+  qué correo se invitó.
+- Dado una invitación vencida, cancelada o ya usada, cuando se abre, entonces no
+  da acceso y dice qué hacer.
+- Dado un correo con una invitación pendiente, cuando se invita otra vez,
+  entonces no nace otra y se ofrece enviarla de nuevo.
+- Dado un código que falta o que ya se usó, cuando se invita, se da un rol o se
+  devuelve un acceso, entonces no se hace.
+- Dado una persona del equipo con el panel abierto, cuando le quitan el acceso,
+  entonces su pedido siguiente no recibe nada, y su cuenta sigue como estaba.
+- Dado una persona a la que se le quitó el acceso, cuando se lo devuelven,
+  entonces entra con el rol que tenía, sin otra invitación.
+- Dado quien administra, cuando intenta cambiarse el rol, quitarse o mover a
+  alguien del piso fijo, entonces la base lo impide, aunque el programa lo
+  intente.
+- Dado quien revisa o solo ve cifras, cuando pide la lista del equipo o invita,
+  entonces se rechaza.
+- Dado el tope del día cumplido, cuando se invita a otra persona, entonces se
+  rechaza y dice desde cuándo se puede.
+- Dado que el servicio de correo no responde, cuando se invita, entonces la
+  invitación queda hecha y la pantalla dice que el correo no salió.
+- Dado una invitación que se acepta y se cancela a la vez, entonces vale una de
+  las dos, entera.
+- Dado el mismo pedido enviado dos veces, entonces queda una sola invitación.
+- Dado una invitación, un cambio de rol o un acceso quitado o devuelto, entonces
+  queda anotado con quién, a quién, qué y cuándo; pasado el plazo, la anotación
+  sigue, sin nombres.

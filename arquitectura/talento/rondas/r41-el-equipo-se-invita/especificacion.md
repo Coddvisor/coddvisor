@@ -1,0 +1,223 @@
+# R41 El equipo se invita desde el panel
+
+Autor: FA
+Fecha: 2026-12-23
+Cumple: RF-TAL-49, RF-TAL-06, RF-TAL-25, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-04
+
+> Aprobó: pendiente. Esta especificación y RF-TAL-49 se escribieron el
+> 23-dic-2026 y nadie los aprobó todavía. Cuando se respondan las «Dudas», la
+> sesión que reciba el sí escribe la línea «Aprobó: XX, AAAA-MM-DD» en la
+> cabecera y quita este párrafo.
+
+## Para qué
+
+El 23-dic-2026 un negocio envió su primer aviso y quedó «En revisión». Aprobarlo
+depende de una sola persona: es la única con lugar en la cola, según lo que dijo
+«Preparar la base de Talento» ese día. El resto del equipo ya entra al panel del
+sitio, pero Talento tiene su propia lista, y hoy ninguna pantalla la cambia.
+
+**Cómo se suma a alguien hoy.** Un administrador del repositorio escribe un
+correo en un secreto de GitHub y corre «Preparar la base de Talento». Eso:
+
+- admite un solo correo por corrida, siempre con el rol de revisar;
+- no le avisa a la persona;
+- da un lugar que ninguna pantalla quita: para sacar a alguien hace falta una
+  migración.
+
+El panel del sitio sí lo resuelve, en su pestaña Equipo: se invita por correo,
+se elige el rol, y se quita o se devuelve el acceso con un toque. Esta ronda
+trae eso a Talento.
+
+Las preguntas de la brújula (20.1) que pesan aquí:
+
+- **¿A qué ventaja suma?** A la confianza: un aviso no espera días porque la
+  única persona que puede aprobarlo no está.
+- **¿Cuánto cuesta en el plan Básico?** Nada para el negocio. Para Coddvisor, un
+  correo por persona invitada.
+- **¿Se entiende sin nadie que explique?** Se usa como la pestaña Equipo del
+  sitio, que el equipo ya conoce.
+- **¿Qué ve un negocio?** Nada de esto.
+- **¿Qué valor está escrito a mano?** Ninguno: los días que vale la invitación,
+  el tope por día y los roles son datos.
+- **No aplican** si corta una venta, cuánto gana el negocio ni si premia anotar
+  más.
+
+## Quién lo usa
+
+- **Quien administra el equipo en Talento:** invita, cambia el rol, y quita o
+  devuelve el acceso.
+- **La persona invitada:** recibe el correo, entra con su Google y prepara su
+  app de códigos.
+
+## Lo que hace
+
+Ejemplo: Marta administra. Quiere que Lucía revise avisos.
+
+1. **Marta la invita.** En «Equipo» escribe el nombre y el correo de Lucía, y
+   elige su rol. Antes de enviar ve el correo tal como lo escribió, para
+   corregir un error de tecleo. Escribe un código de su app en ese momento.
+   - La pantalla pide el correo de una persona, no uno compartido: cada
+     decisión queda anotada con quién la tomó (RF-TAL-25), y la app de códigos
+     vive en un solo celular.
+   - Si ese correo ya tiene una invitación pendiente, lo dice y ofrece enviarla
+     otra vez. Si ya es del equipo, lo dice y ofrece cambiar su rol.
+2. **A Lucía le llega un correo:** quién la invita, con qué rol, hasta qué día
+   vale y un botón. Vale 7 días y sirve una sola vez.
+   - **Marta ve además el enlace,** para mandarlo por WhatsApp si el correo no
+     llega. Lo ve solo al crearlo o al enviarlo otra vez.
+   - Si el correo no pudo salir, la invitación queda hecha igual y la pantalla
+     lo dice.
+   - Tener el enlace no alcanza para entrar: lo que manda es el correo
+     invitado.
+3. **Lucía entra.** Abre el enlace y entra con el Google de ese correo. Prepara
+   su propia app de códigos en su propio celular y acepta. Desde ahí ve lo que
+   su rol deja.
+   - Con otro Google lee: «Esta invitación es para otro correo. Entre con ese».
+     No le dice cuál es.
+   - Si la invitación venció, se canceló o ya se usó, se lo dice y le indica a
+     quién pedir otra.
+4. **Los tres roles que Talento ya tiene** (RF-TAL-25). Para quien viene del
+   equipo del sitio, la pantalla muestra a cuál se parece:
+
+   | En el sitio | En Talento | Qué puede |
+   |---|---|---|
+   | Integrante | Solo cifras | Ver cómo va Talento, sin nombres |
+   | Líder | Revisa | Además, aprobar o no publicar los avisos |
+   | Administrador | Administra | Además, ver y cambiar quién entra |
+
+   - Es una ayuda para elegir, no una conexión: el sitio y Talento no comparten
+     cuentas. Cambiar el rol en uno no lo cambia en el otro.
+   - **«Solo cifras» se ofrece cuando exista la pantalla de cifras,** que R13
+     todavía no construye. Antes, la persona entraría y no vería nada.
+5. **Marta administra la lista.** Ve a cada persona con su correo, su rol, si
+   tiene acceso y la última vez que entró. Las invitaciones sin aceptar van
+   aparte, con el día en que vencen. Las dos listas van por páginas.
+   - **Cambiar el rol** vale desde el pedido siguiente de esa persona.
+   - **Quitar el acceso** la saca en el momento, también si tiene el panel
+     abierto. Su cuenta sigue: si busca trabajo o tiene un negocio en Talento,
+     eso no cambia. No se borra nada.
+   - **Devolver el acceso** la deja con el rol que tenía. No pide otra
+     invitación.
+   - **Cancelar una invitación** la deja sin efecto, también si el correo ya
+     llegó.
+   - Invitar, dar un rol y devolver el acceso piden un código nuevo de la app.
+     Quitar el acceso y cancelar una invitación no: sacar a alguien no debe
+     demorar.
+6. **Lo que la pantalla no deja hacer.**
+   - Nadie cambia su propio rol ni se quita a sí mismo.
+   - El piso fijo (RF-TAL-06) no se quita ni se cambia desde aquí: la fundadora
+     y un administrador del repositorio siguen por el flujo revisado. Así
+     siempre queda quien administre.
+   - Hay un tope de invitaciones por día. Frena a una cuenta robada.
+7. **Todo queda anotado,** con quién, a quién, qué y cuándo: invitar, enviar
+   otra vez, cancelar, aceptar, cambiar un rol, quitar y devolver. Se ve en la
+   misma pantalla. Pasados 2 años, la anotación sigue, sin nombres.
+8. **La primera vez.** Quien estrena la pantalla necesita ya el rol de
+   administrar. Hoy el flujo revisado solo sabe dar el de revisar: esta ronda lo
+   amplía para que un administrador del repositorio nombre a la primera persona
+   que administra. Desde ahí, las demás entran por invitación.
+
+### Lo que puede salir mal
+
+- **El servicio de correo no responde:** la invitación queda hecha, el correo se
+  reintenta, y Marta tiene el enlace a la vista.
+- **Dos personas que administran tocan a la misma a la vez:** vale la primera, y
+  la otra ve cómo quedó.
+- **Dos toques seguidos en «Invitar»:** queda una sola invitación.
+- **Lucía acepta en el momento en que Marta la cancela:** vale una de las dos,
+  entera.
+- **Lucía cambió de celular y no tiene su código:** no se arregla aquí. Es de
+  «Estrenar el segundo paso» (RF-NEG-15).
+
+## Lo que cumple
+
+- **RF-TAL-49** (nuevo): invitar, cambiar y quitar a quien es del equipo desde
+  el panel. Entra a la ola 5, que está abierta: lo aprueba un administrador del
+  repositorio y suma a la estimación de la ola.
+- **RF-TAL-06:** quien revisa sigue entrando con el segundo paso, y cada lectura
+  queda anotada. Cambia cómo entra una persona a la lista.
+- **RF-TAL-25:** los tres roles no cambian. Cambia que la lista también se puede
+  mover desde el panel.
+- **RNF-PRI-03 y RNF-PRI-06:** el servicio de correo entra a la lista de quién
+  recibe datos antes del primer envío, y el correo de quien fue invitado entra al
+  inventario con su plazo.
+- **RNF-USA-01 y EX-04:** cada mensaje dice qué pasó y qué hacer.
+
+**Lo que cambia en otros documentos si se aprueba,** junto con el plan:
+
+- `../../RF-TAL.md`, RF-TAL-06: al equipo se entra por la lista de un
+  administrador del repositorio o por un pedido aceptado; se suma la invitación.
+- `../../RF-TAL.md`, RF-TAL-25: hoy dice que desde el panel solo se suma a quien
+  ya es del equipo en otro sistema, y nunca con el rol de administrar.
+- `../../../requerimientos/RF-NEG.md`, RF-NEG-12: que el rol de administrar solo
+  lo da el flujo revisado.
+- `../r13-el-panel-del-equipo/especificacion.md`, «Fuera de alcance»: «Cambiar
+  la lista del equipo desde el panel».
+- `prototipos/talento-rediseno/`: la pantalla nueva se dibuja primero en la
+  maqueta.
+
+## Fuera de alcance
+
+- **Entrar sin la app de códigos,** o con contraseña como en el sitio. El
+  segundo paso es obligatorio para el equipo (RF-TAL-06), que ve el RUC y la
+  dirección de los negocios.
+- **Quitar o cambiar la app de códigos de otra persona.** Es de «Estrenar el
+  segundo paso» (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/`).
+- **Unir el equipo del sitio con el de Talento** en una sola lista. Son dos
+  bases y dos formas de entrar. Es la fase B de «Acceso entre sistemas».
+- **Copiar solos a quienes están en el sitio.** Quien administra invita a cada
+  uno. Quien allá figura sin acceso no se invita.
+- **Avisar por correo que hay un aviso en la cola.** Es R37.
+- **El equipo de un negocio.** Ya tiene su pantalla (RF-TAL-18).
+- **Contratar el servicio de correo o poner su llave.** Lo hace un
+  administrador.
+
+## Terminado cuando
+
+- Marta invita a Lucía desde el panel; a Lucía le llega el correo, entra con su
+  Google, prepara su app y aprueba un aviso, sin que nadie toque GitHub ni la
+  base.
+- Con el correo apagado, el mismo recorrido termina bien usando el enlace.
+- Quien abre el enlace con otra cuenta no entra ni se entera de qué correo se
+  invitó.
+- A quien se le quita el acceso con el panel abierto, su pedido siguiente no
+  recibe nada.
+- Quien revisa no ve la pantalla «Equipo», ni pidiéndola al servidor.
+- Nadie se cambia ni se quita a sí mismo, y el piso fijo no se mueve desde aquí.
+- La primera persona que administra la nombra el flujo revisado.
+- Cada par de cosas a la vez de «Lo que puede salir mal» se prueba con dos
+  conexiones de verdad.
+- Cada caso de RF-TAL-49 tiene su prueba, que corrió y pasó.
+- Las pantallas siguen la maqueta en el celular y en la computadora.
+
+## Dudas
+
+1. [NECESITA ACLARACIÓN: ¿se puede dar el rol de administrar desde la pantalla?
+   **Recomendado: sí, como en el sitio,** porque es lo que se pidió. Lo cuidan
+   el código nuevo de la app, el tope por día, lo anotado y el piso fijo, que
+   nadie quita. Paga: si le roban la cuenta a quien administra, el ladrón puede
+   sumar a un cómplice que también administre, hasta que el piso lo saque.
+   Alternativa: desde la pantalla solo «Solo cifras» y «Revisa», y administrar
+   sigue por el flujo revisado, como dice hoy la regla. Es más segura, y cada
+   administrador nuevo espera a uno del repositorio.]
+2. [NECESITA ACLARACIÓN: ¿se enciende antes o después de «Estrenar el segundo
+   paso»? Hoy, quien encuentra abierta la sesión de otra persona puede anotar su
+   propio celular como la app de ella, y con eso abriría el panel.
+   **Recomendado: después de su primera entrega,** que cierra ese hueco. Las dos
+   se pueden construir a la vez. Paga: el equipo espera más. Alternativa:
+   encenderla antes, solo para el rol de revisar, y aceptar el riesgo por
+   escrito.]
+3. [NECESITA ACLARACIÓN: ¿con qué servicio y desde qué dirección sale el correo?
+   Es la misma pregunta de R37 (dudas 1 y 7), y conviene una sola respuesta.
+   **Recomendado: Resend,** que ya usan el sitio y el plan de «Dar acceso por
+   invitación», desde un subdominio propio de Talento. Esta ronda usa el paquete
+   de correo de ese plan (sus tareas T21 a T25, sin construir); si llega
+   primero, lo construye ella. Paga: guarda los datos en Estados Unidos.]
+
+## Aclaraciones
+
+- ¿Qué puede hacer en Talento cada persona del equipo del sitio? Según su rol
+  allá: Integrante, solo cifras; Líder, revisa; Administrador, administra. FA,
+  2026-12-23.
+- ¿Cómo llega la invitación? Por correo, y además el enlace a la vista para
+  copiarlo, igual que en el sitio. FA, 2026-12-23.
