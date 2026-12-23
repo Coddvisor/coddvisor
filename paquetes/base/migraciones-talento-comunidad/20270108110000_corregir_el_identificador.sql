@@ -368,6 +368,120 @@ begin
 end
 $function$;
 
+-- reemplaza: empleo.negocios_del_equipo(text,integer). Mismo cuerpo; no muestra como del RUC de hoy lo que se consultó del anterior.
+CREATE OR REPLACE FUNCTION empleo.negocios_del_equipo(p_cursor text, p_limite integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_cuenta uuid := empleo.revisar_equipo();
+  v_limite integer := least(greatest(coalesce(p_limite, 50), 1), 100);
+  v_grupo integer := 0;
+  v_despues uuid;
+  v_ids uuid[];
+  v_grupos integer[];
+  v_n uuid;
+  v_i integer;
+  v_situacion text;
+  v_desde timestamptz;
+  v_nombre text;
+  v_estado text;
+  v_filas jsonb := '[]'::jsonb;
+  v_cursor text;
+begin
+  if p_cursor is not null then
+    if p_cursor !~ '^[01]\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception 'El cursor no es de esta lista' using errcode = '22023';
+    end if;
+    v_grupo := pg_catalog.split_part(p_cursor, '|', 1)::integer;
+    v_despues := pg_catalog.split_part(p_cursor, '|', 2)::uuid;
+  end if;
+  insert into control.lectura_del_equipo (id, cuenta_id, puerta) values (nucleo.uuid_nuevo(), v_cuenta, 'negocios');
+
+  -- Grupo 0, lo que espera al equipo: son pocos, del índice de la cola.
+  -- Grupo 1, los demás que consultaron su RUC, del índice de la verificación
+  -- (negocio_id, consultado_en). Uno de más dice que hay otra página.
+  with espera as (
+    select distinct r.negocio_id
+      from control.revision_del_equipo r
+     where r.situacion = 'pendiente' and r.estado = 'activo'
+       and exists (select 1 from control.verificacion_negocio v where v.negocio_id = r.negocio_id)
+  ), pagina as (
+    (select e.negocio_id, 0 as grupo
+       from espera e
+      where v_grupo = 0 and (v_despues is null or e.negocio_id < v_despues)
+      order by e.negocio_id desc
+      limit v_limite + 1)
+    union all
+    (select v.negocio_id, 1 as grupo
+       from control.verificacion_negocio v
+      where (v_grupo = 0 or v_despues is null or v.negocio_id < v_despues)
+        and not exists (select 1 from espera e where e.negocio_id = v.negocio_id)
+      group by v.negocio_id
+      order by v.negocio_id desc
+      limit v_limite + 1)
+  ), primeras as (
+    select x.negocio_id, x.grupo from pagina x order by x.grupo, x.negocio_id desc limit v_limite + 1
+  )
+  select coalesce(pg_catalog.array_agg(x.negocio_id order by x.grupo, x.negocio_id desc), '{}'),
+         coalesce(pg_catalog.array_agg(x.grupo order by x.grupo, x.negocio_id desc), '{}')
+    into v_ids, v_grupos
+    from primeras x;
+
+  if pg_catalog.cardinality(v_ids) > v_limite then
+    v_ids := v_ids[1:v_limite];
+    v_grupos := v_grupos[1:v_limite];
+    v_cursor := v_grupos[v_limite]::text || '|' || v_ids[v_limite]::text;
+  end if;
+
+  for v_i in 1 .. coalesce(pg_catalog.cardinality(v_ids), 0) loop
+    v_n := v_ids[v_i];
+    -- Cómo figura según la última consulta, y desde la primera consulta
+    -- seguida que dijo lo mismo: si dejó de estar habido y volvió, desde la
+    -- vuelta. «Seguida» va en el mismo orden que elige la última (cuándo y
+    -- después el id), así dos consultas de la misma hora no dejan «desde» vacío.
+    -- Lo consultado antes de la última corrección del RUC era del anterior: sin
+    -- una consulta del nuevo, la situación va vacía.
+    -- Una sola sentencia: la situación y su «desde» salen de la misma foto.
+    with ultima as (
+      select v.situacion, v.consultado_en, v.id
+        from control.verificacion_negocio v
+       where v.negocio_id = v_n and v.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
+       order by v.consultado_en desc, v.id desc
+       limit 1
+    ), otra as (
+      select w.consultado_en, w.id
+        from control.verificacion_negocio w, ultima u
+       where w.negocio_id = v_n and w.situacion <> u.situacion
+         and w.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
+       order by w.consultado_en desc, w.id desc
+       limit 1
+    )
+    select u.situacion,
+           (select min(v.consultado_en)
+              from control.verificacion_negocio v
+             where v.negocio_id = v_n and v.situacion = u.situacion
+               and v.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
+               and (not exists (select 1 from otra)
+                    or (v.consultado_en, v.id) > (select o.consultado_en, o.id from otra o)))
+      into v_situacion, v_desde
+      from ultima u;
+    -- El nombre del negocio se lee con ese negocio abierto solo para leerlo.
+    perform nucleo.firmar_contexto(v_n, v_cuenta);
+    select t.nombre, t.estado into v_nombre, v_estado from nucleo.tenant t where t.id = v_n;
+    perform nucleo.firmar_contexto(null, v_cuenta);
+    if v_estado is distinct from 'eliminado' then
+      v_filas := v_filas || pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+        'id', v_n, 'nombre', v_nombre, 'situacionDelRuc', v_situacion, 'desde', v_desde,
+        'esperaRevision', v_grupos[v_i] = 0));
+    end if;
+  end loop;
+  return pg_catalog.jsonb_build_object('filas', v_filas, 'cursor', v_cursor);
+end
+$function$;
+
 -- reemplaza: empleo.es_persona_juridica(uuid). Mismo cuerpo; no cree en una consulta anterior a la última corrección.
 create or replace FUNCTION empleo.es_persona_juridica(p_negocio uuid)
  RETURNS boolean

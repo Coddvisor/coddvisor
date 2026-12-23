@@ -724,6 +724,7 @@ AS $function$
 declare
   v_negocio uuid;
   v_empresa record;
+  v_razon text;
   -- Un mapa para buscar por clave: recorrer los arreglos por cada negocio
   -- crecería al cuadrado, y una carga que no termina deja vencer el padrón.
   v_leidas jsonb;
@@ -735,21 +736,28 @@ begin
   v_leidas := pg_catalog.jsonb_object(p_identificadores, p_razones);
   for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) order by n.id loop
     perform nucleo.firmar_contexto(v_negocio, null);
-    -- Solo toma la fila que va a cambiar, y si alguien la está corrigiendo la
-    -- salta: la corrección gana, y esperarla con otras filas ya tomadas podría
-    -- trabar las dos y perder el padrón del día. Le toca en la carga siguiente.
+    -- La consulta no lleva el mapa: PostgreSQL lo copiaría entero por cada
+    -- negocio. Se busca en él fuera de ella.
     for v_empresa in
-      select e.id, e.identificador_tributario, nullif(pg_catalog.btrim(v_leidas ->> e.identificador_tributario), '') as razon
+      select e.id, e.identificador_tributario, e.razon_social, e.razon_social_mirada_en
         from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
        where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
-         and v_leidas ? e.identificador_tributario
-         and (e.razon_social_mirada_en is null
-              or e.razon_social is distinct from nullif(pg_catalog.btrim(v_leidas ->> e.identificador_tributario), ''))
-       for no key update of e skip locked
     loop
-      update nucleo.empresa set razon_social = v_empresa.razon, razon_social_mirada_en = pg_catalog.now()
-        where tenant_id = v_negocio and id = v_empresa.id;
-      return next v_empresa.identificador_tributario;
+      continue when not (v_leidas ? v_empresa.identificador_tributario);
+      v_razon := nullif(pg_catalog.btrim(v_leidas ->> v_empresa.identificador_tributario), '');
+      continue when v_empresa.razon_social_mirada_en is not null and v_empresa.razon_social is not distinct from v_razon;
+      -- Solo toma la fila que va a cambiar, y si alguien la está corrigiendo la
+      -- salta: la corrección gana, y esperarla con otras filas ya tomadas podría
+      -- trabar las dos y perder el padrón del día. Le toca en la carga siguiente.
+      update nucleo.empresa set razon_social = v_razon, razon_social_mirada_en = pg_catalog.now()
+        where tenant_id = v_negocio and id = (
+          select x.id from nucleo.empresa x
+           where x.tenant_id = v_negocio and x.id = v_empresa.id and x.estado = 'activo'
+             and x.identificador_tributario = v_empresa.identificador_tributario
+           for no key update skip locked);
+      if found then
+        return next v_empresa.identificador_tributario;
+      end if;
     end loop;
   end loop;
   perform nucleo.firmar_contexto(null, null);

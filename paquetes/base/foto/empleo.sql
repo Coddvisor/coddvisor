@@ -3251,17 +3251,20 @@ begin
     -- seguida que dijo lo mismo: si dejó de estar habido y volvió, desde la
     -- vuelta. «Seguida» va en el mismo orden que elige la última (cuándo y
     -- después el id), así dos consultas de la misma hora no dejan «desde» vacío.
+    -- Lo consultado antes de la última corrección del RUC era del anterior: sin
+    -- una consulta del nuevo, la situación va vacía.
     -- Una sola sentencia: la situación y su «desde» salen de la misma foto.
     with ultima as (
       select v.situacion, v.consultado_en, v.id
         from control.verificacion_negocio v
-       where v.negocio_id = v_n
+       where v.negocio_id = v_n and v.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
        order by v.consultado_en desc, v.id desc
        limit 1
     ), otra as (
       select w.consultado_en, w.id
         from control.verificacion_negocio w, ultima u
        where w.negocio_id = v_n and w.situacion <> u.situacion
+         and w.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
        order by w.consultado_en desc, w.id desc
        limit 1
     )
@@ -3269,6 +3272,7 @@ begin
            (select min(v.consultado_en)
               from control.verificacion_negocio v
              where v.negocio_id = v_n and v.situacion = u.situacion
+               and v.consultado_en > empleo.ultima_correccion_del_identificador(v_n)
                and (not exists (select 1 from otra)
                     or (v.consultado_en, v.id) > (select o.consultado_en, o.id from otra o)))
       into v_situacion, v_desde
