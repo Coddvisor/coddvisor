@@ -42,9 +42,11 @@ export async function abrir(
   await page.locator("#storybook-root > *").first().waitFor();
 }
 
-/** axe sin faltas de WCAG 2.2 AA en lo que dibuja la historia. */
-export async function sinFaltasDeAxe(page: Page, donde: string) {
-  // Los colores cambian con su transición: axe mira cuando ya llegaron.
+/**
+ * Espera a que lo que entra o cambia termine de moverse; lo que se mueve sin fin no cuenta. Quien mide una
+ * caja la llama antes: en medio de un deslizamiento, el navegador da 47.99994 por un alto de 48.
+ */
+export async function esperarQuieto(page: Page) {
   await page.waitForFunction(() =>
     document
       .getAnimations()
@@ -52,6 +54,12 @@ export async function sinFaltasDeAxe(page: Page, donde: string) {
         (a) => a.playState !== "running" || (a.effect?.getTiming().iterations ?? 1) === Infinity,
       ),
   );
+}
+
+/** axe sin faltas de WCAG 2.2 AA en lo que dibuja la historia. */
+export async function sinFaltasDeAxe(page: Page, donde: string) {
+  // Los colores cambian con su transición: axe mira cuando ya llegaron.
+  await esperarQuieto(page);
   const { violations } = await new AxeBuilder({ page })
     .include("#storybook-root")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
