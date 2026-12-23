@@ -957,7 +957,8 @@
     'ver-corregir-ruc': () => { recienRegistrado(D.ruc.noFigura); C.ir('corregir-ruc'); },
     'ver-ruc-no-figura': () => {
       recienRegistrado(D.ruc.noFigura);
-      C.E.borrador = borradorDe(C.aviso('a1'));
+      // Solo el último paso publica (R12), y el RUC se revisa al publicar.
+      C.E.borrador = { ...borradorDe(C.aviso('a1')), paso: 3 };
       C.ir('publicar');
       setTimeout(() => document.getElementById('form-pub')?.requestSubmit(), 60);
     },
