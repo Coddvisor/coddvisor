@@ -931,7 +931,8 @@ rol del equipo ni las sesiones, y la copia de cada noche se describía «hasta
 no devuelve el acceso que se quitó después de ella. Antes de que alguien
 pueda entrar, vuelve a quitar las bajas, las suspensiones y los cambios de
 rol de integrantes (RF-TAL-18), los roles del equipo de Coddvisor cerrados
-(RF-TAL-25), y las postulaciones retiradas (RF-TAL-09), las entrevistas
+(RF-TAL-25), los permisos quitados a un rol
+(RF-TAL-57), y las postulaciones retiradas (RF-TAL-09), las entrevistas
 canceladas (RF-TAL-14) y los bloqueos (RF-TAL-13) de quien postula; y
 cancela las invitaciones pendientes. Cada uno queda en la lista que se
 guarda fuera de la base, junto a los olvidados, con la huella de su
@@ -1522,15 +1523,17 @@ el navegador marca «same-site»: la web de Talento siempre pide desde su
 propio origen.)
 
 **De fábrica.** Los tres roles y lo que ve cada uno son datos con fecha, que
-cambia un administrador del repositorio. Los 2 años del nombre en lo
+cambia un administrador del repositorio. Cuatro de esas casillas las mueve también
+quien administra, desde el panel (RF-TAL-57). (Cambio del 23-dic-2026, R49, aprobado por FA: antes, solo un
+administrador del repositorio.) Los 2 años del nombre en lo
 anotado también son un dato.
 
 **Casos que cubre su prueba:**
 
-- Dado una persona del equipo con el rol de solo cifras, cuando abre el
-  panel, entonces su menú y sus pedidos solo llegan a las cifras.
-- Dado una persona del equipo que revisa, cuando pide quién ve el panel,
-  entonces no lo recibe; un administrador del equipo, sí.
+- Dado una persona del equipo con el rol de solo cifras y los permisos de fábrica,
+  cuando abre el panel, entonces su menú y sus pedidos solo llegan a las cifras.
+- Dado una persona del equipo que revisa, con los permisos de fábrica, cuando
+  pide quién ve el panel, entonces no lo recibe; un administrador del equipo, sí.
 - Dado una persona del equipo que aprueba un caso de la cola, entonces queda
   anotado con su nombre, el día y lo que decidió, y nadie puede cambiar ni
   quitar esa anotación.
@@ -3083,8 +3086,9 @@ datos, y los textos están en el catálogo.
 - Dado quien administra, cuando intenta cambiarse el rol, quitarse o mover a
   alguien del piso fijo, entonces la base lo impide, aunque el programa lo
   intente.
-- Dado quien revisa o solo ve cifras, cuando pide la lista del equipo o invita,
-  entonces se rechaza.
+- Dado quien revisa o solo ve cifras, cuando invita, entonces se rechaza; cuando
+  pide la lista del equipo, también, salvo que su rol tenga el permiso de verla
+  (RF-TAL-57).
 - Dado el tope del día cumplido, cuando se invita a otra persona, entonces se
   rechaza y dice desde cuándo se puede.
 - Dado que el servicio de correo no responde, cuando se invita, entonces la
@@ -3415,3 +3419,60 @@ hacer lo mismo.
   persona la acepta como una invitación con una sola hora.
 
 (Escrito el 23-dic-2026 con R48, desde la maqueta de `prototipos/talento/`.)
+
+## RF-TAL-57 Cambiar qué puede cada rol desde el panel
+
+Ola: 5
+
+**La regla.** Quien administra el equipo de Coddvisor en Talento ve en una tabla
+qué puede hacer cada rol de RF-TAL-25, y cambia desde ahí cuatro casillas: a quien
+revisa, ver las cifras, ver los negocios y ver el equipo; a quien solo ve cifras, ver
+el equipo. Las demás se ven fijas y la base impide moverlas. Cada rol conserva
+siempre lo que le da nombre: quien revisa, revisar avisos; quien solo ve cifras,
+verlas; quien administra, todo. Quien solo ve cifras nunca recibe la cola ni los
+negocios. Administrar el equipo, dar acceso al sistema, decidir de quién es un RUC y
+configurar son solo de quien administra. Dar un permiso pide un código nuevo de la
+app; quitarlo, no. El cambio vale desde el pedido siguiente de cada persona con ese
+rol. Un permiso se mueve solo si existe su pantalla. Ver el equipo muestra el nombre,
+el rol y la última vez de cada persona, sin su correo, el historial ni lo que leyó.
+Mientras no exista la confirmación de la app (RF-NEG-15), como en RF-TAL-52, la tabla
+se ve y nadie la cambia. Cada cambio queda anotado con quién, qué rol, qué permiso y
+cuándo. (Escrito el 23-dic-2026 con R49, aprobado por FA ese día.)
+
+**De fábrica.** Cada rol puede lo mismo que antes de esta regla: solo cifras ve las
+cifras; quien revisa, además, revisa avisos y ve los negocios; quien administra, todo.
+Lo anotado guarda el quién por 2 años, como en RF-TAL-25. Los permisos de cada rol y
+qué casillas se mueven son datos, y los textos están en el catálogo.
+
+**Casos que cubre su prueba:**
+
+- Dado quien administra, cuando quita un permiso a un rol, entonces una persona con
+  ese rol y el panel abierto deja de recibir esa parte en su pedido siguiente.
+- Dado quien administra, cuando da un permiso con un código nuevo, entonces quienes
+  tienen ese rol reciben esa parte, y nada más.
+- Dado un código que falta o que ya se usó, cuando se da un permiso, entonces no se
+  da; quitar uno no lo pide.
+- Dado quien administra con su app todavía en espera (RF-NEG-15), cuando da un permiso,
+  entonces no se da y lee desde cuándo podrá.
+- Dado que la confirmación de la app no existe todavía, cuando alguien da o quita un
+  permiso, también sin la pantalla, entonces se rechaza, y la tabla se ve.
+- Dado una casilla fija, cuando alguien intenta moverla, entonces la base lo impide,
+  aunque el programa lo intente.
+- Dado un permiso cuya pantalla no existe todavía, cuando alguien lo da o lo quita,
+  entonces no se hace, y su fila dice que no está lista.
+- Dado quien revisa o solo ve cifras, cuando pide la tabla o cambia un permiso,
+  entonces se rechaza.
+- Dado un rol con el permiso de ver el equipo, cuando una persona de ese rol lo abre,
+  entonces ve quiénes son, sin el correo ni el historial, y no puede cambiar nada.
+- Dado quien revisa sin el permiso de ver los negocios, cuando abre un caso, entonces
+  ve los datos de ese negocio que hacen falta para decidir, y no la lista.
+- Dado dos personas que administran y cambian lo mismo a la vez, entonces vale la
+  primera y la otra ve cómo quedó.
+- Dado el mismo pedido enviado dos veces, entonces queda un solo cambio anotado.
+- Dado un cambio de permiso, entonces queda anotado con quién, qué rol, qué permiso y
+  cuándo, y quien administra lo lee en el historial; pasado el plazo, la anotación
+  sigue, sin quién.
+- Dado un permiso que se quitó después de la última copia, cuando se restaura esa
+  copia, entonces sigue quitado antes de que alguien pueda entrar.
+- Dado el día en que esto se publica, entonces cada rol puede lo mismo que el día
+  anterior.
