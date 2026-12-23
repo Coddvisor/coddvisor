@@ -145,28 +145,35 @@ test("RF-TAL-02: un RUC que ya tiene negocio no registra otro, lo dice y conserv
   await expect(page).toHaveURL(/\/abrir-negocio$/);
 });
 
-test("RF-TAL-02, RF-TAL-19: abierto por segunda vez, lo escrito sigue ahí aunque la conexión falle mientras lo llena", async ({
-  page,
-}) => {
-  await entrarComo(page, perfilDe(PERSONAS.registroOtraVez));
+/** Abre el registro desde Mi cuenta, vuelve, y dice con qué enlace se abre otra vez. */
+async function abrirYVolver(page: Page) {
   const registrar = page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") });
   await registrar.click();
   await expect(campo(page, "ruc")).toBeVisible();
   await page.getByRole("link", { name: texto("talento.abrir.volver") }).click();
   await expect(registrar).toBeVisible();
+  return registrar;
+}
 
-  // Desde aquí, lo que se vuelva a leer de su cuenta tarda y falla.
-  let fallar = () => {};
-  const falla = new Promise<void>((listo) => {
-    fallar = listo;
-  });
-  await page.route("**/api/cuenta", async (ruta) => {
-    await falla;
-    await ruta.abort();
-  });
+test("RF-TAL-02, RF-TAL-19: abierto por segunda vez, lo escrito sigue ahí aunque la conexión falle mientras lo llena", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroOtraVez));
+  const registrar = await abrirYVolver(page);
   await registrar.click();
   await campo(page, "ruc").fill(rucDePrueba());
-  fallar();
+
+  // Desde aquí, lo que se vuelva a leer de su cuenta falla. Ir dos veces a la misma dirección, como con «Ir al
+  // contenido», es lo que haría leerla otra vez.
+  const leidas: string[] = [];
+  await page.route("**/api/cuenta", (ruta) => {
+    leidas.push(ruta.request().url());
+    return ruta.abort();
+  });
+  for (const _vez of [1, 2]) {
+    await page.getByRole("link", { name: texto("talento.marco.saltar") }).press("Enter");
+    await expect(page).toHaveURL(/#contenido$/);
+  }
   for (const [clave, valor] of [
     ["razon_social", NOMBRE],
     ["direccion", "Calle de Prueba 123"],
@@ -174,12 +181,23 @@ test("RF-TAL-02, RF-TAL-19: abierto por segunda vez, lo escrito sigue ahí aunqu
   ] as const)
     await campo(page, clave).fill(valor);
   await expect(vista(page)).toContainText(NOMBRE);
+  expect(leidas).toEqual([]);
 
   // Y con la conexión de vuelta, lo registra.
   await page.unroute("**/api/cuenta");
   await enviar(page).click();
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(suNegocio(page)).toContainText(NOMBRE);
+});
+
+test("RF-TAL-02, RF-TAL-19: si la sesión venció, abierto por segunda vez pide entrar antes de que escriba", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroSesionVencida));
+  const registrar = await abrirYVolver(page);
+  await page.context().clearCookies();
+  await registrar.click();
+  await expect(page).toHaveURL(/\/entrar$/);
 });
 
 test("RF-TAL-02: si la respuesta se pierde, no afirma que no se registró, y si ya se guardó la lleva a verlo en su cuenta", async ({

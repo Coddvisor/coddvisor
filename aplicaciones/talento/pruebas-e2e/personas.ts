@@ -43,11 +43,13 @@ export const PERSONAS = {
   // R36, T12: quien va de una página con portada a otra (portada.e2e.ts).
   portada: { correo: "persona-de-la-portada@example.com", nombre: "Persona de Prueba" },
   // R36, T12: quienes registran su negocio (registre-su-negocio.e2e.ts); dos usan el mismo RUC, a una se le
-  // cae la conexión con el formulario abierto, a otra se le pierde la respuesta y a otra se le demora la base.
+  // cae la conexión con el formulario abierto, a otra le vence la sesión, a otra se le pierde la respuesta y a
+  // otra se le demora la base.
   registroConTeclado: { correo: "duena-con-teclado@example.com", nombre: "Dueña de Prueba" },
   registroPrimero: { correo: "duena-que-llego-primero@example.com", nombre: "Dueña de Prueba" },
   registroRepetido: { correo: "duena-del-ruc-repetido@example.com", nombre: "Dueña de Prueba" },
   registroOtraVez: { correo: "duena-que-abre-otra-vez@example.com", nombre: "Dueña de Prueba" },
+  registroSesionVencida: { correo: "duena-sin-sesion@example.com", nombre: "Dueña de Prueba" },
   registroSinRespuesta: { correo: "duena-sin-respuesta@example.com", nombre: "Dueña de Prueba" },
   registroConDemora: { correo: "duena-con-la-base-lenta@example.com", nombre: "Dueña de Prueba" },
   registroVistaPrevia: { correo: "duena-de-la-vista@example.com", nombre: "Dueña de Prueba" },

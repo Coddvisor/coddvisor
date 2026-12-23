@@ -248,9 +248,10 @@ export const abrirNegocio = createRoute({
   path: "/abrir-negocio",
   staticData: DATOS,
   loader: () => cuentaOEntrar(),
-  // Se lee una vez: volver a leer por detrás y que falle cambiaría el formulario, con lo escrito, por el error. La
-  // sesión se comprueba igual al enviar.
+  // Se lee una vez, al abrir: volver a leer mientras escribe y que falle cambiaría el formulario, con lo escrito, por
+  // el error. Y al salir se olvida: quien vuelve con la sesión vencida entra antes de escribir, no al enviar.
   staleTime: Number.POSITIVE_INFINITY,
+  gcTime: 0,
   component: Abrir,
   pendingComponent: () => (
     <>
