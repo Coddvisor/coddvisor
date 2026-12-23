@@ -56,8 +56,10 @@ reintentar, sin correo y contraseña. (Cambio del 6-dic-2026.)
 - Dado que esa persona no usa Google, cuando su tienda está lista y pide una
   contraseña, entonces le llega un código a su correo, la elige y entra. El
   enlace de la invitación, solo, no pone una contraseña ni abre una sesión.
-- Dado que la invitación venció o ya se usó, cuando la abre, entonces no crea
-  nada y la pantalla le dice que pida otra.
+- Dado que la invitación venció, cuando la abre, entonces no crea nada y la
+  pantalla le dice que pida otra. Si ya se usó, tampoco crea nada, y le dice que
+  ese negocio ya se abrió y por dónde entrar. (Cambio del 22-dic-2026: antes, en
+  los dos casos le decía que pidiera otra.)
 - Dado alguien del equipo de Coddvisor que no lo administra, o que no dio su
   segundo paso, cuando intenta dar acceso a un negocio nuevo, entonces no puede.
 - Dado que se dio un acceso, entonces queda anotado quién lo dio y cuándo.

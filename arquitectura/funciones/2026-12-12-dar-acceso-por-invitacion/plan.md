@@ -560,9 +560,10 @@ igual.
 - **Cien mil negocios.** Es una invitación por negocio, uno a tres envíos cada una, y lo
   anotado crece con cada acción. Todo va por cursor, con índices parciales sobre lo
   pendiente. Los códigos de «Correo y contraseña», unos 4 millones al año, van en otra
-  bandeja, la del ERP. Las filas de esta no guardan nada personal después de vaciarse, y se
-  parte por fecha cuando pase el millón de filas. El tope por día es un freno: con cientos de negocios al mes, hay que volver a mirar esta
-  función (sección 15 de la brújula).
+  bandeja, la del ERP. Las filas de esta no guardan nada personal después de vaciarse, y
+  se parte por fecha cuando pase el millón de filas. El tope por día es un freno: con
+  cientos de negocios al mes, hay que volver a mirar esta función (sección 15 de la
+  brújula).
 - **Un segundo país.** Trae sus situaciones, su zona y su catálogo de textos. Se ofrece
   con una fila. El enlace, la huella y el tope no dependen del país.
 
@@ -611,8 +612,7 @@ otra rama.
   bandeja, ni `POST /api/correo/avisos`, ni el trabajo, ni la pestaña del equipo. Le suma a
   `/acceso` la forma de abrir el negocio sin Google, con la misma pieza que
   `usar_invitacion_al_sistema` usa por dentro: conviene que T14 la deje aparte, y que T28
-  deje en una sola función del servidor lo que hace nacer el negocio. Quien abre un enlace
-  que ya abrió su negocio así lee que ya se abrió y cómo seguir, no que pida otra. El enlace
+  deje en una sola función del servidor lo que hace nacer el negocio. El enlace
   no pone una contraseña ni queda en el navegador: `/acceso` lo borra al salir. (Cambio
   del 22-dic-2026: la contraseña vive solo en la base del ERP.)
 - **R13 y RF-TAL-25:** la pestaña de accesos suma las invitaciones. La parte

@@ -43,7 +43,7 @@ Las preguntas de la brújula (20.1) que pesan aquí:
   contraseña y entra con su correo.
 - **La dueña que usa Google,** el día que Google no responde.
 - **Su encargado, su vendedor o su contador,** si ya tiene cuenta: igual, sin el
-  código.
+  código al entrar. Para crear su contraseña sí le llega uno.
 
 ## Lo que hace
 
@@ -208,8 +208,9 @@ En Coddvisor Talento no cambia nada: ahí se entra solo con Google (RF-NEG-01).
 ## Dudas
 
 Ninguna abierta. Las del 12-dic-2026 las resolvió `/aclarar`. La del 22-dic-2026, en qué
-base vive la contraseña, estaba escrita para la fundadora y se respondió ese mismo día,
-con estas palabras: «Solo en el sistema».
+base vive la contraseña, estaba escrita para la fundadora. La respondió ese mismo día quien
+llevaba la sesión de trabajo, con estas palabras: «Solo en el sistema». Lo que sigue lo
+escribió la sesión a partir de esa respuesta, y lo aprueba quien une la solicitud.
 
 **Por qué había que preguntarlo.** El sistema de la tienda y Talento tienen cada uno su
 base (`../../propuestas/bases-por-producto.md`). La lista de quién es quién, el registro,
@@ -272,10 +273,11 @@ la ficha. Cuáles son, y a quién esperan las otras 9, lo dice `tareas.md`, arri
   tope. La pestaña vive en Talento, y toda prueba de Talento nombra un RF-TAL: por
   eso suma RF-TAL-25. DR, 2026-12-12.
 - ¿Dónde vive la contraseña, ahora que el sistema y Talento tienen cada uno su base?
-  «Solo en el sistema», respondida el 22-dic-2026. La decisión, lo descartado y cuándo se
-  rompe están en «Dudas». **Cambian tres puntos de lo que se ve:** quien no usa Google
-  abre primero su negocio y después elige su contraseña, con un código a su correo; al
-  cambiarla, lo que tiene abierto en Talento se cierra unos minutos después; y la pestaña
-  del equipo ya no dice cuántos correos salieron en el día, porque los códigos y las
-  invitaciones dejan de compartir cupo. Por eso sale RF-TAL-25. FA, 2026-12-22 (modo
-  cambio; se le avisa a DR, que lo escribió).
+  «Solo en el sistema». Quien llevaba la sesión de trabajo, 2026-12-22. Lo descartado y
+  cuándo se rompe están en «Dudas».
+- Por esa respuesta cambian tres puntos de lo que se ve, que nadie respondió uno por uno:
+  quien no usa Google abre primero su negocio y después elige su contraseña, con un código a
+  su correo; al cambiarla, lo que tiene abierto en Talento se cierra unos minutos después; y
+  la pestaña del equipo ya no dice cuántos correos salieron en el día, porque los códigos y
+  las invitaciones dejan de compartir cupo. Por eso sale RF-TAL-25. Lo escribió la sesión.
+  FA, 2026-12-22 (modo cambio; se le avisa a DR, que escribió la función).

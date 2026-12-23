@@ -187,9 +187,9 @@ lo deja abierto:
    un despido nuevo. Cada restauración necesita una marca propia. Si se restaura
    el ERP, se cierran todas las sesiones y se revisan los cortes que no llegaron
    a entregarse. También vuelven las contraseñas de esa hora, quizá una que se
-   cambió porque la robaron: se olvidan los navegadores reconocidos y se le pide un
-   código a cada persona en su próxima entrada, tenga el rol que tenga («Correo y
-   contraseña», 22-dic-2026).
+   cambió porque la robaron: se pone la hora en `codigo_para_lo_anterior_a`, y todos
+   entran con un código, tengan el rol que tengan («Correo y contraseña»,
+   22-dic-2026).
 7. Conservar el autor de cada fila trae cuentas de personas que ya no están. Hay
    que elegir entre copiarlas o dejar el autor vacío, también por la Ley 29733.
    En un libro no se puede vaciar sin más (BD-10).
@@ -215,7 +215,7 @@ lo deja abierto:
     el correo. Hay que escribir qué se vacía en cada base, repetir el pedido hasta
     que se confirme, y tener la lista de olvidados en las dos y además fuera de
     ellas. En el ERP, la ficha llama también a `identidad.olvidar_la_entrada`, de
-    «Correo y contraseña». Y un olvido que llega del registro se frena si es de una
+    «Correo y contraseña», que se niega si la persona todavía tiene acceso. Y un olvido que llega del registro se frena si es de una
     dueña principal o si son muchos a la vez: quien tome Talento podría vaciar así
     todas las contraseñas. Hoy `control.olvido` vive en la misma base que se restauraría.
 
@@ -511,7 +511,9 @@ los 10 puntos de «La ficha»:
   propia bandeja y su propio equipo de Resend (22-dic-2026).
 - Quien abrió su negocio sin Google crea su contraseña en el ERP, y eso recién funciona
   cuando su ficha llegó. Al recibir la primera, el ERP le envía «Su tienda está lista», una
-  sola vez («Correo y contraseña», decisión 18). Falta decir qué puerta lo encola.
+  sola vez: la ficha llama a `identidad.avisar_tienda_lista` («Correo y contraseña»,
+  decisión 18). Falta decir cuántas primeras fichas acepta por día, para que nadie gaste
+  los correos del día fabricándolas.
 - Cómo se cierra lo que una persona tiene abierto en Talento cuando cambia su contraseña
   en el ERP. A la dueña se le dice «unos minutos después»: la ficha lo cumple o se cambia
   ese texto.
