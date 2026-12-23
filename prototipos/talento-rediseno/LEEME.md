@@ -65,12 +65,34 @@ Arriba está la barra de la maqueta:
 
 | Quien busca trabajo | Quien contrata |
 |---|---|
-| Avisos, con la lista y el aviso lado a lado, que se busca por oficio y distrito | Inicio, con lo que hay por resolver |
-| Un aviso con su resumen, sus tareas y seis bloques | Mis avisos, en tabla, con su menú por fila y «Ver más avisos» |
-| Postular desde un panel, sin salir del aviso | Postulantes: lista y ficha, o columnas por etapa |
+| Avisos, en tarjetas, que se buscan por oficio y distrito | Inicio, con lo que hay por resolver |
+| Un aviso con sus opciones de pago al lado y lo demás debajo | Mis avisos, en tabla, con su menú por fila y «Ver más avisos» |
+| Postular desde un panel, sin salir del aviso | Quienes postulan: tabla sin nombres y, al abrir, la ficha; o columnas por etapa |
 | Mis postulaciones y cada una con su chat | Publicar en una pantalla, con el local y el aviso a la vista |
-| Mi camino, Guardados, Mi perfil y Mi cuenta | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
+| Mi camino, Guardados, Mi perfil, Mi cuenta y Registre su negocio | Mi gente, Mi negocio, Sus locales, Planes y pagos, Equipo |
 | La página pública de un negocio y Entrar | El cartel para la puerta, con su código |
+
+## Las cinco pantallas del «después»
+
+Inicio (la lista de trabajos), el aviso, Mi cuenta, Registre su negocio y
+Quienes postulan se dibujan como el «después» del lienzo «Talento: antes y
+después», por pedido de la fundadora (22-dic-2026): una columna de 960 px,
+portada lisa y la franja debajo de la portada. La captura manda sobre lo que
+esta maqueta mostraba antes y sobre lo que dice la ronda R12 para Inicio y
+Quienes postulan. Lo que la captura no muestra y la maqueta sí (la búsqueda,
+las pestañas, las columnas, la ficha, los bloques del aviso y los ajustes de la
+cuenta) sigue, debajo o al lado. Se conserva el menú de la maqueta, no el de
+las capturas. «Nombre de su negocio» sigue en vez de «Razón social».
+La lista, las columnas y el buscador rápido de quien contrata no nombran a
+nadie antes de abrir su postulación (RF-TAL-10). Si el aviso tiene más de una
+opción de pago, cada fila de la lista y cada tarjeta de las columnas dice a
+cuál postuló la persona. No está en la captura: lo pidió FA (22-dic-2026).
+La portada no dice «cerca de su local», porque nada filtra ni avisa por
+cercanía (RF-TAL-07; aprobado por FA el 22-dic-2026).
+
+Una diferencia queda a la vista. En el menú de quien contrata «Publicar» muestra solo el signo
+más y la página se llama «Postulantes» en el menú: con cinco enlaces no entra
+más en 960 px.
 
 ## Buscar avisos por oficio y distrito, y ver todos los suyos
 

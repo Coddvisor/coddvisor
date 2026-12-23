@@ -571,6 +571,9 @@
   .vitrina .pendientes-eq .pendiente { grid-template-columns: 40px minmax(0, 1fr); }
   .vitrina .pendientes-eq .pendiente > .btn { grid-column: 2; justify-self: start; }
 }
+.vitrina .lista-av > .vacio { grid-column: 1 / -1; }
+.vitrina .det { gap: 0; }
+.vitrina #rn-ruc { max-width: 240px; }
 /* ---------- Fin de la copia ---------- */
 
 /* ---------- Lo que solo producción necesita ---------- */

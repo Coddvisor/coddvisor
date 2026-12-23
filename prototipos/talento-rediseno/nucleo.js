@@ -12,7 +12,7 @@
   // Sube de número cuando cambia la forma de los datos (la 3 trae las sedes; la 4, las horas y los días por semana de cada aviso;
   // la 6, las entrevistas, los mensajes y los pagos con su día contado desde hoy, por EX-19): así lo guardado por una versión anterior no rompe esta.
   // La 7 marca la dirección revisada de cada sede y las entrevistas que ya tuvo cada persona.
-  const CLAVE = 'talento-maqueta-9';
+  const CLAVE = 'talento-maqueta-11';
 
   // ---------- Ayudantes ----------
   const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -217,7 +217,7 @@
       persona: copia(D.persona), alertas: copia(D.alertas), plan: D.planActual, usadas: D.publicacionesUsadas,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
-      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
+      sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'todos', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
       borrador: C.borradorVacio(),
       // El panel del equipo de Coddvisor: quién del equipo mira, si dio el código de su app y lo que decidió.
       eq: { como: D.equipoCoddvisor.personas[0].id, codigo: false, resueltos: {}, lecturas: [], filtroV: 'vencer' },
@@ -244,6 +244,7 @@
     guardados: { roles: ['persona'], t: 'Guardados' },
     perfil: { roles: ['persona'], t: 'Mi perfil' },
     cuenta: { roles: ['persona'], t: 'Mi cuenta' },
+    'registrar-negocio': { roles: ['persona'], t: 'Registre su negocio' },
     panel: { roles: ['negocio'], t: 'Inicio del negocio' },
     'mis-avisos': { roles: ['negocio'], t: 'Mis avisos' },
     postulantes: { roles: ['negocio'], t: 'Postulantes', p: 'a1' },
@@ -300,7 +301,7 @@
     },
   };
   const navEquipo = (items) => items.filter(([d]) => d.startsWith('!') || C.equipoPuede(d));
-  const PADRE = { cv: { visita: 'avisos', persona: 'avisos' }, publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
+  const PADRE = { cv: { visita: 'avisos', persona: 'avisos' }, publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, 'registrar-negocio': { persona: 'cuenta' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
   function activo(item, ruta) {
     if (item.startsWith('!')) return false;
     const d = C.leer(item);
@@ -337,6 +338,9 @@
   const FIRMA_TALENTO = `<img class="marca-logotipo" src="${MARCA}logo/coddvisor-logotipo-horizontal-fondo-oscuro.svg" alt=""><img class="marca-gato" src="${MARCA}logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><span class="marca-divisor" aria-hidden="true"></span><span class="marca-nombre">Coddvisor</span><span class="marca-producto">Talento</span>`;
   // La misma frase de la web (talento.marco.linea_privada, en el catálogo de textos).
   const LINEA_PRIVADA = 'Servicio privado de Coddvisor. No es del Estado.';
+  // La portada de las cinco pantallas del «después»: lisa, con «volver», y la franja debajo de ella.
+  C.portada = (dentro, { volver, clase = '' } = {}) => `<section class="banda-v portada-cap ${clase}" data-tema="oscuro"><div class="banda-v__dentro">${volver ? `<a class="volver" href="#${volver[0]}">${C.ic('flecha', 'ic-16')}${volver[1]}</a>` : ''}${dentro}</div></section><div class="franja-v"></div>`;
+
   // ---------- El armazón: el del sitio, para los dos lados ----------
   function armazon(ruta, v) {
     const nav = E.rol === 'equipo' ? { ...NAV.equipo, cel: navEquipo(NAV.equipo.cel) } : NAV[E.rol];
@@ -345,9 +349,9 @@
         : E.rol === 'equipo' ? (C.E.eq.codigo ? navEquipo(NAV.equipo.menu).map(([h, t]) => [h, t]) : [])
           : [['panel', 'Inicio'], ['mis-avisos', 'Mis avisos'], ['postulantes-a1', 'Postulantes'], ['mi-gente', 'Mi gente'], ['planes', 'Planes']]);
     const inicio = INICIO[E.rol];
-    const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar">${C.ic('usuario')}<span>Entrar</span></a>`
+    const fin = E.rol === 'visita' ? `<a class="btn btn-2 btn-chico" href="#entrar" aria-label="Entrar">${C.ic('entrar')}<span>Entrar</span></a>`
       : E.rol === 'negocio' ? `${campana()}<a class="btn btn-2 btn-chico btn-publicar" href="#publicar" aria-label="Publicar un aviso">${C.ic('mas')}<span>Publicar</span></a>${yo()}` : `${campana()}${yo()}`;
-    return `<div class="shell-v">
+    return `<div class="shell-v${v.angosta ? ' shell-cap' : ''}">
       <div class="rollo" data-rollo>
         <header class="cab-v" data-tema="oscuro">
           <p class="cab-v__privada">${LINEA_PRIVADA}</p>
@@ -622,7 +626,6 @@
     if (E.rol === 'equipo') return pant.filter((x) => x.ir !== 'no-existe');
     if (E.rol === 'negocio') {
       return [...pant,
-        ...E.postulantes.map((q) => ({ t: q.nombre, d: `Postulante, ${q.distrito}`, ic: 'usuario', fn: () => { E.selQ = q.id; E.pestanaQ = 'todos'; C.ir('postulantes-a1'); } })),
         ...E.avisos.filter((a) => a.negocio === D.negocioSesion).map((a) => ({ t: a.puesto, d: 'Su aviso', ic: 'maletin', ir: 'postulantes-' + a.id }))];
     }
     return [...pant,
@@ -632,7 +635,7 @@
   function abrirPaleta() {
     const todos = itemsPaleta();
     const el = C.h(`<section class="dialogo paleta" role="dialog" aria-modal="true" aria-label="Buscar">
-      <div class="paleta__campo">${C.ic('buscar')}<input type="search" placeholder="${E.rol === 'negocio' ? 'Busque un postulante, un aviso o una pantalla' : 'Busque un puesto, un negocio o una pantalla'}" aria-label="Buscar" autocomplete="off" autofocus><kbd>Esc</kbd></div>
+      <div class="paleta__campo">${C.ic('buscar')}<input type="search" placeholder="${E.rol === 'negocio' ? 'Busque un aviso o una pantalla' : 'Busque un puesto, un negocio o una pantalla'}" aria-label="Buscar" autocomplete="off" autofocus><kbd>Esc</kbd></div>
       <div class="paleta__lista" role="listbox"></div></section>`);
     montar(el, false);
     const input = el.querySelector('input'), lista = el.querySelector('.paleta__lista');

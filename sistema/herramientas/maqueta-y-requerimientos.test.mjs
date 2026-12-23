@@ -422,9 +422,10 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
       await abrirMaqueta(nav, servidor.origen, rol, ruta);
       faltas.push(...(await nav.evaluar(tarjetasConNegocio, '.av', await nombres(nav))));
     }
-    // El ejemplo de la portada usa un aviso de la lista: tampoco dice de quién es.
+    // La portada de la visita tampoco nombra ningún negocio. Sí dice «su RUC»: les habla a quienes tienen uno.
     await abrirMaqueta(computadora, servidor.origen, 'visita', 'avisos');
-    faltas.push(...(await computadora.evaluar(tarjetasConNegocio, '.flota', await nombres(computadora))));
+    const portada = await computadora.evaluar(() => document.querySelector('.portada-v').innerText);
+    faltas.push(...(await nombres(computadora)).filter((n) => portada.includes(n)).map((n) => `la portada dice «${n}»`));
     return faltas;
   });
   test('RF-TAL-07: buscar el nombre de un negocio no encuentra sus avisos, ni en la lista ni en el buscador rápido', async () => {
@@ -499,6 +500,38 @@ describe('la maqueta de Talento dice lo que los requerimientos', () => {
     await irEnMaqueta(computadora, 'negocio', 'panel');
     await irEnMaqueta(computadora, 'negocio', 'postulantes-a1');
     assert.equal(await abierta(), null);
+  });
+  test('RF-TAL-10: antes de abrir, ni la lista, ni las columnas ni el buscador rápido nombran a quien postula', async () => {
+    for (const bandeja of ['lista', 'columnas']) {
+      await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { bandeja, pestanaQ: 'todos' });
+      const hallados = await computadora.evaluar(() => {
+        const { C } = window;
+        const antes = document.querySelector('#app').innerText;
+        C.A.paleta();
+        const rapido = [...document.querySelectorAll('.paleta__item')].map((i) => i.innerText).join(' ');
+        return C.E.postulantes.filter((p) => antes.includes(p.nombre) || rapido.includes(p.nombre)).map((p) => p.nombre);
+      });
+      assert.deepEqual(hallados, [], bandeja);
+    }
+  });
+  test('RF-TAL-10: si el aviso tiene varias opciones de pago, cada fila dice a cuál postuló; con una, ninguna', async () => {
+    const LAS_DOS = [
+      'Postuló a S/ 1,250 a S/ 1,450 al mes, 48 horas por semana, en 6 días',
+      'Postuló a S/ 80 por día, 24 horas por semana, en 3 días',
+    ];
+    // innerText: solo cuenta lo que se ve. El espacio que no se corta de «S/» se iguala.
+    const lasFilas = (nav) => nav.evaluar(() => [...document.querySelectorAll('.pl__btn, .tarjeta-q')]
+      .map((f) => f.innerText.replace(/\s+/g, ' ')));
+    for (const nav of cadaUna()) for (const bandeja of ['lista', 'columnas']) {
+      const donde = `${bandeja}, ${nav === celular ? 'celular' : 'computadora'}`;
+      await abrirMaqueta(nav, servidor.origen, 'negocio', 'postulantes-a1', { bandeja, pestanaQ: 'todos' });
+      const filas = await lasFilas(nav);
+      assert.ok(filas.length > 0, donde);
+      assert.deepEqual(filas.filter((f) => LAS_DOS.filter((o) => f.includes(o)).length !== 1), [], donde);
+      assert.ok(LAS_DOS.every((o) => filas.some((f) => f.includes(o))), `${donde}: todas dicen la misma`);
+      await nav.evaluar(() => { const a = window.C.aviso('a1'); a.opciones = a.opciones.slice(0, 1); window.C.render(); });
+      assert.deepEqual((await lasFilas(nav)).filter((f) => f.includes('Postuló a')), [], `${donde}: con una sola opción`);
+    }
   });
   test('RF-TAL-10: volver a cargar la página tampoco abre a nadie', async () => {
     await abrirMaqueta(computadora, servidor.origen, 'negocio', 'postulantes-a1', { selQ: 'q2' });

@@ -685,6 +685,7 @@ ul.sellos b { font-weight: 500; }
 .tarjeta-q { text-align: left; }
 .tarjeta-q b { font-weight: 500; }
 .tarjeta-q .chico { display: flex; align-items: center; gap: 6px; }
+.tarjeta-q .tarjeta-q__va { flex-direction: column; align-items: flex-start; }
 .panel-ficha .ficha { border: 0; padding: 0; box-shadow: none; background: transparent; }
 
 /* El aviso abierto al lado de la lista de avisos */
@@ -771,9 +772,9 @@ small { font-size: var(--t-label); }
   .marca-nombre, .marca-producto { position: relative; top: calc(var(--alto-marca) * -2.28 / 64); margin-left: 6px; font-size: var(--t-body); font-weight: 500; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
   .marca-nombre + .marca-producto { margin-left: .25em; }
   .cab-v__fin .btn span { display: none; }
-  /* Cuatro botones más el logotipo no caben en 360 px con 48 de ancho: el área táctil sigue en 48 de alto. */
-  .cab-v__fin { gap: 0; }
-  .cab-v__fin .btn, .cab-v__fin .btn-ico { width: 40px; padding: 0; }
+  /* Cada botón mide 48 de ancho y, solo si no caben (cuatro y el nombre en 360 px), se angosta hasta 40. */
+  .cab-v__fin { gap: 0; flex: 0 1 auto; min-width: 0; }
+  .cab-v__fin .btn, .cab-v__fin .btn-ico { width: var(--alto-control); min-width: 40px; flex-shrink: 1; padding: 0; }
   .pie-v__dentro { padding: var(--s-5) var(--s-4); flex-direction: column; align-items: flex-start; gap: var(--s-3); }
   .pie-v__dentro .fin { margin-left: 0; }
   .pagina { padding: var(--s-4) var(--s-4) var(--s-6); gap: var(--s-4); }
@@ -1047,3 +1048,150 @@ input.oculto:focus-visible + label { outline: 2px solid var(--enlace); outline-o
   .puerta-cv { grid-template-columns: auto minmax(0, 1fr); }
   .puerta-cv .btn { grid-column: 1 / -1; }
 }
+
+/* ======================================================
+   Las cinco pantallas del «después»: Inicio, el aviso, Mi cuenta, Registre su negocio y Quienes postulan.
+   Una columna de 960 px, portada lisa y la franja debajo de la portada.
+   ====================================================== */
+.shell-cap .cab-v > .franja-v { display: none; }
+.shell-cap :is(.cab-v__privada, .cab-v__dentro, .pie-v__dentro, .banda-v__dentro, .pagina) { max-width: 1024px; }
+.portada-cap::before { display: none; }
+.portada-cap .banda-v__dentro { padding-block: var(--s-5); gap: var(--s-3); justify-items: start; }
+.portada-cap .banda-v__dentro > div { width: 100%; }
+.portada-cap h1 { font-size: var(--t-portada); line-height: 1.05; }
+.portada-cap .bajada { color: var(--texto-2); font-size: var(--t-lead); }
+.portada-pasos { display: grid; grid-template-columns: minmax(0, 1fr) 332px; gap: var(--s-6); align-items: center; padding-bottom: var(--s-3); }
+.portada-cap .portada-pasos h1 { max-width: none; text-wrap: balance; }
+.portada-cap::after { display: none; }
+.shell-cap .buscador { width: 100%; max-width: none; }
+.pasos-cap { list-style: none; margin: 0; padding: var(--s-2) 0 var(--s-2) var(--s-6); border-left: 1px solid var(--borde); display: grid; gap: var(--s-4); }
+.pasos-cap li { display: flex; gap: var(--s-5); font-size: var(--t-small); color: var(--texto-2); }
+.pasos-cap b { color: var(--tinta); font-weight: 500; }
+
+/* La tarjeta de un trabajo y sus formas de pago */
+.shell-cap .lista-av { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: stretch; }
+.lista-av > .vacio { grid-column: 1 / -1; }
+.av.av-cap { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); }
+.av-cap__cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); }
+.av-cap__cab > .av__puesto { grid-column: 1; font-size: var(--t-lead); }
+.av-cap__cab > .av__acc { grid-column: 2; grid-row: 1 / span 2; }
+.av-cap__donde { grid-column: 1; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); font-size: var(--t-small); color: var(--texto-2); }
+.av-cap__donde > span { display: inline-flex; align-items: center; gap: var(--s-2); }
+.av-cap__donde b { font-weight: 500; }
+.ops { list-style: none; margin: 0; padding: 0; display: grid; }
+.op { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-1) var(--s-3); align-items: center; padding: var(--s-3) 0; border-top: 1px solid var(--borde); }
+.op__monto small { font-size: var(--t-small); color: var(--texto-3); }
+.op__monto .cifra { font-size: var(--t-h2); font-weight: var(--peso-titulo); }
+.op__detalle { font-size: var(--t-small); color: var(--texto-2); }
+.av-cap__pie { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--borde); font-size: var(--t-small); color: var(--texto-3); }
+.av-cap__ver { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--enlace); font-weight: 500; }
+
+/* El aviso abierto */
+.det { gap: 0; }
+.pagina.det-cap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-7); align-items: start; width: 100%; }
+.det-cap__izq { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0; }
+.det-cap__der { position: sticky; top: var(--bajo-cabecera); border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); }
+.det__datos { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--t-small); color: var(--texto-2); }
+.det__datos span { display: inline-flex; align-items: center; gap: var(--s-2); }
+.det__datos .ok { color: var(--correcto); font-weight: 500; }
+.det__exp { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-4) 0; border-block: 1px solid var(--borde); }
+.det__exp > .ic { color: var(--enlace); flex: none; }
+.det__exp small { display: block; font-size: var(--t-label); color: var(--texto-3); }
+.det__exp b { font-size: var(--t-lead); font-weight: 500; }
+.det__hara { display: grid; gap: var(--s-3); }
+.det__oficio { display: grid; grid-template-columns: 180px minmax(0, 1fr); margin: 0; padding: var(--s-4) 0; border-block: 1px solid var(--borde); }
+.det__oficio dt { color: var(--texto-3); }
+.det__oficio dd { margin: 0; font-weight: 500; }
+.det__reportar .enlace { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--alto-control); color: var(--texto-2); }
+.det__mas { display: flex; flex-direction: column; gap: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--borde); }
+.det__opciones { padding: var(--s-5) 0 0; }
+.det__opciones > h2, .det__opciones > p { padding-inline: var(--s-5); }
+.det__opciones .ops { margin-top: var(--s-4); }
+.det__opciones .op { grid-template-columns: minmax(0, 1fr); padding-inline: var(--s-5); }
+.det__opciones .op__monto .cifra { font-size: var(--t-h1); }
+.det-cap .pie-det { position: static; display: grid; gap: var(--s-3); margin: 0; padding: var(--s-5); border: 0; border-top: 1px solid var(--borde); background: transparent; }
+.pie-det__botones { display: flex; gap: var(--s-2); align-items: center; }
+.pie-det__botones .btn { flex: 1; justify-content: center; }
+
+/* Mi cuenta */
+.cuenta-cab { display: flex; gap: var(--s-4); align-items: center; }
+.cuenta-cab h1 { font-size: var(--t-h1); }
+.cuenta-cab h1 small { display: block; font-size: var(--t-label); font-weight: 500; color: var(--texto-2); }
+.cuenta-cab p { font-size: var(--t-small); color: var(--texto-2); }
+.cuenta-cap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-5); align-items: start; }
+.cuenta-negocio { padding: var(--s-6); }
+.a-la-mano { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); }
+.a-la-mano li { display: flex; align-items: center; gap: var(--s-2); }
+.filas-cap { list-style: none; margin: 0; padding: 0; }
+.filas-cap a { display: flex; align-items: center; gap: var(--s-3); min-height: var(--alto-fila); border-top: 1px solid var(--borde); color: inherit; font-weight: 500; text-underline-offset: 3px; }
+.filas-cap a span { flex: 1; }
+.olvidar-cap { display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); padding-top: var(--s-6); border-top: 1px solid var(--borde); }
+.olvidar-cap p { max-width: 62ch; }
+
+/* Registre su negocio */
+.registro-cap { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-5) var(--s-7); align-items: start; }
+.registro-cap__campos { display: grid; gap: var(--s-5); }
+.registro-cap__campos section { display: grid; gap: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--borde); }
+.registro-cap__nota { display: flex; gap: var(--s-3); align-items: center; }
+.registro-cap__nota .ic { color: var(--enlace); flex: none; }
+#rn-ruc { max-width: 240px; }
+.registro-cap__vista { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: var(--s-3); }
+.registro-cap__vista > h2 { display: flex; align-items: center; gap: var(--s-2); font-size: 16px; }
+.registro-cap__nombre { font-size: var(--t-lead); font-weight: 500; color: var(--texto-3); }
+.registro-cap__candado { padding-top: var(--s-3); border-top: 1px solid var(--borde); }
+.registro-cap__enviar { grid-column: 1; padding-top: var(--s-5); border-top: 1px solid var(--borde); }
+
+/* Quienes postulan: la lista es una tabla; al abrir una, la lista se angosta y la ficha va al lado */
+.bandeja.bandeja-cap { grid-template-columns: minmax(0, 1fr); }
+.bandeja.bandeja-cap.con-ficha { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+.bandeja-cap > .tarjeta-plana { container: lista-q / inline-size; }
+.bandeja-cap .pl__btn.pl-cap, .pl-cab__cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) 72px; }
+.pl-cab__cols { flex: 1; display: grid; gap: var(--s-3); padding-right: var(--s-4); font-size: var(--t-label); color: var(--texto-3); }
+.pl__va, .pl__abierta { display: grid; gap: var(--s-1); font-size: var(--t-small); }
+.pl__va small { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-label); color: var(--texto-2); }
+.va { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 500; }
+.va-si .ic { color: var(--correcto); }
+.va-no { color: var(--texto-3); }
+.bandeja-cap .pl__rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.det__notas { display: grid; gap: var(--s-2); padding: 0 var(--s-5) var(--s-5); }
+.pl__abrir { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--s-1); color: var(--enlace); font-weight: 500; font-size: var(--t-small); }
+@container lista-q (max-width: 560px) {
+  .pl-cab__cols { display: none; }
+  .bandeja-cap .pl__btn.pl-cap { grid-template-columns: minmax(0, 1fr) auto; }
+  .pl-cap > :not(.pl__abrir) { grid-column: 1; }
+  .pl-cap > .pl__abrir { grid-column: 2; grid-row: 1 / span 3; }
+  .pl-cap > .pl__abrir > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pl-cap > .pl__texto { flex-direction: row; flex-wrap: wrap; gap: 0 var(--s-2); align-items: baseline; }
+  .pl-cap .pl__opcion { flex-basis: 100%; }
+  .bandeja-cap .pl-cap .pl__rotulo { position: static; width: auto; height: auto; clip-path: none; }
+  .bandeja-cap .pl-cap .pl__rotulo.oculto { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .pl__abierta { display: block; }
+}
+
+@container app (max-width: 979px) {
+  .portada-pasos { grid-template-columns: minmax(0, 1fr); }
+  .pasos-cap { display: none; }
+  .pagina.det-cap { grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
+  .det-cap__izq, .det-cap__der { display: contents; }
+  .det__datos { order: 1; } .det__opciones { order: 2; } .det__exp { order: 3; } .det__hara { order: 4; } .det__oficio { order: 5; } .det__reportar { order: 6; } .det__mas { order: 7; } .det__notas { order: 2; padding: 0; }
+  .det__opciones { border: 1px solid var(--borde); border-radius: var(--r-card); background: var(--tarjeta); }
+  .det-cap .pie-det { order: 8; position: sticky; bottom: 0; z-index: 3; margin-inline: calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4); background: var(--fondo); }
+  .cuenta-cap, .registro-cap { grid-template-columns: minmax(0, 1fr); }
+  .registro-cap__vista, .registro-cap__enviar { grid-column: 1; grid-row: auto; }
+}
+@container app (max-width: 759px) {
+  .portada-cap h1 { font-size: var(--t-h1); }
+  .shell-cap .lista-av { grid-template-columns: minmax(0, 1fr); }
+  .op { grid-template-columns: minmax(0, 1fr); }
+  .cuenta-negocio .btn { width: 100%; justify-content: center; }
+  .olvidar-cap { flex-direction: column; align-items: stretch; }
+  .det__oficio { grid-template-columns: 100px minmax(0, 1fr); }
+}
+/* En la columna de 960 px, el menú de quien contrata (cinco enlaces) va más junto. */
+@container app (min-width: 760px) { .shell-cap .cab-v__fin { flex: none; } }
+@container app (max-width: 1199px) { .shell-cap .cab-v__dentro { gap: var(--s-2); } .shell-cap .cab-v__nav { margin-left: 0; gap: 0; } .shell-cap .cab-v__nav a { padding-inline: var(--s-2); } }
+.shell-cap .cab-v__nav { margin-left: var(--s-2); }
+.shell-cap .cab-v__nav a { padding-inline: var(--s-2); }
+/* Con cinco enlaces, «Publicar» no entra entero en 960 px: queda el signo más, con su nombre para el lector. */
+.shell-cap .cab-v__nav a { flex: none; }
+.shell-cap .btn-publicar span { display: none; }

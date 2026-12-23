@@ -166,6 +166,8 @@ window.D = {
       beneficios: ['Desayuno en el turno', 'Uniforme sin costo', 'Pago quincenal'],
       turno: 'Turno de madrugada', area: 'Panadería', tipo: 'oficio', jornada: 'Tiempo completo',
       pago: { min: 1250, max: 1450, por: 'mes' }, horario: 'De 4:00 a 12:00, de lunes a sábado', modalidad: 'Presencial', sinExperiencia: true,
+      // Dos formas de pago: Quienes postulan dice a cuál postuló cada persona. La primera es `pago`.
+      opciones: [{ min: 1250, max: 1450, por: 'mes', horasSemana: 48, dias: 6, personas: 1 }, { min: 80, por: 'dia', horasSemana: 24, dias: 3, personas: 1 }],
       personas: 2, hace: 4, vence: 26, horasSemana: 48, dias: 6,
       oficio: 'panaderia', requisitos: [{ r: 'carne_de_sanidad', g: 'indispensable' }, { r: 'fines_de_semana', g: 'indispensable' }, { r: 'atender_clientes', g: 'suma' }, { r: 'masas_y_horno', g: 'ensena' }, { r: 'higiene_al_preparar', g: 'ensena' }],
       preguntas: ['¿Puede llegar a las 4:00 de lunes a sábado?', '¿Ha trabajado antes con hornos o masas?'],
@@ -218,6 +220,8 @@ window.D = {
       beneficios: ['Cena en el turno'],
       turno: 'Para la cena', area: 'Cocina', tipo: 'oficio', jornada: 'Tiempo completo',
       pago: { min: 1300, por: 'mes' }, horario: 'De 15:00 a 23:00, de martes a domingo', modalidad: 'Presencial', sinExperiencia: false,
+      // opciones: un aviso puede ofrecer más de una forma de pago y quien postula elige. La primera es `pago`.
+      opciones: [{ min: 1300, por: 'mes', horasSemana: 48, dias: 6, personas: 1 }, { min: 80, por: 'dia', horasSemana: 24, dias: 3, personas: 2 }, { min: 1500, por: 'mes', horasSemana: 48, dias: 6, personas: 1 }],
       personas: 1, hace: 5, vence: 25, horasSemana: 48, dias: 6, oficio: 'cocina', requisitos: [{ r: 'carne_de_sanidad', g: 'indispensable' }, { r: 'usar_freidora_o_plancha', g: 'suma' }, { r: 'higiene_al_preparar', g: 'ensena' }, { r: 'recetas_de_la_casa', g: 'ensena' }], preguntas: [], cifras: { vistas: 45, postulan: 2 } },
     { id: 'a9', sede: 's7', negocio: 'norte', puesto: 'Mozo o moza',
       resumen: 'Para atender las mesas en el almuerzo, de martes a domingo.',
@@ -364,26 +368,27 @@ window.D = {
 
   // Los postulantes del aviso a1, como los ve Rosa. etapa: nuevo, interesa, entrevista, contratado, reserva, no.
   postulantes: [
+    // opcion: a cuál de las opciones de pago del aviso postuló (su lugar, desde 0).
     // realizadas: las entrevistas que ya tuvo con este negocio; con una, la siguiente puede ser en el local.
-    { id: 'q1', aviso: 'a1', realizadas: 1, nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3,
+    { id: 'q1', aviso: 'a1', opcion: 0, hora: '15:40', realizadas: 1, nombre: 'Carlos Mendoza', inicial: 'CM', distrito: 'Los Olivos', km: 1.2, exp: 'Almacén, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'interesa', hace: 3, abierta: 2,
       tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 7 abiertas: 3 de panadería.', cv: true,
       respuestas: ['Sí, vivo a 15 minutos caminando.', 'No con hornos, pero sí con masas en casa.'] },
-    { id: 'q2', aviso: 'a1', nombre: 'Jorge Rojas', inicial: 'JR', distrito: 'San Martín de Porres', km: 3.4, exp: 'Panadería, menos de 1 año', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 1,
+    { id: 'q2', aviso: 'a1', opcion: 1, hora: '11:05', nombre: 'Jorge Rojas', inicial: 'JR', distrito: 'San Martín de Porres', km: 3.4, exp: 'Panadería, menos de 1 año', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 1,
       tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 2 abiertas: las dos de panadería.', cv: true,
       respuestas: ['Sí, tengo movilidad propia.', 'Sí, seis meses en una panadería de mi barrio.'] },
-    { id: 'q3', aviso: 'a1', nombre: 'Lucía Paredes', inicial: 'LP', distrito: 'Los Olivos', km: 0.8, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 2,
+    { id: 'q3', aviso: 'a1', opcion: 1, hora: '08:12', nombre: 'Lucía Paredes', inicial: 'LP', distrito: 'Los Olivos', km: 0.8, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'nuevo', hace: 2,
       tiene: ['Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 1 abierta: esta.', cv: false,
       respuestas: ['Sí.', 'No, pero quiero aprender el oficio.'] },
-    { id: 'q4', aviso: 'a1', nombre: 'Marco Huamán', inicial: 'MH', distrito: 'Comas', km: 4.1, exp: 'Cocina, de 1 a 3 años', estudios: 'Técnica completa', etapa: 'nuevo', hace: 2,
+    { id: 'q4', aviso: 'a1', opcion: 0, hora: '18:48', nombre: 'Marco Huamán', inicial: 'MH', distrito: 'Comas', km: 4.1, exp: 'Cocina, de 1 a 3 años', estudios: 'Técnica completa', etapa: 'nuevo', hace: 2,
       tiene: ['Carné de sanidad vigente'], foco: 'Al postular tenía 9 abiertas: 2 de panadería.', cv: true,
       respuestas: ['Sí, pero los sábados llego 4:15.', 'Sí, en cocina de restaurante.'] },
-    { id: 'q5', aviso: 'a1', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6,
+    { id: 'q5', aviso: 'a1', opcion: 0, hora: '10:20', nombre: 'Ana Torres', inicial: 'AT', distrito: 'Independencia', km: 5.0, exp: 'Panadería, de 1 a 3 años', estudios: 'Secundaria completa', etapa: 'entrevista', hace: 6, abierta: 5,
       tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: 'Al postular tenía 3 abiertas: las tres de panadería.', cv: true, cita: { dias: 3, hora: '10:00' },
       respuestas: ['Sí.', 'Sí, dos años en una panadería de Independencia.'] },
-    { id: 'q6', aviso: 'a1', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'contratado', hace: 15,
+    { id: 'q6', aviso: 'a1', opcion: 0, hora: '09:30', nombre: 'Sara Quispe', inicial: 'SQ', distrito: 'Comas', km: 3.0, exp: 'Panadería, más de 3 años', estudios: 'Secundaria completa', etapa: 'contratado', hace: 15, abierta: 14,
       tiene: ['Carné de sanidad vigente', 'Trabajar sábados, domingos y feriados'], foco: '', cv: true, primerDia: { dias: 7, hora: '4:00' },
       respuestas: ['Sí.', 'Sí, más de tres años.'] },
-    { id: 'q7', aviso: 'a1', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8,
+    { id: 'q7', aviso: 'a1', opcion: 1, hora: '16:05', nombre: 'Milagros Chávez', inicial: 'MC', distrito: 'Ate', km: 18, exp: 'Sin experiencia', estudios: 'Secundaria completa', etapa: 'no', hace: 8, abierta: 7,
       tiene: [], foco: '', cv: false, motivo: 'El horario del puesto no coincide con el que marcó', respuestas: ['No, vivo lejos.', 'No.'] },
   ],
   motivos: [
