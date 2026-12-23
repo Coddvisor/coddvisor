@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-NEG-15, RF-NEG-05, RF-NEG-12, RF-TAL-06, RF-TAL-16, RF-TAL-18, RF-TAL-25, RNF-CFG-01, RNF-PRI-06, RNF-USA-01, EX-04, EX-19
+Cumple: RF-NEG-15, RF-NEG-05, RF-NEG-12, RF-TAL-06, RF-TAL-16, RF-TAL-18, RF-TAL-25, RF-TAL-20, RNF-CFG-01, RNF-PRI-06, RNF-SEG-07, RNF-USA-01, EX-04, EX-19
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -81,7 +81,8 @@ Las preguntas de la brújula (20.1) que pesan aquí:
   ninguna dueña se entera de la otra tienda por aquí.
 - **¿Puede cortar una venta?** Casi nunca. «No fui yo» cierra las sesiones de Rosa, no las de
   su gente. Al volver a entrar, su venta a medias sigue ahí, y lo vendido sin red sube igual.
-- **¿Qué valor está escrito a mano?** Ninguno: los plazos son datos con su fecha.
+- **¿Qué valor está escrito a mano?** Ninguno: los plazos son datos, y la fecha prometida se
+  guarda en cada app.
 - **¿Se ve bien en el teléfono?** Son pocas pantallas, con componentes del catálogo. El plan
   lleva sus capturas a 375 px, en claro y oscuro.
 - **¿Asusta?** No. El aviso dice qué pasó y qué tocar, sin la palabra «ataque».
@@ -247,7 +248,9 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero.
 - **RF-TAL-06 y RF-TAL-25:** al panel del equipo no se entra con una app que nadie confirmó.
 - **RF-TAL-16 y RNF-PRI-06:** olvidar vacía también la app, restaurar no la devuelve, y lo nuevo
   que se guarda entra al inventario con su plazo.
-- **RNF-CFG-01:** los plazos son datos con fecha.
+- **RNF-CFG-01:** los plazos son datos.
+- **RF-TAL-20 y RNF-SEG-07:** lo anotado se vacía a los 2 años, y la Ficha RUC solo dice si ese
+  RUC es de la persona.
 - **RNF-USA-01, EX-04 y EX-19:** cada aviso dice qué pasó y qué hacer, de usted y con su fecha
   completa.
 
@@ -371,7 +374,8 @@ computadora que ella dejó abierta.
     puede cambiar de celular sin pedir ayuda.
   - «La primera la confirma el flujo» vale para todas mientras nadie administre el equipo desde el
     panel, que es lo que pasa hoy.
-  - «Cambié o perdí mi celular» durante la espera quita la app, pero no cuenta para la alarma.
+  - «Cambié o perdí mi celular» durante la espera cuenta para la alarma igual que «No fui yo»: si
+    no, Luis podría atrasar a Rosa sin que nadie se entere.
   - La sesión nueva conserva el negocio que estaba abierto.
   - Al olvidar una cuenta entera no quedan invitaciones en pausa que cancelar: quien invitó en un
     negocio es su integrante, y esa cuenta no se olvida.

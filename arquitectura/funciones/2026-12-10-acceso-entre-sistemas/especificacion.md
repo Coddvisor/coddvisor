@@ -45,7 +45,7 @@ leer la cola de Talento.
    elige el rol que Talento ofrece. Nunca se copia el rol del origen.
 3. **Aceptar la persona.** A la persona le llega el aviso. Hasta que ella
    acepta, no entra. Si ya usa la app de códigos, da el código al aceptar; si
-   no la tiene, la anota en ese momento. Puede rechazar, y queda anotado.
+   no la tiene, la prepara antes, en la misma pantalla. Puede rechazar, y queda anotado.
 4. **Entrar.** Con las dos partes, la persona entra a Talento con el rol
    elegido, por la misma puerta que ya usa el equipo, con su segundo paso.
 5. **Verlo todo.** Cada persona tiene «Mis accesos»: a qué sistemas entra, con

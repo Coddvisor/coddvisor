@@ -154,7 +154,7 @@ paso».)
 ## Solicitud 4: encender
 
 Espera las solicitudes 1 a 5 de «Estrenar el segundo paso» en `main`
-(`../../../funciones/2026-12-23-estrenar-el-segundo-paso/tareas.md`, T1 a T47).
+(`../../../funciones/2026-12-23-estrenar-el-segundo-paso/tareas.md`, T1 a T48).
 
 - [ ] T44 El recorrido entero, que falla: invita, acepta, no ve nada, otra persona
   confirma y aprueba un aviso; también con el correo apagado. Necesita: T43.

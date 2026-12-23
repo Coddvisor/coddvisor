@@ -61,7 +61,7 @@ Lo que la base impide:
 | `identidad.pedir_acceso` y `decidir_pedido` al aceptar | La app de quien actúa vale |
 | `identidad.responder_pedido` al aceptar | La app propia ya dio su primer código y no está en un caso; quien pidió y quien decidió tampoco |
 | `identidad.confirmar_app` y `resolver_caso` | `exigir_codigo_del_equipo`: un código en ese momento |
-| R44: invitar, enviar otra vez, cambiar rol, devolver; y aceptar | `exigir_codigo_del_equipo`; al aceptar, que quien invitó no esté en un caso |
+| R44: invitar, enviar otra vez, cambiar rol, devolver; y aceptar | `exigir_codigo_del_equipo`; al aceptar, lo mismo que una invitación de negocio: quien invitó no está en un caso, y la app con que invitó no se quitó |
 | Las que vienen: ceder el principal, reconocer a alguien de una ficha, vincular un aparato, pasar un negocio (RF-TAL-38), dar el sistema a un negocio | La máquina las frena hasta que digan cuál de las dos revisiones usan |
 
 **No dan acceso a otro:** abrir un negocio, sumar un local, encender un módulo, cancelar, suspender y dar de baja. **Exentos:** migraciones y flujos revisados.
@@ -134,13 +134,13 @@ Nada. El aislamiento, los permisos graves y el segundo paso no se vuelven config
 10. **«Con qué app se dio» se anota desde la solicitud 6.** Lo de antes se rellena, porque cada cuenta tuvo una sola app. Se descartó: deducirlo siempre, porque una reactivación no deja quién la hizo.
 11. **La confirmación es de esa app y de esa estancia en el equipo.** Cambiar de rol no la pide otra vez; salir y volver sí, como dice R44. Se rompe si: R44 deja un hueco entre la fila que cierra y la que abre; tienen que llevar la misma hora.
 12. **`identidad.exigir_codigo_del_equipo(p_paso bigint)` es una sola.** La crea quien llegue primero, y el otro la reemplaza. Se rompe si: las dos rondas la crean con otra firma.
-13. **Resolver tiene tres respuestas:** dejarla, quitarla porque cambió de celular, o quitarla porque no era suya. Solo la última cierra el acceso del equipo que se aceptó con ella. Lo dice quien revisa, no quien abrió el caso, que pudo ser Luis.
+13. **Resolver tiene tres respuestas,** también en el guion del administrador desde la solicitud 3: dejarla, quitarla porque cambió de celular, o quitarla porque no era suya. Solo la última cierra el acceso del equipo que se aceptó con ella. Lo dice quien revisa, no quien abrió el caso, que pudo ser Luis.
 14. **Los 2 años tienen un solo reloj: `quitada_en`.** Valen para la app, sus casos y sus confirmaciones. `nucleo.sellar_fila_de_control` no deja vaciar `creado_por`, así que estas tablas llevan sellos sin quién (excepción a BD-09, como `control.lectura_del_equipo`).
 15. **Al restaurar una copia.** La app quitada y el caso abierto son un tipo más de `control.acceso_retirado`, de R21.
     - Se vuelve a quitar la app, o se abre otra vez el caso, y la cuenta queda detenida.
     - Un caso que se había dejado sin quitar también se reabre: el equipo lo mira otra vez.
     - Se rompe si: R21 no está; mientras tanto nadie restaura con ese flujo.
-16. **Primero se suma, después se exige.** La base entra sin cerrar nada. La web nueva llega con el cierre de la puerta vieja, que en esos minutos responde «intente de nuevo». El panel exige la confirmación en su propia solicitud, cuando todo el equipo ya la tiene. Se rompe si: la solicitud 5 se une antes de T45; el panel queda cerrado para todos.
+16. **Primero se suma, después se exige.** La base entra sin cerrar nada. La web nueva llega con el cierre de la puerta vieja, que en esos minutos responde «intente de nuevo». El panel exige la confirmación en su propia solicitud, cuando todo el equipo ya la tiene. Se rompe si: la solicitud 5 se une antes de T46; el panel queda cerrado para todos.
 
 ## Las solicitudes
 
@@ -158,7 +158,7 @@ La 4 va aparte porque `.github/workflows/` no puede ir con código (`PROTEGIDOS`
 
 ### Para no chocar con R44
 
-- **Migraciones:** `20270116…` y `20270117…` para las solicitudes 1 a 5. R44 empieza en `20270118`, y una rama abierta de R21 usa `20270115…`. Las 6 y 7, desde `20270125…`. La segunda en unirse rehace sellos y fotos.
+- **Migraciones:** `20270116…` y `20270117…` para las solicitudes 1 a 5. R44 empieza en `20270118`, y una rama abierta de R21 usa `20270115…`. Las 6 y 7, desde `20270125…`. Son lugares apartados: si otra ya se unió con una fecha mayor, se pone una nueva al unir, porque la base solo acepta fechas que avanzan. La segunda en unirse rehace sellos y fotos.
 - **Su T5** usa `exigir_codigo_del_equipo`.
 - **Su T28 y su T36** quedan hechas en lo que tocan nuestras T18 y T26.
 - **Su T19** pone un flujo, que va en su propia solicitud. Ya se anotó en sus tareas.
@@ -210,7 +210,7 @@ Cada una nombra RF-NEG-15. «Base» es `paquetes/base/pruebas/`; «Identidad», 
 - **Google caído:** no nace la sesión y la de antes sigue. Se dice y se reintenta.
 - **El día del cambio:** hoy nadie del equipo tiene en la base el rol de administrar (lo dice R44, decisión 10). Todas las apps se confirman por el flujo hasta que R44 nombre a quien administra (sus T18 y T19).
 - **El flujo es público:** el correo va como secreto del entorno. Se escribe también a qué hora se preparó la app, y el guion se niega si no coincide: así no confirma otra app.
-- **Quien lanza el flujo podría confirmarse a sí mismo.** La base no lo puede saber; el entorno `talento` de GitHub tendría que exigir otra persona.
+- **Quien lanza el flujo podría confirmarse a sí mismo.** La base no lo puede saber; por eso su flujo va en un entorno de GitHub propio, que exige que otra persona lo apruebe. No puede ser `talento`: frenaría la carga diaria del padrón. Lo crea un administrador (T45).
 - **Cien mil negocios:** `GET /api/cuenta` suma una lectura por índice. Mirar si la cuenta da accesos recorre sus negocios solo mientras la fecha está vacía.
 - **Un millón de filas:** las colas del panel van por cursor y con índice de lo abierto.
 - **Un segundo país:** nada es del Perú, salvo la forma del RUC, que ya es una regla por país.
@@ -218,7 +218,7 @@ Cada una nombra RF-NEG-15. «Base» es `paquetes/base/pruebas/`; «Identidad», 
 - **Una persona sin ayuda:** «Comprobar que es la mía» falla justo cuando la app no es suya. El texto lo dice y ofrece «No fui yo».
 - **Lo que se supone y se comprueba al construir:** que los ganchos de Better Auth se portan igual
   con nuestra base (T16); que Google respeta el correo sugerido junto con elegir la cuenta; que el
-  rol de los trabajos puede ejecutar la función de la alarma (T58), y que nadie en la base real
+  rol de los trabajos puede ejecutar la función de la alarma (T30), y que nadie en la base real
   tiene hoy el rol de administrar.
 
 ## Qué no cambia

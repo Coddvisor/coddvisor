@@ -559,6 +559,10 @@ Y, de la revisión de seguridad de esta decisión, quedan para la fase 2:
 
 ### 9. Recuperar una cuenta
 
+> **Nota del 23-dic-2026.** La app de códigos la quita el equipo de Coddvisor,
+> comprobando quién es la persona; no otro dueño ni un plazo:
+> `../funciones/2026-12-23-estrenar-el-segundo-paso/`.
+
 Es el camino más fácil para robar una cuenta, así que es lento a propósito:
 
 1. Primero, los códigos de respaldo.

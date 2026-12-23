@@ -844,7 +844,10 @@ Ola: 5
 sus postulaciones, sus eventos, sus mensajes, sus vistas, sus operaciones
 guardadas, su nombre, su correo y su identificador de Google. No toca los
 libros. Si la cuenta es integrante de un negocio, se olvida lo de Talento y la
-cuenta sigue. Lo suyo queda eliminado: el negocio ya no lo ve y no cuenta en
+cuenta sigue. Al olvidar la cuenta entera se vacía también la clave de su app de
+códigos y se cierra su caso, si tenía uno; una app quitada no vuelve al restaurar
+una copia (RF-NEG-15). (Cambio del 23-dic-2026, aprobado por FA.) Lo suyo queda
+eliminado: el negocio ya no lo ve y no cuenta en
 los números del aviso (RF-TAL-21). (Cambio del 9-dic-2026, R10: antes, su
 postulación seguía activa, y sus entrevistas y mensajes pasaban a eliminados.) Se puede repetir sin daño, y queda en una lista aparte para
 volver a olvidar después de restaurar una copia. Esa lista se guarda también

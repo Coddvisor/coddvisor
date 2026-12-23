@@ -95,7 +95,7 @@ sola puerta.
 
 13. **El orden: R14, después R13 (su primera solicitud) y al final esta función.** R14 y R13 también cambian `empleo.resolver_revision`, y las tres migraciones van después de la última de `main` y rehacen `foto/` y el candado. Se descartó construir dos a la vez, porque se pisarían la migración, la foto y las mismas puertas. Se rompe si: R13 o R14 se atrasan; entonces esta función espera o se plantea sola, sin catálogo compartido.
 
-9. **La persona da el segundo paso al aceptar si ya tiene su app, o la anota si no la tiene** (decisión de FE, 2026-12-11). Sin esto, una cuenta de Google robada podría aceptar un acceso sola.
+9. **La persona da el segundo paso al aceptar** (decisión de FE, 2026-12-11). Si no tiene su app, la prepara antes, en la misma pantalla (cambio del 23-dic-2026, `../2026-12-23-estrenar-el-segundo-paso/`; antes la anotaba al aceptar). Sin esto, una cuenta de Google robada podría aceptar un acceso sola.
 
 10. **Retención de 2 años sin borrar** (decisión de FE, 2026-12-11): los pedidos pasan a `eliminado` y sin rol de origen; las anotaciones quedan con números y sin persona. La historia se vuelve anónima pasados 2 años, y lo confirma `revisor-privacidad`.
 
@@ -111,7 +111,7 @@ Cada prueba nombra su código. Primero la de la base, luego las puertas, luego l
 |---|---|---|
 | El origen que ve el destino lo puso el servidor; un cuerpo con origen falso da 400 | RF-NEG-12 | `paquetes/base/pruebas/acceso-entre-sistemas.test.ts`, `aplicaciones/servidor/pruebas/acceso-entre-sistemas.test.ts` |
 | Aceptar sin segundo paso no se acepta | RF-NEG-12 | ídem |
-| Sin la aceptación de la persona no entra; con su app, da el código; sin app, la anota | RF-NEG-12 | ídem |
+| Sin la aceptación de la persona no entra; con su app, da el código; sin app, no acepta hasta prepararla | RF-NEG-12 | ídem |
 | La persona entra con el rol elegido, no con el de origen; un rol que no se ofrece por pedido se rechaza | RF-NEG-12 | ídem |
 | Sin cadenas, por la puerta y por el permiso del rol | RF-NEG-12 | ídem |
 | El mismo número de operación dos veces deja uno; con otros datos da error | RF-NEG-12 | ídem |

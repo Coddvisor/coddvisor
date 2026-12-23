@@ -593,10 +593,10 @@ reglas, y los avisos llegan también al correo cuando exista quien los entregue.
 (Requerimiento nuevo del 23-dic-2026, aprobado por FA ese día. Antes bastaba una
 sesión abierta para anotar la primera app, y no estaba construido cómo recuperarla.)
 
-**De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, con su fecha, y los
+**De fábrica.** Nada que cambie una tienda. Son datos de Coddvisor, y los
 cambia un administrador del repositorio: la prueba de quién es vale 10 minutos; la
 espera es de 48 horas; el aviso queda 7 días después; la alarma del equipo suena con el
-segundo «No fui yo» en 30 días y con un caso de 2 días sin respuesta; y lo anotado se
+segundo «No fui yo» o «Cambié o perdí mi celular» en 30 días, y con un caso de 2 días sin respuesta; y lo anotado se
 guarda 2 años.
 
 **Casos que cubre su prueba:**

@@ -4,7 +4,7 @@ Autor: FA
 Fecha: 2026-12-23
 
 La primera entrega, en siete solicitudes de código, en este orden. Cada tarea empieza por su
-prueba, que falla. Con las cinco primeras (T1 a T47), R44 de Talento puede encender las
+prueba, que falla. Con las cinco primeras (T1 a T48), R44 de Talento puede encender las
 invitaciones del equipo.
 
 ## Solicitud 1: la base
@@ -79,99 +79,108 @@ invitaciones del equipo.
 - [ ] T29 La tarjeta en Mi cuenta, ofrecer la app al abrir el negocio y qué hacer después de «No
   fui yo». Necesita: T28. Cumple: RF-NEG-15, RNF-USA-01. Hecho cuando: pasan los tres
   recorridos.
-- [ ] T30 Cerrar la puerta vieja. Necesita: T27. Cumple: RF-NEG-15. Hecho cuando:
+- [ ] T30 La alarma en la revisión de cada día: la segunda vez en 30 días que una cuenta toca
+  «No fui yo» o «Cambié o perdí mi celular». Necesita: T8, T19. Cumple: RF-NEG-15. Hecho cuando:
+  hace fallar la revisión, solo con cuentas, y una sola vez no.
+- [ ] T31 Cerrar la puerta vieja. Necesita: T21, T27. Cumple: RF-NEG-15. Hecho cuando:
   `anotar_mi_segundo_paso` y `anotar_segundo_paso` responden que se intente de nuevo, y `pnpm
   foto` lo muestra.
-- [ ] T31 El recorrido del ataque entero. Necesita: T28, T30. Cumple: RF-NEG-15. Hecho cuando:
+- [ ] T32 El recorrido del ataque entero. Necesita: T28, T31. Cumple: RF-NEG-15. Hecho cuando:
   la sesión de Luis termina cerrada y nadie entró.
-- [ ] T32 axe, `revisor-de-pantallas` y la revisión adversaria. Necesita: T29, T31. Cumple:
+- [ ] T33 axe, `revisor-de-pantallas` y la revisión adversaria. Necesita: T29, T32. Cumple:
   RF-NEG-15, RNF-USA-01. Hecho cuando: no queda un hallazgo sin su prueba.
 
 ## Solicitud 3: confirmar
 
-- [ ] T33 `exigir_codigo_del_equipo`, nueva o reemplazando la de R44. Necesita: T15. Cumple:
+- [ ] T34 `exigir_codigo_del_equipo`, nueva o reemplazando la de R44. Necesita: T15. Cumple:
   RF-NEG-15, RF-TAL-25. Hecho cuando: un código repetido se rechaza, y una app en espera
   también.
-- [ ] T34 La confirmación y la estancia continua. Necesita: T15. Cumple: RF-NEG-15, RF-TAL-06.
+- [ ] T35 La confirmación y la estancia continua. Necesita: T15. Cumple: RF-NEG-15, RF-TAL-06.
   Hecho cuando: cambiar de rol la conserva; salir y volver, no.
-- [ ] T35 La parte `apps`, nunca en un rol que se da por pedido. Cumple: RF-NEG-15, RF-TAL-25.
+- [ ] T36 La parte `apps`, nunca en un rol que se da por pedido. Cumple: RF-NEG-15, RF-TAL-25.
   Hecho cuando: quien revisa no la tiene.
-- [ ] T36 El caso: la tabla, abrirlo, la cuenta detenida y las invitaciones en pausa. Necesita:
+- [ ] T37 El caso: la tabla, abrirlo, la cuenta detenida y las invitaciones en pausa. Necesita:
   T15. Cumple: RF-NEG-15, RF-TAL-18. Hecho cuando: nadie da ni acepta con un caso abierto.
-- [ ] T37 `apps_por_confirmar` y `confirmar_app`. Necesita: T33, T34, T35, T36. Cumple:
+- [ ] T38 `apps_por_confirmar` y `confirmar_app`. Necesita: T34, T35, T36, T37. Cumple:
   RF-NEG-15, RF-TAL-25. Hecho cuando: pasan sí, «No fue él» en espera y ya valiendo, uno mismo,
   y una app que cambió.
-- [ ] T38 Carreras: confirmar una app que se quita, y aceptar al abrirse el caso. Necesita: T37.
+- [ ] T39 Carreras: confirmar una app que se quita, y aceptar al abrirse el caso. Necesita: T38.
   Cumple: RF-NEG-15. Hecho cuando: cien vueltas sin mezcla ni traba.
-- [ ] T39 El guion `app-del-equipo.ts`, con su ensayo: confirmar o quitar. Necesita: T37.
-  Cumple: RF-NEG-15, RF-TAL-06. Hecho cuando: con otra hora se niega, y no dice ningún correo.
-- [ ] T40 Las rutas y su contrato. Necesita: T37. Cumple: RF-NEG-15, RF-TAL-25, EX-04. Hecho
+- [ ] T40 El guion `app-del-equipo.ts`, con su ensayo: confirmar una app y resolver un caso con
+  las tres respuestas (dejarla, quitarla porque cambió de celular, quitarla porque no era suya).
+  Necesita: T38. Cumple: RF-NEG-15, RF-TAL-06. Hecho cuando: con otra hora se niega, «dejarla»
+  deshace un «No fue él» por error, «no era suya» cierra el acceso del equipo que se aceptó con
+  ella y cancela las invitaciones que mandó, y no dice ningún correo.
+- [ ] T41 Las rutas y su contrato. Necesita: T38. Cumple: RF-NEG-15, RF-TAL-25, EX-04. Hecho
   cuando: quien no tiene la parte recibe 404 y repetir da lo mismo.
-- [ ] T41 La pantalla de apps por confirmar. Necesita: T32, T40. Cumple: RF-NEG-15, RF-TAL-25,
+- [ ] T42 La pantalla de apps por confirmar. Necesita: T33, T41. Cumple: RF-NEG-15, RF-TAL-25,
   RNF-USA-01. Hecho cuando: dice la hora y si reemplaza a otra.
-- [ ] T42 Su recorrido de punta a punta. Necesita: T41. Cumple: RF-NEG-15, RF-TAL-06. Hecho
+- [ ] T43 Su recorrido de punta a punta. Necesita: T42. Cumple: RF-NEG-15, RF-TAL-06. Hecho
   cuando: Marta confirma y queda anotado.
-- [ ] T43 La guía del administrador y la revisión adversaria. Necesita: T38, T39, T42. Cumple:
+- [ ] T44 La guía del administrador y la revisión adversaria. Necesita: T39, T40, T43. Cumple:
   RF-NEG-15. Hecho cuando: no queda un hallazgo sin su prueba.
 
 ## Solicitud 4: el flujo
 
-- [ ] T44 `app-del-equipo.yml`, con ensayo en la imagen de Supabase y su prueba en
-  `herramientas/`. Necesita: T43. Cumple: RF-NEG-15, RF-TAL-06. Hecho cuando: el ensayo pasa dos
-  veces.
-- [ ] T45 Confirmar la app de cada persona del equipo. Lo hace un administrador del repositorio.
-  Necesita: T44. Cumple: RF-NEG-15, RF-TAL-06. Hecho cuando: el guion dice que no falta ninguna.
+- [ ] T45 `app-del-equipo.yml`, en un entorno de GitHub propio que exige que otra persona lo
+  apruebe, con ensayo en la imagen de Supabase y su prueba en `herramientas/`. Necesita: T44.
+  Cumple: RF-NEG-15, RF-TAL-06. Hecho cuando: el ensayo pasa dos veces.
+- [ ] T46 Confirmar la app de cada persona del equipo. Lo hace un administrador del repositorio.
+  Necesita: T45. Cumple: RF-NEG-15, RF-TAL-06. Hecho cuando: el guion dice que no falta ninguna.
 
 ## Solicitud 5: el panel lo exige
 
-- [ ] T46 `portero.abrir_equipo_de` pide la confirmación, sin un caso y con un código dado
-  después de la app. Necesita: T45. Cumple: RF-NEG-15, RF-TAL-06, RF-TAL-25. Hecho cuando: una
+- [ ] T47 `portero.abrir_equipo_de` pide la confirmación, sin un caso y con un código dado
+  después de la app. Necesita: T46. Cumple: RF-NEG-15, RF-TAL-06, RF-TAL-25. Hecho cuando: una
   app sin confirmar no abre, por más tiempo que pase.
-- [ ] T47 El panel dice qué falta y quién lo da, y la revisión adversaria. Necesita: T46.
+- [ ] T48 El panel dice qué falta y quién lo da, y la revisión adversaria. Necesita: T47.
   Cumple: RF-NEG-15, EX-04, RF-TAL-06. Hecho cuando: pasa el recorrido de una persona nueva.
 
 ## Solicitud 6: los casos
 
-- [ ] T48 `pedir_ayuda`. Necesita: T47. Cumple: RF-NEG-15. Hecho cuando: pide la prueba, cierra
+- [ ] T49 `pedir_ayuda`. Necesita: T48. Cumple: RF-NEG-15. Hecho cuando: pide la prueba, cierra
   las demás sesiones, y otro toque no abre otro ni cierra nada.
-- [ ] T49 `identidad.acceso_dado`, lo que se rellena de antes y las tres puertas que escriben.
-  Necesita: T47. Cumple: RF-NEG-15, RF-TAL-18. Hecho cuando: invitar, cambiar un rol y reactivar
+- [ ] T50 `identidad.acceso_dado`, lo que se rellena de antes y las tres puertas que escriben.
+  Necesita: T48. Cumple: RF-NEG-15, RF-TAL-18. Hecho cuando: invitar, cambiar un rol y reactivar
   dejan su fila.
-- [ ] T50 A quién se le dio acceso con esa app, con la cadena de esa tienda, y quitarlo sin
-  cambiar de negocio. Necesita: T48, T49. Cumple: RF-NEG-15. Hecho cuando: nadie de otra tienda
+- [ ] T51 A quién se le dio acceso con esa app, con la cadena de esa tienda, y quitarlo sin
+  cambiar de negocio. Necesita: T49, T50. Cumple: RF-NEG-15. Hecho cuando: nadie de otra tienda
   sale.
-- [ ] T51 `resolver_caso`, con sus tres respuestas. Necesita: T48. Cumple: RF-NEG-15, RF-TAL-25.
-  Hecho cuando: cancela las invitaciones, cierra el acceso del equipo si no era suya, y nadie
-  resuelve el propio.
-- [ ] T52 La cola, si el RUC es de ella, y cada lectura anotada. Necesita: T48. Cumple:
-  RF-NEG-15, RF-TAL-25. Hecho cuando: no dice en qué tiendas trabaja.
-- [ ] T53 Carreras: abrir y dar, dos que resuelven, olvidar con un caso. Necesita: T51. Cumple:
+- [ ] T52 `resolver_caso`, con sus tres respuestas. Necesita: T49. Cumple: RF-NEG-15, RF-TAL-25.
+  Hecho cuando: cancela las invitaciones, también las del equipo que mandó (R44), deja otra vez
+  sin confirmar las apps que confirmó con ella, cierra el acceso del equipo si no era suya, y
+  nadie resuelve el propio.
+- [ ] T53 La cola, si el RUC es de ella, lo que se hizo en el panel desde que se confirmó, y
+  cada lectura anotada. Necesita: T49. Cumple: RF-NEG-15, RNF-SEG-07, RF-TAL-25. Hecho cuando:
+  no dice en qué tiendas trabaja.
+- [ ] T54 Carreras: abrir y dar, dos que resuelven, olvidar con un caso. Necesita: T52. Cumple:
   RF-NEG-15. Hecho cuando: ningún acceso nace después del caso.
-- [ ] T54 Las rutas. Necesita: T50, T51, T52. Cumple: RF-NEG-15, EX-04, RF-TAL-25. Hecho cuando:
+- [ ] T55 Las rutas. Necesita: T51, T52, T53. Cumple: RF-NEG-15, EX-04, RF-TAL-25. Hecho cuando:
   pasa `casos-de-apps.test.ts`.
-- [ ] T55 La maqueta de Rosa y del panel. Cumple: RF-NEG-15, RNF-USA-01. Hecho cuando: la
+- [ ] T56 La maqueta de Rosa y del panel. Cumple: RF-NEG-15, RNF-USA-01. Hecho cuando: la
   persona la vio.
-- [ ] T56 Las pantallas de Rosa: las tres salidas, el caso y a quién se le dio acceso. Necesita:
-  T54, T55. Cumple: RF-NEG-15, EX-04, RNF-USA-01. Hecho cuando: avisa antes que no podrá sumar
+- [ ] T57 Las pantallas de Rosa: las tres salidas, el caso y a quién se le dio acceso. Necesita:
+  T55, T56. Cumple: RF-NEG-15, EX-04, RNF-USA-01. Hecho cuando: avisa antes que no podrá sumar
   gente.
-- [ ] T57 El panel de casos. Necesita: T54, T55. Cumple: RF-NEG-15, RF-TAL-25. Hecho cuando:
-  solo ofrece quitar o dejar.
-- [ ] T58 La alarma en la vigía. Necesita: T48. Cumple: RF-NEG-15. Hecho cuando: la segunda vez
-  en 30 días y un caso de 2 días hacen fallar la corrida, solo con cuentas.
-- [ ] T59 Recuperar de punta a punta, axe y la revisión adversaria. Necesita: T53, T56, T57,
-  T58. Cumple: RF-NEG-15. Hecho cuando: la app siguiente espera como la primera.
+- [ ] T58 El panel de casos. Necesita: T55, T56. Cumple: RF-NEG-15, RF-TAL-25. Hecho cuando:
+  solo ofrece quitar o dejar, y muestra lo que se hizo en el panel con esa app.
+- [ ] T59 La alarma por un caso de 2 días sin respuesta. Necesita: T49. Cumple: RF-NEG-15. Hecho
+  cuando: hace fallar la revisión de cada día, solo con cuentas.
+- [ ] T60 Recuperar de punta a punta, axe y la revisión adversaria. Necesita: T54, T57, T58,
+  T59. Cumple: RF-NEG-15. Hecho cuando: la app siguiente espera como la primera.
 
 ## Solicitud 7: olvidar, plazos y copias
 
-- [ ] T60 Olvidar vacía la clave y cierra el caso. Necesita: T59. Cumple: RF-NEG-15, RF-TAL-16.
+- [ ] T61 Olvidar vacía la clave y cierra el caso. Necesita: T60. Cumple: RF-NEG-15, RF-TAL-16.
   Hecho cuando: si la cuenta sigue por su negocio, nada cambia.
-- [ ] T61 Descartar las apps sin primer código y vaciar a los 2 años. Necesita: T59. Cumple:
-  RF-NEG-15, RNF-PRI-06. Hecho cuando: quedan solo números, y repetirlo no cambia nada.
-- [ ] T62 Su fase en `anonimizar_vencidos`. Necesita: T61. Cumple: RF-NEG-15, RNF-PRI-06. Hecho
-  cuando: dos trabajadores no toman lo mismo.
-- [ ] T63 La app quitada y el caso, en `control.acceso_retirado`. Espera a R21 (sus T49 a T63);
-  si R21 va después, la hace R21. Necesita: T60. Cumple: RF-NEG-15, RF-TAL-16. Hecho cuando:
+- [ ] T62 Descartar las apps sin primer código y vaciar a los 2 años. Necesita: T60. Cumple:
+  RF-NEG-15, RNF-PRI-06, RF-TAL-20. Hecho cuando: quedan solo números, y repetirlo no cambia
+  nada.
+- [ ] T63 Su fase en `anonimizar_vencidos`. Necesita: T62. Cumple: RF-NEG-15, RNF-PRI-06,
+  RF-TAL-20. Hecho cuando: dos trabajadores no toman lo mismo.
+- [ ] T64 La app quitada y el caso, en `control.acceso_retirado`. Espera a R21 (sus T49 a T63);
+  si R21 va después, la hace R21. Necesita: T61. Cumple: RF-NEG-15, RF-TAL-16. Hecho cuando:
   restaurar no revive una app quitada y un caso abierto vuelve a detener la cuenta.
-- [ ] T64 Los documentos y la revisión adversaria. Necesita: T62, T63. Cumple: RF-NEG-15,
+- [ ] T65 Los documentos y la revisión adversaria. Necesita: T61, T63. Cumple: RF-NEG-15,
   RF-TAL-16, RNF-PRI-06. Hecho cuando: el inventario y `identidad.md` dicen lo que hace el
   código.
