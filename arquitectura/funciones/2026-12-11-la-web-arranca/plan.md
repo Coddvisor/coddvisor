@@ -126,12 +126,10 @@ trabajo, como máximo 5 minutos). Un acceso que se quita desde el ERP vale desde
 pedido siguiente.
 
 **Qué espera.** Todo se construye y se prueba con la base de pruebas del ERP,
-`baseMigrada("gestion")`, sin esperar a que exista `coddvisor-gestion`. Tres salvedades:
+`baseMigrada("gestion")`, sin esperar a que exista `coddvisor-gestion`. T21 a T23, la ruta,
+también: las pruebas del servidor del sistema corren sobre la base del ERP desde el
+23-dic-2026 (solicitud 690). Dos salvedades:
 
-- **T21 a T23, la ruta:** las pruebas del servidor del sistema corren hoy sobre la base
-  pública, que no va a tener el menú. Las pasa a la del ERP el primer commit de la T9
-  de «Abrir y cerrar la caja» (`../2026-12-12-abrir-y-cerrar-la-caja/tareas.md`). Si
-  esta función llega antes, lo trae ella.
 - **T24 y T55, el cambio de régimen:** esperan a la T4 de «Dar acceso por invitación»
   y además al paso 12. La situación tributaria nace solo en el registro. El paso 12
   crea sus tablas también en el ERP, y ahí la cambia la ficha. Hasta entonces lo cubre T17, que prueba que el menú no
@@ -619,8 +617,7 @@ que la especificación pide distinto».
   reales llegan con las funciones que siembran `inicio`, `ajustes` y
   `gastos_y_compras`. Si alguna se atrasa, esta función se comprueba solo con
   las filas y pantallas de ensayo. La base (filas 2 a 5) se puede adelantar, y
-  también la ruta si trae el cambio de las pruebas del servidor («En qué base
-  vive»). Con el recuento de las filas, salen unas 50 a 55 tareas de unos 30
+  también la ruta. Con el recuento de las filas, salen unas 50 a 55 tareas de unos 30
   minutos; `/tareas` fija la cifra.
 
 ### Lo que no se sabe y cómo se averigua
@@ -632,7 +629,8 @@ que la especificación pide distinto».
 3. **Qué ayudante de PGlite exporta `paquetes/base` a `aplicaciones/web`** para
    el ensayo: hoy es `@coddvisor/base/pruebas` (`baseMigrada("gestion")`); el ensayo de
    T23 además necesita el apoyo del servidor del sistema
-   (`aplicaciones/servidor/pruebas/sistema-apoyo.ts`), tarea de T23.
+   (`aplicaciones/servidor/pruebas/sistema-apoyo.ts`, que ya arma la base del
+   ERP), tarea de T23.
 4. **Si las pruebas de `aplicaciones/web` entran solas al informe por ola.** Se
    mira al terminar T22 cómo entra Talento en `herramientas/pruebas-corridas.ts`.
 5. **Qué íconos de `lucide` caben en la licencia** para inicio, bolsa, ajustes,

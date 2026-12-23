@@ -53,8 +53,8 @@ registro, y su caja nace en la base del ERP. Lo resuelve D13.
 **Qué espera.** Las tareas que crean tablas esperaban a que una migración pudiera
 decir su base (paso 7), y eso ya está hecho. Ninguna tarea espera a que exista
 `coddvisor-gestion`: se construye y se prueba con la base de pruebas del ERP. Las
-pruebas del servidor del sistema todavía corren sobre la pública: T9 las pasa antes de
-sumar la caja, y de eso dependen también las rutas de gastos y de ventas.
+pruebas del servidor del sistema también corren sobre ella desde el 23-dic-2026: lo
+hizo aparte la solicitud 690, y ya no lo trae T9.
 Llegar a una base real espera al paso 11. Lo único que espera a la ficha (pasos 9
 y 12) es sembrar la caja en el momento en que llega una sede nueva, y mientras
 tanto nace al entrar (D13).

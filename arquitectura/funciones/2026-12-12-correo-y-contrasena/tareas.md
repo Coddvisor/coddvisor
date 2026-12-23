@@ -14,7 +14,7 @@ a la vez que las de la base, en otra rama.
 
 | | Tareas | Esperan a |
 |---|---|---|
-| **Libres** (20) | T1 a T9, T11, T15 a T17, T19, T21 a T25 y T34, que se suman a T12 a T14 y T26 a T28, que ya lo estaban | Nadie. T15 necesita las pruebas del servidor del sistema sobre la base del ERP: las pasa la T9 de «Abrir y cerrar la caja» o, si llega antes, T15 |
+| **Libres** (20) | T1 a T9, T11, T15 a T17, T19, T21 a T25 y T34, que se suman a T12 a T14 y T26 a T28, que ya lo estaban | Nadie. Las pruebas del servidor del sistema, que T15 necesita sobre la base del ERP, ya corren ahí (solicitud 690, 23-dic-2026) |
 | **Esperan a otro plan, y no a la ficha** (9) | T20 | «Dar acceso por invitación», solo por `paquetes/correo` (sus T21 a T23), que se puede hacer ya |
 | | T29, T30, T31, T33 y T35 a T37 | La pantalla `/entrar`, que trae la T24 de «Entrar con Google». T33, además, a T20, y T35, al aviso de privacidad de la T26 de «Entrar con Google» |
 | | T10 | Las T13 y T14 de «Dar acceso por invitación» |
