@@ -49,7 +49,7 @@ export const DONDE: Readonly<Record<string, Entrada>> = {
   // #552 la deja como redirección a /aviso/$direccion (la ficha por su dirección, RF-TAL-31).
   "/aviso/$direccion": { quien: ["visita", "persona"] },
   "/trabajos/$id": { quien: ["visita", "persona"], llevaA: "/aviso/" },
-  "/cuenta": { quien: ["persona", "duena"] },
+  "/cuenta": { quien: ["persona", "duena"], portada: true },
   "/abrir-negocio": { quien: ["persona"] },
   // Con un aviso ya enviado, el RUC no se corrige y lleva a la cuenta. La página abierta la revisa
   // corregir-el-ruc.e2e.ts.

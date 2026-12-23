@@ -193,7 +193,12 @@ test.describe("Mi cuenta", () => {
       persona: PERSONAS.duenaMisAvisos,
       abrir: (page: Page) => entrar(page),
       ambar: { dice: texto("talento.cuenta.abrir_negocio"), href: "/abrir-negocio" },
-      caja: ["¿Tiene un negocio?", "Tenga a la mano", "Su RUC", "La dirección de su local"],
+      caja: [
+        texto("talento.cuenta.sin_negocio_titulo"),
+        texto("talento.cuenta.a_la_mano"),
+        texto("talento.cuenta.a_la_mano_ruc"),
+        texto("talento.cuenta.a_la_mano_direccion"),
+      ],
     },
     {
       quien: "con negocio",
@@ -269,7 +274,6 @@ test.describe("Mi cuenta", () => {
           );
       }
 
-      test.fail(true, "Hasta T11 (R36): Mi cuenta sigue con el armado de antes.");
       expect(faltas).toEqual([]);
     });
   }

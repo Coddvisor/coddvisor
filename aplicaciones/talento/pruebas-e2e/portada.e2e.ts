@@ -1,27 +1,29 @@
 // La portada la pone cada página, no la raíz (RF-TAL-19, EX-08, EX-26, R36). Aquí se mira lo que pasa en el
 // camino, que no se ve abriendo cada ruta ya cargada (marco-en-todas-las-rutas.e2e.ts): mientras la lista del
-// inicio llega, si no llega, en una dirección que no existe, y al ir y volver entre una página con portada y
-// otra sin ella. En todo momento hay un solo título, una sola franja de siete tonos a la vista (al pie de la
-// portada o, si no hay portada, bajo la cabecera), y nada salta al llegar los datos.
-//
-// Falta un caso que aquí todavía no existe: ir de una página con portada a otra que también la tiene y demora.
-// Lo mide hoy la historia «AlSalirDeUnaPortada» (ui-web, marco.e2e.ts); se suma aquí con la segunda (R36, T11).
+// inicio llega, si no llega, en una dirección que no existe, al ir y volver entre una página con portada y
+// otra sin ella, y al ir de una con portada a otra que también la tiene y demora. En todo momento hay una sola
+// franja de siete tonos a la vista (al pie de la portada o, si no hay portada, bajo la cabecera), una página ya
+// cargada tiene un solo título, y nada salta al llegar los datos.
 import { texto } from "@coddvisor/textos";
 import { expect, type Page, test } from "@playwright/test";
+import { entrarComo, perfilDe } from "./escenario.ts";
 import { retenerLaLectura } from "./mientras-carga.ts";
+import { PERSONAS } from "./personas.ts";
 
 const LISTA = /\/api\/talento\/publico\/avisos(\?|$)/;
+const CUENTA = /\/api\/cuenta(\?|$)/;
 const ANCHOS = [
   { width: 375, height: 812 },
   { width: 1280, height: 800 },
 ] as const;
 
+/** Los siete tonos a la vista: al pie de la portada o bajo la cabecera. */
+const FRANJA = "> [aria-hidden='true']:has(> span:nth-child(7)):visible";
+
 /** Un solo título, una sola franja a la vista, y dónde está esa franja. */
 async function unTituloYUnaFranja(page: Page, donde: "portada" | "cabecera", cuando: string) {
   await expect(page.getByRole("heading", { level: 1 }), `${cuando}: el título`).toHaveCount(1);
-  const franjas = page.locator(
-    ":is(header, [data-portada]) > [aria-hidden='true']:has(> span:nth-child(7)):visible",
-  );
+  const franjas = page.locator(`:is(header, [data-portada]) ${FRANJA}`);
   await expect(franjas, `${cuando}: una sola franja`).toHaveCount(1);
   await expect(
     page.locator("[data-portada]"),
@@ -94,5 +96,41 @@ test("RF-TAL-19, EX-26: al ir y volver entre una página con portada y otra sin 
     await page.goForward();
     await expect(page).toHaveURL(/\/para-negocios$/);
     await unTituloYUnaFranja(page, "cabecera", "otra vez en Para negocios");
+  }
+});
+
+test("RF-TAL-19, EX-08, EX-26: al ir de una página con portada a otra que también la tiene y demora, no queda la de antes ni hay dos", async ({
+  page,
+}) => {
+  const perfil = perfilDe(PERSONAS.portada);
+  await entrarComo(page, perfil);
+  const portada = page.locator("[data-portada]");
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/");
+    await unTituloYUnaFranja(page, "portada", `el inicio, a ${ancho.width}`);
+
+    // Mi cuenta demora: su portada dice el nombre de la persona, que es justo lo que no llega. Mientras tanto,
+    // la franja vuelve a la cabecera.
+    const lectura = await retenerLaLectura(page, CUENTA);
+    await page.getByRole("button", { name: texto("talento.menu.su_cuenta") }).click();
+    await page.getByRole("link", { name: texto("talento.menu.mi_cuenta") }).click();
+    await lectura.llego;
+    await expect(page.getByText(texto("talento.cargando"))).toBeVisible();
+    // El enrutador deja la página de antes escondida hasta que llega la otra: su portada no se ve.
+    await expect(portada.filter({ visible: true }), "ya no se ve la del inicio").toHaveCount(0);
+    await expect(page.locator(`header ${FRANJA}`), "la franja vuelve a la cabecera").toHaveCount(1);
+
+    lectura.soltar();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      texto("talento.menu.mi_cuenta"),
+    );
+    await unTituloYUnaFranja(page, "portada", `Mi cuenta, a ${ancho.width}`);
+    await expect(portada).toContainText(perfil.name);
+    await page.unroute(CUENTA);
+
+    await page.goBack();
+    await expect(portada).toContainText(texto("talento.inicio.titulo"));
+    await unTituloYUnaFranja(page, "portada", `de vuelta en el inicio, a ${ancho.width}`);
   }
 });

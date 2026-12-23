@@ -33,6 +33,8 @@ export const PERSONAS = {
   paginas: { correo: "persona-de-las-paginas@example.com", nombre: "Persona de Prueba" },
   // R12, T83: la persona con su perfil listo que todavía no postuló; mide «Quiero postular» (herramientas/medir.ts).
   personaQueMide: { correo: "persona-que-mide@example.com", nombre: "Persona Mide" },
+  // R36, T11: quien va de una página con portada a otra (portada.e2e.ts).
+  portada: { correo: "persona-de-la-portada@example.com", nombre: "Persona de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.
   perfil: { correo: "persona-del-perfil@example.com", nombre: "Persona de Prueba" },
   estados: { correo: "persona-de-los-estados@example.com", nombre: "Persona de Prueba" },
