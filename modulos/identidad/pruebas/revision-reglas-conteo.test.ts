@@ -11,6 +11,8 @@ import {
   baseDeEntrada,
   comoAdmin,
   ORIGEN_DEL_SISTEMA,
+  pedirEntrada,
+  perfil,
   SISTEMA,
 } from "./apoyo.ts";
 import { type GoogleFalso, iniciarGoogleFalso } from "./google-falso.ts";
@@ -66,5 +68,37 @@ describe("RF-NEG-01: cuántos entran", () => {
     const error = new URL(r.headers.get("location") ?? "").searchParams.get("error");
     expect(claveDelErrorAlEntrar(error)).toBe("identidad.errores.algo_fallo");
     expect((await deHoy()).google_fallo ?? 0).toBe(0);
+  });
+
+  test("RF-NEG-01: si el secreto del servidor cambia a mitad de entrar, vuelve a la entrada sin sesión y no se cuenta como «Google falló»", async () => {
+    // Lo de la entrada va cifrado con el secreto (R32): con otro, la cookie no
+    // se puede abrir. No es de Google, y la persona solo vuelve a empezar.
+    const inicio = await pedirEntrada(sistema, "/", SISTEMA);
+    expect(inicio.status).toBe(200);
+    const state = new URL(((await inicio.json()) as { url: string }).url).searchParams.get("state");
+    const cookie = inicio.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    const conOtroSecreto = autenticacionDePrueba(
+      pg,
+      true,
+      SISTEMA,
+      "otro-secreto-de-prueba-que-no-es-de-nadie-9876543210",
+    );
+    const r = await conOtroSecreto.handler(
+      new Request(
+        `${ORIGEN_DEL_SISTEMA}/api/auth/callback/google?code=${google.codigoPara(perfil())}&state=${state}`,
+        { headers: { cookie } },
+      ),
+    );
+    const ubicacion = new URL(r.headers.get("location") ?? "");
+    expect(`${ubicacion.origin}${ubicacion.pathname}`).toBe(SISTEMA.urlDeError);
+    expect(ubicacion.searchParams.get("error")).toBe("state_invalid");
+    expect(claveDelErrorAlEntrar("state_invalid")).toBe("identidad.errores.algo_fallo");
+    expect(r.headers.getSetCookie().some((c) => c.startsWith(`${SISTEMA.cookie.nombre}=`))).toBe(
+      false,
+    );
+    expect(await deHoy()).toEqual({});
   });
 });

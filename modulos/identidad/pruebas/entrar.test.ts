@@ -2,24 +2,29 @@
 // base. Las pruebas que nombran RF-TAL-01 son las de la rebanada R1; las demás
 // son el contrato de Better Auth que salió del ensayo de seis condiciones
 // (identidad.md, «Entrar»): si una versión nueva lo rompe, falla aquí.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { texto } from "@coddvisor/textos";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { claveDelErrorAlEntrar } from "../contratos/publico.ts";
 import { resumir } from "../servidor/adaptador.ts";
-import type { Autenticacion } from "../servidor/autenticacion.ts";
+import type { Autenticacion, EntradaDeLaAplicacion } from "../servidor/autenticacion.ts";
 import {
   autenticacionDePrueba,
   baseDeEntrada,
   comoAdmin,
+  cuentaDe,
   entrar,
   NOMBRE_DE_LA_COOKIE,
+  negocioDePrueba,
   ORIGEN,
   pedirEntrada,
   perfil,
   permitirAlta,
+  SISTEMA,
   sesionActual,
+  TALENTO,
 } from "./apoyo.ts";
 import { type GoogleFalso, iniciarGoogleFalso } from "./google-falso.ts";
 
@@ -51,6 +56,16 @@ beforeEach(async () => {
 const filas = <T = Record<string, unknown>>(sql: string, p: unknown[] = []) =>
   comoAdmin(pg, async () => (await pg.query<T>(sql, p)).rows);
 
+/** Una verificación vigente, puesta por el dueño de la base. */
+const sembrarVerificacion = (identificador: string) =>
+  filas(
+    "insert into control.verificacion (id, identificador, valor, vence_en) values (nucleo.uuid_nuevo(), $1, 'valor', now() + interval '10 minutes')",
+    [identificador],
+  );
+/** Como Better Auth guarda el identificador con storeIdentifier: "hashed": SHA-256 en base64url. */
+const resumirIdentificador = (identificador: string) =>
+  createHash("sha256").update(identificador).digest("base64url");
+
 /** Todo lo que hay en control, como texto, para buscar lo que no debe estar. */
 const volcado = async () => {
   const tablas = await filas<{ t: string }>(
@@ -60,6 +75,74 @@ const volcado = async () => {
   for (const { t } of tablas) todo += JSON.stringify(await filas(`select * from control.${t}`));
   return todo;
 };
+
+/** Lo que deja empezar a entrar: la única cookie y lo que dice de ella. */
+const COOKIE_DE_LA_ENTRADA = `__Host-${TALENTO.cookie.prefijo}.oauth_state`;
+
+/** Empieza a entrar con los regresos más largos que manda la web y revisa la cookie que queda. */
+async function revisarLaCookieDeLaEntrada(aplicacion: EntradaDeLaAplicacion) {
+  const inicio = await autenticacionDePrueba(pg, true, aplicacion).handler(
+    new Request(`${aplicacion.origen}/api/auth/sign-in/social`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: aplicacion.origen },
+      body: JSON.stringify({
+        provider: "google",
+        callbackURL: "/invitacion",
+        errorCallbackURL: "/para-negocios",
+        disableRedirect: true,
+      }),
+    }),
+  );
+  expect(inicio.status).toBe(200);
+  const state = new URL(((await inicio.json()) as { url: string }).url).searchParams.get("state");
+  const cookies = inicio.headers.getSetCookie();
+  expect(cookies.map((c) => c.split("=")[0])).toEqual([
+    `__Host-${aplicacion.cookie.prefijo}.oauth_state`,
+  ]);
+  const [par = "", ...atributos] = (cookies[0] ?? "").split(";").map((a) => a.trim());
+  expect(new Set(atributos.map((a) => a.toLowerCase()))).toEqual(
+    new Set(["max-age=600", "path=/", "httponly", "secure", "samesite=lax"]),
+  );
+  // El navegador descarta una cookie de más de 4096.
+  expect(par.length).toBeLessThan(4096);
+  // Va cifrada: ni tal cual ni en hexadecimal se lee lo que lleva.
+  const valor = decodeURIComponent(par.slice(par.indexOf("=") + 1));
+  expect(state).toBeTruthy();
+  for (const v of [valor, Buffer.from(valor, "hex").toString("latin1"), deBase64(valor)])
+    for (const secreto of [state ?? "", "codeVerifier", "oauthState", "/invitacion"])
+      expect(v.includes(secreto)).toBe(false);
+}
+const deBase64 = (v: string) => Buffer.from(v, "base64url").toString("latin1");
+
+describe("R32: empezar a entrar no escribe en la base", () => {
+  test("RF-TAL-01: en Talento, empezar a entrar, termine o no, no deja ninguna verificación en la base", async () => {
+    // Quien empieza y se arrepiente.
+    expect((await pedirEntrada(auth)).status).toBe(200);
+    expect(await filas("select 1 from control.verificacion")).toEqual([]);
+    // Quien entra entero.
+    const p = perfil();
+    await permitirAlta(pg, p.email);
+    expect((await entrar(auth, google, p)).cookieDeSesion).not.toBeNull();
+    expect(await filas("select 1 from control.verificacion")).toEqual([]);
+  });
+
+  test("RF-NEG-01: en el sistema, empezar a entrar, termine o no, no deja ninguna verificación en la base", async () => {
+    const p = perfil();
+    await permitirAlta(pg, p.email);
+    await entrar(auth, google, p); // la cuenta nace en Talento
+    await negocioDePrueba(pg, await cuentaDe(pg, p.email));
+    const sistema = autenticacionDePrueba(pg, true, SISTEMA);
+    expect((await pedirEntrada(sistema, "/", SISTEMA)).status).toBe(200);
+    expect((await entrar(sistema, google, p, SISTEMA)).cookieDeSesion).not.toBeNull();
+    expect(await filas("select 1 from control.verificacion")).toEqual([]);
+  });
+
+  test("RF-TAL-01: la cookie de la entrada de Talento es __Host-, HttpOnly, Secure, SameSite=Lax, sin Domain, dura 10 minutos y va cifrada", () =>
+    revisarLaCookieDeLaEntrada(TALENTO));
+
+  test("RF-NEG-01: la cookie de la entrada del sistema es igual, con su propio nombre", () =>
+    revisarLaCookieDeLaEntrada(SISTEMA));
+});
 
 describe("RF-TAL-01: entrar con Google", () => {
   test("RF-TAL-01: el mismo id de Google con otro correo es la misma cuenta", async () => {
@@ -161,7 +244,7 @@ describe("RF-TAL-01: entrar con Google", () => {
     }
   });
 
-  test("RF-TAL-01: la verificación de entrada no se puede usar dos veces y el regreso solo va al origen de Talento", async () => {
+  test("RF-TAL-01: la misma vuelta de Google no abre otra sesión y el regreso solo va al origen de Talento", async () => {
     const p = perfil();
     await permitirAlta(pg, p.email);
     const inicio = await pedirEntrada(auth);
@@ -171,35 +254,34 @@ describe("RF-TAL-01: entrar con Google", () => {
       .getSetCookie()
       .map((c) => c.split(";")[0])
       .join("; ");
-    const volver = () =>
-      auth.handler(
-        new Request(
-          `${ORIGEN}/api/auth/callback/google?code=${google.codigoPara(p)}&state=${state}`,
-          { headers: { cookie } },
-        ),
-      );
-    const primera = await volver();
+    // Una sola vuelta: el mismo código y el mismo state, las veces que se presente.
+    const vuelta = `${ORIGEN}/api/auth/callback/google?code=${google.codigoPara(p)}&state=${state}`;
+    const volver = (headers: Record<string, string>) =>
+      auth.handler(new Request(vuelta, { headers }));
+    const abre = (r: Response) =>
+      r.headers
+        .getSetCookie()
+        .some(
+          (c) =>
+            c.startsWith(`${NOMBRE_DE_LA_COOKIE}=`) && !c.startsWith(`${NOMBRE_DE_LA_COOKIE}=;`),
+        );
+    const primera = await volver({ cookie });
+    expect(abre(primera)).toBe(true);
+    expect(new URL(primera.headers.get("location") ?? "", ORIGEN).origin).toBe(ORIGEN);
+    // Al volver, la cookie de la entrada se quita del navegador.
     expect(
       primera.headers
         .getSetCookie()
-        .some(
-          (c) =>
-            c.startsWith(`${NOMBRE_DE_LA_COOKIE}=`) && !c.startsWith(`${NOMBRE_DE_LA_COOKIE}=;`),
-        ),
+        .some((c) => c.startsWith(`${COOKIE_DE_LA_ENTRADA}=;`) && /max-age=0/i.test(c)),
     ).toBe(true);
-    expect(new URL(primera.headers.get("location") ?? "", ORIGEN).origin).toBe(ORIGEN);
-    const segunda = await volver();
-    expect(
-      segunda.headers
-        .getSetCookie()
-        .some(
-          (c) =>
-            c.startsWith(`${NOMBRE_DE_LA_COOKIE}=`) && !c.startsWith(`${NOMBRE_DE_LA_COOKIE}=;`),
-        ),
-    ).toBe(false);
-    expect(await filas("select estado from control.verificacion")).toEqual([
-      { estado: "eliminado" },
-    ]);
+    // Con el navegador, que ya no la tiene; y con la cookie copiada a mano, que
+    // Google rechaza porque da cada código para una sola vez (R32, decisión 2).
+    expect(abre(await volver({}))).toBe(false);
+    const copiada = await volver({ cookie });
+    expect(abre(copiada)).toBe(false);
+    expect(new URL(copiada.headers.get("location") ?? "", ORIGEN).searchParams.get("error")).toBe(
+      "invalid_code",
+    );
     expect((await filas("select 1 from control.sesion")).length).toBe(1);
     // Un regreso a otro sitio no se acepta: ni siquiera se pide a Google.
     for (const ajeno of ["https://malo.example/robar", "//malo.example/robar"]) {
@@ -230,17 +312,21 @@ describe("Contrato de Better Auth 1.7.30 (el ensayo de las seis condiciones)", (
     expect(
       columnas.filter(({ c }) => !permitidas.has(c) && (ingles.test(c) || /[A-Z]/.test(c))),
     ).toEqual([]);
-    for (const t of ["cuenta", "proveedor_cuenta", "sesion", "verificacion"]) {
+    for (const t of ["cuenta", "proveedor_cuenta", "sesion"]) {
       expect((await filas(`select 1 from control.${t}`)).length, t).toBe(1);
     }
+    // La entrada web no usa la tabla de las verificaciones (R32).
+    expect(await filas("select 1 from control.verificacion")).toEqual([]);
   });
 
   test("2. los ids que crea son UUIDv7 y ninguna clave foránea de control es cascade", async () => {
     const p = perfil();
     await permitirAlta(pg, p.email);
     await entrar(auth, google, p);
-    for (const t of ["cuenta", "proveedor_cuenta", "sesion", "verificacion"]) {
+    // control.verificacion no va: entrar no deja filas en ella (R32).
+    for (const t of ["cuenta", "proveedor_cuenta", "sesion"]) {
       const ids = await filas<{ id: string }>(`select id::text as id from control.${t}`);
+      expect(ids.length, t).toBe(1);
       for (const { id } of ids) expect(id).toMatch(UUIDV7);
     }
     const claves = await filas<{ al_borrar: string }>(
@@ -300,6 +386,8 @@ describe("Contrato de Better Auth 1.7.30 (el ensayo de las seis condiciones)", (
     const p = perfil();
     await permitirAlta(pg, p.email);
     await entrar(auth, google, p);
+    // Entrar ya no deja una verificación (R32), y el candado mira fila por fila.
+    await sembrarVerificacion("sembrada");
     for (const t of ["cuenta", "proveedor_cuenta", "sesion", "verificacion"]) {
       await expect(pg.query(`delete from control.${t}`)).rejects.toMatchObject({ code: "42501" });
       await comoAdmin(pg, () =>
@@ -328,13 +416,20 @@ describe("Contrato de Better Auth 1.7.30 (el ensayo de las seis condiciones)", (
   });
 
   test("6. sin el adaptador envuelto, Better Auth intenta borrar y la base lo detiene", async () => {
-    const sinAdaptador = autenticacionDePrueba(pg, false);
-    const p = perfil();
-    await permitirAlta(pg, p.email);
-    const e = await entrar(sinAdaptador, google, p).catch((error: unknown) => error);
-    if (!(e instanceof Error))
-      expect((e as { cookieDeSesion: string | null }).cookieDeSesion).toBeNull();
-    expect(await filas("select 1 from control.sesion")).toEqual([]);
+    // Entrar ya no borra ninguna verificación (R32): se le pide el borrado directo.
+    const borrarCon = async (a: Autenticacion, identificador: string) =>
+      (await a.$context).internalAdapter.deleteVerificationByIdentifier(identificador);
+    await sembrarVerificacion(resumirIdentificador("una-entrada"));
+    const error = await borrarCon(autenticacionDePrueba(pg, false), "una-entrada").catch(
+      (e: unknown) => e,
+    );
+    expect((error as { cause?: unknown }).cause ?? error).toMatchObject({ code: "42501" });
+    expect(await filas("select estado from control.verificacion")).toEqual([{ estado: "activo" }]);
+    // Con el adaptador envuelto, el mismo borrado cambia el estado y la fila queda.
+    await borrarCon(auth, "una-entrada");
+    expect(await filas("select estado from control.verificacion")).toEqual([
+      { estado: "eliminado" },
+    ]);
   });
 });
 

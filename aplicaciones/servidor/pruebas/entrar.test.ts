@@ -7,6 +7,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   COOKIE,
+  COOKIE_DE_LA_ENTRADA,
   Navegador,
   ORIGEN,
   perfil,
@@ -69,7 +70,7 @@ describe("RF-TAL-01: entrar por el servidor", () => {
     expect(await cuenta.json()).toMatchObject({ correo: p.email, negocioActivo: null });
   });
 
-  it("RF-TAL-01: la verificación de entrada no se puede usar dos veces y el regreso solo va al origen de Talento", async () => {
+  it("RF-TAL-01: la misma vuelta de Google, presentada otra vez, no abre otra sesión y el regreso solo va al origen de Talento", async () => {
     const p = perfil();
     await alta(p.email);
     const n = new Navegador(s.app);
@@ -79,19 +80,23 @@ describe("RF-TAL-01: entrar por el servidor", () => {
     });
     const state = new URL(((await inicio.json()) as { url: string }).url).searchParams.get("state");
     const cookiesDeInicio = new Map(n.cookies);
-    const volver = async () => {
-      n.cookies.clear();
-      for (const [k, v] of cookiesDeInicio) n.cookies.set(k, v);
-      return n.pedir(`/api/auth/callback/google?code=${google.codigoPara(p)}&state=${state}`);
-    };
-    await volver();
-    expect(n.cookies.has(COOKIE)).toBe(true);
-    const segunda = await volver();
-    expect(
-      segunda.headers
+    // Una sola vuelta de Google: el mismo código y el mismo state.
+    const vuelta = `/api/auth/callback/google?code=${google.codigoPara(p)}&state=${state}`;
+    const abreSesion = (r: Response) =>
+      r.headers
         .getSetCookie()
-        .some((c) => c.startsWith(`${COOKIE}=`) && !c.startsWith(`${COOKIE}=;`)),
-    ).toBe(false);
+        .some((c) => c.startsWith(`${COOKIE}=`) && !c.startsWith(`${COOKIE}=;`));
+    expect(abreSesion(await n.pedir(vuelta))).toBe(true);
+    // Otra vez con el navegador: al volver soltó la cookie de la entrada.
+    expect(n.cookies.has(COOKIE_DE_LA_ENTRADA)).toBe(false);
+    expect(abreSesion(await n.pedir(vuelta))).toBe(false);
+    // Y con la cookie copiada a mano: Google da cada código para una sola vez.
+    expect(cookiesDeInicio.has(COOKIE_DE_LA_ENTRADA)).toBe(true);
+    n.cookies.clear();
+    for (const [k, v] of cookiesDeInicio) n.cookies.set(k, v);
+    const segunda = await n.pedir(vuelta);
+    expect(abreSesion(segunda)).toBe(false);
+    expect(n.cookies.has(COOKIE)).toBe(false);
     expect(new URL(segunda.headers.get("location") ?? "", ORIGEN).origin).toBe(ORIGEN);
     expect(await contar("from control.sesion")).toBe(1);
     // Pedir volver a otro sitio se rechaza antes de ir a Google.

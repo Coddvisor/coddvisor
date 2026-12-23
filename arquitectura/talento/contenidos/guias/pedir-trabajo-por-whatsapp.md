@@ -140,7 +140,7 @@ No la mande. Para postular, basta su nombre completo. Pregunte quién la pide y 
 No. La Autoridad de Protección de Datos, la entidad del Estado que cuida sus datos personales, alerta de cobros por «cursos obligatorios». El Ministerio de Trabajo advierte que una oferta legítima no exige pagos. Deje de responder.
 
 **¿Qué hago si no me responden?**
-Espere dos o tres días. Escriba una sola vez más, con una frase corta. Si sigue sin respuesta, siga con otro aviso.
+Nuestro consejo: espere dos o tres días y escriba una sola vez más, con una frase corta. Si sigue sin respuesta, siga con otro aviso.
 
 **¿Puedo mandar mi CV por WhatsApp?**
 Sí, en PDF, con su nombre, teléfono y distrito. No ponga su número de DNI, su dirección exacta, su fecha de nacimiento ni su edad.

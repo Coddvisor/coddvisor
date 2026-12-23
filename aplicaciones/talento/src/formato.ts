@@ -14,6 +14,8 @@ import {
   IDIOMA,
   importe,
   numero as numeroDelFormato,
+  type ParteDelImporte,
+  partesDelImporte,
 } from "@coddvisor/textos";
 import { paisDelCatalogo, zonaDelDia } from "./pais.ts";
 
@@ -24,11 +26,10 @@ const formatoDelPais = () => formatoDe(paisDelCatalogo());
 export const monedaDelPais = () => formatoDelPais().moneda;
 
 /**
- * «S/ 1,300.00»: un monto con el formateador compartido, con el formato del
- * país y los decimales de su moneda. El servidor lo manda como texto exacto y ya
- * con los decimales de su moneda («1300.00», «1300»), y de ahí salen.
+ * El monto y su moneda, para el formateador. El servidor manda el monto como texto
+ * exacto y ya con los decimales de su moneda («1300.00», «1300»), y de ahí salen.
  */
-export function monto(valor: string, moneda: string): string {
+function enDinero(valor: string, moneda: string) {
   const decimales = (valor.split(".")[1] ?? "").length;
   const laMoneda = monedaDesdeCatalogo(moneda, decimales);
   const elMonto = dineroDesdeBase(moneda, valor);
@@ -36,8 +37,19 @@ export function monto(valor: string, moneda: string): string {
     // Sin el valor: es el sueldo de una persona y un error va a los registros.
     throw new TypeError(`Un monto en «${moneda}» no es uno que el servidor mande.`);
   }
-  return importe(elMonto.value, laMoneda.value, formatoDelPais());
+  return [elMonto.value, laMoneda.value] as const;
 }
+
+/**
+ * «S/ 1,300.00»: un monto con el formateador compartido, con el formato del
+ * país y los decimales de su moneda.
+ */
+export const monto = (valor: string, moneda: string): string =>
+  importe(...enDinero(valor, moneda), formatoDelPais());
+
+/** El mismo monto en sus partes, en el orden del país, para la pieza que escribe grande solo la cifra. */
+export const partesDelMonto = (valor: string, moneda: string): readonly ParteDelImporte[] =>
+  partesDelImporte(...enDinero(valor, moneda), formatoDelPais());
 
 /**
  * «09/12/2026»: la fecha completa. Para lo que no va junto a un registro (un

@@ -33,12 +33,13 @@ const forma = (n: number) => (PLURAL.select(n) === "one" ? "una" : "varias");
 
 /**
  * El sueldo de una opción en sus dos partes, para mostrarlas aparte, como la cifra grande de una tarjeta
- * y su unidad al lado: «S/ 1,300.00» y «al mes». Null si falta el sueldo o la unidad.
+ * y su unidad al lado: «S/ 1,300.00» y «al mes». Null si falta el sueldo o la unidad. El monto sale como
+ * lo escriba quien llama: en una frase o en sus partes.
  */
-export function sueldoEnPartes(
+export function sueldoEnPartes<Monto>(
   o: DeOpcion,
-  monto: (valor: string, moneda: string) => string,
-): { monto: string; unidad: string } | null {
+  monto: (valor: string, moneda: string) => Monto,
+): { monto: Monto; unidad: string } | null {
   if (o.sueldo === null || o.unidad === null) return null;
   const enFrase = EN_FRASE[o.unidad];
   return {

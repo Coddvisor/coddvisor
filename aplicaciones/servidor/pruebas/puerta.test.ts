@@ -43,15 +43,21 @@ const pedido = (camino: string, encabezados: Record<string, string> = {}, metodo
       : {}),
   });
 
+/** Empezar a entrar no usa la base desde R32, y la puerta la cuida igual. */
+const EMPEZAR_A_ENTRAR: [string, string] = ["/api/auth/sign-in/social", "POST"];
 const LO_QUE_USA_LA_BASE: [string, string][] = [
   ["/api/cuenta", "GET"],
-  ["/api/auth/sign-in/social", "POST"],
+  ["/api/talento/publico/avisos", "GET"],
   ["/api/talento/publico/avisos/01a25b2c-a8b6-7c80-9d2e-ee3cefd10d35/reportes", "POST"],
 ];
 
 describe("la puerta del servidor en el motor", () => {
   it("RNF-SEG-01: sin el secreto del repartidor, 403 sin abrir la base", async () => {
-    for (const [camino, metodo] of [["/api/salud", "GET"], ...LO_QUE_USA_LA_BASE] as const) {
+    for (const [camino, metodo] of [
+      ["/api/salud", "GET"],
+      EMPEZAR_A_ENTRAR,
+      ...LO_QUE_USA_LA_BASE,
+    ] as const) {
       const r = await atender(
         pedido(camino, { [ENCABEZADOS_DEL_REPARTIDOR.ip]: "203.0.113.7" }, metodo),
       );
@@ -62,7 +68,7 @@ describe("la puerta del servidor en el motor", () => {
 
   it("RNF-SEG-01: con otro secreto, del mismo largo o de otro, 403 sin abrir la base", async () => {
     for (const otro of [SECRETO.replace(/.$/, "x"), "corto", `${SECRETO}-mas`, ""]) {
-      for (const [camino, metodo] of LO_QUE_USA_LA_BASE) {
+      for (const [camino, metodo] of [EMPEZAR_A_ENTRAR, ...LO_QUE_USA_LA_BASE]) {
         const r = await atender(
           pedido(camino, { [ENCABEZADOS_DEL_REPARTIDOR.secreto]: otro }, metodo),
         );
@@ -75,8 +81,11 @@ describe("la puerta del servidor en el motor", () => {
   it("RNF-SEG-01: con el secreto, atiende: la salud responde y lo que usa la base llega a la base", async () => {
     const conSecreto = { [ENCABEZADOS_DEL_REPARTIDOR.secreto]: SECRETO };
     expect((await atender(pedido("/api/salud", conSecreto))).status).toBe(200);
+    // RF-TAL-01 (R32): empezar a entrar responde bien sin abrir la base.
+    const [entrar, metodo] = EMPEZAR_A_ENTRAR;
+    expect((await atender(pedido(entrar, conSecreto, metodo))).status).toBe(200);
     expect(conexiones).toBe(0);
-    await atender(pedido("/api/auth/sign-in/social", conSecreto, "POST"));
+    await atender(pedido("/api/talento/publico/avisos", conSecreto));
     expect(conexiones).toBeGreaterThan(0);
   });
 });

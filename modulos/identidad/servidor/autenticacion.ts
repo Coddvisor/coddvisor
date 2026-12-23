@@ -1,4 +1,4 @@
-// Better Auth 1.7.29 solo para entrar (identidad.md, «Entrar»): solo Google,
+// Better Auth 1.7.30 solo para entrar (identidad.md, «Entrar»): solo Google,
 // tablas en español en control, ids UUIDv7, sin unir cuentas por correo, sin
 // guardar los tokens de Google, la sesión resumida, nada se borra y el gancho
 // del alta dentro de la misma transacción en que nace la cuenta. La membresía,
@@ -12,7 +12,7 @@ import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
 import { enUnPedido, envolver, type Transaccion } from "./adaptador.ts";
 import { ESPERA_POR_UN_CANDADO } from "./portero.ts";
-import { registroSinDatos } from "./registro.ts";
+import { PREFIJO_DEL_REGISTRO, registroSinDatos } from "./registro.ts";
 
 /**
  * Lo que pone la aplicación que monta identidad: identidad no sabe de Talento
@@ -28,7 +28,7 @@ export interface EntradaDeLaAplicacion {
   /**
    * La cookie de la sesión. Su nombre lleva el prefijo __Host-, que obliga al
    * navegador a Secure, Path=/ y ningún Domain. El prefijo va en las demás
-   * cookies de Better Auth (la del state, por ejemplo).
+   * cookies de Better Auth; la de la entrada lleva además __Host- (R32).
    */
   readonly cookie: { readonly nombre: string; readonly prefijo: string };
   /** Adónde vuelve un error de la entrada, con su código en ?error=. */
@@ -111,8 +111,17 @@ function revisarEntrada(a: EntradaDeLaAplicacion): void {
     throw new Error("identidad: los días de la cookie son un número entero mayor que cero");
 }
 
-/** Los errores de una vuelta de Google que no viene de una entrada empezada aquí. */
-const SIN_ENTRADA = new Set(["state_not_found", "state_mismatch", "please_restart_the_process"]);
+/**
+ * Los errores de una vuelta de Google que no viene de una entrada empezada
+ * aquí, o cuya cookie no se puede abrir (state_invalid: el secreto cambió a
+ * mitad de entrar, o la cookie llegó alterada).
+ */
+const SIN_ENTRADA = new Set([
+  "state_not_found",
+  "state_mismatch",
+  "state_invalid",
+  "please_restart_the_process",
+]);
 
 /** Lo que responde identidad.entrada_al_sistema. */
 type Entrada = "entra" | "sin_acceso" | "sin_negocio";
@@ -173,7 +182,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     //   entrar, y los leen las listas de integrantes, el panel del equipo y lo
     //   anotado. Ninguna pantalla los edita.
     // - /link-social: unir otra cuenta de Google. Ninguna pantalla la usa, y
-    //   abierta dejaba una verificación de entrada que no se borra (R32).
+    //   abierta dejaba una verificación de entrada que no se borraba (R32).
     disabledPaths: ["/update-user", "/link-social"],
     // Un error de la entrada vuelve a la pantalla de entrar de la aplicación,
     // con su código. Un fallo que no es de la entrada (la base que no
@@ -198,7 +207,13 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       disableCSRFCheck: false,
       useSecureCookies: false,
       cookiePrefix: o.aplicacion.cookie.prefijo,
-      cookies: { session_token: { name: o.aplicacion.cookie.nombre } },
+      cookies: {
+        session_token: { name: o.aplicacion.cookie.nombre },
+        // La de la entrada (storeStateStrategy, abajo): es lo único que ata la
+        // vuelta de Google al navegador que empezó, y con __Host- ninguna otra
+        // dirección del dominio puede poner una con ese nombre.
+        oauth_state: { name: `__Host-${o.aplicacion.cookie.prefijo}.oauth_state` },
+      },
       defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: "lax", path: "/" },
     },
     telemetry: { enabled: false },
@@ -252,6 +267,12 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       accountLinking: { enabled: false },
       updateAccountOnSignIn: false,
       storeAccountCookie: false,
+      // Lo que hace falta para terminar de entrar (el state, el código de PKCE
+      // y el regreso) va cifrado en una cookie de 10 minutos, no en la base:
+      // empezar a entrar no escribe ninguna fila (RF-TAL-01, R32). Que no se
+      // use dos veces lo cuidan el navegador, que la suelta al volver, y
+      // Google, que da cada código para una sola vez.
+      storeStateStrategy: "cookie",
     },
     verification: {
       modelName: "verificacion",
@@ -279,8 +300,8 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         clientId: o.google.clienteId,
         clientSecret: o.google.clienteSecreto,
         includeGrantedScopes: false,
-        // Solo el flujo con código y PKCE, cuyo state se gasta al volver
-        // (RF-TAL-01: la verificación de entrada se usa una vez). Encendida,
+        // Solo el flujo con código y PKCE: Google da cada código para una sola
+        // vez (RF-TAL-01: una vuelta de Google abre una sola sesión). Encendida,
         // POST /sign-in/social aceptaría un pase de Google suelto (idToken)
         // tantas veces como se mande mientras no venza, sin PKCE y sin nonce
         // que se gaste. Ninguna entrada web lo usa.
@@ -337,30 +358,32 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
   // sesiones reconozcan la sesión propia (servidor/adaptador.ts).
   const handler = auth.handler;
   const cancelo = `${a.urlDeError}?error=access_denied`;
+  const vuelveDeGoogle = (pedido: Request) =>
+    new URL(pedido.url).pathname.endsWith("/callback/google");
+  /** Entró solo si nació su sesión: la cookie de la sesión vuelve con valor. */
+  const nacioLaSesion = (respuesta: Response): boolean =>
+    respuesta.headers
+      .getSetCookie()
+      .some((c) => c.startsWith(`${a.cookie.nombre}=`) && !c.startsWith(`${a.cookie.nombre}=;`));
   /**
    * Cuántos entran (RF-NEG-01): donde se pide el acceso, cada vuelta de Google
    * suma uno a su resultado en el día, sin decir de quién. Si contar falla, la
    * entrada sigue igual.
    */
   const contar = async (pedido: Request, respuesta: Response): Promise<void> => {
-    if (!a.pideAcceso || !new URL(pedido.url).pathname.endsWith("/callback/google")) return;
+    if (!a.pideAcceso || !vuelveDeGoogle(pedido)) return;
     const destino = respuesta.headers.get("location") ?? "";
     const error = destino.startsWith(a.urlDeError)
       ? new URL(destino).searchParams.get("error")
       : null;
-    // Una vuelta sin una entrada que empezó aquí (sin state, o recargada) no es
-    // una entrada: no se cuenta.
+    // Una vuelta sin una entrada que empezó aquí (sin state, recargada o con una
+    // cookie que no se puede abrir) no es una entrada: no se cuenta.
     if (error !== null && SIN_ENTRADA.has(error)) return;
     const redirige = respuesta.status >= 300 && respuesta.status < 400 && destino !== "";
-    // Entró solo si nació su sesión: la cookie de la sesión vuelve con valor.
-    const nombre = a.cookie.nombre;
-    const nacio = respuesta.headers
-      .getSetCookie()
-      .some((c) => c.startsWith(`${nombre}=`) && !c.startsWith(`${nombre}=;`));
     const resultado = !redirige
       ? "google_fallo"
       : error === null
-        ? nacio
+        ? nacioLaSesion(respuesta)
           ? "entro"
           : "google_fallo"
         : error === "sin_acceso" || error === "sin_negocio"
@@ -374,8 +397,23 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
       registroSinDatos("warn", "", e);
     }
   };
+  /**
+   * La vuelta de Google que falla por la base termina en un 302, no en un error
+   * que llegue a la app: se anota aquí, con el comienzo por el que se cuentan
+   * las fallas y sin nada del pedido. Su causa ya la anotó Better Auth. No falló
+   * nada si la persona entró, o si el error ya venía escrito en la dirección. El
+   * destino puede llegar completo o solo con su ruta, como lo manda la web.
+   */
+  const anotarSiFallo = (pedido: Request, respuesta: Response): void => {
+    if (!vuelveDeGoogle(pedido) || nacioLaSesion(respuesta)) return;
+    if (new URL(pedido.url).searchParams.has("error")) return;
+    const destino = new URL(respuesta.headers.get("location") ?? "", a.origen);
+    if (destino.searchParams.get("error") !== "internal_server_error") return;
+    console.error(`${PREFIJO_DEL_REGISTRO} volver de Google: internal_server_error`);
+  };
   const manejar = async (pedido: Request): Promise<Response> => {
     const respuesta = await enUnPedido(() => handler(pedido));
+    anotarSiFallo(pedido, respuesta);
     await contar(pedido, respuesta);
     // Cancelar en Google no es un error: vuelve a la entrada sin mensaje.
     if (a.cancelarSinError && respuesta.headers.get("location") === cancelo) {

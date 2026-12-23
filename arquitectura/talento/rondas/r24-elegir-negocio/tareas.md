@@ -104,9 +104,13 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   «muestra nombre, rol y el último usado; al tocar abre lo pedido, el menú pasa
   a ser el del negocio y “atrás” no vuelve a la lista; quien nunca tuvo uno va
   a su cuenta; si la lista no carga lo dice y deja reintentar; si elegir
-  falla, se queda con su error». Necesita: T11, T12. Cumple: RF-TAL-02,
-  RF-TAL-18, EX-04, EX-10, EX-18.
-  Hecho cuando: esa prueba pasa y la ruta está declarada en
+  falla, se queda con su error». Al fijar la pestaña, los pedidos empiezan a
+  decir quién es: otra prueba exige que las acciones de negocio de la web
+  manden los dos encabezados (plan, decisión 4). Si la persona de la pestaña
+  cambia sin recargar, se llama a `olvidarOperaciones`, si hace falta.
+  Necesita: T11, T12. Cumple: RF-TAL-02, RF-TAL-18, RNF-SEG-01, EX-04, EX-10,
+  EX-18.
+  Hecho cuando: esas pruebas pasan y la ruta está declarada en
   `pruebas-e2e/rutas-por-quien.ts`.
 - [ ] T14 `sinNegocio()` lleva a la lista cuando falta elegir, con la pantalla
   pedida. Prueba primero, de punta a punta: «con dos negocios, Mis avisos
@@ -137,7 +141,9 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   punta: «con una invitación a medio escribir y el negocio cambiado en otra
   pestaña, no se guarda, lo escrito sigue ahí, “Seguir en” permite enviarla al
   negocio correcto y cerrar el aviso no cambia nada; guardar un aviso a medio
-  escribir hace lo mismo; con la sesión sin negocio, ofrece seguir o elegir».
+  escribir hace lo mismo; con la sesión sin negocio, ofrece seguir o elegir; el
+  409 de un pedido que salió antes de cambiar de negocio en la misma pestaña no
+  saca el aviso (`alNoCoincidir`)».
   Necesita: T17.
   Cumple: RNF-SEG-01, EX-04, EX-12.
   Hecho cuando: esa prueba pasa.

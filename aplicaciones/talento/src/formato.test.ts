@@ -5,7 +5,18 @@
 // antes de usar el formateador compartido.
 import { IDIOMA } from "@coddvisor/textos";
 import { assert, describe, it } from "vitest";
-import { dia, fecha, frase, hoy, lista, momento, monto, numero } from "./formato.ts";
+import {
+  dia,
+  fecha,
+  frase,
+  hoy,
+  lista,
+  momento,
+  monto,
+  numero,
+  partesDelMonto,
+} from "./formato.ts";
+import { cifraDelSueldo } from "./opciones.ts";
 
 const ZONA = "America/Lima";
 
@@ -27,6 +38,32 @@ describe("RF-TAL-03: lo que muestra Talento no cambia", () => {
       assert.strictEqual(monto(valor, moneda), intl(valor, moneda), `${valor} ${moneda}`);
     }
     assert.strictEqual(monto("1300.00", "PEN"), "S/ 1,300.00");
+  });
+
+  it("RF-TAL-03, EX-08: el sueldo en partes dice lo mismo que escrito entero, con su unidad", () => {
+    for (const [valor, moneda] of [
+      ["1300.00", "PEN"],
+      ["1234567.89", "PEN"],
+      ["1300", "CLP"],
+    ] as const)
+      assert.strictEqual(
+        partesDelMonto(valor, moneda)
+          .map((p) => p.texto)
+          .join(""),
+        monto(valor, moneda),
+      );
+    const opcion = {
+      sueldo: "1300.00",
+      moneda: "PEN",
+      unidad: "mes",
+      horasPorSemana: 48,
+      personas: 1,
+    };
+    assert.deepEqual(cifraDelSueldo(opcion), {
+      numero: partesDelMonto("1300.00", "PEN"),
+      unidad: "al mes",
+    });
+    assert.isNull(cifraDelSueldo({ ...opcion, sueldo: null }));
   });
 
   it("RF-TAL-03: un número sale con los separadores de su país", () => {
