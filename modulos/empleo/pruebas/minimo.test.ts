@@ -58,6 +58,17 @@ describe("RF-TAL-03: el mínimo, antes de publicar", () => {
     assert.isFalse(revisar("40.99", "dia", 16, 2)?.llega);
   });
 
+  it("RF-TAL-03: un sueldo con un cero delante o con decimales de más vale lo mismo que en la base", () => {
+    assert.isFalse(revisar("0950", "mes", 48, 6)?.llega);
+    assert.isTrue(revisar("01300", "mes", 48, 6)?.llega);
+    assert.isTrue(revisar("1300.0000", "mes", 48, 6)?.llega);
+  });
+
+  it("RF-TAL-03: una fracción larga del país también se lee", () => {
+    const mes = { codigo: "mes", creceCon: "ninguna", fraccion: "1000000000/1000000000" } as const;
+    assert.isTrue(revisar("1230", "mes", 48, 6, { ...PERU, unidades: [mes] })?.llega);
+  });
+
   it("RF-TAL-03: lo que no se entiende no dice que llega: no dice nada", () => {
     assert.isNull(revisar("", "mes", 48, 6));
     assert.isNull(revisar("mil", "mes", 48, 6));

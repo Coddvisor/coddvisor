@@ -6,7 +6,6 @@
 import {
   comparar,
   dineroDesdeBase,
-  dineroDesdePantalla,
   dineroEnSuMoneda,
   fraccionHaciaArriba,
   monedaDesdeCatalogo,
@@ -37,7 +36,7 @@ export interface ParametrosDelMinimo {
 }
 
 export interface OpcionConSueldo {
-  /** Como lo escribe la persona, con punto: «1300» o «5.98». */
+  /** Como viaja al servidor, con punto: «1300», «5.98». Un cero delante no cambia lo que vale. */
   readonly sueldo: string;
   readonly unidad: string;
   readonly horasPorSemana: number;
@@ -51,7 +50,7 @@ export interface RevisionDelMinimo {
   readonly moneda: string;
 }
 
-const FRACCION = /^(\d{1,9})\/([1-9]\d{0,8})$/;
+const FRACCION = /^(\d{1,18})\/([1-9]\d{0,17})$/;
 
 function partes(fraccion: string): readonly [bigint, bigint] | null {
   const m = FRACCION.exec(fraccion);
@@ -70,9 +69,11 @@ export function revisarMinimo(
   const moneda = monedaDesdeCatalogo(p.moneda, p.decimales);
   if (!unidad || !moneda.ok) return null;
   const delMes = dineroDesdeBase(p.moneda, p.monto);
-  const sueldo = dineroDesdePantalla(moneda.value, o.sueldo);
+  const sueldo = dineroDesdeBase(p.moneda, o.sueldo);
   const suya = partes(unidad.fraccion);
   if (!delMes.ok || !sueldo.ok || !suya) return null;
+  // Más chico que la unidad de su moneda no se puede pagar: la base no lo guarda.
+  if (!dineroEnSuMoneda(sueldo.value, moneda.value).ok) return null;
   if (!Number.isInteger(o.horasPorSemana) || !Number.isInteger(o.diasPorSemana)) return null;
 
   // Por unidad: la hora, el día o la semana como parte del mes.

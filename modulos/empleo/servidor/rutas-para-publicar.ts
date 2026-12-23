@@ -64,12 +64,16 @@ async function minimoDe(tx: Transaccion, pais: string, dia: string): Promise<Min
   const mensual = filas.find((f) => f.clave === CLAVES.mensual);
   const valores = new Map(filas.map((f) => [f.clave, f.valor]));
   const semana = valores.get(CLAVES.porUnidad + SEMANA);
-  const [umbral, diasMinimos, diasMaximos, descanso] = [
-    CLAVES.umbral,
-    CLAVES.diasMinimos,
-    CLAVES.diasMaximos,
-    CLAVES.descanso,
-  ].map((clave) => valores.get(clave));
+  // Un entero mal cargado es como uno que falta: no se sabe. Con Number a secas, «seis»
+  // viajaría como null y la pantalla lo contaría como cero.
+  const entero = (clave: string) => {
+    const valor = valores.get(clave) ?? "";
+    return /^\d{1,9}$/.test(valor) ? Number(valor) : null;
+  };
+  const umbralHorasAlDia = entero(CLAVES.umbral);
+  const diasMinimos = entero(CLAVES.diasMinimos);
+  const diasMaximos = entero(CLAVES.diasMaximos);
+  const descansoPagado = entero(CLAVES.descanso);
   const conFraccion = unidades.flatMap(({ codigo, escala_con }) => {
     const fraccion = valores.get(CLAVES.porUnidad + codigo);
     return fraccion === undefined ? [] : [{ codigo, creceCon: escala_con, fraccion }];
@@ -78,10 +82,10 @@ async function minimoDe(tx: Transaccion, pais: string, dia: string): Promise<Min
     !mensual?.moneda ||
     mensual.decimales === null ||
     semana === undefined ||
-    umbral === undefined ||
-    diasMinimos === undefined ||
-    diasMaximos === undefined ||
-    descanso === undefined ||
+    umbralHorasAlDia === null ||
+    diasMinimos === null ||
+    diasMaximos === null ||
+    descansoPagado === null ||
     conFraccion.length < unidades.length
   )
     return null;
@@ -90,10 +94,10 @@ async function minimoDe(tx: Transaccion, pais: string, dia: string): Promise<Min
     moneda: mensual.moneda,
     decimales: mensual.decimales,
     semana,
-    umbralHorasAlDia: Number(umbral),
-    diasMinimos: Number(diasMinimos),
-    diasMaximos: Number(diasMaximos),
-    descansoPagado: Number(descanso),
+    umbralHorasAlDia,
+    diasMinimos,
+    diasMaximos,
+    descansoPagado,
     unidades: conFraccion,
   };
 }

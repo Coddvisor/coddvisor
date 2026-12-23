@@ -5,7 +5,7 @@ import type { ParaPublicar } from "@coddvisor/empleo/contratos";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Navegador } from "./apoyo.ts";
-import { conPlan, invitada, sumarLocal } from "./integrantes-apoyo.ts";
+import { cambiarSituacion, conPlan, invitada, sumarLocal } from "./integrantes-apoyo.ts";
 import {
   avisoEnviado,
   avisoVisible,
@@ -119,6 +119,23 @@ describe("RF-TAL-18: solo lo ve quien publica", () => {
     expect((await grupos(g))[0]?.locales.toSorted()).toEqual([g.localId, segundo].toSorted());
   });
 
+  it("RF-TAL-18: una encargada suspendida deja de verlo en el pedido siguiente", async () => {
+    const g = await negocio(e);
+    await conPlan(e, g);
+    const encargada = await invitada(e, g, "encargado", g.localId);
+    expect((await pedir(encargada)).status).toBe(200);
+    expect((await cambiarSituacion(g, encargada.membresiaId, "suspender")).ok).toBe(true);
+    expect((await pedir(encargada)).status).toBe(404);
+  });
+
+  it("RF-TAL-18: un pedido que nació en otra página no usa la sesión", async () => {
+    const g = await negocio(e);
+    const r = await g.n.pedir("/api/talento/para-publicar", {
+      headers: { "sec-fetch-site": "cross-site" },
+    });
+    expect(r.status).toBe(403);
+  });
+
   it("RF-TAL-18: sin sesión, 403; sin negocio, 404", async () => {
     expect((await new Navegador(e.app).pedir("/api/talento/para-publicar")).status).toBe(403);
     expect((await pedir(await entrar(e))).status).toBe(404);
@@ -148,5 +165,16 @@ describe("RF-TAL-03: con qué se compara el sueldo", () => {
     const [grupo] = await grupos(g);
     expect(grupo?.minimo).toBeNull();
     expect(grupo?.publicaciones).toEqual({ delMes: 3, usadas: 0, quedan: 3 });
+  });
+
+  it("RF-TAL-03: un parámetro mal cargado es como uno que falta, no un cero", async () => {
+    const g = await negocio(e);
+    await e.dueno(
+      `insert into nucleo.parametro_legal (pais_codigo, clave, vigente_desde, tipo, valor, norma_fuente)
+       values ('PE', 'laboral.semana_laboral.dias_maximos', current_date - 2, 'texto', 'seis', 'de prueba')`,
+    );
+    const [grupo] = await grupos(g);
+    expect(grupo?.minimo).toBeNull();
+    expect(grupo?.publicaciones.quedan).toBe(3);
   });
 });
