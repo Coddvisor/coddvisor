@@ -40,7 +40,7 @@ la fundadora.
 | El ícono de la app | `marca/logo/app/coddvisor-app-…`; su fuente, en `icono-app/` | La versión plana se probó con diez personas y la aprobó la fundadora el 15-dic-2026 (C26). En `marca/logo/app/` desde el 17-dic-2026, con la guía de marca corregida. Falta ponerlo en la app. Desde el 17-dic-2026 lleva la luz del gato, con su filo (C30) |
 | El ícono de Talento | `marca/logo/app/coddvisor-talento-app-…`; su fuente, en `icono-talento/` | El mismo gato con un maletín celeste en lugar de la boleta. Aprobado por la fundadora el 15-dic-2026 (C27), sin esperar la prueba con personas, que queda para cuando se pueda. En `marca/logo/app/` desde el 17-dic-2026. Falta ponerlo en la app. Desde el 17-dic-2026 lleva la luz del gato, con su filo (C30) |
 | La pantalla de arranque de Talento | `arranque-talento/` | El ícono de Talento con «Coddvisor Talento» en texto y el gato que levanta el maletín. Aprobada por la fundadora el 15-dic-2026, con la tercera excepción de EX-17 (C28). Se anima con Reanimated leyendo `movimiento.json`, siempre que pase las seis comprobaciones de su LEEME. Falta construirla en la app. Dibuja el ícono plano con sus propias piezas: desde C30 el ícono lleva luz y el arranque no; falta decidir si la lleva |
-| El gato ilustrado | `gato/`, con `bocetos.svg`, `mascota.svg` y `caras.svg` | Tres caminos con seis expresiones y un cuarto, el gato del ícono, entero, con su pose principal, sus reglas de luz y, desde el 22-dic-2026, sus seis caras: atento, contento, pensando, preocupado, dormido y celebrando (`gato/LEEME.md`, «Las caras»). Quien lleva el diseño de la app aprobó las seis, una por una, ese día; celebrando, en su segunda versión. Son guía para calcar (C25). El 23-dic-2026 esa persona eligió el cuarto camino, el gato del ícono, como el gato ilustrado (C31): los otros tres quedan como registro. **Falta que la fundadora lo confirme,** con sus seis caras |
+| El gato ilustrado | `gato/`, con `bocetos.svg`, `mascota.svg` y `caras.svg` | Tres caminos con seis expresiones y un cuarto, el gato del ícono, entero, con su pose principal, sus reglas de luz y, desde el 22-dic-2026, sus seis caras: atento, contento, pensando, preocupado, dormido y celebrando (`gato/LEEME.md`, «Las caras»). Quien lleva el diseño de la app aprobó las seis, una por una, ese día; celebrando, en su segunda versión. Son guía para calcar (C25). El 23-dic-2026 esa persona eligió el cuarto camino, el gato del ícono, como el gato ilustrado (C31), y la fundadora lo confirmó ese mismo día (la solicitud le mostraba el gato entero y las seis caras). Los otros tres quedan como registro |
 | Las personas y las escenas de la vitrina | Los marcos vacíos de `06-vitrina.svg` | Sin empezar |
 | Las animaciones | No existe nada | Sin empezar. El gato ya está elegido (C31); esperan a la hoja de modelo, al dibujo a mano y a la app |
 | La prueba con personas | `prototipos/prueba-icono/` | Armada para la ronda 3: el ícono con boleta contra el oficial. El 17-dic-2026 cambiaron los dos: el oficial (C29) y el de la boleta, que ahora lleva luz (C30). La página guardada lleva dentro los dibujos de antes: antes de correrla hay que decidir qué se compara y volver a armarla |
@@ -50,16 +50,18 @@ la fundadora.
 
 Sin esperar a nadie:
 
-- si la fundadora todavía no confirmó el gato elegido (C31), mostrarle
-  `gato/mascota.png` y `gato/caras.png`;
+- preparar la guía de la hoja de modelo del gato del ícono, con sus cuatro
+  vistas para calcar, sobre `04-hoja-de-modelo.svg` (el paso 4 de abajo). El
+  dibujo final, a mano, es de quien lleva la app (C25);
 - si lo que toca es código, empezar por la tarea T1 de «La app arranca». Antes,
   `git fetch` y `gh pr list`: puede que otra sesión ya la tenga.
 
 ## Qué sigue, en orden
 
-1. **Confirmar el gato ilustrado con la fundadora.** El 23-dic-2026 quien lleva
-   la app eligió el gato del ícono (C31): lleva la misma cara que el logo y que
-   los íconos de las apps, y ya tiene sus seis caras (`gato/caras.svg`). Hasta
+1. **El gato ilustrado ya está elegido: el del ícono (C31).** Lo eligió quien
+   lleva la app el 23-dic-2026 y la fundadora lo confirmó ese mismo día. Lleva
+   la misma cara que el logo y que los íconos de las apps, y ya tiene sus seis
+   caras (`gato/caras.svg`). Hasta
    el 22-dic-2026 esta página recomendaba el B, «El de la tienda», porque su
    boca hace que las caras se entiendan; lo que se paga por no tenerla está en
    C31. El B lleva la cabeza que el logo tenía antes del 17-dic-2026: por eso
