@@ -4,14 +4,10 @@ Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-TAL-52, RF-TAL-01, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-02, EX-04, EX-10, EX-12, EX-18
 
-> Aprobó: pendiente. Lo pedido el 23-dic-2026 es esto: guiarse de la maqueta de
-> Talento, sumar la opción de escribir el correo y poner el código que llega, y
-> que ese correo sea tan cuidado como la invitación de Coddvisor, para las
-> personas de Talento. Ese mismo día FA vio la maqueta y dio el visto bueno a su
-> diseño, el de las pantallas y el del correo. Las reglas todavía no están
-> aprobadas. Las «Dudas» esperan
-> respuesta: con ella, la sesión que la reciba las pasa a «Aclaraciones»,
-> escribe la línea «Aprobó: XX, AAAA-MM-DD» y quita este párrafo.
+> Aprobó: pendiente. El 23-dic-2026 FA pidió la ronda, dio el visto bueno al
+> diseño de la maqueta y respondió las tres dudas («Aclaraciones»). Falta que
+> apruebe esta especificación: con su sí, la sesión escribe la línea «Aprobó: XX,
+> AAAA-MM-DD» y quita este párrafo.
 
 ## Para qué
 
@@ -54,7 +50,8 @@ Las preguntas de la brújula (20.1) que pesan aquí:
 ## Quién lo usa
 
 - **Quien busca trabajo,** casi siempre desde un celular de gama baja.
-- **El negocio que publica avisos** (duda 2).
+- **El negocio que publica avisos.** La dueña que no usa Google hoy no puede
+  publicar.
 - **El equipo de Coddvisor no:** sigue entrando con Google y su app de códigos.
 
 ## Lo que hace
@@ -89,8 +86,14 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
    - Una cuenta que nace con el correo no trae nombre. Se lo pide Mi perfil, o el
      registro del negocio, que ya lo piden hoy. Mientras tanto, el menú dice «Mi
      cuenta».
-5. **Es la misma cuenta que con Google** si el correo es el mismo (duda 1). Rosa no
-   termina con dos perfiles por entrar un día de una forma y otro día de otra.
+5. **Es la misma cuenta que con Google** si el correo es el mismo, entre primero por
+   donde entre. Rosa no termina con dos perfiles por entrar un día de una forma y
+   otro día de otra. Dos cuentas de Google distintas con el mismo correo siguen sin
+   unirse (RF-TAL-01).
+   - **Lo que se paga, aceptado por FA el 23-dic-2026:** quien llegue a tener el
+     buzón de otra persona entra a su cuenta. Es el mismo riesgo que DR aceptó para
+     el sistema el 12-dic-2026
+     (`../../../funciones/2026-12-12-correo-y-contrasena/especificacion.md`, punto 5).
 
 ### Lo que puede salir mal
 
@@ -165,19 +168,17 @@ Ejemplo: Rosa ve en Facebook el aviso de una pollería y toca «Quiero postular�
 
 ## Dudas
 
-1. [NECESITA ACLARACIÓN: si el mismo correo es la misma cuenta. **Recomendado: sí.**
-   Quien entró con Google y después pide un código a ese correo llega a su cuenta de
-   siempre, y al revés. Lo que se paga: quien llegue a tener el buzón de otra persona
-   entra a su cuenta. Es el mismo riesgo que DR aceptó para el sistema el 12-dic-2026
-   (`../../../funciones/2026-12-12-correo-y-contrasena/especificacion.md`, punto 5).
-   Dos cuentas de Google distintas con el mismo correo siguen sin unirse. La
-   alternativa, cuentas separadas, deja a la misma persona con dos perfiles.]
-2. [NECESITA ACLARACIÓN: si el negocio también entra con su correo. **Recomendado:
-   sí, los dos lados.** Es la misma tarjeta, y la dueña que no usa Google hoy tampoco
-   puede publicar. Lo que se paga: quien lee postulaciones entra con una puerta más.
-   La alternativa es ofrecerlo solo en «Busco trabajo».]
-3. [NECESITA ACLARACIÓN: qué proveedor manda los correos. Es la duda 1 de R37, y la
-   respuesta vale para las dos rondas. **Recomendado: Resend.** Su plan gratis da
-   100 correos al día (leído el 22-dic-2026): con Talento abierto no alcanza, y sin
-   cupo nadie recibiría su código. Por eso los códigos no comparten cupo con los
-   avisos.]
+Ninguna abierta.
+
+## Aclaraciones
+
+- Quien ya entró con Google y pide un código a ese mismo correo, ¿llega a su misma
+  cuenta? Sí. Se descartó separar las cuentas, que deja a una persona con dos
+  perfiles. FA, 2026-12-23.
+- ¿Quién puede entrar con su correo? Los dos lados: quien busca trabajo y el negocio
+  que publica. FA, 2026-12-23.
+- ¿Con qué servicio salen los correos con el código? Resend. Contratarlo y poner su
+  llave lo hace un administrador del repositorio. Su plan gratis da 100 correos al
+  día (leído el 22-dic-2026): con Talento abierto no alcanza, y sin cupo nadie
+  recibiría su código. Por eso los códigos no comparten cupo con los avisos de R37.
+  FA, 2026-12-23.

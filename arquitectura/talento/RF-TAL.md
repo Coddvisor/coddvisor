@@ -2739,8 +2739,9 @@ Ola: 5
 entra escribiendo su correo y el código que le llega ahí. No hay contraseña. El
 código sirve una sola vez y para quien lo pidió, y pedir otro anula el anterior.
 Acertarlo prueba que ese correo es suyo: con el correo de una cuenta que ya
-existe se entra a esa cuenta; si no hay una, nace, con las mismas condiciones que
-con Google (RF-TAL-01 y RF-TAL-33), sin nombre hasta que la persona lo escriba.
+existe se entra a esa cuenta, y quien empezó con el correo entra a la misma si
+después usa Google con él. Si no hay una, nace, con las mismas condiciones que con
+Google (RF-TAL-01 y RF-TAL-33), sin nombre hasta que la persona lo escriba.
 La pantalla responde igual para cualquier correo: nunca dice si tiene cuenta o
 invitación antes de acertar el código. El correo lleva el código y qué hacer si
 no se pidió, sin nombres, sin enlaces y sin contar quién lo abrió, y el asunto no
@@ -2758,6 +2759,8 @@ por hora y 30 por día para una conexión; y se vacía a los 30 días.
   código, entonces nace solo su cuenta, sin ningún negocio, y queda adentro.
 - Dado un correo que ya tiene cuenta con Google, cuando la persona acierta el
   código, entonces entra a esa misma cuenta.
+- Dado una cuenta que nació con un código, cuando la persona entra con el Google de
+  ese mismo correo, entonces entra a esa misma cuenta.
 - Dado Talento cerrado y un correo sin alta permitida, cuando pide el código,
   entonces ve la misma pantalla que cualquiera; y al acertarlo no nace la cuenta
   y lee por qué.
