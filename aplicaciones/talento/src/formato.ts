@@ -105,6 +105,10 @@ export function hoy(zona = zonaDelDia()): string {
   return hoyEn(zona, new Date());
 }
 
+/** El día de hoy más tantos días, como lo pide un campo de fecha. */
+export const enDias = (dias: number): string =>
+  new Date(Date.parse(hoy()) + dias * 86_400_000).toISOString().slice(0, 10);
+
 /** Un número para leer («1,000»), con el formateador compartido. */
 export function numero(n: number): string {
   return numeroDelFormato(n, formatoDelPais());

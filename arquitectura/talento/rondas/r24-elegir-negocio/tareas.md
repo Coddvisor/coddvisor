@@ -15,22 +15,23 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   aprobar. Cumple: RNF-SEG-01.
   Hecho cuando: el plan dice qué encontró el arquitecto y qué se hizo.
   (hecha por FA, 2026-12-23)
-- [ ] T2 `GET /api/negocios` en su propio montaje, que `rutasDeLaSesion`
+- [x] T2 `GET /api/negocios` en su propio montaje, que `rutasDeLaSesion`
   reutiliza, y montada en Talento. Prueba primero: «con dos negocios vienen
   los dos, con el rol de cada uno y el último usado primero, también después
   de salir y volver a entrar; no viene uno donde la suspendieron ni el de otra
   persona; sin sesión, 401». Necesita: T1. Cumple: RF-TAL-02, RF-TAL-18,
   RNF-SEG-01.
   Hecho cuando: esa prueba pasa y las rutas de la sesión del sistema de
-  gestión siguen pasando sin cambiarlas.
-- [ ] T3 `negocioPorElegir` en `GET /api/cuenta`, optativo: el sistema de
+  gestión siguen pasando sin cambiarlas. (hecha por FA, 2026-12-23)
+- [x] T3 `negocioPorElegir` en `GET /api/cuenta`, optativo: el sistema de
   gestión no lo manda. Prueba primero: «con dos es
   verdadero y no se elige ninguno; con uno entra y es falso; sin ninguno es
   falso; si al entrar al único se cruza con otro pedido, es verdadero». Una
   prueba cuenta las consultas de quien ya tiene negocio activo: las mismas que
   hoy. Necesita: T1. Cumple: RF-TAL-02.
   Hecho cuando: esas pruebas pasan, con la carrera en `pruebas/carreras/`.
-- [ ] T4 `lectorDeSesion` lee la sesión una sola vez por pedido, también entre
+  (hecha por FA, 2026-12-23)
+- [x] T4 `lectorDeSesion` lee la sesión una sola vez por pedido, también entre
   dos lectores de la misma aplicación, y recuerda el negocio recién anotado
   (plan, decisión 5 y «Lo que encontró el arquitecto»). Empieza cuando el
   arreglo de la entrada esté en `main`. Prueba primero: «dos llamadas en el
@@ -39,15 +40,15 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   un solo negocio, lee una vez y anota una vez». Necesita: T1. Cumple:
   RNF-SEG-01, RF-TAL-18.
   Hecho cuando: esa prueba pasa y también las de elegir, abrir un negocio y
-  aceptar una invitación.
-- [ ] T5 `exigirLaPestana` con la opción de comparar solo si los encabezados
+  aceptar una invitación. (hecha por FA, 2026-12-23)
+- [x] T5 `exigirLaPestana` con la opción de comparar solo si los encabezados
   llegan. Prueba primero: «sin encabezados pasa y no lee la sesión; con otro
   negocio, 409; con otra persona, 409 con su texto; con un solo negocio y la
   sesión vacía, el encabezado de ese negocio pasa; sin la opción, faltar sigue
   siendo 400». Necesita: T4. Cumple: RNF-SEG-01.
   Hecho cuando: esa prueba pasa y las que ya tenía el sistema de gestión siguen
-  igual.
-- [ ] T6 Montarla en Talento, después del tope del cuerpo, con sus rutas libres
+  igual. (hecha por FA, 2026-12-23)
+- [x] T6 Montarla en Talento, después del tope del cuerpo, con sus rutas libres
   anotadas; lo no anotado es de negocio (plan, decisión 4). Prueba primero:
   «con otro negocio, invitar, sumar un local, guardar y publicar un aviso y
   responder una postulación dan 409 y la base queda igual; postular, el perfil
@@ -56,8 +57,8 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   fuera de las de negocio. Necesita: T5.
   Cumple: RNF-SEG-01, EX-12.
   Hecho cuando: las dos pasan, y la carrera «cambia de negocio entre la
-  comprobación y el guardado» no guarda en el otro.
-- [ ] T7 `pedir` manda la persona y el negocio de la pestaña y entrega aparte
+  comprobación y el guardado» no guarda en el otro. (hecha por FA, 2026-12-23)
+- [x] T7 `pedir` manda la persona y el negocio de la pestaña y entrega aparte
   el 409 de otro negocio y el de otra persona. Si la T17 de «Entrar con
   Google» ya lo trajo, solo se usa; se corrige ahí su «Talento sigue sin
   mandarlos» (plan, decisión 9). Prueba primero: «manda los dos cuando los
@@ -66,17 +67,19 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   409 conserva el número de la operación, y lo pendiente de un negocio no se
   usa en otro». Necesita: T6. Cumple: RNF-SEG-01, EX-12.
   Hecho cuando: esa prueba pasa y las de `paquetes/cliente-web` siguen
-  pasando.
-- [ ] T8 Poner al día `arquitectura/modulos/identidad.md`: Talento sirve la
+  pasando. (hecha por FA, 2026-12-23)
+- [x] T8 Poner al día `arquitectura/modulos/identidad.md`: Talento sirve la
   lista, dice si falta elegir y compara la pestaña si dice quién es; corregir
   los comentarios de `pestana.ts` y de su prueba que dicen que Talento no la
   monta.
   Necesita: T3, T7. Cumple: RF-TAL-02.
   Hecho cuando: el documento y el comentario dicen lo que hace el código.
-- [ ] T9 `pnpm verificar` y `npm run verificar`, `/revision-adversaria` y la
+  (hecha por FA, 2026-12-23)
+- [x] T9 `pnpm verificar` y `npm run verificar`, `/revision-adversaria` y la
   solicitud 1 en borrador. Necesita: T2, T3, T7, T8. Cumple: RNF-SEG-01.
   Hecho cuando: las dos verificaciones pasan y cada hallazgo tiene su arreglo
   con prueba o su motivo.
+  (hecha por FA, 2026-12-23)
 
 ## Solicitud 2: la maqueta y las pantallas
 

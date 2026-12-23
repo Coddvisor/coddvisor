@@ -1,7 +1,8 @@
 // Cómo monta identidad Coddvisor Talento: su origen, su cookie, su pantalla de
-// entrar y los orígenes desde donde acepta cambios. identidad no sabe de
-// Talento; esto lo pone la aplicación. El sistema de gestión pasará los suyos.
-import type { EntradaDeLaAplicacion } from "@coddvisor/identidad/servidor";
+// entrar, los orígenes desde donde acepta cambios y qué rutas no son de un
+// negocio. identidad no sabe de Talento; esto lo pone la aplicación. El sistema
+// de gestión pasará los suyos.
+import type { EntradaDeLaAplicacion, Ruta } from "@coddvisor/identidad/servidor";
 import type { Entorno } from "./entorno.ts";
 
 /** La cookie de la sesión de Talento. El prefijo __Host- obliga a Secure, Path=/ y ningún Domain. */
@@ -24,3 +25,30 @@ export function entradaDeTalento(
     sistema: "talento",
   };
 }
+
+/**
+ * Lo de Talento que no es de una persona ni de un negocio, además de las rutas
+ * de identidad: la pestaña no se compara (R24, decisión 4). Abrir un negocio
+ * tampoco: crea uno nuevo. Todo lo que no está aquí ni en
+ * DE_LA_PERSONA_EN_TALENTO se compara, también una ruta nueva.
+ */
+export const LIBRES_DE_TALENTO: readonly Ruta[] = [
+  { metodo: "GET", camino: /^\/api\/salud$/ },
+  { metodo: "POST", camino: /^\/api\/negocios$/ },
+  { camino: /^\/api\/talento\/publico\// },
+  { metodo: "POST", camino: /^\/api\/talento\/visitas$/ },
+  { camino: /^\/api\/equipo\/talento\// },
+];
+
+/**
+ * Lo de quien busca trabajo: su perfil, postular, sus postulaciones, sus
+ * entrevistas y olvidarse. No es de ningún negocio y en Talento no se compara
+ * nada, tampoco quién es: quien busca trabajo no nota ningún cambio.
+ */
+export const DE_LA_PERSONA_EN_TALENTO: readonly Ruta[] = [
+  { camino: /^\/api\/talento\/perfil$/ },
+  { metodo: "POST", camino: /^\/api\/talento\/postulaciones$/ },
+  { camino: /^\/api\/talento\/mis-postulaciones(\/|$)/ },
+  { metodo: "POST", camino: /^\/api\/talento\/entrevistas\// },
+  { metodo: "POST", camino: /^\/api\/talento\/olvidarme$/ },
+];
