@@ -37,4 +37,3 @@ export {
   sembrarPeru,
   ZONA_HORARIA,
 } from "./semillas.ts";
-export { sembrarGestionPeru } from "./semillas-de-gestion.ts";

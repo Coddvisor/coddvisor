@@ -4,7 +4,7 @@
 // (sus migraciones empiezan por retirarlo) y tiene solo la llave del sistema.
 import { migracionesDe } from "@coddvisor/base";
 import type { GoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { sembrarGestionPeru } from "@coddvisor/pais-pe";
+import { sembrarGestionPeru } from "@coddvisor/pais-pe/gestion";
 import { conexionPostgres } from "../../src/conexion.ts";
 import { crearAppDelSistema } from "../../src/sistema.ts";
 import type { Escenario } from "../postulaciones-apoyo.ts";

@@ -14,7 +14,8 @@
 import { baseMigrada } from "@coddvisor/base/pruebas";
 import type { GoogleFalso, Perfil } from "@coddvisor/identidad/pruebas/google-falso";
 import { ENCABEZADO_DE_LA_CUENTA, ENCABEZADO_DEL_NEGOCIO } from "@coddvisor/identidad/servidor";
-import { rucDePrueba, sembrarGestionPeru } from "@coddvisor/pais-pe";
+import { rucDePrueba } from "@coddvisor/pais-pe";
+import { sembrarGestionPeru } from "@coddvisor/pais-pe/gestion";
 import { expect } from "vitest";
 import { conexionPGlite } from "../src/conexion-pglite.ts";
 import type { Entorno, EntornoDelSistema } from "../src/entorno.ts";
@@ -125,6 +126,13 @@ export async function escenarioDelSistemaEnPGlite(google: GoogleFalso) {
   return { ...e, s: { pg, conexion, entornoDelSistema } };
 }
 
+/** Lo que Google responde que dio, como queda anotado al entrar de verdad. */
+const ALCANCE_DE_GOOGLE = [
+  "openid",
+  "https://www.googleapis.com/auth/userinfo.email",
+  "https://www.googleapis.com/auth/userinfo.profile",
+].join(",");
+
 /** Una persona con su cuenta, lista para entrar al sistema. */
 export interface PersonaDelSistema {
   readonly p: Perfil;
@@ -151,8 +159,8 @@ export async function personaConCuenta(
        insert into control.cuenta (id, nombre, correo, tiene_correo_verificado)
        values ($1::uuid, $2, $3, true))
      insert into control.proveedor_cuenta (id, cuenta_id, proveedor, id_en_proveedor, alcance)
-     values (gen_random_uuid(), $1::uuid, 'google', $4, 'openid,email,profile')`,
-    [cuenta, p.name, p.email, p.sub],
+     values (gen_random_uuid(), $1::uuid, 'google', $4, $5)`,
+    [cuenta, p.name, p.email, p.sub, ALCANCE_DE_GOOGLE],
   );
   return { p, cuenta };
 }
@@ -162,7 +170,8 @@ export async function personaConCuenta(
  * ficha: el negocio con su empresa y su local, ella como dueña principal y el
  * sistema dado por el equipo. Todo en una sentencia: entero o nada, como la
  * ficha. No trae lo de fábrica (los módulos y los medios): eso lo pone el
- * sistema cuando la persona elige el negocio.
+ * sistema cuando la persona elige el negocio. Tampoco dice quién creó cada
+ * fila: lo decide el plan de la ficha, y ninguna prueba lo mira.
  */
 export async function negocioDeLaFicha(
   e: Pick<Escenario, "dueno">,
