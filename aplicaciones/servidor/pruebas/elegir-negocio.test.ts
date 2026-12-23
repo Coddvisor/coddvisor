@@ -15,10 +15,9 @@ import {
   problema,
 } from "./postulaciones-apoyo.ts";
 import {
-  abrirEnTalento,
   alSistema,
-  darElSistema,
   escenarioDelSistemaEnPGlite,
+  negocioDeLaFicha,
   personaConCuenta,
 } from "./sistema-apoyo.ts";
 
@@ -240,8 +239,8 @@ describe("RF-TAL-02: la cuenta dice si falta elegir el negocio", () => {
   it("RF-TAL-02: el sistema de gestión no lo dice: allí la cuenta no lee la lista", async () => {
     const sistema = await escenarioDelSistemaEnPGlite(google);
     const duena = await personaConCuenta(sistema);
-    for (let i = 0; i < 2; i++)
-      await darElSistema(sistema, (await abrirEnTalento(duena)).negocioId);
+    // Llegan con la ficha: el sistema tiene su propia base (la del ERP).
+    for (let i = 0; i < 2; i++) await negocioDeLaFicha(sistema, duena);
     const r = await (await alSistema(sistema, duena)).pedir("/api/cuenta");
     expect(r.status).toBe(200);
     const cuenta = (await r.json()) as Record<string, unknown>;
