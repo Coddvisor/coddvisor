@@ -1,0 +1,14 @@
+/* La hoja del catálogo del teléfono en el navegador: el tema del teléfono
+   armado desde los tokens (tema/tema.movil.css), Tailwind 4 sin su tema de
+   fábrica y Uniwind. Aquí no se escribe ningún valor. */
+@layer theme, base, components, utilities;
+/* El tema va primero, antes que Uniwind, y por el nombre del paquete, como lo
+   hará la app con @coddvisor/tokens: Uniwind solo mira lo que no se importa por
+   ruta para saber si la hoja compila. */
+@import "coddvisor-bench-catalogo-movil/tema.movil.css";
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "uniwind";
+
+/* Las clases viven en los componentes de esta carpeta. */
+@source "./";

@@ -1,0 +1,14 @@
+/* La misma hoja con la escritura encadenada del tema
+   (tema/tema.movil.encadenado.css): mide si Uniwind entiende
+   «@theme inline reference» y las variables que leen otras variables. */
+@layer theme, base, components, utilities;
+/* El tema va primero, antes que Uniwind, y por el nombre del paquete, como lo
+   hará la app con @coddvisor/tokens: Uniwind solo mira lo que no se importa por
+   ruta para saber si la hoja compila. */
+@import "coddvisor-bench-catalogo-movil/tema.movil.encadenado.css";
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "uniwind";
+
+/* Las clases viven en los componentes de esta carpeta. */
+@source "./";

@@ -1,0 +1,304 @@
+/* Armado por bench/catalogo-movil/tema/armar-tema.mjs desde paquetes/tokens/generado/ (variables.css y tema.web.css). No se edita a mano: se cambian los tokens y se corre «node tema/armar-tema.mjs». Es el tema del teléfono de la prueba T9, no el de la tarea T5. */
+
+/* Todo va en la capa «theme», y esta hoja se importa antes que Uniwind: así
+   Tailwind deja las variables del tema en esa capa, debajo de las de cada modo.
+   Si Uniwind va primero, quedan fuera de toda capa y tapan los colores. */
+@layer theme {
+  /* Lo que no cambia con el modo: cada clase de Tailwind con su valor ya
+     resuelto. Las esquinas son las de la escala «suave», la de fábrica: las
+     otras se cambian con la app abierta (tema.movil.json). */
+  @theme {
+    /* Uniwind lo pide: sus utilidades del área segura llaman a --spacing(). Es
+       --space-1 de los tokens. Con él vuelven a existir los pasos fuera de la escala. */
+    --spacing: 0.25rem;
+    --breakpoint-desktop: 61.25rem;
+    --breakpoint-tablet: 47.5rem;
+    --breakpoint-wide: 75rem;
+    --default-font-family: "Geist";
+    --default-mono-font-family: "Geist Mono";
+    --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --spacing-0: 0rem;
+    --spacing-1: 0.25rem;
+    --spacing-12: 3rem;
+    --spacing-16: 4rem;
+    --spacing-2: 0.5rem;
+    --spacing-24: 6rem;
+    --spacing-3: 0.75rem;
+    --spacing-32: 8rem;
+    --spacing-4: 1rem;
+    --spacing-6: 1.5rem;
+    --spacing-8: 2rem;
+    --spacing-button-gap: 0.5rem;
+    --spacing-button-x: 1.5rem;
+    --spacing-button-x-sm: 1rem;
+    --spacing-card: 1.5rem;
+    --spacing-field-label: 0.5rem;
+    --spacing-field-x: 0.75rem;
+    --spacing-gutter: 1rem;
+    --spacing-page: 2rem;
+    --spacing-page-gap: 1.5rem;
+    --spacing-page-narrow: 1.5rem;
+    --spacing-screen-gap: 1rem;
+    --spacing-action-tile: 5rem;
+    --spacing-action-tile-icon: 2.75rem;
+    --spacing-actionbar: 4.5625rem;
+    --spacing-amount-field: 3.5rem;
+    --spacing-aside: 360px;
+    --spacing-aside-narrow: 320px;
+    --spacing-check: 1.25rem;
+    --spacing-column: 28rem;
+    --spacing-content-common: 64rem;
+    --spacing-content-entry: 32.5rem;
+    --spacing-content-narrow: 55rem;
+    --spacing-content-wide: 77.5rem;
+    --spacing-control: 3rem;
+    --spacing-control-md: 2.75rem;
+    --spacing-control-sm: 2.25rem;
+    --spacing-dialog: 37.5rem;
+    --spacing-icon-lg: 1.5rem;
+    --spacing-icon-md: 1.25rem;
+    --spacing-icon-sm: 1rem;
+    --spacing-icon-xl: 1.75rem;
+    --spacing-inbox: 340px;
+    --spacing-master: 420px;
+    --spacing-master-narrow: 360px;
+    --spacing-masthead: 4rem;
+    --spacing-masthead-phone: 3.625rem;
+    --spacing-panel: 35rem;
+    --spacing-radio: 1.125rem;
+    --spacing-sidebar: 15.5rem;
+    --spacing-sidebar-collapsed: 5rem;
+    --spacing-tabbar: 4rem;
+    --spacing-table-first: 6.5rem;
+    --spacing-table-header: 2.5rem;
+    --spacing-table-row: 3rem;
+    --spacing-tax-id-field: 15rem;
+    --spacing-tile-min: 4.75rem;
+    --spacing-topbar: 4.5rem;
+    --spacing-touch: 3rem;
+    --spacing-touch-min: 1.5rem;
+    --radius-button: 8px;
+    --radius-card: 20px;
+    --radius-check: 6px;
+    --radius-control: 8px;
+    --radius-panel: 12px;
+    --radius-pill: 999px;
+    --font-google: "Google Sans";
+    --font-grotesk: "Space Grotesk";
+    --font-mono: "Geist Mono";
+    --font-sans: "Geist";
+    --font-space-mono: "Space Mono";
+    --font-weight-bold: 700;
+    --font-weight-medium: 500;
+    --font-weight-regular: 400;
+    --text-body: 1rem;
+    --text-body--line-height: 1.55;
+    --text-card-title: 1.125rem;
+    --text-card-title--line-height: 1.3;
+    --text-card-title--letter-spacing: -0.01em;
+    --text-card-title-wide: 1.25rem;
+    --text-card-title-wide--line-height: 1.3;
+    --text-card-title-wide--letter-spacing: -0.01em;
+    --text-eyebrow: 0.8125rem;
+    --text-eyebrow--line-height: 1.4;
+    --text-eyebrow--letter-spacing: 0.08em;
+    --text-figure: 1.75rem;
+    --text-figure--line-height: 1.2;
+    --text-figure--letter-spacing: -0.02em;
+    --text-h1: 1.875rem;
+    --text-h1--line-height: 1.1;
+    --text-h1-wide: 3rem;
+    --text-h1-wide--line-height: 1.1;
+    --text-h2: 1.5rem;
+    --text-h2--line-height: 1.2;
+    --text-h2-phone: 1rem;
+    --text-h2-phone--line-height: 1.4;
+    --text-h2-wide: 1.75rem;
+    --text-h2-wide--line-height: 1.2;
+    --text-label: 0.8125rem;
+    --text-label--line-height: 1.4;
+    --text-label--letter-spacing: 0.01em;
+    --text-lead: 1.125rem;
+    --text-lead--line-height: 1.55;
+    --text-lead-wide: 1.25rem;
+    --text-lead-wide--line-height: 1.55;
+    --text-small: 0.875rem;
+    --text-small--line-height: 1.5;
+    --leading-body: 1.55;
+    --leading-card-title: 1.3;
+    --leading-eyebrow: 1.4;
+    --leading-figure: 1.2;
+    --leading-h1: 1.1;
+    --leading-h2: 1.2;
+    --leading-h2-phone: 1.4;
+    --leading-label: 1.4;
+    --leading-lead: 1.55;
+    --leading-small: 1.5;
+    --tracking-card-title: -0.01em;
+    --tracking-eyebrow: 0.08em;
+    --tracking-figure: -0.02em;
+    --tracking-label: 0.01em;
+    --tracking-title: -0.035em;
+    --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  :root {
+    /* Lo que las recetas leen por su variable, sin clase propia. */
+    --duration-hover-in: 150ms;
+    --duration-hover-out: 120ms;
+    --duration-panel-close: 120ms;
+    --duration-panel-open: 200ms;
+    --duration-press: 90ms;
+    --duration-slide: 200ms;
+    --focus-halo: 4px;
+    --focus-ring-offset: 2px;
+    --focus-ring-radius: 2px;
+    --focus-ring-width: 2px;
+    --line-brand-stripe: 4px;
+    --line-brand-stripe-gap: 2px;
+    --line-primary-edge: 4px;
+    --line-radio: 1.5px;
+    --line-selected: 2px;
+    --line-width: 1px;
+    --motion-card-lift: -2px;
+    --motion-hover-lift: -1px;
+    --motion-panel-drop: 4px;
+    --motion-press-offset: 1px;
+    --motion-press-scale: 0.985;
+    --motion-tick-scale-from: 0.7;
+    --opacity-disabled: 0.5;
+
+    /* Lo que cambia con el modo, con los nombres de Uniwind. */
+    @variant light {
+      --color-background: #f7f9fc;
+      --color-border: #d9dfec;
+      --color-border-control: #798096;
+      --color-border-strong: #a7b0c6;
+      --color-brand-stripe-1: #0b1841;
+      --color-brand-stripe-2: #1554e0;
+      --color-brand-stripe-3: #2cb7f5;
+      --color-brand-stripe-4: #bfe8fc;
+      --color-brand-stripe-5: #ffd3a1;
+      --color-brand-stripe-6: #ff8f1f;
+      --color-brand-stripe-7: #b05008;
+      --color-brand-stripe-line: #f7f9fc;
+      --color-card: #fff;
+      --color-card-foreground: #0b1841;
+      --color-card-highlight: #fff0;
+      --color-chart: #0a86c7;
+      --color-chart-today: #b05008;
+      --color-emphasis: #1554e0;
+      --color-error: #c4203f;
+      --color-error-surface: #fde8ec;
+      --color-foreground: #0b1841;
+      --color-google: #fff;
+      --color-google-border: #747775;
+      --color-google-foreground: #1f1f1f;
+      --color-google-hover: #f2f2f2;
+      --color-google-pressed: #e3e3e3;
+      --color-link: #1554e0;
+      --color-muted: #eef1f7;
+      --color-muted-foreground: #5b6785;
+      --color-popover: #fff;
+      --color-popover-foreground: #0b1841;
+      --color-primary: #ff8f1f;
+      --color-primary-edge: #b05008;
+      --color-primary-foreground: #0b1841;
+      --color-primary-pressed: #e87a12;
+      --color-qr: #0b1841;
+      --color-qr-background: #fff;
+      --color-ring: #1554e0;
+      --color-scene-dots: #0b184124;
+      --color-scene-glass: #ffffffdb;
+      --color-scene-glass-edge: #0b184114;
+      --color-scene-glass-edge-end: #ff8f1f80;
+      --color-scene-glass-edge-start: #2cb7f58c;
+      --color-scene-glow: #2cb7f529;
+      --color-scene-halo: #ffd3a1b3;
+      --color-scene-sky-a: #bfe8fcd9;
+      --color-scene-sky-b: #e3f5fef2;
+      --color-scene-sky-c: #ffd3a199;
+      --color-secondary: #e3f5fe;
+      --color-secondary-foreground: #1554e0;
+      --color-subtle-foreground: #3a476b;
+      --color-success: #0b6b41;
+      --color-success-surface: #ddf3e8;
+      --color-warning: #5c4300;
+      --color-warning-surface: #fff1c2;
+      --shadow-card-hover: 0px 1px 2px #0b18410f, 0px 14px 32px -18px #0b184133;
+      --shadow-menu: 0px 1px 2px #0b18410f, 0px 16px 32px -16px #0b18413d;
+    }
+    @variant dark {
+      --color-background: #080f2e;
+      --color-border: #1c2a66;
+      --color-border-control: #8890aa;
+      --color-border-strong: #2c3c80;
+      --color-brand-stripe-1: #0b1841;
+      --color-brand-stripe-2: #1554e0;
+      --color-brand-stripe-3: #2cb7f5;
+      --color-brand-stripe-4: #bfe8fc;
+      --color-brand-stripe-5: #ffd3a1;
+      --color-brand-stripe-6: #ff8f1f;
+      --color-brand-stripe-7: #b05008;
+      --color-brand-stripe-line: #8890aa;
+      --color-card: #0b1841;
+      --color-card-foreground: #eef2ff;
+      --color-card-highlight: #ffffff0f;
+      --color-chart: #2cb7f5;
+      --color-chart-today: #ff8f1f;
+      --color-emphasis: #2cb7f5;
+      --color-error: #ff9cae;
+      --color-error-surface: #3a1220;
+      --color-foreground: #eef2ff;
+      --color-google: #fff;
+      --color-google-border: #747775;
+      --color-google-foreground: #1f1f1f;
+      --color-google-hover: #f2f2f2;
+      --color-google-pressed: #e3e3e3;
+      --color-link: #2cb7f5;
+      --color-muted: #060b22;
+      --color-muted-foreground: #8794bc;
+      --color-popover: #0b1841;
+      --color-popover-foreground: #eef2ff;
+      --color-primary: #ff8f1f;
+      --color-primary-edge: #b05008;
+      --color-primary-foreground: #0b1841;
+      --color-primary-pressed: #e87a12;
+      --color-qr: #0b1841;
+      --color-qr-background: #fff;
+      --color-ring: #2cb7f5;
+      --color-scene-dots: #eef2ff24;
+      --color-scene-glass: #0b1841db;
+      --color-scene-glass-edge: #eef2ff14;
+      --color-scene-glass-edge-end: #ff8f1f80;
+      --color-scene-glass-edge-start: #2cb7f58c;
+      --color-scene-glow: #2cb7f529;
+      --color-scene-halo: #2cb7f54d;
+      --color-scene-sky-a: #1554e052;
+      --color-scene-sky-b: #2cb7f52e;
+      --color-scene-sky-c: #ff8f1f29;
+      --color-secondary: #14245e;
+      --color-secondary-foreground: #2cb7f5;
+      --color-subtle-foreground: #a9b4d6;
+      --color-success: #6fd3a5;
+      --color-success-surface: #0e2a22;
+      --color-warning: #ffe08a;
+      --color-warning-surface: #2a2410;
+      --shadow-card-hover: 0px 1px 2px #00000030, 0px 14px 32px -18px #000000a1;
+      --shadow-menu: 0px 1px 2px #00000030, 0px 16px 32px -16px #000000a1;
+    }
+
+    /* Solo en el navegador, para el catálogo: la lista entera de los tokens.
+       Sin el archivo de la letra, cae a la del sistema, como la web, y no a la
+       de fábrica del navegador. En el teléfono queda el nombre solo de arriba. */
+    @variant web {
+      --default-font-family: "Geist", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+      --default-mono-font-family: "Geist Mono", ui-monospace, "Menlo", monospace;
+      --font-google: "Google Sans", "Roboto", "Geist", system-ui, sans-serif;
+      --font-grotesk: "Space Grotesk", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, "Menlo", monospace;
+      --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+      --font-space-mono: "Space Mono", ui-monospace, "Menlo", monospace;
+    }
+  }
+}
