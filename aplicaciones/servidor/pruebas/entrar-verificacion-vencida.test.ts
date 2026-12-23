@@ -2,13 +2,15 @@
 // sesión. La ya usada la prueba entrar.test.ts; aquí, la que pasó sus 10 minutos
 // sin usarse (alguien dejó la pestaña de Google abierta y volvió después).
 // Va en un archivo aparte, y por el servidor entero, para que la prueba falle si
-// cualquier capa (Better Auth, el adaptador o la tabla) deja de mirar el plazo.
+// cualquier capa deja de mirar el plazo. Desde R32 la verificación viaja cifrada
+// en una cookie y no en la base: la prueba adelanta el reloj.
 
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   COOKIE,
+  COOKIE_DE_LA_ENTRADA,
   Navegador,
   ORIGEN,
   perfil,
@@ -63,34 +65,32 @@ async function empezar(correo: string, perfilDeGoogle: ReturnType<typeof perfil>
   return { n, volver };
 }
 
+/** Adelanta el reloj: todo lo que mira la hora (el servidor, el Google falso) ve la misma. */
+const pasanMinutos = (minutos: number) => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + minutos * 60_000 });
+  onTestFinished(() => void vi.useRealTimers());
+};
+
 describe("RF-TAL-01: una verificación de entrada vencida no abre la sesión", () => {
-  it("RF-TAL-01: la verificación vigente abre la sesión (control) y la que venció no la abre ni crea la cuenta", async () => {
-    // Control: el mismo camino, sin dejar vencer la verificación, sí entra.
-    // Sin este control, la prueba de abajo pasaría también si la entrada
-    // estuviera rota por cualquier otro motivo.
+  it("RF-TAL-01: a los 9 minutos de empezar, quien vuelve de Google entra", async () => {
+    // Es también el control de la de abajo: el mismo camino, con el reloj
+    // adelantado, entra si no venció. Sin él, la otra pasaría también si la
+    // entrada estuviera rota por cualquier otro motivo.
     const vigente = perfil();
     const a = await empezar(vigente.email, vigente);
+    pasanMinutos(9);
     await a.volver();
     expect(a.n.cookies.has(COOKIE)).toBe(true);
     expect(await contar("from control.sesion")).toBe(1);
+  });
 
-    // La que venció: pasaron 11 minutos entre pedir la entrada y volver de
-    // Google. Better Auth mira el plazo que lleva el valor guardado (su
-    // «expiresAt», en milisegundos), y la base guarda el mismo plazo en
-    // vence_en: la prueba corre los dos hacia atrás, como lo haría el reloj.
+  it("RF-TAL-01: a los 11 minutos no abre la sesión ni crea la cuenta, aunque la cookie siga puesta", async () => {
     const vencida = perfil();
     const b = await empezar(vencida.email, vencida);
-    expect(await contar("from control.verificacion where estado = 'activo'")).toBe(1);
-    await comoDueno(() =>
-      s.pg.query(
-        `update control.verificacion
-            set vence_en = vence_en - interval '11 minutes',
-                valor = (valor::jsonb || jsonb_build_object(
-                  'expiresAt', ((valor::jsonb ->> 'expiresAt')::bigint - 660000))
-                )::text
-          where estado = 'activo'`,
-      ),
-    );
+    pasanMinutos(11);
+    // Un navegador ya la habría soltado a los 10 (Max-Age). El plazo va también
+    // adentro, cifrado: guardarla a mano no lo alarga.
+    expect(b.n.cookies.has(COOKIE_DE_LA_ENTRADA)).toBe(true);
     const regreso = await b.volver();
 
     // No abre sesión: ni cookie de la sesión en el navegador ni en la respuesta.
@@ -100,11 +100,13 @@ describe("RF-TAL-01: una verificación de entrada vencida no abre la sesión", (
         .getSetCookie()
         .some((c) => c.startsWith(`${COOKIE}=`) && !c.startsWith(`${COOKIE}=;`)),
     ).toBe(false);
-    // Y el regreso sigue yendo al origen de Talento, nunca a otro sitio.
-    expect(new URL(regreso.headers.get("location") ?? "", ORIGEN).origin).toBe(ORIGEN);
-    // No nació la cuenta de la segunda persona ni quedó una segunda sesión.
-    expect(await contar("from control.sesion")).toBe(1);
-    expect(await contar("from control.cuenta")).toBe(1);
+    // Vuelve a entrar, en el origen de Talento, con el código de una entrada que ya no vale.
+    const ubicacion = new URL(regreso.headers.get("location") ?? "", ORIGEN);
+    expect(ubicacion.origin).toBe(ORIGEN);
+    expect(ubicacion.searchParams.get("error")).toBe("state_mismatch");
+    // No nació la cuenta ni ninguna sesión.
+    expect(await contar("from control.sesion")).toBe(0);
+    expect(await contar("from control.cuenta")).toBe(0);
     // Y sin sesión, lo privado sigue cerrado para ese navegador.
     expect((await b.n.pedir("/api/cuenta")).status).toBe(401);
   });

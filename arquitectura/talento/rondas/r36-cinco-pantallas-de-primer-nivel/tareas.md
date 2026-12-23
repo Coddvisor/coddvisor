@@ -21,23 +21,23 @@ T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
   cinco pantallas del lienzo. Necesita: T2. Cumple: EX-08, EX-17.
   Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada.
   (hecha por FA, 2026-12-23)
-- [ ] T4 Las medidas nuevas: el ancho común, el separador de la franja y el
+- [x] T4 Las medidas nuevas: el ancho común, el separador de la franja y el
   ancho del campo del RUC. Cumple: EX-17.
-  Hecho cuando: `marca.test.ts` pasa con las tres medidas.
-- [ ] T5 `Boton` discreto, con su prueba primero. «Volver» del encabezado y
+  Hecho cuando: `marca.test.ts` pasa con las tres medidas. (hecha por FA, 2026-12-23)
+- [x] T5 `Boton` discreto, con su prueba primero. «Volver» del encabezado y
   el libro del pie lo usan. Cumple: EX-18, EX-08.
   Hecho cuando: en `componentes.test.tsx` mide 48 px, lleva ícono y no
-  subraya.
-- [ ] T6 La portada: baja, alta, con persona y con la franja al pie.
+  subraya. (hecha por FA, 2026-12-23)
+- [x] T6 La portada: baja, alta, con persona y con la franja al pie.
   Necesita: T4, T5. Cumple: RF-TAL-19, EX-08, EX-17.
-  Hecho cuando: `encabezado.e2e.ts` ve los siete tonos en claro y en oscuro.
-- [ ] T7 `Cifra` con partes, para el sueldo. Cumple: EX-08.
-  Hecho cuando: un monto de nueve cifras no se sale a 320 px, en su prueba.
-- [ ] T8 `ListaDeFilas` de acceso, con ícono y flecha. Cumple: EX-08, EX-18.
-  Hecho cuando: su prueba toca cualquier punto de la fila y navega.
-- [ ] T9 El ancho `comun` y la portada puesta por la página. Necesita: T6.
+  Hecho cuando: `encabezado.e2e.ts` ve los siete tonos en claro y en oscuro. (hecha por FA, 2026-12-23)
+- [x] T7 `Cifra` con partes, para el sueldo. Cumple: EX-08.
+  Hecho cuando: un monto de nueve cifras no se sale a 320 px, en su prueba. (hecha por FA, 2026-12-23)
+- [x] T8 `ListaDeFilas` de acceso, con ícono y flecha. Cumple: EX-08, EX-18.
+  Hecho cuando: su prueba toca cualquier punto de la fila y navega. (hecha por FA, 2026-12-23)
+- [x] T9 El ancho `comun` y la portada puesta por la página. Necesita: T6.
   Cumple: EX-26, RF-TAL-19.
-  Hecho cuando: `marco-en-todas-las-rutas.e2e.ts` y `menu.test.ts` pasan.
+  Hecho cuando: `marco-en-todas-las-rutas.e2e.ts` y `menu.test.ts` pasan. (hecha por FA, 2026-12-23)
 - [ ] T10 `cinco-pantallas.e2e.ts`, como falla esperada por pantalla.
   Necesita: T9. Cumple: EX-10, EX-18.
   Hecho cuando: cada pantalla falla por el armado de hoy y por nada más.

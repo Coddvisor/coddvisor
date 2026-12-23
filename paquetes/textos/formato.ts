@@ -21,6 +21,52 @@ function agrupar(enteros: string, separador: string): string {
 /** Una letra al final del símbolo, como en un código de moneda («USD», «PEN»). */
 const TERMINA_EN_LETRA = /\p{L}$/u;
 
+/** Un pedazo de un importe ya escrito: qué es y cómo se lee. */
+export interface ParteDelImporte {
+  /** La «fraccion» lleva su separador («.00»); el «entero», los de miles («1,300»). */
+  readonly tipo: "signo" | "simbolo" | "espacio" | "entero" | "fraccion";
+  readonly texto: string;
+}
+
+/**
+ * Un importe en sus partes, en el orden en que las escribe el país, para quien muestra la
+ * cifra más grande que su moneda (EX-08). Juntas son el importe de `formatearImporte`:
+ * quien las pinta no arma el importe ni supone la moneda delante.
+ * Un monto de otra moneda que la dada es un error de quien programa.
+ */
+export function partesDelImporte(
+  importe: Dinero,
+  moneda: Moneda,
+  formato: FormatoDePais,
+): readonly ParteDelImporte[] {
+  const partes = partesParaMostrar(importe, moneda, formato.redondeo);
+  if (!partes.ok) throw new TypeError("El monto y la moneda dada no son de la misma moneda.");
+  const { negativo, enteros, fraccion } = partes.value;
+  const simbolo = formato.simbolos[moneda.codigo] ?? moneda.codigo;
+  const plantilla = negativo ? formato.importe.negativo : formato.importe.positivo;
+  // Un código pegado a la cifra se lee mal («PEN1.234,50»): se separa con un
+  // espacio de no cortar, como lo hace Intl con un código de moneda.
+  const pegado =
+    TERMINA_EN_LETRA.test(simbolo) && plantilla.includes("{simbolo}{numero}")
+      ? plantilla.replace("{simbolo}{numero}", "{simbolo} {numero}")
+      : plantilla;
+  return pegado
+    .split(/(\{simbolo\}|\{numero\}|\s+)/)
+    .filter((pedazo) => pedazo !== "")
+    .flatMap((pedazo): ParteDelImporte[] => {
+      if (pedazo === "{simbolo}") return [{ tipo: "simbolo", texto: simbolo }];
+      if (pedazo !== "{numero}")
+        return [{ tipo: pedazo.trim() === "" ? "espacio" : "signo", texto: pedazo }];
+      const entero = {
+        tipo: "entero",
+        texto: agrupar(enteros, formato.separadorDeMiles),
+      } as const;
+      return fraccion === ""
+        ? [entero]
+        : [entero, { tipo: "fraccion", texto: formato.separadorDecimal + fraccion }];
+    });
+}
+
 /**
  * Un importe como lo escribe el país: «S/ 1,234.50», «-S/ 1.01». Un negativo que
  * redondea a cero se ve sin signo. Una moneda que el formato no tiene se ve con
@@ -34,22 +80,9 @@ export function formatearImporte(
   sinDato: string,
 ): string {
   if (importe === null || importe === undefined) return sinDato;
-  const partes = partesParaMostrar(importe, moneda, formato.redondeo);
-  if (!partes.ok) throw new TypeError("El monto y la moneda dada no son de la misma moneda.");
-  const { negativo, enteros, fraccion } = partes.value;
-  const numero =
-    agrupar(enteros, formato.separadorDeMiles) +
-    (fraccion === "" ? "" : formato.separadorDecimal + fraccion);
-  const simbolo = formato.simbolos[moneda.codigo] ?? moneda.codigo;
-  const plantilla = negativo ? formato.importe.negativo : formato.importe.positivo;
-  // Un código pegado a la cifra se lee mal («PEN1.234,50»): se separa con un
-  // espacio de no cortar, como lo hace Intl con un código de moneda.
-  const pegado =
-    TERMINA_EN_LETRA.test(simbolo) && plantilla.includes("{simbolo}{numero}")
-      ? plantilla.replace("{simbolo}{numero}", "{simbolo} {numero}")
-      : plantilla;
-  // Con funciones: un símbolo con «$&» no se mezcla con la plantilla.
-  return pegado.replace("{simbolo}", () => simbolo).replace("{numero}", () => numero);
+  return partesDelImporte(importe, moneda, formato)
+    .map((p) => p.texto)
+    .join("");
 }
 
 /**

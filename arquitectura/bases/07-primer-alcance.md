@@ -143,12 +143,12 @@ días se cuentan desde el lunes 14-dic:
 - si todo el equipo trabajara solo en la ola 0, son 17 días hábiles, y queda
   completa el lunes 4-ene-2027;
 - si la ola 0 recibe la mitad, porque el mismo equipo sigue con Talento (ola 5)
-  y con los habilitadores de la ola 1, y siete funciones todavía pasan por sus
+  y con los habilitadores de la ola 1, y ocho funciones todavía pasan por sus
   fases antes del código, son 33 días hábiles: el viernes 22-ene-2027.
 
 (Cambio del 23-dic-2026: entra RF-NEG-15, a aprobar en su solicitud, con 29 tareas
-estimadas. Antes eran 399 tareas, unas 61 jornadas: del sábado 2-ene-2027 al miércoles
-20-ene-2027.)
+estimadas y una función más por planear. Antes eran 399 tareas, unas 61 jornadas:
+del sábado 2-ene-2027 al miércoles 20-ene-2027.)
 
 (Cambio del 21-dic-2026, al planear R21: entra RNF-PRI-06, el inventario de
 datos personales al día, y se suman las 23 tareas de R21 que nombran un código
