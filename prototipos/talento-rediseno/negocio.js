@@ -361,20 +361,39 @@
     r.querySelector('#pub-frases').innerHTML = malas.map((x) => `<div class="aviso-s">${ic('alerta')}<span>«${esc(x.f)}» puede dejar fuera a personas que sí pueden hacer el trabajo. Mejor: «${esc(x.cambio)}».</span><button type="button" class="btn btn-3 btn-chico fin" data-accion="frase-cambio" data-f="${esc(x.f)}" data-c="${esc(x.cambio)}">Cambiar</button></div>`).join('')
       + (pagos.length ? `<div class="aviso-s error">${ic('alerta')}<span><b>Un aviso no puede pedir pagos a quien postula.</b> Quite «${esc(pagos[0])}» para poder publicar.</span></div>` : '');
     const ok = (c, t) => C.estado(c ? 'ok' : 'neutro', c ? 'checkCirculo' : 'reloj', t);
-    r.querySelector('#pub-chequeo').innerHTML = [ok(b.puesto.trim(), 'El puesto'), ok(b.oficio, 'El oficio'), ok(tareas(b.funciones).length, 'Lo que hará'), ok(b.min && v >= min, 'Pago a la vista y sobre el mínimo'), ok(b.horario.trim(), 'Un horario claro'), ok(b.requisitos.length || b.noPide, 'Lo que pide'), ok(sedeElegida(b), 'Dónde se trabaja'), ok(!malas.length && !pagos.length, 'Sin frases que excluyen')].join('');
+    r.querySelector('#pub-chequeo').innerHTML = [ok(b.puesto.trim(), 'El puesto'), ok(b.oficio, 'El oficio'), ok(tareas(b.funciones).length, 'Lo que hará'), ok(b.min && min !== null && v >= min, 'Pago a la vista y sobre el mínimo'), ok(b.horario.trim(), 'Un horario claro'), ok(b.requisitos.length || b.noPide, 'Lo que pide'), ok(sedeElegida(b), 'Dónde se trabaja'), ok(!malas.length && !pagos.length, 'Sin frases que excluyen')].join('');
   }
+  /** Vuelve a un paso conservando lo marcado en rojo y lo dicho de los requisitos y del local. */
+  function volverAlPaso(n) {
+    const marcados = [...document.querySelectorAll('#form-pub [aria-invalid="true"]')].map((x) => x.id);
+    const dicho = document.getElementById('pub-reqs-aviso').innerHTML, sinLocal = document.querySelector('#pub-donde .error-campo')?.outerHTML;
+    C.E.borrador.paso = n; C.guardar(); C.render();
+    marcados.forEach((id) => document.getElementById(id)?.setAttribute('aria-invalid', 'true'));
+    document.getElementById('pub-reqs-aviso').innerHTML = dicho;
+    if (sinLocal) document.querySelector('#pub-donde .sedes-elegir')?.insertAdjacentHTML('afterend', sinLocal);
+  }
+  const PASOS_DE_PUBLICAR = [
+    ['¿Qué puesto busca?', 'Cuente qué busca y qué hará la persona. En el paso siguiente pone dónde es, el horario y el pago.'],
+    ['Dónde, horario y pago', 'El pago va siempre a la vista: así le escriben personas que ya aceptan sus condiciones.'],
+    ['Revise su aviso', 'Léalo de corrido antes de publicarlo. Puede volver atrás y cambiar lo que quiera.'],
+  ];
   C.V.publicar = () => {
     const E = C.E, b = E.borrador, p = plan(), quedan = p.publicaciones - E.usadas;
     const corrige = b.corrige ? C.aviso(b.corrige) : null;
+    // Tres pasos, uno por vez (R12, cambio del 22-dic-2026). Los tres siguen en el formulario y se ve uno: ir y
+    // volver no borra nada.
+    const paso = b.paso || 1, oculto = (n) => (n === paso ? '' : ' hidden');
+    const [pregunta, bajada] = PASOS_DE_PUBLICAR[paso - 1];
     const campo = (k, label, extra = '', ayuda = '') => `<div class="campo"><label for="pb-${k}">${label}</label><input class="entrada" id="pb-${k}" data-entrada="borr" data-k="${k}" value="${esc(b[k])}" ${extra}>${ayuda ? `<p class="ayuda">${ayuda}</p>` : ''}</div>`;
     return {
       titulo: 'Publicar un aviso', corto: 'Publicar',
       html: `<div class="pagina">
-        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a><div><h1>${corrige ? 'Corregir el aviso' : 'Publicar un aviso'}</h1><p class="enc__bajada">${corrige ? `${C.frase(corrige.corregirHasta, { hoy: 'Publíquelo hoy y no gasta una publicación.', otro: (f) => `Publíquelo antes del ${f} y no gasta una publicación.` })} ${C.frase(corrige.vence, { hoy: 'Sigue venciendo hoy.', otro: (f) => `Sigue venciendo el ${f}.` })}` : 'Tres pasos en una pantalla. A la derecha ve el aviso como lo verán.'}</p></div></div>
+        <div class="enc"><a class="volver" href="#mis-avisos">${ic('izq', 'ic-16')}Mis avisos</a>
+          <div class="pasos-pub"><span aria-hidden="true">${[1, 2, 3].map((n) => `<i${n <= paso ? ' class="h"' : ''}></i>`).join('')}</span><p class="chico medio">Paso ${paso} de 3</p></div>
+          <div><h1 class="rotulo-pub">${corrige ? 'Corregir el aviso' : 'Publicar un aviso'}</h1><h2 class="pregunta-pub" id="pub-pregunta" tabindex="-1">${pregunta}</h2><p class="enc__bajada">${corrige ? `${C.frase(corrige.corregirHasta, { hoy: 'Publíquelo hoy y no gasta una publicación.', otro: (f) => `Publíquelo antes del ${f} y no gasta una publicación.` })} ${C.frase(corrige.vence, { hoy: 'Sigue venciendo hoy.', otro: (f) => `Sigue venciendo el ${f}.` })}` : bajada}</p></div></div>
         <div class="dos-col">
           <form id="form-pub" class="bloque" data-enviar="publicar" novalidate>
-            <section class="tarjeta paso">
-              <div class="paso__enc"><span class="paso__num">1</span><h2>El trabajo</h2></div>
+            <section class="tarjeta paso"${oculto(1)}>
               ${campo('puesto', 'Nombre del puesto', `maxlength="120" list="pb-lista" placeholder="Por ejemplo: Ayudante de panadería" autocomplete="off"`)}<datalist id="pb-lista">${[...D.masPedidos, 'Ayudante de panadería'].map((x) => `<option value="${x}">`).join('')}</datalist>
               <div class="campo"><label for="pb-oficio">Oficio</label><select class="entrada" id="pb-oficio" data-cambio="borr-oficio"><option value="">Elija el oficio</option>${[...D.cv.oficios, D.cv.otro].map((o) => `<option value="${o.v}"${o.v === b.oficio ? ' selected' : ''}>${o.t}</option>`).join('')}</select></div>
               ${campo('turno', 'Turno o detalle <span class="suave">(opcional)</span>', 'placeholder="Por ejemplo: turno de madrugada"')}
@@ -393,8 +412,13 @@
               <div class="campo"><span class="rotulo-campo">Preguntas para quien postula <span class="suave">(opcional)</span></span>
                 ${[0, 1].map((i) => `<label class="oculto" for="pb-pq${i}">Pregunta ${i + 1}</label><input class="entrada" id="pb-pq${i}" data-entrada="borr-pregunta" data-i="${i}" value="${esc(b.preguntas[i] || '')}" placeholder="${i ? 'Otra pregunta' : 'Por ejemplo: ¿Puede llegar a las 4:00?'}">`).join('')}</div>
             </section>
-            <section class="tarjeta paso">
-              <div class="paso__enc"><span class="paso__num">2</span><h2>El pago y el horario</h2></div>
+            <section class="tarjeta paso"${oculto(2)}>
+              ${dondeSeTrabaja(b)}
+              <div class="rejilla-2">
+                <div class="campo"><label for="pb-mod">Modalidad</label><select class="entrada" id="pb-mod" data-cambio="borr-select" data-k="modalidad">${['Presencial', 'Híbrido', 'Remoto'].map((x) => `<option${x === (b.modalidad || 'Presencial') ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+              </div>
+            </section>
+            <section class="tarjeta paso"${oculto(2)}>
               <div class="campo"><span class="rotulo-campo">Cómo paga</span>${C.pildoras('por', [{ v: 'mes', t: 'Al mes' }, { v: 'dia', t: 'Por día' }, { v: 'hora', t: 'Por hora' }], b.por, { leyenda: 'Cómo paga', cambio: 'borr-radio' })}</div>
               <div class="rejilla-2">
                 ${campo('horasSemana', 'Horas por semana', 'inputmode="numeric" maxlength="3"', 'Sume las horas de toda la semana, por ejemplo 48.')}
@@ -409,26 +433,23 @@
               ${campo('horario', 'Horario', 'placeholder="Por ejemplo: de 4:00 a 12:00, de lunes a sábado"')}
               <label class="casilla"><input type="checkbox" data-cambio="borr-check" data-k="noche"${b.noche ? ' checked' : ''}><span>Es de noche, entre las 22:00 y las 6:00<br><span class="chico suave">La ley pide 35 % más sobre el mínimo.</span></span></label>
             </section>
-            <section class="tarjeta paso">
-              <div class="paso__enc"><span class="paso__num">3</span><h2>Lo que ofrece y dónde</h2></div>
+            <section class="tarjeta paso"${oculto(2)}>
               <div class="campo"><span class="rotulo-campo">Además del sueldo <span class="suave">(opcional)</span></span><p class="ayuda">Toque lo que da en este puesto. Se muestra junto al pago.</p>
                 <div class="fichas" id="pb-bens">${[...new Set([...D.beneficiosComunes, ...b.beneficios])].map((x) => `<button type="button" class="ficha-t" data-accion="ben-toggle" data-v="${esc(x)}" aria-pressed="${b.beneficios.includes(x)}">${esc(x)}</button>`).join('')}</div>
                 <div class="chat__escribir"><label class="oculto" for="pb-ben-nuevo">Otro beneficio</label><input class="entrada" id="pb-ben-nuevo" placeholder="Otro, por ejemplo: descuento en el pan"><button type="button" class="btn btn-3" data-accion="ben-agregar">${ic('mas')}Agregar</button></div></div>
-              ${dondeSeTrabaja(b)}
-              <div class="rejilla-2">
-                <div class="campo"><label for="pb-mod">Modalidad</label><select class="entrada" id="pb-mod" data-cambio="borr-select" data-k="modalidad">${['Presencial', 'Híbrido', 'Remoto'].map((x) => `<option${x === (b.modalidad || 'Presencial') ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
-              </div>
-              <div id="pub-frases" class="bloque" style="gap:8px"></div>
-              <div class="aviso-s info">${ic('reloj')}<span>Tiene ${D.plazoRespuesta} días para responder a cada postulante. Si no lo hace, la postulación se cierra sola y se lo decimos a la persona.</span></div>
             </section>
+            <section class="tarjeta paso"${oculto(3)}>
+              <div class="aviso-s info">${ic('reloj')}<span>Tiene ${D.plazoRespuesta} días para responder a cada postulante. Si no lo hace, la postulación se cierra sola y se lo decimos a la persona.</span></div>
+              <p class="chico medio">${corrige ? 'Es una corrección: no gasta una publicación.' : quedan > 0 ? `Le quedan ${quedan} ${quedan === 1 ? 'publicación' : 'publicaciones'} ${p.precio ? 'de su plan' : 'gratis'} en diciembre.` : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
+            </section>
+            <div id="pub-frases" class="bloque" style="gap:8px"></div>
+            <button class="btn btn-3 btn-ancho" type="button" data-accion="borrador-guardar">Guardar borrador</button>
+            <div id="pub-error" role="alert"></div>
+            <div class="botones-pub">${paso > 1 ? `<button class="btn btn-3" type="button" data-accion="pub-paso" data-paso="${paso - 1}">Atrás</button>` : ''}${paso < 3 ? `<button class="btn btn-1" type="button" data-accion="pub-paso" data-paso="${paso + 1}">${paso === 1 ? 'Siguiente: dónde, horario y pago' : 'Siguiente: revisar'}</button>` : `<button class="btn btn-1" type="submit" form="form-pub">${corrige ? 'Publicar la corrección' : 'Publicar el aviso'}</button>`}</div>
           </form>
           <aside class="pegado">
             <section class="tarjeta bloque"><h3>Así se verá</h3><div id="pub-prev" inert></div></section>
-            <section class="tarjeta bloque"><h3>Antes de publicar</h3><div class="lista-chequeo" id="pub-chequeo"></div>
-              <p class="chico medio">${corrige ? 'Es una corrección: no gasta una publicación.' : quedan > 0 ? `Le quedan ${quedan} ${quedan === 1 ? 'publicación' : 'publicaciones'} ${p.precio ? 'de su plan' : 'gratis'} en diciembre.` : `Ya usó las ${p.publicaciones} de diciembre. Esta cuesta ${soles(D.publicacionSuelta)}.`}</p>
-              <div id="pub-error" role="alert"></div>
-              <button class="btn btn-1 btn-ancho" type="submit" form="form-pub">${corrige ? 'Publicar la corrección' : 'Publicar el aviso'}</button>
-              <button class="btn btn-3 btn-ancho" type="button" data-accion="borrador-guardar">Guardar borrador</button></section>
+            <section class="tarjeta bloque"><h3>Antes de publicar</h3><div class="lista-chequeo" id="pub-chequeo"></div></section>
           </aside>
         </div></div>`,
       despues: actualizarPublicar,
@@ -1055,6 +1076,12 @@
       C.toast('Cambiado.');
     },
     'ben-toggle': (el) => { const b = C.E.borrador, v = el.dataset.v, i = b.beneficios.indexOf(v); if (i >= 0) b.beneficios.splice(i, 1); else b.beneficios.push(v); el.setAttribute('aria-pressed', i < 0); actualizarPublicar(); C.guardar(); },
+    // Del paso 1 no se pasa sin el puesto; lo demás se revisa al publicar, que vuelve al paso de lo que falta.
+    'pub-paso': (el) => {
+      const b = C.E.borrador, n = +el.dataset.paso, puesto = document.getElementById('pb-puesto');
+      if (n === 2 && !b.puesto.trim()) { puesto.setAttribute('aria-invalid', 'true'); puesto.focus(); return; }
+      b.paso = n; C.guardar(); C.render(); window.scrollTo(0, 0); document.getElementById('pub-pregunta')?.focus({ preventScroll: true });
+    },
     'ben-agregar': () => {
       const inp = document.getElementById('pb-ben-nuevo'), v = inp.value.trim(); if (!v) { inp.focus(); return; }
       const b = C.E.borrador; if (!b.beneficios.includes(v)) b.beneficios.push(v);
@@ -1293,6 +1320,8 @@
     },
     publicar: (f) => {
       const E = C.E, b = E.borrador, errores = [];
+      // «Ir» en un campo hace lo del botón de su paso: solo el último publica.
+      if ((b.paso || 1) < 3) { C.A['pub-paso']({ dataset: { paso: (b.paso || 1) + 1 } }); return; }
       document.getElementById('pub-error').innerHTML = '';
       const marcar = (id) => { const i = document.getElementById(id); i?.setAttribute('aria-invalid', 'true'); errores.push(i); };
       if (!b.puesto.trim()) marcar('pb-puesto');
@@ -1309,7 +1338,13 @@
         if (!document.querySelector('#pub-donde .error-campo')) document.querySelector('#pub-donde .sedes-elegir').insertAdjacentHTML('afterend', `<p class="error-campo">${ic('alerta', 'ic-16')}Elija el local donde se trabajará.</p>`);
       }
       if (PEDIDOS(`${b.puesto} ${b.turno} ${b.extra} ${b.preguntas.join(' ')}`).length) marcar('pb-extra');
-      if (errores.length) { errores[0]?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return; }
+      if (errores.length) {
+        // Se vuelve al paso de lo primero que falta, sin dibujar otra vez: lo marcado sigue marcado.
+        const donde = document.getElementById('pb-puesto').closest('section').contains(errores[0]) ? 1 : 2;
+        const primero = errores[0]?.id;
+        volverAlPaso(donde);
+        document.getElementById(primero)?.focus(); C.toast('Revise lo marcado en rojo antes de publicar.', { icono: 'alerta' }); return;
+      }
       const corrige = b.corrige && C.aviso(b.corrige);
       if (corrige && corrige.estado === 'corrigiendo') { publicarCorreccion(corrige); return; }
       // R29 (RF-TAL-04): un RUC bien escrito que no está en la lista de la SUNAT. El enlace, solo si todavía lo puede corregir.
@@ -1388,7 +1423,7 @@
       decidir: ['¿Las notas privadas las ve todo el equipo o solo quien las escribe?'],
     },
     publicar: {
-      mejora: ['Una sola pantalla en tres pasos, con el aviso armándose a la derecha mientras escribe.', 'El resumen, las tareas y los beneficios se escriben aquí y salen igual en el aviso.'],
+      mejora: ['Tres pasos, uno por vez, como en producción: qué puesto busca; dónde, horario y pago; y revisar. El aviso se arma a la derecha mientras escribe.', 'El resumen, las tareas y los beneficios se escriben aquí y salen igual en el aviso.'],
       nuevo: ['Elegir el local donde se trabajará: con dos o más, ninguno viene marcado. Se puede sumar otro ahí mismo sin perder lo escrito.', 'El sueldo de referencia de la zona.', 'El mínimo legal se calcula solo, como en producción: por mes, por día y por hora; con 4 horas o más al día en promedio, también lo del mes; y de noche.', 'La revisión de frases que excluyen, con su cambio sugerido.', 'Freno a cualquier pedido de pago a quien postula.', 'Si se acabaron las publicaciones, ofrece pagar solo esa o cambiar de plan.', 'RF-TAL-04 (R29): con un RUC que no está en la lista de la SUNAT no se publica, y el mensaje lleva a corregirlo si todavía puede. Se ve en Pantallas, «Publicar con un RUC que no figura».'],
       decidir: ['Las frases que se frenan: las confirma un abogado antes de salir.'],
     },
