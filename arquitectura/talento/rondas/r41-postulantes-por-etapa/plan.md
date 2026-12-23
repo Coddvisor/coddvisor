@@ -1,4 +1,4 @@
-# Plan de R40 Postulantes por etapa
+# Plan de R41 Postulantes por etapa
 
 Autor: FA
 Fecha: 2026-12-23
@@ -12,15 +12,15 @@ nada baja al teléfono y nada toca dinero.
 
 | Qué | Dónde | Cumple |
 |---|---|---|
-| `empleo.etapa_de_postulacion` y `empleo.postulaciones_con_etapa`, internas: la etapa y las filas que el negocio ve | `paquetes/base/migraciones-talento-comunidad/` | RF-TAL-48, RF-TAL-21 |
-| `empleo.postulaciones_del_aviso` suma `p_etapa` (optativo) y devuelve además `etapa`, `nombre` y `se_puede_responder` | La misma migración | RF-TAL-10, RF-TAL-48 |
-| `empleo.postulantes_por_etapa`: las primeras de cada etapa y cuántas son | La misma migración | RF-TAL-48 |
-| `empleo.seguimiento_de_postulacion` suma los toques posibles y sus motivos | Otra migración | RF-TAL-12, RF-TAL-48 |
-| Los contratos y las rutas (abajo) | `modulos/empleo/contratos/`, `modulos/empleo/servidor/` | RF-TAL-10, RF-TAL-12, RF-TAL-48 |
+| `empleo.etapa_de_postulacion` y `empleo.postulaciones_con_etapa`, internas: la etapa y las filas que el negocio ve | `paquetes/base/migraciones-talento-comunidad/` | RF-TAL-49, RF-TAL-21 |
+| `empleo.postulaciones_del_aviso` suma `p_etapa` (optativo) y devuelve además `etapa`, `nombre` y `se_puede_responder` | La misma migración | RF-TAL-10, RF-TAL-49 |
+| `empleo.postulantes_por_etapa`: las primeras de cada etapa y cuántas son | La misma migración | RF-TAL-49 |
+| `empleo.seguimiento_de_postulacion` suma los toques posibles y sus motivos | Otra migración | RF-TAL-12, RF-TAL-49 |
+| Los contratos y las rutas (abajo) | `modulos/empleo/contratos/`, `modulos/empleo/servidor/` | RF-TAL-10, RF-TAL-12, RF-TAL-49 |
 | `Pestanas` y `Tablero`, con sus historias. `Tablero` solo acomoda: cada columna es una `ListaDeFilas` | `paquetes/ui-web`, `paquetes/ui-recetas` | EX-08, EX-18 |
-| Las columnas, la lista por etapa y «Responder» | `aplicaciones/talento/src/rutas/postulaciones.tsx` y sus piezas | RF-TAL-48, EX-04, EX-08 |
-| «Postulantes» en el menú y la página `/postulantes` | `aplicaciones/talento/src/menu.ts` y su ruta | RF-TAL-48, EX-22 |
-| La maqueta al día, los textos y la página del módulo | `prototipos/talento-rediseno/`, `talento.json`, `arquitectura/modulos/empleo.md` | RF-TAL-48, EX-22 |
+| Las columnas, la lista por etapa y «Responder» | `aplicaciones/talento/src/rutas/postulaciones.tsx` y sus piezas | RF-TAL-49, EX-04, EX-08 |
+| «Postulantes» en el menú y la página `/postulantes` | `aplicaciones/talento/src/menu.ts` y su ruta | RF-TAL-49, EX-22 |
+| La maqueta al día, los textos y la página del módulo | `prototipos/talento-rediseno/`, `talento.json`, `arquitectura/modulos/empleo.md` | RF-TAL-49, EX-22 |
 
 | Ruta | Devuelve |
 |---|---|

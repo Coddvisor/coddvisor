@@ -1,8 +1,8 @@
-# R40 Postulantes por etapa
+# R41 Postulantes por etapa
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-48, RF-TAL-10, RF-TAL-12, RF-TAL-21, EX-04, EX-08, EX-18, EX-22
+Cumple: RF-TAL-49, RF-TAL-10, RF-TAL-12, RF-TAL-21, EX-04, EX-08, EX-18, EX-22
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -86,7 +86,7 @@ el 23-dic-2026.
 
 ## Lo que cumple
 
-- RF-TAL-48, nuevo: las etapas, sus cantidades y responder desde la tarjeta.
+- RF-TAL-49, nuevo: las etapas, sus cantidades y responder desde la tarjeta.
 - RF-TAL-10: cambia. La lista entrega el nombre de quien el negocio ya abrió, y
   de nadie más.
 - RF-TAL-12: los mismos toques, con sus mismas reglas.

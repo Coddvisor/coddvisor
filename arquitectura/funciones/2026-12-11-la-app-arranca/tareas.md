@@ -87,8 +87,8 @@ código.
 
 ## S4, el iPhone arranca solo
 
-- [ ] T32 El flujo `app-iphone.yml` arranca también en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato, sin ser una revisión obligatoria. No toca código. Necesita: T14. Cumple: RNF-PRO-08.
-  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, exige que cada ruta exista y que el programa que corre, con todo lo que lee, esté entre ellas, y en la solicitud S4 el flujo arranca solo.
+- [x] T32 El flujo `app-iphone.yml` arranca también en la solicitud que cambia la carpeta de la app, sus versiones, el propio flujo o el programa que corre los flujos en el aparato, sin ser una revisión obligatoria. No toca código. Necesita: T14. Cumple: RNF-PRO-08.
+  Hecho cuando: la prueba que lee el flujo fija su bloque «on:» entero, exige que cada ruta exista y que el programa que corre, con todo lo que lee, esté entre ellas, y en la solicitud S4 el flujo arranca solo. (hecha por DR, 2026-12-22)
 
 ## S5, la LEEME
 
@@ -107,5 +107,5 @@ código.
   Hecho cuando: la prueba de las reglas de «ignore» pasa, y falla sin cada regla, con una regla sin tipos y con una que nombra versiones. (hecha por DR, 2026-12-23)
 - [x] T38 `herramientas/LEEME.md`, el comentario del catálogo y los del archivo de Dependabot dicen cómo llegan las versiones nuevas. Necesita: T36, T37. Cumple: EX-19.
   Hecho cuando: lo dicen, y la revisión de reglas del proyecto no encuentra nada. (hecha por DR, 2026-12-23)
-- [ ] T39 La primera corrida de Dependabot con las reglas nuevas, que arranca al unir S6. Se marca en una solicitud aparte, después de unir S6. Si la corrida sale distinta, esa solicitud dice qué pasó, y el arreglo va en su propio cambio. Necesita: T36, T37. Cumple: EX-19.
-  Hecho cuando: en GitHub, su registro no saca ningún paquete del grupo de Expo ni ofrece otra línea; lo que ofrece de Expo llega en una sola solicitud; y esa solicitud pasa la prueba del catálogo, o la prueba dice qué paquete no coincide.
+- [x] T39 La primera corrida de Dependabot con las reglas nuevas, que arranca al unir S6. Se marca en una solicitud aparte, después de unir S6. Si la corrida sale distinta, esa solicitud dice qué pasó, y el arreglo va en su propio cambio. Necesita: T36, T37. Cumple: EX-19.
+  Hecho cuando: en GitHub, su registro no saca ningún paquete del grupo de Expo ni ofrece otra línea; lo que ofrece de Expo llega en una sola solicitud; y esa solicitud pasa la prueba del catálogo, o la prueba dice qué paquete no coincide. (hecha por DR, 2026-12-23)

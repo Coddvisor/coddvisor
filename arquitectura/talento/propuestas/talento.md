@@ -732,7 +732,7 @@ requerimiento:
 - **El negocio:**
   - el inicio con «Por resolver»;
   - las cifras de Mis avisos;
-  - las pestañas y las columnas por etapa de Postulantes (las toma R40, desde el
+  - las pestañas y las columnas por etapa de Postulantes (las toma R41, desde el
     23-dic-2026);
   - Planes y pagos;
   - Mi negocio;
