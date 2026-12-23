@@ -10,7 +10,8 @@
 // cuenta (o la acción, para quien no entró). A la derecha de la cabecera, la acción, secundaria (EX-10),
 // y la cuenta, con sus iniciales, que abre su menú.
 import { boton, marco } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { BotonEnlace } from "./Boton.tsx";
 import { Iniciales } from "./Iniciales.tsx";
 import { ProveedorDeMensajes } from "./MensajePasajero.tsx";
 import { type ElementoDelMenu, Menu } from "./Menu.tsx";
@@ -21,6 +22,11 @@ export interface EnlaceDelPie {
   readonly href: string;
   /** Su ícono, decorativo, como el del libro de reclamaciones. */
   readonly icono?: ReactNode;
+}
+
+/** En el pie del Marco cada enlace es un botón discreto, así que lleva su ícono (EX-18, R36). */
+export interface EnlaceDelPieDelMarco extends EnlaceDelPie {
+  readonly icono: ReactElement;
 }
 
 /** Una pestaña del menú del lado. */
@@ -66,7 +72,7 @@ export interface PropsDelMarco {
   /** El logotipo horizontal para fondo oscuro, que reemplaza al gato y al nombre desde la tableta. */
   readonly logotipo?: string | undefined;
   readonly hrefInicio: string;
-  readonly enlacesDelPie: readonly EnlaceDelPie[];
+  readonly enlacesDelPie: readonly EnlaceDelPieDelMarco[];
   /** El nombre del menú para quien no lo ve: «Menú». */
   readonly nombreDelMenu?: string | undefined;
   /** El menú del lado donde está la persona. */
@@ -169,10 +175,9 @@ export function Marco({
           <footer data-tema="oscuro" className={s.pie()}>
             <div className={s.pieDentro()}>
               {enlacesDelPie.map((e) => (
-                <a key={e.href} href={e.href} className={s.enlacePie()}>
-                  {e.icono}
+                <BotonEnlace key={e.href} href={e.href} intent="discreto" icono={e.icono}>
                   {e.texto}
-                </a>
+                </BotonEnlace>
               ))}
             </div>
           </footer>

@@ -16,6 +16,7 @@ import {
   BarraDeAccion,
   BarraDeAvance,
   Boton,
+  BotonEnlace,
   CampoDeTexto,
   Casilla,
   Cifra,
@@ -28,7 +29,9 @@ import {
   Encabezado,
   GrupoDeCasillas,
   IconoEntrar,
+  IconoLibro,
   IconoMaletin,
+  IconoSalir,
   Iniciales,
   LineaDeTiempo,
   ListaDeDatos,
@@ -53,6 +56,37 @@ import { esClicSimple } from "../src/navegacion.tsx";
 
 const html = (nodo: React.ReactNode) => renderToStaticMarkup(nodo);
 
+/** Lo que hace discreto a un botón o a un enlace (EX-18, R36): 48 px de alto, su ícono y nada de subrayado. */
+function esDiscreto(h: string, palabra: string) {
+  const control = new RegExp(`<(a|button)[^>]*>(?:(?!</\\1>).)*${palabra}</\\1>`, "s").exec(h)?.[0];
+  assert.isString(control, `no hay un botón ni un enlace «${palabra}»`);
+  const clases = (/class="([^"]*)"/.exec(control as string)?.[1] ?? "")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&gt;", ">")
+    .split(/\s+/);
+  assert.include(clases, "min-h-control", palabra);
+  assert.include(clases, "no-underline", palabra);
+  assert.notMatch(clases.join(" "), /(?:^|[\s:])underline(?:\s|$)/, palabra);
+  assert.include(clases, "[&>svg]:size-icon-md", palabra);
+  assert.match(control as string, /^<[^>]+><svg[^>]*aria-hidden="true"/, `${palabra}: su ícono`);
+}
+
+/** Las etiquetas de una pantalla que piden el botón discreto y no le dan su ícono. */
+function discretosSinIcono(fuente: string): string[] {
+  return [...fuente.matchAll(/<[A-Z]\w*(?=\s)/g)].flatMap((m) => {
+    // La etiqueta termina en el primer «>» que no está dentro de unas llaves.
+    let llaves = 0;
+    let fin = m.index;
+    for (; fin < fuente.length; fin++) {
+      if (fuente[fin] === "{") llaves++;
+      else if (fuente[fin] === "}") llaves--;
+      else if (fuente[fin] === ">" && llaves === 0) break;
+    }
+    const etiqueta = fuente.slice(m.index, fin + 1);
+    return /\sintent="discreto"/.test(etiqueta) && !/\sicono=/.test(etiqueta) ? [etiqueta] : [];
+  });
+}
+
 describe("ui-web: los componentes del catálogo", () => {
   it("RF-TAL-19: el Marco dice el nombre completo, la línea fija y el enlace al libro, en sus regiones", () => {
     const h = html(
@@ -61,7 +95,13 @@ describe("ui-web: los componentes del catálogo", () => {
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
         textoSaltar="Ir al contenido"
         hrefInicio="/"
-        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "https://libro.example/" }]}
+        enlacesDelPie={[
+          {
+            texto: "Libro de reclamaciones",
+            href: "https://libro.example/",
+            icono: <IconoLibro />,
+          },
+        ]}
       >
         <Titulo>Inicio</Titulo>
       </Marco>,
@@ -69,7 +109,10 @@ describe("ui-web: los componentes del catálogo", () => {
     // Los dos en la cabecera; desde R12, la línea privada va primero, en su fila delgada (decisión 14).
     assert.match(h, /<header[^>]*>.*Servicio privado de Coddvisor.*Coddvisor Talento.*<\/header>/s);
     assert.match(h, /<main[^>]*id="contenido"[^>]*>.*<h1[^>]*>Inicio<\/h1>/s);
-    assert.match(h, /<footer[^>]*>.*href="https:\/\/libro.example\/"[^>]*>Libro de reclamaciones/s);
+    assert.match(
+      h,
+      /<footer[^>]*>.*href="https:\/\/libro.example\/"[^>]*>.*Libro de reclamaciones/s,
+    );
   });
 
   // El marco nuevo (R12): nacieron como falla esperada en T22, y T27 les quitó la marca.
@@ -83,7 +126,13 @@ describe("ui-web: los componentes del catálogo", () => {
         lineaPrivada="Servicio privado de Coddvisor. No es del Estado."
         textoSaltar="Ir al contenido"
         hrefInicio="/"
-        enlacesDelPie={[{ texto: "Libro de reclamaciones", href: "https://libro.example/" }]}
+        enlacesDelPie={[
+          {
+            texto: "Libro de reclamaciones",
+            href: "https://libro.example/",
+            icono: <IconoLibro />,
+          },
+        ]}
       >
         {hijos}
       </Marco>,
@@ -122,6 +171,8 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<footer[^>]*data-tema="oscuro"[^>]*>.*href="https:\/\/libro.example\/"[^>]*>.*Libro de reclamaciones/s,
     );
+    // Es un botón discreto (R36): con su ícono y sin subrayado.
+    esDiscreto(/<footer.*<\/footer>/s.exec(h)?.[0] ?? "", "Libro de reclamaciones");
   });
 
   it("EX-17: bajo la cabecera va la franja, con sus siete papeles de color en orden", () => {
@@ -376,6 +427,59 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.notInclude(h, 'role="menu');
   });
 
+  it("EX-18, EX-08: el botón discreto mide 48 px, lleva su ícono y no va subrayado ni con relleno, como botón y como enlace", () => {
+    const boton = html(
+      <Boton intent="discreto" icono={<IconoSalir />}>
+        Salir de su cuenta
+      </Boton>,
+    );
+    const enlace = html(
+      <BotonEnlace intent="discreto" icono={<IconoLibro />} href="/libro">
+        Libro de reclamaciones
+      </BotonEnlace>,
+    );
+    esDiscreto(boton, "Salir de su cuenta");
+    esDiscreto(enlace, "Libro de reclamaciones");
+    for (const h of [boton, enlace]) {
+      assert.include(h, "bg-transparent");
+      // No compite con el principal ni con el tonal, y no se pinta como un enlace dentro de una frase.
+      assert.notMatch(h, /\b(?:bg-primary|bg-secondary|text-link)\b/);
+    }
+  });
+
+  it("EX-18: el botón discreto no se puede escribir sin su ícono: es lo que dice que se toca", () => {
+    // Lo frena el compilador (`tipos`): si un día dejara de hacerlo, sobraría la marca y la revisión fallaría.
+    // @ts-expect-error El discreto sin ícono no existe.
+    const sinIcono = <Boton intent="discreto">Salir</Boton>;
+    const enlaceSinIcono = (
+      // @ts-expect-error Tampoco como enlace.
+      <BotonEnlace intent="discreto" href="/libro">
+        Libro
+      </BotonEnlace>
+    );
+    assert.isObject(sinIcono);
+    assert.isObject(enlaceSinIcono);
+    // Los demás siguen con su ícono opcional.
+    assert.isObject(<Boton intent="enlace">Cancelar</Boton>);
+  });
+
+  it("EX-18: ninguna pantalla escribe un botón discreto sin su ícono, tampoco con el enlace del enrutador", () => {
+    // El enlace que envuelve el enrutador (createLink) junta las formas del botón, y el compilador ya no lo ve.
+    const APLICACIONES = join(import.meta.dirname, "..", "..", "..", "aplicaciones");
+    const faltas = readdirSync(APLICACIONES, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\bsrc\/.*\.tsx$/.test(f) && !f.includes("node_modules"))
+      .flatMap((f) =>
+        discretosSinIcono(readFileSync(join(APLICACIONES, f), "utf8")).map((e) => `${f}: ${e}`),
+      );
+    assert.deepEqual(faltas, []);
+    // Control: la revisión ve el que falta, y no se confunde con lo que hay dentro de las llaves.
+    assert.lengthOf(discretosSinIcono('<BotonALaPagina to="/" intent="discreto">Volver</B>'), 1);
+    assert.lengthOf(
+      discretosSinIcono('<Boton onClick={() => a > b} intent="discreto" icono={<I />}>Salir</B>'),
+      0,
+    );
+  });
+
   it("EX-08, EX-10: el encabezado lleva «Volver» antes del título, el título, su bajada y sus acciones", () => {
     const h = html(
       <Encabezado
@@ -389,8 +493,9 @@ describe("ui-web: los componentes del catálogo", () => {
       h,
       /<a[^>]*href="\/cuenta"[^>]*>.*Volver a su cuenta<\/a>.*<h1[^>]*>Mis avisos<\/h1>.*<p[^>]*>Lo que publicó su negocio.<\/p>/s,
     );
-    // «Volver» es un enlace: va subrayado (EX-18), con su ícono decorativo.
-    assert.match(h, /<a[^>]*class="[^"]*underline[^"]*"[^>]*><svg[^>]*aria-hidden="true"/);
+    // «Volver» es un botón discreto (R36; antes, un enlace subrayado): se reconoce por su ícono decorativo.
+    assert.match(h, /<a[^>]*href="\/cuenta"[^>]*><svg[^>]*aria-hidden="true"/);
+    esDiscreto(h, "Volver a su cuenta");
     assert.include(h, "Invitar");
     assert.notInclude(h, "data-tema");
     // Sin volver ni bajada, solo el título.

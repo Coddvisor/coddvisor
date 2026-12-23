@@ -2,7 +2,7 @@
 // de la página, su bajada y sus acciones. La acción principal, si la hay, es la única ámbar de la
 // página (EX-10): el encabezado no pinta ninguna, las recibe hechas. La portada es la de una página de
 // inicio: un bloque oscuro a todo el ancho bajo la cabecera, con el título grande.
-import { encabezado, rotulo } from "@coddvisor/ui-recetas";
+import { boton, encabezado, rotulo } from "@coddvisor/ui-recetas";
 import type { ReactNode } from "react";
 import { IconoVolver } from "./Iconos.tsx";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
@@ -34,7 +34,10 @@ export function Encabezado({
     <div data-tema={portada ? "oscuro" : undefined} className={s.raiz()}>
       <div className={s.dentro()}>
         {volver ? (
-          <EnlaceDeLaPagina href={volver.href} className={s.volver()}>
+          <EnlaceDeLaPagina
+            href={volver.href}
+            className={`${boton({ intent: "discreto" })} ${s.volver()}`}
+          >
             <IconoVolver />
             {volver.texto}
           </EnlaceDeLaPagina>

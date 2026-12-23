@@ -50,6 +50,14 @@ export const boton = tv({
         "bg-transparent text-link underline underline-offset-4 px-1",
         "enabled:hover:decoration-(length:--line-selected)",
       ],
+      // Lo que hace algo suelto y pesa poco: volver, salir, reportar, el libro del pie (EX-18, R36). Su
+      // ícono y su palabra, sin relleno ni subrayado: el subrayado queda para un enlace dentro de una
+      // frase. Sin aire a los lados y del ancho de su palabra, para que su ícono quede en el borde de lo que
+      // tiene encima y debajo, también en una columna que estira lo suyo.
+      discreto: [
+        "w-fit px-0 bg-transparent text-subtle-foreground hover:text-foreground hover:duration-(--duration-hover-in)",
+        "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
+      ],
     },
     ancho: {
       completo: "w-full",
@@ -177,11 +185,6 @@ export const marco = tv({
       "mx-auto w-full max-w-content-wide px-4 py-6 tablet:px-6 wide:px-8",
       "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-x-6",
       "text-small text-subtle-foreground",
-    ],
-    enlacePie: [
-      "inline-flex items-center gap-2 self-start min-h-control rounded-control",
-      "text-link underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
-      FOCO,
     ],
   },
   variants: {
@@ -1199,12 +1202,8 @@ export const encabezado = tv({
   slots: {
     raiz: "flex flex-col gap-2",
     dentro: "flex flex-col gap-2",
-    volver: [
-      "inline-flex items-center gap-1 self-start min-h-control -my-2 rounded-control",
-      "text-small font-medium text-muted-foreground underline underline-offset-4 [&>svg]:size-icon-sm [&>svg]:shrink-0",
-      "transition-[color] duration-(--duration-hover-out) ease-ui hover:text-foreground hover:duration-(--duration-hover-in)",
-      FOCO,
-    ],
+    // «Volver» es un botón discreto: aquí solo va su lugar.
+    volver: "-my-2",
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     titulo: "m-0 font-sans font-medium tracking-title text-foreground text-balance wrap-anywhere",
     acciones: "flex flex-col gap-2 tablet:flex-row tablet:items-center tablet:shrink-0",
