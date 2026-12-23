@@ -2,6 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-22
+Aprobó: FA, 2026-12-23
 
 Dos solicitudes de código. Se planeó con las respuestas recomendadas de las
 tres dudas de la especificación: el negocio reportado sigue como hoy hasta que
