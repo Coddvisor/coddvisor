@@ -72,7 +72,7 @@ describe("RF-TAL-07: los catálogos se piden una vez y valen un rato", () => {
 });
 
 describe("RF-TAL-07: el inicio no pregunta dos veces quién mira", () => {
-  it("RF-TAL-07: con cuenta, pide la cuenta una vez y ofrece ir a ella", async () => {
+  it("RF-TAL-07: con cuenta, pide la cuenta una vez y muestra el menú de su cuenta", async () => {
     const s = servidor();
     const { router: base } = await import("./enrutador.ts");
     const router = createRouter({
@@ -82,6 +82,6 @@ describe("RF-TAL-07: el inicio no pregunta dos veces quién mira", () => {
     await router.load();
     const html = renderToString(createElement(RouterProvider, { router }));
     expect(s.veces("/api/cuenta")).toBe(1);
-    expect(html).toContain(texto("talento.inicio.ir_a_cuenta"));
+    expect(html).toContain(texto("talento.menu.su_cuenta"));
   });
 });

@@ -84,8 +84,12 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   // 1. El inicio, sin cuenta.
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.inicio.titulo"));
-  await page.getByRole("link", { name: texto("talento.inicio.entrar") }).click();
-  await expect(page).toHaveURL(/\/entrar$/);
+  // El negocio llega desde el menú de la visita a su página y, desde ella, entra (R12, T44).
+  await page
+    .getByRole("link", { name: texto("talento.menu.para_negocios") })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/para-negocios$/);
 
   // 2. Entra con Google.
   await googleDevuelve(page, perfil);
@@ -129,13 +133,20 @@ test("RF-TAL-02: sin cuenta abre el inicio, entra con Google, abre su negocio, l
   await expect(negocio).toContainText("San Juan de Lurigancho");
   await expect(negocio).toContainText(texto("talento.cuenta.negocio_listo"));
   await page.getByRole("link", { name: texto("talento.marco.nombre") }).click();
-  await page.getByRole("link", { name: texto("talento.inicio.ir_a_cuenta") }).click();
+  await page.goto("/para-negocios");
+  // Quien ya entró no tiene a qué lado pasar: no se le ofrece volver a entrar (R12, T44).
+  const aSuCuenta = page.getByRole("link", { name: texto("talento.para_negocios.ir_a_cuenta") });
+  await expect(aSuCuenta).toBeVisible();
+  await expect(page.getByRole("link", { name: texto("talento.entrar.persona") })).toHaveCount(0);
+  await aSuCuenta.click();
   await expect(negocio).toContainText("Bodega de Prueba S.A.C.");
 
   // 6. Sale: vuelve al inicio sin cuenta, y su cuenta ya no se abre.
   await page.getByRole("button", { name: texto("talento.cuenta.salir") }).click();
   await expect(page).toHaveURL(`${ORIGEN}/`);
-  await expect(page.getByRole("link", { name: texto("talento.inicio.entrar") })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: texto("talento.menu.para_negocios") }).first(),
+  ).toBeVisible();
   await page.goto("/cuenta");
   await expect(page).toHaveURL(/\/entrar$/);
 });
