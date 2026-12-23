@@ -92,11 +92,17 @@ export interface ClienteWeb {
 }
 
 export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCliente): ClienteWeb {
-  /** La última persona y el último negocio que se supieron: ver lo pendiente, abajo. */
+  /**
+   * La última persona y el último negocio que se supieron (ver lo pendiente,
+   * abajo), y a quién desmintió el servidor con «otra persona». La desmentida no
+   * vuelve a ser la última mientras la pestaña siga diciendo que es ella.
+   */
   let ultima: EnLaPestana | null = null;
+  let desmentida: string | null = null;
   function laPestana(): EnLaPestana | null {
     const cual = pestana?.cual() ?? null;
-    ultima = cual ?? ultima;
+    if (cual?.cuenta !== desmentida) desmentida = null;
+    if (cual && desmentida === null) ultima = cual;
     return cual;
   }
 
@@ -121,6 +127,7 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     { metodo = "GET", cuerpo, sinCache = false }: OpcionesDelPedido = {},
   ): Promise<Respuesta<T>> {
     let r: Response;
+    const salioDe = laPestana();
     try {
       r = await fetch(ruta, {
         method: metodo,
@@ -139,7 +146,10 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     if (r.ok) return { ok: true, estado: r.status, datos: datos as T };
     const { clave, detalle } = (datos ?? {}) as { clave?: unknown; detalle?: unknown };
     const motivo = typeof clave === "string" ? noCoincide(clave) : null;
-    if (motivo === "otra_persona") ultima = null;
+    if (motivo === "otra_persona" && salioDe) {
+      desmentida = salioDe.cuenta;
+      if (ultima?.cuenta === desmentida) ultima = null;
+    }
     if (motivo) pestana?.alNoCoincidir(motivo);
     return {
       ok: false,
@@ -170,7 +180,9 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
   // daba otro número y quedaba escrito dos veces.
   //
   // - Si la pestaña deja de saber quién es, sigue valiendo lo último que supo: casi
-  //   siempre es la misma persona, y otro número lo haría dos veces.
+  //   siempre es la misma persona, y otro número lo haría dos veces. Ese número va
+  //   prestado: si el servidor dice que no, puede ser porque ya no sabe en qué
+  //   negocio está, y se conserva para cuando la pestaña vuelva a saberlo.
   // - Si el servidor dijo «otra persona», lo último ya no vale: quien reintenta sin
   //   que se sepa quién es no hereda el número. La anterior lo encuentra si vuelve.
   // - Lo que se intentó antes de saber quién es queda sin dueño, y es de la primera
@@ -190,8 +202,9 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     { metodo = "POST", cuerpo = {} }: OpcionesDeLaOperacion,
   ): Promise<Respuesta<T>> {
     const firma = JSON.stringify(cuerpo);
-    laPestana();
-    const suya = llave(ultima, ruta, clave);
+    const cual = laPestana();
+    const suya = llave(cual ?? ultima, ruta, clave);
+    const prestado = cual === null && ultima !== null;
     const sinDueno = llave(null, ruta, clave);
     const antes = pendientes.get(suya) ?? pendientes.get(sinDueno);
     pendientes.delete(sinDueno);
@@ -199,7 +212,8 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     pendientes.set(suya, { firma, opId });
     const r = await pedir<T>(ruta, { metodo, cuerpo: { ...cuerpo, opId } });
     // Sin saber si se hizo, el número se guarda para reintentar.
-    if (!quedoSinSaberse(r) && (r.ok || !noCoincide(r.clave))) pendientes.delete(suya);
+    const seRespondio = r.ok || (!prestado && !quedoSinSaberse(r) && !noCoincide(r.clave));
+    if (seRespondio) pendientes.delete(suya);
     return r;
   }
 

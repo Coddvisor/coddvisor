@@ -379,6 +379,25 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
     assert.lengthOf(new Set(ids), 1);
   });
 
+  it("RNF-DIS-03: y también si mientras no se sabía cuál es el servidor respondió que no", async () => {
+    const c = conPestana(null);
+    respuestas.push(sinRed(), json(404, { clave: "x.no_encontrado" }), json(201, {}));
+    const ids = await desdeCada(c, "/api/locales", [PANADERIA, null, PANADERIA]);
+    assert.lengthOf(new Set(ids), 1);
+  });
+
+  it("EX-04: si mientras no se sabía cuál es el servidor lo hizo, el número se gastó", async () => {
+    const c = conPestana(null);
+    respuestas.push(sinRed(), json(201, {}), json(201, {}));
+    const [primero, sinSaber, despues] = await desdeCada(c, "/api/locales", [
+      PANADERIA,
+      null,
+      PANADERIA,
+    ]);
+    assert.equal(sinSaber, primero);
+    assert.notEqual(despues, primero);
+  });
+
   for (const [de, ruta] of [
     ["de un negocio", "/api/mensajes/1"],
     ["de la persona", "/api/mis/postulaciones/1/mensajes"],
@@ -397,6 +416,37 @@ describe("RNF-SEG-01: la persona y el negocio de la pestaña", () => {
       const [deAna, sinSaber, deBeto] = await desdeCada(c, ruta, [PANADERIA, null, DE_BETO]);
       assert.notEqual(sinSaber, deAna);
       assert.equal(deBeto, sinSaber);
+    });
+
+    it(`RNF-SEG-01: lo ${de}, tras ese 409, tampoco lo hereda si antes salió otro pedido con la pestaña todavía a nombre de la anterior`, async () => {
+      const c = conPestana(PANADERIA);
+      respuestas.push(
+        json(409, { clave: DE_LA_PESTANA.otraPersona }),
+        json(200, {}),
+        sinRed(),
+        json(201, {}),
+      );
+      await c.operar("op", ruta, { cuerpo: { nombre: "Uno" } });
+      await c.pedir("/api/cuenta");
+      c.pestana.cual = null;
+      await c.operar("op", ruta, { cuerpo: { nombre: "Uno" } });
+      c.pestana.cual = PANADERIA;
+      await c.operar("op", ruta, { cuerpo: { nombre: "Uno" } });
+      const numeros = [0, 2, 3].map((i) => pedidos[i]?.cuerpo?.opId);
+      assert.notEqual(numeros[1], numeros[0]);
+      assert.equal(numeros[2], numeros[0]);
+    });
+
+    it(`RNF-SEG-01: lo ${de}, al olvidar las operaciones, tampoco queda a nombre de la última persona`, async () => {
+      const c = conPestana(PANADERIA);
+      respuestas.push(json(200, {}), sinRed(), json(201, {}));
+      await c.pedir("/api/cuenta");
+      c.pestana.cual = null;
+      c.olvidarOperaciones();
+      await c.operar("op", ruta, { cuerpo: { nombre: "Uno" } });
+      c.pestana.cual = DE_BETO;
+      await c.operar("op", ruta, { cuerpo: { nombre: "Uno" } });
+      assert.equal(pedidos[2]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
     });
 
     it(`EX-12: lo ${de} que quedó pendiente antes de saber quién era es de la primera persona que lo reintenta, y de nadie más`, async () => {
