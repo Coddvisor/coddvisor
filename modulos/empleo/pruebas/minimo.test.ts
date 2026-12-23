@@ -5,7 +5,7 @@ import { assert, describe, it } from "vitest";
 import { type ParametrosDelMinimo, revisarMinimo } from "../dominio/publico.ts";
 
 const PERU: ParametrosDelMinimo = {
-  monto: "1230.0000",
+  monto: "1230",
   moneda: "PEN",
   decimales: 2,
   semana: "7/30",
@@ -64,7 +64,7 @@ describe("RF-TAL-03: el mínimo, antes de publicar", () => {
     assert.isNull(revisar("1230.123", "mes", 48, 6));
     assert.isNull(revisar("1230", "quincena", 48, 6));
     assert.isNull(revisar("1230", "mes", Number.NaN, 6));
-    assert.isNull(revisar("1230", "mes", 48, 6, { ...PERU, monto: "1230" }));
+    assert.isNull(revisar("1230", "mes", 48, 6, { ...PERU, monto: "mil" }));
     assert.isNull(revisar("50", "dia", 48, 6, { ...PERU, semana: "siete" }));
   });
 });

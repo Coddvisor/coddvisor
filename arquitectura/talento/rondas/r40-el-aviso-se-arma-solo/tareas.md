@@ -44,15 +44,15 @@ pantalla.
   RF-TAL-03.
   Hecho cuando: a 40 horas en 5 días, S/ 5.97 la hora queda debajo y S/ 5.98
   no; y pasan los otros límites de RF-TAL-03. (hecha por FA, 2026-12-23)
-- [ ] T11 La ruta `para-publicar` con las publicaciones del mes, los días y el
+- [x] T11 La ruta `para-publicar` con las publicaciones del mes, los días y el
   permiso por local. Las pruebas primero. Cumple: RF-TAL-05.
   Hecho cuando: con 1 de 3 usadas quedan 2, quien no publica recibe 403 y un
-  negocio no ve lo de otro.
-- [ ] T12 Los parámetros del mínimo en esa ruta, vacíos si falta alguno, y la
+  negocio no ve lo de otro. (hecha por FA, 2026-12-23)
+- [x] T12 Los parámetros del mínimo en esa ruta, vacíos si falta alguno, y la
   prueba que compara la función con lo que decide la base. Necesita: T10, T11.
   Cumple: RF-TAL-03.
   Hecho cuando: las dos dicen lo mismo con el Perú y con un país inventado, y
-  un mínimo que falta no se lleva las publicaciones.
+  un mínimo que falta no se lleva las publicaciones. (hecha por FA, 2026-12-23)
 - [ ] T13 La página del módulo, la revisión adversaria, corregir y abrir la
   solicitud. Necesita: T4, T6, T8, T12. Cumple: RF-TAL-48, RF-TAL-03,
   RF-TAL-05.

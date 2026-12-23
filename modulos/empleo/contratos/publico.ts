@@ -6,6 +6,7 @@ export * from "./equipo.ts";
 export * from "./frases.ts";
 export * from "./identificador.ts";
 export * from "./mensaje.ts";
+export * from "./para-publicar.ts";
 export * from "./postulacion.ts";
 export * from "./problema.ts";
 export type * from "./puertos.ts";

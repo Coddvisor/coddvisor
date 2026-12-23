@@ -5,8 +5,8 @@
 // con fecha y los entrega la ruta para-publicar: aquí no hay ninguno.
 import {
   comparar,
+  dineroDesdeBase,
   dineroDesdePantalla,
-  dineroDesdeTexto,
   dineroEnSuMoneda,
   fraccionHaciaArriba,
   monedaDesdeCatalogo,
@@ -14,7 +14,7 @@ import {
 
 /** Los parámetros de un país en una fecha. Los importes y las fracciones van como texto exacto. */
 export interface ParametrosDelMinimo {
-  /** El mínimo del mes: «1230.0000». */
+  /** El mínimo del mes, como lo guarda la base: «1230». */
   readonly monto: string;
   readonly moneda: string;
   readonly decimales: number;
@@ -69,7 +69,7 @@ export function revisarMinimo(
   const unidad = p.unidades.find((u) => u.codigo === o.unidad);
   const moneda = monedaDesdeCatalogo(p.moneda, p.decimales);
   if (!unidad || !moneda.ok) return null;
-  const delMes = dineroDesdeTexto(p.moneda, p.monto);
+  const delMes = dineroDesdeBase(p.moneda, p.monto);
   const sueldo = dineroDesdePantalla(moneda.value, o.sueldo);
   const suya = partes(unidad.fraccion);
   if (!delMes.ok || !sueldo.ok || !suya) return null;
