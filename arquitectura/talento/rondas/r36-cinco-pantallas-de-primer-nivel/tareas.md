@@ -19,9 +19,9 @@ vez.
 - [ ] T3 La maqueta `prototipos/talento-rediseno/` recibe las piezas y las
   cinco pantallas del lienzo. Necesita: T2. Cumple: EX-08, EX-17.
   Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada.
-- [ ] T4 Las medidas nuevas: el ancho común, el separador de la franja y el
+- [x] T4 Las medidas nuevas: el ancho común, el separador de la franja y el
   ancho del campo del RUC. Cumple: EX-17.
-  Hecho cuando: `marca.test.ts` pasa con las tres medidas.
+  Hecho cuando: `marca.test.ts` pasa con las tres medidas. (hecha por FA, 2026-12-23)
 - [ ] T5 `Boton` discreto, con su prueba primero. «Volver» del encabezado y
   el libro del pie lo usan. Cumple: EX-18, EX-08.
   Hecho cuando: en `componentes.test.tsx` mide 48 px, lleva ícono y no

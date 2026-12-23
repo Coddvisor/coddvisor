@@ -184,6 +184,23 @@ describe("EX-17: los tokens y marca/colores.css dicen lo mismo", () => {
     assert.equal(px(await tokens(), "line.brand-stripe"), 4);
   });
 
+  // R36: la franja al pie de una portada cobalto. Su primer tono es el mismo cobalto: sin una línea que lo
+  // separe del bloque, la franja se ve de seis.
+  it("la línea que separa la franja de un bloque cobalto tiene su medida, y es más delgada que la franja", async () => {
+    const t = await tokens();
+    assert.equal(px(t, "line.brand-stripe-gap"), 2);
+    assert.isBelow(px(t, "line.brand-stripe-gap"), px(t, "line.brand-stripe"));
+  });
+
+  it("el ancho común de las pantallas y el del campo del número de contribuyente tienen su nombre", async () => {
+    const t = await tokens();
+    // 960 px de contenido y 32 a cada lado: entre la página angosta y la ancha.
+    assert.equal(px(t, "size.content-common"), 1024);
+    assert.isAbove(px(t, "size.content-common"), px(t, "size.content-narrow"));
+    assert.isBelow(px(t, "size.content-common"), px(t, "size.content-wide"));
+    assert.equal(px(t, "size.tax-id-field"), 240);
+  });
+
   it("las sombras y la luz de la tarjeta, que la marca no tiene, cambian en el modo oscuro", async () => {
     // Sobre el fondo oscuro, la sombra del claro no se ve y la tarjeta se
     // separa con una luz arriba. Si oscuro.json las pierde, valdrían las del claro.

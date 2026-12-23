@@ -83,6 +83,7 @@
   --leading-lead: var(--leading-body);
   --leading-small: 1.5;
   --line-brand-stripe: 4px;
+  --line-brand-stripe-gap: 2px;
   --line-primary-edge: 4px;
   --line-radio: 1.5px;
   --line-selected: 2px;
@@ -198,6 +199,7 @@
   --size-aside-narrow: 320px;
   --size-check: 1.25rem;
   --size-column: 28rem;
+  --size-content-common: 64rem;
   --size-content-entry: 32.5rem;
   --size-content-narrow: 55rem;
   --size-content-wide: 77.5rem;
@@ -222,6 +224,7 @@
   --size-table-first: 6.5rem;
   --size-table-header: 2.5rem;
   --size-table-row: 3rem;
+  --size-tax-id-field: 15rem;
   --size-tile-min: 4.75rem;
   --size-topbar: 4.5rem;
   --size-touch: 3rem;
