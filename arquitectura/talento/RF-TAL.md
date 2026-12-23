@@ -1666,7 +1666,10 @@ de postular, y puede postular siempre. Lo que el aviso pide queda en su
 versión: lo que la persona aceptó no cambia después, y lo ve en el detalle de
 su postulación. Marcar requisitos no
 ordena, filtra, cuenta ni esconde a nadie (principio 2 y RF-TAL-21): la lista
-de postulantes y lo que el negocio ve de cada persona quedan igual. No hay
+de postulantes y lo que el negocio ve de cada persona quedan igual. Lo que la
+persona marcó en su perfil viaja entero en su copia (RF-TAL-53), sin compararlo
+con lo que pide el aviso. (Cambio del 23-dic-2026, R45, aprobado por FA: antes, la
+persona no podía marcar en su perfil lo que sabe hacer.) No hay
 preguntas al postular. Sin inteligencia artificial. (Escrito el 16-dic-2026
 con R18: `propuestas/talento.md`, «Lo que se decidió el 16 de diciembre de
 2026: los requisitos del aviso».)
@@ -2738,15 +2741,20 @@ oficios que busca, sus estudios, sus años de experiencia, dónde trabajó antes
 (qué hizo, en qué tipo de negocio y cuánto tiempo, nunca el nombre del
 negocio), cuándo puede, qué jornada busca, a qué distritos puede ir y lo que
 sabe hacer. Lo que sabe hacer sale de la lista de requisitos de los avisos
-(RF-TAL-30), según los oficios que busca, sin lo que solo se enseña en el local.
+(RF-TAL-30), según los oficios que busca, sin lo que solo se enseña en el local
+ni lo que la lista marca como que no va en un perfil. El distrito donde vive y
+los distritos a los que puede ir se eligen de la lista oficial del país
+(RF-TAL-32); si no se pudo bajar, el suyo se escribe.
 Un solo cuadro de texto, corto, queda para lo que no entra en las listas.
 Todo eso es opcional: postular pide lo mismo que siempre (RF-TAL-08). La
 pantalla muestra cómo la verá el negocio mientras elige, y es lo mismo que el
 negocio recibe en la copia (RF-TAL-10): nunca el correo, el celular ni la fecha
-de nacimiento. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
+de nacimiento, y lo que no llenó no se menciona. La copia lleva solo lo que dice
+la versión del consentimiento que la persona aceptó. «Puedo empezar ya» se apaga solo cuando pasa su plazo. El avance
 del perfil lo ve solo la persona: no llega al negocio ni cambia nada para ella.
 Nada de esto se compara con lo que pide el aviso, ni ordena, filtra, puntúa o
-esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45, a aprobar.)
+esconde a nadie (RF-TAL-21). (Escrito el 23-dic-2026 con R45; lo
+aprobó FA.)
 
 **De fábrica.** Las listas son datos de cada país, que cambia Coddvisor con una
 solicitud: estudios, experiencia, tiempos, tipos de negocio, horarios y
@@ -2774,6 +2782,9 @@ que dura «Puedo empezar ya» (14).
 - Dado más oficios, trabajos anteriores o distritos que su tope, cuando se
   guarda, entonces la pantalla dice cuál es el máximo, y la base lo rechaza
   aunque llegue sin pasar por la pantalla.
+- Dado una persona que ya tenía 7 oficios cuando el tope pasó a 5, entonces guarda
+  un cambio en su celular sin quitar ninguno, puede quitar oficios y no puede sumar
+  otro hasta tener menos de 5.
 - Dado un valor que no está en su lista, cuando se guarda, entonces se rechaza.
   Dado uno que Coddvisor retiró después, entonces quien ya lo tenía lo sigue
   viendo y puede guardar lo demás, y nadie más lo puede marcar.
@@ -2784,8 +2795,17 @@ que dura «Puedo empezar ya» (14).
   lo dice, y una postulación nueva tampoco.
 - Dado un distrito escrito a mano antes de este cambio, entonces la persona puede
   postular con él, y la pantalla le pide elegirlo de la lista.
+- Dado que la lista de distritos no se pudo bajar, entonces la persona escribe el
+  suyo y guarda todo lo demás.
 - Dado una persona que marca «Sin experiencia», entonces su perfil puede quedar
-  completo sin trabajos anteriores.
+  completo sin trabajos anteriores, y si tenía alguno, no viaja en la copia.
+- Dado lo que una persona escribió en «Dónde trabajó antes» antes de este cambio,
+  entonces lo ve y viaja en su copia, y cuando lo quita deja de viajar.
+- Dado una página abierta desde antes de este cambio, cuando guarda, entonces nada
+  de lo nuevo se borra; y cuando postula con el texto anterior, se le pide aceptar
+  el nuevo.
+- Dado una postulación con «Puedo empezar ya», cuando el negocio la lee semanas
+  después, entonces lee que podía empezar ya cuando postuló.
 - Dado un perfil al que le falta algo para postular, entonces el avance lo dice
   antes que lo opcional.
 - Dado un aviso con tres postulaciones, una con el perfil completo y dos con lo

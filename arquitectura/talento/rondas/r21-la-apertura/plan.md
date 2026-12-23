@@ -4,6 +4,10 @@ Autor: FA
 Fecha: 2026-12-21
 Aprobó: FA, 2026-12-22
 
+(Cambio del 23-dic-2026, FA: donde este plan dice «versión 2 del consentimiento»,
+ahora es la 3. La 2 es la del perfil a toques, R45,
+`../r45-mi-perfil-como-la-maqueta/`. Los términos no cambian.)
+
 Este plan es la **primera entrega** de la ronda: los puntos 1 a 4 de «Lo que
 hace» de `especificacion.md`, junto a este archivo. La segunda entrega (puntos
 5 a 7: pausar un negocio, abrir y cerrar, los buscadores) se suma a este mismo

@@ -3,6 +3,7 @@
 Autor: FA
 Fecha: 2026-12-23
 Cumple: RF-TAL-53, RF-TAL-08, RF-TAL-10, RF-TAL-16, RF-TAL-21, RF-TAL-30, RF-TAL-32, EX-08, EX-12, EX-18, EX-20
+Aprobó: FA, 2026-12-23
 
 ## Para qué
 
@@ -50,29 +51,38 @@ Las preguntas de la brújula (sección 20):
    el celular, «Así le ven los negocios», el avance y el botón «Guardar cambios».
 2. **Sus datos.** Nombre y apellido, distrito donde vive, celular con el +51
    delante, fecha de nacimiento y correo.
-   - El distrito se busca escribiendo unas letras y se elige de la lista oficial,
-     como en los locales. Quien ya lo había escrito a mano lo sigue viendo y puede
-     postular; la pantalla le pide elegirlo.
+   - El distrito se busca escribiendo unas letras y se elige de la lista oficial
+     del país. Quien ya lo había escrito a mano lo sigue viendo y puede postular;
+     la pantalla le pide elegirlo. Si la lista no carga, se escribe como hoy.
    - El correo se muestra y no se cambia: es el de su cuenta de Google.
    - Cada dato dice quién lo ve. Del celular: solo un negocio con el que aceptó
      una entrevista.
 3. **Qué trabajo busca.** Se tocan hasta 5 oficios. En la misma tarjeta van sus
-   estudios y sus años de experiencia.
+   estudios y sus años de experiencia. Quien ya tenía más de 5 no pierde ninguno
+   y puede guardar lo demás: puede quitar, no sumar.
 4. **Dónde trabajó antes.** Hasta 3 trabajos, cada uno con qué hizo, en qué tipo
    de negocio y cuánto tiempo. No se pide el nombre del negocio.
+   - Quien lo había contado con sus palabras lo ve ahí mismo, como «Lo que
+     escribió antes», con «Quitar». Mientras no lo quite, el negocio lo sigue
+     leyendo cuando postula. No se edita: lo nuevo se elige.
+   - Si marca «Sin experiencia», sus trabajos anteriores no se envían ni se ven
+     al lado. Siguen en la pantalla por si se equivocó, hasta que guarde.
 5. **Cuándo y dónde puede trabajar.** Mañanas, tardes, noches, madrugadas o fines
    de semana; si busca tiempo completo, medio tiempo, por horas o por turnos; y
    hasta 5 distritos a los que puede ir. «Puedo empezar ya» se apaga solo a los
    14 días.
 6. **Lo que sabe hacer.** Se marcan casillas que cambian según los oficios que
    busca. Son las mismas palabras con las que los avisos piden requisitos
-   (RF-TAL-30), menos lo que solo se enseña en el local.
+   (RF-TAL-30), menos lo que solo se enseña en el local y lo que en un perfil se
+   lee mal: «Conocer los productos del local», porque no se sabe de cuál, y
+   «Trabajar sábados, domingos y feriados», que ya lo dicen los horarios.
 7. **Sobre usted.** Un cuadro corto y opcional, al final, para lo que no entra en
    las listas.
 8. **«Así le ven los negocios»** es una ficha: iniciales, nombre, distrito,
    estudios, experiencia, los oficios como etiquetas, cuándo puede y lo demás.
    Cambia mientras la persona toca, y mientras no guarde lo dice. Muestra lo mismo
-   que recibe el negocio, ni más ni menos.
+   que recibe el negocio, ni más ni menos. Lo que no llenó no sale: una raya en
+   cada hueco la señalaría como incompleta.
 9. **El avance** dice «Ya completó 5 de 7» y qué sigue. Si le falta algo para
    postular, eso va primero. Quien marca «Sin experiencia» no necesita trabajos
    anteriores para tenerlo completo.
@@ -80,12 +90,14 @@ Las preguntas de la brújula (sección 20):
     distrito y celular. Todo lo nuevo es opcional.
 11. **El negocio lee lo nuevo** en la ficha de quien postuló, con el mismo orden y
     las mismas palabras. Talento no lo compara con lo que pide el aviso, no
-    puntúa, no filtra y no ordena.
+    puntúa, no filtra y no ordena. «Puedo empezar ya» se lee «Podía empezar ya
+    cuando postuló», porque la copia no cambia y el tiempo pasa.
 12. **El texto que la persona acepta al postular cambia,** porque ahora envía más.
-    Nace una versión nueva: «Acepto que el negocio vea mi nombre, mi distrito, los
-    trabajos que busco, mis estudios, mi experiencia, dónde trabajé, cuándo y
-    dónde puedo trabajar, lo que sé hacer y lo que cuento de mí, solo para este
-    aviso». Lo que ya se envió no cambia.
+    Nace la versión 2: «Acepto que, solo para este aviso, el negocio vea mi nombre,
+    mi distrito, los trabajos que busco, mis estudios, mi experiencia y dónde
+    trabajé. También cuándo y dónde puedo trabajar, lo que sé hacer y lo que cuento
+    de mí.» Lo que ya se envió no cambia. Quien aceptó la versión 1 no envía nada
+    de lo nuevo.
 13. **Lo que ya funciona sigue igual:** guardar a medias, no perder lo escrito al
     salir y volver, no pisar lo que cambió en otra pestaña, volver al aviso al
     completar y no mezclar dos cuentas en el mismo equipo.
@@ -127,6 +139,8 @@ Las preguntas de la brújula (sección 20):
 - Carlos cambia sus horarios después: Rosa sigue viendo los que envió.
 - Una persona que solo llenó los cuatro datos postula igual.
 - Quien tenía un perfil de antes entra, no perdió nada de lo escrito y postula.
+- Quien tenía Mi perfil abierto con la versión de antes guarda y no borra nada de
+  lo nuevo.
 - La pantalla se ve como la maqueta a 375 px y en computadora, en claro y en
   oscuro, y `prototipos/talento-rediseno/` dice lo mismo que producción.
 
@@ -144,4 +158,31 @@ Ninguna.
 - ¿De dónde salen las opciones de «Lo que sabe hacer»? De la lista de requisitos
   de los avisos (R18): una sola lista y las mismas palabras. La ronda que llegue
   primero la construye. FA, 2026-12-23.
+- ¿Contradice eso a R18, que decía que el negocio no recibe nada nuevo de cada
+  persona? Lo cambia: el negocio lee lo que ella marcó en su perfil, siempre todo
+  y sin compararlo con el aviso. Se corrigen RF-TAL-30 y R18 en esta solicitud.
+  Sale de la respuesta anterior.
+- ¿De dónde sale la lista de distritos, que Talento todavía no tiene cargada? FA
+  autorizó bajarla del INEI: es la T19 de R20 y va antes que esta ronda. El
+  Directorio Nacional de Municipalidades del INEI, actualizado al 03/12/2026, trae
+  1,893 distritos con su código. Se toman solo el código y los nombres; los datos
+  de los alcaldes no se cargan ni entran al repositorio. Se descartó salir con el
+  distrito escrito a mano y dejar la lista para el final. FA, 2026-12-23.
+- ¿Qué pasa con lo que alguien ya escribió en «Dónde trabajó antes»? Se conserva y
+  viaja hasta que lo quite. Se descartó dejar de usarlo. FA, 2026-12-23.
+- ¿Con qué texto acepta la persona enviar lo nuevo? Con el del punto 12, que es la
+  versión 2. La versión 2 estaba apartada para el texto del abogado (R21), que pasa
+  a ser la 3; él recibe la lista de lo que ahora se envía y la revisa antes de
+  abrir al público. Se descartó esperar su texto. FA, 2026-12-23.
+- ¿Y si tenía más de 5 oficios? No se le quita ninguno ni se le impide guardar: solo
+  no puede sumar. Lo contrario dejaría sin guardar su celular a quien no quiso
+  tocar sus oficios.
+- ¿Las opciones de estudios, tiempos y horarios son las de la maqueta? No: son las
+  del CV a toques (R17), para que Talento diga lo mismo en los dos lados. La de la
+  maqueta empieza en secundaria y dejaba fuera a quien tiene primaria. De las
+  jornadas se quitan «Hasta 6 horas al día», que es de prácticas, y «Fines de
+  semana», que ya está en los horarios.
+- ¿Por qué lo que no se llenó no lleva raya, como pide EX-19 para un dato que falta?
+  Porque aquí no falta: es opcional, y la raya le diría al negocio qué no quiso
+  contar.
 - ¿Qué se exige para postular? Los cuatro datos de hoy. FA, 2026-12-23.

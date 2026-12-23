@@ -100,8 +100,10 @@ cuando se cumple «La lista para abrir».
 - **RF-TAL-34** (nuevo): la privacidad y los términos, a la vista y aceptados.
   Cambia el 21-dic-2026: salen del catálogo de textos como documentos con
   versión, por parte y por país.
-- **RF-TAL-08**: el consentimiento del abogado entra como versión 2, con su
-  texto congelado como el de toda versión.
+- **RF-TAL-08**: el consentimiento del abogado entra como versión 3, con su
+  texto congelado como el de toda versión. (Cambio del 23-dic-2026, FA: era la 2,
+  que ahora es la de R45, `../r45-mi-perfil-como-la-maqueta/`. El abogado recibe
+  la lista de lo que el perfil envía desde R45.)
 - **RF-TAL-01** (cambia): la lista de invitados rige solo mientras esté cerrado.
 - **RF-TAL-16** (cambia): lo olvidado sigue olvidado después de restaurar, y
   quien es la única persona de su negocio puede borrar la dirección de sus
@@ -193,7 +195,7 @@ con un abogado laboral).
   aviso de privacidad dice que lo olvidado sigue en las copias de cada noche
   hasta que salen, unos 57 días mientras las copias salgan cada noche y más si
   dejan de salir, y que esas copias van a GitHub, en Estados Unidos. Cada
-  postulación nueva guarda el consentimiento del abogado, versión 2.
+  postulación nueva guarda el consentimiento del abogado, versión 3.
 - Se restauró una copia en una base de ensayo y la persona olvidada después de
   la copia quedó olvidada otra vez; la integrante dada de baja después de la
   copia siguió de baja, el rol del equipo cerrado, cerrado, y la postulación
