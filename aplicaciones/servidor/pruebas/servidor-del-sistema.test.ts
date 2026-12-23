@@ -6,10 +6,9 @@ import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/prueb
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { leerEntornoDelSistema } from "../src/entorno.ts";
 import { crearAppDelSistema, revisarLaLlaveDelSistema } from "../src/sistema.ts";
-import { negocioEnPeru } from "./apoyo.ts";
+import { entornoDePrueba, negocioEnPeru, resumen } from "./apoyo.ts";
 import { codigoDelEnlace, conPlan, darSegundoPaso, invitar } from "./integrantes-apoyo.ts";
 import {
-  abrirEnTalento,
   escenarioDelSistemaEnPGlite,
   integranteDelSistema,
   NavegadorDelSistema,
@@ -40,7 +39,10 @@ const comoTexto = (o: object): Record<string, string> =>
 
 describe("RF-NEG-01: las llaves del servidor del sistema", () => {
   it("RF-NEG-01: con la llave de Talento no arranca", async () => {
-    await expect(revisarLaLlaveDelSistema(e.s.conexion, e.s.entorno.PORTERO_LLAVE)).rejects.toThrow(
+    // En la base del ERP no hay una llave de Talento: se anota una para la prueba.
+    const { PORTERO_LLAVE } = entornoDePrueba();
+    await e.dueno("select portero.poner_llave_de($1, 'talento')", [resumen(PORTERO_LLAVE)]);
+    await expect(revisarLaLlaveDelSistema(e.s.conexion, PORTERO_LLAVE)).rejects.toThrow(
       /GESTION_PORTERO_LLAVE es la llave de otro sistema/,
     );
     await expect(
@@ -67,7 +69,7 @@ describe("RF-NEG-01: las llaves del servidor del sistema", () => {
       );
     }
     // Las de Talento no sirven en su lugar: el sistema tiene las suyas.
-    const soloDeTalento = comoTexto(e.s.entorno);
+    const soloDeTalento = comoTexto(entornoDePrueba());
     expect(() => leerEntornoDelSistema(soloDeTalento)).toThrow(/GESTION_PORTERO_LLAVE/);
     const corto = { ...completo, GESTION_BORRADORES_SECRETO: "corto" };
     expect(() => leerEntornoDelSistema(corto)).toThrow(/GESTION_BORRADORES_SECRETO/);
@@ -163,26 +165,34 @@ describe("RNF-SEG-01: ninguna ruta de un negocio responde sin el acceso", () => 
 });
 
 describe("RNF-SEG-01: con la llave del sistema no se entra a un negocio sin el sistema", () => {
-  it("RNF-SEG-01: aceptar desde el sistema una invitación a un negocio solo de Talento es 404, como lo ajeno", async () => {
-    // La dueña de un negocio solo de Talento invita desde Talento.
+  // Con un negocio solo de Talento, por los dos servidores: sistema-y-talento.test.ts.
+  it("RNF-SEG-01: aceptar una invitación a un negocio que ya no tiene el sistema es 404, como lo ajeno", async () => {
     const duena = await negocioDelSistema(e);
-    const soloTalento = await abrirEnTalento(duena, "Solo en Talento");
-    await duena.enTalento.pedir("/api/sesion/negocio", {
-      method: "POST",
-      body: JSON.stringify({ negocioId: soloTalento.negocioId }),
-    });
-    const enTalento = { n: duena.enTalento, negocioId: soloTalento.negocioId };
-    await conPlan(e, enTalento as never);
-    await darSegundoPaso(enTalento.n);
+    await conPlan(e, duena);
+    await darSegundoPaso(duena.n);
     // Quien acepta ya entra al sistema: trabaja en otro negocio que lo tiene.
     const invitada = await integranteDelSistema(e, await negocioDelSistema(e), "vendedor");
-    const r = await invitar(enTalento as never, invitada.p.email, "vendedor", soloTalento.localId);
+    const r = await invitar(duena, invitada.p.email, "vendedor", duena.localId);
     expect(r.status, await r.clone().text()).toBe(201);
     const { enlace } = (await r.json()) as { enlace: string };
-    const aceptar = await invitada.n.pedir("/api/invitaciones/aceptar", {
-      method: "POST",
-      body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
-    });
-    expect(aceptar.status, await aceptar.clone().text()).toBe(404);
+    const aceptar = () =>
+      invitada.n.pedir("/api/invitaciones/aceptar", {
+        method: "POST",
+        body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
+      });
+    // El equipo le quita el sistema al negocio.
+    await e.dueno(
+      "update control.sistema_del_negocio set vigente_hasta = now() where negocio_id = $1 and vigente_hasta is null",
+      [duena.negocioId],
+    );
+    const sinElSistema = await aceptar();
+    expect(sinElSistema.status, await sinElSistema.clone().text()).toBe(404);
+    // Control: la invitación valía. Con el sistema de vuelta, se acepta.
+    await e.dueno(
+      "insert into control.sistema_del_negocio (id, negocio_id, sistema_codigo, vigente_desde) values (gen_random_uuid(), $1, 'sistema', now())",
+      [duena.negocioId],
+    );
+    const conElSistema = await aceptar();
+    expect(conElSistema.status, await conElSistema.clone().text()).toBe(200);
   });
 });

@@ -34,6 +34,16 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "el catálogo de distritos lo escribió una migración de Talento unida antes del paso 7 (D3); la base del ERP lo recibe cuando el paso 12 decida dónde viven las cuentas",
   "nucleo.distrito_de_la_lista":
     "la función del disparador de distritos llegó en la misma migración que su catálogo, y una migración aceptada no se parte (D3); va con su tabla. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
+  "identidad.abrir_negocio":
+    "cuenta los negocios de la cuenta contra una fila de identidad.regla, que es de las cuentas y vive en la base pública (regla 6 de 02); en la base del ERP nadie registra un negocio, y sigue con la versión sin tope",
+  "control.correccion_del_identificador":
+    "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); la base del ERP no corrige el identificador de nadie",
+  "nucleo.anotar_razon_social":
+    "la razón social del padrón la guarda la carga de Talento; en la base del ERP nadie la llama",
+  "identidad.es_la_duena_principal":
+    "la usa corregir el identificador, que solo existe en la base pública",
+  "identidad.cambiar_identificador_tributario":
+    "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
 };
 
 /**

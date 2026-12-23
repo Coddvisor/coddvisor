@@ -182,7 +182,9 @@ const rutaAbrirNegocio = createRoute({
     400: problema("Datos inválidos"),
     401: problema("Sin sesión"),
     404: problema("La cuenta no está activa, o el negocio de ese op_id ya no es suyo"),
-    409: problema("Ese identificador tributario ya tiene un negocio activo en su país"),
+    409: problema(
+      "Ese identificador tributario ya tiene un negocio activo en su país, o la cuenta ya abrió los negocios de su tope (lo dice la clave)",
+    ),
     422: problema(
       "El identificador tributario no pasa la regla de su país (detalle: el campo), o el país no tiene regla",
     ),
@@ -440,7 +442,10 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         ...escrito,
         empresa: { ...escrito.empresa, identificadorTributario: revision.identificador },
       };
-      type Resultado = { negocioId: string } | { estado: 400 | 404 | 409 | 503 };
+      type Resultado =
+        | { negocioId: string }
+        | { estado: 400 | 404 | 409 | 503 }
+        | { estado: "tope" };
       const resultado: Resultado = await d.base
         .enTransaccion(async (tx): Promise<Resultado> => {
           if (!(await d.portero.abrirPersona(tx, s.cuenta.id))) return { estado: 404 };
@@ -474,6 +479,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
           if (codigo === "CV037" || codigo === "CV073" || codigo === "CV090")
             return { estado: 404 };
           if (codigo === "CV038") return { estado: 400 };
+          // CV113: la cuenta ya abrió los negocios de su tope (RF-TAL-02).
+          if (codigo === "CV113") return { estado: "tope" };
           // CV095: un RUC, un negocio. Otra cuenta ya tiene un negocio activo con
           // ese identificador en el país: 409, sin decir de quién es.
           if (codigo === "CV095") return { estado: 409 };
@@ -492,6 +499,12 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
           throw e;
         });
       if ("estado" in resultado) {
+        if (resultado.estado === "tope")
+          return c.json(
+            cuerpoDeProblema(409, "identidad.errores.tope_de_negocios"),
+            409,
+            PROBLEM_JSON,
+          );
         if (resultado.estado === 503)
           return c.json(
             cuerpoDeProblema(503, "identidad.errores.intente_de_nuevo"),

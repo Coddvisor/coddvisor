@@ -38,6 +38,13 @@ describe("soloDocumentos", () => {
     }
   });
 
+  it("RNF-PRI-06: el inventario de datos personales no es un documento: lo leen las pruebas de la base", () => {
+    assert.isFalse(esDocumento("arquitectura/consultas/datos-personales.json"));
+    assert.isFalse(soloDocumentos(["arquitectura/consultas/datos-personales.json"]));
+    // Los demás JSON de arquitectura/ siguen siendo documentos.
+    assert.isTrue(soloDocumentos(["arquitectura/consultas/destinatarios.json"]));
+  });
+
   it("sin cambios no hay qué decidir: se revisa todo", () => {
     assert.isFalse(soloDocumentos([]));
   });

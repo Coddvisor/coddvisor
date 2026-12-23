@@ -381,7 +381,7 @@ export const cifra = tv({
 });
 
 export const parrafo = tv({
-  base: "font-sans leading-body text-pretty",
+  base: "font-sans leading-body text-pretty wrap-anywhere",
   variants: {
     tono: {
       normal: "text-body text-foreground",
@@ -758,8 +758,8 @@ export const lineaDeTiempo = tv({
 export type EstadoDelPaso = NonNullable<VariantProps<typeof lineaDeTiempo>["estado"]>;
 
 /**
- * Una pregunta antes de lo que no se deshace (EX-11): flota sobre la página,
- * con borde y sin sombra, y la página de atrás queda oscurecida.
+ * La caja de un diálogo: flota sobre la página, con borde y sin sombra, y la
+ * página de atrás queda oscurecida.
  *
  * Las medidas salen de variables que existen en la página: max-w-column lee
  * --size-column e inset-x-gutter lee --space-gutter (los --spacing-*
@@ -768,15 +768,32 @@ export type EstadoDelPaso = NonNullable<VariantProps<typeof lineaDeTiempo>["esta
  * tinta en claro y el fondo en oscuro, los dos más oscuros que la página, con
  * la opacidad del token: un número, por eso va en opacity y no en color-mix.
  */
+const CAJA_DEL_DIALOGO = [
+  // Entre los dos márgenes de la página, centrada y con el ancho de la columna como tope.
+  "inset-x-gutter m-auto w-auto max-w-column rounded-panel border border-border bg-card text-foreground",
+  "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
+];
+
+/** Una pregunta antes de lo que no se deshace (EX-11). */
 export const confirmacion = tv({
   slots: {
-    raiz: [
-      // Entre los dos márgenes de la página, centrada y con el ancho de la columna como tope.
-      "inset-x-gutter m-auto w-auto max-w-column rounded-panel border border-border bg-card text-foreground p-6",
-      "backdrop:bg-foreground dark:backdrop:bg-background backdrop:opacity-(--opacity-disabled)",
-    ],
+    raiz: [...CAJA_DEL_DIALOGO, "p-6"],
     cuerpo: "flex flex-col gap-4",
     acciones: "flex flex-col gap-2",
+  },
+});
+
+/**
+ * El diálogo con algo que llenar (R12): la misma caja que la confirmación, con el título y «Volver» arriba.
+ * Si no cabe, se corre entero y el pie, con el botón que envía, queda a la vista (EX-18).
+ */
+export const dialogo = tv({
+  slots: {
+    // Lo que recibe el foco no queda detrás del pie: el aire de abajo mide más que él.
+    raiz: [...CAJA_DEL_DIALOGO, "p-0 scroll-pb-24 scroll-pt-16"],
+    cabecera: "flex items-baseline justify-between gap-4 px-6 pt-6",
+    cuerpo: "flex flex-col gap-4 px-6 py-4",
+    pie: "sticky bottom-0 border-t border-border bg-card px-6 py-4",
   },
 });
 

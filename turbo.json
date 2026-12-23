@@ -13,6 +13,7 @@
     "herramientas/corridas-de-flujos.json",
     "herramientas/puerto-libre.ts",
     "herramientas/revisar-tienda.ts",
+    "arquitectura/consultas/datos-personales.json",
     "marca/**",
     "sistema/aplicaciones/repartidor/configuracion.ts"
   ],
