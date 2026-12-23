@@ -18,7 +18,7 @@ python3 -m http.server 8080
 ```
 
 Y en el navegador: <http://localhost:8080/prototipos/talento-entrar-con-correo/>.
-Los pasos son `#entrar`, `#codigo`, `#correo` y `#listo`.
+Los pasos son `#entrar`, `#codigo`, `#correo`, `#nombre` y `#listo`.
 
 ## Qué hay
 
@@ -35,6 +35,9 @@ Los pasos son `#entrar`, `#codigo`, `#correo` y `#listo`.
   revés, porque ahí Google no deja entrar.
 - **El código es un solo campo,** con seis casillas dibujadas detrás: se pega
   entero y un lector de pantalla encuentra un campo, no seis.
+- **El nombre se pregunta una vez,** al acertar el código y solo a quien no tenía
+  cuenta: Google da el nombre y el correo no. (Paso sumado al aclarar la ronda, después
+  del visto bueno al diseño.)
 - **El correo no lleva botón.** El código se escribe donde se pidió. Un enlace
   abriría otro navegador y ahí la persona perdería el aviso que estaba viendo.
 

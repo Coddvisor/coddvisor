@@ -15,6 +15,7 @@
       vacio: 'Escriba su correo para enviarle el código.',
       incompleto: 'Al correo le falta una parte. Debe verse así: nombre@gmail.com.',
       corto: 'El código tiene 6 números. Escríbalos todos.',
+      sinNombre: 'Escriba su nombre para seguir.',
       vencido: 'Ese código ya venció. Pida otro y escriba el nuevo.',
       sinIntentos: 'Ese código ya no sirve: se escribió mal 5 veces. Pida otro.',
       noSalio: 'No pudimos enviar el correo. Inténtelo otra vez en un momento o entre con Google.',
@@ -153,7 +154,7 @@
       if (quedan <= 0) { muerto = true; faltan = 0; pintarEspera(); mal = e.sinIntentos; }
       else mal = 'Ese no es el código que enviamos. ' + (quedan === 1 ? 'Le queda 1 intento.' : 'Le quedan ' + quedan + ' intentos.');
     }
-    if (!mal) { clearInterval(reloj); faltan = 0; location.hash = 'listo'; return; }
+    if (!mal) { clearInterval(reloj); faltan = 0; location.hash = 'nombre'; return; }
     decir('codigo-error', campo, mal);
     document.getElementById('casillas').classList.add('mal');
     campo.focus(); campo.select();
@@ -166,6 +167,24 @@
     o.firstChild.addEventListener('click', function () { nuevoCodigo(); verCodigo(); });
   }
 
+  // ---------- Paso 3: el nombre, solo la primera vez ----------
+  function verNombre() {
+    app.innerHTML = marco(
+      '<div class="cabeza-e"><h1 tabindex="-1">¿Cómo se llama?</h1><p class="medio">Así cada quien sabe con quién trata. Se lo preguntamos una sola vez.</p></div>' +
+      '<form class="bloque-e" id="f-nombre" novalidate><div class="campo"><label for="nombre">Nombre y apellido</label>' +
+      '<input class="entrada" id="nombre" name="name" type="text" autocomplete="name" autocapitalize="words" maxlength="120" aria-describedby="nombre-error">' + errorDelCampo('nombre-error') + '</div>' +
+      '<button class="btn btn-1 btn-ancho" type="submit">Seguir</button></form>'
+    );
+    var campo = document.getElementById('nombre');
+    campo.addEventListener('input', function () { decir('nombre-error', campo, ''); });
+    document.getElementById('f-nombre').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!campo.value.trim()) { decir('nombre-error', campo, T.errores.sinNombre); return campo.focus(); }
+      location.hash = 'listo';
+    });
+    campo.focus({ preventScroll: true });
+  }
+
   // ---------- El correo, y después de entrar ----------
   function verCorreo() {
     app.innerHTML = '<main class="buzon"><h1 tabindex="-1">Su código para entrar a Coddvisor Talento</h1><div class="buzon__de"><img src="../../marca/logo/coddvisor-isotipo-fondo-oscuro.svg" alt=""><div><b>Coddvisor Talento</b>para ' + h(correo || 'rosa.quispe@example.com') + '</div></div><div class="buzon__carta" id="carta"></div></main>';
@@ -176,11 +195,11 @@
   }
   function verListo() {
     app.innerHTML = marco('<div class="cabeza-e"><h1 tabindex="-1">Listo, ya entró</h1><p class="medio">' +
-      (origen.value === 'aviso' ? 'De aquí vuelve al aviso de Ayudante de cocina, a terminar de postular.' : lado === 'persona' ? 'De aquí pasa a Mi perfil. Ahí escribe su nombre, y sirve para todas sus postulaciones.' : 'De aquí pasa a Mi cuenta, a registrar su negocio.') +
+      (origen.value === 'aviso' ? 'De aquí vuelve al aviso de Ayudante de cocina, a terminar de postular.' : lado === 'persona' ? 'De aquí pasa a Mi cuenta. Ahí completa su perfil, que sirve para todas sus postulaciones.' : 'De aquí pasa a Mi cuenta, a registrar su negocio.') +
       '</p></div><a class="btn btn-3 btn-ancho" href="#entrar">Ver la entrada otra vez</a>');
   }
 
-  var PASOS = { entrar: verEntrar, codigo: verCodigo, correo: verCorreo, listo: verListo };
+  var PASOS = { entrar: verEntrar, codigo: verCodigo, correo: verCorreo, nombre: verNombre, listo: verListo };
   function pintar() {
     var paso = PASOS[location.hash.slice(1)] ? location.hash.slice(1) : 'entrar';
     document.querySelectorAll('#pasos a').forEach(function (a) { if (a.hash === '#' + paso) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
