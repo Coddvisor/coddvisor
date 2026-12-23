@@ -91,7 +91,7 @@ extiende una del catálogo: ninguna pantalla dibuja la suya.
 | EX-10, EX-18 (las cinco pantallas) | Nueva, `aplicaciones/talento/pruebas-e2e/cinco-pantallas.e2e.ts`: un solo ámbar, ningún enlace suelto, ningún botón a todo el ancho a 1440, sin desborde de 320 a 1440, la letra al doble, y accesibilidad en claro y oscuro |
 | RF-TAL-19, EX-26 | `marco-en-todas-las-rutas.e2e.ts`, `marco.e2e.ts`, `recorrido.e2e.ts` |
 | La maqueta | `sistema/herramientas/maqueta-y-requerimientos.test.mjs` |
-| Mi cuenta (RF-TAL-16) | `cuenta.e2e.ts`; salir, en `recorrido.e2e.ts` y `volver-a-entrar.e2e.ts`; olvidar, en `postular.e2e.ts` (corregido el 23-dic-2026: decía solo los dos de salir) |
+| Mi cuenta (RF-TAL-16) | `recorrido.e2e.ts`, `volver-a-entrar.e2e.ts` |
 | Inicio y Ficha (RF-TAL-07, 08 y 17) | `avisos.e2e.ts`, `aviso-al-lado.e2e.ts` reescrita, `postular.e2e.ts`, `reportar.e2e.ts`, `datos-al-limite.e2e.ts` |
 | Quienes postulan (RF-TAL-10 y 21) | `entrevista.e2e.ts`, `recorrido.e2e.ts`, `ver-mas.e2e.ts` |
 | Registre su negocio (RF-TAL-02) | `recorrido.e2e.ts`, `base-lenta.e2e.ts` |

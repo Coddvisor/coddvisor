@@ -39,11 +39,11 @@ vez.
 - [x] T10 `cinco-pantallas.e2e.ts`, como falla esperada por pantalla.
   Necesita: T9. Cumple: EX-10, EX-18.
   Hecho cuando: cada pantalla falla por el armado de hoy y por nada más. (hecha por FA, 2026-12-23)
-- [ ] T11 Mi cuenta conserva el diseño que ya tiene en producción, sin portada:
+- [x] T11 Mi cuenta conserva el diseño que ya tiene en producción, sin portada:
   salió de esta ronda (FA, 2026-12-23, R39). Necesita: T8, T10.
   Cumple: EX-10, EX-18.
   Hecho cuando: `cuenta.e2e.ts` y `apariencia.e2e.ts` pasan sin cambios, y T10
-  no espera nada de Mi cuenta.
+  no espera nada de Mi cuenta. (hecha por FA, 2026-12-23)
 - [x] T12 Registre su negocio, con los dos grupos y la vista previa.
   Necesita: T10. Cumple: EX-08.
   Hecho cuando: la vista cambia al escribir, dice «Negocio de una persona con
