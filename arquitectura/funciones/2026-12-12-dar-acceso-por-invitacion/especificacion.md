@@ -82,14 +82,16 @@ correo. Alguien del equipo habló con ella y decide darle acceso.
    - Cuando se usa, vence o se cancela, se vacían de la invitación el correo y la
      nota. Queda que hubo una invitación, quién la envió, cuándo y cómo terminó.
 4. **Rosa abre la invitación.** Ve «Su acceso está listo», con su correo, y crea su
-   acceso con el Google de ese correo. Cuando llegue «Correo y contraseña»,
-   también podrá usar una contraseña. Si la elige aquí mismo, o después con un código
-   a su correo, depende de en qué base viva la contraseña (la pregunta está en sus
-   «Dudas»).
+   acceso con el Google de ese correo. Cuando llegue «Correo y contraseña», quien no usa
+   Google también podrá abrir su negocio aquí, con su nombre, y elegir su contraseña
+   después, con un código a su correo. (Cambio del 22-dic-2026: la contraseña vive solo
+   en la base del sistema, y la invitación, en la otra.)
    - Si entra con otro Google, no se crea nada. Le dice cuál es el correo invitado
      y le deja intentar otra vez.
-   - Si la invitación venció, se usó o se canceló, el título lo dice y le ofrece
-     pedir otra. Nunca dice a qué correo era.
+   - Si la invitación venció o se canceló, el título lo dice y le ofrece pedir otra. Si
+     ya se usó, dice que ese negocio ya se abrió y la lleva a la entrada: quien vuelve por
+     el enlace suele ser ella misma. (Cambio del 22-dic-2026: antes le ofrecía pedir otra
+     también aquí.) Nunca dice a qué correo era.
    - Si Rosa ya tiene cuenta, por ejemplo de Coddvisor Talento, entra con esa
      misma. No se le crea otra.
    - Si no encuentra el correo y toca «Entrar con Google» en la entrada, con el

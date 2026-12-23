@@ -57,7 +57,7 @@ export interface ClienteWeb {
   /**
    * Entrar con Google y volver a una página de la web. Si sale bien, el navegador
    * se va a Google y no vuelve de aquí; si no, devuelve la clave del error para decirlo.
-   * `siFalla` es a dónde vuelve si Google dice que no; sin él, a `rutaDeEntrar`.
+   * Si Google falla, se vuelve a `siFalla`; sin ella, a la ruta de entrar.
    */
   entrarConGoogle(volverA: string, siFalla?: string): Promise<string>;
 }

@@ -18,7 +18,7 @@ create function empleo.mis_postulaciones(p_cursor uuid default null, p_limite in
                  respondida_en timestamptz, ocupa_cupo boolean, situacion_a_la_vista text,
                  corregir_hasta timestamptz, entrevista_situacion text, entrevista_en timestamptz,
                  entrevista_zona_horaria text, ultimo_mensaje_de text, lo_primero text)
-  -- Sin stable: leer el huso del local abre y cierra el negocio (empleo.zona_del_aviso).
+  -- Sin stable: leer el huso del local abre y cierra el negocio (empleo.lugar_de_la_entrevista).
   language plpgsql security definer
   set search_path = pg_catalog, pg_temp
   as $$
@@ -51,8 +51,9 @@ begin
            p.situacion = 'enviada' and p.vence_en > pg_catalog.now() and p.a_la_vista = 'enviada',
            p.a_la_vista, p.corregir_hasta,
            e.situacion, e.inicia_en,
+           -- El huso es el del local de la entrevista, no el del que el aviso tenga ahora (R8, decisión 13).
            case when e.situacion is not null then
-             empleo.zona_del_aviso(p.negocio_id, p.aviso_publicado_id, v_cuenta, v_tenant) end,
+             (empleo.lugar_de_la_entrevista(p.negocio_id, e.establecimiento_id, v_cuenta, v_tenant, false)).zona_horaria end,
            m.quien,
            case when e.situacion = 'propuesta' then 'responder_entrevista'
                 when m.quien = 'negocio' then 'leer_mensaje'
@@ -60,7 +61,7 @@ begin
     from pagina p
     -- La vigente cuya hora no llegó: una propuesta pasada ya no se acepta (CV077) y una aceptada pasada ya se realizó.
     left join lateral (
-      select v.situacion, v.inicia_en from empleo.entrevista_vigente(p.id) v
+      select v.situacion, v.inicia_en, v.establecimiento_id from empleo.entrevista_vigente(p.id) v
       where v.inicia_en > pg_catalog.now()
     ) e on true
     -- El último mensaje, solo donde la persona todavía conversa: en Me interesa, sin silenciar, sin
@@ -78,6 +79,7 @@ begin
     order by p.enviada_en desc, p.id desc;
 end
 $$;
-comment on function empleo.mis_postulaciones(uuid, integer) is 'Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso del local; quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista, leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.';
+comment on function empleo.mis_postulaciones(uuid, integer) is 'Las postulaciones de la persona abierta por el portero, sin las que quitó de su lista, las más nuevas primero, hasta 50 por vez desde el cursor (el id de la última que vio): en qué va cada una (la situación guardada y cómo se lee hoy, con empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado) y, si el negocio está corrigiendo el aviso, hasta cuándo puede volver a publicarlo (RF-TAL-23). Además (RF-TAL-09, R30): la entrevista propuesta o aceptada cuya hora no llegó, con el huso de su local (el de la entrevista, aunque el aviso haya pasado a otro); quién escribió lo último en la conversación (persona o negocio), vacío si no está en Me interesa, si la persona la silenció, si bloqueó al negocio o si el equipo retiró el aviso; y qué va primero: responder_entrevista, leer_mensaje, ir_a_la_entrevista o vacío. No entrega el texto de ningún mensaje ni la dirección de la entrevista.';
 select nucleo.preparar_puerta('empleo.mis_postulaciones(uuid, integer)');
 grant execute on function empleo.mis_postulaciones(uuid, integer) to coddvisor_app;
+comment on function empleo.lugar_de_la_entrevista(uuid, uuid, uuid, uuid, boolean) is 'El nombre del local de una entrevista, su distrito, su huso y, solo si se pide, su dirección exacta, leídos abriendo su negocio solo dentro de la llamada. La llaman empleo.mi_entrevista, que pide la dirección solo con la entrevista aceptada (RF-TAL-11), y empleo.mis_postulaciones, que nunca la pide (RF-TAL-09); la aplicación no la ejecuta.';

@@ -18,6 +18,9 @@ const cliente = crearClienteWeb({
 
 export const { pedir, operar, olvidarOperaciones, quedoSinSaberse } = cliente;
 
-/** Entrar con Google y volver a su cuenta, a la invitación o al aviso que se estaba abriendo (regreso.ts). */
+/**
+ * Entrar con Google y volver a su cuenta, a la invitación o al aviso que se estaba abriendo; y si Google
+ * falla, a dónde. Solo a los lugares de regreso.ts.
+ */
 export const entrarConGoogle = ({ volverA, siFalla }: Regreso) =>
   cliente.entrarConGoogle(volverA, siFalla);

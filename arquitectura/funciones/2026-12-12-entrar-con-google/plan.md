@@ -42,7 +42,7 @@ Este plan se escribió con una sola base. Desde el 20-dic-2026 son dos: la públ
 
 | Qué | Dónde vive |
 |---|---|
-| Las migraciones de la solicitud 1, ya hechas | Despachadas, en `paquetes/base/migraciones/`: sus tablas existen en las dos bases. Un arreglo de sus funciones va en `migraciones-comun/`, salvo el de una que escribe en una tabla de las cuentas: ahí la revisión de la regla 6 lo frena, y va en `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA`. Cómo llega ese arreglo a la del ERP lo dice el paso 9 |
+| Las migraciones de la solicitud 1, ya hechas | Despachadas, en `paquetes/base/migraciones/`: sus tablas existen en las dos bases. Un arreglo de sus funciones va en `migraciones-comun/`, salvo el de una que escribe en una tabla de las cuentas: ahí la revisión de la regla 6 lo frena, y va en `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA`. Desde la T9 de «Correo y contraseña», `control.sesion` y `control.entrada_por_dia` son de lo común, y el de una función que solo escribe ahí va en `migraciones-comun/`. Cómo llega ese arreglo a la del ERP lo dice el paso 9 |
 | Quién tiene el sistema (`control.sistema_del_negocio`) | El original, en el registro. El ERP lee la copia que trae la ficha |
 | Las sesiones del sistema (`control.sesion`) y cuántos entran (`control.entrada_por_dia`) | En la del ERP las del ERP, y en la pública las de Talento. No viajan. Al olvidar a una persona, cada base vacía las suyas |
 | Con qué Google entra cada persona (`control.proveedor_cuenta`) | El original, en el registro. Si en la ficha llega uno distinto, el ERP sigue con el anterior hasta que se confirme (el punto 9 de la ficha): si no, quien tome el servidor de Talento pondría el suyo y entraría a la caja |

@@ -308,6 +308,31 @@ describe("RF-TAL-39: el número es la lista, contada", () => {
     assert.strictEqual(await enviadasDeLaLista(c.g, c.aviso), 1);
   });
 
+  it("RF-TAL-39 y RF-TAL-23: Mis avisos y la confirmación de cerrar dicen el mismo número; cerrado con termino, nadie espera", async () => {
+    const c = await conPostulaciones(4);
+    await daElToque(c.g, persona(c, 0).id, "me_interesa");
+    await escribeLaPersona(persona(c, 0));
+    await bloquear(db, persona(c, 1).cuenta, persona(c, 1).id);
+    const vista = await enNegocio(db, c.g, async () => {
+      const r = await db.query<{ v: { avisadas: number; situacion: string } }>(
+        "select empleo.vista_del_cierre($1) as v",
+        [c.aviso],
+      );
+      return r.rows[0]?.v;
+    });
+    assert.strictEqual(vista?.avisadas, 2);
+    assert.deepEqual(await de(c.g, c.aviso), [2, 1]);
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.cerrar_aviso($1, $2, 'termino', $3)", [
+        op(),
+        c.aviso,
+        vista?.situacion,
+      ]),
+    );
+    // Me interesa sigue con el aviso cerrado (R8): ese mensaje todavía espera al negocio.
+    assert.deepEqual(await de(c.g, c.aviso), [0, 1]);
+  });
+
   it("RF-TAL-39: un aviso sin nadie llega con ceros", async () => {
     const c = await conPostulaciones(0);
     assert.deepEqual(await de(c.g, c.aviso), [0, 0]);

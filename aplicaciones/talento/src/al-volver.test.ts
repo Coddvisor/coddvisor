@@ -51,7 +51,9 @@ async function abierta(preparar: (s: ReturnType<typeof servidor>) => void = () =
   preparar(s);
   const router = createRouter({
     routeTree: base.routeTree,
-    history: createMemoryHistory({ initialEntries: [`/postulaciones/${POSTULACION}`] }),
+    history: createMemoryHistory({
+      initialEntries: [`/avisos/${AVISO}/postulaciones/${POSTULACION}`],
+    }),
   });
   await router.load();
   const documento = Object.assign(new EventTarget(), { visibilityState: "visible" });
@@ -110,7 +112,9 @@ describe("RF-TAL-10: volver mientras la primera página todavía carga", () => {
     const s = servidor();
     const router = createRouter({
       routeTree: base.routeTree,
-      history: createMemoryHistory({ initialEntries: [`/postulaciones/${POSTULACION}`] }),
+      history: createMemoryHistory({
+        initialEntries: [`/avisos/${AVISO}/postulaciones/${POSTULACION}`],
+      }),
     });
     const ventana = new EventTarget();
     seguirElRegreso(router, {
@@ -134,6 +138,16 @@ describe("RF-TAL-19: si cambió quién mira, la página se vuelve a leer", () =>
     p.pedidos.length = 0;
     await p.volver();
     expect(p.pedidos).toEqual(["/api/cuenta"]);
+  });
+
+  it("RF-TAL-10: con otra cuenta se vacía la memoria; con la misma, no", async () => {
+    const p = await abierta();
+    const vaciar = vi.spyOn(p.router, "clearCache");
+    await p.volver();
+    expect(vaciar).not.toHaveBeenCalled();
+    p.estado.cuenta = () => Response.json(cuenta(DE_BETO));
+    await p.volver();
+    expect(vaciar).toHaveBeenCalledTimes(1);
   });
 
   it("RF-TAL-19: la misma cuenta con otro negocio elegido también se lee otra vez", async () => {

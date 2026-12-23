@@ -283,6 +283,9 @@ export function GrupoDeCasillas({
 }
 
 /** Elegir una sola de pocas opciones a la vista (una opción del aviso, un motivo). */
-export function Eleccion({ elegida, ...resto }: DelGrupo & { readonly elegida?: string | null }) {
+export function Eleccion({
+  elegida,
+  ...resto
+}: DelGrupo & { readonly elegida?: string | null } & PropsDeGrupo) {
   return <Grupo tipo="radio" elegidas={elegida ? [elegida] : []} {...resto} />;
 }

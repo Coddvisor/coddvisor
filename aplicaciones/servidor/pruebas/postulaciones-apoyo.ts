@@ -308,6 +308,28 @@ export const responder = (
     body: JSON.stringify({ opId, toque, motivo, version }),
   });
 
+/** El negocio cierra un aviso, porque terminó o para corregirlo, desde la situación que vio (RF-TAL-23). */
+export const cerrarAviso = (
+  g: Persona,
+  aviso: string,
+  {
+    motivo = "termino",
+    desde = "publicado",
+    opId = crypto.randomUUID() as string,
+  }: { motivo?: string; desde?: string; opId?: string } = {},
+) =>
+  g.n.pedir(`/api/talento/avisos/${aviso}/cerrar`, {
+    method: "POST",
+    body: JSON.stringify({ opId, motivo, desde }),
+  });
+
+/** La persona retira su postulación desde lo que vio. */
+export const retirarPostulacion = (p: Persona, id: string, desde = "enviada") =>
+  p.n.pedir(`/api/talento/mis-postulaciones/${id}/retirar`, {
+    method: "POST",
+    body: JSON.stringify({ opId: crypto.randomUUID(), desde }),
+  });
+
 /** El equipo retira el aviso del caso, por su ruta. */
 export const resolverRetiro = async (e: Escenario, caso: string): Promise<Response> =>
   (await equipo(e)).pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {

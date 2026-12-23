@@ -120,6 +120,9 @@ base64url** (43 letras), que es lo que genera aquel flujo (`secretoNuevo` en
 Se excluyen `$`, comillas, barras invertidas y espacios porque un archivo
 `--env-file` de la CLI de Supabase los cambiaría al guardarlo, y Supabase
 tendría otro valor que el Worker: la función negaría todo lo que él mande.
+El Worker, por su lado, acepta letras visibles de ASCII, sin espacios, desde 43
+(`herramientas/repartidor/LEEME.md`): todo lo que acepta la función desde ese
+largo. Uno con otras letras lo da por faltante.
 
 ## Lo que se prepara una sola vez
 

@@ -19,7 +19,7 @@ termina en verde con el aviso «Copias apagadas».
 
 | Archivo | Qué es |
 |---|---|
-| `copiar.mjs` | Saca la copia con la herramienta de Supabase, la restaura en la base de prueba del runner, compara filas, dueños y permisos, y la cifra |
+| `copiar.mjs` | Saca la copia con la herramienta de Supabase, la restaura en la base de prueba del runner, compara lo que dice cada fila, los dueños y los permisos, y la cifra |
 | `restaurar.mjs` | La restauración: la usa `copiar.mjs` cada semana y la prueba de cada trimestre. Solo restaura en una base de prueba |
 | `guardar.mjs` | Sube la copia cifrada al repositorio privado, la vuelve a bajar para comprobarla y recién entonces destruye las vencidas |
 | `encendidas.mjs` | Dice si las copias están encendidas, apagadas o a medias |
@@ -27,6 +27,7 @@ termina en verde con el aviso «Copias apagadas».
 | `base-de-prueba.mjs` | Arranca la base de prueba donde se restaura la copia, sin registro: lo que anota un «servicio» del flujo, GitHub lo publica |
 | `copia.mjs` | Las decisiones, sin hablar con nadie: qué trae la copia, qué le falta, qué se destruye, qué se puede escribir en el registro |
 | `configuracion.mjs` | Los nombres de las variables, las tres bases, sus relojes y cuánto se guarda cada copia |
+| `ensayo-talento.sql` | Gente inventada para el ensayo de Talento: cuatro cuentas, un aviso publicado y una postulación respondida. Nunca para una base real |
 | `pruebas/` | Sus pruebas. Corren dentro de `npm run verificar` |
 
 El flujo es `.github/workflows/copias-de-respaldo.yml`, «Copias de respaldo».
@@ -43,7 +44,7 @@ con [age](https://age-encryption.org). Adentro:
 | `datos.sql` | Todas las filas, también las cuentas de Supabase Auth (correos), salvo las de las tablas que no se copian (abajo) |
 | `esquemas-de-proveedor.sql` | En la de Talento, el esquema de la cola (`pgmq`), que la herramienta de Supabase deja fuera del esquema porque se llama como uno suyo. En las otras dos, solo una línea que dice que no tienen |
 | `estructura-de-supabase.sql` | La forma de Supabase Auth y Storage, para restaurar en una base de prueba |
-| `conteo.json` | Cuántas filas trae cada tabla, y los dueños y permisos de cada objeto |
+| `conteo.json` | Cuántas filas trae cada tabla, en qué zona horaria están sus fechas, y los dueños y permisos de cada objeto |
 | `LEEME.txt` | Qué es y cómo se restaura |
 
 **No trae** (se vuelve a poner a mano después de una restauración): las
@@ -78,6 +79,42 @@ nadie de fuera del equipo, con lo legal de D1
 (`arquitectura/talento/rondas/r9-entorno-de-prueba/especificacion.md`). Hasta
 entonces, no le responda a nadie de Talento que el aviso ya se lo decía.
 
+## Cómo se restaura sin que las protecciones estorben
+
+Muchas tablas tienen **protecciones siempre encendidas**: reglas que la base
+revisa sola cada vez que alguien escribe, por ejemplo «nadie crea una cuenta sin
+su invitación vigente», o el sello que anota cuándo nació cada fila. En la base
+de Talento son 232 (contadas el 22-dic-2026). Corren también mientras se restaura
+una copia, y ahí hacían daño: una cuenta cuya invitación ya había vencido no
+entraba, un aviso publicado pedía otra dirección, y los sellos le ponían a cada
+fila la fecha de hoy. Es como pasar en limpio el cuaderno de ventas con alguien
+que le pone la fecha de hoy a cada venta vieja.
+
+Por eso `restaurar.mjs` hace esto, todo en **una sola operación**:
+
+1. Crea las tablas con sus protecciones, sin dejarlas todavía «siempre» encendidas.
+2. Pone las filas como estaban. Ya pasaron por sus protecciones al nacer.
+3. Enciende las que la base tenía siempre encendidas.
+
+Si algo falla en el medio, se deshace entero: no queda ninguna tabla, así que
+tampoco queda una sin su protección. El ensayo falla a propósito en el peor
+momento (con los datos puestos y las protecciones sin encender) y mira que no
+quede nada.
+
+Después de restaurar se comprueban dos cosas, y si una falla la copia no se guarda:
+
+- **Que cada protección quedó como en la base copiada**: encendida, y del mismo modo.
+- **Que cada fila dice lo mismo que en la copia**, no solo que hay la misma
+  cantidad. Con solo contar, una fecha cambiada no se notaba.
+
+**Si alguien restaura a mano** con la guía de Supabase, sin `restaurar.mjs`, le
+pasa lo de antes: la base de Talento se detiene con `CV039`, o entra con las
+fechas cambiadas.
+
+Se descartó apagar las protecciones una por una y volver a encenderlas: habría
+que recordar en qué modo estaba cada una, y olvidar una la dejaría apagada sin
+que nada falle. Aquí nunca se apagan: se encienden una sola vez, al final.
+
 ## Qué pasa si algo falla
 
 La regla: **una copia que no se pudo comprobar no se guarda, y nunca se
@@ -93,6 +130,7 @@ corrida termina en rojo y GitHub le manda un correo (paso 7).
 | «Reloj desconocido» | Alguien cambió un reloj del flujo y no el de `configuracion.mjs` | Que los dos digan lo mismo, en una solicitud |
 | «no se salta la seguridad por fila» | La conexión no es del rol `postgres` | Use la dirección del rol `postgres` (paso 5) |
 | «La copia no trae ... tablas» o «no quedó igual» | La copia no sirve: le falta algo o no se restaura igual | **No se guardó**, y las anteriores siguen ahí. Pásele el registro de la corrida al equipo. Mientras tanto, siguen las copias diarias de Supabase (7 días) |
+| «... sin las mismas filas» | Las filas entraron, pero alguna no dice lo mismo que en la copia: casi siempre, una regla nueva de la base que corre al restaurar | **No se guardó**. Pásele al equipo los nombres de tablas que dice la corrida |
 | «no es privado» | Alguien volvió público el repositorio de las copias | Vuélvalo privado. No se subió nada |
 | «gh repo view ... 401» o «Bad credentials» | El token venció o se revocó | Haga otro (paso 3) y reemplácelo |
 | «gh repo view ... Could not resolve to a Repository» | El token no llega a `coddvisor-copias`: falta aprobarlo en la organización, o al hacerlo no se eligió ese repositorio | Paso 3: elija el repositorio y apruebe el token |

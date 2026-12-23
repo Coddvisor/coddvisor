@@ -86,7 +86,10 @@ const publicar = async (db: PGlite, id: string) =>
     )
   ).rows[0]?.s;
 const cerrar = (db: PGlite, id: string) =>
-  db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), id]);
+  db.query(
+    "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+    [crypto.randomUUID(), id],
+  );
 const ruc = (db: PGlite, situacion: string) =>
   db.query(
     "select empleo.anotar_verificacion((select e.identificador_tributario from nucleo.empresa e where e.tenant_id = nucleo.tenant_actual()), $1, false, 'prueba', clock_timestamp())",

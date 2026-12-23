@@ -125,7 +125,7 @@ relación laboral, el descarte anticipado, el primer día y el CV.
 
 | Puerta | Quién la llama | Qué hace |
 |---|---|---|
-| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
+| `empleo.publicar_aviso`, `empleo.renovar_aviso`, `empleo.cerrar_aviso` y `empleo.vista_del_cierre` (cerrar, con su motivo: «Cerrar con motivo», abajo) | Un integrante con permiso para publicar, con su negocio abierto | En una sola transacción: revisa el RUC, el sueldo de cada opción contra el mínimo vigente y la publicación del plan (trabando y contando), anexa la publicación usada y escribe `empleo.aviso_publicado` con una función definer. El primer aviso del negocio queda en la cola del equipo |
 | `empleo.leer_postulaciones` | Un integrante con permiso para revisar | Definer, con un rol propio sin BYPASSRLS y `search_path = pg_catalog, pg_temp` (BD-14). En la misma transacción revisa el permiso, traba `empleo.lectura_del_dia`, descuenta, anota la vista y entrega la copia con el número de la postulación, nunca el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento |
 | `empleo.postular`, `empleo.retirar_postulacion` | La persona, con `portero.abrir_persona` | Revisa la edad mínima, el cupo y que el aviso siga público; guarda la copia y sus versiones. Retirar recibe lo que la persona vio (desde R8): si ya cambió, responde cómo está |
 | `empleo.responder` | Un integrante con permiso para revisar | Los tres toques, solo por las transiciones del catálogo y con un motivo que el aviso respalda. Desde Me interesa, cancela la entrevista vigente en la misma operación (desde R8). Lo que ya se lee cerrado no recibe respuesta (CV094) |
@@ -534,9 +534,10 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
-  postulación. Solo cuatro abren la puerta sin negocio
+  postulación. Solo cinco abren la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
-  `olvidar_persona_de`, `trabajo_anonimizar_vencidos` y
+  `olvidar_persona_de`, `trabajo_anonimizar_vencidos`,
+  `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8), y
   `cifras_de_talento`, que solo suma (R13), la lista
   `APERTURAS_SIN_NEGOCIO` del verificador. Una puerta de la persona empieza
   sin nada escrito en la puerta (CV099): olvidar o retirar con una puerta
@@ -566,7 +567,8 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
 
 ## Cuando un aviso termina (R8, 20-dic-2026)
 
-Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
+Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Primero, lo que suma la
+solicitud 2; después, «Cerrar con motivo», lo de la solicitud 3.
 
 - **Una sola regla de lectura.** `empleo.postulacion_a_la_vista(situacion,
   estado, vence_en del aviso, corregir_hasta)` dice cómo se lee una
@@ -597,6 +599,11 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
   hace cumplir: el disparador `pasos_del_catalogo`
   (`empleo.revisar_paso_de_postulacion`, siempre activo) rechaza un cambio
   de situación que el catálogo no tiene, o sin el motivo que pide.
+  Desde R28 (T3), además, rechaza cambiar el motivo sin un paso que lo pida:
+  acompaña solo a `esta_vez_no` y se conserva al retirarse y al olvidar. Al
+  nacer, `nace_enviada` (la misma función) pide `enviada` y sin motivo; está
+  activo solo en sesiones normales, para que una copia de respaldo se pueda
+  restaurar. Todo sale con 23514: si salta, una puerta tiene un error.
 - **Puertas.** `responder` rechaza lo que ya se lee cerrado (CV094, «La
   postulación ya terminó») y, desde Me interesa, cancela la entrevista
   vigente con `empleo.cancelar_entrevista_por_el_negocio`, el mismo núcleo
@@ -606,9 +613,49 @@ Plan: `../talento/rondas/r8-cerrar-un-aviso/`. Lo que suma la solicitud 2.
   reemplaza la firma sin `desde` (BD-14): si la postulación ya no está como
   la vio, no hace nada y responde cómo está; lo que se lee cerrado conserva
   su situación y se quita de la lista con `quitada_en`.
-- **Pendiente para la solicitud 5.** El contrato del servidor y la web
-  todavía no conocen `aviso_cerrado` ni `aviso_vencido` en la lista de
-  situaciones: la base ya entrega la lectura, la pantalla la muestra después.
+
+### Cerrar con motivo (R8, solicitud 3, 22-dic-2026)
+
+- **Una sola consulta cuenta y cierra.** `empleo.esperan_respuesta(negocio,
+  aviso, ahora)` dice quiénes siguen esperando. La usan
+  `empleo.vista_del_cierre(aviso)`, lo que se muestra antes de confirmar,
+  `empleo.cerrar_aviso(op_id, aviso, motivo, desde)` y, para Mis avisos,
+  `empleo.lo_que_espera_al_negocio` (R30). El número cuenta solo a
+  quienes el negocio ve: contar a quien lo bloqueó delataría el bloqueo. El
+  cierre les llega a todas, menos a las que cortó un retiro del equipo: esas
+  no las cierra el negocio (RF-TAL-17).
+- **Dos motivos.** `termino`: cada enviada pasa a `aviso_cerrado` con su paso
+  dado por `aviso`, y deja libre su cupo. `corregir`: nadie recibe nada y se
+  fija `corregir_hasta` (`empleo.plazo_para_corregir`, nunca después del
+  vencimiento). `termino` sobre uno que se corrige lo termina. Si el aviso ya
+  no está como se vio, lo retiró el equipo o ya había terminado, no hace nada
+  y responde `yaEstaba`. Ese pedido también se anota: repetido con el mismo
+  `op_id`, responde lo mismo. La firma vieja, sin motivo, se eliminó (BD-14).
+- **El orden de los candados.** `cerrar_aviso` toma el del negocio, el aviso,
+  el `op_id`, la cara pública y después las postulaciones, por id. `postular`
+  traba la cara pública con `for share of p`, nunca la opción. El cierre la
+  traba con `for no key update`, no con `for update`: escribir dos veces una
+  postulación, como hace quien quita de su lista una ya cerrada, revisa su
+  clave hacia la cara pública, y con `for update` los dos se trabarían. `responder` mira si ya se lee cerrada antes de comparar
+  la versión, para no decir que respondió otra persona.
+- **Me interesa sigue.** `empleo.el_proceso_sigue(negocio, aviso)` es la única
+  regla para proponer, aceptar y entregar el celular: el RUC activo y habido
+  en su última consulta, sin retiro del equipo y sin espera de su revisión.
+  No mira la situación del aviso, que pierde su historia: cerrar uno pausado
+  por el RUC lo deja cerrado. `trabajo_negocios_por_revisar` mira también el
+  RUC de los negocios con alguien en Me interesa.
+- **La entrevista recuerda su local.** `empleo.entrevista.establecimiento_id`
+  se llena al proponerla y no cambia. La dirección, el distrito, el huso y la
+  regla de la primera entrevista salen de ahí
+  (`empleo.lugar_de_la_entrevista`,
+  `empleo.motivo_sin_en_local_de_la_entrevista`), no del local que el aviso
+  tenga ahora.
+- **Las rutas.** `GET /api/talento/avisos/{id}/cierre` y
+  `POST /api/talento/avisos/{id}/cerrar` con `opId`, `motivo` y `desde`. Las
+  dos piden el permiso de publicar en su local y no se guardan en caché. La
+  web manda `corregir` hasta que llegue su diálogo (solicitud 5): sin
+  preguntar, `termino` despediría a quienes esperan cuando el negocio solo
+  corrige un sueldo. Ya sabe decir `aviso_cerrado` y `aviso_vencido`.
 
 ## Retirar y bloquear cortan el acceso (R28, 22-dic-2026)
 
@@ -644,8 +691,10 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
 - **Una sola cuenta de lo que espera al negocio.**
   `empleo.lo_que_espera_al_negocio(uuid[])` dice, por aviso, cuántas personas
   esperan su primera respuesta y en cuántas conversaciones de Me interesa
-  escribió la persona lo último. Es la única definición de «esperar»: la T36
-  de R8 suma su columna aquí y no crea otra puerta.
+  escribió la persona lo último. Quién espera lo dice
+  `empleo.esperan_respuesta`, la de cerrar con motivo (R8): Mis avisos y la
+  confirmación de cerrar no pueden decir números distintos. La T36 de R8 ya no
+  necesita otra puerta: su número es el de esta.
 - **El número es la lista, contada.** Usa `empleo.la_ve_el_negocio`, la misma
   condición de `postulaciones_del_aviso` (R28). Retirar, olvidar, bloquear y
   el retiro del equipo bajan el número a la vez que la fila sale de la lista,
@@ -658,18 +707,19 @@ base, las rutas y el regreso al aviso; las dos listas lo muestran en la 2.
 - **Hasta 200 avisos distintos por vez** (22023 si son más). La ruta pasa solo
   los avisos que ya trajo. Cuando Mis avisos vaya por páginas (R31), cada
   página pide los suyos: los números son por aviso, no un total del negocio.
-- **Cuánto cuesta.** Medido en un PostgreSQL 17 local y desechable: 800
-  postulaciones esperando, entre 29 y 50 milisegundos; 9.800, 0,6 segundos;
-  39.800 (200 avisos con 200 cada uno), 3,2 segundos. El plan decía «unas
-  decenas de milisegundos» para esa última: no es así. El costo es revisar
-  fila por fila si el negocio la ve. Para bajarlo, `la_ve_el_negocio` pasó a
-  plpgsql con la misma condición (10.000 filas: de 1,9 a 0,14 segundos). Lo ya
-  respondido se descarta antes de esa revisión: sin eso, 800 esperando entre
-  39.000 respondidas tardaban 1,2 segundos, y con eso, entre 0,14 y 0,26. Si un
+- **Cuánto cuesta.** Medido en un PostgreSQL 17 local y desechable, con la
+  cuenta de `esperan_respuesta`: 800 postulaciones esperando, 20
+  milisegundos; 10.000, 0,2 segundos; 39.800 (200 avisos con 200 cada uno),
+  0,8 segundos. El plan decía «unas decenas de milisegundos» para esa última:
+  no es así. El costo es revisar fila por fila si el negocio la ve. Para
+  bajarlo, `la_ve_el_negocio` pasó a plpgsql con la misma condición (10.000
+  filas: de 1,9 a 0,14 segundos). Lo ya respondido se descarta antes de esa
+  revisión: 800 esperando entre 39.000 respondidas tardan 0,16 segundos. Si un
   negocio llega a miles esperando a la vez, se guarda el número, con la prueba
   de que cuadra, o la condición se revisa para todas las filas juntas.
 - **Mis postulaciones trae qué va primero.** `empleo.mis_postulaciones` suma la
-  entrevista vigente con el huso del local, quién escribió lo último y
+  entrevista vigente con el huso de su local (el de la entrevista, no el que
+  el aviso tenga ahora; R8), quién escribió lo último y
   `lo_primero`: responder la entrevista, después leer el mensaje, después ir a
   la entrevista. Lo decide la base, para que la web y la app digan lo mismo.
   El mensaje calla si la persona silenció o bloqueó; la entrevista no se calla

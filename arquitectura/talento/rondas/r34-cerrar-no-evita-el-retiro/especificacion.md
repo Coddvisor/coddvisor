@@ -3,13 +3,7 @@
 Autor: FA
 Fecha: 2026-12-22
 Cumple: RF-TAL-17, RF-TAL-23, RF-TAL-20
-
-> Aprobó: pendiente. Esta especificación y los cambios de RF-TAL-17,
-> RF-TAL-20 y RF-TAL-23 se escribieron el 22-dic-2026 y no tienen todavía las
-> iniciales de quien aprueba. Las «Dudas» de abajo esperan su respuesta.
-> Cuando la tengan, la sesión que las reciba las pasa a «Aclaraciones»,
-> escribe la línea «Aprobó: XX, AAAA-MM-DD» en la cabecera y quita este
-> párrafo.
+Aprobó: FA, 2026-12-22
 
 ## Para qué
 
@@ -248,35 +242,26 @@ La regla y sus casos están en `../../RF-TAL.md`.
 
 ## Dudas
 
-1. [NECESITA ACLARACIÓN: ¿qué puede hacer el negocio con lo ya recibido
-   mientras el equipo todavía no decide?
-   **a) Lo mismo que hoy (Recomendado).** Ganas: un reporte falso no le corta
-   nada a un negocio honesto, y nadie descubre que lo reportaron. Pagas: hasta
-   que el equipo decida, el negocio reportado sigue escribiendo, y con R8
-   construida también puede recibir el celular; «posible trata» va primero en
-   la cola, pero nada asegura cuánto tarda. Mientras tanto Rosa puede
-   bloquearlo, que lo corta al instante, pero reportar no se lo dice.
-   **b) Cortar al cerrar, si hay un reporte de posible trata, y devolver el
-   acceso si se desestima.** Ganas: nadie gana tiempo cerrando. Pagas: el
-   negocio nota el corte y sabe que lo reportaron, y un solo reporte falso le
-   quita a una tienda honesta las conversaciones con quien iba a contratar.
-   Si no responde: se planea con la a.]
-2. [NECESITA ACLARACIÓN: ¿el equipo lee el texto reportado en esta ronda o en
-   otra?
-   **a) En esta (Recomendado).** Ganas: poder retirar sirve de poco si el
-   equipo lee un aviso ya limpiado y desestima. Pagas: la ronda toca también
-   lo que muestra el caso.
-   **b) En otra ronda.** Ganas: esta es más chica y llega antes. Pagas: sigue
-   abierto otro camino para salvarse, cerrar y borrar la frase; y el texto
-   reportado sale también de RF-TAL-17.
-   Si no responde: se planea con la a.]
-3. [NECESITA ACLARACIÓN: ¿Talento puede abrir al público sin esto?
-   **a) No: entra en «La lista para abrir» (Recomendado),** en
-   `../../propuestas/talento.md`. Ganas: lo que R28 promete se cumple desde el
-   primer día. Pagas: una tarea más antes de abrir.
-   **b) Sí: se hace después.** Ganas: se abre antes. Pagas: el primer negocio
-   que cierre a tiempo conserva los datos de quienes lo reportaron.
-   Si no responde: no se suma a la lista y queda anotado aquí como
-   recomendado antes de abrir.]
+Ninguna.
 
 ## Aclaraciones
+
+- ¿Qué puede hacer el negocio con lo ya recibido mientras el equipo todavía no
+  decide? Lo mismo que hoy. Un reporte falso no le corta nada a un negocio
+  honesto, y nadie descubre que lo reportaron; hasta que el equipo decida, el
+  negocio reportado sigue escribiendo, y con R8 construida también puede
+  recibir el celular. Quien postuló puede bloquearlo, que lo corta al
+  instante. Se descartó cortar al cerrar si hay un reporte de posible trata y
+  devolver el acceso si se desestima: el negocio notaría el corte y sabría
+  que lo reportaron, y un solo reporte falso le quitaría a una tienda honesta
+  las conversaciones con quien iba a contratar. FA, 2026-12-22.
+- ¿El equipo lee el texto reportado en esta ronda o en otra? En esta,
+  incluido el texto que aceptó quien postuló: poder retirar sirve de poco si
+  el equipo lee un aviso ya limpiado y desestima. Se descartó dejarlo para
+  otra ronda: la ronda sería más chica y llegaría antes, pero seguiría
+  abierto el camino de cerrar y borrar la frase. FA, 2026-12-22.
+- ¿Talento puede abrir al público sin esto? No: entra en «La lista para
+  abrir», en `../../propuestas/talento.md`, como punto de lo técnico. Así lo que R28 promete se cumple desde el primer
+  día. Se descartó abrir antes y hacerlo después: el primer negocio que
+  cerrara a tiempo conservaría los datos de quienes lo reportaron. FA,
+  2026-12-22.

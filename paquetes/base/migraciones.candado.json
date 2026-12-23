@@ -75,7 +75,10 @@
   "20270105170000_retirar_con_lo_que_vio.sql": "9d297c4ab4bdbf31d2380a8b3da1ab94dc9cb5c99be4f50648ababa0c9311ca8",
   "20270106090000_empresa_y_local_por_su_puerta.sql": "45366bfa6c02820ffe00e49fe1cb99ff2a553dda55def0b1a465d7a31938af14",
   "20270107090000_retirar_y_bloquear_cortan_el_acceso.sql": "30a7c785ce9ac1f139048f5bb2a1b2e75ceb0a227da29ca535ab5e94ee3c8c45",
-  "20270108080000_la_ve_el_negocio_sin_reanalizar.sql": "25280a4b3c6be7cf8d007aebfb6456e10cf79b4490ae9bbee03b382a113e276d",
-  "20270108090000_lo_que_espera_al_negocio.sql": "9d38ae34dd33a84e4c8601f487288074d6b19a25b369772c651a7bb069d53a4e",
-  "20270108100000_mis_postulaciones_a_tiempo.sql": "b4d64fd9a5bcc1b655ddf1dcb56d5d1a994d4515f48e5e3ed457282767c99c33"
+  "20270107120000_la_base_cuida_el_ciclo_de_la_postulacion.sql": "5e5c7c17d89701392431cead4598bba82094537a550e4905507580bd725cc733",
+  "20270110090000_cerrar_con_motivo.sql": "905ba9fceb9421f6a6b037afff36022e14197da8428629b28994bd0ebe550c9c",
+  "20270110100000_el_proceso_sigue.sql": "5bd299522ba727e319e185a19bb7f57a82e6e2aa5c73fc66a6ad79e711291801",
+  "20270111080000_la_ve_el_negocio_sin_reanalizar.sql": "25280a4b3c6be7cf8d007aebfb6456e10cf79b4490ae9bbee03b382a113e276d",
+  "20270111090000_lo_que_espera_al_negocio.sql": "19e5c997df49d40bfeb8c313cd780bd3bff5eab391f094e690e90f3330eb5712",
+  "20270111100000_mis_postulaciones_a_tiempo.sql": "2d9a470f01737761175d386453441342013e2bab7e84f18f2744ebf8d257647e"
 }

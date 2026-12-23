@@ -222,12 +222,13 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
     });
   });
   let cortado = false;
+  let respuesta = { situacion: "cerrado", avisadas: 0, yaEstaba: false };
   await page.route(/\/cerrar$/, async (r) => {
     if (!cortado) {
       cortado = true;
       return r.abort();
     }
-    await r.fulfill({ json: { id: crypto.randomUUID(), situacion: "cerrado" } });
+    await r.fulfill({ json: { id: crypto.randomUUID(), ...respuesta } });
   });
   await page.getByRole("link", { name: "Repartidor" }).click();
   await boton(page, "talento.editor.cerrar").click();
@@ -236,6 +237,14 @@ test("RF-TAL-04: si se pierde la respuesta al publicar o cerrar, tocar otra vez 
   await expect.poll(() => envios.filter((e) => e.ruta.endsWith("/cerrar")).length).toBe(2);
   const cierres = envios.filter((e) => e.ruta.endsWith("/cerrar"));
   expect(cierres[1]?.cuerpo).toEqual(cierres[0]?.cuerpo);
+  // Sin el diálogo que pregunta por qué, cerrar no despide a quien espera (RF-TAL-23).
+  expect(cierres[0]?.cuerpo).toMatchObject({ motivo: "corregir", desde: "publicado" });
+
+  // El RUC lo pausó mientras lo veía: el servidor no lo cerró, y la pantalla lo dice (RF-TAL-23).
+  await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toHaveCount(0);
+  respuesta = { situacion: "pausado", avisadas: 0, yaEstaba: true };
+  await boton(page, "talento.editor.cerrar").click();
+  await expect(page.getByText(texto("talento.editor.no_se_cerro"))).toBeVisible();
 });
 
 const enlace = (page: Page, nombre: string) => page.getByRole("link", { name: nombre });

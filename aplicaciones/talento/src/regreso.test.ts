@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { entrarConGoogle } from "./cliente.ts";
 import { router as base } from "./enrutador.ts";
 import {
+  DESDE_PARA_NEGOCIOS,
   type NumeroDeAviso,
   numeroDeAviso,
   regresoDe,
@@ -186,6 +187,15 @@ describe("RF-TAL-01 y RF-TAL-08: el regreso de la entrada", () => {
       "callbackURL=https://malo.example",
     ])
       expect(await regresoDesde(`/entrar?${escrito}`), escrito).toEqual(A_CUENTA);
+  });
+
+  it("RF-TAL-01: desde «Para negocios» vuelve a su cuenta y, si Google falla, a ese lado", async () => {
+    const pedidos = visita("", { "/api/auth/sign-in/social": {} });
+    await entrarConGoogle(DESDE_PARA_NEGOCIOS);
+    expect(pedidos.at(-1)?.cuerpo).toMatchObject({
+      callbackURL: "/cuenta",
+      errorCallbackURL: "/para-negocios",
+    });
   });
 
   it("RF-TAL-08 y RF-TAL-01: el perfil tampoco cree lo escrito en su dirección: solo el número de un aviso", async () => {

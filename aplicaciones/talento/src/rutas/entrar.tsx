@@ -9,14 +9,13 @@
 // dice a qué puesto va a postular y vuelve a ese aviso. Lo que no es un número de
 // aviso se ignora (regreso.ts).
 import type { FichaPublica } from "@coddvisor/empleo/contratos";
-// Sin el resto de los contratos: la web no carga Zod para decir un error.
-import { claveDelErrorAlEntrar } from "@coddvisor/identidad/contratos/errores";
 import { texto } from "@coddvisor/textos";
-import { AvisoDeError, BotonDeGoogle, Parrafo, Titulo } from "@coddvisor/ui-web";
+import { Parrafo } from "@coddvisor/ui-web";
 import { createRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { entrarConGoogle, pedir } from "../cliente.ts";
+import { pedir } from "../cliente.ts";
+import { EntradaConGoogle } from "../piezas/entrada-con-google.tsx";
 import { EntradaDesdeOtraApp } from "../piezas/entrada-desde-otra-app.tsx";
+import { TarjetaDeEntrada } from "../piezas/tarjeta-de-entrada.tsx";
 import { conAviso, type NumeroDeAviso, regresoDe } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
@@ -29,39 +28,27 @@ async function puestoDe(aviso: NumeroDeAviso): Promise<string | null> {
 function Entrar() {
   const { error, aviso } = entrar.useSearch();
   const puesto = entrar.useLoaderData();
-  const [clave, setClave] = useState<string | null>(
-    error === undefined ? null : claveDelErrorAlEntrar(error),
-  );
-
-  async function irAGoogle() {
-    setClave(null);
-    setClave(await entrarConGoogle(regresoDe(aviso)));
-  }
-
+  const regreso = regresoDe(aviso);
   return (
-    <>
-      <Titulo>{texto("talento.entrar.titulo")}</Titulo>
+    <TarjetaDeEntrada lado="persona">
       {puesto === null ? null : (
         <Parrafo>{texto("talento.entrar.para_postular", { puesto })}</Parrafo>
       )}
-      {/* Se queda también con un puesto: es la que dice que se entra con el correo, no con el celular. */}
-      <Parrafo tono={puesto === null ? "normal" : "suave"}>{texto("talento.entrar.texto")}</Parrafo>
       {/* El enlace que se copia lleva al mismo aviso, si lo hay; si no, solo a la entrada, y se dice. */}
       {aviso ? (
-        <EntradaDesdeOtraApp camino={regresoDe(aviso).siFalla} />
+        <EntradaDesdeOtraApp camino={regreso.siFalla} />
       ) : (
         <EntradaDesdeOtraApp camino="/entrar" nota={texto("talento.entrar.otra_app_trabajo")} />
       )}
-      {clave ? <AvisoDeError>{texto(clave)}</AvisoDeError> : null}
-      <BotonDeGoogle alTocar={irAGoogle}>{texto("talento.entrar.boton")}</BotonDeGoogle>
-    </>
+      <EntradaConGoogle errorDeVuelta={error} regreso={regreso} />
+    </TarjetaDeEntrada>
   );
 }
 
 export const entrar = createRoute({
   getParentRoute: () => raiz,
   path: "/entrar",
-  staticData: { lado: "ninguno", pestana: null, ancho: "columna" },
+  staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   validateSearch: (
     s: Record<string, unknown>,
   ): { error?: string; aviso?: NumeroDeAviso | undefined } => ({

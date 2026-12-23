@@ -44,6 +44,7 @@ import { PUBLICAR_AVISOS, puede, veSuEquipo } from "../negocio.ts";
 
 const ICONOS_DE_PESTANA: Readonly<Record<ClaveDePestana, ReactNode>> = {
   avisos: <IconoBuscar />,
+  para_negocios: <IconoTienda />,
   mis_postulaciones: <IconoEnviar />,
   mis_avisos: <IconoMaletin />,
   su_equipo: <IconoUsuarios />,
