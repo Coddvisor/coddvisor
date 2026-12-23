@@ -97,11 +97,45 @@ tiene hoy.
 |---|---|---|---|
 | Abrir su negocio | No tiene. Se arma con la tarjeta de Entrar | La tarjeta centrada, con su frase | Un RUC que ya tiene negocio no abre otro. La zona horaria, solo si el país tiene varias |
 | Mis avisos, que es también el inicio del negocio | Mis avisos | El encabezado con «Publicar». La tabla con su menú en cada fila. El estado de cada aviso con ícono | En revisión, pausado por el RUC y no publicado con su motivo. Lo que el papel de cada persona le deja hacer |
-| Publicar o cambiar un aviso | Publicar | Una sola pantalla, con sus pasos numerados y «Así se verá» al lado. «Así se verá» es la misma tarjeta de la lista | Varias opciones por aviso. El oficio. «Pide experiencia». El mínimo que decide el servidor. Guardar sin publicar. No pisar lo que otro guardó |
+| Publicar o cambiar un aviso | Publicar, de la maqueta anterior (`prototipos/talento/`) | Tres pasos, uno por vez, con su barra de avance. Lo dice «Publicar, en tres pasos», abajo | Varias opciones por aviso. El oficio. «Pide experiencia». El mínimo que decide el servidor. Guardar sin publicar. No pisar lo que otro guardó |
 | Postulantes y una persona | Postulantes | La lista y la ficha lado a lado en la computadora, y la ficha en un panel en el celular. Cada fila dice lo que la lista trae sin gastar lecturas: cuándo llegó, la opción, su situación, su entrevista y si ya se abrió. Invitar a una entrevista en un diálogo | Abrir una ficha gasta una lectura y se dice antes (RF-TAL-10). El orden es de la más reciente a la más antigua (RF-TAL-21). «Para la próxima». Ver el celular, anotado cada vez |
 | Su equipo | Equipo | La tabla con las iniciales de cada persona, e «Invitar» arriba | Los papeles por local. El segundo paso. La invitación como enlace que vence. Suspender, devolver el acceso y dar de baja |
 | La invitación a un equipo | No tiene. Se arma con la tarjeta de Entrar | La tarjeta centrada | Entrar con Google y volver a la invitación. Los casos de invitación ya aceptada o vencida |
 | La cola del equipo de Coddvisor | No tiene | Se arma con las mismas piezas: tabla, estados con ícono y avisos con tono. Se llama «Revisión de avisos», para no confundirla con «Su equipo» del negocio | El segundo paso. Quien no es del equipo no ve nada |
+
+#### Publicar, en tres pasos
+
+Cambio del 22-dic-2026: antes era una sola pantalla, como la maqueta del
+rediseño. Publicar y cambiar un aviso van ahora como en la maqueta anterior
+(`prototipos/talento/`). Ejemplo: Rosa toca «Publicar» y ve primero «¿Qué
+puesto busca?», sin el pago ni el local todavía.
+
+1. **«¿Qué puesto busca?»** El puesto, el oficio, qué hará la persona y si
+   acepta personas sin experiencia. El botón dice «Siguiente: dónde, horario
+   y pago».
+2. **«Dónde, horario y pago».** El local y las opciones, cada una con su
+   sueldo, cada cuánto paga, sus horas, sus días y cuántas personas busca. Se
+   puede sumar otra opción. «Atrás» y «Siguiente: revisar».
+3. **«Revise su aviso».** Lo escrito, para leerlo de corrido. «Atrás»,
+   «Guardar sin publicar» y «Publicar el aviso».
+
+- Arriba, una barra con los tres tramos y «Paso 1 de 3».
+- El oficio se elige tocando un botón redondo, todos a la vista, y no en una
+  lista que se despliega. Lo mismo cada cuánto paga.
+- «Así se verá» va al lado en la computadora, en los tres pasos. En el
+  celular se ve en el tercero.
+- «Guardar sin publicar» está en los tres pasos.
+- Para pasar del paso 1 falta el puesto, y del paso 2 falta que lo escrito se
+  entienda. El error se dice en su campo, sin cambiar de paso.
+- Si el servidor no acepta el aviso al publicarlo, se vuelve al paso donde
+  está el problema, con el campo marcado.
+- Volver atrás, salir y regresar no borra lo escrito (EX-12).
+- **No entra, porque el servidor no lo guarda:** la descripción aparte, los
+  requisitos, las preguntas, el rango de sueldo, la jornada, la modalidad, el
+  tipo de contrato, el trabajo de noche, la lista de puestos más pedidos, las
+  publicaciones que quedan y la insignia del RUC. Cada uno es su propia ronda.
+- La maqueta del rediseño se corrige para publicar igual, así no quedan dos
+  diseños.
 
 ### 4. Una sola forma de cada pieza
 
@@ -222,7 +256,7 @@ la maqueta se corrige:
   mismos cortes. Las únicas diferencias son de datos, de lo que la web real
   hace y la maqueta no dibuja, de lo que queda fuera de alcance o de los
   puntos de la sección 5, donde manda el requerimiento o la base. Cualquiera
-  puede repetir esa comparación.
+  puede repetir esa comparación. Publicar se compara con la maqueta anterior.
 - **La maqueta, y el prototipo donde los tiene, dicen lo mismo que los
   requerimientos y las bases de la sección 5.** Una prueba lo revisa, para que un cambio futuro de la
   maqueta no los vuelva a contradecir.
@@ -301,3 +335,9 @@ Ninguna.
   va en su propia solicitud, S5b, después de S4. Con S5 adelantada, cuando
   llegue S4 la web ya publica sola al unir, si se une #527, y entre las dos la
   web real muestra pantallas de los dos diseños unos días. DN, 2026-12-17.
+- ¿Con qué maqueta va Publicar? Con la anterior, `prototipos/talento/`, en
+  tres pasos. Las demás pantallas siguen la del rediseño. FA, 2026-12-22.
+- ¿Entran los campos de esa maqueta que el servidor no guarda? No en este
+  cambio: solo lo que ya se guarda hoy, y ni el servidor ni la base cambian.
+  FA, 2026-12-22.
+- ¿Se aprueba este cambio, con su plan y sus tareas? Sí. FA, 2026-12-22.
