@@ -395,6 +395,15 @@ window.D = {
   // La postulación de quien mira, de antes de sumarse al negocio: está en la lista, pero no la abre ni la responde
   // (RF-TAL-10). Aquí es de Rosa para que se vea; en el sistema la ve quien postuló y después entró al equipo.
   postulacionPropia: { aviso: 'a1', opcion: 0, hora: '18:20', hace: 4 },
+  // Por qué se reporta un aviso: la lista cerrada de RF-TAL-17, con las palabras de producción (talento.reportes.motivos.*).
+  motivosDeReporte: [
+    { clave: 'cobra_a_quien_postula', texto: 'Cobra o pide dinero a quien postula' },
+    { clave: 'discrimina', texto: 'Discrimina por edad, sexo, origen, apariencia u otra razón' },
+    { clave: 'no_es_un_trabajo', texto: 'No es un trabajo con sueldo' },
+    { clave: 'sueldo_o_datos_distintos', texto: 'El sueldo o los datos no son los que dice el aviso' },
+    { clave: 'pide_datos_sensibles', texto: 'Pide datos que no debería pedir, como claves, fotos o documentos' },
+    { clave: 'posible_trata', texto: 'Puede ser trata o explotación de personas' },
+  ],
   motivos: [
     { clave: 'requisito', texto: 'Un requisito publicado en el aviso', persona: 'Pedían {requisito}. Cuando lo tenga, márquelo y podrá volver a postular aquí.' },
     { clave: 'horario', texto: 'El horario del puesto no coincide con el que marcó', persona: 'El horario del puesto no coincide con el que usted marcó. No es por algo suyo.' },

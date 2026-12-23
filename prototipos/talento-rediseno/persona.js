@@ -169,7 +169,7 @@
       ? `<p>Responde al ${n.responde.pct} % de las postulaciones, en ${n.responde.dias} días en promedio.</p><p class="chico medio">Si en ${D.plazoRespuesta} días no le responde, la postulación se cierra sola y le avisamos.</p>`
       : `<p>Es nuevo en Talento y aún no tiene promedio.</p><p class="chico medio">Igual tiene ${D.plazoRespuesta} días para responderle. Si no lo hace, la postulación se cierra sola y le avisamos.</p>`;
     // Guardar y compartir acompañan, como reportar: van juntos y discretos. «Postular» queda solo en su panel.
-    const discretos = `${rol === 'negocio' || !abierto(a) ? '' : `${C.discreto('corazon', guardado ? 'Guardado' : 'Guardar', { accion: 'guardar', datos: `data-id="${a.id}"`, clase: guardado ? 'lleno' : '' })}${C.discreto('compartir', 'Compartir', { accion: 'compartir', datos: `data-id="${a.id}"` })}`}${suyo ? '' : C.discreto('bandera', 'Reportar este aviso', { accion: 'no-maqueta' })}`;
+    const discretos = `${rol === 'negocio' || !abierto(a) ? '' : `${C.discreto('corazon', guardado ? 'Guardado' : 'Guardar', { accion: 'guardar', datos: `data-id="${a.id}"`, clase: guardado ? 'lleno' : '' })}${C.discreto('compartir', 'Compartir', { accion: 'compartir', datos: `data-id="${a.id}"` })}`}${suyo ? '' : C.discreto('bandera', 'Reportar este aviso', { accion: 'reportar-aviso' })}`;
     let accion;
     if (rol === 'negocio') accion = suyo ? `<p class="chico medio">Así ven su aviso quienes buscan trabajo.</p><a class="btn btn-2 btn-ancho" href="#postulantes-${a.id}">Ver a quienes postulan</a>` : '<p class="chico medio">Este aviso es de otro negocio.</p>';
     else if (!abierto(a)) {
@@ -893,8 +893,9 @@
     olvidarme: () => C.abrirDialogo({
       titulo: '¿Olvidar sus datos de Talento?',
       cuerpo: '<p>Se borra: su perfil, lo que envió a cada negocio y la historia de sus postulaciones.</p><p>No se borra: si es parte de un negocio, su nombre y su correo siguen en los registros de ese negocio.</p><p><b>Esto no se puede deshacer.</b></p>',
-      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-3" data-accion="no-maqueta">Sí, olvidar mis datos</button>',
+      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-3" data-accion="olvidarme-si">Sí, olvidar mis datos</button>',
     }),
+    'olvidarme-si': () => { C.cerrar(); C.toast('En la maqueta no se borra nada. En el sistema, aquí se borran sus datos de Talento.', { icono: 'info' }); },
     'confirmar-cita': (el) => { const p = C.E.postulaciones.find((x) => x.id === el.dataset.id); p.confirmada = true; C.render(); C.toast('Confirmado. El negocio ya sabe que va.'); },
     'no-puedo': (el) => C.abrirDialogo({
       titulo: 'Proponer otro día',
@@ -915,6 +916,20 @@
         <div class="campo"><label for="rep-t">Qué pasó <span class="suave">(opcional)</span></label><textarea class="entrada" id="rep-t" rows="3" placeholder="Por ejemplo: me pidieron pagar el uniforme por Yape"></textarea></div>`,
       pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="reporte-ok">Enviar reporte</button>',
     }),
+    // Reportar un aviso (RF-TAL-17), con los textos de producción (talento.reportes.*): sin cuenta también, con un motivo
+    // de la lista cerrada y sin texto libre.
+    'reportar-aviso': () => C.abrirDialogo({
+      titulo: '¿Por qué reporta este aviso?',
+      cuerpo: `<p>El negocio no sabrá quién lo reportó. Nuestro equipo lo va a revisar.</p>
+        <fieldset class="opciones"><legend class="oculto">Motivo del reporte</legend>${D.motivosDeReporte.map((m) => `<label class="casilla"><input type="radio" name="motivo-reporte" value="${m.clave}"><span>${m.texto}</span></label>`).join('')}</fieldset>
+        <p class="error-campo" id="rep-err" role="alert" hidden>${ic('alerta', 'ic-16')}Elija el motivo que mejor lo describe.</p>`,
+      pie: '<button class="btn btn-3" data-accion="cerrar">Volver sin reportar</button><button class="btn btn-1" data-accion="reportar-aviso-si">Enviar el reporte</button>',
+    }),
+    'reportar-aviso-si': () => {
+      const c = C.capaArriba();
+      if (!c.querySelector('input[name="motivo-reporte"]:checked')) { c.querySelector('#rep-err').hidden = false; c.querySelector('input').focus(); return; }
+      C.cerrar(); C.toast('Recibimos su reporte. Gracias por avisarnos.');
+    },
     'reporte-ok': () => { C.cerrar(); C.toast('Reporte enviado. Gracias por avisar.'); },
     retirar: (el) => C.abrirDialogo({
       titulo: '¿Retirar su postulación?',
@@ -986,8 +1001,9 @@
     'cerrar-cuenta': () => C.abrirDialogo({
       titulo: '¿Cerrar su cuenta?',
       cuerpo: `<p>Se retiran sus ${C.abiertas().length} postulaciones abiertas y los negocios dejan de ver su perfil. Puede volver a entrar con su celular durante 30 días y recuperar todo.</p>`,
-      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="no-maqueta">Cerrar mi cuenta</button>',
+      pie: '<button class="btn btn-3" data-accion="cerrar">Volver</button><button class="btn btn-1" data-accion="cerrar-cuenta-si">Cerrar mi cuenta</button>',
     }),
+    'cerrar-cuenta-si': () => { C.cerrar(); C.toast('En la maqueta no se cierra nada. En el sistema, aquí se cierra su cuenta.', { icono: 'info' }); },
     seguir: (el) => { const E = C.E, id = el.dataset.id, i = E.sigue.indexOf(id); if (i >= 0) E.sigue.splice(i, 1); else E.sigue.push(id); C.render(); C.toast(i >= 0 ? 'Dejó de seguir a este negocio.' : 'Le avisamos cuando publique un aviso nuevo.'); },
     'entrar-google': (el) => entrarComo(el.dataset.tipo),
   });

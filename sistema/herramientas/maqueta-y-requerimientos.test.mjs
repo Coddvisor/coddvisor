@@ -2368,6 +2368,50 @@ describe('las cinco pantallas de primer nivel de la maqueta (R36)', () => {
     return faltas;
   });
 
+  test('RF-TAL-17, R36: «Reportar este aviso» pregunta el motivo de la lista cerrada, sin texto libre, y dice que se recibió', async () => {
+    const T = (clave) => TEXTOS[`talento.reportes.${clave}`];
+    const motivos = Object.keys(TEXTOS).filter((k) => k.startsWith('talento.reportes.motivos.')).map((k) => TEXTOS[k]);
+    assert.equal(motivos.length, 6);
+    // Sin cuenta, con cuenta y quien ya postuló: reportar no pide entrar.
+    for (const [rol, ruta] of [['visita', 'aviso-a1'], ['persona', 'aviso-a2'], ['persona', 'aviso-a3']]) {
+      await abrir(rol, ruta);
+      const dialogo = () => nav.evaluar(() => {
+        const d = document.querySelector('#capas .dialogo');
+        return d && { titulo: globalThis.__ver.plano(d.querySelector('h2').innerText), dice: globalThis.__ver.plano(d.innerText), motivos: [...d.querySelectorAll('label:has(input[type=radio])')].map((l) => globalThis.__ver.plano(l.innerText)), elegidos: d.querySelectorAll('input:checked').length, escribir: d.querySelectorAll('textarea, input:not([type=radio])').length };
+      });
+      const alBoton = (texto) => nav.evaluar(async (t) => {
+        [...document.querySelectorAll('#app .btn-discreto, #capas .dialogo button')].find((b) => globalThis.__ver.plano(b.innerText) === t).click();
+        await globalThis.__ver.quieta();
+      }, texto);
+      await alBoton(T('boton'));
+      const abierto = await dialogo();
+      assert.ok(abierto, `${rol}, ${ruta}: «${T('boton')}» no abre nada`);
+      assert.equal(abierto.titulo, T('titulo'));
+      assert.ok(abierto.dice.includes(T('texto')));
+      assert.deepEqual([abierto.motivos, abierto.elegidos, abierto.escribir], [motivos, 0, 0]);
+      await alBoton(T('si'));
+      assert.ok((await dialogo())?.dice.includes(T('elija')), 'sin elegir el motivo no se envía, y lo dice');
+      await tocar(nav, '#capas .dialogo input[type=radio]');
+      await alBoton(T('si'));
+      assert.equal(await dialogo(), null);
+      assert.equal(await leer('#capas .toast span'), T('recibido'));
+    }
+  });
+
+  test('RF-TAL-16, R36: olvidar los datos y cerrar la cuenta terminan: el diálogo se cierra y dice qué pasaría', async () => {
+    for (const [rol, accion, boton] of [['persona', 'olvidarme', 'Sí, olvidar mis datos'], ['negocio', 'olvidarme', 'Sí, olvidar mis datos'], ['persona', 'cerrar-cuenta', 'Cerrar mi cuenta']]) {
+      await abrir(rol, 'cuenta');
+      await tocar(nav, `#app [data-accion="${accion}"]`);
+      const queda = await nav.evaluar(async (t) => {
+        [...document.querySelectorAll('#capas .dialogo button')].find((b) => globalThis.__ver.plano(b.innerText) === t).click();
+        await globalThis.__ver.quieta();
+        return !!document.querySelector('#capas .dialogo');
+      }, boton);
+      assert.equal(queda, false, `${rol}: «${boton}» deja el diálogo abierto`);
+      assert.match(await leer('#capas .toast span'), /^En la maqueta no se (borra|cierra) nada\. En el sistema, /);
+    }
+  });
+
   caso('RF-TAL-08, R36: el panel de postular no elige por la persona y pide aceptar lo que el negocio verá', {}, async () => {
     await abrir('persona', 'aviso-a8');
     await tocar(nav, '#app [data-accion="postular"]');
