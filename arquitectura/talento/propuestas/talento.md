@@ -273,6 +273,13 @@ Lo técnico:
   y tiene un tope de 30 veces por minuto por conexión. Sin esto, desde afuera se
   puede llenar la base y dejar a Talento sin servicio. La regla de Cloudflare
   que suma esa ronda es una capa más, no parte de este requisito.
+- Estrenar el segundo paso (RF-NEG-15,
+  `../../funciones/2026-12-23-estrenar-el-segundo-paso/`, a aprobar): anotar la app
+  de códigos pide probar otra vez quién es y espera antes de dar accesos, y el equipo
+  puede quitar una app que ya vale. Sin esto, quien use la computadora que una dueña
+  dejó abierta anota su propio celular y ella pierde el suyo. (Se anota el
+  23-dic-2026. La solicitud Coddvisor/coddvisor#275 de R6 lo dejaba en esta lista y
+  no se había escrito.)
 
 Lo que se contrata y se decide (lo pide un administrador del repositorio):
 
