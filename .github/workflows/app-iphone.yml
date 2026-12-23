@@ -47,11 +47,12 @@ concurrency:
 jobs:
   app-en-iphone:
     name: App en iPhone
-    # macos-15, y no macos-26: el 22-dic-2026 GitHub no tuvo una máquina de
-    # macos-26 libre en 16 minutos («capacity constraints»), y las de macos-15
-    # llegaron en 12. Trae el Xcode que pide la app, pero no de fábrica: lo elige
-    # el paso de abajo.
-    runs-on: macos-15
+    # macos-26: la app pide Xcode 26.4 o más nuevo (lo comprueba el paso de
+    # abajo), y macos-15 trae hasta el 26.3. Sus máquinas tardan en llegar: el
+    # 22-dic-2026 una corrida esperó 16 minutos y GitHub la cortó («capacity
+    # constraints»). Por eso la app se prueba primero en la computadora de quien
+    # trabaja, y aquí queda la constancia, que nadie espera.
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,15 +66,18 @@ jobs:
             echo "No hay app que probar: aplicaciones/movil todavía no existe."
             echo "hay=no" >> "$GITHUB_OUTPUT"
           fi
-      # Expo 59 pide Swift 6.2, que llega con Xcode 26. El de fábrica de esta
-      # imagen es el 16.4, con Swift 6.1, y con él la compilación falla al
-      # resolver los paquetes («Swift tools version 6.2.0»). Se elige el 26 más
-      # nuevo que la máquina traiga, sin escribir su número menor.
+      # La tabla de versiones de Expo pide Xcode 26.4 o más nuevo. Con uno más
+      # viejo la compilación falla tarde y sin decirlo: con el 16.4, al resolver
+      # los paquetes («Swift tools version 6.2.0»); con el 26.3, a los 3 minutos,
+      # en un archivo de Expo («sending 'slot' risks causing data races»). Se
+      # elige el 26 más nuevo que la máquina traiga y se comprueba que alcanza.
       - if: steps.app.outputs.hay == 'si'
         run: |
+          minimo=26.4
           xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$xcode" ]; then
-            echo "Esta máquina no trae Xcode 26: con uno más viejo la app no compila."
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$xcode/Contents/Info.plist" 2>/dev/null || true)
+          if [ "$(printf '%s\n' "$minimo" "${version:-0}" | sort -V | head -1)" != "$minimo" ]; then
+            echo "La app pide Xcode $minimo o más nuevo, y esta máquina trae «${version:-ninguno}»."
             exit 1
           fi
           sudo xcode-select -s "$xcode"

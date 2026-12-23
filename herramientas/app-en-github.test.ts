@@ -308,16 +308,23 @@ describe("RNF-PRO-08: el flujo del iPhone", () => {
     assert.match(iphone, /node herramientas\/flujos-en-el-aparato\.mjs ios/);
   });
 
-  it("RNF-PRO-08: elige un Xcode 26 antes de compilar, y dice si la máquina no lo trae", () => {
-    // Expo 59 pide Swift 6.2, que llega con Xcode 26. El Xcode de fábrica de
-    // una imagen puede ser más viejo (en macos-15, el 16.4, con Swift 6.1): el
-    // flujo no depende de él.
+  it("RNF-PRO-08: elige el Xcode más nuevo antes de compilar, y frena con un mensaje si es viejo para la app", () => {
+    // La tabla de versiones de Expo pide Xcode 26.4 o más nuevo. Con el 26.3, el
+    // más nuevo de macos-15, la compilación falla a los 3 minutos con un error
+    // de Swift que no dice nada de esto: el flujo lo comprueba antes y lo dice.
     const elige = iphone.indexOf('sudo xcode-select -s "$xcode"');
+    const comprueba = iphone.indexOf('sort -V | head -1)" != "$minimo"');
     const compila = iphone.indexOf("run construir");
     assert.isAbove(elige, 0, "falta el paso que elige el Xcode");
+    assert.isAbove(comprueba, 0, "falta comprobar que el Xcode alcanza");
+    assert.isBelow(comprueba, elige, "se comprueba antes de elegirlo");
     assert.isBelow(elige, compila, "el Xcode se elige antes de compilar");
     assert.match(iphone, /xcode=\$\(ls -d \/Applications\/Xcode_26\*\.app/);
-    assert.match(iphone, /no trae Xcode 26/);
+    assert.match(iphone, /^ {10}minimo=26\.4$/m);
+    assert.match(iphone, /La app pide Xcode \$minimo o más nuevo/);
+    // macos-15 trae hasta el Xcode 26.3: la imagen tiene que ser una más nueva.
+    const macos = Number(/^ {4}runs-on: macos-(\d+)$/m.exec(iphone)?.[1]);
+    assert.isAtLeast(macos, 26, "esta imagen no trae el Xcode que pide la app");
   });
 
   it("RNF-PRO-08: sin app, dice que no hay app que probar y no hace nada más", () => {
