@@ -2682,8 +2682,9 @@ mandarlo por otro medio. La invitación vale por un plazo y una sola vez, y solo
 la acepta quien entra con la cuenta de ese correo: el enlace solo no alcanza, y
 a quien lo abre con otra no se le dice cuál se invitó. Para aceptar, la persona
 prepara su propia app de códigos o escribe su código, si ya la tiene. Un correo
-tiene una sola invitación pendiente. Quien administra puede enviarla otra vez o
-cancelarla, cambiar el rol de una persona, y quitarle o devolverle el acceso.
+tiene una sola invitación pendiente. Quien administra puede enviarla otra vez,
+con un enlace nuevo que anula el anterior, o cancelarla; cambiar el nombre que se
+muestra y el rol de una persona, y quitarle o devolverle el acceso.
 Invitar, dar un rol y devolver el acceso piden un código nuevo de la app; quitar
 y cancelar, no. Lo que se quita deja de valer en el pedido siguiente. Quitar el
 acceso no toca la cuenta de la persona ni lo que tenga en Talento por su lado, y
@@ -2696,7 +2697,8 @@ correo, el servicio que lo manda está en la lista de quién recibe datos
 aprobar.)
 
 **De fábrica.** Propuesto, a aprobar con R41: la invitación vale 7 días y el
-tope es de 10 por día. Lo anotado guarda el quién por 2 años, como en RF-TAL-25.
+tope es de 10 por día. Las personas y las invitaciones se ven de 10 en 10, y el
+historial de 20 en 20. Lo anotado guarda el quién por 2 años, como en RF-TAL-25.
 Un rol se ofrece solo si tiene una pantalla que ver. Los números son datos con
 fecha, y los textos están en el catálogo.
 
@@ -2712,6 +2714,10 @@ fecha, y los textos están en el catálogo.
   da acceso y dice qué hacer.
 - Dado un correo con una invitación pendiente, cuando se invita otra vez,
   entonces no nace otra y se ofrece enviarla de nuevo.
+- Dado una invitación enviada otra vez, cuando se abre el enlace anterior,
+  entonces no da acceso.
+- Dado quien administra, cuando corrige un nombre, también el suyo, entonces se
+  muestra el nuevo y el anterior queda en el historial.
 - Dado un código que falta o que ya se usó, cuando se invita, se da un rol o se
   devuelve un acceso, entonces no se hace.
 - Dado una persona del equipo con el panel abierto, cuando le quitan el acceso,

@@ -26,7 +26,26 @@ correo en un secreto de GitHub y corre «Preparar la base de Talento». Eso:
 
 El panel del sitio sí lo resuelve, en su pestaña Equipo: se invita por correo,
 se elige el rol, y se quita o se devuelve el acceso con un toque. Esta ronda
-trae eso a Talento.
+replica esa pestaña en Talento (pedido del 23-dic-2026).
+
+**Lo que se replica y lo que cambia,** leído ese día en la copia del sitio:
+
+| En la pestaña Equipo del sitio | En Talento |
+|---|---|
+| «Invitar a alguien»: nombre, correo y rol | Igual, y además un código de la app |
+| Correo por Resend con la marca, y el enlace a la vista si no sale | Igual, y el enlace se ve siempre, una vez |
+| La invitación vale 7 días. Otra al mismo correo anula la anterior | Igual |
+| «Quiénes pueden entrar», «Invitaciones sin aceptar» e «Historial de cambios», por páginas de 10, 10 y 20 | Igual |
+| Cambiar el nombre, también el propio | Igual |
+| Cambiar el rol, quitar y devolver el acceso, anular una invitación | Igual |
+| Nadie cambia su propio rol | Igual, y nadie mueve el piso fijo |
+| Se entra con correo y contraseña. «Contraseña nueva» manda un enlace | Se entra con Google y la app de códigos. No hay contraseña que cambiar |
+| Quien ya tiene cuenta entra sin aceptar nada | Acepta siempre: ahí prepara su app |
+| El Líder ve quiénes están en el equipo | Solo quien administra, como ya pide RF-TAL-25 |
+| Qué puede cada rol se cambia en Configuración | Queda como hoy: es un dato que cambia una migración |
+
+Se replica lo que hace y cómo se ve, no su programa: el sitio y Talento están
+hechos con piezas distintas. La pantalla se arma con los componentes de Talento.
 
 Las preguntas de la brújula (20.1) que pesan aquí:
 
@@ -60,7 +79,9 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
      decisión queda anotada con quién la tomó (RF-TAL-25), y la app de códigos
      vive en un solo celular.
    - Si ese correo ya tiene una invitación pendiente, lo dice y ofrece enviarla
-     otra vez. Si ya es del equipo, lo dice y ofrece cambiar su rol.
+     otra vez: sale un enlace nuevo y el anterior deja de servir. Si ya es del
+     equipo, lo dice y ofrece cambiar su rol. Si estuvo y se le quitó el acceso,
+     ofrece devolvérselo.
 2. **A Lucía le llega un correo:** quién la invita, con qué rol, hasta qué día
    vale y un botón. Vale 7 días y sirve una sola vez.
    - **Marta ve además el enlace,** para mandarlo por WhatsApp si el correo no
@@ -91,7 +112,10 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
      todavía no construye. Antes, la persona entraría y no vería nada.
 5. **Marta administra la lista.** Ve a cada persona con su correo, su rol, si
    tiene acceso y la última vez que entró. Las invitaciones sin aceptar van
-   aparte, con el día en que vencen. Las dos listas van por páginas.
+   aparte, con el día en que vencen, y debajo va el historial de cambios. Las
+   tres listas van por páginas.
+   - **Cambiar el nombre** corrige cómo se muestra a una persona, también el
+     propio. El anterior queda en el historial.
    - **Cambiar el rol** vale desde el pedido siguiente de esa persona.
    - **Quitar el acceso** la saca en el momento, también si tiene el panel
      abierto. Su cuenta sigue: si busca trabajo o tiene un negocio en Talento,
@@ -110,8 +134,8 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
      siempre queda quien administre.
    - Hay un tope de invitaciones por día. Frena a una cuenta robada.
 7. **Todo queda anotado,** con quién, a quién, qué y cuándo: invitar, enviar
-   otra vez, cancelar, aceptar, cambiar un rol, quitar y devolver. Se ve en la
-   misma pantalla. Pasados 2 años, la anotación sigue, sin nombres.
+   otra vez, cancelar, aceptar, cambiar un nombre o un rol, quitar y devolver. Es
+   el historial de cambios. Pasados 2 años, la anotación sigue, sin nombres.
 8. **La primera vez.** Quien estrena la pantalla necesita ya el rol de
    administrar. Hoy el flujo revisado solo sabe dar el de revisar: esta ronda lo
    amplía para que un administrador del repositorio nombre a la primera persona
@@ -192,27 +216,13 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
 
 ## Dudas
 
-1. [NECESITA ACLARACIÓN: ¿se puede dar el rol de administrar desde la pantalla?
-   **Recomendado: sí, como en el sitio,** porque es lo que se pidió. Lo cuidan
-   el código nuevo de la app, el tope por día, lo anotado y el piso fijo, que
-   nadie quita. Paga: si le roban la cuenta a quien administra, el ladrón puede
-   sumar a un cómplice que también administre, hasta que el piso lo saque.
-   Alternativa: desde la pantalla solo «Solo cifras» y «Revisa», y administrar
-   sigue por el flujo revisado, como dice hoy la regla. Es más segura, y cada
-   administrador nuevo espera a uno del repositorio.]
-2. [NECESITA ACLARACIÓN: ¿se enciende antes o después de «Estrenar el segundo
+1. [NECESITA ACLARACIÓN: ¿se enciende antes o después de «Estrenar el segundo
    paso»? Hoy, quien encuentra abierta la sesión de otra persona puede anotar su
    propio celular como la app de ella, y con eso abriría el panel.
    **Recomendado: después de su primera entrega,** que cierra ese hueco. Las dos
    se pueden construir a la vez. Paga: el equipo espera más. Alternativa:
    encenderla antes, solo para el rol de revisar, y aceptar el riesgo por
    escrito.]
-3. [NECESITA ACLARACIÓN: ¿con qué servicio y desde qué dirección sale el correo?
-   Es la misma pregunta de R37 (dudas 1 y 7), y conviene una sola respuesta.
-   **Recomendado: Resend,** que ya usan el sitio y el plan de «Dar acceso por
-   invitación», desde un subdominio propio de Talento. Esta ronda usa el paquete
-   de correo de ese plan (sus tareas T21 a T25, sin construir); si llega
-   primero, lo construye ella. Paga: guarda los datos en Estados Unidos.]
 
 ## Aclaraciones
 
@@ -221,3 +231,15 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
   2026-12-23.
 - ¿Cómo llega la invitación? Por correo, y además el enlace a la vista para
   copiarlo, igual que en el sitio. FA, 2026-12-23.
+- ¿Qué se toma de modelo? La pestaña Equipo del sitio entera, con las mismas
+  herramientas. FA, 2026-12-23. De ahí salen las dos respuestas que siguen.
+- ¿Se puede dar el rol de administrar desde la pantalla? Sí, como en el sitio.
+  Cambia RF-TAL-25 y RF-NEG-12, que hoy lo dejan solo al flujo revisado. El
+  riesgo: con la cuenta robada de quien administra se puede sumar a un cómplice
+  que también administre. Lo frenan el código nuevo de la app, el tope por día,
+  el historial y el piso fijo, que nadie quita.
+- ¿Con qué servicio sale el correo? Con Resend, el del sitio. Responde solo por
+  esta ronda: R37 (duda 1) sigue abierta. La dirección de salida se elige en el
+  plan. Se usa el paquete de correo de «Dar acceso por invitación» (sus tareas
+  T21 a T25, sin construir); si esta ronda llega primero, lo construye ella.
+  Resend guarda los datos en Estados Unidos.
