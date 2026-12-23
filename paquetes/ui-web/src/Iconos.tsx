@@ -339,3 +339,44 @@ export function IconoOpciones({ clase }: { clase?: string | undefined }) {
     </Icono>
   );
 }
+
+/** Un documento, como el RUC. Lucide: file-text. */
+export function IconoDocumento({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="documento"
+      clase={clase}
+      trazos={[
+        "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+        "M14 2v5a1 1 0 0 0 1 1h5",
+        "M10 9H8",
+        "M16 13H8",
+        "M16 17H8",
+      ]}
+    />
+  );
+}
+
+/** Un lugar: el local, el distrito. Lucide: map-pin. */
+export function IconoPin({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono
+      nombre="pin"
+      clase={clase}
+      trazos={[
+        "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
+      ]}
+    >
+      <circle cx="12" cy="10" r="3" />
+    </Icono>
+  );
+}
+
+/** Lo que no ve cualquiera. Lucide: lock. */
+export function IconoCandado({ clase }: { clase?: string | undefined }) {
+  return (
+    <Icono nombre="candado" clase={clase} trazos={["M7 11V7a5 5 0 0 1 10 0v4"]}>
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+    </Icono>
+  );
+}

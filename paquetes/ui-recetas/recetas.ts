@@ -418,6 +418,14 @@ export const parrafo = tv({
     tono: {
       normal: "text-body text-foreground",
       suave: "text-small text-muted-foreground",
+      // Lo que se lee primero de una tarjeta sin ser su título, y su lugar mientras la persona no lo escribe
+      // (la vista previa del registro, R36). Del mismo tamaño: al escribirlo, nada salta.
+      destacado: "text-lead font-medium text-foreground",
+      porEscribir: "text-lead font-medium text-muted-foreground",
+    },
+    // Con su ícono al lado, apagado: acompaña, no se toca. Mide lo que un renglón: queda a la altura del primero.
+    conIcono: {
+      true: "flex gap-2 [&>svg]:w-icon-md [&>svg]:h-lh [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
     },
   },
   defaultVariants: { tono: "normal" },
@@ -445,6 +453,10 @@ export const campo = tv({
     ],
     ayuda: "text-small text-muted-foreground",
     error: "flex items-start gap-2 text-small text-error",
+  },
+  variants: {
+    // El ancho dice cuánto se escribe: el número del contribuyente (el RUC) no se estira.
+    medida: { identificador: { control: "max-w-tax-id-field" } },
   },
 });
 
@@ -486,6 +498,18 @@ export const tarjetaConExtras = tv({
     },
   },
   defaultVariants: { conIcono: false },
+});
+
+/**
+ * Un bloque sin caja (EX-08, R36), con una línea que lo separa de lo que tiene encima: los grupos de un
+ * formulario, o lo que va al final de una página. Lo que se hace con él, si lo hay, va a su lado en la
+ * computadora y debajo, a todo el ancho, en el teléfono.
+ */
+export const apartado = tv({
+  slots: {
+    raiz: "flex flex-col gap-4 border-t border-border pt-6 tablet:flex-row tablet:items-center tablet:gap-6",
+    cuerpo: "flex flex-col gap-4 flex-1 min-w-0",
+  },
 });
 
 /**
@@ -536,6 +560,8 @@ export const pila = tv({
   base: "flex flex-col",
   variants: {
     espacio: { chico: "gap-2", medio: "gap-4", grande: "gap-6" },
+    // Dos cosas cortas, que en la computadora caben en un renglón.
+    enFila: { true: "tablet:flex-row tablet:flex-wrap tablet:gap-x-6" },
   },
   defaultVariants: { espacio: "medio" },
 });

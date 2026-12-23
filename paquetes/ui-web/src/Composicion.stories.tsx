@@ -1,11 +1,20 @@
 // Cómo se acomodan las piezas: una pila de bloques, los bloques con su ícono de un aviso, las tarjetas de
-// un formulario por pasos y un formulario con sus campos uno debajo de otro. Los textos de las historias
-// son de muestra: las pantallas usan el catálogo.
+// un formulario por pasos, los bloques sin caja y un formulario con sus campos uno debajo de otro. Los
+// textos de las historias son de muestra: las pantallas usan el catálogo.
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { CampoDeTexto } from "./Campos.tsx";
-import { ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
-import { IconoBillete, IconoEntrar, IconoLista, IconoMaletin } from "./Iconos.tsx";
+import { Apartado, ConIcono, FilaDeBotones, Formulario, Pila, Tarjeta } from "./Composicion.tsx";
+import {
+  IconoBillete,
+  IconoCandado,
+  IconoDocumento,
+  IconoEntrar,
+  IconoLista,
+  IconoMaletin,
+  IconoPin,
+  IconoVolver,
+} from "./Iconos.tsx";
 import { Parrafo } from "./Texto.tsx";
 
 const meta: Meta<typeof Pila> = {
@@ -76,6 +85,63 @@ export const BotonesDeUnBloque: Historia = {
         <Boton>Mis postulaciones</Boton>
       </FilaDeBotones>
     </Tarjeta>
+  ),
+};
+
+/** Lo que va al final de una página, sin caja y con lo que se hace con él. */
+export const UnApartadoConSuAccion: StoryObj<typeof Apartado> = {
+  render: () => (
+    <Apartado titulo="Olvidar mis datos" accion={<Boton>Olvidar mis datos</Boton>}>
+      <Parrafo>Borramos su perfil y lo que envió. Los negocios dejan de ver sus datos.</Parrafo>
+    </Apartado>
+  ),
+};
+
+/** Los grupos de un formulario, cada uno con su línea arriba. El campo del RUC no se estira. */
+export const GruposDeUnFormulario: StoryObj<typeof Formulario> = {
+  render: () => (
+    <Formulario>
+      <Apartado titulo="Su empresa">
+        <Pila espacio="grande">
+          <CampoDeTexto
+            etiqueta="RUC"
+            medida="identificador"
+            name="ruc"
+            ayuda="Los once números de su RUC."
+          />
+          <CampoDeTexto etiqueta="Nombre de su negocio" name="nombre" />
+        </Pila>
+      </Apartado>
+      <Apartado titulo="Su primer local">
+        <CampoDeTexto etiqueta="Distrito" name="distrito" />
+      </Apartado>
+      <FilaDeBotones>
+        <Boton intent="principal" type="submit">
+          Registrar
+        </Boton>
+        <Boton intent="discreto" icono={<IconoVolver />}>
+          Volver
+        </Boton>
+      </FilaDeBotones>
+    </Formulario>
+  ),
+};
+
+/** Una cosa corta con su ícono al lado; dos, en un renglón si caben. */
+export const ParrafosConIcono: Historia = {
+  render: () => (
+    <Pila>
+      <Pila espacio="chico" enFila>
+        <Parrafo icono={<IconoDocumento />}>Su RUC</Parrafo>
+        <Parrafo icono={<IconoPin />}>La dirección de su local</Parrafo>
+      </Pila>
+      <Parrafo tono="porEscribir">El nombre de su negocio</Parrafo>
+      <Parrafo tono="destacado">Panadería de muestra</Parrafo>
+      <Parrafo tono="suave" icono={<IconoCandado />}>
+        La dirección exacta solo la ve quien acepta una entrevista ahí. Mientras tanto, quien mira
+        el aviso ve el distrito.
+      </Parrafo>
+    </Pila>
   ),
 };
 

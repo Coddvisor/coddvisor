@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { assert, describe, it } from "vitest";
 import * as catalogo from "../src/index.ts";
 import {
+  Apartado,
   AreaDeTexto,
   AvisoDeError,
   AvisoFijo,
@@ -44,6 +45,7 @@ import {
   Menu,
   Pagina,
   PanelLateral,
+  Parrafo,
   Pastilla,
   type PestanaDelMarco,
   type PropsDelMarco,
@@ -755,6 +757,17 @@ describe("ui-web: los componentes del catálogo", () => {
     for (const d of describe) assert.include(h, `id="${d}"`);
   });
 
+  it("EX-08, RF-TAL-02: el campo de un identificador (el RUC) no se estira: su ancho es una medida con nombre", () => {
+    const control = (h: string) =>
+      (/<input[^>]*class="([^"]*)"/.exec(h)?.[1] ?? "").split(/\s+/).filter(Boolean);
+    const corto = control(html(<CampoDeTexto etiqueta="RUC" medida="identificador" />));
+    assert.include(corto, "max-w-tax-id-field");
+    // Sigue siendo el campo de siempre: en un teléfono angosto llena su lugar y mide 48 px de alto.
+    assert.include(corto, "w-full");
+    assert.include(corto, "min-h-control");
+    assert.notInclude(control(html(<CampoDeTexto etiqueta="Distrito" />)), "max-w-tax-id-field");
+  });
+
   it("RF-TAL-19: el selector lleva su etiqueta y sus opciones", () => {
     const h = html(
       <Selector
@@ -925,6 +938,47 @@ describe("ui-web: los componentes del catálogo", () => {
       </Tarjeta>,
     );
     assert.match(h, /<span[^>]*aria-hidden="true"[^>]*>1<\/span><h2[^>]*>El puesto<\/h2>/);
+  });
+
+  it("EX-08, EX-18: un apartado no lleva caja: una línea lo separa de lo que tiene encima, y su región lleva el nombre de su título", () => {
+    const h = html(
+      <Apartado titulo="Su empresa">
+        <p>Su RUC</p>
+      </Apartado>,
+    );
+    const id = /<h2[^>]*\sid="([^"]+)"[^>]*>Su empresa<\/h2>/.exec(h)?.[1];
+    assert.isString(id);
+    const seccion = new RegExp(`<section[^>]*aria-labelledby="${id}"[^>]*>`).exec(h)?.[0] ?? "";
+    assert.match(seccion, /border-t/);
+    assert.notMatch(seccion, /rounded-card|bg-card/);
+    assert.match(h, /<h2[^>]*>Su empresa<\/h2><p>Su RUC<\/p>/);
+  });
+
+  it("EX-08, EX-10: lo que se hace con un apartado va después de lo que dice, también para el lector de pantalla", () => {
+    const h = html(
+      <Apartado titulo="Olvidar mis datos" accion={<Boton>Olvidar</Boton>}>
+        <p>Borramos su perfil.</p>
+      </Apartado>,
+    );
+    assert.match(h, /<p>Borramos su perfil.<\/p><\/div><button[^>]*>Olvidar<\/button><\/section>$/);
+  });
+
+  it("EX-18: un párrafo puede llevar un ícono al lado, que acompaña y no se anuncia", () => {
+    assert.match(
+      html(<Parrafo icono={<IconoMaletin />}>Un local</Parrafo>),
+      /^<p[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*<\/svg><span[^>]*>Un local<\/span><\/p>$/,
+    );
+    assert.match(html(<Parrafo>Un local</Parrafo>), /^<p[^>]*>Un local<\/p>$/);
+  });
+
+  it("EX-08, EX-17: lo destacado y lo que falta escribir van del mismo tamaño, para que nada salte al escribirlo", () => {
+    const clases = (h: string) => (/class="([^"]*)"/.exec(h)?.[1] ?? "").split(/\s+/);
+    const escrito = clases(html(<Parrafo tono="destacado">Bodega</Parrafo>));
+    const falta = clases(html(<Parrafo tono="porEscribir">El nombre</Parrafo>));
+    const sinColor = (c: string[]) => c.filter((x) => !/^text-(muted-)?foreground$/.test(x));
+    assert.deepEqual(sinColor(falta), sinColor(escrito));
+    assert.include(escrito, "text-foreground");
+    assert.include(falta, "text-muted-foreground");
   });
 
   it("EX-08: la cifra grande dice su número y, al lado, su unidad; sin unidad, solo el número", () => {
