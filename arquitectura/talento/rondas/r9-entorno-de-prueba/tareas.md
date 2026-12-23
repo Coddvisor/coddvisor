@@ -155,8 +155,8 @@ ronda de cimientos (R10), porque esta solicitud migra la primera base real
 (decidido el 9-dic-2026; el plan, en «Riesgos»). Las solicitudes 5 y 7 de R10
 no hace falta esperarlas: la 5 solo agrega y la 7 no toca la base. Antes de desplegar, un administrador hace los pasos A1, A2 (con los dos
 secretos del padrón que sumó el 17-dic-2026), A4 a A7 y A9 del plan. A10 va
-después de T35 y T43. Los dos secretos del padrón son lo que hoy falta: sin
-ellos la carga diaria del padrón falla desde el 17-dic-2026.
+después de T35 y T43. Los dos secretos del padrón se cargaron el 23-dic-2026;
+hasta ese día la carga diaria falló desde el 17-dic-2026.
 
 - [x] T33 La prueba que falla, y la migración del registro de migraciones
   aplicadas. Cumple: RNF-PRO-05. Hecho cuando: `migrar.test.ts` falla solo
