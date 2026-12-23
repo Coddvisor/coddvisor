@@ -2588,6 +2588,29 @@ end
 $function$
 ;
 
+-- En qué etapa de Postulantes está una postulación (RF-TAL-49), por cómo se lee hoy (empleo.postulacion_a_la_vista) y la situación de su última entrevista: nuevos, me_interesan, entrevista (Me interesa con la última propuesta, aceptada o realizada), para_la_proxima, esta_vez_no o cerradas (esperaba y el aviso terminó). Vacía si el negocio no la ve. Es el único lugar que lo decide: depende solo de lo que el negocio respondió, de su entrevista y de si el aviso terminó (RF-TAL-21). Una situación que no conoce falla con 20000. La aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.etapa_de_postulacion(p_a_la_vista text, p_entrevista text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+begin
+  -- Sin else a propósito: una situación nueva sin etapa falla (20000) en vez de esconder a alguien.
+  case
+    when p_a_la_vista = 'enviada' then return 'nuevos';
+    when p_a_la_vista = 'me_interesa' then
+      return case when p_entrevista in ('propuesta', 'aceptada', 'realizada') then 'entrevista' else 'me_interesan' end;
+    when p_a_la_vista in ('para_la_proxima', 'esta_vez_no') then return p_a_la_vista;
+    when p_a_la_vista in ('aviso_cerrado', 'aviso_vencido') then return 'cerradas';
+    -- Lo que el negocio no ve no está en ninguna etapa.
+    when p_a_la_vista in ('retirada', 'olvidada') or p_a_la_vista is null then return null;
+  end case;
+end
+$function$
+;
+
 -- El freno de los términos (RF-TAL-34): si quien está abierto por el portero no aceptó los de su parte en ese país (empleo.terminos_al_dia), CV193, con la versión que rige en el detalle. Sin una versión que rija, CV070: tampoco deja pasar. Todavía no la llama nadie: la llaman empleo.postular y empleo.publicar_aviso desde que los textos del abogado estén cargados (R21, decisión 8), siempre después de buscar su op_id. La aplicación no la ejecuta.
 -- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
 CREATE OR REPLACE FUNCTION empleo.exigir_terminos(p_parte text, p_pais_codigo text)
@@ -4501,6 +4524,40 @@ AS $function$
       else 'enviada'
     end
   $function$
+;
+
+-- Las postulaciones de un aviso que ve el negocio (empleo.la_ve_el_negocio), cada una con cómo se lee hoy y su etapa (empleo.etapa_de_postulacion), de la más reciente a la más antigua (RF-TAL-21): todas o las de una etapa, desde la que se diga (su envío y su id) y hasta el límite, o sin él. De aquí salen la lista (empleo.postulaciones_del_aviso) y las cantidades (empleo.postulantes_por_etapa), así que no se contradicen. Sin datos de la persona. La llaman esas dos puertas, con la puerta de su negocio abierta; la aplicación no la ejecuta.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.postulaciones_con_etapa(p_negocio uuid, p_aviso uuid, p_etapa text, p_desde timestamp with time zone, p_desde_id uuid, p_limite integer)
+ RETURNS TABLE(id uuid, etapa text, a_la_vista text, enviada_en timestamp with time zone)
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+begin
+  return query
+    select x.id, x.etapa, x.a_la_vista, x.enviada_en
+    from (
+      select p.id, v.a_la_vista, p.enviada_en,
+             -- La última entrevista solo cambia la etapa de quien está en Me interesa: en las demás no se busca.
+             empleo.etapa_de_postulacion(v.a_la_vista,
+               case when v.a_la_vista = 'me_interesa' then (empleo.ultima_entrevista(p.id)).situacion end) as etapa
+      from empleo.postulacion p
+      join empleo.aviso_publicado a on a.id = p.aviso_publicado_id
+      cross join lateral (select empleo.postulacion_a_la_vista(p.situacion, p.estado, a.vence_en, a.corregir_hasta)
+                            as a_la_vista) v
+      where p.aviso_publicado_id = p_aviso and empleo.la_ve_el_negocio(p_negocio, p)
+        and (p_desde is null or (p.enviada_en, p.id) < (p_desde, p_desde_id))
+      order by p.enviada_en desc, p.id desc
+      -- Separa la etapa de su filtro: se calcula una vez por fila, en orden, y se deja de leer al llegar al límite.
+      offset 0
+    ) x
+    where p_etapa is null or x.etapa = p_etapa
+    order by x.enviada_en desc, x.id desc
+    limit p_limite;
+end
+$function$
 ;
 
 -- Las postulaciones de un aviso del negocio abierto (CV043 si no es suyo), para quien puede revisar en su local: hasta 50 por vez desde el cursor, con la situación, cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), la de su entrevista (realizada si era aceptada y su hora ya pasó), el momento de su última entrevista y si es de quien mira (es_suya: la que postuló antes de sumarse al negocio, que no puede leer ni tocar, CV093), sin datos personales (ni el celular ni la dirección) y sin gastar lecturas. Muestra solo las que ve el negocio (empleo.la_ve_el_negocio): ni las retiradas, ni las olvidadas, ni las que la persona quitó de su lista, ni las de una versión que el equipo retiró, ni las de quien bloqueó al negocio.

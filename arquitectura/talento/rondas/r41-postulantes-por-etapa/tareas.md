@@ -7,10 +7,10 @@ Tres solicitudes, en orden: S1, la base (T1 a T5); S2, el servidor (T6 a T9), y
 S3, la web (T10 a T17). La S1 y la S2 no cambian nada a la vista. La S3 espera a
 que la solicitud 715 esté en `main`. Cada tarea empieza por su prueba.
 
-- [ ] T1 La etapa de cada postulación y las filas que el negocio ve, en
+- [x] T1 La etapa de cada postulación y las filas que el negocio ve, en
   `postulantes-por-etapa.test.ts`. Cumple: RF-TAL-49, RF-TAL-21. Hecho cuando:
   cada situación del catálogo está en una sola etapa, y pasan los casos de la
-  entrevista cancelada y del aviso cerrado o vencido.
+  entrevista cancelada y del aviso cerrado o vencido. (hecha por FA, 2026-12-23)
 - [ ] T2 La lista con su etapa, el nombre de lo ya abierto y el rechazo a seguir
   desde otro aviso. Necesita: T1. Cumple: RF-TAL-10, RF-TAL-49. Hecho cuando: sin
   abrir no trae nombre, abierta lo trae para otro integrante sin otra vista, y
