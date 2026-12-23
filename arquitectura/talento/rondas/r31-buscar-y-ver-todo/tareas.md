@@ -44,7 +44,7 @@ empieza por su prueba, que falla.
   Cumple: RF-TAL-40, RF-TAL-18.
   Hecho cuando: pasan las pruebas de servidor «un negocio con más de una
   página llega a todos, cada uno una vez» y «el encargado solo recibe los de
-  su local en cada página». (hecha por FA, 2026-12-23, en R43)
+  su local en cada página». (hecha por FA, 2026-12-23)
 - [ ] T6 Los textos nuevos: los dos campos, el resultado con su filtro, sin
   resultados, «Quitar los filtros», el filtro que no existe, el título y «Ver
   más avisos». Cumple: RF-TAL-40.
@@ -65,7 +65,7 @@ empieza por su prueba, que falla.
   T6. Cumple: RF-TAL-40,
   RF-TAL-18.
   Hecho cuando: pasa la prueba de navegador «con más de una página, llega
-  hasta el último aviso». (hecha por FA, 2026-12-23, en R43)
+  hasta el último aviso». (hecha por FA, 2026-12-23)
 - [ ] T10 Los documentos: `modulos/empleo.md`, la sección 10 de
   `propuestas/talento-alcance.md` y la decisión en `propuestas/talento.md`.
   Necesita: T4, T5. Cumple: RF-TAL-40.

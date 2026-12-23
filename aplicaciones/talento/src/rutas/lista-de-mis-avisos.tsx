@@ -212,6 +212,7 @@ export function ListaDeMisAvisos({
   // Lo que se tocó se marca en el momento, aunque la lista tarde en llegar (EX-20).
   const [tocado, setTocado] = useState<GrupoDeAvisos | null>(null);
   const [aMano, setAMano] = useState<string | null>(null);
+  const [nuevo, setNuevo] = useState<string | null>(null);
   // Al cambiar de filtro o volver a la página llega otra primera página: la lista empieza otra vez.
   const [desde, setDesde] = useState(lista);
   if (desde !== lista) {
@@ -220,14 +221,23 @@ export function ListaDeMisAvisos({
     setSiguiente(lista.siguiente);
     setError(null);
     setTocado(null);
+    setNuevo(null);
+    setCargando(false);
   }
   useEffect(() => vioElGrupo(pedido), [pedido]);
   // Al traer más, el foco va al primero de los nuevos: el botón puede ya no estar, y Tab seguiría en el pie.
-  const [nuevo, setNuevo] = useState<string | null>(null);
   useEffect(() => {
     if (nuevo) document.querySelector<HTMLElement>(`main a[href="/avisos/${nuevo}"]`)?.focus();
   }, [nuevo]);
+  // Lo que se pidió antes de que llegara otra lista, o de salir de la pantalla, ya no vale.
   const turno = useRef(0);
+  // Corre con cada lista que llega y al salir, aunque no la lea aquí.
+  useEffect(
+    () => () => {
+      turno.current += 1;
+    },
+    [lista],
+  );
   // Mientras llega el otro filtro, la lista de antes sigue a la vista: si tarda, se dice.
   const buscando = tocado !== null && tocado !== lista.grupo;
   const [demora, setDemora] = useState(false);
@@ -250,11 +260,12 @@ export function ListaDeMisAvisos({
    */
   async function elegir(grupo: GrupoDeAvisos) {
     const mio = ++turno.current;
+    const lugar = router.state.location.href;
     setTocado(grupo);
     setError(null);
     const r = await pedir<MisAvisos>(ruta(grupo));
-    // Se tocó otro mientras tanto: vale el último.
-    if (mio !== turno.current) return;
+    // Se tocó otro mientras tanto, o la persona ya va a otra página: no se le trae de vuelta.
+    if (mio !== turno.current || router.state.location.href !== lugar) return;
     if (!r.ok) {
       setTocado(null);
       return setError(texto(r.clave));

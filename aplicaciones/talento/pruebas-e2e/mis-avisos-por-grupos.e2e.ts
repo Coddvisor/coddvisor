@@ -163,6 +163,74 @@ test("RF-TAL-51, EX-20: con la red lenta, cambiar de filtro no saca la pantalla 
   await expect(filtro(page, "cerrados", 2)).toBeFocused();
 });
 
+/** Retiene lo que responde Mis avisos a esos pedidos hasta que se suelta. */
+async function retener(page: Page, cuales: (q: URLSearchParams) => boolean) {
+  let soltar = () => {};
+  const suelta = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route(
+    (u) => u.pathname === "/api/talento/avisos" && cuales(u.searchParams),
+    async (r) => {
+      await suelta;
+      await r.fallback();
+    },
+  );
+  return () => soltar();
+}
+
+test("RF-TAL-51, EX-12: un filtro que llega tarde no saca a la persona de la página a la que ya fue", async ({
+  page,
+}) => {
+  await simular(page, PUBLICA_Y_REVISA, porGrupos);
+  await page.goto("/avisos");
+  const soltar = await retener(page, (q) => q.get("grupo") === "cerrados");
+  await filtro(page, "cerrados", 2).check();
+  await page
+    .getByRole("link", { name: texto("talento.marco.nombre") })
+    .first()
+    .click();
+  await expect(page).toHaveURL(`${ORIGEN}/`);
+  const llego = page.waitForResponse((r) => r.url().includes("grupo=cerrados"));
+  soltar();
+  await llego;
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(`${ORIGEN}/`);
+});
+
+test("RF-TAL-51, RF-TAL-40: una página que llega tarde no se mete en otro filtro, y el foco va siempre a lo nuevo", async ({
+  page,
+}) => {
+  const paginas = (q: URLSearchParams) => {
+    const grupo = q.get("grupo") ?? "abiertos";
+    if (grupo !== "cerrados") return porGrupos(q);
+    return q.has("cursor")
+      ? { avisos: [cerrado], grupo, cuentas: null, siguiente: null }
+      : { avisos: [vencido], grupo, cuentas, siguiente: "c1" };
+  };
+  await simular(page, PUBLICA_Y_REVISA, paginas);
+  await page.goto("/avisos?grupo=cerrados");
+  const mas = page.getByRole("button", { name: texto("talento.avisos.mas") });
+  const soltar = await retener(page, (q) => q.has("cursor"));
+  await mas.click();
+  await filtro(page, "abiertos", 2).check();
+  await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  const llego = page.waitForResponse((r) => r.url().includes("cursor=c1"));
+  soltar();
+  await llego;
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("link", { name: "Hornero" })).toHaveCount(0);
+  await expect(mas).toHaveCount(0);
+  // Dos veces la misma página: las dos llevan el foco al primero de los que llegaron.
+  for (let vez = 0; vez < 2; vez++) {
+    await filtro(page, "cerrados", 2).check();
+    await mas.click();
+    await expect(page.getByRole("link", { name: "Hornero" })).toBeFocused();
+    await filtro(page, "abiertos", 2).check();
+    await expect(page.getByRole("link", { name: "Ayudante de panadería" })).toBeVisible();
+  }
+});
+
 test("RF-TAL-51, EX-04: si el otro filtro no llega, lo dice, y la lista y su filtro quedan como estaban", async ({
   page,
 }) => {
