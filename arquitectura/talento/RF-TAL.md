@@ -597,6 +597,14 @@ el de la cuenta, y «cumple la edad», nunca la fecha de nacimiento. El
 servidor no puede leer una postulación sin pasar por esa puerta. Si no se
 puede anotar la vista, no se entrega.
 
+La lista de quienes postulan no dice nada de la persona, con una sola
+excepción: el nombre de quien el negocio ya abrió por esa puerta. Lo ve
+cualquier integrante que revise postulantes en el local del aviso, no gasta otra
+lectura ni anota otra vista, y sale de la lista cuando la persona se retira,
+bloquea al negocio o pide que la olviden. (Cambio del 23-dic-2026, R40: antes,
+la lista no decía ningún nombre, y para saber cuál era cada quien había que
+abrirla otra vez.)
+
 **De fábrica.** Las lecturas al día de cada plan son un derecho del plan
 (RF-PLA-02).
 
@@ -614,6 +622,13 @@ puede anotar la vista, no se entrega.
   directamente, entonces la base no se lo permite.
 - Dado una puerta del negocio que olvida filtrar por su negocio, cuando lee
   postulaciones, entonces la base le entrega solo las de sus avisos (R11).
+- Dado una postulación que nadie del negocio abrió, cuando el negocio pide la
+  lista, entonces no recibe su nombre ni ningún otro dato de la persona.
+- Dado una postulación que un integrante ya abrió, cuando otro que revisa en ese
+  local pide la lista, entonces recibe el nombre, el cupo del día no baja y no se
+  anota otra vista; uno que no revisa en ese local no recibe la lista.
+- Dado una persona cuyo nombre ya estaba en la lista, cuando se retira, bloquea
+  al negocio o pide que la olviden, entonces la lista ya no lo entrega.
 
 ## RF-TAL-11 El celular y la dirección, solo con la entrevista aceptada
 
@@ -1219,6 +1234,10 @@ persona, no el sistema (principio 2).
   las demás.
 - Dado una postulación que la persona retiró, cuando el negocio pide la
   lista, entonces ya no está.
+- Dado una lista agrupada por etapa (RF-TAL-48), entonces cada postulación está
+  en una sola etapa, la etapa depende solo de lo que el negocio respondió, de su
+  entrevista y de si el aviso terminó, y juntas suman todas las de la lista.
+  (Caso nuevo del 23-dic-2026, R40.)
 
 ## RF-TAL-22 A quien busca trabajo no se le cobra
 
@@ -2670,3 +2689,56 @@ uno que nadie respondió (365), pendientes de confirmar con el abogado.
   él.
 
 (Escrito el 23-dic-2026 con R39, según la maqueta de «Mi cuenta».)
+
+## RF-TAL-48 Postulantes por etapa
+
+Ola: 5
+
+**La regla.** El negocio ve a quienes postularon a un aviso agrupados por lo que
+ya les respondió: Nuevos, Me interesan, Entrevista, Para la próxima, Esta vez no
+y, si hay alguna, Cerradas. Está en Entrevista quien tiene una propuesta,
+aceptada o realizada; si se cancela, vuelve a Me interesan. Cerradas son las que
+esperaban cuando el aviso terminó (RF-TAL-23).
+
+Cada etapa dice cuántas postulaciones tiene en total, con la misma regla que la
+lista: lo que no se ve en ella no se cuenta. Contar no es leer: no gasta lecturas
+ni anota vistas. Dentro de una etapa, la más reciente va primero (RF-TAL-21).
+
+Una postulación que el negocio ya abrió se responde también desde la lista, con
+los mismos toques y las mismas reglas que en su ficha (RF-TAL-12), sin gastar
+otra lectura. Una que nadie abrió no se responde.
+
+Quien revisa postulantes llega desde el menú: abre el aviso con más personas
+esperando su primera respuesta o, si nadie espera, el publicado más
+recientemente, entre los de los locales donde revisa.
+
+**De fábrica.** Nada: las etapas son las del catálogo de situaciones y son
+iguales para todo negocio.
+
+**Casos que cubre su prueba:**
+
+- Dado un aviso con postulaciones en cada situación, cuando el negocio pide las
+  etapas, entonces cada una dice su cantidad, y juntas suman las de la lista.
+- Dado un aviso con más postulaciones que las que entrega una página, entonces la
+  cantidad de cada etapa las cuenta todas, y cada etapa se sigue leyendo sin
+  repetir ni saltar ninguna.
+- Dado que el negocio cuenta o recorre las etapas, entonces su cupo de lecturas
+  no baja y no queda anotada ninguna vista.
+- Dado una entrevista que se cancela, entonces la persona vuelve a Me interesan.
+- Dado un aviso que se cerró o venció, entonces quien esperaba está en Cerradas y
+  no en Nuevos, sin que corra ningún trabajo.
+- Dado una postulación ya abierta, cuando el negocio la responde desde la lista
+  otro día, entonces cambia de etapa y su cupo de lecturas no baja.
+- Dado una postulación que nadie abrió, cuando el negocio pide responderla,
+  entonces se rechaza.
+- Dado dos integrantes que responden la misma a la vez desde la lista, entonces
+  vale la primera, y el segundo lee que ya se respondió y ve en qué etapa quedó.
+- Dado una persona que se retira o bloquea al negocio, entonces deja de contar en
+  su etapa.
+- Dado un integrante que revisa en un solo local, entonces no recibe las etapas
+  de un aviso de otro, ni pasando su número en el pedido, y el menú no lo lleva a
+  él.
+- Dado un integrante que no revisa postulantes, entonces no ve «Postulantes» en
+  el menú.
+
+(Escrito el 23-dic-2026 con R40, desde la maqueta aprobada y la anterior.)
