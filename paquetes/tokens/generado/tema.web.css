@@ -9,6 +9,7 @@
 @theme {
   --*: initial;
   --breakpoint-desktop: 61.25rem;
+  --breakpoint-tabbar: 13.5rem;
   --breakpoint-tablet: 47.5rem;
   --breakpoint-wide: 75rem;
   /* La letra y la curva de lo que no dice otra. Un movimiento sin su tiempo

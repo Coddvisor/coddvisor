@@ -2,6 +2,7 @@
 // la lista de datos, la pila y el formulario. Una pantalla no escribe clases:
 // elige estas piezas.
 import {
+  apartado,
   conIcono,
   filaDeBotones,
   listaDeDatos,
@@ -87,6 +88,28 @@ export function Tarjeta({
     </section>
   ) : (
     <div className={clase}>{contenido}</div>
+  );
+}
+
+/**
+ * Un bloque sin caja, con una línea arriba (EX-08, R36): un grupo de campos. Como la tarjeta, es una región
+ * con el nombre de su título.
+ */
+export function Apartado({
+  titulo: tituloVisible,
+  children,
+}: {
+  readonly titulo: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className={apartado()}>
+      <h2 id={id} className={titulo({ nivel: 2 })}>
+        {tituloVisible}
+      </h2>
+      {children}
+    </section>
   );
 }
 

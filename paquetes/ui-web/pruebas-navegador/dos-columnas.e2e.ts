@@ -49,3 +49,35 @@ test("EX-08: el lado va debajo en el teléfono y al lado en la computadora, con 
   expect(l2?.width).toBe(360);
   expect(l2?.x ?? 0).toBeGreaterThan(p2?.x ?? 0);
 });
+
+test("EX-08: en el teléfono, los bloques de un formulario van a 24 px y no a 16; en la computadora, igual en los dos", async ({
+  page,
+}) => {
+  /** Cuánto separa a un bloque del siguiente, de arriba abajo. */
+  const separaciones = () =>
+    page
+      .getByRole("complementary")
+      .locator("..")
+      .evaluate((raiz) => {
+        const cajas = [...raiz.children].map((h) => h.getBoundingClientRect());
+        return cajas.slice(1).map((c, i) => Math.round(c.top - (cajas[i]?.bottom ?? 0)));
+      });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await abrir(page, TITULO, "ConAlgoArriba");
+  expect(await separaciones()).toEqual([16, 16]);
+  await abrir(page, TITULO, "UnFormularioConSuMuestra");
+  expect(await separaciones()).toEqual([24, 24]);
+  const rotulo = page.getByRole("complementary").getByText("Así se verá", { exact: true });
+  const peso = (e: Element) => getComputedStyle(e).fontWeight + getComputedStyle(e).fontSize;
+  expect(await rotulo.evaluate(peso)).toBe(
+    await page.getByText("Distrito", { exact: true }).evaluate(peso),
+  );
+  await sinFaltasDeAxe(page, "el formulario con su muestra, a 375");
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const historia of ["ConAlgoArriba", "UnFormularioConSuMuestra"]) {
+    await abrir(page, TITULO, historia);
+    const raiz = page.getByRole("complementary").locator("..");
+    expect(await raiz.evaluate((e) => getComputedStyle(e).gap), historia).toBe("24px");
+  }
+});

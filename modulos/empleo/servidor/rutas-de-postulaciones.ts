@@ -92,6 +92,12 @@ const DE_REVISAR = {
   ...REPETIDA,
   "talento.errores.sin_permiso": "talento.errores.sin_permiso_revisar",
 } as const;
+/** Al responder, CV076 dice además que la respuesta no salió. */
+const AL_RESPONDER = {
+  ...DE_REVISAR,
+  ...DE_LA_POSTULACION,
+  "talento.errores.entrevista_cambio": "talento.errores.no_se_respondio",
+} as const;
 const DE_LEER = {
   ...DE_REVISAR,
   ...DE_LA_POSTULACION,
@@ -244,7 +250,7 @@ const rutaResponder = createRoute({
     403: problema("Sin permiso de revisar en ese local"),
     404: problema("No es de un aviso del negocio"),
     409: problema(
-      "Otra persona ya respondió, el paso no se puede, no la leyó, el equipo retiró el aviso, o el op_id se usó con otros datos",
+      "Otra persona ya respondió, la entrevista no es la que vio, el paso no se puede, no la leyó, el equipo retiró el aviso, o el op_id se usó con otros datos",
     ),
     422: problema("Falta el motivo, o el aviso no lo respalda"),
   },
@@ -843,12 +849,20 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
     const t = c.req.valid("json");
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
       const [f] = await tx.consultar<{ situacion: SituacionDePostulacion | null }>(
-        "select empleo.responder($1, $2, $3, $4, $5) as situacion",
-        [t.opId, id, t.toque, t.motivo, t.version],
+        "select empleo.responder($1, $2, $3, $4, $5, $6, $7) as situacion",
+        [
+          t.opId,
+          id,
+          t.toque,
+          t.motivo,
+          t.version,
+          t.entrevista?.id ?? null,
+          t.entrevista?.version ?? null,
+        ],
       );
       return f?.situacion ?? null;
     });
-    if (es(r)) return fallar(r.fallo, { ...DE_REVISAR, ...DE_LA_POSTULACION });
+    if (es(r)) return fallar(r.fallo, AL_RESPONDER);
     if (!r.ok) return fallar({ status: 404, clave: "talento.errores.postulacion_no_encontrada" });
     return c.json({ id, situacion: r.ok }, 200);
   });
@@ -1032,14 +1046,23 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
     const { id } = c.req.valid("param");
     const { opId } = c.req.valid("json");
     const r = await conNegocio(c.req.raw.headers, async (tx) => {
-      const [f] = await tx.consultar<{ celular: string | null }>(
-        "select empleo.contacto_de_postulacion($1, $2) as celular",
-        [opId, id],
-      );
-      return f?.celular ?? null;
+      const [f] = await tx.consultar<{
+        celular: string | null;
+        visible_hasta: Date | string;
+        visto_en: Date | string;
+      }>("select * from empleo.celular_de_postulacion($1, $2)", [opId, id]);
+      if (!f) throw new Error("empleo.celular_de_postulacion no devolvió hasta cuándo se ve");
+      return f;
     });
     if (es(r)) return fallar(r.fallo, DEL_NEGOCIO);
-    return c.json({ celular: r.ok }, 200);
+    return c.json(
+      {
+        celular: r.ok.celular,
+        visibleHasta: iso(r.ok.visible_hasta),
+        vistoEn: iso(r.ok.visto_en),
+      },
+      200,
+    );
   });
 
   app.openapi(rutaMensajesDelNegocio, async (c) => {

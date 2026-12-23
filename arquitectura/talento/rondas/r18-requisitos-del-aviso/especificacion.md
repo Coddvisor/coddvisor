@@ -55,8 +55,9 @@ postula). Los casos están en `../../RF-TAL.md`.
   ser propias (hoy RF-TAL-08 pide que sean de un catálogo).
 - El motivo «Un requisito publicado en el aviso» al responder «Esta vez no» y
   la pausa que trae.
-- Que la persona marque en su perfil lo que ya tiene, y «usted lo tiene»
-  requisito por requisito.
+- «Usted lo tiene», requisito por requisito. Que la persona marque en su perfil lo
+  que sabe hacer, con esta misma lista, lo hace R45
+  (`../r45-mi-perfil-como-la-maqueta/`). (Cambio del 23-dic-2026, FA.)
 - Sugerir un requisito que falta en el catálogo.
 - Filtrar o buscar avisos por requisito.
 - Mostrar los requisitos en la lista de avisos o en la app del teléfono.
@@ -78,7 +79,8 @@ Ninguna.
 
 - ¿Entran las preguntas del aviso? No: quedan para otra ronda. FA, 2026-12-16.
 - ¿Qué ve el negocio de los requisitos de cada persona? Nada nuevo. FA,
-  2026-12-16.
+  2026-12-16. (Cambio del 23-dic-2026, FA: en esta ronda, nada nuevo. Con R45 lee
+  lo que la persona marcó en su perfil, entero y sin compararlo con el aviso.)
 - ¿Quién escribe lo que se puede marcar? Solo Coddvisor, en su catálogo. FA,
   2026-12-16.
 - ¿Marcar requisitos es obligatorio para publicar? Se responde sin exigir: se
