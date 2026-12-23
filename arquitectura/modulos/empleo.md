@@ -458,6 +458,15 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   veces, y el segundo paso dado por sesión, que vence según la fila del
   equipo. La cola y cada caso se leen por funciones que abren el negocio solo
   dentro de la llamada, y cada lectura queda en `control.lectura_del_equipo`.
+- **Lo que la gente le escribe a Coddvisor (R39, 23-dic-2026).**
+  `empleo.escribir_a_coddvisor` guarda el mensaje de quien entró en
+  `control.mensaje_a_coddvisor`, con un tope por día. El equipo lo ve por tres
+  puertas: `empleo.mensajes_del_equipo` da la lista sin decir quién ni qué,
+  `empleo.leer_mensaje_a_coddvisor` lo da entero, con el nombre y el correo de
+  quien escribió, y `empleo.responder_mensaje_a_coddvisor` lo marca. Leer y
+  marcar quedan en `control.lectura_del_equipo`. La respuesta va por correo,
+  fuera de Talento. El texto y la cuenta se vacían al olvidar a la persona y a
+  su plazo (RF-TAL-47).
 - **El panel del equipo lee por tres puertas (R13, 12-dic-2026).**
   `empleo.negocios_del_equipo` da cada negocio que consultó su RUC, con su
   nombre, cómo figura su RUC y desde cuándo, y lo que espera una revisión
