@@ -3199,6 +3199,39 @@ describe('Mi cuenta de la maqueta conserva el diseño de producción (FA, 2026-1
     for (const clave of ['confirmar_titulo', 'se_borra', 'no_se_borra', 'no_se_deshace', 'si']) assert.ok(pregunta.includes(T(`olvidarme.${clave}`)), clave);
   });
 
+  // Lo mismo que pide la web en aplicaciones/talento/pruebas-e2e/cuenta.e2e.ts.
+  caso('EX-08 y EX-18: con un negocio, cada botón llena su tarjeta en el teléfono y en la computadora mide lo suyo', {}, async () => {
+    const faltas = [], T = (clave) => TEXTOS[`talento.${clave}`];
+    const botones = ['cuenta.ir_a_avisos', 'cuenta.mi_perfil', 'cuenta.mis_postulaciones', 'olvidarme.boton'].map(T);
+    for (const ancho of [320, TELEFONO, COMPU]) {
+      await abrir('negocio', 'cuenta', { ancho });
+      const hay = await nav.evaluar(() => [...document.querySelectorAll('#principal > .pagina > section .btn')].map((b) => {
+        const t = b.closest('section'), e = getComputedStyle(t);
+        return { dice: globalThis.__ver.plano(b.innerText), mide: Math.round(b.getBoundingClientRect().width), caben: Math.round(t.clientWidth - Number.parseFloat(e.paddingLeft) - Number.parseFloat(e.paddingRight)) };
+      }));
+      assert.deepEqual(hay.map((b) => b.dice), botones);
+      const mal = ({ mide, caben }) => (ancho === COMPU ? mide >= caben * 0.75 : Math.abs(mide - caben) > 1);
+      faltas.push(...hay.filter(mal).map(({ dice, mide, caben }) => `a ${ancho} px: «${dice}» mide ${mide} px en una tarjeta de ${caben}`));
+    }
+    return faltas;
+  });
+
+  caso('EX-17: con un negocio, el correo con el que entra no se sale de su tarjeta, tampoco uno largo', {}, async () => {
+    const faltas = [];
+    for (const ancho of [320, 360, TELEFONO, COMPU]) for (const largo of ['', 'panaderia.trigo.dorado.losolivos@gmail.com']) {
+      await abrir('negocio', 'cuenta', { ancho });
+      const { correo, llega, termina } = await nav.evaluar(async (otro) => {
+        const { C, D } = window, duena = C.E.equipo.find((x) => x.nombre === C.neg(D.negocioSesion).duena);
+        if (otro) { duena.correo = otro; C.render(); await globalThis.__ver.quieta(); }
+        const p = [...document.querySelectorAll('#principal section p')].find((x) => x.textContent === duena.correo), t = p.closest('section'), texto = document.createRange();
+        texto.selectNodeContents(p);
+        return { correo: duena.correo, llega: Math.round(texto.getBoundingClientRect().right), termina: Math.round(t.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(t).paddingRight)) };
+      }, largo);
+      if (llega > termina) faltas.push(`a ${ancho} px: «${correo}» llega a ${llega} px y su tarjeta termina en ${termina}`);
+    }
+    return faltas;
+  });
+
   caso('EX-17 y EX-18: con negocio y sin él, cabe de 320 a 1440 px y se lee en claro y en oscuro', {}, async () => {
     const faltas = [];
     for (const rol of ['persona', 'negocio']) for (const ancho of [320, TELEFONO, 768, COMPU]) for (const tema of ['claro', 'oscuro']) {

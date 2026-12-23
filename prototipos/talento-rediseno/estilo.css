@@ -664,6 +664,9 @@ a.tarjeta:active, button.tarjeta:active { transform: scale(.99); }
 .fila-c { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-4) var(--s-5); }
 .fila-c b { font-weight: 500; }
 .fila-c .cuadro { width: 40px; height: 40px; border-radius: var(--r-control); display: grid; place-items: center; background: var(--superficie); color: var(--texto-2); }
+/* Mi cuenta con un negocio, como en la web: la fila empieza donde el título de su tarjeta y un correo largo se parte. */
+.cuenta-negocio .fila-c { padding: 0; align-items: start; }
+.cuenta-negocio .fila-c > div { overflow-wrap: anywhere; }
 .fila-p__fin { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-2); }
 
 /* El negocio en pequeño, arriba del aviso, y en grande en su página */
@@ -816,6 +819,8 @@ small { font-size: var(--t-label); }
   .neg-cab > :last-child { grid-column: 1 / -1; }
   .fila-c { grid-template-columns: auto minmax(0, 1fr); }
   .fila-c > :last-child { grid-column: 2; justify-self: start; }
+  .cuenta-negocio .fila-botones { gap: var(--s-2); }
+  .cuenta-negocio .fila-botones .btn { width: 100%; }
   /* El estado y los hitos de una postulación van bajo el puesto: al lado, apretaban el puesto a una palabra por línea. */
   .fila-p { grid-template-columns: minmax(0, 1fr); }
   .fila-p__fin { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
