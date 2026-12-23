@@ -9,7 +9,7 @@ amplía esa función en vez de crear otra (plan, decisión 3).
 
 ## Solicitud 1: la base, el servidor y volver al aviso
 
-- [ ] T1 La puerta `empleo.lo_que_espera_al_negocio(uuid[])`, con su
+- [x] T1 La puerta `empleo.lo_que_espera_al_negocio(uuid[])`, con su
   migración y sus comentarios: la condición de la lista escrita una sola vez
   (plan, decisión 6), `nucleo.preparar_puerta`, la puerta firmada abierta y
   cerrada, y el permiso de cada tabla nueva para el rol de puertas de empleo.
@@ -18,8 +18,8 @@ amplía esa función en vez de crear otra (plan, decisión 3).
   el cupo de lecturas», más retirar, olvidar, el último mensaje, el silencio,
   «el número es igual a las filas de la lista», el local sin permiso y quien
   solo publica. Cumple: RF-TAL-39.
-  Hecho cuando: esas pruebas de base pasan.
-- [ ] T2 `empleo.mis_postulaciones` con la entrevista vigente y el último
+  Hecho cuando: esas pruebas de base pasan. (hecha por FA, 2026-12-23)
+- [x] T2 `empleo.mis_postulaciones` con la entrevista vigente y el último
   mensaje, vacío si está silenciada o si bloqueó al negocio, en la misma
   migración: se elimina la vieja y se crea la nueva con
   `nucleo.preparar_puerta`, porque cambia lo que devuelve. Prueba primero:
@@ -27,7 +27,7 @@ amplía esa función en vez de crear otra (plan, decisión 3).
   pasada no; con entrevista y mensaje, dice la entrevista».
   Necesita: T1. Cumple: RF-TAL-09.
   Hecho cuando: esa prueba de base pasa y la anterior de `mis_postulaciones`
-  sigue pasando.
+  sigue pasando. (hecha por FA, 2026-12-23)
 - [ ] T3 Contratos y rutas: `Aviso` con `esperanRespuesta` y `leEscribieron`
   en `GET /api/talento/avisos`; `MiPostulacionEnLista` con `entrevista` y
   `ultimoMensajeDe` en `GET /api/talento/mis-postulaciones`.
