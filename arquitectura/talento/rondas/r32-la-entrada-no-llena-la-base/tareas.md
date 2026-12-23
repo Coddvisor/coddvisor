@@ -3,10 +3,10 @@
 Autor: FA
 Fecha: 2026-12-22
 
-El plan espera su aprobación: ninguna tarea empieza antes. S1 y S2 pueden ir a
-la vez, en dos ramas. Cada tarea empieza por su prueba, que falla. El punto 4
-de la especificación (unir otra cuenta de Google) ya está en `main` con su
-prueba, y no tiene tarea.
+El plan se aprobó el 23-dic-2026: S1 y S2 empiezan cuando esté en `main`, y
+pueden ir a la vez, en dos ramas. T11, T12 y T13 esperan su respuesta. Cada
+tarea empieza por su prueba, que falla. El punto 4 de la especificación (unir
+otra cuenta de Google) ya está en `main` con su prueba, y no tiene tarea.
 
 ## Solicitud 1: empezar a entrar no escribe en la base
 

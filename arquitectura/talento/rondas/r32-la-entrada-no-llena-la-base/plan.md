@@ -2,15 +2,15 @@
 
 Autor: FA
 Fecha: 2026-12-22
-
-> Aprobación pendiente. FA aprobó la especificación el 22-dic-2026, no este
-> plan. Cuando lo apruebe, la sesión que reciba el sí escribe la línea de
-> aprobación en la cabecera y quita este párrafo. Hasta entonces, `pnpm
-> funciones` marca esa falta, y es a propósito.
+Aprobó: FA, 2026-12-23
 
 Dos solicitudes de código, que no se esperan entre sí: la entrada deja de
 escribir (S1) y el freno de empezar a entrar (S2). Después, lo que se hace
 fuera del código (S3). No hay migración: la base no cambia.
+
+La aprobación del 23-dic-2026 cubre S1 y S2. Las dos dudas de la especificación
+siguen abiertas y esperan su propia respuesta: qué hacer con las filas que ya se
+juntaron (T11 y T12) y la regla de Cloudflare (T13).
 
 ## Lo que hay hoy
 
