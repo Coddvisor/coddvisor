@@ -33,7 +33,7 @@ export async function talentoEnSupabase(
   migraciones?: readonly Migracion[],
   /**
    * Verdadero: app es el servidor del sistema, con su llave anotada, y talento
-   * la app de Talento sobre la misma base (sistema-apoyo.ts).
+   * la app de Talento sobre la misma base (sistema-y-talento-apoyo.ts).
    */
   sistema = false,
   /**

@@ -1,5 +1,6 @@
 // Los campos: con ayuda, con error, el selector, el área de texto, la casilla y los grupos.
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import {
   AreaDeTexto,
   CampoDeTexto,
@@ -92,4 +93,28 @@ export const PildorasDeOpciones: StoryObj<typeof Eleccion> = {
       ]}
     />
   ),
+};
+
+/** Lo elegido vale en el momento, sin un botón de guardar. */
+export const PildorasQueAvisan: StoryObj<typeof Eleccion> = {
+  render: function Historia() {
+    const [avisos, setAvisos] = useState<readonly string[]>(["dia"]);
+    return (
+      <>
+        <Eleccion
+          forma="pildoras"
+          leyenda="Qué quiere ver"
+          name="periodo"
+          elegida={avisos.at(-1) ?? null}
+          alElegir={(valor) => setAvisos((a) => [...a, valor])}
+          opciones={[
+            { valor: "dia", texto: "Hoy" },
+            { valor: "semana", texto: "Semana" },
+            { valor: "mes", texto: "Mes" },
+          ]}
+        />
+        <output>{avisos.join(", ")}</output>
+      </>
+    );
+  },
 };

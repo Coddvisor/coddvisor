@@ -17,6 +17,7 @@ export {
   conIniciales,
   conversacion,
   copiarEnlace,
+  dialogo,
   dosColumnas,
   type EstadoDelPaso,
   encabezado,

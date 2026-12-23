@@ -271,7 +271,7 @@ subagente `arquitecto`. Los hallazgos que mandan en el plan:
 | 15 | Los lugares: campos completos; cada empresa, en `destinatarios.json`, y al revés; un lugar encendido, con una empresa que la lista nombra; la región de la base, igual a `REGIONES_DE_LOS_DATOS` (`aplicaciones/servidor/src/despliegue/region.ts:24`); todo flujo con conexión a una base real, nombrado; el registro del servidor (`modulos/identidad/servidor/registro.ts`), nombrado; cada plazo que cita una política, sembrado en `empleo.politica` | `herramientas/inventario-de-datos-personales.test.ts` | RNF-PRI-06 |
 | 16 | `destinatarios.json` al día: sale Fly.io (también de su prueba, `herramientas/destinatarios.test.ts:20-23`); entran GitHub, con lo que ya recibe hoy (las máquinas de sus flujos que ven datos de la base real: el aislamiento, la carga del padrón, las migraciones; decisión 11), y Zoho (el buzón del equipo). La copia de cada noche y la lista de afuera se suman a lo que recibe GitHub cuando se encienden (T76) | `arquitectura/consultas/`, `herramientas/` | RNF-PRI-03 |
 | 17 | La regla de BD-13 en el verificador del monorepo: un nombre que sugiere un dato de una persona pide `[personal]`, `[sensible]` o `[no personal]`. La lista de nombres es un dato, como en `sistema/` | `paquetes/base/verificador.ts` | RNF-PRI-06 |
-| 18 | Las marcas que faltan (decisión 12): `[personal]` y estadísticas 0 en el nombre del local, en `empleo.operacion.huella` y `empleo.operacion_de_persona.huella`, y en `control.olvido.resumen`. Las cuatro columnas ya existen en la base real, y `SET STATISTICS 0` no borra el resumen que ya hay: cada migración lo vacía antes de apagarlo (BD-17), con una forma comprobada en la imagen `supabase/postgres` 17 | migración común (el nombre del local) y de Talento (lo demás) | RNF-PRI-06 |
+| 18 | Las marcas que faltan (decisión 12): `[personal]` y estadísticas 0 en el nombre del local, en `empleo.operacion.huella` y `empleo.operacion_de_persona.huella`, y en `control.olvido.resumen`. Las cuatro columnas ya existen en la base real, y `SET STATISTICS 0` no borra el resumen que ya hay: cada migración lo vacía antes de apagarlo (BD-17), con una forma comprobada en la imagen `supabase/postgres` 17. Los dos sueldos de un aviso, `empleo.aviso_opcion.sueldo` y `empleo.opcion_publicada.sueldo`, que señaló la regla de la fila 17, llevan `[no personal]` y no llevan estadísticas 0: una migración de Talento cambia solo sus comentarios (decisión 12) | migración común (el nombre del local) y de Talento (lo demás) | RNF-PRI-06 |
 | 19 | Los papeles: la pregunta en `06-antes-de-unir.md` («¿guarda o manda un dato personal a un lugar nuevo? El inventario lo dice en el mismo cambio»), copiada en `.github/pull_request_template.md`; `empleo.md:239-250` enlaza el inventario; `empleo.md:282` y `:286` dejan de nombrar a Fly. RNF-PRI-06 ya nace con este plan | `arquitectura/`, `.github/pull_request_template.md` | RNF-PRI-06 |
 | 20 | `control.olvido` suma su tipo (`cuenta` o `local`), `not null` y sin valor por omisión: la migración pone `cuenta` a las filas que ya hay y quita el valor por omisión en el mismo cambio, así una fila nueva sin tipo se rechaza. En la misma migración toma la forma de una tabla de control que solo se anexa, como `control.acceso_retirado` (fila 37): `estado` siempre `activo` por una regla, los candados `inmutable` e `inmutable_al_vaciar` siempre encendidos y su nombre en `TABLAS_DE_CONTROL_QUE_SOLO_SE_ANEXAN`. Lo usa el local olvidado (fila 30). Su comentario se reescribe con otra migración cuando la lista ya vive afuera (fila 23). Los accesos retirados no van aquí: van en su propia tabla (fila 37, decisión 25) | migración de Talento | RF-TAL-16 |
 | 21 | Un rol que solo ejecuta la función que lee `control.olvido` y `control.acceso_retirado` (id, tipo, huella, cómo quedó y día), para el flujo que exporta, y las de la fila 22. Se anota con su dueño en `ROLES` de `destinos.ts` | migración de Talento, `paquetes/base/destinos.ts` | RF-TAL-16, RNF-PRO-05 |
@@ -626,13 +626,26 @@ bases.**
   ejemplo, cambiar la columna a su mismo tipo, que borra su fila de
   `pg_statistic`), y una prueba lo exige. Firmar las huellas de empleo con el
   secreto de la base, como la de identidad, queda para su propia solicitud.
+  Los dos sueldos de un aviso, `empleo.aviso_opcion.sueldo` y
+  `empleo.opcion_publicada.sueldo`, que la regla de la fila 17 señaló al
+  implementar T14, llevan `[no personal]`, sin estadísticas 0: son la oferta
+  del negocio para el puesto, que fija antes de saber a quién contrata, se
+  publican y no dicen lo que cobra una persona. La prueba de la cara pública
+  (`aviso-publicado-personal.test.ts`) exige a cada columna copiada la misma
+  marca que su origen, también a los sueldos. (Modo cambio del 22-dic-2026.)
 - Se descartó: dejarlas como están, con lo que el inventario mentiría; y
   `[no personal]` en `control.olvido.resumen` porque «tras olvidar apunta a
   una cuenta sin datos», que no es cierto para quien es o fue integrante de un
-  negocio.
+  negocio. En los sueldos se descartó `[personal]`, que metería un dato
+  personal en el libro `empleo.aviso_version.contenido`, que copia los
+  sueldos y solo se anexa (BD-10, RNF-PRI-01); y sacar «sueldo» de la lista
+  de nombres de la regla, con lo que la planilla del ERP se quedaría sin
+  aviso.
 - Se rompe si: la forma de vaciar el resumen no sirve en la base real (otra
   versión de PostgreSQL, un permiso que falta). La prueba lo dice antes de
-  unir, y la migración no se aplica hasta tener otra.
+  unir, y la migración no se aplica hasta tener otra. En los sueldos, si
+  alguna tabla anota a quién se contrató o un sueldo acordado: entonces el
+  sueldo de esa opción dice lo que cobra una persona.
 
 **13. La lista de olvidados, fuera de la base: en el repositorio privado de
 copias, con el plan Team de GitHub.**
@@ -910,8 +923,9 @@ posterior a la última.**
     `control.direccion_verificada`, fila 30; `control.acceso_retirado`, fila
     37, que suma su línea en `DESTINOS` junto a `control.olvido` y su nombre
     en la regla 6 de `../../../bases/02-base-de-datos.md`), el rol del flujo
-    (fila 21), las marcas de las huellas de empleo y de
-    `control.olvido.resumen` (fila 18), y las funciones de las cuentas que
+    (fila 21), las marcas de las huellas de empleo, de
+    `control.olvido.resumen` y de los dos sueldos de un aviso (fila 18), y
+    las funciones de las cuentas que
     llenan tablas de las cuentas: la puerta y el núcleo del local (fila 29),
     la que cierra las sesiones y cancela las invitaciones (fila 22), los
     núcleos de `identidad` con `cambiar_situacion` y `cancelar_invitacion`,
