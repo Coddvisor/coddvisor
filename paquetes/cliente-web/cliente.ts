@@ -222,8 +222,13 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     return r;
   }
 
+  // La de quien mira, en cualquiera de sus negocios, y la que quedó sin dueño: lo pendiente de otra persona sigue.
   function olvidarOperacion(clave: string) {
-    pendientes.delete(clave);
+    const quien = (laPestana() ?? ultima)?.cuenta;
+    for (const k of pendientes.keys()) {
+      const [cuenta, , suClave] = JSON.parse(k) as [string | null, string | null, string];
+      if (suClave === clave && (cuenta === null || cuenta === quien)) pendientes.delete(k);
+    }
   }
 
   function olvidarOperaciones() {
