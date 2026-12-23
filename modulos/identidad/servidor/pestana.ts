@@ -27,6 +27,13 @@ export interface ReglasDeLaPestana {
   readonly libres: readonly Ruta[];
   /** Lo que es de la persona y no de un negocio: pide solo la cuenta. */
   readonly deLaPersona: readonly Ruta[];
+  /**
+   * Verdadero donde la pestaña puede no decir quién es (Talento, plan de R24,
+   * decisión 4): su web pide lo suyo a la vez que la cuenta, antes de saberlo.
+   * Se compara lo que llega, y sin ningún encabezado se pasa sin leer la
+   * sesión. Si falta, falso: los dos se exigen.
+   */
+  readonly soloSiLaDice?: boolean;
 }
 
 /** Las rutas de identidad que no son de un negocio: entrar, la cuenta, elegir el negocio, una invitación. */
@@ -61,16 +68,18 @@ export function exigirLaPestana(reglas: ReglasDeLaPestana): MiddlewareHandler {
       coincide(reglas.libres, metodo, camino)
     )
       return next();
+    const pideNegocio = !coincide(reglas.deLaPersona, metodo, camino);
+    const cuenta = c.req.header(ENCABEZADO_DE_LA_CUENTA) ?? "";
+    const negocio = pideNegocio ? (c.req.header(ENCABEZADO_DEL_NEGOCIO) ?? "") : "";
+    if (reglas.soloSiLaDice && cuenta === "" && negocio === "") return next();
     // Sin sesión, la ruta responde lo suyo (401): no hay pestaña que comparar.
     const s = await reglas.sesion(c.req.raw.headers);
     if (s === null) return next();
-    const pideNegocio = !coincide(reglas.deLaPersona, metodo, camino);
-    const cuenta = c.req.header(ENCABEZADO_DE_LA_CUENTA) ?? "";
-    const negocio = c.req.header(ENCABEZADO_DEL_NEGOCIO) ?? "";
-    if (cuenta === "" || (pideNegocio && negocio === ""))
+    if (!reglas.soloSiLaDice && (cuenta === "" || (pideNegocio && negocio === "")))
       return respuestaDeProblema(400, "identidad.errores.pestana_sin_datos");
-    if (cuenta !== s.cuenta) return respuestaDeProblema(409, "identidad.errores.otra_persona");
-    if (pideNegocio && negocio !== s.negocioActivo)
+    if (cuenta !== "" && cuenta !== s.cuenta)
+      return respuestaDeProblema(409, "identidad.errores.otra_persona");
+    if (negocio !== "" && negocio !== s.negocioActivo)
       return respuestaDeProblema(409, "identidad.errores.otro_negocio_activo");
     return next();
   };

@@ -41,13 +41,13 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   RNF-SEG-01, RF-TAL-18.
   Hecho cuando: esa prueba pasa y también las de elegir, abrir un negocio y
   aceptar una invitación. (hecha por FA, 2026-12-23)
-- [ ] T5 `exigirLaPestana` con la opción de comparar solo si los encabezados
+- [x] T5 `exigirLaPestana` con la opción de comparar solo si los encabezados
   llegan. Prueba primero: «sin encabezados pasa y no lee la sesión; con otro
   negocio, 409; con otra persona, 409 con su texto; con un solo negocio y la
   sesión vacía, el encabezado de ese negocio pasa; sin la opción, faltar sigue
   siendo 400». Necesita: T4. Cumple: RNF-SEG-01.
   Hecho cuando: esa prueba pasa y las que ya tenía el sistema de gestión siguen
-  igual.
+  igual. (hecha por FA, 2026-12-23)
 - [ ] T6 Montarla en Talento, después del tope del cuerpo, con sus rutas libres
   anotadas; lo no anotado es de negocio (plan, decisión 4). Prueba primero:
   «con otro negocio, invitar, sumar un local, guardar y publicar un aviso y

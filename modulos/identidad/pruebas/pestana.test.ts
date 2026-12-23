@@ -18,6 +18,7 @@ import { crearPortero } from "../servidor/portero.ts";
 import { lectorDeSesion } from "../servidor/rutas.ts";
 import { rutasDeLaSesion } from "../servidor/rutas-de-la-sesion.ts";
 import { rutasDeModulos } from "../servidor/rutas-de-modulos.ts";
+import { lectorConSuNegocio } from "../servidor/unico-negocio.ts";
 import {
   autenticacionDePrueba,
   baseDeEntrada,
@@ -25,6 +26,7 @@ import {
   comoAdmin,
   cuentaDe,
   entrar,
+  LLAVE_DEL_PORTERO,
   LLAVE_DEL_SISTEMA,
   negocioDePrueba,
   ORIGEN_DEL_SISTEMA,
@@ -198,5 +200,95 @@ describe("RNF-SEG-01: la pestaña dice en qué persona y en qué negocio está",
   test("RNF-SEG-01: sin la pestaña montada (Talento) no se piden", async () => {
     const x = await duenaDeDos();
     expect((await pedir(app(false), "/api/modulos", x.cookie, {})).status).toBe(200);
+  });
+});
+
+describe("RNF-SEG-01: con soloSiLaDice (Talento), compara cuando la pestaña dice quién es", () => {
+  /** Las rutas detrás de la pestaña de Talento, con el lector que usa el único negocio de la persona. */
+  function appDeTalento() {
+    const base = baseDeLaApp(pg);
+    const portero = crearPortero(LLAVE_DEL_PORTERO);
+    const leida = lectorDeSesion(talento);
+    const sesion = vi.fn(lectorConSuNegocio({ base, portero, leer: leida }));
+    const a = new OpenAPIHono();
+    a.use(
+      "*",
+      exigirLaPestana({ sesion, libres: LIBRES_DE_IDENTIDAD, deLaPersona: [], soloSiLaDice: true }),
+    );
+    a.all("*", (c) => c.json({ llego: true }));
+    return { a, sesion };
+  }
+  /** Una dueña en Talento, con los negocios que se pidan y su sesión sin ninguno anotado. */
+  async function duenaEnTalento(cuantos: number) {
+    const p = perfil();
+    await permitirAlta(pg, p.email);
+    const cookie = (await entrar(talento, google, p)).cookieDeSesion ?? "";
+    const cuenta = await cuentaDe(pg, p.email);
+    const negocios: string[] = [];
+    for (let i = 0; i < cuantos; i++) negocios.push(await negocioDePrueba(pg, cuenta));
+    return { cookie, cuenta, negocios };
+  }
+  const activo = (cuenta: string, negocio: string) =>
+    comoAdmin(pg, () =>
+      pg.query("update control.sesion set negocio_activo_id = $1 where cuenta_id = $2", [
+        negocio,
+        cuenta,
+      ]),
+    );
+
+  test("RNF-SEG-01: sin encabezados pasa y no lee la sesión", async () => {
+    const x = await duenaEnTalento(1);
+    const { a, sesion } = appDeTalento();
+    expect((await pedir(a, "/api/negocio", x.cookie, {})).status).toBe(200);
+    expect((await pedir(a, "/api/negocio/invitaciones", x.cookie, {}, {})).status).toBe(200);
+    expect(sesion).not.toHaveBeenCalled();
+  });
+
+  test("RNF-SEG-01: con otro negocio, 409; con otra persona, 409 con su texto; con los suyos, pasa", async () => {
+    const x = await duenaEnTalento(2);
+    const [uno = "", otro = ""] = x.negocios;
+    await activo(x.cuenta, uno);
+    const { a } = appDeTalento();
+    const conOtro = await pedir(a, "/api/negocio", x.cookie, { cuenta: x.cuenta, negocio: otro });
+    expect(conOtro.status).toBe(409);
+    expect(await clave(conOtro)).toBe("identidad.errores.otro_negocio_activo");
+    const otraPersona = await pedir(a, "/api/negocio", x.cookie, {
+      cuenta: crypto.randomUUID(),
+      negocio: uno,
+    });
+    expect(otraPersona.status).toBe(409);
+    expect(await clave(otraPersona)).toBe("identidad.errores.otra_persona");
+    expect(
+      (await pedir(a, "/api/negocio", x.cookie, { cuenta: x.cuenta, negocio: uno })).status,
+    ).toBe(200);
+  });
+
+  test("RNF-SEG-01: si llega uno solo de los dos, compara ese", async () => {
+    const x = await duenaEnTalento(2);
+    const [uno = "", otro = ""] = x.negocios;
+    await activo(x.cuenta, uno);
+    const { a } = appDeTalento();
+    const estado = async (pestana: { cuenta?: string; negocio?: string }) =>
+      (await pedir(a, "/api/negocio", x.cookie, pestana)).status;
+    expect(await estado({ negocio: otro })).toBe(409);
+    expect(await estado({ negocio: uno })).toBe(200);
+    expect(await estado({ cuenta: crypto.randomUUID() })).toBe(409);
+    expect(await estado({ cuenta: x.cuenta })).toBe(200);
+  });
+
+  test("RF-TAL-02: con un solo negocio y la sesión vacía, el encabezado de ese negocio pasa; con dos, no se adivina", async () => {
+    const { a } = appDeTalento();
+    const x = await duenaEnTalento(1);
+    const deX = { cuenta: x.cuenta, negocio: x.negocios[0] ?? "" };
+    expect((await pedir(a, "/api/negocio", x.cookie, deX)).status).toBe(200);
+    const y = await duenaEnTalento(2);
+    const deY = { cuenta: y.cuenta, negocio: y.negocios[0] ?? "" };
+    expect((await pedir(a, "/api/negocio", y.cookie, deY)).status).toBe(409);
+  });
+
+  test("RNF-SEG-01: sin sesión no hay qué comparar: responde la ruta", async () => {
+    const { a } = appDeTalento();
+    const deNadie = { cuenta: crypto.randomUUID(), negocio: crypto.randomUUID() };
+    expect((await pedir(a, "/api/negocio", "", deNadie)).status).toBe(200);
   });
 });
