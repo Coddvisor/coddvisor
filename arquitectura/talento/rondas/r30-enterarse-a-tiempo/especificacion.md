@@ -214,3 +214,6 @@ Ninguna.
   vería «3 esperan su respuesta» sin poder abrir la lista ni responder, y se
   enteraría de cuántas personas postularon sin tener el permiso de
   revisarlas. FA, 2026-12-22.
+- ¿Dónde se ven los números de cada aviso? En la columna «Postulantes» de Mis
+  avisos, que hace R40 (T6 lo dice), y no en la nota de la fila. Lo que cuentan
+  no cambia. FA, 2026-12-23.

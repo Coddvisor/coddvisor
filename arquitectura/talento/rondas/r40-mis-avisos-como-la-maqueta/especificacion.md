@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-48, RF-TAL-39, RF-TAL-05, RF-TAL-18, EX-08, EX-14, EX-18
+Cumple: RF-TAL-48, RF-TAL-39, RF-TAL-40, RF-TAL-05, RF-TAL-18, EX-08, EX-14, EX-18, EX-19
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -52,8 +52,8 @@ Las preguntas de la brújula (sección 20):
 ## Lo que hace
 
 1. **Dice cuánto usó de su plan.** Debajo del título: «Plan Gratis: usó 2 de 3
-   publicaciones de diciembre», con una barra que se llena. Cuando las usó
-   todas, lo dice y agrega cuándo vuelven: «Vuelven el 1 de enero». La cuenta
+   publicaciones de este mes», con una barra que se llena. Cuando las usó
+   todas, lo dice y agrega cuándo vuelven: «Vuelven el 01/01/2027». La cuenta
    es la misma con la que Talento deja publicar o no: si la frase dice que le
    queda una, puede publicar una. La ve solo quien puede publicar en algún
    local: es de todo el negocio, y a quien solo revisa no le sirve.
@@ -63,9 +63,8 @@ Las preguntas de la brújula (sección 20):
    también en «Abiertos».
    - «Abiertos» trae también lo que todavía se puede terminar: el borrador, el
      que está en revisión, el pausado por el RUC y el no publicado. Su estado
-     dice qué le falta. También el que se cerró para corregirlo, mientras
-     corre su plazo. «Cerrados» trae los cerrados y los vencidos: uno cuya
-     fecha ya pasó dice «Venció el 17 de enero», nunca «Publicado».
+     dice qué le falta. «Cerrados» trae todos los cerrados y los vencidos: uno
+     cuya fecha ya pasó dice «Venció el 17/01/2027», nunca «Publicado».
    - Al entrar se ven los abiertos. Si no hay ninguno, se ven todos, para que
      la pantalla nunca parezca vacía a quien sí tiene avisos.
    - El número de cada botón es la cantidad de avisos que muestra, contados
@@ -79,7 +78,7 @@ Las preguntas de la brújula (sección 20):
      su respuesta y cuántas le escribieron. Son los números de RF-TAL-39, con
      sus mismas reglas: iguales a lo que muestra la lista de postulantes, y
      solo para quien revisa en ese local. Tocarlos abre esa lista;
-   - **Vence:** el día de la semana y la fecha. Un aviso cerrado, o que nunca se
+   - **Vence:** la fecha, como en el resto de Coddvisor (17/01/2027). Un aviso cerrado, o que nunca se
      publicó, no la lleva. Los días se cuentan a la hora del local;
    - **Estado,** con su ícono. A uno por vencer le dice «Vence hoy», «Vence
      mañana» o «Vence en 3 días».
@@ -88,9 +87,12 @@ Las preguntas de la brújula (sección 20):
    el aviso como lo ve quien busca trabajo, y **«Copiar el enlace»,** para
    pasarlo por WhatsApp. Al copiar, lo dice; si el teléfono no deja, muestra
    el enlace para copiarlo a mano.
-5. **En el celular** cada aviso se lee sin mover la pantalla hacia los lados:
+5. **Llega a todos los avisos.** Trae una página de cada filtro y «Ver más
+   avisos» hasta el último, del más nuevo al más viejo. Hoy se corta en 200
+   sin decirlo.
+6. **En el celular** cada aviso se lee sin mover la pantalla hacia los lados:
    la fecha en que vence pasa a segundo plano y lo demás queda.
-6. **Lo que ya funciona sigue igual:** la pantalla de quien todavía no tiene
+7. **Lo que ya funciona sigue igual:** la pantalla de quien todavía no tiene
    avisos, el motivo de un aviso no publicado o pausado, y el nombre del
    local cuando el negocio tiene varios.
 
@@ -101,10 +103,13 @@ Las preguntas de la brújula (sección 20):
 - **RF-TAL-39:** los números de quienes esperan, ahora en la columna
   «Postulantes». Esta ronda reemplaza cómo los iba a mostrar la T6 de R30 (una
   nota debajo de la fila); lo que cuentan no cambia.
+- **RF-TAL-40:** la parte de Mis avisos, que R31 tenía en sus tareas T5 y T9:
+  las páginas y «Ver más avisos».
 - **RF-TAL-05:** el uso del plan sale del mismo libro que deja publicar.
 - **RF-TAL-18:** cada integrante ve lo de los locales donde trabaja.
-- **EX-08, EX-14 y EX-18:** el diseño aprobado, la pantalla vacía que enseña
-  el primer paso, y cada estado con su ícono y su texto.
+- **EX-08, EX-14, EX-18 y EX-19:** el diseño aprobado, la pantalla vacía que
+  enseña el primer paso, cada estado con su ícono y su texto, y las fechas como
+  las escribe todo Coddvisor.
 
 ## Fuera de alcance
 
@@ -176,3 +181,17 @@ Ninguna.
 - ¿Y sin internet? Si la lista no llega, la pantalla lo dice y deja
   reintentar, como hoy (EX-04). Si falla solo el uso del plan, la lista se ve
   igual, sin esa frase: nunca con un cero inventado. FA, 2026-12-23.
+- ¿Dónde sale el aviso cerrado mientras la web no pregunta por qué se cierra?
+  En «Cerrados», siempre. Hoy la web cierra todo como «para corregir» (R8 trae
+  la pregunta en su T38): ponerlo en «Abiertos» dejaría ahí por días el aviso
+  de quien ya contrató. Cuando la web pregunte, R8 pasa el que se corrige a
+  «Abiertos». FA, 2026-12-23.
+- ¿Quién hace las páginas y «Ver más avisos» de Mis avisos, que eran de R31?
+  Esta ronda: el filtro, su número y la página son la misma consulta, y así se
+  escribe una vez. R31 queda con la búsqueda de la lista pública. FA,
+  2026-12-23.
+- ¿Las fechas van como en la maqueta («Domingo 17 de enero»)? No: van como
+  manda EX-19 para todo Coddvisor, 17/01/2027. No se preguntó porque la regla
+  ya lo responde; cambiarla toca los dos productos y es otra decisión.
+- ¿La frase del plan usa la cuenta que deja publicar u otra aparte? La misma:
+  la pantalla y el límite nunca se contradicen. FA, 2026-12-23.

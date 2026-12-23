@@ -50,7 +50,8 @@ amplía esa función en vez de crear otra (plan, decisión 3).
 
 ## Solicitud 2: las pantallas
 
-- [ ] T6 Mis avisos dice los dos números en la nota de cada fila, con enlace
+- [ ] T6 (La hace R40 en su T8, cambio del 23-dic-2026, FA: los números van en
+  la columna «Postulantes», no en la nota. R40 la marca.) Mis avisos dice los dos números en la nota de cada fila, con enlace
   a quienes postulan, y nada si son cero; los textos en `talento.json`.
   Necesita: T3. Cumple: RF-TAL-39.
   Hecho cuando: la prueba de punta a punta «ve 3, responde, ve 2» pasa.

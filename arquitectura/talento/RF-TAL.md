@@ -2682,7 +2682,7 @@ todos los avisos de los locales donde esa persona publica o revisa
 nunca de otro local ni de otro negocio. «Abiertos» trae también lo que todavía
 se puede terminar (el borrador, el que está en revisión, el pausado y el no
 publicado) y «Cerrados», los cerrados y los vencidos. «Por vencer» son los abiertos a los
-que les quedan pocos días, y salen también en «Abiertos». Al entrar se ven los
+que les quedan pocos días, a la hora del local, y salen también en «Abiertos». Al entrar se ven los
 abiertos; si no hay ninguno, todos. La pantalla dice además cuántas
 publicaciones del mes usó el negocio y cuántas trae su plan, con la misma
 cuenta que deja publicar o no (RF-TAL-05), y, si las usó todas, cuándo

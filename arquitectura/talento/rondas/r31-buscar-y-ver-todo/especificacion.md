@@ -151,3 +151,6 @@ Ninguna.
   Lima»)? Un distrito, y sin filtro todo el país. Se descartó sumar la
   provincia, que pide un dato más por aviso y decidir qué es «Lima» en cada
   país. FA, 2026-12-22.
+- ¿Quién construye las páginas de Mis avisos? R40, junto con sus filtros: el
+  filtro, su número y la página son la misma consulta (T5 y T9 lo dicen). Lo
+  demás de esta ronda no cambia. FA, 2026-12-23.
