@@ -186,6 +186,33 @@ la del grupo `expo-y-react`.
 
 (23-dic-2026.)
 
+**`sistema/` es de npm, y Dependabot no lo comprueba.** `sistema/` y Wrangler
+usan npm, cada uno con su `package-lock.json`, y no son parte del monorepo de
+pnpm. Pero si una carpeta no tiene `pnpm-lock.yaml`, Dependabot lo busca en
+las de arriba, encuentra el de la raíz y toma el catálogo del monorepo por
+dependencias de esa carpeta. Entonces su trabajo termina en rojo. A lo que
+está en los dos lados (`postgres`, `@types/node`) le sube la versión en
+`package.json` sin tocar su `package-lock.json`, o deja de ofrecerle arreglos
+(pglite). Por eso su entrada deja fuera esos dos archivos de la raíz, con
+`exclude-paths`.
+
+- **Una carpeta nueva de npm** dentro del repositorio va en una entrada con
+  esos dos patrones. La prueba dice cuáles faltan.
+- **La entrada de la raíz no los lleva:** ahí esos archivos son el monorepo. La
+  prueba frena si una entrada deja fuera el `package.json` o el candado de una
+  carpeta suya.
+- **Un patrón se escribe `"**/nombre"`,** entre comillas. Es la única forma que
+  las pruebas saben leer. Deja fuera ese archivo en cualquier carpeta, lo
+  nombre Dependabot visto desde la carpeta (`../pnpm-lock.yaml`) o desde la
+  raíz.
+- **Si ese trabajo vuelve a salir en rojo** con «Updating workspaces from
+  inside a workspace subdirectory is not supported», Dependabot cambió cómo
+  compara los patrones. La otra salida es decir en el `package.json` de cada
+  carpeta que usa npm (`"packageManager": "npm@…"`). Con eso tampoco busca lo
+  de pnpm, y pasa a usar el npm de esa versión.
+
+(23-dic-2026.)
+
 ## Los archivos de esta carpeta
 
 | Archivo                    | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -211,7 +238,7 @@ la del grupo `expo-y-react`.
 | `solo-documentos.mjs`      | El camino corto de una solicitud de solo documentos: decide si lo es, y reemplaza las tareas de Turbo en `pnpm verificar:documentos`. Su lógica pura está en `solo-documentos.ts` y sus pruebas, en `solo-documentos.test.ts`                                                                                                                                                                                                                                                                           |
 | `valores-fijos/`           | La guardia de valores fijos (VF-01 a VF-08): un complemento de Biome por regla, que corre en `pnpm verificar` y al editar. Las reglas están en `arquitectura/bases/03-nada-fijo-en-el-codigo.md`                                                                                                                                                                                                                                                                                                        |
 | `valores-fijos.test.ts`    | Sus pruebas: qué atrapa y qué deja pasar                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `actualizaciones.ts`       | La lógica pura de las pruebas de las versiones nuevas: lee el catálogo de `pnpm-workspace.yaml` y `.github/dependabot.yml`, y dice en qué grupo cabe cada paquete, qué le falta a `ignore` y si el catálogo es lo que pide Expo. Falla ante lo que no sabe leer                                                                                                                                                                                                                                         |
+| `actualizaciones.ts`       | La lógica pura de las pruebas de las versiones nuevas: lee el catálogo de `pnpm-workspace.yaml` y `.github/dependabot.yml`, y dice en qué grupo cabe cada paquete, qué le falta a `ignore`, qué le falta dejar fuera a una carpeta de npm (`exclude-paths`) y si el catálogo es lo que pide Expo. Falla ante lo que no sabe leer                                                                                                                                                                        |
 | `actualizaciones.test.ts`  | Sus pruebas y las del archivo de Dependabot. `catalogo-de-expo.test.ts` compara el catálogo con el Expo instalado, y `linea-de-expo.test.ts` exige una sola línea de Expo                                                                                                                                                                                                                                                                                                                               |
 
 ## Cuando nace una capa

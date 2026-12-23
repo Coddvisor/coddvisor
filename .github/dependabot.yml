@@ -20,9 +20,10 @@
 #
 # bench/ queda fuera: las mediciones fijan sus versiones para poder repetirse.
 #
-# Lo revisa herramientas/actualizaciones.test.ts. Lee los grupos y las reglas
-# de «ignore» con herramientas/actualizaciones.ts, que falla ante una clave que
-# no conoce: una clave nueva se le enseña ahí, con su prueba.
+# Lo revisa herramientas/actualizaciones.test.ts. Lee los grupos, las reglas
+# de «ignore» y lo que cada entrada deja fuera («exclude-paths») con
+# herramientas/actualizaciones.ts, que falla ante una clave que no conoce: una
+# clave nueva se le enseña ahí, con su prueba.
 
 version: 2
 updates:
@@ -185,6 +186,31 @@ updates:
     directories:
       - /sistema
       - /sistema/herramientas/repartidor/wrangler
+    # Estas dos carpetas usan npm, cada una con su package-lock.json, y no son
+    # parte del monorepo de pnpm. Dependabot no lo comprueba: si una carpeta no
+    # tiene pnpm-lock.yaml, lo busca en las de arriba, encuentra el de la raíz
+    # y, con él, pnpm-workspace.yaml. Entonces toma el catálogo de la raíz por
+    # dependencias de la carpeta, y pasan tres cosas:
+    # - Lo que está solo en el catálogo (Biome, Vite, Hono) lo intenta subir
+    #   desde aquí, no puede, y el trabajo termina en rojo: «Updating
+    #   workspaces from inside a workspace subdirectory is not supported».
+    #   Pasó desde el 3-dic-2026, cada vez que el catálogo tenía algo que
+    #   subir.
+    # - A lo que está aquí y también en el catálogo (postgres, @types/node) le
+    #   sube la versión en package.json y no toca package-lock.json, y
+    #   «npm ci» se niega a instalar. En sus solicitudes del 7 y del
+    #   21-dic-2026 hubo que rehacer el candado a mano.
+    # - Si el catálogo tiene una versión más baja que la de aquí, cree que
+    #   aquí se usa esa: desde que pglite entró al catálogo en la 0.4, dejó de
+    #   ofrecer los arreglos de la 0.5 de sistema/.
+    # Sin esos dos archivos las trata como lo que son: carpetas de npm.
+    # Dependabot los nombra vistos desde cada carpeta («../pnpm-lock.yaml»
+    # desde sistema/, «../../../../pnpm-lock.yaml» desde wrangler): el patrón
+    # con «**/» los alcanza a los dos. La entrada de la raíz no lleva esta
+    # clave: ahí esos archivos son el monorepo.
+    exclude-paths:
+      - "**/pnpm-lock.yaml"
+      - "**/pnpm-workspace.yaml"
     schedule:
       interval: weekly
       day: monday
