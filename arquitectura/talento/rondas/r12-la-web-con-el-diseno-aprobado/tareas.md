@@ -353,13 +353,13 @@ corregido o anotado con su motivo en la solicitud de 4a.
   responder con un motivo de la lista y «Para la próxima», sin «Deshacer».
   Necesita: T71. Cumple: RF-TAL-10, RF-TAL-12. Hecho cuando: las pruebas de
   leer y responder pasan con el mismo número de `expect`. (hecha por FA, 2026-12-22)
-- [ ] T73 La entrevista del negocio en un `Dialogo`: invitar, cancelar, ver
+- [x] T73 La entrevista del negocio en un `Dialogo`: invitar, cancelar, ver
   el celular anotado cada vez y «Realizada». Necesita: T55, T72. Cumple:
   RF-TAL-11, RF-TAL-14. Hecho cuando: las pruebas de entrevista del negocio
-  pasan con el mismo número de `expect`.
-- [ ] T74 La conversación del negocio con el armado de la maqueta, solo
+  pasan con el mismo número de `expect`. (hecha por FA, 2026-12-23)
+- [x] T74 La conversación del negocio con el armado de la maqueta, solo
   desde «Me interesa». Necesita: T54. Cumple: EX-08. Hecho cuando: sus
-  pruebas pasan.
+  pruebas pasan. (hecha por FA, 2026-12-23)
 - [x] T75 Su equipo, 1: la tabla con las iniciales de cada persona,
   «Invitar» arriba, los papeles por local, el segundo paso y las
   invitaciones pendientes. Necesita: T62. Cumple: EX-08. Hecho cuando: las
@@ -375,10 +375,10 @@ corregido o anotado con su motivo en la solicitud de 4a.
   de R10 no se unió antes, esta tarea pasa a la solicitud 7. Necesita: T62.
   Cumple: EX-08. Hecho cuando: sus pruebas pasan, y quien no es del equipo
   sigue sin ver nada. (hecha por FA, 2026-12-21)
-- [ ] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
+- [x] T79 La revisión adversaria y la de privacidad de esta solicitud, sobre
   RF-TAL-10 y RF-TAL-11. Necesita: T73, T74, T76, T77, T78. Cumple:
   RF-TAL-10, RF-TAL-11. Hecho cuando: cada hallazgo está corregido o anotado
-  con su motivo.
+  con su motivo. (hecha por FA, 2026-12-23)
 
 ## Solicitud 7: el cierre
 

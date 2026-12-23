@@ -79,6 +79,11 @@ export interface ClienteWeb {
    * `clave` dice qué operación es y sobre qué («retirar:<id>»): una pendiente por clave.
    */
   operar<T>(clave: string, ruta: string, opciones: OpcionesDeLaOperacion): Promise<Respuesta<T>>;
+  /**
+   * Ya se leyó en qué quedó lo de esa clave: su número no se usa más. Sin esto, hacer otra vez lo mismo más
+   * tarde (invitar, cancelar e invitar a la misma hora) repetiría la respuesta de la primera sin hacer nada.
+   */
+  olvidarOperacion(clave: string): void;
   /** Al salir u olvidar la cuenta: no queda nada de ella en la memoria de la página. */
   olvidarOperaciones(): void;
   /** Sin respuesta, o un 5xx que no es del servidor (lo respondió el camino): no se sabe si se hizo. */
@@ -217,6 +222,10 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     return r;
   }
 
+  function olvidarOperacion(clave: string) {
+    pendientes.delete(clave);
+  }
+
   function olvidarOperaciones() {
     pendientes.clear();
     ultima = null;
@@ -240,5 +249,12 @@ export function crearClienteWeb({ claves, rutaDeEntrar, pestana }: OpcionesDelCl
     return r.ok ? claves.algoFallo : r.clave;
   }
 
-  return { pedir, operar, olvidarOperaciones, entrarConGoogle, quedoSinSaberse };
+  return {
+    pedir,
+    operar,
+    olvidarOperacion,
+    olvidarOperaciones,
+    entrarConGoogle,
+    quedoSinSaberse,
+  };
 }

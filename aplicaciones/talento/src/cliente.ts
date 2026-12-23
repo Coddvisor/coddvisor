@@ -58,7 +58,7 @@ const cliente = crearClienteWeb({
   },
 });
 
-export const { pedir, operar, olvidarOperaciones, quedoSinSaberse } = cliente;
+export const { pedir, operar, olvidarOperacion, olvidarOperaciones, quedoSinSaberse } = cliente;
 
 /**
  * Entrar con Google y volver a su cuenta, a la invitación o al aviso que se estaba abriendo; y si Google

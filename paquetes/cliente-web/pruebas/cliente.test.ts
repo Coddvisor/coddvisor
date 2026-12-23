@@ -163,6 +163,21 @@ describe("EX-04: operar con su op_id", () => {
     assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[1]?.cuerpo?.opId);
   });
 
+  it("leído en qué quedó, repetir lo mismo es otra operación, y las demás pendientes siguen", async () => {
+    const { operar, olvidarOperacion } = crearClienteWeb({
+      claves: CLAVES,
+      rutaDeEntrar: "/entrar",
+    });
+    respuestas.push(sinRed(), sinRed(), json(200, {}), json(200, {}));
+    await operar("invitar:1", "/api/invitar", { cuerpo: {} });
+    await operar("invitar:2", "/api/invitar", { cuerpo: {} });
+    olvidarOperacion("invitar:1");
+    await operar("invitar:1", "/api/invitar", { cuerpo: {} });
+    await operar("invitar:2", "/api/invitar", { cuerpo: {} });
+    assert.notEqual(pedidos[0]?.cuerpo?.opId, pedidos[2]?.cuerpo?.opId);
+    assert.equal(pedidos[1]?.cuerpo?.opId, pedidos[3]?.cuerpo?.opId);
+  });
+
   it("al salir u olvidar la cuenta no queda ningún op_id pendiente", async () => {
     const { operar, olvidarOperaciones } = crearClienteWeb({
       claves: CLAVES,
