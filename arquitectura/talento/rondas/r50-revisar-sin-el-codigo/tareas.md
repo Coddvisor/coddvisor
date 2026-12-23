@@ -1,4 +1,4 @@
-# R48 Revisar avisos entrando solo con Google: las tareas
+# R50 Revisar avisos entrando solo con Google: las tareas
 
 Autor: FA
 Fecha: 2026-12-23

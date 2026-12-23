@@ -46,7 +46,7 @@ S3, la web (T10 a T14). La S1 y la S2 no cambian nada a la vista.
   techo.
 - [ ] T12 Los mensajes en la cola del equipo y su página. Necesita: T8. Cumple:
   RF-TAL-47, RF-TAL-25. Hecho cuando: el más antiguo sale primero, después de un
-  reporte grave, un mensaje con código dentro se ve como texto y, si R48 ya abrió
+  reporte grave, un mensaje con código dentro se ve como texto y, si R50 ya abrió
   la cola sin el código de la app, la página del mensaje lo pide ahí mismo.
 - [ ] T13 Responder por correo y marcar, con su confirmación. Necesita: T12.
   Cumple: RF-TAL-47. Hecho cuando: sin confirmar sigue en la cola, y confirmado

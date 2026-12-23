@@ -17,6 +17,25 @@ export interface EnrutadorQueSeSigue {
   ): () => void;
 }
 
+/** Lleva el foco al título de la página. Lo que la página ya enfocó, o un diálogo abierto, mandan. */
+function enfocarElTitulo(): void {
+  const contenido = document.getElementById("contenido");
+  if (!contenido || contenido.contains(document.activeElement)) return;
+  if (document.querySelector("dialog[open]")) return;
+  const titulo = contenido.querySelector<HTMLElement>("h1");
+  titulo?.setAttribute("tabindex", "-1");
+  (titulo ?? contenido).focus({ preventScroll: true });
+}
+
+/**
+ * Si lo que tenía el foco se fue (la página cayó en error, o volvió al reintentar), sigue desde el título y no
+ * desde el principio. Quien todavía no tocó nada no perdió ninguno.
+ */
+export function recuperarElFoco(): void {
+  if (document.activeElement === document.body && navigator.userActivation?.hasBeenActive)
+    enfocarElTitulo();
+}
+
 /** Sigue las páginas que se pintan. Devuelve cómo dejar de seguir. */
 export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
   const marca = texto("talento.marco.nombre");
@@ -25,9 +44,7 @@ export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
   let anterior: string | null = null;
   return router.subscribe("onRendered", ({ toLocation: { pathname } }) => {
     primera ??= pathname;
-    const contenido = document.getElementById("contenido");
-    const titulo = contenido?.querySelector<HTMLElement>("h1") ?? null;
-    const nombre = titulo?.textContent?.trim();
+    const nombre = document.getElementById("contenido")?.querySelector("h1")?.textContent?.trim();
     if (deLaPuerta !== null && pathname === primera) document.title = deLaPuerta;
     else if (pathname === "/" || !nombre) document.title = marca;
     // «Entre a Coddvisor Talento» ya la dice.
@@ -38,10 +55,6 @@ export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
 
     const cambio = anterior !== null && anterior !== pathname;
     anterior = pathname;
-    // Lo que la página ya enfocó, o un diálogo abierto, mandan.
-    if (!cambio || !contenido || contenido.contains(document.activeElement)) return;
-    if (document.querySelector("dialog[open]")) return;
-    titulo?.setAttribute("tabindex", "-1");
-    (titulo ?? contenido).focus({ preventScroll: true });
+    if (cambio) enfocarElTitulo();
   });
 }

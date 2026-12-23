@@ -2,6 +2,8 @@
 // sus tres tonos, cada uno con su ícono.
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AvisoFijo } from "./AvisoFijo.tsx";
+import { Boton } from "./Boton.tsx";
+import { CampoDeTexto } from "./Campos.tsx";
 import { ListaDeDatos, Pila, Tarjeta } from "./Composicion.tsx";
 import { DosColumnas, EnElTelefono } from "./DosColumnas.tsx";
 import { Parrafo } from "./Texto.tsx";
@@ -59,6 +61,28 @@ export const ConAlgoArriba: Historia = {
       <Tarjeta titulo="Su entrevista">
         <Parrafo>Viernes 19 de diciembre, 10:30, en el local.</Parrafo>
       </Tarjeta>
+    ),
+  },
+};
+
+/** Con campos: en el teléfono, cada bloque se separa del siguiente como un campo de otro. */
+export const UnFormularioConSuMuestra: Historia = {
+  args: {
+    espacio: "grande",
+    nombreDelLado: "Así se verá",
+    arriba: <CampoDeTexto etiqueta="Distrito" name="distrito" ayuda="Por ejemplo, Comas." />,
+    lado: (
+      <>
+        <Parrafo tono="rotulo">Así se verá</Parrafo>
+        <Tarjeta>
+          <Parrafo tono="destacado">Bodega de muestra</Parrafo>
+        </Tarjeta>
+      </>
+    ),
+    children: (
+      <Boton intent="principal" type="submit">
+        Registrar
+      </Boton>
     ),
   },
 };

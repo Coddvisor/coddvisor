@@ -140,7 +140,7 @@ Cada una nombra RF-TAL-52. «Base» es `paquetes/base/pruebas/`; «Servidor»,
 | Caso | Prueba |
 |---|---|
 | Invita: sale un correo y el enlace se ve una vez | Base `equipo-invitar`, Servidor `correo-del-equipo`, Web `equipo-de-coddvisor` |
-| Acepta, otra persona confirma y ve lo de su rol; antes, solo lo que R48 abre con Google | Base `equipo-aceptar`, Servidor `equipo-encendido` (S4) |
+| Acepta, otra persona confirma y ve lo de su rol; antes, solo lo que R50 abre con Google | Base `equipo-aceptar`, Servidor `equipo-encendido` (S4) |
 | Sin la confirmación, invitar se rechaza | Base `equipo-invitar`, Servidor `equipo-personas` |
 | Vencida o cancelada no guarda el correo ni el nombre | Base `equipo-vaciar` |
 | Con otra cuenta no entra ni lee el correo | Base `equipo-aceptar`, Servidor `equipo-invitacion`, Web `invitacion-al-equipo` |

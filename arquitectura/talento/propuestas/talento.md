@@ -166,10 +166,10 @@ La fundadora decidió cuatro cosas:
   fundadora y un administrador del repositorio, con un rol del equipo fuera de
   los negocios (`control.equipo_coddvisor`), segundo paso obligatorio y cada
   lectura anotada. No ven postulaciones, salvo las de un aviso reportado
-  (RF-TAL-06). (Cambio del 23-dic-2026, R48, aprobado por FA: hasta antes de abrir
+  (RF-TAL-06). (Cambio del 23-dic-2026, R50, aprobado por FA: hasta antes de abrir
   Talento, revisar avisos se abre entrando con Google, sin el segundo paso. Se paga
   que quien tenga el Google de una persona del equipo puede revisar como ella. Los
-  accesos lo siguen pidiendo. `../rondas/r48-revisar-sin-el-codigo/`.)
+  accesos lo siguen pidiendo. `../rondas/r50-revisar-sin-el-codigo/`.)
 
 **Construir no es abrir.** Hasta que se cumpla toda esta lista, nadie fuera de
 la lista de invitados crea una cuenta en Talento. Cumplir la prueba de la ola 5
@@ -297,9 +297,9 @@ Lo que se contrata y se decide (lo pide un administrador del repositorio):
   administrador.
 - El padrón de SUNAT vive en la base, guardado solo con lo que responde la
   consulta (R9, decidido el 8-dic-2026).
-- Quién atiende la cola del equipo, con segundo paso. Desde R48 (23-dic-2026) la cola
+- Quién atiende la cola del equipo, con segundo paso. Desde R50 (23-dic-2026) la cola
   se abre sin él mientras Talento está cerrado: antes de abrir se cierra esa regla
-  (`../rondas/r48-revisar-sin-el-codigo/tareas.md`, T16) y cada persona del equipo
+  (`../rondas/r50-revisar-sin-el-codigo/tareas.md`, T16) y cada persona del equipo
   prepara su app una semana antes.
 - El CV y su escáner quedan fuera de la ola y no bloquean abrir.
 - El plan Team de GitHub (US$ 16 al mes con 4 integrantes), antes de la
@@ -2774,3 +2774,23 @@ dejó o tiene pendiente:
    negocios», los tres pasos se mudan ahí.
 6. **El botón de la ficha se llama «Postular».** El formulario no cambia por
    dentro; el panel lateral sigue siendo de R12.
+
+## Lo que se decidió el 23 de diciembre de 2026: el perfil a toques (R45)
+
+FA pidió que Mi perfil siga la maqueta navegable y decidió:
+
+1. **Entran el diseño y los datos que se eligen a toques:** estudios, experiencia,
+   trabajos anteriores, horarios, distritos y lo que sabe hacer. Los documentos, el
+   CV, las confirmaciones y el sueldo anterior van en otras rondas. Se descartó
+   hacer solo el diseño, que no le dice nada nuevo al negocio.
+2. **Postular pide lo mismo que hoy.** Todo lo nuevo es opcional.
+3. **«Lo que sabe hacer» usa la lista de requisitos de los avisos** (R18). El
+   negocio lee lo que la persona marcó, sin compararlo con el aviso.
+4. **La lista oficial de distritos se baja del INEI,** con el permiso de FA, y va
+   antes que esta ronda.
+5. **El consentimiento sube a la versión 2,** y la del abogado pasa a ser la 3. Él
+   recibe la lista de lo que ahora se envía y la revisa antes de abrir al público.
+6. **Lo que alguien ya escribió en «Dónde trabajó antes» se conserva** y viaja hasta
+   que lo quite.
+
+El plan: `../rondas/r45-mi-perfil-como-la-maqueta/`.

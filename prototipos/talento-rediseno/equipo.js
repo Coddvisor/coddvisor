@@ -1,6 +1,6 @@
 /* Talento, maqueta del rediseño: el panel del equipo de Coddvisor.
    Decidido por la fundadora el 10-dic-2026: cuatro pantallas (las cifras y el tráfico, los negocios con
-   su Ficha RUC, la cola y quién ve el panel) y tres roles. Desde el 23-dic-2026 (R48) se revisa entrando con
+   su Ficha RUC, la cola y quién ve el panel) y tres roles. Desde el 23-dic-2026 (R50) se revisa entrando con
    Google; el código de la app queda para administrar, y como segunda opción a las 12 horas.
    La lista de quién ve el panel la cambia un administrador del repositorio, no esta pantalla. Desde el
    11-dic-2026 la Ficha es opcional y no hay plazo; con «obligatoria: true», el plazo es parejo para todos
@@ -16,7 +16,7 @@
   const rol = () => Q.roles[yo().rol];
   C.equipoPuede = (parte) => rol().ve.includes(parte);
   C.equipoYo = yo;
-  // Con el código se abre todo lo de su rol; con una entrada reciente, solo lo de la lista (R48).
+  // Con el código se abre todo lo de su rol; con una entrada reciente, solo lo de la lista (R50).
   const conGoogle = (parte) => eq().entrada === 'reciente' && Q.sinCodigo.partes.includes(parte);
   C.equipoAdentro = () => eq().codigo || (eq().entrada === 'reciente' && rol().ve.some((p) => Q.sinCodigo.partes.includes(p)));
   const neg = (id) => C.neg(id) || Q.nuevos.find((n) => n.id === id);

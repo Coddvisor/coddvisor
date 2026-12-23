@@ -21,6 +21,7 @@ export {
   Selector,
 } from "./Campos.tsx";
 export {
+  Apartado,
   ConIcono,
   type Dato,
   FilaDeBotones,
@@ -56,6 +57,7 @@ export {
   IconoAlerta,
   IconoBillete,
   IconoBuscar,
+  IconoCandado,
   IconoEntrar,
   IconoEnviar,
   IconoEscudo,
@@ -64,10 +66,12 @@ export {
   IconoMaletin,
   IconoMas,
   IconoOpciones,
+  IconoPin,
   IconoSalir,
   IconoTienda,
   IconoUsuario,
   IconoUsuarios,
+  IconoVolver,
 } from "./Iconos.tsx";
 export { ConIniciales, Iniciales, type PropsDeLasIniciales } from "./Iniciales.tsx";
 export { Lema } from "./Lema.tsx";

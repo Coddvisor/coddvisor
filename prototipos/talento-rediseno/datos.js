@@ -506,14 +506,14 @@ window.D = {
       { id: 'diego', nombre: 'Diego Salas', rol: 'revisor', ultima: 1 },
       { id: 'marta', nombre: 'Marta Ríos', rol: 'lector', ultima: 3 },
     ],
-    // Qué ve cada rol. Todos entran con Google (R48, 23-dic-2026): con eso se revisa. Administrar pide además el código.
+    // Qué ve cada rol. Todos entran con Google (R50, 23-dic-2026): con eso se revisa. Administrar pide además el código.
     roles: {
       lector: { nombre: 'Solo cifras', ve: ['cifras'], texto: 'Ve las cifras y el tráfico, sin nombres de personas ni de negocios.' },
       revisor: { nombre: 'Revisor', ve: ['cifras', 'verificacion', 'cola'], texto: 'Además, revisa los negocios, las Fichas RUC y la cola.' },
       administrador: { nombre: 'Administrador', ve: ['cifras', 'verificacion', 'cola', 'quienes'], texto: 'Además, ve quién entra al panel y lo que leyó cada uno.' },
     },
     segundoPaso: { digitos: 6, horas: 12 },
-    // Lo que se abre entrando con Google, y por cuántas horas (R48). Lo que no está aquí pide el código. Es hasta
+    // Lo que se abre entrando con Google, y por cuántas horas (R50). Lo que no está aquí pide el código. Es hasta
     // antes de abrir Talento al público: con la lista vacía, todo vuelve a pedirlo.
     cuentaDeAfuera: 'lucia.ejemplo@gmail.com',
     sinCodigo: { partes: ['cifras', 'verificacion', 'cola'], horas: 12 },

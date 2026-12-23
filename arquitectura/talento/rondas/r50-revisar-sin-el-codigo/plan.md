@@ -1,4 +1,4 @@
-# R48 Revisar avisos entrando solo con Google: el plan
+# R50 Revisar avisos entrando solo con Google: el plan
 
 Autor: FA
 Fecha: 2026-12-23
@@ -161,7 +161,7 @@ la regla.
   |---|---|
   | R47 | Su `entro_con = 'google'` vale para los dos caminos, en el mismo portero común |
   | RF-NEG-15 | «App confirmada» va solo en el camino del código; «sin un caso», en los dos, y con un caso abierto `mis_partes_sin_codigo` no dice nada, para que la página no pida entrar otra vez sin fin |
-  | R48, si es la última | Conserva lo que encuentre, con un caso de prueba por cada una |
+  | R50, si es la última | Conserva lo que encuentre, con un caso de prueba por cada una |
 - **R39 llega antes o después.** Si su pantalla de mensajes ya está, T14 le suma el código. Si no,
   lo hace R39 en su T12, que ya lo dice.
 - **R44 nace con partes nuevas** (`sumar_al_equipo`) y RF-NEG-15 con `apps`: piden el código sin

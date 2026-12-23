@@ -98,7 +98,7 @@ Ninguna.
   cada uno, con la regla de borrar lo de más de 180 días. Lo crea y lo cuida FA,
   y la página de privacidad lo dice. FA, 2026-12-23.
 - ¿Se deshace «Marcar como respondido»? No, pero pregunta antes. FA, 2026-12-23.
-- (Cambio del 23-dic-2026, R48.) Hasta antes de abrir Talento, la cola del equipo se abre
+- (Cambio del 23-dic-2026, R50.) Hasta antes de abrir Talento, la cola del equipo se abre
   entrando con Google. Abrir un mensaje y marcarlo siguen pidiendo el código de la app, porque
   nombran a una persona: son una parte propia del panel, «mensajes»
-  (`../r48-revisar-sin-el-codigo/`). Si la pantalla de T12 se construye después, lo pide ahí.
+  (`../r50-revisar-sin-el-codigo/`). Si la pantalla de T12 se construye después, lo pide ahí.

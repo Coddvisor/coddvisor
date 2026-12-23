@@ -1,4 +1,4 @@
-# R48 Revisar avisos entrando solo con Google
+# R50 Revisar avisos entrando solo con Google
 
 Autor: FA
 Fecha: 2026-12-23
