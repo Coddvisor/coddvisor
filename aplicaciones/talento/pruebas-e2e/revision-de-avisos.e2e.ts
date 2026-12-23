@@ -165,6 +165,9 @@ test("RF-TAL-06 y RF-TAL-17: para no publicar o retirar un aviso se elige el mot
   await expect(page.getByText(texto("talento.equipo.elija_motivo"))).toHaveCount(0);
   await page.getByRole("button", { name: texto("talento.equipo.rechazar") }).click();
   await expect(page.getByText(texto("talento.equipo.resuelto_rechazado"))).toBeVisible();
+  // Resuelto sin su razón social: ya no promete que se podrá aprobar.
+  await expect(page.getByText(texto("talento.equipo.empresa.sin_mirar"))).toBeVisible();
+  await expect(page.getByText(texto("talento.equipo.empresa.espere"))).toHaveCount(0);
 
   // Retirar por un reporte: el mismo cuidado.
   const segundo = "Ayudante que se reporta";

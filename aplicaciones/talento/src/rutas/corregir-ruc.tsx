@@ -20,6 +20,9 @@ import { EnlaceALaPagina } from "../enlaces.ts";
 import { cuentaOEntrar, negocioActivo } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
 
+/** Lo que hay que cambiar es el número escrito: va junto al campo, como el mal escrito. */
+const RUC_CON_OTRO_NEGOCIO = "identidad.errores.identificador_con_otro_negocio";
+
 function Corregir() {
   const actual = corregirRuc.useLoaderData();
   const router = useRouter();
@@ -50,7 +53,7 @@ function Corregir() {
     }
     setEnviando(false);
     if (r.estado === 401) await router.navigate({ to: "/entrar" });
-    else if (r.estado === 422 && r.detalle?.includes("ruc")) {
+    else if (r.detalle?.includes("ruc") || r.clave === RUC_CON_OTRO_NEGOCIO) {
       flushSync(() => setErrorDelRuc(r.clave));
       alCampo();
     } else setError(r.estado === 0 ? "talento.corregir_ruc.sin_red" : r.clave);
@@ -75,7 +78,10 @@ function Corregir() {
           inputMode="numeric"
           autoComplete="off"
           maxLength={40}
-          onChange={() => setErrorDelRuc(null)}
+          onChange={() => {
+            setFalta(false);
+            setErrorDelRuc(null);
+          }}
         />
         {error ? <AvisoDeError>{texto(error)}</AvisoDeError> : null}
         <Boton type="submit" intent="principal" ancho="completo" cargando={enviando}>

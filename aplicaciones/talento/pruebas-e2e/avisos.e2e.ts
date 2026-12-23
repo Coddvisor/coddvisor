@@ -25,9 +25,9 @@ const COMPUTADORA = { width: 1280, height: 800 } as const;
 
 /** El nombre del negocio: sale en el aviso y nunca en la tarjeta de la lista (RF-TAL-07). */
 const NEGOCIO = "Pollería y Chifa La Esquina del Sabor de San Juan de Lurigancho";
-/** La razón social del padrón: debajo del nombre, y tan larga como llega a ser una (RF-TAL-04). */
+/** La razón social del padrón: debajo del nombre, larga y con una palabra pegada que no cabe en el teléfono (RF-TAL-04). */
 const RAZON_SOCIAL =
-  "INVERSIONES Y SERVICIOS GASTRONÓMICOS LA ESQUINA DEL SABOR INVENTADO SOCIEDAD ANÓNIMA CERRADA";
+  "INVERSIONESYSERVICIOSGASTRONÓMICOSLAESQUINADELSABORINVENTADODELPERÚ SOCIEDAD ANÓNIMA CERRADA";
 const AL_LIMITE = crypto.randomUUID();
 const CORTO = crypto.randomUUID();
 const HOY = new Date().toISOString();

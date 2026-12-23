@@ -264,8 +264,11 @@ function LaCola({ cola, cat }: { readonly cola: Cola; readonly cat: Catalogos })
 function EmpresaDelCaso({
   nombre,
   empresa,
+  pendiente,
 }: {
   readonly nombre: string;
+  /** Lo que falta hacer se dice solo mientras el caso espera. */
+  readonly pendiente: boolean;
   readonly empresa: NonNullable<Caso["empresa"]>;
 }) {
   const mirada = empresa.miradaEn !== null;
@@ -281,7 +284,7 @@ function EmpresaDelCaso({
           {
             etiqueta: texto("talento.equipo.empresa.razon_social"),
             valor: empresa.razonSocial ?? (
-              <Pastilla tono="espera" forma="texto">
+              <Pastilla tono={mirada ? "aviso" : "espera"} forma="texto">
                 {texto(
                   mirada ? "talento.equipo.empresa.sin_leer" : "talento.equipo.empresa.sin_mirar",
                 )}
@@ -290,15 +293,17 @@ function EmpresaDelCaso({
           },
         ]}
       />
-      <AvisoFijo>
-        {texto(
-          !mirada
-            ? "talento.equipo.empresa.espere"
-            : empresa.razonSocial
-              ? "talento.equipo.empresa.comparar"
-              : "talento.equipo.empresa.busque",
-        )}
-      </AvisoFijo>
+      {pendiente ? (
+        <AvisoFijo>
+          {texto(
+            !mirada
+              ? "talento.equipo.empresa.espere"
+              : empresa.razonSocial
+                ? "talento.equipo.empresa.comparar"
+                : "talento.equipo.empresa.busque",
+          )}
+        </AvisoFijo>
+      ) : null}
     </Tarjeta>
   );
 }
@@ -505,7 +510,13 @@ function CasoDelEquipo() {
           <AvisoFijo>{texto("talento.equipo.reportes_texto")}</AvisoFijo>
         </Tarjeta>
       ) : null}
-      {caso.empresa ? <EmpresaDelCaso nombre={caso.negocio} empresa={caso.empresa} /> : null}
+      {caso.empresa ? (
+        <EmpresaDelCaso
+          nombre={caso.negocio}
+          empresa={caso.empresa}
+          pendiente={caso.situacion === "pendiente" && !resultado}
+        />
+      ) : null}
       {caso.direccionDelLocal ? <DireccionDelLocal direccion={caso.direccionDelLocal} /> : null}
       {error ? <AvisoDeError>{error}</AvisoDeError> : null}
       <Anuncio>

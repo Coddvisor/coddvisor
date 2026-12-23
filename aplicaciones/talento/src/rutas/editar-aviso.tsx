@@ -680,9 +680,14 @@ function Editor({
     }
   }
 
-  // R29: con un RUC que no está en la lista, el error lleva a corregirlo.
-  const corregirElRuc =
-    error === texto("talento.errores.ruc_no_encontrado") ? <EnlaceParaCorregir /> : null;
+  // R29: con un RUC que no está en la lista, el error lleva a corregirlo. El
+  // enlace va dentro del aviso: quien lo escucha se entera de que está.
+  const elError = error ? (
+    <AvisoDeError>
+      {error}
+      {error === texto("talento.errores.ruc_no_encontrado") ? <EnlaceParaCorregir /> : null}
+    </AvisoDeError>
+  ) : null;
   const falta = (campo: string) =>
     faltan.has(campo) ? texto("talento.editor.obligatorio") : undefined;
   const errorDeOpcion = (i: number, campo: CampoDeOpcion) =>
@@ -761,8 +766,7 @@ function Editor({
             />
             {nota ? <Parrafo tono="suave">{nota}</Parrafo> : null}
           </Tarjeta>
-          {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-          {corregirElRuc}
+          {elError}
           {/* Una cosa a la vez, como en el editor: mientras publica o cierra, el otro
             espera, y solo el que trabaja dice que está trabajando. */}
           {publica && SE_PUBLICA_OTRA_VEZ.has(aviso.situacion) ? (
@@ -979,8 +983,7 @@ function Editor({
             // Junto a los botones, que van fijos abajo: en otro lado quedaría fuera de la vista.
             mensaje={
               <>
-                {error ? <AvisoDeError>{error}</AvisoDeError> : null}
-                {corregirElRuc}
+                {elError}
                 <Anuncio>{aviso_ ? <Parrafo>{aviso_}</Parrafo> : null}</Anuncio>
               </>
             }

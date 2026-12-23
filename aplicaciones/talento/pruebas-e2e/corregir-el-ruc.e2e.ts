@@ -48,6 +48,10 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
 
+  // Sin avisos enviados, Mi cuenta ofrece corregirlo.
+  const enlace = page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") });
+  await expect(enlace).toBeVisible();
+
   // Ese RUC no está en la lista de la SUNAT: publicar lo dice y lleva a corregirlo.
   await alServidor("/__prueba/ruc", { ruc: equivocado, situacion: "no_existe" });
   await page.goto("/avisos/nuevo");
@@ -56,7 +60,6 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await page.getByLabel(texto("talento.editor.horas")).fill("48");
   await page.getByLabel(texto("talento.editor.dias")).fill("6");
   const publicar = page.getByRole("button", { name: texto("talento.editor.publicar") });
-  const enlace = page.getByRole("link", { name: texto("talento.cuenta.corregir_ruc") });
   // A quien no puede corregirlo (quien publica sin ser la dueña principal) no se le ofrece.
   await page.route("**/api/negocio/identificador", (r) =>
     r.fulfill({ json: { sePuedeCorregir: false } }),
@@ -68,6 +71,8 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await expect(enlace).toHaveCount(0);
   await page.unroute("**/api/negocio/identificador");
   await publicar.click();
+  // Dentro del aviso: quien lo escucha se entera de que está.
+  await expect(page.getByRole("alert").getByRole("link")).toHaveCount(1);
   await expect(enlace).toBeVisible();
 
   await enlace.click();
@@ -80,6 +85,21 @@ test("RF-TAL-02: un RUC equivocado se corrige en Mi cuenta mientras no se envió
   await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
   await expect(page.getByText(texto("identidad.errores.ruc_mal_escrito"))).toBeVisible();
   await expect(campo).toBeFocused();
+
+  // Uno que ya tiene negocio: también se corrige en el campo.
+  await page.route("**/api/negocio/identificador", (r) =>
+    r.fulfill({
+      status: 409,
+      json: { clave: "identidad.errores.identificador_con_otro_negocio" },
+    }),
+  );
+  await campo.fill(bueno);
+  await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();
+  await expect(campo).toHaveAccessibleDescription(
+    new RegExp(texto("identidad.errores.identificador_con_otro_negocio").slice(0, 20)),
+  );
+  await expect(campo).toBeFocused();
+  await page.unroute("**/api/negocio/identificador");
 
   await campo.fill(`${bueno.slice(0, 2)} ${bueno.slice(2)}`);
   await page.getByRole("button", { name: texto("talento.corregir_ruc.guardar") }).click();

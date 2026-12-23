@@ -8,6 +8,9 @@
 -- Cuentan los negocios que la cuenta abrió, siguen activos y donde sigue siendo
 -- la dueña principal activa. No cuentan las invitaciones.
 --
+-- Va solo a la base pública: el tope es una fila de las cuentas (regla 6 de
+-- BD-15), y en la del ERP nadie registra un negocio.
+--
 -- Errores propios:
 --   CV113  la cuenta ya abrió los negocios de su tope.
 -- Usa además CV055 como el resto de identidad.

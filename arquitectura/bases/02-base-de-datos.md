@@ -1604,9 +1604,11 @@ de Talento. Cambio del 20-dic-2026, D7: antes había una sola foto.)
 Las dos fotos se comparan entre sí (`paquetes/base/deriva.ts`). Lo común, lo
 de las cuentas y las 9 tablas del ERP que esperan en la base pública al paso
 11 dicen lo mismo en las dos, salvo una lista cerrada con su porqué
-(`DERIVA_PERMITIDA`, BD-14): hoy `nucleo.rol_de_puertas`, y el catálogo de
+(`DERIVA_PERMITIDA`, BD-14): hoy `nucleo.rol_de_puertas`, el catálogo de
 distritos `nucleo.division_territorial` con la función de su disparador, que
-llegaron en una migración de Talento unida antes del paso 7. El disparador que
+llegaron en una migración de Talento unida antes del paso 7, y lo de R29 de
+Talento (el tope de negocios, la corrección del identificador y la razón
+social del padrón). El disparador que
 ejecuta una función de esa lista no hace derivar la tabla donde vive; lo demás
 de esa tabla se sigue comparando. Los roles de una sola base (`ROLES` de
 `paquetes/base/destinos.ts`, con su dueño) y sus permisos no cuentan como
@@ -1618,7 +1620,8 @@ carpeta de una sola, y la otra base no lo va a recibir
 en `migraciones-talento-comunidad/` (regla 6) y suma su línea a esa lista: es
 el inventario de lo que el paso 12 de la propuesta tendrá que resolver.
 (Cambio del 20-dic-2026, D7. Cambio del 21-dic-2026: el catálogo de distritos
-y la regla del disparador, al traer a `main` la migración de distritos.)
+y la regla del disparador, al traer a `main` la migración de distritos. Cambio
+del 22-dic-2026: lo de R29.)
 
 Una migración nueva va después de todas las que `main` ya tiene selladas en
 cada base que la recibe: la fecha y hora de su nombre es posterior a la de la
@@ -1900,8 +1903,11 @@ un negocio, con quién, cuándo, el anterior y el nuevo (los dos `[personal]`).
 Solo se anexa. Una consulta anterior a la última corrección no vale para
 publicar. Vive solo en la base pública. El rol `coddvisor_padron` pide además
 los identificadores de las empresas con negocio y anota su razón social, por
-dos funciones; nunca los de una persona natural. Su porqué está en el plan de
-R29, decisiones 3 y 4.
+dos funciones; nunca los de una persona natural. El tope de negocios que abre
+una cuenta es una fila de `identidad.regla`, así que la versión de
+`identidad.abrir_negocio` que lo cuenta vive también solo en la base pública:
+en la del ERP nadie registra un negocio. Su porqué está en el plan de R29,
+decisiones 2, 3 y 4.
 
 **Cada base, su plano de control.** En el monorepo nuevo las listas cerradas
 del verificador (`TABLAS_DE_CONTROL`, `CONTROL_QUE_APUNTA_FUERA` y
