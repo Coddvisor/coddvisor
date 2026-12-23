@@ -11,8 +11,10 @@ env:
     clearState: true
 - openLink: coddvisor://muestra?pais=${PAIS}
 # El iPhone pregunta antes de abrir un enlace de la app («¿Abrir en "Coddvisor"?»),
-# en el idioma del aparato, y tarda un momento en preguntar: se espera la
-# pregunta y se responde. Android no pregunta, y no espera.
+# en el idioma del aparato. Pregunta solo hasta que se le responde una vez. En un
+# simulador nuevo, como el de GitHub, sale en el primer flujo, y este paso la
+# responde. Después ya no sale, ni al reiniciar el simulador: el paso espera sus
+# 30 segundos y sigue. Android no pregunta, y no espera.
 - runFlow:
     when:
       platform: iOS
