@@ -74,6 +74,12 @@ export const PERSONAS = {
     correo: "duena-que-entro-despues@example.com",
     nombre: "Otra Dueña de Prueba",
   },
+  // Lo mismo, y la primera vuelve sin tocar el botón.
+  registroQueVolvio: { correo: "duena-que-volvio@example.com", nombre: "Dueña de Prueba" },
+  registroQueLlego: {
+    correo: "duena-que-llego-despues@example.com",
+    nombre: "Otra Dueña de Prueba",
+  },
   registroEnSafari: { correo: "duena-en-safari@example.com", nombre: "Dueña de Prueba" },
   registroAMedias: { correo: "duena-con-la-red-a-medias@example.com", nombre: "Dueña de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.

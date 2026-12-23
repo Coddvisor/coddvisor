@@ -6,13 +6,16 @@
 // respuesta se pierde, no se sabe si quedó registrado y así se dice. Al tocar
 // otra vez, o al volver a la pestaña, si el negocio ya quedó guardado pasa a su
 // cuenta, que lo muestra como se guardó. Lo escrito es de una cuenta: si en otra
-// pestaña entró otra, no se registra en la suya. Aquí va también corregir su
-// RUC: lo hace la misma persona, casi siempre recién registrada.
+// pestaña entró otra, no se registra en la suya, y se le dice arriba mientras
+// esté en la página. Aquí va también corregir su RUC: lo hace la misma persona,
+// casi siempre recién registrada.
 import type { AbrirNegocio, CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
+  Anuncio,
   Apartado,
   AvisoDeError,
+  AvisoFijo,
   Boton,
   CampoDeTexto,
   DosColumnas,
@@ -95,9 +98,7 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
   const { elegida, opciones } = useMemo(zonas, []);
   // El error de cada campo sale junto a él, también el que el servidor da para el RUC (R29); el resto, abajo.
   const [errores, setErrores] = useState<PorCampo>({});
-  const [error, setError] = useState<string | null>(
-    entroOtra ? "talento.abrir.errores.otra_cuenta" : null,
-  );
+  const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [escrito, setEscrito] = useState<PorCampo>({});
   // El RUC de lo que se envió y no quedó registrado, o no se sabe, y en qué negocio estaba su sesión.
@@ -194,6 +195,13 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
   });
   const campos = (
     <>
+      {/* No es un error que se corrige escribiendo: quien no lo lee registra su negocio en la cuenta de otra persona.
+          Por eso no se borra, y recibe el foco, que se quedó sin el campo donde estaba. */}
+      {entroOtra ? (
+        <Anuncio conFoco>
+          <AvisoFijo tono="aviso">{texto("talento.abrir.errores.otra_cuenta")}</AvisoFijo>
+        </Anuncio>
+      ) : null}
       <Parrafo icono={<IconoTienda />}>{texto("talento.abrir.un_local")}</Parrafo>
       <Apartado titulo={texto("talento.abrir.su_empresa")}>
         <Pila espacio="grande">

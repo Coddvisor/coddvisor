@@ -23,6 +23,9 @@ const enviar = (page: Page) =>
 const vista = (page: Page) =>
   page.getByRole("complementary", { name: texto("talento.abrir.vista") });
 const mensaje = (page: Page) => page.getByRole("alert");
+/** El mensaje de que entró otra cuenta, con lo que lo anuncia y recibe el foco. */
+const otraCuenta = (page: Page) =>
+  page.getByRole("status").filter({ hasText: texto("talento.abrir.errores.otra_cuenta") });
 const suNegocio = (page: Page) =>
   page.getByRole("region", { name: texto("talento.cuenta.su_negocio") });
 const sinLlenar = (page: Page) =>
@@ -478,8 +481,10 @@ test("RF-TAL-02, RNF-SEG-01: si en otra pestaña entró otra cuenta, lo escrito 
   await expect(page.getByRole("button", { name: texto("talento.abrir.enviando") })).toBeVisible();
   quienMira.soltar();
 
-  // La pantalla ya es de la segunda, no le muestra nada de la primera y le dice por qué.
-  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.otra_cuenta"));
+  // La pantalla ya es de la segunda, no le muestra nada de la primera y le dice por qué, a la vista: tocó al final del
+  // formulario, y el mensaje está arriba.
+  await expect(otraCuenta(page)).toBeFocused();
+  await seVeLoEnfocado(page, "el mensaje de que entró otra cuenta");
   await expect(campo(page, "ruc")).toHaveValue("");
   await expect(vista(page)).toContainText(texto("talento.abrir.vista_nombre"));
   await expect(enviar(page)).toBeEnabled();
@@ -488,9 +493,42 @@ test("RF-TAL-02, RNF-SEG-01: si en otra pestaña entró otra cuenta, lo escrito 
 
   // Y lo suyo, sí lo registra.
   await llenar(page, rucDePrueba(), "Negocio de la segunda");
+  await expect(otraCuenta(page), "escribir no lo borra").toBeVisible();
   await expect(mensaje(page)).toHaveCount(0);
   await enviar(page).click();
   await expect(suNegocio(page)).toContainText("Negocio de la segunda");
+});
+
+test("RF-TAL-02, RNF-SEG-01, EX-04: al volver después de que entró otra cuenta, se lo dice a la vista y no lo borra al escribir", async ({
+  page,
+}) => {
+  const primera = perfilDe(PERSONAS.registroQueVolvio);
+  const segunda = perfilDe(PERSONAS.registroQueLlego);
+  const otra = await page.context().newPage();
+  for (const [width, height] of [
+    [375, 812],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await entrarComo(page, primera);
+    await page.goto("/abrir-negocio");
+    const ruc = rucDePrueba();
+    await campo(page, "ruc").fill(ruc);
+    await entrarComo(otra, segunda);
+
+    // Vuelve y no toca nada: la página sigue arriba y el campo donde escribía ya no está.
+    await volverALaPestana(page);
+    await expect(otraCuenta(page), `a ${width}`).toBeFocused();
+    await seVeLoEnfocado(page, `a ${width}, el mensaje`);
+    await expect(campo(page, "ruc")).toHaveValue("");
+
+    // Ve el campo vacío y lo escribe otra vez, con el teclado: el mensaje está justo antes, y ahí se queda.
+    await page.keyboard.press("Tab");
+    await expect(campo(page, "ruc")).toBeFocused();
+    await page.keyboard.type(ruc);
+    await expect(campo(page, "ruc")).toHaveValue(ruc);
+    await expect(otraCuenta(page), `a ${width}, al escribir`).toBeInViewport({ ratio: 1 });
+  }
 });
 
 /** El archivo de lo que se llena, que solo baja al abrir el registro. */
