@@ -188,6 +188,32 @@ describe("RF-TAL-01 y RF-TAL-08: el regreso de la entrada", () => {
       expect(await regresoDesde(`/entrar?${escrito}`), escrito).toEqual(A_CUENTA);
   });
 
+  it("RF-TAL-08 y RF-TAL-01: el perfil tampoco cree lo escrito en su dirección: solo el número de un aviso", async () => {
+    visita("", {
+      "/api/cuenta": {
+        id: "0193f7a2-0000-7000-8000-0000000000c1",
+        nombre: "Persona de Prueba",
+        correo: "persona@example.com",
+      },
+      "/api/talento/perfil": { perfil: null },
+      "/api/talento/publico/catalogos": CATALOGOS,
+    });
+    // Lo que la pantalla recibe es lo que manda a la ficha al terminar.
+    const elAviso = async (ruta: string) => {
+      const primera = await abrir(ruta);
+      const limpia = aDondeManda(primera.r);
+      const { r } =
+        limpia?.pathname === "/perfil" ? await abrir(limpia.pathname + limpia.search) : primera;
+      const pagina = r.state.matches.at(-1);
+      expect(pagina?.routeId, ruta).toBe("/perfil");
+      return ((pagina?.search ?? {}) as { aviso?: unknown }).aviso;
+    };
+    expect(await elAviso(`/perfil?aviso=${AVISO}`)).toBe(AVISO);
+    for (const malo of NO_ES_UN_AVISO)
+      if (typeof malo === "string")
+        expect(await elAviso(`/perfil?aviso=${encodeURIComponent(malo)}`), malo).toBeUndefined();
+  });
+
   it("RF-TAL-01: el regreso armado, leído como lo lee un navegador, queda siempre en Talento", () => {
     for (const x of [...NO_ES_UN_AVISO, AVISO, AVISO.toUpperCase()]) {
       const { volverA, siFalla } = regresoDe(numeroDeAviso(x));
