@@ -360,3 +360,7 @@ Ninguna.
   recorrer los negocios no las ve. La función la trae R44, en su T15
   (`../r44-el-equipo-se-invita/tareas.md`); si el flujo se construye antes, la
   suma esa ronda.
+- (Cambio del 23-dic-2026, «Estrenar el segundo paso», RF-NEG-15.) La app de códigos
+  quitada y el caso abierto son un tipo más de lo que se vuelve a quitar al restaurar
+  (`control.acceso_retirado`). Lo suma quien llegue segundo: esa función, en su T64, o
+  esta ronda (`../../../funciones/2026-12-23-estrenar-el-segundo-paso/tareas.md`).
