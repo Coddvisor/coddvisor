@@ -494,3 +494,93 @@ describe("RF-TAL-49: cuántas hay en cada etapa", () => {
     assert.deepEqual(await porEtapa(await conPostulaciones(0)), []);
   });
 });
+
+interface Seguimiento {
+  abierta: boolean;
+  pasos: { toque: string; requiereMotivo: boolean }[];
+  motivos: { codigo: string; clave: string }[];
+  version: number;
+}
+const seguimiento = (c: ConPostulaciones, id: string) =>
+  enNegocio(db, c.g, async () => {
+    const r = await db.query<{ s: Seguimiento }>(
+      "select empleo.seguimiento_de_postulacion($1) as s",
+      [id],
+    );
+    return r.rows[0]?.s as Seguimiento;
+  });
+
+describe("RF-TAL-12 y RF-TAL-49: el seguimiento trae lo que hace falta para responder desde la lista", () => {
+  it("RF-TAL-12 y RF-TAL-49: abierta, trae los mismos toques y motivos que la ficha, sin gastar lecturas", async () => {
+    const c = await conPostulaciones(1);
+    const p = persona(c, 0);
+    const deLaFicha = await enNegocio(db, c.g, async () => {
+      const r = await db.query<{ pasos: unknown; motivos: unknown }>(
+        "select pasos, motivos from empleo.leer_postulaciones($1, array[$2]::uuid[])",
+        [op(), p.id],
+      );
+      return r.rows[0];
+    });
+    const antes = await huella(c.g);
+    const s = await seguimiento(c, p.id);
+    assert.isTrue(s.abierta);
+    assert.deepEqual({ pasos: s.pasos, motivos: s.motivos }, deLaFicha as object);
+    assert.sameMembers(
+      s.pasos.map((x) => x.toque),
+      ["me_interesa", "para_la_proxima", "esta_vez_no"],
+    );
+    assert.isNotEmpty(s.motivos);
+    assert.deepEqual(await huella(c.g), antes);
+  });
+
+  it("RF-TAL-49 y RF-TAL-10: una que nadie abrió no trae ninguno, y responderla se rechaza", async () => {
+    const c = await conPostulaciones(1);
+    const p = persona(c, 0);
+    const s = await seguimiento(c, p.id);
+    assert.deepEqual([s.abierta, s.pasos, s.motivos], [false, [], []]);
+    const codigo = await enNegocio(db, c.g, () =>
+      codigoDeError(db, "select empleo.responder($1, $2, 'me_interesa', null, $3)", [
+        op(),
+        p.id,
+        s.version,
+      ]),
+    );
+    assert.strictEqual(codigo, "CV069");
+  });
+
+  it("RF-TAL-49 y RF-TAL-23: lo que ya terminó no tiene ningún toque, aunque se haya abierto", async () => {
+    const c = await conPostulaciones(1);
+    const p = persona(c, 0);
+    await enNegocio(db, c.g, () => leer(db, [p.id]));
+    await db.query(
+      "update empleo.aviso_publicado set publicado_en = now() - interval '40 days', vence_en = now() - interval '1 minute' where id = $1",
+      [c.aviso],
+    );
+    const s = await seguimiento(c, p.id);
+    assert.deepEqual([s.abierta, s.pasos, s.motivos], [true, [], []]);
+  });
+
+  it("RF-TAL-49 y RF-TAL-10: responder otro día lo que ya estaba abierto cambia de etapa y no gasta otra lectura", async () => {
+    const c = await conPostulaciones(1);
+    const p = persona(c, 0);
+    // La abrió ayer: lo anotado no se cambia, así que se anota directamente con esa fecha.
+    await db.query(
+      `insert into control.postulacion_vista (id, negocio_id, postulacion_id, membresia_id, leido_en, fecha_local, usa_cupo, puerta)
+       select gen_random_uuid(), $1, $2, m.id, now() - interval '1 day', current_date - 1, true, 'leer_postulaciones'
+         from identidad.membresia m where m.tenant_id = $1 and m.cuenta_id = $3`,
+      [c.g.negocio, p.id, c.g.cuenta],
+    );
+    await db.query(
+      "update empleo.postulacion set vista_primera_en = now() - interval '1 day' where id = $1",
+      [p.id],
+    );
+    const vistas = async () => ((await huella(c.g)) as { vistas: number }).vistas;
+    const antes = await vistas();
+    const { version } = await seguimiento(c, p.id);
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.responder($1, $2, 'me_interesa', null, $3)", [op(), p.id, version]),
+    );
+    assert.strictEqual((await lista(c))[0]?.etapa, "me_interesan");
+    assert.strictEqual(await vistas(), antes);
+  });
+});

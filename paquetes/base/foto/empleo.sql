@@ -6011,7 +6011,7 @@ end
 $function$
 ;
 
--- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de quien bloqueó al negocio: CV064; ni de un aviso que el equipo retiró en esa versión o en una posterior: CV174, RF-TAL-17), con cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), que no es de quien mira (CV093), si la entrevista que se propondría es la primera y si puede ser en el local (enLocal: permitido y su motivo, persona_natural o direccion_sin_verificar), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y si es una primera en el local cuyo local, el de la entrevista, ya no la permite (direccionPorRevisar: la persona no la acepta ni recibe la dirección), y su línea de tiempo, con los pasos de la entrevista y quién los dio. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona), sin la dirección del local y sin gastar lecturas.
+-- Para el negocio abierto, con el permiso de revisar en el local (CV044): en qué va una postulación a un aviso suyo a la vista (ni retirada, ni olvidada, ni quitada por la persona de su lista, ni de quien bloqueó al negocio: CV064; ni de un aviso que el equipo retiró en esa versión o en una posterior: CV174, RF-TAL-17), con cómo se lee hoy (empleo.postulacion_a_la_vista, RF-TAL-23), que no es de quien mira (CV093), si la entrevista que se propondría es la primera y si puede ser en el local (enLocal: permitido y su motivo, persona_natural o direccion_sin_verificar), su entrevista vigente con su modalidad (realizada si era aceptada y su hora ya pasó) y si es una primera en el local cuyo local, el de la entrevista, ya no la permite (direccionPorRevisar: la persona no la acepta ni recibe la dirección), su línea de tiempo, con los pasos de la entrevista y quién los dio, y, si el negocio ya la abrió (abierta), los toques que puede dar (empleo.pasos_del_negocio) y los motivos que respalda el aviso, los mismos de empleo.leer_postulaciones, para responderla desde la lista sin gastar otra lectura (RF-TAL-49); vacíos si nadie la abrió o si ya no le queda ninguno. Sin datos personales (ni la copia, ni el celular, ni la cuenta, ni el silencio de la persona), sin la dirección del local y sin gastar lecturas.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.seguimiento_de_postulacion(p_id uuid)
  RETURNS jsonb
@@ -6025,6 +6025,9 @@ declare
   v_local record;
   v_primera boolean;
   v_motivo text;
+  v_a_la_vista text;
+  v_pasos jsonb := '[]'::jsonb;
+  v_motivos jsonb := '[]'::jsonb;
   v_resultado jsonb;
 begin
   perform empleo.revisar_contexto();
@@ -6057,13 +6060,24 @@ begin
   if v_primera then
     v_motivo := empleo.motivo_sin_en_local(v_tenant, v_local.establecimiento_id);
   end if;
+  select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado, a.vence_en, a.corregir_hasta)
+    into v_a_la_vista
+    from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id;
+  -- Con qué se responde, para responder desde la lista sin abrirla otra vez (RF-TAL-49): lo mismo que entrega
+  -- empleo.leer_postulaciones. Una que nadie abrió no se responde (CV069), así que no trae nada.
+  if v_postulacion.vista_primera_en is not null then
+    v_pasos := empleo.pasos_del_negocio(v_a_la_vista);
+    if v_pasos <> '[]'::jsonb then
+      v_motivos := empleo.motivos_respaldados(v_tenant, v_postulacion.aviso_publicado_id,
+                                              v_postulacion.numero_de_version_del_aviso);
+    end if;
+  end if;
   -- Sin datos personales: ni la copia, ni el celular, ni la cuenta, ni si la
   -- persona silenció la conversación, ni la dirección del local. No gasta lecturas.
   select pg_catalog.jsonb_build_object(
       'id', v_postulacion.id, 'situacion', v_postulacion.situacion, 'motivo', v_postulacion.motivo_codigo,
-      'situacionALaVista', (select empleo.postulacion_a_la_vista(v_postulacion.situacion, v_postulacion.estado,
-                                     a.vence_en, a.corregir_hasta)
-                              from empleo.aviso_publicado a where a.id = v_postulacion.aviso_publicado_id),
+      'situacionALaVista', v_a_la_vista,
+      'abierta', v_postulacion.vista_primera_en is not null, 'pasos', v_pasos, 'motivos', v_motivos,
       'version', v_postulacion.version,
       'primeraEntrevista', v_primera,
       'enLocal', pg_catalog.jsonb_build_object('permitido', v_motivo is null, 'motivo', v_motivo),
