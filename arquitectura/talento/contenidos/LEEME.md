@@ -1,21 +1,27 @@
 # Contenidos de Talento: guías y artículos
 
-Estado: borradores. Puesto al día el 21-dic-2026. Las guías salen desde enero
+Estado: borradores. Puesto al día el 22-dic-2026. Las guías salen desde enero
 de 2027. Ninguna guía está publicada y ninguna pieza tiene revisión externa.
 
-**Lo que hay en el sitio (`Coddvisor/web`).** Desde el 21-dic-2026 (hora
-universal; la noche del 20 en Lima) están publicadas la sección
-`/talento/guias/`, sin ninguna guía a la vista porque siguen en borrador, y tres
-herramientas: «Compare dos ofertas de trabajo», «Aviso a un familiar antes de
-ir» y «¿Cuánto debo vender?».
-
-**Escrito el 21-dic-2026 en una rama del sitio, todavía sin publicar:** cinco
-herramientas (`/herramientas/cv-sin-cuenta/`,
+**Lo que hay en el sitio (`Coddvisor/web`), comprobado en vivo el
+22-dic-2026.** Están publicadas las seis herramientas de quien busca trabajo,
+todas en `/herramientas/`: `/herramientas/cv-sin-cuenta/`,
 `/herramientas/mensaje-para-pedir-trabajo/`, `/herramientas/revise-una-oferta/`,
-`/herramientas/prepare-su-entrevista/` y `/herramientas/arme-su-aviso/`), las
-cinco guías nuevas (en borrador) y los cinco artículos del dueño TAL-N-13 a 17
-en `src/articulos/`. El blog no tiene estado de borrador: esos cinco artículos
-se publican al unir la rama, así que la lectura interna va **antes** de unirla.
+`/herramientas/prepare-su-entrevista/`, `/herramientas/aviso-a-un-familiar/` y
+`/herramientas/compare-dos-ofertas/`, además de `/herramientas/arme-su-aviso/`
+para el dueño y «¿Cuánto debo vender?». También están publicados los cinco
+artículos del dueño TAL-N-13 a 17, en `/blog/`. Las guías siguen en borrador:
+`/talento/guias/` y `/talento/` responden 404 hasta que se publique la primera
+guía y la página `/talento/` de www (fase 0 del plan de tráfico, aprobada por
+la fundadora el 22-dic-2026).
+
+**La bandera que prende las invitaciones a Talento** vive en
+`src/datos/talento.ts` de `Coddvisor/web` (`talento.abierto`), no en
+`src/datos/navegacion.ts`, y sigue apagada. Lo que pide del lado de Talento
+antes de prenderla está en la ronda R36
+(`../rondas/r36-puentes-con-www/`). (Puesto al día el 22-dic-2026: antes esta
+página decía que cinco herramientas y los cinco artículos estaban escritos en
+una rama sin publicar.)
 
 ## 1. Qué es esta carpeta
 
@@ -352,10 +358,14 @@ mayores de 18 años.
   después. TAL-N-13 a 17 se enlazan entre sí y van juntos.
 - Las herramientas quedaron en `/herramientas/…`, no en
   `/talento/herramientas/…`, y los enlaces de las guías ya apuntan ahí (cambio
-  del 21-dic-2026). La única que falta construir es
-  `/talento/herramientas/pida-su-certificado-de-trabajo/` (TAL-G-10): no está en
-  la lista de herramientas del plan, es una idea de
-  [herramientas-gratuitas.md](herramientas-gratuitas.md).
+  del 21-dic-2026). La única que falta construir es «Pida su certificado de
+  trabajo» (TAL-G-10): no está en la lista de herramientas del plan, es una
+  idea de [herramientas-gratuitas.md](herramientas-gratuitas.md). Si se
+  construye, va en `/herramientas/pida-su-certificado-de-trabajo/`, como las
+  demás, y el enlace de TAL-G-10, que todavía dice
+  `/talento/herramientas/pida-su-certificado-de-trabajo/`, se corrige antes de
+  publicar la guía (cambio del 22-dic-2026: no hay índice
+  `/talento/herramientas/` y las herramientas no se mudan).
 - Enlaces de TAL-N-01 y TAL-N-02 a artículos que todavía no existen en el
   sitio: `/blog/su-primer-trabajador/` y `/blog/sueldo-de-su-aviso/`.
 - Faltan enlaces de las guías a los artículos de www que tratan lo mismo desde
