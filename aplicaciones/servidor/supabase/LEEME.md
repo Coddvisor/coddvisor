@@ -101,10 +101,9 @@ No cambia al publicar. Para cambiarlo (una fuga, por ejemplo) se corre el mismo
 mandato y después «Desplegar Talento real»: mientras la corrida pasa del
 secreto viejo al nuevo, `/api` responde 403.
 
-**Los dos del padrón están desde el 23-dic-2026.** Mientras faltaron, «Padrón de
-la SUNAT» falló cada día desde el 17-dic-2026 con «Falta
-BASE_DE_DATOS_URL_PADRON», y sin padrón ningún RUC publicaba. El 23-dic-2026 la
-primera carga salió en verde. Cómo se cargan o se cambian: abajo, paso 1.
+**El 21-dic-2026 faltaban los dos del padrón.** Por eso «Padrón de la SUNAT»
+falla cada día desde el 17-dic-2026 con «Falta BASE_DE_DATOS_URL_PADRON», y sin
+padrón ningún RUC publica. Es lo primero que hay que hacer (abajo, paso 1).
 
 ### El entorno `copias` (A7)
 
@@ -130,7 +129,7 @@ nadie la comprobó restaurándola.
 | Paso | Qué                                                     | Estado el 21-dic-2026                               |
 | ---- | ------------------------------------------------------- | --------------------------------------------------- |
 | A1   | El proyecto, en `sa-east-1`, en la organización Pro     | Hecho (14 y 15-dic-2026)                            |
-| A2   | El entorno `talento` con sus variables y secretos       | Hecho (23-dic-2026, con los dos del padrón)         |
+| A2   | El entorno `talento` con sus variables y secretos       | A medias: faltan los dos del padrón                 |
 | A3   | Una dirección provisional                               | Ya no hace falta (14-dic-2026)                      |
 | A4   | El cliente de Google publicado                          | Decidido el 15-dic-2026; se comprueba en T49        |
 | A5   | Quién atiende la cola y las cuentas del equipo          | Lo decide un administrador; no entra al repositorio |
@@ -141,9 +140,6 @@ nadie la comprobó restaurándola.
 | A10  | La primera publicación de la web real                   | Hecha el 16-dic-2026                                |
 
 ### 1. Los dos secretos del padrón (A2)
-
-Hecho el 23-dic-2026. Los mismos pasos sirven para cambiarlos, por ejemplo si
-una clave se vio donde no debía.
 
 1. Arme las dos direcciones como dice «Cómo se arma cada dirección», con dos
    claves nuevas de `openssl rand -hex 32`.
