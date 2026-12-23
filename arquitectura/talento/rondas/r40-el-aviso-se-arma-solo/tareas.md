@@ -37,9 +37,9 @@ pantalla.
   RF-TAL-48.
   Hecho cuando: con una sugerencia marcada, Enter la elige y no envía el
   formulario.
-- [ ] T9 Multiplicar un `Dinero` por una fracción exacta, con el redondeo a la
+- [x] T9 Multiplicar un `Dinero` por una fracción exacta, con el redondeo a la
   vista. Cumple: RF-TAL-03.
-  Hecho cuando: pasan sus límites, también en una moneda sin decimales.
+  Hecho cuando: pasan sus límites, también en una moneda sin decimales. (hecha por FA, 2026-12-23)
 - [ ] T10 El mínimo de una opción como función pura. Necesita: T9. Cumple:
   RF-TAL-03.
   Hecho cuando: a 40 horas en 5 días, S/ 5.97 la hora queda debajo y S/ 5.98
