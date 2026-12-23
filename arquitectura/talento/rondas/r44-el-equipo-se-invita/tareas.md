@@ -1,0 +1,154 @@
+# Tareas de R44 El equipo se invita desde el panel
+
+Autor: FA
+Fecha: 2026-12-23
+
+Van en cuatro solicitudes de código, en este orden. Cada tarea empieza por su
+prueba, que falla.
+
+## Solicitud 1: la base y el primer administrador
+
+- [ ] T1 Lo que existe en las dos bases: el origen `panel`, sus dos columnas,
+  `es_ofrecible_al_invitar`, nadie se mueve a sí mismo, y `sumar_al_equipo` no va
+  en un rol que se da por pedido. Cumple: RF-TAL-52, RF-TAL-25, RF-TAL-06.
+  Hecho cuando: pasan «con una cuenta abierta nadie cambia su fila ni el piso,
+  aunque escriba directo» y las pruebas de hoy del equipo.
+- [ ] T2 Las cuatro tablas, sus sellos sin quién (excepción a BD-09, como la de
+  `control.lectura_del_equipo`) y el inventario. Necesita: T1. Cumple: RF-TAL-52,
+  RNF-PRI-06. Hecho cuando: pasan «la aplicación no lee ni escribe ninguna» y «el
+  correo y el nombre solo viven mientras espera», y el verificador no da faltas.
+- [ ] T3 Los valores, los roles que se ofrecen (revisa y administra) y la parte
+  sin rol. Necesita: T2. Cumple: RF-TAL-52. Hecho cuando: pasa «nace apagada:
+  ningún rol tiene sumar_al_equipo».
+- [ ] T4 El acceso del panel es coherente con su invitación o su fila anterior, y
+  sumar a alguien por otro camino deja sin efecto su invitación. Necesita: T2.
+  Cumple: RF-TAL-52. Hecho cuando: pasan los dos casos, con el flujo y con un
+  pedido.
+- [ ] T5 El código de la app en un solo lugar y el enlace calculado. Necesita: T3.
+  Cumple: RF-TAL-52. Hecho cuando: un código repetido se rechaza y el mismo envío
+  da el mismo enlace.
+- [ ] T6 Invitar. Necesita: T4, T5. Cumple: RF-TAL-52. Hecho cuando: pasan
+  apagada, sin código, pendiente, ya es del equipo, sin acceso, tope, rol que no
+  se ofrece y el mismo pedido dos veces.
+- [ ] T7 Enviar otra vez y cancelar, sobre el envío visto. Necesita: T6. Cumple:
+  RF-TAL-52. Hecho cuando: el enlace anterior no sirve, cancelar no pide código y
+  con un envío viejo responde que ya cambió.
+- [ ] T8 Ver la invitación. Necesita: T6. Cumple: RF-TAL-52. Hecho cuando: sin
+  sesión dice solo cómo está, y con otra cuenta no dice el correo.
+- [ ] T9 Aceptar. Necesita: T8. Cumple: RF-TAL-52. Hecho cuando: pasan con app
+  nueva, con app de antes, vencida, repetida, y si quien invitó ya no puede sumar.
+- [ ] T10 Corregir un nombre, y que se vea en las lecturas de hoy. Necesita: T2.
+  Cumple: RF-TAL-52, RF-TAL-25. Hecho cuando: alguien del piso corrige el suyo y
+  lo anotado lo muestra.
+- [ ] T11 Cambiar el rol, quitar y devolver. Necesita: T9. Cumple: RF-TAL-52.
+  Hecho cuando: el pedido siguiente ya no pasa, vuelve con su rol, y la segunda
+  persona lee que ya cambió.
+- [ ] T12 Las tres listas, por cursor. Necesita: T7, T11. Cumple: RF-TAL-52,
+  RF-TAL-25. Hecho cuando: solo las recibe quien administra, y una invitación
+  cerrada no dice a quién.
+- [ ] T13 Vencer, vaciar y quitar los nombres a los 2 años. Necesita: T7, T12.
+  Cumple: RF-TAL-52, RNF-PRI-06. Hecho cuando: pasan los tres casos y repetirla no
+  cambia nada.
+- [ ] T14 Olvidar una cuenta vacía sus nombres y las invitaciones a su correo.
+  Necesita: T10. Cumple: RF-TAL-52, RF-TAL-16. Hecho cuando: pasan las pruebas de
+  olvidar y ninguna columna personal queda llena.
+- [ ] T15 Carreras: aceptar y cancelar, aceptar y vencer, dos invitan al mismo
+  correo, dos cambian a la misma persona. Necesita: T11. Cumple: RF-TAL-52. Hecho
+  cuando: cada una queda en una sola situación, repetida cien veces.
+- [ ] T16 Carreras: el tope, invitar mientras el flujo suma, aceptar mientras se
+  olvida. Necesita: T14, T15. Cumple: RF-TAL-52. Hecho cuando: no se pasa el tope y
+  ningún par se traba.
+- [ ] T17 «Preparar la base de Talento» nombra a quien administra. Necesita: T1,
+  T2. Cumple: RF-TAL-06, RF-TAL-52. Hecho cuando: sube de revisar a administrar,
+  repetirlo no cambia nada, queda anotado y ningún correo sale en el registro.
+- [ ] T18 El flujo, su ensayo y la guía, con el secreto nuevo. Necesita: T17.
+  Cumple: RF-TAL-06. Hecho cuando: el ensayo pasa dos veces en la imagen de
+  Supabase.
+- [ ] T19 La página `identidad.md` y la revisión adversaria de la base. Necesita:
+  T13, T16, T18. Cumple: RF-TAL-52. Hecho cuando: cada hallazgo que se reproduce
+  tiene su prueba y su arreglo.
+
+## Solicitud 2: el correo y las rutas
+
+- [ ] T20 `paquetes/correo`: el puerto, Resend, el falso y el apagado. Cumple:
+  RF-TAL-52. Hecho cuando: manda la llave que evita el repetido, y sin respuesta a
+  tiempo lo dice.
+- [ ] T21 `PlantillaDeCorreo`, con los colores del sistema y su versión en texto.
+  Necesita: T20. Cumple: RNF-USA-01. Hecho cuando: no escribe un color, y un nombre
+  con marcas HTML sale como texto.
+- [ ] T22 Tomar y anotar un envío de la bandeja. Necesita: T19. Cumple: RF-TAL-52.
+  Hecho cuando: lo cancelado y lo reemplazado no salen, y dos trabajadores no
+  toman el mismo.
+- [ ] T23 El correo de la invitación, con sus textos. Necesita: T21, T22. Cumple:
+  RF-TAL-52, RNF-USA-01. Hecho cuando: dice quién invita, el rol, hasta qué día y
+  un botón, y si Resend vuelve sale una vez.
+- [ ] T24 Ordenar: el tipo de un trabajo deja de ser solo de `empleo`. Cumple:
+  RF-TAL-52. Hecho cuando: `trabajos.test.ts` pasa sin cambiar lo que comprueba.
+- [ ] T25 Los trabajos `enviar_correos` y `cuidar_el_equipo`. Necesita: T23, T24.
+  Cumple: RF-TAL-52. Hecho cuando: sin la llave no se cae la función y queda
+  anotado.
+- [ ] T26 El reloj: encolar solo si hay correos y mirar cada minuto. Necesita: T25.
+  Cumple: RF-TAL-52. Hecho cuando: el ensayo cuenta 6 tareas (hoy 4) y repetirlo
+  deja lo mismo.
+- [ ] T27 Ordenar: revisar el código y reconocer un pedido de otro sitio, en un
+  lugar que usen las rutas nuevas. Cumple: RF-TAL-25. Hecho cuando: las pruebas de
+  hoy del segundo paso y de `pedido-de-otro-sitio` pasan sin tocarlas.
+- [ ] T28 Los contratos y las tres listas. Necesita: T19, T27. Cumple: RF-TAL-52,
+  RF-TAL-25. Hecho cuando: responde 404 a quien no las ve, y cambia a la vista la
+  prueba «ninguna ruta suma».
+- [ ] T29 Las rutas de invitar, enviar otra vez y cancelar. Necesita: T28. Cumple:
+  RF-TAL-52, EX-04. Hecho cuando: el código malo cuenta y no invita, el tope dice
+  desde cuándo y repetir da lo mismo.
+- [ ] T30 Las rutas de nombre, rol, quitar y devolver. Necesita: T28. Cumple:
+  RF-TAL-52. Hecho cuando: con el panel abierto, el pedido siguiente de quien salió
+  no recibe nada.
+- [ ] T31 Las rutas de ver y aceptar, con su freno. Necesita: T27. Cumple:
+  RF-TAL-52. Hecho cuando: pasan otra cuenta, vencida, cancelada, usada y sin
+  sesión.
+- [ ] T32 Resend en la lista de quién recibe datos y en el inventario, y sus dos
+  valores en «Preparar la base de Talento». Cumple: RNF-PRI-03, RNF-PRI-06. Hecho
+  cuando: las pruebas de las dos listas pasan con Resend y su país.
+- [ ] T33 La revisión adversaria y `paquetes/LEEME.md`. Necesita: T26, T29, T30,
+  T31, T32. Cumple: RF-TAL-52. Hecho cuando: no queda un hallazgo sin su prueba.
+
+## Solicitud 3: las pantallas
+
+- [ ] T34 La maqueta: «Equipo de Coddvisor» y la invitación, en
+  `prototipos/talento-rediseno/equipo.js`. Cumple: RF-TAL-52. Hecho cuando: la
+  persona la vio en el celular y en la computadora.
+- [ ] T35 Ordenar: una sola pieza para preparar la app y dar el código, hoy
+  repetida en `equipo.tsx` e `integrantes.tsx`. Cumple: RF-TAL-52. Hecho cuando:
+  sus pruebas de punta a punta pasan sin tocarlas.
+- [ ] T36 Las pruebas de punta a punta, que fallan, con quien administra y quien
+  revisa. Necesita: T33. Cumple: RF-TAL-52. Hecho cuando: fallan por lo que falta.
+- [ ] T37 La ruta, la fila del menú y la lista con «Ver más personas». Necesita:
+  T34, T36. Cumple: RF-TAL-52, EX-04. Hecho cuando: quien revisa no ve la fila y
+  `rutas-por-quien` la conoce.
+- [ ] T38 Las invitaciones sin aceptar y el historial. Necesita: T37. Cumple:
+  RF-TAL-52. Hecho cuando: se ve si el correo salió, cancelar cambia la fila y el
+  historial sigue de 20 en 20.
+- [ ] T39 Invitar: la confirmación, el código y el enlace una vez. Necesita: T35,
+  T37. Cumple: RF-TAL-52, EX-04. Hecho cuando: pasan sus cuatro respuestas
+  (pendiente, ya es, estuvo, tope), y apagado no se ofrece.
+- [ ] T40 Una persona: nombre, rol, quitar y devolver. Necesita: T35, T37. Cumple:
+  RF-TAL-52. Hecho cuando: el piso y uno mismo dicen por qué no se cambian.
+- [ ] T41 `/equipo/invitacion`: entrar, preparar la app y aceptar. Necesita: T35,
+  T36. Cumple: RF-TAL-52, EX-04. Hecho cuando: pasan otra cuenta, también un Google
+  sin cuenta que vuelve con error, vencida, cancelada y usada.
+- [ ] T42 La accesibilidad y `revisor-de-pantallas`. Necesita: T38, T39, T40, T41.
+  Cumple: RF-TAL-52, RNF-USA-01. Hecho cuando: axe pasa a 375 y a 1280 px, en claro
+  y en oscuro.
+
+## Solicitud 4: encender
+
+Espera la primera entrega de «Estrenar el segundo paso» en `main`.
+
+- [ ] T43 El recorrido entero, que falla: invita, acepta, no ve nada, otra persona
+  confirma y aprueba un aviso; también con el correo apagado. Necesita: T42.
+  Cumple: RF-TAL-52. Hecho cuando: falla solo porque está apagado.
+- [ ] T44 La fila que da `sumar_al_equipo` a quien administra, y la revisión
+  adversaria. Necesita: T43. Cumple: RF-TAL-52, RF-TAL-25. Hecho cuando: T43 pasa y
+  la prueba de «nace apagada» cambia a la vista.
+- [ ] T45 Un correo de verdad a un buzón del equipo, con el seguimiento de clics
+  apagado en Resend. Necesita: T44. Cumple: RF-TAL-52, RNF-PRI-03. Hecho cuando: el
+  enlace llega sin envolver y se anota la fecha, sin correos ni nombres.

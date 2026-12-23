@@ -2,7 +2,7 @@
 
 Autor: FA
 Fecha: 2026-12-23
-Cumple: RF-TAL-52, RF-TAL-06, RF-TAL-25, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-04
+Cumple: RF-TAL-52, RF-TAL-06, RF-TAL-16, RF-TAL-25, RNF-PRI-03, RNF-PRI-06, RNF-USA-01, EX-04
 Aprobó: FA, 2026-12-23
 
 ## Para qué
@@ -31,7 +31,7 @@ replica esa pestaña en Talento (pedido del 23-dic-2026).
 | «Invitar a alguien»: nombre, correo y rol | Igual, y además un código de la app |
 | Correo por Resend con la marca, y el enlace a la vista si no sale | Igual, y el enlace se ve siempre, una vez |
 | La invitación vale 7 días. Otra al mismo correo anula la anterior | Igual |
-| «Quiénes pueden entrar», «Invitaciones sin aceptar» e «Historial de cambios», por páginas de 10, 10 y 20 | Igual |
+| «Quiénes pueden entrar», «Invitaciones sin aceptar» e «Historial de cambios», por páginas de 10, 10 y 20 | Las mismas tres, con «Ver más» en vez de números de página |
 | Cambiar el nombre, también el propio | Igual |
 | Cambiar el rol, quitar y devolver el acceso, anular una invitación | Igual |
 | Nadie cambia su propio rol | Igual, y nadie mueve el piso fijo |
@@ -118,7 +118,7 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
    segunda le suma lo suyo. Ve a cada persona con su correo, su rol, si
    tiene acceso y la última vez que entró. Las invitaciones sin aceptar van
    aparte, con el día en que vencen, y debajo va el historial de cambios. Las
-   tres listas van por páginas.
+   tres listas muestran las primeras filas y siguen con «Ver más».
    - **Cambiar el nombre** corrige cómo se muestra a una persona, también el
      propio. El anterior queda en el historial.
    - **Cambiar el rol** vale desde el pedido siguiente de esa persona.
@@ -163,8 +163,9 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
   una sola invitación, la primera, y la otra lee que ya hay una.
 - **A quien tiene una invitación pendiente la suman por otro camino** (el flujo
   revisado o un pedido de RF-NEG-12): la invitación queda sin efecto.
-- **La persona pide que olviden su cuenta** (RF-TAL-16): sale del equipo en ese
-  momento, y sus anotaciones quedan sin su nombre.
+- **La persona pide que olviden su cuenta** (RF-TAL-16): como hoy, mientras sea
+  del equipo no se hace. Quien administra le quita el acceso y después se olvida;
+  sus anotaciones quedan sin su nombre.
 - **Dos toques seguidos en «Invitar»:** queda una sola invitación.
 - **Lucía acepta en el momento en que Marta la cancela:** vale una de las dos,
   entera.
@@ -180,12 +181,13 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
   queda anotada. Cambia cómo entra una persona a la lista.
 - **RF-TAL-25:** los tres roles no cambian. Cambia que la lista también se puede
   mover desde el panel.
+- **RF-TAL-16:** olvidar a quien ya salió del equipo vacía también su nombre aquí.
 - **RNF-PRI-03 y RNF-PRI-06:** el servicio de correo entra a la lista de quién
   recibe datos antes del primer envío, y el correo de quien fue invitado entra al
   inventario con su plazo.
 - **RNF-USA-01 y EX-04:** cada mensaje dice qué pasó y qué hacer.
 
-**Lo que cambia en otros documentos si se aprueba,** junto con el plan:
+**Lo que cambia en otros documentos,** en la misma solicitud del plan:
 
 - `../../RF-TAL.md`, RF-TAL-06: al equipo se entra por la lista de un
   administrador del repositorio o por un pedido aceptado; se suma la invitación.
@@ -195,8 +197,10 @@ Ejemplo: Marta administra. Quiere que Lucía revise avisos.
   lo da el flujo revisado.
 - `../r13-el-panel-del-equipo/especificacion.md`, «Fuera de alcance»: «Cambiar
   la lista del equipo desde el panel».
+- «Dar acceso por invitación» y «Acceso entre sistemas»: qué piezas llegan ya
+  hechas por esta ronda.
 - `prototipos/talento-rediseno/`: la pantalla nueva se dibuja primero en la
-  maqueta.
+  maqueta, al construir (T34).
 
 ## Fuera de alcance
 
@@ -272,3 +276,13 @@ Ninguna.
 - **Depende de otra función sin aprobar.** «Estrenar el segundo paso» tiene su
   especificación escrita y sus dudas abiertas. Mientras no se construya su
   primera entrega, esta ronda se puede construir, pero queda apagada.
+- ¿Desde qué dirección salen las invitaciones? Desde un subdominio propio de
+  Talento, con su propio equipo de Resend. FA, 2026-12-23. Cierra para esta ronda
+  lo que arriba se dejaba para el plan.
+- ¿Qué pasa si alguien del equipo pide que olviden su cuenta? Primero se le quita
+  el acceso. FA, 2026-12-23. Esta especificación decía que salía solo, y el
+  sistema de hoy lo impide.
+- Quien recibe «Administra» por invitación, ¿decide también los reclamos de un RUC
+  y los accesos al sistema? Sí, un solo rol. FA, 2026-12-23.
+- La ronda se llamó R41 y su requerimiento RF-TAL-49 por unas horas: otra
+  solicitud abierta ya los usaba.

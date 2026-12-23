@@ -428,7 +428,8 @@ administrador del repositorio, no un negocio. Esa lista es el piso fijo (la
 fundadora y un administrador del repositorio): ningún pedido de acceso entre
 sistemas la quita. Además entran quienes tienen un pedido aceptado por las dos
 partes (RF-NEG-12). (Cambio del 10-dic-2026: antes, la lista era la única forma
-de entrar al equipo.)
+de entrar al equipo.) También entra quien acepta una invitación de quien
+administra (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA.)
 
 **Casos que cubre su prueba:**
 
@@ -1402,21 +1403,22 @@ dice qué parte del panel ve: solo las cifras (RF-TAL-24); además, los
 negocios y la cola que revisa (RF-TAL-06, 14 y 17); o, además, quién ve el
 panel. Revisar y administrar son de quienes nombra RF-TAL-06. Todos entran
 con Google y con el segundo paso de RF-TAL-06. Quién forma el equipo y con
-qué rol lo cambia un administrador del repositorio, por un flujo revisado,
-nunca a mano en la base. Desde el panel solo se puede sumar a quien ya es del
-equipo de Coddvisor en otro sistema, por un pedido que aceptan las dos partes
-con el segundo paso (RF-NEG-12), y solo con los roles de solo cifras o de
-revisar: el rol de administrar y el piso fijo solo cambian por el flujo
-revisado. (Cambio del 11-dic-2026, a aprobar por la fundadora: antes, nunca
-desde el panel.) Aparte de esas tres, el panel tiene una parte de accesos: dar
+qué rol lo cambia un administrador del repositorio, por un flujo revisado, o
+quien administra el equipo, desde el panel (RF-TAL-52); nunca a mano en la base.
+A quien ya es del equipo de Coddvisor en otro sistema se le puede sumar también
+por un pedido que aceptan las dos partes con el segundo paso (RF-NEG-12), solo
+con los roles de solo cifras o de revisar. El piso fijo solo cambia por el flujo
+revisado. (Cambio del 23-dic-2026, R44, aprobado por FA: antes, desde el panel
+solo se sumaba por un pedido, y el rol de administrar salía solo del flujo
+revisado.) Aparte de esas tres, el panel tiene una parte de accesos: dar
 acceso al sistema a un negocio nuevo, con su lista de invitaciones y sus cifras
 (RF-NEG-01). De fábrica la tiene solo el rol de administrar; dársela a otro rol
-es un dato con fecha, y nunca a un rol que se suma desde el panel. (Cambio del
+es un dato con fecha, y nunca a un rol que se da por un pedido. (Cambio del
 12-dic-2026, a aprobar por la fundadora: antes, el panel no daba acceso al
 sistema.) Hay además una parte «reclamos de un RUC»: la cola de pedidos de
 RF-TAL-38 y la facultad de pasar un negocio. De fábrica la tiene solo el rol de
 administrar; dársela a otro rol es un dato con fecha, y nunca a un rol que se
-suma desde el panel. El rol de revisar no la tiene. (Cambio del 20-dic-2026,
+da por un pedido. El rol de revisar no la tiene. (Cambio del 20-dic-2026,
 R27, a aprobar por la fundadora: antes, lo que el panel mostraba a quien revisa
 eran RF-TAL-06, 14 y 17, y ninguna parte decidía quién se queda con un negocio.) El panel lo muestra: cada
 persona, su rol y su última vez. Cada lectura que nombra a un negocio o a una
@@ -1454,13 +1456,14 @@ anotado también son un dato.
   anotado.
 - Dado una anotación de hace más de 2 años, cuando quien administra mira lo
   anotado, entonces dice qué se decidió y cuándo, pero no quién.
-- Dado un intento de agregar al equipo, desde el panel, a alguien que no es
+- Dado un intento de agregar al equipo, por un pedido, a alguien que no es
   del equipo de Coddvisor en otro sistema, entonces no existe la forma de
-  hacerlo.
+  hacerlo: se le invita (RF-TAL-52).
 - Dado un pedido aceptado por las dos partes, cuando se elige el rol de
-  administrar, entonces no se acepta: solo se da por el flujo revisado.
-- Dado una persona del equipo con el rol de revisar, o una que se sumó desde el
-  panel, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
+  administrar, entonces no se acepta: se da por el flujo revisado o por
+  invitación.
+- Dado una persona del equipo con el rol de revisar, o una que se sumó por un
+  pedido, cuando pide la cola de reclamos de un RUC, entonces se rechaza.
 - Dado un pedido marcado como venido de otro sitio o de otra dirección de
   Coddvisor, con la cookie de una
   persona del equipo, del negocio o de quien postula, cuando abre la cola o
@@ -2318,7 +2321,7 @@ a aprobar por la fundadora.)
   trabajo de fondo (RF-TAL-20), entonces deja de decir qué cuenta lo hizo, y
   correrlo dos veces no cambia nada.
 - Dado alguien que no es del equipo, o del equipo sin el segundo paso o sin la
-  parte «reclamos de un RUC», o uno que se sumó desde el panel (RF-NEG-12),
+  parte «reclamos de un RUC», o uno que se sumó por un pedido (RF-NEG-12),
   cuando pide la cola de pedidos o decide uno, entonces se rechaza.
 
 ## RF-TAL-39 El negocio ve qué espera su respuesta
@@ -2760,8 +2763,8 @@ aprobado por FA ese día.)
 **De fábrica.** La invitación vale 7 días y el tope es de 10 por día, contando
 las que se envían otra vez. Las personas y las invitaciones se ven de 10 en 10, y el
 historial de 20 en 20. Lo anotado guarda el quién por 2 años, como en RF-TAL-25.
-Un rol se ofrece solo si tiene una pantalla que ver. Los números son datos con
-fecha, y los textos están en el catálogo.
+Un rol se ofrece solo si tiene una pantalla que ver. Los números son datos, y los
+textos están en el catálogo.
 
 **Casos que cubre su prueba:**
 
