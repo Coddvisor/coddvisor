@@ -372,8 +372,12 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   await expect(page.getByText(PERFIL.nombre)).toBeVisible();
   await expect(page.getByText(PERFIL.celular)).toHaveCount(0);
   await expect(page.getByText(PERFIL.fechaNacimiento)).toHaveCount(0);
-  // La lista, detrás del panel, nombra el puesto.
-  await expect(page.getByText("Cocinera de turno noche")).toBeVisible();
+  // La ficha nombra el puesto.
+  await expect(
+    page
+      .getByRole("dialog", { name: texto("talento.postulantes.ficha") })
+      .getByText("Cocinera de turno noche"),
+  ).toBeVisible();
   await revisar(page, "postulacion-del-negocio");
 
   // 3. «Esta vez no» pide un motivo de la lista, y se puede cerrar sin responder.

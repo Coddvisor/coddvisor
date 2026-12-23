@@ -526,6 +526,7 @@
   "talento.postulante.enviar_no": "Enviar «Esta vez no»",
   "talento.postulante.cancelar": "Ahora no",
   "talento.postulante.respondida": "Listo. La persona ya puede ver su respuesta.",
+  "talento.postulante.no_se_envio": "Su respuesta a {nombre} no se envió. {motivo}",
   "talento.postulante.volver": "Volver a quienes postulan",
   "talento.postulante.cancela_entrevista_titulo": "¿Responder y cancelar la entrevista?",
   "talento.postulante.cancela_entrevista_si": "Sí, responder",

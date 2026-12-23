@@ -9,6 +9,7 @@ import {
   type ElencoDelEscenario,
   type Escenario,
   entrarComo,
+  otraPagina,
   sembrarEscenario,
 } from "./escenario.ts";
 import { ORIGEN, PERSONAS } from "./personas.ts";
@@ -151,14 +152,45 @@ test("RF-TAL-10: en el teléfono la ficha va en un panel, y Escape en su confirm
   await expect(page).toHaveURL(`${ORIGEN}/avisos/${e.aviso}/postulaciones`);
 });
 
-test("RF-TAL-10: con varias opciones, cada fila dice a cuál postuló, sin gastar lecturas", async ({
+test("RF-TAL-10: cada fila dice la opción a la que postuló, por su identificador, y si no se sabe no la dice", async ({
   page,
 }) => {
+  // Todas postularon a la primera (S/ 1,300.00). Aquí una pasa a la segunda y otra a una que ya no está.
+  await page.route(`**/negocio/avisos/${e.aviso}/postulaciones*`, async (r) => {
+    const resp = await r.fetch();
+    const datos = (await resp.json()) as PostulacionesDelAviso;
+    const publica = await page.request.get(`/api/talento/publico/avisos/${e.aviso}`);
+    const { opciones } = (await publica.json()) as { opciones: { id: string }[] };
+    const [una, otra] = datos.postulaciones;
+    if (una) una.opcionId = opciones[1]?.id ?? "";
+    if (otra) otra.opcionId = crypto.randomUUID();
+    await r.fulfill({ response: resp, json: datos });
+  });
   const leidas = await enLaLista(page);
-  await expect(filas(page)).toHaveCount(4);
-  for (const fila of await filas(page).all())
-    await expect(fila).toContainText("S/ 1,300.00 al mes");
+  await expect(filas(page).nth(0)).toContainText("S/ 60.00 por día");
+  await expect(filas(page).nth(1)).not.toContainText("por semana");
+  await expect(filas(page).nth(2)).toContainText("S/ 1,300.00 al mes");
   expect(leidas).toEqual([]);
+});
+
+test("RF-TAL-10: si el aviso quedó después con una sola opción, la fila no dice ese sueldo", async ({
+  page,
+}) => {
+  const conUna = (json: { opciones: object[] }) => ({
+    ...json,
+    opciones: [{ ...json.opciones[0], id: crypto.randomUUID(), sueldo: "2000.00" }],
+  });
+  for (const ruta of [
+    new RegExp(`/api/talento/avisos/${e.aviso}$`),
+    new RegExp(`/api/talento/publico/avisos/${e.aviso}$`),
+  ])
+    await page.route(ruta, async (r) => {
+      const resp = await r.fetch();
+      await r.fulfill({ response: resp, json: conUna(await resp.json()) });
+    });
+  await enLaLista(page);
+  await expect(filas(page)).toHaveCount(4);
+  for (const fila of await filas(page).all()) await expect(fila).not.toContainText("por semana");
 });
 
 test("RF-TAL-10, EX-08: la ficha dice quién es, después su respuesta y después sus datos", async ({
@@ -250,4 +282,193 @@ test("RF-TAL-10, EX-08: en el teléfono, «Cerrar» sigue a la vista al bajar po
     .getByRole("heading", { name: texto("talento.mis_postulaciones.que_paso") })
     .scrollIntoViewIfNeeded();
   await expect(cerrar).toBeInViewport();
+});
+
+test("RF-TAL-10: al elegir a otra persona, su ficha al lado empieza arriba", async ({ page }) => {
+  await enLaLista(page);
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`).click();
+  const lado = alLado(page);
+  await expect(lado.getByText(e.postulaciones.meInteresa.persona.name)).toBeVisible();
+  await lado.evaluate((a) => a.scrollTo(0, a.scrollHeight));
+  expect(await lado.evaluate((a) => a.scrollTop)).toBeGreaterThan(0);
+  await page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`).click();
+  await expect(lado.getByText(e.postulaciones.enviada.persona.name)).toBeAttached();
+  await expect.poll(() => lado.evaluate((a) => a.scrollTop)).toBe(0);
+});
+
+test("RF-TAL-10, EX-04: si la lista no se puede volver a leer, lo dice y deja reintentar", async ({
+  page,
+}) => {
+  await entrarComo(page, e.duena);
+  await page.goto(fichaDe(e.postulaciones.enviada.id));
+  const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
+  const cerrar = panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") });
+  await cerrar.click();
+  await expect(enlaces(page)).toHaveCount(4);
+  await page.locator(`a[href="${fichaDe(e.postulaciones.enviada.id)}"]`).click();
+  await expect(panel).toBeVisible();
+  // La lista se vuelve a leer tras responder; aquí esa lectura falla.
+  await page.route(`**/negocio/avisos/${e.aviso}/postulaciones*`, (r) => r.abort());
+  // Sin responder de verdad: las pruebas que siguen la necesitan como está.
+  await page.route("**/toques", (r) => r.fulfill({ json: {} }));
+  await panel.getByRole("button", { name: texto("talento.postulante.me_interesa") }).click();
+  await expect(panel.getByText(texto("talento.postulante.respondida"))).toBeVisible();
+  await cerrar.click();
+  await expect(page.getByText(texto("identidad.errores.sin_red"))).toBeVisible();
+  await expect(page.getByRole("button", { name: texto("talento.error.reintentar") })).toBeVisible();
+});
+
+test("RF-TAL-10, RF-TAL-18: si la lista que faltaba ya no existe para la cuenta, la página lo dice", async ({
+  page,
+}) => {
+  await entrarComo(page, e.duena);
+  await page.goto(fichaDe(e.postulaciones.enviada.id));
+  const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
+  await expect(panel).toBeVisible();
+  await page.route(`**/negocio/avisos/${e.aviso}/postulaciones*`, (r) =>
+    r.fulfill({ status: 404, json: { clave: "identidad.errores.no_encontrado" } }),
+  );
+  await panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
+  await expect(
+    page.getByRole("heading", { name: texto("talento.no_existe.titulo") }),
+  ).toBeVisible();
+});
+
+test("RF-TAL-10: en el teléfono, con la red lenta, tocar una fila y luego otra: «Cerrar» vuelve a la lista", async ({
+  page,
+}) => {
+  await entrarComo(page, e.duena);
+  await page.goto(`/avisos/${e.aviso}/postulaciones`);
+  await page.route("**/postulaciones/*/leer", async (r) => {
+    await new Promise((f) => setTimeout(f, 700));
+    await r.continue().catch(() => {});
+  });
+  const { enviada, paraLaProxima } = e.postulaciones;
+  await page.locator(`a[href="${fichaDe(enviada.id)}"]`).click();
+  await page.waitForTimeout(150);
+  await page.locator(`a[href="${fichaDe(paraLaProxima.id)}"]`).click();
+  const panel = page.getByRole("dialog", { name: texto("talento.postulantes.ficha") });
+  await expect(panel.getByRole("heading", { name: paraLaProxima.persona.name })).toBeVisible();
+  await panel.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
+  await page.waitForTimeout(1500);
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(`${ORIGEN}/avisos/${e.aviso}/postulaciones`);
+});
+
+test("RF-TAL-12: si se pasa a otra ficha y la respuesta no entra, se dice, y no se lee otra vez a nadie", async ({
+  page,
+}) => {
+  const leidas = await enLaLista(page);
+  const { enviada, estaVezNo } = e.postulaciones;
+  await page.locator(`a[href="${fichaDe(enviada.id)}"]`).click();
+  const boton = alLado(page).getByRole("button", {
+    name: texto("talento.postulante.me_interesa"),
+  });
+  await expect(boton).toBeVisible();
+  // Otra persona del negocio ya respondió: el servidor lo dice cuando ya se está en la otra ficha.
+  let soltar = () => {};
+  const retenida = new Promise<void>((r) => {
+    soltar = r;
+  });
+  await page.route(`**/${enviada.id}/toques`, async (r) => {
+    await retenida;
+    await r.fulfill({ status: 409, json: { clave: "talento.errores.postulacion_cambio" } });
+  });
+  await boton.click();
+  await page.locator(`a[href="${fichaDe(estaVezNo.id)}"]`).click();
+  await expect(alLado(page).getByText(estaVezNo.persona.name)).toBeVisible();
+  const antes = leidas.length;
+  soltar();
+  await expect(
+    page.getByText(
+      texto("talento.postulante.no_se_envio", {
+        nombre: enviada.persona.name,
+        motivo: texto("talento.errores.postulacion_cambio"),
+      }),
+    ),
+  ).toBeVisible();
+  expect(leidas).toHaveLength(antes);
+});
+
+// Las que siguen cambian el escenario: van al final.
+test("RF-TAL-12: responder y pasar a otra ficha pone al día la fila sin volver a leer a la otra persona", async ({
+  page,
+}) => {
+  const leidas = await enLaLista(page);
+  const { enviada, estaVezNo } = e.postulaciones;
+  const enlace = page.locator(`a[href="${fichaDe(enviada.id)}"]`);
+  await enlace.click();
+  await page.route(`**/${enviada.id}/toques`, async (r) => {
+    await new Promise((f) => setTimeout(f, 1200));
+    await r.continue();
+  });
+  await alLado(page)
+    .getByRole("button", { name: texto("talento.postulante.me_interesa") })
+    .click();
+  await page.locator(`a[href="${fichaDe(estaVezNo.id)}"]`).click();
+  await expect(alLado(page).getByText(estaVezNo.persona.name)).toBeVisible();
+  const antes = leidas.length;
+  await expect(
+    filas(page)
+      .filter({ has: enlace })
+      .getByText(texto("talento.situacion_negocio.me_interesa"), { exact: true }),
+  ).toBeVisible();
+  expect(leidas).toHaveLength(antes);
+});
+
+test("RF-TAL-14: abrir la ficha no le quita a la fila «Entrevista cancelada»", async ({
+  browser,
+  page,
+}) => {
+  const { id, persona, entrevista } = e.postulaciones.meInteresa;
+  const suya = await otraPagina(browser);
+  await entrarComo(suya, persona);
+  const mia = await api<{ entrevista: { version: number } }>(
+    suya,
+    `/api/talento/mis-postulaciones/${id}`,
+  );
+  const r = await api(suya, `/api/talento/entrevistas/${entrevista}/cancelar`, "POST", {
+    opId: crypto.randomUUID(),
+    version: mia.datos.entrevista.version,
+  });
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+  await suya.context().close();
+
+  await enLaLista(page);
+  const enlace = page.locator(`a[href="${fichaDe(id)}"]`);
+  const cancelada = filas(page)
+    .filter({ has: enlace })
+    .getByText(texto("talento.postulantes.entrevista_cancelada"));
+  await expect(cancelada).toBeVisible();
+  await enlace.click();
+  await expect(alLado(page).getByText(persona.name)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(cancelada).toBeVisible();
+});
+
+test("RF-TAL-09, RF-TAL-21: la que retira su postulación sale de la lista al volver a leerla", async ({
+  browser,
+  page,
+}) => {
+  await enLaLista(page);
+  // La más antigua de las cuatro retira la suya mientras la dueña mira la lista.
+  const { id, persona } = e.postulaciones.enviada;
+  const suya = await otraPagina(browser);
+  await entrarComo(suya, persona);
+  const { datos } = await api<{ situacion: string }>(suya, `/api/talento/mis-postulaciones/${id}`);
+  const r = await api(suya, `/api/talento/mis-postulaciones/${id}/retirar`, "POST", {
+    opId: crypto.randomUUID(),
+    desde: datos.situacion,
+  });
+  expect(r.estado, JSON.stringify(r.datos)).toBe(200);
+  await suya.context().close();
+
+  // La dueña responde a otra: la lista se vuelve a leer.
+  await page.locator(`a[href="${fichaDe(e.postulaciones.meInteresa.id)}"]`).click();
+  await alLado(page)
+    .getByRole("button", { name: texto("talento.postulante.para_la_proxima") })
+    .click();
+  await expect(filas(page)).toHaveCount(3);
+  await expect(page.locator(`a[href="${fichaDe(id)}"]`)).toHaveCount(0);
 });

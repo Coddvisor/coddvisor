@@ -49,6 +49,11 @@ export async function entrarComo(page: Page, perfil: Perfil) {
   await page.goto("/entrar");
   await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
+  // Leer la cuenta le elige su negocio a la sesión nueva: sin esperarla, la página siguiente puede responder
+  // «no existe».
+  await expect(
+    page.getByRole("heading", { level: 1, name: texto("talento.menu.mi_cuenta") }),
+  ).toBeVisible();
 }
 
 /** Un pedido a la API desde la página, con la cookie de su sesión. */

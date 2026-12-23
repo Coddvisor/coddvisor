@@ -45,6 +45,7 @@ import {
   Tarjeta,
   Titulo,
   useLadoALado,
+  useMensajePasajero,
 } from "@coddvisor/ui-web";
 import {
   createRoute,
@@ -62,6 +63,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -79,7 +81,15 @@ import { type Fallo, textoDelFallo } from "../fallo.ts";
 import { dia, frase, lista } from "../formato.ts";
 import { misPermisos } from "../negocio.ts";
 import { resumenDeOpcion } from "../opciones.ts";
-import { PARA_EL_NEGOCIO, pasoDeLaLinea, TONO, TOQUES, unirPaginas } from "../postulaciones.ts";
+import {
+  filaAnotada,
+  type LoAnotado,
+  leerHasta,
+  PARA_EL_NEGOCIO,
+  pasoDeLaLinea,
+  TONO,
+  TOQUES,
+} from "../postulaciones.ts";
 import { raiz } from "./raiz.tsx";
 
 /**
@@ -142,9 +152,11 @@ const rutaDeLaLista = (aviso: string, cursor?: string) =>
     cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""
   }`;
 
-/** Lo que la ficha abierta ya sabe de su fila: la lista lo muestra sin pedirlo otra vez. */
-type Anotado = Pick<PostulacionEnLista, "id"> & Partial<PostulacionEnLista>;
-const AnotarEnLaLista = createContext<(anotado: Anotado) => void>(() => {});
+/** Lo que la ficha le dice a su lista: lo que ya sabe de su fila, sin pedirlo otra vez, y que se vuelva a leer. */
+const LaLista = createContext<{
+  readonly anotar: (anotado: LoAnotado) => void;
+  readonly releer: () => void;
+}>({ anotar: () => {}, releer: () => {} });
 
 const direccionDeLaFicha = (aviso: string, id: string) => `/avisos/${aviso}/postulaciones/${id}`;
 
@@ -156,9 +168,9 @@ function filaDe(
   elegida: string | undefined,
   alTocar: (e: MouseEvent<HTMLAnchorElement>, id: string) => void,
 ): FilaDeLista {
-  // El aviso del negocio no dice el identificador de cada opción; con varias lo dice su ficha pública.
-  const opcion =
-    aviso.opciones.length === 1 ? aviso.opciones[0] : publicadas.find((o) => o.id === p.opcionId);
+  // Solo por su identificador, que lo dice la ficha pública: el aviso pudo cambiar después, y una fila nunca
+  // dice un sueldo al que la persona no postuló.
+  const opcion = publicadas.find((o) => o.id === p.opcionId);
   const resumen = opcion ? resumenDeOpcion(opcion) : "";
   return {
     id: p.id,
@@ -216,23 +228,26 @@ function Lista() {
   // pidió (RF-TAL-10).
   const [traida, setTraida] = useState<(LoLeido & { para: typeof datos }) | null>(null);
   const [pidiendo, setPidiendo] = useState<typeof datos | null>(null);
-  const leido: LoLeido | null = datos.pedida ? datos : traida?.para === datos ? traida : null;
+  const leido: LoLeido | null = traida?.para === datos ? traida : datos.pedida ? datos : null;
   const faltaLaLista = !leido && pidiendo !== datos && (ladoALado || !hayFicha);
   const [errorDeLaLista, setErrorDeLaLista] = useState<string | null>(null);
+  const vigente = useRef(datos);
+  useEffect(() => {
+    vigente.current = datos;
+  }, [datos]);
   const traer = useCallback(async () => {
     setPidiendo(datos);
     setErrorDeLaLista(null);
     const pagina = await pedir<PostulacionesDelAviso>(rutaDeLaLista(id));
-    if (pagina.ok)
-      return setTraida({
-        para: datos,
-        pagina: pagina.datos,
-        fallo: null,
-        publicadas: await opcionesPublicadas(datos.aviso),
-      });
+    const publicadas = pagina.ok ? await opcionesPublicadas(datos.aviso) : [];
+    // Una respuesta atrasada no pisa a la de ahora.
+    if (vigente.current !== datos) return;
+    if (pagina.ok) return setTraida({ para: datos, pagina: pagina.datos, fallo: null, publicadas });
     if (pagina.estado === 401) return void (await router.navigate({ to: "/entrar" }));
+    // «Ya no tiene acceso» o «no existe» lo dice la ruta, como cuando pide la lista ella (RF-TAL-18).
+    if (pagina.estado === 404) return void (await router.invalidate());
     if (pagina.estado === 403)
-      return setTraida({ para: datos, pagina: null, fallo: pagina, publicadas: [] });
+      return setTraida({ para: datos, pagina: null, fallo: pagina, publicadas });
     setErrorDeLaLista(texto(pagina.clave));
   }, [datos, id, router]);
   useEffect(() => {
@@ -244,39 +259,47 @@ function Lista() {
   const [publicadas, setPublicadas] = useState(leido?.publicadas ?? []);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Si la primera página se lee otra vez, lo cargado con «Ver más» sigue (unirPaginas).
-  const [desde, setDesde] = useState(leido);
-  if (leido && desde !== leido) {
-    setDesde(leido);
-    if (leido.pagina) {
-      const unidas = unirPaginas(leido.pagina.postulaciones, filas ?? []);
-      setFilas(unidas);
-      setPublicadas(leido.publicadas);
-      if (unidas.length === leido.pagina.postulaciones.length) setSiguiente(leido.pagina.siguiente);
-    }
-  }
   const fallo = leido?.fallo ?? null;
 
-  const anotar = useCallback((anotado: Anotado) => {
-    setFilas(
-      (f) =>
-        f?.map((p) =>
-          p.id === anotado.id
-            ? // La primera vez que se abrió ya la sabe la fila: no se cambia.
-              {
-                ...p,
-                ...anotado,
-                vistaPrimeraEn: p.vistaPrimeraEn ?? anotado.vistaPrimeraEn ?? null,
-              }
-            : p,
-        ) ?? null,
-    );
+  // Si la lista se lee otra vez, se lee hasta donde estaba cargada con «Ver más» (leerHasta). Cada lectura
+  // lleva su turno: lo que llega de una anterior se descarta.
+  const turno = useRef(0);
+  const mostrada = useRef(leido);
+  const cuantas = useRef(0);
+  useEffect(() => {
+    cuantas.current = filas?.length ?? 0;
+  }, [filas]);
+  useEffect(() => {
+    if (!leido?.pagina || mostrada.current === leido) return;
+    mostrada.current = leido;
+    turno.current += 1;
+    const mio = turno.current;
+    const { postulaciones, siguiente: sigue } = leido.pagina;
+    setCargando(true);
+    void leerHasta({ filas: postulaciones, siguiente: sigue }, cuantas.current, async (cursor) => {
+      const r = await pedir<PostulacionesDelAviso>(rutaDeLaLista(id, cursor));
+      return r.ok ? { filas: r.datos.postulaciones, siguiente: r.datos.siguiente } : null;
+    }).then((todo) => {
+      if (turno.current !== mio) return;
+      setFilas([...todo.filas]);
+      setSiguiente(todo.siguiente);
+      setPublicadas(leido.publicadas);
+      setCargando(false);
+    });
+  }, [leido, id]);
+
+  const anotar = useCallback((anotado: LoAnotado) => {
+    setFilas((f) => f?.map((p) => filaAnotada(p, anotado)) ?? null);
   }, []);
 
   async function mas() {
-    if (!siguiente) return;
+    if (!siguiente || cargando) return;
+    const mio = turno.current;
     setCargando(true);
+    setError(null);
     const r = await pedir<PostulacionesDelAviso>(rutaDeLaLista(id, siguiente));
+    // La lista se está leyendo otra vez: esta página era de la anterior.
+    if (turno.current !== mio) return;
     setCargando(false);
     if (!r.ok) return setError(texto(r.clave));
     setFilas((f) => [...(f ?? []), ...r.datos.postulaciones]);
@@ -290,11 +313,15 @@ function Lista() {
     if (!esClicSimple(e)) return;
     e.preventDefault();
     abiertaDesdeLaLista.current = postulacionId;
+    // En el teléfono, tocar otra fila antes de que abra la primera la reemplaza: detrás queda la lista, y
+    // «Cerrar» vuelve a ella y no a la ficha de otra persona.
+    const yaIbaAUna = router.latestLocation.pathname !== `/avisos/${id}/postulaciones`;
     // La lista se queda donde estaba: elegir no la sube al principio.
     void navigate({
       to: "/avisos/$id/postulaciones/$postulacion",
       params: { id, postulacion: postulacionId },
       resetScroll: false,
+      replace: !ladoALado && yaIbaAUna,
     });
   }
 
@@ -309,9 +336,11 @@ function Lista() {
     });
   };
 
+  const laLista = useMemo(() => ({ anotar, releer: () => void traer() }), [anotar, traer]);
+
   const vacia = filas?.length === 0 && !hayFicha;
   return (
-    <AnotarEnLaLista value={anotar}>
+    <LaLista value={laLista}>
       <Encabezado
         titulo={texto("talento.postulantes.titulo")}
         bajada={datos.aviso.puesto}
@@ -337,15 +366,17 @@ function Lista() {
             <Parrafo tono="suave">{texto("talento.postulantes.gasta")}</Parrafo>
           ) : null}
         </>
-      ) : errorDeLaLista ? (
+      ) : !errorDeLaLista && !hayFicha ? (
+        <Cargando />
+      ) : null}
+      {/* Si no se pudo volver a leer, se dice también encima de las filas que ya había. */}
+      {errorDeLaLista ? (
         <>
           <AvisoDeError>{errorDeLaLista}</AvisoDeError>
           <Boton intent="secundario" ancho="completo" onClick={() => void traer()}>
             {texto("talento.error.reintentar")}
           </Boton>
         </>
-      ) : !hayFicha ? (
-        <Cargando />
       ) : null}
       {fallo || vacia || !filas ? (
         // Sin lista que mostrar al lado, la ficha que se abrió por su dirección va sola.
@@ -375,6 +406,7 @@ function Lista() {
           }
           nombreDelDetalle={texto("talento.postulantes.elegida")}
           detalle={enColumna ? <Outlet /> : null}
+          claveDelDetalle={elegida}
           detalleEnPiezas
           sinElegir={texto("talento.postulantes.elija")}
           iconoSinElegir={<IconoUsuario />}
@@ -389,7 +421,7 @@ function Lista() {
       >
         <Outlet />
       </PanelLateral>
-    </AnotarEnLaLista>
+    </LaLista>
   );
 }
 
@@ -400,11 +432,11 @@ function Postulantes() {
 }
 
 /**
- * Solo hace falta con varias opciones, y la ficha pública solo existe con el aviso publicado: en los
- * demás casos, o si no llega, la fila no dice la opción. No cuenta como visita ni gasta lecturas.
+ * Las opciones con su identificador: el aviso del negocio no lo trae, y su ficha pública sí. Solo existe con
+ * el aviso publicado: si no, o si no llega, la fila no dice la opción. No cuenta como visita ni gasta lecturas.
  */
 async function opcionesPublicadas(aviso: Aviso): Promise<FichaPublica["opciones"]> {
-  if (aviso.opciones.length < 2 || aviso.situacion !== "publicado") return [];
+  if (aviso.situacion !== "publicado") return [];
   const r = await pedir<FichaPublica>(`/api/talento/publico/avisos/${aviso.id}`);
   return r.ok ? (r.datos.opciones ?? []) : [];
 }
@@ -488,7 +520,17 @@ function NoSeAbrio({ fallo }: { fallo: Fallo }) {
 
 function Detalle() {
   const datos = postulacion.useLoaderData();
-  const anotar = useContext(AnotarEnLaLista);
+  const { puesto } = postulacionesDelAviso.useLoaderData().aviso;
+  const { anotar, releer } = useContext(LaLista);
+  const avisar = useMensajePasajero();
+  // Si se pasó a otra ficha, o se cerró esta, mientras su respuesta viajaba.
+  const sigueAbierta = useRef(true);
+  useEffect(() => {
+    sigueAbierta.current = true;
+    return () => {
+      sigueAbierta.current = false;
+    };
+  }, []);
   const router = useRouter();
   const [pidiendoMotivo, setPidiendoMotivo] = useState<Toque | null>(null);
   const [faltaMotivo, setFaltaMotivo] = useState(false);
@@ -505,18 +547,12 @@ function Detalle() {
   const loSeguido = datos.leida ? datos.seguimiento : null;
   useEffect(() => {
     if (!abierta) return;
-    const entrevista = loSeguido?.entrevista;
+    const e = loSeguido?.entrevista;
     anotar({
       id: abierta.id,
       situacion: loSeguido?.situacion ?? abierta.situacion,
-      vistaPrimeraEn: new Date().toISOString(),
-      ...(loSeguido
-        ? {
-            entrevistaSituacion:
-              entrevista && entrevista.situacion !== "olvidada" ? entrevista.situacion : null,
-            entrevistaEn: entrevista?.iniciaEn ?? null,
-          }
-        : {}),
+      abiertaEn: new Date().toISOString(),
+      entrevista: loSeguido ? (e && e.situacion !== "olvidada" ? e : null) : undefined,
     });
   }, [abierta, loSeguido, anotar]);
 
@@ -554,8 +590,18 @@ function Detalle() {
       if (!r.ok) {
         if (r.clave === "talento.errores.sin_sesion")
           return void (await router.navigate({ to: "/entrar" }));
+        // Ya no hay ficha donde decirlo: se dice en el marco, con a quién era.
+        if (!sigueAbierta.current)
+          avisar({
+            texto: texto("talento.postulante.no_se_envio", {
+              nombre: p.copia?.nombre ?? frase(TARJETA, p.enviadaEn),
+              motivo: texto(r.clave),
+            }),
+          });
         return setError(texto(r.clave));
       }
+      // Con otra ficha abierta solo se lee la lista: leer la ruta abriría otra vez la de la otra persona.
+      if (!sigueAbierta.current) return releer();
       setPidiendoMotivo(null);
       setConfirmando(null);
       setRespondida(true);
@@ -594,6 +640,7 @@ function Detalle() {
       ) : (
         <Titulo nivel={2}>{frase(TARJETA, p.enviadaEn)}</Titulo>
       )}
+      <Parrafo>{puesto}</Parrafo>
       <Pastilla tono={TONO[p.situacion]}>{texto(PARA_EL_NEGOCIO[p.situacion])}</Pastilla>
       {p.cumpleLaEdad ? null : (
         <AvisoFijo tono="aviso">{texto("talento.postulante.no_cumple_edad")}</AvisoFijo>
@@ -740,6 +787,8 @@ export const postulacion = createRoute({
   staticData: { lado: "negocio", pestana: "mis_avisos", ancho: "ancha" },
   // Nunca antes de tocarla: pedirla gasta una lectura (RF-TAL-10).
   preload: false,
+  // Al salir de ella no queda en la memoria: ni sus datos personales, ni en qué iba la última vez.
+  gcTime: 0,
   loader: async ({
     params,
   }): Promise<

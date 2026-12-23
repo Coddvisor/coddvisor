@@ -8,7 +8,7 @@
 // corte común de la computadora (--breakpoint-desktop), para que la lista sepa si tocar una cosa la abre
 // al lado o en su página.
 import { listaYDetalle } from "@coddvisor/ui-recetas";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Vacio } from "./Vacio.tsx";
 
 export interface ElementoDeLaLista {
@@ -31,6 +31,8 @@ export interface PropsDeListaYDetalle {
   readonly nombreDelDetalle: string;
   /** Lo elegido, ya armado, o null si no hay nada elegido. */
   readonly detalle: ReactNode | null;
+  /** Qué está elegido: al cambiar, el lado del detalle, que se desplaza aparte, vuelve arriba. */
+  readonly claveDelDetalle?: string | undefined;
   /** El detalle son varias piezas sueltas y no lleva barra al pie: van separadas y con aire abajo. */
   readonly detalleEnPiezas?: boolean;
   /** Lo que dice el lado del detalle mientras no hay nada elegido. */
@@ -47,11 +49,16 @@ export function ListaYDetalle({
   pie,
   nombreDelDetalle,
   detalle,
+  claveDelDetalle,
   detalleEnPiezas,
   sinElegir,
   iconoSinElegir,
 }: PropsDeListaYDetalle) {
   const s = listaYDetalle({ elegido: detalle !== null, enPiezas: detalleEnPiezas });
+  const lado = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (claveDelDetalle !== undefined && lado.current) lado.current.scrollTop = 0;
+  }, [claveDelDetalle]);
   return (
     <div className={s.raiz()}>
       <div className={s.lista()}>
@@ -68,7 +75,7 @@ export function ListaYDetalle({
         )}
         {pie}
       </div>
-      <aside className={s.detalle()} aria-label={nombreDelDetalle}>
+      <aside ref={lado} className={s.detalle()} aria-label={nombreDelDetalle}>
         {detalle ?? <Vacio titulo={sinElegir} icono={iconoSinElegir} />}
       </aside>
     </div>

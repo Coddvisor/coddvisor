@@ -140,6 +140,16 @@ describe("RF-TAL-19: si cambió quién mira, la página se vuelve a leer", () =>
     expect(p.pedidos).toEqual(["/api/cuenta"]);
   });
 
+  it("RF-TAL-10: con otra cuenta se vacía la memoria; con la misma, no", async () => {
+    const p = await abierta();
+    const vaciar = vi.spyOn(p.router, "clearCache");
+    await p.volver();
+    expect(vaciar).not.toHaveBeenCalled();
+    p.estado.cuenta = () => Response.json(cuenta(DE_BETO));
+    await p.volver();
+    expect(vaciar).toHaveBeenCalledTimes(1);
+  });
+
   it("RF-TAL-19: la misma cuenta con otro negocio elegido también se lee otra vez", async () => {
     const p = await abierta();
     p.estado.cuenta = () => Response.json(cuenta(DE_ANA, OTRO_NEGOCIO));
