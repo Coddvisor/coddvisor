@@ -246,11 +246,17 @@ describe("Revisión adversaria R4: una entrevista aceptada que ya pasó", () => 
 });
 
 describe("Revisión adversaria R4: el aviso cerrado", () => {
-  it("RF-TAL-14: una propuesta hecha con el aviso publicado no se acepta después de cerrar el aviso", async () => {
+  // Cambio de R8 (RF-TAL-23, decisión 6): cerrar el aviso ya no corta a quien
+  // está en Me interesa. Lo que sí lo corta (el RUC, el retiro del equipo) se
+  // prueba en cerrar-un-aviso.test.ts.
+  it("RF-TAL-14 y RF-TAL-23: una propuesta hecha con el aviso publicado se acepta después de cerrar el aviso", async () => {
     const c = await postulacionCon(db, t);
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     await enNegocio(db, c.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      ),
     );
     // Cerrar el aviso deja la propuesta vigente.
     assert.strictEqual((await entrevista(db, e)).situacion, "propuesta");
@@ -262,23 +268,22 @@ describe("Revisión adversaria R4: el aviso cerrado", () => {
         v,
       ]),
     );
-    assert.strictEqual(r, "CV043", "aceptar con el aviso cerrado debería rechazarse");
-    assert.strictEqual(
-      await contacto(c),
-      "CV079",
-      "con el aviso cerrado el celular no debería salir",
-    );
+    assert.isNull(r, "cerrar el aviso cortó la entrevista de quien está en Me interesa");
+    assert.isNull(await contacto(c), "aceptada, el celular sale aunque el aviso esté cerrado");
   });
 
-  it("RF-TAL-11: aceptada la entrevista, cerrar el aviso deja de entregar el celular", async () => {
+  it("RF-TAL-11 y RF-TAL-23: aceptada la entrevista, cerrar el aviso sigue entregando el celular", async () => {
     const c = await postulacionCon(db, t);
     const e = await enNegocio(db, c.g, () => proponer(db, c.id));
     await enPersona(db, c.cuenta, () => aceptar(db, e));
     assert.isNull(await contacto(c));
     await enNegocio(db, c.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      ),
     );
-    assert.strictEqual(await contacto(c), "CV079");
+    assert.isNull(await contacto(c));
   });
 });
 
@@ -476,10 +481,10 @@ describe("Revisión adversaria R4: un caso de cancelaciones en la cola del equip
 });
 
 describe("Revisión adversaria R4: las funciones internas no las ejecuta la aplicación", () => {
-  it("RF-TAL-11: empleo.lugar_del_aviso, empleo.negocio_bloqueado y las de apoyo no las ejecuta coddvisor_app", async () => {
+  it("RF-TAL-11: empleo.lugar_de_la_entrevista, empleo.negocio_bloqueado y las de apoyo no las ejecuta coddvisor_app", async () => {
     const r = await db.query<{ f: string; puede: boolean }>(
       `select f, has_function_privilege('coddvisor_app', f, 'execute') as puede
-         from unnest(array['empleo.lugar_del_aviso(uuid, uuid, uuid, uuid, boolean)',
+         from unnest(array['empleo.lugar_de_la_entrevista(uuid, uuid, uuid, uuid, boolean)',
                            'empleo.negocio_bloqueado(uuid, uuid)',
                            'empleo.revisar_cancelaciones(uuid, uuid, text)',
                            'empleo.anotar_vista_sin_cupo(uuid, uuid, text, text)',

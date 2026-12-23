@@ -256,7 +256,10 @@ describe("Revisión de R15: la dirección que recibe la persona es la que se ver
           [crypto.randomUUID(), casa],
         )
       ).rows[0]?.id;
-      await db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]);
+      await db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      );
       const v = (
         await db.query<{ v: number }>("select version as v from empleo.aviso where id = $1", [
           c.aviso,
