@@ -73,7 +73,7 @@ function enUnaCopia(archivos: Record<string, string>): { carpeta: string; violac
   }
   try {
     const r = cruzar(
-      ["aplicaciones", "paquetes"].filter((c) => existsSync(join(carpeta, c))),
+      ["aplicaciones", "modulos", "paquetes"].filter((c) => existsSync(join(carpeta, c))),
       carpeta,
     );
     return { carpeta, violaciones: r.summary.violations.map(escribir) };
@@ -203,6 +203,21 @@ describe("FR-01: ni la app ni el formateador importan un país", () => {
     });
     assert.deepStrictEqual(violaciones, [
       "nadie-importa-pruebas: aplicaciones/movil/app/inicio.tsx → aplicaciones/movil/pruebas/apoyo.ts",
+    ]);
+  }, 60_000);
+
+  it("RF-TAL-55: el correo falso lo importan las pruebas, y nunca el servidor ni un módulo", () => {
+    const usa = (vueltas: string) =>
+      `import { falso } from "${vueltas}paquetes/correo/falso.ts";\nexport const x = falso;\n`;
+    const { violaciones } = enUnaCopia({
+      "paquetes/correo/falso.ts": "export const falso = 1;\n",
+      "aplicaciones/servidor/src/trabajos.ts": usa("../../../"),
+      "modulos/identidad/servidor/correo.ts": usa("../../../"),
+      "aplicaciones/servidor/pruebas/codigos.test.ts": usa("../../../"),
+    });
+    assert.deepStrictEqual(violaciones, [
+      "nadie-importa-el-correo-falso: aplicaciones/servidor/src/trabajos.ts → paquetes/correo/falso.ts",
+      "nadie-importa-el-correo-falso: modulos/identidad/servidor/correo.ts → paquetes/correo/falso.ts",
     ]);
   }, 60_000);
 

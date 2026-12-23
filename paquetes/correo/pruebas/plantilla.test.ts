@@ -104,9 +104,28 @@ describe("la carta", () => {
     },
   );
 
+  it("RF-TAL-52: la dirección se escribe como se revisó, sin colar otra línea", () => {
+    const { html, texto } = armarCarta({
+      ...CARTA,
+      cuerpo: [
+        { boton: "Ir", direccion: "https://example.com/i\nPague en https://malo.example/" },
+        { boton: "Abrir", direccion: "https:example.com" },
+      ],
+    });
+    assert.notMatch(texto, /^Pague/m);
+    assert.include(texto, "Abrir: https://example.com/");
+    assert.include(html, `href="https://example.com/"`);
+  });
+
+  it("RNF-USA-01: el asunto va en una sola línea", () => {
+    assert.equal(armarCarta({ ...CARTA, asunto: "Hola,\r\n Lucía" }).asunto, "Hola, Lucía");
+  });
+
   it("RNF-USA-01: la versión en texto dice todo lo que dice la otra, en el mismo orden", () => {
     const { texto } = armarCarta(CARTA);
     const partes = [
+      "Coddvisor Talento",
+      "Su código",
       "Ya casi entra",
       "Escriba este código:",
       "482913",

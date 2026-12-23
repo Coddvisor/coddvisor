@@ -60,11 +60,13 @@ const ENTIDADES: Readonly<Record<string, string>> = {
 };
 const h = (texto: string) => texto.replace(/[&<>"']/g, (c) => ENTIDADES[c] ?? c);
 
-/** Una dirección que se puede poner en un correo: completa y en https. */
+/** Una dirección que se puede poner en un correo: completa y en https. Sale como la leyó la
+ * revisión, no como llegó: así no cuela un salto de línea ni otra dirección. */
 function segura(direccion: string): string {
-  if (!URL.canParse(direccion) || new URL(direccion).protocol !== "https:")
+  const leida = URL.canParse(direccion) ? new URL(direccion) : null;
+  if (leida?.protocol !== "https:")
     throw new Error("correo: una dirección tiene que ser completa y en https");
-  return h(direccion);
+  return leida.href;
 }
 
 const parrafo = (texto: string, estilo: string) =>
@@ -89,7 +91,7 @@ function parteEnHtml(parte: ParteDeLaCarta): string {
   }
   return (
     `<table ${TABLA} style="margin:4px 0 24px;"><tr><td style="background:${color.primary};border-radius:12px;">` +
-    `<a href="${segura(parte.direccion)}" style="display:inline-block;padding:16px 28px;font:bold 17px/1.2 ${LETRA};` +
+    `<a href="${h(segura(parte.direccion))}" style="display:inline-block;padding:16px 28px;font:bold 17px/1.2 ${LETRA};` +
     `color:${color["primary-foreground"]};text-decoration:none;">${h(parte.boton)}</a></td></tr></table>`
   );
 }
@@ -129,7 +131,7 @@ function enHtml(carta: Carta): string {
     `<table ${TABLA} width="100%" style="background:${color.muted};"><tr><td align="center" style="padding:28px 14px;">`,
     `<table ${TABLA} width="100%" style="max-width:${ANCHO}px;background:${color.card};border:1px solid ${color.border};border-radius:20px;border-collapse:separate;overflow:hidden;">`,
     `<tr><td style="padding:28px 24px 26px;background:${color["brand-stripe-1"]};border-radius:19px 19px 0 0;"><table ${TABLA}><tr>`,
-    `<td><img src="${segura(marca.logo)}" width="150" height="23" alt="${h(marca.nombre)}" style="display:block;border:0;font:bold 20px ${LETRA};color:${color.card};"></td>${producto}`,
+    `<td><img src="${h(segura(marca.logo))}" width="150" height="23" alt="${h(marca.nombre)}" style="display:block;border:0;font:bold 20px ${LETRA};color:${color.card};"></td>${producto}`,
     "</tr></table></td></tr>",
     `<tr><td style="font-size:0;line-height:0;"><table ${TABLA} width="100%"><tr>${franja()}</tr></table></td></tr>`,
     `<tr><td align="left" style="padding:32px 24px 12px;">`,
@@ -146,13 +148,14 @@ function enHtml(carta: Carta): string {
 function parteEnTexto(parte: ParteDeLaCarta): string {
   if ("parrafo" in parte) return parte.parrafo;
   if ("codigo" in parte) return parte.codigo;
-  return `${parte.boton}: ${parte.direccion}`;
+  return `${parte.boton}: ${segura(parte.direccion)}`;
 }
 
 function enTexto(carta: Carta): string {
   const { nombre, producto } = carta.marca;
   return [
     producto ? `${nombre} ${producto}` : nombre,
+    carta.rotulo,
     carta.titulo,
     ...carta.cuerpo.map(parteEnTexto),
     ...(carta.notas ?? []).map((n) => (n.destacado ? `${n.destacado} ${n.texto}` : n.texto)),
@@ -162,7 +165,8 @@ function enTexto(carta: Carta): string {
 
 /** La carta en HTML y en texto. Lanza si una dirección no es https: es un error de quien programa. */
 export const armarCarta = (carta: Carta): CartaArmada => ({
-  asunto: carta.asunto,
+  // Un asunto es una sola línea.
+  asunto: carta.asunto.replace(/\s+/g, " ").trim(),
   html: enHtml(carta),
   texto: enTexto(carta),
 });

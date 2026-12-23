@@ -14,11 +14,16 @@ const envio = await correo.enviar({ para, asunto, html, texto, llave: id });
 - **Sin la llave o sin el remitente está apagado.** No se cae y no manda nada:
   `encendido` es falso y `enviar` responde `apagado`. Se puede publicar antes de
   contratar.
-- **Repetir no manda dos.** Cada correo lleva su `llave`. Resend la recuerda 24
-  horas: pasado ese tiempo, el mismo correo saldría otra vez. La llave nunca
-  lleva un dato de la persona.
+- **Repetir no manda dos, durante 24 horas.** Cada correo lleva su `llave` y
+  Resend la recuerda ese tiempo (`VIGENCIA_DE_LA_LLAVE_MS`). Quien reintenta por
+  más de un día no repite un `sin_respuesta` vencido: llegarían dos. La llave
+  nunca lleva un dato de la persona.
 - **Nunca lanza.** Lo que sale mal vuelve con su motivo y con `sePuedeRepetir`.
-  `sin_respuesta` quiere decir que no se sabe: puede haber salido.
+  `sin_respuesta` quiere decir que no se sabe: puede haber salido. `llave_usada`,
+  que con esa llave ya salió uno con otro contenido.
+- **Una llave de Resend mal pegada es `sin_permiso`,** no culpa del correo: se
+  repite al corregirla. Un remitente mal escrito no se distingue de una dirección
+  mala, y vuelve como `rechazado`: revíselo antes de encender.
 - **Espera 5 segundos** (`ESPERA_MAXIMA_MS`), porque del otro lado alguien mira
   la pantalla.
 - **Lo que falla no trae la dirección de la persona ni la llave,** tampoco el
@@ -46,7 +51,9 @@ del iPhone, que es la T44 de R47.
 
 `correoFalso()`, de `@coddvisor/correo/pruebas`, guarda lo que se mandó en vez de
 mandarlo, se porta como Resend con la llave y falla como se le pida con
-`fallaCon`. No está en la puerta de producción a propósito.
+`fallaCon`. Con `sin_respuesta` el correo sale igual, que es el peor caso. Solo lo
+importan las pruebas: lo frena `nadie-importa-el-correo-falso`, en
+`.dependency-cruiser.cjs`.
 
 El seguimiento de aperturas y de clics no se elige aquí: es del dominio, en
 Resend, y va apagado.

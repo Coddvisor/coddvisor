@@ -4,6 +4,7 @@
 // /docs/dashboard/emails/idempotency-keys).
 import { assert, describe, it, vi } from "vitest";
 import { type CorreoPorEnviar, crearCorreo, ESPERA_MAXIMA_MS } from "../publico.ts";
+import { LLAVES_MALAS } from "./apoyo.ts";
 
 const CORREO: CorreoPorEnviar = {
   para: "persona@example.com",
@@ -34,8 +35,8 @@ const json = (estado: number, cuerpo: unknown) =>
     status: estado,
     headers: { "content-type": "application/json" },
   });
-const falla = (estado: number, name: string) =>
-  json(estado, { statusCode: estado, name, message: "no lo repita: persona@example.com" });
+const falla = (estado: number, name: string, message = "no lo repita: persona@example.com") =>
+  json(estado, { statusCode: estado, name, message });
 
 describe("mandar un correo por Resend", () => {
   it("RF-TAL-55: manda la llave de idempotencia, el remitente y las dos versiones", async () => {
@@ -109,15 +110,17 @@ describe("mandar un correo por Resend", () => {
     [429, "monthly_quota_exceeded", "sin_cupo", true],
     [429, "rate_limit_exceeded", "muy_seguido", true],
     [409, "concurrent_idempotent_requests", "sin_respuesta", true],
-    // La misma llave con otro contenido: repetirlo da lo mismo.
-    [409, "invalid_idempotent_request", "fallo", false],
+    // La misma llave con otro contenido: uno anterior ya se recibió.
+    [409, "invalid_idempotent_request", "llave_usada", false],
+    [409, "resource_locked", "fallo", true],
     [400, "validation_error", "rechazado", false],
     [422, "missing_required_field", "rechazado", false],
     // La llave o el dominio están mal: sale cuando alguien lo corrige.
     [401, "missing_api_key", "sin_permiso", true],
     [403, "suspended_api_key", "sin_permiso", true],
-    [500, "application_error", "fallo", true],
-    [503, "service_unavailable", "fallo", true],
+    // Se cayó de su lado: no se sabe si alcanzó a salir.
+    [500, "application_error", "sin_respuesta", true],
+    [503, "service_unavailable", "sin_respuesta", true],
   ] as const;
   it.each(CASOS)("RF-TAL-55: %s %s es «%s»", async (estado, codigo, motivo, sePuedeRepetir) => {
     const { correo } = resend(() => falla(estado, codigo));
@@ -143,14 +146,41 @@ describe("mandar un correo por Resend", () => {
     }
   });
 
-  it("RF-TAL-55: un 200 sin su número no se da por enviado", async () => {
-    const { correo } = resend(() => json(200, {}));
-    assert.deepInclude(await correo.enviar(CORREO), { salio: false, motivo: "fallo" });
+  it("RF-TAL-55: si no se sabe si salió, lo dice", async () => {
+    const dudosas = [
+      () => json(200, {}),
+      () => new Response("<html>Bad gateway</html>", { status: 502 }),
+      () => new Response("", { status: 504 }),
+    ];
+    for (const responder of dudosas)
+      assert.deepInclude(await resend(responder).correo.enviar(CORREO), {
+        salio: false,
+        motivo: "sin_respuesta",
+        sePuedeRepetir: true,
+      });
   });
 
-  it("RF-TAL-55: una llave de idempotencia que Resend no acepta no sale", async () => {
+  it("RF-TAL-55: una llave de Resend mal pegada no culpa al correo: se repite al corregirla", async () => {
+    const { correo } = resend(() => falla(400, "validation_error", "API key is invalid"));
+    assert.deepInclude(await correo.enviar(CORREO), {
+      motivo: "sin_permiso",
+      sePuedeRepetir: true,
+    });
+    // Con un salto de línea en medio no cabe en un encabezado: ni se intenta.
+    const roto = crearCorreo({
+      ...OPCIONES,
+      llave: "re_de\nprueba",
+      fetch: () => {
+        throw new Error("salió a internet con una llave rota");
+      },
+    });
+    assert.isFalse(roto.encendido);
+    assert.deepInclude(await roto.enviar(CORREO), { motivo: "sin_permiso", sePuedeRepetir: true });
+  });
+
+  it("RF-TAL-55: una llave de idempotencia que no cabe en un encabezado no sale", async () => {
     const { correo, pedidos } = resend(() => json(200, { id: "x" }));
-    for (const llave of ["", "a".repeat(257)])
+    for (const llave of LLAVES_MALAS)
       assert.deepInclude(await correo.enviar({ ...CORREO, llave }), {
         salio: false,
         motivo: "rechazado",

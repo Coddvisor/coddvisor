@@ -3,6 +3,7 @@
 import { assert, describe, it } from "vitest";
 import { correoFalso } from "../falso.ts";
 import { type CorreoPorEnviar, crearCorreo } from "../publico.ts";
+import { LLAVES_MALAS } from "./apoyo.ts";
 
 const CORREO: CorreoPorEnviar = {
   para: "persona@example.com",
@@ -49,17 +50,40 @@ describe("el correo falso", () => {
     await correo.enviar(CORREO);
     assert.deepInclude(await correo.enviar({ ...CORREO, asunto: "Otro" }), {
       salio: false,
-      motivo: "fallo",
+      motivo: "llave_usada",
       sePuedeRepetir: false,
     });
     assert.equal(correo.enviados.length, 1);
   });
   it("RF-TAL-55: falla como se le pida, y vuelve a andar", async () => {
     const correo = correoFalso();
-    correo.fallaCon("sin_respuesta");
-    assert.deepInclude(await correo.enviar(CORREO), { salio: false, motivo: "sin_respuesta" });
+    correo.fallaCon("sin_cupo");
+    assert.deepInclude(await correo.enviar(CORREO), { salio: false, motivo: "sin_cupo" });
+    assert.deepInclude(await correo.enviar(CORREO), { salio: false, motivo: "sin_cupo" });
     assert.deepEqual(correo.enviados, []);
     correo.fallaCon(null);
     assert.isTrue((await correo.enviar(CORREO)).salio);
+  });
+  it("RF-TAL-55: sin respuesta, el correo pudo salir: repetir con otra llave manda dos", async () => {
+    const bien = correoFalso();
+    bien.fallaCon("sin_respuesta", 1);
+    assert.deepInclude(await bien.enviar(CORREO), { salio: false, motivo: "sin_respuesta" });
+    assert.isTrue((await bien.enviar(CORREO)).salio, "la segunda vez ya anda");
+    assert.equal(bien.enviados.length, 1);
+
+    const mal = correoFalso();
+    mal.fallaCon("sin_respuesta", 1);
+    await mal.enviar(CORREO);
+    await mal.enviar({ ...CORREO, llave: "otra-llave" });
+    assert.equal(mal.enviados.length, 2, "quien estrena una llave manda dos, y su prueba lo ve");
+  });
+  it("RF-TAL-55: rechaza las mismas llaves que el de verdad", async () => {
+    const correo = correoFalso();
+    for (const llave of LLAVES_MALAS)
+      assert.deepInclude(await correo.enviar({ ...CORREO, llave }), {
+        salio: false,
+        motivo: "rechazado",
+      });
+    assert.deepEqual(correo.enviados, []);
   });
 });
