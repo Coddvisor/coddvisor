@@ -40,10 +40,10 @@ pantalla.
 - [x] T9 Multiplicar un `Dinero` por una fracción exacta, con el redondeo a la
   vista. Cumple: RF-TAL-03.
   Hecho cuando: pasan sus límites, también en una moneda sin decimales. (hecha por FA, 2026-12-23)
-- [ ] T10 El mínimo de una opción como función pura. Necesita: T9. Cumple:
+- [x] T10 El mínimo de una opción como función pura. Necesita: T9. Cumple:
   RF-TAL-03.
   Hecho cuando: a 40 horas en 5 días, S/ 5.97 la hora queda debajo y S/ 5.98
-  no; y pasan los otros límites de RF-TAL-03.
+  no; y pasan los otros límites de RF-TAL-03. (hecha por FA, 2026-12-23)
 - [ ] T11 La ruta `para-publicar` con las publicaciones del mes, los días y el
   permiso por local. Las pruebas primero. Cumple: RF-TAL-05.
   Hecho cuando: con 1 de 3 usadas quedan 2, quien no publica recibe 403 y un
