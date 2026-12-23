@@ -64,6 +64,7 @@ Del negocio:
 | `empleo.pregunta_del_aviso` | `negocio` | Las preguntas del aviso, solo del catálogo de preguntas permitidas |
 | `empleo.publicacion_usada` | `libro` | Una fila por publicación o renovación, con su fecha y su plan |
 | `empleo.lectura_del_dia` | `negocio` | El cupo de lecturas: única por negocio y día, y es la fila que se traba al leer |
+| `empleo.terminos_aceptados_por_negocio` | `libro` | La parte de los términos que aceptó el negocio, con quién y cuándo: una por versión, y vale para todos sus integrantes (desde R21) |
 
 De la persona (clase `persona`):
 
@@ -78,6 +79,7 @@ De la persona (clase `persona`):
 | `empleo.silencio` | Si la persona silenció una conversación. El negocio no lo sabe |
 | `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
+| `empleo.terminos_aceptados` | La parte de los términos que aceptó cada persona, y cuándo: una por versión. Al olvidarla queda sin su cuenta y eliminada (desde R21) |
 | `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
 
 Del plano de control:
@@ -104,8 +106,9 @@ Lo público (clase `comun`, con un rol de solo lectura):
 | `empleo.aviso_publicado` | La cara pública: sin la dirección exacta y sin el negocio. Con su país, su distrito, su oficio, su fecha y un índice de texto en español sin tildes |
 
 Catálogos: `empleo.transicion`, `empleo.motivo` (lista cerrada),
-`empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida` y
-`empleo.consentimiento_version` (el texto, con vigencia).
+`empleo.unidad_de_pago`, `empleo.oficio`, `empleo.pregunta_permitida`,
+`empleo.consentimiento_version` (el texto, con vigencia) y
+`empleo.terminos_version` (los términos, por parte y por país, con vigencia).
 
 Quedan fuera de la ola: las notas del negocio, las opiniones, los sellos, la
 relación laboral, el descarte anticipado, el primer día y el CV.
@@ -240,6 +243,12 @@ Persona: `GET` y `PUT /api/talento/perfil`, `POST /api/talento/postulaciones`,
 `GET /api/talento/mis-postulaciones`, `GET /api/talento/mis-postulaciones/{id}`,
 `POST /api/talento/mis-postulaciones/{id}/retirar` y
 `POST /api/talento/olvidarme`.
+
+Términos (R21): `GET /api/talento/terminos?pais=` y
+`POST /api/talento/terminos/aceptar`, de la persona; lo mismo bajo
+`/api/talento/negocio/terminos`, de quien puede publicar por el negocio
+abierto. Qué versión rige se lee sin cuenta en los catálogos públicos
+(`terminos`).
 
 Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/leer` (con `op_id`; anota la vista),
@@ -728,6 +737,33 @@ T3 (lo que la base cuida del ciclo), que espera una decisión.
 - **Una puerta nueva se revisa.** `todas-las-puertas-del-negocio.test.ts` saca
   del catálogo de la base toda función que la aplicación llama con un id, o
   que lee postulaciones, mensajes o entrevistas, y falla si nadie la revisó.
+
+## Los términos, aceptados (R21, 23-dic-2026)
+
+Plan: `../talento/rondas/r21-la-apertura/`, filas 4 a 9 y decisiones 6 a 9
+(RF-TAL-34). Está la base y sus rutas. Faltan las páginas, las casillas y los
+textos del abogado.
+
+- **Todavía no frena a nadie.** El freno existe (`empleo.exigir_terminos`) y
+  nadie lo llama: sin una versión que aceptar, nadie podría postular ni
+  publicar. Lo encienden, en la misma solicitud, los textos del abogado (T99,
+  T101 y T102).
+- **Dos partes, cada una con su serie por país.** La de quien busca trabajo la
+  acepta cada persona; la del negocio, una vez, quien puede publicar por él.
+- **Una versión no cambia.** Toda corrección es una versión nueva, que sigue
+  en número y rige después de todas las anteriores. Dice si es de fondo. La
+  primera lo es siempre.
+- **Qué se vuelve a pedir.** Solo un cambio de fondo que ya rige. Lo decide un
+  solo lugar, `empleo.terminos_al_dia`: lo usan el freno y lo que lee la
+  pantalla, así la casilla y el rechazo no dicen cosas distintas.
+- **Cuándo aceptó lo pone la base** (`creado_en`), y del negocio, también
+  quién (`creado_por`). La respuesta no dice quién aceptó por el negocio.
+- **Qué responde.** Falta aceptar, CV193 (`talento.errores.faltan_terminos`);
+  la versión que se acepta ya no rige, CV194
+  (`talento.errores.terminos_cambiaron`). Los dos dicen en el detalle la que
+  rige. Sin ninguna, 503.
+- **Aceptar otra vez no escribe nada.** Responde la misma aceptación. El mismo
+  `op_id`, repetido cuando esa versión ya no rige, responde lo que hizo.
 
 ## Lo que no hace
 
