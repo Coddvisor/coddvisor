@@ -106,7 +106,7 @@ const loQueDice = (page: Page) =>
 
 // Una medida que no viera nada dejaría pasar cualquier armado: aquí se le muestra una página bien hecha, que no
 // tiene faltas, y una mal hecha, que las tiene todas.
-test("EX-08, EX-10, EX-18: las medidas ven lo que está mal armado, y solo eso", async ({
+test("EX-08, EX-10, EX-18, RF-TAL-19: las medidas ven lo que está mal armado, y solo eso", async ({
   page,
 }) => {
   await aLoAncho(page, COMPUTADORA);

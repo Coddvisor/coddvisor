@@ -721,7 +721,7 @@ test("RF-TAL-07, EX-17: en la vista previa manda el nombre, y lo que la explica 
     await expect(vista(page)).toContainText(nota);
 });
 
-test("EX-08, EX-18: en el teléfono, la vista previa y el botón se separan de los campos como un campo de otro, y su rótulo pesa como el de un campo", async ({
+test("RF-TAL-02, EX-08, EX-18: en el teléfono, la vista previa y el botón se separan de los campos como un campo de otro, y su rótulo pesa como el de un campo", async ({
   page,
 }) => {
   await entrarComo(page, perfilDe(PERSONAS.registroEnElTelefono));
