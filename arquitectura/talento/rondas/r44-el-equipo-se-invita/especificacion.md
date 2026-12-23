@@ -299,3 +299,5 @@ Ninguna.
 - ¿Qué es «la primera entrega» para encender? Las cinco primeras solicitudes de su
   plan, que cierran el hueco. Las otras dos (recuperar la app desde el panel, y los
   plazos) llegan después. FA, 2026-12-23.
+- (Cambio del 23-dic-2026, R47.) Desde que se entre también con un código al correo,
+  la invitación al equipo se sigue aceptando solo con Google, como el panel.

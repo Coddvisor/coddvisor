@@ -164,6 +164,12 @@ La 4 va aparte porque `.github/workflows/` no puede ir con código (`PROTEGIDOS`
 - **Su T19** pone un flujo, que va en su propia solicitud. Ya se anotó en sus tareas.
 - **Su T45** recorre también la lista `PUERTAS_QUE_DAN_ACCESO`.
 
+### Para no chocar con R47, «Entrar con el correo y un código»
+
+- **Probar quién es sin Google.** R47 deja que nazca una cuenta con un código al correo. Esa persona prueba quién es con otro código, pedido solo para eso: el de entrar no sirve. Lo suma la que llegue segunda: esta función en T17, si R47 ya está en `main`; si no, R47 en su solicitud 3. Sin eso, quien no usa Google no podría preparar su app ni sumar gente.
+- **`portero.abrir_equipo_de`** la cambian las dos: R47 exige haber entrado con Google, y nuestra T47, que otra persona haya confirmado la app. La que llegue segunda conserva las dos condiciones.
+- **`modulos/identidad/servidor/autenticacion.ts` y `vigia.ts`** también los tocan las dos. Cada una suma lo suyo, y corre las pruebas de la otra.
+
 ## Pruebas
 
 Cada una nombra RF-NEG-15. «Base» es `paquetes/base/pruebas/`; «Identidad», `modulos/identidad/pruebas/`; «Servidor», `aplicaciones/servidor/pruebas/`; «Carreras», su carpeta `carreras/`; «Web», `aplicaciones/talento/pruebas-e2e/`.

@@ -49,7 +49,8 @@ invitaciones del equipo.
 
 - [ ] T16 Los ganchos de Better Auth. Necesita: T15. Cumple: RF-NEG-15. Hecho cuando: con el
   Google falso nace una sesión nueva con su prueba y la de antes queda cerrada.
-- [ ] T17 Otro Google con y sin cuenta, Google caído y cancelar. Necesita: T16. Cumple:
+- [ ] T17 Otro Google con y sin cuenta, Google caído y cancelar. Si R47 ya está en `main`,
+  también probar quién es con un código al correo pedido para eso. Necesita: T16. Cumple:
   RF-NEG-15. Hecho cuando: en los cuatro la dueña sigue en su cuenta y no nace ninguna otra.
 - [ ] T18 Ordenar: las rutas del segundo paso en su archivo, y un solo lugar que revisa el
   código. Necesita: T15. Cumple: RF-NEG-15. Hecho cuando: las pruebas de hoy pasan sin tocarlas.
@@ -68,7 +69,8 @@ invitaciones del equipo.
   arma a mano y cada fecha sale completa.
 - [ ] T25 `Marco` suma el hueco `aviso`, con su historia. Cumple: RF-NEG-15, RNF-USA-01. Hecho
   cuando: se ve a 375 px en claro y oscuro.
-- [ ] T26 Ordenar: una sola pieza para preparar la app y dar el código. Cumple: RF-NEG-15. Hecho
+- [ ] T26 Ordenar: una sola pieza para preparar la app y dar el código, a partir de
+  `preparar-de-nuevo.tsx` si Coddvisor/coddvisor#741 ya está en `main`. Cumple: RF-NEG-15. Hecho
   cuando: las pruebas de punta a punta de hoy pasan sin tocarlas.
 - [ ] T27 Preparar con Google, en «Su equipo» y en el panel. Necesita: T19, T24, T26. Cumple:
   RF-NEG-15, RF-TAL-18, RF-TAL-06. Hecho cuando: vuelve al mismo lugar y sigue, también desde
@@ -132,7 +134,8 @@ invitaciones del equipo.
 
 - [ ] T47 `portero.abrir_equipo_de` pide la confirmación, sin un caso y con un código dado
   después de la app. Necesita: T46. Cumple: RF-NEG-15, RF-TAL-06, RF-TAL-25. Hecho cuando: una
-  app sin confirmar no abre, por más tiempo que pase.
+  app sin confirmar no abre, por más tiempo que pase, y sigue pidiendo Google si R47 ya lo
+  exige.
 - [ ] T48 El panel dice qué falta y quién lo da, y la revisión adversaria. Necesita: T47.
   Cumple: RF-NEG-15, EX-04, RF-TAL-06. Hecho cuando: pasa el recorrido de una persona nueva.
 
