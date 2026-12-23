@@ -41,10 +41,16 @@ en `paquetes/base/foto/empleo.sql`:
 | Con el aviso cerrado, el negocio lee la copia y escribe, y la entrevista aceptada sigue aceptada. El celular ya no se entrega | `empleo.leer_postulaciones`, `empleo.escribir_mensaje_del_negocio` y `empleo.contacto_de_postulacion` |
 | El equipo lee el texto de ahora, no el que se reportó. Un negocio cierra, borra la frase por la que lo reportaron, y el equipo lee un aviso limpio | `empleo.leer_caso` y `empleo.guardar_aviso` |
 | El orden cambia el resultado: si el negocio cierra después del retiro, el aviso pasa de «rechazado» a «cerrado». El corte se mantiene | `empleo.cerrar_aviso` |
+| El reporte de quien postuló se anota con el texto de ese día, no con el que ella aceptó. Un negocio cierra, limpia el aviso y lo vuelve a publicar, y lo que Rosa reporta después parece hablar del aviso limpio | `empleo.reportar_desde_postulacion` y `empleo.anotar_reporte` |
+| Pasado el tope de reportes del día, el reporte solo se cuenta y no guarda de qué texto habla | `empleo.anotar_reporte` |
 | Un reporte a un aviso ya retirado puede abrir otro caso, que tampoco se puede retirar | `empleo.anotar_reporte`, si el retiro fue sobre una versión posterior a la reportada |
 
 Un aviso **vencido** no tiene este problema: el equipo ya lo puede retirar, y
 el corte vale igual.
+
+Cuando R8 termine de construirse (`../r8-cerrar-un-aviso/plan.md`, decisión
+6), el negocio que cierra también podrá proponerle otra entrevista a quien
+está en «Me interesa» y recibir su celular. Sin esta ronda, la laguna crece.
 
 Las trece preguntas de la brújula (sección 20):
 
@@ -74,8 +80,9 @@ Las trece preguntas de la brújula (sección 20):
 
 1. **El reporte manda, no el cierre.** Mientras un reporte esté pendiente, el
    equipo puede retirar el aviso si alguna vez salió al público, esté como
-   esté: a la vista, pausado, vencido, cerrado o corrigiéndose. También si el
-   reporte llegó después del cierre.
+   esté: a la vista, pausado, vencido, cerrado, corrigiéndose, esperando al
+   equipo o no aprobado al volver. También si el reporte llegó después del
+   cierre.
 2. **Retirar un aviso cerrado hace lo mismo que retirar uno a la vista.** Es
    el corte de R28, para siempre, sobre todo lo enviado hasta la última
    versión que salió al público. Las entrevistas que no pasaron se cancelan
@@ -85,9 +92,12 @@ Las trece preguntas de la brújula (sección 20):
    le deja saber que hay un reporte: ni una negativa ni un texto distinto.
 4. **El equipo decide sobre lo que se reportó.** El caso dice cómo está el
    aviso («El negocio ya cerró este aviso. Lo puede retirar igual.») y muestra
-   el texto que estaba a la vista cuando lo reportaron. Si se reportaron
-   varias versiones, muestra cada una; si el negocio lo cambió después, lo
-   dice. Con el aviso cerrado, desestimar no promete «sigue a la vista»
+   el texto que estaba a la vista cuando lo reportaron. Si reporta quien
+   postuló, muestra también el que ella aceptó al postular, aunque el negocio
+   ya hubiera publicado otro. Si se reportaron varias versiones, muestra cada
+   una, también las de los reportes que solo se contaron por pasar el tope del
+   día; si el negocio lo cambió después, lo dice. Nada de eso dice quién
+   reportó. Con el aviso cerrado, desestimar no promete «sigue a la vista»
    (segunda duda).
 5. **Mientras el equipo decide, todo sigue como hoy** (primera duda).
 
@@ -99,10 +109,14 @@ Cada caso, con su resultado:
 | Cerrado, y el reporte llega después | Igual |
 | Cerrado, corregido y otra vez a la vista | Retirar baja la versión nueva y corta también lo enviado a la anterior. Ya funciona así |
 | Cerrado, corregido y esperando al equipo | Retirar termina también esa espera. No queda un caso que nadie pueda resolver |
+| Retirado, corregido y esperando al equipo, y el negocio lo cierra | Se cierra, como hoy, y deja de esperar. Lo de antes sigue cortado, y publicarlo otra vez vuelve a esperar al equipo |
 | Vencido | Se retira, como hoy |
 | Ya retirado, y llega otro reporte | Se suma al caso que lo retiró. No abre otro ni pide retirarlo dos veces |
 | Retirado, aprobado y otra vez a la vista | Un reporte nuevo abre un caso nuevo. Lo de antes sigue cortado |
 | Dos reportes del mismo aviso | Un solo caso y una sola decisión. Si dos personas del equipo deciden distinto a la vez, vale la primera y la otra lee que ya se resolvió, como hoy |
+| Rosa reportó y además bloqueó al negocio | El equipo decide igual. Lo que el bloqueo ya cortó sigue cortado, y la entrevista que ella canceló queda cancelada por ella |
+| Quien reportó pide que la olviden antes de la decisión | El reporte sigue pendiente, sin decir quién fue, y el equipo retira o desestima |
+| Cerrado, y el equipo pausa al negocio (RF-TAL-35, sin construir) | La pausa no resuelve el reporte: se retira igual, y activar al negocio no devuelve lo cortado |
 | El reporte se desestima | Al negocio no se le devuelve nada, porque nunca se le quitó nada: el corte nace solo con el retiro. El aviso cerrado sigue cerrado |
 | Desestimado, y llega un reporte más grave | Abre otro caso, como hoy, y ese sí se puede retirar aunque el aviso esté cerrado |
 
@@ -112,13 +126,21 @@ Cada caso, con su resultado:
      «Nuestro equipo retiró este aviso. Ya no hace falta cerrarlo.»
 
    En los dos órdenes, el aviso queda retirado con su motivo, el corte alcanza
-   las mismas postulaciones, las mismas entrevistas quedan canceladas por
-   Coddvisor y quienes postularon leen lo mismo. Repetir cualquiera de los dos
-   pedidos no cambia nada. Vale igual si, en vez de cerrar, el negocio corrige
-   o vuelve a publicar en ese instante: nada queda a la vista sin que el
-   equipo lo apruebe.
+   las mismas postulaciones y las mismas entrevistas quedan canceladas por
+   Coddvisor. Repetir cualquiera de los dos pedidos no cambia nada.
 
-**Lo que ve cada uno.** Son los textos de R28 y los de hoy:
+   Con R8 construida, una sola cosa dependerá del orden: si el cierre porque
+   ya terminó llegó primero, quien no tenía respuesta ya leyó «El aviso se
+   cerró» y recuperó su cupo, y el retiro no se lo quita, porque lo que se leyó
+   cerrado queda cerrado (RF-TAL-23). Si el retiro llegó primero, su cupo se
+   libera a los 10 días, como en todo retiro (R28).
+
+   Si en ese instante el negocio corrige o vuelve a publicar, también gana el
+   retiro: el aviso queda retirado, nada queda a la vista y se corta todo lo
+   enviado. Si publicar llegó primero, la publicación que gastó queda gastada,
+   como en todo retiro.
+
+**Lo que ve cada uno.** Son los textos de R28 y los de hoy, más el del punto 6:
 
 - **El negocio,** al abrir una postulación: «Nuestro equipo retiró este aviso.
   Sus postulaciones ya no se pueden abrir.» En Mis avisos, el motivo.
@@ -139,6 +161,8 @@ Cada caso, con su resultado:
   posterior al retiro.
 - Dos retiros del mismo aviso sin una vuelta aprobada entre ellos: hoy cada
   retiro pide su propia aprobación, y el segundo lo dejaría trabado.
+- Un reporte pendiente de un aviso ya retirado que no volvió a la vista: no
+  habría nada que retirar.
 - Un aviso retirado que todavía espera al equipo por un caso de antes, o que
   sigue con su plazo para corregir.
 
@@ -172,7 +196,9 @@ La regla y sus casos están en `../../RF-TAL.md`.
   local olvidado.
 - **El pase del negocio** (RF-TAL-38, R27, sin aprobar): la dueña nueva sigue
   sin recibir lo que la gente envió antes. Un reporte pendiente de un aviso
-  cerrado no se pierde con el pase. Cómo se juntan lo dice el plan de R27.
+  cerrado no se pierde con el pase. Pero el pase retira cada aviso, así que no
+  puede dejar un aviso retirado con su reporte por resolver. Cómo se juntan lo
+  dice el plan de R27.
 - **Los números y las listas** (RF-TAL-39 y RF-TAL-40, R30 y R31): cuentan lo
   mismo que la lista, así que lo cortado sale de los dos a la vez. Nada
   distingue antes de la decisión un aviso reportado de otro.
@@ -187,7 +213,8 @@ La regla y sus casos están en `../../RF-TAL.md`.
 - **Retirar un aviso cerrado sin ningún reporte.** El equipo no revisa por su
   cuenta lo que nadie reportó.
 - **Los otros avisos del mismo negocio.** De eso se ocupa pausar el negocio
-  (RF-TAL-35).
+  (RF-TAL-35), que todavía no está construido: hasta entonces, el equipo retira
+  aviso por aviso, y solo los que tienen un reporte.
 - **Deshacer un retiro.** R28 decidió que el corte es para siempre.
 - **Cambiar lo que Mis avisos dice de un retirado** («No publicado»), aunque
   sí se publicó: es igual para todo retiro.
@@ -201,9 +228,13 @@ La regla y sus casos están en `../../RF-TAL.md`.
 - Lo mismo pasa si el reporte llega después del cierre.
 - El negocio cierra y borra la frase reportada, y el equipo la sigue leyendo
   en el caso. Si lo vuelve a publicar corregido, el equipo ve que cambió.
+- El negocio cierra, borra la frase y vuelve a publicar; recién entonces Rosa
+  reporta desde Mis postulaciones, y el equipo lee el texto que ella aceptó y
+  el de ahora. Lo mismo si su reporte llegó pasado el tope del día.
 - Cerrar y retirar en el mismo instante, en los dos órdenes, sobre PostgreSQL
-  con dos conexiones: el resultado es idéntico. Lo mismo al corregir y al
-  volver a publicar.
+  con dos conexiones: el aviso, el corte y las entrevistas quedan idénticos. Al
+  corregir y al volver a publicar, el aviso queda retirado, nada queda a la
+  vista y todo lo enviado queda cortado, en los dos órdenes.
 - Desestimar el reporte de un aviso cerrado no cambia nada de lo que el
   negocio lee.
 - Un aviso retirado estando cerrado vuelve a publicarse y espera al equipo.
@@ -221,8 +252,10 @@ La regla y sus casos están en `../../RF-TAL.md`.
    mientras el equipo todavía no decide?
    **a) Lo mismo que hoy (Recomendado).** Ganas: un reporte falso no le corta
    nada a un negocio honesto, y nadie descubre que lo reportaron. Pagas: hasta
-   que el equipo decida, el negocio reportado sigue escribiendo; «posible
-   trata» va primero en la cola, pero nada asegura cuánto tarda.
+   que el equipo decida, el negocio reportado sigue escribiendo, y con R8
+   construida también puede recibir el celular; «posible trata» va primero en
+   la cola, pero nada asegura cuánto tarda. Mientras tanto Rosa puede
+   bloquearlo, que lo corta al instante, pero reportar no se lo dice.
    **b) Cortar al cerrar, si hay un reporte de posible trata, y devolver el
    acceso si se desestima.** Ganas: nadie gana tiempo cerrando. Pagas: el
    negocio nota el corte y sabe que lo reportaron, y un solo reporte falso le

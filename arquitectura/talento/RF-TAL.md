@@ -952,12 +952,14 @@ vuelva a publicarse. (Cambio del 20-dic-2026, R28, aprobado por FA el
 22-dic-2026: antes, retirar no cortaba lo que el negocio leía ni su
 conversación.) El equipo puede retirar un aviso con un reporte pendiente
 aunque el negocio ya lo haya cerrado, haya vencido o se esté corrigiendo, y
-retirarlo corta lo mismo. El caso le muestra el texto que se reportó, aunque
-el negocio lo haya cambiado después, y dice cómo está el aviso ahora. Un
+retirarlo corta lo mismo. El caso le muestra el texto que se reportó, y si
+reporta quien postuló, también el que aceptó al postular, aunque el negocio lo
+haya cambiado después, y dice cómo está el aviso ahora. Un
 reporte a un aviso ya retirado se suma al caso que lo retiró. (Cambio del
 22-dic-2026, R34, a aprobar por la fundadora: antes, un aviso cerrado solo se
 podía desestimar, y cerrar a tiempo evitaba el corte.) Si el negocio vuelve a
-publicar un aviso retirado, espera otra vez al equipo, como un primer aviso. «Posible trata» va primero en la cola.
+publicar un aviso retirado, espera otra vez al equipo, como un primer aviso.
+«Posible trata» va primero en la cola.
 Nunca se guarda la IP ni se dice al negocio ni al equipo quién reportó.
 Reportar no deja marca en el aviso ni en nada que lea el negocio. El caso
 queda escrito con lo que pasó: desestimado, o retirado por el equipo, que no
@@ -1041,12 +1043,15 @@ dirección aparte.)
   del cierre, cuando el equipo lo retira, entonces el corte y la cancelación de
   sus entrevistas son los mismos que con el aviso a la vista.
 - Dado un aviso reportado que el negocio cierra en el mismo instante en que el
-  equipo lo retira, entonces queda retirado, con el mismo resultado en los dos
-  órdenes.
+  equipo lo retira, entonces queda retirado, con el mismo corte y las mismas
+  entrevistas canceladas en los dos órdenes.
 - Dado un aviso reportado que el negocio cerró, cuando el equipo desestima el
   reporte, entonces nada cambia para el negocio.
 - Dado un aviso que el negocio cambió después del reporte, cuando el equipo
   abre el caso, entonces lee el texto que se reportó y que después cambió.
+- Dado un aviso que el negocio corrigió y volvió a publicar, cuando quien
+  postuló al texto de antes lo reporta desde Mis postulaciones, entonces el
+  equipo lee el texto que esa persona aceptó y el de ahora, sin saber quién es.
 - Dado un aviso retirado que no volvió a publicarse, cuando llega otro reporte,
   entonces se suma al caso que lo retiró y no abre otro.
 - Dado un aviso con un reporte pendiente, cuando el negocio lo cierra, entonces
@@ -1259,7 +1264,8 @@ vez.
   vale lo que llegó primero.
 - Cerrar no evita ni deshace un retiro del equipo (RF-TAL-17): un aviso
   retirado sigue retirado aunque el negocio lo cierre, y retirarlo termina su
-  plazo para corregir. (Cambio del 22-dic-2026, R34, a aprobar por la
+  plazo para corregir. Quien ya había leído «El aviso se cerró» lo sigue
+  leyendo. (Cambio del 22-dic-2026, R34, a aprobar por la
   fundadora: antes, la regla no lo decía.)
 
 Cambia tres reglas de R4 para quien sigue en Me interesa en un aviso cerrado o
