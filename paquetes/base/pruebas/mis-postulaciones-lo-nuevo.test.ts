@@ -3,7 +3,7 @@
 // Corre sobre PGlite, una conexión.
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
-import { baseMigrada } from "./apoyo.ts";
+import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
   bloquear,
@@ -14,6 +14,8 @@ import {
   equipo,
   postulacionCon,
   proponer,
+  responder,
+  retirarAviso,
   sembrarTalento,
 } from "./talento.ts";
 
@@ -130,4 +132,40 @@ describe("RF-TAL-09: la lista dice la entrevista y el último mensaje sin abrir 
     await bloquear(db, bloqueada.cuenta, bloqueada.id);
     assert.isNull((await enLaLista(bloqueada)).ultimo_mensaje_de);
   });
+
+  // Sin conversación abierta, la marca no tendría cómo apagarse: la persona ya no puede contestar.
+  it.each([
+    [
+      "Esta vez no",
+      "CV074",
+      (c: Caso) =>
+        enNegocio(db, c.g, () =>
+          responder(db, c.id, "esta_vez_no", "otra_persona"),
+        ) as Promise<unknown>,
+    ],
+    [
+      "Para la próxima",
+      "CV074",
+      (c: Caso) =>
+        enNegocio(db, c.g, () => responder(db, c.id, "para_la_proxima")) as Promise<unknown>,
+    ],
+    [
+      "el equipo retiró el aviso",
+      "CV175",
+      (c: Caso) => retirarAviso(db, t, c.aviso) as Promise<unknown>,
+    ],
+  ] as const)(
+    "RF-TAL-09: con la conversación cerrada (%s) no marca el último mensaje",
+    async (_, codigo, cerrar) => {
+      const c = await postulacionCon(db, t);
+      await escribeNegocio(c);
+      assert.strictEqual((await enLaLista(c)).ultimo_mensaje_de, "negocio", "control");
+      await cerrar(c);
+      const alEscribir = await enPersona(db, c.cuenta, () =>
+        codigoDeError(db, "select empleo.escribir_mi_mensaje($1, $2, 'Hola')", [op(), c.id]),
+      );
+      assert.strictEqual(alEscribir, codigo, "la persona ya no puede escribir");
+      assert.isNull((await enLaLista(c)).ultimo_mensaje_de);
+    },
+  );
 });

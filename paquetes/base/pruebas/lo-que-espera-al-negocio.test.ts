@@ -209,4 +209,36 @@ describe("RF-TAL-39: el negocio ve qué espera su respuesta", () => {
     const ajeno = await negocioNuevo(db);
     assert.deepStrictEqual(await loQueEspera(ajeno, [c.aviso]), {});
   });
+
+  it("RF-TAL-39: quien publica en el local pero no revisa postulantes no recibe ningún número", async () => {
+    const { g, aviso } = await avisoCon(1);
+    const encargado = await integrante(db, g, "encargado");
+    const contados = async () => Object.keys(await loQueEspera(g, [aviso], encargado)).length;
+    assert.strictEqual(await contados(), 1, "control: el encargado revisa");
+    const poner = (estado: string) =>
+      db.query(
+        `update identidad.permiso_de_rol set estado = $1
+           where rol_codigo = 'encargado' and permiso_codigo = 'talento.revisar_postulantes'`,
+        [estado],
+      );
+    await poner("inactivo");
+    try {
+      const publica = await enNegocio(
+        db,
+        g,
+        async () =>
+          (
+            await db.query<{ ok: boolean }>(
+              "select identidad.tiene_permiso('talento.publicar_avisos', $1) as ok",
+              [g.local],
+            )
+          ).rows[0]?.ok,
+        encargado,
+      );
+      assert.isTrue(publica, "control: sigue publicando");
+      assert.strictEqual(await contados(), 0);
+    } finally {
+      await poner("activo");
+    }
+  });
 });

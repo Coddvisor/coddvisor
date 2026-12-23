@@ -2399,9 +2399,13 @@ CREATE OR REPLACE FUNCTION empleo.la_ve_el_negocio(p_negocio uuid, p_postulacion
 AS $function$
     select p_postulacion.estado = 'activo' and p_postulacion.situacion not in ('retirada', 'olvidada')
       and p_postulacion.quitada_en is null
-      and not empleo.retirada_por_el_equipo(p_negocio, p_postulacion.aviso_publicado_id,
-                                            p_postulacion.numero_de_version_del_aviso)
-      and not empleo.negocio_bloqueado(p_postulacion.cuenta_id, p_negocio)
+      and not exists (select 1 from control.revision_del_equipo r
+                      where r.negocio_id = p_negocio and r.aviso_id = p_postulacion.aviso_publicado_id
+                        and r.situacion = 'retirada_por_el_equipo'
+                        and r.numero_de_version_retirada >= p_postulacion.numero_de_version_del_aviso)
+      and not exists (select 1 from empleo.bloqueo b
+                      where b.cuenta_id = p_postulacion.cuenta_id and b.negocio_id = p_negocio
+                        and b.estado = 'activo')
   $function$
 ;
 
@@ -3018,7 +3022,7 @@ end
 $function$
 ;
 
--- Las postulaciones de la persona abierta por el portero, de la más nueva a la más vieja, hasta 50 por vez desde el cursor, sin las que quitó de su lista. Cada una con cómo se lee hoy (empleo.postulacion_a_la_vista), si ocupa cupo y, sin abrirla (RF-TAL-09): la entrevista propuesta o aceptada cuya hora no pasó, con el huso de su local, y quién escribió el último mensaje (persona o negocio), vacío si la persona silenció esa conversación o bloqueó a ese negocio.
+-- Las postulaciones de la persona abierta por el portero, de la más nueva a la más vieja, hasta 50 por vez desde el cursor, sin las que quitó de su lista. Cada una con cómo se lee hoy (empleo.postulacion_a_la_vista), si ocupa cupo (la regla de empleo.cupo_ocupado), hasta cuándo puede volver a publicarse si el negocio está corrigiendo el aviso (RF-TAL-23) y, sin abrirla (RF-TAL-09): la entrevista propuesta o aceptada cuya hora no pasó, con el huso de su local, y quién escribió el último mensaje (persona o negocio), vacío si la conversación no está abierta (no está en Me interesa, la persona bloqueó al negocio o el equipo retiró el aviso) o si la silenció.
 -- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION empleo.mis_postulaciones(p_cursor uuid DEFAULT NULL::uuid, p_limite integer DEFAULT NULL::integer)
  RETURNS TABLE(id uuid, aviso_publicado_id uuid, opcion_publicada_id uuid, puesto text, distrito text, situacion text, motivo_codigo text, enviada_en timestamp with time zone, vence_en timestamp with time zone, respondida_en timestamp with time zone, ocupa_cupo boolean, situacion_a_la_vista text, corregir_hasta timestamp with time zone, entrevista_situacion text, entrevista_en timestamp with time zone, entrevista_zona text, ultimo_mensaje_de text)
@@ -3050,13 +3054,17 @@ begin
                from control.aviso_publicado_de d,
                     lateral empleo.lugar_del_aviso(d.negocio_id, p.aviso_publicado_id, v_cuenta, v_tenant, false) l
                where d.aviso_publicado_id = p.aviso_publicado_id) end,
-           -- Silenciada o con el negocio bloqueado, no marca mensajes (la entrevista, siempre).
-           case when not exists (select 1 from empleo.silencio s
+           -- Solo de una conversación abierta, con la regla de empleo.escribir_mi_mensaje: en una cerrada no se
+           -- puede contestar, y la marca no se apagaría nunca. Silenciada, tampoco marca (la entrevista, siempre).
+           case when p.situacion = 'me_interesa'
+                 and not exists (select 1 from empleo.silencio s
                                   where s.postulacion_id = p.id and s.cuenta_id = v_cuenta and s.esta_silenciada
                                     and s.estado = 'activo')
                  and not exists (select 1 from control.aviso_publicado_de d
                                   where d.aviso_publicado_id = p.aviso_publicado_id
-                                    and empleo.negocio_bloqueado(v_cuenta, d.negocio_id))
+                                    and (empleo.negocio_bloqueado(v_cuenta, d.negocio_id)
+                                         or empleo.retirada_por_el_equipo(d.negocio_id, p.aviso_publicado_id,
+                                                                          p.numero_de_version_del_aviso)))
              then (select m.quien from empleo.mensaje m
                      where m.postulacion_id = p.id and m.estado = 'activo'
                      order by m.escrito_en desc, m.id desc
