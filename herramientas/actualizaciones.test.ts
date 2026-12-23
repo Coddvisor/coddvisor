@@ -195,3 +195,44 @@ describe("EX-19: la app usa una sola línea de Expo", () => {
     expect(deOtraLinea.map((p) => `${p.paquete}: ${p.linea}`)).toEqual([]);
   });
 });
+
+describe("EX-19: una línea nueva de Expo no llega por Dependabot", () => {
+  // Se sube a mano, entera, cuando Expo la publica como estable. Dependabot no
+  // sabe cuál es la estable: el 22-dic-2026 ofreció la 59, que en npm todavía
+  // era la línea de prueba, y repartida en tres solicitudes.
+  const raiz = leer(".github/dependabot.yml").split(/^ {2}- package-ecosystem: /m)[1] ?? "";
+  const ignora = raiz.slice(raiz.indexOf("    ignore:\n"));
+
+  /** Lo que Dependabot deja de ofrecer de un paquete, sumando las reglas que lo nombran. */
+  function frenado(paquete: string): string[] {
+    const reglas = ignora.matchAll(
+      /^ {6}- dependency-name: "([^"]+)"\n {8}update-types:\n((?: {10}- .+\n)+)/gm,
+    );
+    return [...reglas]
+      .filter((m) => {
+        const patron = (m[1] ?? "").replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+        return new RegExp(`^${patron}$`).test(paquete);
+      })
+      .flatMap((m) =>
+        [...(m[2] ?? "").matchAll(/version-update:semver-(\w+)/g)].map((tipo) => tipo[1] ?? ""),
+      );
+  }
+
+  it("EX-19: de Expo, Dependabot ofrece solo los arreglos de la línea en uso", () => {
+    const paquetes = deLaLineaDeExpo();
+    expect(paquetes.length).toBeGreaterThan(4);
+    for (const { paquete } of paquetes) {
+      expect(frenado(paquete), paquete).toContain("major");
+    }
+  });
+
+  it("EX-19: React Native no cambia de versión menor sin Expo", () => {
+    const deReactNative = [
+      ...leer("pnpm-workspace.yaml").matchAll(/^ {2}"?(react-native|@react-native\/[a-z-]+)"?: /gm),
+    ].map((m) => m[1] ?? "");
+    expect(deReactNative).toContain("react-native");
+    for (const paquete of deReactNative) {
+      expect(frenado(paquete), paquete).toEqual(expect.arrayContaining(["minor", "major"]));
+    }
+  });
+});

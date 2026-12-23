@@ -43,6 +43,8 @@ updates:
       # rompería al abrir aunque la web pase («La app arranca», decisión 5; lo
       # revisa herramientas/version-de-react.test.ts). Va antes que el grupo de
       # menores y parches: Dependabot pone cada paquete en el primero que lo nombra.
+      # Una línea nueva de Expo y el React Native que pide no llegan por aquí:
+      # vea «ignore», abajo.
       expo-y-react:
         patterns:
           - expo
@@ -77,6 +79,39 @@ updates:
       # Dependabot la cuenta como menor: la 0.5 ya es la 18 y la base real
       # (Supabase) es la 17. Sube cuando suba Supabase, en su propia solicitud.
       - dependency-name: "@electric-sql/pglite"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      # Una línea nueva de Expo (la 59 después de la 58) no llega por
+      # Dependabot: se sube a mano, entera y en su propia solicitud, cuando
+      # Expo la publica como estable, porque cambia la decisión 5 de «La app
+      # arranca». Dependabot no sabe cuál es la estable. El 22-dic-2026 ofreció
+      # la 59.0.1 de expo, de jest-expo y de expo-router. La 59 era la línea de
+      # prueba (en npm, «next») y la estable («latest») era la 58, pero a su
+      # última versión le faltaban días de la espera. Llegaron en dos
+      # solicitudes, y los arreglos del resto de Expo, todavía de la 58, en una
+      # tercera. Cada una pasó sus revisiones, y main quedó con medio Expo en
+      # la 59 y medio en la 58. Con estas reglas Dependabot ofrece solo los
+      # arreglos de la línea en uso. React Native va con Expo: cada línea de
+      # Expo pide una versión de React Native, y Dependabot la cuenta como
+      # menor (0.88, 0.89). Lo revisa herramientas/actualizaciones.test.ts.
+      - dependency-name: "expo"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "expo-*"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "jest-expo"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@expo/metro-runtime"
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "react-native"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      - dependency-name: "@react-native/*"
         update-types:
           - version-update:semver-minor
           - version-update:semver-major
