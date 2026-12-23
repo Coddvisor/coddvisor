@@ -337,9 +337,9 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
 - [x] T27 Las rutas en `modulos/empleo/servidor/`, con la skill `ruta-de-api`.
   Necesita: T26. Cumple: RF-TAL-34.
   Hecho cuando: la prueba de T25 pasa, salvo el caso del código del freno. (hecha por FA, 2026-12-23)
-- [ ] T28 El código del freno, traducido donde #588 reúne los errores.
+- [x] T28 El código del freno, traducido donde #588 reúne los errores.
   Necesita: T27. Cumple: RF-TAL-34.
-  Hecho cuando: `aplicaciones/servidor/pruebas/terminos.test.ts` pasa entera.
+  Hecho cuando: `aplicaciones/servidor/pruebas/terminos.test.ts` pasa entera. (hecha por FA, 2026-12-23)
 
 ### Solicitud 3: el local olvidado (filas 20, 28 a 32, 34 y 35)
 
