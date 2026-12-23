@@ -890,9 +890,10 @@ celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 - Dado una persona olvidada, entonces los libros siguen iguales.
 - Dado una cuenta que es integrante de un negocio, cuando pide que la olviden
   en Talento, entonces su membresía sigue.
-- Dado un pedido de olvidar repetido, entonces da lo mismo que uno, y no toca lo
-  que la persona guardó después; con otro número de operación, la olvida otra
-  vez. (Cambio del 23-dic-2026: antes, el repetido borraba lo nuevo.)
+- Dado un pedido de olvidar repetido, entonces da lo mismo que uno; si la persona
+  guardó algo después, no lo borra ni dice que la olvidó: se rechaza, y si ella
+  lo confirma otra vez en la pantalla, se borra. (Cambio del 23-dic-2026: antes,
+  el repetido borraba lo nuevo.)
 - Dado una integrante de un negocio que se olvidó y conserva su cuenta, cuando
   llega otra vez un pedido suyo de antes con el mismo número de operación,
   entonces no se hace y nada suyo vuelve; un pedido nuevo sí se hace. (Caso
@@ -1040,7 +1041,8 @@ dirección aparte.)
 - Dado el mismo número de operación repetido, entonces no suma otro
   reporte; con otros datos, se rechaza.
 - Dado un reporte con cuenta que solo se contó, cuando llega otra vez con el
-  mismo número de operación, entonces no suma otro; y si la persona ya se
+  mismo número de operación, entonces no suma otro (de ese no se guarda qué
+  aviso ni qué motivo era, así que tampoco se compara); y si la persona ya se
   olvidó, se rechaza y su cuenta no vuelve a anotarse.
 - Dado un aviso cerrado, vencido o que no existe, cuando se reporta desde la
   ficha, entonces responde 404.

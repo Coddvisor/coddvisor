@@ -144,9 +144,10 @@ describe("RF-TAL-16: el mismo pedido de olvidar, dos veces", () => {
     expect(anotados).toEqual([{ n: 1 }]);
 
     expect((await guardarPerfil(g)).status).toBe(200);
+    // Con algo guardado después, no dice que la olvidó: pide confirmarlo con otro número.
     const tarde = await olvidarme(g, op);
-    expect(tarde.status).toBe(200);
-    expect(await tarde.json()).toEqual({ sesionCerrada: false });
+    expect(tarde.status).toBe(409);
+    expect((await problema(tarde)).clave).toBe("talento.errores.pedido_repetido");
     const suyos = await t.dueno<{ celular: string | null }>(
       "select celular from empleo.perfil_postulante where cuenta_id = $1",
       [g.cuenta],

@@ -167,12 +167,12 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
   (Cambio del 23-dic-2026: antes el reintento lo hacía otra vez y lo olvidado
   volvía.)
 - **Olvidar repetido da lo mismo que uno.** `empleo.olvidar_persona` anota su
-  `op_id` en `empleo.operacion_de_persona`, sin la cuenta. El mismo pedido
-  repetido responde lo de la primera vez y no toca lo que la persona guardó
-  después; con otro `op_id`, la olvida otra vez. Solo se da por hecho si la
-  cuenta ya está en `control.olvido`: a quien nunca se olvidó, la olvida
-  siempre. (Cambio del 23-dic-2026: antes no guardaba el `op_id`, y el
-  reintento borraba el perfil nuevo.)
+  `op_id` en `empleo.operacion_de_persona`, sin la cuenta. Repetido sin nada
+  nuevo, la olvida igual. Si la persona guardó algo después, responde CV051 y no
+  toca nada: cuando responde sin error, siempre la olvidó. La web reusa el
+  número si se perdió la respuesta; ante ese 409, y porque la persona lo acaba
+  de confirmar, lo pide otra vez con uno nuevo. (Cambio del 23-dic-2026: antes
+  no guardaba el `op_id`, y el reintento borraba el perfil nuevo.)
 - **Postular se le niega a un integrante activo o suspendido** del negocio del
   aviso (CV071): membresía `activa` o `suspendida` y fila `activo`. Quien fue
   integrante y está de baja postula como cualquier persona.

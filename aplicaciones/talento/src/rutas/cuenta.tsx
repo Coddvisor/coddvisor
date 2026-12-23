@@ -110,7 +110,12 @@ function Cuenta() {
   async function olvidarme() {
     setOlvidando(true);
     setErrorAlOlvidar(null);
-    const r = await operar<Olvidada>("olvidarme", "/api/talento/olvidarme", {});
+    const pedirlo = () => operar<Olvidada>("olvidarme", "/api/talento/olvidarme", {});
+    let r = await pedirlo();
+    // Un pedido de antes sí llegó, se perdió su respuesta y la persona guardó algo
+    // después: con el mismo número la base no lo borra. Lo que acaba de confirmar
+    // vale también para eso, y con esa respuesta `operar` ya soltó el número.
+    if (!r.ok && r.clave === "talento.errores.pedido_repetido") r = await pedirlo();
     setOlvidando(false);
     // CV072: es del equipo de Coddvisor; se dice dentro de la pregunta, que sigue abierta.
     if (!r.ok) return setErrorAlOlvidar(texto(r.clave));

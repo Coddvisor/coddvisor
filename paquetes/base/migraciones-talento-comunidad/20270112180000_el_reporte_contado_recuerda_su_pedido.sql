@@ -12,9 +12,11 @@
 -- cuenta: no deja fila, y repetirlo suma otra vez.
 --
 -- Sigue sin decir qué aviso ni qué motivo fue. Por eso el mismo op_id de la misma
--- cuenta responde recibido sin comparar lo demás.
+-- cuenta responde recibido sin comparar lo demás: si llegara con otro aviso o
+-- con otro motivo, no se anotaría. La web nunca reusa el número así.
 --
--- Las filas de antes quedan sin op_id: su cuenta se vacía a los dos días.
+-- Las filas de antes quedan sin op_id: repetir uno de esos pedidos todavía entra
+-- como nuevo. Es solo lo que esté en camino el día que se aplica.
 -- El índice se crea aquí mismo porque la tabla es chica: solo guarda lo que una
 -- cuenta reportó pasado el tope de un aviso.
 --
@@ -25,7 +27,7 @@ set local statement_timeout = '30s';
 
 alter table control.reporte_contado_de_cuenta add column op_id uuid;
 comment on column control.reporte_contado_de_cuenta.op_id is
-  'El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de olvidar a la persona es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270112180000.';
+  'El número de la operación, que manda el cliente, para no contar otra vez el mismo pedido. No se vacía con la cuenta: repetido después de vaciarla (al olvidar a la persona, o a los dos días) es CV051 (RF-TAL-16). Vacío en lo anotado antes de 20270112180000.';
 create unique index reporte_contado_de_un_pedido on control.reporte_contado_de_cuenta (op_id) where op_id is not null;
 comment on table control.reporte_contado_de_cuenta is
   'Cada reporte con cuenta que llegó pasado el tope del aviso (RF-TAL-17): solo se contó en control.reportes_del_dia, y aquí queda su cuenta y su hora para que cuente en el tope de la cuenta (talento.reportes_por_cuenta_al_dia), y su op_id para no contarlo otra vez si se repite. Sin el aviso, sin el motivo y nunca la IP. Solo se anexa; lo único que cambia es la cuenta, que se vacía al olvidar a la persona o cuando ya pasó el día que cuenta.';
@@ -197,4 +199,4 @@ begin
 end
 $$;
 comment on function empleo.anotar_reporte(uuid, uuid, text, uuid, text, boolean) is
-  'Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que se vació al olvidar a la persona: CV051), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.';
+  'Anota un reporte (RF-TAL-17) con el motivo de la lista (22023 si no), el op_id trabado (lo mismo: recibido sin sumar; otros datos, o de lo que solo se contó y ya se vació: CV051; de lo que solo se contó con la misma cuenta, recibido sin comparar los datos, que no se guardan), el aviso a la vista (o, desde una postulación, aunque ya no lo esté; si no, CV043), el tope de la cuenta en el día del local del aviso, desde su medianoche, también con lo que solo se contó (CV082 con la próxima medianoche del local, cuando se libera), y el candado del negocio. Se suma al caso pendiente del aviso, o al último resuelto si sigue valiendo (D4; un motivo más grave que los del caso desestimado abre uno nuevo), o abre uno, y sube la gravedad del caso; pasado el tope del aviso en el día del local solo se cuenta por motivo (el primero de un caso nuevo siempre se guarda), y si vino de una cuenta deja su cuenta, su op_id y su hora en control.reporte_contado_de_cuenta (sin cuenta no deja fila: repetirlo suma otra vez, D3). Escribe el caso sin cuenta. Nunca la IP. La llaman solo empleo.reportar_aviso y empleo.reportar_desde_postulacion.';
