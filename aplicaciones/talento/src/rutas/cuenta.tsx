@@ -252,7 +252,7 @@ function Cuenta() {
           }
         >
           <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
-          <Anuncio>
+          <Anuncio conFoco>
             {olvidada ? <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo> : null}
           </Anuncio>
         </Apartado>

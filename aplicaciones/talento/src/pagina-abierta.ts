@@ -27,6 +27,15 @@ function enfocarElTitulo(): void {
   (titulo ?? contenido).focus({ preventScroll: true });
 }
 
+/**
+ * Si lo que tenía el foco se fue (la página cayó en error, o volvió al reintentar), sigue desde el título y no
+ * desde el principio. Quien todavía no tocó nada no perdió ninguno.
+ */
+export function recuperarElFoco(): void {
+  if (document.activeElement === document.body && navigator.userActivation?.hasBeenActive)
+    enfocarElTitulo();
+}
+
 /** Sigue las páginas que se pintan. Devuelve cómo dejar de seguir. */
 export function seguirLaPagina(router: EnrutadorQueSeSigue): () => void {
   const marca = texto("talento.marco.nombre");

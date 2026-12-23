@@ -3,6 +3,8 @@
 // «Olvidar mis datos» va al lado de lo que dice. Los dos accesos de quien busca trabajo son filas de borde a
 // borde, una debajo de otra, en una columna angosta al lado. En el teléfono todo va a todo el ancho, uno
 // debajo de otro. Lo que cada pantalla lleva y lo que se ve al doble de letra lo mide cinco-pantallas.e2e.ts.
+// Cuando el botón que se tocó desaparece, el foco va a lo que lo reemplaza y no al principio de la página.
+import { rucDePrueba } from "@coddvisor/pais-pe";
 import { texto } from "@coddvisor/textos";
 import { expect, type Locator, test } from "@playwright/test";
 import { entrarComo, perfilDe } from "./escenario.ts";
@@ -32,9 +34,9 @@ test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alinea
   const trabajo = bloque("talento.cuenta.busca_trabajo");
   const olvido = bloque("talento.olvidarme.titulo");
   const registrar = negocio.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") });
+  const apariencia = bloque("talento.apariencia.titulo");
   const olvidar = olvido.getByRole("button", { name: texto("talento.olvidarme.boton") });
   const salir = page.getByRole("button", { name: texto("talento.cuenta.salir") });
-  const apariencia = bloque("talento.apariencia.titulo");
   // La fila entera es el acceso: su enlace la cubre (cinco-pantallas.e2e.ts la toca en sus esquinas).
   const filaDe = (clave: Parameters<typeof texto>[0]) =>
     trabajo
@@ -70,8 +72,6 @@ test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alinea
   // «Salir» no va en una tarjeta: empieza donde empieza la que tiene encima.
   expect((await cajaDe(salir)).x).toBeCloseTo(delTrabajo.x, 0);
   expect((await cajaDe(salir)).y).toBeGreaterThanOrEqual(delTrabajo.abajo);
-
-  await page.setViewportSize({ width: 375, height: 812 });
   // El lado se llama como lo que lleva, que no es solo lo de quien busca trabajo: también cómo entra y salir.
   const lado = page.getByRole("complementary", {
     name: texto("talento.menu.su_cuenta"),
@@ -83,6 +83,8 @@ test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alinea
   // Lo que borra se lee como zona aparte: el triple del aire que hay entre dos tarjetas.
   const aire = async () => (await cajaDe(olvido)).y - (await cajaDe(apariencia)).abajo;
   expect(await aire()).toBeCloseTo(72, 0);
+
+  await page.setViewportSize({ width: 375, height: 812 });
   for (const [boton, donde] of [
     [registrar, tituloDe(negocio)],
     [miPerfil, tituloDe(trabajo)],
@@ -92,8 +94,61 @@ test("RF-TAL-19, EX-08, EX-18: en Mi cuenta los botones y los accesos van alinea
     expect((await cajaDe(boton)).width).toBeCloseTo((await cajaDe(donde)).width, 0);
   expect((await cajaDe(postulaciones)).y).toBeGreaterThan((await cajaDe(miPerfil)).y);
   expect((await cajaDe(olvidar)).y).toBeGreaterThan((await cajaDe(tituloDe(olvido))).abajo);
+  expect(await aire()).toBeCloseTo(48, 0);
 
   await revisarReglasVisuales(page, "Mi cuenta");
-  expect(await aire()).toBeCloseTo(48, 0);
   await revisarConAxe(page, "Mi cuenta");
+});
+
+test("RF-TAL-16, EX-18: quien tiene negocio olvida sus datos y el foco va a lo que lo confirma, no al principio", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.cuentaQueOlvida));
+  await page.goto("/abrir-negocio");
+  for (const [clave, valor] of [
+    ["ruc", rucDePrueba()],
+    ["razon_social", "Bodega de Prueba"],
+    ["direccion", "Calle de Prueba 123"],
+    ["distrito", "Comas"],
+  ] as const)
+    await page.getByLabel(texto(`talento.abrir.${clave}`), { exact: true }).fill(valor);
+  await page.getByRole("button", { name: texto("talento.abrir.enviar") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  const olvidar = page.getByRole("button", { name: texto("talento.olvidarme.boton") });
+  await olvidar.press("Enter");
+  await page.getByRole("button", { name: texto("talento.olvidarme.si") }).press("Enter");
+  const hecho = page.getByRole("status").filter({ hasText: texto("talento.olvidarme.hecho") });
+  await expect(hecho).toBeVisible();
+  await expect(olvidar).toHaveCount(0);
+  await expect(hecho).toBeFocused();
+  await expect(page).toHaveURL(/\/cuenta$/);
+});
+
+test("RF-TAL-19, EX-18: si una página cae en error, el foco va a su título, y al reintentar, al de la página", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.cuentaConError));
+  await page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") }).press("Enter");
+  let fallar = true;
+  let caer = () => {};
+  const cae = new Promise<void>((listo) => {
+    caer = listo;
+  });
+  await page.route("**/api/cuenta", async (ruta) => {
+    if (!fallar) return ruta.fallback();
+    await cae;
+    await ruta.fulfill({ status: 500, body: "" });
+  });
+  const titulo = (clave: string) =>
+    page.getByRole("heading", { level: 1, name: texto(clave), exact: true });
+  // Mi cuenta ya se abrió: se ve enseguida, con el foco en su título, y cae cuando lo que se vuelve a leer falla.
+  await page.getByRole("link", { name: texto("talento.abrir.volver") }).press("Enter");
+  await expect(titulo("talento.menu.mi_cuenta")).toBeFocused();
+  caer();
+  await expect(titulo("talento.error.titulo")).toBeFocused();
+  const reintentar = page.getByRole("button", { name: texto("talento.error.reintentar") });
+  fallar = false;
+  await reintentar.press("Enter");
+  await expect(titulo("talento.menu.mi_cuenta")).toBeFocused();
 });
