@@ -279,7 +279,7 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   negocio. Queda quién aceptó, en `creado_por`. Necesita: T18.
   Cumple: RF-TAL-34.
   Hecho cuando: la prueba falla porque las puertas no existen. (hecha por FA, 2026-12-23)
-- [ ] T20 `empleo.aceptar_terminos_de_persona(op_id, pais, numero)` (fila 6):
+- [x] T20 `empleo.aceptar_terminos_de_persona(op_id, pais, numero)` (fila 6):
   empieza con `empleo.trabar_persona_viva`, como postular (CV058 si la
   olvidaron mientras esperaba); busca el `op_id` antes de revisar si la
   versión rige; y acepta solo la versión que rige de la parte de la persona.
@@ -288,18 +288,18 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   con el molde de `escribir-y-olvidar-a-la-vez.test.ts`, en la imagen
   `supabase/postgres` 17. Necesita: T19. Cumple: RF-TAL-34.
   Hecho cuando: los casos de la persona de T19 y la carrera pasan: ninguna
-  aceptación queda activa con la cuenta de una persona olvidada.
+  aceptación queda activa con la cuenta de una persona olvidada. (hecha por FA, 2026-12-23)
 - [x] T21 `empleo.aceptar_terminos_del_negocio(op_id, pais, numero)` (fila 6),
   que pide `talento.publicar_avisos` (decisión 9) y busca el `op_id` antes de
   revisar si la versión rige. Necesita: T19. Cumple: RF-TAL-34.
   Hecho cuando: los casos del negocio de T19 pasan. (hecha por FA, 2026-12-23)
-- [ ] T22 La carrera
+- [x] T22 La carrera
   `aplicaciones/servidor/pruebas/carreras/aceptar-terminos-a-la-vez.test.ts`:
   dos integrantes aceptan a la vez por el negocio, y la misma persona acepta
   dos veces a la vez, en la imagen `supabase/postgres` 17. Necesita: T21.
   Cumple: RF-TAL-34.
   Hecho cuando: la prueba pasa, queda una sola fila en cada caso, y las dos
-  respuestas son 200 y nombran la misma aceptación (no un 23505 ni un 500).
+  respuestas son 200 y nombran la misma aceptación (no un 23505 ni un 500). (hecha por FA, 2026-12-23)
 - [x] T23 Olvidar las aceptaciones (fila 8). El caso va primero en
   `olvidar.test.ts`: `empleo.olvidar_persona_de` vacía la cuenta en sus
   aceptaciones, pone `olvidado_en` y las deja `eliminado`. Si R27 ya redefinió
