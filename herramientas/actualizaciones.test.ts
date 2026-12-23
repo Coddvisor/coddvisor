@@ -8,7 +8,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { leerCatalogo, leerDependabot, leerYaml } from "./actualizaciones.ts";
+import {
+  alcanza,
+  gruposDondeCabe,
+  leerCatalogo,
+  leerDependabot,
+  leerYaml,
+} from "./actualizaciones.ts";
 
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 const leer = (ruta: string) => readFileSync(path.join(RAIZ, ruta), "utf8");
@@ -179,6 +185,123 @@ describe("EX-19: Expo, React Native y React suben juntos", () => {
 
   it("EX-19: el grupo lleva también las versiones mayores: Expo sube de mayor con React Native", () => {
     expect(grupo?.tipos).toBeNull();
+  });
+});
+
+describe("EX-19: todo Expo llega en una sola solicitud", () => {
+  // Dependabot no pone cada paquete en el primer grupo que lo nombra. Si cabe
+  // en dos, lo pone en el que juzga más específico, y un patrón con «*» pierde
+  // contra un grupo sin patrones. El 22-dic-2026 sacó así once paquetes del
+  // grupo de Expo («Skipping expo-router for group 'expo-y-react' - belongs to
+  // more specific group 'menores-y-parches'», trabajo 51110639874 de
+  // «Dependabot Updates»), y Expo llegó repartido en tres solicitudes. Por eso
+  // cada paquete cabe en un solo grupo: así no hay nada que desempatar
+  // («La app arranca», decisión 13).
+  const grupos = entradaDeLaRaiz().grupos;
+  const paquetes = [...leerCatalogo(leer("pnpm-workspace.yaml")).keys()];
+  /** Lo que es de la app por su nombre: Expo, React Native y React. */
+  const esDeLaApp = (paquete: string) =>
+    /(^|[@/-])expo([/-]|$)|^react(-dom|-native(-.+)?)?$|^@react-native\//.test(paquete);
+
+  /** Los dos grupos como estaban el 22-dic-2026, cuando Expo llegó repartido. */
+  const DEL_22_DIC = `version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    groups:
+      expo-y-react:
+        patterns:
+          - expo
+          - expo-*
+          - "@expo/*"
+          - jest-expo
+          - react
+          - react-dom
+          - react-native
+          - react-native-*
+          - "@react-native/*"
+          - "@types/react"
+          - "@types/react-dom"
+          - jest
+          - "@jest/*"
+          - "@testing-library/react-native"
+          - test-renderer
+      menores-y-parches:
+        update-types:
+          - minor
+          - patch
+`;
+  /** Los once que su registro de ese día dice que sacó del grupo de Expo. */
+  const LOS_QUE_SACO = [
+    "@expo/fingerprint",
+    "@expo/metro-runtime",
+    "@expo/repack-app",
+    "@jest/globals",
+    "@react-native/jest-preset",
+    "expo-constants",
+    "expo-linking",
+    "expo-router",
+    "expo-status-bar",
+    "react-native-safe-area-context",
+    "react-native-screens",
+  ];
+
+  it("EX-19: cada paquete del catálogo cabe en un solo grupo", () => {
+    expect(paquetes.length).toBeGreaterThan(0);
+    const enVarios = paquetes
+      .map((paquete) => ({ paquete, donde: gruposDondeCabe(grupos, paquete) }))
+      .filter(({ donde }) => donde.length !== 1)
+      .map(({ paquete, donde }) => `${paquete}: ${donde.join(" y ") || "en ninguno"}`);
+    expect(enVarios, "el grupo que no lo debe llevar lo deja fuera con «exclude-patterns»").toEqual(
+      [],
+    );
+  });
+
+  it("EX-19: el grupo de Expo lleva lo que es de la app, y el de menores y parches, lo demás", () => {
+    const deLaApp = paquetes.filter(esDeLaApp);
+    expect(deLaApp.length).toBeGreaterThan(4);
+    for (const paquete of deLaApp) {
+      expect(gruposDondeCabe(grupos, paquete), paquete).toEqual(["expo-y-react"]);
+    }
+    const deExpo = paquetes.filter((p) => gruposDondeCabe(grupos, p).includes("expo-y-react"));
+    const losDemas = paquetes.filter((p) => !deExpo.includes(p));
+    expect(losDemas.length).toBeGreaterThan(4);
+    for (const paquete of losDemas) {
+      expect(gruposDondeCabe(grupos, paquete), paquete).toEqual(["menores-y-parches"]);
+    }
+  });
+
+  it("EX-19: los once paquetes que Dependabot sacó del grupo el 22-dic-2026 cabían en dos, y ya no", () => {
+    const antes = leerDependabot(DEL_22_DIC)[0]?.grupos ?? [];
+    expect(antes.map((g) => g.nombre)).toEqual(["expo-y-react", "menores-y-parches"]);
+    for (const paquete of LOS_QUE_SACO) {
+      expect(gruposDondeCabe(antes, paquete), paquete).toEqual([
+        "expo-y-react",
+        "menores-y-parches",
+      ]);
+      expect(gruposDondeCabe(grupos, paquete), paquete).toEqual(["expo-y-react"]);
+    }
+  });
+
+  it("EX-19: un patrón alcanza como en Dependabot: «*» vale por cualquier texto", () => {
+    expect(alcanza("expo-*", "expo-router")).toBe(true);
+    expect(alcanza("expo-*", "expo")).toBe(false);
+    expect(alcanza("expo", "expo-router")).toBe(false);
+    expect(alcanza("@expo/*", "@expo/metro-runtime")).toBe(true);
+    expect(alcanza("react-native-*", "react-native")).toBe(false);
+    expect(alcanza("*", "hono")).toBe(true);
+    expect(alcanza("@React-Native/*", "@react-native/jest-preset")).toBe(true);
+    expect(alcanza("a.b", "axb")).toBe(false);
+    expect(alcanza("*-expo", "jest-expo")).toBe(true);
+  });
+
+  it("EX-19: un grupo sin patrones los lleva a todos, salvo los que deja fuera", () => {
+    const todos = { nombre: "todos", patrones: null, fuera: null, tipos: null };
+    const casiTodos = { ...todos, nombre: "casi", fuera: ["expo-*"] };
+    const unos = { ...todos, nombre: "unos", patrones: ["expo-*"], fuera: ["expo-router"] };
+    expect(gruposDondeCabe([todos, casiTodos, unos], "hono")).toEqual(["todos", "casi"]);
+    expect(gruposDondeCabe([todos, casiTodos, unos], "expo-linking")).toEqual(["todos", "unos"]);
+    expect(gruposDondeCabe([todos, casiTodos, unos], "expo-router")).toEqual(["todos"]);
   });
 });
 
