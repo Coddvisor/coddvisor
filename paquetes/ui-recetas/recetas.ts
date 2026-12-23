@@ -196,12 +196,9 @@ export const marco = tv({
       "border-t border-border bg-background text-foreground",
     ],
     pestana: PESTANA,
-    // El sitio de una pestaña que todavía no se sabe cuál es: mide lo mismo y no dice nada.
-    porLlegar: "flex-1",
-    // Con la portada alta, la página llena la pantalla: su lista llega después, y así el pie empieza siempre
-    // más abajo de lo que se ve y no salta. Una portada escondida no cuenta, como en la franja.
-    contenido:
-      "flex-1 flex flex-col group-has-[[data-portada=alta]:not([style*='none'])]/marco:min-h-dvh",
+    // El sitio de una pestaña que todavía no se sabe cuál es: mide lo mismo que ella y no dice nada.
+    porLlegar: "flex-1 px-1",
+    contenido: "flex-1 flex flex-col",
     pie: "mt-12 bg-card text-foreground",
     pieDentro: [
       DE_LADO_A_LADO,
@@ -226,8 +223,18 @@ export const marco = tv({
       true: { accion: "max-desktop:hidden" },
       false: { accion: "" },
     },
+    // Mientras falta lo que lo empuja, el pie guarda su alto y no se muestra: sale una vez, donde queda.
+    pieEnCamino: {
+      true: { pie: "invisible" },
+      false: {},
+    },
   },
-  defaultVariants: { conLogotipo: false, conBarra: false, accionEnLaBarra: false },
+  defaultVariants: {
+    conLogotipo: false,
+    conBarra: false,
+    accionEnLaBarra: false,
+    pieEnCamino: false,
+  },
 });
 
 /**

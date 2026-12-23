@@ -10,7 +10,12 @@ import { cuenta } from "./rutas/cuenta.tsx";
 import { editarAviso, nuevoAviso } from "./rutas/editar-aviso.tsx";
 import { entrar } from "./rutas/entrar.tsx";
 import { casoDelEquipo, equipo } from "./rutas/equipo.tsx";
-import { avisosPublicos, inicio, portadaDelInicio } from "./rutas/inicio.tsx";
+import {
+  avisosPublicos,
+  esperarAntesDeQuitarLaAnterior,
+  inicio,
+  portadaDelInicio,
+} from "./rutas/inicio.tsx";
 import { integrantes } from "./rutas/integrantes.tsx";
 import { invitacion } from "./rutas/invitacion.tsx";
 import { misPostulaciones } from "./rutas/mis-postulaciones.tsx";
@@ -50,6 +55,11 @@ export const router = createRouter({
   defaultPendingComponent: Cargando,
   defaultErrorComponent: ErrorDeLaPagina,
   defaultNotFoundComponent: NoExiste,
+});
+
+const yaArranco = router.subscribe("onResolved", () => {
+  esperarAntesDeQuitarLaAnterior();
+  yaArranco();
 });
 
 declare module "@tanstack/react-router" {

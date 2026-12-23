@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useLoQueLlego } from "./en-camino.ts";
 import { type DelMarco, raiz } from "./rutas/raiz.tsx";
 
-/** Lo que el marco leyó de quien mira, o null si todavía viene en camino (solo pasa en la portada). */
+/** Lo que el marco leyó de quien mira, o null si todavía viene en camino (en una página, solo pasa en la portada). */
 export function useDelMarco(): DelMarco | null {
   return useLoQueLlego(raiz.useLoaderData());
 }

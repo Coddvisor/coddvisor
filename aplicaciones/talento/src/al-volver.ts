@@ -48,7 +48,7 @@ export function avisarQueCambia(si: boolean): void {
 
 /**
  * Quién mira en este momento, fuera de una pantalla: para lo que llega cuando ya se cerró. null si no se sabe:
- * la cuenta no respondió, o está cambiando y el marco todavía dice la de antes.
+ * la cuenta no respondió, todavía viene en camino (en-camino.ts), o está cambiando y el marco dice la de antes.
  */
 export function quienMira(router: Pick<EnrutadorDelMarco, "state">): string | null {
   if (cambiando) return null;

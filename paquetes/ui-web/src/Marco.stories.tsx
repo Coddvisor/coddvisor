@@ -152,6 +152,7 @@ export const MientrasNoSeSabeQuienMira: StoryObj<typeof Marco> = {
     <ConNavegacion
       pestanas={[{ texto: "Avisos", href: "#avisos", icono: <IconoBuscar />, marcada: true }]}
       porLlegar={2}
+      pieEnCamino
     />
   ),
 };

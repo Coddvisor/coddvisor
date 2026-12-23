@@ -33,7 +33,6 @@ import { useEffect, useState } from "react";
 import { catalogos } from "../catalogos.ts";
 import { pedir } from "../cliente.ts";
 import { useDelMarco } from "../cuenta-que-mira.ts";
-import { useDesdeArriba } from "../desplazamiento.ts";
 import { Cargando } from "../estados.tsx";
 import { listaConLoCargado, recordarLista } from "../lo-cargado.ts";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
@@ -155,17 +154,16 @@ function ListaDeAvisos({
   );
 }
 
+/** Bajo la portada, que ya puso el título de la página: aquí no va otro. */
+function ListaQueNoCarga() {
+  return <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>;
+}
+
 function Avisos() {
   const { trabajos, cat } = avisosPublicos.useLoaderData();
   const { aviso } = avisosPublicos.useSearch();
-  if (!trabajos || !cat) return <AvisoDeError>{texto("talento.publico.no_carga")}</AvisoDeError>;
+  if (!trabajos || !cat) return <ListaQueNoCarga />;
   return <ListaDeAvisos inicial={trabajos} cat={cat} elegido={aviso} />;
-}
-
-/** Lo que se ve bajo la portada mientras la lista llega. */
-function ListaCargando() {
-  useDesdeArriba();
-  return <Cargando />;
 }
 
 /** La lista: la ruta madre del aviso elegido. Se pide al entrar, no al elegir un aviso. */
@@ -185,11 +183,21 @@ export const avisosPublicos = createRoute({
   },
   shouldReload: ({ cause }) => cause === "enter",
   component: Avisos,
-  // «Cargando» sale con la portada, no un segundo después, y se va apenas llega la lista.
-  pendingComponent: ListaCargando,
+  errorComponent: ListaQueNoCarga,
+  // Al arrancar, «Cargando» sale con la portada, no un segundo después, y se va apenas llega la lista.
   pendingMs: 0,
   pendingMinMs: 0,
 });
+
+/**
+ * Lo que sigue al arranque: ya hay una página que mirar, y sigue a la vista hasta un segundo, como al ir a
+ * cualquier otra. Si la portada la quitara al instante, «Atrás» con la lista en camino la traería con lo que se
+ * leyó al abrirla, aunque su ruta no lo guarde (`gcTime: 0`): Mi perfil, vacío, recién guardado (EX-12).
+ */
+export function esperarAntesDeQuitarLaAnterior(): void {
+  // Los tiempos de fábrica del enrutador, los de las demás páginas.
+  avisosPublicos.update({ staticData: DATOS, pendingMs: 1_000, pendingMinMs: 500 });
+}
 
 function AvisoElegido() {
   const leido = inicio.useLoaderData();

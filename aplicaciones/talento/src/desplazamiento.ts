@@ -1,23 +1,16 @@
-// Desde dónde se mira una página que ya se ve mientras carga lo suyo (EX-20, EX-22). El enrutador la acomoda
-// recién cuando termina de cargar: la sube al principio o, con «Atrás», la deja donde estaba. La portada se ve
-// antes de eso, y sin esto saldría a la altura a la que iba la página anterior; y a quien la baja mientras la
-// lista llega, se la subiría de golpe.
-import { useLayoutEffect } from "react";
+// La altura desde la que se mira la portada al arrancar (EX-20, EX-22). El enrutador acomoda cada página cuando
+// termina de cargar: la sube al principio o, con «Atrás», la deja donde estaba. La portada ya se ve antes de
+// eso, y a quien la bajó mientras la lista llegaba se la subiría de golpe.
 
-/** La dirección que se ve mientras carga, o null. */
-let cargando: string | null = null;
+/** La página con la que arrancó la web, hasta que termina de cargar. En las pruebas sin navegador no hay. */
+let arrancando: string | null = globalThis.location?.pathname ?? null;
 
-/** Para lo que se pinta mientras la página carga: se mira desde arriba. */
-export function useDesdeArriba(): void {
-  useLayoutEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    cargando = window.location.pathname;
-  }, []);
-}
-
-/** Si el enrutador acomoda la página al terminar de cargar: sí, salvo que la persona ya la haya bajado. */
+/** Si el enrutador acomoda la página al terminar de cargar: sí, salvo que la persona ya haya bajado la primera. */
 export function seAcomodaAlTerminar(direccion: string): boolean {
-  const yaLaBajo = cargando === direccion && window.scrollY > 0;
-  cargando = null;
-  return !yaLaBajo;
+  const esLaPrimera = arrancando === direccion;
+  arrancando = null;
+  if (!esLaPrimera || window.scrollY === 0) return true;
+  // El enrutador acaba de olvidar que la persona la bajó: sin esto, al volver con «Atrás» saldría arriba.
+  document.dispatchEvent(new Event("scroll"));
+  return false;
 }

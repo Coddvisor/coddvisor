@@ -20,11 +20,11 @@ const titular = (page: Page) => page.getByRole("heading", { level: 1 });
 const menuALaVista = (page: Page) => page.locator("nav:visible");
 
 /** Retiene los tres pedidos de la portada y la abre. Cada uno se suelta aparte. */
-async function abrirDemorada(page: Page, direccion = "/") {
+async function abrirDemorada(page: Page) {
   const cuenta = await retenerLaLectura(page, CUENTA);
   const lista = await retenerLaLectura(page, LISTA);
   const catalogos = await retenerLaLectura(page, CATALOGOS);
-  await page.goto(direccion, { waitUntil: "commit" });
+  await page.goto("/", { waitUntil: "commit" });
   await Promise.all([cuenta.llego, lista.llego, catalogos.llego]);
   return { cuenta, lista, catalogos };
 }
@@ -126,16 +126,25 @@ for (const [donde, tamano] of [
       };
       await sinLista("sin nada");
       await noDiceQuienMira(page, "sin nada");
+      const pie = page.getByRole("contentinfo");
+      await expect(pie, "el pie espera saber dónde va").toHaveCount(0);
+      const deAvisos = menuALaVista(page).locator('a[href="/"]');
+      const pestana = await deAvisos.boundingBox();
 
       pedidos.cuenta.soltar();
       await expect(
         menuALaVista(page).getByText(texto("talento.menu.para_negocios"), { exact: true }),
       ).toBeVisible();
+      // El navegador no cuenta como salto lo que se mueve menos de 3 px: se mide.
+      expect(await deAvisos.boundingBox(), "«Avisos» no se angosta ni se corre").toEqual(pestana);
       await sinLista("con la cuenta");
       pedidos.lista.soltar();
       await sinLista("con la cuenta y los avisos, sin los catálogos");
       pedidos.catalogos.soltar();
       await expect(cuantos === 0 ? vacio : avisos).toBeVisible();
+      // Con la página corta, el libro de reclamaciones queda en la primera pantalla: no hay un hueco sobre él.
+      await expect(pie).toBeVisible();
+      if (cuantos === 0) await expect(pie).toBeInViewport();
 
       const visto = await loVisto(page);
       expect(visto.titulares, "veces que el titular se quitó o se puso otra vez").toBe(0);
@@ -220,19 +229,39 @@ test("EX-20, EX-22, RF-TAL-08: tocar un aviso antes de que llegue la cuenta la e
   pedidos.catalogos.soltar();
   await page.getByRole("link", { name: "Ayudante 1" }).click();
   await expect(page).toHaveURL(/\/aviso\/ayudante-prueba0$/);
+  // Se ve que respondió al toque: la lista ya no está, y la página nueva dice que está cargando.
+  await expect(page.getByText(texto("talento.cargando"), { exact: true })).toBeVisible();
+  await expect(titular(page)).toHaveCount(0);
   // Lo que depende de la cuenta (postular) no se ofrece hasta saber de quién es.
   await expect(page.getByRole("button", { name: texto("talento.postular.boton") })).toHaveCount(0);
   await noDiceQuienMira(page, "tras tocar el aviso");
-  await expect(page.getByRole("heading", { level: 1, name: "Ayudante 1" })).toHaveCount(0);
 
   pedidos.cuenta.soltar();
   await expect(titular(page)).toHaveText("Ayudante 1");
   await expect(page).toHaveTitle(/^Ayudante 1/);
+  await expect(titular(page)).toBeFocused();
   expect(vecesQueSePidio, "la cuenta que venía en camino se espera; no se pide otra").toBe(1);
   await expect(
     menuALaVista(page).getByText(texto("talento.mis_postulaciones.titulo"), { exact: true }),
   ).toBeVisible();
   await contexto.close();
+});
+
+test("RF-TAL-19: si la lista falla al pintarse, lo dice bajo la portada, y la página sigue con un solo título", async ({
+  page,
+}) => {
+  await conAvisos(page, 1);
+  // Un oficio con un nombre que esta versión de la web todavía no trae.
+  await page.route(CATALOGOS, async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const cat = (await respuesta.json()) as Catalogos;
+    const oficios = cat.oficios.map((o) => ({ ...o, clave: "talento.oficios.todavia_no_existe" }));
+    await ruta.fulfill({ response: respuesta, json: { ...cat, oficios } });
+  });
+  await page.goto("/");
+  await expect(page.getByText(texto("talento.publico.no_carga"))).toBeVisible();
+  await expect(titular(page)).toHaveCount(1);
+  await expect(titular(page)).toHaveText(texto("talento.inicio.titulo"));
 });
 
 test("EX-20: en la computadora, el logotipo guarda su sitio mientras llega: el menú no se corre", async ({
@@ -254,49 +283,85 @@ test("EX-20: en la computadora, el logotipo guarda su sitio mientras llega: el m
   expect(Math.abs((await izquierda()) - antes)).toBeLessThan(1);
 });
 
-/** Baja, para que haya qué desplazar: una pantalla de poco alto. */
-const TELEFONO_BAJO = { width: 375, height: 500 } as const;
-const desplazada = (page: Page) => page.evaluate(() => window.scrollY);
-
-test("EX-20, EX-22: desde otra página ya bajada, la portada se ve desde arriba mientras su lista carga; al volver con «Atrás», la otra queda donde estaba", async ({
+// Lo que se muestra al instante es al arrancar, cuando no hay otra página que mirar. Desde otra, esa sigue a la
+// vista: si se quitara apenas se toca «Avisos», «Atrás» con la lista en camino traería lo que se leyó al abrirla
+// (Mi perfil, vacío, después de guardarlo).
+test("EX-20, RF-TAL-08: desde otra página, la portada no la quita al instante: sigue a la vista hasta un segundo", async ({
   page,
 }) => {
-  await page.setViewportSize(TELEFONO_BAJO);
+  await page.setViewportSize(TELEFONO);
   await page.goto("/para-negocios");
-  await expect(titular(page)).toBeVisible();
+  await yaCargo(page);
   const lista = await retenerLaLectura(page, LISTA);
-  await page.mouse.move(100, 200);
-  await page.mouse.wheel(0, 200);
-  await expect.poll(() => desplazada(page)).toBe(200);
+  await page.evaluate((nuevo) => {
+    const visto = { toque: 0, cambio: 0 };
+    (window as unknown as { __cambio: typeof visto }).__cambio = visto;
+    document.addEventListener("click", () => (visto.toque = performance.now()), { capture: true });
+    new MutationObserver(() => {
+      if (!visto.cambio && document.querySelector("h1")?.textContent === nuevo)
+        visto.cambio = performance.now();
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  }, texto("talento.inicio.titulo"));
 
   await menuALaVista(page).getByText(texto("talento.menu.avisos"), { exact: true }).click();
   await lista.llego;
   await expect(titular(page)).toHaveText(texto("talento.inicio.titulo"));
-  expect(await desplazada(page)).toBe(0);
-
+  const { toque, cambio } = await page.evaluate(
+    () => (window as unknown as { __cambio: { toque: number; cambio: number } }).__cambio,
+  );
+  expect(toque).toBeGreaterThan(0);
+  expect(cambio - toque).toBeGreaterThan(900);
   lista.soltar();
-  // La portada terminó de abrirse: la pestaña ya lleva su nombre.
-  await expect(page).toHaveTitle(texto("talento.marco.nombre"));
-  await page.goBack();
-  await expect(titular(page)).not.toHaveText(texto("talento.inicio.titulo"));
-  await expect.poll(() => desplazada(page)).toBe(200);
+  await yaCargo(page);
 });
 
-test("EX-20: si la persona baja mientras la lista carga, la página no vuelve arriba sola al llegar", async ({
+/** Una pantalla de poco alto, para que haya qué desplazar también mientras carga. */
+const TELEFONO_BAJO = { width: 375, height: 400 } as const;
+const desplazada = (page: Page) => page.evaluate(() => window.scrollY);
+async function bajar(page: Page, cuanto: number) {
+  await page.mouse.move(100, 200);
+  await page.mouse.wheel(0, cuanto);
+  await expect.poll(() => desplazada(page)).toBe(cuanto);
+}
+
+test("EX-20, EX-22: si la persona baja mientras la lista carga, la página no vuelve arriba sola al llegar, y con «Atrás» sigue ahí", async ({
   page,
 }) => {
   await page.setViewportSize(TELEFONO_BAJO);
   await conAvisos(page, 12);
   const pedidos = await abrirDemorada(page);
   await expect(titular(page)).toBeVisible();
-  await page.mouse.move(100, 200);
-  await page.mouse.wheel(0, 180);
-  await expect.poll(() => desplazada(page)).toBe(180);
+  await bajar(page, 120);
 
   pedidos.cuenta.soltar();
   pedidos.lista.soltar();
   pedidos.catalogos.soltar();
   await expect(page.getByRole("link", { name: "Ayudante 1", exact: true })).toBeVisible();
+  await yaCargo(page);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))));
-  expect(await desplazada(page)).toBe(180);
+  expect(await desplazada(page)).toBe(120);
+
+  await menuALaVista(page).getByText(texto("talento.menu.para_negocios"), { exact: true }).click();
+  await expect(titular(page)).not.toHaveText(texto("talento.inicio.titulo"));
+  expect(await desplazada(page)).toBe(0);
+  await page.goBack();
+  await expect(titular(page)).toHaveText(texto("talento.inicio.titulo"));
+  await expect.poll(() => desplazada(page)).toBe(120);
+});
+
+test("EX-22: quien toca «Avisos» y vuelve con «Atrás» antes de que llegue la lista sigue donde estaba", async ({
+  page,
+}) => {
+  await page.setViewportSize(TELEFONO_BAJO);
+  await page.goto("/para-negocios");
+  await yaCargo(page);
+  const lista = await retenerLaLectura(page, LISTA);
+  await bajar(page, 200);
+  await menuALaVista(page).getByText(texto("talento.menu.avisos"), { exact: true }).click();
+  await lista.llego;
+  await page.goBack();
+  await expect(page).toHaveURL(/\/para-negocios$/);
+  lista.soltar();
+  await expect(titular(page)).not.toHaveText(texto("talento.inicio.titulo"));
+  await expect.poll(() => desplazada(page)).toBe(200);
 });

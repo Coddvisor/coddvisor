@@ -10,7 +10,7 @@
 //
 // Toda página espera esa lectura, menos la que dice `sinEsperarLaCuenta`: la portada se ve apenas arranca el
 // programa (EX-20). Ahí la lectura queda en camino (en-camino.ts) y, hasta que llega, la cabecera no dice ni
-// «Entrar» ni un nombre.
+// «Entrar» ni un nombre. Quien toca un aviso antes de eso ve que la página nueva está cargando.
 //
 // La portada no se arma aquí: la pone cada página con sus datos (R36). La cabecera la ve y le cede la
 // franja sola (Marco); mientras no hay portada (la página carga, falla o no existe), la franja es la de
@@ -38,7 +38,7 @@ import logotipo from "../../../../marca/logo/coddvisor-logotipo-horizontal-fondo
 import { avisarQueCambia, huellaDe, seguirElRegreso } from "../al-volver.ts";
 import { pedir } from "../cliente.ts";
 import { seguirLasVisitas } from "../contador.ts";
-import { enCamino, esperarLoQueFalta, useLoQueLlego } from "../en-camino.ts";
+import { enCamino, loQueFalta, useLoQueLlego } from "../en-camino.ts";
 import { Cargando } from "../estados.tsx";
 import { olvidarMensajesAMedias } from "../mensajes-a-medias.ts";
 import {
@@ -122,12 +122,24 @@ async function leerQuienMira(): Promise<DelMarco> {
 
 const SIN_DATOS: DatosDeLaRuta = { lado: "ninguno", pestana: null, ancho: "columna" };
 
+/** Lo que la página abierta espera para mostrarse: la cuenta, si se llegó desde la portada antes que ella. */
+export function loQueEsperaLaPagina(
+  paginas: readonly { readonly loaderData?: unknown; readonly staticData: DatosDeLaRuta }[],
+): Promise<unknown> | null {
+  if (paginas.at(-1)?.staticData.sinEsperarLaCuenta) return null;
+  return loQueFalta(paginas[0]?.loaderData);
+}
+
 function Disposicion() {
   const router = useRouter();
-  // En null todavía no se sabe quién mira: solo pasa en la portada.
+  // En null todavía no se sabe quién mira: pasa en la portada, o al salir de ella enseguida.
   const marco = useLoQueLlego(raiz.useLoaderData());
   const nombre = marco?.nombre ?? null;
   const datos = useMatches({ select: (m) => m.at(-1)?.staticData }) ?? SIN_DATOS;
+  // Bajo la portada, la lista es la ruta madre de lo que se abre a su lado: es ella la que empuja el pie.
+  const listaEnCamino = useMatches({
+    select: (m) => m.slice(0, -1).some((ruta) => ruta.status === "pending"),
+  });
   useEffect(() => seguirLasVisitas(router), [router]);
   // Entró otra cuenta en otra pestaña: hasta que llega lo suyo, no se ve nada de la primera (RF-TAL-10).
   const [cambiando, setCambiando] = useState(false);
@@ -142,6 +154,8 @@ function Disposicion() {
   );
 
   const menu = menuDeLaRuta(datos, marco?.quien ?? null);
+  const sinSuPagina =
+    (cambiando && !datos.diceSiCambio) || (marco === null && !datos.sinEsperarLaCuenta);
   const alNavegar = (href: string) => void router.navigate({ to: href });
   // Salir cierra la sesión y vuelve al inicio con la web nueva: no queda nada de la cuenta en la memoria.
   const salir = async () => {
@@ -223,10 +237,11 @@ function Disposicion() {
             }
       }
       porLlegar={menu.porLlegar}
+      pieEnCamino={datos.portada === true && listaEnCamino}
       ancho={datos.ancho}
       alNavegar={alNavegar}
     >
-      {cambiando && !datos.diceSiCambio ? (
+      {sinSuPagina ? (
         <Pagina ancho={datos.ancho}>
           <Cargando />
         </Pagina>
@@ -245,12 +260,9 @@ function Disposicion() {
 // La carga, el error y lo que no existe van en el enrutador (enrutador.ts), no
 // aquí: el de la raíz reemplazaría al Marco y la página quedaría sin él.
 export const raiz = createRootRoute({
-  // De la portada a una página que sí espera la cuenta: se espera la que ya viene en camino, sin pedir otra.
-  beforeLoad: async ({ matches }) => {
-    const esperaLaCuenta = matches.at(-1)?.staticData?.sinEsperarLaCuenta !== true;
-    if (esperaLaCuenta) await esperarLoQueFalta(matches[0]?.loaderData);
-    return { esperaLaCuenta };
-  },
+  beforeLoad: ({ matches }) => ({
+    esperaLaCuenta: matches.at(-1)?.staticData?.sinEsperarLaCuenta !== true,
+  }),
   // Se lee una vez; una página que cambia la cuenta invalida (router.invalidate). Al volver a leer siempre se
   // espera: lo que se sabía sigue a la vista hasta que llega lo nuevo.
   loader: ({ context, cause }) =>

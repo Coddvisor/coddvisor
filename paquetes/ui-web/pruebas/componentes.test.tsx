@@ -749,6 +749,15 @@ describe("ui-web: los componentes del catálogo", () => {
     // En la cabecera lo que falta entra a la derecha: no hay nada que guardar.
     assert.lengthOf([...(arriba ?? "").matchAll(guardados)], 0);
     assert.lengthOf([...(navs(conMenu({ pestanas: uno }))[1] ?? "").matchAll(guardados)], 0);
+    // En otra página, la suya es una de las que faltan: no se marca una que no es.
+    const deOtra = conMenu({ pestanas: [{ texto: "Avisos", href: "/" }], porLlegar: 2 });
+    assert.lengthOf(marcadas(navs(deOtra)[1] ?? ""), 0);
+  });
+
+  it("EX-20: el pie no se muestra mientras falta lo que lo empuja, y después sí", () => {
+    const pie = (h: string) => /<footer[^>]*>/.exec(h)?.[0] ?? "";
+    assert.match(pie(conMenu({ pieEnCamino: true })), /class="[^"]*\binvisible\b/);
+    assert.notMatch(pie(conMenu({})), /\binvisible\b/);
   });
 
   it("EX-26: sin menú, la página no lleva ninguno, ni la barra de abajo", () => {

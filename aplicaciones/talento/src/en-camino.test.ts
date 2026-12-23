@@ -5,7 +5,7 @@
 import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { quienMira, seguirElRegreso } from "./al-volver.ts";
-import { enCamino, loQueLlego } from "./en-camino.ts";
+import { enCamino, loQueFalta, loQueLlego } from "./en-camino.ts";
 import { router as base } from "./enrutador.ts";
 
 const DE_ANA = "0190f1f0-0000-7000-8000-0000000000aa";
@@ -55,9 +55,12 @@ describe("EX-20: lo que está en camino", () => {
       }),
     );
     expect(loQueLlego(e)).toBeNull();
+    expect(loQueFalta(e)).toBe(e.llegada);
     llegar("Ana");
     await e.llegada;
     expect(loQueLlego(e)).toBe("Ana");
+    expect(loQueFalta(e)).toBeNull();
+    expect(loQueFalta("Beto")).toBeNull();
     expect(loQueLlego("Beto")).toBe("Beto");
     expect(loQueLlego(undefined)).toBeNull();
   });

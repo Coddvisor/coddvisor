@@ -1,6 +1,7 @@
 // Lo que una página muestra sin esperarlo (EX-20). La portada no espera a saber quién mira: la raíz deja esa
 // lectura en camino (raiz.tsx) y lo que depende de ella no dice nada hasta que llega. Las demás páginas la
-// esperan, y ahí lo leído es lo de siempre.
+// esperan, y ahí lo leído es lo de siempre; si se llega a una desde la portada con la lectura todavía en camino,
+// su sitio dice que está cargando.
 //
 // Lo que llegó se guarda junto a la lectura, y no en el componente: el siguiente que la mire ya la tiene, sin
 // pasar otra vez por «todavía no se sabe».
@@ -34,9 +35,9 @@ export function loQueLlego<T>(leido: T | EnCamino<T> | undefined): T | null {
   return vieneEnCamino(leido) ? leido.llego : leido;
 }
 
-/** Espera lo que esté en camino; lo ya leído no se espera. */
-export async function esperarLoQueFalta(leido: unknown): Promise<void> {
-  if (vieneEnCamino(leido) && leido.llego === null) await leido.llegada;
+/** La llegada de lo que sigue en camino, o null si ya se sabe o no se leyó nada. */
+export function loQueFalta(leido: unknown): Promise<unknown> | null {
+  return vieneEnCamino(leido) && leido.llego === null ? leido.llegada : null;
 }
 
 /** Lo mismo que loQueLlego, en un componente: se pinta otra vez al llegar. */

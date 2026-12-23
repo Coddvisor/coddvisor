@@ -87,6 +87,8 @@ export interface PropsDelMarco {
    * no). Van vacíos y quien usa lector de pantalla no los oye: al llegar lo suyo, nada cambia de lugar.
    */
   readonly porLlegar?: number | undefined;
+  /** La página ya se ve y todavía le falta lo que empuja el pie: no se muestra hasta saber dónde va, y no salta. */
+  readonly pieEnCamino?: boolean | undefined;
   /**
    * El ancho de la página que lleva (Pagina). Con el común, la cabecera, la portada y el pie miden lo
    * mismo que ella; con cualquier otro, van a lo ancho.
@@ -112,6 +114,7 @@ export function Marco({
   accion,
   cuenta,
   porLlegar = 0,
+  pieEnCamino = false,
   ancho,
   alNavegar,
   children,
@@ -119,7 +122,7 @@ export function Marco({
   const conLogotipo = Boolean(logotipo && producto);
   const accionEnLaBarra = Boolean(accion && !cuenta);
   const conBarra = pestanas.length > 0 || cuenta !== undefined || accion !== undefined;
-  const s = marco({ conLogotipo, conBarra, accionEnLaBarra });
+  const s = marco({ conLogotipo, conBarra, accionEnLaBarra, pieEnCamino });
   // Una sola marcada: la de la página; en el teléfono, si no hay, la última.
   const marcada = pestanas.findIndex((p) => p.marcada);
   const ultimaMarcada = marcada === -1;
