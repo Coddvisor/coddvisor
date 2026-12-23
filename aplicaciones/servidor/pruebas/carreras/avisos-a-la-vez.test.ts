@@ -2,6 +2,7 @@
 // cerrar, la revisión del equipo y el segundo paso, sobre la imagen de
 // Supabase (PostgreSQL 17). Cada prueba fuerza el orden con un candado que
 // toma la prueba y suelta cuando las dos esperan: no depende de la suerte.
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, rucDePrueba, sembrarPeru } from "@coddvisor/pais-pe";
@@ -159,7 +160,9 @@ async function delEquipo(): Promise<Navegador> {
   return n;
 }
 
+/** El caso pendiente del aviso, con la razón social de su empresa ya mirada: se puede aprobar. */
 async function casoDe(aviso: string): Promise<string> {
+  await b.dueno.unsafe(MIRAR_RAZONES_SOCIALES);
   const [f] = await b.dueno<{ id: string }[]>`
     select id from control.revision_del_equipo where aviso_id = ${aviso} and situacion = 'pendiente'`;
   if (!f) throw new Error("sin caso pendiente");

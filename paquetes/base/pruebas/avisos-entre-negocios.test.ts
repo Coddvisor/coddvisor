@@ -9,7 +9,14 @@ import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, migracionesDe } from "../publico.ts";
-import { baseMigrada, baseVacia, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import {
+  baseMigrada,
+  baseVacia,
+  codigoDeError,
+  comoRol,
+  cuentaDePrueba,
+  MIRAR_RAZONES_SOCIALES,
+} from "./apoyo.ts";
 
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -126,6 +133,7 @@ async function aprobar(
     )
   ).rows[0]?.id;
   assert.isDefined(rev, "el aviso no está en la cola");
+  await db.exec(MIRAR_RAZONES_SOCIALES);
   await db.exec("begin");
   await comoRol(db, "coddvisor_app");
   await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
