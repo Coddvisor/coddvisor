@@ -1,30 +1,28 @@
 // RF-CAJ-01 y RF-REG-03 por el servidor: con qué nace un negocio, y las rutas de
 // los medios de cobro y de los módulos. Todo por HTTP, como lo pedirá la web.
 //
-// Desde «Entrar con Google» (T13), un negocio no se abre en el sistema: se abre
-// en Talento, el equipo le da el sistema y la persona entra por la puerta del
-// sistema y lo elige, que es cuando recibe lo suyo (sistema-apoyo.ts). Lo que
-// se comprueba de los medios y de los módulos sigue igual. La web manda en cada
-// pedido la persona y el negocio de su pestaña: NavegadorDelSistema también.
+// Un negocio no se abre en el sistema: llega con la ficha a la base del ERP, y
+// la persona entra por la puerta del sistema y lo elige, que es cuando recibe
+// lo suyo (sistema-apoyo.ts). Lo que pasa cuando el negocio se abre en Talento
+// está en sistema-y-talento.test.ts. La web manda en cada pedido la persona y
+// el negocio de su pestaña: NavegadorDelSistema también.
 
 import type { Modulos } from "@coddvisor/identidad/contratos";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
-import { rucDePrueba } from "@coddvisor/pais-pe";
 import type { MediosDeCobro } from "@coddvisor/tesoreria/contratos";
 import { existe } from "@coddvisor/textos";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Conexion } from "../src/conexion.ts";
 import { crearAppDelSistema } from "../src/sistema.ts";
-import { Navegador, negocioEnPeru, perfil, type QuienAtiende } from "./apoyo.ts";
+import { Navegador, type QuienAtiende } from "./apoyo.ts";
 import { codigoDelEnlace, conPlan, darSegundoPaso, invitar } from "./integrantes-apoyo.ts";
 import { type Negocio, problema } from "./postulaciones-apoyo.ts";
 import {
-  abrirEnTalento,
   alSistema,
-  darElSistema,
   escenarioDelSistemaEnPGlite,
   integranteDelSistema,
   NavegadorDelSistema,
+  negocioDeLaFicha,
   negocioDelSistema,
   personaConCuenta,
 } from "./sistema-apoyo.ts";
@@ -41,30 +39,6 @@ const negocio = (_: unknown) => negocioDelSistema(e);
 /** Otra persona en el negocio, con un rol, adentro del sistema. */
 const integrante = (_: unknown, g: Pick<Negocio, "negocioId" | "localId">, rol: string) =>
   integranteDelSistema(e, g, rol);
-/**
- * Una persona invitada con un rol: la dueña la invita desde el sistema. La
- * invitación le da su alta; entra con Google en Talento, acepta y, ya con el
- * negocio, entra al sistema. (Crear el acceso con la invitación desde el
- * sistema es de «Dar acceso por invitación».)
- */
-async function invitada(g: Negocio, rol: string, localId: string | null) {
-  await darSegundoPaso(g.n);
-  const p = perfil();
-  const r = await invitar(g, p.email, rol, localId);
-  expect(r.status, await r.clone().text()).toBe(201);
-  const { enlace } = (await r.json()) as { enlace: string };
-  const enTalento = new Navegador(e.talento);
-  await enTalento.entrar(google, p);
-  const aceptada = await enTalento.pedir("/api/invitaciones/aceptar", {
-    method: "POST",
-    body: JSON.stringify({ codigo: codigoDelEnlace(enlace) }),
-  });
-  expect(aceptada.status, await aceptada.clone().text()).toBe(200);
-  const n = new NavegadorDelSistema(e.app);
-  await n.entrarAlSistema(google, p);
-  expect((await n.elegir(g.negocioId)).status).toBe(200);
-  return { n, negocioId: g.negocioId };
-}
 afterAll(async () => {
   await e?.s.pg.close();
   vi.unstubAllGlobals();
@@ -129,40 +103,20 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
     ]);
   });
 
-  it("RF-CAJ-01: repetir el pedido de abrir, o volver a elegir el negocio, no repite los medios ni deshace sus cambios", async () => {
-    const persona = await personaConCuenta(e);
-    const pedido = negocioEnPeru(rucDePrueba());
-    const abrir = () => enviar({ n: persona.enTalento }, "/api/negocios", pedido);
-    const primera = (await (await abrir()).json()) as { negocioId: string };
-    await darElSistema(e, primera.negocioId);
-    const enElSistema = { n: await alSistema(e, persona) };
-    expect((await enviar(enElSistema, "/api/sesion/negocio", primera)).status).toBe(200);
-    const plin = await elMedio(enElSistema, "Plin");
-    expect(
-      (
-        await cambiarEn({ ...enElSistema, ...primera }, `${MEDIOS}/${plin.id}/apagar`, {
-          opId: op(),
-          version: 1,
-        })
-      ).status,
-    ).toBe(200);
-    expect(await (await abrir()).json()).toEqual(primera);
-    const elegir = await enviar(enElSistema, "/api/sesion/negocio", primera);
-    expect(elegir.status).toBe(200);
-    const { version, medios: lista } = await medios(enElSistema);
+  it("RF-CAJ-01: volver a elegir el negocio no repite los medios ni deshace sus cambios", async () => {
+    const g = await negocio(e);
+    const plin = await elMedio(g, "Plin");
+    const apagado = await cambiarEn(g, `${MEDIOS}/${plin.id}/apagar`, { opId: op(), version: 1 });
+    expect(apagado.status).toBe(200);
+    expect((await g.n.elegir(g.negocioId)).status).toBe(200);
+    const { version, medios: lista } = await medios(g);
     expect([version, lista.map((m) => m.prendido)]).toEqual([2, [true, true, false]]);
   });
 
   it("RF-CAJ-01: si la siembra falla, no queda nada sembrado a medias ni el negocio activo", async () => {
     const persona = await personaConCuenta(e);
     // Un país sin medios de fábrica: es una falla nuestra, no de la persona.
-    const r = await enviar({ n: persona.enTalento }, "/api/negocios", {
-      ...negocioEnPeru(rucDePrueba()),
-      empresa: { identificadorTributario: rucDePrueba(), paisCodigo: "XA" },
-    });
-    expect(r.status, await r.clone().text()).toBe(201);
-    const { negocioId } = (await r.json()) as { negocioId: string };
-    await darElSistema(e, negocioId);
+    const { negocioId } = await negocioDeLaFicha(e, persona, { pais: "XA" });
     const n = await alSistema(e, persona);
     expect(await rechazo(await n.elegir(negocioId))).toEqual([500, "identidad.errores.algo_fallo"]);
     const [{ sembrados } = { sembrados: -1 }] = await e.dueno<{ sembrados: number }>(
@@ -175,36 +129,46 @@ describe("RF-CAJ-01 y RF-REG-03: con qué nace un negocio", () => {
     expect(cuenta).toMatchObject({ negocioActivo: null });
   });
 
-  it("RF-CAJ-01 y RF-NEG-01: en Talento, abrir un negocio no siembra nada y estas rutas no existen; en el sistema, sin el acceso es 404 y nada sembrado, y con el acceso recibe lo suyo", async () => {
+  it("RF-CAJ-01 y RF-NEG-01: un negocio que llega sin el sistema no trae nada sembrado y elegirlo es 404; con el sistema, al elegirlo recibe lo suyo", async () => {
     const persona = await personaConCuenta(e);
-    const { negocioId } = await abrirEnTalento(persona);
-    for (const ruta of [MEDIOS, "/api/modulos"])
-      expect((await persona.enTalento.pedir(ruta)).status).toBe(404);
+    const { negocioId } = await negocioDeLaFicha(e, persona, { conElSistema: false });
     const sembrados = async () =>
       (await e.dueno("select 1 from tesoreria.medio_de_cobro where tenant_id = $1", [negocioId]))
         .length;
     expect(await sembrados()).toBe(0);
-    // Sin el acceso del negocio: con otro que sí lo tiene, entra al sistema, y
-    // elegir este es 404 y no siembra nada.
-    const otro = await abrirEnTalento(persona, "Otro negocio");
-    await darElSistema(e, otro.negocioId);
+    // Con otro negocio que sí lo tiene, entra al sistema; elegir este es 404 y
+    // no siembra nada.
+    await negocioDeLaFicha(e, persona, { nombre: "Otro negocio" });
     const n = await alSistema(e, persona);
     expect(await rechazo(await n.elegir(negocioId))).toEqual([
       404,
       "identidad.errores.no_encontrado",
     ]);
     expect(await sembrados()).toBe(0);
-    // Con el acceso, al elegirlo recibe lo suyo.
-    await darElSistema(e, negocioId);
+    // Con el sistema, al elegirlo recibe lo suyo.
+    await e.dueno(
+      "insert into control.sistema_del_negocio (id, negocio_id, sistema_codigo, vigente_desde) values (gen_random_uuid(), $1, 'sistema', now())",
+      [negocioId],
+    );
     expect((await n.elegir(negocioId)).status).toBe(200);
     expect(await nombres({ n })).toEqual(["Efectivo", "Yape", "Plin"]);
   });
 
-  it("RF-CAJ-01: quien acepta una invitación ve los medios del negocio", async () => {
+  it("RF-CAJ-01: quien ya entra al sistema y acepta una invitación ve los medios del negocio", async () => {
+    // Quien no tiene cuenta todavía nace en Talento: sistema-y-talento.test.ts.
     const g = await negocio(e);
     await conPlan(e, g);
-    const vendedor = await invitada(g, "vendedor", g.localId);
-    expect(await nombres(vendedor)).toEqual(["Efectivo", "Yape", "Plin"]);
+    await darSegundoPaso(g.n);
+    const nueva = await integrante(e, await negocio(e), "vendedor");
+    const r = await invitar(g, nueva.p.email, "vendedor", g.localId);
+    expect(r.status, await r.clone().text()).toBe(201);
+    const { enlace } = (await r.json()) as { enlace: string };
+    const aceptada = await enviar(nueva, "/api/invitaciones/aceptar", {
+      codigo: codigoDelEnlace(enlace),
+    });
+    expect(aceptada.status, await aceptada.clone().text()).toBe(200);
+    expect((await nueva.n.elegir(g.negocioId)).status).toBe(200);
+    expect(await nombres(nueva)).toEqual(["Efectivo", "Yape", "Plin"]);
   });
 });
 
@@ -415,8 +379,7 @@ const noSeSolto = async (sql: string) => {
 describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () => {
   it("RF-CAJ-01 y RF-REG-03: si otra pestaña eligió otro negocio, el cambio no cae en ese, ni al repetirlo", async () => {
     const a = await negocio(e);
-    const segundo = await abrirEnTalento(a, "Segundo");
-    await darElSistema(e, segundo.negocioId);
+    const segundo = await negocioDeLaFicha(e, a, { nombre: "Segundo" });
     const b = { n: a.n, negocioId: segundo.negocioId };
     await enviar(a, "/api/sesion/negocio", { negocioId: a.negocioId });
     const vales = { opId: op(), version: 1, nombre: "Vales", destino: "caja" };
@@ -432,8 +395,7 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
 
   it("RF-CAJ-01: cambiar los medios de un negocio sin sembrar no es una falla del servidor", async () => {
     const persona = await personaConCuenta(e);
-    const { negocioId } = await abrirEnTalento(persona);
-    await darElSistema(e, negocioId);
+    const { negocioId } = await negocioDeLaFicha(e, persona);
     const n = await alSistema(e, persona);
     // Activo sin haberlo elegido aquí, como una sesión de antes de la siembra.
     await e.dueno(
@@ -452,12 +414,11 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
   it("RF-CAJ-01: con un candado que no se suelta, elegir y aceptar responden 503 y se pueden repetir", async () => {
     const trabada = conIntruso(noSeSolto);
     const espera = [503, "identidad.errores.intente_de_nuevo"];
-    // Abrir un negocio ya no es del sistema: se elige uno abierto en Talento.
+    // Abrir un negocio no es del sistema: se elige uno que llegó con la ficha.
     const persona = await personaConCuenta(e);
-    const abierto = await abrirEnTalento(persona);
-    await darElSistema(e, abierto.negocioId);
+    const { negocioId } = await negocioDeLaFicha(e, persona);
     const n = await alSistema(e, persona);
-    const elegido = { negocioId: abierto.negocioId };
+    const elegido = { negocioId };
     expect(
       await rechazo(await enviar(enOtraApp({ n }, trabada), "/api/sesion/negocio", elegido)),
     ).toEqual(espera);
@@ -492,8 +453,7 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
 
   it("RF-CAJ-01: si la cuenta deja de estar activa mientras elige, no queda nada sembrado a medias", async () => {
     const persona = await personaConCuenta(e);
-    const abierto = await abrirEnTalento(persona);
-    await darElSistema(e, abierto.negocioId);
+    const { negocioId } = await negocioDeLaFicha(e, persona);
     const n = await alSistema(e, persona);
     const app = conIntruso(async (sql, correr) => {
       if (sql.includes("sembrar_modulos"))
@@ -502,13 +462,11 @@ describe("RF-CAJ-01 y RF-REG-03: lo que encontró la revisión adversaria", () =
           [persona.cuenta],
         );
     });
-    const r = await enviar(enOtraApp({ n }, app), "/api/sesion/negocio", {
-      negocioId: abierto.negocioId,
-    });
+    const r = await enviar(enOtraApp({ n }, app), "/api/sesion/negocio", { negocioId });
     expect(await rechazo(r)).toEqual([404, "identidad.errores.no_encontrado"]);
     const filas = await e.dueno(
       "select 1 from configuracion.modulo_del_negocio where tenant_id = $1 union all select 1 from tesoreria.medio_de_cobro where tenant_id = $1",
-      [abierto.negocioId],
+      [negocioId],
     );
     expect(filas).toHaveLength(0);
   });
