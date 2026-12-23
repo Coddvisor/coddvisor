@@ -28,8 +28,8 @@ toca dinero y no hay dependencias nuevas.
 |---|---|---|
 | `POST /api/talento/mensajes` | Quien entró | Nada |
 | `GET /api/equipo/talento/revisiones` (suma los mensajes) | El equipo con la parte de la cola y el segundo paso | Lo de hoy |
-| `GET /api/equipo/talento/mensajes/{id}` | Igual | Que lo leyó |
-| `POST /api/equipo/talento/mensajes/{id}/respondido` | Igual | Que lo marcó |
+| `GET /api/equipo/talento/mensajes/{id}` | Igual; desde R48, con la parte `mensajes` y siempre con el segundo paso | Que lo leyó |
+| `POST /api/equipo/talento/mensajes/{id}/respondido` | Lo mismo que leerlo | Que lo marcó |
 
 ## Decisiones
 

@@ -140,7 +140,7 @@ Cada una nombra RF-TAL-52. «Base» es `paquetes/base/pruebas/`; «Servidor»,
 | Caso | Prueba |
 |---|---|
 | Invita: sale un correo y el enlace se ve una vez | Base `equipo-invitar`, Servidor `correo-del-equipo`, Web `equipo-de-coddvisor` |
-| Acepta, otra persona confirma y ve lo de su rol; antes, nada | Base `equipo-aceptar`, Servidor `equipo-encendido` (S4) |
+| Acepta, otra persona confirma y ve lo de su rol; antes, solo lo que R48 abre con Google | Base `equipo-aceptar`, Servidor `equipo-encendido` (S4) |
 | Sin la confirmación, invitar se rechaza | Base `equipo-invitar`, Servidor `equipo-personas` |
 | Vencida o cancelada no guarda el correo ni el nombre | Base `equipo-vaciar` |
 | Con otra cuenta no entra ni lee el correo | Base `equipo-aceptar`, Servidor `equipo-invitacion`, Web `invitacion-al-equipo` |
@@ -150,7 +150,7 @@ Cada una nombra RF-TAL-52. «Base» es `paquetes/base/pruebas/`; «Servidor»,
 | Corregir un nombre, también el propio | Base `equipo-administrar`, Web `equipo-de-coddvisor` |
 | Un código que falta o ya se usó | Base `equipo-invitar` y `equipo-administrar`, Servidor `equipo-personas` |
 | Quitar con el panel abierto | Servidor `equipo-personas` |
-| Devolver: el mismo rol, sin invitación, y entra cuando confirman su app | Base `equipo-administrar`, Servidor `equipo-encendido` (S4) |
+| Devolver: el mismo rol, sin invitación, y abre lo que pide el código cuando confirman su app | Base `equipo-administrar`, Servidor `equipo-encendido` (S4) |
 | Quien no tiene cuenta entra con su invitación; vencida, no | Base `equipo-aceptar`, Servidor `equipo-invitacion` |
 | Al restaurar una copia, las pendientes se cancelan | Base `equipo-vaciar` |
 | Uno mismo y el piso: la base lo impide | Base `equipo-administrar`, escribiendo directo |

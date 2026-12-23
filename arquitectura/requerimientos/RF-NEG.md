@@ -639,6 +639,8 @@ guarda 2 años.
   una invitación que ella envió, entonces no puede. Si la cuenta es del equipo, su
   panel está cerrado. Si alguien vuelve a pedirlo, no se abre otro caso ni se cierra
   ninguna sesión.
+- Dado un caso abierto en una cuenta del equipo de Talento, cuando acaba de entrar con
+  Google, entonces no abre ninguna parte del panel. (R48 de Talento.)
 - Dada una persona que administra el equipo, cuando resuelve un caso, entonces solo
   puede quitar la app o dejarla, y no puede resolver el de su propia cuenta. Para
   eso y para confirmar una app escribe un código en ese momento. Si la app de
