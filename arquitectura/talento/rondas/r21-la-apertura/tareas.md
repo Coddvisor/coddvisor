@@ -322,14 +322,14 @@ Espera dos solicitudes: #616, que da el molde de la prueba por la base, y
   persona no lo pide y la del negocio sí. Postular y publicar la llaman en T101
   y T102. Necesita: T18. Cumple: RF-TAL-34.
   Hecho cuando: esos casos pasan llamando a la función. (hecha por FA, 2026-12-23)
-- [ ] T25 La prueba que falla de las rutas (fila 9):
+- [x] T25 La prueba que falla de las rutas (fila 9):
   `aplicaciones/servidor/pruebas/terminos.test.ts`. Cubre lo que rige, en los
   catálogos públicos y con caché; la lectura privada, sin caché, de si la
   cuenta o el negocio ya aceptó; aceptar, por la persona y por el negocio; una
   respuesta tipada, 400 con un cuerpo inválido, 403 sin permiso y el mismo
   `op_id` dos veces; y el código del freno, traducido.
   Necesita: T20, T21, T24. Cumple: RF-TAL-34.
-  Hecho cuando: la prueba falla porque las rutas no existen.
+  Hecho cuando: la prueba falla porque las rutas no existen. (hecha por FA, 2026-12-23)
 - [ ] T26 Los contratos en `modulos/empleo/contratos/`: `Catalogos`
   (`aviso.ts:198-210`) suma lo que rige, por parte; la lectura de si ya
   aceptó; aceptar con `op_id`. Necesita: T25. Cumple: RF-TAL-34.
