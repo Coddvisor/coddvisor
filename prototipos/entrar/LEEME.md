@@ -386,3 +386,8 @@ maqueta. Aquí no se cambió:
   contraseña en la misma vista.
 - **Quien creó su acceso con Google** y encuentra a Google caído puede crear una
   contraseña con un código a su correo.
+- **Desde la invitación ya no se elige la contraseña** (cambio del 22-dic-2026, porque
+  vive solo en la base del sistema). La maqueta todavía va de `#invitacion` a
+  `#clave-nueva`: en el sistema, quien no usa Google abre primero su negocio, y crea su
+  contraseña desde la entrada, con un código, cuando le llega el correo de que su tienda
+  está lista.
