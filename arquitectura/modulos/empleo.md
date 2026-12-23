@@ -246,6 +246,10 @@ Negocio que revisa: `GET /api/talento/negocio/avisos/{id}/postulaciones`,
 `POST /api/talento/negocio/postulaciones/{id}/entrevistas` y
 `POST /api/talento/entrevistas/{id}/aceptar` y `/cancelar`.
 
+Negocio: `GET` y `POST /api/negocio/identificador` (R29): dice si la dueña
+principal todavía puede corregir su RUC, y lo corrige. Vive en empleo porque la
+regla mira los avisos.
+
 Equipo: `GET /api/equipo/talento/revisiones`,
 `POST /api/equipo/talento/revisiones/{id}/resolver` y
 `POST /api/equipo/talento/negocios/{negocio}/locales/{local}/direccion`
@@ -256,9 +260,17 @@ Equipo: `GET /api/equipo/talento/revisiones`,
 Un RUC que empieza con 10 lleva el DNI de su dueño, así que lo guardado del
 padrón es un dato personal (RNF-PRI-04).
 
+Desde R29 (22-dic-2026) la carga guarda además la razón social de las empresas
+que tienen negocio en Talento. Antes de leer el archivo pide esos RUC
+(`nucleo.padron_identificadores_con_negocio`) y al final escribe lo que leyó
+(`nucleo.padron_anotar_razones_sociales`), solo si el RUC sigue siendo el del
+negocio. La de una persona natural es su nombre: su RUC no sale de la base y su
+línea no se lee.
+
 | Dónde queda | Qué | Para qué | Cuánto |
 |---|---|---|---|
 | `control.padron_bloque.bits` (marcada `[personal]`) | Si el número existe, y si está activo y habido | Revisar el RUC antes de publicar (RF-TAL-04) | Se reemplaza con cada carga |
+| `nucleo.empresa.razon_social` (marcada `[personal]`) | La razón social de una empresa, nunca la de una persona natural | Que la gente y el equipo la comparen con el nombre escrito (RF-TAL-04, RF-TAL-06) | Se reemplaza cuando la SUNAT la cambia y se vacía al corregir el RUC |
 | La memoria de la corrida de GitHub que carga | El archivo público de la SUNAT, leído en flujo; no se escribe en disco | Armar el mapa | Lo que dura la corrida |
 | Los registros de la carga y de la vigía | Solo cuentas y fechas: ningún RUC ni nombre | Saber si cargó | Lo que GitHub guarda sus registros |
 | La copia diaria de Supabase (plan Pro) | Las dos tablas del padrón, con el resto de la base | Restaurar la base | 7 días |

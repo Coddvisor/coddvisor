@@ -1,0 +1,172 @@
+// RF-TAL-04 (R29 de Talento, T8): la carga del padrón guarda la razón social de
+// los RUC de empresa que tienen negocio, y nada de una persona natural. Contrato:
+// - Antes de leer el archivo pide la lista; un RUC cuya última consulta dice
+//   persona natural, o que no tiene ninguna, no sale de la base.
+// - Lo que no pudo leer queda mirado y sin razón social.
+// - Aunque los bloques no cambien, guarda la de un negocio nuevo.
+// Corre con PGlite, por las rutas del servidor y con el rol de la carga. Dos a
+// la vez, en carreras/razon-social-a-la-vez.test.ts.
+import { Readable } from "node:stream";
+import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { rucDePrueba } from "@coddvisor/pais-pe";
+import type { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { cargarPadron } from "../src/cargar-padron.ts";
+import {
+  baseDelPadronEnPGlite,
+  CONOCIDO,
+  haceDias,
+  linea,
+  rucInventado,
+  zipDeLineas,
+} from "./padron-apoyo.ts";
+import {
+  avisoVisible,
+  type Escenario,
+  escenarioEnPGlite,
+  type Negocio,
+  negocio,
+} from "./postulaciones-apoyo.ts";
+
+let google: GoogleFalso;
+let e: Escenario & { s: { pg: PGlite } };
+// Cada carga con una fecha más nueva que la anterior: si no, sería la misma.
+let dia = 7;
+
+beforeAll(async () => {
+  google = await iniciarGoogleFalso();
+  vi.stubGlobal("fetch", google.fetch);
+  e = await escenarioEnPGlite(google);
+});
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  await google?.cerrar();
+});
+
+/** Filas de relleno: con ellas, sumar o quitar un RUC no cambia más de un 5 % de una carga a otra. */
+const RELLENO = Array.from({ length: 100 }, (_, i) => linea([rucInventado("20", 60000100 + i)]));
+
+const conNombre = (ruc: string, nombre: string) =>
+  linea([ruc]).replace("EMPRESA INVENTADA SAC", nombre);
+
+function cargar(lineas: readonly string[]) {
+  dia -= 1;
+  return cargarPadron({
+    zip: Readable.from([zipDeLineas([linea([CONOCIDO]), ...RELLENO, ...lineas])]),
+    fechaDelPadron: haceDias(dia),
+    base: baseDelPadronEnPGlite(e.s.pg),
+    conocidos: [CONOCIDO],
+  });
+}
+
+const guardada = async (g: Negocio) =>
+  (
+    await e.dueno<{ razon: string | null; mirada: boolean }>(
+      `select razon_social as razon, razon_social_mirada_en is not null as mirada
+         from nucleo.empresa where tenant_id = $1`,
+      [g.negocioId],
+    )
+  )[0];
+
+/** Una sentencia con el rol de la carga, como la corre la carga. */
+const comoLaCarga = (sql: string, params: unknown[] = []) =>
+  baseDelPadronEnPGlite(e.s.pg).enTransaccion((preguntar) => preguntar(sql, params));
+
+const lista = async () =>
+  (
+    (await comoLaCarga(
+      "select identificador from nucleo.padron_identificadores_con_negocio('PE') as identificador",
+    )) as { identificador: string }[]
+  ).map((f) => f.identificador);
+
+/** Un negocio que ya consultó su RUC al publicar. */
+async function consultado(familia?: Parameters<typeof rucDePrueba>[0]) {
+  const g = await negocio(e, familia);
+  await avisoVisible(e, g);
+  return g;
+}
+
+describe("RF-TAL-04: la carga del padrón trae la razón social de las empresas con negocio", () => {
+  it("RF-TAL-04: guarda la del RUC 20 y no la del RUC 10", async () => {
+    const empresa = await consultado();
+    const persona = await consultado("personaNatural");
+
+    const r = await cargar([
+      conNombre(empresa.ruc ?? "", "PANADERÍA LA ÑUSTA S.A.C."),
+      conNombre(persona.ruc ?? "", "PERSONA INVENTADA DE PRUEBA"),
+    ]);
+
+    expect(await guardada(empresa)).toEqual({ razon: "PANADERÍA LA ÑUSTA S.A.C.", mirada: true });
+    expect(await guardada(persona)).toEqual({ razon: null, mirada: false });
+    // Cuántas filas son de empresa, para la hipótesis de la decisión 4: todas menos una.
+    expect(r).toMatchObject({ resultado: "cargado", filas: 103, filasDeEmpresa: 102 });
+  });
+
+  it("RF-TAL-04: la lista no trae ningún RUC de persona natural ni uno sin consultar", async () => {
+    const empresa = await consultado();
+    const persona = await consultado("personaNatural");
+    const sinConsultar = await negocio(e);
+
+    const rucs = await lista();
+
+    expect(rucs).toContain(empresa.ruc);
+    expect(rucs).not.toContain(persona.ruc);
+    expect(rucs).not.toContain(sinConsultar.ruc);
+    expect(rucs.every((r) => r.startsWith("20"))).toBe(true);
+  });
+
+  it("RF-TAL-04: una línea con un «|» de más, o un RUC que no está, no guarda razón social y anota la mirada", async () => {
+    const [conBarra, ausente] = [await consultado(), await consultado()];
+
+    await cargar([conNombre(conBarra.ruc ?? "", "EMPRESA | PARTIDA SAC")]);
+
+    expect(await guardada(conBarra)).toEqual({ razon: null, mirada: true });
+    expect(await guardada(ausente)).toEqual({ razon: null, mirada: true });
+  });
+
+  it("RF-TAL-04: la puerta no escribe la de una persona natural ni la de uno sin consulta", async () => {
+    const persona = await consultado("personaNatural");
+    const sinConsultar = await negocio(e);
+
+    await comoLaCarga(
+      "select nucleo.padron_anotar_razones_sociales('PE', $1::text[], $2::text[])",
+      [
+        [persona.ruc, sinConsultar.ruc],
+        ["NOMBRE INVENTADO", "OTRO INVENTADO"],
+      ],
+    );
+
+    expect(await guardada(persona)).toEqual({ razon: null, mirada: false });
+    expect(await guardada(sinConsultar)).toEqual({ razon: null, mirada: false });
+  });
+
+  it("RF-TAL-04: con los bloques sin cambios guarda la de un negocio nuevo", async () => {
+    const ruc = rucDePrueba();
+    const lineas = [conNombre(ruc, "BODEGA INVENTADA E.I.R.L.")];
+    await cargar(lineas);
+    const g = await negocio(e);
+    await e.dueno("update nucleo.empresa set identificador_tributario = $2 where tenant_id = $1", [
+      g.negocioId,
+      ruc,
+    ]);
+    await avisoVisible(e, g);
+
+    expect(await cargar(lineas)).toMatchObject({ resultado: "cargado", bloques: 0 });
+
+    expect(await guardada(g)).toEqual({ razon: "BODEGA INVENTADA E.I.R.L.", mirada: true });
+  });
+
+  it("RF-TAL-04: los mensajes no llevan RUC ni nombre", async () => {
+    const g = await consultado();
+    const lineas = [conNombre(g.ruc ?? "", "SECRETA INVENTADA SAC")];
+
+    const bien = JSON.stringify(await cargar(lineas));
+    const mal = await cargar([...lineas, "ROTA", "ROTA", "ROTA"]).catch((x: unknown) => x);
+
+    for (const mensaje of [bien, String((mal as Error).message)]) {
+      expect(mensaje).not.toMatch(/\d{11}/);
+      expect(mensaje).not.toContain("SECRETA");
+    }
+    expect(mal).toBeInstanceOf(Error);
+  });
+});

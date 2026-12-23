@@ -48,7 +48,7 @@ create table nucleo.empresa (
   actualizado_por uuid,  -- La cuenta que la cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
   estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
-  razon_social_mirada_en timestamp with time zone  -- Cuándo se buscó por última vez la razón social del identificador en la consulta del país. Con razon_social vacía, la miró y no la pudo leer. Vacía hasta la primera mirada.
+  razon_social_mirada_en timestamp with time zone  -- Cuándo se anotó la razón social de la consulta del país: la primera vez que se miró este identificador, o la última en que cambió. Con razon_social vacía, se miró y no se pudo leer. Vacía hasta la primera mirada.
 );
 -- regla empresa_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla empresa_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -68,9 +68,12 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT E
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_nucleo: SELECT
 -- permisos de coddvisor_puertas_identidad sobre identificador_tributario: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre razon_social: UPDATE
 -- permisos de coddvisor_puertas_identidad sobre razon_social_mirada_en: UPDATE
+-- permisos de coddvisor_puertas_nucleo sobre razon_social: UPDATE
+-- permisos de coddvisor_puertas_nucleo sobre razon_social_mirada_en: UPDATE
 -- permisos de coddvisor_puertas_tesoreria sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_tesoreria sobre estado: SELECT
 -- permisos de coddvisor_puertas_tesoreria sobre id: SELECT
@@ -451,6 +454,24 @@ end
 $function$
 ;
 
+-- Si la última consulta del identificador del negocio, posterior a su última corrección, dice que no es de una persona natural. Sin una consulta así, no se sabe y responde que no. No mira si está activo y habido.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION nucleo.es_negocio_de_empresa(p_negocio uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce((
+    select not v.es_persona_natural
+      from control.verificacion_negocio v
+     where v.negocio_id = p_negocio and v.estado = 'activo'
+       and v.consultado_en > coalesce((select max(c.corregido_en) from control.correccion_del_identificador c
+                                        where c.negocio_id = p_negocio and c.estado = 'activo'), '-infinity'::timestamptz)
+     order by v.consultado_en desc, v.id desc limit 1), false)
+$function$
+;
+
 -- La firma de un contexto con el secreto de la base. Solo la usan las funciones del contexto; la aplicación no la ejecuta.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_puertas_empleo, coddvisor_puertas_identidad
 CREATE OR REPLACE FUNCTION nucleo.firma_del_contexto(p_texto text)
@@ -629,6 +650,31 @@ AS $function$
 $function$
 ;
 
+-- Los negocios que nucleo.es_negocio_de_empresa dice que sí, en orden.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_nucleo
+CREATE OR REPLACE FUNCTION nucleo.negocios_de_empresa()
+ RETURNS SETOF uuid
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  -- Salta de un negocio al siguiente por el índice: el registro tiene una
+  -- consulta por negocio y por día, y leerlo entero crecería sin fin.
+  select v.negocio_id into v_negocio from control.verificacion_negocio v order by v.negocio_id limit 1;
+  while v_negocio is not null loop
+    if nucleo.es_negocio_de_empresa(v_negocio) then
+      return next v_negocio;
+    end if;
+    select (select v.negocio_id from control.verificacion_negocio v
+             where v.negocio_id > v_negocio order by v.negocio_id limit 1) into v_negocio;
+  end loop;
+end
+$function$
+;
+
 -- Lo último de una carga: anota de qué fecha es el padrón y hasta cuándo vale. CV181 si es más viejo que el cargado o de un día que no llegó; CV040 si el país no tiene sus días. Repetida con el mismo id, no anota dos veces.
 -- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
 CREATE OR REPLACE FUNCTION nucleo.padron_anotar_carga(p_id uuid, p_pais text, p_fecha_del_padron date, p_huella text, p_filas integer, p_sin_reconocer integer, p_publicado_en timestamp with time zone)
@@ -667,6 +713,48 @@ end
 $function$
 ;
 
+-- Guarda la razón social que la carga del padrón leyó de cada identificador, y cuándo se miró; null es que la buscó y no la pudo leer. Escribe solo si el identificador sigue siendo el de un negocio activo de empresa y si algo cambia. Devuelve los identificadores que cambió.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION nucleo.padron_anotar_razones_sociales(p_pais text, p_identificadores text[], p_razones text[])
+ RETURNS SETOF text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+  v_empresa record;
+  v_lugar integer;
+  v_razon text;
+begin
+  if p_identificadores is null or p_razones is null
+     or pg_catalog.cardinality(p_identificadores) <> pg_catalog.cardinality(p_razones) then
+    raise exception 'Cada identificador va con su razón social, o con null' using errcode = '22023';
+  end if;
+  for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) order by n.id loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    -- Con la fila tomada: si alguien la está corrigiendo, espera y lee la nueva.
+    for v_empresa in
+      select e.id, e.identificador_tributario, e.razon_social, e.razon_social_mirada_en
+        from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
+       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais
+         and e.identificador_tributario = any (p_identificadores)
+       for update of e
+    loop
+      v_lugar := pg_catalog.array_position(p_identificadores, v_empresa.identificador_tributario);
+      v_razon := nullif(pg_catalog.btrim(p_razones[v_lugar]), '');
+      if v_empresa.razon_social_mirada_en is null or v_empresa.razon_social is distinct from v_razon then
+        update nucleo.empresa set razon_social = v_razon, razon_social_mirada_en = pg_catalog.now()
+          where tenant_id = v_negocio and id = v_empresa.id;
+        return next v_empresa.identificador_tributario;
+      end if;
+    end loop;
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+end
+$function$
+;
+
 -- CV183 si se intenta cambiar de una carga anotada algo que no sea su estado.
 -- dueño: migrador; la ejecutan: solo su dueño
 CREATE OR REPLACE FUNCTION nucleo.padron_carga_solo_cambia_estado()
@@ -695,6 +783,29 @@ AS $function$
     from control.padron_bloque b
    where b.pais_codigo = p_pais
    order by b.tramo, b.bloque
+$function$
+;
+
+-- Los identificadores de empresa con negocio activo en el país, para que la carga del padrón busque su razón social. Nunca el de una persona natural, que lleva su documento, ni el de un negocio sin consultar.
+-- dueño: coddvisor_puertas_nucleo; la ejecutan: coddvisor_padron
+CREATE OR REPLACE FUNCTION nucleo.padron_identificadores_con_negocio(p_pais text)
+ RETURNS SETOF text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_negocio uuid;
+begin
+  for v_negocio in select n.id from nucleo.negocios_de_empresa() n(id) loop
+    perform nucleo.firmar_contexto(v_negocio, null);
+    return query
+      select e.identificador_tributario
+        from nucleo.empresa e join nucleo.tenant t on t.id = e.tenant_id
+       where e.tenant_id = v_negocio and e.estado = 'activo' and t.estado = 'activo' and e.pais_codigo = p_pais;
+  end loop;
+  perform nucleo.firmar_contexto(null, null);
+end
 $function$
 ;
 

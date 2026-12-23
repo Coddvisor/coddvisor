@@ -9,7 +9,9 @@ import { cargar, sembrarPaisDePrueba, situacion } from "./padron-apoyo.ts";
 
 const CARGA = [
   "nucleo.padron_anotar_carga",
+  "nucleo.padron_anotar_razones_sociales",
   "nucleo.padron_huellas",
+  "nucleo.padron_identificadores_con_negocio",
   "nucleo.padron_subir",
   "nucleo.padron_tomar_la_carga",
 ];

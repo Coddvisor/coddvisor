@@ -36,6 +36,14 @@ export const DERIVA_PERMITIDA: Readonly<Record<string, string>> = {
     "la función del disparador de distritos llegó en la misma migración que su catálogo, y una migración aceptada no se parte (D3); va con su tabla. Su disparador en nucleo.establecimiento tampoco cuenta: lo nombra",
   "control.correccion_del_identificador":
     "una tabla nueva de las cuentas nace en la base pública (regla 6 de 02); la base del ERP no corrige el identificador de nadie",
+  "nucleo.es_negocio_de_empresa":
+    "lee control.correccion_del_identificador, que solo existe en la base pública",
+  "nucleo.negocios_de_empresa":
+    "lee control.correccion_del_identificador, que solo existe en la base pública",
+  "nucleo.padron_identificadores_con_negocio":
+    "la razón social de las empresas la usa Talento; lee las consultas y las correcciones de la base pública",
+  "nucleo.padron_anotar_razones_sociales":
+    "la razón social de las empresas la usa Talento; lee las consultas y las correcciones de la base pública",
   "identidad.cambiar_identificador_tributario":
     "escribe en control.correccion_del_identificador, que solo existe en la base pública, y la llama Talento",
 };

@@ -46,7 +46,7 @@ de cada duda. Esperan a que el plan se una a `main`.
   corregir. Necesita: T6. Cumple: RF-TAL-04.
   Hecho cuando: la prueba «con un RUC que no está en el padrón, el texto dice
   que lo revise» pasa, en la ruta y en la pantalla. (hecha por FA, 2026-12-22)
-- [ ] T8 La carga del padrón pide antes de leer la lista de RUC de empresa con
+- [x] T8 La carga del padrón pide antes de leer la lista de RUC de empresa con
   negocio, lee su razón social y la escribe con su hora de mirada, sin
   persona natural, solo si el RUC sigue siendo el del negocio, aunque los
   bloques no cambien, y sin nada en sus mensajes. Necesita: T5. Cumple:
@@ -57,7 +57,7 @@ de cada duda. Esperan a que el plan se una a `main`.
   sin consulta», «una corrección a la vez que la carga gana», «con los bloques
   sin cambios guarda la de un negocio nuevo» y «los mensajes no llevan RUC ni
   nombre»; y la carga anota cuántas filas tiene el padrón de empresas, para la
-  hipótesis de la decisión 4.
+  hipótesis de la decisión 4. (hecha por FA, 2026-12-22)
 - [ ] T9 Lo publicado copia la razón social, la puerta de empleo la pone al
   día desde la carga y la ficha la muestra debajo del nombre. Necesita: T8.
   Cumple: RF-TAL-04.

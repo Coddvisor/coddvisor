@@ -61,11 +61,17 @@ describe("BD-14, BD-15: la deriva entre las dos fotos (D7)", () => {
     assert.deepStrictEqual(derivaEntreLasFotos(publica, erp), []);
   });
 
-  it("la lista cerrada: rol_de_puertas y lo de la migración de distritos, unida antes del paso 7 (D3); y el rol de las puertas de Talento", () => {
+  it("la lista cerrada: rol_de_puertas, lo de la migración de distritos, unida antes del paso 7 (D3), y lo de corregir el RUC y la razón social (R29 de Talento); y el rol de las puertas de Talento", () => {
     assert.deepStrictEqual(Object.keys(DERIVA_PERMITIDA), [
       "nucleo.rol_de_puertas",
       "nucleo.division_territorial",
       "nucleo.distrito_de_la_lista",
+      "control.correccion_del_identificador",
+      "nucleo.es_negocio_de_empresa",
+      "nucleo.negocios_de_empresa",
+      "nucleo.padron_identificadores_con_negocio",
+      "nucleo.padron_anotar_razones_sociales",
+      "identidad.cambiar_identificador_tributario",
     ]);
     assert.deepStrictEqual(Object.keys(ROLES_QUE_EL_RETIRO_QUITA), ["coddvisor_puertas_empleo"]);
   });

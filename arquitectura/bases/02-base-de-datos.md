@@ -1894,6 +1894,15 @@ de una. La copia propia de cada noche (por construir) no debe llevar sus datos; 
 copia diaria del proveedor sí los incluye. Su porqué está en el plan de
 R9, decisiones 7, 8 y 10. Pendiente de la aprobación de un administrador.
 
+Con R29 de Talento (22-dic-2026) entra a la lista de control
+`control.correccion_del_identificador`: cada corrección del identificador de
+un negocio, con quién, cuándo, el anterior y el nuevo (los dos `[personal]`).
+Solo se anexa. Una consulta anterior a la última corrección no vale para
+publicar. Vive solo en la base pública. El rol `coddvisor_padron` pide además
+los identificadores de las empresas con negocio y anota su razón social, por
+dos funciones; nunca los de una persona natural. Su porqué está en el plan de
+R29, decisiones 3 y 4.
+
 **Cada base, su plano de control.** En el monorepo nuevo las listas cerradas
 del verificador (`TABLAS_DE_CONTROL`, `CONTROL_QUE_APUNTA_FUERA` y
 `APERTURAS_SIN_NEGOCIO`, en `paquetes/base/verificador.ts`) siguen siendo una

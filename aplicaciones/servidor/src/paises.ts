@@ -6,12 +6,15 @@
 import {
   consultaDelPadron,
   ESTADOS_EN_PADRON,
+  esDePersonaNatural,
   esEncabezadoDelPadron,
   esLineaRota,
   leerLineaDelPadron,
+  leerRazonSocialDelPadron,
   PAIS,
   RUC_QUE_SIEMPRE_ESTAN,
   reglaDelRuc,
+  rucDeLaLinea,
   rucEnPadron,
   ZONA_HORARIA,
 } from "@coddvisor/pais-pe";
@@ -30,6 +33,11 @@ export const PADRON = {
   esEncabezado: esEncabezadoDelPadron,
   leerLinea: leerLineaDelPadron,
   estaRota: esLineaRota,
+  /** El identificador de una línea, y su razón social o null si no se puede leer. */
+  identificadorDe: rucDeLaLinea,
+  razonSocialDe: leerRazonSocialDelPadron,
+  /** Si el identificador es de una persona natural: su nombre nunca se guarda. */
+  esDePersonaNatural,
   /** En qué tramo y número cae un identificador, o null si está mal escrito. */
   donde: rucEnPadron,
   consulta: consultaDelPadron,
