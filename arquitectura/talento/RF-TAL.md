@@ -438,6 +438,10 @@ administra (RF-TAL-52). (Cambio del 23-dic-2026, R44, aprobado por FA.)
   cola del equipo y no sale en lo público.
 - Dado una persona del equipo sin el segundo paso, cuando abre la cola,
   entonces no la ve.
+- Dado una persona del equipo que perdió la clave antes de su primer código,
+  cuando abre la cola, entonces puede preparar otra y la anterior ya no sirve;
+  con la app ya confirmada, no se le ofrece. (23-dic-2026, a aprobar con su
+  solicitud.)
 - Dado una persona del equipo, cuando lee un caso de la cola, entonces queda
   anotada su lectura.
 - Dado una persona del equipo, cuando pide las postulaciones de un aviso sin
