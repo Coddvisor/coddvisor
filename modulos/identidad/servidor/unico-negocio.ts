@@ -10,10 +10,18 @@ export function elUnico([uno, otro]: readonly { readonly id: string }[]): string
 }
 
 /**
+ * El único negocio que ya se buscó para cada lectura de la sesión. La lectura es
+ * una por pedido y por aplicación (lectorDeSesion), así que esto tampoco pasa de
+ * un pedido a otro ni de una persona a otra.
+ */
+const yaBuscado = new WeakMap<object, Promise<string | null>>();
+
+/**
  * El lector de la sesión para las rutas que piden un negocio: si la sesión no
  * tiene ninguno, este pedido usa el único de la persona. Así ninguna depende de
  * que GET /api/cuenta, que lo anota, haya respondido antes: la web pide las dos
- * cosas a la vez. Con un negocio ya anotado no consulta nada más.
+ * cosas a la vez. Con un negocio ya anotado no consulta nada más. Lo busca una
+ * sola vez por pedido: quien publica como primer pedido lo pide tres veces.
  *
  * No escribe la sesión: un pedido que se cruza con una baja, con otro negocio
  * recién abierto o con una sesión trabada no deja nada ni espera a nadie. La
@@ -30,9 +38,14 @@ export function lectorConSuNegocio<
   return async (headers) => {
     const s = await d.leer(headers);
     if (!s || s.negocioActivo !== null) return s;
-    const negocioActivo = await d.base.enTransaccion(async (tx) =>
-      (await d.portero.abrirPersona(tx, s.cuenta)) ? elUnico(await negociosDeLaCuenta(tx)) : null,
-    );
-    return { ...s, negocioActivo };
+    const buscado =
+      yaBuscado.get(s) ??
+      d.base.enTransaccion(async (tx) =>
+        (await d.portero.abrirPersona(tx, s.cuenta)) ? elUnico(await negociosDeLaCuenta(tx)) : null,
+      );
+    yaBuscado.set(s, buscado);
+    // Si la base falló, no se recuerda como «no tiene».
+    buscado.catch(() => yaBuscado.delete(s));
+    return { ...s, negocioActivo: await buscado };
   };
 }

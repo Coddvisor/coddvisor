@@ -31,7 +31,7 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   hoy. Necesita: T1. Cumple: RF-TAL-02.
   Hecho cuando: esas pruebas pasan, con la carrera en `pruebas/carreras/`.
   (hecha por FA, 2026-12-23)
-- [ ] T4 `lectorDeSesion` lee la sesión una sola vez por pedido, también entre
+- [x] T4 `lectorDeSesion` lee la sesión una sola vez por pedido, también entre
   dos lectores de la misma aplicación, y recuerda el negocio recién anotado
   (plan, decisión 5 y «Lo que encontró el arquitecto»). Empieza cuando el
   arreglo de la entrada esté en `main`. Prueba primero: «dos llamadas en el
@@ -40,7 +40,7 @@ plan, aprobado el 23-dic-2026, esté en `main`.
   un solo negocio, lee una vez y anota una vez». Necesita: T1. Cumple:
   RNF-SEG-01, RF-TAL-18.
   Hecho cuando: esa prueba pasa y también las de elegir, abrir un negocio y
-  aceptar una invitación.
+  aceptar una invitación. (hecha por FA, 2026-12-23)
 - [ ] T5 `exigirLaPestana` con la opción de comparar solo si los encabezados
   llegan. Prueba primero: «sin encabezados pasa y no lee la sesión; con otro
   negocio, 409; con otra persona, 409 con su texto; con un solo negocio y la

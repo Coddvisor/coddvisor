@@ -3,6 +3,7 @@
 // integrantes. Cada una, en una transacción que abre el portero; lo ajeno
 // responde 404, nunca 403.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import type { Handler } from "hono";
 import { CuentaActual } from "../contratos/cuenta.ts";
 import type { ReglasDeIdentificadorPorPais } from "../contratos/identificador.ts";
 import { AbrirNegocio, ElegirNegocio, MiNegocio, NegocioAbierto } from "../contratos/negocio.ts";
@@ -84,19 +85,60 @@ export function entrarAlUnicoEsperaOtroPedido(e: unknown): boolean {
   return falloDeIdentidad(e) !== null || seRepite(e);
 }
 
-/** La sesión de Better Auth del pedido: la cuenta, el id de la sesión y el negocio activo. */
+async function leerLaSesion(auth: Autenticacion, headers: Headers) {
+  const s = await auth.api.getSession({ headers });
+  if (!s) return null;
+  const negocioActivo = (s.session as { negocioActivo?: string | null }).negocioActivo ?? null;
+  return {
+    cuenta: s.user.id,
+    usuario: s.user,
+    sesion: s.session.id,
+    token: s.session.token,
+    negocioActivo,
+  };
+}
+type Lectura = ReturnType<typeof leerLaSesion>;
+
+/**
+ * Lo leído en cada pedido, aparte por cada aplicación (su Better Auth). Cuelga
+ * de los encabezados del pedido, que son un objeto suyo y de nadie más: nada
+ * pasa a otro pedido ni a otra persona, y se va con él. Quien cambie el pedido
+ * por otro (el tope del cuerpo lo hace si llega sin su largo) va antes de la
+ * primera lectura.
+ */
+const leidas = new WeakMap<Autenticacion, WeakMap<Headers, Lectura>>();
+
+/**
+ * La sesión de Better Auth del pedido: la cuenta, el id de la sesión y el
+ * negocio activo. Se lee una sola vez por pedido, aunque la aplicación tenga
+ * varios lectores (plan de R24, decisión 5): lo que se comprobó y lo que se
+ * guarda usan el mismo negocio, también si en otra pestaña cambió entretanto.
+ * Una lectura que falló no se recuerda.
+ */
 export function lectorDeSesion(auth: Autenticacion) {
-  return async (headers: Headers) => {
-    const s = await auth.api.getSession({ headers });
-    if (!s) return null;
-    const negocioActivo = (s.session as { negocioActivo?: string | null }).negocioActivo ?? null;
-    return {
-      cuenta: s.user.id,
-      usuario: s.user,
-      sesion: s.session.id,
-      token: s.session.token,
-      negocioActivo,
-    };
+  return (headers: Headers): Lectura => {
+    const deLaApp = leidas.get(auth) ?? new WeakMap<Headers, Lectura>();
+    leidas.set(auth, deLaApp);
+    const ya = deLaApp.get(headers);
+    if (ya) return ya;
+    const lectura = leerLaSesion(auth, headers);
+    deLaApp.set(headers, lectura);
+    lectura.catch(() => deLaApp.delete(headers));
+    return lectura;
+  };
+}
+
+/** Después de cambiar la sesión, lo leído antes en el mismo pedido ya no vale. */
+const olvidarLoLeido = (auth: Autenticacion, headers: Headers) => leidas.get(auth)?.delete(headers);
+
+/** Las rutas de Better Auth (/api/auth/*): entrar y salir cambian la sesión del pedido. */
+export function atenderLaEntrada(auth: Autenticacion): Handler {
+  return async (c) => {
+    try {
+      return await auth.handler(c.req.raw);
+    } finally {
+      olvidarLoLeido(auth, c.req.raw.headers);
+    }
   };
 }
 
@@ -260,9 +302,13 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
     await d.alEntrarAlNegocio?.(tx);
     return true;
   };
-  const anotarNegocioActivo = async (token: string, negocioActivo: string) => {
+  const anotarNegocioActivo = async (headers: Headers, token: string, negocioActivo: string) => {
     const contexto = await d.auth.$context;
-    await contexto.internalAdapter.updateSession(token, { negocioActivo });
+    try {
+      await contexto.internalAdapter.updateSession(token, { negocioActivo });
+    } finally {
+      olvidarLoLeido(d.auth, headers);
+    }
   };
 
   /**
@@ -297,6 +343,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
    * igual, sin negocio, y el pedido siguiente lo intenta otra vez.
    */
   const entrarAlUnico = async (
+    headers: Headers,
     token: string,
     cuenta: string,
     negocio: string,
@@ -312,6 +359,8 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         console.warn(`${PREFIJO_DEL_REGISTRO} entrar al único negocio: ${resumenDelFallo(e)}`);
       if (entrarAlUnicoEsperaOtroPedido(e)) return null;
       throw e;
+    } finally {
+      olvidarLoLeido(d.auth, headers);
     }
   };
 
@@ -335,7 +384,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
       return c.json(cuerpoDeProblema(401, "identidad.errores.sin_sesion"), 401, PROBLEM_JSON);
     const unico = elUnico(abierta.negocios);
     const negocioActivo = unico
-      ? await entrarAlUnico(s.token, s.cuenta.id, unico)
+      ? await entrarAlUnico(c.req.raw.headers, s.token, s.cuenta.id, unico)
       : s.negocioActivo;
     return c.json(
       {
@@ -456,7 +505,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         return c.json(cuerpoDeProblema(404, "identidad.errores.no_encontrado"), 404, PROBLEM_JSON);
       }
       const { negocioId } = resultado;
-      await anotarNegocioActivo(s.token, negocioId);
+      await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
       return c.json({ negocioId }, 201);
     });
 
@@ -475,7 +524,7 @@ export function rutasDeIdentidad(d: DependenciasDeIdentidad) {
         throw e;
       });
     if (fallo) return respuestaDeProblema(fallo.status, fallo.clave) as never;
-    await anotarNegocioActivo(s.token, negocioId);
+    await anotarNegocioActivo(c.req.raw.headers, s.token, negocioId);
     return c.json({ negocioId }, 200);
   });
 

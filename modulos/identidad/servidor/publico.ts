@@ -20,7 +20,7 @@ export { CAMINO_DE_BUSQUEDA, crearPortero, ESPERA_POR_UN_CANDADO } from "./porte
 export { respuestaDeProblema } from "./problema.ts";
 export { PREFIJO_DEL_REGISTRO, resumenDelFallo } from "./registro.ts";
 export type { AlEntrarAlNegocio, DependenciasDeIdentidad } from "./rutas.ts";
-export { lectorDeSesion, rutasDeIdentidad } from "./rutas.ts";
+export { atenderLaEntrada, lectorDeSesion, rutasDeIdentidad } from "./rutas.ts";
 export type { DependenciasDeLaSesion, DependenciasDeNegocios } from "./rutas-de-la-sesion.ts";
 export {
   DIAS_DE_UN_BORRADOR,

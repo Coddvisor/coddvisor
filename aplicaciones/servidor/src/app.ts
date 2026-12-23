@@ -6,6 +6,7 @@ import type { ConsultasPorPais } from "@coddvisor/empleo/contratos";
 import { crearFrenoPorIp, type FrenoPorIp, rutasDeEmpleo } from "@coddvisor/empleo/servidor";
 import type { ReglasDeIdentificadorPorPais } from "@coddvisor/identidad/contratos";
 import {
+  atenderLaEntrada,
   crearAutenticacion,
   crearPortero,
   type EntradaDeLaAplicacion,
@@ -116,7 +117,7 @@ export function crearApp({
   app.use("*", topeDelCuerpo(LARGO_MAXIMO_DEL_CUERPO));
 
   app.get("/api/salud", (c) => c.json({ ok: true }));
-  app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+  app.on(["GET", "POST"], "/api/auth/*", atenderLaEntrada(auth));
   app.route(
     "/",
     rutasDeIdentidad({

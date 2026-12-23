@@ -336,6 +336,12 @@ esto.
 - **Decisión 5 (T4).** Publicar lee la sesión tres veces. Lo que se recuerda
   tiene que incluir el negocio recién anotado, no solo la sesión cruda, y se
   guarda aparte por cada aplicación.
+- **Nota del 23-dic-2026, al construir.** El arreglo de la entrada llegó a
+  `main` (#689) distinto de como se describe arriba: `lectorConSuNegocio` usa el
+  único negocio solo para ese pedido y no lo anota en la sesión. Donde dice
+  «recién anotado» (aquí y en la T4), lo que se recuerda es la sesión ya
+  resuelta con su negocio, y publicar como primer pedido lee una vez y no anota
+  nada. Quien lo anota sigue siendo `GET /api/cuenta`. Ninguna decisión cambia.
 - **El orden después del tope del cuerpo es obligatorio** (T4, T6), no una
   costumbre: si el cuerpo llega sin su largo, el tope arma un pedido nuevo y lo
   recordado antes se pierde. Comprobado en Node; en la función publicada (Deno)
