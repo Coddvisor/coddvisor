@@ -25,8 +25,10 @@ Auth 1.7.30 (`dist/` del paquete). Las líneas son de ese día.
   `POST /api/auth/sign-in/social` crea una fila que vence a los 10 minutos
   (`dist/state.mjs:77-85`).
 - **Por qué no se va.** El adaptador cambia todo borrado por `eliminado`
-  (`modulos/identidad/servidor/adaptador.ts:2-3`), y la tabla rechaza borrar y
-  vaciar (`paquetes/base/foto/control.sql:1063-1064`).
+  (`modulos/identidad/servidor/adaptador.ts:2-3`), también la limpieza de
+  vencidas que la librería hace cuando alguien vuelve de Google, como mucho una
+  vez por minuto (`dist/db/internal-adapter.mjs:836-842`). Y la tabla rechaza
+  borrar y vaciar (`paquetes/base/foto/control.sql:1063-1064`).
 - **La opción que lo evita existe.** `account.storeStateStrategy: "cookie"`
   (tipo en `@better-auth/core`, `dist/types/init-options.d.mts:1201`). Con
   ella, lo de la entrada va cifrado en la cookie `oauth_state`, de 600
@@ -50,6 +52,10 @@ Auth 1.7.30 (`dist/` del paquete). Las líneas son de ese día.
   entrada (`sistema/herramientas/repartidor/LEEME.md:303-305`).
 - **Unir otra cuenta ya no existe** (punto 4): `autenticacion.ts:177` y
   `aplicaciones/servidor/pruebas/unir-otra-cuenta.test.ts`. No tiene tarea.
+- **Escribir el camino de otra forma no empieza a entrar.** La librería compara
+  el camino tal como llega y responde 404 a una doble barra o a una barra al
+  final (`better-call`, `dist/router.mjs:39-50`); con mayúsculas o letras
+  codificadas no encuentra la ruta. Se leyó en el código, no se probó.
 
 ## Lo que se construye
 
@@ -58,7 +64,7 @@ Auth 1.7.30 (`dist/` del paquete). Las líneas son de ese día.
 | **S1. Empezar a entrar no escribe:** `storeStateStrategy: "cookie"` en `account`, y la cookie con nombre `__Host-<prefijo>.oauth_state`. Vale para toda entrada web que monta identidad: Talento y el sistema | `modulos/identidad/servidor/autenticacion.ts` | RF-TAL-01 |
 | **S1. El conteo de entradas del sistema no se ensucia:** el código nuevo `state_invalid` (una cookie que no se puede abrir) entra en `SIN_ENTRADA`, para que no cuente como «Google falló» | `autenticacion.ts:115` | RF-TAL-01 |
 | **S1. Las pruebas que suponían la fila** («Pruebas», abajo) | `modulos/identidad/pruebas/`, `aplicaciones/servidor/pruebas/` | RF-TAL-01 |
-| **S1. Lo que se escribió del código:** la fila de la tabla, «La verificación guarda el estado y el código de PKCE en claro» y su retención pendiente | `arquitectura/modulos/identidad.md` | RF-TAL-01 |
+| **S1. Lo que se escribió del código:** la fila de la tabla, «La verificación guarda el estado y el código de PKCE en claro» y su retención pendiente; y el comentario de `disableIdTokenSignIn`, que dice que el `state` «se gasta al volver» | `arquitectura/modulos/identidad.md`, `autenticacion.ts:282-287` | RF-TAL-01 |
 | **S2. El freno de empezar a entrar:** `FRENO_DE_ENTRAR` en el Worker de Talento, 30 pedidos en 60 segundos por conexión, con su propio espacio (`1005`), después del freno general. Cuenta `/api/auth/sign-in` y lo que cuelga de él; la vuelta de Google no. Si corta, el mismo 429 de hoy, y una línea en el registro sin la IP | `sistema/aplicaciones/repartidor/configuracion.ts` y `repartidor.ts`. `configuracionDeWranglerDeTalento` lo publica solo, porque recorre `FRENOS_DE_TALENTO` (`sistema/herramientas/repartidor/despliegue.ts:627`) | RF-TAL-01 |
 | **S2. Un 429 que no trae clave dice «demasiados intentos»:** es lo que respondería Cloudflare antes del Worker. Hoy la web diría «Algo falló de nuestro lado» (`paquetes/cliente-web/cliente.ts:82-89`). Una clave optativa en el cliente, que Talento llena con `talento.errores.demasiados_pedidos`, que ya existe | `paquetes/cliente-web/cliente.ts`, `aplicaciones/talento/src/cliente.ts` | RF-TAL-01 |
 | **S2. La guía del Worker:** el freno nuevo y la regla de Cloudflare propuesta (decisión 6) | `sistema/herramientas/repartidor/LEEME.md` | RF-TAL-01 |
@@ -91,6 +97,11 @@ Sin tablas, rutas, pantallas ni textos nuevos.
    - Qué se pierde: quien copie su propia cookie y vuelva a pasar por Google
      antes de 10 minutos abre otra sesión **suya**. No entra a la cuenta de
      nadie: necesita un código que Google le da a él.
+   - Qué cambia en RF-TAL-01: su caso «una verificación de entrada ya usada,
+     cuando se presenta otra vez, no abre la sesión» deja de ser cierto con un
+     código nuevo. S1 lo precisa: «la misma vuelta de Google, presentada otra
+     vez». FA aprobó que el único uso lo asegure Google; las palabras nuevas del
+     caso se aprueban con este plan.
    - Se descartó: anotar en la base qué entradas se usaron. Es volver a la fila
      por intento.
    - Se rompe si: un proveedor nuevo acepta dos veces el mismo código. Con uno
@@ -137,7 +148,7 @@ Sin tablas, rutas, pantallas ni textos nuevos.
      (developers.cloudflare.com/waf/rate-limiting-rules/, leída el
      22-dic-2026). Qué plan tiene la zona no se ve desde el repositorio.
    - Lo que cuesta: gasta la única regla gratuita, que la guía del Worker guarda
-     como alternativa para la búsqueda de la comunidad (`LEEME.md:366-374`), y
+     como alternativa para la búsqueda de la comunidad (`LEEME.md:367-374`), y
      como no mira la dirección, valdría también para el sistema en
      `app.coddvisor.com`.
    - Se rompe si: alguien la da por hecha. Nada del código depende de ella.
@@ -158,10 +169,31 @@ Primero cada prueba, que falla; después el código.
 
 **Pruebas de hoy que dejan de probar algo y se corrigen, sin borrarlas:**
 
-- `modulos/identidad/pruebas/entrar.test.ts:233` y `242` esperan una fila en
-  cada tabla, también en `verificacion`: esa pasa a esperar cero. En la `303`,
-  borrar como dueño ya no fallaría con la tabla vacía, porque su candado mira
-  fila por fila: la prueba siembra una antes.
+- `modulos/identidad/pruebas/entrar.test.ts:200-202` espera la fila usada en
+  `eliminado`, y la `233` una fila en cada tabla: `verificacion` pasa a esperar
+  cero. La `242` mira los ids de cada tabla, y sin filas no mira nada: deja
+  fuera `verificacion`, a la vista. En la `303`, borrar como dueño ya no
+  fallaría con la tabla vacía, porque su candado mira fila por fila: la prueba
+  siembra una antes.
+- `entrar.test.ts:330-338` («sin el adaptador envuelto, Better Auth intenta
+  borrar y la base lo detiene») se apoya en que la librería borra la
+  verificación al volver, y eso ya no ocurre. Pasa a pedirle ese borrado
+  directamente (`$context.internalAdapter.deleteVerificationByIdentifier`; la
+  línea 141 ya usa ese adaptador) y a esperar que la base lo rechace.
+- `modulos/identidad/pruebas/aplicacion.test.ts:92` solo acepta las cookies
+  `__Host-coddvisor-gestion` y `coddvisor-gestion.…`: suma
+  `__Host-coddvisor-gestion.oauth_state`.
+- `modulos/identidad/pruebas/estados-imposibles-de-la-entrada.test.ts:81-86`
+  repite la misma vuelta con la cookie puesta otra vez y espera que el día
+  cuente solo `entro: 1`. Sin la fila, Google rechaza el código
+  (`invalid_code`) y se sumaría un «Google falló». La prueba pasa a recargar
+  como un navegador, ya sin la cookie: vuelve con `state_mismatch`, que no se
+  cuenta. Lo que se pierde: una recarga que sale antes de que llegue la primera
+  respuesta todavía lleva la cookie, y suma ese fallo en el conteo del sistema.
+- Las cuatro pruebas que arman el Worker de Talento suman el freno nuevo: sin
+  él, responde 503 en toda la web. Son `talento.test.ts:60`,
+  `talento-adversaria.test.ts:17` y `talento-cabecera.test.ts:42` del
+  repartidor, y `sistema/herramientas/repartidor/pruebas/talento.test.ts:115`.
 - `aplicaciones/servidor/pruebas/puerta.test.ts:79-80` usa empezar a entrar
   como ejemplo de «lo que usa la base». Pasa a la lista pública de avisos.
 - `registro-sin-datos.test.ts` y `motor/registro-del-motor.test.ts` empiezan a
@@ -174,16 +206,30 @@ Primero cada prueba, que falla; después el código.
 
 - **Dos pestañas a la vez.** Vale la última que empezó, igual que hoy: la
   cookie `state` de hoy también es una sola (`dist/state.mjs:75` y `135`). La
-  otra vuelve a la entrada con su error y se reintenta.
+  otra vuelve con su error y se reintenta, pero ahora a la página de error de
+  la última, que es la única que la cookie recuerda.
 - **Volver tarde.** Hoy la cookie `state` dura 5 minutos aunque la fila dure 10
   (`dist/state.mjs:75-77`): quien vuelve a los 7 ya no entra. Con el cambio
-  tiene los 10 completos.
+  tiene los 10 completos. Pasados los 10, el navegador ya soltó la cookie, y con
+  ella la página a la que volver: quien salió de «Para negocios», o de un aviso
+  (R30, solicitud 671), cae en Entrar sin ese dato. Hoy suele recordarlo la fila. Si
+  Google falla o la persona cancela antes de los 10, vuelve adonde estaba, como
+  pide R30.
 - **Al publicar S1.** Quien esté a mitad de entrar en ese momento vuelve a
   empezar una vez. Lo mismo si se vuelve a la versión de antes o se cambia el
   secreto.
 - **La base caída.** Empezar a entrar deja de depender de ella: la persona
   llega a Google y el fallo sale al volver, donde sí se lee la cuenta. Hoy sale
-  antes de ir. Lo que dice la pantalla no cambia.
+  antes de ir. Vuelve a Entrar con `internal_server_error`
+  (`dist/oauth2/link-account.mjs:114-118`), y la pantalla dice «Algo falló de
+  nuestro lado», también cuando hoy diría «Inténtelo otra vez» porque la base no
+  dio turno.
+- **Otras solicitudes abiertas que tocan lo mismo** (vistas el 22-dic-2026). La
+  671 (R30) cambia `paquetes/cliente-web/cliente.ts`,
+  `aplicaciones/talento/src/cliente.ts` y
+  `aplicaciones/servidor/pruebas/entrar.test.ts`; la 669 cambia `repartidor.ts`,
+  su `talento.test.ts` y la guía del Worker. La que se construya después parte
+  de la otra.
 - **Una operadora de celular.** Muchas personas comparten una IP, y Cloudflare
   no recomienda contar por ella
   (developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/, leída
@@ -197,9 +243,10 @@ Primero cada prueba, que falla; después el código.
   cortado ya contó para el tope diario del plan gratuito, 100 000 pedidos
   (`LEEME.md:352-364`). Solo lo evita algo que corra antes, como la regla del
   borde, o el plan de pago. Es para quien administra Cloudflare.
-- **Las filas ya juntadas.** No crecen más. Alguna podría llevar un correo, si
-  alguien usó `/link-social` antes de cerrarse; ninguna pantalla lo hacía.
-  Queda en la primera duda.
+- **Las filas ya juntadas.** No crecen más, y las abandonadas que queden
+  `activo` siguen así: la entrada web ya no llama a la limpieza de la librería.
+  Alguna podría llevar un correo, si alguien usó `/link-social` antes de
+  cerrarse; ninguna pantalla lo hacía. Queda en la primera duda.
 
 ## Qué no cambia
 

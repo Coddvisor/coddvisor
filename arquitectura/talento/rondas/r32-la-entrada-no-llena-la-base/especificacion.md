@@ -11,7 +11,8 @@ Cada vez que alguien toca «Entrar con Google» en Talento, la base guarda una
 verificación de entrada: lo que hace falta para terminar de entrar cuando la
 persona vuelve de Google. Vence a los 10 minutos y se usa una sola vez
 (`../../../modulos/identidad.md`). Pero nunca se borra: usada, queda
-`eliminado`; abandonada, queda `activo` para siempre, aunque ya no sirva. Así
+`eliminado`; abandonada, sigue `activo` hasta que alguien más vuelve de Google
+y la librería aparta las vencidas, que también quedan `eliminado`. Así
 lo pide hoy «nada se borra» (BD-18), y la tabla lo hace cumplir con un
 candado. Cuándo dejan de guardarse quedó pendiente para la apertura
 (`identidad.md`, «Lo que se decidió al construir R1»): esta ronda lo responde.
@@ -142,10 +143,12 @@ Ninguna de las dos frena el plan: solo esperan las tareas que se nombran.
    Para FA. No se le mostró en detalle el 22-dic-2026: lo que sigue es una
    recomendación, no algo aprobado. Recomendado: contar primero cuántas hay en
    la base real. Si son pocas, quedan: ya no crecen y «nada se borra» no se
-   toca, aunque alguna podría llevar un correo (la ruta del punto 4 lo
-   guardaba). Si son muchas, se borran una sola vez, por tandas, y eso pide su
-   propia excepción a BD-18, a la vista: vuelve a `/especificar` en modo
-   cambio. Esperan T11 (contar) y T12 (decidir y anotarlo).
+   toca. Se cuentan aparte las que llevan un correo (la ruta del punto 4 lo
+   guardaba, y ninguna pantalla la usó): olvidar a una persona no llega a esta
+   tabla, así que, si hay alguna, no se queda sin decidirlo. Si son muchas, se
+   borran una sola vez, por tandas, y eso pide su propia excepción a BD-18, a la
+   vista: vuelve a `/especificar` en modo cambio. Esperan T11 (contar) y T12
+   (decidir y anotarlo).
 2. **La regla de Cloudflare del punto 5.** Para quien administra Cloudflare: si
    entra en el plan que ya se tiene (no se contrata nada), con qué número,
    cuánto dura el corte y qué anota Cloudflare de cada pedido que corta (la IP,
