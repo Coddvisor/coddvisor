@@ -134,11 +134,12 @@ no se aplica, y avisa.
 
 | Vale solo | Espera a que la tienda lo reconozca | No lo cambia ninguna ficha |
 |---|---|---|
-| El nombre del negocio, de un local o de una persona | Una persona nueva, o una que vuelve | El correo de quien ya está |
+| El nombre o la razón social del negocio, y el nombre de un local o de una persona | Una persona nueva, o una que vuelve | El correo de quien ya está |
 | Un local nuevo | Un rol que puede más, u otro local para alguien | Con qué Google entra |
 | Quitarle el acceso, suspender o bajar de rol a alguien que no es la dueña principal | Otro dueño, o ceder el puesto principal | Quitarle el acceso a la dueña principal |
 | | El plan, la situación tributaria, la hora de un local o un RUC por primera vez | El país, o un RUC que ya está puesto |
-| | Quitarles el acceso a muchos en un día (también lo puede soltar el equipo) | Cerrar el negocio, quitarle el sistema o ponerle una fecha de fin |
+| | Que un local quede olvidado | Cerrar el negocio, quitarle el sistema, devolvérselo o ponerle una fecha de fin |
+| | El tercer acceso quitado en un día, y los que siguen (también los puede soltar el equipo) | |
 
 - **Espera solo esa parte, no la ficha entera.** Los accesos quitados se aplican primero.
   Así, un rol que el ERP todavía no conoce no detiene un despido.
@@ -146,14 +147,21 @@ no se aplica, y avisa.
   con qué correo, rol y local. Esa anotación sirve una sola vez, vence con la invitación y
   la anula cualquier corte. Si no, serviría para traer de vuelta a un despedido.
 - **Reconoce quien ya puede dar ese rol** (RF-NEG-05), con su segundo paso, como hoy al dar
-  un acceso. Nunca la persona beneficiada. A otro dueño, solo la dueña principal.
+  un acceso. Nunca la persona beneficiada. A otro dueño, solo la dueña principal. «Un rol que
+  puede más» se decide por sus permisos, no por su nombre.
+- **Estrenar el segundo paso en el ERP pide probar otra vez quién es,** con Google o con un
+  código a su correo, y le avisa. Hoy basta con una sesión abierta: Luis, en la computadora
+  que Rosa dejó abierta, anotaría su propio teléfono y se daría acceso con otro correo.
 - **El «Sí» vale para lo que se mostró:** esa cuenta, ese correo, ese rol y ese local. Si la
-  ficha siguiente trae otra cosa, se vuelve a preguntar. El «No» se recuerda y se entrega al
-  registro como un acceso quitado.
+  ficha siguiente trae otra cosa, se vuelve a preguntar. La pregunta muestra el correo que el
+  ERP ya conoce y, si el nombre cambió hace poco, el de antes. Si dos dueños responden
+  distinto, gana el «No». El «No» se recuerda y se entrega al registro como un acceso quitado.
+- **Las preguntas tienen un tope por tienda y por día.** Pasado el tope, suena la alarma en
+  vez de cansar a la dueña hasta que diga que sí.
 - **El identificador de la cuenta también lo dicta el registro.** Si ya existe en el ERP,
   manda el correo que el ERP guarda, nunca el de la ficha. En una invitación, tiene que ser
-  nuevo o el de la sesión que la abrió. Sin esto, un intruso haría pasar su invitación por
-  la cuenta de Rosa.
+  nuevo o el de la sesión que la abrió. El del negocio, en una primera ficha, también es
+  nuevo. Sin esto, un intruso haría pasar su invitación por la cuenta de Rosa.
 - **La primera vez que alguien entra con Google,** el ERP anota ese Google solo si Google
   responde por ese correo, si es el autorizado y si la cuenta no tenía otro ni contraseña.
   Google responde por los de Gmail y los de sus organizaciones. De los demás dice que la
@@ -191,8 +199,9 @@ Lo que la A necesita para no abrir nada nuevo:
 - **Quién abrió la invitación se guarda en el ERP** hasta que llega la ficha, atado a ese
   navegador y a esa invitación. Sirve una vez, y «Salir» lo borra. A los 30 minutos hay que
   volver a entrar, sin perder el negocio si ya nació.
-- **Los códigos de invitación tienen su propio cupo,** aparte del de la entrada. Así, quien
-  fabrique invitaciones no gasta los correos con que entran las demás dueñas.
+- **Los códigos de invitación tienen su propio cupo,** aparte del de la entrada, y uno por
+  invitación a la vez. Los correos que avisan de una pregunta sin responder tienen otro. Así,
+  quien fabrique invitaciones o personas no gasta los correos con que entran las dueñas.
 - **Cada primera ficha le avisa al equipo por correo,** desde el ERP, con el correo de la
   dueña principal, para compararlo con el pedido original. Hoy se esperan 16 al mes.
 
@@ -234,32 +243,43 @@ secuencia que rompía la primera versión:
 - **Recibida no es aplicada.** El registro anota las dos cosas y qué parte espera. Talento
   dice «pendiente en el sistema» hasta que se aplica, no hasta que llega.
 - **Primero se entrega y después se recoge.** El ERP deja los accesos que quitó y los
-  olvidos que cumplió. Entregar nunca se detiene, aunque recoger esté detenido.
+  olvidos que cumplió. Una parte que espera no detiene la entrega. Solo la detiene la señal
+  de que una base volvió atrás.
 - **Quitar un acceso tiene su propia puerta en el registro,** sin sesión ni versión, que se
   puede repetir. Anula las invitaciones que esa persona envió y las que recibió. Si el
   registro la rechaza, se detiene solo ese negocio, y avisa.
-- **Aceptar una invitación vale cuando el ERP vuelve a pasar,** un minuto como máximo. Así,
-  con el registro recién levantado, el acceso quitado llega siempre antes que la invitación
-  que Luis dejó sin aceptar. Se paga con ese minuto de espera, también para quien entra a
-  Talento por un negocio que tiene el sistema.
-- **Que alguien falte en una ficha no es un acceso quitado:** es una alarma.
+- **Aceptar una invitación espera a que el ERP vuelva a pasar,** un minuto más o menos. Así,
+  con el registro recién levantado, el acceso quitado llega antes que la invitación que Luis
+  dejó sin aceptar. Se paga con ese minuto, también para quien entra a Talento por un negocio
+  que tiene el sistema. Si el ERP no pasa en 5 minutos, la aceptación vale solo en Talento, y
+  un corte que llegue después la anula. En el ERP no se arriesga nada: la ficha nunca da.
+- **Que alguien falte en una ficha no es un acceso quitado:** es una alarma. Y quitar el
+  acceso a quien el registro ya no conoce no detiene nada: queda anotado.
 
 **Cómo se nota que una base volvió atrás.** Cada intercambio deja una marca en las dos. El
 ERP anota antes «voy por la 1 001» y después «1 001 hecha», y corre uno a la vez: así una
 falla de red no parece una restauración. Si el registro recuerda una marca más vieja que la
-última hecha, o una que el ERP nunca intentó, **se detienen las fichas y suena la alarma.
-Nada más ocurre solo:** cerrar las sesiones de todas las tiendas lo ordena un administrador.
-Si fuera automático, quien tome Talento lo provocaría escribiendo un número.
+última hecha, o una que el ERP nunca intentó, **se detienen las fichas y suena la alarma.** Se
+compara antes de escribir nada, también al entregar, porque escribir encima borraría la
+señal. Queda detenido hasta que lo suelte una persona. **Nada más ocurre solo:** cerrar las
+sesiones de todas las tiendas lo ordena un administrador. Si fuera automático, quien tome
+Talento lo provocaría escribiendo un número.
 
 Se rompe si: se restauran las dos bases a la vez. Puede no notarse, y lo cubre la guía de
 restauración, que siempre se sigue a mano.
 
-**La llave con que el ERP habla con el registro.** Son dos permisos, uno para leer y otro
-para entregar, que no tocan ninguna tabla: solo ejecutan una lista cerrada de puertas. Solo
-ven negocios que tienen el sistema, y los siguen viendo hasta que el ERP confirme que lo
-perdieron. Si alguien roba las llaves, lee quién trabaja en cada tienda y puede quitar
-accesos, con tope también en el registro. No abre ninguna caja ni cambia una cuenta. El plan
-dice puerta por puerta qué daño haría.
+**Las llaves con que el ERP habla con el registro.** Son tres permisos que no tocan ninguna
+tabla: solo ejecutan una lista cerrada de puertas. Ven solo negocios que tienen el sistema, y
+los siguen viendo hasta que el ERP confirme que lo perdieron.
+
+| Permiso | Para qué | Qué haría quien lo robe |
+|---|---|---|
+| Leer | Traer las fichas | Ver quién trabaja en cada tienda, con su correo |
+| Entregar | Dejar accesos quitados y olvidos cumplidos | Quitar accesos en Talento, hasta un tope que no cuenta los repetidos |
+| Pedir | Abrir un negocio, invitar, cambiar un rol, sumar un local, cambiar los datos | Pedir todo eso en el registro. En el ERP esperaría a que la tienda lo reconozca |
+
+Ninguna abre la caja de una tienda que ya existía. La de pedir puede abrir un negocio nuevo,
+con el tope por día y el aviso al equipo de la decisión 2.
 
 ### 4. Los sellos de la copia
 
@@ -297,12 +317,14 @@ Los cuatro permisos:
 
 1. **Las puertas de la ficha.** Una lista dice qué función llena qué tablas de las cuentas,
    una por una. Viven en `migraciones-gestion/`, en su propio esquema (`ficha`, del ERP), y
-   la misma migración no puede correrlas. Ninguna llena el equipo de Coddvisor ni las llaves
-   del portero, y el Google lo escribe solo la que lo aprende al entrar.
+   ninguna migración puede correrlas, ni la suya ni una posterior. Ninguna llena el equipo de
+   Coddvisor ni las llaves del portero, y el Google lo escribe solo la que lo aprende al
+   entrar. Una de ellas quita o suspende un acceso: la de identidad que hoy lo hace también
+   lo devuelve, y en el ERP se cierra.
 2. **Corregir lo que está en las dos.** Una migración común puede reemplazar una función de
    las cuentas que las dos bases ya tienen, aunque su cuerpo escriba en ellas. No puede crear
-   una nueva así, correrla, ni reemplazar una que ya es distinta en cada base, como
-   `identidad.abrir_negocio`.
+   una nueva así, correrla, ni reemplazar una que una sola de las bases ya cambió, como hará
+   «Dar acceso» con `identidad.abrir_negocio`. La máquina lo deduce de las carpetas.
 3. **Las tablas con copia.** `configuracion.situacion_tributaria` y
    `configuracion.situacion_de_la_empresa`, que todavía no existen, nacen una sola vez, en
    una común. Se corrige el plan de «Dar acceso», que las ponía solo en la pública.
@@ -312,11 +334,12 @@ Los cuatro permisos:
    `configuracion.derecho` y `control.sistema_del_equipo`. Las situaciones tributarias, que
    son de cada país, las siembra el país en las dos bases.
 
-**Su prueba.** Se ensayó el cambio, sin unir. Pasan 16 casos nuevos y las 53 pruebas de hoy
-sobre destinos y carpetas, sin tocarlas. Se frena: la misma función con otro nombre; la puerta en la
-común; una fila suelta junto a la puerta; la puerta que se corre en la misma migración; la
-que llena algo que no está en su lista; la común que crea una función nueva que llena las
-cuentas; la que reemplaza una distinta en cada base; y la del ERP que llena un catálogo.
+**Su prueba.** Se ensayó el cambio, sin unir. Pasan 19 casos nuevos y las 53 pruebas de hoy
+sobre destinos y carpetas, sin tocarlas. Se frena: la misma función con otro nombre; la
+puerta en la común; una fila suelta junto a la puerta; la puerta que se corre en una
+migración; la que llena algo que no está en su lista; la común que crea una función nueva que
+llena las cuentas; la que reemplaza una que solo una base cambió; y la del ERP que llena un
+catálogo.
 Fallan, como deben, las 6 pruebas que exigen que `../bases/02-base-de-datos.md` diga lo mismo
 que la lista: por eso el texto y el código van juntos, en el paso 12.
 
@@ -345,7 +368,8 @@ caja del 3 de febrero. Coddvisor ya no tiene cómo escribirle a Luis, y él no p
 - **Una dueña única** primero cede el puesto o cierra su negocio. La pantalla le dice cómo.
 - **Sin que lo pida:** a los 30 días de dejar su último negocio del ERP, la copia vacía su
   correo y su Google. Se espera por quien vuelve en la campaña siguiente o salió por error.
-  Si vuelve más tarde, se lo trata como a una persona nueva.
+  Si vuelve más tarde, se lo trata como a una persona nueva: vale el correo que la tienda
+  reconoce ahora, porque el que el ERP guardaba ya está vacío.
 - **Un olvido que llega poco después de un acceso quitado por la ficha** espera 7 días y avisa
   a la dueña. Si no, quien tome Talento le quitaría el acceso a una codueña y la vaciaría.
 - **De muchos a la vez, o de una dueña principal,** lo mira antes el equipo, dentro de los 10
@@ -354,7 +378,8 @@ caja del 3 de febrero. Coddvisor ya no tiene cómo escribirle a Luis, y él no p
   de Talento.
 - **Quien nunca llegó a entrar** no se queda. Con «No la conozco» se vacían su nombre y su
   correo en ese momento, y queda solo su identificador, para no volver a preguntar. Si nadie
-  responde, pasa lo mismo a los 30 días. La anotación de a quién invitó la dueña se vacía al
+  responde, pasa lo mismo a los 30 días, solo en el ERP: en Talento sigue como estaba, y si
+  Rosa la quiere en el sistema, la invita. La anotación de a quién invitó la dueña se vacía al
   aceptarse, cancelarse o vencer.
 
 El plazo del nombre no se inventa aquí. Mientras el abogado no responda, no se vacía ningún
@@ -394,12 +419,13 @@ Son datos de Coddvisor: cambian sin tocar el programa.
 | Plazo de un acceso quitado en Talento (RNF-DIS-04) | 5 minutos |
 | Sin una vuelta completa, suena la alarma | 5 minutos |
 | Lo más que una pantalla espera al registro | 3 segundos |
-| «Muchos a la vez» en un negocio | 3 personas, o la mitad si son menos, en un día [HIPÓTESIS] |
+| «Muchos a la vez» en un negocio | Desde la tercera persona en un día [HIPÓTESIS] |
 | «Muchos a la vez» entre todos | 10 negocios, o 1 de cada 1 000 si es más, en una hora [HIPÓTESIS] |
 | Negocios nuevos que acepta por día | 20 [HIPÓTESIS: hoy se esperan 16 al mes] |
 | Códigos de invitación por día | 40 [HIPÓTESIS] |
+| Preguntas a la dueña por tienda y por día | 10 [HIPÓTESIS] |
 | Cuánto dura lo de quien abrió una invitación | 30 minutos |
-| Cuánto espera ceder el puesto principal antes de pasar al equipo | 7 días [HIPÓTESIS] |
+| Cuánto espera ceder el puesto principal. Sin respuesta, sigue la principal del ERP | 7 días [HIPÓTESIS] |
 | Cuánto espera un olvido que llega tras un acceso quitado por la ficha | 7 días [HIPÓTESIS] |
 | Cuándo se vacían el correo y el Google de quien dejó su último negocio, y lo de quien nadie reconoció | 30 días |
 | Negocio abierto en el que nadie entró: sale en la lista del equipo, que le escribe | 30 días |
@@ -409,13 +435,13 @@ Son datos de Coddvisor: cambian sin tocar el programa.
 | # | Qué quedaba abierto | Qué se propone |
 |---|---|---|
 | 1 | La base rechaza una cuenta sin alta y pisa sus sellos | La puerta de la ficha crea la cuenta sin alta, y nadie más. Los sellos, propios (decisión 4) |
-| 2 | Quién escribe la empresa y el local en el ERP | Solo la puerta de la ficha. Hoy el servidor del sistema ya trae las rutas para invitar, cambiar un rol y aceptar una invitación, y su base deja usar esas puertas y la de sumar un local. Un local sumado ahí tendría ventas y el registro no lo conocería. Se cierran en el ERP, y las rutas se lo piden al registro. Queda abierta solo la de quitar o suspender |
+| 2 | Quién escribe la empresa y el local en el ERP | Solo la puerta de la ficha. Hoy el servidor del sistema ya trae las rutas para invitar, cambiar un rol y aceptar una invitación, y su base deja usar esas puertas y la de sumar un local. Un local sumado ahí tendría ventas y el registro no lo conocería. Se cierran en el ERP, y las rutas se lo piden al registro. Quitar o suspender tiene su propia puerta |
 | 3 | Qué viaja y para qué | La lista cerrada de abajo. No viajan el Google ni el segundo paso, que se anota otra vez en el ERP |
 | 4 | El camino de vuelta de un acceso quitado | En el momento y, si no, en cada vuelta, antes de recoger. Tiene su propia puerta, y aceptar una invitación espera a esa vuelta (decisión 3) |
 | 5 | Una persona en dos negocios | La ficha trae la versión de su cuenta, que se guarda aparte: una más vieja no pisa. Ninguna ficha dice en qué otro negocio trabaja |
 | 6 | Restaurar una base | Se nota solo y se detiene; lo demás lo ordena una persona (decisión 3). Abajo, qué pasa en cada caso |
 | 7 | El autor de cada fila | Vacío: la escribió la ficha (decisión 4). Los libros del ERP nacen ahí, con su propia gente |
-| 8 | Con qué permiso lee, y cada cuánto | Dos permisos que solo ejecutan puertas, y no dan un negocio que solo está en Talento. Cada minuto (decisión 3). Su prueba usa dos negocios (RNF-SEG-01) |
+| 8 | Con qué permiso lee, y cada cuánto | Tres permisos que solo ejecutan puertas, y no dan un negocio que solo está en Talento. Cada minuto (decisión 3). Su prueba usa dos negocios (RNF-SEG-01) |
 | 9 | Quien tome el servidor de Talento | Decisiones 1 y 2. Reconoce quien ya puede dar ese rol, desde su sesión en el ERP y con su segundo paso |
 | 10 | Olvidar a una persona | Decisión 6. El registro repite el pedido hasta que el ERP confirma. **El ERP necesita su propia lista de olvidados,** con su copia afuera: hoy su base retira la que había, y la de R21 es de Talento |
 
@@ -458,15 +484,18 @@ aviso del sistema, y queda anotada su versión. Si basta con avisar, lo dice el 
 ### Qué pasa al restaurar
 
 - **El registro volvió a ayer.** Se detienen las fichas y suena la alarma; las tiendas siguen
-  y sus accesos quitados se siguen entregando. El ERP vuelve a entregar todos los suyos, que
-  se pueden repetir sin daño. Una persona del equipo ve la lista de diferencias. **Lo que está
-  quitado en cualquiera de las dos queda quitado.** Después, los números del registro siguen
-  por encima del último que vio el ERP.
-- **El ERP volvió atrás.** No abre hasta terminar esto: se cierran todas las sesiones, se
-  corre `identidad.pedir_codigo_a_todos`, se piden todas las fichas y vuelven los accesos
-  quitados que ya se habían entregado, sin contar para el freno de «muchos a la vez». Lo
-  quitado en los últimos 2 minutos, que no llegó a ninguna de las dos, se pierde: el equipo
-  les avisa a las dueñas que revisen a su gente.
+  y quitar un acceso vale ahí en el acto. Una persona del equipo ve la lista de diferencias y
+  suelta la entrega: el ERP vuelve a entregar todos sus accesos quitados, que se pueden
+  repetir sin daño. **Lo que está quitado en cualquiera de las dos queda quitado.** A quien se
+  sumó después de esa hora, el ERP lo conserva y el equipo le pide a la dueña que lo invite
+  otra vez. Después, los números del registro siguen por encima del último que vio el ERP, y
+  el ERP olvida las versiones de cuenta que guardaba, para que un nombre corregido llegue.
+- **El ERP volvió atrás.** Las tiendas esperan hasta terminar esto: se cierran todas las
+  sesiones, se corre `identidad.pedir_codigo_a_todos`, se piden todas las fichas y vuelven los
+  accesos quitados que ya se habían entregado, sin contar para el freno de «muchos a la vez».
+  Lo quitado en los últimos 2 minutos, que no llegó a ninguna de las dos, se pierde: el equipo
+  les avisa a las dueñas que revisen a su gente. Si en ese momento el registro también está
+  caído, un administrador decide si abre sin las fichas.
 - **En los dos casos,** antes de abrir se pasa otra vez la lista de olvidados de esa base.
 
 ## Lo que dejó el paso 8, respondido
@@ -497,16 +526,19 @@ El plan hace que la base lo impida, no que el programa se acuerde.
 
 1. Una persona con acceso, con un rol mayor o con acceso devuelto, sin que nadie de adentro
    lo reconociera. Única excepción: la primera dueña.
-2. Un acceso quitado en el ERP que vuelve por una ficha, vieja o nueva.
+2. Un acceso quitado en el ERP que vuelve por una ficha, vieja o nueva. Lo único que se
+   puede perder es lo de los últimos 2 minutos, si se restaura el ERP.
 3. Un Google puesto por una ficha, o dos en la misma cuenta.
 4. Una primera ficha que se une a la cuenta de otra persona.
 5. Una tienda cerrada por una ficha o por una fecha.
-6. Un negocio en el ERP sin dueña principal, o con dos, ni por un instante. La principal
-   distinta en cada base se resuelve en 7 días.
+6. Un negocio en el ERP sin dueña principal, o con dos, ni por un instante. Si cada base
+   tiene una distinta y nadie responde en 7 días, vale la del ERP y el equipo corrige el
+   registro.
 7. Un número más bajo que pisa a uno más alto, o el mismo número con otro contenido.
 8. Un local sin su caja, si el negocio vende.
 9. En el ERP, un negocio que solo está en Talento, o una persona, un local o un rol que el
-   registro no conoce.
+   registro no conoce. Única excepción: lo que el registro perdió al volver atrás, mientras
+   se repone.
 10. Un dato de un negocio en la ficha de otro.
 11. Alguien olvidado que vuelve, o un olvido que se cumplió en una base y se perdió para la
     otra.
@@ -524,11 +556,13 @@ Se corrigen al aprobar esta propuesta, antes del plan.
 
 - `bases-por-producto.md`: en «La ficha», el aviso de novedades y los puntos 1 y 9; la fila
   de BD-09 en «Las reglas que cambian»; y la hora de la sede.
+- `../modulos/identidad.md`: estrenar el segundo paso pide probar otra vez quién es.
 - `../bases/02-base-de-datos.md`: BD-05, BD-14, la regla 6 de BD-15 y BD-16. BD-09 ya no
   cambia.
 - `../requerimientos/RNF-DIS.md`: RNF-DIS-04 suma dos casos (una ficha que cierra el negocio
-  y una fecha de fin que se cumple con el registro caído) y cambia uno: el Google nunca llega
-  por la copia, en vez de esperar a que se confirme.
+  y una fecha de fin que se cumple con el registro caído) y cambia dos: el Google nunca llega
+  por la copia, en vez de esperar a que se confirme; y un acceso quitado no vuelve por una
+  ficha ni después de que el registro lo confirme.
 - `../requerimientos/RF-NEG.md`: RF-NEG-01 y RF-NEG-02 (cuándo se elige la contraseña),
   RF-NEG-03 (cuándo nace la caja) y RF-NEG-11 (se posterga; también
   `../bases/07-primer-alcance.md`).
@@ -554,3 +588,9 @@ la persona sin contexto, y un verificador que repitió el ensayo. Cambiaron gran
 texto. Lo más grave: la primera versión dejaba que quien tomara Talento hiciera pasar su
 invitación por la cuenta de una dueña, o que un despedido volviera después de que el registro
 confirmara el corte. De ahí salió la regla de la decisión 1: una ficha quita, nunca da.
+
+Tres de ellas leyeron también la versión corregida. Encontraron dos caminos para entrar a una
+tienda que ya existía sin que alguien de ahí lo acepte: estrenar el segundo paso en una
+computadora abierta, y ceder el puesto principal cuando la dueña no responde. Con eso, y con
+los casos en que gente legítima se quedaba afuera, se hizo esta versión, que ya no volvieron
+a leer.

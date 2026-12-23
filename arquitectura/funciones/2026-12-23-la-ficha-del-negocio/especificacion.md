@@ -79,10 +79,13 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero, y Ana va a empe
      tanto lee «pendiente en el sistema» y cómo quitarlo ya desde ahí.
 4. **Si el registro se cae, la tienda sigue.** Se entra, se vende, se cobra y se quitan
    accesos. Esperan, y la pantalla lo dice: invitar a alguien, cambiar un rol, sumar un local,
-   cambiar los datos o el plan, y abrir un negocio nuevo. Si Rosa quiere bajar a alguien de
-   rol con urgencia, la pantalla le ofrece suspenderlo mientras tanto.
+   cambiar los datos o el plan, devolverle el acceso a un suspendido y abrir un negocio nuevo.
+   Si Rosa quiere bajar a alguien de rol con urgencia, la pantalla le ofrece suspenderlo
+   mientras tanto.
    - **Ni la falta de copias ni una fecha que se cumple cierran una tienda.** A los 5 minutos
      sin copias suena la alarma del equipo.
+   - **Si lo que se cae es el sistema,** Talento sigue. Quien acepta una invitación entra a
+     Talento a los 5 minutos, y al sistema cuando vuelva.
 5. **El sistema pregunta antes de dejar entrar a alguien que no conoce.**
    - **Si Rosa invitó a Ana desde el sistema,** no hay pregunta: ya sabe que fue ella. Al
      invitarla lee: «Use el correo propio de Ana, no uno de la tienda», porque quien tenga
@@ -90,18 +93,21 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero, y Ana va a empe
    - **Si Ana llegó desde Talento,** a Rosa le aparece: «Ana Torres quiere entrar como
      vendedora. ¿Es este el correo de Ana? ana@gmail.com». Con «Sí, trabaja aquí», entra. Con
      «No la conozco», no entra y el equipo se entera.
-   - **Si cambia un rol,** la pregunta es otra: «Luis pasaría de cajero a encargado. ¿Lo pidió
-     usted?». Lo mismo si cambian el plan, la situación tributaria o la hora de un local sin
-     que lo haya pedido desde el sistema.
+   - **Si cambia un rol,** la pregunta es otra: «Luis, luis@gmail.com, pasaría de cajero a
+     encargado. ¿Lo pidió usted?». Lo mismo si cambian el plan, la situación tributaria o la
+     hora de un local sin que lo haya pedido desde el sistema.
    - **Quién responde:** quien ya puede dar ese rol, y nunca la persona que lo recibe. A otro
-     dueño lo acepta solo la dueña principal. Se confirma con el segundo paso, como hoy al dar
-     un acceso, para que no lo haga quien encontró la computadora abierta.
+     dueño lo acepta solo la dueña principal. Si dos responden distinto, gana el «No». Se
+     confirma con el segundo paso, como hoy al dar un acceso, para que no lo haga quien encontró
+     la computadora abierta. Por eso mismo, la primera vez que Rosa anota su segundo paso vuelve
+     a probar quién es, y le llega un aviso.
    - **El «Sí» vale para lo que se mostró.** Si después llega otro rol u otro correo, pregunta
      otra vez. Al dueño, al encargado y al contador se los acepta de uno en uno. A los
      vendedores que ya estaban en Talento, juntos, viendo el correo de cada uno.
    - **Dónde lo ve:** al entrar al sistema, y en un correo si pasó una hora sin responder.
      Mientras tanto Ana lee: «Falta que Rosa la confirme. Avísele», y lo demás de la tienda
-     sigue igual.
+     sigue igual. Si nadie responde en 30 días, el sistema olvida la pregunta y Rosa puede
+     invitarla.
    - **Si tocó «No la conozco» por error,** la invita otra vez desde el sistema.
 6. **Con qué entra cada persona no lo dice la copia.** La primera vez que Ana entra con
    Google, el sistema comprueba que sea el mismo correo que Rosa autorizó. Desde entonces la
@@ -116,19 +122,21 @@ Ejemplo: Rosa es la dueña de la Tienda Mery. Luis es su cajero, y Ana va a empe
    - **Nunca se aplica:** quitarle el acceso a la dueña principal, cerrar el negocio o
      quitarle el sistema. Eso lo hace una persona de Coddvisor en el sistema, con un cambio
      aprobado.
-   - **Espera:** quitarles el acceso a 3 personas o más en un día. Lo sueltan Rosa o el
-     equipo. Si Rosa lo hizo desde Talento, ahí lee: «Todavía pueden entrar. Quítelos ya desde
-     el sistema».
+   - **Espera:** desde la tercera persona a la que se le quita el acceso en un día. Las dos
+     primeras valen siempre. Lo sueltan Rosa o el equipo. Si Rosa lo hizo desde Talento, ahí
+     lee: «Todavía pueden entrar. Quítelos ya desde el sistema».
    - Espera solo esa parte. Lo demás de la copia se aplica, y los accesos quitados van
      primero.
 8. **Una persona en dos tiendas.** Ana vende también en otra tienda. Si la copia de una llega
    atrasada, no pisa lo que trajo la otra. Ninguna de las dos dueñas se entera de la otra
    tienda por aquí.
 9. **Si hay que recuperar una de las dos bases,** el sistema nota que volvió a una hora
-   anterior, detiene las copias y avisa. Las tiendas siguen. Lo que está quitado en cualquiera
-   de las dos queda quitado. Lo que sigue lo ordena una persona, con una guía. Lo quitado en
-   los últimos 2 minutos se puede perder: el equipo les avisa a las dueñas que revisen a su
-   gente.
+   anterior, detiene las copias y avisa. Lo que sigue lo ordena una persona, con una guía. Lo
+   que está quitado en cualquiera de las dos queda quitado.
+   - **Si fue la del registro,** las tiendas siguen vendiendo.
+   - **Si fue la del sistema,** las tiendas esperan a que se termine de revisar, y todos entran
+     de nuevo. Lo quitado en los últimos 2 minutos se puede perder: el equipo les avisa a las
+     dueñas que revisen a su gente.
 10. **Olvidar a una persona vale en los dos lados.** Luis se fue y pide que lo olviden: deja de
     tener correo, Google y contraseña en las dos bases. El pedido se repite hasta que las dos
     confirman.
@@ -153,10 +161,11 @@ viaja».
 
 ## Lo que cumple
 
-- **RNF-DIS-04:** es la función que lo hace verdad. Sus nueve casos tienen prueba. Si se
-  aprueba la decisión 1, uno cambia (el Google nunca llega por la copia, en vez de esperar a
-  que se confirme) y se suman dos: una copia que cierra el negocio, y una fecha de fin que se
-  cumple con el registro caído.
+- **RNF-DIS-04:** es la función que lo hace verdad. Cada uno de sus casos lleva prueba. Si se
+  aprueba la decisión 1, dos cambian (el Google nunca llega por la copia, en vez de esperar a
+  que se confirme, y un acceso quitado no vuelve ni después de que el registro lo confirme) y
+  se suman dos: una copia que cierra el negocio, y una fecha de fin que se cumple con el
+  registro caído.
 - **RF-NEG-01 y RF-NEG-02:** entrar al sistema solo con acceso, con Google o con contraseña,
   sin depender del registro. Cambia el momento en que se elige la contraseña (decisión 2).
 - **RF-NEG-03:** la tienda llega con su empresa, su local y su caja.
@@ -178,7 +187,8 @@ viaja».
 - **Cambiar el correo de una cuenta, o sumarle Google** a quien entra con contraseña: su
   propia función. Cuando exista, empieza en el sistema, no en la copia.
 - **Recuperar la cuenta de la única dueña que perdió su correo.** Hoy no está escrito cómo se
-  hace en el sistema nuevo: es una función aparte.
+  hace en el sistema nuevo: es una función aparte. Mientras tanto, la entrada le dice a quién
+  escribir.
 - **La pantalla donde la dueña invita y administra a su gente desde el sistema.** Aquí va solo
   lo que la copia necesita: las dos preguntas y el aviso de «pendiente».
 - **Que el equipo de Coddvisor entre al sistema de una tienda,** si se aprueba la decisión 7.
@@ -193,16 +203,19 @@ viaja».
 - Con el registro apagado, una vendedora entra con Google, otra con su contraseña, y las dos
   venden y cobran. La venta no le hace ninguna llamada al registro.
 - Con el registro apagado, Rosa le quita el acceso a Luis y Luis no puede hacer nada desde su
-  pedido siguiente. Al volver el registro, el corte queda también ahí antes de que valga
-  cualquier invitación que Luis haya aceptado.
+  pedido siguiente. Al volver el registro, el corte queda también ahí y anula cualquier
+  invitación que Luis haya aceptado.
 - Ninguna copia le devuelve el acceso a Luis: ni una anterior, ni una que se leyó antes del
   corte y se aplicó después, ni una más nueva.
-- Un acceso quitado en Talento deja de valer en el sistema dentro de su plazo.
+- Un acceso quitado en Talento deja de valer en el sistema dentro de su plazo. Desde el
+  tercero del mismo día, cuando lo suelten Rosa o el equipo.
 - Una persona que nadie de la tienda reconoció no entra, tampoco con el correo correcto.
 - Con todo el registro en manos de un intruso, no entra a una tienda que ya existía sin que
   alguien de ahí lo acepte: ni agregando un Google, ni cambiando un correo, ni sumando un
   dueño, ni con una invitación que dice ser la cuenta de Rosa, ni con un despedido.
-- Nadie se acepta a sí mismo un rol mayor.
+- Nadie se acepta a sí mismo un rol mayor. Con la computadora de Rosa abierta, nadie anota por
+  ella un segundo paso.
+- Despedir a una sola persona desde Talento nunca queda en espera, tampoco en una tienda de dos.
 - Una copia que corta a la dueña principal, cierra el negocio o le quita el sistema no se
   aplica y avisa. Una fecha de fin que se cumple con el registro caído no cierra la tienda.
 - Una copia con una parte detenida aplica las demás en el mismo minuto.
