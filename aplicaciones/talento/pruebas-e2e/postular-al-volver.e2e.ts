@@ -211,7 +211,8 @@ test("RF-TAL-01, RF-TAL-08: un enlace armado no le hace pedir a la entrada una r
   await expect(google(page)).toBeVisible();
   await page.waitForLoadState("networkidle");
   const deSiempre = new Set(pedidos.splice(0));
-  await page.goto(`/entrar?aviso=${encodeURIComponent("../../mis-postulaciones?pais=PE")}`);
+  // Escrito como viaja en el enlace: sube de carpeta (%2F es la barra) hasta otra ruta de la API.
+  await page.goto("/entrar?aviso=..%2F..%2Fmis-postulaciones%3Fpais%3DPE");
   await expect(google(page)).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(pedidos.filter((p) => !deSiempre.has(p))).toEqual([]);

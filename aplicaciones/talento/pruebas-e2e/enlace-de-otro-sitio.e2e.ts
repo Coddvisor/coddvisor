@@ -51,7 +51,8 @@ test("RF-TAL-25, RF-TAL-08: un enlace de otro sitio a la entrada no anota una le
   await page.goto("/cuenta");
   expect(await lecturas(page), "control").toBe(antes);
 
-  const aviso = encodeURIComponent("../../../equipo/talento/revisiones");
+  // Escrito como viaja en el enlace: sube de carpeta (%2F es la barra) hasta otra ruta de la API.
+  const aviso = "..%2F..%2F..%2Fequipo%2Ftalento%2Frevisiones";
   await desdeOtroSitio(page, `/entrar?aviso=${aviso}`);
   expect(await lecturas(page)).toBe(antes);
 });
