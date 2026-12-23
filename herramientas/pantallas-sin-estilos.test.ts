@@ -2,6 +2,10 @@
 // los componentes del catálogo (paquetes/ui-web), que salen de los tokens. Esta prueba frena tres cosas en
 // el código de cada aplicación: un `className`, un `style` y una hoja de estilos con valores. Lo que hoy lo
 // hace va en una lista cerrada que solo puede achicarse: cada entrada dice por qué sigue.
+//
+// Y una cuarta, del botón discreto (EX-18, R36): lleva su ícono. El compilador lo exige
+// en Boton y BotonEnlace, pero no en el enlace del enrutador (createLink junta las formas del botón). Va aquí y
+// no en ui-web porque lee las aplicaciones: la memoria de Turbo no repite estas pruebas.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +35,24 @@ export function faltasDeUnaHoja(hoja: string): string[] {
   const sinLetras = sinComentarios.replace(/@font-face\s*\{[^}]*\}/g, "");
   const sinImportaciones = sinLetras.replace(/@import\s[^;]+;/g, "");
   return sinImportaciones.trim() === "" ? [] : ["una hoja con reglas y valores"];
+}
+
+/** Las etiquetas que piden el botón discreto sin su ícono. */
+export function discretosMalEscritos(codigo: string): string[] {
+  return [...codigo.matchAll(/<[A-Z]\w*(?=\s)/g)].flatMap((m) => {
+    // Lo de esta etiqueta y nada más: termina en el primer «>» fuera de unas llaves, y lo que va dentro de
+    // ellas (otra etiqueta, una función) no cuenta.
+    let llaves = 0;
+    let etiqueta = "";
+    for (const letra of codigo.slice(m.index)) {
+      if (letra === "}") llaves--;
+      if (llaves === 0) etiqueta += letra;
+      if (letra === "{") llaves++;
+      if (letra === ">" && llaves === 0) break;
+    }
+    if (!/\sintent="discreto"/.test(etiqueta)) return [];
+    return /\sicono=/.test(etiqueta) ? [] : [etiqueta];
+  });
 }
 
 function archivos(carpeta: string): string[] {
@@ -93,5 +115,31 @@ describe("EX-17: las pantallas no escriben estilos", () => {
 
   it("EX-17: encuentra el código de las pantallas, así que no pasa vacía", () => {
     expect(delCodigo().length).toBeGreaterThan(5);
+  });
+});
+
+describe("EX-18: el botón discreto en las pantallas", () => {
+  it("EX-18: ninguna pantalla escribe un botón discreto sin su ícono, tampoco con el enlace del enrutador", () => {
+    const faltas = delCodigo()
+      .filter((ruta) => ruta.endsWith(".tsx"))
+      .flatMap((ruta) =>
+        discretosMalEscritos(readFileSync(ruta, "utf8")).map(
+          (etiqueta) => `${relative(RAIZ, ruta)}: ${etiqueta}`,
+        ),
+      );
+    expect(faltas).toEqual([]);
+  });
+
+  it("control: ve el que no lleva ícono, y no se confunde con lo que hay dentro de unas llaves", () => {
+    const mal = (codigo: string) => discretosMalEscritos(codigo).length;
+    expect(mal('<BotonALaPagina to="/" intent="discreto">Volver</B>')).toBe(1);
+    expect(mal('<Boton onClick={() => a > b} intent="discreto" icono={<I />}>Salir</B>')).toBe(0);
+    // Los demás botones van a todo el ancho y sin ícono, también al lado de un discreto.
+    expect(mal('<Boton intent="principal" ancho="completo">Publicar</B>')).toBe(0);
+    expect(
+      mal(
+        '<Vacio paso={<><B intent="discreto" icono={<I />}>A</B><B ancho="completo">B</B></>} />',
+      ),
+    ).toBe(0);
   });
 });

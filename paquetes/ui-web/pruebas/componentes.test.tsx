@@ -73,22 +73,6 @@ function esDiscreto(h: string, palabra: string) {
   assert.match(control as string, /^<[^>]+><svg[^>]*aria-hidden="true"/, `${palabra}: su ícono`);
 }
 
-/** Las etiquetas de una pantalla que piden el botón discreto y no le dan su ícono. */
-function discretosSinIcono(fuente: string): string[] {
-  return [...fuente.matchAll(/<[A-Z]\w*(?=\s)/g)].flatMap((m) => {
-    // La etiqueta termina en el primer «>» que no está dentro de unas llaves.
-    let llaves = 0;
-    let fin = m.index;
-    for (; fin < fuente.length; fin++) {
-      if (fuente[fin] === "{") llaves++;
-      else if (fuente[fin] === "}") llaves--;
-      else if (fuente[fin] === ">" && llaves === 0) break;
-    }
-    const etiqueta = fuente.slice(m.index, fin + 1);
-    return /\sintent="discreto"/.test(etiqueta) && !/\sicono=/.test(etiqueta) ? [etiqueta] : [];
-  });
-}
-
 describe("ui-web: los componentes del catálogo", () => {
   it("RF-TAL-19: el Marco dice el nombre completo, la línea fija y el enlace al libro, en sus regiones", () => {
     const h = html(
@@ -451,6 +435,7 @@ describe("ui-web: los componentes del catálogo", () => {
 
   it("EX-18: el botón discreto no se puede escribir sin su ícono: es lo que dice que se toca", () => {
     // Lo frena el compilador (`tipos`): si un día dejara de hacerlo, sobraría la marca y la revisión fallaría.
+    // Con el enlace del enrutador no lo ve: eso lo mira herramientas/pantallas-sin-estilos.test.ts.
     // @ts-expect-error El discreto sin ícono no existe.
     const sinIcono = <Boton intent="discreto">Salir</Boton>;
     const enlaceSinIcono = (
@@ -463,23 +448,6 @@ describe("ui-web: los componentes del catálogo", () => {
     assert.isObject(enlaceSinIcono);
     // Los demás siguen con su ícono opcional.
     assert.isObject(<Boton intent="enlace">Cancelar</Boton>);
-  });
-
-  it("EX-18: ninguna pantalla escribe un botón discreto sin su ícono, tampoco con el enlace del enrutador", () => {
-    // El enlace que envuelve el enrutador (createLink) junta las formas del botón, y el compilador ya no lo ve.
-    const APLICACIONES = join(import.meta.dirname, "..", "..", "..", "aplicaciones");
-    const faltas = readdirSync(APLICACIONES, { recursive: true, encoding: "utf8" })
-      .filter((f) => /\bsrc\/.*\.tsx$/.test(f) && !f.includes("node_modules"))
-      .flatMap((f) =>
-        discretosSinIcono(readFileSync(join(APLICACIONES, f), "utf8")).map((e) => `${f}: ${e}`),
-      );
-    assert.deepEqual(faltas, []);
-    // Control: la revisión ve el que falta, y no se confunde con lo que hay dentro de las llaves.
-    assert.lengthOf(discretosSinIcono('<BotonALaPagina to="/" intent="discreto">Volver</B>'), 1);
-    assert.lengthOf(
-      discretosSinIcono('<Boton onClick={() => a > b} intent="discreto" icono={<I />}>Salir</B>'),
-      0,
-    );
   });
 
   it("EX-08, EX-10: el encabezado lleva «Volver» antes del título, el título, su bajada y sus acciones", () => {
