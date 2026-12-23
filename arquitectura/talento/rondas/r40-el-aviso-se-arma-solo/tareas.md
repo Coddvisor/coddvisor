@@ -26,9 +26,9 @@ pantalla.
 - [x] T5 Ordenar: el buscador sin tildes sale de `distritos.ts` a su archivo.
   Cumple: RF-TAL-48.
   Hecho cuando: las pruebas de los distritos pasan sin cambiarlas. (hecha por FA, 2026-12-23)
-- [ ] T6 Buscar puestos por su nombre y por sus otros nombres. Necesita: T3, T5.
+- [x] T6 Buscar puestos por su nombre y por sus otros nombres. Necesita: T3, T5.
   Cumple: RF-TAL-48.
-  Hecho cuando: «caj», «CAJ» y «vendedora» encuentran lo suyo en la prueba.
+  Hecho cuando: «caj», «CAJ» y «vendedora» encuentran lo suyo en la prueba. (hecha por FA, 2026-12-23)
 - [ ] T7 `CampoConSugerencias`, con su receta y su historia. Parte del que quedó
   sin unir en la rama de gastos. Cumple: RF-TAL-48, EX-10.
   Hecho cuando: la historia lo muestra vacío, con sugerencias y sin resultados.
