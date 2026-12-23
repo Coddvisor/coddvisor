@@ -77,6 +77,7 @@ export {
 } from "./ListaParaElegir.tsx";
 export {
   type ElementoDeLaLista,
+  hayLadoALado,
   ListaYDetalle,
   type PropsDeListaYDetalle,
   useLadoALado,
@@ -102,6 +103,7 @@ export {
   useMensajePasajero,
 } from "./MensajePasajero.tsx";
 export { type ElementoDelMenu, Menu, type PropsDelMenu } from "./Menu.tsx";
+export { esClicSimple } from "./navegacion.tsx";
 export { Pagina, type PropsDeLaPagina } from "./Pagina.tsx";
 export { PanelLateral, type PropsDelPanelLateral } from "./PanelLateral.tsx";
 export { PildorasDeEnlaces, type PropsDeLasPildorasDeEnlaces } from "./PildorasDeEnlaces.tsx";

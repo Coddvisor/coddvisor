@@ -222,7 +222,7 @@ describe("empleo: el aviso pausado, la cola y el segundo paso", () => {
     expect((await publicar(g, id)).status).toBe(200);
     const cerrado = await g.n.pedir(`/api/talento/avisos/${id}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "en_revision" }),
     });
     expect(cerrado.status).toBe(200);
     const r = await publicar(g, id);
@@ -235,7 +235,7 @@ describe("empleo: el aviso pausado, la cola y el segundo paso", () => {
     await publicar(g, a);
     await g.n.pedir(`/api/talento/avisos/${a}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "en_revision" }),
     });
     await aprobarPrimero(g);
     const b = await guardar(g, [opcion()], "Nunca revisado");

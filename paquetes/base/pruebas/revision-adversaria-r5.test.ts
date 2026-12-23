@@ -182,7 +182,10 @@ describe("RF-TAL-17: los topes y el aviso retirado", () => {
           ).rows[0]?.s,
       );
     await enNegocio(db, g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), aviso],
+      ),
     );
     assert.strictEqual(await publicar(), "publicado");
     // El equipo retira el aviso por el caso pendiente.

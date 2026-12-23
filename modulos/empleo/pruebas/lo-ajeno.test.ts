@@ -83,7 +83,10 @@ describe("RF-TAL-18: el aviso de otro negocio no existe para quien pregunta", ()
       "cerrarlo",
       (id: string) => ({
         ruta: `/api/talento/avisos/${id}/cerrar`,
-        init: { metodo: "POST", cuerpo: { opId: crypto.randomUUID() } },
+        init: {
+          metodo: "POST",
+          cuerpo: { opId: crypto.randomUUID(), motivo: "termino", desde: "publicado" },
+        },
       }),
     ],
   ] as const;
@@ -216,7 +219,10 @@ describe("RF-TAL-18: quien no trae el permiso queda fuera, aunque sea del negoci
       "cerrarlo",
       (id: string) => ({
         ruta: `/api/talento/avisos/${id}/cerrar`,
-        init: { metodo: "POST", cuerpo: { opId: crypto.randomUUID() } },
+        init: {
+          metodo: "POST",
+          cuerpo: { opId: crypto.randomUUID(), motivo: "termino", desde: "publicado" },
+        },
       }),
     ],
   ] as const;

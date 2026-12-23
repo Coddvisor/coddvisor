@@ -86,8 +86,8 @@ function Cuenta() {
     olvidarBorrador();
     olvidarBorradoresDeAvisos();
     olvidarOperaciones();
-    await router.invalidate();
-    await router.navigate({ to: "/" });
+    // Como el «Salir» del menú: con la web nueva no queda nada de la cuenta en la memoria (RF-TAL-10).
+    window.location.assign("/");
   }
 
   return (

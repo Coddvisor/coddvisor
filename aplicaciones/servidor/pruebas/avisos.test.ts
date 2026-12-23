@@ -402,7 +402,7 @@ describe("RF-TAL-03: sueldo y unidad obligatorios, nunca bajo el mínimo", () =>
     // Al renovar rige el mínimo nuevo: cerrado y vuelto a publicar, ya no pasa.
     await g.n.pedir(`/api/talento/avisos/${primero.id}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "publicado" }),
     });
     const renovado = await publicar(g, primero.id);
     expect(renovado.status).toBe(422);

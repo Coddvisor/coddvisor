@@ -6,7 +6,7 @@
 // encima (una acción) se sigue tocando aparte. El enlace se llama como el título: lo demás de la fila se
 // lee después, en su orden.
 import { listaDeFilas } from "@coddvisor/ui-recetas";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { EnlaceDeLaPagina } from "./navegacion.tsx";
 
 export interface FilaDeLista {
@@ -22,6 +22,10 @@ export interface FilaDeLista {
   readonly accion?: ReactNode;
   /** A dónde lleva la fila, si se toca entera: su título se vuelve el enlace. */
   readonly href?: string | undefined;
+  /** La fila que está abierta al lado de la lista: se marca y se anuncia como la actual. */
+  readonly elegida?: boolean | undefined;
+  /** Al tocar el enlace, antes de navegar. Con preventDefault, quien usa la lista decide qué hacer. */
+  readonly alTocar?: ((e: MouseEvent<HTMLAnchorElement>) => void) | undefined;
   /** Una línea al final, a todo el ancho: lo que sigue. */
   readonly nota?: ReactNode;
 }
@@ -42,7 +46,12 @@ export function ListaDeFilas({
           <div className={s.cuerpo()}>
             <span className={s.titulo()}>
               {f.href ? (
-                <EnlaceDeLaPagina href={f.href} className={s.enlace()}>
+                <EnlaceDeLaPagina
+                  href={f.href}
+                  className={s.enlace()}
+                  aria-current={f.elegida ? "true" : undefined}
+                  onClick={f.alTocar}
+                >
                   {f.titulo}
                 </EnlaceDeLaPagina>
               ) : (
