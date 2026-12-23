@@ -891,6 +891,10 @@ celular se vacía. (Cambio del 20-dic-2026, R27, a aprobar por la fundadora.)
 - Dado una cuenta que es integrante de un negocio, cuando pide que la olviden
   en Talento, entonces su membresía sigue.
 - Dado un pedido de olvidar repetido, entonces da lo mismo que uno.
+- Dado una integrante de un negocio que se olvidó y conserva su cuenta, cuando
+  llega otra vez un pedido suyo de antes con el mismo número de operación,
+  entonces no se hace y nada suyo vuelve; un pedido nuevo sí se hace. (Caso
+  sumado el 23-dic-2026: antes, el reintento traía de vuelta lo olvidado.)
 - Dado una persona olvidada, entonces su identificador resumido queda en la
   lista para volver a olvidar.
 - Dado una persona olvidada después de la última copia, cuando se restaura esa

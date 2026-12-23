@@ -78,7 +78,7 @@ De la persona (clase `persona`):
 | `empleo.silencio` | Si la persona silenció una conversación. El negocio no lo sabe |
 | `empleo.bloqueo` | El negocio que la persona bloqueó: ya no le escribe, no le propone entrevistas ni ve sus postulaciones, y ella no postula a sus avisos (desde R28) |
 | `empleo.postulacion_vista` | Quién leyó cada postulación, cuándo y por qué puerta. La escribe la puerta de lectura antes de entregar |
-| `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado |
+| `empleo.operacion_de_persona` | Las operaciones ya hechas por la persona, con su `op_id` y solo el identificador del resultado. Al olvidarla queda el `op_id` sin su cuenta, para no volver a hacer un pedido de antes |
 
 Del plano de control:
 
@@ -153,6 +153,16 @@ Se decidió en la revisión de base de R3 (RF-TAL-08 y RF-TAL-16):
 - **Olvidar sella como el sistema.** Mientras olvida, el contexto se firma sin
   cuenta: ninguna fila que toca (las vistas de los negocios, sus sesiones, su
   cuenta, su alta) queda con la cuenta olvidada en `actualizado_por`.
+- **Un pedido de antes de olvidar no se hace otra vez.** Quien es o fue
+  integrante conserva su cuenta activa, así que CV058 no la frena. Si llega el
+  reintento de un pedido viejo, `empleo.operacion_de_persona_hecha` reconoce su
+  `op_id`, que quedó guardado sin la cuenta, y responde CV051. El `op_id` es un
+  número al azar: sin la cuenta no dice de quién era. Un pedido nuevo trae otro
+  y funciona. Lo que no reconoce es un pedido que nunca llegó a hacerse antes de
+  olvidar: llega como nuevo. Toda puerta de la persona que anota su operación
+  la busca antes con esa función
+  (`paquetes/base/pruebas/olvidar-y-reintentar.test.ts`). (Cambio del
+  23-dic-2026: antes el reintento la hacía otra vez y lo olvidado volvía.)
 - **Postular se le niega a un integrante activo o suspendido** del negocio del
   aviso (CV071): membresía `activa` o `suspendida` y fila `activo`. Quien fue
   integrante y está de baja postula como cualquier persona.
@@ -581,11 +591,12 @@ Talento real» se niega a publicar fuera de esa región (RNF-PRI-04).
   `negocio_id`, y hacer solo lo que hacen ellas: leen las seis tablas,
   anotan mensajes, entrevistas, pasos y celulares vistos, y cambian
   postulaciones y entrevistas. Ninguna levanta un bloqueo ni crea una
-  postulación. Solo cinco abren la puerta sin negocio
+  postulación. Solo seis abren la puerta sin negocio
   (`nucleo.abrir_puerta_sin_negocio`): `retirar_postulacion`,
   `olvidar_persona_de`, `trabajo_anonimizar_vencidos`,
-  `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8), y
-  `cifras_de_talento`, que solo suma (R13), la lista
+  `trabajo_negocios_por_revisar`, que solo devuelve ids de negocios (R8),
+  `cifras_de_talento`, que solo suma (R13), y `operacion_de_persona_hecha`,
+  que solo mira si un `op_id` es de un pedido ya olvidado (RF-TAL-16), la lista
   `APERTURAS_SIN_NEGOCIO` del verificador. Una puerta de la persona empieza
   sin nada escrito en la puerta (CV099): olvidar o retirar con una puerta
   abierta y no cerrada no queda a medias. Lo prueban
