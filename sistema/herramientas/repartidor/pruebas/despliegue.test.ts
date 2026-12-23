@@ -12,7 +12,7 @@ import { after, before, describe, it } from "node:test";
 import {
   ARCHIVOS_DE_LA_COMUNIDAD, AVISOS_DE_LA_COMUNIDAD, ENCABEZADOS, FRENOS, SEGURIDAD_DE_LAS_PAGINAS, SOLO_CON_CIFRADO, VARIABLES as DEL_WORKER,
 } from "../../../aplicaciones/repartidor/publico.ts";
-import { DEL_SITIO, paginaDeError } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
+import { DEL_SITIO, paginaDeError, paginaDeNoExiste } from "../../../aplicaciones/servicio/comunidad/paginas.ts";
 import { IDIOMA, TEXTOS } from "../../../aplicaciones/servicio/comunidad/textos.ts";
 import { leerConfiguracion, VARIABLES as DE_LA_FUNCION, VARIABLES_DE_LA_COMUNIDAD } from "../../../aplicaciones/servicio/configuracion.ts";
 import { ENCABEZADOS_DEL_WORKER, puertaDelWorker } from "../../../aplicaciones/servicio/rutas/puerta.ts";
@@ -240,6 +240,11 @@ describe("los avisos de la comunidad", () => {
     assert.equal(interno, paginaDeError(contexto).seguro);
   });
 
+  it("el aviso de lo que la comunidad no atiende es la misma página «no existe» que el servicio responde con su 405", async () => {
+    const noExiste = await aviso(AVISOS_DE_LA_COMUNIDAD.noExiste);
+    assert.equal(noExiste, paginaDeNoExiste(contexto).seguro);
+  });
+
   it("el aviso del freno dice qué pasó y qué hacer con los textos del repartidor, en el mismo marco", async () => {
     const demasiados = await aviso(AVISOS_DE_LA_COMUNIDAD.demasiados);
     for (const clave of ["titulo-de-la-pagina", "titulo", "texto"]) {
@@ -252,7 +257,7 @@ describe("los avisos de la comunidad", () => {
     assert.equal(sinElAviso(demasiados), sinElAviso(paginaDeError(contexto).seguro));
   });
 
-  it("los dos avisos: en el idioma del catálogo, sin programas, con solo lo de la comunidad, el pie del sitio y el pedido a Google de que no los guarde", async () => {
+  it("cada aviso: en el idioma del catálogo, sin programas, con solo lo de la comunidad, el pie del sitio y el pedido a Google de que no los guarde", async () => {
     for (const camino of Object.values(AVISOS_DE_LA_COMUNIDAD)) {
       const html = await aviso(camino);
       assert.ok(html.startsWith("<!doctype html>"), camino);

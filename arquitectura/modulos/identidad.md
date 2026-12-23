@@ -542,7 +542,7 @@ código: llega con su solicitud S1.)
   menú»). Como `configuracion` no conoce a identidad, la puerta que mira los
   permisos es de identidad.
 - **La puerta `identidad.menu_de_la_persona(pantallas)`**, de lectura y sin
-  `security definer`:
+  `security definer`. Vive solo en la base del ERP, como el catálogo:
   1. Sin membresía vigente en el negocio abierto, CV090, como
      `identidad.mis_permisos`.
   2. Más de 100 pantallas, o un código mal formado, un error propio.

@@ -179,6 +179,25 @@ describe("RF-TAL-17: retirar un aviso corta el acceso a sus postulaciones", () =
     assert.deepEqual(await puertasDelNegocio(c), TODAS_CORTADAS);
   });
 
+  it("RF-TAL-17: retirado un aviso que se renovó, también se corta lo enviado a la versión de antes", async () => {
+    const c = await postulacionCon(db, t);
+    const antes = (await opcionDe(db, c.aviso)).version;
+    // El negocio renueva sin que haya un retiro: la que ya recibió sigue abierta.
+    await enNegocio(db, c.g, () =>
+      db.query("select empleo.publicar_aviso($1, $2, 'publicado')", [op(), c.aviso]),
+    );
+    assert.isAbove(
+      (await opcionDe(db, c.aviso)).version,
+      antes,
+      "control: renovar sube la versión",
+    );
+    assert.deepEqual(await lista(c), [c.id], "control: renovar no corta nada");
+    await retirarAviso(db, t, c.aviso);
+    assert.deepEqual(await puertasDelNegocio(c), TODAS_CORTADAS);
+    assert.deepEqual(await lista(c), []);
+    assert.strictEqual(await escribeLaPersona(c), CONVERSACION_CERRADA);
+  });
+
   it("RF-TAL-17: un reporte pendiente o desestimado no corta nada", async () => {
     const c = await postulacionCon(db, t);
     const caso = await reportado(db, c.aviso);
