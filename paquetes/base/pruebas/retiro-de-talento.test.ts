@@ -35,10 +35,15 @@ import {
 } from "./apoyo.ts";
 import { RETIRO } from "./retiro.ts";
 
-/** Las 13 tablas de control de Talento, de la lista de destinos. */
+/** Las tablas de control de Talento, de la lista de destinos: las 13 que quitó el retiro y las que nacieron después. */
 const CONTROL_DE_TALENTO = Object.entries(DESTINOS.control?.tablas ?? {})
   .filter(([, d]) => d === "talento-comunidad")
   .map(([t]) => `control.${t}`);
+
+/** Lo que retiró 20270102090000_el_erp_nace_sin_talento.sql: está sellado, así que este número no cambia. */
+const RETIRADAS = 42;
+/** Las tablas de Talento que nacieron después del retiro: nunca llegaron al ERP. Una nueva se suma aquí. */
+const NACIDAS_DESPUES = ["control.mensaje_a_coddvisor", "empleo.asunto_de_mensaje"];
 
 interface Inventario {
   esquemas: Set<string>;
@@ -255,7 +260,7 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.deepStrictEqual(sobra.esquemas, []);
     const fuera = menos(antes.relaciones, despues.relaciones);
     const tablasDeControl = new Set(CONTROL_DE_TALENTO);
-    // Lo de control que cae son las 13 tablas y lo que vive con ellas (sus índices).
+    // Lo de control que cae son las tablas de Talento y lo que vive con ellas (sus índices).
     // Una de las cuentas que nació en la pública (regla 6 de 02) no es del retiro.
     const deControl: string[] = [];
     for (const r of fuera.filter((x) => x.startsWith("control."))) {
@@ -318,7 +323,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
       .filter((t) => t.startsWith("empleo.") || CONTROL_DE_TALENTO.includes(t))
       .sort();
     assert.deepStrictEqual(fuera, esperadas);
-    assert.lengthOf(fuera, 42);
+    assert.includeMembers(fuera, NACIDAS_DESPUES);
+    assert.lengthOf(fuera, RETIRADAS + NACIDAS_DESPUES.length);
     assert.deepStrictEqual(sobra.registro, []);
   });
 
@@ -345,7 +351,8 @@ describe("BD-15, BD-16: la base del ERP nace sin Talento (D1)", () => {
     assert.strictEqual(
       despues.filas.get(REGISTRO),
       (antes.filas.get(REGISTRO) ?? 0) -
-        42 -
+        RETIRADAS -
+        NACIDAS_DESPUES.length -
         soloEnLaPublica +
         menos(despues.registro, antes.registro).length,
     );
