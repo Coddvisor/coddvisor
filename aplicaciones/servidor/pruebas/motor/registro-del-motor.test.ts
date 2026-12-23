@@ -9,7 +9,13 @@ import { createConnection, createServer, type Server, type Socket } from "node:n
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { Network, type StartedNetwork, TestContainers } from "testcontainers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { entornoDePrueba, Navegador, ORIGEN, perfil, permitirAlta } from "../apoyo.ts";
+import {
+  COOKIE_DE_LA_ENTRADA,
+  entornoDePrueba,
+  Navegador,
+  perfil,
+  permitirAlta,
+} from "../apoyo.ts";
 import { type BaseDeSupabase, baseDeSupabase } from "../carreras/supabase.ts";
 import { entornoDelMotor, levantarMotor, type Motor } from "./motor.ts";
 
@@ -60,14 +66,30 @@ describe("el registro del motor, con la base caída", () => {
     await motor?.detener();
   });
 
-  it("RF-TAL-16: pedir la entrada no deja el code_verifier de PKCE ni el state", async () => {
-    const r = await motor.request(`${ORIGEN}/api/auth/sign-in/social`, {
+  it("RF-TAL-16: empezar a entrar responde bien, y volver de Google no deja el code_verifier de PKCE, el state ni la cookie", async () => {
+    const n = new Navegador(motor);
+    const inicio = await n.pedir("/api/auth/sign-in/social", {
       method: "POST",
-      headers: { origin: ORIGEN, "content-type": "application/json" },
       body: JSON.stringify({ provider: "google", callbackURL: "/", disableRedirect: true }),
     });
-    expect(r.status).toBe(500);
+    // Empezar a entrar no usa la base (R32): responde bien aunque esté caída.
+    expect(inicio.status, motor.registro()).toBe(200);
+    const state = new URL(((await inicio.json()) as { url: string }).url).searchParams.get("state");
+    const cookie = n.cookies.get(COOKIE_DE_LA_ENTRADA);
+    // El fallo de la base sale al volver, donde sí se lee la cuenta.
+    const vuelta = await n.pedir(
+      `/api/auth/callback/google?code=${google.codigoPara(perfil())}&state=${state}`,
+    );
+    expect(vuelta.status, motor.registro()).toBe(302);
+    expect(vuelta.headers.get("location") ?? "").toContain("error=internal_server_error");
+    const verificador = google.pedidosDeToken.at(-1)?.get("code_verifier");
     const registro = await registroDespuesDelFallo(motor);
+    expect(registro).toMatch(/\[autenticación\] error/);
+    for (const secreto of [state, cookie, verificador]) {
+      // Sin su valor, buscarlo en el registro no probaría nada.
+      if (!secreto) throw new Error("falta el state, la cookie o el code_verifier");
+      expect(registro).not.toContain(secreto);
+    }
     expect(registro).not.toMatch(/codeVerifier/);
     expect(registro).not.toMatch(/oauthState/);
   });
@@ -136,8 +158,8 @@ describe("el registro del motor, con la conexión cortada al buscar a la persona
   // La base corta la conexión en la primera consulta a
   // control.proveedor_cuenta, la que lleva el sub de Google. Antes esta prueba
   // entraba con un pase de Google suelto (idToken) y la base caída; esa puerta
-  // está cerrada (RF-TAL-01, pase-suelto.test.ts) y con la base caída el flujo
-  // con código no llega a Google. Ahora entra por el flujo con código.
+  // está cerrada (RF-TAL-01, pase-suelto.test.ts). Ahora entra por el flujo con
+  // código.
   let b: BaseDeSupabase;
   let corte: BaseQueSeCorta;
   let motor: Motor;

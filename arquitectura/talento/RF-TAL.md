@@ -70,8 +70,10 @@ persona se la reconoce por el identificador que le da Google, nunca por su
 correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
 vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
 17-dic-2026, a aprobar por la fundadora). En los dos casos el correo viene
-verificado por Google. La verificación de entrada se usa una vez
-y vence. Después de entrar, el regreso solo va al origen de Talento. No se
+verificado por Google. Una vuelta de Google abre una sola sesión, y la entrada
+vence a los 10 minutos. (Cambio del 23-dic-2026, R32, a aprobar
+por FA en su solicitud: antes decía «la verificación de entrada se usa una vez y vence».)
+Después de entrar, el regreso solo va al origen de Talento. No se
 guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
 dominio de Talento: HttpOnly, Secure, SameSite Lax, con Path en la raíz y sin
@@ -101,8 +103,12 @@ entrar.)
   identificador de Google, entonces no se une a ella.
 - Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
-- Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
-  vez, entonces no abre la sesión.
+- Dado una vuelta de Google que ya entró, cuando la misma vuelta se presenta
+  otra vez, con el navegador o con la cookie copiada, entonces no abre otra
+  sesión. (Cambio del 22-dic-2026, R32, aprobado por FA el 23-dic-2026: antes
+  decía «una verificación de entrada ya usada».)
+- Dado una entrada que empezó hace más de 10 minutos, cuando la persona vuelve
+  de Google, entonces no abre la sesión.
 - Dado una entrada que empezó, termine o no, entonces la base no guarda ninguna
   verificación de ella; y quien vuelve de Google antes de que venza termina de
   entrar.
@@ -2599,3 +2605,68 @@ busca trabajo, apagados hasta que los pida. Los textos, en el catálogo del paí
   quien se dio de baja o rebotó después de esa copia sigue sin recibir.
 - Dado una persona olvidada con un correo por salir, entonces no sale, y no
   queda nada suyo de estos avisos.
+
+(RF-TAL-44 y RF-TAL-45 los usa R38, todavía sin unir.)
+
+## RF-TAL-47 Escribirle a Coddvisor
+
+Ola: 5
+
+**La regla.** Quien entró a Talento, busque trabajo o tenga un negocio, le
+escribe a Coddvisor desde «Mi cuenta»: elige sobre qué, de una lista cerrada, y
+escribe su mensaje. El mensaje llega a la cola del equipo (RF-TAL-25), a quien
+revisa y a quien administra. Quien lo atiende lee el mensaje, el nombre y el
+correo de la cuenta y, si tiene uno, el nombre de su negocio; le responde desde
+el correo de Coddvisor para esto y, después de confirmarlo, lo marca como
+respondido, que no se deshace. Talento no manda la respuesta ni la guarda: la
+copia que queda en ese correo se borra a los mismos días que el mensaje, por una
+regla de ese buzón que cuida quien lo administra, y Privacidad lo dice. Abrir un mensaje y marcarlo quedan anotados, como toda lectura del
+equipo que nombra a una persona. Un mensaje no es un reporte (RF-TAL-17) ni un
+reclamo formal: la tarjeta lleva al libro de reclamaciones, y un mensaje sobre un
+aviso sospechoso no lo retira ni lo pausa. Enviarlo dos veces con el mismo
+número de operación guarda uno solo. Ningún negocio ve que alguien escribió.
+
+El texto y quién lo escribió se vacían cuando pasa el plazo desde que se
+respondió o, si nadie lo respondió, desde que llegó (RF-TAL-20), y en el momento si la persona pide que la olviden
+(RF-TAL-16): entonces el caso se cierra, aunque nadie lo haya respondido, y no
+vuelve al restaurar una copia.
+
+**De fábrica.** Los asuntos: una consulta, algo no funciona, una sugerencia, un
+aviso o un negocio sospechoso, y cerrar mi negocio en Talento. Son un catálogo.
+Con fecha y por país, en la política de empleo: el largo del mensaje (de 5 a
+1000 letras), los mensajes por cuenta al día (5, con el día del calendario del
+país, como en RF-TAL-17), los días que se guarda uno respondido (180) y los de
+uno que nadie respondió (365), pendientes de confirmar con el abogado.
+
+**Casos que cubre su prueba:**
+
+- Dado alguien que entró, cuando elige un asunto, escribe y envía, entonces la
+  tarjeta dice que se recibió y a qué correo se le responde, y el mensaje
+  aparece en la cola del equipo.
+- Dado alguien que no entró, cuando pide enviar uno, entonces se rechaza.
+- Dado un mensaje vacío, de menos letras que el mínimo o de más que el máximo,
+  entonces no se envía y se dice qué falta, también si lo pide sin la pantalla.
+- Dado un asunto que no es de la lista, entonces se rechaza.
+- Dado que se corta la red al enviar, entonces lo escrito sigue ahí, y volver a
+  enviarlo guarda uno solo.
+- Dada una cuenta que llegó a su tope del día, entonces responde 429 y dice
+  desde cuándo puede volver a escribir.
+- Dado una persona del equipo con el rol de solo cifras, o sin el segundo paso,
+  entonces no recibe los mensajes ni pidiéndolos al servidor.
+- Dado quien revisa, cuando abre un mensaje, entonces queda anotada su lectura.
+- Dadas dos personas del equipo que marcan el mismo mensaje a la vez, entonces
+  vale la primera y la otra ve que ya se respondió.
+- Dado un mensaje respondido hace más que el plazo, cuando corre el trabajo,
+  entonces quedan vacíos el texto y quién lo escribió, y uno reciente no cambia.
+- Dado un mensaje que nadie respondió y llegó hace más que su plazo, entonces
+  queda vacío y sale de la cola.
+- Dado quien toca «Marcar como respondido», entonces se le pregunta antes, y sin
+  confirmar el mensaje sigue en la cola.
+- Dado una persona que escribió y pide que la olviden, entonces su mensaje queda
+  vacío y sale de la cola, y sigue así al restaurar una copia anterior.
+- Dado un mensaje con código dentro, cuando el equipo lo abre, entonces se ve
+  como texto y no corre nada.
+- Dado un negocio, entonces nada de lo que lee dice que alguien escribió sobre
+  él.
+
+(Escrito el 23-dic-2026 con R39, según la maqueta de «Mi cuenta».)

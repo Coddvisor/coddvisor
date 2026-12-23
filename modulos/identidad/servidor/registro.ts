@@ -9,8 +9,8 @@
  * El comienzo de toda línea que deja en el registro un fallo del servidor. Es
  * estable para contar las fallas por él: Better Auth deja otra línea propia al
  * fallar la sesión («[autenticación] error: …»), que no se cuenta dos veces si
- * se cuenta por este. Lo usan alFallar y entrar al único negocio, que no
- * responde error pero sí anota.
+ * se cuenta por este. Lo usan alFallar y los dos que no responden error pero sí
+ * anotan: entrar al único negocio y volver de Google con la base caída.
  */
 export const PREFIJO_DEL_REGISTRO = "[servidor]";
 

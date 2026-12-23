@@ -24,7 +24,7 @@ extiende una del catálogo: ninguna pantalla dibuja la suya.
 | La tabla que pasa a filas según el ancho de su caja, y la fila con enlace | `paquetes/ui-web/src/Tabla.tsx`, receta `tabla` | EX-08, EX-18 |
 | El estado sin fondo, los sellos y la condición (ícono y texto) | `paquetes/ui-web/src/Estados.tsx` (`Pastilla`) | EX-18 |
 | El ancho `comun` y la portada puesta por la página | `aplicaciones/talento/src/menu.ts`, `rutas/raiz.tsx` | EX-26, RF-TAL-19 |
-| Mi cuenta | `aplicaciones/talento/src/rutas/cuenta.tsx` | EX-10, EX-18 |
+| Mi cuenta: sale de esta ronda y conserva su diseño (FA, 2026-12-23, R39) | Nada | EX-10, EX-18 |
 | Inicio | `rutas/inicio.tsx` | EX-08, EX-10 |
 | Ficha del trabajo | `piezas/aviso.tsx`, `rutas/trabajos.tsx` | EX-08, EX-10 |
 | Quienes postulan (solo la lista) | `rutas/postulaciones.tsx` | EX-08, EX-18 |
