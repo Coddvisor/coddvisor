@@ -22,7 +22,8 @@ export const boton = tv({
   base: [
     // El relleno de los lados va en cada variante: sin fusión de clases, uno en
     // la base y otro en la variante quedarían los dos, y ganaría el que el CSS
-    // escriba después.
+    // escriba después. Los que van llenos llevan borde con los colores forzados
+    // del sistema, que quita los fondos y las sombras (EX-18).
     "inline-flex items-center justify-center gap-2 min-h-control rounded-button",
     "font-sans text-body leading-body font-medium no-underline cursor-pointer select-none",
     "transition-[translate,scale,background-color,color,box-shadow,text-decoration-color] duration-(--duration-press) ease-ui",
@@ -36,14 +37,14 @@ export const boton = tv({
       // El único botón lleno de la vista (EX-10): ámbar, con su borde tostado
       // hacia adentro. Al presionarlo se hunde lo que mide ese borde.
       principal: [
-        "px-6 bg-primary text-primary-foreground",
+        "px-6 bg-primary text-primary-foreground forced-colors:border",
         "enabled:not-aria-disabled:hover:bg-primary-pressed hover:duration-(--duration-hover-in)",
         "shadow-[inset_0_calc(var(--line-primary-edge)*-1)_0_var(--primary-edge)]",
         "motion-safe:enabled:not-aria-disabled:active:translate-y-(--line-primary-edge) enabled:not-aria-disabled:active:shadow-none",
         "motion-reduce:enabled:not-aria-disabled:active:bg-primary-pressed",
       ],
       secundario: [
-        "px-6 bg-secondary text-secondary-foreground",
+        "px-6 bg-secondary text-secondary-foreground forced-colors:border",
         "motion-safe:enabled:not-aria-disabled:active:translate-y-(--motion-press-offset) motion-safe:enabled:not-aria-disabled:active:scale-(--motion-press-scale)",
       ],
       enlace: [
