@@ -8,8 +8,9 @@
 // Promete: compararColumnas devuelve una falta por cada diferencia, en una
 // línea que nombra la columna y, si la falta es de una base, esa base; vacío
 // si el inventario dice lo mismo que las bases, ni de menos ni de más.
-// Asume: las marcas de cada base las lee columnasMarcadas del catálogo real, y
-// las bases se nombran por su proyecto de Supabase (BASES[...].proyecto).
+// Asume: las marcas y las políticas de cada base las leen columnasMarcadas y
+// politicasSembradas del catálogo real, y las bases se nombran por su proyecto
+// de Supabase (BASES[...].proyecto).
 import { readFile } from "node:fs/promises";
 import { BASES, NOMBRES_DE_BASES } from "./bases.ts";
 
@@ -70,26 +71,75 @@ export async function columnasMarcadas(consultar: Consultar): Promise<string[]> 
   return filas.map((f) => f.columna);
 }
 
-/** Las claves sembradas en empleo.politica, que un plazo puede citar. Solo existen en la base de Talento. */
+/**
+ * Las claves de empleo.politica que un plazo puede citar: las que tienen una
+ * fila activa que ya rige. Solo la base de Talento tiene empleo.politica; en
+ * otra base, ninguna.
+ */
 export async function politicasSembradas(consultar: Consultar): Promise<string[]> {
+  const [tabla] = await consultar<{ existe: boolean }>(
+    "select pg_catalog.to_regclass('empleo.politica') is not null as existe",
+  );
+  if (!tabla?.existe) return [];
   const filas = await consultar<{ clave: string }>(
-    "select distinct clave from empleo.politica where estado = 'activo' order by clave",
+    `select distinct clave from empleo.politica
+      where estado = 'activo' and vigente_desde <= current_date
+      order by clave`,
   );
   return filas.map((f) => f.clave);
 }
 
-/** Lo que falta en un plazo: una de las dos formas, y la política, sembrada. Vacío si está bien. */
+/** Las claves que puede tener un plazo. */
+const CLAVES_DEL_PLAZO: readonly string[] = ["politica", "desde", "regla"];
+
+/**
+ * Una política es un plazo si su clave dice días u horas, como las de
+ * empleo.politica (talento.dias_perfil_sin_uso, talento.horas_…). La edad
+ * mínima o el cupo de postulaciones no dicen cuánto se guarda algo.
+ */
+const POLITICA_DE_TIEMPO = /^[a-z][a-z_]*\.(?:dias|horas)_[a-z_]+$/;
+
+/**
+ * Lo que falta en la forma de un plazo: una política con desde cuándo corre, o
+ * una regla escrita sola. Vacío si está bien. No mira si la política está
+ * sembrada: eso depende de la base.
+ */
+export function faltaEnLaFormaDelPlazo(plazo: Plazo | undefined): string | null {
+  const otra = Object.keys(plazo ?? {}).find((k) => !CLAVES_DEL_PLAZO.includes(k));
+  if (otra !== undefined)
+    return `su plazo tiene la clave «${otra}», y solo puede tener politica, desde o regla`;
+  const politica = plazo?.politica?.trim() ?? "";
+  const regla = plazo?.regla?.trim() ?? "";
+  const desde = plazo?.desde?.trim() ?? "";
+  if ((politica === "") === (regla === ""))
+    return "su plazo dice una política («politica») o una regla escrita («regla»), una de las dos";
+  if (regla !== "" && plazo?.desde !== undefined)
+    return "su plazo es una regla escrita y dice «desde», que solo va con una política";
+  if (politica !== "" && desde === "")
+    return "su plazo cita una política y no dice desde cuándo corre («desde»)";
+  if (politica !== "" && !POLITICA_DE_TIEMPO.test(politica))
+    return `su plazo cita la política ${politica}, que no es un plazo: su clave no dice días ni horas (talento.dias_…, talento.horas_…)`;
+  return null;
+}
+
+/** Si la política del plazo no está sembrada en `politicas`; `base` la nombra en la falta. */
+function faltaLaPolitica(
+  plazo: Plazo | undefined,
+  politicas: readonly string[],
+  base?: string,
+): string | null {
+  const politica = plazo?.politica?.trim() ?? "";
+  if (politica === "" || politicas.includes(politica)) return null;
+  const donde = base === undefined ? "empleo.politica" : `empleo.politica de ${base}`;
+  return `su plazo cita la política ${politica}, que no está sembrada en ${donde}`;
+}
+
+/** Lo que falta en un plazo: su forma, y la política, sembrada en `politicas`. Vacío si está bien. */
 export function faltaDelPlazo(
   plazo: Plazo | undefined,
   politicas: readonly string[],
 ): string | null {
-  const politica = plazo?.politica?.trim() ?? "";
-  const regla = plazo?.regla?.trim() ?? "";
-  if ((politica === "") === (regla === ""))
-    return "su plazo dice una política («politica») o una regla escrita («regla»), una de las dos";
-  if (politica !== "" && !politicas.includes(politica))
-    return `su plazo cita la política ${politica}, que no está sembrada en empleo.politica`;
-  return null;
+  return faltaEnLaFormaDelPlazo(plazo) ?? faltaLaPolitica(plazo, politicas);
 }
 
 const CAMPOS = ["de_quien", "para", "al_olvidar"] as const;
@@ -98,12 +148,13 @@ const PROYECTOS: readonly string[] = NOMBRES_DE_BASES.map((b) => BASES[b].proyec
 /**
  * Compara «tablas» con las columnas marcadas de cada base, en los dos
  * sentidos. `marcadas` va por proyecto; solo se comparan las bases que trae.
- * `politicas` son las claves sembradas que un plazo puede citar.
+ * `politicas`, también por proyecto, son las claves sembradas que un plazo
+ * puede citar: una columna cita una política sembrada en cada base donde vive.
  */
 export function compararColumnas(
   tablas: readonly ColumnaDelInventario[],
   marcadas: Readonly<Record<string, readonly string[]>>,
-  politicas: readonly string[],
+  politicas: Readonly<Record<string, readonly string[]>>,
 ): string[] {
   const faltas: string[] = [];
   const vistas = new Set<string>();
@@ -112,11 +163,19 @@ export function compararColumnas(
     vistas.add(f.columna);
     for (const campo of CAMPOS)
       if ((f[campo] ?? "").trim() === "") faltas.push(`${f.columna}: le falta ${campo}`);
-    const plazo = faltaDelPlazo(f.plazo, politicas);
-    if (plazo) faltas.push(`${f.columna}: ${plazo}`);
-    for (const b of f.bases ?? [])
-      if (!PROYECTOS.includes(b))
+    const forma = faltaEnLaFormaDelPlazo(f.plazo);
+    if (forma) faltas.push(`${f.columna}: ${forma}`);
+    const bases = f.bases ?? [];
+    if (bases.length === 0) faltas.push(`${f.columna}: no nombra ninguna base`);
+    for (const [i, b] of bases.entries()) {
+      if (bases.indexOf(b) !== i) faltas.push(`${f.columna}: nombra la base ${b} más de una vez`);
+      else if (!PROYECTOS.includes(b))
         faltas.push(`${f.columna}: nombra la base ${b}, que no está en paquetes/base/bases.ts`);
+      else if (!forma && politicas[b] !== undefined) {
+        const politica = faltaLaPolitica(f.plazo, politicas[b], b);
+        if (politica) faltas.push(`${f.columna}: ${politica}`);
+      }
+    }
   }
   for (const [base, columnas] of Object.entries(marcadas)) {
     const nombradas = new Set(
