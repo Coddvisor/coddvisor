@@ -36,7 +36,7 @@ subagente `arquitecto` contra el código, la foto de la base y las ramas abierta
 | `GET` y `PUT /api/talento/perfil` y la copia: campos nuevos, todos optativos | Los mismos | RF-TAL-53, RF-TAL-10 |
 | Mi perfil baja aparte, como el editor del aviso | `aplicaciones/talento/src` | EX-20 |
 | Un campo con prefijo, los campos de dos en dos, un tope en las fichas, las etiquetas y las filas que se suman y se quitan | `paquetes/ui-web` | EX-08, EX-18 |
-| El campo que sugiere mientras se escribe, para los distritos. Es `CampoConSugerencias`, de R40 (T7 y T8); si no llegó, lo trae esta ronda y su solicitud nombra los dos planes | `paquetes/ui-web` | RF-TAL-32, EX-18 |
+| El campo que sugiere mientras se escribe, para los distritos. Es `CampoConSugerencias`, que R40 ya dejó en `main`: se usa el mismo y se amplía si le falta algo | `paquetes/ui-web` | RF-TAL-32, EX-18 |
 | La ficha de la persona, una sola para la vista previa, el negocio y «Lo que envió», y el avance | `aplicaciones/talento/src/piezas` | RF-TAL-53, RF-TAL-10, RF-TAL-21 |
 | La pantalla | `aplicaciones/talento/src/rutas/perfil.tsx` | RF-TAL-53, EX-08, EX-12, EX-18 |
 | La maqueta, igual que producción | `prototipos/talento-rediseno/` | RF-TAL-53 |

@@ -227,3 +227,117 @@ Ninguna.
   de «Olvidar mis datos de Talento». Esta ronda cambia la maqueta a
   propósito (sección 5) y conserva la tarjeta de R35 donde esté. Quien une
   el plan confirma que las cinco pantallas dejan la maqueta del 7-dic.
+- Después de aprobar el plan, FA decidió (FA, 2026-12-22):
+  - ¿Qué dice el título del Inicio? «Encuentre gente para su negocio.», sin
+    el «cerca de su local» del lienzo: nada filtra ni avisa por cercanía.
+  - ¿Cómo se llama el campo del registro? «Nombre de su negocio», no «Razón
+    social».
+  - ¿La fila de Quienes postulan dice la opción? Sí, si el aviso tiene más de
+    una: a cuál postuló la persona. `main` ya lo hace. Deja sin efecto ese
+    punto de «Fuera de alcance».
+  - ¿Qué pasa con el panel de postular y con la página «Para negocios»? Se
+    conservan los dos. El botón de la portada del Inicio lleva a «Para
+    negocios» a quien no entró; quien ya entró sigue viendo «Ir a su cuenta».
+- Las solicitudes #660 y #665 ya están en `main` (comprobado el 23-dic-2026),
+  y con ellas T42, T44 y T69 a T72 de R12. Lo que esta especificación, el
+  plan y las tareas daban por pendiente se lee así, sin cambiar lo aprobado:
+  - **El panel de postular (T42) ya existe.** «Postular» lo abre y por dentro
+    no cambia (decisión 5 del plan). El diálogo de Reportar (T55) entró a
+    `main` el mismo 23-dic-2026: la ficha lo conserva como está.
+  - **«Para negocios» (T44) se hizo sin los tres pasos.** Se quedan en la
+    portada del Inicio, como el lienzo. Mudarlos ya no llega con T44
+    (decisión 8 del plan): si se quieren ahí, se piden aparte.
+  - **La ficha al lado de la lista (T70 a T72) ya existe.** La tabla de
+    Quienes postulan nace angosta cuando hay una ficha abierta al lado
+    (decisión 4 del plan). La maqueta la muestra a todo el ancho hasta que se
+    abre una postulación. T73, la entrevista en un diálogo, sigue pendiente.
+  - **La lista trae el identificador de la opción** y la pantalla lo cruza
+    con las opciones del aviso publicado. Si el aviso ya no está publicado,
+    la fila no dice la opción. El servidor no entrega nada nuevo.
+  - **S5 ya no espera** a la solicitud #665.
+- Lo que se resolvió al construir la maqueta (T3, 23-dic-2026), sin
+  preguntarlo, porque el lienzo no lo dibuja o dice otra cosa. FA lo confirma
+  al revisar la solicitud:
+  - Los títulos de la portada baja miden 48 px, el paso de la escala; el
+    lienzo usa 40, que no tiene medida con nombre.
+  - Lo que la maqueta ya tenía sigue: la búsqueda del Inicio, los bloques del
+    aviso, y las pestañas, las columnas y la ficha de Quienes postulan.
+    Responder a varias personas juntas sale con «Elegir varias».
+  - Con más de tres opciones de pago, la tarjeta dice cuántas más hay, y en
+    la ficha la lista de opciones se desplaza para que «Postular» siga a la
+    vista. Al postular, ninguna viene elegida.
+- Lo que se resolvió al corregir lo que encontraron los revisores de la
+  maqueta (T3, 23-dic-2026), también sin preguntarlo. FA lo confirma al
+  revisar la solicitud:
+  - «Planes» sale del menú de arriba de quien contrata, en todas las
+    pantallas, y sigue en su cuenta como «Planes y pagos». Con cinco enlaces,
+    «Publicar» quedaba como un signo más sin palabra. Se descartó dejarlo así:
+    es la acción que más importa a quien contrata. Se paga un toque más para
+    ver los planes.
+  - El menú dice «Quienes postulan», como el título de la página (EX-22). En
+    la barra del teléfono no entra y dice «Postulan».
+  - En un teléfono angosto la cabecera muestra menos botones, en vez de
+    achicarlos a 40 px. En menos de 400 px, quien contrata abre su cuenta
+    desde la barra de abajo. En menos de 360 px, todos, y quien contrata
+    tampoco ve «Buscar».
+  - «Reportar este aviso» abre en la maqueta el mismo diálogo que R12 ya puso
+    en la web (T55): los textos del catálogo, los motivos en píldoras y ningún
+    botón ámbar dentro (RF-TAL-17).
+  - Los botones que en el sistema borran los datos o cierran la cuenta dicen,
+    en la maqueta, que no se borró ni se cerró nada.
+  - El registro de la maqueta manda a «Sus locales» para sumar los demás,
+    porque ahí están en la maqueta. En la web se suman en «Su equipo», y T12
+    lo dice así, como el lienzo.
+  - El total de Quienes postulan cuenta también la postulación de quien mira,
+    igual en la bajada, en «Todos», en Mis avisos y en Inicio. En «Columnas»,
+    donde no tiene tarjeta, una línea debajo dice que una más es suya.
+- Lo que se resolvió al unir R29, «el RUC dice la verdad», con la maqueta
+  (T3, 23-dic-2026), sin preguntarlo. Las dos rondas dibujaron su propio
+  registro y sus propios enlaces. Se eligió lo que menos cambia lo que ya está
+  en `main`. FA lo confirma al revisar la solicitud:
+  - **Queda una sola pantalla para registrar un negocio**, en la dirección que
+    ya tiene la web, `abrir-negocio`. El dibujo es el del lienzo, con sus dos
+    grupos y la vista previa. Lo que revisa y dice es lo de R29: qué falta, el
+    RUC mal escrito junto a su campo, y en una caja el RUC de otro negocio y el
+    tope de negocios por cuenta. La abre también quien ya tiene un negocio,
+    porque puede registrar otro hasta ese tope.
+  - **Al registrar se vuelve a Mi cuenta**, como en la web. La maqueta de R29
+    iba a Mi negocio, porque Mi cuenta con negocio todavía no se dibujaba. Lo
+    mismo al corregir el RUC, y con «Volver a su cuenta».
+  - **«Corregir mi RUC» sale en dos lugares**, solo mientras no haya enviado
+    ningún aviso: en Mi cuenta, como en la web, y en Mi negocio, como lo dibujó
+    R29. Los dos son enlaces subrayados, como los dejó R29: son solo palabras,
+    sin su ícono (EX-18).
+  - **El distrito del registro se elige de la lista oficial** (RF-TAL-32), y si
+    solo se escribe, lo dice. En la maqueta de R29 y en la web de hoy es texto
+    libre: T12 no lo cambia por sí sola.
+  - **La razón social de la SUNAT va en la portada de la ficha**, en letra
+    chica, debajo del nombre del negocio, donde R29 la pide. El lienzo no la
+    dibuja. Con el RUC de una persona natural no sale en ningún lado.
+  - **Quienes postulan, sin ningún aviso**, abre con su portada y dice lo mismo
+    que Mis avisos: qué hacer y «Publicar un aviso».
+  - **La búsqueda rápida no nombra a quien postula**, aunque `main` la traía
+    con nombres: es lo que R36 ya había corregido (RF-TAL-10).
+- Lo que se resolvió al sacar Mi cuenta de la maqueta (T3, 23-dic-2026), por
+  la decisión de FA de ese día (la primera de estas aclaraciones, y R39). FA lo
+  confirma al revisar la solicitud:
+  - **Quien busca trabajo ve la pantalla que ya estaba en `main`**, con las
+    mismas tarjetas, en el mismo orden y con los mismos textos. «Escríbanos»
+    sigue después de «Apariencia». La especificación de R39 pide dos cosas que
+    no pueden ser a la vez: ponerla «antes de «Apariencia»» y seguir «el orden
+    de la maqueta». **Falta que FA elija**, antes de la T11 de R39. Si vale la
+    maqueta, en R39 cambia esa palabra; si no, se mueve la tarjeta aquí.
+  - **Quien tiene un negocio ve la pantalla de la web**, tarjeta por tarjeta.
+    La maqueta no la tenía, y desde que el registro vuelve a Mi cuenta hace
+    falta. No lleva «Escríbanos», porque la web todavía no lo tiene: lo suma
+    R39.
+  - **Un solo botón discreto en Mi cuenta: «Salir de su cuenta»**, en la de
+    quien tiene un negocio, porque EX-18 lo nombra. «Corregir mi RUC» y «Cerrar
+    mi cuenta» siguen como enlaces subrayados. **En eso la maqueta y la web no
+    son iguales:** en la web, «Salir de su cuenta» es todavía un enlace azul
+    subrayado, que en el teléfono va a todo el ancho. **Falta que FA elija**:
+    la web pasa al botón discreto, como pide EX-18 y como se recomienda, o la
+    maqueta vuelve al enlace y EX-18 dice la excepción. Lo recoge T18; mientras
+    tanto, la web no se toca.
+  - **Cambiar un ajuste no borra lo escrito en «Escríbanos»** (EX-12). Mejora
+    la maqueta sin cambiar cómo se ve.

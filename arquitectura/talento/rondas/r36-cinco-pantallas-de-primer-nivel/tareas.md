@@ -4,21 +4,25 @@ Autor: FA
 Fecha: 2026-12-22
 
 Cinco solicitudes: S1 (T1 a T3), S2 (T4 a T9), S3 (T10 a T12), S4 (T13 a
-T15) y S5 (T16 a T18, después de la solicitud #665 de R12). S1 y S2 pueden ir a la
-vez.
+T15) y S5 (T16 a T18). S1 y S2 pueden ir a la vez.
 
 - [ ] T1 EX-18, EX-29, la guía de marca y las skills `design-taste-frontend`
   y `sistema-de-diseno` dicen el botón discreto, las filas de Quienes
   postulan en el teléfono y la franja sobre cobalto. Cumple: EX-18.
   Hecho cuando: `pnpm verificar` pasa y cada cambio lleva su fecha y su
-  porqué.
-- [ ] T2 La prueba de la maqueta conoce el botón discreto y las cinco
+  porqué. (Al 23-dic-2026 los cambios están escritos, con su fecha y su
+  porqué, y `main` con R29 ya está unido. Falta ver pasar `pnpm verificar`
+  entero, que corre en GitHub con su navegador: se marca entonces.)
+- [x] T2 La prueba de la maqueta conoce el botón discreto y las cinco
   pantallas, como falla esperada. Necesita: T1. Cumple: EX-18.
   Hecho cuando: `maqueta-y-requerimientos.test.mjs` falla solo por la maqueta
-  de hoy.
-- [ ] T3 La maqueta `prototipos/talento-rediseno/` recibe las piezas y las
+  de hoy. Quedan cuatro: Mi cuenta salió de esta ronda (FA, 2026-12-23, R39).
+  (hecha por FA, 2026-12-23)
+- [x] T3 La maqueta `prototipos/talento-rediseno/` recibe las piezas y las
   cinco pantallas del lienzo. Necesita: T2. Cumple: EX-08, EX-17.
-  Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada.
+  Hecho cuando: la prueba de T2 pasa sin la marca de falla esperada. Quedan
+  cuatro: Mi cuenta volvió al diseño de producción (FA, 2026-12-23, R39).
+  (hecha por FA, 2026-12-23)
 - [x] T4 Las medidas nuevas: el ancho común, el separador de la franja y el
   ancho del campo del RUC. Cumple: EX-17.
   Hecho cuando: `marca.test.ts` pasa con las tres medidas. (hecha por FA, 2026-12-23)
@@ -70,4 +74,6 @@ vez.
 - [ ] T18 El cierre: la comparación con el lienzo a 375 y a 1440, Safari, los
   revisores y `talento.md`. Necesita: T3, T11, T12, T14, T15, T17.
   Cumple: RF-TAL-19, EX-26.
-  Hecho cuando: cada diferencia con el lienzo queda corregida o anotada.
+  Hecho cuando: cada diferencia con el lienzo queda corregida o anotada, y
+  «Salir de su cuenta» es igual en la web y en la maqueta, como lo elija FA
+  (las aclaraciones de Mi cuenta en `especificacion.md`).

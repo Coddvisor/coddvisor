@@ -63,9 +63,11 @@ mira qué dejó `main`, porque R21, R8 y R20 redefinen puertas vecinas.
   Hecho cuando: sus historias pasan accesibilidad a 375 y 1280, en claro y en oscuro.
 - [ ] T14 Las etiquetas y las filas que se suman y se quitan. Cumple: EX-08, EX-18.
   Hecho cuando: al quitar una fila con el teclado, el foco no se pierde.
-- [ ] T15 `CampoConSugerencias`, si R40 no lo trajo antes (sus T7 y T8, que se marcan
-  allá). Cumple: RF-TAL-32, EX-18.
-  Hecho cuando: con una sugerencia marcada, Enter la elige y no envía el formulario.
+- [ ] T15 `CampoConSugerencias`, que R40 ya dejó en `main`, con distritos: cada uno con
+  su provincia, y se puede seguir escribiendo si la lista no bajó. Cumple: RF-TAL-32,
+  EX-18.
+  Hecho cuando: su historia con dos distritos del mismo nombre pasa teclado y
+  accesibilidad, y con una sugerencia marcada, Enter la elige y no envía el formulario.
 - [ ] T16 El revisor de pantallas sobre las piezas y abrir la solicitud. Necesita: T11,
   T12, T13, T14, T15. Cumple: EX-08, EX-18.
   Hecho cuando: cada hallazgo está corregido o anotado con su motivo.
