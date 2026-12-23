@@ -1,6 +1,7 @@
 // Abrir el negocio por el servidor, y elegirlo como negocio activo.
 
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
+import { PAIS, RUC_DE_PRUEBA, rucDePrueba } from "@coddvisor/pais-pe";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -220,5 +221,121 @@ describe("RF-TAL-02: al volver a entrar, el negocio sigue ahí", () => {
     expect(await activo(celular)).toBeNull();
     const negocioId = await abrir(await entrarDeNuevo(p));
     expect(await activo(celular)).toBe(negocioId);
+  });
+});
+
+describe("RF-TAL-02: el RUC se revisa al abrir el negocio, antes de tocar la base", () => {
+  /** El pedido de un negocio del país del padrón, con el RUC que se le dé. */
+  const pedidoConRuc = (ruc: string, pais: string = PAIS) => {
+    const p = negocioDePrueba();
+    return { ...p, empresa: { identificadorTributario: ruc, paisCodigo: pais } };
+  };
+  const abrir = (n: Navegador, pedido: unknown) =>
+    n.pedir("/api/negocios", { method: "POST", body: JSON.stringify(pedido) });
+  /** Todo lo que abrir un negocio escribe: ninguna fila queda si el RUC no pasa. */
+  const filas = async () => ({
+    tenant: await contar("from nucleo.tenant"),
+    empresa: await contar("from nucleo.empresa"),
+    local: await contar("from nucleo.establecimiento"),
+    membresia: await contar("from identidad.membresia"),
+    alta: await contar("from control.alta_de_negocio"),
+  });
+  const NADA = { tenant: 0, empresa: 0, local: 0, membresia: 0, alta: 0 };
+
+  it("RF-TAL-02: un RUC con el dígito mal no deja nada en la base y el error nombra el campo RUC", async () => {
+    const n = await personaQueEntro();
+    const r = await abrir(n, pedidoConRuc("20131312956"));
+    expect(r.status).toBe(422);
+    expect(r.headers.get("content-type")).toContain("application/problem+json");
+    expect(await r.json()).toEqual({
+      type: "about:blank",
+      title: "identidad.errores.ruc_mal_escrito",
+      status: 422,
+      clave: "identidad.errores.ruc_mal_escrito",
+      detalle: ["ruc"],
+    });
+    expect(await filas()).toEqual(NADA);
+  });
+
+  it("RF-TAL-02: diez números, un prefijo desconocido, letras o un guion suelto tampoco registran nada", async () => {
+    const n = await personaQueEntro();
+    // «30131312951» cierra su dígito, pero la SUNAT no da el prefijo 30.
+    for (const ruc of ["2013131295", "30131312951", "2013131295x", "20-", "000000000000"]) {
+      const r = await abrir(n, pedidoConRuc(ruc));
+      expect(r.status, ruc).toBe(422);
+      expect(((await r.json()) as { detalle: string[] }).detalle, ruc).toEqual(["ruc"]);
+    }
+    expect(await filas()).toEqual(NADA);
+  });
+
+  it("RF-TAL-02: un RUC con espacios o guiones se registra limpio", async () => {
+    const n = await personaQueEntro();
+    const r = await abrir(n, pedidoConRuc(" 20 131312955\n"));
+    expect(r.status, await r.clone().text()).toBe(201);
+    const guardado = await comoDueno(() =>
+      s.pg.query<{ identificador_tributario: string }>(
+        "select identificador_tributario from nucleo.empresa",
+      ),
+    );
+    expect(guardado.rows).toEqual([{ identificador_tributario: "20131312955" }]);
+    const mio = (await (await n.pedir("/api/negocio")).json()) as {
+      empresa: { identificadorTributario: string };
+    };
+    expect(mio.empresa.identificadorTributario).toBe("20131312955");
+  });
+
+  it("RF-TAL-02: repetir el pedido con el mismo op_id, con espacios, devuelve el mismo negocio", async () => {
+    const n = await personaQueEntro();
+    const pedido = pedidoConRuc("20 131312955");
+    const primera = await abrir(n, pedido);
+    expect(primera.status).toBe(201);
+    const segunda = await abrir(n, pedido);
+    expect(segunda.status).toBe(201);
+    expect(await segunda.json()).toEqual(await primera.json());
+    expect((await filas()).tenant).toBe(1);
+  });
+
+  it("RF-TAL-02: escribir el RUC de otro negocio con espacios no esquiva «un RUC, un negocio»", async () => {
+    const duena = await personaQueEntro();
+    expect((await abrir(duena, pedidoConRuc("20131312955"))).status).toBe(201);
+    const otra = await personaQueEntro();
+    const r = await abrir(otra, pedidoConRuc("20 1313 12955"));
+    expect(r.status).toBe(409);
+    expect(((await r.json()) as { clave: string }).clave).toBe(
+      "identidad.errores.identificador_con_otro_negocio",
+    );
+    expect((await filas()).tenant).toBe(1);
+  });
+
+  it("RF-TAL-02: un RUC bien escrito que nadie consultó pasa: registrar no depende del padrón", async () => {
+    const n = await personaQueEntro();
+    // Ninguna consulta del padrón corre aquí: el padrón de la prueba está vacío.
+    for (const ruc of [
+      RUC_DE_PRUEBA.activo,
+      rucDePrueba("noHabido"),
+      rucDePrueba("personaNatural"),
+    ]) {
+      const r = await abrir(n, pedidoConRuc(ruc));
+      expect(r.status, ruc).toBe(201);
+    }
+  });
+
+  it("RF-TAL-02: un país sin regla de identificador no abre negocios, aunque el RUC esté bien escrito", async () => {
+    const n = await personaQueEntro();
+    // El país lo manda quien pide y la base no lo revisa: sin esto, cambiar el
+    // código de país bastaría para esquivar la regla del RUC.
+    const r = await abrir(n, pedidoConRuc("20131312955", "ZZ"));
+    expect(r.status).toBe(422);
+    const cuerpo = (await r.json()) as { clave: string; detalle?: string[] };
+    expect(cuerpo.clave).toBe("identidad.errores.pais_sin_regla_de_identificador");
+    expect(cuerpo.detalle).toBeUndefined();
+    expect(await filas()).toEqual(NADA);
+  });
+
+  it("RF-TAL-02: la forma del pedido se revisa antes que el RUC: un pedido roto sigue siendo 400", async () => {
+    const n = await personaQueEntro();
+    const r = await abrir(n, { ...pedidoConRuc("20131312956"), opId: "no-es-un-uuid" });
+    expect(r.status).toBe(400);
+    expect(((await r.json()) as { clave: string }).clave).toBe("identidad.errores.datos_invalidos");
   });
 });

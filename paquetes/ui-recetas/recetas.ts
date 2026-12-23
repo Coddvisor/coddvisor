@@ -465,10 +465,11 @@ export const tarjetaConExtras = tv({
 export const barraDeAccion = tv({
   slots: {
     raiz: [
-      "sticky bottom-0 max-desktop:bottom-tabbar z-1 flex items-center gap-3 min-h-actionbar py-3",
+      "sticky bottom-0 max-desktop:bottom-tabbar z-1 flex flex-wrap items-center gap-x-3 gap-y-2 min-h-actionbar py-3",
       "border-t border-border",
     ],
     nota: "m-0 text-small text-muted-foreground text-pretty max-tablet:hidden",
+    mensaje: "basis-full min-w-0",
     acciones: "flex flex-1 items-center gap-2 tablet:flex-none tablet:ms-auto",
   },
   variants: {
@@ -477,6 +478,8 @@ export const barraDeAccion = tv({
         raiz: "bg-background -mx-4 px-4 tablet:-mx-6 tablet:px-6 wide:-mx-8 wide:px-8",
       },
       panel: { raiz: "bg-card -mx-6 px-6" },
+      // Junto a otra columna (un formulario con su vista al lado) no corre hacia los lados: la pisaría.
+      columna: { raiz: "bg-background" },
     },
   },
   defaultVariants: { dentro: "pagina" },
@@ -505,6 +508,30 @@ export const pila = tv({
   defaultVariants: { espacio: "medio" },
 });
 export type PropsDePila = VariantProps<typeof pila>;
+
+/**
+ * Los botones de un bloque (EX-08): en el teléfono, uno debajo de otro y a todo el ancho; desde el corte
+ * «tablet», cada uno mide lo suyo y van en una fila, desde donde empieza el texto. Dos como máximo.
+ */
+export const filaDeBotones = tv({
+  base: "flex flex-col gap-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-4",
+});
+
+/**
+ * Una cosa con su ícono en un cuadro (EX-08), como «Cómo entra» en la maqueta: a la izquierda el cuadro y,
+ * al lado, su nombre con peso y sus datos debajo, apagados. El ícono acompaña: no se anuncia ni se toca.
+ */
+export const conIcono = tv({
+  slots: {
+    raiz: "flex items-start gap-3 min-w-0",
+    icono: [
+      "grid place-items-center size-control shrink-0 rounded-control bg-muted text-muted-foreground",
+      "[&>svg]:size-icon-md",
+    ],
+    cuerpo: "flex flex-col gap-1 min-w-0 wrap-anywhere",
+    titulo: "m-0 text-body font-medium text-foreground",
+  },
+});
 
 /** Lo que se anuncia después de una acción (EX-18). Vacío sigue en la página, sin ocupar sitio. */
 export const anuncio = tv({
@@ -614,12 +641,14 @@ export const tarjetaDeCifra = tv({
     resto: "m-0 text-small text-muted-foreground",
   },
   variants: {
+    // Una muestra no se toca: no responde al puntero.
+    muestra: { true: { raiz: "hover:border-border" }, false: {} },
     elegida: {
       true: { raiz: "border-link shadow-[inset_0_0_0_var(--line-width)_var(--link)]" },
       false: {},
     },
   },
-  defaultVariants: { elegida: false },
+  defaultVariants: { elegida: false, muestra: false },
 });
 export type PropsDeTarjetaDeCifra = VariantProps<typeof tarjetaDeCifra>;
 

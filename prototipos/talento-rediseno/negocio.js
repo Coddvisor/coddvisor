@@ -64,14 +64,16 @@
     const vistas = abiertos.reduce((s, a) => s + a.cifras.vistas, 0), postulan = abiertos.reduce((s, a) => s + (a.id === 'a1' ? E.postulantes.length : a.cifras.postulan), 0);
     return {
       titulo: 'Inicio', corto: 'Inicio',
-      html: `<div class="pagina">
-        <div class="enc"><div>${C.lema('negocio')}<h1>Buenos días, ${esc(primero(n.duena))}</h1><p class="enc__bajada">${esc(n.nombre)}, ${esc(n.distrito)}. Hoy es ${C.fecha(0)}.</p></div></div>
+      banda: `<section class="banda-v portada-v" data-tema="oscuro"><div class="banda-v__dentro"><div class="portada-v__texto">
+        ${C.lema('negocio')}<h1>Buenos días, <span class="resalte">${esc(primero(n.duena))}.</span></h1><p class="bajada">${esc(n.nombre)}, ${esc(n.distrito)}. Hoy es ${C.fecha(0)}.</p>
         <div class="acciones">
           <a class="tarjeta accion principal" href="#publicar"><span class="cuadro">${ic('mas')}</span><span class="doble"><b>Publicar un aviso</b><span class="chico">${quedan > 0 ? `Le ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} ${plan().precio ? 'de su plan' : 'sin costo'} este mes` : `Ya usó las de este mes. La siguiente cuesta ${soles(D.publicacionSuelta)}`}</span></span></a>
           <a class="tarjeta accion" href="#postulantes-a1"><span class="cuadro">${ic('bandeja')}</span><span class="doble"><b>Revisar postulantes</b><span class="chico medio">${nuevos ? `${nuevos} esperan respuesta` : 'Está al día'}</span></span></a>
           ${conCartel ? `<button class="tarjeta accion" data-accion="cartel" data-id="${conCartel.id}"><span class="cuadro">${ic('qr')}</span><span class="doble"><b>Imprimir el cartel</b><span class="chico medio">Para la puerta del local</span></span></button>` : ''}
           <a class="tarjeta accion" href="#mi-gente"><span class="cuadro">${ic('libro')}</span><span class="doble"><b>Llamar a mi gente</b><span class="chico medio">${E.miGente.filter((g) => g.grupo !== 'volver').length} personas en su lista</span></span></a>
         </div>
+      </div></div></section>`,
+      html: `<div class="pagina">
         <div class="cifras">
           <div class="cifra-c"><span class="rotulo">Avisos abiertos</span><b class="cifra">${abiertos.length}</b><a class="enlace" href="#mis-avisos">Ver avisos</a></div>
           <div class="cifra-c"><span class="rotulo">Postulantes nuevos</span><b class="cifra">${nuevos}</b>${nuevos ? C.estado('aviso', 'reloj', 'Esperan su respuesta') : C.estado('ok', 'checkCirculo', 'Al día')}</div>
@@ -366,7 +368,7 @@
         <div class="dos-col">
           <form id="form-pub" class="bloque" data-enviar="publicar" novalidate>
             <section class="tarjeta paso">
-              <div class="paso__enc"><span class="paso__num">1</span><h2>El puesto</h2></div>
+              <div class="paso__enc"><span class="paso__num">1</span><h2>El trabajo</h2></div>
               ${campo('puesto', 'Nombre del puesto', `maxlength="120" list="pb-lista" placeholder="Por ejemplo: Ayudante de panadería" autocomplete="off"`)}<datalist id="pb-lista">${[...D.masPedidos, 'Ayudante de panadería'].map((x) => `<option value="${x}">`).join('')}</datalist>
               <div class="campo"><label for="pb-oficio">Oficio</label><select class="entrada" id="pb-oficio" data-cambio="borr-oficio"><option value="">Elija el oficio</option>${[...D.cv.oficios, D.cv.otro].map((o) => `<option value="${o.v}"${o.v === b.oficio ? ' selected' : ''}>${o.t}</option>`).join('')}</select></div>
               ${campo('turno', 'Turno o detalle <span class="suave">(opcional)</span>', 'placeholder="Por ejemplo: turno de madrugada"')}

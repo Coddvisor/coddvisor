@@ -404,3 +404,8 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   Lo que hace la función no cambia; cambian el plan y su T35. FA, 2026-12-20
   (modo cambio, por el plan de «La web arranca»; se le avisa a FE, que lo
   escribió).
+- ¿En qué base viven los pagos, los proveedores y los asientos, ahora que el ERP
+  tiene la suya (`../../propuestas/bases-por-producto.md`)? En la del ERP,
+  `coddvisor-gestion`, y ninguna operación cruza a la otra. Reemplaza lo que se
+  eligió con una sola base, la de la ronda R9 de Talento. Lo que hace la función no
+  cambia. FA, 2026-12-22 (modo cambio; lo escribió FE, que ya no está en el equipo).

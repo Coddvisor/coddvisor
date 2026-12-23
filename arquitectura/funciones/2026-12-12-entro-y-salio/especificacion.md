@@ -327,3 +327,8 @@ Ninguna: las resolvió la aclaración del 12-dic-2026.
   apagó. Y la pantalla de quien vende trae la fila `inicio` del menú, que se
   siembra con ella. Lo que hace la función no cambia. FA, 2026-12-20 (modo
   cambio).
+- ¿En qué base viven la venta, la plata del dueño y lo demás, ahora que el ERP
+  tiene la suya (`../../propuestas/bases-por-producto.md`)? En la del ERP,
+  `coddvisor-gestion`, y ninguna operación cruza a la otra. Cambian dos piezas del
+  plan: cómo un permiso lee la regla que lo prende (D7) y cómo se cuida el vuelto
+  (D20). Lo que hace la función no cambia. FA, 2026-12-22 (modo cambio).

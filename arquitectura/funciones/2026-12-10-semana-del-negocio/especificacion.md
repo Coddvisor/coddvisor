@@ -210,3 +210,11 @@ Ninguna: las resolvió la aclaración del 11-dic-2026.
   del cierre, y si la caja se prende o se apaga a mitad del día, vale
   cualquiera de las dos. El resumen se ve en el resumen del día (RF-REP-07).
   (DR, 2026-12-11)
+- ¿En qué base viven el día, la semana y los feriados, ahora que el ERP tiene la suya
+  (`../../propuestas/bases-por-producto.md`)? En la del ERP, `coddvisor-gestion`, junto a
+  la caja y las ventas, y ninguna operación cruza a la otra. La hora de cada sede vive en
+  el registro, con la sede: desde dónde la cambia el dueño lo dice la especificación de
+  la ficha (paso 9), y esa fila del panel espera a eso (T33). En el detalle por persona,
+  a quien ya no está y no tiene nombre se le dice «Alguien que ya no trabaja aquí». Lo
+  demás de la función no cambia.
+  (FA, 2026-12-22, modo cambio; se le avisa a DR, que lo escribió)

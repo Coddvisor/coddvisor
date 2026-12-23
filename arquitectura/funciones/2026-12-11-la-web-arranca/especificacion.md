@@ -266,3 +266,9 @@ Aclaraciones del 11-dic-2026 que siguen o cambiaron:
   muestra lo que su rol puede. «Inicio» pide `ventas.vender` o
   `ventas.vender_por_monto`. Cambia D8 del plan; lo que hace la función no
   cambia. FA, 2026-12-20 (modo cambio).
+- ¿En qué base vive el menú, ahora que el ERP tiene la suya
+  (`../../propuestas/bases-por-producto.md`)? En la del ERP, `coddvisor-gestion`, con
+  las filas que traiga cada pantalla. Ninguna operación cruza a la otra. La prueba de
+  que pasar al Nuevo RUS no cambia el menú espera, además, a que la situación
+  tributaria exista en esa base (paso 12). Lo que hace la función no cambia. FA,
+  2026-12-22 (modo cambio).

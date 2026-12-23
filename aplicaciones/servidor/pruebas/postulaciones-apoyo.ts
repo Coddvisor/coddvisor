@@ -307,3 +307,36 @@ export const responder = (
     method: "POST",
     body: JSON.stringify({ opId, toque, motivo, version }),
   });
+
+/** El equipo retira el aviso del caso, por su ruta. */
+export const resolverRetiro = async (e: Escenario, caso: string): Promise<Response> =>
+  (await equipo(e)).pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
+    method: "POST",
+    body: JSON.stringify({ decision: "rechazar", motivo: "no_es_un_trabajo" }),
+  });
+
+/** Alguien sin cuenta reporta el aviso y el equipo lo retira. Devuelve la respuesta del retiro. */
+export const retirarAviso = async (e: Escenario, aviso: string): Promise<Response> =>
+  resolverRetiro(e, await reportado(e, aviso));
+
+/** Alguien sin cuenta reporta el aviso, por su ruta. Devuelve el caso pendiente. */
+export async function reportado(e: Escenario, aviso: string): Promise<string> {
+  const r = await new Navegador(e.app).pedir(`/api/talento/publico/avisos/${aviso}/reportes`, {
+    method: "POST",
+    headers: { "cf-connecting-ip": "192.0.2.200" },
+    body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "no_es_un_trabajo" }),
+  });
+  expect(r.status, await r.clone().text()).toBe(202);
+  const [caso] = await e.dueno<{ id: string }>(
+    "select id from control.revision_del_equipo where aviso_id = $1 and motivo_de_entrada = 'reporte' and situacion = 'pendiente'",
+    [aviso],
+  );
+  return caso?.id ?? "";
+}
+
+/** La persona bloquea al negocio desde una postulación suya. */
+export const bloquear = (p: Persona, id: string) =>
+  p.n.pedir(`/api/talento/mis-postulaciones/${id}/bloquear`, {
+    method: "POST",
+    body: JSON.stringify({ opId: crypto.randomUUID() }),
+  });

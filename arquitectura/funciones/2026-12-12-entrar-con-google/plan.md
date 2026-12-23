@@ -33,6 +33,30 @@ Lo que se encontró en el código, y que el plan resuelve:
 - **La sesión dura 7 días y Better Auth la alarga sola cada día.** No alcanza para
   el vendedor ni respeta un tope.
 
+## En qué base vive
+
+Este plan se escribió con una sola base. Desde el 20-dic-2026 son dos: la pública
+`coddvisor-talento-comunidad`, que es el registro de las cuentas, y la del ERP,
+`coddvisor-gestion`, con una copia numerada de sus negocios, la ficha
+(`../../propuestas/bases-por-producto.md`). (Cambio del 22-dic-2026, paso 8.)
+
+| Qué | Dónde vive |
+|---|---|
+| Las migraciones de la solicitud 1, ya hechas | Despachadas, en `paquetes/base/migraciones/`: sus tablas existen en las dos bases. Un arreglo de sus funciones va en `migraciones-comun/`, salvo el de una que escribe en una tabla de las cuentas: ahí la revisión de la regla 6 lo frena, y va en `migraciones-talento-comunidad/`, con su línea en `DERIVA_PERMITIDA`. Cómo llega ese arreglo a la del ERP lo dice el paso 9 |
+| Quién tiene el sistema (`control.sistema_del_negocio`) | El original, en el registro. El ERP lee la copia que trae la ficha |
+| Las sesiones del sistema (`control.sesion`) y cuántos entran (`control.entrada_por_dia`) | En la del ERP las del ERP, y en la pública las de Talento. No viajan. Al olvidar a una persona, cada base vacía las suyas |
+| Con qué Google entra cada persona (`control.proveedor_cuenta`) | El original, en el registro. Si en la ficha llega uno distinto, el ERP sigue con el anterior hasta que se confirme (el punto 9 de la ficha): si no, quien tome el servidor de Talento pondría el suyo y entraría a la caja |
+| Los tiempos de fábrica (`identidad.sesion_de_rol`, `identidad.sin_uso_permitido`) | En las dos, con lo despachado |
+| Los tiempos que elige cada negocio (`identidad.sesion_del_negocio`) | Se usan solo en el ERP, y se recomienda que el original viva ahí. Lo dice la ficha |
+
+Las pruebas de hoy corren con una sola base que tiene todo, y siguen valiendo:
+prueban las reglas, no el reparto.
+
+**Qué espera.** Ninguna tarea. Las que faltan (T17 y T22 a T32) son de la web y
+corren contra el servidor de ensayo. Lo que sí va antes de cargar las llaves del
+ERP es la tabla de abajo, y antes de que entre un negocio de verdad, la ficha
+(pasos 9 y 12).
+
 ## Lo que se construye
 
 | Qué | Dónde | Cumple |
@@ -58,10 +82,14 @@ Todo lo de la base y las rutas es de `identidad`: la tabla de módulos de
 
 ### Las llaves del servidor
 
-En Supabase las llaves son de todo el proyecto, y Talento vive en el mismo. Por eso
-las del sistema llevan nombre propio.
+El sistema tiene su propio proyecto de Supabase, `coddvisor-gestion`, y **ninguna de
+sus llaves es la de Talento**. Talento recibe a desconocidos de internet: si su
+servidor tuviera una llave del ERP, quien lo tomara entraría a cualquier caja. Los
+nombres con `GESTION_` se quedan, porque el servidor ya los usa. (Cambio del
+22-dic-2026: antes Talento vivía en el mismo proyecto y dos filas eran
+compartidas.)
 
-| Llave | Propia o compartida | Por qué |
+| Llave | De quién es | Por qué |
 |---|---|---|
 | `GESTION_ORIGEN` y `GESTION_ORIGENES_DE_CONFIANZA` | Propias | Desde dónde se aceptan cambios |
 | `GESTION_AUTENTICACION_SECRETO` | Propia | Firma la cookie |
@@ -69,8 +97,9 @@ las del sistema llevan nombre propio.
 | `GESTION_BORRADORES_SECRETO` | Propia | De ella salen las llaves de los borradores |
 | `GESTION_REPARTIDOR_SECRETO` | Propia. La usa «La web se publica sola» | La puerta del servidor |
 | `GESTION_PEDIR_ACCESO` | Propia. No es secreta | A dónde lleva «Pedir acceso» |
-| `SEGUNDO_PASO_LLAVE` | Compartida | Con otra, no se descifra el segundo paso de quien ya lo tiene |
-| El cliente de Google y las dos conexiones a la base | Compartidas | Las cuentas y la base son las mismas |
+| `SEGUNDO_PASO_LLAVE` | Propia, con otro valor que la de Talento | Descifra el segundo paso. Quien ya anotó su app de códigos en Talento la anota otra vez en el sistema. Es lo que se recomienda, y lo decide la ficha (su punto 3): el secreto del registro lo puede leer quien tome el servidor de Talento, y si viajara no protegería nada |
+| El cliente de Google (su identificador y su secreto) | Propio, con `app.coddvisor.com` como único origen y regreso | Quien tome el de Talento no puede pedir entradas al sistema. Google da el mismo identificador de una persona con cualquier cliente: la cuenta se reconoce igual |
+| Las dos conexiones a la base | Propias, a `coddvisor-gestion` | El servidor del sistema no entra a la base pública con ellas. Con qué rol lee el registro lo dice la ficha (su punto 8) |
 
 **Lo que el negocio cambia:** cuánto aguanta sin uso la sesión de cada rol. **Lo que
 no se configura, por seguridad:** el tope total, que vale el tiempo más corto, y que
@@ -308,7 +337,7 @@ en la solicitud.
   «clave» y que la dueña entra «con su cuenta de hoy»; las cuentas viejas no pasan.
 - **Quien suma a su gente:** en el sistema, una persona invitada por la dueña entra si
   ya tiene cuenta. Crear su cuenta desde ahí es de la función de sumar gente.
-- **«Dar acceso por invitación»:** escribe en `control.sistema_del_negocio` y abre
+- **«Dar acceso por invitación»:** escribe en `control.sistema_del_negocio`, en el registro, y abre
   la puerta del alta a quien trae su invitación. `GET /api/negocio` exige hoy RUC y
   dirección, y un negocio sin RUC no cabe: lo resuelve ella.
 - **La ronda R13 de Talento:** nada. El panel del equipo sigue con su propia puerta.

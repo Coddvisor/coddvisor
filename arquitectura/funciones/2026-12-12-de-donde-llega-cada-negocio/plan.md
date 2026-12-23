@@ -14,6 +14,24 @@ se construye en dos tramos: primero lo que no depende de nadie (la base, el
 módulo y sus rutas, probados con dobles de las puertas de identidad), y después
 lo que se engancha en esas piezas cuando estén en `main`.
 
+## En qué base vive
+
+En el registro, que es la base pública `coddvisor-talento-comunidad`: ahí nace cada
+negocio, ahí está la invitación y ahí trabaja el panel del equipo. No vive en la
+del ERP. (Cambio del 22-dic-2026, paso 8 de
+`../../propuestas/bases-por-producto.md`: antes este plan no lo decía.)
+
+| Qué | Carpeta de `paquetes/base/` |
+|---|---|
+| Las cinco tablas de `control` (`canal_de_llegada`, `opcion_de_como_conocio`, `codigo_de_enlace`, `llegada` y `llegadas_por_mes`) | `migraciones-talento-comunidad/`. Se declaran en `DESTINOS` (`paquetes/base/destinos.ts`) con el dueño `talento-comunidad`, como `control.lectura_del_equipo`: nunca viajan al ERP, y así la comparación entre las dos bases no las espera ahí. Cambian con ellas la prueba que cuenta 13 tablas y la regla 6 de BD-15 (`../../bases/02-base-de-datos.md`) |
+| El esquema `llegada`, sus puertas y su rol, `coddvisor_puertas_llegada` | `migraciones-talento-comunidad/`, con la versión pública de `nucleo.rol_de_puertas` que nombra el rol. El esquema va a `DESTINOS` y el rol a `ROLES`, los dos con el mismo dueño, y a la regla 6 |
+| La parte `llegada` del rol del equipo y su regla (T7) | `migraciones-talento-comunidad/`: llena y cuida una tabla que está en las dos bases. La regla va como disparador, con su función en `DERIVA_PERMITIDA` (`paquetes/base/deriva.ts`), y no como `check`, que haría distinta la tabla entera |
+| Los canales y las opciones del Perú (T4) | Ninguna: son filas de un país y van en su semilla, `sembrarPeru`, en `paquetes/paises/pe/semillas.ts` |
+
+Nada de esta función cruza las dos bases, y ninguna tarea nueva espera. T17, T19 y
+T20 ya esperaban a «Dar acceso por invitación», y esperan con ella: la ruta donde
+nace el negocio (su T28) espera a los pasos 9 y 12 de la propuesta.
+
 ## Lo que se construye
 
 | Qué | Dónde | Cubre |
@@ -24,15 +42,15 @@ lo que se engancha en esas piezas cuando estén en `main`.
 | Lista de códigos de enlace de Coddvisor | `control.codigo_de_enlace`, con la forma del código y la pieza sin contacto como `check` | RF-NEG-14 |
 | Una ficha por invitación al sistema (la fila de `control.invitacion_al_sistema`, que reenviar no cambia), que al nacer pasa a ser el origen del negocio | `control.llegada`, con situación `esperando`, `nacio` o `se_cerro`; columnas `[personal]` con `STATISTICS 0`; disparadores `llegada_solo_avanza` y `olvidado_no_cambia`; un código anotado obliga a su canal | RF-NEG-14, RNF-PRI-01 |
 | Conteo por país, mes, lado y valor, que no se olvida | `control.llegadas_por_mes`, con sellos solo del mes y sin quién | RF-NEG-14, RNF-PRI-01 |
-| Las cuatro tablas en la lista de control, cada una en la tarea que la crea, y el párrafo de BD-16 con las dos excepciones a BD-09 | `TABLAS_DE_CONTROL` en `paquetes/base/verificador.ts`; `arquitectura/bases/02-base-de-datos.md` (lo aprueba un administrador) | RF-NEG-14, RNF-PRI-01 |
+| Las cinco tablas en la lista de control, cada una en la tarea que la crea, y el párrafo de BD-16 con las dos excepciones a BD-09 | `TABLAS_DE_CONTROL` en `paquetes/base/verificador.ts`; `arquitectura/bases/02-base-de-datos.md` (lo aprueba un administrador) | RF-NEG-14, RNF-PRI-01 |
 | Puertas de la base | `llegada.canales_y_codigos`, `registrar_codigo`, `anotar_al_invitar`, `corregir_canal`, `canales_de`, `opciones_de_la_pregunta`, `anotar_nacimiento`, `conteos`, `olvidar_llegada_de` | RF-NEG-14, RNF-PRI-01 |
 | La parte `llegada` del rol del equipo, de fábrica en `administrador`, y la regla de la base que la deja solo en un rol que también tiene `invitaciones` | Migración de identidad, dueña de los roles de R13 | RF-NEG-14 |
 | Rutas del equipo | `GET` y `POST /api/equipo/llegada/codigos`, `GET /api/equipo/llegada/conteos`, `PATCH /api/equipo/invitaciones/{id}/canal`, en `modulos/llegada/servidor/rutas.ts` con contratos Zod | RF-NEG-14, EX-04 |
-| Lo que «Dar acceso» acepta: el canal al invitar (`POST /api/equipo/invitaciones`), el canal de las pendientes (`GET /api/equipo/invitaciones`), `preguntarComoConocio` en `GET /api/acceso` y `comoConocio` en `POST /api/acceso/{id}/negocio`. El servidor llama a llegada en la misma transacción que invitar, cancelar, vencer y nacer | `modulos/identidad/contratos/invitaciones.ts`, `aplicaciones/servidor/src/gestion.ts`, `aplicaciones/servidor/src/trabajos.ts` | RF-NEG-14 |
+| Lo que «Dar acceso» acepta: el canal al invitar (`POST /api/equipo/invitaciones`), el canal de las pendientes (`GET /api/equipo/invitaciones`), `preguntarComoConocio` en `GET /api/acceso` y `comoConocio` en `POST /api/acceso/{id}/negocio`. El servidor llama a llegada en la misma transacción que invitar, cancelar, vencer y nacer, que es la del registro | `modulos/identidad/contratos/invitaciones.ts`, `aplicaciones/servidor/src/trabajos.ts` y el servidor que atienda la ruta de nacer (hoy, `aplicaciones/servidor/src/gestion.ts`) | RF-NEG-14 |
 | Pantalla «¿Cómo conoció Coddvisor?», entre el nombre y «Su plan» | `/acceso/negocio` en `aplicaciones/web/`, con `Eleccion`, `Boton` y `AvisoDeError` | RF-NEG-14, RNF-USA-01, EX-04, EX-13 |
 | El código y el canal al invitar, su corrección en la lista de pendientes, y la lista de códigos | La pestaña de invitaciones en `aplicaciones/talento/src/rutas/equipo/`, con `Selector`, `ListaDeFilas` y `PanelLateral` | RF-NEG-14 |
 | Tabla de conteos (canales en filas, meses en columnas) y el componente `TablaDeCifras` | `aplicaciones/talento/src/rutas/equipo/llegada.tsx`; `paquetes/ui-web/src/` | RF-NEG-14, RNF-USA-01 |
-| Una línea en el aviso de privacidad del sistema | `arquitectura/propuestas/aviso-de-privacidad-del-sistema.md` | RNF-PRI-01 |
+| Una línea en el aviso de privacidad del sistema, el que trae la T26 de «Entrar con Google» en `/aviso-de-privacidad`, con su versión nueva. (Cambio del 22-dic-2026: antes nombraba el aviso de la entrada vieja) | `paquetes/textos/catalogo/es-PE/` | RNF-PRI-01 |
 
 ## Decisiones
 
@@ -56,7 +74,7 @@ lo que se engancha en esas piezas cuando estén en `main`.
    - **Son dos listas, a propósito, la de Talento y esta** (decisión de FA). `empleo.origen_de_visita` cuenta visitas de personas a Talento; esta cuenta negocios que nacen en el sistema, y sus enlaces llevan a páginas distintas. La marca de Talento admite palabras («rosamery» cabe en su forma); este código no, y es lo que hace imposible guardar un nombre.
    - Se rompe si: hacen falta más de 2 letras para distinguir canales. Se amplía la forma con una migración, sin tocar los códigos que ya existen. O si un mismo enlace del sitio tiene que contar a la vez para Talento y para el sistema: entonces se unen las dos listas en su propia función.
 5. **El nacimiento se engancha en la ruta de nacer, en la misma transacción.**
-   - Se decidió: `POST /api/acceso/{id}/negocio` llama a `llegada.anotar_nacimiento` en la misma transacción que `identidad.usar_invitacion_al_sistema` y `alEntrarAlNegocio`, como ya hace `aplicaciones/servidor/src/gestion.ts` con tesorería. Identidad no sabe que llegada existe. La respuesta de la dueña viaja en el mismo pedido de nacer.
+   - Se decidió: `POST /api/acceso/{id}/negocio` llama a `llegada.anotar_nacimiento` en la misma transacción que `identidad.usar_invitacion_al_sistema`, las dos en el registro. La siembra del ERP (`alEntrarAlNegocio`) ya no va en esa transacción: corre después, en la otra base, y si falla no deshace ni el negocio ni su origen (cambio del 22-dic-2026). Identidad no sabe que llegada existe. La respuesta de la dueña viaja en el mismo pedido de nacer.
    - Se descartó: que identidad llame a llegada (círculo con el motor) y un segundo pedido después de nacer (rompe «nace entero»).
    - Se rompe si: «Dar acceso» guarda un borrador en el servidor antes de nacer. Entonces la respuesta va en ese borrador.
 6. **La tabla de conteos muestra las casillas de 1.** (Decisión de FA.)
@@ -126,4 +144,4 @@ De punta a punta, cuando existan las pantallas de «Dar acceso». Las del panel 
 
 - `base-de-datos` para las tablas, la migración y las puertas; `modulo` para `llegada` y sus fronteras; `ruta-de-api` para las rutas; `pantalla`, `sistema-de-diseno` (por `TablaDeCifras`) y `textos` para lo que ve la persona; `personalizacion` para las opciones y los códigos como datos.
 - Pide `/revision-adversaria`: tablas nuevas, permisos del equipo y datos personales. Con el revisor de base, el de privacidad, el de concurrencia y el de pantallas.
-- Antes de unir: las cuatro tablas en `TABLAS_DE_CONTROL` las aprueba un administrador.
+- Antes de unir: las cinco tablas en `TABLAS_DE_CONTROL` las aprueba un administrador.

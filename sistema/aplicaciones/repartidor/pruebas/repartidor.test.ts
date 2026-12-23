@@ -177,6 +177,39 @@ describe("lo que el repartidor reenvía a la función (desde el 11-dic-2026, sol
     });
   }
 
+  // Revisión de la solicitud 634 (22-dic-2026): en Talento ya no tumbaba al
+  // Worker; en la comunidad, el error de leer el cuerpo salía sin atrapar.
+  it("un cuerpo que se corta a mitad de la lectura no tumba al Worker: 400 «pedido_invalido», sin llegar a la función, y el registro solo lleva el nombre del error", async () => {
+    let entregados = 0;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(control) {
+        entregados += 1;
+        if (entregados > 2) control.error(new TypeError("la conexión se cortó con 203.0.113.7"));
+        else control.enqueue(new Uint8Array(1024));
+      },
+    }, { highWaterMark: 0 });
+    const m = montar();
+    const r = await m.pedir(new Request(`${CO}/hilo/abc`, { method: "POST", body: cuerpo, headers: { "cf-connecting-ip": "203.0.113.7" }, duplex: "half" } as RequestInit));
+    assert.equal(r.status, 400);
+    assert.deepEqual(await r.json(), { error: ERRORES.largo });
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    for (const [nombre, valor] of Object.entries(SOLO_CON_CIFRADO)) assert.equal(r.headers.get(nombre), valor, nombre);
+    assert.equal(m.pedidos.length, 0);
+    assert.equal(m.anotado.length, 1);
+    assert.match(m.anotado[0] ?? "", /TypeError/);
+    assert.doesNotMatch(m.anotado[0] ?? "", /203\.0\.113\.7|se cortó/);
+  });
+
+  // Revisión de seguridad de esta rama: el try envolvía todo el armado del pedido.
+  it("solo el error de leer el cuerpo responde como un cuerpo cortado: un error al armar el pedido (un secreto que no puede ir en un encabezado) no se anota así", async () => {
+    const m = montar({ cambios: { [VARIABLES.secreto]: `${SECRETO}\n${SECRETO}` } });
+    for (const init of [{ method: "POST", body: "{}" }, { method: "GET" }]) {
+      const r = await m.pedir(new Request(`${CO}/hilo/abc`, init)).catch((error: unknown) => error);
+      assert.equal(r instanceof Response && r.status === 400, false, `${init.method}: no responde como un cuerpo cortado`);
+    }
+    assert.deepEqual(m.anotado.filter((linea) => linea.includes("cuerpo")), []);
+  });
+
   it("un cuerpo por partes dentro del tope llega entero", async () => {
     const m = montar();
     const partes = ["{\"a\":", "1}"];

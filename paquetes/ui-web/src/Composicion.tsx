@@ -2,6 +2,8 @@
 // la lista de datos, la pila y el formulario. Una pantalla no escribe clases:
 // elige estas piezas.
 import {
+  conIcono,
+  filaDeBotones,
   listaDeDatos,
   type PropsDePila,
   pila,
@@ -121,6 +123,35 @@ export function ListaDeDatos({ datos }: { readonly datos: readonly Dato[] }) {
 
 export function Pila({ espacio, children }: { readonly children: ReactNode } & PropsDePila) {
   return <div className={pila({ espacio })}>{children}</div>;
+}
+
+/** Una cosa con su ícono en un cuadro: su nombre y, debajo, sus datos. El ícono es un adorno. */
+export function ConIcono({
+  icono,
+  titulo: nombre,
+  children,
+}: {
+  readonly icono: ReactNode;
+  readonly titulo: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const s = conIcono();
+  return (
+    <div className={s.raiz()}>
+      <span aria-hidden="true" className={s.icono()}>
+        {icono}
+      </span>
+      <div className={s.cuerpo()}>
+        <p className={s.titulo()}>{nombre}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Los botones de un bloque, dos como máximo: a todo el ancho en el teléfono; en la web, en una fila. */
+export function FilaDeBotones({ children }: { readonly children: ReactNode }) {
+  return <div className={filaDeBotones()}>{children}</div>;
 }
 
 /**

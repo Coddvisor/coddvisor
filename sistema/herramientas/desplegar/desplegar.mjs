@@ -244,7 +244,13 @@ export async function comprobar({ proyecto, region, pedir = fetch, dormir = dorm
     `por su entorno: en Supabase, Edge Functions → servicio → Logs dice qué variable revisar.`);
 }
 
-/** Lo que respondió un pedido: su estado, la región en que corrió la función (si llegó a ella), su tipo y su error, si es JSON. */
+/**
+ * Lo que respondió un pedido: su estado, la región en que corrió la función (si
+ * llegó a ella), su tipo y su error, si es JSON. La región la dice el Worker con
+ * la suya a quien la pregunta (en la comunidad, desde el 22-dic-2026); el Worker
+ * de antes dejaba pasar la de Supabase, como el de antes del corte en /api del
+ * panel.
+ */
 async function leerLaRespuesta(r) {
   const tipo = (r.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
   let error = null;
@@ -260,7 +266,8 @@ async function leerLaRespuesta(r) {
       // Si no se puede soltar, se suelta solo al terminar el programa.
     }
   }
-  return { estado: r.status, corrio: r.headers.get(SUPABASE.regionEnQueCorrio), tipo, error };
+  const corrio = r.headers.get(COMPROBACION_POR_EL_REPARTIDOR.comunidad.regionDelWorker) ?? r.headers.get(SUPABASE.regionEnQueCorrio);
+  return { estado: r.status, corrio, tipo, error };
 }
 
 /**
@@ -282,7 +289,7 @@ async function pedirPorElWorker({ direccion, init, que, pedir, dormir, informar 
       continue;
     }
     const leida = await leerLaRespuesta(r);
-    informar(`${que}, intento ${String(intento)}: respondió ${String(leida.estado)}, ${SUPABASE.regionEnQueCorrio}: ${leida.corrio ?? '(sin el encabezado)'}.`);
+    informar(`${que}, intento ${String(intento)}: respondió ${String(leida.estado)}, la función corrió en: ${leida.corrio ?? '(no lo dice)'}.`);
     if (!C.sigueIntentando.includes(leida.estado)) return leida;
     ultimo = `respondió ${String(leida.estado)}`;
   }
@@ -336,7 +343,9 @@ function avisoDeLaComunidad({ estado, tipo, error }) {
  * Por el Worker, como cualquiera desde afuera y sin ningún secreto
  * (COMPROBACION_POR_EL_REPARTIDOR):
  *   1. Con la comunidad: pide una página que lee la base, con una cookie de
- *      Coddvisor para que el Worker no la sirva de lo guardado. Tiene que salir
+ *      Coddvisor para que el Worker no la sirva de lo guardado, y le pregunta al
+ *      Worker en qué región corrió la función (desde el 22-dic-2026 quita la de
+ *      Supabase y la dice con la suya). Tiene que salir
  *      como página, con 200 o 404, y en la región de la base: entonces la
  *      función llega a la base por el Worker. Lanza solo si la función
  *      respondió y falló en la base (500 o más), corrió en otra región o no
@@ -366,7 +375,9 @@ export async function comprobarPorElRepartidor({ origen, comunidad = null, regio
       'Solo comprobó, directo, que la función arranca, niega lo que no viene del Worker y corre en la región de la base.');
   } else {
     const leida = await pedirPorElWorker({
-      direccion: `${comunidad}${C.comunidad.ruta}`, init: { method: 'GET', headers: { accept: C.comunidad.tipo, cookie: C.comunidad.cookie } }, que: 'Por la comunidad', pedir, dormir, informar,
+      direccion: `${comunidad}${C.comunidad.ruta}`,
+      init: { method: 'GET', headers: { accept: C.comunidad.tipo, cookie: C.comunidad.cookie, [C.comunidad.preguntarRegion]: 'si' } },
+      que: 'Por la comunidad', pedir, dormir, informar,
     });
     if ('sinRespuesta' in leida || leida.corrio === null) {
       const visto = 'sinRespuesta' in leida ? leida.sinRespuesta : `${comunidad}${C.comunidad.ruta} respondió ${String(leida.estado)} sin llegar a la función`;

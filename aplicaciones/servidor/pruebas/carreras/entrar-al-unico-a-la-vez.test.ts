@@ -10,7 +10,13 @@ import { rucDePrueba } from "@coddvisor/pais-pe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import type { Conexion } from "../../src/conexion.ts";
-import { Navegador, negocioEnPeru, perfil, permitirAlta } from "../apoyo.ts";
+import {
+  IDENTIFICADORES_DE_PRUEBA,
+  Navegador,
+  negocioEnPeru,
+  perfil,
+  permitirAlta,
+} from "../apoyo.ts";
 import { codigoDelEnlace, conPlan, darSegundoPaso, invitar } from "../integrantes-apoyo.ts";
 import { type Escenario, escenarioEnPGlite, negocio } from "../postulaciones-apoyo.ts";
 
@@ -67,7 +73,11 @@ beforeEach(async () => {
       return r;
     },
   };
-  app = crearApp({ entorno: base.s.entorno, conexion: conPausa });
+  app = crearApp({
+    identificadores: IDENTIFICADORES_DE_PRUEBA,
+    entorno: base.s.entorno,
+    conexion: conPausa,
+  });
   e = Object.assign(base, { app }) as typeof base;
 });
 

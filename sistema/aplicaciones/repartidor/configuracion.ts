@@ -134,7 +134,35 @@ export const ENCABEZADOS = {
    * Solo revela la versión que recibe cualquiera.
    */
   preguntarVersion: "x-coddvisor-que-version",
+  /**
+   * Pregunta en qué región corrió la función. Con él, en la comunidad, el Worker
+   * dice esa región (ENCABEZADOS.regionEnQueCorrio) en lo que llegó de la
+   * función, aunque quite la de Supabase con todo lo que agrega Supabase
+   * (ENCABEZADOS_DE_SUPABASE). Lo usa «Desplegar el servicio» para comprobar
+   * por el Worker que la función corre en la región de la base
+   * (herramientas/desplegar/desplegar.mjs). La región no es reservada: este
+   * repositorio, que es público, la dice. El proyecto, la versión y los
+   * números de cada pedido no salen nunca.
+   */
+  preguntarRegion: "x-coddvisor-que-region",
+  /**
+   * La región en que corrió la función, como la dijo Supabase
+   * (REGION_DE_SUPABASE), y solo si tiene la forma de una región. Va solo a
+   * quien la preguntó (ENCABEZADOS.preguntarRegion), en lo que llegó de la
+   * función: no en lo guardado ni en un aviso del Worker, y nunca se guarda.
+   */
+  regionEnQueCorrio: "x-coddvisor-region",
 } as const;
+
+/**
+ * Donde Supabase dice en qué región corrió la función
+ * (supabase.com/docs/guides/functions/regional-invocation). Es uno de
+ * ENCABEZADOS_DE_SUPABASE, así que no sale: el Worker lo lee antes de quitarlo
+ * para decírselo a quien pregunta (ENCABEZADOS.preguntarRegion). Es el mismo
+ * que lee «Desplegar el servicio» cuando llama directo a la función
+ * (herramientas/desplegar/supabase.ts); una prueba exige que digan igual.
+ */
+export const REGION_DE_SUPABASE = "x-sb-edge-region";
 
 /**
  * El tipo de cada cosa que responde la comunidad, por el nombre que manda la
@@ -283,14 +311,23 @@ export const HACIA_LA_ENTRADA: readonly string[] = ["/pronto", "/inicio"];
 /**
  * Los errores que pone el Worker en /api del panel con la web encendida. Van como
  * los del servidor (problem+json, TIPO_DEL_PROBLEMA), con la clave de su texto:
- * la web arma la frase desde su catálogo (paquetes/textos; las suma la tarea T10
- * de la-web-se-publica-sola, con su frase de usted).
+ * la web arma la frase desde su catálogo (paquetes/textos). Las dos primeras las
+ * suma la tarea T10 de la-web-se-publica-sola, con su frase de usted; la
+ * tercera ya está.
  */
 export const ERRORES_DE_LA_WEB = {
   /** La función gestion no respondió, respondió Supabase en su lugar, o el freno mismo falló. */
   sinServidor: "oficina.errores.sin_servidor",
   /** El freno por IP cortó. */
   demasiados: "oficina.errores.demasiados_pedidos",
+  /**
+   * El cuerpo pasa del tope (largoMaximoDelPedidoDeGestion) o se cortó a mitad:
+   * «revise los datos» (identidad.json), el mismo que da el servidor del sistema
+   * a un cuerpo de más de su tope. Una prueba de la raíz exige que sea la del
+   * servidor y que tenga su frase en el catálogo
+   * (herramientas/repartidor-de-talento.test.ts).
+   */
+  largo: "identidad.errores.datos_invalidos",
 } as const;
 
 /**
@@ -312,9 +349,12 @@ export const ENCABEZADOS_DE_LAS_CACHES: readonly string[] = ["cdn-cache-control"
  * Lo que Supabase agrega a lo que responde una función: su proyecto, su región,
  * su versión y los números de cada pedido. No lo pone el servidor ni le sirve a
  * la web, y dice detrás de qué proyecto está la función: lo que responde gestion
- * o Talento sale sin ellos (revisión de seguridad del 22-dic-2026). Se
- * reconocen por cómo empiezan, para que uno nuevo con la misma forma tampoco
- * salga; los que no empiezan así, por su nombre.
+ * o Talento sale sin ellos (revisión de seguridad del 22-dic-2026), y también
+ * lo de la comunidad, que además se guarda para todos. La región tampoco sale
+ * así: en la comunidad, el Worker se la dice con lo suyo a quien la pregunta
+ * (ENCABEZADOS.preguntarRegion). Se reconocen por cómo empiezan, para que uno
+ * nuevo con la misma forma tampoco salga; los que no empiezan así, por su
+ * nombre.
  */
 export const ENCABEZADOS_DE_SUPABASE: { readonly comienzos: readonly string[]; readonly nombres: readonly string[] } = {
   comienzos: ["sb-", "x-sb-", "x-deno-"],
@@ -499,6 +539,14 @@ export const LIMITES_DEL_REPARTIDOR = {
    * (herramientas/repartidor-de-talento.test.ts).
    */
   largoMaximoDelPedidoDeTalento: 65_536,
+  /**
+   * El cuerpo más largo que se reenvía a la función gestion, en bytes: el mismo
+   * tope del servidor del sistema (LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA, en
+   * aplicaciones/servidor/src/sistema.ts, que dice por qué es más ancho que el de
+   * Talento), para que lo que el servidor no leería ni salga del Worker. Una
+   * prueba de la raíz los mantiene iguales (herramientas/repartidor-de-talento.test.ts).
+   */
+  largoMaximoDelPedidoDeGestion: 524_288,
   /** Cuántos segundos se le pide a la persona que espere cuando el freno corta. Es el periodo del freno. */
   esperaTrasElFrenoS: 60,
   /** El secreto compartido más corto que se acepta (43 caracteres son 32 bytes en base64url). */

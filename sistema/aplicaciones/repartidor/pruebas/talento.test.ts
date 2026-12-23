@@ -214,8 +214,8 @@ describe("RNF-DIS-03: /api de Talento no lee ni reenvía un cuerpo más largo qu
 
   const trozo = 16 * 1024;
   for (const [nombre, encabezados, comoMucho] of [
-    ["con un largo declarado falso", { "content-length": "10" }, TOPE + 2 * trozo],
-    ["sin largo declarado", {}, TOPE + 2 * trozo],
+    ["con un largo declarado falso", { "content-length": "10" }, TOPE + trozo],
+    ["sin largo declarado", {}, TOPE + trozo],
     ["con su largo declarado de más", { "content-length": String(20 * TOPE) }, 0],
   ] as const) {
     it(`RNF-DIS-03: un cuerpo por partes ${nombre} se corta apenas pasa el tope (lee ${comoMucho === 0 ? "nada" : "el tope y un trozo, como mucho"})`, async () => {

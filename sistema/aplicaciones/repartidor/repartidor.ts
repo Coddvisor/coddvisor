@@ -39,7 +39,10 @@
  *   el suyo); si el freno mismo falla, nunca la página de error de Cloudflare.
  *   Con su política de seguridad y solo con cifrado. De la consulta pasa solo lo que lee cada página
  *   (PARAMETROS_DE_LA_COMUNIDAD). Lo que responde la función sale con el tipo
- *   que ella dice (ENCABEZADOS.tipo): Supabase cambia el de las páginas. Lo que
+ *   que ella dice (ENCABEZADOS.tipo): Supabase cambia el de las páginas. Sale
+ *   sin lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE), y así se guarda; a
+ *   quien la pregunta, el Worker le dice con lo suyo en qué región corrió la
+ *   función (ENCABEZADOS.preguntarRegion). Lo que
  *   marca como igual para todos (s-maxage, sin private ni no-store) se guarda
  *   hasta 60 segundos en el centro de datos, después de responder, y nunca para
  *   quien trae una cookie de Coddvisor; un HEAD también sale de ahí, y si no
@@ -79,7 +82,7 @@
 import {
   API_RETIRADA, ARCHIVO_CON_HUELLA, ARCHIVOS_DE_LA_COMUNIDAD, CABECERA_DE_UN_AVISO, MARCAS_DE_LA_CABECERA, PAGINAS_RETIRADAS, AVISOS_DE_LA_COMUNIDAD, CAMINO_DE_BUSCAR, CAMINO_DE_LA_COPIA, CAMINO_DEL_ICONO, CARPETA_DE_LA_WEB, RELOJ_DE_LA_COPIA, ENCABEZADOS,
   ENCABEZADOS_DE_LAS_CACHES, ENCABEZADOS_DE_SUPABASE, ENTRADA_DE_LA_WEB, ERRORES, ERRORES_DE_LA_WEB, ERRORES_DE_TALENTO, ESTADO_HACIA_LA_PORTADA, HACIA_LA_ENTRADA, OFICINA_FUERA_DE_SU_DIRECCION, PARAMETRO_DE_LA_REGION, LIMITES_DEL_REPARTIDOR, NO_SE_REENVIAN, PARAMETROS_DE_LA_COMUNIDAD, PARTES_DE_LA_RED_IPV6,
-  PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
+  PORTADA_DEL_PANEL, PREFIJO_DE_LA_API, PREFIJO_DE_LA_COMUNIDAD, PREFIJO_DE_LAS_COOKIES, PRIMER_ESTADO_DE_FALLA, PROTOCOLO_DE_LA_API, REGION_DE_SUPABASE, SALIO_DE_LO_GUARDADO, SEGURIDAD_DE_LA_COMUNIDAD,
   GUARDAR_CON_HUELLA, SEGURIDAD_DE_LAS_PAGINAS, SIN_BUSCADORES_HASTA_ABRIR, SIN_GUARDAR_EN_EL_CAMINO, SIN_IP, SOLO_CON_CIFRADO, TIPO_DEL_PROBLEMA, TIPOS_DE_LA_COMUNIDAD, VARIABLES,
 } from "./configuracion.ts";
 
@@ -385,32 +388,38 @@ function conSeguridad(original: Response): Response {
 /**
  * El cuerpo del pedido, con el tope que se le pase: cada camino dice el suyo.
  * null si pasa del tope. Se lee por trozos y se corta apenas pasa: un largo
- * declarado falso o un cuerpo sin largo no llenan la memoria del Worker.
+ * declarado falso o un cuerpo sin largo no llenan la memoria del Worker. Cada
+ * trozo se copia apenas llega a un solo búfer, que crece al doble hasta el
+ * tope: lo que se retiene depende de los bytes que llegaron, no de cuántos
+ * trozos. Guardar cada trozo por separado, con trozos de un byte, ocupaba unas
+ * 200 veces el cuerpo (revisión de seguridad del 22-dic-2026). El búfer no se
+ * reserva por el largo declarado: quien pide podría declarar el tope y no
+ * mandar nada.
  */
-async function cuerpoConTope(pedido: Request, tope: number): Promise<ArrayBuffer | null> {
+async function cuerpoConTope(pedido: Request, tope: number): Promise<Uint8Array<ArrayBuffer> | null> {
   const declarado = Number(pedido.headers.get("content-length") ?? "0");
   if (Number.isFinite(declarado) && declarado > tope) return null;
-  if (pedido.body === null) return new ArrayBuffer(0);
+  if (pedido.body === null) return new Uint8Array(0);
   const lector = pedido.body.getReader();
-  const trozos: Uint8Array[] = [];
+  let cuerpo = new Uint8Array(0);
   let largo = 0;
   for (;;) {
     const { done, value } = await lector.read();
     if (done) break;
-    largo += value.byteLength;
-    if (largo > tope) {
+    const hasta = largo + value.byteLength;
+    if (hasta > tope) {
       await lector.cancel();
       return null;
     }
-    trozos.push(value);
+    if (hasta > cuerpo.byteLength) {
+      const mayor = new Uint8Array(Math.min(tope, Math.max(hasta, 2 * cuerpo.byteLength)));
+      mayor.set(cuerpo.subarray(0, largo));
+      cuerpo = mayor;
+    }
+    cuerpo.set(value, largo);
+    largo = hasta;
   }
-  const cuerpo = new Uint8Array(largo);
-  let desde = 0;
-  for (const trozo of trozos) {
-    cuerpo.set(trozo, desde);
-    desde += trozo.byteLength;
-  }
-  return cuerpo.buffer;
+  return cuerpo.subarray(0, largo);
 }
 
 /** Pregunta a un freno sin dejar que su falla tumbe al Worker: null si el freno falló. */
@@ -438,20 +447,16 @@ type Destino = Pick<Configuracion, "funcion" | "region" | "secreto">;
 
 /**
  * Lo que se le manda a la función: el mismo pedido, con lo del contrato puesto
- * por el repartidor. `pedida` es la dirección que se reenvía (por omisión, la del
- * pedido; en la comunidad, la que dejó solo lo que cambia la página), y `metodo`
- * el método con que se pide (por omisión, el del pedido; en la comunidad, un
- * HEAD se pide como GET).
+ * por el repartidor y el cuerpo ya leído (null, sin cuerpo). `pedida` es la
+ * dirección que se reenvía (en la comunidad, la que dejó solo lo que cambia la
+ * página), y `metodo` el método con que se pide (en la comunidad, un HEAD se
+ * pide como GET).
  */
-async function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo = "", pedida = new URL(pedido.url), metodo = pedido.method): Promise<Request | null> {
-  const encabezados = encabezadosParaLaFuncion(pedido, configuracion, ip);
-  const sinCuerpo = metodo === "GET" || metodo === "HEAD";
-  const cuerpo = sinCuerpo ? null : await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
-  if (!sinCuerpo && cuerpo === null) return null;
+function pedidoParaLaFuncion(pedido: Request, configuracion: Destino, ip: string, prefijo: string, pedida: URL, metodo: string, cuerpo: Uint8Array<ArrayBuffer> | null): Request {
   // «manual»: una redirección del servicio (303 a Google, a una página) la sigue el navegador, no el Worker.
   return new Request(direccionEnLaFuncion(configuracion.funcion, pedida, prefijo), {
     method: metodo,
-    headers: encabezados,
+    headers: encabezadosParaLaFuncion(pedido, configuracion, ip),
     redirect: "manual",
     ...(cuerpo === null ? {} : { body: cuerpo }),
   });
@@ -514,13 +519,19 @@ const tipoDe = (nombre: string | null): string | undefined => Object.entries(TIP
 /**
  * La respuesta con lo que todo lo de la comunidad lleva: el tipo que dice la
  * función (si lo dice y está en la lista; si no, el que vino), sin el encabezado
- * con que lo dice, su política de seguridad y solo con cifrado.
+ * con que lo dice, sin lo que agrega Supabase ni lo que la función y el Worker se
+ * dicen (también en lo guardado, que se guarda y sale por aquí), su política de
+ * seguridad y solo con cifrado.
  */
 function deLaComunidad(respuesta: Response): Response {
   const copia = new Response(respuesta.body, respuesta);
   const tipo = tipoDe(copia.headers.get(ENCABEZADOS.tipo));
   if (tipo !== undefined) copia.headers.set("content-type", tipo);
   copia.headers.delete(ENCABEZADOS.tipo);
+  quitarLoDeSupabase(copia.headers);
+  // Lo que la función y el Worker se dicen no sale, ni aunque la función lo repita: como en /api de gestion y de Talento.
+  copia.headers.delete(ENCABEZADOS.secreto);
+  copia.headers.delete(ENCABEZADOS.ip);
   for (const [nombre, valor] of Object.entries({ ...SEGURIDAD_DE_LA_COMUNIDAD, ...SOLO_CON_CIFRADO })) copia.headers.set(nombre, valor);
   return copia;
 }
@@ -731,8 +742,19 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
   // 405, leída el 28-nov-2026). Así la misma página responde igual a un HEAD, esté
   // guardada o no, y lo que trae se guarda como lo de un GET.
   const metodo = pedido.method === "HEAD" ? "GET" : pedido.method;
-  const reenviado = await pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal, metodo);
-  if (reenviado === null) return deLaComunidad(fallo(413, ERRORES.largo));
+  // El cuerpo se lee hasta su tope, y solo su lectura se atrapa: si quien pidió
+  // cortó el envío a mitad, no tumba al Worker, como en Talento.
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
+  if (metodo !== "GET") {
+    try {
+      cuerpo = await cuerpoConTope(pedido, LIMITES_DEL_REPARTIDOR.largoMaximoDelPedido);
+    } catch (error) {
+      opciones.anotar(`El cuerpo de un pedido de la comunidad no se pudo leer: ${nombreDelError(error)}`);
+      return deLaComunidad(fallo(400, ERRORES.largo));
+    }
+    if (cuerpo === null) return deLaComunidad(fallo(413, ERRORES.largo));
+  }
+  const reenviado = pedidoParaLaFuncion(pedido, configuracion, ip, PREFIJO_DE_LA_COMUNIDAD, normal, metodo, cuerpo);
   let respuesta: Response;
   try {
     respuesta = await opciones.pedirALaFuncion(reenviado);
@@ -748,6 +770,10 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     opciones.anotar(`La función respondió ${String(respuesta.status)} sin el tipo del servicio: se mostró el aviso ${AVISOS_DE_LA_COMUNIDAD.interno}.`);
     return await avisoDeLaComunidad(pedido, configuracion.paginas, "interno", respuesta.status, ERRORES.interno, opciones.anotar);
   }
+  // A quien la pregunta, la región en que corrió la función: se lee antes de quitar
+  // lo que agrega Supabase, y se dice con el encabezado del Worker después de
+  // guardar, para que lo guardado no la lleve.
+  const corrio = pedido.headers.has(ENCABEZADOS.preguntarRegion) ? respuesta.headers.get(REGION_DE_SUPABASE) : null;
   const pagina = deLaComunidad(respuesta);
   quitarLasCookiesAjenas(pagina.headers, direccion.hostname);
   // A un HEAD, la página sin su cuerpo; si se guarda, lo guardado lleva el cuerpo
@@ -762,6 +788,7 @@ async function repartirLaComunidad(pedido: Request, configuracion: Configuracion
     if (opciones.contexto === undefined) await guardar(guardado, clave, paraGuardar, opciones.anotar);
     else opciones.contexto.waitUntil(guardar(guardado, clave, paraGuardar, opciones.anotar));
   }
+  if (corrio !== null && REGION.test(corrio)) salida.headers.set(ENCABEZADOS.regionEnQueCorrio, corrio);
   return salida;
 }
 
@@ -1155,12 +1182,13 @@ interface DestinoDeLaApi {
   /**
    * El cuerpo más largo que se reenvía, en bytes, con la clave de texto de lo
    * que responde si pasa: el cuerpo se lee hasta ahí y lo que pasa no llega a la
-   * función. null: el cuerpo pasa tal cual, sin leerlo.
+   * función. Toda /api tiene el suyo, el de su servidor: ninguna pasa el cuerpo
+   * sin leerlo.
    */
-  readonly tope: { readonly largo: number; readonly clave: string } | null;
+  readonly tope: { readonly largo: number; readonly clave: string };
 }
 
-/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE). */
+/** Quita de lo que responde una función lo que agrega Supabase (ENCABEZADOS_DE_SUPABASE): en /api de gestion y de Talento, y en la comunidad (deLaComunidad). */
 function quitarLoDeSupabase(encabezados: Headers): void {
   const { comienzos, nombres } = ENCABEZADOS_DE_SUPABASE;
   for (const nombre of [...encabezados.keys()]) {
@@ -1172,7 +1200,7 @@ function quitarLoDeSupabase(encabezados: Headers): void {
  * /api de una web con la función de Supabase que la atiende: solo por https (si
  * no, a la misma dirección por https, sin leer nada), con el freno por IP de /api,
  * a la función con su región, la IP de la persona, su propio secreto y el cuerpo
- * hasta su tope, si lo tiene. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
+ * hasta su tope. Lo que responde sale con SIN_GUARDAR_EN_EL_CAMINO,
  * sin lo que agrega Supabase y sin las cookies que el navegador rechazaría. Si
  * el freno corta, el cuerpo pasa del tope o no se puede leer, el freno o la
  * función no responden, o responde Supabase en su lugar con su propia falla
@@ -1202,31 +1230,27 @@ async function apiDeUnaFuncion(pedido: Request, frenoDeLaApi: Freno, destino: De
   // La consulta va entera, menos el parámetro con que Supabase deja elegir la región.
   const pedida = new URL(direccion.href);
   for (const nombre of [...pedida.searchParams.keys()]) if (nombre.toLowerCase() === PARAMETRO_DE_LA_REGION.toLowerCase()) pedida.searchParams.delete(nombre);
-  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. Con
-  // tope, el cuerpo se lee hasta su largo y lo que pasa no sale del Worker; sin
-  // tope, pasa tal cual, sin leerlo.
+  // Un HEAD se pide como GET, como en la comunidad: Supabase no atiende HEAD. El
+  // cuerpo se lee hasta su tope, y lo que pasa no sale del Worker.
   const esHead = pedido.method === "HEAD";
   const conCuerpo = pedido.method !== "GET" && !esHead && pedido.body !== null;
-  let cuerpo: { readonly body?: RequestInit["body"]; readonly duplex?: "half" } = {};
-  if (conCuerpo && destino.tope === null) cuerpo = { body: pedido.body, duplex: "half" };
-  if (conCuerpo && destino.tope !== null) {
-    let leido: ArrayBuffer | null;
+  let cuerpo: Uint8Array<ArrayBuffer> | null = null;
+  if (conCuerpo) {
     try {
-      leido = await cuerpoConTope(pedido, destino.tope.largo);
+      cuerpo = await cuerpoConTope(pedido, destino.tope.largo);
     } catch (falla) {
       // Quien pidió cortó el envío a mitad: no tumba al Worker.
       anotar(`El cuerpo de un pedido ${destino.lugar} no se pudo leer: ${nombreDelError(falla)}`);
       return error(400, destino.tope.clave);
     }
-    if (leido === null) return error(413, destino.tope.clave);
-    cuerpo = { body: leido };
+    if (cuerpo === null) return error(413, destino.tope.clave);
   }
   const reenviado = new Request(direccionEnLaFuncion(destino.funcion, pedida), {
     method: esHead ? "GET" : pedido.method,
     headers: encabezadosParaLaFuncion(pedido, { funcion: destino.funcion, region: destino.region, secreto }, ip),
     redirect: "manual",
-    ...cuerpo,
-  } as RequestInit);
+    ...(cuerpo === null ? {} : { body: cuerpo }),
+  });
   let respuesta: Response;
   try {
     respuesta = await pedirALaFuncion(reenviado);
@@ -1266,10 +1290,10 @@ function apiDeGestion(pedido: Request, configuracion: Configuracion, gestion: Ge
     nombre: "gestion", lugar: "del panel", variableDelSecreto: VARIABLES.secretoDeGestion,
     funcion: gestion.funcion, region: gestion.region, secreto: gestion.secreto,
     otroSecreto: { variable: VARIABLES.secreto, valor: configuracion.secreto },
-    // Sin tope todavía: el servidor del sistema tampoco tiene el suyo, y ordenar
-    // los medios de cobro admite hasta 10 000 identificadores (unos 380 KB), más
-    // que el tope de Talento. Su tope llega en su propia solicitud.
-    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {}, tope: null,
+    entrada: ENTRADA_DE_LA_WEB, errores: ERRORES_DE_LA_WEB, encabezados: {},
+    // El tope del servidor del sistema, más ancho que el de Talento: por qué, en
+    // LARGO_MAXIMO_DEL_CUERPO_DEL_SISTEMA (aplicaciones/servidor/src/sistema.ts).
+    tope: { largo: LIMITES_DEL_REPARTIDOR.largoMaximoDelPedidoDeGestion, clave: ERRORES_DE_LA_WEB.largo },
   }, anotar, pedirALaFuncion);
 }
 

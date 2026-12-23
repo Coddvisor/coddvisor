@@ -31,6 +31,10 @@ export const VeintePartes: Historia = {
     resto: "y 17 opciones más",
   },
 };
+/** La vista previa al publicar: igual, sin enlace. */
+export const Muestra: Historia = {
+  args: { muestra: true, cifra: "Sueldo por definir", unidad: "" },
+};
 export const Elegida: Historia = { args: { elegida: true } };
 export const TituloLargo: Historia = {
   args: {
