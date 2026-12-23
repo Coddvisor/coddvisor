@@ -7,6 +7,7 @@ import { getCurrentAdapter } from "@better-auth/core/context";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
+import { parseCookies } from "better-auth/cookies";
 import { sql } from "drizzle-orm";
 import { esquema } from "../base/esquema.ts";
 import { puedeDarseDeAlta } from "../dominio/alta.ts";
@@ -170,6 +171,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     return fila?.entrada ?? "sin_acceso";
   };
   const a = o.aplicacion;
+  const cookieDeLaEntrada = `__Host-${a.cookie.prefijo}.oauth_state`;
 
   const auth = betterAuth({
     baseURL: o.aplicacion.origen,
@@ -212,7 +214,7 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
         // La de la entrada (storeStateStrategy, abajo): es lo único que ata la
         // vuelta de Google al navegador que empezó, y con __Host- ninguna otra
         // dirección del dominio puede poner una con ese nombre.
-        oauth_state: { name: `__Host-${o.aplicacion.cookie.prefijo}.oauth_state` },
+        oauth_state: { name: cookieDeLaEntrada },
       },
       defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: "lax", path: "/" },
     },
@@ -357,7 +359,6 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
   // Cada pedido recuerda los tokens en claro que vio, para que listar y cerrar
   // sesiones reconozcan la sesión propia (servidor/adaptador.ts).
   const handler = auth.handler;
-  const cancelo = `${a.urlDeError}?error=access_denied`;
   const vuelveDeGoogle = (pedido: Request) =>
     new URL(pedido.url).pathname.endsWith("/callback/google");
   /** Entró solo si nació su sesión: la cookie de la sesión vuelve con valor. */
@@ -365,32 +366,43 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     respuesta.headers
       .getSetCookie()
       .some((c) => c.startsWith(`${a.cookie.nombre}=`) && !c.startsWith(`${a.cookie.nombre}=;`));
+  /** Adónde vuelve: el destino puede llegar completo o solo con su ruta, como lo manda la web. */
+  const destinoDe = (respuesta: Response): URL =>
+    new URL(respuesta.headers.get("location") ?? "", a.origen);
+  /**
+   * La vuelta de una entrada que empezó en este navegador: el GET que trae su
+   * cookie. Un POST (Better Auth lo manda a volver por GET), un HEAD o un robot
+   * que abre la dirección no son una entrada.
+   */
+  const vuelveDeUnaEntrada = (pedido: Request): boolean =>
+    pedido.method === "GET" &&
+    vuelveDeGoogle(pedido) &&
+    Boolean(parseCookies(pedido.headers.get("cookie") ?? "").get(cookieDeLaEntrada));
+  /**
+   * El error con que terminó la vuelta, o null si nació la sesión. Better Auth
+   * lo agrega al final: el regreso puede traer escrito otro.
+   */
+  const errorDeLaVuelta = (respuesta: Response): string | null =>
+    nacioLaSesion(respuesta)
+      ? null
+      : (destinoDe(respuesta).searchParams.getAll("error").at(-1) ?? null);
   /**
    * Cuántos entran (RF-NEG-01): donde se pide el acceso, cada vuelta de Google
    * suma uno a su resultado en el día, sin decir de quién. Si contar falla, la
    * entrada sigue igual.
    */
-  const contar = async (pedido: Request, respuesta: Response): Promise<void> => {
-    if (!a.pideAcceso || !vuelveDeGoogle(pedido)) return;
-    const destino = respuesta.headers.get("location") ?? "";
-    const error = destino.startsWith(a.urlDeError)
-      ? new URL(destino).searchParams.get("error")
-      : null;
-    // Una vuelta sin una entrada que empezó aquí (sin state, recargada o con una
-    // cookie que no se puede abrir) no es una entrada: no se cuenta.
+  const contar = async (respuesta: Response): Promise<void> => {
+    const error = errorDeLaVuelta(respuesta);
+    // La de una pestaña vieja, una vencida o una cookie que no se puede abrir
+    // no son de Google: no se cuentan.
     if (error !== null && SIN_ENTRADA.has(error)) return;
-    const redirige = respuesta.status >= 300 && respuesta.status < 400 && destino !== "";
-    const resultado = !redirige
-      ? "google_fallo"
-      : error === null
-        ? nacioLaSesion(respuesta)
-          ? "entro"
-          : "google_fallo"
-        : error === "sin_acceso" || error === "sin_negocio"
-          ? error
-          : error === "access_denied"
-            ? "cancelo"
-            : "google_fallo";
+    const resultado = nacioLaSesion(respuesta)
+      ? "entro"
+      : error === "sin_acceso" || error === "sin_negocio"
+        ? error
+        : error === "access_denied"
+          ? "cancelo"
+          : "google_fallo";
     try {
       await o.db.execute(sql`select identidad.contar_entrada(${sistema}, ${resultado})`);
     } catch (e) {
@@ -401,26 +413,37 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
    * La vuelta de Google que falla por la base termina en un 302, no en un error
    * que llegue a la app: se anota aquí, con el comienzo por el que se cuentan
    * las fallas y sin nada del pedido. Su causa ya la anotó Better Auth. No falló
-   * nada si la persona entró, o si el error ya venía escrito en la dirección. El
-   * destino puede llegar completo o solo con su ruta, como lo manda la web.
+   * nada si la persona entró, o si el error ya venía escrito en la dirección.
    */
   const anotarSiFallo = (pedido: Request, respuesta: Response): void => {
     if (!vuelveDeGoogle(pedido) || nacioLaSesion(respuesta)) return;
     if (new URL(pedido.url).searchParams.has("error")) return;
-    const destino = new URL(respuesta.headers.get("location") ?? "", a.origen);
-    if (destino.searchParams.get("error") !== "internal_server_error") return;
+    if (destinoDe(respuesta).searchParams.get("error") !== "internal_server_error") return;
     console.error(`${PREFIJO_DEL_REGISTRO} volver de Google: internal_server_error`);
+  };
+  /**
+   * Cancelar en Google no es un error: vuelve adonde iba sin él y sin lo que
+   * Google dijo de él, con lo demás de su regreso y tan completo como llegó.
+   */
+  const sinError = (respuesta: Response): Response => {
+    const destino = destinoDe(respuesta);
+    destino.searchParams.delete("error");
+    destino.searchParams.delete("error_description");
+    const soloLaRuta = respuesta.headers.get("location")?.startsWith("/");
+    const otra = new Response(null, respuesta);
+    otra.headers.set(
+      "location",
+      soloLaRuta ? `${destino.pathname}${destino.search}${destino.hash}` : destino.href,
+    );
+    return otra;
   };
   const manejar = async (pedido: Request): Promise<Response> => {
     const respuesta = await enUnPedido(() => handler(pedido));
     anotarSiFallo(pedido, respuesta);
-    await contar(pedido, respuesta);
-    // Cancelar en Google no es un error: vuelve a la entrada sin mensaje.
-    if (a.cancelarSinError && respuesta.headers.get("location") === cancelo) {
-      const otra = new Response(null, respuesta);
-      otra.headers.set("location", a.urlDeError);
-      return otra;
-    }
+    if (!vuelveDeUnaEntrada(pedido)) return respuesta;
+    if (a.pideAcceso) await contar(respuesta);
+    if (a.cancelarSinError && errorDeLaVuelta(respuesta) === "access_denied")
+      return sinError(respuesta);
     return respuesta;
   };
   return Object.assign(auth, { handler: manejar });
