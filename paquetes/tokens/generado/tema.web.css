@@ -128,6 +128,7 @@
   --spacing-radio: var(--size-radio);
   --spacing-sidebar: var(--size-sidebar);
   --spacing-sidebar-collapsed: var(--size-sidebar-collapsed);
+  --spacing-suggestions: var(--size-suggestions);
   --spacing-tabbar: var(--size-tabbar);
   --spacing-table-first: var(--size-table-first);
   --spacing-table-header: var(--size-table-header);

@@ -8,6 +8,7 @@
     "./contratos": "./contratos/publico.ts",
     "./contratos/frases": "./contratos/frases.ts",
     "./contratos/valores": "./contratos/valores.ts",
+    "./dominio": "./dominio/publico.ts",
     "./servidor": "./servidor/publico.ts"
   },
   "scripts": {

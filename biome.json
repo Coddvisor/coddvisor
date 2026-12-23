@@ -8,6 +8,7 @@
   "files": {
     "includes": [
       "aplicaciones/**",
+      "!aplicaciones/talento/src/puestos/generado",
       "paquetes/**",
       "!paquetes/tokens/generado",
       "!paquetes/textos/generado",
