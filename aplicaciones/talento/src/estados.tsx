@@ -22,6 +22,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useMatches, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
+import { intentarOtraVez } from "./archivo-aparte.ts";
 import { BotonALaPagina } from "./enlaces.ts";
 import { YA_NO_TIENE_ACCESO } from "./negocio.ts";
 import { recuperarElFoco } from "./pagina-abierta.ts";
@@ -72,7 +73,9 @@ export function ErrorDeLaPagina({ error }: { error: unknown }) {
           ancho="completo"
           // Si la página vuelve, este botón se va con el error. Con `sync` se espera a que vuelva: si lo que falló fue
           // el archivo de la pantalla y no sus datos, sin él se buscaría el foco antes de tiempo.
-          onClick={() => router.invalidate({ sync: true }).then(recuperarElFoco)}
+          onClick={() =>
+            intentarOtraVez(() => router.invalidate({ sync: true })).then(recuperarElFoco)
+          }
         >
           {texto("talento.error.reintentar")}
         </Boton>

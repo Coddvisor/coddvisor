@@ -345,6 +345,9 @@ const titulo = (page: Page, clave = "talento.abrir.titulo") =>
 const alRegistro = (page: Page) =>
   page.getByRole("link", { name: texto("talento.cuenta.abrir_negocio") });
 
+const reintentar = (page: Page) =>
+  page.getByRole("button", { name: texto("talento.error.reintentar") });
+
 /** Cuántas veces se cargó la página entera desde ahora. */
 function cuentaDeCargas(page: Page): () => number {
   let cargas = 0;
@@ -381,7 +384,7 @@ test("RF-TAL-19, RF-TAL-27: mientras baja lo que se llena ya está la portada, n
   }
 });
 
-test("RF-TAL-27, EX-04: abierto con la versión de antes, se recarga una sola vez; si su archivo sigue sin llegar, lo dice y deja reintentar", async ({
+test("RF-TAL-27, EX-04: abierto con la versión de antes, se recarga sola una vez; si su archivo sigue sin llegar, lo dice y deja reintentar", async ({
   page,
 }) => {
   await entrarComo(page, perfilDe(PERSONAS.registroConVersionVieja));
@@ -415,17 +418,79 @@ test("RF-TAL-27, EX-04: abierto con la versión de antes, se recarga una sola ve
 
   // Si tampoco llega después de recargar, no da vueltas: lo dice y deja reintentar.
   const { otra, cargas } = await conLaDeAntes(unaPagina);
-  const reintentar = otra.getByRole("button", { name: texto("talento.error.reintentar") });
   await expect(titulo(otra, "talento.error.titulo")).toBeVisible();
-  await reintentar.click();
-  await expect(titulo(otra, "talento.error.titulo")).toBeFocused();
   expect(cargas()).toBe(1);
+  // Al reintentar lo pide otra vez y, si hay conexión y sigue sin llegar, recarga: una vez por cada toque, porque
+  // Safari no lo pide de nuevo en la misma página (la prueba que sigue) y aquí no se sabe si salió a pedirlo.
+  await reintentar(otra).click();
+  await expect.poll(cargas).toBe(2);
+  await expect(titulo(otra, "talento.error.titulo")).toBeVisible();
+  expect(cargas()).toBe(2);
   await otra.unroute(SU_ARCHIVO);
-  await reintentar.click();
+  await reintentar(otra).click();
   await expect(campo(otra, "ruc")).toBeVisible();
   await expect(titulo(otra)).toBeFocused();
-  expect(cargas()).toBe(1);
+  expect(cargas(), "si ya llega, no recarga").toBe(2);
   await otra.close();
+});
+
+test("RF-TAL-27, EX-04: en Safari, «Intentar otra vez» abre la pantalla cada vez que su archivo no llegó, no solo la primera", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroEnSafari));
+  // Safari guarda que un archivo no llegó y en esa página no lo pide más (visto en el WebKit de macOS 27.2). El navegador
+  // de esta prueba hace lo mismo con uno que falla al correr.
+  const comoSafari = {
+    contentType: "text/javascript",
+    body: `throw new TypeError("Importing a module script failed.")`,
+  };
+  const cargas = cuentaDeCargas(page);
+  // Dos veces en la misma pestaña: el enrutador recarga solo una por pestaña.
+  for (const vez of [1, 2]) {
+    await page.goto("/cuenta");
+    await expect(alRegistro(page)).toBeVisible();
+    const antes = cargas();
+    await page.route("**/api/cuenta", (ruta) => ruta.abort("internetdisconnected"));
+    await page.route(SU_ARCHIVO, (ruta) => ruta.fulfill(comoSafari));
+    await alRegistro(page).click();
+    await expect(mensaje(page)).toHaveText(texto("identidad.errores.sin_red"));
+    // Sin señal todavía, reintentar no recarga: se quedaría sin la web.
+    await reintentar(page).click();
+    await expect(titulo(page, "talento.error.titulo")).toBeFocused();
+    await expect(mensaje(page)).toHaveText(texto("identidad.errores.sin_red"));
+    expect(cargas(), `vez ${vez}, sin señal`).toBe(antes);
+
+    await page.unroute("**/api/cuenta");
+    await page.unroute(SU_ARCHIVO);
+    await reintentar(page).click();
+    await expect(campo(page, "ruc")).toBeVisible();
+    await expect(page).toHaveURL(/\/abrir-negocio$/);
+    expect(cargas(), `vez ${vez}, con señal`).toBe(antes + 1);
+  }
+});
+
+test("RF-TAL-27, EX-12: si la conexión se corta cuando solo falta su archivo, lo dice con su botón y no recarga la página sin red", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroAMedias));
+  const cargas = cuentaDeCargas(page);
+  const suCuenta = page.waitForResponse((r) => r.url().endsWith("/api/cuenta"));
+  await page.route(
+    SU_ARCHIVO,
+    async (ruta) => {
+      expect((await suCuenta).status(), "su cuenta sí llegó").toBe(200);
+      await page.context().setOffline(true);
+      await ruta.abort("internetdisconnected");
+    },
+    { times: 1 },
+  );
+  await alRegistro(page).click();
+  await expect(mensaje(page)).toHaveText(texto("identidad.errores.sin_red"));
+  expect(cargas()).toBe(0);
+  await page.context().setOffline(false);
+  await reintentar(page).click();
+  await expect(campo(page, "ruc")).toBeVisible();
+  expect(cargas()).toBe(0);
 });
 
 test("RF-TAL-02, RF-TAL-27: sin conexión lo dice sin recargar, y lo ya escrito sigue ahí hasta poder enviarlo", async ({
@@ -437,7 +502,7 @@ test("RF-TAL-02, RF-TAL-27: sin conexión lo dice sin recargar, y lo ya escrito 
   await alRegistro(page).click();
   await expect(mensaje(page)).toHaveText(texto("identidad.errores.sin_red"));
   await page.context().setOffline(false);
-  await page.getByRole("button", { name: texto("talento.error.reintentar") }).click();
+  await reintentar(page).click();
   await campo(page, "ruc").fill(rucDePrueba());
 
   // Con el registro abierto, ni quedarse sin conexión ni que salga otra versión le quitan lo escrito.
