@@ -47,7 +47,8 @@ create table nucleo.empresa (
   actualizado_en timestamp with time zone not null,  -- Cuándo cambió por última vez. Lo pone la base.
   actualizado_por uuid,  -- La cuenta que la cambió por última vez. Lo pone la base.
   version integer not null,  -- Sube en cada cambio. La pone la base.
-  estado text not null default 'activo'::text  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  estado text not null default 'activo'::text,  -- activo: se muestra y cuenta en los reportes. inactivo: se muestra y no cuenta. eliminado: no se muestra. La fila nunca se borra.
+  razon_social_mirada_en timestamp with time zone  -- Cuándo se buscó por última vez la razón social del identificador en la consulta del país. Con razon_social vacía, la miró y no la pudo leer. Vacía hasta la primera mirada.
 );
 -- regla empresa_actualizado_por_fkey: FOREIGN KEY (actualizado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
 -- regla empresa_creado_por_fkey: FOREIGN KEY (creado_por) REFERENCES control.cuenta(id) ON DELETE RESTRICT
@@ -67,6 +68,9 @@ CREATE TRIGGER sin_vaciar BEFORE TRUNCATE ON nucleo.empresa FOR EACH STATEMENT E
 -- permisos de coddvisor_libros: SELECT
 -- permisos de coddvisor_puertas_empleo: SELECT
 -- permisos de coddvisor_puertas_identidad: INSERT, SELECT
+-- permisos de coddvisor_puertas_identidad sobre identificador_tributario: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre razon_social: UPDATE
+-- permisos de coddvisor_puertas_identidad sobre razon_social_mirada_en: UPDATE
 -- permisos de coddvisor_puertas_tesoreria sobre creado_en: SELECT
 -- permisos de coddvisor_puertas_tesoreria sobre estado: SELECT
 -- permisos de coddvisor_puertas_tesoreria sobre id: SELECT

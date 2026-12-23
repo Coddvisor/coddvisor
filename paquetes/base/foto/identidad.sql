@@ -886,6 +886,53 @@ AS $function$
   $function$
 ;
 
+-- Cambia el identificador tributario de la empresa del negocio abierto si la cuenta es su dueña principal activa (CV089): vacía la razón social guardada y su mirada, y anota quién, cuándo, el anterior y el nuevo. Uno que ya tiene negocio activo en el país, CV095; el mismo de hoy no anota nada. La llama empleo.corregir_identificador_tributario, que revisa que no haya avisos enviados.
+-- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION identidad.cambiar_identificador_tributario(p_identificador text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+  v_cuenta uuid := nucleo.cuenta_actual();
+  v_empresa uuid;
+  v_anterior text;
+  v_restriccion text;
+begin
+  perform identidad.revisar_contexto();
+  if not exists (select 1 from identidad.membresia m
+                 where m.tenant_id = v_tenant and m.cuenta_id = v_cuenta and m.es_principal
+                   and m.situacion = 'activa' and m.estado = 'activo') then
+    raise exception 'Solo la dueña principal corrige el identificador' using errcode = 'CV089';
+  end if;
+  select e.id, e.identificador_tributario into strict v_empresa, v_anterior from nucleo.empresa e
+    where e.tenant_id = v_tenant and e.estado = 'activo'
+    order by e.creado_en, e.id limit 1 for update;
+  if v_anterior = p_identificador then
+    return;
+  end if;
+  -- La razón social y su mirada eran del identificador anterior.
+  begin
+    update nucleo.empresa set identificador_tributario = p_identificador,
+        razon_social = null, razon_social_mirada_en = null
+      where tenant_id = v_tenant and id = v_empresa;
+  exception when unique_violation then
+    get stacked diagnostics v_restriccion = constraint_name;
+    if v_restriccion = 'empresa_un_negocio_por_identificador' then
+      raise exception 'Ese identificador tributario ya tiene un negocio activo en el país'
+        using errcode = 'CV095';
+    end if;
+    raise;
+  end;
+  insert into control.correccion_del_identificador
+      (id, negocio_id, corregido_por, corregido_en, identificador_anterior, identificador_nuevo)
+    values (nucleo.uuid_nuevo(), v_tenant, v_cuenta, pg_catalog.clock_timestamp(), v_anterior, p_identificador);
+end
+$function$
+;
+
 -- La cuenta con identidad.administrar, con su segundo paso en esta sesión (CV088), le da a otro integrante un rol que puede dar (CV087, CV089) en lugar del que tenía, sobre la versión que vio (CV057). Nunca la propia ni la del principal; a otro dueño, solo el principal (revisar_sobre). Devuelve la versión nueva de la membresía. El mismo op_id devuelve lo mismo.
 -- dueño: coddvisor_puertas_identidad; la ejecutan: coddvisor_app
 CREATE OR REPLACE FUNCTION identidad.cambiar_rol(p_op_id uuid, p_sesion uuid, p_membresia uuid, p_version integer, p_rol text, p_local uuid)

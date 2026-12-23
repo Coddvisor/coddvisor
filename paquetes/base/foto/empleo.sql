@@ -1213,6 +1213,10 @@ begin
   if not found then
     return false;
   end if;
+  -- Una consulta de antes de la última corrección era del identificador anterior.
+  if v_consultado_en <= empleo.ultima_correccion_del_identificador(p_negocio) then
+    return true;
+  end if;
   -- Una respuesta vieja que llega tarde queda en el registro, pero no manda.
   if exists (select 1 from control.verificacion_negocio v
              where v.negocio_id = p_negocio and v.estado = 'activo' and v.consultado_en > v_consultado_en) then
@@ -1791,6 +1795,37 @@ begin
   end if;
   perform nucleo.cerrar_puerta();
   return v_postulacion.celular_enviado;
+end
+$function$
+;
+
+-- La dueña principal del negocio abierto corrige su identificador tributario mientras no envió ningún aviso a publicar (CV114), con el candado de las publicaciones. Repetirla con el mismo op_id no hace nada; con otro identificador, CV051. El identificador llega ya revisado con la regla del país.
+-- dueño: coddvisor_puertas_empleo; la ejecutan: coddvisor_app
+CREATE OR REPLACE FUNCTION empleo.corregir_identificador_tributario(p_op_id uuid, p_identificador text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+  v_tenant uuid := nucleo.tenant_actual();
+begin
+  perform empleo.revisar_contexto();
+  -- El mismo candado que publicar y anotar una consulta: no se cruzan.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('empleo.publicaciones|' || v_tenant::text, 0));
+  if empleo.operacion_hecha(p_op_id, 'corregir_identificador', v_tenant) then
+    if not exists (select 1 from nucleo.empresa e
+                   where e.tenant_id = v_tenant and e.estado = 'activo'
+                     and e.identificador_tributario = p_identificador) then
+      raise exception 'El op_id % ya se usó en otra operación', p_op_id using errcode = 'CV051';
+    end if;
+    return;
+  end if;
+  if exists (select 1 from empleo.publicacion_usada p where p.tenant_id = v_tenant) then
+    raise exception 'El negocio ya envió un aviso: su identificador no se corrige aquí' using errcode = 'CV114';
+  end if;
+  perform identidad.cambiar_identificador_tributario(p_identificador);
+  perform empleo.anotar_operacion(p_op_id, 'corregir_identificador', v_tenant);
 end
 $function$
 ;
@@ -3905,6 +3940,7 @@ begin
   -- RF-TAL-04: solo con el RUC activo y habido, según su última consulta.
   select v.situacion, v.es_persona_natural into v_ruc, v_persona_natural from control.verificacion_negocio v
     where v.negocio_id = v_tenant and v.estado = 'activo'
+      and v.consultado_en > empleo.ultima_correccion_del_identificador(v_tenant)
     order by v.consultado_en desc, v.id desc limit 1;
   if v_ruc is distinct from 'activo_y_habido' then
     raise exception 'El RUC del negocio no está activo y habido' using errcode = 'CV046',
@@ -5517,6 +5553,20 @@ begin
   end if;
   return v_postulacion;
 end
+$function$
+;
+
+-- Cuándo se corrigió por última vez el identificador del negocio, o -infinity. Una consulta anterior a esa hora era del identificador anterior.
+-- dueño: migrador; la ejecutan: coddvisor_puertas_empleo
+CREATE OR REPLACE FUNCTION empleo.ultima_correccion_del_identificador(p_negocio uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+  select coalesce(max(c.corregido_en), '-infinity'::timestamptz)
+    from control.correccion_del_identificador c
+   where c.negocio_id = p_negocio and c.estado = 'activo'
 $function$
 ;
 
