@@ -338,6 +338,46 @@ test("RF-TAL-02: con un negocio ya registrado, registrar otro deja la pestaña e
   await expect(suNegocio(page)).toContainText("La Tercera");
 });
 
+/** Vuelve a la pestaña, como quien salió a ver su señal o a otra pestaña. */
+const volverALaPestana = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+test("RF-TAL-02, RNF-SEG-01: si en otra pestaña entró otra cuenta, lo escrito por la primera no se registra en la de la segunda, y lo dice", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroQueSeQuedo));
+  await page.goto("/abrir-negocio");
+  await llenar(page, rucDePrueba(), "Negocio de la primera");
+  const otra = await page.context().newPage();
+  await entrarComo(otra, perfilDe(PERSONAS.registroQueEntro));
+
+  // Vuelve y toca antes de que la pestaña sepa quién mira, como con poca señal.
+  const envios: string[] = [];
+  page.on("request", (p) => {
+    if (p.method() === "POST" && p.url().endsWith("/api/negocios")) envios.push(p.url());
+  });
+  const quienMira = await retenerLaLectura(page, /\/api\/cuenta$/);
+  await volverALaPestana(page);
+  await quienMira.llego;
+  await enviar(page).click();
+  await expect(page.getByRole("button", { name: texto("talento.abrir.enviando") })).toBeVisible();
+  quienMira.soltar();
+
+  // La pantalla ya es de la segunda, no le muestra nada de la primera y le dice por qué.
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.otra_cuenta"));
+  await expect(campo(page, "ruc")).toHaveValue("");
+  await expect(vista(page)).toContainText(texto("talento.abrir.vista_nombre"));
+  await expect(enviar(page)).toBeEnabled();
+  expect(envios).toEqual([]);
+  expect((await api(otra, "/api/negocio")).estado, "la segunda sigue sin negocio").toBe(404);
+
+  // Y lo suyo, sí lo registra.
+  await llenar(page, rucDePrueba(), "Negocio de la segunda");
+  await expect(mensaje(page)).toHaveCount(0);
+  await enviar(page).click();
+  await expect(suNegocio(page)).toContainText("Negocio de la segunda");
+});
+
 /** El archivo de lo que se llena, que solo baja al abrir el registro. */
 const SU_ARCHIVO = /\/assets\/registro-de-negocio-[^/]+\.js$/;
 const titulo = (page: Page, clave = "talento.abrir.titulo") =>
@@ -518,6 +558,21 @@ test("RF-TAL-02, RF-TAL-27: sin conexión lo dice sin recargar, y lo ya escrito 
   await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
   await expect(campo(page, "distrito")).toHaveValue("Comas");
   await page.context().setOffline(false);
+  // Un wifi que pide entrar contesta con su propia página: tampoco es una respuesta, y no se toma por un registro.
+  const delWifi = page.waitForResponse((r) => r.headers()["x-del-wifi"] === "si");
+  await page.route("**/api/**", (ruta) =>
+    ruta.fulfill({
+      contentType: "text/html",
+      headers: { "x-del-wifi": "si" },
+      body: "<html>Acepte para navegar</html>",
+    }),
+  );
+  await enviar(page).click();
+  await delWifi;
+  await expect(enviar(page)).toBeEnabled();
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  await expect(campo(page, "distrito")).toHaveValue("Comas");
+  await page.unroute("**/api/**");
   await enviar(page).click();
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(suNegocio(page)).toContainText(NOMBRE);

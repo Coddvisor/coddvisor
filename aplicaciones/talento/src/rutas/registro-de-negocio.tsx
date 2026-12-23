@@ -5,9 +5,10 @@
 // pregunta: es la del país, y solo se elige si el país tiene varias. Si la
 // respuesta se pierde, no se sabe si quedó registrado y así se dice. Al tocar
 // otra vez, si el negocio ya quedó guardado, pasa a su cuenta, que lo muestra
-// como se guardó. Aquí va también corregir su RUC: lo hace la misma persona,
-// casi siempre recién registrada.
-import type { AbrirNegocio, MiNegocio } from "@coddvisor/identidad/contratos";
+// como se guardó. Lo escrito es de una cuenta: si en otra pestaña entró otra, no
+// se registra en la suya. Aquí va también corregir su RUC: lo hace la misma
+// persona, casi siempre recién registrada.
+import type { AbrirNegocio, CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Apartado,
@@ -29,7 +30,7 @@ import {
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useMemo, useState } from "react";
-import { operar, pedir, quedoSinSaberse, type Respuesta } from "../cliente.ts";
+import { operar, pedir, quedoSinSaberse, type Respuesta, SIN_RED } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { esElMismoRuc, esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
 
@@ -74,12 +75,20 @@ function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
   );
 }
 
-export function Registro() {
+/** Cada cuenta, su formulario, como en Mi perfil: si en otra pestaña entró otra, nada de la anterior queda en la pantalla. */
+export function Registro({ cuenta }: { readonly cuenta: CuentaActual }) {
+  const [primera] = useState(cuenta.id);
+  return <SuRegistro key={cuenta.id} cuenta={cuenta} entroOtra={cuenta.id !== primera} />;
+}
+
+function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: boolean }) {
   const router = useRouter();
   const { elegida, opciones } = useMemo(zonas, []);
   // El error de cada campo sale junto a él, también el que el servidor da para el RUC (R29); el resto, abajo.
   const [errores, setErrores] = useState<PorCampo>({});
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    entroOtra ? "talento.abrir.errores.otra_cuenta" : null,
+  );
   const [enviando, setEnviando] = useState(false);
   const [escrito, setEscrito] = useState<PorCampo>({});
 
@@ -114,7 +123,20 @@ export function Registro() {
       },
     };
     setEnviando(true);
-    let r: Respuesta<unknown> = await operar("abrir-negocio", "/api/negocios", { cuerpo });
+    const quien = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
+    const quienEs = quien.ok ? quien.datos?.id : undefined;
+    // En otra pestaña entró otra cuenta: esto no se registra en la suya. Se lee otra vez, sin nada de lo leído para la
+    // primera (como en al-volver.ts), y la pantalla pasa a ser de esa cuenta y lo dice.
+    if (quienEs && quienEs !== cuenta.id) {
+      router.clearCache();
+      await router.invalidate({ sync: true });
+      return setEnviando(false);
+    }
+    // Sin saber quién mira no se envía nada: ni sin conexión, ni si contestó otra cosa, como un wifi que pide entrar.
+    const noSeEnvio = quien.ok ? ({ ok: false, estado: 0, clave: SIN_RED } as const) : quien;
+    let r: Respuesta<unknown> = quienEs
+      ? await operar("abrir-negocio", "/api/negocios", { cuerpo })
+      : noSeEnvio;
     // Un 409 no dice de quién es el negocio que frena, y puede ser el suyo: se guardó en un intento anterior y no
     // le llegó la respuesta. Si lo es, ya está registrado. Si no se pudo preguntar, dice eso y no que es de otro.
     // Solo se sabe el RUC del negocio en que está: lo que falta para los demás está en las «Aclaraciones» de R36.

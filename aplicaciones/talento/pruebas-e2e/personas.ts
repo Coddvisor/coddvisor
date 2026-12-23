@@ -61,7 +61,13 @@ export const PERSONAS = {
   registroSinConexion: { correo: "duena-sin-conexion@example.com", nombre: "Dueña de Prueba" },
   registroMientrasBaja: { correo: "duena-mientras-baja@example.com", nombre: "Dueña de Prueba" },
   registroDelSegundo: { correo: "duena-de-dos-negocios@example.com", nombre: "Dueña de Prueba" },
-  // Las que abren el registro en Safari y con una conexión que se corta a la mitad.
+  // La que lo dejó escrito en un navegador compartido y la que entró después; y las que abren el registro en Safari y
+  // con una conexión que se corta a la mitad.
+  registroQueSeQuedo: { correo: "duena-que-dejo-escrito@example.com", nombre: "Dueña de Prueba" },
+  registroQueEntro: {
+    correo: "duena-que-entro-despues@example.com",
+    nombre: "Otra Dueña de Prueba",
+  },
   registroEnSafari: { correo: "duena-en-safari@example.com", nombre: "Dueña de Prueba" },
   registroAMedias: { correo: "duena-con-la-red-a-medias@example.com", nombre: "Dueña de Prueba" },
   // R12, T57: Mi perfil con el diseño de la maqueta.

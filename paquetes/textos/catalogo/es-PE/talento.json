@@ -94,6 +94,7 @@
   "talento.abrir.errores.obligatorio": "Complete este dato.",
   "talento.abrir.errores.faltan": "Faltan datos. Complete los campos marcados.",
   "talento.abrir.errores.sin_red": "No recibimos respuesta y no sabemos si su negocio se registró. Sus datos siguen aquí: toque otra vez cuando tenga señal.",
+  "talento.abrir.errores.otra_cuenta": "En este navegador entró otra cuenta, y lo que estaba escrito no se registró en ella. Si no es la suya, salga y entre con su cuenta.",
   "talento.cuenta.ir_a_avisos": "Mis avisos",
   "talento.unidades.hora": "Por hora",
   "talento.unidades.dia": "Por día",

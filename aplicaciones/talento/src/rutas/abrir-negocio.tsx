@@ -10,7 +10,14 @@ import { Cargando } from "../estados.tsx";
 import { cuentaOEntrar } from "./cuenta.tsx";
 import { raiz } from "./raiz.tsx";
 
-const DATOS = { lado: "ninguno", pestana: null, ancho: "comun", portada: true } as const;
+const DATOS = {
+  lado: "ninguno",
+  pestana: null,
+  ancho: "comun",
+  portada: true,
+  // Lo escrito no se pierde si solo cambió su negocio, y si entró otra cuenta lo dice el registro.
+  diceSiCambio: true,
+} as const;
 
 /** No depende de los datos: también está mientras cargan. */
 function PortadaDelRegistro() {
@@ -39,14 +46,17 @@ export const abrirNegocio = createRoute({
   // el error. Y al salir se olvida: quien vuelve con la sesión vencida entra antes de escribir, no al enviar.
   staleTime: Number.POSITIVE_INFINITY,
   gcTime: 0,
-  component: () => (
-    <>
-      <PortadaDelRegistro />
-      <Pagina ancho={DATOS.ancho}>
-        <Registro />
-      </Pagina>
-    </>
-  ),
+  component: function AbrirNegocio() {
+    const [cuenta] = abrirNegocio.useLoaderData();
+    return (
+      <>
+        <PortadaDelRegistro />
+        <Pagina ancho={DATOS.ancho}>
+          <Registro cuenta={cuenta} />
+        </Pagina>
+      </>
+    );
+  },
   pendingComponent: () => (
     <>
       <PortadaDelRegistro />
