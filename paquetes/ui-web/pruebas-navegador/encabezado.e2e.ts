@@ -1,5 +1,5 @@
 // El encabezado en un navegador (EX-08, EX-10, EX-18): sin faltas de axe en claro ni en oscuro, a 375 y a
-// 1280 px; «Volver» se toca en 48 px; en el teléfono las acciones van a todo el ancho y en la computadora
+// 1280 px; «Volver» se toca en sus 48 px, sin que el título le tape un borde; en el teléfono las acciones van a todo el ancho y en la computadora
 // junto al título; la portada es oscura también en el modo claro, y su franja muestra los siete tonos en
 // los dos modos (R36).
 import { expect, type Page, test } from "@playwright/test";
@@ -19,10 +19,32 @@ test("EX-18: sin faltas de axe, en claro y en oscuro, a 375 y a 1280", async ({ 
   }
 });
 
-test("EX-18: «Volver» se toca en 48 px", async ({ page }) => {
-  await abrir(page, TITULO, "Completo");
-  const volver = await page.getByRole("link", { name: "Volver a su cuenta" }).boundingBox();
-  expect(volver?.height).toBeGreaterThanOrEqual(48);
+test("EX-18: «Volver» se toca en sus 48 px, de borde a borde, también sobre el título de una portada", async ({
+  page,
+}) => {
+  for (const [historia, nombre, destino] of [
+    ["Completo", "Volver a su cuenta", "#cuenta"],
+    ["PortadaBaja", "Volver a los trabajos", "#trabajos"],
+  ] as const)
+    for (const ancho of [{ width: 320, height: 700 }, { width: 800, height: 700 }, ...ANCHOS]) {
+      await page.setViewportSize(ancho);
+      await abrir(page, TITULO, historia);
+      const caja = await page.getByRole("link", { name: nombre }).boundingBox();
+      if (!caja) throw new Error(`${historia}: «Volver» no se pinta`);
+      expect(caja.height).toBeGreaterThanOrEqual(48);
+      // Medir la caja no basta: el título podría estar encima. Se toca a 2 px de cada borde y en el medio.
+      for (const dy of [2, caja.height / 2, caja.height - 2]) {
+        await page.evaluate(() => {
+          window.location.hash = "";
+        });
+        await page.mouse.click(caja.x + caja.width / 2, caja.y + dy);
+        await expect
+          .poll(() => new URL(page.url()).hash, {
+            message: `${historia}, a ${ancho.width}, en ${dy} de ${caja.height}`,
+          })
+          .toBe(destino);
+      }
+    }
 });
 
 test("EX-08: en el teléfono las acciones van a todo el ancho; en la computadora, junto al título", async ({
@@ -116,6 +138,19 @@ test("EX-17, RF-TAL-19: al pie de la portada se ven los siete tonos de la franja
       }
       expect(vistos.size, donde).toBe(7);
     }
+});
+
+test("EX-18: con colores forzados, la franja de la portada se va entera, sin dejar sus líneas vacías", async ({
+  page,
+}) => {
+  const franja = page.locator("[data-portada] > [aria-hidden='true']");
+  for (const nombre of PORTADAS) {
+    await page.emulateMedia({ forcedColors: "none" });
+    await abrir(page, TITULO, nombre);
+    await expect(franja, nombre).toBeVisible();
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(franja, nombre).toBeHidden();
+  }
 });
 
 test("EX-08: la portada alta pone a un lado lo que explica la página solo en la computadora, y a 320 px nada se sale", async ({

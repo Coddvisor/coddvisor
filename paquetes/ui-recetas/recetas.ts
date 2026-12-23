@@ -1263,9 +1263,12 @@ export const encabezado = tv({
     franja: [
       "flex box-content h-(--line-brand-stripe)",
       "border-y-(length:--line-brand-stripe-gap) border-brand-stripe-line",
+      // Con colores forzados el navegador quita los siete tonos y dejaría solo las dos líneas.
+      "forced-colors:hidden",
     ],
-    // «Volver» es un botón discreto: aquí solo va su lugar.
-    volver: "-my-2",
+    // «Volver» es un botón discreto: aquí solo va su lugar. Queda por encima del título, que se le acerca y
+    // si no le taparía el borde de abajo de sus 48 px.
+    volver: "relative -my-2",
     fila: "flex flex-col gap-4 tablet:flex-row tablet:items-center tablet:justify-between",
     // La persona de la página: sus iniciales, si hay sitio, junto a qué página es (el h1, chico) y su nombre,
     // que lleva la letra del título.
