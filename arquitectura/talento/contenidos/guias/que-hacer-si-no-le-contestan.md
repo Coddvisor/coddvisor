@@ -68,7 +68,7 @@ Hágase estas preguntas:
 
 Si falla una, corríjala. Puede armar una versión nueva en [el CV sin cuenta](/herramientas/cv-sin-cuenta/).
 
-Haga un CV un poco distinto para cada oficio. Para reparto, ponga primero las zonas que conoce. Para atención de mesas, su trato con la gente y los turnos que puede.
+Haga un CV un poco distinto para cada oficio. Para reparto, agregue las zonas que conoce; en esa herramienta puede escribirlas en «Otra tarea, con sus palabras». Para atención de mesas, haga notar su trato con la gente y los turnos que puede.
 
 ## Paso 5. Si fue a una entrevista y no le llaman
 

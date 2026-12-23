@@ -64,7 +64,7 @@ Antes de escribir a un aviso que le deja dudas, [revise la oferta](/herramientas
 
 ### Día 4. Envíe
 
-Escriba de día y cambie en cada mensaje el puesto y el nombre del negocio. Envíe pocos y bien hechos: cinco mensajes revisados sirven más que treinta copiados a la carrera. Anote cada uno apenas lo mande.
+Escriba de día y cambie en cada mensaje el puesto y el nombre del negocio. Envíe pocos y bien hechos. Nuestro consejo: es mejor mandar cinco mensajes revisados que treinta copiados a la carrera. Anote cada uno apenas lo mande.
 
 ### Día 5. Salga a preguntar
 
@@ -76,11 +76,11 @@ Si le dicen que no, dé las gracias y pregunte si conviene volver otro mes.
 
 ### Día 6. Practique la entrevista
 
-Ensaye en voz alta quién es, qué sabe hacer y qué busca. Use [prepare su entrevista](/herramientas/prepare-su-entrevista/) o la guía [«hábleme de usted»](/talento/guias/hableme-de-usted-como-responder/). Si le pueden llamar, lea también [la entrevista por llamada, videollamada o audios](/talento/guias/entrevista-por-llamada-videollamada-o-audios/).
+Ensaye en voz alta quién es, qué sabe hacer y qué busca. Use la herramienta [Practique su entrevista](/herramientas/prepare-su-entrevista/) o la guía [«hábleme de usted»](/talento/guias/hableme-de-usted-como-responder/). Si le pueden llamar, lea también [la entrevista por llamada, videollamada o audios](/talento/guias/entrevista-por-llamada-videollamada-o-audios/).
 
 ### Día 7. Revise y descanse
 
-Mire su hoja de anotaciones. ¿A quién falta responder? ¿Qué oficio o qué zona le dio más respuestas? Cambie una sola cosa para la próxima semana. Después, descanse.
+Mire su hoja de anotaciones. ¿Quién todavía no le responde? ¿Qué oficio o qué zona le dio más respuestas? Cambie una sola cosa para la próxima semana. Después, descanse.
 
 ## Su hoja de anotaciones
 
@@ -111,7 +111,7 @@ Nuestro consejo es empezar con dos horas. Si tiene menos, haga una tarea de 30 m
 No la necesita para este plan. Basta un celular y un cuaderno.
 
 **¿Qué hago si pasa la semana y nadie responde?**
-Revise su mensaje y amplíe un poco la zona o el horario, si puede. Vea [qué hacer si no le contestan](/talento/guias/que-hacer-si-no-le-contestan/).
+Cambie una sola cosa por semana: primero revise su mensaje y, después, amplíe un poco la zona o el horario, si puede. Vea [qué hacer si no le contestan](/talento/guias/que-hacer-si-no-le-contestan/).
 
 ## Qué sigue
 

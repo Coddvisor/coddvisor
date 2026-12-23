@@ -33,6 +33,7 @@
   --color-brand-stripe-5: var(--brand-stripe-5);
   --color-brand-stripe-6: var(--brand-stripe-6);
   --color-brand-stripe-7: var(--brand-stripe-7);
+  --color-brand-stripe-line: var(--brand-stripe-line);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-card-highlight: var(--card-highlight);
@@ -106,6 +107,7 @@
   --spacing-aside-narrow: var(--size-aside-narrow);
   --spacing-check: var(--size-check);
   --spacing-column: var(--size-column);
+  --spacing-content-common: var(--size-content-common);
   --spacing-content-entry: var(--size-content-entry);
   --spacing-content-narrow: var(--size-content-narrow);
   --spacing-content-wide: var(--size-content-wide);
@@ -130,6 +132,7 @@
   --spacing-table-first: var(--size-table-first);
   --spacing-table-header: var(--size-table-header);
   --spacing-table-row: var(--size-table-row);
+  --spacing-tax-id-field: var(--size-tax-id-field);
   --spacing-tile-min: var(--size-tile-min);
   --spacing-topbar: var(--size-topbar);
   --spacing-touch: var(--size-touch);

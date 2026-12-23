@@ -89,7 +89,9 @@ describe("RF-TAL-01: la entrada la configura la aplicación que monta identidad"
     expect(sesion, cookies.join("\n")).toBeDefined();
     for (const c of cookies) {
       expect(c, c).not.toMatch(/talento/i);
-      expect(c.split("=")[0], c).toMatch(/^(__Host-coddvisor-gestion$|coddvisor-gestion\.)/);
+      expect(c.split("=")[0], c).toMatch(
+        /^(__Host-coddvisor-gestion$|__Host-coddvisor-gestion\.oauth_state$|coddvisor-gestion\.)/,
+      );
     }
   });
 

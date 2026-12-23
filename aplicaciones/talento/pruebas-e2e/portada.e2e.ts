@@ -1,0 +1,98 @@
+// La portada la pone cada página, no la raíz (RF-TAL-19, EX-08, EX-26, R36). Aquí se mira lo que pasa en el
+// camino, que no se ve abriendo cada ruta ya cargada (marco-en-todas-las-rutas.e2e.ts): mientras la lista del
+// inicio llega, si no llega, en una dirección que no existe, y al ir y volver entre una página con portada y
+// otra sin ella. En todo momento hay un solo título, una sola franja de siete tonos a la vista (al pie de la
+// portada o, si no hay portada, bajo la cabecera), y nada salta al llegar los datos.
+//
+// Falta un caso que aquí todavía no existe: ir de una página con portada a otra que también la tiene y demora.
+// Lo mide hoy la historia «AlSalirDeUnaPortada» (ui-web, marco.e2e.ts); se suma aquí con la segunda (R36, T11).
+import { texto } from "@coddvisor/textos";
+import { expect, type Page, test } from "@playwright/test";
+import { retenerLaLectura } from "./mientras-carga.ts";
+
+const LISTA = /\/api\/talento\/publico\/avisos(\?|$)/;
+const ANCHOS = [
+  { width: 375, height: 812 },
+  { width: 1280, height: 800 },
+] as const;
+
+/** Un solo título, una sola franja a la vista, y dónde está esa franja. */
+async function unTituloYUnaFranja(page: Page, donde: "portada" | "cabecera", cuando: string) {
+  await expect(page.getByRole("heading", { level: 1 }), `${cuando}: el título`).toHaveCount(1);
+  const franjas = page.locator(
+    ":is(header, [data-portada]) > [aria-hidden='true']:has(> span:nth-child(7)):visible",
+  );
+  await expect(franjas, `${cuando}: una sola franja`).toHaveCount(1);
+  await expect(
+    page.locator("[data-portada]"),
+    `${cuando}: la franja es de la ${donde}`,
+  ).toHaveCount(donde === "portada" ? 1 : 0);
+}
+
+test("RF-TAL-19, EX-08: mientras la lista llega, el inicio ya tiene su portada, y no se mueve al llegar", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    const lectura = await retenerLaLectura(page, LISTA);
+    await page.goto("/", { waitUntil: "commit" });
+    await lectura.llego;
+    await expect(page.getByText(texto("talento.cargando"))).toBeVisible();
+    await unTituloYUnaFranja(page, "portada", `cargando, a ${ancho.width}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      texto("talento.inicio.titulo"),
+    );
+    const antes = await page.locator("[data-portada]").boundingBox();
+    // Lo que carga va con los márgenes de la página, no pegado al borde.
+    const cargando = await page.getByText(texto("talento.cargando")).boundingBox();
+    const titulo = await page.getByRole("heading", { level: 1 }).boundingBox();
+    expect(cargando?.x).toBe(titulo?.x);
+
+    lectura.soltar();
+    await expect(page.getByText(texto("talento.cargando"))).toHaveCount(0);
+    await unTituloYUnaFranja(page, "portada", `cargado, a ${ancho.width}`);
+    expect(await page.locator("[data-portada]").boundingBox()).toEqual(antes);
+    await page.unroute(LISTA);
+  }
+});
+
+test("RF-TAL-19, EX-04: si la lista no llega, el inicio conserva su portada y lo dice debajo", async ({
+  page,
+}) => {
+  await page.route(LISTA, (ruta) => ruta.abort());
+  await page.goto("/");
+  await expect(page.getByText(texto("talento.publico.no_carga"))).toBeVisible();
+  await unTituloYUnaFranja(page, "portada", "sin la lista");
+});
+
+test("RF-TAL-19, EX-04: una dirección que no existe no tiene portada: su título y la franja de la cabecera", async ({
+  page,
+}) => {
+  await page.goto("/no-existe");
+  await expect(
+    page.getByRole("heading", { level: 1, name: texto("talento.no_existe.titulo") }),
+  ).toBeVisible();
+  await unTituloYUnaFranja(page, "cabecera", "no existe");
+});
+
+test("RF-TAL-19, EX-26: al ir y volver entre una página con portada y otra sin ella, la franja pasa de una a otra", async ({
+  page,
+}) => {
+  for (const ancho of ANCHOS) {
+    await page.setViewportSize(ancho);
+    await page.goto("/");
+    await unTituloYUnaFranja(page, "portada", "el inicio");
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: texto("talento.menu.para_negocios") })
+      .click();
+    await expect(page).toHaveURL(/\/para-negocios$/);
+    await unTituloYUnaFranja(page, "cabecera", "Para negocios");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await unTituloYUnaFranja(page, "portada", "de vuelta en el inicio");
+    await page.goForward();
+    await expect(page).toHaveURL(/\/para-negocios$/);
+    await unTituloYUnaFranja(page, "cabecera", "otra vez en Para negocios");
+  }
+});

@@ -80,8 +80,15 @@ describe("RF-NEG-01: el conteo del día cuenta solo entradas que ocurrieron", ()
     const vuelta = `${ORIGEN_DEL_SISTEMA}/api/auth/callback/google?code=${encodeURIComponent(google.codigoPara(p))}&state=${encodeURIComponent(state)}`;
     const primera = await sistema.handler(new Request(vuelta, { headers: { cookie: cookies } }));
     expect(primera.headers.get("location")).not.toContain("error=");
-    const segunda = await sistema.handler(new Request(vuelta, { headers: { cookie: cookies } }));
+    // Recargar, como un navegador: la primera vuelta quitó la cookie de la entrada (R32).
+    expect(
+      primera.headers
+        .getSetCookie()
+        .some((c) => c.startsWith("__Host-coddvisor-gestion.oauth_state=;")),
+    ).toBe(true);
+    const segunda = await sistema.handler(new Request(vuelta));
     expect(segunda.status).toBe(302);
+    expect(segunda.headers.get("location")).toContain("error=state_mismatch");
     // Una sola persona entró una sola vez.
     expect(await deHoy()).toEqual({ entro: 1 });
   });

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Dinero, dineroDesdeTexto, type Moneda, monedaDesdeCatalogo } from "@coddvisor/nucleo";
 import { assert, describe, it } from "vitest";
-import { formatearImporte, formatearNumero } from "../formato.ts";
+import { formatearImporte, formatearNumero, partesDelImporte } from "../formato.ts";
 import { type FormatoDePais, leerFormatoDePais } from "../formato-de-pais.ts";
 
 const aqui = import.meta.dirname;
@@ -113,6 +113,59 @@ describe("EX-19 y PL-04: el mismo formateador con Chile, sin cambiar una línea"
       formatearImporte(dinero("-1.5000", "PEN"), SOLES, CHILE, SIN_DATO),
       "PEN-1,50",
     );
+  });
+});
+
+describe("EX-08, EX-19: un importe en sus partes, para escribir grande solo la cifra", () => {
+  const enPartes = (d: Dinero, m: Moneda, f: FormatoDePais) =>
+    partesDelImporte(d, m, f).map((p) => [p.tipo, p.texto]);
+
+  it("EX-19: el símbolo, los enteros y los decimales van en el orden de su país, y el símbolo puede ir detrás", () => {
+    assert.deepEqual(enPartes(dinero("1300.0000", "PEN"), SOLES, PERU), [
+      ["simbolo", "S/"],
+      ["espacio", NBSP],
+      ["entero", "1,300"],
+      ["fraccion", ".00"],
+    ]);
+    assert.deepEqual(enPartes(dinero("1234567.0000", "CLP"), PESOS, CHILE), [
+      ["simbolo", "$"],
+      ["entero", "1.234.567"],
+    ]);
+    const DETRAS: FormatoDePais = {
+      ...CHILE,
+      importe: { positivo: `{numero}${NBSP}{simbolo}`, negativo: `-{numero}${NBSP}{simbolo}` },
+    };
+    assert.deepEqual(enPartes(dinero("-1234.5000", "USD"), DOLARES, DETRAS), [
+      ["signo", "-"],
+      ["entero", "1.234"],
+      ["fraccion", ",50"],
+      ["espacio", NBSP],
+      ["simbolo", "US$"],
+    ]);
+  });
+
+  it("EX-19: las partes juntas son el importe de siempre, con todo monto, moneda y país", () => {
+    for (const [texto, m] of [
+      ["1234567.8900", SOLES],
+      ["-1.0050", SOLES],
+      ["-0.0049", SOLES],
+      ["1.5000", DOLARES],
+      ["-1234.0000", PESOS],
+      ["1234.5000", moneda("KWD", 3)],
+    ] as const)
+      for (const f of [PERU, CHILE]) {
+        const d = dinero(texto, m.codigo);
+        assert.strictEqual(
+          partesDelImporte(d, m, f)
+            .map((p) => p.texto)
+            .join(""),
+          formatearImporte(d, m, f, SIN_DATO),
+        );
+      }
+  });
+
+  it("PL-04: un monto de otra moneda es un error de quien programa, también en partes", () => {
+    assert.throws(() => partesDelImporte(dinero("1.0000", "USD"), SOLES, PERU));
   });
 });
 

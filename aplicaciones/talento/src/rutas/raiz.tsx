@@ -7,10 +7,13 @@
 // negocio, lo que su papel le deja). La raíz lee la cuenta una vez y otra vez
 // cada vez que una página invalida lo leído: al abrir un negocio, aceptar una
 // invitación o salir. Si la cuenta no responde, se ve el menú de la visita.
+//
+// La portada no se arma aquí: la pone cada página con sus datos (R36). La cabecera la ve y le cede la
+// franja sola (Marco); mientras no hay portada (la página carga, falla o no existe), la franja es la de
+// la cabecera, y lo que se dice va en su Pagina (estados.tsx).
 import type { CuentaActual, MisPermisos } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
-  Encabezado,
   IconoBuscar,
   IconoEntrar,
   IconoEnviar,
@@ -199,19 +202,17 @@ function Disposicion() {
               ],
             }
       }
+      ancho={datos.ancho}
       alNavegar={alNavegar}
     >
       {datos.portada ? (
-        <Encabezado
-          portada
-          antetitulo={datos.portada.antetitulo ? texto(datos.portada.antetitulo) : undefined}
-          titulo={texto(datos.portada.titulo)}
-          bajada={texto(datos.portada.bajada)}
-        />
-      ) : null}
-      <Pagina ancho={datos.ancho}>
+        // La página pone su portada y, debajo, su Pagina.
         <Outlet />
-      </Pagina>
+      ) : (
+        <Pagina ancho={datos.ancho}>
+          <Outlet />
+        </Pagina>
+      )}
     </Marco>
   );
 }
