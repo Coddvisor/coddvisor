@@ -116,13 +116,17 @@ describe.each([
 });
 
 describe("RF-NEG-01: lo que decide el conteo", () => {
-  test("EX-04: cancelar quita el error y deja lo demás del regreso", async () => {
-    const e = await empezar("/entrar?volver=%2Fcaja#abajo");
+  test.each([
+    "/entrar?volver=%2Fcaja#abajo",
+    `${COMPLETO}?volver=%2Fcaja#abajo`,
+    "/entrar?q=a%20b&x&error_description=mia",
+  ])("EX-04: cancelar deja lo demás del regreso tal como llegó: %s", async (siFalla) => {
+    const e = await empezar(siFalla);
     const r = await volver(
       `error=access_denied&error_description=The+user+cancelled&state=${e.state}`,
       e.cookie,
     );
-    expect(r.headers.get("location")).toBe("/entrar?volver=%2Fcaja#abajo");
+    expect(r.headers.get("location")).toBe(siFalla);
     expect(await deHoy()).toEqual({ cancelo: 1 });
   });
 
@@ -136,6 +140,27 @@ describe("RF-NEG-01: lo que decide el conteo", () => {
     expect(r.cookieDeSesion).not.toBeNull();
     expect(r.ubicacion).toBe(bien);
     expect(await deHoy()).toEqual({ entro: 1 });
+  });
+});
+
+describe("RF-NEG-01: con la cookie de la entrada", () => {
+  test("RF-NEG-01: si el regreso ya traía escrito un error, vale el de esta vuelta", async () => {
+    const siFalla = "/entrar?error=access_denied";
+    const r = await entrar(sistema, google, perfil(), SISTEMA, { siFalla });
+    expect(r.ubicacion).toBe(`${siFalla}&error=sin_acceso`);
+    expect(await deHoy()).toEqual({ sin_acceso: 1 });
+  });
+
+  test("RF-NEG-01: una dirección sin state, con dos o que no existe no se cuenta, y la entrada sigue sirviendo", async () => {
+    const e = await empezar("/entrar");
+    const sinState = await volver("code=x", e.cookie);
+    expect(errorDe(sinState.headers.get("location"))).toBe("state_not_found");
+    expect((await volver(`code=x&state=${e.state}&state=otro`, e.cookie)).status).toBe(400);
+    const otra = `${ORIGEN_DEL_SISTEMA}/api/auth/otra/callback/google?code=x&state=${e.state}`;
+    await sistema.handler(new Request(otra, { headers: { cookie: e.cookie } }));
+    expect(await deHoy()).toEqual({});
+    await volver(`error=access_denied&state=${e.state}`, e.cookie);
+    expect(await deHoy()).toEqual({ cancelo: 1 });
   });
 });
 

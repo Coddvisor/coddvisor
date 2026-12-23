@@ -32,7 +32,11 @@ export interface EntradaDeLaAplicacion {
    * cookies de Better Auth; la de la entrada lleva además __Host- (R32).
    */
   readonly cookie: { readonly nombre: string; readonly prefijo: string };
-  /** Adónde vuelve un error de la entrada, con su código en ?error=. */
+  /**
+   * Adónde vuelve un error de la entrada, con su código en ?error=, si quien
+   * empezó a entrar no dijo otra ruta (la web siempre la dice) o si no se puede
+   * leer cuál dijo.
+   */
   readonly urlDeError: string;
   /** El nombre con que la app de códigos del equipo muestra esta aplicación. */
   readonly nombreParaLaAppDeCodigos: string;
@@ -59,7 +63,7 @@ export interface EntradaDeLaAplicacion {
   readonly diasDeLaCookie?: number;
   /** Verdadero si Google siempre pide elegir la cuenta. Si falta, falso. */
   readonly eligeLaCuenta?: boolean;
-  /** Verdadero si cancelar en Google vuelve a la entrada sin error. Si falta, falso. */
+  /** Verdadero si cancelar en Google vuelve adonde iba, sin el error. Si falta, falso. */
   readonly cancelarSinError?: boolean;
 }
 
@@ -123,6 +127,9 @@ const SIN_ENTRADA = new Set([
   "state_invalid",
   "please_restart_the_process",
 ]);
+
+/** Lo que Better Auth agrega al final de la consulta del regreso al cancelar. */
+const LO_QUE_AGREGA_CANCELAR = /[?&]error=access_denied(?:&error_description=[^&#]*)?(?=#|$)/;
 
 /** Lo que responde identidad.entrada_al_sistema. */
 type Entrada = "entra" | "sin_acceso" | "sin_negocio";
@@ -393,10 +400,12 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
    */
   const contar = async (respuesta: Response): Promise<void> => {
     const error = errorDeLaVuelta(respuesta);
-    // La de una pestaña vieja, una vencida o una cookie que no se puede abrir
-    // no son de Google: no se cuentan.
-    if (error !== null && SIN_ENTRADA.has(error)) return;
-    const resultado = nacioLaSesion(respuesta)
+    const entro = nacioLaSesion(respuesta);
+    // Ni entró ni volvió con un error: Better Auth no pudo leer la dirección
+    // (400) y la entrada sigue a medias. La de una pestaña vieja, una vencida o
+    // una cookie que no se puede abrir no son de Google. Nada de eso se cuenta.
+    if (!entro && (error === null || SIN_ENTRADA.has(error))) return;
+    const resultado = entro
       ? "entro"
       : error === "sin_acceso" || error === "sin_negocio"
         ? error
@@ -422,19 +431,14 @@ export function crearAutenticacion(o: OpcionesDeAutenticacion) {
     console.error(`${PREFIJO_DEL_REGISTRO} volver de Google: internal_server_error`);
   };
   /**
-   * Cancelar en Google no es un error: vuelve adonde iba sin él y sin lo que
-   * Google dijo de él, con lo demás de su regreso y tan completo como llegó.
+   * Cancelar en Google no es un error: vuelve adonde iba sin lo que se le agregó
+   * al final (el error y, si Google la manda, su descripción). Se corta del
+   * texto para dejar lo demás del regreso tal como llegó.
    */
   const sinError = (respuesta: Response): Response => {
-    const destino = destinoDe(respuesta);
-    destino.searchParams.delete("error");
-    destino.searchParams.delete("error_description");
-    const soloLaRuta = respuesta.headers.get("location")?.startsWith("/");
+    const destino = respuesta.headers.get("location") ?? "";
     const otra = new Response(null, respuesta);
-    otra.headers.set(
-      "location",
-      soloLaRuta ? `${destino.pathname}${destino.search}${destino.hash}` : destino.href,
-    );
+    otra.headers.set("location", destino.replace(LO_QUE_AGREGA_CANCELAR, ""));
     return otra;
   };
   const manejar = async (pedido: Request): Promise<Response> => {
