@@ -342,6 +342,79 @@ test("RF-TAL-02: con un negocio ya registrado, registrar otro deja la pestaña e
 const volverALaPestana = (page: Page) =>
   page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 
+/** El siguiente registro se guarda y su respuesta no llega: por la red, o por la base que se cortó después. */
+const seGuardaYNoResponde = (page: Page, comoTermina: (ruta: Route) => Promise<void>) =>
+  page.route(
+    "**/api/negocios",
+    async (ruta) => {
+      expect((await ruta.fetch()).status()).toBe(201);
+      await comoTermina(ruta);
+    },
+    { times: 1 },
+  );
+
+test("RF-TAL-02, EX-12: si la respuesta se pierde y sale a ver su señal, al volver pasa a su cuenta con lo guardado; si no se guardó, lo escrito sigue ahí", async ({
+  page,
+}) => {
+  await entrarComo(page, perfilDe(PERSONAS.registroAlVolver));
+  const clave = "identidad.errores.intente_de_nuevo";
+  const seCorto = {
+    status: 503,
+    contentType: "application/problem+json",
+    body: JSON.stringify({ type: "about:blank", title: clave, status: 503, clave }),
+  };
+  const casos = [
+    {
+      nombre: "La Primera",
+      dice: "talento.abrir.errores.sin_red",
+      termina: (r: Route) => r.abort(),
+    },
+    { nombre: "La Segunda", dice: clave, termina: (r: Route) => r.fulfill(seCorto) },
+  ];
+  for (const { nombre, dice, termina } of casos) {
+    await page.goto("/abrir-negocio");
+    await llenar(page, rucDePrueba(), nombre);
+    await seGuardaYNoResponde(page, termina);
+    await enviar(page).click();
+    await expect(mensaje(page)).toHaveText(texto(dice));
+
+    // Vuelve y sigue sin señal: nada cambia.
+    await page.context().setOffline(true);
+    const pregunta = page.waitForEvent("requestfailed", (p) => p.url().endsWith("/api/cuenta"));
+    await volverALaPestana(page);
+    await pregunta;
+    await expect(campo(page, "distrito")).toHaveValue("Comas");
+    await expect(mensaje(page)).toHaveText(texto(dice));
+
+    // Con señal, su sesión ya está en ese negocio: lo ve en su cuenta, sin tocar otra vez.
+    await page.context().setOffline(false);
+    await volverALaPestana(page);
+    await expect(page).toHaveURL(/\/cuenta$/);
+    await expect(suNegocio(page)).toContainText(nombre);
+  }
+
+  // Este no llegó a guardarse, y en otra pestaña eligió otro negocio suyo: su sesión cambió, y no es el que registra.
+  await page.goto("/abrir-negocio");
+  const ruc = rucDePrueba();
+  await llenar(page, ruc, "La Tercera");
+  await page.route("**/api/negocios", (ruta) => ruta.abort(), { times: 1 });
+  await enviar(page).click();
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  const { datos: suyos } = await api<{ negocios: { id: string; nombre: string }[] }>(
+    page,
+    "/api/negocios",
+  );
+  const negocioId = suyos.negocios.find((n) => n.nombre === "La Primera")?.id;
+  expect((await api(page, "/api/sesion/negocio", "POST", { negocioId })).estado).toBe(200);
+  const cualEs = page.waitForResponse((r) => r.url().endsWith("/api/negocio"));
+  await volverALaPestana(page);
+  await cualEs;
+  await expect(campo(page, "ruc")).toHaveValue(ruc);
+  await expect(vista(page)).toContainText("La Tercera");
+  await expect(mensaje(page)).toHaveText(texto("talento.abrir.errores.sin_red"));
+  await expect(page).toHaveURL(/\/abrir-negocio$/);
+});
+
 test("RF-TAL-02, RNF-SEG-01: si en otra pestaña entró otra cuenta, lo escrito por la primera no se registra en la de la segunda, y lo dice", async ({
   page,
 }) => {

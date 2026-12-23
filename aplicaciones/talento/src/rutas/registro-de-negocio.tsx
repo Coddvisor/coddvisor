@@ -4,10 +4,10 @@
 // verá quien busca trabajo, que cambia al escribir. La zona horaria no se
 // pregunta: es la del país, y solo se elige si el país tiene varias. Si la
 // respuesta se pierde, no se sabe si quedó registrado y así se dice. Al tocar
-// otra vez, si el negocio ya quedó guardado, pasa a su cuenta, que lo muestra
-// como se guardó. Lo escrito es de una cuenta: si en otra pestaña entró otra, no
-// se registra en la suya. Aquí va también corregir su RUC: lo hace la misma
-// persona, casi siempre recién registrada.
+// otra vez, o al volver a la pestaña, si el negocio ya quedó guardado pasa a su
+// cuenta, que lo muestra como se guardó. Lo escrito es de una cuenta: si en otra
+// pestaña entró otra, no se registra en la suya. Aquí va también corregir su
+// RUC: lo hace la misma persona, casi siempre recién registrada.
 import type { AbrirNegocio, CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
@@ -29,7 +29,7 @@ import {
   Titulo,
 } from "@coddvisor/ui-web";
 import { useRouter } from "@tanstack/react-router";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { operar, pedir, quedoSinSaberse, type Respuesta, SIN_RED } from "../cliente.ts";
 import { BotonALaPagina } from "../enlaces.ts";
 import { esElMismoRuc, esRucDePersona, paisDelCatalogo, prefijoDeEmpresa, zonas } from "../pais.ts";
@@ -75,6 +75,13 @@ function VistaPrevia({ ruc = "", razonSocial, distrito }: PorCampo) {
   );
 }
 
+/** El negocio en que está su sesión, y si es el de ese RUC: entonces ya quedó registrado en un intento anterior. */
+async function suNegocio(ruc: string) {
+  const r = await pedir<MiNegocio>("/api/negocio", { sinCache: true });
+  const esEse = r.ok && esElMismoRuc(ruc, r.datos?.empresa?.identificadorTributario ?? "");
+  return { r, esEse };
+}
+
 /** Cada cuenta, su formulario, como en Mi perfil: si en otra pestaña entró otra, nada de la anterior queda en la pantalla. */
 export function Registro({ cuenta }: { readonly cuenta: CuentaActual }) {
   const [primera] = useState(cuenta.id);
@@ -91,6 +98,20 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
   );
   const [enviando, setEnviando] = useState(false);
   const [escrito, setEscrito] = useState<PorCampo>({});
+  // El RUC de lo que se envió y no quedó registrado, o no se sabe, y en qué negocio estaba su sesión.
+  const [enviado, setEnviado] = useState<{ ruc: string; negocio: string | null } | null>(null);
+  const { negocioActivo } = cuenta;
+  // Al volver a la pestaña su sesión está en otro negocio: si es el que se envió, sí se había registrado.
+  useEffect(() => {
+    if (!enviado || enviado.negocio === negocioActivo) return;
+    let sigue = true;
+    void suNegocio(enviado.ruc).then(({ esEse }) => {
+      if (esEse && sigue) void router.navigate({ to: "/cuenta" });
+    });
+    return () => {
+      sigue = false;
+    };
+  }, [enviado, negocioActivo, router]);
 
   /** La vista previa sigue lo escrito, y lo que se corrige deja de decirse: el error de su campo y el de abajo. */
   function alEscribir(e: FormEvent<HTMLFormElement>) {
@@ -123,6 +144,7 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
       },
     };
     setEnviando(true);
+    setEnviado(null);
     const quien = await pedir<CuentaActual>("/api/cuenta", { sinCache: true });
     const quienEs = quien.ok ? quien.datos?.id : undefined;
     // En otra pestaña entró otra cuenta: esto no se registra en la suya. Se lee otra vez, sin nada de lo leído para la
@@ -141,10 +163,8 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
     // le llegó la respuesta. Si lo es, ya está registrado. Si no se pudo preguntar, dice eso y no que es de otro.
     // Solo se sabe el RUC del negocio en que está: lo que falta para los demás está en las «Aclaraciones» de R36.
     if (r.estado === 409) {
-      const suyo = await pedir<MiNegocio>("/api/negocio", { sinCache: true });
-      const esSuyo =
-        suyo.ok && esElMismoRuc(valor("ruc"), suyo.datos?.empresa?.identificadorTributario ?? "");
-      if (esSuyo || (!suyo.ok && suyo.estado !== 404)) r = suyo;
+      const suyo = await suNegocio(valor("ruc"));
+      if (suyo.esEse || (!suyo.r.ok && suyo.r.estado !== 404)) r = suyo.r;
     }
     if (r.ok) {
       // La sesión pasó al nuevo: si ya tenía otro negocio, lo leído de ese no vuelve a la vista (como en al-volver.ts).
@@ -154,6 +174,7 @@ function SuRegistro({ cuenta, entroOtra }: { cuenta: CuentaActual; entroOtra: bo
       return;
     }
     setEnviando(false);
+    setEnviado({ ruc: valor("ruc"), negocio: negocioActivo });
     if (r.estado === 401) await router.navigate({ to: "/entrar" });
     // El servidor revisó el RUC y no pasó: el error va junto al campo, para que la persona lo corrija sin buscar.
     else if (r.estado === 422 && r.detalle?.includes("ruc")) setErrores({ ruc: r.clave });
