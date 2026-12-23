@@ -3,6 +3,7 @@ export * from "./aviso.ts";
 export * from "./distrito.ts";
 export * from "./entrevista.ts";
 export * from "./equipo.ts";
+export * from "./escribanos.ts";
 export * from "./frases.ts";
 export * from "./identificador.ts";
 export * from "./mensaje.ts";
