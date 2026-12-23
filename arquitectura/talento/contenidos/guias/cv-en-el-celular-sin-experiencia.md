@@ -9,7 +9,7 @@ busca:
   - como enviar mi cv por whatsapp en pdf
 publico: persona
 ruta: /talento/guias/cv-en-el-celular-sin-experiencia/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: 2026-12-15
 cierto_hasta: 2027-06-30, o antes si cambian los pasos de WhatsApp o de Documentos de Google, o salen nuevas alertas sobre ofertas falsas
@@ -193,7 +193,7 @@ Los menús cambian según la versión de WhatsApp. Si no encuentra «Documento»
 
 **¿Pongo foto?** No hace falta. En la entrevista le van a conocer en persona.
 
-**¿Qué hago si no tengo correo?** Puede postular por WhatsApp sin correo. Para Documentos de Google y para muchos trámites sí conviene crear uno.
+**¿Qué hago si no tengo correo?** Puede postular por WhatsApp sin correo. Documentos de Google sí pide una cuenta de Google (Gmail), y para muchos trámites conviene tener correo.
 
 **¿Y si el aviso me pide dinero o fotos del DNI?** No siga y no envíe nada. El Ministerio de Trabajo advierte que una oferta legítima no exige pagos. La autoridad de datos personales pide no dar datos por enlaces desconocidos.
 

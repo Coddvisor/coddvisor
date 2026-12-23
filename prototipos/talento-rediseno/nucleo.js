@@ -215,6 +215,8 @@
       rol: 'visita', tema: 'claro', vista: 'compu', bienvenida: true, despues: '',
       avisos: copia(D.avisos), guardados: copia(D.guardados), postulaciones: copia(D.postulaciones), postulantes: copia(D.postulantes),
       persona: copia(D.persona), alertas: copia(D.alertas), plan: D.planActual, usadas: D.publicacionesUsadas,
+      // R29: el RUC que Rosa tiene registrado, cuántos negocios registró su cuenta y si su negocio es recién registrado (sin avisos enviados).
+      ruc: C.neg(D.negocioSesion).numeroRuc, negociosAbiertos: D.negociosPorCuenta.abiertos, recien: false,
       equipo: copia(D.equipo), pagos: copia(D.pagos), miGente: copia(D.miGente), sedes: copia(D.sedes),
       notas: {}, etiquetas: {}, chatsQ: {}, leidas: {}, hecho: {}, sigue: [],
       sel: 'a1', selQ: null, bandeja: 'lista', pestanaQ: 'nuevo', elegidosQ: [], filtroP: 'abiertas', filtroGente: 'todos', calc: 5,
@@ -250,6 +252,8 @@
     publicar: { roles: ['negocio'], t: 'Publicar un aviso' },
     'mi-gente': { roles: ['negocio'], t: 'Mi gente' },
     'mi-negocio': { roles: ['negocio'], t: 'Mi negocio' },
+    'abrir-negocio': { roles: ['negocio'], t: 'Registrar mi negocio' },
+    'corregir-ruc': { roles: ['negocio'], t: 'Corregir mi RUC' },
     locales: { roles: ['negocio'], t: 'Sus locales' },
     planes: { roles: ['negocio'], t: 'Planes y pagos' },
     equipo: { roles: ['negocio'], t: 'Equipo' },
@@ -300,7 +304,7 @@
     },
   };
   const navEquipo = (items) => items.filter(([d]) => d.startsWith('!') || C.equipoPuede(d));
-  const PADRE = { cv: { visita: 'avisos', persona: 'avisos' }, publicar: { negocio: 'mis-avisos' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
+  const PADRE = { cv: { visita: 'avisos', persona: 'avisos' }, publicar: { negocio: 'mis-avisos' }, 'abrir-negocio': { negocio: 'mi-negocio' }, 'corregir-ruc': { negocio: 'mi-negocio' }, negocio: { persona: 'avisos', visita: 'avisos' }, aviso: { persona: 'avisos', visita: 'avisos', negocio: 'mis-avisos' }, postulacion: { persona: 'postulaciones' } };
   function activo(item, ruta) {
     if (item.startsWith('!')) return false;
     const d = C.leer(item);
@@ -380,14 +384,20 @@
       <div class="prueba__fin">
         <button class="btn btn-3" data-accion="pantallas" aria-haspopup="menu">${C.ic('pantallas')}<span class="prueba__texto">Pantallas</span></button>
         <button class="btn btn-3" data-accion="notas" title="Qué mejora, qué es nuevo y qué falta decidir en esta pantalla">${C.ic('nota')}<span class="prueba__texto">Notas</span></button>
-        <button class="btn-ico" data-accion="tema" aria-label="${E.tema === 'oscuro' ? 'Pasar a claro' : 'Pasar a oscuro'}" title="${E.tema === 'oscuro' ? 'Claro' : 'Oscuro'}">${C.ic(E.tema === 'oscuro' ? 'sol' : 'luna')}</button>
+        <button class="btn-ico" data-accion="tema" aria-label="${C.temaVisto() === 'oscuro' ? 'Pasar a claro' : 'Pasar a oscuro'}" title="${C.temaVisto() === 'oscuro' ? 'Claro' : 'Oscuro'}">${C.ic(C.temaVisto() === 'oscuro' ? 'sol' : 'luna')}</button>
         <button class="btn-ico" data-accion="reiniciar" aria-label="Empezar de cero" title="Empezar de cero">${C.ic('deshacer')}</button>
       </div>`;
   }
+  // El modo que se ve: el elegido o, con «Igual que mi dispositivo», el del equipo (RF-TAL-43).
+  const equipoOscuro = matchMedia('(prefers-color-scheme: dark)');
+  C.temaVisto = () => (E.tema === 'dispositivo' ? (equipoOscuro.matches ? 'oscuro' : 'claro') : E.tema);
+  equipoOscuro.addEventListener('change', () => { if (E.tema === 'dispositivo') { aplicar(); C.render(); } });
   function aplicar() {
-    document.documentElement.dataset.tema = E.tema;
+    document.documentElement.dataset.tema = C.temaVisto();
     document.body.classList.toggle('ver-celular', E.vista === 'cel');
   }
+
+  C.ponerTema = (tema) => { E.tema = tema; aplicar(); C.render(); };
 
   // ---------- Pintar ----------
   let rutaAnterior = '';
@@ -548,7 +558,7 @@
       if (campo === 'rol') { C.cerrarTodo(); C.ir(INICIO[valor]); return; }
       C.render();
     },
-    tema: () => { E.tema = E.tema === 'oscuro' ? 'claro' : 'oscuro'; aplicar(); C.render(); },
+    tema: () => C.ponerTema(C.temaVisto() === 'oscuro' ? 'claro' : 'oscuro'),
     reiniciar: () => C.abrirDialogo({
       titulo: '¿Empezar de cero?', fuera: true,
       cuerpo: '<p>Se borra lo que cambió en la maqueta: postulaciones, avisos publicados, notas y ajustes. Vuelve a los datos de ejemplo.</p>',
@@ -577,7 +587,10 @@
         { t: 'Inicio', ic: 'casa', ir: 'panel' }, { t: 'Mis avisos', ic: 'maletin', ir: 'mis-avisos' },
         { t: 'Postulantes', ic: 'bandeja', ir: 'postulantes-a1' }, { t: 'Un aviso pausado por el RUC', ic: 'alerta', accion: 'ver-pausado' }, { t: 'Publicar un aviso', ic: 'mas', ir: 'publicar' },
         { t: 'El cartel para la puerta', ic: 'qr', accion: 'cartel', datos: 'data-id="a1"' }, { t: 'Mi gente', ic: 'libro', ir: 'mi-gente' },
-        { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' }, { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
+        { t: 'Mi negocio', ic: 'tienda', ir: 'mi-negocio' },
+        { t: 'Registrar mi negocio', ic: 'tienda', ir: 'abrir-negocio' }, { t: 'Registrar con el tope de negocios', ic: 'alerta', accion: 'ver-tope-negocios' },
+        { t: 'Corregir mi RUC', ic: 'nota', accion: 'ver-corregir-ruc' }, { t: 'Publicar con un RUC que no figura', ic: 'alerta', accion: 'ver-ruc-no-figura' },
+        { t: 'Sus locales', ic: 'pin', ir: 'locales' }, { t: 'Planes y pagos', ic: 'moneda', ir: 'planes' }, { t: 'Equipo', ic: 'usuarios', ir: 'equipo' },
       ]) + '<hr>' + g('El equipo de Coddvisor', [
         { t: 'Cifras', ic: 'grafico', ir: 'cifras' }, { t: 'Negocios', ic: 'escudo', ir: 'verificacion' },
         { t: 'La cola', ic: 'bandeja', ir: 'cola' }, { t: 'Quién lo ve', ic: 'usuarios', ir: 'quienes' },
@@ -618,12 +631,12 @@
 
   // ---------- Buscar (Ctrl K) ----------
   function itemsPaleta() {
-    const pant = Object.entries(R).filter(([k, r]) => r.roles.includes(E.rol) && !r.p && (E.rol !== 'equipo' || k === 'no-existe' || C.equipoPuede(k))).map(([k, r]) => ({ t: r.t, d: 'Pantalla', ic: 'pantallas', ir: k }));
+    const pant = Object.entries(R).filter(([k, r]) => r.roles.includes(E.rol) && !r.p && (k !== 'corregir-ruc' || C.sePuedeCorregir()) && (E.rol !== 'equipo' || k === 'no-existe' || C.equipoPuede(k))).map(([k, r]) => ({ t: r.t, d: 'Pantalla', ic: 'pantallas', ir: k }));
     if (E.rol === 'equipo') return pant.filter((x) => x.ir !== 'no-existe');
     if (E.rol === 'negocio') {
       return [...pant,
         ...E.postulantes.map((q) => ({ t: q.nombre, d: `Postulante, ${q.distrito}`, ic: 'usuario', fn: () => { E.selQ = q.id; E.pestanaQ = 'todos'; C.ir('postulantes-a1'); } })),
-        ...E.avisos.filter((a) => a.negocio === D.negocioSesion).map((a) => ({ t: a.puesto, d: 'Su aviso', ic: 'maletin', ir: 'postulantes-' + a.id }))];
+        ...C.misAvisos().map((a) => ({ t: a.puesto, d: 'Su aviso', ic: 'maletin', ir: 'postulantes-' + a.id }))];
     }
     return [...pant,
       ...E.avisos.filter((a) => !a.estado).map((a) => ({ t: a.puesto, d: `Aviso, ${C.donde(C.lugar(a))}`, ic: 'maletin', ir: 'aviso-' + a.id })),

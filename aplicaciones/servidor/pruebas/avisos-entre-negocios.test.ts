@@ -1,6 +1,7 @@
 // Revisión adversaria de R2 (ola 5): una prueba que falla por cada fuga
 // demostrada. Los ayudantes son copia de avisos.test.ts.
 
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
@@ -265,6 +266,7 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
       body: JSON.stringify({ opId: crypto.randomUUID() }),
     });
     // El equipo aprueba el primer aviso de B, que se ve normal.
+    await consultar(MIRAR_RAZONES_SOCIALES);
     const equipo = await personaDelEquipo();
     const { casos } = (await (await equipo.pedir("/api/equipo/talento/revisiones")).json()) as {
       casos: { id: string }[];
@@ -295,12 +297,13 @@ describe("empleo: lo de un negocio no pasa a otro", () => {
     // Mientras tanto, el negocio cierra el aviso en revisión y escribe otro.
     const cerrar = await g.n.pedir(`/api/talento/avisos/${id}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "en_revision" }),
     });
     expect(cerrar.status).toBe(200);
     const otro = await guardar(g, [opcion()], "Puesto que el equipo nunca leyó");
 
     // El equipo aprueba lo que leyó.
+    await consultar(MIRAR_RAZONES_SOCIALES);
     const aprobada = await equipo.pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
       method: "POST",
       body: JSON.stringify({ decision: "aprobar" }),

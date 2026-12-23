@@ -6,7 +6,13 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { assert, describe, it } from "vitest";
 import { aplicarMigraciones, migracionesDe } from "../publico.ts";
-import { baseMigrada, baseVacia, crearMigrador, MIGRADOR } from "./apoyo.ts";
+import {
+  baseMigrada,
+  baseVacia,
+  crearMigrador,
+  MIGRADOR,
+  MIRAR_RAZONES_SOCIALES,
+} from "./apoyo.ts";
 import {
   type Equipo,
   enEquipo,
@@ -68,6 +74,7 @@ async function aLaCola(
 
 /** El equipo aprueba el caso. Si la base lo frena, devuelve su código y no sale nada. */
 async function aprobar(db: PGlite, t: Equipo, revision: string): Promise<string | null> {
+  await db.exec(MIRAR_RAZONES_SOCIALES);
   try {
     await enEquipo(db, t, () =>
       db.query("select empleo.resolver_revision($1, true, null)", [revision]),

@@ -70,8 +70,10 @@ persona se la reconoce por el identificador que le da Google, nunca por su
 correo. Con Talento cerrado, la cuenta nace solo si hay un alta permitida
 vigente a esa fecha; con Talento abierto, nace sin ella (RF-TAL-33; cambio del
 17-dic-2026, a aprobar por la fundadora). En los dos casos el correo viene
-verificado por Google. La verificación de entrada se usa una vez
-y vence. Después de entrar, el regreso solo va al origen de Talento. No se
+verificado por Google. Una vuelta de Google abre una sola sesión, y la entrada
+vence a los 10 minutos. (Cambio del 23-dic-2026, R32, a aprobar
+por FA en su solicitud: antes decía «la verificación de entrada se usa una vez y vence».)
+Después de entrar, el regreso solo va al origen de Talento. No se
 guardan los tokens de Google, se piden solo el identificador, el correo y el
 perfil, y la sesión se guarda resumida. La cookie de la sesión es solo del
 dominio de Talento: HttpOnly, Secure, SameSite Lax, con Path en la raíz y sin
@@ -81,12 +83,13 @@ cambiarlos: ni Talento ni el sistema, que comparten la cuenta, tienen una
 puerta para editarlos. (Cambio del 20-dic-2026, a aprobar por la fundadora:
 antes, la regla no lo decía, y la ruta de la librería de cuentas que los
 cambia seguía abierta.)
-Lo que deja empezar a entrar no dura en la base más que la entrada. Empezar a
-entrar tiene su propio tope por conexión, y una IPv6 cuenta por su red /64:
-pasado el tope, la base no guarda nada. Unir otra cuenta de Google no existe.
-(Cambio del 22-dic-2026, R32, a aprobar: antes, la verificación de entrada
-quedaba en la base para siempre, y solo el freno general acotaba cuántas veces
-se empezaba a entrar.)
+Empezar a entrar no escribe en la base: la verificación de entrada viaja
+cifrada en una cookie del navegador que vence con ella. Empezar a entrar tiene
+su propio tope, 30 veces por minuto por conexión, y una IPv6 cuenta por su red
+/64. Unir otra cuenta de Google no existe. (Cambio del 22-dic-2026, R32,
+aprobado por FA el 22-dic-2026: antes, la verificación de entrada quedaba en la
+base para siempre, y solo el freno general acotaba cuántas veces se empezaba a
+entrar.)
 
 **De fábrica.** Nada: es igual para toda persona.
 
@@ -100,11 +103,15 @@ se empezaba a entrar.)
   identificador de Google, entonces no se une a ella.
 - Dado Talento cerrado y sin un alta permitida vigente a la fecha, o un correo
   que no viene verificado, cuando la persona entra, entonces no nace la cuenta.
-- Dado una verificación de entrada ya usada o vencida, cuando se presenta otra
-  vez, entonces no abre la sesión.
-- Dado una entrada que empezó y no terminó, o que ya se usó, cuando pasa el
-  rato que sigue a su vencimiento, entonces la base no guarda nada de ella; y
-  quien vuelve de Google antes de que venza termina de entrar.
+- Dado una vuelta de Google que ya entró, cuando la misma vuelta se presenta
+  otra vez, con el navegador o con la cookie copiada, entonces no abre otra
+  sesión. (Cambio del 22-dic-2026, R32, aprobado por FA el 23-dic-2026: antes
+  decía «una verificación de entrada ya usada».)
+- Dado una entrada que empezó hace más de 10 minutos, cuando la persona vuelve
+  de Google, entonces no abre la sesión.
+- Dado una entrada que empezó, termine o no, entonces la base no guarda ninguna
+  verificación de ella; y quien vuelve de Google antes de que venza termina de
+  entrar.
 - Dado una conexión que ya empezó a entrar tantas veces como su tope, cuando
   empieza otra vez, entonces la persona lee que hay demasiados intentos y
   cuánto esperar, y la base no guarda nada; desde otra conexión se entra como
@@ -193,6 +200,10 @@ del país.
   pantalla para elegirlo, y nunca se elige uno donde ya no trabaja. (Cambio del
   17-dic-2026: antes, la sesión nueva nacía sin
   negocio y la cuenta ofrecía registrarlo otra vez.)
+- Dado quien acaba de entrar y trabaja en un solo negocio, cuando lo primero
+  que abre es el enlace de algo de su negocio (una postulación, un aviso, sus
+  avisos o su equipo), entonces lo ve, responda o no antes su cuenta. (Cambio
+  del 23-dic-2026: antes, si su cuenta tardaba, leía que no existe.)
 - Dado quien trabaja en dos o más negocios y todavía no eligió, cuando va a lo
   de su negocio, entonces ve la lista con el nombre y su rol en cada uno, el
   último que usó primero, y ve y cambia solo lo del que elige. Buscar trabajo
@@ -632,6 +643,10 @@ ve el celular después de la entrevista (24).
   el celular en ese momento.
 - Dado que el negocio ve el celular, entonces queda anotado, y la persona ve en
   Mis postulaciones cuándo lo vio.
+- Dado un aviso que cambia de local, cuando ya tenía una entrevista, entonces
+  la entrevista sigue en el suyo.
+- Dado un aviso pausado por el RUC, cuando el negocio lo cierra, entonces no
+  recibe el celular.
 
 ## RF-TAL-12 Me interesa, Para la próxima y Esta vez no
 
@@ -757,7 +772,9 @@ la clase de cada prefijo del RUC, con su fuente.
 - Dado una entrevista aceptada, cuando la persona la cancela, entonces el
   negocio lo ve en la línea de tiempo.
 - Dado una entrevista propuesta, cuando la persona la lee, entonces ve su
-  modalidad antes de aceptar; en el local, el lugar es el local del aviso.
+  modalidad antes de aceptar; en el local, el lugar es el local que tenía el
+  aviso cuando el negocio la propuso. (Cambio del 22-dic-2026, R8: antes, el
+  del aviso, que podía cambiar después.)
 - Dado un negocio que canceló 2 entrevistas aceptadas en 30 días, cuando
   cancela la tercera, entonces entra en la cola del equipo.
 - Dado un negocio con RUC de persona natural, cuando propone la primera
@@ -2480,3 +2497,111 @@ esté en oscuro.
   revisión de accesibilidad no encuentra faltas.
 
 (Escrito el 23-dic-2026 con R35, según la maqueta de «Mi cuenta».)
+
+## RF-TAL-46 Avisos por correo
+
+Ola: 5
+
+**La regla.** Talento avisa por correo tres cosas y ninguna más: al equipo de
+Coddvisor, que hay casos en su cola; a cada integrante que revisa postulantes en
+un local, que alguien espera su respuesta; y, de la entrevista, a la persona
+cuando se la proponen o se la cancelan, y a quien revisa en ese local cuando la
+persona la acepta o la cancela. El correo dice que hay algo y manda a entrar. Ni
+el asunto ni el texto llevan un nombre, un puesto, un negocio, un local, un día,
+una hora, un motivo o una cantidad, y no llevan enlaces ni nada que cuente quién
+lo abrió. Va solo a la dirección de la cuenta. Justo antes de enviar se mira
+otra vez: si ya no hace falta, o si quien lo recibe ya no puede ver lo que
+avisa, no sale. Los de las postulaciones se agrupan: uno por persona y negocio
+hasta que pase el plazo entre dos correos. Los de la cola, uno hasta que alguien
+del equipo la abra o pase el plazo; un reporte grave no espera, una vez por
+caso. Si la persona retira su postulación, bloquea al negocio o pide el olvido,
+al negocio no le sale ningún correo en ninguno de los tres casos, para que no
+deduzca cuál fue. Los de postulaciones salen dentro de las horas del día, en el
+huso del local; los de la entrevista, a cualquier hora, y los de quien busca
+trabajo, con un tope en 24 horas y otro más bajo por negocio. Cada persona apaga
+cada clase en «Mi cuenta» o con la baja de un toque, sin entrar, y vale desde
+ese momento. A una dirección que no existe, o cuyo dueño marcó el correo como no
+deseado, no se le escribe más, y «Mi cuenta» se lo dice. El otro lado nunca sabe
+si a alguien le llegan los correos. Repetir un pedido o un trabajo no manda dos
+correos. Lo que la persona hizo nunca espera al correo ni falla por él: si el
+proveedor no responde, se reintenta hasta un plazo y después se da por no
+enviado. Restaurar una copia no manda correos viejos ni vuelve a prender lo que
+alguien apagó después de ella. Sin proveedor configurado no sale ni se junta
+nada. Antes del primer correo, el proveedor está en la lista de quién recibe
+datos (RNF-PRI-03), en el inventario (RNF-PRI-06) y en el aviso de privacidad
+(RF-TAL-34). (Escrito el 22-dic-2026 con R37, a aprobar.)
+
+**De fábrica.** Propuesto, a aprobar con R37. Con fecha, en la política de
+empleo: las horas entre dos correos agrupados (24), las horas del día en que
+salen los de postulaciones (de 8:00 a 20:00), los correos de entrevista a quien
+busca trabajo en 24 horas (5) y los que de ellos puede causar un mismo negocio
+(3), las horas de reintentos (20, siempre menos de lo que el proveedor recuerda
+un correo repetido) y los días que se guarda lo anotado de cada envío (30). Los
+del equipo salen de 8:00 a 20:00 en un huso que también es un dato, salvo un
+reporte grave (gravedad 2 o más), que sale a cualquier hora y a lo sumo uno por
+hora. Los del equipo y los del negocio vienen prendidos; los de quien
+busca trabajo, apagados hasta que los pida. Los textos, en el catálogo del país.
+
+**Casos que cubre su prueba:**
+
+- Dado un caso que entra a la cola, entonces recibe un correo cada persona del
+  equipo que hoy puede ver la cola, y nadie más.
+- Dado tres casos más antes de que alguien abra la cola y dentro del plazo,
+  entonces no sale otro.
+- Dado un reporte de posible trata de noche, con otro igual de grave ya avisado
+  y sin atender, entonces sale su correo sin esperar a la mañana; otro reporte
+  del mismo caso no manda otro.
+- Dado una postulación nueva, entonces recibe un correo quien revisa postulantes
+  en el local del aviso; no lo reciben quien revisa en otro local, quien solo
+  publica ni quien está suspendido.
+- Dado nueve postulaciones más dentro del plazo, entonces no sale otro correo;
+  pasado el plazo sale uno, solo si queda por responder alguna que llegó
+  después del último.
+- Dado una postulación que llega fuera de las horas del día del local, entonces
+  el correo sale al empezar esas horas en el huso del local, no en el del
+  servidor.
+- Dado una entrevista propuesta de noche, entonces el correo de la persona no
+  espera a la mañana.
+- Dado una entrevista propuesta y cancelada antes de que salga el correo,
+  entonces no sale ninguno; cancelada después, sale otro.
+- Dado una entrevista que la persona acepta o cancela, entonces recibe un correo
+  quien revisa en ese local.
+- Dado una entrevista que cancela Coddvisor al retirar el aviso, o el negocio al
+  responderle a la persona, entonces recibe un correo la persona.
+- Dado una persona con una entrevista aceptada que retira su postulación,
+  bloquea al negocio o pide el olvido, entonces en los tres casos el negocio no
+  recibe ningún correo.
+- Dado un negocio que propone y cancela hasta su tope, cuando otro negocio le
+  propone una entrevista a la misma persona, entonces ese correo sí sale.
+- Dado una persona que ya recibió los correos de entrevista de su tope, cuando
+  le proponen otra, entonces no sale el correo y la entrevista queda igual.
+- Dado una postulación que el negocio ya respondió, que la persona retiró, de
+  una persona que bloqueó al negocio, o de un aviso que se cerró, venció o fue
+  retirado y ya no espera respuesta, entonces el correo que estaba por salir no
+  sale.
+- Dado un integrante que postuló a un aviso de su negocio, entonces no recibe un
+  correo por su propia postulación.
+- Dado nombres, puestos, negocios, locales, fechas y motivos puestos a
+  propósito, entonces ninguno aparece en el asunto ni en el texto de ningún
+  correo, y ningún correo lleva enlaces, imágenes de fuera ni píxeles.
+- Dado una persona que busca trabajo y no pidió los correos, entonces no recibe
+  ninguno.
+- Dado una persona que apaga una clase con un correo por salir, entonces no
+  sale, y las otras clases siguen.
+- Dado la baja de un toque, entonces apaga sin entrar; y un programa que solo
+  abre su dirección no apaga nada.
+- Dado un rebote definitivo o una queja, entonces no se le escribe más a esa
+  dirección, «Mi cuenta» lo dice y el otro lado no lo ve en ninguna parte; dado
+  un rebote pasajero, se le sigue escribiendo.
+- Dado un aviso de rebote sin la firma del proveedor, entonces no cambia nada.
+- Dado el mismo pedido con el mismo número de operación, o dos trabajos a la
+  vez, entonces sale un solo correo.
+- Dado un proveedor que no responde, cuando la persona postula, entonces la
+  postulación queda y el correo espera; al volver sale a lo sumo uno por
+  persona, clase y negocio, y pasado el plazo se da por no enviado.
+- Dado que no hay proveedor configurado, entonces todo funciona igual, y al
+  configurarlo no sale ningún aviso de antes.
+- Dado una copia restaurada con correos por salir, entonces no sale ninguno, y
+  quien se dio de baja o rebotó después de esa copia sigue sin recibir.
+- Dado una persona olvidada con un correo por salir, entonces no sale, y no
+  queda nada suyo de estos avisos.

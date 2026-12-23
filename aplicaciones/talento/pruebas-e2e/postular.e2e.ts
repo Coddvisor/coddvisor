@@ -43,17 +43,25 @@ async function alServidor(ruta: string, cuerpo: unknown): Promise<unknown> {
   return r.json();
 }
 
-/** Entra con el Google falso: vuelve al servidor con un código de un solo uso. */
-async function entrarComo(page: Page, perfil: Perfil) {
+/** El Google falso: vuelve al servidor con un código de un solo uso de esa persona, o con que canceló. */
+async function googleResponde(page: Page, perfil: Perfil | "cancela") {
   await page.unroute("https://accounts.google.com/**");
   await page.route("https://accounts.google.com/**", async (ruta) => {
     const pedido = new URL(ruta.request().url());
-    const { codigo } = (await alServidor("/__prueba/codigo", perfil)) as { codigo: string };
     const vuelta = new URL(pedido.searchParams.get("redirect_uri") ?? "");
-    vuelta.searchParams.set("code", codigo);
+    if (perfil === "cancela") vuelta.searchParams.set("error", "access_denied");
+    else {
+      const { codigo } = (await alServidor("/__prueba/codigo", perfil)) as { codigo: string };
+      vuelta.searchParams.set("code", codigo);
+    }
     vuelta.searchParams.set("state", pedido.searchParams.get("state") ?? "");
     await ruta.fulfill({ status: 302, headers: { location: vuelta.toString() } });
   });
+}
+
+/** Entra con el Google falso desde la entrada. */
+async function entrarComo(page: Page, perfil: Perfil) {
+  await googleResponde(page, perfil);
   await page.goto("/entrar");
   await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
@@ -156,6 +164,8 @@ async function avisoVisible(
     codigo: codigoDelPaso(secreto, pasoDe(Date.now())),
   });
   expect(paso.estado).toBe(204);
+  // La carga del día trae la razón social: sin ella, el primer aviso de una empresa no se aprueba.
+  await alServidor("/__prueba/razones-sociales", {});
   const cola = await api<{ casos: { id: string }[] }>(equipo, "/api/equipo/talento/revisiones");
   for (const caso of cola.datos.casos) {
     const r = await api(equipo, `/api/equipo/talento/revisiones/${caso.id}/resolver`, "POST", {
@@ -224,7 +234,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   );
   await salir(page);
 
-  // 1. Sin cuenta, «Postular» lleva a entrar, con el número de su aviso (R30).
+  // 1. Sin cuenta, «Postular» lleva a entrar.
   await page.goto(`/trabajos/${aviso}`);
   // EX-19: el aviso que se publicó hoy lo dice con su frase, sin fecha.
   await expect(
@@ -233,11 +243,22 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await expect(page).toHaveURL(/\/aviso\/[a-z0-9-]+-[2-9a-hjkmnp-z]{6}$/);
   const suFicha = page.url();
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
+  // La entrada dice a qué puesto va a postular (R30).
   await expect(page).toHaveURL(new RegExp(`/entrar\\?aviso=${aviso}$`));
+  await expect(
+    page.getByText(texto("talento.entrar.para_postular", { puesto: "Ayudante de cocina" })),
+  ).toBeVisible();
+  await revisar(page, "entrar-para-postular");
 
-  // 2. Con cuenta y sin perfil, lleva al perfil, que vuelve al aviso.
-  await entrarComo(page, perfilDe(PERSONAS.personaPostular));
-  await page.goto(`/trabajos/${aviso}`);
+  // 2. Entra desde ahí: vuelve al aviso y, sin perfil, sigue al perfil sin tocar nada más.
+  await googleResponde(page, perfilDe(PERSONAS.personaPostular));
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page).toHaveURL(new RegExp(`/perfil\\?aviso=${aviso}$`));
+  // Volver atrás deja ver el aviso: no lo manda otra vez al perfil.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_perfil"));
+  await page.goBack();
+  await expect(page).toHaveURL(suFicha);
+  await expect(page.getByRole("button", { name: texto("talento.postular.boton") })).toBeEnabled();
   await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
   await expect(page).toHaveURL(new RegExp(`/perfil\\?aviso=${aviso}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(texto("talento.menu.mi_perfil"));
@@ -287,7 +308,7 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   // La ficha del mismo aviso, en la dirección que se lee (RF-TAL-31).
   await expect(page).toHaveURL(suFicha);
 
-  // 3. La hoja de postular se abre sola, porque venía a postular (R30), con el foco en su título y su anillo.
+  // 3. La hoja de postular ya está abierta (R30): se lleva a la vista, con el foco en su título y su anillo.
   const tituloDeLaHoja = page.getByRole("heading", {
     name: texto("talento.postular.titulo", { puesto: "Ayudante de cocina" }),
   });
@@ -336,6 +357,100 @@ test("RF-TAL-08: una persona arma su perfil desde el aviso y postula", async ({
   await page.getByLabel(texto("talento.consentimiento.v1")).check();
   await page.getByRole("button", { name: texto("talento.postular.enviar") }).click();
   await expect(page.getByRole("alert")).toContainText(texto("talento.errores.ya_postulo"));
+
+  // Quien vuelve de entrar y ya había postulado lo lee en la ficha, sin que se abra la hoja (R30).
+  await page.goto(`/trabajos/${aviso}?postular=1`);
+  await expect(page).toHaveURL(suFicha);
+  await expect(page.getByRole("alert")).toContainText(texto("talento.errores.ya_postulo"));
+  await expect(
+    page.getByRole("alert").getByRole("link", {
+      name: texto("talento.postular.ver_mis_postulaciones"),
+    }),
+  ).toBeVisible();
+  await expect(tituloDeLaHoja).toHaveCount(0);
+  await expect(page.getByRole("button", { name: texto("talento.postular.boton") })).toBeEnabled();
+});
+
+test("RF-TAL-08 y RF-TAL-01: sin cuenta, Postular, entrar, la hoja abierta en el mismo aviso", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const puesto = "Ayudante de panadería";
+  const persona = perfilDe(PERSONAS.personaVolver);
+  const aviso = await avisoVisible(
+    browser,
+    page,
+    perfilDe(PERSONAS.duenaVolver),
+    perfilDe(PERSONAS.equipoVolver),
+    puesto,
+  );
+  // La persona ya tiene su perfil completo, pero no ha entrado en este navegador.
+  const antes = await otraPagina(browser);
+  await entrarComo(antes, persona);
+  const guardado = await api(antes, "/api/talento/perfil", "PUT", {
+    ...PERFIL,
+    opId: crypto.randomUUID(),
+    version: null,
+  });
+  expect(guardado.estado).toBe(200);
+  await antes.context().close();
+  await salir(page);
+
+  await page.goto(`/trabajos/${aviso}?de=cartel`);
+  await expect(page).toHaveURL(/\/aviso\/.+\?de=cartel$/);
+  await page.getByRole("button", { name: texto("talento.postular.boton") }).click();
+  const diceElPuesto = page.getByText(texto("talento.entrar.para_postular", { puesto }));
+  await expect(diceElPuesto).toBeVisible();
+
+  // Tocar «Busco trabajo», la píldora del lado en que ya está, no le hace perder el aviso.
+  await page.getByRole("link", { name: texto("talento.entrar.persona") }).click();
+  await expect(page).toHaveURL(new RegExp(`/entrar\\?aviso=${aviso}$`));
+  await expect(diceElPuesto).toBeVisible();
+
+  // Si cancela en Google, la entrada lo dice sin perder el aviso, y el mismo botón reintenta.
+  await googleResponde(page, "cancela");
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/entrar\\?aviso=${aviso}&error=`));
+  await expect(diceElPuesto).toBeVisible();
+
+  // La hoja se abre sola, con el foco en su título. Abrirla no envía nada.
+  const enviadas: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/api/talento/postulaciones"))
+      enviadas.push(r.url());
+  });
+  await googleResponde(page, persona);
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page).toHaveURL(/\/aviso\/[a-z0-9-]+-[2-9a-hjkmnp-z]{6}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(puesto);
+  const hoja = page.getByRole("heading", {
+    name: texto("talento.postular.titulo", { puesto }),
+  });
+  await expect(hoja).toBeFocused();
+  await revisar(page, "volver-a-postular");
+  expect(enviadas).toEqual([]);
+
+  // Cerrada con «Cerrar», queda cerrada, también al recargar.
+  await page.getByRole("button", { name: texto("talento.postular.cerrar") }).click();
+  await expect(hoja).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: texto("talento.postular.boton") })).toBeEnabled();
+  await expect(hoja).toHaveCount(0);
+});
+
+test("RF-TAL-01: una entrada con una dirección en lugar del aviso termina en su cuenta", async ({
+  page,
+}) => {
+  await googleResponde(page, perfilDe(PERSONAS.enlaceMalo));
+  for (const malo of ["//malo.example", "https%3A%2F%2Fmalo.example", "%5C%5Cmalo.example"]) {
+    await page.goto(`/entrar?aviso=${malo}`);
+    await expect(page.getByText(texto("talento.entrar.texto"))).toBeVisible();
+    await expect(page).toHaveURL(/\/entrar$/);
+  }
+  await page.getByRole("button", { name: texto("talento.entrar.boton") }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
 });
 
 test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulación y responde", async ({
@@ -367,13 +482,18 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   await revisar(page, "quienes-postulan");
 
   // 2. La abre: ve lo que envió la persona, nunca su celular ni su fecha de nacimiento.
-  await page.getByRole("link", { name: texto("talento.postulantes.abrir") }).click();
+  // La fila se toca entera: su enlace lleva cuándo llegó.
+  await page.getByRole("link", { name: texto("talento.postulantes.tarjeta_hoy") }).click();
   await expect(page).toHaveURL(/\/postulaciones\/[0-9a-f-]{36}$/);
   await expect(page.getByText(PERFIL.nombre)).toBeVisible();
   await expect(page.getByText(PERFIL.celular)).toHaveCount(0);
   await expect(page.getByText(PERFIL.fechaNacimiento)).toHaveCount(0);
-  // La página nombra el puesto.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cocinera de turno noche");
+  // La ficha nombra el puesto.
+  await expect(
+    page
+      .getByRole("dialog", { name: texto("talento.postulantes.ficha") })
+      .getByText("Cocinera de turno noche"),
+  ).toBeVisible();
   await revisar(page, "postulacion-del-negocio");
 
   // 3. «Esta vez no» pide un motivo de la lista, y se puede cerrar sin responder.
@@ -411,7 +531,7 @@ test("RF-TAL-12: el negocio ve la lista sin datos personales, abre una postulaci
   ).toHaveCount(0);
 
   // 4. Volver a la lista: ya respondida, y abierta antes (releer hoy no gasta otra).
-  await page.getByRole("link", { name: texto("talento.postulante.volver") }).click();
+  await page.getByRole("button", { name: texto("talento.postulantes.cerrar_ficha") }).click();
   await expect(
     page.getByText(texto("talento.situacion_negocio.esta_vez_no"), { exact: true }),
   ).toBeVisible();

@@ -332,6 +332,20 @@ describe("RF-TAL-02: el RUC se revisa al abrir el negocio, antes de tocar la bas
     expect(await filas()).toEqual(NADA);
   });
 
+  it("RF-TAL-02: llegado al tope de negocios de la cuenta, el siguiente no se registra y dice a quién escribir", async () => {
+    const n = await personaQueEntro();
+    for (let i = 0; i < 3; i++) expect((await abrir(n, negocioDePrueba())).status).toBe(201);
+    const antes = await filas();
+
+    const r = await abrir(n, negocioDePrueba());
+
+    expect(r.status).toBe(409);
+    expect(((await r.json()) as { clave: string }).clave).toBe(
+      "identidad.errores.tope_de_negocios",
+    );
+    expect(await filas()).toEqual(antes);
+  });
+
   it("RF-TAL-02: la forma del pedido se revisa antes que el RUC: un pedido roto sigue siendo 400", async () => {
     const n = await personaQueEntro();
     const r = await abrir(n, { ...pedidoConRuc("20131312956"), opId: "no-es-un-uuid" });

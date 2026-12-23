@@ -234,7 +234,7 @@ describe("RF-TAL-04: el trabajo revisar_ruc", () => {
     });
   });
 
-  it("RF-TAL-04: solo planea negocios con avisos a la vista y su última consulta vieja", async () => {
+  it("RF-TAL-04 y RF-TAL-23: solo planea negocios con avisos a la vista o con Me interesa, y su última consulta vieja", async () => {
     const viejo = await negocioNuevo(db);
     await avisoVisible(db, viejo, t);
     const reciente = await negocioNuevo(db);
@@ -242,13 +242,26 @@ describe("RF-TAL-04: el trabajo revisar_ruc", () => {
     const sinAvisos = await negocioNuevo(db);
     const cerrado = await avisoVisible(db, sinAvisos, t);
     await enNegocio(db, sinAvisos, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), cerrado]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), cerrado],
+      ),
     );
+    // Con el aviso cerrado, quien sigue en Me interesa puede recibir una entrevista: su RUC se sigue mirando (R8, decisión 6).
+    const conProceso = await postulacionCon(db, t);
+    const soloEnviada = await postulacionCon(db, t, null);
+    for (const c of [conProceso, soloEnviada])
+      await enNegocio(db, c.g, () =>
+        db.query("select empleo.cerrar_aviso($1, $2, 'termino', 'publicado')", [
+          crypto.randomUUID(),
+          c.aviso,
+        ]),
+      );
     await enTransaccion(db, async () => {
       await db.exec("alter table control.verificacion_negocio disable trigger inmutable");
       await db.query(
         "update control.verificacion_negocio set consultado_en = now() - interval '25 hours' where negocio_id = any($1::uuid[])",
-        [[viejo.negocio, sinAvisos.negocio]],
+        [[viejo.negocio, sinAvisos.negocio, conProceso.g.negocio, soloEnviada.g.negocio]],
       );
       await db.exec("alter table control.verificacion_negocio enable always trigger inmutable");
       const planeados = await comoTrabajos(async () =>
@@ -257,6 +270,8 @@ describe("RF-TAL-04: el trabajo revisar_ruc", () => {
         ).rows.map((f) => f.n),
       );
       assert.include(planeados, viejo.negocio);
+      assert.include(planeados, conProceso.g.negocio);
+      assert.notInclude(planeados, soloEnviada.g.negocio);
       assert.notInclude(planeados, reciente.negocio);
       assert.notInclude(planeados, sinAvisos.negocio);
     });
@@ -376,7 +391,10 @@ describe("RF-TAL-20: lo que vence se anonimiza", () => {
   it("RF-TAL-20: un aviso que se cerró antes de vencer cuenta el plazo desde que se cerró", async () => {
     const c = await postulacionCon(db, t);
     await enNegocio(db, c.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      ),
     );
     await enTransaccion(db, async () => {
       // Sigue con vence_en en el futuro; lo que cuenta es cuándo se cerró.
@@ -636,7 +654,10 @@ describe("RF-TAL-20: el vaciado lee solo lo pendiente (R10, decisión 9)", () =>
    */
   async function cerradoHace(c: Caso, dias: number) {
     await enNegocio(db, c.g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), c.aviso]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), c.aviso],
+      ),
     );
     await db.exec("alter table empleo.aviso_publicado disable trigger sello");
     await db.query(

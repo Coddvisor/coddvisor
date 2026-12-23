@@ -1,8 +1,9 @@
-// El encabezado de una página: con «Volver», título, bajada y acciones; solo el título; y la portada
-// oscura de una página de inicio.
+// El encabezado de una página: con «Volver», título, bajada y acciones; solo el título; y sus portadas
+// oscuras, con la franja al pie: la alta del inicio, la baja de una página y la de una persona.
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Boton } from "./Boton.tsx";
 import { Encabezado } from "./Encabezado.tsx";
+import { Parrafo } from "./Texto.tsx";
 
 const meta: Meta<typeof Encabezado> = {
   title: "Marco/Encabezado",
@@ -22,10 +23,34 @@ export const Completo: Historia = {
 export const SoloElTitulo: Historia = {};
 export const Portada: Historia = {
   args: {
-    portada: true,
-    antetitulo: "Muestre su talento y consiga trabajo cerca de casa",
-    titulo: "Trabajos cerca de usted",
-    bajada: "Postular no le cuesta nada. Usted elige a qué negocio le muestra su celular.",
+    portada: "alta",
+    titulo: "Encuentre gente para su negocio.",
+    bajada: "Si tiene un negocio, entre y regístrelo para publicar avisos de trabajo.",
+    acciones: <Boton intent="principal">Entrar o crear su cuenta</Boton>,
+    lado: (
+      <>
+        <Parrafo>Registre su negocio</Parrafo>
+        <Parrafo tono="suave">Con su RUC y la dirección de su local.</Parrafo>
+      </>
+    ),
+  },
+  parameters: { layout: "fullscreen" },
+};
+export const PortadaBaja: Historia = {
+  args: {
+    portada: "baja",
+    volver: { texto: "Volver a los trabajos", href: "#trabajos" },
+    titulo: "Ayudante de cocina",
+    bajada: "Pollería El Buen Sabor",
+  },
+  parameters: { layout: "fullscreen" },
+};
+export const PortadaDeUnaPersona: Historia = {
+  args: {
+    portada: "baja",
+    persona: "Ana Flores Rojas",
+    titulo: "Mi cuenta",
+    bajada: "ana@ejemplo.pe",
   },
   parameters: { layout: "fullscreen" },
 };

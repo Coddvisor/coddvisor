@@ -3,6 +3,7 @@
 // Coddvisor y la lista pública sin cuenta (RF-TAL-03 a 07). La carrera de dos
 // publicaciones a la vez va en carreras/, sobre PostgreSQL de verdad.
 
+import { MIRAR_RAZONES_SOCIALES } from "@coddvisor/base/pruebas";
 import { type GoogleFalso, iniciarGoogleFalso } from "@coddvisor/identidad/pruebas/google-falso";
 import { codigoDelPaso, deBase32, pasoDe } from "@coddvisor/identidad/servidor";
 import { consultaFalsaDelRuc, rucDePrueba } from "@coddvisor/pais-pe";
@@ -120,6 +121,7 @@ const problema = async (r: Response) => (await r.json()) as { clave: string; det
 
 /** Aprueba en la base el primer aviso del negocio, como lo haría el equipo. */
 async function aprobarPrimero(g: Negocio) {
+  await consultar(MIRAR_RAZONES_SOCIALES);
   const equipo = await personaDelEquipo();
   const cola = (await (await equipo.pedir("/api/equipo/talento/revisiones")).json()) as {
     casos: { id: string }[];
@@ -402,7 +404,7 @@ describe("RF-TAL-03: sueldo y unidad obligatorios, nunca bajo el mínimo", () =>
     // Al renovar rige el mínimo nuevo: cerrado y vuelto a publicar, ya no pasa.
     await g.n.pedir(`/api/talento/avisos/${primero.id}/cerrar`, {
       method: "POST",
-      body: JSON.stringify({ opId: crypto.randomUUID() }),
+      body: JSON.stringify({ opId: crypto.randomUUID(), motivo: "termino", desde: "publicado" }),
     });
     const renovado = await publicar(g, primero.id);
     expect(renovado.status).toBe(422);
@@ -725,6 +727,7 @@ describe("RF-TAL-06: el equipo de Coddvisor lee el primer aviso", () => {
       { puerta: "cola", revision_id: null },
       { puerta: "caso", revision_id: caso },
     ]);
+    await consultar(MIRAR_RAZONES_SOCIALES);
     const r = await equipo.pedir(`/api/equipo/talento/revisiones/${caso}/resolver`, {
       method: "POST",
       body: JSON.stringify({ decision: "aprobar" }),

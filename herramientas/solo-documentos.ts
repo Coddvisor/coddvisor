@@ -14,7 +14,17 @@ import { matchesGlob } from "node:path";
 // Un .md de aplicaciones/, paquetes/ o modulos/ no está: entra en la huella de su paquete.
 const DOCUMENTOS = ["arquitectura/**/*.md", "arquitectura/**/*.json", "prototipos/**/*.md", "*.md"];
 
+// Lo que vive en arquitectura/ y lee un paquete en sus pruebas: no es un
+// documento, porque el camino corto se saltaría esas pruebas. Cada uno está
+// también en «globalDependencies» de turbo.json, y solo-documentos.test.ts
+// comprueba que ninguno de esos sea un documento.
+const LOS_LEE_UN_PAQUETE = [
+  // RNF-PRI-06: paquetes/base/inventario.ts lo compara con cada base migrada.
+  "arquitectura/consultas/datos-personales.json",
+];
+
 export function esDocumento(ruta: string): boolean {
+  if (LOS_LEE_UN_PAQUETE.includes(ruta)) return false;
   return DOCUMENTOS.some((lista) => matchesGlob(ruta, lista));
 }
 

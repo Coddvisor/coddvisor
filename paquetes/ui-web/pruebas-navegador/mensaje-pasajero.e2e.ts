@@ -3,7 +3,7 @@
 // y cierra el mensaje, Escape lo cierra, y a 375 y 1280 px cabe, lo que se toca mide 48 y axe no encuentra
 // faltas. El reloj es el de la prueba: no se espera de verdad.
 import { expect, type Page, test } from "@playwright/test";
-import { ANCHOS, abrir, sinFaltasDeAxe } from "./historias.ts";
+import { ANCHOS, abrir, esperarQueSeAquiete, sinFaltasDeAxe } from "./historias.ts";
 
 const TITULO = "Composición/Mensaje pasajero";
 const region = (page: Page) => page.getByRole("status");
@@ -84,7 +84,8 @@ for (const ancho of ANCHOS) {
     await page.getByRole("button", { name: "Renovar" }).click();
     const deshacer = region(page).getByRole("button", { name: "Deshacer" });
     await expect(deshacer).toBeVisible();
-    await page.waitForTimeout(0);
+    // El mensaje entra deslizándose: se mide cuando ya llegó.
+    await esperarQueSeAquiete(page);
     const caja = await region(page).locator("div").first().boundingBox();
     const boton = await deshacer.boundingBox();
     if (!caja || !boton) throw new Error("El mensaje no tiene caja: no se pintó");

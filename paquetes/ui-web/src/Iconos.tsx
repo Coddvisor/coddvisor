@@ -191,11 +191,12 @@ export function IconoUsuario({ clase }: { clase?: string | undefined }) {
   );
 }
 
-/** Volver a la página de antes. Lucide: chevron-left. */
+/** Volver a la página de antes: una flecha, que no se confunde con la de «ir». Lucide: arrow-left. */
 export function IconoVolver({ clase }: { clase?: string | undefined }) {
   return (
     <Icono nombre="volver" clase={clase}>
-      <path d="m15 18-6-6 6-6" />
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
     </Icono>
   );
 }

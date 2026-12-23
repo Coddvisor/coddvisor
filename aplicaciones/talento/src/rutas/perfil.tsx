@@ -49,7 +49,7 @@ import { operar, pedir } from "../cliente.ts";
 import { EnlaceALaPagina } from "../enlaces.ts";
 import { lista } from "../formato.ts";
 import { type Escrito, type Guardado, sinGuardar, sobreLoUltimo } from "../perfil-escrito.ts";
-import { avisoPedido } from "../regreso-al-aviso.ts";
+import { conAviso } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
 /** Lo que postular pide del perfil, por el nombre de su campo. */
@@ -71,7 +71,8 @@ export const perfilCompleto = (p: Perfil | null): p is Perfil =>
 export async function miPerfil(aviso?: string): Promise<Perfil | null> {
   const r = await pedir<MiPerfil>("/api/talento/perfil");
   if (r.ok) return r.datos.perfil;
-  if (r.estado === 401 || r.estado === 403) throw redirect({ to: "/entrar", search: { aviso } });
+  if (r.estado === 401 || r.estado === 403)
+    throw redirect({ to: "/entrar", search: conAviso(aviso) });
   throw new Error(r.clave);
 }
 
@@ -238,7 +239,7 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
       : quien;
     if (!r.ok) {
       if (r.estado === 401 || (r.estado === 403 && r.clave === "talento.errores.sin_sesion"))
-        return router.navigate({ to: "/entrar", search: { aviso } });
+        return router.navigate({ to: "/entrar", search: conAviso(aviso) });
       // Sin respuesta del servidor, pudo haberse guardado: se recuerda qué se envió.
       if (quien.ok && (r.estado === 0 || r.estado >= 500)) {
         const conEnvio = { ...sobre, sinRespuesta: [...(sobre.sinRespuesta ?? []), enviado] };
@@ -252,7 +253,8 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
           if (!(await releer(form))) return router.invalidate();
         } catch (e) {
           // miPerfil: sin sesión redirige; lo demás llega como error con su clave.
-          if (!(e instanceof Error)) return router.navigate({ to: "/entrar", search: { aviso } });
+          if (!(e instanceof Error))
+            return router.navigate({ to: "/entrar", search: conAviso(aviso) });
           clave = e.message;
         }
       }
@@ -263,7 +265,7 @@ function PaginaDelPerfil({ cuenta, entroOtra }: { cuenta: string; entroOtra: boo
     setGuardando(false);
     setSobre({ ...enviado, id: r.datos.id, version: r.datos.version });
     borrador = null;
-    // Si vino a postular y ya está completo, vuelve al aviso; si no, marca lo que falta.
+    // Si vino a postular y ya está completo, vuelve al aviso, con la hoja abierta (R30); si no, marca lo que falta.
     const falta = new Set(PARA_POSTULAR.filter((c) => datos[c] === null));
     if (aviso && falta.size === 0)
       return router.navigate({
@@ -423,10 +425,7 @@ const perfil_ = createRoute({
   getParentRoute: () => raiz,
   path: "/perfil",
   staticData: { lado: "persona", pestana: null, ancho: "ancha" },
-  // Siempre escrito, aunque vacío: si falta, el enrutador deja pasar lo que llegó en la dirección.
-  validateSearch: (s: Record<string, unknown>): { aviso?: string | undefined } => ({
-    aviso: avisoPedido(s.aviso),
-  }),
+  validateSearch: (s: Record<string, unknown>): { aviso?: string | undefined } => conAviso(s.aviso),
   loaderDeps: ({ search }) => ({ aviso: search.aviso }),
   // Al salir no queda lo leído: el enrutador mostraría, al volver, el perfil de antes de guardar.
   gcTime: 0,

@@ -2,17 +2,19 @@
 // Va en una columna del ancho de la de entrar, con su encabezado, como su par
 // en la maqueta (R12, T58); su título es el nombre de su fila en el menú de la cuenta (EX-22).
 // Una tarjeta, un tema (EX-21): sus datos en una, el negocio en otra, buscar
-// trabajo en otra y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
+// trabajo en otra, cómo se ve Talento en otra (RF-TAL-43) y «Olvidar mis datos» (RF-TAL-16) al final, que pregunta
 // antes y dice qué se borra y qué no. Lo demás de la maqueta (cómo le avisamos,
 // quién ve su perfil) necesita datos que el servidor no guarda: queda fuera.
-import type { Olvidada } from "@coddvisor/empleo/contratos";
+import type { CorreccionDelIdentificador, Olvidada } from "@coddvisor/empleo/contratos";
 import type { CuentaActual, MiNegocio } from "@coddvisor/identidad/contratos";
 import { texto } from "@coddvisor/textos";
 import {
   Anuncio,
+  AvisoFijo,
   Boton,
   Confirmacion,
   ConIcono,
+  Eleccion,
   Encabezado,
   FilaDeBotones,
   IconoEntrar,
@@ -25,8 +27,9 @@ import {
 } from "@coddvisor/ui-web";
 import { createRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { APARIENCIAS, elegir, useApariencia } from "../apariencia.ts";
 import { olvidarOperaciones, operar, pedir } from "../cliente.ts";
-import { BotonALaPagina } from "../enlaces.ts";
+import { BotonALaPagina, EnlaceALaPagina } from "../enlaces.ts";
 import { olvidarBorradoresDeAvisos } from "./editar-aviso.tsx";
 import { olvidarBorrador } from "./perfil.tsx";
 import { raiz } from "./raiz.tsx";
@@ -53,8 +56,50 @@ export async function negocioActivo(cuenta: CuentaActual): Promise<MiNegocio | n
   throw new Error(r.clave);
 }
 
+/** El nombre de cada opción y qué hace. */
+const TEXTOS_DE_APARIENCIA = {
+  claro: { nombre: "talento.apariencia.claro", ayuda: "talento.apariencia.claro_ayuda" },
+  oscuro: { nombre: "talento.apariencia.oscuro", ayuda: "talento.apariencia.oscuro_ayuda" },
+  dispositivo: {
+    nombre: "talento.apariencia.dispositivo",
+    ayuda: "talento.apariencia.dispositivo_ayuda",
+  },
+} as const;
+
+/**
+ * Cómo se ve Talento en este dispositivo (RF-TAL-43): cambia al tocarla, sin botón de guardar. Debajo dice qué hace
+ * la elegida, o que el navegador no dejó guardarla.
+ */
+function TarjetaDeApariencia() {
+  const { elegida, guardada } = useApariencia();
+  return (
+    <Tarjeta titulo={texto("talento.apariencia.titulo")}>
+      <Eleccion
+        forma="pildoras"
+        name="apariencia"
+        leyenda={texto("talento.apariencia.leyenda")}
+        opciones={APARIENCIAS.map((a) => ({
+          valor: a,
+          texto: texto(TEXTOS_DE_APARIENCIA[a].nombre),
+        }))}
+        elegida={elegida}
+        alElegir={(valor) => {
+          const cual = APARIENCIAS.find((a) => a === valor);
+          if (cual) elegir(cual);
+        }}
+        ayuda={guardada ? texto(TEXTOS_DE_APARIENCIA[elegida].ayuda) : undefined}
+      />
+      <Anuncio>
+        {guardada ? null : (
+          <AvisoFijo tono="aviso">{texto("talento.apariencia.sin_guardar")}</AvisoFijo>
+        )}
+      </Anuncio>
+    </Tarjeta>
+  );
+}
+
 function Cuenta() {
-  const { cuenta, negocio } = cuenta_.useLoaderData();
+  const { cuenta, negocio, sePuedeCorregir } = cuenta_.useLoaderData();
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
   const [preguntando, setPreguntando] = useState(false);
@@ -86,8 +131,8 @@ function Cuenta() {
     olvidarBorrador();
     olvidarBorradoresDeAvisos();
     olvidarOperaciones();
-    await router.invalidate();
-    await router.navigate({ to: "/" });
+    // Como el «Salir» del menú: con la web nueva no queda nada de la cuenta en la memoria (RF-TAL-10).
+    window.location.assign("/");
   }
 
   return (
@@ -126,6 +171,11 @@ function Cuenta() {
               ]),
             ]}
           />
+          {sePuedeCorregir ? (
+            <EnlaceALaPagina to="/corregir-ruc">
+              {texto("talento.cuenta.corregir_ruc")}
+            </EnlaceALaPagina>
+          ) : null}
           <Parrafo tono="suave">{texto("talento.cuenta.negocio_listo")}</Parrafo>
           <FilaDeBotones>
             <BotonALaPagina to="/avisos" intent="principal">
@@ -154,6 +204,7 @@ function Cuenta() {
           </BotonALaPagina>
         </FilaDeBotones>
       </Tarjeta>
+      <TarjetaDeApariencia />
       <Tarjeta titulo={texto("talento.olvidarme.titulo")}>
         <Parrafo>{texto("talento.olvidarme.texto")}</Parrafo>
         <Anuncio>{olvidada ? <Parrafo>{texto("talento.olvidarme.hecho")}</Parrafo> : null}</Anuncio>
@@ -197,7 +248,13 @@ const cuenta_ = createRoute({
   staticData: { lado: "ninguno", pestana: null, ancho: "entrar" },
   loader: async () => {
     const cuenta = await cuentaOEntrar();
-    return { cuenta, negocio: await negocioActivo(cuenta) };
+    const negocio = await negocioActivo(cuenta);
+    // R29: corregir el RUC se ofrece solo a quien todavía puede. Si la pregunta
+    // falla, la cuenta se ve igual, sin la opción.
+    const r = negocio
+      ? await pedir<CorreccionDelIdentificador>("/api/negocio/identificador")
+      : null;
+    return { cuenta, negocio, sePuedeCorregir: r?.ok === true && r.datos.sePuedeCorregir };
   },
   component: Cuenta,
 });

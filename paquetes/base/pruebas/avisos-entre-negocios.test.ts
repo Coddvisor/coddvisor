@@ -9,7 +9,14 @@ import { createHash } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, assert, beforeAll, describe, it } from "vitest";
 import { aplicarMigraciones, migracionesDe } from "../publico.ts";
-import { baseMigrada, baseVacia, codigoDeError, comoRol, cuentaDePrueba } from "./apoyo.ts";
+import {
+  baseMigrada,
+  baseVacia,
+  codigoDeError,
+  comoRol,
+  cuentaDePrueba,
+  MIRAR_RAZONES_SOCIALES,
+} from "./apoyo.ts";
 
 const LLAVE = `llave-de-prueba-${crypto.randomUUID()}`;
 const resumen = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -126,6 +133,7 @@ async function aprobar(
     )
   ).rows[0]?.id;
   assert.isDefined(rev, "el aviso no está en la cola");
+  await db.exec(MIRAR_RAZONES_SOCIALES);
   await db.exec("begin");
   await comoRol(db, "coddvisor_app");
   await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
@@ -179,7 +187,10 @@ describe("empleo entre negocios, con el dueño de las funciones sin BYPASSRLS", 
     // El id es público (aviso_publicado.id) y guardar_aviso acepta el que mande el cliente.
     await enNegocio(db, a, async () => {
       await guardar(db, a, x, "Copia");
-      await db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), x]);
+      await db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), x],
+      );
     }).catch(() => undefined);
     assert.strictEqual(
       (await publico(db, x))?.situacion,
@@ -305,7 +316,11 @@ describe("empleo entre negocios, con el dueño de las funciones como el postgres
     const x = await avisoVisible(db, b, t);
     const a = await negocioNuevo(db);
     const codigo = await enNegocio(db, a, () =>
-      codigoDeError(db, "select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), x]),
+      codigoDeError(
+        db,
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), x],
+      ),
     );
     assert.strictEqual(codigo, "CV043", "cerrar_aviso encontró el aviso de otro negocio");
     assert.strictEqual((await publico(db, x))?.situacion, "visible");

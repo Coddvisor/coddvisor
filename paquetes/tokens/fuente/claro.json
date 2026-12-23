@@ -183,6 +183,10 @@
       "$value": "{palette.amber-toasted}",
       "$description": "La franja de la marca, tono 7 de 7 de izquierda a derecha. Sin texto encima."
     },
+    "brand-stripe-line": {
+      "$value": "{color.background}",
+      "$description": "La línea fina que separa la franja de un bloque cobalto, arriba y abajo: su primer tono también es cobalto. Es el fondo de la página; en oscuro, el borde de control, porque ahí el fondo casi iguala al cobalto."
+    },
     "scene-sky-a": {
       "$value": {
         "colorSpace": "srgb",

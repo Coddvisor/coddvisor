@@ -73,7 +73,8 @@ una sola transacción.
 
 **Qué espera.** Las tareas que crean tablas esperaban a que una migración pudiera
 decir su base (paso 7), y eso ya está hecho. Ninguna espera a la ficha para
-construirse: todo se prueba con la base de pruebas del ERP, y las rutas, con lo que trae la T9 de la caja. Llegar a una base real
+construirse: todo se prueba con la base de pruebas del ERP, también las rutas (las pruebas
+del servidor del sistema corren ahí desde la solicitud 690, del 23-dic-2026). Llegar a una base real
 espera al paso 11, y el primer piloto, a la ficha (pasos 12 y 13).
 
 ## Lo que se construye

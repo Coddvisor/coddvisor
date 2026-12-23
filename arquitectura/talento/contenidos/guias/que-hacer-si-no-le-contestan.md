@@ -8,7 +8,7 @@ busca:
   - qué hacer si no me llaman después de la entrevista
 publico: persona
 ruta: /talento/guias/que-hacer-si-no-le-contestan/
-estado: borrador
+estado: verificado
 revision: ninguna
 redactado: "2026-12-21"
 cierto_hasta: "2027-12-31, o antes si cambia alguna de las guías o herramientas que enlaza"
@@ -68,7 +68,7 @@ Hágase estas preguntas:
 
 Si falla una, corríjala. Puede armar una versión nueva en [el CV sin cuenta](/herramientas/cv-sin-cuenta/).
 
-Haga un CV un poco distinto para cada oficio. Para reparto, ponga primero las zonas que conoce. Para atención de mesas, su trato con la gente y los turnos que puede.
+Haga un CV un poco distinto para cada oficio. Para reparto, agregue las zonas que conoce; en esa herramienta puede escribirlas en «Otra tarea, con sus palabras». Para atención de mesas, haga notar su trato con la gente y los turnos que puede.
 
 ## Paso 5. Si fue a una entrevista y no le llaman
 

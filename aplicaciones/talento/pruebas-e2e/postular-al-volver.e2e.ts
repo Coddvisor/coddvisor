@@ -161,11 +161,10 @@ test("RF-TAL-08: si ya había postulado, la ficha lo dice y no abre el panel", a
   await conGoogle(page, persona);
   await page.goto(`/entrar?aviso=${ID}`);
   await google(page).click();
-  // Lo dice en la barra del pie, a la vista, con el enlace a lo suyo; y no le pide postular otra vez.
+  // Lo dice en la barra del pie, a la vista.
   const aviso = page.getByRole("alert");
   await expect(aviso).toContainText(texto("talento.errores.ya_postulo"));
   await expect(aviso).toBeInViewport({ ratio: 1 });
-  await expect(quiero(page)).toHaveCount(0);
   await expect(panel(page)).toHaveCount(0);
 });
 

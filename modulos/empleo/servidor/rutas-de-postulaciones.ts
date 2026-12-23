@@ -36,6 +36,7 @@ import {
   type EventoDePostulacion,
   MiPerfil,
   MiPostulacion,
+  type MiPostulacionEnLista,
   MisPostulaciones,
   type MotivoDeRespuesta,
   Olvidada,
@@ -467,8 +468,9 @@ interface FilaDeMiPostulacion {
   ocupa_cupo: boolean;
   entrevista_situacion: "propuesta" | "aceptada" | null;
   entrevista_en: Date | string | null;
-  entrevista_zona: string | null;
-  ultimo_mensaje_de: "persona" | "negocio" | null;
+  entrevista_zona_horaria: string | null;
+  ultimo_mensaje_de: MiPostulacionEnLista["ultimoMensajeDe"];
+  lo_primero: MiPostulacionEnLista["loPrimero"];
 }
 interface JsonDeMiPostulacion {
   id: string;
@@ -574,6 +576,16 @@ const miEntrevista = (e: JsonDeMiEntrevista | null) =>
     canceladaEn: fecha(e.canceladaEn),
   };
 
+/** La entrevista de una fila de la lista: las tres columnas vienen juntas o ninguna. */
+const entrevistaDeLaLista = (f: FilaDeMiPostulacion): MiPostulacionEnLista["entrevista"] =>
+  f.entrevista_situacion && f.entrevista_en && f.entrevista_zona_horaria
+    ? {
+        situacion: f.entrevista_situacion,
+        iniciaEn: iso(f.entrevista_en),
+        zonaHoraria: f.entrevista_zona_horaria,
+      }
+    : null;
+
 const fallar = (f: Fallo, cambios: Readonly<Record<string, string>> = {}) =>
   respuesta(conOtraClave(f, cambios)) as never;
 
@@ -581,6 +593,11 @@ export interface DependenciasDePostulaciones {
   readonly base: BaseDeEmpleo;
   readonly portero: PorteroDeEmpleo;
   readonly sesion: LeerSesion;
+  /**
+   * La sesión para lo que pide un negocio: donde nadie lo elige en una pantalla,
+   * con el único de la persona. Si falta, la misma de arriba.
+   */
+  readonly sesionConNegocio?: LeerSesion;
 }
 
 export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
@@ -665,15 +682,9 @@ export function rutasDePostulaciones(d: DependenciasDePostulaciones) {
           venceEn: iso(f.vence_en),
           respondidaEn: fecha(f.respondida_en),
           ocupaCupo: f.ocupa_cupo,
-          entrevista:
-            f.entrevista_situacion && f.entrevista_en && f.entrevista_zona
-              ? {
-                  situacion: f.entrevista_situacion,
-                  iniciaEn: iso(f.entrevista_en),
-                  zonaHoraria: f.entrevista_zona,
-                }
-              : null,
+          entrevista: entrevistaDeLaLista(f),
           ultimoMensajeDe: f.ultimo_mensaje_de,
+          loPrimero: f.lo_primero,
         })),
         siguiente: siguienteDe(filas, limite),
         cupo: {

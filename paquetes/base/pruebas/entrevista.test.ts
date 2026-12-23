@@ -8,6 +8,7 @@ import { baseMigrada, codigoDeError } from "./apoyo.ts";
 import {
   aceptar,
   type Caso,
+  direccionVerificada,
   type Equipo,
   enDias,
   enNegocio,
@@ -65,8 +66,8 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     await db.exec("begin");
     const directo = await codigoDeError(
       db,
-      `insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, modalidad, situacion, propuesta_en)
-       select gen_random_uuid(), e.postulacion_id, e.cuenta_id, e.inicia_en + interval '1 day', e.modalidad, 'propuesta', now()
+      `insert into empleo.entrevista (id, postulacion_id, cuenta_id, inicia_en, modalidad, situacion, propuesta_en, establecimiento_id)
+       select gen_random_uuid(), e.postulacion_id, e.cuenta_id, e.inicia_en + interval '1 day', e.modalidad, 'propuesta', now(), e.establecimiento_id
          from empleo.entrevista e where e.id = $1`,
       [e],
     );
@@ -314,5 +315,83 @@ describe("RF-TAL-14: una entrevista vigente por postulación", () => {
     );
     await db.exec("rollback");
     assert.strictEqual(cero, "23514");
+  });
+});
+
+describe("RF-TAL-11: la entrevista recuerda su local (R8, decisión 13)", () => {
+  it("RF-TAL-11 y RF-TAL-23: el aviso cambia de local y la entrevista sigue en el suyo", async () => {
+    const c = await postulacionCon(db, t);
+    await direccionVerificada(db, c.g, t);
+    const e = await enNegocio(db, c.g, () =>
+      proponer(db, c.id, enDias(2), "10:00", crypto.randomUUID(), "en_local"),
+    );
+    // Corregir el aviso: se cierra, se guarda en otro local y se vuelve a publicar.
+    const otro = await enNegocio(db, c.g, async () => {
+      const local = (
+        await db.query<{ id: string }>(
+          "select identidad.agregar_local($1, 'Otro local', 'Otra calle 456', 'Otro distrito', 'XA-01', 'America/Lima') as id",
+          [crypto.randomUUID()],
+        )
+      ).rows[0]?.id as string;
+      await db.query("select empleo.cerrar_aviso($1, $2, 'corregir', 'publicado')", [
+        crypto.randomUUID(),
+        c.aviso,
+      ]);
+      await db.query(
+        `select empleo.guardar_aviso($1, $2, $3, 'cocina', 'Ayudante de cocina', 'Tareas', false, $4::jsonb,
+           (select a.version from empleo.aviso a where a.id = $2))`,
+        [
+          crypto.randomUUID(),
+          c.aviso,
+          local,
+          JSON.stringify([
+            { sueldo: "1300.00", unidad: "mes", horasPorSemana: 48, diasPorSemana: 6, personas: 1 },
+          ]),
+        ],
+      );
+      await db.query("select empleo.publicar_aviso($1, $2, 'borrador')", [
+        crypto.randomUUID(),
+        c.aviso,
+      ]);
+      return local;
+    });
+    assert.notStrictEqual(otro, c.g.local);
+
+    // La persona la acepta (la dirección de su local sigue verificada) y va al local que le dijeron.
+    assert.strictEqual(await enPersona(db, c.cuenta, () => aceptar(db, e)), "aceptada");
+    const mia = await enPersona(
+      db,
+      c.cuenta,
+      async () =>
+        (
+          await db.query<{ e: Record<string, unknown> }>("select empleo.mi_entrevista($1) as e", [
+            c.id,
+          ])
+        ).rows[0]?.e,
+    );
+    assert.strictEqual(mia?.local, "L");
+    assert.strictEqual(mia?.direccion, "D");
+    assert.strictEqual(mia?.distrito, "Distrito");
+    assert.strictEqual(mia?.zonaHoraria, "UTC");
+    // La lista de sus postulaciones dice la misma hora: el huso es el de ese local, no el del aviso (RF-TAL-09, R30).
+    const enLaLista = await enPersona(
+      db,
+      c.cuenta,
+      async () =>
+        (
+          await db.query<{ s: string; z: string }>(
+            `select entrevista_situacion as s, entrevista_zona_horaria as z
+               from empleo.mis_postulaciones(null, 50) where id = $1`,
+            [c.id],
+          )
+        ).rows[0],
+    );
+    assert.deepEqual(enLaLista, { s: "aceptada", z: "UTC" });
+    assert.strictEqual(mia?.direccionPorRevisar, false);
+
+    // El negocio la ve en el huso de su local, sin pedirle que revise la dirección del otro.
+    const seg = (await seguimiento(c))?.entrevista as unknown as Record<string, unknown>;
+    assert.strictEqual(seg.zonaHoraria, "UTC");
+    assert.strictEqual(seg.direccionPorRevisar, false);
   });
 });

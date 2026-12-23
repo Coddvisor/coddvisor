@@ -2,17 +2,13 @@
 import { createRoute, notFound, redirect } from "@tanstack/react-router";
 import { AvisoNoEsta } from "../estados.tsx";
 import { AvisoAbierto, leerAviso } from "../piezas/aviso.tsx";
+import { siguePostulando } from "../regreso.ts";
 import { raiz } from "./raiz.tsx";
 
 function Ficha() {
   const { ficha: a, cat } = ficha.useLoaderData();
-  const { postular } = ficha.useSearch();
-  return <AvisoAbierto key={a.id} ficha={a} cat={cat} seguirPostulando={postular === 1} />;
+  return <AvisoAbierto key={a.id} ficha={a} cat={cat} />;
 }
-
-/** Vuelve de entrar o de su perfil a seguir postulando (RF-TAL-08): solo abre el panel, nunca envía. */
-const buscar = (s: Record<string, unknown>): { postular?: 1 } =>
-  Number(s.postular) === 1 ? { postular: 1 } : {};
 
 const lugar = { lado: "persona", pestana: "avisos", ancho: "angosta" } as const;
 
@@ -24,7 +20,6 @@ export const ficha = createRoute({
   getParentRoute: () => raiz,
   path: "/aviso/$direccion",
   staticData: lugar,
-  validateSearch: buscar,
   loader: async ({ params }) => {
     const anterior = recienLeido?.ficha.direccion === params.direccion ? recienLeido : null;
     recienLeido = null;
@@ -36,12 +31,20 @@ export const ficha = createRoute({
   notFoundComponent: AvisoNoEsta,
 });
 
-/** La dirección de antes: lleva a la que se lee, sin perder de dónde venía (?de=). */
+/**
+ * La dirección de antes, por el número del aviso: lleva a la que se lee, sin perder de dónde venía (?de=).
+ * También es la de vuelta de quien entró o completó su perfil para postular (?postular=1, R30): lo anota
+ * para que la ficha siga ese paso y lo quita de la dirección.
+ */
 export const fichaDeAntes = createRoute({
   getParentRoute: () => raiz,
   path: "/trabajos/$id",
   staticData: lugar,
-  validateSearch: buscar,
+  validateSearch: (s: Record<string, unknown>): { postular?: 1 } =>
+    s.postular === 1 ? { postular: 1 } : {},
+  beforeLoad: ({ params, search }) => {
+    if (search.postular === 1) siguePostulando(params.id);
+  },
   loader: async ({ params }) => {
     const leido = await leerAviso(params.id);
     if (!leido) throw notFound();
@@ -49,7 +52,7 @@ export const fichaDeAntes = createRoute({
     throw redirect({
       to: "/aviso/$direccion",
       params: { direccion: leido.ficha.direccion },
-      search: true,
+      search: ({ postular: _, ...resto }: { postular?: unknown }) => resto,
       replace: true,
     });
   },

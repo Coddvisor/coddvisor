@@ -226,7 +226,10 @@ describe("RF-TAL-08: postular", () => {
     const x = await avisoVisible(db, g, t);
     const { opcion, version } = await opcionDe(db, x);
     await enNegocio(db, g, () =>
-      db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), x]),
+      db.query(
+        "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+        [crypto.randomUUID(), x],
+      ),
     );
     const cuenta = await personaConPerfil(db);
     const c = await consentimiento(db);

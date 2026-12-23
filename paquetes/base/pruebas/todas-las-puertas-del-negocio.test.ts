@@ -127,15 +127,18 @@ const DE_OTRO_LADO: Record<string, string> = {
   cerrar_aviso: "el negocio, sobre su aviso: no entrega postulaciones",
   guardar_aviso: "el negocio, sobre su aviso: no entrega postulaciones",
   publicar_aviso: "el negocio, sobre su aviso: no entrega postulaciones",
+  corregir_identificador_tributario: "la dueña, sobre su RUC: no entrega postulaciones",
   revisar_permiso: "revisa un permiso: no entrega filas",
   cifras_de_talento: "el equipo de Coddvisor",
   leer_caso: "el equipo de Coddvisor",
   resolver_revision: "el equipo de Coddvisor",
   verificar_direccion_del_local: "el equipo de Coddvisor",
+  vista_del_cierre:
+    "el negocio, sobre su aviso: da un número que no cuenta lo bloqueado ni lo retirado (cerrar-un-aviso.test.ts)",
 };
 /** Recibe un aviso y entrega sus postulaciones: no rechaza, las quita de la lista. */
 const LISTA = "postulaciones_del_aviso";
-/** Recibe avisos y entrega solo números: deja de contar lo mismo que la lista quita (R30). */
+/** Recibe avisos y cuenta sus postulaciones: no rechaza, deja de contarlas (R30, RF-TAL-39). */
 const CUENTA = "lo_que_espera_al_negocio";
 
 /** Las funciones que la aplicación puede llamar con un id, o que leen lo de una postulación, como están en la base. */
@@ -270,22 +273,28 @@ describe("RF-TAL-13 y RF-TAL-17: toda puerta del negocio frena con un retiro y c
     assert.deepEqual(await lista(bloqueado), []);
   });
 
-  it("RF-TAL-13, RF-TAL-17 y RF-TAL-39: la cuenta de lo que espera deja de contar con el retiro y con el bloqueo", async () => {
-    const esperan = (c: Caso) =>
+  it("RF-TAL-39, RF-TAL-13 y RF-TAL-17: la cuenta del aviso deja de contar la conversación con el retiro y con el bloqueo", async () => {
+    const cuenta = (c: Caso) =>
       enNegocio(db, c.g, async () => {
         const r = await db.query<{ n: number }>(
-          "select esperan_respuesta as n from empleo.lo_que_espera_al_negocio(array[$1]::uuid[])",
+          "select le_escribieron as n from empleo.lo_que_espera_al_negocio(array[$1]::uuid[])",
           [c.aviso],
         );
-        return r.rows[0]?.n ?? 0;
+        return r.rows[0]?.n;
       });
-    const libre = await postulacionCon(db, t, null);
-    assert.strictEqual(await esperan(libre), 1, "control");
-    const retirado = await postulacionCon(db, t, null);
+    const conMensaje = async () => {
+      const c = await caso();
+      await enPersona(db, c.cuenta, () =>
+        db.query("select empleo.escribir_mi_mensaje($1, $2, 'Hola')", [op(), c.id]),
+      );
+      return c;
+    };
+    assert.strictEqual(await cuenta(await conMensaje()), 1, "control");
+    const retirado = await conMensaje();
     await retirarAviso(db, t, retirado.aviso);
-    assert.strictEqual(await esperan(retirado), 0);
-    const bloqueado = await postulacionCon(db, t, null);
+    assert.strictEqual(await cuenta(retirado), 0);
+    const bloqueado = await conMensaje();
     await bloquear(db, bloqueado.cuenta, bloqueado.id);
-    assert.strictEqual(await esperan(bloqueado), 0);
+    assert.strictEqual(await cuenta(bloqueado), 0);
   });
 });

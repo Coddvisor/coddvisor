@@ -31,12 +31,54 @@ const imagenParaCompartir: Plugin = {
   },
 };
 
+/**
+ * El programa que pone lo elegido en «Apariencia» antes de pintar (RF-TAL-43): sin él, quien eligió oscuro vería la
+ * página clara un instante. Va suelto, no como módulo, porque un módulo espera a que la página termine de leerse; y en
+ * su archivo, porque la puerta no deja correr programas escritos en el HTML. Vite no empaqueta un programa suelto: aquí
+ * se emite con su huella y se escribe en su lugar.
+ */
+function antesDePintar(): Plugin {
+  const MARCA = "<!-- antes de pintar -->";
+  const origen = "src/antes-de-pintar.js";
+  return {
+    name: "coddvisor-antes-de-pintar",
+    buildStart() {
+      // En desarrollo no hace falta: Vite sirve el archivo tal cual.
+      if (this.environment?.mode === "dev") return;
+      this.emitFile({
+        type: "asset",
+        name: "antes-de-pintar.js",
+        source: readFileSync(new URL(origen, import.meta.url), "utf8"),
+      });
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(html, { bundle }) {
+        if (!html.includes(MARCA)) throw new Error(`Falta «${MARCA}» en index.html`);
+        const emitido = Object.values(bundle ?? {}).find(
+          (a) => a.type === "asset" && a.names.includes("antes-de-pintar.js"),
+        );
+        if (bundle && !emitido) throw new Error(`No se emitió ${origen}`);
+        const direccion = emitido ? emitido.fileName : origen;
+        return html.replace(MARCA, `<script src="/${direccion}"></script>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), delCatalogo, imagenParaCompartir],
+  plugins: [react(), tailwindcss(), delCatalogo, imagenParaCompartir, antesDePintar()],
   publicDir: false,
   server: { proxy: { "/api": "http://localhost:8787" } },
   // Ningún archivo va metido como data: dentro del programa: el Worker sirve las
   // páginas con «img-src 'self'» y el navegador los bloquearía (la web saldría
   // sin logos).
-  build: { outDir: "dist", emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+    // Armar una receta de ui-recetas (tv) no hace nada más: la que ninguna pantalla usa no baja al celular
+    // (RF-TAL-27, EX-20). Sin esto se quedan todas, unos 6 KiB.
+    rolldownOptions: { treeshake: { manualPureFunctions: ["tv"] } },
+  },
 });

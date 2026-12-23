@@ -10,6 +10,7 @@
 // quitar: el cartel no trae controles; los pone la pantalla, fuera de él.
 import { cartel } from "@coddvisor/ui-recetas";
 import { CodigoQR } from "./CodigoQR.tsx";
+import { Papeles } from "./Papeles.tsx";
 
 /** El papel, en milímetros: un dato del país (`paquetes/paises/<país>/formato.json`). */
 export interface PapelDelCartel {
@@ -72,7 +73,6 @@ export function Cartel({
   papel,
 }: PropsDelCartel) {
   const s = cartel();
-  const papeles = [s.papel1, s.papel2, s.papel3, s.papel4, s.papel5, s.papel6, s.papel7];
   return (
     <section
       data-cartel=""
@@ -83,9 +83,7 @@ export function Cartel({
       <style>{hojaDeImprimir(papel)}</style>
       <div className={s.hoja()}>
         <div className={s.franja()} aria-hidden="true">
-          {papeles.map((p) => (
-            <span key={p()} className={p()} />
-          ))}
+          <Papeles />
         </div>
         <div className={s.cuerpo()}>
           <div>

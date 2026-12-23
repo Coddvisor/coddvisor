@@ -11,6 +11,7 @@ import {
   crearMigrador,
   enTransaccion,
   MIGRADOR,
+  MIRAR_RAZONES_SOCIALES,
 } from "./apoyo.ts";
 import {
   avisoVisible,
@@ -101,7 +102,10 @@ describe("RF-TAL-31: lo que puede viajar fuera de Talento", () => {
 
 async function corregir(g: Awaited<ReturnType<typeof negocioNuevo>>, id: string, puesto: string) {
   await enNegocio(db, g, async () => {
-    await db.query("select empleo.cerrar_aviso($1, $2)", [crypto.randomUUID(), id]);
+    await db.query(
+      "select empleo.cerrar_aviso($1, $2, 'termino', (select a.situacion from empleo.aviso a where a.id = $2))",
+      [crypto.randomUUID(), id],
+    );
     const v = await db.query<{ v: number }>("select version as v from empleo.aviso where id = $1", [
       id,
     ]);
@@ -160,6 +164,7 @@ async function publicadoPorPrimeraVez(puesto: string, distrito = "Los Olivos", o
     [id],
   );
   if (rev.rows[0]) {
+    await db.exec(MIRAR_RAZONES_SOCIALES);
     await db.exec("begin");
     await comoRol(db, "coddvisor_app");
     await db.query("select portero.abrir_equipo($1, $2, $3)", [LLAVE, t.cuenta, t.sesion]);
